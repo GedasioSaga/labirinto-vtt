@@ -6,8 +6,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
-import { SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
-import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { comOCartaoGravado, semOCartao } from '../../components/habilidades/listaDaFicha'
+import { formaMontada, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { ABA_DAS_TRANSFORMACOES } from '../livros/catalogo'
+import { cartoesDaAba, novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { ABA_DAS_TECNICAS } from './leituraDaFicha'
+import { pecasDoCartao } from './mecanica/leitura'
 import { ficha } from './fichasDaFatiaB.testkit'
 import { pedirInvocadoDoAtaque, tempoDoInvocadoAcabou } from './invocacao'
 import { precisaDaVersao15 } from './mecanica/modelo'
@@ -69,6 +73,35 @@ describe('M3, D4: a invocação presa à forma', () => {
     const lobo = { dura: 'forma' as const, cartaoId: 'cartao_cacada', donoPersonagemId: 'alexei' } // as const: fixa o literal da duração
     const ligada: TurnosDaCena = { ...turnosVazios(), formas: { alexei: { cartaoId: 'cartao_cacada', imagem: null } } }
     expect([tempoDoInvocadoAcabou(lobo, ligada, false), tempoDoInvocadoAcabou(lobo, turnosVazios(), false)]).toEqual([false, true])
+  })
+})
+
+/** As Passivas da ficha que a forma `formaId` mantém por baixo (D6), com o gatilho delas. */
+function passivasDaForma(personagem: Personagem, formaId: string): { quando: string; efeito: unknown }[] {
+  return cartoesDaAba(personagem, ABA_DAS_TECNICAS).flatMap((cartao) => {
+    const gatilho = pecasDoCartao(cartao)?.pecas?.find((peca) => peca.tipo === 'gatilho')
+    return gatilho?.tipo === 'gatilho' && gatilho.daForma?.id === formaId ? [{ quando: gatilho.quando, efeito: gatilho.efeitos[0] }] : []
+  })
+}
+
+describe('M3, D6: a forma que liga sozinha mantém a Passiva por baixo', () => {
+  const dono = ficha('Ryoko', ATRIBUTOS, { hp: 300, sp: 100, escudo: 0 }, {})
+  const lugar = { abaId: ABA_DAS_TRANSFORMACOES, paiId: null }
+  const comAForma = (forma: CartaoDaFicha): Personagem => ({ ...dono, abas: { ...dono.abas, [ABA_DAS_TRANSFORMACOES]: [forma] } })
+
+  it('o Salvar da forma com "liga sozinha" cria 1 Passiva (vida abaixo de 30%, liga a forma); salvar de novo não duplica', () => {
+    const despertar = formaMontada('Despertar', dono, { ligaSozinha: { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false } })
+    const uma = comOCartaoGravado(comAForma(despertar), lugar, despertar)
+    const duas = comOCartaoGravado(uma, lugar, despertar)
+    expect([passivasDaForma(uma, despertar.id), passivasDaForma(duas, despertar.id).length]).toEqual([[{ quando: 'vidaAbaixo', efeito: { tipo: 'foraDaVez', acao: { tecnica: 'Despertar' }, deGraca: true } }], 1])
+  })
+
+  it('tirar o "liga sozinha" no Salvar, ou remover a forma, apaga a Passiva dela', () => {
+    const despertar = formaMontada('Despertar', dono, { ligaSozinha: { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false } })
+    const comPassiva = comOCartaoGravado(comAForma(despertar), lugar, despertar)
+    const semGatilho = comOCartaoGravado(comPassiva, lugar, { ...formaMontada('Despertar', dono, {}), id: despertar.id })
+    const removida = semOCartao(comPassiva, lugar, despertar.id)?.personagem ?? comPassiva
+    expect([passivasDaForma(comPassiva, despertar.id).length, passivasDaForma(semGatilho, despertar.id).length, passivasDaForma(removida, despertar.id).length]).toEqual([1, 0, 0])
   })
 })
 

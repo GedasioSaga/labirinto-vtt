@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
-import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
+import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
 import { SoSe } from '../../blocos/SoSe'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
@@ -290,6 +290,7 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
           </>
         )}
       </Frase>
+      <LigaSozinhaNaTela peca={peca} aoMudar={aoMudar} />
       <AcabaQuando peca={peca} aoMudar={aoMudar} arredores={arredores} />
       <Frase>
         {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
@@ -360,6 +361,58 @@ function comParte<K extends 'aoLigar' | 'aoAcabar' | 'acabaQuando'>(peca: PecaTr
 }
 
 /** O Escudo da forma liga e desliga; desligado, o "Escudo zerou" do "acaba quando" sai junto (o leitor o recusa sem o Escudo). */
+/** M3 (D6): os gatilhos que a forma oferece para ligar sozinha (os da peça Gatilho que fazem sentido para ligar a forma). */
+const QUANDO_LIGA_SOZINHA = [
+  { valor: 'vidaAbaixo', rotulo: 'a vida cai abaixo de N%' },
+  { valor: 'aoSerAtingido', rotulo: 'é atingido (antes do dano)' },
+  { valor: 'aoReceber', rotulo: 'recebe dano' },
+  { valor: 'comeco', rotulo: 'começa a vez dele' },
+  { valor: 'rodada', rotulo: 'chega a rodada N' },
+] as const satisfies readonly { valor: QuandoOGatilhoDispara; rotulo: string }[]
+const VEZES_DO_LIGA_SOZINHA = [
+  { valor: 'umaPorBatalha', rotulo: '1 vez por batalha' },
+  { valor: 'umaPorRodada', rotulo: '1 vez por rodada' },
+  { valor: 'sempre', rotulo: 'sempre' },
+] as const
+/** M3 (D6): o de partida do "liga sozinha" (o Despertar da mesa: vida abaixo de 30%, 1 vez por batalha). */
+const LIGA_SOZINHA_DE_PARTIDA: LigaSozinha = { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false }
+
+/**
+ * M3 (D6): "Liga sozinha quando ...". Um lugar só: o app cria e mantém a Passiva por baixo no Salvar. O "Ao ser atingido" dispara
+ * sempre e sem pergunta (a regra da peça Gatilho). O atalho Despertar põe o gatilho, dura até desligar e "não deixa desligar".
+ */
+function LigaSozinhaNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+  const { ligaSozinha } = peca
+  const mudar = (parte: Partial<LigaSozinha>) => {
+    const nova: LigaSozinha = { ...(ligaSozinha ?? LIGA_SOZINHA_DE_PARTIDA), ...parte }
+    aoMudar({ ...peca, ligaSozinha: nova.quando === 'aoSerAtingido' ? { ...nova, vezes: 'sempre', pergunta: false } : nova })
+  }
+  const semGatilho = () => {
+    const { ligaSozinha: _antes, ...sem } = peca
+    aoMudar(sem)
+  }
+  return (
+    <Frase>
+      <Caixa rotulo="Liga sozinha" marcado={ligaSozinha !== undefined} onChange={(marcado) => (marcado ? mudar({}) : semGatilho())} />
+      {ligaSozinha !== undefined && (
+        <>
+          <Escolher rotulo="Liga sozinha quando" valor={ligaSozinha.quando} opcoes={QUANDO_LIGA_SOZINHA} onChange={(quando) => mudar({ quando })} />
+          {(ligaSozinha.quando === 'vidaAbaixo' || ligaSozinha.quando === 'rodada') && (
+            <Numero rotulo={ligaSozinha.quando === 'vidaAbaixo' ? 'Vida abaixo de (%)' : 'Na rodada'} valor={ligaSozinha.n} minimo={1} maximo={99} onChange={(n) => mudar({ n })} />
+          )}
+          {ligaSozinha.quando !== 'aoSerAtingido' && <Segmentos rotulo="Quantas vezes liga sozinha" valor={ligaSozinha.vezes} opcoes={VEZES_DO_LIGA_SOZINHA} onChange={(vezes) => mudar({ vezes })} />}
+          <Texto>(o app mantém a Passiva por baixo; edite só aqui)</Texto>
+        </>
+      )}
+      <Caixa
+        rotulo="Despertar: liga sozinha, fica até o fim da batalha e não deixa desligar"
+        marcado={ligaSozinha !== undefined && peca.dura === 0 && peca.travada === true}
+        onChange={(marcado) => aoMudar(marcado ? { ...peca, ligaSozinha: ligaSozinha ?? LIGA_SOZINHA_DE_PARTIDA, dura: 0, travada: true } : comTravada(peca, false))}
+      />
+    </Frase>
+  )
+}
+
 /** M3 (D3): de onde vem o Escudo da forma. */
 const DE_ONDE_VEM_O_ESCUDO = [
   { valor: 'numero', rotulo: 'um número' },

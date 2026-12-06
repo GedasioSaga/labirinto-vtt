@@ -3,7 +3,9 @@ import { nomeDaAcao } from '../../lib/batalha/mecanica/categoria'
 import { CAMPO_DA_DESCRICAO, ehLinhaDoConfira, guardarConvertida } from '../../lib/batalha/mecanica/conversao/comum'
 import { formaDecididaPeloMestre } from '../../lib/batalha/mecanica/formaDoMestre'
 import { lerMecanica, type MecanicaLida, type MecanicaV2 } from '../../lib/batalha/mecanica/modelo'
-import { PECA_DE_PARTIDA } from '../../lib/batalha/mecanica/pecas'
+import { guardarMecanica, mecanicaDaPassivaDaForma } from '../../lib/batalha/mecanica/modelos'
+import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
+import { PECA_DE_PARTIDA, type PecaGatilho } from '../../lib/batalha/mecanica/pecas'
 import type { FichaDaPrevia } from '../../lib/batalha/mecanica/resumo'
 import { fraseDoPapel, modificadoresDaPecaDaForma } from '../../lib/batalha/mecanica/textoGerado'
 import { ocultasDaAba } from '../../lib/habilidadeOculta'
@@ -132,6 +134,12 @@ export function cartaoNoLugar(personagem: Personagem, lugar: LugarNaLista, id: s
  * está lá: a MESMA ficha (nada some, nada aparece em dobro).
  */
 export function comOCartaoGravado(personagem: Personagem, lugar: LugarNaLista, novo: CartaoDaFicha, comAbaDasFormas = true): Personagem {
+  // M3 (D6): a forma que liga sozinha leva junto a Passiva por baixo (cria, atualiza ou tira); o resto, como antes.
+  const gravado = comOCartaoGravadoSo(personagem, lugar, novo, comAbaDasFormas)
+  return gravado === personagem || lugar.paiId !== null ? gravado : comAPassivaDaForma(gravado, novo)
+}
+
+function comOCartaoGravadoSo(personagem: Personagem, lugar: LugarNaLista, novo: CartaoDaFicha, comAbaDasFormas: boolean): Personagem {
   const cartoes = cartoesDaAba(personagem, lugar.abaId)
   if (lugar.paiId !== null) {
     const paiId = lugar.paiId
@@ -155,7 +163,8 @@ export function semOCartao(personagem: Personagem, lugar: LugarNaLista, id: stri
     const indice = cartoes.findIndex((cartao) => cartao.id === id)
     const cartao = cartoes[indice]
     if (cartao === undefined) return null
-    return { personagem: comAba(personagem, lugar.abaId, cartoes.filter((atual) => atual.id !== id)), tirado: { cartao, lugar, indice } }
+    // M3 (D6): a forma removida leva a Passiva dela junto (o Desfazer do Remover devolve só a forma; o Salvar a refaz).
+    return { personagem: semAPassivaDaForma(comAba(personagem, lugar.abaId, cartoes.filter((atual) => atual.id !== id)), id), tirado: { cartao, lugar, indice } }
   }
   const paiId = lugar.paiId
   const pai = cartoes.find((cartao) => cartao.id === paiId)
@@ -269,3 +278,36 @@ export function resumoDaLinha(cartao: CartaoDaFicha, ficha: FichaDaPrevia): Resu
 function primeiraLinha(descricao: string): string {
   return descricao.split('\n').find((linha) => linha.trim() !== '' && !ehLinhaDoConfira(linha))?.trim() ?? ''
 }
+
+/** M3 (D6): o gatilho da Passiva que a forma `formaId` mantém por baixo, se o cartão é essa Passiva. */
+function gatilhoDaForma(cartao: CartaoDaFicha, formaId: string): PecaGatilho | null {
+  const gatilho = pecasDoCartao(cartao)?.pecas?.find((peca) => peca.tipo === 'gatilho')
+  return gatilho?.tipo === 'gatilho' && gatilho.daForma?.id === formaId ? gatilho : null
+}
+
+/** M3 (D6): a ficha sem a Passiva que a forma `formaId` mantinha (nenhuma = a MESMA ficha). */
+function semAPassivaDaForma(personagem: Personagem, formaId: string): Personagem {
+  const tecnicas = cartoesDaAba(personagem, ABA_DAS_TECNICAS)
+  const ficam = tecnicas.filter((cartao) => gatilhoDaForma(cartao, formaId) === null)
+  return ficam.length === tecnicas.length ? personagem : comAba(personagem, ABA_DAS_TECNICAS, ficam)
+}
+
+/**
+ * Transformações (M3, D6; uma coisa, um lugar): a forma com "liga sozinha" mantém por baixo uma Passiva com o gatilho dela e
+ * o "Age fora da vez, só a técnica <forma>" (o caminho do gatilho de sempre liga a forma). Sem o "liga sozinha", a Passiva
+ * sai. A referência é pelo id da forma; a Passiva de outra forma (ou de outra ficha) não é tocada. O cartão que não é forma:
+ * a MESMA ficha.
+ */
+export function comAPassivaDaForma(personagem: Personagem, forma: CartaoDaFicha): Personagem {
+  const pecas = pecasDoCartao(forma)?.pecas
+  const transformacao = pecas?.find((peca) => peca.tipo === 'transformacao')
+  if (transformacao?.tipo !== 'transformacao') return semAPassivaDaForma(personagem, forma.id)
+  const { ligaSozinha } = transformacao
+  if (ligaSozinha === undefined) return semAPassivaDaForma(personagem, forma.id)
+  const gatilho: PecaGatilho = { tipo: 'gatilho', ...ligaSozinha, daForma: { id: forma.id, nome: forma.nome }, efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: forma.nome }, deGraca: true }] }
+  const tecnicas = cartoesDaAba(personagem, ABA_DAS_TECNICAS)
+  const antes = tecnicas.find((cartao) => gatilhoDaForma(cartao, forma.id) !== null)
+  const passiva: CartaoDaFicha = { ...(antes ?? novoCartao(`${forma.nome}: liga sozinha`)), mecanica: guardarMecanica(mecanicaDaPassivaDaForma(gatilho)) }
+  return comAba(personagem, ABA_DAS_TECNICAS, antes === undefined ? [...tecnicas, passiva] : tecnicas.map((cartao) => (cartao.id === antes.id ? passiva : cartao)))
+}
+

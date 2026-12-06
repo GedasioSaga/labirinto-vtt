@@ -57,6 +57,8 @@ export const AVISO_DO_GATILHO_MAX = 80
 export const NOME_CURTO_MAX = 24
 /** Teto do id de atributo (o mesmo `ATRIBUTO_MAX` do modelo). */
 export const ATRIBUTO_DA_PECA_MAX = 64
+/** M3 (D6): o teto do id da forma dona da Passiva (o id do cartão). */
+const ID_DA_FORMA_MAX = 120
 /** Elementos do Imbuir: os 7 de fábrica e alguns próprios. */
 export const ELEMENTOS_MAX = 10
 export const EFEITOS_DO_GATILHO_MAX = 5
@@ -323,6 +325,8 @@ export interface PecaGatilho {
   efeitos: readonly EfeitoDoGatilho[]
   /** L4 (SOS 1, versão 10): o "Enquanto": só dispara enquanto o estado do dono for verdade. Ausente = sempre. */
   soSe?: SoSe
+  /** M3 (D6, mecânica 15): a Passiva que a forma (pelo id) mantém por baixo; o editor a mostra só para ler. Ausente = a de sempre. */
+  daForma?: { id: string; nome: string }
   /** L5 (GAT, versão 11): de quem é o acontecimento (`GATILHOS_COM_DE_QUEM`). Ausente = do próprio dono. */
   deQuem?: DeQuemDoGatilho
 }
@@ -463,6 +467,19 @@ export interface PecaTransformacao {
    * cobrar, como antes.
    */
   semRecurso?: 'desceECobra'
+  /**
+   * Transformações (M3, D6, mecânica 15): a forma liga sozinha por este gatilho. Um lugar só: o dono edita aqui, e o app cria
+   * e mantém a Passiva por baixo (`PecaGatilho.daForma`, "Age fora da vez, só a técnica <forma>"). Ausente = não liga sozinha.
+   */
+  ligaSozinha?: LigaSozinha
+}
+
+/** M3 (D6): o gatilho da forma que liga sozinha (os campos da peça Gatilho). */
+export interface LigaSozinha {
+  quando: QuandoOGatilhoDispara
+  n: number
+  vezes: 'sempre' | 'umaPorBatalha' | 'umaPorRodada'
+  pergunta: boolean
 }
 
 /** Uma linha do "Muda atributo". */
@@ -1225,7 +1242,7 @@ function enquantoDaPeca(valor: unknown, onde: string): SoSe {
 }
 
 function lerGatilho(peca: Cru, onde: string): PecaGatilho {
-  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se', 'soSe', 'deQuem'], onde)
+  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se', 'soSe', 'deQuem', 'daForma'], onde)
   const partida = PECA_DE_PARTIDA.gatilho
   const quando = umDe(peca.quando ?? partida.quando, QUANDOS, `${onde} (quando)`)
   const efeitos = peca.efeitos === undefined ? partida.efeitos : lista(peca.efeitos, 1, EFEITOS_DO_GATILHO_MAX, `${onde} (efeitos)`).map((item, i) => efeitoDoGatilho(item, `${onde} (efeito ${i + 1})`))
@@ -1257,6 +1274,12 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
     if (lido.vezes !== 'sempre') torta(`${onde}: o limite do "Ao ser atingido (antes do dano)" é o do "Anula o dano"`)
   } else if (anula > 0) torta(`${onde}: o "Anula o dano" só vale no "Ao ser atingido (antes do dano)"`)
   if (peca.soSe !== undefined) lido.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
+  // M3 (D6): a forma dona desta Passiva (o id manda; o nome é só para a tela).
+  if (peca.daForma !== undefined) {
+    const daForma = registro(peca.daForma, `${onde} (da forma)`)
+    soChaves(daForma, ['id', 'nome'], `${onde} (da forma)`)
+    lido.daForma = { id: texto(daForma.id, ID_DA_FORMA_MAX, `${onde} (id da forma)`), nome: texto(daForma.nome, NOME_CURTO_MAX, `${onde} (nome da forma)`) }
+  }
   // L5 (GAT): o "de quem" só nos gatilhos de um acontecimento com alguém.
   if (peca.deQuem !== undefined) {
     if (!GATILHOS_COM_DE_QUEM.includes(quando)) torta(`${onde}: o "de quem" só vale nos gatilhos de um acontecimento (receber dano, acertar, cair, derrubar, esquivar, vida abaixo)`)
@@ -1330,7 +1353,7 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso', 'escudoDe'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso', 'escudoDe', 'ligaSozinha'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
   // Transformações (M1, mecânica 15): cada chave nova só quando gravada (a forma de antes lê e regrava igual).
@@ -1352,6 +1375,7 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
   // L10b (FRM, versão 13): cada parte nova só quando gravada; a forma de antes lê igual (nenhuma chave nova).
   if (peca.aoLigar !== undefined) lida.aoLigar = efeitoDaForma(peca.aoLigar, `${onde} (ao ligar)`)
   if (peca.escudo !== undefined) lida.escudo = inteiro(peca.escudo, 1, ESCUDO_DA_FORMA_MAX, `${onde} (Escudo da forma)`)
+  if (peca.ligaSozinha !== undefined) lida.ligaSozinha = ligaSozinha(peca.ligaSozinha, `${onde} (liga sozinha)`)
   // M3 (D3): o Escudo pelo atributo, nunca junto do número fixo (qual dos dois valeria?).
   if (peca.escudoDe !== undefined) {
     if (lida.escudo !== undefined) torta(`${onde}: o Escudo da forma é um número ou o valor de um atributo, não os dois`)
@@ -1370,6 +1394,21 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
     // A Fadiga é a de hoje: o mesmo que sem o campo.
     if (nome !== NOME_DA_FADIGA) lida.fadigaCond = nome
   }
+  return lida
+}
+
+/** M3 (D6): o gatilho da forma, com as regras da peça Gatilho (o "Ao ser atingido" dispara sozinho e sempre). */
+function ligaSozinha(valor: unknown, onde: string): LigaSozinha {
+  const cru = registro(valor, onde)
+  soChaves(cru, ['quando', 'n', 'vezes', 'pergunta'], onde)
+  const quando = umDe(cru.quando, QUANDOS, `${onde} (quando)`)
+  const lida: LigaSozinha = {
+    quando,
+    n: GATILHOS_DE_PERTO.includes(quando) ? inteiro(cru.n, 1, CASAS_DO_PERTO_MAX, `${onde} (casas)`) : inteiro(cru.n, 1, 99, `${onde} (rodada ou %)`),
+    vezes: umDe(cru.vezes, ['sempre', 'umaPorBatalha', 'umaPorRodada'] as const, `${onde} (quantas vezes)`),
+    pergunta: simOuNao(cru.pergunta, `${onde} (pergunta antes)`),
+  }
+  if (quando === GATILHO_ANTES_DO_DANO && (lida.pergunta || lida.vezes !== 'sempre')) torta(`${onde}: o "Ao ser atingido (antes do dano)" dispara sozinho, sempre`)
   return lida
 }
 

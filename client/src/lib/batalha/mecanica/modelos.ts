@@ -382,6 +382,11 @@ function semGolpeEmSi(uso: UsoDaMecanica | undefined, sp: number, pecas: readonl
   return { versao: 5, ...(uso === undefined ? {} : { uso }), acao: 'livre', custos: custoEmSp(sp), limite: {}, alvo: ALVO_EM_SI, teste: { tipo: 'naoErra' }, efeitos: [], pecas }
 }
 
+/** M3 (D6): a mecânica da Passiva que a forma mantém por baixo: só o gatilho, em si, sem custo. */
+export function mecanicaDaPassivaDaForma(gatilho: PecaDaMecanica): MecanicaV1 {
+  return semGolpeEmSi('passiva', 0, [gatilho])
+}
+
 /** A forma do grupo Dragão do protótipo (Híbrida e Fúria): dura até desligar, sem ação a mais, sem Fadiga. */
 function formaDoDragao(mudar: Partial<Omit<PecaTransformacao, 'tipo'>>): PecaTransformacao {
   return { ...PECA_DE_PARTIDA.transformacao, dura: 0, acoes: 0, fadiga: false, naoErra: false, grupo: 'Dragão', ...mudar }

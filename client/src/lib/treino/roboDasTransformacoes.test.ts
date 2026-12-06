@@ -11,12 +11,16 @@
  * M2 (d): a técnica trancada pela forma (B3 com "não") não sai da vez do robô enquanto a forma está ligada.
  * M3 (e) D4: A Caçada (2 vezes, ataca 2 vezes por vez) com o Lobo "enquanto a forma", um a cada ataque: o robô chama 3 Lobos
  *        no máximo, e todos somem quando a forma acaba.
+ * M3 (g) D6: a Pele com "liga sozinha" ("Ao ser atingido", antes do dano), salva pelo editor: a Passiva por baixo liga a forma
+ *        pelo gatilho, sem a opção `formas` (só o motor).
  * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
  *        acaba a forma.
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { comATecnicaTrancada } from '../../components/batalha/editor/pecas/ligacoes'
+import { comOCartaoGravado } from '../../components/habilidades/listaDaFicha'
+import { ABA_DAS_TRANSFORMACOES } from '../livros/catalogo'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaInvocacao, type PecaTransformacao } from '../batalha/mecanica/pecas'
@@ -133,6 +137,15 @@ describe('Transformações na luta de teste', () => {
       return ligou && !ligada()
     })
     expect([ligou, maximo, lobos()]).toEqual([true, 3, 0])
+  })
+
+  it('M3 (g) D6: a forma salva com "liga sozinha" (ao ser atingido) liga pela Passiva por baixo, sem a opção formas', () => {
+    const base = lutador('Kael', 400, 200)
+    const despertar = formaMontada('Despertar', base, { ligaSozinha: { quando: 'aoSerAtingido', n: 1, vezes: 'sempre', pergunta: false }, escudo: 50 })
+    const salvo = comOCartaoGravado(comAForma(base, despertar), { abaId: ABA_DAS_TRANSFORMACOES, paiId: null }, despertar)
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: salvo, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, formas: false } })
+    andarAte(luta, () => textos(luta).some((texto) => texto.includes('Despertar ligou')))
+    expect(textos(luta).some((texto) => texto.includes('Despertar: liga sozinha: Despertar ligou'))).toBe(true)
   })
 })
 

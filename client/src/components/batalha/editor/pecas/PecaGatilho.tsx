@@ -224,6 +224,14 @@ export function PecaGatilho({ peca, aoMudar, arredores }: PropsDaPeca<'gatilho'>
   const { efeitos } = peca
   const antesDoDano = peca.quando === GATILHO_ANTES_DO_DANO
   const mudarEfeito = (indice: number, novo: EfeitoDoGatilho): void => aoMudar({ ...peca, efeitos: trocado(efeitos, indice, novo) })
+  // M3 (D6; uma coisa, um lugar): a Passiva que a forma mantém por baixo só se lê aqui; quem edita é a forma.
+  if (peca.daForma !== undefined) {
+    return (
+      <Frase>
+        <Texto>Editada na forma {peca.daForma.nome}: mude o "Liga sozinha" lá (o Salvar da forma refaz esta Passiva).</Texto>
+      </Frase>
+    )
+  }
   return (
     <>
       <Frase>

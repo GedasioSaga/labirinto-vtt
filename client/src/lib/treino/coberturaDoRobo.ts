@@ -581,7 +581,13 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
    * o motor lê o atributo ao ligar (`escudoDaFormaAoLigar`); o "acaba quando o Escudo zerar" é o de sempre. O caso: (f).
    */
   escudoDe: pelaOpcao('formas'),
-} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso' | 'escudoDe'>, Cobertura>
+  /**
+   * M3 (D6): a forma que liga sozinha. O Salvar mantém a Passiva por baixo (`comAPassivaDaForma`, listaDaFicha.ts) e o motor a
+   * dispara pelo gatilho de passiva de sempre, sem a opção `formas`. O caso: (g) ("Ao ser atingido"). O "vida abaixo de N%" (o
+   * Despertar) passa pelo "Age fora da vez" que o robô só usa com a forma no menu: caso próprio pendente no PLANO (dono M3b).
+   */
+  ligaSozinha: SEMPRE,
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso' | 'escudoDe' | 'ligaSozinha'>, Cobertura>
 
 /**
  * Transformações (M2): as ligações que a peça da forma grava nos Requisitos das técnicas (ligacoes.ts; um lugar só: o
