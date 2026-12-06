@@ -173,6 +173,9 @@ function DrenoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: Se
 
 /** P11 (migração das habilidades): o dano a mais de todo golpe do dono em quem tem o selo da passiva (na opção principal). */
 const REFORCO_DO_SELO_DE_PARTIDA = 20
+const ROTULO_DO_REFORCO = 'Todo golpe do dono em quem tem o selo soma dano'
+/** M4 (P11): o selo que a caixa do reforço cria junto na passiva sem selo (o Ativar o deixa no alvo até tirar). */
+const SELO_DO_REFORCO: SeloDaPeca = { tipo: 'selo', nome: 'Visado', duracao: 'ateTirar', natureza: 'debuff', danoDoDonoContra: REFORCO_DO_SELO_DE_PARTIDA }
 function ReforcoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: SeloDaPeca) => void }) {
   const reforco = selo.danoDoDonoContra
   const trocar = (sim: boolean) => {
@@ -181,7 +184,7 @@ function ReforcoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: 
   }
   return (
     <div className="lb-mec__linha--recuo">
-      <Marcar rotulo="Todo golpe do dono em quem tem o selo soma dano" marcado={reforco !== undefined} onChange={trocar} />
+      <Marcar rotulo={ROTULO_DO_REFORCO} marcado={reforco !== undefined} onChange={trocar} />
       {reforco !== undefined && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
           <CampoInteiro rotulo="Dano a mais do dono" valor={reforco} minimo={1} maximo={DANO_CONTRA_O_SELO_MAX} depois="de dano" onChange={(danoDoDonoContra) => onChange({ ...selo, danoDoDonoContra })} />
@@ -238,7 +241,7 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   const nomesQueTira = tira !== undefined && typeof tira.quais === 'object' ? tira.quais.nomes : null
   const frases = efeitos.map((efeito) => fraseDoEfeito(efeito, mecanica, ficha))
   return (
-    <Bloco numero={7} titulo="O que deixa" frase={frases.length === 0 ? 'Nada além do dano.' : frases.join(' ')} abertoAoMontar={efeitos.length > 0}>
+    <Bloco numero={7} titulo="O que deixa" frase={frases.length === 0 ? (mecanica.uso === 'passiva' ? 'Nada: a passiva não deixa selo.' : 'Nada além do dano.') : frases.join(' ')} abertoAoMontar={efeitos.length > 0}>
       {selos.map(({ indice, selo }, numero) => (
         <div key={indice} className="lb-mec__efeito">
           <div className="lb-mec__efeito-cab">
@@ -281,6 +284,13 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       >
         {soReacao ? '+ Selo em quem atacou' : selos.length === 0 ? (ajuda ? '+ Dá um selo' : '+ Se acertar, deixa um selo') : '+ Outro selo'}
       </button>
+      {/* M4 (P11): na passiva sem selo no alvo, a caixa do reforço já aparece e cria o selo junto (o nome e o tempo ficam no selo). */}
+      {mecanica.uso === 'passiva' && !selos.some(({ selo }) => selo.em === undefined) && (
+        <div className="lb-mec__linha--recuo">
+          <Marcar rotulo={ROTULO_DO_REFORCO} marcado={false} bloqueio={semEspaco(cheio, EFEITOS_MAX)} onChange={(sim) => sim && trocarEfeitos([...efeitos, SELO_DO_REFORCO])} />
+          <p className="lb-field__hint">Marcar põe o selo que o Ativar deixa no alvo, com o dano a mais; o nome e o tempo você muda no selo.</p>
+        </div>
+      )}
       <Marcar rotulo="Cura ou recupera (no alvo)" marcado={curaNoAlvo !== undefined} bloqueio={curaNoAlvo === undefined ? cheioOu(semAjuda) : null} onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'cura' && efeito.em === undefined, sim ? { tipo: 'cura', recurso: 'hp', quanto: { fixo: 100 }, emQuem: 'alvo' } : null)} />
       {curaNoAlvo !== undefined && <PecasDaCura cura={curaNoAlvo} comConcentracao onChange={(nova) => trocarUm((efeito) => efeito === curaNoAlvo, nova)} />}
       {curaNoAlvo !== undefined && pegaTodos && (

@@ -29,7 +29,7 @@ import { LinhaDoDano } from './linhas/LinhaDoDano'
 import { LinhaDoGasto, type GastoDoItem } from './linhas/LinhaDoGasto'
 import { LinhaDoGolpe } from './linhas/LinhaDoGolpe'
 import { LinhaDosCampos } from './linhas/LinhaDosCampos'
-import { LinhaDosEfeitos } from './linhas/LinhaDosEfeitos'
+import { efeitosNaTela, LinhaDosEfeitos } from './linhas/LinhaDosEfeitos'
 import { LinhaDosRequisitos } from './linhas/LinhaDosRequisitos'
 import type { ModeloNoEditor } from './modelosDoEditor'
 import type { MudarNoEditor } from './mudarNoEditor'
@@ -560,7 +560,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
                       />
                     </Linha>
                   )}
-                  {(!semGolpe || rascunho.efeitos.length > 0) && (
+                  {efeitosNaTela(rascunho, semGolpe) && (
                     <Linha prefixo={prefixo} linha="efeitos" nome="Efeitos" dica={categoria === 'apoio' ? 'o que faz no aliado' : 'o que mais faz'} brilho={brilhoDe('efeitos')}>
                       <LinhaDosEfeitos mecanica={rascunho} cartao={cartao} ficha={fichaFixa} comAcumulador={naTecnica} onChange={mudarNaLinha} />
                     </Linha>
