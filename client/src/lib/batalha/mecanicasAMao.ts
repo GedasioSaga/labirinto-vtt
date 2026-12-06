@@ -7,7 +7,8 @@ import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfe
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, ForaDaVezDoGolpe, SoForaDaVez, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, ParteDoBonus, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
-import { textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
+import type { TipoDeAura } from '../auras'
+import { textoDaVolta, type ControleDaForma, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
 export { textoDaVolta, type VoltaDoGolpe }
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
@@ -495,6 +496,12 @@ export interface FormaAMao {
   travada?: true
   /** M2 (D5): sem recurso para a vez, desce e paga a Parte de baixo (`parteQuePaga`). Ausente = desce sem cobrar. */
   semRecurso?: 'desceECobra'
+  /** M4 (D8): a aura que a ficha mostra com a forma ligada (`auraNaTela`). Ausente = a do token. */
+  aura?: TipoDeAura
+  /** M4 (D7): quem decide as ações com a forma ligada (`controleDaForma`). Ausente = o dono. */
+  controle?: ControleDaForma
+  /** M4 (D7): o descontrolado bate também no aliado mais perto. */
+  atacaAliados?: true
 }
 
 /**

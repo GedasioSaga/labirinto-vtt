@@ -1,4 +1,5 @@
 import type { Personagem } from '../../personagem'
+import { nomeDaAura } from '../../auras'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import type { CondicaoPropria } from '../../../types/map'
 import { NOMES_DOS_TIPOS_DE_DANO } from '../../condicoes/modelo'
@@ -871,6 +872,9 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.acabaQuando === undefined ? '' : `acaba quando ${fraseDoFimDaForma(peca.acabaQuando)}`,
     // M1 (D12).
     peca.travada === true ? 'não desliga antes do fim da batalha' : '',
+    // M4 (D8, D7).
+    peca.aura === undefined ? '' : `acende a aura ${nomeDaAura(peca.aura)}`,
+    peca.controle === undefined ? '' : `quem decide é ${peca.controle === 'mestre' ? 'o mestre' : 'o robô (ataca o mais perto)'}${peca.atacaAliados === true ? ', e pode atacar aliados' : ''}`,
   ].filter((parte) => parte !== '')
   const aoAcabar = peca.aoAcabar === undefined ? '' : ` Ao acabar, ${fraseDoEfeitoDaForma(peca.aoAcabar)}.`
   // M1 (D1): a Fadiga em % é contada com a ficha ao acabar: a frase diz a regra, sem os números.

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { AURAS, type TipoDeAura } from '../../../../lib/auras'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
 import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
@@ -296,6 +297,7 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
         <Caixa rotulo="Não deixa desligar antes do fim da batalha" marcado={peca.travada === true} onChange={(marcado) => aoMudar(comTravada(peca, marcado))} />
       </Frase>
+      <AuraEControleNaTela peca={peca} aoMudar={aoMudar} />
       <Texto forte>Ao acabar</Texto>
       <AreaDaForma rotulo="Ao acabar" efeito={peca.aoAcabar} aoMudar={(aoAcabar) => aoMudar(comParte(peca, 'aoAcabar', aoAcabar))} />
       <Frase>
@@ -410,6 +412,45 @@ function LigaSozinhaNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar
         onChange={(marcado) => aoMudar(marcado ? { ...peca, ligaSozinha: ligaSozinha ?? LIGA_SOZINHA_DE_PARTIDA, dura: 0, travada: true } : comTravada(peca, false))}
       />
     </Frase>
+  )
+}
+
+/** M4 (D8): as auras da lista, com o nome que o mestre lê no menu do token. */
+const AURAS_DA_FORMA = AURAS.map((aura) => ({ valor: aura.tipo, rotulo: aura.nome }))
+/** M4 (D8): a aura que a caixa liga de partida. */
+const AURA_DE_PARTIDA: TipoDeAura = 'fogo'
+/** M4 (D7): quem decide as ações com a forma ligada; "o dono" = o campo ausente (como antes). */
+const QUEM_CONTROLA = [
+  { valor: 'dono', rotulo: 'o dono' },
+  { valor: 'mestre', rotulo: 'o mestre' },
+  { valor: 'robo', rotulo: 'o robô' },
+] as const
+
+/**
+ * M4 (D8, D7): a aura que a forma acende (volta a de antes quando ela acaba) e quem decide as ações dela. O "pode atacar
+ * aliados" só aparece com o mestre ou o robô no controle (sem eles, o leitor recusa).
+ */
+function AuraEControleNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+  const { aura: _aura, ...semAura } = peca
+  const { controle: _controle, atacaAliados: _aliados, ...semControle } = peca
+  const { atacaAliados: _soAliados, ...semAliados } = peca
+  return (
+    <>
+      <Frase>
+        <Caixa rotulo="Acende uma aura" marcado={peca.aura !== undefined} onChange={(marcado) => aoMudar(marcado ? { ...peca, aura: AURA_DE_PARTIDA } : semAura)} />
+        {peca.aura !== undefined && (
+          <>
+            <Escolher rotulo="Aura da forma" valor={peca.aura} opcoes={AURAS_DA_FORMA} onChange={(aura) => aoMudar({ ...peca, aura })} />
+            <Texto>(quando a forma acaba, volta a aura de antes)</Texto>
+          </>
+        )}
+      </Frase>
+      <Frase>
+        <Texto>Quem decide as ações</Texto>
+        <Segmentos rotulo="Quem controla" valor={peca.controle ?? 'dono'} opcoes={QUEM_CONTROLA} onChange={(quem) => aoMudar(quem === 'dono' ? semControle : { ...peca, controle: quem })} />
+        {peca.controle !== undefined && <Caixa rotulo="Pode atacar aliados" marcado={peca.atacaAliados === true} onChange={(marcado) => aoMudar(marcado ? { ...peca, atacaAliados: true } : semAliados)} />}
+      </Frase>
+    </>
   )
 }
 

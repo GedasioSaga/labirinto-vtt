@@ -4,7 +4,7 @@
  * prazo das condições (de quem joga e, na virada, de quem está fora da ordem).
  */
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
-import { chaveDaVez, combateVazio, type SeloDaBatalha } from '../../lib/batalha/combate'
+import { chaveDaVez, combateVazio, DANO_MAX, type SeloDaBatalha } from '../../lib/batalha/combate'
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
 import { comAVezDoDonoContada, comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
@@ -33,7 +33,11 @@ import { numeroDaFicha } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { PecaDoGatilho } from '../../lib/itens/modelo'
 import { fraseDaPecaDoGatilho } from '../../lib/condicoes/gatilho'
-import { formaDaFicha, formaMontada } from '../../lib/batalha/transformacao'
+import { controleDaForma, formaDaFicha, formaMontada } from '../../lib/batalha/transformacao'
+import { alvoDoDescontrolado } from '../../lib/batalha/descontrole'
+import { pegadaDaFicha, type PegadaNaGrade } from '../../lib/batalha/area'
+import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
+import { danoSugeridoDoAtaque } from '../../lib/batalha/golpe'
 import { ajusteDoRecurso, maximoDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { ajustesDaRecuperacao, textoDaRecuperacaoGravada, type AjusteDaRecuperacao } from '../../lib/caracteristicas/recuperacaoNaBatalha'
 import { chavesDoDono, idDaChave, mecanicaDoCartao, perdaNoFimDaVez, porcentoDoMaximo } from '../../lib/batalha/mecanicasAMao'
@@ -862,6 +866,40 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     gravarCena(sceneKey, comMudanca(atual, turnos, { tipo: 'invocacao', texto, autor: MESTRE, tokenIds: [entra.tokenId], personagemIds: [entra.personagemId], reversao: { tipo: 'composta', partes: acabaram.partes } }))
   }
 
+  /**
+   * Transformações (M4, D7): a ficha de quem entra com a forma no controle do ROBÔ ataca o mais perto (`alvoDoDescontrolado`;
+   * com "pode atacar aliados", o aliado também) pelo Atacar de sempre (sem arma, o dano sugerido), numa linha própria do
+   * mestre, com Desfazer. Não anda até o alvo (o "fora do alcance" vai confirmado). Sem alvo, ou o Atacar recusado (sem
+   * ação, preso): nada, e o mestre passa a vez. No controle do mestre, ele age à mão pela ficha.
+   */
+  const golpeDoDescontrolado = (sceneKey: string, entra: CartaDaOrdem | null): void => {
+    if (entra === null || entra.personagemId === null || entra.bando !== undefined) return
+    const { personagens } = mesaDoRpg()
+    const sistema = mesa.sistema()
+    const personagem = personagens.find((candidato) => candidato.id === entra.personagemId)
+    const forma = personagem === undefined ? null : controleDaForma(personagem, sistema)
+    const cena = cenaDe(sceneKey)
+    if (personagem === undefined || sistema === null || forma === null || forma.controle !== 'robo' || cena === undefined) return
+    const { turnos } = cena
+    const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
+    const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
+    const pegadaDe = (tokenId: string): PegadaNaGrade | null => {
+      const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
+      return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
+    }
+    const vistos = new Set<string>([entra.tokenId])
+    const candidatos = turnos.cartas.flatMap((carta) => {
+      if (vistos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
+      vistos.add(carta.tokenId)
+      return [{ tokenId: carta.tokenId, aliado: mesmoLadoNaBatalha(entra.personagemId, carta.personagemId, lados), pegada: pegadaDe(carta.tokenId) }]
+    })
+    const alvo = alvoDoDescontrolado(pegadaDe(entra.tokenId), candidatos, forma.atacaAliados)
+    const sugerido = danoSugeridoDoAtaque(personagem, sistema, null)
+    if (alvo === null || sugerido === null) return
+    const dano = Math.min(DANO_MAX, Math.max(0, Math.floor(sugerido)))
+    fatiaDoGolpe.acoes.agir(sceneKey, MESTRE, { cartaId: entra.id, rodada: turnos.rodada }, { tipo: 'atacar', armaId: null, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, foraDoAlcance: true })
+  }
+
   const comecarAVez = (sceneKey: string, cena: BatalhaDaCena, vez: VezQueComeca): void => {
     const { antes, sai, autor } = vez
     // REQUISITOS C: os acumuladores na vez (a queda por rodada sem uso na virada; o "sobe no começo da vez" de quem
@@ -923,6 +961,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     dispararGatilhos(sceneKey, eventos)
     // Bugs 5 e 6 (explorador 26/11): o Desfazer desta vez leva junto as linhas automáticas e o desconto sem linha.
     juntarNaLinhaDaVez(sceneKey, idDaVez, prazos)
+    // Transformações (M4, D7): com a forma no controle do robô, a vez começa com um Atacar no mais perto (linha própria, com Desfazer).
+    golpeDoDescontrolado(sceneKey, vez.entra)
   }
 
   /**

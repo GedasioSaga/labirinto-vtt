@@ -177,6 +177,8 @@ const OUTSIDE_FLOOR_GRID_ALPHA = 0.08
 import { drawMapBounds, mapBoundsRect } from './drawMapBounds'
 import { createTokensRenderer } from './tokensRenderer'
 import { pastilhasDasFichasDoMapa, tokensComAsPastilhas } from '../lib/condicoes/pastilhas'
+import { tokensComAsAurasDasFormas, type TipoDeAura } from '../lib/auras'
+import { aurasDasFormasDoMapa } from '../lib/batalha/transformacao'
 import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import type { FotosDaForma, SelosNasFichas } from './tokenPhotoSprite'
 import { createFantasmaDeTesteRenderer } from './fantasmaDeTeste'
@@ -2207,6 +2209,13 @@ function PixiCanvasDoContexto({
        * (`lib/vidaDaFicha.ts`) — os personagens e o sistema EM USO, os mesmos da
        * ficha. O mestre vê a de toda ficha ligada; sem ficha, sem barra.
        */
+      /** Transformações (M4, D8): por token, a aura da forma ligada na ficha (`aurasDasFormasDoMapa`). */
+      const aurasDasFormasDoMapaAgora = (map: MapData): ReadonlyMap<string, TipoDeAura> | undefined => {
+        const aventura = useAdventureStore.getState()
+        const sistemaId = sistemaAtivo(aventura)
+        const sistema = sistemaId === undefined ? null : (useRpgStore.getState().biblioteca.find((candidato) => candidato.id === sistemaId) ?? null)
+        return aurasDasFormasDoMapa(map.tokens, personagensAtivos(aventura), sistema)
+      }
       const vidasDoMapa = (map: MapData): VidasDaCena => {
         const aventura = useAdventureStore.getState()
         const sistemaId = sistemaAtivo(aventura)
@@ -3161,9 +3170,11 @@ function PixiCanvasDoContexto({
         const campo = campoDaCena()
         // CONDIÇÕES NA FICHA (E4b): o token com ficha acende as pastilhas da ficha (no NPC, da cópia dele), como na tela do jogador.
         const pastilhas = pastilhasDasFichasDoMapa(map.tokens, personagensAtivos(useAdventureStore.getState()), useCondicoesPropriasStore.getState().catalogo)
+        // Transformações (M4, D8): a forma ligada com aura acende a dela no lugar da do token (nada gravado no token).
+        const aurasDasFormas = exportScene === null ? aurasDasFormasDoMapaAgora(map) : undefined
         const changedLabels = tokensRenderer.draw(
           tokensContainer,
-          tokensComAsPastilhas(visibleTokens(map.tokens, map), pastilhas),
+          tokensComAsAurasDasFormas(tokensComAsPastilhas(visibleTokens(map.tokens, map), pastilhas), aurasDasFormas),
           map.grid,
           single?.kind === 'token' ? single.id : null,
           camera.scale,

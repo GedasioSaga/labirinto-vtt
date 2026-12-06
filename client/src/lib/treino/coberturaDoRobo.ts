@@ -587,7 +587,20 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
    * Despertar) passa pelo "Age fora da vez" que o robô só usa com a forma no menu: caso próprio pendente no PLANO (dono M3b).
    */
   ligaSozinha: SEMPRE,
-} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso' | 'escudoDe' | 'ligaSozinha'>, Cobertura>
+  /**
+   * M4 (D8): a aura da forma é só aparência (o mapa do mestre e o recorte do jogador, `auraNaTela`); nada muda na conta da
+   * luta. O motor a lê da forma ligada (`auraDaFormaLigada`). Os testes: lib/batalha/transformacao.m4.test.ts.
+   */
+  aura: MOTOR,
+  /**
+   * M4 (D7): quem controla. Com a forma ligada (pela opção `formas`, ou já ligada), o robô só ataca o mais perto e não apoia
+   * ninguém (`lerACarta`, regra pura `alvoDoDescontrolado`). Na luta de teste o "mestre" joga como o "robô": ninguém decide
+   * por ele. No controle do robô, o host ainda ataca sozinho no começo da vez (`golpeDoDescontrolado`, vez.ts). O caso: (h).
+   */
+  controle: pelaOpcao('formas'),
+  /** M4 (D7): o aliado só é o mais perto com o mapa; sem o mapa, o descontrolado bate no primeiro do outro lado. O caso: (h). */
+  atacaAliados: NO_MAPA,
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso' | 'escudoDe' | 'ligaSozinha' | 'aura' | 'controle' | 'atacaAliados'>, Cobertura>
 
 /**
  * Transformações (M2): as ligações que a peça da forma grava nos Requisitos das técnicas (ligacoes.ts; um lugar só: o

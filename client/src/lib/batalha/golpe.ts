@@ -142,7 +142,7 @@ import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
 import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
-import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
+import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte, motivoDoDescontrole } from './transformacao'
 import { cartaDaVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
 /**
@@ -631,6 +631,9 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
   if (ctx.autor.tipo === 'jogador') {
     const oculto = motivoDoOcultoParaJogador(ctx.personagem, 'cartaoId' in pedido ? pedido.cartaoId : undefined)
     if (oculto !== null) return oculto
+    // Transformações (M4, D7): com a forma no controle do mestre ou do robô, o dono não escolhe nada (nem o Desfazer).
+    const descontrole = motivoDoDescontrole(ctx.personagem, ctx.sistema)
+    if (descontrole !== null) return descontrole
   }
   // O contra-ataque é fora da vez (Q6): a ação da vez não conta.
   const acoes = contra === null ? acoesDaCarta(ctx) : null

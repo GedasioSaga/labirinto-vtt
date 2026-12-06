@@ -1,4 +1,5 @@
 import type { Modificador } from '../../personagem'
+import { ehTipoDeAura, type TipoDeAura } from '../../auras'
 import { NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX, type SoForaDaVez } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
@@ -472,7 +473,23 @@ export interface PecaTransformacao {
    * e mantém a Passiva por baixo (`PecaGatilho.daForma`, "Age fora da vez, só a técnica <forma>"). Ausente = não liga sozinha.
    */
   ligaSozinha?: LigaSozinha
+  /**
+   * Transformações (M4, D8, mecânica 15): a aura que a ficha mostra enquanto a forma está ligada, no lugar da do token e sem
+   * gravar no token (`auraNaTela`, lib/auras.ts). Ao acabar, a de antes volta sozinha. Ausente = a forma não mexe na aura.
+   */
+  aura?: TipoDeAura
+  /**
+   * M4 (D7, mecânica 15): quem decide as ações da ficha com a forma ligada. 'mestre': o jogador não age (o host recusa, com o
+   * motivo); 'robo': no começo da vez, o app ataca o mais perto. Ausente = o dono, como antes.
+   */
+  controle?: ControleDaForma
+  /** M4 (D7): o descontrolado bate também no aliado mais perto (o tipo Descontrole liga). Só com `controle`. */
+  atacaAliados?: true
 }
+
+/** M4 (D7): quem controla a ficha com a forma ligada, além do dono. */
+export type ControleDaForma = 'mestre' | 'robo'
+export const CONTROLES_DA_FORMA: readonly ControleDaForma[] = ['mestre', 'robo']
 
 /** M3 (D6): o gatilho da forma que liga sozinha (os campos da peça Gatilho). */
 export interface LigaSozinha {
@@ -1353,7 +1370,7 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso', 'escudoDe', 'ligaSozinha'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso', 'escudoDe', 'ligaSozinha', 'aura', 'controle', 'atacaAliados'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
   // Transformações (M1, mecânica 15): cada chave nova só quando gravada (a forma de antes lê e regrava igual).
@@ -1380,6 +1397,17 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
   if (peca.escudoDe !== undefined) {
     if (lida.escudo !== undefined) torta(`${onde}: o Escudo da forma é um número ou o valor de um atributo, não os dois`)
     lida.escudoDe = texto(peca.escudoDe, ATRIBUTO_DA_PECA_MAX, `${onde} (Escudo da forma pelo atributo)`)
+  }
+  // M4 (D8, D7): a aura da forma e quem controla, cada um só quando gravado (a forma de antes regrava igual).
+  if (peca.aura !== undefined) {
+    if (!ehTipoDeAura(peca.aura)) torta(`${onde} (aura da forma) fora da lista`)
+    lida.aura = peca.aura
+  }
+  if (peca.controle !== undefined) lida.controle = umDe(peca.controle, CONTROLES_DA_FORMA, `${onde} (quem controla)`)
+  if (peca.atacaAliados !== undefined) {
+    if (peca.atacaAliados !== true) torta(`${onde}: o "pode atacar aliados" é ligado ou fica de fora`)
+    if (lida.controle === undefined) torta(`${onde}: o "pode atacar aliados" só vale com a forma no controle do mestre ou do robô`)
+    lida.atacaAliados = true
   }
   if (peca.acabaQuando !== undefined) lida.acabaQuando = fimDaForma(peca.acabaQuando, lida.escudo !== undefined || lida.escudoDe !== undefined, `${onde} (acaba quando)`)
   if (peca.aoAcabar !== undefined) lida.aoAcabar = efeitoDaForma(peca.aoAcabar, `${onde} (ao acabar)`)

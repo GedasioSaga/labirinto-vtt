@@ -11,6 +11,8 @@ import { cacheDoRecorte } from '../lib/cacheDoRecorte'
 import type { CabineDeTransporte } from '../lib/cabine'
 import { mesmasFormasVisiveis, type FormasVisiveis } from '../lib/mudarFicha'
 import { mesmasPastilhas, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
+import { mesmasAurasDasFormas } from '../lib/batalha/transformacao'
+import type { TipoDeAura } from '../lib/auras'
 import { ehConstrucao } from '../lib/mobilia/construcoes'
 import type { HostMessage } from './protocol'
 import type { PlayerViewContent } from './viewPatch'
@@ -49,6 +51,11 @@ export interface ViewInputs {
    * condição muda o recorte sem o mapa mudar. Comparadas por conteúdo (`mesmasPastilhas`).
    */
   pastilhas: PastilhasDasFichas | undefined
+  /**
+   * Transformações (M4, D8): a aura da forma ligada de cada token da cena (`aurasDoMapa`). Vem da ficha, não do mapa:
+   * ligar a forma muda o recorte sem o mapa mudar. Comparada por conteúdo (`mesmasAurasDasFormas`).
+   */
+  auras: ReadonlyMap<string, TipoDeAura> | undefined
 }
 
 export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
@@ -61,6 +68,7 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
     a.ocupadas === b.ocupadas &&
     mesmasFormasVisiveis(a.formas, b.formas) &&
     mesmasPastilhas(a.pastilhas, b.pastilhas) &&
+    mesmasAurasDasFormas(a.auras, b.auras) &&
     a.elsewhere.length === b.elsewhere.length &&
     a.elsewhere.every((map, i) => map === b.elsewhere[i])
   )

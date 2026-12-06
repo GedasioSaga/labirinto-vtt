@@ -856,9 +856,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M2: o "sem recurso, desce e cobra a Parte de baixo" (`semRecurso`).
  * M3: o Escudo da forma pelo atributo (`escudoDe`); a invocação presa à forma (`dura: 'forma'`, `porAtaque`); a forma que liga
  * sozinha (`ligaSozinha`) e a Passiva por baixo (`daForma`).
+ * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  */
 export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
-  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.semRecurso !== undefined || peca.escudoDe !== undefined || peca.ligaSozinha !== undefined || peca.mods.some((mod) => mod.modo !== undefined)) || (peca.tipo === 'invocacao' && (peca.dura === 'forma' || peca.porAtaque !== undefined)) || (peca.tipo === 'gatilho' && peca.daForma !== undefined))
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.semRecurso !== undefined || peca.escudoDe !== undefined || peca.ligaSozinha !== undefined || peca.aura !== undefined || peca.controle !== undefined || peca.atacaAliados !== undefined || peca.mods.some((mod) => mod.modo !== undefined)) || (peca.tipo === 'invocacao' && (peca.dura === 'forma' || peca.porAtaque !== undefined)) || (peca.tipo === 'gatilho' && peca.daForma !== undefined))
 }
 
 /** O crítico de peça na condição que a técnica põe (a variação ou a criada nela). */
@@ -2101,7 +2102,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // L10d: a 14 com o que entrou depois da 0.6.22; a 13 gravada com elas por uma versão de teste continua lida.
   if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver, o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação e o "há metal ali?" do Mover só existem na versão 14 da mecânica, e esta é a ${versao}`)
   // T-M1: a 15 com as partes novas da Transformação (a 0.6.25 lê a 14).
-  if (versao < 15 && precisaDaVersao15(mecanica)) torta(`a Fadiga que tira uma parte de todos os atributos, o "multiplica" do atributo, o "não deixa desligar" e o "sem recurso, desce e cobra" da Transformação só existem na versão 15 da mecânica, e esta é a ${versao}`)
+  if (versao < 15 && precisaDaVersao15(mecanica)) torta(`a Fadiga que tira uma parte de todos os atributos, o "multiplica" do atributo, o "não deixa desligar", o "sem recurso, desce e cobra", a aura e o "quem controla" da Transformação só existem na versão 15 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

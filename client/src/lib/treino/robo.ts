@@ -39,7 +39,8 @@ import { ehLembreteDaSaida } from '../batalha/condicoesNaVez'
 import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
 import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '../batalha/selos'
 import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
-import { formasNoMenu, motivoDaFormaTravada, type FormaNoMenu } from '../batalha/transformacao'
+import { controleDaForma, formasNoMenu, motivoDaFormaTravada, type FormaNoMenu } from '../batalha/transformacao'
+import { alvoDoDescontrolado as alvoDoDescontroladoNaBatalha } from '../batalha/descontrole'
 import { ehLembreteDoCustoDaForma, formasComCustoPorTurno } from '../batalha/custoPorTurno'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
@@ -1875,7 +1876,11 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   // L6 (LAD): o encantado e o erguido lutam pelo lado de quem os pôs; os outros, idem, pelo lado deles agora.
   const ladoDe = (vaga: VagaDaLuta): VagaDaLuta['lado'] => ladoNaLutaDaVaga(vista.vagas, turnos, vaga)
   const meuLado = ladoDe(minhaVaga)
-  const inimigos = naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado)
+  // Transformações (M4, D7): com a forma no controle do mestre ou do robô, o único alvo é o mais perto (`alvoDoDescontrolado`;
+  // com "pode atacar aliados", o aliado também) e ele não apoia ninguém. Na luta de teste o "mestre" joga como o "robô".
+  const descontrole = controleDaForma(personagem, sistema)
+  const doDescontrolado = descontrole === null ? null : alvoDoDescontrolado(minhaVaga.tokenId, naLuta, ladoDe, meuLado, descontrole.atacaAliados, opcoes.mapa ? (vista.mapa ?? null) : null)
+  const inimigos = descontrole === null ? naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado) : naLuta.filter((lutador) => lutador.vaga.tokenId === doDescontrolado)
   // O alvo e o golpe que o app sugere para o NPC (a escolha do painel do mestre), sobre as equipes da luta.
   const sugestao = sugestaoParaNpc(
     personagem,
@@ -1909,7 +1914,7 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     bonus,
     menus,
     eu: naLuta.find((lutador) => lutador.vaga.tokenId === carta.tokenId),
-    aliados: naLuta.filter((lutador) => ladoDe(lutador.vaga) === meuLado),
+    aliados: naLuta.filter((lutador) => ladoDe(lutador.vaga) === meuLado && (descontrole === null || lutador.vaga.tokenId === carta.tokenId)),
     inimigos,
     golpesNaVez: vista.golpesNaVez,
     catalogo: vista.catalogo ?? [],
@@ -1923,6 +1928,12 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     mapa: opcoes.mapa ? (vista.mapa ?? null) : null,
   }
   return { vez, alvo, sugestao }
+}
+
+/** M4 (D7): o alvo do descontrolado entre os de pé (ele fora), pela regra pura da batalha; sem mapa, o primeiro do outro lado. */
+function alvoDoDescontrolado(eu: string, naLuta: readonly Lutador[], ladoDe: (vaga: VagaDaLuta) => VagaDaLuta['lado'], meuLado: VagaDaLuta['lado'], atacaAliados: boolean, mapa: MapaDaVista | null): string | null {
+  const candidatos = naLuta.filter((lutador) => lutador.vaga.tokenId !== eu).map((lutador) => ({ tokenId: lutador.vaga.tokenId, aliado: ladoDe(lutador.vaga) === meuLado, pegada: mapa === null ? null : mapa.pegada(lutador.vaga.tokenId) }))
+  return alvoDoDescontroladoNaBatalha(mapa === null ? null : mapa.pegada(eu), candidatos, atacaAliados)
 }
 
 /** B5 (`reviver`): os caídos (vida 0 ou menos) do lado que `doLado` aceita, com carta na ordem, na ordem das vagas. L6 (LAD): o lado de agora. */

@@ -15,6 +15,8 @@
  *        pelo gatilho, sem a opção `formas` (só o motor).
  * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
  *        acaba a forma.
+ * M4 (h) D7: a Fúria no controle do mestre (na luta de teste o robô a joga como "robô": ataca o mais perto). Com o mapa, o
+ *        aliado colado é o mais perto: com "pode atacar aliados" o golpe vai nele; sem, vai no inimigo.
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
@@ -146,6 +148,19 @@ describe('Transformações na luta de teste', () => {
     const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: salvo, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, formas: false } })
     andarAte(luta, () => textos(luta).some((texto) => texto.includes('Despertar ligou')))
     expect(textos(luta).some((texto) => texto.includes('Despertar: liga sozinha: Despertar ligou'))).toBe(true)
+  })
+
+  it('M4 (h) D7: a Fúria no controle do mestre bate no mais perto: o aliado com "pode atacar aliados", o inimigo sem', () => {
+    const golpeDoKael = (atacaAliados: boolean): string | undefined => {
+      const base = lutador('Kael', 900, 200)
+      const furia = formaMontada('Fúria', base, atacaAliados ? { controle: 'mestre', atacaAliados: true } : { controle: 'mestre' })
+      const naFuria: Personagem = { ...comAForma(base, furia), cartoesAtivos: [furia.id] }
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: naFuria, lado: 'a' }, { ficha: lutador('Lia', 900, 200), lado: 'a' }, { ficha: lutador('Zumbi', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, mapa: true } })
+      const doKael = (texto: string): boolean => texto.startsWith('Kael') && (texto.includes('Lia') || texto.includes('Zumbi'))
+      andarAte(luta, () => textos(luta).some(doKael))
+      return textos(luta).find(doKael)
+    }
+    expect([golpeDoKael(true)?.includes('Lia'), golpeDoKael(false)?.includes('Zumbi')]).toEqual([true, true])
   })
 })
 

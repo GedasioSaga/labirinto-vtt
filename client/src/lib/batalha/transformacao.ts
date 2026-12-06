@@ -9,7 +9,9 @@ import { pecasDoCartao } from './mecanica/leitura'
 import { mecanicaDoCartao, partesEmOrdem, sobeDeParte, usosContamOAdicional, vezesDaForma, type FormaAMao } from './mecanicasAMao'
 import { mesmaReferencia, type QuemUsaNoContexto } from './requisitos/contexto'
 import { enquantoVale } from './requisitos/soSe'
-import type { EfeitoDaForma, FimDaForma } from './mecanica/pecas'
+import type { ControleDaForma, EfeitoDaForma, FimDaForma } from './mecanica/pecas'
+import type { TipoDeAura } from '../auras'
+import type { Token } from '../../types/map'
 import { recursoDoEscudo } from '../vidaDaFicha'
 import type { Referencia } from './requisitos/modelo'
 import { blocoDoCartao, motivoDaOrdem, motivoDoSoLigaPor, subidaDaParte, MOTIVO_FORMA_DESLIGADA, MOTIVO_ULTIMA_PARTE } from './requisitos/partes'
@@ -743,4 +745,73 @@ export function porqueAFormaAcaba(fim: FimDaForma | undefined, dona: Pick<Person
   if (fim.escudoZerou === true && escudo !== null && numeroDaFicha(dona.recursos, escudo.id) <= 0) return 'o Escudo da forma zerou'
   if (fim.enquanto !== undefined && !enquantoVale(fim.enquanto, retrato())) return 'o «Enquanto» deixou de valer'
   return null
+}
+
+/**
+ * Transformações (M4, D8): a aura da forma ligada por último que tem aura (a ordem de `cartoesAtivos`, como a imagem em
+ * `formaNoToken`). A descida de Parte troca o cartão ativo, então a aura passa à da Parte de baixo sozinha. `null` = nenhuma.
+ */
+export function auraDaFormaLigada(personagem: Personagem, sistema: SistemaDeRpg): TipoDeAura | null {
+  if (personagem.cartoesAtivos.length === 0) return null
+  const formas = cartoesQueLigam(personagem, sistema)
+  for (let i = personagem.cartoesAtivos.length - 1; i >= 0; i -= 1) {
+    const cartao = formas.find((uma) => uma.id === personagem.cartoesAtivos[i])
+    const aura = cartao === undefined ? undefined : formaMontada(cartao)?.forma.aura
+    if (aura !== undefined) return aura
+  }
+  return null
+}
+
+/**
+ * M4 (D8): por tokenId, a aura da forma ligada na ficha de personagem do token (`auraDaFormaLigada`). O mestre desenha e o
+ * host põe no recorte do jogador (`tokensComAsAurasDasFormas`). `undefined` = nenhum token com forma de aura ligada.
+ */
+export function aurasDasFormasDoMapa(tokens: readonly Pick<Token, 'id' | 'characterId'>[], personagens: readonly Personagem[], sistema: SistemaDeRpg | null | undefined): ReadonlyMap<string, TipoDeAura> | undefined {
+  if (sistema === null || sistema === undefined) return undefined
+  let auras: Map<string, TipoDeAura> | undefined
+  let porId: ReadonlyMap<string, Personagem> | undefined
+  for (const token of tokens) {
+    if (token.characterId === null) continue
+    porId ??= new Map(personagens.map((personagem) => [personagem.id, personagem]))
+    const personagem = porId.get(token.characterId)
+    const aura = personagem === undefined ? null : auraDaFormaLigada(personagem, sistema)
+    if (aura === null) continue
+    auras ??= new Map()
+    auras.set(token.id, aura)
+  }
+  return auras
+}
+
+/** M4 (D8): as mesmas auras (o host compara para saber se o recorte do jogador sairia igual). */
+export function mesmasAurasDasFormas(a: ReadonlyMap<string, TipoDeAura> | undefined, b: ReadonlyMap<string, TipoDeAura> | undefined): boolean {
+  if (a === b) return true
+  if (a === undefined || b === undefined || a.size !== b.size) return false
+  for (const [tokenId, tipo] of a) if (b.get(tokenId) !== tipo) return false
+  return true
+}
+
+/** M4 (D7): quem controla a ficha agora e se pode bater no aliado; `nome` = a forma. */
+export interface FormaDescontrolada {
+  controle: ControleDaForma
+  atacaAliados: boolean
+  nome: string
+}
+
+/** M4 (D7): a forma ligada (a última, como a aura) que tira o controle do dono; `null` = o dono decide, como antes. */
+export function controleDaForma(personagem: Personagem, sistema: SistemaDeRpg | null): FormaDescontrolada | null {
+  if (sistema === null || personagem.cartoesAtivos.length === 0) return null
+  const formas = cartoesQueLigam(personagem, sistema)
+  for (let i = personagem.cartoesAtivos.length - 1; i >= 0; i -= 1) {
+    const cartao = formas.find((uma) => uma.id === personagem.cartoesAtivos[i])
+    const forma = cartao === undefined ? undefined : formaMontada(cartao)?.forma
+    if (cartao !== undefined && forma?.controle !== undefined) return { controle: forma.controle, atacaAliados: forma.atacaAliados === true, nome: cartao.nome.trim() || 'a forma' }
+  }
+  return null
+}
+
+/** M4 (D7): o motivo do pedido do JOGADOR recusado com a forma no controle do mestre ou do robô; `null` = ele decide. */
+export function motivoDoDescontrole(personagem: Personagem | null, sistema: SistemaDeRpg | null): string | null {
+  const forma = personagem === null ? null : controleDaForma(personagem, sistema)
+  if (personagem === null || forma === null) return null
+  return `${personagem.nome.trim() || 'A ficha'} está descontrolado (${forma.nome}): quem decide é ${forma.controle === 'mestre' ? 'o mestre' : 'o robô'}`
 }

@@ -321,7 +321,8 @@ import { danoDoAjusteNaVida } from '../lib/batalha/danoPelaFicha'
 import { formasVisiveisDoMapa, retratoNoToken, type FormasVisiveis } from '../lib/mudarFicha'
 import { pastilhasDasFichasDoMapa, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
 import { criadasNasFichas } from '../lib/condicoes/criadasNasFichas'
-import { lerAura } from '../lib/auras'
+import { lerAura, mapaComAsAurasDasFormas, type TipoDeAura } from '../lib/auras'
+import { aurasDasFormasDoMapa } from '../lib/batalha/transformacao'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
 import type { ContaNaSala } from '../lib/contasDosJogadores'
 import { resumoDoLivro, sistemaSemLivro } from '../lib/livroDeRegras'
@@ -3402,6 +3403,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ocupadas: ocupadasKey(playerId, world),
     formas: formasDoMapa(here.map, world),
     pastilhas: pastilhasDoMapa(here.map, world),
+    auras: aurasDoMapa(here.map, world),
   })
 
   /** CABINE DE TRANSPORTE: as cabines que outro jogador ocupa, como chave de comparação. */
@@ -3750,6 +3752,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     world.rpg === undefined ? undefined : pastilhasDasFichasDoMapa(map.tokens, world.rpg.personagens, world.rpg.condicoesCriadas ?? [])
 
   /**
+   * Transformações (M4, D8): por token deste mapa, a aura da forma ligada na ficha de personagem (`aurasDasFormasDoMapa`).
+   * Vai no `token.aura` do recorte (`mapaComAsAurasDasFormas`), o campo que já atravessa; nada é gravado no token, e a de
+   * antes volta quando a forma acaba. Sem ficha no mundo, ou sem forma de aura ligada: nada.
+   */
+  const aurasDoMapa = (map: MapData, world: HostWorld): ReadonlyMap<string, TipoDeAura> | undefined =>
+    world.rpg === undefined ? undefined : aurasDasFormasDoMapa(map.tokens, world.rpg.personagens, world.rpg.sistema)
+
+  /**
    * BATALHA F1 (seção 3.2): os personagens cuja barra este jogador vê em
    * qualquer ficha — os dele e os dos aliados da equipe (`aliadosDe`). `null` =
    * a mesa não tem equipe: vale a regra de antes (toda ficha de jogador), e
@@ -3818,7 +3828,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // chegada oculta. Ao jogador vai só o booleano (`pinForPlayer`).
     const oneWay = oneWayExitsOf(map, scene.sceneId, travelLookup(allScenes(world)))
     // MODO BATALHA: a parede invisível em que ele esbarrou é parede comum PARA ELE (regra de 27/10).
-    const mapaDoRecorte = comParedesReveladas(map, memory.paredesReveladas)
+    // Transformações (M4, D8): a aura da forma ligada vai no token do recorte (a do mestre não muda).
+    const mapaDoRecorte = comParedesReveladas(mapaComAsAurasDasFormas(map, aurasDoMapa(map, world)), memory.paredesReveladas)
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     const pastilhas = pastilhasDoMapa(map, world)
@@ -4531,7 +4542,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // cor automática de cada um (`corDoDono: false`): na mesa ela denunciaria quem
     // é quem, como a do sinal (`SIGNAL_NEUTRAL_COLOR`). A "Cor" da ficha vale.
     const pinoOf = coresDosPinos(map, ownership, { corDoDono: false })
-    const view = filterMapForGroup(map, viewers, merged, doors, allPlayerTokens(ownership), {
+    const view = filterMapForGroup(mapaComAsAurasDasFormas(map, aurasDoMapa(map, world)), viewers, merged, doors, allPlayerTokens(ownership), {
       pinAudiences,
       loans: loaned,
       pinoOf,
