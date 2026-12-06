@@ -928,7 +928,7 @@ export interface OpcaoDaLigada {
 export interface ACadaVezDaLigada {
   hp: number
   sp: number
-  /** Somam no MESMO selo da passiva a cada Aplicar, sem fim (Força +10, +10, +10 = +30), em vez de um selo novo por vez. */
+  /** Somam no MESMO selo da passiva a cada Aplicar, sem fim (Força +5, +5, +5 = +15), em vez de um selo novo por vez. */
   mods: readonly ModDaForma[]
 }
 

@@ -2,9 +2,9 @@
 /**
  * Migração das habilidades, rodada 2 (docs/design/migracao-habilidades/PLANO.md, M2), o balanceador com fichas inventadas:
  * a luta automática (o motor de verdade e o robô) com a passiva montada pela peça Liga à mão.
- * - (a) a vida abaixo de 50% lembra; o robô ativa, aplica o "a cada vez" no começo de cada vez dela e a Força soma num selo
+ * - (a) a vida abaixo de 40% lembra; o robô ativa, aplica o "a cada vez" no começo de cada vez dela e a Força soma num selo
  *   só, passando das 8 vezes (um selo novo por vez parava no teto de selos da ficha);
- * - (b) a rodada 3 lembra; o robô ativa num oponente e o selo fica nele até desligar, de natureza passiva.
+ * - (b) a rodada 2 lembra; o robô ativa num oponente e o selo fica nele até desligar, de natureza passiva.
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
@@ -56,21 +56,21 @@ function passiva(nome: string, dono: Personagem, quem: 'si' | 'inimigos', peca: 
 }
 
 describe('migração das habilidades, M2, no balanceador', () => {
-  it('(a) a Muralha (vida abaixo de 50%, +30 HP e Força +10 a cada vez): um selo só, com a Força somada mais de 8 vezes', () => {
+  it('(a) a Muralha (vida abaixo de 40%, +25 HP e Força +5 a cada vez): um selo só, com a Força somada mais de 8 vezes', () => {
     const ferida = { ...BASE, recursos: { ...BASE.recursos, hp: 100 } }
-    const muralha = passiva('Muralha', ferida, 'si', { tipo: 'ligada', lembra: { quando: 'vidaAbaixo', n: 50 }, aCadaVez: { hp: 30, sp: 0, mods: [{ atributo: 'forca', valor: 10 }] } })
+    const muralha = passiva('Muralha', ferida, 'si', { tipo: 'ligada', lembra: { quando: 'vidaAbaixo', n: 40 }, aCadaVez: { hp: 25, sp: 0, mods: [{ atributo: 'forca', valor: 5 }] } })
     const cena = lutar({ ...ferida, abas: { ...ferida.abas, habilidades: [muralha] } })
     const selos = (cena.turnos.selos ?? []).filter((selo) => selo.nome === 'Muralha')
     const forca = selos[0]?.mods?.find((mod) => mod.alvo === 'forca')?.delta ?? 0
     const aplicacoes = cena.registro.filter((linha) => linha.texto.includes('Muralha (a cada turno)')).length
-    expect([selos.length, selos[0]?.turnos, selos[0]?.natureza, aplicacoes > 8, forca]).toEqual([1, null, 'passiva', true, 10 * aplicacoes])
+    expect([selos.length, selos[0]?.turnos, selos[0]?.natureza, aplicacoes > 8, forca]).toEqual([1, null, 'passiva', true, 5 * aplicacoes])
   })
 
-  it('(b) a Canção (rodada 3, num oponente, 15 SP): o robô ativa na rodada 3 e o selo fica no boneco até desligar', () => {
-    const cancao = passiva('Canção', BASE, 'inimigos', { tipo: 'ligada', lembra: { quando: 'rodada', n: 3 } }, 15)
+  it('(b) a Canção (rodada 2, num oponente, 12 SP): o robô ativa na rodada 2 e o selo fica no boneco até desligar', () => {
+    const cancao = passiva('Canção', BASE, 'inimigos', { tipo: 'ligada', lembra: { quando: 'rodada', n: 2 } }, 12)
     const cena = lutar({ ...BASE, abas: { ...BASE.abas, habilidades: [cancao] } })
     const selo = (cena.turnos.selos ?? []).find((candidato) => candidato.nome === 'Canção')
     const ativou = cena.registro.map((linha) => linha.texto).find((texto) => texto.includes('ativou Canção')) ?? ''
-    expect([selo?.turnos, selo?.natureza, ativou]).toEqual([null, 'passiva', expect.stringContaining('em Boneco (15 SP)')])
+    expect([selo?.turnos, selo?.natureza, ativou]).toEqual([null, 'passiva', expect.stringContaining('em Boneco (12 SP)')])
   })
 })

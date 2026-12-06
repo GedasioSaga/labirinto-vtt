@@ -20,9 +20,9 @@ import { fraseDaPeca } from './resumo'
 const BASE = ficha('Inventada', { forca: 10 }, { hp: 500, sp: 100, escudo: 0 }, {})
 const LIGADA: PecaLigada = {
   tipo: 'ligada',
-  lembra: { quando: 'rodada', n: 3 },
-  aCadaVez: { hp: 30, sp: 0, mods: [{ atributo: 'forca', valor: 10 }] },
-  opcoes: [{ nome: 'Opção Eco', mods: [{ atributo: 'reacao', valor: 1 }] }],
+  lembra: { quando: 'rodada', n: 4 },
+  aCadaVez: { hp: 20, sp: 0, mods: [{ atributo: 'forca', valor: 7 }] },
+  opcoes: [{ nome: 'Opção Eco', mods: [{ atributo: 'reacao', valor: 2 }] }],
 }
 
 const motivo = (mecanica: Record<string, unknown>): string => {
@@ -35,8 +35,8 @@ const cancao = (): ReturnType<typeof tecnica> =>
     ...g,
     uso: 'passiva',
     acao: 'livre',
-    custos: [{ recurso: 'sp', quanto: { fixo: 15 }, quando: 'aoUsar' }],
-    limite: { usosPorBatalha: 1 },
+    custos: [{ recurso: 'sp', quanto: { fixo: 12 }, quando: 'aoUsar' }],
+    limite: { usosPorBatalha: 2 },
     dano: undefined,
     alvo: { quem: 'inimigos', forma: { tipo: 'um' } },
     teste: { tipo: 'naoErra' },
@@ -56,12 +56,12 @@ describe('M2 (a): a peça Liga à mão, lida e gravada', () => {
       motivo({ pecas: [{ tipo: 'ligada', aCadaVez: { hp: 0 } }] }).includes('não faz nada'),
       precisaDaVersao15({ pecas: [LIGADA] }),
       pecas === null ? '' : fraseDaPeca(LIGADA, pecas),
-    ]).toEqual(['pecas', [LIGADA], true, true, true, true, expect.stringContaining('Força +10 somando no mesmo selo, sem fim')])
+    ]).toEqual(['pecas', [LIGADA], true, true, true, true, expect.stringContaining('Força +7 somando no mesmo selo, sem fim')])
   })
 })
 
 describe('M2 (b): o que a batalha lê da passiva que liga à mão', () => {
-  it('o lembrete da rodada 3, o oponente, o selo até desligar, 15 SP e 1 uso, a opção com os mods dela e o +30 HP / Força +10 a cada vez', () => {
+  it('o lembrete da rodada 4, o oponente, o selo até desligar, 12 SP e 2 usos, a opção com os mods dela e o +20 HP / Força +7 a cada vez', () => {
     const cartao = cancao()
     const [principal, eco] = variantesDe(cartao)
     expect([
@@ -76,14 +76,14 @@ describe('M2 (b): o que a batalha lê da passiva que liga à mão', () => {
       efeitoPorTurno(cartao, SISTEMA_DO_TESTE),
     ]).toEqual([
       true,
-      { tipo: 'rodada', rodada: 3 },
+      { tipo: 'rodada', rodada: 4 },
       'oponente',
       { nome: 'Canção', turnos: null },
-      { tipo: 'valor', recurso: 'sp', valor: 15, porTurno: false },
-      { tipo: 'usos', vezes: 1 },
+      { tipo: 'valor', recurso: 'sp', valor: 12, porTurno: false },
+      { tipo: 'usos', vezes: 2 },
       [true, 'Opção Eco', 'Eco'],
-      { nome: 'Canção', turnos: null, mods: [{ alvo: 'reacao', delta: 1 }] },
-      { recursos: [{ recurso: 'hp', delta: 30 }], mods: [{ alvo: 'forca', delta: 10 }] },
+      { nome: 'Canção', turnos: null, mods: [{ alvo: 'reacao', delta: 2 }] },
+      { recursos: [{ recurso: 'hp', delta: 20 }], mods: [{ alvo: 'forca', delta: 7 }] },
     ])
   })
 })

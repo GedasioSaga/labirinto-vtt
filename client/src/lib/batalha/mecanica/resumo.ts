@@ -1082,7 +1082,7 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
   }
 }
 
-/** M2 (migração das habilidades): "Liga à mão: o dono ativa em qualquer rodada (lembra a partir da rodada 3); o selo fica até desligar. ..." */
+/** M2 (migração das habilidades): "Liga à mão: o dono ativa em qualquer rodada (lembra a partir da rodada 2); o selo fica até desligar. ..." */
 function fraseDaLigada(peca: PecaLigada, ficha?: FichaDaPrevia): string {
   const comSinal = (valor: number): string => `${valor > 0 ? '+' : ''}${valor}`
   const mods = (lista: readonly ModDaForma[]): string => lista.map((mod) => `${mod.atributo === 'reacao' ? 'dado de reação' : nomeDoAtributoNaFrase(atributoNoMotor(mod.atributo), ficha)} ${comSinal(mod.valor)}`).join(', ')

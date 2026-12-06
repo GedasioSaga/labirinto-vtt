@@ -4,14 +4,14 @@ import { Caixa, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurt
 import type { PropsDaPeca } from './registro'
 import { STATUS_DAS_PECAS, semOItem, trocado } from './vocabulario'
 
-/** O dado de reação também entra (a opção "+1 no dado de reação" da passiva de hoje); o resto é o vocabulário das peças. */
+/** O dado de reação também entra (as opções que mexem na reação); o resto é o vocabulário das peças. */
 const ATRIBUTOS_DA_LIGADA = [...STATUS_DAS_PECAS, { valor: 'reacao', rotulo: 'Dado de reação' }]
 
 /** O "a cada vez" de partida ao ligar a caixa: +10 de HP. */
 const A_CADA_VEZ_DE_PARTIDA: ACadaVezDaLigada = { hp: 10, sp: 0, mods: [] }
 
-/** O lembrete de partida ao ligar a caixa: a partir da rodada 3. */
-const RODADA_DE_PARTIDA = 3
+/** O lembrete de partida ao ligar a caixa: a partir da rodada 2. */
+const RODADA_DE_PARTIDA = 2
 
 function nomeDoAtributo(atributo: string): string {
   return ATRIBUTOS_DA_LIGADA.find((opcao) => opcao.valor === atributo)?.rotulo ?? atributo
@@ -94,12 +94,12 @@ export function PecaLigada({ peca, aoMudar }: PropsDaPeca<'ligada'>) {
       </Frase>
       {aCadaVez !== undefined && (
         <>
-          <Nota>Os atributos somam no MESMO selo a cada vez, sem fim (Força +10, +10, +10 = +30).</Nota>
+          <Nota>Os atributos somam no MESMO selo a cada vez, sem fim (Força +5, +5, +5 = +15).</Nota>
           <ListaDeAtributos rotulo="A cada vez" mods={aCadaVez.mods} minimo={0} aoMudar={(mods) => comVez({ ...aCadaVez, mods })} />
         </>
       )}
       <Frase>
-        <Caixa rotulo="Opções no Ativar" marcado={opcoes.length > 0} onChange={(sim) => aoMudar(sim ? comOpcoes([{ nome: 'Opção 2', mods: [{ atributo: 'reacao', valor: 1 }] }]) : sem('opcoes'))} />
+        <Caixa rotulo="Opções no Ativar" marcado={opcoes.length > 0} onChange={(sim) => aoMudar(sim ? comOpcoes([{ nome: 'Opção 2', mods: [{ atributo: 'agilidade', valor: 5 }] }]) : sem('opcoes'))} />
       </Frase>
       {opcoes.map((opcao, indice) => (
         <div key={indice}>
@@ -111,7 +111,7 @@ export function PecaLigada({ peca, aoMudar }: PropsDaPeca<'ligada'>) {
         </div>
       ))}
       {opcoes.length > 0 && opcoes.length < OPCOES_DA_LIGADA_MAX && (
-        <Mais fantasma onClick={() => aoMudar(comOpcoes([...opcoes, { nome: `Opção ${opcoes.length + 2}`, mods: [{ atributo: 'forca', valor: 10 }] }]))}>
+        <Mais fantasma onClick={() => aoMudar(comOpcoes([...opcoes, { nome: `Opção ${opcoes.length + 2}`, mods: [{ atributo: 'forca', valor: 5 }] }]))}>
           Opção
         </Mais>
       )}
