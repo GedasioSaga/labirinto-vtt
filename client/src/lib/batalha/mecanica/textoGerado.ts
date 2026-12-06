@@ -1,6 +1,7 @@
 import { ABA_DAS_TRANSFORMACOES } from '../../livros/catalogo'
 import { NOME_DO_TEXTO_DE_ANTES, type CampoExtra, type CartaoDaFicha, type MecanicaGuardada } from '../../personagem'
 import { abaDoSistema, type SistemaDeRpg } from '../../sistemaDeRpg'
+import { recursoDaChaveDaPeca } from '../../vidaDaFicha'
 import { quemUsaDeTreino } from '../ensaio/ensaioDoItem'
 import { CAMPO_DO_DANO } from '../formula'
 import { ABA_DAS_ARMAS, ABA_DAS_TECNICAS, CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO } from '../leituraDaFicha'
@@ -371,7 +372,7 @@ function tecnicaComTexto(antes: CartaoDaFicha, depois: CartaoDaFicha, sistema: S
   const lidaAntes = lerMecanica(antes.mecanica)
   const valores = valoresGerados(depois.campos, lida.mecanica, sistema, lidaAntes.tipo === 'pecas' ? lidaAntes.mecanica : undefined)
   const ids = camposGeradosDoCartao(lida.mecanica, sistema)
-  const comMods = comOsModsDaForma(depois, lida.mecanica)
+  const comMods = comOsModsDaForma(depois, lida.mecanica, sistema)
   if (ids.every((id) => comMods.campos[id] === valores[id])) return comMods
   const comAntes = comOTextoDeAntes(antes, comMods, ids, valores, sistema)
   return { ...comAntes, campos: { ...comAntes.campos, ...valores } }
@@ -382,8 +383,8 @@ function tecnicaComTexto(antes: CartaoDaFicha, depois: CartaoDaFicha, sistema: S
  * forma ligada aplica (e que o app de antes, o site e a Arena já leem). Gravados aqui, no ponto único,
  * para a peça e o cartão nunca dizerem números diferentes. Sem a peça, os modificadores ficam como estão.
  */
-function comOsModsDaForma(cartao: CartaoDaFicha, mecanica: MecanicaV1): CartaoDaFicha {
-  const mods = modificadoresDaPecaDaForma(mecanica)
+function comOsModsDaForma(cartao: CartaoDaFicha, mecanica: MecanicaV1, sistema: SistemaDeRpg): CartaoDaFicha {
+  const mods = modificadoresDaPecaDaForma(mecanica, recursoDaChaveDaPeca(sistema))
   if (mods === null) return cartao
   // M1 (D2): o `vezes` do multiplica também conta (o delta dele é sempre 0).
   const iguais = mods.length === cartao.modificadores.length && mods.every((mod, indice) => cartao.modificadores[indice]?.atributo === mod.atributo && cartao.modificadores[indice]?.delta === mod.delta && cartao.modificadores[indice]?.vezes === mod.vezes)

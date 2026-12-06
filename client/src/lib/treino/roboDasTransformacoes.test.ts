@@ -19,6 +19,8 @@
  * M3b (j) D4: o Lobo da Caçada com o 1º dano pela Percepção: o Golpe dele nasce na Percepção (35) e fica em 20 depois do 1º golpe.
  * M3b (k) D6: o Despertar com "liga sozinha" pela vida abaixo de 50%: a Passiva por baixo liga a forma na hora ("liga Despertar")
  *        quando o golpe deixa o Kael abaixo da metade (400 -> menos de 200), sem a opção `formas`.
+ * Rodada 2 (l) motor-5: a forma com "Vida: Multiplica 150%" (o editor oferece Vida e SP na linha do atributo): ligada pelo
+ *        robô (opção `formas`), o HP máximo do Kael vai de 900 a 1350 (antes ficava em 900: a chave 'vida' e o `vezes` ignorado).
  * M4 (h) D7: a Fúria no controle do mestre (na luta de teste o robô a joga como "robô": ataca o mais perto). Com o mapa, o
  *        aliado colado é o mais perto: com "pode atacar aliados" o golpe vai nele; sem, vai no inimigo.
  */
@@ -32,6 +34,7 @@ import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaInvocacao, type PecaTransformacao } from '../batalha/mecanica/pecas'
+import { cartaoComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { comAs, comDano, formaMontada, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -211,5 +214,15 @@ describe('Transformações na luta de teste', () => {
     const hp = kael === undefined ? null : [maximoComposto(kael, 'hp').total, numeroDaFicha(kael.recursos, 'hp') <= 450]
     expect(hp).toEqual([450, true])
   })
-})
 
+  it('Rodada 2 (l) motor-5: a forma com Vida Multiplica 150% ligada pelo robô leva o HP máximo do Kael de 900 a 1350', () => {
+    const base = lutador('Kael', 900, 200)
+    // Salva pelo editor: o texto gerado grava os modificadores do cartão (os que a forma ligada aplica).
+    const gigante = cartaoComTextoGerado(novoCartao('Gigante'), formaMontada('Gigante', base, { mods: [{ atributo: 'vida', valor: 150, modo: 'multiplica' }] }), SISTEMA_DO_LABORATORIO, 'tecnica')
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAForma(base, gigante), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+    const kael = () => luta.mesa().personagens().find((personagem) => personagem.nome === 'Kael')
+    andarAte(luta, () => kael()?.cartoesAtivos.includes(gigante.id) === true)
+    const ligado = kael()
+    expect(ligado === undefined ? null : [ligado.cartoesAtivos.includes(gigante.id), maximoComposto(ligado, 'hp').total]).toEqual([true, 1350])
+  })
+})

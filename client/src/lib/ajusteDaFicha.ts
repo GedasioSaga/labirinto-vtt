@@ -127,7 +127,11 @@ function multiplicadoresDosCartoes(personagem: Personagem, chave: string): { nom
 
 export function atributoComposto(personagem: Personagem, atributoId: string): ValorComposto {
   const valor = composto(numeroDaFicha(personagem.atributos, atributoId), numeroDaFicha(personagem.modificadoresDosAtributos, atributoId), parcelasDosCartoes(personagem, atributoId))
-  const multiplicadores = multiplicadoresDosCartoes(personagem, atributoId)
+  return comOsMultiplicadores(valor, multiplicadoresDosCartoes(personagem, atributoId))
+}
+
+/** M1 (D2): o valor composto vezes os cartões que multiplicam (nenhum = o mesmo valor). O atributo e o máximo do recurso. */
+function comOsMultiplicadores(valor: ValorComposto, multiplicadores: readonly { nome: string; vezes: number }[]): ValorComposto {
   if (multiplicadores.length === 0) return valor
   // M1 (D2): total = trunc((base + somas) × produto das vezes). Cada cartão entra como a parcela do que a conta dele somou
   // (as parcelas continuam fechando o total). A conta em inteiros (% sobre 100) não erra no ponto flutuante (50 × 1,2 = 60).
@@ -162,7 +166,11 @@ export function maximoBase(personagem: Personagem, recursoId: string): number {
  * edição, `comMaximoGravado`) é sempre a `base`, nunca o total multiplicado.
  */
 export function maximoComposto(personagem: Personagem, recursoId: string): ValorComposto {
-  const valor = composto(maximoBase(personagem, recursoId), numeroDaFicha(personagem.modificadoresDosRecursos, recursoId), parcelasDosCartoes(personagem, recursoId))
+  // Transformações, rodada 2 (motor-5): o "multiplica" da forma vale também no máximo do recurso ("Vida: Multiplica 150%").
+  const valor = comOsMultiplicadores(
+    composto(maximoBase(personagem, recursoId), numeroDaFicha(personagem.modificadoresDosRecursos, recursoId), parcelasDosCartoes(personagem, recursoId)),
+    multiplicadoresDosCartoes(personagem, recursoId),
+  )
   const forca = forcaDoRecurso(personagem, recursoId)
   const total = Math.max(0, aplicarForca(valor.total, forca))
   return forca === FORCA_PADRAO ? { ...valor, total } : { ...valor, total, forca }

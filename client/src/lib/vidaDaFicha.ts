@@ -68,6 +68,19 @@ export function recursoDoCusto(sistema: SistemaDeRpg, recurso: 'sp' | 'hp'): Rec
   return sistema.recursos.find((candidato) => candidato.id === 'sp') ?? sistema.recursos.find((candidato) => candidato.tom === 'energia' && candidato.atualEMaximo === true) ?? null
 }
 
+/**
+ * Transformações, rodada 2 (motor-5): a chave do status da peça ('vida', 'sp') no recurso do sistema ('hp' no One Piece, 'pv'
+ * no Dragon Ball), para os modificadores da forma; o resto passa igual. O sistema sem o recurso: a chave fica como está (a
+ * forma não mexe em nada, como antes).
+ */
+export function recursoDaChaveDaPeca(sistema: SistemaDeRpg): (chave: string) => string {
+  return (chave) => {
+    if (chave === 'vida') return recursoDeVida(sistema)?.id ?? chave
+    if (chave === 'sp') return recursoDoCusto(sistema, 'sp')?.id ?? chave
+    return chave
+  }
+}
+
 /** O Escudo (Q4): o recurso de id ou nome "escudo". `null` = o sistema não tem. */
 export function recursoDoEscudo(sistema: SistemaDeRpg): RecursoDoSistema | null {
   return sistema.recursos.find((candidato) => candidato.id === 'escudo' || normalizar(candidato.nome) === 'escudo') ?? null

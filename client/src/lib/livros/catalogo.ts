@@ -5,6 +5,7 @@ import { acumuladorGuardado, marcasGuardadas, requisitosGuardados } from '../bat
 import { abaDoSistema, type AbaDoSistema, type CampoDoCartao, type SistemaDeRpg } from '../sistemaDeRpg'
 import { lerMecanica } from '../batalha/mecanica/modelo'
 import { modificadoresDaPecaDaForma, pecasDo } from '../batalha/mecanica/pecas'
+import { recursoDaChaveDaPeca } from '../vidaDaFicha'
 
 /**
  * CATÁLOGO DO LIVRO (M3 do mundo do livro de regras, docs/planos/livros-de-regras-plano.md,
@@ -377,7 +378,7 @@ export function cartaoDaEntrada(entrada: EntradaParaFicha, aba: AbaDoSistema, si
   const acumulador = ehDoLivro(entrada) ? {} : acumuladorDaEntrada(entrada.acumulador)
   // D5: a forma chega com os modificadores da peça Transformação (o catálogo não os guarda; a forma ligada os aplica).
   const lida = ehDoLivro(entrada) ? null : lerMecanica(entrada.mecanica)
-  const modificadores = lida?.tipo === 'pecas' ? modificadoresDaPecaDaForma(lida.mecanica) : null
+  const modificadores = lida?.tipo === 'pecas' ? modificadoresDaPecaDaForma(lida.mecanica, recursoDaChaveDaPeca(sistema)) : null
   return { ...novoCartao(entrada.nome), campos, atributos, subcartoes: balasDaEntrada(entrada, aba, sistema), ...(itemId === undefined ? {} : { itemId }), ...mecanica, ...alcance, ...requisitos, ...acumulador, ...(modificadores === null ? {} : { modificadores }) }
 }
 

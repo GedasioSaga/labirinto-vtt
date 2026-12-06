@@ -620,6 +620,8 @@ export const COBERTURA_DAS_LIGACOES_DA_FORMA = {
 /**
  * Transformações (M1, D2): como o atributo da forma muda. A soma é a de sempre; o multiplica vai no cartão (`Modificador.vezes`)
  * e a ficha o conta em `atributoComposto`, então o robô o vê ao ligar a forma pela opção `formas`. O caso: transformacao.m1.test.ts (D2).
+ * Rodada 2 (motor-5): na Vida e no SP também (o `maximoComposto` conta o `vezes`; a chave 'vida' vira o recurso de vida do
+ * sistema no Salvar). O caso de robô: roboDasTransformacoes.test.ts (l), o HP máximo de 900 a 1350.
  */
 export const COBERTURA_DO_MOD_DA_FORMA = {
   soma: SEMPRE,

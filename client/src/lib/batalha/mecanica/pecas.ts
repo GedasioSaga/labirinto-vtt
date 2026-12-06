@@ -926,12 +926,14 @@ export function pecasDo<F extends FamiliaDaPeca>(pecas: readonly PecaDaMecanica[
  * D5: os `modificadores` que a peça Transformação dá ao cartão (a Velocidade é a Agilidade); a última
  * peça vale, como no motor. `null` = a mecânica não tem a peça. Gravados pelo texto gerado (o Salvar do
  * editor), pelo "+ Transformação" e pelo "Pôr em" do catálogo: a forma ligada os aplica, e o app de antes,
- * o site e a Arena já os leem.
+ * o site e a Arena já os leem. Rodada 2 (motor-5): `recursoDaChave` troca a chave do status ('vida', 'sp') pelo recurso do
+ * sistema (`recursoDaChaveDaPeca`); sem ela, a chave passa igual (a forma nova de partida não mexe em recurso).
  */
-export function modificadoresDaPecaDaForma(mecanica: { readonly pecas?: readonly PecaDaMecanica[] }): Modificador[] | null {
+export function modificadoresDaPecaDaForma(mecanica: { readonly pecas?: readonly PecaDaMecanica[] }, recursoDaChave: (chave: string) => string = (chave) => chave): Modificador[] | null {
   const forma = pecasDo(mecanica.pecas, 'transformacao').at(-1)
+  const chave = (atributo: string): string => recursoDaChave(atributoNoMotor(atributo))
   // M1 (D2): o "multiplica" vai como `vezes` com delta 0 (o app de antes e o site leem 0: a forma fica sem o bônus, nada quebra).
-  return forma === undefined ? null : forma.mods.map((mod) => (mod.modo === 'multiplica' ? { atributo: atributoNoMotor(mod.atributo), delta: 0, vezes: mod.valor } : { atributo: atributoNoMotor(mod.atributo), delta: mod.valor }))
+  return forma === undefined ? null : forma.mods.map((mod) => (mod.modo === 'multiplica' ? { atributo: chave(mod.atributo), delta: 0, vezes: mod.valor } : { atributo: chave(mod.atributo), delta: mod.valor }))
 }
 
 // ─── A leitura ──────────────────────────────────────────────────────────────
