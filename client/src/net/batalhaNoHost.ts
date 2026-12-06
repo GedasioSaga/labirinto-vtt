@@ -382,6 +382,8 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       sistema: mesa?.sistema ?? null,
       // LC-2 (i): o recorte leva só as criadas que os selos à vista dele marcam (`criadasDasCartas`).
       ...(mesa?.condicoesCriadas === undefined ? {} : { condicoesCriadas: mesa.condicoesCriadas }),
+      // M4b (pendência 15): na LAN há mestre; a ficha descontrolada (forma no controle do mestre ou do robô) é dele.
+      comMestre: true,
     }
   }
 

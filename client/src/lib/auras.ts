@@ -73,14 +73,21 @@ function semAura(token: Token): Token {
  */
 export function auraQueOJogadorLiga(token: Token | undefined): AuraDaFicha | null {
   if (token === undefined || token.contrato !== undefined || token.emprestada === true) return null
+  // M4b (pendência 15): a aura da forma ligada vale por cima da do token; o menu some e volta quando a forma acaba.
+  if (token.auraDaForma === true) return null
   return lerAura(token.aura)
 }
 
-/** `aura` do arquivo: ausente continua ausente; torta some e a ficha abre sem aura; a certa volta só com os dois campos. */
+/**
+ * `aura` do arquivo: ausente continua ausente; torta some e a ficha abre sem aura; a certa volta só com os dois campos.
+ * A marca `auraDaForma` é só da tela: o arquivo que a trouxer a perde.
+ */
 export function fichaComAuraDoArquivo(token: Token): Token {
-  if (!('aura' in token)) return token
-  const aura = lerAura(token.aura)
-  return aura === null ? semAura(token) : { ...token, aura }
+  if (!('aura' in token) && !('auraDaForma' in token)) return token
+  const { auraDaForma: _marca, ...semMarca } = token
+  if (!('aura' in semMarca)) return semMarca
+  const aura = lerAura(semMarca.aura)
+  return aura === null ? semAura(semMarca) : { ...semMarca, aura }
 }
 
 /** Troca a ficha `tokenId` pela que `mudar` devolver; a mesma ficha de volta (ou ficha que não existe) devolve o MESMO mapa. */
@@ -140,7 +147,8 @@ export function tokensComAsAurasDasFormas(tokens: Token[], auras: ReadonlyMap<st
     if (tipo === undefined) return token
     const pronta = comAAuraDaForma.get(token)
     if (pronta !== undefined && pronta.tipo === tipo) return pronta.token
-    const comAura: Token = { ...token, aura: { tipo, ligada: true } }
+    // M4b: a marca diz ao jogador que esta aura é da forma (o menu "Aura" dele some enquanto ela vale).
+    const comAura: Token = { ...token, aura: { tipo, ligada: true }, auraDaForma: true }
     comAAuraDaForma.set(token, { tipo, token: comAura })
     return comAura
   })

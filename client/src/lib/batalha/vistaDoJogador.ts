@@ -72,7 +72,7 @@ import { itensParaJogador, type ItemParaJogador } from './itemNaBatalha'
 import { golpeDoBonus } from './bonusDoGolpe'
 import { bonusDeQuemAge } from './golpe'
 import { ehAlvoDeMod, ehNomeDeSelo, selosDoToken, type SeloQueSoma } from './selos'
-import { aparenciaDaForma, formaNaVez, nomeDaFormaLigada } from './transformacao'
+import { aparenciaDaForma, controleDaForma, formaNaVez, nomeDaFormaLigada } from './transformacao'
 import { cartaDaVez, contrasQueSeguramAVez, proximaCarta, tokensCaidos, turnoNoM, type CartaDaOrdem, type DuracaoDaExtra, type TurnoNoM, type TurnosDaCena } from './turnos'
 
 /**
@@ -539,6 +539,12 @@ export interface ContextoDoJogador {
   sistema: SistemaDeRpg | null
   /** LC-2 (i): as condições que o mestre criou (o catálogo da pasta). Ausente = nenhuma (o robô, a Arena, o site). */
   condicoesCriadas?: readonly CondicaoPropria[]
+  /**
+   * Transformações (M4b, pendência 15): a mesa tem mestre (a LAN). A vez da ficha dele com a forma no controle do mestre ou
+   * do robô (D7) é do mestre: `minhaVez` falso e a faixa "o mestre comanda". Ausente = como antes (o site, a Arena, o robô:
+   * sem mestre, a vez segue do dono).
+   */
+  comMestre?: true
 }
 
 /** Teto de cartas no fio (o mesmo número de fichas que o recorte aguenta com folga). */
@@ -563,6 +569,12 @@ function ladoDa(carta: CartaDaOrdem, ctx: ContextoDoJogador): LadoNaCarta {
 
 function personagemDaCarta(carta: CartaDaOrdem, ctx: ContextoDoJogador): Personagem | undefined {
   return carta.personagemId === null ? undefined : ctx.personagens.find((candidato) => candidato.id === carta.personagemId)
+}
+
+/** Transformações (M4b, D7): a ficha da carta está com a forma no controle do mestre ou do robô (`controleDaForma`). */
+function formaNoControleDeOutro(carta: CartaDaOrdem, ctx: ContextoDoJogador): boolean {
+  const personagem = personagemDaCarta(carta, ctx)
+  return personagem !== undefined && controleDaForma(personagem, ctx.sistema) !== null
 }
 
 /** F3: a forma (nome) e os selos que a carta mostra a quem a vê (Q5: também de NPC). Nada de número da ficha (os mods são deltas). */
@@ -1272,7 +1284,9 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const vezVisivel = daVez !== null && visivel(daVez)
   // L6 (LAD): a vez do PJ encantado por outro não é dele (o mestre comanda até o prazo; o host recusa o pedido, `podePedirAcao`).
   const daMinhaFicha = daVez !== null && ctx.meusTokens.has(daVez.tokenId)
-  const vezDoMestre = daMinhaFicha && comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens)
+  // Transformações (M4b, pendência 15): e a da ficha dele com a forma no controle do mestre ou do robô (D7; o host já recusa
+  // o pedido dele pelo `podeAgir`). A faixa diz o mesmo "o mestre comanda".
+  const vezDoMestre = daMinhaFicha && (comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens) || (ctx.comMestre === true && formaNoControleDeOutro(daVez, ctx)))
   const minhaVez = daMinhaFicha && !vezDoMestre
   const proxima = proximaCarta(turnos, caidos, visivel)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))

@@ -2010,6 +2010,12 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    */
   aura?: AuraDaFicha
   /**
+   * Transformações (M4b): a `aura` desta ficha vem da forma ligada, não do token (`tokensComAsAurasDasFormas`). Só na tela:
+   * o desenho do mestre e o recorte do jogador a escrevem; o arquivo nunca grava (`fichaComAuraDoArquivo` a descarta).
+   * Com ela, o menu "Aura" do jogador some (`auraQueOJogadorLiga`). Ausente = a aura gravada, a de antes.
+   */
+  auraDaForma?: true
+  /**
    * MUDAR FICHA (`lib/mudarFicha.ts`): o id do cartão de transformação da
    * ficha de personagem ligada cuja imagem o token mostra FORA da batalha (na
    * batalha, a forma ligada dela vence). Ausente, desligado ou id que a ficha

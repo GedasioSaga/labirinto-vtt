@@ -2089,6 +2089,8 @@ function tokenForPlayer(token: Token, cut: TokenCut): Token {
   // AURA DA FICHA: aparência, vai com a ficha que ele vê; só o tipo da lista e o interruptor.
   const aura = lerAura(token.aura)
   if (aura !== null) forPlayer.aura = aura
+  // Transformações (M4b): e a marca de que ela vem da forma ligada (o menu "Aura" dele some enquanto ela vale).
+  if (aura !== null && token.auraDaForma === true) forPlayer.auraDaForma = true
   // MUDAR FICHA: a imagem da forma que o host achou na ficha ligada; caminho de disco ou URL de fora não sai.
   if (ehImagemDaMesa(cut.fotoDaForma)) forPlayer.fotoDaForma = cut.fotoDaForma
   // CAMADA: só o id (o nome fica no modelo do mestre), para a tela do jogador
