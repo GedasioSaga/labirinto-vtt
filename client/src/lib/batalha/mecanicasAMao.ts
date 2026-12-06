@@ -1575,15 +1575,16 @@ const SAIDAS_DA_VOLTA: readonly SaidaDaTecnica[] = ['contra', 'cheio', 'metade',
 
 
 /** F2 (fatia D, Imbuir Fogo com a Ignição): por que a resposta não vale com as formas ligadas (`ativos` = os `cartoesAtivos` da ficha), ou `null`. */
-export function motivoDaRespostaVetada(cartaoId: string, respostas: RespostasDoPedido | undefined, ativos: readonly string[]): string | null {
-  const veto = mecanicaDoCartao(cartaoId)?.respostaVetada
+export function motivoDaRespostaVetada(cartao: ChaveDaMecanica, respostas: RespostasDoPedido | undefined, ativos: readonly string[]): string | null {
+  // Migração das habilidades (P1): pelo cartão, para o veto da técnica montada (a peça Pergunta) valer como o da tabela.
+  const veto = mecanicaDoCartao(cartao)?.respostaVetada
   if (veto === undefined || respostas?.[veto.chave] !== veto.valor || !ativos.includes(veto.formaId)) return null
   return veto.motivo
 }
 
 /** F2 (fatia D): as perguntas como a mira mostra com as formas ligadas: a opção vetada some (a Ignição ligada deixa só "Não" no fogo). */
-export function perguntasComAsFormas(perguntas: readonly PerguntaNaHora[], cartaoId: string, ativos: readonly string[]): PerguntaNaHora[] {
-  const veto = mecanicaDoCartao(cartaoId)?.respostaVetada
+export function perguntasComAsFormas(perguntas: readonly PerguntaNaHora[], cartao: ChaveDaMecanica, ativos: readonly string[]): PerguntaNaHora[] {
+  const veto = mecanicaDoCartao(cartao)?.respostaVetada
   if (veto === undefined || !ativos.includes(veto.formaId)) return [...perguntas]
   return perguntas.map((pergunta) => (pergunta.chave === veto.chave && pergunta.tipo === 'opcoes' ? { ...pergunta, opcoes: pergunta.opcoes.filter((opcao) => opcao.valor !== veto.valor) } : pergunta))
 }

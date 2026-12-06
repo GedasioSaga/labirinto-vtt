@@ -1,5 +1,5 @@
 import type { VantagemDoDado } from '../../../lib/batalha/combate'
-import { CD_MAX, FORMULA_MAX, type CdDoTeste, type MecanicaV1, type NumeroDaCd, type NumeroSimples, type QuemRolaNoTeste, type Teste } from '../../../lib/batalha/mecanica/modelo'
+import { CD_MAX, FORMULA_MAX, type CdDoTeste, type MecanicaV1, type NumeroDaCd, type NumeroSimples, type QuemRolaNoTeste, type Teste, type TesteNoAcerto } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda, testeNovo } from '../../../lib/batalha/mecanica/modelos'
 import { CATEGORIAS_DO_TESTE, type CategoriaDoTeste } from '../../../lib/batalha/mecanica/pecas'
 import { fraseDoTeste, previaDaCd, type FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
@@ -89,6 +89,8 @@ const TESTES: readonly { valor: Teste['tipo']; rotulo: string }[] = [
 ]
 
 type SePassar = Extract<Teste, { tipo: 'resistencia' }>['sePassar']
+/** P2: o motivo das opções de "se passar" que o teste depois do acerto não tem. */
+const NO_ACERTO_SO_NADA = 'Depois do acerto o dano já pegou: se passar, só não leva a condição.'
 
 /** O teste de resistência: quem testa, a CD (um valor ou pela Concentração) e o que acontece se o alvo passar. */
 function TesteDeResistencia({ teste, mecanica, ficha, onChange }: { teste: Extract<Teste, { tipo: 'resistencia' }>; mecanica: MecanicaV1; ficha: FichaDaPrevia; onChange: (teste: Teste) => void }) {
@@ -118,13 +120,59 @@ function TesteDeResistencia({ teste, mecanica, ficha, onChange }: { teste: Extra
         legenda="Se o alvo passar"
         opcoes={[
           { valor: 'nada', rotulo: 'Nada acontece' },
-          { valor: 'devolveCusto', rotulo: 'Nada, e a técnica não gasta' },
-          { valor: 'metade', rotulo: 'Toma metade do dano', bloqueio: teste.sePassar === 'metade' ? null : semDano },
+          // Migração das habilidades (P2): no teste depois do acerto o dano já pegou: só "nada acontece" (a leitura recusa o resto).
+          { valor: 'devolveCusto', rotulo: 'Nada, e a técnica não gasta', bloqueio: teste.noAcerto === undefined || teste.sePassar === 'devolveCusto' ? null : NO_ACERTO_SO_NADA },
+          { valor: 'metade', rotulo: 'Toma metade do dano', bloqueio: teste.sePassar === 'metade' ? null : teste.noAcerto !== undefined ? NO_ACERTO_SO_NADA : semDano },
         ]}
         valor={teste.sePassar}
         onChange={(sePassar) => onChange({ ...teste, sePassar })}
       />
       {teste.sePassar === 'metade' && <p className="lb-field__hint">Quem passa toma metade (para baixo) e não leva o selo do golpe.</p>}
+      {/* Migração das habilidades (P2): só no teste ao usar (no acerto, o teste decide só a condição). */}
+      {teste.noAcerto === undefined && (
+        <Escolha<SeFalhar>
+          legenda="Se o alvo falhar"
+          opcoes={[
+            { valor: 'soOGolpe', rotulo: 'Leva o golpe' },
+            { valor: 'dobraDebuffs', rotulo: 'Leva o golpe e as condições negativas dobram' },
+          ]}
+          valor={teste.seFalhar ?? 'soOGolpe'}
+          onChange={(seFalhar) => {
+            const { seFalhar: _antes, ...sem } = teste
+            onChange(seFalhar === 'soOGolpe' ? sem : { ...sem, seFalhar })
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** P2: "Leva o golpe" = o teste sem `seFalhar`. */
+type SeFalhar = 'soOGolpe' | 'dobraDebuffs'
+
+/** P2: quando o teste rola: ao usar (no lugar da reação, como antes) ou depois do acerto, sem ou com a reação do alvo. */
+type QuandoTesta = 'aoUsar' | TesteNoAcerto
+function QuandoOTesteRola({ teste, onChange }: { teste: Extract<Teste, { tipo: 'resistencia' | 'disputa' }>; onChange: (teste: Teste) => void }) {
+  return (
+    <>
+      <Escolha<QuandoTesta>
+        legenda="Quando testa"
+        opcoes={[
+          { valor: 'aoUsar', rotulo: 'Ao usar, no lugar da reação' },
+          { valor: 'semReacao', rotulo: 'Depois do acerto, sem reação' },
+          { valor: 'comReacao', rotulo: 'Depois do acerto, o alvo reage antes' },
+        ]}
+        valor={teste.noAcerto ?? 'aoUsar'}
+        onChange={(quando) => {
+          // No acerto o teste decide só a condição: o "se passar" volta a "nada" e o "dobra os debuffs" sai (a leitura recusa os dois).
+          const { noAcerto: _antes, ...sem } = teste
+          if (quando === 'aoUsar') return onChange(sem)
+          if (sem.tipo === 'disputa') return onChange({ ...sem, noAcerto: quando })
+          const { seFalhar: _dobra, ...semDobrar } = sem
+          onChange({ ...semDobrar, sePassar: 'nada', noAcerto: quando })
+        }}
+      />
+      {teste.noAcerto !== undefined && <p className="lb-field__hint">O dano pega no acerto; o teste só decide se a condição do golpe pega.</p>}
     </>
   )
 }
@@ -174,6 +222,7 @@ export function BlocoDoTeste({ mecanica, ficha, onChange }: Pick<BlocosProps, 'm
               }}
             />
           )}
+          {(teste.tipo === 'resistencia' || teste.tipo === 'disputa') && <QuandoOTesteRola teste={teste} onChange={trocarTeste} />}
           {teste.tipo === 'disputa' && (
             <>
               <QuemRolaNoBloco legenda="Quem usa rola" quem={teste.usuario} ficha={ficha} onChange={(usuario) => trocarTeste({ ...teste, usuario })} />

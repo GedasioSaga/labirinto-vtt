@@ -753,7 +753,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       // REQUISITOS C: o portão dos requisitos entra no meio do motivo da técnica (depois da evolução, antes da recarga).
       const motivo = motivoDaTecnica(tecnica, personagem, sistema, combate, acoes, undefined, undefined, motivoDoPortao(doPortao))
       // F2 (fatia D, Imbuir Fogo): a resposta que a forma ligada não deixa (fogo com a Ignição).
-      const vetada = motivoDaRespostaVetada(tecnica.cartao.id, pedido.respostas, personagem.cartoesAtivos)
+      const vetada = motivoDaRespostaVetada(tecnica.cartao, pedido.respostas, personagem.cartoesAtivos)
       // F2 (fatia C, A Luz do Sol): o teto de alvos que tomam dano ("em um inimigo"); os aliados marcados só levam o selo.
       const alvosPersonagemIds = pedido.alvos.map((alvo) => ctx.personagemDoToken(alvo.tokenId))
       // F2 (fatia E, Fúria do Dragão): sobe de Parte só com a forma dela ligada e uma Parte acima.
@@ -919,14 +919,15 @@ function multiplicadoresNoGolpe(ctx: ContextoDoGolpe, pecas: ReturnType<typeof p
  * não fecha (fórmula fora da gramática, arma que falta, mecânica torta) nem
  * chega aqui: `podeAgir` já recusou o golpe do jogador (`motivoDoDanoDasPecas`).
  */
-function comODanoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvos: readonly PedidoDeAlvo[]): readonly PedidoDeAlvo[] {
+function comODanoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvos: readonly PedidoDeAlvo[], respostas: RespostasDoPedido | undefined): readonly PedidoDeAlvo[] {
   if (ctx.autor.tipo === 'mestre') {
     // Fase 5 (bug da Barreira do mestre com 100 digitado): peças válidas SEM a peça de dano = sem dano, também no pedido do
     // mestre. A montada torta ou de app mais novo segue à mão (o número dele vale), e a técnica de texto ou de tabela nem chega aqui.
     const pecas = pecasDoCartao(cartao)
     return pecas !== null && pecas.dano === undefined ? alvos.map((alvo) => ({ ...alvo, dano: null })) : alvos
   }
-  const lido = danoDaTecnica(cartao, formula)
+  // Migração das habilidades (P1): com a resposta que troca a fórmula do dano (a peça Pergunta).
+  const lido = danoDaTecnica(cartao, formula, respostas)
   if (lido.tipo === 'semDano') return alvos.map((alvo) => ({ ...alvo, dano: null }))
   if (lido.tipo !== 'valor') return alvos
   const base = Math.min(DANO_MAX, lido.valor)
@@ -1408,7 +1409,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     ? pedido.alvos.map((alvo) => ({ ...alvo, dano: null }))
     : tecnica === null || !montada || personagem === null || sistema === null
       ? pedido.alvos
-      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))), acumuladores: combateDe(ctx).acumuladores }, pedido.alvos)
+      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))), acumuladores: combateDe(ctx).acumuladores }, pedido.alvos, pedido.respostas)
   // F2 (fatia D, Explosão): o dano "% da vida do alvo" sai da vida de cada alvo. L4 (FOR): e o "Vida que falta do alvo", o "SP do alvo"...
   const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma, acumuladores: combateDe(ctx).acumuladores }, respostas, daTela)
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).

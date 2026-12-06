@@ -18,7 +18,7 @@ import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca,
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type ArmadilhaDaZona, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type ArmadilhaDaZona, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TesteNoAcerto, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -248,6 +248,8 @@ export function fraseDoAlvo(mecanica: MecanicaV1): string {
   const frase = comAAreaDoValor(fraseDaForma(mecanica), mecanica.alvo)
   // Kit magnético (lacuna 5): a caixa corpo a corpo.
   const corpo = mecanica.alvo.corpoACorpo === true ? ' Golpe corpo a corpo.' : ''
+  // Migração das habilidades (P3): a técnica sem alvo (a mira abre sem ninguém).
+  if (mecanica.alvo.semAlvo === true) return `Sem alvo: sai sem ninguém marcado.${corpo}`
   // Fase 6: o alcance (o alvo escolhido ou o centro da área longe). Fase B do alcance: o anel diz "de N a M".
   const { alcance, alcanceMinimo, alcanceDoValor } = mecanica.alvo
   if (alcance === undefined) return `${frase}${corpo}`
@@ -350,14 +352,23 @@ export function fraseDoTeste(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
     case 'naoErra':
       return 'Não erra: o alvo não reage.'
     case 'resistencia': {
+      // Migração das habilidades (P2): o teste depois do acerto decide só a condição; o "dobra os debuffs" de quem falha.
+      if (teste.noAcerto !== undefined) return `${fraseDoAcertoAntesDoTeste(teste.noAcerto)} testa ${quemRolaNaFrase(teste.alvo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)}${fraseDaCategoria(teste.contra)}. Se passar, não leva a condição do golpe.`
+      const dobra = teste.seFalhar === 'dobraDebuffs' ? ' Se falhar, os turnos das condições negativas dele dobram.' : ''
       const devolve = teste.sePassar === 'devolveCusto' ? ' Se todos passarem, a técnica não gasta: o custo e o uso voltam.' : ''
       // Fase 5 (B16): "metade se passar".
       const sePassar = teste.sePassar === 'metade' ? 'Se passar, toma metade do dano (sem o selo).' : 'Se passar, nada acontece.'
-      return `O alvo não reage: testa ${quemRolaNaFrase(teste.alvo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)}${fraseDaCategoria(teste.contra)}. ${sePassar}${devolve}`
+      return `O alvo não reage: testa ${quemRolaNaFrase(teste.alvo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)}${fraseDaCategoria(teste.contra)}. ${sePassar}${devolve}${dobra}`
     }
     case 'disputa':
+      if (teste.noAcerto !== undefined) return `${fraseDoAcertoAntesDoTeste(teste.noAcerto)} disputa de d20 + ${quemRolaNaFrase(teste.usuario, ficha)} de quem usa contra d20 + ${quemRolaNaFrase(teste.alvo, ficha)} do alvo${fraseDaCategoria(teste.contra)}. Empate fica com o alvo; se o alvo vencer, não leva a condição do golpe.`
       return `O alvo não reage: disputa de d20 + ${quemRolaNaFrase(teste.usuario, ficha)} de quem usa contra d20 + ${quemRolaNaFrase(teste.alvo, ficha)} do alvo${fraseDaCategoria(teste.contra)}. Empate fica com o alvo; se o alvo vencer, nada acontece.`
   }
+}
+
+/** P2: o começo da frase do teste no acerto ("O alvo reage normal; quem é acertado"). */
+function fraseDoAcertoAntesDoTeste(noAcerto: TesteNoAcerto): string {
+  return noAcerto === 'comReacao' ? 'O alvo reage normal (o d20 de sempre); quem é acertado' : 'O alvo não reage; depois do golpe,'
 }
 
 /** Kit magnético (E3): " (teste contra deslocamento)"; sem categoria = nada. */
@@ -841,6 +852,12 @@ function fraseDoEfeitoDoGatilho(efeito: EfeitoDoGatilho, ficha?: FichaDaPrevia):
   }
 }
 
+/** P1: o nome da forma da ficha que veta a resposta; sem a ficha (ou a forma saiu dela), "a forma escolhida". */
+function nomeDaFormaQueVeta(formaId: string, ficha?: FichaDaPrevia): string {
+  const forma = ficha?.personagem.abas.transformacoes?.find((cartao) => cartao.id === formaId)
+  return forma === undefined || forma.nome.trim() === '' ? 'a forma escolhida' : forma.nome.trim()
+}
+
 function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): string {
   const muda = [
     resposta.bate === undefined ? '' : `bate como ${NOME_DO_TIPO[resposta.bate]}`,
@@ -850,6 +867,9 @@ function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): strin
     resposta.mover === undefined ? '' : `${resposta.mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${resposta.mover.casas} ${resposta.mover.casas === 1 ? 'casa' : 'casas'}`,
     // L10 (PCU): "custa +20 HP" (cobrado com a técnica); L10e: "custa +2 balas".
     resposta.custo === undefined ? '' : `custa +${precoDaResposta(resposta.custo)}`,
+    // Migração das habilidades (P1): a fórmula que troca a da técnica e a forma que veta a resposta.
+    resposta.formula === undefined ? '' : `o dano vira ${resposta.formula}`,
+    resposta.naoValeCom === undefined ? '' : `não vale com ${nomeDaFormaQueVeta(resposta.naoValeCom, ficha)} ligada`,
   ].filter((parte) => parte !== '')
   return `${resposta.nome} ${muda.length === 0 ? 'não muda nada' : muda.join(', ')}`
 }
@@ -961,7 +981,7 @@ function fraseDoDiminui(peca: PecaDiminui, mecanica: MecanicaV1, ficha?: FichaDa
 export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   switch (peca.tipo) {
     case 'pergunta':
-      return peca.perguntas.map((pergunta) => `Antes de bater, a batalha pergunta "${pergunta.texto}": ${pergunta.respostas.map((resposta) => fraseDaResposta(resposta, ficha)).join('; ')}.`).join(' ') + (peca.npc === 'primeira' ? ' Para NPC vale a primeira resposta.' : ' Para NPC, o mestre responde.')
+      return peca.perguntas.map((pergunta) => `Antes de bater, a batalha pergunta "${pergunta.texto}"${pergunta.escolha === true ? ' (escolha de quem usa)' : ''}: ${pergunta.respostas.map((resposta) => fraseDaResposta(resposta, ficha)).join('; ')}.`).join(' ') + (peca.npc === 'primeira' ? ' Para NPC vale a primeira resposta.' : ' Para NPC, o mestre responde.')
     case 'imbuir': {
       if (peca.elementos.length === 0) return 'Imbuir sem elemento: não pergunta nada.'
       const elementos = peca.elementos.map((elemento) => `${elemento.nome} (${[`${comSinal(elemento.dano)} de dano`, elemento.condicao === undefined ? '' : condicaoNaFrase(elemento.condicao, ficha), elemento.desvantagem ? 'o alvo reage com desvantagem' : '', `${elemento.sp} SP`].filter((parte) => parte !== '').join(', ')})`)

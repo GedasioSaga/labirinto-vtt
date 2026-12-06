@@ -1,7 +1,9 @@
-import type { TipoQueBate } from '../../../../lib/batalha/mecanica/modelo'
-import { CASAS_DO_MOVER_MAX, CUSTO_DA_RESPOSTA_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RecursoDaResposta, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { formulaDoNumero } from '../../../../lib/batalha/mecanica/leitura'
+import { FORMULA_MAX, type MecanicaV1, type TipoQueBate } from '../../../../lib/batalha/mecanica/modelo'
+import type { CartaoDaFicha } from '../../../../lib/personagem'
+import { CASAS_DO_MOVER_MAX, CUSTO_DA_RESPOSTA_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, respostasVetadas, type PerguntaDaPeca, type RecursoDaResposta, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
-import { Campo, EscolherCondicao, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { PropsDaPeca } from './registro'
 import { BATIDAS_NA_TELA, nomeLivre, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
 
@@ -29,6 +31,22 @@ const OPCOES_DE_CUSTO: readonly OpcaoDaPeca<RecursoDaResposta | typeof DE_GRACA>
   { valor: 'balas', rotulo: 'custa balas a mais' },
 ]
 
+/** Migração das habilidades (P1): "a fórmula da técnica" = a resposta sem `formula`; ligar começa na fórmula do dano dela. */
+const FORMULA_DA_TECNICA = 'daTecnica'
+const FORMULA_PROPRIA = 'propria'
+const FORMULA_DE_PARTIDA = '10'
+function formulaDePartida(mecanica: MecanicaV1): string {
+  return mecanica.dano === undefined ? FORMULA_DE_PARTIDA : formulaDoNumero(mecanica.dano.base)
+}
+/** P1: "vale sempre" = a resposta sem `naoValeCom`; as outras opções são as formas da ficha. */
+const VALE_SEMPRE = 'valeSempre'
+function opcoesDoVeto(formas: readonly Pick<CartaoDaFicha, 'id' | 'nome'>[], atual: string | undefined): readonly OpcaoDaPeca<string>[] {
+  const daFicha = formas.map((forma) => ({ valor: forma.id, rotulo: `não vale com ${forma.nome.trim() === '' ? 'a forma sem nome' : forma.nome.trim()} ligada` }))
+  // A forma guardada que saiu da ficha continua na lista (o mestre a troca ou tira; nada some em silêncio).
+  const fora = atual !== undefined && !formas.some((forma) => forma.id === atual) ? [{ valor: atual, rotulo: 'não vale com a forma guardada (fora desta ficha)' }] : []
+  return [{ valor: VALE_SEMPRE, rotulo: 'vale sempre' }, ...daFicha, ...fora]
+}
+
 function respostaNova(usados: readonly string[]): RespostaDaPeca {
   return { nome: nomeLivre('Resposta', usados), dano: 0, perfuracao: 0 }
 }
@@ -39,7 +57,14 @@ function nomeRepetido(respostas: readonly RespostaDaPeca[], indice: number, nome
   return respostas.some((outra, atual) => atual !== indice && outra.nome.trim().toLocaleLowerCase('pt-BR') === chave)
 }
 
-function LinhaDaResposta({ resposta, respostas, indice, podeTirar, aoMudar, aoTirar }: { resposta: RespostaDaPeca; respostas: readonly RespostaDaPeca[]; indice: number; podeTirar: boolean; aoMudar: (resposta: RespostaDaPeca) => void; aoTirar: () => void }) {
+interface ExtrasDaResposta {
+  mecanica: MecanicaV1
+  formas: readonly Pick<CartaoDaFicha, 'id' | 'nome'>[]
+  /** P1: outra resposta da técnica já é a vetada (uma por técnica): esta não oferece o veto. */
+  vetoEmOutra: boolean
+}
+
+function LinhaDaResposta({ resposta, respostas, indice, podeTirar, extras, aoMudar, aoTirar }: { resposta: RespostaDaPeca; respostas: readonly RespostaDaPeca[]; indice: number; podeTirar: boolean; extras: ExtrasDaResposta; aoMudar: (resposta: RespostaDaPeca) => void; aoTirar: () => void }) {
   const nome = resposta.nome
   return (
     <li className="lb-pc__item">
@@ -105,12 +130,38 @@ function LinhaDaResposta({ resposta, respostas, indice, podeTirar, aoMudar, aoTi
       {resposta.custo !== undefined && (
         <Numero rotulo={`Quanto a resposta ${nome} custa`} valor={resposta.custo.valor} minimo={1} maximo={CUSTO_DA_RESPOSTA_MAX} onChange={(valor) => aoMudar({ ...resposta, custo: { recurso: resposta.custo?.recurso ?? 'sp', valor } })} />
       )}
+      {/* Migração das habilidades (P1): a fórmula do dano no lugar da da técnica (o "+N" de cima soma por cima). */}
+      <Escolher
+        rotulo={`Fórmula do dano na resposta ${nome}`}
+        valor={resposta.formula === undefined ? FORMULA_DA_TECNICA : FORMULA_PROPRIA}
+        opcoes={[
+          { valor: FORMULA_DA_TECNICA, rotulo: 'a fórmula da técnica' },
+          { valor: FORMULA_PROPRIA, rotulo: 'troca a fórmula do dano' },
+        ]}
+        onChange={(como) => {
+          const { formula: _antes, ...sem } = resposta
+          aoMudar(como === FORMULA_DA_TECNICA ? sem : { ...sem, formula: formulaDePartida(extras.mecanica) })
+        }}
+      />
+      {resposta.formula !== undefined && <TextoCurto rotulo={`Fórmula nova do dano na resposta ${nome}`} valor={resposta.formula} maximo={FORMULA_MAX} placeholder="Espírito + 30" largo onChange={(formula) => aoMudar({ ...resposta, formula })} />}
+      {/* P1: a forma da ficha com que esta resposta não vale (a mira a tira e o host a recusa); uma por técnica. */}
+      {(resposta.naoValeCom !== undefined || (!extras.vetoEmOutra && extras.formas.length > 0)) && (
+        <Escolher
+          rotulo={`Forma que veta a resposta ${nome}`}
+          valor={resposta.naoValeCom ?? VALE_SEMPRE}
+          opcoes={opcoesDoVeto(extras.formas, resposta.naoValeCom)}
+          onChange={(formaId) => {
+            const { naoValeCom: _antes, ...sem } = resposta
+            aoMudar(formaId === VALE_SEMPRE ? sem : { ...sem, naoValeCom: formaId })
+          }}
+        />
+      )}
       {podeTirar && <Tirar rotulo={`Tirar a resposta ${nome}`} onClick={aoTirar} />}
     </li>
   )
 }
 
-function BlocoDaPergunta({ pergunta, indice, sozinha, aoMudar, aoTirar }: { pergunta: PerguntaDaPeca; indice: number; sozinha: boolean; aoMudar: (pergunta: PerguntaDaPeca) => void; aoTirar: () => void }) {
+function BlocoDaPergunta({ pergunta, indice, sozinha, extras, aoMudar, aoTirar }: { pergunta: PerguntaDaPeca; indice: number; sozinha: boolean; extras: Omit<ExtrasDaResposta, 'vetoEmOutra'> & { vetadas: number }; aoMudar: (pergunta: PerguntaDaPeca) => void; aoTirar: () => void }) {
   const { respostas } = pergunta
   return (
     <div className="lb-pc__bloco">
@@ -118,6 +169,17 @@ function BlocoDaPergunta({ pergunta, indice, sozinha, aoMudar, aoTirar }: { perg
         <Texto forte>{sozinha ? 'Pergunta' : `Pergunta ${indice + 1}`}</Texto>
         <TextoCurto rotulo={`Texto da pergunta ${indice + 1}`} valor={pergunta.texto} maximo={TEXTO_DA_PERGUNTA_MAX} placeholder="Como o golpe bate?" largo onChange={(texto) => aoMudar({ ...pergunta, texto })} />
         {!sozinha && <Tirar rotulo={`Tirar a pergunta ${indice + 1}`} onClick={aoTirar} />}
+      </Frase>
+      {/* P1: a resposta é escolha de quem usa (o robô Esperto pesa a fórmula que ela troca); desmarcada = fato do golpe. */}
+      <Frase sub>
+        <Caixa
+          rotulo={`A pergunta ${indice + 1} é escolha de quem usa`}
+          marcado={pergunta.escolha === true}
+          onChange={(marcado) => {
+            const { escolha: _antes, ...sem } = pergunta
+            aoMudar(marcado ? { ...sem, escolha: true } : sem)
+          }}
+        />
       </Frase>
       <ul className="lb-pc__lista">
         {respostas.map((resposta, posicao) => (
@@ -128,6 +190,7 @@ function BlocoDaPergunta({ pergunta, indice, sozinha, aoMudar, aoTirar }: { perg
             respostas={respostas}
             indice={posicao}
             podeTirar={respostas.length > RESPOSTAS_POR_PERGUNTA_MIN}
+            extras={{ mecanica: extras.mecanica, formas: extras.formas, vetoEmOutra: resposta.naoValeCom === undefined && extras.vetadas > 0 }}
             aoMudar={(nova) => aoMudar({ ...pergunta, respostas: trocado(respostas, posicao, nova) })}
             aoTirar={() => aoMudar({ ...pergunta, respostas: semOItem(respostas, posicao) })}
           />
@@ -149,8 +212,11 @@ function BlocoDaPergunta({ pergunta, indice, sozinha, aoMudar, aoTirar }: { perg
  * cada resposta troca como o golpe bate, soma dano, deixa uma condição e diz quanto passa do Escudo.
  * O NPC responde a primeira, ou o mestre responde (decisão 8).
  */
-export function PecaPergunta({ peca, aoMudar }: PropsDaPeca<'pergunta'>) {
+export function PecaPergunta({ peca, mecanica, aoMudar, arredores }: PropsDaPeca<'pergunta'>) {
   const { perguntas } = peca
+  // P1: as formas da ficha (o veto da resposta) e quantas respostas já são vetadas (uma por técnica).
+  const formas = arredores?.personagem.abas.transformacoes ?? []
+  const vetadas = respostasVetadas(perguntas)
   return (
     <>
       {perguntas.map((pergunta, indice) => (
@@ -159,6 +225,7 @@ export function PecaPergunta({ peca, aoMudar }: PropsDaPeca<'pergunta'>) {
           pergunta={pergunta}
           indice={indice}
           sozinha={perguntas.length === 1}
+          extras={{ mecanica, formas, vetadas }}
           aoMudar={(nova) => aoMudar({ ...peca, perguntas: trocado(perguntas, indice, nova) })}
           aoTirar={() => aoMudar({ ...peca, perguntas: semOItem(perguntas, indice) })}
         />

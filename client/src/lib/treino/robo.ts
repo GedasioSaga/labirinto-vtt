@@ -813,7 +813,8 @@ function pedidoForaDoGolpe(vez: Pick<VezDoRobo, 'sistema' | 'personagem'>, tecni
  */
 function danoNoAlvo(tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvo: Lutador, respostas: RespostasDoPedido | undefined): number | null {
   const comBala = formula.bala !== undefined && formula.bala !== null
-  if (comBala || (!cartaoMontado(tecnica.cartao) && mudancaDasRespostas(tecnica.cartao, respostas).dano !== null)) {
+  // Migração das habilidades (P1): também na técnica montada com a resposta que troca a fórmula (a peça Pergunta).
+  if (comBala || mudancaDasRespostas(tecnica.cartao, respostas).dano !== null) {
     const comAResposta = danoDaTecnicaComAVida(tecnica.cartao, formula, alvo.vida, respostas)
     return comAResposta.tipo === 'valor' ? comAResposta.valor : null
   }
@@ -902,7 +903,7 @@ function comAFormulaQueDaMais(vez: VezDoRobo, tecnica: TecnicaDoRobo, arma: Arma
  */
 function semARespostaVetada(cartao: TecnicaNoMenu['cartao'], respostas: RespostasDoPedido, ativos: readonly string[]): RespostasDoPedido {
   const certas: Record<string, string | number> = { ...respostas }
-  for (const pergunta of perguntasComAsFormas(perguntasDoCartao(cartao), cartao.id, ativos)) {
+  for (const pergunta of perguntasComAsFormas(perguntasDoCartao(cartao), cartao, ativos)) {
     if (pergunta.tipo !== 'opcoes' || pergunta.opcoes.some((opcao) => opcao.valor === certas[pergunta.chave])) continue
     const primeira = pergunta.opcoes[0]
     if (primeira !== undefined) certas[pergunta.chave] = primeira.valor

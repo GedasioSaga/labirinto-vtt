@@ -206,7 +206,9 @@ export function reacaoDasPecas(mecanica: MecanicaV1): ReacaoDoTipo {
   // L6d do laboratório (h), decisão do Claude: quem está com 0 de vida não se esquiva do reviver (o Erguer no inimigo caído
   // pegava a vida e perdia o selo "Erguido" na esquiva: o caído levantava do lado de sempre). Um lugar só para o host, a mira e o robô.
   if (mecanica.alvo.estado === 'caido') return 'nunca'
-  if (mecanica.teste.tipo === 'naoErra' || testeRolado(mecanica.teste) || mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si') return 'nunca'
+  // Migração das habilidades (P2): o teste no acerto "com a reação do alvo" deixa o alvo reagir antes (o teste só no acertado).
+  const testeNoLugarDaReacao = testeRolado(mecanica.teste) && mecanica.teste.noAcerto !== 'comReacao'
+  if (mecanica.teste.tipo === 'naoErra' || testeNoLugarDaReacao || mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si') return 'nunca'
   const temSelo = mecanica.efeitos.some((efeito) => efeito.tipo === 'selo')
   return temSelo || mecanica.dano === undefined ? 'sempre' : 'comDano'
 }
@@ -450,8 +452,11 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   const disputa = disputaDoTeste(mecanica.teste)
   if (disputa !== null) {
     linha.disputa = disputa
-    linha.semReacao = true
+    // P2: com o teste no acerto "com reação", o alvo reage antes (sem o `semReacao`).
+    if (!testeRolado(mecanica.teste) || mecanica.teste.noAcerto !== 'comReacao') linha.semReacao = true
   }
+  // P3: a técnica sem alvo (a mira abre sem ninguém e aceita lançar).
+  if (mecanica.alvo.semAlvo === true) linha.semAlvo = true
   for (const custo of mecanica.custos) {
     if (custo.quando === 'aoUsar' && 'porcento' in custo.quanto && custo.quanto.de === 'maximo') linha.custoDoMaximo = { recurso: custo.recurso, porcento: custo.quanto.porcento }
     // A técnica mantida: o "por vez" é sempre fixo (a leitura confere).
@@ -548,6 +553,10 @@ export function chaveDaPerguntaDaPeca(indice: number): string {
   return `pecaPergunta${indice + 1}`
 }
 export const CHAVE_DA_MARCA = 'pecaMarca'
+/** P1: por que o host recusa a resposta que a forma ligada veta (a frase do `respostaVetada` da peça). */
+export function motivoDaRespostaVetadaDaPeca(resposta: string): string {
+  return `Com a forma ligada não dá para responder "${resposta}"`
+}
 /** As respostas do "Marcar?" que marcam: o "Sim" (paga o SP; a 1ª, a que o NPC e o robô dão) e, na 'ou', o "Sim, pelo teste" (não paga). */
 export const RESPOSTA_DE_MARCAR_PAGANDO = 'sim'
 export const RESPOSTA_DE_MARCAR_PELO_TESTE = 'teste'
@@ -715,7 +724,8 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
   switch (peca.tipo) {
     case 'pergunta': {
       // L10 (PCU): a resposta que custa diz o preço no rótulo ("Forte (+20 HP)") e o leva para a mira apagar a que não cabe.
-      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => (resposta.custo === undefined ? { valor: resposta.nome, rotulo: resposta.nome } : { valor: resposta.nome, rotulo: `${resposta.nome} (+${precoDaResposta(resposta.custo)})`, custo: resposta.custo })) }))
+      // P1 (migração das habilidades): a pergunta de escolha de quem usa (o robô Esperto pesa a fórmula que ela troca).
+      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => (resposta.custo === undefined ? { valor: resposta.nome, rotulo: resposta.nome } : { valor: resposta.nome, rotulo: `${resposta.nome} (+${precoDaResposta(resposta.custo)})`, custo: resposta.custo })), ...(pergunta.escolha === true ? { escolha: true } : {}) }))
       const mudam = peca.perguntas.flatMap((pergunta, i) =>
         pergunta.respostas.flatMap((resposta): MudancaDaResposta[] => {
           const muda: MudancaDaResposta = { chave: chaveDaPerguntaDaPeca(i), valor: resposta.nome }
@@ -728,9 +738,17 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
           if (pergunta.respostas.some((outra) => outra.mover !== undefined)) muda.mover = resposta.mover === undefined ? null : { rumo: resposta.mover.rumo, casas: resposta.mover.casas }
           // L10 (PCU): o preço da resposta, cobrado com a técnica (`custoDaPergunta`).
           if (resposta.custo !== undefined) muda.custo = { recurso: resposta.custo.recurso, valor: resposta.custo.valor }
+          // P1: a fórmula do dano no lugar da da técnica (a mesma `MudancaDaResposta.dano` da tabela à mão).
+          if (resposta.formula !== undefined) muda.dano = resposta.formula
           return Object.keys(muda).length > 2 ? [muda] : []
         }),
       )
+      // P1: a resposta que a forma ligada veta (uma por técnica: a leitura recusa a 2ª).
+      peca.perguntas.forEach((pergunta, i) => {
+        for (const resposta of pergunta.respostas) {
+          if (resposta.naoValeCom !== undefined) linha.respostaVetada = { chave: chaveDaPerguntaDaPeca(i), valor: resposta.nome, formaId: resposta.naoValeCom, motivo: motivoDaRespostaVetadaDaPeca(resposta.nome) }
+        }
+      })
       linha.perguntas = [...(linha.perguntas ?? []), ...perguntas]
       if (mudam.length > 0) linha.respostasMudam = [...(linha.respostasMudam ?? []), ...mudam]
       if (peca.npc === 'primeira') linha.npcRespondeAPrimeira = true

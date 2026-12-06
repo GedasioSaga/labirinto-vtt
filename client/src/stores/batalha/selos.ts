@@ -730,7 +730,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const dono = golpe.atacantePersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const chaveDoSelo = cartaoId === undefined || dono === undefined || sistema === null ? cartaoId : (tecnicaPorId(dono, sistema, cartaoId)?.cartao ?? cartaoId)
     if (chaveDoSelo !== undefined && golpe.atacantePersonagemId !== null && !seloPegaNoAlvo(chaveDoSelo, alvo.personagemId, aliadosNaLutaDe(golpe.atacantePersonagemId, turnos, personagens), golpe.atacantePersonagemId)) return { selado: null, alvo }
-    const disputa = cartaoId === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) ? null : disputaNoAcerto(cartaoId)
+    const disputa = cartaoId === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) ? null : disputaNoAcerto(chaveDoSelo ?? cartaoId)
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
     if (disputa === null || usa === undefined || resiste === undefined || sistema === null) return seloComOTeste(turnos, golpe, alvo)

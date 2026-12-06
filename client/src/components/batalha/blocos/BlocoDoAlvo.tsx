@@ -3,7 +3,7 @@ import { alcanceDaMecanica } from '../../../lib/batalha/alcanceDoCartao'
 import { corDoAlcance } from '../../../lib/batalha/alcance/cor'
 import { descreverAlcance } from '../../../lib/batalha/alcance/forma'
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { CASAS_MAX, alcanceAceitaOValor, areaAceitaOValor, type AlvoDaMecanica, type QuemOAlvoPega } from '../../../lib/batalha/mecanica/modelo'
+import { CASAS_MAX, alcanceAceitaOValor, areaAceitaOValor, testeRolado, type AlvoDaMecanica, type QuemOAlvoPega } from '../../../lib/batalha/mecanica/modelo'
 import { alvoComForma, ehAjuda, formaNova, ladoValido, motivoDoQuem, trocarQuem } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoAlvo, fraseDoQueOAlvoPrecisa } from '../../../lib/batalha/mecanica/resumo'
 import { valorDaFicha, valoresDaFicha, type ValorDaFicha } from '../../../lib/batalha/valoresDaFicha'
@@ -247,6 +247,12 @@ export function BlocoDoAlvo({ mecanica, ficha, onChange, naArma = false }: Pick<
     const { corpoACorpo: _antes, ...sem } = alvo
     trocarAlvo(sim ? { ...sem, corpoACorpo: true } : sem)
   }
+  // Migração das habilidades (P3): "Sem alvo" só no alvo escolhido, sem caído nem teste rolado (a leitura recusa o resto).
+  const semAlvoCabe = (alvo.forma.tipo === 'um' || alvo.forma.tipo === 'varios') && alvo.estado === undefined && !testeRolado(mecanica.teste)
+  const trocarSemAlvo = (sim: boolean) => {
+    const { semAlvo: _antes, ...sem } = alvo
+    trocarAlvo(sim ? { ...sem, semAlvo: true } : sem)
+  }
   return (
     <Bloco numero={4} titulo="Em quem pega" frase={`${fraseDoAlvo(mecanica)}${fraseDoQueOAlvoPrecisa(alvo)}`} abertoAoMontar>
       <Escolha
@@ -271,6 +277,8 @@ export function BlocoDoAlvo({ mecanica, ficha, onChange, naArma = false }: Pick<
             <>
               <Marcar rotulo="Golpe corpo a corpo" marcado={alvo.corpoACorpo === true} onChange={trocarCorpo} />
               {alvo.corpoACorpo === true && <p className="lb-field__hint">Soma o corpo a corpo da raça e passa nos filtros «Só corpo a corpo» (acumulador, gatilho, marca).</p>}
+              {(semAlvoCabe || alvo.semAlvo === true) && <Marcar rotulo="Sem alvo" marcado={alvo.semAlvo === true} onChange={trocarSemAlvo} />}
+              {alvo.semAlvo === true && <p className="lb-field__hint">A mira abre sem ninguém marcado e aceita lançar assim (posicionar, subir a forma).</p>}
             </>
           )}
         </>

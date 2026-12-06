@@ -58,14 +58,17 @@ export function disputaDoTeste(teste: Teste): DisputaAMao | null {
     case 'naoErra':
       return null
     case 'resistencia': {
-      const disputa: DisputaAMao = { quando: 'uso', testa: 'alvo', rola: quemRola(teste.alvo), contra: { tipo: 'cd', cd: cdDoTeste(teste.cd) }, avisaSemFicha: true }
+      // Migração das habilidades (P2): o teste no acerto rola depois do golpe e decide a condição (`disputaNoAcerto`).
+      const disputa: DisputaAMao = { quando: teste.noAcerto === undefined ? 'uso' : 'acerto', testa: 'alvo', rola: quemRola(teste.alvo), contra: { tipo: 'cd', cd: cdDoTeste(teste.cd) }, avisaSemFicha: true }
       if (teste.contra !== undefined) disputa.categoria = teste.contra
       if (teste.sePassar === 'devolveCusto') disputa.seQuemUsaPerde = { devolveOCusto: true }
       // Fase 5 (B16): quem passa toma metade do dano (a Explosão), e o selo não pega nele.
       if (teste.sePassar === 'metade') disputa.seQuemUsaPerde = { metade: true }
+      // P2: quem falha tem os turnos das condições negativas dobrados (a mesma porta da Explosão de antes).
+      if (teste.seFalhar === 'dobraDebuffs') disputa.seQuemUsaVence = { dobraOsDebuffs: true }
       return disputa
     }
     case 'disputa':
-      return { quando: 'uso', testa: 'quemUsa', rola: quemRola(teste.usuario), contra: { tipo: 'rolagem', quem: quemRola(teste.alvo) }, avisaSemFicha: true, ...(teste.contra === undefined ? {} : { categoria: teste.contra }) }
+      return { quando: teste.noAcerto === undefined ? 'uso' : 'acerto', testa: 'quemUsa', rola: quemRola(teste.usuario), contra: { tipo: 'rolagem', quem: quemRola(teste.alvo) }, avisaSemFicha: true, ...(teste.contra === undefined ? {} : { categoria: teste.contra }) }
   }
 }

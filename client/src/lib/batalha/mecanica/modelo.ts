@@ -201,6 +201,12 @@ export interface AlvoDaMecanica {
   alcanceDoValor?: string
   /** Versão 6: o tamanho da área (raio, linha, cruz, leque) sai do valor da ficha com este nome; o da forma é a reserva. */
   areaDoValor?: string
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P3): a técnica sai SEM alvo (a mira abre sem
+   * ninguém marcado e aceita lançar assim: posicionar, subir a forma). Só no alvo escolhido, sem teste rolado nem caído
+   * (o alcance mede quem for marcado). Ausente = com alvo, como antes. Versão 15.
+   */
+  semAlvo?: true
 }
 
 /** Versão 6 (kit magnético, D8): as formas cujo tamanho pode sair de um valor da ficha (`areaDoValor`): as que têm `casas`. */
@@ -247,8 +253,16 @@ export type Teste =
   | { tipo: 'reacao' }
   | { tipo: 'naoErra' }
   /** Kit magnético (E3): `contra` = a categoria do teste (a Resiste do alvo dá vantagem ou imunidade nela). */
-  | { tipo: 'resistencia'; alvo: QuemRolaNoTeste; cd: CdDoTeste; sePassar: 'nada' | 'devolveCusto' | 'metade'; contra?: CategoriaDoTeste }
-  | { tipo: 'disputa'; usuario: QuemRolaNoTeste; alvo: QuemRolaNoTeste; contra?: CategoriaDoTeste }
+  | { tipo: 'resistencia'; alvo: QuemRolaNoTeste; cd: CdDoTeste; sePassar: 'nada' | 'devolveCusto' | 'metade'; contra?: CategoriaDoTeste; noAcerto?: TesteNoAcerto; seFalhar?: 'dobraDebuffs' }
+  | { tipo: 'disputa'; usuario: QuemRolaNoTeste; alvo: QuemRolaNoTeste; contra?: CategoriaDoTeste; noAcerto?: TesteNoAcerto }
+
+/**
+ * Migração das habilidades (P2): o teste rola só DEPOIS do acerto e decide a condição do golpe (o dano já pegou):
+ * `semReacao` = o alvo não reage (o golpe sempre acerta); `comReacao` = o alvo reage com o d20 de sempre antes, e o teste
+ * só rola em quem foi acertado. Ausente = o teste ao usar, no lugar da reação, como antes. Versão 15.
+ * `seFalhar: 'dobraDebuffs'` (só na resistência ao usar): quem falha tem os turnos de cada condição negativa dobrados.
+ */
+export type TesteNoAcerto = 'semReacao' | 'comReacao'
 
 /** A fórmula do dano soma a arma (a padrão, ou a que a mira pergunta). */
 export function danoUsaArma(dano: Pick<DanoDaMecanica, 'arma'> | undefined): boolean {
@@ -859,7 +873,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
-export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
+export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo'>>): boolean {
+  // Migração das habilidades (P1 a P3): a fórmula, o veto e a escolha da Pergunta; o teste no acerto e o "dobra os debuffs"; o sem alvo.
+  if (mecanica.alvo?.semAlvo === true || (mecanica.teste !== undefined && testeRolado(mecanica.teste) && (mecanica.teste.noAcerto !== undefined || (mecanica.teste.tipo === 'resistencia' && mecanica.teste.seFalhar !== undefined)))) return true
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.escolha !== undefined || pergunta.respostas.some((resposta) => resposta.formula !== undefined || resposta.naoValeCom !== undefined)))) return true
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.semRecurso !== undefined || peca.escudoDe !== undefined || peca.ligaSozinha !== undefined || peca.aura !== undefined || peca.controle !== undefined || peca.atacaAliados !== undefined || peca.mods.some((mod) => mod.modo !== undefined)) || (peca.tipo === 'invocacao' && (peca.dura === 'forma' || peca.porAtaque !== undefined || peca.primeiroDano !== undefined)) || (peca.tipo === 'gatilho' && peca.daForma !== undefined))
 }
 
@@ -1299,7 +1316,7 @@ function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): Alv
 
 function alvo(valor: unknown): AlvoDaMecanica {
   const peca = registro(valor, 'alvo')
-  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor'], 'alvo', 'alvo')
+  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor', 'semAlvo'], 'alvo', 'alvo')
   const quem = umDe(peca.quem, ['inimigos', 'aliados', 'todos', 'si', 'escolha'] as const, 'quem o alvo pega')
   const lida = forma(peca.forma)
   // Construtor C3: a área marca os inimigos, os aliados (a cura em área) ou todos; "em si" não tem área.
@@ -1322,6 +1339,12 @@ function alvo(valor: unknown): AlvoDaMecanica {
     // inimigo caído ou qualquer um (o Erguer), nunca em si.
     if (quem === 'si' || (lida.tipo !== 'um' && lida.tipo !== 'varios')) torta('o alvo caído é escolhido (um ou vários), sem área e não em si')
     lido.estado = 'caido'
+  }
+  // P3 (migração das habilidades): sem alvo só no alvo escolhido (marcar fica opcional; o alcance mede quem for marcado), nunca no caído.
+  if (peca.semAlvo !== undefined) {
+    if (peca.semAlvo !== true) torta('o "sem alvo" é sim ou ausente')
+    if (quem === 'si' || (lida.tipo !== 'um' && lida.tipo !== 'varios') || lido.estado !== undefined) torta('"sem alvo" só no alvo escolhido, sem área nem caído')
+    lido.semAlvo = true
   }
   return alvoDaVersao6(peca, lido)
 }
@@ -1356,13 +1379,27 @@ function teste(valor: unknown): Teste {
     case 'naoErra':
       soChaves(peca, ['tipo'], 'teste')
       return { tipo }
-    case 'resistencia':
-      soChaves(peca, ['tipo', 'alvo', 'cd', 'sePassar', 'contra'], 'teste')
-      return { tipo, alvo: quemRola(peca.alvo, 'quem testa'), cd: cd(peca.cd), sePassar: umDe(peca.sePassar ?? 'nada', ['nada', 'devolveCusto', 'metade'] as const, 'se o alvo passar'), ...categoriaDoTeste(peca.contra, 'teste') }
+    case 'resistencia': {
+      soChaves(peca, ['tipo', 'alvo', 'cd', 'sePassar', 'contra', 'noAcerto', 'seFalhar'], 'teste')
+      const sePassar = umDe(peca.sePassar ?? 'nada', ['nada', 'devolveCusto', 'metade'] as const, 'se o alvo passar')
+      const lido: Teste = { tipo, alvo: quemRola(peca.alvo, 'quem testa'), cd: cd(peca.cd), sePassar, ...categoriaDoTeste(peca.contra, 'teste'), ...testeNoAcerto(peca.noAcerto) }
+      // P2: no acerto, o teste decide só a condição (o dano já pegou): o "não gasta", a metade e o dobrar são do teste ao usar.
+      if (peca.seFalhar !== undefined) {
+        if (lido.noAcerto !== undefined) torta('"dobra os debuffs se falhar" só no teste ao usar, não no acerto')
+        lido.seFalhar = umDe(peca.seFalhar, ['dobraDebuffs'] as const, 'se o alvo falhar')
+      }
+      if (lido.noAcerto !== undefined && sePassar !== 'nada') torta('no teste depois do acerto, "se passar" é só "nada acontece" (o dano já pegou)')
+      return lido
+    }
     case 'disputa':
-      soChaves(peca, ['tipo', 'usuario', 'alvo', 'contra'], 'teste')
-      return { tipo, usuario: quemRola(peca.usuario, 'quem usa na disputa'), alvo: quemRola(peca.alvo, 'o alvo na disputa'), ...categoriaDoTeste(peca.contra, 'teste') }
+      soChaves(peca, ['tipo', 'usuario', 'alvo', 'contra', 'noAcerto'], 'teste')
+      return { tipo, usuario: quemRola(peca.usuario, 'quem usa na disputa'), alvo: quemRola(peca.alvo, 'o alvo na disputa'), ...categoriaDoTeste(peca.contra, 'teste'), ...testeNoAcerto(peca.noAcerto) }
   }
+}
+
+/** P2: o "teste no acerto" (sem reação ou com a reação do alvo antes), quando há. */
+function testeNoAcerto(valor: unknown): { noAcerto?: TesteNoAcerto } {
+  return valor === undefined ? {} : { noAcerto: umDe(valor, ['semReacao', 'comReacao'] as const, 'o teste no acerto') }
 }
 
 /** E3: a categoria do teste (o `contra`), quando há. */
@@ -1507,6 +1544,8 @@ function conferirTeste(mecanica: Pick<MecanicaV2, 'teste' | 'alvo' | 'dano'>): v
   const { teste: lido } = mecanica
   if (!testeRolado(lido)) return
   if (mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si') torta('teste e disputa não valem em aliado nem em quem usa')
+  // P3: sem alvo, não há quem teste.
+  if (mecanica.alvo.semAlvo === true) torta('sem alvo não há quem teste: o teste é "reage" ou "não erra"')
   if (lido.tipo === 'resistencia' && 'porCarga' in lido.cd && mecanica.dano !== undefined && !mecanica.dano.multiplicadores.concentracao) {
     torta('a CD pela Concentração precisa do dano que multiplica com a Concentração')
   }

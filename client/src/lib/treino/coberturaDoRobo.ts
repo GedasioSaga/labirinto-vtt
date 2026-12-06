@@ -4,8 +4,8 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { AlvoDaMecanica, ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -513,7 +513,51 @@ export const COBERTURA_DO_CRITICO_DA_MARCA = {
 export const COBERTURA_DA_RESPOSTA = {
   custo: SEMPRE,
   dano: pelaOpcao('estrategia'),
-} satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano'>, Cobertura>
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P1): a fórmula que a resposta troca. O host relê o
+   * dano da montada com a resposta do pedido (`comODanoDasPecas` em lib/batalha/golpe.ts -> `danoDasPecas` em
+   * lib/batalha/leituraDaTecnica.ts, pela `MudancaDaResposta.dano` da linha); o robô lê o dano com a resposta que vai
+   * (`danoNoAlvo` em robo.ts) e a Esperta escolhe pela fórmula na pergunta de escolha (`COBERTURA_DA_PERGUNTA_DA_PECA`).
+   */
+  formula: MOTOR,
+  /**
+   * P1: a resposta que a forma ligada veta. O host recusa (`motivoDaRespostaVetada` pelo cartão, lib/batalha/golpe.ts) e o
+   * robô troca pela 1ª que fica (`perguntasComAsFormas` pelo cartão em robo.ts), nas duas estratégias.
+   * Caso: lib/treino/roboDaMigracao.p1p3.test.ts (P1).
+   */
+  naoValeCom: SEMPRE,
+} satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano' | 'formula' | 'naoValeCom'>, Cobertura>
+
+/**
+ * P1 (migração das habilidades): a pergunta da peça marcada "escolha de quem usa" vira a `escolha` da `PerguntaNaHora`
+ * (`comAPeca` em lib/batalha/mecanica/leitura.ts): a Esperta pesa a fórmula que a resposta troca (`comAFormulaQueDaMais`
+ * em robo.ts); a Simples fica na 1ª. Caso: lib/treino/roboDaMigracao.p1p3.test.ts (P1).
+ */
+export const COBERTURA_DA_PERGUNTA_DA_PECA = {
+  escolha: pelaOpcao('estrategia'),
+} satisfies Record<keyof Pick<PerguntaDaPeca, 'escolha'>, Cobertura>
+
+/**
+ * P2 (migração das habilidades): o teste da técnica montada. `noAcerto`: o teste rola depois do acerto e decide a condição
+ * (`seloDoGolpeNoAcerto` em stores/batalha/selos.ts, pela `disputaNoAcerto` do cartão); com "o alvo reage antes", o alvo
+ * reage com o d20 de sempre (`reacaoDasPecas` em lib/batalha/mecanica/leitura.ts) e o robô do alvo reage como a qualquer
+ * golpe. `seFalhar`: os turnos das condições negativas de quem falha dobram (`dobraOsDebuffs` da disputa ao usar, em
+ * stores/batalha/golpe.ts). Ninguém decide: o motor. Caso: lib/treino/roboDaMigracao.p1p3.test.ts (P2).
+ */
+export const COBERTURA_DO_TESTE_DA_TECNICA = {
+  noAcerto: MOTOR,
+  seFalhar: MOTOR,
+} satisfies Record<keyof Pick<Extract<Teste, { tipo: 'resistencia' }>, 'noAcerto' | 'seFalhar'>, Cobertura>
+
+/**
+ * P3 (migração das habilidades): a técnica sem alvo. Só a mira muda (abre sem ninguém e aceita lançar: `semAlvo` do golpe em
+ * components/batalha/dadosDoMenu.ts); o host aceita o pedido de técnica com ou sem alvos (`motivoDosAlvos(ctx, alvos, 0)` em
+ * lib/batalha/golpe.ts), então na luta de teste o robô a manda como as outras: a de dano nos alvos que escolhe. Caso:
+ * lib/treino/roboDaMigracao.p1p3.test.ts (P3).
+ */
+export const COBERTURA_DO_SEM_ALVO = {
+  semAlvo: MOTOR,
+} satisfies Record<keyof Pick<AlvoDaMecanica, 'semAlvo'>, Cobertura>
 
 /**
  * B10f ("Ficou da B10e" (b)): a resposta da Pergunta na hora da técnica da TABELA À MÃO (`respostasMudam`). Antes o robô a
@@ -1359,6 +1403,9 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   respostaDaTabela: COBERTURA_DA_RESPOSTA_DA_TABELA,
   tabelaForaDoGolpe: COBERTURA_DA_TABELA_FORA_DO_GOLPE,
   perguntaDeEscolha: COBERTURA_DA_PERGUNTA_DE_ESCOLHA,
+  perguntaDaPeca: COBERTURA_DA_PERGUNTA_DA_PECA,
+  testeDaTecnica: COBERTURA_DO_TESTE_DA_TECNICA,
+  semAlvo: COBERTURA_DO_SEM_ALVO,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,
   ligacoesDaForma: COBERTURA_DAS_LIGACOES_DA_FORMA,

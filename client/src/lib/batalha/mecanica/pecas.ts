@@ -187,6 +187,16 @@ export interface RespostaDaPeca {
    * usa não paga fica apagada na mira, e o host a recusa. Ausente = de graça, como antes. Versão 13; as balas (L10e), 14.
    */
   custo?: CustoDaResposta
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P1): a fórmula do dano no lugar da da técnica com
+   * esta resposta (o fogo que troca a conta). O `dano` (+N) soma por cima. Ausente = a fórmula da técnica, como antes.
+   */
+  formula?: string
+  /**
+   * P1: a forma (o id do cartão da Transformação da ficha) com que esta resposta NÃO vale: com ela ligada, a mira tira a
+   * resposta e o host a recusa (`respostaVetada`). Uma por técnica. Ausente = vale sempre, como antes.
+   */
+  naoValeCom?: string
 }
 
 /**
@@ -217,6 +227,18 @@ export interface MoverDaResposta {
 export interface PerguntaDaPeca {
   texto: string
   respostas: readonly RespostaDaPeca[]
+  /**
+   * P1 (migração das habilidades): a resposta é ESCOLHA de quem usa (o "Imbuir fogo?"), não um fato do golpe ("acertou o
+   * ponto vital?"): o robô Esperto pesa a fórmula que ela troca (`PerguntaNaHora.escolha`). Ausente = fato, como antes.
+   */
+  escolha?: true
+}
+
+/** P1: o teto do id do cartão da forma que veta a resposta (o `naoValeCom`). */
+export const ID_DA_FORMA_QUE_VETA_MAX = 80
+/** P1: a técnica tem no máximo UMA resposta que a forma ligada veta (a linha da batalha guarda um veto só). */
+export function respostasVetadas(perguntas: readonly PerguntaDaPeca[]): number {
+  return perguntas.reduce((total, pergunta) => total + pergunta.respostas.filter((resposta) => resposta.naoValeCom !== undefined).length, 0)
 }
 
 /** Antes de bater, a batalha pergunta; cada resposta muda o golpe (mecânica 1). */
@@ -1097,7 +1119,7 @@ function atributo(valor: unknown, onde: string): string {
 
 function resposta(valor: unknown, onde: string): RespostaDaPeca {
   const peca = registro(valor, onde)
-  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao', 'mover', 'custo'], onde)
+  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao', 'mover', 'custo', 'formula', 'naoValeCom'], onde)
   const lida: RespostaDaPeca = { nome: texto(peca.nome, NOME_CURTO_MAX, `${onde} (nome)`), dano: inteiro(peca.dano ?? 0, -200, 200, `${onde} (dano)`), perfuracao: inteiro(peca.perfuracao ?? 0, 0, 100, `${onde} (% que passa do Escudo)`) }
   if (peca.bate !== undefined) lida.bate = umDe(peca.bate, BATIDAS, `${onde} (como bate)`)
   if (peca.condicao !== undefined) lida.condicao = condicao(peca.condicao, onde)
@@ -1112,8 +1134,14 @@ function resposta(valor: unknown, onde: string): RespostaDaPeca {
     soChaves(custo, ['recurso', 'valor'], `${onde} (custo)`)
     lida.custo = { recurso: umDe(custo.recurso, RECURSOS_DA_RESPOSTA, `${onde} (custo em)`), valor: inteiro(custo.valor, 1, CUSTO_DA_RESPOSTA_MAX, `${onde} (quanto custa)`) }
   }
+  // P1 (migração das habilidades): a fórmula que troca a da técnica e a forma que veta a resposta.
+  if (peca.formula !== undefined) lida.formula = texto(peca.formula, FORMULA_DA_RESPOSTA_MAX, `${onde} (fórmula do dano)`)
+  if (peca.naoValeCom !== undefined) lida.naoValeCom = texto(peca.naoValeCom, ID_DA_FORMA_QUE_VETA_MAX, `${onde} (não vale com a forma)`)
   return lida
 }
+
+/** P1: o teto da fórmula da resposta (o mesmo da fórmula do dano da técnica, `FORMULA_MAX` de modelo.ts). */
+const FORMULA_DA_RESPOSTA_MAX = 200
 
 function lerPergunta(peca: Cru, onde: string): PecaPergunta {
   soChaves(peca, ['tipo', 'perguntas', 'npc'], onde)
@@ -1124,11 +1152,19 @@ function lerPergunta(peca: Cru, onde: string): PecaPergunta {
       : lista(peca.perguntas, 1, PERGUNTAS_MAX, `${onde} (perguntas)`).map((item, i): PerguntaDaPeca => {
           const ondeDela = `${onde} (pergunta ${i + 1})`
           const pergunta = registro(item, ondeDela)
-          soChaves(pergunta, ['texto', 'respostas'], ondeDela)
+          soChaves(pergunta, ['texto', 'respostas', 'escolha'], ondeDela)
           const respostas = lista(pergunta.respostas, RESPOSTAS_POR_PERGUNTA_MIN, RESPOSTAS_POR_PERGUNTA_MAX, `${ondeDela} (respostas)`).map((r, j) => resposta(r, `${ondeDela} (resposta ${j + 1})`))
           if (new Set(respostas.map((r) => r.nome.trim().toLocaleLowerCase('pt-BR'))).size !== respostas.length) torta(`${ondeDela}: duas respostas com o mesmo nome`)
-          return { texto: texto(pergunta.texto, TEXTO_DA_PERGUNTA_MAX, `${ondeDela} (texto)`), respostas }
+          const lida: PerguntaDaPeca = { texto: texto(pergunta.texto, TEXTO_DA_PERGUNTA_MAX, `${ondeDela} (texto)`), respostas }
+          // P1: "a resposta é escolha de quem usa" (sim ou ausente).
+          if (pergunta.escolha !== undefined) {
+            if (pergunta.escolha !== true) torta(`${ondeDela}: "escolha de quem usa" é sim ou ausente`)
+            lida.escolha = true
+          }
+          return lida
         })
+  // P1: a linha da batalha guarda um veto só por técnica.
+  if (respostasVetadas(perguntas) > 1) torta(`${onde}: só uma resposta por técnica deixa de valer com uma forma ligada`)
   return { tipo: 'pergunta', perguntas, npc: umDe(peca.npc ?? partida.npc, ['primeira', 'mestre'] as const, `${onde} (NPC)`) }
 }
 

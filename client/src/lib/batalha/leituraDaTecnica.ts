@@ -6,7 +6,7 @@ import { overloadNaBatalha } from './escolhaEEvolucao'
 import { CAMPO_DO_DANO, lerDano, lerFormula, type ContextoDaFormula, type LeituraDoDano } from './formula'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_TEMPO, lerAcao, lerCusto, lerTempo, tecnicasDe, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { lerTipo, type LeituraDoTipo } from './tiposDaHabilidade'
-import { custoPeloMaximo, formulaDaMecanica, mecanicaDoCartao } from './mecanicasAMao'
+import { custoPeloMaximo, formulaDaMecanica, mecanicaDoCartao, mudancaDasRespostas } from './mecanicasAMao'
 import type { RespostasDoPedido } from './perguntaNaHora'
 
 /**
@@ -126,16 +126,18 @@ type CartaoDoDano = Pick<CartaoDaFicha, 'campos'> & { id?: string; mecanica?: Me
  * entra com `arma: 'padrao'`). Sem peça de dano = sem dano; torto ou de app
  * mais novo = à mão (a mira pede o número), nunca o campo Dano.
  */
-function danoDasPecas(cartao: CartaoDoDano, ctx: Omit<ContextoDaFormula, 'vidaDoAlvo'>, vidaDoAlvo: ContextoDaFormula['vidaDoAlvo']): LeituraDoDano {
+function danoDasPecas(cartao: CartaoDoDano, ctx: Omit<ContextoDaFormula, 'vidaDoAlvo'>, vidaDoAlvo: ContextoDaFormula['vidaDoAlvo'], respostas: RespostasDoPedido | undefined): LeituraDoDano {
   const pecas = pecasDoCartao(cartao)
   if (pecas === null) return { tipo: 'naoEntende', texto: avisoDoCartaoMontado(cartao) ?? '' }
   if (pecas.dano === undefined) return { tipo: 'semDano' }
-  return lerDano(formulaDoNumero(pecas.dano.base), { ...ctx, arma: danoUsaArma(pecas.dano) ? ctx.arma : null, vidaDoAlvo })
+  // Migração das habilidades (P1): a resposta da Pergunta que troca a fórmula do dano vence a da peça.
+  const pelaResposta = cartao.id === undefined || respostas === undefined ? null : mudancaDasRespostas({ id: cartao.id, mecanica: cartao.mecanica }, respostas).dano
+  return lerDano(pelaResposta ?? formulaDoNumero(pecas.dano.base), { ...ctx, arma: danoUsaArma(pecas.dano) ? ctx.arma : null, vidaDoAlvo })
 }
 
 /** F2 (fatia D, Explosão): o dano do cartão com a vida de UM alvo ("10% da vida atual do alvo"); o host relê alvo a alvo (`golpe.ts`). */
 export function danoDaTecnicaComAVida(cartao: CartaoDoDano, ctx: Omit<ContextoDaFormula, 'vidaDoAlvo'>, vidaDoAlvo: ContextoDaFormula['vidaDoAlvo'], respostas?: RespostasDoPedido): LeituraDoDano {
-  if (cartaoMontado(cartao)) return danoDasPecas(cartao, ctx, vidaDoAlvo)
+  if (cartaoMontado(cartao)) return danoDasPecas(cartao, ctx, vidaDoAlvo, respostas)
   // F2 (fatia B): a fórmula da mecânica à mão (com o que as respostas mudam) vence o campo Dano.
   const daMecanica = cartao.id === undefined ? null : formulaDaMecanica(cartao.id, respostas)
   return lerDano(daMecanica ?? cartao.campos[CAMPO_DO_DANO] ?? '', { ...ctx, vidaDoAlvo })

@@ -1277,7 +1277,7 @@ function golpeDaTecnica(
   // F2 (fatia D, Imbuir Fogo): a opção que a forma ligada não deixa some (a Ignição ligada deixa só "Não" no fogo).
   // Rework das habilidades (D4): o cartão, não o id, para a técnica montada trazer as perguntas dela; e as ligadas, para o Imbuir.
   // L4 (ACU): mais as perguntas das subidas do acumulador ("O alvo tem algo magnético?"), só na ficha de jogador.
-  const perguntas = [...perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos), ...perguntasDasSubidasNoMenu(personagem, { id: tecnica.cartao.id, nome: tecnica.cartao.nome })]
+  const perguntas = [...perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), tecnica.cartao, personagem.cartoesAtivos), ...perguntasDasSubidasNoMenu(personagem, { id: tecnica.cartao.id, nome: tecnica.cartao.nome })]
   if (perguntas.length > 0) {
     // L10 (PCU): a resposta que custa mais do que quem usa tem (SP) ou que a vida não paga (HP) fica apagada, com o motivo.
     const spDoSistema = recursoDoCusto(sistema, 'sp')
