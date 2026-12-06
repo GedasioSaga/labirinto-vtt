@@ -15,6 +15,7 @@
  *        pelo gatilho, sem a opção `formas` (só o motor).
  * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
  *        acaba a forma.
+ * M2b (i) D1: a Fadiga em 50% com "também o máximo de HP e SP": o máximo de HP do robô cai pela metade enquanto ela dura.
  * M4 (h) D7: a Fúria no controle do mestre (na luta de teste o robô a joga como "robô": ataca o mais perto). Com o mapa, o
  *        aliado colado é o mais perto: com "pode atacar aliados" o golpe vai nele; sem, vai no inimigo.
  */
@@ -22,6 +23,7 @@ import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { comATecnicaTrancada } from '../../components/batalha/editor/pecas/ligacoes'
 import { comOCartaoGravado } from '../../components/habilidades/listaDaFicha'
+import { maximoComposto } from '../ajusteDaFicha'
 import { ABA_DAS_TRANSFORMACOES } from '../livros/catalogo'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
@@ -161,6 +163,16 @@ describe('Transformações na luta de teste', () => {
       return textos(luta).find(doKael)
     }
     expect([golpeDoKael(true)?.includes('Lia'), golpeDoKael(false)?.includes('Zumbi')]).toEqual([true, true])
+  })
+
+  it('M2b (i) D1: a Fadiga com "também o máximo de HP e SP" deixa o robô com metade do máximo de HP (900 -> 450) e o HP atual dentro dele', () => {
+    const base = lutador('Kael', 900, 200, 40)
+    const furia = formaMontada('Fúria', base, { dura: 1, fadiga: true, fadigaTurnos: 2, fadigaPorcento: 50, fadigaMaximos: true })
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAForma(base, furia), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+    andarAte(luta, () => fadigaDe(luta, 'Kael').length > 0)
+    const kael = luta.mesa().personagens().find((personagem) => personagem.nome === 'Kael')
+    const hp = kael === undefined ? null : [maximoComposto(kael, 'hp').total, numeroDaFicha(kael.recursos, 'hp') <= 450]
+    expect(hp).toEqual([450, true])
   })
 })
 

@@ -694,8 +694,30 @@ function comSinal(numero: number): string {
 
 /** "FOR +20", "Dano +30", "Reação -2". Alvo fora do sistema: o próprio id. */
 export function textoDoMod(mod: ModDoSelo, sistema: SistemaDeRpg | null): string {
+  const recursoId = recursoDoAlvoDoMaximo(mod.alvo)
+  if (recursoId !== null) {
+    const recurso = sistema?.recursos.find((candidato) => candidato.id === recursoId)
+    return `${recurso?.nome ?? recursoId} máx. ${comSinal(mod.delta)}`
+  }
   const alvo = alvosDeMod(sistema).find((candidato) => candidato.id === mod.alvo)
   return `${alvo?.curto ?? mod.alvo} ${comSinal(mod.delta)}`
+}
+
+/**
+ * Transformações (M2b, D1 "também o máximo de HP e SP"): o alvo do mod do selo que guarda a queda do máximo de um
+ * recurso. Não é atributo: nenhuma conta de golpe o lê, e `modsValidos` (o selo posto ou editado à mão) não o aceita.
+ * Quem o lê é `mudancasDosMaximos` (transformacao.ts), que leva a queda à ficha enquanto o selo existe. Passa no fio
+ * como qualquer alvo (`ehAlvoDeMod`).
+ */
+const PREFIXO_DO_MAXIMO = 'maximo_'
+
+export function alvoDoMaximo(recursoId: string): string {
+  return `${PREFIXO_DO_MAXIMO}${recursoId}`
+}
+
+/** O recurso de um alvo de máximo (`maximo_hp` -> `hp`); `null` = alvo comum. */
+export function recursoDoAlvoDoMaximo(alvo: string): string | null {
+  return alvo.startsWith(PREFIXO_DO_MAXIMO) && alvo.length > PREFIXO_DO_MAXIMO.length ? alvo.slice(PREFIXO_DO_MAXIMO.length) : null
 }
 
 /** "FOR +20, Dano +30" (o título da pílula); sem mods, vazio. */

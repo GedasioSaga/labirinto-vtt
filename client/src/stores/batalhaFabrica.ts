@@ -32,7 +32,7 @@ import type { DependenciasDaBatalha, InicioDaBatalha, BatalhaDaCena, AnuncioDaBa
 import { SEM_CAMINHOS, SEM_TRILHAS, CENA_NOVA, MESTRE, GASTO_ZERO, semACena, fichasDaMesa, comMudanca, cenasComOPersonagem, nomeDoTokenNa, personagemDoTokenNa, type LinhaNova } from './batalha/cena'
 import { trocarEquipeNaMesa, textoDaTrocaDeEquipe } from './batalha/naMesa'
 import { linhasDaDecisaoDe, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
-import { criarNucleo } from './batalha/nucleo'
+import { criarNucleo, maximosDaFadigaEmDia } from './batalha/nucleo'
 import { criarFormas } from './batalha/formas'
 import { criarSelos } from './batalha/selos'
 import { criarGolpe } from './batalha/golpe'
@@ -150,6 +150,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     const sistema = mesa.sistema()
     if (sistema === null) return
     const ids = new Set([...turnos.cartas.flatMap((carta) => (carta.personagemId === null ? [] : [carta.personagemId])), ...Object.keys(turnos.combate ?? {})])
+    // Transformações (M2b, D1): a Fadiga que tirava o máximo de HP e SP sai com a batalha: o máximo volta (o atual fica).
+    maximosDaFadigaEmDia(mesa, turnos, undefined)
     for (const personagemId of ids) mesa.ajustarPersonagem(personagemId, (atual) => desfazerFormasNoFim(atual, sistema, NOME_DO_MESTRE, Date.now()) ?? atual)
     // ITENS REFEITOS, E6c (decisão 11): saem da ficha as condições com duração; a "até alguém tirar" fica.
     tirarNoFimDaBatalhaNaMesa(mesa, ids)

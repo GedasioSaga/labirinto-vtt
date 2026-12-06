@@ -51,7 +51,7 @@ import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
 import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho, tecnicaSemAlvoPeloNome } from './formaPeloGatilho'
-import { formaPeloNome } from '../../lib/batalha/transformacao'
+import { comAMudancaDoMaximo, formaPeloNome, mudancasDosMaximos, type SelosECartas } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
 const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
@@ -102,6 +102,20 @@ function comOSeloDaLigada(turnos: TurnosDaCena, personagem: Personagem, sistema:
   const selo: SeloDaBatalha = { ...criarSeloComACondicao(tokenId, pedido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: nome }, criadas, personagem.id), donoId: personagem.id, ligada: true }
   const selos = comSeloNovo(turnos.selos, selo)
   return selos === null ? null : { turnos: { ...turnos, selos }, parte: { tipo: 'selo', seloId: selo.id, antes: null } }
+}
+
+/**
+ * Transformações (M2b, D1 "também o máximo de HP e SP"): leva às fichas da mesa o que mudou na queda dos máximos entre
+ * `antes` e `depois` (`undefined` = sem batalha). O selo entrou: o máximo cai e o atual acima é cortado; saiu (por
+ * qualquer caminho): o máximo volta, o atual fica. Sem selo de máximo = nada (`mudancasDosMaximos` nem conta).
+ * O `gravarCena` e o fim da batalha (`fimDaBatalhaNasFichas`) passam por aqui.
+ */
+export function maximosDaFadigaEmDia(mesa: MesaDaBatalha, antes: SelosECartas | undefined, depois: SelosECartas | undefined): void {
+  const mudancas = mudancasDosMaximos(antes, depois)
+  if (mudancas.length === 0) return
+  const sistema = mesa.sistema()
+  if (sistema === null) return
+  for (const mudanca of mudancas) mesa.ajustarPersonagem(mudanca.personagemId, (atual) => comAMudancaDoMaximo(atual, sistema, mudanca))
 }
 
 /**
@@ -483,6 +497,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
 
   /** Troca a cena (que tem de estar ligada). As auras e as zonas sem teste entram em dia aqui, num lugar só, para todo caminho que muda selo ou ficha (D9). */
   const gravarCena = (sceneKey: string, cena: BatalhaDaCena): void => {
+    // M2b (D1): a queda do máximo de HP e SP da Fadiga entra e sai da ficha com o selo dela, num lugar só, por todo caminho.
+    maximosDaFadigaEmDia(mesa, cenaDe(sceneKey)?.turnos, cena.turnos)
     // REQUISITOS E (§7.5): passar a vez (ou a rodada) cancela o pedido de ajuda que esperava; num lugar só, para todo caminho que troca a vez.
     const turnos = cena.turnos.pedidosDeAjuda === undefined ? cena.turnos : comAVezDeAgora(cena.turnos, deps.agora === undefined ? Date.now() : deps.agora())
     const comAgarroes = comAgarroesEmDia(turnos === cena.turnos ? cena : { ...cena, turnos }, cenaDe(sceneKey))

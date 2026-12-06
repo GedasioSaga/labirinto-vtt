@@ -23,7 +23,7 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, desfazerForma, duracaoDaForma, escudoDaFormaAoLigar, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, desfazerForma, duracaoDaForma, escudoDaFormaAoLigar, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, modsDaFadigaNosMaximos, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
@@ -129,10 +129,13 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
         // de fábrica e jogaria fora o número). A conta usa a ficha sem a forma (os bônus dela não entram); os grupos de
         // `MODS_POR_SELO_MAX`, como o cansaço do Overload (o One Piece tem 8 atributos = 2 selos).
         const semAForma: Personagem = { ...dona, cartoesAtivos: dona.cartoesAtivos.filter((id) => id !== cartaoId) }
-        const mods = modsDaFadigaEmPorcento(semAForma, sistema, porcento)
+        // M2b (D1): com "também o máximo de HP e SP", a queda dos máximos vai num selo só dela (nunca misturada aos atributos);
+        // a ficha a recebe pelo `maximosDaFadigaEmDia` do núcleo, enquanto o selo existir.
+        const grupos = [modsDaFadigaEmPorcento(semAForma, sistema, porcento), montada.forma.fadigaMaximos === true ? modsDaFadigaNosMaximos(semAForma, sistema, porcento) : []]
+          .flatMap((mods) => Array.from({ length: Math.ceil(mods.length / MODS_POR_SELO_MAX) }, (_, i) => mods.slice(i * MODS_POR_SELO_MAX, (i + 1) * MODS_POR_SELO_MAX)))
         const textos: string[] = []
-        for (let inicio = 0; inicio < mods.length; inicio += MODS_POR_SELO_MAX) {
-          const pedido: SeloDoGolpe = { nome: fadiga.nome, turnos: fadiga.turnos, natureza: 'debuff', mods: mods.slice(inicio, inicio + MODS_POR_SELO_MAX), cartaoId }
+        for (const grupo of grupos) {
+          const pedido: SeloDoGolpe = { nome: fadiga.nome, turnos: fadiga.turnos, natureza: 'debuff', mods: grupo, cartaoId }
           const selo = criarSelo(tokenId, pedidoComACondicao(pedido, catalogoDaMesa(mesa), personagemId), { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: fadiga.nome })
           const selos = comSeloNovo(novos.selos, selo)
           if (selos === null) break

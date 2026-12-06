@@ -365,7 +365,9 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
             {peca.fadigaPorcento !== undefined && (
               <>
                 <Numero rotulo="Quanto a Fadiga tira, em %" valor={peca.fadigaPorcento} minimo={FADIGA_PORCENTO_MIN} maximo={FADIGA_PORCENTO_MAX} onChange={(fadigaPorcento) => aoMudar({ ...peca, fadigaPorcento })} />
-                <Texto>% de cada atributo (HP e SP atuais não mudam)</Texto>
+                <Texto>{peca.fadigaMaximos === true ? '% de cada atributo e do máximo de HP e SP (o atual acima do máximo novo é cortado)' : '% de cada atributo (HP e SP atuais não mudam)'}</Texto>
+                {/* M2b (D1): o máximo de HP e SP cai o mesmo X% pelos turnos da Fadiga; desligada por padrão. */}
+                <Caixa rotulo="Também o máximo de HP e SP" marcado={peca.fadigaMaximos === true} onChange={(marcado) => aoMudar(comFadigaNosMaximos(peca, marcado))} />
               </>
             )}
           </Frase>
@@ -514,6 +516,12 @@ function comTravada(peca: PecaTransformacao, travada: boolean): PecaTransformaca
 function comFadigaEmPorcento(peca: PecaTransformacao, porcento: number | undefined): PecaTransformacao {
   const { fadigaPorcento: _porcento, fadigaMaximos: _maximos, ...sem } = peca
   return porcento === undefined ? sem : { ...sem, fadigaPorcento: porcento }
+}
+
+/** M2b (D1): a caixa "Também o máximo de HP e SP"; desmarcada, a chave sai (ausente = só os atributos, como antes). */
+function comFadigaNosMaximos(peca: PecaTransformacao, ligado: boolean): PecaTransformacao {
+  const { fadigaMaximos: _maximos, ...sem } = peca
+  return ligado ? { ...sem, fadigaMaximos: true } : sem
 }
 
 /** L10b (FRM): o que cada opção nova põe quando a caixa liga (a área de 2 casas nos inimigos, 20 de dano, 50 de Escudo). */

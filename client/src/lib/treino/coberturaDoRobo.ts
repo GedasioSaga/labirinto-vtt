@@ -567,7 +567,10 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
    * forma pela opção `formas` e o motor põe a Fadiga quando ela acaba (`desligarAForma`). O caso: roboDasTransformacoes.test.ts (a).
    */
   fadigaPorcento: pelaOpcao('formas'),
-  /** M1 (D1): o máximo de HP e SP junto. O motor ainda não o aplica (pendência do PLANO, dono M2); a leitura já o guarda na 15. */
+  /**
+   * M2b (D1): o máximo de HP e SP cai o mesmo X% pelos turnos da Fadiga (o selo de máximo, `modsDaFadigaNosMaximos`; a ficha o
+   * recebe e devolve por `maximosDaFadigaEmDia`), e o atual acima é cortado. O caso: roboDasTransformacoes.test.ts (i).
+   */
   fadigaMaximos: pelaOpcao('formas'),
   /** M1 (D12): o Desfazer recusado; o robô Esperto não desfaz a forma travada pelo custo (`formaQueTiraOSpDoGolpe`). O caso: (b). */
   travada: pelaOpcao('formas'),

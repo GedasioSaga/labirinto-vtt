@@ -5,8 +5,11 @@
  *
  * D1: a Fadiga que tira 50% de todos os atributos, contada com a ficha SEM a forma (Agi 40 + 20 da forma -> tira 20).
  * D12: o Desfazer recusado na forma "não deixa desligar antes do fim da batalha"; o Encerrar desliga.
+ * M2b (D1, `fadigaMaximos`): a mesma Fadiga também no máximo de HP e de SP; o atual acima é cortado e não volta.
  */
 import { describe, expect, it } from 'vitest'
+import { maximoComposto } from '../lib/ajusteDaFicha'
+import { proporcaoParaJogador, recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { formaMontada } from '../lib/laboratorio/personas.testkit'
 import type { VezEsperada } from '../lib/batalha/ponte'
@@ -82,5 +85,51 @@ describe('M1: a Fadiga em % e o "não deixa desligar" na store', () => {
     const ligadaDepoisDoDesfazer = kael(mesa).cartoesAtivos.includes(forma.id)
     loja.getState().desligar(CENA)
     expect([desfez, ligadaDepoisDoDesfazer, kael(mesa).cartoesAtivos.includes(forma.id)]).toEqual([false, true, false])
+  })
+})
+
+/** Passa a vez até a Fadiga do Kael sair (ou o teto de vezes); devolve quantas Fadigas sobraram. */
+function ateAFadigaAcabar(loja: LojaDaBatalha): number {
+  const fadigas = (): number => {
+    const tokenId = cena(loja).turnos.cartas.find((carta) => carta.nome === 'Kael')?.tokenId
+    return (cena(loja).turnos.selos ?? []).filter((selo) => selo.tokenId === tokenId && selo.nome === 'Fadiga').length
+  }
+  for (let i = 0; i < 8 && fadigas() > 0; i += 1) {
+    const { turnos } = cena(loja)
+    if (turnos.vez === null) break
+    expect(loja.getState().passarVez(CENA, MESTRE, { cartaId: turnos.vez, rodada: turnos.rodada })).toBe(true)
+  }
+  return fadigas()
+}
+
+/** [máximo de HP, HP atual, máximo de SP, a barra de vida que o recorte do jogador recebe (em centésimos)] do Kael na mesa. */
+function hpESp(mesa: MesaEmMemoria): number[] {
+  const atual = kael(mesa)
+  const recurso = recursoDeVida(SISTEMA_DO_TESTE)
+  const vida = recurso === null ? null : vidaDoPersonagem(atual, recurso)
+  return [maximoComposto(atual, 'hp').total, numeroDaFicha(atual.recursos, 'hp'), maximoComposto(atual, 'sp').total, vida === null ? -1 : proporcaoParaJogador(vida).current]
+}
+
+describe('M2b: a Fadiga também no máximo de HP e SP (D1, fadigaMaximos)', () => {
+  it('ao desfazer, o máximo de HP e de SP cai 50% e o HP atual é cortado; quando a Fadiga acaba, o máximo volta e o atual não', () => {
+    const { dono, forma } = comAForma({ fadiga: true, fadigaTurnos: 1, fadigaPorcento: 50, fadigaMaximos: true })
+    const { loja, mesa } = batalha(dono)
+    const vez = naVezDe(loja, 'Kael')
+    expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'transformar', cartaoId: forma.id, acao: 'livre', trocarImagem: false })).toBe(true)
+    expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'destransformar', cartaoId: forma.id })).toBe(true)
+    const durante = hpESp(mesa)
+    const sobraram = ateAFadigaAcabar(loja)
+    expect([durante, sobraram, hpESp(mesa)]).toEqual([[250, 250, 100, 100], 0, [500, 250, 200, 50]])
+  })
+
+  it('o Encerrar com a Fadiga de pé devolve o máximo de HP e de SP (o atual cortado fica)', () => {
+    const { dono, forma } = comAForma({ fadiga: true, fadigaTurnos: 3, fadigaPorcento: 50, fadigaMaximos: true })
+    const { loja, mesa } = batalha(dono)
+    const vez = naVezDe(loja, 'Kael')
+    expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'transformar', cartaoId: forma.id, acao: 'livre', trocarImagem: false })).toBe(true)
+    expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'destransformar', cartaoId: forma.id })).toBe(true)
+    const durante = hpESp(mesa)
+    loja.getState().desligar(CENA)
+    expect([durante, hpESp(mesa)]).toEqual([[250, 250, 100, 100], [500, 250, 200, 50]])
   })
 })

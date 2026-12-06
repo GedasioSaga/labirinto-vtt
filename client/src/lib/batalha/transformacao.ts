@@ -1,9 +1,10 @@
-import { aplicarAjustes, atributoComposto, cartoesQueLigam, maximoComposto, temMaximo, type Ajuste } from '../ajusteDaFicha'
+import { aplicarAjuste, aplicarAjustes, atributoComposto, cartoesQueLigam, maximoComposto, temMaximo, type Ajuste } from '../ajusteDaFicha'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { MOTIVO_DO_OVERLOAD_USADO, motivoDaAcao, motivoDoCustoAcimaDoMaximo, type AcoesDaVez, type MovimentoDaForma } from './acoes'
-import { NUMEROS_DA_FORMA_MAX, type AcaoDaForma, type CombateDoPersonagem, type FormaNaBatalha, type ModDoSelo, type NumeroDaForma, type SeloDoGolpe } from './combate'
+import { NUMEROS_DA_FORMA_MAX, type AcaoDaForma, type CombateDoPersonagem, type FormaNaBatalha, type ModDoSelo, type NumeroDaForma, type SeloDaBatalha, type SeloDoGolpe } from './combate'
 import { normalizar } from './formula'
+import { alvoDoMaximo, recursoDoAlvoDoMaximo } from './selos'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, ehOverload, lerAcao, lerCusto, tecnicaPorId } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
 import { mecanicaDoCartao, partesEmOrdem, sobeDeParte, usosContamOAdicional, vezesDaForma, type FormaAMao } from './mecanicasAMao'
@@ -12,7 +13,7 @@ import { enquantoVale } from './requisitos/soSe'
 import type { ControleDaForma, EfeitoDaForma, FimDaForma } from './mecanica/pecas'
 import type { TipoDeAura } from '../auras'
 import type { Token } from '../../types/map'
-import { recursoDoEscudo } from '../vidaDaFicha'
+import { recursoDoCusto, recursoDoEscudo } from '../vidaDaFicha'
 import type { Referencia } from './requisitos/modelo'
 import { blocoDoCartao, motivoDaOrdem, motivoDoSoLigaPor, subidaDaParte, MOTIVO_FORMA_DESLIGADA, MOTIVO_ULTIMA_PARTE } from './requisitos/partes'
 
@@ -116,6 +117,77 @@ export function modsDaFadigaEmPorcento(semAForma: Personagem, sistema: SistemaDe
     const tira = Math.trunc((Math.max(0, atributoComposto(semAForma, atributo.id).total) * porcento) / 100)
     return tira === 0 ? [] : [{ alvo: atributo.id, delta: -tira }]
   })
+}
+
+/**
+ * M2b (D1): a queda do máximo de HP e de SP da Fadiga com "também o máximo": `porcento`% do máximo da ficha `semAForma`,
+ * para baixo, como os atributos. Recurso que o sistema não tem (ou sem máximo) fica de fora.
+ */
+export function modsDaFadigaNosMaximos(semAForma: Personagem, sistema: SistemaDeRpg, porcento: number): ModDoSelo[] {
+  return (['hp', 'sp'] as const).flatMap((qual) => {
+    const recurso = recursoDoCusto(sistema, qual)
+    if (recurso === null || !temMaximo(sistema, recurso.id)) return []
+    const tira = Math.trunc((maximoComposto(semAForma, recurso.id).total * porcento) / 100)
+    return tira <= 0 ? [] : [{ alvo: alvoDoMaximo(recurso.id), delta: -tira }]
+  })
+}
+
+/** Quanto os selos tiram do máximo de cada recurso de cada personagem (chave `personagemId|recursoId`). */
+function quedasDosMaximos(selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'mods'>[], donoDoToken: ReadonlyMap<string, string>): Map<string, number> {
+  const quedas = new Map<string, number>()
+  for (const selo of selos) {
+    const personagemId = donoDoToken.get(selo.tokenId)
+    if (personagemId === undefined) continue
+    for (const mod of selo.mods ?? []) {
+      const recursoId = recursoDoAlvoDoMaximo(mod.alvo)
+      if (recursoId === null) continue
+      const chave = `${personagemId}|${recursoId}`
+      quedas.set(chave, (quedas.get(chave) ?? 0) + mod.delta)
+    }
+  }
+  return quedas
+}
+
+/** O pedaço dos turnos que `mudancasDosMaximos` lê. */
+export interface SelosECartas {
+  selos?: readonly Pick<SeloDaBatalha, 'tokenId' | 'mods'>[]
+  cartas: readonly { tokenId: string; personagemId: string | null }[]
+}
+
+/** Uma mudança do modificador de máximo de um recurso na ficha: `delta` < 0 tira (selo entrou), > 0 devolve (selo saiu). */
+export interface MudancaDoMaximo {
+  personagemId: string
+  recursoId: string
+  delta: number
+}
+
+/**
+ * M2b (D1): o que muda no máximo das fichas entre dois estados da batalha (`undefined` = sem batalha). O máximo vem só da
+ * ficha (`maximoComposto`), então a queda entra no modificador do recurso enquanto o selo existe e sai quando ele sai, por
+ * qualquer caminho (os turnos acabam, o mestre tira, o Desfazer, o Encerrar). Sem selo de máximo dos dois lados = nada, e
+ * a conta nem roda.
+ */
+export function mudancasDosMaximos(antes: SelosECartas | undefined, depois: SelosECartas | undefined): MudancaDoMaximo[] {
+  if (antes?.selos === depois?.selos) return []
+  const comMaximo = (turnos: SelosECartas | undefined): boolean => (turnos?.selos ?? []).some((selo) => (selo.mods ?? []).some((mod) => recursoDoAlvoDoMaximo(mod.alvo) !== null))
+  if (!comMaximo(antes) && !comMaximo(depois)) return []
+  const donoDoToken = new Map<string, string>()
+  for (const carta of [...(antes?.cartas ?? []), ...(depois?.cartas ?? [])]) if (carta.personagemId !== null && !donoDoToken.has(carta.tokenId)) donoDoToken.set(carta.tokenId, carta.personagemId)
+  const quedasAntes = quedasDosMaximos(antes?.selos ?? [], donoDoToken)
+  const quedasDepois = quedasDosMaximos(depois?.selos ?? [], donoDoToken)
+  const mudancas: MudancaDoMaximo[] = []
+  for (const chave of new Set([...quedasAntes.keys(), ...quedasDepois.keys()])) {
+    const delta = (quedasDepois.get(chave) ?? 0) - (quedasAntes.get(chave) ?? 0)
+    const [personagemId, recursoId] = chave.split('|')
+    if (delta !== 0 && personagemId !== undefined && recursoId !== undefined) mudancas.push({ personagemId, recursoId, delta })
+  }
+  return mudancas
+}
+
+/** M2b (D1): a ficha com a mudança do máximo; o atual acima do novo máximo é cortado (`aplicarAjustes`) e não volta. */
+export function comAMudancaDoMaximo(personagem: Personagem, sistema: SistemaDeRpg, mudanca: Pick<MudancaDoMaximo, 'recursoId' | 'delta'>): Personagem {
+  const valor = numeroDaFicha(personagem.modificadoresDosRecursos, mudanca.recursoId) + mudanca.delta
+  return aplicarAjuste(personagem, sistema, { parte: 'modRecurso', chave: mudanca.recursoId, valor })
 }
 
 /** M1 (D12): o motivo do Desfazer recusado na forma "não deixa desligar antes do fim da batalha"; `null` = desliga. */
