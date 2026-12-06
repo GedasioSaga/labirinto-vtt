@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { CASA_DA_ARENA, type CasaDaArena } from '../../src/lib/arena/grade'
 import { FICHAS_DO_LABORATORIO } from '../../src/lib/laboratorio/personas.testkit'
+import type { Personagem } from '../../src/lib/personagem'
 import { createEmptyMap } from '../../src/lib/mapFactory'
 import { serializeMap } from '../../src/lib/mapFile'
 import { abrirAventuraDeMentira } from './mestreDeMentira'
@@ -17,8 +18,8 @@ const PASTA = 'C:/appdata/maps/map_laboratorio'
 const ID_CENA = 'scene_laboratorio'
 const PASTA_DE_MAPAS = 'pasta_laboratorio'
 
-function disco(): Record<string, string> {
-  const personagens = FICHAS_DO_LABORATORIO
+/** O disco de mentira com as fichas da pasta One Piece do laboratório (as personas, ou elas e as fichas inventadas de uma jornada). */
+function disco(personagens: readonly Personagem[]): Record<string, string> {
   const aventura = { version: 1, id: 'adv_laboratorio', name: AVENTURA_DO_LABORATORIO, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA_DO_LABORATORIO, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
   const indice = { versao: 1, pastas: [{ id: PASTA_DE_MAPAS, nome: 'Laboratório' }], mapas: [{ chave: 'map_laboratorio', pastaId: PASTA_DE_MAPAS }] }
   const rpg = { versao: 1, sistemaDeRpg: 'one-piece', personagens }
@@ -31,14 +32,14 @@ function disco(): Record<string, string> {
 }
 
 /** Sobe o app com as personas e abre a aventura do laboratório (o mapa vazio, o livro do mestre à esquerda). */
-export async function abrirAventuraDoLaboratorio(page: Page, codigo: string): Promise<void> {
+export async function abrirAventuraDoLaboratorio(page: Page, codigo: string, personagens: readonly Personagem[] = FICHAS_DO_LABORATORIO): Promise<void> {
   // Sem o "Dispensar aviso" das outras jornadas: o disco do laboratório não abre com aviso nenhum (medido no 1º vermelho).
-  await abrirAventuraDeMentira(page, disco(), AVENTURA_DO_LABORATORIO, codigo)
+  await abrirAventuraDeMentira(page, disco(personagens), AVENTURA_DO_LABORATORIO, codigo)
 }
 
-/** Sobe o app com as personas e abre Livros › One Piece › Arena de testes, só com cliques. */
-export async function abrirArenaDoLaboratorio(page: Page, codigo: string): Promise<void> {
-  await abrirAventuraDoLaboratorio(page, codigo)
+/** Sobe o app com as personas (ou as fichas pedidas) e abre Livros › One Piece › Arena de testes, só com cliques. */
+export async function abrirArenaDoLaboratorio(page: Page, codigo: string, personagens: readonly Personagem[] = FICHAS_DO_LABORATORIO): Promise<void> {
+  await abrirAventuraDoLaboratorio(page, codigo, personagens)
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
