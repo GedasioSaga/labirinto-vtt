@@ -87,7 +87,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | feito, menos a jornada (`f21d988fb`): 1 opção no Devolve, 1 campo no selo e 1 campo `evolucao` na mecânica, versão 15, 1 linha no `COBERTURA_DO_DEVOLVE` e 2 tabelas no `coberturaDoRobo.ts`; 7 testes do repo vistos vermelhos; 2 tsc exit 0 (client, nuvem); guarda intocado; jornada só de cliques vermelha nos dois lados (§8) (P10-P12 no §6) |
 | Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (20 cartas sem peça nova já podem; 21 esperam as peças) |
 | Gravar | rpg.json com backup, app fechado; aviso para a nuvem | feito (06/12), com o app fechado: 35 de 35 cartas montadas gravadas (34 de jogador e a de NPC da D8), 0 deixadas por texto mudado; backup com tamanho e hash iguais; lido pelo app: 35 cartas com peças, 10 de 20 fichas e o resto do arquivo iguais ao backup; provador de novo lendo do rpg.json gravado: 35 de 35 com o mesmo veredito (31 provas iguais byte a byte, 4 com a diferença explicada em `tmp/`); aviso da nuvem pronto em `tmp/` (9 fichas: as 5 da etapa Lobo, ainda não lida, e 4 novas; ops aceitas nas 9), a cópia para a pasta da nuvem fica com o Claude principal |
-| Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | a fazer |
+| Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | feito (06/12): 3 tsc exit 0, sem saída (client, nuvem, e2e), depois do último conserto; suíte inteira 1 vez (vitest, 2 workers, 2533 arquivos, 7259 s): 22836 testes verdes, 18 pulados, 1 vermelho de fora (um teste de tempo de textura, `moveisMt3.test.ts`: 185 ms contra o teto de 100 ms com a máquina carregada; verde 2 de 2 sozinho); jornadas só de cliques: as 3 das peças (P1-P3, P4-P6, P7-P9) verdes, a da P10-P12 nova (vista vermelha com o editor de antes) e a do Fechamento nova, de conferência (a carta com linha na tabela à mão abre só como texto; a montada com a P1 abre com as peças e, na Arena, sai pela fórmula da resposta), as 5 verdes (`b3ee54cfd`); 2 pendências de editor fechadas (P4 e P9, `7c53e674b`, teste visto vermelho); guarda intocado (`git diff 9c8a599fa..HEAD` vazio); seguem abertas no §8, com dono: P6, P11 e P12 |
 | Auditar | verificador contra o pedido literal | a fazer |
 
 ## 6. Peças novas
@@ -201,18 +201,20 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Claude, ao abrir).
 - Editor (P6): o Imbuir entra pedindo "Ligar e manter" e troca a Ação; quem marca "Vale sem ligar" volta a Ação à mão
   (a jornada P4-P6 faz isso). Melhor: marcar "Vale sem ligar" desfazer a troca sozinho, e o subtítulo da peça ("enquanto
-  estiver ligado") mudar junto (dono: Claude, no Fechamento).
-- Editor (P4): a técnica com dano ou com outro efeito mostra a caixa "Sobe a Parte da forma" livre; quem recusa é a
-  leitura (`conferirEfeitos`, não conferido pela tela). Melhor: a caixa apagada com o motivo nesses casos (dono: Claude,
-  no Fechamento).
-- Editor (P9): com o dreno marcado num selo, o "+ Outro selo" continua livre e quem recusa o segundo selo é a leitura
-  (`conferirEfeitos`, não conferido pela tela). Melhor: o botão apagado com o motivo (dono: Claude, no Fechamento).
-- Jornada P10-P12 (dono: Claude, no Fechamento): o rascunho só de cliques (só a P12, na linha Evolução) ficou FORA DO GIT
-  (`tmp/migracao-habilidades/jornada-p10p12-rascunho.spec.ts`) porque falhou nos dois lados no mesmo ponto: o seletor
-  "Evolui para" do Pacto da persona do laboratório não fica visível nem livre no editor. Falta achar o caminho certo
-  pela tela, ver vermelho com a linha de antes e incluir o rebate (Devolve) e o reforço do selo (passiva).
-- Editor (P12): escolher a versão evoluída na tela cria o grupo "Para evoluir", e com ele os campos da P12 não valem
-  (como a tabela hoje). Só valem nas cartas migradas que evoluem pelo texto. Melhor: o motor ler a P12 também com o grupo
-  vazio (dono: Claude, no Fechamento).
+  estiver ligado") mudar junto. Não coube no Fechamento: a Ação de antes da troca não fica guardada em lugar nenhum (desfazer
+  pede guardá-la) e o subtítulo é fixo por peça no registro do editor (dono: Claude, fila de acabamento do editor, depois do
+  Auditar).
+- Editor (P4): feito no Fechamento (`7c53e674b`): a caixa "Sobe a Parte da forma" apaga com o motivo na técnica com dano ou
+  com outro efeito (o mesmo que `conferirEfeitos` recusa); teste `BlocoDosEfeitos.migracao.test.tsx`, visto vermelho.
+- Editor (P9): feito no Fechamento (`7c53e674b`): com o dreno num selo, o "+ Outro selo" apaga e diz por quê; mesmo teste.
+- Jornada P10-P12: feita no Fechamento (`b3ee54cfd`, `e2e/migracao-habilidades-p10p12-pelo-editor.spec.ts`), com uma ficha
+  inventada da própria jornada (a persona do rascunho só tinha uma técnica, e o "Evolui para" lista as OUTRAS: era isso, não
+  a tela). Rebate no Revide, reforço no selo da passiva e a evolução que pede o selo e volta, salvos e relidos do disco;
+  vista vermelha com o `PecaDevolve.tsx` de antes. O rascunho em `tmp/` ficou superado.
+- Editor (P12): escolher a versão evoluída na tela cria o grupo "Para evoluir", e com ele o "pede o selo" da P12 não vale
+  (REQUISITOS D: com o grupo, os requisitos mandam; a volta depois de um uso o grupo já faz). Só vale nas cartas migradas que
+  evoluem pelo texto. Não coube no Fechamento: é mudança no motor (o portão do Evoluir e a volta em `acoes.ts`) que precisa
+  decidir como a P12 convive com o grupo vazio e passar pelo guarda (dono: Claude, fila de acabamento do editor, depois do
+  Auditar).
 - Editor (P11): a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
-  (dono: Claude, no Fechamento).
+  (dono: Claude, fila de acabamento do editor, depois do Auditar).
