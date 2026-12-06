@@ -11,7 +11,8 @@ import { formaMontada, kaelDragao, tecnica } from '../../../../lib/laboratorio/p
 import { ABA_DAS_TECNICAS } from '../../../../lib/batalha/leituraDaFicha'
 import { cartoesDaAba } from '../../../../lib/personagem'
 import { comATecnicaTrancada } from './ligacoes'
-import { formaDoTipo, fraseDaForma, type FormaNoEditor } from './tiposDaForma'
+import { paraLigarDe } from './paraLigarDaForma'
+import { formaDoTipo, fraseDaForma, tipoDaFormaAgora, TIPOS_DA_FORMA, type FormaNoEditor } from './tiposDaForma'
 
 const KAEL = kaelDragao.ficha
 
@@ -40,6 +41,40 @@ describe('T2: os tipos da forma preenchem os campos', () => {
     const despertar = formaDoTipo('despertar', formaNoEditor('Escamas', {}), 'Escamas')
     const { peca, mecanica } = formaDoTipo('niveis', despertar, 'Escamas')
     expect([peca.grupo, peca.semRecurso, peca.dura, peca.ligaSozinha, peca.travada, mecanica.limite.overload, lidaDeVolta(peca)]).toEqual(['Escamas', 'desceECobra', 0, undefined, undefined, undefined, peca])
+  })
+
+  it('Ligar e manter: tira a Overload, o grupo e a duração (fica até desligar), e o botão aceso é o dele', () => {
+    const overload = formaDoTipo('overload', formaNoEditor('Fúria', { grupo: 'Fera' }), 'Fúria')
+    const manter = formaDoTipo('manter', overload, 'Fúria')
+    const { peca, mecanica } = manter
+    expect([peca.grupo, peca.dura, peca.ligaSozinha, mecanica.limite.overload === true, mecanica.uso, tipoDaFormaAgora(manter), lidaDeVolta(peca)]).toEqual(['', 0, undefined, false, 'manter', 'manter', peca])
+  })
+
+  it('Por gatilho: liga sozinha ao ser atingido, sempre e sem pergunta, por 3 turnos (a forma estava "até desligar")', () => {
+    const gatilho = formaDoTipo('gatilho', formaNoEditor('Pele de Pedra', { dura: 0 }), 'Pele de Pedra')
+    const { peca } = gatilho
+    expect([peca.ligaSozinha, peca.dura, peca.travada, tipoDaFormaAgora(gatilho), lidaDeVolta(peca)]).toEqual([{ quando: 'aoSerAtingido', n: 30, vezes: 'sempre', pergunta: false }, 3, undefined, 'gatilho', peca])
+  })
+
+  it('Troca no grupo: o grupo vira o nome da forma, dura até desligar e sem o "desce e cobra" dos níveis', () => {
+    const niveis = formaDoTipo('niveis', formaNoEditor('Híbrida', { dura: 2 }), 'Híbrida')
+    const grupo = formaDoTipo('grupo', niveis, 'Híbrida')
+    const { peca } = grupo
+    expect([peca.grupo, peca.dura, peca.semRecurso, tipoDaFormaAgora(grupo), lidaDeVolta(peca)]).toEqual(['Híbrida', 0, undefined, 'grupo', peca])
+  })
+
+  it('Descontrole: o robô controla e pode atacar aliados, por 3 turnos; os outros tipos tiram os dois campos', () => {
+    const descontrole = formaDoTipo('descontrole', formaNoEditor('Fúria Cega', { dura: 0 }), 'Fúria Cega')
+    const { peca } = descontrole
+    const voltou = formaDoTipo('manter', descontrole, 'Fúria Cega').peca
+    expect([peca.controle, peca.atacaAliados, peca.dura, tipoDaFormaAgora(descontrole), lidaDeVolta(peca), voltou.controle, voltou.atacaAliados]).toEqual(['robo', true, 3, 'descontrole', peca, undefined, undefined])
+  })
+
+  it('Carregada (pendência 20): acesa, põe "Para ligar: Concentração 2" que gasta ao ligar; trocar de tipo tira a Concentração', () => {
+    const carregada = formaDoTipo('carregada', formaNoEditor('Modo Sábio', {}), 'Modo Sábio')
+    const voltou = formaDoTipo('manter', carregada, 'Modo Sábio')
+    const semMotivo = TIPOS_DA_FORMA.find((tipo) => tipo.tipo === 'carregada')?.motivo
+    expect([semMotivo, paraLigarDe(carregada.requisitos), tipoDaFormaAgora(carregada), paraLigarDe(voltou.requisitos), tipoDaFormaAgora(voltou)]).toEqual([undefined, { tipo: 'concentracao', n: 2 }, 'carregada', { tipo: 'nada' }, 'manter'])
   })
 })
 

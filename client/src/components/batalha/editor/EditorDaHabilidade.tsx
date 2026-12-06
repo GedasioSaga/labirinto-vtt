@@ -252,14 +252,16 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
   }
 
   /** `novo`: um passo próprio no Ctrl+Z (modelo, categoria que tira peças); `junta`: cola no passo de agora há pouco. */
-  const mudar = (nova: MecanicaV1 | null, passo: 'novo' | 'junta', textoDoAviso?: string) => {
+  const mudar = (nova: MecanicaV1 | null, passo: 'novo' | 'junta', textoDoAviso?: string, comOCartao?: (cartao: CartaoDaFicha) => CartaoDaFicha) => {
     guardarPasso(passo)
     setRascunho(nova)
     const proximo = cartaoComRascunho(nova)
-    if (proximo !== null) onChange(proximo)
+    // M3b: o que mora fora da mecânica vai junto, mesmo com a peça pela metade (aí só ele muda no cartão).
+    if (comOCartao !== undefined) onChange(comOCartao(proximo ?? cartao))
+    else if (proximo !== null) onChange(proximo)
     if (textoDoAviso !== undefined) avisar(textoDoAviso, true)
   }
-  const mudarNaLinha: MudarNoEditor = (nova, textoDoAviso) => mudar(nova, textoDoAviso === undefined ? 'junta' : 'novo', textoDoAviso)
+  const mudarNaLinha: MudarNoEditor = (nova, textoDoAviso, comOCartao) => mudar(nova, textoDoAviso === undefined ? 'junta' : 'novo', textoDoAviso, comOCartao)
   /** O que muda fora da mecânica (nome, requisitos, evolução, extras): digitar junta num passo só. */
   const mudarCartao = (proximo: CartaoDaFicha) => {
     guardarPasso('junta')

@@ -80,6 +80,15 @@ export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMud
     atributos: sistema.atributos.map((atributo) => ({ id: atributo.id, nome: atributo.nome })),
     ...(onMudarOutroCartao === undefined ? {} : { aoMudarOutroCartao: onMudarOutroCartao }),
     fichaAberta: { personagem, sistema },
+    ...(cartao.requisitos === undefined ? {} : { requisitosDoCartao: cartao.requisitos }),
+    aoMudarOsRequisitos: (requisitos, nova) => {
+      const comOsRequisitos = (atual: CartaoDaFicha): CartaoDaFicha => {
+        const { requisitos: _antes, ...sem } = atual
+        return requisitos === undefined ? sem : { ...sem, requisitos }
+      }
+      if (nova === undefined) onMudarCartao(comOsRequisitos(cartao))
+      else onMudar(nova, undefined, comOsRequisitos)
+    },
   }
 
   const comPecas = (lista: readonly PecaDaMecanica[]): MecanicaV1 => {

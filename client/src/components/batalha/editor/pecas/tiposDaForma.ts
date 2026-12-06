@@ -1,9 +1,11 @@
 import type { MecanicaV1 } from '../../../../lib/batalha/mecanica/modelo'
+import type { RequisitosGuardados } from '../../../../lib/personagem'
 import { trocarUso } from '../../../../lib/batalha/mecanica/modelos'
 import { NOME_CURTO_MAX, type LigaSozinha, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
 import { fraseDaPeca, type FichaDaPrevia } from '../../../../lib/batalha/mecanica/resumo'
 import { mecanicaNaCategoria } from '../acaoNaTela'
 import { pedeAForma, tecnicasDaFicha, trancaAForma } from './ligacoes'
+import { CARGAS_DA_CARREGADA, paraLigarDe, requisitosComParaLigar } from './paraLigarDaForma'
 import type { ArredoresDaPeca } from './registro'
 
 /**
@@ -19,6 +21,11 @@ export type TipoDaForma = 'overload' | 'manter' | 'gatilho' | 'grupo' | 'niveis'
 export interface FormaNoEditor {
   peca: PecaTransformacao
   mecanica: MecanicaV1
+  /**
+   * M3b (pendência 20): os requisitos do cartão da forma (o "Para ligar"), quando o editor tem o cartão em volta. A Carregada
+   * mora aqui (o A5 que gasta); sem eles (o catálogo, a prévia), o tipo mexe só na peça.
+   */
+  requisitos?: RequisitosGuardados
 }
 
 export interface TipoNaTela {
@@ -39,8 +46,7 @@ export const TIPOS_DA_FORMA: readonly TipoNaTela[] = [
   {
     tipo: 'carregada',
     nome: 'Carregada',
-    faz: 'Concentra antes de ligar: cada Concentrar guarda 1 carga, e a forma pede algumas.',
-    motivo: 'Carregada ainda não preenche: o «Para ligar: Concentração N» da forma chega na etapa M3b. Hoje, ponha a Concentração na linha Requisitos.',
+    faz: 'Concentra antes de ligar: cada Concentrar guarda 1 carga, e a forma pede algumas e as gasta ao ligar.',
   },
   { tipo: 'despertar', nome: 'Despertar', faz: 'Liga sozinha uma vez, num momento extremo (vida abaixo de 30%), e fica até o fim da batalha, sem desligar.' },
   { tipo: 'descontrole', nome: 'Descontrole', faz: 'Muito forte, mas quem decide as ações é o robô: ataca o mais perto, aliado ou não.' },
@@ -107,8 +113,28 @@ function grupoOu(peca: PecaTransformacao, nome: string): string {
   return grupo.slice(0, NOME_CURTO_MAX)
 }
 
-/** O tipo clicado preenche a forma (`nome` = o nome da forma, para o grupo novo). A Carregada não preenche (o motivo na tela). */
+/**
+ * M3b (pendência 20): a Concentração que gasta é o campo que define a Carregada. Ela entra pelo tipo Carregada (mantém o N que
+ * já havia) e sai quando outro tipo é escolhido; os outros jeitos de ligar ("Nível anterior", "Vida abaixo de") ficam.
+ */
+function comAConcentracao(atual: FormaNoEditor, forma: FormaNoEditor, liga: boolean): FormaNoEditor {
+  const agora = paraLigarDe(atual.requisitos)
+  if (liga) {
+    const n = agora.tipo === 'concentracao' ? agora.n : CARGAS_DA_CARREGADA
+    return { ...forma, requisitos: requisitosComParaLigar(atual.requisitos, { tipo: 'concentracao', n }) }
+  }
+  if (agora.tipo !== 'concentracao') return forma
+  return { ...forma, requisitos: requisitosComParaLigar(atual.requisitos, { tipo: 'nada' }) }
+}
+
+/** O tipo clicado preenche a forma (`nome` = o nome da forma, para o grupo novo). */
 export function formaDoTipo(tipo: TipoDaForma, atual: FormaNoEditor, nome: string): FormaNoEditor {
+  const preenchida = camposDoTipo(tipo, atual, nome)
+  const comRequisitos = atual.requisitos === undefined ? preenchida : { ...preenchida, requisitos: atual.requisitos }
+  return comAConcentracao(atual, comRequisitos, tipo === 'carregada')
+}
+
+function camposDoTipo(tipo: TipoDaForma, atual: FormaNoEditor, nome: string): FormaNoEditor {
   const base = semOTipo(atual.peca)
   switch (tipo) {
     case 'overload':
@@ -122,7 +148,8 @@ export function formaDoTipo(tipo: TipoDaForma, atual: FormaNoEditor, nome: strin
     case 'niveis':
       return forma(atual, { ...base, grupo: grupoOu(atual.peca, nome), semRecurso: 'desceECobra', dura: 0 }, false)
     case 'carregada':
-      return atual
+      // Decisão do Claude (M3b): a Carregada muda só o jeito de ligar (quando eu quiser + Concentração); a duração fica.
+      return forma(atual, base, false)
     case 'despertar':
       return forma(atual, { ...base, ligaSozinha: LIGA_SOZINHA_DE_PARTIDA, dura: 0, travada: true }, false)
     case 'descontrole':
@@ -130,11 +157,12 @@ export function formaDoTipo(tipo: TipoDaForma, atual: FormaNoEditor, nome: strin
   }
 }
 
-/** O tipo que os campos de agora formam (o botão aceso). A Carregada não tem campo próprio: nunca acende sozinha. */
-export function tipoDaFormaAgora({ peca, mecanica }: FormaNoEditor): TipoDaForma {
+/** O tipo que os campos de agora formam (o botão aceso). A Carregada acende pelo "Para ligar: Concentração N" que gasta. */
+export function tipoDaFormaAgora({ peca, mecanica, requisitos }: FormaNoEditor): TipoDaForma {
   if (peca.controle !== undefined) return 'descontrole'
   if (peca.ligaSozinha !== undefined) return peca.dura === 0 && peca.travada === true ? 'despertar' : 'gatilho'
   if (mecanica.limite.overload === true) return 'overload'
+  if (paraLigarDe(requisitos).tipo === 'concentracao') return 'carregada'
   if (peca.grupo.trim() === '') return 'manter'
   return peca.semRecurso === 'desceECobra' ? 'niveis' : 'grupo'
 }

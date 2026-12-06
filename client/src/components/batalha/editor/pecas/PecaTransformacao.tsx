@@ -17,6 +17,7 @@ import { Caixa, Campo, Escolher, EscolherCondicao, Frase, Mais, Nota, Numero, Po
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
+import { LinhaParaLigar } from './LinhaParaLigar'
 import { comATecnicaNaForma, comATecnicaNoGrupo, comATecnicaTrancada, partesDoGrupo, pedeAForma, tecnicasDaFicha, trancaAForma, valeNoGrupo } from './ligacoes'
 import type { ArredoresDaPeca, PropsDaPeca } from './registro'
 import { formaDoTipo, formaNoJeito, fraseDaForma, jeitoDaForma, tipoDaFormaAgora, TIPOS_DA_FORMA, type FormaNoEditor, type JeitoDaForma, type TipoDaForma } from './tiposDaForma'
@@ -205,14 +206,21 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
   const usos = mecanica.limite.usosPorBatalha
   const prefixo = useId()
   const idDa = (chave: ChaveDaParte) => `${prefixo}-${chave}`
-  const atual: FormaNoEditor = { peca, mecanica }
+  const requisitos = arredores?.requisitosDoCartao
+  const atual: FormaNoEditor = requisitos === undefined ? { peca, mecanica } : { peca, mecanica, requisitos }
   const mudarAForma = (nova: FormaNoEditor) => aoMudarAMecanica(nova.mecanica)
+  // M3b: o tipo Carregada põe (e os outros tiram) a Concentração do "Para ligar": a mecânica e os requisitos num passo só.
+  const mudarOTipo = (nova: FormaNoEditor) => {
+    const gravar = arredores?.aoMudarOsRequisitos
+    if (gravar !== undefined && nova.requisitos !== requisitos) gravar(nova.requisitos, nova.mecanica)
+    else mudarAForma(nova)
+  }
   const ficha = arredores?.fichaAberta
   const invocaNaForma = (mecanica.pecas ?? []).some((outra) => outra.tipo === 'invocacao' && outra.dura === 'forma')
   return (
     <>
       <ResumoDaForma frases={fraseDaForma(peca, mecanica, arredores, ficha)} />
-      <TiposDaForma agora={tipoDaFormaAgora(atual)} onEscolher={(tipo) => mudarAForma(formaDoTipo(tipo, atual, arredores?.cartao.nome ?? ''))} />
+      <TiposDaForma agora={tipoDaFormaAgora(atual)} onEscolher={(tipo) => mudarOTipo(formaDoTipo(tipo, atual, arredores?.cartao.nome ?? ''))} />
       <IrParaAParte idDa={idDa} />
 
       <ParteDaForma id={idDa('liga')} n={1} titulo="Condições para ativar">
@@ -251,10 +259,7 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
             <span className="lb-pc__nota-curta"> (a ação e o custo mudam nas linhas Ação e Custo)</span>
           </span>
         </p>
-        <p className="lb-pc__lido">
-          <span className="lb-pc__lido-rot">Para ligar, precisa</span>
-          <span className="lb-pc__nota-curta">o nível anterior ligado, Concentração ou vida abaixo de N%: na linha Requisitos</span>
-        </p>
+        <LinhaParaLigar arredores={arredores} />
         <AreaDaForma rotulo="Ao ligar" efeito={peca.aoLigar} aoMudar={(aoLigar) => aoMudar(comParte(peca, 'aoLigar', aoLigar))} />
       </ParteDaForma>
 
@@ -398,7 +403,7 @@ function ResumoDaForma({ frases }: { frases: readonly string[] }) {
   )
 }
 
-/** T2: os 8 tipos como pontos de partida. O aceso é o que os campos de agora formam; a Carregada fica apagada com o motivo. */
+/** T2: os 8 tipos como pontos de partida. O aceso é o que os campos de agora formam; o tipo com `motivo` fica apagado com ele. */
 function TiposDaForma({ agora, onEscolher }: { agora: TipoDaForma; onEscolher: (tipo: TipoDaForma) => void }) {
   const id = useId()
   const motivoId = useId()

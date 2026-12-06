@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import type { MecanicaV1 } from '../../../../lib/batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDa } from '../../../../lib/batalha/mecanica/pecas'
 import type { AcumuladorDaFicha, Referencia } from '../../../../lib/batalha/requisitos/modelo'
-import type { CartaoDaFicha, Personagem } from '../../../../lib/personagem'
+import type { CartaoDaFicha, Personagem, RequisitosGuardados } from '../../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../../lib/sistemaDeRpg'
 import { PecaAcumulador } from './PecaAcumulador'
 import { PecaDevolve } from './PecaDevolve'
@@ -54,6 +54,13 @@ export interface ArredoresDaPeca {
   aoMudarOutroCartao?: (cartao: CartaoDaFicha) => void
   /** L2 parte 2: a ficha aberta inteira e o sistema, para a prévia dos números com fórmula ("Ultra: 450 de vida"). */
   fichaAberta?: { personagem: Personagem; sistema: SistemaDeRpg }
+  /** M3b (pendência 8): os requisitos do próprio cartão (o "Para ligar" da forma), como a linha Requisitos os guarda. */
+  requisitosDoCartao?: RequisitosGuardados
+  /**
+   * M3b: grava os requisitos do próprio cartão (`undefined` = a chave sai); com `mecanica`, a mecânica muda junto, no mesmo
+   * passo (o tipo Carregada). Ausente = a linha "Para ligar" só lê, como antes.
+   */
+  aoMudarOsRequisitos?: (requisitos: RequisitosGuardados | undefined, mecanica?: MecanicaV1) => void
 }
 
 /** O que o componente de uma peça recebe. */
