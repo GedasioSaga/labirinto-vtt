@@ -17,6 +17,8 @@
  *        acaba a forma.
  * M2b (i) D1: a Fadiga em 50% com "também o máximo de HP e SP": o máximo de HP do robô cai pela metade enquanto ela dura.
  * M3b (j) D4: o Lobo da Caçada com o 1º dano pela Percepção: o Golpe dele nasce na Percepção (35) e fica em 20 depois do 1º golpe.
+ * M3b (k) D6: o Despertar com "liga sozinha" pela vida abaixo de 50%: a Passiva por baixo liga a forma na hora ("liga Despertar")
+ *        quando o golpe deixa o Kael abaixo da metade (400 -> menos de 200), sem a opção `formas`.
  * M4 (h) D7: a Fúria no controle do mestre (na luta de teste o robô a joga como "robô": ataca o mais perto). Com o mapa, o
  *        aliado colado é o mais perto: com "pode atacar aliados" o golpe vai nele; sem, vai no inimigo.
  */
@@ -170,6 +172,21 @@ describe('Transformações na luta de teste', () => {
     const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: salvo, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, formas: false } })
     andarAte(luta, () => textos(luta).some((texto) => texto.includes('Despertar ligou')))
     expect(textos(luta).some((texto) => texto.includes('Despertar: liga sozinha: Despertar ligou'))).toBe(true)
+  })
+
+  it('M3b (k) D6: o Despertar com "liga sozinha" pela vida (abaixo de 50%) liga pela Passiva por baixo, sem a opção formas', () => {
+    const base = lutador('Kael', 400, 200)
+    const despertar = formaMontada('Despertar', base, { ligaSozinha: { quando: 'vidaAbaixo', n: 50, vezes: 'sempre', pergunta: false }, escudo: 50 })
+    const salvo = comOCartaoGravado(comAForma(base, despertar), { abaId: ABA_DAS_TRANSFORMACOES, paiId: null }, despertar)
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: salvo, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200, 40), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, formas: false } })
+    const hpDoKael = (): number => numeroDaFicha(luta.mesa().personagens().find((personagem) => personagem.nome === 'Kael')?.recursos ?? {}, 'hp')
+    let hpAoLigar: number | null = null
+    andarAte(luta, () => {
+      if (textos(luta).some((texto) => texto.includes('· liga Despertar'))) hpAoLigar = hpDoKael()
+      return hpAoLigar !== null
+    })
+    const linha = textos(luta).find((texto) => texto.includes('· liga Despertar'))
+    expect([linha?.startsWith('Kael: Despertar: liga sozinha (Vida abaixo de 50%)'), hpAoLigar !== null && hpAoLigar < 200]).toEqual([true, true])
   })
 
   it('M4 (h) D7: a Fúria no controle do mestre bate no mais perto: o aliado com "pode atacar aliados", o inimigo sem', () => {

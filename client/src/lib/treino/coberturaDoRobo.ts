@@ -586,8 +586,8 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
   escudoDe: pelaOpcao('formas'),
   /**
    * M3 (D6): a forma que liga sozinha. O Salvar mantém a Passiva por baixo (`comAPassivaDaForma`, listaDaFicha.ts) e o motor a
-   * dispara pelo gatilho de passiva de sempre, sem a opção `formas`. O caso: (g) ("Ao ser atingido"). O "vida abaixo de N%" (o
-   * Despertar) passa pelo "Age fora da vez" que o robô só usa com a forma no menu: caso próprio pendente no PLANO (dono M3b).
+   * dispara pelo gatilho de passiva de sempre, sem a opção `formas`. Os casos: (g) ("Ao ser atingido") e, na M3b-2, (k) (o
+   * Despertar pela vida abaixo de 50%: o "Age fora da vez, só a técnica" da forma sai na hora, pelo motor, sem o menu).
    */
   ligaSozinha: SEMPRE,
   /**
