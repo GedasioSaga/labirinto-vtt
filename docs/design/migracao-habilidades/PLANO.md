@@ -98,6 +98,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Armas | as 2 regras de arma que só existiam no texto, como peças do ITEM (D3), e a conferência das 10 armas contra o item do Acervo | feito em parte (06/12, `ec8a4c2a5`): 2 campos opcionais no ataque do item, `usosPorCombate` (o host recusa o Atacar depois de N na batalha; contador em `combate.usos` da arma) e `furtivo` (×N no alvo com Surpresa, depois do ×1,5); controle liga/desliga com número no editor do item, frase no "O que acontece", 2 linhas no `coberturaDoRobo.ts` (usos: o robô deixa a arma esgotada de fora; furtivo: pula, o robô não marca Surpresa); 3 testes do repo (2 do motor, 1 do robô) vistos vermelhos com a saída guardada em `tmp/`; guarda intocado. tsc: nenhum erro nos arquivos desta etapa, mas os 3 projetos dão erro nos arquivos sem commit de outra fila (M2: família `ligada`). Itens preparados pelo Salvar do editor, NÃO gravados, em `tmp/migracao-habilidades/itens/` (Boomerang: 3 usos + Atordoado no acerto; Apunhaladora: ×3), provados no Atacar de verdade; o que a Gravar faz para não desfazer: `itens/NUVEM.md`. Conferência das outras 8: só 3 batem (§8). Jornada escrita e NÃO rodada (§8) |
 | M2 passivas | as peças de passiva que faltaram (o atributo que soma num selo só; opções no Ativar, Ativar à mão em qualquer rodada e o selo até tirar); montar e provar Fortaleza e Melodia | feito (06/12, `85a273a93`): peça nova "Liga à mão" (`ligada`, versão 15) com `lembra` (rodada N ou vida abaixo de N%), `aCadaVez` (HP, SP e atributos que somam no MESMO selo a cada Aplicar, sem fim) e `opcoes` (nome e atributos de cada opção do Ativar); a passiva com ela segue o caminho da passiva de texto (tira, Ativar em qualquer rodada, lembrete, Aplicar) com os números das peças (`ligadaDoCartao`); frase do resumo, controle no editor (`PecaLigada.tsx`, cada parte liga e desliga), `COBERTURA_DAS_PECAS.ligada` e `COBERTURA_DA_LIGADA` (as opções: pula, o robô ativa a principal); testes `pecasDaMigracao.m2.test.ts` (2) e `roboDaMigracao.m2.test.ts` (2), vistos vermelhos; as 2 cartas montadas pelo Salvar do editor e PROVADAS iguais em todos os cenários da tentativa (fora do git); jornada da peça pendente (§8) |
 | M3 reação de partida | a peça que faltou: a técnica na vez OU no lugar da reação, sem defesa própria, que reage pelas saídas de partida pagando o custo e a recarga dela; montar e provar a carta que esperava por ela | feito (06/12, `507e1c7d2`): peça nova "Reage como sempre" (`reageComoSempre`, versão 15) com `sugerida` opcional (a saída que já vem marcada no botão da caixa REAÇÃO; ausente = nenhuma, quem reage escolhe); só vale "no lugar da reação" (ou na vez e no lugar da reação), não junta com a defesa montada nem com o Devolve; `conferirReacao` aceita a técnica de reação com ela; `saidasDaTecnica` dá as saídas de sempre com a marcada da peça (`reageComoSempreDoCartao`), e o resto (custo, recarga, registro, "(à mão)") é o caminho da técnica de texto de hoje; frase do resumo, controle no editor (`PecaReageComoSempre.tsx`), `COBERTURA_DAS_PECAS.reageComoSempre` e `COBERTURA_DO_REAGE_COMO_SEMPRE` (a marcada: pela opção das reações); testes `pecasDaMigracao.m3.test.ts` (2) e `roboDaMigracao.m3.test.ts` (2), vistos vermelhos com a saída guardada em `tmp/`; client e nuvem tsc exit 0 sem saída; guarda intocado. A carta montada pelo Salvar do editor e PROVADA igual nos 11 cenários da tentativa, inclusive os 3 de "reagir com a carta" que saíam diferentes (fora do git). Jornada escrita como rascunho fora do git e NÃO rodada: o app de dev não abre (§8) |
+| M4 acabamento do editor | as 3 pendências de editor da rodada 1 (§8, dono Claude): P6, P11 e P12; nenhuma carta para montar | feito (06/12): P12 no motor (`a00b1ebe5`): a técnica montada lê a Evolução das peças com ou sem bloco de requisitos (o "pede o selo" depois do grupo "Para evoluir", o "volta" também com bloco; REQUISITOS D segue cortando só a tabela à mão); P6 (`6fb3182a6`): marcar "Vale sem ligar" no Imbuir desfaz sozinho a troca da Ação (desmarcar troca de novo) e a frase da peça vem do registro; P11 (`9a764d3d2`): a linha Efeitos aparece em toda passiva e a caixa do reforço vem desde o início, criando o selo junto. Nenhuma peça nova: o balanceador não muda. Testes `batalhaFabrica.migracaoM4.test.ts` (2), `PecasDaHabilidade.migracao.test.tsx` (1) e `BlocoDosEfeitos.m4.test.tsx` (2), vistos vermelhos com a saída guardada em `tmp/migracao-habilidades/vermelhos/m4-*.log`; 12 arquivos focados verdes (36 testes, guarda incluído); client e nuvem tsc exit 0 sem saída; guarda intocado. Jornada só de cliques escrita como rascunho fora do git e NÃO rodada: o app de dev não abre; o ciclo de import foi rastreado (§8) |
 
 ## 6. Peças novas
 
@@ -227,6 +228,25 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
     com o Devolve o golpe (cada um diz o que a técnica faz com o golpe).
   - No editor, pôr a peça numa técnica "na vez" troca o "Quando usa" para "Reação (ou na vez)" (o mesmo jeito do Devolve e do
     Liga à mão).
+- **M4 (rodada 2) Acabamento do editor: P6, P11 e P12 do §8.** Nenhuma peça nova (o balanceador não muda: as linhas das três
+  já estão no `coberturaDoRobo.ts`). Decisões do Claude:
+  - P6: a troca da Ação que uma peça faz ao entrar fica guardada no editor das peças (`PecasDaHabilidade.tsx`, estado da tela,
+    não da ficha): a mecânica de antes e a de logo depois. Quando a peça muda e volta a caber na Ação de antes, a troca se
+    desfaz sozinha, com aviso; sem nada mudado fora das peças desde a troca, volta a mecânica de antes inteira (o dano, o
+    alcance e o acerto que a troca para "Ligar e manter" tira); senão, só a Ação (o mesmo que trocar a Ação à mão). A peça
+    que muda e passa a não caber na Ação troca para a que pede (desmarcar "Vale sem ligar" volta a "Ligar e manter"). Sem a
+    troca guardada (o editor reaberto), marcar não mexe na Ação: o Imbuir sem ligar vale em qualquer uma. A frase do topo da
+    peça vem do registro (`fazDaPeca`, `registro.ts`) e segue a opção.
+  - P11: a linha Efeitos aparece em toda passiva (fechada quando vazia: "Nada: a passiva não deixa selo."), e na passiva sem
+    selo no alvo a caixa do reforço vem desde o início: marcar cria o selo junto (nome "Visado", até tirar, negativo, +20),
+    que o mestre ajusta no selo; com o selo posto, a caixa é a do próprio selo (uma caixa só por vez).
+  - P12: a técnica MONTADA lê a Evolução das peças dela com ou sem bloco de requisitos; REQUISITOS D segue cortando só a
+    tabela à mão de quem tem bloco. O "pede o selo" vem depois do grupo "Para evoluir": o grupo confere primeiro e, passou
+    (inclusive o grupo vazio que a tela cria ao escolher a evoluída), o selo. O "volta depois do Overload" vale pelo cartão
+    montado também com bloco (`acoes.ts`); com o grupo, a volta depois de um uso é a do grupo, e as duas não se atrapalham.
+    Fica sem conserto (caso que nenhuma ficha tem): com o grupo, depois da evoluída usada, o Evoluir de novo é aceito (o grupo
+    devolveu a base) e gasta o custo digitado, se houver; a base segue usável pelo "volta" e a evoluída Overload, apagada.
+    Não conferido em teste (dono: Claude, se aparecer carta assim).
 
 ## 7. Riscos
 
@@ -269,7 +289,7 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   (ordem de import circular; provável causa o import novo de `condicoes/fabrica` em `mecanica/modelo.ts`, de `57b3739c9`; esta
   etapa não pôs import novo entre módulos). Rodar vermelha com o `ItemDoCatalogoDialog.tsx` de antes de `ec8a4c2a5` e depois
   verde, quando a tela abrir (dono: Claude, a etapa de jornadas/Fechamento da rodada 2).
-- Editor (P6): o Imbuir entra pedindo "Ligar e manter" e troca a Ação; quem marca "Vale sem ligar" volta a Ação à mão
+- Editor (P6): FEITO na M4 da rodada 2 (`6fb3182a6`; teste `PecasDaHabilidade.migracao.test.tsx`, visto vermelho; jornada abaixo). Era: o Imbuir entra pedindo "Ligar e manter" e troca a Ação; quem marca "Vale sem ligar" volta a Ação à mão
   (a jornada P4-P6 faz isso). Melhor: marcar "Vale sem ligar" desfazer a troca sozinho, e o subtítulo da peça ("enquanto
   estiver ligado") mudar junto. Não coube no Fechamento: a Ação de antes da troca não fica guardada em lugar nenhum (desfazer
   pede guardá-la) e o subtítulo é fixo por peça no registro do editor (dono: Claude, fila de acabamento do editor, depois do
@@ -281,12 +301,12 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   inventada da própria jornada (a persona do rascunho só tinha uma técnica, e o "Evolui para" lista as OUTRAS: era isso, não
   a tela). Rebate no Revide, reforço no selo da passiva e a evolução que pede o selo e volta, salvos e relidos do disco;
   vista vermelha com o `PecaDevolve.tsx` de antes. O rascunho em `tmp/` ficou superado.
-- Editor (P12): escolher a versão evoluída na tela cria o grupo "Para evoluir", e com ele o "pede o selo" da P12 não vale
+- Editor (P12): FEITO na M4 da rodada 2 (`a00b1ebe5`; teste `batalhaFabrica.migracaoM4.test.ts`, 2 casos vistos vermelhos; guarda intocado). Era: escolher a versão evoluída na tela cria o grupo "Para evoluir", e com ele o "pede o selo" da P12 não vale
   (REQUISITOS D: com o grupo, os requisitos mandam; a volta depois de um uso o grupo já faz). Só vale nas cartas migradas que
   evoluem pelo texto. Não coube no Fechamento: é mudança no motor (o portão do Evoluir e a volta em `acoes.ts`) que precisa
   decidir como a P12 convive com o grupo vazio e passar pelo guarda (dono: Claude, fila de acabamento do editor, depois do
   Auditar).
-- Editor (P11): a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
+- Editor (P11): FEITO na M4 da rodada 2 (`9a764d3d2`; teste `BlocoDosEfeitos.m4.test.tsx`, 2 casos vistos vermelhos; jornada abaixo). Era: a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
   (dono: Claude, fila de acabamento do editor, depois do Auditar).
 - Jornada M1 (`e2e/migracao-habilidades-m1-pelo-editor.spec.ts`, as caixas do (a) e o selo do (b) pelo editor): escrita e NÃO
   vista vermelha nem verde. Nesta árvore, agora, o app não abre a tela inicial no Playwright ("Carregar Mapa existente" não
@@ -318,3 +338,18 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   no motor de verdade.
 - Carta M3: montada e provada só em `tmp/migracao-habilidades/cartas/`; gravar no rpg.json é da etapa Gravar (dono: Claude,
   etapa Gravar da rodada 2).
+- Jornada M4 (P6: o Imbuir pelo "Pôr peça" troca a Ação, marcar "Vale sem ligar" a devolve sozinho e muda a frase da peça;
+  P11: a técnica vira Passiva, a caixa do reforço já está nos Efeitos e cria o selo; salvar e reabrir): escrita como rascunho
+  FORA do git (`tmp/migracao-habilidades/jornada-m4-rascunho.spec.ts`) e NÃO rodada, pelo app de dev que não abre (acima). Os
+  seletores da Ação "Passiva" e do bloco "O que deixa" são palpite. Copiar para `client/e2e/`, rodar vermelha com o
+  `PecasDaHabilidade.tsx`, o `BlocoDosEfeitos.tsx`, o `EditorDaHabilidade.tsx` e o `LinhaDosEfeitos.tsx` de antes de
+  `6fb3182a6`/`9a764d3d2` e depois verde, até 4 prints (dono: Claude, a etapa de jornadas/Fechamento da rodada 2). A regra está
+  coberta pelos testes de componente (só cliques na tela, sem store), vistos vermelhos.
+- Ciclo de import do app de dev (rastreado na M4, sem conserto): `lib/condicoesProprias.ts` importa `gatilhoLido` de
+  `lib/itens/pecasDoItem.ts`, que importa `mecanica/pecas.ts`; o motor chega a `mecanica/modelo.ts`, que (desde `57b3739c9`)
+  importa `ehNomeDoCatalogo` de `lib/condicoes/fabrica.ts`, e a fábrica, no topo, chama `corDaPaleta` de `condicoesProprias.ts`
+  ainda no meio da avaliação. Conserto sugerido, pequeno e sem mudar a API: levar `CORES_DE_CONDICAO`, `corDaPaleta` e
+  `camposDoDesenho` (com os tipos deles) para um arquivo folha das condições, que a fábrica importa direto, e reexportar de
+  `condicoesProprias.ts`; conferir com a sonda (Vite sem HMR) que a tela inicial abre (dono: Claude, a etapa de
+  jornadas/Fechamento; não mexido na M4 por ser fora do editor e porque a outra etapa mexe nos itens agora). A aresta
+  `mecanica/pecas.ts` até `modelo.ts` não foi conferida arquivo por arquivo.
