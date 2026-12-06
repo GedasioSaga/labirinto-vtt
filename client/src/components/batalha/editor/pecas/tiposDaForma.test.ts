@@ -12,7 +12,7 @@ import { ABA_DAS_TECNICAS } from '../../../../lib/batalha/leituraDaFicha'
 import { cartoesDaAba } from '../../../../lib/personagem'
 import { comATecnicaTrancada } from './ligacoes'
 import { paraLigarDe } from './paraLigarDaForma'
-import { formaDoTipo, fraseDaForma, tipoDaFormaAgora, TIPOS_DA_FORMA, type FormaNoEditor } from './tiposDaForma'
+import { formaDoTipo, fraseDaForma, jeitoDaForma, tipoDaFormaAgora, TIPOS_DA_FORMA, type FormaNoEditor } from './tiposDaForma'
 
 const KAEL = kaelDragao.ficha
 
@@ -41,6 +41,23 @@ describe('T2: os tipos da forma preenchem os campos', () => {
     const despertar = formaDoTipo('despertar', formaNoEditor('Escamas', {}), 'Escamas')
     const { peca, mecanica } = formaDoTipo('niveis', despertar, 'Escamas')
     expect([peca.grupo, peca.semRecurso, peca.dura, peca.ligaSozinha, peca.travada, mecanica.limite.overload, lidaDeVolta(peca)]).toEqual(['Escamas', 'desceECobra', 0, undefined, undefined, undefined, peca])
+  })
+
+  it('Overload: a Overload no limite (1 por batalha, Livre, não erra), não erra, Fadiga no fim, 5 turnos se estava "até desligar"; tira o gatilho e a trava', () => {
+    const despertar = formaDoTipo('despertar', formaNoEditor('Fúria', { grupo: 'Fera' }), 'Fúria')
+    const overload = formaDoTipo('overload', despertar, 'Fúria')
+    const { peca, mecanica } = overload
+    const turnosDoDono = formaDoTipo('overload', formaNoEditor('Fúria', { dura: 2 }), 'Fúria').peca.dura
+    // O uso vira Ativa (o "Ligar e manter" sai): na mecânica, a Ativa é o uso sem a chave (`trocarUso`).
+    const mecanicaDaOverload = [mecanica.limite, mecanica.uso, mecanica.acao, mecanica.teste]
+    const pecaDaOverload = [peca.naoErra, peca.fadiga, peca.dura, turnosDoDono, peca.ligaSozinha, peca.travada, peca.grupo]
+    expect([mecanicaDaOverload, pecaDaOverload, jeitoDaForma(overload), tipoDaFormaAgora(overload), lidaDeVolta(peca)]).toEqual([
+      [{ overload: true }, undefined, 'livre', { tipo: 'naoErra' }],
+      [true, true, 5, 2, undefined, undefined, 'Fera'],
+      'overload',
+      'overload',
+      peca,
+    ])
   })
 
   it('Ligar e manter: tira a Overload, o grupo e a duração (fica até desligar), e o botão aceso é o dele', () => {
