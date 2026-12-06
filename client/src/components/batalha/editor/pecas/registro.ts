@@ -14,6 +14,7 @@ import { PecaLigada } from './PecaLigada'
 import { PecaMarca } from './PecaMarca'
 import { PecaPergunta } from './PecaPergunta'
 import { PecaRaca } from './PecaRaca'
+import { PecaReageComoSempre } from './PecaReageComoSempre'
 import { PecaStatus } from './PecaStatus'
 import { PecaTransformacao } from './PecaTransformacao'
 import { PecaValor } from './PecaValor'
@@ -168,6 +169,16 @@ const FAMILIAS: EntradasDasFamilias = {
     novo: true,
     Componente: PecaLigada,
   },
+  // Migração das habilidades (rodada 2, M3): a técnica que reage pelas saídas de sempre, sem defesa própria.
+  reageComoSempre: {
+    familia: 'reageComoSempre',
+    nome: 'Reage como sempre',
+    faz: 'No lugar da reação: as saídas de sempre (d20, esquivar, tomar cheio...), pagando o custo e a recarga.',
+    icone: 'devolve',
+    cor: 'var(--lb-peca-couro)',
+    novo: true,
+    Componente: PecaReageComoSempre,
+  },
 }
 
 /** O Acumulador: fora da mecânica, no `cartao.acumulador` (D9). */
@@ -178,7 +189,7 @@ export const REGISTRO_DAS_PECAS: RegistroDasPecas = { ...FAMILIAS, acumulador: A
 
 /** A ordem do catálogo "Pôr peça" (`ORDEM_DAS_PECAS` do protótipo: o Acumulador entre o Diminui e a Marca). */
 // Kit magnético: os Valores da ficha (E1) e o Resiste (E3) no fim, como em `FAMILIAS_DAS_PECAS`.
-export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada']
+export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre']
 
 /** A entrada de uma família, sempre presente (o registro está completo). */
 export function entradaDaPeca<F extends FamiliaDaPeca>(familia: F): PecaNaTela<F> {

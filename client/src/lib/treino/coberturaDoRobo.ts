@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, EvolucaoDaMecanica, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaMarca, PecaGatilho, PecaImbuir, PecaInvocacao, PecaLigada, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaMarca, PecaGatilho, PecaImbuir, PecaInvocacao, PecaLigada, PecaReageComoSempre,PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -122,6 +122,14 @@ export const COBERTURA_DAS_PECAS = {
    * pela opção das passivas. As partes em `COBERTURA_DA_LIGADA`. Caso: lib/treino/roboDaMigracao.m2.test.ts.
    */
   ligada: pelaOpcao('passivas'),
+  /**
+   * Migração das habilidades (rodada 2, M3): o Reage como sempre. A técnica entra na caixa REAÇÃO pelo uso (`usoDeReacao`
+   * em lerTipo) e dá as saídas de partida com a marcada da peça (`saidasDaTecnica` em lib/batalha/reacaoComTecnica.ts, por
+   * `reageComoSempreDoCartao`); o motor cobra o custo e a recarga (`reagirComTecnica`). O robô reage com ela pela opção das
+   * reações com a saída marcada (`saidaDoRobo` em roboDaReacao.ts). As partes em `COBERTURA_DO_REAGE_COMO_SEMPRE`. Caso:
+   * lib/treino/roboDaMigracao.m3.test.ts.
+   */
+  reageComoSempre: pelaOpcao('reacoes'),
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
   acumulador: MOTOR,
 } satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
@@ -1075,6 +1083,15 @@ export const COBERTURA_DA_LIGADA = {
 } satisfies Record<keyof Omit<PecaLigada, 'tipo'>, Cobertura>
 
 /**
+ * M3 (migração das habilidades, rodada 2): as partes do Reage como sempre. A saída marcada é a que o robô usa, pela opção
+ * das reações (`saidaDoRobo` em roboDaReacao.ts lê a marcada de `saidasDaTecnica`): a que anula sai no golpe forte, como a
+ * técnica de texto que diz "esquiva" (caso (a) de roboDaMigracao.m3.test.ts); sem marcada, o d20 de sempre (caso (b)).
+ */
+export const COBERTURA_DO_REAGE_COMO_SEMPRE = {
+  sugerida: pelaOpcao('reacoes'),
+} satisfies Record<keyof Omit<PecaReageComoSempre, 'tipo'>, Cobertura>
+
+/**
  * B5: as escolhas da mira que o robô faz no lugar de quem joga: a bala do tiro (a de mais dano que a mochila tem), o
  * Atacar com a arma montada (pelo dano das peças) e o custo que a tela perguntaria (o valor de partida dela). Os casos:
  * lib/treino/roboDosItens.test.ts.
@@ -1577,6 +1594,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
   ataqueDoItem: COBERTURA_DO_ATAQUE_DO_ITEM,
   ligada: COBERTURA_DA_LIGADA,
+  reageComoSempre: COBERTURA_DO_REAGE_COMO_SEMPRE,
   escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,

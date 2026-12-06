@@ -1,6 +1,6 @@
 import type { Modificador } from '../../personagem'
 import { ehTipoDeAura, type TipoDeAura } from '../../auras'
-import { NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX, type SoForaDaVez } from '../combate'
+import { NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX, SAIDAS_DA_TECNICA, type SaidaDaTecnica, type SoForaDaVez } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
@@ -111,13 +111,13 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas' | 'ligada'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas' | 'ligada' | 'reageComoSempre'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o
  * Resiste no fim; a migração das habilidades (P5), o Selo pelas respostas depois deles.
  */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada']
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre']
 
 /**
  * Kit magnético (PLANO.md D7, E3): contra o quê o teste é ("teste contra deslocamento"), no teste da técnica, no do
@@ -947,7 +947,19 @@ export interface PecaLigada {
   opcoes?: readonly OpcaoDaLigada[]
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas | PecaLigada
+/**
+ * Migração das habilidades (rodada 2, M3): "Reage como sempre", a técnica de reação SEM defesa própria (a "Reação/Ação
+ * Simples" de texto de hoje): na caixa REAÇÃO ela dá as saídas de partida de toda técnica de reação (o d20, esquivar,
+ * defender, contra-atacar, tomar cheio), pagando o custo e a recarga da mecânica, e o efeito dela não roda na reação.
+ * `sugerida` = a saída que já vem marcada no botão (e a que o robô usa); ausente = nenhuma marcada (quem reage escolhe).
+ * Só na técnica "no lugar da reação" (ou na vez e no lugar da reação), sem a defesa montada nem o Devolve. Versão 15.
+ */
+export interface PecaReageComoSempre {
+  tipo: 'reageComoSempre'
+  sugerida?: SaidaDaTecnica
+}
+
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas | PecaLigada | PecaReageComoSempre
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>
@@ -1017,6 +1029,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   resiste: { tipo: 'resiste', contra: ['deslocamento'], como: 'vantagem' },
   seloPelasRespostas: { tipo: 'seloPelasRespostas', nome: 'Bênção', natureza: 'buff', turnos: { minimo: 1, maximo: 3 } },
   ligada: { tipo: 'ligada' },
+  reageComoSempre: { tipo: 'reageComoSempre' },
 }
 
 /**
@@ -1121,6 +1134,7 @@ const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   resiste: 'o Resiste',
   seloPelasRespostas: 'o Selo pelas respostas',
   ligada: 'o Liga à mão',
+  reageComoSempre: 'o Reage como sempre',
 }
 
 /** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */
@@ -2115,6 +2129,14 @@ function lerLigada(peca: Cru, onde: string): PecaLigada {
   return lida
 }
 
+/** M3: o Reage como sempre (só a saída marcada, uma das saídas de toda técnica de reação). */
+function lerReageComoSempre(peca: Cru, onde: string): PecaReageComoSempre {
+  soChaves(peca, ['tipo', 'sugerida'], onde)
+  const lida: PecaReageComoSempre = { tipo: 'reageComoSempre' }
+  if (peca.sugerida !== undefined) lida.sugerida = umDe(peca.sugerida, SAIDAS_DA_TECNICA, `${onde} (a saída marcada)`)
+  return lida
+}
+
 /** O nome do valor sem acento, sem caixa e com um espaço entre as palavras (a comparação de nomes). */
 export function chaveDoValor(nome: string): string {
   return nome.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim()
@@ -2135,6 +2157,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   resiste: lerResiste,
   seloPelasRespostas: lerSeloPelasRespostas,
   ligada: lerLigada,
+  reageComoSempre: lerReageComoSempre,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {
@@ -2201,6 +2224,11 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         break
       case 'devolve':
         if (!deReacao) return `${nome} só vale no lugar da reação`
+        break
+      // M3 (migração das habilidades): a reação de partida é a da técnica que reage; o Devolve o golpe tem a defesa dele.
+      case 'reageComoSempre':
+        if (!deReacao) return `${nome} só vale no lugar da reação (ou na vez e no lugar da reação)`
+        if (pecas.some((outra) => outra.tipo === 'devolve')) return `${nome} não junta com o Devolve o golpe (cada um diz o que a técnica faz com o golpe)`
         break
       case 'marca':
         // Pedido de 27/11/2026 (o Olhar Artístico): a passiva marca quem o dono ACERTA (a pergunta "Marcar?" sai depois

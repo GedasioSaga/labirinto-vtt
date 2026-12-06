@@ -8,7 +8,7 @@ import type { SoSe } from '../requisitos/soSe'
 import type { AtributosDaPassivaAMao, DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { ArmadilhaDaZonaNoGolpe, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, precoDaResposta, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaLigada, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
+import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, precoDaResposta, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaLigada, type PecaMarca, type PecaReageComoSempre, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type ArmadilhaDaZona, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -79,6 +79,16 @@ export function ligadaDoCartao(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>>)
   const mecanica = pecasDoCartao({ mecanica: cartao.mecanica })
   const peca = mecanica?.uso === 'passiva' ? pecasDo(mecanica.pecas, 'ligada')[0] : undefined
   return mecanica === null || peca === undefined ? null : { mecanica, peca }
+}
+
+/**
+ * M3 (rodada 2): a peça Reage como sempre da técnica montada que reage (mecânica válida); `null` = o cartão não a tem. Com
+ * ela, a caixa REAÇÃO dá as saídas de partida (`saidasDaTecnica`) e a marcada é a da peça, nunca a lida do texto.
+ */
+export function reageComoSempreDoCartao(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>>): PecaReageComoSempre | null {
+  if (cartao.mecanica === undefined) return null
+  const mecanica = pecasDoCartao({ mecanica: cartao.mecanica })
+  return mecanica === null || !usoDeReacao(mecanica) ? null : (pecasDo(mecanica.pecas, 'reageComoSempre')[0] ?? null)
 }
 
 /**

@@ -931,6 +931,8 @@ export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   if (mecanica.alvo?.forma.tipo === 'varios' && mecanica.alvo.forma.somaInteira === true) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.nome.length > NOME_DO_SELO_MAX)) return true
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'marca' && peca.cd !== undefined)) return true
+  // Migração das habilidades (rodada 2, M3): a técnica que reage pelas saídas de partida, sem defesa própria.
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'reageComoSempre')) return true
   // Migração das habilidades (rodada 2, M2): a passiva que liga à mão (opções, selo até tirar e o "a cada vez" que soma).
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'ligada')) return true
   // Migração das habilidades (P10 a P12): o rebate do Devolve, o selo da passiva que reforça o dono e a Evolução que pede e volta.
@@ -2063,7 +2065,10 @@ function conferirReacao(mecanica: Pick<MecanicaV2, 'uso' | 'reacao' | 'efeitos' 
   if (mecanica.reacao !== undefined && !deReacao) torta('a reação montada precisa de "Quando usa": no lugar da reação')
   // P10 (migração das habilidades): o rebate já diz o que a técnica faz com o golpe (quem reage não o toma, e ele volta).
   const rebate = (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.doQueChega !== undefined)
-  if (deReacao && mecanica.reacao === undefined && !rebate) torta('"no lugar da reação" precisa dizer o que a técnica faz com o golpe')
+  // M3 (rodada 2): o Reage como sempre também diz: as saídas de partida de toda técnica de reação (uma coisa, um lugar: sem a defesa montada).
+  const comoSempre = (mecanica.pecas ?? []).some((peca) => peca.tipo === 'reageComoSempre')
+  if (comoSempre && mecanica.reacao !== undefined) torta('o Reage como sempre não junta com a defesa montada (cada um diz o que a técnica faz com o golpe)')
+  if (deReacao && mecanica.reacao === undefined && !rebate && !comoSempre) torta('"no lugar da reação" precisa dizer o que a técnica faz com o golpe')
   if (!deReacao && mecanica.efeitos.some((efeito) => efeito.tipo === 'selo' && efeito.em === 'atacante')) torta('selo em quem atacou só vale na técnica de reação')
   // Só no lugar da reação, a técnica nunca roda na vez: efeito da vez nela não faria nada (só o selo em quem atacou e o lembrete à mão).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((efeito) => !(efeito.tipo === 'aMao' || (efeito.tipo === 'selo' && efeito.em === 'atacante')))) aindaNaoRoda('efeito da vez numa técnica só de reação')

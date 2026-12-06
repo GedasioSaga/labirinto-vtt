@@ -24,7 +24,7 @@ import { saidaDoPassar } from './reacao'
 import { tecnicaPorId, tecnicasComForma, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
 import { modificadorDoTeste } from './marca'
-import { cartaoMontado } from './mecanica/leitura'
+import { cartaoMontado, reageComoSempreDoCartao } from './mecanica/leitura'
 import { reacaoAMaoDe, reageContraOverload, reageContraSurpresa, rebatePertoDe, soOMestreReage, textoDaVolta, type ChaveDaMecanica, type VoltaDoGolpe } from './mecanicasAMao'
 import type { AutorDaAcao } from './turnos'
 import { nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
@@ -121,6 +121,9 @@ export function saidasDaTecnica(cartao: ChaveDaMecanica, modo: ModoDaReacao): { 
   const daTabela = reacaoAMaoDe(cartao)
   if (daTabela?.rolagem !== undefined) return { saidas: SAIDAS_DA_ROLAGEM, sugerida: 'rolar' }
   if (daTabela?.saidas !== undefined && daTabela.saidas.length > 0) return { saidas: daTabela.saidas.map((saida) => saida.saida), sugerida: daTabela.saidas[0]?.saida ?? null }
+  // Migração das habilidades (rodada 2, M3): o Reage como sempre dá as saídas de partida; a marcada é a da peça (ausente = nenhuma).
+  const comoSempre = typeof cartao === 'string' ? null : reageComoSempreDoCartao(cartao)
+  if (comoSempre !== null) return { saidas: SAIDAS_DA_TECNICA, sugerida: comoSempre.sugerida ?? null }
   return { saidas: SAIDAS_DA_TECNICA, sugerida: saidaSugerida(modo) }
 }
 

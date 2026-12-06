@@ -3,7 +3,7 @@ import { nomeDaAura } from '../../auras'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import type { CondicaoPropria } from '../../../types/map'
 import { NOMES_DOS_TIPOS_DE_DANO } from '../../condicoes/modelo'
-import type { SeloDoGolpe } from '../combate'
+import { SAIDAS_DA_TECNICA, type SaidaDaTecnica, type SeloDoGolpe } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import { PORCENTO_QUE_ANULA, textoDaExcecao, textoDoCorte, textoDoLimiteDoAnula, type RegraDoAnula } from '../anulaODano'
 import { fraseDoSelo, textoDoSeloResultante, type FraseDoSelo } from '../../condicoes/frasesDaCondicao'
@@ -1079,7 +1079,18 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return fraseDoSeloPelasRespostas(peca, ficha)
     case 'ligada':
       return fraseDaLigada(peca, ficha)
+    case 'reageComoSempre':
+      return fraseDoReageComoSempre(peca.sugerida)
   }
+}
+
+/** M3 (migração das habilidades): o nome de cada saída da caixa REAÇÃO, na frase do Reage como sempre. */
+const SAIDA_NA_FRASE: Readonly<Record<SaidaDaTecnica, string>> = { rolar: 'rolar o d20', esquiva: 'esquivar', metade: 'defender (metade)', contra: 'contra-atacar', cheio: 'tomar cheio' }
+
+/** M3: "Reage como sempre: no lugar da reação, as saídas de sempre (...), pagando o custo e a recarga; já vem marcada: esquivar." */
+function fraseDoReageComoSempre(sugerida: SaidaDaTecnica | undefined): string {
+  const marcada = sugerida === undefined ? ' Nenhuma vem marcada: quem reage escolhe.' : ` Já vem marcada: ${SAIDA_NA_FRASE[sugerida]}.`
+  return `Reage como sempre: no lugar da reação, dá as saídas de sempre (${SAIDAS_DA_TECNICA.map((saida) => SAIDA_NA_FRASE[saida]).join(', ')}), pagando o custo e a recarga; o efeito não roda na reação.${marcada}`
 }
 
 /** M2 (migração das habilidades): "Liga à mão: o dono ativa em qualquer rodada (lembra a partir da rodada 2); o selo fica até desligar. ..." */
