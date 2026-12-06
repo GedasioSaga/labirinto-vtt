@@ -2742,6 +2742,8 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             ajustesPendentes={state.ajustesPendentes}
             ajusteFalhou={state.ajusteFalhou === true}
             onAjustar={(personagemId, ajuste) => connection.ajustarPersonagem(personagemId, ajuste)}
+            // Rodada 2 (rede-1): na ordem da batalha, a forma vai só pelo menu da batalha (o host recusa o "Ativar" da ficha).
+            personagensNaBatalha={state.batalhaEstado?.cartas.flatMap((carta) => (carta.personagemId === undefined ? [] : [carta.personagemId]))}
             onClose={closeFicha}
             escolherImagem={escolherImagemNoAparelho}
             resumoDoLivro={state.resumoDoLivro}

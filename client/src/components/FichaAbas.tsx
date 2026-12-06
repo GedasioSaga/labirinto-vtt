@@ -57,6 +57,11 @@ export interface FichaAbasProps {
   /** Fora da edição: o "Ativar" da transformação liga e desliga na hora. Ausente = só lê. */
   onAjustar?: (ajuste: Ajuste) => void
   /**
+   * Transformações, rodada 2 (rede-1): o personagem está na ordem da batalha; a forma liga e desliga só pelo menu da
+   * batalha (o host recusa o pedido da ficha), então o cartão sai sem o botão "Ativar" (a ligada diz "Ativa").
+   */
+  formasPeloMenu?: boolean
+  /**
    * Construtor de mecânicas C2 (decisão 1 do mestre): o mestre grava a mecânica
    * da técnica; o dono da ficha monta uma proposta que o mestre aceita. Padrão: mestre.
    */
@@ -162,6 +167,7 @@ export function FichaAbas({
   escolherImagem,
   livro,
   onAjustar,
+  formasPeloMenu,
   quemEditaAMecanica = 'mestre',
   onRevelar,
   outrasFichas,
@@ -275,6 +281,7 @@ export function FichaAbas({
                 escolherImagem={escolherImagem}
                 livro={livro}
                 onAjustar={onAjustar}
+                formasPeloMenu={formasPeloMenu}
                 quemEditaAMecanica={quemEditaAMecanica}
                 onRevelar={onRevelar}
                 outrasFichas={outrasFichas}
@@ -323,13 +330,16 @@ interface CartoesDaAbaProps {
   escolherImagem: () => Promise<string | null>
   livro?: LivroDaFicha
   onAjustar?: (ajuste: Ajuste) => void
+  formasPeloMenu?: boolean
   quemEditaAMecanica: QuemEditaAMecanica
   onRevelar?: (cartaoId: string) => void
   outrasFichas?: readonly Personagem[]
 }
 
 /** Os cartões de uma aba do molde: a lista que edita, ou os cartões lidos com os "???" do mestre. */
-function CartoesDaAba({ aba, sistema, personagem, editando, onChange, escolherImagem, livro, onAjustar, quemEditaAMecanica, onRevelar, outrasFichas }: CartoesDaAbaProps) {
+function CartoesDaAba({ aba, sistema, personagem, editando, onChange, escolherImagem, livro, onAjustar, formasPeloMenu, quemEditaAMecanica, onRevelar, outrasFichas }: CartoesDaAbaProps) {
+  // Rodada 2 (rede-1): na ordem da batalha, o cartão que liga fica sem o botão (a forma vai pelo menu da batalha).
+  const ligarPelaFicha = formasPeloMenu === true ? undefined : onAjustar
   // Rework das habilidades (E7): Habilidades e Transformações são UMA lista (Transformações é o filtro das formas).
   const filtro = filtroDaAba(sistema, aba.id)
   const abasJuntas = abasDaLista(sistema)
@@ -364,7 +374,7 @@ function CartoesDaAba({ aba, sistema, personagem, editando, onChange, escolherIm
               sistema={sistema}
               personagem={personagem}
               ativo={personagem.cartoesAtivos.includes(cartao.id)}
-              onLigar={onAjustar === undefined || daLinha.modificadores !== true ? undefined : (ligar) => onAjustar({ parte: 'cartao', chave: cartao.id, valor: ligar ? 1 : 0 })}
+              onLigar={ligarPelaFicha === undefined || daLinha.modificadores !== true ? undefined : (ligar) => ligarPelaFicha({ parte: 'cartao', chave: cartao.id, valor: ligar ? 1 : 0 })}
               onRevelar={onRevelar}
             />
           )
@@ -404,7 +414,7 @@ function CartoesDaAba({ aba, sistema, personagem, editando, onChange, escolherIm
           sistema={sistema}
           personagem={personagem}
           ativo={personagem.cartoesAtivos.includes(cartao.id)}
-          onLigar={onAjustar === undefined || aba.modificadores !== true ? undefined : (ligar) => onAjustar({ parte: 'cartao', chave: cartao.id, valor: ligar ? 1 : 0 })}
+          onLigar={ligarPelaFicha === undefined || aba.modificadores !== true ? undefined : (ligar) => ligarPelaFicha({ parte: 'cartao', chave: cartao.id, valor: ligar ? 1 : 0 })}
           onRevelar={onRevelar}
         />
       ))}

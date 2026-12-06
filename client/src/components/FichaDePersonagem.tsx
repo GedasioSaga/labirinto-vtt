@@ -50,6 +50,8 @@ export interface FichaDePersonagemProps {
    * lá tudo é campo e espera o Salvar. Ausente = a ficha só lê.
    */
   onAjustar?: (ajuste: Ajuste) => void
+  /** Transformações, rodada 2 (rede-1): na ordem da batalha, a forma vai só pelo menu da batalha (`FichaAbas`, sem o "Ativar"). */
+  formasPeloMenu?: boolean
   /**
    * O INVENTÁRIO do personagem (`InventarioDaFicha`: a mochila do token ligado
    * a ele), sob o bloco do personagem fora da edição. Quem olha monta: o mestre
@@ -95,6 +97,7 @@ export function FichaDePersonagem({
   tipoEditavel = true,
   livro,
   onAjustar,
+  formasPeloMenu,
   inventario,
   mochilaDoBoneco,
   mochilaDaEdicao,
@@ -152,6 +155,7 @@ export function FichaDePersonagem({
           escolherImagem={escolherImagem}
           livro={livro}
           onAjustar={ajustar}
+          formasPeloMenu={formasPeloMenu}
           quemEditaAMecanica={quemEditaAMecanica}
           onRevelar={onRevelar}
           outrasFichas={outrasFichas}

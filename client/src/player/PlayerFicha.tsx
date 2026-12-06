@@ -30,6 +30,11 @@ export interface PlayerFichaProps {
   onSalvar: (base: Personagem, rascunho: Personagem) => SalvarPersonagem
   /** AJUSTE RÁPIDO fora da edição (−/+, "-50", transformação): `false` = não saiu (fora da mesa). Ausente = sem − e +. */
   onAjustar?: (personagemId: string, ajuste: Ajuste) => boolean
+  /**
+   * Transformações, rodada 2 (rede-1): os personagens com carta na ordem da batalha que a tela dele vê. Neles, a forma
+   * liga e desliga só pelo menu da batalha (o host recusa o pedido da ficha): o cartão sai sem o "Ativar". Ausente = nenhum.
+   */
+  personagensNaBatalha?: readonly string[]
   /** Os ajustes que a mesa ainda não confirmou: a ficha os mostra por cima da que ela mandou. */
   ajustesPendentes?: readonly AjustePendente[]
   /** O último ajuste não foi confirmado: a ficha voltou ao que a mesa tem. */
@@ -158,6 +163,7 @@ export function PlayerFicha({
   onCriar,
   onSalvar,
   onAjustar,
+  personagensNaBatalha,
   ajustesPendentes = SEM_AJUSTES,
   ajusteFalhou = false,
   onClose,
@@ -520,6 +526,7 @@ export function PlayerFicha({
                 quemEditaAMecanica={quemEditaAMecanica}
                 livro={livroDaFicha}
                 onAjustar={ajustar}
+                formasPeloMenu={mostrado !== undefined && personagensNaBatalha?.includes(mostrado.id) === true}
                 inventario={
                   inventario === undefined ? undefined : (
                     <InventarioDaFicha
