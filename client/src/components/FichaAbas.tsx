@@ -3,7 +3,7 @@ import { ABA_DOS_ITENS } from '../lib/livros/coisaERegra'
 import { InventarioDaFicha } from './InventarioDaFicha'
 import { comLimiteDeArmas, EquipamentoDaFicha, type AcoesDoPente } from './EquipamentoDaFicha'
 import { itensDaTecnica } from '../lib/itens/itensDaTecnica'
-import { camposVisiveis, cartoesDaAba, NOME_DO_TEXTO_DE_ANTES, novoCartao, paragrafosDoCartao, type CartaoDaFicha, type Personagem } from '../lib/personagem'
+import { camposVisiveis, cartoesDaAba, NOME_DO_TEXTO_DE_ANTES, novoCartao, paragrafosDoCartao, type CartaoDaFicha, type Modificador, type Personagem } from '../lib/personagem'
 import { abaTemCatalogo, cartaoDoCatalogo, itensDaAba, type ItemEscolhivel } from '../lib/livroDeRegras'
 import { abaDoSistema, type AbaDoSistema, type CampoDoCartao, type SistemaDeRpg } from '../lib/sistemaDeRpg'
 import type { Ajuste } from '../lib/ajusteDaFicha'
@@ -431,6 +431,12 @@ function armaQueNaoAtira(aba: AbaDoSistema, cartao: CartaoDaFicha): boolean {
   return aba.id === ABA_DAS_ARMAS && categoriaSemTiro(cartao.campos)
 }
 
+/** O número do chip: "+5", "-10", ou "×1,2" quando a forma multiplica o atributo (D2: `vezes` em %, com o delta 0). */
+function valorDoModificador(mod: Modificador): string {
+  if (mod.vezes !== undefined) return `×${(mod.vezes / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`
+  return `${mod.delta >= 0 ? '+' : ''}${mod.delta}`
+}
+
 /** "Rótulo: valor" com o rótulo em destaque, como o dono da mesa lê a técnica no Discord. */
 function LinhasDoCartao({ linhas, denso }: { linhas: { rotulo: string; valor: string }[]; denso?: boolean }) {
   if (linhas.length === 0) return null
@@ -546,9 +552,8 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
           {aba.modificadores === true && cartao.modificadores.length > 0 && (
             <div className="lb-cartao__mods">
               {cartao.modificadores.map((mod, i) => (
-                <span key={`${mod.atributo}-${i}`} className="lb-cartao__mod" data-sinal={mod.delta >= 0 ? 'mais' : 'menos'}>
-                  {abreviacao(sistema, mod.atributo)} {mod.delta >= 0 ? '+' : ''}
-                  {mod.delta}
+                <span key={`${mod.atributo}-${i}`} className="lb-cartao__mod" data-sinal={(mod.vezes === undefined ? mod.delta >= 0 : mod.vezes >= 100) ? 'mais' : 'menos'}>
+                  {abreviacao(sistema, mod.atributo)} {valorDoModificador(mod)}
                 </span>
               ))}
             </div>
