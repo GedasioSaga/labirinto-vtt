@@ -34,7 +34,7 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 | M2 | MOTOR | D3 (`escudoDe`), D5 (cópia única + `desceECobra`), D6 (`ligaSozinha` + Passiva por baixo) | Aberta |
 | M3 | MOTOR | D4 (invocação presa à forma), D7 (quem controla) | Aberta |
 | M4 | MOTOR | D8 (aura da forma) + jornada LAN | Aberta |
-| T1 | TELA | D9 cartão único (aba Transformações, ficha do jogador, site, lista Habilidades) | Aberta |
+| T1 | TELA | D9 cartão único (aba Transformações, ficha do jogador, site, lista Habilidades) | Feita (292c082bc, b169db656, f51ee6dd1). Ver "T1: o que entrou" |
 | T2 | TELA (+ editor depois do M4) | Editor da forma em 3 eixos; chip "da forma X" na Passiva gerada | Aberta |
 | D | dados | D11: as 10 formas montadas, "Gasta N SP por turno" sai do Requisito | Aberta |
 | Fechamento | todas | Auditoria item a item contra os 4 pedidos literais; hashes; pendências | Aberta |
@@ -53,6 +53,22 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 - M1 (D10): o custo "por vez" na forma montada NÃO entra em `precisaDaVersao15`. A validação nunca o recusou (o bloco "Quanto custa" já o oferece em qualquer técnica), então marcá-lo faria a leitura recusar fichas gravadas na 14. Muda só quem lê: `custoPorTurno` olha primeiro a mecânica da forma montada.
 - M1 (D2): `comOsModsDaForma` (textoGerado.ts) passou a comparar também o `vezes`; sem isso o Salvar não regravava o multiplica (o delta é sempre 0).
 - M1: os campos novos não mudam a estrutura de nenhum diagrama (batalha-turnos, combate-tres-entradas, alcance-da-mira): sem nota nos diagramas.
+- T1 (D9): a forma montada esconde todos os campos de texto que as peças escrevem nela (Ação, Efeito, Custo, Duração, Usos, Ataques extras, Dano recebido, Deslocamento), e não só Ação/Custo/Tempo/Dano: o protótipo aprovado mostra na forma só o Grupo e o quadro MECÂNICA, e o quadro já diz o resto com o número da ficha. Grupo, Descrição e Requisito ficam.
+- T1: a forma de texto com "o mestre decide os números" (C6) não mostra o quadro MECÂNICA (não tem peças; o quadro só daria o aviso de mecânica inválida).
+- T1: imagem que não carrega também some (nada de quadrado com a inicial), no cartão lido e na lista Habilidades da edição. O campo Imagem do editor continua com as iniciais: é onde se escolhe a imagem.
+- T1: a coluna dos rótulos tem 9,5em em todo cartão (cerca de 140 px, perto dos 132 px do protótipo; cabe "Usos por batalha:"). As linhas densas das técnicas dentro da forma ou da arma continuam com a largura do rótulo.
+- T1: o tipo embaixo do nome usa o nome que o app já dá à aba ("Habilidade", e não "Técnica" como no protótipo), mais ", Overload" na forma Overload.
+- T1: o chip do atributo que a forma multiplica (D2) mostra "×1,2", como no protótipo; antes mostraria "+0".
+- T1: nenhuma linha nova no balanceador, porque a T1 só mexe na tela e não cria mecânica. Nada muda na LAN: o jogador e o site do Lobby desenham o mesmo `CartaoLido` (PlayerFicha usa a ficha do sistema, que no One Piece é FichaDePersonagem; o TelaFicha do site usa PlayerFicha). A FichaDBT (sistema DBT) tem cartões próprios e ficou fora.
+- T1: nenhum diagrama muda (só a tela do cartão).
+
+## T1: o que entrou
+
+- **Cartão lido** (`components/FichaAbas.tsx`, `CartaoLido`): quadro MECÂNICA também na forma; a forma montada sem os campos que as peças escrevem; imagem só quando há imagem (`components/habilidades/ImagemDoCartao.tsx`, novo); tipo embaixo do nome; chip "×N" do multiplica. Ativar (forma) e Testar (técnica) já usavam o mesmo botão, no mesmo lugar.
+- **Coluna dos rótulos fixa** (`components/FichaDePersonagem.css`, `.lb-cartao__linhas`).
+- **Lista Habilidades da edição** (`components/habilidades/ListaDeHabilidades.tsx`): imagem só quando há imagem.
+- **Testes** (vistos vermelhos antes do conserto): `components/FichaAbas.cartao.test.tsx`: `expected null not to be null` (sem o quadro MECÂNICA na forma), `expected <div class="lb-cartao__imagem">…(1)</div> to be null` (o quadrado "U"), `expected [ 'AGI +0' ] to deeply equal [ 'AGI ×1,2' ]` (o chip). Jornada só de cliques `e2e/ficha-transformacao-cartao.spec.ts`: `expect(locator).toHaveCount(expected) failed … Expected: 0, Received: 1` (o quadrado "P" da Pedra) e, depois, `Expected: "Habilidade" … element(s) not found` (o tipo). Verdes depois; 2 prints em `provas/T1-*.png`.
+- **Verificação**: `tsc -p .` e `-p tsconfig.e2e.json` zerados; 69 testes da ficha verdes (FichaAbas, FichaDePersonagemDialog, PlayerFicha, LivroDeRegras, EditorDeSistemaDialog).
 
 ## M1: o que entrou
 
@@ -77,3 +93,5 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 1. **D1, "também o máximo de HP e SP"** (dono: M2). O `ModDoSelo` não alcança o máximo do recurso: o máximo vem só da ficha (`maximoComposto`), e os selos não entram nele. Falta o alvo do máximo na leitura da batalha (e conferir a barra de vida no recorte do jogador), o corte do atual acima do novo máximo, e então a caixa no editor. A leitura e a gravação do campo já estão na 15, então o M2 não precisa de versão nova.
 2. **Jornada só de cliques da UI do M1** (dono: M2, antes do código dele). Os controles novos do editor da forma (Soma | Multiplica, "Perde uma parte de todos os atributos" + %, "Não deixa desligar antes do fim da batalha") e o Desfazer apagado com o motivo no painel da forma não têm jornada `e2e/lab-*` ainda: o M1 acabou o orçamento de passos depois dos testes, do tsc e dos commits. A jornada: montar uma forma pelo editor só com cliques, marcar o "Não deixa desligar", ligar na batalha e ver o Desfazer apagado com "X só desliga no fim da batalha"; vista vermelha antes (com a caixa desligada no código à mão), até 4 prints de layout.
 3. **Desfazer apagado no menu do jogador na LAN** (dono: M2, junto da jornada). O motivo vem de `motivoDaFormaTravada` no `PainelDaForma`, que o jogador também usa, e o host recusa por `podeAgir`; falta ver na jornada que o jogador recebe o motivo e não só o "Não desfez".
+4. **Coluna de rótulo fixa sem medida automática** (dono: Fechamento). A jornada da T1 prova o texto da técnica e da forma começando no mesmo x e o quadro MECÂNICA; a coluna fixa só aparece no print, porque nenhuma ficha do laboratório tem dois cartões com linhas "Rótulo: valor" (as técnicas montadas trocam o texto pelo quadro). Quando a etapa D montar as formas da mesa, conferir numa ficha real com técnica de texto e forma lado a lado.
+5. **Ficha do jogador na LAN e do site do Lobby não abertas no navegador** (dono: Fechamento). É o mesmo `CartaoLido` da ficha do mestre (vista na jornada), mas a T1 não abriu as duas telas.
