@@ -30,7 +30,7 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 
 | Etapa | Trilha | O que entrega | Estado |
 |---|---|---|---|
-| M1 | MOTOR | Este PLANO; campos novos da forma; mecânica 15; D1, D2, D10, D12; balanceador | Aberta |
+| M1 | MOTOR | Este PLANO; campos novos da forma; mecânica 15; D1, D2, D10, D12; balanceador | Feita (06/12), menos o "também o máximo de HP e SP" do D1 (pendência 1, dono M2). Ver "M1: o que entrou" |
 | M2 | MOTOR | D3 (`escudoDe`), D5 (cópia única + `desceECobra`), D6 (`ligaSozinha` + Passiva por baixo) | Aberta |
 | M3 | MOTOR | D4 (invocação presa à forma), D7 (quem controla) | Aberta |
 | M4 | MOTOR | D8 (aura da forma) + jornada LAN | Aberta |
@@ -50,6 +50,28 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 - D10: o lembrete Aplicar/pular fica (muda o lugar do custo, não o jeito de pagar).
 - D12: o campo `travada` só bloqueia o Desfazer.
 
+- M1 (D10): o custo "por vez" na forma montada NÃO entra em `precisaDaVersao15`. A validação nunca o recusou (o bloco "Quanto custa" já o oferece em qualquer técnica), então marcá-lo faria a leitura recusar fichas gravadas na 14. Muda só quem lê: `custoPorTurno` olha primeiro a mecânica da forma montada.
+- M1 (D2): `comOsModsDaForma` (textoGerado.ts) passou a comparar também o `vezes`; sem isso o Salvar não regravava o multiplica (o delta é sempre 0).
+- M1: os campos novos não mudam a estrutura de nenhum diagrama (batalha-turnos, combate-tres-entradas, alcance-da-mira): sem nota nos diagramas.
+
+## M1: o que entrou
+
+- **Mecânica 15**: `VERSAO_DA_MECANICA` 15, `precisaDaVersao15` (Fadiga em %, `fadigaMaximos`, `travada`, `modo` no atributo), leitura e gravação (`guardarMecanica`). A 0.6.25 lê a 15 como "atualize o app".
+- **D1**: `fadigaPorcento` (10 a 90, o editor nasce com 50) e `fadigaMaximos` (só lido e gravado; ver pendência 1). Motor em `stores/batalha/formas.ts` (`desligarAForma`): pula `pedidoDaFadiga`, conta com a ficha sem a forma (`modsDaFadigaEmPorcento`, transformacao.ts), selos "Fadiga" em grupos de 4 mods. Frase: "Quando acaba: Fadiga por N turnos, perde X% de todos os atributos".
+- **D2**: `ModDaForma.modo 'multiplica'` (101 a 300 %), `Modificador.vezes` (personagem.ts), conta em `atributoComposto` (ajusteDaFicha.ts) depois das somas, em inteiros.
+- **D10**: `custoPorTurno` lê o custo "por vez" da mecânica da forma montada antes do campo Custo e do Requisito.
+- **D12**: `travada`: `podeAgir` (golpe.ts) recusa o Desfazer com "X só desliga no fim da batalha"; o painel da forma (ListaDeFormas.tsx) apaga o Desfazer com o motivo; o robô Esperto não a desfaz pelo custo (robo.ts).
+- **Editor** (PecaTransformacao.tsx): Soma | Multiplica por atributo; "Não deixa desligar antes do fim da batalha"; "Perde uma parte de todos os atributos" + o %.
+- **Balanceador**: `COBERTURA_DA_FORMA_DA_PECA` ganhou `fadigaPorcento`, `fadigaMaximos`, `travada`; tabela nova `COBERTURA_DO_MOD_DA_FORMA` (soma, multiplica) em `TABELAS_DA_COBERTURA`.
+- **Hashes**: `rtk proxy git diff -- client/src/lib/treino/lutaAutomatica.igual.test.ts` vazio; o teste do guarda passou.
+- **Vermelhos vistos** (cada conserto desligado à mão, teste rodado, conserto de volta):
+  - leitura: `expected { …(2) } to deeply equal { …(2) }` (o "pede a 15" falso). O "forma de hoje regrava igual" é guarda: verde antes e depois, por natureza.
+  - D1 (store): `expected [ -10, undefined, undefined, 1, 500 ] to deeply equal [ -20, -15, -10, 8, 500 ]`; robô (a): `expected -10 to be -20`.
+  - D2: `expected [ [ { …(3) } ], 50 ] to deeply equal [ [ { …(3) } ], 60 ]`; `expected [ Array(1) ] to deeply equal [ { atributo: 'agilidade', …(2) } ]`.
+  - D10: `expected null to deeply equal { tipo: 'valor', recurso: 'sp', …(2) }`; `expected [ [], undefined ] to deeply equal [ [ 10 ], 5 ]`.
+  - D12 (store): `expected [ true, false, false ] to deeply equal [ false, true, false ]`; robô (b): `expected [ true, …(1) ] to deeply equal [ true, [] ]`.
+- Testes: `lib/batalha/transformacao.m1.test.ts`, `stores/batalhaFabrica.m1Formas.test.ts`, `lib/treino/roboDasTransformacoes.test.ts`.
+
 ## Pendências (com dono)
 
-- (nenhuma ainda)
+1. **D1, "também o máximo de HP e SP"** (dono: M2). O `ModDoSelo` não alcança o máximo do recurso: o máximo vem só da ficha (`maximoComposto`), e os selos não entram nele. Falta o alvo do máximo na leitura da batalha (e conferir a barra de vida no recorte do jogador), o corte do atual acima do novo máximo, e então a caixa no editor. A leitura e a gravação do campo já estão na 15, então o M2 não precisa de versão nova.
