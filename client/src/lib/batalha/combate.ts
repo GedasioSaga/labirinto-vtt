@@ -376,9 +376,9 @@ export interface InvocacaoPendente {
  * L2: quanto dura o invocado em campo. `vezes`: sai no começo da `vezes`-ésima vez do dono depois do Colocar. G1: a conta
  * é pelas vezes do dono (`CombateDoPersonagem.vezesDoDono`, a carta extra também conta), a partir de `desdeAVez` (a conta
  * no Colocar); o invocado de antes (sem `desdeAVez`) segue pela rodada: `desde + vezes`, `desde` = a rodada do Colocar.
- * `'ligada'`: sai quando a técnica dele para no dono.
+ * `'ligada'`: sai quando a técnica dele para no dono. M3 (D4): `'forma'`: sai quando a forma dele (`cartaoId`) desliga no dono.
  */
-export type DuracaoNaBatalha = { vezes: number; desde: number; desdeAVez?: number } | 'ligada'
+export type DuracaoNaBatalha = { vezes: number; desde: number; desdeAVez?: number } | 'ligada' | 'forma'
 
 /**
  * Invocação: um invocado no mapa. Tem token e personagem temporário próprios

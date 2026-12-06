@@ -185,8 +185,10 @@ function fraseDeComoAge(peca: PecaInvocacao): string {
   const comanda = peca.comanda === 'dono' ? '; o dono comanda' : ''
   const nasce = peca.nasce === 'colado' ? '; nasce colado no dono' : ''
   const { dura } = peca
-  const quanto = dura === undefined ? '' : dura === 'ligada' ? '; dura enquanto a técnica estiver ligada' : `; dura ${dura.vezes} ${dura.vezes === 1 ? 'vez' : 'vezes'} do dono`
-  return `${comanda}${nasce}${quanto}`
+  const quanto = dura === undefined ? '' : dura === 'ligada' ? '; dura enquanto a técnica estiver ligada' : dura === 'forma' ? '; somem quando a forma acaba' : `; dura ${dura.vezes} ${dura.vezes === 1 ? 'vez' : 'vezes'} do dono`
+  // M3 (D4): um a cada ataque do dono com a forma ligada.
+  const porAtaque = peca.porAtaque === true ? '; chama um a cada ataque com a forma ligada' : ''
+  return `${comanda}${nasce}${quanto}${porAtaque}`
 }
 
 /** "30 SP", "10% do HP máximo", "Força de SP". Fase ED2: é também o campo Custo que o app escreve (`textoGerado.ts`). */

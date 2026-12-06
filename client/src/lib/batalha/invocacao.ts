@@ -675,6 +675,56 @@ function quantasCabem(turnos: TurnosDaCena, donoPersonagemId: string, cartaoId: 
   return { nascem, fora: pedidas - nascem }
 }
 
+/** A pendência de uma opção (o pedido do menu e o do ataque da forma, M3): quem pediu, de qual técnica, e o que a peça disse. */
+function pendenteDaOpcao(de: { linha: string; rodada: number; autor: AutorDaAcao; donoTokenId: string; donoPersonagemId: string; cartaoId: string }, opcao: OpcaoDaInvocacao, imagem: InvocacaoPendente['imagem']): Omit<InvocacaoPendente, 'id'> {
+  return {
+    linhaId: de.linha,
+    rodada: de.rodada,
+    autor: de.autor,
+    donoTokenId: de.donoTokenId,
+    donoPersonagemId: de.donoPersonagemId,
+    cartaoId: de.cartaoId,
+    opcao: opcao.chave,
+    rotulo: opcao.rotulo,
+    ultra: opcao.ultra,
+    nome: opcao.nome,
+    numeros: opcao.numeros,
+    sugeridos: opcao.sugeridos,
+    imagem,
+    ...(opcao.tamanho === undefined ? {} : { tamanho: opcao.tamanho }),
+    ...(opcao.reage === undefined ? {} : { reage: opcao.reage }),
+    ...(opcao.aoNascer === undefined ? {} : { aoNascer: opcao.aoNascer }),
+    ...(opcao.someComODono === true ? { someComODono: true as const } : {}),
+    ...(opcao.tiraComuns === false ? { tiraComuns: false as const } : {}),
+    ...(opcao.molde === undefined ? {} : { molde: opcao.molde }),
+    ...(opcao.tecnicas === undefined ? {} : { tecnicas: opcao.tecnicas }),
+    ...(opcao.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
+    ...(opcao.dura === undefined ? {} : { dura: opcao.dura }),
+  }
+}
+
+/**
+ * Transformações (M3, D4): o invocado que o ataque do dono chama com a forma ligada (`formaCartao`, a peça Invocação "a
+ * cada ataque" da mesma mecânica): um por ataque, até o máximo da peça (contando os pendentes), sem gastar ação, custo, usos
+ * nem carga (quem paga é a forma). `null` = a forma não chama por ataque, ou já está no máximo.
+ */
+export function pedirInvocadoDoAtaque(
+  ctx: { personagem: Personagem; sistema: SistemaDeRpg; turnos: TurnosDaCena; autor: AutorDaAcao; donoTokenId: string },
+  formaCartao: CartaoDaFicha,
+  ids: { pendente: () => string; linha: string },
+): InvocacaoPendente | null {
+  const daPeca = invocacaoDaPeca(formaCartao)
+  if (daPeca === null || daPeca.porAtaque !== true) return null
+  const { personagem, sistema, turnos } = ctx
+  const leitura = lerInvocacao(formaCartao, { personagem, sistema, carga: combateDo(turnos, personagem.id).carga })
+  const opcao = leitura?.opcoes.find((candidata) => !candidata.ultra)
+  if (leitura === null || opcao === undefined) return null
+  const { nascem } = quantasCabem(turnos, personagem.id, formaCartao.id, { ...opcao, porUso: 1 })
+  if (nascem === 0) return null
+  const base = { linha: ids.linha, rodada: turnos.rodada, autor: ctx.autor, donoTokenId: ctx.donoTokenId, donoPersonagemId: personagem.id, cartaoId: formaCartao.id }
+  return { ...pendenteDaOpcao(base, opcao, opcao.imagem ?? leitura.imagem), id: ids.pendente() }
+}
+
 /**
  * O pedido aceito. Só depois de `motivoDaInvocacao` devolver `null` (aqui
  * não se confere de novo; `null` = o mesmo que recusa).
@@ -698,31 +748,7 @@ export function pedirInvocacao(
   let combate = depoisDaTecnica(combateAntes, tecnica)
   // L2: "gasta toda" é o padrão; a peça pode só exigir a carga (`gastaCarga: false`).
   if (opcao.carga > 0 && opcao.gastaCarga !== false && combate.carga !== 0) combate = { ...combate, carga: 0 }
-  const imagem = opcao.imagem ?? leitura.imagem
-  const pendente: Omit<InvocacaoPendente, 'id'> = {
-    linhaId: ids.linha,
-    rodada: turnos.rodada,
-    autor: ctx.autor,
-    donoTokenId: ctx.donoTokenId,
-    donoPersonagemId: personagem.id,
-    cartaoId: tecnica.cartao.id,
-    opcao: opcao.chave,
-    rotulo: opcao.rotulo,
-    ultra: opcao.ultra,
-    nome: opcao.nome,
-    numeros: opcao.numeros,
-    sugeridos: opcao.sugeridos,
-    imagem,
-    ...(opcao.tamanho === undefined ? {} : { tamanho: opcao.tamanho }),
-    ...(opcao.reage === undefined ? {} : { reage: opcao.reage }),
-    ...(opcao.aoNascer === undefined ? {} : { aoNascer: opcao.aoNascer }),
-    ...(opcao.someComODono === true ? { someComODono: true as const } : {}),
-    ...(opcao.tiraComuns === false ? { tiraComuns: false as const } : {}),
-    ...(opcao.molde === undefined ? {} : { molde: opcao.molde }),
-    ...(opcao.tecnicas === undefined ? {} : { tecnicas: opcao.tecnicas }),
-    ...(opcao.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
-    ...(opcao.dura === undefined ? {} : { dura: opcao.dura }),
-  }
+  const pendente = pendenteDaOpcao({ linha: ids.linha, rodada: turnos.rodada, autor: ctx.autor, donoTokenId: ctx.donoTokenId, donoPersonagemId: personagem.id, cartaoId: tecnica.cartao.id }, opcao, opcao.imagem ?? leitura.imagem)
   const pendentes = Array.from({ length: nascem }, (): InvocacaoPendente => ({ ...pendente, id: ids.pendente() }))
   return {
     pendentes,
@@ -803,7 +829,7 @@ export function invocadoDaPendencia(
     ...(pendente.tiraComuns === false ? { tiraComuns: false as const } : {}),
     ...(pendente.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
     // "N vezes do dono" conta da rodada em que ele entrou no mapa (o Colocar), não da do pedido.
-    ...(dura === undefined ? {} : { dura: dura === 'ligada' ? ('ligada' as const) : { vezes: dura.vezes, desde: feito.rodada, desdeAVez: feito.vezesDoDono } }),
+    ...(dura === undefined ? {} : { dura: dura === 'ligada' || dura === 'forma' ? dura : { vezes: dura.vezes, desde: feito.rodada, desdeAVez: feito.vezesDoDono } }),
   }
 }
 
@@ -813,10 +839,12 @@ export function invocadoDaPendencia(
  * dele desde o Colocar (`vezesDoDono` menos `desdeAVez`, a carta extra conta) chegaram a `vezes`; o de antes, sem
  * `desdeAVez`, pela rodada (`desde + vezes`). Sem duração, nunca.
  */
-export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>, turnos: Pick<TurnosDaCena, 'rodada' | 'combate'>, naVezDoDono: boolean): boolean {
+export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>, turnos: Pick<TurnosDaCena, 'rodada' | 'combate' | 'formas'>, naVezDoDono: boolean): boolean {
   const { dura } = invocado
   if (dura === undefined) return false
   if (dura === 'ligada') return !(turnos.combate?.[invocado.donoPersonagemId]?.mantidas ?? []).includes(invocado.cartaoId)
+  // M3 (D4): a rede de segurança do "enquanto a forma" (quem tira na hora é o `desligarAForma`): a forma dele não está ligada.
+  if (dura === 'forma') return turnos.formas?.[invocado.donoPersonagemId]?.cartaoId !== invocado.cartaoId
   if (!naVezDoDono) return false
   if (dura.desdeAVez === undefined) return turnos.rodada >= dura.desde + dura.vezes
   return (turnos.combate?.[invocado.donoPersonagemId]?.vezesDoDono ?? 0) - dura.desdeAVez >= dura.vezes
@@ -830,7 +858,7 @@ export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' |
 export function comAVezDoDonoContada(turnos: TurnosDaCena, entra: Pick<CartaDaOrdem, 'bando' | 'personagemId'> | null): TurnosDaCena {
   const dono = entra === null || entra.bando !== undefined ? null : entra.personagemId
   if (dono === null) return turnos
-  const comTempo = (turnos.invocados ?? []).some((invocado) => invocado.donoPersonagemId === dono && invocado.dura !== undefined && invocado.dura !== 'ligada')
+  const comTempo = (turnos.invocados ?? []).some((invocado) => invocado.donoPersonagemId === dono && invocado.dura !== undefined && invocado.dura !== 'ligada' && invocado.dura !== 'forma')
   const atual = turnos.combate?.[dono]
   if (!comTempo || atual === undefined) return turnos
   return { ...turnos, combate: { ...turnos.combate, [dono]: { ...atual, vezesDoDono: (atual.vezesDoDono ?? 0) + 1 } } }

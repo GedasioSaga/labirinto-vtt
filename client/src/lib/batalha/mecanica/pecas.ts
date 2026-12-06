@@ -604,8 +604,9 @@ const ATRIBUTO_DO_DESVIO_MAX = 40
 /**
  * L2 (§3.1, frase 5): quanto dura. `vezes` = N vezes do dono depois da vez em que nasceu (contadas como a duração da
  * forma); `'ligada'` = enquanto a técnica "Ligar e manter" estiver ligada. Ausente = até o fim da batalha.
+ * Transformações (M3, D4, mecânica 15): `'forma'` = enquanto a forma da mesma mecânica estiver ligada (somem todos quando ela acaba).
  */
-export type DuracaoDoInvocado = { vezes: number } | 'ligada'
+export type DuracaoDoInvocado = { vezes: number } | 'ligada' | 'forma'
 
 /** L2: teto do movimento do invocado (o `BLOCOS_DO_INVOCADO_MAX` do motor). */
 export const CASAS_DO_INVOCADO_MAX = 99
@@ -684,6 +685,11 @@ export interface PecaInvocacao {
   nasce?: 'colado'
   /** v8: N vezes do dono ou enquanto a técnica estiver ligada (só na "Ligar e manter"); ausente = até o fim. */
   dura?: DuracaoDoInvocado
+  /**
+   * Transformações (M3, D4, mecânica 15): só com a peça Transformação na mesma mecânica: cada ataque do dono com a forma
+   * ligada chama um (até o `max`), em vez de nascer ao usar. Ausente = nasce ao usar, como antes.
+   */
+  porAtaque?: true
 }
 
 /** L3 (o Devolve combinável): de que parte sai o que volta: o golpe inteiro, o que quem reage tomou, ou o que a defesa segurou. */
@@ -1652,11 +1658,18 @@ function comoAgeEQuantoDura(peca: Cru, onde: string): Partial<PecaInvocacao> {
   }
   if (peca.dura !== undefined) {
     if (peca.dura === 'ligada') lidas.dura = 'ligada'
+    // M3 (D4): enquanto a forma estiver ligada (o portão do uso confere a peça Transformação na mesma mecânica).
+    else if (peca.dura === 'forma') lidas.dura = 'forma'
     else {
       const dura = registro(peca.dura, `${onde} (quanto dura)`)
       soChaves(dura, ['vezes'], `${onde} (quanto dura)`)
       lidas.dura = { vezes: inteiro(dura.vezes, 1, VEZES_DO_INVOCADO_MAX, `${onde} (quantas vezes do dono)`) }
     }
+  }
+  // M3 (D4): a cada ataque do dono com a forma ligada.
+  if (peca.porAtaque !== undefined) {
+    if (peca.porAtaque !== true) torta(`${onde} (a cada ataque) só aceita "sim"`)
+    lidas.porAtaque = true
   }
   return lidas
 }
@@ -1681,6 +1694,7 @@ const CHAVES_DA_INVOCACAO_V8 = [
   'comanda',
   'nasce',
   'dura',
+  'porAtaque',
 ] as const satisfies readonly (keyof PecaInvocacao)[]
 /** As chaves que a peça Invocação aceita. */
 export const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]
@@ -1870,6 +1884,8 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
         // L2 (§3.1, frase 5): "enquanto ligada" sai quando a técnica para; sem a "Ligar e manter", nada a parar.
         if (peca.dura === 'ligada' && uso !== 'manter') return `${nome}: "dura enquanto ligada" só vale na técnica "Ligar e manter"`
+        // M3 (D4): "enquanto a forma estiver ligada" e "a cada ataque" só com a forma na mesma mecânica (a Overload também).
+        if ((peca.dura === 'forma' || peca.porAtaque === true) && !pecas.some((outra) => outra.tipo === 'transformacao')) return `${nome}: "enquanto a forma" e "a cada ataque" só valem com a peça Transformação`
         break
       case 'status':
         // L4 (SOS 1): na passiva, o Muda atributo soma no dono enquanto a passiva valer (o "Enquanto" liga e desliga).

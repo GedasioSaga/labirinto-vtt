@@ -8,11 +8,11 @@
 import { chaveDaVez, combateVazio, type FormaNaBatalha } from '../../lib/batalha/combate'
 import { custoDaFormaMantida, motivoDoCustoPorTurno } from '../../lib/batalha/custoPorTurno'
 import { ajustesDoCusto } from '../../lib/batalha/golpe'
-import { lerInvocacao, novoIdDeInvocacao, pedirInvocacao } from '../../lib/batalha/invocacao'
+import { lerInvocacao, novoIdDeInvocacao, pedirInvocacao, pedirInvocadoDoAtaque } from '../../lib/batalha/invocacao'
 import { tecnicasDe } from '../../lib/batalha/leituraDaFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import type { Reversao } from '../../lib/batalha/registro'
-import { ajustesDoEscudoDaForma, ativarForma, escudoDaFormaAoLigar, duracaoDaForma, formaMontada, quemAAreaDaFormaPega, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { ajustesDoEscudoDaForma, ativarForma, escudoDaFormaAoLigar, duracaoDaForma, formaDaFicha, formaMontada, quemAAreaDaFormaPega, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
@@ -144,6 +144,25 @@ export function chamarInvocacaoPeloGatilho(
   const novos: TurnosDaCena = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagem.id]: pedida.combate }, invocacoes: [...(turnos.invocacoes ?? []), ...pedida.pendentes] }
   const [primeira] = pedida.pendentes
   return { turnos: novos, partes, texto: `chama ${pedida.pendentes.length} ${primeira?.nome ?? 'invocado'} com ${nomeNaBatalha(personagem, cartao, 'a técnica')}` }
+}
+
+/**
+ * Transformações (M3, D4): o ataque do dono com a forma ligada chama um invocado da forma (a peça Invocação "a cada ataque"),
+ * na linha do ataque (o Desfazer dela tira a pendência). `null` = sem forma ligada, a forma não chama por ataque, ou cheio.
+ */
+export function chamarInvocadoPeloAtaque(
+  mesa: MesaDaBatalha,
+  turnos: TurnosDaCena,
+  dono: { personagem: Personagem; tokenId: string },
+  pedido: { autor: AutorDaAcao; linhaId: string },
+): { turnos: TurnosDaCena; partes: Reversao[] } | null {
+  const sistema = mesa.sistema()
+  const ligada = turnos.formas?.[dono.personagem.id]
+  if (sistema === null || ligada === undefined) return null
+  const cartao = formaDaFicha(dono.personagem, sistema, ligada.cartaoId)
+  const pendente = cartao === null ? null : pedirInvocadoDoAtaque({ personagem: dono.personagem, sistema, turnos, autor: pedido.autor, donoTokenId: dono.tokenId }, cartao, { pendente: novoIdDeInvocacao, linha: pedido.linhaId })
+  if (pendente === null) return null
+  return { turnos: { ...turnos, invocacoes: [...(turnos.invocacoes ?? []), pendente] }, partes: [{ tipo: 'invocacaoPedida', pendente }] }
 }
 
 /**

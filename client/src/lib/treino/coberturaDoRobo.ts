@@ -960,8 +960,17 @@ export const COBERTURA_DA_INVOCACAO = {
   comanda: pelaOpcao('invocacao'),
   /** O Colocar do robô já é a casa livre mais perto do dono (`casaParaOInvocado`): o "colado" de sempre na luta de teste. */
   nasce: pelaOpcao('invocacao'),
-  /** O motor tira o invocado no começo da vez do dono (N vezes) e quando a técnica mantida para (enquanto ligada). */
+  /**
+   * O motor tira o invocado no começo da vez do dono (N vezes) e quando a técnica mantida para (enquanto ligada). M3 (D4):
+   * "enquanto a forma" sai quando a forma desliga (`desligarAForma` tira todos; `tempoDoInvocadoAcabou` é a rede de segurança).
+   */
   dura: MOTOR,
+  /**
+   * Transformações (M3, D4): cada ataque do dono com a forma ligada chama um (até o máximo); o motor cria a pendência no golpe
+   * (`chamarInvocadoPeloAtaque`) e o robô a põe no mapa pela opção `formas` (só as "enquanto a forma"); a mesa do treino só
+   * cria invocado com a opção `invocacao`. O caso: roboDasTransformacoes.test.ts (e), A Caçada com 3 Lobos.
+   */
+  porAtaque: pelaOpcao('invocacao'),
 } satisfies Record<Exclude<keyof PecaInvocacao, 'tipo'>, Cobertura>
 
 /** As respostas ao "Marcar o alvo?" (`COMO_MARCA`), na ordem em que o robô tenta (`RESPOSTAS_DA_MARCA` em robo.ts). */

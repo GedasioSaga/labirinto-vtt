@@ -1,6 +1,6 @@
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 import { GRADE_MEDIA } from '../arena/grade'
-import { chaveDaVez, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
+import { chaveDaVez, type InvocacaoPendente, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -219,9 +219,9 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   const golpesNaVez = (chave: string): number => (golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0)
 
   /** L2: o "Colocar" do robô: cada pendência nasce na casa livre mais perto do dono; devolve quantas nasceram. */
-  const colocarPendentes = (): number => {
+  const colocarPendentes = (so: (pendente: InvocacaoPendente) => boolean = () => true): number => {
     let postos = 0
-    for (const pendente of cenaDeAgora().turnos.invocacoes ?? []) {
+    for (const pendente of (cenaDeAgora().turnos.invocacoes ?? []).filter(so)) {
       const grade = soOsDoisLados(mesa.vagas()) ? GRADE_DO_TREINO : GRADE_MEDIA
       const casa = casaParaOInvocado(mesa.tokens(), pendente.donoTokenId, grade)
       if (casa !== null && loja.getState().colocarInvocado(CENA_DO_TREINO, pendente.id, pontoDaCasaDoTreino(casa)) !== null) postos += 1
@@ -378,6 +378,9 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     const andou = jogada.andar === undefined ? null : andarNaMesa(jogada.andar)
     if (andou !== null) return andou
     const chave = chaveDaVez(jogada.esperado.rodada, jogada.esperado.cartaId)
+    // Transformações (M3, D4): os invocados que o ataque da forma chamou ("enquanto a forma") nascem já, pela opção `formas`
+    // (quem chama é a forma, não o menu de invocação). Só eles: as outras pendências seguem como antes (os hashes não mudam).
+    if (opcoes.formas) colocarPendentes((pendente) => pendente.dura === 'forma')
     const dosInvocados = opcoes.invocacao ? invocadosNaVez(vista, jogada, chave) : null
     if (dosInvocados !== null) return dosInvocados
     for (const pedido of jogada.golpes) {

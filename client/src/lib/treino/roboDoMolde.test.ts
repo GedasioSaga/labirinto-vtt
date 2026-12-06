@@ -96,8 +96,8 @@ describe('o resto da Invocação (L2, §3.1): molde, técnicas, quem comanda, on
     expect(invocado).not.toBeNull()
     expect(invocado?.comanda).toBe('dono')
     const dura = invocado?.dura
-    expect(dura !== undefined && dura !== 'ligada' ? dura.vezes : null).toBe(2)
-    const desde = dura !== undefined && dura !== 'ligada' ? dura.desde : -1
+    expect(typeof dura === 'object' ? dura.vezes : null).toBe(2)
+    const desde = typeof dura === 'object' ? dura.desde : -1
     expect(rodadaDaSaida).toBe(desde + 2)
     // O nome ganha número no mapa ("Reflexo 1"); a linha da saída é a do motor, com Desfazer.
     expect(luta.cena().registro.some((linha) => /^Kael: acabou o tempo da invocação · Reflexo 1 saiu do mapa$/.test(linha.texto))).toBe(true)

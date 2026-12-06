@@ -66,7 +66,7 @@ import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
 import { MESTRE, GASTO_ZERO, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, nomeDoBandoNa } from './cena'
-import { mexerNaFicha, reversaoDaFicha, semOsQueAcabaram, textoDosQueSairam, trocarFicha } from './naMesa'
+import { mexerNaFicha, reversaoDaFicha, semOsQueAcabaram, textoDosQueSairam, tirarDoMapa, trocarFicha } from './naMesa'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { efeitoDaFormaEmVolta } from './formaPeloGatilho'
 import type { NucleoDaBatalha } from './nucleo'
@@ -193,6 +193,15 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       delete formas[personagemId]
       novos = { ...novos, formas }
     }
+    // M3 (D4): os invocados "enquanto a forma" desta forma somem todos agora (o Desfazer da linha os devolve). Só os
+    // de `dura: 'forma'`: os outros saem pelas regras deles, como antes.
+    const daForma = (novos.invocados ?? []).filter((invocado) => invocado.donoPersonagemId === personagemId && invocado.cartaoId === cartaoId && invocado.dura === 'forma')
+    for (const invocado of daForma) {
+      const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
+      novos = tirado.turnos
+      partes.push(tirado.parte)
+    }
+    if (daForma.length > 0) nota = `${nota ?? ''}${textoDosQueSairam(daForma.map((invocado) => invocado.nome))}`
     const feito: { turnos: TurnosDaCena; partes: Reversao[]; nota?: string; efeitos?: EfeitoNovo[] } = { turnos: novos, partes }
     if (nota !== undefined) feito.nota = nota
     if (efeitosDaArea.length > 0) feito.efeitos = efeitosDaArea

@@ -77,7 +77,7 @@ import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { formasAntesDoDano } from '../../lib/batalha/passivas'
 import { formaPeloNome } from '../../lib/batalha/transformacao'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { ligarFormaPeloGatilho } from './formaPeloGatilho'
+import { chamarInvocadoPeloAtaque, ligarFormaPeloGatilho } from './formaPeloGatilho'
 import { saidasNoToken } from './saidasNoToken'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
@@ -1558,6 +1558,14 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const lembrados = lembrarDepoisDoDano(novos)
     partes.push(...partesDosLembretes(lembrados))
     novos = lembrados.turnos
+    // Transformações (M3, D4): o ataque do dono com a forma ligada chama um invocado dela (até o máximo), nesta linha. O texto
+    // não leva nota: a reação reescreve o texto do golpe; a pendência do Colocar é o que o mestre vê.
+    const fichaDeQuemAtaca = golpe === null || carta.personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === carta.personagemId)
+    const doAtaque = fichaDeQuemAtaca === undefined ? null : chamarInvocadoPeloAtaque(mesa, novos, { personagem: fichaDeQuemAtaca, tokenId: carta.tokenId }, { autor, linhaId })
+    if (doAtaque !== null) {
+      partes.push(...doAtaque.partes)
+      novos = doAtaque.turnos
+    }
     const nomeDoToken = nomeDoTokenNa(turnos, personagens)
     const quemAge = nomeDoToken(carta.tokenId)
     let texto: string

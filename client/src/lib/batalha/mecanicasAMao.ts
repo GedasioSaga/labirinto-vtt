@@ -551,6 +551,8 @@ export interface InvocacaoAMao {
   nasce?: 'colado'
   /** L2: N vezes do dono, ou enquanto a técnica estiver ligada. */
   dura?: DuracaoDoInvocado
+  /** M3 (D4): cada ataque do dono com a forma ligada chama um (não nasce ao usar). */
+  porAtaque?: true
 }
 
 /**

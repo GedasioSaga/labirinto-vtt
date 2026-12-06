@@ -58,6 +58,7 @@ type ChaveOpcional =
   | 'comanda'
   | 'nasce'
   | 'dura'
+  | 'porAtaque'
 
 /** A peça sem a chave opcional. */
 function sem(peca: PecaInvocacao, ...chaves: readonly ChaveOpcional[]): PecaInvocacao {
@@ -301,16 +302,25 @@ const ONDE_NASCE = [
   { valor: 'colado', rotulo: 'colado no dono' },
 ] as const satisfies readonly { valor: OndeNasce; rotulo: string }[]
 
-type ModoDaDuracao = 'fim' | 'vezes' | 'ligada'
+type ModoDaDuracao = 'fim' | 'vezes' | 'ligada' | 'forma'
 const MODOS_DA_DURACAO = [
   { valor: 'fim', rotulo: 'até o fim da batalha' },
   { valor: 'vezes', rotulo: 'N vezes do dono' },
   { valor: 'ligada', rotulo: 'enquanto a técnica estiver ligada' },
+  // M3 (D4): só com a peça Transformação na mesma mecânica (o portão do uso diz o motivo).
+  { valor: 'forma', rotulo: 'enquanto a forma estiver ligada' },
 ] as const satisfies readonly { valor: ModoDaDuracao; rotulo: string }[]
 
 function modoDaDuracao(dura: DuracaoDoInvocado | undefined): ModoDaDuracao {
   if (dura === undefined) return 'fim'
-  return dura === 'ligada' ? 'ligada' : 'vezes'
+  return dura === 'ligada' || dura === 'forma' ? dura : 'vezes'
+}
+
+/** M3 (D4): troca a duração; o "a cada ataque" só fica com o "enquanto a forma". */
+function comADuracao(peca: PecaInvocacao, modo: ModoDaDuracao): PecaInvocacao {
+  const semPorAtaque = modo === 'forma' ? peca : sem(peca, 'porAtaque')
+  if (modo === 'fim') return sem(semPorAtaque, 'dura')
+  return modo === 'vezes' ? { ...semPorAtaque, dura: { vezes: 3 } } : { ...semPorAtaque, dura: modo }
 }
 
 /** "Dura [até o fim, N vezes do dono, ou enquanto ligada] · ou até a vida acabar · [ ] some quando o dono cai" (§3.1, frase 5). */
@@ -319,14 +329,20 @@ function FraseDeQuantoDura({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (p
   return (
     <Frase>
       <Texto>Dura</Texto>
-      <Segmentos<ModoDaDuracao> rotulo="Quanto dura" valor={modoDaDuracao(dura)} opcoes={MODOS_DA_DURACAO} onChange={(novo) => aoMudar(novo === 'fim' ? sem(peca, 'dura') : novo === 'ligada' ? { ...peca, dura: 'ligada' } : { ...peca, dura: { vezes: 3 } })} />
-      {dura !== undefined && dura !== 'ligada' && (
+      <Segmentos<ModoDaDuracao> rotulo="Quanto dura" valor={modoDaDuracao(dura)} opcoes={MODOS_DA_DURACAO} onChange={(novo) => aoMudar(comADuracao(peca, novo))} />
+      {dura !== undefined && dura !== 'ligada' && dura !== 'forma' && (
         <>
           <Numero rotulo="Quantas vezes do dono" valor={dura.vezes} minimo={1} maximo={VEZES_DO_INVOCADO_MAX} onChange={(vezes) => aoMudar({ ...peca, dura: { vezes } })} />
           <Texto>{dura.vezes === 1 ? 'vez do dono depois da vez em que nasceu' : 'vezes do dono depois da vez em que nasceu'}</Texto>
         </>
       )}
       {dura === 'ligada' && <Texto>(só na técnica "Ligar e manter": sai quando ela para)</Texto>}
+      {dura === 'forma' && (
+        <>
+          <Texto>(só com a peça Transformação: todos somem quando a forma acaba)</Texto>
+          <Caixa rotulo="chama um a cada ataque com a forma ligada (até o máximo)" marcado={peca.porAtaque === true} onChange={(marcado) => aoMudar(marcado ? { ...peca, porAtaque: true } : sem(peca, 'porAtaque'))} />
+        </>
+      )}
       <Texto>· ou até a vida acabar ·</Texto>
       <Caixa rotulo="some quando o dono cai" marcado={peca.someComODono === true} onChange={(some) => aoMudar(some ? { ...peca, someComODono: true } : sem(peca, 'someComODono'))} />
     </Frase>

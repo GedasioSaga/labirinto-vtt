@@ -9,6 +9,8 @@
  * M1 (b) D12: a forma travada com custo por vez que tiraria o SP do golpe: o robô Esperto não a desfaz (o motor recusaria).
  * M2 (c) D5: sem SP para a Parte 3, a forma com "desce e cobra" fica na Parte 2 e paga o custo dela na mesma vez.
  * M2 (d): a técnica trancada pela forma (B3 com "não") não sai da vez do robô enquanto a forma está ligada.
+ * M3 (e) D4: A Caçada (2 vezes, ataca 2 vezes por vez) com o Lobo "enquanto a forma", um a cada ataque: o robô chama 3 Lobos
+ *        no máximo, e todos somem quando a forma acaba.
  * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
  *        acaba a forma.
  */
@@ -17,7 +19,7 @@ import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCart
 import { comATecnicaTrancada } from '../../components/batalha/editor/pecas/ligacoes'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
-import { PECA_DE_PARTIDA, type PecaTransformacao } from '../batalha/mecanica/pecas'
+import { PECA_DE_PARTIDA, type PecaInvocacao, type PecaTransformacao } from '../batalha/mecanica/pecas'
 import { comAs, comDano, formaMontada, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -111,4 +113,26 @@ describe('Transformações na luta de teste', () => {
     andarAte(luta, () => textos(luta).some((texto) => texto.includes('acabou (o Escudo da forma zerou)')))
     expect(textos(luta).filter((texto) => texto.includes('Resiliente de Kael acabou (o Escudo da forma zerou)'))).toHaveLength(1)
   })
+
+  it('M3 (e) D4: na Caçada cada ataque chama um Lobo, no máximo 3 ao mesmo tempo, e todos somem quando a forma acaba', () => {
+    const base = lutador('Alexei', 900, 200)
+    const mecanica = mecanicaDoModeloNovo('aCacadaComeca', SISTEMA_DO_LABORATORIO)
+    const forma: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 2, acoes: 1, mods: [], naoErra: false, fadiga: false }
+    const lobo: PecaInvocacao = { ...PECA_DE_PARTIDA.invocacao, nome: 'Lobo', vida: 40, dano: 20, casas: 3, max: 3, dura: 'forma', porAtaque: true }
+    const cacada = cartaoComAMecanica(novoCartao('A Caçada'), { ...mecanica, uso: 'manter', acao: 'livre', custos: [], limite: {}, pecas: [forma, lobo] }, 'mestre', { personagem: base, sistema: SISTEMA_DO_LABORATORIO })
+    if (cacada === null) throw new Error('o editor recusou A Caçada')
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAForma(base, cacada), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, invocacao: true } })
+    const alexei = (): string | undefined => luta.cena().turnos.cartas.find((carta) => carta.nome === 'Alexei')?.personagemId ?? undefined
+    const lobos = (): number => (luta.cena().turnos.invocados ?? []).filter((invocado) => invocado.nome.startsWith('Lobo')).length
+    const ligada = (): boolean => { const id = alexei(); return id !== undefined && luta.cena().turnos.formas?.[id] !== undefined }
+    let maximo = 0
+    let ligou = false
+    andarAte(luta, () => {
+      maximo = Math.max(maximo, lobos())
+      ligou = ligou || ligada()
+      return ligou && !ligada()
+    })
+    expect([ligou, maximo, lobos()]).toEqual([true, 3, 0])
+  })
 })
+
