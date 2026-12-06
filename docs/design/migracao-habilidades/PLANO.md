@@ -81,7 +81,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Etapa | O que faz | Estado |
 |---|---|---|
 | Plano | levantamento, desenho das peças, provador e montador | feito: 41 técnicas e 10 armas lidas; 12 peças novas; 1 carta provada |
-| Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | a fazer |
+| Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | feito (`9b508e49d`): 3 peças, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 6 testes do repo e 1 jornada só de cliques, todos vistos vermelhos; 3 tsc exit 0; guarda intocado (P1-P3 no §6) |
 | Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | a fazer |
 | Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | a fazer |
 | Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
@@ -105,6 +105,14 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   'comReacao'` (-> `disputa.quando: 'acerto'`; `semReacao` só no primeiro); na resistência: `seFalhar?: 'dobraDebuffs'`
   (-> `seQuemUsaVence.dobraOsDebuffs`). Ausente = o teste no uso, sem reação, como hoje.
 - **P3 Sem alvo** (2). `alvo.semAlvo?: true` (-> `semAlvo`): a mira abre sem ninguém e aceita lançar.
+  Feito (decisões do Claude): o veto procura a resposta pelo CARTÃO (`motivoDaRespostaVetada`, `perguntasComAsFormas`), a
+  disputa no acerto também (`stores/batalha/selos.ts`), e o dano da montada lê a fórmula da resposta (`danoDasPecas`, o host em
+  `comODanoDasPecas`, o robô em `danoNoAlvo`): antes, os três viam só a tabela (R2). O teste no acerto decide só a condição
+  (o dano já pegou): a leitura recusa "não gasta", "metade" e "dobra os debuffs" com ele. O sem alvo: só no alvo escolhido,
+  sem teste rolado nem caído (o alcance mede quem for marcado); no balanceador é do motor (o host aceita pedido sem alvos) e o
+  robô a usa como as outras. O motivo do veto da peça é genérico ("Com a forma ligada não dá para responder ..."): a linha não
+  sabe o nome da forma. Pendente (dono: etapa P4-P6): a técnica sem alvo e sem dano (subir a Parte) só ganha papel no robô
+  com a P4.
 - **P4 Sobe a Parte da forma** (1). Efeito sem número (-> `sobeDeParte`): usar liga a Parte seguinte do grupo da forma.
 - **P5 Selo pelas respostas** (2). Peça nova: nome, natureza, turnos perguntados (número, mínimo e
   máximo), atributo perguntado (a lista de atributos que entram) e a fórmula do quanto, `soNosAliados?`, `reforcaOAtacar?`
