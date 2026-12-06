@@ -231,6 +231,8 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   const daVez = soReacao ? 'Só no lugar da reação a técnica não roda na vez.' : null
   const cheioOu = (outro: string | null): string | null => outro ?? semEspaco(cheio, EFEITOS_MAX)
   const umEmQuemUsa = selos.some(({ selo }) => selo.em === 'quemUsa') ? 'Já há um selo em quem usa.' : null
+  // P9: o selo com dreno no fim da vez fica sozinho na técnica (a leitura recusa o 2º: o motor drenaria uma vez por selo).
+  const seloComDreno = selos.some(({ selo }) => selo.drenoNoFimDaVez !== undefined) ? 'O selo com dreno no fim da vez fica sozinho na técnica: com dois, drenaria duas vezes.' : null
   const emQuemPode = soReacao ? (['atacante'] as const) : tambemReacao ? (['alvo', 'quemUsa', 'atacante'] as const) : (['alvo', 'quemUsa'] as const)
   const seloNovo = (): SeloDaPeca => (soReacao ? { tipo: 'selo', nome: 'Marcado', duracao: 1, natureza: 'debuff', em: 'atacante' } : { tipo: 'selo', nome: ajuda ? 'Fortalecido' : 'Atordoado', duracao: 1, natureza: ajuda ? 'buff' : 'debuff' })
   const nomesQueTira = tira !== undefined && typeof tira.quais === 'object' ? tira.quais.nomes : null
@@ -273,8 +275,8 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       <button
         type="button"
         className="lb-btn lb-btn--compact lb-mec__mais"
-        disabled={selos.length >= SELOS_NO_GOLPE_MAX || cheio}
-        title={selos.length >= SELOS_NO_GOLPE_MAX ? `Até ${SELOS_NO_GOLPE_MAX} selos no mesmo golpe` : cheio ? `Já tem ${EFEITOS_MAX} efeitos` : undefined}
+        disabled={selos.length >= SELOS_NO_GOLPE_MAX || cheio || seloComDreno !== null}
+        title={selos.length >= SELOS_NO_GOLPE_MAX ? `Até ${SELOS_NO_GOLPE_MAX} selos no mesmo golpe` : cheio ? `Já tem ${EFEITOS_MAX} efeitos` : (seloComDreno ?? undefined)}
         onClick={() => trocarEfeitos([...efeitos, seloNovo()])}
       >
         {soReacao ? '+ Selo em quem atacou' : selos.length === 0 ? (ajuda ? '+ Dá um selo' : '+ Se acertar, deixa um selo') : '+ Outro selo'}
@@ -398,11 +400,12 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', sim ? foraDaVezDePartida(noAliado) : null)}
       />
       {fora !== undefined && <PecasDoForaDaVez fora={fora} noAliado={noAliado} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', novo)} />}
-      {/* Migração das habilidades (P4): a técnica da Parte da forma que liga a Parte seguinte (sem dano nem outro efeito: a leitura confere). */}
+      {/* Migração das habilidades (P4): a técnica da Parte da forma que liga a Parte seguinte (sem dano nem outro efeito, como a
+          leitura confere em `conferirEfeitos`: a caixa apaga com o motivo em vez de o "não" vir só no Salvar). */}
       <Marcar
         rotulo="Sobe a Parte da forma: liga a Parte seguinte do grupo"
         marcado={efeitos.some((efeito) => efeito.tipo === 'sobeDeParte')}
-        bloqueio={efeitos.some((efeito) => efeito.tipo === 'sobeDeParte') ? null : cheioOu(soReacao || mecanica.uso === 'passiva' ? 'Só na técnica usada na vez.' : null)}
+        bloqueio={efeitos.some((efeito) => efeito.tipo === 'sobeDeParte') ? null : cheioOu(soReacao || mecanica.uso === 'passiva' ? 'Só na técnica usada na vez.' : mecanica.dano !== undefined ? 'Liga a Parte seguinte no lugar do golpe: tire o dano antes.' : efeitos.length > 0 ? 'Liga a Parte seguinte no lugar do golpe: não junta com outro efeito.' : null)}
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'sobeDeParte', sim ? { tipo: 'sobeDeParte' } : null)}
       />
       <div className="lb-mec__lembretes">
