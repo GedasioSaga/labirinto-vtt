@@ -39,7 +39,7 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 | M4b | MOTOR | O que sobrou do M4 (pendências 3, 14 e 15) | Aberta |
 | T1 | TELA | D9 cartão único (aba Transformações, ficha do jogador, site, lista Habilidades) | Feita (292c082bc, b169db656, f51ee6dd1). Ver "T1: o que entrou" |
 | T2 | TELA (+ editor depois do M4) | Editor da forma em 3 eixos; chip "da forma X" na Passiva gerada | Aberta |
-| D | dados | D11: as 10 formas montadas, "Gasta N SP por turno" sai do Requisito | Aberta |
+| D | dados | D11: as 10 formas montadas, "Gasta N SP por turno" sai do Requisito | Feita (06/12): as 10 formas gravadas no rpg.json da campanha, com backup, conferidas pela leitura do app. Ficam as pendências 16 a 19. Ver "D: o que entrou" |
 | Fechamento | todas | Auditoria item a item contra os 4 pedidos literais; hashes; pendências | Aberta |
 
 ## Decisões do Claude
@@ -84,6 +84,13 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 - T1: o chip do atributo que a forma multiplica (D2) mostra "×1,2", como no protótipo; antes mostraria "+0".
 - T1: nenhuma linha nova no balanceador, porque a T1 só mexe na tela e não cria mecânica. Nada muda na LAN: o jogador e o site do Lobby desenham o mesmo `CartaoLido` (PlayerFicha usa a ficha do sistema, que no One Piece é FichaDePersonagem; o TelaFicha do site usa PlayerFicha). A FichaDBT (sistema DBT) tem cartões próprios e ficou fora.
 - T1: nenhum diagrama muda (só a tela do cartão).
+- D: a montagem segue o Salvar do editor do mestre, peça por peça: `formaNova` dá a base, depois `cartaoComAMecanica`, `cartaoComTextoGerado` e `comOCartaoGravado`. O texto de antes vai para o extra "Texto de antes", como no Montar, e o Desmontar o devolve. Nenhum JSON foi escrito à mão.
+- D: a versão gravada é a que `guardarMecanica` escolhe, ou seja, a menor que a mecânica pede. As formas com chave nova ficam na 15 (multiplica, `escudoDe`, `semRecurso`, invocação presa à forma). As duas do Jimboy não usam chave nova e ficam na 5, então o app de antes também as lê. A conferência aceita versão até 15.
+- D: do Requisito sai só o "Gasta N SP por turno" (D10). O resto do texto do dono fica como estava: na Parte 1, a nota de que ela não gasta; na Ignição, os usos e a tranca; na Resiliente, que ela dura enquanto houver resistência. Os números deles já estão nas peças.
+- D: os modificadores 0 da Parte 3 da Ryoko (cinco atributos com +0) não viram peça, porque não fazem nada. Os outros números ficaram iguais aos de antes, e a conferência comparou um por um.
+- D: nenhuma forma da mesa tem Fadiga, porque nenhum texto fala dela. A Caçada Começa tem Overload, não erra, dura 5 vezes, dá +1 ação e custa 200 SP ao usar, como diz a ficha. O Lobo dela tem 40 de vida, 20 de dano, anda 3, no máximo 3, enquanto a forma durar e um por ataque.
+- D: as três Partes da Ryoko levam "desce e cobra". A Parte 1 não custa nada, então nela a opção não tem efeito, mas o grupo fica igual. As do Jimboy ficam sem a opção (o plano não pediu): descem uma Parte sem cobrar, como antes.
+- D: o `fichasNoAcervo` deste rpg.json só guarda onde cada ficha mora, não guarda cópia de ficha. Nenhum dos 5 jogadores está nele, então não havia segunda cópia para igualar.
 
 ## T1: o que entrou
 
@@ -154,6 +161,35 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
   - robô (d): `TypeError: comATecnicaTrancada is not a function` (o motor já lia o B3 com "não"; o caso guarda que o robô o respeita: sem a tranca ele usa o Corte, com a tranca não).
   - jornada: com o `onPor` da lista "Tranca enquanto dura" gravando `false` à mão, `getByRole('button', { name: 'Destrancar Patada' })`: `element(s) not found`.
 
+## D: o que entrou
+
+- **Onde**: só o `rpg.json` da pasta da campanha, em `%APPDATA%/com.labirinto.app/pastas/<pasta>/`. Nenhum arquivo do repo mudou, além deste PLANO.
+- **Backup** (o app estava fechado, conferido por processo antes de gravar): `rpg.json.antes-transformacoes-20261206`, ao lado do original, e `tmp/backup-appdata-transformacoes-20261206/rpg.json`. Os dois têm 303.606 bytes e o mesmo SHA-256 do original (`4094A14C2D1726A5...`).
+- **Script**, fora do git: `tmp/transformacoes/montar-formas.ts` (montar e conferir) e `tmp/transformacoes/luta-da-mesa.ts` (lutas), empacotados com o esbuild do repo e rodados com o node.
+- **O que foi montado**:
+  - **Alexei**, A Caçada Começa: Overload com o Lobo preso à forma.
+  - **Jimboy**, Híbrido e Full: grupo, custo por vez de 5 e 10 SP, e o Full anda +2. As técnicas de dentro continuam nas formas.
+  - **Ryoko**, Partes 1 a 3: grupo, custo por vez de 0, 10 e 20 SP, e "desce e cobra". Sopro do Dragão e Fúria do Dragão viraram uma cópia só na aba Habilidades, com o "Um destes" das 3 Partes. A Grande Fissura ficou nas Partes (pendência 17).
+  - **Siegfried e Vagn**, Ignição: Livre, 2 usos, +1 ação, Agilidade ×1,2 e +2 de deslocamento.
+  - **Siegfried e Vagn**, Resiliente: Livre, -20% de dano recebido, deslocamento máx 6, Escudo igual à Resistência e acaba quando o Escudo zera.
+  - Ficaram iguais: o Pistoleiro (Hector), Guilherme e May.
+- **Prova, com o arquivo gravado relido pela leitura do app** (`rpgDoArquivo`):
+  - `IDA-E-VOLTA: igual byte a byte`: o app lê e regrava o arquivo novo sem mudar nada.
+  - `CONFERIDO: tudo certo` em todas as 10 formas:
+    - a mecânica é lida;
+    - a versão é no máximo 15;
+    - o texto gerado, refeito do zero, dá o mesmo cartão;
+    - os modificadores diferentes de 0 são os de antes (na Ignição, `vezes 120`);
+    - o Requisito não tem mais o "Gasta";
+    - o `custoPorTurno` dá 5, 10, 10 e 20 SP nas formas com custo;
+    - as técnicas da Ryoko valem nas 3 Partes (`valeNoGrupo`) e só ganharam o Requisito.
+  - As outras 15 fichas são iguais ao backup. Nos 5 donos, nada fora das abas mexidas mudou.
+- **Lutas de teste** (lib/treino, opção `formas` e `invocacao`, sem mapa, sementes 7, 11 e 23; nada gravado, nenhum hash):
+  - **Ryoko x Alexei**: a Ryoko sobe Parte 1, 2 e 3 e paga 10 e 20 SP por vez. O Alexei nunca liga a Caçada (pendência 16).
+  - **Alexei com 250 de SP só na memória x Ryoko**: a Caçada liga e dá "+1 ação". Os Lobos vêm um por ataque, e o total chega a 4 (1 do Chamado do Lobo, que é outra técnica, mais 3 da forma). Ao acabar, "A Caçada Começa acabou · Lobo 1, Lobo 4, Lobo 3 saíram do mapa" (só os 3 da forma). A Ryoko, sem SP na Parte 3, "volta para Forma Hibrida(Parte 1)".
+  - **Jimboy x Vagn**: o Vagn liga a Ignição ("+1 ação a mais por vez"). O Jimboy paga 10 SP no Full, desce para o Híbrido sem SP e depois sai da forma.
+  - **Siegfried x Ryoko**: o Siegfried liga a Ignição.
+
 ## Pendências (com dono)
 
 1. **D1, "também o máximo de HP e SP"** (dono: M2b; era do M2). O `ModDoSelo` não alcança o máximo do recurso: o máximo vem só da ficha (`maximoComposto`), e os selos não entram nele. Falta o alvo do máximo na leitura da batalha (e conferir a barra de vida no recorte do jogador), o corte do atual acima do novo máximo, e então a caixa no editor. A leitura e a gravação do campo já estão na 15, então o M2 não precisa de versão nova.
@@ -171,7 +207,11 @@ Pronto = as 10 formas dos jogadores montadas e funcionando na batalha (host e jo
 14. **Jornada só de cliques da aura pela LAN** (dono: M4b): `e2e/lab-transformacao-aura.spec.ts`. O mestre liga a forma com aura, a jogadora na segunda janela vê a aura, ele desfaz e volta a de antes. Vista vermelha, até 4 prints. A aura é pintada no Pixi; o sinal que aparece no DOM do jogador é o menu "Aura" da própria ficha (`auraQueOJogadorLiga`), que só aparece quando o token do recorte tem aura. Não rodei: o orçamento de passos do M4 acabou. A aura no recorte está provada pelo teste do host (`transformacao.m4.test.ts`, 2º caso).
 15. **Menu "Aura" do jogador com a aura da forma** (dono: M4b, junto da 14). Com a forma ligada, o recorte leva a aura dela, e o menu da ficha do jogador passa a mostrar essa aura. O liga/desliga dele muda só a aura gravada no token, e a da forma continua acesa. Falta decidir pelo recomendado (sugestão: o recorte marca a aura que vem da forma e o menu some enquanto ela vale) e provar por cliques. Também falta ver, por cliques, a tela do jogador descontrolado: os botões dele são recusados pelo host com o motivo do `podeAgir`, mas a faixa "o mestre comanda" do Encantar ainda não aparece.
 6. **Cópia única com Parte nova** (dono: M2b): quando entra uma Parte nova no grupo, o "Um destes" das técnicas do grupo não é refeito sozinho no Salvar (`listaDaFicha.ts`). Hoje a caixa "valem em todos os níveis" aparece desmarcada (`valeNoGrupo` pede todas as Partes) e marcar de novo refaz; falta o Salvar refazer sem o dono lembrar.
-4. **Coluna de rótulo fixa sem medida automática** (dono: Fechamento). A jornada da T1 prova o texto da técnica e da forma começando no mesmo x e o quadro MECÂNICA; a coluna fixa só aparece no print, porque nenhuma ficha do laboratório tem dois cartões com linhas "Rótulo: valor" (as técnicas montadas trocam o texto pelo quadro). Quando a etapa D montar as formas da mesa, conferir numa ficha real com técnica de texto e forma lado a lado.
+4. **Coluna de rótulo fixa sem medida automática** (dono: Fechamento). A jornada da T1 prova o texto da técnica e da forma começando no mesmo x e o quadro MECÂNICA; a coluna fixa só aparece no print, porque nenhuma ficha do laboratório tem dois cartões com linhas "Rótulo: valor" (as técnicas montadas trocam o texto pelo quadro). Quando a etapa D montar as formas da mesa, conferir numa ficha real com técnica de texto e forma lado a lado. A D montou (06/12): o Siegfried, por exemplo, tem técnicas de texto e as duas formas montadas.
+16. **A Caçada Começa custa mais SP do que o Alexei tem** (dono: Fechamento, que avisa o dono do jogo; é dado da ficha, e o Claude não decide). A forma custa 200 SP ao usar, como diz a ficha, e o SP máximo do Alexei é 120. Assim ela nunca liga: nas lutas de teste com a ficha real, o robô não a usou nenhuma vez. Com 250 de SP só na memória, ela funciona. O dono escolhe se o custo é outro ou se o SP sobe; muda no editor, e o resto da forma fica.
+17. **Grande Fissura da Ryoko com 3 cópias diferentes** (dono: o dono do jogo no editor; o Fechamento lembra). A cópia da Parte 1 tem o campo Ação e um extra que as das Partes 2 e 3 não têm. Por isso as três ficaram como estavam, dentro de cada Parte, e funcionam como antes: valem com a Parte ligada. Quando o dono escolher a cópia que vale, essa vai para Habilidades, e a caixa "As mesmas técnicas valem em todos os níveis do grupo" grava o "Um destes".
+18. **A Ignição tranca o "Controle do Fogo"** (dono: o dono do jogo no editor; o Fechamento lembra). Nem o Siegfried nem o Vagn têm uma técnica com esse nome, então não há o que pôr em "Tranca enquanto dura". O Requisito continua dizendo isso em texto. Quando a técnica existir, basta marcá-la na lista da forma.
+19. **1º dano do Lobo da Caçada igual à Percepção** (dono: M3b, pendência 7, mais uma etapa de dados depois). Hoje o Lobo dá 20 desde o 1º golpe. Quando o `primeiroDano` existir no motor, o rpg.json precisa de mais uma passada, com backup e o app fechado, para pôr o 1º dano no Lobo da Caçada.
 5. **Ficha do jogador na LAN e do site do Lobby não abertas no navegador** (dono: Fechamento). É o mesmo `CartaoLido` da ficha do mestre (vista na jornada), mas a T1 não abriu as duas telas.
 
 ## O que a T2 precisa saber dos controles novos (M4)
