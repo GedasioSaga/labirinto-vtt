@@ -724,6 +724,11 @@ export interface PecaInvocacao {
    * ligada chama um (até o `max`), em vez de nascer ao usar. Ausente = nasce ao usar, como antes.
    */
   porAtaque?: true
+  /**
+   * Transformações (M3b, D4, mecânica 15): o dano do 1º golpe de cada um (o Lobo da Caçada: a Percepção de quem invoca);
+   * depois dele, o `dano`. Ausente = o `dano` desde o 1º golpe, como antes.
+   */
+  primeiroDano?: NumeroDaInvocacao
 }
 
 /** L3 (o Devolve combinável): de que parte sai o que volta: o golpe inteiro, o que quem reage tomou, ou o que a defesa segurou. */
@@ -1738,6 +1743,8 @@ function comoAgeEQuantoDura(peca: Cru, onde: string): Partial<PecaInvocacao> {
     if (peca.porAtaque !== true) torta(`${onde} (a cada ataque) só aceita "sim"`)
     lidas.porAtaque = true
   }
+  // M3b (D4): o dano do 1º golpe (o mesmo teto do dano).
+  if (peca.primeiroDano !== undefined) lidas.primeiroDano = numeroDaInvocacao(peca.primeiroDano, 0, 300, `${onde} (dano do 1º golpe)`)
   return lidas
 }
 
@@ -1762,6 +1769,7 @@ const CHAVES_DA_INVOCACAO_V8 = [
   'nasce',
   'dura',
   'porAtaque',
+  'primeiroDano',
 ] as const satisfies readonly (keyof PecaInvocacao)[]
 /** As chaves que a peça Invocação aceita. */
 export const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]

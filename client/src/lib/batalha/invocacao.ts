@@ -103,6 +103,8 @@ export interface OpcaoDaInvocacao {
   nasce?: 'colado'
   /** L2: N vezes do dono, ou enquanto a técnica estiver ligada. */
   dura?: DuracaoDoInvocado
+  /** M3b (D4): o dano do 1º golpe de cada um, já lido na ficha de quem invoca (só a comum); depois, o dano dos `numeros`. */
+  primeiroDano?: number
 }
 
 /**
@@ -291,6 +293,12 @@ export function previaDaInvocacao(peca: PecaInvocacao, ficha: FichaDeQuemInvoca)
 }
 
 /** L2: os números da peça na ficha, no teto do motor (a fórmula alta demais não some: fica no teto). */
+/** M3b (D4): o dano do 1º golpe na ficha de quem invoca, no teto do dano; sem o campo (ou a fórmula sem ficha), nada. */
+function primeiroDanoNaFicha(numero: NumeroDaInvocacao | undefined, ficha: FichaDeQuemInvoca | undefined): { primeiroDano?: number } {
+  const lido = numero === undefined ? null : numeroNaFicha(numero, ficha)
+  return lido === null ? {} : { primeiroDano: Math.min(DANO_MAX, Math.max(0, lido)) }
+}
+
 function numerosNaFicha(vida: NumeroDaInvocacao, dano: NumeroDaInvocacao, casas: number, ficha: FichaDeQuemInvoca | undefined): NumerosDoInvocado | null {
   const hp = numeroNaFicha(vida, ficha)
   const golpe = numeroNaFicha(dano, ficha)
@@ -361,6 +369,7 @@ function leituraDaPeca(cartao: CartaoDaFicha, peca: InvocacaoAMao, ficha: FichaD
     ...ladoMaiorQueUm(peca.tamanho),
     ...(peca.imagem === undefined ? {} : { imagem: peca.imagem }),
     ...doBando,
+    ...primeiroDanoNaFicha(peca.primeiroDano, ficha),
   }
   const opcoes: OpcaoDaInvocacao[] = [comum]
   const { ultra } = peca
@@ -700,6 +709,7 @@ function pendenteDaOpcao(de: { linha: string; rodada: number; autor: AutorDaAcao
     ...(opcao.tecnicas === undefined ? {} : { tecnicas: opcao.tecnicas }),
     ...(opcao.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
     ...(opcao.dura === undefined ? {} : { dura: opcao.dura }),
+    ...(opcao.primeiroDano === undefined ? {} : { primeiroDano: opcao.primeiroDano }),
   }
 }
 
@@ -828,6 +838,8 @@ export function invocadoDaPendencia(
     ...(pendente.someComODono === true ? { someComODono: true as const } : {}),
     ...(pendente.tiraComuns === false ? { tiraComuns: false as const } : {}),
     ...(pendente.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
+    // M3b (D4): nasce com o Golpe no 1º dano; o 1º golpe troca para o `dano` e marca `jaBateu`.
+    ...(pendente.primeiroDano === undefined ? {} : { jaBateu: false }),
     // "N vezes do dono" conta da rodada em que ele entrou no mapa (o Colocar), não da do pedido.
     ...(dura === undefined ? {} : { dura: dura === 'ligada' || dura === 'forma' ? dura : { vezes: dura.vezes, desde: feito.rodada, desdeAVez: feito.vezesDoDono } }),
   }

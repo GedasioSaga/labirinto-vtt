@@ -25,6 +25,7 @@ import { valorDoRank } from '../../lib/ajusteDaFicha'
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { fichasDaMesa, nomeDoTokenNa, quemNaFicha, type EfeitoNovo } from './cena'
+import { comODanoDoGolpe, danoDoGolpe } from '../../lib/livros/combate'
 import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './naMesa'
 import { saidasNoToken } from './saidasNoToken'
 import { pedidoComACondicao } from './selos'
@@ -163,6 +164,23 @@ export function chamarInvocadoPeloAtaque(
   const pendente = cartao === null ? null : pedirInvocadoDoAtaque({ personagem: dono.personagem, sistema, turnos, autor: pedido.autor, donoTokenId: dono.tokenId }, cartao, { pendente: novoIdDeInvocacao, linha: pedido.linhaId })
   if (pendente === null) return null
   return { turnos: { ...turnos, invocacoes: [...(turnos.invocacoes ?? []), pendente] }, partes: [{ tipo: 'invocacaoPedida', pendente }] }
+}
+
+/**
+ * Transformações (M3b, D4): o 1º golpe do invocado com `primeiroDano` (`jaBateu: false`) troca o Golpe da ficha temporária
+ * para o `dano` de depois e marca `jaBateu`, na linha do golpe (o Desfazer dela devolve os dois). `null` = quem golpeou
+ * não é invocado, não tem 1º dano, já bateu, ou a ficha não tem o Golpe.
+ */
+export function primeiroGolpeDoInvocado(mesa: MesaDaBatalha, turnos: TurnosDaCena, tokenId: string): { turnos: TurnosDaCena; partes: Reversao[] } | null {
+  const invocado = (turnos.invocados ?? []).find((candidato) => candidato.tokenId === tokenId)
+  if (invocado === undefined || invocado.jaBateu !== false) return null
+  const sistema = mesa.sistema()
+  const ficha = mesa.personagens().find((personagem) => personagem.id === invocado.personagemId)
+  const danoAntes = sistema === null || ficha === undefined ? null : danoDoGolpe(sistema, ficha)
+  if (sistema === null || danoAntes === null) return null
+  if (!mesa.ajustarPersonagem(invocado.personagemId, (atual) => comODanoDoGolpe(sistema, atual, invocado.dano) ?? atual)) return null
+  const invocados = (turnos.invocados ?? []).map((candidato) => (candidato.tokenId === tokenId ? { ...candidato, jaBateu: true } : candidato))
+  return { turnos: { ...turnos, invocados }, partes: [{ tipo: 'invocadoBateu', tokenId, personagemId: invocado.personagemId, danoAntes }] }
 }
 
 /**

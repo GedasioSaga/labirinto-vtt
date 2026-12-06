@@ -59,6 +59,7 @@ type ChaveOpcional =
   | 'nasce'
   | 'dura'
   | 'porAtaque'
+  | 'primeiroDano'
 
 /** A peça sem a chave opcional. */
 function sem(peca: PecaInvocacao, ...chaves: readonly ChaveOpcional[]): PecaInvocacao {
@@ -435,6 +436,16 @@ export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocac
         <Texto>{peca.casas === 0 ? 'casas (fica parado)' : peca.casas === 1 ? 'casa' : 'casas'} · ocupa</Texto>
         <Segmentos<'1' | '2' | '3'> rotulo="Tamanho do token" valor={tamanho} opcoes={TAMANHOS} onChange={(lado) => aoMudar(lado === '1' ? sem(peca, 'tamanho') : { ...peca, tamanho: lado === '3' ? 3 : 2 })} />
         {previa !== null && comFormula && ficha !== undefined && <Nota>{`Na ficha de ${ficha.personagem.nome}: ${textoDaPrevia(previa.comum)}`}</Nota>}
+      </Frase>
+      {/* M3b (D4): o dano do 1º golpe de cada um (o Lobo da Caçada: a Percepção de quem invoca); desligado = o de antes. */}
+      <Frase sub>
+        <Caixa rotulo="O 1º golpe de cada um dá outro dano" marcado={peca.primeiroDano !== undefined} onChange={(marcado) => aoMudar(marcado ? { ...peca, primeiroDano: peca.dano } : sem(peca, 'primeiroDano'))} />
+        {peca.primeiroDano !== undefined && (
+          <>
+            <NumeroOuFormula rotulo="Dano do 1º golpe" valor={peca.primeiroDano} minimo={0} maximo={300} partida={20} onChange={(primeiroDano) => aoMudar({ ...peca, primeiroDano })} />
+            <Texto>no 1º golpe; depois, o dano de cima</Texto>
+          </>
+        )}
       </Frase>
       <Frase>
         <Texto>Nascem</Texto>

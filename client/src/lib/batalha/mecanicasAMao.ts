@@ -560,6 +560,8 @@ export interface InvocacaoAMao {
   dura?: DuracaoDoInvocado
   /** M3 (D4): cada ataque do dono com a forma ligada chama um (não nasce ao usar). */
   porAtaque?: true
+  /** M3b (D4): o dano do 1º golpe de cada um; depois, o `dano`. */
+  primeiroDano?: NumeroDaInvocacao
 }
 
 /**

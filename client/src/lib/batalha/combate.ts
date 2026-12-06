@@ -370,6 +370,8 @@ export interface InvocacaoPendente {
   comanda?: 'dono'
   /** L2: quanto dura depois de entrar no mapa (ausente = até o fim). */
   dura?: DuracaoDoInvocado
+  /** M3b (D4): o dano do 1º golpe (o Golpe da ficha temporária nasce com ele); ausente = o `numeros.dano` sempre. */
+  primeiroDano?: number
 }
 
 /**
@@ -418,6 +420,11 @@ export interface InvocadoNaBatalha {
   comanda?: 'dono'
   /** L2: quanto dura (ausente = até o fim da batalha ou a vida acabar). */
   dura?: DuracaoNaBatalha
+  /**
+   * M3b (D4): o invocado com o dano do 1º golpe. `false` = o Golpe da ficha ainda está no 1º dano; `true` = já bateu, e o
+   * Golpe passou ao `dano`. Ausente = sem 1º dano (o de antes). O Desfazer da linha do 1º golpe volta a `false`.
+   */
+  jaBateu?: boolean
   /**
    * L6f (LAD, o Erguer): não é invocado, é a ficha de verdade erguida por um reviver com o "Luta por quem pôs" (o selo
    * `seloId`, marcado com `SeloDaBatalha.erguido`). Age na carta do bando de quem a ergueu; as cartas próprias saíram da

@@ -178,7 +178,8 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       const nome = nomeNumerado(turnos, pendente, nomeDaColocacao(pendente, ajuste.nome))
       // L2: com molde, a ficha do NPC do bestiário (ou a de quem invoca) com a vida da peça e as técnicas escolhidas.
       const molde = moldeDaPendencia(pendente, mesa.personagens())
-      const forca = { hp: numeros.hp, dano: numeros.dano }
+      // M3b (D4): o Golpe nasce no dano do 1º golpe (o `dano` de sempre vem depois dele, `primeiroGolpeDoInvocado`).
+      const forca = { hp: numeros.hp, dano: pendente.primeiroDano ?? numeros.dano }
       const personagem = molde === null ? fichaDoInvocado(sistema, nome, forca, pendente.donoPersonagemId, sceneKey) : fichaDoMolde(sistema, molde, nome, forca, ficaNoMolde(pendente.tecnicas), pendente.donoPersonagemId, sceneKey)
       // L2: o tamanho da peça (2x2, 3x3); a casa do clique é o canto de cima à esquerda, como no token de sempre.
       const token: Token = { id: crypto.randomUUID(), characterId: personagem.id, name: nome, x: onde.x, y: onde.y, size: pendente.tamanho ?? 1, image: null }

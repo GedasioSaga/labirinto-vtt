@@ -267,6 +267,12 @@ export type Reversao =
    */
   | { tipo: 'invocadoSaiu'; invocado: InvocadoNaBatalha; personagem: Personagem | null; token: Token | null }
   /**
+   * M3b (D4): o 1º golpe do invocado marcou `jaBateu` e trocou o Golpe da ficha temporária `personagemId`. O Desfazer volta
+   * `jaBateu` a `false` e o Golpe a `danoAntes` (o 1º dano); a ficha volta pela mesa (a store), porque a parte "ficha" só
+   * guarda números de recurso.
+   */
+  | { tipo: 'invocadoBateu'; tokenId: string; personagemId: string; danoAntes: number }
+  /**
    * Construtor C6: a forma pedida ficou esperando o mestre decidir os números.
    * Desfazer = a pendência sai (a ação, os usos e o Overload voltam pelas
    * outras partes da mesma linha). Se o mestre já decidiu, a linha da decisão
@@ -1156,6 +1162,11 @@ export function reverterTurnos(turnos: TurnosDaCena, reversao: Reversao): Turnos
     }
     case 'reacaoComTecnica':
       return semAReacaoComTecnica(turnos, reversao)
+    case 'invocadoBateu': {
+      const invocados = turnos.invocados ?? []
+      if (!invocados.some((invocado) => invocado.tokenId === reversao.tokenId && invocado.jaBateu === true)) return turnos
+      return { ...turnos, invocados: invocados.map((invocado) => (invocado.tokenId === reversao.tokenId ? { ...invocado, jaBateu: false } : invocado)) }
+    }
     case 'evolucao': {
       const atual = turnos.combate?.[reversao.personagemId]
       const depois = atual === undefined ? undefined : semEvoluida(atual, reversao.cartaoId)

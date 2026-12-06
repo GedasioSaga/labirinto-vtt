@@ -993,6 +993,12 @@ export const COBERTURA_DA_INVOCACAO = {
    * cria invocado com a opção `invocacao`. O caso: roboDasTransformacoes.test.ts (e), A Caçada com 3 Lobos.
    */
   porAtaque: pelaOpcao('invocacao'),
+  /**
+   * Transformações (M3b, D4): o Golpe da ficha temporária nasce no 1º dano (o Colocar do motor) e o 1º golpe dele o troca
+   * para o `dano` (`primeiroGolpeDoInvocado`, no fim do golpe). O robô do bando usa o Golpe da ficha, então o número muda
+   * sozinho; a mesa do treino só cria invocado com a opção `invocacao`. O caso: roboDasTransformacoes.test.ts (j).
+   */
+  primeiroDano: pelaOpcao('invocacao'),
 } satisfies Record<Exclude<keyof PecaInvocacao, 'tipo'>, Cobertura>
 
 /** As respostas ao "Marcar o alvo?" (`COMO_MARCA`), na ordem em que o robô tenta (`RESPOSTAS_DA_MARCA` em robo.ts). */

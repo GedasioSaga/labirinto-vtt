@@ -77,7 +77,7 @@ import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { formasAntesDoDano } from '../../lib/batalha/passivas'
 import { formaPeloNome } from '../../lib/batalha/transformacao'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { chamarInvocadoPeloAtaque, ligarFormaPeloGatilho } from './formaPeloGatilho'
+import { chamarInvocadoPeloAtaque, ligarFormaPeloGatilho, primeiroGolpeDoInvocado } from './formaPeloGatilho'
 import { saidasNoToken } from './saidasNoToken'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
@@ -1565,6 +1565,12 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (doAtaque !== null) {
       partes.push(...doAtaque.partes)
       novos = doAtaque.turnos
+    }
+    // M3b (D4): o 1º golpe do invocado com o "1º dano": o Golpe dele passa ao dano de depois, nesta linha.
+    const doPrimeiro = golpe === null ? null : primeiroGolpeDoInvocado(mesa, novos, carta.tokenId)
+    if (doPrimeiro !== null) {
+      partes.push(...doPrimeiro.partes)
+      novos = doPrimeiro.turnos
     }
     const nomeDoToken = nomeDoTokenNa(turnos, personagens)
     const quemAge = nomeDoToken(carta.tokenId)

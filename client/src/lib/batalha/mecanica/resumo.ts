@@ -161,7 +161,9 @@ function fraseDoUltra(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
  */
 function fraseDaInvocacao(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
   const lado = peca.tamanho ?? 1
-  const numeros = [`${numeroDaInvocacaoNaFrase(peca.vida, ficha)} de vida`, `${numeroDaInvocacaoNaFrase(peca.dano, ficha)} de dano`, peca.casas === 0 ? 'fica parado' : `anda ${peca.casas} ${peca.casas === 1 ? 'casa' : 'casas'}`]
+  // M3b (D4): "20 de dano (o 1º golpe de cada um: Percepção)".
+  const primeiro = peca.primeiroDano === undefined ? '' : ` (o 1º golpe de cada um: ${numeroDaInvocacaoNaFrase(peca.primeiroDano, ficha)})`
+  const numeros = [`${numeroDaInvocacaoNaFrase(peca.vida, ficha)} de vida`, `${numeroDaInvocacaoNaFrase(peca.dano, ficha)} de dano${primeiro}`, peca.casas === 0 ? 'fica parado' : `anda ${peca.casas} ${peca.casas === 1 ? 'casa' : 'casas'}`]
   if (lado > 1) numeros.push(`ocupa ${lado}x${lado}`)
   const quantas = peca.porUso === undefined ? '' : `; nascem ${peca.porUso} por uso`
   const carga = peca.concentracao > 0 ? `; exige Concentração ${Math.min(CARGA_DA_INVOCACAO_MAX, peca.concentracao)}${peca.gastaCarga === false ? ' (não gasta)' : ''}` : ''

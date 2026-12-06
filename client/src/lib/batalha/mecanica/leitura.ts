@@ -585,6 +585,7 @@ export function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
   if (peca.nasce === 'colado') invocacao.nasce = 'colado'
   if (peca.dura !== undefined) invocacao.dura = peca.dura
   if (peca.porAtaque === true) invocacao.porAtaque = true
+  if (peca.primeiroDano !== undefined) invocacao.primeiroDano = peca.primeiroDano
   return invocacao
 }
 

@@ -486,6 +486,34 @@ export function fichaDoInvocado(sistema: SistemaDeRpg, nome: string, numeros: Nu
 }
 
 /**
+ * Transformações (M3b, D4): a ficha temporária com o "Golpe" (o da peça) no dano `dano`: o 1º golpe do invocado com
+ * `primeiroDano` troca o Golpe para o dano de depois. `null` = a ficha não tem o Golpe (o molde com dano 0, sistema sem aba).
+ */
+export function comODanoDoGolpe(sistema: SistemaDeRpg, personagem: Personagem, dano: number): Personagem | null {
+  const achado = golpeDaFicha(sistema, personagem)
+  if (achado === null) return null
+  const { tecnicas, lista, indice, golpe } = achado
+  const novo: CartaoDaFicha = { ...golpe, campos: { ...golpe.campos, [tecnicas.dano]: String(dano) } }
+  return { ...personagem, abas: { ...personagem.abas, [tecnicas.aba.id]: lista.map((cartao, i) => (i === indice ? novo : cartao)) } }
+}
+
+/** M3b (D4): o dano do "Golpe" da ficha temporária agora (o Desfazer do 1º golpe o devolve); `null` = sem o Golpe ou sem número. */
+export function danoDoGolpe(sistema: SistemaDeRpg, personagem: Personagem): number | null {
+  const achado = golpeDaFicha(sistema, personagem)
+  const dano = achado === null ? NaN : Number(achado.golpe.campos[achado.tecnicas.dano])
+  return Number.isFinite(dano) ? dano : null
+}
+
+function golpeDaFicha(sistema: SistemaDeRpg, personagem: Personagem): { tecnicas: { aba: AbaDoSistema; dano: string }; lista: readonly CartaoDaFicha[]; indice: number; golpe: CartaoDaFicha } | null {
+  const tecnicas = abaDasTecnicasMinima(sistema)
+  const lista = tecnicas === null ? undefined : personagem.abas[tecnicas.aba.id]
+  const indice = lista === undefined ? -1 : lista.findIndex((cartao) => cartao.nome === NOME_DO_GOLPE_MINIMO)
+  const golpe = indice < 0 ? undefined : lista?.[indice]
+  if (tecnicas === null || lista === undefined || golpe === undefined) return null
+  return { tecnicas, lista, indice, golpe }
+}
+
+/**
  * As abas em que a cópia leva só as técnicas que ficam: a das técnicas do sistema (a da ficha mínima) e a `habilidades`,
  * a que a batalha lê, se o sistema tem as duas. No One Piece as duas são a mesma.
  */

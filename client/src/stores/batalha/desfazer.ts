@@ -11,6 +11,7 @@ import { devolverMunicaoNaFicha, fichaComAMochilaDoBoneco } from '../../lib/bata
 import { desfazerMochilaNaMesa, devolverAoPenteNaMesa } from './recargaDoPente'
 import { comCondicoesNaFicha, condicoesDe } from '../../lib/condicoes/naFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
+import { comODanoDoGolpe } from '../../lib/livros/combate'
 import {
   desfazerFicha,
   ehPersonagemDeInvocado,
@@ -233,6 +234,12 @@ export function desfazerReversao(mesa: MesaDaBatalha, sceneKey: string, cena: Ba
       if (!podeVoltar) return { cena, emParte: false, ok: true }
       if (mesa.criarInvocado === undefined || !mesa.criarInvocado(sceneKey, reversao.personagem, reversao.token)) return { cena, emParte: true, ok: true }
       return { cena: { ...cena, turnos: { ...cena.turnos, invocados: [...(cena.turnos.invocados ?? []), invocado] } }, emParte: false, ok: true }
+    }
+    case 'invocadoBateu': {
+      // M3b (D4): o Golpe da ficha temporária volta ao 1º dano (se ela ainda existe) e o invocado volta a esperar o 1º golpe.
+      const sistema = mesa.sistema()
+      if (sistema !== null) mesa.ajustarPersonagem(reversao.personagemId, (atual) => comODanoDoGolpe(sistema, atual, reversao.danoAntes) ?? atual)
+      return { cena: { ...cena, turnos: reverterTurnos(cena.turnos, reversao) }, emParte: false, ok: true }
     }
     case 'acaoDevolvida': {
       // C2: a linha do Concentrar já desfeita devolveu a ação por ela; gastar de novo tiraria uma ação que nada gastou.

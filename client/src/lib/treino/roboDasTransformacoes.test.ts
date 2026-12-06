@@ -16,6 +16,7 @@
  * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
  *        acaba a forma.
  * M2b (i) D1: a Fadiga em 50% com "também o máximo de HP e SP": o máximo de HP do robô cai pela metade enquanto ela dura.
+ * M3b (j) D4: o Lobo da Caçada com o 1º dano pela Percepção: o Golpe dele nasce na Percepção (35) e fica em 20 depois do 1º golpe.
  * M4 (h) D7: a Fúria no controle do mestre (na luta de teste o robô a joga como "robô": ataca o mais perto). Com o mapa, o
  *        aliado colado é o mais perto: com "pode atacar aliados" o golpe vai nele; sem, vai no inimigo.
  */
@@ -25,6 +26,7 @@ import { comATecnicaTrancada } from '../../components/batalha/editor/pecas/ligac
 import { comOCartaoGravado } from '../../components/habilidades/listaDaFicha'
 import { maximoComposto } from '../ajusteDaFicha'
 import { ABA_DAS_TRANSFORMACOES } from '../livros/catalogo'
+import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaInvocacao, type PecaTransformacao } from '../batalha/mecanica/pecas'
@@ -120,6 +122,24 @@ describe('Transformações na luta de teste', () => {
     expect(escudoDe(luta, 'Kael')).toBe(40)
     andarAte(luta, () => textos(luta).some((texto) => texto.includes('acabou (o Escudo da forma zerou)')))
     expect(textos(luta).filter((texto) => texto.includes('Resiliente de Kael acabou (o Escudo da forma zerou)'))).toHaveLength(1)
+  })
+
+  it('M3b (j) D4: o Lobo da Caçada com o 1º dano pela Percepção (35): nasce com o Golpe em 35 e, depois do 1º golpe, fica em 20', () => {
+    const base = ficha('Alexei', { forca: 20, agilidade: 20, percepcao: 35, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }, { hp: 900, sp: 200, escudo: 0 }, {})
+    const mecanica = mecanicaDoModeloNovo('aCacadaComeca', SISTEMA_DO_LABORATORIO)
+    const forma: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 3, acoes: 1, mods: [], naoErra: false, fadiga: false }
+    const lobo: PecaInvocacao = { ...PECA_DE_PARTIDA.invocacao, nome: 'Lobo', vida: 40, dano: 20, casas: 3, max: 3, dura: 'forma', porAtaque: true, primeiroDano: { formula: 'Percepção' } }
+    const cacada = cartaoComAMecanica(novoCartao('A Caçada'), { ...mecanica, uso: 'manter', acao: 'livre', custos: [], limite: {}, pecas: [forma, lobo] }, 'mestre', { personagem: base, sistema: SISTEMA_DO_LABORATORIO })
+    if (cacada === null) throw new Error('o editor recusou A Caçada')
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAForma(base, cacada), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, invocacao: true } })
+    const danoDoGolpe = (personagemId: string): unknown => luta.mesa().personagens().find((personagem) => personagem.id === personagemId)?.abas[ABA_DAS_TECNICAS]?.[0]?.campos.dano
+    const antes = new Set<unknown>()
+    const depois = new Set<unknown>()
+    andarAte(luta, () => {
+      for (const invocado of luta.cena().turnos.invocados ?? []) (invocado.jaBateu === true ? depois : antes).add(`${String(invocado.jaBateu)}:${String(danoDoGolpe(invocado.personagemId))}`)
+      return depois.size > 0 && antes.size > 0
+    })
+    expect([[...antes], [...depois]]).toEqual([['false:35'], ['true:20']])
   })
 
   it('M3 (e) D4: na Caçada cada ataque chama um Lobo, no máximo 3 ao mesmo tempo, e todos somem quando a forma acaba', () => {
