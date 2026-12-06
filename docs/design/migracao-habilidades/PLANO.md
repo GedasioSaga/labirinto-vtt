@@ -84,7 +84,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | feito (`9b508e49d`): 3 peças, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 6 testes do repo e 1 jornada só de cliques, todos vistos vermelhos; 3 tsc exit 0; guarda intocado (P1-P3 no §6) |
 | Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | feito (`22ee40a51`, `8672adf09`): 1 efeito, 1 peça e 1 campo, versão 15, 3 linhas no `coberturaDoRobo.ts`; 5 testes do repo e 1 jornada só de cliques, vistos vermelhos; 3 tsc exit 0; guarda intocado (P4-P6 no §6) |
 | Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | feito (`4fdf42b03`, `ea314019c`): 1 campo no alvo, 1 no custo por vez e 1 no selo, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 5 testes do repo e 1 jornada só de cliques, vistos vermelhos; 3 tsc exit 0; guarda intocado (P7-P9 no §6) |
-| Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
+| Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | feito, menos a jornada (`f21d988fb`): 1 opção no Devolve, 1 campo no selo e 1 campo `evolucao` na mecânica, versão 15, 1 linha no `COBERTURA_DO_DEVOLVE` e 2 tabelas no `coberturaDoRobo.ts`; 7 testes do repo vistos vermelhos; 2 tsc exit 0 (client, nuvem); guarda intocado; jornada só de cliques vermelha nos dois lados (§8) (P10-P12 no §6) |
 | Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (20 cartas sem peça nova já podem; 21 esperam as peças) |
 | Gravar | rpg.json com backup, app fechado; aviso para a nuvem | a fazer |
 | Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | a fazer |
@@ -161,6 +161,20 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Motor: conferir o leitor pelo selo (R2).
 - **P12 Evoluir pede o selo e volta** (1). No "Evolui para" da técnica: `pedeOSeloDe?` (a carta da passiva, por
   referência) e `voltaDepoisDoOverload?` (-> `evoluirPede`, `voltaDepoisDoOverload`). Depende da P11 (a mesma passiva).
+  Feito P10-P12 (decisões do Claude):
+  - P10: o rebate é a 4ª opção do "O que volta" do Devolve (`doQueChega`, com o `perto` opcional: quadrado à frente de lado N
+    ou raio de N casas). A soma do rebate é o atributo da própria peça (uma coisa, um lugar; a tabela usa só "Força"), e o
+    desenho pedia fórmula. O rebate não junta com as outras voltas nem com a defesa da Reação: com ela, as saídas seriam as da
+    defesa, sem o Contra, e o rebate nunca viria. Por isso a técnica de reação com rebate não pede a defesa
+    (`conferirReacao`), igual à linha da tabela, que não tem `reacao`. Trocar para o rebate no editor tira a defesa, e sair
+    dele a põe de volta. R2: o host achava a regra só pelo id em dois pontos (o "perto" de outro alvo e o dano que volta);
+    agora acha pelo cartão da ficha de quem reage. O robô rebate por perto com a montada (B7b), sem mudar o robô.
+  - P11: só no selo do alvo e só na passiva (a leitura recusa fora dela). R2: `somaContraOSelo` recebe os cartões do dono
+    (lib/batalha/golpe.ts). O caso vale com o selo posto como o Ativar o deixa (o teste o põe direto na cena); o Ativar da
+    passiva MONTADA (o selo que ela pede) não foi conferido: o montador da carta confere.
+  - P12: mora na mecânica (`evolucao`), não no cartão; o motivo do Evoluir recusado é genérico (a linha não sabe o nome da
+    passiva). R2: o portão do Evoluir, o motivo da técnica e o menu passaram a ler pelo cartão. Vale como a tabela de hoje: SEM
+    o grupo "Para evoluir" (com ele, os requisitos mandam).
 
 ## 7. Riscos
 
@@ -193,3 +207,12 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   no Fechamento).
 - Editor (P9): com o dreno marcado num selo, o "+ Outro selo" continua livre e quem recusa o segundo selo é a leitura
   (`conferirEfeitos`, não conferido pela tela). Melhor: o botão apagado com o motivo (dono: Claude, no Fechamento).
+- Jornada P10-P12 (dono: Claude, no Fechamento): o rascunho só de cliques (só a P12, na linha Evolução) ficou FORA DO GIT
+  (`tmp/migracao-habilidades/jornada-p10p12-rascunho.spec.ts`) porque falhou nos dois lados no mesmo ponto: o seletor
+  "Evolui para" do Pacto da persona do laboratório não fica visível nem livre no editor. Falta achar o caminho certo
+  pela tela, ver vermelho com a linha de antes e incluir o rebate (Devolve) e o reforço do selo (passiva).
+- Editor (P12): escolher a versão evoluída na tela cria o grupo "Para evoluir", e com ele os campos da P12 não valem
+  (como a tabela hoje). Só valem nas cartas migradas que evoluem pelo texto. Melhor: o motor ler a P12 também com o grupo
+  vazio (dono: Claude, no Fechamento).
+- Editor (P11): a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
+  (dono: Claude, no Fechamento).
