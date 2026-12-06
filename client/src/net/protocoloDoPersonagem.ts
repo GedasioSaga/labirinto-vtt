@@ -1,5 +1,6 @@
 import { NUMERO_DA_FICHA_MAX, type Ajuste } from '../lib/ajusteDaFicha'
 import { camposDBTDaRede, ligacaoDoCartaoDoArquivo, mecanicaDoArquivo, mecanicaPropostaDoArquivo, PARTES_DO_AJUSTE, personagemDoArquivo, type CampoExtra, type CamposDaFichaDBT, type CartaoDaFicha, type Modificador, type Personagem } from '../lib/personagem'
+import { MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN } from '../lib/batalha/mecanica/pecas'
 import { CATALOGOS_DO_LIVRO, type ChaveDoCatalogo, type ResumoDoLivro } from '../lib/livroDeRegras'
 import { idValido, lerSistemaDeRpg, LIVRO_CAPITULOS_MAX, type SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { fitsTokenPhotoSend } from '../lib/tokenPhoto'
@@ -282,7 +283,12 @@ function extra(value: unknown): CampoExtra | null {
 function modificador(value: unknown): Modificador | null {
   if (!isRecord(value) || !idValido(value.atributo)) return null
   const delta = inteiro(value.delta)
-  return delta === null ? null : { atributo: value.atributo, delta }
+  if (delta === null) return null
+  // Rodada 2 (dados-2): o "Multiplica" da forma (M1, D2) passa pela LAN; sem ele, o Salvar do jogador gravava delta 0 no
+  // host. A regra do arquivo, no teto do editor (101 a 300%): número torto fica de fora (o cartão volta a só somar).
+  const vezes = value.vezes
+  const vezesValido = typeof vezes === 'number' && Number.isInteger(vezes) && vezes >= MULTIPLICA_DA_FORMA_MIN && vezes <= MULTIPLICA_DA_FORMA_MAX
+  return vezesValido ? { atributo: value.atributo, delta, vezes } : { atributo: value.atributo, delta }
 }
 
 /**

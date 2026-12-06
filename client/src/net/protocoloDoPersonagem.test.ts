@@ -136,3 +136,17 @@ describe('o que o host manda, lido no jogador', () => {
     expect(parsePersonagemResultado({ type: 'personagem.resultado', reqId: 'p1', ok: 'sim' })).toBeNull()
   })
 })
+
+describe('Rodada 2, dados-2: o "Multiplica" da forma (modificador com vezes) na LAN', () => {
+  const forma = (modificadores: unknown[]) => ({ abas: { transformacoes: [cartao('cart_forma', { nome: 'Fúria', modificadores })] } })
+
+  it('o Salvar do jogador leva o vezes do cartão inteiro; sem vezes, a soma de antes', () => {
+    const multiplica = forma([{ atributo: 'agilidade', delta: 0, vezes: 120 }, { atributo: 'forca', delta: 5 }])
+    expect(parsePlayerMessage(editar(multiplica))).toEqual(editar(multiplica))
+  })
+
+  it('vezes torto (fora de 101 a 300, quebrado, em texto) fica de fora: o cartão volta a só somar', () => {
+    const tortos = forma([{ atributo: 'agilidade', delta: 0, vezes: 100000 }, { atributo: 'forca', delta: 0, vezes: 1.5 }, { atributo: 'vigor', delta: 0, vezes: '150' }])
+    expect(parsePlayerMessage(editar(tortos))).toEqual(editar(forma([{ atributo: 'agilidade', delta: 0 }, { atributo: 'forca', delta: 0 }, { atributo: 'vigor', delta: 0 }])))
+  })
+})
