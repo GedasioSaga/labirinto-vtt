@@ -60,3 +60,16 @@ describe('Rodada 2, dados-4: a caixa "o Escudo da forma zerar" com o Escudo igua
     expect(caixaDoEscudo({ ...PECA_DE_PARTIDA.transformacao }).caixa).toBeNull()
   })
 })
+
+/** As opções do select "Muda: atributo" de cada linha da forma, pelo texto. */
+function opcoesDoMuda(peca: Peca): string[][] {
+  caixaDoEscudo(peca)
+  return Array.from(document.querySelectorAll<HTMLSelectElement>('select[aria-label="Muda: atributo"]')).map((select) => Array.from(select.options).map((opcao) => opcao.text))
+}
+
+describe('Rodada 2, pendência 33: a linha "Muda" da forma só oferece o que o motor aplica', () => {
+  it('sem Escudo, CA, Dano e Alcance (o cartão não os aplica; o Escudo da forma tem a linha dele); a linha gravada com CA continua com o nome', () => {
+    const [novas = [], antiga = []] = opcoesDoMuda({ ...PECA_DE_PARTIDA.transformacao, mods: [{ atributo: 'forca', valor: 10 }, { atributo: 'ca', valor: 2 }] })
+    expect([novas.filter((texto) => ['Escudo', 'CA', 'Dano', 'Alcance'].includes(texto)), ['SP', 'Vida', 'Velocidade'].every((texto) => novas.includes(texto)), antiga.includes('CA')]).toEqual([[], true, true])
+  })
+})

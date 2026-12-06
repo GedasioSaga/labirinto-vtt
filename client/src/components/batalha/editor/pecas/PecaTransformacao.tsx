@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { AURAS, type TipoDeAura } from '../../../../lib/auras'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
-import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
+import { ATRIBUTO_DA_VELOCIDADE, CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
 import { fraseDoCustoEDaAcao, frasesDosOutrosCustos } from '../../../../lib/batalha/mecanica/resumo'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
 import { SoSe } from '../../blocos/SoSe'
@@ -49,8 +49,15 @@ function modComOModo(mod: ModDaForma, modo: 'soma' | 'multiplica', sinal: 1 | -1
   return modo === 'multiplica' ? { atributo: mod.atributo, valor: MULTIPLICA_DE_PARTIDA, modo } : { atributo: mod.atributo, valor: sinal * MOD_DE_PARTIDA }
 }
 
+/**
+ * Rodada 2 (pendência 33): o que a linha "Muda" da forma aplica de verdade no cartão (`atributoComposto` e `maximoComposto`):
+ * os 8 atributos, a Velocidade (a Agilidade), o SP e a Vida. Escudo (a forma tem a linha dela), CA, Dano e Alcance o
+ * cartão não aplica: saíram da lista; a linha já gravada com um deles continua com o nome, para trocar ou tirar.
+ */
+const STATUS_DA_FORMA = new Set<string>([...ATRIBUTOS_DAS_PECAS.map((opcao) => opcao.valor), ATRIBUTO_DA_VELOCIDADE, 'sp', 'vida'])
+
 function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { rotulo: string; mods: readonly ModDaForma[]; sinal: 1 | -1; aoMudar: (mods: ModDaForma[]) => void; comMultiplica?: boolean }) {
-  const livre = STATUS_DAS_PECAS.find((opcao) => !mods.some((mod) => mod.atributo === opcao.valor))
+  const livre = STATUS_DAS_PECAS.find((opcao) => STATUS_DA_FORMA.has(opcao.valor) && !mods.some((mod) => mod.atributo === opcao.valor))
   const nomeDe = (atributo: string) => STATUS_DAS_PECAS.find((opcao) => opcao.valor === atributo)?.rotulo ?? atributo
   return (
     <>
@@ -63,7 +70,7 @@ function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { 
                 rotulo={`${rotulo}: atributo`}
                 valor={mod.atributo}
                 // O mesmo atributo duas vezes o leitor recusa: os já usados (menos o desta linha) saem da lista.
-                opcoes={STATUS_DAS_PECAS.filter((opcao) => opcao.valor === mod.atributo || !mods.some((outro) => outro.atributo === opcao.valor))}
+                opcoes={STATUS_DAS_PECAS.filter((opcao) => opcao.valor === mod.atributo || (STATUS_DA_FORMA.has(opcao.valor) && !mods.some((outro) => outro.atributo === opcao.valor)))}
                 onChange={(atributo) => aoMudar(trocado(mods, indice, { ...mod, atributo }))}
               />
               {comMultiplica && (
