@@ -73,13 +73,15 @@ async function jornada(page: Page): Promise<void> {
   await editor.getByRole('textbox', { name: 'Nome' }).fill('A Caçada Começa')
   // Os cartões da Ação são rótulos com o rádio escondido para leitor de tela: o clique é no cartão, como o mouse faz.
   await editor.getByRole('radiogroup', { name: 'Ação' }).locator('label').filter({ hasText: /^Overload/ }).click()
-  await expect(editor.getByRole('radio', { name: /^Overload/ })).toBeChecked()
+  // Na linha Ação: desde a T2 das transformações, o "Jeito" da forma tem um "Overload" que grava o mesmo limite.
+  await expect(editor.getByRole('radiogroup', { name: 'Ação' }).getByRole('radio', { name: /^Overload/ })).toBeChecked()
   await editor.locator('label').filter({ hasText: /^Cada ataque deixa uma marca/ }).click()
   await expect(editor.getByRole('checkbox', { name: /^Cada ataque deixa uma marca/ })).toBeChecked()
   await expect(editor.getByRole('spinbutton', { name: 'Quantos turnos' })).toHaveValue('3')
   await expect(editor.getByRole('spinbutton', { name: 'Ações a mais' })).toHaveValue('1')
   await expect(editor.getByRole('spinbutton', { name: 'Muda: quanto' })).toHaveValue('20')
-  await expect(editor.getByRole('spinbutton', { name: 'Fadiga: quanto' })).toHaveValue('-10')
+  // Desde o rework das condições (E7, 27/11), a Fadiga é a de fábrica e a forma escolhe só os turnos: o -10 fica escrito.
+  await expect(editor.getByText(/^A Fadiga de fábrica: .10 de Agilidade/)).toBeVisible()
   await page.screenshot({ path: `${FOTOS}/rework-hab-01-editor-com-as-pecas.png` })
   await editor.getByRole('button', { name: /^Salvar na ficha/ }).click()
   await expect(editor).toBeHidden()
