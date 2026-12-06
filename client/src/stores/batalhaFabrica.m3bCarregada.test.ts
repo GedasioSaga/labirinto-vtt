@@ -52,7 +52,7 @@ describe('M3b: a forma Carregada ("Para ligar: Concentração 2", que gasta)', (
     const base = ficha('Kael', ATRIBUTOS, { hp: 500, sp: 200, escudo: 0 }, {})
     const forma = { ...formaMontada('Modo Sábio', base, { dura: 4 }), requisitos: CONCENTRACAO_2 }
     const loja = batalha({ ...base, abas: { ...base.abas, transformacoes: [forma] } })
-    const ligar = { tipo: 'transformar', cartaoId: forma.id, acao: 'livre', trocarImagem: false } as const
+    const ligar = { tipo: 'transformar', cartaoId: forma.id, acao: 'livre', trocarImagem: false } as const // as const: só fixa os literais ('transformar', 'livre') do pedido; não cala erro de tipo
     const kaelId = (): string | null | undefined => cena(loja).turnos.cartas.find((carta) => carta.nome === 'Kael')?.personagemId
     const carga = (): number | undefined => cena(loja).turnos.combate?.[kaelId() ?? '']?.carga
     const primeira = naVezDe(loja, 'Kael')
