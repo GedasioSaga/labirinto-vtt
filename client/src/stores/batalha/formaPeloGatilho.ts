@@ -12,7 +12,7 @@ import { lerInvocacao, novoIdDeInvocacao, pedirInvocacao } from '../../lib/batal
 import { tecnicasDe } from '../../lib/batalha/leituraDaFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import type { Reversao } from '../../lib/batalha/registro'
-import { ajustesDoEscudoDaForma, ativarForma, duracaoDaForma, formaMontada, quemAAreaDaFormaPega, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { ajustesDoEscudoDaForma, ativarForma, escudoDaFormaAoLigar, duracaoDaForma, formaMontada, quemAAreaDaFormaPega, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
@@ -189,7 +189,9 @@ export function ligarFormaPeloGatilho(
   let novos: TurnosDaCena = { ...turnos, formas: { ...(turnos.formas ?? {}), [personagemId]: naBatalha } }
   const notas: string[] = []
   const efeitos: EfeitoNovo[] = []
-  const escudoDaForma = daPeca?.escudo
+  // M3 (D3): o número fixo ou o atributo da ficha agora (a forma já ligada nela).
+  const fichaAgora = mesa.personagens().find((personagem) => personagem.id === personagemId)
+  const escudoDaForma = daPeca === null || fichaAgora === undefined ? undefined : escudoDaFormaAoLigar(daPeca, fichaAgora)
   if (escudoDaForma !== undefined) {
     const comEscudo = mexerNaFicha(mesa, personagemId, (atual, sistema) => ajustesDoEscudoDaForma(atual, sistema, escudoDaForma), quem)
     if (comEscudo !== 'recusada') {

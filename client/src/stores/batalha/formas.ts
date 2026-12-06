@@ -23,7 +23,7 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, desfazerForma, duracaoDaForma, escudoDaFormaAoLigar, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
@@ -414,7 +414,9 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       partes.push({ tipo: 'forma', personagemId, antes: formaAntes })
       novos = { ...novos, formas: { ...(novos.formas ?? {}), [personagemId]: forma } }
       // L10b (FRM): o Escudo da forma soma no Escudo do dono, e o "ao ligar" pega quem está em volta, nesta linha.
-      const escudoDaForma = daPeca?.escudo
+      // M3 (D3): o número fixo ou o atributo da ficha agora (a forma já ligada nela).
+      const fichaAgora = mesa.personagens().find((candidato) => candidato.id === personagemId)
+      const escudoDaForma = daPeca === null || fichaAgora === undefined ? undefined : escudoDaFormaAoLigar(daPeca, fichaAgora)
       if (escudoDaForma !== undefined) {
         const comEscudo = mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoEscudoDaForma(atual, sistemaDaMesa, escudoDaForma), quem)
         if (comEscudo !== 'recusada') {

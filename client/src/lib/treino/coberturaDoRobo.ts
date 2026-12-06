@@ -576,7 +576,12 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
    * "Aplicar" ao lembrete do custo da forma ligada pela opção `formas`; o motor desce e cobra. O caso: roboDasTransformacoes.test.ts (c).
    */
   semRecurso: pelaOpcao('formas'),
-} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso'>, Cobertura>
+  /**
+   * M3 (D3): o Escudo da forma pelo atributo da ficha (a Resistência da Resiliente). O robô liga a forma pela opção `formas` e
+   * o motor lê o atributo ao ligar (`escudoDaFormaAoLigar`); o "acaba quando o Escudo zerar" é o de sempre. O caso: (f).
+   */
+  escudoDe: pelaOpcao('formas'),
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso' | 'escudoDe'>, Cobertura>
 
 /**
  * Transformações (M2): as ligações que a peça da forma grava nos Requisitos das técnicas (ligacoes.ts; um lugar só: o

@@ -483,6 +483,8 @@ export interface FormaAMao {
   /** L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da peça, como gravados (ausentes = a forma de antes). */
   aoLigar?: EfeitoDaForma
   escudo?: number
+  /** M3 (D3): o Escudo da forma vale este atributo da ficha ao ligar (nunca junto do `escudo`). */
+  escudoDe?: string
   acabaQuando?: FimDaForma
   aoAcabar?: EfeitoDaForma
   /** Transformações (M1, D1): com a `fadiga`, ela tira este % de todos os atributos (a conta é do motor, ao acabar). Ausente = os mods da `fadiga`. */

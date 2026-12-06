@@ -17,7 +17,7 @@ import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
 import { comATecnicaNaForma, comATecnicaNoGrupo, comATecnicaTrancada, partesDoGrupo, pedeAForma, tecnicasDaFicha, trancaAForma, valeNoGrupo } from './ligacoes'
 import type { ArredoresDaPeca, PropsDaPeca } from './registro'
-import { STATUS_DAS_PECAS, semOItem, trocado, turnos, vezes } from './vocabulario'
+import { ATRIBUTOS_DAS_PECAS, STATUS_DAS_PECAS, semOItem, trocado, turnos, vezes } from './vocabulario'
 
 /** Os turnos de partida quando "alguns turnos" volta a valer (o `dura` do `pecaNova`). */
 const DURA_DE_PARTIDA = 3
@@ -276,11 +276,17 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
       {peca.marca && <MarcaDaFormaNaTela peca={peca} aoMudar={aoMudar} />}
       <AreaDaForma rotulo="Ao ligar" efeito={peca.aoLigar} aoMudar={(aoLigar) => aoMudar(comParte(peca, 'aoLigar', aoLigar))} />
       <Frase>
-        <Caixa rotulo="Escudo da forma" marcado={peca.escudo !== undefined} onChange={(marcado) => aoMudar(comEscudo(peca, marcado ? ESCUDO_DE_PARTIDA : undefined))} />
-        {peca.escudo !== undefined && (
+        <Caixa rotulo="Escudo da forma" marcado={peca.escudo !== undefined || peca.escudoDe !== undefined} onChange={(marcado) => aoMudar(comEscudo(peca, marcado ? ESCUDO_DE_PARTIDA : undefined))} />
+        {(peca.escudo !== undefined || peca.escudoDe !== undefined) && (
           <>
-            <Numero rotulo="Quanto de Escudo" valor={peca.escudo} minimo={1} maximo={ESCUDO_DA_FORMA_MAX} onChange={(escudo) => aoMudar({ ...peca, escudo })} />
-            <Texto>somado ao Escudo de quem liga (o Desfazer tira)</Texto>
+            {/* M3 (D3): um número, ou o valor de um atributo da ficha quando a forma liga (a Resistência da Resiliente). */}
+            <Segmentos rotulo="Quanto de Escudo vem de" valor={peca.escudoDe === undefined ? 'numero' : 'atributo'} opcoes={DE_ONDE_VEM_O_ESCUDO} onChange={(de) => aoMudar(comEscudoDe(peca, de === 'atributo' ? ESCUDO_DE_DE_PARTIDA : undefined))} />
+            {peca.escudoDe === undefined ? (
+              <Numero rotulo="Quanto de Escudo" valor={peca.escudo ?? ESCUDO_DE_PARTIDA} minimo={1} maximo={ESCUDO_DA_FORMA_MAX} onChange={(escudo) => aoMudar({ ...peca, escudo })} />
+            ) : (
+              <Escolher rotulo="Escudo igual a" valor={peca.escudoDe} opcoes={ATRIBUTOS_DAS_PECAS} onChange={(escudoDe) => aoMudar({ ...peca, escudoDe })} />
+            )}
+            <Texto>{peca.escudoDe === undefined ? 'somado ao Escudo de quem liga (o Desfazer tira)' : 'da ficha de quem liga, na hora em que liga, somado ao Escudo dele (o Desfazer tira)'}</Texto>
           </>
         )}
       </Frase>
@@ -354,9 +360,23 @@ function comParte<K extends 'aoLigar' | 'aoAcabar' | 'acabaQuando'>(peca: PecaTr
 }
 
 /** O Escudo da forma liga e desliga; desligado, o "Escudo zerou" do "acaba quando" sai junto (o leitor o recusa sem o Escudo). */
+/** M3 (D3): de onde vem o Escudo da forma. */
+const DE_ONDE_VEM_O_ESCUDO = [
+  { valor: 'numero', rotulo: 'um número' },
+  { valor: 'atributo', rotulo: 'um atributo' },
+] as const
+/** M3 (D3): o atributo de partida do "Escudo igual a" (a Resiliente da mesa). */
+const ESCUDO_DE_DE_PARTIDA = 'resistencia'
+
+/** M3 (D3): troca o Escudo fixo pelo do atributo (ou volta ao número de partida); os dois juntos o leitor recusa. */
+function comEscudoDe(peca: PecaTransformacao, escudoDe: string | undefined): PecaTransformacao {
+  const { escudo: _fixo, escudoDe: _antes, ...sem } = peca
+  return escudoDe === undefined ? { ...sem, escudo: ESCUDO_DE_PARTIDA } : { ...sem, escudoDe }
+}
+
 function comEscudo(peca: PecaTransformacao, escudo: number | undefined): PecaTransformacao {
   if (escudo !== undefined) return { ...peca, escudo }
-  const { escudo: _antes, ...sem } = peca
+  const { escudo: _antes, escudoDe: _doAtributo, ...sem } = peca
   const { escudoZerou: _zerou, ...fim } = peca.acabaQuando ?? {}
   return comParte(sem, 'acabaQuando', fimOuNada(fim))
 }

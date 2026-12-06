@@ -854,9 +854,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * Versão 15 (Transformações, M1 a M4): o que entrou depois da 0.6.25, que lê a 14. M1: a Fadiga que tira X% de todos os
  * atributos (e o máximo de HP e SP), o "multiplica" do atributo da forma e o "não deixa desligar antes do fim da batalha".
  * M2: o "sem recurso, desce e cobra a Parte de baixo" (`semRecurso`).
+ * M3: o Escudo da forma pelo atributo (`escudoDe`).
  */
 export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
-  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.semRecurso !== undefined || peca.mods.some((mod) => mod.modo !== undefined)))
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.semRecurso !== undefined || peca.escudoDe !== undefined || peca.mods.some((mod) => mod.modo !== undefined)))
 }
 
 /** O crítico de peça na condição que a técnica põe (a variação ou a criada nela). */

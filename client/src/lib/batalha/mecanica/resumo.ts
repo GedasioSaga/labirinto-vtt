@@ -861,6 +861,8 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.semRecurso === 'desceECobra' ? 'sem recurso para a vez, desce para a Parte de baixo e paga o custo dela' : '',
     forma?.marca === undefined ? '' : `cada ataque ${fraseDaMarca(marcaDaLinhaNaFrase(forma.marca), ficha)}`,
     peca.escudo === undefined ? '' : `Escudo da forma ${peca.escudo}`,
+    // M3 (D3).
+    peca.escudoDe === undefined ? '' : `Escudo da forma igual a ${nomeDoAtributoNaFrase(peca.escudoDe, ficha)} de quem liga`,
     peca.aoLigar === undefined ? '' : `ao ligar, ${fraseDoEfeitoDaForma(peca.aoLigar)}`,
     peca.acabaQuando === undefined ? '' : `acaba quando ${fraseDoFimDaForma(peca.acabaQuando)}`,
     // M1 (D12).

@@ -782,6 +782,8 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       // L10b (FRM): as partes novas vão como gravadas (o motor as lê em stores/batalha/formas.ts).
       if (peca.aoLigar !== undefined) forma.aoLigar = peca.aoLigar
       if (peca.escudo !== undefined) forma.escudo = peca.escudo
+      // M3 (D3): o Escudo pelo atributo; o motor lê o valor na ficha quando a forma liga (`escudoDaFormaAoLigar`).
+      if (peca.escudoDe !== undefined) forma.escudoDe = peca.escudoDe
       if (peca.acabaQuando !== undefined) forma.acabaQuando = peca.acabaQuando
       if (peca.aoAcabar !== undefined) forma.aoAcabar = peca.aoAcabar
       // M1 (D12): o Desfazer fica bloqueado até o fim da batalha.

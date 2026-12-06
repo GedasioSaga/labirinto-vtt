@@ -715,6 +715,17 @@ export function quemAAreaDaFormaPega(
   return pegos
 }
 
+/**
+ * M3 (D3): quanto de Escudo a forma dá ao ligar: o número fixo (`escudo`) ou o valor do atributo da ficha de quem liga
+ * (`escudoDe`, a Resistência da Resiliente), lido agora. `undefined` = a forma não dá Escudo (ou o atributo vale 0 ou menos).
+ */
+export function escudoDaFormaAoLigar(forma: Pick<FormaAMao, 'escudo' | 'escudoDe'>, personagem: Personagem): number | undefined {
+  if (forma.escudo !== undefined) return forma.escudo
+  if (forma.escudoDe === undefined) return undefined
+  const valor = atributoComposto(personagem, forma.escudoDe).total
+  return valor > 0 ? valor : undefined
+}
+
 /** L10b (FRM): o ajuste que soma o Escudo da forma no Escudo do dono (sem Escudo no sistema, nada). */
 export function ajustesDoEscudoDaForma(personagem: Personagem, sistema: SistemaDeRpg, escudo: number): Ajuste[] {
   const recurso = recursoDoEscudo(sistema)

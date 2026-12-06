@@ -9,6 +9,8 @@
  * M1 (b) D12: a forma travada com custo por vez que tiraria o SP do golpe: o robô Esperto não a desfaz (o motor recusaria).
  * M2 (c) D5: sem SP para a Parte 3, a forma com "desce e cobra" fica na Parte 2 e paga o custo dela na mesma vez.
  * M2 (d): a técnica trancada pela forma (B3 com "não") não sai da vez do robô enquanto a forma está ligada.
+ * M3 (f) D3: a Resiliente com o Escudo da forma pela Resistência (40): o robô liga, o Escudo vale 40, e o Escudo que zera
+ *        acaba a forma.
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
@@ -17,7 +19,7 @@ import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaTransformacao } from '../batalha/mecanica/pecas'
 import { comAs, comDano, formaMontada, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
-import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, type LutaEmAndamento } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
@@ -41,6 +43,7 @@ function andarAte(luta: LutaEmAndamento, ate: () => boolean): void {
 }
 
 const textos = (luta: LutaEmAndamento): string[] => luta.cena().registro.map((linha) => linha.texto)
+const escudoDe = (luta: LutaEmAndamento, nome: string): number => numeroDaFicha(luta.mesa().personagens().find((personagem) => personagem.nome === nome)?.recursos ?? {}, 'escudo')
 const fadigaDe = (luta: LutaEmAndamento, nome: string) => {
   const tokenId = luta.cena().turnos.cartas.find((carta) => carta.nome === nome)?.tokenId
   return (luta.cena().turnos.selos ?? []).filter((selo) => selo.tokenId === tokenId && selo.nome === 'Fadiga')
@@ -97,5 +100,15 @@ describe('Transformações na luta de teste', () => {
       return textos(luta).some((texto) => texto.includes('Corte'))
     }
     expect([usouOCorte(corte), usouOCorte(comATecnicaTrancada(corte, { id: brasa.id, nome: brasa.nome }, true))]).toEqual([true, false])
+  })
+
+  it('M3 (f) D3: a Resiliente liga com o Escudo da Resistência (40), e o Escudo que zera acaba a forma', () => {
+    const base = ficha('Kael', { forca: 20, agilidade: 20, percepcao: 20, resistencia: 40, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }, { hp: 900, sp: 200, escudo: 0 }, {})
+    const resiliente = formaMontada('Resiliente', base, { escudoDe: 'resistencia', acabaQuando: { escudoZerou: true } })
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAForma(base, resiliente), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+    andarAte(luta, () => escudoDe(luta, 'Kael') > 0)
+    expect(escudoDe(luta, 'Kael')).toBe(40)
+    andarAte(luta, () => textos(luta).some((texto) => texto.includes('acabou (o Escudo da forma zerou)')))
+    expect(textos(luta).filter((texto) => texto.includes('Resiliente de Kael acabou (o Escudo da forma zerou)'))).toHaveLength(1)
   })
 })

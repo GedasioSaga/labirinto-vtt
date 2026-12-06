@@ -438,6 +438,11 @@ export interface PecaTransformacao {
   aoLigar?: EfeitoDaForma
   /** L10b: o Escudo da forma, somado ao Escudo do dono ao ligar (o Desfazer da linha o tira). Ausente = nenhum. */
   escudo?: number
+  /**
+   * Transformações (M3, D3, mecânica 15): o Escudo da forma vale o atributo da ficha (a Resistência da Resiliente) no
+   * momento em que a forma liga, no lugar do número fixo. Nunca junto do `escudo`. Ausente = o `escudo` (ou nenhum).
+   */
+  escudoDe?: string
   /** L10b: o "acaba quando". Ausente = só o "Dura" e o Desfazer, como antes. */
   acabaQuando?: FimDaForma
   /** L10b: ao acabar (pelo "Dura", pelo Desfazer ou pelo "acaba quando"), a área em volta do dono. A Fadiga segue nos campos dela. */
@@ -1319,7 +1324,7 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso', 'escudoDe'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
   // Transformações (M1, mecânica 15): cada chave nova só quando gravada (a forma de antes lê e regrava igual).
@@ -1341,7 +1346,12 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
   // L10b (FRM, versão 13): cada parte nova só quando gravada; a forma de antes lê igual (nenhuma chave nova).
   if (peca.aoLigar !== undefined) lida.aoLigar = efeitoDaForma(peca.aoLigar, `${onde} (ao ligar)`)
   if (peca.escudo !== undefined) lida.escudo = inteiro(peca.escudo, 1, ESCUDO_DA_FORMA_MAX, `${onde} (Escudo da forma)`)
-  if (peca.acabaQuando !== undefined) lida.acabaQuando = fimDaForma(peca.acabaQuando, lida.escudo !== undefined, `${onde} (acaba quando)`)
+  // M3 (D3): o Escudo pelo atributo, nunca junto do número fixo (qual dos dois valeria?).
+  if (peca.escudoDe !== undefined) {
+    if (lida.escudo !== undefined) torta(`${onde}: o Escudo da forma é um número ou o valor de um atributo, não os dois`)
+    lida.escudoDe = texto(peca.escudoDe, ATRIBUTO_DA_PECA_MAX, `${onde} (Escudo da forma pelo atributo)`)
+  }
+  if (peca.acabaQuando !== undefined) lida.acabaQuando = fimDaForma(peca.acabaQuando, lida.escudo !== undefined || lida.escudoDe !== undefined, `${onde} (acaba quando)`)
   if (peca.aoAcabar !== undefined) lida.aoAcabar = efeitoDaForma(peca.aoAcabar, `${onde} (ao acabar)`)
   // Condições personalizáveis (mecânica 7): o jeito da marca e a condição do fim, cada um só junto do que ele muda.
   if (peca.marcaComo !== undefined) {
