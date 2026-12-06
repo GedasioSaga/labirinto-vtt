@@ -3,6 +3,7 @@ import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import { temConfira } from '../../lib/batalha/mecanica/conversao/comum'
 import { converterFicha } from '../../lib/batalha/mecanica/conversao/ficha'
 import { formaDecididaPeloMestre } from '../../lib/batalha/mecanica/formaDoMestre'
+import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
 import type { FichaDaPrevia } from '../../lib/batalha/mecanica/resumo'
 import { perdeuARegraAoSerTrazida } from '../../lib/batalha/mecanicasAMao'
 import { temPonteDoApp } from '../../lib/foraDoApp'
@@ -378,6 +379,15 @@ interface LinhaDaHabilidadeProps {
 }
 
 /** Uma linha: o nome, a ação, o custo e a frase (tocar abre o editor), mais Testar, Subir, Descer e Remover. */
+/**
+ * T2 (Transformações, D6): a forma que mantém esta Passiva por baixo (`PecaGatilho.daForma`), para o chip "da forma X".
+ * O nome é o gravado na Passiva: o Salvar da forma o atualiza. Passiva comum = `null`.
+ */
+function formaQueMantem(cartao: CartaoDaFicha): string | null {
+  const gatilho = pecasDoCartao(cartao)?.pecas?.find((peca) => peca.tipo === 'gatilho')
+  return gatilho?.tipo === 'gatilho' && gatilho.daForma !== undefined ? gatilho.daForma.nome.trim() || null : null
+}
+
 function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba, filtro, quemEdita, tambemNoCatalogo, nova, testando, confirmando, onAbrir, onTestar, onSubir, onDescer, onPedirTirar, onTirar, onCancelarTirar, onGravar }: LinhaDaHabilidadeProps) {
   const { cartao, abaId } = linha
   const resumo = resumoDaLinha(cartao, ficha)
@@ -386,6 +396,7 @@ function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba,
   const naAba = cartoesDaAba(personagem, abaId)
   const indice = naAba.findIndex((atual) => atual.id === cartao.id)
   const forma = ehForma(linha)
+  const daForma = formaQueMantem(cartao)
   const tecnica = abaId === ABA_DAS_TECNICAS
   // O "o mestre decide os números" da forma de texto (C6) mora na `mecanica` dela: só aparece enquanto a forma não tem peças.
   const comPecaDoMestre = forma && cru !== null && (cru.mecanica === undefined || formaDecididaPeloMestre(cru))
@@ -401,6 +412,7 @@ function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba,
               {resumo.acao !== null && <span className="lb-ficha__chip">{resumo.acao}</span>}
               {resumo.custo !== null && <span className="lb-ficha__chip lb-ficha__chip--etiqueta">{resumo.custo}</span>}
               {filtro === 'todas' && forma && <span className="lb-ficha__chip lb-habs__chip-forma">Transformação</span>}
+              {daForma !== null && <span className="lb-ficha__chip lb-habs__chip-forma">da forma {daForma}</span>}
               {quemEdita === 'mestre' && temConfira(cartao) && <span className="lb-ficha__chip lb-habs__chip-confira">Convertida: confira</span>}
               {tambemNoCatalogo && !semNome && <span className="lb-ficha__chip lb-habs__chip-catalogo">também no catálogo</span>}
               {cartao.mecanicaProposta !== undefined && <span className="lb-ficha__chip lb-ficha__chip--etiqueta">{quemEdita === 'mestre' ? 'Proposta do dono' : 'Proposta esperando o mestre'}</span>}

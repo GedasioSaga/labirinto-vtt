@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { AURAS, type TipoDeAura } from '../../../../lib/auras'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
 import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
+import { fraseDoCustoEDaAcao, frasesDosOutrosCustos } from '../../../../lib/batalha/mecanica/resumo'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
 import { SoSe } from '../../blocos/SoSe'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
@@ -18,6 +19,7 @@ import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
 import { comATecnicaNaForma, comATecnicaNoGrupo, comATecnicaTrancada, partesDoGrupo, pedeAForma, tecnicasDaFicha, trancaAForma, valeNoGrupo } from './ligacoes'
 import type { ArredoresDaPeca, PropsDaPeca } from './registro'
+import { formaDoTipo, formaNoJeito, fraseDaForma, jeitoDaForma, tipoDaFormaAgora, TIPOS_DA_FORMA, type FormaNoEditor, type JeitoDaForma, type TipoDaForma } from './tiposDaForma'
 import { ATRIBUTOS_DAS_PECAS, STATUS_DAS_PECAS, semOItem, trocado, turnos, vezes } from './vocabulario'
 
 /** Os turnos de partida quando "alguns turnos" volta a valer (o `dura` do `pecaNova`). */
@@ -175,156 +177,324 @@ function TrancaEnquantoDura({ arredores }: { arredores: ArredoresDaPeca | undefi
   )
 }
 
+/** T2: as cinco partes do editor da forma: os 3 eixos que o dono citou, mais Como acaba e Depois (prototipo.html, bloco 3). */
+const PARTES_DA_FORMA = [
+  { chave: 'liga', n: 1, titulo: 'Condições para ativar', curto: 'Ativar' },
+  { chave: 'status', n: 2, titulo: 'Status temporário', curto: 'Status' },
+  { chave: 'libera', n: 3, titulo: 'Libera habilidades', curto: 'Habilidades' },
+  { chave: 'acaba', n: 4, titulo: 'Como acaba', curto: 'Acaba' },
+  { chave: 'depois', n: 5, titulo: 'Depois', curto: 'Depois' },
+] as const
+type ChaveDaParte = (typeof PARTES_DA_FORMA)[number]['chave']
+
+/** T2: o Jeito de ligar (a Overload é a mesma da linha Ação: um lugar só, o limite da mecânica). */
+const JEITOS: readonly { valor: JeitoDaForma; rotulo: string }[] = [
+  { valor: 'quando', rotulo: 'Quando eu quiser' },
+  { valor: 'overload', rotulo: 'Overload' },
+  { valor: 'gatilho', rotulo: 'Sozinha, por gatilho' },
+]
+
 /**
- * TRANSFORMAÇÃO (mecânica 5, D5 e D10; `corpoTransformacao` do protótipo; na "Ligar e manter" ou na
- * Overload): quanto dura, quantas vezes liga por batalha (o `limite` da técnica), ações a mais, as
- * técnicas da forma, os atributos que muda, o dano recebido, o deslocamento, o grupo, os golpes que não
- * erram (Overload), a marca a cada acerto e a Fadiga no fim.
+ * TRANSFORMAÇÃO (mecânica 5 a 15; T2 de docs/design/transformacoes/PLANO.md): o editor da forma em 5 partes, na ordem do
+ * protótipo aprovado. No topo, a frase do que o app vai fazer (a mesma do quadro MECÂNICA) e os 8 tipos como pontos de
+ * partida (`formaDoTipo`: o clique preenche os campos, nenhum modo escondido). Os controles são os de sempre, cada um
+ * gravando o mesmo campo de antes; só mudaram de lugar.
  */
 export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, arredores }: PropsDaPeca<'transformacao'>) {
   const overload = mecanica.limite.overload === true
   const usos = mecanica.limite.usosPorBatalha
+  const prefixo = useId()
+  const idDa = (chave: ChaveDaParte) => `${prefixo}-${chave}`
+  const atual: FormaNoEditor = { peca, mecanica }
+  const mudarAForma = (nova: FormaNoEditor) => aoMudarAMecanica(nova.mecanica)
+  const ficha = arredores?.fichaAberta
+  const invocaNaForma = (mecanica.pecas ?? []).some((outra) => outra.tipo === 'invocacao' && outra.dura === 'forma')
   return (
     <>
-      {overload && (
-        <p className="lb-pc__frase">
-          <span className="lb-pc__etq lb-pc__etq--selo">
-            <Glifo nome="overload" />
-            Overload
+      <ResumoDaForma frases={fraseDaForma(peca, mecanica, arredores, ficha)} />
+      <TiposDaForma agora={tipoDaFormaAgora(atual)} onEscolher={(tipo) => mudarAForma(formaDoTipo(tipo, atual, arredores?.cartao.nome ?? ''))} />
+      <IrParaAParte idDa={idDa} />
+
+      <ParteDaForma id={idDa('liga')} n={1} titulo="Condições para ativar">
+        <Frase>
+          <Texto forte>Jeito</Texto>
+          <Segmentos rotulo="Jeito" valor={jeitoDaForma(atual)} opcoes={JEITOS} onChange={(jeito) => mudarAForma(formaNoJeito(jeito, atual))} />
+        </Frase>
+        {overload && (
+          <p className="lb-pc__frase lb-pc__frase--sub">
+            <span className="lb-pc__etq lb-pc__etq--selo">
+              <Glifo nome="overload" />
+              Overload
+            </span>
+            <Texto>1 por batalha. Ligar não erra e ninguém desvia: só outra Overload defende.</Texto>
+          </p>
+        )}
+        <GatilhoDaForma peca={peca} aoMudar={aoMudar} />
+        {!overload && (
+          <Frase>
+            <Caixa rotulo="Pode ligar só" marcado={usos !== undefined} onChange={(marcado) => aoMudarAMecanica({ ...mecanica, limite: limiteComUsos(mecanica.limite, marcado ? USOS_DE_PARTIDA : null) })} />
+            {usos === undefined ? (
+              <Texto>algumas vezes por batalha (sem a caixa, liga sempre que tiver o custo)</Texto>
+            ) : (
+              <>
+                <Numero rotulo="Usos por batalha" valor={usos} minimo={1} maximo={USOS_MAX} onChange={(n) => aoMudarAMecanica({ ...mecanica, limite: limiteComUsos(mecanica.limite, n) })} />
+                <Texto>{`${vezes(usos)} por batalha`}</Texto>
+              </>
+            )}
+            {mecanica.limite.recarga !== undefined && <span className="lb-pc__nota-curta">marcar troca a espera de {mecanica.limite.recarga} rodadas da linha Custo</span>}
+          </Frase>
+        )}
+        <p className="lb-pc__lido">
+          <span className="lb-pc__lido-rot">Ligar</span>
+          <span>
+            {[fraseDoCustoEDaAcao(mecanica, ficha), ...frasesDosOutrosCustos(mecanica, ficha)].join(' ')}
+            <span className="lb-pc__nota-curta"> (a ação e o custo mudam nas linhas Ação e Custo)</span>
           </span>
-          <Texto>1 por batalha. Ligar não erra e ninguém desvia: só outra Overload defende.</Texto>
+        </p>
+        <p className="lb-pc__lido">
+          <span className="lb-pc__lido-rot">Para ligar, precisa</span>
+          <span className="lb-pc__nota-curta">o nível anterior ligado, Concentração ou vida abaixo de N%: na linha Requisitos</span>
+        </p>
+        <AreaDaForma rotulo="Ao ligar" efeito={peca.aoLigar} aoMudar={(aoLigar) => aoMudar(comParte(peca, 'aoLigar', aoLigar))} />
+      </ParteDaForma>
+
+      <ParteDaForma id={idDa('status')} n={2} titulo="Status temporário">
+        <Campo rotulo="Atributos enquanto durar (os Modificadores da aba Transformações)">
+          <ListaDeMods rotulo="Muda" mods={peca.mods} sinal={1} comMultiplica aoMudar={(mods) => aoMudar({ ...peca, mods })} />
+        </Campo>
+        <Frase>
+          <Texto>Ações a mais em cada vez:</Texto>
+          <Numero rotulo="Ações a mais" valor={peca.acoes} minimo={0} maximo={3} onChange={(acoes) => aoMudar({ ...peca, acoes })} />
+          <Texto>{peca.acoes > 0 ? `(ataca ${peca.acoes + 1} vezes por vez)` : '(age normal)'}</Texto>
+        </Frase>
+        <Frase>
+          <Texto>Dano recebido</Texto>
+          <Numero rotulo="Dano recebido em porcentagem" valor={peca.danoRecebido} minimo={-90} maximo={200} onChange={(danoRecebido) => aoMudar({ ...peca, danoRecebido })} />
+          <Texto>% (negativo = leva menos); deslocamento</Texto>
+          <Numero rotulo="Deslocamento a mais" valor={peca.deslocamento} minimo={-6} maximo={6} onChange={(deslocamento) => aoMudar({ ...peca, deslocamento })} />
+          <Texto>casas, no máximo</Texto>
+          <Numero rotulo="Deslocamento máximo" valor={peca.deslocamentoMax} minimo={0} maximo={12} onChange={(deslocamentoMax) => aoMudar({ ...peca, deslocamentoMax })} />
+          <Texto>(0 = sem teto)</Texto>
+        </Frase>
+        <EscudoDaForma peca={peca} aoMudar={aoMudar} />
+        <Frase>
+          <Caixa rotulo="Cada ataque deixa uma marca no alvo" marcado={peca.marca} onChange={(marca) => aoMudar(comMarca(peca, marca))} />
+        </Frase>
+        {peca.marca && <MarcaDaFormaNaTela peca={peca} aoMudar={aoMudar} />}
+        {overload && (
+          <Frase>
+            <Caixa rotulo="Os golpes enquanto durar também não erram (só outra Overload defende)" marcado={peca.naoErra} onChange={(naoErra) => aoMudar({ ...peca, naoErra })} />
+          </Frase>
+        )}
+        <AuraEControleNaTela peca={peca} aoMudar={aoMudar} />
+      </ParteDaForma>
+
+      <ParteDaForma id={idDa('libera')} n={3} titulo="Libera habilidades">
+        <TecnicasDaForma arredores={arredores} grupo={peca.grupo} />
+        <TrancaEnquantoDura arredores={arredores} />
+        <p className="lb-pc__lido">
+          <span className="lb-pc__lido-rot">Invocação da forma</span>
+          <span className="lb-pc__nota-curta">
+            {invocaNaForma ? 'na peça Invocação desta forma («enquanto a forma estiver ligada»; somem quando ela acaba)' : 'ponha a peça Invocação nesta forma e escolha «enquanto a forma estiver ligada»'}
+          </span>
+        </p>
+      </ParteDaForma>
+
+      <ParteDaForma id={idDa('acaba')} n={4} titulo="Como acaba">
+        <Frase>
+          <Texto forte>Dura</Texto>
+          <Segmentos
+            rotulo="Quanto dura"
+            valor={peca.dura > 0 ? 'turnos' : 'sempre'}
+            opcoes={[
+              { valor: 'turnos', rotulo: 'alguns turnos' },
+              { valor: 'sempre', rotulo: 'até desligar' },
+            ]}
+            onChange={(como) => aoMudar({ ...peca, dura: como === 'sempre' ? 0 : DURA_DE_PARTIDA })}
+          />
+          {peca.dura > 0 && (
+            <>
+              <Numero rotulo="Quantos turnos" valor={peca.dura} minimo={1} maximo={20} onChange={(dura) => aoMudar({ ...peca, dura })} />
+              <Texto>{`${turnos(peca.dura)} do dono depois de ligar`}</Texto>
+            </>
+          )}
+        </Frase>
+        <Frase>
+          {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
+          <Caixa rotulo="Não deixa desligar antes do fim da batalha" marcado={peca.travada === true} onChange={(marcado) => aoMudar(comTravada(peca, marcado))} />
+        </Frase>
+        <AcabaQuando peca={peca} aoMudar={aoMudar} arredores={arredores} />
+        <Frase>
+          <Texto>Grupo</Texto>
+          <TextoCurto rotulo="Grupo da forma" valor={peca.grupo} maximo={NOME_CURTO_MAX} placeholder="Dragão" vazioVale onChange={(grupo) => aoMudar({ ...peca, grupo })} />
+          <span className="lb-pc__nota-curta">formas do mesmo grupo trocam uma pela outra</span>
+        </Frase>
+        {peca.grupo.trim() !== '' && (
+          <Frase sub>
+            {/* Transformações (M2, D5): sem recurso para a vez; ausente = desce uma Parte sem cobrar, como antes. */}
+            <Texto>Sem recurso para pagar a vez:</Texto>
+            <Segmentos
+              rotulo="Sem recurso para pagar a vez"
+              valor={peca.semRecurso ?? 'desceSemCobrar'}
+              opcoes={[
+                { valor: 'desceECobra', rotulo: 'desce e cobra a Parte de baixo' },
+                { valor: 'desceSemCobrar', rotulo: 'desce sem cobrar' },
+              ]}
+              onChange={(como) => aoMudar(comSemRecurso(peca, como === 'desceECobra'))}
+            />
+          </Frase>
+        )}
+      </ParteDaForma>
+
+      <ParteDaForma id={idDa('depois')} n={5} titulo="Depois">
+        <Frase>
+          <Caixa rotulo="Quando acaba, vem" marcado={peca.fadiga} onChange={(fadiga) => aoMudar(comFadiga(peca, fadiga))} />
+          {peca.fadiga && (
+            <>
+              <EscolherAFadiga peca={peca} aoMudar={aoMudar} />
+              <Texto>por</Texto>
+              <Numero rotulo="Turnos da Fadiga" valor={peca.fadigaTurnos} minimo={1} maximo={10} onChange={(fadigaTurnos) => aoMudar({ ...peca, fadigaTurnos })} />
+              <Texto>{turnos(peca.fadigaTurnos)}</Texto>
+            </>
+          )}
+        </Frase>
+        {peca.fadiga && (
+          <Frase sub>
+            {/* M1 (D1): a Fadiga que tira X% de todos os atributos, no lugar das peças dela. */}
+            <Caixa rotulo="Perde uma parte de todos os atributos" marcado={peca.fadigaPorcento !== undefined} onChange={(marcado) => aoMudar(comFadigaEmPorcento(peca, marcado ? FADIGA_PORCENTO_PADRAO : undefined))} />
+            {peca.fadigaPorcento !== undefined && (
+              <>
+                <Numero rotulo="Quanto a Fadiga tira, em %" valor={peca.fadigaPorcento} minimo={FADIGA_PORCENTO_MIN} maximo={FADIGA_PORCENTO_MAX} onChange={(fadigaPorcento) => aoMudar({ ...peca, fadigaPorcento })} />
+                <Texto>% de cada atributo (HP e SP atuais não mudam)</Texto>
+              </>
+            )}
+          </Frase>
+        )}
+        {peca.fadiga && peca.fadigaPorcento === undefined && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
+        <AreaDaForma rotulo="Ao acabar" efeito={peca.aoAcabar} aoMudar={(aoAcabar) => aoMudar(comParte(peca, 'aoAcabar', aoAcabar))} />
+      </ParteDaForma>
+    </>
+  )
+}
+
+/** T2: "O que o app vai fazer": a frase da peça (a do quadro MECÂNICA) e o que a forma libera e tranca, ao vivo. */
+function ResumoDaForma({ frases }: { frases: readonly string[] }) {
+  const id = useId()
+  return (
+    <section className="lb-pc__resumo" aria-labelledby={id}>
+      <h4 className="lb-pc__resumo-tit" id={id}>
+        O que o app vai fazer
+      </h4>
+      <div aria-live="polite">
+        {frases.map((frase) => (
+          <p key={frase} className="lb-pc__resumo-frase">
+            {frase}
+          </p>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** T2: os 8 tipos como pontos de partida. O aceso é o que os campos de agora formam; a Carregada fica apagada com o motivo. */
+function TiposDaForma({ agora, onEscolher }: { agora: TipoDaForma; onEscolher: (tipo: TipoDaForma) => void }) {
+  const id = useId()
+  const motivoId = useId()
+  const doAgora = TIPOS_DA_FORMA.find((tipo) => tipo.tipo === agora)
+  const semPreencher = TIPOS_DA_FORMA.filter((tipo) => tipo.motivo !== undefined)
+  return (
+    <div className="lb-pc__tipos">
+      <p className="lb-pc__tipos-cab">
+        <span className="lb-pc__rot" id={id}>
+          Começar de um tipo
+        </span>
+        <span className="lb-pc__nota-curta">o clique preenche os campos abaixo; depois mexa à vontade</span>
+      </p>
+      <div className="lb-pc__tipos-lista" role="group" aria-labelledby={id}>
+        {TIPOS_DA_FORMA.map((tipo) => (
+          <button
+            key={tipo.tipo}
+            type="button"
+            className="lb-pc__tipo"
+            aria-pressed={tipo.tipo === agora}
+            disabled={tipo.motivo !== undefined}
+            aria-describedby={tipo.motivo === undefined ? undefined : motivoId}
+            onClick={() => onEscolher(tipo.tipo)}
+          >
+            {tipo.nome}
+          </button>
+        ))}
+      </div>
+      {doAgora !== undefined && (
+        <p className="lb-pc__nota">
+          <b className="lb-pc__forte">{doAgora.nome}:</b> {doAgora.faz}
         </p>
       )}
-      <Frase>
-        <Texto forte>Dura</Texto>
-        <Segmentos
-          rotulo="Quanto dura"
-          valor={peca.dura > 0 ? 'turnos' : 'sempre'}
-          opcoes={[
-            { valor: 'turnos', rotulo: 'alguns turnos' },
-            { valor: 'sempre', rotulo: 'até desligar' },
-          ]}
-          onChange={(como) => aoMudar({ ...peca, dura: como === 'sempre' ? 0 : DURA_DE_PARTIDA })}
-        />
-        {peca.dura > 0 && (
-          <>
-            <Numero rotulo="Quantos turnos" valor={peca.dura} minimo={1} maximo={20} onChange={(dura) => aoMudar({ ...peca, dura })} />
-            <Texto>{`${turnos(peca.dura)} do dono depois de ligar`}</Texto>
-          </>
-        )}
-      </Frase>
-      {!overload && (
-        <Frase>
-          <Caixa rotulo="Pode ligar só" marcado={usos !== undefined} onChange={(marcado) => aoMudarAMecanica({ ...mecanica, limite: limiteComUsos(mecanica.limite, marcado ? USOS_DE_PARTIDA : null) })} />
-          {usos === undefined ? (
-            <Texto>algumas vezes por batalha (sem a caixa, liga sempre que tiver o custo)</Texto>
+      {semPreencher.map((tipo) => (
+        <p key={tipo.tipo} className="lb-pc__nota-curta" id={motivoId}>
+          {tipo.motivo}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** T2: o atalho para cada parte (o selo de navegação dos eixos do protótipo); leva o foco junto, para o teclado seguir. */
+function IrParaAParte({ idDa }: { idDa: (chave: ChaveDaParte) => string }) {
+  const ir = (chave: ChaveDaParte) => {
+    const parte = document.getElementById(idDa(chave))
+    parte?.scrollIntoView({ block: 'start' })
+    parte?.querySelector<HTMLElement>('[data-titulo-da-parte]')?.focus({ preventScroll: true })
+  }
+  return (
+    <nav className="lb-pc__eixos" aria-label="Partes da forma">
+      {PARTES_DA_FORMA.map((parte) => (
+        <button key={parte.chave} type="button" className="lb-pc__eixo" title={parte.titulo} onClick={() => ir(parte.chave)}>
+          <span className="lb-pc__parte-n" aria-hidden="true">
+            {parte.n}
+          </span>
+          {parte.curto}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+/** T2: uma das cinco partes, com o número e o título na borda de cima. */
+function ParteDaForma({ id, n, titulo, children }: { id: string; n: number; titulo: string; children: ReactNode }) {
+  return (
+    <fieldset className="lb-pc__parte" id={id}>
+      <legend className="lb-pc__parte-tit">
+        <span className="lb-pc__parte-n" aria-hidden="true">
+          {n}
+        </span>
+        <span tabIndex={-1} data-titulo-da-parte="">
+          {titulo}
+        </span>
+      </legend>
+      {children}
+    </fieldset>
+  )
+}
+
+/** O Escudo da forma (M3, D3: um número, ou o valor de um atributo da ficha quando a forma liga: a Resistência da Resiliente). */
+function EscudoDaForma({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+  const ligado = peca.escudo !== undefined || peca.escudoDe !== undefined
+  return (
+    <Frase>
+      <Caixa rotulo="Escudo da forma" marcado={ligado} onChange={(marcado) => aoMudar(comEscudo(peca, marcado ? ESCUDO_DE_PARTIDA : undefined))} />
+      {ligado && (
+        <>
+          <Segmentos rotulo="Quanto de Escudo vem de" valor={peca.escudoDe === undefined ? 'numero' : 'atributo'} opcoes={DE_ONDE_VEM_O_ESCUDO} onChange={(de) => aoMudar(comEscudoDe(peca, de === 'atributo' ? ESCUDO_DE_DE_PARTIDA : undefined))} />
+          {peca.escudoDe === undefined ? (
+            <Numero rotulo="Quanto de Escudo" valor={peca.escudo ?? ESCUDO_DE_PARTIDA} minimo={1} maximo={ESCUDO_DA_FORMA_MAX} onChange={(escudo) => aoMudar({ ...peca, escudo })} />
           ) : (
-            <>
-              <Numero rotulo="Usos por batalha" valor={usos} minimo={1} maximo={USOS_MAX} onChange={(n) => aoMudarAMecanica({ ...mecanica, limite: limiteComUsos(mecanica.limite, n) })} />
-              <Texto>{`${vezes(usos)} por batalha`}</Texto>
-            </>
+            <Escolher rotulo="Escudo igual a" valor={peca.escudoDe} opcoes={ATRIBUTOS_DAS_PECAS} onChange={(escudoDe) => aoMudar({ ...peca, escudoDe })} />
           )}
-          {mecanica.limite.recarga !== undefined && <span className="lb-pc__nota-curta">marcar troca a espera de {mecanica.limite.recarga} rodadas da linha Custo</span>}
-        </Frase>
+          <Texto>{peca.escudoDe === undefined ? 'somado ao Escudo de quem liga (o Desfazer tira)' : 'da ficha de quem liga, na hora em que liga, somado ao Escudo dele (o Desfazer tira)'}</Texto>
+        </>
       )}
-      <Frase>
-        <Texto>Ações a mais em cada vez:</Texto>
-        <Numero rotulo="Ações a mais" valor={peca.acoes} minimo={0} maximo={3} onChange={(acoes) => aoMudar({ ...peca, acoes })} />
-        <Texto>{peca.acoes > 0 ? `(ataca ${peca.acoes + 1} vezes por vez)` : '(age normal)'}</Texto>
-      </Frase>
-      <TecnicasDaForma arredores={arredores} grupo={peca.grupo} />
-      <TrancaEnquantoDura arredores={arredores} />
-      <Campo rotulo="Muda os atributos enquanto durar (os Modificadores da aba Transformações)">
-        <ListaDeMods rotulo="Muda" mods={peca.mods} sinal={1} comMultiplica aoMudar={(mods) => aoMudar({ ...peca, mods })} />
-      </Campo>
-      <Frase>
-        <Texto>Dano recebido</Texto>
-        <Numero rotulo="Dano recebido em porcentagem" valor={peca.danoRecebido} minimo={-90} maximo={200} onChange={(danoRecebido) => aoMudar({ ...peca, danoRecebido })} />
-        <Texto>% (negativo = leva menos); deslocamento</Texto>
-        <Numero rotulo="Deslocamento a mais" valor={peca.deslocamento} minimo={-6} maximo={6} onChange={(deslocamento) => aoMudar({ ...peca, deslocamento })} />
-        <Texto>casas, no máximo</Texto>
-        <Numero rotulo="Deslocamento máximo" valor={peca.deslocamentoMax} minimo={0} maximo={12} onChange={(deslocamentoMax) => aoMudar({ ...peca, deslocamentoMax })} />
-        <Texto>(0 = sem teto)</Texto>
-      </Frase>
-      <Frase>
-        <Texto>Grupo</Texto>
-        <TextoCurto rotulo="Grupo da forma" valor={peca.grupo} maximo={NOME_CURTO_MAX} placeholder="Dragão" vazioVale onChange={(grupo) => aoMudar({ ...peca, grupo })} />
-        <span className="lb-pc__nota-curta">formas do mesmo grupo trocam uma pela outra</span>
-      </Frase>
-      {peca.grupo.trim() !== '' && (
-        <Frase>
-          {/* Transformações (M2, D5): sem recurso para a vez; ausente = desce uma Parte sem cobrar, como antes. */}
-          <Texto>Sem recurso para pagar a vez:</Texto>
-          <Segmentos
-            rotulo="Sem recurso para pagar a vez"
-            valor={peca.semRecurso ?? 'desceSemCobrar'}
-            opcoes={[
-              { valor: 'desceECobra', rotulo: 'desce e cobra a Parte de baixo' },
-              { valor: 'desceSemCobrar', rotulo: 'desce sem cobrar' },
-            ]}
-            onChange={(como) => aoMudar(comSemRecurso(peca, como === 'desceECobra'))}
-          />
-        </Frase>
-      )}
-      {overload && (
-        <Frase>
-          <Caixa rotulo="Os golpes enquanto durar também não erram (só outra Overload defende)" marcado={peca.naoErra} onChange={(naoErra) => aoMudar({ ...peca, naoErra })} />
-        </Frase>
-      )}
-      <Frase>
-        <Caixa rotulo="Cada ataque deixa uma marca no alvo" marcado={peca.marca} onChange={(marca) => aoMudar(comMarca(peca, marca))} />
-      </Frase>
-      {peca.marca && <MarcaDaFormaNaTela peca={peca} aoMudar={aoMudar} />}
-      <AreaDaForma rotulo="Ao ligar" efeito={peca.aoLigar} aoMudar={(aoLigar) => aoMudar(comParte(peca, 'aoLigar', aoLigar))} />
-      <Frase>
-        <Caixa rotulo="Escudo da forma" marcado={peca.escudo !== undefined || peca.escudoDe !== undefined} onChange={(marcado) => aoMudar(comEscudo(peca, marcado ? ESCUDO_DE_PARTIDA : undefined))} />
-        {(peca.escudo !== undefined || peca.escudoDe !== undefined) && (
-          <>
-            {/* M3 (D3): um número, ou o valor de um atributo da ficha quando a forma liga (a Resistência da Resiliente). */}
-            <Segmentos rotulo="Quanto de Escudo vem de" valor={peca.escudoDe === undefined ? 'numero' : 'atributo'} opcoes={DE_ONDE_VEM_O_ESCUDO} onChange={(de) => aoMudar(comEscudoDe(peca, de === 'atributo' ? ESCUDO_DE_DE_PARTIDA : undefined))} />
-            {peca.escudoDe === undefined ? (
-              <Numero rotulo="Quanto de Escudo" valor={peca.escudo ?? ESCUDO_DE_PARTIDA} minimo={1} maximo={ESCUDO_DA_FORMA_MAX} onChange={(escudo) => aoMudar({ ...peca, escudo })} />
-            ) : (
-              <Escolher rotulo="Escudo igual a" valor={peca.escudoDe} opcoes={ATRIBUTOS_DAS_PECAS} onChange={(escudoDe) => aoMudar({ ...peca, escudoDe })} />
-            )}
-            <Texto>{peca.escudoDe === undefined ? 'somado ao Escudo de quem liga (o Desfazer tira)' : 'da ficha de quem liga, na hora em que liga, somado ao Escudo dele (o Desfazer tira)'}</Texto>
-          </>
-        )}
-      </Frase>
-      <LigaSozinhaNaTela peca={peca} aoMudar={aoMudar} />
-      <AcabaQuando peca={peca} aoMudar={aoMudar} arredores={arredores} />
-      <Frase>
-        {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
-        <Caixa rotulo="Não deixa desligar antes do fim da batalha" marcado={peca.travada === true} onChange={(marcado) => aoMudar(comTravada(peca, marcado))} />
-      </Frase>
-      <AuraEControleNaTela peca={peca} aoMudar={aoMudar} />
-      <Texto forte>Ao acabar</Texto>
-      <AreaDaForma rotulo="Ao acabar" efeito={peca.aoAcabar} aoMudar={(aoAcabar) => aoMudar(comParte(peca, 'aoAcabar', aoAcabar))} />
-      <Frase>
-        <Caixa rotulo="Quando acaba, vem" marcado={peca.fadiga} onChange={(fadiga) => aoMudar(comFadiga(peca, fadiga))} />
-        {peca.fadiga && (
-          <>
-            <EscolherAFadiga peca={peca} aoMudar={aoMudar} />
-            <Texto>por</Texto>
-            <Numero rotulo="Turnos da Fadiga" valor={peca.fadigaTurnos} minimo={1} maximo={10} onChange={(fadigaTurnos) => aoMudar({ ...peca, fadigaTurnos })} />
-            <Texto>{turnos(peca.fadigaTurnos)}</Texto>
-          </>
-        )}
-      </Frase>
-      {peca.fadiga && (
-        <Frase sub>
-          {/* M1 (D1): a Fadiga que tira X% de todos os atributos, no lugar das peças dela. */}
-          <Caixa rotulo="Perde uma parte de todos os atributos" marcado={peca.fadigaPorcento !== undefined} onChange={(marcado) => aoMudar(comFadigaEmPorcento(peca, marcado ? FADIGA_PORCENTO_PADRAO : undefined))} />
-          {peca.fadigaPorcento !== undefined && (
-            <>
-              <Numero rotulo="Quanto a Fadiga tira, em %" valor={peca.fadigaPorcento} minimo={FADIGA_PORCENTO_MIN} maximo={FADIGA_PORCENTO_MAX} onChange={(fadigaPorcento) => aoMudar({ ...peca, fadigaPorcento })} />
-              <Texto>% de cada atributo (HP e SP atuais não mudam)</Texto>
-            </>
-          )}
-        </Frase>
-      )}
-      {peca.fadiga && peca.fadigaPorcento === undefined && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
-    </>
+    </Frase>
   )
 }
 
@@ -376,41 +546,27 @@ const VEZES_DO_LIGA_SOZINHA = [
   { valor: 'umaPorRodada', rotulo: '1 vez por rodada' },
   { valor: 'sempre', rotulo: 'sempre' },
 ] as const
-/** M3 (D6): o de partida do "liga sozinha" (o Despertar da mesa: vida abaixo de 30%, 1 vez por batalha). */
-const LIGA_SOZINHA_DE_PARTIDA: LigaSozinha = { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false }
-
 /**
- * M3 (D6): "Liga sozinha quando ...". Um lugar só: o app cria e mantém a Passiva por baixo no Salvar. O "Ao ser atingido" dispara
- * sempre e sem pergunta (a regra da peça Gatilho). O atalho Despertar põe o gatilho, dura até desligar e "não deixa desligar".
+ * M3 (D6), T2: o gatilho da forma que liga sozinha (o Jeito "Sozinha, por gatilho"). Um lugar só: o app cria e mantém a
+ * Passiva por baixo no Salvar. O "Ao ser atingido" dispara sempre e sem pergunta (a regra da peça Gatilho). O Despertar
+ * virou o tipo "Despertar" do topo (o gatilho, até desligar e a trava de "Como acaba").
  */
-function LigaSozinhaNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+function GatilhoDaForma({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
   const { ligaSozinha } = peca
+  if (ligaSozinha === undefined) return null
   const mudar = (parte: Partial<LigaSozinha>) => {
-    const nova: LigaSozinha = { ...(ligaSozinha ?? LIGA_SOZINHA_DE_PARTIDA), ...parte }
+    const nova: LigaSozinha = { ...ligaSozinha, ...parte }
     aoMudar({ ...peca, ligaSozinha: nova.quando === 'aoSerAtingido' ? { ...nova, vezes: 'sempre', pergunta: false } : nova })
   }
-  const semGatilho = () => {
-    const { ligaSozinha: _antes, ...sem } = peca
-    aoMudar(sem)
-  }
   return (
-    <Frase>
-      <Caixa rotulo="Liga sozinha" marcado={ligaSozinha !== undefined} onChange={(marcado) => (marcado ? mudar({}) : semGatilho())} />
-      {ligaSozinha !== undefined && (
-        <>
-          <Escolher rotulo="Liga sozinha quando" valor={ligaSozinha.quando} opcoes={QUANDO_LIGA_SOZINHA} onChange={(quando) => mudar({ quando })} />
-          {(ligaSozinha.quando === 'vidaAbaixo' || ligaSozinha.quando === 'rodada') && (
-            <Numero rotulo={ligaSozinha.quando === 'vidaAbaixo' ? 'Vida abaixo de (%)' : 'Na rodada'} valor={ligaSozinha.n} minimo={1} maximo={99} onChange={(n) => mudar({ n })} />
-          )}
-          {ligaSozinha.quando !== 'aoSerAtingido' && <Segmentos rotulo="Quantas vezes liga sozinha" valor={ligaSozinha.vezes} opcoes={VEZES_DO_LIGA_SOZINHA} onChange={(vezes) => mudar({ vezes })} />}
-          <Texto>(o app mantém a Passiva por baixo; edite só aqui)</Texto>
-        </>
+    <Frase sub>
+      <Texto>Liga sozinha quando</Texto>
+      <Escolher rotulo="Liga sozinha quando" valor={ligaSozinha.quando} opcoes={QUANDO_LIGA_SOZINHA} onChange={(quando) => mudar({ quando })} />
+      {(ligaSozinha.quando === 'vidaAbaixo' || ligaSozinha.quando === 'rodada') && (
+        <Numero rotulo={ligaSozinha.quando === 'vidaAbaixo' ? 'Vida abaixo de (%)' : 'Na rodada'} valor={ligaSozinha.n} minimo={1} maximo={99} onChange={(n) => mudar({ n })} />
       )}
-      <Caixa
-        rotulo="Despertar: liga sozinha, fica até o fim da batalha e não deixa desligar"
-        marcado={ligaSozinha !== undefined && peca.dura === 0 && peca.travada === true}
-        onChange={(marcado) => aoMudar(marcado ? { ...peca, ligaSozinha: ligaSozinha ?? LIGA_SOZINHA_DE_PARTIDA, dura: 0, travada: true } : comTravada(peca, false))}
-      />
+      {ligaSozinha.quando !== 'aoSerAtingido' && <Segmentos rotulo="Quantas vezes liga sozinha" valor={ligaSozinha.vezes} opcoes={VEZES_DO_LIGA_SOZINHA} onChange={(vezes) => mudar({ vezes })} />}
+      <span className="lb-pc__nota-curta">sem gastar ação; o app mantém a Passiva por baixo (edite só aqui)</span>
     </Frase>
   )
 }
@@ -728,7 +884,8 @@ function FadigaDaForma({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (p
   return (
     <div className="lb-pc__frase--sub">
       {legado === null ? (
-        <Nota>{frase === '' ? `A ${NOME_DA_FADIGA} de fábrica.` : `A ${NOME_DA_FADIGA} de fábrica: ${frase}.`}</Nota>
+        // T2: a frase curta já pode vir com o ponto final (o print da T2 mostrou "durar..").
+        <Nota>{frase === '' ? `A ${NOME_DA_FADIGA} de fábrica.` : `A ${NOME_DA_FADIGA} de fábrica: ${frase.replace(/\.+$/, '')}.`}</Nota>
       ) : (
         // Sem "Virar condição nova": a forma põe a Fadiga pelo nome, e não guarda outro.
         <RegraDeAntes legado={legado} nome={NOME_DA_FADIGA} catalogo={catalogo} onUsarSoACondicao={() => aoMudar({ ...peca, fadigaMods: modsDaFadigaDeFabrica() })} />

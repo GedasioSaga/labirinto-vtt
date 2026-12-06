@@ -535,3 +535,179 @@
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------- T2: o editor da forma em 5 partes */
+/* "O que o app vai fazer": a frase ao vivo, com o fio da cor da peça (a mesma do quadro MECÂNICA). */
+.lb-pc__resumo {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-gr-campo);
+  border-left: 2px solid var(--cor-peca);
+}
+.lb-pc__resumo-tit {
+  margin: 0;
+  font-size: var(--lb-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lb-color-parchment-faint);
+}
+.lb-pc__resumo-frase {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+  color: var(--lb-color-parchment);
+  text-wrap: pretty;
+}
+
+/* Os 8 tipos: botões de ponto de partida; o aceso é o que os campos de agora formam. */
+.lb-pc__tipos {
+  display: grid;
+  gap: 8px;
+}
+.lb-pc__tipos-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+}
+.lb-pc__tipos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-pc__tipo {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--lb-radius-sm);
+  border: 1px solid var(--lb-gr-filete);
+  background: var(--lb-gr-campo);
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast, 120ms) ease,
+    color var(--lb-motion-fast, 120ms) ease,
+    transform 120ms var(--lb-gr-ease-out);
+}
+.lb-pc__tipo[aria-pressed='true'] {
+  background: var(--lb-gr-cartao-alto);
+  color: var(--lb-color-parchment);
+  border-color: var(--cor-peca);
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-latao);
+}
+.lb-pc__tipo:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.lb-pc__tipo:focus-visible,
+.lb-pc__eixo:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+.lb-pc__tipo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lb-pc__tipo:not(:disabled):not([aria-pressed='true']):hover,
+  .lb-pc__eixo:hover {
+    color: var(--lb-color-parchment);
+  }
+}
+
+/* O selo de navegação dos eixos: leva a cada parte (e o foco junto). */
+.lb-pc__eixos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-top: 2px;
+}
+.lb-pc__eixo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  cursor: pointer;
+}
+
+/* Cada parte: o número e o título na borda de cima, o corpo como as frases de sempre. */
+.lb-pc__parte {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--lb-gr-filete-forte);
+  scroll-margin-top: 90px;
+}
+.lb-pc__parte-tit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 0;
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  color: var(--lb-color-parchment);
+}
+.lb-pc__parte-tit [data-titulo-da-parte]:focus {
+  outline: none;
+}
+.lb-pc__parte-tit [data-titulo-da-parte]:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+.lb-pc__parte-n {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--cor-peca);
+  color: var(--cor-peca);
+  font-size: var(--lb-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* O que mora em outra linha do editor, lido aqui (a ação, o custo, os requisitos): rótulo fixo e o valor. */
+.lb-pc__lido {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+}
+.lb-pc__lido-rot {
+  font-size: var(--lb-font-size-xs);
+  font-weight: 600;
+  color: var(--lb-color-parchment-faint);
+  padding-top: 2px;
+}
+@media (max-width: 760px) {
+  .lb-pc__lido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-pc__tipo {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .lb-pc__tipo:active:not(:disabled) {
+    transform: none;
+  }
+}
