@@ -718,7 +718,8 @@ function AcabaQuando({ peca, aoMudar, arredores }: { peca: PecaTransformacao; ao
     <>
       <Texto forte>Acaba quando</Texto>
       <div className="lb-pc__frase--sub">
-        {peca.escudo !== undefined && (
+        {/* Rodada 2 (dados-4): com o Escudo fixo ou igual a um atributo (o leitor aceita os dois). */}
+        {(peca.escudo !== undefined || peca.escudoDe !== undefined) && (
           <Frase>
             <Caixa
               rotulo="o Escudo da forma zerar"
