@@ -21,10 +21,14 @@ import {
   type BonusDaBatalha,
   type CombateDoPersonagem,
   type EfeitoDaBatalha,
+  type OrigemDoTeste,
   type RolagemDaReacao,
+  type RolagemDoTeste,
   type SaidaDaReacao,
   type SeloDoGolpe,
+  type TesteNaTela,
 } from '../../lib/batalha/combate'
+import { palavraDoTeste } from '../../lib/batalha/palavraDoTeste'
 import { alvosDeMod, seloDaTecnica, type AlvoDeMod } from '../../lib/batalha/selos'
 import { motivoDoBloqueioNosSelos, motivoDoNaoAlvoNosSelos, seloComBloqueio, type SeloComARegra } from '../../lib/batalha/condicoes'
 import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preenchimentoDaVariante, usoEvoluido, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
@@ -2057,7 +2061,7 @@ export interface EfeitoDeOutraVersao {
  * Os tipos que esta tela sabe tocar e anunciar. O tipo novo do motor entra aqui junto com o desenho dele; até lá, não entra
  * na fila (sem "NaN" no fim do `tocar`) nem no anúncio. O `satisfies` recusa nome que não é tipo da união.
  */
-const TIPOS_TOCAVEIS = { golpe: true, reacao: true, dano: true, judge: true, transformacao: true, forma: true, selo: true } satisfies Partial<Record<EfeitoDaBatalha['tipo'], true>>
+const TIPOS_TOCAVEIS = { golpe: true, reacao: true, dano: true, judge: true, transformacao: true, forma: true, selo: true, teste: true } satisfies Partial<Record<EfeitoDaBatalha['tipo'], true>>
 
 /** Um efeito que esta tela sabe tocar. */
 export type EfeitoTocavel = Extract<EfeitoDaBatalha, { tipo: keyof typeof TIPOS_TOCAVEIS }>
@@ -2091,9 +2095,48 @@ export function anuncioDoEfeito(efeito: EfeitoDaBatalha | EfeitoDeOutraVersao, n
       return `${nomeDe(efeito.tokenId)} desfaz ${efeito.forma}`
     case 'selo':
       return `${efeito.nome} acabou em ${nomeDe(efeito.tokenId)}`
+    // Dados 3D, E4: quem rolou, o atributo, o 20/1 natural (só dito: quem decide é o total), a conta e a palavra.
+    case 'teste':
+      return efeito.testes.map((teste) => `${quemRolaOTeste(teste, nomeDe)}: ${naturalDoTeste(teste.d20)}${textoDoTeste(teste, efeito.origem, nomeDe)}`).join('; ')
     default:
       return ''
   }
+}
+
+/** Dados 3D, E4: "13 + 2 = 15", "9 − 2 = 7" e, sem modificador, só "9"; com vantagem, o d20 descartado entre parênteses. */
+export function contaDoTeste(rolagem: RolagemDoTeste): string {
+  const d20 = rolagem.outro === undefined ? String(rolagem.d20) : `${rolagem.d20} (e ${rolagem.outro})`
+  if (rolagem.modificador === 0) return d20
+  return `${d20} ${rolagem.modificador > 0 ? '+' : '−'} ${formatarNumero(Math.abs(rolagem.modificador))} = ${formatarNumero(rolagem.total)}`
+}
+
+/** Dados 3D, E4: contra o quê ("CD 15", "contra Força de Juggernaut 12"); quem resiste fora da tela fica sem nome. */
+export function contraDoTeste(teste: TesteNaTela, nomeDe: (tokenId: string) => string): string {
+  const { contra } = teste
+  if (contra.tipo === 'cd') return `CD ${formatarNumero(contra.cd)}`
+  const atributo = contra.atributo === '' ? 'd20' : contra.atributo
+  const deQuem = contra.tokenId === null ? '' : ` de ${nomeDe(contra.tokenId)}`
+  return `contra ${atributo}${deQuem} ${formatarNumero(contra.total)}`
+}
+
+/**
+ * Dados 3D, E4 (o conserto do "Esquivou"): a linha do teste na tela e no anúncio, "13 + 2 = 15 · CD 15 · Marcado". A palavra
+ * é a do teste (`palavraDoTeste`), nunca a da reação.
+ */
+export function textoDoTeste(teste: TesteNaTela, origem: OrigemDoTeste, nomeDe: (tokenId: string) => string): string {
+  return `${contaDoTeste(teste)} · ${contraDoTeste(teste, nomeDe)} · ${palavraDoTeste(origem, teste.lado, teste.passou)}`
+}
+
+/** Dados 3D, E4: "Vincent, Percepção"; o d20 puro (atributo '') fica só com o nome. */
+export function quemRolaOTeste(teste: TesteNaTela, nomeDe: (tokenId: string) => string): string {
+  return teste.atributo === '' ? nomeDe(teste.tokenId) : `${nomeDe(teste.tokenId)}, ${teste.atributo}`
+}
+
+/** O 20 e o 1 natural só são ditos (o total decide). */
+function naturalDoTeste(d20: number): string {
+  if (d20 === 20) return '20 natural, '
+  if (d20 === 1) return '1 natural, '
+  return ''
 }
 
 /** Movimento reduzido do sistema (o jogador não carrega o grimório, então não importa `grimorio/comum`). */

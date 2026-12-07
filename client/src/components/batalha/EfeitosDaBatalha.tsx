@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { EfeitoDaBatalha, NumeroDaForma, SaidaDaReacao } from '../../lib/batalha/combate'
 import { saidasPossiveis } from '../../lib/batalha/reacao'
+import { ESTILO_PADRAO, type EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
 import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
 import { trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
 import { levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
+import { tocarTeste3D } from '../dados3d/tocarTeste3D'
 import { useImagemDaMesa } from '../ImagemDaMesa'
 import { anuncioDoEfeito, efeitoTocavel, formatarNumero, movimentoReduzido, palavraDoDano, TEXTO_DA_SAIDA, type EfeitoTocavel } from './dadosDoMenu'
 import type { ConsultaDaFicha } from './MiraDoGolpe'
@@ -44,6 +46,10 @@ import './combate.css'
  * curto, o nome da forma batendo no centro e os números subindo (só para o
  * dono e os aliados: sem `numeros`, só o nome). A forma desfeita e o selo que
  * acabou são um texto curto sobre a ficha (220/650/200 ms).
+ *
+ * Dados 3D, E4: o TESTE contra CD (a Marca, sair do selo, o fim da vez...) toca a
+ * caixa com a mesa 3D junto de quem rola (`tocarTeste3D`): a conta, a CD e a
+ * palavra do teste, em até 1,5 s na fila. A REAÇÃO segue no d20 2D de hoje.
  */
 
 export interface EfeitosDaBatalhaProps {
@@ -89,6 +95,8 @@ export interface EfeitosDaBatalhaProps {
    * (`cameraDaBatalhaLigada`, ligada por padrão); `false` = nunca.
    */
   cameraSegue?: boolean
+  /** Dados 3D: a cara do veredito do teste (A papel e carimbo, B faixa, C tom). Ausente = A, o padrão. */
+  estiloDoDado?: EstiloDoDado
 }
 
 /**
@@ -248,7 +256,7 @@ function texto(pai: HTMLElement, classe: string, conteudo: string, tag: 'span' |
   return el
 }
 
-export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, cameraSegue }: EfeitosDaBatalhaProps) {
+export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, cameraSegue, estiloDoDado }: EfeitosDaBatalhaProps) {
   const camada = useRef<HTMLDivElement>(null)
   const palco = useRef<Palco | null>(null)
   const fila = useRef<Tarefa[]>([])
@@ -264,8 +272,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   const [anuncio, setAnuncio] = useState('')
   const resolver = useImagemDaMesa()
   // As props mudam a cada render; o motor lê sempre as de agora.
-  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue })
-  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue }
+  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue, estiloDoDado })
+  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue, estiloDoDado }
   /** D4: quem bateu por último (o recuo do alvo vai para longe dele). */
   const ultimoAtacante = useRef<string | null>(null)
 
@@ -356,7 +364,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
 
   const tocar = async (motor: Palco, tarefa: Tarefa) => {
     const reduzido = movimentoReduzido()
-    const { consulta: consultar, nomeDe: nome, imagemDe: imagem, onTremor: tremer, resolver: resolverImagem, vidaDe: vidaDaFicha, cameraSegue: cameraLigada } = atuais.current
+    const { consulta: consultar, nomeDe: nome, imagemDe: imagem, onTremor: tremer, resolver: resolverImagem, vidaDe: vidaDaFicha, cameraSegue: cameraLigada, estiloDoDado: estilo } = atuais.current
     if (tarefa.tipo === 'vez') {
       if (tarefa.tokenId !== null) {
         // D4: quem tem a vez está de pé. D7: a ficha da vez fora da tela ou na borda vem para a vista (decisão 6).
@@ -383,6 +391,14 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       await tocarCorte(motor, nome(efeito.atacanteTokenId), retrato, efeito.nome, efeito.surpresa ? 'Surpresa' : efeito.overload ? 'Overload' : null, reduzido)
       if (!reduzido) await Promise.all(efeito.alvos.map((tokenId) => tocarRisco(motor, motor.posicao(consultar, tokenId))))
       return
+    }
+    if (efeito.tipo === 'teste') {
+      // Dados 3D, E4: o teste na mesa 3D, junto de quem rola (fora da tela: no alto); um 'dado' por efeito, no mesmo quadro.
+      // Com 2 ou mais efeitos esperando (a vez do robô), o veredito segura pouco.
+      tocarNoQuadro('dado')
+      const quem = efeito.testes[0]
+      const onde = quem === undefined ? null : motor.posicao(consultar, quem.tokenId)
+      return tocarTeste3D(motor, { efeito, nomeDe: nome, onde, estilo: estilo ?? ESTILO_PADRAO, reduzido, curto: fila.current.length >= 2 })
     }
     const onde = motor.posicao(consultar, efeito.tokenId)
     if (onde === null) return

@@ -1,0 +1,204 @@
+/*
+ * DADOS 3D, E4: a caixa do teste contra CD no Palco da batalha (tocarTeste3D.ts). Mora junto da ficha de quem rola, na
+ * camada dos efeitos (que é um container: o tamanho segue a tela). Quem e o atributo no alto, a mesa 3D, e uma linha por
+ * teste: a conta com a CD (ou quem resiste) e a palavra do teste. O veredito tem três caras (data-estilo): A carimbo de
+ * papel, B faixa, C tom. As cores e as letras são as da batalha (combate.css), com reserva para fora dela.
+ * Arquivo próprio (e não o dados3d.css) porque a E6 escrevia lá ao mesmo tempo; a mesa continua lá, um lugar só.
+ * Nunca pega clique: o clique pula a animação e segue para o mapa.
+ */
+.dados3d-teste {
+  --dt-passa: var(--lb-color-online, #6fbf73);
+  --dt-passa-tinta: #10240f;
+  --dt-falha: var(--lb-color-ember, #e0614a);
+  --dt-falha-tinta: #2a0d0a;
+  --dt-papel: var(--bt-papel, var(--lb-color-parchment, #eceae4));
+  --dt-tinta: var(--bt-tinta, #0c0c0e);
+  --dt-titulo: var(--bt-titulo, 'Bahnschrift Condensed', 'Bahnschrift', 'Arial Narrow', sans-serif);
+  --dt-utilidade: var(--lb-font-utility, 'Bahnschrift', 'Segoe UI', sans-serif);
+  /* A mesa na proporção 2,5 : 1 da mesa do teste no protótipo aprovado. */
+  --dados3d-altura: clamp(104px, 11cqw, 140px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  width: clamp(264px, 28cqw, 352px);
+  padding: 8px 8px 10px;
+  border-radius: 6px;
+  background: rgba(16, 16, 19, 0.94);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--dt-papel);
+  pointer-events: none;
+}
+
+.dados3d-teste__titulo {
+  margin: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  font-family: var(--dt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-shadow: 2px 2px 0 #9a6a22;
+  white-space: nowrap;
+}
+
+/* A CD em marca-d'água à direita do d20 (o d20 do teste para à esquerda do meio). */
+.dados3d-teste__cd {
+  position: absolute;
+  right: 7%;
+  top: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: rgba(236, 234, 228, 0.1);
+  font-family: var(--dt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-50%) rotate(-3deg);
+  user-select: none;
+}
+.dados3d-teste__cd span {
+  font-size: 20px;
+  letter-spacing: 0.1em;
+}
+.dados3d-teste__cd b {
+  font-size: clamp(52px, 5.4cqw, 68px);
+  font-variant-numeric: tabular-nums;
+}
+
+.dados3d-teste__linhas {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+.dados3d-teste__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-height: 34px;
+  color: var(--lb-color-parchment-dim, #b9b6ad);
+  font-family: var(--dt-utilidade);
+  font-size: var(--lb-font-size-sm, 13px);
+  font-variant-numeric: tabular-nums;
+}
+.dados3d-teste__linha[data-veredito='passa'] {
+  --dt-cor: var(--dt-passa);
+  --dt-cor-tinta: var(--dt-passa-tinta);
+}
+.dados3d-teste__linha[data-veredito='falha'] {
+  --dt-cor: var(--dt-falha);
+  --dt-cor-tinta: var(--dt-falha-tinta);
+}
+.dados3d-teste__quem {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dt-papel);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dados3d-teste__conta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Um teste só: a conta é a frase principal, ao lado do veredito. */
+.dados3d-teste[data-quantos='1'] .dados3d-teste__conta {
+  color: var(--dt-papel);
+  font-size: var(--lb-font-size-md, 15px);
+}
+.dados3d-teste__palavra {
+  flex: none;
+  font-family: var(--dt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Rolando: o lugar do veredito já existe (nada pula quando ele chega), só não se vê. */
+.dados3d-teste[data-fase='rolando'] .dados3d-teste__conta,
+.dados3d-teste[data-fase='rolando'] .dados3d-teste__palavra,
+.dados3d-teste[data-fase='rolando'] .dados3d-teste__natural {
+  visibility: hidden;
+}
+
+/* A: papel e carimbo (o padrão). Torto, com o filete de tinta por dentro, como no protótipo. */
+.dados3d-teste[data-estilo='A'] .dados3d-teste__palavra {
+  padding: 5px 10px 3px;
+  border: 2px solid var(--dt-cor);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 2px var(--dt-tinta),
+    inset 0 0 0 3px var(--dt-cor);
+  color: var(--dt-cor);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  transform: rotate(-4deg);
+}
+.dados3d-teste[data-estilo='A'][data-quantos='1'] .dados3d-teste__palavra {
+  padding: 6px 12px 4px;
+  border-width: 3px;
+  font-size: 26px;
+}
+
+/* B: a faixa na cor do veredito. */
+.dados3d-teste[data-estilo='B'] .dados3d-teste__palavra {
+  padding: 6px 12px 5px;
+  background: var(--dt-cor);
+  color: var(--dt-cor-tinta);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.dados3d-teste[data-estilo='B'][data-quantos='1'] .dados3d-teste__palavra {
+  font-size: 24px;
+}
+
+/* C: o tom, discreto. */
+.dados3d-teste[data-estilo='C'] .dados3d-teste__palavra {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-cor) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dt-cor) 60%, transparent);
+  color: var(--dt-cor);
+  font-family: var(--dt-utilidade);
+  font-size: var(--lb-font-size-sm, 13px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* O 20 e o 1 natural só destacam: quem decide é o total. */
+.dados3d-teste__natural {
+  justify-self: start;
+  margin-left: 4px;
+  padding: 2px 8px;
+  font-family: var(--dt-utilidade);
+  font-size: var(--lb-font-size-xs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.dados3d-teste__natural:empty {
+  display: none;
+}
+.dados3d-teste[data-natural='20'] .dados3d-teste__natural {
+  background: var(--lb-color-brass, #e0a44a);
+  color: var(--lb-color-brass-contrast, #1a1206);
+}
+.dados3d-teste[data-natural='1'] .dados3d-teste__natural {
+  background: var(--bt-sangue, #b4493c);
+  color: #fff;
+}

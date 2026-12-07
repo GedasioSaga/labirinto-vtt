@@ -219,3 +219,57 @@ O que sobra da E3, com dono e motivo:
 - A origem 'selo' (o "com teste" do tipo do golpe, `testeDoSelo`) não tem teste próprio nem passou no smoke: não há ficha de teste pronta com a peça `pega`, e montar uma custava mais que a etapa. O caminho é o mesmo de 'mover' e 'zona' (mesma `disputaDoTesteDoSelo` + `testeDaDisputa`, ambos cobertos). Dono: E10 (prova no app) ou quem montar a primeira ficha de teste com `pega`.
 - CD acima de 9.999 ou modificador acima de 99 no fio fazem o leitor da LAN recusar o lote inteiro. Hoje nenhuma CD chega perto (zona 11, fruta 10 + 1 + mod). Dono: o Claude, se surgir CD por fórmula com números grandes.
 - O desenho do 'teste' (mesa, rótulo, palavra, anúncio) continua da E4; com a E3, a E4 recebe também `outro` (vantagem) e `contra.tipo: 'rolagem'` de todas as origens.
+
+## E4. O teste na mesa 3D do Palco (feita em 07/12)
+
+O que mudou:
+- `client/src/components/batalha/dadosDoMenu.ts`: 'teste' entrou em `TIPOS_TOCAVEIS`. Funções novas: `contaDoTeste` ("13 + 2 = 15", "9 − 2 = 7", só "9" sem modificador, "14 (e 6) + 2 = 16" com vantagem), `contraDoTeste` ("CD 15", "contra Força de Juggernaut 12"; quem resiste fora da tela fica sem nome), `textoDoTeste(teste, origem, nomeDe)` ("13 + 2 = 15 · CD 15 · Marcado") e `quemRolaOTeste` ("Vincent G., Percepção"; o d20 puro fica só com o nome). O `anuncioDoEfeito` ganhou o `case 'teste'`: "Vincent G., Percepção: 20 natural, 20 − 2 = 18 · CD 19 · Não marcou", e vários testes saem separados por "; ". A palavra vem só de `palavraDoTeste`.
+- `client/src/components/dados3d/tocarTeste3D.ts` (novo): a caixa do teste fica à direita da ficha de quem rola; sem espaço, vai para a esquerda; com a ficha fora da tela, vai para o alto, no meio. Mostra quem rola e o atributo, a mesa 3D (semente = `seq` do efeito), a CD em marca-d'água, uma linha por teste (conta + palavra) e o selo "20 natural" / "1 natural". Vão para a mesa o d20 de quem rola, o descartado da vantagem e o d20 de quem resiste: com 1 d20 a mesa é a do teste, senão a livre. Um d20 fora de 1 a 20 (o fio do site não tem leitor) não monta a mesa: a caixa mostra só o texto, sem erro.
+- `client/src/components/dados3d/tocarTeste3D.css` (novo): a caixa, o título, a marca-d'água da CD, as linhas, o carimbo (A), a faixa (B), o tom (C) e o selo do natural.
+- `client/src/components/batalha/EfeitosDaBatalha.tsx`: o ramo do 'teste' entra antes do `motor.posicao(consultar, efeito.tokenId)`. Toca o som 'dado' uma vez por efeito e chama `tocarTeste3D`. Ganhou a prop opcional `estiloDoDado` (sem ela, o estilo é A). Com 2 ou mais tarefas na fila, entra o modo curto. A reação segue no `tocarDado` 2D de hoje. A mesa registra o próprio `pular` no `pulaveis` do Palco e tira o registro ao acabar.
+
+Tempo (D-8): o veredito surge no `aoRevelar` (~0,82 s). A fila anda em até 1,5 s: segura o maior entre 120 ms e o que falta para 1,5 s. Depois a caixa fica mais 300 ms e some em 160 ms, em paralelo, como o d20 da reação. No modo curto, segura 120 ms e some logo. Com movimento reduzido, tudo é só opacidade, o d20 já aparece parado e a caixa segura 650 ms. O pulo termina a mesa em 0,16 s e tira a caixa na hora.
+
+Testes:
+- `client/src/components/batalha/textoDoTeste.test.ts`, com 2 testes, os dois vistos vermelhos: `tmp/dados-3d/vermelhos/E4-T1-textoDoTeste.log` (`textoDoTeste is not a function`) e `E4-T2-anuncioDoTeste.log` (o anúncio do 'teste' saía `''`). Cobrem a conta, a CD, quem resiste com e sem nome e "nunca Esquivou"; o anúncio diz "20 natural" e "Não marcou", porque quem decide é o total.
+- A jornada só de cliques `client/e2e/dados-3d-teste-na-arena.spec.ts`. Na Arena, o Vincent G. atira no Marinheiro, que não reage. O mestre zera o modificador e clica "Teste de Percepção", com o d20 fixo em 15. A caixa mostra `data-leitura` 15, "Vincent G., Percepção", "15 · CD 15" e "Marcado", e "Esquivou" não aparece em lugar nenhum. Depois a caixa sai sozinha.
+  - Vermelho: `tmp/dados-3d/vermelhos/E4-jornada.log`. Com o EfeitosDaBatalha.tsx e o dadosDoMenu.ts de antes da E4, a caixa não aparece.
+  - Verde em 4 corridas. Na última, a tarefa longa máxima foi 58 ms, o p95 do quadro 8,5 ms e o INP 152 ms.
+  - Print de layout: `tmp/dados-3d/provas/E4-arena-marca-marcado.png`.
+- Reexecutados, verdes (6 arquivos, 13 testes): efeitoTocavel, protocoloDaBatalha.efeitoTeste, protocoloDaBatalha.efeitoDesconhecido, palavraDoTeste e o guarda `lutaAutomatica.igual.test.ts` (5 de 5, hash igual). `git diff 9c8a599fa..HEAD` do guarda: 0 linhas. `rg "dados3d"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem: vazio.
+
+Execução fora dos testes: um smoke de descarte (página no Vite de dev sem HMR, Edge, 1280 x 720, já apagado com o cache `.vite-1697`) montou o EfeitosDaBatalha de verdade e mediu:
+
+| Caso | Revela | Fila anda | Leitura | O que a caixa diz |
+|---|---|---|---|---|
+| Marca 15 + 0 contra CD 15, A | 0,96 s | 1,51 s | 15 | "15 · CD 15", Marcado |
+| 20 − 2 = 18 contra CD 19, B | 0,93 s | 1,52 s | 20 | "20 natural", Não marcou |
+| sair do selo resistido, C | 0,88 s | 1,51 s | 9 11 | "9 · contra Força de Juggernaut 12", Não saiu (a caixa foi para a esquerda do Goblin, na borda) |
+| todo opcional ausente: sem `estiloDoDado`, sem consulta (ficha fora da tela), atributo '', contra sem tokenId, sem `outro` | 0,95 s | - | 9 12 | título "Vincent", "9 · contra d20 12", Não saiu, no alto da tela, estilo A |
+| zona com 3 testes (um com vantagem) | 0,89 s | 1,51 s | 14 6 1 7 | "3 testes", uma linha por teste |
+| d20 25 (fio torto) | na hora | 1,51 s | sem mesa | só o texto, sem erro |
+| pular aos 300 ms | 0,44 s | 0,48 s | - | a caixa sai junto |
+| 3 testes seguidos (modo curto) | - | 3,93 s os três | 3 | nenhum passou de 1,5 s |
+| reação livre ('reacao') | - | - | - | o hexágono 2D com "Esquivou", sem caixa 3D |
+| movimento reduzido | 0,21 s | 0,86 s | 13 | Marcado |
+
+O quadro p95 ficou em 8,5 ms em todos os casos, e o PerformanceObserver não registrou nenhuma tarefa longa. No console só apareceu o 404 do favicon. Provas guardadas em `tmp/dados-3d/provas/`: as folhas de contato `E4-folha-teste-20-natural.png` (o 20 assenta em ~0,77 s e o destaque vai de 0,86 a 1,28 s) e `E4-folha-resistido.png`, cada uma com 16 quadros amostrados na rolagem de verdade e o tempo embaixo; e os prints de layout `E4-caixa-A-marcado.png`, `E4-caixa-B-20-natural.png` e `E4-caixa-C-tres-testes.png`.
+
+Revisão de movimento (review-animations), aprovada:
+- Entrada: 200 ms, sobe 6 px com ease-out forte. Saída: 160 ms, mais rápida que a entrada. O carimbo bate de 1,18 para 1, a faixa corre por clip-path em 260 ms, e entre as linhas há cascata de 40 ms.
+- Só transform, opacity e clip-path. O reduzido fica só com opacidade.
+- A saída é só opacidade, igual ao d20 da reação: coeso.
+
+Decisões do Claude nesta etapa:
+- A CSS do teste ficou em arquivo próprio (`tocarTeste3D.css`), e não no `dados3d.css`, porque a E6 escrevia lá ao mesmo tempo. A mesa continua no `dados3d.css`: cada coisa em um lugar.
+- `textoDoTeste` recebe a origem, não a palavra: a palavra só sai de `palavraDoTeste`.
+- Ficha fora da tela: a caixa vai para o alto (12% da altura), no meio. O d20 da reação some nesse caso, mas o teste se explica sozinho (tem o nome), e sumir esconderia o conserto do "Esquivou".
+- Estilo C com vários testes: a mesa usa a cor do primeiro. Com vários testes, o título é "N testes" e cada linha diz quem rola. O destaque do natural só vale com 1 d20.
+- A cara do veredito chega pela prop `estiloDoDado`, como o `estilo` da CamadaDeRolagens da E6. A preferência guardada é da E7.
+
+O que sobra da E4, com dono e motivo:
+- Ligar a preferência A/B/C: `BatalhaDoMestre.tsx:968` (mapa do mestre) e `BatalhaDoJogador.tsx:644` (jogador LAN, Arena, site) passam `estiloDoDado` com o valor da preferência. Hoje sai sempre A. Dono: E7, que cria a store.
+- Juntar `dados-3d-teste-na-arena.spec.ts` ao `dados-3d-jornada.spec.ts`, a casa da jornada, e acrescentar os passos (2), a reação continua o hexágono, e (4), a troca de estilo. Dono: E10. Motivo: a E6 escrevia aquele arquivo ao mesmo tempo.
+- Provas no mapa do mestre, no jogador da LAN e no site. Só a Arena e a página de smoke rodaram; o código é o mesmo `EfeitosDaBatalha`. Também falta ver o Bahnschrift fora do Windows. Dono: E10.
+- A caixa cobre o alvo quando ele está colado à direita de quem rola (print da Arena). Ela fica 1,5 s e não pega clique. Afastá-la do alvo pede saber onde ele está. Dono: Claude, na fila. Motivo: é refinamento, não pedido.
+- O INP do clique "Teste de Percepção" na Arena deu 152 a 232 ms entre as corridas. A medida pega o gesto inteiro: a ação na store, o render da batalha e a caixa. Não investiguei quanto vem da caixa. Dono: E10, medindo com e sem o efeito.
