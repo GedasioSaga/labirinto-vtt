@@ -5,11 +5,13 @@
  * mesmo quando ele passa no teste. Antes, a limpeza pulava todo selo com dono (`donoId`, o que a passiva pôs), e a
  * recusa "ninguém ferido" da cura barrava a técnica de controle num alvo de vida cheia. E a condição que o gatilho põe
  * "até tirarem" (mecânica 16) não desconta mais os turnos da peça na vez de quem a tem.
+ * Auditoria: só o mover (ou o que tirar no alvo) pula a recusa; a cura pura com zona num alvo de vida cheia segue recusada.
  * Fichas, técnicas e a condição inventadas; o d20 fixo em 10.
  */
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
+import { MOTIVO_SEM_FERIDO } from '../lib/batalha/golpe'
 import type { PecaGatilho } from '../lib/batalha/mecanica/pecas'
 import type { VezEsperada } from '../lib/batalha/ponte'
 import { combatentesIniciais, type AutorDaAcao, type CartaDaOrdem } from '../lib/batalha/turnos'
@@ -31,6 +33,9 @@ const CONDICAO = 'Imantado'
 const DANO = 10
 /** A CD do puxão: com o d20 fixo em 10, o alvo passa no teste. */
 const CD_QUE_O_ALVO_PASSA = 5
+const CURA_COM_ZONA = 'Cura com Zona Inventada'
+/** O SP da cura com zona: a recusa vem antes de cobrar, e o SP fica. */
+const CUSTO_DA_CURA = 30
 
 const ENRAIZADO = condicaoDaFabrica('enraizado')
 if (ENRAIZADO === null) throw new Error('sem o Enraizado de fábrica')
@@ -59,7 +64,21 @@ function ima(): Personagem {
       { tipo: 'tirarSelos', quais: { nomes: [CONDICAO] } },
     ],
   }))
-  return comAs(base, [soco, gatilho, puxao])
+  // A cura pura que deixa zona (auditoria de 07/12): a zona não faz dela "algo além da cura" no alvo de vida cheia.
+  const curaComZona = tecnica(CURA_COM_ZONA, base, (golpe) => ({
+    ...golpe,
+    acao: 'livre',
+    custos: [{ recurso: 'sp', quanto: { fixo: CUSTO_DA_CURA }, quando: 'aoUsar' }],
+    limite: {},
+    dano: undefined,
+    alvo: { quem: 'aliados', forma: { tipo: 'raio', casas: 1 } },
+    teste: { tipo: 'naoErra' },
+    efeitos: [
+      { tipo: 'cura', recurso: 'hp', quanto: { fixo: 50 }, emQuem: 'alvo' },
+      { tipo: 'zona', rodadas: 2, presa: 'chao', pegas: [{ quem: 'inimigos', condicao: { nome: CONDICAO, turnos: 1 } }] },
+    ],
+  }))
+  return comAs(base, [soco, gatilho, puxao, curaComZona])
 }
 
 const alvo = (nome: string): Personagem => ficha(nome, { forca: 10, agilidade: 10, resistencia: 10 }, { hp: 900, sp: 100, escudo: 0 }, {})
@@ -74,7 +93,8 @@ function batalha() {
     if (cartao === undefined) throw new Error(`sem ${nome}`)
     return cartao.id
   }
-  return { loja, idDe }
+  const spDoIma = (): number | undefined => mesa.personagens().find((personagem) => personagem.nome === IMA)?.recursos.sp
+  return { loja, idDe, spDoIma }
 }
 
 function cena(loja: LojaDaBatalha): BatalhaDaCena {
@@ -135,11 +155,21 @@ describe('a técnica de controle gasta a condição que a passiva pôs', () => {
     expect(temACondicao(loja, ALVO_UM)).toBe(true)
   })
 
-  it('não recusa o controle num alvo de vida cheia e sem condição ("ninguém ferido" é da cura)', () => {
+  it('não recusa o controle que move e tira a condição num alvo de vida cheia e sem ela ("ninguém ferido" é da cura)', () => {
     const { loja, idDe } = batalha()
     const vez = vezDoIma(loja)
     const pedido = pedidoEm(loja, idDe('Puxão Inventado'), ALVO_DOIS, null)
     expect(loja.getState().motivoDoAgir(CENA, MESTRE, vez, pedido)).toBeNull()
     expect(loja.getState().agir(CENA, MESTRE, vez, pedido)).toBe(true)
+  })
+
+  it('a cura pura com zona num alvo de vida cheia segue recusada e não gasta o SP', () => {
+    const { loja, idDe, spDoIma } = batalha()
+    const vez = vezDoIma(loja)
+    const antes = spDoIma()
+    const pedido = pedidoEm(loja, idDe(CURA_COM_ZONA), IMA, null)
+    expect(loja.getState().motivoDoAgir(CENA, MESTRE, vez, pedido)).toBe(MOTIVO_SEM_FERIDO)
+    expect(loja.getState().agir(CENA, MESTRE, vez, pedido)).toBe(false)
+    expect(spDoIma()).toBe(antes)
   })
 })

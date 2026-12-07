@@ -52,7 +52,7 @@ import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, mudancasDoAlcanceDeQuemAge } fr
 import type { FormaDoAlcance } from './alcance/forma'
 import { foraDasCasas, MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
 import { comAMantida } from './custoPorTurno'
-import { debuffsDoToken } from './debuffs'
+import { selosQueALimpezaTira } from './debuffs'
 import { ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
 import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
@@ -1075,10 +1075,10 @@ function motivoDaCuraSemFerido(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvo
   // Fase 5: a cura de SP e o Escudo (a Barreira) não olham a vida: vale em quem está de vida cheia.
   // Fase 7 (o Elixir): com a segunda cura (o SP), a vida cheia não basta para dizer que nada mudaria.
   if (limpeza === null || recurso === null || comSelo || limpeza.recurso !== undefined || limpeza.tambem !== undefined) return null
-  // Pedido de 07/12/2026 (a condição gasta pela técnica): a técnica que também move ou deixa zona faz algo além de
-  // curar e limpar; o "tirar pelo nome" dela não a torna cura (o puxão no alvo de vida cheia, o passo até o metal sem alvo).
-  const mecanica = mecanicaDoCartao(cartao)
-  if (mecanica?.mover !== undefined || mecanica?.zona !== undefined) return null
+  // Pedido de 07/12/2026 (a condição gasta pela técnica), estreitado na auditoria: só pula a recusa o efeito que faz algo
+  // além da cura. O mover faz (o puxão no alvo de vida cheia, o passo até o metal sem alvo); a zona sozinha não: a cura
+  // com zona num alvo de vida cheia gastava o custo sem curar ninguém, o que o conserto de 09/11 evitava.
+  if (mecanicaDoCartao(cartao)?.mover !== undefined) return null
   if (alvos.length === 0) return MOTIVO_SEM_ALVO_NA_CURA
   let comEscudoGasto: { tokenId: string; personagem: Personagem } | null = null
   for (const alvo of alvos) {
@@ -1087,7 +1087,8 @@ function motivoDaCuraSemFerido(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvo
     const dele = typeof personagemId === 'string' ? ctx.personagens.find((candidato) => candidato.id === personagemId) : undefined
     const vida = dele === undefined ? null : vidaDoPersonagem(dele, recurso)
     if (vida === null || vida.atual < vida.maximo) return null
-    if (limpeza.soCura !== true && debuffsDoToken(ctx.turnos.selos, alvo.tokenId).length > 0) return null
+    // O "tirar condições" com o que tirar NESTE alvo (pelo nome, também a condição que o gatilho de uma passiva pôs).
+    if (limpeza.soCura !== true && selosQueALimpezaTira(ctx.turnos.selos, alvo.tokenId, limpeza.tira).length > 0) return null
     if (comEscudoGasto === null && dele !== undefined && escudoGasto(ctx, dele)) comEscudoGasto = { tokenId: alvo.tokenId, personagem: dele }
   }
   return comEscudoGasto === null ? MOTIVO_SEM_FERIDO : motivoDoEscudoQueSegurou(ctx, cartao, comEscudoGasto)
