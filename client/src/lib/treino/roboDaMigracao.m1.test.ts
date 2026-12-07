@@ -61,9 +61,9 @@ describe('migração das habilidades, M1, no balanceador', () => {
     expect([cena.registro.some((linha) => linha.texto.includes('usa Campo Inventado')), (cena.turnos.selos ?? []).map((selo) => selo.nome)]).toEqual([true, expect.arrayContaining(['Preso no Campo de Contenção'])])
   })
 
-  it('(c) a passiva com a Marca e a CD: o robô faz o teste e a batalha rola Percepção contra a CD 15', () => {
-    const marca = { tipo: 'marca' as const, quando: 'pergunta' as const, paga: 30, teste: 'percepcao', cd: 15, como: 'ou' as const, nome: 'Marcado', vezes: 2, quem: 'todos' as const, some: true, turnos: 3 }
+  it('(c) a passiva com a Marca e a CD: o robô faz o teste e a batalha rola Percepção contra a CD 13', () => {
+    const marca = { tipo: 'marca' as const, quando: 'pergunta' as const, paga: 25, teste: 'percepcao', cd: 13, como: 'ou' as const, nome: 'Marcado', vezes: 2, quem: 'todos' as const, some: true, turnos: 3 }
     const olho = tecnica('Olho Inventado', BASE, (g): MecanicaV1 => ({ ...g, uso: 'passiva', acao: 'livre', custos: [], limite: {}, dano: undefined, alvo: { quem: 'si', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [], pecas: [marca] }))
-    expect(registro(comTecnica(BASE, olho)).find((texto) => texto.includes('(Olho Inventado')) ?? null).toMatch(/Percepção d20 \d+[+-]\d+ = \d+ contra CD 15/u)
+    expect(registro(comTecnica(BASE, olho)).find((texto) => texto.includes('(Olho Inventado')) ?? null).toMatch(/Percepção d20 \d+[+-]\d+ = \d+ contra CD 13/u)
   })
 })

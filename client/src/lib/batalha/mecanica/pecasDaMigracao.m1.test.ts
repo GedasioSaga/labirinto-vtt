@@ -53,7 +53,7 @@ describe('M1 (b): o selo com o nome inteiro de uma do catálogo', () => {
 
 describe('M1 (c): a CD do teste da Marca na passiva', () => {
   it('a passiva montada lê o teste com a CD (o "teste" vale), a frase diz a CD, a técnica que não é passiva e a CD sem teste são recusadas', () => {
-    const marca = { tipo: 'marca' as const, quando: 'pergunta' as const, paga: 30, teste: 'percepcao', cd: 15, como: 'ou' as const, nome: 'Marcado', vezes: 2, quem: 'todos' as const, some: true, turnos: 3 }
+    const marca = { tipo: 'marca' as const, quando: 'pergunta' as const, paga: 25, teste: 'percepcao', cd: 13, como: 'ou' as const, nome: 'Marcado', vezes: 2, quem: 'todos' as const, some: true, turnos: 3 }
     const olho = tecnica('Olho Inventado', BASE, (g): MecanicaV1 => ({ ...g, uso: 'passiva', acao: 'livre', custos: [], limite: {}, dano: undefined, alvo: { quem: 'si', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [], pecas: [marca] }))
     const leitura = lerMarca(olho, SISTEMA_DO_TESTE)
     const pecas = pecasDoCartao(olho)
@@ -64,6 +64,6 @@ describe('M1 (c): a CD do teste da Marca na passiva', () => {
       motivo({ pecas: [marca] }).includes('só vale na passiva'),
       motivo({ uso: 'passiva', acao: 'livre', alvo: { quem: 'si', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, pecas: [{ ...marca, teste: '' }] }).includes('precisa de um teste'),
       precisaDaVersao15({ pecas: [marca] }),
-    ]).toEqual([15, null, expect.stringContaining('contra CD 15'), true, true, true])
+    ]).toEqual([13, null, expect.stringContaining('contra CD 13'), true, true, true])
   })
 })

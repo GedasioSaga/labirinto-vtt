@@ -370,6 +370,9 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Claude, a etapa de jornadas/Fechamento da rodada 2). Motor, leitura e robô cobertos pelos 4 testes do repo; a carta provada
   no motor de verdade.
 - Carta M3: FEITO, gravada no rpg.json na etapa Gravar da rodada 2 (06/12).
+- FEITO (07/12 ~00h08, Claude principal, app fechado): `mudadas-novo-3.json` copiado por cima do `mudadas-no-disco.json` da
+  campanha (sha 3b43bafb…), backup do anterior (sha 639fc282…) com sufixo `.antes-migracao-habilidades-3-20261206`; o Auditor 3
+  conferiu o mesmo sha e nenhum `feito`. Texto anterior, para registro:
 - Aviso da nuvem: o da rodada 2 (`mudadas-novo-2.json`) foi SUPERADO pelo da gravação final da rodada 3,
   `tmp/migracao-habilidades/mudadas-novo-3.json` (lido pelo app, 9 fichas, as fichas de antes do aviso de agora byte a byte,
   ops aceitas nas 9, as das 2 gravações). Copiar por cima do `mudadas-no-disco.json` da campanha, com backup, ANTES de o app
@@ -377,7 +380,7 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   `tmp/migracao-habilidades/mudadas-simulacao-3.txt`); se ganhou `feito`, gerar de novo com `gravar-3.mjs mudadas` (só as fichas desta gravação). Sem ele a abertura
   iguala as fichas à nuvem e desfaz as gravações (dono: Claude principal, antes de o dono abrir o app; não mexido no Fechamento
   da rodada 3, que não escreve fora do repo).
-- O app que abrir esta pasta precisa ter as peças das rodadas 2 e 3: a última versão publicada (v0.6.24, 04/12) não tem a
+- O app que abrir esta pasta precisa ter as peças das rodadas 2 e 3: a última versão publicada (v0.6.25, 05/12; o texto antigo dizia v0.6.24) não tem a
   `ateUsada` da Marca (`8fe2421cb`) nem o `reageSemDano` do ataque do item (`c625e4d80`); um app de antes não conhece os campos
   novos das cartas (não conferi se recusa a carta ou ignora o campo; as duas coisas mudam a regra), e um app sem os campos novos
   do ataque do item os descarta se o mestre salvar o item (`itens/NUVEM.md`). O dono respondeu em 06/12 (~21h10) "Publicar
