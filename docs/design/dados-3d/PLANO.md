@@ -313,3 +313,60 @@ O que sobra da E7, com dono e motivo:
 - A spec da E4 (`dados-3d-teste-na-arena.spec.ts`) ainda tem a cópia local de `fixarOD20` e `vezDe`. Dono: E10, que junta essa spec à `dados-3d-jornada.spec.ts` e passa a importar de `helpers/arenaDosDados.ts`. Motivo: não editei a spec de outra etapa.
 - Não rodaram no navegador: a Ana trocando o estilo na tela dela, e o botão do `PainelDaBatalha` no mapa do mestre. Rodaram o painel Dados do mestre e o rodapé do menu da vez na Arena, que são o mesmo componente e a mesma store. Dono: E10, nas provas no mapa do mestre e no jogador.
 - Duas abas do mesmo navegador não se avisam: a troca numa aba só vale na outra depois de recarregar. Dono: o Claude, na fila. Motivo: o app do mestre é uma janela só, o jogador usa uma aba, e ninguém pediu.
+
+## E9. O desempate de iniciativa na mesa 3D do mestre (feita em 07/12)
+
+O que mudou:
+
+| Arquivo | O quê |
+|---|---|
+| `client/src/components/batalha/desempateEmDados.ts` (novo, puro) | `d20sNovosDoDesempate(antes, depois)`: algum número novo em `turnos.d20` (chave nova ou valor diferente) quer dizer que o Ordenar ou o Iniciar rolou agora, e vão TODOS os números de agora (o grupo empatado rola inteiro, também o número que repetiu por acaso). Carta que sai (`semChaves`), troca para "manual" (zera) e o mesmo objeto dão `[]`. `d20sNaOrdemDaFaixa(novos, cartas, nomeDe)`: os d20 na ordem da faixa (quem ganhou primeiro), com o nome da carta; fica de fora carta que já saiu e número fora de 1 a 20. |
+| `client/src/components/dados3d/DesempateDoMestre.tsx` (novo) | A caixa do desempate: a mesma `.dados3d-rolagens` do rolador livre (E6), com "Desempate · 1d20 cada", a mesa 3D (modo livre, 1 d20 por empatado) e, embaixo de cada número, o nome de quem rolou. Lê o `turnos.d20` da cena aberta na store da batalha; ao montar e ao trocar de cena, o que está gravado conta como visto. Semente = `sementeDoTexto(cena + cartas + números)` (D-1). O estilo é a preferência do aparelho (E7) lida quando rola; no C, a cor é a do nome de quem ganhou (D-6). Toca o 'dado' uma vez por desempate. Decorativa (`aria-hidden`): a carta da ordem já diz "desempate d20 N". Some sozinha 2,2 s depois de assentar (`ROLAGEM_NA_MESA_MS` da E6). |
+| `client/src/components/dados3d/dados3d.css` | Bloco E9 no fim: a caixa do desempate fica no meio do mapa LIVRE (entre `--lb-livroesq-espaco` e `--lb-coldir-espaco`, as variáveis do menu do centro) e o nome embaixo do número corta com reticências em 88 px. |
+| `client/src/App.tsx` | Uma linha: `<DesempateDoMestre sceneKey={chaveDaCenaAberta} />`, ao lado do `EfeitosDoMestre`. |
+| `client/e2e/dados-3d-jornada.spec.ts` | O passo (5) da jornada. |
+
+Sem efeito novo e sem fio (D-7): `ordem.ts`, `protocol.ts`, `lib/batalha` e o registro não mudaram; o número continua só na tela do mestre. O jogador nunca monta o `App.tsx` do mestre.
+
+Testes (cada um visto vermelho antes; saída em `tmp/dados-3d/vermelhos/`):
+- `client/src/components/batalha/desempateEmDados.test.ts` (2 testes): `({}, {a:12, b:7})` dá os 2; o mesmo objeto dá `[]`; `{a:12,b:7}` para `{a:12,b:3}` dá os 2 (o grupo inteiro); a carta que sai, o "manual" e o mesmo número noutro objeto dão `[]`. Vermelho em `E9-T1-desempateEmDados.log` (o módulo não existia).
+- Jornada só de cliques (5), no mapa do mestre com a mesa aberta pela LAN de mentira: Iris e Orc com a mesma Agilidade; "Iniciar batalha", "Iniciar com 2". A caixa do desempate sobe, a mesa assenta, os números que os sólidos mostram parados (`data-leitura`) são os das marcas "d20 N" das duas cartas, a conta tem os dois nomes, e a caixa sai sozinha. Vermelho em `E9-jornada.log`, com o `App.tsx` de antes da E9 (a caixa não existe). Verde em `tmp/dados-3d/provas/E9-jornada-verde.log`.
+- Reexecutados verdes (`--maxWorkers=2`): `lib/dados3d` inteiro e o guarda `lutaAutomatica.igual.test.ts` (hash igual). `git diff 9c8a599fa..HEAD` do guarda: 0 linhas. `rg "dados3d|DesempateDoMestre|desempateEmDados"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem: vazio.
+
+Execução e medidas (Edge, Vite de dev sem HMR na porta 1698, 1280 x 800; Vite derrubado e `.vite-1698` apagado no fim):
+- Arremesso do desempate (da caixa à vista até assentar), em 4 corridas: tarefa longa máxima de 56 a 133 ms, quadro p95 de 16,8 a 17,0 ms.
+- A tela desta vez estava em 60 Hz: com NADA animando (o Iniciar sem empate) o p95 do quadro também deu 16,8 a 16,9 ms. Por isso o passo (5) aceita até 16,7 + 0,5 ms (a imprecisão do vsync; um quadro perdido daria ~33 ms). As etapas anteriores mediram 8,5 ms numa tela de 120 Hz.
+- O clique "Iniciar com 2" (prova de descarte, já apagada): sem empate, tarefa longa de 197 e 215 ms; com empate, 108 e 142 ms; com empate e as fichas sem nome no mapa, 104 e 154 ms. O que passa de 200 ms é a batalha montando (faixa, menu, mesa), que acontece com ou sem dado; a mesa do desempate começa numa tarefa própria (`setTimeout` 0) e não soma ao clique. Na primeira corrida, antes desse adiamento, o clique com empate deu 234 ms.
+- Caso com opcional ausente (fichas sem nome no mapa): os nomes saem do personagem, como na carta da ordem ("10 Iris", "9 Orc").
+- Folha de contato com 16 quadros e o tempo embaixo: `tmp/dados-3d/provas/E9-folha-desempate.png`. Os dois d20 entram pela esquerda, assentam legíveis em ~0,89 s e param em 16 e 13 (a leitura da mesa); o arremesso dura 1,11 s.
+- Print de layout: `tmp/dados-3d/provas/E9-01-mestre-desempate-1280.png`. O primeiro print mostrou a caixa no meio da janela, com a metade direita embaixo da mesa da batalha encostada na direita; daí o bloco de posição do CSS.
+- Revisão de movimento (review-animations): aprovada, sem achado. Nenhuma curva nova: a caixa entra em 200 ms e sai em 150 ms pela curva da batalha (a da E6), a cascata dos números é de 30 ms até 180 ms, o reduzido fica só com opacidade (a mesa aparece parada). É raro (Iniciar ou Ordenar com empate) e diz quem ganhou: tem motivo.
+
+Decisões do Claude nesta etapa:
+- O componente monta no `App.tsx`, fora do `batalhaNaCenaAberta`, e não dentro do `EfeitosDoMestre` (o plano dizia `BatalhaDoMestre.tsx`). O Iniciar cria a cena da batalha já com os d20 gravados, no mesmo instante em que o `EfeitosDoMestre` nasce; montado lá, ele veria os números como "já estavam lá" e o desempate do Iniciar nunca rolaria.
+- O arquivo é `components/dados3d/DesempateDoMestre.tsx`, e não um componente dentro do `BatalhaDoMestre.tsx` (1025 linhas): no Windows, `desempateEmDados.ts` e `DesempateEmDados.tsx` na mesma pasta se confundem no import.
+- Rola o grupo inteiro quando qualquer número é novo; um Ordenar que repete todos os números por acaso e ainda assim muda a ordem não rola (limite aceito; a faixa mostra o número de sempre).
+- Os números aparecem na ordem da faixa (quem ganhou primeiro), com o nome igual ao da carta da ordem (ficha no mapa, carta, personagem, "Ficha").
+- Toca o 'dado' uma vez: hoje o desempate não tinha som, e é o mesmo som das outras rolagens.
+
+O que sobra da E9, com dono e motivo:
+- O clique "Iniciar com 2" passa de 200 ms às vezes sem dado nenhum (197 e 215 ms medidos sem empate). Não é da mesa 3D. Dono: o Claude, na linha de otimização (labirinto-otimiza). Motivo: é a montagem da batalha, fora desta frente.
+- O Ordenar pela Agilidade com desempate não rodou no navegador: com a mesa da batalha à vista o botão não aparece (`PainelDaBatalha.tsx:130`, `!comAMesa`), e a jornada usa o Iniciar. O caminho no código é o mesmo (o `turnos.d20` muda). Dono: E10, nas provas no app (mesa minimalista ou na janela).
+- A caixa do rolador livre da E6 (`.dados3d-rolagens--mestre`, no meio da janela) fica com a metade direita embaixo da mesa da batalha quando o mestre rola dados em batalha com a doca aberta; é o que o primeiro print da E9 mostrou. O conserto é o mesmo bloco de posição da E9. Dono: E10, que refaz o passo (3) e os prints da E6. Motivo: é a caixa de outra etapa, com jornada e prints próprios.
+- O desempate e uma rolagem livre ao mesmo tempo podem se sobrepor no pé do mapa (lugares parecidos). Dono: o Claude, na fila. Motivo: raro (precisa de uma rolagem no mesmo segundo do Iniciar) e nenhuma das duas pega clique.
+- A Arena do app não monta o `DesempateDoMestre`; não conferi se a Arena mostra hoje o d20 do desempate em algum lugar. Dono: E10.
+- As jornadas (3), (4) e (4b) comparam o p95 com 16,7 ms seco; numa tela de 60 Hz elas podem cair por 0,1 ms sem quadro perdido. Dono: E10, que junta a jornada e pode usar a mesma folga do passo (5).
+
+## E11. O d20 do painel "Testar técnica" (analisada em 07/12, sem mudança)
+
+O único dado que o painel desenha é o selo `.ens-d20` de um passo (`client/src/components/ensaio/PainelDeEnsaio.tsx:184-188`), que mostra `passo.dado`. Só dois lugares preenchem `dado`, e os dois são passos de tipo 'reacao':
+- `client/src/lib/batalha/ensaio/ensaio.ts:432`: o boneco de treino reage ao golpe e rola o d20 (o passo "Reação": nome, d20, modificador, total e a saída).
+- `client/src/lib/batalha/ensaio/ensaio.ts:595`: quem usa reage com a técnica e rola o d20 (o passo "Reação": "reage com <técnica>: rola o d20 (<número>)").
+
+É o dado da REAÇÃO, e o dono mandou manter o da reação ("você vai manter o da reação mas qualquer outro dados vai ser esses"). Os testes contra CD (Marca, zona, selo) aparecem no Testar só como texto no passo, sem dado desenhado. Por isso a E11 não mexe no código e não tem teste novo: não há conserto para ver vermelho.
+
+Decisão do Claude: o selo `.ens-d20` do Testar continua como está.
+
+O que sobra da E11, com dono e motivo:
+- Se o dono quiser que o selo da reação do Testar tenha a cara do hexágono `.bt-dado` da batalha (a mesma reação, o mesmo desenho), é troca de CSS no `ensaio.css`. Dono: o dono decide; o Claude faz. Motivo: o pedido só manda manter o da reação.
+- Se um dia o Testar desenhar o d20 de um teste contra CD (hoje é texto), esse vai para a mesa 3D, como o 'teste' da E4. Dono: o Claude, quando isso existir.

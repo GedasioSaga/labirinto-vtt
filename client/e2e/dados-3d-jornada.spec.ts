@@ -1,6 +1,7 @@
 // JORNADA SÓ POR CLIQUES DOS DADOS 3D (docs/design/dados-3d/PLANO.md; plano de encaixe tmp/dado-de-teste/plano.md, E10).
 // Este arquivo é a casa da jornada inteira; a E6 trouxe o passo (3), o rolador livre da sala. A E10 acrescenta aqui
 // os passos (1) Marca na Arena e (2) a reação continua o hexágono. A E7 trouxe o passo (4), a troca do estilo do dado.
+// A E9 trouxe o passo (5), o desempate de iniciativa na mesa 3D do mestre.
 //
 // (3) O mestre abre a mesa, a jogadora Ana entra e recebe a ficha. O mestre abre "Dados", escolhe d100 e clica Rolar:
 // uma caixa com a mesa 3D sobe no pé do mapa, na tela dele E na dela, com a MESMA rolagem (mesmo id, mesmo número
@@ -237,4 +238,74 @@ test('(4b) na Arena, "Dado: Latão" no rodapé da batalha: o teste da Marca rola
   await expect(caixa.locator('.dados3d-mesa'), 'a mesa da batalha desenha no Latão').toHaveAttribute('data-estilo', 'B')
   await expect(caixa.locator('.dados3d-mesa')).toHaveAttribute('data-leitura', String(D20_DA_MARCA))
   await expect(caixa.locator('.dados3d-teste__palavra')).toHaveText('Marcado')
+})
+
+// (5) E9, o desempate de iniciativa só na tela do mestre (plano de encaixe seção 6, D-7): no mapa, a Iris e o Orc têm a
+// mesma Agilidade. O mestre abre "Iniciar batalha" e clica "Iniciar com 2": o app rola 1d20 para cada um (até sair
+// diferente) e grava o número na carta da ordem ("d20 N", só o mestre vê). Agora esses d20 rolam também na mesa 3D,
+// numa caixa no pé do mapa com o nome de cada um embaixo do número, e a caixa sai sozinha.
+// COMO PROVA: os números que os sólidos mostram parados (`data-leitura`) são os das marcas "d20 N" das cartas, e cada
+// nome está na conta. O d20 não é fixado: o desempate re-rola até sair diferente, e um d20 fixo nunca desempata.
+// VERMELHO: com o App.tsx de antes da E9 (sem o DesempateDoMestre); a saída está em tmp/dados-3d/vermelhos/E9-jornada.log.
+const IRIS = 'Iris'
+const ORC = 'Orc'
+/** A imprecisão do relógio entre dois quadros numa tela de 60 Hz (o p95 do quadro sem nada animando). */
+const JITTER_DO_VSYNC_MS = 0.5
+
+function discoDoDesempate(): Record<string, string> {
+  const atributos = { forca: 20, agilidade: 15, percepcao: 20, resistencia: 20, intuicao: 10, espirito: 10, carisma: 10, determinacao: 10 }
+  const personagens = [
+    { id: 'p-iris', tipo: 'jogador', nome: IRIS, atributos, recursos: { hp: 300, sp: 100 }, maximos: { hp: 300, sp: 100 } },
+    { id: 'p-orc', tipo: 'npc', nome: ORC, atributos, recursos: { hp: 300, sp: 100 }, maximos: { hp: 300, sp: 100 } },
+  ]
+  const base = mapa()
+  const fichas: Token[] = [
+    { id: 'tok-iris', characterId: 'p-iris', name: IRIS, x: 275, y: 225, size: 1, image: null, color: '#3cff00' },
+    { id: 'tok-orc', characterId: 'p-orc', name: ORC, x: 525, y: 225, size: 1, image: null, color: '#8a6d3b' },
+  ]
+  const aventura = { version: 1, id: 'adv_dados3d_desempate', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
+  return {
+    [`${PASTA}/map.json`]: serializeMap({ ...base, tokens: fichas }),
+    [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
+    'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
+  }
+}
+
+test('(5) o Iniciar com empate de Agilidade rola os d20 do desempate na mesa 3D do mestre, com o nome de cada um', async ({ page: mestre }) => {
+  test.setTimeout(240_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  await mestreAbreAMesa(mestre, { arquivos: discoDoDesempate(), aventura: AVENTURA, codigo: 'DADO3F', guardaAsGravacoes: false })
+  await esconderColunaDireita(mestre)
+  const caixa = mestre.locator('.dados3d-rolagens--desempate[data-visivel="1"]')
+  await expect(caixa, 'antes do Iniciar, nenhuma caixa de desempate').toHaveCount(0)
+
+  const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
+  await livro.getByRole('tab', { name: 'Batalha' }).click()
+  await livro.getByRole('button', { name: 'Iniciar batalha' }).click()
+  const mesa = caixa.locator('.dados3d-mesa')
+  // O clique do Iniciar monta a batalha inteira (faixa, menu, painel) numa tarefa só, com ou sem empate; a medida é a
+  // do arremesso, que começa numa tarefa própria logo depois (o preço do clique sem e com empate está no PLANO, E9).
+  await livro.getByRole('button', { name: /^Iniciar com 2/ }).click()
+  await expect(caixa, 'o desempate deveria rolar numa caixa com a mesa 3D').toBeVisible({ timeout: ESPERA })
+  const medida = await medir(mestre, 'E9 desempate rolando', async () => {
+    await expect(mesa).toHaveAttribute('data-assentado', '1', { timeout: ESPERA_DA_MESA })
+  })
+  expect(medida.longtaskMaxMs, 'nenhuma tarefa longa no arremesso do desempate').toBeLessThan(TAREFA_LONGA_MS)
+  // Numa tela de 60 Hz o intervalo medido entre quadros é 16,8 a 16,9 ms até com NADA animando (o Iniciar sem empate,
+  // medido em 07/12): a folga de meio milissegundo é a do relógio do vsync; um quadro perdido daria ~33 ms.
+  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do desempate').toBeLessThanOrEqual(QUADRO_MS + JITTER_DO_VSYNC_MS)
+
+  const marcas = mestre.locator('.bt-marca--dado')
+  await expect(marcas, 'as duas cartas empatadas ganham a marca "d20 N"').toHaveCount(2)
+  // A marca diz "d20 13": o número é o que vem depois do "d20".
+  const dasCartas = (await marcas.allInnerTexts()).map((texto) => Number(/d20\s+(\d+)/.exec(texto)?.[1] ?? Number.NaN)).sort((a, b) => a - b)
+  const lidos = ((await mesa.getAttribute('data-leitura')) ?? '').split(' ').map(Number).sort((a, b) => a - b)
+  expect(lidos, 'os d20 parados na mesa são os das cartas').toEqual(dasCartas)
+  const conta = caixa.locator('.dados3d-rolagens__conta')
+  await expect(conta).toContainText(IRIS)
+  await expect(conta).toContainText(ORC)
+  await expect(caixa).toContainText('Desempate')
+  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/E9-01-mestre-desempate-1280.png` })
+  await expect(caixa, 'a caixa sai sozinha').toHaveCount(0, { timeout: ESPERA })
 })

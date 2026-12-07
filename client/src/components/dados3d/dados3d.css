@@ -271,3 +271,24 @@
     animation: dados3d-aparece 160ms ease-out backwards;
   }
 }
+
+/*
+ * E9: o desempate de iniciativa do mestre (DesempateDoMestre.tsx). A mesma caixa do rolador livre; embaixo de cada d20,
+ * o nome de quem rolou, cortado com reticências (o nome inteiro está na carta da ordem). O desempate só acontece em
+ * batalha, com a mesa da batalha encostada na direita: a caixa fica no meio do mapa LIVRE, entre o livro da esquerda
+ * e o que a direita ocupa (as mesmas variáveis do menu do centro, vezNoCentro.css), e não embaixo da mesa.
+ */
+.dados3d-rolagens--desempate {
+  --dados3d-esq: var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px));
+  --dados3d-dir: var(--lb-coldir-espaco, var(--lb-layout-livro-do-mestre, 0px));
+  left: calc((var(--dados3d-esq) + 100vw - var(--dados3d-dir)) / 2);
+  width: clamp(240px, calc(100vw - var(--dados3d-esq) - var(--dados3d-dir) - 2 * var(--lb-layout-edge-gap, 16px)), 440px);
+}
+
+.dados3d-rolagens--desempate .dados3d-rolagens__valor small {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0;
+}

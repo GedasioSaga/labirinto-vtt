@@ -5,6 +5,7 @@ import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
 import { ZoomHud } from './components/ZoomHud'
 import { DiceDock } from './components/DiceDock'
 import { CamadaDeRolagens } from './components/dados3d/CamadaDeRolagens'
+import { DesempateDoMestre } from './components/dados3d/DesempateDoMestre'
 import { MasterChatPanel, NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
 import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
@@ -4041,6 +4042,9 @@ function App() {
         />
         {/* BATALHA F2 (S5, S8): corte do golpe, d20, número do dano; o tremor mexe no invólucro do canvas. */}
         {batalhaNaCenaAberta && <EfeitosDoMestre sceneKey={chaveDaCenaAberta} onTremor={() => tremer(canvasHostRef.current)} />}
+        {/* DADOS 3D, E9: o desempate de iniciativa na mesa 3D, só do mestre. Fora do `batalhaNaCenaAberta` de propósito: o
+            Iniciar cria a batalha já com os d20 gravados, e quem nasce junto com ela os veria como "já estavam lá". */}
+        <DesempateDoMestre sceneKey={chaveDaCenaAberta} />
         {/* BATALHA (pedido de 09/11, item 5): a vez do NPC no menu do centro, o mesmo do jogador. */}
         {/* Com a mesa à vista, o menu do centro só abre quando ela pede (o golpe que pede escolha a mais). */}
         {batalhaNaCenaAberta && <MenuDaVezSobPedido sceneKey={chaveDaCenaAberta} mesaAVista={mesaAVista} />}
