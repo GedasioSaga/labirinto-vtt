@@ -14,6 +14,7 @@ import {
   type RegistroDaFicha,
 } from './personagem'
 import type { SistemaDeRpg } from './sistemaDeRpg'
+import type { MudancaDoAlcance } from './batalha/alcance/condicoes'
 import type { CarriedItem } from '../types/map'
 
 /** Os campos do mundo do livro que a ficha não edita (`salvarSobreOAtual`). */
@@ -123,6 +124,43 @@ function multiplicadoresDosCartoes(personagem: Personagem, chave: string): { nom
   return cartoesDaFicha(personagem)
     .filter((cartao) => ligados.has(cartao.id))
     .flatMap((cartao) => cartao.modificadores.flatMap((mod) => (mod.atributo === chave && mod.vezes !== undefined ? [{ nome: cartao.nome, vezes: mod.vezes }] : [])))
+}
+
+/** Transformações, item 35: o que as formas ligadas fazem no Dano do golpe (as somas primeiro, depois as multiplicações). */
+export interface DanoDaForma {
+  somas: ParcelaDoCartao[]
+  multiplicadores: { nome: string; vezes: number }[]
+}
+
+/** Item 35: as chaves da linha "Muda" da forma que valem no golpe, e não num atributo (a CA saiu por ordem do dono, 07/12). */
+export const CHAVE_DO_DANO_DA_FORMA = 'dano'
+export const CHAVE_DO_ALCANCE_DA_FORMA = 'alcance'
+/** D35-3: o Alcance da forma vale fixo nas armas e nas técnicas; o item de uso fica de fora. */
+const GRUPOS_DO_ALCANCE_DA_FORMA = ['armas', 'habilidades'] as const
+
+/** D35-5: a chave que é atributo do sistema já entra no atributo (`atributoComposto`); a leitura do golpe não a conta de novo. */
+function ehAtributoDoSistema(sistema: SistemaDeRpg, chave: string): boolean {
+  return sistema.atributos.some((atributo) => atributo.id === chave)
+}
+
+/** Item 35: o Dano que as formas ligadas mudam no golpe (técnica e arma): "+20 (Fúria)", depois "x1,5 (Brasa)". Desligada, nada. */
+export function partesDoDanoDaForma(personagem: Personagem, sistema: SistemaDeRpg): DanoDaForma {
+  if (ehAtributoDoSistema(sistema, CHAVE_DO_DANO_DA_FORMA)) return { somas: [], multiplicadores: [] }
+  return { somas: parcelasDosCartoes(personagem, CHAVE_DO_DANO_DA_FORMA), multiplicadores: multiplicadoresDosCartoes(personagem, CHAVE_DO_DANO_DA_FORMA) }
+}
+
+/**
+ * Item 35: o Alcance que as formas ligadas somam, no formato do selo de alcance (`alcanceComCondicoes`), um por grupo
+ * (D35-3). D35-4: o Alcance só soma; o "multiplica" gravado nele (delta 0) não conta.
+ */
+export function alcanceDaForma(personagem: Personagem, sistema: SistemaDeRpg): { nome: string; alcance: MudancaDoAlcance }[] {
+  if (ehAtributoDoSistema(sistema, CHAVE_DO_ALCANCE_DA_FORMA)) return []
+  return parcelasDosCartoes(personagem, CHAVE_DO_ALCANCE_DA_FORMA).flatMap(({ nome, delta }) =>
+    GRUPOS_DO_ALCANCE_DA_FORMA.map((vale) => {
+      const alcance: MudancaDoAlcance = { mexe: 'soma', n: delta, vale }
+      return { nome, alcance }
+    }),
+  )
 }
 
 export function atributoComposto(personagem: Personagem, atributoId: string): ValorComposto {
