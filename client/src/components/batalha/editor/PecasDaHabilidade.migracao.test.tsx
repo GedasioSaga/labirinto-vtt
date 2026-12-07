@@ -8,7 +8,7 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { jimboy, sistema } from '../../../lib/batalha/fichasDaFatiaB.testkit'
-import type { MecanicaV1 } from '../../../lib/batalha/mecanica/modelo'
+import { lerMecanica, VERSAO_DA_MECANICA, type MecanicaV1 } from '../../../lib/batalha/mecanica/modelo'
 import { mecanicaDoModelo } from '../../../lib/batalha/mecanica/modelos'
 import { tecnica } from '../../../lib/laboratorio/personas.testkit'
 import { PecasDaHabilidade } from './PecasDaHabilidade'
@@ -83,5 +83,23 @@ describe('migração das habilidades M4 (P6): o "Vale sem ligar" do Imbuir desfa
       aoMarcar: { uso: inicial.uso, dano: inicial.dano, aviso: expect.stringContaining('a Ação voltou a na vez'), frase: expect.not.stringContaining('ligado') },
       aoDesmarcar: { uso: 'manter', frase: expect.stringContaining('enquanto estiver ligado') },
     })
+  })
+})
+
+// Fechamento da rodada 2 (a jornada M3 achou): pôr o "Reage como sempre" troca o "Quando usa" para "Reação (ou na vez)", e a
+// troca levava junto a defesa de partida ("anula"), que não junta com a peça: o Salvar ficava apagado sem o mestre ter feito nada.
+describe('migração das habilidades M3: pôr o "Reage como sempre" deixa a técnica pronta para salvar', () => {
+  it('a troca para "Reação (ou na vez)" não leva a defesa de partida, e a leitura aceita a técnica como ficou', () => {
+    const vistos: Visto[] = []
+    const lugar = document.createElement('div')
+    document.body.append(lugar)
+    raiz = createRoot(lugar)
+    act(() => raiz?.render(<Bancada inicial={mecanicaDoModelo('golpe', sistema)} vistos={vistos} />))
+
+    clicar(botaoDoCatalogo('Reage como sempre'), 'o Reage como sempre no Pôr peça')
+    const ficou = vistos.at(-1)?.mecanica
+    // O Salvar grava na versão atual: a leitura é a mesma que o Salvar confere.
+    const lida = ficou === undefined ? null : lerMecanica({ ...ficou, versao: VERSAO_DA_MECANICA })
+    expect([ficou?.uso, ficou?.reacao ?? null, lida === null ? 'sem mecânica' : lida.tipo === 'invalida' ? lida.motivo : lida.tipo]).toEqual(['ativaOuReacao', null, 'pecas'])
   })
 })

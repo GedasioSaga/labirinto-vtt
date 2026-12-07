@@ -61,6 +61,17 @@ function cabeNaAcao(mecanica: MecanicaV1, pecas: readonly PecaDaMecanica[]): boo
   return motivoDasPecasComOUso(pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true }) === null
 }
 
+/**
+ * Migração das habilidades (M3; achado pela jornada no Fechamento da rodada 2): o "Reage como sempre" É o que a técnica faz
+ * com o golpe na reação, e não junta com a defesa montada. A troca para "Reação (ou na vez)" põe a defesa de partida
+ * ("anula"), então, na troca que esta peça pede, a defesa sai: sem isso o Salvar ficava apagado sem o mestre ter feito nada.
+ */
+function semADefesaDePartida(mecanica: MecanicaV1, peca: PecaDaMecanica): MecanicaV1 {
+  if (peca.tipo !== 'reageComoSempre') return mecanica
+  const { reacao: _defesaDePartida, ...semDefesa } = mecanica
+  return semDefesa
+}
+
 /** A mecânica com a lista de peças; se `peca` (já na lista) não cabe na Ação de agora, troca para a que ela pede, quando as outras deixam. */
 function comOUsoQueAPecaPede(mecanica: MecanicaV1, pecas: readonly PecaDaMecanica[], peca: PecaDaMecanica): { mecanica: MecanicaV1; trocouPara: UsoDaMecanica | null } {
   const junto: MecanicaV1 = { ...mecanica, pecas }
@@ -68,7 +79,7 @@ function comOUsoQueAPecaPede(mecanica: MecanicaV1, pecas: readonly PecaDaMecanic
   const pede = USO_QUE_PEDE[peca.tipo]
   // A forma Overload já vale (Overload de transformação): só a Transformação fora dela pede o "Ligar e manter".
   if (pede === undefined) return { mecanica: junto, trocouPara: null }
-  const trocada = { ...trocarUso(mecanica, pede), pecas }
+  const trocada = semADefesaDePartida({ ...trocarUso(mecanica, pede), pecas }, peca)
   const cabe = motivoDasPecasComOUso(pecas, { ...(trocada.uso === undefined ? {} : { uso: trocada.uso }), overload: trocada.limite.overload === true }) === null
   return cabe ? { mecanica: trocada, trocouPara: pede } : { mecanica: junto, trocouPara: null }
 }
