@@ -48,7 +48,7 @@ import { idDoCartaoDoItem, linhaComOGasto, textoDaSobra, usoDoItem, vagaQueNarra
 import type { CartaoComAlcance } from './alcanceDoCartao'
 import type { GrupoDoAlcance } from './alcance/condicoes'
 import { corDoAlcance, type CorDoAlcance } from './alcance/cor'
-import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, selosQueMudamOAlcance } from './alcance/doGolpe'
+import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, mudancasDoAlcanceDeQuemAge } from './alcance/doGolpe'
 import type { FormaDoAlcance } from './alcance/forma'
 import { foraDasCasas, MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
 import { comAMantida } from './custoPorTurno'
@@ -1176,7 +1176,7 @@ function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo
   const pegadaDe = ctx.pegadaDoToken
   if (pegadaDe === undefined) return null
   const quemUsa = pegadaDe(ctx.carta.tokenId)
-  const alcance = quemUsa === null ? null : alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(ctx.turnos.selos, ctx.carta.tokenId))
+  const alcance = quemUsa === null ? null : alcanceDoGolpe(cartao, grupo, mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
   if (quemUsa === null || alcance === null) return null
   const centro = pedido.ponto !== undefined ? pegadaDaCasa(pedido.ponto) : pedido.centroId !== undefined ? pegadaDe(pedido.centroId) : null
   // L7d (p): no ataque de oportunidade, quem fugiu (ou chegou) de perto é alcançado da casa de onde saiu (decisão (b) da
@@ -1219,7 +1219,7 @@ function cartaoDeAjuda(cartao: CartaoDaFicha): boolean {
 
 /** A forma, a cor e a ajuda de um cartão de técnica (ou do item virado técnica) na mão de `personagem`. */
 function alcanceDoCartaoNaMira(ctx: ContextoDoGolpe, personagem: Personagem, sistema: SistemaDeRpg, cartao: CartaoDaFicha, grupo: GrupoDoAlcance): AlcanceDaMira | null {
-  const alcance = alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(ctx.turnos.selos, ctx.carta.tokenId))
+  const alcance = alcanceDoGolpe(cartao, grupo, mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
   if (alcance === null) return null
   const cor = corDoAlcance({ tipo: 'cartao', dano: danoDaTecnica(cartao, { personagem, sistema, arma: null }) })
   return { forma: alcance.forma, cor, acendeQuemUsa: cartaoDeAjuda(cartao) }
@@ -1237,7 +1237,7 @@ export function alcanceDaMira(ctx: ContextoDoGolpe, acao: AcaoDaMira): AlcanceDa
       const arma = armaDoPedido(ctx, acao.armaId)
       // A Mão nua não acende na mira de quem usa (`dadosDoMenu`): na mesa também não.
       if (arma === null || arma === undefined) return null
-      const alcance = alcanceDoGolpe(arma, 'armas', selosQueMudamOAlcance(ctx.turnos.selos, ctx.carta.tokenId))
+      const alcance = alcanceDoGolpe(arma, 'armas', mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
       return alcance === null ? null : { forma: alcance.forma, cor: corDoAlcance({ tipo: 'atacar' }), acendeQuemUsa: false }
     }
     case 'habilidade': {

@@ -19,6 +19,7 @@ import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type Ef
 import type { Personagem } from '../../lib/personagem'
 import type { CombateDoPersonagem } from '../../lib/batalha/combate'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import { alcanceDaForma } from '../../lib/ajusteDaFicha'
 import { BotaoDeReacao } from './BotaoDeReacao'
 import { CaixaDeReacao, type BonusDaReacaoNaTela, type ReacaoNaCaixa } from './CaixaDeReacao'
 import { alvoDoSoSeNoRecorte, alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, posicoesDaTela, soSeNoAlvoDaTela, type VidaNaMira } from './dadosDoMenu'
@@ -257,10 +258,13 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     return ficha === undefined || !(mapa.grid > 0) ? undefined : mapaDaMiraDaFicha(mapa, ficha, muralhas)
   }, [mapa, gradeSemMapa, tokenDaMira, muralhas])
   // Fase E do alcance: os selos da ficha que age que mudam o alcance (o host já diz o que cada um faz), para a mira contar como ele.
+  // Item 35 das transformações: mais o Alcance das formas ligadas da ficha que age (a mesma conta do host).
   const condicoesDaMira = useMemo(() => {
     const carta = tokenDaMira === undefined ? undefined : estado.cartas.find((candidata) => candidata.tokenId === tokenDaMira)
-    return (carta?.selos ?? []).flatMap((selo) => (selo.alcance === undefined ? [] : [{ nome: selo.nome, alcance: selo.alcance }]))
-  }, [estado.cartas, tokenDaMira])
+    const dosSelos = (carta?.selos ?? []).flatMap((selo) => (selo.alcance === undefined ? [] : [{ nome: selo.nome, alcance: selo.alcance }]))
+    const ficha = carta?.personagemId === undefined || carta.personagemId === null ? undefined : (meus.find((candidato) => candidato.id === carta.personagemId) ?? aliados.find((candidato) => candidato.id === carta.personagemId))
+    return ficha === undefined || sistema === null ? dosSelos : [...dosSelos, ...alcanceDaForma(ficha, sistema)]
+  }, [estado.cartas, tokenDaMira, meus, aliados, sistema])
   // F2b (bug 8): a carta da vez é "eu" (a tela dele); fora dos personagens dele, é a emprestada ou o NPC que ele controla (vem com os aliados).
   const personagem = personagemId === undefined ? null : (meus.find((candidato) => candidato.id === personagemId) ?? aliados.find((candidato) => candidato.id === personagemId) ?? null)
   const meuCombate = personagemId === undefined ? undefined : estado.meus?.find((combate) => combate.personagemId === personagemId)

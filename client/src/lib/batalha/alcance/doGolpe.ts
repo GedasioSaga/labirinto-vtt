@@ -7,6 +7,9 @@
  * Puro: sem store, sem rede, sem Pixi.
  */
 
+import { alcanceDaForma } from '../../ajusteDaFicha'
+import type { Personagem } from '../../personagem'
+import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { ALCANCE_DESARMADO, alcanceDoCartao, type CartaoComAlcance } from '../alcanceDoCartao'
 import type { SeloDaBatalha } from '../combate'
 import { alcanceDaCondicao } from '../condicoes'
@@ -34,6 +37,15 @@ export function selosQueMudamOAlcance(selos: readonly SeloDaBatalha[] | undefine
     const alcance = selo.tokenId === tokenId ? mudancaDoSelo(selo) : null
     return alcance === null ? [] : [{ nome: selo.nome, alcance }]
   })
+}
+
+/**
+ * Transformações, item 35: o que muda o alcance de quem age, os selos dele e o Alcance das formas ligadas da ficha
+ * (`alcanceDaForma`, armas e técnicas). Sem a ficha ou o sistema, só os selos.
+ */
+export function mudancasDoAlcanceDeQuemAge(selos: readonly SeloDaBatalha[] | undefined, tokenId: string, personagem: Personagem | null, sistema: SistemaDeRpg | null): SeloQueMudaOAlcance[] {
+  const dosSelos = selosQueMudamOAlcance(selos, tokenId)
+  return personagem === null || sistema === null ? dosSelos : [...dosSelos, ...alcanceDaForma(personagem, sistema)]
 }
 
 export interface AlcanceDoGolpe {

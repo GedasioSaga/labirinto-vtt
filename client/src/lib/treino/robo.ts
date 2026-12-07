@@ -61,7 +61,7 @@ import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
 import { comOCustoDePartida, itensDoRobo, melhorBala, melhorBalaPor, pedidoDoItem, respostaDoImbuir, temReviver, type ItemDoRobo, type TecnicaDoRobo } from './roboDosItens'
-import { alcanceDoGolpe, selosQueMudamOAlcance } from '../batalha/alcance/doGolpe'
+import { alcanceDoGolpe, mudancasDoAlcanceDeQuemAge } from '../batalha/alcance/doGolpe'
 import type { GrupoDoAlcance } from '../batalha/alcance/condicoes'
 import type { FormaDoAlcance } from '../batalha/alcance/forma'
 import { casasDaFormaDeQuemUsa, conjuntoDasCasas, type CandidatoNaForma, type MapaDoAlcance } from '../batalha/alcance/quemEntra'
@@ -667,7 +667,7 @@ function comImbuir(respostas: RespostasDoPedido | undefined, imbuir: RespostasDo
  */
 function alcanceDoCandidato(vez: VezDoRobo, cartao: CartaoComAlcance | null, grupo: GrupoDoAlcance, alvo: string, aliado: AliadoNaArea): AlcanceDoCandidato | null {
   if (vez.mapa === null) return null
-  const alcance = alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(vez.turnos.selos, vez.carta.tokenId))
+  const alcance = alcanceDoGolpe(cartao, grupo, mudancasDoAlcanceDeQuemAge(vez.turnos.selos, vez.carta.tokenId, vez.personagem, vez.sistema))
   return alcance === null ? null : { forma: alcance.forma, alvo, aliado }
 }
 
@@ -2188,7 +2188,7 @@ function terrenos(vez: VezDoRobo): PedidoDeAcao[] {
   for (const tecnica of tecnicasDeApoio(vez)) {
     const jeito = jeitoDoTerreno(pecasDoCartao(tecnica.cartao))
     if (jeito === null || !utilizavel(tecnica, personagem, sistema) || (custaOGolpe(tecnica.acao) && !preparo)) continue
-    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), mudancasDoAlcanceDeQuemAge(vez.turnos.selos, carta.tokenId, vez.personagem, vez.sistema))
     if (jeito === 'muralha') {
       const pedido = alcance === null ? null : muralhaDaVez(vez, mapa, tecnica, de, alcance.forma)
       if (pedido !== null) lista.push(pedido)
@@ -2288,7 +2288,7 @@ function armadilhaDaVez(vez: VezDoRobo): PedidoDeAcao[] {
   if (andar === null) return []
   for (const tecnica of tecnicasDeApoio(vez)) {
     if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, true) !== 'golpe' || !ehArmadilhaNumaCasa(tecnica)) continue
-    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), mudancasDoAlcanceDeQuemAge(vez.turnos.selos, carta.tokenId, vez.personagem, vez.sistema))
     if (alcance === null) continue
     const casa = casaDaArmadilha(andar.caminho, conjuntoDasCasas(casasDaFormaDeQuemUsa(alcance.forma, de, null, mapa.alcance)), livre)
     if (casa !== null) return [comOnde(pedidoDaTecnica(tecnica, sistema, null, [], tecnica.perfurante, vez.imbuir), { ponto: casa })]
@@ -2420,7 +2420,7 @@ function andarDoApoio(vez: VezDoRobo & { acoes: AcoesDaVez }, apoios: readonly P
     const cartao = cartaoDoApoio(vez, pedido)
     const alvoId = tokensDoPedido(pedido)[0]
     if (cartao === null || alvoId === undefined || alvoId === carta.tokenId || inimigosDePe.has(alvoId)) continue
-    const alcance = alcanceDoGolpe(cartao, grupoDoCartao(cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    const alcance = alcanceDoGolpe(cartao, grupoDoCartao(cartao.id), mudancasDoAlcanceDeQuemAge(vez.turnos.selos, carta.tokenId, vez.personagem, vez.sistema))
     const ficha = mapa.pegada(alvoId)
     if (alcance === null || alcance.forma.tipo === 'si' || formaDeArea(alcance.forma) || ficha === null) continue
     const { forma } = alcance
