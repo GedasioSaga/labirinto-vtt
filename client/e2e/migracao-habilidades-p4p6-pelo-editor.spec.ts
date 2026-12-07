@@ -4,10 +4,12 @@
 //   pergunta do atributo e o reforço do Atacar;
 // - P6, em "Pôr peça": põe o Imbuir e marca "Vale sem ligar a técnica" (`PecaImbuir.tsx`);
 // salva, reabre e confere que as duas voltaram do disco (o leitor aceitou); depois, em "Efeitos" (`BlocoDosEfeitos.tsx`),
-// marca e desmarca "Sobe a Parte da forma" (P4: a técnica com dano não sobe a Parte, então não salva com ela).
+// confere que "Sobe a Parte da forma" fica apagada com o motivo (P4: a técnica com dano não sobe a Parte; desde `7c53e674b`
+// o editor apaga a caixa em vez de deixar marcar e recusar no Salvar; o liga e desliga sem dano é do `BlocoDosEfeitos.migracao.test.tsx`).
 // Nenhum setState, evaluate, dispatchEvent nem store: o disco é de mentira (helpers/laboratorio.ts).
 //
-// VERMELHO: com o editor de antes (sem a peça nova no catálogo), o botão "Selo pelas respostas" do "Pôr peça" não existe.
+// VERMELHO: com o editor de antes (sem a peça nova no catálogo), o botão "Selo pelas respostas" do "Pôr peça" não existe;
+// e com o `BlocoDosEfeitos.tsx` sem o motivo do dano (o de antes de `7c53e674b`), a caixa "Sobe a Parte da forma" não apaga.
 //
 // COMO RODAR: LAB_PORTA=<porta> LAB_NAVEGADOR=msedge npx playwright test e2e/migracao-habilidades-p4p6-pelo-editor.spec.ts --workers=1
 import { test, expect, type Page } from '@playwright/test'
@@ -77,14 +79,13 @@ test('o mestre põe o selo pelas respostas, o Imbuir sem ligar e o sobe a Parte 
   await acao.getByText('Gasta a ação simples da vez.', { exact: true }).click()
   await expect(acao.getByRole('radio', { name: /^Ataque Simples/ })).toBeChecked()
 
-  // P4: a caixa dos Efeitos liga e desliga (com o dano do Pacto, a leitura não deixa salvar com ela).
+  // P4: com o dano do Pacto, a caixa dos Efeitos fica apagada e diz por quê (a leitura não deixa salvar com ela).
   const sobe = editor.getByRole('checkbox', { name: 'Sobe a Parte da forma: liga a Parte seguinte do grupo' })
   await sobe.scrollIntoViewIfNeeded()
-  await sobe.check()
-  await expect(sobe).toBeChecked()
-  await page.screenshot({ path: `${PROVAS}/p4p6-02-editor-sobe-a-parte-1280.png` })
-  await sobe.uncheck()
+  await expect(sobe).toBeDisabled()
   await expect(sobe).not.toBeChecked()
+  await expect(editor.getByText('Liga a Parte seguinte no lugar do golpe: tire o dano antes.', { exact: true })).toBeVisible()
+  await page.screenshot({ path: `${PROVAS}/p4p6-02-editor-sobe-a-parte-1280.png` })
 
   // O Imbuir sem ligar num Ataque volta do disco (fora do "Ligar e manter" só ele entra).
   await editor.getByRole('button', { name: /^Salvar na ficha/ }).click()
