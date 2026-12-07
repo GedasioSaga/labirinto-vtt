@@ -9,7 +9,7 @@ import { partesDaFicha, type MedidorNaTela } from './requisitosNoMenu'
 import { CHAVE_DA_MAO_NUA, pipsDaVez, textoDaCarga, type AlvoNaMira, type ArmaDaMochilaNoMenu, type GolpeNaTela } from './dadosDoMenu'
 import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
-import { BotaoDoSomDoCombate } from './ChavesDoCombate'
+import { BotaoDoEstiloDoDado, BotaoDoSomDoCombate } from './ChavesDoCombate'
 import { ListaDeFormas, nomeDaForma } from './ListaDeFormas'
 import { CabecaDaVez, FOCO_DE_VOLTA_AO_MENU, ListaDeTecnicas, Tira, andarComSetas, focoSegueOMouse, podeTomarOFoco, semRolarDeLado, type EvoluirNaTela } from './ListaDeTecnicas'
 import { MiraDaInvocacao } from './MiraDaInvocacao'
@@ -708,6 +708,7 @@ export function MenuDaVez(props: MenuDaVezProps) {
           Recolher
         </button>
         <BotaoDoSomDoCombate />
+        <BotaoDoEstiloDoDado />
       </div>
     </div>
   )

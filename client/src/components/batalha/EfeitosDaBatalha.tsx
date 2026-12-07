@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { EfeitoDaBatalha, NumeroDaForma, SaidaDaReacao } from '../../lib/batalha/combate'
 import { saidasPossiveis } from '../../lib/batalha/reacao'
-import { ESTILO_PADRAO, type EstiloDoDado } from '../../lib/dados3d/estilos'
+import type { EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
 import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
 import { trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
 import { levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
+import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { tocarTeste3D } from '../dados3d/tocarTeste3D'
 import { useImagemDaMesa } from '../ImagemDaMesa'
 import { anuncioDoEfeito, efeitoTocavel, formatarNumero, movimentoReduzido, palavraDoDano, TEXTO_DA_SAIDA, type EfeitoTocavel } from './dadosDoMenu'
@@ -95,7 +96,7 @@ export interface EfeitosDaBatalhaProps {
    * (`cameraDaBatalhaLigada`, ligada por padrão); `false` = nunca.
    */
   cameraSegue?: boolean
-  /** Dados 3D: a cara do veredito do teste (A papel e carimbo, B faixa, C tom). Ausente = A, o padrão. */
+  /** Dados 3D: a cara do teste (A papel e carimbo, B latão e faixa, C cor e tom). Ausente = a preferência deste aparelho (`stores/estiloDoDado.ts`, o botão "Dado: Papel"), lida quando o teste começa. */
   estiloDoDado?: EstiloDoDado
 }
 
@@ -398,7 +399,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       tocarNoQuadro('dado')
       const quem = efeito.testes[0]
       const onde = quem === undefined ? null : motor.posicao(consultar, quem.tokenId)
-      return tocarTeste3D(motor, { efeito, nomeDe: nome, onde, estilo: estilo ?? ESTILO_PADRAO, reduzido, curto: fila.current.length >= 2 })
+      return tocarTeste3D(motor, { efeito, nomeDe: nome, onde, estilo: estilo ?? useEstiloDoDado.getState().estilo, reduzido, curto: fila.current.length >= 2 })
     }
     const onde = motor.posicao(consultar, efeito.tokenId)
     if (onde === null) return

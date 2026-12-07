@@ -13,8 +13,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDiceExpression, formatDiceTotal, rollerLabel, type HostDiceRoll } from '../../lib/dice'
 import { sementeDoTexto } from '../../lib/dados3d/acaso'
-import { corDoAtributo, ESTILO_PADRAO, type EstiloDoDado, type Rgb } from '../../lib/dados3d/estilos'
+import { corDoAtributo, type EstiloDoDado, type Rgb } from '../../lib/dados3d/estilos'
 import { planoDaRolagemLivre, type PlanoDaRolagemLivre } from '../../lib/dados3d/rolagemLivre'
+import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { movimentoReduzido } from '../batalha/dadosDoMenu'
 import { criarMesaDeDados } from './mesaDeDados'
 
@@ -31,7 +32,7 @@ const MENOS = '−'
 interface CamadaDeRolagensProps {
   /** As rolagens da mesa, da mais antiga à mais nova (no mestre, a escondida também, marcada). */
   rolls: readonly HostDiceRoll[]
-  /** A, B ou C (a preferência mora na E7); sem ela, o padrão. */
+  /** A, B ou C fixo; sem ele, a preferência deste aparelho (`stores/estiloDoDado.ts`), lida quando cada rolagem começa. */
   estilo?: EstiloDoDado
   /** Onde a caixa mora na tela: 'mestre' (acima da barra do pé) ou 'jogador' (no meio da faixa livre do mapa). */
   tela: 'mestre' | 'jogador'
@@ -57,7 +58,7 @@ function passoDaCascata(n: number): number {
   return n <= 1 ? 0 : Math.min(PASSO_DA_CASCATA_MS, CASCATA_INTEIRA_MS / (n - 1))
 }
 
-export function CamadaDeRolagens({ rolls, estilo = ESTILO_PADRAO, tela }: CamadaDeRolagensProps) {
+export function CamadaDeRolagens({ rolls, estilo, tela }: CamadaDeRolagensProps) {
   const raizRef = useRef<HTMLDivElement | null>(null)
   const palcoRef = useRef<HTMLDivElement | null>(null)
   const tocadorRef = useRef<Tocador | null>(null)
@@ -114,7 +115,8 @@ export function CamadaDeRolagens({ rolls, estilo = ESTILO_PADRAO, tela }: Camada
       saida = null
       const cor = corDoAtributo(rollerLabel(roll))
       raizRef.current?.style.setProperty('--dados3d-cor', corCss(cor.base))
-      const estiloDaRolagem = estiloRef.current
+      // E7: o botão "Dado: Papel" troca a preferência; a rolagem que começa agora já sai no estilo escolhido.
+      const estiloDaRolagem = estiloRef.current ?? useEstiloDoDado.getState().estilo
       setNaTela({ roll, plano, estilo: estiloDaRolagem, pronto: false })
       setVisivel(true)
       const rolagem = mesa.rolar({

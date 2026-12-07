@@ -273,3 +273,43 @@ O que sobra da E4, com dono e motivo:
 - Provas no mapa do mestre, no jogador da LAN e no site. Só a Arena e a página de smoke rodaram; o código é o mesmo `EfeitosDaBatalha`. Também falta ver o Bahnschrift fora do Windows. Dono: E10.
 - A caixa cobre o alvo quando ele está colado à direita de quem rola (print da Arena). Ela fica 1,5 s e não pega clique. Afastá-la do alvo pede saber onde ele está. Dono: Claude, na fila. Motivo: é refinamento, não pedido.
 - O INP do clique "Teste de Percepção" na Arena deu 152 a 232 ms entre as corridas. A medida pega o gesto inteiro: a ação na store, o render da batalha e a caixa. Não investiguei quanto vem da caixa. Dono: E10, medindo com e sem o efeito.
+
+## E7. Preferência do estilo A/B/C (feita em 07/12)
+
+O que mudou:
+
+| Arquivo | O quê |
+|---|---|
+| `client/src/stores/estiloDoDado.ts` (novo) | A preferência do APARELHO, no padrão do `somStore.ts`: chave `lb-estilo-do-dado` no localStorage, só a letra ('A', 'B' ou 'C'). Valor torto, ausente ou armazém bloqueado lê 'A' (try/catch, nada lança); gravar no armazém cheio ou bloqueado não lança e a escolha vale em memória. `proximoEstilo` (Papel, Latão, Cor e volta), `criarEstiloDoDadoStore(armazem)` (armazém injetado, para o teste) e `useEstiloDoDado`. Nunca vai pela rede. |
+| `client/src/components/batalha/ChavesDoCombate.tsx` | `BotaoDoEstiloDoDado`, o único controle: "Dado: Papel", "Dado: Latão" ou "Dado: Cor" (os nomes de `NOMES_DOS_ESTILOS`); o clique cicla. Sem `aria-pressed` (são três estados): o estado está no texto, que é o nome do botão. `variante="painel"` só troca a classe. |
+| `client/src/components/batalha/PainelDaBatalha.tsx` (mestre) e `MenuDaVez.tsx` (jogador da LAN, Arena e site) | O botão ao lado do "Som". |
+| `client/src/components/DiceControls.tsx` e `Dice.css` | O mesmo botão no painel Dados (mestre e jogador), abaixo do Rolar e discreto: texto de utilitário de 12 px, latão no hover, `:active` em scale 0.97 como os outros botões do painel, foco visível e sem transição no movimento reduzido. |
+| `client/src/components/batalha/EfeitosDaBatalha.tsx` | Sem `estiloDoDado`, vale a preferência, lida com `useEstiloDoDado.getState()` quando o teste começa (como o `cameraSegue` ausente lê a chave da câmera). |
+| `client/src/components/dados3d/CamadaDeRolagens.tsx` | Sem `estilo`, vale a preferência, lida quando cada rolagem começa. Fecha a sobra da E6 ("a preferência ainda não chega à camada"). |
+| `client/e2e/dados-3d-jornada.spec.ts` | Os passos (4) e (4b) da jornada. |
+| `client/e2e/helpers/arenaDosDados.ts` (novo) | `fixarOD20` e `vezDe`, os ajudantes da Arena que o (4b) usa. |
+
+Testes (cada um visto vermelho antes; saída em `tmp/dados-3d/vermelhos/`):
+- `client/src/stores/estiloDoDado.test.ts` (2 testes): 'X', ausente, armazém bloqueado e sem armazém leem 'A'; gravar 'C' e ler dá 'C'; gravar no bloqueado não lança. O botão cicla B, C, A, e a escolha está lá na próxima store; sem armazém, troca em memória. Vermelho em `E7-T1-estiloDoDado.log` (o módulo não existia).
+- Jornada só de cliques (4): mestre e Ana. No painel Dados, "Dado: Papel" vira "Dado: Latão". No 2d6, a caixa e a mesa do mestre ficam com `data-estilo="B"` e as 2 faces paradas somam o total da lista. A caixa da Ana fica com `data-estilo="A"` e o mesmo total: a preferência é do aparelho e não vai pela rede. "Dado: Cor" e o 1d20 sai com `data-estilo="C"`, leitura igual à lista. O terceiro clique volta ao Papel. Vermelho em `E7-jornada.log`, com o `DiceControls.tsx` de antes da E7 (sem o botão).
+- Jornada só de cliques (4b): na Arena, na vez do Vincent G., "Dado: Papel" no rodapé do menu da vez vira "Dado: Latão", e nenhum botão continua no Papel (um controle, um estado). A Marca (d20 15 contra CD 15) rola na mesa 3D da batalha com a caixa e a mesa em `data-estilo="B"`, leitura 15 e "Marcado". Vermelho em `E7-jornada-batalha.log`, com o `MenuDaVez.tsx`, o `PainelDaBatalha.tsx` e o `EfeitosDaBatalha.tsx` de antes da E7 (sem o botão no rodapé).
+
+Execução e medidas (Edge, Vite de dev sem HMR na porta 1697, 1280 x 800; Vite derrubado, `.vite-1697` apagado, nenhum Edge do Playwright sobrando):
+- (4): 2d6 no Latão, tarefa longa 0 ms, INP 48 ms, quadro p95 8,5 ms.
+- (4b): o teste da Marca no Latão, tarefa longa 51 ms, INP 136 ms, quadro p95 8,5 ms.
+- Reexecutados verdes, sem estilo passado por prop: o passo (3) da E6 (tarefa longa 92 ms, p95 8,5 ms) e a jornada da E4 na Arena (tarefa longa 0 ms, p95 8,5 ms). Os dois saem no A, o padrão: o navegador do Playwright começa sem preferência guardada.
+- Prints de layout: `tmp/dados-3d/provas/E7-01-painel-dado-latao-1280.png`, `E7-02-mestre-2d6-latao-1280.png`, `E7-03-mestre-1d20-cor-1280.png` e `E7-04-arena-marca-latao-1280.png`.
+- Vitest (`--maxWorkers=2`, só os focados): estiloDoDado, DiceControls, DiceDock, textoDoTeste, efeitoTocavel, somStore e `lib/dados3d`, todos verdes. `tsc --noEmit` em `-p .` e `-p tsconfig.e2e.json`: vazios.
+- `rg "dados3d|estiloDoDado"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem: vazio. Guarda: `git diff 9c8a599fa..HEAD` com 0 linhas (a E7 não toca o motor).
+
+Decisões do Claude nesta etapa:
+- As mesas leem a preferência na hora em que a rolagem começa (`getState()`), e não por prop vinda de cima. Fica um lugar só, sem passar o estilo por App.tsx, player/main.tsx, BatalhaDoMestre e BatalhaDoJogador, e o app não renderiza de novo ao trocar. A prop continua para fixar um estilo. Isso substitui a sobra da E4 que mandava passar `estiloDoDado` em `BatalhaDoMestre.tsx:968` e `BatalhaDoJogador.tsx:644`: o caminho é o mesmo do `cameraSegue` ausente.
+- Trocar o estilo não mexe na rolagem que já está na tela; vale da próxima em diante.
+- Só a letra fica guardada, sem JSON: é um valor só, e o leitor aceita apenas 'A', 'B' ou 'C'.
+- No painel Dados o botão fica abaixo do Rolar e discreto, porque é preferência e não parte do pedido de rolagem. No rodapé da batalha é o carimbo `.bt-botao--p`, igual ao "Som: ligado".
+- O site do Lobby só tem o botão no `MenuDaVez` (na batalha): lá não existe o rolador livre.
+
+O que sobra da E7, com dono e motivo:
+- A spec da E4 (`dados-3d-teste-na-arena.spec.ts`) ainda tem a cópia local de `fixarOD20` e `vezDe`. Dono: E10, que junta essa spec à `dados-3d-jornada.spec.ts` e passa a importar de `helpers/arenaDosDados.ts`. Motivo: não editei a spec de outra etapa.
+- Não rodaram no navegador: a Ana trocando o estilo na tela dela, e o botão do `PainelDaBatalha` no mapa do mestre. Rodaram o painel Dados do mestre e o rodapé do menu da vez na Arena, que são o mesmo componente e a mesma store. Dono: E10, nas provas no mapa do mestre e no jogador.
+- Duas abas do mesmo navegador não se avisam: a troca numa aba só vale na outra depois de recarregar. Dono: o Claude, na fila. Motivo: o app do mestre é uma janela só, o jogador usa uma aba, e ninguém pediu.

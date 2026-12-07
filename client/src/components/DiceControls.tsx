@@ -15,6 +15,7 @@ import {
   type DiceSides,
   type HostDiceRoll,
 } from '../lib/dice'
+import { BotaoDoEstiloDoDado } from './batalha/ChavesDoCombate'
 import './Dice.css'
 
 /**
@@ -174,6 +175,8 @@ export function DiceForm({ onRoll, allowHidden = false }: DiceFormProps) {
       <button type="submit" className="lb-dice-form__roll">
         Rolar
       </button>
+      {/* E7 dos dados 3D: o mesmo botão do rodapé da batalha; a escolha vale para todas as mesas 3D deste computador. */}
+      <BotaoDoEstiloDoDado variante="painel" />
     </form>
   )
 }

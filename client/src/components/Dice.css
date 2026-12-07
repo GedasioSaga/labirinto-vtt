@@ -121,13 +121,40 @@
   background: var(--lb-color-brass-bright, #f3ba66);
 }
 
+/* E7 dos dados 3D: a chave do estilo (Papel, Latão, Cor). É preferência, não parte do pedido: fica abaixo do
+   Rolar, discreta, em texto de utilitário como os dados; o estilo da vez em latão. */
+.lb-dice-form__estilo {
+  justify-self: center;
+  min-height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-family: var(--lb-font-utility, ui-monospace, monospace);
+  font-size: 12px;
+  color: var(--lb-color-parchment-dim, #b8b6b0);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-sm, 5px);
+  cursor: pointer;
+  transition:
+    color var(--lb-motion-fast, 120ms) var(--lb-motion-ease, ease),
+    border-color var(--lb-motion-fast, 120ms) var(--lb-motion-ease, ease),
+    transform var(--lb-motion-fast, 120ms) var(--lb-motion-ease, ease);
+}
+
+.lb-dice-form__estilo:hover {
+  color: var(--lb-color-brass-bright, #f3ba66);
+  border-color: var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+}
+
 .lb-dice-form__die:active,
-.lb-dice-form__roll:active {
+.lb-dice-form__roll:active,
+.lb-dice-form__estilo:active {
   transform: scale(0.97);
 }
 
 .lb-dice-form__die:focus-visible,
 .lb-dice-form__roll:focus-visible,
+.lb-dice-form__estilo:focus-visible,
 .lb-dice-form__input:focus-visible,
 .lb-dice-form__hidden input:focus-visible {
   outline: 2px solid var(--lb-color-brass-bright, #f3ba66);
@@ -287,7 +314,8 @@
     animation: none;
   }
   .lb-dice-form__die,
-  .lb-dice-form__roll {
+  .lb-dice-form__roll,
+  .lb-dice-form__estilo {
     transition: none;
   }
   .lb-dice-dock__toggle:active {

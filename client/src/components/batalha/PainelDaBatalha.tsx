@@ -5,7 +5,7 @@ import type { Desempate } from '../../lib/batalha/turnos'
 import { ImagemOuIniciais } from '../FichaPecas'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
-import { BotaoDaCameraDaBatalha, BotaoDoSomDoCombate } from './ChavesDoCombate'
+import { BotaoDaCameraDaBatalha, BotaoDoEstiloDoDado, BotaoDoSomDoCombate } from './ChavesDoCombate'
 import { tipoDaCartaNoMestre, type DadosDaFaixa, type LinhaNaTela } from './dadosDaFaixa'
 import { RegistroDaBatalha } from './RegistroDaBatalha'
 import './batalha.css'
@@ -116,6 +116,8 @@ export function PainelDaBatalha({
             <BotaoDaCameraDaBatalha />
             {/* D5: a chave do som também mora aqui: na vez de um jogador o menu da vez (onde ela está) não aparece para o mestre. */}
             <BotaoDoSomDoCombate />
+            {/* E7 dos dados 3D: o estilo dos dados (Papel, Latão, Cor), guardado neste computador, ao lado do Som. */}
+            <BotaoDoEstiloDoDado />
           </Acoes>
           {dados.depois !== null && <p className="bt-texto">{dados.depois}</p>}
         </section>
