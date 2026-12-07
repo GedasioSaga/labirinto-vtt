@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { novoCartao, type CartaoDaFicha } from '../personagem'
 import { ficha, sistema } from './fichasDaFatiaB.testkit'
-import { danoDoAtaque, lerDano, type LeituraDoDano } from './formula'
+import { danoDoAtaque, lerCura, lerDano, type LeituraDoDano } from './formula'
 import { danoDaTecnica } from './leituraDaTecnica'
 
 const LAMINA: CartaoDaFicha = { ...novoCartao('Lâmina de Teste'), id: 'arma_lamina', campos: { categoria: 'Corpo a corpo', dano: '30' } }
@@ -38,11 +38,10 @@ describe('o Dano da forma ligada no golpe', () => {
     expect(lido(lerDano('Força + 50', { personagem: ruan(['furia', 'brasa']), sistema, arma: null, vidaDoAlvo: null }))).toEqual([150, expect.stringMatching(/= 150$/u)])
   })
 
-  // R3 (07/12): a cura e o Reviver passam pelo `lerDano` com os selos (stores/batalha/golpe.ts) e já levavam o "dano" do
-  // selo antes do item 35 (visto vermelho: 130 em vez de 100). A forma segue a regra do selo; consertar a cura é a
-  // pendência 36 do PLANO das transformações. Quando ela fechar, este teste muda para 100.
-  it('R3: a fórmula de cura lida na batalha leva o Dano do selo e o da forma, como hoje (pendência 36)', () => {
-    const cura = lerDano('Espírito * 2', { personagem: { ...ruan(['furia']), atributos: { forca: 100, espirito: 50 } }, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: { dano: [{ nome: 'Grito', delta: 10 }] } })
-    expect(lido(cura)[0]).toBe(130)
+  // R3 (07/12) e pendência 36: a cura e o Reviver passavam pelo `lerDano` com os selos (stores/batalha/golpe.ts) e levavam o
+  // "dano" do selo e o da forma (130). Bônus de dano não é cura: lidos pelo `lerCura`, ficam no Espírito * 2 (100).
+  it('R3: a fórmula de cura lida na batalha não leva o Dano do selo nem o da forma (pendência 36)', () => {
+    const cura = lerCura('Espírito * 2', { personagem: { ...ruan(['furia']), atributos: { forca: 100, espirito: 50 } }, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: { dano: [{ nome: 'Grito', delta: 10 }] } })
+    expect(lido(cura)[0]).toBe(100)
   })
 })

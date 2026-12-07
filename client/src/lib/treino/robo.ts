@@ -20,7 +20,7 @@ import {
 } from '../batalha/combate'
 import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, provocacaoDe, regrasDoSelo } from '../batalha/condicoes'
 import { ladoNaLutaDaVaga } from './fimDaLuta'
-import { CAMPO_DO_DANO, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula } from '../batalha/formula'
+import { CAMPO_DO_DANO, formulaUsaBala, lerCura, normalizar, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, balaDaArma, motivoDaArmaNaMao, motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
@@ -1222,14 +1222,14 @@ function tecnicasDeApoio(vez: VezDoRobo): readonly TecnicaNoMenu[] {
 
 /**
  * Quanto a técnica cura agora, pela conta da regra (`formulaDaCura` com a
- * carga de agora, lida por `lerDano` como a store lê). `null` = a conta não
+ * carga de agora, lida por `lerCura` como a store lê). `null` = a conta não
  * fecha (a regra recusa o pedido sem cobrar) ou a técnica não diz.
  */
 function quantoCura(tecnica: TecnicaNoMenu, vez: Pick<VezDoRobo, 'personagem' | 'sistema' | 'combate' | 'bonus'>): number | null {
   const limpeza = limpezaDe(tecnica.cartao)
   if (limpeza === null) return null
   // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome, como a store; o "do alvo" fica `null` (fecha alvo a alvo na store).
-  const lida = lerDano(formulaDaCura(limpeza, vez.combate?.carga ?? 0), { personagem: vez.personagem, sistema: vez.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: vez.bonus, acumuladores: vez.combate?.acumuladores })
+  const lida = lerCura(formulaDaCura(limpeza, vez.combate?.carga ?? 0), { personagem: vez.personagem, sistema: vez.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: vez.bonus, acumuladores: vez.combate?.acumuladores })
   return lida.tipo === 'valor' ? lida.valor : lida.tipo === 'semDano' ? 0 : null
 }
 

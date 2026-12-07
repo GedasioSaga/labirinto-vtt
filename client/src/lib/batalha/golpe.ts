@@ -55,7 +55,7 @@ import { comAMantida } from './custoPorTurno'
 import { debuffsDoToken } from './debuffs'
 import { ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
-import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
+import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
 import {
   armasDe,
   balaDaArma,
@@ -997,10 +997,10 @@ function motivoDaCuraSemConta(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, perso
   const fecha = (lida: LeituraDoDano): boolean => lida.tipo === 'valor' || lida.tipo === 'semDano' || lida.tipo === 'precisaAlvo'
   // Fase 7 (o Elixir): a segunda cura também precisa fechar a conta (a pela parte do máximo é "0" aqui e fecha).
   const outra = limpeza.tambem
-  const lidaOutra = outra === undefined ? null : lerDano(outra.formula, contexto)
+  const lidaOutra = outra === undefined ? null : lerCura(outra.formula, contexto)
   const outraNaoFecha = outra !== undefined && lidaOutra !== null && !fecha(lidaOutra)
   const formula = outraNaoFecha ? outra.formula : formulaDaCura(limpeza, carga)
-  const lida = lerDano(formula, contexto)
+  const lida = lerCura(formula, contexto)
   if (!outraNaoFecha && fecha(lida)) return null
   const nome = cartao.nome.trim() || 'A técnica'
   // O jogador não conserta a fórmula; o mestre lê qual é (cortada: o motivo tem teto no fio).

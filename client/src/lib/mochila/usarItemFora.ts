@@ -2,7 +2,7 @@ import type { CarriedItem, Token } from '../../types/map'
 import type { Ajuste } from '../ajusteDaFicha'
 import { aplicarAjustes } from '../ajusteDaFicha'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../batalha/curaDoRecurso'
-import { lerDano } from '../batalha/formula'
+import { lerCura } from '../batalha/formula'
 import { textoDaSobra, sobraDoUso, vagaParaUsar, type VagaComEfeito } from '../batalha/itemNaBatalha'
 import type { Efeito, MecanicaV2, NumeroSimples } from '../batalha/mecanica/modelo'
 import { lerMecanicaParaOMotor } from '../batalha/mecanica/golpe'
@@ -117,7 +117,7 @@ function motivoDasPecas(nome: string, mecanica: MecanicaV2): string | null {
 /** O número da peça, lido da ficha de quem usa (a fórmula "50 + Espírito"); torto ou sem número = 0. */
 function valorDe(numero: NumeroSimples, quemUsa: Personagem, sistema: SistemaDeRpg): number {
   if ('fixo' in numero) return Math.max(0, Math.floor(numero.fixo))
-  const lido = lerDano(numero.formula, { personagem: quemUsa, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(undefined, '') })
+  const lido = lerCura(numero.formula, { personagem: quemUsa, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(undefined, '') })
   return lido.tipo === 'valor' ? Math.max(0, Math.floor(lido.valor)) : 0
 }
 

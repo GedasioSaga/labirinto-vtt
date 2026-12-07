@@ -57,7 +57,7 @@ import {
   type ContextoDoGolpe,
 } from '../../lib/batalha/golpe'
 import { linhaComOGasto, sobraDoUso, textoDoGasto } from '../../lib/batalha/itemNaBatalha'
-import { alvoDaFormula, lerDano } from '../../lib/batalha/formula'
+import { alvoDaFormula, lerCura, lerDano } from '../../lib/batalha/formula'
 import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, ladoVale, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria, type ReviverAMao } from '../../lib/batalha/mecanicasAMao'
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
@@ -1392,7 +1392,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           // A cura lê o Espírito de quem usa DEPOIS da limpeza (sem o cansaço, se ele limpou a si mesmo); com 3 cargas, a fórmula do X3 da ficha.
           // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome e o "do alvo" deste alvo (a conta fecha alvo a alvo, como o dano).
           const formulaDoAlvo = { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, sistemaDaCura), bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa }
-          const lida = lerDano(formulaDaCura(limpeza, lancado.cargaUsada), formulaDoAlvo)
+          const lida = lerCura(formulaDaCura(limpeza, lancado.cargaUsada), formulaDoAlvo)
           // Fase 5: o SP e o Escudo (a Barreira) pela mesma porta da ficha; a nota diz o recurso.
           const recursoDaCura = limpeza.recurso ?? 'hp'
           // Fase 7 (itens): a parte do máximo DO ALVO (a Poção Suprema), lida na ficha dele; sem ficha, nada.
@@ -1418,7 +1418,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           let daOutra = ''
           if (tambem !== undefined && alvo.personagemId !== null && curaAqui) {
             const fichaAgora = mesa.personagens().find((candidato) => candidato.id === alvo.personagemId)
-            const lidaOutra = tambem.porcentoDoMaximo !== undefined ? null : lerDano(tambem.formula, { ...formulaDoAlvo, vidaDoAlvo: fichaAgora === undefined ? null : alvoDaFormula(fichaAgora, sistemaDaCura) })
+            const lidaOutra = tambem.porcentoDoMaximo !== undefined ? null : lerCura(tambem.formula, { ...formulaDoAlvo, vidaDoAlvo: fichaAgora === undefined ? null : alvoDaFormula(fichaAgora, sistemaDaCura) })
             const parte = tambem.porcentoDoMaximo === undefined || tambem.recurso === 'escudo' || fichaAgora === undefined ? 0 : curaPelaParteDoMaximo(fichaAgora, sistemaDaCura, tambem.recurso, tambem.porcentoDoMaximo)
             const base = lidaOutra === null ? parte : lidaOutra.tipo === 'valor' ? lidaOutra.valor : 0
             const outra = tambem.recurso === 'hp' ? curaComOsSelos(base, novos.selos, alvo.tokenId) : base
@@ -1474,7 +1474,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const fichaDoAlvo = alvo.personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === alvo.personagemId)
           const vidaDoAlvo = fichaDoAlvo === undefined || vida === null ? null : vidaDoPersonagem(fichaDoAlvo, vida)
           if (vidaDoAlvo === null || alvo.personagemId === null) continue
-          const lida = 'porcento' in reviver ? null : lerDano(reviver.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, ctx.sistema), bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
+          const lida = 'porcento' in reviver ? null : lerCura(reviver.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, ctx.sistema), bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
           // Volta com pelo menos 1: reviver que deixa a ficha a 0 não reviveria.
           const volta = Math.max(1, 'porcento' in reviver ? Math.floor((vidaDoAlvo.maximo * reviver.porcento) / 100) : lida?.tipo === 'valor' ? lida.valor : 1)
           const voltou = mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => ajustesDaCura(atual, sistema, volta), quem)
@@ -1491,7 +1491,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       // Fase 5: a cura em quem usa (o golpe que cura quem bate), depois dos alvos; recusada, nada sai.
       const emQuemUsa = cartaoDoPedido === null ? undefined : mecanicaDoCartao(cartaoDoPedido)?.curaEmQuemUsa
       if (emQuemUsa !== undefined && ctx.personagem !== null && ctx.sistema !== null && carta.personagemId !== null) {
-        const lida = lerDano(emQuemUsa.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
+        const lida = lerCura(emQuemUsa.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
         const base = lida.tipo === 'valor' ? lida.valor : 0
         const cura = emQuemUsa.recurso === 'hp' ? curaComOsSelos(base, novos.selos, carta.tokenId) : base
         const curou = cura <= 0 ? null : mexerNaFicha(mesa, carta.personagemId, (atual, sistema) => (emQuemUsa.recurso === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, emQuemUsa.recurso, cura)), quem)

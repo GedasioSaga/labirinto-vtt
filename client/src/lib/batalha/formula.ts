@@ -718,6 +718,17 @@ export function lerFormula(texto: string, ctx: ContextoDaFormula): LeituraDoDano
   return lerDanoSemForca(texto, ctx)
 }
 
+/**
+ * Pendência 36 das transformações: a cura, o Reviver e a cura "em quem usa".
+ * Bônus de dano não é cura: lê a fórmula como `lerDano`, mas sem o "dano" dos
+ * selos nem o Dano da forma ligada (`comBonusDeDano`). O selo que sobe um
+ * atributo continua entrando (o Leitor). A força do NPC segue multiplicando,
+ * como antes: ela não é bônus de dano, e tirá-la mudaria o NPC que cura.
+ */
+export function lerCura(texto: string, ctx: ContextoDaFormula): LeituraDoDano {
+  return comForca(lerDanoSemForca(texto, ctx), ctx.personagem)
+}
+
 /** " +20 (Fúria) -15 (Lento)": as partes de um bônus como a conta as mostra (com espaço na frente; nenhuma = vazio). A que zera: " → 0 (Cego)". */
 export function textoDoBonus(partes: readonly ParteDoBonus[]): string {
   return partes.map(textoDaParte).join('')

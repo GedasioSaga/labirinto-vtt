@@ -28,7 +28,7 @@ import {
 import { alvosDeMod, seloDaTecnica, type AlvoDeMod } from '../../lib/batalha/selos'
 import { motivoDoBloqueioNosSelos, motivoDoNaoAlvoNosSelos, seloComBloqueio, type SeloComARegra } from '../../lib/batalha/condicoes'
 import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preenchimentoDaVariante, usoEvoluido, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
-import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
+import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao, formulaDaCura, ladoVale, type LimpezaAMao } from '../../lib/batalha/mecanicasAMao'
@@ -490,7 +490,7 @@ export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado'
   const lado = cura.limpeza.ladoDaCura
   if (!ladoVale(lado, alvo.lado !== 'outro')) return { tipo: 'foraDoLado', texto: `sem cura: só nos ${lado === 'inimigos' ? 'inimigos' : 'aliados'}` }
   const vidaDoAlvo = alvo.vida === undefined ? null : { atual: alvo.vida.atual, maximo: alvo.vida.maximo }
-  const lida = lerDano(formulaDaCura(cura.limpeza, carga), { personagem: cura.personagem, sistema: cura.sistema, arma: null, vidaDoAlvo, bonusDaBatalha: cura.bonus, acumuladores: cura.acumuladores })
+  const lida = lerCura(formulaDaCura(cura.limpeza, carga), { personagem: cura.personagem, sistema: cura.sistema, arma: null, vidaDoAlvo, bonusDaBatalha: cura.bonus, acumuladores: cura.acumuladores })
   return lida.tipo === 'valor' ? { tipo: 'cura', valor: lida.valor } : null
 }
 
@@ -1271,7 +1271,7 @@ function golpeDaTecnica(
   // "Ficou da 9b-FOR" (a) e "9b-EMQ" (d): a mira mostra a cura alvo a alvo quando a conta lê o alvo ou a cura tem lado.
   if (limpezaDaVez !== null && limpezaDaVez.porcentoDoMaximo === undefined && limpezaDaVez.cura.trim() !== '0') {
     const curaNaMira: CuraNaMira = { limpeza: limpezaDaVez, personagem, sistema, bonus, acumuladores: combate?.acumuladores }
-    const leOAlvo = lerDano(limpezaDaVez.cura, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }).tipo === 'precisaAlvo'
+    const leOAlvo = lerCura(limpezaDaVez.cura, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }).tipo === 'precisaAlvo'
     if (leOAlvo || limpezaDaVez.ladoDaCura !== undefined) golpe.curaNaMira = curaNaMira
   }
   // F2 (fatia C): mais as perguntas de todo golpe do dono (o Electro da Aira).
