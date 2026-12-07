@@ -672,6 +672,15 @@ export const COBERTURA_DA_CD_DA_MARCA = {
 } satisfies Record<keyof Pick<PecaMarca, 'cd'>, Cobertura>
 
 /**
+ * Rodada 3 (migração das habilidades): a Marca que dura até ser usada. O motor põe a marca sem turnos (`marcaDaPeca` em
+ * lib/batalha/mecanica/leitura.ts: o selo do molde sai com `turnos: null`, e `criarMarca` em lib/batalha/marca.ts o cria sem
+ * prazo); ela sai no golpe que a aproveita (`acertoNaMarca`). O robô marca e golpeia como sempre. Caso: roboDaMigracao.r3.test.ts.
+ */
+export const COBERTURA_DA_MARCA_ATE_USADA = {
+  ateUsada: MOTOR,
+} satisfies Record<keyof Pick<PecaMarca, 'ateUsada'>, Cobertura>
+
+/**
  * P12 (migração das habilidades): a Evolução que pede o selo e a que volta (as linhas `evoluirPede` e
  * `voltaDepoisDoOverload`). O host recusa o Evoluir sem o selo da passiva pedida (`motivoDoEvoluir`, pelo cartão, em
  * lib/batalha/escolhaEEvolucao.ts; o robô não evolui) e, depois da evoluída (Overload) usada, a base sai livre de novo no
@@ -1571,6 +1580,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   somaInteira: COBERTURA_DA_SOMA_INTEIRA,
   nomeDoSelo: COBERTURA_DO_NOME_DO_SELO,
   cdDaMarca: COBERTURA_DA_CD_DA_MARCA,
+  marcaAteUsada: COBERTURA_DA_MARCA_ATE_USADA,
   evolucaoDaPeca: COBERTURA_DA_EVOLUCAO_DA_PECA,
   imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,

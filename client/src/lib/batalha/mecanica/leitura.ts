@@ -716,7 +716,8 @@ function foraDaVezDaLinha(efeito: Extract<MecanicaV1['efeitos'][number], { tipo:
 }
 
 function marcaDaPeca(peca: PecaMarca): MarcaAMao {
-  const marca: MarcaAMao = { selo: { nome: peca.nome, turnos: peca.turnos, natureza: 'debuff' }, vezes: peca.vezes, soDoDono: peca.quem === 'dono', some: peca.some, quando: peca.quando }
+  // Migração das habilidades (rodada 3): a marca "até ser usada" nasce sem turnos (`criarMarca`: o selo não vence; sai no golpe que a usa).
+  const marca: MarcaAMao = { selo: { nome: peca.nome, turnos: peca.ateUsada === true ? null : peca.turnos, natureza: 'debuff' }, vezes: peca.vezes, soDoDono: peca.quem === 'dono', some: peca.some, quando: peca.quando }
   if (peca.quando === 'pergunta') marca.pergunta = { chave: CHAVE_DA_MARCA, texto: 'Marcar?', para: 'quemUsa', tipo: 'opcoes', opcoes: opcoesDoMarcar(peca) }
   // O SP e o teste vão sempre: na técnica só o "Marcar?" os cobra (`custoDaMarca`); na passiva (pedido de 27/11/2026)
   // a pergunta "Marcar?" depois do acerto pede os dois em qualquer "quando" (`passivaDaMarca`).

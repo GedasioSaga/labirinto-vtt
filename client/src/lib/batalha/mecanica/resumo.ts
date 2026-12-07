@@ -570,9 +570,12 @@ function condicaoEnquantoDentro(condicao: CondicaoDaPeca, ficha?: FichaDaPrevia)
 }
 
 /** A marca que a peça ou a forma deixa, no molde da batalha (`MarcaAMao`): o nome, os turnos e o que o golpe nela faz. */
-type MarcaNaFrase = Pick<MarcaAMao, 'vezes' | 'soDoDono' | 'some' | 'vantagem' | 'so' | 'desvDesv'> & { nome: string; turnos: number | null }
+type MarcaNaFrase = Pick<MarcaAMao, 'vezes' | 'soDoDono' | 'some' | 'vantagem' | 'so' | 'desvDesv'> & { nome: string; turnos: number | null; ateUsada?: true }
 
 function marcaDaPecaNaFrase(peca: PecaMarca): MarcaNaFrase {
+  // Migração das habilidades (rodada 3): a marca "até ser usada" não tem turnos (os da peça ficam guardados e não contam).
+  const { ateUsada, ...comPrazo } = peca
+  if (ateUsada === true) return { ...marcaDaPecaNaFrase(comPrazo), turnos: null, ateUsada: true }
   return { nome: peca.nome, turnos: peca.turnos, vezes: peca.vezes, soDoDono: peca.quem === 'dono', some: peca.some, ...(peca.vantagem === true ? { vantagem: true } : {}), ...(peca.so === undefined ? {} : { so: peca.so }), ...(peca.desvDesv === undefined ? {} : { desvDesv: peca.desvDesv }) }
 }
 
@@ -590,7 +593,7 @@ function fraseDaMarca(marca: MarcaNaFrase, ficha?: FichaDaPrevia): string {
   const vantagem = marca.vantagem === true ? 'sai com vantagem (o marcado reage com desvantagem)' : ''
   // Condições personalizáveis (§1 linha 4): o ×1 sem vantagem dá o dano normal.
   const faz = marca.vezes === 1 ? vantagem || 'dá o dano normal' : `dá ${marca.vezes}× o dano${vantagem === '' ? '' : ` e ${vantagem}`}`
-  const duracao = marca.turnos === null ? '' : ` (até ${turnosNaFrase(marca.turnos)})`
+  const duracao = marca.turnos !== null ? ` (até ${turnosNaFrase(marca.turnos)})` : marca.ateUsada === true ? ' (até ser usada)' : ''
   const regras = regrasDaMarca(marca.nome, marca.desvDesv)
   const origem = condicaoDoSelo(marca.nome, ficha?.condicoes ?? SO_AS_DE_FABRICA)
   const herda = regras === undefined ? [] : oracoesDoSelo(fraseDoSelo({ nome: marca.nome, turnos: marca.turnos, regras }, { origem, nomeDoAtributo: (id) => nomeDoAtributoNaFrase(id, ficha) }), false)

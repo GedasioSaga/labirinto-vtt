@@ -931,6 +931,8 @@ export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   if (mecanica.alvo?.forma.tipo === 'varios' && mecanica.alvo.forma.somaInteira === true) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.nome.length > NOME_DO_SELO_MAX)) return true
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'marca' && peca.cd !== undefined)) return true
+  // Migração das habilidades (rodada 3): a Marca que dura até ser usada.
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'marca' && peca.ateUsada === true)) return true
   // Migração das habilidades (rodada 2, M3): a técnica que reage pelas saídas de partida, sem defesa própria.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'reageComoSempre')) return true
   // Migração das habilidades (rodada 2, M2): a passiva que liga à mão (opções, selo até tirar e o "a cada vez" que soma).

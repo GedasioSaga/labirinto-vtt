@@ -636,6 +636,11 @@ export interface PecaMarca {
   quem: 'dono' | 'todos'
   some: boolean
   turnos: number
+  /**
+   * Migração das habilidades (rodada 3): a marca dura até ser usada, sem prazo de turnos (o "Marcado" da passiva de texto):
+   * os `turnos` ficam guardados e não contam. Só com `some` (sai no golpe que a aproveita). Ausente = vence nos `turnos`, como antes.
+   */
+  ateUsada?: true
   /** Kit magnético (PLANO.md E1, lacuna 6): o golpe de quem aproveita sai com vantagem (o marcado reage com desvantagem). Ausente = não. */
   vantagem?: true
   /** Kit magnético: só o golpe que passa neste filtro aproveita a marca (o "só corpo a corpo"). Ausente = todo golpe. */
@@ -1778,13 +1783,17 @@ function desviaDaMarca(peca: Cru, onde: string): Pick<PecaMarca, 'desvDesv'> {
 }
 
 function lerMarca(peca: Cru, onde: string): PecaMarca {
-  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'cd', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so', 'desvDesv'], onde)
+  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'cd', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'ateUsada', 'vantagem', 'so', 'desvDesv'], onde)
   const partida = PECA_DE_PARTIDA.marca
   // Condições personalizáveis (§1 linha 4): o x1 vale sozinho, e a versão o confere (`precisaDaVersao7`: na 6, só com a vantagem).
   const vezes = inteiro(peca.vezes ?? partida.vezes, 1, 5, `${onde} (vezes o dano)`)
   const teste = texto(peca.teste ?? partida.teste, ATRIBUTO_DA_PECA_MAX, `${onde} (teste)`, true)
   // Migração das habilidades (M1): a CD só com um teste (a passiva confere o uso, `motivoDasPecasComOUso`).
   if (peca.cd !== undefined && teste === '') torta(`${onde} (CD do teste) precisa de um teste`)
+  const some = simOuNao(peca.some ?? partida.some, `${onde} (some)`)
+  // Rodada 3: "até ser usada" sem o "some" seria a marca para sempre (nunca vence e nunca sai).
+  const ateUsada = peca.ateUsada === undefined ? false : simOuNao(peca.ateUsada, `${onde} (até ser usada)`)
+  if (ateUsada && !some) torta(`${onde} (até ser usada) precisa que a marca suma quando é atingida`)
   return {
     ...vantagemESo(peca, onde),
     tipo: 'marca',
@@ -1797,8 +1806,9 @@ function lerMarca(peca: Cru, onde: string): PecaMarca {
     nome: texto(peca.nome ?? partida.nome, NOME_DO_SELO_MAX, `${onde} (nome)`),
     vezes,
     quem: umDe(peca.quem ?? partida.quem, ['dono', 'todos'] as const, `${onde} (quem aproveita)`),
-    some: simOuNao(peca.some ?? partida.some, `${onde} (some)`),
+    some,
     turnos: inteiro(peca.turnos ?? partida.turnos, 1, 10, `${onde} (turnos)`),
+    ...(ateUsada ? { ateUsada: true as const } : {}),
     ...desviaDaMarca(peca, onde),
   }
 }

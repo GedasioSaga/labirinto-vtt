@@ -31,6 +31,20 @@ function comCd(peca: PecaDa<'marca'>, cd: number | undefined): PecaDa<'marca'> {
   return cd === undefined || peca.teste === '' ? sem : { ...sem, cd }
 }
 
+/**
+ * Migração das habilidades (rodada 3): liga o "dura até ser usada" (a marca sai no golpe que a aproveita, então liga o "some"
+ * junto) ou o tira; os turnos ficam guardados para quando desligar.
+ */
+function comAteUsada(peca: PecaDa<'marca'>, com: boolean): PecaDa<'marca'> {
+  const { ateUsada: _ateUsada, ...sem } = peca
+  return com ? { ...sem, some: true, ateUsada: true } : sem
+}
+
+/** Desmarcar o "some" tira o "até ser usada" (sem os dois, a marca nunca sairia). */
+function comSome(peca: PecaDa<'marca'>, some: boolean): PecaDa<'marca'> {
+  return some ? { ...peca, some } : { ...comAteUsada(peca, false), some }
+}
+
 /** O "só em" da marca; todo golpe = sem o campo. */
 function comSo(peca: PecaDa<'marca'>, so: ValeEmDoGolpe | undefined): PecaDa<'marca'> {
   const { so: _so, ...sem } = peca
@@ -119,10 +133,20 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
       {semEfeito && <Nota>Assim a marca não faz nada: o golpe dá o dano normal, sem vantagem, e o marcado desvia como sempre. Ligue uma das opções acima.</Nota>}
       <FiltroDoGolpe rotulo="Só em" frase="Aproveita a marca o golpe" vale={peca.so} tecnicas={[]} aoMudar={(so) => aoMudar(comSo(peca, so))} />
       <Frase>
-        <Caixa rotulo="A marca some quando é atingida" marcado={peca.some} onChange={(some) => aoMudar({ ...peca, some })} />
-        <Texto>e dura no máximo</Texto>
-        <Numero rotulo="Turnos da marca" valor={peca.turnos} minimo={1} maximo={10} onChange={(n) => aoMudar({ ...peca, turnos: n })} />
-        <Texto>{turnos(peca.turnos)}</Texto>
+        <Caixa rotulo="A marca some quando é atingida" marcado={peca.some} onChange={(some) => aoMudar(comSome(peca, some))} />
+        {peca.ateUsada === true ? (
+          <Texto>e dura até ser usada</Texto>
+        ) : (
+          <>
+            <Texto>e dura no máximo</Texto>
+            <Numero rotulo="Turnos da marca" valor={peca.turnos} minimo={1} maximo={10} onChange={(n) => aoMudar({ ...peca, turnos: n })} />
+            <Texto>{turnos(peca.turnos)}</Texto>
+          </>
+        )}
+      </Frase>
+      <Frase sub>
+        {/* Migração das habilidades (rodada 3): sem prazo de turnos, como o "Marcado" da passiva de texto. */}
+        <Caixa rotulo="Dura até ser usada (sem prazo de turnos)" marcado={peca.ateUsada === true} onChange={(com) => aoMudar(comAteUsada(peca, com))} />
       </Frase>
     </>
   )
