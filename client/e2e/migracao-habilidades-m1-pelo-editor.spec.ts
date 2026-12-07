@@ -49,9 +49,12 @@ test('o mestre divide o dano com as somas inteiras e põe o selo de nome longo d
 
   let { ficha, editor } = await abrirOPactoNoEditor(page)
   // (a) vários alvos, o dano dividido e as somas inteiras em cada alvo.
+  // O rádio de verdade fica escondido por baixo do segmento (lb-sr-only): o clique é no rótulo que a pessoa vê.
   const varios = editor.getByRole('radio', { name: 'Vários', exact: true })
-  await varios.scrollIntoViewIfNeeded()
-  await varios.check()
+  const rotuloDoVarios = editor.locator('label').filter({ has: page.getByRole('radio', { name: 'Vários', exact: true }) })
+  await rotuloDoVarios.scrollIntoViewIfNeeded()
+  await rotuloDoVarios.click()
+  await expect(varios).toBeChecked()
   await marcar(page, 'Dividir o dano entre eles')
   await marcar(page, SOMA_INTEIRA)
   // (b) um selo no alvo com a condição do catálogo de nome longo.
