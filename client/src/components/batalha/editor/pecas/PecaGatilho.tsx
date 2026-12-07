@@ -154,6 +154,8 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
             rotulo={efeito.tipo === 'condSi' ? 'Condição no dono' : 'Condição no alvo'}
             valor={efeito.condicao}
             nenhuma={false}
+            // Mecânica 16: com o "até tirarem", os turnos saem da tela (o motor não os conta); o número fica na peça.
+            semTurnos={efeito.ateTirar === true}
             onChange={(condicao) => {
               if (condicao !== undefined) aoMudar({ ...efeito, condicao })
             }}
