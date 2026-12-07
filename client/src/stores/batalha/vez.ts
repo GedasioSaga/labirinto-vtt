@@ -4,7 +4,8 @@
  * prazo das condições (de quem joga e, na virada, de quem está fora da ordem).
  */
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
-import { chaveDaVez, combateVazio, DANO_MAX, type SeloDaBatalha } from '../../lib/batalha/combate'
+import { chaveDaVez, combateVazio, DANO_MAX, type SeloDaBatalha, type TesteNaTela } from '../../lib/batalha/combate'
+import { efeitosDosTestes, testeDeSair } from '../../lib/batalha/efeitoDoTeste'
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
 import { comAVezDoDonoContada, comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
@@ -782,6 +783,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         partes.push(...contados.sairam.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })))
       }
       for (const disparo of contados.disparos) aplicarDisparoDoSelo(sai, personagemId, disparo)
+      const testesDoFim: TesteNaTela[] = []
       for (const teste of testesDoFimDaVez(novos.selos, sai.tokenId)) {
         const ficha = fichaDe(personagemId)
         if (ficha === undefined || !(novos.selos ?? []).some((selo) => selo.id === teste.selo.id)) continue
@@ -792,18 +794,22 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         const quemPos = teste.contra === undefined || teste.selo.posPor === undefined ? undefined : fichaDe(teste.selo.posPor)
         const tokenDeQuemPos = quemPos === undefined ? undefined : novos.cartas.find((candidata) => candidata.personagemId === quemPos.id)?.tokenId
         const contra = teste.contra
+        const atributoDeQuemPos = contra === undefined ? '' : (sistema.atributos.find((candidato) => candidato.id === contra)?.nome ?? contra)
         const resistido =
           quemPos === undefined || tokenDeQuemPos === undefined || contra === undefined
             ? null
-            : { rotulo: `${sistema.atributos.find((candidato) => candidato.id === contra)?.nome ?? contra} de ${quemPos.nome}`, d20: deps.rolarD20(), modificador: modificadorDoTeste(quemPos, sistema, contra, bonusDaBatalhaNaCena(novos, tokenDeQuemPos, quemPos, sistema)) }
+            : { rotulo: `${atributoDeQuemPos} de ${quemPos.nome}`, d20: deps.rolarD20(), modificador: modificadorDoTeste(quemPos, sistema, contra, bonusDaBatalhaNaCena(novos, tokenDeQuemPos, quemPos, sistema)), atributo: atributoDeQuemPos }
         const passou = resistido === null ? total >= teste.cd : passaDoResistido(total, resistido)
-        efeitos.push({ tipo: 'reacao', golpeId: null, tokenId: sai.tokenId, d20, modificador, total })
         const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributo)?.nome ?? teste.atributo
+        // Dados 3D, E2: o teste do fim da vez vai como 'teste' de quem está preso (antes 'reacao' sem golpe: "Esquivou").
+        testesDoFim.push(testeDeSair({ tokenId: sai.tokenId, atributo }, { d20, modificador, total, passou }, teste.cd, resistido === null ? null : { tokenId: tokenDeQuemPos ?? null, rolagem: resistido }))
         const contraQuem = resistido === null ? `CD ${teste.cd}` : textoDeQuemPos(resistido)
         textos.push(`${teste.selo.nome} em ${nomeDe(sai.tokenId)}: teste de ${atributo} ${d20} ${modificador < 0 ? '-' : '+'} ${Math.abs(modificador)} = ${total} contra ${contraQuem}, ${passou ? 'passou e saiu' : 'não passou'}`)
         tokenIds.add(sai.tokenId)
         if (passou) tirarSelos([teste.selo])
       }
+      // D-2: um efeito para os testes do fim da vez (nada mais entra em `efeitos` dentro do laço: a ordem é a de antes).
+      efeitos.push(...efeitosDosTestes('fimDaVez', testesDoFim))
       semOsLembretesDeSair(personagemId)
     }
 

@@ -1015,6 +1015,44 @@ export type EfeitoDaBatalha =
   | { seq: number; tipo: 'forma'; tokenId: string; forma: string; ligou: false }
   /** F3 (fatia T): um selo acabou ("ATORDOADO ACABOU"). */
   | { seq: number; tipo: 'selo'; tokenId: string; nome: string; acabou: true }
+  /**
+   * Dados 3D, E2 (D-2): os testes contra CD (ou resistidos) de UMA origem num lote, na ordem em que rolaram; de 1 a
+   * `TESTES_POR_EFEITO_MAX` (acima, outro efeito: `efeitosDosTestes`). Antes a Marca e a saída do selo iam como 'reacao'
+   * sem golpe, e a tela dizia "Esquivou". A palavra não viaja: a tela a tira de `palavraDoTeste(origem, lado, passou)`.
+   */
+  | { seq: number; tipo: 'teste'; origem: OrigemDoTeste; testes: readonly TesteNaTela[] }
+
+/**
+ * Dados 3D, E2: de onde vem o teste (decide a palavra na tela). 'outro' = a origem que o leitor do fio não conhece
+ * (host de versão mais nova): o motor nunca o emite, e a tela diz Passou / Não passou.
+ */
+export type OrigemDoTeste = 'marca' | 'sairDoSelo' | 'fimDaVez' | 'mover' | 'selo' | 'seloNoAcerto' | 'zona' | 'requisito' | 'disputa' | 'anular' | 'outro'
+
+/** As origens que o fio aceita como estão (as outras viram 'outro'). */
+export const ORIGENS_DO_TESTE: readonly OrigemDoTeste[] = ['marca', 'sairDoSelo', 'fimDaVez', 'mover', 'selo', 'seloNoAcerto', 'zona', 'requisito', 'disputa', 'anular', 'outro']
+
+/** De que lado está quem rola: quem usa (a Marca, quem pega) ou o alvo (quem resiste, quem tenta sair do selo). */
+export type LadoDoTeste = 'quemUsa' | 'alvo'
+
+/** Um d20 já rolado pelo motor. `outro` = o d20 descartado da vantagem (nunca rolado de novo para a tela). */
+export interface RolagemDoTeste {
+  d20: number
+  modificador: number
+  total: number
+  outro?: number
+}
+
+/** Contra o quê: a CD, ou o d20 de quem resiste (`tokenId` null = fora da tela do jogador). */
+export type ContraDoTeste = { tipo: 'cd'; cd: number } | ({ tipo: 'rolagem'; tokenId: string | null; atributo: string } & RolagemDoTeste)
+
+/** Um teste no efeito 'teste'. `atributo` = o nome ("Percepção"); '' = d20 puro. `passou` = do ponto de vista de quem rola. */
+export interface TesteNaTela extends RolagemDoTeste {
+  tokenId: string
+  lado: LadoDoTeste
+  atributo: string
+  contra: ContraDoTeste
+  passou: boolean
+}
 
 /** Um número que a forma muda: "FOR 160 → 220", "HP máx 1.200 → 1.800", "HP 900 → 1.500". */
 export interface NumeroDaForma {
@@ -1652,6 +1690,12 @@ export const CONTRAS_MAX = 20
 export const EFEITOS_GUARDADOS = 50
 /** Efeitos numa mensagem `batalha.efeitos`. */
 export const EFEITOS_POR_MENSAGEM = 20
+/** Dados 3D, E2 (D-2): testes num efeito 'teste' (a zona em 8 fichas cabe numa mesa só). */
+export const TESTES_POR_EFEITO_MAX = 8
+/** Dados 3D, E2: o nome do atributo no efeito 'teste' (o recorte do jogador corta aqui). */
+export const ATRIBUTO_DO_TESTE_MAX = 32
+/** Dados 3D, E2: o teto da CD no efeito 'teste' (a da Marca tem até 3 algarismos; a CD por fórmula pode passar). */
+export const CD_DO_TESTE_MAX = 9_999
 export const CARGA_MAX = 3
 /** Livro: Atenção 1, 2 e 3 = 1,5x, 2,0x e 3,5x. */
 export const MULTIPLICADOR_DA_CARGA = [1, 1.5, 2, 3.5] as const

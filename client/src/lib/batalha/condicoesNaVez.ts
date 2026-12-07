@@ -212,6 +212,8 @@ export interface RolagemDeQuemPos {
   rotulo: string
   d20: number
   modificador: number
+  /** Dados 3D, E2: o nome do atributo de quem pôs ("Força"), para o efeito 'teste' da tela; o registro segue no `rotulo`. */
+  atributo: string
 }
 
 /** "Força de Juggernaut 14 + 4 = 18": o lado de quem pôs na linha. */
@@ -305,7 +307,7 @@ export function motivoDaEscolha(saida: SaidaPagando, escolha: EscolhaDaSaida, re
 export interface Tentativa {
   paga: { recurso: 'sp' | 'vida' | 'acao'; quanto: number } | null
   /** O teste rolado (o d20 que quem chama rolou e o modificador); `null` = não rolou. */
-  teste: { atributo: string; cd: number; d20: number; modificador: number; total: number; passou: boolean; contra?: string } | null
+  teste: { atributo: string; cd: number; d20: number; modificador: number; total: number; passou: boolean; contra?: string; contraRolagem?: RolagemDeQuemPos } | null
   sai: boolean
   /** "paga 20 SP", "sem 20 SP, rola Espírito 9 + 1 = 10 contra CD 13, não passou". */
   texto: string
@@ -334,7 +336,8 @@ export function tentarSair(
     const total = d20 + modificador
     // Agarrão completo (parte 3): com quem pôs na luta, o teste é resistido (a Força contra a Força); sem ele, a CD.
     const resistido = saida.contra === undefined || quemPos === undefined ? null : quemPos(alvoNoMotor(saida.contra))
-    if (resistido !== null) return { atributo, cd: resistido.d20 + resistido.modificador, d20, modificador, total, passou: passaDoResistido(total, resistido), contra: textoDeQuemPos(resistido) }
+    // Dados 3D, E2: o d20 de quem pôs vai junto (`contraRolagem`) para o efeito 'teste'; o texto segue o mesmo.
+    if (resistido !== null) return { atributo, cd: resistido.d20 + resistido.modificador, d20, modificador, total, passou: passaDoResistido(total, resistido), contra: textoDeQuemPos(resistido), contraRolagem: resistido }
     return { atributo, cd: saida.cd, d20, modificador, total, passou: total >= saida.cd }
   }
   const doTeste = (teste: NonNullable<Tentativa['teste']>): string =>

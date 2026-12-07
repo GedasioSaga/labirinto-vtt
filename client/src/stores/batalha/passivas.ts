@@ -14,9 +14,11 @@ import {
   type PedidoDePassiva,
   type LembreteDaPassiva,
   type SeloDaBatalha,
+  type TesteNaTela,
   MUDANCAS_DO_AJUSTE_MAX,
   NOME_DO_SELO_MAX,
 } from '../../lib/batalha/combate'
+import { efeitosDosTestes, testeDeSair } from '../../lib/batalha/efeitoDoTeste'
 import { contadorDoPersonagem, motivoDoContador, nivelDoContador, seloDoContador, selosComONivel, temGolpeEsperando } from '../../lib/batalha/contador'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { pagaNaResposta } from '../../lib/batalha/comoMarca'
@@ -224,11 +226,15 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     const rolarQuemPos =
       quemPos === undefined || tokenDeQuemPos === undefined
         ? undefined
-        : (atributo: string) => ({
-            rotulo: `${sistema.atributos.find((candidato) => candidato.id === atributo)?.nome ?? atributo} de ${quemPos.nome}`,
-            d20: deps.rolarD20(),
-            modificador: modificadorDoTeste(quemPos, sistema, atributo, bonusDaBatalhaNaCena(turnos, tokenDeQuemPos, quemPos, sistema)),
-          })
+        : (atributo: string) => {
+            const nomeDoAtributo = sistema.atributos.find((candidato) => candidato.id === atributo)?.nome ?? atributo
+            return {
+              rotulo: `${nomeDoAtributo} de ${quemPos.nome}`,
+              d20: deps.rolarD20(),
+              modificador: modificadorDoTeste(quemPos, sistema, atributo, bonusDaBatalhaNaCena(turnos, tokenDeQuemPos, quemPos, sistema)),
+              atributo: nomeDoAtributo,
+            }
+          }
     const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalhaNaCena(turnos, carta.tokenId, personagem, sistema)) }), escolha, rolarQuemPos)
     const paga = tentativa.paga
     if (paga !== null && paga.recurso !== 'acao' && paga.quanto > 0) {
@@ -259,7 +265,11 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     const texto = `${quem} tenta sair de ${selo.nome}: ${tentativa.texto}${tentativa.sai ? `; ${selo.nome} saiu` : ''}`
     const linha = comMudanca(cena, novos, { tipo: 'acao', texto, autor, tokenIds: [carta.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } })
     const teste = tentativa.teste
-    gravarCena(sceneKey, teste === null ? linha : { ...linha, efeitos: comEfeitos(cena.efeitos, [{ tipo: 'reacao', golpeId: null, tokenId: carta.tokenId, d20: teste.d20, modificador: teste.modificador, total: teste.total }]) })
+    // Dados 3D, E2: o teste de sair vai como 'teste' (antes 'reacao' sem golpe, e a tela dizia "Esquivou"); o mesmo d20 do registro.
+    const atributoDoTeste = teste === null ? '' : (sistema.atributos.find((candidato) => candidato.id === teste.atributo)?.nome ?? teste.atributo)
+    const resistido = teste?.contraRolagem === undefined ? null : { tokenId: tokenDeQuemPos ?? null, rolagem: teste.contraRolagem }
+    const efeitosDoTeste = teste === null ? [] : efeitosDosTestes('sairDoSelo', [testeDeSair({ tokenId: carta.tokenId, atributo: atributoDoTeste }, teste, teste.cd, resistido)])
+    gravarCena(sceneKey, efeitosDoTeste.length === 0 ? linha : { ...linha, efeitos: comEfeitos(cena.efeitos, efeitosDoTeste) })
     return true
   }
 
@@ -580,7 +590,9 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       const total = d20 + modificador
       passou = total >= leitura.teste.cd
       detalhe = `${leitura.teste.nome} ${textoDaRolagem(d20, modificador, total)} contra CD ${leitura.teste.cd}`
-      efeitos.push({ tipo: 'reacao', golpeId: null, tokenId: lembrete.tokenId, d20, modificador, total })
+      // Dados 3D, E2 (bug do dono de 07/12): o teste da Marca vai como 'teste' de quem marca; como 'reacao' a tela dizia "Esquivou".
+      const testeDaMarca: TesteNaTela = { tokenId: lembrete.tokenId, lado: 'quemUsa', atributo: leitura.teste.nome, d20, modificador, total, contra: { tipo: 'cd', cd: leitura.teste.cd }, passou }
+      efeitos.push(...efeitosDosTestes('marca', [testeDaMarca]))
     } else if (pedido.como === 'sp') {
       passou = true
       detalhe = personagem.tipo === 'jogador' ? `${leitura.sp ?? 0} ${recursoDoSp?.nome ?? 'SP'}` : 'pagou'

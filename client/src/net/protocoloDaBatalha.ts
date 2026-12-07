@@ -57,6 +57,14 @@ import {
   type MuralhaDaZona,
   type ArmadilhaParaJogador,
   NOME_DO_SELO_MAX,
+  ATRIBUTO_DO_TESTE_MAX,
+  CD_DO_TESTE_MAX,
+  ORIGENS_DO_TESTE,
+  TESTES_POR_EFEITO_MAX,
+  type ContraDoTeste,
+  type OrigemDoTeste,
+  type RolagemDoTeste,
+  type TesteNaTela,
 } from '../lib/batalha/combate'
 import { NUMERO_DA_FICHA_MAX } from '../lib/ajusteDaFicha'
 import { COMO_MARCA, LEMBRETES_DA_MARCA_MAX } from '../lib/batalha/marca'
@@ -1899,6 +1907,13 @@ function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
       if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !ehNomeDeSelo(nome) || value.acabou !== true) return null
       return { seq, tipo: 'selo', tokenId, nome, acabou: true }
     }
+    // Dados 3D, E2 (D-2): os testes contra CD de uma origem; de 1 a TESTES_POR_EFEITO_MAX (acima é forjado: o host fatia).
+    case 'teste': {
+      const origem = lerOrigemDoTeste(value.origem)
+      const testes = lerLista(value.testes, TESTES_POR_EFEITO_MAX, lerTesteNaTela)
+      if (origem === null || testes === null || testes.length === 0) return null
+      return { seq, tipo: 'teste', origem, testes }
+    }
     default:
       return textoAte(value.tipo, 1, TIPO_DE_EFEITO_MAX) ? 'desconhecido' : null
   }
@@ -1921,6 +1936,42 @@ function lerEfeitos(value: unknown): EfeitoParaJogador[] | null {
     if (lido !== 'desconhecido') lidos.push(lido)
   }
   return lidos
+}
+
+/** Dados 3D, E2 (D-3): a origem do teste; a que este leitor não conhece (host mais novo) vira 'outro' (a tela diz Passou / Não passou). */
+function lerOrigemDoTeste(value: unknown): OrigemDoTeste | null {
+  if (!textoAte(value, 1, TIPO_DE_EFEITO_MAX)) return null
+  return ORIGENS_DO_TESTE.find((origem) => origem === value) ?? 'outro'
+}
+
+/** Dados 3D, E2: um d20 do teste; o total bate com o dado e o modificador; `outro` (o d20 descartado da vantagem) é um d20. */
+function lerRolagemDoTeste(value: Record<string, unknown>): RolagemDoTeste | null {
+  const { d20, modificador, total, outro } = value
+  if (!lerD20(d20) || !lerModificador(modificador) || total !== d20 + modificador) return null
+  if (outro === undefined) return { d20, modificador, total }
+  return lerD20(outro) ? { d20, modificador, total, outro } : null
+}
+
+/** Dados 3D, E2: contra a CD, ou contra o d20 de quem resiste (`tokenId` null = fora da tela do jogador). */
+function lerContraDoTeste(value: unknown): ContraDoTeste | null {
+  if (!isRecord(value)) return null
+  if (value.tipo === 'cd') return inteiroAte(value.cd, -CD_DO_TESTE_MAX, CD_DO_TESTE_MAX) ? { tipo: 'cd', cd: value.cd } : null
+  if (value.tipo !== 'rolagem') return null
+  const { tokenId, atributo } = value
+  const rolagem = lerRolagemDoTeste(value)
+  if (!idOuNulo(tokenId) || !textoAte(atributo, 0, ATRIBUTO_DO_TESTE_MAX) || rolagem === null) return null
+  return { tipo: 'rolagem', tokenId, atributo, ...rolagem }
+}
+
+/** Dados 3D, E2: um teste do efeito 'teste'. Campo torto = forjado (recusa a mensagem, como o resto dos tipos conhecidos). */
+function lerTesteNaTela(value: unknown): TesteNaTela | null {
+  if (!isRecord(value)) return null
+  const { tokenId, lado, atributo, passou } = value
+  if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || (lado !== 'quemUsa' && lado !== 'alvo') || !textoAte(atributo, 0, ATRIBUTO_DO_TESTE_MAX) || typeof passou !== 'boolean') return null
+  const rolagem = lerRolagemDoTeste(value)
+  const contra = lerContraDoTeste(value.contra)
+  if (rolagem === null || contra === null) return null
+  return { tokenId, lado, atributo, ...rolagem, contra, passou }
 }
 
 /** F3: uma linha da prévia da forma ("FOR 160 → 220"). */

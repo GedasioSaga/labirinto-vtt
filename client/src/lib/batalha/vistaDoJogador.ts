@@ -34,6 +34,9 @@ import {
   FORMAS_PENDENTES_MAX,
   NOME_DO_GOLPE_MAX,
   NOME_DO_SELO_MAX,
+  ATRIBUTO_DO_TESTE_MAX,
+  type ContraDoTeste,
+  type TesteNaTela,
   NUMERO_DA_FORMA_MAX,
   NUMEROS_DA_FORMA_MAX,
   PASSIVAS_ATIVAS_MAX,
@@ -1219,9 +1222,25 @@ export function efeitosParaJogador(
       saem.push({ ...efeito, nome: efeito.nome.slice(0, NOME_DO_GOLPE_MAX), alvos })
       continue
     }
+    if (efeito.tipo === 'teste') {
+      // Dados 3D, E2: só o teste de quem o jogador vê; sem nenhum, o efeito some (o corte diria que há alguém escondido).
+      const testes = efeito.testes.filter((teste) => tokensNoRecorte.has(teste.tokenId)).map((teste) => testeParaJogador(teste, tokensNoRecorte))
+      if (testes.length > 0) saem.push({ seq: efeito.seq, tipo: 'teste', origem: efeito.origem, testes })
+      continue
+    }
     if (tokensNoRecorte.has(efeito.tokenId)) saem.push({ ...efeito })
   }
   return saem.slice(-EFEITOS_POR_MENSAGEM)
+}
+
+/** Dados 3D, E2: o teste campo a campo; quem resiste fora do recorte vai sem ficha (`null`); os nomes no teto do fio. */
+function testeParaJogador(teste: TesteNaTela, tokensNoRecorte: ReadonlySet<string>): TesteNaTela {
+  const { contra } = teste
+  const contraNoRecorte: ContraDoTeste =
+    contra.tipo === 'cd'
+      ? { tipo: 'cd', cd: contra.cd }
+      : { ...contra, tokenId: contra.tokenId !== null && tokensNoRecorte.has(contra.tokenId) ? contra.tokenId : null, atributo: contra.atributo.slice(0, ATRIBUTO_DO_TESTE_MAX) }
+  return { ...teste, atributo: teste.atributo.slice(0, ATRIBUTO_DO_TESTE_MAX), contra: contraNoRecorte }
 }
 
 type EfeitoDaTransformacao = Extract<EfeitoDaBatalha, { tipo: 'transformacao' }>

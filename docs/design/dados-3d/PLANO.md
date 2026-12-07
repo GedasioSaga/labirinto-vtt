@@ -108,3 +108,42 @@ O que sobra da E1 (dono e motivo):
 
 - Folha de contato, p95 do quadro e tarefas longas NO APP (Arena, mapa do mestre, jogador): E10 (dono: agente da E10), porque a mesa só aparece no app depois da E4/E6.
 - Números de 12 corpos lidos a olho na folha: pequenos na escala da folha (metade do tamanho). A prova das faces é o `solidos.test.ts` (leitura pelos sólidos); a legibilidade no tamanho real da mesa entra nos prints de layout da E10 (dono: E10).
+
+## E2. Efeito 'teste' e o conserto do "Esquivou" (feita em 07/12)
+
+O que mudou:
+- `client/src/lib/batalha/combate.ts` (D-2): efeito novo `{ seq, tipo: 'teste', origem, testes }` na união `EfeitoDaBatalha`, com `OrigemDoTeste` (as 10 origens do plano de encaixe e mais 'outro'), `ORIGENS_DO_TESTE`, `LadoDoTeste`, `RolagemDoTeste` (com `outro?`, o d20 descartado da vantagem), `ContraDoTeste` (a CD ou a rolagem de quem resiste) e `TesteNaTela`. Tetos: `TESTES_POR_EFEITO_MAX = 8`, `ATRIBUTO_DO_TESTE_MAX = 32`, `CD_DO_TESTE_MAX = 9.999`.
+- `client/src/lib/batalha/palavraDoTeste.ts` (D-3): a tabela pura `palavraDoTeste(origem, lado, passou)` (Marcado / Não marcou, Saiu / Não saiu, Resistiu / Não resistiu, Passou / Falhou...). A origem fora da tabela cai em Passou / Não passou também em tempo de execução, porque o fio do site não passa por leitor.
+- `client/src/lib/batalha/efeitoDoTeste.ts`: `efeitosDosTestes(origem, testes)` fatia em efeitos de até 8, na ordem em que rolaram; `testeDeSair(...)` monta o teste de quem tenta sair do selo, contra a CD ou resistido. Só usa o d20 já rolado.
+- `client/src/lib/batalha/condicoesNaVez.ts`, campos aditivos: `RolagemDeQuemPos.atributo` (o nome do atributo de quem pôs, só para a tela; o registro segue no `rotulo`) e `Tentativa.teste.contraRolagem?` (o d20 de quem pôs no resistido).
+- `client/src/stores/batalha/passivas.ts`: a Marca (`marcarOAlvo`) e o "Tentar sair" do selo empurram 'teste' (origem 'marca' com lado 'quemUsa'; origem 'sairDoSelo' com lado 'alvo') no lugar da 'reacao' sem golpe.
+- `client/src/stores/batalha/vez.ts`: os testes do fim da vez juntam num efeito 'fimDaVez' depois do laço. Nada mais entra em `efeitos` dentro do laço, então a ordem dos efeitos é a de antes.
+- `client/src/lib/batalha/vistaDoJogador.ts`: ramo do 'teste' no `efeitosParaJogador`. Só vai o teste de quem o jogador vê; quem resiste fora do recorte vai com `tokenId: null`; o atributo é cortado em 32; sem teste visível o efeito some. A CD vai como já vai no registro.
+- `client/src/net/protocoloDaBatalha.ts`: `case 'teste'` no `lerEfeito` (`lerTesteNaTela`, `lerRolagemDoTeste`, `lerContraDoTeste`, `lerOrigemDoTeste`). É tipo conhecido: campo torto recusa a mensagem, e 0 ou mais de 8 testes também. A origem desconhecida (texto de até 32 letras) vira 'outro'.
+- A reação livre (`client/src/stores/batalha/golpe.ts:1805`) continua 'reacao' com `golpeId: null`: `rg "tipo: 'reacao', golpeId: null" client/src/stores` dá só ela.
+
+Testes (vistos vermelhos antes do conserto; saída em `tmp/dados-3d/vermelhos/`):
+- `client/src/stores/batalhaFabrica.efeitoDoTeste.test.ts` (E2-efeitoDoTesteNaStore.log), um por origem: a Marca (Percepção 15 + 0 contra CD 15 dá 'marca', passou), o "Tentar sair" do Silenciado (Espírito contra CD 13 dá 'sairDoSelo') e o fim da vez (Força contra CD 13 que não passa dá 'fimDaVez', e o selo fica). Nos três, nenhum d20 a mais (a fila de dados fixos acaba vazia) e nenhuma 'reacao' sem golpe. Vermelho: os três tinham 1 reação sem golpe.
+- `client/src/lib/batalha/palavraDoTeste.test.ts` (E2-palavraDoTeste.log): as palavras por origem e lado; 9 testes viram 2 efeitos (8 + 1), na ordem. Vermelho: o módulo não existia.
+- `client/src/net/protocoloDaBatalha.efeitoTeste.test.ts` (E2-efeitoTesteNoFio.log): lê a CD e o resistido (com `outro`); 9 testes, lista vazia, lado torto, total que não bate, CD ausente e atributo de 33 letras recusam; origem nova vira 'outro'; o recorte do jogador. Vermelho: o 'teste' era pulado como tipo desconhecido e o recorte dava lista vazia.
+
+Reexecutados, verdes (77 testes): sairPagandoOuTeste, condicoesBloqueioESaida, vezEGolpes, recursosDaBatalha, selosETestes, hostSession.acesaEm, efeitoDesconhecido e efeitoTocavel (E0), marcaNoTreino, roboDoAgarraoLigado, duelo. Guarda `lutaAutomatica.igual.test.ts` sozinho: 5 de 5 verdes, hash igual; `git diff 9c8a599fa..HEAD` do guarda: 0 linhas. `rg "dados3d"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem: vazio.
+
+Execução fora dos testes: smoke de descarte, já apagado. Luta automática com o Agarrão resistido (Força contra Força): o efeito 'sairDoSelo' saiu com contra 'rolagem' e os mesmos números da linha do registro ("rola 1 + 0 = 1 contra Força de Juggernaut 13 + 1 = 14, não passou"); host, JSON e leitor do jogador deram o mesmo efeito; vendo só o Goblin, o contra foi com `tokenId: null`; a palavra foi "Não saiu". A Marca sem o modificador digitado (campo opcional ausente) usou o do rank: d20 11 + 1 = 12 contra CD 15, `passou: false`, registro "não marcou".
+
+Decisões do Claude nesta etapa:
+- A origem 'outro' entra na união (o motor nunca a emite): é como o leitor da LAN guarda a origem de um host mais novo sem cast.
+- `RolagemDeQuemPos.atributo` é obrigatório: só passivas.ts e vez.ts montam esse objeto, e o texto do registro continua no `rotulo`, igual.
+- Quem tenta sair do selo rola do lado 'alvo' (sofreu o selo); quem marca, do lado 'quemUsa'.
+- `testeDaDisputa` (seção 2b do plano de encaixe) fica para a E3, que é quem o usa; na E2 seria código sem chamada.
+- A CD no fio vai de -9.999 a 9.999: a CD por fórmula (E3) pode passar de 3 algarismos.
+
+Para a E4, que desenha o 'teste':
+- o 'teste' segue fora de `TIPOS_TOCAVEIS`: até a E4 a tela não mostra nada dele, e nunca "Esquivou";
+- a palavra é `palavraDoTeste(efeito.origem, teste.lado, teste.passou)`; quem resiste fora da tela chega com `contra.tokenId: null`;
+- `teste.outro` (vantagem) ainda não sai de nenhuma origem da E2; quem põe é a E3.
+
+O que sobra da E2, com dono e motivo:
+- As outras origens (mover, selo, seloNoAcerto, zona, requisito, disputa, anular) ainda são só texto. Dono: E3, que mexe em selos.ts, nucleo.ts, golpe.ts e nas funções puras (o `testeDaDisputa` nasce lá).
+- O desenho do 'teste' (mesa 3D, rótulo, palavra, anúncio). Dono: E4.
+- A aba do jogador aberta antes desta versão derruba o lote com 'teste' (já anotado na E0). Dono: quem publica; nota da versão "jogador: recarregue a página".
