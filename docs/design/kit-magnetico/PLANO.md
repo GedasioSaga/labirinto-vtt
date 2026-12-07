@@ -241,6 +241,8 @@ Pedido do dono de 07/12 (fim do `PEDIDOS.md`, a troca das técnicas de uma ficha
 
 ## 11. C3 da fila 0.6.27: o "um alvo por vez" pela passiva e o contador de texto com acumulador (07/12/2026)
 
+Código e testes em `02ccbf985`.
+
 Lacunas D1 e D2 do auditor da fila 0.6.27 (o detalhe da ficha segue fora do git).
 
 **D1, o "um alvo por vez" (`prazo.umAlvo`) quando a condição vem de uma passiva.** Os dois Ativar de passiva punham o selo direto (`comSeloNovo`); agora passam pela mesma entrada do selo da técnica (`entradaDoSelo` + `selosDaEntrada`): pôr a condição em outro alvo tira a do alvo anterior de quem pôs, com a nota "X sai de Y (um alvo por vez)" na linha e o Desfazer devolvendo os dois.
