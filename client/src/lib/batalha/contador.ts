@@ -96,14 +96,23 @@ export function lerContador(cartao: Pick<CartaoDaFicha, 'nome' | 'campos' | 'ext
  * ED6: o cartão que já guarda o acumulador novo (`acumulador`, gravado pelo editor do mestre) sai
  * daqui: quem manda nele é o motor genérico (`acumuladorNaBatalha.ts`), e o texto de antes fica só
  * para o app de antes ler.
+ * D2 das técnicas de 07/12/2026: a ficha que já tem acumulador em QUALQUER cartão não tem contador de texto. Antes, a
+ * tabela "Nível 1: +10 de dano" numa outra carta virava um contador fantasma que tomava o "Carregar" do menu no lugar
+ * do acumulador (`contadorNoMenu` só cai no acumulador sem contador de texto).
  */
 export function contadorDoPersonagem(personagem: Personagem, sistema: SistemaDeRpg): { cartao: CartaoDaFicha; leitura: LeituraDoContador } | null {
+  if (fichaComAcumulador(personagem)) return null
   for (const cartao of tecnicasDe(personagem, sistema)) {
-    if (cartao.acumulador !== undefined && lerAcumulador(cartao.acumulador).acumulador !== null) continue
     const leitura = lerContador(cartao)
     if (leitura !== null) return { cartao, leitura }
   }
   return null
+}
+
+/** Algum cartão da ficha (em qualquer aba, subcartões inclusive) guarda um acumulador que o leitor aceita. */
+export function fichaComAcumulador(personagem: Pick<Personagem, 'abas'>): boolean {
+  const temNele = (cartao: CartaoDaFicha): boolean => (cartao.acumulador !== undefined && lerAcumulador(cartao.acumulador).acumulador !== null) || cartao.subcartoes.some(temNele)
+  return Object.values(personagem.abas).some((cartoes) => cartoes.some(temNele))
 }
 
 /** O selo do contador `cartaoId` no token, ou `null`. */

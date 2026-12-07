@@ -46,7 +46,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { DependenciasDaBatalha, BatalhaDaCena, BatalhaState } from './tipos'
 import { comAVezDeAgora } from '../../lib/batalha/requisitos/ajuda'
 import { type EfeitoNovo, type FichasDaMesa, fichasDaMesa, type LinhaNova, comMudanca, comEfeitos, nomeDoTokenNa, nomeDoBandoNa, linhaAtualizada, personagemDoTokenNa, MESTRE, quemNaFicha } from './cena'
-import { atributoDeAgora, comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada } from './selos'
+import { atributoDeAgora, comPilhasDaMesa, condicaoDoPedido, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada, textoDosTrocados } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha, semOsDaFormaDesligada } from './naMesa'
@@ -787,13 +787,21 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       if (semAlvo !== null) lancarDepois.push({ contraDe: golpeId, cartaoId: semAlvo.id, tokenId })
       return `age fora da vez: ${textoDoPermitido(contra)}`
     }
+    // D1 das técnicas de 07/12/2026: o selo do gatilho entra pela mesma entrada do selo da técnica (`entradaDoSelo`): o
+    // "um alvo por vez" tira a condição do alvo anterior de quem pôs, e o "se ganhar de novo" e o "impede" valem igual.
+    const trocadosNaLinha: string[] = []
     const porSelo = (em: string, pedido: Parameters<typeof criarSelo>[1]): string | null => {
-      const selo: SeloDaBatalha = { ...criarSeloComACondicao(em, { ...pedido, cartaoId: disparo.cartaoId }, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: nome }, catalogoDaMesa(mesa), personagemId), donoId: personagemId }
-      const selos = comSeloNovo(novos.selos, selo)
-      if (selos === null) return null
-      partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
-      novos = { ...novos, selos }
+      const criadas = catalogoDaMesa(mesa)
+      const doPedido = { ...pedido, cartaoId: disparo.cartaoId }
+      const selo: SeloDaBatalha = { ...criarSeloComACondicao(em, doPedido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: nome }, criadas, personagemId), donoId: personagemId }
+      const gravada = selosDaEntrada(entradaDoSelo(novos.selos, selo, { comPilhas: comPilhasDaMesa(criadas, condicaoDoPedido(doPedido, criadas)) }))
+      if (gravada === null) return null
+      partes.push(gravada.parte)
+      novos = { ...novos, selos: gravada.selos }
       tokenIds.add(em)
+      const trocados = gravada.trocados ?? []
+      for (const trocado of trocados) tokenIds.add(trocado.tokenId)
+      if (trocados.length > 0) trocadosNaLinha.push(textoDosTrocados(trocados, nomeDoToken))
       return textoDoSeloComMods(selo, sistema)
     }
     for (const efeito of disparo.gatilho.efeitos) {
@@ -823,6 +831,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       }
       // O "Anula o dano" não passa por aqui: vale dentro do golpe, antes do dano (`anulacaoNoGolpe`).
     }
+    textos.push(...trocadosNaLinha)
     const ficaCom = disparo.gatilho.quando === 'aoCair' ? disparo.gatilho.ficaCom : undefined
     if (ficaCom !== undefined) {
       const voltou = naFicha((_, sistemaDaMesa) => {

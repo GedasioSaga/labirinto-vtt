@@ -23,6 +23,7 @@ import { pagaNaResposta } from '../../lib/batalha/comoMarca'
 import { comLembreteDaMarca, criarMarca, marcaDoToken, moldeDaMarca, modificadorDoTeste, motivoDaMarca, passivaDaMarca, pedidoDaPassivaDeMarca } from '../../lib/batalha/marca'
 import {
   comSeloNovo,
+  entradaDoSelo,
   ondeNaVez,
   nomeDoSeloNaBatalha,
   novoIdDeSelo,
@@ -71,7 +72,7 @@ import { motivoDoOcultoParaJogador, NOME_DO_OCULTO, nomeNaBatalha, ocultoNaBatal
 import { numeroDaFicha, type Personagem } from '../../lib/personagem'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
 import { comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, nomeDoBandoNa, partesDosLembretes } from './cena'
-import { criarSeloComACondicao } from './selos'
+import { comPilhasDaMesa, condicaoDoPedido, criarSeloComACondicao, selosDaEntrada, textoDosTrocados } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { mexerNaFicha, semOsCaidos, textoDosQueSairam, tirouSp, reversaoDaFicha, mudancaValida } from './naMesa'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
@@ -404,8 +405,10 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       // Fatia C7 (revisão): o selo fica no token, à vista de todos; o da passiva oculta leva "???" no lugar do nome dela.
       const nomeDoSelo = nomeDoSeloNaBatalha(personagem, cartao, pedidoDoSelo.nome)
       const selo: SeloDaBatalha = { ...criarSeloComACondicao(alvoTokenId, { ...pedidoDoSelo, nome: nomeDoSelo, natureza: 'passiva', cartaoId: cartao.id }, onde, criadas(), personagemId), donoId: personagemId, ...(variante === null || variante.principal ? {} : { opcao: variante.chave }) }
-      const selos = comSeloNovo(turnos.selos, selo)
-      if (selos === null) return false
+      // D1 das técnicas de 07/12/2026: pela mesma entrada do selo da técnica (`entradaDoSelo`): o "um alvo por vez" tira a
+      // condição do alvo anterior de quem pôs, e o "se ganhar de novo" e o "impede" valem igual.
+      const gravada = selosDaEntrada(entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas(), condicaoDoPedido({ ...pedidoDoSelo, nome: nomeDoSelo }, criadas())) }))
+      if (gravada === null) return false
       // Usos e recarga do Tempo, o lembrete fora e a chave do gatilho em `lembradas` (ativada à mão antes do gatilho não lembra depois).
       const chave = chaveDoGatilho(cartao.id, gatilhoDaPassiva(cartao))
       const usada = semLembretes(depoisDaTecnica(combateBase, { cartao, tempo: tempoDaPassiva(cartao), overload: ehOverload(cartao), custo }), cartao.id)
@@ -415,15 +418,18 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       // Bug 11: custo recusado = a passiva não liga (sem selo, recarga nem linha).
       if (doCusto === 'recusada') return false
       partes.push(...reversaoDaFicha(personagemId, doCusto))
-      partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
-      novos = { ...comCombate(turnos, combate), selos }
+      partes.push(gravada.parte)
+      novos = { ...comCombate(turnos, combate), selos: gravada.selos }
       tokenIds.add(alvoTokenId)
+      const trocados = gravada.trocados ?? []
+      for (const trocado of trocados) tokenIds.add(trocado.tokenId)
+      const doUmAlvo = trocados.length === 0 ? '' : ` · ${textoDosTrocados(trocados, nomeDoToken)}`
       const pago = custo.tipo === 'valor' && custo.valor > 0 ? ` (${custo.valor} ${custo.recurso.toUpperCase()})` : ''
       const emQuem = alvoTokenId === carta.tokenId ? '' : ` em ${nomeDoToken(alvoTokenId)}`
       // O selo com o mesmo nome e sem mods nem turnos ("Fortaleza · Fortaleza") não diz nada a mais.
       const doSelo = textoDoSeloComMods(selo, sistema)
       const escolha = variante === null ? '' : ` (${variante.rotulo})`
-      texto = oculta ? `${dono} ativou ${nome}${emQuem}${pago}` : `${dono} ativou ${nome}${escolha}${emQuem}${pago}${doSelo === nome ? '' : ` · ${doSelo}`}`
+      texto = oculta ? `${dono} ativou ${nome}${emQuem}${pago}${doUmAlvo}` : `${dono} ativou ${nome}${escolha}${emQuem}${pago}${doSelo === nome ? '' : ` · ${doSelo}`}${doUmAlvo}`
     }
     // O custo de HP do Ativar e o HP que o Aplicar tira podem levar alguém abaixo do gatilho de vida (o mesmo ponto do dano).
     if (partes.some((parte) => parte.tipo === 'ficha')) {

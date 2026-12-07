@@ -74,7 +74,7 @@ export function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Per
   return (atributo) => (dele === undefined ? 0 : Math.max(0, valorDoRank(dele, atributo) + totalDoBonus(bonus, atributo)))
 }
 /** Kit magnético (lacuna 8): a linha dos selos que o "um alvo por vez" tirou da ficha anterior. */
-function textoDosTrocados(trocados: readonly SeloDaBatalha[], nomeDe: (tokenId: string) => string): string {
+export function textoDosTrocados(trocados: readonly SeloDaBatalha[], nomeDe: (tokenId: string) => string): string {
   return trocados.map((selo) => `${selo.nome} sai de ${nomeDe(selo.tokenId)} (um alvo por vez)`).join('; ')
 }
 export function efeitosDosSelos(acabaram: readonly SeloDaBatalha[]): EfeitoNovo[] {
