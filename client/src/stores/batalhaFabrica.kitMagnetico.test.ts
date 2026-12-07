@@ -12,7 +12,7 @@ import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
 import { CONDICOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico, VALOR_DA_PROFICIENCIA, VALOR_DO_CAMPO, type IdDoCartaoDoKit, type KitNaFicha } from '../components/batalha/editor/kitMagnetico'
 import { chaveDaPerguntaDaSubida, nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
 import type { Casa } from '../lib/batalha/area'
-import type { PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
+import type { EfeitoDaBatalha, PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { acoesDaCarta, MOTIVO_SEM_METAL } from '../lib/batalha/golpe'
@@ -570,5 +570,84 @@ describe('L4 (ACU): a pergunta na batalha do subir do acumulador', () => {
     expect(b.loja.getState().reagir(CENA, MESTRE, { tipo: 'rolar', golpeId: golpeQueEspera(b), tokenId: b.token('Orc'), modificador: 0 })).toBe(true)
     expect(b.hpDe('Orc')).toBe(vidaAntes)
     expect(nivel()).toBe(1)
+  })
+})
+
+/**
+ * Dados 3D, E3 (docs/design/dados-3d/PLANO.md): os testes que eram só texto na linha do golpe saem também como efeito
+ * 'teste' (a mesa 3D da tela), com o MESMO d20 do registro: a fila de dados fixos acaba vazia (nenhum d20 a mais).
+ */
+describe('Dados 3D, E3: zona, disputa, Mover e requisito viram efeito teste', () => {
+  const nomeDo = (id: string): string => SISTEMA_DO_TESTE.atributos.find((atributo) => atributo.id === id)?.nome ?? id
+  const ultimoSeq = (b: Batalha): number => Math.max(0, ...(cena(b.loja).efeitos ?? []).map((efeito) => efeito.seq))
+  const loteDepois = (b: Batalha, seq: number): EfeitoDaBatalha[] => (cena(b.loja).efeitos ?? []).filter((efeito) => efeito.seq > seq)
+  const tipos = (lote: readonly EfeitoDaBatalha[]): string[] => lote.map((efeito) => (efeito.tipo === 'teste' ? `teste:${efeito.origem}` : efeito.tipo))
+  const testesDo = (lote: readonly EfeitoDaBatalha[], origem: string) => lote.flatMap((efeito) => (efeito.tipo === 'teste' && efeito.origem === origem ? [efeito.testes] : []))
+
+  it('zona: o Campo de Arrasto nasce com o Goblin e o Orc dentro: UM efeito "zona" com os 2 testes de Espírito, depois do golpe', () => {
+    const { vagn, kit } = vagnComOKit(1)
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 }, Orc: { col: 4, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const seq = ultimoSeq(b)
+    b.fila.push(5, 5)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'campoDeArrasto'), ['Goblin']))).toBe(true)
+    expect(b.fila).toEqual([])
+    const lote = loteDepois(b, seq)
+    expect(tipos(lote).filter((tipo) => tipo.startsWith('teste'))).toEqual(['teste:zona'])
+    expect(tipos(lote).indexOf('teste:zona')).toBe(tipos(lote).indexOf('golpe') + 1)
+    const [testes] = testesDo(lote, 'zona')
+    expect(testes?.map((teste) => teste.tokenId).sort()).toEqual([b.token('Goblin'), b.token('Orc')].sort())
+    expect(testes?.every((teste) => teste.lado === 'alvo' && teste.atributo === nomeDo('espirito') && teste.d20 === 5 && teste.contra.tipo === 'cd' && !teste.passou)).toBe(true)
+  })
+
+  it('disputa ao usar: a Atração no Orc com a Âncora (Carga 1) sai logo depois do golpe, com o 18 que ficou e o 5 da vantagem', () => {
+    const { vagn, kit } = vagnComOKit()
+    const doOrc = fichaComOKitMagnetico(orc(), SISTEMA_DO_TESTE, { cargaInicial: 1 })
+    if (typeof doOrc === 'string') throw new Error(doOrc)
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: doOrc.personagem, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Orc: { col: 7, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const seq = ultimoSeq(b)
+    b.fila.push(5, 18)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'atracaoBrutal'), ['Orc']))).toBe(true)
+    expect(b.fila).toEqual([])
+    const lote = loteDepois(b, seq)
+    expect(tipos(lote).indexOf('teste:disputa')).toBe(tipos(lote).indexOf('golpe') + 1)
+    expect(testesDo(lote, 'disputa')).toEqual([[{ tokenId: b.token('Orc'), lado: 'alvo', atributo: nomeDo('forca'), d20: 18, outro: 5, modificador: expect.any(Number), total: expect.any(Number), contra: { tipo: 'cd', cd: expect.any(Number) }, passou: true }]])
+  })
+
+  it('Mover: o Punho de Massa (Repulsão) no Goblin que não reage: o teste de Força do Mover sai depois do dano, falhou', () => {
+    const { vagn, kit } = vagnComOKit(3)
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const punho = cartaoDo(kit, 'punhoDeMassa')
+    const respostas = { [chaveDaPerguntaDaPeca(0)]: 'Repulsão', [chaveDaResposta(idDoGastoDaCarga(punho))]: 2 }
+    expect(b.loja.getState().agir(CENA, JOGADOR, vez, usar(b, punho, ['Goblin'], { respostas }))).toBe(true)
+    const seq = ultimoSeq(b)
+    b.fila.push(5)
+    naoReage(b, 'Goblin')
+    expect(b.fila).toEqual([])
+    const lote = loteDepois(b, seq)
+    expect(tipos(lote)).toEqual(['dano', 'teste:mover'])
+    expect(testesDo(lote, 'mover')).toEqual([[expect.objectContaining({ tokenId: b.token('Goblin'), lado: 'alvo', atributo: nomeDo('forca'), d20: 5, contra: { tipo: 'cd', cd: expect.any(Number) }, passou: false })]])
+  })
+
+  it('requisito: o teste de Percepção CD 12 do Golpe sai ANTES do golpe quando passa, e sozinho (sem golpe) quando falha', () => {
+    const comRequisito = (base: CartaoDaFicha): CartaoDaFicha => ({ ...base, requisitos: { v: 1, usar: { todos: [{ id: 'req_e3', tipo: 'teste', atributo: { id: 'percepcao', nome: nomeDo('percepcao') }, cd: 12, seFalhar: 'perdeAAcao' }] } } })
+    for (const { d20, passou } of [{ d20: 20, passou: true }, { d20: 1, passou: false }]) {
+      const { vagn } = vagnComOKit()
+      const { goblin, golpe } = goblinArmado()
+      const comTeste = comRequisito(golpe)
+      const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: { ...goblin, abas: { ...goblin.abas, [ABA_DAS_TECNICAS]: [comTeste] } }, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 } })
+      const vez = naVezDe(b, 'Goblin')
+      const seq = ultimoSeq(b)
+      b.fila.push(d20)
+      expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, comTeste, ['Vagn']))).toBe(true)
+      expect(b.fila).toEqual([])
+      const lote = loteDepois(b, seq)
+      expect(passou ? tipos(lote).slice(0, 2) : tipos(lote)).toEqual(passou ? ['teste:requisito', 'golpe'] : ['teste:requisito'])
+      expect(testesDo(lote, 'requisito')).toEqual([[expect.objectContaining({ tokenId: b.token('Goblin'), lado: 'quemUsa', atributo: nomeDo('percepcao'), d20, contra: { tipo: 'cd', cd: 12 }, passou })]])
+    }
   })
 })

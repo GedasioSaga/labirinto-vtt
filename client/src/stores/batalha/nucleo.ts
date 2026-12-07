@@ -32,6 +32,8 @@ import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/di
 import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
 import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
+import { efeitosDosTestes, testeDaDisputa } from '../../lib/batalha/efeitoDoTeste'
+import type { TesteNaTela } from '../../lib/batalha/combate'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
@@ -255,7 +257,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * resistência dela (a Âncora: vantagem; imune = passou sem rolar). A CD é a de quem usou (a fórmula na ficha dele).
    * `pegou` = falhou (ou sem ficha: o mestre confere, como no Mover).
    */
-  const testeDaPega = (turnos: TurnosDaCena, zona: ZonaDaBatalha, teste: TesteDoSeloNoGolpe, ficha: FichaNaAura): { pegou: boolean; texto: string } => {
+  const testeDaPega = (turnos: TurnosDaCena, zona: ZonaDaBatalha, teste: TesteDoSeloNoGolpe, ficha: FichaNaAura, anotar: (teste: TesteNaTela) => void): { pegou: boolean; texto: string } => {
     const { personagens, sistema } = mesaDoRpg()
     const resiste = ficha.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === ficha.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
@@ -266,7 +268,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalhaNaCena(turnos, ficha.tokenId, resiste, sistema) }
     // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
     const deQuemUsa = { personagem: usa, bonus: bonusDaBatalhaNaCena(turnos, zona.donoTokenId, usa, sistema), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
-    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, zona.carga ?? 0, deps.rolarD20)
+    const disputa = disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia)
+    const resultado = rolarDisputa(disputa, { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, zona.carga ?? 0, deps.rolarD20)
+    // Dados 3D, E3: quem está na zona resiste (o MESMO d20 do texto), para o efeito 'teste' de origem 'zona'.
+    const naTela = testeDaDisputa(resultado, disputa, { tokenId: ficha.tokenId, lado: 'alvo', contraTokenId: zona.donoTokenId }, sistema)
+    if (naTela !== null) anotar(naTela)
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
     return { pegou: quemUsaVence(resultado, 'alvo'), texto: `${resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `}${quem} ${textoDaDisputa(resultado)}` }
@@ -279,7 +285,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * condição não testa. Rola aqui, nunca na gravação de toda cena: o Desfazer de um teste não rola de novo sozinho.
    * Nada a fazer = `null`.
    */
-  const testesNasZonas = (sceneKey: string, turnos: TurnosDaCena, quem: 'entradas' | { vezDe: string }): { turnos: TurnosDaCena; partes: Reversao[]; textos: string[]; tokenIds: string[]; disparou: boolean } | null => {
+  const testesNasZonas = (sceneKey: string, turnos: TurnosDaCena, quem: 'entradas' | { vezDe: string }): { turnos: TurnosDaCena; partes: Reversao[]; textos: string[]; tokenIds: string[]; disparou: boolean; testes: TesteNaTela[] } | null => {
     const zonas = turnos.zonas ?? []
     if (zonas.length === 0) return null
     const fichas = fichasNoMapa(sceneKey, turnos)
@@ -293,6 +299,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const textos: string[] = []
     const tokenIds = new Set<string>()
     let disparou = false
+    // Dados 3D, E3: os testes rolados (as pegas e as armadilhas), na ordem, para o efeito 'teste' da linha.
+    const testes: TesteNaTela[] = []
+    const anotar = (teste: TesteNaTela): void => {
+      testes.push(teste)
+    }
     for (const zona of zonas) {
       let testam: FichaNaAura[]
       if (quem === 'entradas') {
@@ -310,7 +321,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       for (const ficha of testam) {
         if (armadilha === null) break
         if (armadilha !== undefined && armadilhaPega({ ...zona, armadilha }, ficha, mesmoLado)) {
-          const disparo = disparoDaArmadilha({ ...turnos, selos }, zona, armadilha, ficha)
+          const disparo = disparoDaArmadilha({ ...turnos, selos }, zona, armadilha, ficha, anotar)
           partes.push(...disparo.partes)
           armadilha = armadilhaDepoisDoDisparo(armadilha)
           textos.push(`${nomeDe(ficha.tokenId)} pisa na armadilha (${zona.nome}): ${disparo.texto}${armadilha === null ? '; a armadilha some' : ''}`)
@@ -318,7 +329,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
           disparou = true
         }
         for (const pega of testesDaFicha(zona, ficha, selos, mesmoLado)) {
-          const posto = pegaTestada({ ...turnos, selos }, zona, pega, ficha, criadas)
+          const posto = pegaTestada({ ...turnos, selos }, zona, pega, ficha, criadas, anotar)
           if (posto === null) continue
           selos = posto.selos
           partes.push(...posto.partes)
@@ -334,15 +345,15 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       }
     }
     if (partes.length === 0 && !disparou) return null
-    return { turnos: { ...turnos, selos: [...selos], zonas: depois }, partes, textos, tokenIds: [...tokenIds], disparou }
+    return { turnos: { ...turnos, selos: [...selos], zonas: depois }, partes, textos, tokenIds: [...tokenIds], disparou, testes }
   }
 
   /**
    * L8 (ARM): um disparo da armadilha na ficha: o teste (a mesma disputa da pega, com a CD de quem pôs) e o dano da técnica
    * de quem pôs, ou a metade para quem passou; o dano comum (sem reação, sem tipo), como a colisão, com o Desfazer junto.
    */
-  const disparoDaArmadilha = (turnos: TurnosDaCena, zona: ZonaDaBatalha, armadilha: ArmadilhaDaZonaNoGolpe, ficha: FichaNaAura): { partes: Reversao[]; texto: string } => {
-    const rolado = armadilha.teste === undefined ? null : testeDaPega(turnos, zona, armadilha.teste, ficha)
+  const disparoDaArmadilha = (turnos: TurnosDaCena, zona: ZonaDaBatalha, armadilha: ArmadilhaDaZonaNoGolpe, ficha: FichaNaAura, anotar: (teste: TesteNaTela) => void): { partes: Reversao[]; texto: string } => {
+    const rolado = armadilha.teste === undefined ? null : testeDaPega(turnos, zona, armadilha.teste, ficha, anotar)
     const passou = rolado !== null && !rolado.pegou
     const dano = danoDoDisparo(armadilha, passou)
     const teste = rolado === null ? '' : `${rolado.texto}${passou ? ', toma a metade' : ''}; `
@@ -354,10 +365,10 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   }
 
   /** O teste de uma pega e, se pegou, o selo da condição pelos turnos dela (o mesmo caminho do selo da aura). */
-  const pegaTestada = (turnos: TurnosDaCena, zona: ZonaDaBatalha, pega: PegaDaZonaNoGolpe, ficha: FichaNaAura, criadas: readonly CondicaoPropria[]): { selos: readonly SeloDaBatalha[]; partes: Reversao[]; texto: string } | null => {
+  const pegaTestada = (turnos: TurnosDaCena, zona: ZonaDaBatalha, pega: PegaDaZonaNoGolpe, ficha: FichaNaAura, criadas: readonly CondicaoPropria[], anotar: (teste: TesteNaTela) => void): { selos: readonly SeloDaBatalha[]; partes: Reversao[]; texto: string } | null => {
     const teste = pega.teste
     if (teste === undefined) return null
-    const rolado = testeDaPega(turnos, zona, teste, ficha)
+    const rolado = testeDaPega(turnos, zona, teste, ficha, anotar)
     if (!rolado.pegou) return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, não pegou` }
     const pedido = pelaFichaDeQuemPos(turnos, pedidoComACondicao(pega.selo, criadas, zona.donoPersonagemId), zona.donoPersonagemId, zona.donoTokenId)
     const novo = criarSelo(ficha.tokenId, { ...pedido, natureza: pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff' }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
@@ -405,7 +416,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * presa a ele; quem já está dentro testa na hora (como quem entra). O Desfazer vai na linha do golpe (as partes). Sem
    * mapa (a Arena, o treino, o duelo), só a nota (D10).
    */
-  const comAZonaDoGolpe = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha): { turnos: TurnosDaCena; partes: Reversao[]; nota: string } | null => {
+  const comAZonaDoGolpe = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha): { turnos: TurnosDaCena; partes: Reversao[]; nota: string; testes: readonly TesteNaTela[] } | null => {
     const doGolpe = golpe.zona
     if (doGolpe === undefined) return null
     const fichas = fichasNoMapa(sceneKey, turnos)
@@ -414,15 +425,15 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const quem = { id: `zona_${crypto.randomUUID()}`, nome: golpe.nome, donoTokenId: golpe.atacanteTokenId, donoPersonagemId: golpe.atacantePersonagemId, rodada: turnos.rodada, ...(golpe.carga === undefined ? {} : { carga: golpe.carga }) }
     // L7 (MUR): a Muralha não nasce nas casas das fichas de agora.
     const zona = fichas === null ? null : zonaNascida(doGolpe, quem, pegadaDe(golpe.atacanteTokenId), centro, fichas.map((ficha) => ficha.pegada))
-    if (zona === null) return { turnos, partes: [], nota: `${golpe.nome}: sem mapa, a zona não fica no chão (o mestre narra)` }
+    if (zona === null) return { turnos, partes: [], nota: `${golpe.nome}: sem mapa, a zona não fica no chão (o mestre narra)`, testes: [] }
     const { zonas, saiu } = zonasComANova(turnos.zonas, zona)
     const partes: Reversao[] = [{ tipo: 'zona', zonaId: zona.id, antes: null }]
     if (saiu !== null) partes.push({ tipo: 'zona', zonaId: saiu.id, antes: saiu })
     const notas = [textoDaZonaNascida(golpe.nome, doGolpe)]
     const comAZona: TurnosDaCena = { ...turnos, zonas }
     const testes = testesNasZonas(sceneKey, comAZona, 'entradas')
-    if (testes === null) return { turnos: comAZona, partes, nota: notas.join('; ') }
-    return { turnos: testes.turnos, partes: [...partes, ...testes.partes], nota: [...notas, ...testes.textos].join('; ') }
+    if (testes === null) return { turnos: comAZona, partes, nota: notas.join('; '), testes: [] }
+    return { turnos: testes.turnos, partes: [...partes, ...testes.partes], nota: [...notas, ...testes.textos].join('; '), testes: testes.testes }
   }
 
   /**
@@ -448,7 +459,10 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
     if (partes.length === 0) return
     const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
-    gravarCena(sceneKey, comMudanca(cena, depois, { tipo: 'selo', autor, texto: textos.join(' · '), tokenIds: [entra.tokenId, ...(testes?.tokenIds ?? [])], reversao }))
+    const linha = comMudanca(cena, depois, { tipo: 'selo', autor, texto: textos.join(' · '), tokenIds: [entra.tokenId, ...(testes?.tokenIds ?? [])], reversao })
+    // Dados 3D, E3: quem começou a vez na zona e testou aparece na mesa (o MESMO d20 da linha).
+    const efeitosDaZona = efeitosDosTestes('zona', testes?.testes ?? [])
+    gravarCena(sceneKey, efeitosDaZona.length === 0 ? linha : { ...linha, efeitos: comEfeitos(cena.efeitos, efeitosDaZona) })
   }
 
   /**
@@ -517,6 +531,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     if (testes !== null) {
       const reversao: Reversao = testes.partes.length === 1 ? testes.partes[0] : { tipo: 'composta', partes: testes.partes }
       depois = comMudanca(depois, testes.turnos, testes.textos.length === 0 ? null : { tipo: 'selo', texto: testes.textos.join(' · '), tokenIds: testes.tokenIds, reversao })
+      // Dados 3D, E3: quem entrou na zona e testou aparece na mesa (o MESMO d20 da linha).
+      const efeitosDaZona = efeitosDosTestes('zona', testes.testes)
+      if (efeitosDaZona.length > 0) depois = { ...depois, efeitos: comEfeitos(depois.efeitos, efeitosDaZona) }
     }
     depois = comZonasEmDia(sceneKey, depois)
     if (depois !== cena) set({ cenas: { ...get().cenas, [sceneKey]: depois } })

@@ -1,6 +1,7 @@
 import type { SistemaDeRpg } from '../sistemaDeRpg'
-import type { AlvoDoGolpe, CombateDoPersonagem } from './combate'
+import type { AlvoDoGolpe, CombateDoPersonagem, TesteNaTela } from './combate'
 import { quemUsaVence, rolarDisputa, textoDaDisputa, type FichaNaDisputa } from './disputa'
+import { testeDaDisputa } from './efeitoDoTeste'
 import type { GolpeLancado } from './golpe'
 import type { DisputaAMao } from './mecanicasAMao'
 import type { CategoriaDoTeste } from './mecanica/pecas'
@@ -39,6 +40,8 @@ export interface UsoComADisputa {
   venceuEm: string[]
   /** Ninguém falhou e a mecânica devolve o custo: não gastou SP nem uso. */
   naoGastou: boolean
+  /** Dados 3D, E3: os testes rolados, na ordem dos alvos, para o efeito 'teste' (origem 'disputa'); o MESMO d20 do texto. */
+  testes: TesteNaTela[]
 }
 
 /** Construtor C4 (revisão): a linha do alvo sem ficha na técnica montada, que pega sem teste. */
@@ -54,8 +57,9 @@ function semOGastoDaTecnica(depois: CombateDoPersonagem, antes: CombateDoPersona
 /** O golpe lançado com a disputa rolada em cada alvo. Golpe nenhum: o mesmo lançado. */
 export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ctx: ContextoDaDisputaNoUso): UsoComADisputa {
   const { golpe } = lancado
-  if (golpe === null) return { lancado, venceuEm: [], naoGastou: false }
+  if (golpe === null) return { lancado, venceuEm: [], naoGastou: false, testes: [] }
   const venceuEm: string[] = []
+  const testes: TesteNaTela[] = []
   const alvos = golpe.alvos.map((alvo): AlvoDoGolpe => {
     const doAlvo = ctx.fichaDoAlvo(alvo)
     if (doAlvo === null) {
@@ -66,7 +70,11 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem no d20 dele ou o deixa passar sem rolar.
     const resistencia = disputa.categoria === undefined ? null : (ctx.resistenciaDoAlvo?.(alvo, disputa.categoria) ?? null)
     const daResistencia = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
-    const resultado = resistencia?.como === 'imune' ? null : rolarDisputa(disputaComAResistencia(disputa, resistencia), { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo, alvo: doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
+    const comAResistencia = resistencia?.como === 'imune' ? null : disputaComAResistencia(disputa, resistencia)
+    const resultado = comAResistencia === null ? null : rolarDisputa(comAResistencia, { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo, alvo: doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
+    // Dados 3D, E3: quem testa rola do lado dele (o alvo resiste; quem usa vence); o outro lado é quem resiste ao d20.
+    const naTela = resultado === null || comAResistencia === null ? null : testeDaDisputa(resultado, comAResistencia, alvoTesta ? { tokenId: alvo.tokenId, lado: 'alvo', contraTokenId: golpe.atacanteTokenId } : { tokenId: golpe.atacanteTokenId, lado: 'quemUsa', contraTokenId: alvo.tokenId }, ctx.sistema)
+    if (naTela !== null) testes.push(naTela)
     const venceu = resultado !== null && quemUsaVence(resultado, disputa.testa)
     const textoDoTeste = resultado === null ? daResistencia.replace(/; $/, '') : `${daResistencia}${textoDaDisputa(resultado)}`
     if (venceu) {
@@ -85,7 +93,7 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
   const naoGastou = venceuEm.length === 0 && disputa.seQuemUsaPerde?.devolveOCusto === true
   const novo = { ...golpe, alvos: naoGastou ? alvos.map((alvo) => ({ ...alvo, disputa: `${alvo.disputa ?? ''} (não gastou SP nem uso)`.trim() })) : alvos }
   const resolvidos = novo.alvos.filter((alvo) => alvo.danoFinal !== undefined)
-  if (!naoGastou) return { lancado: { ...lancado, golpe: novo, resolvidos }, venceuEm, naoGastou }
+  if (!naoGastou) return { lancado: { ...lancado, golpe: novo, resolvidos }, venceuEm, naoGastou, testes }
   const combate = lancado.combate === null ? null : semOGastoDaTecnica(lancado.combate, ctx.combateAntes)
-  return { lancado: { ...lancado, golpe: novo, resolvidos, custo: [], combate }, venceuEm, naoGastou }
+  return { lancado: { ...lancado, golpe: novo, resolvidos, custo: [], combate }, venceuEm, naoGastou, testes }
 }

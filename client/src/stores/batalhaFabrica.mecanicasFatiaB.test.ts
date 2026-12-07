@@ -284,3 +284,18 @@ describe('Recuperação Espantosa (May): o app avisa o mestre ao cair a 0', () =
     expect(textos(loja).at(-1)).toContain('May D. Ark: Recuperação Espantosa: caiu a 0')
   })
 })
+
+describe('Dados 3D, E3: a disputa do selo no acerto vira efeito teste', () => {
+  it('Corta Cenoura: depois do dano, um teste "seloNoAcerto" do Jimboy (18 com o 3 da vantagem) contra o 2 da May, que pegou', () => {
+    const { loja, fila } = batalha()
+    const daMay = token(loja, NOME_DA_MAY)
+    expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, NOME_DO_JIMBOY), tecnica(CORTA_CENOURA.id, daMay, 45))).toBe(true)
+    const seq = Math.max(0, ...(cena(loja).efeitos ?? []).map((efeito) => efeito.seq))
+    fila.push(18, 3, 2)
+    naoReagir(loja, golpesEsperando(loja)[0] ?? '', daMay)
+    expect(fila).toEqual([])
+    const lote = (cena(loja).efeitos ?? []).filter((efeito) => efeito.seq > seq)
+    expect(lote.map((efeito) => (efeito.tipo === 'teste' ? `teste:${efeito.origem}` : efeito.tipo))).toEqual(['dano', 'teste:seloNoAcerto'])
+    expect(lote[1]).toMatchObject({ testes: [{ tokenId: token(loja, NOME_DO_JIMBOY), lado: 'quemUsa', d20: 18, outro: 3, contra: { tipo: 'rolagem', tokenId: daMay, d20: 2 }, passou: true }] })
+  })
+})

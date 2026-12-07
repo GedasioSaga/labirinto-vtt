@@ -1,5 +1,5 @@
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
-import { rolarDisputa, textoDaDisputa, type FichaNaDisputa, type ResultadoDaDisputa } from '../disputa'
+import { rolarDisputa, textoDaDisputa, type ContraDaDisputa, type FichaNaDisputa, type QuemRola, type ResultadoDaDisputa } from '../disputa'
 import { normalizar } from '../formula'
 import type { Referencia } from './modelo'
 import type { RequisitoDeTeste } from './portao'
@@ -19,7 +19,15 @@ export interface TesteRolado {
   passou: boolean
   seFalhar: RequisitoDeTeste['seFalhar']
   texto: string
+  /**
+   * Dados 3D, E3: a disputa rolada (o MESMO d20 do texto), para o efeito 'teste' da tela. Ausente = ninguém rolou (a
+   * disputa sem alvo com ficha, ou sem ficha para rolar).
+   */
+  rolado?: { resultado: ResultadoDaDisputa; disputa: DisputaDoRequisito }
 }
+
+/** A disputa do requisito: quem usa rola (`rola`) contra a CD dele ou contra o d20 do primeiro alvo. */
+type DisputaDoRequisito = { rola: QuemRola; contra: ContraDaDisputa }
 
 export interface ContextoDosTestes {
   /** Quem usa, com os selos dele agora. */
@@ -38,24 +46,27 @@ export function atributoDoTeste(sistema: SistemaDeRpg, ref: Referencia): string 
   return sistema.atributos.find((atributo) => normalizar(atributo.nome) === nome || normalizar(atributo.abreviacao) === nome)?.id ?? null
 }
 
-function resultado(teste: RequisitoDeTeste, ctx: ContextoDosTestes): ResultadoDaDisputa | null {
+function resultado(teste: RequisitoDeTeste, ctx: ContextoDosTestes): NonNullable<TesteRolado['rolado']> | null {
   const atributoId = atributoDoTeste(ctx.sistema, teste.atributo)
   if (teste.tipo === 'teste') {
     // A CD é a do requisito; a carga não muda CD fixa.
-    return rolarDisputa({ rola: { atributoId }, contra: { tipo: 'cd', cd: { tipo: 'fixa', cd: teste.cd } } }, { testa: ctx.quemUsa, usa: ctx.quemUsa, resiste: ctx.quemUsa }, ctx.sistema, 0, ctx.rolarD20)
+    const disputa: DisputaDoRequisito = { rola: { atributoId }, contra: { tipo: 'cd', cd: { tipo: 'fixa', cd: teste.cd } } }
+    return { resultado: rolarDisputa(disputa, { testa: ctx.quemUsa, usa: ctx.quemUsa, resiste: ctx.quemUsa }, ctx.sistema, 0, ctx.rolarD20), disputa }
   }
   if (ctx.alvo === null) return null
   const doAlvo = teste.doAlvo === undefined ? atributoId : atributoDoTeste(ctx.sistema, teste.doAlvo)
-  return rolarDisputa({ rola: { atributoId }, contra: { tipo: 'rolagem', quem: { atributoId: doAlvo } } }, { testa: ctx.quemUsa, usa: ctx.quemUsa, resiste: ctx.alvo }, ctx.sistema, 0, ctx.rolarD20)
+  const disputa: DisputaDoRequisito = { rola: { atributoId }, contra: { tipo: 'rolagem', quem: { atributoId: doAlvo } } }
+  return { resultado: rolarDisputa(disputa, { testa: ctx.quemUsa, usa: ctx.quemUsa, resiste: ctx.alvo }, ctx.sistema, 0, ctx.rolarD20), disputa }
 }
 
 /** Rola cada teste, na ordem do bloco. A disputa sem alvo com ficha não rola e falha. */
 export function rolarOsTestes(testes: readonly RequisitoDeTeste[], ctx: ContextoDosTestes): TesteRolado[] {
   return testes.map((teste): TesteRolado => {
     const rolado = resultado(teste, ctx)
-    const passou = rolado !== null && rolado.passou
-    const como = rolado === null ? 'disputa sem alvo com ficha' : textoDaDisputa(rolado)
-    return { requisitoId: teste.id, passou, seFalhar: teste.seFalhar, texto: `${teste.atributo.nome.trim() || 'teste'}: ${como}, ${passou ? 'passou' : 'falhou'}` }
+    const passou = rolado !== null && rolado.resultado.passou
+    const como = rolado === null ? 'disputa sem alvo com ficha' : textoDaDisputa(rolado.resultado)
+    const feito: TesteRolado = { requisitoId: teste.id, passou, seFalhar: teste.seFalhar, texto: `${teste.atributo.nome.trim() || 'teste'}: ${como}, ${passou ? 'passou' : 'falhou'}` }
+    return rolado === null ? feito : { ...feito, rolado }
   })
 }
 

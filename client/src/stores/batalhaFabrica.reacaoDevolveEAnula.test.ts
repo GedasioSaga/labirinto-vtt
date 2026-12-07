@@ -154,3 +154,14 @@ describe('G1-03: o motivo do selo atravessado fica no registro quando a passiva 
     expect(anulacao).toMatchObject({ anulou: true, texto: 'Intangível não anulou: o golpe tem Haki; Intangível: Hector tomou 0 de dano (Corpo de Fumaça)' })
   })
 })
+
+describe('Dados 3D, E3: o teste do "Anula o dano" vai junto do resultado (o efeito teste "anular")', () => {
+  it('Agilidade contra CD 12: com o 15 anula, com o 1 não; o teste é do Hector (lado do alvo), com o d20 do registro', () => {
+    const semNada = hectorSemNada()
+    const hector = comHabilidades(semNada, [anulaDoEditor(semNada, { teste: 'agilidade', cd: 12 })])
+    const pedido = (d20: number) => anulacaoNoGolpe({ turnos: turnosVazios(), golpe: { nome: 'Soco', atacanteTokenId: 't_pirata' }, alvoTokenId: 't_hector', alvo: hector, sistema: SISTEMA_DO_TESTE, reducoes: [], nomeDoAlvo: 'Hector', rolarD20: () => d20, dano: 40 })
+    const agilidade = SISTEMA_DO_TESTE.atributos.find((atributo) => atributo.id === 'agilidade')?.nome
+    expect(pedido(15)).toMatchObject({ anulou: true, testes: [{ tokenId: 't_hector', lado: 'alvo', atributo: agilidade, d20: 15, contra: { tipo: 'cd', cd: 12 }, passou: true }] })
+    expect(pedido(1)).toMatchObject({ anulou: false, testes: [{ tokenId: 't_hector', lado: 'alvo', atributo: agilidade, d20: 1, contra: { tipo: 'cd', cd: 12 }, passou: false }] })
+  })
+})

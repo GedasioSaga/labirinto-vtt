@@ -22,8 +22,10 @@ import {
   type SaidaDaReacao,
   type SaidaDaTecnica,
   type SeloDaBatalha,
+  type TesteNaTela,
   type UltimaAcaoDoRastro,
 } from '../../lib/batalha/combate'
+import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } from '../../lib/batalha/efeitoDoTeste'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { NOME_DA_MARCA, acertoNaMarca, criarMarca, golpeComOAlvo, marcaDoToken, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../lib/batalha/marca'
 import { comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
@@ -287,6 +289,8 @@ interface ContextoDaAnulacao {
   nomeDoToken: (tokenId: string) => string
   /** L3 (GUA): a distância entre duas fichas na cena do golpe; `null` = sem posição (a guarda vale). */
   casasEntre: (deTokenId: string, ateTokenId: string) => number | null
+  /** Dados 3D, E3: quem junta os testes do "Anula o dano" (o efeito 'teste' de origem 'anular'); ausente = ninguém mostra. */
+  anotarTeste?: (teste: TesteNaTela) => void
 }
 
 /**
@@ -365,9 +369,13 @@ function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeD
   const tecnicaQueMarca = golpe.marca === undefined ? null : { id: golpe.marca, nome: golpe.nome }
   // Rework das habilidades (PLANO.md D10): a peça Marca da técnica (o molde dela) e a forma ligada de quem atacou que marca a cada acerto.
   const acerto = acertoNaMarca(turnos, golpe, alvo, { linhaId: golpe.linhaId, novoId: novoIdDaMarca, passiva, passivaEmTodoAcerto, tecnicaQueMarca, ...marcasDasPecas(atacante, golpe.marca) })
+  // Dados 3D, E3: os testes do "Anula o dano" (de quem guarda e do alvo) saem antes do dano deles, num efeito só.
+  const testesDoAnula: TesteNaTela[] = []
+  const comOsTestes: ContextoDaAnulacao = { ...contexto, anotarTeste: (teste) => { testesDoAnula.push(teste) } }
   // L3 (GUA): depois da marca e antes dos cortes do alvo, a parte da guarda vai para quem pôs (L5e: com a animação do dano nele).
-  const guardado = acertoComAGuarda(mesa, acerto, golpe, atacante, contexto)
-  return { ...acertoComOsCortes(mesa, guardado.acerto, golpe, atacante, contexto), efeitos: guardado.efeitos }
+  const guardado = acertoComAGuarda(mesa, acerto, golpe, atacante, comOsTestes)
+  const cortado = acertoComOsCortes(mesa, guardado.acerto, golpe, atacante, comOsTestes)
+  return { ...cortado, efeitos: [...efeitosDosTestes('anular', testesDoAnula), ...guardado.efeitos] }
 }
 
 /**
@@ -418,6 +426,7 @@ function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMarca, go
   const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId), acerto.turnos), ...dosSelosDoAlvo]
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
   const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal })
+  for (const teste of anulacao?.testes ?? []) contexto.anotarTeste?.(teste)
   const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele.id, anulacao, contexto.quem) : null
   // Pedido de 28/11/2026: o "anula só uma parte" deixa o resto, que passa pelos cortes do dano como o golpe inteiro passaria.
   if (anulado !== null && (anulado.alvo.danoFinal ?? 0) <= 0) return anulado
@@ -717,6 +726,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       partes.push(...saiuComODano.partes)
       // F3 (Q6): o selo do golpe só pega se o golpe acertou este alvo (Metade, Receber). F2 (fatia B): com a disputa da mecânica à mão.
       const noAcerto = seloNoAcerto(sceneKey, novos, golpe, saiuComODano.alvo)
+      efeitos.push(...efeitosDoLote(noAcerto.testes))
       if (noAcerto.alvo !== depois) {
         golpeFeito = golpeComOAlvo(golpeFeito, noAcerto.alvo)
         novos = { ...novos, golpes: comGolpe(turnos.golpes, golpeFeito) }
@@ -747,7 +757,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const quemReage = depois.tecnica?.nome ?? golpe.nome
       const cortarNoAtacante = (total: number): AcertoNaMarca => {
         const noAtacante: AlvoDoGolpe = { tokenId: golpe.atacanteTokenId, personagemId: golpe.atacantePersonagemId, dano: total, podeReagir: false, saida: 'semReacao', danoFinal: total }
-        return acertoComOsCortes(mesa, { alvo: noAtacante, turnos: novos, partes: [] }, { nome: quemReage, atacanteTokenId: reageTokenId }, personagem, paraAnular(autor, novos, sceneKey))
+        // Dados 3D, E3: o teste do "Anula o dano" de quem atacou sai antes do dano que volta nele.
+        const anotarTeste = (teste: TesteNaTela): void => { efeitos.push(...efeitosDosTestes('anular', [teste])) }
+        return acertoComOsCortes(mesa, { alvo: noAtacante, turnos: novos, partes: [] }, { nome: quemReage, atacanteTokenId: reageTokenId }, personagem, { ...paraAnular(autor, novos, sceneKey), anotarTeste })
       }
       // L5f (DEV (a)): "com a reação de quem atacou" = a volta vira um golpe de quem reagiu em quem atacou, fora da vez, que
       // espera a reação dele (como o do contra-ataque). O golpe que já é um contra-ataque não gera outro (o revide não gera revide).
@@ -1028,6 +1040,22 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   }
 
   /**
+   * Dados 3D, E3: os testes dos requisitos que rolaram, como o efeito 'teste' de origem 'requisito' (quem usa rola, contra a
+   * CD ou contra o primeiro alvo do pedido), com o MESMO d20 do texto. Sem sistema ou sem rolagem: nada.
+   */
+  const efeitosDosRequisitos = (ctx: ContextoDoGolpe, pedido: PedidoDeAcao, rolados: readonly TesteRolado[]): EfeitoNovo[] => {
+    const { sistema } = ctx
+    if (sistema === null) return []
+    // O pedido sem alvo (concentrar, a técnica em si) não tem contra quem rolar: só a CD.
+    const primeiro = 'alvos' in pedido ? (pedido.alvos[0]?.tokenId ?? null) : null
+    const testes = rolados.flatMap((rolado): TesteNaTela[] => {
+      const teste = rolado.rolado === undefined ? null : testeDaDisputa(rolado.rolado.resultado, rolado.rolado.disputa, { tokenId: ctx.carta.tokenId, lado: 'quemUsa', contraTokenId: primeiro }, sistema)
+      return teste === null ? [] : [teste]
+    })
+    return efeitosDosTestes('requisito', testes)
+  }
+
+  /**
    * REQUISITOS D (H1, H2): o teste do requisito falhou. A linha diz o dado; com "perde a ação" a ação
    * e o custo normal vão (o golpe não sai; recarga e usos não contam), com "não gasta" nada muda. O
    * Desfazer da linha devolve a ação e o custo. `ctx` = o contexto supondo os testes passando (só
@@ -1064,7 +1092,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const nomeDoToken = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
     const texto = `${nomeDoToken(carta.tokenId)} tentou ${lido.golpe?.nome ?? 'agir'}: ${rolados.map((rolado) => rolado.texto).join('; ')} · ${perde ? 'perdeu a ação' : 'não usou e não gastou nada'}`
     const atual = cenaDe(sceneKey) ?? cena
-    gravarCena(sceneKey, comMudanca(atual, novos, { id: linhaId, tipo: 'acao', texto, autor, tokenIds: [carta.tokenId], reversao: { tipo: 'composta', partes } }))
+    const linha = comMudanca(atual, novos, { id: linhaId, tipo: 'acao', texto, autor, tokenIds: [carta.tokenId], reversao: { tipo: 'composta', partes } })
+    // Dados 3D, E3: o teste que falhou aparece na mesa (o golpe não sai, então ele vai sozinho).
+    const efeitosDoTeste = efeitosDosRequisitos(ctx, pedidoDeQuemAge, rolados)
+    gravarCena(sceneKey, efeitosDoTeste.length === 0 ? linha : { ...linha, efeitos: comEfeitos(atual.efeitos, efeitosDoTeste) })
     return true
   }
 
@@ -1266,7 +1297,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       partes.push({ tipo: 'contra', contra: usado })
       novos = { ...novos, contras: (novos.contras ?? []).filter((candidato) => !(candidato.golpeId === usado.golpeId && candidato.tokenId === usado.tokenId)) }
     }
-    const efeitos: EfeitoNovo[] = []
+    // Dados 3D, E3: os testes dos requisitos rolaram ANTES de agir (o portão): saem antes do golpe.
+    const efeitos: EfeitoNovo[] = efeitosDosRequisitos(ctxDaCarta, pedidoDeQuemAge, rolados)
+    // Dados 3D, E3: a disputa rolada ao usar e os testes da zona que nasceu com o golpe saem logo depois dele (antes do dano).
+    const testesDoGolpe: TesteDaOrigem[] = (usado?.testes ?? []).map((teste) => ({ origem: 'disputa', teste }))
     // Fase 8: o golpe do item guarda quantos sobram, para a linha fechar com o gasto também ao ser reescrita alvo a alvo.
     const sobraDoItem = doItem === null ? undefined : sobraDoUso(doItem.uso.vaga)
     let golpe = lancado.golpe === null || sobraDoItem === undefined ? lancado.golpe : { ...lancado.golpe, sobraDoItem }
@@ -1305,6 +1339,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       if (daZona !== null) {
         partes.push(...daZona.partes)
         novos = daZona.turnos
+        testesDoGolpe.push(...daZona.testes.map((teste): TesteDaOrigem => ({ origem: 'zona', teste })))
         const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
         if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
       }
@@ -1317,6 +1352,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       partes.push({ tipo: 'golpe', golpeId: golpe.id })
       efeitos.push({ tipo: 'golpe', golpeId: golpe.id, atacanteTokenId: golpe.atacanteTokenId, nome: golpe.nome, alvos: golpe.alvos.map((alvo) => alvo.tokenId), surpresa: golpe.surpresa, overload: golpe.overload })
+      efeitos.push(...efeitosDoLote(testesDoGolpe))
       // L3 (FORA): o "Age fora da vez" dá a ação agora, com o id deste golpe: o Desfazer da linha a tira (a parte `golpe`).
       const foraDaVez = foraDaVezDoGolpe(novos, golpe, lancado.resolvidos, nomeDoTokenNa(novos, mesa.personagens()))
       if (foraDaVez !== null) {
@@ -1328,6 +1364,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const casaDoToken = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
       // L7 (MOV): no Vórtice, a ordem mede a distância do centro da área (a casa ou a ficha do centro).
       const doCentro = golpe.mover?.de === 'centro' ? (golpe.mover.ponto ?? (golpe.mover.centroId === undefined ? null : casaDoToken(golpe.mover.centroId))) : null
+      // Dados 3D, E3: os testes do selo, do Mover e da disputa no acerto de todos os alvos: um efeito por origem, depois dos danos.
+      const testesDoAcerto: TesteDaOrigem[] = []
       for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, doCentro ?? casaDoToken(golpe.atacanteTokenId), casaDoToken)) {
         // R1: a marca antes do dano (o dobro, a marca da técnica, o lembrete da passiva).
         const acerto = acertoComMarca(mesa, novos, golpe, resolvido, paraAnular(autor, novos, sceneKey))
@@ -1349,6 +1387,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         partes.push(...saiuComODano.partes)
         // F3 (Q6): o selo do golpe pega no alvo que ele acertou (F2, fatia B: com a disputa da mecânica à mão).
         const noAcerto = seloNoAcerto(sceneKey, novos, golpe, saiuComODano.alvo)
+        testesDoAcerto.push(...noAcerto.testes)
         golpe = golpeComOAlvo(golpe, noAcerto.alvo)
         const selado = noAcerto.selado
         if (selado !== null) {
@@ -1356,6 +1395,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           novos = comOSelado(novos, selado)
         }
       }
+      efeitos.push(...efeitosDoLote(testesDoAcerto))
       // F2 (fatia D, Explosão): em quem falhou, os selos negativos dobram os turnos que faltam (Atordoado 2 vira 4).
       if (usado !== null && noUso?.seQuemUsaVence?.dobraOsDebuffs === true) {
         for (const tokenId of usado.venceuEm) {
@@ -1514,6 +1554,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     // F2 (fatia B, Rapid Dash; fatia C, o Atacar da Aira com a Bênção): as partes seguintes entram juntas, cada uma com a linha dela
     // (gravada logo depois); o dano de quem não reage cai já, com o selo da parte.
     const seguintes: { golpe: GolpeDaBatalha; partes: Reversao[] }[] = []
+    const testesDasPartes: TesteDaOrigem[] = []
     for (const parte of partesSeguintes(lancado)) {
       // O Desfazer da linha do 1º golpe desfaz junto a das outras partes (e as reações a elas).
       partes.push({ tipo: 'linhaJunto', linhaId: parte.golpe.linhaId })
@@ -1532,6 +1573,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = saiuComODano.turnos
         daParte.push(...saiuComODano.partes)
         const noAcerto = seloNoAcerto(sceneKey, novos, golpeDaParte, saiuComODano.alvo)
+        testesDasPartes.push(...noAcerto.testes)
         golpeDaParte = golpeComOAlvo(golpeDaParte, noAcerto.alvo)
         if (noAcerto.selado !== null) {
           daParte.push(noAcerto.selado.parte)
@@ -1541,6 +1583,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       novos = { ...novos, golpes: comGolpe(novos.golpes, golpeDaParte) }
       seguintes.push({ golpe: golpeDaParte, partes: daParte })
     }
+    efeitos.push(...efeitosDoLote(testesDasPartes))
     // REQUISITOS B3: a ação dele (técnica, Atacar ou item; concentrar e mover não trocam a de antes) e o que os golpes
     // e o dano deixaram no rastro (antes de o invocado caído sair: a queda dele também conta).
     const acaoDoRastro: UltimaAcaoDoRastro | null =
@@ -1641,6 +1684,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const partes: Reversao[] = []
       const efeitos: EfeitoNovo[] = []
       const resolvidos: AlvoDoGolpe[] = []
+      const testesDoAcerto: TesteDaOrigem[] = []
       let recusou = false
       for (const esperando of antes.alvos) {
         if (esperando.danoFinal !== undefined) continue
@@ -1668,6 +1712,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = saiuComODano.turnos
         partes.push(...saiuComODano.partes)
         const noAcerto = seloNoAcerto(sceneKey, novos, golpe, saiuComODano.alvo)
+        testesDoAcerto.push(...noAcerto.testes)
         golpe = golpeComOAlvo(golpe, noAcerto.alvo)
         const selado = noAcerto.selado
         if (selado !== null) {
@@ -1677,6 +1722,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         resolvidos.push(acerto.alvo)
       }
       if (recusou || resolvidos.length === 0) continue
+      efeitos.push(...efeitosDoLote(testesDoAcerto))
       novos = { ...novos, golpes: comGolpe(novos.golpes, golpe) }
       // REQUISITOS B3: o golpe fechado e o dano, no rastro.
       const rastreado = rastrear(novos, efeitos, partes, [{ antes, depois: golpe }])
@@ -1885,6 +1931,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           partes.push(...saiuComODano.partes)
           // F3 (Q6): o selo do golpe só pega se o golpe acertou este alvo.
           const noAcerto = seloNoAcerto(sceneKey, marcados, golpe, saiuComODano.alvo)
+          efeitos.push(...efeitosDoLote(noAcerto.testes))
           novo = golpeComOAlvo(novo, noAcerto.alvo)
           const selado = noAcerto.selado
           if (selado !== null) {

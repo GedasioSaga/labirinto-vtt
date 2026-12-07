@@ -3,8 +3,9 @@ import { bonusDaBatalhaNaCena } from './passivaEnquanto'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { anulaAindaVale, anulaTudo, danoDepoisDoCorte, golpeAtravessa, lembradasComOUso, nomeDaExcecao, PORCENTO_QUE_ANULA, textoDoAnulado, textoDoAnuladoEmParte, textoDoLimiteDoAnula, type CorteDoAnula, type ExcecaoDoAnula, type OQueOGolpeTem, type RegraDoAnula } from './anulaODano'
 import { pedidoDaMarca } from './comoMarca'
-import { combateVazio, LEMBRADAS_MAX, type CombateDoPersonagem, type GolpeDaBatalha } from './combate'
+import { combateVazio, LEMBRADAS_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type TesteNaTela } from './combate'
 import { regrasDoSelo } from './condicoes'
+import { nomeDoAtributoNoTeste, testeDeSair } from './efeitoDoTeste'
 import { tentarSair, type SaidaPagando, type Tentativa } from './condicoesNaVez'
 import { modificadorDoTeste } from './marca'
 import { cartoesLigados } from './mecanicasAMao'
@@ -53,9 +54,9 @@ export type AnulacaoNoGolpe =
    * Anulou: o texto do registro, o SP a cobrar do alvo (0 = nada), o combate dele com o uso contado (`null` =
    * não mudou) e o `dano` que sobra (0 = tudo; o corte em parte deixa o resto, que segue pelos cortes do dano).
    */
-  | { anulou: true; texto: string; paga: number; combate: CombateDoPersonagem | null; dano: number }
+  | { anulou: true; texto: string; paga: number; combate: CombateDoPersonagem | null; dano: number; testes?: readonly TesteNaTela[] }
   /** Nenhuma fonte valeu, e alguma tentou: o motivo, para o registro. */
-  | { anulou: false; texto: string }
+  | { anulou: false; texto: string; testes?: readonly TesteNaTela[] }
 
 /** O que o golpe leva para as exceções: os tipos dele e os nomes da técnica, das condições e das formas ligadas de quem bate. */
 function oQueOGolpeTem(pedido: PedidoDaAnulacao): OQueOGolpeTem {
@@ -116,6 +117,8 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
   }
   const combate = turnos.combate?.[alvo.id] ?? combateVazio()
   const lembradas = combate.lembradas ?? []
+  // Dados 3D, E3: os testes que as passivas rolaram (o alvo do golpe, contra a CD), para o efeito 'teste' (origem 'anular').
+  const testes: TesteNaTela[] = []
   for (const { nome, chave, regra } of anulasDasPassivas(alvo, sistema)) {
     if (!anulaAindaVale(lembradas, chave, regra, turnos.rodada)) {
       motivos.push(`${nome} já anulou ${textoDoLimiteDoAnula(regra)}`)
@@ -129,6 +132,8 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
     const recursos = { sp: numeroDoRecurso(alvo, sistema, 'sp'), vida: numeroDoRecurso(alvo, sistema, 'hp') }
     const rolar = (atributo: string): { d20: number; modificador: number } => ({ d20: pedido.rolarD20(), modificador: modificadorDoTeste(alvo, sistema, atributo, bonusDaBatalhaNaCena(turnos, pedido.alvoTokenId, alvo, sistema)) })
     const tentativa = saida === null ? null : tentarSair(saida, recursos, rolar)
+    const rolado = tentativa?.teste ?? null
+    if (rolado !== null) testes.push(testeDeSair({ tokenId: pedido.alvoTokenId, atributo: nomeDoAtributoNoTeste(sistema, rolado.atributo) }, rolado, rolado.cd, null))
     if (tentativa !== null && !tentativa.sai) {
       motivos.push(`${nome} não anulou: ${motivoDaTentativa(tentativa)}`)
       continue
@@ -138,7 +143,9 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
     const depois: CombateDoPersonagem | null = comOUso === lembradas ? null : { ...combate, lembradas: comOUso.slice(-LEMBRADAS_MAX) }
     const cortado = comOCorte(nomeDoAlvo, nome, pedido.dano, regra.corte)
     // Bug G1-03 (28/11/2026): o porquê da fonte que tentou antes ("Intangível não anulou: o golpe tem Haki") fica na linha.
-    return { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), paga, combate: depois, dano: cortado.dano }
+    const anulou: AnulacaoNoGolpe = { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), paga, combate: depois, dano: cortado.dano }
+    return testes.length === 0 ? anulou : { ...anulou, testes }
   }
-  return motivos.length === 0 ? null : { anulou: false, texto: motivos.join('; ') }
+  if (motivos.length === 0) return null
+  return testes.length === 0 ? { anulou: false, texto: motivos.join('; ') } : { anulou: false, texto: motivos.join('; '), testes }
 }
