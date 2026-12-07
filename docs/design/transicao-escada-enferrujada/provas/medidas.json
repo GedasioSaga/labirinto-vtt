@@ -1,0 +1,88 @@
+{
+  "geradoEm": "2026-12-07T22:03:25.786Z",
+  "navegador": "msedge",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "movimento": {
+    "duracaoS": 11.4,
+    "degrausDescidos": 7,
+    "duracaoDoDegrauS": 1.4,
+    "descidaPorDegrauM": {
+      "a": [
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3
+      ],
+      "b": [
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3,
+        -0.3
+      ]
+    },
+    "maiorSubidaM": {
+      "a": 0,
+      "b": 0,
+      "cameraB": 0
+    },
+    "amostrasComOCorpoAndandoForaDaJanelaDoPe": 0,
+    "momentosDoPousoS": [
+      1.66,
+      3.06,
+      4.46,
+      5.86,
+      7.26,
+      8.66,
+      10.06
+    ],
+    "luzQueChegaNoFimDaParteVisivel": {
+      "a": 0.186,
+      "b": 0.274,
+      "em": 10
+    },
+    "cortina": {
+      "inicio": 1,
+      "fim": 1
+    },
+    "reduzido": {
+      "cortesEmS": [
+        5.7
+      ],
+      "maiorDesvioLateralM": 0,
+      "maiorRolagemRad": 0
+    }
+  },
+  "desempenho": {
+    "A": {
+      "quadros": 696,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "maiorMs": 17,
+      "acimaDe33Ms": 0,
+      "tarefasLongas": [],
+      "tarefasDe200MsOuMais": 0
+    },
+    "B": {
+      "quadros": 695,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "maiorMs": 66.7,
+      "acimaDe33Ms": 1,
+      "tarefasLongas": [],
+      "tarefasDe200MsOuMais": 0
+    }
+  },
+  "pular": {
+    "tempo": "Pulado",
+    "cortina": "1",
+    "pularEscondido": true,
+    "foco": "repetir"
+  },
+  "erros": []
+}

@@ -1,0 +1,54 @@
+{
+  "id": "escada-enferrujada",
+  "fonte": "client/src/animacoes/transicao/escada-enferrujada.ts",
+  "geradoEm": "2026-12-07T22:02:35.245Z",
+  "veredito": "aprovado",
+  "motivos": [],
+  "referencia": {
+    "ids": [
+      "porta",
+      "escada-pedra",
+      "escada-pedra-descendo",
+      "portao-pesado"
+    ],
+    "medianaLufsIntegrado": -18.595,
+    "toleranciaLU": 3
+  },
+  "medidas": {
+    "duracaoS": 11.65,
+    "canais": 2,
+    "taxa": 48000,
+    "picoDbfs": -2.11,
+    "picoVerdadeiroDbtp": -2.11,
+    "lufsIntegrado": -20.77,
+    "lufsCurtoPrazoMax": -19.57,
+    "dcPct": 0.2283,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [],
+    "trensDePulsos": [
+      {
+        "inicio": 7.334,
+        "fim": 7.334,
+        "pulsos": 1
+      }
+    ],
+    "silenciosNoMeio": [],
+    "equilibrioLRdb": 0.1,
+    "centroideHzPorSegundo": [
+      97,
+      183,
+      177,
+      168,
+      178,
+      182,
+      210,
+      188,
+      169,
+      175,
+      189,
+      259
+    ],
+    "duracaoNaturalS": 11.4
+  }
+}
