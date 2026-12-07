@@ -41,9 +41,6 @@ interface Amostra {
   rolagem: number
   /** Quem desce: o olho (A) ou o quadril da figura (B). */
   corpo: number
-  /** Altura das mãos (A: luvas; B: as duas mãos da figura não têm nome, fica a câmera). */
-  maoEsquerda: number
-  maoDireita: number
   fade: number
 }
 
@@ -53,8 +50,6 @@ function abrir(criar: CriarCena, reduzirMovimento: boolean) {
   const luz = cena.scene.getObjectByName('luz-do-alto')
   if (!luz) throw new Error('cena sem "luz-do-alto"')
   const quadril = cena.scene.getObjectByName('quadril')
-  const esquerda = cena.scene.getObjectByName('mao-esquerda')
-  const direita = cena.scene.getObjectByName('mao-direita')
   const direitaDaCamera = new THREE.Vector3()
   return {
     cena,
@@ -70,8 +65,6 @@ function abrir(criar: CriarCena, reduzirMovimento: boolean) {
         inclinacao: rotation.x,
         rolagem: Math.asin(direitaDaCamera.y),
         corpo: quadril ? quadril.position.y : position.y,
-        maoEsquerda: esquerda ? esquerda.position.y : NaN,
-        maoDireita: direita ? direita.position.y : NaN,
         fade,
       }
     },
@@ -131,20 +124,29 @@ describe('Escada enferrujada', () => {
     }
   })
 
-  it('A: mão, pé, mão: cada luva só se mexe na janela dela e desce um degrau por ciclo', () => {
-    const amostras = amostrar(criarA, false)
-    for (let i = 1; i < amostras.length; i++) {
-      const [a, b] = [amostras[i - 1], amostras[i]]
-      if (b.maoEsquerda !== a.maoEsquerda) expect(emAlgumaJanela(b.t, R.maoEsquerda) || emAlgumaJanela(a.t, R.maoEsquerda), `mão esquerda em ${b.t}`).toBe(true)
-      if (b.maoDireita !== a.maoDireita) expect(emAlgumaJanela(b.t, R.maoDireita) || emAlgumaJanela(a.t, R.maoDireita), `mão direita em ${b.t}`).toBe(true)
-    }
+  // Pedido do dono (07/12/2026, ao ver a A com luvas): "estilo resident evil nada de mãos". Só a câmera desce.
+  it('A: só a câmera desce: nenhuma malha de mão, luva ou braço, e nada na cena se mexe além da câmera', () => {
     const cena = abrir(criarA, false)
-    for (let k = 0; k <= R.degraus; k++) {
-      const a = cena.em(inicioDoDegrau(k))
-      // No começo de cada ciclo as duas luvas estão no mesmo degrau, 3 acima do pé.
-      expect(a.maoEsquerda).toBeCloseTo((3 - k) * R.espaco, 9)
-      expect(a.maoDireita).toBeCloseTo((3 - k) * R.espaco, 9)
+    const nomes: string[] = []
+    cena.cena.scene.traverse((o) => {
+      if (o.name) nomes.push(o.name)
+    })
+    expect(nomes.filter((n) => /m[aã]o|luva|bra[cç]o|manga|dedo|polegar|punho|cotovelo|ombro/i.test(n))).toEqual([])
+    /** As matrizes de todas as malhas da cena, na ordem da árvore. */
+    const malhasEm = (t: number) => {
+      cena.em(t)
+      const matrizes: number[][] = []
+      cena.cena.scene.traverse((o) => {
+        if (!(o as THREE.Mesh).isMesh) return
+        o.updateWorldMatrix(true, false)
+        matrizes.push([...o.matrixWorld.elements])
+      })
+      return matrizes
     }
+    const paradas = malhasEm(0)
+    expect(paradas.length).toBeGreaterThan(0)
+    // Nas janelas das mãos, do pé e no fundo: um braço ou uma luva que sobrasse se mexeria aqui.
+    for (const t of [1.0, 1.43, 1.9, 2.1, 5.3, 9.9]) expect(malhasEm(t), `malha mexeu em ${t} s`).toEqual(paradas)
     cena.fechar()
   })
 
@@ -175,18 +177,14 @@ describe('Escada enferrujada', () => {
     }
   })
 
-  it.each(VARIANTES)('%s: nada salta entre quadros: câmera, corpo, mãos, giro e cortina andam aos poucos', (_nome, criar) => {
+  it.each(VARIANTES)('%s: nada salta entre quadros: câmera, corpo, giro e cortina andam aos poucos', (_nome, criar) => {
     // A 0,01 s por amostra: 2 cm de câmera e de corpo (o pé desce 0,30 m em 0,48 s, pico ~1 m/s),
-    // 3 cm de mão (desce 0,30 m em ~0,17 s), 0,01 rad de giro e 1,5% de cortina.
+    // 0,01 rad de giro e 1,5% de cortina.
     const amostras = amostrar(criar, false)
     for (let i = 1; i < amostras.length; i++) {
       const [a, b] = [amostras[i - 1], amostras[i]]
       expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThan(0.02)
       expect(Math.abs(b.corpo - a.corpo)).toBeLessThan(0.02)
-      if (!Number.isNaN(a.maoEsquerda)) {
-        expect(Math.abs(b.maoEsquerda - a.maoEsquerda)).toBeLessThan(0.03)
-        expect(Math.abs(b.maoDireita - a.maoDireita)).toBeLessThan(0.03)
-      }
       expect(Math.abs(b.rolagem - a.rolagem)).toBeLessThan(0.01)
       expect(Math.abs(b.inclinacao - a.inclinacao)).toBeLessThan(0.01)
       expect(Math.abs(b.fade - a.fade)).toBeLessThan(0.015)

@@ -141,7 +141,7 @@ function desenharGrafico(dados) {
   g.fillText('Cena amostrada a cada 0,1 s sem renderizar. Faixa cinza: janela do pé (o corpo só desce nela). Tracejado: a bota pousa (1,66 + k·1,4 s).', L, 78)
   const paineis = [
     { titulo: 'Altura de quem desce (m)', min: -1.7, max: 1.6, passo: 0.5, series: [{ chave: 'olho', nome: 'A: olho', cor: '#257de0' }, { chave: 'quadril', nome: 'B: quadril', cor: '#f47230' }] },
-    { titulo: 'Luvas da primeira pessoa (m): mão, pé, mão', min: -1.4, max: 1.1, passo: 0.5, series: [{ chave: 'maoE', nome: 'mão esquerda', cor: '#00b894' }, { chave: 'maoD', nome: 'mão direita', cor: '#6a4ce2' }] },
+    { titulo: 'Câmera A, sem mãos na tela: procura do pé e tranco (graus, 0 = repouso)', min: -1, max: 2, passo: 0.5, series: [{ chave: 'cabeca', nome: 'cabeça baixa', cor: '#00b894' }, { chave: 'rolDeg', nome: 'inclinação lateral', cor: '#6a4ce2' }] },
     { titulo: 'Luz que chega (1 = início) e cortina (1 = preto)', min: 0, max: 1.05, passo: 0.25, series: [{ chave: 'luzA', nome: 'luz em A', cor: '#257de0' }, { chave: 'luzB', nome: 'luz em B', cor: '#f47230' }, { chave: 'fade', nome: 'cortina', cor: TINTA2, tracejado: true }] },
     { titulo: 'Som: envoltória RMS (dBFS, janelas de 50 ms)', min: -60, max: 0, passo: 20, series: [{ chave: 'db', nome: 'som', cor: TINTA, fonte: 'som' }] },
   ]
@@ -292,8 +292,9 @@ async function main() {
       const luzA = A.scene.getObjectByName('luz-do-alto').position
       const luzB = B.scene.getObjectByName('luz-do-alto').position
       const quadril = B.scene.getObjectByName('quadril')
-      const maoE = A.scene.getObjectByName('mao-esquerda')
-      const maoD = A.scene.getObjectByName('mao-direita')
+      A.atualizar(0)
+      /** A inclinação de repouso da câmera A (o 0 do gráfico). */
+      const base = A.camera.rotation.x
       const linhas = []
       for (let i = 0; i <= Math.round(fim * 100); i++) {
         const t = i / 100
@@ -301,7 +302,7 @@ async function main() {
         B.atualizar(t)
         const olho = A.camera.position.clone()
         const pelve = quadril.getWorldPosition(v())
-        linhas.push({ t, olho: olho.y, quadril: pelve.y, camB: B.camera.position.y, maoE: maoE.position.y, maoD: maoD.position.y, fade, dA: olho.distanceTo(luzA), dB: pelve.distanceTo(luzB), x: A.camera.position.x, rol: A.camera.rotation.z })
+        linhas.push({ t, olho: olho.y, quadril: pelve.y, camB: B.camera.position.y, cabeca: (-(A.camera.rotation.x - base) * 180) / Math.PI, rolDeg: (A.camera.rotation.z * 180) / Math.PI, fade, dA: olho.distanceTo(luzA), dB: pelve.distanceTo(luzB), x: A.camera.position.x, rol: A.camera.rotation.z })
       }
       A.descartar()
       B.descartar()

@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-07T22:03:25.786Z",
+  "geradoEm": "2026-12-07T22:21:32.099Z",
   "navegador": "msedge",
   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "movimento": {
@@ -42,7 +42,7 @@
       10.06
     ],
     "luzQueChegaNoFimDaParteVisivel": {
-      "a": 0.186,
+      "a": 0.191,
       "b": 0.274,
       "em": 10
     },
@@ -63,18 +63,27 @@
       "quadros": 696,
       "p50Ms": 16.7,
       "p95Ms": 16.8,
-      "maiorMs": 17,
+      "maiorMs": 16.9,
       "acimaDe33Ms": 0,
       "tarefasLongas": [],
       "tarefasDe200MsOuMais": 0
     },
     "B": {
-      "quadros": 695,
+      "quadros": 690,
       "p50Ms": 16.7,
       "p95Ms": 16.8,
-      "maiorMs": 66.7,
+      "maiorMs": 166.7,
       "acimaDe33Ms": 1,
-      "tarefasLongas": [],
+      "tarefasLongas": [
+        {
+          "inicio": 13616,
+          "duracao": 55
+        },
+        {
+          "inicio": 13671,
+          "duracao": 135
+        }
+      ],
       "tarefasDe200MsOuMais": 0
     }
   },

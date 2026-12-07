@@ -10,8 +10,10 @@ import { descartarCena, semente } from '../../transicoes/texturas'
  * descendo devagar ... em um ambiente totalmente preto"). Feita do zero.
  *
  * Duas variantes com a mesma escada, o mesmo ritmo e o mesmo som:
- *   - 'primeira-pessoa' (A, o padrão): a câmera olha a escada e desce degrau por
- *     degrau; as luvas agarram os degraus, que sobem na tela.
+ *   - 'primeira-pessoa' (A, o padrão): só a câmera desce, degrau por degrau,
+ *     olhando a escada, sem mão nem braço na tela, como nas transições do
+ *     Resident Evil ("nada de mãos", o dono em 07/12/2026). O corpo se sente no
+ *     tranco do pé e na inclinação para a mão que desce.
  *   - 'silhueta' (B): uma figura escura desce degrau por degrau e a câmera, de
  *     fora do poço, acompanha devagar.
  *
@@ -171,16 +173,46 @@ function fadeEm(t: number): number {
   return Math.max(1 - span(t, 0, FADE_ENTRADA), span(t, FADE_SAIDA_INICIO, FADE_SAIDA_FIM))
 }
 
-// Variante A: o olho, 1,34 m acima do pé de cima, 45 cm atrás dos degraus, olhando 38° para baixo.
+// Variante A: o olho, 1,34 m acima do pé de cima, 60 cm atrás dos degraus (longe o bastante para as
+// duas longarinas e uns cinco degraus caberem no quadro), olhando 38° para baixo.
 const OLHO = 1.34
-const Z_DO_OLHO = Z_ESCADA + 0.45
+const Z_DO_OLHO = Z_ESCADA + 0.6
 const INCLINACAO = -0.66
-/** O corpo pende para o lado da mão que desce. */
-const PENDER = 0.018
-const ROLAR = 0.014
-/** Olha mais para baixo enquanto o pé procura o degrau, e acena quando o peso assenta. */
-const PROCURA = 0.05
-const ACENO = 0.025
+/** O corpo pende de leve para o lado da mão que desce: sem mão na tela, é o que conta que ela desceu. */
+const PENDER = 0.012
+const ROLAR = 0.008
+/**
+ * Olha um pouco mais para baixo enquanto o pé procura o degrau e fica assim até
+ * a bota pousar; depois volta junto com o tranco (sem levantar a cabeça antes do impacto).
+ */
+const PROCURA = 0.022
+/** O tranco do pé no degrau: a cabeça cede (rad) logo que a bota pousa e volta devagar. */
+const TRANCO = 0.02
+const DURACAO_DO_TRANCO = 0.36
+/** Parte da descida que chega ao pouso ainda com velocidade e para seco (o resto assenta suave). */
+const PARADA_SECA = 0.3
+
+/**
+ * Quantos degraus o olho já desceu: o mesmo degrau por ciclo, só na janela do
+ * pé, mas a descida chega ao pouso ainda andando e para de uma vez. Nunca sobe.
+ */
+function degrausDoOlho(t: number, reduzir: boolean): number {
+  if (reduzir) return degrausDescidos(t, true)
+  const { k, s } = noDegrau(t)
+  if (k < 0) return 0
+  if (k >= DEGRAUS_DESCIDOS) return DEGRAUS_DESCIDOS
+  const u = span(s, PE[0], PE[1])
+  if (u >= 1) return k + 1
+  return k + (1 - PARADA_SECA) * easeInOutSine(u) + PARADA_SECA * (1 - Math.cos((u * Math.PI) / 2))
+}
+
+/** O tranco: chega em 60 ms e cede no resto; exatamente 0 fora. */
+function trancoEm(u: number): number {
+  const ataque = 0.06 / DURACAO_DO_TRANCO
+  if (u <= 0 || u >= 1) return 0
+  if (u < ataque) return Math.sin(((u / ataque) * Math.PI) / 2)
+  return 1 - easeInOutSine((u - ataque) / (1 - ataque))
+}
 
 interface Pose {
   x: number
@@ -192,19 +224,19 @@ interface Pose {
 
 /** A câmera da primeira pessoa: a altura só muda na janela do pé (nunca sobe); o resto é giro. */
 export function poseDaPrimeiraPessoa(t: number, reduzir: boolean): Pose {
-  const y = OLHO - ESPACO * degrausDescidos(t, reduzir)
+  const y = OLHO - ESPACO * degrausDoOlho(t, reduzir)
   if (reduzir) return { x: 0, y, z: Z_DO_OLHO, inclinacao: INCLINACAO, rolagem: 0 }
   const { k, s } = noDegrau(t)
   if (k < 0 || k >= DEGRAUS_DESCIDOS) return { x: 0, y, z: Z_DO_OLHO, inclinacao: INCLINACAO, rolagem: 0 }
   const esquerda = onda(span(s, MAO_ESQUERDA[0], MAO_ESQUERDA[1]))
   const direita = onda(span(s, MAO_DIREITA[0], MAO_DIREITA[1]))
-  const procura = onda(span(s, PE[0], PE[1]))
-  const aceno = onda(span(s, PE[1], PE[1] + 0.4))
+  const procura = s <= PE[1] ? easeInOutSine(span(s, PE[0], PE[0] + 0.24)) : 1 - easeInOutSine(span(s, PE[1], PE[1] + DURACAO_DO_TRANCO))
+  const tranco = trancoEm(span(s, PE[1], PE[1] + DURACAO_DO_TRANCO))
   return {
     x: PENDER * (direita - esquerda),
     y,
     z: Z_DO_OLHO,
-    inclinacao: INCLINACAO - PROCURA * procura - ACENO * aceno,
+    inclinacao: INCLINACAO - PROCURA * procura - TRANCO * tranco,
     rolagem: ROLAR * (esquerda - direita),
   }
 }
@@ -458,78 +490,7 @@ function articulacao(THREE: ThreeModule, raiz: Three.Vector3, ponta: Three.Vecto
 
 /** Materiais e geometrias que a escada e as duas variantes dividem. */
 interface Pecas {
-  matLuva: Three.MeshStandardMaterial
-  matManga: Three.MeshStandardMaterial
   matFigura: Three.MeshStandardMaterial
-}
-
-/** Raio do dedo dobrado em volta do degrau (do eixo do degrau ao meio do dedo). */
-const R_DEDO = RAIO_DO_DEGRAU + 0.0115
-const NO_DOS_DEDOS = (55 * Math.PI) / 180
-
-/**
- * Uma luva agarrando o degrau, no referencial do degrau (x ao longo dele, z
- * para quem olha). Quatro dedos dobrados por cima e por trás do ferro, o
- * polegar por baixo, o dorso virado para a câmera. `abrir(a)` solta a mão
- * (0 = fechada, 1 = aberta).
- */
-function criarLuva(THREE: ThreeModule, lado: Lado, mat: Three.Material) {
-  const grupo = new THREE.Group()
-  const polegarDoLado = lado === -1 ? 1 : -1
-  const noY = R_DEDO * Math.sin(NO_DOS_DEDOS)
-  const noZ = R_DEDO * Math.cos(NO_DOS_DEDOS)
-  const dedos = new THREE.Group()
-  dedos.position.set(0, noY, noZ)
-  // Indicador, médio, anelar, mínimo: o médio é o mais comprido, o mínimo o mais fino.
-  const dedosDaMao: [number, number, number][] = [
-    [0.031, 205, 0.0105],
-    [0.01, 220, 0.011],
-    [-0.011, 208, 0.0105],
-    [-0.03, 182, 0.0092],
-  ]
-  for (const [x, arco, tubo] of dedosDaMao) {
-    const geo = new THREE.TorusGeometry(R_DEDO, tubo, 6, 14, (arco * Math.PI) / 180)
-    geo.rotateZ(NO_DOS_DEDOS)
-    geo.rotateY(-Math.PI / 2)
-    geo.translate(x * polegarDoLado, -noY, -noZ)
-    const dedo = new THREE.Mesh(geo, mat)
-    dedo.castShadow = true
-    dedos.add(dedo)
-  }
-  grupo.add(dedos)
-  const baseDoPolegar = (15 * Math.PI) / 180
-  const polegar = new THREE.Group()
-  const pbY = R_DEDO * Math.sin(baseDoPolegar)
-  const pbZ = R_DEDO * Math.cos(baseDoPolegar)
-  polegar.position.set(0.046 * polegarDoLado, pbY, pbZ)
-  const geoPolegar = new THREE.TorusGeometry(R_DEDO, 0.0112, 6, 10, (115 * Math.PI) / 180)
-  geoPolegar.rotateZ(-(100 * Math.PI) / 180)
-  geoPolegar.rotateY(-Math.PI / 2)
-  geoPolegar.translate(0, -pbY, -pbZ)
-  const pecaPolegar = new THREE.Mesh(geoPolegar, mat)
-  pecaPolegar.castShadow = true
-  polegar.add(pecaPolegar)
-  grupo.add(polegar)
-  // Dorso: dos nós dos dedos até o pulso, que fica abaixo e à frente do degrau.
-  const pulso = new THREE.Vector3(0, -0.072, 0.066)
-  const no = new THREE.Vector3(0, noY + 0.004, noZ + 0.006)
-  // Um elipsoide (esfera de raio 0,5 esticada): dorso de mão, não caixa.
-  const dorso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), mat)
-  entre(dorso, no, pulso, new THREE.Vector3(0, 1, 0), new THREE.Vector3())
-  dorso.scale.set(0.082, dorso.scale.y + 0.02, 0.03)
-  dorso.castShadow = true
-  const palma = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), mat)
-  palma.position.set(0.03 * polegarDoLado, -0.04, 0.04)
-  palma.castShadow = true
-  grupo.add(dorso, palma)
-  return {
-    grupo,
-    pulso,
-    abrir(a: number) {
-      dedos.rotation.x = 1.25 * a
-      polegar.rotation.x = -0.7 * a
-    },
-  }
 }
 
 /**
@@ -541,7 +502,7 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
     const primeiraPessoa = variante === 'primeira-pessoa'
     const scene = new THREE.Scene()
     scene.fog = new THREE.FogExp2(0x000000, primeiraPessoa ? 0.55 : 0.2)
-    const camera = new THREE.PerspectiveCamera(primeiraPessoa ? 56 : 44, 1, 0.03, 30)
+    const camera = new THREE.PerspectiveCamera(primeiraPessoa ? 50 : 44, 1, 0.03, 30)
     scene.add(camera)
     const eixoY = new THREE.Vector3(0, 1, 0)
     const dir = new THREE.Vector3()
@@ -585,8 +546,6 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
     const matDegrau = new THREE.MeshStandardMaterial({ map: texDegrau, bumpMap: texDegrau, bumpScale: 0.6, roughness: 0.8, metalness: 0.3 })
     const matSuporte = new THREE.MeshStandardMaterial({ map: texLongarina, roughness: 0.9, metalness: 0.2, color: 0xb8b0a8 })
     const pecas: Pecas = {
-      matLuva: new THREE.MeshStandardMaterial({ color: 0x140c08, roughness: 0.55 }),
-      matManga: new THREE.MeshStandardMaterial({ color: 0x060708, roughness: 0.92 }),
       matFigura: new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.86 }),
     }
 
@@ -673,7 +632,7 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
     }
 
     // --- Quem desce ----------------------------------------------------------------
-    const atualizarQuemDesce = primeiraPessoa ? montarBracos(THREE, scene, camera, pecas, reduzirMovimento, eixoY, dir) : montarFigura(THREE, scene, camera, pecas, reduzirMovimento, eixoY, dir)
+    const atualizarQuemDesce = primeiraPessoa ? montarCamera(camera, reduzirMovimento) : montarFigura(THREE, scene, camera, pecas, reduzirMovimento, eixoY, dir)
 
     function atualizar(t: number) {
       atualizarQuemDesce(t)
@@ -682,7 +641,7 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
 
     function ajustarTela(aspecto: number) {
       camera.aspect = aspecto
-      camera.fov = primeiraPessoa ? (aspecto < 0.8 ? 72 : 56) : aspecto < 0.8 ? 62 : 44
+      camera.fov = primeiraPessoa ? (aspecto < 0.8 ? 68 : 50) : aspecto < 0.8 ? 62 : 44
       camera.updateProjectionMatrix()
     }
 
@@ -690,55 +649,16 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
   }
 }
 
-/** Variante A: a câmera é o olho; só os braços e as luvas aparecem. */
-function montarBracos(THREE: ThreeModule, scene: Three.Scene, camera: Three.PerspectiveCamera, pecas: Pecas, reduzir: boolean, eixoY: Three.Vector3, dir: Three.Vector3) {
-  const BRACO = 0.31
-  const ANTEBRACO = 0.3
-  const geoBraco = new THREE.CylinderGeometry(0.046, 0.05, 1, 10)
-  const geoAntebraco = new THREE.CylinderGeometry(0.042, 0.046, 1, 10)
-  const geoPunho = new THREE.CylinderGeometry(0.039, 0.041, 1, 10)
-  const geoCotovelo = new THREE.SphereGeometry(0.047, 10, 8)
-  const bracos = ([-1, 1] as const).map((lado) => {
-    const luva = criarLuva(THREE, lado, pecas.matLuva)
-    luva.grupo.name = lado === -1 ? 'mao-esquerda' : 'mao-direita'
-    const braco = new THREE.Mesh(geoBraco, pecas.matManga)
-    const antebraco = new THREE.Mesh(geoAntebraco, pecas.matManga)
-    const punho = new THREE.Mesh(geoPunho, pecas.matLuva)
-    const cotovelo = new THREE.Mesh(geoCotovelo, pecas.matManga)
-    for (const m of [braco, antebraco, punho, cotovelo]) m.castShadow = true
-    scene.add(luva.grupo, braco, antebraco, punho, cotovelo)
-    return { lado, luva, braco, antebraco, punho, cotovelo }
-  })
-  const ombro = new THREE.Vector3()
-  const pulso = new THREE.Vector3()
-  const cotovelo = new THREE.Vector3()
-  const fimDoPunho = new THREE.Vector3()
-  const polo = new THREE.Vector3()
-
+/**
+ * Variante A: a câmera é o olho e nada do corpo aparece (pedido do dono em
+ * 07/12/2026: "estilo resident evil nada de mãos"). O corpo só se sente no
+ * jeito da câmera: o tranco do pé no degrau e a inclinação para a mão que desce.
+ */
+function montarCamera(camera: Three.PerspectiveCamera, reduzir: boolean) {
   return (t: number) => {
     const pose = poseDaPrimeiraPessoa(t, reduzir)
     camera.position.set(pose.x, pose.y, pose.z)
     camera.rotation.set(pose.inclinacao, 0, pose.rolagem, 'YXZ')
-    for (const b of bracos) {
-      const { degrau, gesto } = mao(t, b.lado, reduzir)
-      // Solta (abre e afasta do degrau), desce, e fecha no de baixo.
-      const u = Math.max(0, gesto)
-      const aberta = gesto < 0 ? 0 : Math.min(easeInOutSine(span(u, 0, 0.26)), 1 - easeInOutSine(span(u, 0.78, 1)))
-      const afasta = gesto < 0 ? 0 : onda(span(u, 0.08, 0.94))
-      b.luva.grupo.position.set(b.lado * (0.125 + 0.014 * afasta), degrau * ESPACO + 0.012 * afasta, Z_ESCADA + 0.075 * afasta)
-      b.luva.grupo.rotation.set(-0.25 * afasta, b.lado * 0.12, -b.lado * 0.14)
-      b.luva.abrir(aberta)
-      b.luva.grupo.updateMatrixWorld()
-      pulso.copy(b.luva.pulso).applyMatrix4(b.luva.grupo.matrixWorld)
-      ombro.set(pose.x + b.lado * 0.2, pose.y - 0.24, pose.z + 0.06)
-      polo.set(b.lado, -0.8, 0.5)
-      articulacao(THREE, ombro, pulso, BRACO, ANTEBRACO, polo, cotovelo)
-      fimDoPunho.subVectors(cotovelo, pulso).setLength(0.075).add(pulso)
-      entre(b.braco, ombro, cotovelo, eixoY, dir)
-      entre(b.antebraco, cotovelo, fimDoPunho, eixoY, dir)
-      entre(b.punho, fimDoPunho, pulso, eixoY, dir)
-      b.cotovelo.position.copy(cotovelo)
-    }
   }
 }
 
