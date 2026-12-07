@@ -430,3 +430,45 @@ O que sobra da E10, com dono e motivo:
 - `client/e2e/task-jornada-dado-na-sala.spec.ts` continua vermelho no preparo, antes de qualquer passo do dado. Os nomes 'Abrir sala' e 'Código da sala' são velhos, e cada teste gasta ~2 min até o timeout. Não editei a jornada de 03/10. Dono: o Claude, na fila. O conserto é trocar o preparo pelos ajudantes do `lanDeMentira`. O que ela cobria do dado está na jornada dos dados 3D.
 - `client/e2e/task-sons-do-mestre.spec.ts`: 2 de 4 vermelhos, por um erro de página "Cannot read properties of undefined (reading 'unregisterListener')", que vem do `@tauri-apps/api/event` no navegador. O mesmo erro aparece no app de antes da fila (`tmp/dados-3d/provas/E10-sons-do-mestre-antes-da-fila.log`), então não é desta frente. A conta dos sons (um 'dado' por rolagem) passou. Dono: o Claude, na fila.
 - Os prints da E6 (em `tmp/`) mostram a caixa no lugar antigo. O lugar novo está no E10-01 (fora da batalha) e no E10-04 (em batalha). Não precisam ser refeitos: não são prova versionada, e a posição nova já tem os dois prints.
+
+## Fechamento da fila (07/12)
+
+Um escritor só, sem build e sem publicação. Logs em `tmp/dados-3d/`.
+
+**tsc** (com a trava, NODE_OPTIONS=6656, 12,8 GB livres, nenhum outro tsc), 18:24 a 18:27: `rtk proxy npx tsc --noEmit -p .`, `-p ../lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json` deram saída vazia e EXIT 0 (`fechamento-tsc.log`). Depois do conserto do teste abaixo, o `-p .` rodou de novo, com a trava, das 20:31 às 20:34: saída vazia, EXIT 0 (`fechamento-tsc-2.log`).
+
+**Suíte inteira do vitest, uma vez** (`--maxWorkers=2`, 18:27 a 20:13, 105,8 min; `vitest.log` e `vitest.json`): 2.578 arquivos, 22.956 testes, 22.936 passaram, 18 pulados e 2 vermelhos.
+- `src/net/protocol.dados.test.ts`, "pedido torto recusa a mensagem inteira": **era desta fila**. O teste de 24/09 usava `sides: 100` como pedido torto, e a E6 pôs o d100 na sala (pedido do dono). A E6 não tinha rodado esse arquivo. Conserto (c514acfb8): o pedido torto passou a ser `sides: 7`, e um caso novo diz que o 2d100 passa. O caso novo foi visto vermelho com o `DICE_SIDES` de antes da E6 (troca de 1 minuto, desfeita; `git diff` do `dice.ts` vazio): `vermelhos/Fechamento-protocolDados-d100.log`. O vermelho da suíte está em `vermelhos/Fechamento-protocolDados-suite.log`. Depois, verde: `protocol.dados.test.ts` e `dice.test.ts`, 18 de 18.
+- `src/texturas/meioTermo/moveis/moveisMt3.test.ts`, "tapete azul a 3x em até 100 ms": **de fora**. É teto de tempo (113,9 ms com a suíte carregando a máquina), em texturas, que a fila não tocou. Sozinho, 2 vezes: 138 de 138 passaram, verde (`fechamento-moveisMt3-sozinho.log`).
+
+**E2e** (Edge, Vite de dev sem HMR na porta 1706, `--workers=1`, `--trace=off`, reporter de linha):
+- 1ª corrida, 20:21 a 20:24 (`fechamento-e2e.log`): 7 passaram e 3 caíram. (a) O passo (5) da jornada caiu no PREPARO: o `mestreAbreAMesa` (`e2e/helpers/lanDeMentira.ts:165`) esperou 15 s pelo botão 'Carregar Mapa existente' antes de qualquer passo do dado. É a mesma queda que a E10 viu uma vez no (4b). Sozinho, 3 vezes seguidas, passou 3 de 3 (`fechamento-e2e-passo5.log`). (b) `task-sons-do-mestre`: 2 de 4, o vermelho conhecido (ver abaixo).
+- 2ª corrida, 20:27 a 20:31 (`fechamento-e2e-2.log`): **as 6 da jornada dos dados 3D** ((1)(2), (3), (4), (4b) e (5)), `lab-l3-devolve` 2 de 2 e `tela-l7g-mesa-age-fora-da-vez` passaram: 8 verdes. O `task-jornada-dado-na-sala` (caso 2, o do painel Dados) caiu no preparo esperando o botão 'Abrir sala'.
+- Os 2 PNGs do L3 que a 1ª corrida reescreveu voltaram ao HEAD. O Vite caiu, a porta 1706 está livre, o `.vite-1706` foi apagado e não sobrou nenhum Edge do Playwright.
+
+**Os dois e2e de dado que seguem vermelhos não são desta fila e não foram editados:**
+- `task-jornada-dado-na-sala.spec.ts`: é jornada SELADA por hash (`scripts/portao-selo.json`). O caso 1 já está em `e2e/vermelhas-conhecidas.json` desde 24/10. A causa é o commit cd305cdcb (12/11), que trocou 'Abrir sala' por 'Abrir mesa online' e 'Código da sala' por 'Código da mesa online' sem mexer nesta jornada. Os 6 casos caem no preparo (linha 288), antes do dado. O que ela cobria do dado está na jornada dos dados 3D: os 7 dados com a face igual à lista, o d100 em dois d10 e a caixa fora do painel e da lista.
+- `task-sons-do-mestre.spec.ts`, os casos das linhas 353 e 394: o erro de página "Cannot read properties of undefined (reading 'unregisterListener')". O Tauri de mentira da própria spec (linha 187) só põe o `__TAURI_INTERNALS__`, sem o `__TAURI_EVENT_PLUGIN_INTERNALS__` que o `@tauri-apps/api/event` usa para desligar um ouvinte. O `lanDeMentira.ts:72` já põe os dois. O mesmo erro aparece no app de antes da fila (E10). A conta de um 'dado' por rolagem passa.
+
+**Guarda e regras**: `git diff 9c8a599fa..HEAD` do `lutaAutomatica.igual.test.ts` deu 0 linhas, e `rg "dados3d|estiloDoDado|DesempateDoMestre"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem deu vazio. Nenhum dos 11 commits da fila (9d1b19f0b a c514acfb8) tocou `mecanica/modelo.ts`, `treino/luta.ts`, lobby/nuvem, Dragon Ball, `net/protocol.ts` ou `stores/batalha/ordem.ts`. `VERSAO_DO_MOTOR_DA_LUTA` segue 4. **`VERSAO_DA_MECANICA` está em 16**, mas quem subiu foi o f4fdd2016 (07/12 17:20, outra frente: a condição do gatilho "até ser gasta"), não esta fila. Quem publica deve saber que a 0.6.27/0.6.28 leva a mecânica 16 por causa dessa outra frente.
+
+**Diagrama**: nota curta no `docs/diagrams/batalha-turnos.html` e na linha dele no `docs/diagrams/INDEX.md`. O efeito 'teste' entrou no fluxo da batalha, o leitor da LAN ficou tolerante e a tela ganhou a mesa 3D.
+
+**Conferência item por item contra o pedido literal.** Feita pelo Claude escritor. Não é o auditor independente: esta etapa não podia criar agentes.
+
+| Pedido | Estado | Prova |
+|---|---|---|
+| "vai manter o da reação" | feito | jornada (1)(2): a reação no hexágono `.bt-dado` "15 · Esquivou", sem mesa 3D; print E10-03 |
+| D4, D6, D8, D10, D12, D20 em 3D | feito | jornada (1)(2): 1 de cada na sala, `data-leitura` igual ao número da lista |
+| D100 em 3D | feito | jornada (1)(2) e (3): dois d10 (dezena e unidade) que somam o total; folha E10-folha-1d100 |
+| "qualquer outro dado vai ser esses" | feito, com 1 lacuna | rolador livre da sala (E6), os testes contra CD da batalha nas 10 origens (E2, E3, E4) e o desempate no mestre (E9). Lacuna: o desempate de iniciativa da ARENA (`arenaStore.ts:585`) ainda mostra só o número na carta (ver sobras). Fora por ordem do dono: Dragon Ball. Fica por ser reação: o d20 do Testar técnica (E11) |
+| "pode aplicar no programa" | feito na main, não publicado | regra (6) da fila: publicar é com quem publica |
+| Bug: o teste contra CD dizia "Esquivou" | feito | vermelho no app de antes da fila (`vermelhos/E10-jornada-marca-antes-da-fila.log`); verde em (1)(2) e (4b): "Marcado" |
+
+O que sobra da fila inteira, com dono e motivo (junta as sobras das etapas que continuam abertas):
+1. **Auditor independente** (verificador-realidade) contra o pedido literal, antes de publicar. Dono: o orquestrador. Motivo: as etapas não podiam criar agentes.
+2. **Desempate de iniciativa da Arena em 3D**. Decisão do Claude no fechamento: o pedido literal ("qualquer outro dado") pede, então entra na fila como pendente, não como "o dono decide". Dono: o Claude, na fila. Motivo: precisa de montagem e posição próprias na Arena, com jornada, e não cabia no fechamento. Até lá, a nota da versão não deve dizer "todos os dados".
+3. **A queda no preparo do `mestreAbreAMesa`** (15 s por 'Carregar Mapa existente'), 1 vez no (4b) na E10 e 1 vez no (5) agora, sempre antes do dado. Dono: o Claude, na fila. Motivo: o ajudante é compartilhado por todas as jornadas da LAN de mentira, e não editei ajudante de jornada no fechamento. O próximo passo é guardar o print da página do mestre na queda, porque hoje só sai o `error-context.md`, sem print.
+4. **`task-jornada-dado-na-sala`** (selada) **e `task-sons-do-mestre`**: vermelhos de fora, com a causa acima. Dono: o Claude, na fila. O conserto da 1ª é refazer a jornada com o preparo do `lanDeMentira` e selar de novo; o da 2ª é pôr o `__TAURI_EVENT_PLUGIN_INTERNALS__` no Tauri de mentira da spec. As duas são jornadas, e jornada não se edita no fechamento.
+5. Seguem abertas, como estão nas seções acima: o lote com vários testes numa mesa e a origem 'selo' no app (E3/E10); o 'teste' no mapa do mestre, no jogador da LAN e no site no navegador, a Ana trocando o estilo, o botão do `PainelDaBatalha` e o Ordenar com desempate (E7/E9/E10); o Bahnschrift fora do Windows (E1/E10); duas abas que não se avisam do estilo (E7); o desempate e a rolagem livre no mesmo segundo (E9); a caixa do mestre no meio de baixo do mapa fora de batalha (E6); e o "Iniciar com 2" que passa de 200 ms sem dado (E9, linha de otimização). Dono: o Claude, na fila.
+6. **Para quem publica**: nas notas da versão, "jogador: recarregue a página" (E0, E2); publicar o Pages antes do Worker/DO; conferir se é 0.6.27 ou 0.6.28; a mecânica vai em 16 por causa do f4fdd2016.
