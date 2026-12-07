@@ -107,6 +107,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Etapa | O que faz | Estado |
 |---|---|---|
 | Rodada 3 | (1) Marca "até ser usada"; (2) o alvo reage ao Atacar sem dano (peça do ataque do item); (3) jornada M1 (b) | feito (06/12): (1) `8fe2421cb`: opção `ateUsada` na peça Marca (só com o "some"; os turnos ficam guardados e não contam), motor (`marcaDaPeca` em `mecanica/leitura.ts`: a marca nasce sem turnos), frase ("até ser usada"), caixa "Dura até ser usada (sem prazo de turnos)" em `PecaMarca.tsx`, versão 15, `COBERTURA_DA_MARCA_ATE_USADA`; 2 testes do repo vistos vermelhos (`pecasDaMigracao.r3`, `roboDaMigracao.r3`); a carta do Olhar remontada pelo Salvar do editor e provada contra o `rpg.json` de antes da gravação da rodada 2: 8 de 8 cenários IGUAL, sem ajuste (eram 2 DIFERENTES); (2) `c625e4d80`: campo `reageSemDano` no ataque do item (o Atacar de dano 0 deixa o alvo reagir: a esquiva evita o "Ao acertar", `reageSemDanoNoAtacar` em `lib/batalha/golpe.ts`), leitura, ficha da batalha, caixa no editor do item, frase no "O que acontece", linha no `COBERTURA_DO_ATAQUE_DO_ITEM`; 3 testes do repo vistos vermelhos (2 na loja, 1 no robô); o item do Boomerang refeito pelo Salvar do editor de itens e provado: IGUAL ao que o cartão manda nos 3 cenários (não reage, esquiva, toma); (3) a jornada M1 (b) com uma ficha inventada que já leva o selo de nome longo das fichas (o seletor do editor não lista as condições das fichas); jornadas e tsc no §8. NADA gravado no `rpg.json` nem no Acervo (espera o dono). Detalhe fora do git: `tmp/migracao-habilidades/diferencas.md` (seção da rodada 3), `cartas/`, `itens/`, `provas/`, `vermelhos/rodada3-*.log` |
+| Gravar (rodada 3) | gravação final: as 2 cartas com a Marca "até ser usada" no `rpg.json`; o Boomerang e as 6 armas com "Soma no ataque = Força" (resposta do dono de 06/12, ~21h10) no Acervo e na `regra` das vagas, com backup e o app fechado; aviso para a nuvem | feito (06/12, ~23h47), com o app fechado (0 processos): a 2ª carta (a técnica que marca ao acertar, da mesma ficha) remontada pelo Salvar do editor com `ateUsada` e provada antes de gravar: 9 de 9 cenários IGUAL, sem ajuste (na rodada 1 eram 1 ajuste e 1 cenário de propósito); a mecânica muda em 2 folhas (versão e `ateUsada`). Gravadas 2 de 2 cartas e 7 de 7 itens (1 + 6), mais a `regra` de 7 vagas; 0 deixados por estado mudado (as 2 cartas eram as que a rodada 2 deixou gravadas; os itens eram o `antes` preparado, e 1 deles o `depois` da rodada 2 com o mesmo `antes`); backups do `rpg.json` e do `itens.json` (sufixo `antes-migracao-habilidades-3-20261206`) com tamanho e hash iguais; o arquivo novo sai do cru de agora com 9 trocas (2 cartas, 7 vagas) e o app o lê igual ao modelo; conferência lendo de volta pelo app: 2 cartas com peças e iguais às montadas, 17 de 20 fichas e o resto do arquivo (`fichasNoAcervo` incluso) iguais ao backup byte a byte, as outras 39 de `cartas/` montadas e iguais, o Acervo igual ao de antes com só os 7 itens trocados (byte a byte o que o app grava); levantamento: 58 de 58 técnicas com mecânica; a abertura do app faz sobre o gravado o mesmo que antes (nada); provador de novo lendo do gravado: 2 de 2 provas byte a byte iguais às de antes de gravar, o Boomerang IGUAL ao cartão nos 3 cenários, o Atacar das 10 armas 10 de 10 (as 6 com Força: cartão da aba Armas = item gravado; as 4 outras iguais ao backup); scripts em `tmp/` com tsc exit 0; aviso da nuvem pronto em `tmp/migracao-habilidades/mudadas-novo-3.json` (9 fichas: as 9 do aviso ainda não lido, com a ficha de antes byte a byte, 3 delas também com esta gravação; ops aceitas nas 9), a cópia para a pasta da nuvem fica com o Claude principal (§8). Detalhe fora do git: `provas/depois-de-gravar-3.txt`, `gravar-3-relatorio.txt` |
 
 ## 6. Peças novas
 
@@ -289,21 +290,22 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Gravar, com o app fechado.
 - Arma de dano 0 com "Ao acertar" (o Boomerang): FEITO na rodada 3 (`c625e4d80`): a caixa "O alvo reage mesmo sem dano"
   (`reageSemDano`) no ataque do item; o item refeito e provado em `tmp/migracao-habilidades/itens/` e `provas/` (IGUAL ao
-  cartão nos 3 cenários). Falta GRAVAR no Acervo e na `regra` das vagas, com o app fechado e o aviso da nuvem, pelos passos de
-  `itens/NUVEM.md` (dono: Claude principal, quando o dono responder as 2 perguntas). Era: o alvo não reage (golpe sem dano =
-  sem reação), então o Atordoado pega em todo acerto; o cartão de antes deixava o alvo rolar o d20.
+  cartão nos 3 cenários). GRAVADO na gravação final da rodada 3 (06/12): no Acervo e na `regra` da vaga, com o app fechado;
+  o aviso da nuvem está pronto em `tmp/` e a cópia para a pasta da nuvem fica com o Claude principal (passos de
+  `itens/NUVEM.md`). Era: o alvo não reage (golpe sem dano = sem reação), então o Atordoado pega em todo acerto; o cartão de
+  antes deixava o alvo rolar o d20.
 - Marca da passiva do Olhar artístico: FEITO na rodada 3 (`8fe2421cb`): a opção "Dura até ser usada" da peça Marca; a carta
-  remontada e provada (8 de 8 IGUAL) em `tmp/migracao-habilidades/cartas/`. Falta GRAVAR no `rpg.json` (o gravado hoje é o da
-  rodada 2, com prazo de turnos), com o app fechado e o aviso da nuvem (dono: Claude principal, junto com o Boomerang). A outra carta
-  com a mesma diferença do prazo (a técnica que marca ao acertar, da mesma ficha; linha 65 de `diferencas.md`) foi montada e
-  gravada na rodada 1 com prazo de turnos e não foi remontada (fora do pedido da rodada 3; dono: Claude principal, na mesma gravação).
+  remontada e provada (8 de 8 IGUAL). A outra carta com a mesma diferença do prazo (a técnica que marca ao acertar, da mesma
+  ficha; linha 65 de `diferencas.md`) remontada com a mesma opção na gravação final (9 de 9 IGUAL). As 2 GRAVADAS no
+  `rpg.json` na gravação final da rodada 3 (06/12), com o app fechado; aviso da nuvem como no item acima.
 - Seletor de condição do editor da técnica: lista as de fábrica e as criadas (até 20 letras), NÃO as das fichas; então a
   condição das fichas de nome acima do teto do selo (M1 (b)) só chega pela carta montada (ou migrada), e o Salvar a aceita.
   Pôr uma dessas por clique numa técnica nova pede listar as das fichas no seletor do editor (mudança de tela fora da
   migração; dono: Claude, se o dono pedir; achado da jornada M1 (b) na rodada 3).
 - Armas com "Soma no ataque: Nada" no item (6 de 10, de 2 fichas): o cartão da aba Armas, sem atributo, era lido como Força
-  + dano; o item dá só o dano. Não gravo sem o dono, porque muda o que a mesa joga hoje (como o limite de 1 alvo); os itens
-  com Força estão preparados e provados em `tmp/migracao-habilidades/itens/pendente-do-dono/` (dono: o dono da mesa decide).
+  + dano; o item dá só o dano. O dono decidiu em 06/12 (~21h10): "Por Força". GRAVADOS na gravação final da rodada 3 (06/12):
+  os 6 itens de `tmp/migracao-habilidades/itens/pendente-do-dono/` no Acervo e na `regra` das 6 vagas, com o app fechado;
+  o Atacar lido do gravado dá o mesmo que o cartão da aba Armas nas 6; aviso da nuvem como no item do Boomerang.
 - Jornada da etapa Armas (`e2e/migracao-armas-editor-do-item.spec.ts`): FEITA no Fechamento da rodada 2 (06/12): vista
   vermelha com o `ItemDoCatalogoDialog.tsx` de antes de `ec8a4c2a5` (`tmp/migracao-habilidades/vermelhos/fechamento2-jornada-armas.log`)
   e verde depois do conserto do ciclo de import (`f5e0962d3`); print `armas-01`.
