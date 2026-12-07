@@ -1,0 +1,178 @@
+{
+  "navegador": "msedge",
+  "quando": "2026-12-07T13:45:39.688Z",
+  "propriedades": {
+    "lances": 240,
+    "duracao": {
+      "min": 1.367046371647687,
+      "max": 1.5331958493220736
+    },
+    "maiorPassoDePosicao": 0.11101920869625521,
+    "maiorPassoDeAngulo": 8.367229508364199,
+    "menorFolgaDaMesa": 0,
+    "maiorVelocidadeNoFim": 3.872682981400419,
+    "piorNumeroEmPe": 0.9934901884841347,
+    "picos": [
+      2.28473575124507,
+      0.46213379506125507,
+      0.09349821955810607
+    ],
+    "retomadas": [
+      {
+        "em": 0.12,
+        "salto": 2.220446049250313e-15,
+        "giro": 0,
+        "faceNoFim": 4
+      },
+      {
+        "em": 0.45,
+        "salto": 4.440892098500626e-16,
+        "giro": 0.0000029575586669421963,
+        "faceNoFim": 4
+      },
+      {
+        "em": 0.9,
+        "salto": 1.1102230246251565e-16,
+        "giro": 0,
+        "faceNoFim": 4
+      },
+      {
+        "em": 1.531,
+        "salto": 3.3306690738754696e-16,
+        "giro": 0,
+        "faceNoFim": 4
+      }
+    ],
+    "reduzido": {
+      "duracao": 0.2,
+      "parado": true
+    },
+    "falhas": []
+  },
+  "movimento": {
+    "duracao_s": 1.531,
+    "marcos": {
+      "pousos": [
+        0.306,
+        0.563,
+        0.679,
+        0.731
+      ],
+      "assenta": 1.211,
+      "resultado_aparece": 1.251,
+      "parado": 1.531
+    },
+    "face_de_cima_no_fim": 15,
+    "parado_depois_do_fim": true
+  },
+  "desempenho": {
+    "rolagens": 11,
+    "quadros": 1835,
+    "quadro_p50_ms": 8.3,
+    "quadro_p95_ms": 8.5,
+    "quadro_max_ms": 9,
+    "tarefas_longas_50ms": 0,
+    "tarefas_longas_200ms": 0,
+    "maior_tarefa_longa_ms": 0,
+    "clique_ate_assentar_ms": [
+      1557,
+      1388,
+      1430,
+      1388,
+      1403,
+      1404,
+      1428,
+      1390,
+      1388
+    ],
+    "face_igual_ao_d20": true,
+    "palavras": [
+      "Marcado",
+      "Falhou"
+    ],
+    "pular_aos_400ms": {
+      "ms": 616,
+      "face_igual_ao_d20": true
+    },
+    "interromper_aos_500ms": {
+      "ms": 1958,
+      "face_igual_ao_d20": true
+    },
+    "reduzido": {
+      "ms": 232,
+      "face_igual_ao_d20": true
+    }
+  },
+  "prints": [
+    {
+      "arquivo": "print-1-antes-de-rolar.png"
+    },
+    {
+      "arquivo": "print-2-a-15-marcado.png",
+      "estado": {
+        "fase": "pronto",
+        "assentado": true,
+        "variacao": "A",
+        "exemplo": "marcar",
+        "rolagem": {
+          "d20": 15,
+          "total": 18,
+          "passa": true
+        },
+        "faceDeCima": 15,
+        "palavra": "Marcado",
+        "hoje": "Esquivou",
+        "duracao": 1.5308079320721109
+      }
+    },
+    {
+      "arquivo": "print-3-b-20-natural.png",
+      "estado": {
+        "fase": "pronto",
+        "assentado": true,
+        "variacao": "B",
+        "exemplo": "puxao",
+        "rolagem": {
+          "d20": 20,
+          "total": 22,
+          "passa": true
+        },
+        "faceDeCima": 20,
+        "palavra": "Resistiu",
+        "hoje": "Contra-ataque!",
+        "duracao": 1.3990255763562496
+      }
+    },
+    {
+      "arquivo": "print-4-c-1-natural.png",
+      "estado": {
+        "fase": "pronto",
+        "assentado": true,
+        "variacao": "C",
+        "exemplo": "campo",
+        "rolagem": {
+          "d20": 1,
+          "total": 0,
+          "passa": false
+        },
+        "faceDeCima": 1,
+        "palavra": "Não resistiu",
+        "hoje": "Falha crítica · ×1,5",
+        "duracao": 1.4363105992315943
+      }
+    }
+  ],
+  "erros_no_console": [],
+  "veredito": {
+    "face_de_cima_sempre_a_sorteada": true,
+    "dado_para": true,
+    "duracao_entre_1_2_e_1_8_s": true,
+    "sem_salto": true,
+    "nao_atravessa_a_mesa": true,
+    "numero_em_pe": true,
+    "retomada_sem_salto": true,
+    "reduzido_sem_giro": true,
+    "nenhuma_tarefa_longa_de_200ms": true,
+    "sem_erro_no_console": true
+  }
+}
