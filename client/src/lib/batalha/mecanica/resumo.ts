@@ -1,3 +1,4 @@
+import { CHAVE_DO_ALCANCE_DA_FORMA, CHAVE_DO_DANO_DA_FORMA } from '../../ajusteDaFicha'
 import type { Personagem } from '../../personagem'
 import { nomeDaAura } from '../../auras'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
@@ -892,6 +893,12 @@ function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): strin
   return `${resposta.nome} ${muda.length === 0 ? 'não muda nada' : muda.join(', ')}`
 }
 
+/** Item 35: onde o Dano e o Alcance da forma valem (D35-3: o item de uso fica de fora do Alcance). */
+const ONDE_O_MOD_DA_FORMA_VALE: ReadonlyMap<string, string> = new Map([
+  [CHAVE_DO_DANO_DA_FORMA, ' nos golpes'],
+  [CHAVE_DO_ALCANCE_DA_FORMA, ' nas armas e técnicas'],
+])
+
 function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const usos = mecanica.limite.usosPorBatalha
   // A marca e a fadiga como a forma as põe (`linhaDasPecas`: a marca da peça Marca de partida ou a do `marcaComo`, a `fadigaCond`).
@@ -901,7 +908,8 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.dura === 0 ? 'fica até desligar' : `dura ${turnosNaFrase(peca.dura)}`,
     peca.acoes === 0 ? '' : `ataca ${peca.acoes + 1} vezes em cada vez`,
     // M1 (D2): o "multiplica" diz "x1,2 de Agilidade".
-    peca.mods.map((mod) => `${mod.modo === 'multiplica' ? `x${(mod.valor / 100).toLocaleString('pt-BR')}` : comSinal(mod.valor)} de ${nomeDoAtributoNaFrase(mod.atributo, ficha)}`).join(', '),
+    // Item 35: o Dano e o Alcance dizem onde valem ("+20 de Dano nos golpes", "+2 de Alcance nas armas e técnicas").
+    peca.mods.map((mod) => `${mod.modo === 'multiplica' ? `x${(mod.valor / 100).toLocaleString('pt-BR')}` : comSinal(mod.valor)} de ${nomeDoAtributoNaFrase(mod.atributo, ficha)}${ONDE_O_MOD_DA_FORMA_VALE.get(mod.atributo) ?? ''}`).join(', '),
     peca.danoRecebido === 0 ? '' : `leva ${Math.abs(peca.danoRecebido)}% ${peca.danoRecebido < 0 ? 'menos' : 'mais'} de dano`,
     peca.deslocamento === 0 ? '' : `anda ${comSinal(peca.deslocamento)} casas${peca.deslocamentoMax > 0 ? ` (no máximo ${peca.deslocamentoMax})` : ''}`,
     mecanica.limite.overload === true && peca.naoErra ? 'os golpes também não erram' : '',

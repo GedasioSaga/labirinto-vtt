@@ -68,8 +68,9 @@ function opcoesDoMuda(peca: Peca): string[][] {
 }
 
 describe('Rodada 2, pendência 33: a linha "Muda" da forma só oferece o que o motor aplica', () => {
-  it('sem Escudo, CA, Dano e Alcance (o cartão não os aplica; o Escudo da forma tem a linha dele); a linha gravada com CA continua com o nome', () => {
+  // Item 35 (07/12): Dano e Alcance voltaram à lista (o motor os aplica no golpe); a CA ficou fora por ordem do dono.
+  it('sem Escudo e CA (o cartão não os aplica; o Escudo da forma tem a linha dele); a linha gravada com CA continua com o nome', () => {
     const [novas = [], antiga = []] = opcoesDoMuda({ ...PECA_DE_PARTIDA.transformacao, mods: [{ atributo: 'forca', valor: 10 }, { atributo: 'ca', valor: 2 }] })
-    expect([novas.filter((texto) => ['Escudo', 'CA', 'Dano', 'Alcance'].includes(texto)), ['SP', 'Vida', 'Velocidade'].every((texto) => novas.includes(texto)), antiga.includes('CA')]).toEqual([[], true, true])
+    expect([novas.filter((texto) => ['Escudo', 'CA'].includes(texto)), ['SP', 'Vida', 'Velocidade', 'Dano', 'Alcance'].every((texto) => novas.includes(texto)), antiga.includes('CA')]).toEqual([[], true, true])
   })
 })

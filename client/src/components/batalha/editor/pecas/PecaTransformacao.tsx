@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { AURAS, type TipoDeAura } from '../../../../lib/auras'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
+import { CHAVE_DO_ALCANCE_DA_FORMA, CHAVE_DO_DANO_DA_FORMA } from '../../../../lib/ajusteDaFicha'
 import { ATRIBUTO_DA_VELOCIDADE, CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type LigaSozinha, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type QuandoOGatilhoDispara, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
 import { fraseDoCustoEDaAcao, frasesDosOutrosCustos } from '../../../../lib/batalha/mecanica/resumo'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
@@ -51,10 +52,19 @@ function modComOModo(mod: ModDaForma, modo: 'soma' | 'multiplica', sinal: 1 | -1
 
 /**
  * Rodada 2 (pendência 33): o que a linha "Muda" da forma aplica de verdade no cartão (`atributoComposto` e `maximoComposto`):
- * os 8 atributos, a Velocidade (a Agilidade), o SP e a Vida. Escudo (a forma tem a linha dela), CA, Dano e Alcance o
- * cartão não aplica: saíram da lista; a linha já gravada com um deles continua com o nome, para trocar ou tirar.
+ * os 8 atributos, a Velocidade (a Agilidade), o SP e a Vida. Escudo (a forma tem a linha dela) e CA o cartão não aplica:
+ * saíram da lista; a linha já gravada com um deles continua com o nome, para trocar ou tirar. Item 35 (07/12): Dano e
+ * Alcance voltam, aplicados no golpe (`partesDoDanoDaForma`, `alcanceDaForma`); a CA ficou fora por ordem do dono.
  */
-const STATUS_DA_FORMA = new Set<string>([...ATRIBUTOS_DAS_PECAS.map((opcao) => opcao.valor), ATRIBUTO_DA_VELOCIDADE, 'sp', 'vida'])
+const STATUS_DA_FORMA = new Set<string>([...ATRIBUTOS_DAS_PECAS.map((opcao) => opcao.valor), ATRIBUTO_DA_VELOCIDADE, 'sp', 'vida', CHAVE_DO_DANO_DA_FORMA, CHAVE_DO_ALCANCE_DA_FORMA])
+
+/** Item 35 (D35-4): o Alcance só soma; o "multiplica" fica no atributo, no recurso e no Dano. */
+const SO_SOMA = new Set<string>([CHAVE_DO_ALCANCE_DA_FORMA])
+
+/** A linha com o atributo trocado; para um que só soma, o "multiplica" volta a "soma" (o número de partida). */
+function modComOAtributo(mod: ModDaForma, atributo: string, sinal: 1 | -1): ModDaForma {
+  return SO_SOMA.has(atributo) && mod.modo === 'multiplica' ? modComOModo({ ...mod, atributo }, 'soma', sinal) : { ...mod, atributo }
+}
 
 function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { rotulo: string; mods: readonly ModDaForma[]; sinal: 1 | -1; aoMudar: (mods: ModDaForma[]) => void; comMultiplica?: boolean }) {
   const livre = STATUS_DAS_PECAS.find((opcao) => STATUS_DA_FORMA.has(opcao.valor) && !mods.some((mod) => mod.atributo === opcao.valor))
@@ -71,9 +81,10 @@ function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { 
                 valor={mod.atributo}
                 // O mesmo atributo duas vezes o leitor recusa: os já usados (menos o desta linha) saem da lista.
                 opcoes={STATUS_DAS_PECAS.filter((opcao) => opcao.valor === mod.atributo || (STATUS_DA_FORMA.has(opcao.valor) && !mods.some((outro) => outro.atributo === opcao.valor)))}
-                onChange={(atributo) => aoMudar(trocado(mods, indice, { ...mod, atributo }))}
+                onChange={(atributo) => aoMudar(trocado(mods, indice, modComOAtributo(mod, atributo, sinal)))}
               />
-              {comMultiplica && (
+              {/* O "multiplica" já gravado no Alcance mostra a escolha, para voltar a "soma". */}
+              {comMultiplica && (!SO_SOMA.has(mod.atributo) || mod.modo === 'multiplica') && (
                 <Escolher rotulo={`${rotulo}: como muda`} valor={mod.modo ?? 'soma'} opcoes={COMO_MUDA} onChange={(modo) => aoMudar(trocado(mods, indice, modComOModo(mod, modo, sinal)))} />
               )}
               {mod.modo === 'multiplica' ? (
