@@ -15,7 +15,12 @@ import { descartarCena, semente } from '../../transicoes/texturas'
  *     Resident Evil ("nada de mãos", o dono em 07/12/2026). O corpo se sente no
  *     tranco do pé e na inclinação para a mão que desce.
  *   - 'silhueta' (B): uma figura escura desce degrau por degrau e a câmera, de
- *     fora do poço, acompanha devagar.
+ *     fora do poço, acompanha devagar. Fica só no protótipo e só desce.
+ *
+ * A A sobe ou desce (`sentido`): o dono aprovou a descida sem mãos e pediu as
+ * duas ("faz a versão subindo e a versão descendo", 07/12/2026). A subida é o
+ * mesmo ritmo ao contrário, olhando a escada para cima, saindo do escuro para a
+ * lâmpada, que vai chegando mais perto.
  *
  * Ritmo de cada degrau (1,4 s): mão esquerda desce um degrau, pausa, o pé desce
  * e o corpo vem junto (o peso assenta, a bota bate no ferro, o degrau range),
@@ -73,6 +78,8 @@ const CORTE_REDUZIDO = INICIO_DA_DESCIDA + (DEGRAUS_DESCIDOS / 2) * DURACAO_DO_D
 const DEGRAU_DAS_MAOS = 3
 
 export type Variante = 'primeira-pessoa' | 'silhueta'
+/** +1 subindo, -1 descendo. */
+export type Sentido = 1 | -1
 
 /** O roteiro, para os testes e para as provas (gráfico do movimento e envoltória do som). */
 export const ROTEIRO_DA_ESCADA_ENFERRUJADA = {
@@ -178,6 +185,12 @@ function fadeEm(t: number): number {
 const OLHO = 1.34
 const Z_DO_OLHO = Z_ESCADA + 0.6
 const INCLINACAO = -0.66
+/**
+ * Subindo: o olho começa 0,4 m abaixo do pé de cima da descida, no escuro, e
+ * termina 1,2 m abaixo da lâmpada; olha a escada 24° para cima.
+ */
+const OLHO_SUBINDO = -0.4
+const INCLINACAO_SUBINDO = 0.42
 /** O corpo pende de leve para o lado da mão que desce: sem mão na tela, é o que conta que ela desceu. */
 const PENDER = 0.012
 const ROLAR = 0.008
@@ -202,7 +215,8 @@ function degrausDoOlho(t: number, reduzir: boolean): number {
   if (k < 0) return 0
   if (k >= DEGRAUS_DESCIDOS) return DEGRAUS_DESCIDOS
   const u = span(s, PE[0], PE[1])
-  if (u >= 1) return k + 1
+  // O fim da janela cai entre amostras por arredondamento de t (s = 0,8599999...): fecha o degrau ali.
+  if (u >= 1 - 1e-9) return k + 1
   return k + (1 - PARADA_SECA) * easeInOutSine(u) + PARADA_SECA * (1 - Math.cos((u * Math.PI) / 2))
 }
 
@@ -222,12 +236,16 @@ interface Pose {
   rolagem: number
 }
 
-/** A câmera da primeira pessoa: a altura só muda na janela do pé (nunca sobe); o resto é giro. */
-export function poseDaPrimeiraPessoa(t: number, reduzir: boolean): Pose {
-  const y = OLHO - ESPACO * degrausDoOlho(t, reduzir)
-  if (reduzir) return { x: 0, y, z: Z_DO_OLHO, inclinacao: INCLINACAO, rolagem: 0 }
+/**
+ * A câmera da primeira pessoa: a altura só muda na janela do pé e só no
+ * `sentido` (a descida nunca sobe, a subida nunca desce); o resto é giro.
+ */
+export function poseDaPrimeiraPessoa(t: number, reduzir: boolean, sentido: Sentido = -1): Pose {
+  const y = (sentido === 1 ? OLHO_SUBINDO : OLHO) + sentido * ESPACO * degrausDoOlho(t, reduzir)
+  const repouso = sentido === 1 ? INCLINACAO_SUBINDO : INCLINACAO
+  if (reduzir) return { x: 0, y, z: Z_DO_OLHO, inclinacao: repouso, rolagem: 0 }
   const { k, s } = noDegrau(t)
-  if (k < 0 || k >= DEGRAUS_DESCIDOS) return { x: 0, y, z: Z_DO_OLHO, inclinacao: INCLINACAO, rolagem: 0 }
+  if (k < 0 || k >= DEGRAUS_DESCIDOS) return { x: 0, y, z: Z_DO_OLHO, inclinacao: repouso, rolagem: 0 }
   const esquerda = onda(span(s, MAO_ESQUERDA[0], MAO_ESQUERDA[1]))
   const direita = onda(span(s, MAO_DIREITA[0], MAO_DIREITA[1]))
   const procura = s <= PE[1] ? easeInOutSine(span(s, PE[0], PE[0] + 0.24)) : 1 - easeInOutSine(span(s, PE[1], PE[1] + DURACAO_DO_TRANCO))
@@ -236,7 +254,7 @@ export function poseDaPrimeiraPessoa(t: number, reduzir: boolean): Pose {
     x: PENDER * (direita - esquerda),
     y,
     z: Z_DO_OLHO,
-    inclinacao: INCLINACAO - PROCURA * procura - TRANCO * tranco,
+    inclinacao: repouso - PROCURA * procura - TRANCO * tranco,
     rolagem: ROLAR * (esquerda - direita),
   }
 }
@@ -497,7 +515,8 @@ interface Pecas {
  * Escada de mão de ferro enferrujado num poço estreito de concreto, no escuro.
  * `variante` escolhe quem desce: a câmera (primeira pessoa) ou a figura.
  */
-export function criarEscadaEnferrujada(variante: Variante): CriarCena {
+export function criarEscadaEnferrujada(variante: Variante, sentido: Sentido): CriarCena {
+  if (variante === 'silhueta' && sentido === 1) throw new Error('a vista de fora (B) só desce')
   return (THREE, { reduzirMovimento }): CenaTransicao => {
     const primeiraPessoa = variante === 'primeira-pessoa'
     const scene = new THREE.Scene()
@@ -632,7 +651,7 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
     }
 
     // --- Quem desce ----------------------------------------------------------------
-    const atualizarQuemDesce = primeiraPessoa ? montarCamera(camera, reduzirMovimento) : montarFigura(THREE, scene, camera, pecas, reduzirMovimento, eixoY, dir)
+    const atualizarQuemDesce = primeiraPessoa ? montarCamera(camera, reduzirMovimento, sentido) : montarFigura(THREE, scene, camera, pecas, reduzirMovimento, eixoY, dir)
 
     function atualizar(t: number) {
       atualizarQuemDesce(t)
@@ -654,9 +673,9 @@ export function criarEscadaEnferrujada(variante: Variante): CriarCena {
  * 07/12/2026: "estilo resident evil nada de mãos"). O corpo só se sente no
  * jeito da câmera: o tranco do pé no degrau e a inclinação para a mão que desce.
  */
-function montarCamera(camera: Three.PerspectiveCamera, reduzir: boolean) {
+function montarCamera(camera: Three.PerspectiveCamera, reduzir: boolean, sentido: Sentido) {
   return (t: number) => {
-    const pose = poseDaPrimeiraPessoa(t, reduzir)
+    const pose = poseDaPrimeiraPessoa(t, reduzir, sentido)
     camera.position.set(pose.x, pose.y, pose.z)
     camera.rotation.set(pose.inclinacao, 0, pose.rolagem, 'YXZ')
   }

@@ -1,7 +1,7 @@
 'use strict'
 /**
- * Monta prototipo.html: empacota as duas variantes da cena (o mesmo código do
- * pacote, client/src/animacoes/transicao/escada-enferrujada*.ts) com o esbuild
+ * Monta prototipo.html: empacota a subida, a descida e a vista de fora (as duas
+ * primeiras são o código do pacote, client/src/animacoes/transicao/escada-enferrujada*.ts) com o esbuild
  * da raiz e embute no modelo, no lugar de /*CENA*\/. O three vem da CDN na
  * página, como no protótipo do portão de ferro.
  *
@@ -15,10 +15,13 @@ const RAIZ = path.resolve(AQUI, '..', '..', '..')
 const TRANSICAO = path.join(RAIZ, 'client', 'src', 'animacoes', 'transicao')
 const esbuild = require(path.join(RAIZ, 'node_modules', 'esbuild'))
 
+// As duas do pacote (subindo e descendo) e a vista de fora (B), que só existe aqui e só desce.
 const entrada = [
-  `import a from ${JSON.stringify(path.join(TRANSICAO, 'escada-enferrujada.ts'))}`,
-  `import b from ${JSON.stringify(path.join(TRANSICAO, 'escada-enferrujada-b.ts'))}`,
-  'export { a, b }',
+  `import subindo from ${JSON.stringify(path.join(TRANSICAO, 'escada-enferrujada.ts'))}`,
+  `import descendo from ${JSON.stringify(path.join(TRANSICAO, 'escada-enferrujada-descendo.ts'))}`,
+  `import { criarEscadaEnferrujada } from ${JSON.stringify(path.join(TRANSICAO, '_escadaEnferrujada.ts'))}`,
+  "const b = criarEscadaEnferrujada('silhueta', -1)",
+  'export { subindo, descendo, b }',
 ].join('\n')
 
 const resultado = esbuild.buildSync({

@@ -10,7 +10,7 @@
  *                          envoltória do som, no mesmo tempo; cena amostrada sem renderizar
  *   medidas.json           os números do gráfico (a tabela), o desempenho (p95 do quadro, tarefas
  *                          longas) tocando em tempo real, e o Pular
- *   print-1-a.png, print-2-b.png, print-3-escuro-pulado.png   só layout (3 no máximo)
+ *   print-1-subindo.png, print-2-descendo.png, print-3-escuro-pulado.png   só layout (3 no máximo)
  */
 const fs = require('node:fs')
 const path = require('node:path')
@@ -93,25 +93,29 @@ function medirMovimento({ linhas, reduzido }) {
   const em = (t) => linhas[Math.round(t * 100)]
   const marcos = Array.from({ length: DEGRAUS + 1 }, (_, k) => em(INICIO + k * DEGRAU))
   const degraus = (chave) => marcos.slice(1).map((m, k) => +(m[chave] - marcos[k][chave]).toFixed(6))
-  let foraDaJanela = 0
-  for (let i = 1; i < linhas.length; i++) {
-    if (linhas[i].olho !== linhas[i - 1].olho && !naJanelaDoPe(linhas[i].t) && !naJanelaDoPe(linhas[i - 1].t)) foraDaJanela++
-  }
+  const descida = (chave) => Math.max(0, ...linhas.slice(1).map((l, i) => linhas[i][chave] - l[chave]))
+  const foraDaJanela = (chave) => linhas.filter((l, i) => i > 0 && l[chave] !== linhas[i - 1][chave] && !naJanelaDoPe(l.t) && !naJanelaDoPe(linhas[i - 1].t)).length
+  // O jeito da câmera (cabeça e inclinação) tem de ser o mesmo subindo e descendo.
+  const diferencaDoJeito = Math.max(...linhas.map((l) => Math.max(Math.abs(l.cabeca - l.cabecaS), Math.abs(l.rolDeg - l.rolDegS))))
   const luzA0 = linhas[0].dA
   const luzB0 = linhas[0].dB
+  const luzS0 = linhas[0].dS
   const luzNoMeio = em(FIM_VISIVEL)
-  const cortes = reduzido.filter((r, i) => i > 0 && (r.olho !== reduzido[i - 1].olho || r.quadril !== reduzido[i - 1].quadril)).map((r) => r.t)
+  const cortes = (chave) => reduzido.filter((r, i) => i > 0 && r[chave] !== reduzido[i - 1][chave]).map((r) => r.t)
   return {
     duracaoS: DURACAO,
     degrausDescidos: DEGRAUS,
     duracaoDoDegrauS: DEGRAU,
+    subidaPorDegrauM: degraus('sobe'),
+    maiorDescidaNaSubidaM: descida('sobe'),
     descidaPorDegrauM: { a: degraus('olho'), b: degraus('quadril') },
-    maiorSubidaM: { a: subida('olho'), b: subida('quadril'), cameraB: subida('camB') },
-    amostrasComOCorpoAndandoForaDaJanelaDoPe: foraDaJanela,
+    maiorSubidaNaDescidaM: { a: subida('olho'), b: subida('quadril'), cameraB: subida('camB') },
+    amostrasComOCorpoAndandoForaDaJanelaDoPe: { subindo: foraDaJanela('sobe'), descendo: foraDaJanela('olho'), b: foraDaJanela('quadril') },
+    maiorDiferencaDoJeitoDaCameraEntreSubirEDescerGraus: +diferencaDoJeito.toFixed(9),
     momentosDoPousoS: Array.from({ length: DEGRAUS }, (_, k) => +(INICIO + k * DEGRAU + PE[1]).toFixed(2)),
-    luzQueChegaNoFimDaParteVisivel: { a: +((luzA0 / luzNoMeio.dA) ** 2).toFixed(3), b: +((luzB0 / luzNoMeio.dB) ** 2).toFixed(3), em: FIM_VISIVEL },
+    luzQueChegaNoFimDaParteVisivel: { descendo: +((luzA0 / luzNoMeio.dA) ** 2).toFixed(3), subindo: +((luzS0 / luzNoMeio.dS) ** 2).toFixed(3), b: +((luzB0 / luzNoMeio.dB) ** 2).toFixed(3), em: FIM_VISIVEL, unidade: '1 = a luz no começo da mesma cena' },
     cortina: { inicio: linhas[0].fade, fim: linhas[linhas.length - 1].fade },
-    reduzido: { cortesEmS: cortes, maiorDesvioLateralM: Math.max(...reduzido.map((r) => Math.abs(r.x))), maiorRolagemRad: Math.max(...reduzido.map((r) => Math.abs(r.rol))) },
+    reduzido: { cortesEmS: { subindo: cortes('sobe'), descendo: cortes('olho'), b: cortes('quadril') }, maiorDesvioLateralM: Math.max(...reduzido.map((r) => Math.abs(r.x))), maiorRolagemRad: Math.max(...reduzido.map((r) => Math.abs(r.rol))) },
   }
 }
 const FIM_VISIVEL = 10.0
@@ -138,11 +142,11 @@ function desenharGrafico(dados) {
   g.fillText('Escada enferrujada: movimento e som no mesmo tempo', L, 48)
   g.fillStyle = TINTA2
   g.font = fonte(17)
-  g.fillText('Cena amostrada a cada 0,1 s sem renderizar. Faixa cinza: janela do pé (o corpo só desce nela). Tracejado: a bota pousa (1,66 + k·1,4 s).', L, 78)
+  g.fillText('Cena amostrada a cada 0,1 s sem renderizar. Faixa cinza: janela do pé (o corpo só anda nela). Tracejado: a bota pousa (1,66 + k·1,4 s).', L, 78)
   const paineis = [
-    { titulo: 'Altura de quem desce (m)', min: -1.7, max: 1.6, passo: 0.5, series: [{ chave: 'olho', nome: 'A: olho', cor: '#257de0' }, { chave: 'quadril', nome: 'B: quadril', cor: '#f47230' }] },
-    { titulo: 'Câmera A, sem mãos na tela: procura do pé e tranco (graus, 0 = repouso)', min: -1, max: 2, passo: 0.5, series: [{ chave: 'cabeca', nome: 'cabeça baixa', cor: '#00b894' }, { chave: 'rolDeg', nome: 'inclinação lateral', cor: '#6a4ce2' }] },
-    { titulo: 'Luz que chega (1 = início) e cortina (1 = preto)', min: 0, max: 1.05, passo: 0.25, series: [{ chave: 'luzA', nome: 'luz em A', cor: '#257de0' }, { chave: 'luzB', nome: 'luz em B', cor: '#f47230' }, { chave: 'fade', nome: 'cortina', cor: TINTA2, tracejado: true }] },
+    { titulo: 'Altura de quem anda (m)', min: -1.7, max: 1.9, passo: 0.5, series: [{ chave: 'olho', nome: 'A descendo: olho', cor: '#257de0' }, { chave: 'sobe', nome: 'A subindo: olho', cor: '#f47230' }, { chave: 'quadril', nome: 'B: quadril', cor: '#00b894' }] },
+    { titulo: 'Câmera A, sem mãos (graus, 0 = repouso; igual subindo e descendo)', min: -1, max: 2, passo: 0.5, series: [{ chave: 'cabeca', nome: 'cabeça baixa', cor: '#257de0' }, { chave: 'rolDeg', nome: 'inclinação lateral', cor: '#6a4ce2' }] },
+    { titulo: 'Luz que chega (1 = começo da descida) e cortina (1 = preto)', min: 0, max: 1.75, passo: 0.25, series: [{ chave: 'luzA', nome: 'A descendo', cor: '#257de0' }, { chave: 'luzS', nome: 'A subindo', cor: '#f47230' }, { chave: 'luzB', nome: 'B', cor: '#00b894' }, { chave: 'fade', nome: 'cortina', cor: TINTA2, tracejado: true }] },
     { titulo: 'Som: envoltória RMS (dBFS, janelas de 50 ms)', min: -60, max: 0, passo: 20, series: [{ chave: 'db', nome: 'som', cor: TINTA, fonte: 'som' }] },
   ]
   const alturaDoPainel = 300
@@ -287,24 +291,30 @@ async function main() {
     }
     const v = () => new THREE.Vector3()
     const rodar = (reduzir) => {
-      const A = montar(window.EscadaEnferrujada.a, reduzir)
+      const A = montar(window.EscadaEnferrujada.descendo, reduzir)
+      const S = montar(window.EscadaEnferrujada.subindo, reduzir)
       const B = montar(window.EscadaEnferrujada.b, reduzir)
       const luzA = A.scene.getObjectByName('luz-do-alto').position
+      const luzS = S.scene.getObjectByName('luz-do-alto').position
       const luzB = B.scene.getObjectByName('luz-do-alto').position
       const quadril = B.scene.getObjectByName('quadril')
       A.atualizar(0)
       /** A inclinação de repouso da câmera A (o 0 do gráfico). */
       const base = A.camera.rotation.x
+      S.atualizar(0)
+      const baseS = S.camera.rotation.x
       const linhas = []
       for (let i = 0; i <= Math.round(fim * 100); i++) {
         const t = i / 100
         const fade = A.atualizar(t).fade
         B.atualizar(t)
+        S.atualizar(t)
         const olho = A.camera.position.clone()
         const pelve = quadril.getWorldPosition(v())
-        linhas.push({ t, olho: olho.y, quadril: pelve.y, camB: B.camera.position.y, cabeca: (-(A.camera.rotation.x - base) * 180) / Math.PI, rolDeg: (A.camera.rotation.z * 180) / Math.PI, fade, dA: olho.distanceTo(luzA), dB: pelve.distanceTo(luzB), x: A.camera.position.x, rol: A.camera.rotation.z })
+        linhas.push({ t, olho: olho.y, quadril: pelve.y, camB: B.camera.position.y, cabeca: (-(A.camera.rotation.x - base) * 180) / Math.PI, rolDeg: (A.camera.rotation.z * 180) / Math.PI, fade, dA: olho.distanceTo(luzA), dB: pelve.distanceTo(luzB), x: A.camera.position.x, rol: A.camera.rotation.z, sobe: S.camera.position.y, dS: S.camera.position.distanceTo(luzS), cabecaS: (-(S.camera.rotation.x - baseS) * 180) / Math.PI, rolDegS: (S.camera.rotation.z * 180) / Math.PI })
       }
       A.descartar()
+      S.descartar()
       B.descartar()
       return linhas
     }
@@ -312,18 +322,19 @@ async function main() {
   }, DURACAO)
   const medidas = medirMovimento(amostras)
   const a0 = amostras.linhas[0]
-  const linhasDoGrafico = amostras.linhas.filter((_, i) => i % 10 === 0).map((l) => ({ ...l, luzA: (a0.dA / l.dA) ** 2, luzB: (a0.dB / l.dB) ** 2 }))
+  const linhasDoGrafico = amostras.linhas.filter((_, i) => i % 10 === 0).map((l) => ({ ...l, luzA: (a0.dA / l.dA) ** 2, luzS: (a0.dA / l.dS) ** 2, luzB: (a0.dB / l.dB) ** 2 }))
   const png = await pagina.evaluate(desenharGrafico, { duracao: DURACAO, inicio: INICIO, degrau: DEGRAU, degraus: DEGRAUS, pe: PE, linhas: linhasDoGrafico, som })
   fs.writeFileSync(path.join(AQUI, 'grafico-movimento.png'), Buffer.from(png.split(',')[1], 'base64'))
 
   // 2) Desempenho tocando de verdade, 1280x720 no palco: intervalo entre quadros e tarefas longas (montar a cena conta).
   const desempenho = {}
-  for (const variante of ['A', 'B']) {
+  /** Os botões que levam a cada cena (clicar o que já está marcado não remonta; o Repetir recomeça do 0). */
+  const CAMINHOS = { 'A-sobe': ['varA', 'sobe'], 'A-desce': ['desce', 'varA'], 'B-desce': ['desce', 'varB'] }
+  for (const variante of Object.keys(CAMINHOS)) {
     desempenho[variante] = await pagina.evaluate(async ({ variante, ms }) => {
       window.__longas = []
-      const botao = document.getElementById(variante === 'A' ? 'varA' : 'varB')
-      if (botao.getAttribute('aria-pressed') === 'true') document.getElementById('repetir').click()
-      else botao.click()
+      for (const id of variante) document.getElementById(id).click()
+      document.getElementById('repetir').click()
       const deltas = []
       await new Promise((pronto) => {
         let antes = null
@@ -347,16 +358,17 @@ async function main() {
         tarefasLongas: window.__longas.slice(),
         tarefasDe200MsOuMais: window.__longas.filter((l) => l.duracao >= 200).length,
       }
-    }, { variante, ms: DURACAO * 1000 + 200 })
+    }, { variante: CAMINHOS[variante], ms: DURACAO * 1000 + 200 })
   }
 
   // 3) Prints de layout (3 no máximo): A e B tocando, e o tema escuro depois do Pular.
   await pagina.click('#varA')
+  await pagina.click('#sobe')
   await pagina.waitForTimeout(4600)
-  await pagina.screenshot({ path: path.join(AQUI, 'print-1-a.png') })
-  await pagina.click('#varB')
-  await pagina.waitForTimeout(5200)
-  await pagina.screenshot({ path: path.join(AQUI, 'print-2-b.png') })
+  await pagina.screenshot({ path: path.join(AQUI, 'print-1-subindo.png') })
+  await pagina.click('#desce')
+  await pagina.waitForTimeout(4600)
+  await pagina.screenshot({ path: path.join(AQUI, 'print-2-descendo.png') })
   const escuro = await abrir('dark')
   await escuro.pagina.waitForTimeout(6000)
   await escuro.pagina.keyboard.press('Escape')
@@ -374,7 +386,7 @@ async function main() {
 
   const relatorio = { geradoEm: new Date().toISOString(), navegador: canal, gpu, movimento: medidas, desempenho, pular: pulado, erros: [...erros, ...escuro.erros] }
   fs.writeFileSync(path.join(AQUI, 'medidas.json'), `${JSON.stringify(relatorio, null, 2)}\n`)
-  console.log(JSON.stringify({ gpu, movimento: { ...medidas, momentosDoPousoS: undefined }, desempenho: { A: { ...desempenho.A, tarefasLongas: desempenho.A.tarefasLongas.length }, B: { ...desempenho.B, tarefasLongas: desempenho.B.tarefasLongas.length } }, pulado, erros: relatorio.erros }, null, 1))
+  console.log(JSON.stringify({ gpu, erros: relatorio.erros }))
 }
 
 main().catch((e) => {

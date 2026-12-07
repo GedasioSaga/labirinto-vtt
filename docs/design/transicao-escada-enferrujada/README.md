@@ -9,9 +9,25 @@ Pedido do dono em 07/12/2026: "uma animação de transição de escada estilo Re
 | Onde | O quê |
 |---|---|
 | `client/src/animacoes/transicao/_escadaEnferrujada.ts` | a cena (as duas variantes), o roteiro em funções puras do tempo e o som |
-| `client/src/animacoes/transicao/escada-enferrujada.ts` + `.json` | variante A, a padrão |
-| `client/src/animacoes/transicao/escada-enferrujada-b.ts` + `.json` | variante B |
-| `client/src/animacoes/transicao/escada-enferrujada.test.ts` | 17 testes (roteiro, câmera, luvas, fade, movimento reduzido, som) |
+| `client/src/animacoes/transicao/escada-enferrujada.ts` + `.json` | "Escada enferrujada subindo" (A, sem mãos), no pacote |
+| `client/src/animacoes/transicao/escada-enferrujada-descendo.ts` + `.json` | "Escada enferrujada descendo" (A, sem mãos), no pacote |
+| `client/src/animacoes/aprovadas.json` | as duas aprovadas pelo dono em 07/12/2026 |
+| `client/src/animacoes/transicao/escada-enferrujada.test.ts` | 25 testes (roteiro, subida e descida, câmera sem mãos, fade, movimento reduzido, som) |
+
+A B (vista de fora) não vai ao pacote e não tem módulo próprio. Ela só existe no protótipo, montada direto de `_escadaEnferrujada.ts`, e só desce.
+
+## Subindo e descendo (aprovado em 07/12/2026)
+
+O dono aprovou a A sem mãos com "Perfeito, faz a versão subindo e a versão descendo e pode aplicar". Os nomes seguem a convenção da escada de madeira: o id sem sufixo é a subida, e o `-descendo` é a descida.
+
+- **A subida é o mesmo ritmo ao contrário.** São 7 degraus de 1,4 s, com mão, pé, mão e uma pausa em cada degrau. O olho sobe 0,3 m por degrau e só na janela do pé. O tranco, a cabeça baixa e a inclinação lateral são os mesmos da descida; a maior diferença medida entre as duas é 0°.
+- **Olhar e luz na subida.** A câmera olha a escada 24° para cima. O olho começa em -0,4 m, no escuro, e termina 1,2 m abaixo da lâmpada; a luz que chega cresce 6,8 vezes do começo ao fim da parte visível. No fim há o fade para o preto.
+- **Som.** É o mesmo nas duas (`criarSom` igual), e o `conferir-som` aprova as duas: -20,8 LUFS. O pico verdadeiro é -1,6 dBTP na subida e -2,3 dBTP na descida; a diferença vem do ruído aleatório de cada render. Nas duas, 0 cliques e 0 cortes.
+- **Provas da subida.**
+  - Folha de contato: `provas/folha-de-contato-subindo.png`.
+  - Gráfico: `provas/grafico-movimento.png`, com a subida em laranja.
+  - Prints: `provas/print-1-subindo.png` e `provas/print-2-descendo.png`.
+  - Som: `provas/escada-enferrujada.wav`, com as medidas em `provas/som-medidas.json` (subindo) e `provas/som-medidas-descendo.json`.
 | `docs/design/transicao-escada-enferrujada/prototipo.html` | protótipo autônomo: three 0.186.1 da CDN, sem fetch, localStorage nem iframe |
 | `docs/design/transicao-escada-enferrujada/provas/` | provas (ver abaixo); `gerar-provas.cjs` refaz o gráfico, o desempenho e os prints |
 

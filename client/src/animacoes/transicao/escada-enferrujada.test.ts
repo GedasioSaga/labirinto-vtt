@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CriarCena, KitDeSom } from '../../transicoes/tipos'
-import criarA from './escada-enferrujada'
-import metaA from './escada-enferrujada.json'
-import criarB from './escada-enferrujada-b'
-import metaB from './escada-enferrujada-b.json'
-import { momentoDaMao, momentoDoPouso, pistasDoSom, ROTEIRO_DA_ESCADA_ENFERRUJADA as R } from './_escadaEnferrujada'
+import criarSubindo from './escada-enferrujada'
+import metaSubindo from './escada-enferrujada.json'
+import criarDescendo from './escada-enferrujada-descendo'
+import metaDescendo from './escada-enferrujada-descendo.json'
+import { criarEscadaEnferrujada, momentoDaMao, momentoDoPouso, pistasDoSom, ROTEIRO_DA_ESCADA_ENFERRUJADA as R } from './_escadaEnferrujada'
 
 /**
  * O ritmo da "Escada enferrujada" (pedido do mestre em 07/12/2026): descer uma
@@ -84,18 +84,25 @@ const inicioDoDegrau = (k: number) => R.inicioDaDescida + k * R.duracaoDoDegrau
 const dentroDe = (t: number, k: number, janela: readonly [number, number]) => t > inicioDoDegrau(k) + janela[0] + 1e-9 && t < inicioDoDegrau(k) + janela[1] - 1e-9
 const emAlgumaJanela = (t: number, janela: readonly [number, number]) => Array.from({ length: R.degraus }, (_, k) => dentroDe(t, k, janela)).some(Boolean)
 
-const VARIANTES = [
-  ['A (primeira pessoa)', criarA],
-  ['B (vista de fora)', criarB],
+/** A vista de fora (B) não vai ao pacote: só existe no protótipo, e só desce. */
+const criarB = criarEscadaEnferrujada('silhueta', -1)
+
+/** As duas do pacote (A, primeira pessoa, sem mãos): o sentido é +1 subindo e -1 descendo. */
+const PRIMEIRA_PESSOA = [
+  ['A descendo', criarDescendo, -1],
+  ['A subindo', criarSubindo, 1],
 ] as const
+
+const VARIANTES = [...PRIMEIRA_PESSOA, ['B descendo (vista de fora)', criarB, -1]] as const
 
 describe('Escada enferrujada', () => {
   it('as metas batem com o roteiro: 11,4 s (na faixa de 9 a 12 s das escadas) e a miniatura com a cena visível', () => {
-    expect(metaA.nome).toBe('Escada enferrujada')
-    expect(metaB.nome).toBe('Escada enferrujada (vista de fora)')
+    // A convenção da escada de madeira: "<nome> subindo" no id sem sufixo, "<nome> descendo" no -descendo.
+    expect(metaSubindo.nome).toBe('Escada enferrujada subindo')
+    expect(metaDescendo.nome).toBe('Escada enferrujada descendo')
     for (const [meta, criar] of [
-      [metaA, criarA],
-      [metaB, criarB],
+      [metaSubindo, criarSubindo],
+      [metaDescendo, criarDescendo],
     ] as const) {
       expect(meta.duracaoNaturalS).toBe(R.fim)
       expect(meta.duracaoNaturalS).toBeGreaterThanOrEqual(9)
@@ -106,14 +113,14 @@ describe('Escada enferrujada', () => {
     }
   })
 
-  it.each(VARIANTES)('%s: quem desce nunca sobe, e desce exatamente um degrau (0,30 m) por ciclo', (_nome, criar) => {
+  it.each(VARIANTES)('%s: só anda no sentido dela (a subida nunca desce, a descida nunca sobe) e anda exatamente um degrau (0,30 m) por ciclo', (_nome, criar, sentido) => {
     const amostras = amostrar(criar, false)
-    for (let i = 1; i < amostras.length; i++) expect(amostras[i].corpo).toBeLessThanOrEqual(amostras[i - 1].corpo + 1e-12)
+    for (let i = 1; i < amostras.length; i++) expect(sentido * (amostras[i].corpo - amostras[i - 1].corpo), `voltou em ${amostras[i].t} s`).toBeGreaterThanOrEqual(-1e-12)
     const cena = abrir(criar, false)
     const marcos = Array.from({ length: R.degraus + 1 }, (_, k) => cena.em(inicioDoDegrau(k)).corpo)
     cena.fechar()
-    for (let k = 0; k < R.degraus; k++) expect(marcos[k + 1] - marcos[k]).toBeCloseTo(-R.espaco, 9)
-    expect(amostras[amostras.length - 1].corpo - amostras[0].corpo).toBeCloseTo(-R.degraus * R.espaco, 9)
+    for (let k = 0; k < R.degraus; k++) expect(marcos[k + 1] - marcos[k]).toBeCloseTo(sentido * R.espaco, 9)
+    expect(amostras[amostras.length - 1].corpo - amostras[0].corpo).toBeCloseTo(sentido * R.degraus * R.espaco, 9)
   })
 
   it.each(VARIANTES)('%s: o corpo só desce na janela do pé: parado enquanto as mãos trocam e nas pausas', (_nome, criar) => {
@@ -125,8 +132,8 @@ describe('Escada enferrujada', () => {
   })
 
   // Pedido do dono (07/12/2026, ao ver a A com luvas): "estilo resident evil nada de mãos". Só a câmera desce.
-  it('A: só a câmera desce: nenhuma malha de mão, luva ou braço, e nada na cena se mexe além da câmera', () => {
-    const cena = abrir(criarA, false)
+  it.each(PRIMEIRA_PESSOA)('%s: só a câmera anda: nenhuma malha de mão, luva ou braço, e nada na cena se mexe além da câmera', (_nome, criar) => {
+    const cena = abrir(criar, false)
     const nomes: string[] = []
     cena.cena.scene.traverse((o) => {
       if (o.name) nomes.push(o.name)
@@ -150,8 +157,8 @@ describe('Escada enferrujada', () => {
     cena.fechar()
   })
 
-  it('A: o corpo pende para o lado da mão que desce e volta ao meio nas pausas', () => {
-    const cena = abrir(criarA, false)
+  it.each(PRIMEIRA_PESSOA)('%s: o corpo pende para o lado da mão que troca de degrau e volta ao meio nas pausas', (_nome, criar) => {
+    const cena = abrir(criar, false)
     for (let k = 0; k < R.degraus; k++) {
       const esquerda = cena.em(inicioDoDegrau(k) + (R.maoEsquerda[0] + R.maoEsquerda[1]) / 2)
       const direita = cena.em(inicioDoDegrau(k) + (R.maoDireita[0] + R.maoDireita[1]) / 2)
@@ -340,7 +347,7 @@ describe('Escada enferrujada: som', () => {
   })
 
   it('o fim chega ao silêncio antes do motor fechar o som: mixagem e ar a -30 dB 0,4 s antes do fim, nada tocando depois', () => {
-    const cena = criarA(THREE, { reduzirMovimento: false })
+    const cena = criarDescendo(THREE, { reduzirMovimento: false })
     const { kit, nos, avancar } = kitFalso()
     const som = cena.criarSom?.(kit)
     if (!som) throw new Error('cena sem som')
