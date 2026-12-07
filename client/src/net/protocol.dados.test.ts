@@ -19,8 +19,17 @@ describe('protocolo: dice.roll (jogador -> mestre)', () => {
     })
   })
 
+  it('o d100 entrou na sala (dados 3D, 07/12): o pedido de 2d100 passa', () => {
+    expect(parsePlayerMessage({ type: 'dice.roll', count: 2, sides: 100, modifier: 0 })).toEqual({
+      type: 'dice.roll',
+      count: 2,
+      sides: 100,
+      modifier: 0,
+    })
+  })
+
   it('pedido torto recusa a mensagem inteira', () => {
-    expect(parsePlayerMessage({ type: 'dice.roll', count: 2, sides: 100, modifier: 0 })).toBeNull()
+    expect(parsePlayerMessage({ type: 'dice.roll', count: 2, sides: 7, modifier: 0 })).toBeNull()
     expect(parsePlayerMessage({ type: 'dice.roll', count: -1, sides: 6, modifier: 0 })).toBeNull()
     expect(parsePlayerMessage('{"type":"dice.roll","count":1,"sides":20}')).toBeNull()
   })
