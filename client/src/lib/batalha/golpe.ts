@@ -1075,6 +1075,10 @@ function motivoDaCuraSemFerido(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvo
   // Fase 5: a cura de SP e o Escudo (a Barreira) não olham a vida: vale em quem está de vida cheia.
   // Fase 7 (o Elixir): com a segunda cura (o SP), a vida cheia não basta para dizer que nada mudaria.
   if (limpeza === null || recurso === null || comSelo || limpeza.recurso !== undefined || limpeza.tambem !== undefined) return null
+  // Pedido de 07/12/2026 (a condição gasta pela técnica): a técnica que também move ou deixa zona faz algo além de
+  // curar e limpar; o "tirar pelo nome" dela não a torna cura (o puxão no alvo de vida cheia, o passo até o metal sem alvo).
+  const mecanica = mecanicaDoCartao(cartao)
+  if (mecanica?.mover !== undefined || mecanica?.zona !== undefined) return null
   if (alvos.length === 0) return MOTIVO_SEM_ALVO_NA_CURA
   let comEscudoGasto: { tokenId: string; personagem: Personagem } | null = null
   for (const alvo of alvos) {

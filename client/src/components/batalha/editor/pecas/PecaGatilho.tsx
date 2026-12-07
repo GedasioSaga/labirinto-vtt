@@ -159,6 +159,7 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
             }}
           />
           <PedidoDaCondicaoNaFrase condicao={efeito.condicao} onChange={(condicao) => aoMudar({ ...efeito, condicao })} />
+          <Caixa rotulo="até tirarem (no lugar dos turnos)" marcado={efeito.ateTirar === true} onChange={(liga) => aoMudar(comAteTirar(efeito, liga))} />
         </>
       )
     case 'aviso':
@@ -220,6 +221,14 @@ function comSe(peca: Gatilho, se: ValeEmDoGolpe | undefined): Gatilho {
  * 5 efeitos sem gastar ação. Sem "Pergunta antes de disparar", aplica na hora com Desfazer (D6); com ela,
  * é o "Ativar / Agora não" de hoje.
  */
+/**
+ * Mecânica 16 (pedido de 07/12/2026): liga ou tira o "até tirarem" da condição que o gatilho põe (a condição fica até
+ * alguém a tirar, no lugar dos turnos da peça). Desligado = sem o campo, a peça de antes.
+ */
+function comAteTirar(efeito: Extract<EfeitoDoGatilho, { tipo: 'condSi' | 'condAlvo' }>, liga: boolean): EfeitoDoGatilho {
+  return liga ? { tipo: efeito.tipo, condicao: efeito.condicao, ateTirar: true } : { tipo: efeito.tipo, condicao: efeito.condicao }
+}
+
 export function PecaGatilho({ peca, aoMudar, arredores }: PropsDaPeca<'gatilho'>) {
   const { efeitos } = peca
   const antesDoDano = peca.quando === GATILHO_ANTES_DO_DANO

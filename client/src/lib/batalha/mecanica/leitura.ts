@@ -760,10 +760,11 @@ function gatilhoDaPeca(peca: PecaGatilho, nomeDoCartao: string): GatilhoAMao {
         return { tipo: 'recupera', recurso: efeito.recurso, valor: efeito.valor, turnos: efeito.turnos }
       case 'escudo':
         return { tipo: 'escudo', valor: efeito.valor }
+      // Mecânica 16: o "até tirarem" do gatilho põe o selo sem turnos (o prazo da peça não vale).
       case 'condSi':
-        return { tipo: 'selo', em: 'dono', selo: seloDaCondicao(efeito.condicao) }
+        return { tipo: 'selo', em: 'dono', selo: efeito.ateTirar === true ? { ...seloDaCondicao(efeito.condicao), turnos: null } : seloDaCondicao(efeito.condicao) }
       case 'condAlvo':
-        return { tipo: 'selo', em: 'alvo', selo: seloDaCondicao(efeito.condicao) }
+        return { tipo: 'selo', em: 'alvo', selo: efeito.ateTirar === true ? { ...seloDaCondicao(efeito.condicao), turnos: null } : seloDaCondicao(efeito.condicao) }
       case 'aviso':
         return { tipo: 'aviso', texto: efeito.texto }
       case 'anula': {

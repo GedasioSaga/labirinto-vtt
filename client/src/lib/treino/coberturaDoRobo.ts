@@ -239,8 +239,11 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
   'naHora:forma': MOTOR,
   'naHora:invocacao': MOTOR,
   'naHora:tecnicaSemAlvo': MOTOR,
+  // Mecânica 16 (pedido de 07/12/2026): a condição que o gatilho põe "até tirarem" é motor (o selo nasce sem turnos e o
+  // robô a vê como qualquer selo; sai pelo "tira condições" da técnica que a gasta). Caso em stores/batalhaFabrica.tirarDoGatilho.test.ts.
+  'condicao:ateTirar': MOTOR,
 } satisfies Record<
-  Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao' | 'tecnicaSemAlvo'}`,
+  Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao' | 'tecnicaSemAlvo'}` | 'condicao:ateTirar',
   Cobertura
 >
 
@@ -358,6 +361,10 @@ export const COBERTURA_DOS_EFEITOS = {
    * fora a cura que não devolve nada. Junto com uma cura, a limpeza vai com ela (o motor tira). B10: a Esperta usa a que
    * só tira condições nos dois lados (a do aliado na L9, o dissipar puro no inimigo na B9b, `ladoDoEfeito.dissipaSemDano`);
    * a Simples, só junto com uma cura. O caso da tela: lib/treino/inventarioDaLuta.b10.test.ts (1).
+   * Pedido de 07/12/2026 (a condição gasta pela técnica): o "tira pelo nome" alcança também a condição que o gatilho de
+   * uma passiva pôs (`selosQueALimpezaTira`), sai mesmo com o alvo passando no teste, e a técnica que move ou deixa zona
+   * não cai na recusa "ninguém ferido" da cura. O motor é o mesmo do robô: a luta de teste gasta igual. O caso:
+   * stores/batalhaFabrica.tirarDoGatilho.test.ts (2).
    */
   tirarSelos: pelaOpcao('estrategia'),
   dreno: MOTOR,

@@ -60,7 +60,16 @@ export function selosQueALimpezaTira(selos: readonly SeloDaBatalha[] | undefined
   if (quais === 'todos') return doToken.filter((selo) => seloNegativo(selo) || (!seloDeRegra(selo) && seloPositivo(selo)))
   const nomes = new Set(quais.nomes.map((nome) => normalizar(nome).trim()))
   const temONome = (nome: string | undefined): boolean => nome !== undefined && nomes.has(normalizar(nome).trim())
-  return doToken.filter((selo) => !seloDeRegra(selo) && (temONome(selo.nome) || temONome(selo.regras?.base)))
+  return doToken.filter((selo) => !seloDeRegraNoNome(selo) && (temONome(selo.nome) || temONome(selo.regras?.base)))
+}
+
+/**
+ * Pedido de 07/12/2026 (a condição que dura até ser gasta): a limpeza PELO NOME tira também a condição que o gatilho
+ * de uma passiva pôs (com dono, `donoId`, mas sem a natureza "passiva"): a técnica que a gasta a escolhe pelo nome.
+ * O selo da própria passiva ligada (natureza "passiva", "até desligar") segue de fora, como nas limpezas gerais.
+ */
+function seloDeRegraNoNome(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' | 'donoId' | 'natureza'>): boolean {
+  return selo.contador !== undefined || selo.marca === true || selo.ajuste === true || (selo.donoId !== undefined && selo.natureza === 'passiva')
 }
 
 /** Os selos negativos do token, na ordem da cena. */
