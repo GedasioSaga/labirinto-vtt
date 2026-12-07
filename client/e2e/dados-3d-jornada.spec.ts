@@ -1,7 +1,8 @@
 // JORNADA SÓ POR CLIQUES DOS DADOS 3D (docs/design/dados-3d/PLANO.md; plano de encaixe tmp/dado-de-teste/plano.md, E10).
-// Este arquivo é a casa da jornada inteira; a E6 trouxe o passo (3), o rolador livre da sala. A E10 acrescenta aqui
-// os passos (1) Marca na Arena e (2) a reação continua o hexágono. A E7 trouxe o passo (4), a troca do estilo do dado.
-// A E9 trouxe o passo (5), o desempate de iniciativa na mesa 3D do mestre.
+// Este arquivo é a casa da jornada inteira; a E6 trouxe o passo (3), o rolador livre da sala. A E7 trouxe o passo (4), a
+// troca do estilo do dado. A E9 trouxe o passo (5), o desempate de iniciativa na mesa 3D do mestre. A E10 trouxe a
+// jornada de ponta a ponta (1)(2), que absorveu a spec da E4 (dados-3d-teste-na-arena.spec.ts, apagada): os 7 dados
+// na sala, o teste da Marca na Arena e a reação, que continua o hexágono de hoje.
 //
 // (3) O mestre abre a mesa, a jogadora Ana entra e recebe a ficha. O mestre abre "Dados", escolhe d100 e clica Rolar:
 // uma caixa com a mesa 3D sobe no pé do mapa, na tela dele E na dela, com a MESMA rolagem (mesmo id, mesmo número
@@ -47,6 +48,10 @@ const QUADRO_MS = 16.7
 const VINCENT_G = 'Vincent G.'
 /** O d20 do teste da Marca do Vincent G.: 15 + 0 contra a CD 15 da passiva = Marcado. */
 const D20_DA_MARCA = 15
+/** A imprecisão do relógio entre dois quadros numa tela de 60 Hz (o p95 do quadro sem nada animando, medido na E9). */
+const JITTER_DO_VSYNC_MS = 0.5
+/** Os 7 dados do pedido de 07/12, na ordem do painel Dados. */
+const OS_SETE_DADOS: readonly string[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100']
 
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
@@ -67,14 +72,17 @@ function disco(): Record<string, string> {
   }
 }
 
+/** A caixa do rolador livre (E6). A do desempate (E9) também é `.dados3d-rolagens` e fica no DOM do mestre, escondida. */
+const ROLADOR = '.dados3d-rolagens:not(.dados3d-rolagens--desempate)'
+
 /** A caixa dos dados 3D quando está à vista. */
 function caixaDosDados(page: Page) {
-  return page.locator('.dados3d-rolagens[data-visivel="1"]')
+  return page.locator(`${ROLADOR}[data-visivel="1"]`)
 }
 
 /** A mesa dentro da caixa, já parada. */
 function mesaAssentada(page: Page) {
-  return page.locator('.dados3d-rolagens .dados3d-mesa[data-assentado="1"]')
+  return page.locator(`${ROLADOR} .dados3d-mesa[data-assentado="1"]`)
 }
 
 async function escolherERolar(mestre: Page, quantidade: string, dado: string): Promise<void> {
@@ -86,6 +94,132 @@ async function escolherERolar(mestre: Page, quantidade: string, dado: string): P
   await painel.getByRole('button', { name: dado, exact: true }).click()
   await painel.getByRole('button', { name: 'Rolar', exact: true }).click()
 }
+
+/** Rola no painel e devolve o total que a lista escreveu para ESTA rolagem (espera a caixa passar à rolagem nova). */
+async function rolarEEsperarALista(mestre: Page, quantidade: string, dado: string): Promise<string> {
+  // A caixa do desempate (E9) é outra e fica no DOM escondida depois de usada.
+  const caixa = mestre.locator(ROLADOR)
+  const rolagemNaCaixa = async (): Promise<string | null> => ((await caixa.count()) > 0 ? caixa.getAttribute('data-rolagem') : null)
+  const anterior = await rolagemNaCaixa()
+  await escolherERolar(mestre, quantidade, dado)
+  await expect.poll(rolagemNaCaixa, { message: `a caixa deveria passar à rolagem de ${quantidade}${dado}`, timeout: ESPERA }).not.toBe(anterior)
+  // A lista mostra só as últimas rolagens (DICE_FEED_VISIBLE): a nova é a última.
+  const ultima = mestre.locator('.lb-dice-dock__feed .lb-dice-feed__item').last()
+  await expect(ultima, `a rolagem de ${quantidade}${dado} deveria entrar na lista`).toContainText(`${quantidade}${dado}`)
+  return (await ultima.locator('.lb-dice-feed__total').innerText()).trim()
+}
+
+/** O Vincent G. ataca o Marinheiro com a Rosa Fúnebre (a vez já é dele) até a caixa da reação abrir. */
+async function vincentAtacaOMarinheiro(page: Page): Promise<void> {
+  await page.getByRole('list', { name: `Ações de ${VINCENT_G}` }).getByRole('button', { name: /^Atacar/ }).click()
+  const arma = page.getByRole('button', { name: /^Rosa Fúnebre/ }).first()
+  if (await arma.isVisible()) await arma.click()
+  const alvo = page.getByRole('checkbox', { name: /Marinheiro/ })
+  if (!(await alvo.isChecked())) await alvo.check()
+  await page.getByRole('button', { name: /Enter/ }).click()
+}
+
+// (1)(2) E10, DE PONTA A PONTA, o pedido de 07/12 ("manter o da reação, qualquer outro dado vai ser esses: D4, D6, D8,
+// D10, D12, D20, D100"):
+// - na sala, o mestre rola 1 de cada um dos 7 dados no painel Dados: os sólidos parados mostram o número da lista
+//   (`data-leitura`, lido pela geometria). O d100 aparece em DOIS d10, a dezena e a unidade ("30 + 7"), e a soma é o
+//   total. Depois rola 8d6 com a medida (nenhuma tarefa longa, p95 do quadro de 60 Hz);
+// - na Arena (o d20 fixo em 15), o teste da Marca do Vincent G. (15 + 0 contra CD 15) rola na mesa 3D e diz "Marcado".
+//   "Esquivou", a palavra da reação que o teste mostrava (o bug de 07/12), não aparece;
+// - o Vincent G. ataca de novo e o Marinheiro reage rolando 1d20 (15 + 0): a reação continua o hexágono de hoje
+//   (`.bt-dado`, "15", "Esquivou") e nunca vai à mesa 3D.
+// VERMELHO: com o app de antes da fila dos dados (f538ed175, cópia por git archive em tmp/dados-3d/antes-da-fila); a
+// saída está em tmp/dados-3d/vermelhos/E10-jornada.log.
+test('(1)(2) de ponta a ponta: os 7 dados na sala, o d100 em dois d10, a Marca diz "Marcado" e a reação continua o hexágono', async ({ browser, page: mestre, baseURL }) => {
+  test.setTimeout(360_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: 'DADO3G', guardaAsGravacoes: false })
+  await esconderColunaDireita(mestre)
+  await mestre.getByRole('button', { name: 'Dados', exact: true }).click()
+
+  // Os 7 dados, um de cada: a face parada é o número da lista.
+  let totalDoD100 = ''
+  for (const dado of OS_SETE_DADOS) {
+    const total = await rolarEEsperarALista(mestre, '1', dado)
+    await expect(mesaAssentada(mestre), `o ${dado} parado mostra o número da lista`).toHaveAttribute('data-leitura', total, { timeout: ESPERA_DA_MESA })
+    totalDoD100 = total
+  }
+  // O último foi o d100: dois d10 na mesa, a dezena e a unidade, que somam o total (00 + 0 é o 100).
+  const detalhe = caixaDosDados(mestre).locator('.dados3d-rolagens__valor small').first()
+  await expect(detalhe, 'o d100 aparece como dezena + unidade').toHaveText(/^\d0 \+ \d$/)
+  const [dezena, unidade] = (await detalhe.innerText()).split('+').map((parte) => Number(parte.trim()))
+  expect(dezena + unidade === 0 ? 100 : dezena + unidade, 'os dois d10 somam o total da lista').toBe(Number(totalDoD100))
+  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/E10-01-mestre-d100-dois-d10-1280.png` })
+
+  // 8d6 medido: nenhuma tarefa longa e o p95 no quadro de 60 Hz.
+  const medida = await medir(mestre, 'E10 8d6 no mestre', async () => {
+    const total = await rolarEEsperarALista(mestre, '8', 'd6')
+    await expect(mesaAssentada(mestre)).toHaveAttribute('data-leitura', /^(\d )+\d$/, { timeout: ESPERA_DA_MESA })
+    const faces = ((await mesaAssentada(mestre).getAttribute('data-leitura')) ?? '').split(' ').map(Number)
+    expect(faces, '8 dados na mesa').toHaveLength(8)
+    expect(faces.reduce((soma, face) => soma + face, 0), 'os 8d6 parados somam o total da lista').toBe(Number(total))
+  })
+  expect(medida.longtaskMaxMs, 'nenhuma tarefa longa no 8d6').toBeLessThan(TAREFA_LONGA_MS)
+  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do 8d6').toBeLessThanOrEqual(QUADRO_MS + JITTER_DO_VSYNC_MS)
+
+  // A Arena, numa janela própria com o d20 fixo (o da sala não é fixado).
+  const contexto = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } })
+  try {
+    const page = await contexto.newPage()
+    page.setDefaultTimeout(15_000)
+    page.setDefaultNavigationTimeout(180_000)
+    await fixarOD20(page, D20_DA_MARCA)
+    await abrirArenaDoLaboratorio(page, 'DADO3G', [VINCENT, MARINHEIRO])
+    await page.getByRole('button', { name: `Pôr ${VINCENT_G} no Lado A` }).click()
+    await page.getByRole('button', { name: 'Pôr Marinheiro no Lado B' }).click()
+    await page.getByRole('button', { name: 'Começar o teste' }).click()
+    await expect(palcoDaArena(page)).toBeVisible()
+    // O Marinheiro nasce na borda da direita (casa 10,3): o mestre o arrasta para perto do Vincent (1,3).
+    await arrastarFicha(page, { col: 10, row: 3 }, { col: 3, row: 3 })
+    await vezDe(page, VINCENT_G)
+
+    // (1) A Marca: o Marinheiro não reage, o lembrete da passiva pede o teste e o mestre zera o modificador.
+    await vincentAtacaOMarinheiro(page)
+    await page.getByRole('button', { name: /^Não reagir/ }).first().click()
+    const lembrete = page.locator('.bt-lembrete--marca').filter({ hasText: 'Marcar Marinheiro?' })
+    await expect(lembrete).toBeVisible()
+    await lembrete.getByRole('textbox').fill('0')
+    const caixa = page.locator('.dados3d-teste')
+    const daMarca = await medir(page, 'E10 teste da Marca', async () => {
+      await lembrete.getByRole('button', { name: /^Teste de Percepção/ }).click()
+      // O que pousar primeiro: a mesa 3D do teste ou o selo do d20 da reação (o que o bug mostrava).
+      await expect(page.locator('.dados3d-teste .dados3d-mesa[data-assentado="1"], .bt-ef-selo .bt-dado[data-s]').first()).toBeVisible({ timeout: ESPERA_DA_MESA })
+      // O bug de 07/12: o teste chegava como reação e pousava no hexágono do d20 com a palavra da reação.
+      expect(await page.locator('.bt-ef-selo .bt-dado').count(), 'o teste da Marca não pousa no hexágono da reação').toBe(0)
+      expect(await page.getByText('Esquivou').count(), 'o teste da Marca nunca diz "Esquivou" (o bug de 07/12)').toBe(0)
+      await expect(caixa.locator('.dados3d-mesa'), 'o teste rola na mesa 3D').toHaveAttribute('data-assentado', '1')
+      // Ainda no gesto: a caixa sai a partir de ~1,8 s, e o `medir` espera 500 ms no fim.
+      await expect(caixa.locator('.dados3d-mesa')).toHaveAttribute('data-leitura', String(D20_DA_MARCA))
+      await expect(caixa.locator('.dados3d-teste__titulo')).toHaveText(`${VINCENT_G}, Percepção`)
+      await expect(caixa.locator('.dados3d-teste__conta')).toHaveText('15 · CD 15')
+      await expect(caixa.locator('.dados3d-teste__palavra')).toHaveText('Marcado')
+      if (PROVAS !== '') await page.screenshot({ path: `${PROVAS}/E10-02-arena-marca-marcado-1280.png` })
+    })
+    expect(daMarca.longtaskMaxMs, 'nenhuma tarefa longa no teste da Marca').toBeLessThan(TAREFA_LONGA_MS)
+    await expect(caixa, 'a caixa do teste sai sozinha').toHaveCount(0, { timeout: ESPERA_DA_MESA })
+
+    // (2) A reação: a vez volta ao Vincent, ele ataca de novo e o Marinheiro rola 1d20 com o modificador zerado.
+    await page.getByRole('button', { name: 'Passar a vez' }).click()
+    await vezDe(page, VINCENT_G)
+    await vincentAtacaOMarinheiro(page)
+    const reacao = page.getByRole('dialog', { name: 'Reação' })
+    await reacao.getByLabel('Modificador').fill('0')
+    await reacao.getByRole('button', { name: /^Rolar \dd20$/ }).click()
+    const selo = page.locator('.bt-ef-selo')
+    await expect(selo.locator('.bt-dado'), 'a reação continua o hexágono de hoje, com o d20').toHaveText(String(D20_DA_MARCA), { timeout: ESPERA_DA_MESA })
+    await expect(selo.locator('.bt-dado-rotulo'), 'a palavra da reação').toHaveText('Esquivou')
+    if (PROVAS !== '') await page.screenshot({ path: `${PROVAS}/E10-03-arena-reacao-hexagono-1280.png` })
+    expect(await page.locator('.dados3d-teste, .dados3d-mesa').count(), 'a reação nunca vai à mesa 3D').toBe(0)
+  } finally {
+    await contexto.close()
+  }
+})
 
 test('(3) o mestre rola 1d100 e 20d6 no painel Dados: a mesa 3D rola nas duas telas com o número da lista', async ({ browser, page: mestre, baseURL }) => {
   test.setTimeout(240_000)
@@ -108,7 +242,7 @@ test('(3) o mestre rola 1d100 e 20d6 no painel Dados: a mesa 3D rola nas duas te
     await expect(mesaAssentada(mestre)).toHaveCount(1, { timeout: ESPERA_DA_MESA })
   })
   expect(medida.longtaskMaxMs, 'nenhuma tarefa longa durante o arremesso').toBeLessThan(TAREFA_LONGA_MS)
-  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do arremesso').toBeLessThanOrEqual(QUADRO_MS)
+  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do arremesso').toBeLessThanOrEqual(QUADRO_MS + JITTER_DO_VSYNC_MS)
 
   const naLista = mestre.locator('.lb-dice-dock__feed .lb-dice-feed__item').last()
   await expect(naLista).toContainText('1d100')
@@ -116,19 +250,19 @@ test('(3) o mestre rola 1d100 e 20d6 no painel Dados: a mesa 3D rola nas duas te
   await expect(mesaAssentada(mestre), 'os dados 3D parados mostram o número da lista').toHaveAttribute('data-leitura', total)
   await expect(caixaDosDados(mestre).locator('.dados3d-rolagens__total')).toHaveText(total)
   await expect(caixaDosDados(mestre)).toContainText('1d100')
-  const rolagem = await mestre.locator('.dados3d-rolagens').getAttribute('data-rolagem')
+  const rolagem = await mestre.locator(ROLADOR).getAttribute('data-rolagem')
   expect(rolagem, 'a caixa diz qual rolagem mostra').not.toBeNull()
   if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/E6-01-mestre-1d100-1280.png` })
 
   // A jogadora vê a MESMA rolagem (mesmo id, mesma semente) e os mesmos números parados.
   await expect(caixaDosDados(ana), 'a jogadora deveria ver a mesa 3D da rolagem do mestre').toBeVisible({ timeout: ESPERA })
-  await expect(ana.locator('.dados3d-rolagens')).toHaveAttribute('data-rolagem', rolagem ?? '')
+  await expect(ana.locator(ROLADOR)).toHaveAttribute('data-rolagem', rolagem ?? '')
   await expect(mesaAssentada(ana)).toHaveAttribute('data-leitura', total, { timeout: ESPERA_DA_MESA })
   if (PROVAS !== '') await ana.screenshot({ path: `${PROVAS}/E6-02-jogadora-1d100-1280.png` })
 
   // 20d6 com a caixa ainda à vista: o painel continua clicável, 12 dados vão à mesa e 8 ficam no "+8".
   await escolherERolar(mestre, '20', 'd6')
-  await expect(mestre.locator('.dados3d-rolagens')).not.toHaveAttribute('data-rolagem', rolagem ?? '', { timeout: ESPERA })
+  await expect(mestre.locator(ROLADOR)).not.toHaveAttribute('data-rolagem', rolagem ?? '', { timeout: ESPERA })
   await expect(mesaAssentada(mestre)).toHaveAttribute('data-ocultos', '8', { timeout: ESPERA_DA_MESA })
   await expect(caixaDosDados(mestre).locator('.dados3d-rolagens__valor--mais')).toContainText('+8')
   const doze = (await mesaAssentada(mestre).getAttribute('data-leitura'))?.split(' ') ?? []
@@ -165,8 +299,8 @@ test('(4) o mestre troca o estilo no painel Dados: Papel, Latão, Cor; a jogador
     await expect(mesaAssentada(mestre)).toHaveCount(1, { timeout: ESPERA_DA_MESA })
   })
   expect(medida.longtaskMaxMs, 'nenhuma tarefa longa no arremesso do Latão').toBeLessThan(TAREFA_LONGA_MS)
-  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do arremesso do Latão').toBeLessThanOrEqual(QUADRO_MS)
-  await expect(mestre.locator('.dados3d-rolagens'), 'a caixa do mestre no Latão').toHaveAttribute('data-estilo', 'B')
+  expect(medida.frameP95Ms ?? 0, 'p95 do quadro do arremesso do Latão').toBeLessThanOrEqual(QUADRO_MS + JITTER_DO_VSYNC_MS)
+  await expect(mestre.locator(ROLADOR), 'a caixa do mestre no Latão').toHaveAttribute('data-estilo', 'B')
   await expect(mesaAssentada(mestre), 'a mesa do mestre desenha no Latão').toHaveAttribute('data-estilo', 'B')
   const total = (await mestre.locator('.lb-dice-dock__feed .lb-dice-feed__item').last().locator('.lb-dice-feed__total').innerText()).trim()
   const faces = ((await mesaAssentada(mestre).getAttribute('data-leitura')) ?? '').split(' ')
@@ -176,14 +310,14 @@ test('(4) o mestre troca o estilo no painel Dados: Papel, Latão, Cor; a jogador
 
   // A jogadora vê a mesma rolagem, no estilo dela (o padrão, Papel).
   await expect(mesaAssentada(ana), 'a jogadora vê a mesma rolagem parada').toHaveCount(1, { timeout: ESPERA_DA_MESA })
-  await expect(ana.locator('.dados3d-rolagens'), 'o estilo do mestre não vai pela rede').toHaveAttribute('data-estilo', 'A')
+  await expect(ana.locator(ROLADOR), 'o estilo do mestre não vai pela rede').toHaveAttribute('data-estilo', 'A')
   await expect(caixaDosDados(ana).locator('.dados3d-rolagens__total')).toHaveText(total)
 
   // Cor: o 1d20 sai no C.
   await painel.getByRole('button', { name: 'Dado: Latão', exact: true }).click()
   await expect(painel.getByRole('button', { name: 'Dado: Cor', exact: true })).toBeVisible()
   await escolherERolar(mestre, '1', 'd20')
-  await expect(mestre.locator('.dados3d-rolagens'), 'a caixa do mestre na Cor').toHaveAttribute('data-estilo', 'C', { timeout: ESPERA })
+  await expect(mestre.locator(ROLADOR), 'a caixa do mestre na Cor').toHaveAttribute('data-estilo', 'C', { timeout: ESPERA })
   await expect(mesaAssentada(mestre), 'a mesa do mestre desenha na Cor').toHaveAttribute('data-estilo', 'C', { timeout: ESPERA_DA_MESA })
   const vinte = (await mestre.locator('.lb-dice-dock__feed .lb-dice-feed__item').last().locator('.lb-dice-feed__total').innerText()).trim()
   await expect(mesaAssentada(mestre), 'o d20 na Cor mostra o número da lista').toHaveAttribute('data-leitura', vinte)
@@ -249,8 +383,6 @@ test('(4b) na Arena, "Dado: Latão" no rodapé da batalha: o teste da Marca rola
 // VERMELHO: com o App.tsx de antes da E9 (sem o DesempateDoMestre); a saída está em tmp/dados-3d/vermelhos/E9-jornada.log.
 const IRIS = 'Iris'
 const ORC = 'Orc'
-/** A imprecisão do relógio entre dois quadros numa tela de 60 Hz (o p95 do quadro sem nada animando). */
-const JITTER_DO_VSYNC_MS = 0.5
 
 function discoDoDesempate(): Record<string, string> {
   const atributos = { forca: 20, agilidade: 15, percepcao: 20, resistencia: 20, intuicao: 10, espirito: 10, carisma: 10, determinacao: 10 }
@@ -308,4 +440,17 @@ test('(5) o Iniciar com empate de Agilidade rola os d20 do desempate na mesa 3D 
   await expect(caixa).toContainText('Desempate')
   if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/E9-01-mestre-desempate-1280.png` })
   await expect(caixa, 'a caixa sai sozinha').toHaveCount(0, { timeout: ESPERA })
+
+  // E10 (sobra da E9): em batalha, a caixa do rolador livre fica no mapa livre, à esquerda do painel Dados (que encosta
+  // na mesa da batalha, a coluna da direita). Antes ela ficava no meio da janela, embaixo da mesa e por cima do painel.
+  // VERMELHO: com o dados3d.css de antes da E10; a saída está em tmp/dados-3d/vermelhos/E10-caixa-em-batalha.log.
+  await mestre.getByRole('button', { name: 'Dados', exact: true }).click()
+  const total = await rolarEEsperarALista(mestre, '1', 'd20')
+  const livre = mestre.locator('.dados3d-rolagens--mestre:not(.dados3d-rolagens--desempate)[data-visivel="1"]')
+  await expect(livre.locator('.dados3d-mesa[data-assentado="1"]')).toHaveAttribute('data-leitura', total, { timeout: ESPERA_DA_MESA })
+  const daCaixa = await livre.boundingBox()
+  const doPainel = await mestre.getByRole('region', { name: 'Dados' }).boundingBox()
+  if (daCaixa === null || doPainel === null) throw new Error('a caixa e o painel Dados deveriam estar à vista')
+  expect(daCaixa.x + daCaixa.width, 'a caixa do rolador termina antes do painel Dados').toBeLessThanOrEqual(doPainel.x)
+  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/E10-04-mestre-rolagem-em-batalha-1280.png` })
 })

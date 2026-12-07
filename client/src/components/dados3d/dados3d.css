@@ -73,9 +73,17 @@
     visibility 0s linear 150ms;
 }
 
-/* Mestre: logo acima da barra do pé (`--lb-base-altura`, medida em App.tsx), com o mesmo vão do zoom. */
+/* Mestre: logo acima da barra do pé (`--lb-base-altura`, medida em App.tsx), com o mesmo vão do zoom. E10: no meio do
+   mapa LIVRE, entre a coluna da esquerda e a pilha do painel Dados (280 px, Dice.css .lb-dice-dock), que encosta na
+   coluna da direita. Em batalha a coluna da direita é a mesa da batalha, e a caixa no meio da janela ficava embaixo
+   dela e por cima do painel Dados. O desempate (E9) tem a própria posição, mais abaixo. */
 .dados3d-rolagens--mestre {
+  --dados3d-esq: var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px));
+  --dados3d-dir: calc(var(--lb-coldir-espaco, 0px) + var(--lb-layout-edge-gap, 12px) + var(--dados3d-pilha-dos-dados));
+  --dados3d-pilha-dos-dados: 280px;
   bottom: calc(var(--lb-base-altura, 0px) + 2 * var(--lb-layout-edge-gap, 12px));
+  left: calc((var(--dados3d-esq) + 100vw - var(--dados3d-dir)) / 2);
+  width: clamp(240px, calc(100vw - var(--dados3d-esq) - var(--dados3d-dir) - 2 * var(--lb-layout-edge-gap, 16px)), 440px);
 }
 
 /* Jogador: no meio da faixa livre do mapa, depois da coluna do painel aberta (`--pp-painel-ocupa`, PlayerPanel.tsx),

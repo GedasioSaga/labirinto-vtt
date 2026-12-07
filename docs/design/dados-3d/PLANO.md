@@ -370,3 +370,63 @@ Decisão do Claude: o selo `.ens-d20` do Testar continua como está.
 O que sobra da E11, com dono e motivo:
 - Se o dono quiser que o selo da reação do Testar tenha a cara do hexágono `.bt-dado` da batalha (a mesma reação, o mesmo desenho), é troca de CSS no `ensaio.css`. Dono: o dono decide; o Claude faz. Motivo: o pedido só manda manter o da reação.
 - Se um dia o Testar desenhar o d20 de um teste contra CD (hoje é texto), esse vai para a mesa 3D, como o 'teste' da E4. Dono: o Claude, quando isso existir.
+
+## E10. Provas no app e a jornada de ponta a ponta (feita em 07/12)
+
+O que mudou:
+
+| Arquivo | O quê |
+|---|---|
+| `client/e2e/dados-3d-jornada.spec.ts` | Jornada nova "(1)(2) de ponta a ponta", só de cliques. Na sala, o mestre rola 1 de cada dado (d4, d6, d8, d10, d12, d20 e d100), e a face parada (`data-leitura`) é o número da lista. O d100 aparece em dois d10, dezena e unidade ("40 + 1"), que somam o total. Depois rola 8d6 medido. Na Arena, com o d20 fixo em 15, o teste da Marca rola na mesa 3D e diz "Marcado"; no instante em que pousa não há hexágono da reação nem "Esquivou". Num 2º ataque, o Marinheiro reage com 1d20 e a reação continua o hexágono `.bt-dado` "15 · Esquivou", sem mesa 3D. Absorveu a spec da E4. O passo (5) ganhou a conferência da caixa do rolador em batalha. Os passos (3) e (4) passaram a procurar só a caixa do rolador, porque a do desempate da E9 fica no DOM do mestre e os derrubava em strict mode. (3) e (4) ganharam a folga de 0,5 ms do vsync no p95, a mesma do (5). |
+| `client/e2e/dados-3d-teste-na-arena.spec.ts` | Apagada: o passo dela está na jornada de ponta a ponta, e os ajudantes vêm de `helpers/arenaDosDados.ts`. |
+| `client/src/components/dados3d/dados3d.css` | `.dados3d-rolagens--mestre`: a caixa do rolador livre fica no meio do mapa LIVRE, entre a coluna da esquerda e a pilha do painel Dados (280 px, encostada na coluna da direita). Em batalha a coluna da direita é a mesa da batalha. Antes a caixa ficava no meio da janela, embaixo da mesa e por cima do painel Dados (x 420 a 860, com o painel em 508). Agora vai de 80 a 491. Só mudaram posição e largura; o movimento é o mesmo. O desempate da E9 continua com a posição própria. |
+| `docs/design/dados-3d/provas/` | 3 folhas de contato e 4 prints de layout (lista abaixo). |
+
+Testes vistos vermelhos (saída em `tmp/dados-3d/vermelhos/`):
+- Jornada de ponta a ponta contra o app de ANTES da fila (f538ed175, cópia por `git archive` em `tmp/dados-3d/antes-da-fila`, Vite próprio na porta 1702): `E10-jornada.log`. Falha no d4, porque a sala não tinha mesa 3D. Uma cópia de descarte, já apagada, rodou só a parte da Arena no mesmo app: `E10-jornada-marca-antes-da-fila.log`. O teste da Marca pousou no hexágono da reação com "15 ESQUIVOU" (o bug de 07/12), e a jornada pegou isso em "o teste da Marca não pousa no hexágono da reação: Expected 0, Received 1".
+- A caixa em batalha, passo (5), com o `dados3d.css` de antes: `E10-caixa-em-batalha.log`, "Expected <= 508, Received 860".
+- (3) e (4) caídos desde a E9 (strict mode com a caixa do desempate): `tmp/dados-3d/provas/E10-e2e-reexecucao.log`.
+
+Verde (Edge, Vite de dev sem HMR na porta 1704, 1280 x 800): a jornada inteira, nos passos (1)(2), (3), (4), (4b) e (5). A (4b) caiu uma vez no preparo, esperando 'Carregar Mapa existente' antes de qualquer passo do dado, e passou sozinha em seguida. Logs: `tmp/dados-3d/provas/E10-jornada-verde.log` e `E10-e2e-reexecucao-2.log`. Também verdes: `lab-l3-devolve` (2/2) e `tela-l7g-mesa-age-fora-da-vez`. Os PNGs do L3 que a corrida reescreveu voltaram ao HEAD.
+
+Medidas no app (as telas estavam em 60 Hz, por isso o p95 ~16,8 ms; nenhuma tarefa longa de 200 ms ou mais em nada):
+- 8d6 no mestre: tarefa longa de 68 a 136 ms, p95 de 16,8 ms, INP de 80 a 152 ms.
+- Teste da Marca na Arena: tarefa longa de 0 a 78 ms, p95 de 16,9 ms.
+- INP do clique "Teste de Percepção", sem e com o efeito 3D:
+  - Sem (o app de antes da fila, com o hexágono 2D): 208, 232 e 248 ms (`tmp/dados-3d/provas/E10-inp-marca-antes-da-fila.log`).
+  - Com a mesa 3D: 176 a 248 ms.
+  - A caixa 3D não piora o INP. O peso é do clique (store e render da batalha), que já existia. Fecha a sobra da E4.
+- As 100 lutas do balanceador (`cemLutas.desempenho.test.ts`, 4 testes, `--maxWorkers=2`):
+  - Antes, no commit anterior à fila (f538ed175), pela cópia: 121,3 s e 126,9 s nos testes.
+  - Depois, na main de hoje: 89,8 s.
+  - A main não ficou mais lenta. A diferença é grande demais para ser só dos dados: a E3, trocando só os arquivos dela, mediu 91,0 s contra 88,1 s. O resto é carga da máquina e outros commits do dia.
+  - Logs: `tmp/dados-3d/provas/E10-cemLutas-antes.log` e `E10-cemLutas-depois.log`.
+
+Folhas de contato (16 quadros, o tempo embaixo de cada um, todas abaixo de 1 MB), feitas no app pelo `window.__dados3d.mostrarEm(t)` numa prova de descarte já apagada:
+- `docs/design/dados-3d/provas/E10-folha-marca-20-natural.png`: o d20 do teste da Marca entra pela esquerda, mostra o 20 de frente a partir de ~0,71 s e fica parado até 1,07 s.
+- `docs/design/dados-3d/provas/E10-folha-4d6.png`: 4d6 no mapa do mestre, lidos 3 2 6 6.
+- `docs/design/dados-3d/provas/E10-folha-1d100.png`: os dois d10 (dezena e unidade) assentam em 40 e 8 por volta de 0,81 s, leitura 48, e o arremesso dura 1,10 s.
+
+Prints de layout (1280 x 800):
+- `docs/design/dados-3d/provas/E10-01-mestre-d100-dois-d10-1280.png`: o d100 na sala, dois d10 ("40" e "1"), conta "41 / 40 + 1"; a caixa não cobre o painel Dados nem a lista.
+- `docs/design/dados-3d/provas/E10-02-arena-marca-marcado-1280.png`: o teste da Marca na mesa 3D com "Marcado".
+- `docs/design/dados-3d/provas/E10-03-arena-reacao-hexagono-1280.png`: a reação no hexágono de hoje ("15", "d20 15 (para esquivar, marcado: 15) = 15 · Esquivou").
+- `docs/design/dados-3d/provas/E10-04-mestre-rolagem-em-batalha-1280.png`: o mestre rola 1d20 em batalha, e a caixa fica à esquerda do painel Dados, fora da mesa da batalha.
+
+Conferências: `rtk proxy npx tsc --noEmit -p .` e `-p tsconfig.e2e.json` em client deram saída vazia e EXIT 0 (com a trava e NODE_OPTIONS=6656). O vitest (`--maxWorkers=2`) passou 10 arquivos e 37 testes: lib/dados3d, o guarda lutaAutomatica.igual (hash igual), textoDoTeste, efeitoTocavel, palavraDoTeste, desempateEmDados, estiloDoDado e dice. `git diff 9c8a599fa..HEAD` do guarda: 0 linhas. `rg "dados3d|estiloDoDado|DesempateDoMestre"` em lib/batalha, lib/treino, lib/dbt e lobby/nuvem: vazio. VERSAO_DA_MECANICA e VERSAO_DO_MOTOR_DA_LUTA não foram tocadas.
+
+Decisões do Claude nesta etapa:
+- O vermelho da jornada foi visto contra o app inteiro de antes da fila (cópia por `git archive`, sem stash), e não trocando arquivos na main, porque outros escritores estavam na árvore.
+- A ausência do bug é conferida no instante em que o dado pousa (`count()` sem espera). O `toHaveCount(0)` com espera passava no app velho: ele espera o selo da reação sumir. A spec da E4 tinha esse ponto cego.
+- A caixa do rolador mede o lugar pela pilha do painel Dados (280 px, o mesmo número do `Dice.css`), e não só pela coluna da direita. Com a mesa da batalha encostada, o painel Dados fica no meio da janela.
+- O 7 dados viraram passo permanente da jornada, e não prova de descarte: são o pedido literal do dono.
+
+O que sobra da E10, com dono e motivo:
+- O auditor (verificador-realidade) item por item contra o pedido literal não rodou: esta etapa não podia criar agentes. Dono: o orquestrador desta fila, antes de publicar.
+- Um lote com VÁRIOS testes numa mesa (zona com pega em várias fichas) não rodou no app. Nenhuma persona do laboratório faz isso por clique (o Lamaçal pega sem teste; a armadilha dispara um teste por pisada). A medida de 3 testes seguidos é da página de smoke da E4 (p95 8,5 ms, sem tarefa longa). No app foi medido o lote do ataque com o teste da Marca. Dono: o Claude, na fila, quando existir persona com zona de teste. A origem 'selo' (sobra da E3) fica no mesmo item.
+- O 'teste' no mapa do mestre, no jogador da LAN e no site não rodou no navegador; rodou só a Arena, que monta o mesmo `EfeitosDaBatalha`. Também não rodaram a Ana trocando o estilo e o botão do `PainelDaBatalha` (sobras da E7), nem o Ordenar pela Agilidade com desempate (sobra da E9). Dono: o Claude, na fila. Motivo: cada um pede uma batalha montada no mapa com jogador pela LAN de mentira, e o limite de passos desta etapa não cobria.
+- O Bahnschrift fora do Windows: esta máquina só tem Windows. Dono: o Claude, quando houver outro sistema para conferir. O CSS cai em Arial Narrow.
+- A Arena desempata a iniciativa por d20 (`arenaStore.ts:585`, `desempate: 'd20'`), e o número aparece só na carta da ordem (`dadosDaFaixa.ts`, `d20`). Não há mesa 3D: a Arena não monta o `DesempateDoMestre`, e a posição dele é a do mapa do mestre. Dono: o dono decide se quer; o Claude faz (montagem e posição próprias para a Arena).
+- `client/e2e/task-jornada-dado-na-sala.spec.ts` continua vermelho no preparo, antes de qualquer passo do dado. Os nomes 'Abrir sala' e 'Código da sala' são velhos, e cada teste gasta ~2 min até o timeout. Não editei a jornada de 03/10. Dono: o Claude, na fila. O conserto é trocar o preparo pelos ajudantes do `lanDeMentira`. O que ela cobria do dado está na jornada dos dados 3D.
+- `client/e2e/task-sons-do-mestre.spec.ts`: 2 de 4 vermelhos, por um erro de página "Cannot read properties of undefined (reading 'unregisterListener')", que vem do `@tauri-apps/api/event` no navegador. O mesmo erro aparece no app de antes da fila (`tmp/dados-3d/provas/E10-sons-do-mestre-antes-da-fila.log`), então não é desta frente. A conta dos sons (um 'dado' por rolagem) passou. Dono: o Claude, na fila.
+- Os prints da E6 (em `tmp/`) mostram a caixa no lugar antigo. O lugar novo está no E10-01 (fora da batalha) e no E10-04 (em batalha). Não precisam ser refeitos: não são prova versionada, e a posição nova já tem os dois prints.
