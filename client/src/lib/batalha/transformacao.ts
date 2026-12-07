@@ -1,4 +1,4 @@
-import { aplicarAjuste, aplicarAjustes, atributoComposto, cartoesQueLigam, maximoComposto, temMaximo, type Ajuste } from '../ajusteDaFicha'
+import { alcanceDaForma, aplicarAjuste, aplicarAjustes, atributoComposto, cartoesQueLigam, maximoComposto, partesDoDanoDaForma, temMaximo, type Ajuste } from '../ajusteDaFicha'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { MOTIVO_DO_OVERLOAD_USADO, motivoDaAcao, motivoDoCustoAcimaDoMaximo, type AcoesDaVez, type MovimentoDaForma } from './acoes'
@@ -536,7 +536,28 @@ function numerosDaForma(antes: Personagem, depois: Personagem, sistema: SistemaD
     const atualPara = numeroDaFicha(depois.recursos, recurso.id)
     if (atualDe !== atualPara) numeros.push({ rotulo: recurso.nome, de: atualDe, para: atualPara })
   }
+  numeros.push(...numerosDoGolpeDaForma(antes, depois, sistema))
   return numeros.slice(0, NUMEROS_DA_FORMA_MAX)
+}
+
+/** O fator do "multiplica" em % (150 = x1,5). */
+const PORCENTO = 100
+
+/**
+ * Item 35: o que a forma muda no golpe, depois dos atributos e dos recursos: "Dano 0 → 20", "Dano (%) 100 → 150" (o
+ * multiplica) e "Alcance 0 → 2". O número do letreiro não tem sinal (`NumeroDaForma`), por isso o "0 → 20".
+ */
+function numerosDoGolpeDaForma(antes: Personagem, depois: Personagem, sistema: SistemaDeRpg): NumeroDaForma[] {
+  const somaDoDano = (personagem: Personagem): number => partesDoDanoDaForma(personagem, sistema).somas.reduce((total, parcela) => total + parcela.delta, 0)
+  const fatorDoDano = (personagem: Personagem): number => partesDoDanoDaForma(personagem, sistema).multiplicadores.reduce((total, { vezes }) => Math.trunc((total * vezes) / PORCENTO), PORCENTO)
+  // Cada forma dá o Alcance duas vezes (armas e técnicas, D35-3): o letreiro conta o das armas, que é o mesmo número.
+  const alcance = (personagem: Personagem): number => alcanceDaForma(personagem, sistema).reduce((total, { alcance: mudanca }) => total + (mudanca.vale === 'armas' ? mudanca.n : 0), 0)
+  const linhas: NumeroDaForma[] = [
+    { rotulo: 'Dano', de: somaDoDano(antes), para: somaDoDano(depois) },
+    { rotulo: 'Dano (%)', de: fatorDoDano(antes), para: fatorDoDano(depois) },
+    { rotulo: 'Alcance', de: alcance(antes), para: alcance(depois) },
+  ]
+  return linhas.filter((linha) => linha.de !== linha.para)
 }
 
 /**
