@@ -52,7 +52,7 @@ import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, mudancasDoAlcanceDeQuemAge } fr
 import type { FormaDoAlcance } from './alcance/forma'
 import { foraDasCasas, MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
 import { comAMantida } from './custoPorTurno'
-import { selosQueALimpezaTira } from './debuffs'
+import { debuffsDoToken, selosQueALimpezaTira } from './debuffs'
 import { ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
 import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
@@ -1087,8 +1087,10 @@ function motivoDaCuraSemFerido(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvo
     const dele = typeof personagemId === 'string' ? ctx.personagens.find((candidato) => candidato.id === personagemId) : undefined
     const vida = dele === undefined ? null : vidaDoPersonagem(dele, recurso)
     if (vida === null || vida.atual < vida.maximo) return null
-    // O "tirar condições" com o que tirar NESTE alvo (pelo nome, também a condição que o gatilho de uma passiva pôs).
-    if (limpeza.soCura !== true && selosQueALimpezaTira(ctx.turnos.selos, alvo.tokenId, limpeza.tira).length > 0) return null
+    // A limpeza com debuff no alvo, como sempre (o guarda das lutas do robô fixa isto), ou o "tirar pelo nome" com o
+    // que tirar NESTE alvo (também a condição que o gatilho de uma passiva pôs, mesmo que não seja negativa).
+    const tiraPeloNome = typeof limpeza.tira === 'object' && selosQueALimpezaTira(ctx.turnos.selos, alvo.tokenId, limpeza.tira).length > 0
+    if (limpeza.soCura !== true && (debuffsDoToken(ctx.turnos.selos, alvo.tokenId).length > 0 || tiraPeloNome)) return null
     if (comEscudoGasto === null && dele !== undefined && escudoGasto(ctx, dele)) comEscudoGasto = { tokenId: alvo.tokenId, personagem: dele }
   }
   return comEscudoGasto === null ? MOTIVO_SEM_FERIDO : motivoDoEscudoQueSegurou(ctx, cartao, comEscudoGasto)
