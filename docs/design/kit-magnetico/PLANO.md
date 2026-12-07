@@ -184,3 +184,47 @@ Pedido do dono (04/12 23:02, PEDIDOS.md; print `tmp/etiquetas/pedido-10.png`): "
 - Renomear etiqueta (decisão 7).
 - O catálogo do livro (`useCatalogoStore`) só conta depois que o livro do sistema foi aberto na sessão.
 - O catálogo do mapa solto (`localStorage`) não migra para a pasta.
+
+## 10. G1, G2 e G3: as peças que faltavam para o kit novo (07/12/2026)
+
+Pedido do dono de 07/12 (fim do `PEDIDOS.md`, a troca das técnicas de uma ficha da campanha). O detalhe da ficha mora fora do git; aqui, só as peças genéricas. Respostas do dono usadas: "material magnético" = a etiqueta Metálico (no acerto: o alvo ou um item equipado dele; no dano recebido: a arma ou bala OU a ficha de quem atacou); a Concentração SOMA na CD base (1 = base +1, 2 = base +3, 3 = acerta).
+
+**G1, o teto da rodada somando todas as regras de subir** (`3090a9525`):
+- `AcumuladorDaFicha.sobePorRodada` (1 a 99; ausente = sem teto), em `lib/batalha/requisitos/modelo.ts`; lido e regravado em `requisitos/ler.ts` (torto = sem teto, com aviso); frase "Sobe no máximo N por rodada, somando todas as regras" em `requisitos/frases.ts`.
+- Motor: `deltaDoEvento` corta a subida no que cabe; `eventoNosAcumuladores` conta o que de fato subiu na chave `<id>#*` de `subidasNaRodada` (a mesma conta das regras, que o fio já aceita) e escreve "não sobe: já subiu N nesta rodada (somando todas as regras)". Soma com o `porRodada` de cada regra (vale o menor).
+- Editor: `TetoDaRodadaDoMedidor` (em `ValeEmDoMedidor.tsx`), um componente só na peça Acumulador da técnica e no editor dos Acumuladores da ficha.
+- Robô: `COBERTURA_DO_TETO_DO_ACUMULADOR` (`sobePorRodada: motor`) em `lib/treino/coberturaDoRobo.ts`.
+
+**G2, a etiqueta na ficha de quem ataca** (`3090a9525`):
+- `EtiquetaDoValeEm.etiquetaEm: 'quemUsa'` = a ficha de quem usa o golpe com os itens equipados (`etiquetasDaFicha`). Só a subida do acumulador o lê (`valeEmDoGolpeLido(cru, { comQuemUsa: true })`); a peça da técnica, a condição e o "Vale em" do dano seguem recusando.
+- Motor: o host põe `etiquetasDeQuemUsa` nos fatos do golpe (`fatosNoAlvo`, `stores/batalha/nucleo.ts`); `golpeVale` (`lib/batalha/valeEm.ts`) procura a etiqueta onde o filtro manda. Frase: "só nos golpes de quem é Metálico".
+- Editor: "com a etiqueta em quem ataca" no "Só sobe em" de cada regra (`FiltroDoGolpe` com `comQuemUsa`); os outros filtros não mostram a opção.
+- Robô: `COBERTURA_DA_ETIQUETA_DO_FILTRO` (`golpe`, `alvo`, `quemUsa`: motor).
+
+**G3, a CD somada pela Concentração: sem código novo** (`bfbfe5b85`). Cada nível da tabela "Pela Concentração" já aceita uma fórmula (`CampoDaCd`), e a disputa lê a fórmula daquele nível (`cdDaDisputa`). A carta guarda o teste assim:
+`cd: { porCarga: [ { formula: '10 + Proficiência em Fruta + mod(Espírito)' }, { formula: '10 + Proficiência em Fruta + mod(Espírito) + 1' }, { formula: '10 + Proficiência em Fruta + mod(Espírito) + 3' }, 'automatico' ] }` (no editor: "Pela Concentração"; Sem carga = a fórmula; Carga 1 = a fórmula + 1; Carga 2 = a fórmula + 3; Carga 3 = "pega sem teste"). A técnica com dano precisa do dano que multiplica com a Concentração (a leitura recusa a tabela sem ela). Com Espírito 10 e Proficiência 1: 11, 12, 14 e acerta.
+
+**Versão:** a mecânica segue na 15 (nada novo nela) e `VERSAO_DO_ACUMULADOR` segue 1. O app 0.6.26 lê `sobePorRodada` como "chave de app mais novo: atualize o app" e roda o resto SEM o teto; a regra com `quemUsa` ele guarda como "regra torta (refaça no editor)", não sobe e a conserva ao regravar. Por isso: publicar a versão antes de gravar a campanha.
+
+**Testes (vistos vermelhos antes do conserto; logs fora do git em `tmp/fila-0627/vermelhos/`):**
+- `stores/batalhaFabrica.kitMagnetico.test.ts`, G1: acerto corpo a corpo no Metálico + dano de arma Metálica na mesma rodada com teto 1 = 1, e na rodada seguinte sobe de novo. Vermelho: `expected [ 2, false ] to deeply equal [ 1, true ]`.
+- o mesmo arquivo, G2: o Golem (ficha inventada, Metálico na ficha, sem arma) soca e a Carga sobe 1; o Orc sem etiqueta, nada. Vermelho: `expected +0 to be 1`.
+- `lib/batalha/requisitos/acumuladorTetoEQuemUsa.test.ts` (2): a leitura, a frase e a regravação do `sobePorRodada` (0 e 100 tortos); o `quemUsa` lido só na subida. Vermelhos: `expected [ undefined, true, …(4) ]` e `expected [ undefined, null, undefined, …(3) ]`.
+- `lib/treino/roboDoTetoEDoQuemUsa.test.ts` (2, os casos do robô): com o teto 1 a Carga do Brakka sobe e nunca passa do número da rodada (vermelho `[ true, true ]`); a regra "de quem é Metálico" só sobe contra o Bastião Metálico (vermelho `[ false, +0 ]`).
+- `lib/batalha/mecanica/cdSomadaPelaConcentracao.test.ts` (G3): pelo Salvar do editor, 11, 12, 14 e acerta. Vermelho por mutação (a tabela ignorando a fórmula do nível, desfeita): `expected [ 11, 11, 11, 'acerta' ]`.
+- Jornada só de cliques `client/e2e/lab-kit-magnetico-teto-e-quem-ataca.spec.ts` (`e5d18206f`): vermelha com o editor de antes (`waiting for ... checkbox 'no máximo por rodada, somando todas as regras'`), verde `1 passed`; prints `docs/design/kit-magnetico/provas/G12-0*.png`.
+
+**Decisões do Claude** (o dono não responde nesta fila):
+1. O teto é do medidor inteiro, numa chave própria (`<id>#*`) da mesma conta das regras: o fio e o Desfazer já a levam, sem campo novo no combate.
+2. Conta o que de fato subiu (o nível no máximo não conta; no evento que sobe e cai junto, conta o saldo). A peça "+N" da técnica e o nível do começo ficam fora do teto: não são regras de subir.
+3. As notas do registro repartem o que subiu entre as regras com filtro (duas regras no mesmo golpe com teto 1 = uma nota "+1"), para o registro não somar 2.
+4. `quemUsa` só na subida do acumulador: assim a mecânica não precisa da versão 16. Pôr em peça da técnica (gatilho, Imbuir, Marca) pede a 16 (`precisaDaVersao16`) e fica para quando alguém pedir.
+5. `quemUsa` olha a ficha e os itens equipados de quem bate (o mesmo leitor do `alvo`). Para o "arma ou bala OU ficha de quem atacou", a carta usa duas regras de "receber dano" (etiqueta na arma ou bala; etiqueta em quem ataca) com o teto 1 somando tudo.
+6. G3 sem código: a tabela já aceita a fórmula em cada nível (uma coisa, um lugar: a Proficiência segue num Valor da ficha).
+
+**Ficou (com dono e motivo):**
+- Claude principal: publicar a versão com G1 e G2 ANTES de gravar a campanha (o 0.6.26 roda sem o teto e não sobe pela regra `quemUsa`); o Worker do Lobby embute o motor e só ganha o teto no mesmo publicar.
+- Claude principal: avisar o dono que, num app 0.6.26, a regra "de quem é Metálico" aparece como "regra torta (refaça no editor)" (o app de antes não a conhece; ela fica guardada e volta a valer ao atualizar).
+- Claude principal: a Carga 3 = "acerta" veio do texto do dono, não da resposta (que só falou de 1 e 2); avisar.
+- Fechamento: a suíte inteira do vitest não rodou nesta etapa (só os 13 arquivos focados, 42 testes verdes, com o guarda `lutaAutomatica.igual.test.ts`).
+- Frente: no editor da técnica a 1280 px, o "nível por rodada, somando tudo" do teto quebra para a linha de baixo (print G12-01); cosmético, sem conserto nesta etapa.
