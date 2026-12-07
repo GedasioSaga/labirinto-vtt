@@ -4,6 +4,7 @@ import { PixiCanvas } from './pixi/PixiCanvas'
 import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
 import { ZoomHud } from './components/ZoomHud'
 import { DiceDock } from './components/DiceDock'
+import { CamadaDeRolagens } from './components/dados3d/CamadaDeRolagens'
 import { MasterChatPanel, NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
 import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
@@ -5295,6 +5296,8 @@ function App() {
       )}
       {/* Dado rolado na sala: só com a sala aberta — sem mesa, não há quem veja a rolagem. */}
       {room !== null && <DiceDock rolls={diceRolls} onRoll={(request, hidden) => hostBridgeRef.current?.rollDice(request, hidden)} />}
+      {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
+      {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
     </div>
   )
 }

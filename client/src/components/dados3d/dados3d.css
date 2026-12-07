@@ -34,3 +34,240 @@
   width: 100%;
   height: 100%;
 }
+
+/*
+ * E6: o rolador livre da sala (CamadaDeRolagens.tsx). Uma caixa no pé do mapa, no meio, longe do canto da lista
+ * e do painel "Dados" (que moram à direita): quem rolou e a fórmula no alto, a mesa, a conta embaixo.
+ * Entra subindo 8 px em 200 ms e sai pelo mesmo caminho, mais rápida (150 ms); a curva é a da batalha (--bt-ease-out).
+ * Movimento reduzido: só a opacidade. Nunca pega clique.
+ */
+.dados3d-rolagens {
+  --dados3d-altura: 188px;
+  --dados3d-curva: var(--bt-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  --dados3d-papel: var(--bt-papel, var(--lb-color-parchment, #eceae4));
+  --dados3d-titulo: var(--bt-titulo, 'Bahnschrift Condensed', 'Bahnschrift', 'Arial Narrow', sans-serif);
+  --dados3d-utilidade: var(--lb-font-utility, 'Bahnschrift', 'Segoe UI', sans-serif);
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 4;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  /* Entre a coluna da esquerda e o canto da lista (280 px + margens) dos dois lados, sem passar de 440 px. */
+  width: clamp(260px, calc(100vw - 2 * 312px), 440px);
+  padding: 8px 8px 10px;
+  border-radius: 6px;
+  background: rgba(16, 16, 19, 0.94);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--dados3d-papel);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 150ms var(--dados3d-curva),
+    transform 150ms var(--dados3d-curva),
+    visibility 0s linear 150ms;
+}
+
+/* Mestre: logo acima da barra do pé (`--lb-base-altura`, medida em App.tsx), com o mesmo vão do zoom. */
+.dados3d-rolagens--mestre {
+  bottom: calc(var(--lb-base-altura, 0px) + 2 * var(--lb-layout-edge-gap, 12px));
+}
+
+/* Jogador: no meio da faixa livre do mapa, depois da coluna do painel aberta (`--pp-painel-ocupa`, PlayerPanel.tsx),
+   sem chegar à coluna do canto direito (rolagens, som, zoom). */
+.dados3d-rolagens--jogador {
+  left: calc(50% + var(--pp-painel-ocupa, 0px) / 2);
+  bottom: var(--pp-chao, 24px);
+  width: clamp(260px, calc(100vw - var(--pp-painel-ocupa, 0px) - 2 * 160px), 440px);
+}
+
+.dados3d-rolagens[data-visivel='1'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 200ms var(--dados3d-curva),
+    transform 200ms var(--dados3d-curva),
+    visibility 0s;
+}
+
+.dados3d-rolagens__cabeca,
+.dados3d-rolagens__conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dados3d-rolagens__quem {
+  max-width: 60%;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dados3d-rolagens__expr,
+.dados3d-rolagens__escondido {
+  font-family: var(--dados3d-utilidade);
+  font-size: 13px;
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+
+.dados3d-rolagens__escondido {
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+.dados3d-rolagens__conta {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.dados3d-rolagens__valores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dados3d-rolagens__soma {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.dados3d-rolagens__valor {
+  display: inline-grid;
+  justify-items: center;
+  min-width: 34px;
+  padding: 3px 6px 2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  line-height: 1;
+}
+
+.dados3d-rolagens__valor b {
+  font-family: var(--dados3d-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.dados3d-rolagens__valor small {
+  margin-top: 2px;
+  font-family: var(--dados3d-utilidade);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--lb-color-parchment-faint, rgba(236, 234, 228, 0.5));
+}
+
+.dados3d-rolagens__valor--mais {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.dados3d-rolagens__valor--mais b {
+  font-size: 16px;
+}
+
+.dados3d-rolagens__op {
+  padding: 0 2px;
+  font-family: var(--dados3d-utilidade);
+  font-size: 15px;
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+
+.dados3d-rolagens__total {
+  display: inline-grid;
+  place-items: center;
+  min-width: 48px;
+  height: 40px;
+  padding: 0 10px;
+  font-family: var(--dados3d-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* Enquanto rola: "?" apagado, nada pede leitura ainda. */
+.dados3d-rolagens[data-fase='rolando'] .dados3d-rolagens__valor b,
+.dados3d-rolagens[data-fase='rolando'] .dados3d-rolagens__total {
+  color: var(--lb-color-parchment-faint, rgba(236, 234, 228, 0.5));
+}
+
+/* A soma por estilo (protótipo .rl-total): A papel com a borda torta, B latão, C selo na cor de quem rolou. */
+.dados3d-rolagens[data-fase='pronto'][data-estilo='A'] .dados3d-rolagens__total {
+  background: var(--dados3d-papel);
+  color: var(--bt-tinta, #0c0c0e);
+  clip-path: polygon(0 4px, 100% 0, calc(100% - 3px) 100%, 3px calc(100% - 3px));
+}
+
+.dados3d-rolagens[data-fase='pronto'][data-estilo='B'] .dados3d-rolagens__total {
+  background: var(--lb-color-brass, #c9a35a);
+  color: var(--lb-color-brass-contrast, #1c1408);
+}
+
+.dados3d-rolagens[data-fase='pronto'][data-estilo='C'] .dados3d-rolagens__total {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dados3d-cor, #9aa4b8) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dados3d-cor, #9aa4b8) 60%, transparent);
+  color: var(--dados3d-cor, #9aa4b8);
+}
+
+/* O revelar: os valores sobem em cascata curta (o atraso vem do componente) e a soma entra por último. */
+.dados3d-rolagens[data-fase='pronto'] .dados3d-rolagens__valor b,
+.dados3d-rolagens[data-fase='pronto'] .dados3d-rolagens__total {
+  animation: dados3d-sobe 200ms var(--dados3d-curva) backwards;
+}
+
+/* A: a soma é carimbada (gira de leve e assenta), como a CD do teste. */
+.dados3d-rolagens[data-fase='pronto'][data-estilo='A'] .dados3d-rolagens__total {
+  animation-name: dados3d-carimbo;
+}
+
+@keyframes dados3d-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes dados3d-carimbo {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.16);
+  }
+}
+
+@keyframes dados3d-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dados3d-rolagens,
+  .dados3d-rolagens[data-visivel='1'] {
+    transform: translate(-50%, 0);
+  }
+
+  .dados3d-rolagens[data-fase='pronto'] .dados3d-rolagens__valor b,
+  .dados3d-rolagens[data-fase='pronto'][data-estilo] .dados3d-rolagens__total {
+    animation: dados3d-aparece 160ms ease-out backwards;
+  }
+}

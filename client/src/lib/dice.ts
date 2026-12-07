@@ -6,8 +6,11 @@
  */
 import { nameSkeleton } from './chat'
 
-/** Os dados da mesa. Outro número de lados não existe no pedido nem na volta. */
-export const DICE_SIDES = [4, 6, 8, 10, 12, 20] as const
+/**
+ * Os dados da mesa. Outro número de lados não existe no pedido nem na volta. O d100 (E6 dos dados 3D) é um dado só
+ * aqui, de 1 a 100, e a mesa 3D o mostra como o par dezena + unidade (lib/dados3d/rolagemLivre.ts).
+ */
+export const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const // as const: só congela a lista em tupla literal (o tipo DiceSides sai dela)
 export type DiceSides = (typeof DICE_SIDES)[number]
 
 export const DICE_COUNT_MIN = 1

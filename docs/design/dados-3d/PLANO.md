@@ -147,3 +147,41 @@ O que sobra da E2, com dono e motivo:
 - As outras origens (mover, selo, seloNoAcerto, zona, requisito, disputa, anular) ainda são só texto. Dono: E3, que mexe em selos.ts, nucleo.ts, golpe.ts e nas funções puras (o `testeDaDisputa` nasce lá).
 - O desenho do 'teste' (mesa 3D, rótulo, palavra, anúncio). Dono: E4.
 - A aba do jogador aberta antes desta versão derruba o lote com 'teste' (já anotado na E0). Dono: quem publica; nota da versão "jogador: recarregue a página".
+
+## E6. Rolador livre da sala em 3D (feita em 07/12)
+
+O que mudou:
+
+| Arquivo | O quê |
+|---|---|
+| `client/src/lib/dice.ts` | `DICE_SIDES` ganhou o 100. O pedido, a validação do host e a do jogador (`parseDiceRollEntry` em protocol.ts chama `parseDiceRequest`; protocol.ts não foi tocado), o botão d100 do painel e o "1d100" da lista saem daí. |
+| `client/src/lib/dados3d/rolagemLivre.ts` | `planoDaRolagemLivre(results, lados)`: os dados que vão à mesa, o plano (até 12 corpos), a conta (valor e detalhe: d100 "30 + 7", d10 que deu 10 "face 0") e o "+N" com a soma dos que ficaram fora. `textoDoCorpo`: "00" e "30" na dezena. |
+| `client/src/components/dados3d/CamadaDeRolagens.tsx` | A caixa do rolador livre: rola só a rolagem que CHEGA (as que estão na lista ao montar contam como vistas); semente `sementeDoTexto(id)` (D-1), então o mestre e o jogador veem o mesmo arremesso; cor do C = `corDoAtributo` do nome de quem rolou (D-6); rolagem nova durante outra pula a de agora (0,16 s) e começa em seguida; fica 2,2 s depois de assentar e sai sozinha. Não toca som. `aria-hidden` e sem clique: a lista (`role="log"`) já anuncia. Prop `estilo` (padrão A) para a E7 ligar a preferência. |
+| `client/src/components/dados3d/dados3d.css` | A caixa (entra subindo 8 px em 200 ms, sai em 150 ms pelo mesmo caminho, curva `--bt-ease-out`; reduzido = só opacidade), a conta (valores em cascata de até 180 ms, soma carimbada no A, latão no B, selo na cor no C). |
+| `client/src/components/Dice.css` | A grade dos botões do painel com 7 colunas (o d100 numa linha só). |
+| `client/src/App.tsx` | Monta a camada ao lado do `DiceDock` (só com a sala aberta), `tela="mestre"`: logo acima da barra do pé. |
+| `client/src/player/main.tsx` | Monta a camada uma vez, logo depois da coluna do canto, `tela="jogador"`: no meio da faixa livre do mapa, depois do painel aberto (`--pp-painel-ocupa`). |
+| `client/e2e/dados-3d-jornada.spec.ts` | A casa da jornada dos dados 3D, com o passo (3) do plano. A E10 acrescenta os passos (1), (2) e (4) neste arquivo. |
+
+Testes (1 a 2 por caso, cada um visto vermelho antes):
+- `client/src/lib/dice.test.ts`, "o d100 existe na mesa": `parseDiceRequest({count:1, sides:100, modifier:0})` vale. Vermelho em `tmp/dados-3d/vermelhos/E6-T1-dice-d100.log` (hoje `null`).
+- `client/src/lib/dados3d/rolagemLivre.test.ts`: 100 = "00" + "0" e 37 = "30" + "7" (com o detalhe da conta); 20d6 = 12 na mesa e "+8" com a soma dos 8. Vermelho em `tmp/dados-3d/vermelhos/E6-T2-rolagemLivre.log` (o módulo não existia).
+- Jornada só de cliques `client/e2e/dados-3d-jornada.spec.ts` (3): o mestre abre a mesa, Ana entra e recebe a ficha; o mestre clica Dados, d100, Rolar: a caixa sobe nas duas telas com a mesma rolagem (mesmo `data-rolagem`), `data-leitura` (o número lido dos sólidos parados) igual ao total da lista e ao da conta; depois 20d6 com a caixa ainda à vista: 12 dados lidos, `data-ocultos` 8 e "+8"; a caixa sai sozinha. Vermelho em `tmp/dados-3d/vermelhos/E6-jornada.log`, com o `App.tsx` e o `lib/dice.ts` de antes da E6: falta o d100 no painel.
+
+Execução e medidas (Edge, Vite de dev sem HMR na porta 1694, 1280 x 800; Vite derrubado e `.vite-1694` apagado no fim):
+- Na jornada: 1d100 no mestre, tarefa longa máxima 0 a 51 ms, INP 48 a 64 ms, quadro p95 8,5 ms.
+- Numa prova de descarte (já apagada): 1d100 tarefa longa 0 ms, p95 8,5 ms, T 1,06 s, revela 0,89 s, leitura 77 igual à lista; 20d6 tarefa longa 54 ms, p95 8,5 ms, T 1,08 s; três rolagens seguidas (2d8, 3d12, 1d20): as do meio pulam, a última assenta com a leitura igual à lista (13), tarefa longa 64 ms, p95 8,5 ms. Nenhuma tarefa longa >= 200 ms.
+- Folhas de contato com o tempo embaixo de cada quadro (16 quadros): `tmp/dados-3d/provas/E6-folha-1d100.png` e `tmp/dados-3d/provas/E6-folha-20d6.png`. Prints de layout: `tmp/dados-3d/provas/E6-01-mestre-1d100-1280.png`, `E6-02-jogadora-1d100-1280.png`, `E6-03-mestre-20d6-1280.png`.
+- Revisão de movimento (review-animations): aprovada.
+
+Decisões do Claude nesta etapa:
+- A camada mora uma vez por tela: no jogador, em `player/main.tsx` (sempre montada); a aba Dados do `PlayerPanel.tsx` continua só com a lista, para a mesma rolagem não rolar duas vezes.
+- A conta mostra "?" enquanto rola e os números no `aoRevelar`, como o protótipo; o d100 mostra "30 + 7" embaixo do 37 só depois de revelar.
+- A fila não descarta rolagem: cada uma que chega entra; com mais de uma esperando, a de agora pula para o fim (0,16 s). A lista de texto continua sendo o registro.
+- 2,2 s à vista depois de assentar (o selo de texto do jogador fica 4 s): a caixa cobre parte do mapa e a lista já guarda a rolagem.
+- `Dice.css` (fora da lista de arquivos do plano) mudou numa linha: com 6 colunas, o d100 ia sozinho para a segunda linha.
+
+O que sobra da E6, com dono e motivo:
+- `client/e2e/task-jornada-dado-na-sala.spec.ts` está vermelho no PREPARO, antes de qualquer passo do dado: espera o botão "Abrir sala" (hoje "Abrir mesa online") e o campo "Código da sala" (hoje "Código da mesa online"); o spec é de 03/10 e os ajudantes `e2e/helpers/lanDeMentira.ts` já usam os nomes novos. Saída em `tmp/dados-3d/provas/E6-task-jornada-dado-na-sala-falha-no-preparo.log`. Não editei a jornada alheia. Dono: E10 (agente da E10), que reexecuta este e2e; trocar o preparo pelos ajudantes do `lanDeMentira` e rodar. O que ele cobria do dado (o total igual nas telas, o painel com os dados) está coberto, para o d100 e o 20d6, pela `dados-3d-jornada.spec.ts`.
+- A preferência A/B/C ainda não chega à camada (ela recebe `estilo` e usa o padrão A). Dono: E7, que cria `stores/estiloDoDado.ts` e passa o `estilo` em `App.tsx` e `player/main.tsx`.
+- A caixa do mestre cobre a parte de baixo do meio do mapa por ~3,3 s (no print, o token encostado na borda de cima da caixa); ela não pega clique. Se o dono quiser outro lugar, é só o `bottom`/`left` de `.dados3d-rolagens--mestre`. Dono: o dono decide, ao ver.

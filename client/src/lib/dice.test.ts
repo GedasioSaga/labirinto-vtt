@@ -73,6 +73,10 @@ describe('dice: pedido do jogador é hostil', () => {
     expect(parseDiceRequest(null)).toBeNull()
   })
 
+  it('o d100 existe na mesa (E6 dos dados 3D): o pedido vale e a volta cabe de 1 a 100', () => {
+    expect(parseDiceRequest({ count: 1, sides: 100, modifier: 0 })).toEqual({ count: 1, sides: 100, modifier: 0 })
+  })
+
   it('as pontas da faixa valem', () => {
     expect(parseDiceRequest({ count: DICE_COUNT_MAX, sides: 20, modifier: -DICE_MODIFIER_LIMIT })).toEqual({ count: DICE_COUNT_MAX, sides: 20, modifier: -DICE_MODIFIER_LIMIT })
   })

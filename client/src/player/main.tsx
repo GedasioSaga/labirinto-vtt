@@ -129,6 +129,7 @@ import { atenderReleitura, cenarioQueAbreAoChegar, chaveDaRevelacao, revelacaoAo
 import { isPlayerSafePinImage } from '../lib/pins'
 import { PERIODO_PADRAO } from '../lib/periodo'
 import { RolagensDoCanto } from './RolagensDoCanto'
+import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
 import type { DiceRollEntry } from '../lib/dice'
 import type { DestinationMark, SignalMark } from '../lib/signals'
 import type { RemoteLaser } from '../lib/laser'
@@ -2506,6 +2507,11 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
           */}
           <RolagensDoCanto rolls={state.diceRolls ?? NO_DICE_ROLLS} />
         </div>
+        {/*
+          DADOS 3D (E6): a rolagem que chega rola na mesa 3D no pé do mapa, no meio, e sai sozinha. Fora da coluna
+          do canto: ela não empurra as rolagens nem o selo. Uma só por tela; a aba Dados (PlayerPanel) só tem a lista.
+        */}
+        <CamadaDeRolagens rolls={state.diceRolls ?? NO_DICE_ROLLS} tela="jogador" />
         <PlayerZoomControls canZoomIn={zoomLimits.canZoomIn} canZoomOut={zoomLimits.canZoomOut} onZoom={requestZoomStep} />
         {/* SOM DA MESA: volume e mudo dos sons de clima, na pilha do canto (`.pp-som`); logo depois do zoom na ordem do Tab. */}
         <ControleDeSom variante="flutuante" className="pp-som" />
