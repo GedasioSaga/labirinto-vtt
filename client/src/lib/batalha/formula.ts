@@ -1,4 +1,4 @@
-import { atributoComposto, maximoComposto } from '../ajusteDaFicha'
+import { atributoComposto, maximoComposto, partesDoDanoDaForma } from '../ajusteDaFicha'
 import { normalizar } from '../normalizar'
 import { FORCA_PADRAO, aplicarForca, forcaDe, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { AtributoDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
@@ -249,6 +249,9 @@ export function variaveisEscondidasPeloAtributo(texto: string, sistema: SistemaD
 }
 
 const ENFEITES: ReadonlySet<string> = new Set(['dano', 'base', 'pontos', 'extra'])
+
+/** O "multiplica" da forma guarda o fator em % (150 = x1,5). */
+const PORCENTO = 100
 
 function formatarNumero(valor: number): string {
   return Number.isInteger(valor) ? String(valor) : String(valor).replace('.', ',')
@@ -702,7 +705,7 @@ function trechoDoDano(texto: string): TrechoDoDano | null {
 }
 
 export function lerDano(texto: string, ctx: ContextoDaFormula): LeituraDoDano {
-  return comBonusDeDano(comForca(lerDanoSemForca(texto, ctx), ctx.personagem), ctx.bonusDaBatalha)
+  return comBonusDeDano(comForca(lerDanoSemForca(texto, ctx), ctx.personagem), ctx)
 }
 
 /**
@@ -732,12 +735,24 @@ function textoDaParte(parte: ParteDoBonus): string {
  * Tipos de habilidade F2: o "dano" dos selos soma no FIM da sugestão, depois
  * da força do NPC ("= 165 +30 (Fúria) = 195"), nunca abaixo de 0. Só no dano
  * lido: sem número, a tela pede à mão (e o mestre corrige pelo registro).
+ * Transformações, item 35: o Dano das formas ligadas segue a mesma regra, depois
+ * dos selos; as multiplicações dela vêm por último ("= 165 +20 (Fúria) x1,5
+ * (Brasa) = 277"), em inteiros, como o atributo multiplicado. Só na batalha
+ * (`bonusDaBatalha` presente, mesmo vazio): o valor na ficha e o livro leem sem
+ * os selos e sem a forma.
  */
-function comBonusDeDano(leitura: LeituraDoDano, bonus: BonusDaBatalha | undefined): LeituraDoDano {
-  const partes = partesDoBonus(bonus, ALVO_DO_DANO)
-  if (leitura.tipo !== 'valor' || partes.length === 0) return leitura
-  const valor = Math.max(0, partes.reduce((soma, parte) => soma + parte.delta, leitura.valor))
-  return { ...leitura, valor, conta: `${leitura.conta}${textoDoBonus(partes)} = ${valor}` }
+function comBonusDeDano(leitura: LeituraDoDano, ctx: Pick<ContextoDaFormula, 'personagem' | 'sistema' | 'bonusDaBatalha'>): LeituraDoDano {
+  if (leitura.tipo !== 'valor' || ctx.bonusDaBatalha === undefined) return leitura
+  const daForma = partesDoDanoDaForma(ctx.personagem, ctx.sistema)
+  const partes = [...partesDoBonus(ctx.bonusDaBatalha, ALVO_DO_DANO), ...daForma.somas]
+  if (partes.length === 0 && daForma.multiplicadores.length === 0) return leitura
+  let valor = Math.max(0, partes.reduce((soma, parte) => soma + parte.delta, leitura.valor))
+  let conta = `${leitura.conta}${textoDoBonus(partes)}`
+  for (const { nome, vezes } of daForma.multiplicadores) {
+    valor = Math.trunc((valor * vezes) / PORCENTO)
+    conta += ` x${formatarNumero(vezes / PORCENTO)} (${nome})`
+  }
+  return { ...leitura, valor, conta: `${conta} = ${valor}` }
 }
 
 function lerDanoSemForca(texto: string, ctx: ContextoDaFormula): LeituraDoDano {
