@@ -15,11 +15,12 @@ import { cartaoDoPedido, contextoDoMenuDoJogador, nomesDosSelos, vizinhosDaTela,
 import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
 import { formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
-import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
+import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador, type SeloParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { CombateDoPersonagem } from '../../lib/batalha/combate'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { alcanceDaForma } from '../../lib/ajusteDaFicha'
+import { mudancasDoAlcanceDeQuemAge } from '../../lib/batalha/alcance/doGolpe'
+import type { SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
 import { BotaoDeReacao } from './BotaoDeReacao'
 import { CaixaDeReacao, type BonusDaReacaoNaTela, type ReacaoNaCaixa } from './CaixaDeReacao'
 import { alvoDoSoSeNoRecorte, alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, posicoesDaTela, soSeNoAlvoDaTela, type VidaNaMira } from './dadosDoMenu'
@@ -185,6 +186,17 @@ const SEM_EFEITOS: readonly EfeitoParaJogador[] = []
 const NINGUEM: readonly Personagem[] = []
 const SEM_CRIADAS: readonly CondicaoPropria[] = []
 
+/**
+ * Fase E do alcance e item 35 das transformações: o que muda o alcance na mira desta tela, de `tokenId`. Os selos da carta
+ * dele já vêm lidos pelo host (`SeloParaJogador.alcance`, pela `mudancaDoSelo`); o Alcance das formas ligadas da ficha
+ * sai da MESMA função do host e do mestre (`mudancasDoAlcanceDeQuemAge`), que esta tela chama sem os selos da batalha
+ * (ela não os tem), na mesma ordem: os selos, depois as formas. Sem a ficha ou o sistema, só os selos.
+ */
+export function mudancasDoAlcanceNaTela(selos: readonly SeloParaJogador[] | undefined, tokenId: string, ficha: Personagem | null, sistema: SistemaDeRpg | null): SeloQueMudaOAlcance[] {
+  const dosSelos = (selos ?? []).flatMap((selo) => (selo.alcance === undefined ? [] : [{ nome: selo.nome, alcance: selo.alcance }]))
+  return [...dosSelos, ...mudancasDoAlcanceDeQuemAge(undefined, tokenId, ficha, sistema)]
+}
+
 /** Tipos de habilidade F2: o "+3 na reação" dos selos de quem reage, como a caixa o mostra; nenhum = ausente. */
 function bonusDaReacaoDe(selos: readonly SeloQueSoma[], tokenId: string): BonusDaReacaoNaTela | undefined {
   const bonus = bonusDaBatalha(selos, tokenId)
@@ -258,12 +270,12 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     return ficha === undefined || !(mapa.grid > 0) ? undefined : mapaDaMiraDaFicha(mapa, ficha, muralhas)
   }, [mapa, gradeSemMapa, tokenDaMira, muralhas])
   // Fase E do alcance: os selos da ficha que age que mudam o alcance (o host já diz o que cada um faz), para a mira contar como ele.
-  // Item 35 das transformações: mais o Alcance das formas ligadas da ficha que age (a mesma conta do host).
+  // Item 35 das transformações: mais o Alcance das formas ligadas da ficha que age, pela função do host (`mudancasDoAlcanceNaTela`).
   const condicoesDaMira = useMemo(() => {
     const carta = tokenDaMira === undefined ? undefined : estado.cartas.find((candidata) => candidata.tokenId === tokenDaMira)
-    const dosSelos = (carta?.selos ?? []).flatMap((selo) => (selo.alcance === undefined ? [] : [{ nome: selo.nome, alcance: selo.alcance }]))
-    const ficha = carta?.personagemId === undefined || carta.personagemId === null ? undefined : (meus.find((candidato) => candidato.id === carta.personagemId) ?? aliados.find((candidato) => candidato.id === carta.personagemId))
-    return ficha === undefined || sistema === null ? dosSelos : [...dosSelos, ...alcanceDaForma(ficha, sistema)]
+    if (carta === undefined) return []
+    const ficha = carta.personagemId === undefined ? null : (meus.find((candidato) => candidato.id === carta.personagemId) ?? aliados.find((candidato) => candidato.id === carta.personagemId) ?? null)
+    return mudancasDoAlcanceNaTela(carta.selos, carta.tokenId, ficha, sistema)
   }, [estado.cartas, tokenDaMira, meus, aliados, sistema])
   // F2b (bug 8): a carta da vez é "eu" (a tela dele); fora dos personagens dele, é a emprestada ou o NPC que ele controla (vem com os aliados).
   const personagem = personagemId === undefined ? null : (meus.find((candidato) => candidato.id === personagemId) ?? aliados.find((candidato) => candidato.id === personagemId) ?? null)
