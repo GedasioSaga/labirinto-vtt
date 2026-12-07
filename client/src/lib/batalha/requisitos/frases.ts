@@ -470,7 +470,8 @@ function fraseDaDescida(regra: DescidaDoAcumulador): string {
 /** Pedido de 28/11/2026 ("como eu sei quais técnicas aumentam o dano?"): onde o dano do acumulador vale. */
 export function fraseDoValeEm(valeEm: ValeEmDoAcumulador | undefined): string {
   // Kit magnético (PLANO.md D4): a mesma frase para todo filtro de golpe, com a etiqueta no fim.
-  const etiqueta = valeEm?.etiqueta === undefined ? '' : valeEm.etiquetaEm === 'alvo' ? ` em quem é ${valeEm.etiqueta}` : ` com ${valeEm.etiqueta}`
+  // G2 (PLANO.md §10): 'quemUsa' = a etiqueta na ficha de quem usa o golpe ("só nos golpes de quem é Metálico").
+  const etiqueta = valeEm?.etiqueta === undefined ? '' : valeEm.etiquetaEm === 'alvo' ? ` em quem é ${valeEm.etiqueta}` : valeEm.etiquetaEm === 'quemUsa' ? ` de quem é ${valeEm.etiqueta}` : ` com ${valeEm.etiqueta}`
   switch (valeEm?.em) {
     case undefined:
       return 'em todo golpe que acerta'
@@ -533,6 +534,8 @@ export function frasesDoAcumulador(acumulador: AcumuladorDaFicha): string[] {
   return [
     `${acumulador.nome}, até o nível ${acumulador.maximo}`,
     sobe.length === 0 ? 'Sobe: só por uma técnica que dá "+N"' : `Sobe: ${sobe.join('; ')}`,
+    // G1 (PLANO.md §10): o teto da rodada somando todas as regras de subir.
+    ...(acumulador.sobePorRodada === undefined ? [] : [`Sobe no máximo ${acumulador.sobePorRodada} por rodada, somando todas as regras`]),
     desce.length === 0 ? 'Cai: só quando um requisito gasta' : `Cai: ${desce.join('; ')}`,
     ...(ganho === null ? (marcos.length === 0 ? ['Cada nível: nada a mais (só conta)'] : []) : [ganho]),
     ...marcos.map((marco) => fraseDoMarco(marco, acumulador.bonusPor)),

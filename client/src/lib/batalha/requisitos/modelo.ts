@@ -432,10 +432,13 @@ export interface MarcoDoAcumulador {
  * Kit magnético (docs/design/kit-magnetico/PLANO.md D4): a etiqueta que o golpe precisa ter, em qualquer
  * jeito do "Vale em". Ausente `etiquetaEm` = na arma, na bala ou no arremesso que o golpe usa; 'alvo' = na
  * ficha do alvo (a etiqueta dela e a dos itens equipados). Comparada sem acento nem caixa (`temEtiqueta`).
+ * G2 (PLANO.md §10): 'quemUsa' = na ficha de quem usa o golpe (a dela e a dos itens equipados), para o "ao
+ * receber dano de quem é Metálico". SÓ a subida do acumulador o lê (`valeEmDoGolpeLido` com `comQuemUsa`); a
+ * peça da técnica, a condição e o "Vale em" do dano o recusam, então a mecânica segue na versão 15.
  */
 export interface EtiquetaDoValeEm {
   etiqueta?: string
-  etiquetaEm?: 'alvo'
+  etiquetaEm?: 'alvo' | 'quemUsa'
 }
 
 /**
@@ -486,6 +489,13 @@ export interface AcumuladorDaFicha {
    * acumulador, pelo que gastou (gastou 2 = o valor do nível 2). Os atributos seguem pelo nível. Ausente = pelo nível.
    */
   bonusPor?: 'gasto'
+  /**
+   * G1 (docs/design/kit-magnetico/PLANO.md §10): o teto de níveis que as regras de subir dão JUNTAS numa rodada ("1 por
+   * rodada no total": o acerto e o dano recebido na mesma rodada dão 1). Soma com o `porRodada` de cada regra (vale o
+   * menor). Não conta a peça "+N" da técnica nem o nível do começo. Ausente = sem teto. O app de antes lê a chave
+   * como "de app mais novo" (avisa) e segue com o resto, sem o teto.
+   */
+  sobePorRodada?: number
 }
 
 /** A peça de efeito "+N <acumulador>" (o motor a liga a uma mecânica em fase posterior). */

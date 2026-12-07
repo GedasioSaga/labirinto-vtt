@@ -910,10 +910,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       })
     }
     // Kit magnético (E2): os fatos do golpe com as etiquetas do alvo dele (a ficha e os itens equipados), para o "só em".
+    // G2 (PLANO.md §10): e as da ficha de quem bate, para o "ao receber dano de quem é Metálico".
+    const fichaDe = (personagemId: string | null): Personagem | null => (personagemId === null ? null : (personagens.find((candidato) => candidato.id === personagemId) ?? null))
     const fatosNoAlvo = (golpe: GolpeDaBatalha, alvoPersonagemId: string | null): FatosDoGolpe | undefined => {
       if (golpe.fatos === undefined) return undefined
-      const doAlvo = alvoPersonagemId === null ? null : (personagens.find((candidato) => candidato.id === alvoPersonagemId) ?? null)
-      return { ...golpe.fatos, etiquetasDoAlvo: etiquetasDaFicha(doAlvo) }
+      return { ...golpe.fatos, etiquetasDoAlvo: etiquetasDaFicha(fichaDe(alvoPersonagemId)), etiquetasDeQuemUsa: etiquetasDaFicha(fichaDe(golpe.atacantePersonagemId)) }
     }
     // REQUISITOS C: o SP que a linha tirou (o custo, o gasto do requisito) sobe o acumulador "a cada N SP gastos".
     const sp = sistema === null ? null : recursoDoCusto(sistema, 'sp')

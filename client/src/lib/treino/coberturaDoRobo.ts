@@ -13,7 +13,7 @@ import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/me
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { AtaqueDoItem, GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
-import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
+import type { AcumuladorDaFicha, EtiquetaDoValeEm, Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
 import type { BotaoDoAjuste } from './balanceadorComum'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 
@@ -325,6 +325,27 @@ export const COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR = {
   porRodada: MOTOR,
   pergunta: MOTOR,
 } satisfies Record<keyof Pick<SubidaDoAcumulador, 'se' | 'porRodada' | 'pergunta'>, Cobertura>
+
+/**
+ * G1 (docs/design/kit-magnetico/PLANO.md §10): o teto da rodada do acumulador inteiro, somando todas as regras de subir. O
+ * host conta a rodada (`eventoNosAcumuladores`); o robô não decide nada. Caso: lib/treino/roboDoTetoEDoQuemUsa.test.ts (G1)
+ * (a Carga do Brakka sobe ao acertar e ao apanhar e nunca passa do número da rodada).
+ */
+export const COBERTURA_DO_TETO_DO_ACUMULADOR = {
+  sobePorRodada: MOTOR,
+} satisfies Record<keyof Pick<AcumuladorDaFicha, 'sobePorRodada'>, Cobertura>
+
+/**
+ * Kit magnético D4 e G2 (PLANO.md §10): onde o filtro de golpe procura a etiqueta. `golpe` = a arma, a bala ou o arremesso
+ * (sem `etiquetaEm`); `alvo` = a ficha do alvo; `quemUsa` = a ficha de quem usa o golpe (só a subida do acumulador lê). O
+ * host monta os fatos do golpe com as três (`fatosNoAlvo`, stores/batalha/nucleo.ts) e confere em `golpeVale`. Caso do
+ * `quemUsa`: lib/treino/roboDoTetoEDoQuemUsa.test.ts (G2) (só o Bastião Metálico sobe a Carga do Brakka).
+ */
+export const COBERTURA_DA_ETIQUETA_DO_FILTRO = {
+  golpe: MOTOR,
+  alvo: MOTOR,
+  quemUsa: MOTOR,
+} satisfies Record<NonNullable<EtiquetaDoValeEm['etiquetaEm']> | 'golpe', Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 
@@ -1570,6 +1591,8 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   variaveisDaFormula: COBERTURA_DAS_VARIAVEIS_DA_FORMULA,
   ladoDoEfeito: COBERTURA_DO_LADO_DO_EFEITO,
   subidasDoAcumulador: COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR,
+  tetoDoAcumulador: COBERTURA_DO_TETO_DO_ACUMULADOR,
+  etiquetaDoFiltro: COBERTURA_DA_ETIQUETA_DO_FILTRO,
   botoesDoAchar: COBERTURA_DOS_BOTOES_DO_ACHAR,
   efeitos: COBERTURA_DOS_EFEITOS,
   reviver: COBERTURA_DO_REVIVER,

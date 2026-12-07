@@ -6,7 +6,7 @@ import { Caixa, Campo, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoC
 import type { OpcaoDaPeca } from './vocabulario'
 
 type OndeVale = ValeEmDoGolpe['em']
-type OndeDaEtiqueta = 'nenhuma' | 'golpe' | 'alvo'
+type OndeDaEtiqueta = 'nenhuma' | 'golpe' | 'alvo' | 'quemUsa'
 
 const ONDE_VALE: readonly OpcaoDaPeca<OndeVale>[] = [
   { valor: 'todo', rotulo: 'Todo golpe' },
@@ -22,6 +22,8 @@ const ONDE_DA_ETIQUETA: readonly OpcaoDaPeca<OndeDaEtiqueta>[] = [
   { valor: 'nenhuma', rotulo: 'sem etiqueta' },
   { valor: 'golpe', rotulo: 'com a etiqueta na arma ou bala' },
   { valor: 'alvo', rotulo: 'com a etiqueta no alvo' },
+  // G2 (PLANO.md §10): só na subida do acumulador (o leitor das peças e das condições recusa).
+  { valor: 'quemUsa', rotulo: 'com a etiqueta em quem ataca' },
 ]
 
 /** As props do filtro de golpe: o valor (ausente = todo golpe), as técnicas da ficha e se "a técnica dona" faz sentido aqui. */
@@ -31,12 +33,14 @@ export interface PropsDoFiltroDoGolpe {
   vale: ValeEmDoGolpe | undefined
   tecnicas: readonly Referencia[]
   comDona?: boolean
+  /** G2: oferece "com a etiqueta em quem ataca" (só a subida do acumulador lê). */
+  comQuemUsa?: boolean
   aoMudar: (vale: ValeEmDoGolpe | undefined) => void
 }
 
 /** Tira o que não é do jeito novo (a lista de técnicas sai fora do "Só estas técnicas") e mantém a etiqueta. */
 function comOJeito(vale: ValeEmDoGolpe, em: OndeVale, tecnicas: readonly Referencia[]): ValeEmDoGolpe | null {
-  const etiqueta = vale.etiqueta === undefined ? {} : { etiqueta: vale.etiqueta, ...(vale.etiquetaEm === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) }
+  const etiqueta = vale.etiqueta === undefined ? {} : { etiqueta: vale.etiqueta, ...(vale.etiquetaEm === undefined ? {} : { etiquetaEm: vale.etiquetaEm }) }
   if (em !== 'tecnicas') return { em, ...etiqueta }
   const primeira = tecnicas[0]
   return primeira === undefined ? null : { em, tecnicas: [primeira], ...etiqueta }
@@ -52,7 +56,7 @@ function gravavel(vale: ValeEmDoGolpe): ValeEmDoGolpe | undefined {
  * (o dano do acumulador, o Imbuir, a Marca), como o motor confere com uma função só (`golpeVale`). Em que
  * golpes vale e, se quiser, a etiqueta que a arma, a bala ou o alvo precisa ter ("com Metálico").
  */
-export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, aoMudar }: PropsDoFiltroDoGolpe) {
+export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, comQuemUsa = false, aoMudar }: PropsDoFiltroDoGolpe) {
   const atual: ValeEmDoGolpe = vale ?? { em: 'todo' }
   const escolhidas = atual.em === 'tecnicas' ? atual.tecnicas : []
   const livres = tecnicas.filter((tecnica) => !escolhidas.some((ja) => mesmaReferencia(ja, tecnica)))
@@ -66,11 +70,12 @@ export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, 
     const semLista = comOJeito(atual, 'todo', tecnicas)
     aoMudar(lista.length === 0 ? (semLista === null ? undefined : gravavel(semLista)) : { ...atual, em: 'tecnicas', tecnicas: lista })
   }
-  const ondeDaEtiqueta: OndeDaEtiqueta = atual.etiqueta === undefined ? 'nenhuma' : atual.etiquetaEm === 'alvo' ? 'alvo' : 'golpe'
+  const ondeDaEtiqueta: OndeDaEtiqueta = atual.etiqueta === undefined ? 'nenhuma' : (atual.etiquetaEm ?? 'golpe')
+  const ondesDaEtiqueta = ONDE_DA_ETIQUETA.filter((opcao) => opcao.valor !== 'quemUsa' || comQuemUsa || ondeDaEtiqueta === 'quemUsa')
   const trocarEtiqueta = (onde: OndeDaEtiqueta, texto = atual.etiqueta ?? 'Metálico'): void => {
     const { etiqueta: _etiqueta, etiquetaEm: _em, ...sem } = atual
     if (onde === 'nenhuma' || texto.trim() === '') return aoMudar(gravavel(sem))
-    aoMudar({ ...sem, etiqueta: texto, ...(onde === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) })
+    aoMudar({ ...sem, etiqueta: texto, ...(onde === 'golpe' ? {} : { etiquetaEm: onde }) })
   }
   return (
     <Campo rotulo={rotulo}>
@@ -99,7 +104,7 @@ export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, 
         </Frase>
       )}
       <Frase>
-        <Segmentos rotulo={`${rotulo}: etiqueta`} valor={ondeDaEtiqueta} opcoes={ONDE_DA_ETIQUETA} onChange={(onde) => trocarEtiqueta(onde)} />
+        <Segmentos rotulo={`${rotulo}: etiqueta`} valor={ondeDaEtiqueta} opcoes={ondesDaEtiqueta} onChange={(onde) => trocarEtiqueta(onde)} />
         {ondeDaEtiqueta !== 'nenhuma' && <TextoCurto rotulo={`${rotulo}: qual etiqueta`} valor={atual.etiqueta ?? ''} maximo={ETIQUETA_MAX} placeholder="Metálico" onChange={(texto) => trocarEtiqueta(ondeDaEtiqueta, texto)} />}
       </Frase>
     </Campo>
@@ -157,7 +162,7 @@ export function FiltrosDaSubida({ regra, tecnicas, aoMudar }: { regra: SubidaDoA
   return (
     <>
       {subidaComPergunta(regra) && <PerguntaDaSubidaNaPeca regra={regra} aoMudar={aoMudar} />}
-      {subidaDeGolpe(regra) && <FiltroDoGolpe rotulo="Só em" frase="Só sobe em" vale={regra.se} tecnicas={tecnicas} comDona aoMudar={(se) => aoMudar(comOsFiltros(regra, se, regra.porRodada))} />}
+      {subidaDeGolpe(regra) && <FiltroDoGolpe rotulo="Só em" frase="Só sobe em" vale={regra.se} tecnicas={tecnicas} comDona comQuemUsa aoMudar={(se) => aoMudar(comOsFiltros(regra, se, regra.porRodada))} />}
       <Frase>
         <Caixa rotulo="no máximo por rodada" marcado={regra.porRodada !== undefined} onChange={(marcado) => aoMudar(comOsFiltros(regra, regra.se, marcado ? 1 : undefined))} />
         {regra.porRodada !== undefined && (
@@ -168,6 +173,30 @@ export function FiltrosDaSubida({ regra, tecnicas, aoMudar }: { regra: SubidaDoA
         )}
       </Frase>
     </>
+  )
+}
+
+/**
+ * G1 (docs/design/kit-magnetico/PLANO.md §10): o teto da rodada do medidor inteiro, somando todas as regras de subir ("1
+ * por rodada no total": acertar e apanhar na mesma rodada dão 1). Um lugar só para a peça Acumulador da técnica e o
+ * editor dos Acumuladores da ficha; o motor confere em `eventoNosAcumuladores`.
+ */
+export function TetoDaRodadaDoMedidor({ a, gravar }: { a: AcumuladorDaFicha; gravar: (a: AcumuladorDaFicha) => void }) {
+  if (a.sobe.length === 0 && a.sobePorRodada === undefined) return null
+  const comTeto = (teto: number | undefined): AcumuladorDaFicha => {
+    const { sobePorRodada: _antes, ...sem } = a
+    return teto === undefined ? sem : { ...sem, sobePorRodada: teto }
+  }
+  return (
+    <Frase>
+      <Caixa rotulo="no máximo por rodada, somando todas as regras" marcado={a.sobePorRodada !== undefined} onChange={(marcado) => gravar(comTeto(marcado ? 1 : undefined))} />
+      {a.sobePorRodada !== undefined && (
+        <>
+          <Numero rotulo="Quanto sobe por rodada no total, no máximo" valor={a.sobePorRodada} minimo={1} maximo={SUBIDAS_POR_RODADA_MAX} onChange={(teto) => gravar(comTeto(teto))} />
+          <Texto>{a.sobePorRodada === 1 ? 'nível por rodada, somando tudo' : 'níveis por rodada, somando tudo'}</Texto>
+        </>
+      )}
+    </Frase>
   )
 }
 

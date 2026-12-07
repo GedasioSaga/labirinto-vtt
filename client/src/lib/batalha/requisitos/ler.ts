@@ -661,7 +661,8 @@ function filtrosDaSubida(peca: Readonly<Record<string, unknown>>, regra: SubidaD
   const filtros: { se?: ValeEmDoGolpe; porRodada?: number; pergunta?: PerguntaDaSubida } = {}
   if (peca.pergunta !== undefined) filtros.pergunta = perguntaDaSubidaLida(peca.pergunta, regra, onde)
   if (peca.se !== undefined) {
-    const se = valeEmDoGolpeLido(peca.se)
+    // G2: só aqui o filtro aceita a etiqueta na ficha de quem usa o golpe.
+    const se = valeEmDoGolpeLido(peca.se, { comQuemUsa: true })
     if (se === null) torta(`${onde} (só em) torto`)
     if (!subidaDeGolpe(regra)) torta(`${onde}: "só em" só nas subidas de golpe`)
     // "Todo golpe" sem etiqueta não filtra nada: fica sem o campo (quem grava o tira).
@@ -737,7 +738,7 @@ function ehRegraNaoLida<T extends object>(regra: T | RegraNaoLida): regra is Reg
   return 'bruto' in regra
 }
 
-const CHAVES_DO_ACUMULADOR = ['v', 'id', 'nome', 'maximo', 'inicial', 'sobe', 'desce', 'ganho', 'marcos', 'somaOsDeBaixo', 'valeEm', 'bonusPor']
+const CHAVES_DO_ACUMULADOR = ['v', 'id', 'nome', 'maximo', 'inicial', 'sobe', 'desce', 'ganho', 'marcos', 'somaOsDeBaixo', 'valeEm', 'bonusPor', 'sobePorRodada']
 
 /** Um marco lido (pedido de 28/11/2026); torto = `null` (sai com aviso, o resto fica). */
 function marcoLido(cru: unknown, maximo: number): MarcoDoAcumulador | null {
@@ -795,15 +796,17 @@ const JEITOS_DO_VALE_EM: readonly ValeEmDoGolpe['em'][] = ['todo', 'tecnicas', '
  * O FILTRO DE GOLPE lido (kit magnético, PLANO.md D4), o mesmo para o acumulador, as peças da técnica e as
  * da condição. Nunca lança: torto (jeito ou chave desconhecida, lista de técnicas vazia, etiqueta vazia ou
  * comprida) = `null`, e quem chama decide (o acumulador avisa e vale em todo golpe; a peça fica inválida).
- * "Todo golpe" sem etiqueta = `{ em: 'todo' }` (quem grava o tira).
+ * "Todo golpe" sem etiqueta = `{ em: 'todo' }` (quem grava o tira). G2 (PLANO.md §10): a etiqueta na ficha de quem
+ * usa (`etiquetaEm: 'quemUsa'`) só com `comQuemUsa` (a subida do acumulador); sem ele, torto (a mecânica segue na 15).
  */
-export function valeEmDoGolpeLido(cru: unknown): ValeEmDoGolpe | null {
+export function valeEmDoGolpeLido(cru: unknown, opcoes: { comQuemUsa?: boolean } = {}): ValeEmDoGolpe | null {
   if (!ehRegistro(cru) || typeof cru.em !== 'string') return null
   const em = JEITOS_DO_VALE_EM.find((jeito) => jeito === cru.em)
   if (em === undefined || Object.keys(cru).some((chave) => !['em', 'tecnicas', 'etiqueta', 'etiquetaEm'].includes(chave))) return null
   const etiqueta = cru.etiqueta === undefined ? undefined : etiquetaLida(cru.etiqueta)
-  if (etiqueta === null || (cru.etiquetaEm !== undefined && (cru.etiquetaEm !== 'alvo' || etiqueta === undefined))) return null
-  const comEtiqueta: EtiquetaDoValeEm = etiqueta === undefined ? {} : { etiqueta, ...(cru.etiquetaEm === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) }
+  const etiquetaEm = cru.etiquetaEm === 'alvo' || (cru.etiquetaEm === 'quemUsa' && opcoes.comQuemUsa === true) ? cru.etiquetaEm : undefined
+  if (etiqueta === null || (cru.etiquetaEm !== undefined && (etiquetaEm === undefined || etiqueta === undefined))) return null
+  const comEtiqueta: EtiquetaDoValeEm = etiqueta === undefined ? {} : { etiqueta, ...(etiquetaEm === undefined ? {} : { etiquetaEm }) }
   if (em !== 'tecnicas') return cru.tecnicas === undefined ? { em, ...comEtiqueta } : null
   if (!Array.isArray(cru.tecnicas)) return null
   const tecnicas = cru.tecnicas.map(referenciaOuNulo).filter((ref): ref is Referencia => ref !== null)
@@ -860,6 +863,10 @@ export function lerAcumulador(valor: unknown): AcumuladorLido {
   // Kit magnético (E2): o dano pelo que o golpe gastou; outro valor = pelo nível, com aviso.
   if (valor.bonusPor === 'gasto') lido.bonusPor = 'gasto'
   else if (valor.bonusPor !== undefined) leitura.avisos.push('Acumulador: "bônus pelo que gastou" torto; vale pelo nível')
+  // G1 (PLANO.md §10): o teto da rodada somando todas as regras de subir; torto = sem teto, com aviso.
+  const sobePorRodada = valor.sobePorRodada
+  if (typeof sobePorRodada === 'number' && Number.isInteger(sobePorRodada) && sobePorRodada >= 1 && sobePorRodada <= SUBIDAS_POR_RODADA_MAX) lido.sobePorRodada = sobePorRodada
+  else if (sobePorRodada !== undefined) leitura.avisos.push(`Acumulador: o "no máximo por rodada, somando todas as regras" precisa ser inteiro de 1 a ${SUBIDAS_POR_RODADA_MAX}; sem teto`)
   return { acumulador: lido, deAppNovo: leitura.appNovo, avisos: leitura.avisos }
 }
 
@@ -879,6 +886,7 @@ export function acumuladorParaGuardar(acumulador: AcumuladorDaFicha): ObjetoJson
     // Kit magnético: o "todo golpe" COM etiqueta ("só com Metálico") fica; só o "todo golpe" puro sai.
     ...(acumulador.valeEm === undefined || (acumulador.valeEm.em === 'todo' && acumulador.valeEm.etiqueta === undefined) ? {} : { valeEm: comoJson(acumulador.valeEm) }),
     ...(acumulador.bonusPor === 'gasto' ? { bonusPor: 'gasto' } : {}),
+    ...(acumulador.sobePorRodada === undefined ? {} : { sobePorRodada: acumulador.sobePorRodada }),
   }
 }
 

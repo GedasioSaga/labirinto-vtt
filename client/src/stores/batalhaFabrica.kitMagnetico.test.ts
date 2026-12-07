@@ -449,6 +449,84 @@ describe('6. Passo de Tração (L7f): a casa escolhida pelo chão, com o "há me
   })
 })
 
+/**
+ * G1 e G2 (docs/design/kit-magnetico/PLANO.md §10): a Carga de uma ficha inventada que sobe ao acertar corpo a corpo em quem
+ * é Metálico, ao apanhar de arma Metálica e ao apanhar de quem é Metálico na ficha, com o teto da rodada somando tudo.
+ */
+function cargaDoTeto(sobePorRodada?: number): { cartao: CartaoDaFicha; id: string } {
+  const acumulador = {
+    v: VERSAO_DO_ACUMULADOR,
+    id: 'acu_carga_teto',
+    nome: 'Carga Magnética',
+    maximo: 3,
+    sobe: [
+      { quando: 'acerta', quanto: 1, se: { em: 'corpo', etiqueta: 'Metálico', etiquetaEm: 'alvo' } },
+      { quando: 'apanha', quanto: 1, se: { em: 'todo', etiqueta: 'Metálico' } },
+      { quando: 'apanha', quanto: 1, se: { em: 'todo', etiqueta: 'Metálico', etiquetaEm: 'quemUsa' } },
+    ],
+    desce: [{ quando: 'fimDaBatalha' }],
+    ganho: { ganho: 'nada' },
+    ...(sobePorRodada === undefined ? {} : { sobePorRodada }),
+  } satisfies AcumuladorDaFicha
+  return { cartao: { ...novoCartao('Carga Magnética'), acumulador: { ...acumulador } }, id: acumulador.id }
+}
+
+describe('G1: o teto da rodada soma todas as regras de subir', () => {
+  it('acerto corpo a corpo no Metálico e dano da arma Metálica na mesma rodada sobem 1 com o teto 1; na rodada seguinte sobe de novo', () => {
+    const base = ficha('Vagn', { ...ATRIBUTOS, agilidade: 40 }, { hp: HP, sp: 500, escudo: 0 }, {})
+    const soco = tecnicaDoEditor('Soco', base, (golpe) => ({ ...golpe, versao: 6, acao: 'livre', custos: [], alvo: { ...golpe.alvo, corpoACorpo: true }, dano: golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(DANO_DO_SOCO) } } }))
+    const carga = cargaDoTeto(1)
+    const { goblin, golpe } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: comAs(base, [soco, carga.cartao]), lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 } })
+    const nivel = (): number => {
+      const carta = cena(b.loja).turnos.cartas.find((candidata) => candidata.nome === 'Vagn')
+      return nivelDoAcumulador(carta === undefined || carta.personagemId === null ? undefined : cena(b.loja).turnos.combate?.[carta.personagemId], carga.id)
+    }
+    const socar = (vez: VezEsperada): void => {
+      expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, soco, ['Goblin'], { alvos: [{ tokenId: b.token('Goblin'), dano: DANO_DO_SOCO }] }))).toBe(true)
+      naoReage(b, 'Goblin')
+    }
+    socar(naVezDe(b, 'Vagn'))
+    expect(nivel()).toBe(1)
+    const vezDoGoblin = naVezDe(b, 'Goblin')
+    expect(b.loja.getState().agir(CENA, MESTRE, vezDoGoblin, usar(b, golpe, ['Vagn'], { armaId: `${PREFIXO_DA_ARMA_DA_MOCHILA}${SABRE.id}`, alvos: [{ tokenId: b.token('Vagn'), dano: DANO_DO_GOLPE }] }))).toBe(true)
+    naoReage(b, 'Vagn')
+    expect([nivel(), registro(b).includes('já subiu 1 nesta rodada')]).toEqual([1, true])
+    socar(proximaVezDe(b, 'Vagn'))
+    expect(nivel()).toBe(2)
+  })
+})
+
+describe('G2: a etiqueta na ficha de quem ataca sobe a Carga de quem apanha', () => {
+  it('o Golem de armadura Metálica (na ficha, sem arma) soca o Vagn: Carga +1; o Orc sem etiqueta soca: nada', () => {
+    const base = ficha('Vagn', { ...ATRIBUTOS, agilidade: 40 }, { hp: HP, sp: 500, escudo: 0 }, {})
+    const carga = cargaDoTeto()
+    const golemBase: Personagem = { ...ficha('Golem', { ...ATRIBUTOS, agilidade: 20 }, { hp: HP, sp: 200, escudo: 0 }, {}), etiquetas: ['Metálico'] }
+    const socoDe = (dono: Personagem): CartaoDaFicha => tecnicaDoEditor('Soco', dono, (golpe) => ({ ...golpe, versao: 6, acao: 'livre', custos: [], alvo: { ...golpe.alvo, corpoACorpo: true }, dano: golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(DANO_DO_SOCO) } } }))
+    const socoDoGolem = socoDe(golemBase)
+    const orcBase = orc()
+    const socoDoOrc = socoDe(orcBase)
+    const b = batalhaNoMapa(
+      [
+        { ficha: comAs(base, [carga.cartao]), lado: 'a' },
+        { ficha: comAs(golemBase, [socoDoGolem]), lado: 'b' },
+        { ficha: comAs(orcBase, [socoDoOrc]), lado: 'b' },
+      ],
+      { Vagn: { col: 5, row: 5 }, Golem: { col: 6, row: 5 }, Orc: { col: 4, row: 5 } },
+    )
+    const nivel = (): number => {
+      const carta = cena(b.loja).turnos.cartas.find((candidata) => candidata.nome === 'Vagn')
+      return nivelDoAcumulador(carta === undefined || carta.personagemId === null ? undefined : cena(b.loja).turnos.combate?.[carta.personagemId], carga.id)
+    }
+    expect(b.loja.getState().agir(CENA, MESTRE, naVezDe(b, 'Orc'), usar(b, socoDoOrc, ['Vagn'], { alvos: [{ tokenId: b.token('Vagn'), dano: DANO_DO_SOCO }] }))).toBe(true)
+    naoReage(b, 'Vagn')
+    expect(nivel()).toBe(0)
+    expect(b.loja.getState().agir(CENA, MESTRE, naVezDe(b, 'Golem'), usar(b, socoDoGolem, ['Vagn'], { alvos: [{ tokenId: b.token('Vagn'), dano: DANO_DO_SOCO }] }))).toBe(true)
+    naoReage(b, 'Vagn')
+    expect(nivel()).toBe(1)
+  })
+})
+
 describe('L4 (ACU): a pergunta na batalha do subir do acumulador', () => {
   it('acerta + Sim sobe; acerta + Não (ou sem resposta, o padrão Não) não sobe; erra + Sim não sobe', () => {
     const base = ficha('Vagn', { ...ATRIBUTOS, agilidade: 40 }, { hp: HP, sp: 500, escudo: 0 }, {})

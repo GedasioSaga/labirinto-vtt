@@ -35,7 +35,7 @@ import {
   type AcumuladorNaFicha,
   type EstadoDoTeste,
 } from './acumuladoresDaFicha'
-import { DanoPeloGasto, FiltrosDaSubida } from '../editor/pecas/ValeEmDoMedidor'
+import { DanoPeloGasto, FiltrosDaSubida, TetoDaRodadaDoMedidor } from '../editor/pecas/ValeEmDoMedidor'
 import '../MecanicaDaTecnica.css'
 import '../editor/editor.css'
 import '../editor/pecas/pecas.css'
@@ -495,6 +495,7 @@ function ConfigDoAcumulador({ item, lista, personagem, sistema, tecnicas, nomeId
               </select>
               <span className="lb-ed__dica">{cheio ? `No máximo ${REGRAS_DO_ACUMULADOR_MAX} jeitos de subir.` : 'pode ter vários; cada um soma o seu'}</span>
             </div>
+            <TetoDaRodadaDoMedidor a={a} gravar={gravar} />
           </div>
         </section>
 

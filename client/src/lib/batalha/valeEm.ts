@@ -26,6 +26,8 @@ export interface FatosDoGolpe {
   etiquetas: readonly string[]
   /** As etiquetas da ficha do alvo (com os itens equipados), quando o filtro olha um alvo; ausente = sem alvo conferido. */
   etiquetasDoAlvo?: readonly string[]
+  /** G2 (PLANO.md §10): as etiquetas da ficha de quem usa o golpe (com os itens equipados); ausente = não conferidas. */
+  etiquetasDeQuemUsa?: readonly string[]
   /**
    * L4 (ACU): as respostas de quem usa às perguntas das subidas do acumulador (`acu.<id>#<regra>` = "sim" ou "nao"),
    * só do host (o pedido já conferido). Ausente = ninguém respondeu: vale o padrão de cada pergunta.
@@ -56,14 +58,26 @@ function jeitoVale(vale: ValeEmDoGolpe, fatos: FatosDoGolpe, dona: Referencia | 
 }
 
 /**
- * O filtro vale neste golpe: sem filtro, sempre; com etiqueta, o golpe (ou o alvo, com `etiquetaEm: 'alvo'`)
- * precisa tê-la. O alvo sem ficha (ou sem alvo conferido) não tem etiqueta.
+ * O filtro vale neste golpe: sem filtro, sempre; com etiqueta, o golpe (ou o alvo, com `etiquetaEm: 'alvo'`, ou a ficha
+ * de quem usa, com 'quemUsa') precisa tê-la. O alvo sem ficha (ou sem alvo conferido) não tem etiqueta.
  */
 export function golpeVale(vale: ValeEmDoGolpe | undefined, fatos: FatosDoGolpe, dona?: Referencia): boolean {
   if (vale === undefined) return true
   if (!jeitoVale(vale, fatos, dona)) return false
   if (vale.etiqueta === undefined) return true
-  return temEtiqueta(vale.etiquetaEm === 'alvo' ? fatos.etiquetasDoAlvo : fatos.etiquetas, vale.etiqueta)
+  return temEtiqueta(etiquetasConferidas(vale.etiquetaEm, fatos), vale.etiqueta)
+}
+
+/** Onde o filtro procura a etiqueta: a arma ou bala do golpe, a ficha do alvo ou a de quem usa. */
+function etiquetasConferidas(onde: ValeEmDoGolpe['etiquetaEm'], fatos: FatosDoGolpe): readonly string[] | undefined {
+  switch (onde) {
+    case undefined:
+      return fatos.etiquetas
+    case 'alvo':
+      return fatos.etiquetasDoAlvo
+    case 'quemUsa':
+      return fatos.etiquetasDeQuemUsa
+  }
 }
 
 /**

@@ -140,6 +140,11 @@ export function chaveDaSubida(acumuladorId: string, indiceDaRegra: number): stri
   return `${acumuladorId}#${indiceDaRegra}`
 }
 
+/** G1 (PLANO.md §10): a chave do teto da rodada somando todas as regras ("<id>#*"), na mesma conta das regras. */
+export function chaveDoTetoDaRodada(acumuladorId: string): string {
+  return `${acumuladorId}#*`
+}
+
 /** L4 (ACU): a resposta "Não" da pergunta da subida (o "Sim" é o `RESPOSTA_SIM` dos requisitos). */
 export const RESPOSTA_NAO_DA_SUBIDA = 'nao'
 
@@ -215,6 +220,8 @@ interface DeltaDoEvento {
   barradas: { regra: SubidaDoAcumulador; ja: number }[]
   /** L4 (ACU): as regras com pergunta que o golpe ativaria, mas a resposta foi Não (a nota do registro). */
   semSim: SubidaDoAcumulador[]
+  /** G1: o teto da rodada somando tudo barrou a subida inteira; o número é o que já subiu nesta rodada. */
+  barradaNoTeto?: number
 }
 
 /**
@@ -249,6 +256,13 @@ function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: Eve
     } else if (regra.se !== undefined || regra.pergunta !== undefined) volta.comFiltro.push({ regra, quer })
     volta.delta += quer
   }
+  // G1 (PLANO.md §10): o teto da rodada somando todas as regras: o que já subiu nesta rodada mais o de agora não passa dele.
+  if (acumulador.sobePorRodada !== undefined && rodada !== undefined && volta.delta > 0) {
+    const ja = jaSubiuNaRodada(combate, chaveDoTetoDaRodada(acumulador.id), rodada)
+    const cabe = Math.max(0, acumulador.sobePorRodada - ja)
+    if (cabe === 0) volta.barradaNoTeto = ja
+    volta.delta = Math.min(volta.delta, cabe)
+  }
   for (const regra of acumulador.desce) {
     if (evento.quando !== 'apanha' || soComFiltro || regra.quando !== 'apanha') continue
     volta.delta -= regra.quanto === 'tudo' ? nivel + Math.max(0, volta.delta) : regra.quanto
@@ -269,6 +283,11 @@ function comSubidasContadas(combate: CombateDoPersonagem, comTeto: DeltaDoEvento
     contadas.push({ regra, n })
   }
   return contadas.length === 0 ? { combate, contadas } : { combate: { ...combate, subidasNaRodada: contas }, contadas }
+}
+
+/** G1: soma `n` na conta da rodada de uma chave (a do teto somando tudo). */
+function comSubidaNaRodadaContada(combate: CombateDoPersonagem, chave: string, n: number, rodada: number): CombateDoPersonagem {
+  return { ...combate, subidasNaRodada: { ...(combate.subidasNaRodada ?? {}), [chave]: { rodada, n: jaSubiuNaRodada(combate, chave, rodada) + n } } }
 }
 
 /** O evento nos acumuladores, com as notas do registro das regras com filtro ou teto ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */
@@ -295,15 +314,25 @@ export function eventoNosAcumuladores(combate: CombateDoPersonagem, definicoes: 
   for (const acumulador of definicoes) {
     const antes = nivelDoAcumulador(volta, acumulador.id)
     const nome = acumulador.nome.trim() || 'Acumulador'
-    const { delta, comTeto, comFiltro, barradas, semSim } = deltaDoEvento(acumulador, antes, evento, volta, rodada, donos?.get(acumulador.id))
+    const { delta, comTeto, comFiltro, barradas, semSim, barradaNoTeto } = deltaDoEvento(acumulador, antes, evento, volta, rodada, donos?.get(acumulador.id))
     for (const { ja } of barradas) notas.push(`${nome} não sobe: já subiu ${ja} nesta rodada`)
     for (const regra of semSim) if (regra.pergunta !== undefined) notas.push(`${nome} não sobe: «${regra.pergunta.texto}» Não`)
+    if (barradaNoTeto !== undefined) notas.push(`${nome} não sobe: já subiu ${barradaNoTeto} nesta rodada (somando todas as regras)`)
     if (delta === 0) continue
     const mudado = comNivelSomado(volta, acumulador, delta)
     if (mudado === volta) continue
     volta = comUso(mudado, acumulador.id, rodada)
     const subiu = nivelDoAcumulador(volta, acumulador.id) - antes
-    for (const { regra, quer } of comFiltro) if (subiu > 0) notas.push(notaDaSubida(nome, regra, Math.min(quer, subiu)))
+    // G1: as notas repartem o que de fato subiu, na ordem das regras (duas regras com filtro no mesmo golpe e teto 1 = uma nota +1).
+    let restaNaNota = Math.max(0, subiu)
+    for (const { regra, quer } of comFiltro) {
+      const n = Math.min(quer, restaNaNota)
+      if (n <= 0) continue
+      restaNaNota -= n
+      notas.push(notaDaSubida(nome, regra, n))
+    }
+    // G1: a conta do teto da rodada somando tudo (o que subiu de fato; o nível no máximo não conta).
+    if (rodada !== undefined && acumulador.sobePorRodada !== undefined && subiu > 0) volta = comSubidaNaRodadaContada(volta, chaveDoTetoDaRodada(acumulador.id), subiu, rodada)
     if (rodada === undefined || comTeto.length === 0) continue
     const contado = comSubidasContadas(volta, comTeto, nivelDoAcumulador(volta, acumulador.id) - antes, rodada)
     volta = contado.combate

@@ -25,7 +25,7 @@ import { Caixa, Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Tex
 import { gastosDoContador } from '../../blocos/requisitosNaTela'
 import { comATecnicaNoNivel, comOGastoAte, comOGastoNoNivel, gastoQuePede, nivelQuePede, referenciaDoCartao, tecnicasDaFicha, tetoQuePede, type GastoNoMarco } from './ligacoes'
 import type { ArredoresDaPeca, PropsDoAcumulador } from './registro'
-import { DanoPeloGasto, FiltrosDaSubida, ValeEmDoMedidor } from './ValeEmDoMedidor'
+import { DanoPeloGasto, FiltrosDaSubida, TetoDaRodadaDoMedidor, ValeEmDoMedidor } from './ValeEmDoMedidor'
 import { ATRIBUTOS_DAS_PECAS, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
 
 /** O acumulador de partida (o `pecaNova('acumulador')` do protótipo: Fúria até 5, sobe ao acertar, +5 de dano por nível). */
@@ -510,6 +510,7 @@ export function PecaAcumulador({ acumulador, aoMudar, arredores }: PropsDoAcumul
             />
           </Frase>
         )}
+        <TetoDaRodadaDoMedidor a={a} gravar={aoMudar} />
       </Campo>
       <Campo rotulo="Como desce">
         <ComoDesce a={a} gravar={aoMudar} />
