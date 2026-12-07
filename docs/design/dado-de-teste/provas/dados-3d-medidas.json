@@ -1,0 +1,132 @@
+{
+  "navegador": "msedge",
+  "quando": "2026-12-07T14:19:54.994Z",
+  "ram_livre_gb": 9.94,
+  "desempenho": {
+    "rolagens": 12,
+    "quadros": 2024,
+    "quadro_p50_ms": 8.3,
+    "quadro_p95_ms": 8.5,
+    "quadro_max_ms": 9,
+    "tarefas_longas_50ms": 1,
+    "tarefas_longas_rolando_50ms": 0,
+    "tarefas_longas_200ms": 0,
+    "maior_tarefa_longa_ms": 70,
+    "maior_tarefa_longa_rolando_ms": 0,
+    "tarefas_longas_fora_das_rolagens": [
+      {
+        "inicio_ms": 336,
+        "duracao_ms": 70,
+        "na_carga_da_pagina": true
+      }
+    ],
+    "clique_ate_assentar_ms": [
+      "8d6: 1472",
+      "8d6: 1455",
+      "8d6: 1429",
+      "8d6: 1431",
+      "8d6: 1456",
+      "1d100: 1461",
+      "1d100: 1405",
+      "1d100: 1406",
+      "1d100: 1422",
+      "1d100: 1414"
+    ],
+    "leituras_e_soma_certas": true,
+    "pular_aos_400ms": {
+      "ms": 615,
+      "formula": "8d6",
+      "certas": true,
+      "duracao": 1.4187223079998161
+    },
+    "rolar_de_novo_aos_500ms": {
+      "ms": 1965,
+      "formula": "8d6",
+      "certas": true,
+      "duracao": 1.4313667595945017
+    },
+    "reduzido": {
+      "ms": 228,
+      "formula": "8d6",
+      "certas": true,
+      "duracao": 0.2
+    }
+  },
+  "prints_estado_final": {
+    "rolagem": {
+      "fase": "pronto",
+      "assentado": true,
+      "formula": "1d4",
+      "valores": [
+        3
+      ],
+      "visiveis": 1,
+      "soma": 3,
+      "total": "3",
+      "leituras": [
+        3
+      ],
+      "duracao": 1.3498566347782206,
+      "etiquetas": [
+        "3"
+      ]
+    },
+    "teste": {
+      "fase": "pronto",
+      "assentado": true,
+      "d20": 4,
+      "faceDeCima": 4,
+      "palavra": "Falhou"
+    },
+    "variacao": "A"
+  },
+  "folhas": {
+    "folha-d4": {
+      "arquivo": "folha-d4.png",
+      "kb": 174.4,
+      "duracao_s": 1.549,
+      "valores": [
+        3
+      ]
+    },
+    "folha-d100": {
+      "arquivo": "folha-d100.png",
+      "kb": 255.2,
+      "duracao_s": 1.553,
+      "valores": [
+        37
+      ]
+    },
+    "folha-4d6": {
+      "arquivo": "folha-4d6.png",
+      "kb": 306.7,
+      "duracao_s": 1.515,
+      "valores": [
+        2,
+        5,
+        1,
+        6
+      ]
+    }
+  },
+  "erros_no_console": [],
+  "veredito": {
+    "faces_certas_nos_7_tipos": true,
+    "numero_lido_de_frente_inteiro": true,
+    "numero_em_pe_ate_8_graus": true,
+    "numero_com_12px_ou_mais": true,
+    "dado_para": true,
+    "nao_atravessa_a_mesa": true,
+    "duracao_entre_1_2_e_1_8_s": true,
+    "varios_leem_e_somam_certo": true,
+    "mais_de_12_mostra_12": true,
+    "dados_nao_se_atravessam": true,
+    "sem_salto": true,
+    "rolar_de_novo_sem_salto": true,
+    "reduzido_sem_giro": true,
+    "nenhuma_tarefa_longa_de_200ms_rolando": true,
+    "cliques_leem_e_somam_certo": true,
+    "folhas_abaixo_de_1_mb": true,
+    "sem_erro_no_console": true
+  }
+}

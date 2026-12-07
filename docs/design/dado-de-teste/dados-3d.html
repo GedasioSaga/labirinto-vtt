@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados 3D · protótipo</title>
+<!--
+  Protótipo dos 7 DADOS 3D (pedido de 07/12/2026: "qualquer outro dado vai ser esses: D4, D6, D8, D10, D12, D20, D100").
+  Arquivo único, sem dependência e sem CDN. Parte do motor do d20 aprovado (prototipo.html, commit 7e368f285),
+  generalizado para qualquer poliedro: cada face tem "marcas" (o número e onde ele fica), levadas ao plano da face
+  por uma transformação afim. O d4 lê pelo vértice de cima; os outros, pela face de cima.
+
+  URL: ?seed=N (a sequência de rolagens), ?formula=2d6%2B3, ?forcar=N|max|min, ?d20=N (força o teste),
+       ?variacao=A|B|C, ?exemplo=marcar|puxao|campo|pulo, ?reduzido=1, ?congelar=1 (não rola sozinho).
+  Provas: window.__dados (arremesso, poses, leituras, legibilidade, folha de contato, estado). Ver medir-dados.cjs.
+-->
+<style>
+:root {
+  /* Tokens do app (client/src/theme.ts e components/batalha/*.css), os mesmos do protótipo do d20. */
+  --lb-color-stone-solid: #1a1a1e;
+  --lb-color-stone-raised: #232328;
+  --lb-color-stone-hover: #2c2c33;
+  --lb-color-stone-sunken: #141417;
+  --lb-color-line: rgba(255, 255, 255, 0.08);
+  --lb-color-line-strong: rgba(255, 255, 255, 0.16);
+  --lb-color-parchment: #eceae4;
+  --lb-color-parchment-dim: #a2a09a;
+  --lb-color-parchment-faint: #858480;
+  --lb-color-brass: #e0a44a;
+  --lb-color-brass-bright: #f3ba66;
+  --lb-color-brass-soft: rgba(224, 164, 74, 0.14);
+  --lb-color-brass-contrast: #1c1608;
+  --lb-color-ember: #e2645a;
+  --lb-color-ember-soft: rgba(226, 100, 90, 0.14);
+  --lb-color-online: #7fb48a;
+  --lb-font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --lb-font-utility: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Small', 'Segoe UI', system-ui, sans-serif;
+  --lb-font-size-xs: 10.5px;
+  --lb-font-size-sm: 11.5px;
+  --lb-font-size-md: 13px;
+  --lb-font-size-lg: 15px;
+  --lb-space-1: 4px;
+  --lb-space-2: 8px;
+  --lb-space-3: 12px;
+  --lb-space-4: 16px;
+  --lb-space-5: 20px;
+  --lb-space-6: 24px;
+  --lb-space-8: 32px;
+  --lb-radius-sm: 6px;
+  --lb-radius-md: 9px;
+  --lb-radius-lg: 14px;
+  --lb-radius-full: 999px;
+  --lb-shadow-focus: 0 0 0 2px var(--lb-color-stone-solid), 0 0 0 4px var(--lb-color-brass);
+  --lb-motion-fast: 110ms;
+  --bt-tinta: #0c0c0e;
+  --bt-papel: var(--lb-color-parchment);
+  --bt-sangue: #b4493c;
+  --bt-titulo: 'Bahnschrift Condensed', 'Bahnschrift', var(--lb-font-utility);
+  --bt-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bt-rasgo-caixa: polygon(0 3px, 6% 0, 13% 4px, 21% 1px, 28% 3px, 37% 0, 45% 4px, 52% 1px, 60% 3px, 68% 0, 76% 4px, 84% 1px, 92% 3px, 100% 0, calc(100% - 3px) 30%, 100% 60%, calc(100% - 2px) 100%, 92% calc(100% - 3px), 84% 100%, 76% calc(100% - 4px), 68% calc(100% - 1px), 60% calc(100% - 3px), 52% 100%, 45% calc(100% - 4px), 37% calc(100% - 1px), 28% calc(100% - 3px), 21% 100%, 13% calc(100% - 4px), 6% calc(100% - 1px), 0 calc(100% - 3px), 2px 60%, 0 30%);
+  --bt-rasgo-caixa2: polygon(0 1px, 8% 4px, 16% 0, 24% 3px, 33% 1px, 41% 4px, 49% 0, 57% 3px, 65% 1px, 73% 4px, 81% 0, 89% 3px, 100% 1px, 100% 40%, calc(100% - 3px) 75%, 100% calc(100% - 1px), 89% 100%, 81% calc(100% - 4px), 73% calc(100% - 1px), 65% 100%, 57% calc(100% - 3px), 49% calc(100% - 1px), 41% 100%, 33% calc(100% - 4px), 24% calc(100% - 1px), 16% 100%, 8% calc(100% - 3px), 0 100%, 3px 70%, 0 35%);
+  --tc-passa: var(--lb-color-online);
+  --tc-passa-tinta: #10240f;
+  --tc-falha: var(--lb-color-ember);
+  --tc-falha-tinta: #2a0d0a;
+  /* A ROLAGEM (dano e fórmulas) ganha a sombra de pedra: o latão é do TESTE e o sangue é da REAÇÃO. */
+  --rl-pedra: #57544c;
+  --rl-pedra-funda: #3a3833;
+  --tc-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: #0f0f12;
+  color: var(--lb-color-parchment);
+  font: var(--lb-font-size-md) / 1.45 var(--lb-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.pagina {
+  max-width: 1216px;
+  margin: 0 auto;
+  padding: var(--lb-space-6) var(--lb-space-8) 48px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- cabeçalho */
+.cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lb-space-6);
+}
+.cabeca h1 {
+  margin: 0;
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.01em;
+}
+.cabeca p {
+  max-width: 70ch;
+  margin: 6px 0 0;
+  color: var(--lb-color-parchment-dim);
+}
+.cabeca__selo {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-brass-soft);
+  color: var(--lb-color-brass-bright);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------- controles */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--lb-space-4) var(--lb-space-6);
+  margin-top: var(--lb-space-5);
+  padding: var(--lb-space-3) var(--lb-space-4);
+  background: var(--lb-color-stone-raised);
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-lg);
+}
+.controles__seed {
+  margin: 0 0 6px auto;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-sm);
+}
+.controles__seed b { color: var(--lb-color-parchment); font-variant-numeric: tabular-nums; }
+.controles__seed code { color: var(--lb-color-parchment-dim); }
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.grupo > legend,
+.grupo__rotulo {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line-strong);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 120ms var(--bt-ease-out);
+}
+.chip:active { transform: scale(0.97); }
+.chip:has(input:checked),
+.chip[aria-pressed='true'] {
+  background: var(--lb-color-brass-soft);
+  box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.55);
+  color: var(--lb-color-brass-bright);
+}
+.chip:has(input:focus-visible),
+.chip:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover:not(:has(input:checked)):not([aria-pressed='true']) { background: rgba(255, 255, 255, 0.09); }
+}
+.chip__sub {
+  margin-left: 6px;
+  color: var(--lb-color-parchment-faint);
+  font-variant-numeric: tabular-nums;
+}
+.chip:has(input:checked) .chip__sub { color: inherit; opacity: 0.75; }
+.chip--formula { font-family: var(--lb-font-utility); font-variant-numeric: tabular-nums; }
+.campo {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-stone-sunken);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+}
+.campo:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.campo[aria-invalid='true'] { border-color: var(--lb-color-ember); }
+.marcar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: var(--lb-font-size-sm);
+  cursor: pointer;
+}
+.marcar input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--lb-color-brass);
+}
+.marcar input:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+
+/* ---------------------------------------------------------------- botões (os do app) */
+.bt-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 var(--lb-space-3);
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-raised);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) ease,
+    border-color var(--lb-motion-fast) ease,
+    transform 120ms var(--bt-ease-out);
+}
+.bt-botao:active:not(:disabled) { transform: scale(0.97); }
+.bt-botao:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.bt-botao:disabled { opacity: 0.45; cursor: not-allowed; }
+.bt-botao--teste {
+  min-height: 36px;
+  min-width: 132px;
+  padding: 0 var(--lb-space-4);
+  background: var(--lb-color-brass);
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+  font-weight: 600;
+  font-size: var(--lb-font-size-md);
+}
+.bt-botao--teste[data-papel='pular'] {
+  background: transparent;
+  border-color: rgba(224, 164, 74, 0.55);
+  color: var(--lb-color-brass-bright);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bt-botao:hover:not(:disabled) { background: var(--lb-color-stone-hover); }
+  .bt-botao--teste:hover:not(:disabled) { background: var(--lb-color-brass-bright); }
+  .bt-botao--teste[data-papel='pular']:hover { background: var(--lb-color-brass-soft); }
+}
+
+/* ---------------------------------------------------------------- blocos */
+.bloco { margin-top: var(--lb-space-6); }
+.lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: var(--lb-space-8);
+  align-items: start;
+  margin-top: 40px;
+}
+.painel__rotulo {
+  margin: 0 0 var(--lb-space-3);
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.painel__rotulo b {
+  color: var(--lb-color-parchment);
+  font-weight: 600;
+}
+.nota {
+  margin: var(--lb-space-4) 0 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+}
+.nota b { color: var(--lb-color-parchment); }
+
+/* ---------------------------------------------------------------- a caixa (TESTE e ROLAGEM) */
+.bt-teste {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px 20px;
+  color: var(--lb-color-parchment);
+}
+.bt-teste::before,
+.bt-teste::after,
+.bt-reacao::before,
+.bt-reacao::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bt-teste::before,
+.bt-reacao::before {
+  z-index: -1;
+  background: var(--bt-tinta);
+  clip-path: var(--bt-rasgo-caixa);
+}
+.bt-teste::after {
+  z-index: -2;
+  background: var(--lb-color-brass);
+  clip-path: var(--bt-rasgo-caixa2);
+  transform: translate(8px, 8px);
+}
+.rl::after { background: var(--rl-pedra); }
+.bt-teste__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bt-teste__titulo,
+.bt-reacao__titulo {
+  margin: 0;
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--bt-papel);
+  transform: rotate(-3deg);
+  transform-origin: left;
+}
+.bt-teste__titulo { text-shadow: 3px 3px 0 #9a6a22; }
+.rl .bt-teste__titulo { text-shadow: 3px 3px 0 var(--rl-pedra-funda); }
+.bt-reacao__titulo { text-shadow: 3px 3px 0 var(--bt-sangue); }
+.bt-teste__tipo {
+  padding-top: 4px;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bt-teste__texto {
+  margin: 10px 0 0;
+  font-size: var(--lb-font-size-lg);
+  overflow-wrap: anywhere;
+}
+.bt-teste__texto b { color: var(--bt-papel); }
+
+/* A CD à vista antes de rolar. */
+.bt-alvo {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-4);
+  margin-top: var(--lb-space-3);
+}
+.bt-cd {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 64px;
+  background: var(--bt-papel);
+  color: var(--bt-tinta);
+  clip-path: polygon(0 4px, 100% 0, calc(100% - 3px) 100%, 3px calc(100% - 3px));
+  line-height: 1;
+}
+.bt-cd__rotulo {
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+.bt-cd__valor {
+  margin-top: -6px;
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.bt-alvo__regra {
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-md);
+}
+.bt-alvo__regra b {
+  color: var(--bt-papel);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A mesa onde os dados rolam. */
+.bt-mesa {
+  position: relative;
+  height: 236px;
+  margin-top: var(--lb-space-4);
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    var(--tc-grao),
+    radial-gradient(120% 90% at 42% 60%, #1f1d1a 0%, #151417 58%, #0e0e10 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+.rl .bt-mesa { height: 320px; }
+.bt-teste[data-variacao='B'] .bt-mesa {
+  background:
+    var(--tc-grao),
+    radial-gradient(120% 90% at 42% 60%, #262117 0%, #17150f 58%, #0f0e0b 100%);
+}
+.bt-mesa canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bt-mesa__cd {
+  position: absolute;
+  right: 7%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-3deg);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: rgba(236, 234, 228, 0.1);
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+.bt-mesa__cd span { font-size: 30px; letter-spacing: 0.1em; }
+.bt-mesa__cd b { font-size: 92px; font-variant-numeric: tabular-nums; }
+.bt-mesa__dica {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  margin: 0;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.bt-teste:not([data-fase='espera']) .bt-mesa__dica { opacity: 0; }
+
+/* O valor de cada dado, embaixo dele, depois que assenta. */
+.mesa__etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.etiqueta {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: rgba(12, 12, 14, 0.84);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line-strong);
+  color: var(--lb-color-parchment);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.etiqueta small {
+  margin-left: 4px;
+  color: var(--lb-color-parchment-faint);
+  font-size: var(--lb-font-size-xs);
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- ROLAGEM: controles da caixa */
+.rl-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--lb-space-4) var(--lb-space-8);
+  margin-top: var(--lb-space-4);
+}
+.rl-tipos {
+  display: flex;
+  gap: 6px;
+}
+.rl-tipo {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 68px;
+  padding: 5px 0 6px;
+  border: 0;
+  border-radius: var(--lb-radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line-strong);
+  color: var(--lb-color-parchment-dim);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms var(--bt-ease-out);
+}
+.rl-tipo canvas { width: 60px; height: 50px; }
+.rl-tipo:active { transform: scale(0.97); }
+.rl-tipo:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.rl-tipo[aria-pressed='true'] {
+  background: var(--lb-color-brass-soft);
+  box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.55);
+  color: var(--lb-color-brass-bright);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rl-tipo:hover:not([aria-pressed='true']) { background: rgba(255, 255, 255, 0.09); color: var(--lb-color-parchment); }
+}
+.rl-formula { flex: 1 1 360px; }
+.rl-formula__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.rl-formula__linha .grupo { gap: 0; }
+.rl-campo {
+  width: 200px;
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+.rl-atalhos { margin-top: 10px; }
+.rl-erro {
+  min-height: 1.45em;
+  margin: 6px 0 0;
+  color: var(--lb-color-ember);
+  font-size: var(--lb-font-size-sm);
+}
+
+/* A conta: um chip por dado, o fixo e a soma. */
+.rl-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  margin: var(--lb-space-4) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.rl-valor {
+  display: inline-grid;
+  justify-items: center;
+  min-width: 38px;
+  padding: 3px 7px 2px;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line);
+  line-height: 1;
+}
+.rl-valor b {
+  color: var(--bt-papel);
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 24px;
+}
+.rl-valor small {
+  margin-top: 2px;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.06em;
+}
+.rl:not([data-fase='pronto']) .rl-valor b { color: var(--lb-color-parchment-faint); }
+.rl-valor--mais { background: transparent; box-shadow: inset 0 0 0 1px var(--lb-color-line-strong); }
+.rl-valor--mais b { font-size: 18px; }
+.rl-op {
+  padding: 0 2px;
+  color: var(--lb-color-parchment-dim);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-lg);
+}
+.rl-total {
+  display: inline-grid;
+  place-items: center;
+  min-width: 54px;
+  height: 46px;
+  padding: 0 10px;
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+}
+.rl:not([data-fase='pronto']) .rl-total { color: var(--lb-color-parchment-faint); }
+/* A: papel (como a CD); B: latão; C: selo na cor do atributo. */
+.rl[data-variacao='A'][data-fase='pronto'] .rl-total {
+  background: var(--bt-papel);
+  color: var(--bt-tinta);
+  clip-path: polygon(0 4px, 100% 0, calc(100% - 3px) 100%, 3px calc(100% - 3px));
+}
+.rl[data-variacao='B'][data-fase='pronto'] .rl-total { background: var(--lb-color-brass); color: var(--lb-color-brass-contrast); }
+.rl[data-variacao='C'][data-fase='pronto'] .rl-total {
+  border-radius: var(--lb-radius-full);
+  background: color-mix(in srgb, var(--rl-cor) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rl-cor) 60%, transparent);
+  color: var(--rl-cor);
+}
+
+/* ---------------------------------------------------------------- TESTE: faixa (B), conta, veredito */
+.teste-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--lb-space-3) var(--lb-space-5);
+  margin-bottom: var(--lb-space-4);
+}
+.bt-faixa {
+  display: none;
+  align-items: baseline;
+  gap: var(--lb-space-4);
+  min-height: 52px;
+  padding: 8px 16px;
+  visibility: hidden;
+}
+.bt-teste[data-variacao='B'] .bt-faixa { display: flex; }
+.bt-teste[data-fase='pronto'] .bt-faixa { visibility: visible; }
+.bt-teste[data-veredito='passa'] .bt-faixa { background: var(--tc-passa); color: var(--tc-passa-tinta); }
+.bt-teste[data-veredito='falha'] .bt-faixa { background: var(--tc-falha); color: var(--tc-falha-tinta); }
+.bt-faixa__palavra {
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.bt-faixa__efeito { font-size: var(--lb-font-size-md); font-weight: 600; }
+.bt-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: var(--lb-space-4) 0 0;
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-lg);
+  color: var(--lb-color-parchment-dim);
+  font-variant-numeric: tabular-nums;
+}
+.bt-conta__valor {
+  display: inline-block;
+  min-width: 2ch;
+  color: var(--bt-papel);
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+}
+.bt-teste:not([data-fase='pronto']) .bt-conta__valor { color: var(--lb-color-parchment-faint); }
+.bt-conta__cd b { color: var(--bt-papel); }
+.bt-natural {
+  display: none;
+  align-self: center;
+  padding: 2px 8px;
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bt-teste[data-fase='pronto'][data-natural='20'] .bt-natural { display: inline-block; background: var(--lb-color-brass); color: var(--lb-color-brass-contrast); }
+.bt-teste[data-fase='pronto'][data-natural='1'] .bt-natural { display: inline-block; background: var(--bt-sangue); color: #fff; }
+.bt-veredito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 58px;
+  margin-top: var(--lb-space-3);
+  visibility: hidden;
+}
+.bt-teste[data-fase='pronto'] .bt-veredito { visibility: visible; }
+.bt-teste[data-variacao='B'] .bt-veredito { display: none; }
+.bt-carimbo {
+  display: inline-block;
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.bt-veredito__efeito { font-size: var(--lb-font-size-md); color: var(--lb-color-parchment); }
+.bt-teste[data-veredito='passa'] .bt-carimbo { --tc-cor: var(--tc-passa); }
+.bt-teste[data-veredito='falha'] .bt-carimbo { --tc-cor: var(--tc-falha); }
+.bt-teste[data-variacao='A'] .bt-carimbo {
+  padding: 6px 14px 4px;
+  border: 3px solid var(--tc-cor);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--bt-tinta), inset 0 0 0 3px var(--tc-cor);
+  color: var(--tc-cor);
+  font-size: 40px;
+  letter-spacing: 0.06em;
+  transform: rotate(-4deg);
+}
+.bt-teste[data-variacao='C'] .bt-veredito { min-height: 40px; }
+.bt-teste[data-variacao='C'] .bt-carimbo {
+  padding: 5px 12px;
+  border-radius: var(--lb-radius-full);
+  background: color-mix(in srgb, var(--tc-cor) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc-cor) 60%, transparent);
+  color: var(--tc-cor);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-md);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.bt-teste__pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: var(--lb-space-4);
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bt-teste__atalho {
+  max-width: 72ch;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  text-align: right;
+}
+kbd {
+  padding: 1px 5px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--lb-color-line-strong);
+  font: inherit;
+  color: var(--lb-color-parchment-dim);
+}
+
+/* ---------------------------------------------------------------- o cantinho da REAÇÃO (cópia do app, não muda) */
+.bt-reacao {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px 20px;
+}
+.bt-reacao::after {
+  z-index: -2;
+  background: var(--bt-sangue);
+  clip-path: var(--bt-rasgo-caixa2);
+  transform: translate(8px, 8px);
+}
+.bt-reacao__texto { margin: 10px 0 4px; overflow-wrap: anywhere; }
+.bt-reacao__texto b { color: var(--bt-papel); }
+.bt-reacao__linha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+.bt-reacao__lado { display: grid; gap: 6px; justify-items: start; }
+.bt-reacao__total {
+  color: var(--lb-color-parchment-dim);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.bt-reacao__pe { margin-top: 16px; }
+.bt-dado {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 72px;
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  background: var(--bt-papel);
+  color: var(--bt-tinta);
+  font-family: var(--bt-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.bt-dado[data-s='critico'] { background: var(--bt-sangue); color: #fff; }
+.bt-dado[data-s='contra'] { background: var(--lb-color-brass-bright); }
+.bt-dado[data-s='esquiva'],
+.bt-dado[data-s='metade'] { background: #cfe0ea; }
+.bt-dado-rotulo {
+  padding: 2px 8px;
+  background: var(--bt-papel);
+  color: var(--bt-tinta);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bt-dado-rotulo:empty { visibility: hidden; }
+
+.rodape {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--lb-space-6);
+  margin-top: 48px;
+  padding-top: var(--lb-space-5);
+  border-top: 1px solid var(--lb-color-line);
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+}
+.rodape h2 {
+  margin: 0 0 6px;
+  color: var(--lb-color-parchment);
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.rodape p, .rodape ul { margin: 0; }
+.rodape ul { padding-left: 16px; }
+.rodape code { color: var(--lb-color-parchment); font-size: 11px; }
+
+@media (max-width: 980px) {
+  .lado { grid-template-columns: minmax(0, 1fr); }
+  .rodape { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip, .bt-botao, .rl-tipo { transition: background-color var(--lb-motion-fast) ease, border-color var(--lb-motion-fast) ease; }
+  .chip:active, .bt-botao:active:not(:disabled), .rl-tipo:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabeca">
+    <div>
+      <h1>Dados 3D</h1>
+      <p>Todo dado rola em 3D, como o d20 do teste aprovado: d4, d6, d8, d10, d12, d20 e d100, com a numeração dos dados de verdade. O dano e as fórmulas rolam os dados juntos e somam no fim. A reação continua com o dado dela.</p>
+    </div>
+    <span class="cabeca__selo">Protótipo · para aprovar</span>
+  </header>
+
+  <section class="controles" aria-label="Controles do protótipo">
+    <fieldset class="grupo">
+      <legend>Variação (vale para todos os dados)</legend>
+      <div class="chips" id="variacoes"></div>
+    </fieldset>
+    <div class="grupo">
+      <span class="grupo__rotulo" aria-hidden="true">Movimento</span>
+      <label class="marcar"><input type="checkbox" id="reduzido"> Movimento reduzido</label>
+    </div>
+    <p class="controles__seed">seed <b id="seed"></b> · <code>?seed=N</code> repete a mesma sequência</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="rotulo-rolagem">
+    <h2 class="painel__rotulo" id="rotulo-rolagem"><b>Os 7 dados</b> · um dado, dano e fórmulas</h2>
+    <div class="bt-teste rl" id="rl" data-variacao="A" data-fase="espera">
+      <div class="bt-teste__topo">
+        <h3 class="bt-teste__titulo">ROLAGEM</h3>
+        <span class="bt-teste__tipo">dano e fórmulas</span>
+      </div>
+      <p class="bt-teste__texto" id="rl-texto"></p>
+      <div class="rl-controles">
+        <div class="grupo">
+          <span class="grupo__rotulo" id="rl-tipos-rotulo">Um dado (clicar já rola)</span>
+          <div class="rl-tipos" id="rl-tipos" role="group" aria-labelledby="rl-tipos-rotulo"></div>
+        </div>
+        <form class="rl-formula" id="rl-form" novalidate>
+          <div class="rl-formula__linha">
+            <div class="grupo">
+              <label class="grupo__rotulo" for="rl-campo">Fórmula</label>
+              <input class="campo rl-campo" id="rl-campo" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="ex.: 2d6 + 3" aria-describedby="rl-erro">
+            </div>
+            <div class="grupo">
+              <label class="grupo__rotulo" for="rl-forcar">Forçar resultado</label>
+              <select class="campo" id="rl-forcar"></select>
+            </div>
+          </div>
+          <div class="chips rl-atalhos" id="rl-atalhos" role="group" aria-label="Fórmulas prontas (clicar já rola)"></div>
+          <p class="rl-erro" id="rl-erro" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="bt-mesa" id="rl-mesa" role="img" aria-label="Mesa dos dados">
+        <canvas id="rl-tela" aria-hidden="true"></canvas>
+        <div class="mesa__etiquetas" id="rl-etiquetas" aria-hidden="true"></div>
+        <p class="bt-mesa__dica" aria-hidden="true">Os dados entram pela esquerda quando você rola</p>
+      </div>
+      <div class="rl-conta" id="rl-conta"></div>
+      <p class="sr" id="rl-anuncio" aria-live="polite"></p>
+      <div class="bt-teste__pe">
+        <button type="button" class="bt-botao bt-botao--teste" id="rl-rolar" data-papel="rolar" aria-describedby="rl-erro">Rolar</button>
+        <span class="bt-teste__atalho">Rolando, o mesmo botão pula a animação. <kbd>Enter</kbd> no campo rola de novo, também no meio do lance: os dados seguem de onde estão.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="lado">
+    <section aria-labelledby="rotulo-teste">
+      <h2 class="painel__rotulo" id="rotulo-teste"><b>Teste contra CD</b> · o d20 aprovado, no motor novo</h2>
+      <div class="teste-controles">
+        <fieldset class="grupo">
+          <legend>Exemplo</legend>
+          <div class="chips" id="exemplos"></div>
+        </fieldset>
+        <div class="grupo">
+          <label class="grupo__rotulo" for="t-forcar">Resultado do d20</label>
+          <select class="campo" id="t-forcar"></select>
+        </div>
+      </div>
+      <div class="bt-teste" id="teste" data-variacao="A" data-fase="espera" data-veredito="" data-natural="">
+        <div class="bt-teste__topo">
+          <h3 class="bt-teste__titulo">TESTE</h3>
+          <span class="bt-teste__tipo">contra CD</span>
+        </div>
+        <p class="bt-teste__texto" id="t-texto"></p>
+        <div class="bt-alvo">
+          <div class="bt-cd" aria-hidden="true"><span class="bt-cd__rotulo">CD</span><span class="bt-cd__valor" id="t-cd-valor"></span></div>
+          <p class="bt-alvo__regra" id="t-regra"></p>
+        </div>
+        <div class="bt-mesa" id="t-mesa" role="img" aria-label="Mesa do dado">
+          <div class="bt-mesa__cd" aria-hidden="true"><span>CD</span><b id="t-mesa-cd"></b></div>
+          <canvas id="t-tela" aria-hidden="true"></canvas>
+          <p class="bt-mesa__dica" aria-hidden="true">O d20 entra pela esquerda quando você rola</p>
+        </div>
+        <div class="bt-faixa">
+          <span class="bt-faixa__palavra" id="t-faixa-palavra"></span>
+          <span class="bt-faixa__efeito" id="t-faixa-efeito"></span>
+        </div>
+        <p class="bt-conta">
+          <span>d20</span><b class="bt-conta__valor" id="t-conta-d20">?</b>
+          <span class="bt-natural" id="t-natural"></span>
+          <span id="t-conta-mod"></span>
+          <span>=</span><b class="bt-conta__valor" id="t-conta-total">?</b>
+          <span class="bt-conta__cd">contra <b id="t-conta-cd"></b></span>
+        </p>
+        <div class="bt-veredito">
+          <span class="bt-carimbo" id="t-carimbo"></span>
+          <span class="bt-veredito__efeito" id="t-efeito"></span>
+        </div>
+        <p class="sr" id="t-anuncio" aria-live="polite"></p>
+        <div class="bt-teste__pe">
+          <button type="button" class="bt-botao bt-botao--teste" id="t-rolar" data-papel="rolar">Rolar d20</button>
+          <span class="bt-teste__atalho">Rolando, o mesmo botão (ou <kbd>Enter</kbd>) pula a animação.</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="rotulo-reacao">
+      <h2 class="painel__rotulo" id="rotulo-reacao"><b>A reação continua assim</b> · o dado dela não muda</h2>
+      <div class="bt-reacao">
+        <h3 class="bt-reacao__titulo">REAÇÃO</h3>
+        <p class="bt-reacao__texto"><b>Lio Saraiva</b> reage ao golpe do Capitão Brasa (Agilidade +3).</p>
+        <div class="bt-reacao__linha">
+          <div class="bt-dado" id="r-dado" data-s="" aria-hidden="true">d20</div>
+          <div class="bt-reacao__lado">
+            <span class="bt-dado-rotulo" id="r-rotulo"></span>
+            <span class="bt-reacao__total" id="r-total"></span>
+          </div>
+        </div>
+        <p class="sr" id="r-anuncio" aria-live="polite"></p>
+        <div class="bt-reacao__pe">
+          <button type="button" class="bt-botao" id="r-rolar">Rolar a reação</button>
+        </div>
+      </div>
+      <p class="nota">A reação continua assim: o hexágono que gira e para no número, com as palavras dela (<b>Esquivou</b>, <b>Defendeu</b>, <b>Contra-ataque!</b>). Os dados 3D valem para todo o resto.</p>
+    </section>
+  </div>
+
+  <footer class="rodape">
+    <div>
+      <h2>Como cada dado se lê</h2>
+      <ul>
+        <li><b>d4</b>: o número do vértice de cima (aparece nas três faces, perto da ponta).</li>
+        <li><b>d6, d8, d12, d20</b>: a face de cima. Faces opostas somam 7, 9, 13 e 21.</li>
+        <li><b>d10</b>: a face de cima, de 0 a 9; o 0 vale 10.</li>
+        <li><b>d100</b>: dezenas (00 a 90) mais unidades (0 a 9); 00 e 0 vale 100.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>As variações</h2>
+      <ul>
+        <li><b>A · Papel e carimbo</b>: dados de papel, o veredito carimbado.</li>
+        <li><b>B · Latão e faixa</b>: dados de latão, a faixa colorida embaixo da mesa.</li>
+        <li><b>C · Cor do atributo</b>: os dados na cor do atributo de quem rola.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Para repetir</h2>
+      <p><code>?seed=7&amp;formula=8d6&amp;forcar=max&amp;variacao=B</code> repete a mesma rolagem. <code>?reduzido=1</code> mostra a versão sem giro. Acima de 12 dados, a mesa mostra 12 e a conta soma todos.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict'
+
+  // ================================================================ dados do protótipo (inventados)
+  const EXEMPLOS = [
+    { id: 'marcar', rotulo: 'Marcar o alvo', quem: 'Lio Saraiva', atributo: 'Percepção', mod: 3, cd: 15, para: 'para marcar', alvo: 'o Capitão Brasa', passa: 'Marcado', falha: 'Falhou', efeitoPassa: 'O Capitão Brasa fica Marcado.', efeitoFalha: 'O Capitão Brasa não fica marcado.', cor: [121, 169, 204], contorno: '#2f5068', tinta: '#0f1d28' },
+    { id: 'puxao', rotulo: 'Resistir ao puxão', quem: 'Maru Quilha', atributo: 'Força', mod: 2, cd: 14, para: 'para resistir ao', alvo: 'puxão da corrente', passa: 'Resistiu', falha: 'Não resistiu', efeitoPassa: 'Maru fica onde está.', efeitoFalha: 'Maru é puxado 2 casas.', cor: [226, 100, 90], contorno: '#7a2a23', tinta: '#2a0d0a' },
+    { id: 'campo', rotulo: 'Resistir ao campo', quem: 'Isadora Vey', atributo: 'Espírito', mod: -1, cd: 13, para: 'para resistir ao', alvo: 'campo de névoa', passa: 'Resistiu', falha: 'Não resistiu', efeitoPassa: 'O campo não pega em Isadora.', efeitoFalha: 'Isadora fica Lenta dentro do campo.', cor: [171, 147, 214], contorno: '#4b3778', tinta: '#1e1433' },
+    { id: 'pulo', rotulo: 'Saltar o vão', quem: 'Teo Ribeira', atributo: 'Agilidade', mod: 4, cd: 12, para: 'para saltar', alvo: 'o vão do convés', passa: 'Passou', falha: 'Falhou', efeitoPassa: 'Teo chega ao outro lado.', efeitoFalha: 'Teo não alcança a borda.', cor: [127, 180, 138], contorno: '#2b6338', tinta: '#0f2414' },
+  ]
+  /** Quem rola o dano e as fórmulas (a variação C pinta os dados na cor do atributo dele). */
+  const QUEM_ROLA = { quem: 'Maru Quilha', atributo: 'Força', cor: [226, 100, 90], contorno: '#7a2a23', tinta: '#2a0d0a', css: '#e2645a' }
+  const VARIACOES = [
+    { id: 'A', rotulo: 'A · Papel e carimbo' },
+    { id: 'B', rotulo: 'B · Latão e faixa' },
+    { id: 'C', rotulo: 'C · Cor do atributo' },
+  ]
+  const ATALHOS = ['2d6 + 3', '1d8 + 1d4', '8d6', '1d100', '1d12 + 2d4 + 1', '20d6']
+  const LADOS = [4, 6, 8, 10, 12, 20, 100]
+  function materialDe(variacao, pessoa) {
+    if (variacao === 'B') return { base: [224, 164, 74], contorno: '#6e4a0e', tinta: '#24180a', amb: 0.42, kd: 0.6, ks: 0.5, brilho: 38 }
+    if (variacao === 'C') return { base: pessoa.cor, contorno: pessoa.contorno, tinta: pessoa.tinta, amb: 0.46, kd: 0.6, ks: 0.2, brilho: 26 }
+    return { base: [236, 234, 228], contorno: '#6b6555', tinta: '#1d1a14', amb: 0.46, kd: 0.58, ks: 0.16, brilho: 26 }
+  }
+
+  // ================================================================ URL e acaso repetível
+  const params = new URLSearchParams(location.search)
+  const inteiro = (texto, padrao) => {
+    const n = Number.parseInt(texto ?? '', 10)
+    return Number.isFinite(n) ? n : padrao
+  }
+  const SEMENTE = inteiro(params.get('seed'), 7)
+  const CONGELAR = params.get('congelar') === '1'
+
+  function mulberry32(semente) {
+    let a = semente >>> 0
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+  /** A k-ésima rolagem da semente: mesma semente e mesmo k = mesmo lance. */
+  const acasoDaRolagem = (semente, k) => mulberry32(Math.imul(semente, 7919) + Math.imul(k + 1, 104729))
+
+  // ================================================================ vetores e quatérnios
+  const somar = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+  const subtrair = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+  const escalar = (a, k) => [a[0] * k, a[1] * k, a[2] * k]
+  const ponto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+  const normalizar = (a) => escalar(a, 1 / Math.hypot(a[0], a[1], a[2]))
+  const media = (pontos) => escalar(pontos.reduce(somar, [0, 0, 0]), 1 / pontos.length)
+  const rumo = (de, para) => normalizar(subtrair(para, de))
+  const Q_ID = [1, 0, 0, 0]
+  const qEixo = (eixo, angulo) => {
+    const s = Math.sin(angulo / 2)
+    return [Math.cos(angulo / 2), eixo[0] * s, eixo[1] * s, eixo[2] * s]
+  }
+  const qMul = (a, b) => [
+    a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+  ]
+  const qConj = (q) => [q[0], -q[1], -q[2], -q[3]]
+  const qNorm = (q) => {
+    const l = Math.hypot(q[0], q[1], q[2], q[3])
+    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]
+  }
+  function girar(q, p) {
+    const [w, x, y, z] = q
+    const tx = 2 * (y * p[2] - z * p[1])
+    const ty = 2 * (z * p[0] - x * p[2])
+    const tz = 2 * (x * p[1] - y * p[0])
+    return [p[0] + w * tx + (y * tz - z * ty), p[1] + w * ty + (z * tx - x * tz), p[2] + w * tz + (x * ty - y * tx)]
+  }
+  function qDe(a, b) {
+    const d = ponto(a, b)
+    if (d < -0.999999) {
+      let eixo = cruz([1, 0, 0], a)
+      if (Math.hypot(...eixo) < 1e-6) eixo = cruz([0, 1, 0], a)
+      return qEixo(normalizar(eixo), Math.PI)
+    }
+    const c = cruz(a, b)
+    return qNorm([1 + d, c[0], c[1], c[2]])
+  }
+  function qSlerp(a, b, t) {
+    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    let bb = b
+    if (d < 0) { bb = [-b[0], -b[1], -b[2], -b[3]]; d = -d }
+    if (d > 0.9995) return qNorm(a.map((v, i) => v + (bb[i] - v) * t))
+    const th = Math.acos(d)
+    const s = Math.sin(th)
+    const ka = Math.sin((1 - t) * th) / s
+    const kb = Math.sin(t * th) / s
+    return a.map((v, i) => v * ka + bb[i] * kb)
+  }
+  const qAngulo = (a, b) => (2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * 180) / Math.PI
+
+  // ================================================================ os sólidos
+  // Cada face guarda "marcas": o texto, onde ele fica no plano da face e para onde é o "em pé" dele.
+  // Unidades do plano da marca: 100 = 1 unidade do modelo (o d20 tem raio 1), como no protótipo do d20.
+  const ESCALA_LOCAL = 100
+  const FONTE_DO_NUMERO = "'Bahnschrift Condensed', Bahnschrift, 'Arial Narrow', sans-serif"
+  const PHI = (1 + Math.sqrt(5)) / 2
+
+  function montarFaces(vertices, listas) {
+    return listas.map((indices) => {
+      const pontos = indices.map((i) => vertices[i])
+      const centro = media(pontos)
+      let normal = normalizar(cruz(subtrair(pontos[1], pontos[0]), subtrair(pontos[2], pontos[0])))
+      if (ponto(normal, centro) < 0) normal = escalar(normal, -1)
+      return { indices, centro, normal, valor: null, marcas: [] }
+    })
+  }
+  /** As faces de um sólido convexo pelas normais: os vértices mais longe na direção da normal, em volta dela. */
+  function facesPorNormais(vertices, normais, ladosDaFace) {
+    return montarFaces(vertices, normais.map((n0) => {
+      const n = normalizar(n0)
+      const alcance = vertices.map((v) => ponto(v, n))
+      const maior = Math.max(...alcance)
+      const indices = alcance.flatMap((d, i) => (d > maior - 1e-6 ? [i] : []))
+      if (indices.length !== ladosDaFace) throw new Error(`face com ${indices.length} vértices (esperava ${ladosDaFace})`)
+      const centro = media(indices.map((i) => vertices[i]))
+      const u = rumo(centro, vertices[indices[0]])
+      const w = cruz(n, u)
+      const angulo = (i) => {
+        const d = subtrair(vertices[i], centro)
+        return Math.atan2(ponto(d, w), ponto(d, u))
+      }
+      return indices.sort((a, b) => angulo(a) - angulo(b))
+    }))
+  }
+  const oposta = (faces, face) => faces.find((outra) => outra !== face && ponto(outra.normal, face.normal) < -0.999)
+  /** Numera em pares opostos: a primeira face de cada par leva o próximo número, a oposta leva soma - ele. */
+  function numerarOpostas(faces, soma, primeiro = 1) {
+    let proximo = primeiro
+    for (const face of faces) {
+      if (face.valor !== null) continue
+      face.valor = proximo
+      oposta(faces, face).valor = soma - proximo
+      proximo += 1
+    }
+  }
+  /** Uma marca: a afim do plano dela para a tela sai dos 3 primeiros vértices da face. */
+  function criarMarca(face, vertices, { texto, tamanho, centro = face.centro, cima, sublinhar = false, vertice = null }) {
+    const direita = cruz(cima, face.normal)
+    const local = face.indices.slice(0, 3).map((i) => {
+      const d = subtrair(vertices[i], centro)
+      return [ponto(d, direita) * ESCALA_LOCAL, -ponto(d, cima) * ESCALA_LOCAL]
+    })
+    return { texto, tamanho, sublinhar, vertice, centro, cima, local, fonte: `700 ${tamanho}px ${FONTE_DO_NUMERO}` }
+  }
+  const comRaio = (lista, raio) => lista.map((v) => escalar(normalizar(v), raio))
+  function fecharSolido(solido) {
+    solido.inraio = ponto(solido.faces[0].normal, solido.faces[0].centro)
+    solido.raio = Math.max(...solido.vertices.map((v) => Math.hypot(v[0], v[1], v[2])))
+    // O raio de contato separa os dados na mesa: entre o de dentro e o de fora, porque eles giram.
+    solido.contato = 0.85 * solido.raio
+    return solido
+  }
+  const ehSeisOuNove = (valor) => valor === 6 || valor === 9
+
+  // d20: o icosaedro do protótipo aprovado, com a mesma numeração (opostas somam 21).
+  const ICOSAEDRO = [[-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0], [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI], [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]]
+  function criarD20() {
+    const vertices = comRaio(ICOSAEDRO, 1)
+    const faces = montarFaces(vertices, [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]])
+    numerarOpostas(faces, 21)
+    for (const face of faces) {
+      face.marcas = [criarMarca(face, vertices, { texto: String(face.valor), tamanho: face.valor >= 10 ? 44 : 50, cima: rumo(face.centro, vertices[face.indices[0]]), sublinhar: ehSeisOuNove(face.valor) })]
+    }
+    return fecharSolido({ tipo: 'd20', lados: 20, leitura: 'face', vertices, faces })
+  }
+  // d12: dodecaedro; as normais das faces apontam para (0, ±φ, ±1) e permutações cíclicas. Opostas somam 13.
+  function criarD12() {
+    const ip = 1 / PHI
+    const base = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1], [0, ip, PHI], [0, ip, -PHI], [0, -ip, PHI], [0, -ip, -PHI], [ip, PHI, 0], [ip, -PHI, 0], [-ip, PHI, 0], [-ip, -PHI, 0], [PHI, 0, ip], [PHI, 0, -ip], [-PHI, 0, ip], [-PHI, 0, -ip]]
+    const vertices = comRaio(base, 1.06)
+    const normais = []
+    for (const s1 of [1, -1]) for (const s2 of [1, -1]) normais.push([0, s1 * PHI, s2], [s1 * PHI, s2, 0], [s2, 0, s1 * PHI])
+    const faces = facesPorNormais(vertices, normais, 5)
+    numerarOpostas(faces, 13)
+    for (const face of faces) {
+      face.marcas = [criarMarca(face, vertices, { texto: String(face.valor), tamanho: face.valor >= 10 ? 46 : 54, cima: rumo(face.centro, vertices[face.indices[0]]), sublinhar: ehSeisOuNove(face.valor) })]
+    }
+    return fecharSolido({ tipo: 'd12', lados: 12, leitura: 'face', vertices, faces })
+  }
+  // d8: octaedro; opostas somam 9.
+  function criarD8() {
+    const vertices = comRaio([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], 1.16)
+    const normais = []
+    for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) normais.push([x, y, z])
+    const faces = facesPorNormais(vertices, normais, 3)
+    numerarOpostas(faces, 9)
+    for (const face of faces) {
+      face.marcas = [criarMarca(face, vertices, { texto: String(face.valor), tamanho: 60, cima: rumo(face.centro, vertices[face.indices[0]]) })]
+    }
+    return fecharSolido({ tipo: 'd8', lados: 8, leitura: 'face', vertices, faces })
+  }
+  // d6: cubo; opostas somam 7, com 1-2-3 em volta de um canto no sentido anti-horário (como os dados de mesa).
+  function criarD6() {
+    const base = []
+    for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) base.push([x, y, z])
+    const vertices = comRaio(base, 1.3)
+    const normais = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [-1, 0, 0]]
+    const faces = facesPorNormais(vertices, normais, 4)
+    faces.forEach((face, i) => { face.valor = i + 1 })
+    for (const face of faces) {
+      const meioDaAresta = media([vertices[face.indices[0]], vertices[face.indices[1]]])
+      face.marcas = [criarMarca(face, vertices, { texto: String(face.valor), tamanho: 78, cima: rumo(face.centro, meioDaAresta) })]
+    }
+    return fecharSolido({ tipo: 'd6', lados: 6, leitura: 'face', vertices, faces })
+  }
+  // d4: tetraedro lido pelo vértice de cima. Cada face mostra os números dos 3 cantos dela, perto de cada canto,
+  // em pé para quem olha a ponta: o número de cima aparece igual nas três faces que tocam a ponta.
+  function criarD4() {
+    const vertices = comRaio([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], 1.5)
+    const valoresVertice = [1, 2, 3, 4]
+    const faces = montarFaces(vertices, [[1, 2, 3], [0, 3, 2], [0, 1, 3], [0, 2, 1]])
+    for (const face of faces) {
+      face.marcas = face.indices.map((i) =>
+        criarMarca(face, vertices, {
+          texto: String(valoresVertice[i]),
+          tamanho: 66,
+          centro: somar(face.centro, escalar(subtrair(vertices[i], face.centro), 0.5)),
+          cima: rumo(face.centro, vertices[i]),
+          vertice: i,
+        }),
+      )
+    }
+    return fecharSolido({ tipo: 'd4', lados: 4, leitura: 'vertice', vertices, faces, valoresVertice })
+  }
+  // d10: trapezoedro pentagonal (10 pipas). Polos em ±y, anel de cima em +z0 e anel de baixo em -z0, girado 36°.
+  // Pipa plana quando H = z0 (1 + cos 36°) / (1 - cos 36°). Faces 0 a 9, opostas somam 9; no d100, a dezena (00 a 90).
+  function criarD10(dezena) {
+    const c36 = Math.cos(Math.PI / 5)
+    const H = 1
+    const z0 = (H * (1 - c36)) / (1 + c36)
+    const base = [[0, H, 0], [0, -H, 0]]
+    for (let k = 0; k < 5; k += 1) base.push([Math.cos((k * 2 * Math.PI) / 5), z0, Math.sin((k * 2 * Math.PI) / 5)])
+    for (let k = 0; k < 5; k += 1) base.push([Math.cos(((k + 0.5) * 2 * Math.PI) / 5), -z0, Math.sin(((k + 0.5) * 2 * Math.PI) / 5)])
+    const maior = Math.max(...base.map((v) => Math.hypot(v[0], v[1], v[2])))
+    const vertices = base.map((v) => escalar(v, 1.12 / maior))
+    const listas = []
+    for (let k = 0; k < 5; k += 1) listas.push([0, 2 + k, 7 + k, 2 + ((k + 1) % 5)])
+    for (let k = 0; k < 5; k += 1) listas.push([1, 7 + k, 2 + ((k + 1) % 5), 7 + ((k + 1) % 5)])
+    const faces = montarFaces(vertices, listas)
+    // Em volta de um polo os pares, em volta do outro os ímpares (opostas somam 9).
+    const pares = [0, 6, 2, 8, 4]
+    faces.slice(0, 5).forEach((face, k) => {
+      face.valor = pares[k]
+      oposta(faces, face).valor = 9 - pares[k]
+    })
+    for (const face of faces) {
+      const polo = vertices[face.indices[0]]
+      const ponta = vertices[face.indices[2]]
+      face.marcas = [
+        criarMarca(face, vertices, {
+          texto: dezena ? `${face.valor}0` : String(face.valor),
+          tamanho: dezena ? 40 : 52,
+          // Na parte larga da pipa, um pouco acima da diagonal; o "em pé" aponta para o polo.
+          centro: somar(polo, escalar(subtrair(ponta, polo), 0.62)),
+          cima: rumo(ponta, polo),
+          sublinhar: !dezena && ehSeisOuNove(face.valor),
+        }),
+      ]
+    }
+    return fecharSolido({ tipo: dezena ? 'd100-dezena' : 'd10', lados: 10, leitura: 'face', vertices, faces })
+  }
+
+  const D4 = criarD4()
+  const D6 = criarD6()
+  const D8 = criarD8()
+  const D10 = criarD10(false)
+  const D10_DEZENA = criarD10(true)
+  const D12 = criarD12()
+  const D20 = criarD20()
+  const SOLIDO_POR_LADOS = { 4: D4, 6: D6, 8: D8, 10: D10, 12: D12, 20: D20 }
+
+  /** O índice do vértice mais alto e a face mais alta numa orientação. */
+  function verticeDeCima(solido, q) {
+    let melhor = 0
+    let maior = -Infinity
+    solido.vertices.forEach((v, i) => {
+      const y = girar(q, v)[1]
+      if (y > maior) { maior = y; melhor = i }
+    })
+    return melhor
+  }
+  function faceDeCima(solido, q) {
+    let melhor = solido.faces[0]
+    let maior = -Infinity
+    for (const face of solido.faces) {
+      const y = girar(q, face.normal)[1]
+      if (y > maior) { maior = y; melhor = face }
+    }
+    return melhor
+  }
+  /** O que o dado mostra: o número da face de cima, ou do vértice de cima no d4. */
+  function leituraDoSolido(solido, q) {
+    return solido.leitura === 'vertice' ? solido.valoresVertice[verticeDeCima(solido, q)] : faceDeCima(solido, q).valor
+  }
+  /** A marca que o olho lê: a da face de cima; no d4, a do vértice de cima na face mais de frente para a câmera. */
+  function marcaDeLeitura(solido, q) {
+    if (solido.leitura !== 'vertice') {
+      const face = faceDeCima(solido, q)
+      return { face, marca: face.marcas[0] }
+    }
+    const iv = verticeDeCima(solido, q)
+    let escolhida = null
+    let maisDeFrente = -Infinity
+    for (const face of solido.faces) {
+      if (!face.indices.includes(iv)) continue
+      const frente = ponto(girar(q, face.normal), DIRECAO_DO_OLHO)
+      if (frente > maisDeFrente) { maisDeFrente = frente; escolhida = face }
+    }
+    return { face: escolhida, marca: escolhida.marcas.find((m) => m.vertice === iv) }
+  }
+  /** A orientação de repouso com `alvo` para cima e o número dele em pé para quem olha a mesa. */
+  function orientacaoFinal(solido, alvo, guinada, lado) {
+    let normal
+    let cimaLocal
+    if (solido.leitura === 'vertice') {
+      const iv = solido.valoresVertice.indexOf(alvo)
+      normal = normalizar(solido.vertices[iv])
+      const vizinhas = solido.faces.filter((f) => f.indices.includes(iv))
+      cimaLocal = vizinhas[lado % vizinhas.length].marcas.find((m) => m.vertice === iv).cima
+    } else {
+      const face = solido.faces.find((f) => f.valor === alvo)
+      normal = face.normal
+      cimaLocal = face.marcas[0].cima
+    }
+    const deita = qDe(normal, [0, 1, 0])
+    const cima = girar(deita, cimaLocal)
+    const psi = Math.PI - Math.atan2(cima[0], cima[2]) + guinada
+    return qMul(qEixo([0, 1, 0], psi), deita)
+  }
+  /** O quanto o centro precisa subir para nenhum vértice entrar na mesa. */
+  function alturaDoApoio(solido, q, escala) {
+    let menor = Infinity
+    for (const v of solido.vertices) menor = Math.min(menor, girar(q, v)[1])
+    return -menor * escala
+  }
+
+  // ================================================================ o lance (a física, por fórmula)
+  // Cada dado tem a pose como função do tempo (sem passo a passo): o mesmo lance desenha igual no navegador,
+  // na folha de contato e nas provas. Vários dados de um arremesso dividem o mesmo relógio (assentam juntos).
+  const GRAVIDADE = 56
+  const DURACAO_DO_REDUZIDO = 0.2
+  const MISTURA_DA_RETOMADA = 0.25
+  const RAD = Math.PI / 180
+  const saidaSuave = (k) => 1 - (1 - k) ** 3
+
+  /** Para onde aponta, na tela, o "em pé" do número lido (radianos; 0 = de pé). Só a direção: não depende do zoom. */
+  const CENA_DE_DIRECAO = { px: 1, cx: 0, cy: 0 }
+  function anguloNaTela(solido, q, pos, escala) {
+    const { marca } = marcaDeLeitura(solido, q)
+    const centro = somar(escalar(girar(q, marca.centro), escala), pos)
+    const a = projetar(centro, CENA_DE_DIRECAO)
+    const b = projetar(somar(centro, escalar(girar(q, marca.cima), 0.1 * escala)), CENA_DE_DIRECAO)
+    return Math.atan2(b[0] - a[0], -(b[1] - a[1]))
+  }
+  /**
+   * A guinada final que deixa o número com a inclinação pedida NA TELA, no lugar onde o dado para.
+   * A perspectiva inclina o "em pé" longe do centro (no d4, quase vertical, passava de 10°): dois passos de Newton.
+   */
+  function orientacaoNaTela(solido, alvo, inclinacao, lado, pos, escala) {
+    const base = orientacaoFinal(solido, alvo, 0, lado)
+    const comGuinada = (psi) => qMul(qEixo([0, 1, 0], psi), base)
+    let psi = 0
+    for (let passo = 0; passo < 2; passo += 1) {
+      const agora = anguloNaTela(solido, comGuinada(psi), pos, escala) - inclinacao
+      const derivada = (anguloNaTela(solido, comGuinada(psi + 0.02), pos, escala) - inclinacao - agora) / 0.02
+      if (Math.abs(derivada) < 1e-6) break
+      psi -= agora / derivada
+    }
+    return comGuinada(psi)
+  }
+
+  function prepararLance({ corpo, acaso, fim, inicio, reduzido }) {
+    const { solido, alvo, escala } = corpo
+    const repouso = solido.inraio * escala
+    // Até 7° de inclinação para cada lado na tela, como o d20 aprovado: em pé para quem olha, sem parecer carimbado.
+    const qFinal = orientacaoNaTela(solido, alvo, (acaso() - 0.5) * 14 * RAD, Math.floor(acaso() * 3), [fim.x, repouso, fim.z], escala)
+    if (reduzido) return { reduzido: true, corpo, repouso, x1: fim.x, z1: fim.z, qFinal }
+    const t1 = inicio.h > 0.8 ? 0.3 + acaso() * 0.03 : 0.38
+    const vy0 = (GRAVIDADE * t1) / 2 - inicio.h / t1
+    const restituicao = 0.4 + acaso() * 0.06
+    const arcos = []
+    let velocidade = GRAVIDADE * t1 - vy0
+    let comeco = t1
+    for (;;) {
+      velocidade *= restituicao
+      const duracao = (2 * velocidade) / GRAVIDADE
+      if (duracao < 0.05) break
+      arcos.push({ ini: comeco, fim: comeco + duracao, v: velocidade })
+      comeco += duracao
+    }
+    const dx = fim.x - inicio.x
+    const dz = fim.z - inicio.z
+    const distancia = Math.hypot(dx, dz)
+    let direcao
+    if (distancia > 0.3) direcao = [dx / distancia, 0, dz / distancia]
+    else {
+      const a = acaso() * 2 * Math.PI
+      direcao = [Math.cos(a), 0, Math.sin(a)]
+    }
+    // Rola o que a distância pede para o tamanho dele (com teto, para o dado pequeno não virar hélice).
+    const giroTotal = Math.min(distancia / (0.9 * Math.max(0.45, escala)), 4) + 2 * Math.PI * (1 + Math.floor(acaso() * 2))
+    return {
+      reduzido: false,
+      corpo,
+      repouso,
+      x0: inicio.x, z0: inicio.z, x1: fim.x, z1: fim.z,
+      h0: inicio.h, vy0, t1, arcos, tPouso: comeco,
+      giroTotal,
+      b: 2.0,
+      eixoRolar: normalizar([direcao[2], 0, -direcao[0]]),
+      eixoGiro: normalizar([acaso() - 0.5, acaso() - 0.5 + 0.8, acaso() - 0.5]),
+      phi0: Math.PI * (1 + acaso()),
+      qFinal,
+      qInicio: inicio.q ?? null,
+      desvio: null,
+    }
+  }
+  /** O relógio do arremesso: todos assentam em ts e param em T (o balanço do assentar morre em zero). */
+  function fecharLance(L, ts, T) {
+    L.ts = ts
+    L.T = T
+    L.a = L.giroTotal - L.b
+    L.A = ((L.b / ts) * (T - ts)) / (1.5 * Math.PI)
+    if (L.qInicio) L.desvio = qMul(L.qInicio, qConj(orientacaoCrua(L, 0)))
+  }
+  function anguloDoRolar(L, t) {
+    if (t < L.ts) {
+      const w = 1 - t / L.ts
+      return L.a * w * w + L.b * w
+    }
+    const v = Math.min(1, (t - L.ts) / (L.T - L.ts))
+    return -L.A * (1 - v) * (1 - v) * Math.sin(1.5 * Math.PI * v)
+  }
+  function orientacaoCrua(L, t) {
+    const phi = t < L.tPouso ? L.phi0 * (1 - t / L.tPouso) ** 2 : 0
+    return qMul(qEixo(L.eixoRolar, -anguloDoRolar(L, t)), qMul(qEixo(L.eixoGiro, phi), L.qFinal))
+  }
+  function alturaDoQuique(L, t) {
+    if (t < L.t1) return Math.max(0, L.h0 + L.vy0 * t - (GRAVIDADE * t * t) / 2)
+    for (const arco of L.arcos) {
+      if (t < arco.fim) {
+        const d = t - arco.ini
+        return Math.max(0, arco.v * d - (GRAVIDADE * d * d) / 2)
+      }
+    }
+    return 0
+  }
+  function poseDoLance(L, tPedido) {
+    if (L.reduzido) {
+      const t = Math.min(Math.max(tPedido, 0), DURACAO_DO_REDUZIDO)
+      return { pos: [L.x1, L.repouso, L.z1], q: L.qFinal, quique: 0, apoio: L.repouso, opacidade: saidaSuave(t / DURACAO_DO_REDUZIDO) }
+    }
+    const t = Math.min(Math.max(tPedido, 0), L.T)
+    let q = orientacaoCrua(L, t)
+    if (L.desvio) q = qMul(qSlerp(L.desvio, Q_ID, saidaSuave(Math.min(1, t / MISTURA_DA_RETOMADA))), q)
+    const u = Math.min(1, t / L.ts)
+    const s = 1 - (1 - u) ** 2.2
+    const quique = alturaDoQuique(L, t)
+    const apoio = alturaDoApoio(L.corpo.solido, q, L.corpo.escala)
+    return { pos: [L.x0 + (L.x1 - L.x0) * s, quique + apoio, L.z0 + (L.z1 - L.z0) * s], q, quique, apoio, opacidade: 1 }
+  }
+
+  // ================================================================ câmera e mesa
+  // A câmera quase de cima (78°): a face de cima é a mais de frente para quem olha.
+  const INCLINACAO = 78 * RAD
+  const SEN = Math.sin(INCLINACAO)
+  const COS = Math.cos(INCLINACAO)
+  const DISTANCIA = 16
+  const OLHO = [0, SEN * DISTANCIA, COS * DISTANCIA]
+  const DIRECAO_DO_OLHO = normalizar(OLHO)
+  const LUZ = normalizar([-0.2, 1, 0.12])
+  const MEIO = normalizar(somar(LUZ, DIRECAO_DO_OLHO))
+
+  function cenaDe(largura, altura, dpr) {
+    return { largura, altura, dpr, px: altura / 4.4, cx: largura / 2, cy: altura * 0.56 }
+  }
+  function projetar(p, cena) {
+    const yc = p[1] * COS - p[2] * SEN
+    const zc = p[1] * SEN + p[2] * COS
+    const s = DISTANCIA / (DISTANCIA - zc)
+    return [cena.cx + cena.px * s * p[0], cena.cy - cena.px * s * yc, s]
+  }
+  /** O que cabe na mesa, em unidades do mundo (o chão em y = 0). */
+  function extensaoDaMesa(cena) {
+    return { meiaLargura: cena.largura / 2 / cena.px, zFundo: -cena.cy / (cena.px * SEN), zFrente: (cena.altura - cena.cy) / (cena.px * SEN) }
+  }
+
+  // ================================================================ onde cada dado para (layouts)
+  /** O teste: um d20 que sai da esquerda e para à esquerda do meio (a CD fica à direita, na mesa). */
+  function layoutDoTeste(cena, acaso) {
+    const { meiaLargura } = extensaoDaMesa(cena)
+    const fins = [{ x: -0.25 * meiaLargura + (acaso() - 0.5) * 0.9, z: 0.25 + (acaso() - 0.5) * 0.5 }]
+    const inicios = [{ x: -0.81 * meiaLargura, z: -0.7 + acaso() * 0.4, h: 2.0 + acaso() * 0.4 }]
+    return { escala: 1, fins, inicios }
+  }
+  /**
+   * Vários dados: uma vaga por dado (o par do d100 divide uma vaga larga), em 1 ou 2 fileiras, a que deixar o dado maior.
+   * O tamanho garante folga: dois vizinhos, mesmo com o sacolejo da vaga, ficam mais longe que a soma dos raios de contato.
+   * A largada é a mesma formação apertada na horizontal e deslocada para a esquerda: os dados se espalham ao rolar.
+   */
+  function layoutLivre(grupos, cena, acaso) {
+    const { meiaLargura, zFundo, zFrente } = extensaoDaMesa(cena)
+    const contato = Math.max(...grupos.flatMap((g) => g.corpos.map((c) => c.solido.contato)))
+    const n = grupos.length
+    const largo = grupos.some((g) => g.corpos.length === 2)
+    const margemX = 0.7
+    const larguraUtil = 2 * meiaLargura - 2 * margemX
+    const z0 = zFundo + 0.75
+    const profundidade = zFrente - 0.85 - z0
+    const SOBRA = 0.72
+    const opcao = (linhas) => {
+      const colunas = Math.ceil(n / linhas)
+      const vagaX = larguraUtil / colunas
+      const vagaZ = profundidade / linhas
+      const escala = Math.min(0.85, (SOBRA * Math.min(vagaX / (largo ? 2.2 : 1), vagaZ)) / (2 * contato))
+      return { linhas, colunas, vagaX, vagaZ, escala }
+    }
+    const umaFileira = opcao(1)
+    const duas = n > 1 ? opcao(2) : umaFileira
+    const { linhas, colunas, vagaX, vagaZ, escala } = duas.escala > umaFileira.escala + 1e-9 ? duas : umaFileira
+    // O sacolejo de cada vaga (até 14% para cada lado) e as fileiras desencontradas tiram a cara de grade;
+    // a folga continua: 72% da vaga ainda é mais que a soma dos raios de contato.
+    const tremeX = Math.min(0.14 * vagaX, 1.2)
+    const tremeZ = linhas === 1 ? Math.min(0.6, Math.max(0, (vagaZ - 2 * contato * escala) / 2) * 0.7) : 0.14 * vagaZ
+    const desencontro = linhas === 2 ? 0.22 * vagaX : 0
+    const centros = []
+    grupos.forEach((g, gi) => {
+      const linha = Math.floor(gi / colunas)
+      const naLinha = Math.min(colunas, n - linha * colunas)
+      const coluna = gi - linha * colunas
+      centros.push({
+        x: (coluna - (naLinha - 1) / 2) * vagaX + (linha === 0 ? -desencontro : desencontro) + (acaso() - 0.5) * 2 * tremeX,
+        z: z0 + vagaZ * (linha + 0.5) + (acaso() - 0.5) * 2 * tremeZ,
+      })
+    })
+    const fins = []
+    grupos.forEach((g, gi) => {
+      const c = centros[gi]
+      if (g.corpos.length === 1) fins.push({ x: c.x, z: c.z })
+      else {
+        const meio = 1.08 * g.corpos[0].solido.contato * escala
+        fins.push({ x: c.x - meio, z: c.z - 0.06 }, { x: c.x + meio, z: c.z + 0.06 })
+      }
+    })
+    // A largada aperta a formação na horizontal (os dados se espalham ao rolar), mas só até onde a folga deixa:
+    // com a fileira cheia, apertar demais encadeava empurrões. Sem aperto (k = 1), a largada é a chegada deslocada.
+    const sorteioDaLargada = grupos.map(() => ({ z: (acaso() - 0.5) * 0.3, h: 2.0 + acaso() * 0.4 }))
+    const maisADireita = Math.max(...centros.map((c) => c.x))
+    const largadaDireita = n === 1 ? -0.78 * meiaLargura : -0.4 * meiaLargura
+    const montarLargada = (k) => {
+      const xS = largadaDireita - k * maisADireita
+      const inicios = []
+      grupos.forEach((g, gi) => {
+        const c = centros[gi]
+        const zLargada = c.z * Math.max(0.85, k) + sorteioDaLargada[gi].z * (1 - k)
+        const h = sorteioDaLargada[gi].h
+        const cx = xS + k * c.x
+        if (g.corpos.length === 1) inicios.push({ x: cx, z: zLargada, h })
+        else {
+          const meio = 1.08 * g.corpos[0].solido.contato * escala
+          inicios.push({ x: cx - meio, z: zLargada - 0.06, h }, { x: cx + meio, z: zLargada + 0.06, h: h + 0.15 })
+        }
+      })
+      return inicios
+    }
+    const folga = 2 * contato * escala * 1.02
+    const temFolga = (pontos) => pontos.every((a, i) => pontos.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.z - b.z) >= folga))
+    let inicios = montarLargada(1)
+    for (const k of [0.55, 0.7, 0.85]) {
+      const tentativa = montarLargada(k)
+      if (temFolga(tentativa)) {
+        inicios = tentativa
+        break
+      }
+    }
+    return { escala, fins, inicios }
+  }
+
+  // ================================================================ o arremesso (um ou vários dados)
+  function criarArremesso({ corpos, grupos, acaso, cena, modo, de, reduzido }) {
+    const lay = modo === 'teste' ? layoutDoTeste(cena, acaso) : layoutLivre(grupos.map((g) => ({ corpos: g.map((i) => corpos[i]) })), cena, acaso)
+    const comEscala = corpos.map((c) => ({ ...c, escala: lay.escala }))
+    const lances = comEscala.map((c, i) => prepararLance({ corpo: c, acaso, fim: lay.fins[i], inicio: de ? de[i] : lay.inicios[i], reduzido }))
+    let T = DURACAO_DO_REDUZIDO
+    let tRevela = DURACAO_DO_REDUZIDO
+    if (!reduzido) {
+      const ts = Math.max(...lances.map((L) => L.tPouso)) + 0.42 + acaso() * 0.06
+      T = ts + 0.32
+      for (const L of lances) fecharLance(L, ts, T)
+      // O resultado aparece quando a face de cima já está deitada (o balanço que sobra é de poucos graus).
+      tRevela = ts + 0.04
+    }
+    const dmin = comEscala.map((a) => comEscala.map((b) => (a.solido.contato + b.solido.contato) * lay.escala * 0.95))
+    return { corpos: comEscala, grupos, lances, T, tRevela, escala: lay.escala, reduzido: Boolean(reduzido), dmin, cena: { ...cena } }
+  }
+  /** As poses de todos no instante t, com a separação simples: quem ficaria perto demais é empurrado (contínuo em t). */
+  function posesDoArremesso(A, t) {
+    const poses = A.lances.map((L) => poseDoLance(L, t))
+    separar(poses, A.dmin)
+    return poses
+  }
+  function separar(poses, dmin) {
+    if (poses.length < 2) return 0
+    let empurroes = 0
+    for (let volta = 0; volta < 3; volta += 1) {
+      for (let i = 0; i < poses.length; i += 1) {
+        for (let j = i + 1; j < poses.length; j += 1) {
+          const a = poses[i].pos
+          const b = poses[j].pos
+          const dx = b[0] - a[0]
+          const dz = b[2] - a[2]
+          const d = Math.hypot(dx, dz)
+          const minimo = dmin[i][j]
+          if (d >= minimo) continue
+          empurroes += 1
+          const ux = d > 1e-9 ? dx / d : 1
+          const uz = d > 1e-9 ? dz / d : 0
+          const metade = (minimo - d) / 2
+          a[0] -= ux * metade
+          a[2] -= uz * metade
+          b[0] += ux * metade
+          b[2] += uz * metade
+        }
+      }
+    }
+    return empurroes
+  }
+  const assinatura = (corpos) => corpos.map((c) => c.solido.tipo).join(',')
+
+  // ================================================================ desenho (canvas 2D)
+  function desenharSombra(ctx, cena, corpo, pose) {
+    const { pos } = pose
+    const subida = Math.max(0, pos[1] - corpo.solido.inraio * corpo.escala)
+    const chao = projetar([pos[0] + 0.12 * corpo.escala + 0.42 * subida, 0, pos[2] + 0.1 * corpo.escala + 0.3 * subida], cena)
+    const raio = cena.px * chao[2] * corpo.solido.raio * corpo.escala * (1.05 + 0.2 * subida)
+    const forca = (0.55 / (1 + 0.9 * subida)) * pose.opacidade
+    ctx.save()
+    ctx.translate(chao[0], chao[1])
+    ctx.scale(1, SEN * 0.92)
+    const sombra = ctx.createRadialGradient(0, 0, 0, 0, 0, raio)
+    sombra.addColorStop(0, `rgba(0,0,0,${forca})`)
+    sombra.addColorStop(0.5, `rgba(0,0,0,${forca * 0.5})`)
+    sombra.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = sombra
+    ctx.beginPath()
+    ctx.arc(0, 0, raio, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  /** Um dado: faces de frente com luz própria; o número levado ao plano da face pela afim (exata para o plano). */
+  function desenharCorpo(ctx, cena, corpo, pose, mat) {
+    const { solido, escala } = corpo
+    const { pos, q } = pose
+    const { dpr } = cena
+    const pontos = solido.vertices.map((v) => projetar(somar(escalar(girar(q, v), escala), pos), cena))
+    ctx.lineJoin = 'round'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const traco = 1.3 * Math.max(0.75, Math.min(1, escala))
+    for (const face of solido.faces) {
+      const n = girar(q, face.normal)
+      const centro = somar(escalar(girar(q, face.centro), escala), pos)
+      const frente = ponto(n, normalizar(subtrair(OLHO, centro)))
+      if (frente <= 0) continue
+      const luz = mat.amb + mat.kd * Math.max(0, ponto(n, LUZ))
+      const brilho = Math.max(0, ponto(n, MEIO)) ** mat.brilho * mat.ks
+      const cor = mat.base.map((k) => Math.min(255, Math.round(k * luz + 255 * brilho)))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.globalAlpha = pose.opacidade
+      ctx.beginPath()
+      face.indices.forEach((i, k) => (k === 0 ? ctx.moveTo(pontos[i][0], pontos[i][1]) : ctx.lineTo(pontos[i][0], pontos[i][1])))
+      ctx.closePath()
+      ctx.fillStyle = `rgb(${cor[0]},${cor[1]},${cor[2]})`
+      ctx.fill()
+      ctx.strokeStyle = mat.contorno
+      ctx.lineWidth = traco
+      ctx.stroke()
+      // O número some de leve nas faces quase de lado (ficaria um borrão).
+      const nitidez = Math.min(1, Math.max(0, (frente - 0.12) / 0.3))
+      if (nitidez <= 0) continue
+      const tela = [pontos[face.indices[0]], pontos[face.indices[1]], pontos[face.indices[2]]]
+      ctx.globalAlpha = pose.opacidade * nitidez
+      ctx.fillStyle = mat.tinta
+      for (const m of face.marcas) {
+        const a = afim(m.local, tela)
+        ctx.setTransform(a[0] * dpr, a[1] * dpr, a[2] * dpr, a[3] * dpr, a[4] * dpr, a[5] * dpr)
+        ctx.font = m.fonte
+        ctx.fillText(m.texto, 0, m.tamanho * 0.06)
+        if (m.sublinhar) ctx.fillRect(-0.18 * m.tamanho, 0.44 * m.tamanho, 0.36 * m.tamanho, 0.072 * m.tamanho)
+      }
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.globalAlpha = 1
+  }
+  /** A afim que leva o triângulo do plano da marca ao triângulo na tela. */
+  function afim(L, S) {
+    const l1x = L[1][0] - L[0][0], l1y = L[1][1] - L[0][1], l2x = L[2][0] - L[0][0], l2y = L[2][1] - L[0][1]
+    const s1x = S[1][0] - S[0][0], s1y = S[1][1] - S[0][1], s2x = S[2][0] - S[0][0], s2y = S[2][1] - S[0][1]
+    const det = l1x * l2y - l2x * l1y
+    const a = (s1x * l2y - s2x * l1y) / det
+    const c = (s2x * l1x - s1x * l2x) / det
+    const b = (s1y * l2y - s2y * l1y) / det
+    const d = (s2y * l1x - s1y * l2x) / det
+    return [a, b, c, d, S[0][0] - a * L[0][0] - c * L[0][1], S[0][1] - b * L[0][0] - d * L[0][1]]
+  }
+  /** Mais perto da câmera = maior; quem está mais longe é desenhado antes. */
+  const profundidade = (pose) => pose.pos[1] * SEN + pose.pos[2] * COS
+
+  function desenharMesa(ctx, cena, A, poses, mat, efeito) {
+    ctx.setTransform(cena.dpr, 0, 0, cena.dpr, 0, 0)
+    ctx.clearRect(0, 0, cena.largura, cena.altura)
+    if (!A || !poses) return
+    if ('fontStretch' in ctx) ctx.fontStretch = 'condensed'
+    A.lances.forEach((L, i) => desenharSombra(ctx, cena, L.corpo, poses[i]))
+    if (efeito) desenharEfeito(ctx, cena, projetar(poses[0].pos, cena), efeito, 'atras')
+    const ordem = poses.map((_, i) => i).sort((a, b) => profundidade(poses[a]) - profundidade(poses[b]))
+    for (const i of ordem) desenharCorpo(ctx, cena, A.lances[i].corpo, poses[i], mat)
+    if (efeito) desenharEfeito(ctx, cena, projetar(poses[0].pos, cena), efeito, 'frente')
+  }
+  /** 20 natural: raios de latão; 1 natural: um anel de brasa (só no teste). `p` de 0 a 1. */
+  function desenharEfeito(ctx, cena, centro, efeito, camada) {
+    const p = efeito.p
+    if (p <= 0 || p >= 1) return
+    const r = cena.px * centro[2]
+    ctx.save()
+    ctx.translate(centro[0], centro[1])
+    if (efeito.tipo === 20 && camada === 'atras') {
+      const halo = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.2)
+      halo.addColorStop(0, `rgba(243,186,102,${0.32 * (1 - p)})`)
+      halo.addColorStop(1, 'rgba(243,186,102,0)')
+      ctx.fillStyle = halo
+      ctx.beginPath()
+      ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    if (efeito.tipo === 20 && camada === 'frente') {
+      const sai = saidaSuave(p)
+      ctx.strokeStyle = `rgba(243,186,102,${1 - p})`
+      ctx.lineWidth = 2.5
+      ctx.lineCap = 'round'
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i / 12) * Math.PI * 2 + 0.13
+        const de = r * (1.25 + 0.35 * sai)
+        const ate = r * (1.45 + 0.85 * sai)
+        ctx.beginPath()
+        ctx.moveTo(Math.cos(a) * de, Math.sin(a) * de * 0.85)
+        ctx.lineTo(Math.cos(a) * ate, Math.sin(a) * ate * 0.85)
+        ctx.stroke()
+      }
+    }
+    if (efeito.tipo === 1 && camada === 'frente') {
+      ctx.strokeStyle = `rgba(226,100,90,${0.75 * (1 - p)})`
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.ellipse(0, r * 0.15, r * (1.15 + 0.35 * saidaSuave(p)), r * (1.15 + 0.35 * saidaSuave(p)) * SEN, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  // ================================================================ a fórmula
+  const MAX_DADOS = 100
+  const MAX_NA_MESA = 12
+  function lerFormula(texto) {
+    const limpo = String(texto).replace(/[−–]/g, '-').replace(/\s+/g, '').toLowerCase()
+    if (!limpo) return { erro: 'Escreva uma fórmula, por exemplo 2d6 + 3.' }
+    const partes = limpo.match(/[+-]?[^+-]+/g)
+    if (!partes || partes.join('') !== limpo) return { erro: 'Sobrou um sinal solto. Use, por exemplo, 2d6 + 3.' }
+    const termos = []
+    let dados = 0
+    for (const parte of partes) {
+      const sinal = parte[0] === '-' ? -1 : 1
+      const miolo = parte.replace(/^[+-]/, '')
+      const m = /^(\d*)d(\d+|%)$/.exec(miolo)
+      if (m) {
+        const n = m[1] === '' ? 1 : Number(m[1])
+        const lados = m[2] === '%' ? 100 : Number(m[2])
+        if (!LADOS.includes(lados)) return { erro: `Não há d${lados} aqui. Use d4, d6, d8, d10, d12, d20 ou d100.` }
+        if (n < 1) return { erro: 'Role pelo menos 1 dado em cada termo.' }
+        dados += n
+        if (dados > MAX_DADOS) return { erro: `No máximo ${MAX_DADOS} dados por fórmula.` }
+        termos.push({ tipo: 'dados', sinal, n, lados })
+      } else if (/^\d+$/.test(miolo)) {
+        const valor = Number(miolo)
+        if (valor > 999) return { erro: 'Fixo grande demais: até 999.' }
+        termos.push({ tipo: 'fixo', sinal, valor })
+      } else {
+        return { erro: `Não entendi “${miolo.slice(0, 16)}”. Use, por exemplo, 2d6 + 3.` }
+      }
+    }
+    if (dados === 0) return { erro: 'A fórmula precisa de pelo menos um dado.' }
+    return { termos, texto: textoDaFormula(termos), dados }
+  }
+  function textoDaFormula(termos) {
+    return termos
+      .map((t, i) => {
+        const corpo = t.tipo === 'dados' ? `${t.n}d${t.lados}` : String(t.valor)
+        if (i === 0) return t.sinal < 0 ? `−${corpo}` : corpo
+        return `${t.sinal < 0 ? '−' : '+'} ${corpo}`
+      })
+      .join(' ')
+  }
+  /** Um dado só (1dX): o forçar ganha os números dele. */
+  const dadoUnico = (formula) => (formula.termos && formula.dados === 1 ? formula.termos.find((t) => t.tipo === 'dados').lados : null)
+  const maximoDe = (lados) => lados
+  /** O que o dado precisa mostrar para dar `valor`: d10 mostra 0 no 10; d100 = dezena + unidade (00 e 0 = 100). */
+  function corposDoDado(lados, valor) {
+    if (lados === 100) return [{ solido: D10_DEZENA, alvo: Math.floor((valor % 100) / 10) }, { solido: D10, alvo: valor % 10 }]
+    if (lados === 10) return [{ solido: D10, alvo: valor % 10 }]
+    return [{ solido: SOLIDO_POR_LADOS[lados], alvo: valor }]
+  }
+  /** O valor de um dado pela leitura dos corpos dele. */
+  function valorLido(lados, leituras) {
+    if (lados === 100) {
+      const v = leituras[0] * 10 + leituras[1]
+      return v === 0 ? 100 : v
+    }
+    if (lados === 10) return leituras[0] === 0 ? 10 : leituras[0]
+    return leituras[0]
+  }
+  /**
+   * Sorteia a fórmula inteira (todos os dados, também os que não cabem na mesa) e monta os corpos visíveis.
+   * O sorteio vem antes do arremesso no mesmo acaso: mesma semente e mesmo k = mesma rolagem.
+   */
+  function planejarRolagem(formula, acaso, forcar) {
+    const dados = []
+    let fixo = 0
+    for (const termo of formula.termos) {
+      if (termo.tipo === 'fixo') {
+        fixo += termo.sinal * termo.valor
+        continue
+      }
+      for (let i = 0; i < termo.n; i += 1) {
+        const sorteado = 1 + Math.floor(acaso() * termo.lados)
+        let valor = sorteado
+        if (forcar === 'max') valor = maximoDe(termo.lados)
+        else if (forcar === 'min') valor = 1
+        else if (typeof forcar === 'number' && forcar >= 1 && forcar <= termo.lados) valor = forcar
+        dados.push({ lados: termo.lados, sinal: termo.sinal, valor })
+      }
+    }
+    const corpos = []
+    const grupos = []
+    let visiveis = 0
+    for (const dado of dados) {
+      const novos = corposDoDado(dado.lados, dado.valor)
+      if (corpos.length + novos.length > MAX_NA_MESA) break
+      grupos.push(novos.map((_, k) => corpos.length + k))
+      dado.corpos = grupos[grupos.length - 1]
+      corpos.push(...novos)
+      visiveis += 1
+    }
+    const ocultos = dados.slice(visiveis)
+    const soma = dados.reduce((s, d) => s + d.sinal * d.valor, 0) + fixo
+    return { formula, dados, visiveis, ocultos, fixo, soma, corpos, grupos }
+  }
+
+  // ================================================================ a mesa (laço, pular, retomar)
+  const PULAR_EM = 0.16
+  function criarMesa({ mesaEl, canvas, modo, material, efeitoDe, aoRevelar, aoAssentar, aoAjustar }) {
+    const ctx = canvas.getContext('2d')
+    const m = { A: null, poses: null, relogio: 0, taxa: 1, ultimo: null, raf: 0, revelado: false, inicio: 0, cena: cenaDe(600, 240, 1) }
+    const efeitoAgora = () => (efeitoDe && m.A ? efeitoDe(m) : null)
+    function desenhar() {
+      desenharMesa(ctx, m.cena, m.A, m.poses, material(), efeitoAgora())
+    }
+    function ajustar() {
+      const r = mesaEl.getBoundingClientRect()
+      if (r.width === 0) return
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      canvas.width = Math.round(r.width * dpr)
+      canvas.height = Math.round(r.height * dpr)
+      m.cena = cenaDe(r.width, r.height, dpr)
+      desenhar()
+      aoAjustar?.()
+    }
+    new ResizeObserver(ajustar).observe(mesaEl)
+    function rolar({ corpos, grupos, acaso, reduzido }) {
+      // Rolar de novo no meio (ou parado): os mesmos dados saem da pose em que estão, sem salto.
+      const mesmos = !reduzido && m.A && m.poses && assinatura(m.A.corpos) === assinatura(corpos)
+      const de = mesmos ? m.poses.map((p) => ({ x: p.pos[0], z: p.pos[2], h: p.quique, q: p.q })) : null
+      m.A = criarArremesso({ corpos, grupos, acaso, cena: m.cena, modo, de, reduzido })
+      m.relogio = 0
+      m.taxa = 1
+      m.revelado = false
+      m.inicio = performance.now()
+      m.poses = posesDoArremesso(m.A, 0)
+      iniciar()
+    }
+    /** Rolando: acelera o que falta para caber em PULAR_EM segundos (sem salto de posição). */
+    function pular() {
+      if (!m.A) return
+      const falta = m.A.T - m.relogio
+      if (falta > PULAR_EM) m.taxa = falta / PULAR_EM
+    }
+    function iniciar() {
+      if (m.raf) return
+      m.ultimo = null
+      m.raf = requestAnimationFrame(passo)
+    }
+    function passo(agora) {
+      m.raf = 0
+      const A = m.A
+      const dt = m.ultimo === null ? 0 : Math.min(0.05, (agora - m.ultimo) / 1000)
+      m.ultimo = agora
+      m.relogio += dt * m.taxa
+      if (m.relogio >= A.T) m.taxa = 1
+      m.poses = posesDoArremesso(A, m.relogio)
+      if (!m.revelado && m.relogio >= A.tRevela) {
+        m.revelado = true
+        aoRevelar(m)
+      }
+      desenhar()
+      const efeito = efeitoAgora()
+      const fim = efeito ? Math.max(A.T, efeito.ate) : A.T
+      if (m.relogio < fim) m.raf = requestAnimationFrame(passo)
+      else aoAssentar(m)
+    }
+    function limpar() {
+      if (m.raf) cancelAnimationFrame(m.raf)
+      m.raf = 0
+      m.A = null
+      m.poses = null
+      desenhar()
+    }
+    /** Para as provas e os prints: desenha o arremesso parado no instante t. */
+    function mostrarEm(A, t) {
+      if (m.raf) cancelAnimationFrame(m.raf)
+      m.raf = 0
+      m.A = A
+      m.relogio = t
+      m.poses = posesDoArremesso(A, t)
+      desenhar()
+    }
+    return { m, rolar, pular, limpar, desenhar, ajustar, mostrarEm, rolando: () => Boolean(m.raf) }
+  }
+
+  // ================================================================ estado da tela e controles globais
+  const $ = (id) => document.getElementById(id)
+  const midiaReduzida = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const reduzidoMarcado = $('reduzido')
+  reduzidoMarcado.checked = params.get('reduzido') === '1' || midiaReduzida.matches
+  const movimentoReduzido = () => reduzidoMarcado.checked
+  const CURVA = 'cubic-bezier(0.23, 1, 0.32, 1)'
+  /** O passo da cascata: 30 ms entre itens, mas a cascata inteira cabe em ~180 ms (12 dados não seguram a soma). */
+  const passoDaCascata = (n) => Math.min(30, 180 / Math.max(1, n - 1))
+  let variacao = VARIACOES.some((v) => v.id === params.get('variacao')) ? params.get('variacao') : 'A'
+  $('seed').textContent = String(SEMENTE)
+
+  function montarChips(destino, nome, itens, marcado, aoMudar) {
+    destino.replaceChildren(
+      ...itens.map((item) => {
+        const rotulo = document.createElement('label')
+        rotulo.className = 'chip'
+        const entrada = document.createElement('input')
+        entrada.type = 'radio'
+        entrada.className = 'sr'
+        entrada.name = nome
+        entrada.value = item.id
+        entrada.checked = item.id === marcado
+        entrada.addEventListener('change', () => aoMudar(item.id))
+        rotulo.append(entrada, item.rotulo)
+        if (item.sub) {
+          const sub = document.createElement('span')
+          sub.className = 'chip__sub'
+          sub.textContent = item.sub
+          rotulo.append(sub)
+        }
+        return rotulo
+      }),
+    )
+  }
+  function negrito(texto) {
+    const b = document.createElement('b')
+    b.textContent = texto
+    return b
+  }
+  const sinal = (n) => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`)
+  const comSinal = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`)
+
+  // ================================================================ ROLAGEM: um dado, dano e fórmulas
+  const rlCaixa = $('rl')
+  const rlCampo = $('rl-campo')
+  const rlForcar = $('rl-forcar')
+  const rlBotao = $('rl-rolar')
+  const rlErro = $('rl-erro')
+  const rlConta = $('rl-conta')
+  const rlEtiquetas = $('rl-etiquetas')
+  const rl = { formula: null, rolagens: 0, plano: null, animacoes: [], tipos: [] }
+  rlCaixa.style.setProperty('--rl-cor', QUEM_ROLA.css)
+
+  const mesaRl = criarMesa({
+    mesaEl: $('rl-mesa'),
+    canvas: $('rl-tela'),
+    modo: 'livre',
+    material: () => materialDe(variacao, QUEM_ROLA),
+    aoRevelar: revelarRolagem,
+    aoAssentar: () => {
+      rlCaixa.dataset.assentado = '1'
+      document.dispatchEvent(new CustomEvent('dados:assentou', { detail: 'rolagem' }))
+    },
+    aoAjustar: () => {
+      if (rlCaixa.dataset.fase === 'pronto') posicionarEtiquetas(false)
+    },
+  })
+
+  /** Os 7 dados como botões, cada um com o próprio dado em 3D (parado, com o maior número para cima). */
+  function montarTipos() {
+    const destino = $('rl-tipos')
+    destino.replaceChildren(
+      ...LADOS.map((lados) => {
+        const botao = document.createElement('button')
+        botao.type = 'button'
+        botao.className = 'rl-tipo'
+        botao.dataset.lados = String(lados)
+        botao.setAttribute('aria-pressed', 'false')
+        botao.setAttribute('aria-label', `Rolar 1d${lados}`)
+        const tela = document.createElement('canvas')
+        tela.setAttribute('aria-hidden', 'true')
+        const nome = document.createElement('span')
+        nome.textContent = `d${lados}`
+        botao.append(tela, nome)
+        botao.addEventListener('click', () => {
+          rlCampo.value = `1d${lados}`
+          aoMudarFormula()
+          rolarFormula()
+        })
+        rl.tipos.push({ lados, tela, botao })
+        return botao
+      }),
+    )
+  }
+  function desenharTipos() {
+    const mat = materialDe(variacao, QUEM_ROLA)
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    for (const { lados, tela } of rl.tipos) {
+      const largura = 60
+      const altura = 50
+      tela.width = largura * dpr
+      tela.height = altura * dpr
+      const ctx = tela.getContext('2d')
+      if ('fontStretch' in ctx) ctx.fontStretch = 'condensed'
+      const cena = { largura, altura, dpr, px: altura / 2.5, cx: largura / 2, cy: altura / 2 + 1 }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, largura, altura)
+      // Um pouco inclinado para trás e de lado, para ver que é um sólido.
+      const inclinar = (q) => qMul(qEixo([1, 0, 0], -0.3), q)
+      const corpos = corposDoDado(lados, maximoDe(lados))
+      const escala = lados === 100 ? 0.6 : lados === 6 ? 0.86 : lados === 4 ? 0.9 : 1
+      corpos.forEach((c, i) => {
+        const x = corpos.length === 2 ? (i === 0 ? -0.66 : 0.66) : 0
+        const q = inclinar(orientacaoFinal(c.solido, c.alvo, -0.3, 0))
+        desenharCorpo(ctx, cena, { ...c, escala }, { pos: [x, 0, 0], q, opacidade: 1 }, mat)
+      })
+    }
+  }
+
+  function montarAtalhos() {
+    $('rl-atalhos').replaceChildren(
+      ...ATALHOS.map((texto) => {
+        const botao = document.createElement('button')
+        botao.type = 'button'
+        botao.className = 'chip chip--formula'
+        botao.textContent = texto
+        botao.setAttribute('aria-pressed', 'false')
+        botao.addEventListener('click', () => {
+          rlCampo.value = texto
+          aoMudarFormula()
+          rolarFormula()
+        })
+        return botao
+      }),
+    )
+  }
+
+  function forcarAtual() {
+    const v = rlForcar.value
+    if (v === 'max' || v === 'min') return v
+    const n = Number(v)
+    return n >= 1 ? n : null
+  }
+  function montarForcar(manter) {
+    const lados = dadoUnico(rl.formula)
+    const opcoes = [['0', `Sorteado (seed ${SEMENTE})`], ['max', 'Todos no máximo'], ['min', 'Todos no mínimo']]
+    if (lados) {
+      for (let n = 1; n <= lados; n += 1) {
+        let texto = String(n)
+        if (lados === 10 && n === 10) texto = '10 (face 0)'
+        if (lados === 100) texto = n === 100 ? '100 (00 e 0)' : `${n} (${String(Math.floor(n / 10) * 10).padStart(2, '0')} e ${n % 10})`
+        opcoes.push([String(n), texto])
+      }
+    }
+    rlForcar.replaceChildren(
+      ...opcoes.map(([valor, texto]) => {
+        const o = document.createElement('option')
+        o.value = valor
+        o.textContent = texto
+        return o
+      }),
+    )
+    rlForcar.value = opcoes.some(([valor]) => valor === manter) ? manter : '0'
+  }
+
+  function aoMudarFormula() {
+    const anterior = rlForcar.value
+    rl.formula = lerFormula(rlCampo.value)
+    const valida = !rl.formula.erro
+    rlCampo.setAttribute('aria-invalid', valida ? 'false' : 'true')
+    rlErro.textContent = valida ? '' : rl.formula.erro
+    montarForcar(anterior)
+    const texto = valida ? rl.formula.texto : ''
+    for (const { lados, botao } of rl.tipos) botao.setAttribute('aria-pressed', String(texto === `1d${lados}`))
+    for (const botao of $('rl-atalhos').children) botao.setAttribute('aria-pressed', String(botao.textContent === texto))
+    escreverQuemRola()
+    atualizarBotaoRl()
+  }
+  function escreverQuemRola() {
+    const texto = $('rl-texto')
+    texto.replaceChildren(negrito(QUEM_ROLA.quem), ' rola ')
+    if (rl.formula && !rl.formula.erro) texto.append(negrito(rl.formula.texto), ` com ${QUEM_ROLA.atributo}.`)
+    else texto.append('a fórmula do campo.')
+  }
+  function atualizarBotaoRl() {
+    const fase = rlCaixa.dataset.fase
+    if (fase === 'rolando') {
+      rlBotao.textContent = 'Pular'
+      rlBotao.dataset.papel = 'pular'
+      rlBotao.disabled = false
+      return
+    }
+    rlBotao.dataset.papel = 'rolar'
+    const valida = rl.formula && !rl.formula.erro
+    rlBotao.disabled = !valida
+    rlBotao.textContent = valida ? `${fase === 'pronto' ? 'Rolar de novo' : 'Rolar'} ${rl.formula.texto}` : 'Rolar'
+  }
+
+  function rolarFormula() {
+    if (!rl.formula || rl.formula.erro) return
+    const acaso = acasoDaRolagem(SEMENTE, rl.rolagens)
+    rl.rolagens += 1
+    const plano = planejarRolagem(rl.formula, acaso, forcarAtual())
+    rl.plano = plano
+    esconderResultadoRl()
+    rlCaixa.dataset.fase = 'rolando'
+    montarConta(plano)
+    atualizarBotaoRl()
+    $('rl-anuncio').textContent = `Rolando ${plano.formula.texto}…`
+    $('rl-mesa').setAttribute('aria-label', `Mesa dos dados: ${plano.formula.texto} rolando`)
+    mesaRl.rolar({ corpos: plano.corpos, grupos: plano.grupos, acaso, reduzido: movimentoReduzido() })
+  }
+  function esconderResultadoRl() {
+    for (const a of rl.animacoes) a.cancel()
+    rl.animacoes = []
+    rlCaixa.dataset.assentado = ''
+    rlEtiquetas.replaceChildren()
+  }
+  const textoDoValor = (dado) => (dado.sinal < 0 ? `−${dado.valor}` : String(dado.valor))
+  /** A conta já com um chip por dado (com '?' enquanto rola), para nada pular de lugar quando o resultado chega. */
+  function montarConta(plano) {
+    const partes = []
+    plano.dados.slice(0, plano.visiveis).forEach((dado) => {
+      const chip = document.createElement('span')
+      chip.className = 'rl-valor'
+      const b = document.createElement('b')
+      b.textContent = '?'
+      const sub = document.createElement('small')
+      sub.textContent = `d${dado.lados}`
+      chip.append(b, sub)
+      partes.push(chip)
+    })
+    if (plano.ocultos.length) {
+      const chip = document.createElement('span')
+      chip.className = 'rl-valor rl-valor--mais'
+      const b = document.createElement('b')
+      b.textContent = `+${plano.ocultos.length}`
+      const sub = document.createElement('small')
+      sub.textContent = 'fora da mesa'
+      chip.append(b, sub)
+      chip.title = `Mais ${plano.ocultos.length} dados que não cabem na mesa; entram na soma.`
+      partes.push(chip)
+    }
+    if (plano.fixo !== 0) {
+      const op = document.createElement('span')
+      op.className = 'rl-op'
+      op.textContent = sinal(plano.fixo)
+      partes.push(op)
+    }
+    const igual = document.createElement('span')
+    igual.className = 'rl-op'
+    igual.textContent = '='
+    const total = document.createElement('b')
+    total.className = 'rl-total'
+    total.textContent = '?'
+    partes.push(igual, total)
+    rlConta.replaceChildren(...partes)
+  }
+  function revelarRolagem() {
+    const plano = rl.plano
+    rlCaixa.dataset.fase = 'pronto'
+    const chips = [...rlConta.querySelectorAll('.rl-valor')]
+    plano.dados.slice(0, plano.visiveis).forEach((dado, i) => {
+      chips[i].querySelector('b').textContent = textoDoValor(dado)
+      if (dado.lados === 100) chips[i].querySelector('small').textContent = `d100 · ${String(Math.floor((dado.valor % 100) / 10) * 10).padStart(2, '0')}+${dado.valor % 10}`
+    })
+    if (plano.ocultos.length) {
+      const somaOculta = plano.ocultos.reduce((s, d) => s + d.sinal * d.valor, 0)
+      chips[plano.visiveis].querySelector('small').textContent = `soma ${somaOculta}`
+    }
+    rlConta.querySelector('.rl-total').textContent = String(plano.soma)
+    atualizarBotaoRl()
+    const valores = plano.dados.map((d) => d.valor)
+    const lista = valores.length > 6 ? `${valores.slice(0, 6).join(', ')} e mais ${valores.length - 6}` : valores.join(', ')
+    $('rl-anuncio').textContent = `${plano.formula.texto}: ${lista}${plano.fixo ? `, ${plano.fixo < 0 ? 'menos' : 'mais'} ${Math.abs(plano.fixo)}` : ''}. Total ${plano.soma}.`
+    $('rl-mesa').setAttribute('aria-label', `Mesa dos dados: ${plano.formula.texto} deu ${plano.soma}`)
+    posicionarEtiquetas(true)
+    animarConta()
+  }
+  /** O valor embaixo de cada dado (o par do d100 ganha um só, com a conta dele). */
+  function posicionarEtiquetas(animar) {
+    const plano = rl.plano
+    const A = mesaRl.m.A
+    const poses = mesaRl.m.poses
+    if (!plano || !A || !poses) return
+    const cena = mesaRl.m.cena
+    const etiquetas = plano.dados.slice(0, plano.visiveis).map((dado) => {
+      const pontos = dado.corpos.map((i) => projetar(poses[i].pos, cena))
+      const baixo = Math.max(...dado.corpos.map((i) => projetar([poses[i].pos[0], 0, poses[i].pos[2] + A.corpos[i].solido.contato * A.escala * 0.95], cena)[1]))
+      const span = document.createElement('span')
+      span.className = 'etiqueta'
+      span.textContent = textoDoValor(dado)
+      if (dado.lados === 10 && dado.valor === 10) span.append(Object.assign(document.createElement('small'), { textContent: 'face 0' }))
+      if (dado.lados === 100) span.append(Object.assign(document.createElement('small'), { textContent: `${String(Math.floor((dado.valor % 100) / 10) * 10).padStart(2, '0')} + ${dado.valor % 10}` }))
+      span.style.left = `${(pontos.reduce((s, p) => s + p[0], 0) / pontos.length).toFixed(1)}px`
+      span.style.top = `${Math.min(cena.altura - 24, baixo + 2).toFixed(1)}px`
+      return span
+    })
+    rlEtiquetas.replaceChildren(...etiquetas)
+    if (!animar) return
+    const reduzido = movimentoReduzido()
+    etiquetas.forEach((el, i) => {
+      rl.animacoes.push(el.animate(reduzido ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translate(-50%, -4px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: reduzido ? 160 : 200, delay: i * passoDaCascata(etiquetas.length), easing: CURVA, fill: 'backwards' }))
+    })
+  }
+  /** O resultado chega em cascata curta: os valores (30 ms entre eles) e a soma por último. */
+  function animarConta() {
+    const reduzido = movimentoReduzido()
+    const sobe = (el, atraso) =>
+      el.animate(reduzido ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: reduzido ? 160 : 200, delay: atraso, easing: CURVA, fill: 'backwards' })
+    const valores = [...rlConta.querySelectorAll('.rl-valor b')]
+    valores.forEach((b, i) => rl.animacoes.push(sobe(b, i * passoDaCascata(valores.length))))
+    const total = rlConta.querySelector('.rl-total')
+    const atrasoDoTotal = Math.max(0, valores.length - 1) * passoDaCascata(valores.length) + 60
+    rl.animacoes.push(
+      reduzido || variacao !== 'A'
+        ? sobe(total, atrasoDoTotal)
+        : total.animate([{ opacity: 0, transform: 'rotate(-3deg) scale(1.16)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)' }], { duration: 200, delay: atrasoDoTotal, easing: CURVA, fill: 'backwards' }),
+    )
+  }
+
+  rlBotao.addEventListener('click', () => {
+    if (rlCaixa.dataset.fase === 'rolando') {
+      // Clique duplo no "Rolar" não pode virar "Pular" sem querer.
+      if (performance.now() - mesaRl.m.inicio > 250) mesaRl.pular()
+      return
+    }
+    rolarFormula()
+  })
+  $('rl-form').addEventListener('submit', (evento) => {
+    evento.preventDefault()
+    rolarFormula()
+  })
+  rlCampo.addEventListener('input', aoMudarFormula)
+
+  // ================================================================ TESTE contra CD (o d20 aprovado, no motor novo)
+  const tCaixa = $('teste')
+  const tBotao = $('t-rolar')
+  const tForcar = $('t-forcar')
+  const DURACAO_DO_EFEITO = 0.55
+  const t = {
+    exemplo: EXEMPLOS.find((e) => e.id === params.get('exemplo')) ?? EXEMPLOS[0],
+    rolagens: 0,
+    rolagem: null,
+    animacoes: [],
+  }
+  const mesaTeste = criarMesa({
+    mesaEl: $('t-mesa'),
+    canvas: $('t-tela'),
+    modo: 'teste',
+    material: () => materialDe(variacao, t.exemplo),
+    efeitoDe: (m) => {
+      const r = t.rolagem
+      if (!r || m.A.reduzido || (r.d20 !== 20 && r.d20 !== 1)) return null
+      const p = (m.relogio - m.A.tRevela) / DURACAO_DO_EFEITO
+      return { tipo: r.d20, p, ate: m.A.tRevela + DURACAO_DO_EFEITO }
+    },
+    aoRevelar: revelarTeste,
+    aoAssentar: () => {
+      tCaixa.dataset.assentado = '1'
+      document.dispatchEvent(new CustomEvent('dados:assentou', { detail: 'teste' }))
+    },
+  })
+  {
+    const sorteado = document.createElement('option')
+    sorteado.value = '0'
+    sorteado.textContent = `Sorteado (seed ${SEMENTE})`
+    tForcar.append(sorteado)
+    for (let n = 1; n <= 20; n += 1) {
+      const opcao = document.createElement('option')
+      opcao.value = String(n)
+      opcao.textContent = n === 20 ? '20 (natural)' : n === 1 ? '1 (natural)' : String(n)
+      tForcar.append(opcao)
+    }
+    const naUrl = inteiro(params.get('d20'), 0)
+    tForcar.value = naUrl >= 1 && naUrl <= 20 ? String(naUrl) : '0'
+  }
+  montarChips($('exemplos'), 'exemplo', EXEMPLOS.map((e) => ({ id: e.id, rotulo: e.rotulo, sub: `CD ${e.cd}` })), t.exemplo.id, (id) => {
+    t.exemplo = EXEMPLOS.find((e) => e.id === id)
+    voltarTesteAEspera()
+  })
+
+  function escreverExemplo() {
+    const ex = t.exemplo
+    $('t-texto').replaceChildren(negrito(ex.quem), ' rola ', negrito(ex.atributo), ' contra ', negrito(`CD ${ex.cd}`), ` ${ex.para} `, negrito(ex.alvo), '.')
+    $('t-cd-valor').textContent = String(ex.cd)
+    $('t-mesa-cd').textContent = String(ex.cd)
+    $('t-conta-mod').textContent = sinal(ex.mod)
+    $('t-conta-cd').textContent = `CD ${ex.cd}`
+    const precisa = ex.cd - ex.mod
+    const regra = $('t-regra')
+    regra.replaceChildren()
+    if (precisa <= 1) regra.append('Passa com qualquer número no d20.')
+    else if (precisa > 20) regra.append(`Nem o 20 alcança: ${ex.atributo} ${comSinal(ex.mod)} não chega à CD ${ex.cd}.`)
+    else {
+      const chance = Math.round(((21 - precisa) / 20) * 100)
+      regra.append('Passa com ', negrito(String(ex.cd)), ' ou mais no total. Com ', negrito(`${ex.atributo} ${comSinal(ex.mod)}`), ', o d20 precisa dar ', negrito(`${precisa} ou mais`), ` (${chance}%).`)
+    }
+  }
+  function rolarTeste() {
+    const acaso = acasoDaRolagem(SEMENTE + 1000, t.rolagens)
+    t.rolagens += 1
+    const forcado = Number(tForcar.value)
+    const sorteado = 1 + Math.floor(acaso() * 20)
+    const d20 = forcado >= 1 && forcado <= 20 ? forcado : sorteado
+    const ex = t.exemplo
+    const total = d20 + ex.mod
+    t.rolagem = { d20, total, passa: total >= ex.cd, exemplo: ex }
+    esconderResultadoTeste()
+    tCaixa.dataset.fase = 'rolando'
+    atualizarBotaoTeste()
+    $('t-anuncio').textContent = 'Rolando o d20…'
+    $('t-mesa').setAttribute('aria-label', 'Mesa do dado: o d20 está rolando')
+    mesaTeste.rolar({ corpos: [{ solido: D20, alvo: d20 }], grupos: [[0]], acaso, reduzido: movimentoReduzido() })
+  }
+  function esconderResultadoTeste() {
+    for (const a of t.animacoes) a.cancel()
+    t.animacoes = []
+    tCaixa.dataset.veredito = ''
+    tCaixa.dataset.natural = ''
+    tCaixa.dataset.assentado = ''
+    $('t-conta-d20').textContent = '?'
+    $('t-conta-total').textContent = '?'
+  }
+  function revelarTeste() {
+    const { d20, total, passa, exemplo: ex } = t.rolagem
+    const palavra = passa ? ex.passa : ex.falha
+    const efeito = passa ? ex.efeitoPassa : ex.efeitoFalha
+    $('t-conta-d20').textContent = String(d20)
+    $('t-conta-total').textContent = String(total)
+    $('t-natural').textContent = d20 === 20 ? '20 natural' : d20 === 1 ? '1 natural' : ''
+    $('t-carimbo').textContent = palavra
+    $('t-efeito').textContent = efeito
+    $('t-faixa-palavra').textContent = palavra
+    $('t-faixa-efeito').textContent = efeito
+    tCaixa.dataset.fase = 'pronto'
+    tCaixa.dataset.veredito = passa ? 'passa' : 'falha'
+    tCaixa.dataset.natural = d20 === 20 || d20 === 1 ? String(d20) : ''
+    atualizarBotaoTeste()
+    const natural = d20 === 20 ? ', 20 natural' : d20 === 1 ? ', 1 natural' : ''
+    $('t-anuncio').textContent = `d20 ${d20}${natural}, ${ex.mod < 0 ? 'menos' : 'mais'} ${Math.abs(ex.mod)}, total ${total} contra CD ${ex.cd}: ${palavra}. ${efeito}`
+    $('t-mesa').setAttribute('aria-label', `Mesa do dado: o d20 parou no ${d20}`)
+    const reduzido = movimentoReduzido()
+    const sobe = (el, atraso) =>
+      el.animate(reduzido ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: reduzido ? 160 : 200, delay: atraso, easing: CURVA, fill: 'backwards' })
+    const lista = [sobe($('t-conta-d20'), 0), sobe($('t-natural'), 0), sobe($('t-conta-total'), 50)]
+    if (variacao === 'B') {
+      lista.push(tCaixa.querySelector('.bt-faixa').animate(reduzido ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: reduzido ? 160 : 260, delay: 100, easing: CURVA, fill: 'backwards' }))
+    } else if (variacao === 'A') {
+      lista.push($('t-carimbo').animate(reduzido ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'rotate(-4deg) scale(1.18)' }, { opacity: 1, transform: 'rotate(-4deg) scale(1)' }], { duration: reduzido ? 160 : 200, delay: 100, easing: CURVA, fill: 'backwards' }))
+      lista.push(sobe($('t-efeito'), 150))
+    } else {
+      lista.push(sobe($('t-carimbo'), 100), sobe($('t-efeito'), 150))
+    }
+    t.animacoes = lista
+  }
+  function atualizarBotaoTeste() {
+    const fase = tCaixa.dataset.fase
+    if (fase === 'rolando') {
+      tBotao.textContent = 'Pular'
+      tBotao.dataset.papel = 'pular'
+    } else {
+      tBotao.textContent = fase === 'pronto' ? 'Rolar de novo' : 'Rolar d20'
+      tBotao.dataset.papel = 'rolar'
+    }
+  }
+  function voltarTesteAEspera() {
+    mesaTeste.limpar()
+    t.rolagem = null
+    esconderResultadoTeste()
+    tCaixa.dataset.fase = 'espera'
+    atualizarBotaoTeste()
+    escreverExemplo()
+    $('t-anuncio').textContent = ''
+    $('t-mesa').setAttribute('aria-label', 'Mesa do dado')
+  }
+  tBotao.addEventListener('click', () => {
+    if (tCaixa.dataset.fase === 'rolando') {
+      if (performance.now() - mesaTeste.m.inicio > 250) mesaTeste.pular()
+      return
+    }
+    rolarTeste()
+  })
+
+  // ================================================================ REAÇÃO: o dado de hoje, como no app (não muda)
+  const rDado = $('r-dado')
+  const rRotulo = $('r-rotulo')
+  const rTotal = $('r-total')
+  const PUNCH = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+  const NUMEROS_DO_GIRO = 8
+  const PASSO_DO_GIRO_MS = 48
+  const MOD_DA_REACAO = 3
+  // TEXTO_DA_SAIDA.selo (client/src/components/batalha/dadosDoMenu.ts) e saidasPossiveis (lib/batalha/reacao.ts).
+  const SELO_DA_SAIDA = { critico: 'Falha crítica · ×1,5', cheio: 'Acertou', metade: 'Defendeu · metade', esquiva: 'Esquivou', contra: 'Contra-ataque!' }
+  const saidaDaReacao = (d20, total) => (d20 === 1 ? 'critico' : total >= 20 ? 'contra' : total >= 15 ? 'esquiva' : total >= 10 ? 'metade' : 'cheio')
+  const r = { giro: 0, animacoes: [], rolagens: 0 }
+  function rolarReacao() {
+    window.clearInterval(r.giro)
+    for (const a of r.animacoes) a.cancel()
+    r.animacoes = []
+    const acaso = acasoDaRolagem(SEMENTE + 2000, r.rolagens)
+    r.rolagens += 1
+    const d20 = 1 + Math.floor(acaso() * 20)
+    const total = d20 + MOD_DA_REACAO
+    rRotulo.textContent = ''
+    rTotal.textContent = ''
+    const mostrarFinal = () => {
+      const saida = saidaDaReacao(d20, total)
+      rDado.textContent = String(d20)
+      rDado.dataset.s = saida
+      rRotulo.textContent = SELO_DA_SAIDA[saida]
+      rTotal.textContent = `total ${total} (d20 ${d20} + ${MOD_DA_REACAO})`
+      $('r-anuncio').textContent = `Reação: d20 ${d20}, total ${total}: ${SELO_DA_SAIDA[saida]}.`
+    }
+    if (movimentoReduzido()) {
+      mostrarFinal()
+      return
+    }
+    rDado.dataset.s = ''
+    r.animacoes.push(rDado.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-360deg)' }], { duration: NUMEROS_DO_GIRO * PASSO_DO_GIRO_MS, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' }))
+    let passoDoGiro = 0
+    r.giro = window.setInterval(() => {
+      passoDoGiro += 1
+      if (passoDoGiro >= NUMEROS_DO_GIRO) {
+        window.clearInterval(r.giro)
+        mostrarFinal()
+        r.animacoes.push(rDado.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 200, easing: PUNCH }))
+        return
+      }
+      rDado.textContent = String(1 + Math.floor(acaso() * 20))
+    }, PASSO_DO_GIRO_MS)
+  }
+  $('r-rolar').addEventListener('click', rolarReacao)
+
+  // ================================================================ controles globais
+  montarChips($('variacoes'), 'variacao', VARIACOES, variacao, (id) => {
+    variacao = id
+    rlCaixa.dataset.variacao = id
+    tCaixa.dataset.variacao = id
+    mesaRl.desenhar()
+    mesaTeste.desenhar()
+    desenharTipos()
+  })
+  rlCaixa.dataset.variacao = variacao
+  tCaixa.dataset.variacao = variacao
+
+  // ================================================================ provas (window.__dados)
+  const SOLIDOS = { d4: D4, d6: D6, d8: D8, d10: D10, 'd100-dezena': D10_DEZENA, d12: D12, d20: D20 }
+  function cenaDaRolagem() {
+    return { ...mesaRl.m.cena }
+  }
+  /** O mesmo caminho do botão: sorteio, plano e arremesso com essa semente e esse k. */
+  function arremessoDaFormula({ formula, semente = SEMENTE, k = 0, forcar = null, largura = null, altura = null, reduzido = false, de = null }) {
+    const lida = lerFormula(formula)
+    if (lida.erro) throw new Error(lida.erro)
+    const acaso = acasoDaRolagem(semente, k)
+    const plano = planejarRolagem(lida, acaso, forcar)
+    const base = cenaDaRolagem()
+    const cena = largura ? cenaDe(largura, altura, 1) : { ...base, dpr: 1 }
+    const A = criarArremesso({ corpos: plano.corpos, grupos: plano.grupos, acaso, cena, modo: 'livre', de, reduzido })
+    return { A, plano }
+  }
+  /** O que cada dado visível mostra numa pose (pela leitura do sólido, não pelo plano). */
+  function leiturasDosDados(plano, A, poses) {
+    return plano.dados.slice(0, plano.visiveis).map((dado) => valorLido(dado.lados, dado.corpos.map((i) => leituraDoSolido(A.corpos[i].solido, poses[i].q))))
+  }
+  /** Quanto o número lido fica legível: de frente, em pé e com tamanho na tela. */
+  function legibilidade(A, poses) {
+    const cena = A.cena
+    return A.corpos.map((corpo, i) => {
+      const { pos, q } = poses[i]
+      const { face, marca } = marcaDeLeitura(corpo.solido, q)
+      const n = girar(q, face.normal)
+      const centro = somar(escalar(girar(q, marca.centro), corpo.escala), pos)
+      const frente = ponto(n, normalizar(subtrair(OLHO, centro)))
+      const cima = girar(q, marca.cima)
+      // Desvio do "em pé" na tela, em graus (0 = o número de pé para quem olha a mesa).
+      const ida = projetar(centro, cena)
+      const volta = projetar(somar(centro, escalar(cima, 0.1 * corpo.escala)), cena)
+      const desvio = (Math.atan2(volta[0] - ida[0], -(volta[1] - ida[1])) * 180) / Math.PI
+      // Altura do algarismo na tela: ~0,72 do tamanho da fonte, ao longo do "em pé".
+      const meia = (0.36 * marca.tamanho) / ESCALA_LOCAL
+      const topo = projetar(somar(centro, escalar(cima, meia * corpo.escala)), cena)
+      const pe = projetar(somar(centro, escalar(cima, -meia * corpo.escala)), cena)
+      return {
+        tipo: corpo.solido.tipo,
+        frente,
+        nitidez: Math.min(1, Math.max(0, (frente - 0.12) / 0.3)),
+        desvioGraus: desvio,
+        alturaDoNumeroPx: Math.hypot(topo[0] - pe[0], topo[1] - pe[1]),
+      }
+    })
+  }
+  function folhaDeContato({ formula, tempos, colunas = 4, semente = SEMENTE, k = 0, forcar = null, largura = 400, altura = 190, variacaoDaFolha = variacao }) {
+    const { A, plano } = arremessoDaFormula({ formula, semente, k, forcar, largura, altura })
+    const legenda = 26
+    const vao = 6
+    const linhas = Math.ceil(tempos.length / colunas)
+    const folha = document.createElement('canvas')
+    folha.width = colunas * largura + (colunas + 1) * vao
+    folha.height = linhas * (altura + legenda) + (linhas + 1) * vao
+    const f = folha.getContext('2d')
+    f.fillStyle = '#0f0f12'
+    f.fillRect(0, 0, folha.width, folha.height)
+    const quadro = document.createElement('canvas')
+    quadro.width = largura
+    quadro.height = altura
+    const qctx = quadro.getContext('2d')
+    const mat = materialDe(variacaoDaFolha, QUEM_ROLA)
+    tempos.forEach((tempo, i) => {
+      const x = vao + (i % colunas) * (largura + vao)
+      const y = vao + Math.floor(i / colunas) * (altura + legenda + vao)
+      f.fillStyle = '#18171a'
+      f.fillRect(x, y, largura, altura)
+      const poses = posesDoArremesso(A, tempo)
+      desenharMesa(qctx, A.cena, A, poses, mat, null)
+      f.drawImage(quadro, x, y)
+      f.fillStyle = '#232328'
+      f.fillRect(x, y + altura, largura, legenda)
+      f.font = "600 14px Bahnschrift, 'Segoe UI', sans-serif"
+      f.textBaseline = 'middle'
+      f.textAlign = 'left'
+      f.fillStyle = '#eceae4'
+      f.fillText(`${tempo.toFixed(2).replace('.', ',')} s`, x + 8, y + altura + legenda / 2)
+      f.textAlign = 'right'
+      f.fillStyle = '#a2a09a'
+      const alto = Math.max(0, ...poses.map((p, j) => p.pos[1] - A.corpos[j].solido.inraio * A.escala))
+      f.fillText(`mostra: ${leiturasDosDados(plano, A, poses).join(' ')}  ·  altura ${alto.toFixed(2).replace('.', ',')}`, x + largura - 8, y + altura + legenda / 2)
+    })
+    return { png: folha.toDataURL('image/png'), jpeg: folha.toDataURL('image/jpeg', 0.8), duracao: A.T, valores: plano.dados.map((d) => d.valor) }
+  }
+
+  window.__dados = {
+    SOLIDOS,
+    descricao: Object.fromEntries(Object.entries(SOLIDOS).map(([nome, s]) => [nome, { faces: s.faces.length, vertices: s.vertices.length, leitura: s.leitura, numeros: s.leitura === 'vertice' ? s.valoresVertice : s.faces.map((f) => f.valor), inraio: s.inraio, raio: s.raio }])),
+    /** Pares de faces opostas e a soma de cada par (d6, d8, d10, d12, d20). */
+    somasOpostas(nome) {
+      const s = SOLIDOS[nome]
+      return [...new Set(s.faces.map((f) => f.valor + oposta(s.faces, f).valor))]
+    },
+    arremesso: arremessoDaFormula,
+    /** Retomar um arremesso no instante t com outro sorteio (rolar de novo no meio). */
+    retomada({ de, t: instante, formula, semente = SEMENTE, k = 1, forcar = null }) {
+      const poses = posesDoArremesso(de, instante)
+      const lida = lerFormula(formula)
+      const acaso = acasoDaRolagem(semente, k)
+      const plano = planejarRolagem(lida, acaso, forcar)
+      const A = criarArremesso({ corpos: plano.corpos, grupos: plano.grupos, acaso, cena: de.cena, modo: 'livre', de: poses.map((p) => ({ x: p.pos[0], z: p.pos[2], h: p.quique, q: p.q })), reduzido: false })
+      return { poses, A, plano }
+    },
+    poses: posesDoArremesso,
+    /** Só o lance de cada dado, sem a separação (para medir quanto ela trabalha). */
+    posesCruas: (A, instante) => A.lances.map((L) => poseDoLance(L, instante)),
+    leituras: leiturasDosDados,
+    legibilidade,
+    qAngulo,
+    folha: folhaDeContato,
+    estado() {
+      const plano = rl.plano
+      return {
+        rolagem: {
+          fase: rlCaixa.dataset.fase,
+          assentado: rlCaixa.dataset.assentado === '1',
+          formula: plano ? plano.formula.texto : null,
+          valores: plano ? plano.dados.map((d) => d.valor) : null,
+          visiveis: plano ? plano.visiveis : null,
+          soma: plano ? plano.soma : null,
+          total: rlConta.querySelector('.rl-total')?.textContent ?? null,
+          leituras: plano && mesaRl.m.A && mesaRl.m.poses ? leiturasDosDados(plano, mesaRl.m.A, mesaRl.m.poses) : null,
+          duracao: mesaRl.m.A ? mesaRl.m.A.T : null,
+          etiquetas: [...rlEtiquetas.children].map((e) => e.firstChild.textContent),
+        },
+        teste: {
+          fase: tCaixa.dataset.fase,
+          assentado: tCaixa.dataset.assentado === '1',
+          d20: t.rolagem ? t.rolagem.d20 : null,
+          faceDeCima: mesaTeste.m.poses ? leituraDoSolido(D20, mesaTeste.m.poses[0].q) : null,
+          palavra: $('t-carimbo').textContent,
+        },
+        variacao,
+      }
+    },
+    mostrarEm: (A, instante) => mesaRl.mostrarEm(A, instante),
+  }
+
+  // ================================================================ início
+  montarTipos()
+  montarAtalhos()
+  rlCampo.value = params.get('formula') ?? '2d6 + 3'
+  aoMudarFormula()
+  {
+    const naUrl = params.get('forcar')
+    if (naUrl && [...rlForcar.options].some((o) => o.value === naUrl)) rlForcar.value = naUrl
+  }
+  desenharTipos()
+  escreverExemplo()
+  atualizarBotaoTeste()
+  if (!CONGELAR && params.get('rolar') === '1') {
+    rolarFormula()
+    rolarTeste()
+  }
+})()
+</script>
+</body>
+</html>

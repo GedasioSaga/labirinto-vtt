@@ -1,0 +1,577 @@
+{
+  "quando": "2026-12-07T14:19:54.994Z",
+  "mesa_px": {
+    "largura": 1108,
+    "altura": 320
+  },
+  "criterio_de_legivel": "face lida com nitidez 1 (número inteiro, sem esmaecer), desvio do em pé <= 8 graus, algarismo >= 12 px na mesa da rolagem",
+  "descricao": {
+    "solidos": {
+      "d4": {
+        "faces": 4,
+        "vertices": 4,
+        "leitura": "vertice",
+        "numeros": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "inraio": 0.5000000000000001,
+        "raio": 1.5000000000000002
+      },
+      "d6": {
+        "faces": 6,
+        "vertices": 8,
+        "leitura": "face",
+        "numeros": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "inraio": 0.7505553499465136,
+        "raio": 1.3000000000000003
+      },
+      "d8": {
+        "faces": 8,
+        "vertices": 6,
+        "leitura": "face",
+        "numeros": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "inraio": 0.6697263122599659,
+        "raio": 1.16
+      },
+      "d10": {
+        "faces": 10,
+        "vertices": 12,
+        "leitura": "face",
+        "numeros": [
+          0,
+          6,
+          2,
+          8,
+          4,
+          1,
+          5,
+          9,
+          3,
+          7
+        ],
+        "inraio": 0.7471549599609286,
+        "raio": 1.1200000000000003
+      },
+      "d100-dezena": {
+        "faces": 10,
+        "vertices": 12,
+        "leitura": "face",
+        "numeros": [
+          0,
+          6,
+          2,
+          8,
+          4,
+          1,
+          5,
+          9,
+          3,
+          7
+        ],
+        "inraio": 0.7471549599609286,
+        "raio": 1.1200000000000003
+      },
+      "d12": {
+        "faces": 12,
+        "vertices": 20,
+        "leitura": "face",
+        "numeros": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          9,
+          8,
+          7,
+          12,
+          11,
+          10
+        ],
+        "inraio": 0.8423337406292725,
+        "raio": 1.0600000000000003
+      },
+      "d20": {
+        "faces": 20,
+        "vertices": 12,
+        "leitura": "face",
+        "numeros": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          17,
+          18,
+          19,
+          20,
+          16,
+          12,
+          11,
+          15,
+          14,
+          13
+        ],
+        "inraio": 0.7946544722917663,
+        "raio": 1
+      }
+    },
+    "somasOpostas": {
+      "d6": [
+        7
+      ],
+      "d8": [
+        9
+      ],
+      "d10": [
+        9
+      ],
+      "d12": [
+        13
+      ],
+      "d20": [
+        21
+      ]
+    }
+  },
+  "faces": [
+    {
+      "tipo": "d4",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.5018422690892941,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 6.671992930799169,
+      "alturaDoNumeroMinPx": 15.794751183821425,
+      "alturaDoNumeroMaxPx": 16.801735748379425,
+      "duracao": {
+        "min": 1.3835966239066706,
+        "max": 1.5487382646165908
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d6",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.9614989947822362,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 4.928732902746537,
+      "alturaDoNumeroMinPx": 36.03647032195288,
+      "alturaDoNumeroMaxPx": 36.675162836593415,
+      "duracao": {
+        "min": 1.3835966239066706,
+        "max": 1.5487382646165908
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d8",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.9623186549168038,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 4.9287328901746745,
+      "alturaDoNumeroMinPx": 27.4384200466304,
+      "alturaDoNumeroMaxPx": 28.016827714899524,
+      "duracao": {
+        "min": 1.3835966239066706,
+        "max": 1.5487382646165908
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d10",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.9642665818614071,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 4.928732912273292,
+      "alturaDoNumeroMinPx": 24.075757536862167,
+      "alturaDoNumeroMaxPx": 24.61475193452808,
+      "duracao": {
+        "min": 1.3835966239066706,
+        "max": 1.5487382646165908
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d12",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.9599639525903737,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 4.928732940712797,
+      "alturaDoNumeroMinPx": 21.391493673243094,
+      "alturaDoNumeroMaxPx": 25.718639272102855,
+      "duracao": {
+        "min": 1.3835966239066706,
+        "max": 1.5487382646165908
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d20",
+      "lances": 120,
+      "certos": 120,
+      "falhas": [],
+      "frenteMin": 0.9598667384309911,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 4.928732931630749,
+      "alturaDoNumeroMinPx": 20.34202286794263,
+      "alturaDoNumeroMaxPx": 23.708445366098555,
+      "duracao": {
+        "min": 1.4038563974587366,
+        "max": 1.519759302204574
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    },
+    {
+      "tipo": "d100",
+      "lances": 200,
+      "certos": 200,
+      "falhas": [],
+      "frenteMin": 0.9660006268804414,
+      "nitidezMin": 1,
+      "desvioMaxGraus": 6.334785915985159,
+      "alturaDoNumeroMinPx": 18.554155427131224,
+      "alturaDoNumeroMaxPx": 24.66186168489482,
+      "duracao": {
+        "min": 1.4177723801169677,
+        "max": 1.500930833509291
+      },
+      "paradoDepoisDoFim": true,
+      "folgaDaMesaMin": 0
+    }
+  ],
+  "varios": {
+    "linhas": [
+      {
+        "formula": "2d6 + 3",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4206984022029354,
+          "max": 1.5201594608111815
+        },
+        "menorRazaoDeContato": 1.8999480046880775,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2806,
+        "maiorPassoDePosicao": 0.13107746140383408,
+        "maiorPassoDeAngulo": 8.394893717325546,
+        "folgaDaMesaMin": 0,
+        "escala": 0.85
+      },
+      {
+        "formula": "1d8 + 1d4",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4206984022029354,
+          "max": 1.5201594608111815
+        },
+        "menorRazaoDeContato": 1.9289844524916266,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2806,
+        "maiorPassoDePosicao": 0.1671873171557447,
+        "maiorPassoDeAngulo": 8.394145253481394,
+        "folgaDaMesaMin": 0,
+        "escala": 0.8183431390323187
+      },
+      {
+        "formula": "8d6",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4165618320193083,
+          "max": 1.5317504117014984
+        },
+        "menorRazaoDeContato": 1.059597183022625,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2892,
+        "maiorPassoDePosicao": 0.12437972296791029,
+        "maiorPassoDeAngulo": 9.102679188437431,
+        "folgaDaMesaMin": 0,
+        "escala": 0.56341628959276
+      },
+      {
+        "formula": "1d100",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4177723801169677,
+          "max": 1.5527869641436385
+        },
+        "menorRazaoDeContato": 1.0825422961641136,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2830,
+        "maiorPassoDePosicao": 0.12514150824460848,
+        "maiorPassoDeAngulo": 8.531750519567534,
+        "folgaDaMesaMin": 0,
+        "escala": 0.85
+      },
+      {
+        "formula": "1d12 + 2d4 + 1",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4140971824291482,
+          "max": 1.5408112654637467
+        },
+        "menorRazaoDeContato": 1.1106686420048781,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2863,
+        "maiorPassoDePosicao": 0.17329376082604553,
+        "maiorPassoDeAngulo": 8.925443825900794,
+        "folgaDaMesaMin": 0,
+        "escala": 0.8183431390323187
+      },
+      {
+        "formula": "4d6",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.4611995146344288,
+          "max": 1.5661020158569592
+        },
+        "menorRazaoDeContato": 1.0833673711282081,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2895,
+        "maiorPassoDePosicao": 0.15083586036672442,
+        "maiorPassoDeAngulo": 9.898022173858676,
+        "folgaDaMesaMin": 0,
+        "escala": 0.85
+      },
+      {
+        "formula": "12d6",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.5022832396543575,
+          "max": 1.5512869884559757
+        },
+        "menorRazaoDeContato": 1.0452764661959755,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2925,
+        "maiorPassoDePosicao": 0.11195361867499873,
+        "maiorPassoDeAngulo": 9.539890765059244,
+        "folgaDaMesaMin": 0,
+        "escala": 0.4721210417494146
+      },
+      {
+        "formula": "6d100",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.5015320817475915,
+          "max": 1.5740696357849129
+        },
+        "menorRazaoDeContato": 1.0306890485181261,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2918,
+        "maiorPassoDePosicao": 0.11080508826021884,
+        "maiorPassoDeAngulo": 8.928381551973375,
+        "folgaDaMesaMin": 0,
+        "escala": 0.5479976377448562
+      },
+      {
+        "formula": "20d6",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": {
+          "dados": 20,
+          "naMesa": 12,
+          "corposNaMesa": 12,
+          "foraDaMesa": 8
+        },
+        "duracao": {
+          "min": 1.4679362993215408,
+          "max": 1.5464912235428414
+        },
+        "menorRazaoDeContato": 1.0394188227849206,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2917,
+        "maiorPassoDePosicao": 0.11315157874252613,
+        "maiorPassoDeAngulo": 9.949477964861645,
+        "folgaDaMesaMin": 0,
+        "escala": 0.4721210417494146
+      },
+      {
+        "formula": "3d20 + 2d10 - 2",
+        "rolagens": 8,
+        "leiturasCertas": 8,
+        "somaCerta": 8,
+        "falhas": [],
+        "maisDe12": null,
+        "duracao": {
+          "min": 1.422184032833168,
+          "max": 1.551197767556347
+        },
+        "menorRazaoDeContato": 1.0673141661336767,
+        "quadrosComEmpurrao": 0,
+        "quadros": 2868,
+        "maiorPassoDePosicao": 0.12536853241299903,
+        "maiorPassoDeAngulo": 8.463853227510455,
+        "folgaDaMesaMin": 0,
+        "escala": 0.85
+      }
+    ],
+    "retomadas": [
+      {
+        "formula": "4d6",
+        "em": 0.12,
+        "salto": 4.440892098500626e-16,
+        "giro": 0.0000034150945850063755,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "4d6",
+        "em": 0.45,
+        "salto": 1.7763568394002505e-15,
+        "giro": 0.000004182619578303746,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "4d6",
+        "em": 0.9,
+        "salto": 8.881784197001252e-16,
+        "giro": 0.000004517745487845101,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "4d6",
+        "em": 1.515,
+        "salto": 1.1102230246251565e-16,
+        "giro": 0.000004182619578303746,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d100",
+        "em": 0.12,
+        "salto": 1.7763568394002505e-15,
+        "giro": 0,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d100",
+        "em": 0.45,
+        "salto": 1.1102230246251565e-15,
+        "giro": 0.000003818191820832845,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d100",
+        "em": 0.9,
+        "salto": 3.3306690738754696e-16,
+        "giro": 0.0000029575586669421963,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d100",
+        "em": 1.44,
+        "salto": 1.1102230246251565e-16,
+        "giro": 0.0000034150945850063755,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d12 + 2d4 + 1",
+        "em": 0.12,
+        "salto": 1.7763568394002505e-15,
+        "giro": 0.000004517745487845101,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d12 + 2d4 + 1",
+        "em": 0.45,
+        "salto": 2.220446049250313e-16,
+        "giro": 0.0000034150945850063755,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d12 + 2d4 + 1",
+        "em": 0.9,
+        "salto": 8.881784197001252e-16,
+        "giro": 0.000004182619578303746,
+        "leiturasCertas": true
+      },
+      {
+        "formula": "1d12 + 2d4 + 1",
+        "em": 1.541,
+        "salto": 4.440892098500626e-16,
+        "giro": 0.000003818191820832845,
+        "leiturasCertas": true
+      }
+    ],
+    "reduzido": {
+      "duracao": 0.2,
+      "parado": true,
+      "opacidade": [
+        0,
+        1
+      ],
+      "leiturasCertas": true
+    }
+  }
+}
