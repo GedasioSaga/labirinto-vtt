@@ -558,6 +558,12 @@ function fraseDoPerfurante(porcento: number): string {
   return porcento >= 100 ? 'Todo o dano vai direto no HP: o Escudo não segura nada.' : `${porcento}% do dano vai direto no HP; o resto bate no Escudo antes.`
 }
 
+/** Mecânica 16: a condição do gatilho que fica até tirarem (sem os turnos da peça). */
+function condicaoAteTirarNaFrase(condicao: CondicaoDaPeca, ficha?: FichaDaPrevia): string {
+  const { selo, frase } = seloResultante({ ...seloDaCondicao(condicao), turnos: null }, ficha)
+  return `${selo.nome} até tirarem${entreParenteses(oracoesDoSelo(frase(selo), true))}`
+}
+
 /** A condição posta por uma peça (Pergunta, Imbuir, Gatilho, Zona, Mover), como o golpe a põe: o nome, os turnos e o selo resultante. */
 function condicaoNaFrase(condicao: CondicaoDaPeca, ficha?: FichaDaPrevia): string {
   const { selo, frase } = seloResultante(seloDaCondicao(condicao), ficha)
@@ -716,7 +722,9 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
     }
     case 'tirarSelos': {
       const { quais } = efeito
-      const lado = noLado(efeito.lado)
+      // Pedido de 07/12/2026: o motor tira em todo alvo da técnica (`stores/batalha/golpe.ts`, a limpeza), passe ele no
+      // teste ou não; a frase diz, para o "Se passar, nada acontece" não parecer valer para a limpeza.
+      const lado = `${noLado(efeito.lado)}${mecanica.teste.tipo === 'resistencia' ? ', mesmo se o alvo passar no teste' : ''}`
       if (quais === 'negativos') return `Tira os selos negativos${lado}.`
       if (quais === 'positivos') return `Tira os selos positivos${lado}.`
       if (quais === 'todos') return `Tira todos os selos (negativos e positivos)${lado}.`
@@ -857,9 +865,9 @@ function fraseDoEfeitoDoGatilho(efeito: EfeitoDoGatilho, ficha?: FichaDaPrevia):
     case 'escudo':
       return `ganha ${efeito.valor} de Escudo`
     case 'condSi':
-      return `fica ${condicaoNaFrase(efeito.condicao, ficha)}`
+      return `fica ${efeito.ateTirar === true ? condicaoAteTirarNaFrase(efeito.condicao, ficha) : condicaoNaFrase(efeito.condicao, ficha)}`
     case 'condAlvo':
-      return `o alvo fica ${condicaoNaFrase(efeito.condicao, ficha)}`
+      return `o alvo fica ${efeito.ateTirar === true ? condicaoAteTirarNaFrase(efeito.condicao, ficha) : condicaoNaFrase(efeito.condicao, ficha)}`
     case 'aviso':
       return `avisa o mestre ("${efeito.texto}")`
     case 'anula':

@@ -281,3 +281,23 @@ Lacuna 4 do auditor da fila 0.6.27. O detalhe da ficha segue fora do git (`tmp/v
 
 **Fechamento da fila 0.6.27 (07/12, depois das C1 a C4, antes da versão; nenhum código mudou nele).** Depois do último código (`02ccbf985`): os 3 tsc (`-p .`, `-p ../lobby/nuvem/tsconfig.json`, `-p tsconfig.e2e.json`) com exit 0 e saída vazia; o vitest inteiro 1 vez (`--maxWorkers=2`, 13:18 a 14:25): 2564 arquivos (2549 verdes, 15 pulados), 22916 testes (22898 verdes, 18 pulados), **0 vermelhos**, com os 2 arquivos novos da C3 (`batalhaFabrica.umAlvoNaPassiva`, `contador.acumulador`) verdes; as jornadas só de cliques do kit magnético (`lab-kit-magnetico-teto-e-quem-ataca`, `lab-carga-teto-e-tecnica-que-gasta`), a `lab-l4-gasto-da-carga-na-mira` (a C3 mexeu no contador) e as de transformação, num Vite de dev só, sem HMR (Edge, 1 worker): 19 de 19 verdes, mais a do site no Vite do site, 1 verde. Guarda `lutaAutomatica.igual.test.ts` sem diff desde `9c8a599fa`. PNG reescritos voltaram ao HEAD. Detalhe em `docs/design/transformacoes/PLANO.md`, "Fechamento da fila 0.6.27: o que rodou".
 - **Fica, com dono (Claude principal):** as listas "Ficou" da seção 11 e os achados da seção 12 (o `contadorDeAntes` e o "N Cargas", os outros `comSeloNovo`, o "apanha" com escudo, a caixa "Golpe corpo a corpo", a colisão do Mover, o separador do registro); publicar a versão com G1/G2; com o app fechado, backup e a gravação das cartas pelos scripts de `tmp/vagn-tecnicas/` (o ensaio da C4 deu CONFERIDO); os avisos ao dono (lista fora do git). Não verificado: a concentração durante a técnica de campo, na batalha (D3, detalhe fora do git).
+
+## 13. A condição que dura até ser gasta (pedido de 07/12/2026, tarde)
+
+Pedido: uma condição posta pelo gatilho de uma passiva fica no alvo até uma técnica a gastar, e não some sozinha na vez
+do oponente. Diagnóstico: o prazo "1 turno, conta na vez de quem pôs" faz a condição sair no instante em que a vez passa
+de quem pôs para o oponente; não era defeito do motor, era o prazo. Três consertos no motor, cada um com teste visto
+vermelho antes (`client/src/stores/batalhaFabrica.tirarDoGatilho.test.ts`, 3 casos):
+
+- **O "tira condições" pelo nome alcança a condição posta pelo gatilho** (`lib/batalha/debuffs.ts`, `seloDeRegraNoNome`):
+  antes, todo selo com dono (`donoId`) ficava de fora; agora só o selo da própria passiva ligada (natureza "passiva")
+  fica. Sai em todo alvo da técnica, mesmo quando o alvo passa no teste de resistência (a carta diz "mesmo se o alvo
+  passar no teste", `lib/batalha/mecanica/resumo.ts`).
+- **A técnica de controle não cai no "Ninguém marcado está ferido"** (`lib/batalha/golpe.ts`, `motivoDaCuraSemFerido`):
+  a técnica que move ou põe zona é controle, não cura, mesmo com "tira condições".
+- **"Até tirarem" na condição do gatilho** (`EfeitoDoGatilho.ateTirar` em `condSi`/`condAlvo`, caixa no editor do gatilho):
+  o selo nasce sem turnos, no lugar dos turnos da peça (que venciam o prazo 'ateTirar' da condição do catálogo). É a
+  **mecânica 16** (`precisaDaVersao16`): a 0.6.27 lê até a 15, então uma técnica salva com ela pede versão nova do app.
+  No balanceador como motor (`COBERTURA_DOS_GATILHOS_NOVOS['condicao:ateTirar']`).
+
+O detalhe da ficha que pediu segue fora do git (`tmp/vagn-tecnicas/diferencas.md`, seção "2ª leva").

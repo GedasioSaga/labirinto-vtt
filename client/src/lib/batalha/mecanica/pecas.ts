@@ -356,8 +356,12 @@ export type EfeitoDoGatilho =
   | { tipo: 'atributo'; atributo: string; valor: number; turnos: number }
   | { tipo: 'recuperar'; recurso: 'hp' | 'sp'; valor: number; turnos: number }
   | { tipo: 'escudo'; valor: number }
-  | { tipo: 'condSi'; condicao: CondicaoDaPeca }
-  | { tipo: 'condAlvo'; condicao: CondicaoDaPeca }
+  /**
+   * Pedido de 07/12/2026 (a condição que dura até ser gasta): `ateTirar` = a condição posta pelo gatilho fica até alguém
+   * tirar (a técnica que a gasta, o mestre, o fim da batalha), no lugar dos turnos da peça. Mecânica 16.
+   */
+  | { tipo: 'condSi'; condicao: CondicaoDaPeca; ateTirar?: true }
+  | { tipo: 'condAlvo'; condicao: CondicaoDaPeca; ateTirar?: true }
   | { tipo: 'aviso'; texto: string }
   | ({ tipo: 'anula' } & RegraDoAnula)
   /**
@@ -1408,8 +1412,9 @@ function efeitoDoGatilho(valor: unknown, onde: string): EfeitoDoGatilho {
       return { tipo, valor: inteiro(peca.valor, 1, 500, `${onde} (Escudo)`) }
     case 'condSi':
     case 'condAlvo':
-      soChaves(peca, ['tipo', 'condicao'], onde)
-      return { tipo, condicao: condicao(peca.condicao, onde) }
+      soChaves(peca, ['tipo', 'condicao', 'ateTirar'], onde)
+      if (peca.ateTirar !== undefined && peca.ateTirar !== true) torta(`${onde}: "até tirarem" é ligado ou ausente`)
+      return { tipo, condicao: condicao(peca.condicao, onde), ...(peca.ateTirar === true ? { ateTirar: true } : {}) }
     case 'aviso':
       soChaves(peca, ['tipo', 'texto'], onde)
       return { tipo, texto: texto(peca.texto, AVISO_DO_GATILHO_MAX, `${onde} (texto do aviso)`) }
