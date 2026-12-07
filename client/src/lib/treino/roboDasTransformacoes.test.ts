@@ -38,7 +38,8 @@ import { cartaoComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { comAs, comDano, formaMontada, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from './fichasDeTreino.testkit'
-import { comecarLuta, type LutaEmAndamento } from './lutaAutomatica'
+import { comecarLuta, retomarLuta, type LutaEmAndamento } from './lutaAutomatica'
+import type { PosicoesDaLuta } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 
 const SEM_MAPA: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false, mapa: false, formas: true }
@@ -224,5 +225,36 @@ describe('Transformações na luta de teste', () => {
     andarAte(luta, () => kael()?.cartoesAtivos.includes(gigante.id) === true)
     const ligado = kael()
     expect(ligado === undefined ? null : [ligado.cartoesAtivos.includes(gigante.id), maximoComposto(ligado, 'hp').total]).toEqual([true, 1350])
+  })
+
+  it('Item 35 (m): com a forma "Dano +20" ligada, o Golpe de 40 do robô tira 60 do Alvo', () => {
+    const base = lutador('Ruan', 900, 200)
+    const golpe = tecnica('Golpe', base, (montado) => ({ ...montado, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(montado, 40) }))
+    const furia = cartaoComTextoGerado(novoCartao('Fúria'), formaMontada('Fúria', base, { mods: [{ atributo: 'dano', valor: 20 }] }), SISTEMA_DO_LABORATORIO, 'tecnica')
+    const ruan: Personagem = { ...comAForma(comAs(base, [golpe]), furia), cartoesAtivos: [furia.id] }
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: ruan, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+    const hpDoAlvo = () => numeroDaFicha(luta.mesa().personagens().find((personagem) => personagem.nome === 'Alvo')?.recursos ?? {}, 'hp')
+    andarAte(luta, () => hpDoAlvo() < 3000)
+    expect(3000 - hpDoAlvo()).toBe(60)
+  })
+
+  it('Item 35 (n): com a forma "Alcance +2" ligada, o Disparo de alcance 3 sai a 5 casas sem andar', () => {
+    const base = lutador('Ruan', 900, 200)
+    const disparo = tecnica('Disparo', base, (montado) => ({ ...montado, custos: [], alvo: { ...montado.alvo, alcance: 3 }, teste: { tipo: 'naoErra' }, dano: comDano(montado, 40) }))
+    const longe = cartaoComTextoGerado(novoCartao('Longe'), formaMontada('Longe', base, { mods: [{ atributo: 'alcance', valor: 2 }] }), SISTEMA_DO_LABORATORIO, 'tecnica')
+    const ruan: Personagem = { ...comAForma(comAs(base, [disparo]), longe), cartoesAtivos: [longe.id] }
+    const comMapa: OpcoesDoRobo = { ...SEM_MAPA, mapa: true }
+    const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: ruan, lado: 'a' }, { ficha: lutador('Saco', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: comMapa })
+    const gravada = comecada.gravar()
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 1, row: 3 }, treino_tok_b1: { col: 6, row: 3 } }
+    gravada.posicoes = posicoes
+    const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, comMapa)
+    let primeiro: string | null = null
+    for (let passos = 0; passos < PASSOS_MAX && primeiro === null && luta.resumo() === null; passos++) {
+      const passo = luta.passo()
+      if (passo === null) break
+      if ((passo.tipo === 'agir' || passo.tipo === 'andar') && passo.tokenId === 'treino_tok_a1') primeiro = passo.tipo === 'agir' ? passo.pedido.tipo : 'andar'
+    }
+    expect(primeiro).toBe('habilidade')
   })
 })

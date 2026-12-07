@@ -1,3 +1,4 @@
+import type { CHAVE_DO_ALCANCE_DA_FORMA, CHAVE_DO_DANO_DA_FORMA } from '../ajusteDaFicha'
 import type { BatalhaState } from '../../stores/batalha/tipos'
 import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, SaidaDaReacao } from '../batalha/combate'
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
@@ -806,6 +807,18 @@ export const COBERTURA_DO_MOD_DA_FORMA = {
 } satisfies Record<'soma' | NonNullable<ModDaForma['modo']>, Cobertura>
 
 /**
+ * Transformações, item 35 (07/12): o que a linha "Muda" da forma aplica no golpe, fora dos atributos e dos recursos. O
+ * Dano entra na conta do golpe (`partesDoDanoDaForma` em `comBonusDeDano`, lib/batalha/formula.ts), que o robô lê pela
+ * ficha com a forma ligada (a opção `formas` liga). O Alcance soma nas casas acesas da arma e da técnica
+ * (`alcanceDaForma` em `mudancasDoAlcanceDeQuemAge`), que só existem no mapa. Casos: roboDasTransformacoes.test.ts (m)
+ * Dano +20 e (n) Alcance +2, vistos vermelhos com as duas leituras desligadas. A CA saiu por ordem do dono.
+ */
+export const COBERTURA_DO_STATUS_DA_FORMA = {
+  dano: pelaOpcao('formas'),
+  alcance: NO_MAPA,
+} satisfies Record<typeof CHAVE_DO_DANO_DA_FORMA | typeof CHAVE_DO_ALCANCE_DA_FORMA, Cobertura>
+
+/**
  * B10b do balanceador (o que o laboratório mandou, "Ficou da L9" do plano do laboratório): as leituras da ficha que a
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
@@ -1588,6 +1601,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,
+  statusDaForma: COBERTURA_DO_STATUS_DA_FORMA,
   ligacoesDaForma: COBERTURA_DAS_LIGACOES_DA_FORMA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
