@@ -7,7 +7,7 @@ import { D10, D10_DEZENA, D12, D20, D4, D6, D8, leituraDoSolido, type Solido } f
 import type { Quaternio } from './vetores'
 
 /** Os dados que a mesa sabe mostrar. */
-export const LADOS_DOS_DADOS = [4, 6, 8, 10, 12, 20, 100] as const
+export const LADOS_DOS_DADOS = [4, 6, 8, 10, 12, 20, 100] as const // as const: só congela a lista em tupla literal (o tipo LadosDoDado sai dela), como o DICE_SIDES de lib/dice.ts
 export type LadosDoDado = (typeof LADOS_DOS_DADOS)[number]
 
 /** Acima disto, a mesa mostra os primeiros e a conta soma todos (o resto vira "+N"). */

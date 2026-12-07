@@ -6,7 +6,7 @@
  */
 import { sementeDoTexto } from './acaso'
 
-export const ESTILOS_DO_DADO = ['A', 'B', 'C'] as const
+export const ESTILOS_DO_DADO = ['A', 'B', 'C'] as const // as const: só congela a lista em tupla literal (o tipo EstiloDoDado sai dela)
 export type EstiloDoDado = (typeof ESTILOS_DO_DADO)[number]
 export const ESTILO_PADRAO: EstiloDoDado = 'A'
 
