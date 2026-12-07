@@ -366,6 +366,15 @@ function CamposDoAtaque({ tipo, ataque, atributos, onMudar }: { tipo: TipoDoItem
           }}
         />
         {ataque.furtivo !== undefined && <CampoInteiro rotulo="Multiplica por" valor={ataque.furtivo} minimo={FURTIVO_MIN} maximo={FURTIVO_MAX} onChange={(furtivo) => onMudar({ ...ataque, furtivo })} />}
+        {/* Migração das habilidades (rodada 3): o golpe sem dano deixa o alvo reagir (a esquiva evita o "Ao acertar"). */}
+        <Marcar
+          rotulo="O alvo reage mesmo sem dano: quem se esquiva não leva o Ao acertar"
+          marcado={ataque.reageSemDano === true}
+          onChange={(liga) => {
+            const { reageSemDano: _antes, ...sem } = ataque
+            onMudar(liga ? { ...sem, reageSemDano: true } : sem)
+          }}
+        />
       </div>
       <CampoDoAlcance
         valor={forma}

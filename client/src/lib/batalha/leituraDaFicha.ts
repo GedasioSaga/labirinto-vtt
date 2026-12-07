@@ -317,6 +317,8 @@ export interface ArmaDaFicha extends CartaoDaFicha {
   usosPorCombate?: number
   /** Etapa Armas: o multiplicador do golpe furtivo do ataque do item (no alvo com Surpresa, depois dela). Ausente = nenhum. */
   furtivo?: number
+  /** Rodada 3 (migração das habilidades): o alvo reage ao Atacar com a arma mesmo sem dano (`AtaqueDoItem.reageSemDano`). Ausente = não. */
+  reageSemDano?: true
 }
 
 /** O arremesso equipado como a batalha o lê. */
@@ -663,6 +665,7 @@ function armasDaVaga(vaga: CarriedItem, mochila: readonly CarriedItem[]): ArmaDa
     // Etapa Armas (migração das habilidades): os usos por combate e o golpe furtivo valem no ataque do item (o tiro da Híbrida, não o golpe dela).
     ...(blocos.ataque?.usosPorCombate === undefined ? {} : { usosPorCombate: blocos.ataque.usosPorCombate }),
     ...(blocos.ataque?.furtivo === undefined ? {} : { furtivo: blocos.ataque.furtivo }),
+    ...(blocos.ataque?.reageSemDano === true ? { reageSemDano: true as const } : {}),
   }
   const principal: ArmaDaFicha = temEfeitoAoAcertar(aoAcertar) ? { ...marcada, aoAcertar } : marcada
   if (tipo === 'arremesso') {

@@ -126,7 +126,9 @@ function ataqueLido(value: unknown): AtaqueDoItem | undefined {
   // Etapa Armas (migração das habilidades): os dois campos opcionais; torto = como ausente (o item de antes abre igual).
   const usos = value.usosPorCombate === undefined ? null : inteiroEntre(value.usosPorCombate, 1, USOS_POR_COMBATE_MAX)
   const furtivo = value.furtivo === undefined ? null : inteiroEntre(value.furtivo, FURTIVO_MIN, FURTIVO_MAX)
-  return { dano, soma, acao, alvos, ...alcanceLido(value.alcance), ...(usos === null ? {} : { usosPorCombate: usos }), ...(furtivo === null ? {} : { furtivo }) }
+  // Rodada 3 (migração das habilidades): o alvo reage mesmo sem dano; só o `true` liga (torto = ausente, como os de cima).
+  const reage = value.reageSemDano === true ? { reageSemDano: true as const } : {}
+  return { dano, soma, acao, alvos, ...alcanceLido(value.alcance), ...(usos === null ? {} : { usosPorCombate: usos }), ...(furtivo === null ? {} : { furtivo }), ...reage }
 }
 
 function golpeLido(value: unknown): GolpeDoItem | undefined {

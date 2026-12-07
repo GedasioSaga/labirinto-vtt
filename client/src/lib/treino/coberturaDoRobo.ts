@@ -1077,7 +1077,10 @@ export const COBERTURA_DAS_PECAS_DO_ITEM = {
 export const COBERTURA_DO_ATAQUE_DO_ITEM = {
   usosPorCombate: SEMPRE,
   furtivo: pula('golpe furtivo da arma: vale só no Atacar com Surpresa, e o robô não marca Surpresa na mira (só a Aparência Inofensiva a dá; aí o motor multiplica)'),
-} satisfies Record<keyof Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo'>, Cobertura>
+  // Rodada 3 (migração das habilidades): o Atacar de dano 0 com a opção deixa o alvo reagir (`reageSemDanoNoAtacar` em
+  // lib/batalha/golpe.ts, a reação 'sempre'); o robô reage a ele como a todo golpe. Caso: lib/treino/roboDaMigracao.r3armas.test.ts.
+  reageSemDano: SEMPRE,
+} satisfies Record<keyof Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo' | 'reageSemDano'>, Cobertura>
 
 /**
  * M2 (migração das habilidades, rodada 2): as partes do Liga à mão. O lembrete (rodada N, vida abaixo de N%) o robô responde

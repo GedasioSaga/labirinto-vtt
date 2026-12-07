@@ -904,6 +904,14 @@ function furtivoNoAtacar(arma: Pick<ArmaDaFicha, 'furtivo'> | null, surpresaEm: 
 }
 
 /**
+ * Migração das habilidades (rodada 3): o Atacar com a arma do item que tem "o alvo reage mesmo sem dano" (o ataque do item,
+ * não a arma montada, que segue as peças dela, `daArma`): o golpe de dano 0 deixa o alvo reagir como o que tem dano.
+ */
+function reageSemDanoNoAtacar(pedido: Pick<PedidoDeAcao, 'tipo'>, daArma: unknown, arma: Pick<ArmaDaFicha, 'reageSemDano'> | null): boolean {
+  return pedido.tipo === 'atacar' && daArma === null && arma?.reageSemDano === true
+}
+
+/**
  * Construtor C1: os multiplicadores da técnica montada para estes alvos; `undefined` = técnica de texto (como sempre).
  * L4 (SOS): o "só se" de cada extra confere o retrato dos requisitos com aquele alvo só (`contextoDosRequisitosDoGolpe`).
  */
@@ -1390,7 +1398,10 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const soDeEfeito = pedido.tipo === 'atacar' && daArma === null && arma !== null && !cartaoMontado(arma) && armaSoDeEfeito(arma)
   const comSelo = melhorado !== null || (pedido.selo !== undefined && seloPedidoValido(pedido.selo, sistema) !== null)
   // Sem selo, 'comDano' com o dano nulo = ninguém reage (a mira diz "Sem dano: o alvo não reage").
-  const reacaoDoTexto: ReacaoDoTipo = soDeEfeito && comSelo ? 'sempre' : reacaoDoTipo(tecnica?.tipo ?? null)
+  // Migração das habilidades (rodada 3): o ataque do item com "o alvo reage mesmo sem dano" deixa reagir ao Atacar de dano 0
+  // (o Boomerang que atordoa): a esquiva evita o "Ao acertar" (`reageSemDanoNoAtacar`).
+  const reageSemDano = reageSemDanoNoAtacar(pedido, daArma, arma)
+  const reacaoDoTexto: ReacaoDoTipo = (soDeEfeito && comSelo) || reageSemDano ? 'sempre' : reacaoDoTipo(tecnica?.tipo ?? null)
   const reacao: ReacaoDoTipo = mecanica?.semReacao === true ? 'nunca' : pecas !== null ? reacaoDasPecas(pecas) : reacaoDoTexto
   // F2 (fatia C): o que vale em todo golpe do dono (o Electro da Aira: +20 de dano, -10 SP), pela resposta.
   // Rework das habilidades (D3 e D7): mais o elemento do Imbuir escolhido (dano, SP, desvantagem e a condição no acerto).

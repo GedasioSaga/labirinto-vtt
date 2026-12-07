@@ -549,11 +549,13 @@ function frasesDasPecas(item: ItemDaFrase, onde: OndeDaPeca, criadas: readonly C
 }
 
 /** Etapa Armas (migração das habilidades): as duas regras do ataque do item, em frase, logo depois da linha do ataque. */
-function frasesDasRegrasDoAtaque(ataque: Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo'>): string[] {
+function frasesDasRegrasDoAtaque(ataque: Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo' | 'reageSemDano'>): string[] {
   const f: string[] = []
   const usos = ataque.usosPorCombate
   if (usos !== undefined) f.push(usos === 1 ? 'Ataca 1 vez por batalha; depois, só na próxima.' : `Ataca ${usos} vezes por batalha; depois, só na próxima.`)
   if (ataque.furtivo !== undefined) f.push(`No golpe furtivo (com Surpresa), o dano multiplica por ${ataque.furtivo}, depois do ×1,5 da Surpresa.`)
+  // Rodada 3 (migração das habilidades).
+  if (ataque.reageSemDano === true) f.push('O alvo reage mesmo sem dano: quem se esquiva não leva o "Ao acertar".')
   return f
 }
 

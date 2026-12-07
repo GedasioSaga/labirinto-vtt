@@ -74,6 +74,11 @@ export type AtaqueDoItem = {
    * com Surpresa multiplica por isto, depois do ×1,5 da Surpresa. Ausente = só a Surpresa (como antes).
    */
   furtivo?: number
+  /**
+   * Migração das habilidades (rodada 3): o alvo reage ao Atacar com a arma mesmo quando o golpe chega sem dano (o Boomerang
+   * de dano 0 que atordoa): quem reage bem (a esquiva) evita o "Ao acertar". Ausente = golpe sem dano, sem reação (como antes).
+   */
+  reageSemDano?: true
 }
 
 /** Etapa Armas: o teto dos usos por combate da arma e o do multiplicador do golpe furtivo. */
