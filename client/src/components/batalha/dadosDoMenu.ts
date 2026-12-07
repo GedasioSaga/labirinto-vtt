@@ -2043,8 +2043,36 @@ export function palavraDoDano(saida: SaidaDaReacao | 'direto'): string | null {
   }
 }
 
-/** O efeito como texto para a região viva (leitor de tela). */
-export function anuncioDoEfeito(efeito: EfeitoDaBatalha, nomeDe: (tokenId: string) => string): string {
+/**
+ * Dados 3D, E0: um efeito de versão mais nova do motor, com um tipo que esta tela não conhece. O leitor da LAN já o pula
+ * (`parseBatalhaEfeitos`), mas o fio do site não confere os efeitos (o site com cache velho e o DO novo): só `seq` e `tipo`
+ * são certos.
+ */
+export interface EfeitoDeOutraVersao {
+  readonly seq: number
+  readonly tipo: string
+}
+
+/**
+ * Os tipos que esta tela sabe tocar e anunciar. O tipo novo do motor entra aqui junto com o desenho dele; até lá, não entra
+ * na fila (sem "NaN" no fim do `tocar`) nem no anúncio. O `satisfies` recusa nome que não é tipo da união.
+ */
+const TIPOS_TOCAVEIS = { golpe: true, reacao: true, dano: true, judge: true, transformacao: true, forma: true, selo: true } satisfies Partial<Record<EfeitoDaBatalha['tipo'], true>>
+
+/** Um efeito que esta tela sabe tocar. */
+export type EfeitoTocavel = Extract<EfeitoDaBatalha, { tipo: keyof typeof TIPOS_TOCAVEIS }>
+
+/**
+ * O efeito é de um tipo que esta tela sabe tocar. O predicado olha só o `tipo` (o discriminante da união): os outros campos
+ * do tipo conhecido quem confere é o leitor do fio (`lerEfeito`, estrito para tipo conhecido na LAN; no site, o motor do DO).
+ */
+export function efeitoTocavel(efeito: EfeitoDaBatalha | EfeitoDeOutraVersao): efeito is EfeitoTocavel {
+  return Object.hasOwn(TIPOS_TOCAVEIS, efeito.tipo)
+}
+
+/** O efeito como texto para a região viva (leitor de tela); o tipo que esta tela não conhece não diz nada. */
+export function anuncioDoEfeito(efeito: EfeitoDaBatalha | EfeitoDeOutraVersao, nomeDe: (tokenId: string) => string): string {
+  if (!efeitoTocavel(efeito)) return ''
   switch (efeito.tipo) {
     case 'golpe':
       return `${nomeDe(efeito.atacanteTokenId)} usa ${efeito.nome}${efeito.surpresa ? ', Surpresa' : ''}`
@@ -2063,6 +2091,8 @@ export function anuncioDoEfeito(efeito: EfeitoDaBatalha, nomeDe: (tokenId: strin
       return `${nomeDe(efeito.tokenId)} desfaz ${efeito.forma}`
     case 'selo':
       return `${efeito.nome} acabou em ${nomeDe(efeito.tokenId)}`
+    default:
+      return ''
   }
 }
 

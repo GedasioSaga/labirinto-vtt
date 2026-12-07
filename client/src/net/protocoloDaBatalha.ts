@@ -1249,6 +1249,8 @@ const CONTADOR_DE_TECNICA_MAX = 1_000
 const REROLAGENS_MAX = 10_000
 /** O `seq` dos efeitos sobe de 1 em 1 por cena. */
 const SEQ_MAX = Number.MAX_SAFE_INTEGER
+/** Dados 3D, E0 (D-4): o teto do nome de um tipo de efeito que este leitor não conhece (acima disso é lixo, não versão nova). */
+const TIPO_DE_EFEITO_MAX = 32
 
 function lerContagem(value: unknown): { usadas: number; total: number } | null {
   if (!isRecord(value)) return null
@@ -1846,7 +1848,11 @@ export function parseBatalhaAliados(value: unknown): BatalhaAliadosMessage | nul
   return { type: 'batalha.aliados', personagens }
 }
 
-function lerEfeito(value: unknown): EfeitoParaJogador | null {
+/**
+ * Um efeito do fio. Dados 3D, E0 (D-4): `'desconhecido'` = `seq` válido e um `tipo` texto curto que este leitor não conhece
+ * (host de versão mais nova): o lote o pula. `null` = tipo CONHECIDO com campo torto (forjado): recusa a mensagem, como antes.
+ */
+function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
   if (!isRecord(value) || !inteiroAte(value.seq, 1, SEQ_MAX)) return null
   const { seq } = value
   switch (value.tipo) {
@@ -1894,8 +1900,27 @@ function lerEfeito(value: unknown): EfeitoParaJogador | null {
       return { seq, tipo: 'selo', tokenId, nome, acabou: true }
     }
     default:
-      return null
+      return textoAte(value.tipo, 1, TIPO_DE_EFEITO_MAX) ? 'desconhecido' : null
   }
+}
+
+/**
+ * Dados 3D, E0 (D-4): os efeitos do lote. O de tipo desconhecido sai sozinho (antes derrubava o lote inteiro, e o golpe e o
+ * dano junto dele sumiam da tela do jogador). A lista acima do teto, o tipo conhecido torto e o `seq` fora de ordem
+ * (contando também os pulados) recusam tudo, como no `lerLista`, que segue estrito para as outras listas.
+ */
+function lerEfeitos(value: unknown): EfeitoParaJogador[] | null {
+  if (!Array.isArray(value) || value.length > EFEITOS_POR_MENSAGEM) return null
+  const lidos: EfeitoParaJogador[] = []
+  let seqAnterior = 0
+  for (const item of value) {
+    if (!isRecord(item) || !inteiroAte(item.seq, 1, SEQ_MAX) || item.seq <= seqAnterior) return null
+    seqAnterior = item.seq
+    const lido = lerEfeito(item)
+    if (lido === null) return null
+    if (lido !== 'desconhecido') lidos.push(lido)
+  }
+  return lidos
 }
 
 /** F3: uma linha da prévia da forma ("FOR 160 → 220"). */
@@ -1911,17 +1936,11 @@ function lerNumeroDaForma(value: unknown): NumeroDaForma | null {
   return numero
 }
 
-/** Os efeitos novos; o `seq` sobe estritamente (fora de ordem = forjado). */
+/** Os efeitos novos; o `seq` sobe estritamente (fora de ordem = forjado); o de tipo desconhecido sai sozinho (`lerEfeitos`). */
 export function parseBatalhaEfeitos(value: unknown): BatalhaEfeitosMessage | null {
   if (!isRecord(value) || value.type !== 'batalha.efeitos') return null
-  const efeitos = lerLista(value.efeitos, EFEITOS_POR_MENSAGEM, lerEfeito)
-  if (efeitos === null) return null
-  for (let i = 1; i < efeitos.length; i += 1) {
-    const atual = efeitos[i]
-    const anterior = efeitos[i - 1]
-    if (atual === undefined || anterior === undefined || atual.seq <= anterior.seq) return null
-  }
-  return { type: 'batalha.efeitos', efeitos }
+  const efeitos = lerEfeitos(value.efeitos)
+  return efeitos === null ? null : { type: 'batalha.efeitos', efeitos }
 }
 
 export function parseBatalhaResultado(value: unknown): BatalhaResultadoMessage | null {

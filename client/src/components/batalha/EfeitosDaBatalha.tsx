@@ -6,7 +6,7 @@ import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
 import { trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
 import { levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
 import { useImagemDaMesa } from '../ImagemDaMesa'
-import { anuncioDoEfeito, formatarNumero, movimentoReduzido, palavraDoDano, TEXTO_DA_SAIDA } from './dadosDoMenu'
+import { anuncioDoEfeito, efeitoTocavel, formatarNumero, movimentoReduzido, palavraDoDano, TEXTO_DA_SAIDA, type EfeitoTocavel } from './dadosDoMenu'
 import type { ConsultaDaFicha } from './MiraDoGolpe'
 import './batalha.css'
 import './combate.css'
@@ -98,7 +98,8 @@ export interface EfeitosDaBatalhaProps {
  */
 export type PalcoDosEfeitos = 'golpe' | 'transformacao' | 'vez' | 'suaVez' | null
 
-type Tarefa = { tipo: 'efeito'; efeito: EfeitoDaBatalha } | { tipo: 'vez'; nome: string; minha: boolean; comMenu: boolean; tokenId: string | null; curta: boolean }
+/** Dados 3D, E0: só o efeito que esta tela sabe tocar entra na fila (`efeitoTocavel`). */
+type Tarefa = { tipo: 'efeito'; efeito: EfeitoTocavel } | { tipo: 'vez'; nome: string; minha: boolean; comMenu: boolean; tokenId: string | null; curta: boolean }
 
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const PUNCH = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
@@ -168,6 +169,11 @@ function iniciais(nome: string): string {
 class Palco {
   private vivas = new Set<Animation>()
   private sonos = new Set<() => void>()
+  /**
+   * Dados 3D, E0 (para a mesa 3D da E4): quem anima fora do WAAPI e dos timers (no próprio requestAnimationFrame) se
+   * registra aqui e tira o registro ao acabar; o pulo chega até ele.
+   */
+  readonly pulaveis = new Set<() => void>()
   pulando = false
 
   constructor(readonly camada: HTMLElement) {}
@@ -209,6 +215,7 @@ class Palco {
       }
     }
     for (const fim of [...this.sonos]) fim()
+    for (const pularAquele of [...this.pulaveis]) pularAquele()
   }
 
   parar() {
@@ -385,6 +392,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     if (efeito.tipo === 'selo') return tocarAviso(motor, onde, `${efeito.nome} acabou`, 'selo', reduzido)
     if (efeito.tipo === 'reacao') tocarNoQuadro('dado')
     if (efeito.tipo === 'reacao') return tocarDado(motor, onde, efeito.d20, efeito.modificador, efeito.total, reduzido)
+    // Dados 3D, E0: o número só para o dano (o tipo sem desenho aqui não cai na bolha do dano com `valor` ausente: "NaN").
+    if (efeito.tipo !== 'dano') return
     if (efeito.valor > 0) {
       // D4: o impacto do tamanho do golpe. Tremor de 3, 7 ou 12 px; a ficha pisca (~90 ms) e recua ~10 px para longe
       // de quem bateu (volta em ~180 ms); a que caiu tomba 12° em 320 ms e fica esmaecida.
@@ -416,7 +425,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     const novos = efeitos.filter((efeito) => efeito.seq > desde).sort((a, b) => a.seq - b.seq)
     if (novos.length === 0) return
     ultimoSeq.current = novos[novos.length - 1]?.seq ?? desde
-    for (const efeito of novos) fila.current.push({ tipo: 'efeito', efeito })
+    // Dados 3D, E0: o tipo que esta tela não conhece (o fio do site não confere efeitos) só avança o `seq`: não toca nem anuncia.
+    for (const efeito of novos) if (efeitoTocavel(efeito)) fila.current.push({ tipo: 'efeito', efeito })
     tocarFila()
     // `tocarFila` lê tudo por ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
