@@ -242,8 +242,11 @@ const SEM_CONDICAO = ''
  * Pedido de 29/11: escolhe pelo seletor com as pastilhas (`SeletorDeCondicao`, o do selo da técnica), no
  * lugar do `<select>`; o botão veste o campo da frase (`lb-pc__sel`) e o rótulo fica só para o leitor de tela,
  * como o `aria-label` de antes.
+ *
+ * `semTurnos` (pedido de 07/12/2026, o "até tirarem" do gatilho; uma coisa, um lugar): o "por N turnos" e o "o prazo
+ * dela" saem da tela, porque o motor não conta os turnos. O número segue na peça e volta quando o modo sai.
  */
-export function EscolherCondicao({ rotulo, valor, nenhuma, onChange }: { rotulo: string; valor: CondicaoDaPeca | undefined; nenhuma: boolean; onChange: (valor: CondicaoDaPeca | undefined) => void }) {
+export function EscolherCondicao({ rotulo, valor, nenhuma, semTurnos = false, onChange }: { rotulo: string; valor: CondicaoDaPeca | undefined; nenhuma: boolean; semTurnos?: boolean; onChange: (valor: CondicaoDaPeca | undefined) => void }) {
   const catalogo = useCatalogoDoSeletor()
   const id = useId()
   const nomeAtual = valor?.nome ?? SEM_CONDICAO
@@ -271,7 +274,7 @@ export function EscolherCondicao({ rotulo, valor, nenhuma, onChange }: { rotulo:
         classeDoCampo="lb-pc__sel"
         nenhuma={nenhuma ? { escolhida: valor === undefined, onEscolher: () => onChange(undefined) } : undefined}
       />
-      {valor !== undefined && (
+      {valor !== undefined && !semTurnos && (
         <>
           <Texto>por</Texto>
           <Numero rotulo={`${rotulo}: turnos`} valor={valor.turnos} minimo={1} maximo={TURNOS_DA_PECA_MAX} onChange={(n) => onChange({ ...valor, turnos: n })} />
