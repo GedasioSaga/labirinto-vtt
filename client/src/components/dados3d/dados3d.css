@@ -1,0 +1,36 @@
+/*
+ * DADOS 3D, a mesa (porte de .bt-mesa em docs/design/dado-de-teste/dados-3d.html:419-443).
+ * Um canvas sobre um feltro escuro com grão leve; nunca pega clique (o Palco e o mapa continuam clicáveis).
+ * Quem monta escolhe o tamanho: a largura do pai e a altura em --dados3d-altura.
+ * A E4 (rótulo, carimbo A, faixa B, tom C, veredito) e a E6 (rolador livre) acrescentam aqui o que é delas.
+ */
+.dados3d-mesa {
+  --dados3d-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  position: relative;
+  width: 100%;
+  height: var(--dados3d-altura, 236px);
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+  background:
+    var(--dados3d-grao),
+    radial-gradient(120% 90% at 42% 60%, #1f1d1a 0%, #151417 58%, #0e0e10 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* B (latão): o feltro puxa para o quente, como no protótipo. */
+.dados3d-mesa[data-estilo='B'] {
+  background:
+    var(--dados3d-grao),
+    radial-gradient(120% 90% at 42% 60%, #262117 0%, #17150f 58%, #0f0e0b 100%);
+}
+
+.dados3d-mesa__tela {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

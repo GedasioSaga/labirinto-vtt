@@ -43,3 +43,68 @@ O que sobra da E0, com dono e motivo:
 - `pulaveis` ainda não tem quem o use. Dono: E4, a mesa 3D. Na E0 não houve execução que o exercitasse, porque o `Palco` não é exportado e nada se registra nele ainda.
 - A aba do jogador LAN aberta ANTES desta versão (leitor estrito antigo) ainda derruba o lote que tiver um 'teste'. Dono: o Claude, na publicação. Motivo: não há como consertar código que já está carregado no navegador; as notas da versão dizem "jogador: recarregue a página".
 - O site com cache anterior a esta versão e o DO novo ainda podem mostrar "NaN" uma vez por teste, até a página recarregar. Dono: quem publica. Motivo: o DO não sabe a versão da aba; publicar o Pages ANTES do Worker/DO.
+
+## E1. Motor 3D puro e mesa de tela (feita em 07/12)
+
+Arquivos:
+
+| Arquivo | O quê |
+|---|---|
+| `client/src/lib/dados3d/vetores.ts` | vetores e quatérnios |
+| `client/src/lib/dados3d/acaso.ts` | `mulberry32`, `acasoDaRolagem(semente, k)`, `sementeDoTexto(texto)` (FNV-1a) |
+| `client/src/lib/dados3d/camera.ts` | câmera a 78°, `cenaDe`, `projetar`, `extensaoDaMesa` |
+| `client/src/lib/dados3d/solidos.ts` | D4 (lido pela ponta), D6 com números, D8, D10, dezena do D100, D12, D20; `leituraDoSolido`, `orientacaoFinal` |
+| `client/src/lib/dados3d/corpos.ts` | `corposDoDado`, `valorLido`, `planoDosValores` (até 12 corpos, o resto em `ocultos`), `leiturasDosDados` |
+| `client/src/lib/dados3d/lance.ts` | o lance por fórmula, layouts do teste e livre, `criarArremesso`, `posesDoArremesso`, `legibilidade`, constantes de tempo |
+| `client/src/lib/dados3d/estilos.ts` | A/B/C, `materialDe`, `PALETA_DO_ATRIBUTO`, `corDoAtributo`, `NOMES_DOS_ESTILOS`, `lerEstiloDoDado` |
+| `client/src/components/dados3d/desenho.ts` | desenho no canvas 2D (sombra, faces, números, destaque do 20/1 natural) |
+| `client/src/components/dados3d/mesaDeDados.ts` | `criarMesaDeDados(pai, opcoes) -> { elemento, rolar, pular, parar, rolando }` |
+| `client/src/components/dados3d/dados3d.css` | a mesa (feltro escuro, B mais quente), `pointer-events: none` |
+
+Testes (cada um visto vermelho antes; saída em `tmp/dados-3d/vermelhos/`):
+
+- `lib/dados3d/solidos.test.ts` (E1-solidos.log): d4, d6, d8, d10, d12, d20 e d100 em 120 sementes cada; a face de cima parada = o valor pedido, número de frente (nitidez 1), em pé (até 8°) e parado depois do fim. O d20 passa também pela mesa do teste.
+- `lib/dados3d/lance.test.ts` (E1-lance.log): 12 corpos (8d6 + 1d100 + 1d4 + 1d8) e o d20 do teste em 40 sementes assentam entre 0,95 e 1,15 s; rolando, nenhum par abaixo de 0,94 da soma dos raios de contato; parados, nenhum par abaixo de 1,0; 20 valores = 12 na mesa e 8 fora; o d100 conta 2 corpos.
+
+Como a mesa se usa (para E4, E6 e E9):
+
+- `rolar({ dados, semente, modo, estilo, cor, destacarNatural, aoRevelar })` resolve `{ leituras, ocultos, interrompida }` quando tudo parou (dados e destaque). `aoRevelar` chega uma vez por rolagem, quando o número já deitou: é a hora do veredito.
+- `opcoes.reduzido()` (movimento reduzido) e `opcoes.pulando()` (Palco pulando) são lidos a cada rolagem.
+- Rolar de novo durante outra: a anterior resolve com `interrompida: true` e a nova sai da pose em que os dados estavam, se forem os mesmos tipos.
+- Provas: `data-leitura`, `data-assentado="1"`, `data-estilo`, `data-ocultos` no elemento; em DEV, `window.__dados3d.mostrarEm(t)`, `duracao()`, `tRevela()` e `canvas`.
+
+Decisões do Claude nesta etapa:
+
+- D-8 na prática: só encurtar o assentar (+0,30 em vez de +0,42) e o balanço (+0,24 em vez de +0,32) dava 1,16-1,36 s, fora da faixa 0,95-1,15. Ficou o lance inteiro num relógio `RITMO = 0,835` vezes o do protótipo (a gravidade sobe 1/RITMO², os tempos caem): a mesma trajetória e os mesmos quiques, só mais rápidos; e o sacolejo do assentar caiu de 0,06 para 0,04 s. Medido em 400 sementes de cada caso (d4 a d100, 4d6, 12 corpos, d20 do teste): 0,97-1,13 s. O destaque do 20/1 natural acompanha o ritmo (0,55 x 0,835 = 0,46 s depois do revelar).
+- Modo 'teste' com mais de um corpo (vantagem, resistido) cai na mesa livre: a mesa do teste do protótipo só tem vaga para um d20.
+- Cor do C: os 8 atributos das peças têm cor fixa (dois atributos nunca dividem a cor); o resto (nome de quem rola, atributo novo) sai por hash estável na mesma paleta. Os 4 tons do protótipo ficaram; os 4 novos (ocre, água, rosa, aço) seguem a mesma luz.
+- Valor fora do dado (0, 21 num d20, 3,5) é erro de quem chama: `rolar` rejeita com `RangeError` e nada é desenhado.
+- Aba escondida termina a rolagem na hora (o requestAnimationFrame para em aba escondida e travaria a fila serial do Palco).
+- Sem contexto 2D (jsdom, canvas recusado) o relógio anda e a promessa resolve; só não desenha.
+- A CSS da E1 é só a mesa. Rótulo, carimbo (A), faixa (B), tom (C) e veredito entram no mesmo `dados3d.css` pela E4, que monta o DOM deles.
+
+Execução fora dos testes: um smoke de descarte (página no Vite de dev sem HMR, Edge, já apagado com o cache `.vite-1694`) rodou a mesa de verdade, 720 x 320 px. Quadro p95 8,4-8,5 ms em todos os casos, nenhuma tarefa longa (PerformanceObserver 'longtask'), `data-leitura` igual ao pedido em todos:
+
+| Caso | Duração | Revela | Leitura |
+|---|---|---|---|
+| 1d20 teste, 20 natural, A | 1,28 s (T 0,99 + destaque) | 0,82 s | 20 |
+| 1d20 teste, 1 natural, B | 1,28 s (T 0,98 + destaque) | 0,82 s | 1 |
+| 8d6 + 1d100 (37) + 1d4 (3) + 1d8 (8), C | 1,12 s | 0,96 s | 1 2 3 4 5 6 6 1 37 3 8 |
+| 1d100 (100) + 1d10 (10) | 1,10 s | 0,93 s | 100 10 |
+| 20d6 | 1,09 s | 0,92 s | 12 na mesa, `data-ocultos` 8 |
+| mesa sem opções, pedido sem modo/destaque/aoRevelar | resolve | - | 7 |
+| movimento reduzido | 0,22 s | 0,22 s | 13 |
+| pular aos 300 ms (12 corpos) | 0,47 s | 0,44 s | certa |
+| Palco já pulando | 0 s | 0 s | 5 |
+| valor 21 num d20 | rejeita `RangeError` | - | - |
+| rolar de novo aos 400 ms | a 1ª resolve interrompida, a 2ª certa | - | 6 1 |
+| `parar()` no meio | resolve interrompida, elemento fora do DOM, `__dados3d` limpo | - | - |
+
+Folhas de contato com o tempo embaixo de cada quadro (16 quadros cada): `tmp/dados-3d/provas/E1-folha-teste-d20.png` e `tmp/dados-3d/provas/E1-folha-12-corpos.png`.
+
+Para a E4: com 20 ou 1 natural, a promessa de `rolar` resolve uns 0,29 s depois de T (o destaque roda até `tRevela + 0,46`); o veredito começa no `aoRevelar` (~0,82 s), em paralelo. A mesa não se registra sozinha no `pulaveis` do Palco: quem monta passa `mesa.pular` ao Palco e tira ao acabar.
+
+O que sobra da E1 (dono e motivo):
+
+- Folha de contato, p95 do quadro e tarefas longas NO APP (Arena, mapa do mestre, jogador): E10 (dono: agente da E10), porque a mesa só aparece no app depois da E4/E6.
+- Números de 12 corpos lidos a olho na folha: pequenos na escala da folha (metade do tamanho). A prova das faces é o `solidos.test.ts` (leitura pelos sólidos); a legibilidade no tamanho real da mesa entra nos prints de layout da E10 (dono: E10).
