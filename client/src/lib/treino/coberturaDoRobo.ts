@@ -240,7 +240,8 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
   'naHora:invocacao': MOTOR,
   'naHora:tecnicaSemAlvo': MOTOR,
   // Mecânica 16 (pedido de 07/12/2026): a condição que o gatilho põe "até tirarem" é motor (o selo nasce sem turnos e o
-  // robô a vê como qualquer selo; sai pelo "tira condições" da técnica que a gasta). Caso em stores/batalhaFabrica.tirarDoGatilho.test.ts.
+  // robô a vê como qualquer selo; sai pelo "tira condições" da técnica que a gasta). O caso do robô:
+  // lib/treino/roboDoAteTirar.test.ts (em lutas automáticas, a condição atravessa a vez do alvo e sai na técnica que a gasta).
   'condicao:ateTirar': MOTOR,
 } satisfies Record<
   Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao' | 'tecnicaSemAlvo'}` | 'condicao:ateTirar',
