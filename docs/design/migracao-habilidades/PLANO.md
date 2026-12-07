@@ -102,6 +102,12 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Gravar (rodada 2) | as cartas montadas nesta rodada no `rpg.json` e os itens das armas no Acervo e nas vagas, com backup e o app fechado; aviso para a nuvem | feito (06/12), com o app fechado: 6 de 6 cartas (M1 3, M2 2, M3 1) e 2 de 2 itens do Acervo, mais a `regra` das 2 vagas deles; 0 deixados por texto mudado; os 6 itens pendentes do dono NÃO entraram; backups do `rpg.json` e do `itens.json` (sufixo `antes-migracao-habilidades-2-20261206`) com tamanho e hash iguais; o arquivo novo sai do cru de agora trocando só as 6 cartas e a `regra` das 2 vagas (8 trocas) e o app o lê igual ao modelo do Salvar do editor; conferência lendo de volta pelo app: 6 cartas com peças e iguais às montadas, 16 de 20 fichas e o resto do arquivo iguais ao backup byte a byte, as 35 da rodada 1 montadas e iguais, o Acervo igual ao de antes com só os 2 itens trocados (byte a byte o que o app grava); levantamento: 58 de 58 técnicas com mecânica (eram 52); a abertura do app (as cópias seguem o Acervo) faz sobre o gravado o mesmo que fazia antes (nada); provador de novo lendo do gravado: 6 de 6 provas byte a byte iguais, a conferência cruzada da M2 com os 4 vereditos iguais e o Atacar das 10 armas igual ao esperado (as 2 gravadas dão o que o item novo dava); script em `tmp/` com tsc exit 0; aviso da nuvem pronto em `tmp/` (9 fichas: as 9 do aviso ainda não lido, 4 delas também com esta gravação; ops aceitas nas 9, com as das cartas e da `regra` das vagas), a cópia para a pasta da nuvem fica com o Claude principal (§8). Um item do tipo Arremesso passa a "Empilhável": o editor de itens marca sozinho ao abrir esse tipo (lista do dono) |
 | Fechamento (rodada 2) | vermelhos de P1-P9 guardados, reprova da Aira e do Armadilhar, 3 tsc, suíte inteira 1 vez, jornadas da rodada 2, guarda | feito em parte (06/12): (1) uma quebra de propósito por peça nos 7 arquivos de P1-P9 e no `BlocoDosEfeitos.migracao.test.tsx`, cada um rodado sozinho, saída em `tmp/migracao-habilidades/vermelhos/rodada1-*.log`, todos vermelhos e o git diff vazio depois de cada um; achado: o robô do P3 não fica vermelho com a quebra da linha à mão (o Boneco é marcado igual, só a mira muda), fica com a quebra da leitura do "sem alvo" em `modelo.ts`; (2) reprova (backup de antes da rodada 1 contra o `rpg.json` gravado, chaves e valores das respostas traduzidos): 4 de 4 cartas (Aira P5, P5+P6, P8; Armadilhar P3) iguais, 2 com o motivo de sempre (nome da variação do Queimando), provas `tmp/migracao-habilidades/provas/reprova-*.txt`; (3) o app de dev volta a abrir: ciclo de import quebrado (`f5e0962d3`, módulo folha `lib/condicoes/paletaEDesenho.ts`, teste `cicloDeImport.test.ts` visto vermelho); (4) suíte inteira 1 vez (vitest, 2 workers, 79 min): 22860 verdes, 18 pulados, 2 vermelhos de fora (os 2 de tempo de `hostSession.periodo.desempenho.test.ts`, p95 5,3 e 6,3 ms contra 4,2 e 3,9 ms com a máquina carregada; o arquivo sozinho 2 de 2 verde, 5 de 5); (5) jornadas só de cliques, cada uma vista vermelha com a sua quebra e depois verde num Vite só sem HMR: CD da Marca (nova), M2, M3, M4 (P6 e P11), Armas e a do Fechamento da rodada 1 verdes; M1 vermelha com o `BlocoDoAlvo.tsx` de antes e verde até o (a), o (b) pendente (§8); a M3 achou um defeito real (o Salvar apagado ao pôr o "Reage como sempre"), consertado com teste visto vermelho; (6) 3 tsc exit 0, sem saída (client, nuvem, e2e), depois do último conserto; (7) guarda intocado (`git diff 9c8a599fa..HEAD` do `lutaAutomatica.igual.test.ts` vazio). Decisões do Claude: a jornada da CD da Marca e a P11 usam persona inventada da própria jornada (o laboratório não tem passiva com Marca, e a Pergunta do Pacto não vale na passiva); o rádio escondido por baixo do segmento ou do cartão é clicado pelo rótulo que a pessoa vê; o INDEX dos diagramas não muda (mover funções para um módulo folha não muda o desenho) |
 
+### Rodada 3 (as 3 lacunas do Auditor 2 que eram do Claude; pedido do dono: "Criar a peça que falta")
+
+| Etapa | O que faz | Estado |
+|---|---|---|
+| Rodada 3 | (1) Marca "até ser usada"; (2) o alvo reage ao Atacar sem dano (peça do ataque do item); (3) jornada M1 (b) | feito (06/12): (1) `8fe2421cb`: opção `ateUsada` na peça Marca (só com o "some"; os turnos ficam guardados e não contam), motor (`marcaDaPeca` em `mecanica/leitura.ts`: a marca nasce sem turnos), frase ("até ser usada"), caixa "Dura até ser usada (sem prazo de turnos)" em `PecaMarca.tsx`, versão 15, `COBERTURA_DA_MARCA_ATE_USADA`; 2 testes do repo vistos vermelhos (`pecasDaMigracao.r3`, `roboDaMigracao.r3`); a carta do Olhar remontada pelo Salvar do editor e provada contra o `rpg.json` de antes da gravação da rodada 2: 8 de 8 cenários IGUAL, sem ajuste (eram 2 DIFERENTES); (2) `c625e4d80`: campo `reageSemDano` no ataque do item (o Atacar de dano 0 deixa o alvo reagir: a esquiva evita o "Ao acertar", `reageSemDanoNoAtacar` em `lib/batalha/golpe.ts`), leitura, ficha da batalha, caixa no editor do item, frase no "O que acontece", linha no `COBERTURA_DO_ATAQUE_DO_ITEM`; 3 testes do repo vistos vermelhos (2 na loja, 1 no robô); o item do Boomerang refeito pelo Salvar do editor de itens e provado: IGUAL ao que o cartão manda nos 3 cenários (não reage, esquiva, toma); (3) a jornada M1 (b) com uma ficha inventada que já leva o selo de nome longo das fichas (o seletor do editor não lista as condições das fichas); jornadas e tsc no §8. NADA gravado no `rpg.json` nem no Acervo (espera o dono). Detalhe fora do git: `tmp/migracao-habilidades/diferencas.md` (seção da rodada 3), `cartas/`, `itens/`, `provas/`, `vermelhos/rodada3-*.log` |
+
 ## 6. Peças novas
 
 Cada uma: campo opcional na peça (`lib/batalha/mecanica/pecas.ts` ou `modelo.ts`), leitura e validação (com a frase do
@@ -281,9 +287,20 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   `regra` nova das vagas (item abaixo). Era: gravar os itens das 2 armas no Acervo e nas vagas (`tmp/migracao-habilidades/itens/<itemId>.json`, passos em
   `itens/NUVEM.md`: o Acervo não vai à nuvem, a `regra` da vaga vai; gravar só a vaga é desfeito na abertura): dono = etapa
   Gravar, com o app fechado.
-- Arma de dano 0 com "Ao acertar" (o Boomerang): o alvo não reage (golpe sem dano = sem reação), então o Atordoado pega em
-  todo acerto; o cartão de antes deixava o alvo rolar o d20. Falta a opção "o alvo reage mesmo sem dano" no ataque do item
-  (dono: Claude, a próxima fila de peças de item; a diferença está na lista do dono).
+- Arma de dano 0 com "Ao acertar" (o Boomerang): FEITO na rodada 3 (`c625e4d80`): a caixa "O alvo reage mesmo sem dano"
+  (`reageSemDano`) no ataque do item; o item refeito e provado em `tmp/migracao-habilidades/itens/` e `provas/` (IGUAL ao
+  cartão nos 3 cenários). Falta GRAVAR no Acervo e na `regra` das vagas, com o app fechado e o aviso da nuvem, pelos passos de
+  `itens/NUVEM.md` (dono: Claude principal, quando o dono responder as 2 perguntas). Era: o alvo não reage (golpe sem dano =
+  sem reação), então o Atordoado pega em todo acerto; o cartão de antes deixava o alvo rolar o d20.
+- Marca da passiva do Olhar artístico: FEITO na rodada 3 (`8fe2421cb`): a opção "Dura até ser usada" da peça Marca; a carta
+  remontada e provada (8 de 8 IGUAL) em `tmp/migracao-habilidades/cartas/`. Falta GRAVAR no `rpg.json` (o gravado hoje é o da
+  rodada 2, com prazo de turnos), com o app fechado e o aviso da nuvem (dono: Claude principal, junto com o Boomerang). A outra carta
+  com a mesma diferença do prazo (a técnica que marca ao acertar, da mesma ficha; linha 65 de `diferencas.md`) foi montada e
+  gravada na rodada 1 com prazo de turnos e não foi remontada (fora do pedido da rodada 3; dono: Claude principal, na mesma gravação).
+- Seletor de condição do editor da técnica: lista as de fábrica e as criadas (até 20 letras), NÃO as das fichas; então a
+  condição das fichas de nome acima do teto do selo (M1 (b)) só chega pela carta montada (ou migrada), e o Salvar a aceita.
+  Pôr uma dessas por clique numa técnica nova pede listar as das fichas no seletor do editor (mudança de tela fora da
+  migração; dono: Claude, se o dono pedir; achado da jornada M1 (b) na rodada 3).
 - Armas com "Soma no ataque: Nada" no item (6 de 10, de 2 fichas): o cartão da aba Armas, sem atributo, era lido como Força
   + dano; o item dá só o dano. Não gravo sem o dono, porque muda o que a mesa joga hoje (como o limite de 1 alvo); os itens
   com Força estão preparados e provados em `tmp/migracao-habilidades/itens/pendente-do-dono/` (dono: o dono da mesa decide).
@@ -309,6 +326,19 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Auditar).
 - Editor (P11): FEITO na M4 da rodada 2 (`9a764d3d2`; teste `BlocoDosEfeitos.m4.test.tsx`, 2 casos vistos vermelhos; jornada abaixo). Era: a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
   (dono: Claude, fila de acabamento do editor, depois do Auditar).
+- Jornada M1 (b): RODADA 3 (06/12): a jornada abre a Rede da Dora (ficha inventada da própria jornada, no disco do
+  laboratório) que já leva o selo de nome longo das fichas (o nome já estava no repo, `lib/condicoes/fabrica.ts`), faz o (a),
+  salva e confere, reaberta, as somas inteiras e o nome inteiro do selo no campo "Nome do selo". FEITA: vista vermelha com o
+  `BlocoDoAlvo.tsx` de antes de `57b3739c9` (`tmp/migracao-habilidades/vermelhos/fechamento2-jornada-m1.log`) e verde
+  (`tmp/migracao-habilidades/fechamento/jornada-m1-verde-2.log`), prints `m1-01` e `m1-02`. Achado: o editor mostra a
+  condição das fichas como "Outro nome (sem regra)" (o seletor não a conhece), embora a batalha aplique a regra dela pelo nome;
+  só a tela engana, o Salvar mantém o nome inteiro (dono: Claude, junto com o item do seletor acima, se o dono pedir).
+- Jornadas da rodada 3 (06/12): `e2e/migracao-habilidades-r3-marca-ate-usada.spec.ts` (vermelha sem a caixa em `PecaMarca.tsx`)
+  e `e2e/migracao-habilidades-r3-reage-sem-dano.spec.ts` (vermelha sem a caixa em `ItemDoCatalogoDialog.tsx`), as duas com
+  ficha ou item inventado, verdes; vermelhos em `tmp/migracao-habilidades/vermelhos/rodada3-jornada-*.log`, verdes em
+  `fechamento/jornada-*-verde-r3.log` (script `tmp/migracao-habilidades/jornadas-rodada3.cjs`); prints `r3-01` e `r3-02`.
+  3 tsc exit 0, sem saída (client, nuvem, e2e), depois do último conserto; 23 arquivos de teste focados, 61 verdes; guarda
+  intocado. Texto de antes da jornada M1:
 - Jornada M1 (`e2e/migracao-habilidades-m1-pelo-editor.spec.ts`): no Fechamento da rodada 2 (06/12), vista vermelha com o
   `BlocoDoAlvo.tsx` de antes de `57b3739c9` (falta a caixa "Somas inteiras"; `tmp/migracao-habilidades/vermelhos/fechamento2-jornada-m1.log`);
   o seletor do "Vários" foi consertado (o rádio fica por baixo do segmento: o clique é no rótulo). Verde até o (a); o (b) NÃO
