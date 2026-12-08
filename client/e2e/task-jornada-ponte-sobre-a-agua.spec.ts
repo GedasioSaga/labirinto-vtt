@@ -220,3 +220,127 @@ test('Ponte sobre a água que barra: o mestre faz o lago e a ponte na tela, e a 
   await expect(jogadora.getByText(AVISO_DA_AGUA).first(), 'fora da ponte a água deveria barrar, com o aviso').toBeVisible({ timeout: ESPERA })
   expect((await lerOMapa(mestre)).ficha?.x ?? 0, 'barrada, a ficha fica do lado de lá').toBeGreaterThan(LAGO_ATE.x)
 })
+
+// ÁGUA ALTA E BAIXA, ALAVANCA LIGADA À ÁGUA E LAGO REDONDO (pedidos de 08/12/2026, docs/design/agua-niveis/PLANO.md
+// F10): o mesmo lago e a mesma ponte, só com cliques. O mestre desenha também um lago redondo (Círculo + Shift),
+// crava uma alavanca do lado de lá e a liga ao lago ("Liga a"). Com a Água, um clique no lago e um em "Nível: Alta":
+// a Bia é barrada na ponte. "Baixa": ela passa. Do lado de lá ela puxa a alavanca, e a água do mestre sobe.
+// (O "Subir a água" da cabeça da seleção só aparece com a água selecionada pelo Selecionar, e o clique dele num lago
+// com chão por baixo pega a peça de chão; o botão da cabeça é provado em CabecaDaSelecao.nivelDaAgua.test.tsx.)
+// Vista VERMELHA com a Alta desligada em `lib/agua/regra.ts` (a ponte continuava abrindo passagem).
+
+/** A alavanca, do lado de lá, uma casa acima de onde a Bia chega pela ponte. */
+const ALAVANCA = centro(15, 3)
+/** O lago redondo, no canto de cima à esquerda, longe dos caminhos da Bia (linhas 4 e 7). */
+const REDONDO_DE: Ponto = { x: 20, y: 20 }
+const REDONDO_ATE: Ponto = { x: 2 * GRADE, y: 3 * GRADE + 10 }
+
+/** As águas do mestre (só leitura): o nível, quantos pontos, se é reta, e a ligação da alavanca. */
+async function lerAsAguas(mestre: Page): Promise<{ aguas: { nivel: string; pontos: number; reto: boolean }[]; ligada: string | null }> {
+  return mestre.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const map = mapas.useMapStore.getState().map
+    const alavanca = map.pins.find((p) => p.kind === 'alavanca')
+    return {
+      aguas: (map.aguas ?? []).map((a) => ({ nivel: a.nivel ?? 'baixa', pontos: a.pontos.length, reto: a.reto === true })),
+      ligada: alavanca?.aguaLigada ?? null,
+    }
+  })
+}
+
+/** O mestre arrasta de `de` a `ate` no mapa dele, com o Shift segurado se pedir. */
+async function arrastarNoMestre(mestre: Page, de: Ponto, ate: Ponto, shift = false): Promise<void> {
+  const a = await naTelaDoMestre(mestre, de)
+  const b = await naTelaDoMestre(mestre, ate)
+  await mestre.mouse.move(a.x, a.y)
+  await mestre.mouse.down()
+  if (shift) await mestre.keyboard.down('Shift')
+  await mestre.mouse.move(b.x, b.y, { steps: 12 })
+  await mestre.mouse.up()
+  if (shift) await mestre.keyboard.up('Shift')
+}
+
+test('Água alta e baixa: a Alta barra a ponte, a Baixa deixa passar, e a alavanca da Bia sobe a água; o lago redondo nasce do Círculo, só com cliques', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(420_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  jogadora.setDefaultTimeout(15_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+  await esconderColunaDireita(mestre)
+
+  // 1) O lago de través (Água > Lago > Retângulo) com "Barra a passagem", como na jornada de cima.
+  await pickTool(mestre, 'Água')
+  const proxima = mestre.getByRole('region', { name: 'Próxima água' })
+  await proxima.getByRole('radio', { name: 'Lago', exact: true }).click()
+  await proxima.getByRole('radio', { name: 'Retângulo', exact: true }).click()
+  await arrastarNoMestre(mestre, LAGO_DE, LAGO_ATE)
+  await expect.poll(async () => (await lerAsAguas(mestre)).aguas.length, { message: 'o arrasto da Água deveria criar o lago', timeout: ESPERA }).toBe(1)
+  const noLago = await naTelaDoMestre(mestre, centro(10, 8))
+  await mestre.mouse.click(noLago.x, noLago.y)
+  const escolhida = mestre.getByRole('region', { name: /^Água escolhida/ })
+  await expect(escolhida, 'o clique no lago deveria escolher a água').toBeVisible({ timeout: ESPERA })
+  await escolhida.getByLabel('Barra a passagem').check()
+  await mestre.keyboard.press('Escape')
+
+  // 2) O lago redondo: o Esc soltou o lago e devolveu o Selecionar; de volta à Água, Círculo, arrastando de canto a canto com o Shift.
+  await pickTool(mestre, 'Água')
+  await proxima.getByRole('radio', { name: 'Círculo', exact: true }).click()
+  await arrastarNoMestre(mestre, REDONDO_DE, REDONDO_ATE, true)
+  await expect.poll(async () => (await lerAsAguas(mestre)).aguas.length, { message: 'o arrasto com o Círculo deveria criar o lago redondo', timeout: ESPERA }).toBe(2)
+  const redondo = (await lerAsAguas(mestre)).aguas[1]
+  expect(redondo !== undefined && redondo.pontos >= 16 && !redondo.reto, `o lago do Círculo deveria nascer em curva redonda: ${JSON.stringify(redondo)}`).toBe(true)
+  await mestre.keyboard.press('Escape')
+
+  // 3) A ponte de través no lago (Objetos > "Ponte" > um clique).
+  await pickTool(mestre, 'Objetos')
+  await mestre.getByLabel('Procurar objeto').fill('Ponte')
+  await mestre.getByRole('radio', { name: 'Ponte', exact: true }).click()
+  const naPonte = await naTelaDoMestre(mestre, PONTE)
+  await mestre.mouse.click(naPonte.x, naPonte.y)
+  await expect.poll(async () => (await lerOMapa(mestre)).pontes.length, { message: 'o clique com a Ponte deveria pôr a ponte', timeout: ESPERA }).toBe(1)
+  await mestre.keyboard.press('Escape')
+
+  // 4) A alavanca do lado de lá: Pino, um clique; Selecionar, clique nela; tipo Alavanca; "Liga a" o Lago 1.
+  await pickTool(mestre, 'Pino')
+  const naAlavanca = await naTelaDoMestre(mestre, ALAVANCA)
+  await mestre.mouse.click(naAlavanca.x, naAlavanca.y)
+  await pickTool(mestre, 'Selecionar')
+  await mestre.mouse.click(naAlavanca.x, naAlavanca.y)
+  await mestre.getByRole('radiogroup', { name: 'Tipo do pino' }).getByRole('radio', { name: /Alavanca/ }).click()
+  await mestre.getByRole('combobox', { name: 'Liga a' }).selectOption({ label: 'Lago 1' })
+  await expect.poll(async () => (await lerAsAguas(mestre)).ligada, { message: '"Liga a" deveria ligar a alavanca ao lago', timeout: ESPERA }).not.toBeNull()
+  await mestre.keyboard.press('Escape')
+
+  // 5) O mestre, com a Água, escolhe o lago e sobe a água num clique ("Nível: Alta").
+  await pickTool(mestre, 'Água')
+  await mestre.mouse.click(noLago.x, noLago.y)
+  const nivel = escolhida.getByRole('radiogroup', { name: 'Nível' })
+  await nivel.getByRole('radio', { name: 'Alta', exact: true }).click()
+  await expect.poll(async () => (await lerAsAguas(mestre)).aguas[0]?.nivel, { message: 'um clique deveria subir a água', timeout: ESPERA }).toBe('alta')
+
+  // 6) A Bia anda na margem e tenta a ponte: a água alta a cobre e barra, com o aviso.
+  await expect(jogadora.locator('canvas[data-camera]').first()).toBeVisible({ timeout: ESPERA })
+  await arrastar(jogadora, ANTES_DA_PONTE, NA_BEIRA)
+  await expect.poll(async () => (await lerOMapa(mestre)).ficha?.x ?? 0, { message: 'o arrasto na margem dela deveria mover a ficha', timeout: ESPERA }).toBeGreaterThan(ANTES_DA_PONTE.x)
+  await arrastar(jogadora, NA_BEIRA, DEPOIS_DA_PONTE)
+  await expect(jogadora.getByText(AVISO_DA_AGUA).first(), 'com a água alta a ponte deveria barrar, com o aviso').toBeVisible({ timeout: ESPERA })
+  expect((await lerOMapa(mestre)).ficha?.x ?? 0, 'barrada, a ficha fica do lado de cá').toBeLessThan(LAGO_DE.x)
+
+  // 7) "Nível: Baixa": a ponte aparece e a Bia passa.
+  await nivel.getByRole('radio', { name: 'Baixa', exact: true }).click()
+  await expect.poll(async () => (await lerAsAguas(mestre)).aguas[0]?.nivel, { message: 'um clique deveria baixar a água', timeout: ESPERA }).toBe('baixa')
+  await arrastar(jogadora, NA_BEIRA, DEPOIS_DA_PONTE)
+  await expect.poll(async () => (await lerOMapa(mestre)).ficha?.x ?? 0, { message: 'com a água baixa a ficha deveria cruzar pela ponte', timeout: ESPERA }).toBeGreaterThan(LAGO_ATE.x)
+
+  // 8) Do lado de lá, a Bia toca a alavanca e puxa: a água do mestre sobe.
+  await afastarAteCaber(jogadora, [ALAVANCA, DEPOIS_DA_PONTE])
+  const alavancaNaTela = await naTelaDoJogador(jogadora, ALAVANCA)
+  await jogadora.mouse.click(alavancaNaTela.x, alavancaNaTela.y)
+  await jogadora.getByRole('button', { name: 'Puxar a alavanca' }).click()
+  await expect.poll(async () => (await lerAsAguas(mestre)).aguas[0]?.nivel, { message: 'a alavanca ligada ao lago deveria subir a água', timeout: ESPERA }).toBe('alta')
+})
