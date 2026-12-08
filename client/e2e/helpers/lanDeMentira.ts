@@ -1,5 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test'
 import { mostrarColunaDireita } from './colunaDireita'
+import { abrirOMenuInicial } from './menuInicial'
 
 /**
  * A LAN DE MENTIRA (LC-3, parte 1; saiu de `task-jornada-arma-padrao-do-jogador.spec.ts`): o mestre é o app inteiro em
@@ -161,7 +162,8 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
     { arquivos: mesa.arquivos, codigo: mesa.codigo, guardaAsGravacoes: mesa.guardaAsGravacoes },
   )
 
-  await mestre.goto('/')
+  // A queda intermitente do preparo (15 s sem "Carregar Mapa existente") sai com print e diário da página: menuInicial.ts.
+  await abrirOMenuInicial(mestre)
   await mestre.getByRole('button', { name: /Carregar Mapa existente/ }).click()
   await mestre.getByRole('button', { name: new RegExp(mesa.aventura) }).click()
   await mestre.waitForSelector('canvas')
