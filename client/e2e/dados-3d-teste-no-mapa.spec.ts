@@ -12,11 +12,14 @@
 //      "Não resistiu" duas vezes.
 // Em cada um, na tela do mestre e na da Bia: a caixa assenta na mesa 3D com a face de cima igual ao d20 da conta, a palavra
 // certa, o anúncio do leitor de tela (a região viva) com a palavra, e nenhum hexágono da reação nem "Esquivou" na página.
+// Correções 2: e cada tela toca o som 'dado' UMA vez por efeito 'teste' (também a zona, com 2 testes numa mesa).
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro com o disco de mentira, a Bia é o
 // `player.html` inteiro noutro contexto, só o transporte Rust é falso. O d20 do mestre (o host rola tudo) fixo em 15
-// (`fixarOD20`). Nenhum setState, evaluate nem store: clique e o que cada tela mostra. Fichas inventadas
-// (helpers/testesNaMesa.ts e as de treino), nunca as do dono.
+// (`fixarOD20`). Nenhum setState nem store, e nada do app é trocado: clique e o que cada tela mostra. Duas leituras na
+// página, só de leitura: a caixa é lida no instante em que a mesa assenta (a vigia do `verOTeste`: o modo curto a deixa
+// assentada ~320 ms) e o som é contado pelas fontes de áudio que começam (helpers/somDoDado.ts, como a
+// task-sons-do-mestre). Fichas inventadas (helpers/testesNaMesa.ts e as de treino), nunca as do dono.
 //
 // COMO RODAR (client/): o Vite de dev sem HMR numa porta livre e o teste reaproveitando o servidor, no Edge:
 //   LAB_PORTA=1730 npx vite --config ../tmp/rel-sobras/vite-sem-hmr.config.ts
@@ -32,6 +35,7 @@ import type { Personagem } from '../src/lib/personagem'
 import type { MapData, Token } from '../src/types/map'
 import { fixarOD20 } from './helpers/arenaDosDados'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+import { contarOsSons, dadosTocados, FOLGA_DO_SOM_MS } from './helpers/somDoDado'
 import { CARCEREIRA, carcereira, D20_DOS_TESTES, GRILHAO, LAMACAL, verOTeste } from './helpers/testesNaMesa'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
@@ -127,10 +131,44 @@ async function usar(mestre: Page, quem: string, golpe: string, alvos: readonly s
   await mesa.locator('.mb-bt--golpe').click()
 }
 
-/** O mesmo teste nas duas telas, ao mesmo tempo (a caixa fica ~2 s: olhar uma depois da outra perderia a segunda). */
-async function nasDuasTelas(mestre: Page, bia: Page, origem: string, palavras: readonly string[], prints: { mestre?: string; bia?: string } = {}): Promise<void> {
+/** Quantos 'dado' do combate cada tela já tocou (helpers/somDoDado.ts). */
+interface DadosTocados {
+  mestre: number
+  /**
+   * `null` = não se conta: a Bia ainda não tocou na tela depois de entrar. O áudio só destrava num gesto, e o
+   * `player.html` só escuta o gesto depois do Entrar (`instalarSonsDoJogador`, com a sessão). O 1º gesto dela é o
+   * "Rolar Força" do passo 3.
+   */
+  bia: number | null
+}
+
+async function dadosNasDuasTelas(mestre: Page, bia: Page, contaABia = true): Promise<DadosTocados> {
+  const [doMestre, daBia] = await Promise.all([dadosTocados(mestre), contaABia ? dadosTocados(bia) : Promise.resolve(null)])
+  return { mestre: doMestre, bia: daBia }
+}
+
+/** Espera as duas telas até o fim e, se alguma caiu, diz cada uma (o `Promise.all` só contava o 1º erro). */
+async function nasDuas(telas: readonly [Promise<void>, Promise<void>]): Promise<void> {
+  const fim = await Promise.allSettled(telas)
+  const erros = fim.flatMap((tela) => (tela.status === 'rejected' ? [tela.reason instanceof Error ? tela.reason.message : String(tela.reason)] : []))
+  if (erros.length > 0) throw new Error(erros.join('\n\n'))
+}
+
+/** A caixa sai e, passada a folga de um som atrasado, a tela tocou o 'dado' UMA vez para este efeito 'teste'. */
+async function umDado(page: Page, quem: string, origem: string, antes: number): Promise<void> {
+  await expect(page.locator(`.dados3d-teste[data-origem="${origem}"]`), `${quem}: a caixa do teste '${origem}' sai`).toHaveCount(0, { timeout: ESPERA })
+  await page.waitForTimeout(FOLGA_DO_SOM_MS)
+  expect((await dadosTocados(page)) - antes, `${quem}: o teste '${origem}' toca o 'dado' uma vez`).toBe(1)
+}
+
+/**
+ * O mesmo teste nas duas telas, ao mesmo tempo (a caixa fica ~1 s: olhar uma depois da outra perderia a segunda), e o som:
+ * `antes` é quantos 'dado' cada tela tinha tocado antes do clique que leva ao teste.
+ */
+async function nasDuasTelas(mestre: Page, bia: Page, origem: string, palavras: readonly string[], antes: DadosTocados, prints: { mestre?: string; bia?: string } = {}): Promise<void> {
   const caminho = (nome: string | undefined): string => (PROVAS === '' || nome === undefined ? '' : `${PROVAS}/${nome}`)
-  await Promise.all([verOTeste(mestre, 'o mestre', origem, palavras, caminho(prints.mestre)), verOTeste(bia, 'a Bia', origem, palavras, caminho(prints.bia))])
+  await nasDuas([verOTeste(mestre, 'o mestre', origem, palavras, caminho(prints.mestre)), verOTeste(bia, 'a Bia', origem, palavras, caminho(prints.bia))])
+  await nasDuas([umDado(mestre, 'o mestre', origem, antes.mestre), antes.bia === null ? Promise.resolve() : umDado(bia, 'a Bia', origem, antes.bia)])
 }
 
 test('C2: no mapa do mestre e na tela da Bia, o selo, a Marca, o Tentar sair, o fim da vez e a zona com 2 testes rolam na mesa 3D com a palavra do teste', async ({ page: mestre, browser, baseURL }) => {
@@ -139,8 +177,9 @@ test('C2: no mapa do mestre e na tela da Bia, o selo, a Marca, o Tentar sair, o 
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   await fixarOD20(mestre, D20_DOS_TESTES)
+  await contarOsSons(mestre)
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
-  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA, antesDeAbrir: contarOsSons })
   bia.setDefaultTimeout(15_000)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
   // A Bia joga o Grumete e o Caio, o Vincent G. (de tipo jogador, o mestre não age por eles: "joga na tela própria").
@@ -158,8 +197,9 @@ test('C2: no mapa do mestre e na tela da Bia, o selo, a Marca, o Tentar sair, o 
 
   // 1) O Grilhão no Grumete: o Impacto com teste (Resistência CD 5), e ele resiste.
   await vezDe(mestre, CARCEREIRA)
+  const antesDoSelo = await dadosNasDuasTelas(mestre, bia, false)
   await usar(mestre, CARCEREIRA, GRILHAO, [GRUMETE])
-  await nasDuasTelas(mestre, bia, 'selo', ['Resistiu'])
+  await nasDuasTelas(mestre, bia, 'selo', ['Resistiu'], antesDoSelo)
 
   // 2) A Marca: na tela dele, o Caio atira com o Vincent no Marinheiro; o mestre responde que ele não reage; o Caio rola
   //    a Percepção do lembrete da Marca (15 + o modificador dele contra a CD 15). O mestre e a Bia veem o teste.
@@ -173,21 +213,26 @@ test('C2: no mapa do mestre e na tela da Bia, o selo, a Marca, o Tentar sair, o 
   await caio.getByRole('button', { name: /Enter/ }).click()
   await mestre.getByRole('button', { name: /^Não reagir/ }).first().click()
   const lembrete = caio.locator('.bt-lembrete--marca').filter({ hasText: `Marcar ${MARINHEIRO_NOME}?` })
+  const antesDaMarca = await dadosNasDuasTelas(mestre, bia, false)
   await lembrete.getByRole('button', { name: /^Teste de Percepção/ }).click()
-  await nasDuasTelas(mestre, bia, 'marca', ['Marcado'])
+  await nasDuasTelas(mestre, bia, 'marca', ['Marcado'], antesDaMarca)
 
   // 3) Na vez do Grumete, o "Tentar sair" do Amarrado na tira da Bia: ela rola a Força (CD 5), e ele sai.
   await vezDe(mestre, GRUMETE)
   await bia.bringToFront()
+  const antesDoSair = await dadosNasDuasTelas(mestre, bia)
   await bia.getByRole('button', { name: /^Rolar Força/ }).first().click()
-  await nasDuasTelas(mestre, bia, 'sairDoSelo', ['Saiu'], { bia: 'C2-01-jogadora-tentar-sair-saiu-1280.png' })
+  await nasDuasTelas(mestre, bia, 'sairDoSelo', ['Saiu'], antesDoSair, { bia: 'C2-01-jogadora-tentar-sair-saiu-1280.png' })
 
   // 4) O mestre passa a vez do Grumete: o Preso testa no fim da vez (Força CD 30), e ele não sai.
+  const antesDoFim = await dadosNasDuasTelas(mestre, bia)
   await mestre.getByRole('complementary', { name: 'Mesa da batalha' }).getByRole('button', { name: 'Passar a vez' }).click()
-  await nasDuasTelas(mestre, bia, 'fimDaVez', ['Não saiu'])
+  await nasDuasTelas(mestre, bia, 'fimDaVez', ['Não saiu'], antesDoFim)
 
-  // 5) Rodada 2: o Lamaçal Fundo nasce com o Vincent e o Grumete dentro: os dois testes de Espírito numa mesa só.
+  // 5) Rodada 2: o Lamaçal Fundo nasce com o Vincent e o Grumete dentro: os dois testes de Espírito numa mesa só, e um
+  //    'dado' só (um efeito 'teste').
   await vezDe(mestre, CARCEREIRA)
+  const antesDaZona = await dadosNasDuasTelas(mestre, bia)
   await usar(mestre, CARCEREIRA, LAMACAL, [VINCENT_G, GRUMETE])
-  await nasDuasTelas(mestre, bia, 'zona', ['Não resistiu', 'Não resistiu'], { mestre: 'C2-02-mestre-zona-dois-testes-numa-mesa-1280.png' })
+  await nasDuasTelas(mestre, bia, 'zona', ['Não resistiu', 'Não resistiu'], antesDaZona, { mestre: 'C2-02-mestre-zona-dois-testes-numa-mesa-1280.png' })
 })

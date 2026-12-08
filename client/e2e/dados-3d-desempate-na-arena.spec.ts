@@ -4,13 +4,15 @@
 // números que os sólidos mostram parados (`data-leitura`) são os das marcas "d20 N" das duas cartas da faixa, a conta
 // tem o nome das duas cartas, e a caixa sai sozinha.
 // COMO PROVA: o d20 não é fixado (o desempate re-rola até sair diferente; um d20 fixo nunca desempata). A medida é a do
-// arremesso: nenhuma tarefa longa e o p95 do quadro (60 Hz, com a folga do vsync da E9).
+// arremesso: nenhuma tarefa longa e o p95 do quadro (60 Hz, com a folga do vsync da E9). O som 'dado' é contado pelas
+// fontes de áudio que começam a tocar (helpers/somDoDado.ts, como a task-sons-do-mestre): uma vez por desempate.
 // VERMELHO: com a PaginaArena sem o `DesempateDaArena` (a mesa tirada); a saída está em
 // tmp/dados-3d/vermelhos/C1-jornada.log.
 import { test, expect } from '@playwright/test'
 import { MARINHEIRO, VINCENT } from '../src/lib/treino/fichasDeTreino.testkit'
 import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
 import { TAREFA_LONGA_MS, medir } from './helpers/medirNaJornada'
+import { contarOsSons, dadosTocados, FOLGA_DO_SOM_MS } from './helpers/somDoDado'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -28,6 +30,7 @@ test('C1: o Começar com empate de Agilidade rola os d20 do desempate na mesa 3D
   test.setTimeout(240_000)
   page.setDefaultTimeout(15_000)
   page.setDefaultNavigationTimeout(180_000)
+  await contarOsSons(page)
   await abrirArenaDoLaboratorio(page, 'DADO3H', [VINCENT, MARINHEIRO])
   await page.getByRole('button', { name: `Pôr ${VINCENT_G} no Lado A` }).click()
   await page.getByRole('button', { name: 'Pôr Marinheiro no Lado B' }).click()
@@ -35,6 +38,7 @@ test('C1: o Começar com empate de Agilidade rola os d20 do desempate na mesa 3D
   const caixa = page.locator('.dados3d-rolagens--arena[data-visivel="1"]')
   await expect(caixa, 'antes do Começar, nenhuma caixa de desempate').toHaveCount(0)
 
+  const dadosAntes = await dadosTocados(page)
   await page.getByRole('button', { name: 'Começar o teste' }).click()
   await expect(palcoDaArena(page)).toBeVisible()
   await expect(caixa, 'o desempate da Arena deveria rolar numa caixa com a mesa 3D').toBeVisible({ timeout: ESPERA })
@@ -56,4 +60,7 @@ test('C1: o Começar com empate de Agilidade rola os d20 do desempate na mesa 3D
   await expect(caixa).toContainText('Desempate')
   if (PROVAS !== '') await page.screenshot({ path: `${PROVAS}/C1-01-arena-desempate-1280.png` })
   await expect(caixa, 'a caixa sai sozinha').toHaveCount(0, { timeout: ESPERA })
+  // Correções 2: o desempate toca o 'dado' UMA vez (os dois d20 numa mesa só), contado depois da folga de um som atrasado.
+  await page.waitForTimeout(FOLGA_DO_SOM_MS)
+  expect((await dadosTocados(page)) - dadosAntes, "o desempate toca o 'dado' uma vez").toBe(1)
 })

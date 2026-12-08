@@ -197,6 +197,8 @@ export interface JogadoraQueEntra {
   espera: number
   /** A tela dela tem toque (tablet): `hasTouch`, para o dedo de `helpers/dedoNaTela.ts`. Ausente = só mouse. */
   toque?: boolean
+  /** Roda na página dela antes do `goto` (o registro do som, `helpers/somDoDado.ts`). Ausente = nada. */
+  antesDeAbrir?: (page: Page) => Promise<void>
 }
 
 /** A jogadora abre o `player.html`, digita o código e o nome e entra; o socket dela fala com o mestre pela rede de mentira. */
@@ -223,6 +225,7 @@ export async function jogadoraEntra(browser: Browser, baseURL: string, rede: Red
       })
     },
   )
+  if (jogadora.antesDeAbrir !== undefined) await jogadora.antesDeAbrir(page)
   await page.goto('/player.html')
   const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
