@@ -31,7 +31,6 @@
     "task-jornada-companheiros-do-jogador.spec.ts › 3. viagem: Bruno vai para a Cripta pelo pino; para Ana ele passa a \"em outro lugar\", para Carla a \"aqui\"",
     "task-jornada-companheiros-do-jogador.spec.ts › 5. nada vaza: depois da viagem de Bruno, nem a tela de Ana nem os frames que ela recebeu têm o nome da Cripta",
     "task-jornada-cor-do-token.spec.ts › o mestre dá uma cor a cada ficha no painel e as duas aparecem com cores diferentes ao mesmo tempo",
-    "task-jornada-dado-na-sala.spec.ts › 1. controle: Ana e Bruno entram, recebem fichas e cada um vê a própria ficha no painel",
     "task-jornada-diario-de-viagens.spec.ts › 1. controle: Ana e Bruno viajam à Cripta pelo pino com \"Deixar ir\", a linha do Grupo diz a Cripta e a ficha de Ana é achada na casa dela",
     "task-jornada-diario-de-viagens.spec.ts › 2. uma viagem aprovada vira UMA linha \"HH:MM Ana: Salão → Cripta\" no diário do mestre, com Desfazer; o jogador não vê diário nenhum",
     "task-jornada-diario-de-viagens.spec.ts › 3. a viagem mais nova fica em cima: Ana viaja, depois Bruno; a linha de Bruno vem primeiro e as duas têm Desfazer",

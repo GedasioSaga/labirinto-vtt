@@ -66,7 +66,7 @@
     "e2e/task-jornada-lista-de-objetos.spec.ts": "3922cdfad561d8f1f1347d4775d617e5c7cb7817fef8aec1b99aa30d4098a999",
     "e2e/task-jornada-ficha-anda-suave-no-jogador.spec.ts": "d5da1ad672a210c6479006411a5e10dcc2d93f91eeea3c5842539438dd292d79",
     "e2e/task-jornada-barra-de-vida.spec.ts": "9a88ea8d4d1b28a479afcfcc28e6550eb3603f60e1058cac0b09538aad825c1c",
-    "e2e/task-jornada-dado-na-sala.spec.ts": "6f0d272540cb054e2d3d35c6f1847bb6c9e3f55f2732f5b4e52977d72f42535c",
+    "e2e/task-jornada-dado-na-sala.spec.ts": "0e0840c2c7416b4d809d43c47627bbd301542e9bc661670ab5bfce6e47cf762e",
     "e2e/task-jornada-exportar-png.spec.ts": "9ab336c661a9b34665c193c465e3f0b89d32a11a19aae2ec422af0fed71773c6",
     "e2e/task-jornada-condicao-na-ficha.spec.ts": "893b588c9925f426e5b754d5b769829160ccd44fdb1f67e4c4a854ad66009ae6",
     "e2e/task-jornada-agrupar-objetos.spec.ts": "e901041817ce84065d1cc2ef263d153b615c5cecb34dc64ca5571a665c811bd2",

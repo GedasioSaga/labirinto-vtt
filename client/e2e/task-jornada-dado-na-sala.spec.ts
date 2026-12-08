@@ -20,8 +20,8 @@
 //   - `src/components/RoomPanel.tsx:200` — a aba Jogo do mestre ("Sala") não
 //     tem painel de dados, e nenhum componente do app se chama "Dados".
 //
-// COMO ESTE ARQUIVO PROVA, sem mentir (mesmo preparo de
-// task-jornada-viagem-do-jogador.spec.ts e task-jornada-painel-do-grupo.spec.ts):
+// COMO ESTE ARQUIVO PROVA, sem mentir (desde 07/12/2026 o preparo é o da LAN de
+// mentira, helpers/lanDeMentira.ts, o mesmo das outras jornadas da LAN):
 //   TRÊS TELAS DE VERDADE. O mestre é o app inteiro (modo Tauri) numa página;
 //   cada jogador é o `player.html` inteiro no próprio contexto de navegador.
 //   Só o TRANSPORTE Rust é falsificado: o que o jogador manda pelo WebSocket
@@ -58,11 +58,12 @@
 // CONTROLE POSITIVO (verde hoje): teste 1. Ana e Bruno entram, recebem fichas,
 // e cada um vê a própria ficha no painel dele. Sem ele, o vermelho dos testes
 // 2 a 6 poderia ser a infraestrutura quebrada.
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
+import { test, expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 
 // Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
 test.use({ trace: 'off', video: 'off' })
@@ -151,200 +152,21 @@ function discoDaAventura(): Record<string, string> {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// O mestre: app em modo Tauri, disco de mentira e transporte de mentira
+// O mestre e os jogadores: o preparo da LAN de mentira (helpers/lanDeMentira.ts)
 // ───────────────────────────────────────────────────────────────────────────
+//
+// C4 da fila dos dados 3D (07/12/2026): esta jornada tinha um Tauri de mentira
+// próprio e os rótulos de 24/09 ("Abrir sala", "Código da sala"). O commit
+// cd305cdcb (12/11) trocou os rótulos por "Abrir mesa online" e "Código da mesa
+// online" e os 6 casos passaram a cair no preparo, antes de qualquer dado. O
+// preparo agora é o mesmo das outras jornadas da LAN: o mesmo transporte de
+// mentira (só o Rust é falsificado), a mesma aventura aberta pelo menu e os
+// mesmos cliques. O que cada caso prova do dado não mudou.
 
-type EventoTauri = { event: string; id: number; payload: unknown }
-type HandlerTauri = (evento: EventoTauri) => void
-type JanelaDoMestre = {
-  isTauri: boolean
-  __emitTauri: (event: string, payload: unknown) => void
-  __labParaJogador: (clientId: string, texto: string) => void
-  __TAURI_INTERNALS__: {
-    metadata: { currentWindow: { label: string }; currentWebview: { windowLabel: string; label: string } }
-    invoke: (cmd: string, args?: unknown, options?: { headers?: Record<string, string> }) => Promise<unknown>
-    transformCallback: (cb: HandlerTauri) => number
-    convertFileSrc: (filePath: string) => string
-  }
-}
+test.afterEach(fecharAsJogadoras)
 
-/** O "Rust" de mentira: liga o WebSocket de cada jogador ao `net:*` do mestre, nos dois sentidos. */
-interface Rede {
-  mestre: Page
-  sockets: Map<string, WebSocketRoute>
-  /** Mensagens do jogador entregues ao mestre uma de cada vez, na ordem em que chegaram. */
-  fila: Promise<void>
-}
-
-async function mestreAbreAventura(mestre: Page): Promise<Rede> {
-  const rede: Rede = { mestre, sockets: new Map(), fila: Promise.resolve() }
-  await mestre.exposeFunction('__labParaJogador', (clientId: string, texto: string) => {
-    rede.sockets.get(clientId)?.send(texto)
-  })
-  await mestre.addInitScript(
-    ({ arquivos, codigo }: { arquivos: Record<string, string>; codigo: string }) => {
-      const alvo = window as unknown as JanelaDoMestre
-      const textos: Record<string, string> = { ...arquivos }
-      const pastas = new Set<string>()
-      const semBarraFinal = (p: string): string => p.replace(/[/]+$/, '')
-      const todos = (): string[] => Object.keys(textos).concat(Array.from(pastas))
-      const existe = (caminho: string): boolean => {
-        const c = semBarraFinal(caminho)
-        return todos().some((p) => p === c || p.indexOf(`${c}/`) === 0)
-      }
-      const callbacks = new Map<number, HandlerTauri>()
-      const ouvintes = new Map<number, { event: string; handler: HandlerTauri }>()
-      let proximoId = 1
-      alvo.isTauri = true
-      alvo.__emitTauri = (event, payload) => {
-        for (const [id, ouvinte] of ouvintes) if (ouvinte.event === event) ouvinte.handler({ event, id, payload })
-      }
-      alvo.__TAURI_INTERNALS__ = {
-        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
-        convertFileSrc: (caminho: string) => String(caminho),
-        transformCallback: (cb: HandlerTauri) => {
-          const id = proximoId
-          proximoId += 1
-          callbacks.set(id, cb)
-          return id
-        },
-        invoke: async (cmd, args, options) => {
-          const a = (args ?? {}) as Record<string, unknown>
-          switch (cmd) {
-            case 'net_start_room':
-              return { code: codigo, urls: ['http://192.168.0.7:1420/player.html'], qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
-            case 'net_send':
-              alvo.__labParaJogador(String(a.clientId), JSON.stringify(a.msg))
-              return null
-            case 'net_kick':
-            case 'net_stop_room':
-              return null
-            case 'plugin:event|listen': {
-              const id = Number(a.handler)
-              const cb = callbacks.get(id)
-              if (cb) ouvintes.set(id, { event: String(a.event), handler: cb })
-              return id
-            }
-            case 'plugin:event|unlisten':
-              ouvintes.delete(Number(a.eventId))
-              return null
-            case 'plugin:path|resolve_directory':
-              return 'C:/appdata'
-            case 'plugin:path|join':
-              return (a.paths as string[]).join('/')
-            case 'plugin:path|dirname': {
-              const p = String(a.path)
-              return p.slice(0, Math.max(0, p.lastIndexOf('/')))
-            }
-            case 'plugin:fs|exists':
-              return existe(String(a.path))
-            case 'plugin:fs|mkdir':
-              pastas.add(semBarraFinal(String(a.path)))
-              return null
-            case 'plugin:fs|write_text_file':
-              textos[decodeURIComponent(options?.headers?.path ?? '')] = new TextDecoder().decode(args as Uint8Array)
-              return null
-            case 'plugin:fs|read_text_file': {
-              const caminho = String(a.path)
-              if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
-              return Array.from(new TextEncoder().encode(textos[caminho]))
-            }
-            case 'plugin:fs|rename': {
-              const de = String(a.oldPath)
-              if (de in textos) {
-                textos[String(a.newPath)] = textos[de]
-                delete textos[de]
-              }
-              return null
-            }
-            case 'plugin:fs|read_dir': {
-              const prefixo = `${semBarraFinal(String(a.path))}/`
-              const filhos = new Map<string, boolean>()
-              for (const p of todos()) {
-                if (p.indexOf(prefixo) !== 0) continue
-                const resto = p.slice(prefixo.length)
-                if (resto.length === 0) continue
-                const corte = resto.indexOf('/')
-                const nome = corte === -1 ? resto : resto.slice(0, corte)
-                filhos.set(nome, (filhos.get(nome) ?? false) || corte !== -1 || pastas.has(p))
-              }
-              return Array.from(filhos.entries()).map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }))
-            }
-            default:
-              return null
-          }
-        },
-      }
-    },
-    { arquivos: discoDaAventura(), codigo: CODIGO },
-  )
-
-  await mestre.goto('/')
-  await mestre.getByRole('button', { name: /Carregar Mapa existente/ }).click()
-  await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
-  await mestre.waitForSelector('canvas')
-
-  await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
-  await expect(mestre.getByText(CODIGO).first()).toBeVisible()
-  return rede
-}
-
-/** Aba Jogo, card do jogador, "Atribuir <token>" — o clique de um toque que o painel oferece. */
-async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string): Promise<void> {
-  await abrirAbaJogo(mestre)
-  const painel = mestre.locator('#lb-rail-panel-room')
-  const card = painel.locator('.lb-field').filter({ hasText: `${jogador} —` })
-  await card.getByRole('button', { name: `Atribuir ${nomeDoToken}` }).click()
-  await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// O jogador: player.html inteiro, no próprio navegador
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Contextos de jogador abertos pelo teste que está rodando. O `page` do mestre
- * o Playwright fecha sozinho; estes não — e cada tela de jogador viva desenha
- * Pixi e pesa no teste seguinte.
- */
-const contextosDeJogador: BrowserContext[] = []
-
-test.afterEach(async () => {
-  await Promise.all(contextosDeJogador.splice(0).map((contexto) => contexto.close()))
-})
-
-async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clientId: string, nome: string): Promise<Page> {
-  const contexto = await browser.newContext({ baseURL, viewport: TELA })
-  contextosDeJogador.push(contexto)
-  const page = await contexto.newPage()
-  await page.routeWebSocket(
-    (url) => url.pathname === '/ws',
-    (ws) => {
-      rede.sockets.set(clientId, ws)
-      ws.onMessage((bruto) => {
-        const texto = typeof bruto === 'string' ? bruto : bruto.toString('utf8')
-        rede.fila = rede.fila
-          .then(() =>
-            rede.mestre.evaluate(
-              ({ c, t }) => (window as unknown as JanelaDoMestre).__emitTauri('net:message', { clientId: c, msg: JSON.parse(t) as unknown }),
-              { c: clientId, t: texto },
-            ),
-          )
-          .catch(() => undefined)
-      })
-    },
-  )
-  await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
-  await codigo.click()
-  await codigo.pressSequentially(CODIGO, { delay: 20 })
-  const campoNome = page.getByLabel('Seu nome')
-  await campoNome.click()
-  await campoNome.pressSequentially(nome, { delay: 20 })
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
-  return page
+async function jogadorEntra(browser: Browser, baseURL: string, rede: RedeDeMentira, clientId: string, nome: string): Promise<Page> {
+  return jogadoraEntra(browser, baseURL, rede, { clientId, nome, viewport: TELA, espera: 10_000 })
 }
 
 /** O jogador abre o "Painel" dele e vê a própria ficha: prova de que o mapa chegou com o token dele. */
@@ -363,7 +185,7 @@ interface Mesa {
 
 /** Mestre abre a aventura e a sala; os jogadores pedidos entram e recebem a ficha de cada um. */
 async function mesaMontada(browser: Browser, mestre: Page, baseURL: string, quem: 'so-ana' | 'ana-e-bruno'): Promise<Mesa> {
-  const rede = await mestreAbreAventura(mestre)
+  const rede = await mestreAbreAMesa(mestre, { arquivos: discoDaAventura(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
   const ana = await jogadorEntra(browser, baseURL, rede, 'c1', J1)
   const bruno = quem === 'ana-e-bruno' ? await jogadorEntra(browser, baseURL, rede, 'c2', J2) : null
   await mestreAtribui(mestre, J1, TOKEN_J1)
@@ -518,11 +340,14 @@ function emComum(listas: number[][]): number[] {
 test('1. controle: Ana e Bruno entram, recebem fichas e cada um vê a própria ficha no painel', async ({ browser, page, baseURL }) => {
   test.setTimeout(120_000)
   const mesa = await mesaMontada(browser, page, baseURL ?? '', 'ana-e-bruno')
-  // A aba Jogo do mestre lista os dois, cada um com a ficha dele.
+  // O Grupo do mestre lista os dois, cada um com a ficha dele. Desde que o card do jogador recolhe (só o último aberto
+  // mostra o "Remover <ficha>"), a ficha de cada um se lê na linha do card, embaixo do nome (C4, 07/12/2026).
   await abrirAbaJogo(mesa.mestre)
   const painelJogo = mesa.mestre.locator('#lb-rail-panel-room')
-  await expect(painelJogo.getByRole('button', { name: `Remover ${TOKEN_J1}` })).toBeVisible()
-  await expect(painelJogo.getByRole('button', { name: `Remover ${TOKEN_J2}` })).toBeVisible()
+  for (const [jogador, ficha] of [[J1, TOKEN_J1], [J2, TOKEN_J2]] as const) {
+    const card = painelJogo.locator('.lb-field').filter({ hasText: `${jogador} —` })
+    await expect(card.getByText(ficha, { exact: true }).first(), `o Grupo deveria mostrar ${ficha} no card de ${jogador}`).toBeVisible()
+  }
 })
 
 test('2. o painel "Dados" oferece d4 a d20, quantidade e modificador no mestre e no jogador; só o mestre rola escondido', async ({ browser, page, baseURL }) => {
