@@ -2035,10 +2035,11 @@ export function resolverAlvo(golpe: GolpeDaBatalha, tokenId: string, saida: Said
 /**
  * R3 (lote de 01/11): o alvo passa sem tomar dano, rolado ou não. Saída
  * "esquiva" com `danoFinal` 0, para nada adiante (selo, marca, contra) ler um
- * acerto. Já resolvido: o MESMO golpe.
+ * acerto. Já resolvido: o MESMO golpe. A marca `semDanoNaMesa` tira o
+ * "Esquivar" e o "Ao esquivar": a mesa decidiu, o alvo não esquivou (08/12/2026).
  */
 export function passarSemDano(golpe: GolpeDaBatalha, tokenId: string): GolpeDaBatalha {
-  return comAlvo(golpe, tokenId, (alvo) => (alvo.danoFinal !== undefined ? null : { ...alvo, saida: 'esquiva', danoFinal: 0, semDano: true }))
+  return comAlvo(golpe, tokenId, (alvo) => (alvo.danoFinal !== undefined ? null : { ...alvo, saida: 'esquiva', danoFinal: 0, semDano: true, semDanoNaMesa: true }))
 }
 
 /** O golpe ainda tem alvo esperando? */

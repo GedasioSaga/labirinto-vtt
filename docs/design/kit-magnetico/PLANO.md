@@ -348,3 +348,51 @@ Testes (`client/src/stores/batalhaFabrica.esquivaResistida.test.ts`, fichas e t�
 
 Ficou de fora, para o dono decidir: o "Sem dano" do mestre (`passarSemDano`, `lib/batalha/golpe.ts`) também marca a
 saída 'esquiva' com `semDano`, e por isso ainda conta como esquiva. A decisão de hoje fala só do teste ao usar.
+(Decidido em 08/12: ver 14.1. A frase "ainda conta" valia para `esquivouDeVerdade`, não para o que a store fazia.)
+
+### 14.1 O "Sem dano" da mesa também não é esquivar (decisão do dono, 08/12/2026)
+
+A pergunta: "Quando o mestre aperta 'Sem dano' num golpe, o motor hoje conta isso como esquiva do alvo [...] Deve
+continuar contando?" O dono respondeu: "Não conta como esquiva (Recomendado)". O "Sem dano" é decisão da mesa, não um
+desvio do alvo. Fica igual ao resistir: sem dano, sem acumulador e sem gatilho.
+
+O que o código fazia antes: a store já não contava. O `passarSemDanoNaCena` (`stores/batalha/golpe.ts`) grava só o golpe
+resolvido e a linha "passou sem dano", sem chamar o `rastrear`. Por isso o "Esquivar" não subia e o "Ao esquivar" não
+disparava. Mas o `esquivouDeVerdade` dava `true` para esse alvo. Bastaria alguém passar o "Sem dano" pelo `rastrear` (por
+exemplo, para anotar o último ataque de quem bateu) e a esquiva voltaria a contar sem ninguém ver.
+
+O que mudou:
+- `lib/batalha/golpe.ts`: o `passarSemDano` grava a marca `semDanoNaMesa: true`. O resto fica igual: a saída 'esquiva',
+  `danoFinal` 0 e `semDano`.
+- `lib/batalha/combate.ts`: o campo opcional `semDanoNaMesa` no `AlvoDoGolpe`.
+- `lib/batalha/rastro.ts`: o `esquivouDeVerdade` exclui também a marca nova.
+
+Decisões do Claude:
+- Uma marca nova, e não a `resistiuNoUso` estendida. Os sentidos são outros: a `resistiuNoUso` diz que o alvo passou no
+  teste da técnica, e a nova diz que a mesa decidiu. O nome é "NaMesa", e não "DoMestre", porque o botão "Passar sem
+  tomar dano" também está na caixa de reação (`CaixaDeReacao.tsx`), com o mesmo pedido `semDano`.
+- Uma marca por causa, e não o `esquivouDeVerdade` lendo o `semDano`. Hoje só o "Sem dano" e a disputa ao usar gravam o
+  `semDano`. Uma terceira origem que grave o `semDano` não para de contar esquiva sem que alguém decida isso.
+- Nenhuma saída nova (o `lerSaida` da 0.6.28 recusaria), nada no fio e nenhuma versão subiu. O diff do guarda
+  (`lutaAutomatica.igual.test.ts`) contra `9c8a599fa` saiu vazio, e o teste dele ficou verde.
+
+O que cada um vê com o "Sem dano" (conferido no código, antes e depois, e nada muda):
+- O registro: a linha "Fulano passou sem dano", e a linha do golpe diz "passou sem dano". O `textoDoAlvo` lê o `semDano`
+  antes da saída. O teste confere que nenhuma linha diz "esquivou".
+- O mapa: o "ESQUIVOU" grande só sai do efeito 'dano', e o `passarSemDanoNaCena` não grava efeito nenhum.
+- A vista do jogador: o fio leva a saída 'esquiva' do alvo nos golpes pendentes (`golpesParaJogador`), mas nenhuma tela do
+  jogador escreve essa saída. Ele lê as mesmas linhas do registro.
+- O placar da Arena conta o golpe resolvido com 0 e não escreve "esquivou". O resumo da luta (`lutaAutomatica.ts`,
+  `lutaDoLobby.ts`) não conta esquivas. O robô e o balanceador não apertam "Sem dano" (`coberturaDoRobo`: `semDano`
+  pulado, decisão da mesa).
+- A volta do Devolve ("só se desviar", `golpeDaVolta.desviou`) mora só na reação com técnica, e o "Sem dano" não passa
+  por ela.
+
+Testes (no mesmo `batalhaFabrica.esquivaResistida.test.ts`, fichas e golpe inventados):
+3. O alvo do `passarSemDano` não esquivou de verdade, e o da `resolverAlvo(..., 'esquiva')`, sim. Vermelho antes do
+   código: `['esquiva', 0, true, true]` no lugar de `[..., false]` (`tmp/esquiva-resistida/vermelhos/semdano-antes-do-codigo.log`).
+4. Pela store: o d20 20 liberava a Esquiva e o mestre aperta "Sem dano". O "Esquivar" fica 0, o "Ao esquivar" não
+   dispara, não vem o Fortalecido e o registro não diz "esquivou". Esse teste já passava antes do código, porque a store
+   não rastreia o "Sem dano". O vermelho veio da mutação que passava o "Sem dano" pelo `rastrear`: reflexo 1
+   (`vermelhos/semdano-mutacao-sem-dano-rastreado.log`). Com a marca, a mesma mutação ficou verde
+   (`vermelhos/semdano-mutacao-com-a-marca.log`), e a mutação saiu do código.

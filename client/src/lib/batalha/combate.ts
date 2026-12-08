@@ -795,6 +795,12 @@ export interface AlvoDoGolpe {
    * "Esquivar" e o gatilho "Ao esquivar de um golpe" não contam (`esquivouDeVerdade`).
    */
   resistiuNoUso?: true
+  /**
+   * O "Sem dano" da mesa não é esquivar (decisão do dono, 08/12/2026): quem decidiu que o golpe não pegou foi a mesa
+   * (`passarSemDano`), não o alvo. A saída segue "esquiva" com `danoFinal` 0 e `semDano`, mas o acumulador "Esquivar" e
+   * o gatilho "Ao esquivar de um golpe" não contam (`esquivouDeVerdade`).
+   */
+  semDanoNaMesa?: true
   /** R6 (lote de 01/11): a forma ligada do alvo tirou este tanto por cento do dano (Resiliente: 20). S4: com a Determinação, o total das duas. */
   reducao?: number
   /** S4: quem tirou ("Resiliente", "Determinação", "Resiliente e Determinação"); ausente = a forma, como antes. */

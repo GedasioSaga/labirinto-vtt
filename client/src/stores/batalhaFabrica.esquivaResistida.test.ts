@@ -3,13 +3,16 @@
  * Resistir não é esquivar (decisão do dono, 07/12/2026): quando o alvo passa no teste da técnica com disputa ao usar
  * ("não pegou: nada acontece"), o motor segue sem dano, sem selo e sem reação, mas isso não conta como esquiva. O
  * acumulador "Esquivar" e o gatilho "Ao esquivar de um golpe" só valem numa esquiva de verdade (a reação que deu Esquiva).
+ * O "Sem dano" do mestre também não é esquivar (decisão do dono, 08/12/2026).
  * Fichas, técnicas e o acumulador inventados; o d20 fixo.
  */
 import { describe, expect, it } from 'vitest'
 import { nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
-import type { PedidoDeAcao } from '../lib/batalha/combate'
+import type { AlvoDoGolpe, GolpeDaBatalha, PedidoDeAcao } from '../lib/batalha/combate'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
+import { passarSemDano, resolverAlvo } from '../lib/batalha/golpe'
 import type { VezEsperada } from '../lib/batalha/ponte'
+import { esquivouDeVerdade } from '../lib/batalha/rastro'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
 import { comAs, comDano, passivaComGatilho, SISTEMA_DO_LABORATORIO, tecnica } from '../lib/laboratorio/personas.testkit'
@@ -136,5 +139,48 @@ describe('resistir ao teste da técnica não é esquivar', () => {
     if ((cena(loja).turnos.golpes ?? []).some((esperando) => esperando.id === golpe.id)) expect(loja.getState().reagir(CENA, MESTRE, { tipo: 'escolher', golpeId: golpe.id, tokenId: tokenDe(loja, ALVO), saida: 'esquiva' })).toBe(true)
     expect(hpDoAlvo()).toBe(HP_DO_ALVO)
     expect(marcasDaEsquiva(loja)).toEqual({ reflexo: 1, linhaDoGatilho: true, fortalecido: true })
+  })
+})
+
+/**
+ * O "Sem dano" do mestre não é esquivar (decisão do dono, 08/12/2026): o mestre decide que o golpe não pegou. O alvo
+ * passa sem dano, como antes, mas não sobe o "Esquivar", não dispara o "Ao esquivar" e o registro não diz "esquivou".
+ */
+describe('o "Sem dano" do mestre não é esquivar', () => {
+  it('o alvo que passou sem dano não esquivou de verdade; o que escolheu a Esquiva, sim', () => {
+    const alvo = { tokenId: 'tk_alvo_inventado', personagemId: 'per_alvo_inventado', dano: DANO, podeReagir: true }
+    const golpe: GolpeDaBatalha = {
+      id: 'golpe_inventado',
+      linhaId: 'linha_inventada',
+      cartaId: 'carta_inventada',
+      rodada: 1,
+      atacanteTokenId: 'tk_puxador_inventado',
+      atacantePersonagemId: 'per_puxador_inventado',
+      autor: MESTRE,
+      nome: 'Soco Inventado',
+      surpresa: false,
+      overload: false,
+      perfurante: false,
+      alvos: [alvo],
+    }
+    const resolvidoPor = (novo: GolpeDaBatalha): AlvoDoGolpe => {
+      const achado = novo.alvos[0]
+      if (achado === undefined) throw new Error('o golpe perdeu o alvo')
+      return achado
+    }
+    const semDano = resolvidoPor(passarSemDano(golpe, alvo.tokenId))
+    expect([semDano.saida, semDano.danoFinal, semDano.semDano, esquivouDeVerdade(semDano)]).toEqual(['esquiva', 0, true, false])
+    expect(esquivouDeVerdade(resolvidoPor(resolverAlvo(golpe, alvo.tokenId, 'esquiva')))).toBe(true)
+  })
+
+  it('depois do d20 que liberava a Esquiva: o alvo passa sem dano, sem o "Esquivar", sem o "Ao esquivar" e sem "esquivou" no registro', () => {
+    const { loja, idDe, hpDoAlvo } = batalha(D20_QUE_ESQUIVA)
+    expect(loja.getState().agir(CENA, MESTRE, vezDoPuxador(loja), pedidoEm(loja, idDe('Soco Inventado'), DANO))).toBe(true)
+    const golpe = cena(loja).turnos.golpes?.[0]
+    if (golpe === undefined) throw new Error('o golpe não esperou a reação do alvo')
+    expect(loja.getState().reagir(CENA, MESTRE, { tipo: 'rolar', golpeId: golpe.id, tokenId: tokenDe(loja, ALVO), modificador: 0 })).toBe(true)
+    expect(loja.getState().reagir(CENA, MESTRE, { tipo: 'semDano', golpeId: golpe.id, tokenId: tokenDe(loja, ALVO) })).toBe(true)
+    expect([temLinhaCom(loja, 'passou sem dano'), temLinhaCom(loja, 'esquivou'), hpDoAlvo()]).toEqual([true, false, HP_DO_ALVO])
+    expect(marcasDaEsquiva(loja)).toEqual({ reflexo: 0, linhaDoGatilho: false, fortalecido: false })
   })
 })
