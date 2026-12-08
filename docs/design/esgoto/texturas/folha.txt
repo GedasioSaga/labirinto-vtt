@@ -1,0 +1,13 @@
+folha: C:\dev\labirinto\docs\design\esgoto\texturas\folha.png
+mapa lido do arquivo:
+lago-pantano: cor #5d6b45, corPronta pantano
+lago-esgoto: cor #3b4c3c, corPronta esgoto
+balde-lajotas: lajotas-do-esgoto
+balde-galeria-sala: galeria-redonda
+balde-galeria-tunel: galeria-redonda
+balde-tijolo: tijolo-de-esgoto
+balde-lajotas-baixo: lajotas-do-esgoto
+pincel-0: lajotas-do-esgoto
+pincel-1: lajotas-do-esgoto
+pincel-2: lajotas-do-esgoto
+erros da página: nenhum
