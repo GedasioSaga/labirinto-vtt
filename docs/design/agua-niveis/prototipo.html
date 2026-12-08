@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Água: nível, cachoeira, canal e água parada</title>
+<!--
+  Protótipo do pedido de 08/12/2026 (nível Alta/Baixa, cachoeira no abismo, canal de pedra, cisterna e lago parados).
+  Nada aqui mexe no app. Um arquivo só, sem dependência: WebGL2 num canvas fora da tela, copiado para cada quadro.
+  A água usa a mesma conta do app (client/src/pixi/aguaDoMapa.ts): o mesmo ruído de 4 canais 256 x 256, a correnteza
+  do rio em dois tempos, o raso/base/fundo e o grão do papel. As cores vêm de client/src/lib/agua/dados.ts (rio #4b87a8,
+  esgoto #3f5539), do abismo (client/src/pixi/drawAbismo.ts), das lajotas do esgoto
+  (client/src/texturas/chaos/lajotasDoEsgoto.ts), da laje da ponte e da cisterna (client/src/texturas/meioTermo/moveis/).
+-->
+<style>
+  :root {
+    --ink: #121214;
+    --stone: #1a1a1e;
+    --raised: #232328;
+    --hover: #2c2c33;
+    --sunken: #141417;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #eceae4;
+    --dim: #a2a09a;
+    --faint: #858480;
+    --brass: #e0a44a;
+    --brass-bright: #f3ba66;
+    --brass-soft: rgba(224, 164, 74, 0.14);
+    --f-display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, 'Times New Roman', serif;
+    --f-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    --f-num: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Small', 'Segoe UI', system-ui, sans-serif;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px;
+    --r-s: 6px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --troca: 1200ms;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--ink); color: var(--text); font: 13.5px/1.45 var(--f-sans); }
+  h1, h2, h3, p { margin: 0; }
+
+  .pagina { max-width: 1320px; margin: 0 auto; padding: var(--s5) var(--s5) var(--s6); display: flex; flex-direction: column; gap: var(--s5); }
+
+  .topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4); align-items: end; }
+  .topo h1 { font: 400 27px/1.15 var(--f-display); letter-spacing: 0.005em; margin-bottom: var(--s2); }
+  .topo p { color: var(--dim); max-width: 68ch; }
+  .topo strong { color: var(--text); font-weight: 600; }
+  .geral { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
+  .geral .nota { text-align: right; max-width: 32ch; }
+
+  .parte { background: var(--stone); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); padding: var(--s4); display: grid; gap: var(--s4); }
+  .parte.com-lado { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+  .par.desigual { grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.5fr); }
+  .cartao { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+
+  .titulo { display: flex; align-items: center; gap: 10px; }
+  .titulo h2 { font: 400 20px/1.2 var(--f-display); }
+  .num {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center;
+    background: #3a3631; color: var(--text); font: 600 13px/1 var(--f-num); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .legenda { color: var(--dim); max-width: 62ch; }
+  .legenda b { color: var(--text); font-weight: 600; }
+  .lado { display: flex; flex-direction: column; gap: var(--s3); }
+  .lado .bloco + .bloco { border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s1); }
+  .bloco { display: flex; flex-direction: column; gap: var(--s3); }
+
+  /* O quadro do mapa: o canvas e o que vai por cima, na mesma escala (porcentagem do mundo). */
+  .quadro { position: relative; border-radius: var(--r-s); overflow: hidden; background: #111; box-shadow: 0 0 0 1px var(--line); }
+  .quadro canvas { display: block; width: 100%; height: 100%; }
+  .quadro[data-mundo="760x440"] { aspect-ratio: 760 / 440; }
+  .quadro[data-mundo="420x440"] { aspect-ratio: 420 / 440; }
+  .quadro[data-mundo="800x400"] { aspect-ratio: 800 / 400; }
+  .quadro[data-mundo="260x260"] { aspect-ratio: 260 / 260; }
+  .quadro[data-mundo="600x300"] { aspect-ratio: 600 / 300; }
+  .rotulo {
+    position: absolute; pointer-events: none; font: 600 12px/1 var(--f-sans); color: var(--text);
+    background: rgba(18, 18, 20, 0.78); padding: 6px 9px; border-radius: 999px; box-shadow: 0 0 0 1px var(--line-strong); white-space: nowrap;
+  }
+  .rotulo.canto { left: 10px; top: 10px; }
+  .estado-quadro {
+    position: absolute; inset: 0; display: grid; place-items: center; background: #111; color: var(--dim);
+    font: 13.5px/1.4 var(--f-sans); text-align: center; padding: var(--s4);
+  }
+  .estado-quadro b { display: block; color: var(--text); font: 400 18px/1.2 var(--f-display); margin-bottom: var(--s1); }
+  .estado-quadro[hidden] { display: none; }
+
+  /* A marca "debaixo d'água" em cima da ponte: aparece com o nível (opacidade e um nada de subida). */
+  .marca-ponte {
+    position: absolute; transform: translate(-50%, -100%) translateY(4px); opacity: 0; pointer-events: none;
+    font: 600 12px/1.2 var(--f-sans); color: #f6e2bd; background: rgba(28, 22, 14, 0.86); padding: 6px 10px; border-radius: var(--r-s);
+    box-shadow: 0 0 0 1px rgba(224, 164, 74, 0.5); white-space: nowrap;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  }
+  .marca-ponte.visivel { opacity: 1; transform: translate(-50%, -100%); transition-duration: 220ms; }
+
+  /* A válvula: um botão de verdade em cima do mapa (Tab chega nela; Enter e Espaço giram). */
+  .cano { position: absolute; pointer-events: none; }
+  .valvula {
+    position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; background: transparent; cursor: pointer;
+    border-radius: 12px; display: block; transition: transform 140ms var(--ease-out);
+  }
+  .valvula svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .valvula:active { transform: translate(-50%, -50%) scale(0.97); }
+  .valvula:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .valvula:hover { box-shadow: 0 0 0 2px rgba(224, 164, 74, 0.55); }
+  }
+  .valvula .roda { transform-box: fill-box; transform-origin: center; transition: transform var(--troca) var(--ease-in-out); }
+  .dica-valvula {
+    position: absolute; transform: translate(0, -50%); pointer-events: none; display: inline-flex; align-items: center; gap: 6px;
+    font: 600 12px/1 var(--f-sans); color: var(--text); background: rgba(18, 18, 20, 0.8); padding: 5px 9px 5px 5px; border-radius: 999px;
+    box-shadow: 0 0 0 1px var(--line-strong); white-space: nowrap;
+  }
+  .dica-valvula .num { width: 20px; height: 20px; font-size: 11.5px; }
+
+  /* Controles (a mesma linguagem do protótipo da Água aprovado). */
+  .segmentos { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sunken); border-radius: var(--r-s); padding: 3px; gap: 3px; }
+  .segmentos input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .segmentos label {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+    min-height: 44px; padding: 0 12px; border-radius: 4px; color: var(--dim); cursor: pointer; user-select: none;
+    transition: transform 140ms var(--ease-out);
+  }
+  .segmentos.grande label { min-height: 60px; font: 600 17px/1 var(--f-sans); padding: 0 14px; }
+  .segmentos label:active { transform: scale(0.97); }
+  .segmentos input:checked + label { background: var(--brass-soft); color: var(--brass-bright); box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.38); }
+  .segmentos input:focus-visible + label { outline: 2px solid var(--brass); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .segmentos input:not(:checked) + label:hover { background: var(--hover); color: var(--text); }
+  }
+  .nivel-icone { width: 22px; height: 18px; flex: 0 0 auto; }
+  .rotulo-nivel { display: inline-flex; align-items: center; gap: 10px; }
+  kbd { font: 500 11px/1 var(--f-num); color: var(--faint); border: 1px solid var(--line-strong); border-radius: 3px; padding: 2px 4px; }
+  .segmentos input:checked + label kbd { color: var(--brass); border-color: rgba(224, 164, 74, 0.4); }
+
+  .aviso {
+    display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; font-size: 12.5px; color: var(--dim);
+    background: var(--sunken); border-radius: var(--r-s); padding: 8px 10px; box-shadow: inset 0 0 0 1px var(--line);
+    transition: color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  }
+  .aviso svg { width: 18px; height: 18px; margin-top: 1px; color: var(--faint); transition: color 200ms ease; }
+  .aviso.ativo { color: #f6e2bd; background: rgba(224, 164, 74, 0.1); box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.42); }
+  .aviso.ativo svg { color: var(--brass-bright); }
+  .status { font-size: 12.5px; color: var(--dim); min-height: 1.45em; }
+  .status b { color: var(--text); font-weight: 600; }
+
+  .ajuste { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 2px; }
+  .ajuste label { color: var(--text); font-weight: 600; }
+  .ajuste output { font: 500 15px/1 var(--f-num); color: var(--brass-bright); font-variant-numeric: tabular-nums; }
+  .ajuste input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--brass); margin: 6px 0 2px; height: 22px; cursor: pointer; }
+  .ajuste input[type=range]:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 4px; }
+  .ajuste .ajuda { grid-column: 1 / -1; font-size: 12.5px; color: var(--dim); }
+
+  .marcar { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; cursor: pointer; min-height: 44px; padding-top: 4px; }
+  .marcar input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brass); cursor: pointer; }
+  .marcar b { font-weight: 600; color: var(--text); display: block; }
+  .marcar span { font-size: 12.5px; color: var(--dim); }
+  .marcar input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .botao {
+    font: 500 13.5px/1.2 var(--f-sans); color: var(--text); background: var(--raised); border: 0;
+    box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: var(--r-s); min-height: 40px; padding: 0 var(--s3);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    transition: transform 140ms var(--ease-out); user-select: none;
+  }
+  .botao:active { transform: scale(0.97); }
+  .botao:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .botao:hover { background: var(--hover); } }
+  .botao[aria-pressed="true"] { background: var(--brass-soft); color: var(--brass-bright); box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.38); }
+  .botao[aria-pressed="true"] kbd { color: var(--brass); border-color: rgba(224, 164, 74, 0.4); }
+  .nota { color: var(--dim); font-size: 12.5px; }
+  .grupo-rotulo { font: 600 12px/1.3 var(--f-sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+  .linha-controles { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: center; }
+
+  @media (max-width: 980px) {
+    .parte.com-lado, .par, .par.desigual, .topo { grid-template-columns: 1fr; }
+    .geral { align-items: flex-start; }
+    .geral .nota { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .segmentos label, .botao, .valvula, .valvula .roda { transition: none; }
+    .segmentos label:active, .botao:active { transform: none; }
+    .valvula:active { transform: translate(-50%, -50%); }
+    .marca-ponte { transition: opacity 200ms ease; transform: translate(-50%, -100%); }
+  }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <div>
+      <h1>Água: nível, cachoeira, canal e água parada</h1>
+      <p>O pedido de 08/12 em cinco partes, cada uma com o número dela. A água é a mesma do app (mesma conta, mesmas cores); o chão do esgoto é o das <strong>Lajotas do esgoto</strong>. Nada aqui mexe no programa: é para você escolher.</p>
+    </div>
+    <div class="geral">
+      <button class="botao" id="movimento" type="button" aria-pressed="false">Parar o movimento <kbd>P</kbd></button>
+      <span class="nota" id="nota-movimento">A água corre. Parada, nada mexe e o nível troca na hora.</span>
+    </div>
+  </header>
+
+  <!-- 1 e 2: o esgoto com o canal, a ponte de laje e a válvula -->
+  <section class="parte com-lado" aria-labelledby="t1">
+    <div class="quadro" data-mundo="760x440" id="q-esgoto">
+      <canvas id="c-esgoto" role="img" aria-label="Pedaço de esgoto visto de cima: chão de lajotas, um canal de água verde-escura correndo da esquerda para a direita, uma ponte de laje de pedra atravessando o canal e uma válvula no chão, ligada ao canal por um cano."></canvas>
+      <svg class="cano" id="cano" viewBox="0 0 20 80" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="5" y="0" width="10" height="80" fill="#3a3e41"/>
+        <rect x="6.2" y="0" width="7.6" height="80" fill="#5d6164"/>
+        <rect x="7.4" y="0" width="2" height="80" fill="#80878b"/>
+        <rect x="3" y="4" width="14" height="6" rx="1.2" fill="#4c5053" stroke="#2e3235" stroke-width="1"/>
+        <rect x="3" y="56" width="14" height="5" rx="1.2" fill="#4c5053" stroke="#2e3235" stroke-width="1"/>
+        <circle cx="12" cy="30" r="2.2" fill="#7d5a3e" opacity="0.7"/>
+        <circle cx="8" cy="44" r="1.6" fill="#7d5a3e" opacity="0.55"/>
+      </svg>
+      <button class="valvula" id="valvula" type="button" aria-describedby="t2-legenda">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <ellipse cx="33" cy="55" rx="22" ry="4.5" fill="#000" opacity="0.28"/>
+          <path d="M14 52 V30 Q14 20 24 20 H40 Q50 20 50 30 V52" fill="none" stroke="#2e3235" stroke-width="9" stroke-linecap="round"/>
+          <path d="M14 52 V30 Q14 20 24 20 H40 Q50 20 50 30 V52" fill="none" stroke="#5d6164" stroke-width="6.4" stroke-linecap="round"/>
+          <path d="M12.6 50 V30 Q12.6 19 23 18.6 H40" fill="none" stroke="#868d91" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="6" y="49" width="16" height="6" rx="1.4" fill="#4c5053" stroke="#2e3235" stroke-width="1.2"/>
+          <rect x="42" y="49" width="16" height="6" rx="1.4" fill="#4c5053" stroke="#2e3235" stroke-width="1.2"/>
+          <circle cx="46" cy="38" r="1.8" fill="#7d5a3e" opacity="0.7"/>
+          <g class="roda" id="roda">
+            <circle cx="32" cy="32" r="14.5" fill="none" stroke="#2e3235" stroke-width="5.6"/>
+            <circle cx="32" cy="32" r="14.5" fill="none" stroke="#6b7175" stroke-width="3.4"/>
+            <circle cx="32" cy="32" r="15.6" fill="none" stroke="#8d9599" stroke-width="0.9" stroke-dasharray="12 40" stroke-dashoffset="-34"/>
+            <g stroke="#2e3235" stroke-width="3.6" stroke-linecap="round">
+              <line x1="32" y1="32" x2="32" y2="18"/><line x1="32" y1="32" x2="45.3" y2="27.7"/><line x1="32" y1="32" x2="40.2" y2="43.3"/>
+              <line x1="32" y1="32" x2="23.8" y2="43.3"/><line x1="32" y1="32" x2="18.7" y2="27.7"/>
+            </g>
+            <g stroke="#6b7175" stroke-width="1.8" stroke-linecap="round">
+              <line x1="32" y1="32" x2="32" y2="18"/><line x1="32" y1="32" x2="45.3" y2="27.7"/><line x1="32" y1="32" x2="40.2" y2="43.3"/>
+              <line x1="32" y1="32" x2="23.8" y2="43.3"/><line x1="32" y1="32" x2="18.7" y2="27.7"/>
+            </g>
+            <rect x="28.6" y="28.6" width="6.8" height="6.8" rx="1" fill="#4a4e51" stroke="#2e3235" stroke-width="1"/>
+            <circle cx="43.2" cy="20.8" r="3.4" fill="#8a4a2e" stroke="#4a2617" stroke-width="1.1"/>
+            <circle cx="42.4" cy="20" r="1" fill="#c08260"/>
+          </g>
+        </svg>
+      </button>
+      <span class="dica-valvula" id="dica-valvula" aria-hidden="true"><span class="num">2</span>clique na válvula</span>
+      <div class="marca-ponte" id="marca-ponte" aria-hidden="true">Debaixo d'água: não passa</div>
+      <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+    </div>
+
+    <div class="lado">
+      <div class="bloco">
+        <div class="titulo"><span class="num">1</span><h2 id="t1">Nível da água</h2></div>
+        <p class="legenda">Um clique troca. Na <b>Alta</b> a água sobe e cobre a ponte (fica só a silhueta escura); na <b>Baixa</b> ela desce e a ponte aparece molhada, secando aos poucos.</p>
+        <div class="segmentos grande" role="radiogroup" aria-labelledby="t1">
+          <input type="radio" name="nivel" id="n-alta" value="alta">
+          <label for="n-alta"><span class="rotulo-nivel"><svg class="nivel-icone" viewBox="0 0 22 18" aria-hidden="true"><path d="M1 3h20" stroke="currentColor" stroke-width="1.6" opacity="0.45"/><rect x="2" y="5" width="18" height="12" rx="2" fill="currentColor" opacity="0.85"/></svg>Alta</span><kbd>A</kbd></label>
+          <input type="radio" name="nivel" id="n-baixa" value="baixa" checked>
+          <label for="n-baixa"><span class="rotulo-nivel"><svg class="nivel-icone" viewBox="0 0 22 18" aria-hidden="true"><path d="M1 3h20" stroke="currentColor" stroke-width="1.6" opacity="0.45"/><rect x="2" y="11" width="18" height="6" rx="2" fill="currentColor" opacity="0.85"/></svg>Baixa</span><kbd>B</kbd></label>
+        </div>
+        <p class="aviso" id="aviso">
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.8 16.6 15H1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 6.6v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="12.9" r="0.95" fill="currentColor"/></svg>
+          <span>Na Alta a ponte fica debaixo d'água e o jogador não passa por ela.</span>
+        </p>
+        <p class="status" id="status" role="status" aria-live="polite"><b>Baixa.</b> A ponte está de fora: dá para passar.</p>
+        <div class="ajuste">
+          <label for="tempo-troca">Tempo da troca</label>
+          <output id="tempo-saida" for="tempo-troca">1,2 s</output>
+          <input type="range" id="tempo-troca" min="4" max="20" step="1" value="12">
+          <span class="ajuda">Quanto a água leva para subir ou descer inteira. Trocar no meio volta de onde está.</span>
+        </div>
+      </div>
+      <div class="bloco">
+        <div class="titulo"><span class="num">2</span><h2 id="t2">Válvula no mapa</h2></div>
+        <p class="legenda" id="t2-legenda">Clique na manivela da válvula, no chão perto do canal: ela gira e faz a mesma troca. No app, a válvula fica ligada a esta água no painel dela.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3: a cachoeira -->
+  <section class="parte" aria-labelledby="t3">
+    <div class="titulo"><span class="num">3</span><h2 id="t3">Cachoeira no abismo</h2></div>
+    <p class="legenda">Onde o rio encosta no abismo, a água cai pela beira sozinha: espuma no alto, a cortina descendo pela parede e a névoa sumindo no escuro. Não tem nada para ligar.</p>
+    <div class="par">
+      <div class="quadro" data-mundo="420x440" id="q-cach-esgoto">
+        <canvas id="c-cach-esgoto" role="img" aria-label="Canal de esgoto verde-escuro, com beira de pedra, chegando na boca de um abismo e caindo pela parede como cachoeira."></canvas>
+        <span class="rotulo canto">Água de esgoto · margem de pedra</span>
+        <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+      </div>
+      <div class="quadro" data-mundo="420x440" id="q-cach-azul">
+        <canvas id="c-cach-azul" role="img" aria-label="Rio azul com margem natural no gramado, chegando na boca de um abismo e caindo pela parede como cachoeira."></canvas>
+        <span class="rotulo canto">Azul de rio · margem natural</span>
+        <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4: o canal -->
+  <section class="parte com-lado" aria-labelledby="t4">
+    <div class="quadro" data-mundo="800x400" id="q-canal">
+      <canvas id="c-canal" role="img" aria-label="O mesmo rio duas vezes: em cima com a margem natural, de barro e espuma; embaixo com a margem de pedra, beira reta e a água um pouco abaixo do chão."></canvas>
+      <span class="rotulo" style="left: 10px; top: 10px;">Margem: Natural</span>
+      <span class="rotulo" style="left: 10px; top: calc(50% + 10px);">Margem: Pedra</span>
+      <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+    </div>
+    <div class="lado">
+      <div class="bloco">
+        <div class="titulo"><span class="num">4</span><h2 id="t4">Canal: margem de pedra</h2></div>
+        <p class="legenda">O mesmo rio com <b>Margem: Natural</b> (barro, tufos e o fio de espuma) e com <b>Margem: Pedra</b>: beira de pedra reta, sem areia nem espuma, e a água um pouco abaixo do chão (a parede de cima aparece, a sombra cai na água).</p>
+        <span class="grupo-rotulo" id="cor-canal-rotulo">Cor da água</span>
+        <div class="segmentos" role="radiogroup" aria-labelledby="cor-canal-rotulo">
+          <input type="radio" name="cor-canal" id="cc-rio" value="rio" checked><label for="cc-rio">Azul de rio</label>
+          <input type="radio" name="cor-canal" id="cc-esgoto" value="esgoto"><label for="cc-esgoto">Esgoto</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5: água parada -->
+  <section class="parte" aria-labelledby="t5">
+    <div class="titulo"><span class="num">5</span><h2 id="t5">Água parada</h2></div>
+    <p class="legenda">A <b>cisterna</b> ganha <b>Água: Seca | Com água</b>: a água verde-escura fica parada lá dentro, mais baixa que a borda, escurecendo perto da pedra. O <b>Lago</b> ganha <b>Parada</b>: sem ondinha nem brilho mexendo, só a cor funda escurecendo na beira.</p>
+    <div class="par desigual">
+      <div class="cartao">
+        <div class="quadro" data-mundo="260x260" id="q-cisterna">
+          <canvas id="c-cisterna" role="img" aria-label="Cisterna redonda de pedra no chão do esgoto, vista de cima."></canvas>
+          <span class="rotulo canto">Cisterna</span>
+          <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+        </div>
+        <span class="grupo-rotulo" id="agua-cisterna-rotulo">Água</span>
+        <div class="segmentos" role="radiogroup" aria-labelledby="agua-cisterna-rotulo">
+          <input type="radio" name="cisterna" id="ci-seca" value="seca"><label for="ci-seca">Seca</label>
+          <input type="radio" name="cisterna" id="ci-agua" value="agua" checked><label for="ci-agua">Com água</label>
+        </div>
+      </div>
+      <div class="cartao">
+        <div class="quadro" data-mundo="600x300" id="q-lagos">
+          <canvas id="c-lagos" role="img" aria-label="Dois lagos iguais no gramado: o da esquerda com as ondinhas e o brilho de sempre; o da direita parado."></canvas>
+          <span class="rotulo" style="left: 10px; top: 10px;">Lago</span>
+          <span class="rotulo" style="left: calc(50% + 10px); top: 10px;" id="rotulo-parado">Lago · Parada</span>
+          <div class="estado-quadro" data-estado><div><b>Preparando a água</b>Um instante.</div></div>
+        </div>
+        <div class="linha-controles">
+          <label class="marcar" for="parada"><input type="checkbox" id="parada" checked><span><b>Parada</b>no lago da direita</span></label>
+          <div class="segmentos" role="radiogroup" aria-label="Cor dos lagos">
+            <input type="radio" name="cor-lagos" id="cl-rio" value="rio" checked><label for="cl-rio">Azul de rio</label>
+            <input type="radio" name="cor-lagos" id="cl-esgoto" value="esgoto"><label for="cl-esgoto">Esgoto</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+// ---------- os shaders ----------
+
+const VERTICE = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+`;
+
+const PIXEL = `#version 300 es
+precision highp float;
+uniform sampler2D uRuido;
+uniform vec2 uMundo;     // o mundo do quadro, em px a 100%
+uniform vec2 uRes;       // os px de verdade do quadro
+uniform float uTempo;    // s (parado = congela)
+uniform int uCena;
+uniform float uNivel;    // 0 Baixa .. 1 Alta
+uniform float uMolhado;  // 0 seca .. 1 molhada (a ponte e a parede depois da Alta)
+uniform vec3 uCor;       // a cor da água do canal e dos lagos
+uniform float uCheia;    // a cisterna: 0 seca .. 1 com água
+uniform float uParado;   // o lago da direita: 1 = Parada
+out vec4 saida;
+
+const float CASA = 40.0;
+const float PI2 = 6.2831853;
+// O rumo da luz: de cima à esquerda para baixo à direita.
+const vec2 LUZ = vec2(0.70710678, 0.70710678);
+const vec3 PAREDE_ALTO = vec3(112.0, 102.0, 92.0) / 255.0;
+const vec3 ESCURO = vec3(23.0, 18.0, 15.0) / 255.0;
+const vec3 LIMO = vec3(90.0, 99.0, 60.0) / 255.0;
+float uPx;
+
+vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.0; }
+vec4 R(vec2 c) { return texture(uRuido, c / 8.0); }
+float sorteio1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 sorteio2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float grao(vec2 w) { return (sorteio1(floor(w / 2.0)) - 0.5) * 22.0 * 0.55 / 255.0; }
+float contraste(float v, float k) { return clamp((v - 0.5) * k + 0.5, 0.0, 1.0); }
+float desce(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
+float cintila(vec2 c, float t) {
+  float a = R(c / 2.4 + vec2(t * 0.7, -t * 0.45)).b;
+  float b = R(c / 3.1 - vec2(t * 0.4, t * 0.65) + 9.0).a;
+  return smoothstep(0.455, 0.52, a * b);
+}
+float sdCaixa(vec2 p, vec2 meia, float r) { vec2 q = abs(p) - meia + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+
+// ---------- a água (a conta do app) ----------
+
+vec3 corRaso(vec3 b) { return clamp(b * 1.17 + vec3(0.03, 0.04, 0.035), 0.0, 1.0); }
+vec3 corFundo(vec3 b) { return b * 0.64; }
+// A água escura e turva (o esgoto) tem a espuma encardida e quase não reflete o sol.
+float sujeira(vec3 b) { return 1.0 - smoothstep(0.32, 0.40, dot(b, vec3(0.299, 0.587, 0.114))); }
+vec3 corEspuma(vec3 b, float suja) { return mix(mix(vec3(0.94, 0.95, 0.92), b, 0.08), mix(vec3(0.80, 0.82, 0.72), b, 0.3), suja); }
+vec3 aguaFunda(vec3 b, float degrau) {
+  vec3 a = mix(corRaso(b), b, smoothstep(0.0, 0.5, degrau));
+  return mix(a, corFundo(b), smoothstep(0.5, 1.0, degrau));
+}
+
+// RIO: a correnteza do app, no rumo do traço, mais rápida no meio (dois tempos que se trocam). x luz, y risco, z brilho.
+vec3 correnteza(float s, float n, float meia, float vel, float acel, float t, vec4 nl) {
+  float lado = clamp(abs(n) / meia, 0.0, 1.0);
+  float rapidez = mix(6.0, 80.0, vel) * (0.3 + 0.7 * (1.0 - lado * lado)) * acel;
+  float ciclo = 2.6;
+  float pa = fract(t / ciclo), pb = fract(pa + 0.5);
+  float peso = abs(2.0 * pa - 1.0);
+  float sa = s - rapidez * ciclo * pa, sb = s - rapidez * ciclo * pb + 41.0;
+  float torce = (R(vec2(s / 160.0, 0.5)).g - 0.5) * 10.0;
+  float ma = R(vec2(sa / 70.0, (n + torce) / 11.0)).r, mb = R(vec2(sb / 70.0, (n + torce) / 11.0) + 2.7).r;
+  float fa = R(vec2(sa / 26.0, n / 4.5) + 5.1).g, fb = R(vec2(sb / 26.0, n / 4.5) + 1.9).g;
+  float k = 1.0 / sqrt(peso * peso + (1.0 - peso) * (1.0 - peso));
+  float meio = (mix(ma, mb, peso) - 0.5) * k + 0.5;
+  float fino = (mix(fa, fb, peso) - 0.5) * k + 0.5;
+  float linhas = smoothstep(0.6, 0.72, contraste(meio, 1.8)) * 0.55 + smoothstep(0.62, 0.74, contraste(fino, 1.8)) * 0.3;
+  float rLuz = (contraste(meio, 1.6) - 0.5) * 0.10 + linhas * 0.10 * (0.4 + 0.6 * vel);
+  float rRisco = smoothstep(0.7, 0.8, contraste(fino, 2.0)) * smoothstep(0.15, 0.6, 1.0 - lado) * 0.35 * (0.3 + vel);
+  float rBrilho = mix(cintila(vec2(sa, n * 1.6), t), cintila(vec2(sb, n * 1.6) + 17.0, t), peso) * smoothstep(0.35, 0.65, nl.g);
+  return vec3(rLuz, rRisco, rBrilho);
+}
+
+vec3 acabarAgua(vec3 agua, vec3 lrb, vec2 w, float t, vec3 base, float de, float suja) {
+  float ceu = smoothstep(0.55, 0.82, R((w + vec2(t * 4.0, t * 1.5)) / 260.0).b) * 0.07 * (1.0 - 0.5 * suja);
+  agua = agua * (1.0 + lrb.x) + ceu;
+  agua = mix(agua, corEspuma(base, suja), clamp(lrb.y, 0.0, 1.0) * 0.55);
+  agua = mix(agua, vec3(1.0, 0.98, 0.9), smoothstep(0.0, 1.0, lrb.z) * 0.65 * (1.0 - 0.65 * suja) * smoothstep(1.0, 6.0, de));
+  return clamp(agua + grao(w), 0.0, 1.0);
+}
+
+// ---------- o chão ----------
+
+// LAJOTAS DO ESGOTO (client/src/texturas/chaos/lajotasDoEsgoto.ts): uma por casa, cor de areia suja, a junta encardida,
+// o limo subindo dela nos trechos úmidos e as manchas molhadas, largas e foscas.
+vec3 lajotas(vec2 w) {
+  vec2 cc = w / CASA;
+  vec2 cel = floor(cc);
+  vec2 h = sorteio2(cel + 17.0);
+  vec2 h2 = sorteio2(cel * 1.37 + 5.1);
+  vec2 f = cc - cel + (sorteio2(cel + 3.3) - 0.5) * 0.024;
+  float dentro = -sdCaixa(f - 0.5, vec2(0.5), mix(0.03, 0.09, h2.x));
+  if (h2.y < 0.16) dentro = min(dentro, abs((h.x > 0.5 ? f.x : f.y) - 0.5));
+  dentro += (R(w / 2.2).r - 0.5) * 0.018;
+  float mj = mix(0.018, 0.026, h.y);
+  float naPedra = smoothstep(mj - 0.008, mj + 0.008, dentro);
+  // cada lajota do seu tom, entre os seis do app (#7c735d a #90836a); sem lista indexada, que pesa na placa
+  vec3 p = mix(rgb(124.0, 115.0, 93.0), rgb(144.0, 131.0, 106.0), floor(h.x * 6.0) / 5.0);
+  float raro = sorteio1(cel + 41.0);
+  if (raro < 0.06) p = mix(p, rgb(91.0, 88.0, 71.0), 0.22) * 0.96;
+  else if (raro > 0.95) p = mix(p, rgb(154.0, 146.0, 128.0), 0.2) * 1.03;
+  p *= 1.0 + (R(w / 3.0).a - 0.5) * 0.09 + (R(w / 13.0 + 2.0).b - 0.5) * 0.07;
+  float beira = dentro - mj;
+  p *= 1.0 - 0.09 * desce(0.0, 0.09, beira);
+  vec2 g = f - 0.5;
+  p *= 1.0 + 0.1 * clamp(-(g.x + g.y) * 2.2, -1.0, 1.0) * desce(0.0, 0.05, beira);
+  float umido = smoothstep(0.5, 0.72, R(w / 300.0 + 3.0).g);
+  p = mix(p, rgb(86.0, 96.0, 58.0), umido * desce(0.0, 0.05 + 0.07 * R(w / 5.0).r, beira) * 0.75);
+  float molhada = smoothstep(0.56, 0.74, R(w / 170.0 + 9.0).r * 0.7 + R(w / 47.0).b * 0.3);
+  p = mix(p, rgb(87.0, 87.0, 65.0), molhada * 0.5);
+  vec3 junta = mix(rgb(69.0, 64.0, 47.0), rgb(64.0, 72.0, 48.0), umido);
+  return mix(junta, p, naPedra) + grao(w);
+}
+
+// A grama do Meio-Termo (#8cbf80 / realce #a2cc92 / sombra #76ac6d), sem repetir: gerada por posição.
+vec3 grama(vec2 w) {
+  vec3 base = rgb(140.0, 191.0, 128.0), realce = rgb(162.0, 204.0, 146.0), sombra = rgb(118.0, 172.0, 109.0);
+  vec3 c = mix(sombra, base, smoothstep(0.3, 0.7, R(w / 120.0 + 1.0).r));
+  c = mix(c, realce, smoothstep(0.58, 0.8, R(w / 26.0 + 4.0).g) * 0.55);
+  c = mix(c, sombra * 0.9, smoothstep(0.64, 0.8, R(vec2(w.x / 1.7, w.y / 6.0) / 3.0 + 7.0).b) * 0.5);
+  return c + grao(w);
+}
+
+// ---------- as margens ----------
+
+// MARGEM NATURAL (a de hoje no app): a beira torta, o barro, os tufos entrando na água e o fio de espuma.
+vec3 margemNatural(vec2 w, float d, vec3 agua, vec3 base, vec3 chao, float suja, bool parado) {
+  vec4 nm = R(w / 46.0 + vec2(13.0, 7.0));
+  float tufo = R(vec2(w.x / 1.6, w.y / 5.5) / 4.0 + 3.1).a;
+  float irregular = (nm.r - 0.5) * 9.0 + (R(w / 9.0).g - 0.5) * 3.0;
+  float de = d + irregular - smoothstep(0.62, 0.8, tufo) * 3.5;
+  if (de < -26.0) return chao;
+  float barro = desce(0.0, 9.0 + nm.b * 8.0, -de);
+  vec3 c = mix(chao, vec3(0.2, 0.15, 0.03), barro * 0.34);
+  c = mix(c, corFundo(base) * 0.85, desce(0.0, 1.6, -de) * 0.55);
+  if (!parado) {
+    float labio = desce(0.0, 1.8, de) * smoothstep(-0.5, 0.5, de) * (0.12 + 0.28 * 0.6);
+    agua = mix(agua, corEspuma(base, suja), labio);
+  }
+  float aa = max(0.5, uPx * 0.75);
+  float cobre = smoothstep(-aa, aa, de) * mix(parado ? 0.85 : 0.62, 1.0, smoothstep(0.0, 7.0, de));
+  return mix(c, agua, cobre);
+}
+
+vec3 rioNatural(vec2 w, float s, float n, float W, vec3 base, vec3 chao, float vel, float acel, float t) {
+  float d = W - abs(n);
+  if (d < -40.0) return chao;
+  float suja = sujeira(base);
+  vec4 nl = R(w / 220.0);
+  float prof = clamp(d / max(W, 4.0), 0.0, 1.0);
+  vec3 agua = aguaFunda(base, smoothstep(0.0, 1.0, prof) * 0.85);
+  agua = acabarAgua(agua, correnteza(s, n, W, vel, acel, t, nl), w, t, base, d, suja);
+  return margemNatural(w, d, agua, base, chao, suja, false);
+}
+
+// MARGEM DE PEDRA (o canal): o meio-fio de blocos retos dos dois lados, a água um pouco abaixo do chão. Na vista de
+// 3/4 aparece a parede da beira de cima (a que olha para quem vê), e a beira do lado da luz faz sombra na água.
+// Sem areia, sem barro, sem espuma na beira. parede: a altura da parede à vista (px); limoK: o limo (esgoto);
+// marcaK: a marca molhada da água alta na parede.
+vec3 canalPedra(vec2 w, float s, float n, float W, vec2 eixoN, float parede, vec3 base, vec3 chao, float vel, float acel,
+                float t, float limoK, float marcaK, out float naAgua) {
+  naAgua = 0.0;
+  const float MEIO_FIO = 9.0;
+  float a = abs(n);
+  if (a > W + MEIO_FIO + 6.0) return chao;
+  float lado = n < 0.0 ? -1.0 : 1.0;
+  vec2 fora = lado * eixoN;
+  float banda = parede * max(0.0, -fora.y);
+  float sombraK = max(0.0, dot(-fora, LUZ));
+  if (a > W + MEIO_FIO) {
+    // o chão junto do meio-fio: um nada mais escuro e úmido
+    return mix(chao, chao * 0.86, desce(0.0, 6.0, a - W - MEIO_FIO) * 0.6);
+  }
+  if (a > W) {
+    // o meio-fio: blocos de comprimento desigual ao longo do canal, cada um do seu tom
+    float sb = s / 34.0 + lado * 0.37;
+    sb += 0.22 * sin(sb * 2.1 + lado * 1.7);
+    float fr = fract(sb);
+    float junta = min(fr, 1.0 - fr) * 34.0;
+    vec3 pedra = rgb(170.0, 164.0, 148.0) * (0.9 + 0.16 * sorteio1(vec2(floor(sb), lado * 7.0)));
+    pedra *= 1.0 + (R(w / 3.0).a - 0.5) * 0.12 + (R(w / 12.0 + 2.0).b - 0.5) * 0.08;
+    float e = a - W;
+    float borda = min(e, MEIO_FIO - e);
+    pedra = mix(pedra * 0.84, pedra, smoothstep(0.0, 2.4, borda));
+    vec3 contorno = pedra * 0.5;
+    pedra = mix(contorno, pedra, smoothstep(0.35, 1.25, borda));
+    pedra = mix(contorno, pedra, smoothstep(0.45, 1.35, junta));
+    float limo = limoK * desce(0.0, 2.0 + 2.5 * R(w / 4.0).r, e) * smoothstep(0.3, 0.42, R(w / 30.0 + 5.0).g);
+    pedra = mix(pedra, LIMO, limo * 0.8);
+    return pedra + grao(w);
+  }
+  float daBeira = W - a;
+  if (daBeira < banda) {
+    // a parede da beira de cima: escurece descendo, molhada embaixo, o limo na linha d'água
+    float v = daBeira / max(banda, 0.001);
+    vec3 pedra = rgb(104.0, 99.0, 86.0) * (1.0 + (R(w / 4.0).a - 0.5) * 0.14);
+    pedra *= mix(1.0, 0.72, v);
+    float sj = s / 28.0 + (banda > 8.0 && daBeira > banda * 0.5 ? 0.5 : 0.0);
+    float frj = fract(sj);
+    pedra = mix(pedra * 0.62, pedra, smoothstep(0.3, 1.1, min(frj, 1.0 - frj) * 28.0));
+    if (banda > 8.0) pedra = mix(pedra * 0.66, pedra, smoothstep(0.3, 1.0, abs(daBeira - banda * 0.5)));
+    pedra = mix(pedra, pedra * 0.72, smoothstep(0.45, 0.95, v));
+    pedra = mix(pedra, rgb(80.0, 90.0, 52.0), limoK * smoothstep(0.7, 1.0, v) * (0.5 + 0.5 * R(w / 5.0).g) * 0.7);
+    pedra = mix(pedra, pedra * 0.72, marcaK * smoothstep(2.5, 3.5, daBeira));
+    pedra = mix(pedra, rgb(170.0, 164.0, 148.0) * 0.5, desce(0.0, 1.0, daBeira));
+    return pedra + grao(w);
+  }
+  naAgua = 1.0;
+  float dAgua = daBeira - banda;
+  float suja = sujeira(base);
+  vec4 nl = R(w / 220.0);
+  float prof = clamp(daBeira / W, 0.0, 1.0);
+  vec3 agua = aguaFunda(base, 0.58 + 0.34 * smoothstep(0.0, 0.8, prof));
+  agua = acabarAgua(agua, correnteza(s, n, W, vel, acel, t, nl), w, t, base, dAgua + 2.0, suja);
+  // a linha onde a água encosta na pedra e a sombra da beira do lado da luz
+  agua = mix(agua * 0.62, agua, smoothstep(0.0, 2.2, dAgua));
+  float largura = (parede + 4.0) * 0.95 * sombraK;
+  agua *= 1.0 - desce(largura * 0.45, largura + 0.01, dAgua) * 0.32 * step(0.01, sombraK);
+  return agua;
+}
+
+// ---------- 1 e 2: o esgoto ----------
+
+vec3 corDaLaje(vec2 w, vec2 pc, vec2 pm, float n, float W) {
+  vec2 p = w - pc;
+  float i = floor((p.y + pm.y) / 40.0);
+  vec3 pedra = rgb(162.0, 159.0, 148.0) * (0.92 + 0.1 * sorteio1(vec2(i, 3.0)));
+  pedra *= 1.0 + (R(w / 2.6).a - 0.5) * 0.12 + (R(w / 10.0 + 1.0).b - 0.5) * 0.08;
+  pedra *= 1.0 + 0.05 * desce(4.0, 13.0, abs(p.x));
+  pedra *= 1.0 - 0.22 * step(0.8, R(w / 1.7 + 9.0).g) * step(0.55, R(w / 7.0).r);
+  float fy = fract((p.y + pm.y) / 40.0);
+  pedra = mix(pedra * 0.45, pedra, smoothstep(0.4, 1.4, min(fy, 1.0 - fy) * 40.0 + (R(w / 2.0).g - 0.5) * 0.8));
+  float beira = pm.x - abs(p.x);
+  float subida = 9.0 * (0.55 + 0.9 * R(vec2(w.y / 9.0, p.x > 0.0 ? 1.0 : 5.0)).r);
+  float limo = desce(subida * 0.35, subida, beira) * smoothstep(0.3, 0.45, R(w / 6.0 + 1.0).r) * step(abs(n), W + 4.0);
+  pedra = mix(pedra, LIMO, limo * 0.82);
+  pedra *= 1.0 + 0.06 * desce(0.0, 3.0, p.x + pm.x) - 0.08 * desce(0.0, 3.0, pm.x - p.x);
+  return pedra + grao(w);
+}
+
+vec3 cenaEsgoto(vec2 w, float t) {
+  vec3 base = rgb(63.0, 85.0, 57.0);
+  vec3 esp = corEspuma(base, 1.0);
+  const float YC = 220.0, W = 52.0;
+  float parede = mix(13.0, 3.0, uNivel);
+  float n = w.y - YC;
+  float naAgua;
+  // o chão só é feito onde aparece (fora do canal e do meio-fio)
+  vec3 chao = abs(n) > W + 8.0 ? lajotas(w) : vec3(0.0);
+  vec3 c = canalPedra(w, w.x, n, W, vec2(0.0, 1.0), parede, base, chao, 0.42, 1.0, t, 1.0, uMolhado, naAgua);
+  // A PONTE DE LAJE: 1 x 4 casas, rente à água
+  const vec2 PC = vec2(400.0, 220.0), PM = vec2(20.0, 80.0);
+  float alto = smoothstep(0.35, 0.95, uNivel);
+  vec2 off = mix(vec2(2.0), vec2(3.0, 4.0) + vec2(0.35) * parede, naAgua);
+  float sombra = desce(-1.5, 1.5, sdCaixa(w - off - PC, PM, 3.0));
+  c *= 1.0 - sombra * mix(0.22, 0.34, naAgua) * (1.0 - alto * naAgua);
+  if (naAgua > 0.5) {
+    // a água bate na laje coberta: espuma na frente e a esteira atrás
+    float frente = desce(0.0, 8.0, (PC.x - PM.x) - w.x) * step(w.x, PC.x - PM.x);
+    float esteira = desce(0.0, 16.0, w.x - (PC.x + PM.x)) * step(PC.x + PM.x, w.x);
+    float mexe = contraste(R(vec2((w.x - t * 38.0) / 5.0, w.y / 3.5) + 2.0).b, 2.2);
+    c = mix(c, esp, (frente * 0.9 + esteira * 0.5) * mexe * alto);
+  }
+  float dl = sdCaixa(w - PC, PM, 3.0) + (R(w / 3.0 + 1.0).r - 0.5) * 1.2;
+  if (dl < 0.8) {
+    vec3 laje = corDaLaje(w, PC, PM, n, W);
+    // molhada só no trecho que ficou debaixo d'água (as pontas, em cima do chão, ficam secas), com um brilho fosco
+    float molhada = uMolhado * desce(W - 2.0, W + 6.0, abs(n));
+    laje = mix(laje, laje * vec3(0.66, 0.70, 0.64), molhada * 0.85);
+    laje += molhada * 0.035 * smoothstep(0.55, 0.75, R(w / 18.0 + 2.0).b);
+    laje = mix(laje * 0.5, laje, desce(-1.6, -0.4, dl));
+    // na Alta a água cobre a laje, da beira de montante para a de jusante (a correnteza empurra)
+    float vao = smoothstep(-W + parede - 0.5, -W + parede + 1.5, n) * desce(W - 1.5, W + 0.5, n);
+    float limiar = 0.1 + 0.8 * clamp((w.x - (PC.x - PM.x)) / (2.0 * PM.x), 0.0, 1.0) + (R(w / 6.0).r - 0.5) * 0.3;
+    float coberta = smoothstep(limiar - 0.1, limiar + 0.1, alto * 1.15) * vao;
+    vec3 sob = c * 0.66;
+    sob = mix(sob * 0.72, sob, desce(-3.0, -1.0, dl));
+    sob = mix(sob, esp, contraste(R(vec2((w.x - t * 30.0) / 7.0, w.y / 2.5) + 6.0).g, 2.4) * 0.2);
+    // a água que entorna por cima da beira de montante
+    float entorna = desce(0.0, 6.0, w.x - (PC.x - PM.x)) * contraste(R(vec2((w.x - t * 38.0) / 4.0, w.y / 3.0) + 9.0).b, 2.0);
+    sob = mix(sob, esp, entorna * 0.6);
+    c = mix(c, mix(laje, sob, coberta), desce(-0.4, 0.8, dl));
+  }
+  return c;
+}
+
+// ---------- 3: a cachoeira ----------
+
+vec3 cenaCachoeira(vec2 w, float t, bool azul) {
+  vec3 base = azul ? rgb(75.0, 135.0, 168.0) : rgb(63.0, 85.0, 57.0);
+  float suja = sujeira(base);
+  vec3 esp = corEspuma(base, suja);
+  // A BOCA DO ABISMO (vista de 3/4 do app): o topo reto com os cantos redondos e a beira torta.
+  const float CX = 210.0, TOPO = 212.0, MEIA = 178.0, RAIO = 48.0, H = 150.0;
+  float torto = (R(vec2(w.x / 55.0, 2.3)).r - 0.5) * 12.0 + (R(vec2(w.x / 8.0, 7.7)).g - 0.5) * 3.0;
+  float dx = max(abs(w.x - CX) - (MEIA - RAIO), 0.0);
+  float yTopo = TOPO + RAIO - sqrt(max(RAIO * RAIO - dx * dx, 0.0)) - torto;
+  float dFora = sdCaixa(w - vec2(CX, TOPO + 400.0), vec2(MEIA, 400.0), RAIO) - torto - (R(w / 9.0 + 4.0).g - 0.5) * 3.0;
+  // O RIO desce do alto até a beira
+  float cxR = CX + 10.0 * sin(w.y / 48.0 + 0.6);
+  float incl = 10.0 / 48.0 * cos(w.y / 48.0 + 0.6);
+  float n = (w.x - cxR) / sqrt(1.0 + incl * incl);
+  float W = azul ? 40.0 : 38.0;
+  float cx0 = CX + 10.0 * sin(TOPO / 48.0 + 0.6);
+  vec3 c;
+  if (dFora >= 0.0) {
+    vec3 chao = azul ? grama(w) : lajotas(w);
+    // perto da beira a água corre mais
+    float acel = 1.0 + 1.7 * smoothstep(TOPO - 110.0, TOPO, w.y);
+    float naAgua = 0.0;
+    if (azul) { c = rioNatural(w, w.y, n, W, base, chao, 0.5, acel, t); naAgua = step(abs(n), W - 1.0); }
+    else c = canalPedra(w, w.y, n, W, vec2(1.0, 0.0), 10.0, base, chao, 0.5, acel, t, 1.0, 0.0, naAgua);
+    if (naAgua > 0.5) {
+      float ate = yTopo - w.y;
+      // a água alisa antes da beira, junta espuma e faz o brilho da lâmina na quina
+      c = mix(c, corRaso(base) * 1.04, desce(2.0, 18.0, ate) * 0.3);
+      float pre = desce(6.0, 30.0, ate) * contraste(R(vec2(n / 5.0, (w.y - t * 75.0) / 6.0) + 4.0).b, 2.3);
+      c = mix(c, esp, pre * 0.5);
+      c = mix(c, min(corRaso(base) * 1.3 + 0.05, vec3(1.0)), desce(0.5, 3.0, ate) * 0.55 * (1.0 - abs(n) / W));
+    } else {
+      // a beira esfarelada: o contorno escuro e as lascas de pedra soltas (fora da água)
+      float lasca = smoothstep(0.6, 0.66, R(w / 5.0 + 3.0).r) * desce(2.0, 6.5, dFora + (R(w / 3.0).g - 0.5) * 3.0);
+      float aro = smoothstep(0.55, 0.6, R(w / 5.0 + 3.0).r) * desce(2.0, 7.5, dFora) - lasca;
+      vec3 beiraClara = rgb(155.0, 151.0, 140.0) * (0.9 + 0.2 * R(w / 2.0).a);
+      c = mix(c, rgb(110.0, 103.0, 94.0) * 0.7, clamp(aro, 0.0, 1.0) * 0.8);
+      c = mix(c, beiraClara, lasca);
+      c = mix(c, PAREDE_ALTO * 0.42, desce(0.6, 1.8, dFora));
+    }
+  } else {
+    // A PAREDE de cima descendo até o escuro (sem listra: o degradê é liso, com uma mancha leve)
+    float f = max(w.y - yTopo, 0.0);
+    float fr = f / H;
+    vec3 parede = mix(PAREDE_ALTO, ESCURO, pow(clamp(fr, 0.0, 1.0), 0.62));
+    parede *= 1.0 + (R(w / 14.0 + 6.0).r - 0.5) * 0.10 * (1.0 - fr);
+    parede = mix(parede, PAREDE_ALTO * 1.12, desce(0.0, 2.5, f) * 0.6);
+    float abre = 1.0 + 0.12 * fr;
+    float uu = (w.x - cx0) / abre;
+    float u = uu / W;
+    // a pedra molhada dos lados da cortina (e o limo, no esgoto)
+    float molhada = desce(1.0, 1.5, abs(u)) * desce(0.9, 1.3, fr);
+    parede *= 1.0 - 0.25 * molhada;
+    if (!azul) parede = mix(parede, rgb(62.0, 72.0, 44.0) * (1.0 - fr * 0.7), molhada * 0.3);
+    // A CORTINA: riscos que descem cada vez mais rápido (a queda acelera), mais brancos embaixo
+    float mv = sqrt(f + 12.0) * 11.0 - t * 175.0;
+    float corpo = R(vec2(uu / 14.0, mv / 60.0) + 1.3).r;
+    float fino = R(vec2(uu / 5.5, mv / 26.0) + 3.1).g;
+    float rasgo = (R(vec2(mv / 40.0, sign(u) * 3.0 + 0.5)).b - 0.5) * 0.25;
+    float aerado = smoothstep(0.0, 0.5, fr);
+    vec3 cortina = mix(corRaso(base) * 0.95, base * 0.78, contraste(corpo, 1.6) * 0.6);
+    cortina = mix(cortina, esp, clamp(contraste(fino, 2.2) * (0.35 + 0.45 * aerado) + 0.12 * aerado, 0.0, 1.0));
+    // os fios: riscos finos e nítidos que dão o corte da água caindo
+    float fio = smoothstep(0.64, 0.72, R(vec2(uu / 2.2, mv / 45.0) + 5.5).b) * (0.5 + 0.5 * aerado);
+    cortina = mix(cortina, esp, fio * 0.55);
+    cortina = mix(cortina, min(corRaso(base) * 1.25 + 0.04, vec3(1.0)), desce(0.0, 3.0, f) * 0.55);
+    float rolo = desce(6.0, 18.0, f) * smoothstep(1.0, 3.0, f) * contraste(R(vec2(uu / 6.0, (f - t * 45.0) / 5.0) + 8.0).b, 2.0);
+    cortina = mix(cortina, esp, rolo * 0.85);
+    cortina = mix(cortina, ESCURO, smoothstep(0.1, 1.15, fr) * 0.88);
+    float alfa = desce(0.82 + rasgo, 1.0 + rasgo, abs(u)) * desce(0.7, 1.3, fr) * (0.72 + 0.28 * contraste(corpo, 1.5));
+    c = mix(parede, cortina, alfa);
+    // A NÉVOA lá embaixo, subindo devagar e sumindo no escuro
+    float en = length((w - vec2(cx0, TOPO + 0.95 * H)) / vec2(W * 2.2, H * 0.45));
+    float dens = desce(0.2, 1.0, en) * (0.45 + 0.55 * contraste(R((w + vec2(t * 3.0, t * 10.0)) / 30.0 + 2.0).g, 1.7));
+    c = mix(c, mix(esp, base, 0.4) * 0.55, dens * 0.48);
+  }
+  return c;
+}
+
+// ---------- 4: o canal ----------
+
+vec3 cenaCanal(vec2 w, float t) {
+  bool pedra = w.y >= 200.0;
+  float y0 = pedra ? 300.0 : 100.0;
+  const float A = 18.0, K = 1.0 / 70.0, FASE = 0.3;
+  // o ponto mais perto na curva (Newton): as juntas do meio-fio saem retas em relação ao canal
+  float x0 = w.x;
+  for (int i = 0; i < 3; i++) {
+    float fx = y0 + A * sin(K * x0 + FASE);
+    float d1 = A * K * cos(K * x0 + FASE);
+    float d2 = -A * K * K * sin(K * x0 + FASE);
+    float g = (x0 - w.x) + (fx - w.y) * d1;
+    float gd = 1.0 + d1 * d1 + (fx - w.y) * d2;
+    x0 -= g / gd;
+  }
+  float inclinacao = A * K * cos(K * x0 + FASE);
+  vec2 tang = normalize(vec2(1.0, inclinacao));
+  vec2 eixoN = vec2(-tang.y, tang.x);
+  float n = dot(w - vec2(x0, y0 + A * sin(K * x0 + FASE)), eixoN);
+  float s = x0 * 1.04;
+  vec3 chao = grama(w);
+  vec3 c;
+  if (!pedra) c = rioNatural(w, s, n, 40.0, uCor, chao, 0.45, 1.0, t);
+  else { float naAgua; c = canalPedra(w, s, n, 40.0, eixoN, 10.0, uCor, chao, 0.45, 1.0, t, sujeira(uCor), 0.0, naAgua); }
+  return mix(c, rgb(18.0, 18.0, 20.0), desce(1.0, 2.0, abs(w.y - 200.0)));
+}
+
+// ---------- 5: a cisterna e os lagos ----------
+
+vec3 cenaCisterna(vec2 w) {
+  vec3 chao = lajotas(w);
+  vec2 p = w - vec2(130.0, 130.0);
+  const float MEIO = 84.0;
+  float rFora = 0.95 * MEIO, rBoca = 0.69 * MEIO;
+  float r = length(p);
+  vec2 dir = p / max(r, 0.001);
+  float ang = atan(p.y, p.x) / PI2 + 0.5;
+  if (r > rFora + 12.0) return chao;
+  if (r > rFora) {
+    // o anel úmido no chão, em volta
+    float e = (r - rFora) / 12.0 + (R(w / 9.0).r - 0.5) * 0.5;
+    return mix(chao, chao * 0.8 + rgb(52.0, 58.0, 46.0) * 0.2, desce(0.0, 1.0, e) * 0.7);
+  }
+  if (r > rBoca) {
+    // A BORDA: 17 blocos rentes ao chão, cada um do seu tom e largura, o limo na beira de dentro
+    float sb = ang * 17.0;
+    sb += 0.15 * sin(sb * 1.9);
+    float fr = fract(sb);
+    float junta = min(fr, 1.0 - fr) * (PI2 * r / 17.0);
+    vec3 pedra = rgb(160.0, 156.0, 144.0) * (0.88 + 0.16 * sorteio1(vec2(floor(sb), 11.0)));
+    pedra *= 1.0 + (R(w / 3.0).a - 0.5) * 0.12 + (R(w / 11.0).b - 0.5) * 0.08;
+    float e = r - rBoca;
+    float borda = min(e, rFora - r);
+    pedra = mix(pedra * 0.82, pedra, smoothstep(0.0, 2.5, min(borda, junta)));
+    pedra = mix(pedra * 0.5, pedra, smoothstep(0.35, 1.2, min(borda, junta)));
+    float limo = desce(0.0, 3.0 + 4.0 * R(w / 6.0).r, e) * smoothstep(0.3, 0.45, R(w / 18.0).g);
+    pedra = mix(pedra, LIMO, limo * 0.75);
+    return pedra + grao(w);
+  }
+  // DENTRO: a parede em 3 fiadas (a perspectiva aperta as de baixo), o poço e a água
+  float rr = r / rBoca;
+  vec3 c;
+  if (rr > 0.69) {
+    float r0 = rr > 0.875 ? 1.0 : (rr > 0.775 ? 0.875 : 0.775);
+    float r1 = rr > 0.875 ? 0.875 : (rr > 0.775 ? 0.775 : 0.69);
+    float nb = rr > 0.875 ? 24.0 : (rr > 0.775 ? 21.0 : 18.0);
+    float sb = ang * nb + r0 * 3.0;
+    float fr = fract(sb);
+    float junta = min(fr, 1.0 - fr) * PI2 * r / nb;
+    vec3 pedra = rgb(128.0, 124.0, 112.0) * (0.86 + 0.18 * sorteio1(vec2(floor(sb), r0 * 40.0)));
+    pedra *= 1.0 + (R(w / 3.0 + 2.0).a - 0.5) * 0.1;
+    float fundura = (1.0 - rr) / 0.31;
+    float acesa = max(0.0, dot(dir, LUZ));
+    pedra *= max(0.0, 1.0 + 0.22 * acesa - 0.6 * pow(fundura, 1.2));
+    float dr = min(rr - r1, r0 - rr) * rBoca;
+    c = mix(pedra * 0.55, pedra, smoothstep(0.3, 1.1, min(dr, junta)));
+  } else {
+    // o fundo seco: barro escuro com pedrinhas
+    float fundo = (0.69 - rr) / 0.69;
+    c = mix(rgb(44.0, 42.0, 36.0), rgb(16.0, 15.0, 13.0), smoothstep(0.0, 0.7, fundo));
+    c += step(0.7, R(w / 3.5 + 5.0).r) * 0.03 * (1.0 - fundo);
+  }
+  // a sombra da borda em meia-lua, do lado da luz
+  c *= 1.0 - 0.55 * smoothstep(-1.5, 1.5, length(p - LUZ * 13.0) - rBoca);
+  // A ÁGUA: sobe das fiadas de baixo até perto da de cima; parada, verde-escura, escurecendo perto da pedra
+  float rAgua = mix(0.40, 0.86, uCheia);
+  if (uCheia > 0.001 && rr < rAgua + 0.03) {
+    float dentro = (rAgua - rr) * rBoca;
+    vec3 ag = rgb(58.0, 71.0, 60.0) * mix(0.5, 1.0, smoothstep(0.0, 26.0, dentro));
+    ag *= 1.0 + (R(w / 60.0 + 3.0).r - 0.5) * 0.06;
+    ag = mix(ag, rgb(74.0, 84.0, 52.0), step(0.64, R(w / 7.0 + 2.0).g) * desce(4.0, 14.0, dentro) * 0.5);
+    ag *= 1.0 - 0.45 * smoothstep(-1.5, 1.5, length(p - LUZ * mix(13.0, 7.0, uCheia)) - rBoca * rAgua);
+    ag = mix(ag * 0.6, ag, smoothstep(0.0, 1.8, dentro));
+    c = mix(c, ag, smoothstep(-0.6, 0.6, dentro) * smoothstep(0.0, 0.12, uCheia));
+  }
+  return c + grao(w);
+}
+
+vec3 cenaLagos(vec2 w, float t) {
+  vec3 chao = grama(w);
+  bool direita = w.x >= 300.0;
+  bool parado = direita && uParado > 0.5;
+  vec2 c0 = direita ? vec2(450.0, 154.0) : vec2(150.0, 154.0);
+  vec2 p = w - c0;
+  float ang = atan(p.y, p.x);
+  float torto = 1.0 + 0.09 * sin(ang * 3.0 + 0.7) + 0.05 * sin(ang * 5.0 + 2.1);
+  float e = length(p / (vec2(112.0, 96.0) * torto));
+  float d = (1.0 - e) * 96.0 * torto;
+  vec3 base = uCor;
+  float suja = sujeira(base);
+  vec3 c;
+  if (d < -40.0) c = chao;
+  else {
+    vec3 agua;
+    if (!parado) {
+      // LAGO de hoje: as duas camadas lentas se cruzando, o brilho e a beira que lambe
+      vec4 nl = R(w / 220.0);
+      float prof = clamp(d / (2.2 * CASA), 0.0, 1.0);
+      agua = aguaFunda(base, smoothstep(0.03, 0.22, prof) * 0.5 + smoothstep(0.38, 0.78, prof) * 0.5);
+      float l1 = R((w + vec2(7.0, 3.0) * t) / 70.0).r, l2 = R((w + vec2(-4.0, 6.0) * t) / 48.0 + 4.4).g;
+      float ond = (l1 + l2) * 0.5;
+      vec3 lrb = vec3((contraste(ond, 2.0) - 0.5) * 0.07 * 0.9, smoothstep(0.66, 0.74, contraste(ond, 2.2)) * 0.18, cintila(w + vec2(2.0, 1.0) * t, t * 0.6) * smoothstep(0.4, 0.7, l1));
+      agua = acabarAgua(agua, lrb, w, t, base, d, suja);
+      d += sin(t * 1.3 + nl.g * 12.0) * 1.4;
+    } else {
+      // PARADA: só a cor funda, escurecendo na beira. Nada mexe, nada brilha.
+      vec3 funda = mix(base, corFundo(base), 0.45) * (1.0 + (R(w / 90.0 + 6.0).r - 0.5) * 0.05);
+      agua = clamp(mix(funda * 0.58, funda, smoothstep(0.0, 24.0, d)) + grao(w), 0.0, 1.0);
+    }
+    c = margemNatural(w, d, agua, base, chao, suja, parado);
+  }
+  return mix(c, rgb(18.0, 18.0, 20.0), desce(1.0, 2.0, abs(w.x - 300.0)));
+}
+
+void main() {
+  uPx = uMundo.x / uRes.x;
+  vec2 w = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes * uMundo;
+  float t = uTempo;
+  vec3 c;
+  if (uCena == 0) c = cenaEsgoto(w, t);
+  else if (uCena == 1) c = cenaCachoeira(w, t, false);
+  else if (uCena == 2) c = cenaCachoeira(w, t, true);
+  else if (uCena == 3) c = cenaCanal(w, t);
+  else if (uCena == 4) c = cenaCisterna(w);
+  else c = cenaLagos(w, t);
+  saida = vec4(clamp(c, 0.0, 1.0), 1.0);
+}
+`;
+
+// ---------- o ruído (o mesmo do app: 4 canais de fbm de valor, 256 x 256, que se repete) ----------
+
+function pixelsDoRuido() {
+  const L = 256;
+  const px = new Uint8Array(L * L * 4);
+  let semente = 0x51f15e;
+  const aleatorio = () => {
+    semente = (semente + 0x6d2b79f5) >>> 0;
+    let x = semente;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let c = 0; c < 4; c += 1) {
+    const oitavas = [8, 16, 32, 64].map((n) => ({ n, v: Float32Array.from({ length: n * n }, aleatorio) }));
+    for (let y = 0; y < L; y += 1) {
+      for (let x = 0; x < L; x += 1) {
+        let t = 0, soma = 0, a = 0.5;
+        for (const o of oitavas) {
+          const fx = (x / L) * o.n, fy = (y / L) * o.n;
+          const ix = Math.floor(fx), iy = Math.floor(fy);
+          const ux = fx - ix, uy = fy - iy;
+          const sx = ux * ux * (3 - 2 * ux), sy = uy * uy * (3 - 2 * uy);
+          const x0 = ix % o.n, y0 = iy % o.n, x1 = (ix + 1) % o.n, y1 = (iy + 1) % o.n;
+          const va = o.v[y0 * o.n + x0], vb = o.v[y0 * o.n + x1], vc = o.v[y1 * o.n + x0], vd = o.v[y1 * o.n + x1];
+          t += a * (va + (vb - va) * sx + (vc - va) * sy + (va - vb - vc + vd) * sx * sy);
+          soma += a;
+          a *= 0.5;
+        }
+        px[(y * L + x) * 4 + c] = Math.min(255, Math.max(0, Math.round((t / soma) * 255)));
+      }
+    }
+  }
+  return px;
+}
+
+// ---------- o tempo das trocas ----------
+
+/** cubic-bezier como no CSS (o mesmo --ease-in-out da página: a água e a roda da válvula andam juntas). */
+function curva(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const xDe = (t) => ((ax * t + bx) * t + cx) * t;
+  const yDe = (t) => ((ay * t + by) * t + cy) * t;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 24; i += 1) {
+      const v = xDe(t);
+      if (Math.abs(v - x) < 1e-5) break;
+      if (v < x) lo = t; else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return yDe(t);
+  };
+}
+const EMOVIMENTO = curva(0.65, 0, 0.35, 1);
+
+/** Uma troca que pode ser interrompida: sai de onde está, e o tempo é proporcional ao que falta. */
+function novaTroca(valor) {
+  return { valor, de: valor, para: valor, t0: 0, dur: 0, ativa: false };
+}
+function mirar(troca, para, durInteira, agora) {
+  if (troca.para === para && troca.ativa) return;
+  troca.de = troca.valor;
+  troca.para = para;
+  troca.t0 = agora;
+  troca.dur = Math.max(1, durInteira * Math.abs(para - troca.valor));
+  troca.ativa = troca.valor !== para;
+}
+function andar(troca, agora) {
+  if (!troca.ativa) return false;
+  const p = Math.min(1, (agora - troca.t0) / troca.dur);
+  troca.valor = troca.de + (troca.para - troca.de) * EMOVIMENTO(p);
+  if (p >= 1) { troca.valor = troca.para; troca.ativa = false; }
+  return true;
+}
+
+// ---------- o estado ----------
+
+const MENOS_MOVIMENTO = window.matchMedia('(prefers-reduced-motion: reduce)');
+const COR = { rio: [75 / 255, 135 / 255, 168 / 255], esgoto: [63 / 255, 85 / 255, 57 / 255] };
+/** A ponte seca em 8 s depois que a água desce (só a cor; não é movimento). */
+const SECAGEM_S = 8;
+/** A densidade máxima dos quadros: acima de 1,5x a água pesa demais numa placa integrada (medido: README). */
+const DENSIDADE_MAX = 1.5;
+/** Com menos movimento, a troca vira um passo curto, sem a subida. */
+const TROCA_REDUZIDA_MS = 200;
+
+const estado = {
+  movendo: !MENOS_MOVIMENTO.matches,
+  tempo: 0,
+  tempoDaTroca: 1200,
+  nivel: novaTroca(0),
+  cheia: novaTroca(1),
+  molhado: 0,
+  corCanal: 'rio',
+  corLagos: 'rio',
+  parado: true,
+  giro: 0,
+};
+
+const CENAS = [
+  { id: 'esgoto', cena: 0, mundo: [760, 440], anima: true },
+  { id: 'cach-esgoto', cena: 1, mundo: [420, 440], anima: true },
+  { id: 'cach-azul', cena: 2, mundo: [420, 440], anima: true },
+  { id: 'canal', cena: 3, mundo: [800, 400], anima: true },
+  { id: 'cisterna', cena: 4, mundo: [260, 260], anima: false },
+  { id: 'lagos', cena: 5, mundo: [600, 300], anima: true },
+];
+
+// ---------- o WebGL (um contexto só, fora da tela; cada quadro copia a sua parte) ----------
+
+const glCanvas = document.createElement('canvas');
+glCanvas.width = 16;
+glCanvas.height = 16;
+const gl = glCanvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+let u = null;
+
+function mostrarErro(titulo, texto) {
+  for (const el of document.querySelectorAll('[data-estado]')) {
+    el.hidden = false;
+    el.innerHTML = '';
+    const div = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = titulo;
+    div.append(b, document.createTextNode(texto));
+    el.append(div);
+  }
+}
+
+function compilar(tipo, fonte) {
+  const sh = gl.createShader(tipo);
+  gl.shaderSource(sh, fonte);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'o shader não compilou');
+  return sh;
+}
+
+function prepararGl() {
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VERTICE));
+  gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, PIXEL));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'o programa não ligou');
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixelsDoRuido());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const nomes = ['uRuido', 'uMundo', 'uRes', 'uTempo', 'uCena', 'uNivel', 'uMolhado', 'uCor', 'uCheia', 'uParado'];
+  u = Object.fromEntries(nomes.map((n) => [n, gl.getUniformLocation(prog, n)]));
+  gl.uniform1i(u.uRuido, 0);
+}
+
+/** O tamanho de verdade de cada quadro (densidade da tela até 2x), e o canvas de fora do tamanho do maior. */
+function medir(cena) {
+  const largura = cena.canvas.clientWidth;
+  if (largura === 0) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, DENSIDADE_MAX);
+  const w = Math.max(1, Math.round(largura * dpr));
+  const h = Math.max(1, Math.round((w * cena.mundo[1]) / cena.mundo[0]));
+  if (cena.canvas.width !== w || cena.canvas.height !== h) {
+    cena.canvas.width = w;
+    cena.canvas.height = h;
+    cena.sujo = true;
+  }
+  if (glCanvas.width < w || glCanvas.height < h) {
+    glCanvas.width = Math.max(glCanvas.width, w);
+    glCanvas.height = Math.max(glCanvas.height, h);
+  }
+}
+
+function desenhar(cena) {
+  const w = cena.canvas.width, h = cena.canvas.height;
+  if (w < 2 || h < 2) return;
+  gl.viewport(0, 0, w, h);
+  gl.uniform2f(u.uMundo, cena.mundo[0], cena.mundo[1]);
+  gl.uniform2f(u.uRes, w, h);
+  gl.uniform1f(u.uTempo, estado.tempo);
+  gl.uniform1i(u.uCena, cena.cena);
+  gl.uniform1f(u.uNivel, estado.nivel.valor);
+  gl.uniform1f(u.uMolhado, estado.molhado);
+  const cor = cena.id === 'canal' ? COR[estado.corCanal] : COR[estado.corLagos];
+  gl.uniform3f(u.uCor, cor[0], cor[1], cor[2]);
+  gl.uniform1f(u.uCheia, estado.cheia.valor);
+  gl.uniform1f(u.uParado, estado.parado ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  cena.ctx.drawImage(glCanvas, 0, glCanvas.height - h, w, h, 0, 0, w, h);
+  cena.sujo = false;
+}
+
+// ---------- a página ----------
+
+const $ = (id) => document.getElementById(id);
+const radiosNivel = { alta: $('n-alta'), baixa: $('n-baixa') };
+const roda = $('roda');
+const valvula = $('valvula');
+const marcaPonte = $('marca-ponte');
+const aviso = $('aviso');
+const status = $('status');
+
+/** Põe as peças de cima do mapa no lugar do mundo (porcentagem: acompanham o tamanho do quadro). */
+function posicionar(el, x, y, largura, altura) {
+  el.style.left = `${(x / 760) * 100}%`;
+  el.style.top = `${(y / 440) * 100}%`;
+  if (largura !== undefined) el.style.width = `${(largura / 760) * 100}%`;
+  if (altura !== undefined) el.style.height = `${(altura / 440) * 100}%`;
+}
+// O cano sai da beira do canal (y 281) e desce até a válvula; a válvula fica no chão, à esquerda da ponte.
+posicionar($('cano'), 228, 268, 12, 75);
+posicionar(valvula, 234, 352, 60);
+posicionar($('dica-valvula'), 270, 352);
+posicionar(marcaPonte, 400, 132);
+
+function nomeDoNivel(alta) { return alta ? 'alta' : 'baixa'; }
+
+function trocarNivel(alta, origem) {
+  if ((estado.nivel.para > 0.5) === alta) return;
+  const agora = performance.now();
+  const durInteira = estado.movendo && !MENOS_MOVIMENTO.matches ? estado.tempoDaTroca : TROCA_REDUZIDA_MS;
+  mirar(estado.nivel, alta ? 1 : 0, durInteira, agora);
+  radiosNivel[nomeDoNivel(alta)].checked = true;
+  // A roda gira junto: abrir é anti-horário. Trocar de novo no meio volta de onde ela está.
+  estado.giro += alta ? -300 : 300;
+  roda.style.transitionDuration = `${durInteira}ms`;
+  roda.style.transform = `rotate(${estado.giro}deg)`;
+  valvula.setAttribute('aria-label', alta ? 'Válvula do canal, aberta: clique para baixar a água' : 'Válvula do canal, fechada: clique para subir a água');
+  aviso.classList.toggle('ativo', alta);
+  status.innerHTML = alta
+    ? '<b>Alta.</b> A ponte está debaixo d\'água: o jogador não passa.'
+    : '<b>Baixa.</b> A ponte está de fora, molhada: dá para passar.';
+  if (origem === 'valvula') status.innerHTML += ' (pela válvula)';
+  pedirQuadro();
+}
+
+for (const [nome, radio] of Object.entries(radiosNivel)) {
+  radio.addEventListener('change', () => { if (radio.checked) trocarNivel(nome === 'alta', 'botao'); });
+}
+valvula.addEventListener('click', () => trocarNivel(estado.nivel.para < 0.5, 'valvula'));
+valvula.setAttribute('aria-label', 'Válvula do canal, fechada: clique para subir a água');
+
+$('tempo-troca').addEventListener('input', (e) => {
+  estado.tempoDaTroca = Number(e.target.value) * 100;
+  $('tempo-saida').textContent = `${(estado.tempoDaTroca / 1000).toFixed(1).replace('.', ',')} s`;
+  document.documentElement.style.setProperty('--troca', `${estado.tempoDaTroca}ms`);
+});
+
+function aplicarMovimento() {
+  const b = $('movimento');
+  b.setAttribute('aria-pressed', String(!estado.movendo));
+  b.firstChild.textContent = estado.movendo ? 'Parar o movimento ' : 'Soltar o movimento ';
+  $('nota-movimento').textContent = MENOS_MOVIMENTO.matches && !estado.movendo
+    ? 'Seu sistema pede menos movimento: a água abriu parada e o nível troca na hora.'
+    : estado.movendo ? 'A água corre. Parada, nada mexe e o nível troca na hora.' : 'Parada: nada mexe e o nível troca na hora.';
+  for (const c of CENAS) c.sujo = true;
+  pedirQuadro();
+}
+$('movimento').addEventListener('click', () => { estado.movendo = !estado.movendo; aplicarMovimento(); });
+
+for (const r of document.querySelectorAll('input[name="cor-canal"]')) r.addEventListener('change', () => { estado.corCanal = r.value; sujar('canal'); });
+for (const r of document.querySelectorAll('input[name="cor-lagos"]')) r.addEventListener('change', () => { estado.corLagos = r.value; sujar('lagos'); });
+for (const r of document.querySelectorAll('input[name="cisterna"]')) {
+  r.addEventListener('change', () => {
+    const dur = estado.movendo && !MENOS_MOVIMENTO.matches ? estado.tempoDaTroca : TROCA_REDUZIDA_MS;
+    mirar(estado.cheia, r.value === 'agua' ? 1 : 0, dur, performance.now());
+    pedirQuadro();
+  });
+}
+$('parada').addEventListener('change', (e) => {
+  estado.parado = e.target.checked;
+  $('rotulo-parado').textContent = estado.parado ? 'Lago · Parada' : 'Lago';
+  sujar('lagos');
+});
+
+// Teclas: A (Alta), B (Baixa), P (movimento). Fora de campo de texto, sem Ctrl/Alt.
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const alvo = e.target;
+  if (alvo instanceof HTMLInputElement && alvo.type === 'text') return;
+  const k = e.key.toLowerCase();
+  if (k === 'a') { trocarNivel(true, 'tecla'); e.preventDefault(); }
+  else if (k === 'b') { trocarNivel(false, 'tecla'); e.preventDefault(); }
+  else if (k === 'p') { estado.movendo = !estado.movendo; aplicarMovimento(); e.preventDefault(); }
+});
+
+/** A marca em cima da ponte segue a água, não o botão: aparece quando a laje já está coberta e some quando ela sai. */
+const COBRE_A_PONTE = 0.6;
+function sincronizarMarca() {
+  marcaPonte.classList.toggle('visivel', estado.nivel.valor > COBRE_A_PONTE);
+}
+
+function sujar(id) {
+  const c = CENAS.find((x) => x.id === id);
+  if (c) c.sujo = true;
+  pedirQuadro();
+}
+
+// ---------- o laço ----------
+
+let pedido = 0;
+let antes = 0;
+function pedirQuadro() { if (!pedido && u) pedido = requestAnimationFrame(quadro); }
+
+function quadro(agora) {
+  pedido = 0;
+  const dt = antes ? Math.min(0.1, (agora - antes) / 1000) : 0;
+  antes = agora;
+  if (estado.movendo) estado.tempo = (estado.tempo + dt) % 3600;
+  const nivelAndou = andar(estado.nivel, agora);
+  const cheiaAndou = andar(estado.cheia, agora);
+  // molhada: na Alta encharca; depois que a água desce de todo, seca devagar
+  let secando = false;
+  const encharca = Math.min(1, Math.max(0, (estado.nivel.valor - 0.35) / 0.55));
+  if (encharca > estado.molhado) estado.molhado = encharca;
+  else if (estado.nivel.valor < 0.02 && estado.molhado > 0) {
+    estado.molhado = Math.max(0, estado.molhado - dt / SECAGEM_S);
+    secando = estado.molhado > 0;
+  }
+  sincronizarMarca();
+  let continuar = nivelAndou || cheiaAndou || secando;
+  for (const c of CENAS) {
+    if (!c.visivel) continue;
+    const mexe = (estado.movendo && c.anima) || (c.id === 'esgoto' && (nivelAndou || secando)) || (c.id === 'cisterna' && cheiaAndou);
+    if (mexe || c.sujo) desenhar(c);
+    if (estado.movendo && c.anima) continuar = true;
+  }
+  if (continuar) pedirQuadro();
+  else antes = 0;
+}
+
+// ---------- a partida ----------
+
+function iniciar() {
+  if (!gl) { mostrarErro('Este navegador não abriu o WebGL2', 'Abra no Chrome ou no Edge atualizados, com a aceleração de vídeo ligada.'); return; }
+  try { prepararGl(); } catch (err) { mostrarErro('A água não compilou nesta placa', String(err.message || err).slice(0, 300)); return; }
+  const olho = new IntersectionObserver((entradas) => {
+    for (const en of entradas) {
+      const c = CENAS.find((x) => x.canvas === en.target);
+      if (!c) continue;
+      c.visivel = en.isIntersecting;
+      if (c.visivel) { c.sujo = true; pedirQuadro(); }
+    }
+  }, { rootMargin: '120px' });
+  const tamanho = new ResizeObserver((entradas) => {
+    for (const en of entradas) {
+      const c = CENAS.find((x) => x.canvas === en.target);
+      if (c) medir(c);
+    }
+    pedirQuadro();
+  });
+  for (const c of CENAS) {
+    c.canvas = $(`c-${c.id}`);
+    c.ctx = c.canvas.getContext('2d', { alpha: false });
+    c.visivel = false;
+    c.sujo = true;
+    medir(c);
+    olho.observe(c.canvas);
+    tamanho.observe(c.canvas);
+    c.canvas.parentElement.querySelector('[data-estado]').hidden = true;
+  }
+  gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mostrarErro('A placa de vídeo largou a água', 'Recarregue a página.'); });
+  aplicarMovimento();
+}
+
+// Para os prints (docs/design/agua-niveis/provas): pôr um estado exato e desenhar na hora, sem esperar o laço.
+window.prototipo = {
+  definir({ nivel, molhado, cheia, tempo, parado, corCanal, corLagos } = {}) {
+    if (nivel !== undefined) { estado.nivel = novaTroca(nivel); }
+    if (molhado !== undefined) estado.molhado = molhado;
+    if (cheia !== undefined) estado.cheia = novaTroca(cheia);
+    if (tempo !== undefined) estado.tempo = tempo;
+    if (parado !== undefined) estado.parado = parado;
+    if (corCanal !== undefined) estado.corCanal = corCanal;
+    if (corLagos !== undefined) estado.corLagos = corLagos;
+    for (const c of CENAS) if (c.canvas) { medir(c); desenhar(c); }
+    sincronizarMarca();
+  },
+  pronto: () => u !== null,
+  /** Quanto cada quadro custa, em ms por desenho (a placa termina o trabalho antes de medir o próximo). */
+  custo() {
+    const px = new Uint8Array(4);
+    const esperar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const res = {};
+    for (const c of CENAS) {
+      if (!c.canvas) continue;
+      desenhar(c);
+      esperar();
+      const t0 = performance.now();
+      for (let i = 0; i < 10; i += 1) { desenhar(c); esperar(); }
+      res[c.id] = { ms: Number(((performance.now() - t0) / 10).toFixed(2)), px: c.canvas.width * c.canvas.height };
+    }
+    return res;
+  },
+};
+
+iniciar();
+</script>
+</body>
+</html>

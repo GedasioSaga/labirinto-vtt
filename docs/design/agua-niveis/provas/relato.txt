@@ -1,0 +1,26 @@
+Chromium headless (chromium-1243), 1440 x 900, placa: ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)
+Data: 2026-12-08T18:59:06.826Z
+
+OK    nada passa da largura da janela (1440 <= 1440)
+OK    os 6 quadros desenharam (nenhum aviso de erro ou "Preparando" à vista)
+OK    abre em Baixa
+OK    a válvula troca para Alta ("Alta. A ponte está debaixo d'água: o jogador não passa. (pela válvula)")
+OK    o botão Alta acende junto com a válvula
+OK    o aviso da ponte acende na Alta
+OK    a marca "Debaixo d'água: não passa" aparece em cima da ponte
+OK    a roda da válvula girou (transform matrix(0.5, 0.866025, -0.866025, 0.5, 0, 0))
+OK    tecla B troca para Baixa
+OK    tecla A troca para Alta
+OK    Enter na válvula (com o foco nela) troca de novo
+OK    a válvula diz o que faz ("Válvula do canal, fechada: clique para subir a água")
+OK    desligar Parada tira a etiqueta do lago da direita
+
+quadros, partes 1 e 2: mediana 8.4 ms, p95 36.0 ms, maior 50.9 ms; tarefas longas: nenhuma
+OK      nenhuma tarefa de 200 ms ou mais (partes 1 e 2)
+quadros, parte 3 (as duas cachoeiras): mediana 16.7 ms, p95 55.1 ms, maior 82.4 ms; tarefas longas: nenhuma
+OK      nenhuma tarefa de 200 ms ou mais (parte 3 (as duas cachoeiras))
+quadros, parte 5 (cisterna e lagos): mediana 8.5 ms, p95 27.8 ms, maior 39.4 ms; tarefas longas: nenhuma
+OK      nenhuma tarefa de 200 ms ou mais (parte 5 (cisterna e lagos))
+OK    nenhum erro no console
+OK    com "reduzir movimento" a água abre parada ("Seu sistema pede menos movimento: a água abriu parada e o nível troca na hora.")
+OK    a 1280 px de largura nada passa da janela (1280)
