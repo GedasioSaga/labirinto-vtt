@@ -509,7 +509,7 @@ Decisões do Claude nesta etapa:
 - (6) A varredura conta "esquiv" e "desvi" sem olhar maiúscula, na região viva e na caixa.
 
 O que sobra da C3, com dono e motivo:
-1. **"ESQUIVOU 0" depois da disputa resistida** (o achado acima). Dono: o Claude, na fila, antes da 0.6.29, porque é o mesmo bug do dono: um teste contra CD com a palavra da reação na tela. Conserto recomendado, só de tela e fora do hash (os efeitos não entram no guarda): o 'dano' do alvo que "não pegou" sai com a saída 'passou', ficando só o "0", ou nem sai. O `alvo.saida` do motor continua 'esquiva'. Motivo de não ter feito: esta etapa só escreve testes novos.
+1. **"ESQUIVOU 0" depois da disputa resistida** (o achado acima). Dono: o Claude, na fila, antes da 0.6.29, porque é o mesmo bug do dono: um teste contra CD com a palavra da reação na tela. Conserto recomendado, só de tela e fora do hash (os efeitos não entram no guarda): o 'dano' do alvo que "não pegou" sai com a saída 'passou', ficando só o "0", ou nem sai. O `alvo.saida` do motor continua 'esquiva'. Motivo de não ter feito: esta etapa só escreve testes novos. **Feito no fechamento das correções** (seção no fim).
 2. Para o dono saber: como `alvo.saida` vira 'esquiva', a disputa resistida também conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (`stores/batalha/nucleo.ts:986` e `:1010`). Não verifiquei se é de propósito. Mudar isso é regra do motor e pode mudar o hash. Dono: o dono decide; o Claude faz.
 3. O som e o anúncio do 'teste' com vários testes foram provados só no jsdom. Falta o app de verdade no navegador, com leitor de tela. Dono: o Claude, na fila, junto das provas no navegador das lacunas (2) e (3) do auditor.
 
@@ -574,7 +574,7 @@ Um escritor, só e2e: nenhum arquivo do app mudou. Vite de dev sem HMR na porta 
 
 O que sobra da C4, com dono e motivo:
 - **A causa da queda no menu inicial.** Dono: o Claude, na fila. Motivo: não repetiu em 75 preparos com a máquina calma. A próxima queda vem com o print e o diário; com eles, o conserto é no ponto que o diário mostrar.
-- O (1)(2) da jornada dos dados, acima. Dono: o escritor da C1.
+- O (1)(2) da jornada dos dados, acima. Dono: o escritor da C1. **Feito no fechamento das correções**: a mesa do desempate nasce no 1º desempate (seção no fim).
 - O `task-jornada-dado-na-sala` só confere que os 6 dados de 24/09 existem (d4 a d20); o d100 está na jornada dos dados 3D. Sem dono: é o que a régua sempre pediu.
 
 ## C2. O teste contra CD na tela: mapa do mestre, jogador da LAN e site (feita em 07/12)
@@ -599,7 +599,68 @@ Decisões (do Claude, o dono não respondeu):
 - A espera da mesa assentada usa `waitFor` sobre o seletor do estado: com outros efeitos na fila o veredito segura só 120 ms, e o `expect` com espera perdia a janela.
 
 O que sobra da C2, com dono e motivo:
-- O `tsc --noEmit` do projeto não fecha zerado, mas por arquivos de outra frente: `src/documentos/leitor.ts:164`, `resolver.ts:125` e `Papel.tsx:414` (TS2741, falta `foto` em `ExtrasDoDocumento`). Dono: a frente da foto ao lado dos documentos, em andamento na main. Nenhum erro nos arquivos da C2.
+- O `tsc --noEmit` do projeto não fecha zerado, mas por arquivos de outra frente: `src/documentos/leitor.ts:164`, `resolver.ts:125` e `Papel.tsx:414` (TS2741, falta `foto` em `ExtrasDoDocumento`). Dono: a frente da foto ao lado dos documentos, em andamento na main. Nenhum erro nos arquivos da C2. No fechamento das correções os três tsc saíram limpos.
 - O d20 do treino do site não é fixável pela página. Dono: o Claude, se uma prova futura precisar da palavra exata no site. Motivo: hoje a prova não depende disso.
 - Folha de contato e p95 não foram medidos na C2: nenhum movimento mudou (só o conserto da região viva e as jornadas).
 - Seguem abertas, fora da C2: a Ana trocando o estilo e o botão do `PainelDaBatalha` (seção Fechamento, item 5).
+
+## Fechamento das correções C1 a C4 (07/12)
+
+Um escritor só, sem build e sem publicação. Logs em `tmp/dados-3d/correcoes-*.log` e `tmp/dados-3d/vermelhos/Correcoes-*.log`.
+
+**Dois consertos antes das provas.** Eram as duas sobras das correções com dono "o Claude, na fila", e a corrida do fechamento caía nelas.
+
+1. **"ESQUIVOU 0" depois da disputa resistida** (sobra 1 da C3, o mesmo bug do dono: um teste contra CD com a palavra da reação na tela).
+   - Conserto em `client/src/stores/batalha/golpe.ts`, no laço do acerto do `criarGolpe`. O alvo que resistiu à disputa ao usar não ganha o efeito 'dano'. A condição junta três sinais: houve disputa no uso, o alvo tem `semDano` e não está no `venceuEm`.
+   - O motor não muda: `disputaNoUso.ts:91` segue com `saida: 'esquiva'`, dano 0 e `semDano`. O registro também não ("passou sem dano … não pegou: nada acontece"). A disputa que passou com metade do dano continua com a bolha.
+   - Teste novo em `batalhaFabrica.kitMagnetico.test.ts`: "disputa ao usar que o Orc resistiu…". Vermelho antes do conserto, por AssertionError: "expected [ { tipo: 'dano', saida: 'esquiva', valor: 0, … } ] to deeply equal []" (`vermelhos/Correcoes-C5-disputaResistidaSemEsquivou.log`). Verde depois, com o guarda.
+2. **A mesa escondida do desempate** (sobra da C4, que tinha como dono o escritor da C1).
+   - Conserto em `client/src/components/dados3d/DesempateDoMestre.tsx` (`DesempateNaMesa`): a mesa nasce no 1º desempate, e não ao montar. Sem desempate, a página não tem nenhuma `.dados3d-mesa`, e a Arena e o mestre não pagam à toa o canvas, o observador de tamanho e o ouvinte de visibilidade.
+   - A jornada não mudou. Vermelho: a corrida final da C4, linha 218, "Expected 0, Received 1", com o componente igual ao do HEAD (`vermelhos/Correcoes-jornada12-mesaEscondida.log`). Agora está verde.
+
+**tsc**, das 22:26 às 22:31. Rodou com a trava, NODE_OPTIONS=6656, 11,3 GB livres e nenhum outro tsc. `-p .`, `-p ../lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json` deram saída vazia e EXIT 0 (`correcoes-tsc.log`).
+
+**vitest** (`--maxWorkers=2`, das 22:23 às 22:50, `correcoes-vitest.log`):
+- Pastas rodadas: `src/lib/dados3d`, `src/components/dados3d`, `src/components/batalha`, `src/components/arena`, `src/stores/arena*`, `src/stores/batalha*` e `src/stores/estiloDoDado`. Também `src/lib/treino` (com o guarda), `src/net/protocol*`, `palavraDoTeste` e `textoDoTeste`.
+- Resultado: 242 arquivos e 1.139 testes, 0 vermelhos. Como nada caiu fora dessas pastas, a suíte inteira não precisou rodar.
+- Depois, com o reporter verbose (`correcoes-vitest-focado.log`): o teste novo, o guarda `lutaAutomatica.igual` (os hashes de sempre), o `DesempateDaArena` e o `EfeitosDaBatalha.teste`. 4 arquivos e 30 testes, todos verdes.
+
+**E2e** (Edge, Vite de dev sem HMR na porta 1741, `--workers=1`, `--trace=off`, reporter de linha):
+- 1ª corrida (`correcoes-e2e.log`, 3,7 min): 14 de 15. Caiu a (4b), na linha 371: a caixa do teste já tinha saído quando a jornada leu o `data-estilo`, depois do `medir`. Nessa corrida houve tarefa longa de 134 ms, e outra sessão rodava tsc na máquina. Sozinha, 2 vezes, passou 2 de 2 (`correcoes-e2e-4b.log`). Nada do caminho dela mudou neste fechamento: o Latão é do `EfeitosDaBatalha`, e a (4b) não tem desempate.
+- 2ª corrida, com as 15 juntas (`correcoes-e2e-2.log`, 3,5 min): **15 de 15**.
+  - C1: o desempate na Arena.
+  - A jornada dos dados 3D: (1)(2), (3), (4), (4b) e (5).
+  - C2: o mapa do mestre com a jogadora da LAN.
+  - `task-jornada-dado-na-sala`: 6 de 6.
+  - `task-sons-do-mestre`: 2 de 2.
+- Site (Vite do site na porta 1742): `dados-3d-teste-no-site`, 1 de 1 (`correcoes-e2e-site.log`).
+- Medidas da 2ª corrida (tela de 60 Hz): a tarefa longa máxima foi de 101 ms, no desempate do mestre, e o quadro p95 ficou em 16,8 ms em tudo. Nada chegou a 200 ms.
+- Nenhuma queda no menu inicial nas três corridas.
+- Limpeza: Vite 1741 e 1742 derrubados, `.vite-1741` e `.vite-lobby-1742` apagados, nenhum Edge do Playwright sobrando. Nenhum PNG desta frente foi reescrito, porque as corridas foram sem `LAB_PRINTS`.
+
+**Guarda e regras**:
+- O `git diff 9c8a599fa..HEAD` do `lutaAutomatica.igual.test.ts` e o diff da árvore deram 0 linhas.
+- O `rg` por "dados3d", "DesempateDoMestre", "DesempateNaMesa", "DesempateDaArena", "desempateEmDados" e "estiloDoDado" em lib/batalha, lib/treino, lib/dbt e lobby/nuvem deu vazio.
+- `VERSAO_DA_MECANICA` segue 16 e `VERSAO_DO_MOTOR_DA_LUTA` segue 4.
+- Nada mudou no Dragon Ball, no `net/protocol.ts` nem no `stores/batalha/ordem.ts`, e não entrou nenhum `rolarD20` novo.
+
+**Movimento**: não mudou. A emil-design-eng foi consultada: tirar uma bolha que contradiz a caixa é detalhe que o jogador não deve notar. A review-animations não rodou, porque não há curva, duração nem quadro novos.
+
+Decisões do Claude (o dono não responde):
+- A bolha do alvo que resistiu sai inteira, em vez de virar só "0" (saída 'passou'). A caixa do teste já disse "Resistiu" e o motor diz "nada acontece", e um "0" sobre o alvo parece dano tomado.
+- O filtro fica no golpe da tela (o store), e não no motor: o `alvo.saida` segue 'esquiva'. Assim o hash não muda, e a regra do motor continua com o dono (sobra 2 da C3).
+- A condição usa os três sinais para não pegar o "Sem dano" da reação (`lib/batalha/golpe.ts:2041`). Esse é reação e acontece depois do lançamento.
+- A mesa passou a nascer só quando precisa, no componente. A outra saída seria contar só a mesa visível na jornada, mas jornada não se edita no fechamento, e a mesa criada sem uso tinha custo de verdade.
+
+O que sobra, com dono e motivo:
+1. **Auditor independente** (verificador-realidade), item por item contra o pedido literal, antes de publicar a 0.6.29. Dono: o orquestrador. Motivo: esta etapa não cria agentes.
+2. A disputa resistida ainda conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (sobra 2 da C3). Dono: o dono decide, e o Claude faz. Motivo: é regra do motor e pode mudar o hash.
+3. A disputa resistida não tem jornada no navegador: a prova é o efeito que a tela desenha, no store. Dono: o Claude, na fila. Motivo: nenhuma persona do laboratório faz por clique a disputa ao usar com o d20 fixo (a Atração do Vagn contra a Âncora). A C2 cobre o selo, a Marca, o sair, o fim da vez e a zona.
+4. A (4b) lê o `data-estilo` da caixa depois do `medir`. Com a máquina carregada, a caixa pode já ter saído (caiu 1 vez em 4). Dono: o Claude, na fila. Conserto: ler o estilo dentro do `medir`, junto da espera do assentado. Motivo: jornada não se edita no fechamento.
+5. A causa da queda no menu inicial (C4) segue sem achado, e não caiu neste fechamento. Dono: o Claude, na fila.
+6. Seguem como estão nas seções acima:
+   - C1: a janela abaixo de ~1180 px.
+   - C2: o d20 do site, que não se fixa; a Ana trocando o estilo e o botão do `PainelDaBatalha`.
+   - C3: o som e o anúncio de vários testes, provados só no jsdom, sem leitor de tela de verdade.
+   - Fechamento da fila, item 5: o resto.
+7. Para quem publica: o item 6 do Fechamento da fila continua valendo. A 0.6.29 leva os dados 3D e estas correções.
