@@ -12,8 +12,12 @@ import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, COR_PRONTA_DO_TIPO, LARGURA_DO_RIO, 
 /** A cor pronta escolhida no painel: uma das da água ou uma das da lava. */
 export type CorPronta = CorProntaDaAgua | CorProntaDaLava
 
-/** Como o lago e o mar nascem (pedido "MAR MAIS FÁCIL", 13/11/2026). O rio é sempre à mão. */
-export type FormaDaAgua = 'mao' | 'retangulo' | 'pontos'
+/**
+ * Como a água nasce (pedido "MAR MAIS FÁCIL", 13/11/2026). O retângulo é só do
+ * lago e do mar; o CÍRCULO (08/12/2026) vale para os três: lago e mar redondos,
+ * e o rio em anel.
+ */
+export type FormaDaAgua = 'mao' | 'retangulo' | 'pontos' | 'circulo'
 
 /** Com uma água escolhida: `null` = bolinhas no contorno; `agua` = Mais/Menos água; `areia` = Tirar/Pôr areia (só mar). */
 export type PincelDaAgua = 'agua' | 'areia'
@@ -35,7 +39,7 @@ interface FerramentaDaAgua {
   velocidade: number
   ondas: number
   espuma: number
-  /** Lago e mar: à mão, retângulo ou ponto a ponto. */
+  /** À mão, retângulo (lago e mar), ponto a ponto ou círculo. */
   forma: FormaDaAgua
   /** A água escolhida (clique numa água com a ferramenta), ou `null`. */
   escolhida: string | null

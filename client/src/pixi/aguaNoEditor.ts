@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js'
 import type { Agua, RegionPoint, TracoDeAreia } from '../types/map'
 import { useMapStore } from '../stores/mapStore'
-import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
+import { useFerramentaDaAgua, type FormaDaAgua } from '../stores/ferramentaDaAgua'
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
@@ -10,6 +10,7 @@ import { ehCorProntaDaAgua, larguraDoRio, pontosMinimos, PONTOS_DO_TRACO_MAX, PO
 import { aguaNoPonto, curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco, pontoNaAgua, AMOSTRA_DA_CURVA } from '../lib/agua/forma'
 import { aguaComPincel, cantosDoPontoAPonto, naBordaDoMapa, retanguloDaAgua, type RetanguloDoMapa } from '../lib/agua/pincel'
 import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
+import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { mapBoundsRect } from './drawMapBounds'
 import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOINT_RADIUS, HANDLE_VISUAL_RADIUS, SELECTION_COLOR, STROKE_WEIGHT } from './constants'
@@ -39,6 +40,12 @@ import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOI
  * em `Agua.areia` ao soltar, um passo do desfazer; o desenho do mar lê a lista
  * (`pixi/aguaDoMapa.ts`). Alt troca o modo só no traço.
  *
+ * CÍRCULO (pedido de 08/12/2026, "fazer um círculo com água, fácil"): no lago
+ * e no mar, arrastar de um canto ao outro nasce a água oval (Shift: redonda);
+ * no rio, arrastar do centro para fora nasce o ANEL (`lib/agua/formasRapidas.ts`).
+ * RIO RETO: segurar Ctrl no traço à mão faz o traço sair reto do ponto onde o
+ * Ctrl foi apertado até o cursor; soltar o Ctrl volta à mão livre.
+ *
  * O rascunho e o contorno da escolhida vão no `draftGraphics` do palco (fora
  * da imagem exportada), só com a ferramenta Água na mão.
  */
@@ -47,6 +54,8 @@ import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOI
 const PASSO_DOS_PONTOS = 0.5
 /** Arrasto menor que isto (casas) é clique. */
 const CLIQUE_ATE = 0.3
+/** Entre dois pontos da reta do Ctrl, em casas: mais fino que o passo dos pontos, para a curva não encurvar a reta. */
+const PASSO_DA_RETA = 0.25
 /** Dois cantos do ponto a ponto mais perto que isto (px de TELA) são um só: o duplo clique repete o último. */
 const CANTOS_JUNTOS_PX = 8
 /** O contorno da água escolhida: latão, como no protótipo. */
@@ -57,12 +66,18 @@ const COR_DO_MENOS = 0x1b2a33
 const COR_DO_TIRAR_AREIA = 0x5f7a3a
 const COR_DO_POR_AREIA = 0xd9c08c
 
+/** As teclas seguradas no movimento: Shift deixa o círculo redondo; Ctrl endireita o traço à mão. */
+export interface TeclasDoGesto {
+  shift?: boolean
+  ctrl?: boolean
+}
+
 export interface GestoDaAgua {
   /** `alt`: o Alt segurado no começo do gesto. */
   comecar: (p: RegionPoint, alt: boolean) => void
-  mover: (p: RegionPoint) => void
+  mover: (p: RegionPoint, teclas?: TeclasDoGesto) => void
   /** `null` = soltou fora do palco: o que já foi traçado vale. */
-  soltar: (p: RegionPoint | null) => void
+  soltar: (p: RegionPoint | null, teclas?: TeclasDoGesto) => void
   /** O ponteiro parado (sem botão): a prévia do ponto a ponto segue ele. */
   pairar: (p: RegionPoint) => void
   /** Cantos do ponto a ponto em construção (0 = nenhum traçado aberto). */
@@ -88,8 +103,11 @@ export interface GestoDaAgua {
 /** O gesto do botão apertado. */
 type Gesto =
   | { tipo: 'nenhum' }
-  | { tipo: 'mao'; bruto: RegionPoint[] }
+  /** `reta`: o índice do ponto onde o Ctrl foi apertado (dali o traço sai reto); `null` = mão livre. */
+  | { tipo: 'mao'; bruto: RegionPoint[]; reta: number | null }
   | { tipo: 'retangulo'; de: RegionPoint; ate: RegionPoint }
+  /** Lago e mar: a caixa de canto a canto (Shift: redonda). Rio: do centro (`de`) ao raio (`ate`). */
+  | { tipo: 'circulo'; de: RegionPoint; ate: RegionPoint; redonda: boolean }
   /** Um clique do ponto a ponto: o canto já entrou no apertar; o soltar só termina o toque. */
   | { tipo: 'canto' }
   /** O ponto a ponto sem traçado aberto, apertado numa água (ou com uma escolhida): o soltar escolhe ou solta. */
@@ -176,7 +194,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     const { map, pisoAtivo } = useMapStore.getState()
     return mapaDoPiso(map, pisoAtivo).aguas ?? []
   }
-  const formaDoTipo = (): 'mao' | 'retangulo' | 'pontos' => {
+  const formaDoTipo = (): FormaDaAgua => {
     const f = useFerramentaDaAgua.getState()
     // O rio é à mão ou ponto a ponto (pedido de 13/11/2026); o retângulo é só do lago e do mar.
     return f.tipo === 'rio' && f.forma === 'retangulo' ? 'mao' : f.forma
@@ -186,6 +204,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     cantos.length > 0 ||
     gesto.tipo === 'mao' ||
     gesto.tipo === 'retangulo' ||
+    gesto.tipo === 'circulo' ||
     gesto.tipo === 'canto' ||
     gesto.tipo === 'pincel-agua' ||
     gesto.tipo === 'pincel-areia'
@@ -367,6 +386,26 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     desenharArea(r.flatMap((p) => [p.x, p.y]), true)
   }
 
+  /** O círculo em construção: a água oval (ou redonda) do lago e do mar, ou o anel do rio. */
+  function desenharCirculo(de: RegionPoint, ate: RegionPoint, redonda: boolean): void {
+    const g = dep.rascunho
+    g.clear()
+    const f = useFerramentaDaAgua.getState()
+    if (f.tipo === 'rio') {
+      const anel = anelDoRio(de, ate, 0, borda())
+      if (anel === null) return
+      const cor = corEmNumero(f.cor)
+      g.moveTo(anel[0].x, anel[0].y)
+      for (const q of anel.slice(1)) g.lineTo(q.x, q.y)
+      g.closePath()
+      g.stroke({ width: f.largura * grid(), color: cor, alpha: 0.55, cap: 'round', join: 'round' })
+      return
+    }
+    const contorno = aguaRedonda(de, ate, redonda, 0, borda())
+    if (contorno === null) return
+    desenharArea(curvaPelosPontos(contorno, true, grid() * AMOSTRA_DA_CURVA), true)
+  }
+
   /** O ponto a ponto aberto: os cantos, a linha até o cursor e a volta ao primeiro (tracejo leve). */
   function desenharCantos(): void {
     const g = dep.rascunho
@@ -508,6 +547,26 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     porAguaNova(r, FORMA_RETA)
   }
 
+  /** O círculo solto: o lago ou o mar redondo, ou o anel do rio, com o porquê quando ficou pequeno demais. */
+  function criarCirculo(de: RegionPoint, ate: RegionPoint, redonda: boolean): void {
+    const f = useFerramentaDaAgua.getState()
+    if (f.tipo === 'rio') {
+      const anel = anelDoRio(de, ate, raioMinimoDoAnel(f.largura * grid(), grid()), borda())
+      if (anel === null) {
+        dep.avisar('O anel ficou pequeno para a largura do rio: arraste do centro mais para fora.')
+        return
+      }
+      porAguaNova(anel, { anel: true })
+      return
+    }
+    const contorno = aguaRedonda(de, ate, redonda, grid() * CLIQUE_ATE, borda())
+    if (contorno === null) {
+      dep.avisar('O círculo ficou fino demais: arraste de um canto ao outro.')
+      return
+    }
+    porAguaNova(contorno, {})
+  }
+
   function extensao(pts: readonly RegionPoint[]): number {
     let x0 = Infinity
     let y0 = Infinity
@@ -578,11 +637,22 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         desenharRetangulo(gesto.de, gesto.ate)
         return
       }
-      gesto = { tipo: 'mao', bruto: [{ x: p.x, y: p.y }] }
+      if (forma === 'circulo') {
+        gesto = { tipo: 'circulo', de: { x: p.x, y: p.y }, ate: { x: p.x, y: p.y }, redonda: false }
+        return
+      }
+      gesto = { tipo: 'mao', bruto: [{ x: p.x, y: p.y }], reta: null }
       desenharTraco(gesto.bruto)
     },
-    mover(p) {
-      if (gesto.tipo === 'mao') {
+    mover(p, teclas = {}) {
+      if (gesto.tipo === 'mao' && teclas.ctrl === true) {
+        // RIO RETO: o Ctrl prende o ponto de agora; dali até o cursor, reta.
+        if (gesto.reta === null) gesto.reta = gesto.bruto.length - 1
+        gesto.bruto = tracoComReta(gesto.bruto, gesto.reta, p, grid() * PASSO_DA_RETA)
+        desenharTraco(gesto.bruto)
+      } else if (gesto.tipo === 'mao') {
+        // Soltou o Ctrl: a reta fica, e o traço segue à mão dali.
+        gesto.reta = null
         const u = gesto.bruto[gesto.bruto.length - 1]
         if (Math.hypot(p.x - u.x, p.y - u.y) < grid() * 0.08) return
         gesto.bruto.push({ x: p.x, y: p.y })
@@ -590,6 +660,10 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       } else if (gesto.tipo === 'retangulo') {
         gesto.ate = { x: p.x, y: p.y }
         desenharRetangulo(gesto.de, gesto.ate)
+      } else if (gesto.tipo === 'circulo') {
+        gesto.ate = { x: p.x, y: p.y }
+        gesto.redonda = teclas.shift === true
+        desenharCirculo(gesto.de, gesto.ate, gesto.redonda)
       } else if (gesto.tipo === 'canto') {
         cursor = { x: p.x, y: p.y }
         desenharCantos()
@@ -616,7 +690,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         mudarNoQuadro(gesto.id, pontos, gesto.chave, gesto.areia === undefined ? undefined : areiaMovida(gesto.areia, dx, dy))
       }
     },
-    soltar(p) {
+    soltar(p, teclas = {}) {
       const g = gesto
       gesto = { tipo: 'nenhum' }
       if (g.tipo === 'canto') {
@@ -642,7 +716,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         return
       }
       if (g.tipo === 'mao') {
-        if (p !== null) g.bruto.push({ x: p.x, y: p.y })
+        if (p !== null && teclas.ctrl === true) g.bruto = tracoComReta(g.bruto, g.reta ?? g.bruto.length - 1, p, grid() * PASSO_DA_RETA)
+        else if (p !== null) g.bruto.push({ x: p.x, y: p.y })
         if (extensao(g.bruto) < grid() * CLIQUE_ATE) escolherNoPonto(g.bruto[0])
         else criarDaMao(g.bruto)
       } else if (g.tipo === 'escolher') {
@@ -651,6 +726,10 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         const ate = p ?? g.ate
         if (extensao([g.de, ate]) < grid() * CLIQUE_ATE) escolherNoPonto(g.de)
         else criarRetangulo(g.de, ate)
+      } else if (g.tipo === 'circulo') {
+        const ate = p ?? g.ate
+        if (extensao([g.de, ate]) < grid() * CLIQUE_ATE) escolherNoPonto(g.de)
+        else criarCirculo(g.de, ate, p === null ? g.redonda : teclas.shift === true)
       }
       desenharEscolhida()
     },

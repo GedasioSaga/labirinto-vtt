@@ -8453,7 +8453,7 @@ function PixiCanvasDoContexto({
         if (mode === 'painting-penhasco') gestoDoPenhasco.soltar(toWorldPoint(event.global.x, event.global.y))
         if (mode === 'painting-barranco') gestoDoBarranco.soltar(toWorldPoint(event.global.x, event.global.y))
         if (mode === 'painting-abismo') gestoDoAbismo.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-agua') gestoDaAgua.soltar(toWorldPoint(event.global.x, event.global.y))
+        if (mode === 'painting-agua') gestoDaAgua.soltar(toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
         if (mode === 'painting-muro-de-fogo') {
           const pontoDoMuro = toWorldPoint(event.global.x, event.global.y)
           gestoDoMuroDeFogo.soltar(pontoDoMuro, applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
@@ -9592,7 +9592,8 @@ function PixiCanvasDoContexto({
         if (mode === 'painting-agua') {
           const pontoDaAgua = toWorldPoint(event.global.x, event.global.y)
           desenharAnelDoPincel(pontoDaAgua)
-          gestoDaAgua.mover(pontoDaAgua)
+          // Shift: o círculo do lago sai redondo. Ctrl: o traço à mão sai reto (pedido de 08/12/2026).
+          gestoDaAgua.mover(pontoDaAgua, { shift: event.shiftKey, ctrl: event.ctrlKey })
           return
         }
 

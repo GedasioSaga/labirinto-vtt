@@ -42,19 +42,22 @@ const LIQUIDOS: readonly { id: Liquido; nome: string }[] = [
   { id: 'lava', nome: 'Lava' },
 ]
 
-/** Como a água nasce: o lago e o mar com as três formas, o rio à mão ou ponto a ponto (13/11/2026). */
+/** Como a água nasce: o lago e o mar com as quatro formas, o rio à mão, ponto a ponto ou em anel (13/11 e 08/12/2026). */
 const FORMAS: readonly { id: FormaDaAgua; nome: string }[] = [
   { id: 'mao', nome: 'À mão' },
   { id: 'retangulo', nome: 'Retângulo' },
+  { id: 'circulo', nome: 'Círculo' },
   { id: 'pontos', nome: 'Ponto a ponto' },
 ]
 
 function dicaDaForma(tipo: TipoDeAgua, forma: FormaDaAgua): string {
-  if (tipo === 'rio')
-    return forma === 'pontos'
-      ? 'Clique cada ponto do rio, no sentido da correnteza. Duplo clique ou Enter termina; Esc cancela.'
-      : 'Arraste o traço no sentido da correnteza.'
+  if (tipo === 'rio') {
+    if (forma === 'pontos') return 'Clique cada ponto do rio, no sentido da correnteza. Duplo clique ou Enter termina; Esc cancela.'
+    if (forma === 'circulo') return 'Arraste do centro para fora: o rio fecha em anel, e a correnteza dá a volta.'
+    return 'Arraste o traço no sentido da correnteza. Segure Ctrl para o traço sair reto.'
+  }
   if (forma === 'retangulo') return 'Arraste de um canto ao outro.'
+  if (forma === 'circulo') return 'Arraste de um canto ao outro. Com Shift, sai redondo.'
   if (forma === 'pontos') return 'Clique em cada canto. Duplo clique ou Enter fecha; Esc cancela.'
   return 'Arraste o contorno; ao soltar, a área fecha.'
 }
