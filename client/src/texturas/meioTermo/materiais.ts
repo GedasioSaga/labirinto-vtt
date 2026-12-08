@@ -945,6 +945,12 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   ossadaGigante: [lugar('ossos', 'Ossos', PEDRAS, 'osso')],
   // A pintura (28/11/2026): a moldura é escolha do painel do objeto (madeira escura, dourada, ferro, `lib/mobilia/pintura.ts`).
   pintura: [],
+  // As alavancas (07/12/2026): o ferro gasto é o padrão de tudo; o punho da alavanca de chão é de madeira. O latão das
+  // plaquinhas do painel e a madeira do manípulo da manivela são fixos.
+  alavancaDeParede: [lugar('placa', 'Placa', METAIS, 'ferro'), lugar('alavanca', 'Alavanca', METAIS, 'ferro')],
+  alavancaDeChao: [lugar('metal', 'Metal', METAIS, 'ferro'), lugar('punho', 'Punho', MADEIRAS, 'nogueira')],
+  painelDeAlavancas: [lugar('placa', 'Placa', METAIS, 'ferro'), lugar('alavancas', 'Alavancas', METAIS, 'ferro')],
+  manivelaDeValvula: [lugar('roda', 'Roda', METAIS, 'ferro'), lugar('canos', 'Canos', METAIS, 'ferro')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

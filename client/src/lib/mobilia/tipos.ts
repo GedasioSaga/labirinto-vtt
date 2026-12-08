@@ -221,6 +221,9 @@ export const TIPOS_MOBILIA = [
   // A pintura de parede (folha aprovada em 28/11/2026, docs/design/pintura-objeto/): a pintura é a versão; a moldura e
   // o tamanho, a forma (`lib/mobilia/pintura.ts`).
   'pintura',
+  // As alavancas (pedido do mestre de 07/12/2026, só enfeite): a de parede, a de chão, o painel de três e a manivela
+  // de válvula. A alavanca que abre porta continua sendo o pino `alavanca`.
+  'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

@@ -309,9 +309,11 @@ describe('TOOL_VARIANTS', () => {
       'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
       // L12 (a esfinge é construção).
       'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
+      // As alavancas (07/12/2026).
+      'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
     ])
-    // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390.
-    expect(grupo.options).toHaveLength(390)
+    // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390. E as quatro alavancas (07/12/2026): 394.
+    expect(grupo.options).toHaveLength(394)
     expect(grupo.options.map((o) => o.label)).toEqual([
       'Barril', 'Balde de água', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Cadeira', 'Sofá', 'Poltrona', 'Cerca', 'Jardineira',
       'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo', 'Pintura',
@@ -378,6 +380,7 @@ describe('TOOL_VARIANTS', () => {
       'Engrenagem', 'Relógio de pé', 'Caldeira a vapor', 'Autômato', 'Mostrador de relógio', 'Esfera armilar', 'Painel de válvulas',
       'Poste de luz', 'Semáforo', 'Hidrante', 'Placa de trânsito', 'Lixeira de rua', 'Carro moderno', 'Cone de trânsito', 'Ponto de ônibus',
       'Coluna egípcia', 'Banca de especiarias', 'Ossada gigante',
+      'Alavanca de parede', 'Alavanca de chão', 'Painel de alavancas', 'Manivela de válvula',
     ])
     expect(grupo.options.find((o) => o.value === 'catre')?.description).toBe('Clique no mapa para pôr uma cama.')
     const novas = ['mesaQuadrada', 'mesaRedonda', 'lapide', 'vaso', 'lampiao', 'quadroDeAvisos', 'carroca']
@@ -411,7 +414,7 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 34, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 12, Oficina 19, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 55, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 34, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 12, Oficina 19, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 59, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
@@ -438,7 +441,7 @@ describe('TOOL_VARIANTS', () => {
       ['Destroços e sucata', 15],
       ['Esporte e lazer', 9],
       ['Porto e navio', 8],
-      ['Templo e masmorra', 55],
+      ['Templo e masmorra', 59],
       ['Sala de tortura', 17],
       ['Magia e alquimia', 6],
       ['Necrotério e laboratório', 11],
@@ -503,6 +506,8 @@ describe('TOOL_VARIANTS', () => {
       'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
       // A onda 4 (L12).
       'colunaEgipcia',
+      // As alavancas (07/12/2026).
+      'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
     ])
     // O grupo novo das referências (16/11/2026), arrumado pelo uso: o corpo, o que corta e ferve, a bancada e a
     // escrivaninha do legista.

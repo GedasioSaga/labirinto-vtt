@@ -665,6 +665,11 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       colunaEgipcia: ['pedra:arenito'],
       barracaDeEspeciarias: ['toldo:azul', 'madeira:pinho'],
       ossadaGigante: ['ossos:osso'],
+      // As alavancas (07/12/2026).
+      alavancaDeParede: ['placa:ferro', 'alavanca:ferro'],
+      alavancaDeChao: ['metal:ferro', 'punho:nogueira'],
+      painelDeAlavancas: ['placa:ferro', 'alavancas:ferro'],
+      manivelaDeValvula: ['roda:ferro', 'canos:ferro'],
     })
   })
 

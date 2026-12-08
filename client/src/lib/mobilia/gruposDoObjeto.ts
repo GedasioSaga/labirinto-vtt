@@ -536,6 +536,13 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   ossadaGigante: 'destrocosESucata',
   // A pintura de parede (28/11/2026), na sala com os tapetes.
   pintura: 'salaEQuarto',
+  // As alavancas (07/12/2026, só enfeite), as quatro juntas no fim do Templo e masmorra: é onde o mestre monta o enigma
+  // de masmorra, perto do alçapão e da placa de pressão. Decisão do Claude; a manivela podia ir à Oficina, mas separada
+  // das outras três o mestre não acharia o conjunto.
+  alavancaDeParede: 'temploEMasmorra',
+  alavancaDeChao: 'temploEMasmorra',
+  painelDeAlavancas: 'temploEMasmorra',
+  manivelaDeValvula: 'temploEMasmorra',
   // As construções (19 de 12/11/2026 e 29 de 14/11/2026), nos 9 grupos da ferramenta Construção, na ordem de
   // `construcoes.ts`.
   ...GRUPO_DA_CONSTRUCAO,
@@ -969,6 +976,10 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   barracaDeEspeciarias: ['especiarias', 'temperos', 'mercado', 'bazar', 'deserto', 'banca'],
   ossadaGigante: ['ossada', 'esqueleto', 'fera', 'costelas', 'chifres', 'deserto', 'inferno'],
   pintura: ['quadro', 'pintura', 'tela', 'retrato', 'paisagem', 'moldura', 'imagem'],
+  alavancaDeParede: ['alavanca', 'manivela', 'interruptor', 'mecanismo', 'enigma', 'puzzle', 'masmorra'],
+  alavancaDeChao: ['alavanca', 'trilho', 'desvio', 'mina', 'casa de máquinas', 'mecanismo'],
+  painelDeAlavancas: ['alavanca', 'alavancas', 'painel', 'enigma', 'puzzle', 'mecanismo', 'masmorra'],
+  manivelaDeValvula: ['manivela', 'válvula', 'roda', 'registro', 'volante', 'cano', 'mecanismo', 'alavanca'],
 }
 
 const MARCA_DE_ACENTO = /\p{M}/gu
