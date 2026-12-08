@@ -19,10 +19,13 @@ import {
   ARTES_DO_DOCUMENTO,
   ASSINATURA_MAX,
   CHAVES_DO_TRECHO_MAX,
+  CORES_DA_FOTO,
   DE_ONDE_MAX,
   DOCUMENTOS_NA_FICHA_MAX,
   extrasPadrao,
   FORMA_DO_ID_DO_TRECHO,
+  LADOS_DA_FOTO,
+  LEGENDA_DA_FOTO_MAX,
   LETRAS_DO_DOCUMENTO,
   MANCHAS_DO_PAPEL,
   MOSTRAS_DO_TRECHO,
@@ -42,10 +45,13 @@ import {
 import type {
   ArteDoDocumento,
   BrasaoDoDocumento,
+  CorDaFoto,
   DesgasteDoPapel,
   Documento,
   DocumentoNaFicha,
   ExtrasDoDocumento,
+  FotoDoDocumento,
+  LadoDaFoto,
   PaginaDoDocumento,
   PapelDoDocumento,
   SeloDoDocumento,
@@ -63,6 +69,9 @@ const COR_DO_CARIMBO_PADRAO = '#33508f'
 const ARTE_DA_CERA_PADRAO: ArteDoDocumento = 'rosa'
 const ARTE_DO_CARIMBO_PADRAO: ArteDoDocumento = 'torre'
 const ORIGEM_PADRAO: DocumentoNaFicha['origem'] = 'mestre'
+/** A primeira foto nasce em preto e branco, à direita (o padrão do protótipo da foto ao lado). */
+const COR_DA_FOTO_PADRAO: CorDaFoto = 'pb'
+const LADO_DA_FOTO_PADRAO: LadoDaFoto = 'direita'
 
 // ------------------------------------------------------------------ peças pequenas
 
@@ -124,7 +133,8 @@ export function lerPapel(valor: unknown): PapelDoDocumento {
  * Um documento do índice da biblioteca. Sem id ele sai (o papel no mapa e a
  * lista da ficha o acham pelo id); o resto torto vira o padrão, campo a campo.
  * Versão maior que a deste app fica como veio (não é rebaixada); a menor sobe
- * para a de agora, com a migração de cada passo (a 1 é a primeira: nada a migrar).
+ * para a de agora, com a migração de cada passo. De 1 para 2 (a foto ao lado)
+ * não há o que migrar: sem `extras.foto`, o documento lê sem foto.
  */
 export function lerDocumento(valor: unknown): Documento | null {
   if (!isRecord(valor) || !ehIdDeDocumento(valor.id)) return null
@@ -168,6 +178,20 @@ function lerExtras(valor: unknown): ExtrasDoDocumento {
     selo: lerSelo(valor.selo),
     assinatura: assinatura === '' ? null : assinatura,
     brasao: lerBrasao(valor.brasao),
+    foto: lerFoto(valor.foto),
+  }
+}
+
+/** A foto ao lado: sem imagem de mídia válida ela sai (sem foto); cor e lado desconhecidos voltam ao padrão; a legenda vai até o teto. */
+function lerFoto(valor: unknown): FotoDoDocumento | null {
+  if (!isRecord(valor)) return null
+  const imagem = imagemLida(valor.imagem)
+  if (imagem === null) return null
+  return {
+    imagem,
+    cor: umDaLista(CORES_DA_FOTO, valor.cor, COR_DA_FOTO_PADRAO),
+    lado: umDaLista(LADOS_DA_FOTO, valor.lado, LADO_DA_FOTO_PADRAO),
+    legenda: textoAparado(valor.legenda, LEGENDA_DA_FOTO_MAX),
   }
 }
 

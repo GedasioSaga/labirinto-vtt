@@ -17,6 +17,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { comExemplo, EXEMPLOS_DE_DOCUMENTO, estaEmBranco, semTextoParaPerder, type ExemploDeDocumento } from './exemplosDoDocumento'
 import { IconeDoPapel } from './IconeDoPapel'
 import { escolherImagemDoDocumento } from './imagemDoDocumento'
+import { SecaoDaFoto } from './SecaoDaFoto'
 import { SecaoDesgaste, SecaoLetraETinta, SecaoSeloAssinaturaBrasao } from './SecaoDosExtras'
 import { SecaoDosTrechos } from './SecaoDosTrechos'
 import { chavesDoDocumento, protegerTrecho, type TipoDoTrecho } from './trechosDoRascunho'
@@ -377,6 +378,8 @@ export function FichaDoDocumento({ documento: original, podeGravar }: { document
           </Acoes>
         )}
       </section>
+
+      <SecaoDaFoto docId={rascunho.id} extras={rascunho.extras} mudar={mudarExtras} onErro={avisarErro} />
 
       <section className="doc-secao" aria-labelledby={`doc-texto-${rascunho.id}`}>
         <h3 className="mg-secao" id={`doc-texto-${rascunho.id}`}>

@@ -16,8 +16,11 @@
  */
 import type { LugarDoDesafio, NoPiso } from '../types/map'
 
-/** 1 (20/11/2026): a primeira. Quando houver a 2, o passo de 1 para 2 entra em `lerDocumento`. */
-export const VERSAO_DO_DOCUMENTO = 1
+/**
+ * 1 (20/11/2026): a primeira. 2 (07/12/2026): a foto ao lado (`ExtrasDoDocumento.foto`).
+ * O passo de 1 para 2 não migra nada: o documento sem `foto` lê sem foto (`lerDocumento`).
+ */
+export const VERSAO_DO_DOCUMENTO = 2
 
 // ------------------------------------------------------------------ as escolhas do mestre
 
@@ -46,6 +49,13 @@ export type MostraDoTrecho = (typeof MOSTRAS_DO_TRECHO)[number]
 export const MANCHAS_DO_PAPEL = [0, 1, 2, 3] as const
 export type ManchasDoPapel = (typeof MANCHAS_DO_PAPEL)[number]
 
+/** A foto ao lado (protótipo `docs/design/documentos-foto/prototipo.html`): preto e branco (o padrão, com um toque de sépia) ou em cores lavadas. */
+export const CORES_DA_FOTO = ['pb', 'cores'] as const
+export type CorDaFoto = (typeof CORES_DA_FOTO)[number]
+/** De que lado do papel a foto fica presa. Padrão: a direita (não atrapalha o começo da leitura). */
+export const LADOS_DA_FOTO = ['esquerda', 'direita'] as const
+export type LadoDaFoto = (typeof LADOS_DA_FOTO)[number]
+
 export const ORIGENS_DO_DOCUMENTO = ['mapa', 'puzzle', 'objeto', 'mestre'] as const
 export type OrigemDoDocumento = (typeof ORIGENS_DO_DOCUMENTO)[number]
 
@@ -59,6 +69,8 @@ export const TEXTO_CLARO_MAX = 400
 export const TEXTO_CIFRADO_MAX = 400
 export const TEXTO_DO_CARIMBO_MAX = 30
 export const ASSINATURA_MAX = 40
+/** A legenda à mão da foto: cabe em 2 linhas na borda de baixo. */
+export const LEGENDA_DA_FOTO_MAX = 48
 /** Trechos protegidos de um documento. */
 export const TRECHOS_MAX = 64
 /** Itens que leem um trecho cifrado (o protótipo tem 3; o app aceita qualquer item do acervo). */
@@ -149,6 +161,21 @@ export interface BrasaoDoDocumento {
   imagem: string | null
 }
 
+/**
+ * A FOTO AO LADO (pedido do dono de 07/12/2026): uma fotografia antiga presa
+ * por um clipe, por fora do papel, a mesma em todas as páginas. É outra coisa
+ * que o papel "Imagem própria" (o fundo do papel) e a imagem da página (dentro
+ * do texto): as três convivem.
+ */
+export interface FotoDoDocumento {
+  /** `midia:<id>`, como as outras imagens do documento. */
+  imagem: string
+  cor: CorDaFoto
+  lado: LadoDaFoto
+  /** À mão, na borda de baixo; vazia = sem legenda. Até `LEGENDA_DA_FOTO_MAX`. */
+  legenda: string
+}
+
 export interface ExtrasDoDocumento {
   letra: LetraDoDocumento
   tinta: TintaDoDocumento
@@ -157,6 +184,8 @@ export interface ExtrasDoDocumento {
   /** A linha no fim da última página; `null` = sem assinatura. Até `ASSINATURA_MAX`. */
   assinatura: string | null
   brasao: BrasaoDoDocumento | null
+  /** `null` = sem foto. O documento da versão 1 não tem a chave e lê assim. */
+  foto: FotoDoDocumento | null
 }
 
 /** Ninguém lê: todos recebem letras ao acaso, do mesmo tamanho e com os mesmos espaços. */
@@ -196,6 +225,7 @@ export function extrasPadrao(): ExtrasDoDocumento {
     selo: null,
     assinatura: null,
     brasao: null,
+    foto: null,
   }
 }
 
