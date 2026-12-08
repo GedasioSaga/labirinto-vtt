@@ -300,3 +300,17 @@
   white-space: nowrap;
   letter-spacing: 0;
 }
+
+/*
+ * C1: o desempate da Arena de testes (arena/DesempateDaArena.tsx), num portal no body por cima da tela da luta
+ * (.ar-tela, z 29; os avisos ficam no 30). No meio, embaixo: o menu da vez mora à esquerda, o placar à direita e a faixa
+ * da ordem no alto; no começo da luta ninguém reage ainda, então o lugar da caixa da reação (bottom 76 px) está livre.
+ * Mais estreita que a do mestre: com 440 px, a 1280 px ela cobria a ponta direita do menu da vez (~455 px, o print
+ * C1-00); 470 px de cada lado deixam o menu à vista. Cobre parte do palco por ~3 s, sem pegar clique.
+ */
+.dados3d-rolagens--arena {
+  z-index: 30;
+  left: 50%;
+  bottom: 76px;
+  width: clamp(240px, calc(100vw - 2 * 470px), 400px);
+}

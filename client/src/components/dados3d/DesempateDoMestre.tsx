@@ -9,14 +9,18 @@
  * - Ao montar e ao trocar de cena, o que já está gravado conta como visto e não rola.
  * - A caixa é a do rolador livre (`.dados3d-rolagens`, E6): o mesmo lugar, a mesma entrada e saída. Decorativa
  *   (`aria-hidden`): a carta da ordem já anuncia "desempate d20 N". Toca o 'dado' uma vez por desempate.
+ * C1: o corpo é o `DesempateNaMesa`, que também serve à Arena de testes (`arena/DesempateDaArena.tsx`): muda só a store
+ * da batalha, de onde vêm os nomes e o lugar da caixa.
  */
 import { useEffect, useRef, useState } from 'react'
 import { sementeDoTexto } from '../../lib/dados3d/acaso'
 import { corDoAtributo, type EstiloDoDado, type Rgb } from '../../lib/dados3d/estilos'
 import type { CartaDaOrdem } from '../../lib/batalha/turnos'
+import type { Personagem } from '../../lib/personagem'
 import { tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
+import type { Token } from '../../types/map'
 import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
-import { useBatalhaStore } from '../../stores/batalhaStore'
+import { useBatalhaStore, type LojaDaBatalha } from '../../stores/batalhaStore'
 import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { useMapStore } from '../../stores/mapStore'
 import { movimentoReduzido } from '../batalha/dadosDoMenu'
@@ -52,17 +56,43 @@ interface Tocador {
 
 const corCss = (rgb: Rgb): string => `rgb(${rgb[0]} ${rgb[1]} ${rgb[2]})`
 
-/** O nome que a carta da ordem do mestre mostra (`dadosDaFaixa`): o da ficha no mapa (com número se repete), o da carta, o do personagem. */
-function nomeDaCarta(carta: CartaDaOrdem): string {
-  const fichas = useMapStore.getState().map.tokens
+/**
+ * O nome que a carta da ordem mostra (`dadosDaFaixa`): o da ficha (com número se repete), o da carta, o do personagem.
+ * `fichas` e `personagens` são os da tela que monta a faixa: o mapa e a aventura (mestre) ou a luta da Arena.
+ */
+export function nomeDaCartaNaFaixa(carta: CartaDaOrdem, fichas: readonly Token[], personagens: readonly Personagem[]): string {
   const ficha = fichas.find((candidata) => candidata.id === carta.tokenId)
   const rotulo = ficha?.name.trim() ? nomesNumerados(fichas.map((cada) => ({ id: cada.id, nome: cada.name }))).get(carta.tokenId) : undefined
-  const personagem = carta.personagemId === null ? undefined : personagensAtivos(useAdventureStore.getState()).find((candidato) => candidato.id === carta.personagemId)
+  const personagem = carta.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === carta.personagemId)
   return rotulo || carta.nome?.trim() || personagem?.nome || NOME_SEM_FICHA
 }
 
+/** O nome na faixa do mapa do mestre: as fichas do mapa aberto e os personagens da aventura. */
+function nomeNoMapaDoMestre(carta: CartaDaOrdem): string {
+  return nomeDaCartaNaFaixa(carta, useMapStore.getState().map.tokens, personagensAtivos(useAdventureStore.getState()))
+}
+
+/** As classes de posição da caixa: no meio do mapa livre do mestre (E9) ou por cima da tela da luta da Arena (C1). */
+const CLASSES_DO_LUGAR = {
+  mestre: 'dados3d-rolagens--mestre dados3d-rolagens--desempate',
+  arena: 'dados3d-rolagens--desempate dados3d-rolagens--arena',
+} as const satisfies Record<string, string>
+
+export interface DesempateNaMesaProps {
+  /** A store da batalha onde o Ordenar e o Iniciar (ou o "Começar o teste" da Arena) gravam `turnos.d20`. Fixa enquanto montado. */
+  loja: LojaDaBatalha
+  sceneKey: string
+  /** O nome embaixo de cada número, o mesmo da carta da ordem daquela tela; lido quando rola. */
+  nomeDaCarta: (carta: CartaDaOrdem) => string
+  lugar: keyof typeof CLASSES_DO_LUGAR
+}
+
 export function DesempateDoMestre({ sceneKey }: { sceneKey: string }) {
-  const d20 = useBatalhaStore((state) => (Object.hasOwn(state.cenas, sceneKey) ? state.cenas[sceneKey]?.turnos.d20 : undefined)) ?? SEM_D20
+  return <DesempateNaMesa loja={useBatalhaStore} sceneKey={sceneKey} nomeDaCarta={nomeNoMapaDoMestre} lugar="mestre" />
+}
+
+export function DesempateNaMesa({ loja, sceneKey, nomeDaCarta, lugar }: DesempateNaMesaProps) {
+  const d20 = loja((state) => (Object.hasOwn(state.cenas, sceneKey) ? state.cenas[sceneKey]?.turnos.d20 : undefined)) ?? SEM_D20
   const raizRef = useRef<HTMLDivElement | null>(null)
   const palcoRef = useRef<HTMLDivElement | null>(null)
   const tocadorRef = useRef<Tocador | null>(null)
@@ -128,19 +158,20 @@ export function DesempateDoMestre({ sceneKey }: { sceneKey: string }) {
     if (antes === null || antes.sceneKey !== sceneKey) return
     const novos = d20sNovosDoDesempate(antes.d20, d20)
     if (novos.length === 0) return
-    const cartas = useBatalhaStore.getState().cenas[sceneKey]?.turnos.cartas ?? []
+    const cartas = loja.getState().cenas[sceneKey]?.turnos.cartas ?? []
     const itens = d20sNaOrdemDaFaixa(novos, cartas, nomeDaCarta)
     if (itens.length === 0) return
     const semente = sementeDoTexto(`${sceneKey}:${itens.map((item) => `${item.cartaId}=${item.d20}`).join(',')}`)
     // Numa tarefa própria: o clique do Iniciar já monta a batalha inteira, e a mesa não soma o preço dela ao dele.
     const adiada = setTimeout(() => tocadorRef.current?.rolar(itens, semente), 0)
     return () => clearTimeout(adiada)
+    // `loja` e `nomeDaCarta` são fixos enquanto montado (os dois lugares passam constantes do módulo).
   }, [sceneKey, d20])
 
   return (
     <div
       ref={raizRef}
-      className="dados3d-rolagens dados3d-rolagens--mestre dados3d-rolagens--desempate"
+      className={`dados3d-rolagens ${CLASSES_DO_LUGAR[lugar]}`}
       data-visivel={visivel ? '1' : undefined}
       data-fase={naTela === null ? undefined : naTela.pronto ? 'pronto' : 'rolando'}
       data-estilo={naTela?.estilo}

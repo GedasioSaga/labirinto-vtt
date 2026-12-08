@@ -12,6 +12,7 @@ import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { escolhasDaFicha, Retrato } from '../livros/comum'
 import { IconeDoMundo } from '../livros/icones'
 import { AjustesDoBoneco } from './AjustesDoBoneco'
+import { DesempateDaArena } from './DesempateDaArena'
 import { TelaDaArena } from './TelaDaArena'
 import './arena.css'
 
@@ -387,6 +388,8 @@ export function PaginaArena({ personagens, sistema, sistemaId }: PaginaArenaProp
         )}
       </div>
 
+      {/* C1 (dados 3D): fora da tela da luta, para ver os d20 que o "Começar o teste" grava ao ligar a batalha. */}
+      <DesempateDaArena />
       {sessao.fase === 'lutando' && <TelaDaArena sistema={sistema} />}
     </div>
   )
