@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documento: foto ao lado · protótipo do Labirinto</title>
+<!--
+  PROTÓTIPO (07/12/2026): a "foto ao lado" do documento, pedida pelo dono:
+  "Aqui nos documentos eu gostaria que desse a opção de adicionar tipo uma imagem ao lado
+  no estilo fotografia [imagem] tipo assim, em preto e branco e em cores".
+
+  Base visual: o Papel do app (client/src/documentos/Papel.css, copiado aqui como está) e o
+  editor de hoje (client/src/components/documentos/, classes gr-* e doc-* do grimório).
+  Tokens --lb-* de client/src/theme.ts, como em docs/design/puzzles/prototipo-documento-extras.html.
+
+  Avulso e autocontido: sem fetch, sem localStorage, sem iframe, sem imagem de fora. As três fotos
+  de exemplo são desenhos em SVG feitos aqui. "Escolher a foto" lê um arquivo do seu computador e o
+  reduz a WebP de até 1200 px, o mesmo caminho da imagem da página no app (imagemDoDocumento.ts).
+  Decisões e o que a construção muda no app: README.md desta pasta.
+-->
+<style>
+:root {
+  --lb-color-ink: #121214; --lb-color-stone: rgba(19, 19, 23, 0.94); --lb-color-stone-solid: #1a1a1e;
+  --lb-color-stone-raised: #232328; --lb-color-stone-sunken: #141417;
+  --lb-color-line: rgba(255, 255, 255, 0.08); --lb-color-line-strong: rgba(255, 255, 255, 0.16);
+  --lb-color-line-panel: rgba(255, 255, 255, 0.13); --lb-color-line-divider: rgba(255, 255, 255, 0.26);
+  --lb-color-parchment: #eceae4; --lb-color-parchment-dim: #a2a09a; --lb-color-parchment-faint: #858480;
+  --lb-color-brass: #e0a44a; --lb-color-brass-bright: #f3ba66; --lb-color-brass-soft: rgba(224, 164, 74, 0.14); --lb-color-brass-contrast: #1c1608;
+  --lb-font-display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, 'Times New Roman', serif;
+  --lb-font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --lb-font-utility: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Small', 'Segoe UI', system-ui, sans-serif;
+  --lb-font-size-xs: 10.5px; --lb-font-size-sm: 11.5px; --lb-font-size-md: 13px; --lb-font-size-lg: 15px; --lb-font-size-xl: 20px;
+  --lb-radius-sm: 6px; --lb-radius-md: 9px; --lb-radius-lg: 14px;
+  --lb-shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.44), 0 20px 46px rgba(0, 0, 0, 0.55);
+  --lb-motion-fast: 110ms; --lb-motion-base: 170ms;
+  --lb-gr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lb-gr-papel-alto: #1b1711; --lb-gr-papel-baixo: #13100c; --lb-gr-cartao: #211c15; --lb-gr-cartao-alto: #29231a; --lb-gr-campo: #15120e;
+  --lb-gr-filete: rgba(236, 234, 228, 0.09); --lb-gr-filete-forte: rgba(236, 234, 228, 0.16); --lb-gr-filete-latao: rgba(224, 164, 74, 0.26);
+  --lb-gr-couro-1: #17100a; --lb-gr-couro-2: #251a11; --lb-gr-couro-3: #2f2216; --lb-gr-gravado: #c8b089;
+  --lb-gr-latao-1: #f6cb84; --lb-gr-latao-2: #e0a44a; --lb-gr-latao-3: #b87d2e;
+  --lb-gr-largura-lombada: 52px; --lb-gr-largura-pagina: 262px;
+  /* as letras do documento (Papel.css) */
+  --doc-mao: 'Segoe Print', 'Ink Free', 'Bradley Hand', cursive;
+  --doc-maquina: 'Courier New', Courier, 'Nimbus Mono PS', monospace;
+  --doc-impressa: 'Sitka Text', 'Sitka Small', var(--lb-font-display);
+  --doc-assinatura: 'Segoe Script', Gabriola, 'Brush Script MT', cursive;
+  /* o grão do papel (Papel.css) e o grão da foto (novo: cinza e mais fino) */
+  --grao-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.16 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grao-foto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--lb-color-ink); color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.45 var(--lb-font-sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, figure { margin: 0; }
+:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; }
+kbd { font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility); color: var(--lb-color-parchment-dim); border: 1px solid var(--lb-gr-filete-forte); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; }
+[hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------- grimório (os gr-* do app, como estão) */
+.gr-bt { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: var(--lb-radius-sm); background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); border: 1px solid var(--lb-gr-filete-forte); font-weight: 500; font-size: var(--lb-font-size-md); white-space: nowrap; cursor: pointer; transition: background-color var(--lb-motion-fast) ease, border-color var(--lb-motion-fast) ease, transform var(--lb-motion-fast) var(--lb-gr-ease-out), opacity var(--lb-motion-fast) ease; }
+.gr-bt svg { width: 16px; height: 16px; flex: none; }
+.gr-bt:active:not(:disabled) { transform: scale(0.97); }
+.gr-bt:disabled { opacity: 0.45; cursor: not-allowed; }
+.gr-bt--latao { background: transparent; border-color: var(--lb-gr-filete-latao); color: var(--lb-color-brass-bright); }
+.gr-bt--fantasma { background: transparent; border-color: transparent; color: var(--lb-color-parchment-dim); }
+.gr-bt--p { min-height: 28px; padding: 0 9px; font-size: var(--lb-font-size-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .gr-bt:hover:not(:disabled) { border-color: var(--lb-color-line-divider); }
+  .gr-bt--fantasma:hover:not(:disabled) { background: rgba(255, 236, 200, 0.06); border-color: transparent; color: var(--lb-color-parchment); }
+}
+.gr-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gr-campo__rot { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gr-nota { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); margin: 0; line-height: 1.45; }
+.gr-entrada { width: 100%; min-height: 32px; padding: 6px 10px; border-radius: var(--lb-radius-sm); background: var(--lb-gr-campo); border: 1px solid var(--lb-gr-filete-forte); color: var(--lb-color-parchment); transition: border-color var(--lb-motion-fast) ease; }
+.gr-entrada::placeholder { color: var(--lb-color-parchment-faint); }
+textarea.gr-entrada { resize: vertical; min-height: 64px; line-height: 1.45; }
+.gr-seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--lb-gr-campo); border: 1px solid var(--lb-gr-filete); }
+.gr-seg__op { flex: 1 1 0; min-width: 0; min-height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--lb-motion-fast) ease, color var(--lb-motion-fast) ease, transform var(--lb-motion-fast) var(--lb-gr-ease-out); }
+.gr-seg__op:active { transform: scale(0.96); }
+.gr-seg__op[aria-checked='true'] { background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); box-shadow: inset 0 0 0 1px var(--lb-gr-filete-latao), 0 1px 2px rgba(0, 0, 0, 0.4); }
+.gr-seg__op:focus-visible { outline-offset: -1px; }
+.gr-subficha { display: flex; flex-direction: column; }
+.gr-voltar-sub { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; margin: -2px 0 10px -6px; min-height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: var(--lb-radius-sm); background: none; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); cursor: pointer; }
+.gr-voltar-sub svg { width: 16px; height: 16px; }
+.gr-cabeca { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 2px 0 12px; }
+.gr-cabeca__med { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(180deg, var(--lb-gr-latao-1), var(--lb-gr-latao-2) 55%, var(--lb-gr-latao-3)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.6); }
+.gr-cabeca__med svg { width: 30px; height: 30px; }
+.gr-cabeca__nome { margin: 0; font: 400 19px/1.15 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
+.gr-cabeca__tipo { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); margin-top: 2px; }
+.gr-ficha { background: var(--lb-gr-cartao); border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.04); }
+.gr-ficha__dentro { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.mg-secao { font: 400 15px/1.2 var(--lb-font-display); color: var(--lb-color-parchment); margin: 10px 0 0; display: flex; align-items: baseline; gap: 8px; }
+.mg-secao small { font: 400 var(--lb-font-size-sm)/1 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+
+/* ---------------------------------------------------------------- a ficha do documento (documentos.css do app) */
+.doc-secao { display: flex; flex-direction: column; gap: 8px; }
+.doc-papeis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.doc-papel-op { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 4px 6px; border-radius: var(--lb-radius-sm); border: 1px solid var(--lb-gr-filete-forte); background: var(--lb-gr-campo); color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-xs); line-height: 1.15; text-align: center; cursor: pointer; transition: border-color var(--lb-motion-fast) ease, color var(--lb-motion-fast) ease, transform 160ms var(--lb-gr-ease-out); }
+.doc-papel-op input { position: absolute; opacity: 0; pointer-events: none; }
+.doc-papel-op svg { width: 34px; height: 34px; }
+.doc-papel-op:has(input:checked) { border-color: var(--lb-color-brass-bright); color: var(--lb-color-brass-bright); box-shadow: 0 0 0 1px var(--lb-color-brass-bright); }
+.doc-papel-op:has(input:focus-visible) { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 1px; }
+.doc-papel-op:active { transform: scale(0.97); }
+.doc-pagina { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--lb-radius-sm); border: 1px solid var(--lb-gr-filete); background: rgba(0, 0, 0, 0.12); }
+.doc-pagina__cab { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.doc-pagina__texto { resize: vertical; min-height: 96px; font: 400 var(--lb-font-size-sm)/1.5 var(--lb-font-sans); }
+.doc-previa { display: grid; place-items: start center; padding: 16px 8px 10px; border-radius: var(--lb-radius-md); background: radial-gradient(ellipse at 50% 30%, #3a3329, #241f19 70%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); overflow: hidden; }
+.doc-resto { padding: 8px 10px; border: 1px dashed var(--lb-gr-filete-forte); border-radius: var(--lb-radius-sm); }
+
+/* NOVO: a seção "Foto ao lado" */
+.doc-foto-vazia { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: var(--lb-radius-sm); border: 1px dashed var(--lb-gr-filete-forte); background: rgba(0, 0, 0, 0.12); }
+.doc-foto-vazia svg { flex: none; width: 34px; height: 34px; color: var(--lb-color-parchment-faint); }
+.doc-foto-vazia .gr-nota { flex: 1; }
+.doc-foto-mini { display: flex; align-items: center; gap: 12px; padding: 4px 0 2px 4px; }
+.doc-foto-mini .gr-acoes { flex: 1; }
+
+/* ---------------------------------------------------------------- O PAPEL (client/src/documentos/Papel.css, igual) */
+.folha { display: grid; justify-items: center; }
+.papel { --tinta: #26201a; position: relative; box-sizing: border-box; width: min(540px, 86vw); min-height: 380px; padding: 46px 50px 40px; color: var(--tinta); font: 400 16.5px/1.62 var(--doc-impressa); background-color: #efe6cf; box-shadow: inset 0 0 0 1px rgba(120, 95, 60, 0.18), inset 0 0 40px rgba(150, 120, 70, 0.18), 0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4); isolation: isolate; text-align: left; }
+.papel__grao { position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: 0.16; mix-blend-mode: multiply; background-image: var(--grao-papel); background-size: 160px; }
+.papel__titulo { margin: 0 0 14px; font: 400 25px/1.2 var(--lb-font-display); color: var(--tinta); overflow-wrap: anywhere; }
+.papel__texto { position: relative; overflow-wrap: anywhere; }
+.papel__texto p { margin: 0 0 0.75em; }
+.papel__texto strong { font-weight: 700; }
+.papel__texto em { font-style: italic; }
+.papel__vazio { opacity: 0.55; font-style: italic; }
+.letra--mao { font: 400 15.5px/1.78 var(--doc-mao); }
+.letra--mao .papel__titulo { font: 700 21px/1.3 var(--doc-mao); }
+.letra--maquina { font: 400 15px/1.62 var(--doc-maquina); }
+.letra--maquina .papel__titulo { font: 700 19px/1.35 var(--doc-maquina); letter-spacing: 0.02em; }
+.letra--maquina .papel__texto { text-shadow: 0 0 0.6px color-mix(in srgb, var(--tinta) 75%, transparent); }
+.letra--impressa { font: 400 16.5px/1.62 var(--doc-impressa); }
+.letra--impressa .papel__titulo { font: 400 25px/1.2 var(--lb-font-display); }
+.tinta--sepia { --tinta: #5e3f22; }
+.papel--alfinete { background-color: #f1e8d2; transform: rotate(-0.8deg); }
+.papel--alfinete::before { content: ''; position: absolute; left: 50%; top: 10px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #f39a8c 0 18%, #d2483b 42%, #8e2a22 100%); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45), 2px 6px 6px rgba(0, 0, 0, 0.18); z-index: 5; }
+.papel--alfinete::after { content: ''; position: absolute; left: 50%; top: 26px; width: 26px; height: 10px; margin-left: -3px; border-radius: 50%; background: radial-gradient(ellipse, rgba(70, 50, 30, 0.22), transparent 70%); }
+.papel--carta { background-color: #f4eee1; background-image: linear-gradient(to bottom, transparent 32.9%, rgba(110, 85, 50, 0.16) 33.2%, rgba(255, 255, 255, 0.5) 33.5%, transparent 34%, transparent 65.9%, rgba(110, 85, 50, 0.16) 66.2%, rgba(255, 255, 255, 0.5) 66.5%, transparent 67%); }
+.papel--carta::after { content: ''; position: absolute; right: 34px; bottom: 34px; width: 44px; height: 44px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 40% 36%, #c4574a, #9c3329 60%, #7a241d); box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 2px 3px rgba(0, 0, 0, 0.3); }
+.papel--diario { padding-left: 86px; background-color: #f2ecdc; background-image: linear-gradient(to right, transparent 66px, rgba(190, 80, 70, 0.45) 66px 67.5px, transparent 67.5px), repeating-linear-gradient(to bottom, transparent 0 27px, rgba(70, 100, 140, 0.24) 27px 28px); background-position: 0 0, 0 46px; }
+.papel--diario, .papel--diario .papel__texto { line-height: 28px; }
+.papel--diario::before { content: ''; position: absolute; left: 20px; top: 36px; bottom: 36px; width: 16px; background: radial-gradient(circle, #1a1510 0 5px, transparent 5.5px) 0 0 / 16px 64px repeat-y; opacity: 0.8; }
+.papel--diario .papel__titulo { line-height: 28px; margin-bottom: 28px; }
+.papel--diario .papel__texto p { margin: 0 0 28px; }
+.papel--bilhete { width: min(440px, 86vw); min-height: 300px; background-color: #ece0bd; transform: rotate(1.2deg); padding-bottom: 54px; clip-path: polygon(0 0, 100% 0, 100% 91%, 96% 94%, 92% 90%, 87% 95%, 82% 91%, 76% 96%, 71% 92%, 65% 97%, 59% 92%, 53% 96%, 47% 91%, 41% 96%, 35% 92%, 29% 97%, 23% 92%, 17% 96%, 11% 91%, 6% 95%, 0 92%); }
+.papel--pergaminho { margin: 18px 0; padding: 40px 54px 36px; background-color: #ecdcb2; background-image: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(150, 105, 40, 0.28) 88%, rgba(130, 90, 35, 0.42) 100%); }
+.papel--pergaminho::before, .papel--pergaminho::after { content: ''; position: absolute; left: -16px; right: -16px; height: 24px; border-radius: 12px; background: linear-gradient(to bottom, #9a7646, #e3c78e 42%, #c7a46a 62%, #8a673a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); z-index: 4; }
+.papel--pergaminho::before { top: -14px; }
+.papel--pergaminho::after { bottom: -14px; }
+.papel--imagem { background-color: #d8ccb0; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.papel--imagem .papel__texto, .papel--imagem .papel__titulo { background: rgba(245, 238, 220, 0.84); padding: 8px 12px; border-radius: 4px; }
+.papel__assinatura { position: relative; z-index: 1; width: max-content; max-width: 100%; margin: 18px 0 0 auto; text-align: right; font: 400 27px/1.15 var(--doc-assinatura); color: var(--tinta); overflow-wrap: anywhere; }
+.papel__assinatura svg { display: block; width: 100%; height: 12px; margin-top: 1px; }
+/* a prévia na página do livro */
+.folha--previa { width: 100%; }
+.papel--previa { width: 100%; min-height: 240px; padding: 30px 24px 30px; font-size: 13.5px; line-height: 1.55; }
+.papel--previa .papel__titulo { font-size: 19px; margin-bottom: 10px; }
+.papel--previa.letra--mao { font-size: 12.8px; line-height: 1.72; }
+.papel--previa.letra--mao .papel__titulo { font-size: 17px; }
+.papel--previa.letra--maquina { font-size: 12.4px; }
+.papel--previa.letra--maquina .papel__titulo { font-size: 15.5px; }
+.papel--previa .papel__assinatura { margin-top: 12px; font-size: 21px; }
+.papel--previa.papel--pergaminho { width: calc(100% - 24px); margin: 14px 12px; padding: 30px 26px 28px; }
+.papel--previa.papel--pergaminho::before, .papel--previa.papel--pergaminho::after { left: -10px; right: -10px; height: 18px; }
+.papel--previa.papel--pergaminho::before { top: -10px; }
+.papel--previa.papel--pergaminho::after { bottom: -10px; }
+.papel--previa.papel--carta::after { right: 18px; bottom: 18px; width: 32px; height: 32px; }
+.papel--previa.papel--diario { padding-left: 58px; background-image: linear-gradient(to right, transparent 44px, rgba(190, 80, 70, 0.45) 44px 45.5px, transparent 45.5px), repeating-linear-gradient(to bottom, transparent 0 23px, rgba(70, 100, 140, 0.24) 23px 24px); background-position: 0 0, 0 30px; }
+.papel--previa.papel--diario, .papel--previa.papel--diario .papel__texto { line-height: 24px; }
+.papel--previa.papel--diario::before { left: 12px; width: 12px; background-size: 12px 48px; background-image: radial-gradient(circle, #1a1510 0 4px, transparent 4.5px); }
+.papel--previa.papel--bilhete { width: 92%; min-height: 200px; padding-bottom: 40px; }
+
+/* ---------------------------------------------------------------- NOVO: A FOTO AO LADO
+ * Uma fotografia antiga presa ao papel por um clipe: borda creme larga com a beira picotada em
+ * ondinhas (a máscara), grão, vinheta, manchas e um canto vincado. Preto e branco = sem cor e um
+ * sépia leve que amarela o branco; Cores = cores lavadas, sombras levantadas, nada saturado.
+ * Nada anima: a foto chega junto com o papel e a troca de cor é na hora, como o resto do editor.
+ */
+.folha--com-foto { display: flex; align-items: flex-start; justify-content: center; }
+.folha--com-foto > .papel { flex: none; }
+.foto { position: relative; z-index: 6; flex: none; width: 232px; margin: 38px 0 0 -38px; }
+.folha--foto-esquerda { flex-direction: row-reverse; }
+.folha--foto-esquerda > .foto { margin: 38px -38px 0 0; }
+/* o giro: a foto pende do clipe, para o lado de fora do papel */
+.foto__corpo { position: relative; transform: rotate(var(--giro, 2.4deg)); transform-origin: 26px 0; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 26px) 0; }
+.foto__papel {
+  --onda: 5.4px; --fundo: 1.8px;
+  position: relative; display: flex; flex-direction: column; padding: 13px 13px 14px; border-radius: 3px;
+  background:
+    radial-gradient(circle at 0 0, rgba(140, 104, 52, 0.38), transparent 20px),
+    radial-gradient(circle at 100% 0, rgba(140, 104, 52, 0.26), transparent 16px),
+    radial-gradient(circle at 0 100%, rgba(140, 104, 52, 0.3), transparent 18px),
+    radial-gradient(circle at 100% 100%, rgba(140, 104, 52, 0.4), transparent 22px),
+    radial-gradient(ellipse at 50% 40%, #f6f0e2 35%, #ebe0c6 100%);
+  box-shadow: inset 0 0 16px rgba(160, 118, 56, 0.26);
+  /* a beira picotada: um retângulo por dentro e uma fileira de meias-elipses em cada lado */
+  -webkit-mask-image: linear-gradient(#000 0 0), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000);
+  -webkit-mask-position: center, top, bottom, left, right;
+  -webkit-mask-size: calc(100% - 2 * var(--fundo)) calc(100% - 2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), calc(2 * var(--fundo)) var(--onda), calc(2 * var(--fundo)) var(--onda);
+  -webkit-mask-repeat: no-repeat, round no-repeat, round no-repeat, no-repeat round, no-repeat round;
+  mask-image: linear-gradient(#000 0 0), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000);
+  mask-position: center, top, bottom, left, right;
+  mask-size: calc(100% - 2 * var(--fundo)) calc(100% - 2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), calc(2 * var(--fundo)) var(--onda), calc(2 * var(--fundo)) var(--onda);
+  mask-repeat: no-repeat, round no-repeat, round no-repeat, no-repeat round, no-repeat round;
+}
+.foto__papel:has(.foto__legenda) { padding-bottom: 9px; }
+/* a fibra do papel da foto, e o vinco num canto (o lado sai da semente: --dobra-x/--dobra-y) */
+.foto__fibra { position: absolute; inset: 0; pointer-events: none; opacity: 0.13; mix-blend-mode: multiply; background-image: var(--grao-papel); background-size: 160px; }
+.foto__papel::after { content: ''; position: absolute; width: 30px; height: 30px; pointer-events: none; z-index: 3; }
+.foto--dobra-br .foto__papel::after { right: 0; bottom: 0; background: linear-gradient(135deg, transparent 47%, rgba(110, 82, 44, 0.3) 48.5%, rgba(255, 252, 240, 0.6) 50.5%, transparent 52.5%); }
+.foto--dobra-tr .foto__papel::after { right: 0; top: 0; background: linear-gradient(45deg, transparent 47%, rgba(255, 252, 240, 0.6) 49.5%, rgba(110, 82, 44, 0.3) 51.5%, transparent 53%); }
+.foto--dobra-bl .foto__papel::after { left: 0; bottom: 0; background: linear-gradient(45deg, transparent 47%, rgba(110, 82, 44, 0.3) 48.5%, rgba(255, 252, 240, 0.6) 50.5%, transparent 52.5%); }
+.foto__imagem { position: relative; overflow: hidden; background: #8c8070; box-shadow: 0 0 0 1px rgba(70, 54, 34, 0.32); }
+.foto__imagem img { display: block; width: 100%; height: auto; min-height: 120px; max-height: 280px; object-fit: cover; }
+.foto--pb img { filter: grayscale(1) sepia(0.24) contrast(1.07) brightness(1.04) blur(0.3px); }
+.foto--cores img { filter: saturate(0.8) sepia(0.17) contrast(0.9) brightness(1.05) hue-rotate(-6deg) blur(0.3px); }
+/* Cores: o desbotado puxa as sombras para cima e esquenta os claros */
+.foto__tom { position: absolute; inset: 0; pointer-events: none; }
+.foto--cores .foto__tom { background: linear-gradient(165deg, rgba(255, 206, 156, 0.22), rgba(150, 192, 204, 0.12)); mix-blend-mode: screen; }
+.foto__grao { position: absolute; inset: 0; pointer-events: none; opacity: 0.3; mix-blend-mode: overlay; background-image: var(--grao-foto); background-size: 120px; }
+.foto--pb .foto__grao { opacity: 0.42; }
+.foto__imagem::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 50%, rgba(48, 30, 12, 0.36) 100%); mix-blend-mode: multiply; }
+.foto__manchas { position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
+/* a legenda à mão, a lápis na borda de baixo: até 2 linhas */
+.foto__legenda { position: relative; z-index: 1; margin: 7px 2px 0; font: 400 13px/1.3 var(--doc-mao); color: rgba(54, 42, 30, 0.86); text-align: center; transform: rotate(-1deg); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* o clipe: a curva de cima fica no papel do documento, as pernas da frente na foto */
+.foto__clipe { position: absolute; z-index: 4; top: -10px; left: 15px; width: 17px; height: 58px; overflow: visible; filter: drop-shadow(0.6px 1.6px 1px rgba(0, 0, 0, 0.42)); }
+.folha--foto-esquerda .foto__clipe { left: auto; right: 15px; }
+
+/* a foto em cima do papel (tela estreita e a prévia do mestre): o mesmo canto, menor, o clipe embaixo */
+.folha--previa.folha--com-foto { flex-direction: column; align-items: center; }
+.folha--previa.folha--com-foto > .foto { order: -1; align-self: flex-end; width: 56%; margin: 0 0 -16px 0; }
+.folha--previa.folha--foto-esquerda > .foto { align-self: flex-start; margin: 0 0 -16px 0; }
+.folha--previa .foto__corpo { transform-origin: 18px 100%; }
+.folha--previa.folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 18px) 100%; }
+.folha--previa .foto__papel { --onda: 3.6px; --fundo: 1.2px; padding: 6px 6px 7px; }
+.folha--previa .foto__papel:has(.foto__legenda) { padding-bottom: 5px; }
+.folha--previa .foto__imagem img { min-height: 60px; max-height: 130px; }
+.folha--previa .foto__legenda { margin: 3px 12px 0; font-size: 9.5px; }
+.folha--previa .foto__clipe { top: auto; bottom: -7px; left: 10px; width: 11px; height: 38px; transform: rotate(180deg); }
+.folha--previa.folha--foto-esquerda .foto__clipe { left: auto; right: 10px; }
+.folha--previa .papel { padding-top: 34px; }
+
+.leitura, .leitura-fixa { container: leitura / inline-size; }
+/* Lado a lado a folha pede ~780 px (papel 540 + foto 232 - 38 + a margem do rolo); abaixo de 820 px livres, a foto sobe. */
+@container leitura (max-width: 819px) {
+  .folha--com-foto { flex-direction: column; align-items: center; }
+  .folha--foto-esquerda { flex-direction: column; }
+  .folha--com-foto > .foto { order: -1; align-self: flex-end; width: 196px; margin: 0 0 -30px 0; }
+  .folha--foto-esquerda > .foto { align-self: flex-start; margin: 0 0 -30px 0; }
+  .foto__corpo { transform-origin: 26px 100%; }
+  .folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 26px) 100%; }
+  .foto__clipe { top: auto; bottom: -10px; transform: rotate(180deg); }
+  .foto__legenda { margin-inline: 21px; }
+  .foto__imagem img { max-height: 230px; }
+}
+
+/* a miniatura do editor: a mesma foto, pequena, sem clipe nem legenda */
+.foto--mini { width: 54px; margin: 0; flex: none; }
+.foto--mini .foto__corpo { transform-origin: 50% 50%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.foto--mini .foto__papel { --onda: 3px; --fundo: 1px; padding: 4px 4px 5px; }
+.foto--mini .foto__imagem img { min-height: 34px; max-height: 60px; }
+.foto--mini .foto__clipe, .foto--mini .foto__legenda, .foto--mini .foto__papel::after { display: none; }
+
+/* ---------------------------------------------------------------- a leitura do jogador (PlayerDocumentos.css) */
+.leitura { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: 24px; }
+.leitura__veu { position: absolute; inset: 0; background: rgba(10, 8, 6, 0.72); }
+.leitura__caixa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 100%; max-width: 100%; }
+.leitura__rolo { max-height: calc(100vh - 140px); max-width: 100%; padding: 18px 22px 8px; overflow: auto; overscroll-behavior: contain; border-radius: 4px; }
+.leitura__rolo:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: -2px; }
+.leitura__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px; color: var(--lb-color-parchment); background: var(--lb-color-stone); border: 1px solid var(--lb-color-line-panel); border-radius: var(--lb-radius-md); box-shadow: var(--lb-shadow-float); }
+.leitura__pag { min-width: 110px; font: 500 var(--lb-font-size-sm)/1 var(--lb-font-utility); text-align: center; color: var(--lb-color-parchment-dim); }
+
+/* ---------------------------------------------------------------- a moldura do protótipo */
+.topo { position: sticky; top: 0; z-index: 20; height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--lb-color-stone-solid); border-bottom: 1px solid var(--lb-color-line-panel); }
+.topo__marca { flex: none; line-height: 1.1; }
+.topo__marca b { display: block; font: 400 17px/1.1 var(--lb-font-display); }
+.topo__marca span { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.topo__nav { display: flex; gap: 2px; padding: 3px; border-radius: var(--lb-radius-md); background: var(--lb-color-stone-sunken); border: 1px solid var(--lb-color-line); min-width: 0; }
+.topo__bt { min-height: 30px; padding: 0 10px; border-radius: var(--lb-radius-sm); border: 0; background: transparent; color: var(--lb-color-parchment-dim); cursor: pointer; white-space: nowrap; transition: background-color var(--lb-motion-fast) ease, color var(--lb-motion-fast) ease; }
+.topo__bt[aria-current='page'] { background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
+@media (hover: hover) and (pointer: fine) { .topo__bt:hover:not([aria-current='page']) { color: var(--lb-color-parchment); background: rgba(255, 236, 200, 0.06); } }
+@media (max-width: 900px) { .topo__marca span { display: none; } .topo__bt { padding: 0 8px; font-size: var(--lb-font-size-sm); } }
+@media (max-width: 760px) { .topo__marca { display: none; } }
+
+.aviso { position: fixed; left: 50%; bottom: 72px; z-index: 90; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; max-width: min(560px, 86vw); padding: 9px 14px; border-radius: var(--lb-radius-md); background: var(--lb-color-stone-solid); border: 1px solid var(--lb-color-line-panel); box-shadow: var(--lb-shadow-float); font-size: var(--lb-font-size-md); text-align: center; transition: opacity 150ms ease, transform 150ms var(--lb-gr-ease-out); }
+.aviso.is-visivel { opacity: 1; transform: translate(-50%, 0); transition-duration: 200ms; }
+.aviso[data-tom='perigo'] { border-color: rgba(226, 100, 90, 0.45); color: #f3b2aa; }
+
+.vista { min-height: calc(100vh - 52px); padding: 18px 18px 36px; background: linear-gradient(180deg, var(--lb-gr-papel-alto), var(--lb-gr-papel-baixo)); }
+.vista__cab { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 16px; }
+.vista__cab h1 { font: 400 24px/1.15 var(--lb-font-display); }
+.vista__cab p { margin-top: 4px; max-width: 66ch; font-size: var(--lb-font-size-md); color: var(--lb-color-parchment-dim); }
+/* a bancada: controles que só o protótipo tem (simulam o que o mestre escolheria) */
+.bancada { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px; border: 1px dashed var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.vista__cab .bancada { margin-left: auto; }
+.bancada__rot { font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility); color: var(--lb-color-parchment-faint); }
+.bancada__par { display: flex; align-items: center; gap: 8px; }
+.bancada .gr-seg__op { padding: 0 10px; }
+.bancada__sep { width: 1px; align-self: stretch; background: var(--lb-gr-filete-forte); }
+
+/* vista 1: as seis combinações */
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 14px; }
+.grade__col { font: 400 var(--lb-font-size-lg)/1.2 var(--lb-font-display); color: var(--lb-color-parchment); padding: 0 2px; }
+.cartao { display: flex; flex-direction: column; min-width: 0; border-radius: var(--lb-radius-lg); background: var(--lb-gr-cartao); border: 1px solid var(--lb-gr-filete); overflow: hidden; }
+.cartao__mesa { display: grid; place-items: center; height: 430px; padding: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #3a3329, #241f19 72%); }
+.cartao__mesa .folha { zoom: 0.78; }
+.cartao__pe { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-top: 1px solid var(--lb-gr-filete); }
+.cartao__pe span { flex: 1; min-width: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.cartao__pe b { color: var(--lb-color-parchment); font-weight: 500; }
+@media (max-width: 1100px) { .grade { grid-template-columns: minmax(0, 1fr); } .grade__col { display: none; } }
+
+/* vista 2: o livro do mestre e a mesa ao lado */
+.mestre { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.livro { display: flex; height: calc(100vh - 52px - 36px); min-height: 560px; border-radius: var(--lb-radius-md); overflow: hidden; box-shadow: var(--lb-shadow-float); position: sticky; top: 70px; }
+.livro__lombada { width: var(--lb-gr-largura-lombada); flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; background: linear-gradient(90deg, var(--lb-gr-couro-3), var(--lb-gr-couro-2) 60%, var(--lb-gr-couro-1)); }
+.livro__marca { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: var(--lb-gr-gravado); opacity: 0.4; }
+.livro__marca svg { width: 18px; height: 18px; }
+.livro__marca--ativa { opacity: 1; background: linear-gradient(180deg, var(--lb-gr-latao-1), var(--lb-gr-latao-2) 55%, var(--lb-gr-latao-3)); color: var(--lb-color-brass-contrast); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.6); }
+.livro__pagina { width: var(--lb-gr-largura-pagina); overflow-y: auto; overflow-x: hidden; padding: 14px 12px 20px; background: linear-gradient(180deg, var(--lb-gr-papel-alto), var(--lb-gr-papel-baixo)); }
+.mesa-mestre { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mesa-mestre h2 { font: 400 var(--lb-font-size-lg)/1.2 var(--lb-font-display); }
+.mesa-mestre > p { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); max-width: 70ch; }
+.leitura-fixa { display: grid; place-items: center; min-height: 520px; padding: 28px 16px; border-radius: var(--lb-radius-lg); background: radial-gradient(ellipse at 50% 35%, #2b2219, #17120d 72%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.novo { padding: 1px 6px; border-radius: 999px; font: 600 10px/1.4 var(--lb-font-utility); background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
+@media (max-width: 1000px) { .mestre { grid-template-columns: minmax(0, 1fr); } .livro { position: static; height: 760px; } }
+
+/* vista 3: a tela de 720 px */
+.estreita { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.quadro { flex: none; width: 720px; max-width: 100%; height: 860px; position: relative; overflow: hidden; border-radius: var(--lb-radius-md); background: radial-gradient(ellipse at 50% 35%, #2b2219, #17120d 72%); box-shadow: 0 0 0 1px var(--lb-gr-filete-forte); }
+.quadro__rot { position: absolute; z-index: 40; top: 8px; right: 10px; font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility); color: var(--lb-color-parchment-faint); }
+.quadro .leitura { position: absolute; }
+.quadro .leitura__rolo { max-height: calc(860px - 120px); }
+.estreita__notas { flex: 1 1 260px; max-width: 46ch; display: flex; flex-direction: column; gap: 10px; font-size: var(--lb-font-size-md); color: var(--lb-color-parchment-dim); line-height: 1.5; }
+.estreita__notas h2 { font: 400 var(--lb-font-size-lg)/1.2 var(--lb-font-display); color: var(--lb-color-parchment); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-bt, .gr-seg__op, .doc-papel-op { transition-property: background-color, border-color, color, opacity; }
+  .gr-bt:active:not(:disabled), .gr-seg__op:active, .doc-papel-op:active { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo__marca"><b>Documento: foto ao lado</b><span>protótipo · 07/12/2026</span></div>
+  <nav class="topo__nav" aria-label="Telas do protótipo">
+    <button type="button" class="topo__bt" data-vista="leitura" aria-current="page">Leitura do jogador</button>
+    <button type="button" class="topo__bt" data-vista="mestre">Ficha do mestre</button>
+    <button type="button" class="topo__bt" data-vista="estreita">Tela estreita</button>
+  </nav>
+</header>
+
+<main id="palco"></main>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+<div id="camada"></div>
+<input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+
+<script>
+'use strict'
+;(() => {
+/* ============================================================== utilidades */
+const $ = (seletor, raiz = document) => raiz.querySelector(seletor)
+const esc = (texto) => String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const svgUri = (svg) => 'data:image/svg+xml,' + encodeURIComponent(svg.trim())
+
+/** A semente do texto e o sorteio repetível (o `sementeDoTexto` e o `sorteio` de documentos/resolver.ts). */
+function sementeDoTexto(texto) {
+  let h = 2166136261
+  for (const c of texto) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0 }
+  return h
+}
+function sorteio(semente) {
+  let s = semente >>> 0 || 1
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 }
+}
+
+let relogioDoAviso = 0
+function avisar(texto, tom = '') {
+  const el = $('#aviso')
+  el.textContent = texto
+  el.dataset.tom = tom
+  el.classList.add('is-visivel')
+  clearTimeout(relogioDoAviso)
+  relogioDoAviso = setTimeout(() => el.classList.remove('is-visivel'), 4200)
+}
+
+/* ============================================================== as fotos de exemplo (desenhos meus, em SVG) */
+function linhaDePinheiros(semente, base, alto) {
+  const r = sorteio(semente)
+  let d = `M0 ${base} L0 ${base - 14}`
+  for (let x = 0; x < 400;) {
+    const largura = 7 + r() * 9
+    const topo = base - alto * (0.45 + r() * 0.55)
+    d += ` L${(x + largura / 2).toFixed(1)} ${topo.toFixed(1)} L${(x + largura).toFixed(1)} ${(base - 10 - r() * 12).toFixed(1)}`
+    x += largura
+  }
+  return d + ` L400 ${base} Z`
+}
+
+const SVG_RETRATO = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 390">
+<defs>
+<radialGradient id="f" cx="44%" cy="32%" r="85%"><stop offset="0" stop-color="#cdbb9c"/><stop offset=".5" stop-color="#8d8c78"/><stop offset="1" stop-color="#3e4a46"/></radialGradient>
+<radialGradient id="p" cx="40%" cy="36%" r="70%"><stop offset="0" stop-color="#f1d3b6"/><stop offset=".6" stop-color="#d6a684"/><stop offset="1" stop-color="#a87658"/></radialGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d4d68"/><stop offset="1" stop-color="#1a2030"/></linearGradient>
+<linearGradient id="cab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3626"/><stop offset=".35" stop-color="#2c2018"/><stop offset="1" stop-color="#1a130e"/></linearGradient>
+<filter id="s"><feGaussianBlur stdDeviation="1.4"/></filter>
+<filter id="s3"><feGaussianBlur stdDeviation="2.6"/></filter>
+<filter id="s2"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="300" height="390" fill="url(#f)"/>
+<g filter="url(#s2)" opacity=".5"><ellipse cx="70" cy="90" rx="60" ry="80" fill="#e0d2b6"/><ellipse cx="250" cy="300" rx="70" ry="60" fill="#33413e"/></g>
+<g filter="url(#s)">
+<path d="M18 390 C26 326 84 296 150 291 C216 296 274 326 282 390 Z" fill="url(#c)"/>
+<path d="M150 300 C170 318 196 330 214 356 L206 390 L176 390 Z" fill="#53668a" opacity=".45"/>
+<path d="M117 292 L150 336 L183 292 L169 285 L150 310 L131 285 Z" fill="#ede7db"/>
+<path d="M128 236 C128 266 133 286 150 296 C167 286 172 266 172 236 Z" fill="#c69673"/>
+<path d="M150 292 C160 288 168 278 171 262 L172 296 Z" fill="#8a5d44" opacity=".45"/>
+<path d="M192 334 l9 -6 l4 5 l-4 6 z" fill="#d4d1ca"/>
+<ellipse cx="150" cy="184" rx="52" ry="65" fill="url(#p)"/>
+<path d="M90 206 C82 132 118 102 152 102 C194 102 220 134 211 206 C208 228 202 242 197 252 C199 214 196 176 187 158 C168 146 132 146 113 160 C102 180 101 218 106 252 C99 242 93 226 90 206 Z" fill="url(#cab)"/>
+<path d="M100 170 C116 138 174 130 202 160 C184 148 162 148 150 158 C138 148 114 152 100 170 Z" fill="#2a1e16"/>
+<path d="M118 120 C134 108 160 106 178 116" stroke="#7a5a40" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>
+</g>
+<g filter="url(#s3)">
+<ellipse cx="183" cy="196" rx="20" ry="54" fill="#6e4630" opacity=".34"/>
+<ellipse cx="129" cy="190" rx="11" ry="7" fill="#6b4a38" opacity=".55"/>
+<ellipse cx="171" cy="190" rx="11" ry="7" fill="#6b4a38" opacity=".55"/>
+<ellipse cx="129" cy="191" rx="5" ry="3.4" fill="#2a1c16"/>
+<ellipse cx="171" cy="191" rx="5" ry="3.4" fill="#2a1c16"/>
+<path d="M119 178 Q129 174 139 177M161 177 Q171 174 181 178" stroke="#3a2a20" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="155" cy="212" rx="7" ry="13" fill="#8f5f44" opacity=".35"/>
+<ellipse cx="146" cy="222" rx="3" ry="2" fill="#6a4030" opacity=".5"/><ellipse cx="156" cy="222" rx="3" ry="2" fill="#6a4030" opacity=".5"/>
+<path d="M138 236 Q144 232 150 234 Q156 232 162 236 Q150 244 138 236 Z" fill="#9a5246" opacity=".8"/>
+<ellipse cx="118" cy="214" rx="10" ry="8" fill="#e0927a" opacity=".22"/><ellipse cx="180" cy="214" rx="10" ry="8" fill="#e0927a" opacity=".18"/>
+</g>
+</svg>`
+
+const MARGEM_DO_LAGO = linhaDePinheiros(7, 190, 52)
+const SVG_LAGO = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<defs>
+<linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93abbb"/><stop offset=".6" stop-color="#d9e0d6"/><stop offset="1" stop-color="#efe6cb"/></linearGradient>
+<linearGradient id="agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3c3bd"/><stop offset=".45" stop-color="#7b958f"/><stop offset="1" stop-color="#3a504d"/></linearGradient>
+<filter id="s"><feGaussianBlur stdDeviation=".9"/></filter>
+<filter id="s2"><feGaussianBlur stdDeviation="2.4"/></filter>
+<clipPath id="lago"><rect y="190" width="400" height="110"/></clipPath>
+</defs>
+<rect width="400" height="300" fill="url(#ceu)"/>
+<g filter="url(#s2)" fill="#f6f2e6" opacity=".85"><ellipse cx="96" cy="48" rx="74" ry="13"/><ellipse cx="300" cy="70" rx="92" ry="11"/><ellipse cx="250" cy="36" rx="40" ry="8"/></g>
+<path d="M0 150 C60 118 110 128 160 112 C210 98 260 124 310 110 C350 100 380 112 400 118 L400 180 L0 180 Z" fill="#a0b0aa" filter="url(#s)"/>
+<path d="M0 168 C50 148 90 156 140 142 C200 128 250 150 300 138 C340 130 370 142 400 140 L400 186 L0 186 Z" fill="#71877c" filter="url(#s)"/>
+<g id="margem" filter="url(#s)">
+<path d="${MARGEM_DO_LAGO}" fill="#304438"/>
+<rect x="128" y="148" width="66" height="40" fill="#dcd2bf"/>
+<path d="M121 150 L161 118 L201 150 Z" fill="#5c4034"/>
+<rect x="153" y="129" width="12" height="11" fill="#f5d77e"/>
+<rect x="136" y="160" width="10" height="12" fill="#3b3a36"/><rect x="177" y="160" width="10" height="12" fill="#3b3a36"/>
+<rect x="157" y="166" width="11" height="22" fill="#4a3428"/>
+<rect x="132" y="186" width="58" height="4" fill="#6b5a48"/>
+</g>
+<circle cx="159" cy="134" r="15" fill="#f8dc8a" opacity=".4" filter="url(#s2)"/>
+<rect y="189" width="400" height="5" fill="#425246"/>
+<rect y="192" width="400" height="108" fill="url(#agua)"/>
+<g clip-path="url(#lago)" opacity=".32" filter="url(#s2)"><use href="#margem" transform="translate(0 382) scale(1 -1)"/></g>
+<g stroke="#edf1e8" stroke-width="1.3" opacity=".4" stroke-linecap="round"><path d="M34 214h64M254 222h86M118 252h54M300 268h40"/></g>
+<g filter="url(#s)"><path d="M196 198 L240 198 L266 240 L214 240 Z" fill="#594434"/><path d="M216 240v16M262 240v12" stroke="#3a2c22" stroke-width="3"/></g>
+<g stroke="#26301f" stroke-width="2.2" fill="none" stroke-linecap="round" filter="url(#s)"><path d="M14 300 C16 270 12 250 8 236M26 300 C28 272 32 256 40 244M36 300 C36 280 34 266 30 256M376 300 C378 276 384 262 392 252M388 300 C388 280 386 268 382 258"/></g>
+</svg>`
+
+const SVG_FAROL = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 390">
+<defs>
+<linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f8090"/><stop offset=".65" stop-color="#c6c9c1"/><stop offset="1" stop-color="#e4dcc8"/></linearGradient>
+<linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#768b94"/><stop offset="1" stop-color="#2c3b43"/></linearGradient>
+<linearGradient id="torre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3eee2"/><stop offset=".55" stop-color="#ddd6c6"/><stop offset="1" stop-color="#9a9386"/></linearGradient>
+<radialGradient id="luz"><stop offset="0" stop-color="#fff4c8"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
+<clipPath id="corpo"><path d="M128 258 L137 118 L163 118 L172 258 Z"/></clipPath>
+<filter id="s"><feGaussianBlur stdDeviation="1"/></filter>
+<filter id="s2"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<rect width="300" height="390" fill="url(#ceu)"/>
+<g filter="url(#s2)" fill="#55606b" opacity=".55"><ellipse cx="60" cy="60" rx="110" ry="22"/><ellipse cx="250" cy="40" rx="90" ry="18"/></g>
+<path d="M156 96 L300 44 L300 130 Z" fill="#fff6d8" opacity=".32" filter="url(#s2)"/>
+<rect y="272" width="300" height="118" fill="url(#mar)"/>
+<g stroke="#e6ebe6" stroke-width="1.2" opacity=".35" stroke-linecap="round"><path d="M10 290h50M200 300h70M30 330h60M226 350h52"/></g>
+<g filter="url(#s)">
+<path d="M48 390 L60 306 C74 282 112 262 150 258 C192 255 226 272 240 302 L256 390 Z" fill="#383631"/>
+<path d="M0 390 L0 330 C20 320 40 326 54 340 L64 390 Z" fill="#2d2c28"/>
+<path d="M128 258 L137 118 L163 118 L172 258 Z" fill="url(#torre)"/>
+<g clip-path="url(#corpo)" fill="#9c4a3c"><rect x="120" y="150" width="60" height="22"/><rect x="120" y="206" width="60" height="22"/></g>
+<rect x="198" y="236" width="30" height="24" fill="#d8d0bf"/><path d="M194 238 L213 222 L232 238 Z" fill="#4c3d33"/><rect x="208" y="246" width="7" height="14" fill="#3b3a36"/>
+<rect x="125" y="110" width="50" height="8" fill="#2e2b27"/>
+<rect x="137" y="88" width="26" height="22" fill="#f6e5a4"/>
+<path d="M146 88v22M154 88v22" stroke="#3a352e" stroke-width="1.4"/>
+<path d="M133 90 Q150 70 167 90 Z" fill="#2e2b27"/>
+<path d="M70 300 C90 296 110 302 126 296M180 296 C200 300 220 294 236 304" stroke="#eef1ec" stroke-width="2.4" fill="none" opacity=".55"/>
+</g>
+<circle cx="150" cy="99" r="34" fill="url(#luz)"/>
+<g stroke="#2e2b27" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M58 150 l7 -5 l7 5M82 132 l6 -4 l6 4"/></g>
+</svg>`
+
+const FOTOS = {
+  retrato: { nome: 'Retrato', uri: svgUri(SVG_RETRATO) },
+  lago: { nome: 'Casa do lago', uri: svgUri(SVG_LAGO) },
+  farol: { nome: 'Farol', uri: svgUri(SVG_FAROL) },
+}
+
+/* ============================================================== os documentos de exemplo */
+const EXEMPLOS = [
+  {
+    id: 'desaparecida', titulo: 'Desaparecida', papel: 'alfinete', letra: 'maquina', tinta: 'preta', assinatura: '',
+    texto: 'Helena Varga, 19 anos. Vista pela última vez na estação da Vila do Brejo, na noite de 3 de março.\n\nUsava casaco escuro e um broche de prata em forma de corvo. Quem souber de algo, procure o delegado Moraes na prefeitura. **Há recompensa.**',
+    foto: { imagem: FOTOS.retrato.uri, cor: 'pb', lado: 'direita', legenda: 'Helena, verão de 1923' },
+  },
+  {
+    id: 'querido-tomas', titulo: 'Querido Tomás,', papel: 'carta', letra: 'mao', tinta: 'sepia', assinatura: 'Clara',
+    texto: 'Chegamos à casa do lago na terça. A água está parada demais para esta época, e os barqueiros não atravessam depois que escurece.\n\nGuardei a foto que tirei da margem. Repare na janela de cima: *eu não acendi aquela luz.*',
+    foto: { imagem: FOTOS.lago.uri, cor: 'pb', lado: 'direita', legenda: 'Casa do lago, agosto' },
+  },
+  {
+    id: 'cabo-cinza', titulo: 'Aos faroleiros do Cabo Cinza', papel: 'pergaminho', letra: 'impressa', tinta: 'preta', assinatura: '',
+    texto: 'Por ordem do Conselho, a lanterna do Cabo Cinza fica apagada até nova ordem. Quem a acender responde à Guarda.\n\nA imagem ao lado foi tirada na última noite em que ela brilhou.',
+    foto: { imagem: FOTOS.farol.uri, cor: 'pb', lado: 'direita', legenda: 'Cabo Cinza, a última noite' },
+  },
+]
+
+const PAPEIS = [
+  ['alfinete', 'Com alfinete'], ['carta', 'Carta'], ['diario', 'Página de diário'],
+  ['bilhete', 'Bilhete rasgado'], ['pergaminho', 'Pergaminho'], ['imagem', 'Imagem própria'],
+]
+const NOME_DO_PAPEL = Object.fromEntries(PAPEIS)
+const NOME_DA_COR = { pb: 'preto e branco', cores: 'cores' }
+const LEGENDA_DA_FOTO_MAX = 48
+/** Antes de reduzir (a redução a 1200 px em WebP vem depois): a proposta do README, no lugar dos 2 MB da imagem do item. */
+const FOTO_MAX_BYTES = 12 * 1024 * 1024
+const TIPOS_ACEITOS = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+
+/* ============================================================== estado (só na memória: recarregar recomeça) */
+const estado = {
+  vista: 'leitura',
+  // vista 1: o que o mestre escolheria, nas seis combinações
+  lado: 'direita',
+  comLegenda: true,
+  // vista 2: o documento aberto na ficha
+  doc: structuredClone(EXEMPLOS[0]),
+  preparando: false,
+}
+
+/* ============================================================== desenho do papel e da foto */
+function htmlTexto(texto) {
+  const limpo = texto.trim()
+  if (limpo === '') return '<p class="papel__vazio">Página em branco.</p>'
+  return limpo.split(/\n{2,}/).map((paragrafo) => {
+    const linhas = paragrafo.split('\n').map((linha) => esc(linha).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>'))
+    return `<p>${linhas.join('<br>')}</p>`
+  }).join('')
+}
+
+const ASSINATURA_SVG = '<svg viewBox="0 0 160 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 8C28 2 52 11 80 7s52-5 77 1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'
+
+/** O clipe de papel (o Gem): a curva de cima atravessa a beira da foto; as pernas de trás ficam escondidas atrás dela. */
+const CLIPE_SVG = (() => {
+  const d = 'M7 12.5 L7 7 A5 5 0 0 1 17 7 L17 57 A7 7 0 0 1 3 57 L3 21'
+  return `<svg class="foto__clipe" viewBox="0 0 20 68" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#55595d" stroke-width="2.7"/><path d="${d}" stroke="#b9bdbd" stroke-width="1.8"/><path d="${d}" stroke="#f2f4f2" stroke-width=".6" opacity=".9" transform="translate(-.35 -.4)"/></g></svg>`
+})()
+
+/** As manchas da foto: amareladas, poucas, em lugares tirados da semente (o `fundoDasManchas` do papel, em menor). */
+function manchasDaFoto(r) {
+  const camadas = []
+  for (let i = 0; i < 3; i++) {
+    const x = (8 + r() * 84).toFixed(0)
+    const y = (6 + r() * 88).toFixed(0)
+    const raio = (14 + r() * 26).toFixed(0)
+    const forca = (0.1 + r() * 0.1).toFixed(2)
+    camadas.push(`radial-gradient(circle at ${x}% ${y}%, rgba(150, 108, 46, ${forca}), rgba(150, 108, 46, ${(forca * 0.4).toFixed(2)}) ${raio * 0.55}px, transparent ${raio}px)`)
+  }
+  // pintinhas de mofo (foxing) num canto
+  const cx = r() < 0.5 ? 12 : 86
+  const cy = r() < 0.5 ? 14 : 84
+  for (let i = 0; i < 5; i++) {
+    camadas.push(`radial-gradient(circle at ${(cx + (r() - 0.5) * 18).toFixed(1)}% ${(cy + (r() - 0.5) * 18).toFixed(1)}%, rgba(120, 78, 30, .32), transparent ${(1.2 + r() * 1.6).toFixed(1)}px)`)
+  }
+  return camadas.join(', ')
+}
+
+const DOBRAS = ['br', 'tr', 'bl']
+
+/** A foto: a semente (o id do documento) dá o giro, as manchas e o canto vincado; o mesmo documento sai sempre igual. */
+function htmlFoto(foto, semente, { mini = false } = {}) {
+  const r = sorteio(sementeDoTexto(semente))
+  const giro = (1.8 + r() * 1.8) * (foto.lado === 'esquerda' ? -1 : 1)
+  const legenda = mini ? '' : foto.legenda.trim()
+  const dobra = DOBRAS[Math.floor(r() * DOBRAS.length)]
+  return `<figure class="foto foto--${foto.cor} foto--dobra-${dobra}${mini ? ' foto--mini' : ''}" style="--giro:${giro.toFixed(2)}deg"${mini ? ' aria-hidden="true"' : ''}>
+    <div class="foto__corpo">
+      <div class="foto__papel">
+        <span class="foto__fibra"></span>
+        <div class="foto__imagem"><img src="${foto.imagem}" alt="Fotografia presa ao documento" draggable="false"><span class="foto__tom"></span><span class="foto__grao"></span></div>
+        ${legenda ? `<figcaption class="foto__legenda">${esc(legenda)}</figcaption>` : ''}
+        <span class="foto__manchas" style="background:${manchasDaFoto(r)}"></span>
+      </div>
+      ${mini ? '' : CLIPE_SVG}
+    </div>
+  </figure>`
+}
+
+/** O papel como o Papel.tsx o desenha (só a 1ª página) e, ao lado, a foto. */
+function htmlFolha(doc, { previa = false, idDoTitulo = '' } = {}) {
+  const foto = doc.foto
+  const classesDaFolha = ['folha', foto && 'folha--com-foto', foto && `folha--foto-${foto.lado}`, previa && 'folha--previa'].filter(Boolean).join(' ')
+  const classesDoPapel = ['papel', `papel--${doc.papel}`, `letra--${doc.letra}`, `tinta--${doc.tinta}`, previa && 'papel--previa'].filter(Boolean).join(' ')
+  const titulo = doc.titulo.trim() === '' ? 'Sem título' : doc.titulo
+  const assinatura = doc.assinatura.trim()
+  return `<div class="${classesDaFolha}">
+    <article class="${classesDoPapel}">
+      <span class="papel__grao" aria-hidden="true"></span>
+      <h2 class="papel__titulo"${idDoTitulo ? ` id="${idDoTitulo}"` : ''}>${esc(titulo)}</h2>
+      <div class="papel__texto">${htmlTexto(doc.texto)}</div>
+      ${assinatura ? `<p class="papel__assinatura">${esc(assinatura)}${ASSINATURA_SVG}</p>` : ''}
+    </article>
+    ${foto ? htmlFoto(foto, doc.id) : ''}
+  </div>`
+}
+
+/* ============================================================== ícones */
+const ICONE_DO_PAPEL = {
+  carta: '<rect x="-17" y="-12" width="34" height="24" rx="2" fill="#f4eee1" stroke="#9a8e74" stroke-width="2"/><path d="M-17-12 0 2 17-12" fill="none" stroke="#9a8e74" stroke-width="2"/><circle cx="0" cy="3" r="4.5" fill="#b8473b" stroke="#7a241d" stroke-width="1.5"/>',
+  diario: '<rect x="-14" y="-17" width="28" height="34" rx="2" fill="#f2ecdc" stroke="#8b8270" stroke-width="2"/><path d="M-6-17v34" stroke="#c4574a" stroke-width="1.5"/><path d="M-2-8h12M-2-2h12M-2 4h9" stroke="#7a8aa3" stroke-width="1.6"/>',
+  bilhete: '<path d="M-15-14h30v22l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-2-2z" fill="#ece0bd" stroke="#9a8a5e" stroke-width="2" stroke-linejoin="round"/><path d="M-9-7h18M-9-1h14" stroke="#8b7a55" stroke-width="1.6"/>',
+  pergaminho: '<rect x="-12" y="-14" width="24" height="28" fill="#ecdcb2" stroke="#9a7646" stroke-width="2"/><rect x="-16" y="-18" width="32" height="7" rx="3.5" fill="#c7a46a" stroke="#8a673a" stroke-width="2"/><rect x="-16" y="11" width="32" height="7" rx="3.5" fill="#c7a46a" stroke="#8a673a" stroke-width="2"/>',
+  imagem: '<rect x="-15" y="-18" width="30" height="36" fill="#d8ccb0" stroke="#8b8270" stroke-width="2"/><path d="M-11 12l7-9 5 6 4-4 6 7z" fill="#8b8270"/><circle cx="6" cy="-8" r="3.5" fill="#8b8270"/>',
+  alfinete: '<rect x="-15" y="-17" width="30" height="36" fill="#f1e8d2" stroke="#9a8e74" stroke-width="2" transform="rotate(-4)"/><path d="M-9-6h18M-9 0h16M-9 6h18M-9 12h11" stroke="#8b7a60" stroke-width="1.6" transform="rotate(-4)"/><circle cx="0" cy="-15" r="4" fill="#d2483b" stroke="#8e2a22" stroke-width="1.5"/>',
+}
+const iconeDoPapel = (papel) => `<svg viewBox="-24 -24 48 48" aria-hidden="true" focusable="false">${ICONE_DO_PAPEL[papel]}</svg>`
+/** A foto com a borda picotada, no traço dos ícones do livro (o vazio da seção). */
+const ICONE_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5h14v15H5z" stroke-dasharray="1.6 1.4"/><path d="M7.5 7h9v8h-9z"/><path d="M7.5 13.5l2.6-2.6 2 2 1.6-1.6 2.8 2.7"/><path d="M8.5 17.6h5"/></svg>'
+const ICONE_DOCS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 11h5M10 14h5M10 17h3"/></svg>'
+
+/** Os rádios em barra (o CampoSeg do app): botões role="radio"; as setas trocam a escolha. */
+function htmlSeg(rotulo, opcoes, valor, acao, { semRotulo = false } = {}) {
+  const botoes = opcoes.map(([v, nome]) => `<button type="button" role="radio" class="gr-seg__op" aria-checked="${v === valor}" tabindex="${v === valor ? 0 : -1}" data-acao="${acao}" data-valor="${v}">${esc(nome)}</button>`).join('')
+  const barra = `<div class="gr-seg" role="radiogroup" aria-label="${esc(rotulo)}">${botoes}</div>`
+  return semRotulo ? barra : `<div class="gr-campo"><span class="gr-campo__rot">${esc(rotulo)}</span>${barra}</div>`
+}
+
+/* ============================================================== vista 1: como o jogador lê */
+function docDoCartao(exemplo, cor) {
+  const doc = structuredClone(exemplo)
+  doc.foto.cor = cor
+  doc.foto.lado = estado.lado
+  if (!estado.comLegenda) doc.foto.legenda = ''
+  return doc
+}
+
+function vistaLeitura() {
+  const cartoes = []
+  for (const exemplo of EXEMPLOS) {
+    for (const cor of ['pb', 'cores']) {
+      const doc = docDoCartao(exemplo, cor)
+      cartoes.push(`<article class="cartao" aria-label="${esc(NOME_DO_PAPEL[doc.papel])}, foto em ${NOME_DA_COR[cor]}">
+        <div class="cartao__mesa">${htmlFolha(doc)}</div>
+        <div class="cartao__pe"><span><b>${esc(NOME_DO_PAPEL[doc.papel])}</b>, foto em ${NOME_DA_COR[cor]}</span>
+          <button type="button" class="gr-bt gr-bt--p" data-acao="abrir" data-doc="${exemplo.id}" data-cor="${cor}">Abrir como o jogador</button></div>
+      </article>`)
+    }
+  }
+  return `<section class="vista" aria-labelledby="t-leitura">
+    <div class="vista__cab">
+      <div><h1 id="t-leitura">Como o jogador lê</h1>
+      <p>A foto fica presa ao papel por um clipe, do lado que o mestre escolheu, e continua ali em todas as páginas. As mesas abaixo estão a 78%; o botão abre no tamanho de verdade.</p></div>
+      <div class="bancada" aria-label="Simular a escolha do mestre">
+        <span class="bancada__rot">Simular a escolha do mestre</span>
+        <div class="bancada__par"><span>Lado</span>${htmlSeg('Lado da foto', [['esquerda', 'Esquerda'], ['direita', 'Direita']], estado.lado, 'lado-sim', { semRotulo: true })}</div>
+        <div class="bancada__par"><span>Legenda</span>${htmlSeg('Legenda', [['com', 'Com'], ['sem', 'Sem']], estado.comLegenda ? 'com' : 'sem', 'legenda-sim', { semRotulo: true })}</div>
+      </div>
+    </div>
+    <div class="grade">
+      <h2 class="grade__col">Preto e branco</h2><h2 class="grade__col">Cores</h2>
+      ${cartoes.join('')}
+    </div>
+  </section>`
+}
+
+/* ============================================================== vista 2: a ficha do mestre */
+function secaoDaFoto(doc) {
+  const foto = doc.foto
+  if (foto === null) {
+    return `<section class="doc-secao" aria-labelledby="t-foto">
+      <h3 class="mg-secao" id="t-foto">Foto ao lado <small>opcional</small></h3>
+      <div class="doc-foto-vazia">${ICONE_FOTO}<p class="gr-nota">Uma fotografia antiga, presa ao papel por um clipe. Quem lê vê a foto em todas as páginas.</p></div>
+      <div class="gr-acoes"><button type="button" class="gr-bt gr-bt--latao gr-bt--p" data-acao="escolher" ${estado.preparando ? 'disabled' : ''}>${estado.preparando ? 'Preparando a foto…' : 'Escolher a foto'}</button></div>
+    </section>`
+  }
+  return `<section class="doc-secao" aria-labelledby="t-foto">
+    <h3 class="mg-secao" id="t-foto">Foto ao lado <small>opcional</small></h3>
+    <div class="doc-foto-mini">
+      ${htmlFoto(foto, doc.id, { mini: true })}
+      <div class="gr-acoes">
+        <button type="button" class="gr-bt gr-bt--latao gr-bt--p" data-acao="escolher" ${estado.preparando ? 'disabled' : ''}>${estado.preparando ? 'Preparando…' : 'Trocar a foto'}</button>
+        <button type="button" class="gr-bt gr-bt--fantasma gr-bt--p" data-acao="tirar">Tirar a foto</button>
+      </div>
+    </div>
+    ${htmlSeg('Cor da foto', [['pb', 'Preto e branco'], ['cores', 'Cores']], foto.cor, 'cor')}
+    ${htmlSeg('Lado do papel', [['esquerda', 'Esquerda'], ['direita', 'Direita']], foto.lado, 'lado')}
+    <label class="gr-campo"><span class="gr-campo__rot">Legenda à mão (vazio: sem legenda)</span>
+      <input class="gr-entrada" data-campo="legenda" maxlength="${LEGENDA_DA_FOTO_MAX}" value="${esc(foto.legenda)}" placeholder="Ex.: Helena, verão de 1923"></label>
+    <p class="gr-nota">Em tela estreita a foto sobe para cima do papel, no mesmo canto.</p>
+  </section>`
+}
+
+function fichaDoMestre(doc) {
+  const papeis = PAPEIS.map(([valor, nome]) => `<label class="doc-papel-op"><input type="radio" name="papel" value="${valor}" ${doc.papel === valor ? 'checked' : ''} data-acao="papel">${iconeDoPapel(valor)}<span>${esc(nome)}</span></label>`).join('')
+  return `<div class="gr-subficha">
+    <button type="button" class="gr-voltar-sub" aria-label="Voltar para Documentos" data-acao="nada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Documentos</button>
+    <div class="gr-cabeca"><span class="gr-cabeca__med">${iconeDoPapel(doc.papel)}</span><div><h2 class="gr-cabeca__nome" data-vivo="titulo">${esc(doc.titulo.trim() || 'Sem título')}</h2><p class="gr-cabeca__tipo">Documento · ${esc(NOME_DO_PAPEL[doc.papel])}</p></div></div>
+    <div class="gr-ficha"><div class="gr-ficha__dentro">
+      <label class="gr-campo"><span class="gr-campo__rot">Título</span><input class="gr-entrada" data-campo="titulo" maxlength="60" value="${esc(doc.titulo)}"></label>
+      <section class="doc-secao" aria-label="Papel"><h3 class="mg-secao">Papel</h3><div class="doc-papeis" role="radiogroup" aria-label="Papel">${papeis}</div></section>
+      <div data-vivo="secao-foto">${secaoDaFoto(doc)}</div>
+      <section class="doc-secao" aria-labelledby="t-texto"><h3 class="mg-secao" id="t-texto">Texto <small>1 página</small></h3>
+        <div class="doc-pagina"><div class="doc-pagina__cab">Página 1</div><textarea class="gr-entrada doc-pagina__texto" data-campo="texto" rows="6" aria-label="Texto da página 1">${esc(doc.texto)}</textarea></div></section>
+      <p class="gr-nota doc-resto">Trechos protegidos, Letra e tinta, Desgaste do papel e Selo, assinatura e brasão continuam como estão, aqui embaixo.</p>
+      <section class="doc-secao" aria-labelledby="t-previa"><h3 class="mg-secao" id="t-previa">Como o jogador vê <small>muda enquanto você escreve</small></h3>
+        <div class="doc-previa" data-vivo="previa">${htmlFolha(doc, { previa: true })}</div></section>
+    </div></div>
+  </div>`
+}
+
+function vistaMestre() {
+  const doc = estado.doc
+  const exemplos = Object.entries(FOTOS).map(([chave, foto]) => `<button type="button" class="gr-bt gr-bt--p" data-acao="exemplo" data-foto="${chave}">${esc(foto.nome)}</button>`).join('')
+  return `<section class="vista" aria-labelledby="t-mestre">
+    <div class="vista__cab"><div><h1 id="t-mestre">Na ficha do mestre</h1>
+      <p>A seção nova <b>Foto ao lado</b> fica logo abaixo de Papel. Tudo muda na hora, sem Salvar, como o resto da ficha. Escolher a foto abre o seu computador; o protótipo reduz a imagem a WebP de até 1200 px, como o app faz.</p></div></div>
+    <div class="mestre">
+      <div class="livro">
+        <div class="livro__lombada" aria-hidden="true"><span class="livro__marca">${ICONE_DOCS}</span><span class="livro__marca livro__marca--ativa">${ICONE_DOCS}</span><span class="livro__marca">${ICONE_DOCS}</span></div>
+        <div class="livro__pagina" data-vivo="ficha">${fichaDoMestre(doc)}</div>
+      </div>
+      <div class="mesa-mestre">
+        <div class="bancada" aria-label="Só no protótipo">
+          <span class="bancada__rot">Só no protótipo</span>
+          <div class="bancada__par"><span>Foto de exemplo</span><div class="gr-acoes">${exemplos}</div></div>
+          <span class="bancada__sep" aria-hidden="true"></span>
+          <button type="button" class="gr-bt gr-bt--p" data-acao="erro">Simular erro ao abrir</button>
+        </div>
+        <h2>Na leitura do jogador</h2>
+        <div class="leitura-fixa" data-vivo="grande">${htmlFolha(doc)}</div>
+      </div>
+    </div>
+  </section>`
+}
+
+/* ============================================================== vista 3: a tela de 720 px */
+function vistaEstreita() {
+  const doc = docDoCartao(EXEMPLOS[0], 'pb')
+  doc.foto.lado = 'direita'
+  doc.foto.legenda = EXEMPLOS[0].foto.legenda
+  return `<section class="vista" aria-labelledby="t-estreita">
+    <div class="vista__cab"><div><h1 id="t-estreita">Tela estreita (720 px)</h1>
+      <p>Numa tela com menos de 870 px de largura, papel e foto não cabem lado a lado: a foto sobe para cima do papel, no mesmo canto que o mestre escolheu, um pouco menor, e o clipe passa para a borda de baixo dela.</p></div></div>
+    <div class="estreita">
+      <div class="quadro" aria-label="Simulação de uma tela de 720 px">
+        <span class="quadro__rot">720 px</span>
+        <div class="leitura" role="group" aria-label="A leitura numa tela de 720 px">
+          <div class="leitura__veu"></div>
+          <div class="leitura__caixa"><div class="leitura__rolo">${htmlFolha(doc)}</div>
+            <div class="leitura__pe"><span class="leitura__pag">Página 1 de 1</span><button type="button" class="gr-bt gr-bt--p" tabindex="-1">Fechar <kbd>Esc</kbd></button></div></div>
+        </div>
+      </div>
+      <div class="estreita__notas">
+        <h2>Por que em cima, e não embaixo</h2>
+        <p>Embaixo, num papel comprido, a foto só aparece depois de rolar até o fim, e uma pista pode passar sem ninguém ver. Em cima, quem lê vê a foto primeiro e o texto logo em seguida.</p>
+        <p>A foto encosta só na margem de cima do papel, antes do título, então não cobre o que está escrito.</p>
+        <p>A prévia da ficha do mestre usa o mesmo arranjo, porque a coluna do livro também é estreita.</p>
+      </div>
+    </div>
+  </section>`
+}
+
+/* ============================================================== desenhar */
+function desenhar() {
+  for (const bt of document.querySelectorAll('.topo__bt')) {
+    if (bt.dataset.vista === estado.vista) bt.setAttribute('aria-current', 'page')
+    else bt.removeAttribute('aria-current')
+  }
+  $('#palco').innerHTML = estado.vista === 'leitura' ? vistaLeitura() : estado.vista === 'mestre' ? vistaMestre() : vistaEstreita()
+}
+
+/** Na ficha, só o que mudou: o campo que tem o foco não é redesenhado (o cursor não pula). */
+function desenharFicha({ secao = true } = {}) {
+  const doc = estado.doc
+  const previa = $('[data-vivo="previa"]')
+  const grande = $('[data-vivo="grande"]')
+  if (previa) previa.innerHTML = htmlFolha(doc, { previa: true })
+  if (grande) grande.innerHTML = htmlFolha(doc)
+  const titulo = $('[data-vivo="titulo"]')
+  if (titulo) titulo.textContent = doc.titulo.trim() || 'Sem título'
+  const med = $('.gr-cabeca__med')
+  if (med) med.innerHTML = iconeDoPapel(doc.papel)
+  const tipo = $('.gr-cabeca__tipo')
+  if (tipo) tipo.textContent = `Documento · ${NOME_DO_PAPEL[doc.papel]}`
+  if (secao) {
+    const lugar = $('[data-vivo="secao-foto"]')
+    if (lugar) lugar.innerHTML = secaoDaFoto(doc)
+  }
+}
+
+/* ============================================================== a leitura em tamanho real (o diálogo do jogador) */
+let quemAbriu = null
+function abrirLeitura(doc, origem) {
+  quemAbriu = origem
+  $('#camada').innerHTML = `<div class="leitura" role="dialog" aria-modal="true" aria-labelledby="t-leitura-aberta">
+    <div class="leitura__veu" data-acao="fechar"></div>
+    <div class="leitura__caixa">
+      <div class="leitura__rolo" tabindex="0" aria-label="Texto do documento">${htmlFolha(doc, { idDoTitulo: 't-leitura-aberta' })}</div>
+      <div class="leitura__pe"><span class="leitura__pag">Página 1 de 1</span><button type="button" class="gr-bt gr-bt--p" data-acao="fechar">Fechar <kbd>Esc</kbd></button></div>
+    </div>
+  </div>`
+  $('#camada .leitura__rolo').focus()
+}
+function fecharLeitura() {
+  $('#camada').innerHTML = ''
+  if (quemAbriu && document.contains(quemAbriu)) quemAbriu.focus()
+  quemAbriu = null
+}
+
+/* ============================================================== escolher a foto (o caminho do app: reduzir a 1200 px em WebP) */
+async function emWebp(arquivo) {
+  const bitmap = await createImageBitmap(arquivo)
+  const escala = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * escala))
+  canvas.height = Math.max(1, Math.round(bitmap.height * escala))
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return canvas.toDataURL('image/webp', 0.86)
+}
+
+function porFoto(imagem) {
+  const antes = estado.doc.foto
+  // Trocar a foto guarda a cor, o lado e a legenda; a primeira nasce em preto e branco, à direita, sem legenda.
+  estado.doc.foto = antes ? { ...antes, imagem } : { imagem, cor: 'pb', lado: 'direita', legenda: '' }
+  desenharFicha()
+}
+
+$('#arquivo').addEventListener('change', async (evento) => {
+  const arquivo = evento.currentTarget.files[0]
+  evento.currentTarget.value = ''
+  if (!arquivo) return
+  if (!TIPOS_ACEITOS.has(arquivo.type)) { avisar('Essa imagem não é PNG, JPG, WebP nem GIF.', 'perigo'); return }
+  if (arquivo.size > FOTO_MAX_BYTES) { avisar('Essa foto passa de 12 MB. Escolha uma menor.', 'perigo'); return }
+  estado.preparando = true
+  desenharFicha()
+  try {
+    porFoto(await emWebp(arquivo))
+  } catch {
+    avisar('Não deu para abrir essa imagem. Escolha outra.', 'perigo')
+  } finally {
+    estado.preparando = false
+    desenharFicha()
+  }
+})
+
+/* ============================================================== eventos */
+document.addEventListener('click', (evento) => {
+  const bt = evento.target.closest('[data-acao], [data-vista]')
+  if (!bt) return
+  if (bt.dataset.vista) { estado.vista = bt.dataset.vista; desenhar(); return }
+  const acao = bt.dataset.acao
+  const doc = estado.doc
+  switch (acao) {
+    case 'lado-sim': estado.lado = bt.dataset.valor; desenhar(); $(`[data-acao="lado-sim"][data-valor="${estado.lado}"]`).focus(); break
+    case 'legenda-sim': estado.comLegenda = bt.dataset.valor === 'com'; desenhar(); $(`[data-acao="legenda-sim"][data-valor="${bt.dataset.valor}"]`).focus(); break
+    case 'abrir': abrirLeitura(docDoCartao(EXEMPLOS.find((e) => e.id === bt.dataset.doc), bt.dataset.cor), bt); break
+    case 'fechar': fecharLeitura(); break
+    case 'escolher': $('#arquivo').click(); break
+    case 'tirar': doc.foto = null; desenharFicha(); $('[data-acao="escolher"]').focus(); break
+    case 'cor':
+    case 'lado':
+      if (!doc.foto) break
+      doc.foto[acao] = bt.dataset.valor
+      desenharFicha()
+      $(`[data-acao="${acao}"][data-valor="${bt.dataset.valor}"]`).focus()
+      break
+    case 'exemplo': porFoto(FOTOS[bt.dataset.foto].uri); break
+    case 'erro': avisar('Não deu para abrir essa imagem. Escolha outra.', 'perigo'); break
+    default: break
+  }
+})
+
+document.addEventListener('change', (evento) => {
+  const alvo = evento.target
+  if (alvo.dataset.acao === 'papel') { estado.doc.papel = alvo.value; desenharFicha({ secao: false }) }
+})
+
+document.addEventListener('input', (evento) => {
+  const campo = evento.target.dataset.campo
+  if (!campo) return
+  const doc = estado.doc
+  if (campo === 'legenda') { if (doc.foto) doc.foto.legenda = evento.target.value }
+  else doc[campo] = evento.target.value
+  desenharFicha({ secao: false })
+})
+
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'Escape' && $('#camada .leitura')) { evento.preventDefault(); fecharLeitura(); return }
+  // o Tab dá a volta só dentro da leitura aberta
+  if (evento.key === 'Tab' && $('#camada .leitura')) {
+    const focaveis = [...$('#camada').querySelectorAll('[tabindex="0"], button')]
+    const i = focaveis.indexOf(document.activeElement)
+    const proximo = evento.shiftKey ? (i <= 0 ? focaveis.length - 1 : i - 1) : (i === focaveis.length - 1 ? 0 : i + 1)
+    evento.preventDefault()
+    focaveis[proximo].focus()
+    return
+  }
+  // as setas trocam a escolha nos rádios em barra
+  const op = evento.target.closest('.gr-seg__op')
+  if (!op || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(evento.key)) return
+  const irmaos = [...op.parentElement.children]
+  const passo = evento.key === 'ArrowLeft' || evento.key === 'ArrowUp' ? -1 : 1
+  const alvo = irmaos[(irmaos.indexOf(op) + passo + irmaos.length) % irmaos.length]
+  evento.preventDefault()
+  alvo.click()
+})
+
+desenhar()
+})()
+</script>
+</body>
+</html>
