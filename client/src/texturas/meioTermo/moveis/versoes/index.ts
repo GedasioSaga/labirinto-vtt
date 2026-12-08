@@ -41,6 +41,7 @@ import { versoesDoCano } from './canoVersoes'
 import { versoesDoSaidaDeEsgoto } from './saidaDeEsgotoVersoes'
 import { versoesDoComporta } from './comportaVersoes'
 import { versoesDoBueiro } from './bueiroVersoes'
+import { versoesDaCisterna } from './cisternaVersoes'
 import { versoesDoRaloDeMasmorra } from './raloDeMasmorraVersoes'
 import { versoesDoGradeDeCorredor } from './gradeDeCorredorVersoes'
 import { versoesDoPlacaDeLoja } from './placaDeLojaVersoes'
@@ -123,6 +124,7 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   saidaDeEsgoto: versoesDoSaidaDeEsgoto,
   comporta: versoesDoComporta,
   bueiro: versoesDoBueiro,
+  cisterna: versoesDaCisterna,
   raloDeMasmorra: versoesDoRaloDeMasmorra,
   gradeDeCorredor: versoesDoGradeDeCorredor,
   // L06 (a cidade medieval).
