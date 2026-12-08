@@ -117,6 +117,8 @@ export const PECAS_NOVAS = [
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
   // A pintura de parede (28/11/2026).
   'pintura',
+  // As alavancas (07/12/2026).
+  'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -827,6 +829,11 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   ossadaGigante: { rotulo: 'Ossada gigante', artigo: 'uma ossada gigante', tamanho: { largura: 4, altura: 3 }, redonda: false },
   // O Médio (deitado) é o de partida; o Pequeno e o Grande trocam a pegada pelo painel (`MEDIDAS_DO_TAMANHO`).
   pintura: { rotulo: 'Pintura', artigo: 'uma pintura', tamanho: { largura: 1, altura: 0.82 }, redonda: false },
+  // As alavancas (07/12/2026), todas desenhadas de frente: as de parede penduradas, as de chão de pé.
+  alavancaDeParede: { rotulo: 'Alavanca de parede', artigo: 'uma alavanca de parede', tamanho: { largura: 0.75, altura: 0.75 }, redonda: false },
+  alavancaDeChao: { rotulo: 'Alavanca de chão', artigo: 'uma alavanca de chão', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  painelDeAlavancas: { rotulo: 'Painel de alavancas', artigo: 'um painel de alavancas', tamanho: { largura: 1.5, altura: 0.75 }, redonda: false },
+  manivelaDeValvula: { rotulo: 'Manivela de válvula', artigo: 'uma manivela de válvula', tamanho: { largura: 1, altura: 1 }, redonda: false },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1292,6 +1299,10 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     barracaDeEspeciarias: valor(f.barracaDeEspeciarias),
     ossadaGigante: valor(f.ossadaGigante),
     pintura: valor(f.pintura),
+    alavancaDeParede: valor(f.alavancaDeParede),
+    alavancaDeChao: valor(f.alavancaDeChao),
+    painelDeAlavancas: valor(f.painelDeAlavancas),
+    manivelaDeValvula: valor(f.manivelaDeValvula),
   }
 }
 
@@ -1398,6 +1409,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante', 'pintura',
+  // As alavancas (07/12/2026).
+  'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -5112,6 +5125,18 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
         { x1: -hw * 0.5, y1: -hh * 0.7, x2: 0, y2: -hh * 0.93 }, { x1: 0, y1: -hh * 0.93, x2: hw * 0.5, y2: -hh * 0.7 },
         { x1: -hw * 0.6, y1: hh * 0.55, x2: -hw * 0.15, y2: 0 }, { x1: -hw * 0.15, y1: 0, x2: hw * 0.6, y2: hh * 0.55 },
       ]
+    // As alavancas (07/12/2026): a placa ou a base, e o cabo inclinado ou a roda.
+    case 'alavancaDeParede':
+      return [...quadro(-hw * 0.5, -hh * 0.75, hw * 0.4, hh * 0.85), { x1: 0, y1: hh * 0.45, x2: hw * 0.5, y2: -hh * 0.55 }, ...aro(largura * 0.18, altura * 0.18, hw * 0.5, -hh * 0.55)]
+    case 'alavancaDeChao':
+      return [...quadro(-hw * 0.55, hh * 0.75, hw * 0.55, hh * 0.9), ...quadro(-hw * 0.3, hh * 0.3, hw * 0.3, hh * 0.75), { x1: 0, y1: hh * 0.35, x2: hw * 0.4, y2: -hh * 0.9 }]
+    case 'painelDeAlavancas':
+      return [
+        ...quadro(-hw * 0.93, -hh * 0.85, hw * 0.93, hh * 0.85),
+        { x1: -hw * 0.52, y1: 0, x2: -hw * 0.52, y2: -hh * 0.55 }, { x1: 0, y1: 0, x2: 0, y2: hh * 0.45 }, { x1: hw * 0.52, y1: 0, x2: hw * 0.52, y2: -hh * 0.55 },
+      ]
+    case 'manivelaDeValvula':
+      return [...aro(largura * 0.52, altura * 0.52, 0, -hh * 0.16), linha(-hw * 0.72, -hh * 0.16, hw * 0.72), { x1: -hw * 0.72, y1: -hh * 0.16, x2: -hw * 0.72, y2: hh * 0.9 }, { x1: hw * 0.72, y1: -hh * 0.16, x2: hw * 0.72, y2: hh * 0.9 }]
   }
 }
 

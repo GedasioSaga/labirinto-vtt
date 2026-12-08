@@ -102,6 +102,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // O plano de arte por tema de 28/11/2026: a placa de pressão, rente no chão (na 3/4 fica como de cima), e o trilho
     // de mina (a onda 2), também rente.
     'placaDePressao', 'trilhoDeMina',
+    // As alavancas de parede (07/12/2026): a alavanca e o painel ficam pendurados na parede, como o quadro de chaves.
+    'alavancaDeParede', 'painelDeAlavancas',
   ]
   // Os quatro MONTES do tesouro (12/11/2026) são chão com altura: o anel e o miolo sobem em degraus baixos (a 3/4
   // muda o desenho), mas a beira de cima da imagem é uma peça solta no chão, que não sobe. A regra do tampo não

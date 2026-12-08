@@ -686,6 +686,13 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   ossadaGigante: { modo: 'derivado', alturaSolta: ALTURA_DA_OSSADA_GIGANTE_EM_CASAS * G },
   // A pintura de parede (28/11/2026): de frente nas duas vistas, rente à parede, como a tapeçaria.
   pintura: EM_PE,
+  // As alavancas (07/12/2026), todas de frente. As de parede ficam como o quadro de chaves (derivado sem estrutura: a
+  // 3/4 sai igual, sem sombra no chão debaixo de uma peça pendurada); a de chão e a manivela são EM PÉ, com a sombra
+  // de baixo.
+  alavancaDeParede: DERIVADO,
+  alavancaDeChao: EM_PE,
+  painelDeAlavancas: DERIVADO,
+  manivelaDeValvula: EM_PE,
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

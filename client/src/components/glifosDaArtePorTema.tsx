@@ -319,6 +319,35 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <circle cx="12" cy="3" r="1" /><path d="M8 7l4-3.2L16 7" /><rect x="4" y="7" width="16" height="13" /><rect x="6.5" y="9.5" width="11" height="8" /><path d="M6.5 16l3.5-3.5 2.5 2 2-1.5 3 3" />
         </>
       )
+    // As alavancas (07/12/2026), de frente como o desenho do mapa.
+    case 'alavancaDeParede':
+      // A placa, a fenda em arco, o cubo e o cabo inclinado com a bola.
+      return (
+        <>
+          <rect x="5" y="4" width="11" height="17" rx="1" /><path d="M6.6 11.4a6 6 0 0 1 7.8 0" /><circle cx="10.5" cy="16" r="1.5" /><path d="M11.3 14.7l5-8.2" /><circle cx="17.5" cy="5" r="2.2" />
+        </>
+      )
+    case 'alavancaDeChao':
+      // O piso, a base em trapézio, o setor em arco e o cabo comprido com o punho.
+      return (
+        <>
+          <path d="M3 21h18" /><path d="M8 21l1-6h6l1 6" /><path d="M7.5 12a5 5 0 0 1 9 0" /><path d="M12 15l3.2-8.6" /><rect x="14.5" y="1.5" width="3" height="6" rx="1.5" transform="rotate(20 16 4.5)" />
+        </>
+      )
+    case 'painelDeAlavancas':
+      // A chapa e as três fendas, com as bolas em cima, embaixo e em cima.
+      return (
+        <>
+          <rect x="2" y="5" width="20" height="14" rx="1" /><path d="M7 8v8M12 8v8M17 8v8" /><circle cx="7" cy="8.5" r="1.8" /><circle cx="12" cy="15.5" r="1.8" /><circle cx="17" cy="8.5" r="1.8" />
+        </>
+      )
+    case 'manivelaDeValvula':
+      // A roda de raios com o manípulo e os canos que descem até o piso dos dois lados.
+      return (
+        <>
+          <circle cx="12" cy="10" r="6.5" /><circle cx="12" cy="10" r="1.5" /><path d="M12 3.5v5M12 11.5v5M5.5 10h5M13.5 10h5" /><path d="M5.5 10H3v11M18.5 10H21v11" /><circle cx="16.6" cy="5.4" r="1.2" />
+        </>
+      )
     default:
       return null
   }
