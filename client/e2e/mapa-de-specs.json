@@ -373,6 +373,10 @@
         "client/src/pixi/wallGesture.ts",
         "client/src/pixi/roomRotateGesture.ts",
         "client/src/pixi/stair*",
+        "client/src/lib/stairTravel.ts",
+        "client/src/components/StairControls*",
+        "client/src/components/AndarNovoControls.tsx",
+        "client/src/stores/andarNovoStore.ts",
         "client/src/components/Room*",
         "client/src/components/Region*"
       ],
@@ -389,6 +393,7 @@
         "task-jornada-sala-de-verdade.spec.ts",
         "task-jornada-girar-sala.spec.ts",
         "task-jornada-escada-*.spec.ts",
+        "task-jornada-andar-novo-herda.spec.ts",
         "task-jornada-visao-sala-inteira.spec.ts"
       ]
     },

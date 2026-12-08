@@ -20,6 +20,7 @@ function travel(extra: Partial<StairTravelProps> = {}): StairTravelProps {
     onLink: vi.fn(),
     onUnlink: vi.fn(),
     onPassageChange: vi.fn(),
+    temPredio: false,
     onCreateFloor: vi.fn(),
     ...extra,
   }

@@ -11,6 +11,7 @@ import {
   stairMouth,
   stairPinOf,
   withBuildingContour,
+  withGridOf,
   type StairTravelProps,
 } from '../lib/stairTravel'
 import { passageOf } from '../lib/pins'
@@ -566,12 +567,13 @@ export interface AdventureState {
   linkStairToFloor: (stairId: string, sceneId: string, passagem: PinPassage) => string | null
   /**
    * "Criar andar de cima" (escada que sobe) ou "de baixo" (que desce): uma cena
-   * nova ao lado da aberta, "<prédio> – andar de cima", com o contorno do
-   * prédio da escada (`lib/stairTravel.ts`, `withBuildingContour`) e a escada
+   * nova ao lado da aberta, "<prédio> – andar de cima", com a grade da aberta
+   * (`withGridOf`), o contorno do prédio da escada (`lib/stairTravel.ts`,
+   * `withBuildingContour`; só com `trazerParedes`, ausente = sim) e a escada
    * par no MESMO ponto, já ligada com `passagem`. O mestre fica onde está.
    * Devolve o id da cena nova, ou `null` fora de aventura / escada que sumiu.
    */
-  createFloorFromStair: (stairId: string, passagem: PinPassage) => string | null
+  createFloorFromStair: (stairId: string, passagem: PinPassage, trazerParedes?: boolean) => string | null
   /** "Nenhum outro andar": tira o pino da escada; o guardião desliga o par. Entra no desfazer. */
   unlinkStair: (stairId: string) => void
   /** Modo de passagem da escada `stairId` — do pino dela, com desfazer. Escada sem ligação: nada. */
@@ -975,8 +977,9 @@ export function stairTravelPanel(state: SceneState, liveMap: MapData, stair: Sta
     },
     onUnlink: () => useAdventureStore.getState().unlinkStair(stair.id),
     onPassageChange: (passagem) => useAdventureStore.getState().setStairPassage(stair.id, passagem),
-    onCreateFloor: (passagem) => {
-      useAdventureStore.getState().createFloorFromStair(stair.id, passagem)
+    temPredio: buildingOfStair(liveMap, stair) !== null,
+    onCreateFloor: (passagem, trazerParedes) => {
+      useAdventureStore.getState().createFloorFromStair(stair.id, passagem, trazerParedes)
     },
   }
 }
@@ -2348,7 +2351,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
   // mestre achar e arrastar — o mesmo lugar da chegada de um pino novo.
   linkStairToFloor: (stairId, sceneId, passagem) => linkStairAt(get, stairId, sceneId, passagem, arrivalPoint),
 
-  createFloorFromStair: (stairId, passagem) => {
+  createFloorFromStair: (stairId, passagem, trazerParedes = true) => {
     const state = get()
     const live = useMapStore.getState().map
     const stair = live.stairs.find((s) => s.id === stairId)
@@ -2366,7 +2369,12 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
     set(patch)
     // Caça 12/11 (E13, decisão 17): o andar nasce numa lista que pode estar fechada; o aviso diz onde ele está.
     useToastStore.getState().push('info', `Andar criado: ${nome}. Ele está na aba Cenas.`)
-    if (building !== null) get().updateBackgroundScene(id, (map) => withBuildingContour(map, live, building, () => crypto.randomUUID()))
+    // Pedido de 07/12/2026 ("Ele herda e pergunta"): a grade vem como a deste andar,
+    // e o contorno do prédio só se o mestre deixou "Trazer as paredes do prédio" ligado.
+    get().updateBackgroundScene(id, (map) => {
+      const comGrade = withGridOf(map, live)
+      return trazerParedes && building !== null ? withBuildingContour(comGrade, live, building, () => crypto.randomUUID()) : comGrade
+    })
     // A escada par no MESMO ponto: o contorno é o mesmo, então quem sobe chega onde estava.
     // Sem `switchScene`: o mestre continua no andar dele, com a escada no painel.
     return linkStairAt(get, stairId, id, passagem, () => mouth) === null ? null : id

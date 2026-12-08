@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { PinPassage, StairDirection, StairShape } from '../types/map'
 import { stairSizePresetForStepWidth, stairStepWidthForPreset, type StairSizePreset } from '../lib/stairs'
 import { PIN_PASSAGE_LABELS, PIN_PASSAGE_ORDER } from '../lib/pins'
@@ -10,6 +10,8 @@ import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoNum } from './grimorio/CampoNum'
 import { CampoSeg, type OpcaoDoSeg } from './grimorio/CampoSeg'
 import { AcabamentoDaEscada, type AcabamentoDaEscadaProps } from './AcabamentoDaEscada'
+import { Toggle } from './Toggle'
+import { ROTULO_TRAZER_PAREDES, useAndarNovoStore } from '../stores/andarNovoStore'
 
 export type { StairTravelProps }
 
@@ -377,6 +379,7 @@ function StairTravelSection({
   onLink,
   onUnlink,
   onPassageChange,
+  temPredio,
   onCreateFloor,
   direction,
 }: StairTravelProps & { direction: StairDirection }) {
@@ -385,6 +388,12 @@ function StairTravelSection({
   const [pendingPassage, setPendingPassage] = useState<PinPassage>('pede')
   const linked = linkedSceneId !== null
   const currentPassage = linked ? passage : pendingPassage
+  // "Trazer as paredes do prédio" (07/12/2026): segue o padrão das Configurações
+  // do mapa até o mestre mexer aqui; a escolha daqui vale só para este botão.
+  const trazerParedesPadrao = useAndarNovoStore((state) => state.trazerParedes)
+  const [trazerParedesEscolhido, setTrazerParedes] = useState<boolean | null>(null)
+  const trazerParedes = temPredio && (trazerParedesEscolhido ?? trazerParedesPadrao)
+  const ajudaDoAndarId = useId()
 
   return (
     <>
@@ -432,10 +441,18 @@ function StairTravelSection({
           modo escolhido acima. Escada que sobe cria o de cima; que desce, o de baixo. */}
       {!linked && (
         <div className="lb-field">
-          <button type="button" className="lb-btn lb-btn--block" onClick={() => onCreateFloor(currentPassage)}>
+          {/* Escada fora de prédio não tem parede para trazer: a escolha não aparece. */}
+          {temPredio && (
+            <Toggle label={ROTULO_TRAZER_PAREDES} checked={trazerParedes} describedBy={ajudaDoAndarId} onChange={setTrazerParedes} />
+          )}
+          <button type="button" className="lb-btn lb-btn--block" onClick={() => onCreateFloor(currentPassage, trazerParedes)}>
             Criar andar de {floorSideOf(direction)}
           </button>
-          <p className="lb-field__hint">Copia a parede externa do prédio e põe a escada par no mesmo ponto.</p>
+          <p id={ajudaDoAndarId} className="lb-field__hint">
+            {trazerParedes
+              ? 'Copia a grade deste andar e a parede externa do prédio, e põe a escada par no mesmo ponto.'
+              : 'Copia a grade deste andar e põe a escada par no mesmo ponto.'}
+          </p>
         </div>
       )}
     </>

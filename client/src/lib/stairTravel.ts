@@ -22,10 +22,16 @@ export interface StairTravelProps {
   /** Troca o modo da escada já ligada. */
   onPassageChange: (passage: PinPassage) => void
   /**
-   * "Criar andar de cima/de baixo": uma cena nova com o contorno do prédio da
-   * escada e a escada par no mesmo ponto, já ligada com o modo `passage`.
+   * A escada está dentro de um prédio (`buildingOfStair`)? Sem prédio não há
+   * parede para trazer, e a escolha "Trazer as paredes do prédio" não aparece.
    */
-  onCreateFloor: (passage: PinPassage) => void
+  temPredio: boolean
+  /**
+   * "Criar andar de cima/de baixo": uma cena nova com a grade deste andar, o
+   * contorno do prédio da escada (só com `trazerParedes`) e a escada par no
+   * mesmo ponto, já ligada com o modo `passage`.
+   */
+  onCreateFloor: (passage: PinPassage, trazerParedes: boolean) => void
 }
 
 /**
@@ -222,4 +228,22 @@ export function withBuildingContour(target: MapData, source: MapData, building: 
     return { ...rest, id: newId(), door: null, ...(wall.regionId === undefined ? {} : { regionId }) }
   })
   return { ...target, regions: [...target.regions, region], walls: [...target.walls, ...walls] }
+}
+
+/**
+ * `target` (o andar novo) com a GRADE de `source`, o andar de onde a escada
+ * sai (pedido de 07/12/2026: "Ele herda"): ligada ou não, a forma, o estilo e
+ * o deslocamento. O deslocamento vai junto porque o contorno e a escada par
+ * nascem nos mesmos pontos: com ele, caem nas mesmas casas do andar de lá. O
+ * tamanho da casa já vem da cena vazia (`withEmptyScene`). O "Grudar na grade"
+ * (`encaixeNaGrade`) fica de fora: é escolha do editor, não desenho da grade.
+ */
+export function withGridOf(target: MapData, source: MapData): MapData {
+  return {
+    ...target,
+    showGrid: source.showGrid,
+    gridShape: source.gridShape,
+    gridSettings: { ...source.gridSettings },
+    ...(source.gridOffset === undefined ? {} : { gridOffset: { ...source.gridOffset } }),
+  }
 }
