@@ -143,3 +143,14 @@ Cada uma traz a recomendação do arquiteto; o dono ainda não respondeu.
 3. A válvula enche ou esvazia a cisterna? Recomendação: não. A cisterna fica só como desenho.
 
 **Decisão do Claude (08/12):** para a construção começar, as três perguntas seguem a recomendação. Elas vão de novo ao dono junto com o protótipo. Se ele mudar alguma, é só refazer a fatia correspondente.
+
+## 11. Aprovação do dono (08/12)
+
+O dono viu o protótipo (9805fb491) e respondeu: "O que decidir faça o recomendado, saiva que eu gostei muito". Ficou assim:
+
+- **Visual do protótipo:** aprovado.
+- **Troca de nível:** animada, em 1,2 s, como no protótipo. Isto substitui a pergunta 2 da seção 10.
+- **Alta em água sem "Barra a passagem":** a ponte fica coberta só no desenho; ninguém é barrado.
+- **Cisterna:** Seca | Com água no painel, e a válvula não mexe nela. A água fica mais alta e sem brilho, como no protótipo; o `cisterna.ts` muda para isso.
+- **Lago parado:** sem ondinha e sem brilho, só a cor funda escurecendo na beira, como no protótipo. Congelar o tempo, como dizia a seção 7, não basta.
+- **Alavanca ligada à água:** o jogador também pode puxar.
