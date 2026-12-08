@@ -26,8 +26,17 @@ const PASTA_DOS_DOCUMENTOS = 'documentos'
 const ARQUIVO_DO_INDICE = 'documentos.json'
 const ARQUIVO_INVALIDO = 'documentos.json.invalido'
 const ARQUIVO_ANTERIOR = 'documentos.json.anterior'
-/** 1 (20/11/2026): a primeira. Quando houver a 2, o passo de 1 para 2 entra em `bibliotecaDoTexto`. */
-const VERSAO_DO_INDICE: IndiceDaBiblioteca['versao'] = 1
+/**
+ * 1 (20/11/2026): a primeira. 2 (07/12/2026): algum documento tem a foto ao
+ * lado. É a guarda do app de antes (a 0.6.28 e mais velhas): ele lê o
+ * documento de versão 2 sem a foto e, ao gravar a lista inteira, a apagaria em
+ * silêncio. O índice de versão maior que a dele ele abre só para ler, com o
+ * aviso de atualizar (`BIBLIOTECA_DE_VERSAO_NOVA`), e não grava por cima.
+ * Sem nenhuma foto o índice continua na 1: o app de antes edita como sempre,
+ * porque não há nada que ele perca. Não há o que migrar de 1 para 2.
+ */
+const VERSAO_DO_INDICE: IndiceDaBiblioteca['versao'] = 2
+const VERSAO_DO_INDICE_SEM_FOTO: IndiceDaBiblioteca['versao'] = 1
 
 export interface BibliotecaLida {
   documentos: Documento[]
@@ -120,7 +129,8 @@ export function bibliotecaDoTexto(texto: string): { documentos: Documento[]; ver
 }
 
 export function serializarBiblioteca(documentos: readonly Documento[]): string {
-  const indice: IndiceDaBiblioteca = { versao: VERSAO_DO_INDICE, documentos: [...documentos] }
+  const temFoto = documentos.some((documento) => documento.extras.foto !== null)
+  const indice: IndiceDaBiblioteca = { versao: temFoto ? VERSAO_DO_INDICE : VERSAO_DO_INDICE_SEM_FOTO, documentos: [...documentos] }
   return `${JSON.stringify(indice, null, 2)}\n`
 }
 

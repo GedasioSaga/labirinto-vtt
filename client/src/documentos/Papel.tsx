@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ResolverDeImagem } from '../lib/midia'
 import { ARTES, contornoDaCera, furosDoCarimbo, recorteDoPapel, tamanhoDoTextoDoCarimbo, tom, fundoDasManchas } from './desenhoDoPapel'
+import { FotoAoLado } from './FotoAoLado'
 import { sementeDoTexto } from './resolver'
 import type { ArteDoDocumento, BlocoNoFio, BlocoProtegidoNoFio, DocumentoNoFio, ExtrasDoDocumento, PaginaNoFio, PapelDoDocumento } from './tipos'
 import './Papel.css'
@@ -340,40 +341,49 @@ export function Papel({ documento, pagina, resolver, tamanho = 'cheio', idDoTitu
     tamanho === 'previa' && 'papel--previa',
   ].filter((classe) => classe !== false)
 
-  return (
-    <div className={`folha${recortado || documento.papel === 'bilhete' ? ' folha--recortada' : ''}${tamanho === 'previa' ? ' folha--previa' : ''}`}>
-      <article className={classes.join(' ')} style={estilo}>
-        <span className="papel__grao" aria-hidden="true" />
-        {desgaste.manchas > 0 && <span className="papel__manchas" aria-hidden="true" style={{ background: fundoDasManchas(semente, desgaste.manchas) }} />}
-        {desgaste.dobras && <span className="papel__dobras" aria-hidden="true" />}
-        {desgaste.bordaQueimada && <span className="papel__queima" aria-hidden="true" />}
-        {primeira ? (
-          <Cabeca extras={extras} titulo={titulo} idDoTitulo={idDoTitulo} resolver={resolver} />
+  const sombraDoRecorte = recortado || documento.papel === 'bilhete' ? ' folha--recortada' : ''
+  const naPrevia = tamanho === 'previa' ? ' folha--previa' : ''
+  const papel = (
+    <article className={classes.join(' ')} style={estilo}>
+      <span className="papel__grao" aria-hidden="true" />
+      {desgaste.manchas > 0 && <span className="papel__manchas" aria-hidden="true" style={{ background: fundoDasManchas(semente, desgaste.manchas) }} />}
+      {desgaste.dobras && <span className="papel__dobras" aria-hidden="true" />}
+      {desgaste.bordaQueimada && <span className="papel__queima" aria-hidden="true" />}
+      {primeira ? (
+        <Cabeca extras={extras} titulo={titulo} idDoTitulo={idDoTitulo} resolver={resolver} />
+      ) : (
+        idDoTitulo !== undefined && (
+          <h2 className="papel__so-leitor" id={idDoTitulo}>
+            {titulo}
+          </h2>
+        )
+      )}
+      {imagemDaPagina !== null && <img className="papel__img" src={imagemDaPagina} alt="" draggable={false} />}
+      {/* `key` = a página: trocar de página monta os trechos de novo (a decifração de cada um começa do zero). */}
+      <div className="papel__texto" key={indice}>
+        {paragrafos ?? <p className="papel__vazio">Página em branco.</p>}
+      </div>
+      {ultima && assinatura !== '' && <Assinatura texto={assinatura} />}
+      {seloAqui !== null &&
+        (seloAqui.tipo === 'cera' ? (
+          <SeloDeCera cor={seloAqui.cor} meio={meioDoSelo} semente={semente} idBase={idBase} />
         ) : (
-          idDoTitulo !== undefined && (
-            <h2 className="papel__so-leitor" id={idDoTitulo}>
-              {titulo}
-            </h2>
-          )
-        )}
-        {imagemDaPagina !== null && <img className="papel__img" src={imagemDaPagina} alt="" draggable={false} />}
-        {/* `key` = a página: trocar de página monta os trechos de novo (a decifração de cada um começa do zero). */}
-        <div className="papel__texto" key={indice}>
-          {paragrafos ?? <p className="papel__vazio">Página em branco.</p>}
-        </div>
-        {ultima && assinatura !== '' && <Assinatura texto={assinatura} />}
-        {seloAqui !== null &&
-          (seloAqui.tipo === 'cera' ? (
-            <SeloDeCera cor={seloAqui.cor} meio={meioDoSelo} semente={semente} idBase={idBase} />
-          ) : (
-            <Carimbo cor={seloAqui.cor} meio={meioDoSelo} texto={seloAqui.texto} semente={semente} idBase={idBase} />
-          ))}
-        {total > 1 && (
-          <span className="papel__folha">
-            {indice + 1} / {total}
-          </span>
-        )}
-      </article>
+          <Carimbo cor={seloAqui.cor} meio={meioDoSelo} texto={seloAqui.texto} semente={semente} idBase={idBase} />
+        ))}
+      {total > 1 && (
+        <span className="papel__folha">
+          {indice + 1} / {total}
+        </span>
+      )}
+    </article>
+  )
+  const { foto } = extras
+  if (foto === null) return <div className={`folha${sombraDoRecorte}${naPrevia}`}>{papel}</div>
+  // Com a foto, a sombra do recorte vai num wrapper só do papel (a foto tem a dela), e a foto fica fora do clip-path dele.
+  return (
+    <div className={`folha folha--com-foto folha--foto-${foto.lado}${naPrevia}`}>
+      <div className={`folha__papel${sombraDoRecorte}`}>{papel}</div>
+      <FotoAoLado foto={foto} docId={documento.docId} resolver={resolver} />
     </div>
   )
 }
@@ -391,6 +401,10 @@ export function Papel({ documento, pagina, resolver, tamanho = 'cheio', idDoTitu
  * tudo e quase transparente, com as mesmas camadas da leitura: cada etapa
  * custa um pedaço daquele quadro, nenhuma o quadro inteiro. Uma vez por página.
  */
+/** A foto ao lado no aquecimento: a máscara da borda picotada e os filtros do preto e branco e das cores. A imagem é um quadradinho embutido (sem rede nem disco). */
+const FOTO_DE_AQUECER = 'midia:aquecer'
+const IMAGEM_DE_AQUECER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 4'%3E%3Crect width='3' height='4' fill='%23808070'/%3E%3C/svg%3E"
+const RESOLVER_DE_AQUECER: ResolverDeImagem = (valor) => (valor === FOTO_DE_AQUECER ? IMAGEM_DE_AQUECER : null)
 const ETAPAS_DO_AQUECIMENTO: readonly (DocumentoNoFio | 'grao' | 'caixa')[] = [
   // O grão sozinho e a folha vazia primeiro: são as camadas mais caras da 1ª vez.
   'grao',
@@ -401,13 +415,14 @@ const ETAPAS_DO_AQUECIMENTO: readonly (DocumentoNoFio | 'grao' | 'caixa')[] = [
   papelDeAquecer('carta', { letra: 'maquina', tinta: 'sepia', desgaste: { cor: null, manchas: 0, bordaQueimada: true, dobras: false, rasgos: true } }),
   papelDeAquecer('pergaminho', { letra: 'impressa', tinta: 'vermelha', selo: { tipo: 'cera', cor: '#8e2a22', arte: 'rosa', imagem: null } }),
   papelDeAquecer('bilhete', { letra: 'mao', tinta: 'preta', selo: { tipo: 'carimbo', cor: '#33508f', arte: 'torre', imagem: null, texto: 'Aa' } }),
+  papelDeAquecer('alfinete', { letra: 'maquina', tinta: 'preta', foto: { imagem: FOTO_DE_AQUECER, cor: 'pb', lado: 'direita', legenda: 'Aa' } }),
+  papelDeAquecer('carta', { letra: 'mao', tinta: 'sepia', foto: { imagem: FOTO_DE_AQUECER, cor: 'cores', lado: 'esquerda', legenda: '' } }),
 ]
 /** Espera o app assentar (mapa, fichas) antes de ocupar a placa de vídeo. */
 const ESPERA_PARA_AQUECER_MS = 1500
 const OCIOSO_PARA_AQUECER_MS = 2000
 /** Quadros de cada etapa na tela: o 1º pinta, os outros deixam a placa terminar antes da próxima. */
 const QUADROS_POR_ETAPA = 3
-const SEM_IMAGEM: ResolverDeImagem = () => null
 let papelAquecido = false
 
 function papelDeAquecer(papel: PapelDoDocumento, extras: Partial<ExtrasDoDocumento> & Pick<ExtrasDoDocumento, 'letra' | 'tinta'>): DocumentoNoFio {
@@ -418,6 +433,7 @@ function papelDeAquecer(papel: PapelDoDocumento, extras: Partial<ExtrasDoDocumen
     selo: extras.selo ?? null,
     assinatura: extras.assinatura ?? null,
     brasao: extras.brasao ?? null,
+    foto: extras.foto ?? null,
   }
   return {
     docId: `aquecer_${papel}`,
@@ -496,7 +512,7 @@ export function AquecimentoDoPapel() {
           <div className="papel papel--alfinete papel--previa" />
         </div>
       ) : (
-        <Papel documento={desenho} pagina={0} resolver={SEM_IMAGEM} tamanho="previa" />
+        <Papel documento={desenho} pagina={0} resolver={RESOLVER_DE_AQUECER} tamanho="previa" />
       )}
     </div>
   )

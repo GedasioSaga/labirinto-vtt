@@ -140,3 +140,10 @@
 /* rádios de nomes longos (tinta, manchas, o que vê quem não tem o item): duas opções por linha na coluna estreita */
 .doc-seg-em-duas .gr-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .doc-seg-em-duas .gr-seg__op { min-height: 30px; }
+
+/* "Foto ao lado (opcional)" (protótipo docs/design/documentos-foto/prototipo.html): o vazio tracejado e a miniatura com as ações */
+.doc-foto-vazia { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: var(--lb-radius-sm); border: 1px dashed var(--lb-gr-filete-forte); background: rgba(0, 0, 0, 0.12); }
+.doc-foto-vazia svg { flex: none; width: 34px; height: 34px; color: var(--lb-color-parchment-faint); }
+.doc-foto-vazia .gr-nota { flex: 1; }
+.doc-foto-mini { display: flex; align-items: center; gap: 12px; padding: 4px 0 2px 4px; }
+.doc-foto-mini .gr-acoes { flex: 1; }

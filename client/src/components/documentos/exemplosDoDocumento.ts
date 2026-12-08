@@ -150,6 +150,8 @@ export function comExemplo(documento: Documento, exemplo: ExemploDeDocumento, it
     selo: exemplo.extras.selo === undefined || exemplo.extras.selo === null ? null : { ...exemplo.extras.selo },
     assinatura: exemplo.extras.assinatura ?? null,
     brasao: exemplo.extras.brasao === undefined || exemplo.extras.brasao === null ? null : { ...exemplo.extras.brasao },
+    // A foto é do mestre, não do exemplo: aplicar um exemplo não a apaga.
+    foto: documento.extras.foto === null ? null : { ...documento.extras.foto },
   }
   return {
     documento: {

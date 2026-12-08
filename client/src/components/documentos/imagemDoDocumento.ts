@@ -31,3 +31,29 @@ const CAMINHO: CaminhoDaImagem = { reduzir: emWebp, guardar: guardarMidia }
 export function escolherImagemDoDocumento(): Promise<string | null> {
   return escolherImagemDoItem(undefined, CAMINHO)
 }
+
+/**
+ * A FOTO AO LADO (protótipo `docs/design/documentos-foto/prototipo.html`): o
+ * arquivo do campo "Escolher a foto" segue o mesmo caminho (WebP de até 1200
+ * px, na mídia da mesa), com teto e frases próprios. Foto de celular passa de
+ * 2 MB fácil, e ela é reduzida de qualquer jeito: o teto da entrada é 12 MB.
+ */
+const TIPOS_DA_FOTO: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+export const FOTO_MAX_BYTES = 12 * 1024 * 1024
+export const FOTO_NAO_E_IMAGEM = 'Essa imagem não é PNG, JPG, WebP nem GIF.'
+export const FOTO_GRANDE_DEMAIS = 'Essa foto passa de 12 MB. Escolha uma menor.'
+export const FOTO_NAO_ABRE = 'Não deu para abrir essa imagem. Escolha outra.'
+
+/** A foto escolhida, reduzida e guardada: devolve a `midia:<id>`. Confere tipo e tamanho antes de decodificar; lança com a frase pronta. */
+export async function fotoDoArquivo(arquivo: Blob, caminho: CaminhoDaImagem = CAMINHO): Promise<string> {
+  if (!TIPOS_DA_FOTO.has(arquivo.type)) throw new Error(FOTO_NAO_E_IMAGEM)
+  if (arquivo.size > FOTO_MAX_BYTES) throw new Error(FOTO_GRANDE_DEMAIS)
+  let reduzida: Blob
+  try {
+    reduzida = await caminho.reduzir(arquivo)
+  } catch {
+    // Arquivo com a extensão certa e o miolo estragado: o navegador não decodifica.
+    throw new Error(FOTO_NAO_ABRE)
+  }
+  return caminho.guardar(new Uint8Array(await reduzida.arrayBuffer()))
+}

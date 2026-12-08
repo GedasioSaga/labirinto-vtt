@@ -229,6 +229,8 @@
   place-items: center;
   padding: 24px;
   font-family: var(--lb-font-sans, system-ui, sans-serif);
+  /* A foto ao lado do documento sobe para cima do papel abaixo de 820 px livres (FotoAoLado.css, @container leitura). */
+  container: leitura / inline-size;
 }
 
 .pp-leitura__veu {

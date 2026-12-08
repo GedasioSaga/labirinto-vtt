@@ -1,0 +1,104 @@
+/*
+ * A FOTO AO LADO (protótipo aprovado docs/design/documentos-foto/prototipo.html, bloco ".foto" copiado):
+ * uma fotografia antiga presa ao papel por um clipe, com a borda creme larga picotada em ondinhas (a
+ * máscara), grão, vinheta, manchas e um canto vincado. Preto e branco = sem cor e um sépia leve que
+ * amarela o branco; Cores = cores lavadas, sombras levantadas, nada saturado. Nada anima: a foto chega
+ * junto com o papel, e a troca de cor é na hora, como o resto da ficha.
+ */
+:root {
+  --grao-foto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grao-papel-da-foto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.16 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* A folha com foto: o papel (no wrapper da sombra) e a foto lado a lado. O wrapper leva a sombra do papel
+   recortado (.folha--recortada), para a foto não ganhar sombra dupla. `.folha.` porque o `.folha { display: grid }`
+   do Papel.css entra depois deste arquivo e venceria na mesma especificidade. */
+.folha.folha--com-foto { display: flex; align-items: flex-start; justify-content: center; }
+.folha--com-foto > .folha__papel { flex: none; display: grid; justify-items: center; }
+.folha--foto-esquerda { flex-direction: row-reverse; }
+.foto { position: relative; z-index: 6; flex: none; width: 232px; margin: 38px 0 0 -38px; }
+.folha--foto-esquerda > .foto { margin: 38px -38px 0 0; }
+/* o giro: a foto pende do clipe, para o lado de fora do papel */
+.foto__corpo { position: relative; transform: rotate(var(--giro, 2.4deg)); transform-origin: 26px 0; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 26px) 0; }
+.foto__papel {
+  --onda: 5.4px; --fundo: 1.8px;
+  position: relative; display: flex; flex-direction: column; padding: 13px 13px 14px; border-radius: 3px;
+  background:
+    radial-gradient(circle at 0 0, rgba(140, 104, 52, 0.38), transparent 20px),
+    radial-gradient(circle at 100% 0, rgba(140, 104, 52, 0.26), transparent 16px),
+    radial-gradient(circle at 0 100%, rgba(140, 104, 52, 0.3), transparent 18px),
+    radial-gradient(circle at 100% 100%, rgba(140, 104, 52, 0.4), transparent 22px),
+    radial-gradient(ellipse at 50% 40%, #f6f0e2 35%, #ebe0c6 100%);
+  box-shadow: inset 0 0 16px rgba(160, 118, 56, 0.26);
+  /* a beira picotada: um retângulo por dentro e uma fileira de meias-elipses em cada lado */
+  -webkit-mask-image: linear-gradient(#000 0 0), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000);
+  -webkit-mask-position: center, top, bottom, left, right;
+  -webkit-mask-size: calc(100% - 2 * var(--fundo)) calc(100% - 2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), calc(2 * var(--fundo)) var(--onda), calc(2 * var(--fundo)) var(--onda);
+  -webkit-mask-repeat: no-repeat, round no-repeat, round no-repeat, no-repeat round, no-repeat round;
+  mask-image: linear-gradient(#000 0 0), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000), radial-gradient(closest-side, #000 94%, #0000);
+  mask-position: center, top, bottom, left, right;
+  mask-size: calc(100% - 2 * var(--fundo)) calc(100% - 2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), var(--onda) calc(2 * var(--fundo)), calc(2 * var(--fundo)) var(--onda), calc(2 * var(--fundo)) var(--onda);
+  mask-repeat: no-repeat, round no-repeat, round no-repeat, no-repeat round, no-repeat round;
+}
+.foto__papel:has(.foto__legenda) { padding-bottom: 9px; }
+/* a fibra do papel da foto, e o vinco num canto (o canto sai da semente: .foto--dobra-*) */
+.foto__fibra { position: absolute; inset: 0; pointer-events: none; opacity: 0.13; mix-blend-mode: multiply; background-image: var(--grao-papel-da-foto); background-size: 160px; }
+.foto__papel::after { content: ''; position: absolute; width: 30px; height: 30px; pointer-events: none; z-index: 3; }
+.foto--dobra-br .foto__papel::after { right: 0; bottom: 0; background: linear-gradient(135deg, transparent 47%, rgba(110, 82, 44, 0.3) 48.5%, rgba(255, 252, 240, 0.6) 50.5%, transparent 52.5%); }
+.foto--dobra-tr .foto__papel::after { right: 0; top: 0; background: linear-gradient(45deg, transparent 47%, rgba(255, 252, 240, 0.6) 49.5%, rgba(110, 82, 44, 0.3) 51.5%, transparent 53%); }
+.foto--dobra-bl .foto__papel::after { left: 0; bottom: 0; background: linear-gradient(45deg, transparent 47%, rgba(110, 82, 44, 0.3) 48.5%, rgba(255, 252, 240, 0.6) 50.5%, transparent 52.5%); }
+.foto__imagem { position: relative; overflow: hidden; background: #8c8070; box-shadow: 0 0 0 1px rgba(70, 54, 34, 0.32); }
+.foto__imagem img { display: block; width: 100%; height: auto; min-height: 120px; max-height: 280px; object-fit: cover; }
+.foto--pb img { filter: grayscale(1) sepia(0.24) contrast(1.07) brightness(1.04) blur(0.3px); }
+.foto--cores img { filter: saturate(0.8) sepia(0.17) contrast(0.9) brightness(1.05) hue-rotate(-6deg) blur(0.3px); }
+/* Cores: o desbotado puxa as sombras para cima e esquenta os claros */
+.foto__tom { position: absolute; inset: 0; pointer-events: none; }
+.foto--cores .foto__tom { background: linear-gradient(165deg, rgba(255, 206, 156, 0.22), rgba(150, 192, 204, 0.12)); mix-blend-mode: screen; }
+.foto__grao { position: absolute; inset: 0; pointer-events: none; opacity: 0.3; mix-blend-mode: overlay; background-image: var(--grao-foto); background-size: 120px; }
+.foto--pb .foto__grao { opacity: 0.42; }
+.foto__imagem::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 50%, rgba(48, 30, 12, 0.36) 100%); mix-blend-mode: multiply; }
+.foto__manchas { position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
+/* a legenda à mão, a lápis na borda de baixo: até 2 linhas */
+.foto__legenda { position: relative; z-index: 1; margin: 7px 2px 0; font: 400 13px/1.3 var(--doc-mao); color: rgba(54, 42, 30, 0.86); text-align: center; transform: rotate(-1deg); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* o clipe: a curva de cima fica no papel do documento, as pernas da frente na foto */
+.foto__clipe { position: absolute; z-index: 4; top: -10px; left: 15px; width: 17px; height: 58px; overflow: visible; filter: drop-shadow(0.6px 1.6px 1px rgba(0, 0, 0, 0.42)); }
+.folha--foto-esquerda .foto__clipe { left: auto; right: 15px; }
+
+/* A foto em cima do papel (a prévia da ficha do mestre): o mesmo canto, menor, o clipe embaixo. */
+.folha--previa.folha--com-foto { flex-direction: column; align-items: center; }
+.folha--previa.folha--com-foto > .folha__papel { align-self: stretch; }
+.folha--previa.folha--com-foto > .foto { order: -1; align-self: flex-end; width: 56%; margin: 0 0 -16px 0; }
+.folha--previa.folha--foto-esquerda > .foto { align-self: flex-start; margin: 0 0 -16px 0; }
+.folha--previa .foto__corpo { transform-origin: 18px 100%; }
+.folha--previa.folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 18px) 100%; }
+.folha--previa .foto__papel { --onda: 3.6px; --fundo: 1.2px; padding: 6px 6px 7px; }
+.folha--previa .foto__papel:has(.foto__legenda) { padding-bottom: 5px; }
+.folha--previa .foto__imagem img { min-height: 60px; max-height: 130px; }
+.folha--previa .foto__legenda { margin: 3px 12px 0; font-size: 9.5px; }
+.folha--previa .foto__clipe { top: auto; bottom: -7px; left: 10px; width: 11px; height: 38px; transform: rotate(180deg); }
+.folha--previa.folha--foto-esquerda .foto__clipe { left: auto; right: 10px; }
+.folha--previa.folha--com-foto .papel { padding-top: 34px; }
+
+/* A leitura estreita: lado a lado a folha pede ~780 px (papel 540 + foto 232 - 38 + a margem do rolo); abaixo de
+   820 px livres na leitura (o container "leitura" é a .pp-leitura, PlayerDocumentos.css), a foto sobe. */
+@container leitura (max-width: 819px) {
+  .folha.folha--com-foto { flex-direction: column; align-items: center; }
+  .folha.folha--foto-esquerda { flex-direction: column; }
+  .folha--com-foto > .foto { order: -1; align-self: flex-end; width: 196px; margin: 0 0 -30px 0; }
+  .folha--foto-esquerda > .foto { align-self: flex-start; margin: 0 0 -30px 0; }
+  .foto__corpo { transform-origin: 26px 100%; }
+  .folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 26px) 100%; }
+  .foto__clipe { top: auto; bottom: -10px; transform: rotate(180deg); }
+  .foto__legenda { margin-inline: 21px; }
+  .foto__imagem img { max-height: 230px; }
+}
+
+/* A miniatura da ficha do mestre: a mesma foto, pequena, sem clipe nem legenda. */
+.foto--mini { width: 54px; margin: 0; flex: none; }
+.foto--mini .foto__corpo { transform-origin: 50% 50%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.foto--mini .foto__papel { --onda: 3px; --fundo: 1px; padding: 4px 4px 5px; }
+.foto--mini .foto__imagem img { min-height: 34px; max-height: 60px; }
+.foto--mini .foto__clipe,
+.foto--mini .foto__legenda,
+.foto--mini .foto__papel::after { display: none; }

@@ -11,7 +11,7 @@
  */
 import type { CarriedItem } from '../types/map'
 import { ehIdDeTrecho } from './leitor'
-import type { BlocoNoFio, Documento, DocumentoNoFio, ExtrasDoDocumento, PaginaDoDocumento, PaginaNoFio, SeloDoDocumento, TrechoProtegido } from './tipos'
+import type { BlocoNoFio, Documento, DocumentoNoFio, ExtrasDoDocumento, FotoDoDocumento, PaginaDoDocumento, PaginaNoFio, SeloDoDocumento, TrechoProtegido } from './tipos'
 
 /** A marca de um trecho protegido no texto da página (`{{cifra:c1}}`, `{{borrado:b1}}`). Nova a cada uso: a global guarda posição. */
 function marcasDoTrecho(): RegExp {
@@ -129,7 +129,13 @@ function extrasNoFio(extras: ExtrasDoDocumento): ExtrasDoDocumento {
     selo: seloNoFio(extras.selo),
     assinatura: extras.assinatura,
     brasao: brasao === null ? null : { arte: brasao.arte, imagem: brasao.imagem },
+    foto: fotoNoFio(extras.foto),
   }
+}
+
+/** A foto ao lado campo a campo. A imagem vai como `midia:<id>`, igual à do brasão: quem lê a resolve no endereço da sala. */
+function fotoNoFio(foto: FotoDoDocumento | null): FotoDoDocumento | null {
+  return foto === null ? null : { imagem: foto.imagem, cor: foto.cor, lado: foto.lado, legenda: foto.legenda }
 }
 
 function seloNoFio(selo: SeloDoDocumento | null): SeloDoDocumento | null {
