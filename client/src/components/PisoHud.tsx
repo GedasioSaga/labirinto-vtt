@@ -9,12 +9,16 @@ import './PisoHud.css'
 export interface PisoHudProps {
   /** O piso que o editor mostra e em que ele constrói (0 = térreo). */
   piso: number
+  /**
+   * O andar da própria cena, o que a escada deu a ela no nome (`andarDoNome` em `lib/stairTravel.ts`: −1 na
+   * "Casa – subsolo 1"). Só os nomes somam: o piso 0 dela se chama 1º subsolo. Ausente = 0, a cena comum.
+   */
+  andarDaCena?: number
   onPisoChange: (piso: number) => void
 }
 
 /** "Térreo", "1º piso": o nome do piso com a inicial maiúscula, para o rótulo solto no canto. */
-function rotuloDoPiso(piso: number): string {
-  const nome = nomeDoPiso(piso)
+function rotuloDoPiso(nome: string): string {
   return nome.charAt(0).toUpperCase() + nome.slice(1)
 }
 
@@ -28,10 +32,10 @@ const EFEITO_NA_DICA: Readonly<Record<AlturaDoPiso, string>> = { baixa: 'pouco b
  * está em cima). Lê e grava a cena aberta direto na store, com desfazer, sem
  * passar pelo App; o térreo não tem a escolha (não há o que ver embaixo).
  */
-function AlturaDoPisoHud({ piso }: { piso: number }) {
+function AlturaDoPisoHud({ piso, andarDaCena }: { piso: number; andarDaCena: number }) {
   const altura = useMapStore((state) => alturaDoPiso(state.map, piso))
   return (
-    <div className="lb-seg lb-pisohud__altura" role="radiogroup" aria-label={`Altura do ${nomeDoPiso(piso)}`}>
+    <div className="lb-seg lb-pisohud__altura" role="radiogroup" aria-label={`Altura do ${nomeDoPiso(piso + andarDaCena)}`}>
       <span className="lb-pisohud__rotulo" aria-hidden="true">
         Altura
       </span>
@@ -42,7 +46,7 @@ function AlturaDoPisoHud({ piso }: { piso: number }) {
           role="radio"
           aria-checked={altura === opcao}
           className="lb-seg__option lb-pisohud__opcao"
-          title={`${NOME_DA_ALTURA[opcao]}: o ${nomeDoPiso(piso - 1)} embaixo fica ${EFEITO_NA_DICA[opcao]}`}
+          title={`${NOME_DA_ALTURA[opcao]}: o ${nomeDoPiso(piso - 1 + andarDaCena)} embaixo fica ${EFEITO_NA_DICA[opcao]}`}
           onClick={() => useMapStore.getState().definirAlturaDoPiso(piso, opcao)}
         >
           {NOME_DA_ALTURA[opcao]}
@@ -66,7 +70,7 @@ function ehIdDoTema(valor: string): valor is IdDoTema {
  * painel) é quem volta todos ao mesmo. A bolinha mostra a cor que vale no
  * piso. Lê e grava a cena aberta direto na store, com desfazer, como a Altura.
  */
-function TemaDoPisoHud({ piso }: { piso: number }) {
+function TemaDoPisoHud({ piso, andarDaCena }: { piso: number; andarDaCena: number }) {
   const vale = useMapStore((state) => temaDoPiso(state.map, piso))
   const escolhido = vale?.id ?? 'normal'
   const cor = vale === undefined || escolhido === 'normal' ? null : corEForcaDoTema(vale).cor
@@ -74,10 +78,10 @@ function TemaDoPisoHud({ piso }: { piso: number }) {
     if (ehIdDoTema(valor)) useMapStore.getState().definirTemaDoAndar(piso, { id: valor })
   }
   return (
-    <label className="lb-pisohud__tema" title={`Tema do ${nomeDoPiso(piso)}: a cor da luz neste andar, a mesma de Configurar > Ambiente (lá, com a cor e a força).`}>
+    <label className="lb-pisohud__tema" title={`Tema do ${nomeDoPiso(piso + andarDaCena)}: a cor da luz neste andar, a mesma de Configurar > Ambiente (lá, com a cor e a força).`}>
       <span className="lb-pisohud__rotulo">Tema</span>
       <span className={`lb-pisohud__amostra${cor === null ? ' lb-pisohud__amostra--sem' : ''}`} style={cor === null ? undefined : { background: cor }} aria-hidden="true" />
-      <select className="lb-pisohud__escolha" value={escolhido} aria-label={`Tema do ${nomeDoPiso(piso)}`} onChange={(event) => escolher(event.target.value)}>
+      <select className="lb-pisohud__escolha" value={escolhido} aria-label={`Tema do ${nomeDoPiso(piso + andarDaCena)}`} onChange={(event) => escolher(event.target.value)}>
         {TEMAS_DO_AMBIENTE.map((tema) => (
           <option key={tema.id} value={tema.id}>
             {tema.rotulo}
@@ -119,17 +123,19 @@ function usePublicarLargura() {
  * em todo piso, o "Tema" da luz dele (17/11/2026).
  * Plano em `docs/planos/pisos-na-mesma-cena.md`.
  */
-export function PisoHud({ piso, onPisoChange }: PisoHudProps) {
+export function PisoHud({ piso, andarDaCena = 0, onPisoChange }: PisoHudProps) {
   const ref = usePublicarLargura()
   const acima = piso + 1
   const abaixo = piso - 1
+  // O dado anda pelo piso da cena; só o nome soma o andar dela (a cena "– subsolo 1" começa no 1º subsolo).
+  const nome = (p: number): string => nomeDoPiso(p + andarDaCena)
   return (
     <div ref={ref} className="lb-panel lb-pisohud" role="group" aria-label="Piso em edição">
-      <TemaDoPisoHud piso={piso} />
+      <TemaDoPisoHud piso={piso} andarDaCena={andarDaCena} />
       <span className="lb-pisohud__divisa" aria-hidden="true" />
       {piso >= 1 && (
         <>
-          <AlturaDoPisoHud piso={piso} />
+          <AlturaDoPisoHud piso={piso} andarDaCena={andarDaCena} />
           <span className="lb-pisohud__divisa" aria-hidden="true" />
         </>
       )}
@@ -138,21 +144,21 @@ export function PisoHud({ piso, onPisoChange }: PisoHudProps) {
         className="lb-pisohud__step"
         disabled={abaixo < PISO_MIN}
         onClick={() => onPisoChange(abaixo)}
-        aria-label={`Editar o ${nomeDoPiso(abaixo)}`}
-        title={`Editar o ${nomeDoPiso(abaixo)}`}
+        aria-label={`Editar o ${nome(abaixo)}`}
+        title={`Editar o ${nome(abaixo)}`}
       >
         <span aria-hidden="true">▼</span>
       </button>
       <span className="lb-pisohud__value" aria-live="polite">
-        {rotuloDoPiso(piso)}
+        {rotuloDoPiso(nome(piso))}
       </span>
       <button
         type="button"
         className="lb-pisohud__step"
         disabled={acima > PISO_MAX}
         onClick={() => onPisoChange(acima)}
-        aria-label={`Editar o ${nomeDoPiso(acima)}`}
-        title={`Editar o ${nomeDoPiso(acima)}`}
+        aria-label={`Editar o ${nome(acima)}`}
+        title={`Editar o ${nome(acima)}`}
       >
         <span aria-hidden="true">▲</span>
       </button>

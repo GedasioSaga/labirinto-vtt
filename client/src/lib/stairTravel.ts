@@ -148,8 +148,11 @@ export function floorSideOf(direction: StairDirection): FloorSide {
 /** Os sufixos de andar que um nome pode já trazer: os de antes ("andar de cima") e os de agora ("2º andar", "subsolo 1"). */
 const SUFIXO_DE_ANDAR = /\s+–\s+(andar de cima|andar de baixo|(\d+)º andar|subsolo (\d+)|térreo)$/u
 
-/** O nome sem os sufixos de andar e o andar que eles dizem (0 = térreo, negativo = subsolo). */
-function andarDoNome(nome: string): { raiz: string; andar: number } {
+/**
+ * O nome sem os sufixos de andar e o andar que eles dizem (0 = térreo, negativo = subsolo). É o andar da cena
+ * que a escada criou (`createFloorFromStair`): o nome do piso dela soma este andar (`TemaDoAmbienteControls`, `PisoHud`).
+ */
+export function andarDoNome(nome: string): { raiz: string; andar: number } {
   let raiz = nome.trim()
   let andar = 0
   for (let casou = SUFIXO_DE_ANDAR.exec(raiz); casou !== null; casou = SUFIXO_DE_ANDAR.exec(raiz)) {

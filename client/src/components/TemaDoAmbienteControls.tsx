@@ -9,6 +9,11 @@ import { Toggle } from './Toggle'
 export interface AndarDoTema {
   /** O piso da tela (0 = térreo): o mesmo da barra dos andares. */
   piso: number
+  /**
+   * O andar da própria cena, o que a escada deu a ela no nome (`andarDoNome` em `lib/stairTravel.ts`: −1 na
+   * "Casa – subsolo 1"). Só o nome soma: o piso 0 dela é o 1º subsolo. Ausente = 0, a cena comum.
+   */
+  andarDaCena?: number
   /** Todos os andares já seguem este tema: "Usar em todos os andares" não teria o que fazer. */
   emTodos: boolean
   onUsarEmTodos: () => void
@@ -34,10 +39,10 @@ function porcento(forca: number): string {
   return `${Math.round(forca * 100)}%`
 }
 
-/** "Tema do Térreo", "Tema do 1º piso": o rótulo diz de qual andar é o tema. */
+/** "Tema do Térreo", "Tema do 1º piso", "Tema do 1º subsolo" (a cena da escada): o rótulo diz de qual andar é o tema. */
 function rotuloDoTema(andar: AndarDoTema | undefined): string {
   if (andar === undefined) return 'Tema'
-  const nome = nomeDoPiso(andar.piso)
+  const nome = nomeDoPiso(andar.piso + (andar.andarDaCena ?? 0))
   return `Tema do ${nome.charAt(0).toUpperCase()}${nome.slice(1)}`
 }
 

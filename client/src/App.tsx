@@ -11,6 +11,7 @@ import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
 import { temPisos } from './lib/pisos'
+import { andarDoNome } from './lib/stairTravel'
 import { comTemaDoAndar, comTemaDoAndarEmTodos, temAndares, temaDoPiso } from './lib/temasDoAmbiente'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
@@ -3878,6 +3879,10 @@ function App() {
           return sent
         }
   const scenesPanel = sceneList({ adventure, activeSceneId, cache: sceneCache }, map)
+  // O ANDAR DA CENA (08/12/2026): a que a escada cria leva o andar no nome ("Casa – subsolo 1", `andarDoNome`);
+  // o nome dos pisos dela soma esse andar (o piso 0 é o 1º subsolo). Só o nome: o dado continua o piso da cena.
+  const andarDaCena = (sceneId: string | null, sceneMap: MapData): number =>
+    andarDoNome(scenesPanel.find((scene) => scene.id === sceneId)?.name ?? sceneMap.name).andar
   // VISÃO DE JOGADOR: a ficha de verdade do fantasma, em qualquer cena do mundo.
   // O teste pode levá-la por uma passagem para outra cena; quando o mestre abre
   // essa cena, a ficha não está nela, e o canvas tira a cara do fantasma daqui.
@@ -3942,6 +3947,7 @@ function App() {
           andar: temAndares(sceneMap, andarDoTema)
             ? {
                 piso: andarDoTema,
+                andarDaCena: andarDaCena(sceneId, sceneMap),
                 emTodos: comTemaDoAndarEmTodos(sceneMap, andarDoTema) === sceneMap,
                 onUsarEmTodos: aberta ? () => usarTemaDoAndarEmTodos(andarDoTema) : () => mudarFundo((m) => comTemaDoAndarEmTodos(m, andarDoTema)),
               }
@@ -5293,7 +5299,9 @@ function App() {
       {/* O HUD lê a escala da câmera direto da store: o zoom não re-renderiza o App. */}
       <ZoomHud onReset={() => setResetZoomRequest((n) => n + 1)} />
       {/* PISOS NA MESMA CENA: só aparece quando a cena tem pisos (ou o mestre já saiu do térreo) — mapa de um piso não ganha controle à toa. */}
-      {(pisoAtivo !== 0 || mapaTemPisos) && <PisoHud piso={pisoAtivo} onPisoChange={(piso) => useMapStore.getState().setPisoAtivo(piso)} />}
+      {(pisoAtivo !== 0 || mapaTemPisos) && (
+        <PisoHud piso={pisoAtivo} andarDaCena={andarDaCena(activeSceneId, map)} onPisoChange={(piso) => useMapStore.getState().setPisoAtivo(piso)} />
+      )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {/* MUNDO DO LIVRO pelo atalho do livro do mestre: por cima do mapa; fechar volta a ele. Antes das janelas: a ficha aberta dele vem por cima. */}
       {mundoNoEditor && <MundoDoLivro onFechar={() => useMundoDoLivroStore.getState().fechar()} />}
