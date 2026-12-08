@@ -18,6 +18,11 @@
 .folha--foto-esquerda { flex-direction: row-reverse; }
 .foto { position: relative; z-index: 6; flex: none; width: 232px; margin: 38px 0 0 -38px; }
 .folha--foto-esquerda > .foto { margin: 38px -38px 0 0; }
+/* A foto entra 38 px no papel e, presa pelo clipe no alto, pende para dentro dele: com o giro maior (3,6°) e a foto mais
+   alta (retrato com 2 linhas de legenda, ~345 px), a beira de baixo entra mais ~22 px. A margem do papel do lado da foto
+   vai a 72 px (o `max` do Papel.css): a borda da foto fica sobre a margem, e nenhum texto vai para baixo dela. */
+.folha--com-foto:not(.folha--previa):not(.folha--foto-esquerda) { --folga-da-foto-direita: 72px; }
+.folha--foto-esquerda:not(.folha--previa) { --folga-da-foto-esquerda: 72px; }
 /* o giro: a foto pende do clipe, para o lado de fora do papel */
 .foto__corpo { position: relative; transform: rotate(var(--giro, 2.4deg)); transform-origin: 26px 0; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 .folha--foto-esquerda .foto__corpo { transform-origin: calc(100% - 26px) 0; }
@@ -85,6 +90,9 @@
 @container leitura (max-width: 819px) {
   .folha.folha--com-foto { flex-direction: column; align-items: center; }
   .folha.folha--foto-esquerda { flex-direction: column; }
+  /* com a foto em cima, a margem do lado volta à do papel */
+  .folha--com-foto:not(.folha--previa):not(.folha--foto-esquerda),
+  .folha--foto-esquerda:not(.folha--previa) { --folga-da-foto-direita: 0px; --folga-da-foto-esquerda: 0px; }
   .folha--com-foto > .foto { order: -1; align-self: flex-end; width: 196px; margin: 0 0 -30px 0; }
   .folha--foto-esquerda > .foto { align-self: flex-start; margin: 0 0 -30px 0; }
   .foto__corpo { transform-origin: 26px 100%; }
