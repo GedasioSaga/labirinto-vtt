@@ -5140,12 +5140,21 @@ function recorteDoGrupo(
    * MURO DE FOGO VISTO PELO TRAÇO (auditoria de 15/11/2026): a caixa dele é a do traço inteiro, e o centro dela pode
    * ficar a dezenas de casas da linha (muro comprido, em L, em U). Pelo centro, o muro sumia para quem parava junto da
    * ponta e seguia barrando: parede que não se vê. Conta como visto quando ALGUM ponto ao longo do traço está à vista
-   * (`amostrasAoLongoDoMuro`, a meia casa um do outro). Os outros objetos seguem pelo centro, como antes; o muro de
-   * medida que não se desenha (sem amostra) também.
+   * (`amostrasAoLongoDoMuro`, a meia casa um do outro). O muro de medida que não se desenha (sem amostra) segue pelo
+   * centro, como antes.
+   *
+   * OBJETO COMPRIDO PELA PAREDE (bug do dono de 08/12/2026, "era para aparecer o cano mano"): os outros objetos iam
+   * só pelo centro, e o cano de 5 casas que sai do escuro de fora e entra na sala pela parede sumia INTEIRO da tela
+   * do jogador com o centro do lado de fora, até a ponta dentro da sala. Agora conta como visto quando alguma amostra
+   * da silhueta (`propSamplePoints`: o centro primeiro, as pontas da caixa e a cerca curva) está à vista. A guarda de
+   * lugar escondido (alguma amostra em sala secreta, teto fechado, cômodo não visto) não muda.
    */
   const objetoAVista = (p: MapData['props'][number]): boolean => {
-    const aoLongo = p.mobilia === 'muroDeFogo' ? amostrasAoLongoDoMuro(p, map.grid / 2) : []
-    return aoLongo.length > 0 ? aoLongo.some(isVisible) : isVisible({ x: p.x, y: p.y })
+    if (p.mobilia === 'muroDeFogo') {
+      const aoLongo = amostrasAoLongoDoMuro(p, map.grid / 2)
+      return aoLongo.length > 0 ? aoLongo.some(isVisible) : isVisible({ x: p.x, y: p.y })
+    }
+    return propSamplePoints(p).some(isVisible)
   }
   // A silhueta inteira responde à sala, não só o centro: sala secreta ou teto
   // fechado leva junto o objeto com qualquer amostra dela lá dentro
