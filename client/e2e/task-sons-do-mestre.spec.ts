@@ -184,6 +184,11 @@ async function mestreAbreASala(mestre: Page): Promise<Rede> {
       }
       Object.assign(window, {
         isTauri: true,
+        // O Tauri de verdade injeta esta ponte, e o `_unlisten` do @tauri-apps/api/event (2.12) a chama ANTES do
+        // 'plugin:event|unlisten' ao desligar um ouvinte (fechar a sala, sair do editor). Sem ela, o desligar virava o
+        // erro de página "Cannot read properties of undefined (reading 'unregisterListener')" e os casos das linhas
+        // 353 e 394 caíam no `erros` vazio (C4 da fila dos dados 3D, 07/12; o lanDeMentira e o mestreDeMentira já a têm).
+        __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (_event: string, id: number) => ouvintes.delete(id) },
         __TAURI_INTERNALS__: {
           metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
           convertFileSrc: (caminho: string) => String(caminho),
