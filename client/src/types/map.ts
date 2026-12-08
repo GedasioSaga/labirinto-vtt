@@ -1310,6 +1310,13 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    */
   portaLigada?: string
   /**
+   * Só da ALAVANCA (pedido de 08/12/2026): o id da ÁGUA deste mapa cujo nível
+   * ela troca (Baixa ↔ Alta). Uma alavanca liga a uma porta OU a uma água:
+   * escolher uma limpa a outra (`lib/lever.ts`). NUNCA sai no recorte do
+   * jogador, como `portaLigada`. A 0.6.30 ignora: a alavanca fica solta.
+   */
+  aguaLigada?: string
+  /**
    * Só do MINIGAME: o desafio inteiro do jogo escolhido — a dança (NPC, fala,
    * música, nota mínima, prêmio e consequência) ou a pesca (NPC, fala, lago,
    * como começa, lances, prêmio e consequência) ou o tiro (NPC, fala, barraca,
@@ -2743,6 +2750,24 @@ export interface Agua extends PlayerSecret, NoPiso {
   areia?: TracoDeAreia[]
   /** Lago e mar: o contorno liga os pontos por linhas retas (retângulo, ponto a ponto). Ausente = curva suave. */
   reto?: true
+  /**
+   * NÍVEL (pedido de 08/12/2026, `docs/design/agua-niveis/PLANO.md`): na Alta a
+   * água cobre a ponte e os degraus, e com "Barra a passagem" o jogador não
+   * passa por cima deles (`lib/agua/regra.ts`). Ausente = Baixa. A 0.6.30
+   * ignora o campo (mostra Baixa) e o perde se gravar.
+   */
+  nivel?: 'alta'
+  /** Só rio: a margem do canal. Ausente = Natural. */
+  beira?: 'pedra'
+  /** Só lago: a água parada (não ondula). Ausente = correndo. */
+  parada?: true
+  /**
+   * Só rio: o ANEL (pedido de 08/12/2026, "fazer um círculo com água"). O traço
+   * fecha em volta: o último ponto repete o primeiro, para o app que não
+   * conhece o campo (e a regra, o recorte e o campo de hoje) ver o anel
+   * inteiro; com ele, a correnteza dá a volta sem nascente nem foz.
+   */
+  anel?: true
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */
   recorte?: RecorteDaAgua
 }
@@ -3291,6 +3316,14 @@ export interface MapData {
    * conhece, já cortado (`Agua.recorte`).
    */
   aguas?: Agua[]
+  /**
+   * GUARDA DO FORMATO (08/12/2026, `lib/versaoDoFormato.ts`): gravado só
+   * quando o mapa usa um campo que a 0.6.30 perderia ao gravar (o nível da
+   * água, a alavanca ligada a uma água...). Ao abrir um número maior que o
+   * conhecido, o app avisa "gravado por uma versão mais nova", sem bloquear.
+   * Ausente = formato de antes.
+   */
+  versaoDoFormato?: number
   /**
    * SÓ NO RECORTE DO JOGADOR (`lib/fogFilter.ts`), nunca no arquivo: as salas
    * do recorte em que chuva, neve, folhas e cinzas não caem (a casa de teto

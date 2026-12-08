@@ -2678,6 +2678,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   ambiente: 'vai',
   ambientePintado: 'vai',
   aguas: 'vai',
+  // GUARDA DO FORMATO (08/12/2026): é do arquivo do mestre (`lib/versaoDoFormato.ts`).
+  versaoDoFormato: 'fica',
   ambienteSeco: 'vai',
   ambienteCoberto: 'vai',
   cliqueParaAndar: 'vai',

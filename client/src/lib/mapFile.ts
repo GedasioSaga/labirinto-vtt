@@ -137,6 +137,7 @@ import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
 import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { readPinLeverDoor } from './lever'
+import { comVersaoDoFormato, versaoDoFormatoDoArquivo } from './versaoDoFormato'
 import { readAreaTriggers } from './areaTriggers'
 import { readArrivalText } from './arrivalText'
 import { pontosChaveDoArquivo } from './pontosChave'
@@ -169,7 +170,9 @@ export const LEGACY_FLOOR_STYLE: FloorStyle = { fillColor: '#006b00', strokeColo
  * caía de 2031 para 1442 kB, e a cópia de recuperação a cada 10 s junto). É o
  * mesmo JSON: o app de qualquer versão lê igual.
  */
-export function serializeMap(map: MapData): string {
+export function serializeMap(mapa: MapData): string {
+  // GUARDA DO FORMATO (08/12/2026): o número só vai quando o mapa usa campo novo (`lib/versaoDoFormato.ts`).
+  const map = comVersaoDoFormato(mapa)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map
@@ -1145,6 +1148,8 @@ function lerPinoDoArquivo(p: Pin): Pin {
     // ALAVANCA: campo NOVO e OPCIONAL. Só texto não vazio vale; o resto
     // volta AUSENTE (alavanca solta, que não move nada) — ver `readPinLeverDoor`.
     portaLigada: readPinLeverDoor(p.portaLigada),
+    // ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): a mesma leitura. As duas ligações juntas (arquivo editado à mão): vale a porta.
+    aguaLigada: readPinLeverDoor(p.portaLigada) === undefined ? readPinLeverDoor(p.aguaLigada) : undefined,
     // MINIGAME: campo NOVO e OPCIONAL, só do pino de minigame — conferido
     // campo a campo por `lerMinigameDoArquivo`. Pino de minigame sem desafio
     // que preste ganha o padrão (sem ele não haveria o que propor); em outro
@@ -1427,6 +1432,8 @@ function deserializeMapFields(json: string): MapData {
     ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
     ...aguasDoArquivo(parsed.aguas),
+    // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
+    ...versaoDoFormatoDoArquivo(parsed.versaoDoFormato),
     // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é
     // texto (editado à mão) abre sem o campo — ver `readArrivalText`.
     ...arrivalTextField(parsed.textoChegada),

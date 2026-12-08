@@ -136,6 +136,11 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.nome !== undefined && agua.nome.trim() !== '') limpa.nome = agua.nome
   if (agua.tipo !== 'rio' && agua.areia !== undefined && agua.areia.length > 0) limpa.areia = agua.areia
   if (agua.tipo !== 'rio' && agua.reto === true) limpa.reto = true
+  // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): só o valor fora do padrão, e só no tipo em que vale.
+  if (agua.nivel === 'alta') limpa.nivel = 'alta'
+  if (agua.tipo === 'rio' && agua.beira === 'pedra') limpa.beira = 'pedra'
+  if (agua.tipo === 'lago' && agua.parada === true) limpa.parada = true
+  if (agua.tipo === 'rio' && agua.anel === true) limpa.anel = true
   if (agua.secret === true) limpa.secret = true
   if (agua.piso !== undefined) limpa.piso = agua.piso
   return limpa
@@ -220,6 +225,11 @@ export function lerAgua(raw: unknown): Agua | null {
     if (areia !== undefined) agua.areia = areia
     if (r.reto === true) agua.reto = true
   }
+  // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): só o valor conhecido, no tipo em que vale; o resto é o padrão.
+  if (r.nivel === 'alta') agua.nivel = 'alta'
+  if (tipo === 'rio' && r.beira === 'pedra') agua.beira = 'pedra'
+  if (tipo === 'lago' && r.parada === true) agua.parada = true
+  if (tipo === 'rio' && r.anel === true) agua.anel = true
   if (r.secret === true) agua.secret = true
   return { ...agua, ...pisoLido(r) }
 }

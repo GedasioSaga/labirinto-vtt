@@ -104,6 +104,7 @@ import {
 import { endireitarMudariaAlgo, endireitarNoMapa, type IgnoradosNoEndireitar } from '../lib/endireitar'
 import { endireitarSalaMudariaAlgo, planoDeEndireitarSala, regioesDaSelecao } from '../lib/alinhamento'
 import { useToastStore, type ToastAction } from './toastStore'
+import { avisoDoFormato } from '../lib/versaoDoFormato'
 import { useFechaduraDoMestreStore } from './fechaduraDoMestreStore'
 import { fechaduraParaOMestre } from '../net/fechaduraDoMestre'
 import { mapaComPapel, mapaComPapelMudado, mapaSemPapel } from '../documentos/noMapa'
@@ -4724,6 +4725,9 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       // GRADE LEMBRA A ESCOLHA: o mapa que guarda os interruptores de grade os traz de volta (reabrir o mesmo mapa inclusive).
       const encaixe = map.encaixeNaGrade === undefined ? {} : { snapTargets: { ...map.encaixeNaGrade } }
       set({ map, ...SEM_ESCOLHA, past: [], future: [], pisoAtivo: 0, camadaDoPincelId: null, ...encaixe })
+      // GUARDA DO FORMATO (08/12/2026): mapa gravado por versão mais nova abre, com o aviso (`lib/versaoDoFormato.ts`).
+      const aviso = avisoDoFormato(map)
+      if (aviso !== null) useToastStore.getState().push('error', aviso)
     },
     undo: () => {
       const { past, map } = get()

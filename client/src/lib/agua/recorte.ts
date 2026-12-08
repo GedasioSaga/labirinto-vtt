@@ -305,6 +305,12 @@ export function aguaParaJogador(
   if (agua.velocidade !== undefined) saida.velocidade = agua.velocidade
   if (agua.ondas !== undefined) saida.ondas = agua.ondas
   if (agua.espuma !== undefined) saida.espuma = agua.espuma
+  // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): não são segredo, o jogador vê a água coberta ou baixa. A alavanca
+  // ligada a ela (`Pin.aguaLigada`) mora no pino e nunca vem por aqui.
+  if (agua.nivel === 'alta') saida.nivel = 'alta'
+  if (agua.tipo === 'rio' && agua.beira === 'pedra') saida.beira = 'pedra'
+  if (agua.tipo === 'lago' && agua.parada === true) saida.parada = true
+  if (agua.tipo === 'rio' && agua.anel === true) saida.anel = true
   // A areia tirada pelo pincel não é segredo: vai o pedaço dos traços que alcança a beira que ele conhece. A lava não tem areia.
   const areia = agua.tipo === 'rio' || agua.liquido === 'lava' ? undefined : areiaParaJogador(agua.areia, recorte.margens ?? [], grid)
   if (areia !== undefined) saida.areia = areia
