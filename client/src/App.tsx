@@ -11,7 +11,7 @@ import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
 import { temPisos } from './lib/pisos'
-import { comTemaDoMapa } from './lib/temasDoAmbiente'
+import { comTemaDoAndar, comTemaDoAndarEmTodos, temAndares, temaDoPiso } from './lib/temasDoAmbiente'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
@@ -845,7 +845,8 @@ function App() {
   const setSceneFloor = useMapStore((state) => state.setSceneFloor)
   const setSceneVisionCells = useMapStore((state) => state.setSceneVisionCells)
   const setSceneDark = useMapStore((state) => state.setSceneDark)
-  const definirTemaDoMapa = useMapStore((state) => state.definirTemaDoMapa)
+  const definirTemaDoAndar = useMapStore((state) => state.definirTemaDoAndar)
+  const usarTemaDoAndarEmTodos = useMapStore((state) => state.usarTemaDoAndarEmTodos)
   const setSceneOffFloor = useMapStore((state) => state.setSceneOffFloor)
   const setTipoDeMapa = useMapStore((state) => state.setTipoDeMapa)
   const setRelevo = useMapStore((state) => state.setRelevo)
@@ -3894,6 +3895,7 @@ function App() {
     const sceneMap = aberta ? map : sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map).get(sceneId)
     if (sceneMap === undefined) return null
     const mudarFundo = (updater: (m: MapData) => MapData) => useAdventureStore.getState().updateBackgroundScene(sceneId, updater)
+    const andarDoTema = aberta ? pisoAtivo : 0
     return (
       <SceneSettingsDialog
         sceneName={scenesPanel.find((scene) => scene.id === sceneId)?.name ?? sceneMap.name}
@@ -3930,10 +3932,20 @@ function App() {
         }}
         // "Tamanho da ficha ao entrar": a seção lê e grava a cena pelas stores (aberta ou de fundo).
         sceneId={sceneId}
-        // TEMA DO AMBIENTE do mapa: a cena aberta pela store (Ctrl+Z, o arrasto da força num passo só), a de fundo pelo cache.
+        // TEMA DO AMBIENTE do andar da tela, o mesmo da barra dos andares (07/12/2026): a cena aberta pela store
+        // (Ctrl+Z, o arrasto da força num passo só) no piso em edição; a de fundo pelo cache, no térreo, onde ela abre.
         ambiente={{
-          tema: sceneMap.tema,
-          onTemaChange: aberta ? definirTemaDoMapa : (tema) => mudarFundo((m) => comTemaDoMapa(m, tema)),
+          tema: temaDoPiso(sceneMap, andarDoTema),
+          onTemaChange: aberta
+            ? (tema, juntar) => definirTemaDoAndar(andarDoTema, tema, juntar)
+            : (tema) => mudarFundo((m) => comTemaDoAndar(m, andarDoTema, tema)),
+          andar: temAndares(sceneMap, andarDoTema)
+            ? {
+                piso: andarDoTema,
+                emTodos: comTemaDoAndarEmTodos(sceneMap, andarDoTema) === sceneMap,
+                onUsarEmTodos: aberta ? () => usarTemaDoAndarEmTodos(andarDoTema) : () => mudarFundo((m) => comTemaDoAndarEmTodos(m, andarDoTema)),
+              }
+            : undefined,
         }}
         secaoInicial={configuringSecao}
         onClose={() => {

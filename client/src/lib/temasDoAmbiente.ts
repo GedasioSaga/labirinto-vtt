@@ -1,6 +1,6 @@
 import type { EscolhaDoTema, IdDoTema, MapData, TemaDeUmPiso } from '../types/map'
 import type { Ambiente } from './periodo'
-import { ehPiso } from './pisos'
+import { ehPiso, temPisos } from './pisos'
 
 export type { EscolhaDoTema, IdDoTema }
 
@@ -19,7 +19,8 @@ export type { EscolhaDoTema, IdDoTema }
  * (`tmp/pedidos-2026-11-17/tema-folha/`) foi desenhada pelo caminho de verdade
  * (o mapa de luz do editor, `pixi/mapaDeLuz.ts`) com estes valores. Quem liga:
  * `tintaDaCena` (editor), `luzParaJogador` (host, pelo piso do jogador),
- * "Configurar > Ambiente" (mapa) e a barra dos pisos (piso).
+ * "Configurar > Ambiente" e a barra dos pisos, que desde 07/12/2026 mostram e
+ * gravam o mesmo tema, o do andar da tela (`comTemaDoAndar`).
  *
  * A cor entra como a tinta do período: misturada ao branco na força
  * (`corDaTinta`) e MULTIPLICANDO o mapa, no mesmo sprite. Por isso as cores
@@ -153,6 +154,44 @@ export function comTemaDoPiso(map: MapData, piso: number, escolha: EscolhaDoTema
   const lista: TemaDeUmPiso[] = nova === undefined ? outras : [...outras, { piso, tema: nova }]
   if (lista.length > 0) return { ...map, temasDosPisos: lista }
   const copia = { ...map }
+  delete copia.temasDosPisos
+  return copia
+}
+
+/**
+ * O mapa tem andares para o tema: o editor está fora do térreo ou há algo em
+ * outro piso. É a mesma condição que põe a barra dos andares (`PisoHud`) na
+ * tela, então barra e painel nunca discordam sobre onde gravar.
+ */
+export function temAndares(map: MapData, pisoNaTela: number): boolean {
+  return pisoNaTela !== 0 || temPisos(map)
+}
+
+/**
+ * TEMA SINCRONIZADO (pedido do dono de 07/12/2026: "se um muda o outro muda,
+ * só que em configurações tem mais opções"). A barra dos andares e
+ * "Configurar > Ambiente" mostram o MESMO tema, o que vale no andar da tela
+ * (`temaDoPiso`), e gravam por aqui:
+ *  - mapa com andares: o próprio do andar. Normal (ou nada, que é como o
+ *    painel manda o Normal) fica gravado: o andar sem tema;
+ *  - mapa sem andares: o do mapa, como antes; um próprio que sobrou no andar
+ *    sai, para o que se grava ser o que se vê.
+ * Depois dela, `temaDoPiso(mapa, piso)` é a escolha. Nada muda: o próprio mapa.
+ */
+export function comTemaDoAndar(map: MapData, piso: number, escolha: EscolhaDoTema | undefined): MapData {
+  if (temAndares(map, piso)) return comTemaDoPiso(map, piso, escolha ?? { id: 'normal' })
+  return comTemaDoPiso(comTemaDoMapa(map, escolha), piso, undefined)
+}
+
+/**
+ * "Usar em todos os andares" (Configurar > Ambiente): o tema do andar `piso`,
+ * com a cor e a força, vira o do mapa, e nenhum andar fica com o próprio.
+ * Nada muda (todos já seguem esse tema): o próprio mapa.
+ */
+export function comTemaDoAndarEmTodos(map: MapData, piso: number): MapData {
+  const comOMapa = comTemaDoMapa(map, temaDoPiso(map, piso))
+  if (comOMapa.temasDosPisos === undefined) return comOMapa
+  const copia = { ...comOMapa }
   delete copia.temasDosPisos
   return copia
 }

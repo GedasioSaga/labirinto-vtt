@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { PISO_MAX, PISO_MIN, alturaDoPiso, nomeDoPiso } from '../lib/pisos'
-import { TEMAS_DO_AMBIENTE, corEForcaDoTema, temaPronto, temaProprioDoPiso } from '../lib/temasDoAmbiente'
+import { TEMAS_DO_AMBIENTE, corEForcaDoTema, temaDoPiso } from '../lib/temasDoAmbiente'
 import { NOME_DA_ALTURA } from '../lib/terrenoAlto'
 import { useMapStore } from '../stores/mapStore'
 import type { AlturaDoPiso, IdDoTema } from '../types/map'
@@ -52,35 +52,32 @@ function AlturaDoPisoHud({ piso }: { piso: number }) {
   )
 }
 
-/** O valor do "Do mapa" no seletor do tema do piso: o piso segue o tema do mapa. */
-const DO_MAPA = 'do-mapa'
-
 function ehIdDoTema(valor: string): valor is IdDoTema {
   return TEMAS_DO_AMBIENTE.some((tema) => tema.id === valor)
 }
 
 /**
- * TEMA DO AMBIENTE do piso em edição (pedido de 17/11/2026): "Do mapa" (o
- * tema de Configurar > Ambiente) ou um dos cinco temas só neste piso, com a
- * força e a cor do tema pronto. Normal aqui = este piso sem tema, mesmo com
- * tema no mapa. A bolinha mostra a cor que vale no piso. Lê e grava a cena
- * aberta direto na store, com desfazer, como a Altura.
+ * TEMA DO AMBIENTE do piso em edição: o MESMO de Configurar > Ambiente (pedido
+ * do dono de 07/12/2026, "se um muda o outro muda"). Mostra o tema que vale no
+ * piso (`temaDoPiso`) e grava pelo mesmo caminho do painel
+ * (`definirTemaDoAndar`); a cor e a força ficam no painel. Normal aqui = este
+ * piso sem tema. O antigo "Do mapa (X)" saiu: o piso que seguia o mapa mostra
+ * o tema do mapa, que é o que vale nele, e "Usar em todos os andares" (no
+ * painel) é quem volta todos ao mesmo. A bolinha mostra a cor que vale no
+ * piso. Lê e grava a cena aberta direto na store, com desfazer, como a Altura.
  */
 function TemaDoPisoHud({ piso }: { piso: number }) {
-  const proprio = useMapStore((state) => temaProprioDoPiso(state.map, piso))
-  const doMapa = useMapStore((state) => state.map.tema)
-  const vale = proprio ?? doMapa
-  const nomeDoMapa = temaPronto(doMapa?.id ?? 'normal').rotulo
-  const cor = vale === undefined || vale.id === 'normal' ? null : corEForcaDoTema(vale).cor
+  const vale = useMapStore((state) => temaDoPiso(state.map, piso))
+  const escolhido = vale?.id ?? 'normal'
+  const cor = vale === undefined || escolhido === 'normal' ? null : corEForcaDoTema(vale).cor
   const escolher = (valor: string) => {
-    useMapStore.getState().definirTemaDoPiso(piso, ehIdDoTema(valor) ? { id: valor } : undefined)
+    if (ehIdDoTema(valor)) useMapStore.getState().definirTemaDoAndar(piso, { id: valor })
   }
   return (
-    <label className="lb-pisohud__tema" title={`Tema do ${nomeDoPiso(piso)}: a cor da luz só neste piso. "Do mapa" segue Configurar > Ambiente.`}>
+    <label className="lb-pisohud__tema" title={`Tema do ${nomeDoPiso(piso)}: a cor da luz neste andar, a mesma de Configurar > Ambiente (lá, com a cor e a força).`}>
       <span className="lb-pisohud__rotulo">Tema</span>
       <span className={`lb-pisohud__amostra${cor === null ? ' lb-pisohud__amostra--sem' : ''}`} style={cor === null ? undefined : { background: cor }} aria-hidden="true" />
-      <select className="lb-pisohud__escolha" value={proprio?.id ?? DO_MAPA} aria-label={`Tema do ${nomeDoPiso(piso)}`} onChange={(event) => escolher(event.target.value)}>
-        <option value={DO_MAPA}>Do mapa ({nomeDoMapa})</option>
+      <select className="lb-pisohud__escolha" value={escolhido} aria-label={`Tema do ${nomeDoPiso(piso)}`} onChange={(event) => escolher(event.target.value)}>
         {TEMAS_DO_AMBIENTE.map((tema) => (
           <option key={tema.id} value={tema.id}>
             {tema.rotulo}

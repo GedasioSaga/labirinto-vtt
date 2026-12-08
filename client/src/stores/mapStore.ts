@@ -128,7 +128,7 @@ import { barrancoOuVazio, comBarranco, ehParedeDoBarranco, paredesParaAndar, typ
 import type { Casa } from '../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../lib/batalha/zona'
 import type { AlturaDoBarranco, AlturaDoPiso, BarrancoDoMapa, EscolhaDoTema } from '../types/map'
-import { comTemaDoMapa, comTemaDoPiso } from '../lib/temasDoAmbiente'
+import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../lib/temasDoAmbiente'
 import {
   comTexturas,
   comTexturasImportadas,
@@ -1504,13 +1504,14 @@ interface MapStoreState {
    */
   definirAlturaDoPiso: (piso: number, altura: AlturaDoPiso) => void
   /**
-   * TEMA DO AMBIENTE do mapa aberto (`MapData.tema`, `lib/temasDoAmbiente.ts`).
-   * Com histórico; `juntar` (o arrasto da força) emenda os passos num Ctrl+Z
-   * só. Normal tira o campo; a mesma escolha não gasta passo.
+   * TEMA DO AMBIENTE do andar da tela, o mesmo na barra dos andares e em
+   * Configurar > Ambiente (`comTemaDoAndar`): com andares, o próprio do andar;
+   * sem, o do mapa. Com histórico; `juntar` (o arrasto da força, da cor) emenda
+   * os passos num Ctrl+Z só; a mesma escolha não gasta passo.
    */
-  definirTemaDoMapa: (tema: EscolhaDoTema | undefined, juntar?: string) => void
-  /** TEMA DO AMBIENTE do piso `piso` (`MapData.temasDosPisos`); `undefined` = "Do mapa". Com histórico. */
-  definirTemaDoPiso: (piso: number, tema: EscolhaDoTema | undefined) => void
+  definirTemaDoAndar: (piso: number, tema: EscolhaDoTema | undefined, juntar?: string) => void
+  /** "Usar em todos os andares": o tema do andar `piso` vira o do mapa e nenhum andar fica com o próprio. Com histórico. */
+  usarTemaDoAndarEmTodos: (piso: number) => void
   setRoomName: (id: string, name: string) => void
   /** Arrasto do rótulo da Sala — SEM histórico, par de `commitDragHistory(before)`
    *  no pointerup, mesmo padrão de `resizeRoomCornerLive`. */
@@ -3837,10 +3838,13 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       if (!ehPiso(piso)) return
       passoSeMudou((map) => comAlturaDoPiso(map, piso, altura))
     },
-    definirTemaDoMapa: (tema, juntar) => passoSeMudou((map) => comTemaDoMapa(map, tema), juntar),
-    definirTemaDoPiso: (piso, tema) => {
+    definirTemaDoAndar: (piso, tema, juntar) => {
       if (!ehPiso(piso)) return
-      passoSeMudou((map) => comTemaDoPiso(map, piso, tema))
+      passoSeMudou((map) => comTemaDoAndar(map, piso, tema), juntar)
+    },
+    usarTemaDoAndarEmTodos: (piso) => {
+      if (!ehPiso(piso)) return
+      passoSeMudou((map) => comTemaDoAndarEmTodos(map, piso))
     },
     setRoomName: (id, name) => withHistory((map) => mapFactory.setRoomName(map, id, name), `room-name:${id}`),
     setRoomLabelOffsetLive: (id, offset) => set((state) => ({ map: mapFactory.setRoomLabelOffset(state.map, id, offset) })),
