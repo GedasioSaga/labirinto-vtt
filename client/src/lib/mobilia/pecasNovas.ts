@@ -119,6 +119,8 @@ export const PECAS_NOVAS = [
   'pintura',
   // As alavancas (07/12/2026).
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+  // O esgoto (08/12/2026).
+  'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -834,6 +836,14 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   alavancaDeChao: { rotulo: 'Alavanca de chão', artigo: 'uma alavanca de chão', tamanho: { largura: 1, altura: 1 }, redonda: false },
   painelDeAlavancas: { rotulo: 'Painel de alavancas', artigo: 'um painel de alavancas', tamanho: { largura: 1.5, altura: 0.75 }, redonda: false },
   manivelaDeValvula: { rotulo: 'Manivela de válvula', artigo: 'uma manivela de válvula', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  // O esgoto (08/12/2026). Os fungos em três tamanhos, como as montanhas: o cacho pequeno de uma casa, o médio de duas
+  // e a colônia de três. Os degraus descem da beira (em cima) até a água (embaixo) em duas casas; a cisterna é a boca
+  // redonda de três casas.
+  fungosPequenos: { rotulo: 'Fungos pequenos', artigo: 'uns fungos pequenos', tamanho: { largura: 1, altura: 1 }, redonda: true },
+  fungosMedios: { rotulo: 'Fungos médios', artigo: 'uns fungos médios', tamanho: { largura: 2, altura: 2 }, redonda: true },
+  fungosGrandes: { rotulo: 'Fungos grandes', artigo: 'uns fungos grandes', tamanho: { largura: 3, altura: 3 }, redonda: true },
+  degrausParaOCanal: { rotulo: 'Degraus para o canal', artigo: 'uns degraus para o canal', tamanho: { largura: 1, altura: 2 }, redonda: false },
+  cisterna: { rotulo: 'Cisterna', artigo: 'uma cisterna', tamanho: { largura: 3, altura: 3 }, redonda: true },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1303,6 +1313,11 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     alavancaDeChao: valor(f.alavancaDeChao),
     painelDeAlavancas: valor(f.painelDeAlavancas),
     manivelaDeValvula: valor(f.manivelaDeValvula),
+    fungosPequenos: valor(f.fungosPequenos),
+    fungosMedios: valor(f.fungosMedios),
+    fungosGrandes: valor(f.fungosGrandes),
+    degrausParaOCanal: valor(f.degrausParaOCanal),
+    cisterna: valor(f.cisterna),
   }
 }
 
@@ -1411,6 +1426,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante', 'pintura',
   // As alavancas (07/12/2026).
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+  // O esgoto (08/12/2026).
+  'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -1746,9 +1763,14 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       const meioC = deitada ? hw : hh
       const meiaL = deitada ? hh : hw
       const traco = (u1: number, v1: number, u2: number, v2: number): Traco => (deitada ? { x1: u1, y1: v1, x2: u2, y2: v2 } : { x1: -v1, y1: u1, x2: -v2, y2: u2 })
-      const lado = meiaL * (variante === 2 ? 0.78 : 0.82)
+      const lado = meiaL * (variante === 2 ? 0.78 : variante === 3 ? 0.9 : 0.82)
       const bordas = [traco(-meioC, -lado, meioC, -lado), traco(-meioC, lado, meioC, lado)]
       if (variante === 1) return [...bordas, traco(0, -lado, 0, lado)]
+      // A laje (08/12/2026): as duas beiras e as juntas das lajes, uma a cada casa de comprimento.
+      if (variante === 3) {
+        const juntas = Math.max(1, Math.round((2 * meioC) / Math.min(largura, altura)))
+        return [...bordas, ...Array.from({ length: juntas - 1 }, (_, i) => traco(-meioC + (2 * meioC * (i + 1)) / juntas, -lado, -meioC + (2 * meioC * (i + 1)) / juntas, lado))]
+      }
       const passo = Math.min(largura, altura) * (variante === 2 ? 0.4 : 0.5)
       const n = Math.max(1, Math.floor((2 * meioC) / passo))
       const tabuas: Traco[] = []
@@ -5137,6 +5159,27 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       ]
     case 'manivelaDeValvula':
       return [...aro(largura * 0.52, altura * 0.52, 0, -hh * 0.16), linha(-hw * 0.72, -hh * 0.16, hw * 0.72), { x1: -hw * 0.72, y1: -hh * 0.16, x2: -hw * 0.72, y2: hh * 0.9 }, { x1: hw * 0.72, y1: -hh * 0.16, x2: hw * 0.72, y2: hh * 0.9 }]
+    // O esgoto (08/12/2026). Os fungos: o casulo maior e dois menores encostados; no médio mais dois, no grande mais quatro.
+    case 'fungosPequenos':
+    case 'fungosMedios':
+    case 'fungosGrandes': {
+      const cacho = [...aro(largura * 0.5, altura * 0.5, -hw * 0.18, -hh * 0.1), ...aro(largura * 0.3, altura * 0.3, hw * 0.42, hh * 0.3), ...aro(largura * 0.24, altura * 0.24, -hw * 0.4, hh * 0.56)]
+      if (tipo === 'fungosPequenos') return cacho
+      const medio = [...cacho, ...aro(largura * 0.2, altura * 0.2, hw * 0.5, -hh * 0.56), ...aro(largura * 0.16, altura * 0.16, hw * 0.02, hh * 0.72)]
+      return tipo === 'fungosMedios' ? medio : [...medio, ...aro(largura * 0.14, altura * 0.14, -hw * 0.6, -hh * 0.6), ...aro(largura * 0.12, altura * 0.12, hw * 0.7, hh * 0.66)]
+    }
+    // Os degraus: as bordas dos lados e a beira de cada um dos quatro degraus, de cima (a beira do canal) para baixo.
+    case 'degrausParaOCanal': {
+      const deitado = largura > altura
+      const meioC = deitado ? hw : hh
+      const meiaL = deitado ? hh : hw
+      const traco = (u1: number, v1: number, u2: number, v2: number): Traco => (deitado ? { x1: u1, y1: v1, x2: u2, y2: v2 } : { x1: v1, y1: u1, x2: v2, y2: u2 })
+      const degraus = [1, 2, 3].map((i) => traco(-meioC + (2 * meioC * i) / 4, -meiaL * 0.84, -meioC + (2 * meioC * i) / 4, meiaL * 0.84))
+      return [traco(-meioC, -meiaL * 0.84, meioC, -meiaL * 0.84), traco(-meioC, meiaL * 0.84, meioC, meiaL * 0.84), ...degraus]
+    }
+    // A cisterna: a beira de fora dos blocos e a boca.
+    case 'cisterna':
+      return [...aro(largura * 0.94, altura * 0.94), ...aro(largura * 0.66, altura * 0.66)]
   }
 }
 

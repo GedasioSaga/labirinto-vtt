@@ -315,7 +315,7 @@ function normalizarFormaDoMovel(tipo: TipoMobilia | undefined, valor: unknown): 
     normalizarFormaDoChafariz(tipo, valor) ??
     // Os objetos de vento (02/11/2026): o Parado; no moinho, também a Torre (03/11/2026).
     normalizarFormaDoVento(tipo, valor) ??
-    // A ponte (03/11/2026): a pedra ou a corda (ausente = madeira).
+    // A ponte (03/11/2026): a pedra, a corda ou a laje (08/12/2026; ausente = madeira).
     normalizarFormaDaPonte(tipo, valor) ??
     // A cova (07/11/2026): a antiga ou a com pedras (ausente = fresca).
     normalizarFormaDaCova(tipo, valor) ??
@@ -491,10 +491,12 @@ export function aceitaCurva(tipo: TipoMobilia | undefined): boolean {
  * tapete, a ponte, o campinho, a horta, o canteiro, o palco, a plantação, o
  * ringue, o píer, a cela, a armadilha, o círculo, o sangue, os montes, a
  * ponte levadiça, a prancha, a arquibancada, o bueiro, o tapete de banheiro, o
- * alçapão e o deck por último) leem esta lista.
+ * alçapão e o deck por último) leem esta lista. Os degraus para o canal e a
+ * cisterna (08/12/2026, o esgoto) moram aqui como o bueiro e o fosso: descem
+ * do chão, nada deles sobe.
  */
 export function ehMovelDoChao(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina'
+  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna'
 }
 
 /**

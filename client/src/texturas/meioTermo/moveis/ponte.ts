@@ -1,6 +1,6 @@
 /**
  * PONTE de cima com volume (03/11/2026): o caminho por cima do rio, do
- * barranco ou do vão. Três formas (`lib/mobilia/ponte.ts`, a `variante`):
+ * barranco ou do vão. Quatro formas (`lib/mobilia/ponte.ts`, a `variante`):
  *
  * - MADEIRA: as tábuas de través, cada uma no seu tom e um pouco torta, as
  *   duas vigas escuras aparecendo nas frestas, e o corrimão dos dois lados,
@@ -11,7 +11,12 @@
  * - CORDA: a ponte pênsil. As tábuas soltas com vão entre elas (o que está
  *   embaixo aparece), as duas cordas de pé que seguram as tábuas, as cordas
  *   de mão dos dois lados, os tirantes que descem delas e os quatro postes
- *   redondos nas pontas.
+ *   redondos nas pontas;
+ * - LAJE (08/12/2026, o esgoto): as lajes de pedra retas e gastas deitadas por
+ *   cima do canal, uma por casa, sem corrimão, cada uma do seu tom e de quinas
+ *   quebradas; o meio claro do pisado, uns furinhos, o limo verde-oliva
+ *   subindo pelas duas beiras compridas (a linha d'água) e a sombra da laje
+ *   na água, curta (ela fica rente).
  *
  * A ponte corre ao longo do lado MAIOR da pegada (como o arco do portão): a
  * de partida, 4 x 1, deitada; esticada para ficar mais alta que larga, em pé.
@@ -21,12 +26,15 @@
  *
  * Está no ar: a sombra do tabuleiro cai solta (o rio fica embaixo) e a dos
  * postes e do corrimão vai mais longe. Materiais: `madeira` (Madeira e Corda) e
- * `pedra` (Pedra); a corda é fixa, a mesma palha clara da cerca.
+ * `pedra` (Pedra e Laje); a corda e o limo são fixos (a corda é a mesma palha
+ * clara da cerca).
  */
+import { hash } from '../../ruido'
 import { lerVarianteDaPonte } from '../../../lib/mobilia/ponte'
 import { caixa, capsula, elipse, poligono, type Forma, type Ponto } from './formas'
-import { contato, type MaterialDaPeca } from './motor'
+import { contato, ruido, texturaDaClasse, type MaterialDaPeca, type Textura } from './motor'
 import { materialDaPeca, QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
+import { blocoRustico, escuroDe, passo } from './fossoDeArena'
 
 /** A corda das três pontes: a palha clara da cerca de corda. */
 const CORDA: MaterialDaPeca = materialDaPeca('corda')
@@ -36,6 +44,12 @@ const ALTURA_DO_TABULEIRO = 0.32
 const ALTURA_DO_ARCO = 0.42
 const ALTURA_DO_CORRIMAO = 0.72
 const ALTURA_DOS_POSTES = 0.86
+/** A laje fica rente à água: a sombra dela é curta. */
+const ALTURA_DA_LAJE = 0.34
+/** O limo da laje: o verde-oliva da linha d'água, até onde ele sobe pela beira (px) e o quanto cobre. */
+const LIMO_DA_LAJE = [0x5a, 0x63, 0x3c] as const
+const SUBIDA_DO_LIMO = 11
+const FORCA_DO_LIMO = 0.9
 
 /** 0..1 fixo por peça (o tom, o torto e o comprimento de cada tábua e de cada pedra). */
 function acaso(i: number, sal: number): number {
@@ -248,11 +262,60 @@ function ponteDeCorda(c: ContextoDoMovel, cena: Parameters<MontarMovel>[1], r: R
   }
 }
 
+/**
+ * A pedra da laje: o grão da pedra, o meio do pisado um nada mais claro e liso, os furinhos do desgaste e o limo que
+ * sobe pelas duas beiras compridas (manchado, mais alto aqui, mais baixo ali). `v` é lido de través pela régua.
+ */
+function texDaLaje(c: ContextoDoMovel, A: number, daPedra: Textura | null): Textura {
+  const deitada = c.w >= c.h
+  return (u, v, x, y, p, s, escala) => {
+    if (daPedra !== null) daPedra(u, v, x, y, p, s, escala)
+    const [ao, deTraves] = deitada ? [x, y] : [y, -x]
+    const beira = A - Math.abs(deTraves)
+    const subida = SUBIDA_DO_LIMO * (0.55 + 0.9 * (0.5 + ruido(ao * 0.09 + (deTraves > 0 ? 7 : 0), 3.3)))
+    const limo = passo(subida, 0.5, beira) * passo(-0.35, 0.2, ruido(ao * 0.3 + 1, deTraves * 0.3)) * FORCA_DO_LIMO
+    const pisado = passo(A * 0.85, A * 0.1, Math.abs(deTraves)) * 0.1
+    const furinho = passo(0.27, 0.35, ruido(x * 0.7 + 3, y * 0.7 + 11)) * 0.22
+    // O encardido largo da pedra velha: manchas mais escuras e mais claras, sem beira.
+    const encardido = ruido(x * 0.05 + 17, y * 0.05 + 5) * 0.26 + ruido(x * 0.16, y * 0.16 + 2) * 0.08
+    s[3] += pisado - furinho - limo * 0.08 + encardido
+    for (let k = 0; k < 3; k += 1) s[k] += (LIMO_DA_LAJE[k] - s[k]) * limo
+  }
+}
+
+function ponteDeLaje(c: ContextoDoMovel, cena: Parameters<MontarMovel>[1], r: Regua): void {
+  const P = c.peca
+  const pedra = c.m.pedra
+  const { meioC: C, meiaL: A } = r
+  const L = cena.partes
+  // A laje enche a largura menos 2 px de cada lado; a sombra dela cai curta na água (fica rente) e solta (está no ar).
+  const larga = Math.max(3, A - 2)
+  const tudo = r.retangulo(-C, -larga, C, larga, 1.5)
+  cena.sombras.push({ forma: tudo, z: c.g * ALTURA_DA_LAJE, forca: 0.42, solta: true }, contato(tudo, 0.2))
+  // A junta escura entre as lajes é o escuro da própria pedra, não o da nogueira.
+  cena.corDoPiso = escuroDe(pedra)
+
+  // As lajes, uma por casa de comprimento (no mínimo duas), cada uma do seu tom, com a junta escura entre elas e as
+  // quinas quebradas: a laje de pedra gasta, não o paralelepípedo da ponte de Pedra.
+  const tex = texDaLaje(c, larga, texturaDaClasse(pedra.classe))
+  const n = Math.max(2, Math.round((2 * C) / c.g))
+  const passoDaLaje = (2 * C) / n
+  L.push(P(tudo, pedra, { tabua: 0, bisel: 0.6, tom: 0.56, contorno: 0.22, semente: 1900 }))
+  for (let i = 0; i < n; i += 1) {
+    const u0 = -C + i * passoDaLaje + (i === 0 ? 0.4 : 0.7)
+    const u1 = -C + (i + 1) * passoDaLaje - (i === n - 1 ? 0.4 : 0.7)
+    const torto = (hash(i, 1, 1901) - 0.5) * 1.2
+    const cantos: Ponto[] = [r.ponto(u0, -larga + 0.3 + torto), r.ponto(u1, -larga + 0.3), r.ponto(u1, larga - 0.3), r.ponto(u0, larga - 0.3 - torto)]
+    L.push(P(blocoRustico(cantos, 1910 + i, 1, 3.2), pedra, { tabua: 0, bisel: 2.2, tom: 0.76 + 0.12 * hash(i, 2, 1901), contorno: 0.28, textura: tex, semente: 1920 + i, projeta: { dist: 1, forca: 0.2 } }))
+  }
+}
+
 export const montarPonte: MontarMovel = (c, cena) => {
   const r = reguaDa(c)
   if (!(r.meioC > 0) || !(r.meiaL > 0)) return
   const forma = lerVarianteDaPonte(c.variante)
   if (forma === 'pedra') ponteDePedra(c, cena, r)
   else if (forma === 'corda') ponteDeCorda(c, cena, r)
+  else if (forma === 'laje') ponteDeLaje(c, cena, r)
   else ponteDeMadeira(c, cena, r)
 }

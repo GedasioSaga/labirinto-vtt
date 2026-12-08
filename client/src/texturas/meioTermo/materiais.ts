@@ -951,6 +951,13 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   alavancaDeChao: [lugar('metal', 'Metal', METAIS, 'ferro'), lugar('punho', 'Punho', MADEIRAS, 'nogueira')],
   painelDeAlavancas: [lugar('placa', 'Placa', METAIS, 'ferro'), lugar('alavancas', 'Alavancas', METAIS, 'ferro')],
   manivelaDeValvula: [lugar('roda', 'Roda', METAIS, 'ferro'), lugar('canos', 'Canos', METAIS, 'ferro')],
+  // O esgoto (08/12/2026): os fungos têm a cor deles (o bege-pálido e o úmido em volta), sem material; os degraus e a
+  // cisterna são de pedra (o granito escuro do esgoto é o padrão).
+  fungosPequenos: [],
+  fungosMedios: [],
+  fungosGrandes: [],
+  degrausParaOCanal: [lugar('pedra', 'Pedra', PEDRAS, 'granito')],
+  cisterna: [lugar('pedra', 'Pedra', PEDRAS, 'granito')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

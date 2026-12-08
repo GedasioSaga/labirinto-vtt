@@ -348,6 +348,42 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <circle cx="12" cy="10" r="6.5" /><circle cx="12" cy="10" r="1.5" /><path d="M12 3.5v5M12 11.5v5M5.5 10h5M13.5 10h5" /><path d="M5.5 10H3v11M18.5 10H21v11" /><circle cx="16.6" cy="5.4" r="1.2" />
         </>
       )
+    // O esgoto (08/12/2026), de cima como o desenho do mapa.
+    case 'fungosPequenos':
+      // O casulo grande com o furo no alto e dois menores encostados.
+      return (
+        <>
+          <circle cx="10" cy="10" r="6" /><circle cx="9" cy="9" r="1.6" /><circle cx="17.5" cy="14.5" r="3.5" /><circle cx="8.5" cy="19" r="2.5" />
+        </>
+      )
+    case 'fungosMedios':
+      // Cinco casulos de tamanhos diferentes, dois abertos.
+      return (
+        <>
+          <circle cx="11" cy="8" r="5" /><circle cx="10.3" cy="7.3" r="1.3" /><circle cx="18.5" cy="9" r="3" /><circle cx="6" cy="15" r="3.5" /><circle cx="15" cy="16" r="4" /><circle cx="14.4" cy="15.4" r="1" /><circle cx="8" cy="21" r="1.8" />
+        </>
+      )
+    case 'fungosGrandes':
+      // A colônia: o anel úmido em volta e os casulos amontoados.
+      return (
+        <>
+          <ellipse cx="12" cy="12.5" rx="10.5" ry="9.5" strokeDasharray="2 2" /><circle cx="10" cy="8" r="4" /><circle cx="16.5" cy="10" r="3" /><circle cx="6.5" cy="13" r="3" /><circle cx="13" cy="15" r="3.5" /><circle cx="18" cy="16" r="2" /><circle cx="8.5" cy="18.5" r="2" />
+        </>
+      )
+    case 'degrausParaOCanal':
+      // Os quatro degraus que descem para a água, entre as duas beiras.
+      return (
+        <>
+          <path d="M6 2v16M18 2v16" /><path d="M6 6h12M6 10h12M6 14h12" /><path d="M3 20c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0" />
+        </>
+      )
+    case 'cisterna':
+      // A borda de blocos, a boca e o brilho da água no fundo.
+      return (
+        <>
+          <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6.5" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19" /><path d="M12.5 13.5l2.5-1" />
+        </>
+      )
     default:
       return null
   }

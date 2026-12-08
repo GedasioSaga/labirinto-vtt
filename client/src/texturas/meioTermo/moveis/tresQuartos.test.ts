@@ -104,6 +104,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'placaDePressao', 'trilhoDeMina',
     // As alavancas de parede (07/12/2026): a alavanca e o painel ficam pendurados na parede, como o quadro de chaves.
     'alavancaDeParede', 'painelDeAlavancas',
+    // O esgoto (08/12/2026): os degraus para o canal e a cisterna descem do chão; a fundura é pintada, nada sobe.
+    'degrausParaOCanal', 'cisterna',
   ]
   // Os quatro MONTES do tesouro (12/11/2026) são chão com altura: o anel e o miolo sobem em degraus baixos (a 3/4
   // muda o desenho), mas a beira de cima da imagem é uma peça solta no chão, que não sobe. A regra do tampo não

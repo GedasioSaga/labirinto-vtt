@@ -224,6 +224,10 @@ export const TIPOS_MOBILIA = [
   // As alavancas (pedido do mestre de 07/12/2026, só enfeite): a de parede, a de chão, o painel de três e a manivela
   // de válvula. A alavanca que abre porta continua sendo o pino `alavanca`.
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+  // O esgoto (pedido do mestre de 08/12/2026, só cenário): os fungos de esgoto em três tamanhos (como as montanhas),
+  // os degraus de pedra que descem da beira até a água do canal e a cisterna redonda. A ponte ganhou a forma Laje na
+  // mesma leva (`lib/mobilia/ponte.ts`); as correntes por cima da cisterna são a `correntePendurada`.
+  'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

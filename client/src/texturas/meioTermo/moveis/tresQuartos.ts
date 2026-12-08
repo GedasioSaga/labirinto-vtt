@@ -693,6 +693,13 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   alavancaDeChao: EM_PE,
   painelDeAlavancas: DERIVADO,
   manivelaDeValvula: EM_PE,
+  // O esgoto (08/12/2026). Os fungos sobem pelas sombras (cada casulo é um pino da altura dele), como a pilha de
+  // minério; os degraus e a cisterna descem do chão (a fundura é pintada), rentes como o bueiro e o fosso do salão.
+  fungosPequenos: DERIVADO,
+  fungosMedios: DERIVADO,
+  fungosGrandes: DERIVADO,
+  degrausParaOCanal: DERIVADO,
+  cisterna: DERIVADO,
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

@@ -497,6 +497,14 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   cano: 'cidadeEVila',
   saidaDeEsgoto: 'cidadeEVila',
   comporta: 'cidadeEVila',
+  // O esgoto (08/12/2026, só cenário): logo depois da comporta, junto do cano e da saída de esgoto, para o mestre montar
+  // o esgoto inteiro sem trocar de grupo. Decisão do Claude: os fungos podiam ir ao Templo e masmorra, mas o pedido foi
+  // o esgoto.
+  fungosPequenos: 'cidadeEVila',
+  fungosMedios: 'cidadeEVila',
+  fungosGrandes: 'cidadeEVila',
+  degrausParaOCanal: 'cidadeEVila',
+  cisterna: 'cidadeEVila',
   fonteDeParede: 'cidadeEVila',
   // A onda 3 (28/11/2026). L07: a roda e a casinha de cachorro no terreiro da Fazenda; o banco de tronco na Rua e
   // jardim, junto do banco de praça.
@@ -945,6 +953,12 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   cano: ['cano', 'tubo', 'encanamento', 'válvula', 'esgoto'],
   saidaDeEsgoto: ['esgoto', 'saída', 'tubo', 'água', 'escoadouro'],
   comporta: ['comporta', 'eclusa', 'represa', 'canal', 'esgoto'],
+  // O esgoto (08/12/2026).
+  fungosPequenos: ['fungo', 'fungos', 'cogumelo', 'bufa-de-lobo', 'casulo', 'mofo', 'esgoto', 'caverna'],
+  fungosMedios: ['fungo', 'fungos', 'cogumelo', 'bufa-de-lobo', 'casulo', 'mofo', 'esgoto', 'caverna'],
+  fungosGrandes: ['fungo', 'fungos', 'cogumelo', 'bufa-de-lobo', 'casulo', 'colônia', 'mofo', 'esgoto', 'caverna'],
+  degrausParaOCanal: ['degraus', 'escada', 'escadinha', 'canal', 'descer', 'água', 'esgoto'],
+  cisterna: ['cisterna', 'poço', 'reservatório', 'tanque', 'buraco', 'água', 'esgoto'],
   fonteDeParede: ['fonte', 'bica', 'carranca', 'água', 'cocho', 'bebedouro'],
   rodaDeCarroca: ['roda', 'carroça', 'raio', 'aro', 'cubo'],
   bancoDeTronco: ['banco', 'tronco', 'toco', 'assento', 'tora'],

@@ -479,6 +479,9 @@ import { montarAlavancaDeParede } from './alavancaDeParede'
 import { montarAlavancaDeChao } from './alavancaDeChao'
 import { montarPainelDeAlavancas } from './painelDeAlavancas'
 import { montarManivelaDeValvula } from './manivelaDeValvula'
+import { montarFungosGrandes, montarFungosMedios, montarFungosPequenos } from './fungosDeEsgoto'
+import { montarDegrausParaOCanal } from './degrausParaOCanal'
+import { montarCisterna } from './cisterna'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 
 const MONTADORES = {
@@ -1040,6 +1043,12 @@ const MONTADORES = {
   alavancaDeChao: montarAlavancaDeChao,
   painelDeAlavancas: montarPainelDeAlavancas,
   manivelaDeValvula: montarManivelaDeValvula,
+  // O esgoto (08/12/2026): só cenário, sem versões e sem nada que mexa.
+  fungosPequenos: montarFungosPequenos,
+  fungosMedios: montarFungosMedios,
+  fungosGrandes: montarFungosGrandes,
+  degrausParaOCanal: montarDegrausParaOCanal,
+  cisterna: montarCisterna,
 } as const satisfies Record<TipoMobilia, MontarMovel>
 
 export type TipoComTextura = keyof typeof MONTADORES
@@ -1151,6 +1160,7 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
   'pintura',
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+  'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {

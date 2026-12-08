@@ -670,6 +670,12 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       alavancaDeChao: ['metal:ferro', 'punho:nogueira'],
       painelDeAlavancas: ['placa:ferro', 'alavancas:ferro'],
       manivelaDeValvula: ['roda:ferro', 'canos:ferro'],
+      // O esgoto (08/12/2026).
+      fungosPequenos: [],
+      fungosMedios: [],
+      fungosGrandes: [],
+      degrausParaOCanal: ['pedra:granito'],
+      cisterna: ['pedra:granito'],
     })
   })
 
