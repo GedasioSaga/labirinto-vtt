@@ -14,6 +14,9 @@ export const CORES_DA_AGUA: readonly { id: CorProntaDaAgua; nome: string; cor: s
   { id: 'verde', nome: 'Verde-mar', cor: '#3f8a78' },
   { id: 'turquesa', nome: 'Turquesa', cor: '#45a09c' },
   { id: 'pantano', nome: 'Água de pântano', cor: '#5d6b45' },
+  // A de esgoto (pedido de 08/12/2026: "essa ponte que da para passar pela agua verde"): verde-escuro turvo, mais
+  // escura, mais cinza e menos amarela que a de pântano (que é oliva). Logo depois dela no painel, para comparar.
+  { id: 'esgoto', nome: 'Água de esgoto', cor: '#3b4c3c' },
   { id: 'barrenta', nome: 'Água barrenta', cor: '#8a7454' },
 ]
 

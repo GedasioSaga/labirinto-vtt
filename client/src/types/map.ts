@@ -2679,7 +2679,7 @@ export interface FloorPiece extends NoPiso, NaCamada {
 export type TipoDeAgua = 'rio' | 'lago' | 'mar'
 
 /** As cores prontas da Água (`CORES_DA_AGUA` em `lib/agua/dados.ts`). */
-export type CorProntaDaAgua = 'rio' | 'mar' | 'verde' | 'turquesa' | 'pantano' | 'barrenta'
+export type CorProntaDaAgua = 'rio' | 'mar' | 'verde' | 'turquesa' | 'pantano' | 'esgoto' | 'barrenta'
 
 /**
  * SÓ NO RECORTE DO JOGADOR (`lib/agua/recorte.ts`), nunca no arquivo: a água
