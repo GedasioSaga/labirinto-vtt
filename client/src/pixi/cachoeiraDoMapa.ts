@@ -209,7 +209,7 @@ export function criarCachoeiraDoMapa(dep: {
   reducedMotion: () => boolean
   /** Jogador: a cachoeira só da água do recorte (`pontoNoRecorte`). */
   jogador: boolean
-  aoMudar?: (estado: { cortinas: number; animando: boolean }) => void
+  aoMudar?: (estado: { cortinas: number; animando: boolean; maiorTarefaMs: number }) => void
 }): CachoeiraDoMapa {
   const camada = new Container()
   camada.label = 'cachoeira'
@@ -236,7 +236,7 @@ export function criarCachoeiraDoMapa(dep: {
   const anda = (): boolean => mesh !== null && camada.visible && animar && !dep.reducedMotion() && naVista()
 
   function avisar(): void {
-    dep.aoMudar?.({ cortinas: medidas.cortinas, animando: noTicker })
+    dep.aoMudar?.({ cortinas: medidas.cortinas, animando: noTicker, maiorTarefaMs: medidas.maiorTarefaMs })
   }
 
   function tique(): void {
@@ -338,6 +338,14 @@ export function criarCachoeiraDoMapa(dep: {
     proximo()
   }
 
+  // "Menos movimento" desligado no sistema com a cachoeira parada: ela volta a cair sem esperar a câmera mexer.
+  const preferencia = typeof window === 'undefined' ? null : window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  const aoMudarAPreferencia = (): void => {
+    if (anda()) entrar()
+    else sair()
+  }
+  preferencia?.addEventListener?.('change', aoMudarAPreferencia)
+
   return {
     camada,
     medidas,
@@ -372,6 +380,7 @@ export function criarCachoeiraDoMapa(dep: {
     },
     destruir() {
       destruido = true
+      preferencia?.removeEventListener?.('change', aoMudarAPreferencia)
       sair()
       camada.destroy({ children: true })
       ruido?.destroy()

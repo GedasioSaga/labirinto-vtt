@@ -4698,6 +4698,7 @@ function PlayerViewDoCanvas({
         aoMudar: (estado) => {
           el.dataset.cachoeiras = String(estado.cortinas)
           el.dataset.cachoeiraAnimando = String(estado.animando)
+          el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
         },
       })
       barrancoContainer.addChildAt(cachoeira.camada, barrancoContainer.getChildIndex(abismo.camada) + 1)

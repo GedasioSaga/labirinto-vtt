@@ -1,0 +1,12 @@
+Chromium 1243 com ANGLE D3D11, 1440 x 900, preserveDrawingBuffer ligado (para a folha; deixa o quadro um nada mais caro)
+cortinas no mapa (2 rios + 20 do pior caso): 22
+tarefas longas da carga inteira (o app + 22 águas + 21 abismos): 9 (maior 311 ms; >= 200 ms: 2)
+na subida (1,5 s): quadro p95 9 ms, maior 128 ms, tarefas longas [130]
+na descida (1,5 s): quadro p95 9 ms, maior 56 ms, tarefas longas [54]
+com as 22 cachoeiras na tela (2,5 s): quadro p95 8.8 ms, maior 10 ms, tarefas longas []
+a mesma mudarAgua só no nome (nada a desenhar): quadro p95 8.9 ms, maior 120 ms, tarefas longas [120]
+a maior tarefa da conta das cachoeiras (um abismo por tarefa, a malha à parte): 46 ms
+a cachoeira pede quadro: true
+com menos movimento (reduced motion): a cachoeira pede quadro: false
+com menos movimento, 1,5 s: quadro p95 8.8 ms, tarefas longas []
+menos movimento desligado de novo: a cachoeira pede quadro: true

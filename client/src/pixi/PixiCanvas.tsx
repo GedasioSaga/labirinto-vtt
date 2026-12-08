@@ -1368,6 +1368,7 @@ function PixiCanvasDoContexto({
         aoMudar: (estado) => {
           el.dataset.cachoeiras = String(estado.cortinas)
           el.dataset.cachoeiraAnimando = String(estado.animando)
+          el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
         },
       })
       relevoContainer.addChildAt(cachoeiraDoMapa.camada, relevoContainer.getChildIndex(desenhoDoAbismo.camada) + 1)
