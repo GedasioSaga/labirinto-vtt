@@ -37,6 +37,8 @@ import { texturaTroncos } from './chaos/troncos'
 import { texturaTabuleiroDiagonal, texturaTabuleiroJardim, texturaTabuleiroMadeira, texturaTabuleiroMarmore, texturaTabuleiroVermelho } from './chaos/tabuleiro'
 import { texturaChaoDeMina } from './chaos/chaoDeMina'
 import { texturaTijoloDeEsgoto } from './chaos/tijoloDeEsgoto'
+import { texturaLajotasDoEsgoto } from './chaos/lajotasDoEsgoto'
+import { texturaGaleriaRedonda } from './chaos/galeriaRedonda'
 import { texturaCalcadaEmLeque } from './chaos/calcadaEmLeque'
 import { texturaRuaDeLama } from './chaos/ruaDeLama'
 import { texturaTerraArada } from './chaos/terraArada'
@@ -1513,7 +1515,12 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   // o L11 junta a faixa e a calçada portuguesa nele), a calçada em leque e a rua de lama. Os dois do L06 sorteiam as
   // células de tabela (`chaos/calcadaEmLeque.ts`, `chaos/ruaDeLama.ts`): o mesmo ladrilho, byte a byte, na metade do tempo.
   { id: 'chao-de-mina', nome: 'Chão de mina', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaChaoDeMina },
-  { id: 'tijolo-de-esgoto', nome: 'Tijolo de esgoto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaTijoloDeEsgoto },
+  // O cartão Esgoto (pedido de 08/12/2026, "to tentando fazer um esgotos mas ta faltand a texuta"): as Lajotas do
+  // esgoto (a padrão) e a Galeria redonda entraram antes do Tijolo de esgoto, que virou a terceira forma do cartão. O
+  // mapa guarda o id ('tijolo-de-esgoto' não mudou); o nome do cartão e o da forma são só do painel.
+  { id: 'lajotas-do-esgoto', nome: 'Esgoto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'esgoto', nome: 'Lajotas' }, cor: texturaLajotasDoEsgoto },
+  { id: 'galeria-redonda', nome: 'Esgoto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'esgoto', nome: 'Galeria redonda' }, cor: texturaGaleriaRedonda },
+  { id: 'tijolo-de-esgoto', nome: 'Esgoto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'esgoto', nome: 'Tijolo' }, cor: texturaTijoloDeEsgoto },
   { id: 'calcada-em-leque', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Calçada em leque' }, cor: texturaCalcadaEmLeque },
   { id: 'rua-de-lama', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Rua de lama' }, cor: texturaRuaDeLama },
   // A onda 3 do plano (28/11/2026). L07: a terra arada, 16 camalhões que serpenteiam; os torrões saem de tabela feita

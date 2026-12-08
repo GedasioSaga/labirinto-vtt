@@ -100,6 +100,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   // A onda 2 (L04 a L06, 28/11/2026). Os dois do L06 com o hash de ANTES do sorteio tabelado: o mesmo ladrilho.
   'chao-de-mina': 'ad19cbdffe9f1effc3e75d9264a9ef836e9704654fc5e08d80c71847d96438db',
   'tijolo-de-esgoto': 'c8714cfd173f21120fa508012c13270c9b6753326be393c4e4e446348e9e21f8',
+  // O cartão Esgoto (08/12/2026): o hash do ladrilho como o desenhista o entregou.
+  'lajotas-do-esgoto': '1c325dbd06dfad089bd45efc5a344e223d2e1ab1d44ff64de93850b6785d0bc0',
+  'galeria-redonda': 'df8e1ee0ee0032c4cabd0ab905f11ad9733b5c8c8d3b52a784e3b22ccd82ff25',
   'calcada-em-leque': '870be4160a827c74abaf42632f1a09392b67034ef137554be0c5de93b7007e3a',
   'rua-de-lama': '6382bd86be5be5df6c42d34e1fb24b7665a75c9fe85a3b4534e99a2932b5c6f5',
   // A onda 3 (L07 a L09, 28/11/2026): o hash do ladrilho como o desenhista o entregou.

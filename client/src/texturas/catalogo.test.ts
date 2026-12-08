@@ -39,10 +39,19 @@ describe('agruparPorForma', () => {
     expect(ceramica?.formas.map((t) => t.forma?.nome)).toEqual(['Azulejo verde', 'Azulejo branco', 'Losangos bege', 'Losangos amarelos', 'Escamas cinza', 'Estrelinhas', 'Bolinhas pretas'])
     // O Tabuleiro (onda 1 da arte) e a Rua e calçada (onda 2, 28/11/2026) são o oitavo e o nono cartão de várias formas.
     // A Neve (onda 3, L08: Fofa, Pisada e Gelo de lago) é o décimo.
-    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(10)
+    // O Esgoto (08/12/2026) é o décimo primeiro: as Lajotas (a padrão), a Galeria redonda e o Tijolo de esgoto de antes,
+    // no lugar do cartão do Tijolo (o id dele não mudou).
+    const esgoto = grupos.find((g) => g.grupo === 'esgoto')
+    expect(esgoto?.nome).toBe('Esgoto')
+    expect(esgoto?.formas.map((t) => [t.id, t.forma?.nome])).toEqual([
+      ['lajotas-do-esgoto', 'Lajotas'],
+      ['galeria-redonda', 'Galeria redonda'],
+      ['tijolo-de-esgoto', 'Tijolo'],
+    ])
+    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(11)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
-    expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'grama', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'pantano', 'terra', 'terra-rachada', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'paralelepipedo', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'tijolo-de-esgoto', 'calcada-em-leque', 'terra-arada', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'arenito-em-lajes'])
+    expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'grama', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'pantano', 'terra', 'terra-rachada', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'paralelepipedo', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'arenito-em-lajes'])
   })
 
   it('mantém a ordem da lista: o grupo fica onde a sua primeira forma aparece', () => {

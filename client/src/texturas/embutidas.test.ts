@@ -98,7 +98,8 @@ describe('biblioteca inicial de texturas', () => {
       'azulejo-verde', 'azulejo-branco', 'losangos-bege', 'losangos-amarelos', 'escamas-cinza', 'estrelinhas', 'bolinhas-pretas',
       'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal',
       'tabuleiro-marmore', 'tabuleiro-madeira', 'tabuleiro-jardim', 'tabuleiro-vermelho', 'tabuleiro-diagonal',
-      'chao-de-mina', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
+      // O cartão Esgoto (08/12/2026): as Lajotas do esgoto e a Galeria redonda logo antes do Tijolo de esgoto.
+      'chao-de-mina', 'lajotas-do-esgoto', 'galeria-redonda', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
       'terra-arada', 'neve-pisada', 'gelo', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
