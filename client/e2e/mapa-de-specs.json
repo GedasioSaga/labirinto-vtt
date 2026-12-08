@@ -432,6 +432,17 @@
       "specs": [
         "task-jornada-pesca.spec.ts"
       ]
+    },
+    {
+      "area": "agua",
+      "fontes": [
+        "client/src/lib/agua/**",
+        "client/src/lib/moveValidation.ts",
+        "client/src/components/AguaControls.tsx"
+      ],
+      "specs": [
+        "task-jornada-ponte-sobre-a-agua.spec.ts"
+      ]
     }
   ],
   "_n0": "Lista curta do N0 (laço do agente, alvo 90 s): area sem n0 roda no N0 só o spec que mudou."

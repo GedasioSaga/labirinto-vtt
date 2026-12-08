@@ -470,14 +470,15 @@ export function validateTokenMove(
 
   // ÁGUA QUE BARRA (`lib/agua/regra.ts`): só o JOGADOR; o mestre atravessa, como nos objetos. A que o
   // recorte nunca entrega a ele não barra (a recusa contaria que ela existe), e a que ele não está vendo
-  // agora barra com a recusa da parede que ele não vê.
+  // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
+  // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
     let testeDaAgua: ((agua: Agua, p: RegionPoint) => boolean) | null = null
     const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
     const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
       path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
-        return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida) !== null
+        return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
       })
     if (barraNoCaminho(aguaEscondida)) {
       const aVista = options.aguaAVista

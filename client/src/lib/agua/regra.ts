@@ -1,4 +1,5 @@
-import type { Agua, MapData, RegionPoint } from '../../types/map'
+import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
+import { pointInPropAxis, propBoundingBox } from '../objectTransform'
 import { pisoDe } from '../pisos'
 import { larguraDoRio } from './dados'
 import { distanciaAoTraco, pontoNaAgua } from './forma'
@@ -10,33 +11,94 @@ import { distanciaAoTraco, pontoNaAgua } from './forma'
  * recusa contaria que ela existe. Nem a que o recorte nunca entrega a ele
  * (`escondida`: camada Chão escondida, zona oculta, a que mora na sala
  * secreta; `aguaEscondidaDosJogadores` em `lib/fogFilter.ts`).
+ *
+ * TODA PONTE DEIXA PASSAR (decisão do mestre de 08/12/2026): o ponto do trecho
+ * que cai na pegada de uma ponte do mesmo piso (a caixa do objeto, girada com
+ * ele) não é água. Quem está NA ponte não está na água: sair dela pelo lado
+ * barra. A ponte que o recorte nunca entrega ao jogador (secreta, escondida,
+ * `ponteEscondida`: camada, zona oculta, sala secreta) não abre passagem: abrir
+ * contaria que ela existe, e a recusa continua sendo a da água que ele vê.
  */
 
 /** Entre duas amostras do trecho andado, em casas. */
 const PASSO_DA_PROVA = 0.2
 
 /**
+ * As peças que são caminho por cima da água. A ponte em todas as formas
+ * (madeira, pedra, corda, laje); as pontes do castelo, da masmorra e do templo;
+ * o píer, o deck, a calçada sobre a água, a passarela e a prancha do navio.
+ * As duas pontes QUEBRADAS ficam de fora: têm o buraco no meio, e a peça é uma
+ * só (não sabe abrir só as pontas).
+ */
+const CAMINHOS_SOBRE_A_AGUA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
+  'ponte',
+  'ponteSobrePilares',
+  'ponteDeCorrente',
+  'ponteLevadica',
+  'calcadaSobreAgua',
+  'pier',
+  'deckDeMadeira',
+  'passarelaDeTabuas',
+  'pranchaDoNavio',
+])
+
+/** O objeto é caminho por cima da água (`CAMINHOS_SOBRE_A_AGUA`)? */
+export function ehCaminhoSobreAAgua(prop: Pick<Prop, 'mobilia'>): boolean {
+  return prop.mobilia !== undefined && CAMINHOS_SOBRE_A_AGUA.has(prop.mobilia)
+}
+
+/** As pontes do piso que o jogador recebe, com medidas que servem (arquivo estragado não abre nada). */
+function pontesDoPiso(props: readonly Prop[], piso: number, ponteEscondida: (prop: Prop) => boolean): Prop[] {
+  return props.filter(
+    (p) =>
+      ehCaminhoSobreAAgua(p) &&
+      p.hidden !== true &&
+      p.secret !== true &&
+      pisoDe(p) === piso &&
+      [p.x, p.y, p.width, p.height].every(Number.isFinite) &&
+      p.width > 0 &&
+      p.height > 0 &&
+      !ponteEscondida(p),
+  )
+}
+
+/** O ponto cai na pegada de alguma das pontes: a caixa do objeto no eixo dele (`pointInPropAxis`). */
+function naPonte(pontes: readonly Prop[], p: RegionPoint): boolean {
+  return pontes.some((ponte) => {
+    const caixa = propBoundingBox(ponte)
+    const q = pointInPropAxis(ponte, p)
+    return q.x >= caixa.minX && q.x <= caixa.maxX && q.y >= caixa.minY && q.y <= caixa.maxY
+  })
+}
+
+/**
  * A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou
- * `null`. A água em que a ficha já está não conta, nem o ponto `escondida` dela.
+ * `null`. A água em que a ficha já está não conta (fora de ponte), nem o ponto
+ * `escondida` dela, nem o ponto em cima de uma ponte que o jogador recebe.
  */
 export function aguaQueBarra(
-  map: Pick<MapData, 'aguas' | 'grid'>,
+  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
   piso: number,
   de: RegionPoint,
   ate: RegionPoint,
   escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
+  ponteEscondida: (prop: Prop) => boolean = () => false,
 ): Agua | null {
   const aguas = (map.aguas ?? []).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
   if (aguas.length === 0) return null
   const grid = map.grid
+  // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
+  const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
+  const sobreAPonte = (p: RegionPoint): boolean => pontes.length > 0 && naPonte(pontes, p)
   const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
   const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
+  const comecaNaPonte = sobreAPonte(de)
   for (const agua of aguas) {
-    if (pontoNaAgua(agua, grid, de.x, de.y)) continue
+    if (!comecaNaPonte && pontoNaAgua(agua, grid, de.x, de.y)) continue
     for (let i = 1; i <= passos; i += 1) {
       const t = i / passos
       const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
-      if (pontoNaAgua(agua, grid, p.x, p.y) && !escondida(agua, p)) return agua
+      if (pontoNaAgua(agua, grid, p.x, p.y) && !sobreAPonte(p) && !escondida(agua, p)) return agua
     }
   }
   return null
