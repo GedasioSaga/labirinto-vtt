@@ -1380,7 +1380,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         }
         partes.push(...feito.partes, ...acerto.partes)
         efeitos.push(...acerto.efeitos)
-        if (feito.efeito !== null) efeitos.push(feito.efeito)
+        // Dados 3D, correções (achado da C3): quem resistiu à disputa ao usar ("não pegou") já tem a caixa "Resistiu";
+        // o 'dano' 0 com a saída 'esquiva' do motor desenhava "ESQUIVOU" sobre ele. Só a tela: o motor e a linha não mudam.
+        const resistiuADisputa = usado !== null && alvo.semDano === true && !usado.venceuEm.includes(alvo.tokenId)
+        if (feito.efeito !== null && !resistiuADisputa) efeitos.push(feito.efeito)
         // Rework das condições (E3): o que sai com o dano, antes do selo novo do golpe.
         const saiuComODano = saidasDoDano(novos, golpe, alvo, nomeDoTokenNa(novos, mesa.personagens()))
         novos = saiuComODano.turnos

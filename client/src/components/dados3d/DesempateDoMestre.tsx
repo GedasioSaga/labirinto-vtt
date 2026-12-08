@@ -27,7 +27,7 @@ import { movimentoReduzido } from '../batalha/dadosDoMenu'
 import { d20sNaOrdemDaFaixa, d20sNovosDoDesempate, type D20NaMesa } from '../batalha/desempateEmDados'
 import { nomesNumerados } from '../batalha/nomesNumerados'
 import { ROLAGEM_NA_MESA_MS } from './CamadaDeRolagens'
-import { criarMesaDeDados } from './mesaDeDados'
+import { criarMesaDeDados, type MesaDeDados } from './mesaDeDados'
 
 /** Sem batalha na cena: nenhum número gravado. */
 const SEM_D20: Readonly<Record<string, number>> = {}
@@ -101,11 +101,12 @@ export function DesempateNaMesa({ loja, sceneKey, nomeDaCarta, lugar }: Desempat
   const [naTela, setNaTela] = useState<DesempateNaTela | null>(null)
   const [visivel, setVisivel] = useState(false)
 
-  // A mesa nasce uma vez; o quadro a quadro é dela (canvas). O React renderiza três vezes por desempate.
+  // A mesa nasce no 1º desempate e fica até desmontar; o quadro a quadro é dela (canvas). O React renderiza três vezes por
+  // desempate. Correções: sem desempate, nenhuma mesa escondida na página (a Arena e o mestre não pagam o canvas à toa).
   useEffect(() => {
     const palco = palcoRef.current
     if (palco === null) return
-    const mesa = criarMesaDeDados(palco, { reduzido: movimentoReduzido })
+    let mesa: MesaDeDados | null = null
     let viva = true
     let vezAtual = 0
     let saida: ReturnType<typeof setTimeout> | null = null
@@ -130,6 +131,7 @@ export function DesempateNaMesa({ loja, sceneKey, nomeDaCarta, lugar }: Desempat
             setVisivel(false)
           }, ROLAGEM_NA_MESA_MS)
         }
+        mesa ??= criarMesaDeDados(palco, { reduzido: movimentoReduzido })
         const rolagem = mesa.rolar({
           dados: itens.map((item) => ({ lados: 20, valor: item.d20 })),
           semente,
@@ -147,7 +149,7 @@ export function DesempateNaMesa({ loja, sceneKey, nomeDaCarta, lugar }: Desempat
       viva = false
       tocadorRef.current = null
       if (saida !== null) clearTimeout(saida)
-      mesa.parar()
+      mesa?.parar()
     }
   }, [])
 

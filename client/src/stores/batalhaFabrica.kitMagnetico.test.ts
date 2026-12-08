@@ -616,6 +616,23 @@ describe('Dados 3D, E3: zona, disputa, Mover e requisito viram efeito teste', ()
     expect(testesDo(lote, 'disputa')).toEqual([[{ tokenId: b.token('Orc'), lado: 'alvo', atributo: nomeDo('forca'), d20: 18, outro: 5, modificador: expect.any(Number), total: expect.any(Number), contra: { tipo: 'cd', cd: expect.any(Number) }, passou: true }]])
   })
 
+  it('disputa ao usar que o Orc resistiu: a tela não desenha "ESQUIVOU 0" sobre ele depois da caixa "Resistiu" (achado da C3)', () => {
+    const { vagn, kit } = vagnComOKit()
+    const doOrc = fichaComOKitMagnetico(orc(), SISTEMA_DO_TESTE, { cargaInicial: 1 })
+    if (typeof doOrc === 'string') throw new Error(doOrc)
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: doOrc.personagem, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Orc: { col: 7, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const seq = ultimoSeq(b)
+    b.fila.push(5, 18)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'atracaoBrutal'), ['Orc']))).toBe(true)
+    expect(b.fila).toEqual([])
+    const lote = loteDepois(b, seq)
+    expect(testesDo(lote, 'disputa').flat().map((teste) => teste.passou)).toEqual([true])
+    expect(lote.filter((efeito) => efeito.tipo === 'dano' && efeito.saida === 'esquiva')).toEqual([])
+    // O motor e o registro não mudam: o alvo segue "não pegou: nada acontece".
+    expect(registro(b)).toContain('não pegou: nada acontece')
+  })
+
   it('Mover: o Punho de Massa (Repulsão) no Goblin que não reage: o teste de Força do Mover sai depois do dano, falhou', () => {
     const { vagn, kit } = vagnComOKit(3)
     const { goblin } = goblinArmado()
