@@ -26,7 +26,8 @@
   box-sizing: border-box;
   width: min(540px, 86vw);
   min-height: 380px;
-  padding: 46px 50px 40px;
+  /* `--folga-da-foto-*`: a foto ao lado (FotoAoLado.css) alarga a margem do lado dela, para nenhum texto ficar embaixo da foto */
+  padding: 46px max(50px, var(--folga-da-foto-direita, 0px)) 40px max(50px, var(--folga-da-foto-esquerda, 0px));
   color: var(--tinta);
   font: 400 16.5px/1.62 var(--doc-impressa);
   background-color: #efe6cf;
@@ -77,7 +78,7 @@
 .papel--carta::after { content: ''; position: absolute; right: 34px; bottom: 34px; width: 44px; height: 44px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 40% 36%, #c4574a, #9c3329 60%, #7a241d); box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 2px 3px rgba(0, 0, 0, 0.3); }
 .papel--carta.papel--com-selo::after { display: none; }
 /* Página de diário: pautas, margem e os furos da costura. */
-.papel--diario { padding-left: 86px; background-color: #f2ecdc; background-image: linear-gradient(to right, transparent 66px, rgba(190, 80, 70, 0.45) 66px 67.5px, transparent 67.5px), repeating-linear-gradient(to bottom, transparent 0 27px, rgba(70, 100, 140, 0.24) 27px 28px); background-position: 0 0, 0 46px; }
+.papel--diario { padding-left: max(86px, var(--folga-da-foto-esquerda, 0px)); background-color: #f2ecdc; background-image: linear-gradient(to right, transparent 66px, rgba(190, 80, 70, 0.45) 66px 67.5px, transparent 67.5px), repeating-linear-gradient(to bottom, transparent 0 27px, rgba(70, 100, 140, 0.24) 27px 28px); background-position: 0 0, 0 46px; }
 .papel--diario,
 .papel--diario .papel__texto { line-height: 28px; }
 .papel--diario::before { content: ''; position: absolute; left: 20px; top: 36px; bottom: 36px; width: 16px; background: radial-gradient(circle, #1a1510 0 5px, transparent 5.5px) 0 0 / 16px 64px repeat-y; opacity: 0.8; }
@@ -87,7 +88,7 @@
 .papel--bilhete { width: min(440px, 86vw); min-height: 300px; background-color: #ece0bd; transform: rotate(1.2deg); padding-bottom: 54px; clip-path: polygon(0 0, 100% 0, 100% 91%, 96% 94%, 92% 90%, 87% 95%, 82% 91%, 76% 96%, 71% 92%, 65% 97%, 59% 92%, 53% 96%, 47% 91%, 41% 96%, 35% 92%, 29% 97%, 23% 92%, 17% 96%, 11% 91%, 6% 95%, 0 92%); }
 .papel--bilhete.letra--impressa .papel__texto { font-style: italic; }
 /* Pergaminho: os dois rolos; a borda escura é uma camada por cima da cor, para a cor do desgaste valer aqui também. */
-.papel--pergaminho { margin: 18px 0; padding: 40px 54px 36px; background-color: #ecdcb2; background-image: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(150, 105, 40, 0.28) 88%, rgba(130, 90, 35, 0.42) 100%); }
+.papel--pergaminho { margin: 18px 0; padding: 40px max(54px, var(--folga-da-foto-direita, 0px)) 36px max(54px, var(--folga-da-foto-esquerda, 0px)); background-color: #ecdcb2; background-image: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(150, 105, 40, 0.28) 88%, rgba(130, 90, 35, 0.42) 100%); }
 .papel--pergaminho::before,
 .papel--pergaminho::after { content: ''; position: absolute; left: -16px; right: -16px; height: 24px; border-radius: 12px; background: linear-gradient(to bottom, #9a7646, #e3c78e 42%, #c7a46a 62%, #8a673a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); z-index: 4; }
 .papel--pergaminho::before { top: -14px; }
