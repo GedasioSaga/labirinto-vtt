@@ -18,6 +18,12 @@ import { distanciaAoTraco, pontoNaAgua } from './forma'
  * barra. A ponte que o recorte nunca entrega ao jogador (secreta, escondida,
  * `ponteEscondida`: camada, zona oculta, sala secreta) não abre passagem: abrir
  * contaria que ela existe, e a recusa continua sendo a da água que ele vê.
+ *
+ * ÁGUA ALTA (pedido de 08/12/2026, `docs/design/agua-niveis/PLANO.md` §3): a
+ * água em Alta cobre a ponte e os degraus, e nenhum deles abre passagem nela;
+ * na Baixa, valem. A água SEM "Barra a passagem" não barra nem na Alta (a Alta
+ * só cobre a ponte no desenho). A ficha que estava na ponte quando a água
+ * subiu está dentro da água: sai, como quem já está nela.
  */
 
 /** Entre duas amostras do trecho andado, em casas. */
@@ -40,6 +46,8 @@ const CAMINHOS_SOBRE_A_AGUA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'deckDeMadeira',
   'passarelaDeTabuas',
   'pranchaDoNavio',
+  // Os degraus que descem ao canal (08/12/2026): na Baixa dá para pisar; na Alta a água os cobre.
+  'degrausParaOCanal',
 ])
 
 /** O objeto é caminho por cima da água (`CAMINHOS_SOBRE_A_AGUA`)? */
@@ -89,12 +97,12 @@ export function aguaQueBarra(
   const grid = map.grid
   // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
   const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
-  const sobreAPonte = (p: RegionPoint): boolean => pontes.length > 0 && naPonte(pontes, p)
   const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
   const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
-  const comecaNaPonte = sobreAPonte(de)
   for (const agua of aguas) {
-    if (!comecaNaPonte && pontoNaAgua(agua, grid, de.x, de.y)) continue
+    // Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela).
+    const sobreAPonte = (p: RegionPoint): boolean => agua.nivel !== 'alta' && pontes.length > 0 && naPonte(pontes, p)
+    if (!sobreAPonte(de) && pontoNaAgua(agua, grid, de.x, de.y)) continue
     for (let i = 1; i <= passos; i += 1) {
       const t = i / passos
       const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
