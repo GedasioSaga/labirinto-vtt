@@ -103,6 +103,11 @@ export function acertouOAlvo(alvo: AlvoDoGolpe): boolean | null {
   return alvo.saida !== 'esquiva' && alvo.saida !== 'contra' && alvo.semDano !== true
 }
 
+/** O alvo esquivou do golpe: a saída "esquiva", menos quem resistiu ao teste da disputa ao usar (resistir não é esquivar, 07/12/2026). */
+export function esquivouDeVerdade(alvo: AlvoDoGolpe): boolean {
+  return alvo.saida === 'esquiva' && alvo.resistiuNoUso !== true
+}
+
 /** O que o golpe deu até agora: algum alvo de ataque acertado = acertou; resolvidos e nenhum acertado = errou; nenhum resolvido = `null`. */
 export function resultadoDoGolpe(golpe: GolpeDaBatalha): 'acertou' | 'errou' | null {
   let algum = false

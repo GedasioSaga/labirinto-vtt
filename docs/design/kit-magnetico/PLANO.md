@@ -301,3 +301,50 @@ vermelho antes (`client/src/stores/batalhaFabrica.tirarDoGatilho.test.ts`, 3 cas
   No balanceador como motor (`COBERTURA_DOS_GATILHOS_NOVOS['condicao:ateTirar']`).
 
 O detalhe da ficha que pediu segue fora do git (`tmp/vagn-tecnicas/diferencas.md`, seção "2ª leva").
+
+## 14. Resistir não é esquivar (decisão do dono, 07/12/2026)
+
+A pergunta foi esta: quando o alvo resiste a uma técnica com teste ao usar (a Atração Brutal, e o alvo passa no teste de
+Força), o motor contava isso como esquiva. Devia continuar? O dono respondeu: "Não conta como esquiva (Recomendado)".
+Resistir a um teste não é desviar de um golpe. O acumulador "Esquivar" e o gatilho "Ao esquivar de um golpe" só valem
+numa esquiva de verdade, a reação que deu Esquiva. É a sobra 2 da C3 dos dados 3D.
+
+O que mudou:
+- `lib/batalha/disputaNoUso.ts`: o alvo que "não pegou: nada acontece" ganha a marca `resistiuNoUso: true`. O resto fica
+  igual: a saída 'esquiva', `danoFinal` 0, `semDano`, `podeReagir: false` e o "não gastou SP nem uso".
+- `lib/batalha/combate.ts`: o campo opcional `resistiuNoUso` no `AlvoDoGolpe`.
+- `lib/batalha/rastro.ts`: `esquivouDeVerdade(alvo)`, a saída 'esquiva' sem a marca.
+- `stores/batalha/nucleo.ts`: o acumulador "Esquivar" (no `rastrear`) e o gatilho "Ao esquivar" leem
+  `esquivouDeVerdade`, e não mais `saida === 'esquiva'`.
+
+Decisões do Claude:
+- Usar uma marca, e não uma saída nova. Uma saída nova ('resistiu') passaria por todo leitor de `SaidaDaReacao`: o selo,
+  o rastro, o registro, as condições, a tela e o `lerSaida` do protocolo. O jogador na 0.6.28 recusaria a mensagem do
+  host novo com uma saída que ele não conhece. Com a marca, só muda o que conta como esquiva.
+- A marca não vai para o fio: a vista do jogador manda só `tokenId`, `d20`, `total` e `saida`.
+- Nenhuma versão subiu. O guarda (`lutaAutomatica.igual.test.ts`) deu os hashes de sempre, e o diff dele contra
+  `9c8a599fa` saiu vazio. `VERSAO_DA_MECANICA` é o formato da técnica gravada, e nada novo é gravado na técnica.
+  `VERSAO_DO_MOTOR_DA_LUTA` só sobe quando o estado da luta muda de forma, e aqui ele só ganha um campo opcional, como
+  nas condições personalizáveis e no rework das habilidades. Subir apagaria as lutas em andamento no Worker.
+
+O que cada um vê:
+- O app 0.6.28 como host (LAN) segue com a regra velha, porque o host é a autoridade.
+- O jogador na 0.6.28 com um host novo vê a mesma tela: a saída segue 'esquiva', e a marca não chega a ele. A linha do
+  gatilho "Ao esquivar" deixa de aparecer, e o nível do acumulador não sobe.
+- O site e a Arena online seguem com a regra velha até o deploy do Worker e do Pages. Depois do deploy, a luta em
+  andamento passa a usar a regra nova no próximo golpe. O alvo já resolvido não muda.
+
+Balanceador, robô e placar: nenhum deles conta esquivas à parte. O balanceador e o robô rodam o mesmo motor (a mesa em
+memória com a store), e por isso seguem a regra nova sem código próprio. A cobertura do robô continua `aoEsquivar: MOTOR`.
+O placar da Arena lê o golpe resolvido com 0, e esse caso não muda. O registro também não muda: segue "passou sem dano
+… não pegou: nada acontece".
+
+Testes (`client/src/stores/batalhaFabrica.esquivaResistida.test.ts`, fichas e técnicas inventadas):
+1. O alvo passa no teste do Puxão Inventado, que tem dano e disputa ao usar. O "Esquivar" não sobe, o "Ao esquivar" não
+   dispara e o Fortalecido não vem. Vermelho antes do código: reflexo 1, linha do gatilho e Fortalecido
+   (`tmp/esquiva-resistida/vermelhos/teste1-antes-do-codigo.log`).
+2. A esquiva de verdade (o d20 20 e a reação Esquiva) segue subindo e disparando. Esse teste já passava antes do código.
+   O vermelho veio de uma mutação que tirava toda esquiva (`vermelhos/teste2-mutacao-sem-esquiva-nenhuma.log`).
+
+Ficou de fora, para o dono decidir: o "Sem dano" do mestre (`passarSemDano`, `lib/batalha/golpe.ts`) também marca a
+saída 'esquiva' com `semDano`, e por isso ainda conta como esquiva. A decisão de hoje fala só do teste ao usar.

@@ -510,7 +510,7 @@ Decisões do Claude nesta etapa:
 
 O que sobra da C3, com dono e motivo:
 1. **"ESQUIVOU 0" depois da disputa resistida** (o achado acima). Dono: o Claude, na fila, antes da 0.6.29, porque é o mesmo bug do dono: um teste contra CD com a palavra da reação na tela. Conserto recomendado, só de tela e fora do hash (os efeitos não entram no guarda): o 'dano' do alvo que "não pegou" sai com a saída 'passou', ficando só o "0", ou nem sai. O `alvo.saida` do motor continua 'esquiva'. Motivo de não ter feito: esta etapa só escreve testes novos. **Feito no fechamento das correções** (seção no fim).
-2. Para o dono saber: como `alvo.saida` vira 'esquiva', a disputa resistida também conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (`stores/batalha/nucleo.ts:986` e `:1010`). Não verifiquei se é de propósito. Mudar isso é regra do motor e pode mudar o hash. Dono: o dono decide; o Claude faz.
+2. Para o dono saber: como `alvo.saida` vira 'esquiva', a disputa resistida também conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (`stores/batalha/nucleo.ts:986` e `:1010`). Não verifiquei se é de propósito. Mudar isso é regra do motor e pode mudar o hash. Dono: o dono decide; o Claude faz. **Fechado em 07/12** (o dono: "Não conta como esquiva"; ver o fechamento das correções, item 2, e `docs/design/kit-magnetico/PLANO.md` §14).
 3. O som e o anúncio do 'teste' com vários testes foram provados só no jsdom. Falta o app de verdade no navegador, com leitor de tela. Dono: o Claude, na fila, junto das provas no navegador das lacunas (2) e (3) do auditor.
 
 ## C1. O desempate de iniciativa da Arena na mesa 3D (feita em 07/12)
@@ -654,7 +654,7 @@ Decisões do Claude (o dono não responde):
 
 O que sobra, com dono e motivo:
 1. **Auditor independente** (verificador-realidade), item por item contra o pedido literal, antes de publicar a 0.6.29. Dono: o orquestrador. Motivo: esta etapa não cria agentes.
-2. A disputa resistida ainda conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (sobra 2 da C3). Dono: o dono decide, e o Claude faz. Motivo: é regra do motor e pode mudar o hash.
+2. ~~A disputa resistida ainda conta como esquiva para o acumulador "Esquivar" e para o gatilho "Ao esquivar de um golpe" (sobra 2 da C3).~~ **Fechado em 07/12.** O dono decidiu: "Não conta como esquiva". O alvo que resiste ganha a marca `resistiuNoUso` (`disputaNoUso.ts`), e o `nucleo.ts` só conta a esquiva de verdade (`esquivouDeVerdade`, em `rastro.ts`). O resto não muda: a saída 'esquiva', o dano 0, o `semDano`, o selo, a reação e o "não gastou". O guarda deu os hashes de sempre, e nenhuma versão subiu. O detalhe está em `docs/design/kit-magnetico/PLANO.md` §14.
 3. A disputa resistida não tem jornada no navegador: a prova é o efeito que a tela desenha, no store. Dono: o Claude, na fila. Motivo: nenhuma persona do laboratório faz por clique a disputa ao usar com o d20 fixo (a Atração do Vagn contra a Âncora). A C2 cobre o selo, a Marca, o sair, o fim da vez e a zona.
 4. A (4b) lê o `data-estilo` da caixa depois do `medir`. Com a máquina carregada, a caixa pode já ter saído (caiu 1 vez em 4). Dono: o Claude, na fila. Conserto: ler o estilo dentro do `medir`, junto da espera do assentado. Motivo: jornada não se edita no fechamento.
 5. A causa da queda no menu inicial (C4) segue sem achado, e não caiu neste fechamento. Dono: o Claude, na fila.

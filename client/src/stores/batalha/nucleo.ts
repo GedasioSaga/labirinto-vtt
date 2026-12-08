@@ -7,7 +7,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
 import { combateVazio, CONTRAS_MAX, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type SoForaDaVez, type UltimaAcaoDoRastro } from '../../lib/batalha/combate'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
-import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro } from '../../lib/batalha/rastro'
+import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro, esquivouDeVerdade } from '../../lib/batalha/rastro'
 import type { AcumuladorDaFicha, Referencia } from '../../lib/batalha/requisitos/modelo'
 import type { FatosDoGolpe } from '../../lib/batalha/valeEm'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
@@ -983,7 +983,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
           noAcumulador(quem, { quando: 'acerta', ...comGolpe })
           // Kit magnético (E2): o "apanha" com "só em" sobe aqui, com o golpe que bateu (o laço do dano, sem golpe, só sobe as regras sem filtro).
           if (alvo.personagemId !== null && apanharam.has(alvo.personagemId) && golpe !== undefined) noAcumulador(alvo.personagemId, { quando: 'apanha', golpe, soComFiltro: true })
-        } else if (alvo.saida === 'esquiva' && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva', ...comGolpe })
+        } else if (esquivouDeVerdade(alvo) && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva', ...comGolpe })
         if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) noAcumulador(quem, { quando: 'derruba', ...comGolpe })
       }
       // Fase ED4: o "+N se acertar" da técnica, uma vez por golpe: no primeiro alvo que ele acerta (o de antes já resolvido não conta de novo).
@@ -1007,7 +1007,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
           // Kit magnético (E2): o gatilho leva os fatos do golpe (o "só em" do "Ao acertar" e do "Ao receber dano").
           const golpe = fatosNoAlvo(depois, alvo.personagemId)
           const comGolpe = golpe === undefined ? {} : { golpe }
-          if (alvo.saida === 'esquiva' && alvo.personagemId !== null) filaDosGatilhos.push({ momento: 'aoEsquivar', personagemId: alvo.personagemId, tokenId: alvo.tokenId, alvoTokenId: depois.atacanteTokenId, ...comGolpe, ...fora })
+          if (esquivouDeVerdade(alvo) && alvo.personagemId !== null) filaDosGatilhos.push({ momento: 'aoEsquivar', personagemId: alvo.personagemId, tokenId: alvo.tokenId, alvoTokenId: depois.atacanteTokenId, ...comGolpe, ...fora })
           if (acertouOAlvo(alvo) !== true) continue
           if (alvo.personagemId !== null && !quemBateu.has(alvo.personagemId)) quemBateu.set(alvo.personagemId, { tokenId: depois.atacanteTokenId, golpe, foraDaVez: depois.contraDe !== undefined })
           if (quem === null) continue

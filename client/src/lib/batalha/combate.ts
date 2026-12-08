@@ -789,6 +789,12 @@ export interface AlvoDoGolpe {
   semDano?: true
   /** Fase 5 (B16): passou no teste com "metade se passar": o dano já veio pela metade e o selo do golpe não pega. */
   passouNoTeste?: true
+  /**
+   * Resistir não é esquivar (decisão do dono, 07/12/2026): o alvo passou no teste da disputa ao usar ("não pegou: nada
+   * acontece"). A saída segue "esquiva" com `danoFinal` 0 e `semDano` (sem dano, sem selo, sem reação), mas o acumulador
+   * "Esquivar" e o gatilho "Ao esquivar de um golpe" não contam (`esquivouDeVerdade`).
+   */
+  resistiuNoUso?: true
   /** R6 (lote de 01/11): a forma ligada do alvo tirou este tanto por cento do dano (Resiliente: 20). S4: com a Determinação, o total das duas. */
   reducao?: number
   /** S4: quem tirou ("Resiliente", "Determinação", "Resiliente e Determinação"); ausente = a forma, como antes. */

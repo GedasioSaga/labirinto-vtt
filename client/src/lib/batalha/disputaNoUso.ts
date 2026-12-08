@@ -88,7 +88,8 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
       if (alvo.danoFinal !== undefined) comMetade.danoFinal = metade(alvo.danoFinal)
       return comMetade
     }
-    return { ...alvo, disputa: `${textoDoTeste}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true }
+    // Resistir não é esquivar (07/12/2026): a saída "esquiva" fecha o alvo sem dano nem selo, e a marca tira o "Esquivar" e o "Ao esquivar".
+    return { ...alvo, disputa: `${textoDoTeste}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true, resistiuNoUso: true }
   })
   const naoGastou = venceuEm.length === 0 && disputa.seQuemUsaPerde?.devolveOCusto === true
   const novo = { ...golpe, alvos: naoGastou ? alvos.map((alvo) => ({ ...alvo, disputa: `${alvo.disputa ?? ''} (não gastou SP nem uso)`.trim() })) : alvos }
