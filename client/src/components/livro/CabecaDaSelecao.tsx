@@ -1,5 +1,5 @@
 import { Fragment, useId, useRef, useState, type ReactElement } from 'react'
-import type { DoorState, Drawing, FloorPiece, Light, MapData, PinKind, Prop, Region, RegionPoint, Stair, TipoMobilia, Token, Wall } from '../../types/map'
+import type { Agua, DoorState, Drawing, FloorPiece, Light, MapData, PinKind, Prop, Region, RegionPoint, Stair, TipoMobilia, Token, Wall } from '../../types/map'
 import { compileFloor } from '../../lib/floorSdf'
 import { ROTULO_MOBILIA } from '../../lib/mobilia'
 import { propCorners } from '../../lib/objectTransform'
@@ -288,6 +288,30 @@ export function doorActions(
   ]
 }
 
+/** O botão de um clique na cabeça, ao lado do Apagar (a ação frequente de um tipo, fora do "Mais ações"). */
+export interface AcaoRapida {
+  rotulo: string
+  /** A frase do balão: o que o clique faz. */
+  detalhe: string
+  onClick: () => void
+}
+
+export const SUBIR_A_AGUA = 'Subir a água'
+export const BAIXAR_A_AGUA = 'Baixar a água'
+
+/**
+ * ÁGUA ALTA E BAIXA (pedido de 08/12/2026: "precisa ser algo que dê para
+ * mudar rápido"): a água selecionada troca de nível num clique, sem abrir o
+ * painel. `mudar` é o `mudarAgua` da store (um passo do Ctrl+Z).
+ */
+export function acaoDoNivelDaAgua(agua: Pick<Agua, 'id' | 'nivel' | 'barra'>, mudar: (id: string, mudanca: Pick<Agua, 'nivel'>) => void): AcaoRapida {
+  const alta = agua.nivel === 'alta'
+  const naAlta = agua.barra === true ? 'A água cobre a ponte e os degraus: o jogador não passa por cima.' : 'A água cobre a ponte e os degraus.'
+  return alta
+    ? { rotulo: BAIXAR_A_AGUA, detalhe: 'A ponte e os degraus aparecem e dá para passar.', onClick: () => mudar(agua.id, { nivel: undefined }) }
+    : { rotulo: SUBIR_A_AGUA, detalhe: naAlta, onClick: () => mudar(agua.id, { nivel: 'alta' }) }
+}
+
 /**
  * PAREDE LISA SELECIONADA (fatia 16a): "Virar porta" saiu do corpo da ficha
  * para o "Mais ações", como o "Virar parede sólida" da porta — muda a forma do
@@ -483,6 +507,8 @@ export interface CabecaDaSelecaoProps {
    * "aria-keyshortcuts", para a cabeça não prometer um atalho que não existe.
    */
   semAtalho?: boolean
+  /** A ação de um clique, ao lado do Apagar (o nível da água selecionada). Ausente = só Apagar e "Mais ações". */
+  acaoRapida?: AcaoRapida
 }
 
 /**
@@ -496,7 +522,7 @@ export interface CabecaDaSelecaoProps {
  * é a barra das ações (`toolbar`) descrita pelo nome: os botões ficam na
  * ordem do Tab, e as setas continuam sendo atalho do mapa.
  */
-export function CabecaDaSelecao({ identidade, token, porta, onde, rotuloApagar, onApagar, acoes, notaDasAcoes, semAtalho = false }: CabecaDaSelecaoProps) {
+export function CabecaDaSelecao({ identidade, token, porta, onde, rotuloApagar, onApagar, acoes, notaDasAcoes, semAtalho = false, acaoRapida }: CabecaDaSelecaoProps) {
   const [menuAberto, setMenuAberto] = useState(false)
   const gatilho = useRef<HTMLButtonElement | null>(null)
   const notaId = useId()
@@ -521,6 +547,15 @@ export function CabecaDaSelecao({ identidade, token, porta, onde, rotuloApagar, 
         rotuloDasAcoes="Ações da seleção"
         acoes={
           <>
+            {acaoRapida !== undefined && (
+              <Balao texto={acaoRapida.detalhe}>
+                {(propsDoBalao) => (
+                  <Botao tamanho="p" {...propsDoBalao} onClick={acaoRapida.onClick}>
+                    {acaoRapida.rotulo}
+                  </Botao>
+                )}
+              </Balao>
+            )}
             <Balao texto={rotuloApagar} atalho={semAtalho ? undefined : 'Del'}>
               {(propsDoBalao) => (
                 <Botao soIcone aria-label={rotuloApagar} aria-keyshortcuts={semAtalho ? undefined : TECLA_DE_APAGAR} {...propsDoBalao} onClick={onApagar}>

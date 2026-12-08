@@ -16,6 +16,7 @@ import {
   EXCLUIR_ZONA,
   deleteLabelFor,
   TIRAR_PORTA,
+  acaoDoNivelDaAgua,
   doorActions,
   endireitarAction,
   floorActions,
@@ -540,6 +541,13 @@ export function PropertiesPanel({
   const ondeDaPorta = useOndeDaPorta(doorSelected ? selectedWall.id : null)
   // A sala do pino aberto, depois do tipo na cabeça ("Ponto de interesse · Cais do Porto").
   const ondeDoPino = useOndeDoPino(pinoAberto === null ? null : pinoAberto.pinId)
+  // ÁGUA ALTA E BAIXA (08/12/2026): a água selecionada sozinha troca de nível num clique, na cabeça.
+  const aguaSelecionada = useMapStore((state) => {
+    const unica = state.selection.length === 1 ? state.selection[0] : undefined
+    return unica === undefined || unica.kind !== 'agua' ? null : ((state.map.aguas ?? []).find((a) => a.id === unica.id) ?? null)
+  })
+  const mudarAgua = useMapStore((state) => state.mudarAgua)
+  const acaoDoNivel = aguaSelecionada === null ? undefined : acaoDoNivelDaAgua(aguaSelecionada, mudarAgua)
   const acoesDaSelecao = [
     ...(portaSelecionada === null ? [] : doorActions(portaSelecionada, wallDoor)),
     // "Virar porta" da parede lisa (fatia 16a): saiu do corpo da ficha, como o "Virar parede sólida" da porta.
@@ -726,6 +734,7 @@ export function PropertiesPanel({
             onApagar={selection.onRemoveSelected}
             acoes={acoesDaSelecao}
             notaDasAcoes={pisos === undefined ? null : LEVAR_AO_PISO_HINT}
+            acaoRapida={acaoDoNivel}
           />
         )}
         {/* "Essa parede está alinhada?" (17/11/2026): o selo "reta ✓" / "torta 3°" da parede

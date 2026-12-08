@@ -294,6 +294,77 @@ function MexerNaForma({ agua }: { agua: Agua }) {
   )
 }
 
+/** Um "A | B" do painel: dois botões de rádio; o primeiro é o padrão (ausente no arquivo). */
+function DuasOpcoes<T extends string>({ id, rotulo, opcoes, valor, onChange }: { id: string; rotulo: string; opcoes: readonly { id: T; nome: string }[]; valor: T; onChange: (v: T) => void }) {
+  return (
+    <>
+      <span className="lb-label" id={id}>
+        {rotulo}
+      </span>
+      <div className="lb-seg" role="radiogroup" aria-labelledby={id}>
+        {opcoes.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} className="lb-seg__option" onClick={() => onChange(o.id)}>
+            {o.nome}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+const NIVEIS = [
+  { id: 'baixa', nome: 'Baixa' },
+  { id: 'alta', nome: 'Alta' },
+] as const
+const BEIRAS = [
+  { id: 'natural', nome: 'Natural' },
+  { id: 'pedra', nome: 'Pedra' },
+] as const
+
+/** A frase do nível: o que a Alta e a Baixa fazem com a ponte, e o aviso da água que não barra. */
+function dicaDoNivel(agua: Pick<Agua, 'nivel' | 'barra'>): string {
+  if (agua.nivel !== 'alta') return 'A ponte e os degraus aparecem e dá para passar.'
+  return agua.barra === true
+    ? 'A água cobre a ponte e os degraus: o jogador não passa por cima.'
+    : 'Sem "Barra a passagem", a Alta só cobre a ponte no desenho: a ficha entra na água como sempre.'
+}
+
+/**
+ * NÍVEL, MARGEM E PARADA (pedido de 08/12/2026): Baixa | Alta em toda água; a
+ * margem do canal só no rio; "Parada" só no lago. Cada clique é um passo do
+ * Ctrl+Z. O desenho da água coberta, do canal de pedra e da água parada vem
+ * depois (`docs/design/agua-niveis/PLANO.md` §5-7).
+ */
+function OpcoesDoNivel({ agua }: { agua: Agua }) {
+  const mudarAgua = useMapStore((s) => s.mudarAgua)
+  return (
+    <>
+      <div className="lb-field">
+        <DuasOpcoes
+          id="lb-agua-escolhida-nivel"
+          rotulo="Nível"
+          opcoes={NIVEIS}
+          valor={agua.nivel === 'alta' ? 'alta' : 'baixa'}
+          onChange={(v) => mudarAgua(agua.id, { nivel: v === 'alta' ? 'alta' : undefined })}
+        />
+        <p className="lb-field__hint">{dicaDoNivel(agua)}</p>
+      </div>
+      {agua.tipo === 'rio' && (
+        <div className="lb-field">
+          <DuasOpcoes
+            id="lb-agua-escolhida-beira"
+            rotulo="Margem"
+            opcoes={BEIRAS}
+            valor={agua.beira === 'pedra' ? 'pedra' : 'natural'}
+            onChange={(v) => mudarAgua(agua.id, { beira: v === 'pedra' ? 'pedra' : undefined })}
+          />
+        </div>
+      )}
+      {agua.tipo === 'lago' && <Toggle label="Parada" checked={agua.parada === true} onChange={(liga) => mudarAgua(agua.id, { parada: liga ? true : undefined })} />}
+    </>
+  )
+}
+
 /** A água escolhida no mapa. */
 function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) {
   const mudarAgua = useMapStore((s) => s.mudarAgua)
@@ -352,6 +423,7 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
       <p className="lb-field__hint">
         {agua.barra === true ? 'A ficha do jogador não entra; a visão passa por cima.' : lava ? 'Desligada, a ficha entra na lava.' : 'Desligada, a ficha entra na água.'}
       </p>
+      <OpcoesDoNivel agua={agua} />
       <Medidas
         prefixo="lb-agua-escolhida"
         tipo={agua.tipo}
