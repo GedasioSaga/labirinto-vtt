@@ -40,6 +40,7 @@ import {
   type AppliedItems,
   type AppliedMove,
   type AppliedDoor,
+  type AppliedNivelDaAgua,
   type AppliedPiso,
   type AppliedVehicle,
   type AppliedTokenEdit,
@@ -265,6 +266,8 @@ export interface HostBridgeDeps {
   applyCaravanMoves?: (moves: readonly AppliedMove[]) => void
   /** Porta que o jogador abriu/fechou, já validada pela sessão (visível, destrancada, token perto). `sceneId` como em `applyMove`. */
   applyDoor: (wallId: string, open: boolean, sceneId?: string) => void
+  /** ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível novo, já validado pela sessão. Ausente = a alavanca não mexe na água. */
+  applyNivelDaAgua?: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string) => void
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este
@@ -3690,6 +3693,18 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     broadcastNow()
   }
 
+  /**
+   * ALAVANCA LIGADA A UMA ÁGUA: o mestre vê pela store e os jogadores pelo
+   * snapshot imediato, como a porta; o aviso diz quem puxou e o que a água fez.
+   */
+  const applyNivelDaAguaAndBroadcast = (agua: AppliedNivelDaAgua) => {
+    if (agua.sceneId === undefined) deps.applyNivelDaAgua?.(agua.aguaId, agua.nivel)
+    else deps.applyNivelDaAgua?.(agua.aguaId, agua.nivel, agua.sceneId)
+    broadcastNow()
+    const where = agua.sceneName === undefined ? '' : ` em ${agua.sceneName}`
+    toastSink.push('info', `${agua.playerName} puxou a alavanca: a água ${agua.nivel === 'alta' ? 'subiu' : 'baixou'}${where}`)
+  }
+
   /** "Visto" ou "Responder": a linha sai e a resposta vai só a quem chamou. */
   const answerCall = (callId: string, answer: (s: HostSession) => HostResult) => {
     const toastId = callToasts.get(callId)
@@ -4586,6 +4601,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // Com o ferrolho, é o da tranca: "passou o ferrolho" já diz que fechou.
       if (result.applyDoor.unlock !== true && result.trancaAviso === undefined) announceDoor(result.applyDoor)
     }
+    if (result.applyNivelDaAgua !== undefined) applyNivelDaAguaAndBroadcast(result.applyNivelDaAgua)
     if (result.trancaAviso !== undefined) {
       announceTranca(result.trancaAviso)
       // Ferrolho sem porta a mexer, ou barra de pino: só a sessão mudou, e a

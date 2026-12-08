@@ -388,7 +388,8 @@ export const BLOCOS: readonly Bloco[] = [
   {
     tela: 'mestre', titulo: 'Ficha da alavanca', estado: 'alavanca selecionada', escopo: 'esquerda', preparo: sel('pin', 'pin-a'),
     vai: 'Página Ficha do pino (alavanca com "Acionar agora") (feito)', fatia: '12',
-    linhas: todos([['combobox', 'Abre a porta'], b('Apagar alavanca')]),
+    // 08/12/2026: a lista virou "Liga a" (portas e depois águas).
+    linhas: todos([['combobox', 'Liga a'], b('Apagar alavanca')]),
   },
   {
     tela: 'mestre', titulo: 'Ficha da porta', estado: 'porta selecionada no mapa', escopo: 'esquerda', preparo: sel('wall', 'd1'),

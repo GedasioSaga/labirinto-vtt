@@ -169,7 +169,7 @@ import {
 } from '../lib/pointActions'
 import { tokenSizeInSquares } from '../lib/tokenSize'
 import { tamanhoPadraoDaCena } from '../lib/tamanhoAoEntrar'
-import { linkedDoorOf } from '../lib/lever'
+import { aguaLigadaDe, linkedDoorOf, nivelAoPuxar } from '../lib/lever'
 import { carriedBy, carrierIdOf } from '../lib/carry'
 import { congeladaPresaA, estaCongelada, podeAcompanhar, semAsCongeladas } from '../lib/congelar'
 import { abrivelParaJogador, jogoDoObjetoFechado } from '../lib/conteudoDoObjeto'
@@ -535,6 +535,21 @@ export interface AppliedDoor {
   playerName: string
   /** O mestre disse "Destrancar e abrir" ao pedido da porta trancada: tira o cadeado antes de abrir. */
   unlock?: true
+}
+
+/**
+ * ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível novo da água que o jogador
+ * trocou ao puxar. O integrador aplica no mapa do mestre (fora do Ctrl+Z dele)
+ * e mostra quem puxou; o jogador vê a água pelo recorte, como a porta.
+ */
+export interface AppliedNivelDaAgua {
+  aguaId: string
+  nivel: 'alta' | 'baixa'
+  sceneId?: string
+  /** Nome da cena de FUNDO (junto com `sceneId`), para o aviso dizer onde. */
+  sceneName?: string
+  playerId: string
+  playerName: string
 }
 
 /**
@@ -1383,6 +1398,8 @@ export interface HostResult {
   call?: MasterCall
   applyMove?: AppliedMove
   applyDoor?: AppliedDoor
+  /** A alavanca ligada a uma água: o integrador troca o nível dela e faz o broadcast. */
+  applyNivelDaAgua?: AppliedNivelDaAgua
   /** Espiar aceito: o integrador avisa o mestre e reenvia o snapshot agora e no fim do prazo. */
   peek?: HostPeek
   applyTokenEdit?: AppliedTokenEdit
@@ -6751,6 +6768,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta da tela.
     if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return reject('far')
+    // A água ligada (08/12/2026): troca o nível, sem precisar estar à vista (a válvula mexe na água de outra sala).
+    const agua = aguaLigadaDe(map, pin)
+    if (agua !== null) {
+      return {
+        outbound: [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }],
+        applyNivelDaAgua: { aguaId: agua.id, nivel: nivelAoPuxar(agua), ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName: record.name },
+      }
+    }
     const door = linkedDoorOf(map, pin)
     if (door === null || door.door.locked) return reject('stuck')
 

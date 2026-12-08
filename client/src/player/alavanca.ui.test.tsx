@@ -8,7 +8,7 @@ import { PlayerPinCard } from './PlayerPinCard'
 
 /**
  * ALAVANCA nas telas: o cartão do jogador oferece "Puxar a alavanca"; o painel
- * do mestre liga a alavanca a uma porta ("Abre a porta") e deixa acionar dali.
+ * do mestre liga a alavanca a uma porta ("Liga a", que desde 08/12/2026 lista também as águas) e deixa acionar dali.
  */
 
 const ALAVANCA: Pin = { ...buildPin('alav', { x: 100, y: 100 }, 'alavanca'), description: 'Uma alavanca enferrujada.' }
@@ -78,7 +78,7 @@ describe('telas da alavanca', () => {
     expect(botoes().map((b) => b.textContent)).not.toContain('Puxar a alavanca')
   })
 
-  it('painel: "Abre a porta" lista as portas e liga a escolhida; "Nenhuma" desliga', () => {
+  it('painel: "Liga a" lista as portas e liga a escolhida; "Nenhuma" desliga', () => {
     const onChange = vi.fn()
     const opcoes = [
       { id: 'p1', label: 'Porta 1 · Cripta' },
@@ -87,7 +87,7 @@ describe('telas da alavanca', () => {
     act(() => root.render(<FichaDoPino {...painel({ value: null, options: opcoes, onChange, onPull: vi.fn(), pullBlocked: null })} />))
     expect(container.querySelector('h2')?.textContent).toBe('Alavanca')
     const select = lista()
-    expect(container.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Abre a porta')
+    expect(container.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Liga a')
     expect([...select.options].map((o) => o.textContent)).toEqual(['Nenhuma', 'Porta 1 · Cripta', 'Porta 2'])
     act(() => {
       select.value = 'p2'
@@ -125,7 +125,7 @@ describe('telas da alavanca', () => {
   it('painel: mapa sem porta desliga a lista e ensina o que fazer', () => {
     act(() => root.render(<FichaDoPino {...painel({ value: null, options: [], onChange: vi.fn(), onPull: vi.fn(), pullBlocked: null })} />))
     expect(lista().disabled).toBe(true)
-    expect(container.textContent).toContain('Ponha uma porta no mapa para ligar a alavanca.')
+    expect(container.textContent).toContain('Ponha uma porta ou uma água no mapa para ligar a alavanca.')
     expect(botoes().map((b) => b.textContent)).not.toContain('Acionar agora')
   })
 

@@ -1,4 +1,5 @@
-import type { DoorState, MapData, Pin, Wall } from '../types/map'
+import type { Agua, DoorState, MapData, Pin, Wall } from '../types/map'
+import { nomeDaAgua } from './agua/dados'
 
 /**
  * ALAVANCA — regras puras, compartilhadas pelo host (validar o "Puxar" do
@@ -30,12 +31,39 @@ export function linkedDoorOf(map: Pick<MapData, 'walls'>, pin: Pin): DoorWall | 
 }
 
 /**
+ * ALAVANCA LIGADA A UMA ÁGUA (pedido de 08/12/2026, "vou envolver isso com
+ * algumas válvulas"): a água cujo nível a alavanca troca. `null` = pino de
+ * outro tipo, solto, ligado a uma porta ou a uma água apagada.
+ */
+export function aguaLigadaDe(map: Pick<MapData, 'aguas'>, pin: Pin): Agua | null {
+  if (pin.kind !== 'alavanca' || pin.aguaLigada === undefined) return null
+  return (map.aguas ?? []).find((a) => a.id === pin.aguaLigada) ?? null
+}
+
+/** O nível que a água ganha ao puxar: a Alta baixa, a Baixa sobe. */
+export function nivelAoPuxar(agua: Pick<Agua, 'nivel'>): 'alta' | 'baixa' {
+  return agua.nivel === 'alta' ? 'baixa' : 'alta'
+}
+
+/** O mapa com a água `aguaId` no nível pedido (a Baixa é o campo ausente). Água que não existe = o mesmo mapa. */
+export function comNivelDaAgua(map: MapData, aguaId: string, nivel: 'alta' | 'baixa'): MapData {
+  const agua = (map.aguas ?? []).find((a) => a.id === aguaId)
+  if (agua === undefined || (agua.nivel === 'alta') === (nivel === 'alta')) return map
+  const { nivel: _antes, ...semNivel } = agua
+  const nova: Agua = nivel === 'alta' ? { ...semNivel, nivel: 'alta' } : semNivel
+  return { ...map, aguas: (map.aguas ?? []).map((a) => (a.id === aguaId ? nova : a)) }
+}
+
+/**
  * O mestre aciona a alavanca `pinId` pelo painel: a porta ligada troca de
- * aberta para fechada (ou o contrário). Porta trancada, alavanca solta ou pino
- * inexistente devolvem o MESMO mapa — nada muda, nada vai para o desfazer.
+ * aberta para fechada (ou o contrário), e a água ligada troca de nível. Porta
+ * trancada, alavanca solta ou pino inexistente devolvem o MESMO mapa — nada
+ * muda, nada vai para o desfazer.
  */
 export function pullLever(map: MapData, pinId: string): MapData {
   const pin = map.pins.find((p) => p.id === pinId)
+  const agua = pin === undefined ? null : aguaLigadaDe(map, pin)
+  if (agua !== null) return comNivelDaAgua(map, agua.id, nivelAoPuxar(agua))
   // Só a alavanca se puxa: a porta do minigame abre pela dança, nunca pelo "Acionar".
   const wall = pin === undefined || pin.kind !== 'alavanca' ? null : linkedDoorOf(map, pin)
   if (wall === null || wall.door.locked) return map
@@ -80,4 +108,29 @@ export function leverDoorOptions(map: Pick<MapData, 'walls' | 'regions'>): Lever
     const room = wall.regionId === undefined ? undefined : roomNames.get(wall.regionId)
     return { id: wall.id, label: room === undefined ? base : `${base} · ${room}` }
   })
+}
+
+/**
+ * O valor da lista "Liga a" de uma água: as portas usam o próprio id, as águas
+ * ganham este prefixo (a lista é uma só, portas e depois águas).
+ */
+export const PREFIXO_DA_AGUA_NA_ALAVANCA = 'agua:'
+
+/** As águas do mapa, na ordem dele, como a lista "Liga a" as mostra depois das portas ("Lago 1", "Rio Grande"). */
+export function leverWaterOptions(map: Pick<MapData, 'aguas'>): LeverDoorOption[] {
+  const aguas = map.aguas ?? []
+  return aguas.map((agua) => ({ id: `${PREFIXO_DA_AGUA_NA_ALAVANCA}${agua.id}`, label: nomeDaAgua(agua, aguas) }))
+}
+
+/** O valor da lista "Liga a" para o pino: a porta, a água (com o prefixo) ou `null` (solta). */
+export function ligacaoDaAlavanca(pin: Pick<Pin, 'portaLigada' | 'aguaLigada'>): string | null {
+  if (pin.portaLigada !== undefined) return pin.portaLigada
+  return pin.aguaLigada === undefined ? null : `${PREFIXO_DA_AGUA_NA_ALAVANCA}${pin.aguaLigada}`
+}
+
+/** A escolha da lista "Liga a" vira o pino: ligar a uma porta solta a água, e o contrário; `null` solta as duas. */
+export function ligarAlavanca(valor: string | null): Pick<Pin, 'portaLigada' | 'aguaLigada'> {
+  if (valor === null || valor === '') return { portaLigada: undefined, aguaLigada: undefined }
+  if (valor.startsWith(PREFIXO_DA_AGUA_NA_ALAVANCA)) return { portaLigada: undefined, aguaLigada: valor.slice(PREFIXO_DA_AGUA_NA_ALAVANCA.length) }
+  return { portaLigada: valor, aguaLigada: undefined }
 }

@@ -84,8 +84,11 @@ export interface PinControlsProps {
    * `null`. `null` no prop = sem pino aberto, ou pino de outro tipo.
    */
   lever?: {
+    /** A porta (o id dela) ou a água (`agua:` + o id, `ligacaoDaAlavanca`); `null` = solta. */
     value: string | null
     options: readonly LeverDoorOption[]
+    /** As águas do mapa, depois das portas (`leverWaterOptions`). Ausente = só portas. */
+    aguas?: readonly LeverDoorOption[]
     onChange: (wallId: string | null) => void
     onPull: () => void
     pullBlocked: string | null
@@ -155,39 +158,53 @@ const PRESO_ID = 'lb-pin-attach'
 const PORTA_ID = 'lb-pin-lever-door'
 
 /**
- * "Abre a porta": a lista nativa das portas desta cena, no molde de "Preso à
- * ficha". Porta apagada depois de ligada não vira opção fantasma: a lista
- * mostra "Nenhuma", que é o que a alavanca faz — nada.
+ * "Liga a": a lista nativa das portas desta cena e, depois delas, das águas
+ * (pedido de 08/12/2026), no molde de "Preso à ficha". Uma alavanca move uma
+ * coisa só: escolher a água solta a porta, e o contrário. Porta ou água
+ * apagada depois de ligada não vira opção fantasma: a lista mostra "Nenhuma",
+ * que é o que a alavanca faz — nada.
  */
-export function PinLeverControls({ value, options, onChange, onPull, pullBlocked }: NonNullable<PinControlsProps['lever']>) {
-  const atual = value !== null && options.some((o) => o.id === value) ? value : ''
-  const semPorta = options.length === 0
+export function PinLeverControls({ value, options, aguas = [], onChange, onPull, pullBlocked }: NonNullable<PinControlsProps['lever']>) {
+  const atual = value !== null && (options.some((o) => o.id === value) || aguas.some((o) => o.id === value)) ? value : ''
+  const semNada = options.length === 0 && aguas.length === 0
+  const ligadaAAgua = aguas.some((o) => o.id === atual)
   const efeito = `${PORTA_ID}-efeito`
+  const opcao = (option: LeverDoorOption) => (
+    <option key={option.id} value={option.id}>
+      {option.label}
+    </option>
+  )
   return (
-    // A lista do grimório (o `sel` do protótipo), com o rótulo e o id de antes.
+    // A lista do grimório (o `sel` do protótipo), com o id de antes.
     <div className="gr-campo">
       <label className="gr-campo__rot" htmlFor={PORTA_ID}>
-        Abre a porta
+        Liga a
       </label>
       <select
         id={PORTA_ID}
         className="gr-entrada"
         value={atual}
-        disabled={semPorta}
+        disabled={semNada}
         aria-describedby={efeito}
         onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}
       >
         <option value="">Nenhuma</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
+        {/* Sem água no mapa, a lista é a de sempre (só as portas, sem grupo). */}
+        {aguas.length === 0 ? (
+          options.map(opcao)
+        ) : (
+          <>
+            {options.length > 0 && <optgroup label="Portas">{options.map(opcao)}</optgroup>}
+            <optgroup label="Águas">{aguas.map(opcao)}</optgroup>
+          </>
+        )}
       </select>
       <span id={efeito} className="lb-label">
-        {semPorta
-          ? 'Ponha uma porta no mapa para ligar a alavanca.'
-          : 'Puxar a alavanca abre ou fecha esta porta, mesmo em outra sala.'}
+        {semNada
+          ? 'Ponha uma porta ou uma água no mapa para ligar a alavanca.'
+          : ligadaAAgua
+            ? 'Puxar a alavanca sobe ou baixa esta água, mesmo em outra sala.'
+            : 'Puxar a alavanca abre ou fecha esta porta, mesmo em outra sala.'}
       </span>
       {atual !== '' && (
         <>

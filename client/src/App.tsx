@@ -323,7 +323,7 @@ import type { TiroAoVivo } from './net/tiroNoHost'
 import { passItemOf, passTokenOptions, withPassItem, withPassToken } from './lib/pinPass'
 import { isArrivalOnly, setExitPassage } from './lib/pinTravel'
 import { pinAttachOptions } from './lib/pinAttach'
-import { leverDoorOptions, linkedDoorOf } from './lib/lever'
+import { leverDoorOptions, leverWaterOptions, ligacaoDaAlavanca, ligarAlavanca, linkedDoorOf } from './lib/lever'
 import { lockDoorOptions } from './lib/pinLock'
 import { pinColecaoPanel } from './components/pinColecaoPanel'
 import { vehicleSeatOptions } from './lib/vehicle'
@@ -3162,9 +3162,11 @@ function App() {
   const leverPanel = (pin: Pin) => {
     const door = linkedDoorOf(map, pin)
     return {
-      value: pin.portaLigada ?? null,
+      // "Liga a" (08/12/2026): a porta ou a água; escolher uma solta a outra (`ligarAlavanca`).
+      value: ligacaoDaAlavanca(pin),
       options: leverDoorOptions(map),
-      onChange: (wallId: string | null) => useMapStore.getState().updatePin(pin.id, { portaLigada: wallId ?? undefined }),
+      aguas: leverWaterOptions(map),
+      onChange: (valor: string | null) => useMapStore.getState().updatePin(pin.id, ligarAlavanca(valor)),
       onPull: () => useMapStore.getState().pullLever(pin.id),
       pullBlocked: door !== null && door.door.locked ? 'A porta ligada está trancada: a alavanca não a move.' : null,
     }
