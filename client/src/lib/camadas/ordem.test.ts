@@ -50,6 +50,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['nuvensContainer', ['terreno']],
   ['textLabelsContainer', ['anotacoes']],
   ['propsContainer', ['objetos', 'decoracao']],
+  ['aguaSobreAsPontes', []],
   ['roomNamesContainer', ['salas']],
   ['lightsContainer', ['iluminacao']],
   ['watchConesGraphics', []],
@@ -113,6 +114,7 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['props', ['objetos', 'decoracao']],
   ['chamasCamada', ['objetos', 'decoracao']],
   ['propImages', ['objetos', 'decoracao']],
+  ['aguaSobreAsPontes', []],
   ['stairs', ['escadas']],
   ['walls', ['paredes', 'portas']],
   ['doorHints', ['portas']],
@@ -286,7 +288,8 @@ describe('ordemDeRender', () => {
       ['pinsContainer', ['livre_1fbcd429']],
       ['propsContainer', ['decoracao']],
       ['wallsGraphics', ['livre_1cbccf70']],
-      ['roomNamesContainer', ['salas']],
+      // A água por cima das pontes (08/12/2026): faixa fixa logo acima dos móveis, fica onde está.
+      ['aguaSobreAsPontes', []],
     ])
   })
 
@@ -320,7 +323,7 @@ describe('ordemDeRender', () => {
       ['propsContainer', ['objetos', 'decoracao']],
       ['pinsContainer', ['objetos']],
       ['wallsGraphics', ['decoracao']],
-      ['roomNamesContainer', ['salas']],
+      ['aguaSobreAsPontes', []],
     ])
   })
 

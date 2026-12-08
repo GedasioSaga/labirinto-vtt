@@ -102,6 +102,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('nuvensContainer', [], ['terreno']),
   faixa('textLabelsContainer', ['desenho'], ['anotacoes']),
   faixa('propsContainer', ['objeto'], ['objetos', 'decoracao']),
+  // A ÁGUA POR CIMA DAS PONTES (08/12/2026, `pixi/aguaDoMapa.ts`): na Alta a laje e os degraus para o canal somem
+  // debaixo da água; logo acima dos objetos. Fixa (é a água, não um objeto); vazia fora da Alta.
+  faixa('aguaSobreAsPontes', [], FIXA),
   // NOME DA SALA POR CIMA DOS MÓVEIS (24/11/2026), como no jogador (`roomNames` depois de `props`).
   // Abaixo dos móveis ele sumia no editor desde que os móveis viraram imagem opaca (MT12, 27/10):
   // a mesa ou o tapete no meio da sala, onde a etiqueta mora, tapava o nome inteiro.
@@ -183,6 +186,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('props', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('chamasCamada', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('propImages', ['objeto'], ['objetos', 'decoracao'], SOB),
+  // A ÁGUA POR CIMA DAS PONTES (08/12/2026): logo acima da imagem dos objetos, como no editor.
+  faixa('aguaSobreAsPontes', [], FIXA, SOB),
   faixa('stairs', ['escada'], ['escadas'], SOB),
   faixa('walls', ['parede'], ['paredes', 'portas'], SOB),
   faixa('doorHints', ['parede'], ['portas'], SOB),

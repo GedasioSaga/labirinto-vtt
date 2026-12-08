@@ -113,6 +113,7 @@ import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
 import { criarAguaDoMapa } from './aguaDoMapa'
+import { criarCachoeiraDoMapa } from './cachoeiraDoMapa'
 import { entornoDaAgua, type EntornoDaAgua } from '../lib/agua/entorno'
 import { criarGestoDaNeblina, criarNeblinaDoEditor, raioDoPincelDeNeblina } from './neblinaNoEditor'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
@@ -1357,6 +1358,20 @@ function PixiCanvasDoContexto({
         },
       })
       pisosNaVista.push(aguaDoMapa)
+      // CACHOEIRA (08/12/2026, `cachoeiraDoMapa.ts`): onde a água encosta no abismo, ela cai pela beira; logo acima do abismo.
+      const cachoeiraDoMapa = criarCachoeiraDoMapa({
+        renderer: app.renderer,
+        ticker: app.ticker,
+        pedir: () => desenho.pedir(),
+        reducedMotion: prefersReducedMotion,
+        jogador: false,
+        aoMudar: (estado) => {
+          el.dataset.cachoeiras = String(estado.cortinas)
+          el.dataset.cachoeiraAnimando = String(estado.animando)
+        },
+      })
+      relevoContainer.addChildAt(cachoeiraDoMapa.camada, relevoContainer.getChildIndex(desenhoDoAbismo.camada) + 1)
+      pisosNaVista.push(cachoeiraDoMapa)
       // FOGOS (objeto Fogo, `fogosDoMapa.ts`): as chamas por cima dos telhados, só as da vista animam.
       const fogos = createFogosDoMapa({
         movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
@@ -1648,6 +1663,8 @@ function PixiCanvasDoContexto({
         roomNamesContainer,
         textLabelsContainer,
         propsContainer,
+        // A ÁGUA POR CIMA DAS PONTES (08/12/2026, `aguaDoMapa.ts`): na Alta, a laje e os degraus somem debaixo d'água.
+        aguaSobreAsPontes: aguaDoMapa.camadaSobreAsPontes,
         lightsContainer,
         watchConesGraphics,
         patrolRoutesGraphics,
@@ -3399,6 +3416,10 @@ function PixiCanvasDoContexto({
           aguasLidas = { aguas: aguasDoPiso, cena: map.id, piso: pisoAtivo, grid: map.grid, entorno: entornoDasAguas }
           aguaDoMapa.atualizar({ cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso ?? [], grid: map.grid, entorno: entornoDasAguas })
         }
+        // As pontes que a água cobre na Alta (com a camada Objetos à vista do mestre; a mesma lista não refaz nada).
+        aguaDoMapa.setPontes(aguasDoPiso !== undefined && contextoDeCamadas(map).mestreVe('objetos') ? doPisoDaAgua.props : undefined)
+        // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
+        cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
         aguaDoMapa.setPeriodo(periodoDaNeblina)
         // O10: a neblina muda por número de shader (cor do período, densidade), que o Pixi não vê: pede o quadro.
         if (map !== neblinaLida.map || pisoAtivo !== neblinaLida.piso || periodoDaNeblina !== neblinaLida.periodo) {
@@ -3779,6 +3800,8 @@ function PixiCanvasDoContexto({
           chaoMolhadoContainer,
           // E a ÁGUA animada: a do mestre tem a água secreta, e a imagem dos jogadores não pode levá-la.
           aguaDoMapa.camada,
+          aguaDoMapa.camadaSobreAsPontes,
+          cachoeiraDoMapa.camada,
           // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
           particulasDoMapa.camada,
           // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
@@ -10540,6 +10563,7 @@ function PixiCanvasDoContexto({
         caminhos.destruir()
         terreno.destruir()
         aguaDoMapa.destruir()
+        cachoeiraDoMapa.destruir()
         texturas.destruir()
         // Os desenhos e as sombras dos carimbos também.
         carimbos.destruir()

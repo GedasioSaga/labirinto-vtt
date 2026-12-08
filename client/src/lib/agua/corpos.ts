@@ -1,8 +1,8 @@
 import type { Agua } from '../../types/map'
-import { ajustesDaAgua, larguraDoRio } from './dados'
+import { ajustesDaAgua, corProntaDaAgua, larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 import { formaDaLisa, formasNaCaixa, lisasDaAgua, margemDaBeira, salasDeFundo, semAreiaDaBeira, type EntornoDaAgua, type FormaDoEntorno, type PecaLisa } from './entorno'
-import { CASA_U, buracoDoCampo, caixaDoCorpo, campoDoCorpo, comporCampo, porOBuraco, texelParaCaber, unirCaixas, uPorPx, type CaixaEmTexels, type CampoComposto, type CorpoDoCampo, type FormaDoBuraco } from './campo'
+import { CASA_U, VAGAS_DO_CAMPO, buracoDoCampo, caixaDoCorpo, campoDoCorpo, comporCampo, porOBuraco, texelParaCaber, unirCaixas, uPorPx, type CaixaEmTexels, type CampoComposto, type CorpoDoCampo, type FormaDoBuraco } from './campo'
 
 /**
  * ÁGUA: cada `Agua` do mapa (ou do recorte do jogador) vira o corpo do campo
@@ -17,11 +17,37 @@ function rgbDe(hex: string): [number, number, number] {
 
 const escalar = (xy: readonly number[], k: number): number[] => xy.map((v) => v * k)
 
+/**
+ * A água de esgoto (a cor pronta de 08/12/2026): a sujeira boia nela e a espuma sai encardida. O jogador não recebe
+ * a `corPronta` (`aguaParaJogador`), então a cor da pronta também vale: ele vê a mesma água que o mestre.
+ */
+export function ehAguaDeEsgoto(agua: Pick<Agua, 'cor' | 'corPronta' | 'liquido'>): boolean {
+  if (agua.liquido === 'lava') return false
+  return agua.corPronta === 'esgoto' || agua.cor.toLowerCase() === corProntaDaAgua('esgoto').toLowerCase()
+}
+
 /** Posição ao longo da polilinha, a partir de `s0`. */
 function aoLongo(xy: readonly number[], s0: number): number[] {
   const s = [s0]
   for (let i = 2; i + 1 < xy.length; i += 2) s.push(s[s.length - 1] + Math.hypot(xy[i] - xy[i - 2], xy[i + 1] - xy[i - 1]))
   return s
+}
+
+/**
+ * ANEL no jogador: o comprimento da volta (u). Ele não recebe a forma, só os trechos que conhece. Conhecendo a
+ * emenda, um trecho começa em 0 e outro acaba no mesmo ponto: o fim deste é a volta exata. Sem a emenda à vista,
+ * a volta não aparece em lugar nenhum e o maior fim conhecido basta (a correnteza segue contínua no que ele vê).
+ */
+function voltaDoRecorte(trechos: readonly { xy: number[]; s: number[] }[]): number {
+  let maior = 0
+  for (const t of trechos) maior = Math.max(maior, t.s[t.s.length - 1])
+  const inicio = trechos.find((t) => t.s[0] <= 1e-3)
+  if (inicio === undefined) return maior
+  for (const t of trechos) {
+    const n = t.xy.length
+    if (t !== inicio && Math.hypot(t.xy[n - 2] - inicio.xy[0], t.xy[n - 1] - inicio.xy[1]) < 0.5) return t.s[t.s.length - 1]
+  }
+  return maior
 }
 
 /** O retângulo do mapa em u, ou nada (mapa sem tamanho, ou sem entorno). */
@@ -58,19 +84,27 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
     espuma: ajustes.espuma,
     ...(agua.liquido === 'lava' ? { lava: 1 } : {}),
     ...(limite === undefined ? {} : { limite }),
+    // NÍVEL, CANAL, PARADA E ESGOTO (08/12/2026): só desenho; a lava não tem nenhum deles.
+    ...(agua.liquido !== 'lava' && agua.tipo === 'lago' && agua.parada === true ? { parada: 1 } : {}),
+    ...(agua.liquido !== 'lava' && agua.tipo === 'rio' && agua.beira === 'pedra' ? { pedra: 1 } : {}),
+    ...(ehAguaDeEsgoto(agua) ? { esgoto: 1 } : {}),
   }
   const recorte = agua.recorte
   if (agua.tipo === 'rio') {
     const meia = (larguraDoRio(agua) * CASA_U) / 2
+    const anel = agua.anel === true && agua.liquido !== 'lava'
     if (recorte !== undefined) {
       const trechos = (recorte.trechos ?? []).filter((t) => t.pontos.length >= 4).map((t) => {
         const xy = escalar(t.pontos, k)
         return { xy, s: aoLongo(xy, t.s0 * k) }
       })
-      return trechos.length === 0 ? null : { ...base, meia, trechos }
+      if (trechos.length === 0) return null
+      return { ...base, meia, trechos, ...(anel ? { anel: voltaDoRecorte(trechos) } : {}) }
     }
     const xy = escalar(curvaGuardada(agua, grid), k)
-    return xy.length < 4 ? null : { ...base, meia, trechos: [{ xy, s: aoLongo(xy, 0) }] }
+    if (xy.length < 4) return null
+    const s = aoLongo(xy, 0)
+    return { ...base, meia, trechos: [{ xy, s }], ...(anel ? { anel: s[s.length - 1] } : {}) }
   }
   // O Chão Liso que fica por cima DESTA água (mais da metade dele nela), como quem vê a recebe.
   const lisas = lisasDaAgua(agua, grid, entorno)
@@ -134,6 +168,16 @@ export function chaveDaForma(agua: Agua): string {
   return JSON.stringify([agua.tipo, agua.pontos, agua.tipo === 'rio' ? larguraDoRio(agua) : 0, agua.reto === true, agua.areia ?? null, agua.recorte ?? null])
 }
 
+/** O corpo com a vaga dos uniforms (`VAGAS_DO_CAMPO`): a posição da água na lista do piso, se couber. */
+export function comVaga(corpo: CorpoDoCampo, posicao: number): CorpoDoCampo {
+  return posicao < VAGAS_DO_CAMPO ? { ...corpo, vaga: posicao } : corpo
+}
+
+/** O que a junção do campo precisa saber de cada corpo além da forma (os pesos de `f2` a `f5`). */
+export function chaveDoDesenho(corpo: CorpoDoCampo): string {
+  return JSON.stringify([corpo.cor, corpo.velocidade, corpo.ondas, corpo.espuma, corpo.lava ?? 0, corpo.parada ?? 0, corpo.pedra ?? 0, corpo.esgoto ?? 0, corpo.vaga ?? -1])
+}
+
 /** O texel (u) que cabe todas as águas desta lista no teto de memória. */
 export function texelDasAguas(corpos: readonly CorpoDoCampo[]): number {
   let caixa: CaixaEmTexels | null = null
@@ -143,9 +187,9 @@ export function texelDasAguas(corpos: readonly CorpoDoCampo[]): number {
 
 /** Tudo de uma vez (a imagem exportada, o teste): o campo composto das águas, ou `null` sem água. */
 export function campoDasAguas(aguas: readonly Agua[], grid: number, entorno?: EntornoDaAgua): CampoComposto | null {
-  const corpos = aguas.flatMap((agua) => {
+  const corpos = aguas.flatMap((agua, i) => {
     const corpo = corpoDaAgua(agua, grid, entorno)
-    return corpo === null ? [] : [{ agua, corpo }]
+    return corpo === null ? [] : [{ agua, corpo: comVaga(corpo, i) }]
   })
   if (corpos.length === 0) return null
   const texel = texelDasAguas(corpos.map((c) => c.corpo))

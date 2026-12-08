@@ -78,6 +78,7 @@ import { criarDesenhoDoAbismo, type DesenhoDoAbismo } from '../pixi/drawAbismo'
 import { createTexturasRenderer, vistaDaCamera, type TexturasRenderer } from '../pixi/drawTexturas'
 import { criarTerrenoDoChao, type TerrenoDoChao } from '../pixi/terrenoDoChao'
 import { criarAguaDoMapa, type AguaDoMapa } from '../pixi/aguaDoMapa'
+import { criarCachoeiraDoMapa, type CachoeiraDoMapa } from '../pixi/cachoeiraDoMapa'
 import { entornoDaAgua } from '../lib/agua/entorno'
 import type { FloorPiece } from '../types/map'
 import type { PapelNoChao } from '../documentos/tipos'
@@ -1529,6 +1530,8 @@ interface Scene {
   barranco: DesenhoDoBarranco
   /** ABISMO (`pixi/drawAbismo.ts`): só o que o recorte trouxe, no contêiner do barranco. */
   abismo: DesenhoDoAbismo
+  /** CACHOEIRA (`pixi/cachoeiraDoMapa.ts`, 08/12/2026): só da água do recorte, logo acima do abismo, no contêiner do barranco. */
+  cachoeira: CachoeiraDoMapa
   barrancoContainer: Container
   /**
    * TEXTURAS (`pixi/drawTexturas.ts`): pintadas SÓ dos passos do recorte deste
@@ -1854,6 +1857,7 @@ function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'): void
   scene.texturas.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.terreno.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.agua.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
+  scene.cachoeira.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.pisoDoChao.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.caminhos.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.regionsRenderer.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
@@ -3840,7 +3844,10 @@ function PlayerViewDoCanvas({
       props: currentMap.props,
     })
     scene.agua.atualizar({ cena: currentMap.id, aguas: currentMap.aguas ?? [], grid: currentMap.grid, entorno: entornoDaAguaDoJogador })
+    // As pontes do recorte que a água cobre na Alta (sem a camada Objetos, nenhuma).
+    scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
     scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+    scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
 
     const regions = visibleRegions(currentMap.regions, hidden)
     scene.pisoDaCena.contexto = contextoDoPiso(scene, currentMap)
@@ -3883,6 +3890,8 @@ function PlayerViewDoCanvas({
         : { barranco: barrancoDoRecorte, piso: pisoDoRecorte(barrancoDoRecorte), grid: currentMap.grid, chao: chaoPintadoDoPiso(currentMap, pisoDoRecorte(barrancoDoRecorte)) },
     )
     scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls })
+    // A CACHOEIRA: a água do recorte nos abismos do recorte (os dois só com o que ele conhece).
+    scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid })
     // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
     // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
     scene.texturas.atualizar(
@@ -4679,6 +4688,19 @@ function PlayerViewDoCanvas({
       })
       aguaContainer.addChild(agua.camada)
       aguaContainer.mask = aguaVivaMask
+      // CACHOEIRA: logo acima do abismo, sob a mesma máscara do conhecido; só da água que ele conhece.
+      const cachoeira = criarCachoeiraDoMapa({
+        renderer: app.renderer,
+        ticker: app.ticker,
+        pedir: () => desenho.pedir(),
+        reducedMotion: prefersReducedMotion,
+        jogador: true,
+        aoMudar: (estado) => {
+          el.dataset.cachoeiras = String(estado.cortinas)
+          el.dataset.cachoeiraAnimando = String(estado.animando)
+        },
+      })
+      barrancoContainer.addChildAt(cachoeira.camada, barrancoContainer.getChildIndex(abismo.camada) + 1)
       if (agua.camadaParada !== null) aguaParadaContainer.addChild(agua.camadaParada)
       aguaParadaContainer.setMask({ mask: aguaParadaMask, inverse: true })
       // PENUMBRA POR DENTRO: a faixa existe sempre (a conta das faixas cobra); vazia no modo leve e sem WebGL2.
@@ -4789,6 +4811,8 @@ function PlayerViewDoCanvas({
         // A chama das fogueiras logo acima da silhueta delas, ainda sob parede e névoa.
         chamasCamada,
         propImages,
+        // A ÁGUA POR CIMA DAS PONTES (08/12/2026, `pixi/aguaDoMapa.ts`): na Alta a laje e os degraus somem debaixo d'água.
+        aguaSobreAsPontes: agua.camadaSobreAsPontes,
         stairs,
         walls,
         doorHints,
@@ -5093,6 +5117,7 @@ function PlayerViewDoCanvas({
         relevo,
         barranco,
         abismo,
+        cachoeira,
         barrancoContainer,
         texturas,
         terreno,
@@ -6108,6 +6133,7 @@ function PlayerViewDoCanvas({
         scene.texturas.destruir()
         scene.terreno.destruir()
         scene.agua.destruir()
+        scene.cachoeira.destruir()
         scene.carimbos.destruir()
         // Sai do relógio antes de o app (e o ticker) morrer.
         scene.nomesDosLugares.destruir()

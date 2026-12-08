@@ -64,7 +64,23 @@ export interface CorpoDoCampo {
   semAreia?: readonly (Float32Array | null)[]
   /** O retângulo do mapa (u): o campo não passa dele (mais 2 texels, para o filtro da borda). Ausente = sem corte. */
   limite?: { x0: number; y0: number; x1: number; y1: number }
+  /** LAGO PARADO (08/12/2026, `Agua.parada`): 1 = sem ondinha, brilho nem beira que lambe; só a cor funda. Vai no alfa de `f4`. */
+  parada?: number
+  /** CANAL (08/12/2026, `Agua.beira === 'pedra'`): 1 = margem de pedra (meio-fio, parede, água funda até a beira). Verde de `f5`. */
+  pedra?: number
+  /** ÁGUA DE ESGOTO (`corPronta === 'esgoto'`): 1 = sujeira boiando, espuma encardida, quase sem sol. Vermelho de `f5`. */
+  esgoto?: number
+  /**
+   * A VAGA da água nos uniforms do shader (o nível que sobe e desce, a laje molhada, o comprimento do anel), de 0 a
+   * `VAGAS_DO_CAMPO - 1`; ausente = sem vaga (a água fica na Baixa no desenho). Azul de `f5`, gravado como vaga + 1.
+   */
+  vaga?: number
+  /** Só rio, ANEL (`Agua.anel`): o comprimento da volta (u). A correnteza dá a volta sem emenda (`aguaDoMapa.ts`, uniform da vaga). */
+  anel?: number
 }
+
+/** Quantas águas o shader acompanha uma a uma (nível animado, laje molhada, anel): as primeiras do piso. */
+export const VAGAS_DO_CAMPO = 32
 
 /** Texels além do retângulo do mapa que o campo ainda guarda (o filtro linear da borda). */
 const ALEM_DO_LIMITE = 2
@@ -100,6 +116,11 @@ export interface CampoComposto extends CaixaEmTexels {
    * `PASSO_DA_MEIA_U` (0 = sem rio); a mesma no rio inteiro, ponta inclusive.
    */
   f4: Uint8Array
+  /**
+   * 08/12/2026. Vermelho: o peso da água de esgoto (a sujeira boiando). Verde: o peso da margem de pedra (o canal).
+   * Azul: a vaga da água que manda no texel + 1 (0 = nenhuma; o shader lê sem filtro). Alfa: livre.
+   */
+  f5: Uint8Array
   /** Só quando pedido (`comporCampo`): por texel, a posição na lista do corpo que manda ali (a água mais funda), -1 = nenhum. */
   dono?: Int16Array
 }
@@ -412,6 +433,7 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
   const f2 = new Uint8Array(n * 4)
   const f3 = new Uint8Array(n * 4)
   const f4 = new Uint8Array(n * 4)
+  const f5 = new Uint8Array(n * 4)
   const dono = comDono ? new Int16Array(n).fill(-1) : null
   const presentes = lista
     .map((item, posicao) => ({ ...item, posicao }))
@@ -477,9 +499,16 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       // A meia largura do rio, igual em todo texel dele: o shader tira dela o tamanho das placas da lava. Medida no
       // texel (distância + lado), ela encolhe na ponta redonda e treme no eixo, e a placa mudava de tamanho ali.
       if (rio !== null) f4[p + 2] = Math.round(Math.min(255, (rio.meia ?? 0) / PASSO_DA_MEIA_U))
+      // PARADA: só o lago (a área), e some na foz junto com ela: o rio que entra num lago parado continua correndo.
+      f4[p + 3] = Math.round(255 * (area?.parada ?? 0) * (1 - pr))
+      const esgotoA = pa.esgoto ?? 0
+      f5[p] = Math.round(255 * (esgotoA + ((pb.esgoto ?? 0) - esgotoA) * pr))
+      f5[p + 1] = Math.round(255 * (rio?.pedra ?? 0) * pr)
+      const vaga = (pr >= 0.5 ? pb : pa).vaga
+      f5[p + 2] = vaga === undefined ? 0 : vaga + 1
     }
   }
-  return { ...r, texel, f1, f2, f3, f4, ...(dono === null ? {} : { dono }) }
+  return { ...r, texel, f1, f2, f3, f4, f5, ...(dono === null ? {} : { dono }) }
 }
 
 /** Sublinhas por texel na cobertura do buraco (na horizontal a conta é exata). */
