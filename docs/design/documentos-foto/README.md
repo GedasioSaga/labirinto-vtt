@@ -62,6 +62,32 @@ Protótipo de 07/12/2026 para o pedido do dono: "nos documentos eu gostaria que 
 - A foto aparece na leitura do jogador (todas as páginas) e na prévia da ficha do mestre.
 - Ela não aparece no pino do mapa, na lista de documentos da ficha nem no site. Nenhum desses mostra conteúdo hoje.
 
+## Construção (07/12/2026)
+
+Aprovado pelo dono ("Gostei, pode aplicar"). O que entrou no app, e onde fugiu da lista de cima:
+
+- **Tipos e leitura**: `FotoDoDocumento` e `ExtrasDoDocumento.foto` em `client/src/documentos/tipos.ts`; `lerFoto` em `leitor.ts` (sem `midia:` válida, sem foto; cor e lado desconhecidos, o padrão; legenda aparada e cortada em 48); `fotoNoFio` em `resolver.ts`. A imagem vai ao jogador como `midia:<id>`, igual à do brasão, e ele a resolve no endereço da sala (não há URL no fio).
+- **Desenho**: `client/src/documentos/FotoAoLado.tsx` e `FotoAoLado.css` (o bloco `.foto` do protótipo). No `Papel.tsx` a foto é irmã do papel; com foto, o papel ganha o wrapper `.folha__papel`, que leva a sombra do recorte. Sem foto o HTML do papel é o mesmo de antes. O container `leitura` está em `.pp-leitura` (`PlayerDocumentos.css`). O aquecimento ganhou duas etapas, uma em preto e branco e uma em cores, com uma imagem embutida.
+- **Escolher a foto**: um campo de arquivo escondido atrás do botão, como no protótipo (e como a imagem do token da Invocação). Não passa pelo diálogo do Tauri de `escolherImagemDoDocumento`. A redução é a mesma (WebP de até 1200 px, `midia:<id>`), em `fotoDoArquivo` (`components/documentos/imagemDoDocumento.ts`), com o teto de 12 MB e as três frases do protótipo.
+- **Versão**: `VERSAO_DO_DOCUMENTO` = 2, sem migração.
+
+### O que o app publicado (0.6.28) faz com um documento versão 2
+
+O código de documentos da tag `v0.6.28` é igual ao da main antes desta construção (`git diff v0.6.28 2e1c2efab -- client/src/documentos` vazio).
+
+- **Lê**: `lerDocumento` mantém a versão 2 (não rebaixa) e monta os extras por lista branca, então a foto some da memória dele.
+- **Grava**: grava a lista inteira. Se o índice estivesse na versão 1, a primeira edição de qualquer documento apagaria todas as fotos, sem aviso.
+- **A guarda que já existia**: índice de versão maior que 1 abre só para ler, com o aviso "Os seus documentos foram gravados por uma versão mais nova do app. Dá para ler e pôr no mapa, mas não para mudá-los: atualize o app." Nada é gravado por cima.
+- **A guarda nova, deste lado** (`serializarBiblioteca`): o índice sai na versão 2 sempre que algum documento tem foto, e na 1 quando nenhum tem. Com foto, a 0.6.28 recusa gravar e avisa. Sem foto, ela edita como sempre, porque não há nada a perder.
+- **Na LAN**: um jogador com a 0.6.28 lê o documento sem a foto (`lerExtrasDoFio` usa o mesmo leitor). Ele só não vê a foto, e nada se perde: o host é quem guarda.
+
+### O site e a nuvem
+
+Nada muda nos dois, e a busca mostra por quê:
+
+- **O site**: `lobby-site/telas/PainelDocumentos.tsx` só importa os tipos `DocumentoNaFicha` e `PapelDoDocumento` e não desenha o `Papel`.
+- **A nuvem**: em `lobby/nuvem` nenhum arquivo cita documento. A ficha leva para a nuvem só a lista (`lib/nuvem/caminho.ts`, `lerDocumentoNaFicha`, só metadados), e o `Documento` com a foto mora só no app do mestre.
+
 ## Ponto para o dono
 
 O papel "Imagem própria" e a imagem de uma página já existem e são outra coisa: trocam o fundo do papel, ou põem uma imagem dentro do texto. A foto ao lado é um objeto preso por fora do papel. Vale mostrar os dois juntos ao dono para ele confirmar que não quer um no lugar do outro.
