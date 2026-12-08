@@ -109,6 +109,31 @@ Fica só como desenho: `mobiliaForma: 'seca'`, e o ausente é "com água", que �
 - F9 é independente.
 - F10 vem por último.
 
+## 9b. Pedidos que entraram depois (08/12)
+
+- **Círculo de água.** O dono disse, literalmente: "deveria ter como fazer um circulol com agua, facil". Escolheu as duas formas:
+  - **Anel de rio:** a forma "Círculo" no Rio. Arrastando do centro para fora nasce um canal redondo fechado, e a correnteza dá a volta.
+  - **Lago redondo:** a forma "Círculo" no Lago e no Mar. Arrastando nasce uma água redonda cheia. Com Shift sai redondo perfeito; sem Shift, oval.
+- **Rio reto com Ctrl.** O dono disse, literalmente: "Apertar control faz o rio vir em linha reta." Hoje nenhum modificador endireita o traço da água.
+- **Sujeira boiando na Água de esgoto.** Não entrou no d52e3a76f/88a3080d8. O shader é um só para todas as águas e só recebe a cor base de cada uma. Para entrar, a água de esgoto precisa de um canal próprio no campo. Ver a seção 7: o `f4.a` fica para "Parada", então este detalhe precisa de outro canal, ou de uma marca na cor pronta que o processador leia.
+
+## 9c. Donos da construção
+
+Decisão do Claude em 08/12: o sistema é acoplado, então tem dois donos.
+
+- **W1, lógica e painéis** (programador-frontend), pode começar já:
+  - F1, que inclui o campo do anel de rio fechado;
+  - F2, F3, F4;
+  - a forma Círculo no painel e o gesto de desenhar no `PixiCanvas`, para lago, mar e rio;
+  - o Ctrl que endireita o rio;
+  - por último, F10.
+- **W2, desenho** (designer-opus), só depois de o dono aprovar o protótipo:
+  - F5, F6, F7, F8;
+  - o anel de rio no campo, para a correnteza dar a volta;
+  - a sujeira do esgoto;
+  - F9.
+- **Regra de convivência:** os dois só fazem commit de `PixiCanvas.tsx` quando o `git diff` desse arquivo mostrar apenas as próprias mudanças.
+
 ## 10. Perguntas abertas
 
 Cada uma traz a recomendação do arquiteto; o dono ainda não respondeu.
@@ -116,3 +141,5 @@ Cada uma traz a recomendação do arquiteto; o dono ainda não respondeu.
 1. A água **sem** "Barra a passagem", quando está em Alta, deve barrar a ponte? Recomendação: não. Nesse caso a Alta só cobre a ponte no desenho, e o painel avisa isso.
 2. A troca de nível: na hora ou com animação de 1 a 2 segundos? Recomendação: na hora agora; a animação vira pedido separado, com protótipo próprio.
 3. A válvula enche ou esvazia a cisterna? Recomendação: não. A cisterna fica só como desenho.
+
+**Decisão do Claude (08/12):** para a construção começar, as três perguntas seguem a recomendação. Elas vão de novo ao dono junto com o protótipo. Se ele mudar alguma, é só refazer a fatia correspondente.
