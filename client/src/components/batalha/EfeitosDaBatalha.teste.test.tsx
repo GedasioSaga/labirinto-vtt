@@ -7,8 +7,10 @@
  * - O anúncio: o texto que vai para o aria-live é o do teste (a conta, a CD ou quem resiste e a palavra do teste), e
  *   nenhuma origem, lado ou veredito mostra "Esquivou"/"Desviou", nem na região viva nem na caixa.
  *   Vermelho: tmp/dados-3d/vermelhos/C3-anuncioDoTeste-mutacao.log.
+ * - C2: no StrictMode (o app e o site em desenvolvimento montam o efeito duas vezes), a região viva continua no DOM. O
+ *   `parar` do Palco esvaziava a camada inteira, também o span do React. Vermelho: tmp/dados-3d/vermelhos/C2-regiaoVivaNoStrictMode.log.
  */
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ORIGENS_DO_TESTE, type EfeitoDaBatalha, type LadoDoTeste, type OrigemDoTeste, type TesteNaTela } from '../../lib/batalha/combate'
@@ -164,5 +166,20 @@ describe('Dados 3D, C3: o efeito teste montado no EfeitosDaBatalha', () => {
         }
     expect(ditos).toHaveLength(ORIGENS_DO_TESTE.length * 4)
     expect(ditos.filter((dito) => NAO_DIZ_REACAO.test(dito))).toEqual([])
+  })
+
+  it('no StrictMode (o app em desenvolvimento monta o efeito duas vezes), a região viva continua no DOM e anuncia o teste', async () => {
+    const noStrictMode = (efeitos: readonly EfeitoDaBatalha[]) =>
+      act(() =>
+        root.render(
+          <StrictMode>
+            <EfeitosDaBatalha efeitos={efeitos} consulta={consulta} nomeDe={nomeDe} imagemDe={() => null} />
+          </StrictMode>,
+        ),
+      )
+    noStrictMode([])
+    noStrictMode([efeitoDoTeste(1, 'sairDoSelo', [testeContraCd('tok_goblin', 'alvo', 'Força', 15, 0, 5)])])
+    expect(anuncio()).toBe('Goblin, Força: 15 · CD 5 · Saiu')
+    await esvaziarAFila()
   })
 })

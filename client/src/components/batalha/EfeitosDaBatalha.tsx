@@ -230,7 +230,9 @@ class Palco {
   parar() {
     this.pular()
     for (const animacao of this.vivas) animacao.cancel()
-    this.camada.replaceChildren()
+    // Só o que o palco pôs: a região viva (o span com aria-live) é do React. Esvaziar a camada inteira a tirava do DOM sem
+    // o React saber, e o StrictMode (o app e o site em desenvolvimento) monta o efeito duas vezes: o anúncio sumia.
+    for (const filho of [...this.camada.children]) if (!filho.hasAttribute('aria-live')) filho.remove()
   }
 
   criar(classe: string): HTMLElement {
