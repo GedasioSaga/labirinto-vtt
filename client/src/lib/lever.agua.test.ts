@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Agua, MapData, Pin } from '../types/map'
 import { leverWaterOptions, ligacaoDaAlavanca, ligarAlavanca, pullLever } from './lever'
-import { buildPin, createEmptyMap } from './mapFactory'
+import { buildPin, createEmptyMap, updatePin } from './mapFactory'
 
 const LAGO: Agua = { id: 'lago-1', tipo: 'lago', pontos: [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }], cor: '#4b87a8', barra: true }
 const RIO: Agua = { id: 'rio-1', tipo: 'rio', pontos: [{ x: 0, y: 300 }, { x: 400, y: 300 }], cor: '#4b87a8', nome: 'Rio Grande' }
@@ -40,5 +40,15 @@ describe('alavanca ligada a uma água', () => {
     expect(ligacaoDaAlavanca({ aguaLigada: 'lago-1' })).toBe('agua:lago-1')
     expect(ligacaoDaAlavanca({ portaLigada: 'porta-norte' })).toBe('porta-norte')
     expect(ligacaoDaAlavanca({})).toBeNull()
+  })
+
+  it('o painel grava a escolha: ligar à água fica no pino, e trocar para a porta solta a água (achado pela jornada F10)', () => {
+    const solta = mapa([valvula({ aguaLigada: undefined })])
+    const naAgua = updatePin(solta, 'valvula', ligarAlavanca('agua:lago-1'))
+    expect(naAgua).not.toBe(solta)
+    expect(naAgua.pins[0]?.aguaLigada).toBe('lago-1')
+    const naPorta = updatePin(naAgua, 'valvula', ligarAlavanca('porta-norte'))
+    expect(naPorta.pins[0]).toMatchObject({ portaLigada: 'porta-norte', aguaLigada: undefined })
+    expect(updatePin(naPorta, 'valvula', ligarAlavanca('porta-norte'))).toBe(naPorta)
   })
 })

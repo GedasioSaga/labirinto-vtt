@@ -2701,7 +2701,7 @@ export function addPin(map: MapData, pin: Pin): MapData {
 export function updatePin(
   map: MapData,
   id: string,
-  patch: Partial<Pick<Pin, 'kind' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario'>>,
+  patch: Partial<Pick<Pin, 'kind' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'aguaLigada' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario'>>,
 ): MapData {
   const pin = map.pins.find((p) => p.id === id)
   if (!pin) return map
@@ -2746,6 +2746,8 @@ export function updatePin(
     next.presoA === pin.presoA &&
     // Alavanca: desligar uma alavanca que nunca foi ligada não é mudança.
     next.portaLigada === pin.portaLigada &&
+    // Alavanca ligada a uma água (08/12/2026): a mesma regra.
+    next.aguaLigada === pin.aguaLigada &&
     // Minigame: por valor — o painel grava um objeto novo a cada mudança, e
     // gravar o mesmo desafio de novo não é mudança.
     sameMinigame(next.minigame, pin.minigame) &&
