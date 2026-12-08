@@ -664,3 +664,36 @@ O que sobra, com dono e motivo:
    - C3: o som e o anúncio de vários testes, provados só no jsdom, sem leitor de tela de verdade.
    - Fechamento da fila, item 5: o resto.
 7. Para quem publica: o item 6 do Fechamento da fila continua valendo. A 0.6.29 leva os dados 3D e estas correções.
+
+## Correções 2: a queda da zona e o som no navegador (07/12)
+
+A re-auditoria deu NECESSITA TRABALHO por dois pontos. Um escritor, só e2e: nenhum arquivo do app mudou. Vite de dev sem HMR na porta 1763 (Edge, `--workers=1`, `--trace=off`, reporter de linha). Logs em `tmp/dados-3d/correcoes2/` e `tmp/dados-3d/vermelhos/Correcoes2-*.log`.
+
+**1. A queda de `dados-3d-teste-no-mapa` no lote da zona: corrida do TESTE, não bug do app.**
+- (a) A falha agora diz a tela e a fase. O `verOTeste` (`client/e2e/helpers/testesNaMesa.ts`) ganhou a vigia da caixa: na página, só lendo o DOM, um MutationObserver anota cada fase da caixa, o assentar da mesa e a saída, com o tempo. Se a mesa não assenta, o erro sai assim: "o mestre: a mesa do teste 'zona' não assentou com a caixa em 'pronto' em 30000 ms. O que a caixa fez nesta tela: 0 ms sem caixa → 1947 ms fase=rolando assentado=- → …". O `nasDuasTelas` usa `Promise.allSettled`, e a falha das duas telas sai junta (o `Promise.all` só mostrava o 1º erro).
+- (b) Reproduzi rodando a spec sozinha, 2 quedas em 7 corridas (`diag-sozinha-1.log`, `diag-sozinha-2.log`). Uma foi o erro do auditor, "locator.waitFor: Timeout 15000ms exceeded", na tela do mestre. A vigia mostrou a mesa assentada: "2860 ms fase=pronto assentado=- → 3026 ms fase=pronto assentado=1", leitura "15 15". A outra foi um 2º jeito da mesma corrida: o `waitFor` achou a mesa, e a caixa saiu antes do `getAttribute` ("locator.getAttribute: Timeout 2000ms exceeded").
+- A causa, com medida (`diag-sozinha-2-vigia.log`, 27 testes medidos): a mesa assentou em todos, nas duas telas.
+  - O tempo da caixa assentada até sair foi de ~900 a 1.070 ms na Bia (o modo normal).
+  - Na zona, foi de 316 a 333 ms nas duas telas. É o modo curto (D-8, E4): a zona traz o Lento dos dois alvos atrás dela, a fila tem 2 ou mais efeitos, e a caixa segura 120 ms e some em 160 ms.
+  - No mestre, os passos 1 a 4 às vezes duram 104 a 456 ms. É o clique do passo seguinte da própria jornada (o "Passar a vez"), que pula o palco depois que as duas telas já foram conferidas.
+  - O `locator.waitFor` do Playwright 1.62.1 não olha a cada quadro, ao contrário do que o comentário da C2 dizia. Ele olha em 0, 20, 70, 170 e 270 ms e depois a cada 500 ms (`retryWithProgressAndBackoff`, `[20, 50, 100, 100, 500]`, em `playwright-core/lib/coreBundle.js`). O `waitFor` da zona começava ~2.000 a 2.500 ms depois da vigia, e a mesa assentava em ~3.020 ms: a olhada de 500 ms caía na borda da janela de ~320 ms.
+- (c) Não é bug do app. A mesa assenta, e o modo curto é o desenho da D-8: o veredito aparece no revelar e fica ~480 ms à vista. Nenhum arquivo do app mudou.
+- (d) O conserto da espera não aumenta nenhum tempo. A vigia começa no início do `verOTeste` e resolve no instante em que a mesa assenta com a caixa em 'pronto'. Nesse mesmo instante ela lê tudo: o anúncio da região viva, as palavras, o `data-quantos`, a `data-leitura` e as contas. Antes eram cinco leituras com espera, cada uma podendo chegar depois da caixa sair. O prazo dela é o mesmo teto de antes: 15 s para a caixa chegar e mais 15 s para assentar. As conferências não mudaram: nenhum hexágono, nenhum "Esquivou", o anúncio, a palavra, quantos testes e a face de cima igual ao d20 da conta. O print de layout sai depois e, no modo curto, pode não pegar a caixa.
+
+**2. O som 'dado' contado no navegador.** Arquivo novo `client/e2e/helpers/somDoDado.ts`, no jeito da `task-sons-do-mestre`: um `addInitScript` anota cada fonte de áudio que começa a tocar, e a conta procura a assinatura do 'dado' do combate (`RECEITAS_DO_COMBATE.dado`: três ruídos e um triângulo; nenhum outro som do combate tem essa ordem).
+- `dados-3d-teste-no-mapa.spec.ts`: em cada um dos 5 testes, a conta é tirada antes do clique que leva ao teste. Depois, a caixa sai, passam os 600 ms de folga, e cada tela tocou o 'dado' UMA vez. Vale também para a zona, com 2 testes numa mesa. O mestre conta nos 5. A Bia conta do passo 3 em diante: o `player.html` só destrava o áudio num gesto depois do Entrar (`instalarSonsDoJogador` nasce com a sessão), e o 1º gesto dela é o "Rolar Força". O `jogadoraEntra` (`helpers/lanDeMentira.ts`) ganhou o `antesDeAbrir`, opcional.
+- `dados-3d-desempate-na-arena.spec.ts`: depois que a caixa do desempate sai, o 'dado' tocou uma vez.
+- Vermelho (`vermelhos/Correcoes2-som-dado-duas-vezes-mutacao.log`): uma mutação toca o 'dado' de novo no revelar, no `tocarTeste3D.ts` e no `aoRevelar` do `DesempateDoMestre.tsx`. Ela é ~0,8 s depois do 1º toque, fora dos 150 ms em que o som não repete (dois toques no mesmo quadro seriam engolidos e não provariam nada). As duas jornadas caíram: "o mestre: o teste 'selo' toca o 'dado' uma vez, Expected: 1, Received: 2" e "o desempate toca o 'dado' uma vez, Expected: 1, Received: 2". Os dois arquivos voltaram com `git checkout HEAD --`, e o Vite foi reiniciado (sem watch, ele serviria a mutação).
+
+**Provas**:
+- A corrida das 15 juntas, 3 vezes seguidas com o conserto e o som: **15 de 15, 3 de 3** (4,3 min, 4,8 min e 4,3 min; `corrida-15-1.log` a `corrida-15-3.log`). São a C1 (1), a jornada dos dados 3D (5), a C2 no mapa (1), `task-jornada-dado-na-sala` (6) e `task-sons-do-mestre` (2). A árvore tinha, sem commit, o trabalho de outra frente no motor (a decisão do 'Esquivar').
+- O site, `dados-3d-teste-no-site`, que também usa o `verOTeste`: 1 de 1 (Vite do site na porta 1764, `site.log`).
+- Limpeza: Vite 1763 e 1764 derrubados, `.vite-1763` e `.vite-lobby-1764` apagados. Os dois PNG modificados da árvore (`puzzle-giro-04.png`, de 28/11, e `task4-e2e-evidencia.png`, de 24/10) são de antes destas corridas e não são meus: ficaram como estavam.
+- Guarda: o `git diff 9c8a599fa..HEAD` do `lutaAutomatica.igual.test.ts` e o diff da árvore deram 0 linhas. `VERSAO_DA_MECANICA` segue 16 e `VERSAO_DO_MOTOR_DA_LUTA` segue 4.
+- tsc com a trava e NODE_OPTIONS=6656. A trava ficou com outras frentes de 23:57 a 00:25, e esperei 120 s entre as tentativas, sem apagar trava alheia. Das 00:25 às 00:29, com 8,1 GB livres: `-p .`, `-p tsconfig.e2e.json` e `-p ../lobby/nuvem/tsconfig.json` deram saída vazia e EXIT 0 (`tsc-app.log`, `tsc-e2e.log`, `tsc-nuvem.log`, `tsc-resumo-2.log`). O e2e foi para o commit 6e6f917b6 antes do tsc, enquanto a trava estava ocupada; o tsc veio limpo depois.
+
+O que sobra, com dono e motivo:
+- A disputa resistida contando como 'Esquivar' no motor (`nucleo.ts`): fora desta etapa por ordem. Não toquei no motor. O registro da decisão do dono é da outra frente (Fechamento das correções, item 2).
+- Na tela do jogador da LAN, o som do combate só toca depois do 1º gesto depois de entrar. É o desenho do destravar do áudio, e não é dos dados 3D. Dono: o dono, se quiser o som desde o Entrar.
+- O modo curto também vale fora da vez do robô: a zona com 2 alvos põe o Lento dos dois na fila, e o veredito fica ~0,5 s. É a D-8 como está escrita. Dono: o dono, se achar curto.
+- O print de layout da zona (`C2-02`), só com `LAB_PRINTS`, sai depois do assentar e pode perder a caixa no modo curto. Não rodei com prints.
