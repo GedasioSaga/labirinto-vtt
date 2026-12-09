@@ -21,9 +21,48 @@ export function mostraAFicha(boneco: Pick<Token, 'mochila' | 'moedas'>, ficha: P
   return mesmaMochila(boneco.mochila ?? [], ficha.mochila ?? []) && moedasDe(boneco) === moedasDe(ficha)
 }
 
-/** O boneco mostrando a mochila e a bolsa da ficha; já igual, o MESMO boneco. Vazia e zero tiram a chave (ausente === vazia). */
+/** Os campos que `itensIguais` já julga (com a regra dele: quantidade 1 escrita ou não, a luz); o resto da vaga vai por `mesmoValor`. */
+const JULGADOS_POR_ITENS_IGUAIS: ReadonlySet<string> = new Set(['id', 'nome', 'itemId', 'imagem', 'descricao', 'categoria', 'preco', 'empilhavel', 'quantidade', 'acesa', 'luz'])
+
+/** O mesmo valor JSON, sem olhar a ordem das chaves; chave com `undefined` conta como ausente. */
+function mesmoValor(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => mesmoValor(x, b[i]))
+  const ra = a as Record<string, unknown>
+  const rb = b as Record<string, unknown>
+  const chaves = new Set([...Object.keys(ra), ...Object.keys(rb)])
+  for (const chave of chaves) if (!mesmoValor(ra[chave], rb[chave])) return false
+  return true
+}
+
+/** A vaga do boneco é a da ficha INTEIRA: além do que o mestre vê, a regra, o tipo, o equipado, o pente, as munições, o efeito. */
+function mesmaVagaInteira(a: CarriedItem, b: CarriedItem): boolean {
+  if (a === b) return true
+  if (a.id !== b.id || !itensIguais(a, b)) return false
+  const ra = a as unknown as Record<string, unknown>
+  const rb = b as unknown as Record<string, unknown>
+  const chaves = new Set([...Object.keys(ra), ...Object.keys(rb)])
+  for (const chave of chaves) if (!JULGADOS_POR_ITENS_IGUAIS.has(chave) && !mesmoValor(ra[chave], rb[chave])) return false
+  return true
+}
+
+/**
+ * O boneco já é a vista da ficha, vaga por vaga INTEIRA. Bug de 09/12/2026 (sessão ao vivo, a arma de fogo do
+ * jogador sem as casas azuis no site): o espelho usava só `mostraAFicha` (os dados que o mestre vê), e a `regra`
+ * nova da vaga (o alcance posto no Acervo, `comAsCopiasEmDia`) ficava só na ficha. O jogador lê a mochila do
+ * BONECO (`fichasComAMochilaDasLigacoes`): a mira dizia "Sem alcance definido".
+ */
+function mostraAFichaInteira(boneco: Pick<Token, 'mochila' | 'moedas'>, ficha: Pick<Personagem, 'mochila' | 'moedas'>): boolean {
+  const deBoneco = boneco.mochila ?? []
+  const daFicha = ficha.mochila ?? []
+  if (moedasDe(boneco) !== moedasDe(ficha)) return false
+  return deBoneco === daFicha || (deBoneco.length === daFicha.length && deBoneco.every((item, i) => mesmaVagaInteira(item, daFicha[i])))
+}
+
+/** O boneco mostrando a mochila e a bolsa da ficha; já igual (vaga inteira), o MESMO boneco. Vazia e zero tiram a chave (ausente === vazia). */
 export function bonecoComAFicha(boneco: Token, ficha: Pick<Personagem, 'mochila' | 'moedas'>): Token {
-  if (mostraAFicha(boneco, ficha)) return boneco
+  if (mostraAFichaInteira(boneco, ficha)) return boneco
   const mochila = ficha.mochila ?? []
   const moedas = moedasDe(ficha)
   const { mochila: _antes, moedas: _bolsaDeAntes, ...semMochila } = boneco

@@ -122,6 +122,24 @@ describe('o espelho: a ficha vence o boneco (fatia A3)', () => {
     const passos = [antes, antes]
     expect(passosComAsFichas(passos, [luffy])).toBe(passos)
   })
+
+  // Bug de 09/12/2026: o alcance posto no Acervo chegava à regra da vaga da ficha, mas o boneco (de onde o jogador lê a
+  // mochila na batalha) ficava com a regra velha, e a mira do site dizia "Sem alcance definido".
+  const ATAQUE = { dano: 20, soma: '', acao: 'Ação Simples', alvos: 1 }
+  const PISTOLA: CarriedItem = { id: 'vaga_pistola', nome: 'Pistola de Teste', itemId: 'item_pistola', tipo: 'fogo', equipado: true, regra: { ataque: ATAQUE } }
+
+  it('a regra nova da vaga (o alcance da arma) chega ao boneco, mesmo com o resto igual', () => {
+    const comAlcance: CarriedItem = { ...PISTOLA, regra: { ataque: { ...ATAQUE, alcance: { tipo: 'linha', ate: 5 } } } }
+    const depois = mapaComAsFichas(mapa([boneco('t_ana', 'p_ana', { mochila: [PISTOLA] })]), [ficha('p_ana', 'Ana', { mochila: [comAlcance] })])
+    expect(depois.tokens[0].mochila?.[0]?.regra?.ataque?.alcance).toEqual({ tipo: 'linha', ate: 5 })
+  })
+
+  it('a mesma vaga com as chaves noutra ordem: o MESMO mapa (o espelho não regrava à toa)', () => {
+    const { regra, ...semRegra } = PISTOLA
+    const antes = mapa([boneco('t_ana', 'p_ana', { mochila: [{ regra: { ataque: { alvos: 1, acao: 'Ação Simples', soma: '', dano: 20 } }, ...semRegra }] })])
+    expect(regra).toBeDefined()
+    expect(mapaComAsFichas(antes, [ficha('p_ana', 'Ana', { mochila: [{ ...PISTOLA }] })])).toBe(antes)
+  })
 })
 
 describe('o que sai do mapa e pode voltar (Ctrl+C, Ctrl+X, "Guardar ficha"): sem a cópia da ficha', () => {
