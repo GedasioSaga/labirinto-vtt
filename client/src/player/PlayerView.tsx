@@ -12,6 +12,7 @@ import { registrarNaSonda } from '../lib/sondaDeDesempenho'
 import { contextoDoJogador } from '../lib/camadas/doJogador'
 import { criarPorNo, distribuir, noDoItem, type Pilha, type PorNo } from '../pixi/pilhaDeCamadas'
 import { FAIXAS_DOS_MOVEIS, criarParesDoJogador, criarPilhaDoJogador, entradaDoJogador, nosEmPar } from './pilhaDoJogador'
+import { criarRecorteDosMoveis, objetoPassaDaBorda, type RecorteDosMoveis } from './recorteDosMoveis'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import { pisoDe } from '../lib/pisos'
 import { rasterizeMinimap, hexToRgb } from '../lib/minimapRaster'
@@ -1454,6 +1455,8 @@ interface Scene {
     /** Os ids presos, pelo pacote de objetos, de paredes, pelas camadas e pela grade. */
     presos: { props: readonly Prop[]; walls: readonly Wall[]; hidden: MapData['hiddenLayers']; grid: number; ids: ReadonlySet<string> } | null
   }
+  /** OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026): as faixas dos móveis recortadas no retângulo do mapa (`recorteDosMoveis.ts`). */
+  recorteDosMoveis: RecorteDosMoveis
   /**
    * CONSTRUÇÕES (12/11/2026, decisão do mestre: "como o telhado da casa"): a construção que chegou no pacote (vista
    * por uma ponta do contorno, ou lembrada) sai inteira deste container, ACIMA da névoa e abaixo dos telhados
@@ -3177,7 +3180,7 @@ function PlayerViewDoCanvas({
     const presos = presosNaParede(scene, currentMap)
     // FICHA ATRÁS DA CONSTRUÇÃO (3/4): só os ids entram na chave; a ficha andando sem mudar quem está atrás não repinta.
     const comFichaAtras = construcoesComFichaAtras(props, currentMap.tokens, currentMap.grid, vistaDosMoveis)
-    const key = JSON.stringify([props, scale, res, currentMap.grid, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])
+    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])
     if (key === scene.lastPropsKey) return
     scene.lastPropsKey = key
     if (deslizando.size > 0) {
@@ -3254,6 +3257,14 @@ function PlayerViewDoCanvas({
     // Sem ficha atrás, o filtro nem roda.
     const containerDasDeTras = noDasConstrucoes.atras.silhuetas.parent
     if (containerDasDeTras !== null) containerDasDeTras.visible = atras.length > 0
+    // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026): a névoa só cobre o retângulo do mapa, então o pedaço de fora
+    // (o cano que entra na sala pela parede da borda) se recorta nele. A construção sai inteira, acima da névoa.
+    const largura = currentMap.width * currentMap.grid
+    const altura = currentMap.height * currentMap.grid
+    const passaDaBorda = todos.some((p) => !ehConstrucao(p.mobilia) && objetoPassaDaBorda(p, largura, altura))
+    const nosDosMoveis = FAIXAS_DOS_MOVEIS.flatMap((faixa) => scene.pilha.nosDaFaixa(faixa).map(({ no }) => no))
+    const conteinerDaParede = noDaParede.silhuetas.parent
+    scene.recorteDosMoveis.aplicar(conteinerDaParede === null ? nosDosMoveis : [...nosDosMoveis, conteinerDaParede], largura, altura, passaDaBorda)
     scene.propsCount = desenhadas
     scene.propLooksCount = contagem
   }
@@ -4479,6 +4490,8 @@ function PlayerViewDoCanvas({
       const imagensNaParede = new Container()
       const rotulosNaParede = new Container()
       objetosNaParede.addChild(silhuetasNaParede, chamasNaParede, imagensNaParede, rotulosNaParede)
+      // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026): as máscaras das faixas dos móveis, no retângulo do mapa.
+      const recorteDosMoveis = criarRecorteDosMoveis()
       // CONSTRUÇÕES (12/11/2026): silhueta, imagem e rótulo próprios, acima da névoa e abaixo dos telhados.
       const construcoesAcima = new Container()
       construcoesAcima.label = 'construcoes'
@@ -4808,6 +4821,8 @@ function PlayerViewDoCanvas({
         // do editor, que põe a imagem do objeto por cima. Lá a imagem tem fundo
         // transparente; aqui a silhueta é o retângulo inteiro e, por cima, apagaria
         // o traço do cômodo onde o móvel encosta (cama, armário, estante).
+        // As máscaras do retângulo do mapa (o objeto que passa da borda), logo abaixo: nunca desenham nada.
+        mascarasDosMoveis: recorteDosMoveis.camada,
         props,
         // A chama das fogueiras logo acima da silhueta delas, ainda sob parede e névoa.
         chamasCamada,
@@ -4932,7 +4947,7 @@ function PlayerViewDoCanvas({
         () => createPropLooksRenderer(undefined, estrelas),
         (looks) => looks.destruir(),
       )
-      aoDescartarNo.push((no) => chamasPorNo.soltar(no), (no) => looksPorNo.soltar(no), (no) => caminhos.soltar(no))
+      aoDescartarNo.push((no) => chamasPorNo.soltar(no), (no) => looksPorNo.soltar(no), (no) => caminhos.soltar(no), (no) => recorteDosMoveis.soltar(no))
       // CAMADAS (fatia 4b): luzes, pinos e portas de camada escolhida desenham no nó dela, com renderer próprio.
       const movimentoDasPortas = { ticker: desenho.relogio, reducedMotion: prefersReducedMotion }
       const luzesPorNo = criarPorNo<Container, ReturnType<typeof createLightsRenderer>>(lights, createLightsRenderer(), createLightsRenderer, (r) => r.destroy())
@@ -5083,6 +5098,7 @@ function PlayerViewDoCanvas({
           looks: createPropLooksRenderer(undefined, estrelas),
           presos: null,
         },
+        recorteDosMoveis,
         construcoes: {
           silhuetas: silhuetasDasConstrucoes,
           imagens: imagensDasConstrucoes,

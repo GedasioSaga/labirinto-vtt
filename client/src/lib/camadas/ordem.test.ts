@@ -111,6 +111,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['paths', ['anotacoes']],
   ['carimbosMask', ['terreno']],
   ['carimbosContainer', ['terreno']],
+  // 09/12/2026: as máscaras do retângulo do mapa para o objeto que passa da borda (`player/recorteDosMoveis.ts`). Fixa.
+  ['mascarasDosMoveis', []],
   ['props', ['objetos', 'decoracao']],
   ['chamasCamada', ['objetos', 'decoracao']],
   ['propImages', ['objetos', 'decoracao']],

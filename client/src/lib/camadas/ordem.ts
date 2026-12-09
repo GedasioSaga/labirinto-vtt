@@ -183,6 +183,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('paths', ['desenho'], ['anotacoes'], SOB),
   faixa('carimbosMask', [], ['terreno'], SOB),
   faixa('carimbosContainer', ['carimbo'], ['terreno'], SOB),
+  // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026, `player/recorteDosMoveis.ts`): as máscaras do retângulo do mapa
+  // para as faixas dos móveis. Nunca desenham nada; fixa, sem camada.
+  faixa('mascarasDosMoveis', [], FIXA, SOB),
   faixa('props', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('chamasCamada', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('propImages', ['objeto'], ['objetos', 'decoracao'], SOB),
