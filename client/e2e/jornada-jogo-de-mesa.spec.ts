@@ -51,6 +51,10 @@ const AVISO_SOME_MS = 8_000
 const AVISO_LONGE = 'Chegue mais perto da mesa para jogar.'
 /** Abaixo disto o tabuleiro 8x8 não cabe para tocar casa por casa. */
 const LARGURA_MINIMA_DO_TABULEIRO = 280
+/** A roda do mouse no corpo da janela: passos e pausa entre eles, até o bloco da vez aparecer. */
+const MAX_ROLAGENS = 10
+const PASSO_DA_RODA_PX = 200
+const PAUSA_DA_RODA_MS = 150
 const VERMELHO = process.env.PROVA_JOGO_DE_MESA_VERMELHO === '1'
 
 type Ponto = { x: number; y: number }
@@ -281,6 +285,29 @@ test('jornada 1: a Bia longe ouve "chegue mais perto" duas vezes; perto desafia 
   await expect(casa(daBia, /^d4, peça clara$/), 'na tela da Bia a peça deveria estar em d4').toHaveCount(1, { timeout: ESPERA })
   await bia.waitForTimeout(600)
   await foto(bia, '04-bia-joga-c3-d4.png')
+
+  // A janela cabe na tela dela (o conserto de 3578d9f2c: passava da borda de baixo) e o bloco "Vez de" se alcança
+  // rolando o corpo da janela com a roda do mouse, como a pessoa faria.
+  const caixaDaJanela = await daBia.boundingBox()
+  if (caixaDaJanela === null) throw new Error('a janela de Damas da Bia não tem caixa')
+  const fimDaJanela = caixaDaJanela.y + caixaDaJanela.height
+  expect(fimDaJanela, `a janela de Damas da Bia deveria caber nos ${TELA.height} px da tela (termina em ${fimDaJanela})`).toBeLessThanOrEqual(TELA.height)
+  const corpo = daBia.locator('.jm-janela-corpo')
+  const blocoDaVez = daBia.locator('.jm-vez')
+  await expect(blocoDaVez).toContainText('Vez de Mestre')
+  const caixaDoCorpo = await corpo.boundingBox()
+  if (caixaDoCorpo === null) throw new Error('o corpo da janela da Bia não tem caixa')
+  const fimDoCorpo = caixaDoCorpo.y + caixaDoCorpo.height
+  const blocoInteiro = async (): Promise<boolean> => {
+    const b = await blocoDaVez.boundingBox()
+    return b !== null && b.y >= caixaDoCorpo.y && b.y + b.height <= fimDoCorpo + 1
+  }
+  await bia.mouse.move(caixaDoCorpo.x + caixaDoCorpo.width / 2, caixaDoCorpo.y + caixaDoCorpo.height / 2)
+  for (let vez = 0; vez < MAX_ROLAGENS && !(await blocoInteiro()); vez += 1) {
+    await bia.mouse.wheel(0, PASSO_DA_RODA_PX)
+    await bia.waitForTimeout(PAUSA_DA_RODA_MS)
+  }
+  expect(await blocoInteiro(), 'o bloco "Vez de Mestre" deveria aparecer inteiro rolando o corpo da janela').toBe(true)
 
   // 6. O mestre vê o lance e a vez dele.
   await expect(casa(doMestre, /^d4, peça clara$/), 'o tabuleiro do mestre deveria mostrar a peça em d4').toHaveCount(1, { timeout: ESPERA })
