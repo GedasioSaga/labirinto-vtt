@@ -66,3 +66,37 @@ describe('AguaControls', () => {
     expect(rotulos()).not.toContain('Pincel de areia')
   })
 })
+
+describe('Águas desta cena (09/12/2026)', () => {
+  const nivelDe = (id: string): Agua['nivel'] => useMapStore.getState().map.aguas?.find((a) => a.id === id)?.nivel
+  /** O "Baixa | Alta" da água pelo nome, dentro da lista. */
+  const opcao = (nome: string, texto: 'Baixa' | 'Alta'): HTMLButtonElement => {
+    const lista = palco.querySelector('[aria-label="Águas desta cena"]')
+    if (lista === null) throw new Error('sem a lista "Águas desta cena"')
+    const rotulo = Array.from(lista.querySelectorAll('.lb-label')).find((r) => r.textContent === nome)
+    if (rotulo === undefined) throw new Error(`a água ${nome} não está na lista`)
+    const grupo = lista.querySelector(`[role="radiogroup"][aria-labelledby="${rotulo.id}"]`)
+    const achado = Array.from(grupo?.querySelectorAll<HTMLButtonElement>('button') ?? []).find((b) => b.textContent === texto)
+    if (achado === undefined) throw new Error(`sem o ${texto} de ${nome}`)
+    return achado
+  }
+
+  it('lista só as águas do piso da tela; um clique troca o nível sem escolher a água, e cada troca é um passo do Ctrl+Z', () => {
+    const NO_ANDAR: Agua = { ...LAGO, id: 'lago-de-cima', piso: 1 }
+    useMapStore.getState().loadMap({ ...createEmptyMap('m', 'M', 20, 20, 40), aguas: [MAR, LAGO, NO_ANDAR] })
+    act(() => raiz.render(<AguaControls />))
+    act(() => opcao('Lago 1', 'Alta').click())
+    expect(nivelDe('lago')).toBe('alta')
+    expect(useFerramentaDaAgua.getState().escolhida, 'a troca não escolhe a água').toBeNull()
+    expect(opcao('Lago 1', 'Alta').getAttribute('aria-checked')).toBe('true')
+    act(() => opcao('Mar 1', 'Alta').click())
+    expect(nivelDe('mar')).toBe('alta')
+    // O lago do andar de cima tem o mesmo nome no piso dele, mas não está na lista do térreo.
+    expect(palco.querySelectorAll('[aria-label="Águas desta cena"] [role="radiogroup"]').length).toBe(2)
+    act(() => useMapStore.getState().undo())
+    expect(nivelDe('mar')).toBeUndefined()
+    expect(nivelDe('lago')).toBe('alta')
+    act(() => useMapStore.getState().undo())
+    expect(nivelDe('lago')).toBeUndefined()
+  })
+})

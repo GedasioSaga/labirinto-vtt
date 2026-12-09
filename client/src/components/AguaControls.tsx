@@ -368,6 +368,38 @@ function OpcoesDoNivel({ agua }: { agua: Agua }) {
   )
 }
 
+/**
+ * ÁGUAS DESTA CENA (09/12/2026, sobra do W1 da água): cada água do piso da
+ * tela com o seu "Baixa | Alta", para trocar o nível num clique sem escolher a
+ * água antes. Cada troca é um passo do Ctrl+Z; clicar no nível que já vale não
+ * cria passo.
+ */
+function AguasDaCena({ todas }: { todas: readonly Agua[] }) {
+  const mudarAgua = useMapStore((s) => s.mudarAgua)
+  if (todas.length === 0) return null
+  return (
+    <section className="lb-section" aria-label="Águas desta cena">
+      <h2 className="lb-eyebrow">Águas desta cena</h2>
+      {todas.map((agua) => {
+        const atual = agua.nivel === 'alta' ? 'alta' : 'baixa'
+        return (
+          <div className="lb-field" key={agua.id}>
+            <DuasOpcoes
+              id={`lb-agua-cena-${agua.id}`}
+              rotulo={nomeDaAgua(agua, todas)}
+              opcoes={NIVEIS}
+              valor={atual}
+              onChange={(v) => {
+                if (v !== atual) mudarAgua(agua.id, { nivel: v === 'alta' ? 'alta' : undefined })
+              }}
+            />
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 /** A água escolhida no mapa. */
 function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) {
   const mudarAgua = useMapStore((s) => s.mudarAgua)
@@ -462,56 +494,65 @@ export function AguaControls() {
   const f = useFerramentaDaAgua()
   const todas = useMapStore((s) => mapaDoPiso(s.map, s.pisoAtivo).aguas ?? NENHUMA)
   const escolhida = f.escolhida === null ? undefined : todas.find((a) => a.id === f.escolhida)
-  if (escolhida !== undefined) return <AguaEscolhida agua={escolhida} todas={todas} />
+  if (escolhida !== undefined)
+    return (
+      <>
+        <AguaEscolhida agua={escolhida} todas={todas} />
+        <AguasDaCena todas={todas} />
+      </>
+    )
   // O rio não tem retângulo: com ele na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
   const formas = f.tipo === 'rio' ? FORMAS.filter((forma) => forma.id !== 'retangulo') : FORMAS
   const formaVista: FormaDaAgua = f.tipo === 'rio' && f.forma === 'retangulo' ? 'mao' : f.forma
   const lava = f.liquido === 'lava'
   return (
-    <section className="lb-section" aria-label="Próxima água">
-      <h2 className="lb-eyebrow">Próxima água</h2>
-      <div className="lb-field">
-        <span className="lb-label" id="lb-agua-tipo">
-          Tipo
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby="lb-agua-tipo">
-          {TIPOS.map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={f.tipo === t} className="lb-seg__option" onClick={() => f.setTipo(t)}>
-              {NOME_DO_TIPO_DE_AGUA[t]}
-            </button>
-          ))}
+    <>
+      <section className="lb-section" aria-label="Próxima água">
+        <h2 className="lb-eyebrow">Próxima água</h2>
+        <div className="lb-field">
+          <span className="lb-label" id="lb-agua-tipo">
+            Tipo
+          </span>
+          <div className="lb-seg" role="radiogroup" aria-labelledby="lb-agua-tipo">
+            {TIPOS.map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={f.tipo === t} className="lb-seg__option" onClick={() => f.setTipo(t)}>
+                {NOME_DO_TIPO_DE_AGUA[t]}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <SeletorDeLiquido id="lb-agua-liquido" liquido={f.liquido} dica={lava ? LAVA_BARRA : undefined} onChange={f.setLiquido} />
-      <div className="lb-field">
-        <span className="lb-label" id="lb-agua-forma">
-          Forma
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby="lb-agua-forma">
-          {formas.map((forma) => (
-            <button key={forma.id} type="button" role="radio" aria-checked={forma.id === formaVista} className="lb-seg__option" onClick={() => f.setForma(forma.id)}>
-              {forma.nome}
-            </button>
-          ))}
+        <SeletorDeLiquido id="lb-agua-liquido" liquido={f.liquido} dica={lava ? LAVA_BARRA : undefined} onChange={f.setLiquido} />
+        <div className="lb-field">
+          <span className="lb-label" id="lb-agua-forma">
+            Forma
+          </span>
+          <div className="lb-seg" role="radiogroup" aria-labelledby="lb-agua-forma">
+            {formas.map((forma) => (
+              <button key={forma.id} type="button" role="radio" aria-checked={forma.id === formaVista} className="lb-seg__option" onClick={() => f.setForma(forma.id)}>
+                {forma.nome}
+              </button>
+            ))}
+          </div>
+          <p className="lb-field__hint">
+            {dicaDaForma(f.tipo, formaVista)}
+            {f.tipo === 'mar' && !lava ? ` ${AREIA_SOZINHA}` : ''}
+          </p>
         </div>
-        <p className="lb-field__hint">
-          {dicaDaForma(f.tipo, formaVista)}
-          {f.tipo === 'mar' && !lava ? ` ${AREIA_SOZINHA}` : ''}
-        </p>
-      </div>
-      <SeletorDeCor id="lb-agua-cor" liquido={f.liquido} cor={f.cor} corPronta={f.corPronta} onChange={f.setCor} />
-      <Medidas
-        prefixo="lb-agua"
-        tipo={f.tipo}
-        liquido={f.liquido}
-        largura={f.largura}
-        velocidade={f.velocidade}
-        ondas={f.ondas}
-        espuma={f.espuma}
-        onLargura={f.setLargura}
-        onAjuste={f.setAjuste}
-      />
-      <p className="lb-field__hint">Clique numa água para escolher e mexer nela: forma, cor e "Barra a passagem".</p>
-    </section>
+        <SeletorDeCor id="lb-agua-cor" liquido={f.liquido} cor={f.cor} corPronta={f.corPronta} onChange={f.setCor} />
+        <Medidas
+          prefixo="lb-agua"
+          tipo={f.tipo}
+          liquido={f.liquido}
+          largura={f.largura}
+          velocidade={f.velocidade}
+          ondas={f.ondas}
+          espuma={f.espuma}
+          onLargura={f.setLargura}
+          onAjuste={f.setAjuste}
+        />
+        <p className="lb-field__hint">Clique numa água para escolher e mexer nela: forma, cor e "Barra a passagem".</p>
+      </section>
+      <AguasDaCena todas={todas} />
+    </>
   )
 }

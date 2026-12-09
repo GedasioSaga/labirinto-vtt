@@ -86,7 +86,7 @@ import type { StairControlsProps } from './StairControls'
 import { LEVAR_AO_PISO_HINT, PisoControls } from './PisoControls'
 import { TransicaoSection } from '../transicoes/TransicaoSection'
 import type { TransicaoEscolhida } from '../transicoes/catalogo'
-import { pisoDe } from '../lib/pisos'
+import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { RoomControls, type RoomControlsProps } from './RoomControls'
 import { ItemTransformControls, type ItemTransformControlsProps } from './ItemTransformControls'
 import type { MobiliaControlsProps } from './MobiliaControls'
@@ -113,6 +113,7 @@ import { AbismoControls } from './AbismoControls'
 import { TexturasControls } from './TexturasControls'
 import { AmbienteControls } from './AmbienteControls'
 import { AguaControls } from './AguaControls'
+import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
 import { PinControls, type PinControlsProps } from './PinControls'
 import type { PinIconControlsProps } from './PinIconControls'
@@ -548,6 +549,14 @@ export function PropertiesPanel({
   })
   const mudarAgua = useMapStore((state) => state.mudarAgua)
   const acaoDoNivel = aguaSelecionada === null ? undefined : acaoDoNivelDaAgua(aguaSelecionada, mudarAgua)
+  // A água escolhida pela ferramenta Água (09/12/2026) ganha a mesma cabeça, com o Subir/Baixar: o clique da
+  // ferramenta escolhe a água sem passar pela seleção do mapa (que pega o piso antes).
+  const idDaAguaNaFerramenta = useFerramentaDaAgua((s) => s.escolhida)
+  const escolherAguaNaFerramenta = useFerramentaDaAgua((s) => s.escolher)
+  const apagarAgua = useMapStore((state) => state.apagarAgua)
+  const aguaDaFerramenta = useMapStore((state) =>
+    activeTool !== 'agua' || idDaAguaNaFerramenta === null ? null : ((mapaDoPiso(state.map, state.pisoAtivo).aguas ?? []).find((a) => a.id === idDaAguaNaFerramenta) ?? null),
+  )
   const acoesDaSelecao = [
     ...(portaSelecionada === null ? [] : doorActions(portaSelecionada, wallDoor)),
     // "Virar porta" da parede lisa (fatia 16a): saiu do corpo da ficha, como o "Virar parede sólida" da porta.
@@ -748,6 +757,20 @@ export function PropertiesPanel({
         )}
         {/* "Camada" do que está selecionado (fase 3, fatia 8): um lugar só para todo tipo, logo abaixo da cabeça, também com vários itens e com o pino aberto. */}
         {((selection.selection !== null && !subFichaAberta) || (pinoAberto !== null && selection.selection === null)) && <SeletorDeCamada />}
+        {aguaDaFerramenta !== null && selection.selection === null && pinoAberto === null && (
+          <CabecaDaSelecao
+            key={`agua:${aguaDaFerramenta.id}`}
+            identidade={{ icon: 'agua', type: 'Água', name: null }}
+            rotuloApagar="Apagar água"
+            onApagar={() => {
+              apagarAgua(aguaDaFerramenta.id)
+              escolherAguaNaFerramenta(null)
+            }}
+            acoes={[]}
+            notaDasAcoes={null}
+            acaoRapida={acaoDoNivelDaAgua(aguaDaFerramenta, mudarAgua)}
+          />
+        )}
         {/* O pino fica fora do resumo da seleção: a cabeça dele sai do próprio pino (fatia 12). */}
         {pinoAberto !== null && selection.selection === null && (
           <CabecaDaSelecao
