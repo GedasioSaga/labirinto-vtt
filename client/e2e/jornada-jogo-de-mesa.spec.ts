@@ -50,7 +50,7 @@ const FIM_DO_PAINEL_DO_JOGADOR = 460
 const AVISO_SOME_MS = 8_000
 const AVISO_LONGE = 'Chegue mais perto da mesa para jogar.'
 /** Abaixo disto o tabuleiro 8x8 não cabe para tocar casa por casa. */
-const LARGURA_MINIMA_DA_JANELA = 280
+const LARGURA_MINIMA_DO_TABULEIRO = 280
 const VERMELHO = process.env.PROVA_JOGO_DE_MESA_VERMELHO === '1'
 
 type Ponto = { x: number; y: number }
@@ -263,41 +263,34 @@ test('jornada 1: a Bia longe ouve "chegue mais perto" duas vezes; perto desafia 
   await expect(daBia.getByText('Sua vez')).toBeVisible()
   await expect(doMestre.getByText('Vez de Bia')).toBeVisible()
   await expect(casa(doMestre, /^c3, peça clara$/)).toHaveCount(1)
+  // A Bia precisa VER e TOCAR o tabuleiro: com tamanho de gente (o conserto de 3a43b3477, a janela tinha 2 px).
+  const tabuleiroDaBia = daBia.getByRole('group', { name: 'Tabuleiro de damas' })
+  await expect.poll(async () => (await tabuleiroDaBia.boundingBox())?.width ?? 0, { message: 'o tabuleiro de Damas na tela da Bia deveria ter largura de gente', timeout: ESPERA }).toBeGreaterThanOrEqual(LARGURA_MINIMA_DO_TABULEIRO)
+  console.log(`LARGURA tabuleiro de damas na Bia: ${(await tabuleiroDaBia.boundingBox())?.width} px`)
   await bia.waitForTimeout(600)
   await foto(bia, '03-bia-janela-de-damas.png')
 
-  // A janela da Bia precisa ter tamanho de gente: sem isso ela não vê nem toca o tabuleiro. Mole, para o resto da
-  // jornada (desistir e vencer) ainda ser lido quando falhar; a jornada sai vermelha do mesmo jeito.
-  const caixaDaBia = await daBia.boundingBox()
-  const larguraDaBia = caixaDaBia?.width ?? 0
-  expect.soft(larguraDaBia, `a janela de Damas na tela da Bia deveria ter largura de tabuleiro (tem ${larguraDaBia} px)`).toBeGreaterThanOrEqual(LARGURA_MINIMA_DA_JANELA)
-  const biaJoga = larguraDaBia >= LARGURA_MINIMA_DA_JANELA
+  // 5. A Bia toca a peça de c3 e o destino destacado d4 (medindo o toque).
+  await casa(daBia, /^c3, peça clara$/).click()
+  const destino = casa(daBia, /^d4, vazia, lance possível$/)
+  await expect(destino, 'tocar a peça de c3 deveria destacar d4').toBeVisible()
+  const medida = await medir(bia, 'bia-joga-c3-d4', async () => {
+    await destino.click()
+  })
+  expect(medida.longtaskMaxMs, 'tarefa longa no lance da Bia').toBeLessThan(TAREFA_LONGA_MS)
+  await expect(casa(daBia, /^d4, peça clara$/), 'na tela da Bia a peça deveria estar em d4').toHaveCount(1, { timeout: ESPERA })
+  await bia.waitForTimeout(600)
+  await foto(bia, '04-bia-joga-c3-d4.png')
 
-  if (biaJoga) {
-    // 5. A Bia toca a peça de c3 e o destino destacado d4 (medindo o toque).
-    await casa(daBia, /^c3, peça clara$/).click()
-    const destino = casa(daBia, /^d4, vazia, lance possível$/)
-    await expect(destino, 'tocar a peça de c3 deveria destacar d4').toBeVisible()
-    const medida = await medir(bia, 'bia-joga-c3-d4', async () => {
-      await destino.click()
-    })
-    expect(medida.longtaskMaxMs, 'tarefa longa no lance da Bia').toBeLessThan(TAREFA_LONGA_MS)
-    await expect(casa(daBia, /^d4, peça clara$/), 'na tela da Bia a peça deveria estar em d4').toHaveCount(1, { timeout: ESPERA })
-
-    // 6. O mestre vê o lance e a vez dele.
-    await expect(casa(doMestre, /^d4, peça clara$/), 'o tabuleiro do mestre deveria mostrar a peça em d4').toHaveCount(1, { timeout: ESPERA })
-    await expect(casa(doMestre, /^c3, vazia$/)).toHaveCount(1)
-    await expect(doMestre.getByText('Sua vez')).toBeVisible()
-    await mestre.waitForTimeout(600)
-    await foto(mestre, '04-mestre-ve-o-lance-c3-d4.png')
-  }
+  // 6. O mestre vê o lance e a vez dele.
+  await expect(casa(doMestre, /^d4, peça clara$/), 'o tabuleiro do mestre deveria mostrar a peça em d4').toHaveCount(1, { timeout: ESPERA })
+  await expect(casa(doMestre, /^c3, vazia$/)).toHaveCount(1)
+  await expect(doMestre.getByText('Sua vez')).toBeVisible()
 
   // 7. O mestre desiste e confirma; a Bia vence.
   await doMestre.getByRole('button', { name: 'Desistir' }).click()
   await doMestre.getByRole('alertdialog', { name: 'Desistir da partida' }).getByRole('button', { name: 'Sim, desistir' }).click()
-  const venceu = daBia.getByRole('heading', { name: 'Você venceu' })
-  if (biaJoga) await expect(venceu, 'a Bia deveria ler "Você venceu"').toBeVisible({ timeout: ESPERA })
-  else await expect(venceu, 'o "Você venceu" deveria chegar à janela (encolhida) da Bia').toBeAttached({ timeout: ESPERA })
+  await expect(daBia.getByRole('heading', { name: 'Você venceu' }), 'a Bia deveria ler "Você venceu"').toBeVisible({ timeout: ESPERA })
   await expect(doMestre.getByRole('heading', { name: 'Bia venceu' }), 'o mestre deveria ler "Bia venceu"').toBeVisible({ timeout: ESPERA })
   await bia.waitForTimeout(600)
   await foto(bia, '05-bia-venceu.png')
@@ -344,23 +337,17 @@ test('jornada 2: o mestre desafia a Bia para Xadrez pela ficha da mesa, joga e2-
   await casa(doMestre, /^e4, vazia, lance possível$/).click()
   await expect(casa(daBia, /^e4, peão/), 'a Bia deveria ver o peão do mestre em e4').toHaveCount(1, { timeout: ESPERA })
   await expect(casa(daBia, /^e2, vazia$/)).toHaveCount(1)
-  const larguraDaBia = (await daBia.boundingBox())?.width ?? 0
-  expect.soft(larguraDaBia, `a janela de Xadrez na tela da Bia deveria ter largura de tabuleiro (tem ${larguraDaBia} px)`).toBeGreaterThanOrEqual(LARGURA_MINIMA_DA_JANELA)
+  const tabuleiroDaBia = daBia.getByRole('group', { name: 'Tabuleiro de xadrez' })
+  await expect.poll(async () => (await tabuleiroDaBia.boundingBox())?.width ?? 0, { message: 'o tabuleiro de Xadrez na tela da Bia deveria ter largura de gente', timeout: ESPERA }).toBeGreaterThanOrEqual(LARGURA_MINIMA_DO_TABULEIRO)
+  console.log(`LARGURA tabuleiro de xadrez na Bia: ${(await tabuleiroDaBia.boundingBox())?.width} px`)
+  await expect(casa(daBia, /^e4, peão/)).toBeVisible()
+  await expect(daBia.getByText('Sua vez')).toBeVisible()
 
-  if (larguraDaBia >= LARGURA_MINIMA_DA_JANELA) {
-    // 4. A Bia desiste; o mestre vence.
-    await expect(daBia.getByText('Sua vez')).toBeVisible()
-    await daBia.getByRole('button', { name: 'Desistir' }).click()
-    await daBia.getByRole('alertdialog', { name: 'Desistir da partida' }).getByRole('button', { name: 'Sim, desistir' }).click()
-    await expect(doMestre.getByRole('heading', { name: 'Você venceu' }), 'o mestre deveria ler "Você venceu"').toBeVisible({ timeout: ESPERA })
-    await expect(daBia.getByRole('heading', { name: 'Mestre venceu' })).toBeVisible({ timeout: ESPERA })
-  } else {
-    // A Bia não alcança o Desistir da janela encolhida: o mestre desiste, e o resultado tem de chegar aos dois.
-    await doMestre.getByRole('button', { name: 'Desistir' }).click()
-    await doMestre.getByRole('alertdialog', { name: 'Desistir da partida' }).getByRole('button', { name: 'Sim, desistir' }).click()
-    await expect(doMestre.getByRole('heading', { name: 'Bia venceu' })).toBeVisible({ timeout: ESPERA })
-    await expect(daBia.getByRole('heading', { name: 'Você venceu' })).toBeAttached({ timeout: ESPERA })
-  }
+  // 4. A Bia desiste; o mestre vence.
+  await daBia.getByRole('button', { name: 'Desistir' }).click()
+  await daBia.getByRole('alertdialog', { name: 'Desistir da partida' }).getByRole('button', { name: 'Sim, desistir' }).click()
+  await expect(doMestre.getByRole('heading', { name: 'Você venceu' }), 'o mestre deveria ler "Você venceu"').toBeVisible({ timeout: ESPERA })
+  await expect(daBia.getByRole('heading', { name: 'Mestre venceu' })).toBeVisible({ timeout: ESPERA })
 
   expect(erros, 'erros no console das duas telas').toEqual([])
 })
