@@ -1,0 +1,30 @@
+import type { Prop } from '../types/map'
+import type { TipoMobilia } from './mobilia/tipos'
+
+/**
+ * MESAS DE JOGO (09/12/2026, docs/design/jogos-de-mesa/PLANO.md §2): as mesas
+ * do mapa que oferecem "Jogar nesta mesa" (Xadrez, Damas, Dominó). O dono pediu
+ * "Qualquer mesa": toda mobília cujo tipo começa com `mesa` ou `mesinha`. Liga
+ * sozinho, sem campo novo no objeto, então o `map.json` não muda.
+ *
+ * Fora de propósito: o `centroDeMesa` (é o enfeite em cima da mesa) e a
+ * `pecaDeXadrez`. Pôr ou tirar um tipo é uma linha aqui.
+ */
+export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
+  'mesa', 'mesaQuadrada', 'mesaRedonda',
+  'mesaDeCorte',
+  'mesaDeJogo', 'mesaDeSinuca',
+  'mesaDeInstrumentos',
+  'mesaDeBanquete', 'mesaDeGuerra',
+  'mesaDeNavegacao',
+  'mesaDeQuedaDeBraco',
+  'mesaDeAutopsia', 'mesaDeLaboratorio',
+  'mesaDeFerro', 'mesaDoCarcereiro',
+  'mesaDeCaixote', 'mesinhaDeCela', 'mesaDePatio', 'mesaComComputador',
+])
+
+/** O objeto é uma mesa do catálogo. Item no chão desenhado como mesa não conta: é coisa de pegar. */
+export function ehMesaDeJogo(prop: Pick<Prop, 'mobilia' | 'item'>): boolean {
+  if (prop.mobilia === undefined || prop.item !== undefined) return false
+  return TIPOS_DE_MESA_DE_JOGO.has(prop.mobilia)
+}

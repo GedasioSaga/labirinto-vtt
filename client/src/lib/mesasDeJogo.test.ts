@@ -1,0 +1,25 @@
+/**
+ * MESAS DE JOGO — quais objetos do mapa oferecem "Jogar nesta mesa"
+ * (docs/design/jogos-de-mesa/PLANO.md §2): toda mobília cujo tipo começa com
+ * `mesa` ou `mesinha`, e nada mais.
+ */
+import { describe, expect, it } from 'vitest'
+import { TIPOS_MOBILIA } from './mobilia/tipos'
+import { TIPOS_DE_MESA_DE_JOGO, ehMesaDeJogo } from './mesasDeJogo'
+
+describe('ehMesaDeJogo', () => {
+  it('a mesa de jogo é mesa, e a lista é exatamente as 19 "mesa…" e "mesinha…" do catálogo', () => {
+    expect(ehMesaDeJogo({ mobilia: 'mesaDeJogo' })).toBe(true)
+    expect(ehMesaDeJogo({ mobilia: 'mesinhaDeCela' })).toBe(true)
+    const pelaRegra = TIPOS_MOBILIA.filter((tipo) => tipo.startsWith('mesa') || tipo.startsWith('mesinha'))
+    expect([...TIPOS_DE_MESA_DE_JOGO].sort()).toEqual([...pelaRegra].sort())
+    expect(TIPOS_DE_MESA_DE_JOGO.size).toBe(19)
+  })
+
+  it('cadeira, centro de mesa, item no chão e objeto de imagem não são mesa', () => {
+    expect(ehMesaDeJogo({ mobilia: 'cadeira' })).toBe(false)
+    expect(ehMesaDeJogo({ mobilia: 'centroDeMesa' })).toBe(false)
+    expect(ehMesaDeJogo({ mobilia: 'mesaDeJogo', item: { nome: 'Dado' } })).toBe(false)
+    expect(ehMesaDeJogo({})).toBe(false)
+  })
+})
