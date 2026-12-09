@@ -113,6 +113,7 @@ import { definirPeriodoDaSombra } from '../lib/sombra'
 import { AJUSTE_DA_PENUMBRA, criarBorrao, criarMapaDePenumbra, penumbraCompila, separarOlhares, type MapaDePenumbra, type OlhosEluzes, type ParedeDaPenumbra } from '../pixi/mapaDePenumbra'
 import { multiplySemTamparOFundo } from '../pixi/multiplySemTamparOFundo'
 import { criarDesenhoSobPedido, type DesenhoSobPedido } from '../pixi/desenhoSobPedido'
+import { acharCamadasQueFalham, criarAvisoUnico, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../pixi/consertoDoQuadro'
 import type { LuzDoJogador } from '../lib/periodo'
 import { drawFarLights, farLightPoints } from '../pixi/drawFarLights'
 import { drawDrawings } from '../pixi/drawDrawings'
@@ -1370,10 +1371,27 @@ function paintGhostView(view: GhostView, ghost: LastSeenGhost, grid: number, cam
   view.arrow.rotation = ghost.heading
 }
 
+/** O aviso de camada que falhou, uma vez por camada e mensagem (o erro que se repete a cada mudança não enche o console). */
+const avisarCamadaQueFalhou = criarAvisoUnico()
+
+/**
+ * QUADRO PELA METADE (0.6.32): uma camada que lança ao se refazer não leva as de cima junto.
+ * O aviso sai uma vez; a próxima mudança tenta de novo.
+ */
+function naCamada(nome: string, refazer: () => void): void {
+  try {
+    refazer()
+  } catch (erro) {
+    avisarCamadaQueFalhou(`${nome}|${mensagemDoErro(erro)}`, `[jogador] a camada "${nome}" falhou ao se refazer; as outras seguem`, erro)
+  }
+}
+
 interface Scene {
   app: Application
   /** O10: o desenho só quando algo muda (`pixi/desenhoSobPedido.ts`); quem anima usa o `relogio` dele. */
   desenho: DesenhoSobPedido
+  /** QUADRO PELA METADE (0.6.32): a camada que lançou no desenho volta na próxima mudança. */
+  quadro: { liberar(): void }
   world: Container
   mapBackground: Graphics
   grid: Graphics
@@ -3810,18 +3828,20 @@ function PlayerViewDoCanvas({
       settings: currentSettings,
     } = latestRef.current
     const hidden = currentMap.hiddenLayers
+    // QUADRO PELA METADE (0.6.32): a camada que lançou no desenho volta a tentar a cada mudança.
+    scene.quadro.liberar()
     // ESTILO DO MAPA: o da cena que o recorte trouxe (ele copia `...map`), antes de qualquer pintura.
     if (definirEstiloDaCena(estiloDoMapa(currentMap))) esquecerChavesDoEstilo(scene)
     // A pilha antes de qualquer pintura: os nós da lista de camadas do jogador.
     atualizarPilha(scene)
     // Antes de qualquer camada mudar: a foto da sala cujo teto vai fechar.
-    fotografarTelhadosQueFecham(scene, currentMap)
+    naCamada('telhados (foto)', () => fotografarTelhadosQueFecham(scene, currentMap))
     const worldWidth = currentMap.width * currentMap.grid
     const worldHeight = currentMap.height * currentMap.grid
 
-    redrawGridLayer(scene)
+    naCamada('grade', () => redrawGridLayer(scene))
     // MODO BATALHA (B5): barato sem mudança (`definir` compara batalha e grade do mapa).
-    scene.gradeDaBatalha.definir(latestRef.current.batalha, currentMap)
+    naCamada('gradeDaBatalha', () => scene.gradeDaBatalha.definir(latestRef.current.batalha, currentMap))
     // Chão só da vizinhança conhecida: o contorno (caro) sai de dezenas de
     // peças, não das milhares da cena. Ordem preservada (peça que apaga).
     // Render fiel fica com o chão INTEIRO: ele rasteriza o mapa todo de uma
@@ -3834,11 +3854,13 @@ function PlayerViewDoCanvas({
     // TERRENO DO CHÃO: com os efeitos do mapa, a peça com material vai para o terreno (acima das
     // texturas, só no conhecido); no modo leve e no render fiel ela volta à cor lisa, no chão de baixo.
     const comTerreno = efeitosDoMapaLigados(currentSettings) && !modoLeve && !isRasterMode(currentMap)
-    redrawFloor(scene, { ...currentMap, floor: drawnFloor }, comTerreno)
-    scene.terreno.atualizar(
-      comTerreno && !currentMap.hiddenLayers.includes('salas')
-        ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: drawnFloor, importadas: currentMap.texturasImportadas }
-        : null,
+    naCamada('floor', () => redrawFloor(scene, { ...currentMap, floor: drawnFloor }, comTerreno))
+    naCamada('terreno', () =>
+      scene.terreno.atualizar(
+        comTerreno && !currentMap.hiddenLayers.includes('salas')
+          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: drawnFloor, importadas: currentMap.texturasImportadas }
+          : null,
+      ),
     )
     // ÁGUA: só a do recorte (a camada Chão escondida dos jogadores já não manda nenhuma). Sem os
     // efeitos do mapa ela fica parada, como a fumaça; o campo só se refaz quando a lista muda.
@@ -3854,15 +3876,17 @@ function PlayerViewDoCanvas({
       passo: currentMap.floorStyle.sampleStep,
       props: currentMap.props,
     })
-    scene.agua.atualizar({ cena: currentMap.id, aguas: currentMap.aguas ?? [], grid: currentMap.grid, entorno: entornoDaAguaDoJogador })
-    // As pontes do recorte que a água cobre na Alta (sem a camada Objetos, nenhuma).
-    scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
-    scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
-    scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+    naCamada('agua', () => {
+      scene.agua.atualizar({ cena: currentMap.id, aguas: currentMap.aguas ?? [], grid: currentMap.grid, entorno: entornoDaAguaDoJogador })
+      // As pontes do recorte que a água cobre na Alta (sem a camada Objetos, nenhuma).
+      scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
+      scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+      scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+    })
 
     const regions = visibleRegions(currentMap.regions, hidden)
     scene.pisoDaCena.contexto = contextoDoPiso(scene, currentMap)
-    scene.regionsRenderer.draw(scene.regionLayers, regions)
+    naCamada('regions', () => scene.regionsRenderer.draw(scene.regionLayers, regions))
     const drawings = visibleDrawings(currentMap.drawings, hidden)
     // RELEVO: só das regiões e dos desenhos que chegaram no recorte. Modo leve
     // (o jogador desligou "Efeitos do mapa", ou o WebGL deste aparelho já caiu
@@ -3871,7 +3895,7 @@ function PlayerViewDoCanvas({
     // A origem de cada efeito sai só do conhecido (visão e explorado): a região
     // e o desenho chegam inteiros no recorte, e a sombra de uma costa (ou de
     // uma divisa) ainda na névoa cairia no que ele já viu (`ConhecidoDoRelevo`).
-    scene.relevo.atualizar(
+    naCamada('relevo', () => scene.relevo.atualizar(
       comRelevo
         ? {
             cena: currentMap.id,
@@ -3886,7 +3910,7 @@ function PlayerViewDoCanvas({
             texturas: currentMap.texturas,
           }
         : null,
-    )
+    ))
     // BARRANCO: só o que o recorte trouxe (o que ele já viu). Vale até no modo leve:
     // o barranco segura a ficha, e a tela tem de mostrar por quê.
     const barrancoDoRecorte = currentMap.barranco
@@ -3895,17 +3919,17 @@ function PlayerViewDoCanvas({
     scene.barrancoContainer.visible = barrancoDoRecorte !== undefined || abismosDoRecorte !== undefined
     // O material de cada barranco já vem escrito pelo mestre (`barrancoComMaterial`); o chão pintado
     // do recorte só escolhe a linha da borda no estilo Desenhado.
-    scene.barranco.atualizar(
+    naCamada('barranco', () => scene.barranco.atualizar(
       barrancoDoRecorte === undefined
         ? null
         : { barranco: barrancoDoRecorte, piso: pisoDoRecorte(barrancoDoRecorte), grid: currentMap.grid, chao: chaoPintadoDoPiso(currentMap, pisoDoRecorte(barrancoDoRecorte)) },
-    )
-    scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls })
+    ))
+    naCamada('abismo', () => scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls }))
     // A CACHOEIRA: a água do recorte nos abismos do recorte (os dois só com o que ele conhece).
-    scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid })
+    naCamada('cachoeira', () => scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid }))
     // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
     // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
-    scene.texturas.atualizar(
+    naCamada('texturas', () => scene.texturas.atualizar(
       currentMap.texturas !== undefined && efeitosDoMapaLigados(currentSettings) && !modoLeve
         ? {
             // PISOS: o recorte só traz os passos do piso da ficha (todos com o mesmo
@@ -3919,11 +3943,11 @@ function PlayerViewDoCanvas({
             desenhos: drawings,
           }
         : null,
-    )
+    ))
     // CARIMBOS: só os objetos que o recorte trouxe. Ficam também no modo leve
     // (são o que o mestre pôs no mapa: a mata, o oásis, as pedras), só sem a
     // camada de sombras — a parte que pesa na memória do celular fraco.
-    scene.carimbos.atualizar(
+    naCamada('carimbos', () => scene.carimbos.atualizar(
       currentMap.carimbos !== undefined
         ? {
             cena: currentMap.id,
@@ -3933,16 +3957,18 @@ function PlayerViewDoCanvas({
             sombras: efeitosDoMapaLigados(currentSettings) && !modoLeve,
           }
         : null,
-    )
+    ))
     // NUVENS: as mesmas do mestre (só o tamanho do mapa e o relógio). Modo leve
     // (sem "Efeitos do mapa", ou o WebGL já caiu uma vez): nenhuma, e nada roda por quadro.
-    scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)
-    scene.nuvens.atualizar(
-      nuvensLigadas(currentMap) && efeitosDoMapaLigados(currentSettings) && !modoLeve ? { cena: currentMap.id, mapa: currentMap } : null,
-    )
+    naCamada('nuvens', () => {
+      scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)
+      scene.nuvens.atualizar(
+        nuvensLigadas(currentMap) && efeitosDoMapaLigados(currentSettings) && !modoLeve ? { cena: currentMap.id, mapa: currentMap } : null,
+      )
+    })
     // NEBLINA: é o mestre quem a põe, então fica à vista mesmo sem "Efeitos do
     // mapa" (aí parada); só o modo leve (o WebGL já caiu uma vez) a tira.
-    scene.neblina.atualizar(
+    naCamada('neblina', () => scene.neblina.atualizar(
       modoLeve || !temNeblina(currentMap)
         ? null
         : {
@@ -3954,40 +3980,40 @@ function PlayerViewDoCanvas({
             pintada: currentMap.neblinaPintada,
             animar: efeitosDoMapaLigados(currentSettings),
           },
-    )
+    ))
     // AMBIENTE: as partículas são movimento (saem no modo leve e sem "Efeitos do mapa"); o
     // abrigo vale também para a neblina. O seco vem SÓ das salas que o host pôs no recorte.
     // As poças do terreno saem só das peças já cortadas ao conhecido, e só quando o terreno se
     // desenha (a mesma lista e a mesma condição do `scene.terreno` acima: camada escondida, nada).
-    atualizarAmbienteDoJogador(
+    naCamada('ambiente', () => atualizarAmbienteDoJogador(
       scene.ambiente,
       scene.neblina,
       currentMap,
       !modoLeve,
       !modoLeve && efeitosDoMapaLigados(currentSettings),
       comTerreno && !currentMap.hiddenLayers.includes('salas') ? drawnFloor : undefined,
-    )
+    ))
     // PARTÍCULAS DA CENA: são só movimento, então saem sem "Efeitos do mapa" e no modo leve.
     // Só aparecem onde o jogador enxerga (a camada fica acima da névoa), e quem
     // diz se a cena não tem fogo é o host (`particulasDoJogador`). Ligar e
     // recortar são um passo só (`atualizarParticulasDoJogador`).
-    atualizarParticulasDoJogador(
+    naCamada('particulas', () => atualizarParticulasDoJogador(
       scene.particulas,
       currentMap.id,
       modoLeve || !efeitosDoMapaLigados(currentSettings) ? null : particulasDoJogador(currentMap),
       { ver: currentVision, esconder: currentConcealed },
-    )
+    ))
     // Portão por referência (`contentChanged`): o passo da ficha não serializa as salas.
     // Sem perigo à vista a chave é vazia: não serializa as salas à toa.
     const perigosChanged = contentChanged(scene.perigosKey, [currentMap.perigos, currentMap.regions, hidden], () =>
       currentMap.perigos === undefined ? '' : JSON.stringify([currentMap.perigos, regions.map((r) => [r.id, r.points])]),
     )
-    if (perigosChanged) drawPerigos(scene.perigos, regions, currentMap.perigos ?? [])
+    if (perigosChanged) naCamada('perigos', () => drawPerigos(scene.perigos, regions, currentMap.perigos ?? []))
 
     const nosDosDesenhos = scene.pilha.assinaturaDa('drawings')
     const nosDosCaminhos = scene.pilha.assinaturaDa('paths')
     // O estilo entra: virar Desenhado põe a trilha do pacote nos caminhos sem eles mudarem.
-    if (contentChanged(scene.drawingsKey, [currentMap.drawings, hidden, nosDosDesenhos, nosDosCaminhos, desenhadoLigado()], () => JSON.stringify(drawings))) {
+    if (contentChanged(scene.drawingsKey, [currentMap.drawings, hidden, nosDosDesenhos, nosDosCaminhos, desenhadoLigado()], () => JSON.stringify(drawings))) naCamada('drawings', () => {
       // Os do botão Desenho por baixo da borda da sala; o Caminho por cima (o
       // Texto tem renderer próprio e `drawDrawings` o pula). Cada nó da faixa
       // com os da camada dele; mapa de hoje = um nó, a mesma lista.
@@ -4000,46 +4026,46 @@ function PlayerViewDoCanvas({
       for (const { no, itens } of distribuir(drawings.filter((d) => !desenhoFicaSobAsSalas(d)), scene.pilha.nosDaFaixa('paths'), deDesenho)) {
         scene.caminhos.pintar(no, itens, (traco) => drawDrawings(traco, itens), contextoDosCaminhos)
       }
-    }
-    redrawPropsLayer(scene)
-    redrawStairsLayer(scene)
+    })
+    naCamada('props', () => redrawPropsLayer(scene))
+    naCamada('stairs', () => redrawStairsLayer(scene))
 
-    redrawWallsLayer(scene)
-    redrawDoorHints(scene)
+    naCamada('walls', () => redrawWallsLayer(scene))
+    naCamada('doorHints', () => redrawDoorHints(scene))
     const walls = visibleWalls(currentMap)
     scene.wallsCount = walls.length
     const raster = isRasterMode(currentMap)
 
     // Grade só dentro do piso (salas com parede + chão por peças): fora dele o
     // jogador não vê grade. Render fiel não tem contorno vetorial: vale o mapa.
-    if (gridMaskChanged(scene, currentMap, walls, regions, raster)) {
+    if (gridMaskChanged(scene, currentMap, walls, regions, raster)) naCamada('gridMask', () => {
       const floorPolygons = raster || hidden.includes('salas') ? [] : scene.floorRenderer.polygons()
       const hasFloor = raster
         ? (scene.gridMask.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: 0xffffff }), true)
         : buildFloorMask(scene.gridMask, regions, walls, floorPolygons)
       scene.grid.visible = hasFloor
-    }
+    })
 
     // PORTAS POR ATRAVESSAR: o prédio mostra quantos cômodos dele o jogador já viu (contados do próprio recorte).
     // NOMES DOS LUGARES: com a chave ligada, o nome com pílula não sai também na plaquinha.
     const comNomesDosLugares = nomesDosLugaresLigados(currentMap)
     const rotulos = regioesComContagem(regions)
-    scene.roomNamesRenderer.draw(
+    naCamada('roomNames', () => scene.roomNamesRenderer.draw(
       scene.roomNames,
       regioesSemPilula(rotulos, comNomesDosLugares),
       currentMap.grid,
       scene.camera.scale,
       roomLabelObstacles(currentMap),
-    )
-    redrawNomesDosLugares(scene, currentMap, comNomesDosLugares ? rotulos : null, drawings, hidden, {
+    ))
+    naCamada('nomesDosLugares', () => redrawNomesDosLugares(scene, currentMap, comNomesDosLugares ? rotulos : null, drawings, hidden, {
       conhecido: { visao: currentVision, explorado: currentExplored },
       // A camada das pílulas fica ACIMA do preto da zona oculta: lugar com o ponto da haste lá dentro não ganha pílula.
       ocultos: currentConcealed,
       // Modo leve (sem "Efeitos do mapa", ou o WebGL já caiu): o nome aparece já assentado.
       animar: efeitosDoMapaLigados(currentSettings) && !modoLeve,
-    })
+    }))
     scene.nomesDosLugares.camada.visible = currentSettings.showNames
-    scene.textLabelsRenderer.draw(scene.textLabels, drawings)
+    naCamada('textLabels', () => scene.textLabelsRenderer.draw(scene.textLabels, drawings))
     scene.roomNames.visible = currentSettings.showNames
     scene.textLabels.visible = currentSettings.showNames
     // O rótulo de um nó criado (camada com opacidade própria) segue o mesmo "Mostrar nomes".
@@ -4048,42 +4074,42 @@ function PlayerViewDoCanvas({
     scene.construcoes.rotulos.visible = currentSettings.showNames
     scene.construcoes.atras.rotulos.visible = currentSettings.showNames
 
-    redrawLights(scene)
-    redrawHazards(scene, currentHazards, currentVision)
-    redrawTriggers(scene, currentTriggers)
-    redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored))
-    atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares)
-    redrawConcealed(scene, currentConcealed)
-    redrawFarLights(scene)
-    redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid)
+    naCamada('lights', () => redrawLights(scene))
+    naCamada('hazards', () => redrawHazards(scene, currentHazards, currentVision))
+    naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored)))
+    naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares))
+    naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
+    naCamada('farLights', () => redrawFarLights(scene))
+    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid))
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
-    scene.fogos.recortar({
+    naCamada('fogos', () => scene.fogos.recortar({
       ver: [...currentVision, ...regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => r.points)],
       esconder: currentConcealed,
-    })
+    }))
     if (currentGlimpses !== scene.lastRoofCut) {
       scene.lastRoofCut = currentGlimpses
-      applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses)
+      naCamada('roofCut', () => applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses))
     }
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
-    redrawPortasNoTelhado(scene)
+    naCamada('portasNoTelhado', () => redrawPortasNoTelhado(scene))
 
     // O recorte do mestre já tirou daqui todo pino que este jogador não pode
     // ver (lib/fogFilter.ts): o que chegou é o que ele pode tocar.
     const marcas = currentMap.marcas ?? []
-    if (contentChanged(scene.marksKey, [currentMap.marcas], () => JSON.stringify(marcas))) drawMarcas(scene.marks, marcas)
+    if (contentChanged(scene.marksKey, [currentMap.marcas], () => JSON.stringify(marcas))) naCamada('marks', () => drawMarcas(scene.marks, marcas))
     const papeisNoChao = currentMap.papeisNoChao ?? SEM_PAPEIS
     if (contentChanged(scene.papeisKey, [currentMap.papeisNoChao, currentMap.grid], () => JSON.stringify([currentMap.grid, papeisNoChao]))) {
-      drawDocumentos(scene.papeis, papeisNoChao, currentMap.grid)
+      naCamada('papeis', () => drawDocumentos(scene.papeis, papeisNoChao, currentMap.grid))
     }
 
     const pins = visiblePins(currentMap.pins ?? [], hidden)
     // Antes do `||`: o portão dos pinos guarda o que viu mesmo quando o zoom já pede a repintura.
     const pinsChanged = contentChanged(scene.pinsKey, [currentMap.pins, hidden, scene.pilha.assinaturaDa('pins')], () => JSON.stringify(pins))
-    if (pinsChanged || pinsForaDoZoom(scene, pins)) paintPins(scene, pins)
-    redrawSelosDosObjetos(scene)
+    if (pinsChanged || pinsForaDoZoom(scene, pins)) naCamada('pins', () => paintPins(scene, pins))
+    naCamada('selosDosObjetos', () => redrawSelosDosObjetos(scene))
 
     // Reaproveita a view por id e NUNCA destrói `Text` durante a sessão: Text
     // destruído antes de ser renderizado (3 redraws por movimento: otimista,
@@ -4119,7 +4145,8 @@ function PlayerViewDoCanvas({
     const noDaFicha = noDoItem(scene.pilha.nosDaFaixa('tokens'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
     // BATALHA F3 (fatia T): a imagem da forma e os selos que o recorte da batalha mandou (só de fichas que ele vê).
     const { fotoDaForma, selosNasFichas } = latestRef.current
-    for (const token of fichasNaTela) {
+    // Uma ficha que lança não leva as outras: cada uma se refaz à parte.
+    for (const token of fichasNaTela) naCamada('tokens', () => {
       const isOwn = ownSet.has(token.id)
       const isWaiting = waitingSet.has(token.id)
       // O pino do continente não leva a forma (nem o selo, abaixo), como não leva a vida.
@@ -4169,21 +4196,21 @@ function PlayerViewDoCanvas({
       const curva = animate ? scene.estatuasDeslizando.curvaDaFicha(shown, { x: token.x, y: token.y }, currentMap.grid) : undefined
       const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }) })
       view.wrapper.position.set(at.x, at.y)
-    }
+    })
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
-    separarNomesDasFichas(scene.tokenViews, currentMap.tokens)
+    naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
     for (const { no } of scene.pilha.nosDaFaixa('tokens')) no.sortChildren()
     // Snapshot chegou no meio do arrasto: o token arrastado fica sob o dedo.
     const drag = scene.drag
     if (drag?.kind === 'token') scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(drag.x, drag.y)
     // CAMPO DE BATALHA: as marcas do campo antes do anel da vez (que se põe por fora do anel do lado).
-    scene.campo.sincronizar(latestRef.current.campo, scene.tokenViews, currentMap.grid, prefersReducedMotion())
-    sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas)
+    naCamada('campo', () => scene.campo.sincronizar(latestRef.current.campo, scene.tokenViews, currentMap.grid, prefersReducedMotion()))
+    naCamada('chaoDaBatalha', () => sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas))
     // BATALHA F1: o anel da vez segue a ficha (que pode ter acabado de entrar ou sair da visão).
-    syncAnelDaVez(scene, currentMap, latestRef.current.vezTokenId, now)
+    naCamada('anelDaVez', () => syncAnelDaVez(scene, currentMap, latestRef.current.vezTokenId, now))
     // BATALHA F3: o Judge acompanha a ficha da vez (que pode ter acabado de andar, entrar ou sair da visão).
-    syncJudge(scene, currentMap, latestRef.current.judge, latestRef.current.vezTokenId)
+    naCamada('judge', () => syncJudge(scene, currentMap, latestRef.current.judge, latestRef.current.vezTokenId))
 
     // MAPA LEMBRADO: a volta a um trecho que mudou desde a última visita pisca.
     // Só com o que chegou no pacote: nada que a névoa ou o mestre escondem entra na conta.
@@ -4199,7 +4226,7 @@ function PlayerViewDoCanvas({
     // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera.
     const wallNow = Date.now()
     scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow)
-    syncLastSeen(scene, wallNow)
+    naCamada('lastSeen', () => syncLastSeen(scene, wallNow))
 
     // Contagens para o e2e: canvas WebGL não é legível pelo DOM.
     const el = containerRef.current
@@ -4438,7 +4465,12 @@ function PlayerViewDoCanvas({
       if (!ehVistaDeBaixo) registrarNaSonda('appJogador', app)
       // O10 (caça de 12/11/2026): parado, a tela não redesenha; o relógio
       // continua batendo. Logo depois do init: o desenho fica no mesmo lugar do tique.
-      const desenho = criarDesenhoSobPedido(app)
+      // QUADRO PELA METADE (0.6.32): o desenho que lança no meio chama o conserto (montado com as camadas, abaixo).
+      let consertarQuadro: ((erro: unknown) => void) | null = null
+      const desenho = criarDesenhoSobPedido(app, undefined, (erro) => {
+        if (consertarQuadro === null) avisarCamadaQueFalhou(`quadro|${mensagemDoErro(erro)}`, '[jogador] o quadro falhou no meio', erro)
+        else consertarQuadro(erro)
+      })
       if (!ehVistaDeBaixo) registrarNaSonda('desenhoJogador', desenho.medidas)
       el.appendChild(app.canvas)
       // Contexto perdido: quem está em volta (`PlayerView`) troca este Pixi por
@@ -4902,6 +4934,51 @@ function PlayerViewDoCanvas({
         throw new Error(`PlayerView: ${containerDaFaixa.size} containers para ${FAIXAS_JOGADOR.length} faixas (faixa nova entra em FAIXAS_JOGADOR)`)
       }
       world.addChild(...FAIXAS_JOGADOR.map((f) => baseDaFaixa(f.id)))
+      // QUADRO PELA METADE (0.6.32, `pixi/consertoDoQuadro.ts`): a camada cujo desenho lança sai do
+      // quadro (as outras seguem desenhadas) até a próxima mudança (`quadro.liberar`, no `redraw`).
+      const faixaDoNo = new Map<Container, string>([...containerDaFaixa].map(([faixa, no]) => [no, faixa]))
+      const quarentena = criarQuarentena()
+      let bissecoesAteAMudanca = 0
+      // O Pixi só zera a pilha do stencil ao fechar cada máscara: o quadro que parou dentro de uma deixaria a
+      // referência errada para sempre (as camadas com máscara do conhecido sumiriam). Fora de quadro ela é sempre 0.
+      const zerarMascaras = (): void => {
+        const pipe = (app.renderer.renderPipes as { stencilMask?: { _maskStackHash?: Record<number, number> | null } } | undefined)?.stencilMask
+        if (pipe?._maskStackHash) pipe._maskStackHash = {}
+      }
+      const camadasDoQuadro = (): CamadaDoQuadro[] =>
+        [...world.children, ...app.stage.children.filter((c) => c !== world)].map((no) => ({ nome: faixaDoNo.get(no) ?? (no.label || 'sem nome'), no }))
+      consertarQuadro = (erro) => {
+        zerarMascaras()
+        const camadas = camadasDoQuadro()
+        const mortas = esconderTexturasMortas(camadas)
+        if (mortas.length > 0) {
+          quarentena.guardar(mortas.map((m) => m.no))
+          for (const m of mortas) avisarCamadaQueFalhou(`${m.camada}|textura morta`, `[jogador] a camada "${m.camada}" desenhava uma textura já destruída: saiu do quadro até a próxima mudança`, m.no, erro)
+          desenho.pedir()
+          return
+        }
+        if (bissecoesAteAMudanca > 0) return
+        bissecoesAteAMudanca += 1
+        const culpadas = acharCamadasQueFalham(camadas, () => {
+          try {
+            app.render()
+            return true
+          } catch {
+            zerarMascaras()
+            return false
+          }
+        })
+        quarentena.guardar(culpadas.map((c) => c.no))
+        if (culpadas.length === 0) avisarCamadaQueFalhou(`quadro|${mensagemDoErro(erro)}`, '[jogador] o quadro falhou no meio e nenhuma camada sozinha explica', erro)
+        for (const c of culpadas) avisarCamadaQueFalhou(`${c.nome}|${mensagemDoErro(erro)}`, `[jogador] a camada "${c.nome}" falhou no desenho: saiu do quadro até a próxima mudança`, erro)
+        desenho.pedir()
+      }
+      const quadro = {
+        liberar(): void {
+          bissecoesAteAMudanca = 0
+          if (quarentena.liberar() > 0) desenho.pedir()
+        },
+      }
       // Quem guarda um renderer por nó criado (chamas, imagem e rótulo dos móveis) solta o dele aqui.
       const aoDescartarNo: ((no: Container) => void)[] = []
       const pilha = criarPilhaDoJogador<Container>({
@@ -5053,6 +5130,7 @@ function PlayerViewDoCanvas({
       const scene: Scene = {
         app,
         desenho,
+        quadro,
         world,
         mapBackground,
         grid,

@@ -29,6 +29,7 @@
  * (prioridade baixa, depois de todos os ouvintes do quadro).
  */
 import { UPDATE_PRIORITY, type Application, type RenderGroup, type Ticker } from 'pixi.js'
+import { criarAvisoUnico, mensagemDoErro } from './consertoDoQuadro'
 
 /** De quanto em quanto tempo a tela desenha mesmo parada (a rede de segurança). */
 export const PULSO_DO_DESENHO_MS = 500
@@ -40,6 +41,8 @@ export interface MedidasDoDesenho {
   desenhados: number
   /** Desenhos só pelo pulso (nada mais pediu). */
   pulsos: number
+  /** Desenhos que lançaram no meio (o quadro ficou pela metade até o conserto). */
+  falhas: number
 }
 
 export interface DesenhoSobPedido {
@@ -76,7 +79,7 @@ function appDesenhavel(app: Application): boolean {
 function desenhoDeTodoQuadro(app: Application): DesenhoSobPedido {
   return {
     relogio: app.ticker,
-    medidas: { quadros: 0, desenhados: 0, pulsos: 0 },
+    medidas: { quadros: 0, desenhados: 0, pulsos: 0, falhas: 0 },
     pedir() {},
     destruir() {},
   }
@@ -87,10 +90,19 @@ function desenhoDeTodoQuadro(app: Application): DesenhoSobPedido {
  * sob pedido. Chame logo depois do `app.init`, antes de qualquer outro
  * ouvinte: o desenho fica no mesmo lugar da fila (o primeiro de prioridade baixa).
  */
-export function criarDesenhoSobPedido(app: Application, pulsoMs: number = PULSO_DO_DESENHO_MS): DesenhoSobPedido {
+export function criarDesenhoSobPedido(
+  app: Application,
+  pulsoMs: number = PULSO_DO_DESENHO_MS,
+  /**
+   * O desenho lançou no meio (0.6.32: textura morta numa camada). O quadro ficou pela metade; quem
+   * monta a tela tenta consertar e pede outro. Sem ele, só o aviso no console (uma vez por mensagem).
+   */
+  aoFalhar?: (erro: unknown) => void,
+): DesenhoSobPedido {
   if (!appDesenhavel(app)) return desenhoDeTodoQuadro(app)
   const { ticker, renderer, stage } = app
-  const medidas: MedidasDoDesenho = { quadros: 0, desenhados: 0, pulsos: 0 }
+  const medidas: MedidasDoDesenho = { quadros: 0, desenhados: 0, pulsos: 0, falhas: 0 }
+  const avisar = criarAvisoUnico()
   const inscritos = new Set<unknown>()
   // O primeiro quadro desenha.
   let pedido = true
@@ -125,6 +137,18 @@ export function criarDesenhoSobPedido(app: Application, pulsoMs: number = PULSO_
     desenhando = true
     try {
       app.render()
+    } catch (erro) {
+      // Sem este catch o erro sai do `Ticker.update`, e o `Ticker._tick` do Pixi não pede o
+      // próximo quadro: o relógio PARA e a metade do quadro fica na tela até alguém se inscrever.
+      medidas.falhas += 1
+      if (aoFalhar === undefined) avisar(mensagemDoErro(erro), '[desenho] o quadro falhou no meio', erro)
+      else {
+        try {
+          aoFalhar(erro)
+        } catch (doConserto) {
+          avisar(`conserto|${mensagemDoErro(doConserto)}`, '[desenho] o conserto do quadro também falhou', doConserto, erro)
+        }
+      }
     } finally {
       desenhando = false
     }
