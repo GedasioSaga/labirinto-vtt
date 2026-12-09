@@ -1,0 +1,1047 @@
+/*
+ * JOGOS DE MESA (xadrez, damas, dominó): fiel ao protótipo do estúdio
+ * (jogos-de-mesa/prototipo, folha.png). Cores e medidas do app pelos tokens
+ * --lb-* (theme.ts); as --jm-* são só destes tabuleiros (madeira, feltro).
+ * Tudo sob .jm-raiz, com classes jm-*, porque a página do jogador não
+ * carrega main.css.
+ *
+ * Os dois pontos fracos que o estúdio listou, corrigidos aqui:
+ * - sem vão vazio ao lado do tabuleiro: a lateral é compacta (vez, último
+ *   lance, peças tiradas) e o tabuleiro cresce com a largura que sobra;
+ * - alvo de toque com 44 px no mínimo: casa (tabuleiro >= 352 px), peça da
+ *   mão, ponta do dominó, promoção e botões.
+ */
+
+.jm-raiz {
+  --jm-tom-moldura: #3a2416;
+  --jm-ember-texto: #ee8f86;
+  --jm-alvo: var(--lb-control-touch, 44px);
+  --jm-ease: var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  container-type: inline-size;
+  position: relative;
+  color: var(--lb-color-parchment);
+  font-family: var(--lb-font-sans);
+  font-size: var(--lb-font-size-md);
+  line-height: var(--lb-font-leading-normal);
+}
+
+.jm-raiz *,
+.jm-raiz *::before,
+.jm-raiz *::after {
+  box-sizing: border-box;
+}
+
+.jm-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.jm-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- botões */
+
+.jm-btn {
+  min-height: var(--jm-alvo);
+  padding: 0 16px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-raised);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-weight: var(--lb-font-weight-semibold);
+  cursor: pointer;
+  transition: transform 140ms var(--jm-ease), background-color 120ms ease;
+}
+
+.jm-btn:active {
+  transform: scale(0.97);
+}
+
+.jm-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.jm-btn--primario {
+  border-color: transparent;
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.jm-btn--quieto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-btn:hover {
+    background: var(--lb-color-stone-hover);
+  }
+  .jm-btn--primario:hover {
+    background: var(--lb-color-brass-bright);
+  }
+  .jm-btn--quieto:hover {
+    background: var(--lb-color-stone-raised);
+    color: var(--lb-color-parchment);
+  }
+}
+
+/* ---------------------------------------------------------------- tabuleiro */
+
+.jm-jogo-tabuleiro {
+  /* 8 casas de 44 px no mínimo; a lateral fica com 260 px. */
+  --jm-lado: clamp(352px, min(100cqi - 320px, 100dvh - 220px), 620px);
+  display: grid;
+  grid-template-columns: auto minmax(220px, 280px);
+  justify-content: center;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.jm-moldura {
+  position: relative;
+  align-self: start;
+  padding: 24px;
+  border-radius: var(--lb-radius-md);
+  background-color: #5b3a24;
+  background-size: 300% auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 190, 0.18),
+    inset 0 -2px 0 rgba(30, 16, 6, 0.45),
+    0 0 0 1px #2c1a0d,
+    0 6px 14px rgba(0, 0, 0, 0.44),
+    0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+.jm-tabuleiro {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: var(--jm-lado);
+  height: var(--jm-lado);
+  background: repeating-conic-gradient(#87573a 0 25%, #d6b27c 0 50%) 0 0 / 25% 25%;
+  box-shadow: 0 0 0 2px var(--jm-tom-moldura), 0 0 0 3px rgba(255, 228, 190, 0.12);
+}
+
+.jm-madeira {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.jm-coords {
+  position: absolute;
+  display: grid;
+  font-family: var(--lb-font-utility);
+  font-size: 11px;
+  color: rgba(240, 220, 186, 0.72);
+  text-shadow: 0 1px 0 rgba(20, 10, 4, 0.7);
+  pointer-events: none;
+  user-select: none;
+}
+
+.jm-coords--colunas {
+  left: 24px;
+  right: 24px;
+  bottom: 4px;
+  height: 18px;
+  grid-template-columns: repeat(8, 1fr);
+  place-items: center;
+}
+
+.jm-coords--fileiras {
+  top: 24px;
+  bottom: 24px;
+  left: 4px;
+  width: 16px;
+  grid-template-rows: repeat(8, 1fr);
+  place-items: center;
+}
+
+.jm-casa {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: default;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Camada de estado da casa (seleção, último lance, xeque). */
+.jm-casa::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jm-casa--ultimo::before {
+  background: rgba(250, 190, 92, 0.4);
+}
+
+.jm-casa--selecionada::before {
+  background: rgba(243, 186, 102, 0.5);
+  box-shadow: inset 0 0 0 2px rgba(255, 214, 150, 0.85);
+}
+
+/* Brasa que vaza em volta da ficha do rei (a ficha cobre o centro da casa). */
+.jm-casa--xeque::before {
+  background: radial-gradient(circle, rgba(255, 128, 96, 1) 0 46%, rgba(232, 96, 80, 0.85) 60%, rgba(226, 100, 90, 0.45) 78%, rgba(226, 100, 90, 0.22) 100%);
+}
+
+.jm-casa--movivel::before {
+  box-shadow: inset 0 0 0 2px rgba(243, 186, 102, 0.75);
+}
+
+.jm-casa--interativa {
+  cursor: pointer;
+}
+
+.jm-casa:focus-visible {
+  z-index: 3;
+  box-shadow: inset 0 0 0 3px var(--lb-color-brass-bright), inset 0 0 0 5px rgba(26, 26, 30, 0.7);
+}
+
+/* Lance possível: ponto na casa livre, anel na captura. */
+.jm-marca {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.jm-casa--alvo .jm-marca::after {
+  content: '';
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: rgba(36, 22, 10, 0.42);
+  box-shadow: 0 0 0 1px rgba(255, 232, 196, 0.2);
+  transition: transform 120ms var(--jm-ease);
+}
+
+.jm-casa--captura .jm-marca::after {
+  content: '';
+  width: 94%;
+  height: 94%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 5px rgba(36, 22, 10, 0.5), 0 0 0 1px rgba(255, 232, 196, 0.18);
+}
+
+.jm-casa--preso .jm-marca::after {
+  background: rgba(243, 186, 102, 0.85);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-casa--alvo:hover .jm-marca::after {
+    transform: scale(1.25);
+    background: rgba(36, 22, 10, 0.55);
+  }
+  .jm-casa--captura:hover .jm-marca::after {
+    box-shadow: inset 0 0 0 6px rgba(243, 186, 102, 0.75);
+  }
+  .jm-casa--interativa:hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 236, 200, 0.1);
+    pointer-events: none;
+  }
+}
+
+.jm-camada-pecas,
+.jm-camada-setas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jm-camada-pecas {
+  z-index: 1;
+}
+
+.jm-camada-setas {
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jm-peca {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  display: grid;
+  place-items: center;
+}
+
+.jm-peca .jm-ficha {
+  width: calc(var(--jm-t, 0.8) * 100%);
+  height: calc(var(--jm-t, 0.8) * 100%);
+  filter: drop-shadow(0 2px 1.6px rgba(26, 14, 5, 0.55));
+  transition: transform 140ms var(--jm-ease);
+}
+
+.jm-peca--erguida {
+  z-index: 2;
+}
+
+.jm-peca--erguida .jm-ficha {
+  transform: translateY(-3px) scale(1.04);
+  filter: drop-shadow(0 6px 4px rgba(26, 14, 5, 0.45));
+}
+
+/* ---------------------------------------------------------------- promoção */
+
+.jm-promocao {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 12.5%;
+  padding: 3px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-solid);
+  border: 1px solid var(--lb-color-line-panel);
+  box-shadow: var(--lb-shadow-float);
+  transform-origin: bottom center;
+  animation: jm-entrar 140ms var(--jm-ease);
+}
+
+.jm-promocao--de-cima {
+  transform-origin: top center;
+}
+
+.jm-promocao-opcao {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: var(--jm-alvo);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms var(--jm-ease);
+}
+
+.jm-promocao-opcao .jm-ficha {
+  width: 82%;
+  height: 82%;
+  filter: drop-shadow(0 2px 1.6px rgba(0, 0, 0, 0.5));
+}
+
+.jm-promocao-opcao:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright);
+}
+
+.jm-promocao-opcao:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-promocao-opcao:hover {
+    background: var(--lb-color-stone-hover);
+  }
+}
+
+@keyframes jm-entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* ---------------------------------------------------------------- lateral */
+
+/*
+ * A lateral tem a altura do tabuleiro: quem joga em cima fica no alto, quem
+ * joga embaixo no pé, e o painel da partida (vez, xeque, último lance, dica)
+ * ocupa o meio inteiro. É o vão vazio do protótipo virando painel.
+ */
+.jm-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jm-partida {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--lb-radius-md);
+  background: linear-gradient(180deg, var(--lb-color-stone-raised), var(--lb-color-stone-sunken));
+  border: 1px solid var(--lb-color-line);
+  box-shadow: var(--lb-shadow-bevel);
+}
+
+.jm-partida .jm-bloco {
+  background: var(--lb-color-stone-sunken);
+}
+
+.jm-dica {
+  margin: auto 0 0;
+  color: var(--lb-color-parchment-faint);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.jm-jogador {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+  border: 1px solid var(--lb-color-line);
+}
+
+.jm-jogador--vez {
+  border-color: rgba(224, 164, 74, 0.45);
+  background: linear-gradient(90deg, rgba(224, 164, 74, 0.1), rgba(224, 164, 74, 0) 70%), var(--lb-color-stone-sunken);
+  box-shadow: inset 3px 0 0 var(--lb-color-brass);
+}
+
+.jm-jogador-nome {
+  font-weight: var(--lb-font-weight-semibold);
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+}
+
+.jm-voce {
+  font-weight: var(--lb-font-weight-regular);
+  color: var(--lb-color-parchment-dim);
+}
+
+.jm-jogador-lado {
+  color: var(--lb-color-parchment-dim);
+  font-size: 12.5px;
+}
+
+.jm-jogador-estado {
+  font-family: var(--lb-font-utility);
+  font-size: 12.5px;
+  color: var(--lb-color-brass-bright);
+}
+
+.jm-jogador-extra {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  min-height: 18px;
+  margin-top: 4px;
+  color: var(--lb-color-parchment-faint);
+  font-size: 12px;
+}
+
+.jm-mini {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+}
+
+.jm-mini .jm-ficha {
+  width: 100%;
+  height: 100%;
+}
+
+.jm-chip {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  vertical-align: -2px;
+}
+
+.jm-chip--branca { background: radial-gradient(circle at 38% 32%, #fbf4e3, #d6c49c); border: 1px solid #8f7b55; }
+.jm-chip--preta { background: radial-gradient(circle at 38% 32%, #5e4636, #271a11); border: 1px solid #0f0905; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.jm-chip--clara { background: radial-gradient(circle at 38% 32%, #f8efd8, #cdb88c); border: 1px solid #9a835c; }
+.jm-chip--escura { background: radial-gradient(circle at 38% 32%, #a5433a, #561b16); border: 1px solid #3f110e; }
+.jm-chip--dupla-a { background: var(--lb-color-brass); border: 1px solid #9c6b25; }
+.jm-chip--dupla-b { background: #8fa7c9; border: 1px solid #4d6283; }
+.jm-chip--solo { background: var(--lb-color-parchment-dim); border: 1px solid #5f5e5a; }
+
+/* A vez em letra grande: é o que a lateral tem de mais importante. */
+.jm-vez {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--lb-font-display);
+  font-size: var(--lb-font-size-xl);
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-dim);
+}
+
+.jm-vez--minha {
+  color: var(--lb-color-brass-bright);
+}
+
+.jm-vez-ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.jm-aviso {
+  padding: 8px 12px;
+  border-radius: var(--lb-radius-md);
+  font-size: 13.5px;
+  font-weight: var(--lb-font-weight-semibold);
+}
+
+.jm-aviso--xeque {
+  background: var(--lb-color-ember-soft);
+  color: var(--jm-ember-texto);
+  border: 1px solid rgba(226, 100, 90, 0.3);
+}
+
+.jm-aviso--latao {
+  background: var(--lb-color-brass-soft);
+  color: var(--lb-color-brass-bright);
+  border: 1px solid rgba(224, 164, 74, 0.28);
+}
+
+.jm-bloco {
+  padding: 10px 12px;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-color-line);
+}
+
+.jm-bloco-rotulo {
+  margin: 0 0 2px;
+  color: var(--lb-color-parchment-faint);
+  font-family: var(--lb-font-utility);
+  font-size: 12px;
+}
+
+.jm-bloco-texto {
+  margin: 0;
+  color: var(--lb-color-parchment);
+  font-size: 13.5px;
+}
+
+.jm-escolha-caminho {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+  border: 1px solid rgba(224, 164, 74, 0.3);
+}
+
+.jm-escolha-caminho p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.jm-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jm-erro {
+  min-height: 19px;
+  margin: 0;
+  color: var(--jm-ember-texto);
+  font-size: 12.5px;
+}
+
+.jm-erro:empty {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- fim de partida */
+
+.jm-fim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 14, 16, 0.52);
+  border-radius: var(--lb-radius-md);
+}
+
+.jm-fim-cartao {
+  width: min(360px, 100%);
+  padding: 22px 22px 18px;
+  border-radius: var(--lb-radius-lg);
+  background: var(--lb-color-stone-solid);
+  border: 1px solid var(--lb-color-line-panel);
+  box-shadow: var(--lb-shadow-float), var(--lb-shadow-bevel);
+}
+
+.jm-fim-titulo {
+  margin: 0;
+  font-family: var(--lb-font-display);
+  font-size: 27px;
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: 1.15;
+  color: var(--lb-color-parchment);
+}
+
+.jm-fim-motivo {
+  margin: 6px 0 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: 14px;
+}
+
+.jm-fim-pontos {
+  width: 100%;
+  margin: 14px 0 0;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.jm-fim-pontos td {
+  padding: 5px 0;
+  border-top: 1px solid var(--lb-color-line);
+  color: var(--lb-color-parchment-dim);
+}
+
+.jm-fim-pontos td:last-child {
+  text-align: right;
+  font-family: var(--lb-font-utility);
+  color: var(--lb-color-parchment);
+}
+
+.jm-fim-pontos tr.jm-venceu td:first-child {
+  color: var(--lb-color-brass-bright);
+}
+
+.jm-fim-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ---------------------------------------------------------------- dominó */
+
+.jm-jogo-domino {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 120px;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    '. topo .'
+    'esq mesa dir'
+    'mao mao mao'
+    'rodape rodape rodape';
+  gap: 10px 12px;
+  height: min(660px, calc(100dvh - 160px));
+  min-height: 480px;
+}
+
+.jm-jogo-domino[data-pessoas='2'] {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+  column-gap: 0;
+}
+
+.jm-assento {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+  border: 1px solid var(--lb-color-line);
+}
+
+.jm-assento--topo {
+  grid-area: topo;
+  flex-direction: row;
+  align-items: center;
+  justify-self: center;
+  gap: 12px;
+  padding: 6px 12px;
+}
+
+.jm-assento--esq { grid-area: esq; align-self: center; }
+.jm-assento--dir { grid-area: dir; align-self: center; }
+
+.jm-assento--vez {
+  border-color: rgba(224, 164, 74, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.25);
+}
+
+.jm-assento-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--lb-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.jm-assento-info {
+  color: var(--lb-color-parchment-dim);
+  font-family: var(--lb-font-utility);
+  font-size: 12.5px;
+}
+
+.jm-costas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.jm-costas .jm-costas-svg {
+  width: 9px;
+  height: 18px;
+}
+
+.jm-feltro-moldura {
+  grid-area: mesa;
+  position: relative;
+  min-height: 0;
+  padding: 12px;
+  border-radius: var(--lb-radius-lg);
+  background-color: #5b3a24;
+  background-size: 260% auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 190, 0.18),
+    inset 0 -2px 0 rgba(30, 16, 6, 0.45),
+    0 0 0 1px #2c1a0d,
+    0 6px 14px rgba(0, 0, 0, 0.44);
+}
+
+.jm-feltro {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--lb-radius-md);
+  background-color: #32483a;
+  background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.22) 85%);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--jm-tom-moldura);
+  overflow: hidden;
+}
+
+.jm-domino-peca {
+  position: absolute;
+}
+
+.jm-domino-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1.5px 1px rgba(10, 18, 12, 0.55));
+}
+
+.jm-domino-peca--ultima::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--lb-color-brass-bright), 0 0 10px rgba(243, 186, 102, 0.45);
+  pointer-events: none;
+}
+
+.jm-ponta-alvo {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px dashed rgba(243, 186, 102, 0.9);
+  border-radius: 6px;
+  background: rgba(224, 164, 74, 0.2);
+  color: var(--lb-color-brass-bright);
+  font-family: var(--lb-font-utility);
+  font-size: 11px;
+  font-weight: var(--lb-font-weight-semibold);
+  cursor: pointer;
+  animation: jm-entrar 140ms var(--jm-ease);
+  transition: background-color 120ms ease, transform 120ms var(--jm-ease);
+}
+
+.jm-ponta-alvo:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.jm-ponta-alvo:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-ponta-alvo:hover {
+    background: rgba(224, 164, 74, 0.42);
+  }
+}
+
+.jm-monte {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--lb-radius-full);
+  background: rgba(16, 24, 18, 0.55);
+  font-family: var(--lb-font-utility);
+  font-size: 12.5px;
+}
+
+.jm-monte .jm-costas-svg {
+  width: 10px;
+  height: 20px;
+}
+
+.jm-mesa-vazia {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 20px;
+  color: rgba(236, 234, 228, 0.7);
+  font-size: 13.5px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.jm-mao-area {
+  grid-area: mao;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 120px;
+  padding: 10px 14px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+  border: 1px solid var(--lb-color-line);
+}
+
+.jm-mao-area .jm-assento {
+  border: 0;
+  background: transparent;
+}
+
+.jm-assistindo {
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+}
+
+.jm-mao-rotulo {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 128px;
+}
+
+.jm-mao-rotulo .jm-vez {
+  font-size: var(--lb-font-size-lg);
+}
+
+.jm-mao {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 12px 4px 4px;
+}
+
+.jm-mao-peca {
+  flex: none;
+  width: var(--jm-alvo);
+  height: calc(var(--jm-alvo) * 2);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 140ms var(--jm-ease), opacity 140ms ease;
+}
+
+.jm-mao-peca .jm-domino-svg {
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.5));
+}
+
+.jm-mao-peca[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.jm-mao-peca--joga {
+  box-shadow: 0 0 0 2px rgba(224, 164, 74, 0.55);
+}
+
+.jm-mao-peca--escolhida {
+  transform: translateY(-8px);
+  box-shadow: 0 0 0 2px var(--lb-color-brass-bright), 0 8px 14px rgba(0, 0, 0, 0.4);
+}
+
+.jm-mao-peca:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-mao-peca--joga:not(.jm-mao-peca--escolhida):hover {
+    transform: translateY(-4px);
+  }
+}
+
+.jm-mao-acoes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jm-rodape {
+  grid-area: rodape;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-height: 20px;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+}
+
+.jm-rodape .jm-erro {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- estreito */
+
+@container (max-width: 680px) {
+  .jm-jogo-tabuleiro {
+    --jm-lado: max(352px, min(100cqi - 20px, 560px));
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  /* 8 casas de 44 px mais a moldura cabem em 372 px. */
+  .jm-moldura {
+    padding: 10px;
+  }
+  .jm-coords {
+    font-size: 8px;
+  }
+  .jm-coords--colunas {
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 10px;
+  }
+  .jm-coords--fileiras {
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 10px;
+  }
+  .jm-partida {
+    flex: none;
+    order: 2;
+  }
+  .jm-dica {
+    display: none;
+  }
+  .jm-lateral {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .jm-lateral > :not(.jm-jogador) {
+    grid-column: 1 / -1;
+  }
+  /* Celular: os outros lugares numa fileira em cima, mesa no meio, mão embaixo. */
+  .jm-jogo-domino {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: auto;
+  }
+  .jm-jogo-domino > .jm-assento {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .jm-feltro-moldura {
+    flex: 1 1 100%;
+    height: min(420px, 70cqi);
+  }
+  .jm-mao-area,
+  .jm-rodape {
+    flex: 1 1 100%;
+  }
+  .jm-mao-area {
+    flex-wrap: wrap;
+  }
+  .jm-mao-rotulo {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
+/* ---------------------------------------------------------------- movimento reduzido */
+
+@media (prefers-reduced-motion: reduce) {
+  .jm-btn,
+  .jm-peca .jm-ficha,
+  .jm-mao-peca,
+  .jm-promocao-opcao,
+  .jm-ponta-alvo,
+  .jm-casa--alvo .jm-marca::after {
+    transition: opacity 120ms ease, background-color 120ms ease;
+  }
+  .jm-btn:active,
+  .jm-promocao-opcao:active,
+  .jm-ponta-alvo:active,
+  .jm-mao-peca--escolhida,
+  .jm-peca--erguida .jm-ficha {
+    transform: none;
+  }
+  .jm-promocao,
+  .jm-ponta-alvo {
+    animation-name: jm-aparecer;
+  }
+}
+
+@keyframes jm-aparecer {
+  from {
+    opacity: 0;
+  }
+}
