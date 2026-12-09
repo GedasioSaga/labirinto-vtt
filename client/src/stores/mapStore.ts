@@ -4727,7 +4727,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       set({ map, ...SEM_ESCOLHA, past: [], future: [], pisoAtivo: 0, camadaDoPincelId: null, ...encaixe })
       // GUARDA DO FORMATO (08/12/2026): mapa gravado por versão mais nova abre, com o aviso (`lib/versaoDoFormato.ts`).
       const aviso = avisoDoFormato(map)
-      if (aviso !== null) useToastStore.getState().push('error', aviso)
+      // Aviso comum, sem prazo: quem decide que leu é a pessoa (não é erro: o mapa abriu).
+      if (aviso !== null) useToastStore.getState().push('info', aviso, null)
     },
     undo: () => {
       const { past, map } = get()

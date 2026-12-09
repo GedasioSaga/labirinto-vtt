@@ -5,7 +5,7 @@
  * e a guarda do formato grava `versaoDoFormato` só quando eles aparecem. O
  * recorte do jogador leva o nível e nunca a alavanca ligada.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Agua, MapData, Pin, RegionPoint, Token } from '../../types/map'
 import { filterMapForPlayer } from '../fogFilter'
 import { buildPin, createEmptyMap } from '../mapFactory'
@@ -71,5 +71,22 @@ describe('disco: nível, margem, parada, anel e alavanca ligada à água', () =>
     expect(pino !== undefined && 'aguaLigada' in pino).toBe(false)
     expect(JSON.stringify(visto.map.pins)).not.toContain('aguaLigada')
     expect(visto.map.aguas?.find((a) => a.id === 'lago')?.nivel).toBe('alta')
+  })
+})
+
+describe('aviso do mapa de versão mais nova (09/12/2026)', () => {
+  it('sai como aviso comum que fica até a pessoa dispensar, não como erro vermelho', async () => {
+    const { useMapStore } = await import('../../stores/mapStore')
+    const { useToastStore } = await import('../../stores/toastStore')
+    useToastStore.setState({ toasts: [] })
+    vi.useFakeTimers()
+    try {
+      useMapStore.getState().loadMap({ ...createEmptyMap('m', 'M', 10, 10, G), versaoDoFormato: VERSAO_DO_FORMATO_DO_MAPA + 1 })
+      expect(useToastStore.getState().toasts.find((t) => t.text === AVISO_DE_FORMATO_NOVO)?.kind).toBe('info')
+      vi.advanceTimersByTime(60_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(useToastStore.getState().toasts.some((t) => t.text === AVISO_DE_FORMATO_NOVO), 'fica até dispensar').toBe(true)
   })
 })
