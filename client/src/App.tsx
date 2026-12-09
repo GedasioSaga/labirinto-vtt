@@ -233,7 +233,7 @@ import { fontesDaBusca, irAoAchado, mandarFichaPara } from './stores/buscaDoMest
 import { ligacaoLevarFicha } from './stores/levarFicha'
 import { ligarSalaAoEnvio } from './stores/enviarParaCena'
 import { ligarSalaAEntrega } from './stores/entregaDoNpc'
-import { ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from './stores/jogoDeMesaDoMestreStore'
+import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from './stores/jogoDeMesaDoMestreStore'
 import type { ActiveAlarmView } from './components/SceneAlarmControls'
 import { PinsSection } from './components/PinsSection'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
@@ -1033,11 +1033,6 @@ function App() {
     ligarSalaAEntrega(() => hostBridgeRef.current)
     return () => ligarSalaAEntrega(null)
   }, [])
-  // JOGOS DE MESA (09/12/2026): a ficha da mesa e a janela do mestre jogam pela sala aberta.
-  useEffect(() => {
-    ligarSalaAoJogoDeMesa(() => hostBridgeRef.current)
-    return () => ligarSalaAoJogoDeMesa(null)
-  }, [])
   // VISÃO DOS JOGADORES: o anel do editor usa o raio que a sessão aplica a cada ficha; sem sala, nenhum.
   useEffect(() => {
     useVisaoDosJogadoresStore.getState().definirRaiosDaSessao((alvo) => hostBridgeRef.current?.tokenVisionRadii(alvo) ?? NO_OWNER_RADII)
@@ -1273,6 +1268,14 @@ function App() {
   const estadoDaVisao = useSyncExternalStore(visaoDeTeste.assinar, visaoDeTeste.estado)
   // Fechar o editor fecha o teste junto (ponte, avisos e a janela).
   useEffect(() => () => visaoDeTeste.fechar(), [visaoDeTeste])
+  // JOGOS DE MESA (09/12/2026): a ficha da mesa e a janela do mestre jogam pela sala aberta; com a Visão de jogador
+  // aberta, pela ponte de TESTE (a regra da pesca): o jogador de teste toca na mesa e desafia o mestre como na LAN.
+  useEffect(() => {
+    ligarSalaAoJogoDeMesa(() => (visaoDeTeste.estado().aberta ? visaoDeTeste.ponte() : hostBridgeRef.current))
+    return () => ligarSalaAoJogoDeMesa(null)
+  }, [visaoDeTeste])
+  const jogosDeMesaDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.jogosDeMesa ?? JOGOS_DE_MESA_VAZIOS) : null
+  useEffect(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste(jogosDeMesaDoTeste), [jogosDeMesaDoTeste])
   /** O mundo mudou: avisa as pontes que servem telas de jogador, a da sala e a da Visão de jogador. */
   const notificarPontes = (avisar: (ponte: HostBridge) => void) => {
     const sala = hostBridgeRef.current

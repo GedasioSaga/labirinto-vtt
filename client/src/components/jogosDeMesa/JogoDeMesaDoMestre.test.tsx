@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { xadrez } from '../../lib/jogosDeMesa/index'
 import { criarMovel } from '../../lib/mobilia'
 import { botaoComTexto, casa, clicar } from '../../minigames/mesa/testeDaMesa'
+import type { AvisoDeMesaNoMestre, ConviteNoMestre } from '../../net/jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from '../../net/protocoloDoJogoDeMesa'
-import { ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
+import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
+import { useToastStore } from '../../stores/toastStore'
 import type { Prop } from '../../types/map'
 import { FichaDoObjeto, type FichaDoObjetoProps } from '../livro/FichaDoObjeto'
 import { JogoDeMesaDoMestre } from './JogoDeMesaDoMestre'
@@ -20,7 +22,8 @@ let root: Root
 
 beforeEach(() => {
   localStorage.clear()
-  useJogoDeMesaDoMestreStore.setState({ jogos: { convites: [], partidas: [] }, aberta: null, escolha: null })
+  useJogoDeMesaDoMestreStore.setState({ jogos: JOGOS_DE_MESA_VAZIOS, daSala: JOGOS_DE_MESA_VAZIOS, doTeste: null, aberta: null, escolha: null })
+  useToastStore.setState({ toasts: [] })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -103,6 +106,7 @@ describe('jogos de mesa na tela do mestre', () => {
       useJogoDeMesaDoMestreStore.getState().trocar({
         convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], lugarDoMestre: 1 }],
         partidas: [],
+        avisos: [],
       }),
     )
     expect(container.textContent).toContain('Bia te desafia para Xadrez')
@@ -129,11 +133,38 @@ describe('jogos de mesa na tela do mestre', () => {
             acabou: false,
           },
         ],
+        avisos: [],
       }),
     )
     expect(container.textContent).not.toContain('te desafia')
     clicar(casa(container, 'e2'))
     clicar(casa(container, 'e4'))
     expect(ponte.jogarNaMesa).toHaveBeenCalledWith('p1', 4, lances.findIndex((l) => l.de === 'e2' && l.para === 'e4'))
+  })
+
+  it('com a Visão de jogador aberta, a tela mostra o convite do TESTE e não o da sala; fechar o teste volta aos da sala', () => {
+    ligarPonte()
+    act(() => root.render(<JogoDeMesaDoMestre />))
+    const convite = (id: string, de: string): ConviteNoMestre => ({ convite: id, propId: 'mesa-1', jogo: 'damas', nomes: [de, 'Mestre'], aceitos: [true, false], lugarDoMestre: 1 })
+    act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [convite('c-sala', 'Caio')], partidas: [], avisos: [] }))
+    expect(container.textContent).toContain('Caio te desafia para Damas')
+
+    act(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste({ convites: [convite('c-teste', 'Ana')], partidas: [], avisos: [] }))
+    expect(container.textContent).toContain('Ana te desafia para Damas')
+    expect(container.textContent).not.toContain('Caio')
+
+    act(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste(null))
+    expect(container.textContent).toContain('Caio te desafia para Damas')
+    expect(container.textContent).not.toContain('Ana')
+  })
+
+  it('o aviso novo da sala (convite fechado, fim da partida) vira aviso discreto uma vez só; os do teste ficam mudos', () => {
+    const fechado: AvisoDeMesaNoMestre = { id: 'a:1', tipo: 'convite', jogo: 'damas', nomes: ['Bia', 'Mestre'], lugarDoMestre: 1, motivo: 'Bia cancelou o desafio.' }
+    const fim: AvisoDeMesaNoMestre = { id: 'a:2', tipo: 'partida', jogo: 'xadrez', nomes: ['Bia', 'Caio'], lugarDoMestre: null, resultado: { vencedores: [0], empate: false, motivo: 'xeque-mate' } }
+    const { trocar, trocarDoTeste } = useJogoDeMesaDoMestreStore.getState()
+    trocar({ convites: [], partidas: [], avisos: [fechado] })
+    trocar({ convites: [], partidas: [], avisos: [fechado, fim] })
+    trocarDoTeste({ convites: [], partidas: [], avisos: [{ ...fechado, id: 'b:1', motivo: 'Ana recusou.' }] })
+    expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['Desafio para Damas: Bia cancelou o desafio.', 'Xadrez: Bia venceu (xeque-mate).'])
   })
 })

@@ -17,6 +17,17 @@ describe('cartão de convite', () => {
     expect(a.onAceitar).toHaveBeenCalledTimes(1)
   })
 
+  it('dois cartões empilhados: cada diálogo se chama pelo PRÓPRIO título', () => {
+    const tela = montar(
+      <>
+        <CartaoDeConvite jogo="damas" de="Bia" nomes={['Bia', 'Mestre']} lugar={1} {...acoes()} />
+        <CartaoDeConvite jogo="xadrez" de="Caio" nomes={['Caio', 'Mestre']} lugar={1} {...acoes()} />
+      </>,
+    )
+    const titulos = Array.from(tela.querySelectorAll('[role="dialog"]')).map((d) => document.getElementById(d.getAttribute('aria-labelledby') ?? '')?.textContent)
+    expect(titulos).toEqual(['Bia te desafia para Damas', 'Caio te desafia para Xadrez'])
+  })
+
   it('quem desafiou (lugar 0) espera os outros e só pode cancelar', () => {
     const a = acoes()
     const tela = montar(<CartaoDeConvite jogo="damas" de="Bia" nomes={['Bia', 'Mestre']} lugar={0} {...a} />)

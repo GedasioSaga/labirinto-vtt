@@ -236,7 +236,7 @@ export type InvokeFn = (cmd: string, args?: InvokeArgs) => Promise<unknown>
 export type ListenFn = (event: string, handler: (event: { payload: unknown }) => void) => Promise<UnlistenFn>
 
 /** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
-const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [] }
+const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [], avisos: [] }
 
 export interface HostBridgeDeps {
   invoke: InvokeFn

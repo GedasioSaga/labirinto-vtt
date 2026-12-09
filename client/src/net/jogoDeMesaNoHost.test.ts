@@ -89,6 +89,31 @@ describe('jogoDeMesaNoHost', () => {
     expect(para(volta, 'c-bia')).toMatchObject([{ type: 'jogoDeMesa.estado', partida, conectados: [true, true] }])
   })
 
+  it('o mestre fica sabendo por quê: recusa, desistência e fim viram aviso dele; o que ele mesmo faz não', () => {
+    const { host } = montar()
+    host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [CAIO] })
+    host.responder(CAIO, 'id1', false)
+    const mestreRecusa = host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [MESTRE] }).resultado
+    if (!mestreRecusa.ok) throw new Error(mestreRecusa.motivo)
+    host.responder(MESTRE, mestreRecusa.convite, false)
+    const partida = comecarPartida(host)
+    host.desistir(CAIO, partida)
+    const ateOAlvo = comecarPartida(host)
+    host.lance(BIA, ateOAlvo, 0, 1)
+    host.lance(CAIO, ateOAlvo, 1, 1)
+    host.lance(BIA, ateOAlvo, 2, 0)
+    const contraOMestre = comecarPartida(host, MESTRE)
+    host.desistir(MESTRE, contraOMestre)
+
+    const avisos = host.doMestre().avisos
+    expect(avisos).toMatchObject([
+      { tipo: 'convite', jogo: 'damas', nomes: ['Bia', 'Caio'], lugarDoMestre: null, motivo: 'Caio recusou.' },
+      { tipo: 'partida', jogo: 'damas', nomes: ['Bia', 'Caio'], motivo: 'Caio desistiu.' },
+      { tipo: 'partida', jogo: 'damas', nomes: ['Bia', 'Caio'], resultado: { vencedores: [0], motivo: 'chegou ao alvo' } },
+    ])
+    expect(new Set(avisos.map((a) => a.id)).size).toBe(3)
+  })
+
   it('desistir e expulsão dão fim a lugares e a quem assiste, e liberam a mesa', () => {
     const { host } = montar()
     const primeira = comecarPartida(host)

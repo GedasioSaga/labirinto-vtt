@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
 import './mesa.css'
@@ -24,15 +25,17 @@ export interface PropsDoConvite {
 }
 
 export function CartaoDeConvite({ jogo, de, nomes, lugar, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+  // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
+  const idDoTitulo = useId()
   const nomeDoJogo = NOME_DO_JOGO[jogo]
   const desafiante = lugar === 0
   const outros = nomes.filter((_, l) => l !== 0)
   const dupla = jogo === 'domino' && nomes.length === 4 ? nomeDoLugar(nomes, (lugar + 2) % 4) : null
 
   return (
-    <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby="jm-convite-titulo">
+    <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby={idDoTitulo}>
       <p className="jm-cartao-rotulo">{desafiante ? 'Seu desafio' : 'Convite'}</p>
-      <h2 className="jm-cartao-titulo" id="jm-convite-titulo">
+      <h2 className="jm-cartao-titulo" id={idDoTitulo}>
         {desafiante ? `Desafio para ${nomeDoJogo}` : `${de} te desafia para ${nomeDoJogo}`}
       </h2>
       <p className="jm-cartao-texto">{textoDoConfronto(jogo, nomes)}</p>
