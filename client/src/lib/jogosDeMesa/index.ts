@@ -1,0 +1,23 @@
+/**
+ * Porta de entrada dos motores de jogos de mesa.
+ *
+ * `jogosDeMesa` é o catálogo por id. O host usa o motor certo pelo id que vem
+ * no desafio; a tela usa os tipos de cada jogo para desenhar a visão.
+ */
+
+import type { IdDoJogo, JogoDeMesa } from './contrato.ts'
+import { damas } from './damas.ts'
+import { domino } from './domino.ts'
+import { xadrez } from './xadrez.ts'
+
+export type { IdDoJogo, JogoDeMesa, Resultado, RespostaDoLance } from './contrato.ts'
+export type { EstadoXadrez, LanceXadrez, VisaoXadrez, PecaXadrez, PecaPromocao, LanceFeitoXadrez } from './xadrez.ts'
+export type { EstadoDamas, LanceDamas, VisaoDamas, PecaDamas, LanceFeitoDamas } from './damas.ts'
+export type { EstadoDomino, LanceDomino, VisaoDomino, PecaDomino, LadoDaMesa, LanceFeitoDomino } from './domino.ts'
+export { xadrez, damas, domino }
+
+export const jogosDeMesa: Record<IdDoJogo, JogoDeMesa<unknown, unknown, unknown>> = {
+  xadrez,
+  damas,
+  domino,
+}
