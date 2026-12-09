@@ -283,7 +283,7 @@ import { conveyorMarks, NO_CONVEYOR_MARKS } from '../lib/conveyorMarks'
 import { alertasNoEditor, drawWatchCones, haGuardaNoMapa } from './drawNpcWatch'
 import { drawPerigos } from './drawPerigos'
 import { drawPatrolRoutes } from './drawNpcPatrol'
-import { caixaDoSelo, createPinsRenderer, drawSeloSelecionado, seloParaGirar } from './drawPins'
+import { caixaDoSelo, createPinsRenderer, drawSeloSelecionado, seloParaGirar, type MiniaturasDosPinos } from './drawPins'
 import { drawMarcas } from './drawMarcas'
 import { caixaDoPapel, drawDocumentos, drawPapelSelecionado, raioDoToqueNoPapel } from './drawDocumentos'
 import { createPapelNoMapaGesture } from './papelNoMapaGesture'
@@ -2207,6 +2207,29 @@ function PixiCanvasDoContexto({
       // `paraJogadores`: a imagem sem "Incluir objetos só do mestre" (o telhado sai cheio, `paintTelhados`).
       let exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null = null
       /**
+       * MINIATURA NO PINO (pedido de 09/12/2026, "Painel + pino do mestre"): no
+       * mapa do mestre, o "!" com imagem mostra a imagem na cabeça
+       * (`pixi/drawPins.ts`). Some no "Ver como jogador" e em qualquer imagem
+       * exportada: o jogador não vê a imagem antes de abrir o pino. Cada
+       * textura que chega pede UM repinte por quadro (trinta pinos carregando
+       * juntos repintam uma vez), e a versão abre o portão da camada.
+       */
+      let versaoDasMiniaturas = 0
+      let repinteDasMiniaturas: number | null = null
+      const miniaturasLigadas = () => exportScene === null && !useTintaNoEditor.getState().comoJogador
+      const miniaturasDosPinos: MiniaturasDosPinos = {
+        ligadas: miniaturasLigadas,
+        aoCarregar: () => {
+          if (repinteDasMiniaturas !== null || destroyed) return
+          repinteDasMiniaturas = requestAnimationFrame(() => {
+            repinteDasMiniaturas = null
+            if (destroyed) return
+            versaoDasMiniaturas++
+            redrawPins()
+          })
+        },
+      }
+      /**
        * PISOS NA MESMA CENA — o editor desenha e MIRA só o piso em edição
        * (`pisoAtivo`): seleção, clique, laço, ímã de vértice e encaixe não
        * pegam o que está no piso de cima. Cacheado por mapa (`mapaDoPiso`),
@@ -2914,6 +2937,7 @@ function PixiCanvasDoContexto({
             useLivroDoMestreStore.getState().pagina === 'documentos' ? useDocumentosDoMestreStore.getState().aberto : null,
           ],
           travel: [adventure.cache, adventure.adventure, adventure.activeSceneId],
+          miniaturasDosPinos: [miniaturasLigadas(), versaoDasMiniaturas],
           cameraScale: camera.scale,
           rendererResolution: app.renderer.resolution,
           rotatingRoom: roomRotateGesture.isActive(),
@@ -3313,8 +3337,14 @@ function PixiCanvasDoContexto({
       }
       const concealZonesRenderer = createConcealZonesRenderer()
       // O editor é o único que desenha o nome só do mestre ao lado do pino.
-      const pinsRenderer = createPinsRenderer({ showNames: true })
-      const pinosPorNo = criarPorNo<Container, ReturnType<typeof createPinsRenderer>>(pinsContainer, pinsRenderer, () => createPinsRenderer({ showNames: true }), () => {})
+      // E o único que mostra a miniatura da imagem na cabeça do pino (a tela do jogador fica no "!").
+      const pinsRenderer = createPinsRenderer({ showNames: true, miniaturas: miniaturasDosPinos })
+      const pinosPorNo = criarPorNo<Container, ReturnType<typeof createPinsRenderer>>(
+        pinsContainer,
+        pinsRenderer,
+        () => createPinsRenderer({ showNames: true, miniaturas: miniaturasDosPinos }),
+        () => {},
+      )
       aoDescartarNo.push((no) => pinosPorNo.soltar(no))
       const marksGraphics = new Graphics()
       const documentosGraphics = new Graphics()
@@ -4027,6 +4057,10 @@ function PixiCanvasDoContexto({
       // DOCUMENTOS: o papel no chão segue o tipo do documento na biblioteca (fora do mapa), e o aberto na página acende.
       const unsubscribeBibliotecaDosDocumentos = useDocumentosStore.subscribe((state, previous) => {
         if (state.documentos !== previous.documentos) redrawPins()
+      })
+      // MINIATURA NO PINO: ligar e desligar o "Ver como jogador" troca a imagem pelo "!" e de volta.
+      const unsubscribeMiniaturasComoJogador = useTintaNoEditor.subscribe((state, previous) => {
+        if (state.comoJogador !== previous.comoJogador) redrawPins()
       })
       const unsubscribeDocumentoAberto = useDocumentosDoMestreStore.subscribe((state, previous) => {
         if (state.aberto !== previous.aberto) redrawPins()
@@ -10518,6 +10552,8 @@ function PixiCanvasDoContexto({
         unsubscribeSeloAberto()
         unsubscribePaginaDoSelo()
         unsubscribeBibliotecaDosDocumentos()
+        unsubscribeMiniaturasComoJogador()
+        if (repinteDasMiniaturas !== null) cancelAnimationFrame(repinteDasMiniaturas)
         unsubscribeDocumentoAberto()
         unsubscribePapelEscolhido()
         unsubscribeTerritorio()

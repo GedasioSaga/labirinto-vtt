@@ -1,4 +1,4 @@
-import { Container, Graphics, Text } from 'pixi.js'
+import { Container, Graphics, Matrix, Text, type Texture } from 'pixi.js'
 import type { Pin } from '../types/map'
 import {
   PIN_GLYPH,
@@ -14,8 +14,10 @@ import {
   corDoPino,
   fatorDoPino,
   isPinIcon,
+  isPlayerSafePinImage,
   type PinSymbolShape,
 } from '../lib/pins'
+import { textureFromDataUrl } from './tokenPhotoSprite'
 import { contraste } from '../lib/nomesDosLugares'
 import { ehJogoDoRegistro } from '../minigames/registro'
 import { SIMBOLO_DO_JOGO } from '../minigames/simbolosDosJogos'
@@ -161,6 +163,48 @@ function drawFilledHead(graphics: Graphics, pin: Pin, headY: number, k: number, 
 function drawMarkerHead(graphics: Graphics, pin: Pin, headY: number, k: number, cores: CoresDaCabeca): void {
   drawFilledHead(graphics, pin, headY, k, cores)
   if (isPinIcon(pin.icon)) drawShape(graphics, PIN_SYMBOLS[pin.icon], pin.x, headY, cores.ink, k)
+}
+
+/**
+ * MINIATURA NO PINO (pedido de 09/12/2026, escolha do dono: "Painel + pino do
+ * mestre"): a imagem do "!" ou do "?" recortada na cabeça, no lugar do glifo.
+ * Só o mapa do mestre liga (`PinsRendererOptions.miniaturas`); a tela do
+ * jogador usa este mesmo renderer sem a opção e continua com o "!" — ele não
+ * vê a imagem antes de abrir o pino. Só a imagem embutida (data URL): caminho
+ * de disco de mapa antigo fica no glifo.
+ */
+export function imagemDaMiniatura(pin: Pick<Pin, 'kind' | 'image'>): string | null {
+  if (pin.kind !== 'exclamacao' && pin.kind !== 'interrogacao') return null
+  return isPlayerSafePinImage(pin.image) ? pin.image : null
+}
+
+/** O aro de latão entre a imagem e o contorno escuro, em px de mundo: é ele que ainda lê "pino". */
+const MINIATURA_ARO = 3
+
+/**
+ * A imagem no modo "cobrir" (a mesma conta de `fitPhotoSprite`): preenche o
+ * círculo inteiro, centrada, e o excesso do lado maior fica fora — nunca
+ * estica. No `textureSpace: 'local'` do Pixi a textura vai de 0 a 1 na caixa
+ * da forma; a matriz alarga o lado maior em volta do meio.
+ */
+function matrizDeCobrir(textura: Texture): Matrix {
+  const { width, height } = textura
+  if (width <= 0 || height <= 0 || width === height) return new Matrix()
+  return width > height ? new Matrix(width / height, 0, 0, 1, 0.5 * (1 - width / height), 0) : new Matrix(1, 0, 0, height / width, 0, 0.5 * (1 - height / width))
+}
+
+interface MiniaturaPronta {
+  textura: Texture
+  matriz: Matrix
+}
+
+/** Cabeça com a miniatura: o latão (ou a cor do pino) vira aro, a imagem enche o meio, o contorno escuro por cima. */
+function drawMiniaturaHead(graphics: Graphics, pin: Pin, headY: number, k: number, cores: CoresDaCabeca, miniatura: MiniaturaPronta): void {
+  const raio = PIN_HEAD_RADIUS * k
+  const contorno = cores === CORES_DE_SEMPRE ? PIN_OUTLINE : cores.ink
+  graphics.circle(pin.x, headY, raio).fill({ color: cores.fill })
+  graphics.circle(pin.x, headY, raio - MINIATURA_ARO * k).fill({ texture: miniatura.textura, matrix: miniatura.matriz, textureSpace: 'local' })
+  graphics.circle(pin.x, headY, raio).stroke({ width: PIN_OUTLINE_WIDTH * k, color: contorno })
 }
 
 /** Cabeça da alavanca: a mesma de latão do marcador, com a alavanca em traço escuro no lugar do glifo. */
@@ -360,10 +404,78 @@ export interface PinsRendererOptions {
    * nem se um pino chegasse com ele (o recorte já o tira, `lib/fogFilter.ts`).
    */
   showNames?: boolean
+  /**
+   * A MINIATURA da imagem na cabeça do pino (`imagemDaMiniatura`). Só o editor
+   * do mestre passa; ausente = o glifo de sempre, que é o da tela do jogador.
+   */
+  miniaturas?: MiniaturasDosPinos
 }
+
+export interface MiniaturasDosPinos {
+  /**
+   * Lido a cada desenho: `false` mostra o glifo sem esquecer as texturas — a
+   * prévia "Ver como jogador" e a imagem do mapa exportada.
+   */
+  ligadas: () => boolean
+  /**
+   * Uma miniatura acabou de carregar. Quem monta o canvas pede o repinte dos
+   * pinos (o desenho não anda sozinho: não há trabalho por quadro aqui).
+   */
+  aoCarregar: () => void
+  /** Quem decodifica a imagem. Padrão: `textureFromDataUrl`, o mesmo da foto embutida do token. */
+  carregar?: (src: string) => Promise<Texture>
+}
+
+/** Onde anda cada miniatura pedida, pela imagem (a data URL é a identidade dela). */
+type EstadoDaMiniatura = { estado: 'carregando' } | { estado: 'pronta'; pronta: MiniaturaPronta } | { estado: 'falhou' }
 
 export function createPinsRenderer(options: PinsRendererOptions = {}): PinsRenderer {
   const showNames = options.showNames === true
+  const opcoesDaMiniatura = options.miniaturas
+  /**
+   * As miniaturas deste renderer, por imagem. Carregam na primeira vez que um
+   * pino as pede, e saem daqui quando nenhum pino desenhado as usa mais (pino
+   * apagado ou imagem trocada). A textura em si é do cache de
+   * `textureFromDataUrl` e NÃO é destruída aqui: a mesma imagem pode estar
+   * noutro pino ou noutra camada, e aquele cache já tem teto.
+   */
+  const miniaturas = new Map<string, EstadoDaMiniatura>()
+
+  /** A miniatura pronta desta imagem, ou `null` (ainda carregando, falhou) = o glifo segura o lugar. */
+  function miniaturaPronta(src: string): MiniaturaPronta | null {
+    const atual = miniaturas.get(src)
+    if (atual !== undefined) return atual.estado === 'pronta' ? atual.pronta : null
+    if (opcoesDaMiniatura === undefined) return null
+    const pedido: EstadoDaMiniatura = { estado: 'carregando' }
+    miniaturas.set(src, pedido)
+    const carregar = opcoesDaMiniatura.carregar ?? textureFromDataUrl
+    carregar(src)
+      .then((textura) => {
+        // A imagem saiu (pino apagado ou trocado) enquanto carregava: nada a repintar.
+        if (miniaturas.get(src) !== pedido) return
+        miniaturas.set(src, { estado: 'pronta', pronta: { textura, matriz: matrizDeCobrir(textura) } })
+        opcoesDaMiniatura.aoCarregar()
+      })
+      .catch(() => {
+        // Imagem que não decodifica fica no "!" de sempre; não tenta de novo a cada desenho.
+        if (miniaturas.get(src) === pedido) miniaturas.set(src, { estado: 'falhou' })
+      })
+    return null
+  }
+
+  /** Esquece as miniaturas que nenhum pino deste desenho usa (pino apagado, imagem trocada ou removida). */
+  function soltarMiniaturasSemPino(pins: readonly Pin[]): void {
+    if (miniaturas.size === 0) return
+    const emUso = new Set<string>()
+    for (const pin of pins) {
+      const src = imagemDaMiniatura(pin)
+      if (src !== null) emUso.add(src)
+    }
+    for (const src of miniaturas.keys()) {
+      if (!emUso.has(src)) miniaturas.delete(src)
+    }
+  }
+
   const graphics = new Graphics()
   /** As pílulas dos nomes: fora do `graphics` das cabeças, para a caixa do pino continuar sendo só o pino. */
   const pilulas = new Graphics()
@@ -429,6 +541,9 @@ export function createPinsRenderer(options: PinsRendererOptions = {}): PinsRende
     for (const [id, label] of names) {
       if (!ids.has(id)) label.visible = false
     }
+    soltarMiniaturasSemPino(pins)
+    // Uma leitura por desenho, não por pino.
+    const comMiniaturas = opcoesDaMiniatura?.ligadas() === true
 
     for (const pin of pins) {
       // Tamanho do pino (fatia 14): o fator do zoom vezes a escala DESTE pino
@@ -464,12 +579,16 @@ export function createPinsRenderer(options: PinsRendererOptions = {}): PinsRende
       const viagem = pin.kind === 'viagem'
       const alavanca = pin.kind === 'alavanca'
       const minigame = pin.kind === 'minigame'
-      const comSimbolo = viagem || alavanca || minigame || isPinIcon(pin.icon)
+      // A MINIATURA, pronta, também tira o glifo (e o símbolo escolhido) da cabeça: a imagem é o que se lê.
+      const src = comMiniaturas ? imagemDaMiniatura(pin) : null
+      const miniatura = src === null ? null : miniaturaPronta(src)
+      const comSimbolo = viagem || alavanca || minigame || isPinIcon(pin.icon) || miniatura !== null
       const cores = coresDaCabeca(pin)
       if (viagem && pin.soChegada === true) drawArrivalHead(graphics, pin, headY, kp)
       else if (viagem) drawTravelHead(graphics, pin, headY, unlinkedIds?.has(pin.id) === true, kp)
       else if (alavanca) drawLeverHead(graphics, pin, headY, kp, cores)
       else if (minigame) drawSeloHead(graphics, pin, headY, kp)
+      else if (miniatura !== null) drawMiniaturaHead(graphics, pin, headY, kp, cores, miniatura)
       else drawMarkerHead(graphics, pin, headY, kp, cores)
       drawName(container, pin, headY, k, kp, Number.isFinite(nameScale) && nameScale > 0 ? nameScale : 1)
 

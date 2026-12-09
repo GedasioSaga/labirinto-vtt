@@ -99,6 +99,13 @@ export interface ShapesSnapshot {
    */
   documentosDoPapel?: readonly unknown[]
   /**
+   * MINIATURA NO PINO (09/12/2026): se a imagem aparece na cabeça (some no
+   * "Ver como jogador" e na imagem exportada) e quantas miniaturas já
+   * carregaram. A textura chega depois do desenho: sem isto, o repinte que ela
+   * pede parava no portão. Ausente === nada.
+   */
+  miniaturasDosPinos?: readonly unknown[]
+  /**
    * Referências da aventura que decidem se um pino de viagem está ligado (o
    * par mora em OUTRA cena): `[cache, adventure, activeSceneId]`.
    */
@@ -296,6 +303,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
         map.documentos,
         map.documentos === undefined ? null : map.grid,
         ...(map.documentos === undefined ? [] : (snapshot.documentosDoPapel ?? [])),
+        ...(snapshot.miniaturasDosPinos ?? []),
         hidden,
         snapshot.selectedPinId,
         pinSizeScale(cameraScale),
