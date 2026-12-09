@@ -137,8 +137,15 @@ export interface JogoDeMesaNoHost {
   entrou(playerId: string): SaidaDoJogoDeMesa[]
   /** A conexão caiu: o convite dele fecha; a partida espera a volta, e os outros veem o lugar dele desligado. */
   caiu(playerId: string): SaidaDoJogoDeMesa[]
-  /** Expulso ou dispensado: o convite fecha e a partida conta como desistência dele. */
+  /** Expulso, dispensado ou passado a outro jogador: o convite fecha e a partida conta como desistência dele. */
   esquecer(playerId: string): SaidaDoJogoDeMesa[]
+  /**
+   * "É ela": quem entrou com a conexão nova (`de`) é a mesma pessoa que `para`. O lugar, o convite e o assistir de
+   * `de` passam a `para`; onde `para` já tem lugar, o de `de` sai (desistência no jogo, convite fechado).
+   */
+  juntar(de: string, para: JogadorNaMesa): SaidaDoJogoDeMesa[]
+  /** A mesa saiu do mapa (apagada, virou outra mobília, a cena fechou): a partida e os convites dela acabam. */
+  mesasQueSairam(continua: (propId: string) => boolean): SaidaDoJogoDeMesa[]
   doMestre(): JogosDeMesaNoMestre
 }
 
@@ -163,6 +170,9 @@ interface Partida {
   assistindo: Set<string>
   encerradaPeloMestre: boolean
 }
+
+/** O Encerrar do mestre mora na ficha da mesa: sem a mesa, o host encerra sozinho. */
+const MOTIVO_DA_MESA_QUE_SAIU = 'A mesa saiu do mapa.'
 
 const FNV_INICIO = 0x811c9dc5
 const FNV_PRIMO = 0x01000193
@@ -294,6 +304,13 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return estadoATodos(p)
   }
 
+  /** O host fecha a partida sem vencedor. `avisar`: o mestre não a encerrou com a mão dele (a mesa sumiu). */
+  const encerrarPartida = (p: Partida, motivo: string, avisar: boolean): SaidaDoJogoDeMesa[] => {
+    p.encerradaPeloMestre = true
+    if (avisar) avisarOMestre(p, { tipo: 'partida', motivo })
+    return fimATodos(p, { type: 'jogoDeMesa.fim', partida: p.id, motivo })
+  }
+
   const desistirDoLugar = (p: Partida, lugar: number): SaidaDoJogoDeMesa[] => {
     p.estado = p.motor.desistir(p.estado, lugar)
     p.versao += 1
@@ -302,8 +319,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     if (quem.tipo !== 'mestre') avisarOMestre(p, { tipo: 'partida', motivo: `${nomeDe(quem)} desistiu.` })
     if (p.motor.resultado(p.estado) !== null) return depoisDaMudanca(p, false)
     // Motor que não fecha a partida na desistência: o host fecha, sem vencedor.
-    p.encerradaPeloMestre = true
-    return fimATodos(p, { type: 'jogoDeMesa.fim', partida: p.id, motivo: `${nomeDe(quem)} desistiu.` })
+    return encerrarPartida(p, `${nomeDe(quem)} desistiu.`, false)
   }
 
   /** Fecha os convites em que o jogador tem lugar (caiu ou foi expulso). */
@@ -433,9 +449,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const c = convites.get(id)
       if (c !== undefined) return fecharConvite(c, 'O mestre cancelou o desafio.', true)
       const p = partidas.get(id)
-      if (p === undefined || acabou(p)) return null
-      p.encerradaPeloMestre = true
-      return fimATodos(p, { type: 'jogoDeMesa.fim', partida: p.id, motivo: 'A partida foi encerrada pelo mestre.' })
+      return p === undefined || acabou(p) ? null : encerrarPartida(p, 'A partida foi encerrada pelo mestre.', false)
     },
 
     entrou(playerId) {
@@ -467,6 +481,37 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         return lugar === -1 ? [] : desistirDoLugar(p, lugar)
       })
       return [...fecharConvitesDe(playerId), ...dasPartidas]
+    },
+
+    juntar(de, para) {
+      const chave = chaveDoJogador(de)
+      const chavePara = chaveDoJogador(para.playerId)
+      const pessoa: PessoaNaMesa = { tipo: 'jogador', playerId: para.playerId, nome: para.nome }
+      const dosConvites = [...convites.values()].flatMap((c) => {
+        const lugar = lugarPorChave(c.lugares, chave)
+        if (lugar === -1) return []
+        if (lugarPorChave(c.lugares, chavePara) !== -1) return fecharConvite(c, `${nomeDe(c.lugares[lugar])} saiu.`, false)
+        c.lugares[lugar] = pessoa
+        // Os outros lugares veem o nome certo; o dele chega pelo `entrou` da conexão nova.
+        return c.lugares.flatMap((l, i) => (i === lugar ? [] : aPessoa(l, conviteMsg(c, i))))
+      })
+      const dasPartidas = emAndamento().flatMap((p) => {
+        const lugar = lugarPorChave(p.lugares, chave)
+        const temLugar = lugarPorChave(p.lugares, chavePara) !== -1
+        if (p.assistindo.delete(de) && !temLugar) p.assistindo.add(para.playerId)
+        if (lugar === -1) return []
+        if (temLugar) return desistirDoLugar(p, lugar)
+        // O estado com o nome novo sai a todos pelo `entrou` da conexão nova.
+        p.lugares[lugar] = pessoa
+        return []
+      })
+      return [...dosConvites, ...dasPartidas]
+    },
+
+    mesasQueSairam(continua) {
+      const dosConvites = [...convites.values()].flatMap((c) => (continua(c.propId) ? [] : fecharConvite(c, MOTIVO_DA_MESA_QUE_SAIU, false)))
+      const dasPartidas = emAndamento().flatMap((p) => (continua(p.propId) ? [] : encerrarPartida(p, MOTIVO_DA_MESA_QUE_SAIU, true)))
+      return [...dosConvites, ...dasPartidas]
     },
 
     doMestre() {

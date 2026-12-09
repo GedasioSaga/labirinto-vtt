@@ -2753,6 +2753,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const tiroNoHost = criarTiroNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
   // JOGOS DE MESA: convites e partidas nas mesas do mapa, só na memória do host, com os motores do app (o teste injeta outro).
   const jogoDeMesaNoHost = criarJogoDeMesaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), catalogo: options.jogosDeMesa ?? catalogoDosJogosDeMesa })
+  /** O fim da partida de quem foi dispensado: o `dismissPlayer` só devolve sim/não, e a ponte envia logo depois. */
+  const saidasDeMesaAEnviar: Outbound[] = []
   // BATALHA F1: o recorte da ordem dos turnos por conexão e os pedidos do jogador.
   // `paraOAliado` (net/fichaDoAliado.ts): o funil da lista do jogador (`paraOFio`), sem a lista de documentos do dono.
   const batalhaNoHost = criarBatalhaNoHost({ ponte: options.ponteDaBatalha, agora: () => now(), paraOFio: paraOAliado })
@@ -11939,6 +11941,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       forgetPlayer(playerId, 'esquecido')
       previous.clientId = clientId
       previous.disconnectedAt = null
+      // A mesma pessoa: o lugar que "Ana (2)" tinha no jogo de mesa passa à Ana, sem desistência.
+      const daMesa = jogoDeMesaNoHost.juntar(playerId, { playerId: previousId, nome: previous.name })
       const world = toWorld(source)
       // O `welcome` de novo: é por ele que o aparelho passa a guardar o resume
       // da Ana e a mostrar o nome dela, sem o "(2)".
@@ -11946,7 +11950,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       // O `welcome` apaga a lista no jogador: a chave volta a "nada enviado", e quem segue na espera a recebe de novo.
       lastSeatOptionsSent.delete(clientId)
       return comDesfechoDaDanca({
-        outbound: [{ clientId, msg: welcome }, ...entryOutbound(clientId, previousId, world), ...loanBack.outbound],
+        outbound: [{ clientId, msg: welcome }, ...entryOutbound(clientId, previousId, world), ...loanBack.outbound, ...daMesa],
         ...loansReturnedField(loanBack.returned),
       })
     },
@@ -11963,6 +11967,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dismissPlayer(playerId) {
       const record = players.get(playerId)
       if (record === undefined || record.clientId !== null) return false
+      // Dispensar conta como desistência no jogo de mesa (PLANO §5).
+      saidasDeMesaAEnviar.push(...jogoDeMesaNoHost.esquecer(playerId))
       forgetPlayer(playerId, 'esquecido')
       return true
     },
@@ -11985,8 +11991,10 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       // Quem ganhou ficha já não pede uma.
       if (handedTokens.length > 0) pendingSeatClaims.delete(heirId)
       inheritPlayerMemories(heirId, playerId)
+      // Quem recebe é outra pessoa: o lugar dele no jogo de mesa não passa, conta como desistência.
+      const daMesa = jogoDeMesaNoHost.esquecer(playerId)
       forgetPlayer(playerId, 'esquecido')
-      return { outbound: loanBack.outbound, ...loansReturnedField(loanBack.returned), handedTokens }
+      return { outbound: [...loanBack.outbound, ...daMesa], ...loansReturnedField(loanBack.returned), handedTokens }
     },
 
     closeRoom() {
@@ -12384,6 +12392,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       // CONGELAR FICHA: o pedido que o mestre congelou sai da espera já neste envio.
       const congelados = dropFrozenTravels(world)
       outbound.push(...congelados.outbound)
+      // JOGOS DE MESA: a mesa que saiu do mapa leva a partida junto (o Encerrar do mestre morava na ficha dela).
+      outbound.push(...saidasDeMesaAEnviar.splice(0), ...jogoDeMesaNoHost.mesasQueSairam((propId) => cenaDaMesa(propId, world) !== undefined))
       // BROADCAST EM PARTES (O1): a cena de quem andou; os colegas dela esperam a vez, cada um na sua tarefa.
       const primeiro = partes?.primeiro
       const quemAndou = primeiro === undefined ? undefined : byClient.get(primeiro)

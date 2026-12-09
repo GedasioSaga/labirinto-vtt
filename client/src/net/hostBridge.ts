@@ -2977,6 +2977,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     if (result.waitsChanged === true) onWaitsChanged()
     // PUZZLES: o mestre mudou ou apagou um puzzle com alguém dentro (a tela dele fechou).
     notifyPuzzlesIfChanged()
+    // JOGOS DE MESA: a mesa saiu do mapa, ou alguém foi dispensado, passado a outro ou juntado ("É ela").
+    notifyJogosDeMesaIfChanged()
   }
 
   /**

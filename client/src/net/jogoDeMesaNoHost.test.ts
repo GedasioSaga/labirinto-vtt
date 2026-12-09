@@ -114,6 +114,16 @@ describe('jogoDeMesaNoHost', () => {
     expect(new Set(avisos.map((a) => a.id)).size).toBe(3)
   })
 
+  it('juntar ("É ela"): o lugar da Bia (2) passa à Bia de antes, que segue jogando com o mesmo nome', () => {
+    const { host } = montar()
+    const bia2: PessoaNaMesa = { tipo: 'jogador', playerId: 'bia2', nome: 'Bia (2)' }
+    host.desafiar({ propId: 'm1', jogo: 'damas', quem: bia2, convidados: [CAIO] })
+    host.responder(CAIO, 'id1', true)
+    host.juntar('bia2', { playerId: 'bia', nome: 'Bia' })
+    expect(host.lance(bia2, 'id1', 0, 0)).toEqual([])
+    expect(para(host.lance(BIA, 'id1', 0, 0), 'c-caio')).toMatchObject([{ versao: 1, nomes: ['Bia', 'Caio'] }])
+  })
+
   it('desistir e expulsão dão fim a lugares e a quem assiste, e liberam a mesa', () => {
     const { host } = montar()
     const primeira = comecarPartida(host)
