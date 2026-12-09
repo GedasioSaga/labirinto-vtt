@@ -131,7 +131,7 @@ test('prova do desenho da água: subida, descida, cachoeira e o pior caso', asyn
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     Reflect.set(HTMLCanvasElement.prototype, 'getContext', function (this: HTMLCanvasElement, tipo: string, opcoes?: Record<string, unknown>) {
-      return original.call(this, tipo as '2d', tipo === 'webgl2' || tipo === 'webgl' ? { ...(opcoes ?? {}), preserveDrawingBuffer: true } : opcoes)
+      return Reflect.apply(original, this, [tipo, tipo === 'webgl2' || tipo === 'webgl' ? { ...(opcoes ?? {}), preserveDrawingBuffer: true } : opcoes])
     })
   })
   await page.addInitScript(() => {
@@ -226,5 +226,5 @@ test('prova do desenho da água: subida, descida, cachoeira e o pior caso', asyn
   }, linhas)
   await page.locator('#folha').screenshot({ path: `${PASTA_DA_PROVA}/3-folha-de-contato.png` })
   await page.evaluate(() => document.getElementById('folha')?.remove())
-  writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, relato.join('\n') + '\n', 'utf8')
+  writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, relato.join('\n') + '\n')
 })
