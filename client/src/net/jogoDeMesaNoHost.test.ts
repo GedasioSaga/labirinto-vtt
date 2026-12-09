@@ -1,0 +1,95 @@
+/**
+ * JOGOS DE MESA, lado do host (fatia F3 de docs/design/jogos-de-mesa/PLANO.md):
+ * convite, aceite, estado por lugar, recusa, lance por índice, desistência e
+ * expulsão, com o motor de mentira (2 lugares, lance = número).
+ */
+import { describe, expect, it } from 'vitest'
+import { motorDeMentira } from './jogoDeMesa.fixture'
+import { criarJogoDeMesaNoHost, type PessoaNaMesa, type SaidaDoJogoDeMesa } from './jogoDeMesaNoHost'
+
+const BIA: PessoaNaMesa = { tipo: 'jogador', playerId: 'bia', nome: 'Bia' }
+const CAIO: PessoaNaMesa = { tipo: 'jogador', playerId: 'caio', nome: 'Caio' }
+const MESTRE: PessoaNaMesa = { tipo: 'mestre' }
+
+function montar() {
+  let n = 0
+  const conexoes = new Map([['bia', 'c-bia'], ['caio', 'c-caio'], ['davi', 'c-davi']])
+  const host = criarJogoDeMesaNoHost({ conexaoDe: (id) => conexoes.get(id) ?? null, randomId: () => `id${++n}`, catalogo: { damas: motorDeMentira } })
+  return { host, conexoes }
+}
+
+const para = (saidas: readonly SaidaDoJogoDeMesa[], clientId: string) => saidas.filter((s) => s.clientId === clientId).map((s) => s.msg)
+
+/** Bia desafia `adversario` na mesa m1 e ele aceita: devolve o id da partida (o mesmo do convite). */
+function comecarPartida(host: ReturnType<typeof montar>['host'], adversario: PessoaNaMesa = CAIO): string {
+  const { resultado } = host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [adversario] })
+  if (!resultado.ok) throw new Error(resultado.motivo)
+  host.responder(adversario, resultado.convite, true)
+  return resultado.convite
+}
+
+describe('jogoDeMesaNoHost', () => {
+  it('convite a quem desafia e ao convidado; todos aceitam → cada lugar recebe o estado com a visão SÓ dele e os lances só na vez', () => {
+    const { host } = montar()
+    const { outbound, resultado } = host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [CAIO] })
+    expect(resultado).toEqual({ ok: true, convite: 'id1' })
+    expect(para(outbound, 'c-bia')).toEqual([{ type: 'jogoDeMesa.convite', convite: 'id1', jogo: 'damas', de: 'Bia', nomes: ['Bia', 'Caio'], lugar: 0 }])
+    expect(para(outbound, 'c-caio')).toEqual([{ type: 'jogoDeMesa.convite', convite: 'id1', jogo: 'damas', de: 'Bia', nomes: ['Bia', 'Caio'], lugar: 1 }])
+
+    const comeco = host.responder(CAIO, 'id1', true)
+    const base = { type: 'jogoDeMesa.estado', partida: 'id1', jogo: 'damas', versao: 0, nomes: ['Bia', 'Caio'], vez: 0 }
+    expect(para(comeco, 'c-bia')).toEqual([{ ...base, lugar: 0, visao: { total: 0, segredo: 'segredo do 0' }, lances: [1, 2] }])
+    expect(para(comeco, 'c-caio')).toEqual([{ ...base, lugar: 1, visao: { total: 0, segredo: 'segredo do 1' } }])
+    expect(host.mesa('m1', CAIO, [], true).emAndamento).toEqual({ partida: 'id1', jogo: 'damas', nomes: ['Bia', 'Caio'] })
+  })
+
+  it('Bia desafia o mestre: o convite e depois a visão do lugar dele aparecem em doMestre, e o lance do mestre vale', () => {
+    const { host } = montar()
+    host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [MESTRE] })
+    expect(host.doMestre().convites).toMatchObject([{ convite: 'id1', lugarDoMestre: 1, nomes: ['Bia', 'Mestre'] }])
+    host.responder(MESTRE, 'id1', true)
+    const lanceDaBia = host.lance(BIA, 'id1', 0, 1)
+    expect(para(lanceDaBia, 'c-bia')).toMatchObject([{ versao: 1, vez: 1, visao: { total: 2 } }])
+    expect(host.doMestre().partidas).toMatchObject([{ partida: 'id1', lugarDoMestre: 1, versao: 1, vez: 1, visao: { total: 2, segredo: 'segredo do 1' }, lances: [1, 2] }])
+    expect(para(host.lance(MESTRE, 'id1', 1, 0), 'c-bia')).toMatchObject([{ versao: 2, vez: 0, visao: { total: 3 } }])
+  })
+
+  it('a recusa fecha o convite para todos, e a mesa fica livre de novo', () => {
+    const { host } = montar()
+    host.desafiar({ propId: 'm1', jogo: 'damas', quem: BIA, convidados: [CAIO] })
+    expect(host.desafiar({ propId: 'm1', jogo: 'damas', quem: CAIO, convidados: [MESTRE] }).resultado).toEqual({ ok: false, motivo: 'ocupado' })
+    const recusa = host.responder(CAIO, 'id1', false)
+    const fechado = { type: 'jogoDeMesa.conviteFechado', convite: 'id1', motivo: 'Caio recusou.' }
+    expect(para(recusa, 'c-bia')).toEqual([fechado])
+    expect(para(recusa, 'c-caio')).toEqual([fechado])
+    expect(host.doMestre().convites).toEqual([])
+    expect(host.desafiar({ propId: 'm1', jogo: 'damas', quem: CAIO, convidados: [MESTRE] }).resultado.ok).toBe(true)
+  })
+
+  it('lance fora da vez, de versão velha ou de índice que não existe morre calado', () => {
+    const { host } = montar()
+    const partida = comecarPartida(host)
+    expect(host.lance(CAIO, partida, 0, 0)).toEqual([])
+    expect(host.lance(BIA, partida, 9, 0)).toEqual([])
+    expect(host.lance(BIA, partida, 0, 2)).toEqual([])
+    expect(host.lance(BIA, 'outra', 0, 0)).toEqual([])
+    expect(host.lance(BIA, partida, 0, 0)).toHaveLength(2)
+    // O mesmo clique chegando duas vezes: a versão 0 já passou.
+    expect(host.lance(CAIO, partida, 0, 0)).toEqual([])
+  })
+
+  it('desistir e expulsão dão fim a lugares e a quem assiste, e liberam a mesa', () => {
+    const { host } = montar()
+    const primeira = comecarPartida(host)
+    expect(para(host.assistir('davi', 'm1'), 'c-davi')).toMatchObject([{ type: 'jogoDeMesa.estado', lugar: null, visao: { total: 0, segredo: null } }])
+    const desistencia = host.desistir(CAIO, primeira)
+    const fim = { type: 'jogoDeMesa.fim', partida: primeira, resultado: { vencedores: [0], empate: false, motivo: 'desistência' } }
+    for (const clientId of ['c-bia', 'c-caio', 'c-davi']) expect(para(desistencia, clientId)).toContainEqual(fim)
+    expect(host.mesa('m1', BIA, [], true).emAndamento).toBeUndefined()
+
+    const segunda = comecarPartida(host)
+    const expulsao = host.esquecer('bia')
+    expect(para(expulsao, 'c-caio')).toContainEqual({ type: 'jogoDeMesa.fim', partida: segunda, resultado: { vencedores: [1], empate: false, motivo: 'desistência' } })
+    expect(host.mesa('m1', CAIO, [], true).emAndamento).toBeUndefined()
+  })
+})

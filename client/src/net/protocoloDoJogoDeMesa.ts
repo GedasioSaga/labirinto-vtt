@@ -140,6 +140,12 @@ export interface JogoDeMesaConviteMessage {
   de: string
   /** Nomes na ordem dos lugares. */
   nomes: string[]
+  /**
+   * O lugar desta conexão em `nomes`: 0 é quem desafiou (o convite volta para
+   * ele também, para poder cancelar). A partida que nasce do convite tem o
+   * mesmo id: o `jogoDeMesa.estado` com `partida` igual fecha o cartão.
+   */
+  lugar: number
 }
 
 export interface JogoDeMesaConviteFechadoMessage {
@@ -361,7 +367,8 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
       const jogo = umDaLista(IDS_DOS_JOGOS, value.jogo)
       const nomes = lerNomes(value.nomes)
       if (!idValido(value.convite) || jogo === undefined || !textoEntre(value.de, 1, JOGO_DE_MESA_NOME_MAX) || nomes === null) return null
-      return { type: 'jogoDeMesa.convite', convite: value.convite, jogo, de: value.de, nomes }
+      if (!inteiroEntre(value.lugar, 0, nomes.length - 1)) return null
+      return { type: 'jogoDeMesa.convite', convite: value.convite, jogo, de: value.de, nomes, lugar: value.lugar }
     }
     case 'jogoDeMesa.conviteFechado':
       if (!idValido(value.convite) || !textoEntre(value.motivo, 1, MOTIVO_MAX)) return null
