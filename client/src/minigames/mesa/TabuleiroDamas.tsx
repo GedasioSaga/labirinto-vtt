@@ -18,10 +18,12 @@ const SEMENTE_DA_MADEIRA = 202
 const RECUO_DA_PONTA = 0.22
 const RAIO_DO_XIS = 0.16
 
-export type PropsDasDamas = PropsDoJogoDeMesa<VisaoDamas, LanceDamas>
+/** O que a tela lê da visão; a guarda do fio (visaoNoFio.ts) confere exatamente isto. */
+export type VisaoDasDamas = Pick<VisaoDamas, 'casas' | 'vez' | 'lancesFeitos' | 'ultimo' | 'fim' | 'capturaObrigatoria' | 'maiorCaptura'>
+export type PropsDasDamas = PropsDoJogoDeMesa<VisaoDasDamas, LanceDamas>
 
 interface Escolha {
-  visao: VisaoDamas
+  visao: VisaoDasDamas
   selecao: number | null
   /** Destino com mais de um caminho, e qual deles está na seta. */
   preso: number | null

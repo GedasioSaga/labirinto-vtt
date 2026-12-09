@@ -1,0 +1,63 @@
+import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
+import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
+import './mesa.css'
+
+/**
+ * Cartão do convite para um jogo de mesa (`jogoDeMesa.convite`), igual no
+ * jogador e no mestre. Quem é convidado vê quem desafia, o jogo e os lugares
+ * (as duplas no dominó a 4) e responde Aceitar ou Recusar. Quem desafiou
+ * recebe o mesmo convite com `lugar` 0: espera os outros e só pode Cancelar.
+ * Só apresentação: os dados e as respostas vêm por props.
+ */
+
+export interface PropsDoConvite {
+  jogo: IdDoJogo
+  /** Nome de quem desafia. */
+  de: string
+  /** Nomes na ordem dos lugares (0 = quem desafiou). */
+  nomes: readonly string[]
+  /** O lugar desta tela em `nomes`. */
+  lugar: number
+  onAceitar: () => void
+  onRecusar: () => void
+  onCancelar: () => void
+}
+
+export function CartaoDeConvite({ jogo, de, nomes, lugar, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+  const nomeDoJogo = NOME_DO_JOGO[jogo]
+  const desafiante = lugar === 0
+  const outros = nomes.filter((_, l) => l !== 0)
+  const dupla = jogo === 'domino' && nomes.length === 4 ? nomeDoLugar(nomes, (lugar + 2) % 4) : null
+
+  return (
+    <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby="jm-convite-titulo">
+      <p className="jm-cartao-rotulo">{desafiante ? 'Seu desafio' : 'Convite'}</p>
+      <h2 className="jm-cartao-titulo" id="jm-convite-titulo">
+        {desafiante ? `Desafio para ${nomeDoJogo}` : `${de} te desafia para ${nomeDoJogo}`}
+      </h2>
+      <p className="jm-cartao-texto">{textoDoConfronto(jogo, nomes)}</p>
+      {dupla !== null && <p className="jm-cartao-detalhe">Sua dupla: {dupla}</p>}
+      {desafiante ? (
+        <>
+          <p className="jm-cartao-detalhe" aria-live="polite">
+            Esperando {juntarNomes(outros)} responder.
+          </p>
+          <div className="jm-acoes">
+            <button type="button" className="jm-btn" onClick={onCancelar}>
+              Cancelar
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="jm-acoes">
+          <button type="button" className="jm-btn jm-btn--primario" onClick={onAceitar}>
+            Aceitar
+          </button>
+          <button type="button" className="jm-btn" onClick={onRecusar}>
+            Recusar
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

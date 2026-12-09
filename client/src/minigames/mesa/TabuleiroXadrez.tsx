@@ -26,11 +26,13 @@ const OPCOES_DE_PROMOCAO: readonly { nome: PecaPromocao; branca: PecaXadrez; pre
   { nome: 'cavalo', branca: 'N', preta: 'n' },
 ]
 
-export type PropsDoXadrez = PropsDoJogoDeMesa<VisaoXadrez, LanceXadrez>
+/** O que a tela lê da visão; a guarda do fio (visaoNoFio.ts) confere exatamente isto. */
+export type VisaoDoXadrez = Pick<VisaoXadrez, 'casas' | 'vez' | 'enPassant' | 'numeroLance' | 'ultimo' | 'fim' | 'emXeque' | 'reiEmXeque'>
+export type PropsDoXadrez = PropsDoJogoDeMesa<VisaoDoXadrez, LanceXadrez>
 
 /** Escolha feita nesta tela; vale só para a visão em que foi feita (lance novo solta). */
 interface Escolha {
-  visao: VisaoXadrez
+  visao: VisaoDoXadrez
   selecao: number | null
   promocao: { de: string; para: string } | null
   erro: string

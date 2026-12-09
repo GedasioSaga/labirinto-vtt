@@ -15,7 +15,12 @@ import './mesa.css'
  * marca as duas pontas no feltro para escolher. Comprar e passar são botões.
  */
 
-export type PropsDoDomino = PropsDoJogoDeMesa<VisaoDomino, LanceDomino>
+/** O que a tela lê da visão; a guarda do fio (visaoNoFio.ts) confere exatamente isto. */
+export type VisaoDoDomino = Pick<
+  VisaoDomino,
+  'lugares' | 'duplas' | 'minhaMao' | 'quantidadeNaMao' | 'monte' | 'mesa' | 'centro' | 'pontas' | 'vez' | 'abertura' | 'lancesFeitos' | 'ultimo' | 'fim'
+>
+export type PropsDoDomino = PropsDoJogoDeMesa<VisaoDoDomino, LanceDomino>
 
 /** Onde ficam os outros lugares, a partir de quem está nesta tela (embaixo). */
 const POSICOES: Record<number, readonly ('esq' | 'topo' | 'dir')[]> = { 2: ['topo'], 3: ['esq', 'dir'], 4: ['esq', 'topo', 'dir'] }
@@ -23,7 +28,7 @@ const ALVO_MINIMO_PX = 44
 const LADOS: readonly LadoDaMesa[] = ['esquerda', 'direita']
 
 interface Escolha {
-  visao: VisaoDomino
+  visao: VisaoDoDomino
   peca: PecaDomino | null
   erro: string
 }
@@ -31,12 +36,12 @@ interface Escolha {
 const mesmaPeca = (x: readonly number[], y: readonly number[]): boolean => (x[0] === y[0] && x[1] === y[1]) || (x[0] === y[1] && x[1] === y[0])
 const textoPeca = (p: readonly number[]): string => `${p[0]}|${p[1]}`
 
-function chipDoLugar(visao: VisaoDomino, lugar: number): string {
+function chipDoLugar(visao: VisaoDoDomino, lugar: number): string {
   if (!visao.duplas) return 'solo'
   return lugar % 2 === 0 ? 'dupla-a' : 'dupla-b'
 }
 
-function textoDoUltimo(u: LanceFeitoDomino | null, visao: VisaoDomino, nomes: readonly string[]): string {
+function textoDoUltimo(u: LanceFeitoDomino | null, visao: VisaoDoDomino, nomes: readonly string[]): string {
   if (u === null) return 'Ninguém jogou ainda.'
   const quem = nomeDoLugar(nomes, u.lugar)
   if (u.tipo === 'comprar') return `${quem} comprou uma peça do monte.`
@@ -63,7 +68,7 @@ function caixaDoAlvo(p: PecaNaFila, u: number, x0: number, y0: number): CSSPrope
   return { left: `${(x0 + p.cx * u - largura / 2).toFixed(1)}px`, top: `${(y0 + p.cy * u - altura / 2).toFixed(1)}px`, width: `${largura}px`, height: `${altura}px` }
 }
 
-function Assento(props: { visao: VisaoDomino; nomes: readonly string[]; lugar: number; posicao: string; meu: number | null }) {
+function Assento(props: { visao: VisaoDoDomino; nomes: readonly string[]; lugar: number; posicao: string; meu: number | null }) {
   const { visao, nomes, lugar, posicao, meu } = props
   const quantidade = visao.quantidadeNaMao[lugar] ?? 0
   const parceiro = visao.duplas && meu !== null && lugar !== meu && lugar % 2 === meu % 2

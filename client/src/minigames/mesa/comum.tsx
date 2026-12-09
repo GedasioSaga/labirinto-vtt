@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Resultado } from '../../lib/jogosDeMesa/index'
+import type { IdDoJogo, Resultado } from '../../lib/jogosDeMesa/index'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 
 /**
@@ -42,9 +42,22 @@ export function nomeDoLugar(nomes: readonly string[], lugar: number): string {
   return nomes[lugar] ?? `Lugar ${lugar + 1}`
 }
 
-function juntarNomes(lista: readonly string[]): string {
+export function juntarNomes(lista: readonly string[]): string {
   if (lista.length <= 1) return lista.join('')
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
+}
+
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó' }
+
+const LADOS_DO_JOGO: Partial<Record<IdDoJogo, readonly [string, string]>> = { xadrez: ['brancas', 'pretas'], damas: ['claras', 'escuras'] }
+
+/** Quem joga, na ordem dos lugares: lados no xadrez e nas damas, duplas no dominó a 4. */
+export function textoDoConfronto(jogo: IdDoJogo, nomes: readonly string[]): string {
+  const nome = (l: number): string => nomeDoLugar(nomes, l)
+  const lados = LADOS_DO_JOGO[jogo]
+  if (lados !== undefined && nomes.length === 2) return `${nome(0)} de ${lados[0]} contra ${nome(1)} de ${lados[1]}`
+  if (jogo === 'domino' && nomes.length === 4) return `${nome(0)} e ${nome(2)} contra ${nome(1)} e ${nome(3)}`
+  return juntarNomes(nomes)
 }
 
 export function tituloDoResultado(r: Resultado, nomes: readonly string[], lugar: number | null): string {
