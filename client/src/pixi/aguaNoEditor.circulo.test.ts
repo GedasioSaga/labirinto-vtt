@@ -102,3 +102,25 @@ describe('rio reto com Ctrl', () => {
     expect(rio.pontos[0]).toEqual(casa(2, 2))
   })
 })
+
+describe('bolinhas do anel de rio (09/12/2026)', () => {
+  it('a 1ª e a última viram uma bolinha só no encontro, e arrastá-la leva as duas pontas: o anel continua fechado', () => {
+    useFerramentaDaAgua.setState({ tipo: 'rio', forma: 'circulo' })
+    gesto.comecar(casa(15, 15), false)
+    gesto.mover(casa(20, 15))
+    gesto.soltar(casa(20, 15))
+    const anel = primeira()
+    expect(anel.anel).toBe(true)
+    useFerramentaDaAgua.setState({ escolhida: anel.id })
+    // O 1º ponto do anel nasce no ângulo 0: 5 casas à direita do centro, no encontro das duas pontas.
+    expect(anel.pontos[0]).toEqual(casa(20, 15))
+    gesto.comecar(casa(20, 15), false)
+    gesto.mover(casa(22, 15))
+    gesto.soltar(casa(22, 15))
+    const depois = primeira()
+    expect(depois.anel).toBe(true)
+    expect(depois.pontos).toHaveLength(anel.pontos.length)
+    expect(depois.pontos[0]).toEqual(casa(22, 15))
+    expect(depois.pontos[depois.pontos.length - 1], 'a última ponta vai junto: o anel não abre').toEqual(depois.pontos[0])
+  })
+})

@@ -113,7 +113,8 @@ type Gesto =
   /** O ponto a ponto sem traçado aberto, apertado numa água (ou com uma escolhida): o soltar escolhe ou solta. */
   | { tipo: 'escolher'; em: RegionPoint }
   /** Uma bolinha da escolhida na mão (`base` = os pontos do começo do arrasto, já com a bolinha nova do meio). */
-  | { tipo: 'bolinha'; id: string; base: RegionPoint[]; antes: RegionPoint[]; marcadas: number[]; k: number; fechada: boolean; chave: string; mexeu: boolean }
+  /** `anel`: o anel de rio, cuja forma volta ao mapa com o primeiro ponto repetido no fim (`comAnelFechado`). */
+  | { tipo: 'bolinha'; id: string; base: RegionPoint[]; antes: RegionPoint[]; marcadas: number[]; k: number; fechada: boolean; anel: boolean; chave: string; mexeu: boolean }
   /**
    * A escolhida inteira na mão; sem mexer, o soltar é um clique (escolhe no ponto).
    * `areia`: a areia pintada do começo, que anda junto (a mesma regra do arrasto do conjunto, `moverAguas`).
@@ -141,18 +142,50 @@ const FORMA_RETA: Partial<Agua> = { reto: true }
  */
 const comBolinha = new WeakSet<RegionPoint>()
 
+/**
+ * ANEL DE RIO NAS BOLINHAS (09/12/2026): o último ponto do anel repete o
+ * primeiro (`Agua.anel`). Para mexer na forma, o anel vira um contorno fechado
+ * sem a repetição: uma bolinha só no encontro das pontas, e a forma volta ao
+ * mapa com a repetição de novo (`comAnelFechado`), então arrastar não abre o
+ * anel. Anel que já abriu (o último longe do primeiro) segue como rio aberto.
+ */
+function ehAnelFechado(agua: Agua): boolean {
+  const n = agua.pontos.length
+  if (agua.tipo !== 'rio' || agua.anel !== true || n < 4) return false
+  const a = agua.pontos[0]
+  const z = agua.pontos[n - 1]
+  return Math.hypot(a.x - z.x, a.y - z.y) < 1
+}
+
+/** Os pontos que as bolinhas mexem: no anel fechado, sem o último (a repetição do primeiro). Os mesmos objetos: as marcas das bolinhas valem. */
+function pontosDaEdicao(agua: Agua): RegionPoint[] {
+  return ehAnelFechado(agua) ? agua.pontos.slice(0, -1) : agua.pontos
+}
+
+/** O contorno das bolinhas fecha (lago, mar e o anel de rio)? */
+function fechadaNaEdicao(agua: Agua): boolean {
+  return agua.tipo !== 'rio' || ehAnelFechado(agua)
+}
+
+/** A forma editada de volta ao mapa: no anel, com o primeiro repetido no fim. */
+function comAnelFechado(pontos: RegionPoint[], anel: boolean): RegionPoint[] {
+  const primeiro = pontos[0]
+  return anel && primeiro !== undefined ? [...pontos, { x: primeiro.x, y: primeiro.y }] : pontos
+}
+
 /** Quais pontos da água têm bolinha, na ordem do contorno. Só olhar não muda ponto nenhum. */
 function bolinhasDa(agua: Agua, grid: number): number[] {
-  const fechada = agua.tipo !== 'rio'
-  if (agua.reto === true) return agua.pontos.map((_, i) => i)
+  const fechada = fechadaNaEdicao(agua)
+  const pontos = pontosDaEdicao(agua)
+  if (agua.reto === true) return pontos.map((_, i) => i)
   const marcadas: number[] = []
-  agua.pontos.forEach((p, i) => {
+  pontos.forEach((p, i) => {
     if (comBolinha.has(p)) marcadas.push(i)
   })
-  const ultimo = agua.pontos.length - 1
+  const ultimo = pontos.length - 1
   if (marcadas.length >= (fechada ? 3 : 2) && (fechada || (marcadas[0] === 0 && marcadas[marcadas.length - 1] === ultimo))) return marcadas
-  const novas = bolinhasDaForma(agua.pontos, fechada, grid, false)
-  marcarBolinhas(agua.pontos, novas)
+  const novas = bolinhasDaForma(pontos, fechada, grid, false)
+  marcarBolinhas(pontos, novas)
   return novas
 }
 
@@ -246,17 +279,18 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     const g = dep.rascunho
     const s = escala()
     const marcadas = bolinhasDa(agua, grid())
-    const fechada = agua.tipo !== 'rio'
+    const fechada = fechadaNaEdicao(agua)
+    const pontos = pontosDaEdicao(agua)
     const faixa = CORNER_HANDLE_KEYLINE_WIDTH / s
     const raio = HANDLE_VISUAL_RADIUS / s
     const raioDoMeio = HANDLE_MIDPOINT_RADIUS / s
     const anel = STROKE_WEIGHT.thin / s
-    for (const p of meiosDasBolinhas(agua.pontos, marcadas, fechada, agua.reto === true)) {
+    for (const p of meiosDasBolinhas(pontos, marcadas, fechada, agua.reto === true)) {
       g.circle(p.x, p.y, raioDoMeio + anel / 2 + faixa).fill({ color: CORNER_HANDLE_KEYLINE_COLOR })
       g.circle(p.x, p.y, raioDoMeio).stroke({ width: anel, color: SELECTION_COLOR })
     }
     for (const i of marcadas) {
-      const p = agua.pontos[i]
+      const p = pontos[i]
       g.circle(p.x, p.y, raio + faixa).fill({ color: CORNER_HANDLE_KEYLINE_COLOR })
       g.circle(p.x, p.y, raio).fill({ color: SELECTION_COLOR })
     }
@@ -269,54 +303,58 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   function comecarNaEscolhida(p: RegionPoint, alt: boolean): boolean {
     const agua = escolhidaNoPiso()
     if (agua === undefined || !comBolinhas(agua)) return false
-    const fechada = agua.tipo !== 'rio'
+    const fechada = fechadaNaEdicao(agua)
+    const anel = ehAnelFechado(agua)
+    const pontos = pontosDaEdicao(agua)
     const reto = agua.reto === true
     const marcadas = bolinhasDa(agua, grid())
     arrastos += 1
     const chave = `forma-${arrastos}`
     const naBolinha = findNearestVertexHandleAt(
-      marcadas.map((i) => agua.pontos[i]),
+      marcadas.map((i) => pontos[i]),
       p,
       escala(),
     )
     if (naBolinha !== null) {
       if (alt) {
-        const sem = tirarBolinha(agua.pontos, marcadas, naBolinha, fechada, pontosMinimos(agua.tipo))
-        if (sem === null) dep.avisar(`${nomeDoTipo(agua)} precisa de pelo menos ${pontosMinimos(agua.tipo)} bolinhas.`)
+        // O anel é contorno fechado: como o lago, precisa de 3 bolinhas para continuar anel.
+        const minimo = anel ? 3 : pontosMinimos(agua.tipo)
+        const sem = tirarBolinha(pontos, marcadas, naBolinha, fechada, minimo)
+        if (sem === null) dep.avisar(`${nomeDoTipo(agua)} precisa de pelo menos ${minimo} bolinhas.`)
         else {
           marcarBolinhas(sem.pontos, sem.marcadas)
-          useMapStore.getState().mudarAgua(agua.id, { pontos: sem.pontos })
+          useMapStore.getState().mudarAgua(agua.id, { pontos: comAnelFechado(sem.pontos, anel) })
         }
         gesto = { tipo: 'feito' }
         return true
       }
-      gesto = { tipo: 'bolinha', id: agua.id, base: agua.pontos, antes: agua.pontos, marcadas, k: naBolinha, fechada, chave, mexeu: false }
+      gesto = { tipo: 'bolinha', id: agua.id, base: pontos, antes: agua.pontos, marcadas, k: naBolinha, fechada, anel, chave, mexeu: false }
       return true
     }
-    const naLinha = alt ? null : findNearestVertexHandleAt(meiosDasBolinhas(agua.pontos, marcadas, fechada, reto), p, escala())
+    const naLinha = alt ? null : findNearestVertexHandleAt(meiosDasBolinhas(pontos, marcadas, fechada, reto), p, escala())
     if (naLinha !== null) {
-      const meio = pontoDoMeio(agua.pontos, marcadas, naLinha, fechada)
+      const meio = pontoDoMeio(pontos, marcadas, naLinha, fechada)
       if (meio !== null) {
         // Um ponto sem bolinha no meio do caminho: ele ganha a bolinha.
         const novas = [...marcadas.slice(0, naLinha + 1), meio, ...marcadas.slice(naLinha + 1)]
-        gesto = { tipo: 'bolinha', id: agua.id, base: agua.pontos, antes: agua.pontos, marcadas: novas, k: naLinha + 1, fechada, chave, mexeu: false }
+        gesto = { tipo: 'bolinha', id: agua.id, base: pontos, antes: agua.pontos, marcadas: novas, k: naLinha + 1, fechada, anel, chave, mexeu: false }
       } else {
         // As duas bolinhas são vizinhas na lista: um ponto novo entre elas (só entra no mapa se arrastar).
         const depoisDe = marcadas[naLinha]
-        const novo = pontoNoMeio(agua.pontos, depoisDe, fechada, reto)
-        const base = [...agua.pontos.slice(0, depoisDe + 1), novo, ...agua.pontos.slice(depoisDe + 1)]
+        const novo = pontoNoMeio(pontos, depoisDe, fechada, reto)
+        const base = [...pontos.slice(0, depoisDe + 1), novo, ...pontos.slice(depoisDe + 1)]
         const deslocadas = marcadas.map((i) => (i > depoisDe ? i + 1 : i))
         const novas = [...deslocadas.slice(0, naLinha + 1), depoisDe + 1, ...deslocadas.slice(naLinha + 1)]
-        gesto = { tipo: 'bolinha', id: agua.id, base, antes: agua.pontos, marcadas: novas, k: naLinha + 1, fechada, chave, mexeu: false }
+        gesto = { tipo: 'bolinha', id: agua.id, base, antes: agua.pontos, marcadas: novas, k: naLinha + 1, fechada, anel, chave, mexeu: false }
       }
       return true
     }
     // Em cima da linha, longe das bolinhas (a costa reta tem bolinhas a até ~14 casas, Floresta 13/11): nasce
     // a bolinha ali, no trecho certo da curva, e já arrasta. A mesma folga de clique da bolinha.
-    const aperto = alt ? null : apertoNaLinha(agua.pontos, fechada, reto, p, VERTEX_HANDLE_TOLERANCE / escala())
+    const aperto = alt ? null : apertoNaLinha(pontos, fechada, reto, p, VERTEX_HANDLE_TOLERANCE / escala())
     if (aperto !== null) {
-      const nova = bolinhaNaLinha(agua.pontos, marcadas, aperto, fechada)
-      gesto = { tipo: 'bolinha', id: agua.id, base: nova.pontos, antes: agua.pontos, marcadas: nova.marcadas, k: nova.k, fechada, chave, mexeu: false }
+      const nova = bolinhaNaLinha(pontos, marcadas, aperto, fechada)
+      gesto = { tipo: 'bolinha', id: agua.id, base: nova.pontos, antes: agua.pontos, marcadas: nova.marcadas, k: nova.k, fechada, anel, chave, mexeu: false }
       return true
     }
     if (pontoNaAgua(agua, grid(), p.x, p.y)) {
@@ -672,7 +710,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         // A bolinha para na borda do mapa, como o ponto do traço novo.
         const pontos = arrastarBolinha(gesto.base, gesto.marcadas, gesto.k, naBordaDoMapa(p, borda()), gesto.fechada)
         marcarBolinhas(pontos, gesto.marcadas)
-        mudarNoQuadro(gesto.id, pontos, gesto.chave)
+        mudarNoQuadro(gesto.id, comAnelFechado(pontos, gesto.anel), gesto.chave)
       } else if (gesto.tipo === 'pincel-agua' || gesto.tipo === 'pincel-areia') {
         const u = gesto.traco[gesto.traco.length - 1]
         // Um ponto a cada quarto de raio: o traço não guarda cada passo do mouse.
