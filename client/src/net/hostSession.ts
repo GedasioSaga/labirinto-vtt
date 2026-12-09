@@ -10727,6 +10727,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       case 'tiro.vivo':
       case 'tiro.fim':
         return handleTiro(clientId, msg, world)
+      case 'jogoDeMesa.abrir':
+      case 'jogoDeMesa.desafiar':
+      case 'jogoDeMesa.cancelar':
+      case 'jogoDeMesa.responder':
+      case 'jogoDeMesa.lance':
+      case 'jogoDeMesa.desistir':
+      case 'jogoDeMesa.assistir':
+      case 'jogoDeMesa.sair':
+        // O host ainda não tem mesa de jogo (fatia F4 de docs/design/jogos-de-mesa/PLANO.md): morre calada.
+        return { outbound: [] }
     }
   }
 
