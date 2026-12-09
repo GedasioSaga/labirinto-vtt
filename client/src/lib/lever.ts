@@ -1,5 +1,6 @@
 import type { Agua, DoorState, MapData, Pin, Wall } from '../types/map'
 import { nomeDaAgua } from './agua/dados'
+import { pisoDe } from './pisoDaEntidade'
 
 /**
  * ALAVANCA — regras puras, compartilhadas pelo host (validar o "Puxar" do
@@ -116,9 +117,12 @@ export function leverDoorOptions(map: Pick<MapData, 'walls' | 'regions'>): Lever
  */
 export const PREFIXO_DA_AGUA_NA_ALAVANCA = 'agua:'
 
-/** As águas do mapa, na ordem dele, como a lista "Liga a" as mostra depois das portas ("Lago 1", "Rio Grande"). */
-export function leverWaterOptions(map: Pick<MapData, 'aguas'>): LeverDoorOption[] {
-  const aguas = map.aguas ?? []
+/**
+ * As águas do PISO DO PINO, na ordem do mapa, como a lista "Liga a" as mostra depois das portas ("Lago 1",
+ * "Rio Grande"). O nome conta só as águas desse piso, como o painel da ferramenta Água (09/12/2026).
+ */
+export function leverWaterOptions(map: Pick<MapData, 'aguas'>, piso: number): LeverDoorOption[] {
+  const aguas = (map.aguas ?? []).filter((agua) => pisoDe(agua) === piso)
   return aguas.map((agua) => ({ id: `${PREFIXO_DA_AGUA_NA_ALAVANCA}${agua.id}`, label: nomeDaAgua(agua, aguas) }))
 }
 

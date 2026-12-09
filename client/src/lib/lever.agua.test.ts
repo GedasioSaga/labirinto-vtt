@@ -30,7 +30,7 @@ describe('alavanca ligada a uma água', () => {
   })
 
   it('"Liga a": portas e depois águas; escolher a água solta a porta, e o contrário', () => {
-    expect(leverWaterOptions(mapa())).toEqual([
+    expect(leverWaterOptions(mapa(), 0)).toEqual([
       { id: 'agua:lago-1', label: 'Lago 1' },
       { id: 'agua:rio-1', label: 'Rio Grande' },
     ])
@@ -40,6 +40,13 @@ describe('alavanca ligada a uma água', () => {
     expect(ligacaoDaAlavanca({ aguaLigada: 'lago-1' })).toBe('agua:lago-1')
     expect(ligacaoDaAlavanca({ portaLigada: 'porta-norte' })).toBe('porta-norte')
     expect(ligacaoDaAlavanca({})).toBeNull()
+  })
+
+  it('"Liga a" lista só as águas do piso do pino (09/12/2026)', () => {
+    const deCima: Agua = { ...LAGO, id: 'lago-de-cima', piso: 1 }
+    const comAndar: MapData = { ...mapa(), aguas: [LAGO, RIO, deCima] }
+    expect(leverWaterOptions(comAndar, 0).map((o) => o.id)).toEqual(['agua:lago-1', 'agua:rio-1'])
+    expect(leverWaterOptions(comAndar, 1)).toEqual([{ id: 'agua:lago-de-cima', label: 'Lago 1' }])
   })
 
   it('o painel grava a escolha: ligar à água fica no pino, e trocar para a porta solta a água (achado pela jornada F10)', () => {

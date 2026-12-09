@@ -10,7 +10,7 @@ import { MasterChatPanel, NO_CHAT_UNREAD, type ChatUnread } from './components/M
 import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
-import { temPisos } from './lib/pisos'
+import { pisoDe, temPisos } from './lib/pisos'
 import { andarDoNome } from './lib/stairTravel'
 import { comTemaDoAndar, comTemaDoAndarEmTodos, temAndares, temaDoPiso } from './lib/temasDoAmbiente'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
@@ -3165,7 +3165,7 @@ function App() {
       // "Liga a" (08/12/2026): a porta ou a água; escolher uma solta a outra (`ligarAlavanca`).
       value: ligacaoDaAlavanca(pin),
       options: leverDoorOptions(map),
-      aguas: leverWaterOptions(map),
+      aguas: leverWaterOptions(map, pisoDe(pin)),
       onChange: (valor: string | null) => useMapStore.getState().updatePin(pin.id, ligarAlavanca(valor)),
       onPull: () => useMapStore.getState().pullLever(pin.id),
       pullBlocked: door !== null && door.door.locked ? 'A porta ligada está trancada: a alavanca não a move.' : null,
