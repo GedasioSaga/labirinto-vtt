@@ -10062,9 +10062,15 @@ function PixiCanvasDoContexto({
         return proximo === null ? null : { id: pino.id, proximo }
       }
 
+      /** Ctrl ou Shift no meio do traço da água (09/12/2026): a reta do rio e o círculo redondo mudam sem esperar o mouse andar. */
+      const refazerAguaPeloTeclado = (event: KeyboardEvent) => {
+        if (mode !== 'painting-agua' || (event.key !== 'Control' && event.key !== 'Shift')) return
+        gestoDaAgua.teclas({ shift: event.shiftKey, ctrl: event.ctrlKey })
+      }
       const onKeyDown = (event: KeyboardEvent) => {
         // Ctrl apertado no meio do arrasto da ficha: o atravessar liga já, sem esperar o mouse andar.
         refazerPassoDaFichaPeloTeclado(event)
+        refazerAguaPeloTeclado(event)
         // BATALHA F3: Esc no meio do arrasto do Judge o devolve para onde estava, e só isso.
         if (event.key === 'Escape' && judgeGesture.arrastando()) {
           event.preventDefault()
@@ -10424,6 +10430,7 @@ function PixiCanvasDoContexto({
       const onKeyUp =(event: KeyboardEvent) => {
         // Soltou o Ctrl no meio do arrasto da ficha: a parede volta a barrar dali em diante, sem puxar a ficha de volta.
         refazerPassoDaFichaPeloTeclado(event)
+        refazerAguaPeloTeclado(event)
         if (event.key === 'l' || event.key === 'L') {
           releaseLaserKey(true)
           return

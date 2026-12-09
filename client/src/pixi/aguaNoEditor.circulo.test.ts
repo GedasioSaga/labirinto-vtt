@@ -124,3 +124,21 @@ describe('bolinhas do anel de rio (09/12/2026)', () => {
     expect(depois.pontos[depois.pontos.length - 1], 'a última ponta vai junto: o anel não abre').toEqual(depois.pontos[0])
   })
 })
+
+describe('Ctrl apertado ou solto sem mexer o mouse (09/12/2026)', () => {
+  it('soltar e apertar o Ctrl parado prende um canto novo ali: a reta seguinte sai dele, sem apagar a anterior', () => {
+    useFerramentaDaAgua.setState({ tipo: 'rio', forma: 'mao' })
+    gesto.comecar(casa(2, 5), false)
+    gesto.mover(casa(5, 5))
+    gesto.mover(casa(10, 5), { ctrl: true })
+    // Parado em (10,5): solta e aperta o Ctrl de novo, e só então vira para baixo.
+    gesto.teclas({ ctrl: false })
+    gesto.teclas({ ctrl: true })
+    gesto.mover(casa(10, 12), { ctrl: true })
+    gesto.soltar(casa(10, 12), { ctrl: true })
+    const rio = primeira()
+    const pertoDoCanto = rio.pontos.some((p) => Math.hypot(p.x - 10 * G, p.y - 5 * G) < 1)
+    expect(pertoDoCanto, 'o canto em (10,5) fica: a 2ª reta sai dele').toBe(true)
+    expect(desvioDaReta(rio.pontos.filter((p) => p.y > 5 * G + 1), casa(10, 5), casa(10, 12))).toBeLessThan(1)
+  })
+})

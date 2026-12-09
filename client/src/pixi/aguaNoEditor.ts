@@ -78,6 +78,11 @@ export interface GestoDaAgua {
   mover: (p: RegionPoint, teclas?: TeclasDoGesto) => void
   /** `null` = soltou fora do palco: o que já foi traçado vale. */
   soltar: (p: RegionPoint | null, teclas?: TeclasDoGesto) => void
+  /**
+   * Ctrl ou Shift apertado ou solto com o mouse parado (09/12/2026): o traço à
+   * mão e o círculo refazem a prévia na hora, no último ponto do ponteiro.
+   */
+  teclas: (teclas: TeclasDoGesto) => void
   /** O ponteiro parado (sem botão): a prévia do ponto a ponto segue ele. */
   pairar: (p: RegionPoint) => void
   /** Cantos do ponto a ponto em construção (0 = nenhum traçado aberto). */
@@ -216,6 +221,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   let cantos: RegionPoint[] = []
   /** Onde o ponteiro estava por último: a prévia do ponto a ponto vai até ele. */
   let cursor: RegionPoint | null = null
+  /** Onde o ponteiro estava no último movimento com o botão apertado: o Ctrl e o Shift refazem a prévia ali (`teclas`). */
+  let ultimoDoPonteiro: RegionPoint | null = null
 
   const grid = (): number => useMapStore.getState().map.grid
   const escala = (): number => {
@@ -635,8 +642,9 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     if (!temRascunho() && (s.escolhida !== antes.escolhida || s.pincel !== antes.pincel)) desenharEscolhida()
   })
 
-  return {
+  const api: GestoDaAgua = {
     comecar(p, alt) {
+      ultimoDoPonteiro = { x: p.x, y: p.y }
       // Fase 4: Chão travado segura a água desde o aperto (nada de prévia que volta ao soltar).
       const travada = camadaTravada(useMapStore.getState().map, CAMADA_DA_AGUA)
       if (travada !== null) {
@@ -683,6 +691,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       desenharTraco(gesto.bruto)
     },
     mover(p, teclas = {}) {
+      ultimoDoPonteiro = { x: p.x, y: p.y }
       if (gesto.tipo === 'mao' && teclas.ctrl === true) {
         // RIO RETO: o Ctrl prende o ponto de agora; dali até o cursor, reta.
         if (gesto.reta === null) gesto.reta = gesto.bruto.length - 1
@@ -771,6 +780,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       }
       desenharEscolhida()
     },
+    teclas(teclas) {
+      // Só o traço à mão (Ctrl) e o círculo (Shift) leem as teclas; o resto espera o mouse andar.
+      if (ultimoDoPonteiro === null || (gesto.tipo !== 'mao' && gesto.tipo !== 'circulo')) return
+      api.mover(ultimoDoPonteiro, teclas)
+    },
     pairar(p) {
       cursor = { x: p.x, y: p.y }
       if (cantos.length > 0) desenharCantos()
@@ -845,4 +859,5 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       cantos = []
     },
   }
+  return api
 }
