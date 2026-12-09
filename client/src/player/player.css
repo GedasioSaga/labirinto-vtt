@@ -8660,7 +8660,9 @@ button.pp-colecao__casa:focus-visible {
 /* A caixa é flex centrada: sem largura, a janela encolhia a 2 px (jornada F9, 8e81d09). Mesma faixa da do mestre. */
 .pp-jogo-de-mesa > .jm-janela {
   width: min(560px, 100%);
-  max-height: 100%;
+  /* Altura presa à tela (menos o respiro da caixa): o corpo rola em vez de a janela passar do pé (jornada F9, print 04). */
+  min-height: 0;
+  max-height: calc(100dvh - 24px);
 }
 .pp-jogo-de-mesa:has(> .jm-janela-mini) {
   align-items: flex-end;
