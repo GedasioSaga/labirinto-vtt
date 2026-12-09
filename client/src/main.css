@@ -7080,6 +7080,25 @@ html.lb-arrastando-cena * {
   color: var(--lb-color-parchment);
 }
 
+/* A imagem já escolhida, dentro da área (miniatura do pino, 09/12/2026):
+   inteira e sem esticar, no máximo da altura de um cartão pequeno. Ao
+   arrastar outra por cima, apaga um pouco: vai ser trocada. */
+.lb-pin-image-drop__previa {
+  display: block;
+  max-width: 100%;
+  max-height: 120px;
+  margin-bottom: var(--lb-space-2);
+  object-fit: contain;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-stone-sunken);
+  transition: opacity 120ms ease;
+}
+
+.lb-pin-image-drop--over .lb-pin-image-drop__previa {
+  opacity: 0.45;
+}
+
 /* ------------------------------------------------- pausa geral dos NPCs */
 
 /* "Pausar NPCs" na barra de cima, só com alguém andando sozinho. Fora do

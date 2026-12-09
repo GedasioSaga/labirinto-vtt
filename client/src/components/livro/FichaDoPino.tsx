@@ -4,7 +4,7 @@ import { movimentoInfo, type CenarioDoPino } from '../../cenario/catalogo'
 import { CenarioSection } from '../../cenario/CenarioSection'
 import { useEstilosDeCenario, type EstiloDeCenario } from '../../cenario/estilosDeCenario'
 import { novaMercadoria } from '../../lib/loja'
-import { PIN_GLYPH, PIN_KIND_DO_NOVO_PINO, PIN_KIND_LABELS, PIN_NOME_MAX_LENGTH } from '../../lib/pins'
+import { PIN_GLYPH, PIN_KIND_DO_NOVO_PINO, PIN_KIND_LABELS, PIN_NOME_MAX_LENGTH, isPlayerSafePinImage } from '../../lib/pins'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { Acoes, Botao } from '../grimorio/Botao'
@@ -562,7 +562,9 @@ function FichasDoPino({
         <Toggle label="Travado" checked={locked} onChange={onLockedChange} />
         {/* Só o nome do que é, nunca o caminho do arquivo: o cartão do jogador recebe a imagem embutida. */}
         {image !== null && <span className="lb-label">Imagem escolhida</span>}
-        {onImageBlob !== undefined && <PinImageDrop onImage={onImageBlob} />}
+        {/* A miniatura (09/12/2026) mora dentro da área de soltar: soltar ou colar outra troca a de cima.
+            Só a embutida abre num `<img>`; caminho de disco de mapa antigo fica só com o rótulo. */}
+        {onImageBlob !== undefined && <PinImageDrop onImage={onImageBlob} previa={isPlayerSafePinImage(image) ? image : null} />}
         <Acoes>
           <Botao tamanho="p" onClick={onChooseImage}>
             <IconeDoLivro nome="imagem" />

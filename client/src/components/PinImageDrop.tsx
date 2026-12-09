@@ -28,6 +28,13 @@ interface PinImageDropProps {
   onImage: (blob: Blob) => void
   /** Nome da área para leitor de tela: de quem é a imagem. Ausente = a do ponto de interesse. */
   rotulo?: string
+  /**
+   * A imagem já escolhida, mostrada DENTRO da área (pedido de 09/12/2026: a
+   * miniatura do pino no painel). Só endereço que o `<img>` abre sozinho (data
+   * URL). A área continua recebendo outra: soltar ou colar troca a imagem.
+   * Ausente ou `null` = só o convite de soltar, como sempre.
+   */
+  previa?: string | null
 }
 
 /**
@@ -37,7 +44,7 @@ interface PinImageDropProps {
  * e serve também à imagem do token (`TokenImageControls`): o que muda é só o
  * `rotulo` e o que `onImage` faz com o arquivo.
  */
-export function PinImageDrop({ onImage, rotulo = 'Colar ou soltar imagem do pino' }: PinImageDropProps) {
+export function PinImageDrop({ onImage, rotulo = 'Colar ou soltar imagem do pino', previa = null }: PinImageDropProps) {
   const [arrastando, setArrastando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -72,7 +79,11 @@ export function PinImageDrop({ onImage, rotulo = 'Colar ou soltar imagem do pino
       }}
       onBlur={() => setAviso(null)}
     >
-      <span className="lb-pin-image-drop__main">{arrastando ? 'Solte para usar a imagem' : 'Arraste uma imagem para cá'}</span>
+      {/* `alt` vazio: o rótulo "Imagem escolhida" logo acima já diz o que é; `draggable` falso para não arrastar a própria prévia. */}
+      {previa !== null && <img className="lb-pin-image-drop__previa" src={previa} alt="" draggable={false} />}
+      <span className="lb-pin-image-drop__main">
+        {arrastando ? 'Solte para usar a imagem' : previa === null ? 'Arraste uma imagem para cá' : 'Arraste outra imagem para trocar'}
+      </span>
       <span className="lb-pin-image-drop__sub">ou clique aqui e cole com Ctrl+V</span>
       {aviso !== null && (
         <span className="lb-pin-image-drop__aviso" role="status">
