@@ -494,13 +494,10 @@ export function AguaControls() {
   const f = useFerramentaDaAgua()
   const todas = useMapStore((s) => mapaDoPiso(s.map, s.pisoAtivo).aguas ?? NENHUMA)
   const escolhida = f.escolhida === null ? undefined : todas.find((a) => a.id === f.escolhida)
-  if (escolhida !== undefined)
-    return (
-      <>
-        <AguaEscolhida agua={escolhida} todas={todas} />
-        <AguasDaCena todas={todas} />
-      </>
-    )
+  // Com uma água escolhida, só ela (dono, 09/12/2026: "quando eu selecionar deveria aparecer só o selecionado");
+  // a lista "Águas desta cena" fica para quando nenhuma está escolhida.
+  if (escolhida !== undefined) return <AguaEscolhida agua={escolhida} todas={todas} />
+
   // O rio não tem retângulo: com ele na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
   const formas = f.tipo === 'rio' ? FORMAS.filter((forma) => forma.id !== 'retangulo') : FORMAS
   const formaVista: FormaDaAgua = f.tipo === 'rio' && f.forma === 'retangulo' ? 'mao' : f.forma

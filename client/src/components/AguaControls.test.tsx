@@ -99,4 +99,13 @@ describe('Águas desta cena (09/12/2026)', () => {
     act(() => useMapStore.getState().undo())
     expect(nivelDe('lago')).toBeUndefined()
   })
+
+  it('com uma água escolhida, o painel mostra só ela, sem a lista das outras (dono, 09/12/2026)', () => {
+    act(() => useFerramentaDaAgua.getState().escolher('lago'))
+    act(() => raiz.render(<AguaControls />))
+    expect(palco.querySelector('[aria-label="Águas desta cena"]')).toBeNull()
+    expect(palco.querySelector('[aria-label^="Água escolhida"]')).not.toBeNull()
+    act(() => useFerramentaDaAgua.getState().escolher(null))
+    expect(palco.querySelector('[aria-label="Águas desta cena"]')).not.toBeNull()
+  })
 })
