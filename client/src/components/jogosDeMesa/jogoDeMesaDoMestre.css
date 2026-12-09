@@ -1,0 +1,74 @@
+/*
+ * JOGOS DE MESA NA TELA DO MESTRE: a camada por cima do mapa, sem véu. Só os cartões e a janela pegam o ponteiro;
+ * o resto do mapa segue usável. A moldura e os tabuleiros vêm de `minigames/mesa/mesa.css` (os mesmos do jogador).
+ * z-index 28: acima das barras flutuantes (20), abaixo da pilha de avisos (30) e das janelas com véu (100).
+ */
+.jmm-camada {
+  --jmm-topo: calc(var(--lb-layout-edge-gap, 16px) * 2 + var(--lb-topo-altura, 48px));
+  /* O mapa fica entre o livro da esquerda e a coluna da direita (livro/livro.css): a janela centra nele. */
+  --jmm-esq: var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px));
+  --jmm-dir: var(--lb-coldir-espaco, var(--lb-layout-livro-do-mestre, 0px));
+  --jmm-mapa: calc(100vw - var(--jmm-esq) - var(--jmm-dir));
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+}
+
+/*
+ * A janela da partida: no meio do mapa, arrastável pelo topo. Mapa estreito: no mínimo 360 px (o tabuleiro ainda se
+ * lê), mesmo que tape um pedaço de uma coluna; quem joga a arrasta.
+ */
+.jmm-janela {
+  --jmm-largura: min(calc(100vw - 32px), clamp(360px, calc(var(--jmm-mapa) - 32px), 560px));
+  position: absolute;
+  top: var(--jmm-topo);
+  left: max(16px, calc(var(--jmm-esq) + (var(--jmm-mapa) - var(--jmm-largura)) / 2));
+  display: flex;
+  flex-direction: column;
+  width: var(--jmm-largura);
+  max-height: calc(100dvh - var(--jmm-topo) - 16px);
+  pointer-events: auto;
+}
+
+/* A janela encolhe dentro da caixa e o corpo rola (`.jm-janela-corpo`). */
+.jmm-janela > .jm-janela {
+  min-height: 0;
+}
+
+/* Minimizada, a caixa vira só a pílula. */
+.jmm-janela:has(> .jm-janela-mini) {
+  width: auto;
+}
+
+/* Quem arrasta pega pelo topo; os botões dele seguem botões. */
+.jmm-janela .jm-janela-topo {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.jmm-janela .jm-janela-topo:active {
+  cursor: grabbing;
+}
+
+.jmm-janela .jm-janela-topo button {
+  cursor: pointer;
+}
+
+/* Escolha do jogo e convites: empilhados no alto, no meio do mapa, por cima da janela. */
+.jmm-cartoes {
+  --jmm-largura: min(400px, calc(100vw - 32px));
+  position: absolute;
+  top: var(--jmm-topo);
+  left: max(16px, calc(var(--jmm-esq) + (var(--jmm-mapa) - var(--jmm-largura)) / 2));
+  display: grid;
+  gap: 12px;
+  width: var(--jmm-largura);
+  max-height: calc(100dvh - var(--jmm-topo) - 16px);
+  overflow: auto;
+}
+
+.jmm-cartoes > * {
+  pointer-events: auto;
+}

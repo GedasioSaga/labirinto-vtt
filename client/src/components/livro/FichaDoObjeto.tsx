@@ -19,6 +19,8 @@ import { PropPlayerControls, type PropPlayerControlsProps } from '../PropPlayerC
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
+import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import './fichaDoItem.css'
 
 /** O resumo da seção fechada: o fechado com o minigame desligado diz isso antes ("Sem minigame · Vazio"). */
@@ -109,6 +111,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
   const forma = formaNoChao(prop)
   const titulo = !ehItem ? 'Objeto' : forma === 'estrela' ? 'Estrela no chão' : 'Imagem no chão'
   const conteudoDoObjeto = ehItem ? null : conteudoDe(prop)
+  const resumoDosJogosDeMesa = useResumoDosJogosDeMesa(prop.id)
   return (
     <section className="lb-ficha-do-objeto">
       {/* O título do bloco de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
@@ -129,6 +132,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {conteudoDoObjeto !== null && (
           <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
             <ConteudoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* JOGOS DE MESA (09/12/2026, docs/design/jogos-de-mesa/PLANO.md): só nas mesas (`lib/mesasDeJogo.ts`). */}
+        {ehMesaDeJogo(prop) && (
+          <FichaDoObjetoLembrada id="jogos-de-mesa" titulo="Jogos de mesa" icone="mesa" padrao resumo={resumoDosJogosDeMesa}>
+            <JogosDeMesaNaFicha propId={prop.id} />
           </FichaDoObjetoLembrada>
         )}
         {movel && aparenciaTemEscolha(prop) && (

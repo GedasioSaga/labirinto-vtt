@@ -18,6 +18,7 @@ import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
 import { Toast } from './components/Toast'
 import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
+import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore, type ToastKind } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
 import { usarItemForaNaMesa } from './stores/usoDoItemFora'
@@ -232,6 +233,7 @@ import { fontesDaBusca, irAoAchado, mandarFichaPara } from './stores/buscaDoMest
 import { ligacaoLevarFicha } from './stores/levarFicha'
 import { ligarSalaAoEnvio } from './stores/enviarParaCena'
 import { ligarSalaAEntrega } from './stores/entregaDoNpc'
+import { ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from './stores/jogoDeMesaDoMestreStore'
 import type { ActiveAlarmView } from './components/SceneAlarmControls'
 import { PinsSection } from './components/PinsSection'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
@@ -1031,6 +1033,11 @@ function App() {
     ligarSalaAEntrega(() => hostBridgeRef.current)
     return () => ligarSalaAEntrega(null)
   }, [])
+  // JOGOS DE MESA (09/12/2026): a ficha da mesa e a janela do mestre jogam pela sala aberta.
+  useEffect(() => {
+    ligarSalaAoJogoDeMesa(() => hostBridgeRef.current)
+    return () => ligarSalaAoJogoDeMesa(null)
+  }, [])
   // VISÃO DOS JOGADORES: o anel do editor usa o raio que a sessão aplica a cada ficha; sem sala, nenhum.
   useEffect(() => {
     useVisaoDosJogadoresStore.getState().definirRaiosDaSessao((alvo) => hostBridgeRef.current?.tokenVisionRadii(alvo) ?? NO_OWNER_RADII)
@@ -1148,6 +1155,7 @@ function App() {
         onDancaChange: setDanca,
         onPescaChange: setPescas,
         onTiroChange: setTiros,
+        onJogosDeMesaChange: (jogos) => useJogoDeMesaDoMestreStore.getState().trocar(jogos),
         onFogoChange: setFogo,
         onBolhaChange: setBolha,
         onAlavancaChange: setAlavanca,
@@ -3761,6 +3769,8 @@ function App() {
       {screen === 'editor' && <FaixaDaColocacao />}
       {/* FECHADURA (01/12/2026): o mestre tenta abrir a porta trancada com fechadura pela ficha encostada. */}
       {screen === 'editor' && <FechaduraDoMestre />}
+      {/* JOGOS DE MESA (09/12/2026): o convite, a escolha do jogo e a janela da partida do mestre. */}
+      {screen === 'editor' && <JogoDeMesaDoMestre />}
       <LerJuntoDoMestre />
       {screen === 'editor' && ofertaDaBatalha !== null && (
         <RetomarBatalhaDialog

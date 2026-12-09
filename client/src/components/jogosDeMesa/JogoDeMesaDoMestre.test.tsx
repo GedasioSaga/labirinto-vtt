@@ -1,0 +1,139 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { xadrez } from '../../lib/jogosDeMesa/index'
+import { criarMovel } from '../../lib/mobilia'
+import { botaoComTexto, casa, clicar } from '../../minigames/mesa/testeDaMesa'
+import type { JogoDeMesaMesaMessage } from '../../net/protocoloDoJogoDeMesa'
+import { ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
+import type { Prop } from '../../types/map'
+import { FichaDoObjeto, type FichaDoObjetoProps } from '../livro/FichaDoObjeto'
+import { JogoDeMesaDoMestre } from './JogoDeMesaDoMestre'
+
+/*
+ * JOGOS DE MESA, a tela do mestre (fatia F7 de docs/design/jogos-de-mesa/PLANO.md): a ficha da mesa chama a escolha
+ * do jogo pela ponte, e o convite e a partida que a ponte avisa viram o cartão e a janela, com o lance de volta à ponte.
+ */
+
+let container: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  localStorage.clear()
+  useJogoDeMesaDoMestreStore.setState({ jogos: { convites: [], partidas: [] }, aberta: null, escolha: null })
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  container.remove()
+  ligarSalaAoJogoDeMesa(null)
+})
+
+const CENTRO = { x: 300, y: 200 }
+
+const OFERTA: JogoDeMesaMesaMessage = {
+  type: 'jogoDeMesa.mesa',
+  propId: 'mesa-1',
+  jogos: [{ id: 'damas', nome: 'Damas', min: 2, max: 2 }],
+  convidaveis: [{ ref: 'ref-bia', nome: 'Bia' }],
+  mestre: false,
+}
+
+function ligarPonte() {
+  const ponte = {
+    ofertaDaMesa: vi.fn<PonteDoJogoDeMesa['ofertaDaMesa']>(() => OFERTA),
+    desafiarNaMesa: vi.fn<PonteDoJogoDeMesa['desafiarNaMesa']>(() => ({ ok: true, convite: 'c1' })),
+    responderConviteDeMesa: vi.fn<PonteDoJogoDeMesa['responderConviteDeMesa']>(),
+    jogarNaMesa: vi.fn<PonteDoJogoDeMesa['jogarNaMesa']>(),
+    desistirNaMesa: vi.fn<PonteDoJogoDeMesa['desistirNaMesa']>(),
+    encerrarPartidaDeMesa: vi.fn<PonteDoJogoDeMesa['encerrarPartidaDeMesa']>(() => true),
+  }
+  ligarSalaAoJogoDeMesa(() => ponte)
+  return ponte
+}
+
+const ligacoes = (): Omit<FichaDoObjetoProps, 'prop'> => ({
+  mobilia: { onTipoChange: vi.fn(), onVistaChange: vi.fn(), onFormaChange: vi.fn(), onAparenciaChange: vi.fn() },
+  transform: { onRotationChange: vi.fn(), onLockedChange: vi.fn(), onHiddenChange: vi.fn(), onSecretChange: vi.fn() },
+  player: { onLabelChange: vi.fn(), onShowImageChange: vi.fn() },
+})
+
+function mostrar(prop: Prop): void {
+  act(() =>
+    root.render(
+      <>
+        <FichaDoObjeto prop={prop} {...ligacoes()} />
+        <JogoDeMesaDoMestre />
+      </>,
+    ),
+  )
+}
+
+const titulosDasFichas = (): string[] => Array.from(container.querySelectorAll('.gr-ficha__tit')).map((t) => t.textContent ?? '')
+
+function marcar(texto: string): void {
+  const rotulo = Array.from(container.querySelectorAll('label')).find((l) => l.textContent === texto)
+  clicar(rotulo?.querySelector('input'))
+}
+
+describe('jogos de mesa na tela do mestre', () => {
+  it('só a ficha de uma mesa tem "Jogos de mesa"; Jogar abre a escolha com os jogadores da cena e Desafiar vai à ponte', () => {
+    const ponte = ligarPonte()
+    mostrar(criarMovel('poco', CENTRO, 64, 'poco-1'))
+    expect(titulosDasFichas()).not.toContain('Jogos de mesa')
+
+    mostrar(criarMovel('mesa', CENTRO, 64, 'mesa-1'))
+    expect(titulosDasFichas()).toContain('Jogos de mesa')
+    clicar(botaoComTexto(container, 'Jogar nesta mesa'))
+    expect(ponte.ofertaDaMesa).toHaveBeenCalledWith('mesa-1')
+    marcar('Damas')
+    marcar('Bia')
+    clicar(botaoComTexto(container, 'Desafiar'))
+    expect(ponte.desafiarNaMesa).toHaveBeenCalledWith('mesa-1', 'damas', ['ref-bia'])
+    expect(container.textContent).not.toContain('Adversários')
+  })
+
+  it('o convite ao mestre vira o cartão (Aceitar vai à ponte); a partida dele abre a janela e o lance volta com versão e índice', () => {
+    const ponte = ligarPonte()
+    act(() => root.render(<JogoDeMesaDoMestre />))
+    act(() =>
+      useJogoDeMesaDoMestreStore.getState().trocar({
+        convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], lugarDoMestre: 1 }],
+        partidas: [],
+      }),
+    )
+    expect(container.textContent).toContain('Bia te desafia para Xadrez')
+    clicar(botaoComTexto(container, 'Aceitar'))
+    expect(ponte.responderConviteDeMesa).toHaveBeenCalledWith('c1', true)
+
+    const inicio = xadrez.comecar(2, 1)
+    const lances = xadrez.lancesValidos(inicio, 0)
+    act(() =>
+      useJogoDeMesaDoMestreStore.getState().trocar({
+        convites: [],
+        partidas: [
+          {
+            partida: 'p1',
+            propId: 'mesa-1',
+            jogo: 'xadrez',
+            nomes: ['Mestre', 'Bia'],
+            conectados: [true, true],
+            versao: 4,
+            vez: 0,
+            lugarDoMestre: 0,
+            visao: JSON.parse(JSON.stringify(xadrez.visaoDoLugar(inicio, 0))),
+            lances: JSON.parse(JSON.stringify(lances)),
+            acabou: false,
+          },
+        ],
+      }),
+    )
+    expect(container.textContent).not.toContain('te desafia')
+    clicar(casa(container, 'e2'))
+    clicar(casa(container, 'e4'))
+    expect(ponte.jogarNaMesa).toHaveBeenCalledWith('p1', 4, lances.findIndex((l) => l.de === 'e2' && l.para === 'e4'))
+  })
+})
