@@ -138,6 +138,9 @@ import { criarPescaNoHost } from './pescaNoHost'
 import { PESCA_PARTICIPANTES_MAX, type PescaMotivoDaRecusa, type PescaPlayerMessage } from './protocoloDaPesca'
 import { criarTiroNoHost } from './tiroNoHost'
 import { TIRO_PARTICIPANTES_MAX, type TiroMotivoDaRecusa, type TiroPlayerMessage } from './protocoloDoTiro'
+import { criarJogoDeMesaNoHost, type JogadorNaMesa, type PessoaNaMesa } from './jogoDeMesaNoHost'
+import { JOGO_DE_MESA_REF_DO_MESTRE, type JogoDeMesaDesafiarMessage, type JogoDeMesaPlayerMessage, type MotivoDaRecusaDeMesa } from './protocoloDoJogoDeMesa'
+import { ehMesaDeJogo } from '../lib/mesasDeJogo'
 import { criarBatalhaNoHost, type ConexaoNaBatalha, type LugarNaBatalha, type RespostaDaBatalha } from './batalhaNoHost'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage, MiraNaMesaNoFio } from './protocoloDaBatalha'
 import { criarBatalhaDBTNoHost, type ConexaoNaBatalhaDBT, type RespostaDaBatalhaDBT } from './batalhaDBTNoHost'
@@ -500,6 +503,8 @@ export const MAX_TABLE_SCREENS = 4
 
 /** DOCUMENTOS: entre duas leituras no mapa do mesmo jogador. Cada uma refaz o recorte dele; o toque repetido nesse meio cai calado. */
 const LEITURA_NO_MAPA_MIN_MS = 250
+/** JOGOS DE MESA: o mestre ocupa lugar sem ficha nem conexão; joga pela ponte. */
+const MESTRE_NA_MESA: PessoaNaMesa = { tipo: 'mestre' }
 export type { LoanTerms }
 
 export type PlayerStatus = 'waiting' | 'playing'
@@ -2745,6 +2750,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.
   const tiroNoHost = criarTiroNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
+  // JOGOS DE MESA: convites e partidas nas mesas do mapa, só na memória do host. Sem catálogo, a mesa não oferece jogo.
+  const jogoDeMesaNoHost = criarJogoDeMesaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), catalogo: options.jogosDeMesa ?? {} })
   // BATALHA F1: o recorte da ordem dos turnos por conexão e os pedidos do jogador.
   // `paraOAliado` (net/fichaDoAliado.ts): o funil da lista do jogador (`paraOFio`), sem a lista de documentos do dono.
   const batalhaNoHost = criarBatalhaNoHost({ ponte: options.ponteDaBatalha, agora: () => now(), paraOFio: paraOAliado })
@@ -4997,6 +5004,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     outbound.push(...pescaNoHost.entrou(playerId))
     // TIRO: o convite de novo, com as tentativas que já gastou; no meio da rodada, a aba nova perdeu a rodada.
     outbound.push(...tiroNoHost.entrou(playerId))
+    // JOGOS DE MESA: o convite e a partida (de lugar ou assistindo) de novo; a partida esperou a volta.
+    outbound.push(...jogoDeMesaNoHost.entrou(playerId))
     // PUZZLES: recarregou a página dentro de um puzzle: volta para dentro, com a vista de agora.
     outbound.push(...puzzleNaVolta(clientId, playerId, world))
     return outbound
@@ -10476,6 +10485,119 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   }
 
   /**
+   * JOGOS DE MESA (docs/design/jogos-de-mesa/PLANO.md §3-4): tocar na mesa,
+   * desafiar, responder, lance por índice, desistir e assistir. Aqui ficam as
+   * regras do mundo (jogando, mesa no recorte DELE, ficha encostada, cena sem
+   * pausa, convidados na mesma cena); convites e partidas são do
+   * `jogoDeMesaNoHost`. O que não vale de partida alheia morre calado lá.
+   */
+  function handleJogoDeMesa(clientId: string, msg: JogoDeMesaPlayerMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    const record = players.get(playerId)
+    // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
+    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
+    const quem = { tipo: 'jogador' as const, playerId, nome: record.name }
+    switch (msg.type) {
+      case 'jogoDeMesa.abrir':
+        return abrirMesaDeJogo(clientId, quem, msg.propId, world)
+      case 'jogoDeMesa.desafiar':
+        return desafiarNaMesaDoJogador(clientId, quem, msg, world)
+      case 'jogoDeMesa.assistir':
+        return assistirNaMesa(clientId, playerId, msg.propId, world)
+      case 'jogoDeMesa.cancelar':
+        return { outbound: jogoDeMesaNoHost.cancelar(quem, msg.convite) }
+      case 'jogoDeMesa.responder':
+        return { outbound: jogoDeMesaNoHost.responder(quem, msg.convite, msg.aceito) }
+      case 'jogoDeMesa.lance':
+        return { outbound: jogoDeMesaNoHost.lance(quem, msg.partida, msg.versao, msg.indice) }
+      case 'jogoDeMesa.desistir':
+        return { outbound: jogoDeMesaNoHost.desistir(quem, msg.partida) }
+      case 'jogoDeMesa.sair':
+        return { outbound: jogoDeMesaNoHost.sair(playerId, msg.partida) }
+    }
+  }
+
+  const recusaDaMesa = (clientId: string, propId: string, motivo: MotivoDaRecusaDeMesa): HostResult => reply(clientId, { type: 'jogoDeMesa.recusado', propId, motivo })
+
+  /**
+   * A mesa que o jogador toca, pela régua do baú: mesa do catálogo
+   * (`ehMesaDeJogo`) no recorte DELE e, para começar partida, cena sem pausa e
+   * uma ficha dele encostada e solta (pausa e congelar só barram começar, P4).
+   * Quem só assiste não precisa encostar.
+   */
+  function mesaDoJogador(playerId: string, propId: string, world: HostWorld, paraComecar: boolean): { scene: HostScene } | { motivo: MotivoDaRecusaDeMesa } {
+    const scene = sceneFor(playerId, world)
+    const prop = scene?.map.props.find((p) => p.id === propId)
+    if (scene === null || prop === undefined || !ehMesaDeJogo(prop)) return { motivo: 'indisponivel' }
+    const map = scene.map
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
+    if (!view.map.props.some((p) => p.id === propId)) return { motivo: 'indisponivel' }
+    if (!paraComecar) return { scene }
+    if (inPausedScene(scene)) return { motivo: 'indisponivel' }
+    const owned = new Set(ownership[playerId] ?? [])
+    const pelosObjetos = alcancePeloObjeto(view.map)
+    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
+    if (encostadas.length === 0) return { motivo: 'longe' }
+    return encostadas.some((t) => congeladaPresaA(map, [t.id]) === null) ? { scene } : { motivo: 'indisponivel' }
+  }
+
+  /** Quem pode ser chamado para uma mesa da cena `chave`: conectado, jogando e nessa cena. */
+  function colegasNaCena(chave: string, world: HostWorld): JogadorNaMesa[] {
+    return [...players.entries()].flatMap(([playerId, record]) => {
+      if (record.clientId === null || statusOf(playerId) !== 'playing') return []
+      const cena = sceneFor(playerId, world)
+      return cena !== null && sceneKey(cena) === chave ? [{ playerId, nome: record.name }] : []
+    })
+  }
+
+  /** As referências do `jogoDeMesa.mesa` viram pessoas: o mestre, ou um colega que segue na cena. `null` = alguma não vale mais. */
+  function convidadosDaMesa(refs: readonly string[], colegas: readonly JogadorNaMesa[]): PessoaNaMesa[] | null {
+    const pessoas: PessoaNaMesa[] = []
+    for (const ref of refs) {
+      if (ref === JOGO_DE_MESA_REF_DO_MESTRE) {
+        pessoas.push(MESTRE_NA_MESA)
+        continue
+      }
+      const playerId = jogoDeMesaNoHost.jogadorDaRef(ref)
+      const colega = colegas.find((c) => c.playerId === playerId)
+      if (colega === undefined) return null
+      pessoas.push({ tipo: 'jogador', ...colega })
+    }
+    return pessoas
+  }
+
+  function abrirMesaDeJogo(clientId: string, quem: JogadorNaMesa & PessoaNaMesa, propId: string, world: HostWorld): HostResult {
+    const vista = mesaDoJogador(quem.playerId, propId, world, false)
+    if ('motivo' in vista) return recusaDaMesa(clientId, propId, vista.motivo)
+    const oferta = jogoDeMesaNoHost.mesa(propId, quem, colegasNaCena(sceneKey(vista.scene), world), true)
+    // Com partida na mesa, a oferta é assistir (ou voltar ao lugar): não precisa encostar.
+    if (oferta.emAndamento !== undefined) return reply(clientId, oferta)
+    const paraComecar = mesaDoJogador(quem.playerId, propId, world, true)
+    return 'motivo' in paraComecar ? recusaDaMesa(clientId, propId, paraComecar.motivo) : reply(clientId, oferta)
+  }
+
+  function desafiarNaMesaDoJogador(clientId: string, quem: JogadorNaMesa & PessoaNaMesa, msg: JogoDeMesaDesafiarMessage, world: HostWorld): HostResult {
+    const vista = mesaDoJogador(quem.playerId, msg.propId, world, true)
+    if ('motivo' in vista) return recusaDaMesa(clientId, msg.propId, vista.motivo)
+    const convidados = convidadosDaMesa(msg.convidados, colegasNaCena(sceneKey(vista.scene), world))
+    if (convidados === null) return recusaDaMesa(clientId, msg.propId, 'indisponivel')
+    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados })
+    return resultado.ok ? { outbound } : recusaDaMesa(clientId, msg.propId, resultado.motivo)
+  }
+
+  function assistirNaMesa(clientId: string, playerId: string, propId: string, world: HostWorld): HostResult {
+    const vista = mesaDoJogador(playerId, propId, world, false)
+    const outbound = 'motivo' in vista ? [] : jogoDeMesaNoHost.assistir(playerId, propId)
+    return outbound.length > 0 ? { outbound } : recusaDaMesa(clientId, propId, 'indisponivel')
+  }
+
+  /** A cena da mesa que o MESTRE escolheu (ele não tem ficha: vale de qualquer cena). */
+  const cenaDaMesa = (propId: string, world: HostWorld): HostScene | undefined =>
+    allScenes(world).find((scene) => scene.map.props.some((p) => p.id === propId && ehMesaDeJogo(p)))
+
+  /**
    * TIRO: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo e o
    * resultado, pelo caminho da pesca: o pedido passa pelas regras do pino
    * (jogando, cena sem pausa, pino de tiro no recorte DELE e uma ficha dele
@@ -10735,8 +10857,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       case 'jogoDeMesa.desistir':
       case 'jogoDeMesa.assistir':
       case 'jogoDeMesa.sair':
-        // O host ainda não tem mesa de jogo (fatia F4 de docs/design/jogos-de-mesa/PLANO.md): morre calada.
-        return { outbound: [] }
+        return handleJogoDeMesa(clientId, msg, world)
     }
   }
 
@@ -11767,7 +11888,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       // TIRO: quem atirava e caiu perde a rodada (a tentativa já contou).
       // COMPARTILHAR COM O MESTRE: a medida de quem caiu some da tela do mestre.
       return comDesfechoDaDanca({
-        outbound: [...offDaMira, ...dancaNoHost.caiu(playerId), ...pescaNoHost.caiu(playerId), ...tiroNoHost.caiu(playerId), ...fogoNoHost.caiu(playerId), ...bolhaNoHost.caiu(playerId)],
+        // JOGOS DE MESA: o convite dele fecha para todos; a partida espera a volta.
+        outbound: [...offDaMira, ...dancaNoHost.caiu(playerId), ...pescaNoHost.caiu(playerId), ...tiroNoHost.caiu(playerId), ...fogoNoHost.caiu(playerId), ...bolhaNoHost.caiu(playerId), ...jogoDeMesaNoHost.caiu(playerId)],
         ...apagarMedidaNoMestre(playerId),
       })
     },
@@ -11792,7 +11914,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       // PESCA: o expulso sai da pesca (do convite, ou da água).
       // TIRO: o expulso sai da barraca (do convite, ou da rodada, que conta como perdida).
       return comDesfechoDaDanca({
-        outbound: [{ clientId, msg: { type: 'kicked' } }, ...offDaMira, ...dancaNoHost.esquecer(playerId), ...pescaNoHost.esquecer(playerId), ...tiroNoHost.esquecer(playerId), ...fogoNoHost.esquecer(playerId), ...bolhaNoHost.esquecer(playerId), ...alavancaNoHost.esquecer(playerId)],
+        outbound: [{ clientId, msg: { type: 'kicked' } }, ...offDaMira, ...dancaNoHost.esquecer(playerId), ...pescaNoHost.esquecer(playerId), ...tiroNoHost.esquecer(playerId), ...fogoNoHost.esquecer(playerId), ...bolhaNoHost.esquecer(playerId), ...alavancaNoHost.esquecer(playerId), ...jogoDeMesaNoHost.esquecer(playerId)],
         ...apagarMedidaNoMestre(playerId),
       })
     },
@@ -12788,6 +12910,42 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     pesca() {
       return pescaNoHost.aoVivo()
+    },
+
+    ofertaDaMesa(propId, source) {
+      const world = toWorld(source)
+      const scene = cenaDaMesa(propId, world)
+      return scene === undefined ? null : jogoDeMesaNoHost.mesa(propId, MESTRE_NA_MESA, colegasNaCena(sceneKey(scene), world), false)
+    },
+
+    desafiarNaMesa(propId, jogo, convidados, source) {
+      const world = toWorld(source)
+      const scene = cenaDaMesa(propId, world)
+      const pessoas = scene === undefined || inPausedScene(scene) ? null : convidadosDaMesa(convidados, colegasNaCena(sceneKey(scene), world))
+      if (pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
+      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas })
+      return { outbound, desafio: resultado }
+    },
+
+    responderConviteDeMesa(convite, aceito) {
+      return { outbound: jogoDeMesaNoHost.responder(MESTRE_NA_MESA, convite, aceito) }
+    },
+
+    jogarNaMesa(partida, versao, indice) {
+      return { outbound: jogoDeMesaNoHost.lance(MESTRE_NA_MESA, partida, versao, indice) }
+    },
+
+    desistirNaMesa(partida) {
+      return { outbound: jogoDeMesaNoHost.desistir(MESTRE_NA_MESA, partida) }
+    },
+
+    encerrarPartidaDeMesa(id) {
+      const outbound = jogoDeMesaNoHost.encerrar(id)
+      return { outbound: outbound ?? [], ok: outbound !== null }
+    },
+
+    jogosDeMesa() {
+      return jogoDeMesaNoHost.doMestre()
     },
 
     puzzlesAoVivo() {

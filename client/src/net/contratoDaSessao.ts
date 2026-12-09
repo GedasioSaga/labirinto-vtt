@@ -22,6 +22,9 @@ import type { LaserMessage } from './protocol'
 import type { MapData } from '../types/map'
 import type { PeriodoLido } from '../lib/periodo'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
+import type { CatalogoDeJogosDeMesa, JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
+import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
+import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
 import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PecaDoAcervo } from '../puzzles/tipos'
 import type { Documento } from '../documentos/tipos'
@@ -114,6 +117,12 @@ export interface HostSessionOptions {
    * dele (`luzParaJogador`); à noite a visão dele cai (`raioNoPeriodo`).
    */
   getPeriodo?: () => PeriodoLido | null
+  /**
+   * JOGOS DE MESA: os motores que as mesas do mapa oferecem (id → motor do
+   * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = nenhum: a mesa abre
+   * sem jogo para escolher.
+   */
+  jogosDeMesa?: CatalogoDeJogosDeMesa
   /** Chave da tela da mesa (teste). Ausente = um UUID novo por sala, fora de `randomId`. */
   tableKey?: string
   /**
@@ -479,6 +488,21 @@ export interface HostSession {
   encerrarPesca(pinId: string): HostResult & { ok: boolean }
   /** Cada pino com pesca (aberta, pausada ou a última encerrada), como o painel do MESTRE lê. */
   pesca(): PescaAoVivo[]
+  /**
+   * JOGOS DE MESA, o mestre pela ponte (PLANO.md §4): o que a mesa oferece a
+   * ele (os jogadores da cena dela), desafiar com as referências dessa oferta,
+   * responder o convite, jogar por índice na lista `lances` do lugar dele,
+   * desistir, e encerrar partida ou convite. `null` = não há mesa com esse id.
+   */
+  ofertaDaMesa(propId: string, source: HostMapSource): JogoDeMesaMesaMessage | null
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource): HostResult & { desafio: ResultadoDoDesafio }
+  responderConviteDeMesa(convite: string, aceito: boolean): HostResult
+  jogarNaMesa(partida: string, versao: number, indice: number): HostResult
+  desistirNaMesa(partida: string): HostResult
+  /** "Encerrar" do mestre: a partida acaba sem vencedor, ou o convite fecha. `ok: false` = nada a encerrar. */
+  encerrarPartidaDeMesa(id: string): HostResult & { ok: boolean }
+  /** Convites e partidas como a janela do MESTRE lê: a visão é a do lugar dele, ou a de quem assiste. */
+  jogosDeMesa(): JogosDeMesaNoMestre
   /** PUZZLES: quem está dentro de cada puzzle agora (só quem está na sala), como a página Jogos do MESTRE lê. */
   puzzlesAoVivo(): PuzzleAoVivo[]
   /**

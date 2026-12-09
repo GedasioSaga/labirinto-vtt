@@ -191,6 +191,9 @@ function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
 import type { DancaAoVivo, DancaConviteResultado, DancaDesfechoSinal } from './dancaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
+import type { CatalogoDeJogosDeMesa, JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
+import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
+import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
 import type { FogoAoVivo, FogoConviteResultado } from './fogoNoHost'
 import { FOGO_REPASSE_MS } from './protocoloDoFogo'
 import { ALAVANCA_REPASSE_MS } from './protocoloDaAlavanca'
@@ -231,6 +234,9 @@ const TUNNEL_IDLE: TunnelState = { kind: 'idle' }
 /** Formas mínimas que `invoke`/`listen` reais de `@tauri-apps/api` satisfazem. */
 export type InvokeFn = (cmd: string, args?: InvokeArgs) => Promise<unknown>
 export type ListenFn = (event: string, handler: (event: { payload: unknown }) => void) => Promise<UnlistenFn>
+
+/** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
+const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [] }
 
 export interface HostBridgeDeps {
   invoke: InvokeFn
@@ -425,6 +431,13 @@ export interface HostBridgeDeps {
    * Sala fechada = `[]`.
    */
   onTiroChange?: (tiros: TiroAoVivo[]) => void
+  /**
+   * JOGOS DE MESA: convites e partidas como a janela do mestre lê (a visão do
+   * lugar DELE, ou a de quem assiste), a cada mudança. Sala fechada = vazio.
+   */
+  onJogosDeMesaChange?: (jogos: JogosDeMesaNoMestre) => void
+  /** JOGOS DE MESA: os motores que as mesas oferecem. Ausente = nenhum jogo (os motores chegam na fatia F8). */
+  jogosDeMesa?: CatalogoDeJogosDeMesa
   onTunnelChange?: (state: TunnelState) => void
   /** Sinal aceito de um jogador (já validado e dentro do limite por segundo). */
   onSignal?: (signal: HostSignal) => void
@@ -906,6 +919,20 @@ export interface HostBridge extends RedeDosSons {
   encerrarPesca(pinId: string): boolean
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
+  /**
+   * JOGOS DE MESA, o mestre pela ponte (PLANO.md §4): o que a mesa oferece
+   * (`null` = não é mesa, ou sala fechada), desafiar com as referências da
+   * oferta, responder o convite, jogar por índice na lista `lances` do lugar
+   * dele, desistir e encerrar (partida ou convite). O resto chega por
+   * `onJogosDeMesaChange`; `jogosDeMesa()` lê na hora (`null` = sala fechada).
+   */
+  ofertaDaMesa(propId: string): JogoDeMesaMesaMessage | null
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[]): ResultadoDoDesafio | null
+  responderConviteDeMesa(convite: string, aceito: boolean): void
+  jogarNaMesa(partida: string, versao: number, indice: number): void
+  desistirNaMesa(partida: string): void
+  encerrarPartidaDeMesa(id: string): boolean
+  jogosDeMesa(): JogosDeMesaNoMestre | null
   /** MINIGAME DE TIRO ("Mestre chama"): chama estes jogadores para a barraca do pino. `null` com a sala fechada. */
   convidarParaTiro(pinId: string, playerIds: readonly string[]): TiroConviteResultado | null
   /** "Pausar para todos" / "Continuar" da barraca. `false` = fora de fase ou sala fechada. */
@@ -1414,6 +1441,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   let lastPescaKey = '[]'
   let lastPuzzlesKey = '[]'
   let lastTiroKey = '[]'
+  let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
   let tunnelState: TunnelState = TUNNEL_IDLE
   let lastTunnelKey = JSON.stringify(TUNNEL_IDLE)
   let pendingTunnel: Promise<void> | null = null
@@ -1983,6 +2011,24 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     const result = run(session)
     void dispatch(result)
     notifyTiroIfChanged()
+    return result
+  }
+
+  /** JOGOS DE MESA: a janela do mestre só ouve quando algo mudou (convite, aceite, lance, fim, queda). */
+  const notifyJogosDeMesaIfChanged = () => {
+    const jogos = session === null ? SEM_JOGOS_DE_MESA : session.jogosDeMesa()
+    const key = JSON.stringify(jogos)
+    if (key === lastJogosDeMesaKey) return
+    lastJogosDeMesaKey = key
+    deps.onJogosDeMesaChange?.(jogos)
+  }
+
+  /** JOGOS DE MESA: um comando do mestre — despacha, e a janela relê. `null` = sala fechada. */
+  const comandoDaMesaDeJogo = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
+    if (session === null) return null
+    const result = run(session)
+    void dispatch(result)
+    notifyJogosDeMesaIfChanged()
     return result
   }
 
@@ -4724,6 +4770,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyAlavancaIfChanged()
     notifyPescaIfChanged()
     notifyTiroIfChanged()
+    notifyJogosDeMesaIfChanged()
     notifyPuzzlesIfChanged()
     if (wasJoined) return
     if (session.isTable(clientId)) announceTable()
@@ -4768,6 +4815,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyAlavancaIfChanged()
     notifyPescaIfChanged()
     notifyTiroIfChanged()
+    notifyJogosDeMesaIfChanged()
     notifyPuzzlesIfChanged()
     forgetScreen(clientId)
     if (dropped !== undefined) scheduleDropAnnounce(dropped.playerId, dropped.name)
@@ -4897,6 +4945,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
         motivoDoDarNaLuta: deps.motivoDoDarNaLuta,
         onEsbarrouNaParede: deps.onEsbarrouNaParede,
         getPeriodo: deps.getPeriodo,
+        jogosDeMesa: deps.jogosDeMesa,
         restoreSeats,
         restoreExploration,
         restoreMyNotes,
@@ -5034,6 +5083,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       notifyAlavancaIfChanged()
       notifyPescaIfChanged()
       notifyTiroIfChanged()
+      notifyJogosDeMesaIfChanged()
       notifyPuzzlesIfChanged()
       try {
         await deps.invoke('net_stop_room')
@@ -5560,6 +5610,34 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       return session === null ? [] : session.pesca()
     },
 
+    ofertaDaMesa(propId) {
+      return session === null ? null : session.ofertaDaMesa(propId, world())
+    },
+
+    desafiarNaMesa(propId, jogo, convidados) {
+      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world()))?.desafio ?? null
+    },
+
+    responderConviteDeMesa(convite, aceito) {
+      comandoDaMesaDeJogo((room) => room.responderConviteDeMesa(convite, aceito))
+    },
+
+    jogarNaMesa(partida, versao, indice) {
+      comandoDaMesaDeJogo((room) => room.jogarNaMesa(partida, versao, indice))
+    },
+
+    desistirNaMesa(partida) {
+      comandoDaMesaDeJogo((room) => room.desistirNaMesa(partida))
+    },
+
+    encerrarPartidaDeMesa(id) {
+      return comandoDaMesaDeJogo((room) => room.encerrarPartidaDeMesa(id))?.ok === true
+    },
+
+    jogosDeMesa() {
+      return session === null ? null : session.jogosDeMesa()
+    },
+
     convidarParaTiro(pinId, playerIds) {
       const result = comandoDoTiro((room) => room.convidarParaTiro(pinId, playerIds, world()))
       return result === null ? null : result.convite
@@ -5630,6 +5708,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       notifyAlavancaIfChanged()
       notifyPescaIfChanged()
       notifyTiroIfChanged()
+      notifyJogosDeMesaIfChanged()
       notifyPuzzlesIfChanged()
       // O expulso devolve o ajudante: o prazo dele não acorda mais ninguém.
       armLoanTimer()
