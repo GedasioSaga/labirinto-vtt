@@ -54,6 +54,7 @@ import { parseFogoPlayerMessage, type FogoHostMessage, type FogoPlayerMessage } 
 import { parseBolhaPlayerMessage, type BolhaHostMessage, type BolhaPlayerMessage } from './protocoloDaBolha'
 import { parseAlavancaPlayerMessage, type AlavancaHostMessage, type AlavancaPlayerMessage } from './protocoloDaAlavanca'
 import { parseTiroPlayerMessage, type TiroHostMessage, type TiroPlayerMessage } from './protocoloDoTiro'
+import { parseJogoDeMesaPlayerMessage, type JogoDeMesaHostMessage, type JogoDeMesaPlayerMessage } from './protocoloDoJogoDeMesa'
 import { parseMedidaCompartilhar, type MedidaCompartilharMessage } from './protocoloDaMedida'
 import {
   parseBatalhaAgir,
@@ -1542,6 +1543,8 @@ export type PlayerMessage =
   | AlavancaPlayerMessage
   // MINIGAME DE TIRO: pedir, pronto, vivo e resultado (`protocoloDoTiro.ts`).
   | TiroPlayerMessage
+  // JOGOS DE MESA: abrir a mesa, desafiar, responder, lance por índice, desistir e assistir (`protocoloDoJogoDeMesa.ts`).
+  | JogoDeMesaPlayerMessage
   | MyNotesSetMessage
   // COMPARTILHAR COM O MESTRE (B6): a medida ao vivo do jogador, só ao mestre (`protocoloDaMedida.ts`).
   | MedidaCompartilharMessage
@@ -2496,6 +2499,8 @@ export type HostMessage =
   | AlavancaHostMessage
   // MINIGAME DE TIRO: convite, estado, início, pausa, encerramento e recusa (`protocoloDoTiro.ts`).
   | TiroHostMessage
+  // JOGOS DE MESA: o que a mesa oferece, recusa, convite, estado por lugar e fim (`protocoloDoJogoDeMesa.ts`).
+  | JogoDeMesaHostMessage
   // BATALHA F1: o recorte da ordem dos turnos, os aliados e a resposta aos pedidos (`protocoloDaBatalha.ts`).
   | BatalhaHostMessage
   // BATALHA DRAGON BALL TALES: o recorte, a resposta aos pedidos e os efeitos (`protocoloDaBatalhaDBT.ts`).
@@ -4036,6 +4041,15 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'tiro.vivo':
     case 'tiro.fim':
       return parseTiroPlayerMessage(value)
+    case 'jogoDeMesa.abrir':
+    case 'jogoDeMesa.desafiar':
+    case 'jogoDeMesa.cancelar':
+    case 'jogoDeMesa.responder':
+    case 'jogoDeMesa.lance':
+    case 'jogoDeMesa.desistir':
+    case 'jogoDeMesa.assistir':
+    case 'jogoDeMesa.sair':
+      return parseJogoDeMesaPlayerMessage(value)
     case 'pin.travel.request':
       return parseTravelRequest(value)
     case 'pin.travel.cancel':
