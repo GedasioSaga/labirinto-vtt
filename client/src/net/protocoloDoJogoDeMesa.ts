@@ -163,6 +163,8 @@ export interface JogoDeMesaEstadoMessage {
   /** O lugar desta conexão; `null` = quem assiste. */
   lugar: number | null
   nomes: string[]
+  /** Quem de cada lugar está conectado (o mestre sempre); `false` = caiu, e a partida espera a volta. Ausente = todos. */
+  conectados?: boolean[]
   /** Lugar da vez; `null` = a partida acabou. */
   vez: number | null
   /** `visaoDoLugar(estado, lugar)` do motor do `jogo`, nunca o estado inteiro. */
@@ -330,6 +332,11 @@ function lerEstado(value: Record<string, unknown>): JogoDeMesaEstadoMessage | nu
   if (!lugarOuNulo(lugar, nomes.length) || !lugarOuNulo(vez, nomes.length)) return null
   if (!ehJsonLimitado(visao, JOGO_DE_MESA_VISAO_NOS_MAX)) return null
   const estado: JogoDeMesaEstadoMessage = { type: 'jogoDeMesa.estado', partida, jogo, versao, lugar, nomes, vez, visao }
+  if (value.conectados !== undefined) {
+    const conectados = listaDe(value.conectados, JOGO_DE_MESA_LUGARES_MAX, (item) => (typeof item === 'boolean' ? item : null))
+    if (conectados === null || conectados.length !== nomes.length) return null
+    estado.conectados = conectados
+  }
   if (value.lances !== undefined) {
     const lances = listaDe(value.lances, JOGO_DE_MESA_LANCES_MAX, (item) => (item !== null && ehJsonLimitado(item, LANCE_NOS_MAX) ? item : null))
     if (lances === null) return null

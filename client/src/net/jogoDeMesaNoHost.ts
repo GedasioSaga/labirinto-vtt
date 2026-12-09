@@ -118,7 +118,7 @@ export interface JogoDeMesaNoHost {
   encerrar(id: string): SaidaDoJogoDeMesa[] | null
   /** A conexão do jogador é nova (entrou, voltou): o convite e o estado de novo. */
   entrou(playerId: string): SaidaDoJogoDeMesa[]
-  /** A conexão caiu: o convite dele fecha; a partida espera a volta. */
+  /** A conexão caiu: o convite dele fecha; a partida espera a volta, e os outros veem o lugar dele desligado. */
   caiu(playerId: string): SaidaDoJogoDeMesa[]
   /** Expulso ou dispensado: o convite fecha e a partida conta como desistência dele. */
   esquecer(playerId: string): SaidaDoJogoDeMesa[]
@@ -207,6 +207,9 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     }
   }
 
+  /** Quem de cada lugar está conectado agora: quem caiu aparece desligado, e a partida espera. */
+  const conectadosDe = (p: Partida): boolean[] => p.lugares.map((l) => l.tipo === 'mestre' || ctx.conexaoDe(l.playerId) !== null)
+
   const estadoPara = (p: Partida, lugar: number | null): JogoDeMesaEstadoMessage => ({
     type: 'jogoDeMesa.estado',
     partida: p.id,
@@ -214,6 +217,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     versao: p.versao,
     lugar,
     nomes: nomesDe(p.lugares),
+    conectados: conectadosDe(p),
     ...vistaDe(p, lugar),
   })
 
@@ -294,7 +298,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       propId: p.propId,
       jogo: p.jogo,
       nomes: nomesDe(p.lugares),
-      conectados: p.lugares.map((l) => l.tipo === 'mestre' || ctx.conexaoDe(l.playerId) !== null),
+      conectados: conectadosDe(p),
       versao: p.versao,
       lugarDoMestre: lugar,
       acabou: acabou(p),
@@ -402,14 +406,18 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         return lugar === -1 ? [] : aoJogador(playerId, conviteMsg(c, lugar))
       })
       const dasPartidas = emAndamento().flatMap((p) => {
-        const lugar = lugarOuNulo(lugarPorChave(p.lugares, chave))
-        return lugar !== null || p.assistindo.has(playerId) ? aoJogador(playerId, estadoPara(p, lugar)) : []
+        // De volta ao lugar: todos veem o lugar religado, e ele recebe o estado de novo.
+        if (lugarPorChave(p.lugares, chave) !== -1) return estadoATodos(p)
+        return p.assistindo.has(playerId) ? aoJogador(playerId, estadoPara(p, null)) : []
       })
       return [...dosConvites, ...dasPartidas]
     },
 
     caiu(playerId) {
-      return fecharConvitesDe(playerId)
+      // A partida espera a volta: os outros lugares e quem assiste veem o lugar dele desligado.
+      const chave = chaveDoJogador(playerId)
+      const dasPartidas = emAndamento().flatMap((p) => (lugarPorChave(p.lugares, chave) === -1 ? [] : estadoATodos(p)))
+      return [...fecharConvitesDe(playerId), ...dasPartidas]
     },
 
     esquecer(playerId) {

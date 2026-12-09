@@ -119,8 +119,8 @@ export interface HostSessionOptions {
   getPeriodo?: () => PeriodoLido | null
   /**
    * JOGOS DE MESA: os motores que as mesas do mapa oferecem (id → motor do
-   * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = nenhum: a mesa abre
-   * sem jogo para escolher.
+   * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = os do app
+   * (`lib/catalogoDosJogosDeMesa.ts`); o teste injeta o motor de mentira.
    */
   jogosDeMesa?: CatalogoDeJogosDeMesa
   /** Chave da tela da mesa (teste). Ausente = um UUID novo por sala, fora de `randomId`. */

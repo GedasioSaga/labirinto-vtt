@@ -37,7 +37,7 @@ describe('jogoDeMesaNoHost', () => {
     expect(para(outbound, 'c-caio')).toEqual([{ type: 'jogoDeMesa.convite', convite: 'id1', jogo: 'damas', de: 'Bia', nomes: ['Bia', 'Caio'], lugar: 1 }])
 
     const comeco = host.responder(CAIO, 'id1', true)
-    const base = { type: 'jogoDeMesa.estado', partida: 'id1', jogo: 'damas', versao: 0, nomes: ['Bia', 'Caio'], vez: 0 }
+    const base = { type: 'jogoDeMesa.estado', partida: 'id1', jogo: 'damas', versao: 0, nomes: ['Bia', 'Caio'], conectados: [true, true], vez: 0 }
     expect(para(comeco, 'c-bia')).toEqual([{ ...base, lugar: 0, visao: { total: 0, segredo: 'segredo do 0' }, lances: [1, 2] }])
     expect(para(comeco, 'c-caio')).toEqual([{ ...base, lugar: 1, visao: { total: 0, segredo: 'segredo do 1' } }])
     expect(host.mesa('m1', CAIO, [], true).emAndamento).toEqual({ partida: 'id1', jogo: 'damas', nomes: ['Bia', 'Caio'] })
@@ -76,6 +76,17 @@ describe('jogoDeMesaNoHost', () => {
     expect(host.lance(BIA, partida, 0, 0)).toHaveLength(2)
     // O mesmo clique chegando duas vezes: a versão 0 já passou.
     expect(host.lance(CAIO, partida, 0, 0)).toEqual([])
+  })
+
+  it('queda: o outro lugar recebe o estado com quem caiu desligado (a partida espera); a volta religa e reenvia o estado', () => {
+    const { host, conexoes } = montar()
+    const partida = comecarPartida(host)
+    conexoes.delete('caio')
+    expect(para(host.caiu('caio'), 'c-bia')).toMatchObject([{ type: 'jogoDeMesa.estado', partida, versao: 0, conectados: [true, false] }])
+    conexoes.set('caio', 'c-caio-2')
+    const volta = host.entrou('caio')
+    expect(para(volta, 'c-caio-2')).toMatchObject([{ type: 'jogoDeMesa.estado', partida, lugar: 1, conectados: [true, true] }])
+    expect(para(volta, 'c-bia')).toMatchObject([{ type: 'jogoDeMesa.estado', partida, conectados: [true, true] }])
   })
 
   it('desistir e expulsão dão fim a lugares e a quem assiste, e liberam a mesa', () => {

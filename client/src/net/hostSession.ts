@@ -141,6 +141,7 @@ import { TIRO_PARTICIPANTES_MAX, type TiroMotivoDaRecusa, type TiroPlayerMessage
 import { criarJogoDeMesaNoHost, type JogadorNaMesa, type PessoaNaMesa } from './jogoDeMesaNoHost'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type JogoDeMesaDesafiarMessage, type JogoDeMesaPlayerMessage, type MotivoDaRecusaDeMesa } from './protocoloDoJogoDeMesa'
 import { ehMesaDeJogo } from '../lib/mesasDeJogo'
+import { catalogoDosJogosDeMesa } from '../lib/catalogoDosJogosDeMesa'
 import { criarBatalhaNoHost, type ConexaoNaBatalha, type LugarNaBatalha, type RespostaDaBatalha } from './batalhaNoHost'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage, MiraNaMesaNoFio } from './protocoloDaBatalha'
 import { criarBatalhaDBTNoHost, type ConexaoNaBatalhaDBT, type RespostaDaBatalhaDBT } from './batalhaDBTNoHost'
@@ -2750,8 +2751,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.
   const tiroNoHost = criarTiroNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
-  // JOGOS DE MESA: convites e partidas nas mesas do mapa, só na memória do host. Sem catálogo, a mesa não oferece jogo.
-  const jogoDeMesaNoHost = criarJogoDeMesaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), catalogo: options.jogosDeMesa ?? {} })
+  // JOGOS DE MESA: convites e partidas nas mesas do mapa, só na memória do host, com os motores do app (o teste injeta outro).
+  const jogoDeMesaNoHost = criarJogoDeMesaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), catalogo: options.jogosDeMesa ?? catalogoDosJogosDeMesa })
   // BATALHA F1: o recorte da ordem dos turnos por conexão e os pedidos do jogador.
   // `paraOAliado` (net/fichaDoAliado.ts): o funil da lista do jogador (`paraOFio`), sem a lista de documentos do dono.
   const batalhaNoHost = criarBatalhaNoHost({ ponte: options.ponteDaBatalha, agora: () => now(), paraOFio: paraOAliado })

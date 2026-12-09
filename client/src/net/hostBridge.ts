@@ -436,7 +436,7 @@ export interface HostBridgeDeps {
    * lugar DELE, ou a de quem assiste), a cada mudança. Sala fechada = vazio.
    */
   onJogosDeMesaChange?: (jogos: JogosDeMesaNoMestre) => void
-  /** JOGOS DE MESA: os motores que as mesas oferecem. Ausente = nenhum jogo (os motores chegam na fatia F8). */
+  /** JOGOS DE MESA: os motores que as mesas oferecem. Ausente = os do app (`lib/catalogoDosJogosDeMesa.ts`). */
   jogosDeMesa?: CatalogoDeJogosDeMesa
   onTunnelChange?: (state: TunnelState) => void
   /** Sinal aceito de um jogador (já validado e dentro do limite por segundo). */
