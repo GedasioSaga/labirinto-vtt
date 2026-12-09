@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
-import { NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
+import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
 import { MesaDeDomino } from './MesaDeDomino'
 import { TabuleiroDamas } from './TabuleiroDamas'
 import { TabuleiroXadrez } from './TabuleiroXadrez'
@@ -70,6 +70,8 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
   const sentado = estado.lugar !== null
   const podeDesistir = tabuleiro !== null && sentado && !acabou
   const podeFechar = tabuleiro === null || !sentado || acabou
+  // F8: quem caiu no meio da partida. O host segura o lugar; aqui só avisa.
+  const caidos = acabou ? [] : estado.nomes.filter((_, i) => estado.conectados?.[i] === false)
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
   const vez = textoDaVez(estado)
 
@@ -108,6 +110,11 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
           )}
         </div>
       </header>
+      {caidos.length > 0 && (
+        <p className="jm-aviso jm-caiu" role="status" aria-live="polite">
+          {juntarNomes(caidos)} {caidos.length === 1 ? 'caiu' : 'caíram'}, esperando
+        </p>
+      )}
       {confirmando && podeDesistir && (
         <div className="jm-confirmar" role="alertdialog" aria-label="Desistir da partida">
           <p>Desistir da partida? Ela acaba agora e conta como derrota.</p>

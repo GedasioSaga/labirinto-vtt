@@ -39,6 +39,7 @@ import { findPinAt, findPinsAt, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pin
 import { escolhaDoToque } from './pinChooser'
 import { visiblePins } from '../lib/layers'
 import { distanciaAoObjeto, ehEstrelaDeItem, itemNoChaoNoPonto } from '../lib/itemNoMapa'
+import { ehMesaDeJogo } from '../lib/mesasDeJogo'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { mapFloorClip } from '../lib/floorContour'
 import { createPinsRenderer } from '../pixi/drawPins'
@@ -471,6 +472,11 @@ interface PlayerViewProps {
    * (`Prop.abrivel === 'fechado'`) pede ao mestre o minigame dele. Ausente = o objeto não é tocável.
    */
   onObjetoAbrir?: (propId: string) => void
+  /**
+   * JOGOS DE MESA (F6): toque curto numa mesa de jogo (`ehMesaDeJogo`) pede ao
+   * host a oferta dela ("Jogar nesta mesa"). Ausente = a mesa não é tocável.
+   */
+  onMesaTocar?: (propId: string) => void
   /**
    * Toque curto onde há MAIS DE UM pino (cravados no mesmo ponto, ou colados
    * dentro da folga do dedo): os ids, do mais perto ao mais longe, para o
@@ -2691,6 +2697,7 @@ function PlayerViewDoCanvas({
   onTokenOpen,
   onItemNoChaoOpen,
   onObjetoAbrir,
+  onMesaTocar,
   onPinsChoose,
   onRoomOpen,
   onFloorClick,
@@ -2780,6 +2787,7 @@ function PlayerViewDoCanvas({
     onTokenOpen,
     onItemNoChaoOpen,
     onObjetoAbrir,
+    onMesaTocar,
     onPinsChoose,
     onRoomOpen,
     onFloorClick,
@@ -3618,6 +3626,22 @@ function PlayerViewDoCanvas({
   }
 
   /**
+   * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
+   * DENTRO do tampo, para o toque perto da porta continuar sendo da porta.
+   */
+  function mesaDeJogoAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
+    const { map, onMesaTocar: tocar } = latestRef.current
+    if (tocar === undefined) return null
+    const point = scene.world.toLocal({ x: screenX, y: screenY })
+    const props = visibleProps(map.props, map.hiddenLayers)
+    for (let i = props.length - 1; i >= 0; i--) {
+      const prop = props[i]
+      if (ehMesaDeJogo(prop) && distanciaAoObjeto(prop, point) === 0) return prop.id
+    }
+    return null
+  }
+
+  /**
    * Pinta os pinos no tamanho deste zoom. `pins` já vem do recorte do mestre
    * (lib/fogFilter.ts) e das camadas ocultas: o que chega é o que se toca.
    */
@@ -3724,6 +3748,7 @@ function PlayerViewDoCanvas({
       otherTokenAtScreen(scene, screenX, screenY) !== null ||
       itemNoChaoAtScreen(scene, screenX, screenY) !== null ||
       objetoAbrivelAtScreen(scene, screenX, screenY) !== null ||
+      mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
       tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
       roomTextAtScreen(scene, screenX, screenY) !== null
     )
@@ -6059,6 +6084,12 @@ function PlayerViewDoCanvas({
           const objetoAbrivel = objetoAbrivelAtScreen(scene, drag.startX, drag.startY)
           if (objetoAbrivel !== null) {
             latestRef.current.onObjetoAbrir?.(objetoAbrivel)
+            return
+          }
+          // JOGOS DE MESA (F6): a mesa de jogo, depois do baú e antes da porta.
+          const mesaDeJogo = mesaDeJogoAtScreen(scene, drag.startX, drag.startY)
+          if (mesaDeJogo !== null) {
+            latestRef.current.onMesaTocar?.(mesaDeJogo)
             return
           }
           const target = tapTargetAtScreen(scene, drag.startX, drag.startY)

@@ -58,6 +58,13 @@ describe('janela do jogo de mesa', () => {
     clicar(pilula)
     expect(tela.querySelector('.jm-tabuleiro')).not.toBeNull()
   })
+
+  it('o lugar que caiu aparece como "X caiu, esperando"; sem conectados, nada', () => {
+    const caiu = montar(<JanelaDoJogoDeMesa estado={estadoDeXadrez({ conectados: [true, false] })} {...acoes()} />)
+    expect(caiu.querySelector('.jm-caiu')?.textContent).toBe(`${estadoDeXadrez().nomes[1]} caiu, esperando`)
+    const semCampo = montar(<JanelaDoJogoDeMesa estado={estadoDeXadrez()} {...acoes()} />)
+    expect(semCampo.querySelector('.jm-caiu')).toBeNull()
+  })
 })
 
 describe('visão do fio', () => {

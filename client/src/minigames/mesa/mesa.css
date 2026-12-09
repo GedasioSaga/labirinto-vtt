@@ -520,6 +520,12 @@
   font-weight: var(--lb-font-weight-semibold);
 }
 
+.jm-caiu {
+  margin: 0 16px 8px;
+  background: color-mix(in srgb, var(--lb-color-brass) 16%, transparent);
+  color: var(--lb-color-brass-bright);
+}
+
 .jm-aviso--xeque {
   background: var(--lb-color-ember-soft);
   color: var(--jm-ember-texto);

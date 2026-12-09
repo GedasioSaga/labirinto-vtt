@@ -253,6 +253,10 @@ import {
   type PescaVivo,
   type PescaMotivoDaRecusa,
 } from '../net/protocoloDaPesca'
+import { ehMesaDeJogo } from '../lib/mesasDeJogo'
+import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
+import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
+import { fecharPartidaDeMesa, receberJogoDeMesa, type JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
 import { PESCA_RECUSA_AVISO_MS, pescaAceitaPronto, pescaNaAgua, receberPesca, registrarLance, type PescaDoJogador } from './estadoDaPesca'
 import type { DificuldadeTiro } from '../minigames/tiro/tipos'
 import {
@@ -950,6 +954,13 @@ export interface PlayerState {
    * `fecharPesca`, ou com a sala.
    */
   pesca?: PescaDoJogador
+  /**
+   * JOGOS DE MESA (F6): a escolha "Jogar nesta mesa", os convites e a partida
+   * na tela, como estado puro (`player/estadoDoJogoDeMesa.ts`). Sai com a sala.
+   */
+  jogoDeMesa?: JogoDeMesaDoJogador
+  /** JOGOS DE MESA: o host não deixou (`jogoDeMesa.recusado`); some sozinho em `PESCA_RECUSA_AVISO_MS`. */
+  jogoDeMesaRecusada?: { id: number; propId: string; motivo: MotivoDaRecusaDeMesa }
   /** PESCA "Jogador toca no pino": o host não deixou (`pesca.recusado`); some sozinho em `PESCA_RECUSA_AVISO_MS`. */
   pescaRecusada?: { id: number; pinId: string; motivo: PescaMotivoDaRecusa }
   /**
@@ -2135,6 +2146,21 @@ export interface PlayerConnection {
    * com outro objeto em jogo na tela ou com o socket fechado.
    */
   abrirObjeto(propId: string): boolean
+  /** JOGOS DE MESA: tocou numa mesa do mapa (`ehMesaDeJogo`); o host responde a oferta ou recusa. */
+  abrirMesaDeJogo(propId: string): boolean
+  /** JOGOS DE MESA: assistir a partida que já está na mesa. */
+  assistirMesaDeJogo(propId: string): boolean
+  /** JOGOS DE MESA: manda o desafio escolhido (convidados na ordem dos lugares depois deste jogador). */
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[]): boolean
+  cancelarConviteDeMesa(convite: string): boolean
+  responderConviteDeMesa(convite: string, aceito: boolean): boolean
+  /** JOGOS DE MESA: o lance pelo índice, com a versão do estado que estava na tela. */
+  jogarNaMesa(lance: { partida: string; versao: number; indice: number }): boolean
+  desistirNaMesa(partida: string): boolean
+  /** JOGOS DE MESA: fecha a janela; quem assistia sai da lista do host. */
+  fecharPartidaDeMesa(): void
+  /** JOGOS DE MESA: fecha a escolha "Jogar nesta mesa" sem desafiar. */
+  fecharEscolhaDeMesa(): void
   /** O minigame do objeto venceu: o host confere e manda o desfecho. Uma vez por jogo. */
   venceuObjeto(): boolean
   /** Fecha o minigame do objeto (antes de vencer = desiste, sem consequência e sem mensagem). */
@@ -4295,6 +4321,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     }
   }
 
+  /** JOGOS DE MESA: a mesma conferência do host antes de sair, como a pesca. */
+  function enviarJogoDeMesa(message: JogoDeMesaPlayerMessage): boolean {
+    const conferida = parseJogoDeMesaPlayerMessage(message)
+    return conferida !== null && send(conferida)
+  }
+
   function enviarPesca(message: PescaPlayerMessage): boolean {
     const conferida = parsePescaPlayerMessage(message)
     return conferida !== null && send(conferida)
@@ -5731,6 +5763,27 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         if (alavanca !== state.alavanca) setState({ alavanca })
         return
       }
+      case 'jogoDeMesa.mesa':
+      case 'jogoDeMesa.recusado':
+      case 'jogoDeMesa.convite':
+      case 'jogoDeMesa.conviteFechado':
+      case 'jogoDeMesa.estado':
+      case 'jogoDeMesa.fim': {
+        // A tela da mesa (TV) fica de fora na primeira entrega (PLANO.md, P5).
+        if (isTable) return
+        const msg = parseJogoDeMesaHostMessage(data)
+        if (msg === null || state.status !== 'playing') return
+        if (msg.type === 'jogoDeMesa.recusado') {
+          const id = nextNoticeId++
+          setState({ jogoDeMesaRecusada: { id, propId: msg.propId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (state.jogoDeMesaRecusada?.id === id) setState({ jogoDeMesaRecusada: undefined })
+          }, PESCA_RECUSA_AVISO_MS)
+          return
+        }
+        setState({ jogoDeMesa: receberJogoDeMesa(state.jogoDeMesa, msg) })
+        return
+      }
       case 'pesca.convite':
       case 'pesca.estado':
       case 'pesca.pausa':
@@ -6352,7 +6405,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         loopsVivos.clear()
         chaveDaMidia = null
         clearReconnectTimers()
-        setState({ status: 'kicked', danca: undefined, pesca: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
+        setState({ status: 'kicked', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
         return
       case 'room.closed':
         // Sala encerrada: o resume não serve para mais nada, e sinal/laser não têm onde aparecer.
@@ -6387,7 +6440,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         clearSharedRouteTimer()
         clearPeekTimer()
         wantsBack = false
-        setState({ status: 'closed', danca: undefined, pesca: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, away: undefined, hide: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, item: undefined, compra: undefined, lever: undefined, hazardNotice: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, pinPeek: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
+        setState({ status: 'closed', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, away: undefined, hide: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, item: undefined, compra: undefined, lever: undefined, hazardNotice: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, pinPeek: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
         return
       case 'session.replaced':
         // A sessão foi para outra aba (ou aparelho). O resume FICA: é o mesmo
@@ -6406,7 +6459,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         clearReconnectTimers()
         stopPing()
         clearPeekTimer()
-        setState({ status: 'replaced', danca: undefined, pesca: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, hide: undefined, doorNotice: undefined, doorRequest: undefined, travel: undefined, call: undefined, reconnecting: undefined, pinPeek: undefined })
+        setState({ status: 'replaced', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, hide: undefined, doorNotice: undefined, doorRequest: undefined, travel: undefined, call: undefined, reconnecting: undefined, pinPeek: undefined })
         return
       case 'account.device':
       case 'account.refused':
@@ -6419,7 +6472,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
           writeResume(storage, null)
           clearReconnectTimers()
           chaveDaMidia = null
-          setState({ status: 'kicked', danca: undefined, pesca: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
+          setState({ status: 'kicked', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
           return
         }
         // CHAT: o host de hoje recusa um `chat.send` torto com `chat.send.result`
@@ -7471,6 +7524,52 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       if (!pescaNaAgua(pesca) || !enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })) return false
       setState({ pesca: { ...pesca, fimEnviado: true } })
       return true
+    },
+
+    abrirMesaDeJogo(propId) {
+      if (state.status !== 'playing') return false
+      const prop = state.map?.props.find((p) => p.id === propId)
+      if (prop === undefined || !ehMesaDeJogo(prop)) return false
+      return enviarJogoDeMesa({ type: 'jogoDeMesa.abrir', propId })
+    },
+
+    assistirMesaDeJogo(propId) {
+      if (state.status !== 'playing') return false
+      return enviarJogoDeMesa({ type: 'jogoDeMesa.assistir', propId })
+    },
+
+    desafiarNaMesa(propId, jogo, convidados) {
+      if (state.status !== 'playing') return false
+      return enviarJogoDeMesa({ type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId: `r${nextNoticeId++}` })
+    },
+
+    cancelarConviteDeMesa(convite) {
+      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.cancelar', convite })
+    },
+
+    responderConviteDeMesa(convite, aceito) {
+      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.responder', convite, aceito })
+    },
+
+    jogarNaMesa({ partida, versao, indice }) {
+      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.lance', partida, versao, indice })
+    },
+
+    desistirNaMesa(partida) {
+      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.desistir', partida })
+    },
+
+    fecharPartidaDeMesa() {
+      const j = state.jogoDeMesa
+      if (j?.partida === undefined) return
+      // Quem assiste sai da lista do host; quem jogou e a partida acabou, só fecha a tela.
+      if (j.partida.lugar === null) enviarJogoDeMesa({ type: 'jogoDeMesa.sair', partida: j.partida.partida })
+      setState({ jogoDeMesa: fecharPartidaDeMesa(j) })
+    },
+
+    fecharEscolhaDeMesa() {
+      const j = state.jogoDeMesa
+      if (j?.mesa !== undefined) setState({ jogoDeMesa: { ...j, mesa: undefined } })
     },
 
     abrirObjeto(propId) {
