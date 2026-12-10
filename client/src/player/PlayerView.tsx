@@ -6161,6 +6161,9 @@ function PlayerViewDoCanvas({
         if (scene.drag?.pointerId === event.pointerId) abandonDrag()
       }
       app.canvas.addEventListener('pointercancel', onPointerCancel)
+      // A mira no chão: o mouse saiu do mapa (para fora da janela), o lado volta ao firme (conserto de 09/12/2026).
+      const onPointerLeave = () => useMiraNoMapa.getState().soltarPonteiro()
+      app.canvas.addEventListener('pointerleave', onPointerLeave)
       // AURA DA FICHA: o botão direito na própria ficha com aura abre o menu dela, no lugar do menu do navegador.
       const onContextMenu = (event: MouseEvent) => {
         const direito = direitoNaFichaRef.current
@@ -6214,6 +6217,7 @@ function PlayerViewDoCanvas({
         scene.textResolution.cancel()
         app.canvas.removeEventListener('wheel', onWheel)
         app.canvas.removeEventListener('pointercancel', onPointerCancel)
+        app.canvas.removeEventListener('pointerleave', onPointerLeave)
         app.canvas.removeEventListener('contextmenu', onContextMenu)
         cancelLongPress()
         pararDeSegurarAFicha()

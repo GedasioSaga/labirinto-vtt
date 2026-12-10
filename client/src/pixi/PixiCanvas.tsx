@@ -2185,6 +2185,8 @@ function PixiCanvasDoContexto({
         anelDoPincelGraphics.clear()
         // A medida do Alt segurado vai até a peça sob o mouse: fora do canvas não há peça sob ele.
         hideAltMeasure()
+        // A mira no chão: saiu do mapa (a Mesa da batalha em janela à parte), o lado volta ao firme (conserto de 09/12/2026).
+        useMiraNoMapa.getState().soltarPonteiro()
       }
       el.addEventListener('pointerleave', onCanvasPointerLeave)
       // Alt+Tab com L ou o botão apertado: keyup/pointerup nunca chegam e o laser ficaria preso ligado.

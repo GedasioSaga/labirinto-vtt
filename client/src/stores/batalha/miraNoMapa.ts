@@ -64,7 +64,10 @@ interface EstadoDaMiraNoMapa {
   remotas: readonly MiraNoMapa[]
   /** A casa sob o mouse (só da tela local); `null` = fora do mapa ou sem mira. */
   foco: Casa | null
-  /** O lado do mouse em relação a quem usa, só nas formas que olham; `null` = no meio ou sem mira. */
+  /**
+   * O lado do mouse em relação a quem usa, só nas formas que olham; `null` = no meio ou sem mira. Fora do mapa, o
+   * último lado firme (`FIRMEZA_DO_LADO_MS`), não o que o mouse varreu ao sair.
+   */
   lado: LadoDaMira | null
   mostrar: (mira: MiraNoMapa | null) => void
   /** Fase D: as miras dos outros, já resolvidas com a ficha e as paredes desta tela (a lista inteira troca). */
@@ -77,6 +80,7 @@ interface EstadoDaMiraNoMapa {
    * o lado novo.
    */
   apontar: (x: number, y: number, sobreOMapa?: boolean) => void
+  /** O ponteiro saiu do mapa (painel por cima, fora do canvas): a casa em foco apaga e o lado volta ao firme. */
   soltarPonteiro: () => void
 }
 
@@ -110,6 +114,35 @@ export function ladoDoPonteiro(quemUsa: PegadaNaGrade, col: number, row: number,
   return dy > 0 ? 'sul' : 'norte'
 }
 
+/**
+ * O MOUSE A CAMINHO DO LANÇAR (09/12/2026, ao vivo na v0.6.33: "eu miro na hora da batalha mas quando vou atirar muda
+ * o alvo"): o lado só conta como mirado depois de o mouse ficar nele este tempo. Ao sair do mapa (um painel por cima,
+ * ou fora do canvas), o lado volta ao que estava firme antes: as casas que o mouse só varreu no caminho até o painel
+ * da mira ou a Mesa da batalha (à direita de quem usa, por exemplo) não viram a forma.
+ */
+export const FIRMEZA_DO_LADO_MS = 500
+
+/**
+ * As trocas de lado do mouse sobre o mapa desde a última vez firme (a mais antiga já é a firme). Abrir a mira começa
+ * do lado com que ela abriu; sair do mapa deixa só a firme.
+ */
+let trilhaDoLado: { lado: LadoDaMira | null; em: number }[] = []
+
+/** O lado que estava valendo há `FIRMEZA_DO_LADO_MS` (o que o mouse varreu depois disso é caminho). */
+function ladoFirme(agora: number): LadoDaMira | null {
+  let firme = trilhaDoLado[0]?.lado ?? null
+  for (const troca of trilhaDoLado) if (troca.em <= agora - FIRMEZA_DO_LADO_MS) firme = troca.lado
+  return firme
+}
+
+function anotarOLado(lado: LadoDaMira | null, agora: number): void {
+  trilhaDoLado.push({ lado, em: agora })
+  // Só a última troca já firme e as de depois importam.
+  let firmes = 0
+  while (firmes + 1 < trilhaDoLado.length && (trilhaDoLado[firmes + 1]?.em ?? agora) <= agora - FIRMEZA_DO_LADO_MS) firmes += 1
+  if (firmes > 0) trilhaDoLado = trilhaDoLado.slice(firmes)
+}
+
 function mesmaCasa(a: Casa | null, b: Casa | null): boolean {
   return a === b || (a !== null && b !== null && a.col === b.col && a.row === b.row)
 }
@@ -119,13 +152,18 @@ export const useMiraNoMapa = create<EstadoDaMiraNoMapa>()((set, get) => ({
   remotas: [],
   foco: null,
   lado: null,
-  mostrar: (mira) => set(mira === null ? { local: null, foco: null, lado: null } : { local: mira }),
+  mostrar: (mira) => {
+    // A mira que abre começa firme no lado com que abriu (passar pelo mapa sem parar volta a ele ao sair).
+    if (mira === null) trilhaDoLado = []
+    else if (get().local === null) trilhaDoLado = [{ lado: mira.direcao, em: Number.NEGATIVE_INFINITY }]
+    set(mira === null ? { local: null, foco: null, lado: null } : { local: mira })
+  },
   mostrarDaMesa: (miras) => set({ remotas: miras }),
   apontar: (x, y, sobreOMapa = true) => {
     const { local, foco, lado } = get()
     if (local === null || local.mapa.grade <= 0) return
     if (!sobreOMapa) {
-      if (foco !== null) set({ foco: null })
+      get().soltarPonteiro()
       return
     }
     const col = x / local.mapa.grade
@@ -134,10 +172,16 @@ export const useMiraNoMapa = create<EstadoDaMiraNoMapa>()((set, get) => ({
     const novoFoco = mesmaCasa(foco, casa) ? foco : casa
     // Fora da zona morta o lado segue o mouse; dentro dela, fica o último.
     const novoLado = usaDirecao(local.forma) ? (ladoDoPonteiro(local.quemUsa, col, row, olhaNaDiagonal(local.forma)) ?? lado) : null
+    if (novoLado !== lado) anotarOLado(novoLado, Date.now())
     if (novoFoco !== foco || novoLado !== lado) set({ foco: novoFoco, lado: novoLado })
   },
   soltarPonteiro: () => {
-    if (get().foco !== null) set({ foco: null })
+    const { foco, lado } = get()
+    // Saiu do mapa (estava nele: a casa em foco): o lado volta ao firme, e só ele fica.
+    if (foco === null) return
+    const firme = trilhaDoLado.length === 0 ? lado : ladoFirme(Date.now())
+    trilhaDoLado = [{ lado: firme, em: Number.NEGATIVE_INFINITY }]
+    set(firme === lado ? { foco: null } : { foco: null, lado: firme })
   },
 }))
 
