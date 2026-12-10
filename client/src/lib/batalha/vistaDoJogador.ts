@@ -560,6 +560,11 @@ export const MEUS_NO_COMBATE_MAX = 16
 export const CARTOES_NO_COMBATE_MAX = 200
 /** O atacante que a tela dele não tem. */
 export const ATACANTE_FORA_DA_VISTA = 'Alguém fora da sua vista'
+/**
+ * O atacante que a tela dele tem SEM nome ("Nome para os jogadores: nenhum", o vulto). O fio exige nome com 1 letra
+ * ou mais: com o nome vazio, o leitor recusava o estado inteiro e a caixa REAÇÃO não abria (sessão de 09/12/2026).
+ */
+export const ATACANTE_SEM_NOME = 'Alguém'
 /** F3: imagens de forma em `aparencias` (uma por ficha com carta no recorte). */
 export const APARENCIAS_MAX = CARTAS_PARA_JOGADOR_MAX
 
@@ -1106,7 +1111,7 @@ function reacoesParaJogador(golpes: readonly GolpeDaBatalha[], ctx: ContextoDoJo
         const reacao: ReacaoParaJogador = {
           golpeId: golpe.id,
           tokenId: alvo.tokenId,
-          atacante: (ctx.tokensNoRecorte.get(golpe.atacanteTokenId) ?? ATACANTE_FORA_DA_VISTA).slice(0, NOME_NA_CARTA_MAX),
+          atacante: nomeDoAtacante(ctx.tokensNoRecorte.get(golpe.atacanteTokenId)),
           nome: nomeDoGolpe(golpe),
           dano: alvo.dano,
         }
@@ -1122,6 +1127,13 @@ function reacoesParaJogador(golpes: readonly GolpeDaBatalha[], ctx: ContextoDoJo
     }
   }
   return reacoes
+}
+
+/** O nome de quem ataca como a tela dele o tem, nunca vazio: fora da tela ou sem nome, a frase que o diz. */
+function nomeDoAtacante(naTela: string | undefined): string {
+  if (naTela === undefined) return ATACANTE_FORA_DA_VISTA
+  const nome = naTela.trim().slice(0, NOME_NA_CARTA_MAX)
+  return nome === '' ? ATACANTE_SEM_NOME : nome
 }
 
 /** D3: as saídas que a raça de quem atacou tira (a mesma conta da tela do mestre e do host); sem ficha de quem atacou, nenhuma. */
