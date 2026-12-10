@@ -192,6 +192,82 @@
 .bt-vez__mochila-bt:active {
   transform: scale(0.97);
 }
+.bt-vez__mochila-bt:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+/* Itens refeitos, E6a: Recarregar / Trocar bala, no pé do Atacar (antes do Guardar / Equipar, na linha inteira). */
+.bt-vez__recargas {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.bt-vez__recarga {
+  flex-wrap: wrap;
+}
+.bt-vez__recarga-pente {
+  display: block;
+  color: var(--lb-color-parchment-faint);
+  font-variant-numeric: tabular-nums;
+}
+.bt-vez__recarga-motivo {
+  flex: 1 1 100%;
+  color: var(--lb-color-parchment-faint);
+}
+.bt-vez__balas {
+  flex: 1 1 100%;
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.bt-vez__balas li {
+  padding: 0;
+  background: none;
+}
+.bt-vez__bala {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--lb-color-parchment-faint);
+  background: transparent;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.bt-vez__bala small {
+  margin-left: auto;
+  color: var(--lb-color-parchment-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bt-vez__bala-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bt-vez__bala:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+.bt-vez__bala:focus-visible {
+  outline: 2px solid var(--lb-color-ember);
+  outline-offset: 1px;
+}
+.bt-vez__bala:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.bt-vez__bala:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .bt-vez__aviso {
   margin: 8px 0 0 8px;
   padding: 4px 10px;

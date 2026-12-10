@@ -289,6 +289,7 @@ import {
   parseBatalhaPassiva,
   parseBatalhaReagir,
   parseBatalhaResultado,
+  parseBatalhaRecarregar,
   parseBatalhaZerarCarga,
   type BatalhaAcaoPlayerMessage,
   type BatalhaDesfazerMessage,
@@ -1738,6 +1739,12 @@ export interface PlayerConnection {
    * `false` = não saiu.
    */
   zerarCargaNaBatalha(personagemId: string): boolean
+  /**
+   * Itens refeitos, E6a: Recarregar / Trocar bala na vez dele (`vez`): a arma `armaId` da carta da vez com a
+   * bala `balaId` da mochila. Gasta a ação da recarga da arma; vira linha do registro com Desfazer. A recusa do
+   * host chega com o motivo, como a do Atacar. `false` = não saiu (fora da vez, pedido torto, sem conexão).
+   */
+  recarregarNaBatalha(vez: VezEsperada, armaId: string, balaId: string): boolean
   /**
    * Fase D do alcance: a mira aberta desta tela (ou o fechar) vai ao host, que a repassa só como casas a
    * quem vê a ficha. Sem resposta, como o laser. `false` = não saiu (fora da batalha, mensagem torta).
@@ -7963,6 +7970,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const mensagem = parseBatalhaZerarCarga({ type: 'batalha.zerarCarga', reqId: `b${nextReqId++}`, personagemId })
       if (mensagem === null) return false
       return pedirNaBatalha(`zerarCarga|${personagemId}`, mensagem)
+    },
+    recarregarNaBatalha(vez, armaId, balaId) {
+      const estado = state.batalhaEstado
+      if (state.status !== 'playing' || estado === undefined || !estado.minhaVez || estado.vez !== vez.cartaId || estado.rodada !== vez.rodada) return false
+      const mensagem = parseBatalhaRecarregar({ type: 'batalha.recarregar', reqId: `b${nextReqId++}`, vez, armaId, balaId })
+      if (mensagem === null) return false
+      return pedirNaBatalha(`recarregar|${vez.cartaId}|${vez.rodada}|${armaId}|${balaId}`, mensagem)
     },
     passivaNaBatalha(pedido) {
       const estado = state.batalhaEstado

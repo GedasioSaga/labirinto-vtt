@@ -44,6 +44,7 @@ import { donosQueEscolhem } from '../lib/caracteristicas/naBatalha'
 import { criarPassivas } from './batalha/passivas'
 import { criarAjuda } from './batalha/ajuda'
 import { criarDarNaBatalha } from './batalha/darNaBatalha'
+import { criarRecargaNaVez } from './batalha/recargaNaVez'
 import { tirarNoFimDaBatalhaNaMesa } from './batalha/condicoesNaFicha'
 
 /**
@@ -118,6 +119,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   const fatiaDaAjuda = criarAjuda(nucleo, fatiaDoGolpe, fatiaDasPassivas)
   // Itens refeitos, E6b: dar item na batalha (só a aliado; a munição recebida recarrega o pente vazio).
   const fatiaDoDar = criarDarNaBatalha(nucleo)
+  // Itens refeitos, E6a: Recarregar / Trocar bala na vez (trocar de bala conta como recarga).
+  const fatiaDaRecarga = criarRecargaNaVez(nucleo)
 
   /**
    * Conserto das fichas F1 (resposta do Vincent, "o Escudo volta cheio a cada
@@ -399,6 +402,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     ...fatiaDasPassivas.acoes,
     ...fatiaDaAjuda.acoes,
     ...fatiaDoDar.acoes,
+    ...fatiaDaRecarga.acoes,
   }
 }
 

@@ -8088,6 +8088,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         return batalhaNoHost.armas(conexao, msg)
       case 'batalha.zerarCarga':
         return batalhaNoHost.zerarCarga(conexao, msg)
+      case 'batalha.recarregar':
+        return batalhaNoHost.recarregar(conexao, msg)
       case 'batalha.passiva':
         return batalhaNoHost.passiva(conexao, msg)
       case 'batalha.evoluir':
@@ -10725,6 +10727,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       case 'batalha.dano':
       case 'batalha.armas':
       case 'batalha.zerarCarga':
+      case 'batalha.recarregar':
       case 'batalha.passiva':
       case 'batalha.evoluir':
       case 'batalha.invocar':

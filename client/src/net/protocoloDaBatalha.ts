@@ -148,6 +148,8 @@ import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../lib/batalha/
  *    campo de dado), `batalha.dano` (dano livre na ficha dele) e
  *    `batalha.armas` (as armas da batalha, quando quiser, Q8) e
  *    `batalha.zerarCarga` (zerar a concentração, a qualquer hora);
+ *  - itens refeitos, E6a: `batalha.recarregar` (Recarregar / Trocar bala na
+ *    vez dele: a arma da carta da vez e a bala escolhida da mochila);
  *  - F3 (fatia T): nenhuma mensagem nova; `batalha.agir` aceita `transformar`
  *    e `destransformar`, e `atacar`/`habilidade` aceitam `selo?`;
  *  - balas: `atacar` aceita `balaId?` (só com `armaId`); F2 (revisão da
@@ -253,6 +255,19 @@ export interface BatalhaZerarCargaMessage {
 }
 
 /**
+ * Itens refeitos, E6a ("trocar de bala conta como recarga"): Recarregar / Trocar bala na vez `vez`. A arma
+ * (`armaId`, o id dela no Atacar) é da carta da vez; a bala (`balaId`, o item da munição) sai da mochila
+ * dela. O host confere a posse e a vez; a store, a arma, a bala, o pente e a ação.
+ */
+export interface BatalhaRecarregarMessage {
+  type: 'batalha.recarregar'
+  reqId: string
+  vez: VezEsperada
+  armaId: string
+  balaId: string
+}
+
+/**
  * Tipos de habilidade F3: Ativar/Desligar uma passiva, ou responder ao
  * lembrete dela (Aplicar o "a cada turno", "Agora não"). Fora da vez, sem
  * gastar ação. Mensagem própria (não é `batalha.agir`): a passiva não é golpe.
@@ -338,6 +353,7 @@ export type BatalhaAcaoPlayerMessage =
   | BatalhaDanoMessage
   | BatalhaArmasMessage
   | BatalhaZerarCargaMessage
+  | BatalhaRecarregarMessage
   | BatalhaPassivaMessage
   | BatalhaEvoluirMessage
   | BatalhaInvocarMessage
@@ -862,6 +878,16 @@ export function parseBatalhaZerarCarga(value: unknown): BatalhaZerarCargaMessage
   const { reqId, personagemId } = value
   if (!textoAte(reqId, 1, REQ_ID_MAX) || !textoAte(personagemId, 1, PERSONAGEM_ID_MAX)) return null
   return { type: 'batalha.zerarCarga', reqId, personagemId }
+}
+
+export function parseBatalhaRecarregar(value: unknown): BatalhaRecarregarMessage | null {
+  if (!isRecord(value) || value.type !== 'batalha.recarregar') return null
+  const { reqId } = value
+  const vez = lerVezEsperada(value.vez)
+  const armaId = lerCartaoId(value.armaId)
+  const balaId = lerCartaoId(value.balaId)
+  if (!textoAte(reqId, 1, REQ_ID_MAX) || vez === null || armaId === null || balaId === null) return null
+  return { type: 'batalha.recarregar', reqId, vez, armaId, balaId }
 }
 
 /**

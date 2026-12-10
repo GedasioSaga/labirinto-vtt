@@ -1499,6 +1499,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
    */
   motivoDoDarNaLuta: MOTOR,
   recebeuNaLuta: MOTOR,
+  /** Itens refeitos, E6a: o robô não troca de bala; o pente zerado recarrega sozinho com a mesma (`recargaDepoisDoTiro`). */
+  recarregar: pula('recarregar ou trocar a bala à mão: o robô usa a recarga sozinha do pente zerado'),
   trocarPerfurante: pula('trocar o Perfurante do golpe: o robô manda o da ficha'),
   moverJudge: pula('o Judge da Arena: a luta de teste não tem Judge na grade'),
   porSelo: pula('pôr selo à mão: o robô nunca põe selo por conta própria'),

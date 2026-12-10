@@ -28,6 +28,12 @@ export interface ConexaoDaBatalha {
   passarVez: (cartaId: string, rodada: number) => boolean
   /** "Zerar" a concentração do personagem dele. Ausente = sem o botão. */
   zerarCarga?: (personagemId: string) => boolean
+  /**
+   * Itens refeitos, E6a: Recarregar / Trocar bala na vez `vez` (a arma da carta da vez, com a bala escolhida da
+   * mochila). `null` = saiu (pela LAN, o host ainda confere: a recusa chega pelo aviso da batalha); texto = não
+   * saiu, e por quê. Ausente = sem o Recarregar no pé do Atacar.
+   */
+  recarregar?: (vez: VezEsperada, armaId: string, balaId: string) => string | null
   /** Tipos de habilidade F3: Ativar/Desligar a passiva e responder o lembrete. Ausente = sem a tira Passivas nem os lembretes. */
   passiva?: (pedido: PedidoDePassiva) => boolean
   /** Tipos de habilidade F4: Evoluir a técnica nesta batalha (o jogador, na vez dele). Ausente = sem o botão Evoluir. */
@@ -66,6 +72,7 @@ export interface PedidosDaVez extends ConexaoDaBatalha {
   /** Sem a carta e a rodada, passa a vez de agora (o botão da faixa); com elas, só se ainda for aquela vez. */
   passarVez: (cartaId?: string, rodada?: number) => boolean
   zerarCarga: ComAutor<'zerarCarga'>
+  recarregar: ComAutor<'recarregar'>
   passiva: ComAutor<'passiva'>
   evoluir: ComAutor<'evoluir'>
   marcar: ComAutor<'marcar'>
@@ -111,6 +118,7 @@ export function pedidosDaVez(loja: LojaDaBatalha, sceneKey: string, autor: Autor
     escolherArmas: (personagemId, armas) => agora().escolherArmas(sceneKey, autor, personagemId, armas),
     passarVez: (cartaId, rodada) => agora().passarVez(sceneKey, autor, cartaId === undefined || rodada === undefined ? undefined : { cartaId, rodada }),
     zerarCarga: (personagemId) => agora().zerarCarga(sceneKey, autor, personagemId),
+    recarregar: (vez, armaId, balaId) => agora().recarregar(sceneKey, autor, vez, armaId, balaId),
     passiva: (pedido) => agora().passiva(sceneKey, autor, pedido),
     evoluir: (pedido) => agora().evoluir(sceneKey, autor, pedido),
     marcar: (pedido) => agora().marcar(sceneKey, autor, pedido),

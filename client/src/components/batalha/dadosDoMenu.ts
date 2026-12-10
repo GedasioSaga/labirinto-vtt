@@ -66,6 +66,7 @@ import {
   armasDe,
   lerAcao,
   motivoDaArmaNaMao,
+  motivoDoPente,
   perfuracaoDe,
   tecnicasDe,
   type ArmaDaFicha,
@@ -84,6 +85,7 @@ import type { AlvoNoContexto, ContextoDosRequisitos, QuemUsaNoContexto } from '.
 import { contextoDoMenuDoJogador } from '../../lib/batalha/requisitos/montar'
 import { TIPOS_DE_ARMA } from '../../lib/itens/modelo'
 import { tipoDaVaga, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
+import { acaoDaRecarga, balasParaRecarregar, type BalaParaRecarregar } from '../../lib/batalha/penteNaBatalha'
 import type { CondicaoPropria } from '../../types/map'
 
 /**
@@ -1692,6 +1694,49 @@ export function armasDaMochilaNoMenu(personagem: Personagem | null, acervo: Pick
     return tipo === undefined || !TIPOS_DE_ARMA.has(tipo) ? [] : [{ vagaId: vaga.id, nome: vaga.nome.trim() || 'Arma sem nome', equipada: vaga.equipado === true }]
   })
   return [...armas.filter((arma) => arma.equipada), ...armas.filter((arma) => !arma.equipada)]
+}
+
+/** Uma bala no Recarregar / Trocar bala: `noPente` = a que o pente leva agora; `cheio` = é ela e o pente está cheio (não recarrega). */
+export interface BalaNoRecarregar extends BalaParaRecarregar {
+  noPente: boolean
+  cheio: boolean
+}
+
+/** Itens refeitos, E6a: uma arma de pente equipada no Recarregar / Trocar bala do pé do Atacar. */
+export interface RecargaNoMenu {
+  /** O id da arma no Atacar: o pedido leva este. */
+  armaId: string
+  nome: string
+  /** "Pente 3 de 6 · Bala de Prata" (vazio: "Pente 0 de 6"). */
+  pente: string
+  /** O que a recarga gasta: o "Tipo de recarga" da arma ("Ação Simples"). */
+  acao: string
+  /** As balas que a arma aceita e a mochila tem, com quantas. */
+  balas: readonly BalaNoRecarregar[]
+  /** Por que o Recarregar está apagado (recarregando, nenhuma bala, sem a ação, fora da vez); `null` = pode. */
+  motivo: string | null
+}
+
+/**
+ * Itens refeitos, E6a ("trocar de bala conta como recarga"; pedido da sessão de 09/12/2026): as armas de pente
+ * equipadas de quem age, cada uma com as balas que aceita e a mochila tem. A regra é a da mesa
+ * (`motivoDaRecargaPedida`); aqui só o que apaga o botão antes do pedido. `combate` = o de quem age (a espera
+ * do "Tempo de recarga" de cada arma); `acoes` `null` = fora da vez.
+ */
+export function recargasNoMenu(personagem: Personagem | null, acoes: AcoesDaVez | null, combate: { recargas: Readonly<Record<string, number>> } | undefined): RecargaNoMenu[] {
+  if (personagem === null) return []
+  const mochila = personagem.mochila ?? []
+  return armasDe(personagem).flatMap((arma): RecargaNoMenu[] => {
+    const pente = arma.pente
+    if (pente === undefined) return []
+    const balas = balasParaRecarregar(mochila, pente.vagaId).map((bala) => ({ ...bala, noPente: bala.balaId === pente.balaId, cheio: bala.balaId === pente.balaId && pente.n >= pente.capacidade }))
+    const nomeNoPente = pente.balaId === undefined ? undefined : arma.balas.find((bala) => bala.itemId === pente.balaId)?.nome
+    const espera = combate?.recargas[arma.id] ?? 0
+    const semAcao = acoes === null ? 'Só na sua vez' : motivoDaAcao(acoes, acaoDaRecarga(pente.recarga))
+    const motivo = espera > 0 ? motivoDoPente(arma, espera) : balas.length === 0 ? `Nenhuma bala que ${arma.nome} aceita na mochila` : semAcao
+    const texto = `Pente ${pente.n} de ${pente.capacidade}${nomeNoPente === undefined ? '' : ` · ${nomeNoPente}`}`
+    return [{ armaId: arma.id, nome: arma.nome, pente: texto, acao: pente.recarga.acao, balas, motivo }]
+  })
 }
 
 /**

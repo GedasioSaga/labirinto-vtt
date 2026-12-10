@@ -100,6 +100,7 @@ export const ponteDaBatalha: PonteDaBatalha = {
   darDano: (sceneKey, autor, tokenId, valor) => useBatalhaStore.getState().darDano(sceneKey, autor, tokenId, valor),
   escolherArmas: (sceneKey, autor, personagemId, armas) => useBatalhaStore.getState().escolherArmas(sceneKey, autor, personagemId, armas),
   zerarCarga: (sceneKey, autor, personagemId) => useBatalhaStore.getState().zerarCarga(sceneKey, autor, personagemId),
+  recarregar: (sceneKey, autor, vez, armaId, balaId) => useBatalhaStore.getState().recarregar(sceneKey, autor, vez, armaId, balaId),
   passiva: (sceneKey, autor, pedido) => useBatalhaStore.getState().passiva(sceneKey, autor, pedido),
   evoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().evoluir(sceneKey, autor, pedido),
   motivoDoEvoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().motivoDoEvoluir(sceneKey, autor, pedido),

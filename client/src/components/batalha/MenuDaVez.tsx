@@ -6,7 +6,7 @@ import type { OpcaoDaInvocacao } from '../../lib/batalha/invocacao'
 import type { MotivoDaOpcao } from './dadosDaInvocacao'
 import type { FormaNoMenu } from '../../lib/batalha/transformacao'
 import { partesDaFicha, type MedidorNaTela } from './requisitosNoMenu'
-import { CHAVE_DA_MAO_NUA, pipsDaVez, textoDaCarga, type AlvoNaMira, type ArmaDaMochilaNoMenu, type GolpeNaTela } from './dadosDoMenu'
+import { CHAVE_DA_MAO_NUA, pipsDaVez, textoDaCarga, type AlvoNaMira, type ArmaDaMochilaNoMenu, type GolpeNaTela, type RecargaNoMenu } from './dadosDoMenu'
 import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { BotaoDoEstiloDoDado, BotaoDoSomDoCombate } from './ChavesDoCombate'
@@ -99,6 +99,12 @@ export interface MenuDaVezProps {
    * equipadas e "Equipar" nas guardadas, sem gastar ação. Ausente = sem o bloco.
    */
   armasDaMochila?: { armas: readonly ArmaDaMochilaNoMenu[]; onEquipar: (vagaId: string, equipar: boolean) => void }
+  /**
+   * Itens refeitos, E6a (pedido da sessão de 09/12/2026): o Recarregar / Trocar bala das armas de pente, no pé do
+   * Atacar; gasta a ação da recarga da arma. `onRecarregar` devolve `null` = saiu; texto = não saiu, e por quê.
+   * Ausente = sem o bloco.
+   */
+  recargas?: RecargasNoMenu
   habilidades: readonly GolpeNaTela[]
   /** Fase 8: os itens com efeito da mochila de quem age (`golpesDeItem` / `golpesDosItensDoJogador`). Ausente = sem a tira Itens. */
   itens?: readonly GolpeNaTela[]
@@ -196,6 +202,83 @@ function ArmasDaMochila({ armas, onEquipar }: { armas: readonly ArmaDaMochilaNoM
         </li>
       ))}
     </ul>
+  )
+}
+
+/** O Recarregar / Trocar bala do pé do Atacar: as armas de pente e o pedido. */
+export interface RecargasNoMenu {
+  armas: readonly RecargaNoMenu[]
+  onRecarregar: (armaId: string, balaId: string) => string | null
+}
+
+/**
+ * Itens refeitos, E6a ("trocar de bala conta como recarga"; pedido da sessão de 09/12/2026): o Recarregar / Trocar
+ * bala no pé do Atacar. Cada arma de pente mostra o pente; aberta, as balas que aceita com quantas a mochila tem.
+ * Escolher uma recarrega com ela (a de outro tipo no pente volta à mochila) e gasta a ação da recarga. Sem
+ * animação: é ação de toda vez, e o pente novo já aparece no texto.
+ */
+function RecargasDoPente({ armas, onRecarregar }: RecargasNoMenu) {
+  const [aberta, setAberta] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const recarregar = (armaId: string, balaId: string) => {
+    const motivo = onRecarregar(armaId, balaId)
+    setAviso(motivo)
+    if (motivo === null) setAberta(null)
+  }
+  return (
+    <div className="bt-vez__recargas">
+      <ul className="bt-vez__mochila" aria-label="Recarregar ou trocar a bala (gasta a ação da recarga)">
+        {armas.map((arma) => (
+          <li key={arma.armaId} className="bt-vez__recarga">
+            <span className="bt-vez__mochila-nome">
+              {arma.nome}
+              <small className="bt-vez__recarga-pente">{arma.pente}</small>
+            </span>
+            <button
+              type="button"
+              className="bt-vez__mochila-bt"
+              aria-expanded={aberta === arma.armaId}
+              aria-label={`Recarregar ou trocar a bala de ${arma.nome}`}
+              disabled={arma.motivo !== null}
+              title={arma.motivo ?? `Gasta ${arma.acao}. Trocar de bala devolve as do pente à mochila.`}
+              onClick={() => {
+                setAviso(null)
+                setAberta(aberta === arma.armaId ? null : arma.armaId)
+              }}
+            >
+              Recarregar / Trocar bala
+            </button>
+            {arma.motivo !== null && <small className="bt-vez__recarga-motivo">{arma.motivo}</small>}
+            {aberta === arma.armaId && arma.motivo === null && (
+              <ul className="bt-vez__balas" aria-label={`Bala para o pente de ${arma.nome} (gasta ${arma.acao})`}>
+                {arma.balas.map((bala) => (
+                  <li key={bala.balaId}>
+                    <button
+                      type="button"
+                      className="bt-vez__bala"
+                      aria-label={`${bala.nome}, ${bala.quantos} na mochila${bala.noPente ? ', no pente' : ''}`}
+                      disabled={bala.cheio}
+                      title={bala.cheio ? 'O pente já está cheio desta bala' : undefined}
+                      onClick={() => recarregar(arma.armaId, bala.balaId)}
+                    >
+                      <span className="bt-vez__bala-nome">{bala.nome}</span>
+                      <small>
+                        {bala.quantos} na mochila{bala.noPente ? ' · no pente' : ''}
+                      </small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      {aviso !== null && (
+        <p className="bt-vez__aviso" role="status">
+          {aviso}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -365,6 +448,9 @@ export function MenuDaVez(props: MenuDaVezProps) {
 
   if (tela.tipo === 'lista') {
     const golpes = tela.de === 'atacar' ? armas : tela.de === 'item' ? (props.itens ?? []) : habilidades
+    // O pé do Atacar: o Recarregar / Trocar bala (E6a) e o Guardar / Equipar (sem gastar ação).
+    const recargas = props.recargas !== undefined && props.recargas.armas.length > 0 ? <RecargasDoPente {...props.recargas} /> : null
+    const daMochila = props.armasDaMochila !== undefined && props.armasDaMochila.armas.length > 0 ? <ArmasDaMochila {...props.armasDaMochila} /> : null
     return (
       <ListaDeTecnicas
         titulo={tela.de === 'atacar' ? 'Atacar' : tela.de === 'item' ? 'Itens' : 'Habilidades'}
@@ -379,7 +465,14 @@ export function MenuDaVez(props: MenuDaVezProps) {
         forcar={props.doMestre === true}
         medidores={medidores}
         partes={partes}
-        rodape={tela.de === 'atacar' && props.armasDaMochila !== undefined && props.armasDaMochila.armas.length > 0 ? <ArmasDaMochila {...props.armasDaMochila} /> : undefined}
+        rodape={
+          tela.de === 'atacar' && (recargas !== null || daMochila !== null) ? (
+            <>
+              {recargas}
+              {daMochila}
+            </>
+          ) : undefined
+        }
         onVoltar={() => abrir({ tipo: 'menu' }, true)}
         onEscolher={(golpe, teclado) => abrir(golpe.invocacao === true && tela.de === 'habilidade' ? { tipo: 'invocacao', golpe } : { tipo: 'mira', golpe, de: tela.de }, teclado)}
       />

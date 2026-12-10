@@ -32,6 +32,7 @@ import {
   type BatalhaPassarMessage,
   type BatalhaPassivaMessage,
   type BatalhaReagirMessage,
+  type BatalhaRecarregarMessage,
   type BatalhaZerarCargaMessage,
 } from './protocoloDaBatalha'
 
@@ -214,6 +215,12 @@ export interface BatalhaNoHost {
   ajuda(conexao: ConexaoNaBatalha, msg: BatalhaAjudaMessage): RespostaDaBatalha
   /** COMPANION: quem vai com o personagem DELE de verdade (nunca o emprestado). O grupo, o limite e a vida a store confere. */
   companions(conexao: ConexaoNaBatalha, msg: BatalhaCompanionsMessage): RespostaDaBatalha
+  /**
+   * Itens refeitos, E6a: Recarregar / Trocar bala na vez. Só na carta da vez, nesta rodada, que a tela dele
+   * mostra como "sua vez" (a mesma posse do Atacar, `podePedirAcao`); a arma é da mochila dela. A arma, a
+   * bala (aceita e na mochila), o pente e a ação a store confere, e a recusa diz o motivo.
+   */
+  recarregar(conexao: ConexaoNaBatalha, msg: BatalhaRecarregarMessage): RespostaDaBatalha
   /**
    * Fase D do alcance (ALCANCE.md §6): a mira aberta de um jogador. Só em ficha que ele opera, na
    * vez dela (ou com o contra-ataque guardado); a forma e a cor saem do cartão do host
@@ -949,6 +956,22 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
         // Só o dono de verdade escolhe (a ficha emprestada não leva os companions de outro).
         if (!lugar.meusPersonagens.has(msg.donoPersonagemId)) return RECUSA_DA_FICHA
         const motivo = ponte.escolherCompanions(lugar.sceneKey, autorDe(conexao), msg.donoPersonagemId, msg.escolhidos)
+        return motivo === null ? true : { motivo }
+      })
+    },
+
+    recarregar(conexao, msg) {
+      return pedidoUnico(conexao, msg.reqId, () => {
+        const daCena = cenaDa(conexao)
+        if (daCena === null) return RECUSA_FORA_DA_BATALHA
+        const { ponte, lugar, cena } = daCena
+        if (ponte.recarregar === undefined) return RECUSA_GENERICA
+        if (!vezAindaE(cena, msg.vez)) return RECUSA_DA_VEZ
+        // A carta da vez é ficha que ele opera (a dele, a emprestada, o NPC que ele controla), fora do bando e do PJ
+        // encantado por outro: a mesma posse do Atacar na vez. A arma ser dessa carta, a store confere.
+        const daVez = cartaDaVez(cena.turnos)
+        if (daVez === null || daVez.bando !== undefined || !lugar.meusTokens.has(daVez.tokenId) || comandadaPeloMestre(cena.turnos.selos, daVez.tokenId, lugar.meusPersonagens)) return RECUSA_DA_FICHA
+        const motivo = ponte.recarregar(lugar.sceneKey, autorDe(conexao), msg.vez, msg.armaId, msg.balaId)
         return motivo === null ? true : { motivo }
       })
     },

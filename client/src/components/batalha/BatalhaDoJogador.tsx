@@ -23,7 +23,7 @@ import { mudancasDoAlcanceDeQuemAge } from '../../lib/batalha/alcance/doGolpe'
 import type { SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
 import { BotaoDeReacao } from './BotaoDeReacao'
 import { CaixaDeReacao, type BonusDaReacaoNaTela, type ReacaoNaCaixa } from './CaixaDeReacao'
-import { alvoDoSoSeNoRecorte, alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, posicoesDaTela, soSeNoAlvoDaTela, type VidaNaMira } from './dadosDoMenu'
+import { alvoDoSoSeNoRecorte, alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, recargasNoMenu, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, posicoesDaTela, soSeNoAlvoDaTela, type VidaNaMira } from './dadosDoMenu'
 import { EfeitosDaBatalha, type PalcoDosEfeitos } from './EfeitosDaBatalha'
 import { invocacaoDaFicha, motivoNoJogador, pedidoDeInvocacao } from './dadosDaInvocacao'
 import type { EvoluirNaTela } from './ListaDeTecnicas'
@@ -283,7 +283,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const chave = estado.minhaVez && vez !== null ? chaveDaVez(estado.rodada, vez) : null
   const combate = useMemo(() => combateDoJogador(meuCombate, chave), [meuCombate, chave])
   const acoes = naVezDele ? (estado.acoes ?? null) : null
-  const { zerarCarga } = conexao
+  const { zerarCarga, recarregar } = conexao
   // Tipos de habilidade F2: os selos do recorte (a carta extra repete os do token: conta uma vez), na forma que `bonusDaBatalha` lê.
   const selosQueSomam = useMemo(() => selosParaOBonus(estado.cartas), [estado.cartas])
   // LC-3c (g): as criadas que o host mandou no recorte (as dos selos à vista e as que as fichas dele nomeiam).
@@ -684,6 +684,12 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
               onEquiparArma === undefined || !estado.minhaVez
                 ? undefined
                 : { armas: armasDaMochilaNoMenu(personagem), onEquipar: (vagaId, equipar) => equiparArma(cartaQueAge.tokenId, vagaId, equipar) }
+            }
+            // Itens refeitos, E6a: o Recarregar / Trocar bala, só na vez dele (gasta a ação da recarga; o host confere).
+            recargas={
+              recarregar === undefined || !naVezDele || vez === null
+                ? undefined
+                : { armas: recargasNoMenu(personagem, acoes, combate), onRecarregar: (armaId, balaId) => recarregar({ cartaId: vez, rodada: estado.rodada }, armaId, balaId) }
             }
             habilidades={menu.habilidades}
             itens={menu.itens}

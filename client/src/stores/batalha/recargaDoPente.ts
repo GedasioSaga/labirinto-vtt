@@ -1,12 +1,12 @@
 import type { CarriedItem } from '../../types/map'
-import { cabeAcao, gastarAcao } from '../../lib/batalha/acoes'
+import { cabeAcao, gastarAcao, motivoDaAcao, type AcoesDaVez } from '../../lib/batalha/acoes'
 import { combateVazio, type AcaoDaTecnica } from '../../lib/batalha/combate'
 import { acoesDaCarta } from '../../lib/batalha/golpe'
 import { armasDe, type ArmaDaFicha } from '../../lib/batalha/leituraDaFicha'
 import type { BalaNoPente } from '../../lib/itens/modelo'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import { fichaComAMochilaDoBoneco } from '../../lib/batalha/municaoDaFicha'
-import { acaoDaRecarga, mochilaComBalasNoPente, mochilaComTiroDoPente, recargaDoPente, textoDoGastoDaRecarga } from '../../lib/batalha/penteNaBatalha'
+import { acaoDaRecarga, mochilaComBalasNoPente, mochilaComTiroDoPente, motivoDaRecargaPedida, recargaDoPente, textoDoGastoDaRecarga } from '../../lib/batalha/penteNaBatalha'
 import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import type { Reversao } from '../../lib/batalha/registro'
 import type { CartaDaOrdem, GastoDaVez, TurnosDaCena } from '../../lib/batalha/turnos'
@@ -115,15 +115,20 @@ export interface VezDaRecarga {
   regras: RegrasDaBatalha | null
 }
 
-/** A ação `acao` cabe no que sobrou da vez de quem tem a arma (a Livre cabe sempre)? */
-export function cabeNaVez(mesa: MesaDaBatalha, vez: VezDaRecarga, turnos: TurnosDaCena, acao: AcaoDaTecnica): boolean {
+/** O que sobra da vez de quem tem a arma (o gasto da `chaveDoGasto`); `null` = a carta sem ficha. */
+function acoesNaVez(mesa: MesaDaBatalha, vez: VezDaRecarga, turnos: TurnosDaCena): AcoesDaVez | null {
   const { carta, chaveDoGasto, regras } = vez
   const personagemId = carta.personagemId
   const ficha = personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
-  if (ficha === undefined) return false
+  if (ficha === undefined) return null
   const gasto = turnos.gastos[chaveDoGasto]
-  const acoes = acoesDaCarta({ turnos: { ...turnos, gastos: { ...turnos.gastos, [carta.id]: gasto ?? GASTO_ZERO } }, carta, personagem: ficha, sistema: mesa.sistema(), regras })
-  return cabeAcao(acoes, acao)
+  return acoesDaCarta({ turnos: { ...turnos, gastos: { ...turnos.gastos, [carta.id]: gasto ?? GASTO_ZERO } }, carta, personagem: ficha, sistema: mesa.sistema(), regras })
+}
+
+/** A ação `acao` cabe no que sobrou da vez de quem tem a arma (a Livre cabe sempre)? */
+export function cabeNaVez(mesa: MesaDaBatalha, vez: VezDaRecarga, turnos: TurnosDaCena, acao: AcaoDaTecnica): boolean {
+  const acoes = acoesNaVez(mesa, vez, turnos)
+  return acoes !== null && cabeAcao(acoes, acao)
 }
 
 /** A ação `acao` gasta na vez (`chaveDoGasto`): os turnos e a parte do Desfazer. A Livre não gasta nada. */
@@ -144,42 +149,66 @@ export function esperaNaArma(turnos: TurnosDaCena, personagemId: string, armaId:
 /**
  * Recarrega a arma `armaId` agora, se a ação da recarga cabe no que sobrou da vez dela: a bala sai da
  * mochila, o pente enche, a ação é gasta e a espera do "Tempo de recarga" começa. `null` = não coube
- * (ou não havia o que recarregar); `'recusada'` = a mesa não gravou.
+ * (ou não havia o que recarregar); `'recusada'` = a mesa não gravou. `pedida` = a bala que quem age
+ * escolheu no Recarregar / Trocar bala da vez (só ela; outra bala no pente volta à mochila antes).
+ * Ausente = a mesa recarrega sozinha, com a bala de antes se ainda houver.
  */
-function recarregarSeCouber(mesa: MesaDaBatalha, sceneKey: string, vez: VezDaRecarga, turnos: TurnosDaCena, arma: ArmaDaFicha): RecargaNaMesa | null | 'recusada' {
+function recarregarSeCouber(mesa: MesaDaBatalha, sceneKey: string, vez: VezDaRecarga, turnos: TurnosDaCena, arma: ArmaDaFicha, pedida?: string): RecargaNaMesa | null | 'recusada' {
   const { carta, chaveDoGasto } = vez
   const pente = arma.pente
   const personagemId = carta.personagemId
   const ficha = personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
   if (pente === undefined || personagemId === null || ficha === undefined) return null
   const acao = acaoDaRecarga(pente.recarga)
-  const gasto = turnos.gastos[chaveDoGasto]
   if (!cabeNaVez(mesa, vez, turnos, acao)) return null
   const feita: { recarga: ReturnType<typeof recargaDoPente> } = { recarga: null }
   const mudada = mudarMochilaNaMesa(mesa, sceneKey, carta.tokenId, personagemId, (mochila) => {
-    feita.recarga = recargaDoPente(mochila, pente.vagaId, pente.balaId, `vaga_${crypto.randomUUID()}`)
+    feita.recarga = recargaDoPente(mochila, pente.vagaId, pedida ?? pente.balaId, `vaga_${crypto.randomUUID()}`, pedida !== undefined)
     return feita.recarga?.mochila ?? null
   })
   const { recarga } = feita
   if (mudada === 'recusada') return 'recusada'
   if (mudada === null || recarga === null) return null
-  const partes: Reversao[] = [{ tipo: 'mochila', personagemId, antes: mudada.antes, depois: mudada.depois, ...(mudada.tokenId === undefined ? {} : { tokenId: mudada.tokenId }) }]
-  let novos = turnos
-  if (acao !== 'livre') {
-    partes.push({ tipo: 'gasto', cartaId: chaveDoGasto, antes: gasto ?? null })
-    novos = { ...novos, gastos: { ...novos.gastos, [chaveDoGasto]: gastarAcao(gasto ?? GASTO_ZERO, acao) } }
-  }
+  const gasto = gastarNaVez(turnos, chaveDoGasto, acao)
   const rodadas = pente.recarga.rodadas
-  if (rodadas > 0) {
-    const antes = novos.combate?.[personagemId] ?? null
-    const depois = { ...(antes ?? combateVazio()), recargas: { ...(antes?.recargas ?? {}), [arma.id]: rodadas } }
-    partes.push({ tipo: 'combate', personagemId, antes, depois })
-    novos = { ...novos, combate: { ...(novos.combate ?? {}), [personagemId]: depois } }
-  }
-  const espera = rodadas === 0 ? '' : `; pronta em ${rodadas} ${rodadas === 1 ? 'rodada' : 'rodadas'}`
-  const texto = `a mesa recarregou ${arma.nome}: ${recarga.entraram} ${recarga.nome} da mochila para o pente (mochila ${recarga.antes} → ${recarga.depois}; pente ${recarga.entraram} de ${pente.capacidade}; ${textoDoGastoDaRecarga(pente.recarga)}${espera})`
-  return { turnos: novos, partes, texto }
+  const espera = esperaNaArma(gasto.turnos, personagemId, arma.id, rodadas)
+  const partes: Reversao[] = [{ tipo: 'mochila', personagemId, antes: mudada.antes, depois: mudada.depois, ...(mudada.tokenId === undefined ? {} : { tokenId: mudada.tokenId }) }, ...gasto.partes, ...espera.partes]
+  const pronta = rodadas === 0 ? '' : `; pronta em ${rodadas} ${rodadas === 1 ? 'rodada' : 'rodadas'}`
+  const movimento = `${recarga.entraram} ${recarga.nome} da mochila para o pente (mochila ${recarga.antes} → ${recarga.depois}; pente ${recarga.noPente} de ${pente.capacidade}; ${textoDoGastoDaRecarga(pente.recarga)}${pronta})`
+  if (pedida === undefined) return { turnos: espera.turnos, partes, texto: `a mesa recarregou ${arma.nome}: ${movimento}` }
+  // A bala de antes, pelo nome que a mira mostrava (a cópia do pente; sem ela, "bala").
+  const velha = arma.balas.find((bala) => bala.itemId === pente.balaId)?.nome ?? 'bala'
+  const texto = recarga.devolvidas > 0 ? `trocou a bala de ${arma.nome}: ${recarga.devolvidas} ${velha} voltaram à mochila; ${movimento}` : `recarregou ${arma.nome}: ${movimento}`
+  return { turnos: espera.turnos, partes, texto }
 }
+
+/**
+ * RECARREGAR / TROCAR BALA NA VEZ (docs/design/itens-rework/PLANO.md, E6a: "trocar de bala conta como
+ * recarga"; protótipo `fazerRecarga` com `balaQuer`). Quem tem a carta da vez recarrega a arma `armaId`
+ * com a bala `balaId` da mochila dele: a bala de outro tipo no pente volta à mochila, a ação do "Tipo de
+ * recarga" é gasta e a espera do "Tempo de recarga" começa. Quem chama já conferiu que a vez é desta
+ * carta. `{ motivo }` = não recarregou, e por quê; nada mudou.
+ */
+export function recargaPedida(mesa: MesaDaBatalha, sceneKey: string, vez: VezDaRecarga, turnos: TurnosDaCena, armaId: string, balaId: string): RecargaNaMesa | { motivo: string } {
+  const { carta } = vez
+  const personagemId = carta.personagemId
+  const ficha = personagemId === null || carta.bando !== undefined ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
+  if (personagemId === null || ficha === undefined) return { motivo: SEM_MOCHILA_NA_CARTA }
+  const doBoneco = mesa.mochilaDoBoneco?.(sceneKey, carta.tokenId) ?? null
+  const arma = armasDe(fichaComAMochilaDoBoneco(ficha, doBoneco)).find((candidata) => candidata.id === armaId)
+  if (arma === undefined) return { motivo: 'Essa arma não está equipada' }
+  const motivo = motivoDaRecargaPedida(arma, doBoneco ?? ficha.mochila ?? [], balaId, turnos.combate?.[personagemId]?.recargas[arma.id] ?? 0)
+  if (motivo !== null) return { motivo }
+  const acoes = acoesNaVez(mesa, vez, turnos)
+  const semAcao = acoes === null || arma.pente === undefined ? null : motivoDaAcao(acoes, acaoDaRecarga(arma.pente.recarga))
+  if (semAcao !== null) return { motivo: semAcao }
+  const feita = recarregarSeCouber(mesa, sceneKey, vez, turnos, arma, balaId)
+  if (feita === 'recusada') return { motivo: 'Não deu para gravar a mochila' }
+  return feita ?? { motivo: 'Essa ação não vale agora' }
+}
+
+/** A carta do bando, ou sem ficha: não tem mochila de onde recarregar. */
+const SEM_MOCHILA_NA_CARTA = 'Essa ficha não tem mochila'
 
 /**
  * DEPOIS DO TIRO (decisão 3): o pente da arma `armaId` zerou? A mesa recarrega da mochila até onde

@@ -3,7 +3,7 @@ import { quantidadeDe } from '../items'
 import type { BalaNoPente, PenteDaVaga, RecargaDoItem } from '../itens/modelo'
 import { balasParaOPente, ehRecusa, recarregarForaDaBatalha } from '../mochila/armaNaMochila'
 import type { AcaoDaTecnica } from './combate'
-import { lerAcao } from './leituraDaFicha'
+import { lerAcao, motivoDoPente, type ArmaDaFicha } from './leituraDaFicha'
 import { ACERVO_DA_BATALHA } from './municoesDoAcervo'
 
 /**
@@ -71,6 +71,10 @@ export interface RecargaFeita {
   nome: string
   antes: number
   depois: number
+  /** Trocar de bala: quantas da bala de antes voltaram do pente à mochila (0 = mesma bala ou pente vazio). */
+  devolvidas: number
+  /** Quantas o pente tem depois. */
+  noPente: number
 }
 
 /** Quantas balas `balaId` a mochila tem (as vagas dela; as dos pentes não contam). */
@@ -80,18 +84,57 @@ function balasDe(mochila: readonly CarriedItem[], balaId: string): number {
 
 /**
  * Recarrega o pente da arma `armaVagaId` da mochila até onde der (decisão 3), com a bala `preferida`
- * se a mochila ainda a tem, senão a primeira que a arma aceita. `null` = nenhuma bala que sirva, ou o
- * pente já cheio. `novoId` = a vaga nova, se a bala de antes do pente precisar voltar (troca).
+ * se a mochila ainda a tem, senão a primeira que a arma aceita (`soAPreferida`: a escolhida ou nada, o
+ * Recarregar da vez). `null` = nenhuma bala que sirva, ou o pente já cheio. `novoId` = a vaga nova, se
+ * a bala de antes do pente precisar voltar (troca).
  */
-export function recargaDoPente(mochila: readonly CarriedItem[], armaVagaId: string, preferida: string | undefined, novoId: string): RecargaFeita | null {
+export function recargaDoPente(mochila: readonly CarriedItem[], armaVagaId: string, preferida: string | undefined, novoId: string, soAPreferida = false): RecargaFeita | null {
   const opcoes = balasParaOPente(mochila, armaVagaId, ACERVO_DA_BATALHA).filter((vaga) => quantidadeDe(vaga) > 0)
-  const bala = opcoes.find((vaga) => vaga.itemId === preferida) ?? opcoes[0]
+  const bala = opcoes.find((vaga) => vaga.itemId === preferida) ?? (soAPreferida ? undefined : opcoes[0])
   const balaId = bala?.itemId
   if (bala === undefined || balaId === undefined) return null
   const antes = balasDe(mochila, balaId)
   const feita = recarregarForaDaBatalha(mochila, armaVagaId, bala.id, ACERVO_DA_BATALHA, novoId)
   if (ehRecusa(feita) || feita.entraram < 1) return null
-  return { mochila: feita.mochila, entraram: feita.entraram, balaId, nome: bala.nome, antes, depois: balasDe(feita.mochila, balaId) }
+  const noPente = feita.mochila.find((vaga) => vaga.id === armaVagaId)?.pente?.n ?? feita.entraram
+  return { mochila: feita.mochila, entraram: feita.entraram, balaId, nome: bala.nome, antes, depois: balasDe(feita.mochila, balaId), devolvidas: feita.devolvidas, noPente }
+}
+
+/** Uma bala que o Recarregar da vez oferece: o item, o nome e quantas a mochila tem (as pilhas do mesmo item somam). */
+export interface BalaParaRecarregar {
+  balaId: string
+  nome: string
+  quantos: number
+}
+
+/** As balas que a arma `armaVagaId` aceita e a mochila tem, uma por item, na ordem da mochila: as opções do Recarregar / Trocar bala. */
+export function balasParaRecarregar(mochila: readonly CarriedItem[], armaVagaId: string): BalaParaRecarregar[] {
+  const porItem = new Map<string, BalaParaRecarregar>()
+  for (const vaga of balasParaOPente(mochila, armaVagaId, ACERVO_DA_BATALHA)) {
+    const quantos = quantidadeDe(vaga)
+    if (vaga.itemId === undefined || quantos < 1) continue
+    const antes = porItem.get(vaga.itemId)
+    porItem.set(vaga.itemId, { balaId: vaga.itemId, nome: antes?.nome ?? (vaga.nome.trim() || 'Munição'), quantos: (antes?.quantos ?? 0) + quantos })
+  }
+  return [...porItem.values()]
+}
+
+/**
+ * RECARREGAR / TROCAR BALA NA VEZ (E6a: "trocar de bala conta como recarga"; protótipo `fazerRecarga` com
+ * `balaQuer`): por que a arma não recarrega com `balaId` agora, fora a ação da vez (quem chama confere).
+ * `null` = pode. A mochila é a dona da arma; `rodadasDaEspera` = a espera do "Tempo de recarga" dela.
+ */
+export function motivoDaRecargaPedida(arma: Pick<ArmaDaFicha, 'nome' | 'pente'>, mochila: readonly CarriedItem[], balaId: string, rodadasDaEspera: number): string | null {
+  const nome = arma.nome.trim() || 'A arma'
+  const pente = arma.pente
+  if (pente === undefined) return `${nome} não tem pente`
+  if (rodadasDaEspera > 0) return motivoDoPente(arma, rodadasDaEspera)
+  if (!balasParaRecarregar(mochila, pente.vagaId).some((bala) => bala.balaId === balaId)) {
+    const naMochila = mochila.find((vaga) => vaga.itemId === balaId && quantidadeDe(vaga) > 0)
+    return naMochila === undefined ? 'Essa bala acabou na mochila' : `${nome} não aceita ${naMochila.nome.trim() || 'essa munição'}`
+  }
+  if (pente.balaId === balaId && pente.n >= pente.capacidade) return `O pente de ${nome} já está cheio (${pente.n} de ${pente.capacidade})`
+  return null
 }
 
 /** A ação que a recarga gasta, lida do "Tipo de recarga" ("Ação Simples", "Ação Livre"); o texto torto = Simples. */

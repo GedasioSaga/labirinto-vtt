@@ -223,6 +223,14 @@ export interface BatalhaState {
    */
   recebeuNaLuta: (quem: { personagemIds?: readonly string[]; tokenIds?: readonly string[] }, autor: AutorDaAcao, texto: string | null) => void
   /**
+   * RECARREGAR / TROCAR BALA NA VEZ (itens refeitos, E6a: "trocar de bala conta como recarga"): na vez
+   * `vez`, a carta dela recarrega a arma `armaId` com a bala `balaId` da mochila (a de outro tipo no pente
+   * volta à mochila), gastando a ação e a espera da recarga da arma. `null` = recarregou (linha "acao"
+   * com Desfazer); texto = o motivo da recusa (outra vez, bala que a arma não aceita ou que acabou, pente
+   * cheio, recarregando, sem a ação), e nada mudou. Quem pede pela LAN, o host já conferiu a posse.
+   */
+  recarregar: (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, armaId: string, balaId: string) => string | null
+  /**
    * Q4: o mestre liga ou desliga o Perfurante de um golpe que ainda tem alvo
    * esperando (o mestre decide no fim). `perfuracao` (1 a 100) troca também a
    * porcentagem; ausente = fica a do golpe. Porcentagem torta: `false`.

@@ -110,6 +110,12 @@ export interface PonteDaBatalha {
   /** Zera a concentração guardada (carga → 0), a qualquer hora; na mesma vez do Concentrar, devolve a ação que ele gastou (C2). Sem carga: `false`. */
   zerarCarga(sceneKey: string, autor: AutorDaAcao, personagemId: string): boolean
   /**
+   * Itens refeitos, E6a: Recarregar / Trocar bala na vez `vez` (a arma da carta dela, com a bala escolhida da
+   * mochila). O host já conferiu a posse e a vez; a store confere a arma, a bala, o pente e a ação. `null` =
+   * recarregou; texto = o motivo da recusa. Opcional: a ponte sem recarga (dublê de teste antigo) recusa.
+   */
+  recarregar?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, armaId: string, balaId: string): string | null
+  /**
    * Tipos de habilidade F3: Ativar/Desligar a passiva, Aplicar o "a cada
    * turno" ou "Agora não", fora da vez. A store confere a regra
    * (`motivoDaPassiva`); o host já conferiu que a ficha é dele. Opcional: a

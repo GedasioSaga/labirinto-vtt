@@ -218,6 +218,8 @@ function filtroDaVistaDeBaixo(altura: AlturaDoPiso): string {
 const PASSAGE_OPENED_TEXT = 'A passagem que você marcou abriu: já dá para passar.'
 /** O Recarregar da arma equipada na ficha: na batalha a recarga é pela vez (a mesma frase da recusa do host). */
 const RECARGA_NA_BATALHA = 'Na batalha, recarregue pela sua vez.'
+/** O Recarregar / Trocar bala da vez que não saiu daqui (a recusa do host chega pelo aviso da batalha). */
+const RECARGA_NA_VEZ_NAO_SAIU = 'Não saiu: sem conexão com o mestre, ou a vez já passou.'
 /** O Recarregar da ficha cujo boneco não está neste mapa (a mochila não veio). */
 const RECARGA_SEM_A_FICHA = 'A ficha não está neste mapa: recarregue quando ela estiver.'
 const PADRAO_SEM_A_FICHA = 'A ficha não está neste mapa: marque a arma padrão quando ela estiver.'
@@ -2262,6 +2264,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
               escolherArmas: (personagemId, armas) => connection.escolherArmasNaBatalha(personagemId, armas),
               passarVez: (cartaId, rodada) => connection.passarVezNaBatalha(cartaId, rodada),
               zerarCarga: (personagemId) => connection.zerarCargaNaBatalha(personagemId),
+              recarregar: (vez, armaId, balaId) => (connection.recarregarNaBatalha(vez, armaId, balaId) ? null : RECARGA_NA_VEZ_NAO_SAIU),
               passiva: (pedido) => connection.passivaNaBatalha(pedido),
               evoluir: (pedido) => connection.evoluirNaBatalha(pedido),
               invocar: (pedido) => connection.invocarNaBatalha(pedido),

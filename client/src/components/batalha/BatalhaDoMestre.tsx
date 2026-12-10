@@ -42,7 +42,7 @@ import { EfeitosDaBatalha } from './EfeitosDaBatalha'
 import { usePassarVezDoMestre } from './passarVezDoMestre'
 import { recursosDaCarta } from './dadosDaFaixa'
 import { invocacaoDaFicha, pedidoDeInvocacao } from './dadosDaInvocacao'
-import { RECUSA_SEM_MOTIVO, armaPadraoNaBatalha, economiaEmTexto, golpesDeAtaque, golpesDeHabilidade, golpesDeItem } from './dadosDoMenu'
+import { RECUSA_SEM_MOTIVO, armaPadraoNaBatalha, economiaEmTexto, golpesDeAtaque, golpesDeHabilidade, golpesDeItem, recargasNoMenu } from './dadosDoMenu'
 import { InvocacoesPendentes, PainelDoBando, type PendenciaNaTela } from './InvocacoesDoMestre'
 import { FormasPendentes } from './FormasDoMestre'
 import { alvosDaOrdem, alvosDoDarDano, nomeDaFicha, pendenciasDeInvocacaoNaTela, saidasTiradasPelasRacas, soSeNoAlvoDoMestre, vezDoBandoNaTela, type MesaDoMestre } from './mesaDoMestre'
@@ -518,6 +518,8 @@ function MenuDaVezDoNpc({
         motivoDoConcentrar={trava ?? motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id))}
         armas={armas}
         armasDaMochila={armasDaMochila}
+        // Itens refeitos, E6a: o Recarregar / Trocar bala da carta da vez (o NPC, ou o jogador que o mestre conduz).
+        recargas={{ armas: recargasNoMenu(personagem, acoes, combate), onRecarregar: (armaId, balaId) => pedidos.recarregar(vez, armaId, balaId) }}
         habilidades={habilidades}
         itens={itens}
         contras={guardados.length === 0 ? undefined : guardados.map((contra) => contraParaOMenu(contra, nomeDaFicha(mesa, contra.atacanteTokenId)))}
