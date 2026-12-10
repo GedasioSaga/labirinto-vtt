@@ -72,6 +72,7 @@ import {
   parseBatalhaPassar,
   parseBatalhaPassiva,
   parseBatalhaReagir,
+  parseBatalhaRecarregar,
   parseBatalhaZerarCarga,
   type BatalhaAcaoPlayerMessage,
   type BatalhaHostMessage,
@@ -3961,6 +3962,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseMedidaCompartilhar(value)
     case 'batalha.passar':
       return parseBatalhaPassar(value)
+    case 'batalha.recarregar':
+      return parseBatalhaRecarregar(value)
     case 'batalha.desfazer':
       return parseBatalhaDesfazer(value)
     case 'batalha.agir':
