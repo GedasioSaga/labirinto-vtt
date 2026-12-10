@@ -272,7 +272,9 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
       emitir({ tipo: 'tocando', instancia: voz.instancia, loop: voz.loop, duracaoS, deslocamentoS, inicioEmMs: deps.agora() })
       return
     }
-    if (estado !== ESTADO_DO_YOUTUBE.terminou) return
+    // ENDED antes do TOCANDO é do vídeo que acabou antes nesta vaga: o player o solta logo depois do
+    // loadVideoById (medido: -1, 0, -1, 3, 1). Tratado como fim, calava o clique seguinte sem aviso.
+    if (estado !== ESTADO_DO_YOUTUBE.terminou || voz.estado !== 'tocando') return
     if (!voz.loop) {
       encerrar(voz, 'fim')
       return

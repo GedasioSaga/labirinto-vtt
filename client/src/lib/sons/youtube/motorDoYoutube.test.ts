@@ -177,6 +177,28 @@ describe('motor do YouTube (API falsa)', () => {
     expect(player.loadVideoById).toHaveBeenLastCalledWith({ videoId: VENTO, startSeconds: 0 })
   })
 
+  // Medido no player de verdade (09/12/2026, Chromium): depois de um vídeo acabar, o loadVideoById seguinte
+  // na mesma vaga solta -1, 0, -1, 3, -1, 3, 1. O 0 é do vídeo que acabou; tratado como fim, o clique seguinte
+  // a qualquer som que tocou até o fim calava sem aviso ("às vezes eu aperto e não vai").
+  it.each([
+    ['o mesmo som de novo', 'grito', BARDO],
+    ['outro som', 'vento', VENTO],
+  ] as const)('o ENDED do vídeo anterior, antes do TOCANDO, não encerra %s', (_caso, instancia, videoId) => {
+    const m = montar()
+    m.motor.tocar('grito', yt(BARDO), CURTO)
+    const [player] = m.api.players
+    if (player === undefined) throw new Error('o player não abriu')
+    player.eventos.onReady()
+    player.eventos.onStateChange(1)
+    player.eventos.onStateChange(0)
+    m.eventos.length = 0
+    player.pauseVideo.mockClear()
+    m.motor.tocar(instancia, yt(videoId), CURTO)
+    for (const estado of [-1, 0, -1, 3, -1, 3, 1]) player.eventos.onStateChange(estado)
+    expect(m.eventos).toEqual([{ tipo: 'tocando', instancia, loop: false, duracaoS: 200, deslocamentoS: 0, inicioEmMs: 5000 }])
+    expect(player.pauseVideo).not.toHaveBeenCalled()
+  })
+
   it.each([
     [150, 'youtube-bloqueado'],
     [101, 'youtube-bloqueado'],
