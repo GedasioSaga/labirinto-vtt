@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { latestActionNotice } from './moveNotice'
 import { textoDaRecusaDaPesca } from './estadoDaPesca'
@@ -6,161 +6,110 @@ import { textoDaRecusaDoTiro } from './estadoDoTiro'
 import { textoDaRecusaDoFogo } from './estadoDoFogo'
 import { textoDaRecusaDaBolha } from './estadoDaBolha'
 import { textoDaRecusaDaAlavanca } from './estadoDaAlavanca'
-import { chamadoDaBatalha } from './chamadoDaBatalha'
 import { themeCss } from '../theme'
-import { chatOf, contaLembrada, createPlayerConnection, esquecerContaLembrada, PUZZLE_RECUSA_AVISO_MS } from './playerConnection'
+import { chatOf, contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
 import { rotuloDoNavegador } from './rotuloDoAparelho'
 import { instalarSonsDoJogador } from './sonsDoJogador'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { pedeGzip } from '../net/pacoteComprimido'
-import { carregarPacoteDaPagina } from '../lib/pacoteDeAnimacoes'
-import type { PlayerConnection, PlayerState } from './playerConnection'
+import type { PlayerConnection } from './playerConnection'
 import { travelNoticeText } from './travelNoticeText'
 import { OWN_TOKEN_CSS, PlayerView } from './PlayerView'
-import { PlayerPanel, loadPlayerSettings, savePlayerSettings } from './PlayerPanel'
+import { PlayerPanel } from './PlayerPanel'
 import { PlayerPinCard } from './PlayerPinCard'
 import { PlayerItemCard } from './PlayerItemCard'
-import { acharItemNoMapa, fichaAlcancaItem } from '../lib/itemNoMapa'
 import { PlayerPinChooser } from './PlayerPinChooser'
 import { ARRIVAL_CARD_TITLE, PlayerNoteCard } from './PlayerNoteCard'
 import { formatNoteTime } from './PlayerNotebook'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { PlayerPeek } from './PlayerPeek'
 import { PlayerFerrolho } from './PlayerFerrolho'
-import { acaoDeFerrolho } from '../lib/ferrolho'
 import { PlayerTokenCard } from './PlayerTokenCard'
 import { PlayerInventory } from './PlayerInventory'
-import { BotaoLerPapel, botaoDosDocumentos, GavetaDeDocumentos, LeituraDoDocumento } from './PlayerDocumentos'
+import { BotaoLerPapel, GavetaDeDocumentos, LeituraDoDocumento } from './PlayerDocumentos'
 import { AquecimentoDoPapel } from '../documentos/Papel'
-import { documentosDoJogador, nomeDoItemQueCarrega, quantosNovos, type RetanguloNaTela } from './documentosDoJogador'
-import { voarParaDocumentos } from './movimentoDosDocumentos'
 import { textoDaRecusaDoDocumento } from '../net/protocoloDoDocumento'
-import { PlayerFicha, type InventarioDoJogador } from './PlayerFicha'
+import { PlayerFicha } from './PlayerFicha'
 import { escolherImagemNoAparelho } from './imagemDoAparelho'
-import { inventoryCharacters, rememberItemTexts, stableSlotOrder, type ItemTexts } from './inventario'
-import { isEditableTarget } from '../lib/keymap'
 import { actedOnTitle, giveChoiceFor, tokenActionNoticeText, tokenActionReply } from './tokenCard'
 import { PlayerClueCard } from './PlayerClues'
 import { mapSharedNoticeText } from './PlayerMapShare'
 import { PlayerRouteShare, PlayerSharedRouteNotice } from './PlayerRouteShare'
-import { coverBounds } from './playerCamera'
 import { PlayerZoomControls } from './PlayerZoomControls'
 import { PlayerScreenAwake } from './PlayerScreenAwake'
-import { useScreenWakeLock } from './screenWakeLock'
 import { PlayerWhereAmI } from './PlayerWhereAmI'
-import { whereAmI } from './whereAmI'
 import { PlayerEscada } from './PlayerEscada'
 import { PlayerVeiculo } from './PlayerVeiculo'
-import { NO_ZOOM_STEP, type ZoomDirection, type ZoomLimits, type ZoomStepRequest } from './playerZoom'
 import { PlayerAlarmBanner } from './PlayerAlarmBanner'
 import { PlayerDoorNotice, doorRequestText } from './PlayerDoorNotice'
 import { PlayerCallButton } from './PlayerCallButton'
-import { ReconnectingOverlay } from './ReconnectingOverlay'
 import { PointActionMenu } from './PointActionMenu'
 import { MenuDaFichaDoJogador } from './MenuDaFichaDoJogador'
-import { auraQueOJogadorLiga } from '../lib/auras'
 import { isPointInsideMap, pointNoticeText } from '../lib/pointActions'
 import { PlayerSecretCheckCard, SECRET_CHECK_NOTICE_TEXT } from './PlayerSecretCheckCard'
 import { PlayerNoiseCue } from './PlayerNoiseCue'
 import { PeekDoorButton } from './PeekDoorButton'
 import { FechaduraDoJogador } from './fechadura/FechaduraDoJogador'
 import { EmpurrarEstatua } from './puzzle/EmpurrarEstatua'
-import { escapeDisarmsMeasure } from './playerMeasure'
-import { gravarCompartilharComMestre, lerCompartilharComMestre } from './compartilharComMestre'
-import type { FerramentaDeMedida, MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { blocosQueEleAndou } from '../lib/batalha/caminhoAndado'
-import type { PlayerCharacter, PlayerViewSettings } from './PlayerPanel'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { ControleDeSom } from '../components/ControleDeSom'
 import { TransicaoOverlay } from '../transicoes/TransicaoOverlay'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
 import { CutsceneDeVideoOverlay } from '../transicoes/CutsceneDeVideoOverlay'
-import { aquecerAbertura, aquecerMotorDasCutscenes, aquecerTransicao, aquecerTransicoesDoMapa } from '../transicoes/aquecimento'
-import { parseTransicao } from '../transicoes/catalogo'
 import { FaixaDoJogador } from '../components/batalha/FaixaDoJogador'
 import { EscolhaDosCompanions } from '../components/caracteristicas/EscolhaDosCompanions'
-import { useLugarDaFaixa } from './lugarDaFaixa'
 import { BatalhaDoJogador } from '../components/batalha/BatalhaDoJogador'
-import { BatalhaDoJogadorDBT, type EnvioDaBatalhaDBT, type RespostaDoEnvioDBT } from '../components/dbt/batalha/BatalhaDoJogadorDBT'
-import type { TecnicaNoMenu } from '../components/dbt/batalha/MenuDeAcoesDBT'
+import { BatalhaDoJogadorDBT } from '../components/dbt/batalha/BatalhaDoJogadorDBT'
 import { FaixaDoJogadorDBT } from '../components/dbt/batalha/FaixaDoJogadorDBT'
 import { EfeitosDoJogadorDBT } from '../components/dbt/batalha/EfeitosDBT'
-import { MOTOR_DRAGON_BALL, motorDoSistema } from '../lib/motores'
-import { lerFichaParaBatalha, type FichaLida } from '../lib/dbt/batalha/leitura'
 import { tremer } from '../components/batalha/EfeitosDaBatalha'
-import type { ConsultaDaFichaNaTela } from './PlayerView'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
-import { campoDoJogador } from '../lib/batalha/marcasNoCampo'
-import { formasDoRecorte, fotosComAFormaVisivel, fotosDaFormaDBT, fotosDaFormaDoJogador, selosNasFichasDoJogador, useFotosEstaveis, useSelosEstaveis } from '../components/batalha/marcasNoMapa'
-import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
 import { DancaOverlay } from '../minigames/danca/tela/DancaOverlay'
-import { fontesDaSala } from '../minigames/danca/tela/musicaImportada'
 import { PescaOverlay } from '../minigames/pesca/tela/PescaOverlay'
 import { JogoDeMesaNaTela, textoDaRecusaDaMesa } from './JogoDeMesaNaTela'
-import { aquecerJogoDoFogo } from '../minigames/fogo/aquecer'
 import { FogoOverlay } from '../minigames/fogo/tela/FogoOverlay'
-import { aquecerJogoDaBolha } from '../minigames/bolha/aquecer'
 import { BolhaOverlay } from '../minigames/bolha/tela/BolhaOverlay'
 import { AlavancaOverlay } from '../minigames/alavanca/tela/AlavancaOverlay'
 import { TiroOverlay } from '../minigames/tiro/tela/TiroOverlay'
 import { JogoDeAbrirOverlay } from '../minigames/abrir/tela/JogoDeAbrirOverlay'
 import { textoDaRecusaDoObjeto } from '../net/protocoloDoObjeto'
-import { textoDaRecusaDoPuzzle, type PuzzleFechadoMotivo } from '../net/protocoloDoPuzzle'
-import type { AcaoNoPuzzle } from '../puzzles/tipos'
-import { nomeNoPuzzle, textoDoFechado } from './puzzle/naRede'
+import { textoDaRecusaDoPuzzle } from '../net/protocoloDoPuzzle'
 import { PorCimaDoPuzzle, PuzzleNaRede } from './puzzle/PuzzleNaRede'
-import type { PvNaTela } from './puzzle/tipos'
-import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { CenarioOverlay } from '../cenario/CenarioOverlay'
-import { deveTocarCenario, marcarCenarioVisto } from '../cenario/jaVisto'
 import { revelacaoDoPino } from '../cenario/revelacao/doPino'
-import { atenderReleitura, cenarioQueAbreAoChegar, chaveDaRevelacao, revelacaoAoChegar, revelacaoDoLerAgora, useRelerCenario, type RevelacaoAberta, type RevelacaoNaTela } from './cenarioNaTela'
+import { chaveDaRevelacao } from './cenarioNaTela'
 import { isPlayerSafePinImage } from '../lib/pins'
 import { PERIODO_PADRAO } from '../lib/periodo'
 import { RolagensDoCanto } from './RolagensDoCanto'
 import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
-import { selectedTokenColor } from '../lib/tokenColor'
-import { alcancaPino } from '../regras/alcance'
 import { buildTokenPhotoData } from '../lib/tokenPhoto'
-import { carriedItemsOf, giveTargets } from '../lib/items'
-import { fichasComAMochilaDasLigacoes } from '../lib/batalha/municaoDaFicha'
-import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
-import { moedasDe, ownTradeToken, purseToward } from '../lib/troca'
 import { PlayerTradeCard } from './PlayerTradeCard'
 import { AvisoDoItem } from './AvisoDoItem'
 import { compraNoticeText } from './compraNotice'
 import { HIDE_NOTICE_TEXT } from './hideNotice'
 import { leverNoticeText } from './leverNotice'
 import { hazardNoticeText } from '../lib/hazards'
-import { readContract } from '../lib/tokenLoan'
-import { passagemABordo, passagemCongelada, pinTravelChoices } from '../lib/pinTravelers'
-import { avisoDeCongelado } from './congeladoNotice'
 import { letterTitle } from '../lib/correio'
-import { chatFacesByName, type ChatChannel } from '../lib/chat'
-import { findKnownPath } from '../lib/knownPath'
-import { alcancePeloObjeto, mapaParaAndarDoJogador } from '../lib/obstaculosDeObjeto'
-import { mapaParaPlanejar } from './objetosLembrados'
-import { pisoDe } from '../lib/pisos'
-import { criarPreparoDoCaminho, type PreparoDoCaminho } from '../lib/preparoDoCaminho'
-import type { Token } from '../types/map'
-import { criarEspelhoDaCamera } from './espelhoDaCamera'
-import { loadPlaceNames, savePlaceName, withPlaceName } from './playerPlaces'
 import { PersonalNoteDraft } from './PlayerPersonalNotes'
-import { addPersonalNote, newPersonalNoteId, notesOnMap, removePersonalNote, type PersonalNote } from './personalNotes'
-import type { FocusPointRequest } from './PlayerView'
+import { addPersonalNote, newPersonalNoteId } from './personalNotes'
 import { floorShown, PlayerFloorTabs } from './PlayerFloorTabs'
-import type { RegionPoint } from '../types/map'
 import { textoDoFimDaEspera } from '../lib/encontroMarcado'
-import { usePilhaDoPe } from './pilhaDoPe'
-import { type SessionProps, type FocusRequest, NO_FOCUS, type PointMenuState, type Notice, type ScreenAction } from './pagina/tipos'
-import { localStorageOrNull, REASON_TEXT, type LastJoin, readLastJoin, resumeStorageOrNull, JOIN_NOTICE, hasResumeFor, rememberLastJoin, socketUrl, observeSocket, welcomeName, forgetResume } from './pagina/memoriaDaEntrada'
-import { PEDIDO_DBT_NAO_SAIU, useRecusaDaBatalhaDBT } from './pagina/recusaDaBatalhaDBT'
-import { NO_PERSONAL_NOTES, HANDSHAKE_DEADLINE_MS, NO_TOKENS, filtroDaVistaDeBaixo, SEM_FICHAS_DE_CIMA, NO_TRAVELERS, NO_NOTES, cartaoTemOQueFazer, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, RECARGA_NA_VEZ_NAO_SAIU, NO_PINS, NO_PLACES, NO_CLUES, NO_DICE_ROLLS, SEM_ATRIBUTOS, NO_STAIRS, withGive, RECARGA_SEM_A_FICHA, RECARGA_NA_BATALHA, PADRAO_SEM_A_FICHA, PASSAGE_OPENED_TEXT } from './pagina/constantes'
+import type { SessionProps, Notice, ScreenAction } from './pagina/tipos'
+import { REASON_TEXT, type LastJoin, readLastJoin, resumeStorageOrNull, JOIN_NOTICE, hasResumeFor, rememberLastJoin, socketUrl, observeSocket, welcomeName, forgetResume } from './pagina/memoriaDaEntrada'
+import { HANDSHAKE_DEADLINE_MS, NO_TOKENS, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, RECARGA_NA_VEZ_NAO_SAIU, NO_PINS, NO_PLACES, NO_CLUES, NO_DICE_ROLLS, SEM_ATRIBUTOS, NO_STAIRS, withGive, RECARGA_SEM_A_FICHA, RECARGA_NA_BATALHA, PADRAO_SEM_A_FICHA, PASSAGE_OPENED_TEXT } from './pagina/constantes'
 import { AwayScreen, WaitingScreen, NO_SEAT_OPTIONS, Screen, JoinForm } from './pagina/telasDeEntrada'
 import { type ConviteNaUrl, conviteDoFragmento, type Convite, CONVITE_VENCEU, apagarConviteDaUrl, CONVITE_SEM_RESPOSTA, conviteSemResposta, CONVITE_SEM_CONEXAO, EntrandoComo, EntradaPeloConvite } from './pagina/convite'
+import { usarEstadoEFerramentas } from './pagina/usarEstadoEFerramentas'
+import { usarMenusNotasECaminho } from './pagina/usarMenusNotasECaminho'
+import { usarFichasEInventario } from './pagina/usarFichasEInventario'
+import { usarPinoAbertoEPuzzle } from './pagina/usarPinoAbertoEPuzzle'
+import { usarDocumentos } from './pagina/usarDocumentos'
+import { usarRevelacaoECartoes } from './pagina/usarRevelacaoECartoes'
+import { usarMedidaEConversa } from './pagina/usarMedidaEConversa'
 import './player.css'
 export { welcomeName } from './pagina/memoriaDaEntrada'
 
@@ -175,1008 +124,55 @@ themeStyle.textContent = themeCss()
 document.head.prepend(themeStyle)
 
 // Exportada só para o teste montar a sessão sem o formulário de entrada.
-export function Session({ connection, code, typedName, hostName, onLeave, onQuit, onSignOut, storage, onAcaoNoOlhar, ajustesDaDanca, ajustesDaPesca, ajustesDoTiro }: SessionProps) {
-  const state: PlayerState = useSyncExternalStore(connection.subscribe, connection.getState)
-  // PILHA DO PÉ: avisos e a doca do caminho, embaixo no meio, sem um cobrir o botão de outro.
-  usePilhaDoPe()
-  // BATALHA F3 (fatia T): a imagem da forma e os selos nas fichas do mapa; o mesmo objeto enquanto nada muda.
-  const resolverDaMesa = useImagemDaMesa()
-  const batalhaEstado = state.batalhaEstado
-  // MUDAR FICHA: fora da batalha, a imagem de forma que o recorte pendurou em cada token (`Token.fotoDaForma`); a da batalha vence.
-  const tokensDoRecorte = state.map?.tokens
-  // Dragon Ball (análise 18/11/2026, 2.3): a forma ativa com imagem vem na carta da vista (`fotoDaForma`).
-  const cartasDBT = state.batalhaDBTEstado?.cartas
-  const fotoDaForma = useFotosEstaveis(
-    useMemo(() => {
-      const daBatalha =
-        fotosDaFormaDoJogador(batalhaEstado, resolverDaMesa) ??
-        (cartasDBT === undefined ? null : fotosDaFormaDBT(cartasDBT.map((carta) => ({ tokenId: carta.tokenId, imagem: carta.fotoDaForma })), resolverDaMesa))
-      return fotosComAFormaVisivel(daBatalha, formasDoRecorte(tokensDoRecorte), resolverDaMesa)
-    }, [batalhaEstado, cartasDBT, tokensDoRecorte, resolverDaMesa]),
-  )
-  const selosNasFichas = useSelosEstaveis(useMemo(() => selosNasFichasDoJogador(batalhaEstado), [batalhaEstado]))
-  // CAMPO DE BATALHA (19/11): o lado, o anel de quem age ou espera e o alvo de cada ficha que ele vê.
-  const campoDaBatalha = useMemo(() => campoDoJogador(batalhaEstado), [batalhaEstado])
-  // Até onde a ficha dele anda na vez dele: só na hora de andar (sem golpe esperando nem contra-ataque segurando a vez).
-  const alcanceDaVez = useMemo(() => {
-    const blocos = batalhaEstado?.acoes?.blocos
-    if (blocos === undefined || blocos.limite === null || batalhaEstado?.esperaContra !== undefined || campoDaBatalha.fios.length > 0) return null
-    const tokenId = vezTokenIdDoJogador(batalhaEstado)
-    return tokenId === null ? null : { tokenId, sobra: blocos.limite - blocos.andados }
-  }, [batalhaEstado, campoDaBatalha])
-  // DANÇA (SONS F5d): a música importada vem da sala por `/sons/<id>`, com a chave desta conexão (lida a cada pedido).
-  const musicaDaSala = useMemo(() => fontesDaSala(() => connection.chaveDaMidia()), [connection])
-  // PACOTE DE ANIMAÇÕES do mestre (transição, porta, cenário), ao entrar na
-  // mesa: pelo servidor da sala no navegador, pelo Rust na janela da Visão de
-  // jogador. Uma vez por página; sem pacote, 404 e silêncio.
-  useEffect(() => {
-    void carregarPacoteDaPagina()
-    // CUTSCENES CARREGADAS ANTES DE TOCAR: o motor delas começa a baixar já ao entrar na mesa
-    // (quem recebia a ordem 1 s depois de entrar passava a cena inteira na tela preta).
-    aquecerMotorDasCutscenes()
-  }, [])
-  // E o código das transições que os pinos e as escadas deste mapa usam, em vez de na hora da
-  // travessia (cada transição uma vez por página).
-  const mapaDasTransicoes = state.map
-  useEffect(() => {
-    aquecerTransicoesDoMapa(mapaDasTransicoes)
-  }, [mapaDasTransicoes])
-  // AQUECER PELA INTENÇÃO: a abertura que o mestre marcou é pré-compilada aqui antes de ele confirmar.
-  const aberturaParaAquecer = state.aberturaParaAquecer
-  useEffect(() => {
-    if (aberturaParaAquecer !== undefined) aquecerAbertura(aberturaParaAquecer)
-  }, [aberturaParaAquecer])
-  const armazenamento = useMemo(() => storage ?? localStorageOrNull(), [storage])
-  const [settings, setSettings] = useState<PlayerViewSettings>(() => loadPlayerSettings(armazenamento))
-  const [focus, setFocus] = useState<FocusRequest>(NO_FOCUS)
-  /** LUGARES: os nomes que o jogador deu, por lugar. Só nesta tela (nunca vão ao mestre). */
-  const [placeNames, setPlaceNames] = useState<Record<string, string>>({})
-  const playerId = state.playerId
-  useEffect(() => {
-    // Por jogador: o id de lugar é um contador do host, e outra sala recomeçaria do "l1".
-    setPlaceNames(playerId === undefined ? {} : loadPlaceNames(armazenamento, playerId))
-  }, [playerId, armazenamento])
-  const renamePlace = useCallback(
-    (placeId: string, name: string) => {
-      if (playerId === undefined) return
-      // O estado manda na tela; o armazenamento é só persistência. Reler dele
-      // perderia o nome quando ele está cheio ou bloqueado.
-      setPlaceNames((names) => withPlaceName(names, placeId, name))
-      savePlaceName(armazenamento, playerId, placeId, name)
-    },
-    [playerId, armazenamento],
-  )
-  const [signalArmed, setSignalArmed] = useState(false)
-  /** "Marcar destino" ligado: o próximo toque no mapa põe a marca "vamos para cá". */
-  const [destinationArmed, setDestinationArmed] = useState(false)
-  /** Régua do jogador ligada. Só o liga/desliga mora aqui; a medida em si é do PlayerView (local ao gesto). */
-  const [measureArmed, setMeasureArmed] = useState(false)
-  /** MODO BATALHA (B6): a peça de medir em batalha. Fora da batalha o PlayerView usa só a régua. */
-  const [ferramenta, setFerramenta] = useState<FerramentaDeMedida>('regua')
-  /** COMPARTILHAR COM O MESTRE (B6): o interruptor, lembrado no aparelho (padrão ligado). */
-  const [compartilhar, setCompartilhar] = useState(lerCompartilharComMestre)
-  /** A medida de agora, para o interruptor religado mandá-la na hora, sem esperar o próximo gesto. */
-  const medidaAtual = useRef<MedidaCompartilhada | null>(null)
-  /** A medida solta na tela (px de mundo), para o "Mostrar a…"; `null` = nenhuma. Quem avisa é o PlayerView. */
-  const [measuredRoute, setMeasuredRoute] = useState<RegionPoint[] | null>(null)
-  /** Laser do jogador ligado. O rastro em si é do PlayerView (local ao gesto) e do socket. */
-  const [laserArmed, setLaserArmed] = useState(false)
-  /**
-   * BATALHA F2 (S4): a consulta da posição da ficha na tela, que o mapa
-   * entrega. Num ref: é uma função, e no estado viraria atualizador.
-   */
-  const consultaDaFicha = useRef<ConsultaDaFichaNaTela | null>(null)
-  const consultaEstavel = useCallback((tokenId: string) => consultaDaFicha.current?.(tokenId) ?? null, [])
-  /** BATALHA F2 (S4): a mira do menu da vez aberta: tocar numa ficha a escolhe como alvo. */
-  const [mirandoNaBatalha, setMirandoNaBatalha] = useState(false)
-  const [alvoDoMapa, setAlvoDoMapa] = useState<{ tokenId: string; seq: number } | null>(null)
-  const escolherNoMapa = useCallback((tokenId: string) => setAlvoDoMapa((antes) => ({ tokenId, seq: (antes?.seq ?? 0) + 1 })), [])
-  /**
-   * BATALHA DBT: os pedidos do jogador pela conexão. Saiu = sem resposta (a do
-   * host chega depois, por `recusaDaBatalhaDBT`); não saiu = recusa na hora.
-   * A vez vai pela própria vista da conexão.
-   */
-  const enviarNaBatalhaDBT = useMemo<EnvioDaBatalhaDBT>(() => {
-    const saiu = (enviado: boolean): RespostaDoEnvioDBT => (enviado ? undefined : { ok: false, motivo: PEDIDO_DBT_NAO_SAIU })
-    return {
-      declarar: ({ combatenteId, transformacaoId }) => saiu(connection.declararNaBatalhaDBT(combatenteId, transformacaoId)),
-      agir: ({ combatenteId, opcao, alvos, extras }) => saiu(connection.agirNaBatalhaDBT(combatenteId, opcao, alvos, extras)),
-      responder: ({ pendenciaId, combatenteId, opcao, aposta, atributo }) =>
-        saiu(connection.responderNaBatalhaDBT(pendenciaId, combatenteId, opcao, { ...(aposta === undefined ? {} : { aposta }), ...(atributo === undefined ? {} : { atributo }) })),
-      passar: ({ combatenteId }) => saiu(connection.passarVezNaBatalhaDBT(combatenteId)),
-      desfazer: (linhaId) => saiu(connection.desfazerNaBatalhaDBT(linhaId)),
-    }
-  }, [connection])
-  const recusaDaBatalhaDBT = useRecusaDaBatalhaDBT(state.batalhaDBTRecusa, state.batalhaDBTEstado)
-  /**
-   * BATALHA DBT: o recorte DBT só vale numa mesa do motor Dragon Ball e sem
-   * batalha One Piece na tela. As peças DBT (menu, faixa, efeitos, Judge) leem
-   * só este: as do One Piece e as DBT nunca montam juntas.
-   */
-  const vistaDBT = state.batalhaEstado === undefined && motorDoSistema(state.sistemaDeRpg) === MOTOR_DRAGON_BALL ? state.batalhaDBTEstado : undefined
-  // PAINEL DO JOGADOR (19/11/2026): a faixa da ordem One Piece no vão entre a barra e o canto, ou na linha própria.
-  // A do Dragon Ball é outro componente (com o quadro da rodada) e segue no lugar de sempre.
-  useLugarDaFaixa(state.batalhaEstado !== undefined)
-  const personagensDoJogador = state.personagens?.personagens
-  const sistemaDoJogador = state.sistemaDeRpg ?? null
-  /**
-   * BATALHA DBT: Básica e Acumulação de uma técnica da ficha dele, para o menu
-   * anunciar básicos e a Carga por Ki. Cada ficha é lida uma vez por lista de personagens.
-   */
-  const tecnicaDoPersonagemDBT = useMemo(() => {
-    const lidas = new Map<string, FichaLida | null>()
-    return (personagemId: string, tecnicaId: string): TecnicaNoMenu | null => {
-      let lida = lidas.get(personagemId)
-      if (lida === undefined) {
-        const personagem = personagensDoJogador?.find((candidato) => candidato.id === personagemId)
-        lida = personagem === undefined ? null : lerFichaParaBatalha(personagem, sistemaDoJogador)
-        lidas.set(personagemId, lida)
-      }
-      // Ficha sem `dbt` (lida null) ou técnica que saiu da ficha: o menu fica sem os extras.
-      const tecnica = lida === null ? undefined : lida.tecnicas.find((candidata) => candidata.id === tecnicaId)
-      return tecnica === undefined ? null : { basica: tecnica.basica, acumulacao: tecnica.acumulacao }
-    }
-  }, [personagensDoJogador, sistemaDoJogador])
-  /** BATALHA F2 (S8): o invólucro do mapa, que treme 220 ms no golpe que acerta. */
-  const mapaQueTreme = useRef<HTMLDivElement>(null)
-  /** Pino aberto no cartão; `null` = cartão fechado. */
-  const [openPinId, setOpenPinId] = useState<string | null>(null)
-  /**
-   * PUZZLE: a ficha que este "Examinar" mandou entrar. O host marca o que ela
-   * põe com o nome dela, e a tela compara com o `por`. Depois do F5 o host
-   * reabre a tela sem dizer qual: vale a mesma conta da entrada (`fichaDoPuzzle`).
-   */
-  const [entrouNoPuzzle, setEntrouNoPuzzle] = useState<{ desafioId: string; tokenId: string } | null>(null)
-  /** PUZZLE: o mestre fechou a tela (mudou ou tirou o puzzle); o aviso some sozinho. */
-  const [puzzleFechado, setPuzzleFechado] = useState<{ id: number; texto: string } | null>(null)
-  /** ITEM NO MAPA: a imagem de item no chão aberta no cartão do item; `null` = nenhuma. */
-  const [openItemNoChaoId, setOpenItemNoChaoId] = useState<string | null>(null)
-  /** ANIMAÇÃO DO CENÁRIO tocando agora (por cima do cartão do pino "!"); `null` = nenhuma. */
-  const [revelacao, setRevelacao] = useState<RevelacaoNaTela | null>(null)
-  /** DOIS PINOS NO MESMO PONTO: os pinos da escolha "Aqui há N coisas"; `null` = fechada. */
-  const [pinChoiceIds, setPinChoiceIds] = useState<string[] | null>(null)
-  /** Pista do Caderno aberta no cartão (MINHAS PISTAS); `null` = fechado. */
-  const [openClueId, setOpenClueId] = useState<string | null>(null)
+export function Session(props: SessionProps) {
+  const { connection, code, typedName, hostName, onLeave, onQuit, onSignOut, onAcaoNoOlhar, ajustesDaDanca, ajustesDaPesca, ajustesDoTiro } = props
+  const estadoEFerramentas = usarEstadoEFerramentas({ ...props })
+  const {
+    state, vistaDBT, measureArmed, laserArmed, destinationArmed, setMeasureArmed, setLaserArmed, setDestinationArmed, focus, sistemaDoJogador,
+    setOpenPinId, puzzleFechado, revelacao, setOpenClueId, compartilhar, mapaQueTreme, settings, campoDaBatalha, alcanceDaVez, fotoDaForma,
+    selosNasFichas, signalArmed, setSignalArmed, ferramenta, consultaDaFicha, mirandoNaBatalha, escolherNoMapa, consultaEstavel, alvoDoMapa,
+    setMirandoNaBatalha, enviarNaBatalhaDBT, recusaDaBatalhaDBT, tecnicaDoPersonagemDBT, placeNames, renamePlace, setFerramenta, measuredRoute,
+    musicaDaSala,
+  } = estadoEFerramentas
   /** BILHETE NO LUGAR: bilhete aberto no cartão; `null` = fechado. */
   const [openMarkId, setOpenMarkId] = useState<string | null>(null)
-  /** Menu do toque longo (ações no ponto e "Andar até aqui"); `null` = fechado. */
-  const [pointMenu, setPointMenu] = useState<PointMenuState | null>(null)
-  const closePointMenu = useCallback(() => setPointMenu(null), [])
-  /** AURA DA FICHA: o menu do botão direito (ou do toque longo) na própria ficha, em px da janela; `null` = fechado. */
-  const [menuDaFicha, setMenuDaFicha] = useState<{ tokenId: string; screenX: number; screenY: number; sceneEpoch: number } | null>(null)
-  const fecharMenuDaFicha = useCallback(() => setMenuDaFicha(null), [])
-  /** CLICAR PARA ANDAR: o toque de agora começou com o menu do toque longo aberto (ele só fecha o menu). */
-  const cliqueFechouMenu = useRef(false)
-  /** A última ficha dele que ele arrastou: é ela que anda no clique (o NPC emprestado, se foi ele). */
-  const ultimaFichaArrastada = useRef<string | null>(null)
-  /**
-   * MINHAS NOTAS de todas as cenas: a lista que o host guarda para ELE
-   * (`mynotes.book`) e devolve em qualquer cena, ao recarregar e na sessão
-   * seguinte. Nenhum colega a recebe.
-   */
-  const personalNotes = state.myNotes ?? NO_PERSONAL_NOTES
-  /** "Anotar" ligado: o próximo toque no mapa marca onde vai a nota. */
-  const [noteArmed, setNoteArmed] = useState(false)
-  /** Ponto já tocado, esperando o texto no cartão; `null` = cartão fechado. */
-  const [noteDraft, setNoteDraft] = useState<{ mapId: string; x: number; y: number } | null>(null)
-  /**
-   * Pedido de câmera para um PONTO conhecido da aba Lugares. O `seq` que cresce junto garante que o
-   * toque mais novo é o que move a câmera, mesmo no mesmo ponto.
-   */
-  const [pointFocus, setPointFocus] = useState<FocusPointRequest | null>(null)
-  const focusOnPoint = useCallback((x: number, y: number) => {
-    setPointFocus((current) => ({ x, y, seq: (current?.seq ?? 0) + 1 }))
-  }, [])
-  const changePersonalNotes = useCallback(
-    (change: (notes: readonly PersonalNote[]) => readonly PersonalNote[]) => {
-      // Lida da conexão, não do render: duas mudanças no mesmo tique não perdem a primeira.
-      const current = connection.getState().myNotes ?? NO_PERSONAL_NOTES
-      const next = change(current)
-      if (next !== current) connection.setMyNotes(next)
-    },
-    [connection],
-  )
-  const removeNote = useCallback((noteId: string) => changePersonalNotes((notes) => removePersonalNote(notes, noteId)), [changePersonalNotes])
-  const cancelNoteDraft = useCallback(() => setNoteDraft(null), [])
-  // Outra cena: o ponto e o caminho do menu eram do mapa de antes (e o ponto da nota por escrever também).
-  const sceneMapId = state.map?.id
-  useEffect(() => {
-    setPointMenu(null)
-    setNoteDraft(null)
-  }, [sceneMapId])
-  // Referência estável por cena: a camada do mapa não recebe lista nova a cada snapshot.
-  const sceneNotes = useMemo(() => (sceneMapId === undefined ? [] : notesOnMap(personalNotes, sceneMapId)), [personalNotes, sceneMapId])
-  /**
-   * Trechos até o ponto do menu a partir de onde a ficha ESTÁ agora, só com o
-   * que esta tela conhece; `null` = não conhece o caminho. Recalculados a cada
-   * mudança do mapa: a caminhada anterior segue com o menu aberto, e um
-   * caminho gravado na abertura sairia da esquina de antes — o host recusaria
-   * o primeiro trecho com 'wall'.
-   */
-  const pointMenuLegs = useMemo(() => {
-    const map = state.map
-    if (pointMenu === null || pointMenu.tokenId === null || map === undefined || state.vision === undefined) return null
-    const walker = map.tokens.find((t) => t.id === pointMenu.tokenId)
-    if (walker === undefined) return null
-    // O mesmo mapa do clique para andar (`planejarCaminhada`): o barranco e o objeto que barra, no piso da ficha,
-    // com os objetos que barram já vistos e fora da visão (J5, `mapaParaPlanejar`).
-    const mapaQueAnda = mapaParaAndarDoJogador(mapaParaPlanejar(map, state.objetosLembrados), pisoDe(walker), walker)
-    return findKnownPath(mapaQueAnda, walker, { x: pointMenu.x, y: pointMenu.y }, { explored: state.explored, vision: state.vision, concealed: state.concealed ?? [] })
-  }, [pointMenu, state.map, state.objetosLembrados, state.explored, state.vision, state.concealed])
-  /**
-   * A malha do "Andar até aqui" é montada em fatias assim que a cena chega
-   * (`lib/preparoDoCaminho.ts`): no mapa grande, montá-la inteira no toque
-   * longo seria uma tarefa longa. Abrir ou fechar porta não a refaz, e parede
-   * que anda com uma ficha do mestre não a refaz a cada pacote (F4).
-   *
-   * O mapa é o MESMO das duas consultas (`mapaParaAndarDoJogador`, pela ficha
-   * dele): com outra lista de paredes a malha adiantada não serviria a elas.
-   */
-  const fichasProprias = state.ownTokens
-  const objetosLembrados = state.objetosLembrados
-  const mapaDoCaminho = useMemo(() => {
-    const map = state.map
-    if (map === undefined) return undefined
-    const propria = map.tokens.find((t) => fichasProprias?.includes(t.id) === true)
-    return propria === undefined ? map : mapaParaAndarDoJogador(mapaParaPlanejar(map, objetosLembrados), pisoDe(propria), propria)
-  }, [state.map, fichasProprias, objetosLembrados])
-  const preparoDoCaminho = useRef<PreparoDoCaminho | null>(null)
-  // Criado e parado no mesmo efeito (o StrictMode monta duas vezes); o efeito
-  // do mapa, declarado depois, roda em seguida e entrega o mapa atual.
-  useEffect(() => {
-    const preparo = criarPreparoDoCaminho()
-    preparoDoCaminho.current = preparo
-    return () => {
-      preparo.parar()
-      if (preparoDoCaminho.current === preparo) preparoDoCaminho.current = null
-    }
-  }, [])
-  useEffect(() => {
-    if (mapaDoCaminho !== undefined) preparoDoCaminho.current?.atualizar(mapaDoCaminho)
-  }, [mapaDoCaminho])
-  /** Ficha ALHEIA aberta no cartão de ações; `null` = fechado. */
-  const [openTokenId, setOpenTokenId] = useState<string | null>(null)
-  /** Último toque nos botões + e − (o `PlayerView` aplica o degrau) e o que eles ainda podem fazer. */
-  const [zoomStep, setZoomStep] = useState<ZoomStepRequest>(NO_ZOOM_STEP)
-  const [zoomLimits, setZoomLimits] = useState<ZoomLimits>({ canZoomIn: true, canZoomOut: true })
-  const requestZoomStep = useCallback((direction: ZoomDirection, animate: boolean) => {
-    setZoomStep((current) => ({ direction, animate, seq: current.seq + 1 }))
-  }, [])
-  /** MAPA POR ANDARES: a aba escolhida; `null` = o andar onde ele está (o mapa ao vivo). */
-  const [floorTab, setFloorTab] = useState<string | null>(null)
-  const currentFloor = state.andares?.atual
-  // Mudou de andar (ou saiu do prédio): a tela volta ao mapa ao vivo, onde a ficha dele está.
-  // No mesmo render da mudança (padrão "estado derivado"), e não num efeito depois dela: o
-  // render do meio desenharia a memória da aba velha já com a chegada nova, e a PlayerView
-  // veria a chegada separada da troca de mapa — a volta ao andar ao vivo ficaria sem o véu.
-  const [floorOfTab, setFloorOfTab] = useState(currentFloor)
-  if (floorOfTab !== currentFloor) {
-    setFloorOfTab(currentFloor)
-    setFloorTab(null)
-  }
-  // BATALHA (conserto de 18/11/2026, "às vezes não aparece para reagir"): o menu da vez e a caixa REAÇÃO
-  // são do mapa ao vivo e não montam enquanto ele olha a memória de outro andar. Golpe novo esperando a
-  // reação dele (ou a vez dele que chega) traz a tela de volta ao andar ao vivo, no mesmo render.
-  const chamadoAgora = chamadoDaBatalha(state.batalhaEstado, vistaDBT)
-  const [chamadoVisto, setChamadoVisto] = useState(chamadoAgora)
-  if (chamadoVisto !== chamadoAgora) {
-    setChamadoVisto(chamadoAgora)
-    if (chamadoAgora !== '') setFloorTab(null)
-  }
-  /** Cada "Reconectar" conta uma tentativa nova e reinicia o prazo do aperto de mão. */
-  const [attempt, setAttempt] = useState(0)
-  const [handshakeOverdue, setHandshakeOverdue] = useState(false)
-  const connecting = state.status === 'connecting'
-  // TELA NÃO APAGA: dentro da sala (esperando o mestre ou jogando) o celular
-  // não apaga a tela; expulso, sala encerrada, erro ou fora da sessão, solta.
-  const screenAwake = useScreenWakeLock(state.status === 'waiting' || state.status === 'playing')
+  const menusNotasECaminho = usarMenusNotasECaminho({ ...estadoEFerramentas, ...props })
+  const {
+    setOpenTokenId, pointMenu, ultimaFichaArrastada, floorTab, cliqueFechouMenu, setPointMenu, closePointMenu, setMenuDaFicha, sceneNotes, removeNote,
+    noteArmed, setNoteArmed, setNoteDraft, pointFocus, zoomStep, setZoomLimits, focusOnPoint, setFloorTab, screenAwake, zoomLimits, requestZoomStep,
+    noteDraft, changePersonalNotes, cancelNoteDraft, pointMenuLegs, fecharMenuDaFicha, handshakeOverdue, setAttempt,
+  } = menusNotasECaminho
 
-  /**
-   * "Conectando…" não tinha prazo, e essa era a tela mais cruel do app: o
-   * socket ABRE e o mestre pode nunca responder — app travado, porta certa com
-   * outro servidor atrás, portal cativo de hotel que aceita o upgrade e engole
-   * o resto. Nada disso fecha a conexão, então `playerConnection` fica em
-   * `connecting` para sempre e o jogador olha uma frase parada sem erro, sem
-   * prazo e sem caminho de volta. O relógio mora aqui, e não no cliente de
-   * rede, porque é decisão de tela: quando desistir de esperar e o que
-   * oferecer no lugar.
-   */
-  useEffect(() => {
-    setHandshakeOverdue(false)
-    if (!connecting) return
-    const timer = setTimeout(() => setHandshakeOverdue(true), HANDSHAKE_DEADLINE_MS)
-    return () => clearTimeout(timer)
-  }, [connecting, attempt])
+  const fichasEInventario = usarFichasEInventario({ ...estadoEFerramentas })
+  const {
+    map, ownTokens, servePersonagens, vistaDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima,
+    meusNaBatalha, aliadosNaBatalha, characters, focusToken, ownHidden, backpack, inventoryList, canOpenInventory, setInventory, chatFaces, setFicha,
+    where, fichaDoToken, acaoFerrolho, inventory, closeInventory, itemTexts, ficha, closeFicha, inventarioDoPersonagem, tradeStock,
+  } = fichasEInventario
 
-  // A rede voltou ou a tela acendeu (celular desbloqueado): se a conexão
-  // caiu, tenta já — sem esperar a espera crescente da reconexão automática.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') connection.wake()
-    }
-    const onOnline = () => connection.wake()
-    window.addEventListener('online', onOnline)
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      window.removeEventListener('online', onOnline)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [connection])
+  const pinoAbertoEPuzzle = usarPinoAbertoEPuzzle({ ...estadoEFerramentas, ...fichasEInventario, ...props })
+  const {
+    openPin, changeSettings, itemAberto, itemAbertoLonge, openPinFar, openPinCongelado, openPinABordo, pinTravelers, alcancaPinoAberto,
+    examinarPuzzle, avisoCongelado, euNoPuzzle, pvNoPuzzle, agirNoPuzzle, sairDoPuzzle, puzzleFoiFechado,
+  } = pinoAbertoEPuzzle
 
-  // Escape apaga a medida e desliga o modo. Só escuta com o modo ligado, e
-  // nunca dentro de campo de texto (lá o Escape é da edição).
-  useEffect(() => {
-    if (!measureArmed && !laserArmed && !destinationArmed && !noteArmed) return
-    const onKey = (event: KeyboardEvent) => {
-      if (!escapeDisarmsMeasure(event.key, event.target)) return
-      // Os modos não ficam ligados juntos: o Escape desliga o que estiver.
-      setMeasureArmed(false)
-      setLaserArmed(false)
-      setDestinationArmed(false)
-      setNoteArmed(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [measureArmed, laserArmed, destinationArmed, noteArmed])
-
-  const ownTokens = state.ownTokens ?? NO_TOKENS
-  // CHAT: a foto de quem falou, só das fichas que esta tela já tem — a dele e a dos colegas que ele vê agora
-  // (`party[].tokenIds`, o host só manda as do recorte). Nada de imagem na mensagem.
-  const selfName = state.selfName
-  const party = state.party
-  const tokensOnScreen = state.map?.tokens
-  const chatFaces = useMemo(() => {
-    const speakers = [...(selfName === undefined ? [] : [{ name: selfName, tokenIds: ownTokens }]), ...(party ?? []).map((member) => ({ name: member.name, tokenIds: member.tokenIds ?? [] }))]
-    return chatFacesByName(speakers, tokensOnScreen ?? [])
-  }, [selfName, ownTokens, party, tokensOnScreen])
-  // ENCONTRO MARCADO: a marca "esperando". Mesma referência estável dos tokens: sem ninguém esperando, nada a redesenhar.
-  const waitingTokens = state.waitingTokens ?? NO_TOKENS
-  const map = state.map
-  // TERRENO ALTO (`lib/terrenoAlto.ts`): de cima, o piso de baixo numa segunda tela por trás, borrada pela
-  // altura e na mesma câmera (`espelhoDaCamera`); a visão de cima abre a névoa onde a de baixo alcança.
-  const espelhoDaCamera = useMemo(criarEspelhoDaCamera, [])
-  const vistaDeBaixo = state.alto?.abaixo
-  const visaoNaTela = useMemo(
-    () => (vistaDeBaixo === undefined || state.vision === undefined ? state.vision : [...state.vision, ...vistaDeBaixo.vision]),
-    [state.vision, vistaDeBaixo],
-  )
-  const filtroDaAltura = vistaDeBaixo === undefined ? null : filtroDaVistaDeBaixo(vistaDeBaixo.altura)
-  const fichasDeCima = state.alto?.acima ?? SEM_FICHAS_DE_CIMA
-
-  // ATALHO NA MESMA CENA: o mapa não mudou, então a câmera não reenquadra
-  // sozinha. Cada chegada assim centra a ficha que atravessou (não a primeira
-  // dele: com duas fichas, o host diz qual foi), pelo mesmo caminho do
-  // "Minha ficha" (o pulso mostra onde ela foi parar) — mas com a ficha direto
-  // do outro lado (`snap`): o deslize da ficha numa cena só a levaria pela
-  // tela, atravessando as paredes. Um objeto novo por chegada: a ficha andando
-  // depois não move a câmera.
-  // No mesmo render do snapshot da chegada (padrão "estado derivado"), e não num
-  // efeito depois dele: o snapshot já começa o deslize na PlayerView, e entre
-  // os dois desenhos cabia um quadro da ficha andando em linha reta pela parede.
-  const arrivalFocus = state.arrivalFocus
-  const [focusedArrival, setFocusedArrival] = useState(arrivalFocus)
-  if (focusedArrival !== arrivalFocus) {
-    setFocusedArrival(arrivalFocus)
-    const arrivedTokenId = arrivalFocus?.tokenId ?? null
-    if (arrivedTokenId !== null) setFocus((current) => ({ tokenId: arrivedTokenId, seq: current.seq + 1, animate: false, snap: true }))
-  }
-
-  const characters = useMemo((): PlayerCharacter[] => {
-    if (!map) return []
-    const byId = new Map(map.tokens.map((t) => [t.id, t]))
-    return ownTokens.flatMap((id): PlayerCharacter[] => {
-      const token = byId.get(id)
-      if (!token) return []
-      // AJUDANTE CONTRATADO: o host só manda `contrato` na ficha emprestada a este jogador.
-      const contrato = readContract(token.contrato)
-      if (contrato !== undefined) return [{ id, name: token.name, contrato }]
-      // NPC EMPRESTADO: o host só manda `emprestada` no NPC dado a este jogador sem acordo.
-      return [token.emprestada === true ? { id, name: token.name, emprestada: true } : { id, name: token.name }]
-    })
-  }, [map, ownTokens])
-  // ESCONDER-SE: o personagem próprio do painel (o primeiro sem acordo de
-  // ajudante) chega marcado quando o mestre deixou ele se esconder.
-  const mineId = characters.find((c) => !('contrato' in c))?.id
-  const ownHidden = mineId !== undefined && map?.tokens.find((t) => t.id === mineId)?.secret === true
-  const partyTokens = state.partyTokens ?? NO_TOKENS
-  // ITEM PEGÁVEL: "Comigo" é a mochila das fichas dele; "Dar a…" oferece só
-  // fichas de COLEGAS encostadas numa delas — NPC do mestre o host recusaria.
-  // MOEDAS E TROCA: a bolsa do painel é a da ficha dele que mais tem — o host
-  // não junta bolsas de fichas diferentes num pagamento só. Cada colega leva a
-  // bolsa que o paga de verdade: a da ficha dele ENCOSTADA no colega.
-  // ITEM QUE ILUMINA: o "Acender" do "Comigo" sabe a ficha de cada vaga que
-  // ilumina — só as da ficha DELE; a emprestada (ajudante, NPC) o host recusa.
-  const backpack = useMemo(() => {
-    if (!map) return { items: [], colleagues: [], moedas: 0, acendiveis: new Map<string, string>() }
-    const own = map.tokens.filter((t) => ownTokens.includes(t.id))
-    const colleagues = giveTargets(map, ownTokens, partyTokens).map((colleague) => ({
-      ...colleague,
-      moedas: purseToward(own, map.tokens.find((t) => t.id === colleague.tokenId), map.grid),
-    }))
-    const acendiveis = new Map<string, string>()
-    for (const token of own) {
-      if (token.contrato !== undefined || token.emprestada === true) continue
-      for (const item of carriedItemsOf(token)) if (item.luz !== undefined) acendiveis.set(item.id, token.id)
-    }
-    return {
-      items: own.flatMap(carriedItemsOf),
-      colleagues,
-      moedas: own.reduce((maior, t) => Math.max(maior, moedasDe(t)), 0),
-      acendiveis,
-    }
-  }, [map, ownTokens, partyTokens])
-
-  // INVENTÁRIO NA FICHA DE PERSONAGEM: a mochila do token ligado ao personagem,
-  // como o recorte já a trouxe (só a do dono atravessa, `tokenForPlayer`), e os
-  // colegas encostados NESSE token — o host confere o "Dar a…" por ele.
-  // Token noutra cena (o recorte só traz a desta): sem inventário na ficha.
-  const ligacoesDaFicha = state.personagens?.tokens
-  const inventarioDoPersonagem = (personagemId: string): InventarioDoJogador | undefined => {
-    // O boneco DESTE recorte: a ficha com dois bonecos (um noutro andar) mostrava a mochila de nenhum.
-    const ligado = ligacoesDaFicha?.find((token) => token.personagemId === personagemId && map?.tokens.some((candidato) => candidato.id === token.tokenId) === true)
-    const token = ligado === undefined ? undefined : map?.tokens.find((candidato) => candidato.id === ligado.tokenId)
-    if (token === undefined || !map) return undefined
-    return { itens: carriedItemsOf(token), colegas: giveTargets(map, [token.id], partyTokens), tokenId: token.id }
-  }
-  // MUNIÇÃO NA BATALHA: a ficha chega sem a mochila (`paraOFio`); a mira conta a bala da mochila do boneco, a do inventário.
-  const mapTokens = map?.tokens
-  const meusNaBatalha = useMemo(() => fichasComAMochilaDasLigacoes(state.personagens?.personagens, ligacoesDaFicha, mapTokens), [state.personagens?.personagens, ligacoesDaFicha, mapTokens])
-  const aliadosNaBatalha = useMemo(() => fichasComAMochilaDasLigacoes(state.aliados, ligacoesDaFicha, mapTokens), [state.aliados, ligacoesDaFicha, mapTokens])
-
-  // MOEDAS E TROCA: a contraproposta sai da ficha da OFERTA — o host não junta
-  // mochilas nem bolsas de fichas diferentes, então o formulário só oferece dela.
-  const trocaTokenId = state.troca?.tokenId
-  const tradeStock = useMemo(() => {
-    const ficha = !map || trocaTokenId === undefined ? undefined : ownTradeToken(map.tokens, ownTokens, trocaTokenId)
-    return ficha === undefined ? { items: [], moedas: 0 } : { items: carriedItemsOf(ficha), moedas: moedasDe(ficha) }
-  }, [map, ownTokens, trocaTokenId])
-
-  // INVENTÁRIO ESTILO RE: as fichas DELE no mapa da tela, lidas do recorte que
-  // já chegou (nada novo atravessa para o jogador por causa desta tela).
-  // A grade não embaralha: o host acrescenta no fim e põe a bolsa na frente só
-  // quando há saldo, então a tela lembra a ordem que já mostrou (por ficha,
-  // nesta sessão) e só acrescenta no fim o que é novo. Um ref, e não estado:
-  // gravar a ordem não deve pedir outra renderização.
-  const slotOrder = useRef(new Map<string, readonly string[]>())
-  // E5a: o "Armas por batalha" de cada ficha dele, lido do personagem ligado (o limite do Equipar na tela).
-  const inventoryList = useMemo(() => {
-    const limiteDe = (token: Token): number | null => {
-      const personagemId = ligacoesDaFicha?.find((ligacao) => ligacao.tokenId === token.id)?.personagemId
-      const personagem = personagemId === undefined || personagemId === null ? undefined : personagensDoJogador?.find((p) => p.id === personagemId)
-      return personagem === undefined ? null : limiteDeArmas(personagem)
-    }
-    // ITEM QUE ILUMINA (bug de 04/12/2026): a mesa aceita o "Acender" das fichas que ela manda em `personagens.tokens`
-    // (`fichasDoPersonagem`), também a peça do acervo ligada ao Jogador que o recorte marca `emprestada`.
-    const fichasDele = new Set(ligacoesDaFicha?.map((ligacao) => ligacao.tokenId))
-    return (map ? inventoryCharacters(map, ownTokens, partyTokens, OWN_TOKEN_CSS, limiteDe) : []).map((character) => ({
-      ...character,
-      slots: stableSlotOrder(slotOrder.current.get(character.tokenId), character.slots),
-      acende: character.editable || fichasDele.has(character.tokenId),
-    }))
-  }, [map, ownTokens, partyTokens, ligacoesDaFicha, personagensDoJogador])
-  // FECHADURAS: a ficha de personagem de uma ficha dele no mapa (o atributo que ajuda e a peça do Mecanismo).
-  const fichaDoToken = useCallback(
-    (tokenId: string) => {
-      const personagemId = ligacoesDaFicha?.find((ligacao) => ligacao.tokenId === tokenId)?.personagemId
-      return personagemId === undefined || personagemId === null ? null : (personagensDoJogador?.find((p) => p.id === personagemId) ?? null)
-    },
-    [ligacoesDaFicha, personagensDoJogador],
-  )
-  useEffect(() => {
-    for (const character of inventoryList) slotOrder.current.set(character.tokenId, character.slots.map((slot) => slot.key))
-  }, [inventoryList])
-  const canOpenInventory = inventoryList.length > 0
-  const [inventory, setInventory] = useState<{ instant: boolean } | null>(null)
-  // O texto do mestre no visor do item. O recorte só traz a descrição do pino
-  // enquanto ele está no chão (e só de perto, se o mestre a guardou para perto);
-  // o "Pegar" tira o pino e a mochila chega só com { id, nome }. Então o cliente
-  // guarda o que o jogador já leu, pelo id do pino, que é o id do item na mochila.
-  const [itemTexts, setItemTexts] = useState<ItemTexts>(() => new Map())
-  const pins = map?.pins
-  useEffect(() => {
-    if (pins !== undefined) setItemTexts((memory) => rememberItemTexts(memory, pins))
-  }, [pins])
-  const closeInventory = useCallback(() => setInventory(null), [])
-  // FICHA DE PERSONAGEM (botão "Ficha" da barra): só existe onde o host serve ficha — numa aventura.
-  const [ficha, setFicha] = useState<{ instant: boolean } | null>(null)
-  const closeFicha = useCallback(() => setFicha(null), [])
-  const servePersonagens = state.personagens !== undefined
-  // Sem ficha dele no mapa (viajou, o mestre tirou), o inventário fecha — e não reabre sozinho depois.
-  useEffect(() => {
-    if (!canOpenInventory) setInventory(null)
-  }, [canOpenInventory])
-  // A tecla I abre e fecha, como o expandir do "Inventário" do painel. Nunca dentro de campo
-  // de texto, com Ctrl/Alt/Cmd (atalho do navegador) nem por cima de outro cartão modal.
-  useEffect(() => {
-    if (!canOpenInventory) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'i' && event.key !== 'I') return
-      if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
-      const alvo = event.target
-      if (alvo instanceof HTMLElement && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
-      const outroCartao = document.querySelector('[aria-modal="true"]:not(.pp-inv__quadro)') !== null
-      setInventory((aberto) => (aberto !== null ? null : outroCartao ? null : { instant: true }))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [canOpenInventory])
-
-  // A cor do próprio laser: a da ficha (a mesma que os outros veem, escolhida
-  // pelo host); ficha sem cor, o azul "este é o seu" da tela do jogador.
-  const ownLaserColor = useMemo(() => {
-    const owned = new Set(ownTokens)
-    const token = map?.tokens.find((t) => owned.has(t.id) && selectedTokenColor(t) !== null)
-    return (token === undefined ? null : selectedTokenColor(token)) ?? OWN_TOKEN_CSS
-  }, [map, ownTokens])
-
-  // FAIXA "ONDE ESTOU": o caminho da Sala da ficha em foco, lido do mapa que
-  // já chegou (o recorte decide o que ela pode dizer). Recalcula a cada
-  // snapshot, não a cada quadro do arrasto: o arrasto é local ao `PlayerView`.
-  const where = useMemo(() => (map ? whereAmI(map, ownTokens, focus.tokenId) : null), [map, ownTokens, focus.tokenId])
-  // "Minha ficha", "Centralizar" e "Onde estou": `animate` diz que o pedido veio do dedo ou do mouse (desliza); sem ele, do teclado (salta).
-  const focusToken = useCallback((tokenId: string, animate = false) => setFocus((current) => ({ tokenId, seq: current.seq + 1, animate, snap: false })), [])
-  // JOGADOR TRANCA A PORTA: a porta que a ficha dele alcança agora, lida do
-  // recorte (a marca "do meu lado" só chega a quem está do lado do ferrolho).
-  const acaoFerrolho = useMemo(() => (map ? acaoDeFerrolho(map, ownTokens) : null), [map, ownTokens])
-
-  function changeSettings(next: PlayerViewSettings) {
-    setSettings(next)
-    savePlayerSettings(armazenamento, next)
-  }
-
-  const openPin = openPinId === null ? null : (map?.pins ?? []).find((p) => p.id === openPinId) ?? null
-  // AQUECER PELA INTENÇÃO: o cartão da passagem aberto é o sinal de que o jogador vai atravessar. A
-  // cena dela (a do pino, ou a da escada do pino invisível, como em `requestTravel`) é pré-compilada
-  // com a página ociosa, antes do "Passar".
-  const transicaoDoPinoAberto = useMemo(() => {
-    if (openPin === null || openPin.kind !== 'viagem') return undefined
-    const escadaDoPino = openPin.escadaId === undefined ? undefined : map?.stairs.find((s) => s.id === openPin.escadaId)
-    return parseTransicao(escadaDoPino?.transicao ?? openPin.transicao)?.id
-  }, [map, openPin])
-  useEffect(() => {
-    if (transicaoDoPinoAberto !== undefined) aquecerTransicao(transicaoDoPinoAberto)
-  }, [transicaoDoPinoAberto])
-  // FOGO NA FLORESTA NO MAPA: com um pino do jogo à vista, os 10 MB dele começam a baixar com a
-  // página ociosa (`minigames/fogo/aquecer.ts`), antes do "Apagar o fogo" ou do convite do mestre.
-  const temPinoDoFogo = map?.pins.some((p) => p.kind === 'minigame' && p.minigameVisivel?.jogo === 'fogo') ?? false
-  useEffect(() => {
-    if (temPinoDoFogo) aquecerJogoDoFogo()
-  }, [temPinoDoFogo])
-  // BOLHA D'ÁGUA NO MAPA: o mesmo para o outro jogo (`minigames/bolha/aquecer.ts`).
-  const temPinoDaBolha = map?.pins.some((p) => p.kind === 'minigame' && p.minigameVisivel?.jogo === 'bolha') ?? false
-  useEffect(() => {
-    if (temPinoDaBolha) aquecerJogoDaBolha()
-  }, [temPinoDaBolha])
-  // ITEM NO MAPA: o cartão do item abre para a imagem no chão e para o PINO DE
-  // ITEM (o "!" do saco); o pino "!" pegável de antes segue no cartão do pino.
-  // Saiu do recorte (alguém pegou, a ficha andou): o cartão fecha sozinho.
-  const itemAberto = useMemo(() => {
-    if (!map) return null
-    if (openItemNoChaoId !== null) return acharItemNoMapa(map, openItemNoChaoId)
-    return openPin !== null && openPin.icon === 'item' ? acharItemNoMapa(map, openPin.id) : null
-  }, [map, openItemNoChaoId, openPin])
-  // O item no chão que saiu do recorte esquece o cartão: largado de volta mais
-  // tarde (com o mesmo id), ele não pode reabrir sozinho na tela de quem olhava.
-  useEffect(() => {
-    if (openItemNoChaoId !== null && map !== undefined && itemAberto === null) setOpenItemNoChaoId(null)
-  }, [openItemNoChaoId, map, itemAberto])
-  // ALCANCE PELO OBJETO (J9): encostar no objeto que barra alcança o que está dentro dele. Do
-  // recorte (o mesmo `view.map` com que o host confere), nunca dos objetos lembrados (J5).
-  const pelosObjetos = useMemo(() => (map === undefined ? undefined : alcancePeloObjeto(map)), [map])
-  // A mesma régua do host (`fichaAlcancaItem`): chegando perto, o "Pegar" do cartão aberto acende sozinho.
-  const itemAbertoLonge =
-    map !== undefined && itemAberto !== null && !map.tokens.some((t) => ownTokens.includes(t.id) && fichaAlcancaItem(t, itemAberto, map.grid, pelosObjetos))
-  // SÓ DE PERTO: a mesma conta do host (`alcancaPino`). Recalculada a cada
-  // snapshot: quando a ficha encosta, o botão do cartão aberto acende sozinho.
-  const openPinFar = useMemo(() => {
-    if (!map || openPin === null) return false
-    const owned = new Set(ownTokens)
-    return !map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
-  }, [map, openPin, ownTokens, pelosObjetos])
-  // ESCOLHER FICHAS NO PINO: as caixas do "Quem passa?", pela mesma conta que o host confere.
-  const pinTravelers = useMemo(
-    () => (!map || openPin === null || openPin.kind !== 'viagem' ? NO_TRAVELERS : pinTravelChoices(map.tokens, ownTokens, openPin, map.grid)),
-    [map, openPin, ownTokens],
-  )
-  // CONGELAR FICHA: só fichas dele congeladas encostam no pino aberto — a
-  // mesma conta do host. Recalculada a cada snapshot: descongelar acende o botão.
-  const openPinCongelado = useMemo(
-    () => map !== undefined && openPin !== null && openPin.kind === 'viagem' && passagemCongelada(map.tokens, ownTokens, openPin, map.grid, pelosObjetos),
-    [map, openPin, ownTokens, pelosObjetos],
-  )
-  // VEÍCULO: só fichas dele a bordo sem dirigir passariam — a mesma conta do
-  // host (`a_bordo`), com a marca `aBordo` que só a ficha do dono recebe.
-  const openPinABordo = useMemo(
-    () => map !== undefined && openPin !== null && openPin.kind === 'viagem' && passagemABordo(map.tokens, ownTokens, openPin, map.grid, pelosObjetos),
-    [map, openPin, ownTokens, pelosObjetos],
-  )
-  // CONGELAR FICHA: o aviso fixo da tela, das fichas DELE que vieram no recorte.
-  const avisoCongelado = useMemo(() => (map === undefined ? null : avisoDeCongelado(map.tokens, ownTokens)), [map, ownTokens])
-  // BARRAR A PASSAGEM: só com uma ficha dele encostada no pino aberto — a mesma conta do host.
-  const alcancaPinoAberto =
-    openPin !== null && map !== undefined && map.tokens.some((t) => ownTokens.includes(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
-  // PUZZLE: a primeira ficha dele encostada no selo, a mesma régua do host (`fichaNoPuzzle`: `alcancaPino`, pelo objeto também).
-  const fichaQueAlcancaOSelo = useCallback(
-    (seloId: string): Token | null => {
-      if (map === undefined) return null
-      const selo = map.pins.find((p) => p.id === seloId)
-      if (selo === undefined) return null
-      return map.tokens.find((t) => ownTokens.includes(t.id) && alcancaPino(t, selo, map.grid, pelosObjetos)) ?? null
-    },
-    [map, ownTokens, pelosObjetos],
-  )
-  // PUZZLE: a ficha que está dentro — a que entrou por aqui; depois do F5, a que alcança o selo; senão a primeira dele.
-  const desafioDoPuzzle = state.puzzle?.desafioId ?? null
-  const fichaDoPuzzle = useMemo((): Token | null => {
-    if (desafioDoPuzzle === null || map === undefined) return null
-    const lembrada = entrouNoPuzzle !== null && entrouNoPuzzle.desafioId === desafioDoPuzzle ? map.tokens.find((t) => t.id === entrouNoPuzzle.tokenId) : undefined
-    return lembrada ?? fichaQueAlcancaOSelo(desafioDoPuzzle) ?? map.tokens.find((t) => ownTokens.includes(t.id)) ?? null
-  }, [desafioDoPuzzle, map, entrouNoPuzzle, fichaQueAlcancaOSelo, ownTokens])
-  const euNoPuzzle = nomeNoPuzzle({ name: fichaDoPuzzle?.name ?? '' })
-  // PUZZLE: os PV da ficha de personagem dela, para o castigo ficar à vista; sem ficha ou sem vida no sistema, sem a barra.
-  const fichasDoJogador = state.personagens?.tokens
-  const pvNoPuzzle = useMemo((): PvNaTela | null => {
-    if (fichaDoPuzzle === null) return null
-    const personagemId = fichasDoJogador?.find((ficha) => ficha.tokenId === fichaDoPuzzle.id)?.personagemId ?? null
-    const personagem = personagemId === null ? undefined : personagensDoJogador?.find((p) => p.id === personagemId)
-    const recurso = recursoDeVida(sistemaDoJogador)
-    if (personagem === undefined || recurso === null) return null
-    const vida = vidaDoPersonagem(personagem, recurso)
-    return vida === null ? null : { atual: vida.atual, max: vida.maximo }
-  }, [fichaDoPuzzle, fichasDoJogador, personagensDoJogador, sistemaDoJogador])
-  const examinarPuzzle = useCallback(
-    (seloId: string) => {
-      const ficha = fichaQueAlcancaOSelo(seloId)
-      // Sem ficha encostada o host recusa com "longe"; com ela, é essa que entra (e que a tela chama de "você").
-      const enviado = ficha === null ? connection.entrarNoPuzzle(seloId) : connection.entrarNoPuzzle(seloId, ficha.id)
-      if (!enviado) return
-      setEntrouNoPuzzle(ficha === null ? null : { desafioId: seloId, tokenId: ficha.id })
-      setOpenPinId(null)
-    },
-    [connection, fichaQueAlcancaOSelo],
-  )
-  const agirNoPuzzle = useCallback((acao: AcaoNoPuzzle) => void connection.acaoNoPuzzle(acao), [connection])
-  const sairDoPuzzle = useCallback(() => connection.sairDoPuzzle(), [connection])
-  const proximoAvisoDoPuzzle = useRef(0)
-  const puzzleFoiFechado = useCallback(
-    (motivo: PuzzleFechadoMotivo) => {
-      connection.sairDoPuzzle()
-      proximoAvisoDoPuzzle.current += 1
-      setPuzzleFechado({ id: proximoAvisoDoPuzzle.current, texto: textoDoFechado(motivo) })
-    },
-    [connection],
-  )
-  const idDoPuzzleFechado = puzzleFechado?.id
-  useEffect(() => {
-    if (idDoPuzzleFechado === undefined) return
-    const id = window.setTimeout(() => setPuzzleFechado((atual) => (atual?.id === idDoPuzzleFechado ? null : atual)), PUZZLE_RECUSA_AVISO_MS)
-    return () => window.clearTimeout(id)
-  }, [idDoPuzzleFechado])
-
-  // DOCUMENTOS (plano dos puzzles, §2.4): a lista mora nas fichas de personagem DELE e chega com elas
-  // (`personagens`): vale em qualquer mapa e sessão, e o F5 mostra o mesmo número de novos.
-  const linhasDosDocumentos = useMemo(() => documentosDoJogador(personagensDoJogador), [personagensDoJogador])
-  const novosDocumentos = quantosNovos(linhasDosDocumentos)
-  const [gavetaDeDocumentos, setGavetaDeDocumentos] = useState<{ instant: boolean } | null>(null)
-  const fecharGavetaDeDocumentos = useCallback((devolverFoco: boolean) => {
-    setGavetaDeDocumentos(null)
-    if (devolverFoco) botaoDosDocumentos()?.focus({ preventScroll: true })
-  }, [])
-  const alternarGavetaDeDocumentos = useCallback((byKeyboard: boolean) => setGavetaDeDocumentos((aberta) => (aberta !== null ? null : { instant: byKeyboard })), [])
-  // Sem ficha servida (mapa solto, viajou para fora da aventura), a gaveta fecha com o botão.
-  useEffect(() => {
-    if (!servePersonagens) setGavetaDeDocumentos(null)
-  }, [servePersonagens])
-  // O último pedido de leitura: de onde o papel abre e se veio do teclado. A resposta do host (`state.documento`) abre com ele.
-  const [pedidoDeLeitura, setPedidoDeLeitura] = useState<{ de: RetanguloNaTela | null; instant: boolean } | null>(null)
-  // O papel do recorte que uma ficha dele alcança agora (o mais perto): a mesma régua do host, no mesmo piso, pelo objeto também.
-  const papelAoAlcance = useMemo(() => {
-    const papeis = map?.papeisNoChao
-    if (map === undefined || papeis === undefined || papeis.length === 0) return null
-    const minhas = map.tokens.filter((t) => ownTokens.includes(t.id))
-    let melhor: { papel: (typeof papeis)[number]; tokenId: string; distancia: number } | null = null
-    for (const papel of papeis) {
-      for (const ficha of minhas) {
-        if ((ficha.piso ?? 0) !== (papel.piso ?? 0) || !alcancaPino(ficha, papel, map.grid, pelosObjetos)) continue
-        const distancia = Math.hypot(ficha.x - papel.x, ficha.y - papel.y)
-        if (melhor === null || distancia < melhor.distancia) melhor = { papel, tokenId: ficha.id, distancia }
-      }
-    }
-    return melhor
-  }, [map, ownTokens, pelosObjetos])
-  const lerPapel = useCallback(
-    (papelId: string, tokenId: string | undefined, de: RetanguloNaTela | null, instant: boolean) => {
-      // Sem ficha encostada o host recusa com "longe" (o aviso diz para encostar); com ela, é essa que lê.
-      const enviado = tokenId === undefined ? connection.lerDocumentoNoMapa(papelId) : connection.lerDocumentoNoMapa(papelId, tokenId)
-      if (enviado) setPedidoDeLeitura({ de, instant })
-    },
-    [connection],
-  )
-  // Toque no papel do mapa: a ficha que lê é a que o alcança (se for ESTE papel); senão o host escolhe ou recusa.
-  const tocarPapel = useCallback(
-    (papelId: string, naTela: RetanguloNaTela) => lerPapel(papelId, papelAoAlcance?.papel.id === papelId ? papelAoAlcance.tokenId : undefined, naTela, false),
-    [lerPapel, papelAoAlcance],
-  )
-  const lerDaLista = useCallback(
-    (docId: string, byKeyboard: boolean) => {
-      if (connection.lerDocumentoDaLista(docId)) setPedidoDeLeitura({ de: null, instant: byKeyboard })
-    },
-    [connection],
-  )
-  const documentoAberto = state.documento
-  const fecharLeituraDoDocumento = useCallback(
-    (rolo: RetanguloNaTela | null, byKeyboard: boolean) => {
-      connection.fecharDocumento()
-      setPedidoDeLeitura(null)
-      if (documentoAberto === undefined) return
-      const docId = documentoAberto.documento.docId
-      // Leu: o "novo" sai (o host grava na ficha dele, e a lista volta sem ele).
-      if (linhasDosDocumentos.some((linha) => linha.docId === docId && linha.novo === true)) connection.documentoLido(docId)
-      // A primeira leitura de um papel no mapa: ele voa até "Documentos" (fechada pelo teclado, sem animação).
-      if (!byKeyboard && documentoAberto.guardado === 'agora' && documentoAberto.noMapaId !== undefined && rolo !== null) voarParaDocumentos(rolo, botaoDosDocumentos())
-    },
-    [connection, documentoAberto, linhasDosDocumentos],
-  )
-  // O trecho lido diz com que item ("Lido com Lente de Âmbar"): o nome vem da mochila das fichas dele no recorte.
-  const nomeDoItemQueLeu = useCallback((itemId: string) => nomeDoItemQueCarrega(map?.tokens, ownTokens, itemId), [map, ownTokens])
-  // D abre e fecha a lista, como o "Documentos" da barra; E lê o papel ao alcance, como a pílula. Nunca dentro de campo
-  // de texto, com Ctrl/Alt/Cmd (atalho do navegador), por cima de um cartão modal nem com o Medir ligado (lá o E gira o cone).
-  useEffect(() => {
-    if (!servePersonagens && papelAoAlcance === null) return
-    const onKey = (event: KeyboardEvent) => {
-      const tecla = event.key.toLowerCase()
-      if (tecla !== 'd' && tecla !== 'e') return
-      if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return
-      const alvo = event.target
-      if (alvo instanceof HTMLElement && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
-      if (document.querySelector('[aria-modal="true"]') !== null) return
-      if (tecla === 'd') {
-        if (!servePersonagens) return
-        event.preventDefault()
-        alternarGavetaDeDocumentos(true)
-        return
-      }
-      if (papelAoAlcance === null || measureArmed) return
-      event.preventDefault()
-      lerPapel(papelAoAlcance.papel.id, papelAoAlcance.tokenId, null, true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [servePersonagens, papelAoAlcance, measureArmed, alternarGavetaDeDocumentos, lerPapel])
-  // Estável: o cartão devolve o foco ao "Fechar" sempre que `onClose` muda, e
-  // um snapshot novo a cada passo do mapa tiraria o foco do "Pedir" no meio da pergunta.
-  // Fechar o cartão esquece a resposta da fechadura: reabrir começa limpo.
-  const closePin = useCallback(() => {
-    setOpenPinId(null)
-    connection.resetLockAnswer()
-  }, [connection])
-  // REVELAÇÃO DO LOCAL por cima do cartão: o toque nela ("Pular", "Fechar", o
-  // painel) chega ao "tocar fora" do cartão, que ouve a janela na captura, e
-  // fechava o cartão junto. Com a revelação aberta o cartão não fecha por ali:
-  // fecha-se a revelação e o cartão continua por baixo, como no Esc. Ref, e não
-  // a revelação nas dependências, pelo mesmo motivo do `closePin` estável.
-  const revelacaoAbertaRef = useRef(false)
-  revelacaoAbertaRef.current = revelacao !== null
-  // "!" CENÁRIO (P4): fechar a revelação de um pino é ter lido — o host conta ao mestre ("leu às").
-  const revelacaoPinoRef = useRef<string | undefined>(undefined)
-  revelacaoPinoRef.current = revelacao?.pinId
-  /** O pino cujo cartão abre quando a revelação dele fechar (`openPinCard`); `null` = nenhum. */
-  const cartaoDepoisDaRevelacaoRef = useRef<string | null>(null)
-  const fecharRevelacao = useCallback(() => {
-    const pinId = revelacaoPinoRef.current
-    revelacaoPinoRef.current = undefined
-    setRevelacao(null)
-    if (pinId !== undefined) connection.cenarioLido(pinId)
-    const cartao = cartaoDepoisDaRevelacaoRef.current
-    cartaoDepoisDaRevelacaoRef.current = null
-    // Só o cartão da revelação que fechou: a que foi trocada por outra (o "Ler agora" por cima) não o abre.
-    if (cartao !== null && cartao === pinId) {
-      setOpenTokenId(null)
-      setOpenItemNoChaoId(null)
-      setOpenPinId(cartao)
-    }
-  }, [connection])
-  // Toda revelação abre por aqui. Cada abertura é uma LEITURA nova: o overlay
-  // remonta pelo `key` (`chaveDaRevelacao`) e recomeça com o título e o texto
-  // dela, e o "Fechar" que estava saindo da anterior morre junto.
-  // REGRA DO LIDO AO TROCAR: uma revelação de pino ainda aberta quando outra
-  // chega por cima (o 2º "Ler agora" com o 1º cartão na tela) conta como lida
-  // — o jogador a viu — e o host ouve `cenario.lido` dela na hora da troca; a
-  // nova avisa ao fechar, como sempre. Assim os dois pinos ficam lidos, mesmo
-  // quando é o mesmo pino lido de novo (o host só atualiza o "leu às").
-  const leituraRef = useRef(0)
-  const abrirRevelacao = useCallback(
-    (dados: RevelacaoAberta) => {
-      const trocada = revelacaoPinoRef.current
-      // Já na ref: duas aberturas antes do próximo render avisam a do meio também.
-      revelacaoPinoRef.current = dados.pinId
-      leituraRef.current += 1
-      setRevelacao({ ...dados, leitura: leituraRef.current })
-      if (trocada !== undefined) connection.cenarioLido(trocada)
-    },
-    [connection],
-  )
-  // "LER AGORA" do mestre: a revelação abre por cima de tudo, com o texto que ele mandou.
-  const cenarioLido = state.cenarioLido
-  useEffect(() => {
-    if (cenarioLido === undefined) return
-    abrirRevelacao(revelacaoDoLerAgora(cenarioLido, connection.getState().map?.pins.find((p) => p.id === cenarioLido.pinId)))
-  }, [cenarioLido, connection, abrirRevelacao])
-  // "AO CHEGAR": a ficha encostou num "!" que abre sozinho; uma vez por pino nesta tela (`jaVisto`).
-  const pinosDoRecorte = state.map?.pins
-  const mapaDoRecorte = state.map?.id
-  useEffect(() => {
-    if (revelacaoAbertaRef.current || mapaDoRecorte === undefined) return
-    const pino = cenarioQueAbreAoChegar(pinosDoRecorte, (pinId) => !deveTocarCenario({ quando: 'primeira' }, mapaDoRecorte, pinId))
-    if (pino === undefined) return
-    marcarCenarioVisto(mapaDoRecorte, pino.id)
-    connection.readClue(pino.id)
-    abrirRevelacao(revelacaoAoChegar(pino))
-  }, [pinosDoRecorte, mapaDoRecorte, connection, abrirRevelacao])
-  // "LER DE NOVO" do caderno (Lugares).
-  const releitura = useRelerCenario((estado) => estado.pedido)
-  useEffect(() => {
-    if (releitura === null) return
-    const aberta = atenderReleitura()
-    if (aberta !== null) abrirRevelacao(aberta)
-  }, [releitura, abrirRevelacao])
-  const closePinPeloCartao = useCallback(() => {
-    if (revelacaoAbertaRef.current) return
-    closePin()
-  }, [closePin])
-  // Estável pelo mesmo motivo: o cartão do recado religa o Escape quando `onClose` muda.
-  const closeNote = useCallback(() => connection.dismissNote(), [connection])
-  const closeRoomText = useCallback(() => connection.dismissRoomText(), [connection])
-  const closeAwayNotes = useCallback(() => connection.dismissAwayNotes(), [connection])
-  const awayNotes = state.awayNotes ?? NO_NOTES
-  const closeActionReply = useCallback(() => connection.dismissTokenAction(), [connection])
-  const closeDoorReply = useCallback(() => connection.dismissDoorReply(), [connection])
-  const closeActedOn = useCallback(() => connection.dismissActedOn(), [connection])
-  // Estável: o quadro do espiar religa o Escape quando `onClose` muda.
-  const closePeek = useCallback(() => connection.dismissPeek(), [connection])
-  // MINHAS PISTAS: abrir o cartão do pino é ler — o host guarda a pista no Caderno.
-  const openPinCard = useCallback(
-    (pinId: string) => {
-      setOpenTokenId(null)
-      setOpenItemNoChaoId(null)
-      connection.readClue(pinId)
-      // REVELAÇÃO DO LOCAL: o pino "!" com imagem toca sempre ou só da
-      // primeira vez, como o mestre escolheu na animação; sem imagem, o painel
-      // sozinho da primeira vez (`revelacaoDoPino`).
-      // UM TOQUE, UMA CAMADA (passeio de 26/11/2026): com a revelação tocando,
-      // o cartão NÃO abre junto por baixo. Desde 09/10 os dois abriam no mesmo
-      // toque, com o mesmo texto (o Enter fechava o quadro e o Esc, o cartão);
-      // antes da revelação o toque abria só o cartão. O cartão vem depois, ao
-      // fechar a revelação, só quando tem o que ela não tem (`cartaoTemOQueFazer`);
-      // senão, o próximo toque (revelação já vista) abre o cartão.
-      const estado = connection.getState()
-      const pino = estado.map?.pins.find((p) => p.id === pinId)
-      const mapaId = estado.map?.id
-      const dados = pino === undefined ? null : revelacaoDoPino(pino)
-      if (pino !== undefined && dados !== null && mapaId !== undefined && deveTocarCenario(dados, mapaId, pinId)) {
-        marcarCenarioVisto(mapaId, pinId)
-        setOpenPinId(null)
-        cartaoDepoisDaRevelacaoRef.current = cartaoTemOQueFazer(pino) ? pinId : null
-        abrirRevelacao({ ...dados, pinId })
-        return
-      }
-      setOpenPinId(pinId)
-    },
-    [connection, abrirRevelacao],
-  )
-  // A ficha pode sumir do recorte (andou para o escuro, o mestre a escondeu)
-  // ou virar do jogador com o cartão aberto: aí o cartão fecha sozinho.
-  const openToken =
-    openTokenId === null || ownTokens.includes(openTokenId) ? null : (map?.tokens ?? []).find((t) => t.id === openTokenId) ?? null
-  // Estável pelo mesmo motivo do cartão do pino: o Escape e o "tocar fora" religam quando `onClose` muda.
-  const closeTokenCard = useCallback(() => setOpenTokenId(null), [])
-  const openTokenCard = useCallback((tokenId: string) => {
-    // Um cartão por vez no mesmo lugar: a ficha toma o lugar do pino aberto (e da escolha entre pinos).
-    setOpenPinId(null)
-    setPinChoiceIds(null)
-    setOpenItemNoChaoId(null)
-    setOpenTokenId(tokenId)
-  }, [])
-  // ITEM NO MAPA: o item no chão também toma o lugar do que estiver aberto.
-  const openItemNoChao = useCallback((propId: string) => {
-    setOpenPinId(null)
-    setPinChoiceIds(null)
-    setOpenTokenId(null)
-    setOpenItemNoChaoId(propId)
-  }, [])
-  // Estável pelo mesmo motivo do cartão do pino. Fecha os dois jeitos de abrir: o chão e o pino de item.
-  const closeItemCard = useCallback(() => {
-    setOpenItemNoChaoId(null)
-    setOpenPinId(null)
-  }, [])
-  // Só os pinos que ainda estão no recorte: o que saiu (a ficha andou, o mestre
-  // escondeu) some da lista; sem nenhum, a escolha fecha sozinha, como o cartão.
-  const pinChoice = pinChoiceIds === null ? [] : pinChoiceIds.flatMap((id) => (map?.pins ?? []).filter((p) => p.id === id))
-  const closePinChoice = useCallback(() => setPinChoiceIds(null), [])
-  // A escolha entre pinos ocupa o lugar do cartão: a ficha aberta sai, um cartão por vez.
-  const openPinChoice = useCallback((pinIds: string[]) => {
-    setOpenTokenId(null)
-    setPinChoiceIds(pinIds)
-  }, [])
-  const pinChoiceVazia = pinChoiceIds !== null && pinChoice.length === 0
-  useEffect(() => {
-    // Todos saíram do recorte: a escolha acaba de vez, e não volta sozinha se um deles reaparecer.
-    if (pinChoiceVazia) setPinChoiceIds(null)
-  }, [pinChoiceVazia])
-  const choosePin = useCallback(
-    (pinId: string) => {
-      setPinChoiceIds(null)
-      openPinCard(pinId)
-    },
-    [openPinCard],
-  )
-  // "MOSTRAR AGORA A…": o cartão que o mestre abriu nesta tela. Ocupa o lugar
-  // do cartão do pino (e da escolha e da ficha): fechá-lo fecha também o que
-  // o jogador tinha aberto, para não revelar um cartão esquecido atrás.
-  const shownPin = state.shownPin ?? null
-  const closeShownPin = useCallback(() => {
-    connection.dismissShownPin()
-    closePin()
-  }, [connection, closePin])
-  /** Nem cartão de pino nem escolha na tela: o Escape e o lugar do cartão ficam livres para os outros. */
-  const semPinoNaTela = openPin === null && pinChoice.length === 0 && shownPin === null
-  const openClue = openClueId === null ? null : (state.clues ?? []).find((clue) => clue.id === openClueId) ?? null
-  // Estável pelo mesmo motivo dos outros cartões: o Escape e o "tocar fora" religam quando `onClose` muda.
-  const closeClue = useCallback(() => {
-    setOpenClueId(null)
-    connection.resetClueShare()
-  }, [connection])
-  const closeShownClue = useCallback(() => connection.dismissShownClue(), [connection])
+  const documentos = usarDocumentos({ ...estadoEFerramentas, ...fichasEInventario, ...pinoAbertoEPuzzle, ...props })
+  const {
+    tocarPapel, novosDocumentos, gavetaDeDocumentos, alternarGavetaDeDocumentos, papelAoAlcance, lerPapel, linhasDosDocumentos, lerDaLista,
+    fecharGavetaDeDocumentos, documentoAberto, pedidoDeLeitura, nomeDoItemQueLeu, fecharLeituraDoDocumento,
+  } = documentos
+  const revelacaoECartoes = usarRevelacaoECartoes({ ...estadoEFerramentas, ...props, ...menusNotasECaminho, ...fichasEInventario, ...pinoAbertoEPuzzle })
+  const {
+    openClue, semPinoNaTela, openToken, openPinCard, openTokenCard, openItemNoChao, openPinChoice, shownPin, closeShownPin, pinChoice, choosePin,
+    closePinChoice, closeItemCard, closePinPeloCartao, abrirRevelacao, closePeek, closeTokenCard, closeClue, closeShownClue, awayNotes,
+    closeAwayNotes, closeNote, closeActionReply, closeDoorReply, closeActedOn, closeRoomText, fecharRevelacao,
+  } = revelacaoECartoes
   const closeMark = useCallback(() => setOpenMarkId(null), [])
-  const askCluePeers = useCallback(() => connection.askCluePeers(), [connection])
-  const closeWaitEnded = useCallback(() => connection.dismissWaitEnded(), [connection])
-  // Caminho da régua: medida nova (ou nenhuma) — a lista de colegas e o "mostrado a…" eram da anterior.
-  const settleMeasure = useCallback(
-    (points: RegionPoint[] | null) => {
-      setMeasuredRoute(points)
-      connection.resetRouteShare()
-    },
-    [connection],
-  )
-  // COMPARTILHAR COM O MESTRE (B6): a medida ao vivo vai ao host (que a repassa só ao mestre) com o interruptor ligado.
-  const medidaMudou = useCallback(
-    (medida: MedidaCompartilhada | null) => {
-      medidaAtual.current = medida
-      if (compartilhar) connection.compartilharMedida(medida)
-    },
-    [connection, compartilhar],
-  )
-  const trocarCompartilhar = useCallback(
-    (ligado: boolean) => {
-      setCompartilhar(ligado)
-      gravarCompartilharComMestre(ligado)
-      // Desligou: a marca some do mestre na hora. Religou: a medida que está na tela vai já.
-      connection.compartilharMedida(ligado ? medidaAtual.current : null)
-    },
-    [connection],
-  )
-  const askRoutePeers = useCallback(() => connection.askRoutePeers(), [connection])
-  const dismissSharedRoute = useCallback(() => connection.dismissSharedRoute(), [connection])
-  // CHAT: a aba "Chat" do Painel.
-  const sendChat = useCallback(
-    (channel: ChatChannel, text: string, mentions: readonly string[]) => connection.sendChat(channel, text, mentions),
-    [connection],
-  )
-  const readChat = useCallback((channel: ChatChannel) => connection.markChatRead(channel), [connection])
-  /** Painel e barra do jogador: a câmera lê, na hora, o que eles cobrem do mapa. */
-  const panelRef = useRef<HTMLElement | null>(null)
-  const barRef = useRef<HTMLDivElement | null>(null)
-  const mapObstacles = useCallback(() => coverBounds(panelRef.current, barRef.current), [])
-  // Trocou a cena ou saiu do jogo desde o toque longo: o ponto do menu é de
-  // outro mapa, e o menu fecha em vez de pedir no lugar errado.
-  const openPointMenu = pointMenu !== null && pointMenu.sceneEpoch === state.sceneEpoch ? pointMenu : null
-  // AURA DA FICHA: o menu só vale na cena em que abriu, e enquanto a ficha é dele e tem aura (o mestre pode tirar com o menu aberto).
-  const menuDaFichaAberto = menuDaFicha !== null && menuDaFicha.sceneEpoch === state.sceneEpoch && (state.ownTokens ?? []).includes(menuDaFicha.tokenId) ? menuDaFicha : null
-  const auraDoMenu = menuDaFichaAberto === null ? null : auraQueOJogadorLiga(state.map?.tokens.find((t) => t.id === menuDaFichaAberto.tokenId))
-
-  // Queda com volta automática: a tela de baixo fica (esmaecida), o véu por cima.
-  const reconnecting = state.reconnecting && <ReconnectingOverlay info={state.reconnecting} onRetry={() => connection.retryNow()} />
-  const closeArrival = useCallback(() => connection.dismissArrival(), [connection])
+  const medidaEConversa = usarMedidaEConversa({ ...props, ...estadoEFerramentas, ...menusNotasECaminho })
+  const {
+    settleMeasure, medidaMudou, mapObstacles, panelRef, barRef, trocarCompartilhar, sendChat, readChat, askCluePeers, closeArrival,
+    dismissSharedRoute, askRoutePeers, openPointMenu, menuDaFichaAberto, auraDoMenu, closeWaitEnded, reconnecting,
+  } = medidaEConversa
 
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
   // aberto no celular largado. Expulsão e sala encerrada passam na frente.
