@@ -10,7 +10,7 @@ import { registrarNaSonda } from '../lib/sondaDeDesempenho'
 import { criarDesenhoSobPedido, type DesenhoSobPedido } from './desenhoSobPedido'
 
 import { currentRendererResolution } from './rendererResolution'
-import type { MapData, Wall } from '../types/map'
+import type { MapData } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { ligarSinalDeGesto, useMapStore } from '../stores/mapStore'
 import { definirEstiloDaCena, estiloDoMapa } from '../lib/estiloDoMapa'
@@ -43,12 +43,9 @@ import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './
 
 
 import { panBy, zoomAt, type Bounds, type Camera, type Point } from './world'
-import { type HoverKind, type ResizeCorner } from './cursorPolicy'
 import { resolveMapWheel } from './wheelGesture'
 import { resolveShortcut } from '../lib/keymap'
-import { ROOM_CIRCLE_SIDES } from '../lib/roomCircle'
 // Onda 2, item 15 (Frente B) — hit-test + desenho do anel de hover.
-import type { HoverTarget } from '../lib/hoverHitTest'
 import { drawHover } from './drawHover'
 // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
 
@@ -82,11 +79,12 @@ import { type GridAlignResult } from '../lib/gridAlign'
 
 
 
-import { gestoMexeNoMapa, type ModoDoGesto } from './modoDoGesto'
+import { gestoMexeNoMapa } from './modoDoGesto'
 
 import { criarTecladoDoCanvas } from './canvas/teclado'
 import { type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
-import type { BodyGuideDrag, DraftGuide, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
+import type { NameEditorState } from './canvas/tiposDoGesto'
+import { criarEstadoDoGesto } from './canvas/estadoDoGesto'
 import { soltarOPonteiro } from './canvas/ponteiro/soltar'
 import { soltarForaDoCanvas } from './canvas/ponteiro/soltarFora'
 import { moverOPonteiro } from './canvas/ponteiro/mover'
@@ -216,8 +214,6 @@ import { type DesenhoPorPontos } from '../lib/pontosChave'
 // 2: todo arrasto de corpo e de ponto; fatia 3: espaçamento igual e o número
 // de cada vão; fatia 4: o ponto de partida e o ponto puxado ao DESENHAR;
 // fatia 5: o Alt segurado mede da seleção até a peça sob o mouse.
-import { type GuideOverlay } from '../lib/smartGuides'
-import { type AltMeasure } from '../lib/altMeasure'
 
 // Onda 3, item 13 (Frente A) — clonagem pura por tipo de entidade, usada só
 // pelo Alt+arrastar (Ctrl+D chama `duplicateSelected`, que já embute a
@@ -237,7 +233,6 @@ import { nosCriadosDasFaixas, nosDeTrabalho } from './pilhaDeCamadas'
 // parte" decide Região/Sala por `circleTouchesRegionOutline` (contorno, não
 // interior — ver a docstring de `eraseAt`). A função segue exportada e testada
 // em lib/eraseGeometry.ts para quem precise da leitura "contido conta".
-import { type RoomCorner } from '../lib/roomOps'
 
 
 
@@ -249,9 +244,7 @@ import { type RoomCorner } from '../lib/roomOps'
 import { tokenRadiusOf } from '../lib/doorReach'
 // Integrador I8 (F4): B3 "mover e redimensionar" — geometria de bounding-box
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
-import { type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
-import { type AreaBounds } from '../lib/areaSelection'
 import { EDITOR_BACKGROUND_COLOR } from './canvas/apoioDoCanvas'
 import type { PixiCanvasProps } from './canvas/propsDoCanvas'
 
@@ -262,7 +255,7 @@ import type { PixiCanvasProps } from './canvas/propsDoCanvas'
 // três fora da minha lista de arquivos) ou "grupo por campo plural"
 // (areaSelectionBounds, moveAreaSelection — de lib/areaSelection.ts, também
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
-import { selectionOfItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
+import { selectionOfItem, selectionHas } from '../lib/selectionModel'
 import { criarImagemDaCena, type ContextoDaImagemDaCena } from './canvas/imagemDaCena'
 import { criarGradeDoMapa, type ContextoDaGradeDoMapa } from './canvas/desenho/gradeDoMapa'
 import { criarPinturaDasFormas, type ContextoDaPinturaDasFormas } from './canvas/desenho/pinturaDasFormas'
@@ -858,7 +851,7 @@ function PixiCanvasDoContexto({
         get pinAt() { return pinAt },
         gestoDoMuroDeFogo,
         get applySnap() { return applySnap },
-        get mode() { return mode }, set mode(valor) { mode = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
         get updateCursor() { return updateCursor },
         pilha,
         el,
@@ -1191,32 +1184,13 @@ function PixiCanvasDoContexto({
         straightenGhostGraphics,
       }
       const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
-      let mode: ModoDoGesto = 'idle'
+      const gesto = criarEstadoDoGesto()
       // SINAL DE GESTO EM CURSO (análise de 18/11/2026): com o botão apertado num
       // arrasto, a store barra Ctrl+Z, Ctrl+Y, Delete, Ctrl+D e as setas — o
       // desfazer no meio do arrasto tirava a ação ANTERIOR e, ao soltar, o
       // arrasto empilhava o mapa de antes e zerava o refazer. Mover a vista
       // (`panning`) não mexe no mapa e não barra nada.
-      const desligarSinalDeGesto = ligarSinalDeGesto(() => gestoMexeNoMapa(mode))
-      let lastPoint = { x: 0, y: 0 }
-      let draggingTokenId: string | null = null
-      let draggingPinId: string | null = null
-      /**
-       * Distância entre a PONTA do pino e o ponto onde o dedo o pegou. Sem ela
-       * o pino saltaria para debaixo do cursor no primeiro pointermove: a
-       * pessoa quase sempre pega pela CABEÇA, que fica `PIN_HEAD_OFFSET` px de
-       * mundo acima da ponta cravada (lib/pins.ts).
-       */
-      let pinDragOffset: Point | null = null
-      /**
-       * Pino de VIAGEM apertado com a Selecionar, em px de tela. Enquanto o
-       * ponteiro não passa de `TRAVEL_CLICK_SLOP_PX`, o pino não se move; se o
-       * botão sobe ali, o clique atravessa (`onTravelPin`). `moved` = o gesto
-       * já virou arrasto e não atravessa mais.
-       */
-      let travelPress: { pinId: string; x: number; y: number; moved: boolean } | null = null
-      let wallDraftStart: Point | null = null
-      let regionDraftPoints: Point[] = []
+      const desligarSinalDeGesto = ligarSinalDeGesto(() => gestoMexeNoMapa(gesto.mode))
       /**
        * As duas ferramentas que desenham canto a canto com `regionDraftPoints`:
        * Região e Sala livre. A Sala livre reusa o MESMO rascunho de propósito —
@@ -1226,218 +1200,8 @@ function PixiCanvasDoContexto({
        * muda entre as duas é só o que NASCE no fim (ver `finishRegion`).
        */
       const usaTracadoPontoAPonto = (tool: DrawingTool): boolean => tool === 'region' || tool === 'roomFree'
-      // Ferramenta Região: o pointerdown NÃO decide mais nada sozinho. Guarda
-      // o ponto (snapado, para virar vértice; e bruto, para medir o arrasto) e
-      // quem decide entre "um ponto do traçado" e "um retângulo inteiro" é o
-      // pointerup, pela distância percorrida — mesmo padrão de decisão tardia
-      // que a ferramenta Luz já usa (lightDraftRawStart/LIGHT_CLICK_THRESHOLD).
-      // Antes, arrastar com a Região só deixava um pontinho no início e nada
-      // ao soltar: 0 de 2 tentativas no passeio cego de 16/09/2026.
-      let regionDraftStart: Point | null = null
-      let regionDraftRawStart: Point | null = null
-      let freehandDraftPoints: Point[] = []
-      let lineDraftStart: Point | null = null
-      let circleDraftCenter: Point | null = null
-      let rectDraftStart: Point | null = null
-      let ellipseDraftCenter: Point | null = null
-      let polygonDraftPoints: Point[] = []
-      /**
-       * Caminho: os pontos já clicados da trilha em construção. Sem `mode`,
-       * pelo mesmo motivo de `regionDraftPoints`/`polygonDraftPoints` — cada
-       * clique é um pointerdown independente, e quem fecha é o duplo clique
-       * ou o Enter.
-       */
-      let pathDraftPoints: Point[] = []
-      // A guia do Caminho em curso (conferência guias-4e5): as candidatas e as
-      // guias do último ponto clicado, refeitas a cada clique. O Caminho é
-      // feito de cliques soltos, e o `draftGuide` dos outros desenhos morre no
-      // pointerup de cada um. `null` fora de um Caminho.
-      let pathGuide: DraftGuide | null = null
-      let lightDraftCenter: Point | null = null
-      // Ponto bruto (sem snap) do pointerdown da ferramenta Luz — usado SO para
-      // medir dragDistance no pointerup. lightDraftCenter e sempre snapado (para
-      // preview e para o centro final da luz); comparar worldPoint bruto do
-      // pointerup contra um lightDraftCenter snapado inflava dragDistance em ate
-      // ~metade da diagonal da celula, fazendo clique simples virar "arrasto".
-      let lightDraftRawStart: Point | null = null
-      let curveDraftPoints: Point[] = []
-      let draggingCurveId: string | null = null
-      let draggingCurvePointIndex = 0
-      // `map` capturado no pointerdown de um arrasto de ponto ou corpo de
-      // Curva, ANTES de qualquer mutação do gesto — usado só pra fechar um
-      // Ctrl+Z único no pointerup/pointerupoutside (ver commitDragHistory no
-      // mapStore). Fica null quando o "arrasto" na verdade começou com um
-      // insertCurvePoint (midpoint), que já empurra seu próprio snapshot de
-      // undo no pointerdown; nesse caso o gesto de arrastar o ponto recém-
-      // inserido não deve gerar uma SEGUNDA entrada de histórico.
-      let curveDragSnapshot: MapData | null = null
-      // Alça de ponto-chave do traço do Pincel e do polígono (lib/pontosChave.ts).
-      let draggingKeyPointDrawingId: string | null = null
-      // Índice em `pontosChaveDoDesenho`, não em `points`.
-      let draggingKeyPointIndex = 0
-      // Mapa de quando o arrasto começou (já com o ponto novo, se veio da
-      // bolinha vazada): cada pointermove recalcula a partir dele, senão o
-      // peso suave do trecho se acumularia passo a passo.
-      let keyPointDragBase: MapData | null = null
-      // Mapa de ANTES do gesto, para o Ctrl+Z único no pointerup. `null` quando
-      // o gesto começou criando o ponto: `insertDrawingKeyPoint` já foi o passo.
-      let keyPointDragSnapshot: MapData | null = null
-      // Alça menos ponteiro no pointerdown: a alça não pula para baixo do cursor.
-      let keyPointGrabOffset: Point = { x: 0, y: 0 }
-      // Polígono anda na grade e nas guias como o vértice da sala livre; o
-      // traço do Pincel nasce sem grade e continua sem.
-      let keyPointDragSnaps = false
-      let roomDraftStart: Point | null = null
-      // Ferramenta Token: ponto do clique. O campo de nome só abre no
-      // pointerup — aberto no pointerdown, o mousedown seguinte no canvas
-      // tirava o foco do campo e confirmava o nome sugerido na hora.
-      let tokenPlacementPoint: Point | null = null
-      // A5 — canto inicial (com snap) e ponto bruto do clique da Zona oculta.
-      let concealDraftStart: Point | null = null
-      let concealDraftRawStart: Point | null = null
-      let polygonDraftCenter: Point | null = null
-      let polygonDraftSides = ROOM_CIRCLE_SIDES
-      let stairDraftStart: Point | null = null
-      // Chão por peças: início do arrasto (retângulo/elipse/polígono) e os
-      // pontos do corredor em construção — este sem `mode`, como
-      // regionDraftPoints: cada clique é um pointerdown independente.
-      let floorDraftStart: Point | null = null
-      let corridorDraftPoints: Point[] = []
-      // CAMINHO do Chão (CHÃO E CAMINHO, 12/11/2026): os mesmos pontos do corredor, mas o
-      // botão apertado arrastando também traça; soltar depois de arrastar termina o caminho.
-      let caminhoArrastando = false
-      let caminhoPontosNoArrasto = 0
-      // Estado do arrasto de canto de Sala retangular (resize) — mesmo padrão
-      // de curveDragSnapshot/lightRadiusDragSnapshot: `roomCornerDragSnapshot`
-      // é o `map` de ANTES do gesto (pointerdown), usado só pra fechar um
-      // Ctrl+Z único no pointerup/pointerupoutside, já que os pointermoves do
-      // meio usam resizeRoomCornerLive (sem histórico).
-      let resizingRoomId: string | null = null
-      let resizingCorner: RoomCorner | null = null
-      let roomCornerDragSnapshot: MapData | null = null
-      // Ponto inicial do arrasto da ferramenta "Medir" — régua efêmera, não
-      // nasce entidade nenhuma. Independente de `mode` de propósito (mesmo
-      // padrão de regionDraftPoints/polygonDraftPoints no fim do pointermove):
-      // pointerdown/move/up checam `activeTool === 'measure'` direto.
-      let measureDraftStart: Point | null = null
-      // Onde a ficha ESTAVA quando o arrasto começou — a origem de "quantos
-      // quadrados ela já andou". Guarda a posição da PEÇA, não a do ponteiro:
-      // quem pega o disco pela borda não pode ver um quadrado a mais.
-      let tokenDragOrigin: Point | null = null
-      // MAPA DE CONTINENTE: de onde o ponteiro pegou o pino (ficha − ponteiro,
-      // em mundo). O pino se pega pela cabeça, bem acima do ponto da ficha; sem
-      // isto o pé pulava para baixo do ponteiro no primeiro passo. Disco segue
-      // centrado no ponteiro, como sempre: `{0, 0}`.
-      let tokenDragPegada: Point = { x: 0, y: 0 }
-      // Último rótulo+ponto já desenhados, para o pointermove não remexer em
-      // Graphics/Text quando o snap devolve a mesma célula — arrastar ficha é
-      // o gesto mais usado do app e a maioria dos moves não muda nada aqui.
-      let tokenDragLastShown: string | null = null
-      // A ficha deste arrasto já saiu da célula de origem e foi levantada da
-      // mesa (`tokensRenderer.levantar`). Clique sem arrasto nunca levanta:
-      // selecionar uma ficha é a ação mais frequente do mapa e não pulsa.
-      let tokenDragLifted = false
-      let draggingWallPointId: string | null = null
-      let draggingWallPointIndex: 0 | 1 = 0
-      let draggingRegionId: string | null = null
-      let draggingRegionPointIndex = 0
-      // Arrasto de ponta de parede e de vértice de sala (17/11/2026): o `map`
-      // de ANTES do gesto, para fechar UM Ctrl+Z no pointerup — os pointermoves
-      // usam `updateWallPointLive`/`updateRegionPointLive`, sem histórico. Fica
-      // `null` quando o gesto começou criando o vértice (o `insertRegionPoint`
-      // já é o passo). `pointDragAnchors`: de onde o traço puxado sai — a outra
-      // ponta da parede, ou os dois vizinhos do vértice —, parados o gesto inteiro.
-      let pointDragSnapshot: MapData | null = null
-      let pointDragAnchors: Point[] = []
-      let draggingWallBodyId: string | null = null
-      let draggingRegionBodyId: string | null = null
-      // Alt+arrastar de Sala: id da sala original da cópia arrastada (senão `null`).
-      let altDragRegionSource: string | null = null
-      // Alt+arrastar armado no pointerdown e ainda sem cópia (`PendingAltClone`). `null` fora disso.
-      let pendingAltClone: PendingAltClone | null = null
-      // Arrasto de corpo com guias (pedido 3): sala, parede, escada, desenho,
-      // objeto, chão e seleção de vários. `null` fora do gesto.
-      let bodyGuideDrag: BodyGuideDrag | null = null
-      // Arrasto de ponto com guias (ponta, vértice, ficha): as candidatas do
-      // gesto, montadas no pointerdown. Vazia fora do gesto.
-      let pointGuideBoxes: AreaBounds[] = []
-      // Desenho com guias (fatia 4): as candidatas do traço em curso e as
-      // guias do ponto de partida. `null` fora de um desenho.
-      let draftGuide: DraftGuide | null = null
-      // O que a camada das guias mostra agora (guias e vãos), e em que zoom (ver `showGuides`).
-      let guidesShown: GuideOverlay = { guides: [], gaps: [] }
-      let guidesShownScale = 0
-      // A medida do Alt segurado (fatia 5) usa a MESMA camada e os mesmos números
-      // das guias: as duas nunca estão na tela juntas, porque a medida só existe
-      // com o canvas parado e o clique que começa um gesto a cancela. `null` =
-      // a camada não está com a medida (ver `refreshAltMeasure`).
-      let altMeasureShown: AltMeasure | null = null
-      let altMeasureShownScale = 0
-      let draggingLineId: string | null = null
-      let draggingLinePointIndex: 0 | 1 = 0
-      let draggingLightId: string | null = null
-      // `map` capturado no pointerdown do arrasto da alça de raio da Luz, ANTES
-      // da mutação — mesmo padrão de curveDragSnapshot acima, pra fechar o
-      // gesto inteiro (pointermove usa updateLightRadiusLive, sem histórico)
-      // num Ctrl+Z só no pointerup/pointerupoutside.
-      let lightRadiusDragSnapshot: MapData | null = null
-      // B3 (bug3 "mover e redimensionar") — resize por canto, mesmo padrão de
-      // roomCornerDragSnapshot acima: snapshot de ANTES do gesto, pra fechar
-      // um Ctrl+Z só no pointerup/pointerupoutside (pointermove usa as
-      // variantes *Live, sem histórico).
-      let resizingDrawingId: string | null = null
-      let resizingDrawingCorner: Corner | null = null
-      let resizingDrawingSnapshot: MapData | null = null
-      let resizingTokenId: string | null = null
-      let resizingTokenSnapshot: MapData | null = null
-      let resizingPropId: string | null = null
-      let resizingPropCorner: Corner | null = null
-      let resizingPropSnapshot: MapData | null = null
-      // N3 "ferramenta de seleção de área" — ponto inicial do marquee
-      // (coordenadas de mundo), e o snapshot do arrasto do grupo já fechado,
-      // mesmo padrão de roomCornerDragSnapshot (o passo é do `bodyGuideDrag`).
-      let areaMarqueeStart: Point | null = null
-      // Peça sob o cursor quando o laço abriu com Ctrl em cima dela: um
-      // Ctrl+clique parado a seleciona, como o clique comum (pointerup).
-      let areaMarqueeClickItem: SelectionItem | null = null
-      // A ficha sob o aperto com Ctrl (`ctrlPressPicksToken`): o gesto nasce
-      // laço, e o clique parado segue sendo dele; passada a folga de arrasto
-      // vira o arrasto DESTA ficha, que atravessa parede. `pegouEm` é o ponto
-      // de mundo do aperto, para a pegada do pino.
-      let ctrlTokenPress: { tokenId: string; pressScreen: Point; pegouEm: Point } | null = null
-      let areaSelectionDragBefore: MapData | null = null
       // A4 — arrasto do nome da Sala (`rotuloDaSalaNoEditor.ts`): preso à sala, um Ctrl+Z por arrasto.
       const arrastoDoRotulo = criarArrastoDoRotulo()
-
-      // Onda 1, item 3 (Frente F, "rede de segurança do undo") — snapshot de
-      // ANTES do gesto pra fechar mover-corpo de Token/Prop/Wall/Region/
-      // Stair/Drawing num Ctrl+Z só, mesmo padrão de curveDragSnapshot/
-      // roomCornerDragSnapshot acima. `bodyDragSnapshot` é COMPARTILHADO
-      // pelos modos `dragging-{wall,region,stair,line,floor}-body` — espelha
-      // `bodyGuideDrag`, que o arquivo já compartilha entre eles.
-      let tokenDragSnapshot: MapData | null = null
-      let propDragSnapshot: MapData | null = null
-      let bodyDragSnapshot: MapData | null = null
-      let pinDragSnapshot: MapData | null = null
-
-      // Onda 1, item 1 (cursor vivo) — estado de hover em `mode === 'idle'`,
-      // recalculado a cada pointermove ocioso (ver `resolveHoverAtIdle`
-      // abaixo). Item 8 (pan universal) — Espaço pressionado, maior
-      // prioridade que qualquer ferramenta/hover.
-      let hoverKind: HoverKind = 'none'
-      let hoverCorner: ResizeCorner | null = null
-      // Onda 2, item 15 (Frente B) — entidade (kind+id) sob o cursor em
-      // `mode === 'idle'`, `null` fora dela ou quando já é a seleção atual.
-      let hoverTarget: HoverTarget | null = null
-      /**
-       * Onde o hover ocioso caiu dentro da caixa de uma seleção de vários
-       * ('area-selection': o clique ali arrasta o grupo, e o hover não aponta
-       * peça nenhuma). Só a medida do Alt olha por baixo desse atalho
-       * (`altMeasureTarget`), e só quando mede: guardar o ponto, e não a peça,
-       * poupa o hit-test a quem não segura o Alt. Zerado junto com
-       * `hoverTarget`, nos mesmos lugares: hover que não vale mais não mede.
-       */
-      let hoverGroupPoint: Point | null = null
       /**
        * O anel de hover no alvo de agora, com a espessura do zoom de agora (px
        * de tela, `drawHover`). Chamado no pointermove ocioso e quando a
@@ -1447,49 +1211,16 @@ function PixiCanvasDoContexto({
        */
       const redrawHover = () => {
         const map = doPisoEmEdicao(useMapStore.getState().map)
-        drawHover(hoverGraphics, map, hoverTarget, camera.scale, pinosNoToque(map))
+        drawHover(hoverGraphics, map, gesto.hoverTarget, camera.scale, pinosNoToque(map))
         // CAMPO DE BATALHA: a vida da ficha sob o mouse aparece (na batalha, só na hora).
-        tokensRenderer.mostrarVidaDe?.(hoverTarget?.kind === 'token' ? hoverTarget.id : null)
+        tokensRenderer.mostrarVidaDe?.(gesto.hoverTarget?.kind === 'token' ? gesto.hoverTarget.id : null)
       }
-      let spaceHeld = false
-      // 17/09/2026 — a pessoa já moveu a vista pelo botão do meio ou por
-      // Espaço+arrastar pelo menos uma vez nesta sessão do canvas. A dica
-      // dentro do marquee ("Espaço ou botão do meio move a vista") existe
-      // porque o arrasto no vazio deixou de panar; quem já achou o caminho
-      // não precisa mais dela, e dica que insiste depois de aprendida vira
-      // ruído em cima do próprio gesto.
-      let panPathLearned = false
-
-      /**
-       * RÓTULO RECÉM-CRIADO RECEBENDO O TECLADO (achado 2 do passeio de
-       * 20/09/2026; jornada `texto-recebe-o-que-se-digita`). Com a ferramenta
-       * Texto, clicar no mapa criava um rótulo escrito "Rótulo" e NADA ligava
-       * o teclado a ele: cada letra caía em `resolveShortcut` e virava atalho
-       * de ferramenta (S=Escada, A=Polígono). Quem digitava `SAIDA` escrevia
-       * nada e trocava de ferramenta quatro vezes, sem aviso nenhum.
-       *
-       * A trava mora AQUI e não em `lib/keymap.ts` de propósito: a guarda de
-       * lá (`isEditableTarget`) só reconhece INPUT/TEXTAREA/SELECT, e o rótulo
-       * é um `PIXI.Text` desenhado no canvas, não um campo do DOM. Quem sabe
-       * que existe um rótulo em edição é este módulo — e só enquanto ele
-       * souber disso a letra deixa de ser atalho. Fora da edição
-       * (`textEditingId === null`, o estado normal), nada muda: a tecla segue
-       * exatamente o mesmo caminho de antes.
-       */
-      let textEditingId: string | null = null
-      /**
-       * O conteúdo com que o rótulo nasceu ("Rótulo") ainda está inteiro
-       * "selecionado": a próxima letra o SUBSTITUI, em vez de se somar a ele.
-       * É a convenção de Excalidraw e Figma — quem crava e digita `SAIDA`
-       * termina com `SAIDA`, não com `RótuloSAIDA`.
-       */
-      let textEditingReplacesAll = false
       const contextoDoApoioDoGesto: ContextoDoApoioDoGesto = {
-        get textEditingId() { return textEditingId }, set textEditingId(valor) { textEditingId = valor },
-        get textEditingReplacesAll() { return textEditingReplacesAll }, set textEditingReplacesAll(valor) { textEditingReplacesAll = valor },
+        get textEditingId() { return gesto.textEditingId }, set textEditingId(valor) { gesto.textEditingId = valor },
+        get textEditingReplacesAll() { return gesto.textEditingReplacesAll }, set textEditingReplacesAll(valor) { gesto.textEditingReplacesAll = valor },
         get camera() { return camera },
-        get bodyGuideDrag() { return bodyGuideDrag }, set bodyGuideDrag(valor) { bodyGuideDrag = valor },
-        get pendingAltClone() { return pendingAltClone }, set pendingAltClone(valor) { pendingAltClone = valor },
+        get bodyGuideDrag() { return gesto.bodyGuideDrag }, set bodyGuideDrag(valor) { gesto.bodyGuideDrag = valor },
+        get pendingAltClone() { return gesto.pendingAltClone }, set pendingAltClone(valor) { gesto.pendingAltClone = valor },
       }
       const { endTextEditing, handleTextEditingKey, toWorldPoint, direitoApagaBlocos, snapLigado, applySnap, startPieceDrag, startAltCloneOnceDragging } = criarApoioDoGesto(contextoDoApoioDoGesto)
       const contextoDasGuias: ContextoDasGuias = {
@@ -1504,18 +1235,18 @@ function PixiCanvasDoContexto({
         pinosNoToque,
         computeViewport,
         angleIndicatorRenderer,
-        get mode() { return mode },
-        get pointDragSnapshot() { return pointDragSnapshot }, set pointDragSnapshot(valor) { pointDragSnapshot = valor },
-        get pointDragAnchors() { return pointDragAnchors }, set pointDragAnchors(valor) { pointDragAnchors = valor },
-        get bodyGuideDrag() { return bodyGuideDrag }, set bodyGuideDrag(valor) { bodyGuideDrag = valor },
-        get pointGuideBoxes() { return pointGuideBoxes }, set pointGuideBoxes(valor) { pointGuideBoxes = valor },
-        get draftGuide() { return draftGuide }, set draftGuide(valor) { draftGuide = valor },
-        get guidesShown() { return guidesShown }, set guidesShown(valor) { guidesShown = valor },
-        get guidesShownScale() { return guidesShownScale }, set guidesShownScale(valor) { guidesShownScale = valor },
-        get altMeasureShown() { return altMeasureShown }, set altMeasureShown(valor) { altMeasureShown = valor },
-        get altMeasureShownScale() { return altMeasureShownScale }, set altMeasureShownScale(valor) { altMeasureShownScale = valor },
-        get hoverTarget() { return hoverTarget },
-        get hoverGroupPoint() { return hoverGroupPoint },
+        get mode() { return gesto.mode },
+        get pointDragSnapshot() { return gesto.pointDragSnapshot }, set pointDragSnapshot(valor) { gesto.pointDragSnapshot = valor },
+        get pointDragAnchors() { return gesto.pointDragAnchors }, set pointDragAnchors(valor) { gesto.pointDragAnchors = valor },
+        get bodyGuideDrag() { return gesto.bodyGuideDrag }, set bodyGuideDrag(valor) { gesto.bodyGuideDrag = valor },
+        get pointGuideBoxes() { return gesto.pointGuideBoxes }, set pointGuideBoxes(valor) { gesto.pointGuideBoxes = valor },
+        get draftGuide() { return gesto.draftGuide }, set draftGuide(valor) { gesto.draftGuide = valor },
+        get guidesShown() { return gesto.guidesShown }, set guidesShown(valor) { gesto.guidesShown = valor },
+        get guidesShownScale() { return gesto.guidesShownScale }, set guidesShownScale(valor) { gesto.guidesShownScale = valor },
+        get altMeasureShown() { return gesto.altMeasureShown }, set altMeasureShown(valor) { gesto.altMeasureShown = valor },
+        get altMeasureShownScale() { return gesto.altMeasureShownScale }, set altMeasureShownScale(valor) { gesto.altMeasureShownScale = valor },
+        get hoverTarget() { return gesto.hoverTarget },
+        get hoverGroupPoint() { return gesto.hoverGroupPoint },
         applySnap,
       }
       const { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, fecharArrastoDePonta } = criarGuiasDoArrasto(contextoDasGuias)
@@ -1528,16 +1259,16 @@ function PixiCanvasDoContexto({
         pinosDaCena,
         tokenDragDistanceRenderer,
         tokensRenderer,
-        get mode() { return mode }, set mode(valor) { mode = valor },
-        get draggingTokenId() { return draggingTokenId }, set draggingTokenId(valor) { draggingTokenId = valor },
-        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
-        get tokenDragPegada() { return tokenDragPegada }, set tokenDragPegada(valor) { tokenDragPegada = valor },
-        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
-        get tokenDragLifted() { return tokenDragLifted }, set tokenDragLifted(valor) { tokenDragLifted = valor },
-        get pendingAltClone() { return pendingAltClone },
-        get areaMarqueeStart() { return areaMarqueeStart }, set areaMarqueeStart(valor) { areaMarqueeStart = valor },
-        get areaMarqueeClickItem() { return areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { areaMarqueeClickItem = valor },
-        get tokenDragSnapshot() { return tokenDragSnapshot }, set tokenDragSnapshot(valor) { tokenDragSnapshot = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
+        get draggingTokenId() { return gesto.draggingTokenId }, set draggingTokenId(valor) { gesto.draggingTokenId = valor },
+        get tokenDragOrigin() { return gesto.tokenDragOrigin }, set tokenDragOrigin(valor) { gesto.tokenDragOrigin = valor },
+        get tokenDragPegada() { return gesto.tokenDragPegada }, set tokenDragPegada(valor) { gesto.tokenDragPegada = valor },
+        get tokenDragLastShown() { return gesto.tokenDragLastShown }, set tokenDragLastShown(valor) { gesto.tokenDragLastShown = valor },
+        get tokenDragLifted() { return gesto.tokenDragLifted }, set tokenDragLifted(valor) { gesto.tokenDragLifted = valor },
+        get pendingAltClone() { return gesto.pendingAltClone },
+        get areaMarqueeStart() { return gesto.areaMarqueeStart }, set areaMarqueeStart(valor) { gesto.areaMarqueeStart = valor },
+        get areaMarqueeClickItem() { return gesto.areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { gesto.areaMarqueeClickItem = valor },
+        get tokenDragSnapshot() { return gesto.tokenDragSnapshot }, set tokenDragSnapshot(valor) { gesto.tokenDragSnapshot = valor },
         applySnap,
         startTokenGuides,
         pointWithGuides,
@@ -1552,19 +1283,19 @@ function PixiCanvasDoContexto({
        * desfazer). A base do arrasto é o mapa da store AGORA — depois da criação.
        */
       const startKeyPointDrag = (drawing: DesenhoPorPontos, chave: number, alca: Point, pegouEm: Point, snapshot: MapData | null): void => {
-        mode = 'dragging-drawing-key-point'
-        draggingKeyPointDrawingId = drawing.id
-        draggingKeyPointIndex = chave
-        keyPointDragBase = useMapStore.getState().map
-        keyPointDragSnapshot = snapshot
-        keyPointGrabOffset = { x: alca.x - pegouEm.x, y: alca.y - pegouEm.y }
-        keyPointDragSnaps = drawing.kind === 'polygon'
-        if (keyPointDragSnaps) pointGuideBoxes = startPointGuides({ drawings: [drawing.id] }, 'wall-ends')
+        gesto.mode = 'dragging-drawing-key-point'
+        gesto.draggingKeyPointDrawingId = drawing.id
+        gesto.draggingKeyPointIndex = chave
+        gesto.keyPointDragBase = useMapStore.getState().map
+        gesto.keyPointDragSnapshot = snapshot
+        gesto.keyPointGrabOffset = { x: alca.x - pegouEm.x, y: alca.y - pegouEm.y }
+        gesto.keyPointDragSnaps = drawing.kind === 'polygon'
+        if (gesto.keyPointDragSnaps) gesto.pointGuideBoxes = startPointGuides({ drawings: [drawing.id] }, 'wall-ends')
       }
       const contextoDoRascunhoComGuia: ContextoDoRascunhoComGuia = {
         get camera() { return camera },
         doPisoEmEdicao,
-        get draftGuide() { return draftGuide }, set draftGuide(valor) { draftGuide = valor },
+        get draftGuide() { return gesto.draftGuide }, set draftGuide(valor) { gesto.draftGuide = valor },
         applySnap,
         showGuides,
         guideReach,
@@ -1576,10 +1307,10 @@ function PixiCanvasDoContexto({
         doPisoEmEdicao,
         pinosNoToque,
         selosDoPiso,
-        get mode() { return mode }, set mode(valor) { mode = valor },
-        get draggingPinId() { return draggingPinId }, set draggingPinId(valor) { draggingPinId = valor },
-        get pinDragOffset() { return pinDragOffset }, set pinDragOffset(valor) { pinDragOffset = valor },
-        get pinDragSnapshot() { return pinDragSnapshot }, set pinDragSnapshot(valor) { pinDragSnapshot = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
+        get draggingPinId() { return gesto.draggingPinId }, set draggingPinId(valor) { gesto.draggingPinId = valor },
+        get pinDragOffset() { return gesto.pinDragOffset }, set pinDragOffset(valor) { gesto.pinDragOffset = valor },
+        get pinDragSnapshot() { return gesto.pinDragSnapshot }, set pinDragSnapshot(valor) { gesto.pinDragSnapshot = valor },
       }
       const { hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick } = criarAlvoDoClique(contextoDoAlvoDoClique)
       const contextoDaBorracha: ContextoDaBorracha = {
@@ -1595,7 +1326,7 @@ function PixiCanvasDoContexto({
         eraseAt,
         get draftGraphics() { return draftGraphics },
         get anelDoPincelGraphics() { return anelDoPincelGraphics },
-        get mode() { return mode },
+        get mode() { return gesto.mode },
         get gestoDaAgua() { return gestoDaAgua },
         get gestoDoAbismo() { return gestoDoAbismo },
         get camera() { return camera },
@@ -1622,38 +1353,38 @@ function PixiCanvasDoContexto({
         measurementIndicatorRenderer,
         tokenDragDistanceRenderer,
         dimensionLabelRenderer,
-        get mode() { return mode }, set mode(valor) { mode = valor },
-        get wallDraftStart() { return wallDraftStart }, set wallDraftStart(valor) { wallDraftStart = valor },
-        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
+        get wallDraftStart() { return gesto.wallDraftStart }, set wallDraftStart(valor) { gesto.wallDraftStart = valor },
+        get regionDraftPoints() { return gesto.regionDraftPoints }, set regionDraftPoints(valor) { gesto.regionDraftPoints = valor },
         usaTracadoPontoAPonto,
-        get regionDraftStart() { return regionDraftStart }, set regionDraftStart(valor) { regionDraftStart = valor },
-        get regionDraftRawStart() { return regionDraftRawStart }, set regionDraftRawStart(valor) { regionDraftRawStart = valor },
-        get freehandDraftPoints() { return freehandDraftPoints }, set freehandDraftPoints(valor) { freehandDraftPoints = valor },
-        get lineDraftStart() { return lineDraftStart }, set lineDraftStart(valor) { lineDraftStart = valor },
-        get circleDraftCenter() { return circleDraftCenter }, set circleDraftCenter(valor) { circleDraftCenter = valor },
-        get rectDraftStart() { return rectDraftStart }, set rectDraftStart(valor) { rectDraftStart = valor },
-        get ellipseDraftCenter() { return ellipseDraftCenter }, set ellipseDraftCenter(valor) { ellipseDraftCenter = valor },
-        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
-        get pathDraftPoints() { return pathDraftPoints }, set pathDraftPoints(valor) { pathDraftPoints = valor },
-        get pathGuide() { return pathGuide }, set pathGuide(valor) { pathGuide = valor },
-        get lightDraftCenter() { return lightDraftCenter }, set lightDraftCenter(valor) { lightDraftCenter = valor },
-        get lightDraftRawStart() { return lightDraftRawStart }, set lightDraftRawStart(valor) { lightDraftRawStart = valor },
-        get curveDraftPoints() { return curveDraftPoints }, set curveDraftPoints(valor) { curveDraftPoints = valor },
-        get roomDraftStart() { return roomDraftStart }, set roomDraftStart(valor) { roomDraftStart = valor },
-        get concealDraftStart() { return concealDraftStart }, set concealDraftStart(valor) { concealDraftStart = valor },
-        get concealDraftRawStart() { return concealDraftRawStart }, set concealDraftRawStart(valor) { concealDraftRawStart = valor },
-        get polygonDraftCenter() { return polygonDraftCenter }, set polygonDraftCenter(valor) { polygonDraftCenter = valor },
-        get stairDraftStart() { return stairDraftStart }, set stairDraftStart(valor) { stairDraftStart = valor },
-        get floorDraftStart() { return floorDraftStart }, set floorDraftStart(valor) { floorDraftStart = valor },
-        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
-        get caminhoArrastando() { return caminhoArrastando }, set caminhoArrastando(valor) { caminhoArrastando = valor },
-        get caminhoPontosNoArrasto() { return caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { caminhoPontosNoArrasto = valor },
-        get measureDraftStart() { return measureDraftStart }, set measureDraftStart(valor) { measureDraftStart = valor },
-        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
-        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
-        get draftGuide() { return draftGuide },
-        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
-        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        get regionDraftStart() { return gesto.regionDraftStart }, set regionDraftStart(valor) { gesto.regionDraftStart = valor },
+        get regionDraftRawStart() { return gesto.regionDraftRawStart }, set regionDraftRawStart(valor) { gesto.regionDraftRawStart = valor },
+        get freehandDraftPoints() { return gesto.freehandDraftPoints }, set freehandDraftPoints(valor) { gesto.freehandDraftPoints = valor },
+        get lineDraftStart() { return gesto.lineDraftStart }, set lineDraftStart(valor) { gesto.lineDraftStart = valor },
+        get circleDraftCenter() { return gesto.circleDraftCenter }, set circleDraftCenter(valor) { gesto.circleDraftCenter = valor },
+        get rectDraftStart() { return gesto.rectDraftStart }, set rectDraftStart(valor) { gesto.rectDraftStart = valor },
+        get ellipseDraftCenter() { return gesto.ellipseDraftCenter }, set ellipseDraftCenter(valor) { gesto.ellipseDraftCenter = valor },
+        get polygonDraftPoints() { return gesto.polygonDraftPoints }, set polygonDraftPoints(valor) { gesto.polygonDraftPoints = valor },
+        get pathDraftPoints() { return gesto.pathDraftPoints }, set pathDraftPoints(valor) { gesto.pathDraftPoints = valor },
+        get pathGuide() { return gesto.pathGuide }, set pathGuide(valor) { gesto.pathGuide = valor },
+        get lightDraftCenter() { return gesto.lightDraftCenter }, set lightDraftCenter(valor) { gesto.lightDraftCenter = valor },
+        get lightDraftRawStart() { return gesto.lightDraftRawStart }, set lightDraftRawStart(valor) { gesto.lightDraftRawStart = valor },
+        get curveDraftPoints() { return gesto.curveDraftPoints }, set curveDraftPoints(valor) { gesto.curveDraftPoints = valor },
+        get roomDraftStart() { return gesto.roomDraftStart }, set roomDraftStart(valor) { gesto.roomDraftStart = valor },
+        get concealDraftStart() { return gesto.concealDraftStart }, set concealDraftStart(valor) { gesto.concealDraftStart = valor },
+        get concealDraftRawStart() { return gesto.concealDraftRawStart }, set concealDraftRawStart(valor) { gesto.concealDraftRawStart = valor },
+        get polygonDraftCenter() { return gesto.polygonDraftCenter }, set polygonDraftCenter(valor) { gesto.polygonDraftCenter = valor },
+        get stairDraftStart() { return gesto.stairDraftStart }, set stairDraftStart(valor) { gesto.stairDraftStart = valor },
+        get floorDraftStart() { return gesto.floorDraftStart }, set floorDraftStart(valor) { gesto.floorDraftStart = valor },
+        get corridorDraftPoints() { return gesto.corridorDraftPoints }, set corridorDraftPoints(valor) { gesto.corridorDraftPoints = valor },
+        get caminhoArrastando() { return gesto.caminhoArrastando }, set caminhoArrastando(valor) { gesto.caminhoArrastando = valor },
+        get caminhoPontosNoArrasto() { return gesto.caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { gesto.caminhoPontosNoArrasto = valor },
+        get measureDraftStart() { return gesto.measureDraftStart }, set measureDraftStart(valor) { gesto.measureDraftStart = valor },
+        get tokenDragOrigin() { return gesto.tokenDragOrigin }, set tokenDragOrigin(valor) { gesto.tokenDragOrigin = valor },
+        get tokenDragLastShown() { return gesto.tokenDragLastShown }, set tokenDragLastShown(valor) { gesto.tokenDragLastShown = valor },
+        get draftGuide() { return gesto.draftGuide },
+        get hoverTarget() { return gesto.hoverTarget }, set hoverTarget(valor) { gesto.hoverTarget = valor },
+        get hoverGroupPoint() { return gesto.hoverGroupPoint }, set hoverGroupPoint(valor) { gesto.hoverGroupPoint = valor },
         applySnap,
         showGuides,
         endGuides,
@@ -1674,53 +1405,35 @@ function PixiCanvasDoContexto({
       const { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto } = criarRascunhosDoTracado(contextoDosRascunhos)
 
       /**
-       * O último toque SOLTO sobre o canvas com uma ferramenta de traçado
-       * ponto a ponto na mão: onde ele caiu (px de tela) e quando o botão
-       * subiu. É contra ele que o toque seguinte se mede para virar, ou não,
-       * um fechamento — ver `FECHAMENTO_DOIS_TOQUES_JANELA_MS`.
-       */
-      let ultimoToqueDoTracado: { x: number; y: number; soltoEmMs: number } | null = null
-
-      /**
-       * Quando o gesto de dois toques fechou a forma pela última vez. O
-       * `dblclick` do navegador chega LOGO DEPOIS do segundo toque (a janela
-       * dele, ~500 ms, cabe inteira dentro da nossa) e não pode repetir o
-       * fechamento nem descartar o rascunho que a pessoa já começou a seguir.
-       * O evento nativo continua ligado de propósito: é a rede de segurança
-       * para o caso de o gesto daqui não reconhecer o toque.
-       */
-      let fechadoPorDoisToquesEmMs = Number.NEGATIVE_INFINITY
-
-      /**
        * Este `pointerdown` é o SEGUNDO toque de um duplo clique no mesmo
        * ponto? Mesma pergunta que o sistema operacional faz — pausa curta E
        * mesmo lugar —, só que com a régua do Windows em vez da do Chromium.
        */
       const contextoDoCursorERascunho: ContextoDoCursorERascunho = {
-        get ultimoToqueDoTracado() { return ultimoToqueDoTracado },
+        get ultimoToqueDoTracado() { return gesto.ultimoToqueDoTracado },
         get laserPointer() { return laserPointer },
         applySnap,
         get draftGraphics() { return draftGraphics },
-        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        get regionDraftPoints() { return gesto.regionDraftPoints }, set regionDraftPoints(valor) { gesto.regionDraftPoints = valor },
         drawRegionDraftPreview,
         esconderPontaPuxada,
-        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
-        get pathDraftPoints() { return pathDraftPoints }, set pathDraftPoints(valor) { pathDraftPoints = valor },
+        get polygonDraftPoints() { return gesto.polygonDraftPoints }, set polygonDraftPoints(valor) { gesto.polygonDraftPoints = valor },
+        get pathDraftPoints() { return gesto.pathDraftPoints }, set pathDraftPoints(valor) { gesto.pathDraftPoints = valor },
         drawPathPreview,
         forgetLastPathPoint,
-        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
+        get corridorDraftPoints() { return gesto.corridorDraftPoints }, set corridorDraftPoints(valor) { gesto.corridorDraftPoints = valor },
         drawCorridorDraft,
         get gestoDaAgua() { return gestoDaAgua },
         get gestoDoMuroDeFogo() { return gestoDoMuroDeFogo },
         contaGotasArmado,
-        get mode() { return mode },
-        get spaceHeld() { return spaceHeld },
+        get mode() { return gesto.mode },
+        get spaceHeld() { return gesto.spaceHeld },
         el,
-        get hoverKind() { return hoverKind },
-        get hoverCorner() { return hoverCorner },
+        get hoverKind() { return gesto.hoverKind },
+        get hoverCorner() { return gesto.hoverCorner },
         get hoverGraphics() { return hoverGraphics },
-        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
-        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        get hoverTarget() { return gesto.hoverTarget }, set hoverTarget(valor) { gesto.hoverTarget = valor },
+        get hoverGroupPoint() { return gesto.hoverGroupPoint }, set hoverGroupPoint(valor) { gesto.hoverGroupPoint = valor },
         papelEscolhidoNoPiso,
         get camera() { return camera },
         seloEscolhidoNoPiso,
@@ -1742,29 +1455,29 @@ function PixiCanvasDoContexto({
       // As alças da seleção única moram em `canvas/ponteiro/alcasDaSelecao.ts` (Fase 3 da arrumação).
       // O estado do gesto que elas armam continua aqui; o contexto o expõe por get/set.
       const alcasDaSelecao: ContextoDasAlcas = {
-        get mode() { return mode }, set mode(valor) { mode = valor },
-        get resizingDrawingId() { return resizingDrawingId }, set resizingDrawingId(valor) { resizingDrawingId = valor },
-        get resizingDrawingCorner() { return resizingDrawingCorner }, set resizingDrawingCorner(valor) { resizingDrawingCorner = valor },
-        get resizingDrawingSnapshot() { return resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { resizingDrawingSnapshot = valor },
-        get draggingCurveId() { return draggingCurveId }, set draggingCurveId(valor) { draggingCurveId = valor },
-        get draggingCurvePointIndex() { return draggingCurvePointIndex }, set draggingCurvePointIndex(valor) { draggingCurvePointIndex = valor },
-        get curveDragSnapshot() { return curveDragSnapshot }, set curveDragSnapshot(valor) { curveDragSnapshot = valor },
-        get draggingLineId() { return draggingLineId }, set draggingLineId(valor) { draggingLineId = valor },
-        get draggingLinePointIndex() { return draggingLinePointIndex }, set draggingLinePointIndex(valor) { draggingLinePointIndex = valor },
-        get pointGuideBoxes() { return pointGuideBoxes }, set pointGuideBoxes(valor) { pointGuideBoxes = valor },
-        get draggingLightId() { return draggingLightId }, set draggingLightId(valor) { draggingLightId = valor },
-        get lightRadiusDragSnapshot() { return lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { lightRadiusDragSnapshot = valor },
-        get draggingWallPointId() { return draggingWallPointId }, set draggingWallPointId(valor) { draggingWallPointId = valor },
-        get draggingWallPointIndex() { return draggingWallPointIndex }, set draggingWallPointIndex(valor) { draggingWallPointIndex = valor },
-        get pointDragSnapshot() { return pointDragSnapshot }, set pointDragSnapshot(valor) { pointDragSnapshot = valor },
-        get pointDragAnchors() { return pointDragAnchors }, set pointDragAnchors(valor) { pointDragAnchors = valor },
-        get resizingTokenId() { return resizingTokenId }, set resizingTokenId(valor) { resizingTokenId = valor },
-        get resizingTokenSnapshot() { return resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { resizingTokenSnapshot = valor },
-        get resizingRoomId() { return resizingRoomId }, set resizingRoomId(valor) { resizingRoomId = valor },
-        get resizingCorner() { return resizingCorner }, set resizingCorner(valor) { resizingCorner = valor },
-        get roomCornerDragSnapshot() { return roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { roomCornerDragSnapshot = valor },
-        get draggingRegionId() { return draggingRegionId }, set draggingRegionId(valor) { draggingRegionId = valor },
-        get draggingRegionPointIndex() { return draggingRegionPointIndex }, set draggingRegionPointIndex(valor) { draggingRegionPointIndex = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
+        get resizingDrawingId() { return gesto.resizingDrawingId }, set resizingDrawingId(valor) { gesto.resizingDrawingId = valor },
+        get resizingDrawingCorner() { return gesto.resizingDrawingCorner }, set resizingDrawingCorner(valor) { gesto.resizingDrawingCorner = valor },
+        get resizingDrawingSnapshot() { return gesto.resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { gesto.resizingDrawingSnapshot = valor },
+        get draggingCurveId() { return gesto.draggingCurveId }, set draggingCurveId(valor) { gesto.draggingCurveId = valor },
+        get draggingCurvePointIndex() { return gesto.draggingCurvePointIndex }, set draggingCurvePointIndex(valor) { gesto.draggingCurvePointIndex = valor },
+        get curveDragSnapshot() { return gesto.curveDragSnapshot }, set curveDragSnapshot(valor) { gesto.curveDragSnapshot = valor },
+        get draggingLineId() { return gesto.draggingLineId }, set draggingLineId(valor) { gesto.draggingLineId = valor },
+        get draggingLinePointIndex() { return gesto.draggingLinePointIndex }, set draggingLinePointIndex(valor) { gesto.draggingLinePointIndex = valor },
+        get pointGuideBoxes() { return gesto.pointGuideBoxes }, set pointGuideBoxes(valor) { gesto.pointGuideBoxes = valor },
+        get draggingLightId() { return gesto.draggingLightId }, set draggingLightId(valor) { gesto.draggingLightId = valor },
+        get lightRadiusDragSnapshot() { return gesto.lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { gesto.lightRadiusDragSnapshot = valor },
+        get draggingWallPointId() { return gesto.draggingWallPointId }, set draggingWallPointId(valor) { gesto.draggingWallPointId = valor },
+        get draggingWallPointIndex() { return gesto.draggingWallPointIndex }, set draggingWallPointIndex(valor) { gesto.draggingWallPointIndex = valor },
+        get pointDragSnapshot() { return gesto.pointDragSnapshot }, set pointDragSnapshot(valor) { gesto.pointDragSnapshot = valor },
+        get pointDragAnchors() { return gesto.pointDragAnchors }, set pointDragAnchors(valor) { gesto.pointDragAnchors = valor },
+        get resizingTokenId() { return gesto.resizingTokenId }, set resizingTokenId(valor) { gesto.resizingTokenId = valor },
+        get resizingTokenSnapshot() { return gesto.resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { gesto.resizingTokenSnapshot = valor },
+        get resizingRoomId() { return gesto.resizingRoomId }, set resizingRoomId(valor) { gesto.resizingRoomId = valor },
+        get resizingCorner() { return gesto.resizingCorner }, set resizingCorner(valor) { gesto.resizingCorner = valor },
+        get roomCornerDragSnapshot() { return gesto.roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { gesto.roomCornerDragSnapshot = valor },
+        get draggingRegionId() { return gesto.draggingRegionId }, set draggingRegionId(valor) { gesto.draggingRegionId = valor },
+        get draggingRegionPointIndex() { return gesto.draggingRegionPointIndex }, set draggingRegionPointIndex(valor) { gesto.draggingRegionPointIndex = valor },
         get escala() { return camera.scale },
         stairHandleGesture,
         roomRotateGesture,
@@ -1832,94 +1545,94 @@ function PixiCanvasDoContexto({
         tokensRenderer,
         dimensionLabelRenderer,
         glideDaCamera,
-        get mode() { return mode }, set mode(valor) { mode = valor },
-        get lastPoint() { return lastPoint }, set lastPoint(valor) { lastPoint = valor },
-        get draggingTokenId() { return draggingTokenId }, set draggingTokenId(valor) { draggingTokenId = valor },
-        get draggingPinId() { return draggingPinId }, set draggingPinId(valor) { draggingPinId = valor },
-        get pinDragOffset() { return pinDragOffset }, set pinDragOffset(valor) { pinDragOffset = valor },
-        get travelPress() { return travelPress }, set travelPress(valor) { travelPress = valor },
-        get wallDraftStart() { return wallDraftStart }, set wallDraftStart(valor) { wallDraftStart = valor },
-        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        get mode() { return gesto.mode }, set mode(valor) { gesto.mode = valor },
+        get lastPoint() { return gesto.lastPoint }, set lastPoint(valor) { gesto.lastPoint = valor },
+        get draggingTokenId() { return gesto.draggingTokenId }, set draggingTokenId(valor) { gesto.draggingTokenId = valor },
+        get draggingPinId() { return gesto.draggingPinId }, set draggingPinId(valor) { gesto.draggingPinId = valor },
+        get pinDragOffset() { return gesto.pinDragOffset }, set pinDragOffset(valor) { gesto.pinDragOffset = valor },
+        get travelPress() { return gesto.travelPress }, set travelPress(valor) { gesto.travelPress = valor },
+        get wallDraftStart() { return gesto.wallDraftStart }, set wallDraftStart(valor) { gesto.wallDraftStart = valor },
+        get regionDraftPoints() { return gesto.regionDraftPoints }, set regionDraftPoints(valor) { gesto.regionDraftPoints = valor },
         usaTracadoPontoAPonto,
-        get regionDraftStart() { return regionDraftStart }, set regionDraftStart(valor) { regionDraftStart = valor },
-        get regionDraftRawStart() { return regionDraftRawStart }, set regionDraftRawStart(valor) { regionDraftRawStart = valor },
-        get freehandDraftPoints() { return freehandDraftPoints }, set freehandDraftPoints(valor) { freehandDraftPoints = valor },
-        get lineDraftStart() { return lineDraftStart }, set lineDraftStart(valor) { lineDraftStart = valor },
-        get circleDraftCenter() { return circleDraftCenter }, set circleDraftCenter(valor) { circleDraftCenter = valor },
-        get rectDraftStart() { return rectDraftStart }, set rectDraftStart(valor) { rectDraftStart = valor },
-        get ellipseDraftCenter() { return ellipseDraftCenter }, set ellipseDraftCenter(valor) { ellipseDraftCenter = valor },
-        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
-        get lightDraftCenter() { return lightDraftCenter }, set lightDraftCenter(valor) { lightDraftCenter = valor },
-        get lightDraftRawStart() { return lightDraftRawStart }, set lightDraftRawStart(valor) { lightDraftRawStart = valor },
-        get curveDraftPoints() { return curveDraftPoints }, set curveDraftPoints(valor) { curveDraftPoints = valor },
-        get draggingCurveId() { return draggingCurveId }, set draggingCurveId(valor) { draggingCurveId = valor },
-        get draggingCurvePointIndex() { return draggingCurvePointIndex },
-        get curveDragSnapshot() { return curveDragSnapshot }, set curveDragSnapshot(valor) { curveDragSnapshot = valor },
-        get draggingKeyPointDrawingId() { return draggingKeyPointDrawingId }, set draggingKeyPointDrawingId(valor) { draggingKeyPointDrawingId = valor },
-        get draggingKeyPointIndex() { return draggingKeyPointIndex },
-        get keyPointDragBase() { return keyPointDragBase }, set keyPointDragBase(valor) { keyPointDragBase = valor },
-        get keyPointDragSnapshot() { return keyPointDragSnapshot }, set keyPointDragSnapshot(valor) { keyPointDragSnapshot = valor },
-        get keyPointGrabOffset() { return keyPointGrabOffset },
-        get keyPointDragSnaps() { return keyPointDragSnaps },
-        get roomDraftStart() { return roomDraftStart }, set roomDraftStart(valor) { roomDraftStart = valor },
-        get tokenPlacementPoint() { return tokenPlacementPoint }, set tokenPlacementPoint(valor) { tokenPlacementPoint = valor },
-        get concealDraftStart() { return concealDraftStart }, set concealDraftStart(valor) { concealDraftStart = valor },
-        get concealDraftRawStart() { return concealDraftRawStart }, set concealDraftRawStart(valor) { concealDraftRawStart = valor },
-        get polygonDraftCenter() { return polygonDraftCenter }, set polygonDraftCenter(valor) { polygonDraftCenter = valor },
-        get polygonDraftSides() { return polygonDraftSides }, set polygonDraftSides(valor) { polygonDraftSides = valor },
-        get stairDraftStart() { return stairDraftStart }, set stairDraftStart(valor) { stairDraftStart = valor },
-        get floorDraftStart() { return floorDraftStart }, set floorDraftStart(valor) { floorDraftStart = valor },
-        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
-        get caminhoArrastando() { return caminhoArrastando }, set caminhoArrastando(valor) { caminhoArrastando = valor },
-        get caminhoPontosNoArrasto() { return caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { caminhoPontosNoArrasto = valor },
-        get resizingRoomId() { return resizingRoomId }, set resizingRoomId(valor) { resizingRoomId = valor },
-        get resizingCorner() { return resizingCorner }, set resizingCorner(valor) { resizingCorner = valor },
-        get roomCornerDragSnapshot() { return roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { roomCornerDragSnapshot = valor },
-        get measureDraftStart() { return measureDraftStart }, set measureDraftStart(valor) { measureDraftStart = valor },
-        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
-        get tokenDragPegada() { return tokenDragPegada }, set tokenDragPegada(valor) { tokenDragPegada = valor },
-        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
-        get tokenDragLifted() { return tokenDragLifted }, set tokenDragLifted(valor) { tokenDragLifted = valor },
-        get draggingWallPointId() { return draggingWallPointId }, set draggingWallPointId(valor) { draggingWallPointId = valor },
-        get draggingWallPointIndex() { return draggingWallPointIndex },
-        get draggingRegionId() { return draggingRegionId }, set draggingRegionId(valor) { draggingRegionId = valor },
-        get draggingRegionPointIndex() { return draggingRegionPointIndex },
-        get pointDragAnchors() { return pointDragAnchors },
-        get draggingWallBodyId() { return draggingWallBodyId }, set draggingWallBodyId(valor) { draggingWallBodyId = valor },
-        get draggingRegionBodyId() { return draggingRegionBodyId }, set draggingRegionBodyId(valor) { draggingRegionBodyId = valor },
-        get altDragRegionSource() { return altDragRegionSource }, set altDragRegionSource(valor) { altDragRegionSource = valor },
-        get pendingAltClone() { return pendingAltClone }, set pendingAltClone(valor) { pendingAltClone = valor },
-        get bodyGuideDrag() { return bodyGuideDrag }, set bodyGuideDrag(valor) { bodyGuideDrag = valor },
-        get draggingLineId() { return draggingLineId }, set draggingLineId(valor) { draggingLineId = valor },
-        get draggingLinePointIndex() { return draggingLinePointIndex },
-        get draggingLightId() { return draggingLightId }, set draggingLightId(valor) { draggingLightId = valor },
-        get lightRadiusDragSnapshot() { return lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { lightRadiusDragSnapshot = valor },
-        get resizingDrawingId() { return resizingDrawingId }, set resizingDrawingId(valor) { resizingDrawingId = valor },
-        get resizingDrawingCorner() { return resizingDrawingCorner }, set resizingDrawingCorner(valor) { resizingDrawingCorner = valor },
-        get resizingDrawingSnapshot() { return resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { resizingDrawingSnapshot = valor },
-        get resizingTokenId() { return resizingTokenId }, set resizingTokenId(valor) { resizingTokenId = valor },
-        get resizingTokenSnapshot() { return resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { resizingTokenSnapshot = valor },
-        get resizingPropId() { return resizingPropId }, set resizingPropId(valor) { resizingPropId = valor },
-        get resizingPropCorner() { return resizingPropCorner }, set resizingPropCorner(valor) { resizingPropCorner = valor },
-        get resizingPropSnapshot() { return resizingPropSnapshot }, set resizingPropSnapshot(valor) { resizingPropSnapshot = valor },
-        get areaMarqueeStart() { return areaMarqueeStart }, set areaMarqueeStart(valor) { areaMarqueeStart = valor },
-        get areaMarqueeClickItem() { return areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { areaMarqueeClickItem = valor },
-        get ctrlTokenPress() { return ctrlTokenPress }, set ctrlTokenPress(valor) { ctrlTokenPress = valor },
-        get areaSelectionDragBefore() { return areaSelectionDragBefore }, set areaSelectionDragBefore(valor) { areaSelectionDragBefore = valor },
+        get regionDraftStart() { return gesto.regionDraftStart }, set regionDraftStart(valor) { gesto.regionDraftStart = valor },
+        get regionDraftRawStart() { return gesto.regionDraftRawStart }, set regionDraftRawStart(valor) { gesto.regionDraftRawStart = valor },
+        get freehandDraftPoints() { return gesto.freehandDraftPoints }, set freehandDraftPoints(valor) { gesto.freehandDraftPoints = valor },
+        get lineDraftStart() { return gesto.lineDraftStart }, set lineDraftStart(valor) { gesto.lineDraftStart = valor },
+        get circleDraftCenter() { return gesto.circleDraftCenter }, set circleDraftCenter(valor) { gesto.circleDraftCenter = valor },
+        get rectDraftStart() { return gesto.rectDraftStart }, set rectDraftStart(valor) { gesto.rectDraftStart = valor },
+        get ellipseDraftCenter() { return gesto.ellipseDraftCenter }, set ellipseDraftCenter(valor) { gesto.ellipseDraftCenter = valor },
+        get polygonDraftPoints() { return gesto.polygonDraftPoints }, set polygonDraftPoints(valor) { gesto.polygonDraftPoints = valor },
+        get lightDraftCenter() { return gesto.lightDraftCenter }, set lightDraftCenter(valor) { gesto.lightDraftCenter = valor },
+        get lightDraftRawStart() { return gesto.lightDraftRawStart }, set lightDraftRawStart(valor) { gesto.lightDraftRawStart = valor },
+        get curveDraftPoints() { return gesto.curveDraftPoints }, set curveDraftPoints(valor) { gesto.curveDraftPoints = valor },
+        get draggingCurveId() { return gesto.draggingCurveId }, set draggingCurveId(valor) { gesto.draggingCurveId = valor },
+        get draggingCurvePointIndex() { return gesto.draggingCurvePointIndex },
+        get curveDragSnapshot() { return gesto.curveDragSnapshot }, set curveDragSnapshot(valor) { gesto.curveDragSnapshot = valor },
+        get draggingKeyPointDrawingId() { return gesto.draggingKeyPointDrawingId }, set draggingKeyPointDrawingId(valor) { gesto.draggingKeyPointDrawingId = valor },
+        get draggingKeyPointIndex() { return gesto.draggingKeyPointIndex },
+        get keyPointDragBase() { return gesto.keyPointDragBase }, set keyPointDragBase(valor) { gesto.keyPointDragBase = valor },
+        get keyPointDragSnapshot() { return gesto.keyPointDragSnapshot }, set keyPointDragSnapshot(valor) { gesto.keyPointDragSnapshot = valor },
+        get keyPointGrabOffset() { return gesto.keyPointGrabOffset },
+        get keyPointDragSnaps() { return gesto.keyPointDragSnaps },
+        get roomDraftStart() { return gesto.roomDraftStart }, set roomDraftStart(valor) { gesto.roomDraftStart = valor },
+        get tokenPlacementPoint() { return gesto.tokenPlacementPoint }, set tokenPlacementPoint(valor) { gesto.tokenPlacementPoint = valor },
+        get concealDraftStart() { return gesto.concealDraftStart }, set concealDraftStart(valor) { gesto.concealDraftStart = valor },
+        get concealDraftRawStart() { return gesto.concealDraftRawStart }, set concealDraftRawStart(valor) { gesto.concealDraftRawStart = valor },
+        get polygonDraftCenter() { return gesto.polygonDraftCenter }, set polygonDraftCenter(valor) { gesto.polygonDraftCenter = valor },
+        get polygonDraftSides() { return gesto.polygonDraftSides }, set polygonDraftSides(valor) { gesto.polygonDraftSides = valor },
+        get stairDraftStart() { return gesto.stairDraftStart }, set stairDraftStart(valor) { gesto.stairDraftStart = valor },
+        get floorDraftStart() { return gesto.floorDraftStart }, set floorDraftStart(valor) { gesto.floorDraftStart = valor },
+        get corridorDraftPoints() { return gesto.corridorDraftPoints }, set corridorDraftPoints(valor) { gesto.corridorDraftPoints = valor },
+        get caminhoArrastando() { return gesto.caminhoArrastando }, set caminhoArrastando(valor) { gesto.caminhoArrastando = valor },
+        get caminhoPontosNoArrasto() { return gesto.caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { gesto.caminhoPontosNoArrasto = valor },
+        get resizingRoomId() { return gesto.resizingRoomId }, set resizingRoomId(valor) { gesto.resizingRoomId = valor },
+        get resizingCorner() { return gesto.resizingCorner }, set resizingCorner(valor) { gesto.resizingCorner = valor },
+        get roomCornerDragSnapshot() { return gesto.roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { gesto.roomCornerDragSnapshot = valor },
+        get measureDraftStart() { return gesto.measureDraftStart }, set measureDraftStart(valor) { gesto.measureDraftStart = valor },
+        get tokenDragOrigin() { return gesto.tokenDragOrigin }, set tokenDragOrigin(valor) { gesto.tokenDragOrigin = valor },
+        get tokenDragPegada() { return gesto.tokenDragPegada }, set tokenDragPegada(valor) { gesto.tokenDragPegada = valor },
+        get tokenDragLastShown() { return gesto.tokenDragLastShown }, set tokenDragLastShown(valor) { gesto.tokenDragLastShown = valor },
+        get tokenDragLifted() { return gesto.tokenDragLifted }, set tokenDragLifted(valor) { gesto.tokenDragLifted = valor },
+        get draggingWallPointId() { return gesto.draggingWallPointId }, set draggingWallPointId(valor) { gesto.draggingWallPointId = valor },
+        get draggingWallPointIndex() { return gesto.draggingWallPointIndex },
+        get draggingRegionId() { return gesto.draggingRegionId }, set draggingRegionId(valor) { gesto.draggingRegionId = valor },
+        get draggingRegionPointIndex() { return gesto.draggingRegionPointIndex },
+        get pointDragAnchors() { return gesto.pointDragAnchors },
+        get draggingWallBodyId() { return gesto.draggingWallBodyId }, set draggingWallBodyId(valor) { gesto.draggingWallBodyId = valor },
+        get draggingRegionBodyId() { return gesto.draggingRegionBodyId }, set draggingRegionBodyId(valor) { gesto.draggingRegionBodyId = valor },
+        get altDragRegionSource() { return gesto.altDragRegionSource }, set altDragRegionSource(valor) { gesto.altDragRegionSource = valor },
+        get pendingAltClone() { return gesto.pendingAltClone }, set pendingAltClone(valor) { gesto.pendingAltClone = valor },
+        get bodyGuideDrag() { return gesto.bodyGuideDrag }, set bodyGuideDrag(valor) { gesto.bodyGuideDrag = valor },
+        get draggingLineId() { return gesto.draggingLineId }, set draggingLineId(valor) { gesto.draggingLineId = valor },
+        get draggingLinePointIndex() { return gesto.draggingLinePointIndex },
+        get draggingLightId() { return gesto.draggingLightId }, set draggingLightId(valor) { gesto.draggingLightId = valor },
+        get lightRadiusDragSnapshot() { return gesto.lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { gesto.lightRadiusDragSnapshot = valor },
+        get resizingDrawingId() { return gesto.resizingDrawingId }, set resizingDrawingId(valor) { gesto.resizingDrawingId = valor },
+        get resizingDrawingCorner() { return gesto.resizingDrawingCorner }, set resizingDrawingCorner(valor) { gesto.resizingDrawingCorner = valor },
+        get resizingDrawingSnapshot() { return gesto.resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { gesto.resizingDrawingSnapshot = valor },
+        get resizingTokenId() { return gesto.resizingTokenId }, set resizingTokenId(valor) { gesto.resizingTokenId = valor },
+        get resizingTokenSnapshot() { return gesto.resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { gesto.resizingTokenSnapshot = valor },
+        get resizingPropId() { return gesto.resizingPropId }, set resizingPropId(valor) { gesto.resizingPropId = valor },
+        get resizingPropCorner() { return gesto.resizingPropCorner }, set resizingPropCorner(valor) { gesto.resizingPropCorner = valor },
+        get resizingPropSnapshot() { return gesto.resizingPropSnapshot }, set resizingPropSnapshot(valor) { gesto.resizingPropSnapshot = valor },
+        get areaMarqueeStart() { return gesto.areaMarqueeStart }, set areaMarqueeStart(valor) { gesto.areaMarqueeStart = valor },
+        get areaMarqueeClickItem() { return gesto.areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { gesto.areaMarqueeClickItem = valor },
+        get ctrlTokenPress() { return gesto.ctrlTokenPress }, set ctrlTokenPress(valor) { gesto.ctrlTokenPress = valor },
+        get areaSelectionDragBefore() { return gesto.areaSelectionDragBefore }, set areaSelectionDragBefore(valor) { gesto.areaSelectionDragBefore = valor },
         arrastoDoRotulo,
-        get tokenDragSnapshot() { return tokenDragSnapshot }, set tokenDragSnapshot(valor) { tokenDragSnapshot = valor },
-        get propDragSnapshot() { return propDragSnapshot }, set propDragSnapshot(valor) { propDragSnapshot = valor },
-        get bodyDragSnapshot() { return bodyDragSnapshot }, set bodyDragSnapshot(valor) { bodyDragSnapshot = valor },
-        get pinDragSnapshot() { return pinDragSnapshot }, set pinDragSnapshot(valor) { pinDragSnapshot = valor },
-        get hoverKind() { return hoverKind }, set hoverKind(valor) { hoverKind = valor },
-        get hoverCorner() { return hoverCorner }, set hoverCorner(valor) { hoverCorner = valor },
-        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
-        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        get tokenDragSnapshot() { return gesto.tokenDragSnapshot }, set tokenDragSnapshot(valor) { gesto.tokenDragSnapshot = valor },
+        get propDragSnapshot() { return gesto.propDragSnapshot }, set propDragSnapshot(valor) { gesto.propDragSnapshot = valor },
+        get bodyDragSnapshot() { return gesto.bodyDragSnapshot }, set bodyDragSnapshot(valor) { gesto.bodyDragSnapshot = valor },
+        get pinDragSnapshot() { return gesto.pinDragSnapshot }, set pinDragSnapshot(valor) { gesto.pinDragSnapshot = valor },
+        get hoverKind() { return gesto.hoverKind }, set hoverKind(valor) { gesto.hoverKind = valor },
+        get hoverCorner() { return gesto.hoverCorner }, set hoverCorner(valor) { gesto.hoverCorner = valor },
+        get hoverTarget() { return gesto.hoverTarget }, set hoverTarget(valor) { gesto.hoverTarget = valor },
+        get hoverGroupPoint() { return gesto.hoverGroupPoint }, set hoverGroupPoint(valor) { gesto.hoverGroupPoint = valor },
         redrawHover,
-        get spaceHeld() { return spaceHeld },
-        get panPathLearned() { return panPathLearned }, set panPathLearned(valor) { panPathLearned = valor },
-        get textEditingId() { return textEditingId }, set textEditingId(valor) { textEditingId = valor },
-        get textEditingReplacesAll() { return textEditingReplacesAll }, set textEditingReplacesAll(valor) { textEditingReplacesAll = valor },
+        get spaceHeld() { return gesto.spaceHeld },
+        get panPathLearned() { return gesto.panPathLearned }, set panPathLearned(valor) { gesto.panPathLearned = valor },
+        get textEditingId() { return gesto.textEditingId }, set textEditingId(valor) { gesto.textEditingId = valor },
+        get textEditingReplacesAll() { return gesto.textEditingReplacesAll }, set textEditingReplacesAll(valor) { gesto.textEditingReplacesAll = valor },
         endTextEditing,
         toWorldPoint,
         direitoApagaBlocos,
@@ -1986,15 +1699,15 @@ function PixiCanvasDoContexto({
         mostrarPreviaDoTracado,
         fazTracadoPontoAPonto,
         fecharTracadoPontoAPonto,
-        get ultimoToqueDoTracado() { return ultimoToqueDoTracado }, set ultimoToqueDoTracado(valor) { ultimoToqueDoTracado = valor },
-        get fechadoPorDoisToquesEmMs() { return fechadoPorDoisToquesEmMs }, set fechadoPorDoisToquesEmMs(valor) { fechadoPorDoisToquesEmMs = valor },
+        get ultimoToqueDoTracado() { return gesto.ultimoToqueDoTracado }, set ultimoToqueDoTracado(valor) { gesto.ultimoToqueDoTracado = valor },
+        get fechadoPorDoisToquesEmMs() { return gesto.fechadoPorDoisToquesEmMs }, set fechadoPorDoisToquesEmMs(valor) { gesto.fechadoPorDoisToquesEmMs = valor },
         eSegundoToqueNoMesmoPonto,
         updateCursor,
         resolveHoverAtIdle,
         alcasDaSelecao,
-        get portaDoCliqueDireito() { return portaDoCliqueDireito }, set portaDoCliqueDireito(valor) { portaDoCliqueDireito = valor },
-        get tokenDoCliqueDireito() { return tokenDoCliqueDireito }, set tokenDoCliqueDireito(valor) { tokenDoCliqueDireito = valor },
-        get selecaoDoCliqueDireito() { return selecaoDoCliqueDireito }, set selecaoDoCliqueDireito(valor) { selecaoDoCliqueDireito = valor },
+        get portaDoCliqueDireito() { return gesto.portaDoCliqueDireito }, set portaDoCliqueDireito(valor) { gesto.portaDoCliqueDireito = valor },
+        get tokenDoCliqueDireito() { return gesto.tokenDoCliqueDireito }, set tokenDoCliqueDireito(valor) { gesto.tokenDoCliqueDireito = valor },
+        get selecaoDoCliqueDireito() { return gesto.selecaoDoCliqueDireito }, set selecaoDoCliqueDireito(valor) { gesto.selecaoDoCliqueDireito = valor },
         get cliqueNaSelecao() { return cliqueNaSelecao },
       }
 
@@ -2008,21 +1721,6 @@ function PixiCanvasDoContexto({
 
       const onDblClick = (event: MouseEvent) => duploCliqueNoMapa(contextoDoPonteiro, event)
       el.addEventListener('dblclick', onDblClick)
-
-      /**
-       * O botão DIREITO apaga com o pincel de blocos (decisão do usuário,
-       * 15/09/2026). O menu de contexto do navegador nasce do mesmo botão e
-       * abriria por cima do gesto — some só onde o gesto existe, para o clique
-       * direito continuar normal em toda outra ferramenta.
-       *
-       * Porta também é parede: o mesmo clique acordaria os dois menus (o da
-       * porta, aqui, e o "Abrir vão / Desabar" de `ligarMenuDaParede`, logo
-       * abaixo). Este ouvinte é registrado ANTES e anota a porta que abriu;
-       * o da parede consulta a anotação e cede — na porta, manda o menu dela.
-       */
-      let portaDoCliqueDireito: Wall | null = null
-      let tokenDoCliqueDireito = false
-      let selecaoDoCliqueDireito = false
       /** O clique direito caiu num item da seleção (o mesmo alvo do clique de selecionar) ou no pino aberto. */
       const cliqueNaSelecao = (ponto: Point): boolean => {
         const state = useMapStore.getState()
@@ -2042,7 +1740,7 @@ function PixiCanvasDoContexto({
         paraMundo: toWorldPoint,
         escala: () => camera.scale,
         abrir: (menu) => {
-          if (portaDoCliqueDireito !== null || tokenDoCliqueDireito || selecaoDoCliqueDireito) return
+          if (gesto.portaDoCliqueDireito !== null || gesto.tokenDoCliqueDireito || gesto.selecaoDoCliqueDireito) return
           setMenuDaParede(menu)
         },
       })
@@ -2050,28 +1748,28 @@ function PixiCanvasDoContexto({
       // O teclado do editor mora em `canvas/teclado.ts` (Fase 3 da arrumação). O estado vivo do
       // closure vai por get/set: o ponteiro e o teclado leem e trocam sempre o mesmo valor.
       const { onKeyDown, onDraftKeyDown, onKeyUp, runShortcut } = criarTecladoDoCanvas({
-        get mode() { return mode },
-        set mode(valor) { mode = valor },
-        get spaceHeld() { return spaceHeld },
-        set spaceHeld(valor) { spaceHeld = valor },
-        get propDragSnapshot() { return propDragSnapshot },
-        set propDragSnapshot(valor) { propDragSnapshot = valor },
+        get mode() { return gesto.mode },
+        set mode(valor) { gesto.mode = valor },
+        get spaceHeld() { return gesto.spaceHeld },
+        set spaceHeld(valor) { gesto.spaceHeld = valor },
+        get propDragSnapshot() { return gesto.propDragSnapshot },
+        set propDragSnapshot(valor) { gesto.propDragSnapshot = valor },
         get laserKeyTimer() { return laserKeyTimer },
         set laserKeyTimer(valor) { laserKeyTimer = valor },
         get laserKeyTap() { return laserKeyTap },
         set laserKeyTap(valor) { laserKeyTap = valor },
         get laserPointer() { return laserPointer },
-        get textEditingId() { return textEditingId },
-        get corridorDraftPoints() { return corridorDraftPoints },
-        get polygonDraftPoints() { return polygonDraftPoints },
-        get pathDraftPoints() { return pathDraftPoints },
+        get textEditingId() { return gesto.textEditingId },
+        get corridorDraftPoints() { return gesto.corridorDraftPoints },
+        get polygonDraftPoints() { return gesto.polygonDraftPoints },
+        get pathDraftPoints() { return gesto.pathDraftPoints },
         soltarGuiaECopiaDoArrasto: () => {
-          bodyGuideDrag = null
-          pendingAltClone = null
+          gesto.bodyGuideDrag = null
+          gesto.pendingAltClone = null
         },
         soltarComecoDoMarquee: () => {
-          areaMarqueeStart = null
-          ctrlTokenPress = null
+          gesto.areaMarqueeStart = null
+          gesto.ctrlTokenPress = null
         },
         aoEscolherFichaRef,
         onShowShortcutsRef,
