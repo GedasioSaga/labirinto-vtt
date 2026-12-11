@@ -4865,29 +4865,30 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       askResync()
       return
     }
+    // Fase 2 da arrumação: opcional torto sai sozinho com aviso e vale o de antes (como ausente); só obrigatório torto
+    // (`map`, `vision`) ou o que não encaixa na base pede a inteira.
+    const opcional = leitorTolerante('jogador:view.patch')
     let explored = received.explored
     let exploredWire = received.exploredWire
-    if (data.explored !== undefined) {
-      const decoded = decodeExploration(data.explored)
-      if (decoded === null) return askResync()
+    const decoded = opcional('explored', data.explored, decodeExploration)
+    const edits = data.explored === undefined ? opcional('exploredEdits', data.exploredEdits, comoLeitor(isExploredEdits)) : undefined
+    if (decoded !== undefined) {
       explored = decoded
       exploredWire = data.explored as ExploredWire // as: `decodeExploration` acabou de validar o formato inteiro
-    } else if (data.exploredEdits !== undefined) {
-      // Só os trechos que mudaram, em cima do último explorado que veio no fio.
-      if (exploredWire === undefined || !isExploredEdits(data.exploredEdits)) return askResync()
-      const wire = applyExploredEdits(exploredWire, data.exploredEdits)
-      const decoded = wire === null ? null : decodeExploration(wire)
-      if (wire === null || decoded === null) return askResync()
-      explored = decoded
+    } else if (edits !== undefined) {
+      // Só os trechos que mudaram, em cima do último explorado que veio no fio; sem base, ou sem encaixe, pede a inteira.
+      const wire = exploredWire === undefined ? null : applyExploredEdits(exploredWire, edits)
+      const editado = wire === null ? null : decodeExploration(wire)
+      if (wire === null || editado === null) return askResync()
+      explored = editado
       exploredWire = wire
     }
     const vision = data.vision === undefined ? received.vision : isVision(data.vision) ? data.vision : null
-    const ownTokens = data.ownTokens === undefined ? received.ownTokens : isStringList(data.ownTokens) ? data.ownTokens : null
-    const concealed = data.concealed === undefined ? received.concealed : isVision(data.concealed) ? data.concealed : null
-    if (vision === null || ownTokens === null || concealed === null) return askResync()
-    // PORTAS POR ATRAVESSAR no patch (caça 12/11, O2): ausente = as mesmas de antes; `[]` = nenhuma.
-    const porAtravessar = data.porAtravessar === undefined ? (state.porAtravessar ?? []) : lerPortasPorAtravessar(data.porAtravessar)
-    if (porAtravessar === null) return askResync()
+    if (vision === null) return askResync()
+    const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? received.ownTokens
+    const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? received.concealed
+    // PORTAS POR ATRAVESSAR no patch (caça 12/11, O2): ausente (ou torta) = as mesmas de antes; `[]` = nenhuma.
+    const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? state.porAtravessar ?? []
     // QUEDA DO ALCANCE no patch: ausente = os mesmos de antes (conferidos de novo contra a visão nova); `[]` = nenhum.
     const olhares = lerOlhares(data.olhares === undefined ? state.olhares : data.olhares, vision.length)
     // CEGUEIRA no patch: ausente = as mesmas de antes; `[]` = nenhuma.
@@ -4895,10 +4896,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // TERRENO ALTO no patch: ausente = o mesmo de antes; torto ou de outra tela = pede a inteira.
     const alto = data.alto === undefined ? received.alto : aplicarPatchDoAlto(received.alto, data.alto)
     if (alto === null) return askResync()
-    // MODO BATALHA no patch (análise 18/11, 2.2): ausente = o mesmo de antes; `null` = nenhum; torto = pede a inteira.
-    const caminhosLidos = data.caminhos === undefined || data.caminhos === null ? undefined : lerCaminhosDaBatalha(data.caminhos)
-    if (caminhosLidos === null) return askResync()
-    const caminhos = data.caminhos === undefined ? state.caminhos : caminhosLidos
+    // MODO BATALHA no patch (análise 18/11, 2.2): ausente (ou torto) = o mesmo de antes; `null` = nenhum.
+    const caminhos = data.caminhos === null ? undefined : (opcional('caminhos', data.caminhos, lerCaminhosDaBatalha) ?? state.caminhos)
     applySnapshot(
       rev,
       map,
