@@ -1,111 +1,105 @@
-import { criarPisoDeBaixoNoEditor } from './pisoDeBaixoNoEditor'
-import { alturaDoPiso } from '../lib/pisos'
+
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { DoorContextMenu } from '../components/DoorContextMenu'
 import { MenuDaSelecao } from '../components/MenuDaSelecao'
 import { ComSaida } from '../components/grimorio/ComSaida'
-import { Application, Container, Graphics, Sprite, Texture, Assets, Rectangle } from 'pixi.js'
-import { dataUrlToBytes, imageExportScale, mapForImageExport, type ImageExportOptions, type MapImageExporter } from '../lib/mapImageExport'
-import { MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, planoDaMiniatura, reduzirParaMiniatura, type FabricanteDeMiniatura } from '../lib/miniaturaDaCena'
+import { Application, Rectangle } from 'pixi.js'
+
 import { registrarNaSonda } from '../lib/sondaDeDesempenho'
 import { criarDesenhoSobPedido, type DesenhoSobPedido } from './desenhoSobPedido'
-import { convertFileSrc } from '@tauri-apps/api/core'
-import { currentRendererResolution, watchDevicePixelRatio } from './rendererResolution'
-import type { Drawing, Light, MapData, Pin, Prop, Region, Stair, Token, TokenContract, Wall } from '../types/map'
+
+import { currentRendererResolution } from './rendererResolution'
+import type { MapData, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
-import { ligarSinalDeGesto, SEM_ESCOLHA, useMapStore } from '../stores/mapStore'
-import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
-import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa, versaoDoEstilo } from '../lib/estiloDoMapa'
-import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pisoDesenhado'
-import { criarCaminhosDesenhados } from './caminhoDesenhado'
+import { ligarSinalDeGesto, useMapStore } from '../stores/mapStore'
+import { definirEstiloDaCena, estiloDoMapa } from '../lib/estiloDoMapa'
+
+
 import { mapaDoPiso } from '../lib/pisos'
-import { hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
-import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, unlinkedTravelPinIds, useAdventureStore } from '../stores/adventureStore'
-import { useRpgStore } from '../stores/rpgStore'
-import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
-import { subscribeToGridRedraw } from '../stores/gridSubscription'
-import { criarPortaoDaVista } from './vistaCoberta'
-import { criarGradeDaBatalha } from './gradeDaBatalha'
-import { criarFiosDaBatalha } from './fiosDaBatalha'
-import { criarAlcanceDaBatalha } from './alcanceDaBatalha'
-import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
-import { aurasNoMapa, criarAurasDaBatalha } from './drawAuras'
-import { desenharZonasNaCamada, zonasNoMapa } from './drawZonas'
-import { muralhasDasZonas } from '../lib/batalha/zona'
-import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
-import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
-import { acoesDaCarta } from '../lib/batalha/golpe'
-import { cartaDaVez } from '../lib/batalha/turnos'
-import type { Casa } from '../lib/batalha/blocos'
-import { CAMPO_VAZIO, campoDoMestre, type CampoDaBatalha } from '../lib/batalha/marcasNoCampo'
-import { useBatalhaStore } from '../stores/batalhaStore'
+import { pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
+
+
+
+
+
+
+
+
+
+
+
+
+import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
+
+
+
+
+
+
 import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
-import { useFollowStore, type CameraOrigin } from '../stores/followStore'
-import { subscribeToShapesRedraw } from '../stores/shapesSubscription'
-import { subscribeToTokensRedraw } from '../stores/tokensSubscription'
-import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
-import { subscribeToBackgroundRedraw } from '../stores/backgroundSubscription'
-import { panBy, zoomAt, contentBounds, fitCamera, freeArea, freeAreaCenter, revealScale, type Bounds, type Camera, type Point } from './world'
-import { resolveCursor, type HoverKind, type ResizeCorner } from './cursorPolicy'
+
+
+
+
+
+import { panBy, zoomAt, type Bounds, type Camera, type Point } from './world'
+import { type HoverKind, type ResizeCorner } from './cursorPolicy'
 import { resolveMapWheel } from './wheelGesture'
 import { resolveShortcut } from '../lib/keymap'
 import { ROOM_CIRCLE_SIDES } from '../lib/roomCircle'
 // Onda 2, item 15 (Frente B) — hit-test + desenho do anel de hover.
-import type { HoverHit, HoverTarget } from '../lib/hoverHitTest'
+import type { HoverTarget } from '../lib/hoverHitTest'
 import { drawHover } from './drawHover'
 // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
-import { createDimensionLabelRenderer } from './drawDimensionLabel'
+
 // Onda 2, item 14 (Frente E) — Shift trava proporção em rect/room/ellipse.
-import type { SnapTargetKind } from './grid'
-import { drawGrid } from './drawGrid'
-import { computeVisibleHexCenters } from './hexGrid'
-import { drawHexGrid } from './drawHexGrid'
-import { computeVisibleTriEdges } from './triGrid'
-import { drawTriGrid } from './drawTriGrid'
-import { computeAlignedGridLines, type GridAlignResult } from '../lib/gridAlign'
-import { drawGridAlignOverlay } from './drawGridAlignOverlay'
-import { isHidden } from '../lib/itemTransform'
-import { criarPintorDeParedes, type PintorDeParedes } from './paredesDesenhadas'
-import { createAnimadorDePortas } from './animadorDePortas'
-import { tocarSomDePorta } from '../portas/somDePorta'
-import { drawStairs } from './drawStairs'
-import { createLightsRenderer } from './drawLights'
-import { TINTA_NO_EDITOR, criarMapaDeLuz, criarRevisao, tintaDaCena } from './mapaDeLuz'
-import { luzAcesaNoPeriodo } from '../lib/periodo'
-import { temaDoPiso } from '../lib/temasDoAmbiente'
-import { visionSegments, type Segment } from '../lib/visibility'
-import { chaoQueLimita } from '../lib/offFloor'
-import { createRegionsRenderer, resolveHighlightedRegionId } from './drawRegions'
-import { createRelevoRenderer, type EntradaDoRelevo } from './drawRelevo'
-import { createTexturasRenderer, soltarPintura, vistaDaCamera, type EntradaDasTexturas } from './drawTexturas'
+
+
+
+
+
+import { type GridAlignResult } from '../lib/gridAlign'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { raioDoPincelDeTextura } from '../lib/texturas'
-import { createCarimbosRenderer } from './drawCarimbos'
+
 import { raioDoSpray } from '../lib/carimbos'
-import { regioesDaTerra, relevoLigado, unidadeDoRelevo } from '../lib/relevo'
-import { criarDesenhoDoBarranco } from './drawBarranco'
-import { criarDesenhoDoAbismo } from './drawAbismo'
-import { criarGestoDoAbismo } from './abismoNoEditor'
-import { abismoNoPonto, carimbosComOsAbismos } from '../lib/abismo'
-import { ehLuzDeItem, luzesDosItens, luzesDosItensLembradas } from '../lib/luzDoItem'
+import { unidadeDoRelevo } from '../lib/relevo'
+
+
+
+import { abismoNoPonto } from '../lib/abismo'
+
 import { abismosDoMapa } from '../lib/abismoPintado'
-import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
-import { criarGestoDoBarranco } from './barrancoNoEditor'
-import { criarGestoDaAgua } from './aguaNoEditor'
-import { criarGestoDoMuroDeFogo } from './muroDeFogoNoEditor'
+
+
+
+
 import { gestoMexeNoMapa, type ModoDoGesto } from './modoDoGesto'
 import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from './pinceisNoEditor'
 import { criarGestoDoCarimbo } from './carimboNoEditor'
-import { criarEscolhaNoCanvas } from './escolhaDoEditor'
+
 import { criarTecladoDoCanvas } from './canvas/teclado'
 import { type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
 import type { BodyGuideDrag, DraftGuide, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
-import { TRAVEL_CLICK_SLOP_PX } from './canvas/ponteiro/folgas'
 import { soltarOPonteiro } from './canvas/ponteiro/soltar'
 import { soltarForaDoCanvas } from './canvas/ponteiro/soltarFora'
 import { moverOPonteiro } from './canvas/ponteiro/mover'
 import type { ContextoDoPonteiro } from './canvas/ponteiro/contexto'
 import { apertarOPonteiro } from './canvas/ponteiro/apertar'
-import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX } from './canvas/ponteiro/folgas'
 import { duploCliqueNoMapa } from './canvas/ponteiro/duploClique'
 import { cliqueDireitoNoMapa } from './canvas/ponteiro/cliqueDireito'
 import { criarGuiasDoArrasto, type ContextoDasGuias } from './canvas/ponteiro/guiasDoArrasto'
@@ -117,149 +111,118 @@ import { criarPassoDaFicha, type ContextoDoPassoDaFicha } from './canvas/ponteir
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
-import { criarAguaDoMapa } from './aguaDoMapa'
-import { criarCachoeiraDoMapa } from './cachoeiraDoMapa'
-import { entornoDaAgua, type EntornoDaAgua } from '../lib/agua/entorno'
-import { criarGestoDaNeblina, criarNeblinaDoEditor, raioDoPincelDeNeblina } from './neblinaNoEditor'
+
+
+
+import { raioDoPincelDeNeblina } from './neblinaNoEditor'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
-import { criarParticulasDoMapa } from './particulasDoMapa'
-import { particulasDoMestre } from '../lib/particulasDaCena'
-import { createNomesDosLugaresRenderer } from './drawNomesDosLugares'
-import { lugaresComNome, nomesDosLugaresLigados, regioesSemPilula } from '../lib/nomesDosLugares'
-import { createNuvensRenderer } from './drawNuvens'
-import { nuvensLigadas } from '../lib/nuvens'
-import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
-import { createMontadorEmFatias } from './montagemEmFatias'
-import { createRoomNamesRenderer, roomLabelEditorLook, roomLabelFontSize, roomLabelText, type RoomLabelEditorLook } from './drawRoomNames'
-import { createFloorRenderer } from './drawFloor'
-import { drawMapLines, drawMapMarkers } from './drawMapLines'
-import { drawMapFrame } from './drawMapFrame'
-import { createDebouncedTask, syncWorldTextResolution } from './textResolution'
-import { createZoomDaRoda } from './zoomDaRoda'
-import { createGlideDaCamera } from './glideDaCamera'
-import { registrarCameraDaBatalha } from './cameraDaBatalha'
-import { registrarFichasDoImpacto } from './impactoNasFichas'
-import { ENDIREITAR_FANTASMA_LABEL, criarFantasmaDoEndireitar, tracosDoEndireitar } from './straightenGhost'
-import { pixelGrid, snapToPhysicalPixel } from './pixelAlign'
-import { buildFloorMask } from './floorMask'
-import { layoutMapFrame } from '../lib/mapFrame'
-import { hexToRgb, rasterizeMinimap } from '../lib/minimapRaster'
-import { compileFloor } from '../lib/floorSdf'
 
-/** Subamostras por eixo do render fiel: 4×4 é o que reproduz o antisserrilhado dos mapas de referência. */
-const MINIMAP_RASTER_SAMPLES = 4
-/** TERRENO ALTO: espera máxima para a ficha do térreo que anda aparecer na planta borrada do editor (fica borrada: não pede todo quadro). */
-const FOLGA_DA_PLANTA_MS = 200
-/** O traçado ponto a ponto que ficou aberto quando o mestre trocou de cena ou de piso. */
-const TRACADO_DE_OUTRO_LUGAR_TEXT = 'Traçado descartado: ele era da cena ou do piso de antes'
-import type { FloorPiece, MapFrame, TipoMobilia } from '../types/map'
-import { corridorDraftOnShapeChange } from '../lib/floorTool'
-import { mapFloorClip } from '../lib/floorContour'
-import { pecasLisas } from '../lib/terrenoDoChao'
-import { criarTerrenoDoChao } from './terrenoDoChao'
 
-/** Referência estável: camada oculta não força recalcular o contorno a cada redraw. */
-const EMPTY_FLOOR: FloorPiece[] = []
-/** Sem Chão Liso desenhado (modo imagem): a mesma lista vazia, para o entorno da água ficar guardado. */
-const SEM_CHAO_DA_AGUA: readonly FloorPiece[] = []
-/** CAMADAS: faixas cujo renderer é um só (cache por id) e só MUDA a vista de nó; o nó criado que sai devolve as vistas ao de hoje. */
-const FAIXAS_DE_VISTA_UNICA: ReadonlySet<string> = new Set(['tokensContainer', 'telhadosContainer'])
-/** Grade FORA do piso no editor: bem apagada e clara. A cor do usuário (escura,
- *  feita para aparecer sobre o chão) some no fundo 0x2b2b2b. */
-const OUTSIDE_FLOOR_GRID_COLOR = 0xd8d8d8
-const OUTSIDE_FLOOR_GRID_ALPHA = 0.08
+
+
+
+
+
+import { roomLabelEditorLook, roomLabelFontSize, type RoomLabelEditorLook } from './drawRoomNames'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // Onda 3, item 21 (Frente E) — moldura do mapa (contorno + sombra fora dela).
-import { drawMapBounds, mapBoundsRect } from './drawMapBounds'
-import { createTokensRenderer } from './tokensRenderer'
-import { pastilhasDasFichasDoMapa, tokensComAsPastilhas } from '../lib/condicoes/pastilhas'
-import { tokensComAsAurasDasFormas, type TipoDeAura } from '../lib/auras'
-import { aurasDasFormasDoMapa } from '../lib/batalha/transformacao'
-import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
-import type { FotosDaForma, SelosNasFichas } from './tokenPhotoSprite'
-import { createFantasmaDeTesteRenderer } from './fantasmaDeTeste'
-import { fantasmaNaCena } from './drawFantasmaDeTeste'
-import type { FantasmaDeTeste } from '../net/visaoDeTeste/tipos'
-import { consumirMovimentosRemotos, estatuasEmpurradasAgora } from '../lib/movimentoRemoto'
-import { acompanharEstatuas, avancarDeslizes, criarRastroDasEstatuas } from '../puzzles/estatuas/deslizeDaEstatua'
-import { idsDasEstatuasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
-import { createDestinationsRenderer, createSignalsRenderer } from './drawSignals'
-import { useSignalStore } from '../stores/signalStore'
-import { useDestinationStore } from '../stores/destinationStore'
-import { createLaserPool, createLaserRenderer } from './drawLaser'
-import { isLaserArmed, useLaserStore } from '../stores/laserStore'
-import { usePlayerLaserStore } from '../stores/playerLaserStore'
-import { useMedidasDosJogadoresStore } from '../stores/medidasDosJogadoresStore'
-import { createMedidasDosJogadoresRenderer } from './drawMedidasDosJogadores'
-import { useVisaoDosJogadoresStore, type RaiosDaSessao } from '../stores/visaoDosJogadoresStore'
-import { aneisDaVisao, type AnelDaVisao } from '../lib/visaoDosJogadores'
-import { personagensCegos } from '../lib/cegueira/fichasCegas'
-import { criarCamadaDaVisaoDosJogadores } from './drawVisaoDosJogadores'
-import { useNoiseStore } from '../stores/noiseStore'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+import { useLaserStore } from '../stores/laserStore'
+
+
+
+
+
+
+
 import { createNoiseGesture } from './noiseGesture'
 import { useContaGotasStore } from '../stores/contaGotasStore'
 import { createContaGotasGesture } from './contaGotasGesture'
 import { pixelDaTela, rgbaParaHex } from '../lib/contaGotas'
-import { useAwayTokensStore } from '../stores/awayTokensStore'
-import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
-import { coresDosPinos, type PinosNoToque } from '../lib/marcadorDeContinente'
+
+
+
 import { createLaserGesture } from './laserGesture'
-import { createMeasurementIndicatorRenderer } from './drawMeasurementIndicator'
-import { drawPolygonDraft } from './drawDraft'
-import { findTokenAt, snapPointForTarget } from './tokenInteraction'
-import { seatTokenCenter } from '../lib/tokenSize'
-import { definirPeriodoDaSombra } from '../lib/sombra'
-import { createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from './drawProps'
-import { createFogosDoMapa } from './fogosDoMapa'
-import { createEstrelasDosItens } from './estrelasDosItens'
-import { createJudgeDoMapa } from './judgeDoMapa'
+
+import { snapPointForTarget } from './tokenInteraction'
+
+
+
+
+
 import { createJudgeGesture } from './judgeGesture'
-import type { JudgeNaCena } from '../lib/batalha/judge'
-import { createConcealZonesRenderer } from './drawConcealZones'
-import { drawHazardAreas } from './drawHazards'
-import { drawFaccoes } from './drawFaccoes'
-import { pinturaDeFaccoes } from '../lib/faccoes'
-import { useTerritorioStore } from '../stores/territorioStore'
-import { hazardAreas } from '../lib/hazards'
-import { drawAreaTriggers } from './drawAreaTriggers'
-import { areaTriggerAreas } from '../lib/areaTriggers'
-import { drawConveyorMarks } from './drawConveyors'
-import { conveyorMarks, NO_CONVEYOR_MARKS } from '../lib/conveyorMarks'
-import { alertasNoEditor, drawWatchCones, haGuardaNoMapa } from './drawNpcWatch'
-import { drawPerigos } from './drawPerigos'
-import { drawPatrolRoutes } from './drawNpcPatrol'
-import { caixaDoSelo, createPinsRenderer, drawSeloSelecionado, seloParaGirar, type MiniaturasDosPinos } from './drawPins'
-import { drawMarcas } from './drawMarcas'
-import { caixaDoPapel, drawDocumentos, drawPapelSelecionado } from './drawDocumentos'
-import { createPapelNoMapaGesture } from './papelNoMapaGesture'
-import { createSeloNoMapaGesture } from './seloNoMapaGesture'
-import { criarSelosDosObjetos, selosAcimaDosObjetos } from './selosDosObjetos'
-import { abrivelParaJogador } from '../lib/conteudoDoObjeto'
-import { papeisDoMestre } from '../documentos/noMapa'
-import { papeisDaBiblioteca } from '../documentos/recorte'
-import { useDocumentosStore } from '../stores/documentosStore'
-import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
-import { pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale } from '../lib/pins'
-import { pinosDosDesafios } from '../lib/desafios'
-import { useDesafiosStore } from '../stores/desafiosStore'
-import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { nextTokenName } from '../lib/mapFactory'
-import { SECRET_ITEM_ALPHA } from './constants'
-import { createTextLabelsRenderer } from './drawTextLabels'
-import { createAngleIndicatorRenderer } from './drawAngleIndicator'
-import { subscribeToPropsRedraw } from '../stores/propsSubscription'
+
+
+
+
 import { findSelectableAt, type SelectableHit } from '../lib/selectionHitTest'
-import { drawDrawings } from './drawDrawings'
-import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
-import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
-import { isOnPropRotateHandle, propRotateHandle } from '../lib/roomRotation'
+
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
-import { findBoxCornerHandleAt } from '../lib/handleHitArea'
 import { type DesenhoPorPontos } from '../lib/pontosChave'
 // Pedido de 17/11/2026 ("nunca sei quando uma parede ta alinhada"): a ponta
 // puxada gruda na reta, o traço reto fica verde e as paredes tortas, laranja.
-import { paredesTortasDoPiso } from '../lib/alinhamento'
-import { drawParedesTortas } from './drawAlinhamento'
-import { useParedesTortas } from '../stores/paredesTortas'
+
+
+
 // Pedido 3 (guias estilo Figma): o que anda encaixa pela CAIXA (borda e
 // centro) das vizinhas, com tolerância em px de tela. Fatia 1: a sala; fatia
 // 2: todo arrasto de corpo e de ponto; fatia 3: espaçamento igual e o número
@@ -267,45 +230,43 @@ import { useParedesTortas } from '../stores/paredesTortas'
 // fatia 5: o Alt segurado mede da seleção até a peça sob o mouse.
 import { type GuideOverlay } from '../lib/smartGuides'
 import { type AltMeasure } from '../lib/altMeasure'
-import { createGuideLabelPool } from './drawGuideLabels'
+
 // Onda 3, item 13 (Frente A) — clonagem pura por tipo de entidade, usada só
 // pelo Alt+arrastar (Ctrl+D chama `duplicateSelected`, que já embute a
 // clonagem dentro da store — ver mapStore.ts).
-import { cloneEntity, type CloneableEntity } from '../lib/entityClone'
 import { useToastStore } from '../stores/toastStore'
-import { CORRIDOR_DISCARDED_TEXT } from '../components/labels'
 import { WallGestureMenuHost } from '../components/WallGestureMenuHost'
 import { ligarMenuDaParede, type MenuDaParede } from './wallGesture'
-import {
-  visibleWalls, visibleRegions, visibleStairs, visibleLights, visibleDrawings, visibleTokens, visibleProps, visiblePins,
-} from '../lib/layers'
-import { porMuroDeFogoNoTraco } from '../stores/mobiliaNoPonto'
-import { ehMovelDoChao } from '../lib/mobilia'
-import { contextoDeCamadas } from '../lib/camadas/consulta'
+import { visibleRegions, visibleTokens } from '../lib/layers'
+
+
+
 import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
-import { MODELO_PADRAO } from '../lib/camadas/padrao'
-import { alfaDoTelhadoNoEditor, alfaProprioDaFaixaNoEditor, criarPilha, criarPorNo, distribuir, noDoItem, nosCriadosDasFaixas, nosDeTrabalho } from './pilhaDeCamadas'
-import { criarParesDoEditor } from './paresDoEditor'
+
+import { nosCriadosDasFaixas, nosDeTrabalho } from './pilhaDeCamadas'
+
 // `eraseDecisionForRegion` saiu da lista de propósito: a borracha "Só uma
 // parte" decide Região/Sala por `circleTouchesRegionOutline` (contorno, não
 // interior — ver a docstring de `eraseAt`). A função segue exportada e testada
 // em lib/eraseGeometry.ts para quem precise da leitura "contido conta".
-import { roomHasRoof, type RoomCorner } from '../lib/roomOps'
-import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
-import { useTintaNoEditor } from '../stores/tintaNoEditor'
-import { createTelhadosRenderer, telhadoParaDesenhar } from './telhadosRenderer'
-import { createRoomRotateGesture } from './roomRotateGesture'
-import { createStairHandleGesture } from './stairHandleGesture'
-import { createCercaCurvaGesture } from './cercaCurvaGesture'
-import { createDoorEndGesture } from './doorEndGesture'
-import { createCarimboAlcaGesture } from './carimboAlcaGesture'
+import { type RoomCorner } from '../lib/roomOps'
+
+
+
+
+
+
+
+
 import { tokenRadiusOf } from '../lib/doorReach'
 // Integrador I8 (F4): B3 "mover e redimensionar" — geometria de bounding-box
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
 import { type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
-import { areaSelectionBounds, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds } from '../lib/areaSelection'
-import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelectionMarquee'
+import { type AreaBounds } from '../lib/areaSelection'
+import { EDITOR_BACKGROUND_COLOR } from './canvas/apoioDoCanvas'
+import type { PixiCanvasProps } from './canvas/propsDoCanvas'
+
 // Onda 4, item 24 — modelo canônico de seleção (lib/selectionModel.ts).
 // `useMapStore.getState().selection` agora é um SelectionSet (conjunto);
 // estes helpers convertem na borda pros consumidores que só entendem "um
@@ -313,195 +274,23 @@ import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelec
 // três fora da minha lista de arquivos) ou "grupo por campo plural"
 // (areaSelectionBounds, moveAreaSelection — de lib/areaSelection.ts, também
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
-import { selectionOfItem, selectionSingle, selectionToAreaSelection, selectionHas, type SelectionItem } from '../lib/selectionModel'
-
-/**
- * Até onde o Alt+arrastar ainda é clique, em px de TELA: a mesma folga que
- * separa o clique do laço na ferramenta Selecionar
- * (`MARQUEE_DRAG_THRESHOLD_SCREEN_PX`). Dentro dela nada nasce e nada anda.
- */
-const ALT_CLONE_DRAG_SCREEN_PX = MARQUEE_DRAG_THRESHOLD_SCREEN_PX
-
-interface PixiCanvasProps {
-  /**
-   * Prévia AO VIVO (ainda não aplicada) de "Alinhar grade à imagem" (F3,
-   * agente C5 — `GridAlignControls.onPreviewChange`). `null`/ausente esconde
-   * o overlay. Muda a cada tecla digitada em Colunas/Linhas — só o overlay
-   * (`drawGridAlignOverlay`, cor ciano) reage a isto; a grade REAL só muda
-   * quando o usuário clica "Aplicar" (`setGridCellSize`/`setGridOffset`, que
-   * chegam por `map.grid`/`map.gridOffset`, não por esta prop).
-   */
-  gridAlignPreview?: GridAlignResult | null
-  /** MODO BATALHA (B5): a cena aberta está em batalha; a grade de batalha aparece por cima do mapa (`gradeDaBatalha.ts`). */
-  batalhaLigada?: boolean
-  /**
-   * BATALHA F1: a ficha da vez na cena aberta (`vezTokenIdDaCena`), que ganha
-   * o anel da vez e o pulso (`pixi/tokensRenderer.ts`). `null`/omitido = nenhuma.
-   */
-  vezTokenId?: string | null
-  /**
-   * BATALHA F3 (fatia J): onde o Judge está na cena aberta (`judgeDaCena`);
-   * `null`/omitido = fora de batalha (ele some). Desenhado por cima das fichas
-   * (`pixi/judgeDoMapa.ts`), virado para a ficha da vez.
-   */
-  judge?: JudgeNaCena | null
-  /** BATALHA F3: o `seq` do último gesto do Judge na fila (`ultimoGestoDoJudge`); subir = ergue a carta. */
-  gestoDoJudge?: number | null
-  /** BATALHA F3: o mestre soltou o Judge arrastado, já no centro da casa (px do mundo). */
-  onJudgeSolto?: (x: number, y: number) => void
-  /**
-   * BATALHA F3 (fatia T): por tokenId, a imagem da forma ligada que vence a
-   * foto da ficha (`aparenciaDaForma`), com o src JÁ PRONTO para carregar: a
-   * embutida ou a URL da mídia. `null`/omitido = nenhuma. A referência estável
-   * evita repintar: o mapa novo só quando alguma imagem muda.
-   */
-  fotoDaForma?: FotosDaForma | null
-  /**
-   * BATALHA F3 (fatia T): por tokenId, os selos da ficha (`selosDoToken`),
-   * escritos acima do disco ("ATORDOADO 2"). `null`/omitido = nenhum.
-   */
-  selosNasFichas?: SelosNasFichas | null
-  /**
-   * BATALHA F2 (S4): recebe a consulta da posição de uma ficha da cena aberta
-   * na tela — `{ x, y }` em px da JANELA (o `clientX`/`clientY` do DOM) e o
-   * raio desenhado em px de tela, pela câmera de agora; `null` = ficha fora da
-   * cena aberta ou escondida pela camada —, assim que o canvas fica pronto, e
-   * uma que só devolve `null` quando ele desmonta. Quem monta guarda a
-   * consulta num ref (num `setState` a função viraria atualizador).
-   */
-  onFichaNaTela?: (consulta: (tokenId: string) => { x: number; y: number; raio: number } | null) => void
-  /**
-   * BATALHA F2 (S4): a MIRA armada. Com ela, o clique esquerdo numa ficha a
-   * escolhe como alvo em vez de selecionar ou arrastar, com qualquer
-   * ferramenta na mão; fora de ficha, o clique esquerdo não faz nada (nem
-   * seleção, nem desenho). A câmera continua (botão do meio, Espaço, roda) e
-   * o clique direito abre os menus de sempre. Ausente = o editor de sempre.
-   */
-  aoEscolherFicha?: (tokenId: string) => void
-  /**
-   * INVOCAÇÃO F3: o Colocar do mestre armado. O clique esquerdo escolhe a
-   * casa onde o invocado nasce (o centro dela, dentro do mapa, a regra da
-   * ficha), com qualquer ferramenta na mão; nada de seleção nem desenho por
-   * baixo. A câmera e o clique direito seguem. Ausente = o editor de sempre.
-   */
-  aoEscolherCasa?: (ponto: { x: number; y: number }) => void
-  /**
-   * Reporta as dimensões NATURAIS (px) da textura de fundo carregada, depois
-   * que `redrawBackground` resolve `Assets.load` — `null` sem fundo de
-   * imagem ou em erro de carga. Consumido por `GridAlignControls` (via
-   * `App.tsx`) para derivar `cellSize` a partir de colunas/linhas contadas
-   * na imagem — sem isto o painel nunca sai do estado vazio.
-   */
-  onBackgroundImageSizeChange?: (size: { width: number; height: number } | null) => void
-  /**
-   * Pedido de "resetar zoom para 100%" vindo de FORA da closure (clique no
-   * `<ZoomHud>`, `App.tsx`) — muda de valor a cada clique (contador
-   * incremental). Mesmo padrão de ponte que `gridAlignOverlayRedrawRef`
-   * abaixo: um `useEffect` ligado a este valor dispara a ação dentro do
-   * `useEffect` de `[]` que já roda a state machine de gesto. Primeiro mount
-   * não dispara nada (mesmo padrão que a ponte de `gridAlignPreview` já usa).
-   */
-  resetZoomRequest?: number
-  /**
-   * Pedido de câmera vindo da troca de cena (`stores/adventureStore.ts`):
-   * `camera` volta à vista que a cena tinha; `null` enquadra o conteúdo, como
-   * na abertura do mapa. Cada troca é um objeto novo — a ponte reage à
-   * identidade, no molde de `resetZoomRequest`, sem remontar o canvas.
-   * `focus` (chegada por pino de viagem) põe esse ponto do mundo no centro da
-   * tela, no zoom de `camera` ou no de agora. `fit` (o "Ir até lá" da lista
-   * Objetos do mapa) é a caixa do objeto: o zoom só diminui se ela não couber.
-   */
-  cameraRequest?: { camera: Camera | null; focus?: Point; fit?: Bounds } | null
-  /**
-   * Painéis flutuantes sobre o canvas (rail, barra de ferramentas), em px
-   * relativos ao canvas, lidos na hora do `focus`: o ponto vai ao centro da
-   * parte que eles não cobrem (`freeAreaCenter`), e não para baixo da barra.
-   */
-  focusObstacles?: () => Bounds[]
-  /**
-   * Clique (sem arrasto) num pino de VIAGEM com a ferramenta Selecionar: o App
-   * leva a visão do mestre pela passagem. Com a ferramenta Pino o mesmo clique
-   * só abre o painel, como em todo pino.
-   */
-  onTravelPin?: (pinId: string) => void
-  /**
-   * MENU DO TOKEN no clique direito, com qualquer ferramenta na mão. `tem`:
-   * este token tem menu (o App decide: o de jogador tem). Nele o botão
-   * direito não deixa a ferramenta agir no `pointerdown`, e o `contextmenu`
-   * chama `abrir` (`x`/`y` em px da caixa do canvas) no lugar do menu do
-   * navegador ("Salvar imagem como") e dos da porta e da parede por baixo.
-   */
-  menuDoToken?: { tem: (tokenId: string) => boolean; abrir: (tokenId: string, x: number, y: number) => void }
-  /**
-   * A3 — chamada quando Sala, Sala Circular ou Polígono Regular termina de ser
-   * desenhada (a região já está no mapa e selecionada). O nome é pedido aqui
-   * mesmo, num campo sobre a Sala; o App só troca o rail para a aba Mapa.
-   */
-  onRoomCreated?: (regionId: string) => void
-  /**
-   * Ferramenta Token: clique no mapa, nome confirmado no campo sobre o ponto.
-   * O App cria o token pelo mesmo caminho do botão "Adicionar token".
-   */
-  onPlaceToken?: (name: string, at: Point) => void
-  /**
-   * B2 — posição de mundo do ponteiro sobre o canvas, a cada movimento, só
-   * enquanto o laser está ligado (L segurado ou botão Laser). O App repassa
-   * ao hostBridge, que faz o throttle.
-   */
-  onLaserMove?: (x: number, y: number) => void
-  /**
-   * `?` sem pino para alternar: o App abre a tela de atalhos
-   * (`components/ShortcutsDialog.tsx`). Com pino, o `?` continua sendo dele.
-   */
-  onShowShortcuts?: () => void
-  /**
-   * "Exportar imagem": entrega ao App a função que gera o PNG da cena, assim
-   * que o canvas fica pronto, e `null` quando ele desmonta. Ela desenha o mapa
-   * inteiro fora da tela do mestre (câmera e seleção dele não mudam).
-   */
-  onImageExporterChange?: (exporter: MapImageExporter | null) => void
-  /**
-   * MINIATURA DA LISTA DE CENAS (25/11/2026): entrega a função que pinta a
-   * miniatura de uma cena (a aberta ou outra) pelos renderers do editor, como
-   * o "Exportar imagem", e `null` quando o canvas desmonta.
-   */
-  aoMudarFabricanteDeMiniatura?: (fabricante: FabricanteDeMiniatura | null) => void
-  /**
-   * RUÍDO NO MAPA — ponto de mundo do clique com o ruído armado (botão
-   * "Ruído" da aba Jogo). Um clique, um ruído: o gesto já desarmou.
-   */
-  onNoise?: (x: number, y: number) => void
-  /**
-   * VISÃO DE JOGADOR — onde a ficha da janela de teste está no teste, quando o
-   * teste a tirou do lugar de verdade (`visaoDeTeste.estado().fantasma`). O
-   * canvas desenha uma cópia translúcida dela ali, só na cena aberta igual a
-   * `mapId` e com a cara da ficha (`fantasmaDeTeste.ts`); `null`/ausente = nada.
-   * Não é ficha do mapa: não se clica, não se arrasta e não sai na imagem exportada.
-   */
-  fantasmaDeTeste?: FantasmaDeTeste | null
-  /**
-   * VISÃO DE JOGADOR — a ficha de verdade do fantasma, que o App acha em
-   * qualquer cena do mundo (`acharFichaDoFantasma`). Só conta quando ela não
-   * está na cena aberta: o teste a levou por uma passagem para esta cena, e o
-   * fantasma aparece com a cara de onde ela ficou, sem ligação. `null`/ausente
-   * = só a ficha da cena aberta dá a cara.
-   */
-  fichaDoFantasma?: Token | null
-}
+import { selectionOfItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
+import { criarImagemDaCena, type ContextoDaImagemDaCena } from './canvas/imagemDaCena'
+import { criarGradeDoMapa, type ContextoDaGradeDoMapa } from './canvas/desenho/gradeDoMapa'
+import { criarPinturaDasFormas, type ContextoDaPinturaDasFormas } from './canvas/desenho/pinturaDasFormas'
+import { criarMontagemDasFormas, type ContextoDaMontagemDasFormas } from './canvas/desenho/montagemDasFormas'
+import { criarFichasNoMapa, type ContextoDasFichasNoMapa } from './canvas/desenho/fichasNoMapa'
+import { criarRenderersDoMapa, type ContextoDosRenderersDoMapa } from './canvas/desenho/renderersDoMapa'
+import { criarCenaDoMapa, type ContextoDaCenaDoMapa } from './canvas/desenho/cenaDoMapa'
+import { ligarAsReacoesDoMapa, type ContextoDasReacoesDoMapa } from './canvas/reacoesDoMapa'
+import { criarCameraDoEditor, type ContextoDaCameraDoEditor } from './canvas/cameraDoEditor'
+import { criarCamadasDaSessao, type ContextoDasCamadasDaSessao } from './canvas/camadasDaSessao'
+import { criarConsultasDoMapa, type ContextoDasConsultasDoMapa } from './canvas/consultasDoMapa'
+import { criarCamadasDoMapa, type ContextoDasCamadasDoMapa } from './canvas/camadasDoMapa'
+import { criarApoioDoGesto, type ContextoDoApoioDoGesto } from './canvas/ponteiro/apoioDoGesto'
+import { criarCursorERascunho, type ContextoDoCursorERascunho } from './canvas/ponteiro/cursorERascunho'
 
 const MIN_ROOM_NAME_EDITOR_FONT = 12
-
-/** O valor de uma geração à parte da exportação; a que falhou vira `null` (o PNG sai sem ela) e fica no console. */
-function valorOuNada<T>(resultado: PromiseSettledResult<T | null>, aviso: string): T | null {
-  if (resultado.status === 'fulfilled') return resultado.value
-  console.warn(aviso, resultado.reason)
-  return null
-}
-
-/** `prefers-reduced-motion` do sistema: ligado, nada do mapa anima (ficha, anel da vez, câmera). */
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 /**
  * O campo de nome de SALA vestido como a etiqueta dela no mapa (achado visual
@@ -527,9 +316,6 @@ function roomPlateInputStyle(look: RoomLabelEditorLook, cameraScale: number): CS
     boxShadow: 'var(--lb-shadow-focus)',
   }
 }
-
-/** Fundo do canvas do editor; é também o fundo da imagem exportada (fora do chão). */
-const EDITOR_BACKGROUND_COLOR = 0x2b2b2b
 
 /**
  * Quantas perdas de contexto WebGL seguidas, dentro de `JANELA_DAS_PERDAS_MS`,
@@ -879,839 +665,58 @@ function PixiCanvasDoContexto({
       app.canvas.style.display = 'block'
       el.appendChild(app.canvas)
 
-      const world = new Container()
-      // B1 — sinais dos jogadores em espaço de tela, acima de todo o mundo.
-      const signalsLayer = new Container()
-      signalsLayer.eventMode = 'none'
-      app.stage.addChild(world, signalsLayer)
-      app.stage.eventMode = 'static'
-      app.stage.hitArea = app.screen
-
-      const backgroundSprite = new Sprite(Texture.EMPTY)
-      const pisoDeBaixo = criarPisoDeBaixoNoEditor()
-      // Onda 3, item 21 (Frente E) — moldura do mapa. Fica atrás da grade e
-      // do conteúdo, na frente só do fundo (mesma ordem do CONTRATO).
-      const mapBoundsGraphics = new Graphics()
-      // Grade acima do chão e das salas, abaixo de paredes e portas. Uma só
-      // geometria (branca) em dois Graphics com tint próprio: dentro do piso na
-      // cor do usuário, fora dele bem apagada. Sem piso nenhum, a grade vai inteira.
-      const gridGraphics = new Graphics()
-      const gridOutsideGraphics = new Graphics(gridGraphics.context)
-      const gridFloorMask = new Graphics()
-      const gridOutsideMask = new Graphics(gridFloorMask.context)
-      gridOutsideGraphics.visible = false
+      // A grade tem chão para recortar? (`redrawGridMask` escreve; a grade lê.)
       let gridHasFloor = false
-      const gridAlignOverlayGraphics = new Graphics()
-      const floorGraphics = new Graphics()
-      // DESENHADO (F1b): o piso que pega a cor do chão, logo acima do chão chapado
-      // (que fica por baixo como o Atual enquanto as imagens não chegam), no mesmo
-      // cache de pedaços das texturas (`pisoDesenhado.ts`).
-      const pisoDoChao = criarCamadaDePiso()
-      const floorContainer = new Container()
-      floorContainer.addChild(floorGraphics, pisoDoChao.camada)
-      /** O que segue a vista no Desenhado: o piso do Chão e, quando nasce, o das salas. */
-      const pisosNaVista: { ajustarAVista: (vista: ReturnType<typeof vistaDaCamera>) => void }[] = [pisoDoChao]
-      /** Mapa e cache para o piso; `null` = a cena não está no Desenhado. */
-      const contextoDoPiso = (): ContextoDoPiso | null => {
-        if (!desenhadoLigado()) return null
-        const { map } = sceneState()
-        return { cena: map.id, grid: map.grid, cache: texturas.cacheDoChao() }
+      const contextoDasCamadasDoMapa: ContextoDasCamadasDoMapa = {
+        app,
+        get sceneState() { return sceneState },
+        el,
+        desenho,
+        get camera() { return camera },
+        get clearDrafts() { return clearDrafts },
       }
-      // Traços e portas de minimapa (MapData.lines/markers) por cima do chão; moldura atrás de tudo do mapa.
-      const mapLinesGraphics = new Graphics()
-      const mapFrameContainer = new Container()
-      // Render fiel (FloorStyle.renderMode === 'raster'): conteúdo do mapa rasterizado por software.
-      const mapRasterSprite = new Sprite(Texture.EMPTY)
-      // A sala em duas camadas (pedido de 08/10/2026): o fundo aqui embaixo e a
-      // borda acima dos desenhos do botão Desenho (`RegionLayers`, drawRegions.ts).
-      const regionsContainer = new Container()
-      const regionStrokesContainer = new Container()
-      const regionLayers = { fills: regionsContainer, strokes: regionStrokesContainer }
-      // RELEVO (`drawRelevo.ts`): luz, sombra no mar e nas fronteiras numa textura
-      // parada, acima do chão e dos desenhos que o pintam, abaixo da borda das
-      // salas e de tudo o que precisa ser lido (paredes, nomes, pinos, fichas).
-      // O contêiner é o que a troca de cena densa esconde até a camada ser pintada.
-      const relevo = createRelevoRenderer({
-        aoGerar: (medida) => {
-          el.dataset.relevoMs = String(Math.round(medida.ms))
-          // O plano à parte: com a terra igual ele vem do cache e quase não custa.
-          el.dataset.relevoPlanoMs = String(Math.round(medida.planoMs))
-          el.dataset.relevoTextura = `${medida.largura}x${medida.altura}`
-        },
-      })
-      const relevoContainer = new Container()
-      relevoContainer.eventMode = 'none'
-      // A parede do penhasco do Desenhado (`penhascoDoContinente.ts`) logo por cima da textura.
-      relevoContainer.addChild(relevo.camada, relevo.penhasco)
-      // ABISMO (`drawAbismo.ts`): mora em Terreno, como o barranco; logo abaixo dele.
-      const desenhoDoAbismo = criarDesenhoDoAbismo()
-      relevoContainer.addChild(desenhoDoAbismo.camada)
-      // BARRANCO (`drawBarranco.ts`): mora em Terreno, como o Penhasco — no contêiner do relevo, por cima dele.
-      const desenhoDoBarranco = criarDesenhoDoBarranco()
-      relevoContainer.addChild(desenhoDoBarranco.camada)
-      // TEXTURAS (`drawTexturas.ts`): o que o mestre pintou com a ferramenta
-      // Texturas, por cima do chão e dos desenhos e ABAIXO do relevo — a luz e
-      // a sombra caem por cima da textura, e a borda das salas, as paredes, os
-      // nomes, os pinos e as fichas continuam legíveis por cima dela.
-      const texturas = createTexturasRenderer({
-        // F7: a pilha de camadas vira uma textura composta (um sprite por quadro, não uma máscara por camada).
-        palco: { renderer: app.renderer, ticker: app.ticker },
-        aoGerar: (medida) => {
-          el.dataset.texturasMs = String(Math.round(medida.ms))
-          el.dataset.texturasCamadas = String(medida.camadas)
-          el.dataset.texturasPixels = String(medida.pixels)
-        },
-      })
-      // TERRENO DO CHÃO (CHÃO E CAMINHO, 12/11/2026, `terrenoDoChao.ts`): a peça de Chão com
-      // material, ACIMA das texturas e abaixo do relevo; o mesmo motor e o mesmo cache de pedaços.
-      const terreno = criarTerrenoDoChao({
-        palco: { renderer: app.renderer, ticker: app.ticker },
-        cacheDoChao: texturas.cacheDoChao(),
-        aoGerar: (medida) => {
-          el.dataset.terrenoMs = String(Math.round(medida.ms))
-          el.dataset.terrenoCamadas = String(medida.camadas)
-        },
-      })
-      pisosNaVista.push(terreno)
-      // CHÃO MOLHADO (Ambiente, `chaoMolhado.ts`): a chuva escurece o chão e abre poças, a neve junta
-      // devagar; logo acima do terreno e abaixo do relevo. A camada vem do Ambiente (`neblinaNoEditor.ts`).
-      const chaoMolhadoContainer = new Container()
-      chaoMolhadoContainer.label = 'chaoMolhado'
-      chaoMolhadoContainer.eventMode = 'none'
-      chaoMolhadoContainer.interactiveChildren = false
-      // ÁGUA (`aguaDoMapa.ts`): rios, lagos e mares num shader só, acima do terreno e do chão molhado e
-      // abaixo do relevo. Fora do `relogio`: a água pede o quadro a 30 por segundo, e parada não pede nada.
-      const aguaDoMapa = criarAguaDoMapa({
-        renderer: app.renderer,
-        ticker: app.ticker,
-        pedir: () => desenho.pedir(),
-        reducedMotion: prefersReducedMotion,
-        aoMudar: (estado) => {
-          el.dataset.aguas = String(estado.aguas)
-          el.dataset.aguaAnimando = String(estado.animando)
-        },
-      })
-      pisosNaVista.push(aguaDoMapa)
-      // CACHOEIRA (08/12/2026, `cachoeiraDoMapa.ts`): onde a água encosta no abismo, ela cai pela beira; logo acima do abismo.
-      const cachoeiraDoMapa = criarCachoeiraDoMapa({
-        renderer: app.renderer,
-        ticker: app.ticker,
-        pedir: () => desenho.pedir(),
-        reducedMotion: prefersReducedMotion,
-        jogador: false,
-        aoMudar: (estado) => {
-          el.dataset.cachoeiras = String(estado.cortinas)
-          el.dataset.cachoeiraAnimando = String(estado.animando)
-          el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
-        },
-      })
-      relevoContainer.addChildAt(cachoeiraDoMapa.camada, relevoContainer.getChildIndex(desenhoDoAbismo.camada) + 1)
-      pisosNaVista.push(cachoeiraDoMapa)
-      // FOGOS (objeto Fogo, `fogosDoMapa.ts`): as chamas por cima dos telhados, só as da vista animam.
-      const fogos = createFogosDoMapa({
-        movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-        aoMudar: (estado) => {
-          el.dataset.fogos = String(estado.fogos)
-          el.dataset.fogosNaVista = String(estado.naVista)
-          el.dataset.fogosAnimando = String(estado.animando)
-        },
-      })
-      // JUDGE (F3, `judgeDoMapa.ts`): por cima das fichas, dos telhados e dos fogos; respira só na vista e com batalha.
-      const judgeDoMapa = createJudgeDoMapa({
-        movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-        aoMudar: (estado) => {
-          el.dataset.judge = estado.visivel ? String(estado.direcao) : 'nao'
-          el.dataset.judgeAnimando = String(estado.animando)
-        },
-      })
-      // CARIMBOS (`drawCarimbos.ts`): os objetos que o mestre soltou, acima do
-      // relevo, da borda das salas e dos caminhos (a árvore fica de pé por cima
-      // da estrada) e ABAIXO de paredes, nomes, pinos e fichas.
-      const carimbos = createCarimbosRenderer({
-        // A brasa da rocha vulcânica pulsa no relógio das chamas (`brilhoDosCarimbos.ts`).
-        movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-        aoDesenhar: (medida) => {
-          el.dataset.carimbosMs = String(Math.round(medida.ms))
-          el.dataset.carimbos = String(medida.objetos)
-          el.dataset.carimbosPedacos = String(medida.pedacos)
-        },
-      })
-      // NUVENS (`drawNuvens.ts`): três nuvens finas com a sombra no chão, acima
-      // de chão, paredes, escadas e carimbos, e ABAIXO dos nomes, dos pinos e
-      // das fichas, que continuam legíveis por cima. O relógio só roda com
-      // elas andando; por quadro mudam só posição e opacidade. O contêiner é o
-      // que a troca de cena densa esconde até a camada ser pintada.
-      const nuvens = createNuvensRenderer(
-        { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-        {
-          aoMudar: (estado) => {
-            el.dataset.nuvens = String(estado.nuvens)
-            el.dataset.nuvensMovendo = String(estado.movendo)
-          },
-        },
-      )
-      const nuvensContainer = new Container()
-      nuvensContainer.eventMode = 'none'
-      nuvensContainer.addChild(nuvens.camada)
-      // PERIGO QUE SE ALASTRA: logo acima das salas, abaixo de paredes e nomes.
-      const perigosGraphics = new Graphics()
-      // Nomes das salas acima de paredes, portas e escadas: abaixo delas a
-      // parede interna cortava o nome ao meio (medido 15/09/2026).
-      const roomNamesContainer = new Container()
-      // NOMES DOS LUGARES (`drawNomesDosLugares.ts`): a pílula de cada região com
-      // nome, acima dos nomes, das luzes e das rotas, e abaixo das fichas e dos
-      // pinos, que continuam legíveis por cima. O relógio só roda na aparição.
-      const nomesDosLugares = createNomesDosLugaresRenderer({ ticker: desenho.relogio, reducedMotion: prefersReducedMotion })
-      const nomesDosLugaresContainer = new Container()
-      nomesDosLugaresContainer.eventMode = 'none'
-      nomesDosLugaresContainer.addChild(nomesDosLugares.camada)
-      // PAREDES (F4b): um contêiner por nó; dentro, o Atual (um Graphics) ou a alvenaria Desenhada (`paredesDesenhadas.ts`).
-      const wallsGraphics = new Container()
-      const doorsGraphics = new Graphics()
-      const stairsGraphics = new Graphics()
-      // A5 — escadas e desenhos "Oculto para jogadores": mesmo desenho num
-      // Graphics esmaecido, em vez de passar alpha por cada traço do renderer.
-      const secretStairsGraphics = new Graphics()
-      secretStairsGraphics.alpha = SECRET_ITEM_ALPHA
-      const drawingsGraphics = new Graphics()
-      const secretDrawingsGraphics = new Graphics()
-      secretDrawingsGraphics.alpha = SECRET_ITEM_ALPHA
-      // Caminho (ferramenta junto do Chão, fora do botão Desenho): segue por
-      // cima da sala inteira, como sempre esteve (`desenhoFicaSobAsSalas`).
-      const pathsGraphics = new Graphics()
-      const secretPathsGraphics = new Graphics()
-      // DESENHADO (F2a): cada nó das faixas do Caminho é um Container com o traço
-      // chapado (o Atual) e, por cima, a trilha do pacote (`caminhoDesenhado.ts`).
-      const caminhos = criarCaminhosDesenhados()
-      pisosNaVista.push(caminhos)
-      const pathsContainer = caminhos.base(pathsGraphics)
-      const secretPathsContainer = caminhos.base(secretPathsGraphics)
-      secretPathsContainer.alpha = SECRET_ITEM_ALPHA
-      const textLabelsContainer = new Container()
-      const propsContainer = new Container()
-      // Container, não Graphics: cada luz tem o halo em um objeto próprio para
-      // receber a máscara do recorte por parede (drawLights.ts).
-      const lightsContainer = new Container()
-      // OLHOS DO GUARDA: o cone de cada NPC vigia, embaixo das fichas para não
-      // cobrir quem está dentro dele. Só o mestre desenha isto.
-      const watchConesGraphics = new Graphics()
-      // ROTA DE PATRULHA: a ronda de cada NPC, também embaixo das fichas e só do mestre.
-      const patrolRoutesGraphics = new Graphics()
-      patrolRoutesGraphics.eventMode = 'none'
-      // MODO BATALHA (B5): a grade de batalha, só com a batalha ligada na cena aberta.
-      const gradeDaBatalha = criarGradeDaBatalha()
-      // CAMPO DE BATALHA (19/11): os fios entre fichas (golpe esperando a reação, contra-ataque) moram no chão da grade.
-      const fiosDaBatalha = criarFiosDaBatalha()
-      gradeDaBatalha.camada.addChild(fiosDaBatalha.grafico)
-      // Até onde a ficha da vez anda: casas claras com a linha da grade, por baixo dos fios.
-      const alcanceDaBatalha = criarAlcanceDaBatalha()
-      gradeDaBatalha.camada.addChildAt(alcanceDaBatalha.camada, gradeDaBatalha.camada.getChildIndex(fiosDaBatalha.grafico))
-      // ALCANCE DO GOLPE (fase E, 23/11/2026): as casas que o golpe na mira alcança, acima do alcance de andar e por baixo dos fios.
-      // O relógio CRU: o brilho troca o alfa a 30 por segundo e o desenho sob pedido vê a mudança.
-      const alcanceDoGolpe = criarAlcanceDoGolpe({ ticker: app.ticker, reducedMotion: prefersReducedMotion }, (estado) => {
-        el.dataset.alcanceDoGolpe = `${estado.miras}:${estado.casas}:${estado.animando ? 'anima' : 'parado'}`
-      })
-      gradeDaBatalha.camada.addChildAt(alcanceDoGolpe.camada, gradeDaBatalha.camada.getChildIndex(fiosDaBatalha.grafico))
-      // AURA (rework das condições, D9): o raio de cada portador, no fundo da grade da batalha (por baixo de tudo dela).
-      const aurasDaBatalha = criarAurasDaBatalha({ ticker: app.ticker, reducedMotion: prefersReducedMotion })
-      gradeDaBatalha.camada.addChildAt(aurasDaBatalha.camada, 0)
-      const calcularAlcance = criarCalculoDoAlcance()
-      const tokensContainer = new Container()
-      // A5 — zonas ocultas por cima do conteúdo: o mestre precisa ver o que cobre.
-      const concealZonesContainer = new Container()
-      // ZONA DE PERIGO: cor chapada sobre o chão e as salas, sob paredes e fichas.
-      const hazardsGraphics = new Graphics()
-      hazardsGraphics.eventMode = 'none'
-      // GATILHO DE ÁREA: o mestre vê toda área marcada, revelada ou não, na mesma altura do perigo.
-      const areaTriggersGraphics = new Graphics()
-      areaTriggersGraphics.eventMode = 'none'
-      // FILTRO "QUEM MANDA AQUI": a cor da facção sobre o chão, sob paredes e fichas, como o perigo.
-      const faccoesGraphics = new Graphics()
-      faccoesGraphics.eventMode = 'none'
-      // ESTEIRA e CABINE: setas finas no chão da sala-esteira e a ligação das
-      // cabines, sobre o perigo e sob as paredes (só o mestre desenha isto).
-      const conveyorsGraphics = new Graphics()
-      conveyorsGraphics.eventMode = 'none'
-      // Pinos acima das zonas ocultas: o pino é o chamariz da cena e o mestre
-      // precisa achá-lo mesmo sobre uma área que ele mesmo escondeu.
-      const pinsContainer = new Container()
-      // VISÃO DE JOGADOR: a cópia translúcida da ficha onde ela está no teste
-      // (`fantasmaDeTeste.ts`). Acima das fichas, das zonas e dos pinos — é
-      // marca por cima do mapa —, abaixo das alças e do contorno da seleção, e
-      // depois dos pinos: a exportação de imagem esconde tudo daqui pra cima.
-      // Sem evento nenhum (o `world` já poda, e o fantasma nem está no mapa).
-      // TELHADOS: o telhado de cada Sala com teto, como o jogador de fora vê, a 32%
-      // ("Transparente") ou opaco. Grupo de render próprio: o alpha vale para o
-      // telhado inteiro, sem as emendas da sombra aparecerem. Sem evento.
-      const telhadosContainer = new Container()
-      telhadosContainer.label = 'telhados'
-      telhadosContainer.eventMode = 'none'
-      telhadosContainer.interactiveChildren = false
-      telhadosContainer.enableRenderGroup()
-      const fantasmaDeTesteContainer = new Container()
-      fantasmaDeTesteContainer.eventMode = 'none'
-      fantasmaDeTesteContainer.interactiveChildren = false
-      // Pedido 5, fatia 4: a posição de antes da linha endireitada, apagando
-      // (`straightenGhost.ts`). Logo depois dos pinos: abaixo das alças da
-      // seleção nova, e fora da imagem exportada, que esconde tudo daqui pra cima.
-      const straightenGhostGraphics = new Graphics()
-      straightenGhostGraphics.label = ENDIREITAR_FANTASMA_LABEL
-      const handlesGraphics = new Graphics()
-      // Destaque da peça de chão selecionada. Graphics próprio, acima do
-      // conteúdo: o chão em si fica atrás de Regiões/paredes e esconderia o contorno.
-      const floorSelectionGraphics = new Graphics()
-      // Onda 2, item 15 (Frente B) — anel de hover, entre "já selecionado"
-      // (handlesGraphics) e o draft ativo, mesma ordem do CONTRATO da frente.
-      const hoverGraphics = new Graphics()
-      const draftGraphics = new Graphics()
-      // BARRANCO: os gestos da ferramenta (`barrancoNoEditor.ts`); o rascunho do risco e a prévia da rampa usam o draft.
-      const gestoDoBarranco = criarGestoDoBarranco({
-        rascunho: draftGraphics,
-        aoMudarDesenho: () => desenhoDoBarranco.atualizar(gestoDoBarranco.entrada()),
-        avisar: (texto) => {
-          const toasts = useToastStore.getState()
-          if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-        },
-      })
-      // ABISMO: o gesto da ferramenta (`abismoNoEditor.ts`); o rascunho da boca usa o draft.
-      const gestoDoAbismo = criarGestoDoAbismo({
-        rascunho: draftGraphics,
-        aoMudarDesenho: () => desenhoDoAbismo.atualizar(gestoDoAbismo.entrada()),
-        avisar: (texto) => {
-          const toasts = useToastStore.getState()
-          if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-        },
-      })
-      // NEBLINA: o gesto do pincel (`neblinaNoEditor.ts`); o rascunho da pincelada usa o draft.
-      const gestoDaNeblina = criarGestoDaNeblina({
-        rascunho: draftGraphics,
-        avisar: (texto) => {
-          const toasts = useToastStore.getState()
-          if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-        },
-      })
-      // ÁGUA (`aguaNoEditor.ts`): traçar rio, lago e mar e escolher a água; o rascunho e o contorno da escolhida usam o draft.
-      const gestoDaAgua = criarGestoDaAgua({
-        rascunho: draftGraphics,
-        avisar: (texto) => {
-          const toasts = useToastStore.getState()
-          if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-        },
-      })
-      // AS SEIS ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
-      const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua })
-      // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
-      // (à mão ou ponto a ponto) em vez de pôr caixa; o rascunho usa o draft. `clearDrafts` é declarado mais abaixo:
-      // a função só é chamada depois da montagem.
-      const gestoDoMuroDeFogo = criarGestoDoMuroDeFogo({
-        rascunho: draftGraphics,
-        escala: () => camera.scale,
-        // Camada travada ou oculta tem o aviso dela (`porMuroDeFogoNoTraco`): só o traço curto é avisado pelo gesto.
-        criar: (pontos) => porMuroDeFogoNoTraco(pontos).kind !== 'curto',
-        avisar: (texto) => {
-          const toasts = useToastStore.getState()
-          if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-        },
-        descartar: () => clearDrafts(),
-      })
-      // TEXTURAS: o anel do pincel (o tamanho dele) segue o ponteiro, acima do rascunho.
-      const anelDoPincelGraphics = new Graphics()
-      const angleIndicatorContainer = new Container()
-      const guidesGraphics = new Graphics()
-      // Pedido 3, fatia 3: o número de cada vão medido, por cima da cota.
-      const guideLabelsContainer = new Container()
-      // ALINHAMENTO (17/11/2026, `drawAlinhamento.ts`): o laranja das paredes
-      // tortas e o verde do traço reto. Moram no container dos rótulos de
-      // medida, ANTES dos textos (que nascem depois e ficam por cima): ele já
-      // é camada de trabalho — sai da "Exportar imagem" e da pipeta — e já tem
-      // grupo de render próprio, então o verde que muda a cada pointermove não
-      // refaz os lotes do mapa.
-      const paredesTortasGraphics = new Graphics()
-      const tracosRetosGraphics = new Graphics()
-      angleIndicatorContainer.addChild(paredesTortasGraphics, tracosRetosGraphics)
-      // O laranja tem grupo de render PRÓPRIO, dentro do grupo dos rótulos: o
-      // rótulo e o verde mudam a cada pointermove, e sem isto cada mudança
-      // refazia também os lotes de centenas de paredes tortas que não mudaram.
-      paredesTortasGraphics.enableRenderGroup()
-      // N3 "ferramenta de seleção de área": contorno sólido do grupo já
-      // fechado (segue o mapa, redesenhado junto de redrawShapes) e o
-      // marquee tracejado vivo durante o arrasto (desenhado direto no
-      // pointermove, como os demais draftGraphics deste diretório).
-      const areaSelectionOutlineGraphics = new Graphics()
-      const areaMarqueeGraphics = new Graphics()
-      // A ORDEM DO MUNDO sai de FAIXAS_EDITOR (`lib/camadas/ordem.ts`), a MESMA
-      // lista que `ordem.test.ts` confere com a ordem escrita por extenso: aqui
-      // só se diz que container é cada faixa. Com o modelo de camadas padrão o
-      // mundo fica exatamente como antes (golden `task-camadas-golden.spec.ts`);
-      // mover uma camada só troca os containers de lugar (`pilhaDeCamadas.ts`).
-      const containerDaFaixa = new Map<string, Container>(Object.entries({
-        backgroundSprite,
-        pisoDeBaixoContainer: pisoDeBaixo.camada,
-        mapBoundsGraphics,
-        mapFrameContainer,
-        mapRasterSprite,
-        floorGraphics: floorContainer,
-        mapLinesGraphics,
-        regionsContainer,
-        perigosGraphics,
-        gridFloorMask,
-        gridOutsideMask,
-        gridOutsideGraphics,
-        gridGraphics,
-        gridAlignOverlayGraphics,
-        hazardsGraphics,
-        areaTriggersGraphics,
-        faccoesGraphics,
-        conveyorsGraphics,
-        // PAREDES POR CIMA DA TINTA (pedido de 03/10/2026: "as paredes é para
-        // sempre ficar em cima da parte de pincel, até no balde"). O desenho
-        // do Pincel e a pintura do balde de tinta entram ANTES das paredes,
-        // portas e escadas — a pintura do balde anda uma célula por baixo do
-        // traço (`lib/baldeDeTinta.ts`) e, por cima, comia meia parede. É a
-        // mesma ordem da tela do jogador (`player/PlayerView.tsx`). O chão
-        // (`floorGraphics`) já estava lá embaixo.
-        //
-        // E POR BAIXO DA BORDA DA SALA (pedido de 08/10/2026: "ele pode pintar
-        // o cômodo da sala porém ele fica embaixo das paredes"): o fundo da
-        // sala (`regionsContainer`) fica lá embaixo, a borda
-        // (`regionStrokesContainer`) vem logo depois dos desenhos do botão
-        // Desenho. Ficam ACIMA da borda, como antes, o Caminho (logo abaixo)
-        // e o Texto (`textLabelsContainer`) — `lib/desenhoSobAsSalas.ts`.
-        drawingsGraphics,
-        secretDrawingsGraphics,
-        texturas: texturas.camada,
-        terrenoDoChao: terreno.camada,
-        chaoMolhado: chaoMolhadoContainer,
-        aguaDoMapa: aguaDoMapa.camada,
-        relevoContainer,
-        regionStrokesContainer,
-        pathsGraphics: pathsContainer,
-        secretPathsGraphics: secretPathsContainer,
-        carimbos: carimbos.camada,
-        wallsGraphics,
-        doorsGraphics,
-        stairsGraphics,
-        secretStairsGraphics,
-        // NUVENS entre a planta e os nomes: passam por cima de chão, paredes e
-        // árvores, e por baixo de tudo o que se lê (nomes, pinos, fichas).
-        nuvensContainer,
-        roomNamesContainer,
-        textLabelsContainer,
-        propsContainer,
-        // A ÁGUA POR CIMA DAS PONTES (08/12/2026, `aguaDoMapa.ts`): na Alta, a laje e os degraus somem debaixo d'água.
-        aguaSobreAsPontes: aguaDoMapa.camadaSobreAsPontes,
-        lightsContainer,
-        watchConesGraphics,
-        patrolRoutesGraphics,
-        gradeDaBatalha: gradeDaBatalha.camada,
-        nomesDosLugaresContainer,
-        tokensContainer,
-        concealZonesContainer,
-        pinsContainer,
-        telhadosContainer,
-        fogosContainer: fogos.camada,
-        // JUDGE (F3): faixa fixa depois dos telhados, então a "Exportar imagem" e o conta-gotas o tiram (`nosDeTrabalho`).
-        judgeContainer: judgeDoMapa.camada,
-        fantasmaDeTesteContainer,
-        straightenGhostGraphics,
-        floorSelectionGraphics,
-        handlesGraphics,
-        hoverGraphics,
-        areaSelectionOutlineGraphics,
-        draftGraphics,
-        anelDoPincelGraphics,
-        areaMarqueeGraphics,
-        // A guia ANTES dos rótulos de medida: texto por cima da linha. Com a
-        // guia por cima, o traço magenta cortava o "comprimento · ângulo" da
-        // Linha (conferência guias-4e5).
-        guidesGraphics,
-        angleIndicatorContainer,
-        guideLabelsContainer,
-      }))
-      const baseDaFaixa = (faixa: string): Container => {
-        const container = containerDaFaixa.get(faixa)
-        if (container === undefined) throw new Error(`PixiCanvas: a faixa ${faixa} de FAIXAS_EDITOR não tem container`)
-        return container
-      }
-      if (containerDaFaixa.size !== FAIXAS_EDITOR.length) {
-        throw new Error(`PixiCanvas: ${containerDaFaixa.size} containers para ${FAIXAS_EDITOR.length} faixas (faixa nova entra em FAIXAS_EDITOR)`)
-      }
-      world.addChild(...FAIXAS_EDITOR.map((f) => baseDaFaixa(f.id)))
-      el.dataset.nosDaPilha = String(world.children.length)
-      // A opacidade de cada faixa ANTES da camada: o esmaecido do "Oculto para
-      // jogadores" e o atalho "Transparente" dos telhados (só do mestre, de sessão).
-      const alfaProprioDaFaixa = (faixa: string): number => alfaProprioDaFaixaNoEditor(faixa, useTelhadosNoEditor.getState().transparentes)
-      // Quem guarda um renderer por nó criado (portas, móveis, luzes) solta o dele aqui.
-      const aoDescartarNo: ((no: Container) => void)[] = []
-      const pilha = criarPilha<Container>({
-        pai: world,
-        faixas: FAIXAS_EDITOR,
-        base: baseDaFaixa,
-        criar: (plano) => {
-          const no = baseDaFaixa(plano.faixa) instanceof Graphics ? new Graphics() : new Container()
-          no.label = plano.chave
-          return no
-        },
-        descartar: (no, plano) => {
-          for (const soltar of aoDescartarNo) soltar(no)
-          // Fichas e telhados: a vista mora no renderer ÚNICO (cache por id) e só muda de nó; o nó que sai devolve as dele ao de hoje.
-          if (FAIXAS_DE_VISTA_UNICA.has(plano.faixa) && no.children.length > 0) baseDaFaixa(plano.faixa).addChild(...no.children)
-          no.destroy({ children: true })
-        },
-        alfaProprio: alfaProprioDaFaixa,
-        lerAlfa: (no) => no.alpha,
-        definirAlfa: (no, alfa) => {
-          no.alpha = alfa
-        },
-      })
-      // DESEMPENHO (invariante): nenhum filho do `world` recebe evento do Pixi.
-      // Os quatro ouvintes (pointerdown, pointerup, pointerupoutside,
-      // pointermove) moram no `stage`, e o alvo do clique sai da geometria do
-      // mapa (`findSelectableAt`, `hitTestMap`), não da árvore. No padrão
-      // ('passive') o EventBoundary descia o mundo inteiro a cada pointermove;
-      // 'none' poda tudo de uma vez. Filho novo que precisar de evento do Pixi
-      // tem de mudar esta linha.
-      world.eventMode = 'none'
-      // O mundo é um grupo de render: o pan e o zoom só mexem no transform do
-      // `world`, que vai para a GPU, em vez de retransformar cada filho na CPU
-      // (pan de 40 passos, 400 salas: 532 → 312 ms de script com esta linha e
-      // a de cima, mediana de 3, imagem idêntica). NÃO na grade: testado ali,
-      // mudou 26.139 px da imagem.
-      world.enableRenderGroup()
-      // O anel de hover é limpo e refeito a cada pointermove. No mesmo grupo do
-      // mapa, cada refação obrigava o Pixi a refazer os lotes de milhares de
-      // Graphics e Text; com grupo próprio, só os dele (hover de 40 passos,
-      // 400 salas: 497 → 57 ms de script, mesma medição).
-      hoverGraphics.enableRenderGroup()
-      // Ao DESENHAR o mapa não muda: quem muda a cada pointermove é o
-      // rascunho, a guia (pedido 3, fatia 4) e o rótulo de medida. No grupo do
-      // mapa, cada um deles obrigava o Pixi a refazer os lotes do mapa inteiro,
-      // como o anel de hover acima. Com grupo próprio, só os deles. Medido com
-      // 400 salas e 40 passos de arrasto (script, mediana de 5): Sala 97 → 62
-      // ms, Linha 87 → 52, Parede 84 → 47 — abaixo até do desenho sem guia de
-      // antes (76, 75, 75).
-      draftGraphics.enableRenderGroup()
-      guidesGraphics.enableRenderGroup()
-      angleIndicatorContainer.enableRenderGroup()
-      // O fantasma do endireitar muda o alpha a cada quadro enquanto apaga. Na
-      // raiz de um grupo próprio, o alpha vira uniforme do grupo: o Pixi não
-      // atualiza o lote do mapa a cada quadro, e o desenho e a limpeza do
-      // fantasma não obrigam o mundo inteiro a refazer os lotes.
-      straightenGhostGraphics.enableRenderGroup()
-      // O fantasma da ficha de teste desliza, acende e apaga (alpha e posição a
-      // cada quadro) e refaz a ligação a cada passo: no grupo próprio, nada
-      // disso refaz os lotes do mapa.
-      fantasmaDeTesteContainer.enableRenderGroup()
-      // Os números do vão NÃO têm grupo próprio: eles mudam junto com a peça
-      // arrastada, que já refaz os lotes do mapa no mesmo quadro, e presos no
-      // encaixe não mudam (`showGuides`). Grupo a mais seria custo sem ganho
-      // medido (arrasto até o vão igual: 0 tarefa longa, p95 16,8 ms).
-      // 17/09/2026 — arrastar no vazio virou marquee (era pan). A dica que
-      // conta por onde o pan foi mora DENTRO do retângulo em curso; entra no
-      // `world` DEPOIS de todas as camadas acima, por cima de todas elas, que
-      // é o lugar de uma dica.
-      const marqueeHint = createMarqueeHintRenderer(world)
-      // Os números das cotas nascem aqui, escondidos: criar Text e medir a fonte
-      // no meio do arrasto seria engasgo (ver `createGuideLabelPool`).
-      const guideLabels = createGuideLabelPool(guideLabelsContainer)
-
+      const {
+        world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
+        gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
+        contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, desenhoDoAbismo,
+        desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, cachoeiraDoMapa, fogos, judgeDoMapa,
+        carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
+        nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
+        pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
+        patrolRoutesGraphics, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+        calcularAlcance, tokensContainer, concealZonesContainer, hazardsGraphics, areaTriggersGraphics,
+        faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
+        straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
+        gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
+        anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
+        areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
+      } = criarCamadasDoMapa(contextoDasCamadasDoMapa)
       let camera: Camera = useMapStore.getState().camera
-      // `world` sempre em pixel físico inteiro: o alinhamento dos traços finos
-      // (pixelAlign.ts) passa a depender só do zoom, não do pan.
-      const positionWorld = () => {
-        const res = app.renderer.resolution
-        world.position.set(snapToPhysicalPixel(camera.x, res), snapToPhysicalPixel(camera.y, res))
-        // Toda mudança de câmera e de tamanho da tela passa por aqui: a textura
-        // repetida cobre só o que está à vista (`ajustarAVista`, drawTexturas.ts).
-        texturas.ajustarAVista(vistaDaCamera(camera, app.screen))
-        fogos.ajustarAVista(vistaDaCamera(camera, app.screen))
-        judgeDoMapa.ajustarAVista(vistaDaCamera(camera, app.screen))
-        for (const piso of pisosNaVista) piso.ajustarAVista(vistaDaCamera(camera, app.screen))
+      const contextoDaCameraDoEditor: ContextoDaCameraDoEditor = {
+        app,
+        world,
+        get camera() { return camera }, set camera(valor) { camera = valor },
+        texturas,
+        fogos,
+        judgeDoMapa,
+        pisosNaVista,
+        get destroyed() { return destroyed },
+        el,
+        resetZoomRequestRef,
+        focusObstaclesRef,
+        cameraRequestRef,
+        get glideDaCamera() { return glideDaCamera },
       }
-      positionWorld()
-      world.scale.set(camera.scale)
+      const { positionWorld, syncTextResolution, textResolutionTask, umaVezPorQuadro, applyCamera, resetZoom, cenaAberta, fitToContent } = criarCameraDoEditor(contextoDaCameraDoEditor)
 
-      // Texto no mundo escalado acompanha o zoom em degraus (textResolution.ts):
-      // sem isso ele é rasterizado a 1x e esticado (mole a 2x, em blocos a 4x).
-      // `data-text-resolution` = maior resolução aplicada, lida pelo e2e.
-      const syncTextResolution = () => {
-        if (destroyed) return
-        el.dataset.textResolution = String(syncWorldTextResolution(world, camera.scale, app.renderer.resolution))
+      const contextoDasCamadasDaSessao: ContextoDasCamadasDaSessao = {
+        signalsLayer,
+        get camera() { return camera },
+        app,
+        el,
+        world,
       }
-      const textResolutionTask = createDebouncedTask(syncTextResolution)
-
-      /**
-       * Executa `tarefa` no máximo UMA vez por quadro, sempre com o estado
-       * mais recente (a chamada agendada roda depois das que ela engoliu, e a
-       * primeira chamada de um quadro novo agenda de novo — nenhuma última
-       * mudança fica sem desenhar).
-       *
-       * Só para trabalho DERIVADO da câmera: grade, moldura, contornos em px
-       * de tela e os nomes. O pixel que a pessoa está olhando NÃO passa por
-       * aqui — `world.position`/`world.scale` continuam mudando dentro do
-       * próprio pointermove/wheel, então o mapa acompanha o ponteiro sem um
-       * quadro de atraso.
-       *
-       * Por que existe: o navegador entrega VÁRIOS pointermove e vários
-       * eventos de roda por quadro, e só o último de cada quadro chega à
-       * tela. Redesenhar em todos era trabalho jogado fora. Perfil de CPU do
-       * Chromium num gesto de roda (10 passos, editor com 6 salas, 17/09/2026):
-       * o topo do JS era `jsxDEV` repetido — a árvore inteira do React
-       * re-renderizando uma vez por evento de roda, puxada pelo aviso de
-       * câmera que o canvas mandava ao App, com frame_p95 de 50 ms no
-       * `ux-driver medir`. O aviso não existe mais: o ZoomHud lê a escala
-       * direto da store (`setCamera`, em `applyCamera`).
-       */
-      const umaVezPorQuadro = (tarefa: () => void): (() => void) => {
-        let agendado = false
-        return () => {
-          if (agendado) return
-          agendado = true
-          requestAnimationFrame(() => {
-            agendado = false
-            // O componente pode ter desmontado entre o agendamento e o quadro.
-            if (destroyed) return
-            tarefa()
-          })
-        }
-      }
-
-      // Onda 1 — todo ponto do arquivo que muda `camera` passa por aqui (pan,
-      // roda, atalho de enquadrar/resetar): aplica no Pixi e grava na store,
-      // de onde o ZoomHud lê a escala sozinho (sem re-renderizar o App).
-      // Antes desta fase cada call site repetia as 3 linhas
-      // (`world.position.set` / `world.scale.set` / `setCamera`) — reunidas
-      // aqui pra nenhuma ficar esquecida em algum dos pontos novos.
-      //
-      // `setCamera` continua SÍNCRONO de propósito: é o que os gestos e os
-      // testes leem para converter mundo↔tela no evento seguinte. O que foi
-      // adiado para um por quadro é só o redesenho que a câmera dispara.
-      //
-      // `origin` diz quem moveu: o gesto do mestre desliga o "Seguir" (G7); o
-      // pedido do app (abrir, trocar de cena, "Ir lá", o próprio seguir) não —
-      // senão o seguir se desligaria no primeiro centro que faz.
-      const applyCamera = (next: Camera, origin: CameraOrigin) => {
-        camera = next
-        // A câmera em px de tela, como a do jogador: a jornada por cliques confere a câmera da mira do mestre.
-        app.canvas.dataset.camera = `${camera.x} ${camera.y} ${camera.scale}`
-        positionWorld()
-        world.scale.set(camera.scale)
-        useMapStore.getState().setCamera(camera)
-        textResolutionTask.schedule()
-        useFollowStore.getState().cameraApplied(origin)
-      }
-
-      // Item #9 do plano — reset explícito (Ctrl+0 / clique no ZoomHud):
-      // volta ao estado literal de câmera nova, não um "fit" — é o que o
-      // usuário lê como "100%" de verdade (fitCamera para o mapa inteiro
-      // quase nunca fica em scale=1).
-      const resetZoom = () => applyCamera({ x: 0, y: 0, scale: 1 }, 'gesto')
-      resetZoomRequestRef.current = resetZoom
-
-      /**
-       * A cena aberta, como chave: a cena da aventura e o mapa. Deslize — da
-       * ficha do jogador e da câmera do "Ir até lá" — só vale dentro da mesma;
-       * trocar de cena não atravessa a tela vindo da cena anterior.
-       */
-      const cenaAberta = () => `${useAdventureStore.getState().activeSceneId ?? ''}|${useMapStore.getState().map.id}`
-
-      // Item #9 — margem de respiro (px de tela) ao redor do conteúdo tanto
-      // no fit automático de abertura quanto na tecla F.
-      const FIT_MARGIN = 40
-      const fitToContent = (origin: CameraOrigin) => {
-        const mapa = useMapStore.getState().map
-        // Com conteúdo, enquadra o conteúdo; mapa vazio (caça 12/11, E14), o RETÂNGULO
-        // do mapa — o mapa novo abre com os 4 lados à vista. Nos dois casos, na parte
-        // que os painéis deixam livre: antes o conteúdo ia para trás deles.
-        const alvo = contentBounds(mapa) ?? mapBoundsRect(mapa)
-        if (alvo === null) return
-        const livre = freeArea({ width: app.screen.width, height: app.screen.height }, focusObstaclesRef.current?.() ?? [])
-        const enquadrada = fitCamera(alvo, { width: livre.maxX - livre.minX, height: livre.maxY - livre.minY }, FIT_MARGIN)
-        applyCamera({ ...enquadrada, x: enquadrada.x + livre.minX, y: enquadrada.y + livre.minY }, origin)
-      }
-      // Fit automático ao ABRIR o mapa (item #9): PixiCanvas monta de novo
-      // toda vez que `App.tsx` troca de tela pra 'editor' (Carregar Mapa,
-      // Criar, Voltar por portal) — então "no mount" já É "ao abrir o mapa"
-      // pra este componente, sem precisar de uma segunda assinatura de
-      // `map.id`.
-      fitToContent('pedido')
-      // Troca de cena: volta à câmera que a cena tinha, ou enquadra a cena
-      // vista pela primeira vez (cena vazia mantém a câmera, ver acima).
-      // Chegada por pino de viagem: o pino par no centro da tela, no zoom que
-      // a cena tinha (ou no de agora) — o mestre vê de cara por onde entrou.
-      // "Ir até lá" (lista Objetos do mapa): com `fit`, afasta só o bastante
-      // para a caixa do objeto caber na parte que os painéis deixam livre.
-      //
-      // O "Ir até lá", o "Ir lá" (Grupo, pistas) e a chegada por pino NA MESMA
-      // CENA levam a câmera deslizando (`glideDaCamera`, montado junto do zoom
-      // adiado, mais abaixo): o mestre vê em que direção o alvo fica. Fica
-      // instantâneo o pedido sem ponto (troca de cena pela lista), a chegada
-      // em OUTRA cena (o deslize partiria da câmera da anterior), o Seguir
-      // (instantâneo por decisão, não briga com o arrasto do jogador) e o
-      // movimento reduzido. F e Ctrl+0 nem passam por aqui, e param o deslize
-      // em curso como qualquer gesto que mexe na câmera.
-      let cenaDoUltimoPedido = cenaAberta()
-      cameraRequestRef.current = ({ camera: requested, focus, fit }) => {
-        // Pedido novo, de qualquer tipo, encerra o deslize em curso.
-        glideDaCamera.parar()
-        const cena = cenaAberta()
-        const mesmaCena = cena === cenaDoUltimoPedido
-        cenaDoUltimoPedido = cena
-        if (focus !== undefined) {
-          const viewport = { width: app.screen.width, height: app.screen.height }
-          const obstacles = focusObstaclesRef.current?.() ?? []
-          const base = requested?.scale ?? camera.scale
-          const area = freeArea(viewport, obstacles)
-          const scale = fit === undefined ? base : revealScale(base, fit, { width: area.maxX - area.minX, height: area.maxY - area.minY }, FIT_MARGIN)
-          const center = freeAreaCenter(viewport, obstacles)
-          const alvo = { scale, x: center.x - focus.x * scale, y: center.y - focus.y * scale }
-          if (mesmaCena && useFollowStore.getState().playerId === null && !prefersReducedMotion()) glideDaCamera.deslizar(alvo)
-          else applyCamera(alvo, 'pedido')
-          return
-        }
-        if (requested) applyCamera(requested, 'pedido')
-        else fitToContent('pedido')
-      }
-
-      // B1 — ondas animadas precisam de quadro a quadro; a store só diz quais sinais estão vivos.
-      const signalsRenderer = createSignalsRenderer()
-      let signalsDrawn = 0
-      const tickSignals = () => {
-        const { signals } = useSignalStore.getState()
-        if (signals.length === 0 && signalsDrawn === 0) return
-        const drawn = signalsRenderer.draw(signalsLayer, signals, camera, { width: app.screen.width, height: app.screen.height }, Date.now())
-        if (drawn !== signalsDrawn) el.dataset.signalsCount = String(drawn)
-        signalsDrawn = drawn
-      }
-      app.ticker.add(tickSignals)
-
-      // Marcas "vamos para cá" dos jogadores da cena aberta: sem animação, mas
-      // presas à tela (tamanho fixo e seta na borda), então seguem a câmera a
-      // cada quadro. Abaixo dos sinais: a camada nasce antes das ondas.
-      const destinationsLayer = new Container()
-      signalsLayer.addChild(destinationsLayer)
-      const destinationsRenderer = createDestinationsRenderer()
-      let destinationsDrawn = 0
-      const tickDestinations = () => {
-        const { marks } = useDestinationStore.getState()
-        if (marks.length === 0 && destinationsDrawn === 0) return
-        const drawn = destinationsRenderer.draw(destinationsLayer, marks, camera, { width: app.screen.width, height: app.screen.height })
-        if (drawn !== destinationsDrawn) el.dataset.destinationsCount = String(drawn)
-        destinationsDrawn = drawn
-      }
-      app.ticker.add(tickDestinations)
-
-      // B2 — laser do mestre: o próprio rastro em espaço de tela, acima dos sinais.
-      const laserLayer = new Container()
-      laserLayer.eventMode = 'none'
-      app.stage.addChild(laserLayer)
-      const laserRenderer = createLaserRenderer()
-      let laserDrawn = 0
-      el.dataset.laserDrawn = '0'
-      const tickLaser = () => {
-        const state = useLaserStore.getState()
-        if (state.trail.length === 0 && laserDrawn === 0) return
-        // A ponta fica acesa só durante o traço (botão pressionado), não com o laser só armado.
-        const drawn = laserRenderer.draw(laserLayer, { points: state.trail, on: state.drawing }, camera, Date.now())
-        if (drawn !== laserDrawn) el.dataset.laserDrawn = String(drawn)
-        laserDrawn = drawn
-        // Rastro todo apagado e sem traço: esvazia para o ticker voltar a pular o quadro.
-        if (drawn === 0 && !state.drawing) useLaserStore.setState({ trail: [] })
-      }
-      app.ticker.add(tickLaser)
-
-      // Laser dos JOGADORES da cena aberta: um rastro por jogador, na cor da ficha dele.
-      const playerLaserPool = createLaserPool()
-      let playerLasersDrawn = 0
-      el.dataset.playerLasersDrawn = '0'
-      const tickPlayerLasers = () => {
-        const { lasers, prune } = usePlayerLaserStore.getState()
-        if (lasers.length === 0 && playerLasersDrawn === 0) return
-        const now = Date.now()
-        const drawn = playerLaserPool.draw(laserLayer, lasers, camera, now)
-        if (drawn !== playerLasersDrawn) el.dataset.playerLasersDrawn = String(drawn)
-        playerLasersDrawn = drawn
-        if (drawn === 0) prune(now)
-      }
-      app.ticker.add(tickPlayerLasers)
-
-      // COMPARTILHAR COM O MESTRE (B6): a medida ao vivo dos jogadores, abaixo dos
-      // lasers e sem receber toque. Só a do mapa aberto; o renderer não redesenha sem mudança.
-      const medidasLayer = new Container()
-      medidasLayer.eventMode = 'none'
-      app.stage.addChildAt(medidasLayer, app.stage.getChildIndex(laserLayer))
-      const medidasRenderer = createMedidasDosJogadoresRenderer()
-      let medidasDrawn = 0
-      el.dataset.medidasDosJogadores = '0'
-      const tickMedidasDosJogadores = () => {
-        const { medidas } = useMedidasDosJogadoresStore.getState()
-        if (medidas.length === 0 && medidasDrawn === 0) return
-        const drawn = medidasRenderer.draw(medidasLayer, medidas, useMapStore.getState().map, camera)
-        if (drawn !== medidasDrawn) el.dataset.medidasDosJogadores = String(drawn)
-        medidasDrawn = drawn
-      }
-      app.ticker.add(tickMedidasDosJogadores)
-
-      // VISÃO DOS JOGADORES (pedido do mestre de 25/11/2026): o anel do alcance de
-      // visão de cada ficha de jogador, abaixo das medidas e sem receber toque. O
-      // anel lê a posição da store, que o arrasto da ficha já atualiza no mesmo
-      // pointermove (`moveTokenLive`): acompanha sem um quadro de atraso. A conta
-      // refaz quando muda o mapa, o piso, a posse, os acordos ou os personagens,
-      // e de meio em meio segundo (hora da sessão, fator e raio do jogador mudam
-      // sem mexer no mapa); o desenho só refaz o que mudou
-      // (`drawVisaoDosJogadores.ts`). Desligada e apagada, o tique sai na hora.
-      const visaoDosJogadores = criarCamadaDaVisaoDosJogadores(app.stage, app.stage.getChildIndex(medidasLayer))
-      const RECONTA_DA_VISAO_MS = 500
-      let aneisDosJogadores: AnelDaVisao[] = []
-      let contaDaVisao: {
-        mapa: MapData
-        piso: number
-        posse: Readonly<Record<string, readonly string[]>>
-        acordos: ReadonlyMap<string, TokenContract>
-        personagens: ReturnType<typeof personagensAtivos>
-        raiosDaSessao: RaiosDaSessao
-        em: number
-      } | null = null
-      let visaoLigadaAntes: boolean | null = null
-      el.dataset.visaoDosJogadores = '0'
-      const tickVisaoDosJogadores = () => {
-        const agora = performance.now()
-        const visao = useVisaoDosJogadoresStore.getState()
-        if (visao.ligada !== visaoLigadaAntes) {
-          // A primeira vez (abertura do editor) e com movimento reduzido: sem fade.
-          visaoDosJogadores.ligar(visao.ligada, agora, visaoLigadaAntes === null || prefersReducedMotion())
-          visaoLigadaAntes = visao.ligada
-        }
-        if (!visaoDosJogadores.passo(agora)) return
-        const { map, pisoAtivo } = useMapStore.getState()
-        const posse = useDonosDasFichasStore.getState().posse
-        const personagens = personagensAtivos(useAdventureStore.getState())
-        const conta = contaDaVisao
-        if (
-          conta === null ||
-          conta.mapa !== map ||
-          conta.piso !== pisoAtivo ||
-          conta.posse !== posse ||
-          conta.acordos !== visao.acordos ||
-          conta.personagens !== personagens ||
-          conta.raiosDaSessao !== visao.raiosDaSessao ||
-          agora - conta.em >= RECONTA_DA_VISAO_MS
-        ) {
-          contaDaVisao = { mapa: map, piso: pisoAtivo, posse, acordos: visao.acordos, personagens, raiosDaSessao: visao.raiosDaSessao, em: agora }
-          aneisDosJogadores = aneisDaVisao({
-            mapa: map,
-            mapaDoPiso: mapaDoPiso(map, pisoAtivo),
-            posse,
-            acordos: visao.acordos,
-            raios: visao.raiosDaSessao(map),
-            cegos: personagensCegos(personagens),
-          })
-        }
-        visaoDosJogadores.acompanhar(world)
-        const aparecem = visaoDosJogadores.desenhar(aneisDosJogadores, map.grid, vistaDaCamera(camera, app.screen), camera.scale)
-        if (el.dataset.visaoDosJogadores !== String(aparecem)) el.dataset.visaoDosJogadores = String(aparecem)
-      }
-      app.ticker.add(tickVisaoDosJogadores)
+      const { tickSignals, tickDestinations, laserLayer, tickLaser, tickPlayerLasers, tickMedidasDosJogadores, visaoDosJogadores } = criarCamadasDaSessao(contextoDasCamadasDaSessao)
       /** Último ponto do ponteiro sobre o canvas (px de mundo); `null` com o ponteiro fora dele. */
       let laserPointer: Point | null = null
       /** L apertado há menos de `LASER_KEY_TAP_MS`, ainda sem decidir entre atalho da Linha e laser. */
@@ -1852,1490 +857,230 @@ function PixiCanvasDoContexto({
        */
       let versaoDasMiniaturas = 0
       let repinteDasMiniaturas: number | null = null
-      const miniaturasLigadas = () => exportScene === null && !useTintaNoEditor.getState().comoJogador
-      const miniaturasDosPinos: MiniaturasDosPinos = {
-        ligadas: miniaturasLigadas,
-        aoCarregar: () => {
-          if (repinteDasMiniaturas !== null || destroyed) return
-          repinteDasMiniaturas = requestAnimationFrame(() => {
-            repinteDasMiniaturas = null
-            if (destroyed) return
-            versaoDasMiniaturas++
-            redrawPins()
-          })
-        },
+      const contextoDasConsultasDoMapa: ContextoDasConsultasDoMapa = {
+        get exportScene() { return exportScene },
+        get repinteDasMiniaturas() { return repinteDasMiniaturas }, set repinteDasMiniaturas(valor) { repinteDasMiniaturas = valor },
+        get destroyed() { return destroyed },
+        get versaoDasMiniaturas() { return versaoDasMiniaturas }, set versaoDasMiniaturas(valor) { versaoDasMiniaturas = valor },
+        get redrawPins() { return redrawPins },
+        get camera() { return camera },
+        menuDoTokenRef,
+        get clickSelectMap() { return clickSelectMap },
+        get pinAt() { return pinAt },
+        gestoDoMuroDeFogo,
+        get applySnap() { return applySnap },
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get updateCursor() { return updateCursor },
+        pilha,
+        el,
+        world,
       }
-      /**
-       * PISOS NA MESMA CENA — o editor desenha e MIRA só o piso em edição
-       * (`pisoAtivo`): seleção, clique, laço, ímã de vértice e encaixe não
-       * pegam o que está no piso de cima. Cacheado por mapa (`mapaDoPiso`),
-       * então pedir a cada quadro não varre nada. Quem GRAVA continua
-       * passando pela store com o mapa inteiro.
-       */
-      const doPisoEmEdicao = (map: MapData): MapData => mapaDoPiso(map, useMapStore.getState().pisoAtivo)
+      const { miniaturasLigadas, miniaturasDosPinos, doPisoEmEdicao, pinosDaCena, aurasDasFormasDoMapaAgora, vidasDoMapa, pinosNoToque, tokenComMenuEm, objetoPrendeOCliqueDePor, comecarMuroDeFogo, tipoQueOCliquePoe, sceneState, atualizarPilha } = criarConsultasDoMapa(contextoDasConsultasDoMapa)
 
-      /**
-       * MAPA DE CONTINENTE: a cor do pino de cada ficha de jogador desta cena
-       * (`lib/marcadorDeContinente.ts`). Vazio em cena Normal, sem sala aberta
-       * (ninguém é dono de nada) e na imagem exportada (o mapa, não a sessão).
-       */
-      const pinosDaCena = (map: MapData): ReadonlyMap<string, string> =>
-        exportScene === null ? coresDosPinos(map, useDonosDasFichasStore.getState().posse) : new Map()
-      /**
-       * BARRA DE VIDA: a vida da ficha do sistema ligada a cada token
-       * (`lib/vidaDaFicha.ts`) — os personagens e o sistema EM USO, os mesmos da
-       * ficha. O mestre vê a de toda ficha ligada; sem ficha, sem barra.
-       */
-      /** Transformações (M4, D8): por token, a aura da forma ligada na ficha (`aurasDasFormasDoMapa`). */
-      const aurasDasFormasDoMapaAgora = (map: MapData): ReadonlyMap<string, TipoDeAura> | undefined => {
-        const aventura = useAdventureStore.getState()
-        const sistemaId = sistemaAtivo(aventura)
-        const sistema = sistemaId === undefined ? null : (useRpgStore.getState().biblioteca.find((candidato) => candidato.id === sistemaId) ?? null)
-        return aurasDasFormasDoMapa(map.tokens, personagensAtivos(aventura), sistema)
+      const contextoDaGradeDoMapa: ContextoDaGradeDoMapa = {
+        get exportScene() { return exportScene },
+        get camera() { return camera },
+        app,
+        sceneState,
+        gridGraphics,
+        gridOutsideGraphics,
+        get gridHasFloor() { return gridHasFloor }, set gridHasFloor(valor) { gridHasFloor = valor },
+        get floorRenderer() { return floorRenderer },
+        gridFloorMask,
+        gridOutsideMask,
+        calcularAlcance,
+        batalhaLigadaRef,
+        alcanceDoGolpe,
+        alcanceDaBatalha,
+        aurasDaBatalha,
+        fiosDaBatalha,
+        nomesDosLugares,
+        gradeDaBatalha,
+        mapBoundsGraphics,
+        gridAlignOverlayGraphics,
       }
-      const vidasDoMapa = (map: MapData): VidasDaCena => {
-        const aventura = useAdventureStore.getState()
-        const sistemaId = sistemaAtivo(aventura)
-        const sistema = sistemaId === undefined ? null : (useRpgStore.getState().biblioteca.find((candidato) => candidato.id === sistemaId) ?? null)
-        return vidasDaCena(map.tokens, personagensAtivos(aventura), sistema)
-      }
-      /** O mesmo, para o clique, o hover e o laço: a ficha que é pino responde no pino inteiro, cabeça incluída. */
-      const pinosNoToque = (map: MapData): PinosNoToque | undefined => {
-        const cores = pinosDaCena(map)
-        return cores.size === 0 ? undefined : { ids: cores, cameraScale: camera.scale }
-      }
-
-      /** O token sob `ponto` (mundo) que tem menu de clique direito (`menuDoToken`), ou `null`. */
-      const tokenComMenuEm = (ponto: { x: number; y: number }): Token | null => {
-        const menu = menuDoTokenRef.current
-        if (menu === undefined) return null
-        const map = doPisoEmEdicao(useMapStore.getState().map)
-        const token = findTokenAt(visibleTokens(map.tokens, map.hiddenLayers), ponto, map.grid, pinosNoToque(map))
-        return token !== null && menu.tem(token.id) ? token : null
-      }
-
-      /**
-       * Há sob `ponto` um objeto posto (o mesmo alvo do clique de selecionar) que PRENDE o clique de
-       * pôr? O objeto comum, sempre. O de CHÃO (tapete, píer, palco…), só quando o objeto escolhido
-       * também é de chão: píer em píer ou tapete em píer é o mestre querendo a ficha do que está
-       * posto, e não outro por cima dele.
-       *
-       * Token e pino também prendem (passeio de 26/11: o clique no Marinheiro criou um Balcão em cima
-       * dele): o mestre quer ESTE, e a ferramenta Token já respeita o token embaixo. Ctrl+clique
-       * continua pondo por cima de qualquer um.
-       */
-      const objetoPrendeOCliqueDePor = (map: MapData, ponto: Point): boolean => {
-        const alvo = findSelectableAt(clickSelectMap(map), ponto, pinosNoToque(map))
-        if (alvo?.kind === 'token' || pinAt(map, ponto)) return true
-        if (alvo?.kind !== 'prop') return false
-        return !ehMovelDoChao(map.props.find((p) => p.id === alvo.id)?.mobilia) || ehMovelDoChao(tipoQueOCliquePoe() ?? useMapStore.getState().mobiliaTipo)
-      }
-
-      /**
-       * MURO DE FOGO: o botão esquerdo com ele na mão começa o arrasto à mão ou o canto do ponto a ponto
-       * (o canto entra ao SOLTAR, com o encaixe do Objeto; Alt inverte).
-       */
-      const comecarMuroDeFogo = (ponto: Point, alt: boolean) => {
-        gestoDoMuroDeFogo.comecar(ponto, applySnap(ponto, useMapStore.getState().map.grid, 'prop', alt))
-        mode = 'painting-muro-de-fogo'
-        updateCursor()
-      }
-
-      /** O tipo que o clique da ferramenta ativa põe: o do Objeto, o da Construção (12/11/2026), ou nenhum. */
-      const tipoQueOCliquePoe = (): TipoMobilia | null => {
-        const estado = useMapStore.getState()
-        if (estado.activeTool === 'mobilia') return estado.mobiliaTipo
-        if (estado.activeTool === 'construcao') return estado.construcaoTipo
-        return null
-      }
-
-      const sceneState = () => {
-        const state = useMapStore.getState()
-        if (exportScene === null) {
-          const map = doPisoEmEdicao(state.map)
-          return map === state.map ? state : { ...state, map }
-        }
-        return { ...state, map: exportScene.map, ...SEM_ESCOLHA }
-      }
-
-      /**
-       * A PILHA DE CAMADAS segue a lista do mestre (`modeloCamadas`, ausente = a
-       * padrão) e as opacidades. Memorizada pelas entradas: roda no começo de
-       * cada redesenho e, sem mudança, não planeja nada. Mover camada só troca
-       * containers de lugar; opacidade só mexe no `alpha` do nó.
-       */
-      // Os pares (faixa, camada) com itens das faixas que dividem itens por nó (`paresDoEditor.ts`).
-      const paresDoMapa = criarParesDoEditor()
-
-      let entradaDaPilha: { map: MapData; modelo: MapData['modeloCamadas']; opacidades: MapData['opacidadeDasCamadas']; transparentes: boolean; pares: string } | null = null
-      const NADA_MUDOU = { formas: false, moveis: false } as const
-      /**
-       * Devolve o que repintar quando um par (faixa, camada) ganhou ou perdeu nó:
-       * `formas` (paredes, linhas, escadas, desenhos, luzes, pelos portões de
-       * cada faixa) e `moveis` (só se o nó dos móveis mudou).
-       */
-      const atualizarPilha = (): { readonly formas: boolean; readonly moveis: boolean } => {
-        const { map } = sceneState()
-        const transparentes = useTelhadosNoEditor.getState().transparentes
-        const anterior = entradaDaPilha
-        // Mesmo mapa (a store é imutável) e mesmo atalho: nada a recalcular — o caso de todo quadro de zoom e de pan.
-        if (anterior !== null && anterior.map === map && anterior.transparentes === transparentes) return NADA_MUDOU
-        const pares = paresDoMapa(map)
-        const chaveDosPares = pares.map((par) => `${par.faixa}|${par.camada}`).join(',')
-        if (
-          anterior !== null &&
-          anterior.modelo === map.modeloCamadas &&
-          anterior.opacidades === map.opacidadeDasCamadas &&
-          anterior.transparentes === transparentes &&
-          anterior.pares === chaveDosPares
-        ) {
-          entradaDaPilha = { ...anterior, map }
-          return NADA_MUDOU
-        }
-        entradaDaPilha = { map, modelo: map.modeloCamadas, opacidades: map.opacidadeDasCamadas, transparentes, pares: chaveDosPares }
-        const assinatura = pilha.assinatura()
-        const moveis = pilha.assinaturaDa('propsContainer')
-        pilha.atualizar({ modelo: map.modeloCamadas ?? MODELO_PADRAO, alfa: contextoDeCamadas(map).alfa, pares })
-        el.dataset.nosDaPilha = String(world.children.length)
-        el.dataset.ordemDaPilha = pilha.ordemDasCamadas()
-        el.dataset.ordemDosNos = pilha.ordemDosNos()
-        // `formas`: algo mudou; os portões por faixa (`assinaturaDa`) dizem QUAL camada repinta.
-        return { formas: pilha.assinatura() !== assinatura, moveis: pilha.assinaturaDa('propsContainer') !== moveis }
-      }
-
-      const computeViewport = () =>
-        exportScene !== null
-          ? exportScene.viewport
-          : {
-              left: -camera.x / camera.scale,
-              top: -camera.y / camera.scale,
-              right: (app.screen.width - camera.x) / camera.scale,
-              bottom: (app.screen.height - camera.y) / camera.scale,
-            }
-
-      const redrawGrid = () => {
-        const { map } = sceneState()
-        if (!map.showGrid) {
-          // Contexto compartilhado: limpa as duas camadas (dentro e fora do piso).
-          // DESEMPENHO (F8): só se havia traço. Limpar o vazio a cada quadro de pan
-          // marcava o Graphics como mudado e o Pixi refazia o lote do mundo inteiro.
-          if (gridGraphics.context.instructions.length > 0) gridGraphics.clear()
-          // E fora do desenho: a grade vazia ainda pagava as duas máscaras de stencil
-          // do piso (4 chamadas de desenho por quadro, sem pintar nada).
-          gridGraphics.renderable = false
-          gridOutsideGraphics.renderable = false
-          return
-        }
-        gridGraphics.renderable = true
-        gridOutsideGraphics.renderable = true
-        const viewport = computeViewport()
-        // Traço branco opaco; cor e opacidade saem do tint/alpha de cada camada.
-        const lineSettings = { ...map.gridSettings, color: '#ffffff', opacity: 1 }
-        if (map.gridShape === 'hex') {
-          drawHexGrid(gridGraphics, computeVisibleHexCenters(map.grid, viewport), map.grid, lineSettings)
-        } else if (map.gridShape === 'triangle') {
-          // F3, dívida "grid-triangular" (agente C6): matemática pronta em
-          // triGrid.ts, só faltava este call site — snap (tokenInteraction.ts,
-          // fora da minha lista de escrita) ainda cai no snap quadrado padrão
-          // para esta forma; ver relatório.
-          drawTriGrid(gridGraphics, computeVisibleTriEdges(map.grid, viewport), lineSettings)
-        } else {
-          // computeAlignedGridLines (lib/gridAlign.ts, agente C5) no lugar de
-          // computeVisibleGridLines (pixi/grid.ts): a única diferença é somar
-          // gridOffset — com offset ausente (undefined -> {0,0}) as duas
-          // produzem exatamente as mesmas linhas (comentário no topo da
-          // função), então nenhum mapa que nunca usou "Alinhar grade à
-          // imagem" muda de aparência.
-          // Quadrada: cada linha no pixel físico, `lineWidth` em px de tela.
-          const pixel = pixelGrid(camera.scale, app.renderer.resolution, map.gridSettings.lineWidth)
-          drawGrid(gridGraphics, computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport), viewport, lineSettings, pixel)
-        }
-        applyGridStyle()
-      }
-
-      /** Cor/opacidade das duas camadas da grade e máscara ligada só com piso. */
-      const applyGridStyle = () => {
-        const { gridSettings } = sceneState().map
-        gridGraphics.tint = gridSettings.color
-        gridGraphics.alpha = gridSettings.opacity
-        gridOutsideGraphics.visible = gridHasFloor
-        gridOutsideGraphics.tint = OUTSIDE_FLOOR_GRID_COLOR
-        gridOutsideGraphics.alpha = gridSettings.opacity > 0 ? OUTSIDE_FLOOR_GRID_ALPHA : 0
-      }
-
-      /**
-       * Silhueta do piso para a grade. Com piso: grade forte dentro, apagada fora. Sem piso (mapa só
-       * com imagem de fundo, por exemplo): a grade inteira como antes.
-       */
-      const redrawGridMask = () => {
-        const { map } = sceneState()
-        const rasterMode = map.floorStyle.renderMode === 'raster'
-        // O olho do mestre de Chão (no mapa de antes, o de Salas: o ponto único já responde assim).
-        const floorPolygons = rasterMode || !contextoDeCamadas(map).mestreVe('chao') ? [] : floorRenderer.polygons()
-        const hasFloor = buildFloorMask(
-          gridFloorMask,
-          visibleRegions(map.regions, map.hiddenLayers),
-          visibleWalls(map.walls, map.hiddenLayers),
-          floorPolygons,
-        )
-        if (hasFloor !== gridHasFloor) {
-          gridHasFloor = hasFloor
-          if (hasFloor) {
-            gridGraphics.setMask({ mask: gridFloorMask })
-            gridOutsideGraphics.setMask({ mask: gridOutsideMask, inverse: true })
-          } else {
-            gridGraphics.mask = null
-            gridOutsideGraphics.mask = null
-          }
-        }
-        applyGridStyle()
-      }
-
-      /**
-       * Onda 3, item 21 (Frente E) — moldura do mapa (`width*grid` ×
-       * `height*grid`) + sombra da área fora dela dentro do viewport visível.
-       * Mesmo gatilho de `redrawGrid` (chamada sempre junto dela, nunca
-       * sozinha): depende do MESMO `viewport` recomputado a cada pan/zoom, e
-       * de `width`/`height`/`grid`, que mudam junto de `grid` na assinatura
-       * de `subscribeToGridRedraw` (ver comentário mais abaixo).
-       */
-      /**
-       * CAMPO DE BATALHA (protótipo de 19/11): o lado, o anel e o alvo de cada ficha
-       * na cena aberta (`lib/batalha/marcasNoCampo.ts`), lidos da batalha da sessão.
-       * A imagem exportada é do mapa, não da sessão: sai sem nada.
-       */
-      const campoDaCena = (): CampoDaBatalha => {
-        if (exportScene !== null) return CAMPO_VAZIO
-        const { map } = sceneState()
-        const turnos = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos ?? null
-        if (turnos === null) return CAMPO_VAZIO
-        const aventura = useAdventureStore.getState()
-        return campoDoMestre({
-          turnos,
-          personagemDaFicha: new Map(map.tokens.map((token) => [token.id, token.characterId ?? null])),
-          equipes: equipesAtivas(aventura),
-          personagens: personagensAtivos(aventura),
-        })
-      }
-      /**
-       * Os blocos que sobram à ficha da vez (o "Mov" da regra do campo menos o
-       * andado), só na hora de andar: sem golpe esperando reação nem contra-ataque
-       * segurando a vez. `null` = nada a mostrar (sem limite, sem vez, exportação).
-       */
-      const alcanceDaVez = (campo: CampoDaBatalha): { tokenId: string; sobra: number } | null => {
-        if (exportScene !== null || campo.fios.length > 0) return null
-        const { map } = sceneState()
-        const cena = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]
-        if (cena === undefined) return null
-        const carta = cartaDaVez(cena.turnos)
-        if (carta === null || carta.tokenId !== campo.quemAge) return null
-        const aventura = useAdventureStore.getState()
-        const personagem = carta.personagemId === null ? null : (personagensAtivos(aventura).find((p) => p.id === carta.personagemId) ?? null)
-        const sistemaId = sistemaAtivo(aventura)
-        const sistema = sistemaId === undefined ? null : (useRpgStore.getState().biblioteca.find((candidato) => candidato.id === sistemaId) ?? null)
-        const { blocos } = acoesDaCarta({ turnos: cena.turnos, carta, personagem, sistema, regras: cena.regras })
-        return blocos.limite === null ? null : { tokenId: carta.tokenId, sobra: blocos.limite - blocos.andados }
-      }
-      /** As casas do último desenho: o zoom refaz a borda (px de tela) com elas. */
-      let ultimasCasas: readonly Casa[] | null = null
-      const redesenharAlcance = (campo: CampoDaBatalha | null) => {
-        if (campo !== null) {
-          const vez = alcanceDaVez(campo)
-          const doMapa = sceneState().map
-          // L7 (MUR): a Muralha de pé da cena aberta fica fora do alcance, que dá a volta nela (como o host e a prévia).
-          const zonas = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? doMapa.id]?.turnos.zonas
-          ultimasCasas = calcularAlcance(doMapa, vez?.tokenId ?? null, vez?.sobra ?? null, muralhasDasZonas(zonas))
-        }
-        const { map } = sceneState()
-        // Fase E: com golpe na mira, as casas dele no chão e o alcance de andar some (como no protótipo).
-        // Grade hexagonal e imagem exportada: sem casas (a mira só diz o número).
-        const miras = exportScene !== null || map.gridShape === 'hex' || !batalhaLigadaRef.current ? [] : mirasParaDesenhar(useMiraNoMapa.getState())
-        alcanceDoGolpe.desenhar(miras, camera.scale)
-        const casasDoAlcance = alcanceDoGolpe.temMira() ? null : ultimasCasas
-        alcanceDaBatalha.desenhar(casasDoAlcance, map.grid, camera.scale)
-        // L7 (MUR): as casas do alcance de andar desenhado ("col,row" por espaço; vazio = nenhum), para a jornada conferir a Muralha.
-        const textoDoAlcance = casasDoAlcance === null ? '' : casasDoAlcance.map((casa) => `${casa.col},${casa.row}`).join(' ')
-        if (app.canvas.dataset.alcanceDeAndar !== textoDoAlcance) app.canvas.dataset.alcanceDeAndar = textoDoAlcance
-        // D9: o raio das auras, pelos selos da batalha da cena aberta (a imagem exportada e a grade hexagonal saem sem).
-        const selosDaCena = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.selos
-        aurasDaBatalha.desenhar(exportScene !== null || map.gridShape === 'hex' ? [] : aurasNoMapa(selosDaCena, map.tokens, map.grid, useCondicoesPropriasStore.getState().catalogo), camera.scale)
-        desenharZonasNaCamada(aurasDaBatalha.camada, exportScene !== null || map.gridShape === 'hex' ? [] : zonasNoMapa(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas, map.tokens, map.grid), camera.scale, { ticker: app.ticker, reducedMotion: prefersReducedMotion })
-      }
-      const pararDeOuvirAMira = useMiraNoMapa.subscribe((estado, antes) => {
-        if (estado.local !== antes.local || estado.remotas !== antes.remotas || estado.foco !== antes.foco) redesenharAlcance(null)
-      })
-      /** O campo do último desenho das fichas: o pan e o zoom refazem os fios com ele, sem reler a batalha. */
-      let ultimoCampo: CampoDaBatalha = CAMPO_VAZIO
-      const redesenharFios = (campo: CampoDaBatalha) => {
-        ultimoCampo = campo
-        const { map } = sceneState()
-        fiosDaBatalha.desenhar(
-          campo.fios,
-          (tokenId) => {
-            const token = map.tokens.find((t) => t.id === tokenId)
-            return token === undefined ? null : { x: token.x, y: token.y, raio: (map.grid * token.size) / 2 }
-          },
-          camera.scale,
-        )
-      }
-      const portaoDaMoldura = criarPortaoDaVista()
-      const redrawMapBounds = () => {
-        const { map } = sceneState()
-        const pixel = pixelGrid(camera.scale, app.renderer.resolution)
-        const viewport = computeViewport()
-        // DESEMPENHO (F8): mesmo gatilho (toda câmera e todo tamanho de tela): as pílulas
-        // de nome inteiras fora da vista saem do desenho. Exportando, a vista é a cena inteira.
-        nomesDosLugares.recortarNaVista(viewport)
-        // MODO BATALHA (B5): o mesmo gatilho e o mesmo portão com folga; a imagem exportada sai sem a grade de batalha.
-        gradeDaBatalha.definir(batalhaLigadaRef.current, map)
-        gradeDaBatalha.ajustarAVista(exportScene === null ? viewport : null, camera.scale, app.renderer.resolution)
-        // Os fios têm traço em px de tela: o zoom refaz (sem mudança, a chave deles não desenha).
-        redesenharFios(ultimoCampo)
-        redesenharAlcance(null)
-        if (exportScene !== null) {
-          portaoDaMoldura.esquecer()
-          drawMapBounds(mapBoundsGraphics, map, viewport, pixel)
-          return
-        }
-        // DESEMPENHO (F8): desenhada com uma tela de folga para cada lado; o pan
-        // dentro da folga não refaz o Graphics (nem o lote do mundo). Ver vistaCoberta.ts.
-        const vista = portaoDaMoldura.precisa(`${camera.scale}|${app.renderer.resolution}|${map.width}|${map.height}|${map.grid}`, viewport)
-        if (vista !== null) drawMapBounds(mapBoundsGraphics, map, vista, pixel)
-      }
-
-      /**
-       * Prévia (ainda não aplicada) de "Alinhar grade à imagem" — desenhada
-       * por cima da grade real, cor distinta (drawGridAlignOverlay.ts). Só é
-       * chamada por `gridAlignOverlayRedrawRef` (prop `gridAlignPreview`
-       * mudando) e uma vez aqui no fim do `setup()`, nunca pelas subscriptions
-       * de grid/shapes — não depende de nenhuma mutação do mapa.
-       */
-      const redrawGridAlignOverlay = (draft: GridAlignResult | null) => {
-        if (!draft) {
-          gridAlignOverlayGraphics.clear()
-          return
-        }
-        const viewport = computeViewport()
-        drawGridAlignOverlay(gridAlignOverlayGraphics, computeAlignedGridLines(draft.cellSize, draft.offset, viewport), viewport)
-      }
-
-      /**
-       * Paredes e portas têm espessura fixa em px de TELA (drawWalls.ts,
-       * drawDoors.ts): recebem escala e resolução e redesenham quando qualquer
-       * uma muda. Camada `walls` de `redrawShapes`: no zoom é das poucas que
-       * repinta (ver `shapesLayerDeps` em shapesRedraw.ts).
-       *
-       * PORTA ANIMADA: as portas passam pelo animador, que toca a animação
-       * escolhida quando `open` muda e repinta sozinho no relógio do Pixi
-       * enquanto alguma anda (`animadorDePortas.ts`).
-       */
-      const movimentoDasPortas = { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta }
-      const animadorDePortas = createAnimadorDePortas(movimentoDasPortas, { comParedeDesenhada: true })
-      // CAMADAS: o animador guarda o último Graphics que pintou; nó criado tem o dele.
-      const animadoresDePortas = criarPorNo<Container, ReturnType<typeof createAnimadorDePortas>>(
-        doorsGraphics,
-        animadorDePortas,
-        () => createAnimadorDePortas(movimentoDasPortas, { comParedeDesenhada: true }),
-        (animador) => animador.cancelar(),
-      )
-      aoDescartarNo.push((no) => animadoresDePortas.soltar(no))
-      const paredesPorNo = criarPorNo<Container, PintorDeParedes>(wallsGraphics, criarPintorDeParedes(), criarPintorDeParedes, (pintor) => pintor.destroy())
-      aoDescartarNo.push((no) => paredesPorNo.soltar(no))
-      aoDescartarNo.push((no) => caminhos.soltar(no))
-      const paintWallsAndDoors = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        const camadas = contextoDeCamadas(map)
-        const deParede = (w: Wall) => camadas.camadaDe('parede', w)
-        const walls = visibleWalls(map.walls, map)
-        const selectedWallId = single?.kind === 'wall' ? single.id : null
-        const res = app.renderer.resolution
-        // Cada nó da faixa com as paredes da camada dele; mapa de hoje = um nó, a mesma lista.
-        for (const { no, itens } of distribuir(walls, pilha.nosDaFaixa('wallsGraphics'), deParede)) {
-          // Sala selecionada: o contorno segue as paredes (sob elas o da Região some).
-          paredesPorNo.de(no).desenhar(no, { walls: itens, selectedWallId, cameraScale: camera.scale, rendererResolution: res, highlightedRegionId: single?.kind === 'region' ? single.id : null, marcarPassagem: true, grid: map.grid })
-        }
-        for (const { no, itens } of distribuir(walls, pilha.nosDaFaixa('doorsGraphics'), deParede)) {
-          if (no instanceof Graphics) animadoresDePortas.de(no).desenhar(no, itens, selectedWallId, camera.scale, res)
-        }
-      }
-
-      /**
-       * Obstáculos que barram a luz, memorizados por REFERÊNCIA de `walls` e
-       * `floor` (a store é imutável). `visionSegments` devolve um array novo a
-       * cada chamada, e `paintLights` roda em todo passo de zoom: sem este
-       * memo, o recorte por raycast de cada luz seria refeito a cada quadro do
-       * zoom, com o mapa parado. A mesma referência é o que deixa o renderer
-       * de luzes pular o halo inteiro e refazer só o marcador.
-       */
-      const SEM_OBSTACULOS_DE_LUZ: Segment[] = []
-      let lightOccluders: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; segments: Segment[] } | null = null
-      const lightOccludersOf = (map: MapData): Segment[] => {
-        // O chão que LIMITA (`chaoQueLimita`): trocar o "Fora do Chão" da cena troca a referência e refaz.
-        const floor = chaoQueLimita(map)
-        // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão segura a luz; mexer num objeto (a chave, o lugar) refaz.
-        if (lightOccluders !== null && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props) {
-          return lightOccluders.segments
-        }
-        const segments = visionSegments(map)
-        lightOccluders = { walls: map.walls, floor, props: map.props, segments }
-        return segments
-      }
-
+      const { computeViewport, redrawGrid, redrawGridMask, campoDaCena, redesenharAlcance, pararDeOuvirAMira, redesenharFios, redrawMapBounds, redrawGridAlignOverlay } = criarGradeDoMapa(contextoDaGradeDoMapa)
       /** Tarde e noite com tinta (Luz L4b): quem acende o mapa é o mapa de luz, e o halo de sempre some. */
       let luzesSemHalo = false
 
-      /** Luz com gradiente e marcador de tamanho fixo na tela: no zoom, o renderer refaz só o marcador. */
-      const paintLights = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        const camadas = contextoDeCamadas(map)
-        // Mesmos obstáculos da visão: a luz para onde o olho pararia.
-        // ITEM QUE ILUMINA (`lib/luzDoItem.ts`): o item no chão e o aceso na mochila, com halo e sem marcador.
-        const dosItens = luzesDosItensLembradas(map)
-        const luzes = dosItens.length === 0 ? visibleLights(map.lights, map) : [...visibleLights(map.lights, map), ...visibleLights(dosItens, map)]
-        // DESEMPENHO (F8): sem luz, nada recorta a luz; os obstáculos (contorno do chão) não são calculados ao abrir.
-        const opcoes = {
-          selectedLightId: single?.kind === 'light' ? single.id : null,
-          cameraScale: camera.scale,
-          occluders: luzes.length === 0 ? SEM_OBSTACULOS_DE_LUZ : lightOccludersOf(map),
-          semHalo: luzesSemHalo,
-          semMarcador: ehLuzDeItem,
-        }
-        for (const { no, itens } of distribuir(luzes,pilha.nosDaFaixa('lightsContainer'), (l: Light) => camadas.camadaDe('luz', l))) {
-          luzesPorNo.de(no).draw(no, itens, opcoes)
-        }
-        // Para o e2e: gradientes vivos (1 textura cada) não podem crescer com trocas de intensidade.
-        el.dataset.lightGradients = String(luzesPorNo.todos().reduce((soma, renderer) => soma + renderer.liveGradients(), 0))
-      }
-
-      /**
-       * Regiões e desenhos recebem `camera.scale` para o contorno de seleção
-       * manter espessura fixa na tela. O renderer de regiões só repinta a sala
-       * que mudou (referência, destaque ou, na selecionada, a espessura).
-       */
-      const paintRegions = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        const regioes = visibleRegions(map.regions, map.hiddenLayers)
-        regionsRenderer.draw(regionLayers, regioes, resolveHighlightedRegionId(map.walls, single), camera.scale)
-        paintTelhados(regioes, map.id)
-      }
-
-      /** TELHADOS no editor: o olho do mestre da camada Telhados e o atalho Transparente (`stores/telhadosNoEditor.ts`). */
-      const paintTelhados = (regioes: Region[], mapaId: string) => {
-        const { transparentes } = useTelhadosNoEditor.getState()
-        const camadas = contextoDeCamadas(sceneState().map)
-        // IMAGEM PARA OS JOGADORES (decisão 31 do mestre, 12/11/2026): o telhado sai CHEIO, como na tela de quem está
-        // fora — o olho e a opacidade dos jogadores, sem o "Transparente" do editor, tudo no container dos Telhados
-        // (a `exportImage` o deixa à mostra). O interior já saiu do mapa da imagem (`lib/mapImageExport.ts`).
-        const paraJogadores = exportScene?.paraJogadores === true
-        const ligados = paraJogadores ? camadas.jogadorVe('telhados') : camadas.mestreVe('telhados')
-        telhadosContainer.visible = ligados
-        // Opacidade da camada Telhados vezes o atalho "Transparente" (a pilha usa a mesma conta).
-        telhadosContainer.alpha = paraJogadores ? camadas.alfa('telhados') : alfaDoTelhadoNoEditor(camadas.alfa('telhados'), transparentes)
-        // CAMADAS (fatia 3b): o telhado de camada escolhida desenha no nó dela, com o olho do mestre dela.
-        const daSala = (r: Region) => camadas.camadaDe('telhado', r)
-        const noDoTelhado = noDoItem(pilha.nosDaFaixa('telhadosContainer'), daSala)
-        const salas = regioes.filter(
-          (r) => roomHasRoof(r.room) && r.points.length >= 3 && (paraJogadores ? camadas.jogadorVeItem('telhado', r) : camadas.mestreVe(daSala(r))),
-        )
-        telhadosRenderer.desenhar(
-          salas.map((r) => telhadoParaDesenhar(r, noDoTelhado === undefined || paraJogadores ? telhadosContainer : noDoTelhado(r))),
-          mapaId,
-          sceneState().map.grid,
-        )
-      }
-
-      const paintDrawings = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        const camadas = contextoDeCamadas(map)
-        const drawings = visibleDrawings(map.drawings, map)
-        const selectedDrawingId = single?.kind === 'drawing' ? single.id : null
-        // Os do botão Desenho por baixo da borda da sala; o Caminho por cima
-        // dela (o Texto tem renderer próprio e `drawDrawings` o pula).
-        const sobAsSalas = drawings.filter(desenhoFicaSobAsSalas)
-        const sobreAsSalas = drawings.filter((d) => !desenhoFicaSobAsSalas(d))
-        const pintar = (faixa: string, lista: Drawing[]) => {
-          for (const { no, itens } of distribuir(lista, pilha.nosDaFaixa(faixa), (d: Drawing) => camadas.camadaDe('desenho', d))) {
-            if (no instanceof Graphics) drawDrawings(no, itens, selectedDrawingId, camera.scale)
-          }
-        }
-        // O Caminho: o traço chapado e, no Desenhado, a trilha do pacote por cima (`caminhoDesenhado.ts`).
-        const pintarCaminhos = (faixa: string, lista: Drawing[]) => {
-          const contexto = contextoDoPiso()
-          for (const { no, itens } of distribuir(lista, pilha.nosDaFaixa(faixa), (d: Drawing) => camadas.camadaDe('desenho', d))) {
-            caminhos.pintar(no, itens, (traco) => drawDrawings(traco, itens, selectedDrawingId, camera.scale), contexto)
-          }
-        }
-        pintar('drawingsGraphics', sobAsSalas.filter((d) => !d.secret))
-        pintar('secretDrawingsGraphics', sobAsSalas.filter((d) => d.secret))
-        pintarCaminhos('pathsGraphics', sobreAsSalas.filter((d) => !d.secret))
-        pintarCaminhos('secretPathsGraphics', sobreAsSalas.filter((d) => d.secret))
-      }
-
-      /** Escadas também têm contorno de seleção em px de tela: redesenham no zoom. */
-      const paintStairs = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        const camadas = contextoDeCamadas(map)
-        const stairs = visibleStairs(map.stairs, map)
-        const selectedStairId = single?.kind === 'stair' ? single.id : null
-        const res = app.renderer.resolution
-        const pintar = (faixa: string, lista: Stair[]) => {
-          for (const { no, itens } of distribuir(lista, pilha.nosDaFaixa(faixa), (s: Stair) => camadas.camadaDe('escada', s))) {
-            if (no instanceof Graphics) drawStairs(no, itens, selectedStairId, camera.scale, res)
-          }
-        }
-        pintar('stairsGraphics', stairs.filter((s) => !s.secret))
-        pintar('secretStairsGraphics', stairs.filter((s) => s.secret))
-      }
-
-      // Girar sala pela alça (bolinha acima da sala selecionada). Nasce antes do
-      // redesenho das alças porque ele pergunta se o giro está em curso.
-      const roomRotateGesture = createRoomRotateGesture()
-      // Alças da escada selecionada: ponta (comprimento), lateral (largura) e meio (curva).
-      const stairHandleGesture = createStairHandleGesture()
-      // Alça de curvar da cerca selecionada (meio do fio), o mesmo gesto da curva da escada.
-      const cercaCurvaGesture = createCercaCurvaGesture()
-      // Alças de ponta da porta selecionada: alargam ou estreitam o vão ao longo da parede.
-      const doorEndGesture = createDoorEndGesture()
-      // Chips de canto do carimbo selecionado: mudam o tamanho (o giro é do `roomRotateGesture`).
-      const carimboAlcaGesture = createCarimboAlcaGesture()
-      // PAPEL NO CHÃO (20/11/2026): segurar o corpo (toque abre a ficha, arrasto move) e o chip de canto (tamanho).
-      const papelGesture = createPapelNoMapaGesture(TRAVEL_CLICK_SLOP_PX)
-      // SELO DO DESAFIO (21/11/2026): o mesmo molde do papel — segurar o corpo (toque abre a ficha, arrasto move) e o chip de canto (tamanho).
-      const seloGesture = createSeloNoMapaGesture(TRAVEL_CLICK_SLOP_PX)
-
-      /**
-       * Alças de edição (os quadradinhos amarelos) da seleção de UM item.
-       *
-       * Mora numa função própria porque as alças seguem TRÊS assinaturas
-       * diferentes da store — formas, tokens e props —, e antes só o redraw de
-       * formas as redesenhava. Resultado medido no passeio cego de 16/09/2026:
-       * depois de arrastar um token, as quatro alças continuavam desenhadas na
-       * posição ANTIGA (144 pixels amarelos fantasma) até a pessoa clicar fora.
-       * Quem chama é `redrawEditHandles`, pelo portão da camada `handles`.
-       */
-      const paintEditHandles = () => {
-        const { map, selection, activeTool } = sceneState()
-        drawEditHandles(handlesGraphics, map, selectionSingle(selection), activeTool, {
-          cameraScale: camera.scale,
-          rendererResolution: app.renderer.resolution,
-          rotating: roomRotateGesture.isActive(),
-          pinos: pinosDaCena(map),
-        })
-        // O papel no chão escolhido: contorno e chips de canto por cima (só com o Selecionar, como as alças).
-        const papel = activeTool === 'select' && exportScene === null ? papelEscolhidoNoPiso(map) : undefined
-        if (papel !== undefined) drawPapelSelecionado(handlesGraphics, papel, map.grid, camera.scale)
-        // O selo do desafio aberto na página Jogos: contorno e chips de canto, do mesmo jeito.
-        const selo = activeTool === 'select' && exportScene === null ? seloEscolhidoNoPiso(map) : undefined
-        if (selo !== undefined) {
-          drawSeloSelecionado(handlesGraphics, selo, pinSizeScale(camera.scale), pinSizeFloor(camera.scale), camera.scale)
-          // A alça de girar (pedido de 21/11/2026: "e até o ângulo"), a mesma do objeto, em cima da caixa girada do selo.
-          const caixaGirada = seloParaGirar(selo, pinSizeScale(camera.scale), pinSizeFloor(camera.scale))
-          drawRotateHandle(handlesGraphics, propRotateHandle(caixaGirada, camera.scale), { cameraScale: camera.scale, rendererResolution: app.renderer.resolution, rotating: seloGesture.girando() })
-        }
-      }
-
-      /** O papel escolhido como o canvas o desenha agora (o piso em edição; o objeto onde ele está pode ter andado). */
-      const papelEscolhidoNoPiso = (map: MapData) => {
-        const id = useDocumentosDoMestreStore.getState().papelSelecionado
-        if (id === null) return undefined
-        return papeisDoMestre(map, papeisDaBiblioteca(useDocumentosStore.getState().documentos), useMapStore.getState().pisoAtivo, null).find((papel) => papel.id === id)
-      }
-
-      /**
-       * Pinos do mestre. Pino "Oculto no editor" some daqui como qualquer outro
-       * item do mestre; pino de viagem sem par sai apagado — e o par mora em
-       * OUTRA cena, então quem pede este redesenho é também a assinatura da
-       * aventura (ver `unsubscribeTravelLinks`), não só `map.pins`.
-       */
-      /** O desafio aberto na ficha da página Jogos, com a página à vista: o selo dele acende. */
-      const seloAberto = (): string | null => (useLivroDoMestreStore.getState().pagina === 'jogos' ? useDesafiosStore.getState().aberto : null)
-      /** Os selos dos desafios do piso em edição, como pinos derivados (`lib/desafios.ts`). */
-      const selosDoPiso = (map: MapData): Pin[] => {
-        const piso = useMapStore.getState().pisoAtivo
-        return pinosDosDesafios(map, 'mestre').filter((pin) => (pin.piso ?? 0) === piso)
-      }
-      /** O selo do desafio aberto na página Jogos, como o canvas o desenha agora (o piso em edição): é o que ganha os chips de canto. */
-      const seloEscolhidoNoPiso = (map: MapData): Pin | undefined => {
-        const id = seloAberto()
-        if (id === null) return undefined
-        return visiblePins(selosDoPiso(map), map).find((pin) => pin.id === id && !pin.hidden)
-      }
-
-      const paintPins = () => {
-        const { map, selectedPinId } = sceneState()
-        const camadas = contextoDeCamadas(map)
-        const semPar = unlinkedTravelPinIds(useAdventureStore.getState(), map)
-        // CAMADAS (fatia 3b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
-        // DESAFIOS: o selo de cada desafio com lugar no mapa sai junto, com o nome do mestre (`lib/desafios.ts`).
-        const pinos = visiblePins([...map.pins, ...selosDoPiso(map)], map).filter((pin) => !pin.hidden)
-        for (const { no, itens } of distribuir(pinos, pilha.nosDaFaixa('pinsContainer'), (p: Pin) => camadas.camadaDe('pino', p))) {
-          // O piso do pino reduzido segue o da assinatura (`shapesRedraw`): só com pino reduzido no mapa.
-          pinosPorNo.de(no).draw(no, itens, selectedPinId ?? seloAberto(), semPar, pinSizeScale(camera.scale), pinSizeFloorFor(pinos, camera.scale), pinNameScale(camera.scale))
-        }
-        // BILHETE NO LUGAR: o mestre vê toda marca que os jogadores deixaram,
-        // por baixo dos pinos (índice 0 do mesmo container).
-        if (marksGraphics.parent !== pinsContainer) pinsContainer.addChildAt(marksGraphics, 0)
-        drawMarcas(marksGraphics, map.marcas ?? [])
-        // DOCUMENTOS: o papel no chão, por baixo dos pinos e das marcas. O pego sai apagado; o aberto na página acende.
-        if (documentosGraphics.parent !== pinsContainer) pinsContainer.addChildAt(documentosGraphics, 0)
-        const docAceso = useLivroDoMestreStore.getState().pagina === 'documentos' ? useDocumentosDoMestreStore.getState().aberto : null
-        drawDocumentos(
-          documentosGraphics,
-          papeisDoMestre(map, papeisDaBiblioteca(useDocumentosStore.getState().documentos), useMapStore.getState().pisoAtivo, docAceso),
-          map.grid,
-        )
-        // BAÚ, CAIXA E BARRIL (21/11/2026, "não aparece o ícone do diamante... para mim
-        // e para o jogador"): o mesmo selo que o jogador vê sobre o objeto com o minigame
-        // ligado e ainda fechado (`abrivelParaJogador`, a regra do recorte). Aqui sem a
-        // regra da visão: o mestre vê o piso em edição inteiro.
-        if (selosDosObjetosDoMestre.camada.parent !== pinsContainer) pinsContainer.addChild(selosDosObjetosDoMestre.camada)
-        const kDoSelo = pinSizeScale(camera.scale)
-        const objetosComSelo = visibleProps(map.props, map).filter((prop) => abrivelParaJogador(prop) === 'fechado')
-        selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo), kDoSelo)
-      }
-
-      // Chão por peças fica na camada 'salas', junto das Regiões.
-      const paintFloor = () => {
-        const { map } = sceneState()
-        if (map.floorStyle.renderMode === 'raster') {
-          floorGraphics.clear()
-          redrawMapRaster(map)
-          pisoDoChao.atualizar([], null)
-          terreno.atualizar(null)
-        } else {
-          clearMapRaster()
-          const chaoVisivel = contextoDeCamadas(map).mestreVe('chao') ? map.floor : EMPTY_FLOOR
-          // O Liso aqui embaixo; a peça com material vai para o terreno, acima das texturas.
-          floorRenderer.draw(floorGraphics, pecasLisas(chaoVisivel), map.floorStyle, mapFloorClip(map))
-          // A exportação pinta o terreno da imagem à parte (`exportImage`), como as texturas.
-          if (exportScene === null) {
-            terreno.atualizar({ cena: `${map.id}|${useMapStore.getState().pisoAtivo}`, mapa: map, floor: chaoVisivel, importadas: map.texturasImportadas })
-          }
-          // Desenhado: o mesmo contorno e as mesmas camadas de cor, agora com o piso tingido.
-          const contexto = contextoDoPiso()
-          pisoDoChao.atualizar(contexto === null ? [] : formasDoPisoDoChao(floorRenderer.polygons(), floorRenderer.camadas(), map.floorStyle.fillColor), contexto)
-        }
-      }
-
-      const paintFloorSelection = () => {
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        floorRenderer.drawSelection(
-          floorSelectionGraphics,
-          single?.kind === 'floor' && contextoDeCamadas(map).mestreVe('chao') ? map.floor.find((p) => p.id === single.id) ?? null : null,
-          map.floorStyle.sampleStep,
-        )
-      }
-
-      const paintMapLines = () => {
-        const { map } = sceneState()
-        const rasterMode = map.floorStyle.renderMode === 'raster'
-        const camadas = contextoDeCamadas(map)
-        const daLinha = (linha: MapData['lines'][number]) => camadas.camadaDe('linha', linha)
-        const doMarcador = (marcador: MapData['markers'][number]) => camadas.camadaDe('marcador', marcador)
-        // Linhas e marcadores dividem a faixa; cada nó dela leva os da camada dele.
-        const nos = pilha.nosDaFaixa('mapLinesGraphics')
-        // Nada oculto: o mestre vê toda camada, então a lista vai inteira (sem filtro, sem perguntar a camada de cada item).
-        const nadaOculto = map.hiddenLayers.length === 0
-        const linhas = rasterMode ? [] : nadaOculto ? map.lines : map.lines.filter((l) => camadas.mestreVe(daLinha(l)))
-        const marcadores = rasterMode ? [] : nadaOculto ? map.markers : map.markers.filter((m) => camadas.mestreVe(doMarcador(m)))
-        const baldesDeLinhas = distribuir(linhas, nos, daLinha)
-        const baldesDeMarcadores = distribuir(marcadores, nos, doMarcador)
-        nos.forEach(({ no }, i) => {
-          if (!(no instanceof Graphics)) return
-          no.clear()
-          if (baldesDeLinhas[i].itens.length > 0) drawMapLines(no, baldesDeLinhas[i].itens)
-          if (baldesDeMarcadores[i].itens.length > 0) drawMapMarkers(no, baldesDeMarcadores[i].itens)
-        })
-      }
-
-      /** O que as camadas vetoriais leem, no momento do redesenho (store, aventura, câmera, gesto). */
-      const shapesSnapshot = (): ShapesSnapshot => {
-        const { map, selection, activeTool, selectedConcealZoneId, selectedPinId } = sceneState()
-        const adventure = useAdventureStore.getState()
-        return {
-          map,
-          selection,
-          activeTool,
-          selectedConcealZoneId,
-          // O desafio aberto na página Jogos acende o selo como o pino selecionado.
-          selectedPinId: selectedPinId ?? seloAberto(),
-          papelSelecionado: exportScene === null ? useDocumentosDoMestreStore.getState().papelSelecionado : null,
-          seloEscolhido: exportScene === null ? seloAberto() : null,
-          // O tipo do papel mora na biblioteca e o anel no documento aberto: os dois repintam o papel no chão (`paintPins`).
-          documentosDoPapel: [
-            useDocumentosStore.getState().documentos,
-            useLivroDoMestreStore.getState().pagina === 'documentos' ? useDocumentosDoMestreStore.getState().aberto : null,
-          ],
-          travel: [adventure.cache, adventure.adventure, adventure.activeSceneId],
-          miniaturasDosPinos: [miniaturasLigadas(), versaoDasMiniaturas],
-          cameraScale: camera.scale,
-          rendererResolution: app.renderer.resolution,
-          rotatingRoom: roomRotateGesture.isActive(),
-          posseDasFichas: useDonosDasFichasStore.getState().posse,
-          filtroFaccoes: useTerritorioStore.getState().filtroLigado,
-          pontoDaPatrulhaAberto: usePatrulhaAndandoStore.getState().pontoAberto,
-          camadas: pilha.assinaturaDa,
-          estilo: versaoDoEstilo(),
-        }
-      }
-
-      // Onda 4, item 24 — `selection` é um SelectionSet; o destaque POR
-      // ENTIDADE só faz sentido pro caso de 1 item (`selectionSingle`). Grupo
-      // (2+ itens) ganha o contorno de bounding-box (`areaOutline`). Onda 3,
-      // item 22 — a sala acende também quando a selecionada é a PAREDE-dona
-      // (`resolveHighlightedRegionId`, drawRegions.ts).
-      //
-      // Redesenho PARCIAL: cada camada passa pelo portão dela e só repinta
-      // quando uma entrada DELA muda (shapesRedraw.ts). Arrastar uma sala
-      // repinta a sala, o nome, as paredes, a máscara da grade e a luz que ela
-      // barra; selecionar repinta o destaque; o zoom repinta só o que tem
-      // espessura em px de tela.
-      /** O que o relevo desenha deste mapa: as salas e os desenhos à vista, e os riscos de penhasco. */
-      const entradaDoRelevo = (map: MapData): EntradaDoRelevo => ({
-        cena: map.id,
-        mapa: map,
-        // ÁGUA: fora do continente, região de água não é terra (`regioesDaTerra`).
-        regioes: regioesDaTerra(map, visibleRegions(map.regions, map.hiddenLayers)),
-        desenhos: visibleDrawings(map.drawings, map),
-        // PENHASCO: os riscos do mestre; a parede nasce na costa debaixo deles.
-        penhascos: map.penhascos,
-        // TEXTURAS: o chão do alto da borda do penhasco Desenhado (só a malha; a textura do relevo não muda).
-        texturas: map.texturas,
-      })
-      /** O que a camada das texturas pinta deste mapa: os passos e as formas que o balde enche. */
-      const entradaDasTexturas = (map: MapData): EntradaDasTexturas => ({
-        // PISOS: cada piso é uma pintura própria. Trocar de piso cai em "cena nova" e
-        // a pintura do piso anterior sai NA HORA, em vez de ficar ~250 ms por cima da
-        // planta do outro (a espera é da edição, não da troca).
-        cena: `${map.id}|${useMapStore.getState().pisoAtivo}`,
-        mapa: map,
-        passos: map.texturas,
-        importadas: map.texturasImportadas,
-        regioes: visibleRegions(map.regions, map.hiddenLayers),
-        desenhos: visibleDrawings(map.drawings, map),
-      })
-      const redrawLayers = createShapesRedrawer({
-        floor: paintFloor,
-        gridMask: redrawGridMask,
-        floorSelection: paintFloorSelection,
-        mapLines: paintMapLines,
-        mapFrame: () => redrawMapFrame(sceneState().map.frame),
-        regions: paintRegions,
-        perigos: () => {
-          const { map } = sceneState()
-          drawPerigos(perigosGraphics, visibleRegions(map.regions, map.hiddenLayers), map.perigos ?? [])
-        },
-        drawings: paintDrawings,
-        // RELEVO: gerado das mesmas salas e dos mesmos desenhos que esta tela
-        // desenha (os preenchidos sobre a terra dão as divisas pintadas); o
-        // renderer espera a mão parar e solta a textura da cena anterior na hora.
-        relevo: () => {
-          // A exportação não mexe no relevo do palco: a imagem leva um gerado à
-          // parte (`exportImage`), e o do mestre fica onde está.
-          if (exportScene !== null) return
-          const { map } = sceneState()
-          relevo.atualizar(relevoLigado(map) ? entradaDoRelevo(map) : null)
-        },
-        // CARIMBOS: síncrono (os desenhos já estão prontos na tela do mestre), então
-        // a exportação SEM os itens do mestre também desenha o mapa dela
-        // (`mapForImageExport` já tirou o objeto da sala secreta e da zona oculta).
-        carimbos: () => {
-          const { map } = sceneState()
-          carimbos.atualizar(map.carimbos === undefined ? null : { cena: map.id, mapa: map, carimbos: map.carimbos, importados: map.carimbosImportados })
-        },
-        // TEXTURAS: das mesmas salas e desenhos que esta tela desenha (o balde
-        // enche a forma deles); o renderer espera a mão parar e troca de cena na hora.
-        texturas: () => {
-          // A exportação não repinta as texturas: o renderer é assíncrono (espera a mão
-          // parar) e o PNG sai na mesma chamada. Ver o `exportImage`.
-          if (exportScene !== null) return
-          const { map } = sceneState()
-          texturas.atualizar(map.texturas === undefined ? null : entradaDasTexturas(map))
-        },
-        // ZONA DE PERIGO: camada Salas escondida esconde a sala; o perigo dela vai junto.
-        hazards: () => {
-          const { map } = sceneState()
-          drawHazardAreas(hazardsGraphics, map.hiddenLayers.includes('salas') ? [] : hazardAreas(map))
-        },
-        // GATILHO DE ÁREA: gatilho de região em camada escondida sai junto com ela.
-        areaTriggers: () => {
-          const { map } = sceneState()
-          drawAreaTriggers(areaTriggersGraphics, areaTriggerAreas({ gatilhos: map.gatilhos, regions: visibleRegions(map.regions, map.hiddenLayers) }))
-        },
-        faccoes: () => {
-          const { map } = sceneState()
-          drawFaccoes(faccoesGraphics, useTerritorioStore.getState().filtroLigado ? pinturaDeFaccoes(map) : [])
-        },
-        // ESTEIRA: a camada Salas escondida esconde a sala e a esteira dela junto.
-        conveyors: () => {
-          const { map } = sceneState()
-          drawConveyorMarks(conveyorsGraphics, map.hiddenLayers.includes('salas') ? NO_CONVEYOR_MARKS : conveyorMarks(map), camera.scale, app.renderer.resolution)
-        },
-        roomNames: () => {
-          const { map } = sceneState()
-          // Com "Nomes dos lugares" ligada, o nome com pílula não sai também na plaquinha.
-          const regioes = regioesSemPilula(visibleRegions(map.regions, map.hiddenLayers), nomesDosLugaresLigados(map))
-          roomNamesRenderer.draw(roomNamesContainer, regioes, map.grid, camera.scale)
-        },
-        // NOMES DOS LUGARES: das salas e dos desenhos que esta tela mostra (a cor
-        // da pílula é a do chão pintado no lugar). O mestre vê o olho de "ver
-        // através das paredes" junto do nome, como na plaquinha.
-        nomesDosLugares: () => {
-          const { map } = sceneState()
-          nomesDosLugares.setCameraScale(camera.scale)
-          nomesDosLugares.atualizar(
-            nomesDosLugaresLigados(map)
-              ? {
-                  cena: map.id,
-                  lugares: lugaresComNome(visibleRegions(map.regions, map.hiddenLayers), visibleDrawings(map.drawings, map), {
-                    textoDe: roomLabelText,
-                  }),
-                  animar: true,
-                }
-              : null,
-          )
-        },
-        walls: paintWallsAndDoors,
-        stairs: paintStairs,
-        // NUVENS: só a medida (o tamanho do mapa) e a chave; o andar é do relógio do renderer.
-        nuvens: () => {
-          const { map } = sceneState()
-          nuvens.setTela(camera.scale, app.screen.width)
-          nuvens.atualizar(nuvensLigadas(map) ? { cena: map.id, mapa: map } : null)
-        },
-        lights: paintLights,
-        // OLHOS DO GUARDA: parede nova, porta aberta ou guarda andando mudam o cone.
-        watchCones: () => drawWatchCones(watchConesGraphics, sceneState().map),
-        // ROTA DE PATRULHA: a rota muda junto com a ficha (marcar ponto, avançar patrulha).
-        patrolRoutes: () => drawPatrolRoutes(patrolRoutesGraphics, sceneState().map, usePatrulhaAndandoStore.getState().pontoAberto),
-        concealZones: () => {
-          const { map, selectedConcealZoneId } = sceneState()
-          concealZonesRenderer.draw(concealZonesContainer, map.concealZones, map.grid, selectedConcealZoneId)
-        },
-        pins: paintPins,
-        textLabels: () => {
-          const { map, selection } = sceneState()
-          const single = selectionSingle(selection)
-          textLabelsRenderer.draw(textLabelsContainer, visibleDrawings(map.drawings, map), single?.kind === 'drawing' ? single.id : null)
-        },
-        handles: paintEditHandles,
-        // N3 (agora genérico, não só marquee): contorno do GRUPO — só com 2+
-        // itens (1 item já tem o próprio destaque; 0 não desenha nada).
-        areaOutline: () => {
-          const { map, selection } = sceneState()
-          // O CARIMBO sozinho também (Fase 2): ele não tem alça nem destaque próprio.
-          // Fase 4: o pino, a zona, a água e o risco do Barranco da seleção comum, idem; e o abismo.
-          // O mesmo teste abre o portão da camada (`shapesRedraw.ts`), senão o item sozinho nunca a acordava.
-          drawAreaSelectionOutline(
-            areaSelectionOutlineGraphics,
-            contornoDoGrupoAparece(selection) ? areaSelectionBounds(map, selectionToAreaSelection(selection)) : null,
-          )
-        },
-      })
-
-      /**
-       * TROCA DE CENA RÁPIDA: o que cada camada adiada desenha. Enquanto a
-       * camada espera o quadro dela, fica escondida — senão os nomes e pinos
-       * da cena anterior apareceriam por cima das paredes da nova. As camadas
-       * da primeira fatia (chão, salas, paredes, escadas) nunca se escondem.
-       */
-      const objetosDaCamada: Partial<Record<ShapesLayer, readonly Container[]>> = {
-        floorSelection: [floorSelectionGraphics],
-        perigos: [perigosGraphics],
-        drawings: [drawingsGraphics, secretDrawingsGraphics, pathsContainer, secretPathsContainer],
-        texturas: [texturas.camada],
-        carimbos: [carimbos.camada],
-        relevo: [relevoContainer],
-        hazards: [hazardsGraphics],
-        areaTriggers: [areaTriggersGraphics],
-        roomNames: [roomNamesContainer],
-        nomesDosLugares: [nomesDosLugaresContainer],
-        nuvens: [nuvensContainer],
-        lights: [lightsContainer],
-        watchCones: [watchConesGraphics],
-        patrolRoutes: [patrolRoutesGraphics],
-        concealZones: [concealZonesContainer],
-        pins: [pinsContainer],
-        textLabels: [textLabelsContainer],
-        handles: [handlesGraphics],
-        areaOutline: [areaSelectionOutlineGraphics],
-      }
-      /** As faixas das camadas adiadas que distribuem itens por nó da pilha (os outros tipos ficam no container de hoje). */
-      const faixasDividasDaCamada: Partial<Record<ShapesLayer, readonly string[]>> = {
-        drawings: ['drawingsGraphics', 'secretDrawingsGraphics', 'pathsGraphics', 'secretPathsGraphics'],
-        lights: ['lightsContainer'],
-        pins: ['pinsContainer'],
-      }
-      // Andar denso: o clique pinta paredes e salas, o resto chega uma fatia
-      // por quadro (montagemEmFatias.ts). `aria-busy` no editor enquanto monta.
-      const montagemDaCena = createMontadorEmFatias(redrawLayers, {
-        ler: shapesSnapshot,
-        agendar: (tarefa) => {
-          const pedido = requestAnimationFrame(() => {
-            // O componente pode ter desmontado entre o agendamento e o quadro.
-            if (!destroyed) tarefa()
-          })
-          return () => cancelAnimationFrame(pedido)
-        },
-        esconder: (camada, oculta) => {
-          // Só as camadas adiadas estão no mapa; a primeira fatia não tem o que esconder.
-          for (const objeto of objetosDaCamada[camada] ?? []) objeto.visible = !oculta
-          // E os nós criados da pilha nas faixas dela (camada livre, faixa separada): o par que existe nas duas cenas mostraria a anterior.
-          for (const no of nosCriadosDasFaixas(pilha, faixasDividasDaCamada[camada] ?? [])) no.visible = !oculta
-        },
-        aoPintar: (pintadas) => {
-          if (paintedTextLayer(pintadas)) syncTextResolution()
-        },
-        aoMudarMontagem: (montando) => {
-          if (montando) el.setAttribute('aria-busy', 'true')
-          else el.removeAttribute('aria-busy')
-        },
-      })
-
-      /** Pinta as camadas pedidas (todas, sem `only`) que mudaram; Text novo nasce na resolução do renderer e é ajustado ao zoom atual. */
-      const redrawShapeLayers = (only?: readonly ShapesLayer[]) => {
-        // Par que ganhou ou perdeu nó: as camadas daqui repintam pelo portão da faixa; os móveis, logo depois, só se o nó deles mudou.
-        const { moveis } = atualizarPilha()
-        if (paintedTextLayer(montagemDaCena.redesenhar(shapesSnapshot(), only))) syncTextResolution()
-        if (moveis) redrawProps()
-      }
-
-      const redrawShapes = () => redrawShapeLayers()
-      // Mesmo portão das camadas do redesenho inteiro: quem só mexe nas alças
-      // (arrasto de ficha, giro de sala) ou nos pinos não repinta o resto.
-      const redrawEditHandles = () => redrawShapeLayers(['handles'])
-      const redrawPins = () => redrawShapeLayers(['pins'])
-
-      /**
-       * BATALHA F3 (fatia J): o Judge na posição da batalha, virado para a ficha
-       * da vez (que pode ter acabado de andar). Vez sem ficha neste mapa: fica
-       * olhando para onde estava. Barato sem mudança: `definir` só troca o
-       * quadro quando a direção muda.
-       */
-      const redrawJudge = () => {
-        if (exportScene !== null) return
-        const { map } = sceneState()
-        const vez = vezTokenIdRef.current
-        const ficha = vez === null ? undefined : map.tokens.find((token) => token.id === vez)
-        judgeDoMapa.definir({ judge: judgeRef.current, tamanhoDaCasa: map.grid, alvo: ficha === undefined ? null : { x: ficha.x, y: ficha.y } })
-      }
-
-      const redrawTokens = () => {
-        const pilhaMudou = atualizarPilha()
-        if (pilhaMudou.formas) redrawShapes()
-        if (pilhaMudou.moveis) redrawProps()
-        const { map, selection } = sceneState()
-        const single = selectionSingle(selection)
-        // VOLTO JÁ: selo de ausente na ficha de quem saiu da mesa. A imagem
-        // exportada é do mapa, não da sessão: sai sem selo.
-        const awayTokenIds = exportScene === null ? useAwayTokensStore.getState().tokenIds : undefined
-        // Passo do JOGADOR desliza; o do mestre vai direto. A marca é consumida
-        // a cada redraw, desenhe ou não a ficha marcada (lib/movimentoRemoto.ts).
-        // A imagem exportada sai com as fichas paradas no lugar final.
-        const remoteMoveIds = consumirMovimentosRemotos()
-        // ESTÁTUAS NO MAPA: a ficha que empurra uma estátua anda na curva da pedra, junto com ela.
-        const empurradas = estatuasEmpurradasAgora()
-        const glide = exportScene === null ? { sceneId: cenaAberta(), remoteMoveIds, ...(empurradas.size === 0 ? {} : { pesadas: new Set(empurradas.values()) }) } : undefined
-        // CAMADAS (fatia 3b): a ficha de camada escolhida desenha no nó dela, e some com o olho do mestre dela.
-        const camadasDasFichas = contextoDeCamadas(map)
-        const noDaFicha = noDoItem(pilha.nosDaFaixa('tokensContainer'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
-        const campo = campoDaCena()
-        // CONDIÇÕES NA FICHA (E4b): o token com ficha acende as pastilhas da ficha (no NPC, da cópia dele), como na tela do jogador.
-        const pastilhas = pastilhasDasFichasDoMapa(map.tokens, personagensAtivos(useAdventureStore.getState()), useCondicoesPropriasStore.getState().catalogo)
-        // Transformações (M4, D8): a forma ligada com aura acende a dela no lugar da do token (nada gravado no token).
-        const aurasDasFormas = exportScene === null ? aurasDasFormasDoMapaAgora(map) : undefined
-        const changedLabels = tokensRenderer.draw(
-          tokensContainer,
-          tokensComAsAurasDasFormas(tokensComAsPastilhas(visibleTokens(map.tokens, map), pastilhas), aurasDasFormas),
-          map.grid,
-          single?.kind === 'token' ? single.id : null,
-          camera.scale,
-          awayTokenIds,
-          glide,
-          pinosDaCena(map),
-          vidasDoMapa(map),
-          noDaFicha,
-          // BATALHA F1: a imagem exportada é do mapa, não da sessão: sai sem o anel da vez.
-          // CAMPO DE BATALHA: o anel cheio vai em quem age agora (quem contra-ataca, senão a vez).
-          exportScene === null ? (campo.quemAge ?? vezTokenIdRef.current) : null,
-          // BATALHA F3: idem para a imagem da forma e os selos.
-          exportScene === null ? (fotoDaFormaRef.current ?? undefined) : undefined,
-          exportScene === null ? (selosNasFichasRef.current ?? undefined) : undefined,
-          // OLHOS DO GUARDA: "?" e "!" em cima do guarda que tem ficha de jogador no olhar, com a sala aberta ou fechada.
-          exportScene === null ? alertasNoEditor(map, personagensAtivos(useAdventureStore.getState()), useDonosDasFichasStore.getState().posse) : undefined,
-          campo.fichas,
-        )
-        redesenharFios(campo)
-        redesenharAlcance(campo)
-        // O cone acompanha o guarda no arrasto e a direção escolhida no painel, e
-        // a rota acompanha a patrulha (pelo portão do redesenho: sem guarda, sem
-        // patrulha ou sem ficha mudada, nada repinta).
-        redrawShapeLayers(['watchCones', 'patrolRoutes'])
-        // As alças do token acompanham o token: `moveTokenLive` (arrasto) e
-        // `moveSelectionBy` (setas) só acordam ESTE redraw, nunca o de formas.
-        redrawEditHandles()
-        // Só nome que nasceu (na resolução do renderer) ou mudou de texto pede
-        // o ajuste ao zoom, como as camadas de texto acima (`paintedTextLayer`):
-        // ele percorre TODO Text do mundo, e este redraw roda a cada passo do
-        // arrasto (1200 textos: ~30 ms num arrasto de 30 passos, medido no dev
-        // em 01/10/2026).
-        if (changedLabels > 0) syncTextResolution()
-        // O fantasma da ficha de teste segue a ficha de verdade: a cara, o
-        // tamanho e a ponta da ligação dela.
-        redrawFantasma()
-        // O Judge acompanha a ficha da vez que anda (e a vez que troca).
-        redrawJudge()
-      }
-
-      /**
-       * VISÃO DE JOGADOR: o fantasma da ficha de teste, só na cena aberta igual
-       * à do teste — com a ficha nela, ou, se o teste a trouxe de outra cena,
-       * com a cara de onde ela ficou (`fantasmaNaCena`). Barato a cada passo de
-       * arrasto: o renderer só repinta o que mudou. A imagem exportada não leva
-       * fantasma — a camada dele já sai escondida, e aqui nem se desenha.
-       */
-      const redrawFantasma = () => {
-        if (exportScene !== null) return
-        const { map } = sceneState()
-        // A cena INTEIRA, e não o piso em edição: ficha daqui noutro piso não é de outra cena.
-        const deOutraCena = { ficha: fichaDoFantasmaRef.current ?? null, cena: useMapStore.getState().map }
-        fantasmaRenderer.draw(
-          fantasmaNaCena(fantasmaDeTesteRef.current ?? null, map, deOutraCena),
-          map.grid,
-          `${cenaAberta()}|${useMapStore.getState().pisoAtivo}`,
-          camera.scale,
-        )
-      }
-
-      // ESTRELA DO ITEM (`estrelasDosItens.ts`): uma para a tela toda, dividida
-      // pelos nós de objetos. No `app.ticker`, não no `relogio`: só a estrela na
-      // vista anima, a 30 quadros por segundo, e o desenho sob pedido vê a mudança.
-      const estrelasDosItens = createEstrelasDosItens({
-        movimento: { ticker: app.ticker, reducedMotion: prefersReducedMotion },
-        aoMudar: (estado) => {
-          el.dataset.estrelas = String(estado.estrelas)
-          el.dataset.estrelasNaVista = String(estado.naVista)
-          el.dataset.estrelasAnimando = String(estado.animando)
-        },
-      })
-      pisosNaVista.push(estrelasDosItens)
-      // A chama das fogueiras anima no relógio do Pixi, só com fogueira no mapa
-      // e movimento normal; por quadro mudam só escala, posição e alpha.
-      const propsRenderer = createPropsRenderer(
-        {
-          movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-          aoMudar: (estado) => {
-            el.dataset.chamas = String(estado.chamas)
-            el.dataset.chamasAnimando = String(estado.animando)
-            el.dataset.mexem = String(estado.mexem)
-          },
-        },
-        estrelasDosItens,
-      )
-      // CAMADAS: móvel numa camada que não é a de hoje (ou Objetos e Decoração com
-      // opacidades diferentes) desenha no nó dela, com cache de sprite próprio.
-      const propsPorNo = criarPorNo<Container, ReturnType<typeof createPropsRenderer>>(
-        propsContainer,
-        propsRenderer,
-        () => createPropsRenderer({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion } }, estrelasDosItens),
-        (renderer) => renderer.destruir(),
-      )
-      aoDescartarNo.push((no) => propsPorNo.soltar(no))
-      const textLabelsRenderer = createTextLabelsRenderer()
-      const angleIndicatorRenderer = createAngleIndicatorRenderer()
-      const measurementIndicatorRenderer = createMeasurementIndicatorRenderer()
-      // Quantos quadrados a ficha já andou, mostrado DURANTE o arrasto. É o
-      // MESMO desenhista da ferramenta Medir (linha fina + rótulo discreto),
-      // numa instância própria: o cache de Graphics/Text é fechado por closure
-      // dentro de `createMeasurementIndicatorRenderer`, então compartilhar a
-      // instância faria um gesto apagar o rótulo do outro.
-      const tokenDragDistanceRenderer = createMeasurementIndicatorRenderer()
-      // O mestre vê tudo, sempre: a marca do teto é DELE, e só existe no editor.
-      // Com os telhados desenhados à mostra, a marca do teto sai (os dois diriam a mesma coisa).
-      // Cada abertura do editor começa com os telhados transparentes; mostrar ou não é o olho do mestre da camada Telhados.
-      useTelhadosNoEditor.getState().reiniciar()
-      const regionsRenderer = createRegionsRenderer({ roofMarker: () => !contextoDeCamadas(sceneState().map).mestreVe('telhados'), piso: contextoDoPiso })
-      pisosNaVista.push(regionsRenderer)
-      regionsRenderer.ajustarAVista(vistaDaCamera(camera, app.screen))
-      const telhadosRenderer = createTelhadosRenderer()
-      const roomNamesRenderer = createRoomNamesRenderer()
-      // O campo de nome sobre o canvas imita a plaquinha: enquanto ele está aberto,
-      // nem a plaquinha nem a pílula da sala aparecem (o nome velho por trás dele).
-      editingRoomRef.current = (regionId) => {
-        roomNamesRenderer.setEditingRegion(regionId)
-        nomesDosLugares.setLugarEmEdicao(regionId)
-      }
-      const concealZonesRenderer = createConcealZonesRenderer()
-      // O editor é o único que desenha o nome só do mestre ao lado do pino.
-      // E o único que mostra a miniatura da imagem na cabeça do pino (a tela do jogador fica no "!").
-      const pinsRenderer = createPinsRenderer({ showNames: true, miniaturas: miniaturasDosPinos })
-      const pinosPorNo = criarPorNo<Container, ReturnType<typeof createPinsRenderer>>(
+      const contextoDaPinturaDasFormas: ContextoDaPinturaDasFormas = {
+        desenho,
+        doorsGraphics,
+        aoDescartarNo,
+        wallsGraphics,
+        caminhos,
+        sceneState,
+        app,
+        pilha,
+        get camera() { return camera },
+        get luzesSemHalo() { return luzesSemHalo },
+        get luzesPorNo() { return luzesPorNo },
+        el,
+        get regionsRenderer() { return regionsRenderer },
+        regionLayers,
+        get exportScene() { return exportScene },
+        telhadosContainer,
+        get telhadosRenderer() { return telhadosRenderer },
+        contextoDoPiso,
+        handlesGraphics,
+        pinosDaCena,
+        get pinosPorNo() { return pinosPorNo },
+        get marksGraphics() { return marksGraphics },
         pinsContainer,
-        pinsRenderer,
-        () => createPinsRenderer({ showNames: true, miniaturas: miniaturasDosPinos }),
-        () => {},
-      )
-      aoDescartarNo.push((no) => pinosPorNo.soltar(no))
-      const marksGraphics = new Graphics()
-      const documentosGraphics = new Graphics()
-      documentosGraphics.eventMode = 'none'
-      // O selo do baú, da caixa e do barril com o minigame ligado (o da tela do jogador); não pega o ponteiro.
-      const selosDosObjetosDoMestre = criarSelosDosObjetos()
-      const floorRenderer = createFloorRenderer()
-      // Gradientes de luz nascem POR RENDERER e morrem no teardown.
-      const lightsRenderer = createLightsRenderer()
-      // CAMADAS: luz numa camada que não é a de hoje desenha no nó dela, com renderer (e gradientes) próprio.
-      const luzesPorNo = criarPorNo<Container, ReturnType<typeof createLightsRenderer>>(lightsContainer, lightsRenderer, createLightsRenderer, (renderer) => renderer.destroy())
-      aoDescartarNo.push((no) => luzesPorNo.soltar(no))
-
-      /**
-       * MAPA DE LUZ (Luz L4b): a tinta do período da cena aberta. O mestre a vê
-       * a 50% (D5); "Ver como jogador" (painel Período) põe a tinta cheia e só
-       * as luzes que os jogadores veem. Mora logo acima dos telhados: fichas,
-       * pinos e telhados escurecem; alças, fantasma de teste e o desenho em
-       * curso ficam por cima, legíveis. O mapa se refaz só quando muda luz,
-       * parede, período, ambiente ou vista (a chave fica dentro dele).
-       */
-      // Só entra no mundo com tinta (abaixo): de dia o mundo tem os mesmos filhos de antes da Luz.
-      const mapaDeLuz = criarMapaDeLuz(app.renderer)
-      const revisaoDoMapaDeLuz = criarRevisao()
-      // NEBLINA (`neblinaNoEditor.ts`): logo ACIMA da tinta, para a bruma seguir à vista de noite.
-      const neblinaDoEditor = criarNeblinaDoEditor({
-        renderer: app.renderer,
-        ticker: desenho.relogio,
-        reducedMotion: prefersReducedMotion,
-        mundo: world,
-        // CHÃO MOLHADO: a faixa logo acima do terreno; o chão secando pede quadro sozinho (sem desenhar todo quadro).
-        chao: chaoMolhadoContainer,
-        // TELHADO MOLHADO: o Ambiente veste a chuva e a neve nos telhados (o mesmo nível do chão).
-        telhados: telhadosRenderer,
-        pedir: () => desenho.pedir(),
-        aoMudar: (estado) => {
-          el.dataset.neblina = estado.ligada ? (estado.movendo ? 'andando' : 'parada') : 'desligada'
-          el.dataset.neblinaMascara = estado.mascara
-        },
-      })
-      // PARTÍCULAS DA CENA (`particulasDoMapa.ts`): fumaça e brasas dos fogos, no palco logo acima do mundo.
-      const particulasDoMapa = criarParticulasDoMapa(
-        { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, mundo: world, tela: () => app.screen },
-        {
-          aoMudar: (estado) => {
-            el.dataset.particulas = estado.ligadas ? String(estado.vivas) : 'desligadas'
-          },
-        },
-      )
-      app.stage.addChildAt(particulasDoMapa.camada, app.stage.getChildIndex(world) + 1)
-      // O que as partículas leram do mapa: só refazem a entrada quando uma destas referências muda.
-      let particulasLidas: { cena: string; particulas: MapData['particulas']; props: MapData['props']; grid: number } | null = null
-      let ultimaTintaEscrita = ''
-      /** O que a neblina leu no último quadro: mudou, o quadro desenha (O10). */
-      let neblinaLida: { map: MapData | null; piso: number; periodo: string | null } = { map: null, piso: -1, periodo: null }
-      /** As águas que a água leu no último quadro (`aguaDoMapa.ts`): a lista nova refaz o campo. */
-      let aguasLidas: { aguas: MapData['aguas']; cena: string; piso: number; grid: number; entorno: EntornoDaAgua | undefined } = { aguas: undefined, cena: '', piso: -1, grid: 0, entorno: undefined }
-      const tickMapaDeLuz = () => {
-        const map = useMapStore.getState().map
-        if (particulasLidas === null || particulasLidas.cena !== map.id || particulasLidas.particulas !== map.particulas || particulasLidas.props !== map.props || particulasLidas.grid !== map.grid) {
-          particulasLidas = { cena: map.id, particulas: map.particulas, props: map.props, grid: map.grid }
-          // O mestre tem a cena inteira: ele mesmo vê se há fogo (`particulasDoMestre`).
-          particulasDoMapa.atualizar(map.id, particulasDoMestre(map))
-        }
-        const sessao = periodoDaSessao(useAdventureStore.getState())
-        const { comoJogador, previa } = useTintaNoEditor.getState()
-        // PRÉVIA (Luz L4c, painel "Ambiente da cena"): a cena aberta vista noutro período, só aqui no editor.
-        const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo }
-        const pisoAtivo = useMapStore.getState().pisoAtivo
-        // TEMA DO AMBIENTE (17/11/2026): o do piso em edição (o dele, senão o do mapa), no mesmo sprite da tinta.
-        const tinta = tintaDaCena(cena, sessao, comoJogador ? 1 : TINTA_NO_EDITOR, temaDoPiso(map, pisoAtivo))
-        // As luzes, as paredes e os objetos do PISO em edição (em cache, `mapaDoPiso`): a tocha do térreo
-        // não fura o escuro do 1º piso. Mapa de um piso só volta ele mesmo.
-        const doPiso = mapaDoPiso(map, pisoAtivo)
-        // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
-        definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
-        // A neblina fica logo abaixo do fantasma de teste, e a tinta logo abaixo dela.
-        const tetoDaTinta = neblinaDoEditor.quadro(map, pisoAtivo, fantasmaDeTesteContainer)
-        const periodoDaNeblina = tinta?.periodo ?? null
-        neblinaDoEditor.renderer.setPeriodo(periodoDaNeblina)
-        // ÁGUA: as do piso em edição (a camada Chão escondida do mestre esconde a água); só refaz o campo quando a lista muda.
-        const aguasDoPiso = contextoDeCamadas(map).mestreVe('chao') ? mapaDoPiso(map, pisoAtivo).aguas : undefined
-        // O mapa e o que fica por cima da água (as salas e o Chão Liso desenhados, as construções): guardado
-        // pela referência, só muda quando um deles muda (`lib/agua/entorno.ts`).
-        const doPisoDaAgua = mapaDoPiso(map, pisoAtivo)
-        const entornoDasAguas =
-          aguasDoPiso === undefined
-            ? undefined
-            : entornoDaAgua({
-                largura: map.width * map.grid,
-                altura: map.height * map.grid,
-                regioes: doPisoDaAgua.regions,
-                ocultas: doPisoDaAgua.hiddenLayers,
-                // As peças lisas que o Chão desenha (`paintFloor`): cada uma fica por cima só da água em que mais da metade dela está.
-                chao: map.floorStyle.renderMode === 'raster' ? SEM_CHAO_DA_AGUA : pecasLisas(doPisoDaAgua.floor),
-                passo: map.floorStyle.sampleStep,
-                props: doPisoDaAgua.props,
-              })
-        if (aguasDoPiso !== aguasLidas.aguas || map.id !== aguasLidas.cena || pisoAtivo !== aguasLidas.piso || map.grid !== aguasLidas.grid || entornoDasAguas !== aguasLidas.entorno) {
-          aguasLidas = { aguas: aguasDoPiso, cena: map.id, piso: pisoAtivo, grid: map.grid, entorno: entornoDasAguas }
-          aguaDoMapa.atualizar({ cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso ?? [], grid: map.grid, entorno: entornoDasAguas })
-        }
-        // As pontes que a água cobre na Alta (com a camada Objetos à vista do mestre; a mesma lista não refaz nada).
-        aguaDoMapa.setPontes(aguasDoPiso !== undefined && contextoDeCamadas(map).mestreVe('objetos') ? doPisoDaAgua.props : undefined)
-        // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
-        cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
-        aguaDoMapa.setPeriodo(periodoDaNeblina)
-        // O10: a neblina muda por número de shader (cor do período, densidade), que o Pixi não vê: pede o quadro.
-        if (map !== neblinaLida.map || pisoAtivo !== neblinaLida.piso || periodoDaNeblina !== neblinaLida.periodo) {
-          neblinaLida = { map, piso: pisoAtivo, periodo: periodoDaNeblina }
-          desenho.pedir()
-        }
-        // Para o e2e ler a tinta aplicada no quadro em que ela mudou (o gesto da força no painel).
-        const textoDaTinta = tinta === null ? 'nenhuma' : `${tinta.periodo} ${tinta.rgb.toString(16).padStart(6, '0')} ${tinta.alfa}`
-        if (textoDaTinta !== ultimaTintaEscrita) {
-          ultimaTintaEscrita = textoDaTinta
-          el.dataset.mapaDeLuzTinta = textoDaTinta
-        }
-        // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto (o marcador fica).
-        if ((tinta !== null) !== luzesSemHalo) {
-          luzesSemHalo = tinta !== null
-          paintLights()
-        }
-        if (tinta === null) {
-          mapaDeLuz.atualizar(null)
-          return
-        }
-        // Logo abaixo da neblina (que está logo abaixo do fantasma de teste): a pilha pode ter mexido nos nós desde o último quadro.
-        const fantasma = world.getChildIndex(tetoDaTinta)
-        if (world.children[fantasma - 1] !== mapaDeLuz.sprite) {
-          if (mapaDeLuz.sprite.parent !== null) mapaDeLuz.sprite.removeFromParent()
-          world.addChildAt(mapaDeLuz.sprite, world.getChildIndex(tetoDaTinta))
-        }
-        const refeitosAntes = mapaDeLuz.medidas.refeitos
-        mapaDeLuz.atualizar({
-          tinta,
-          // ITEM QUE ILUMINA: a lista lembrada só muda quando muda o conteúdo (a ficha que leva a luz andou, o item saiu).
-          // Os pinos só na prévia "como jogador": o "Oculto para jogadores" de um item no chão muda a luz que ela mostra, e a lista lembrada não o vê.
-          revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
-          luzes: () => {
-            const camadas = contextoDeCamadas(doPiso)
-            // PRÉVIA "COMO JOGADOR": as luzes dos itens saem como o jogador as recebe (`doJogador`), sem a do
-            // item "Oculto para jogadores" — a prévia acendia uma luz que o jogador real não vê (análise de 18/11/2026).
-            // A `revisao` acima já muda com elas: a lista lembrada é refeita quando objeto, pino ou ficha mudam.
-            const dosItens = comoJogador ? luzesDosItens(doPiso, { doJogador: true }) : luzesDosItensLembradas(doPiso)
-            const todas = [...doPiso.lights, ...dosItens]
-            const daCamada = comoJogador ? todas.filter((l) => camadas.jogadorVeItem('luz', l)) : visibleLights(todas, doPiso)
-            // `hidden` não vai ao jogador (`fogFilter.ts`); `acesaEm` decide se acende no período (L3).
-            return daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao))
-          },
-          // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
-          obstaculos: () => lightOccludersOf(doPiso),
-          mapa: { largura: map.width * map.grid, altura: map.height * map.grid },
-          vista: { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height },
-          fichas: [],
-          // O objeto Fogo acende luz de fogo (`mapaDeLuz.ts`).
-          fogos: doPiso.props,
-          // Os carimbos que iluminam (os cogumelos que brilham, a rocha vulcânica), juntos por célula.
-          // ABISMO: o fundo que brilha empresta a luz da fenda em brasa ou dos cristais verdes (`carimbosComOsAbismos`),
-          // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).
-          carimbos: carimbosComOsAbismos(doPiso.carimbos, abismosDoMapa(map), map.grid, pisoAtivo),
-          casa: map.grid,
-        })
-        const { refeitos, ultimoMs, maiorMs } = mapaDeLuz.medidas
-        // Para o e2e medir o refazer; só quando refez (atributo por quadro custaria à toa).
-        if (refeitos !== refeitosAntes) {
-          el.dataset.mapaDeLuzRefeitos = String(refeitos)
-          el.dataset.mapaDeLuzMs = ultimoMs.toFixed(2)
-          el.dataset.mapaDeLuzMaiorMs = maiorMs.toFixed(2)
-        }
+        get documentosGraphics() { return documentosGraphics },
+        get selosDosObjetosDoMestre() { return selosDosObjetosDoMestre },
+        floorGraphics,
+        get redrawMapRaster() { return redrawMapRaster },
+        pisoDoChao,
+        terreno,
+        get clearMapRaster() { return clearMapRaster },
+        get floorRenderer() { return floorRenderer },
+        floorSelectionGraphics,
       }
-      app.ticker.add(tickMapaDeLuz)
-      // Render fiel: re-rasteriza só quando alguma entrada muda de referência (a store é imutável).
-      let lastRaster: {
-        floor: MapData['floor']
-        lines: MapData['lines']
-        markers: MapData['markers']
-        style: MapData['floorStyle']
-        hidden: MapData['hiddenLayers']
-        width: number
-        height: number
-      } | null = null
-      const replaceRasterTexture = (texture: Texture) => {
-        const old = mapRasterSprite.texture
-        mapRasterSprite.texture = texture
-        if (old !== Texture.EMPTY) old.destroy(true)
-      }
-      const clearMapRaster = () => {
-        if (!lastRaster) return
-        lastRaster = null
-        replaceRasterTexture(Texture.EMPTY)
-      }
-      const redrawMapRaster = (map: MapData) => {
-        const width = map.width * map.grid
-        const height = map.height * map.grid
-        const same =
-          lastRaster !== null &&
-          lastRaster.floor === map.floor &&
-          lastRaster.lines === map.lines &&
-          lastRaster.markers === map.markers &&
-          lastRaster.style === map.floorStyle &&
-          lastRaster.hidden === map.hiddenLayers &&
-          lastRaster.width === width &&
-          lastRaster.height === height
-        if (same) return
-        lastRaster = { floor: map.floor, lines: map.lines, markers: map.markers, style: map.floorStyle, hidden: map.hiddenLayers, width, height }
-        const style = map.floorStyle
-        const hidden = map.hiddenLayers
-        const rgba = rasterizeMinimap(
-          {
-            originX: 0,
-            originY: 0,
-            width,
-            height,
-            floor: contextoDeCamadas(map).mestreVe('chao') && map.floor.length > 0 ? compileFloor(map.floor) : null,
-            lines: hidden.includes('paredes') ? [] : map.lines,
-            markers: hidden.includes('portas') ? [] : map.markers,
-          },
-          {
-            background: [0, 0, 0],
-            floor: hexToRgb(style.fillColor),
-            stroke: style.strokeColor ? hexToRgb(style.strokeColor) : null,
-            strokeAlpha: style.strokeAlpha ?? 1,
-            strokeWidth: style.strokeWidth,
-            lineAlpha: style.lineAlpha ?? 1,
-            samples: MINIMAP_RASTER_SAMPLES,
-            // Borda do chão por área exata (mesmo modo que venceu na recriação dos mapas de referência).
-            pattern: 'analytic',
-          },
-        )
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        if (!ctx) return
-        ctx.putImageData(new ImageData(rgba, width, height), 0, 0)
-        replaceRasterTexture(Texture.from(canvas))
-      }
+      const { animadorDePortas, paredesPorNo, paintWallsAndDoors, lightOccludersOf, paintLights, paintRegions, paintDrawings, paintStairs, roomRotateGesture, stairHandleGesture, cercaCurvaGesture, doorEndGesture, carimboAlcaGesture, papelGesture, seloGesture, paintEditHandles, papelEscolhidoNoPiso, seloAberto, selosDoPiso, seloEscolhidoNoPiso, paintPins, paintFloor, paintFloorSelection, paintMapLines } = criarPinturaDasFormas(contextoDaPinturaDasFormas)
 
-      // Moldura recriada só quando `map.frame` muda de referência: tem um Text do Pixi dentro.
-      let lastMapFrame: MapFrame | null | undefined
-      const redrawMapFrame = (frame: MapFrame | null) => {
-        if (frame === lastMapFrame) return
-        lastMapFrame = frame
-        for (const child of mapFrameContainer.removeChildren()) child.destroy({ children: true })
-        if (!frame) return
-        const layout = layoutMapFrame(frame.w, frame.h, frame.title)
-        const drawn = drawMapFrame(layout, frame.titleFont)
-        drawn.position.set(frame.x - layout.content.x, frame.y - layout.content.y)
-        mapFrameContainer.addChild(drawn)
+      const contextoDaMontagemDasFormas: ContextoDaMontagemDasFormas = {
+        sceneState,
+        seloAberto,
+        get exportScene() { return exportScene },
+        miniaturasLigadas,
+        get versaoDasMiniaturas() { return versaoDasMiniaturas },
+        get camera() { return camera },
+        app,
+        roomRotateGesture,
+        pilha,
+        paintFloor,
+        redrawGridMask,
+        paintFloorSelection,
+        paintMapLines,
+        get redrawMapFrame() { return redrawMapFrame },
+        paintRegions,
+        perigosGraphics,
+        paintDrawings,
+        relevo,
+        carimbos,
+        texturas,
+        hazardsGraphics,
+        areaTriggersGraphics,
+        faccoesGraphics,
+        conveyorsGraphics,
+        get roomNamesRenderer() { return roomNamesRenderer },
+        roomNamesContainer,
+        nomesDosLugares,
+        paintWallsAndDoors,
+        paintStairs,
+        nuvens,
+        paintLights,
+        watchConesGraphics,
+        patrolRoutesGraphics,
+        get concealZonesRenderer() { return concealZonesRenderer },
+        concealZonesContainer,
+        paintPins,
+        get textLabelsRenderer() { return textLabelsRenderer },
+        textLabelsContainer,
+        paintEditHandles,
+        areaSelectionOutlineGraphics,
+        floorSelectionGraphics,
+        drawingsGraphics,
+        secretDrawingsGraphics,
+        pathsContainer,
+        secretPathsContainer,
+        relevoContainer,
+        nomesDosLugaresContainer,
+        nuvensContainer,
+        lightsContainer,
+        pinsContainer,
+        handlesGraphics,
+        get destroyed() { return destroyed },
+        syncTextResolution,
+        el,
+        atualizarPilha,
+        get redrawProps() { return redrawProps },
       }
-      // Ficha na mão, anel da vez e passo do jogador animam no relógio do Pixi
-      // — e só enquanto alguma coisa anima (tokensRenderer.ts).
-      // A AURA DA FICHA bate no relógio cru: fora da tela ela não muda nada, e a tela não desenha por ela.
-      const tokensRenderer = createTokensRenderer({ ticker: desenho.relogio, reducedMotion: prefersReducedMotion, quadros: app.ticker, tela: () => app.screen })
-      // D4 da batalha: o recuo e o tombo da ficha atingida (`impactoNasFichas.ts`).
-      const soltarImpactoDasFichas = registrarFichasDoImpacto((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null, desenho.relogio)
-      const fantasmaRenderer = createFantasmaDeTesteRenderer(fantasmaDeTesteContainer, { ticker: desenho.relogio, reducedMotion: prefersReducedMotion })
-      redrawFantasmaRef.current = redrawFantasma
-      // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
-      const dimensionLabelRenderer = createDimensionLabelRenderer()
+      const { entradaDoRelevo, entradaDasTexturas, montagemDaCena, redrawShapeLayers, redrawShapes, redrawEditHandles, redrawPins } = criarMontagemDasFormas(contextoDaMontagemDasFormas)
 
-      /** Algum objeto é móvel desenhado (o único cujo desenho depende do zoom)? */
-      const hasDrawnFurniture = () => sceneState().map.props.some((prop) => prop.mobilia !== undefined)
-
-      // ESTÁTUAS NO MAPA (01/12): a estátua que o JOGADOR empurrou desliza até a casa nova
-      // (`puzzles/estatuas/deslizeDaEstatua.ts`); a que o mestre mexeu pula, como a ficha.
-      // Só a posição do nó dela muda por quadro, e o relógio entra e sai com o deslize.
-      const rastroDasEstatuas = criarRastroDasEstatuas()
-      let estatuasNoRelogio = false
-      const deslocarEstatua = (id: string, dx: number, dy: number) => {
-        for (const renderer of propsPorNo.todos()) renderer.deslocar(id, dx, dy)
+      const contextoDasFichasNoMapa: ContextoDasFichasNoMapa = {
+        get exportScene() { return exportScene },
+        sceneState,
+        vezTokenIdRef,
+        judgeDoMapa,
+        judgeRef,
+        atualizarPilha,
+        redrawShapes,
+        get redrawProps() { return redrawProps },
+        cenaAberta,
+        pilha,
+        campoDaCena,
+        aurasDasFormasDoMapaAgora,
+        get tokensRenderer() { return tokensRenderer },
+        tokensContainer,
+        get camera() { return camera },
+        pinosDaCena,
+        vidasDoMapa,
+        fotoDaFormaRef,
+        selosNasFichasRef,
+        redesenharFios,
+        redesenharAlcance,
+        redrawShapeLayers,
+        redrawEditHandles,
+        syncTextResolution,
+        fichaDoFantasmaRef,
+        get fantasmaRenderer() { return fantasmaRenderer },
+        fantasmaDeTesteRef,
       }
-      const quadroDasEstatuas = () => {
-        const { emCurso, chegaram } = avancarDeslizes(rastroDasEstatuas, performance.now())
-        for (const { id, dx, dy } of emCurso) deslocarEstatua(id, dx, dy)
-        for (const id of chegaram) deslocarEstatua(id, 0, 0)
-        if (rastroDasEstatuas.deslizes.size === 0 && estatuasNoRelogio) {
-          app.ticker.remove(quadroDasEstatuas)
-          estatuasNoRelogio = false
-        }
+      const { redrawJudge, redrawTokens, redrawFantasma } = criarFichasNoMapa(contextoDasFichasNoMapa)
+
+      const contextoDosRenderersDoMapa: ContextoDosRenderersDoMapa = {
+        app,
+        el,
+        pisosNaVista,
+        desenho,
+        propsContainer,
+        aoDescartarNo,
+        sceneState,
+        contextoDoPiso,
+        get camera() { return camera },
+        editingRoomRef,
+        nomesDosLugares,
+        miniaturasDosPinos,
+        pinsContainer,
+        lightsContainer,
+        world,
+        chaoMolhadoContainer,
+        fantasmaDeTesteContainer,
+        aguaDoMapa,
+        cachoeiraDoMapa,
+        get luzesSemHalo() { return luzesSemHalo }, set luzesSemHalo(valor) { luzesSemHalo = valor },
+        paintLights,
+        lightOccludersOf,
       }
-      const acompanharEstatuasDoMestre = (map: MapData) => {
-        const ids = idsDasEstatuasNoMapa(map)
-        if (ids.size === 0 && rastroDasEstatuas.posicoes.size === 0) return
-        const empurradas = estatuasEmpurradasAgora()
-        const antes = [...rastroDasEstatuas.deslizes.keys()]
-        const comecaram = acompanharEstatuas(rastroDasEstatuas, map.props.filter((p) => ids.has(p.id)), {
-          grade: map.grid,
-          mapaId: cenaAberta(),
-          agora: performance.now(),
-          animar: (id) => exportScene === null && empurradas.has(id) && !prefersReducedMotion(),
-        })
-        // A que parou no meio (a mão do mestre por cima): volta ao lugar na hora.
-        for (const id of antes) if (!rastroDasEstatuas.deslizes.has(id)) deslocarEstatua(id, 0, 0)
-        if (comecaram.length > 0 && !estatuasNoRelogio) {
-          app.ticker.add(quadroDasEstatuas)
-          estatuasNoRelogio = true
-        }
+      const { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
+      const contextoDaCenaDoMapa: ContextoDaCenaDoMapa = {
+        mapRasterSprite,
+        mapFrameContainer,
+        desenho,
+        app,
+        fantasmaDeTesteContainer,
+        redrawFantasmaRef,
+        redrawFantasma,
+        sceneState,
+        propsPorNo,
+        cenaAberta,
+        get exportScene() { return exportScene },
+        atualizarPilha,
+        redrawShapes,
+        get camera() { return camera },
+        pilha,
+        fogos,
+        redrawEditHandles,
+        backgroundSprite,
+        get onBackgroundImageSizeChange() { return onBackgroundImageSizeChange },
+        redrawGrid,
+        redrawMapBounds,
+        redrawTokens,
+        pisoDeBaixo,
       }
-
-      const redrawProps = () => {
-        // Par que ganhou ou perdeu nó por causa de um móvel: paredes, linhas e cia. repintam pelos portões.
-        if (atualizarPilha().formas) redrawShapes()
-        const { map, selection } = sceneState()
-        acompanharEstatuasDoMestre(map)
-        const single = selectionSingle(selection)
-        // O fio do móvel desenhado é em px de tela: sem zoom e resolução ele
-        // cairia em 1 px de mundo e engrossaria com o zoom (4 px no máximo).
-        const camadas = contextoDeCamadas(map)
-        // A VISTA DOS MÓVEIS da cena (Meio-Termo) vai junto, como no jogador.
-        const vista = { cameraScale: camera.scale, rendererResolution: app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, gradeDoMapa: map.grid }
-        const propsVisiveis = visibleProps(map.props, map)
-        for (const { no, itens } of distribuir(propsVisiveis, pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))) {
-          propsPorNo.de(no).draw(no, itens, single?.kind === 'prop' ? single.id : null, vista)
-        }
-        // Já no lugar deste instante: o primeiro quadro não pode mostrar a estátua na casa nova.
-        if (rastroDasEstatuas.deslizes.size > 0) quadroDasEstatuas()
-        // As chamas do objeto Fogo, na camada delas por cima dos telhados (o mesmo fantasma do móvel).
-        fogos.sincronizar(propsVisiveis, { cameraScale: camera.scale, grade: map.grid, alfa: (p) => (isHidden(p) ? HIDDEN_PROP_GHOST_ALPHA : p.secret ? SECRET_ITEM_ALPHA : 1) })
-        // Mesmo motivo do redraw de tokens: `movePropLive` não acorda o redraw
-        // de formas, e sem isto as alças ficam na posição de onde o prop saiu.
-        redrawEditHandles()
-      }
-
-      let backgroundLoadToken = 0
-
-      const redrawBackground = async () => {
-        const { map } = useMapStore.getState()
-        const loadToken = (backgroundLoadToken += 1)
-
-        if (map.background.type !== 'image' || !map.background.src) {
-          backgroundSprite.texture = Texture.EMPTY
-          onBackgroundImageSizeChange?.(null)
-          return
-        }
-
-        try {
-          const url = convertFileSrc(map.background.src)
-          // Mipmaps: sem eles a imagem afastada (zoom < 100%) pula texels e
-          // serrilha/faz moiré (medido a 50%). Filtro já é 'linear' por padrão.
-          const texture = await Assets.load<Texture>({ src: url, data: { autoGenerateMipmaps: true } })
-          if (loadToken !== backgroundLoadToken) return
-          backgroundSprite.texture = texture
-          // Dimensões NATURAIS da textura (não afetadas por camera.scale) —
-          // é o que GridAlignControls precisa pra derivar cellSize a partir
-          // de colunas/linhas contadas na imagem (contrato do agente C5).
-          onBackgroundImageSizeChange?.({ width: texture.width, height: texture.height })
-        } catch {
-          if (loadToken !== backgroundLoadToken) return
-          backgroundSprite.texture = Texture.EMPTY
-          onBackgroundImageSizeChange?.(null)
-        }
-      }
-
+      const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
       redrawGrid()
       redrawMapBounds()
       redrawShapes()
@@ -3351,250 +1096,50 @@ function PixiCanvasDoContexto({
       judgeDoMapa.lerFila(gestoDoJudgeRef.current)
       lerFilaDoJudgeRef.current = (seq) => judgeDoMapa.lerFila(seq)
 
-      /** Tudo o que depende do mapa ou da câmera, na ordem da montagem. */
-      // TERRENO ALTO: editando o piso 1 ou acima, o piso de baixo borrado por baixo (pixi/pisoDeBaixoNoEditor.ts); no terreo, nada.
-      // Na "Exportar imagem" também nada: a planta é guia do editor, e o PNG é o piso em edição (o `redrawScene` de
-      // depois da exportação a põe de volta, sem refazer a textura).
-      const redrawPisoDeBaixo = () => {
-        const { map, pisoAtivo } = useMapStore.getState()
-        pisoDeBaixo.atualizar(pisoAtivo < 1 || exportScene !== null ? null : { mapa: mapaDoPiso(map, pisoAtivo - 1), altura: alturaDoPiso(map, pisoAtivo) })
+      const contextoDaImagemDaCena: ContextoDaImagemDaCena = {
+        relevo,
+        entradaDoRelevo,
+        texturas,
+        entradaDasTexturas,
+        terreno,
+        get destroyed() { return destroyed },
+        montagemDaCena,
+        syncTextResolution,
+        get camera() { return camera }, set camera(valor) { camera = valor },
+        mapBoundsGraphics,
+        gridAlignOverlayGraphics,
+        baseDaFaixa,
+        telhadosContainer,
+        pilha,
+        signalsLayer,
+        laserLayer,
+        visaoDosJogadores,
+        nuvensContainer,
+        mapaDeLuz,
+        neblinaDoEditor,
+        chaoMolhadoContainer,
+        aguaDoMapa,
+        cachoeiraDoMapa,
+        particulasDoMapa,
+        backgroundSprite,
+        telhadosRenderer,
+        get exportScene() { return exportScene }, set exportScene(valor) { exportScene = valor },
+        relevoContainer,
+        world,
+        roomNamesRenderer,
+        tokensRenderer,
+        nomesDosLugares,
+        redrawScene,
+        positionWorld,
+        doPisoEmEdicao,
+        app,
+        onImageExporterChangeRef,
+        roomNamesContainer,
+        nomesDosLugaresContainer,
+        textLabelsContainer,
+        aoMudarFabricanteDeMiniaturaRef,
       }
-      const redrawScene = () => {
-        redrawPisoDeBaixo()
-        redrawGrid()
-        redrawMapBounds()
-        redrawShapes()
-        redrawTokens()
-        redrawProps()
-      }
-
-      /** O arquivo do fundo importado da cena, ou `null` sem imagem de fundo. */
-      const arquivoDoFundo = (map: MapData): string | null => (map.background.type === 'image' && map.background.src ? map.background.src : null)
-
-      /**
-       * A IMAGEM DE UMA CENA, desenhada pelos MESMOS renderers do editor — chão,
-       * grade, paredes, fichas saem como o mestre vê: o "Exportar imagem" (a cena
-       * inteira num PNG, `exportImage`) e a miniatura da lista de Cenas (o pedaço
-       * com conteúdo, `gerarMiniatura`). Da troca da cena no palco até a volta não
-       * há `await`: a tela do mestre nunca pinta a cena da imagem (o `extract`
-       * desenha num alvo próprio e de forma síncrona, antes de devolver).
-       *
-       * Fica de fora o que é ferramenta do editor, não mapa: alças, contorno de
-       * seleção, prévia de desenho, guias, sombra fora do mapa, sinais e laser.
-       */
-      const desenharImagemDaCena = async <T,>(pedido: {
-        /** O mapa da imagem, com as opções já aplicadas e um piso só. */
-        mapa: MapData
-        /** O pedaço do mundo que sai na imagem, em px de mundo. */
-        quadro: { x: number; y: number; width: number; height: number }
-        /** px da imagem por px de mundo. */
-        scale: number
-        /** A imagem é dos jogadores (sem "Incluir objetos só do mestre"): o telhado fica, cheio (`paintTelhados`). */
-        paraJogadores: boolean
-        /** A chave do terreno pintado à parte: a exportação e a miniatura não dividem a pintura uma da outra. */
-        cenaDoTerreno: string
-        /** O que só esta imagem esconde, além das camadas de trabalho (a miniatura: os nomes, borrão numa caixa de 40 px). */
-        esconderTambem: readonly Container[]
-        /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
-        extrair: (frame: Rectangle) => T
-      }): Promise<T> => {
-        const { mapa: mapaDaImagem, quadro, scale, paraJogadores } = pedido
-        // RELEVO e TEXTURAS da imagem: os dois renderers são assíncronos (esperam
-        // a mão parar), e o que está no palco é o do mestre — com a sala secreta
-        // e a pincelada na zona oculta. Os da imagem saem do mapa DELA, gerados
-        // à parte ANTES de trocar a cena: da troca ao `extract` não há `await`.
-        // `allSettled`: um dos dois que falhe não derruba a exportação (o PNG sai sem
-        // ele, como antes), e o que deu certo ainda chega ao `finally` e é destruído.
-        const [relevoGerado, texturasPintadas, terrenoPintado] = await Promise.allSettled([
-          relevoLigado(mapaDaImagem) ? relevo.gerarAParte(entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
-          mapaDaImagem.texturas === undefined ? Promise.resolve(null) : texturas.pintarAParte(entradaDasTexturas(mapaDaImagem)),
-          // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
-          terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
-        ])
-        const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
-        const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
-        const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
-        // O mapa fechou durante a espera: o palco já não existe para trocar.
-        if (destroyed) {
-          for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
-            if (pintura === null) continue
-            soltarPintura(pintura)
-            pintura.destroy()
-          }
-          if (relevoDaImagem !== null) {
-            const textura = relevoDaImagem.texture
-            relevoDaImagem.destroy()
-            textura.destroy(true)
-          }
-          throw new Error('o mapa fechou antes de a imagem ficar pronta')
-        }
-        // A espera acima deixa a montagem da cena andar: ela termina aqui, perto da troca.
-        if (paintedTextLayer(montagemDaCena.concluir())) syncTextResolution()
-        // OUTRA CENA (a miniatura de uma cena de fundo), conferida aqui, já perto da troca: a montagem em fatias
-        // (`montagemDaCena`) começaria a dela e, na volta, de novo a do mestre — as duas terminam na hora, sem
-        // quadro pela metade. E o fundo importado do palco é o da aberta: só fica na imagem se for o mesmo arquivo.
-        const aberta = useMapStore.getState().map
-        const outraCena = mapaDaImagem.id !== aberta.id
-        const escondeOFundo = outraCena && arquivoDoFundo(mapaDaImagem) !== arquivoDoFundo(aberta)
-        const editorCamera = camera
-        // Camadas de trabalho do editor: o fundo (sombra fora do mapa), a
-        // prévia do alinhamento e tudo o que a montagem põe depois dos pinos.
-        const overlays = [
-          mapBoundsGraphics,
-          gridAlignOverlayGraphics,
-          // Pelo nome da faixa, não pela altura no `world`: a lista de camadas pode descer Anotações.
-          ...nosDeTrabalho(FAIXAS_EDITOR, baseDaFaixa).filter((no) => !(paraJogadores && no === telhadosContainer)),
-          // E o telhado de camada escolhida (fatia 3b), que mora num nó criado da mesma faixa.
-          ...nosCriadosDasFaixas(pilha, ['telhadosContainer']),
-          signalsLayer,
-          laserLayer,
-          // VISÃO DOS JOGADORES: é a sessão de agora, não o mapa.
-          visaoDosJogadores.camada,
-          // O relevo e as texturas do palco são os do mestre: na imagem entram os gerados à parte.
-          texturas.camada,
-          terreno.camada,
-          relevo.camada,
-          // A parede Desenhada do palco também é a do mestre: a imagem leva a do relevo gerado à parte (no Atual).
-          relevo.penhasco,
-          // NUVENS fora da imagem: o mapa exportado é o chão, não um instante do céu
-          // (a sombra de uma nuvem viraria uma mancha parada no papel).
-          nuvensContainer,
-          // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor).
-          mapaDeLuz.sprite,
-          // A NEBLINA também: é clima andando, como as nuvens.
-          neblinaDoEditor.renderer.camada,
-          // E o CHÃO MOLHADO e a neve juntada: é a chuva de agora, não o chão.
-          chaoMolhadoContainer,
-          // E a ÁGUA animada: a do mestre tem a água secreta, e a imagem dos jogadores não pode levá-la.
-          aguaDoMapa.camada,
-          aguaDoMapa.camadaSobreAsPontes,
-          cachoeiraDoMapa.camada,
-          // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
-          particulasDoMapa.camada,
-          // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
-          // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
-          neblinaDoEditor.ambiente,
-          ...pedido.esconderTambem,
-        ]
-        const wasVisible = overlays.map((overlay) => overlay.visible)
-        const fundoVisivel = backgroundSprite.visible
-        // O TELHADO sai seco, como o chão: a neve do pincel que mora dentro da casa cobria o telhado dela na imagem.
-        const climaDosTelhados = telhadosRenderer.clima()
-        try {
-          exportScene = {
-            map: mapaDaImagem,
-            viewport: { left: quadro.x, top: quadro.y, right: quadro.x + quadro.width, bottom: quadro.y + quadro.height },
-            paraJogadores,
-          }
-          // No lugar das camadas do mestre, na mesma altura: a textura por baixo da luz do relevo.
-          if (texturasDaImagem !== null) texturas.camada.parent?.addChildAt(texturasDaImagem, texturas.camada.parent.getChildIndex(texturas.camada) + 1)
-          if (terrenoDaImagem !== null) terreno.camada.parent?.addChildAt(terrenoDaImagem, terreno.camada.parent.getChildIndex(terreno.camada) + 1)
-          if (relevoDaImagem !== null) relevoContainer.addChild(relevoDaImagem)
-          // O canto do quadro vai para o canto da imagem.
-          camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
-          world.position.set(camera.x, camera.y)
-          world.scale.set(scale)
-          roomNamesRenderer.setCameraScale(scale)
-          tokensRenderer.setCameraScale(scale)
-          // A pílula sai no tamanho do PNG e já assentada, mesmo no meio da cascata.
-          nomesDosLugares.setCameraScale(scale)
-          nomesDosLugares.concluirAparicao()
-          for (const overlay of overlays) overlay.visible = false
-          if (escondeOFundo) backgroundSprite.visible = false
-          telhadosRenderer.setClima(null)
-          redrawScene()
-          // Outra cena densa: as camadas que a montagem adiou saem agora, antes do `extract`.
-          if (outraCena && paintedTextLayer(montagemDaCena.concluir())) syncTextResolution()
-          // Telhado cheio na imagem dos jogadores: a pilha (`atualizarPilha`, em `redrawTokens`) pode repor o alfa do
-          // "Transparente" do editor depois de `paintTelhados`; aqui vale a opacidade da camada, como na tela deles.
-          if (paraJogadores) telhadosContainer.alpha = contextoDeCamadas(mapaDaImagem).alfa('telhados')
-          // A escala do mundo mudou para a do PNG: o texto é rasterizado nela
-          // (sem isto o nome sairia na resolução do zoom do editor, esticado).
-          syncTextResolution()
-          return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
-        } finally {
-          exportScene = null
-          if (texturasDaImagem !== null) {
-            soltarPintura(texturasDaImagem)
-            texturasDaImagem.destroy()
-          }
-          if (terrenoDaImagem !== null) {
-            soltarPintura(terrenoDaImagem)
-            terrenoDaImagem.destroy()
-          }
-          if (relevoDaImagem !== null) {
-            const textura = relevoDaImagem.texture
-            relevoDaImagem.destroy()
-            textura.destroy(true)
-          }
-          camera = editorCamera
-          positionWorld()
-          world.scale.set(camera.scale)
-          roomNamesRenderer.setCameraScale(camera.scale)
-          tokensRenderer.setCameraScale(camera.scale)
-          nomesDosLugares.setCameraScale(camera.scale)
-          overlays.forEach((overlay, i) => {
-            overlay.visible = wasVisible[i]
-          })
-          backgroundSprite.visible = fundoVisivel
-          telhadosRenderer.setClima(climaDosTelhados)
-          redrawScene()
-          // A cena do mestre volta inteira no mesmo quadro (a montagem em fatias recomeçaria por ela).
-          if (outraCena) montagemDaCena.concluir()
-          // E de volta à resolução do zoom do editor.
-          syncTextResolution()
-        }
-      }
-
-      /**
-       * "Exportar imagem": a cena inteira (`width*grid` × `height*grid`) num PNG,
-       * o piso em edição como o mestre o vê (ver `desenharImagemDaCena`).
-       */
-      const exportImage = async (options: ImageExportOptions): Promise<Uint8Array> => {
-        // Exportar logo depois de trocar de andar: a cena precisa estar inteira nesta chamada.
-        if (paintedTextLayer(montagemDaCena.concluir())) syncTextResolution()
-        // O piso em edição, como o mestre o vê: os pisos empilhados sairiam um por cima do outro.
-        const source = doPisoEmEdicao(useMapStore.getState().map)
-        const width = source.width * source.grid
-        const height = source.height * source.grid
-        const base64 = await desenharImagemDaCena({
-          mapa: mapForImageExport(source, options),
-          quadro: { x: 0, y: 0, width, height },
-          scale: imageExportScale(width, height),
-          // Sem "Incluir objetos só do mestre", a imagem é dos jogadores: o telhado fica, cheio (`paintTelhados`).
-          paraJogadores: !options.masterOnly,
-          cenaDoTerreno: `${source.id}|imagem`,
-          esconderTambem: [],
-          extrair: (frame) => app.renderer.extract.base64({ target: app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
-        })
-        return dataUrlToBytes(base64)
-      }
-      onImageExporterChangeRef.current?.(exportImage)
-
-      /**
-       * MINIATURA DA LISTA DE CENAS (25/11/2026): o pedaço de `cena` que tem
-       * conteúdo (`planoDaMiniatura`: o térreo ou o primeiro piso com algo, como
-       * os jogadores o veem e sem fichas), sem os nomes, pintado no dobro e
-       * reduzido a 256 × 192 em WebP. `null` = cena sem nada desenhado.
-       */
-      const gerarMiniatura: FabricanteDeMiniatura = async (cena) => {
-        if (destroyed) throw new Error('o mapa fechou antes da miniatura')
-        // A cena aberta no meio de uma montagem em fatias: termina antes, como no Exportar imagem.
-        if (paintedTextLayer(montagemDaCena.concluir())) syncTextResolution()
-        const plano = planoDaMiniatura(cena)
-        if (plano === null) return null
-        const fonte = await desenharImagemDaCena({
-          mapa: plano.mapa,
-          quadro: plano.quadro,
-          scale: (MINIATURA_LARGURA_PX * MINIATURA_SUPERAMOSTRA) / plano.quadro.width,
-          paraJogadores: true,
-          cenaDoTerreno: `${plano.mapa.id}|miniatura`,
-          esconderTambem: [roomNamesContainer, nomesDosLugaresContainer, textLabelsContainer],
-          extrair: (frame) => app.renderer.extract.canvas({ target: app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR }),
-        })
-        return reduzirParaMiniatura(fonte)
-      }
-      aoMudarFabricanteDeMiniaturaRef.current?.(gerarMiniatura)
+      criarImagemDaCena(contextoDaImagemDaCena)
       // BATALHA F2 (S4): onde a ficha da cena aberta está na tela, pela câmera de agora. A
       // posição é a da store: a ficha do jogador que ainda desliza já responde no ponto final.
       const fichaNaTela = (tokenId: string): { x: number; y: number; raio: number } | null => {
@@ -3607,379 +1152,56 @@ function PixiCanvasDoContexto({
       }
       consultaDaFichaRef.current = fichaNaTela
       onFichaNaTelaRef.current?.(fichaNaTela)
-      // Onda 3, item 21 — a moldura depende do MESMO gatilho que a grade
-      // (câmera/showGrid/grid/gridShape, ver comentário de
-      // `unsubscribeGridOffset` abaixo): sem `width`/`height` na assinatura
-      // de `subscribeToGridRedraw` porque nenhuma UI desta fase edita as
-      // dimensões do mapa depois de criado — se isso mudar, este é o ponto a
-      // revisitar.
-      // Um redesenho por quadro: durante um arrasto de vista a câmera muda
-      // várias vezes dentro do mesmo quadro, e a grade só precisa do último
-      // valor (ver `umaVezPorQuadro`).
-      const unsubscribeGrid = subscribeToGridRedraw(
-        umaVezPorQuadro(() => {
-          redrawGrid()
-          redrawMapBounds()
-        }),
-      )
-      // Grade e sombra fora do mapa são recortadas ao viewport (app.screen):
-      // quando o renderer muda de tamanho, redesenha as duas sem mexer na
-      // câmera. Sem isso a área nova ao maximizar ficava sem grade/sombra.
-      app.renderer.on('resize', () => {
-        if (destroyed) return
-        redrawGrid()
-        redrawMapBounds()
-        // A textura repetida também é recortada à vista (`ajustarAVista`, drawTexturas.ts).
-        texturas.ajustarAVista(vistaDaCamera(camera, app.screen))
-        fogos.ajustarAVista(vistaDaCamera(camera, app.screen))
-        judgeDoMapa.ajustarAVista(vistaDaCamera(camera, app.screen))
-        for (const piso of pisosNaVista) piso.ajustarAVista(vistaDaCamera(camera, app.screen))
-      })
-      // O ResizePlugin do Pixi só escuta 'resize' da janela; o container pode
-      // mudar de tamanho sem esse evento (layout, WebView2 maximizando) e o
-      // canvas ficava preso no tamanho antigo, deixando o fundo da página à mostra.
-      const containerResizeObserver = new ResizeObserver(() => {
-        if (!destroyed) app.resize()
-      })
-      containerResizeObserver.observe(el)
-      // Janela arrastada para outro monitor ou zoom do navegador: troca a
-      // resolução (textos se refazem pelo runner resolutionChange) e o resize
-      // emite 'resize', que redesenha grade e moldura acima.
-      const stopWatchingResolution = watchDevicePixelRatio((resolution) => {
-        if (destroyed) return
-        app.renderer.resolution = resolution
-        app.resize()
-        // Pixel físico mudou de tamanho: reposiciona o world e realinha escada,
-        // paredes, portas e alças — as camadas cujo portão lê a resolução
-        // (grade e moldura já redesenham no 'resize' acima).
-        positionWorld()
-        redrawShapes()
-        if (hasDrawnFurniture()) redrawProps()
-        // Text com resolução fixa não segue o runner resolutionChange do Pixi.
-        textResolutionTask.flush()
-      })
-      const unsubscribeShapes = subscribeToShapesRedraw(redrawShapes)
-      // BARRANCO: refaz só quando a entrada muda (barranco, piso, grade, risco escolhido), comparada por referência.
-      const atualizarBarranco = () => desenhoDoBarranco.atualizar(gestoDoBarranco.entrada())
-      atualizarBarranco()
-      const unsubscribeBarranco = useMapStore.subscribe(atualizarBarranco)
-      // ABISMO: o mesmo molde; o escolhido mora na loja da ferramenta.
-      const atualizarAbismo = () => desenhoDoAbismo.atualizar(gestoDoAbismo.entrada())
-      atualizarAbismo()
-      const unsubscribeAbismo = useMapStore.subscribe(atualizarAbismo)
-      const unsubscribeEscolhaDoAbismo = useFerramentaDoAbismo.subscribe(atualizarAbismo)
-      // O par de um pino de viagem mora numa cena de FUNDO: ligar, desligar ou
-      // apagar o par muda o cache da aventura sem tocar em `map.pins` daqui, e
-      // o pino daqui precisa acender ou apagar mesmo assim.
-      const unsubscribeTravelLinks = useAdventureStore.subscribe((state, previous) => {
-        if (state.cache !== previous.cache || state.adventure !== previous.adventure || state.activeSceneId !== previous.activeSceneId) {
-          redrawPins()
-        }
-      })
-      // DESAFIOS: abrir ou fechar a ficha de um desafio (ou a página Jogos) acende ou apaga o selo dele.
-      // O selo aberto também ganha (ou perde) os chips de canto do tamanho.
-      const unsubscribeSeloAberto = useDesafiosStore.subscribe((state, previous) => {
-        if (state.aberto !== previous.aberto) {
-          redrawPins()
-          redrawEditHandles()
-        }
-      })
-      const unsubscribePaginaDoSelo = useLivroDoMestreStore.subscribe((state, previous) => {
-        if (state.pagina !== previous.pagina) {
-          redrawPins()
-          redrawEditHandles()
-        }
-      })
-      // DOCUMENTOS: o papel no chão segue o tipo do documento na biblioteca (fora do mapa), e o aberto na página acende.
-      const unsubscribeBibliotecaDosDocumentos = useDocumentosStore.subscribe((state, previous) => {
-        if (state.documentos !== previous.documentos) redrawPins()
-      })
-      // MINIATURA NO PINO: ligar e desligar o "Ver como jogador" troca a imagem pelo "!" e de volta.
-      const unsubscribeMiniaturasComoJogador = useTintaNoEditor.subscribe((state, previous) => {
-        if (state.comoJogador !== previous.comoJogador) redrawPins()
-      })
-      const unsubscribeDocumentoAberto = useDocumentosDoMestreStore.subscribe((state, previous) => {
-        if (state.aberto !== previous.aberto) redrawPins()
-        if (state.papelSelecionado !== previous.papelSelecionado) redrawEditHandles()
-      })
-      // O papel escolhido sai da escolha quando outra coisa entra nela (o conjunto,
-      // o pino, a zona), quando a ferramenta ou o piso trocam: senão o Delete de
-      // depois tiraria do mapa um papel que o mestre já não via escolhido.
-      const unsubscribePapelEscolhido = useMapStore.subscribe((state, previous) => {
-        if (useDocumentosDoMestreStore.getState().papelSelecionado === null) return
-        const outraEscolha =
-          (state.selection !== previous.selection && state.selection.length > 0) ||
-          (state.selectedPinId !== previous.selectedPinId && state.selectedPinId !== null) ||
-          (state.selectedConcealZoneId !== previous.selectedConcealZoneId && state.selectedConcealZoneId !== null)
-        if (outraEscolha || state.activeTool !== previous.activeTool || state.pisoAtivo !== previous.pisoAtivo) {
-          useDocumentosDoMestreStore.getState().selecionarPapel(null)
-        }
-      })
-      // FILTRO "QUEM MANDA AQUI": ligar ou desligar pinta a camada de facções
-      // pelo mesmo portão do redesenho parcial (só ela repinta).
-      // Os botões dos telhados repintam as salas (marca do teto) e os telhados.
-      const unsubscribeTelhados = useTelhadosNoEditor.subscribe(() => {
-        if (!destroyed) paintRegions()
-      })
-      // MOSTRAR PAREDES TORTAS (17/11/2026): o laranja por cima das paredes de
-      // 1° a 5° fora da reta, do piso em edição. Refaz ao ligar e desligar, e,
-      // ligado, quando as paredes, as salas (a redonda não conta) ou o piso
-      // mudam — a parede consertada perde o laranja na hora. Desligado não faz
-      // conta nenhuma. A largura é em px de tela: o zoom passa por
-      // `redrawScaleDependentLayers`, logo abaixo.
-      //
-      // As MESMAS paredes tortas na mesma escala não redesenham: puxar a ponta
-      // de uma parede reta troca `map.walls` a cada pointermove, mas as tortas
-      // continuam sendo os mesmos objetos. Medido no arrasto de ponta com 150
-      // salas e 200 paredes tortas marcadas (17/11/2026, headless): redesenhar
-      // sempre custava +18 ms na maior tarefa e +16 ms no quadro p95.
-      let paredesTortasDesenhadas: readonly { x1: number; y1: number; x2: number; y2: number }[] = []
-      let escalaDasParedesTortas = 0
-      const redrawParedesTortas = (): void => {
-        if (destroyed) return
-        if (!useParedesTortas.getState().mostrar) {
-          if (paredesTortasDesenhadas.length > 0) paredesTortasGraphics.clear()
-          paredesTortasDesenhadas = []
-          return
-        }
-        const { map, pisoAtivo } = useMapStore.getState()
-        const tortas = paredesTortasDoPiso(map, pisoAtivo)
-        const asMesmas = camera.scale === escalaDasParedesTortas && tortas.length === paredesTortasDesenhadas.length && tortas.every((parede, i) => parede === paredesTortasDesenhadas[i])
-        if (asMesmas) return
-        drawParedesTortas(paredesTortasGraphics, tortas, camera.scale)
-        paredesTortasDesenhadas = tortas
-        escalaDasParedesTortas = camera.scale
-      }
-      const unsubscribeParedesTortas = useParedesTortas.subscribe(redrawParedesTortas)
-      const unsubscribeParedesTortasDoMapa = useMapStore.subscribe((state, previous) => {
-        if (!useParedesTortas.getState().mostrar) return
-        if (state.map.walls !== previous.map.walls || state.map.regions !== previous.map.regions || state.pisoAtivo !== previous.pisoAtivo) redrawParedesTortas()
-      })
-      const unsubscribeTerritorio = useTerritorioStore.subscribe((state, previous) => {
-        if (state.filtroLigado !== previous.filtroLigado) redrawShapes()
-      })
-      // MACRO POR PONTO: abrir outro ponto no painel move o anel de destaque da rota.
-      const unsubscribePontoAberto = usePatrulhaAndandoStore.subscribe((state, previous) => {
-        if (state.pontoAberto !== previous.pontoAberto) redrawShapeLayers(['patrolRoutes'])
-      })
-      const unsubscribeTokens = subscribeToTokensRedraw(redrawTokens)
-      // A store só troca de referência quando o conjunto de fichas fora da mesa muda.
-      const unsubscribeAwayTokens = useAwayTokensStore.subscribe((state, previous) => {
-        if (state.tokenIds !== previous.tokenIds) redrawTokens()
-      })
-      // CAMPO DE BATALHA: a vez, o golpe lançado, a reação e o contra-ataque mudam as marcas das fichas.
-      const unsubscribeCampo = useBatalhaStore.subscribe((state, previous) => {
-        if (state.cenas !== previous.cenas) redrawTokens()
-      })
-      // MAPA DE CONTINENTE: trocar o "Tipo de mapa" da cena ou a posse da sala troca disco por pino.
-      const unsubscribeContinente = useMapStore.subscribe(
-        (state) => state.map.continente === true || state.map.worldMap === true,
-        () => redrawTokens(),
-      )
-      const unsubscribeDonos = useDonosDasFichasStore.subscribe((state, previous) => {
-        if (state.posse !== previous.posse) redrawTokens()
-      })
-      // OLHOS DO GUARDA: porta que abre ou parede que muda troca o que o guarda vê, e a
-      // marca (?, !) em cima dele acompanha. Mapa sem guarda não repinta ficha nenhuma.
-      const unsubscribeOlharDoGuarda = useMapStore.subscribe((state, previous) => {
-        if (state.map.walls === previous.map.walls && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
-        if (haGuardaNoMapa(state.map)) redrawTokens()
-      })
-      // BARRA DE VIDA: a ficha mudou (o dano digitado pelo mestre ou pela sala, a
-      // transformação ligada) ou o sistema trocou — a barra repinta na hora. O
-      // renderer só repinta o token cuja vida mudou de valor.
-      const unsubscribeVidaDasFichas = useAdventureStore.subscribe((state, previous) => {
-        if (personagensAtivos(state) !== personagensAtivos(previous) || sistemaAtivo(state) !== sistemaAtivo(previous)) redrawTokens()
-      })
-      const unsubscribeSistemas = useRpgStore.subscribe((state, previous) => {
-        if (state.biblioteca !== previous.biblioteca) redrawTokens()
-      })
-      // CONDIÇÕES NA FICHA (E4b): a condição criada mudou de cor ou de símbolo — a pastilha das fichas repinta.
-      const unsubscribeCondicoesCriadas = useCondicoesPropriasStore.subscribe((state, previous) => {
-        if (state.catalogo !== previous.catalogo) redrawTokens()
-      })
-      const unsubscribeProps = subscribeToPropsRedraw(redrawProps)
-      const unsubscribeBackground = subscribeToBackgroundRedraw(() => {
-        void redrawBackground()
-      })
-      // `subscribeToGridRedraw` (stores/gridSubscription.ts, fora do escopo
-      // deste integrador) assina [camera, showGrid, grid, gridShape] — não
-      // `gridOffset` (campo novo, F3). Assinatura extra só pra isso, mesmo
-      // padrão de unsubscribeHiddenLayersForTokensAndProps logo abaixo:
-      // sem ela, mudar SÓ o deslocamento (sem mudar cellSize junto) em
-      // GridAlignControls não redesenharia a grade real.
-      const unsubscribeGridOffset = useMapStore.subscribe(
-        (state) => state.map.gridOffset,
-        () => redrawGrid(),
-      )
-      // Só a escala importa para o piso de 1 px das paredes e para o contorno
-      // de seleção (px de tela): pan não muda a largura na tela, então não
-      // redesenha a cada movimento de arrasto. Um por quadro: uma rolada de
-      // roda entrega vários eventos dentro do mesmo quadro. A escala vem da
-      // store na hora de desenhar, não do argumento do listener, pra valer
-      // sempre a última (ver `umaVezPorQuadro`).
-      //
-      // O zoom passa pelo MESMO portão de `redrawShapes`: repinta só as
-      // camadas cuja pintura lê a escala — paredes e portas, escadas, o
-      // marcador das luzes (o halo fica), e, com algo selecionado, o contorno
-      // da sala ou do desenho selecionado e as alças. Chão, salas não
-      // selecionadas, nomes, zonas, pinos e rótulos ficam parados.
-      //
-      // Durante o giro da roda nem esse portão roda: o `world` só escala e a
-      // geometria é refeita uma vez quando a roda para (zoomDaRoda.ts). Os
-      // nomes seguem por quadro: só mudam a escala do próprio texto.
-      const redrawScaleDependentLayers = () => {
-        redrawShapes()
-        // Móvel desenhado tem fio em px de tela, como a parede. Objeto de
-        // imagem não muda com o zoom: mapa sem móvel não redesenha nada aqui.
-        if (hasDrawnFurniture()) redrawProps()
-        // O anel de hover também é de px de tela. Sem alvo, só limpa o que já
-        // estava vazio. `redrawHover` mora junto do estado de hover, mais
-        // abaixo: esta função só roda depois da montagem (roda parada ou
-        // quadro seguinte), nunca durante ela.
-        redrawHover()
-        // Anel e ligação do fantasma da ficha de teste: traço e ponto em px de tela.
-        redrawFantasma()
-        // Faixa e anel das paredes tortas: px de tela. Desligado, só limpa o que já estava vazio.
-        redrawParedesTortas()
-      }
-      const zoomDaRoda = createZoomDaRoda({
-        redesenhar: () => {
-          if (!destroyed) redrawScaleDependentLayers()
-        },
-        redesenharNoQuadro: umaVezPorQuadro(redrawScaleDependentLayers),
-      })
-      // "Ir até lá" deslizando (ver o pedido de câmera, lá em cima): o zoom do
-      // deslize passa pelo zoom adiado, e a geometria é refeita uma vez no fim.
-      const glideDaCamera = createGlideDaCamera({
-        lerCamera: () => camera,
-        aplicar: (next) => applyCamera(next, 'pedido'),
-        redesenhar: () => {
-          if (!destroyed) redrawScaleDependentLayers()
-        },
-        zoom: zoomDaRoda,
-        ticker: desenho.relogio,
-      })
-      // D7 da batalha (`cameraDaBatalha.ts`): a ficha da vez fora da tela ou na borda vem para a vista, sem zoom.
-      // Seguindo um jogador, o mestre não é puxado.
-      const soltarCameraDaBatalha = registrarCameraDaBatalha({
-        pontoDaFicha: (tokenId) => {
-          const ficha = tokensRenderer.involucroDe?.(tokenId) ?? null
-          return ficha === null || ficha.destroyed ? null : ficha.getGlobalPosition()
-        },
-        camera: () => camera,
-        tela: () => ({ width: app.screen.width, height: app.screen.height }),
-        // T4: à vista = sem painel, faixa da ordem ou menu da vez por cima da ficha.
-        elemento: () => app.canvas,
-        irPara: (alvo) => {
-          if (useFollowStore.getState().playerId !== null) return
-          if (prefersReducedMotion()) applyCamera(alvo, 'pedido')
-          else glideDaCamera.deslizar(alvo)
-        },
-        destino: () => glideDaCamera.destino(),
-      })
-      const syncLabelsToScale = umaVezPorQuadro(() => {
-        const { scale } = useMapStore.getState().camera
-        // Nomes de sala/token: tamanho mínimo na tela e somem abaixo de 30% (screenLabel.ts).
-        roomNamesRenderer.setCameraScale(scale)
-        tokensRenderer.setCameraScale(scale)
-        // Pílula dos lugares: tamanho fixo na tela, e a colisão refeita em px de tela.
-        nomesDosLugares.setCameraScale(scale)
-        // A etiqueta "Teste" do fantasma escala como os nomes das fichas.
-        fantasmaRenderer.setCameraScale(scale)
-        // De perto, o corpo da nuvem esmaece (a sombra não): só opacidade.
-        nuvens.setTela(scale, app.screen.width)
-      })
-      const unsubscribeCameraScaleForWalls = useMapStore.subscribe(
-        (state) => state.camera.scale,
-        () => {
-          syncLabelsToScale()
-          zoomDaRoda.escalaMudou()
-        },
-      )
-      // tokensSubscription.ts/propsSubscription.ts (fora do escopo deste
-      // integrador) só assinam [map.tokens/map.props, selection] — nenhum dos
-      // dois vê `map.hiddenLayers` mudar, então ocultar a camada 'tokens' ou
-      // 'objetos'/'decoracao' pelo LayersPanel não redesenharia essas camadas
-      // sozinho. Assinatura extra, só pra isso, sem duplicar a lógica de redraw.
-      // TERRENO (fatia 6): o olho do mestre da camada esconde texturas, relevo,
-      // carimbos e nuvens (presos em Terreno, sem camada por item). Por
-      // `renderable`, não `visible`: o `visible` dessas camadas é da montagem em
-      // fatias da troca de cena, e os dois não podem brigar.
-      const aplicarOlhoDoTerreno = () => {
-        const mostra = contextoDeCamadas(sceneState().map).mestreVe('terreno')
-        for (const no of [texturas.camada, relevoContainer, carimbos.camada, nuvensContainer]) no.renderable = mostra
-      }
-      aplicarOlhoDoTerreno()
-      const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(
-        (state) => state.map.hiddenLayers,
-        () => {
-          redrawTokens()
-          redrawProps()
-          aplicarOlhoDoTerreno()
-        },
-      )
-      // VISTA DOS MÓVEIS (Meio-Termo): trocar a vista da cena não toca em `map.props`; os móveis repintam com ela.
-      const unsubscribeVistaDosMoveis = useMapStore.subscribe((state) => state.map.vistaDosMoveis, () => redrawProps())
-      // ESTILO DO MAPA (Atual, Simples, Desenhado): trocar no seletor, desfazer, ou
-      // abrir outra cena repinta tudo; as camadas passam pelo portão do estilo
-      // (`ShapesSnapshot.estilo`) e o barranco compara o estilo dele.
-      const unsubscribeEstiloDoMapa = useMapStore.subscribe(
-        (state) => estiloDoMapa(state.map),
-        (estilo) => {
-          if (!definirEstiloDaCena(estilo)) return
-          redrawScene()
-          atualizarBarranco()
-        },
-      )
-      // CAMADAS: mover uma camada na lista ou mudar a opacidade dela não toca nas
-      // listas do mapa, então nenhuma assinatura acima acorda. A pilha remonta
-      // (troca os containers de lugar, ajusta o alpha) sem repintar. Só quando um
-      // par ganha ou perde nó (faixa dividida que se separa, camada livre que
-      // some) repintam as camadas que dividem itens por nó, pelos portões delas.
-      const unsubscribeCamadas = useMapStore.subscribe((state, previous) => {
-        if (state.map.modeloCamadas === previous.map.modeloCamadas && state.map.opacidadeDasCamadas === previous.map.opacidadeDasCamadas) return
-        const pilhaMudou = atualizarPilha()
-        if (pilhaMudou.formas) redrawShapes()
-        if (pilhaMudou.moveis) redrawProps()
-      })
-      // PISOS NA MESMA CENA: outro piso em edição é outra planta inteira na tela.
-      const unsubscribePisoAtivo = useMapStore.subscribe((state) => state.pisoAtivo, () => redrawScene())
-      // TERRENO ALTO: a "Altura" do piso em edição (painel do piso, ou o Ctrl+Z dela) só muda a planta borrada de baixo.
-      const unsubscribeAlturaDoPiso = useMapStore.subscribe((state) => alturaDoPiso(state.map, state.pisoAtivo), () => redrawPisoDeBaixo())
-      // TERRENO ALTO: a ficha do térreo que anda (jogador, host) entra na planta de baixo com folga: no máximo uma
-      // vez a cada FOLGA_DA_PLANTA_MS, com o lugar mais novo, e só a textura das fichas (pixi/pisoDeBaixoNoEditor.ts).
+      // TERRENO ALTO: o relógio da folga da planta das fichas (`unsubscribeFichasDaPlanta`); a limpeza o cancela.
       let plantaDasFichasTimer: ReturnType<typeof setTimeout> | null = null
-      const unsubscribeFichasDaPlanta = useMapStore.subscribe(
-        (state) => state.map.tokens,
-        () => {
-          if (plantaDasFichasTimer !== null || useMapStore.getState().pisoAtivo < 1) return
-          plantaDasFichasTimer = setTimeout(() => {
-            plantaDasFichasTimer = null
-            redrawPisoDeBaixo()
-          }, FOLGA_DA_PLANTA_MS)
-        },
-      )
-      // ENDIREITAR (pedido 5, fatia 4): a store não avisa que endireitou, então
-      // cada mudança dela é comparada com a anterior (`tracosDoEndireitar`; o
-      // caminho comum é comparação de referência). O `data-` conta os traços na
-      // tela para o e2e ver um fantasma que vive 150 ms.
-      el.dataset.straightenGhost = '0'
-      const straightenGhost = criarFantasmaDoEndireitar({
-        graphics: straightenGhostGraphics,
-        ticker: desenho.relogio,
-        movimentoReduzido: prefersReducedMotion,
-        escalaDaCamera: () => camera.scale,
-        resolucao: () => app.renderer.resolution,
-        aoMudar: (tracos) => {
-          el.dataset.straightenGhost = String(tracos)
-        },
-      })
-      const unsubscribeStraightenGhost = useMapStore.subscribe((state, previous) => {
-        const tracos = tracosDoEndireitar(previous, state)
-        if (tracos !== null) straightenGhost.mostrar(tracos)
-      })
-
+      const contextoDasReacoesDoMapa: ContextoDasReacoesDoMapa = {
+        umaVezPorQuadro,
+        redrawGrid,
+        redrawMapBounds,
+        app,
+        get destroyed() { return destroyed },
+        texturas,
+        get camera() { return camera },
+        fogos,
+        judgeDoMapa,
+        pisosNaVista,
+        el,
+        positionWorld,
+        redrawShapes,
+        hasDrawnFurniture,
+        redrawProps,
+        textResolutionTask,
+        desenhoDoBarranco,
+        gestoDoBarranco,
+        desenhoDoAbismo,
+        gestoDoAbismo,
+        redrawPins,
+        redrawEditHandles,
+        paintRegions,
+        paredesTortasGraphics,
+        redrawShapeLayers,
+        redrawTokens,
+        redrawBackground,
+        get redrawHover() { return redrawHover },
+        redrawFantasma,
+        applyCamera,
+        desenho,
+        tokensRenderer,
+        roomNamesRenderer,
+        nomesDosLugares,
+        fantasmaRenderer,
+        nuvens,
+        sceneState,
+        relevoContainer,
+        carimbos,
+        nuvensContainer,
+        redrawScene,
+        atualizarPilha,
+        redrawPisoDeBaixo,
+        get plantaDasFichasTimer() { return plantaDasFichasTimer }, set plantaDasFichasTimer(valor) { plantaDasFichasTimer = valor },
+        straightenGhostGraphics,
+      }
+      const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
       let mode: ModoDoGesto = 'idle'
       // SINAL DE GESTO EM CURSO (análise de 18/11/2026): com o botão apertado num
       // arrasto, a store barra Ctrl+Z, Ctrl+Y, Delete, Ctrl+D e as setas — o
@@ -4273,201 +1495,14 @@ function PixiCanvasDoContexto({
        * termina com `SAIDA`, não com `RótuloSAIDA`.
        */
       let textEditingReplacesAll = false
-
-      const endTextEditing = () => {
-        textEditingId = null
-        textEditingReplacesAll = false
+      const contextoDoApoioDoGesto: ContextoDoApoioDoGesto = {
+        get textEditingId() { return textEditingId }, set textEditingId(valor) { textEditingId = valor },
+        get textEditingReplacesAll() { return textEditingReplacesAll }, set textEditingReplacesAll(valor) { textEditingReplacesAll = valor },
+        get camera() { return camera },
+        get bodyGuideDrag() { return bodyGuideDrag }, set bodyGuideDrag(valor) { bodyGuideDrag = valor },
+        get pendingAltClone() { return pendingAltClone }, set pendingAltClone(valor) { pendingAltClone = valor },
       }
-
-      /**
-       * Enquanto o rótulo recém-criado edita, letra é letra e não atalho.
-       * Devolve `true` quando consumiu a tecla — aí `onKeyDown` para ali e
-       * `resolveShortcut` nem chega a ser consultado. Devolve `false` quando
-       * a tecla não é digitação (ou quando não há mais edição de pé), e a
-       * tecla segue o caminho normal de atalho.
-       */
-      const handleTextEditingKey = (event: KeyboardEvent): boolean => {
-        const id = textEditingId
-        if (id === null) return false
-
-        // O rótulo pode ter sumido debaixo da edição — um Ctrl+Z no meio da
-        // digitação desfaz a própria criação. Escrever num id morto seria
-        // silêncio puro: a edição morre junto e a tecla volta a valer.
-        const label = useMapStore.getState().map.drawings.find((d) => d.id === id)
-        if (label === undefined || label.kind !== 'text') {
-          endTextEditing()
-          return false
-        }
-
-        // A edição vale só enquanto o rótulo continua sendo O selecionado. Se
-        // a seleção mudou por outro caminho (Ctrl+A, painel de camadas), quem
-        // digita não está mais escrevendo nele e a tecla volta a ser atalho.
-        const { selection } = useMapStore.getState()
-        const primeiro = selection.length === 1 ? selection[0] : undefined
-        if (primeiro === undefined || primeiro.kind !== 'drawing' || primeiro.id !== id) {
-          endTextEditing()
-          return false
-        }
-
-        // Ctrl/Cmd seguem globais: Ctrl+Z, Ctrl+S e Ctrl+O valem digitando,
-        // como valem dentro de qualquer campo de texto do painel.
-        if (event.ctrlKey || event.metaKey) return false
-
-        const escrever = (texto: string) => {
-          useMapStore.getState().updateTextLabel(id, { text: texto })
-          textEditingReplacesAll = false
-        }
-
-        // Enter e Escape FECHAM a edição — daí em diante a letra é atalho de
-        // novo. São consumidos: o Enter reacionaria o botão da barra que ainda
-        // tem o foco, e o Escape largaria a seleção no mesmo gesto em que
-        // fecha a edição (dois efeitos numa tecla só).
-        if (event.key === 'Enter' || event.key === 'Escape') {
-          event.preventDefault()
-          endTextEditing()
-          return true
-        }
-
-        // Backspace e Delete NÃO podem cair no `deleteSelected`: o selecionado
-        // é justamente o rótulo que está sendo escrito, e apagá-lo inteiro no
-        // meio da digitação é o pior desfecho possível. Backspace tira a
-        // última letra; Delete não tem para onde apagar (não há cursor de
-        // texto no mapa) e fica sem efeito, de propósito.
-        if (event.key === 'Backspace') {
-          event.preventDefault()
-          escrever(textEditingReplacesAll ? '' : label.text.slice(0, -1))
-          return true
-        }
-        if (event.key === 'Delete') {
-          event.preventDefault()
-          return true
-        }
-
-        // Só tecla que PRODUZ caractere entra no rótulo. `key.length === 1`
-        // cobre letra, dígito, pontuação e o espaço (que fora daqui armaria o
-        // pan); deixa de fora `ArrowLeft`, `Tab`, `F5` e companhia, que seguem
-        // para quem já as tratava.
-        if (event.key.length !== 1) return false
-        event.preventDefault()
-        escrever(textEditingReplacesAll ? event.key : label.text + event.key)
-        return true
-      }
-
-      const toWorldPoint = (globalX: number, globalY: number) => ({
-        x: (globalX - camera.x) / camera.scale,
-        y: (globalY - camera.y) / camera.scale,
-      })
-
-      /** Com o pincel de blocos o botão direito APAGA (decisão de 15/09/2026):
-       *  ali ele não abre menu de porta nem é engolido por ele. */
-      const direitoApagaBlocos = (): boolean => {
-        const { activeTool, floorShapeKind } = useMapStore.getState()
-        return activeTool === 'floor' && floorShapeKind === 'blocos'
-      }
-
-      /**
-       * `target` escolhe QUAL toggle de `snapTargets` consultar (Token gruda no
-       * centro da célula; Parede/Objeto — e todo o resto sem toggle próprio,
-       * ver CONTRATO do A4 — grudam no vértice/aresta, via snapPointForTarget).
-       * `altKey` INVERTE o resultado desse toggle só neste gesto: Alt segurado
-       * desliga o snap se estava ligado, e liga se estava desligado — mesmo
-       * padrão de "modificador temporário" que Ctrl já usa pra travar ângulo
-       * (constrainToAngleStep). Os dois parâmetros são OBRIGATÓRIOS de
-       * propósito (PLANO-FASES.md §5, risco nº 4): assinatura opcional
-       * deixaria um call site esquecido compilar limpo e silenciosamente sem
-       * snap por alvo nem Alt — obrigatório faz o `tsc --noEmit` listar todo
-       * call site que ainda não foi atualizado.
-       *
-       * `tokenCells` é o lado da ficha em quadrados, e é o ÚNICO parâmetro com
-       * default aqui: `1` é exatamente o que todo call site fazia antes de
-       * existir escolha de tamanho, então quem não passa nada continua com o
-       * comportamento de sempre. Só a ficha de lado PAR muda de regra — ela
-       * assenta na linha da grade, não no centro da célula (`seatTokenCenter`,
-       * lib/tokenSize.ts), senão um disco de 2 quadrados fica meio fora dos
-       * quatro quadrados que deveria cobrir.
-       */
-      /** O encaixe de `target` neste gesto: a chave do painel, invertida pelo Alt. */
-      const snapLigado = (target: SnapTargetKind, altKey: boolean): boolean => {
-        const { snapTargets } = useMapStore.getState()
-        return altKey ? !snapTargets[target] : snapTargets[target]
-      }
-
-      const applySnap = (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells = 1): Point => {
-        const { map } = useMapStore.getState()
-        if (!snapLigado(target, altKey)) return point
-        const snapped = snapPointForTarget(target, map.gridShape, point.x, point.y, gridSize)
-        // Só na grade quadrada: hex e triângulo têm centro de célula próprio
-        // (`snapToHexGrid`/`triGrid.ts`), e "linha da grade" ali não é a
-        // mesma coisa.
-        if (map.gridShape !== 'square') return snapped
-        return seatTokenCenter(point, snapped, gridSize, tokenCells)
-      }
-
-      /**
-       * Onda 3, item 13 (Alt+arrastar duplica) — clona `input` com offset
-       * ZERO (a cópia nasce exatamente sobre o original), insere no mapa via
-       * `insertClonedEntityLive` (SEM histórico — quem fecha o Ctrl+Z é o
-       * `commitDragHistory` do pointerup do gesto de arrasto já em
-       * andamento, com o snapshot de ANTES desta clonagem) e devolve o id da
-       * cópia, pra o chamador arrastar ELA em vez do original.
-       *
-       * Nota sobre conflito com Alt="inverter snap" (já usado por
-       * `applySnap` em todo drag de corpo): os dois significados NÃO se
-       * atropelam porque são lidos em momentos diferentes do mesmo gesto —
-       * o Alt do POINTERDOWN decide se o arrasto que está para começar
-       * duplica ou não (`startPieceDrag`), e esta função roda UMA VEZ, quando o
-       * gesto passa da folga de clique; o `event.altKey` que os
-       * pointermoves seguintes passam pra `applySnap` continua sendo lido a
-       * cada frame, do jeito que já era antes desta fase, sem saber (nem
-       * precisar saber) que o gesto começou como uma duplicação. Segurar Alt
-       * durante o arrasto inteiro (comum neste tipo de gesto) então tem os
-       * dois efeitos ao mesmo tempo — dispara a cópia no início E inverte o
-       * snap durante o arrasto — mas nenhum dos dois cancela o outro.
-       */
-      const cloneForAltDrag = (input: CloneableEntity): string => {
-        const cloned = cloneEntity(input, { dx: 0, dy: 0 })
-        // Sala: as paredes vinculadas vão junto (senão a cópia sai só com o chão).
-        // Token de NPC: a cópia ganha ficha própria (cada um com a própria vida), sem passo, no Ctrl+Z do gesto.
-        comFichaPropriaNasCopias(() => useMapStore.getState().insertClonedEntityLive(cloned, input.kind === 'region' ? input.entity.id : undefined))
-        return cloned.entity.id
-      }
-
-      /**
-       * Começa o arrasto da peça clicada. `drag(id)` liga o gesto a ela: o id
-       * que o pointermove move e as guias dela. Sem Alt, já com a peça
-       * clicada. Com Alt, a peça só ARMA a cópia (`PendingAltClone`), e `drag`
-       * roda com o id da cópia quando o gesto passar da folga de clique — até
-       * lá não há guia nem passo. `clone` é `null` quando a peça não existe no
-       * mapa: aí nem o Alt duplica.
-       */
-      const startPieceDrag = (
-        event: { altKey: boolean; global: Point },
-        id: string,
-        clone: CloneableEntity | null,
-        drag: (draggedId: string) => void,
-      ): void => {
-        if (event.altKey && clone !== null) {
-          bodyGuideDrag = null
-          pendingAltClone = { source: clone, pressScreen: { x: event.global.x, y: event.global.y }, drag }
-          return
-        }
-        drag(id)
-      }
-
-      /**
-       * O passo de um arrasto com a cópia do Alt ainda armada: dentro da folga
-       * de clique ainda é Alt+CLIQUE e o passo não anda (`false`); além dela, a
-       * cópia nasce exatamente sobre a original e o gesto segue com ela
-       * (`true`). Sem cópia armada, o passo segue sempre.
-       */
-      const startAltCloneOnceDragging = (screen: Point): boolean => {
-        const pending = pendingAltClone
-        if (pending === null) return true
-        if (Math.hypot(screen.x - pending.pressScreen.x, screen.y - pending.pressScreen.y) < ALT_CLONE_DRAG_SCREEN_PX) return false
-        pendingAltClone = null
-        pending.drag(cloneForAltDrag(pending.source))
-        return true
-      }
+      const { endTextEditing, handleTextEditingKey, toWorldPoint, direitoApagaBlocos, snapLigado, applySnap, startPieceDrag, startAltCloneOnceDragging } = criarApoioDoGesto(contextoDoApoioDoGesto)
       const contextoDasGuias: ContextoDasGuias = {
         app,
         angleIndicatorContainer,
@@ -4737,187 +1772,48 @@ function PixiCanvasDoContexto({
        * ponto? Mesma pergunta que o sistema operacional faz — pausa curta E
        * mesmo lugar —, só que com a régua do Windows em vez da do Chromium.
        */
-      const eSegundoToqueNoMesmoPonto = (x: number, y: number): boolean => {
-        const anterior = ultimoToqueDoTracado
-        if (anterior === null) return false
-        if (performance.now() - anterior.soltoEmMs > FECHAMENTO_DOIS_TOQUES_JANELA_MS) return false
-        return Math.hypot(x - anterior.x, y - anterior.y) <= FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX
+      const contextoDoCursorERascunho: ContextoDoCursorERascunho = {
+        get ultimoToqueDoTracado() { return ultimoToqueDoTracado },
+        get laserPointer() { return laserPointer },
+        applySnap,
+        get draftGraphics() { return draftGraphics },
+        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        drawRegionDraftPreview,
+        esconderPontaPuxada,
+        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
+        get pathDraftPoints() { return pathDraftPoints }, set pathDraftPoints(valor) { pathDraftPoints = valor },
+        drawPathPreview,
+        forgetLastPathPoint,
+        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
+        drawCorridorDraft,
+        get gestoDaAgua() { return gestoDaAgua },
+        get gestoDoMuroDeFogo() { return gestoDoMuroDeFogo },
+        contaGotasArmado,
+        get mode() { return mode },
+        get spaceHeld() { return spaceHeld },
+        el,
+        get hoverKind() { return hoverKind },
+        get hoverCorner() { return hoverCorner },
+        get hoverGraphics() { return hoverGraphics },
+        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
+        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        papelEscolhidoNoPiso,
+        get camera() { return camera },
+        seloEscolhidoNoPiso,
+        papelAt,
+        seloAt,
+        pinosNoToque,
+        clearDrafts,
+        endTextEditing,
+        redrawShapes,
+        finishCorridor,
+        hasPointDraft,
       }
-
-      /**
-       * Ctrl+Z/Backspace com rascunho aberto: tira o último ponto e redesenha a
-       * prévia até o cursor. Sem ponto sobrando o rascunho some. Nunca mexe no
-       * histórico do mapa — o ponto ainda não é mapa.
-       */
-      const undoDraftPoint = () => {
-        const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-        const cursor = laserPointer ? applySnap(laserPointer, map.grid, 'wall', false) : null
-        draftGraphics.clear()
-        if (regionDraftPoints.length > 0) {
-          regionDraftPoints = regionDraftPoints.slice(0, -1)
-          if (regionDraftPoints.length > 0) drawRegionDraftPreview(cursor)
-          // O rótulo media do canto que saiu; o próximo passo do mouse o refaz do canto de agora.
-          esconderPontaPuxada()
-        }
-        if (polygonDraftPoints.length > 0) {
-          polygonDraftPoints = polygonDraftPoints.slice(0, -1)
-          if (polygonDraftPoints.length > 0) drawPolygonDraft(draftGraphics, polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
-        }
-        if (pathDraftPoints.length > 0) {
-          pathDraftPoints = pathDraftPoints.slice(0, -1)
-          if (pathDraftPoints.length > 0) drawPathPreview(cursor)
-          forgetLastPathPoint()
-        }
-        if (corridorDraftPoints.length > 0) {
-          corridorDraftPoints = corridorDraftPoints.slice(0, -1)
-          if (corridorDraftPoints.length > 0) drawCorridorDraft(cursor)
-        }
-        gestoDaAgua.tirarUltimoCanto()
-        gestoDoMuroDeFogo.tirarUltimoPonto()
-      }
-
-      // Onda 1, item 1 (Frente A, "cursor vivo") — `updateCursor` não recebe
-      // mais `tool`: sempre lê `activeTool` fresco de `useMapStore.getState()`,
-      // e delega toda a tabela de decisão pra `resolveCursor` (pixi/
-      // cursorPolicy.ts, módulo puro com teste próprio), que cobre os 33
-      // `mode` e os 21 `DrawingTool` — antes só conhecia 2 estados
-      // ('crosshair' pra Borracha, 'default' pro resto).
-      const updateCursor = () => {
-        // B2 — laser ou ruído armado fora de pan: mira, qualquer que seja a ferramenta.
-        // Conta-gotas armado: a mesma mira — o próximo clique é da pipeta.
-        if ((isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || contaGotasArmado()) && mode === 'idle' && !spaceHeld) {
-          el.style.cursor = 'crosshair'
-          return
-        }
-        el.style.cursor = resolveCursor({
-          mode,
-          activeTool: useMapStore.getState().activeTool,
-          hoverKind,
-          corner: hoverCorner,
-          spaceHeld,
-        })
-      }
-      updateCursor()
-      const unsubscribeLaserCursor = useLaserStore.subscribe((state, previous) => {
-        if (isLaserArmed(state) === isLaserArmed(previous)) return
-        hoverGraphics.clear()
-        hoverTarget = null
-        hoverGroupPoint = null
-        updateCursor()
-      })
-      const unsubscribeNoiseCursor = useNoiseStore.subscribe((state, previous) => {
-        if (state.armed === previous.armed) return
-        hoverGraphics.clear()
-        hoverTarget = null
-        hoverGroupPoint = null
-        updateCursor()
-      })
-      // O anel de hover sai também por isto: ele é desenhado no stage e a
-      // pipeta leria a cor dele em vez da do mapa.
-      const unsubscribeContaGotasCursor = useContaGotasStore.subscribe((state, previous) => {
-        if ((state.donoId === null) === (previous.donoId === null)) return
-        hoverGraphics.clear()
-        hoverTarget = null
-        hoverGroupPoint = null
-        updateCursor()
-      })
-
-      /**
-       * Hit-test LEVE de hover em `mode === 'idle'` — só o suficiente pra
-       * `resolveCursor` escolher entre alça de resize (cursor direcional) e
-       * "algo clicável" (cursor `pointer`); não desenha anel de hover (isso é
-       * o item #15, Onda 2). Espelha a MESMA cadeia de prioridade do
-       * `pointerdown` logo abaixo (alça de resize de drawing/token/prop >
-       * vértice/raio > canto de sala > grupo de área > `findSelectableAt`
-       * genérico) — reaproveita as funções já importadas no topo do arquivo,
-       * nenhuma nova.
-       */
-      // Onda 2, item 15 (Frente B) — a cadeia de prioridade inteira foi
-      // extraída pra `lib/hoverHitTest.ts` (`resolveHoverHit`, módulo puro
-      // com teste próprio) e ganhou o campo `target` (kind+id sob o cursor,
-      // usado por `drawHover` pra desenhar o anel). Este wrapper só junta o
-      // estado da store com o `worldPoint` do gesto.
-      const resolveHoverAtIdle = (worldPoint: Point): HoverHit => {
-        const { map, activeTool: tool } = useMapStore.getState()
-        // PAPEL NO CHÃO: o chip de canto do escolhido e o corpo de qualquer papel
-        // prometem no cursor o gesto que o clique faz (redimensionar, mover).
-        const papelEscolhido = tool === 'select' ? papelEscolhidoNoPiso(map) : undefined
-        const cantoDoPapel = papelEscolhido === undefined ? null : findBoxCornerHandleAt(caixaDoPapel(papelEscolhido, map.grid), worldPoint, camera.scale)
-        if (cantoDoPapel !== null) return { kind: 'resize-corner', corner: cantoDoPapel, target: null }
-        // SELO DO DESAFIO: o chip de canto do selo aberto na página Jogos promete o redimensionar, como o do papel.
-        const seloEscolhido = tool === 'select' ? seloEscolhidoNoPiso(map) : undefined
-        if (seloEscolhido !== undefined && isOnPropRotateHandle(seloParaGirar(seloEscolhido, pinSizeScale(camera.scale), pinSizeFloor(camera.scale)), worldPoint, camera.scale)) {
-          return { kind: 'rotate', corner: null, target: null }
-        }
-        const cantoDoSelo = seloEscolhido === undefined ? null : findBoxCornerHandleAt(caixaDoSelo(seloEscolhido, pinSizeScale(camera.scale), pinSizeFloor(camera.scale)), worldPoint, camera.scale)
-        if (cantoDoSelo !== null) return { kind: 'resize-corner', corner: cantoDoSelo, target: null }
-        const noPiso = resolveHoverNoPiso(worldPoint)
-        if (noPiso.kind === 'none' && tool === 'select' && (papelAt(map, worldPoint) !== undefined || seloAt(map, worldPoint) !== null)) return { kind: 'selectable', corner: null, target: null }
-        return noPiso
-      }
-
-      const resolveHoverNoPiso = (worldPoint: Point): HoverHit => {
-        const { map, pisoAtivo, selection, activeTool: tool } = useMapStore.getState()
-        // Onda 4, item 24 — `resolveHoverHit` (fora da minha lista) só
-        // entende "um item" (alça de resize/vértice) e "grupo por campo
-        // plural" (bbox do grupo pra cursor de arrastar-tudo); os dois vêm
-        // do mesmo `selection` agora, convertidos na borda.
-        // Só o piso em edição: o item de outro piso não se vê e o clique não o pega.
-        return hoverNoPiso(
-          {
-            map,
-            selection: selectionSingle(selection),
-            areaSelection: selection.length > 1 ? selectionToAreaSelection(selection) : null,
-            activeTool: tool,
-            worldPoint,
-            cameraScale: camera.scale,
-            pinos: pinosNoToque(map),
-          },
-          pisoAtivo,
-        )
-      }
-
-      const unsubscribeActiveTool = useMapStore.subscribe((state) => state.activeTool, () => {
-        clearDrafts()
-        // Trocar de ferramenta é sair de vez do rótulo: com a Escada na mão,
-        // a próxima tecla tem de voltar a ser atalho.
-        endTextEditing()
-        updateCursor()
-        redrawShapes()
-      })
-
-      // Trocar de forma no menu do Chão com um Corredor ABERTO (achado 7 do
-      // passeio de 20/09/2026): o traço ficava pendurado e morria calado no
-      // `clearDrafts()` da próxima troca de ferramenta. Agora a troca resolve
-      // o traço na hora — vira chão se já é corredor (a mesma saída do Enter),
-      // ou some COM aviso se tinha um ponto só. A regra é pura e testada em
-      // `corridorDraftOnShapeChange`.
-      const unsubscribeFloorShape = useMapStore.subscribe((state) => state.floorShapeKind, (_forma, formaAnterior) => {
-        const decisao = corridorDraftOnShapeChange(corridorDraftPoints)
-        if (decisao === 'finalizar') {
-          finishCorridor(formaAnterior)
-          return
-        }
-        if (decisao === 'descartar') {
-          corridorDraftPoints = []
-          draftGraphics.clear()
-          useToastStore.getState().push('info', CORRIDOR_DISCARDED_TEXT)
-        }
-      })
-
-      // RASCUNHO PONTO A PONTO É DA CENA E DO PISO EM QUE NASCEU (análise de
-      // 18/11/2026): só a troca de ferramenta o limpava. Trocar de cena ou de
-      // piso com cantos já marcados e apertar Enter criava a sala (o polígono,
-      // o corredor, a água) com os cantos de antes, no lugar errado. Saiu da
-      // cena ou do piso: o traçado some, com aviso quando havia cantos.
-      const descartarRascunhoDeOutroLugar = () => {
-        const haviaTracado = hasPointDraft()
-        clearDrafts()
-        redrawShapes()
-        if (haviaTracado) useToastStore.getState().push('info', TRACADO_DE_OUTRO_LUGAR_TEXT)
-      }
-      const unsubscribeCenaDoRascunho = useMapStore.subscribe((state) => state.map.id, descartarRascunhoDeOutroLugar)
-      const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
+      const {
+        eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor,
+        unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
+        unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho,
+      } = criarCursorERascunho(contextoDoCursorERascunho)
 
       // As alças da seleção única moram em `canvas/ponteiro/alcasDaSelecao.ts` (Fase 3 da arrumação).
       // O estado do gesto que elas armam continua aqui; o contexto o expõe por get/set.

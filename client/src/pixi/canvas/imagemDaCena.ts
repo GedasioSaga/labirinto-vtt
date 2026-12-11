@@ -1,0 +1,311 @@
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { FAIXAS_EDITOR } from '../../lib/camadas/ordem'
+import { dataUrlToBytes, type ImageExportOptions, imageExportScale, mapForImageExport, type MapImageExporter } from '../../lib/mapImageExport'
+import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, planoDaMiniatura, reduzirParaMiniatura } from '../../lib/miniaturaDaCena'
+import { relevoLigado } from '../../lib/relevo'
+import { useMapStore } from '../../stores/mapStore'
+import type { MapData } from '../../types/map'
+import type { criarAguaDoMapa } from '../aguaDoMapa'
+import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
+import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
+import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
+import type { createRoomNamesRenderer } from '../drawRoomNames'
+import { type createTexturasRenderer, type EntradaDasTexturas, soltarPintura } from '../drawTexturas'
+import type { criarCamadaDaVisaoDosJogadores } from '../drawVisaoDosJogadores'
+import type { criarMapaDeLuz } from '../mapaDeLuz'
+import type { createMontadorEmFatias } from '../montagemEmFatias'
+import type { criarNeblinaDoEditor } from '../neblinaNoEditor'
+import type { criarParticulasDoMapa } from '../particulasDoMapa'
+import { type criarPilha, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
+import { paintedTextLayer } from '../shapesRedraw'
+import type { createTelhadosRenderer } from '../telhadosRenderer'
+import type { criarTerrenoDoChao } from '../terrenoDoChao'
+import type { createTokensRenderer } from '../tokensRenderer'
+import type { Camera } from '../world'
+import { EDITOR_BACKGROUND_COLOR, EMPTY_FLOOR, valorOuNada } from './apoioDoCanvas'
+import { type Application, Container, type Graphics, Rectangle, type Sprite } from 'pixi.js'
+import type { RefObject } from 'react'
+
+/**
+ * A IMAGEM DE UMA CENA do editor (`PixiCanvas.tsx`, Fase 3 da arrumação): o
+ * "Exportar imagem" (`exportImage`) e a miniatura da lista de Cenas
+ * (`gerarMiniatura`), os dois pela mesma `desenharImagemDaCena`. Saiu do
+ * `useEffect` gigante sem mudar o comportamento: `criarImagemDaCena` roda no
+ * mesmo lugar e entrega as duas funções ao App pelos refs, como antes.
+ */
+
+/** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
+export interface ContextoDaImagemDaCena {
+  readonly relevo: ReturnType<typeof createRelevoRenderer>
+  readonly entradaDoRelevo: (map: MapData) => EntradaDoRelevo
+  readonly texturas: ReturnType<typeof createTexturasRenderer>
+  readonly entradaDasTexturas: (map: MapData) => EntradaDasTexturas
+  readonly terreno: ReturnType<typeof criarTerrenoDoChao>
+  readonly destroyed: boolean
+  readonly montagemDaCena: ReturnType<typeof createMontadorEmFatias>
+  readonly syncTextResolution: () => void
+  camera: Camera
+  readonly mapBoundsGraphics: Graphics
+  readonly gridAlignOverlayGraphics: Graphics
+  readonly baseDaFaixa: (faixa: string) => Container
+  readonly telhadosContainer: Container
+  readonly pilha: ReturnType<typeof criarPilha<Container>>
+  readonly signalsLayer: Container
+  readonly laserLayer: Container
+  readonly visaoDosJogadores: ReturnType<typeof criarCamadaDaVisaoDosJogadores>
+  readonly nuvensContainer: Container
+  readonly mapaDeLuz: ReturnType<typeof criarMapaDeLuz>
+  readonly neblinaDoEditor: ReturnType<typeof criarNeblinaDoEditor>
+  readonly chaoMolhadoContainer: Container
+  readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
+  readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
+  readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
+  readonly backgroundSprite: Sprite
+  readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
+  exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
+  readonly relevoContainer: Container
+  readonly world: Container
+  readonly roomNamesRenderer: ReturnType<typeof createRoomNamesRenderer>
+  readonly tokensRenderer: ReturnType<typeof createTokensRenderer>
+  readonly nomesDosLugares: ReturnType<typeof createNomesDosLugaresRenderer>
+  readonly redrawScene: () => void
+  readonly positionWorld: () => void
+  readonly doPisoEmEdicao: (map: MapData) => MapData
+  readonly app: Application
+  readonly onImageExporterChangeRef: RefObject<((exporter: MapImageExporter | null) => void) | undefined>
+  readonly roomNamesContainer: Container
+  readonly nomesDosLugaresContainer: Container
+  readonly textLabelsContainer: Container
+  readonly aoMudarFabricanteDeMiniaturaRef: RefObject<((fabricante: FabricanteDeMiniatura | null) => void) | undefined>
+}
+
+export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
+  /** O arquivo do fundo importado da cena, ou `null` sem imagem de fundo. */
+  const arquivoDoFundo = (map: MapData): string | null => (map.background.type === 'image' && map.background.src ? map.background.src : null)
+
+  /**
+   * A IMAGEM DE UMA CENA, desenhada pelos MESMOS renderers do editor — chão,
+   * grade, paredes, fichas saem como o mestre vê: o "Exportar imagem" (a cena
+   * inteira num PNG, `exportImage`) e a miniatura da lista de Cenas (o pedaço
+   * com conteúdo, `gerarMiniatura`). Da troca da cena no palco até a volta não
+   * há `await`: a tela do mestre nunca pinta a cena da imagem (o `extract`
+   * desenha num alvo próprio e de forma síncrona, antes de devolver).
+   *
+   * Fica de fora o que é ferramenta do editor, não mapa: alças, contorno de
+   * seleção, prévia de desenho, guias, sombra fora do mapa, sinais e laser.
+   */
+  const desenharImagemDaCena = async <T,>(pedido: {
+    /** O mapa da imagem, com as opções já aplicadas e um piso só. */
+    mapa: MapData
+    /** O pedaço do mundo que sai na imagem, em px de mundo. */
+    quadro: { x: number; y: number; width: number; height: number }
+    /** px da imagem por px de mundo. */
+    scale: number
+    /** A imagem é dos jogadores (sem "Incluir objetos só do mestre"): o telhado fica, cheio (`paintTelhados`). */
+    paraJogadores: boolean
+    /** A chave do terreno pintado à parte: a exportação e a miniatura não dividem a pintura uma da outra. */
+    cenaDoTerreno: string
+    /** O que só esta imagem esconde, além das camadas de trabalho (a miniatura: os nomes, borrão numa caixa de 40 px). */
+    esconderTambem: readonly Container[]
+    /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
+    extrair: (frame: Rectangle) => T
+  }): Promise<T> => {
+    const { mapa: mapaDaImagem, quadro, scale, paraJogadores } = pedido
+    // RELEVO e TEXTURAS da imagem: os dois renderers são assíncronos (esperam
+    // a mão parar), e o que está no palco é o do mestre — com a sala secreta
+    // e a pincelada na zona oculta. Os da imagem saem do mapa DELA, gerados
+    // à parte ANTES de trocar a cena: da troca ao `extract` não há `await`.
+    // `allSettled`: um dos dois que falhe não derruba a exportação (o PNG sai sem
+    // ele, como antes), e o que deu certo ainda chega ao `finally` e é destruído.
+    const [relevoGerado, texturasPintadas, terrenoPintado] = await Promise.allSettled([
+      relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
+      mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),
+      // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
+      ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
+    ])
+    const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
+    const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
+    const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
+    // O mapa fechou durante a espera: o palco já não existe para trocar.
+    if (ctx.destroyed) {
+      for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
+        if (pintura === null) continue
+        soltarPintura(pintura)
+        pintura.destroy()
+      }
+      if (relevoDaImagem !== null) {
+        const textura = relevoDaImagem.texture
+        relevoDaImagem.destroy()
+        textura.destroy(true)
+      }
+      throw new Error('o mapa fechou antes de a imagem ficar pronta')
+    }
+    // A espera acima deixa a montagem da cena andar: ela termina aqui, perto da troca.
+    if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
+    // OUTRA CENA (a miniatura de uma cena de fundo), conferida aqui, já perto da troca: a montagem em fatias
+    // (`montagemDaCena`) começaria a dela e, na volta, de novo a do mestre — as duas terminam na hora, sem
+    // quadro pela metade. E o fundo importado do palco é o da aberta: só fica na imagem se for o mesmo arquivo.
+    const aberta = useMapStore.getState().map
+    const outraCena = mapaDaImagem.id !== aberta.id
+    const escondeOFundo = outraCena && arquivoDoFundo(mapaDaImagem) !== arquivoDoFundo(aberta)
+    const editorCamera = ctx.camera
+    // Camadas de trabalho do editor: o fundo (sombra fora do mapa), a
+    // prévia do alinhamento e tudo o que a montagem põe depois dos pinos.
+    const overlays = [
+      ctx.mapBoundsGraphics,
+      ctx.gridAlignOverlayGraphics,
+      // Pelo nome da faixa, não pela altura no `world`: a lista de camadas pode descer Anotações.
+      ...nosDeTrabalho(FAIXAS_EDITOR, ctx.baseDaFaixa).filter((no) => !(paraJogadores && no === ctx.telhadosContainer)),
+      // E o telhado de camada escolhida (fatia 3b), que mora num nó criado da mesma faixa.
+      ...nosCriadosDasFaixas(ctx.pilha, ['telhadosContainer']),
+      ctx.signalsLayer,
+      ctx.laserLayer,
+      // VISÃO DOS JOGADORES: é a sessão de agora, não o mapa.
+      ctx.visaoDosJogadores.camada,
+      // O relevo e as texturas do palco são os do mestre: na imagem entram os gerados à parte.
+      ctx.texturas.camada,
+      ctx.terreno.camada,
+      ctx.relevo.camada,
+      // A parede Desenhada do palco também é a do mestre: a imagem leva a do relevo gerado à parte (no Atual).
+      ctx.relevo.penhasco,
+      // NUVENS fora da imagem: o mapa exportado é o chão, não um instante do céu
+      // (a sombra de uma nuvem viraria uma mancha parada no papel).
+      ctx.nuvensContainer,
+      // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor).
+      ctx.mapaDeLuz.sprite,
+      // A NEBLINA também: é clima andando, como as nuvens.
+      ctx.neblinaDoEditor.renderer.camada,
+      // E o CHÃO MOLHADO e a neve juntada: é a chuva de agora, não o chão.
+      ctx.chaoMolhadoContainer,
+      // E a ÁGUA animada: a do mestre tem a água secreta, e a imagem dos jogadores não pode levá-la.
+      ctx.aguaDoMapa.camada,
+      ctx.aguaDoMapa.camadaSobreAsPontes,
+      ctx.cachoeiraDoMapa.camada,
+      // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
+      ctx.particulasDoMapa.camada,
+      // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
+      // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
+      ctx.neblinaDoEditor.ambiente,
+      ...pedido.esconderTambem,
+    ]
+    const wasVisible = overlays.map((overlay) => overlay.visible)
+    const fundoVisivel = ctx.backgroundSprite.visible
+    // O TELHADO sai seco, como o chão: a neve do pincel que mora dentro da casa cobria o telhado dela na imagem.
+    const climaDosTelhados = ctx.telhadosRenderer.clima()
+    try {
+      ctx.exportScene = {
+        map: mapaDaImagem,
+        viewport: { left: quadro.x, top: quadro.y, right: quadro.x + quadro.width, bottom: quadro.y + quadro.height },
+        paraJogadores,
+      }
+      // No lugar das camadas do mestre, na mesma altura: a textura por baixo da luz do relevo.
+      if (texturasDaImagem !== null) ctx.texturas.camada.parent?.addChildAt(texturasDaImagem, ctx.texturas.camada.parent.getChildIndex(ctx.texturas.camada) + 1)
+      if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
+      if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
+      // O canto do quadro vai para o canto da imagem.
+      ctx.camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
+      ctx.world.position.set(ctx.camera.x, ctx.camera.y)
+      ctx.world.scale.set(scale)
+      ctx.roomNamesRenderer.setCameraScale(scale)
+      ctx.tokensRenderer.setCameraScale(scale)
+      // A pílula sai no tamanho do PNG e já assentada, mesmo no meio da cascata.
+      ctx.nomesDosLugares.setCameraScale(scale)
+      ctx.nomesDosLugares.concluirAparicao()
+      for (const overlay of overlays) overlay.visible = false
+      if (escondeOFundo) ctx.backgroundSprite.visible = false
+      ctx.telhadosRenderer.setClima(null)
+      ctx.redrawScene()
+      // Outra cena densa: as camadas que a montagem adiou saem agora, antes do `extract`.
+      if (outraCena && paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
+      // Telhado cheio na imagem dos jogadores: a pilha (`atualizarPilha`, em `redrawTokens`) pode repor o alfa do
+      // "Transparente" do editor depois de `paintTelhados`; aqui vale a opacidade da camada, como na tela deles.
+      if (paraJogadores) ctx.telhadosContainer.alpha = contextoDeCamadas(mapaDaImagem).alfa('telhados')
+      // A escala do mundo mudou para a do PNG: o texto é rasterizado nela
+      // (sem isto o nome sairia na resolução do zoom do editor, esticado).
+      ctx.syncTextResolution()
+      return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
+    } finally {
+      ctx.exportScene = null
+      if (texturasDaImagem !== null) {
+        soltarPintura(texturasDaImagem)
+        texturasDaImagem.destroy()
+      }
+      if (terrenoDaImagem !== null) {
+        soltarPintura(terrenoDaImagem)
+        terrenoDaImagem.destroy()
+      }
+      if (relevoDaImagem !== null) {
+        const textura = relevoDaImagem.texture
+        relevoDaImagem.destroy()
+        textura.destroy(true)
+      }
+      ctx.camera = editorCamera
+      ctx.positionWorld()
+      ctx.world.scale.set(ctx.camera.scale)
+      ctx.roomNamesRenderer.setCameraScale(ctx.camera.scale)
+      ctx.tokensRenderer.setCameraScale(ctx.camera.scale)
+      ctx.nomesDosLugares.setCameraScale(ctx.camera.scale)
+      overlays.forEach((overlay, i) => {
+        overlay.visible = wasVisible[i]
+      })
+      ctx.backgroundSprite.visible = fundoVisivel
+      ctx.telhadosRenderer.setClima(climaDosTelhados)
+      ctx.redrawScene()
+      // A cena do mestre volta inteira no mesmo quadro (a montagem em fatias recomeçaria por ela).
+      if (outraCena) ctx.montagemDaCena.concluir()
+      // E de volta à resolução do zoom do editor.
+      ctx.syncTextResolution()
+    }
+  }
+
+  /**
+   * "Exportar imagem": a cena inteira (`width*grid` × `height*grid`) num PNG,
+   * o piso em edição como o mestre o vê (ver `desenharImagemDaCena`).
+   */
+  const exportImage = async (options: ImageExportOptions): Promise<Uint8Array> => {
+    // Exportar logo depois de trocar de andar: a cena precisa estar inteira nesta chamada.
+    if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
+    // O piso em edição, como o mestre o vê: os pisos empilhados sairiam um por cima do outro.
+    const source = ctx.doPisoEmEdicao(useMapStore.getState().map)
+    const width = source.width * source.grid
+    const height = source.height * source.grid
+    const base64 = await desenharImagemDaCena({
+      mapa: mapForImageExport(source, options),
+      quadro: { x: 0, y: 0, width, height },
+      scale: imageExportScale(width, height),
+      // Sem "Incluir objetos só do mestre", a imagem é dos jogadores: o telhado fica, cheio (`paintTelhados`).
+      paraJogadores: !options.masterOnly,
+      cenaDoTerreno: `${source.id}|imagem`,
+      esconderTambem: [],
+      extrair: (frame) => ctx.app.renderer.extract.base64({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
+    })
+    return dataUrlToBytes(base64)
+  }
+  ctx.onImageExporterChangeRef.current?.(exportImage)
+
+  /**
+   * MINIATURA DA LISTA DE CENAS (25/11/2026): o pedaço de `cena` que tem
+   * conteúdo (`planoDaMiniatura`: o térreo ou o primeiro piso com algo, como
+   * os jogadores o veem e sem fichas), sem os nomes, pintado no dobro e
+   * reduzido a 256 × 192 em WebP. `null` = cena sem nada desenhado.
+   */
+  const gerarMiniatura: FabricanteDeMiniatura = async (cena) => {
+    if (ctx.destroyed) throw new Error('o mapa fechou antes da miniatura')
+    // A cena aberta no meio de uma montagem em fatias: termina antes, como no Exportar imagem.
+    if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
+    const plano = planoDaMiniatura(cena)
+    if (plano === null) return null
+    const fonte = await desenharImagemDaCena({
+      mapa: plano.mapa,
+      quadro: plano.quadro,
+      scale: (MINIATURA_LARGURA_PX * MINIATURA_SUPERAMOSTRA) / plano.quadro.width,
+      paraJogadores: true,
+      cenaDoTerreno: `${plano.mapa.id}|miniatura`,
+      esconderTambem: [ctx.roomNamesContainer, ctx.nomesDosLugaresContainer, ctx.textLabelsContainer],
+      extrair: (frame) => ctx.app.renderer.extract.canvas({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR }),
+    })
+    return reduzirParaMiniatura(fonte)
+  }
+  ctx.aoMudarFabricanteDeMiniaturaRef.current?.(gerarMiniatura)
+  return { exportImage }
+}
