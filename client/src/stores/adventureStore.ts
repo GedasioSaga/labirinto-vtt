@@ -7,30 +7,28 @@ import type { AppliedItems } from '../net/hostSession'
 import { applyItemChange } from '../lib/items'
 import { ehTrocaOuPagamento, fichasComOsBonecos, mapaComAsFichas, mapaSemOEspelho, mudancaNasFichas, passosComAsFichas } from '../lib/mochila/espelho'
 import { acertarBonecosDasFichas, avisosDoAcerto, type FichaSeparada } from '../lib/mochila/transicao'
-import * as mapFactory from '../lib/mapFactory'
-import { cenaTemChao } from '../lib/offFloor'
 import { pisoDe } from '../lib/pisos'
-import { travessiaDaFicha, type SceneHistory } from '../lib/travessiaDaFicha'
-import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao, tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
+import { comFichasNoPadrao, fichasForaDoPadrao } from '../lib/tamanhoAoEntrar'
 import type { Personagem } from '../lib/personagem'
 import type { PastaAberta } from '../lib/pastasDeMapas'
 import { comAutor, comoTudoOuNada } from '../net/nuvem/emissor'
-import { arrivalPoint, arrivalSpot, linkBack, pinFocusPoint, travelLinkChanges, unlinkBack } from '../lib/pinTravel'
+import { linkBack, pinFocusPoint, travelLinkChanges, unlinkBack } from '../lib/pinTravel'
 import { loadPendingScenes, type ArrivedScene } from '../lib/mapFileIO'
-import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
 import { pushPast, useMapStore, type MapClipboard } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
 import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, todoBonecoMostraAFicha } from './donoDasFichas'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
 import type { SceneSlot, AdventureState } from './aventura/estado'
-import { type SceneState, cenasDeFundoComChao, quantasCenasComChao, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
+import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
 import { SCENE_ARRIVAL_BATCH_MS, slotFor, failLoadingSlots, earlyScenes, arrivedScenes } from './aventura/chegadaDasCenas'
 import { aventuraDoMapaSolto } from './aventura/cenaQueNasce'
 import { criarFatiaDasLigacoes } from './aventura/fatiaDasLigacoes'
 import { criarFatiaDaMesa } from './aventura/fatiaDaMesa'
 import { criarFatiaDasCenas } from './aventura/fatiaDasCenas'
 import { criarFatiaDasFichas } from './aventura/fatiaDasFichas'
+import { criarFatiaDaTravessia } from './aventura/fatiaDaTravessia'
+import { criarFatiaDasCenasDeFundo } from './aventura/fatiaDasCenasDeFundo'
 
 export { subscribeToApito } from './aventura/apito'
 export type { ApitoTocado } from './aventura/apito'
@@ -166,20 +164,6 @@ export function subscribeToServedScenes(onChange: () => void): () => void {
   return useAdventureStore.subscribe((state, previous) => {
     if (state.cache !== previous.cache && servedScenesChanged(previous.cache, state.cache)) onChange()
   })
-}
-
-/**
- * A ficha que já estava no mapa de destino trocou `fromId` por `toId` (ver
- * `withTokens` em `lib/travessiaDaFicha.ts`). Se o mapa é o que está aberto
- * (`inEditor`), a seleção dela segue a ficha.
- */
-function renameResidentOutsideMap(fromId: string, toId: string, inEditor: boolean): void {
-  if (!inEditor) return
-  const { selection } = useMapStore.getState()
-  if (!selectionHas(selection, { kind: 'token', id: fromId })) return
-  // `setState`, não `setSelection`: é a MESMA seleção com o id novo, e não
-  // pode soltar o pino ou a zona que estão abertos no painel.
-  useMapStore.setState({ selection: selection.map((item) => (item.kind === 'token' && item.id === fromId ? { kind: 'token', id: toId } : item)) })
 }
 
 /**
@@ -432,137 +416,13 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
     return true
   },
 
-  updateBackgroundScene: (sceneId, updater) => {
-    const { cache, dirty } = get()
-    const slot = cache[sceneId]
-    if (slot !== undefined && slot.status === 'carregando') {
-      // Ainda vindo do disco: a mudança espera o mapa chegar (`arrivedScenes`).
-      set({ cache: { ...cache, [sceneId]: { status: 'carregando', pending: [...slot.pending, updater] } } })
-      return
-    }
-    if (slot === undefined || slot.status !== 'ok') return
-    const map = updater(slot.map)
-    if (map === slot.map) return
-    set({ cache: { ...cache, [sceneId]: { ...slot, map } }, dirty: { ...dirty, [sceneId]: true } })
-    // MOCHILA NA FICHA (C1): boneco ligado, desligado ou apagado nesta cena de fundo.
-    syncBonecosNaCenaDeFundo(sceneId, slot.map)
-  },
-
-  usarForaDoChaoEmTodas: (valor) => {
-    const state = get()
-    if (state.adventure === null) return 0
-    const live = useMapStore.getState().map
-    const total = quantasCenasComChao(state, live)
-    // A aberta pela ação da store: entra no Ctrl+Z dela, como o clique em "Livre"/"Bloqueado".
-    if (cenaTemChao(live)) useMapStore.getState().setSceneOffFloor(valor)
-    for (const id of cenasDeFundoComChao(state)) get().updateBackgroundScene(id, (map) => mapFactory.setSceneOffFloor(map, valor))
-    const rotulo = valor === 'free' ? 'Livre' : 'Bloqueado'
-    useToastStore.getState().push('info', `Fora do Chão: ${rotulo} em ${total} ${total === 1 ? 'cena' : 'cenas'}.`)
-    return total
-  },
-
-  definirTamanhoAoEntrar: (sceneId, tamanho) => {
-    // O mapa solto é a "cena" de id vazio da janela (`renderSceneSettings` do App).
-    if (sceneId === (get().activeSceneId ?? '')) {
-      useMapStore.getState().setTamanhoDaFichaAoEntrar(tamanho)
-      return
-    }
-    get().updateBackgroundScene(sceneId, (map) => comTamanhoAoEntrar(map, tamanho))
-  },
-
-  aplicarTamanhoAsFichasDaCena: (sceneId) => {
-    const quantas = aplicarTamanhoNaCena(sceneId)
-    if (quantas > 0) useToastStore.getState().push('info', quantas === 1 ? 'Uma ficha mudou de tamanho.' : `${quantas} fichas mudaram de tamanho.`)
-    return quantas
-  },
-
-  applyPlayerChangeToBackgroundScene: (sceneId, transform) => {
-    const { cache, dirty } = get()
-    const slot = cache[sceneId]
-    if (slot === undefined || slot.status !== 'ok') return
-    const map = transform(slot.map)
-    if (map === slot.map) return
-    const past = slot.past.map(transform)
-    const future = slot.future.map(transform)
-    set({ cache: { ...cache, [sceneId]: { ...slot, map, past, future } }, dirty: { ...dirty, [sceneId]: true } })
-    // MOCHILA NA FICHA (C1): o jogador da sala ligou a ficha dele ("Criar minha ficha") nesta cena de fundo.
-    syncBonecosNaCenaDeFundo(sceneId, slot.map)
-  },
+  ...criarFatiaDasCenasDeFundo({ set, get, syncBonecosNaCenaDeFundo, aplicarTamanhoNaCena }),
 
   ...criarFatiaDaMesa({ set, get }),
 
   ...criarFatiaDasLigacoes({ set, get }),
 
-  transferToken: (tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho) => {
-    const { activeSceneId, cache, dirty } = get()
-    if (activeSceneId === null || fromSceneId === toSceneId) return false
-    const read = (sceneId: string): SceneHistory | null => {
-      if (sceneId === activeSceneId) {
-        const { map, past, future } = useMapStore.getState()
-        return { map, past, future }
-      }
-      const slot = cache[sceneId]
-      return slot !== undefined && slot.status === 'ok' ? { map: slot.map, past: slot.past, future: slot.future } : null
-    }
-    const from = read(fromSceneId)
-    const to = read(toSceneId)
-    if (from === null || to === null) return false
-    // A conta da travessia é pura (`lib/travessiaDaFicha.ts`, a mesma da Visão de jogador):
-    // aqui ela só é lida e gravada nas stores. Id repetido no destino ganha um sorteado.
-    const travessia = travessiaDaFicha(from, to, { tokenId, x, y, piso, hold, ...(tamanho === undefined ? {} : { tamanho }) }, () => crypto.randomUUID())
-    if (travessia === null) return false
-    const { origem: leaving, destino: arriving, renamedResidents } = travessia
-    const nextCache: Record<string, SceneSlot> = { ...cache }
-    const nextDirty: Record<string, true> = { ...dirty }
-    let openScene: SceneHistory | null = null
-    for (const [sceneId, history] of [
-      [fromSceneId, leaving],
-      [toSceneId, arriving],
-    ] as const) {
-      if (sceneId === activeSceneId) {
-        openScene = history
-        continue
-      }
-      const slot = cache[sceneId]
-      if (slot === undefined || slot.status !== 'ok') return false
-      nextCache[sceneId] = { ...slot, ...history }
-      nextDirty[sceneId] = true
-    }
-    set({ cache: nextCache, dirty: nextDirty })
-    // A cena aberta troca mapa E histórico juntos, sem `withHistory`: a
-    // travessia não é um passo do mestre para o Ctrl+Z desfazer.
-    if (openScene !== null) useMapStore.setState({ map: openScene.map, past: openScene.past, future: openScene.future })
-    // MOCHILA NA FICHA (C1): a ficha que chega a uma cena de fundo onde já há outro boneco dela (ou que deixa um só lá).
-    // A cena aberta, o `syncBonecosDasFichas` já viu pelo `setState` acima.
-    for (const sceneId of [fromSceneId, toSceneId]) {
-      const antes = cache[sceneId]
-      if (sceneId !== activeSceneId && antes !== undefined && antes.status === 'ok') syncBonecosNaCenaDeFundo(sceneId, antes.map)
-    }
-    for (const [travelerId, residentId] of renamedResidents) renameResidentOutsideMap(travelerId, residentId, toSceneId === activeSceneId)
-    return true
-  },
-
-  carryToken: (tokenId, toSceneId, pinId) => {
-    const { adventure, activeSceneId, cache } = get()
-    if (adventure === null || activeSceneId === null) return null
-    const entry = adventure.scenes.find((scene) => scene.id === toSceneId)
-    const slot = cache[toSceneId]
-    if (entry === undefined || slot === undefined || slot.status !== 'ok') return null
-    const token = useMapStore.getState().map.tokens.find((t) => t.id === tokenId)
-    if (token === undefined) return null
-    const pin = pinId === null ? null : slot.map.pins.find((p) => p.id === pinId && p.kind === 'viagem')
-    // Pino que sumiu entre abrir o painel e confirmar: não chega em outro lugar calado.
-    if (pin === undefined) return null
-    // O mesmo assento de quem atravessa pelo "Mandar para…" (`hostSession.sendPlayer`),
-    // procurado já no lado com que ela entra lá (TAMANHO AO ENTRAR, `lib/tamanhoAoEntrar.ts`).
-    const spot = pin === null ? arrivalPoint(slot.map) : arrivalSpot(slot.map, pin, tamanhoAoEntrar(slot.map, token))
-    if (!get().transferToken(tokenId, activeSceneId, toSceneId, spot.x, spot.y, pin?.piso)) return null
-    // A ficha já não está no mapa aberto: a seleção não pode apontar para ela.
-    const item: SelectionItem = { kind: 'token', id: tokenId }
-    const { selection, setSelection } = useMapStore.getState()
-    if (selectionHas(selection, item)) setSelection(removeSelectionItem(selection, item))
-    return { tokenName: token.name, sceneId: toSceneId, sceneName: entry.name, x: spot.x, y: spot.y, ...(pin === null || pisoDe(pin) === 0 ? {} : { piso: pisoDe(pin) }) }
-  },
+  ...criarFatiaDaTravessia({ set, get, syncBonecosNaCenaDeFundo }),
 
   hasPendingScenes: () => temTrabalhoPorSalvar(get()),
 
