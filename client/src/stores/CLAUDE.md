@@ -26,6 +26,16 @@ O estado vivo do app do mestre, em stores zustand.
 - `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos (o App chama na montagem). O App mostra as marcas na pilha de avisos (`components/avisosDeSoLeitura.ts`); `LoadMapScreen` e `LivrosScreen` marcam `pastas` e `rpg:<pastaId>`.
 - Batalha One Piece:
   - `batalhaFabrica.ts` (`criarBatalhaStore`, 566 linhas) junta as fatias de `batalha/`. Cada fatia tem o seu `criarX`: `nucleo`, `golpe`, `vez`, `ordem`, `formas`, `selos`, `passivas`, `invocacao`, `companions`, `ajuda`...
+  - `batalha/doGolpe/`: as partes do golpe (Fase 3, item 3). Cada parte tem o seu `criarX(ctx)` sobre a mesma `BaseDoGolpe` (`base.ts`: o núcleo, as formas, os selos e o `paraAnular` do "toma 0").
+    - `golpe.ts` liga as partes e guarda o `agirNaCena`, as ações da store (`agir`, `reagir`, `darDano`...) e os motivos. Ele reexporta `novoIdDaMarca` e `TEXTO_DA_VOLTA_COM_REACAO`.
+    - `acertoNoAlvo.ts` (puro): o dano na ficha, o que sai com o dano, a marca, a guarda, o "toma 0" e os cortes do dano.
+    - `listaDeGolpes.ts` (puro): `comGolpe` e os saltos que param.
+    - `contextoDaCarta.ts`: o `ContextoDoGolpe` que `podeAgir` e `lancarGolpe` leem para uma carta.
+    - `agirComACarta.ts`: o golpe lançado. Os testes dos requisitos, os gastos, o dano em cada alvo, a limpeza e a cura, o reviver, as partes seguintes e a linha.
+    - `reacaoComTecnica.ts`: a porta da reação com técnica, a reação gravada e o "passar sem dano". Recebe o `agirNaCena` do `golpe.ts` por uma função que o chama depois (o golpe da volta "com a reação de quem atacou").
+    - `golpesSemResposta.ts`: o "Não reagiu" sozinho, na virada ou com golpes demais esperando.
+  - `batalha/doNucleo/rastro.ts`: o `rastrear` e o `anotarAcao` do núcleo (REQUISITOS B3). Recebe a mesa e o `empilharGatilho`: a fila dos gatilhos continua no `nucleo.ts`, que a dispara no `avisarQuemCaiu` e a esvazia no `recusarAcao`. O `nucleo.ts` reexporta o tipo `GolpeNaLinha`.
+  - `batalha/daVez/condicoesDaVez.ts`: o que a condição de cada selo faz sozinha na vez (REWORK DAS CONDIÇÕES, E5). O `comecarAVez` do `vez.ts` a chama.
   - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).
   - `batalhaSalvaNaMesa.ts` guarda a batalha salva.
 - Batalha Dragon Ball: `batalhaDBTStore.ts`.
@@ -47,7 +57,7 @@ O estado vivo do app do mestre, em stores zustand.
 - `lib/` não deveria importar store. Hoje 26 arquivos de `lib/` importam, entre eles `lib/batalha/batalhaSalva.ts`, que importa tipos de `batalhaDBTStore` e `batalhaFabrica`. Não crie mais nenhum.
 
 ## Plano de corte (Fase 3)
-- **Item 3, `batalhaFabrica.ts`:** ela já foi partida em fatias e hoje tem 566 linhas. O peso que sobra está em `batalha/golpe.ts` (2.128), `batalha/nucleo.ts` (1.115) e `batalha/vez.ts` (1.110). Parta `batalha/golpe.ts` pela mesma linha das fatias (um `criarX` por assunto).
+- **Item 3, `batalhaFabrica.ts`:** ela já foi partida em fatias e hoje tem 566 linhas. Em 11/12/2026 as três fatias gigantes saíram de cima de 1.000 linhas, pela linha das fatias (um `criarX` por assunto): `batalha/golpe.ts` 2.127 → 511 (`doGolpe/`), `batalha/nucleo.ts` 1.115 → 912 (`doNucleo/rastro.ts`) e `batalha/vez.ts` 1.110 → 793 (`daVez/condicoesDaVez.ts`). A caracterização foi o grupo `batalhaFabrica.<assunto>.test.ts` mais os testes de `lib/batalha`, `net/batalhaNoHost` e da Arena que chamam `agir`, `reagir` e `passarVez`, verdes antes e depois. O que ainda dá para tirar, se crescer: as zonas do núcleo (`testesNasZonas`, `comAZonaDoGolpe`, `zonasNoComecoDaVez`) e o `aplicarDisparo`; o `fimDaVezDasMecanicas` e o `prazosDaVez` da vez; o `reagir` do `golpe.ts`.
 - **Item 5, `mapStore.ts`:** feito em 11/12/2026. A interface e as ações foram para `mapa/` (ver acima); o `mapStore.ts` tem 510 linhas. O teste `mapStore.fatias.test.ts` prende uma ação de cada fatia, gravado com o arquivo de antes do corte.
 - **Item 5, `adventureStore.ts`:** feito em 11/12/2026, pelo mesmo caminho. O tipo, as leituras, os ajudantes e as ações foram para `aventura/` (ver acima); o `adventureStore.ts` tem 885 linhas. A caracterização é o grupo `adventureStore.<assunto>.test.ts` (33 arquivos, 283 testes), verde antes e depois de cada corte, mais o teste da campanha. O que ainda dá para tirar, se crescer: a troca de cena (`switchScene`, `goTo*`, com `showInEditor` no contexto) e o espelho da mochila (as funções `espelhar*` e `syncBonecos*`, que hoje leem `useAdventureStore` direto).
 - O passo a passo de cada pedaço:
