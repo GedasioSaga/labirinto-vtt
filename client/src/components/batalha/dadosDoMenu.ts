@@ -74,7 +74,7 @@ import {
 } from '../../lib/batalha/leituraDaFicha'
 import { danoFinal, danoQueChega, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { blocosEntreTokens, ordenarAlvosDaMira } from '../../lib/batalha/ordemDosAlvos'
-import type { CartaParaJogador, CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
+import type { CartaParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoCusto, vidaDoPersonagem } from '../../lib/vidaDaFicha'
@@ -88,6 +88,8 @@ import type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, L
 export type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, LinhaDaLeitura, OpcaoNaTela, RespostaNaTela } from './doMenu/tipos'
 import type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
 export type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
+import { combateDoJogador } from './doMenu/daVez'
+export { combateDoJogador, economiaEmTexto, type PipDaVez, pipsDaVez } from './doMenu/daVez'
 
 /**
  * O ADAPTADOR DO MENU DA VEZ (F2 da batalha One Piece, seção 5.2 do plano):
@@ -1500,54 +1502,6 @@ function golpeDaArmaMontada(
 export function armaPorId(personagem: Personagem | null, armaId: string | null): CartaoDaFicha | null {
   if (personagem === null || armaId === null) return null
   return armasDe(personagem).find((arma) => arma.id === armaId) ?? null
-}
-
-/** Um pip da cabeça do menu ("Simples 1", riscado quando gasto). */
-export interface PipDaVez {
-  id: 'simples' | 'bonus' | 'mov'
-  texto: string
-  gasto: boolean
-  /** Mov passou do limite: vermelho, nunca trava (decisão 6). */
-  passou?: boolean
-}
-
-/** "Simples 1 · Bônus 0 · Mov 2/4": o que sobrou da vez, como no protótipo. */
-export function pipsDaVez(acoes: AcoesDaVez): PipDaVez[] {
-  const sobra = (contagem: { usadas: number; total: number }) => Math.max(0, contagem.total - contagem.usadas)
-  const pips: PipDaVez[] = [{ id: 'simples', texto: `Simples ${sobra(acoes.simples)}`, gasto: sobra(acoes.simples) === 0 }]
-  if (acoes.bonus.total > 0) pips.push({ id: 'bonus', texto: `Bônus ${sobra(acoes.bonus)}`, gasto: sobra(acoes.bonus) === 0 })
-  const { andados, limite } = acoes.blocos
-  pips.push({
-    id: 'mov',
-    texto: limite === null ? `Mov ${andados}` : `Mov ${andados}/${limite}`,
-    gasto: sobra(acoes.movimento) === 0,
-    passou: limite !== null && andados > limite,
-  })
-  return pips
-}
-
-/** O mesmo texto dos pips, numa linha, para o leitor de tela e o painel do mestre. */
-export function economiaEmTexto(acoes: AcoesDaVez): string {
-  return pipsDaVez(acoes)
-    .map((pip) => pip.texto)
-    .join(' · ')
-}
-
-/** O combate do personagem dele como a regra o lê, a partir do recorte (`concentrouNestaVez` vira a chave da vez). */
-export function combateDoJogador(meu: CombateParaJogador | undefined, chaveDaVezAgora: string | null): CombateDoPersonagem | undefined {
-  if (meu === undefined) return undefined
-  const carga = Math.min(CARGA_MAX, Math.max(0, Math.trunc(meu.carga))) as CombateDoPersonagem['carga']
-  const combate: CombateDoPersonagem = { recargas: meu.recargas, usos: meu.usos, overload: meu.overload, carga, armas: meu.armas }
-  if (meu.concentrouNestaVez && chaveDaVezAgora !== null) combate.concentrouEm = chaveDaVezAgora
-  // Tipos de habilidade F4: as evoluídas apagam e liberam técnicas no menu e valem como Overload na caixa REAÇÃO.
-  if (meu.evoluidas !== undefined && meu.evoluidas.length > 0) combate.evoluidas = meu.evoluidas
-  // REQUISITOS C: os níveis dos acumuladores (o menu apaga pelo requisito e soma o ganho no dano).
-  if (meu.acumuladores !== undefined) combate.acumuladores = meu.acumuladores
-  // L4 (ACU): o teto por rodada das subidas (o chip "1/1 nesta rodada").
-  if (meu.subidasNaRodada !== undefined) combate.subidasNaRodada = meu.subidasNaRodada
-  // R5: sem reação até a vez dele (o "reação livre" dos requisitos).
-  if (meu.semReacao === true) combate.semReacao = true
-  return combate
 }
 
 /** "Carga 2 · próximo golpe ×2"; `null` sem carga. */
