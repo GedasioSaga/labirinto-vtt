@@ -125,4 +125,28 @@ describe('App: caracterização antes de partir o arquivo', () => {
     })
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull()
   })
+
+  it.each(['interrogacao', 'viagem', 'alavanca', 'minigame'] as const)('o livro do mestre com o pino "%s" selecionado', async (kind) => {
+    await abrirOEditor()
+    abrirOMapa()
+    act(() => useMapStore.getState().addPin({ ...PINO, id: `pino-${kind}`, kind, x: 375 }))
+    act(() => useMapStore.getState().setSelectedPin(`pino-${kind}`))
+    expect(porLinha(livroDoMestre())).toMatchSnapshot()
+  })
+
+  it('o menu inicial e a escolha do tipo de mapa', async () => {
+    await act(async () => root.render(<App />))
+    expect(porLinha(container.firstElementChild)).toMatchSnapshot()
+    await act(async () => botao('Criar Mapas', false).click())
+    expect(porLinha(container.firstElementChild)).toMatchSnapshot()
+  })
+
+  it('a configuração da cena aberta', async () => {
+    await abrirOEditor()
+    abrirOMapa()
+    const configurar = container.querySelector<HTMLButtonElement>('button[aria-label^="Configurar "]')
+    if (configurar === null) throw new Error('sem o botão Configurar da cena')
+    await act(async () => configurar.click())
+    expect(porLinha(document.body.querySelector('.lb-cena-config'))).toMatchSnapshot()
+  })
 })

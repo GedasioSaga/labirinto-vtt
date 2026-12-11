@@ -11,7 +11,6 @@ import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
 import { pisoDe, temPisos } from './lib/pisos'
 import { andarDoNome } from './lib/stairTravel'
-import { comTemaDoAndar, comTemaDoAndarEmTodos, temAndares, temaDoPiso } from './lib/temasDoAmbiente'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
@@ -29,7 +28,6 @@ import { restoreRecoveryCopy, startRecoveryAutosave, type RecoveryAutosave } fro
 import {
   clearRecoveryCopy,
   clearSetAsideRecoveryCopy,
-  formatRecoveryTime,
   readPendingRecoveryCopy,
   setAsideRecoveryCopy,
   writeRecoveryCopy,
@@ -64,10 +62,6 @@ import { useDonosDasFichasStore } from './stores/donosDasFichasStore'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
 import { BotaoDaVisaoDosJogadores } from './components/BotaoDaVisaoDosJogadores'
 import { isContinente } from './lib/marcadorDeContinente'
-import { relevoLigado } from './lib/relevo'
-import { nomesDosLugaresLigados } from './lib/nomesDosLugares'
-import { nuvensLigadas } from './lib/nuvens'
-import { cenaTemChao, foraDoChaoLivre } from './lib/offFloor'
 import { laserStrokeEnded, useLaserStore } from './stores/laserStore'
 import { usePlayerLaserStore } from './stores/playerLaserStore'
 import { useMedidasDosJogadoresStore } from './stores/medidasDosJogadoresStore'
@@ -136,14 +130,7 @@ import { contarPedindo } from './lib/grupoPorCena'
 import { ask } from '@tauri-apps/plugin-dialog'
 import { criarPedidoDeFechar } from './lib/avisoAoFechar'
 import { viewportCenterWorld, type Bounds } from './pixi/world'
-import { MainMenu } from './screens/MainMenu'
-import { MapTypePicker } from './screens/MapTypePicker'
-import { NewDungeonMap } from './screens/NewDungeonMap'
-import { LoadMapScreen } from './screens/LoadMapScreen'
-import { OptionsScreen } from './screens/OptionsScreen'
-import { RoleplayScreen } from './screens/RoleplayScreen'
-import { PreludioSobDemanda } from './preludio/PreludioSobDemanda'
-import { abrirOPreludioEmJanela, janelaDoPreludioAberta, registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
+import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
 import { FaixaDaColocacao } from './components/FaixaDaColocacao'
 import { LerJuntoDoMestre } from './components/LerJuntoDoMestre'
 import { useMesaDoPino } from './stores/mesaDoPino'
@@ -152,10 +139,8 @@ import { RoteiroNoLivro, usePaginasDoPreludioNoLivro } from './preludio/roteiro/
 import { PAGINA_DOS_JOGOS, PaginaJogos, sessoesAoVivo } from './components/livro/PaginaJogos'
 import type { LigaCena } from './lib/preparo/tipos'
 import { preludioDeixaFechar } from './preludio/aoFechar'
-import { LivrosScreen } from './screens/LivrosScreen'
 import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
-import { withViewTransition } from './lib/viewTransition'
 import type { TransicaoEscolhida } from './transicoes/catalogo'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
 import { apagarPinoPeloGesto, cravarPinoPeloGesto } from './stores/pinoPeloGesto'
@@ -202,7 +187,7 @@ import { RotinaDaFichaControls } from './components/RotinaDaFichaControls'
 import { amarradosPorEstado, type AmarraDeEstado } from './lib/estadoDoMundo'
 import { MapObjectsSection } from './components/MapObjectsSection'
 import { useLivroDoMestreStore } from './stores/livroDoMestreStore'
-import { SECAO_MAPA_VIVO, SceneSettingsDialog } from './components/SceneSettingsDialog'
+import { SECAO_MAPA_VIVO } from './components/SceneSettingsDialog'
 import { mapaVivoLigado } from './components/SceneMapTypeControls'
 import { ComSaida } from './components/grimorio/ComSaida'
 import { SceneOverviewDialog } from './components/SceneOverview'
@@ -321,7 +306,6 @@ import { pinColecaoPanel } from './components/pinColecaoPanel'
 import { vehicleSeatOptions } from './lib/vehicle'
 import { isDaVista } from './lib/espiar'
 import type { Screen } from './types/screen'
-import { createMapScreen, parentScreen } from './lib/navigation'
 import * as mapFactory from './lib/mapFactory'
 import { estiloDoMapa } from './lib/estiloDoMapa'
 import { readDoorKey, setDoorKey } from './lib/doorKey'
@@ -365,6 +349,8 @@ import {
 } from './doApp/ajudantesDoEditor'
 import { applyCaravanMoves, devolverPecasAQuemPos, hideTokenFromRequest, unlockAndOpenDoorFromRequest } from './doApp/pedidosDoJogador'
 import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
+import { renderSceneSettings } from './doApp/configuracaoDaCena'
+import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
 /**
@@ -3456,99 +3442,8 @@ function App() {
     </>
   )
 
-  if (screen === 'menu') {
-    return (
-      <>
-        <MainMenu
-          onCreate={() => withViewTransition(() => setScreen(createMapScreen()))}
-          onLoad={() => setScreen('load-map')}
-          onOptions={() => setScreen('options')}
-          onRoleplay={() => setScreen('roleplay')}
-          // Com o Prelúdio aberto em janela própria, a porta traz a janela: duas telas do Prelúdio editariam os mesmos verbetes.
-          onPreludio={() =>
-            janelaDoPreludioAberta()
-              ? abrirOPreludioEmJanela(null, { abrirNaMesa: abrirNaMesaPeloRoteiro, avisar: (texto) => useToastStore.getState().push('error', texto) })
-              : setScreen('preludio')
-          }
-          onLivros={() => setScreen('livros')}
-          recovery={
-            recoveryCopy && {
-              mapName: recoveryCopy.copy.map.name,
-              savedAtLabel: formatRecoveryTime(recoveryCopy.copy.savedAtMs, Date.now()),
-              onRecover: () => handleRecover(recoveryCopy),
-              // "Agora não" só esconde nesta abertura: a cópia continua no disco, é guardada se o mestre editar outro mapa e volta na próxima abertura.
-              onDismiss: () => setRecoveryCopy(null),
-              onDiscard: () => void handleDiscardRecovery(recoveryCopy),
-            }
-          }
-        />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'map-type') {
-    return (
-      <>
-        <MapTypePicker onPickDungeon={() => setScreen('new-dungeon')} onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'new-dungeon') {
-    return (
-      <>
-        <NewDungeonMap onCreate={handleCreate} onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'load-map') {
-    return (
-      <>
-        <LoadMapScreen onOpenPath={handleOpenSavedPath} onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'options') {
-    return (
-      <>
-        <OptionsScreen onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'roleplay') {
-    return (
-      <>
-        <RoleplayScreen onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'preludio') {
-    return (
-      <>
-        <PreludioSobDemanda onBack={() => setScreen(parentScreen(screen))} aoAbrirNaMesa={abrirNaMesaPeloRoteiro} />
-        {toastStack}
-      </>
-    )
-  }
-
-  if (screen === 'livros') {
-    return (
-      <>
-        <LivrosScreen onBack={() => setScreen(parentScreen(screen))} />
-        {toastStack}
-      </>
-    )
-  }
+  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath })
+  if (telaDeFora !== null) return telaDeFora
 
   // Alarme para várias cenas, só com a sala aberta: a seção Cenas soa pelo
   // formulário e a Agenda soa quando um evento com alarme dispara.
@@ -3574,77 +3469,6 @@ function App() {
   // no lugar, como as fichas, sem esperar o App renderizar de novo.
   const fantasmaDaVisao = estadoDaVisao.fantasma ?? null
   const fichaDoFantasma = fantasmaDaVisao === null ? null : acharFichaDoFantasma(fantasmaDaVisao.tokenId, hostWorldOf({ adventure, activeSceneId, cache: sceneCache }, map))
-
-  /**
-   * CONFIGURAR CENA: a cena aberta muda pelo mapa vivo (entra no Ctrl+Z); a de
-   * fundo, pelo cache (`updateBackgroundScene`). Cena ainda sem mapa não abre.
-   */
-  function renderSceneSettings(sceneId: string) {
-    const aberta = sceneId === (activeSceneId ?? '')
-    const sceneMap = aberta ? map : sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map).get(sceneId)
-    if (sceneMap === undefined) return null
-    const mudarFundo = (updater: (m: MapData) => MapData) => useAdventureStore.getState().updateBackgroundScene(sceneId, updater)
-    const andarDoTema = aberta ? pisoAtivo : 0
-    return (
-      <SceneSettingsDialog
-        sceneName={scenesPanel.find((scene) => scene.id === sceneId)?.name ?? sceneMap.name}
-        cellPx={sceneMap.grid}
-        vision={{
-          visionCells: sceneMap.visionCells,
-          onVisionCellsChange: aberta ? setSceneVisionCells : (cells) => mudarFundo((m) => mapFactory.setSceneVisionCells(m, cells)),
-          dark: sceneMap.dark === true,
-          onDarkChange: aberta ? setSceneDark : (dark) => mudarFundo((m) => mapFactory.setSceneDark(m, dark)),
-          // "Fora do Chão": cena sem o campo é bloqueada; sem peça de Chão o controle aparece desligado.
-          offFloor: foraDoChaoLivre(sceneMap) ? 'free' : 'blocked',
-          temChao: cenaTemChao(sceneMap),
-          onOffFloorChange: aberta ? setSceneOffFloor : (offFloor) => mudarFundo((m) => mapFactory.setSceneOffFloor(m, offFloor)),
-        }}
-        // O mesmo tamanho das Configurações do mapa: a cena aberta pela ação da store (1 Ctrl+Z), a de fundo pelo cache.
-        mapSize={{
-          width: sceneMap.width,
-          height: sceneMap.height,
-          onApply: aberta ? setMapSize : (width, height) => mudarFundo((m) => mapFactory.setMapSize(m, width, height)),
-        }}
-        mapType={{
-          tipo: isContinente(sceneMap) ? 'continente' : 'normal',
-          onTipoChange: aberta ? setTipoDeMapa : (tipo) => mudarFundo((m) => mapFactory.setTipoDeMapa(m, tipo)),
-          caravana: sceneMap.worldMap === true,
-          onCaravanaChange: aberta ? setWorldMap : (caravana) => mudarFundo((m) => mapFactory.setWorldMap(m, caravana)),
-          relevo: relevoLigado(sceneMap),
-          onRelevoChange: aberta ? setRelevo : (ligado) => mudarFundo((m) => mapFactory.setRelevo(m, ligado)),
-          nomesDosLugares: nomesDosLugaresLigados(sceneMap),
-          onNomesDosLugaresChange: aberta
-            ? setNomesDosLugares
-            : (ligado) => mudarFundo((m) => mapFactory.setNomesDosLugares(m, ligado)),
-          nuvens: nuvensLigadas(sceneMap),
-          onNuvensChange: aberta ? setNuvens : (ligado) => mudarFundo((m) => mapFactory.setNuvens(m, ligado)),
-        }}
-        // "Tamanho da ficha ao entrar": a seção lê e grava a cena pelas stores (aberta ou de fundo).
-        sceneId={sceneId}
-        // TEMA DO AMBIENTE do andar da tela, o mesmo da barra dos andares (07/12/2026): a cena aberta pela store
-        // (Ctrl+Z, o arrasto da força num passo só) no piso em edição; a de fundo pelo cache, no térreo, onde ela abre.
-        ambiente={{
-          tema: temaDoPiso(sceneMap, andarDoTema),
-          onTemaChange: aberta
-            ? (tema, juntar) => definirTemaDoAndar(andarDoTema, tema, juntar)
-            : (tema) => mudarFundo((m) => comTemaDoAndar(m, andarDoTema, tema)),
-          andar: temAndares(sceneMap, andarDoTema)
-            ? {
-                piso: andarDoTema,
-                andarDaCena: andarDaCena(sceneId, sceneMap),
-                emTodos: comTemaDoAndarEmTodos(sceneMap, andarDoTema) === sceneMap,
-                onUsarEmTodos: aberta ? () => usarTemaDoAndarEmTodos(andarDoTema) : () => mudarFundo((m) => comTemaDoAndarEmTodos(m, andarDoTema)),
-              }
-            : undefined,
-        }}
-        secaoInicial={configuringSecao}
-        onClose={() => {
-          setConfiguringSceneId(null)
-          setConfiguringSecao(undefined)
-        }}
-      />
-    )
-  }
 
   // A sala do livro da mesa só existe no Tauri: no navegador puro o livro fica só com as Cenas.
   const sala = isTauri() ? salaProps() : undefined
@@ -4965,7 +4789,33 @@ function App() {
           />
         }
       />
-      {configuringSceneId !== null && renderSceneSettings(configuringSceneId)}
+      {configuringSceneId !== null &&
+        renderSceneSettings(
+          {
+            map,
+            adventure,
+            activeSceneId,
+            sceneCache,
+            pisoAtivo,
+            scenesPanel,
+            andarDaCena,
+            configuringSecao,
+            setConfiguringSceneId,
+            setConfiguringSecao,
+            setSceneVisionCells,
+            setSceneDark,
+            setSceneOffFloor,
+            setMapSize,
+            setTipoDeMapa,
+            setWorldMap,
+            setRelevo,
+            setNomesDosLugares,
+            setNuvens,
+            definirTemaDoAndar,
+            usarTemaDoAndarEmTodos,
+          },
+          configuringSceneId,
+        )}
       {cenasExpandidas && (
         <SceneOverviewDialog
           expandida
