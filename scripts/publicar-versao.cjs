@@ -6,6 +6,15 @@
  *   node scripts/publicar-versao.cjs --publicar --notas N.md  idem + guarda + Worker + Pages + gh release create
  *   node scripts/publicar-versao.cjs --so-lobby              só o site e o Worker do Lobby, sem tauri:build
  *   node scripts/publicar-versao.cjs --so-lobby --publicar   idem + guarda + Worker + Pages (sem release)
+ *   node scripts/publicar-versao.cjs --so-trava              só a trava abaixo: 0 = passou, 1 = recusou
+ *
+ * TRAVA (docs/planos/arrumacao-2026-12/PLANO.md, Fase 0, item 2): antes de
+ * tudo, com --publicar (e no --so-trava), a pasta precisa estar limpa
+ * (`git status --porcelain` vazio: o que sobe é o commit) e o teste da
+ * campanha inteira (client/src/lib/campanhaInteira.idaEVolta.test.ts: grava,
+ * fecha, reabre e compara) precisa passar. Recusou = sai com código 1 e nada
+ * é buildado nem enviado. TRAVA_SIMULAR_FALHA=1 faz o teste falhar de
+ * propósito, para provar que a trava recusa.
  *
  * Ordem (docs/planos/lobby-jogadores-2026-11-05.md, S4 e seção 10): o tsc de
  * lobby/site e de lobby/nuvem (o `build:lobby` só confere o tsconfig do
@@ -54,6 +63,11 @@ const RAMO_DE_PRODUCAO_DO_PAGES = 'main'
 const TSC = path.join(RAIZ, 'node_modules', 'typescript', 'bin', 'tsc')
 /** Os projetos TypeScript do Lobby fora do client/: o portão do Pages e o Worker. */
 const PROJETOS_DE_TIPO_DO_LOBBY = [PASTA_DO_PAGES, PASTA_DO_WORKER]
+const PASTA_DO_CLIENTE = path.join(RAIZ, 'client')
+/** O teste da trava, relativo a client/ (é de lá que o vitest roda). */
+const TESTE_DA_CAMPANHA = 'src/lib/campanhaInteira.idaEVolta.test.ts'
+const TRAVA_DO_TESTE = 'TRAVA: teste da campanha inteira falhou; nada foi publicado.'
+const TRAVA_DA_PASTA = 'TRAVA: pasta suja; nada foi publicado.'
 
 function falhar(mensagem) {
   console.error(`\n[publicar-versao] ERRO: ${mensagem}`)
@@ -61,16 +75,42 @@ function falhar(mensagem) {
 }
 
 function lerArgumentos(argv) {
-  const args = { publicar: false, notas: null, soLobby: false, comGoogle: false }
+  const args = { publicar: false, notas: null, soLobby: false, comGoogle: false, soTrava: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--publicar') args.publicar = true
     else if (argv[i] === '--so-lobby') args.soLobby = true
+    else if (argv[i] === '--so-trava') args.soTrava = true
     else if (argv[i] === '--com-google') args.comGoogle = true
     else if (argv[i] === '--notas') args.notas = argv[++i] ?? falhar('--notas pede um arquivo')
     else falhar(`argumento desconhecido: ${argv[i]}`)
   }
   if (args.soLobby && args.notas !== null) falhar('--so-lobby não cria release no GitHub: --notas não se aplica')
+  if (args.soTrava && argv.length > 1) falhar('--so-trava roda só a trava: não combina com outros argumentos')
   return args
+}
+
+function recusarPelaTrava(mensagem) {
+  console.error(`\n[publicar-versao] ${mensagem}`)
+  process.exit(1)
+}
+
+/**
+ * A TRAVA (ver o cabeçalho): pasta limpa e o teste da campanha inteira verde.
+ * A pasta vem primeiro porque custa um instante e o teste, segundos.
+ */
+function rodarATrava() {
+  console.log('[publicar-versao] trava: git status --porcelain')
+  const status = spawnSync('git', ['status', '--porcelain'], { cwd: RAIZ, encoding: 'utf8' })
+  if (status.error || status.status !== 0) recusarPelaTrava(`${TRAVA_DA_PASTA} (git status não rodou: ${status.error?.message ?? `código ${status.status}`})`)
+  if (status.stdout.trim() !== '') {
+    console.error(status.stdout.trimEnd())
+    recusarPelaTrava(TRAVA_DA_PASTA)
+  }
+  console.log(`[publicar-versao] trava: teste da campanha inteira (cd client; npx vitest run ${TESTE_DA_CAMPANHA})`)
+  // O ambiente passa inteiro: TRAVA_SIMULAR_FALHA=1 chega ao teste.
+  const teste = spawnSync('npx', ['vitest', 'run', TESTE_DA_CAMPANHA], { cwd: PASTA_DO_CLIENTE, stdio: 'inherit', shell: process.platform === 'win32' })
+  if (teste.error || teste.status !== 0) recusarPelaTrava(TRAVA_DO_TESTE)
+  console.log('[publicar-versao] trava: passou (pasta limpa, campanha inteira volta igual).')
 }
 
 /** Roda um comando mostrando a saída; aborta se falhar. */
@@ -169,6 +209,12 @@ function conferirTiposDoLobby() {
 
 function main() {
   const args = lerArgumentos(process.argv.slice(2))
+  if (args.soTrava) {
+    rodarATrava()
+    return
+  }
+  // Antes de tudo (e do build longo): com a trava vermelha nada é buildado nem enviado.
+  if (args.publicar) rodarATrava()
   const conf = JSON.parse(fs.readFileSync(CONF, 'utf8'))
   const versao = conf.version
   if (!/^\d+\.\d+\.\d+$/.test(versao ?? '')) falhar(`versão estranha em tauri.conf.json: ${versao}`)
