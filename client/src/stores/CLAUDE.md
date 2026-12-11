@@ -1,0 +1,56 @@
+# client/src/stores: o estado do mestre (zustand)
+
+## O que mora aqui
+O estado vivo do app do mestre, em stores zustand.
+- `mapStore.ts` ⚠ (4.929 linhas): o mapa aberto e todas as ações de edição, com desfazer e refazer (`past`/`future`, `undo`/`redo`).
+  - A interface `MapStoreState` vai de `:636` até perto de `:2700`.
+  - `useMapStore` é criada em `:2719`, com `subscribeWithSelector`.
+- `adventureStore.ts` ⚠ (3.065 linhas): a aventura (várias cenas), com `AdventureState` em `:243` e `useAdventureStore` em `:1568`. A gravação fica em `persistenciaDaAventura.ts`.
+- `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`.
+- Batalha One Piece:
+  - `batalhaFabrica.ts` (`criarBatalhaStore`, 566 linhas) junta as fatias de `batalha/`. Cada fatia tem o seu `criarX`: `nucleo`, `golpe`, `vez`, `ordem`, `formas`, `selos`, `passivas`, `invocacao`, `companions`, `ajuda`...
+  - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).
+  - `batalhaSalvaNaMesa.ts` guarda a batalha salva.
+- Batalha Dragon Ball: `batalhaDBTStore.ts`.
+- Arena: `arenaStore.ts` e `arenaDBTStore.ts`.
+- Dezenas de stores pequenas, uma por assunto: `toastStore`, `somStore`, `cutscenesStore`, `documentosStore`, `iaStore`, `nuvemStore`...
+- `*Subscription.ts`: assinaturas finas que o Pixi usa para redesenhar só o que mudou.
+
+## O que NÃO mora aqui
+- Regra do jogo (contas, alcance, quem pode). Ela é de `lib/` e, depois da Fase 2, de `regras/`. A store chama a regra e guarda o resultado.
+- Rede: a store não fala com o jogador. Quem leva o estado à sala é `net/hostBridge.ts`.
+- Desenho: Pixi e componentes React. Hoje 5 arquivos importam React: os hooks `useFollowPlayer.ts` e `useCenaQueEspera.ts`, mais `arenaStore.ts`, `objetosUsados.ts` e `batalha/miraNaMesa.ts`. Não aumente.
+- Formato do arquivo salvo: é `lib/mapFile.ts` e `lib/adventure.ts`.
+
+## Imports
+- Pode importar `lib/`, `regras/` e `types/`.
+- De `net/`, use só os tipos. Hoje há 12 imports de `net/hostSession`, 3 de `net/hostBridge` e alguns outros; não crie dependência de valor nova com a rede.
+- De `pixi/`, hoje só `world` (o tipo `Point`), `tokenInteraction` e `grid`. Não puxe desenho para cá.
+- Quem importa daqui: `App.tsx`, `components/`, `pixi/` (32 arquivos) e `net/hostBridge.ts`.
+- `lib/` não deveria importar store. Hoje 26 arquivos de `lib/` importam, entre eles `lib/batalha/batalhaSalva.ts`, que importa tipos de `batalhaDBTStore` e `batalhaFabrica`. Não crie mais nenhum.
+
+## Plano de corte (Fase 3)
+- **Item 3, `batalhaFabrica.ts`:** ela já foi partida em fatias e hoje tem 566 linhas. O peso que sobra está em `batalha/golpe.ts` (2.128), `batalha/nucleo.ts` (1.115) e `batalha/vez.ts` (1.110). Parta `batalha/golpe.ts` pela mesma linha das fatias (um `criarX` por assunto).
+- **Item 5, `mapStore.ts`:** primeiro a interface, depois as ações por assunto (paredes, portas, pinos, mobília, camadas...). Cada fatia vira um arquivo que recebe `set`/`get`, como as fatias da batalha.
+- **Item 5, `adventureStore.ts`:** o mesmo caminho.
+- O passo a passo de cada pedaço:
+  1. Teste de caracterização.
+  2. Mover sem mudar o comportamento.
+  3. Rodar o teste da área, o `tsc` e o teste da campanha.
+  4. `git commit -- <caminhos>`.
+
+## Como testar a área
+- Há cerca de 240 arquivos de teste. Os grupos:
+  - `mapStore.<assunto>.test.ts` (56);
+  - `adventureStore.<assunto>.test.ts` (33);
+  - `batalhaFabrica.<assunto>.test.ts` (66);
+  - `batalha/*.test.ts`.
+- Um arquivo: `cd client; npx vitest run src/stores/batalhaFabrica.anulaEmParte.test.ts`.
+- O grupo: `npx vitest run src/stores/mapStore.` (o filtro é por trecho do caminho).
+- Dado que o grupo grava (fichas, mochila, névoa, donos, notas, batalha) entra no teste da campanha inteira (Fase 0, item 2). Ele trava a publicação.
+
+## Pegadinhas reais
+- **O desfazer guarda o mapa inteiro.** Cada passo é uma cópia do mapa (`pushPast`, com teto `HISTORY_CAP`). Uma ação que muda o mapa sem passar pelo caminho que empilha `past` não se desfaz. Uma ação que empilha sem mudar nada gasta um passo do desfazer.
+- **Dado fora do arquivo.** A névoa explorada, os donos das fichas e as notas ainda moram no localStorage, não no arquivo da aventura, e a batalha ainda não entra no Recuperar. As duas coisas são da Fase 2, item 3. Não suponha que "salvou" quer dizer "está no arquivo".
+- **Leitura que falha.** O índice de tokens, o índice de pastas e o `rpg.json` fora de forma ainda não barram a gravação (Fase 2, item 3). Cuidado ao gravar por cima depois de uma leitura que falhou.
+- **Gigantes.** `mapStore.ts` e `adventureStore.ts` não cabem numa leitura. Use `rg -n` e depois `offset`/`limit`.

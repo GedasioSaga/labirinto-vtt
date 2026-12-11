@@ -1,0 +1,59 @@
+# client/src/pixi: o desenho Pixi
+
+## O que mora aqui
+- `PixiCanvas.tsx` ⚠ (10.795 linhas): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 9.500 linhas (`:1185` até perto de `:10685`). Dentro dele:
+  - `pointerdown` em `:6887` (cerca de 1.449 linhas), `pointerup` em `:8336`, `pointerupoutside` em `:8902` e `pointermove` em `:9180`;
+  - teclado: `:10106-10490`.
+- Módulos de desenho e de estado do render:
+  - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
+  - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
+  - `world.ts`, com o tipo `Point`, que é importado no app inteiro.
+- Gestos por ferramenta, **o molde para partir o `pointerdown`**:
+  - `*Gesture.ts`, 13 arquivos: `wallGesture.ts`, `wheelGesture.ts`, `laserGesture.ts`...
+  - `*NoEditor.ts`, 10 arquivos: `aguaNoEditor.ts`, `carimboNoEditor.ts`, `neblinaNoEditor.ts`...
+- `auras/`: o estado e o desenho das auras.
+- Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
+
+## O que NÃO mora aqui
+- Regra do jogo: quem alcança o quê, o que o jogador vê, quem pode agir. Isso é de `lib/` (e de `regras/` depois da Fase 2). O Pixi só desenha o resultado.
+- O recorte da névoa do jogador: é `lib/fogFilter.ts`. Aqui só se desenha a vista.
+- Estado do editor: é de `stores/`. Gesto lê e escreve store, mas não guarda estado próprio que precise sobreviver ao desmontar.
+- Tela React de painel: é de `components/`.
+
+## Imports
+- Pode importar `lib/`, `types/` e `stores/`. Hoje 32 arquivos daqui importam store, quase todos `*NoEditor`/`*Gesture`.
+- **Quem importa daqui: o editor e o jogador.** `player/` importa 84 módulos de `pixi/`.
+- Módulo usado pelo jogador e que importa store leva a store junto para a página do jogador. Os de hoje:
+  - `drawTexturas.ts` → `chaoLeveStore`;
+  - `pilhaDeCamadas.ts` → `telhadosNoEditor`;
+  - `cameraDaBatalha.ts` → `batalha/miraNoMapa`.
+- Não acrescente store do mestre a um módulo que o jogador usa.
+- Daqui para `net/` e `player/` só existem os de hoje: `net/fechaduraDoMestre`, `player/tokenGlide` e `player/edgeFollow`. Não crie novos.
+
+## Plano de corte (Fase 3, item 1: é o primeiro, com 58 consertos em 60 dias)
+1. O teclado (`:10106-10490`) sai para um módulo próprio.
+2. O ponteiro sai por ferramenta. Cada ramo do `pointerdown`, `pointermove` e `pointerup` vira um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
+3. Depois saem as camadas e o desenho.
+
+O passo a passo de cada pedaço:
+1. Teste de caracterização.
+2. Mover sem mudar o comportamento.
+3. Rodar o teste da área, o `tsc` e o teste da campanha.
+4. `git commit -- <caminhos>`.
+
+## Como testar a área
+- `PixiCanvas.*.test.tsx` (15). Os maiores: `guias`, `fantasmaDeTeste`, `objetos`, `movimento`, `texturas`.
+  `cd client; npx vitest run src/pixi/PixiCanvas.movimento.test.tsx`
+- `rasterDosMoveis.sementes*.test.ts` está no projeto `lento` (minutos). Não rode à toa.
+- e2e:
+  - `e2e/task-camadas-golden.spec.ts` compara a tela com uma imagem guardada (`*-snapshots/`);
+  - `e2e/task-canvas-resize.spec.ts`;
+  - as jornadas por clique (`task-jornada-*.spec.ts`).
+- Prova de tela só por clique: estado forçado por código já escondeu bug real.
+- Desempenho: `node scripts/medir-desempenho.cjs` (mapa grande, sintético e real; a lista de casos está no cabeçalho do script).
+
+## Pegadinhas reais (auditoria de 10/12/2026)
+- **O `useEffect` gigante fecha sobre tudo.** Variável nova declarada dentro dele fica invisível para o resto do componente. A limpeza (tickers, assinaturas da store, listeners) roda **antes** do `app.destroy`; inverter essa ordem já travou o editor (comentário perto de `:10670`).
+- **Camada oculta dobrada.** A camada oculta (salas, paredes, portas) está escrita à mão 11 vezes entre este arquivo e `player/PlayerView.tsx`. Mudar a regra aqui sem mudar lá faz o editor e o jogador mostrarem coisas diferentes. Na Fase 2 ela vira uma função só, em `regras/`.
+- **Mudança vale para os dois lados.** Um `draw*` mudado aqui muda também a página do jogador. Confira os dois.
+- **Leitura.** Este arquivo não cabe numa leitura. Use `rg -n` e depois `offset`/`limit`, e prefira ler só o ramo da ferramenta que interessa.

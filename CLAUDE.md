@@ -1,0 +1,77 @@
+# Labirinto: instruções do repositório
+
+Mesa virtual (VTT) de RPG.
+- O mestre roda o app desktop: Tauri 2 + React 19 + Pixi.
+- Os jogadores entram pelo navegador, pela LAN ou pelo túnel, e pelo site do Lobby.
+- O mestre é a fonte da verdade e manda a vista de cada jogador.
+- Projeto pessoal e livre. O dono pede recurso novo sempre, então o código tem de continuar fácil de ler e de mudar sem quebrar outra parte.
+
+## Onde olhar primeiro
+
+- `ARCHITECTURE.md`: o mapa. O que mora em cada pasta e os assuntos que cruzam pastas.
+- `docs/REGRAS-DE-TRABALHO.md`: as regras de trabalho num lugar só (agentes, testes, publicação, main). Ela vence memória antiga.
+- `PEDIDOS.md`: a fila de pedidos do dono. Todo pedido novo entra aqui, literal.
+- `HANDOFF.md`: o estado atual do trabalho.
+- `docs/diagrams/INDEX.md`: os diagramas, com uma linha por diagrama e as fontes.
+- `docs/planos/arrumacao-2026-12/PLANO.md`: o plano de arrumação em curso (fases 0 a 4).
+- As pastas grandes têm `CLAUDE.md` próprio: `client/src/net`, `player`, `pixi`, `stores`, `lib/batalha` e `components/batalha`. Leia o da pasta antes de mexer nela.
+- Antes de explorar o código, consulte o grafo:
+  `graphify query "<pergunta>" --graph C:\dev\labirinto\graphify-out\graph.json --budget 1200`
+
+## Comandos certos
+
+Rode todos de PowerShell. Os caminhos partem da raiz do repo.
+
+- **Tipos** (sem o limite de memória, o `tsc` estoura):
+  ```
+  cd client; $env:NODE_OPTIONS='--max-old-space-size=12288'; rtk proxy npx tsc --noEmit
+  ```
+  Em bash: `cd client && NODE_OPTIONS=--max-old-space-size=12288 rtk proxy npx tsc --noEmit`. Use sempre `rtk proxy`, porque o filtro do rtk já mentiu "No errors found".
+- **Vitest de um arquivo**:
+  ```
+  cd client; npx vitest run src/net/hostBridge.chat.test.ts
+  ```
+  Os projetos `rapido`, `lento` e `desempenho` estão em `client/vitest.projetos.json`. Teste novo cai no `rapido` sozinho.
+- **E2E de um spec** (Playwright, `client/playwright.config.ts`):
+  ```
+  cd client; npx playwright test e2e/<nome>.spec.ts
+  ```
+  - O próprio config sobe o `npm run dev` na porta da árvore (`client/porta.js`, 1420 na principal). Ele roda 2 workers e guarda as provas em `%TEMP%\portao-labirinto\artefatos`.
+  - `--config playwright.conhecidas.config.ts` pula os vermelhos já conhecidos (`client/e2e/vermelhas-conhecidas.json`).
+  - Helpers de mesa sem Tauri de verdade: `e2e/helpers/lanDeMentira.ts` (mestre e jogadora pela LAN falsa) e `e2e/helpers/mestreDeMentira.ts`.
+- **Testes em níveis**: `node scripts/teste-rapido.cjs --nivel 0|1|2`. Ele escolhe o que rodar pelo que mudou. Antes de rodar teste, veja quando ele é permitido em `docs/REGRAS-DE-TRABALHO.md`.
+- **Guarda do código**: `node scripts/guarda-do-codigo.cjs`. Ela confere a catraca de 1.000 linhas e os muros de import, e roda antes de publicar.
+- **Publicar**: só por `node scripts/publicar-versao.cjs`. Nunca `tauri build` nem `gh release` na mão. O atualizador lê o `latest.json` assinado. As flags estão no cabeçalho do script.
+- **Rust** (`desktop/src-tauri`): 1 escritor por vez. Os testes da sala ficam em `desktop/src-tauri/tests/`.
+
+## Pegadinhas conhecidas
+
+- **git log**: o shell reescreve `git log` e corta a saída. Use `rtk proxy git log ...`.
+- **Commit**: só dos próprios caminhos, com `git commit -- <caminhos>`. Nunca `git add .`, `commit -a` nem add + commit, porque outros agentes escrevem na main ao mesmo tempo.
+- **Main**: tudo direto na main, sem worktree. A única exceção é o worktree de release do `publicar-versao.cjs`.
+- **Worktree**: antes de `git worktree remove`, remova as junções `node_modules`. Senão ele apaga o `node_modules` compartilhado.
+- **Hora**: nos registros (PEDIDOS, HANDOFF), a hora real sai do `date`. Nunca estime.
+- **Disco**: piso de 8 GB livres no C:. Confira antes de build, suíte ou workflow longo.
+- **Arquivos gigantes**: leia com `offset`/`limit`, nunca inteiros. Os maiores:
+  - `net/hostSession.ts`, 13 mil linhas;
+  - `pixi/PixiCanvas.tsx`, 10,8 mil;
+  - `player/playerConnection.ts`, 8,1 mil;
+  - `lib/fogFilter.ts`, 6,9 mil;
+  - `player/PlayerView.tsx`, 6,6 mil;
+  - `net/hostBridge.ts`, 5,9 mil;
+  - `App.tsx`, 5,3 mil.
+
+  O histórico dos pedidos (`docs/arquivo/PEDIDOS-2026.md`, cerca de 880 KB) também: use `rg` nele, não leitura inteira.
+- **A mesma regra existe no mestre e no jogador.** Mexer num lado e não no outro faz o app e o site divergirem. As cópias conhecidas estão no `CLAUDE.md` de `client/src/net` e `client/src/player`, e a Fase 2 do plano as junta em `client/src/regras/`.
+- **Código compartilhado**: `components/batalha/` e `lib/batalha/` também entram no site do Lobby (`lobby-site/telas/treino`, `telas/luta`). Mudança ali muda o site.
+- **Janelas extras** (batalha, sons, prelúdio, visão de jogador): só mostram o espelho. Ação aplicada fora da `main` não vale.
+
+## Regra permanente para recurso novo (Fase 4 do plano)
+
+- Recurso novo nasce na pasta do assunto, não dentro de um gigante. A regra do jogo vai para `client/src/regras/`: pura, igual para o mestre e o jogador, sem React, Pixi, rede nem store.
+- Arquivo novo de lógica tem até 1.000 linhas. Arquivo acima disso só pode diminuir.
+- O `CLAUDE.md` da pasta é atualizado na mesma tarefa, e `node scripts/guarda-do-codigo.cjs` tem de passar.
+- Recurso que toca dado do grupo entra no teste da campanha inteira. Ele trava a publicação.
+- Mecânica nova de batalha entra no balanceador. Efeito novo vira opção liga/desliga com valor, nada embutido.
+- Fonte editada que tem diagrama: atualize o diagrama e a linha dele em `docs/diagrams/INDEX.md`.
+- A cada 3 meses, revise os `CLAUDE.md`, as regras e a guarda.

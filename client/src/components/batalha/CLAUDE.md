@@ -1,0 +1,54 @@
+# client/src/components/batalha: as telas da batalha One Piece
+
+## O que mora aqui
+As telas React da batalha, do mestre e do jogador. São 162 arquivos de código.
+- Telas do mestre: `BatalhaDoMestre.tsx` (1.027), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`.
+- Tela do jogador: `BatalhaDoJogador.tsx` (813). Ela lê só o recorte do host (`batalhaEstado`, `batalhaEfeitos`) e manda pedidos.
+- Peças que a janela da batalha ou o site também importam: `MiraDoGolpe.tsx` ⚠ (1.564), `PassivasDaBatalha.tsx` ⚠ (1.447), `EfeitosDaBatalha.tsx`, `MenuDaCarta`, `regraDaMira`, `ladosDaMira`.
+- `dadosDoMenu.ts` ⚠ (2.206): monta os dados do menu da carta. Exemplos: `leituraDoCartao` (`:396`) e `curaNoAlvoDaMira` (`:495`).
+- Subpastas: `editor/` (as peças do construtor de mecânicas, como `editor/pecas/PecaTransformacao.tsx`), `alcance/`, `acumulador/` e `blocos/`.
+- `contratoDoCombate.testkit.ts` + `contratoDoCombate.test.ts`: o contrato do combate. Ele monta host (`criarBatalhaNoHost`) e jogador de verdade.
+
+## O que NÃO mora aqui
+- Conta de regra: alcance, mira, esquiva, reação, dano. Isso é de `lib/batalha/` (e de `regras/` depois da Fase 2). Tela que calcula a própria conta faz o site e o app divergirem.
+- Estado vivo: fica em `stores/batalhaFabrica.ts` e `stores/batalha/`.
+- Rede: fica em `net/batalhaNoHost.ts` e `net/protocoloDaBatalha.ts`. Aqui só entram os tipos do protocolo (`MiraNaMesaNoFio`, `BatalhaMiraMessage`).
+- A segunda janela do mestre: fica em `batalhaJanela/`, que importa daqui e só mostra o espelho.
+
+## Imports
+- Pode importar `lib/` (é o grosso, cerca de 370 imports), `stores/` (os do mestre), os tipos de `net/protocoloDaBatalha` e os módulos de câmera e efeito de `pixi/` (`cameraDaBatalha`, `impactoNasFichas`).
+- Rede com valor, nunca. A única exceção é `contratoDoCombate.testkit.ts`, que é teste.
+- **Quem importa daqui:**
+  - o editor do mestre;
+  - a página do jogador (`player/main.tsx`, `PlayerFicha.tsx`, `TableScreen.tsx`);
+  - a janela da batalha (`batalhaJanela/`);
+  - **o site do Lobby** (`lobby-site/telas/treino/ArenaDaLuta.tsx`, `hudDaLuta.ts`, `grade/GradeDaArena.tsx`, `telas/luta/PainelDoArbitro.tsx`).
+- `BatalhaDoJogador.tsx` importa `stores/batalha/miraNaMesa`, e essa store vai junto para o site. Não ponha store só do mestre em arquivo que o jogador ou o site usam.
+
+## Plano de corte (Fase 3, item 5)
+- Os acima de 1.000 linhas: `dadosDoMenu.ts` (2.206), `MiraDoGolpe.tsx` (1.564), `PassivasDaBatalha.tsx` (1.447) e `BatalhaDoMestre.tsx` (1.027). A guarda os mantém na catraca: só podem diminuir.
+- Antes de partir, as contas que estão em `dadosDoMenu.ts` e `MiraDoGolpe.tsx` vão para `lib/batalha/` ou `regras/` (Fase 2). Depois a tela se divide por parte visível: menu, mira, faixa, reação.
+- O passo a passo de cada pedaço:
+  1. Teste de caracterização.
+  2. Mover sem mudar o comportamento.
+  3. Rodar o teste da área, o `tsc` e o teste da campanha.
+  4. `git commit -- <caminhos>`.
+
+## Como testar a área
+- 46 arquivos de teste. Um arquivo: `cd client; npx vitest run src/components/batalha/MiraDoGolpe.travada.test.tsx`.
+- Os mais largos:
+  - `contratoDoCombate.test.ts` (host e jogador juntos);
+  - `enquantoLigadaNosLeitores.test.ts`;
+  - os `*NaMira.test.ts`.
+- e2e:
+  - `mesa-trava-da-mira-em-janela.spec.ts`;
+  - `task-jornada-alvos-do-golpe.spec.ts`;
+  - os `lab-*.spec.ts` (por exemplo `lab-l7-mira-travada.spec.ts`, `lab-l6f-mira-provocada-pela-lan.spec.ts`);
+  - os `*-jogadora.spec.ts`.
+- Mudou algo que o site usa? `cd client; npm run build:lobby` compila o site, mas não mostra a tela. Se você não abriu o treino do site no navegador, diga isso ao dono.
+
+## Pegadinhas reais
+- **Três telas usam o mesmo arquivo:** o app do mestre, a página do jogador e o site do Lobby. Confira as três.
+- **A janela da batalha não aplica nada.** Botão em `batalhaJanela/` só manda pedido à `main` (`janela_batalha.rs`, `batalhaJanela/protocolo.ts`).
+- **Toda mecânica nova entra no balanceador** (`lib/treino/balanceador.ts`). Efeito novo vira opção liga/desliga com valor, editável no `editor/`.
+- **Uma coisa, um lugar.** O editor não pode ter o mesmo campo duas vezes (texto e peça). A carta é gerada das peças.
