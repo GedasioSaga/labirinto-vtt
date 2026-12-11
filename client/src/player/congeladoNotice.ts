@@ -1,5 +1,6 @@
 import { TEXTO_CONGELADO } from '../lib/congelar'
 import type { Token } from '../types/map'
+import { estaCongelada } from '../regras/congelado'
 
 /** Nome da ficha no aviso; sem nome, nunca texto vazio. */
 function nomeNoAviso(token: Pick<Token, 'name'>): string {
@@ -23,7 +24,7 @@ function juntarNomes(nomes: readonly string[]): string {
 export function avisoDeCongelado(tokens: readonly Token[], ownIds: readonly string[]): string | null {
   const minhas = new Set(ownIds)
   const dele = tokens.filter((token) => minhas.has(token.id))
-  const congeladas = dele.filter((token) => token.congelado === true)
+  const congeladas = dele.filter((token) => estaCongelada(token))
   if (congeladas.length === 0) return null
   if (congeladas.length === dele.length) return TEXTO_CONGELADO
   return `${TEXTO_CONGELADO}: ${juntarNomes(congeladas.map(nomeNoAviso))}`

@@ -2,6 +2,7 @@ import type { HostWorld } from '../net/hostSession'
 import type { MapData, Token } from '../types/map'
 import { carriedBy } from './carry'
 import { passengersOf } from './vehicle'
+import { estaCongelada } from '../regras/congelado'
 
 /**
  * CONGELAR FICHA — a parte pura. O mestre congela a ficha de um jogador
@@ -16,14 +17,12 @@ import { passengersOf } from './vehicle'
 /** O que o jogador lê: no aviso fixo da tela, na recusa do passo e no cartão do pino. */
 export const TEXTO_CONGELADO = 'Congelado pelo mestre'
 
-/** A ficha está congelada? Só `true` conta: o mapa do disco chega cru. */
-export function estaCongelada(token: { readonly congelado?: unknown }): boolean {
-  return token.congelado === true
-}
+// A leitura "está congelada?" mora em `regras/congelado.ts` (a mesma no mestre e no jogador); daqui segue exportada como antes.
+export { estaCongelada }
 
 /** A ficha congelada (`true`) ou solta, SEM o campo — mapa salvo antes da feature abre igual. */
 function comCongelado(token: Token, congelado: boolean): Token {
-  if (congelado) return token.congelado === true ? token : { ...token, congelado: true }
+  if (congelado) return estaCongelada(token) ? token : { ...token, congelado: true }
   if (!('congelado' in token)) return token
   const { congelado: _antes, ...solta } = token
   return solta

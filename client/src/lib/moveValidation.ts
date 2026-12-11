@@ -13,6 +13,7 @@ import { paredesParaAndarDoJogador, semParedesDeObjeto } from './obstaculosDeObj
 import { clampToMaxStep, findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
+import { estaCongelada } from '../regras/congelado'
 
 /**
  * Validação autoritativa de movimento de token (modo jogador). O servidor/host
@@ -345,12 +346,12 @@ function pathStaysOnFloor(map: MapData, compiled: CompiledFloor, fromX: number, 
  * andar: o passo (`validateTokenMove`), a troca de piso pela escada
  * (`handleTokenPiso` no host) e o "Subir"/"Descer" do veículo. Cadeado do
  * mestre e ficha CONGELADA pelo mestre (o cadeado vence: segura mais). O
- * mestre não passa por aqui. `=== true` e não `estaCongelada`
- * (`lib/congelar.ts`): aquele arquivo puxa este, e o import daria volta.
+ * mestre não passa por aqui. `estaCongelada` vem de `regras/congelado.ts`,
+ * que não importa nada (o `lib/congelar.ts` puxa este arquivo pelo `carry`).
  */
 export function travaDaFichaDoJogador(token: Pick<Token, 'locked' | 'congelado'>): 'locked' | 'congelado' | null {
   if (token.locked) return 'locked'
-  if (token.congelado === true) return 'congelado'
+  if (estaCongelada(token)) return 'congelado'
   return null
 }
 

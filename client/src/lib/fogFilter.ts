@@ -67,6 +67,7 @@ import { mobiliaParaJogador, vistaDosMoveisParaJogador } from './mobilia'
 import { amostrasAoLongoDoMuro, amostrasDaCercaCurva } from './cercaCurva'
 import { itemOfPin, readCarriedItems } from './items'
 import { alcancaPino } from '../regras/alcance'
+import { estaCongelada } from '../regras/congelado'
 import { semAsPecasDoEfeito } from './leituraDoItem'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from './itemNoMapa'
 import { abrivelParaJogador } from './conteudoDoObjeto'
@@ -2075,7 +2076,7 @@ function tokenForPlayer(token: Token, cut: TokenCut): Token {
   // mestre segura) ela diria quem o mestre está segurando.
   if (cut.isOwner && token.locked === true) forPlayer.locked = true
   // CONGELAR FICHA: mesma mão da trava — só na do dono; na de outro diria quem o mestre congelou.
-  if (cut.isOwner && token.congelado === true) forPlayer.congelado = true
+  if (cut.isOwner && estaCongelada(token)) forPlayer.congelado = true
   // PISOS NA MESMA CENA: a escada da tela dele (`escadaDaFicha`) lê o piso da
   // ficha para saber se sobe ou desce. Só vai piso válido e fora do térreo
   // (térreo é o campo ausente, como no arquivo — `comPiso`).

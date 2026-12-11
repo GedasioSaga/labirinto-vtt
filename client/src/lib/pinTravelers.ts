@@ -1,6 +1,7 @@
 import type { Pin, Token } from '../types/map'
 import { PIN_TRAVEL_MAX_TOKENS } from '../net/protocol'
 import { alcancaPino } from '../regras/alcance'
+import { estaCongelada } from '../regras/congelado'
 import type { AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { readContract } from './tokenLoan'
 import { isNear, NEAR_SQUARES } from './travelTogether'
@@ -104,7 +105,7 @@ export interface PinTravelChoice {
  */
 export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly string[], pin: Point, grid: number): PinTravelChoice[] {
   const owned = new Set(ownIds)
-  const mine = tokens.filter((t) => owned.has(t.id) && t.congelado !== true && !vaiSemDirigir(t))
+  const mine = tokens.filter((t) => owned.has(t.id) && !estaCongelada(t) && !vaiSemDirigir(t))
   return pinTravelGroupOf(mine, isHelper, pin, grid).map((t) => ({ id: t.id, name: t.name }))
 }
 
@@ -121,7 +122,7 @@ export function passagemCongelada(tokens: readonly Token[], ownIds: readonly str
   const mine = tokens.filter((t) => owned.has(t.id))
   const proprias = mine.filter((t) => !isHelper(t))
   const encostadas = (proprias.length > 0 ? proprias : mine).filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
-  return encostadas.length > 0 && encostadas.every((t) => t.congelado === true)
+  return encostadas.length > 0 && encostadas.every(estaCongelada)
 }
 
 /** VEÍCULO: por que a passageira que não dirige não passa — no cartão do pino e no aviso da recusa `a_bordo`. */
@@ -152,6 +153,6 @@ export function passagemABordo(tokens: readonly Token[], ownIds: readonly string
   const proprias = mine.filter((t) => !isHelper(t))
   const pool = proprias.length > 0 ? proprias : mine
   const encostadas = pool.filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
-  const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => t.congelado !== true)
+  const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => !estaCongelada(t))
   return soltas.length > 0 && soltas.every(vaiSemDirigir)
 }

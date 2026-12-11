@@ -107,7 +107,7 @@ import { estrelaDeItem, formaAoSoltar, itemDoAcervoNoMapa, ladoNoChao, objetoDeI
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
 import { prepararMusicaDaDancaNaMesa } from './lib/musicaDaDancaNaAventura'
 import { useBibliotecaDeSonsStore } from './stores/bibliotecaDeSonsStore'
-import { congelamentoDaMesa } from './lib/congelar'
+import { congelamentoDaMesa, estaCongelada } from './lib/congelar'
 import { jogadoresDoCorte } from './lib/corteDaTorre'
 import { useDestinationStore } from './stores/destinationStore'
 import { useCenaQueEspera } from './stores/useCenaQueEspera'
@@ -4097,7 +4097,7 @@ function App() {
             tokenName={tokenDoMenu.name}
             x={tokenMenu.x}
             y={tokenMenu.y}
-            congelado={tokenDoMenu.congelado === true}
+            congelado={estaCongelada(tokenDoMenu)}
             // O mesmo caminho do "Congelar" do painel do token: Ctrl+Z desfaz, e o jogador recebe o floco no broadcast.
             onCongelar={(congelado) => updateToken(tokenDoMenu.id, { congelado })}
             jogadores={jogadoresDoMenu}

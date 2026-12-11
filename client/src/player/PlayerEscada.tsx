@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { escadaDaFicha, nomeDoPiso, pisoDe } from '../lib/pisos'
 import type { MapData, Token } from '../types/map'
+import { estaCongelada } from '../regras/congelado'
 
 /**
  * Quanto o botão espera o host depois do toque. O host recusa em silêncio
@@ -37,7 +38,7 @@ interface Alvo {
 export function fichaTravada(token: Token, { paused }: TravasDaTela): boolean {
   if (paused) return true
   // Cadeado do mestre, e a ficha que ele congelou (CONGELAR FICHA).
-  return token.locked === true || token.congelado === true
+  return token.locked === true || estaCongelada(token)
 }
 
 /** A primeira ficha do jogador, sem trava, encostada numa escada que liga pisos. */

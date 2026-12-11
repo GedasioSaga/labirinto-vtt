@@ -273,6 +273,7 @@ import { rotuloDaFicha } from '../lib/encontroMarcado'
 import { createRevisitMemory, observeRevisit } from './revisitChanges'
 import { REVISIT_NOTE, REVISIT_PAD_PX, drawRevisitPulse } from './revisitPulse'
 import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL, forgetExpired, lastSeenLabel, liveGhosts, rememberSnapshot, type LastSeenGhost, type LastSeenMemory } from './lastSeen'
+import { estaCongelada } from '../regras/congelado'
 
 /** Pedido de "leve a câmera até este ponto" (Minhas notas e os pontos conhecidos da aba Lugares). */
 export interface FocusPointRequest {
@@ -1314,7 +1315,7 @@ function ownLocked(token: Token, own: boolean): boolean {
  * duas no mesmo canto, e o cadeado segura mais. Na de outro, como a trava, não conta.
  */
 function ownFrozen(token: Token, own: boolean): boolean {
-  return own && token.congelado === true && !ownLocked(token, own)
+  return own && estaCongelada(token) && !ownLocked(token, own)
 }
 
 /**

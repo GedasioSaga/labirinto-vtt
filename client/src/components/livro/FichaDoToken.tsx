@@ -45,6 +45,7 @@ import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVe
 import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
+import { estaCongelada } from '../../regras/congelado'
 import './fichaDoToken.css'
 
 /*
@@ -386,7 +387,7 @@ export function FichaDoToken(props: FichaDoTokenProps) {
     title: 'Trava e visibilidade',
     rotation: token.rotation ?? 0,
     locked: token.locked === true,
-    congelado: token.congelado === true,
+    congelado: estaCongelada(token),
     hidden: token.hidden === true,
     secret: token.secret === true,
     ...props.tokenTransform,

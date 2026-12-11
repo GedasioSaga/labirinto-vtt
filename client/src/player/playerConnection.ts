@@ -322,6 +322,7 @@ import {
 } from '../lib/batalha/combate'
 import type { VezEsperada } from '../lib/batalha/ponte'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../lib/batalha/requisitos/modelo'
+import { estaCongelada } from '../regras/congelado'
 
 /**
  * Cliente WebSocket do jogador, sem React e sem DOM: o socket e o storage são
@@ -4679,9 +4680,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (walk === null) return false
     const { tokenId, at } = walk
     const token = map.tokens.find((t) => t.id === tokenId)
-    // O mestre congelou ou segurou a ficha (ou desligou a caminhada): o trecho
-    // seguinte nem sai — para em no máximo o trecho que já estava no ar.
-    if (token !== undefined && (token.congelado === true || token.locked === true || !cliqueParaAndarLigado(map))) return true
+    // O mestre congelou ou segurou a ficha (ou desligou a caminhada): o trecho seguinte nem sai — para no que já estava no ar.
+    if (token !== undefined && (estaCongelada(token) || token.locked === true || !cliqueParaAndarLigado(map))) return true
     if (walk.reqId !== null || at === null) return false
     return token === undefined || token.x !== at.x || token.y !== at.y
   }
