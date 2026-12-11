@@ -31,7 +31,7 @@ import { criarAlcanceDaBatalha } from './alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
 import { aurasNoMapa, criarAurasDaBatalha } from './drawAuras'
 import { desenharZonasNaCamada, zonasNoMapa } from './drawZonas'
-import { casasDaMuralha, muralhasDasZonas } from '../lib/batalha/zona'
+import { muralhasDasZonas } from '../lib/batalha/zona'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
 import { acoesDaCarta } from '../lib/batalha/golpe'
@@ -56,7 +56,6 @@ import { drawHover } from './drawHover'
 // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
 import { createDimensionLabelRenderer } from './drawDimensionLabel'
 // Onda 2, item 14 (Frente E) — Shift trava proporção em rect/room/ellipse.
-import { constrainDraft } from '../lib/shapeConstraint'
 import type { SnapTargetKind } from './grid'
 import { drawGrid } from './drawGrid'
 import { computeVisibleHexCenters } from './hexGrid'
@@ -99,9 +98,8 @@ import { criarGestoDoCarimbo } from './carimboNoEditor'
 import { criarEscolhaNoCanvas } from './escolhaDoEditor'
 import { criarTecladoDoCanvas } from './canvas/teclado'
 import { type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
-import type { BodyGuideDrag, DraftEnd, DraftGuide, GuideKeys, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
+import type { BodyGuideDrag, DraftGuide, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
 import { TRAVEL_CLICK_SLOP_PX } from './canvas/ponteiro/folgas'
-import { segurarNoArrasto } from './canvas/ponteiro/arrastoDaFicha'
 import { soltarOPonteiro } from './canvas/ponteiro/soltar'
 import { soltarForaDoCanvas } from './canvas/ponteiro/soltarFora'
 import { moverOPonteiro } from './canvas/ponteiro/mover'
@@ -114,6 +112,8 @@ import { criarGuiasDoArrasto, type ContextoDasGuias } from './canvas/ponteiro/gu
 import { criarRascunhosDoTracado, type ContextoDosRascunhos } from './canvas/ponteiro/rascunhosDoTracado'
 import { criarBorracha, type ContextoDaBorracha } from './canvas/ponteiro/borracha'
 import { criarAlvoDoClique, type ContextoDoAlvoDoClique } from './canvas/ponteiro/alvoDoClique'
+import { criarRascunhoComGuia, type ContextoDoRascunhoComGuia } from './canvas/ponteiro/rascunhoComGuia'
+import { criarPassoDaFicha, type ContextoDoPassoDaFicha } from './canvas/ponteiro/passoDaFicha'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -206,7 +206,7 @@ import { createLaserGesture } from './laserGesture'
 import { createMeasurementIndicatorRenderer } from './drawMeasurementIndicator'
 import { drawPolygonDraft } from './drawDraft'
 import { findTokenAt, snapPointForTarget } from './tokenInteraction'
-import { seatTokenCenter, tokenSizeInSquares } from '../lib/tokenSize'
+import { seatTokenCenter } from '../lib/tokenSize'
 import { definirPeriodoDaSombra } from '../lib/sombra'
 import { createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from './drawProps'
 import { createFogosDoMapa } from './fogosDoMapa'
@@ -247,7 +247,7 @@ import { SECRET_ITEM_ALPHA } from './constants'
 import { createTextLabelsRenderer } from './drawTextLabels'
 import { createAngleIndicatorRenderer } from './drawAngleIndicator'
 import { subscribeToPropsRedraw } from '../stores/propsSubscription'
-import { findSelectableAt, findNearestExistingVertex, type SelectableHit } from '../lib/selectionHitTest'
+import { findSelectableAt, type SelectableHit } from '../lib/selectionHitTest'
 import { drawDrawings } from './drawDrawings'
 import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
 import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
@@ -255,7 +255,6 @@ import { isOnPropRotateHandle, propRotateHandle } from '../lib/roomRotation'
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
 import { findBoxCornerHandleAt } from '../lib/handleHitArea'
 import { type DesenhoPorPontos } from '../lib/pontosChave'
-import { isFreeMoveModifier } from '../lib/alignmentGuides'
 // Pedido de 17/11/2026 ("nunca sei quando uma parede ta alinhada"): a ponta
 // puxada gruda na reta, o traço reto fica verde e as paredes tortas, laranja.
 import { paredesTortasDoPiso } from '../lib/alinhamento'
@@ -266,15 +265,13 @@ import { useParedesTortas } from '../stores/paredesTortas'
 // 2: todo arrasto de corpo e de ponto; fatia 3: espaçamento igual e o número
 // de cada vão; fatia 4: o ponto de partida e o ponto puxado ao DESENHAR;
 // fatia 5: o Alt segurado mede da seleção até a peça sob o mouse.
-import { SMART_GUIDE_SCREEN_PX, dragPointWithGuides, guideModeForDrag, pointBox, screenPxToWorld, type GuideMode, type GuideOverlay, type SmartGuide } from '../lib/smartGuides'
-import { guideBoxesForDrag, guidePointsForDrag, type GuideBoxesOptions } from '../lib/guideBoxes'
+import { type GuideOverlay } from '../lib/smartGuides'
 import { type AltMeasure } from '../lib/altMeasure'
 import { createGuideLabelPool } from './drawGuideLabels'
 // Onda 3, item 13 (Frente A) — clonagem pura por tipo de entidade, usada só
 // pelo Alt+arrastar (Ctrl+D chama `duplicateSelected`, que já embute a
 // clonagem dentro da store — ver mapStore.ts).
 import { cloneEntity, type CloneableEntity } from '../lib/entityClone'
-import { placeNewRoom } from '../lib/roomNesting'
 import { useToastStore } from '../stores/toastStore'
 import { CORRIDOR_DISCARDED_TEXT } from '../components/labels'
 import { WallGestureMenuHost } from '../components/WallGestureMenuHost'
@@ -302,13 +299,12 @@ import { createStairHandleGesture } from './stairHandleGesture'
 import { createCercaCurvaGesture } from './cercaCurvaGesture'
 import { createDoorEndGesture } from './doorEndGesture'
 import { createCarimboAlcaGesture } from './carimboAlcaGesture'
-import { rotuloDeQuadradosAndados, rotuloDoArrastoDaFicha } from '../lib/tokenDragDistance'
 import { tokenRadiusOf } from '../lib/doorReach'
 // Integrador I8 (F4): B3 "mover e redimensionar" — geometria de bounding-box
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
 import { type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
-import { areaSelectionBounds, EMPTY_AREA_SELECTION, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds } from '../lib/areaSelection'
+import { areaSelectionBounds, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds } from '../lib/areaSelection'
 import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelectionMarquee'
 // Onda 4, item 24 — modelo canônico de seleção (lib/selectionModel.ts).
 // `useMapStore.getState().selection` agora é um SelectionSet (conjunto);
@@ -319,28 +315,12 @@ import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelec
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
 import { selectionOfItem, selectionSingle, selectionToAreaSelection, selectionHas, type SelectionItem } from '../lib/selectionModel'
 
-// Respiro (px de mundo) entre a borda do disco e o número de quadrados do
-// arrasto. Medido na tela: com menos que isso o texto encosta no anel de
-// seleção e deixa de ser legível; com muito mais ele desgruda da ficha e a
-// pessoa precisa procurar o número em vez de ler de canto de olho.
-const FOLGA_DO_ROTULO_DE_QUADRADOS = 12
-
 /**
  * Até onde o Alt+arrastar ainda é clique, em px de TELA: a mesma folga que
  * separa o clique do laço na ferramenta Selecionar
  * (`MARQUEE_DRAG_THRESHOLD_SCREEN_PX`). Dentro dela nada nasce e nada anda.
  */
 const ALT_CLONE_DRAG_SCREEN_PX = MARQUEE_DRAG_THRESHOLD_SCREEN_PX
-
-// Tolerância (em px de TELA) do "ímã" de vértice ao desenhar Parede, Linha e
-// Escada e ao arrastar a ponta de uma parede: se o ponto cai dentro deste raio
-// de um vértice já existente (ponta de outra parede, vértice de região, ponta
-// de outra linha/curva — ver findNearestExistingVertex), gruda EXATAMENTE
-// nesse vértice em vez de ficar solto perto dele. Em px de tela desde o pedido
-// 3 (fatia 4), como a guia: em px de mundo o ímã ficava largo demais com o
-// zoom afastado e sumia com o zoom próximo. O canvas converte pelo zoom de
-// agora (`vertexMagnetTolerance`).
-const VERTEX_MAGNET_SCREEN_PX = 12
 
 interface PixiCanvasProps {
   /**
@@ -4515,122 +4495,31 @@ function PixiCanvasDoContexto({
         applySnap,
       }
       const { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, fecharArrastoDePonta } = criarGuiasDoArrasto(contextoDasGuias)
-
-      /**
-       * Um passo do arrasto da ficha até `worldPoint` (o ponteiro). Vem do
-       * pointermove e também do teclado: apertar ou soltar o Ctrl com o
-       * ponteiro parado refaz o passo na hora, com as teclas novas.
-       *
-       * ATRAVESSAR (pedido do mestre de 10/11/2026: "passar ele por parede ao
-       * apertar Ctrl"): o Ctrl já era a tecla do movimento LIVRE de todo
-       * arrasto — solta a guia de alinhamento (`isFreeMoveModifier`). Na ficha
-       * ele também solta a parede, a porta e o barranco (`moveTokenLive`), e a
-       * grade continua sendo do Alt. Vale com o Ctrl apertado no meio do
-       * arrasto e também antes de pegar a ficha: em cima de ficha NÃO
-       * selecionada o aperto abre o laço, e passada a folga o gesto vira o
-       * arrasto dela (`pegarFichaDoApertoComCtrl`); no vazio e em cima de
-       * outra peça o laço segue. Este canvas é só do mestre: o jogador anda
-       * pela tela dele e o host confere o pedido.
-       */
-      const passoDoArrastoDaFicha = (tokenId: string, worldPoint: Point, teclas: GuideKeys): void => {
-        const { map } = useMapStore.getState()
-        // O tamanho da ficha arrastada decide ONDE ela assenta: a de lado
-        // par gruda na linha da grade, a de lado ímpar no centro da célula.
-        const cells = tokenSizeInSquares(map.tokens.find((token) => token.id === tokenId))
-        // Ficha alinha pelo CENTRO com o centro das outras fichas (pedido 3, fatia 2).
-        const pegado = { x: worldPoint.x + tokenDragPegada.x, y: worldPoint.y + tokenDragPegada.y }
-        const destino = pointWithGuides(applySnap(pegado, map.grid, 'token', teclas.altKey, cells), 'token', teclas)
-        const atravessando = isFreeMoveModifier(teclas)
-        // L7 (MUR): na batalha, a Muralha de pé da cena aberta segura a ficha como a parede (só na grade quadrada,
-        // onde ela é desenhada: `zonasNoMapa` abaixo); o Ctrl passa por cima, como em toda parede.
-        const muralha = map.gridShape === 'hex' ? undefined : casasDaMuralha(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas)
-        useMapStore.getState().moveTokenLive(tokenId, destino.x, destino.y, atravessando, muralha)
-        // A ficha andou de fato (saiu da célula de origem): sai da mesa. Depois
-        // do moveTokenLive, que já desenhou o wrapper — o clone do Alt+arrastar
-        // inclusive — no lugar novo.
-        if (!tokenDragLifted && tokenDragOrigin && (destino.x !== tokenDragOrigin.x || destino.y !== tokenDragOrigin.y)) {
-          tokenDragLifted = true
-          tokensRenderer.levantar(tokenId)
-        }
-        // Quantos quadrados a ficha já andou, enquanto o botão está apertado.
-        // A conta é a da ferramenta Medir (`measureCells`, via
-        // `rotuloDeQuadradosAndados`) e o desenho é o desenhista dela, com o
-        // modo de medição da própria mesa — duas réguas divergentes seriam
-        // pior que nenhuma. `tokenDragOrigin` é a posição de ANTES do gesto.
-        // Com o Ctrl, o mesmo rótulo diz "atravessando" (`rotuloDoArrastoDaFicha`).
-        if (tokenDragOrigin) {
-          const rotulo = rotuloDoArrastoDaFicha(
-            rotuloDeQuadradosAndados(tokenDragOrigin, destino, map.grid, map.gridShape, map.measurementMode),
-            atravessando,
-          )
-          // Sem mexer em Graphics/Text quando nada mudou: entre dois centros
-          // de célula cabem dezenas de pointermove idênticos, e este é o
-          // gesto mais usado do app.
-          const assinatura = rotulo === null ? null : `${rotulo}@${destino.x},${destino.y}`
-          if (assinatura !== tokenDragLastShown) {
-            if (rotulo === null) {
-              tokenDragDistanceRenderer.hide()
-            } else {
-              // Logo acima do disco, nunca por dentro dele: o raio sai de
-              // `tokenRadiusOf` (lib/doorReach.ts), a mesma conta que o
-              // desenho e o hit-test usam, então ficha grande não engole o
-              // número. O nome da peça é desenhado ABAIXO do disco, então
-              // acima está livre.
-              const arrastada = map.tokens.find((t) => t.id === tokenId)
-              const raio = arrastada ? tokenRadiusOf(arrastada, map.grid) : map.grid / 2
-              const nasceu = tokenDragDistanceRenderer.show(angleIndicatorContainer, tokenDragOrigin, destino, rotulo, {
-                x: destino.x,
-                y: destino.y - raio - FOLGA_DO_ROTULO_DE_QUADRADOS,
-              })
-              // O rótulo é de mundo e nasce na resolução do renderer: ajusta
-              // ao zoom uma vez (o zoom seguinte o mantém, ele fica guardado).
-              if (nasceu) syncTextResolution()
-            }
-            tokenDragLastShown = assinatura
-          }
-        }
+      const contextoDoPassoDaFicha: ContextoDoPassoDaFicha = {
+        angleIndicatorContainer,
+        areaMarqueeGraphics,
+        marqueeHint,
+        syncTextResolution,
+        get laserPointer() { return laserPointer },
+        pinosDaCena,
+        tokenDragDistanceRenderer,
+        tokensRenderer,
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get draggingTokenId() { return draggingTokenId }, set draggingTokenId(valor) { draggingTokenId = valor },
+        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
+        get tokenDragPegada() { return tokenDragPegada }, set tokenDragPegada(valor) { tokenDragPegada = valor },
+        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
+        get tokenDragLifted() { return tokenDragLifted }, set tokenDragLifted(valor) { tokenDragLifted = valor },
+        get pendingAltClone() { return pendingAltClone },
+        get areaMarqueeStart() { return areaMarqueeStart }, set areaMarqueeStart(valor) { areaMarqueeStart = valor },
+        get areaMarqueeClickItem() { return areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { areaMarqueeClickItem = valor },
+        get tokenDragSnapshot() { return tokenDragSnapshot }, set tokenDragSnapshot(valor) { tokenDragSnapshot = valor },
+        applySnap,
+        startTokenGuides,
+        pointWithGuides,
+        get updateCursor() { return updateCursor },
       }
-
-      /**
-       * O Ctrl (ou o Cmd) mudou no meio do arrasto da ficha, sem o ponteiro
-       * andar: refaz o passo onde o ponteiro está, para o atravessar ligar ou
-       * desligar na hora. Fora do arrasto, ou com a cópia do Alt ainda armada
-       * (a ficha nem começou a andar), não faz nada.
-       */
-      const refazerPassoDaFichaPeloTeclado = (event: KeyboardEvent): void => {
-        if (event.key !== 'Control' && event.key !== 'Meta') return
-        if (mode !== 'dragging-token' || draggingTokenId === null || pendingAltClone !== null || laserPointer === null) return
-        passoDoArrastoDaFicha(draggingTokenId, laserPointer, event)
-      }
-
-      /**
-       * O aperto com Ctrl em cima da ficha passou da folga: o laço aberto sai
-       * de cena e o gesto vira o arrasto da ficha, como o do clique comum —
-       * ela fica selecionada sozinha, o snapshot de antes fecha o arrasto num
-       * Ctrl+Z só. Sem cópia do Alt aqui: com o Ctrl o gesto é de passar, não
-       * de duplicar. `false` se a ficha sumiu no meio (o laço segue).
-       */
-      const pegarFichaDoApertoComCtrl = (aperto: { tokenId: string; pegouEm: Point }): boolean => {
-        const { map, setSelection } = useMapStore.getState()
-        const token = map.tokens.find((t) => t.id === aperto.tokenId)
-        if (token === undefined) return false
-        areaMarqueeStart = null
-        areaMarqueeClickItem = null
-        areaMarqueeGraphics.clear()
-        marqueeHint.hide()
-        setSelection(selectionOfItem({ kind: 'token', id: token.id }))
-        mode = 'dragging-token'
-        tokenDragSnapshot = map
-        tokenDragOrigin = { x: token.x, y: token.y }
-        tokenDragPegada = pinosDaCena(map).has(token.id) ? { x: token.x - aperto.pegouEm.x, y: token.y - aperto.pegouEm.y } : { x: 0, y: 0 }
-        tokenDragLastShown = null
-        tokenDragLifted = false
-        draggingTokenId = token.id
-        segurarNoArrasto([{ kind: 'token', id: token.id }])
-        startTokenGuides(token.id)
-        updateCursor()
-        return true
-      }
+      const { passoDoArrastoDaFicha, refazerPassoDaFichaPeloTeclado, pegarFichaDoApertoComCtrl } = criarPassoDaFicha(contextoDoPassoDaFicha)
 
       /**
        * Começa o arrasto de uma alça de ponto-chave (traço do Pincel, polígono).
@@ -4648,172 +4537,16 @@ function PixiCanvasDoContexto({
         keyPointDragSnaps = drawing.kind === 'polygon'
         if (keyPointDragSnaps) pointGuideBoxes = startPointGuides({ drawings: [drawing.id] }, 'wall-ends')
       }
-
-      /** Ímã de vértice em px de TELA, pelo zoom de agora (`VERTEX_MAGNET_SCREEN_PX`). */
-      const vertexMagnetTolerance = (): number => screenPxToWorld(VERTEX_MAGNET_SCREEN_PX, camera.scale)
-
-      /**
-       * Quem manda no ponto do desenho (fatia 4): a regra do arrasto, com a
-       * grade por onde o ponto passou. `gridTarget` é a de parede, que é a de
-       * todo desenho, ou `null` no raio do Círculo, que nunca teve grade: a
-       * grade não manda num ponto que ela não tocou, e ali a guia encaixa mesmo
-       * com a grade ligada. Pela regra da grade ('gridExact') o raio ficava sem
-       * grade E sem guia — ela só mostra o alinhamento exato, que um ponto
-       * vindo do ponteiro nunca atinge. O Ctrl solta a guia; na Parede, na
-       * Linha e na Escada ele também trava o ângulo, e com a trava a guia não
-       * encaixa (decisão b de `smartGuides.ts`).
-       */
-      const draftGuideMode = (event: GuideKeys, gridTarget: 'wall' | null): GuideMode =>
-        guideModeForDrag({
-          free: isFreeMoveModifier(event),
-          altKey: event.altKey,
-          gridBySetting: gridTarget !== null && useMapStore.getState().snapTargets[gridTarget],
-        })
-
-      /**
-       * As candidatas de quem DESENHA: as caixas das peças e as pontas de
-       * parede do piso, perto da tela. Nada fica de fora: ao desenhar nada
-       * anda, e a decisão (a) de `smartGuides.ts` é do que anda.
-       */
-      const drawingGuideBoxes = (): AreaBounds[] => {
-        const { map } = useMapStore.getState()
-        const search: GuideBoxesOptions = { ...guideReach(), exclude: EMPTY_AREA_SELECTION }
-        return [...guideBoxesForDrag(map, search), ...guidePointsForDrag(map, 'wall-ends', search)]
+      const contextoDoRascunhoComGuia: ContextoDoRascunhoComGuia = {
+        get camera() { return camera },
+        doPisoEmEdicao,
+        get draftGuide() { return draftGuide }, set draftGuide(valor) { draftGuide = valor },
+        applySnap,
+        showGuides,
+        guideReach,
+        pontoComGrude,
       }
-
-      /**
-       * Começa um desenho com guia e devolve o ponto de partida encaixado.
-       * `point` já vem com a grade do gesto. `fromMagnet`: o ímã de vértice o
-       * pegou, e o ponto exato não ganha guia — a quina de uma sala alinharia
-       * com as bordas da própria sala, ruído puro.
-       *
-       * Nada fica de fora das candidatas: ao desenhar nada anda, e a decisão
-       * (a) de `smartGuides.ts` é do que anda. A sala recém-desenhada nasce
-       * selecionada, e é justamente a vizinha com que a próxima alinha.
-       * Montado uma vez aqui; o pointermove só varre a lista pronta.
-       */
-      const startDraftGuides = (point: Point, event: GuideKeys, options: { fromMagnet: boolean; endAlignsWithStart: boolean }): Point => {
-        const boxes = drawingGuideBoxes()
-        const start = options.fromMagnet
-          ? { point, guides: [] }
-          : dragPointWithGuides({ point, others: boxes, tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, camera.scale), mode: draftGuideMode(event, 'wall') })
-        draftGuide = { boxes, endBoxes: options.endAlignsWithStart ? [...boxes, pointBox(start.point)] : boxes, startGuides: start.guides }
-        return start.point
-      }
-
-      /**
-       * Começo de Parede, Linha e Escada: o ímã de vértice primeiro (a ponta de
-       * outra parede é o ponto exato, sem grade por cima), senão a grade e a
-       * guia. A ponta puxada alinha também com o começo: o traço deitado ou em pé.
-       */
-      const startStrokeDraft = (worldPoint: Point, event: GuideKeys): Point => {
-        const { map } = useMapStore.getState()
-        const magnet = findNearestExistingVertex(doPisoEmEdicao(map), worldPoint, vertexMagnetTolerance())
-        const point = magnet ?? applySnap(worldPoint, map.grid, 'wall', event.altKey)
-        return startDraftGuides(point, event, { fromMagnet: magnet !== null, endAlignsWithStart: true })
-      }
-
-      /**
-       * Começo de forma: o canto de Sala e Retângulo, o centro de Elipse,
-       * Círculo e das salas de raio. `endAlignsWithStart` só nas de raio (o raio
-       * na reta do centro deixa a sala em pé); nas de canto, o canto oposto
-       * alinhado com o primeiro daria uma forma de largura zero.
-       */
-      const startShapeDraft = (worldPoint: Point, event: GuideKeys, endAlignsWithStart: boolean): Point =>
-        startDraftGuides(applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey), event, { fromMagnet: false, endAlignsWithStart })
-
-      /**
-       * O ponto puxado nas candidatas do desenho: guia, grade exata ou nada
-       * (`draftGuideMode`). `point` já vem com a grade do gesto, e `gridTarget`
-       * diz qual grade ela é — `null` quando o ponto não passou por grade.
-       */
-      const draftPointWithGuides = (point: Point, gridTarget: 'wall' | null, event: GuideKeys): DraftEnd => {
-        // Sem desenho começado não há candidata: o ponto fica onde a grade o pôs.
-        const others = draftGuide === null ? [] : draftGuide.endBoxes
-        const result = dragPointWithGuides({
-          point,
-          others,
-          tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, camera.scale),
-          mode: draftGuideMode(event, gridTarget),
-        })
-        return { end: result.point, guides: result.guides }
-      }
-
-      /**
-       * A ponta puxada de Parede, Linha e Escada. Preview (pointermove) e
-       * commit (pointerup) passam os dois por aqui: o que se vê arrastando é o
-       * que fica ao soltar.
-       *  1. Ímã de vértice: a ponta cai exata na de outra parede, sem guia.
-       *  2. Senão a grade do gesto e, por cima, a guia.
-       *  3. Por último o GRUDE DE ÂNGULO (17/11/2026, `pontoComGrude`): a menos
-       *     de 5° de 0°, 45° ou 90° a ponta vai para a reta, sozinha.
-       * O Ctrl SOLTA a guia e o grude (até 16/11/2026 era ele que travava o
-       * ângulo em 45°; agora a reta gruda sem tecla e o Ctrl é o "livre" de
-       * todo gesto). A grade continua valendo com ele: é do interruptor e do Alt.
-       */
-      const strokeDraftEnd = (start: Point, worldPoint: Point, event: GuideKeys): DraftEnd => {
-        const { map } = useMapStore.getState()
-        const magnet = findNearestExistingVertex(doPisoEmEdicao(map), worldPoint, vertexMagnetTolerance())
-        if (magnet) return { end: magnet, guides: [] }
-        const guided = draftPointWithGuides(applySnap(worldPoint, map.grid, 'wall', event.altKey), 'wall', event)
-        const final = pontoComGrude({ point: guided.end, guides: guided.guides }, [start], draftGuide === null ? [] : draftGuide.endBoxes, event)
-        return { end: final.point, guides: final.guides }
-      }
-
-      /**
-       * O canto puxado de Sala, Retângulo e Elipse, e o ponto do raio de Sala
-       * circular e Polígono regular. `point` já vem com a grade de parede do
-       * gesto. O raio do Círculo não passa por aqui: sem grade e sem Shift, ele
-       * vai direto a `draftPointWithGuides` com `null`. A guia vem antes do
-       * Shift (quadrado, círculo), que pode tirar o canto dela: a guia mostrada
-       * é sempre a da posição FINAL, só no alinhamento exato, e nenhuma guia
-       * promete o que não ficou. `constrainTool` = a forma que o Shift trava
-       * (`constrainDraft`); `null` nas de raio, que o Shift não muda.
-       */
-      const shapeDraftEnd = (
-        start: Point,
-        point: Point,
-        constrainTool: 'room' | 'rect' | 'ellipse' | null,
-        event: GuideKeys & { shiftKey: boolean },
-      ): DraftEnd => {
-        const guided = draftPointWithGuides(point, 'wall', event)
-        if (constrainTool === null) return guided
-        const end = constrainDraft(start, guided.end, constrainTool, { shift: event.shiftKey, alt: event.altKey })
-        if (end.x === guided.end.x && end.y === guided.end.y) return guided
-        if (draftGuideMode(event, 'wall') === 'free' || draftGuide === null) return { end, guides: [] }
-        // 'gridExact': só a guia do alinhamento que já é exato, sem mover o canto.
-        const exact = dragPointWithGuides({ point: end, others: draftGuide.endBoxes, tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, camera.scale), mode: 'gridExact' })
-        return { end, guides: exact.guides }
-      }
-
-      /**
-       * As guias do desenho na tela: as do ponto de partida (que passou pela
-       * grade de parede), fixas, e as do ponto puxado. Com o Ctrl (guia solta)
-       * nenhuma aparece, nem a do começo.
-       */
-      const showDraftGuides = (endGuides: readonly SmartGuide[], event: GuideKeys): void => {
-        const startGuides = draftGuide === null || draftGuideMode(event, 'wall') === 'free' ? [] : draftGuide.startGuides
-        showGuides({ guides: [...startGuides, ...endGuides], gaps: [] })
-      }
-
-      /**
-       * Os 3 caminhos de Sala (retângulo, circular, polígono) passam por aqui:
-       * sala desenhada dentro de outra vira sub-sala (cor da mãe, sem parede
-       * duplicada, desenhada por cima) — `lib/roomNesting.ts`. Com "Criar sala
-       * dentro" armado e a sala fora da mãe, avisa e cria sala normal.
-       */
-      const addRoomWithNesting = (draft: { region: Region; walls: Wall[] }) => {
-        const store = useMapStore.getState()
-        // Só as salas do piso em edição acolhem a sala nova: a do térreo, logo abaixo, não vira mãe da do 1º piso.
-        const doPiso = doPisoEmEdicao(store.map)
-        const placed = placeNewRoom(doPiso.regions, doPiso.walls, draft, store.pendingParentRoomId)
-        store.addRoom(placed.region, placed.walls)
-        store.setPendingParentRoom(null)
-        if (placed.missedParent) {
-          const name = placed.missedParent.room?.name.trim() ?? ''
-          useToastStore.getState().push('info', name === '' ? 'A sala ficou fora da sala' : `A sala ficou fora de ${name}`)
-        }
-      }
+      const { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, shapeDraftEnd, showDraftGuides, addRoomWithNesting } = criarRascunhoComGuia(contextoDoRascunhoComGuia)
       const contextoDoAlvoDoClique: ContextoDoAlvoDoClique = {
         get camera() { return camera },
         doPisoEmEdicao,

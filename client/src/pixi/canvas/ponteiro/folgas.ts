@@ -74,3 +74,13 @@ export const GUIDE_MOVE_EPSILON = 1e-6
 
 /** Folga de clique do pino, em px de TELA — o alvo do dedo não encolhe com o zoom. */
 export const PIN_TAP_TOLERANCE_PX = 6
+
+// Tolerância (em px de TELA) do "ímã" de vértice ao desenhar Parede, Linha e
+// Escada e ao arrastar a ponta de uma parede: se o ponto cai dentro deste raio
+// de um vértice já existente (ponta de outra parede, vértice de região, ponta
+// de outra linha/curva — ver findNearestExistingVertex), gruda EXATAMENTE
+// nesse vértice em vez de ficar solto perto dele. Em px de tela desde o pedido
+// 3 (fatia 4), como a guia: em px de mundo o ímã ficava largo demais com o
+// zoom afastado e sumia com o zoom próximo. O canvas converte pelo zoom de
+// agora (`vertexMagnetTolerance`).
+export const VERTEX_MAGNET_SCREEN_PX = 12

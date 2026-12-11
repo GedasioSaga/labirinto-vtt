@@ -27,6 +27,8 @@
     - `canvas/ponteiro/guiasDoArrasto.ts` (`criarGuiasDoArrasto`): guias inteligentes, cotas de vão, medidor do Alt, começo do arrasto com guia de cada peça, grude do ponto, ponta puxada. Teste: `PixiCanvas.guias.test.tsx`.
     - `canvas/ponteiro/alvoDoClique.ts` (`criarAlvoDoClique`): o que o clique pega (`hitTestMap`, `clickSelectMap`, `pinAt`, `seloAt`, `papelAt`), o desafio e o papel marcados pelo clique e a seleção do clique com o grupo.
     - `canvas/ponteiro/borracha.ts` (`criarBorracha`): `eraseAt`, o toque da borracha (inteiro ou só a parte). Teste: `PixiCanvas.camadaTravada` e `fantasmaDeTeste`.
+    - `canvas/ponteiro/passoDaFicha.ts` (`criarPassoDaFicha`): o passo da ficha arrastada (guia, encaixe, número de quadrados), o passo refeito pelo Ctrl e o aperto com Ctrl que vira arrasto. Teste: `PixiCanvas.movimento` e `teclado`.
+    - `canvas/ponteiro/rascunhoComGuia.ts` (`criarRascunhoComGuia`): ímã de vértice, modo da guia, começo e fim do traço e da forma com guia e grude, Sala nova encaixada na de fora. Teste: `PixiCanvas.guias.test.tsx`.
     - `canvas/ponteiro/rascunhosDoTracado.ts` (`criarRascunhosDoTracado`): limpar os rascunhos, chão e corredor arrastados, caminho ponto a ponto, fechamento da Região, da parede livre, da Sala livre, do polígono e do caminho, prévia do traçado. Teste: os `PixiCanvas.*.test.tsx` que desenham e `PixiCanvas.soltarFora.test.tsx`.
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
