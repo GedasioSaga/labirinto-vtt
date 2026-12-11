@@ -1,25 +1,48 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { ChangeEvent, ComponentProps, FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, PointerEvent, RefObject } from 'react'
-import type { StorageLike } from './playerConnection'
+import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { PlayerBackpack } from './PlayerBackpack'
-import { NAME_MAX_LENGTH, type ClueEntry, type PartyMember, type PartyWhere, type OwnTokenElsewhere } from '../net/protocol'
-import type { Pin, RegionPoint, TokenContract } from '../types/map'
+import { NAME_MAX_LENGTH, type ClueEntry, type PartyWhere, type OwnTokenElsewhere } from '../net/protocol'
+import type { Pin } from '../types/map'
 import { loanLabel } from '../lib/tokenLoan'
 import { formatNoteTime } from './PlayerNotebook'
 import type { ColecaoProgresso } from '../lib/colecao'
-import { PlayerChat, type PlayerChatProps } from './PlayerChat'
+import { PlayerChat } from './PlayerChat'
 // `PlayerPlacesTab` e não `PlayerPlaces`: no Windows o nome colidiria com `playerPlaces.ts` (a parte pura).
 import { PlayerPlacesTab } from './PlayerPlacesTab'
 import type { VisitedPlace } from './playerPlaces'
 import { PlayerCluesByPlace } from './PlayerCluesByPlace'
 import { DiceFeed, DiceForm, type DiceFeedRoll } from '../components/DiceControls'
-import type { DiceRequest } from '../lib/dice'
-import { PlayerMapShare, type PlayerMapShareProps } from './PlayerMapShare'
-import type { PlayerMarkFormProps } from './PlayerMarkForm'
+import { PlayerMapShare } from './PlayerMapShare'
 import { PlayerMarcacoes } from './PlayerMarcacoes'
-import { IconeDoJogador, type NomeDoIcone } from './IconeDoJogador'
+import { IconeDoJogador } from './IconeDoJogador'
 import { textoBlocos, type FerramentaDeMedida } from '../lib/batalha/ferramentasDoJogador'
 import { acompanharTeclado } from './tecladoDoCelular'
+import { isDrawerScreen, placeTabIndicator, subscribeDrawerScreen } from './painel/formaDoPainel'
+import {
+  EXPLORED_BRIGHTNESS_MAX,
+  EXPLORED_BRIGHTNESS_MIN,
+  EXPLORED_BRIGHTNESS_STEP,
+  clampBrightness,
+  efeitosDoMapaLigados,
+  followsOwnToken,
+} from './painel/ajustes'
+import type { PlayerPanelProps } from './painel/props'
+import { MedalhaDaFicha, SignOutButton, UnreadDot, inicialDoNome } from './painel/pecasPequenas'
+import { PECAS_DE_BATALHA, mapActionHint } from './painel/acoesNoMapa'
+
+// Os ajustes guardados e os tipos do painel moram em `painel/`; quem os importa daqui não muda.
+export {
+  DEFAULT_PLAYER_SETTINGS,
+  EXPLORED_BRIGHTNESS_MAX,
+  EXPLORED_BRIGHTNESS_MIN,
+  PLAYER_SETTINGS_KEY,
+  efeitosDoMapaLigados,
+  followsOwnToken,
+  loadPlayerSettings,
+  savePlayerSettings,
+  type PlayerViewSettings,
+} from './painel/ajustes'
+export type { BotaoDosDocumentos, PlayerCharacter, PlayerHideControls, PlayerPanelChat } from './painel/props'
 
 /** Sem pistas passadas (tela antiga, teste): a mesma lista vazia, sem objeto novo a cada render. */
 const NO_CLUES: readonly ClueEntry[] = []
@@ -37,89 +60,6 @@ const IGNORE_SWITCH = (): void => {}
 // que mora numa barra fora do painel junto com "Minha ficha": no notebook o
 // painel começa aberto, como coluna; abaixo de 700 px é gaveta e começa fechado.
 
-/**
- * Os mesmos cortes de player.css: abaixo de 700 px de largura OU de 481 de
- * altura o painel é gaveta sobre o mapa, e não coluna. O celular deitado
- * (844 x 390) é largo, mas a coluna aberta comia 40% de um mapa de 390 px de
- * altura e passava por baixo da coluna de ações da porta: lá ele também nasce
- * fechado. Duas consultas, e não uma com vírgula: quem simula a janela nos
- * testes responde a cada corte pelo texto exato.
- */
-const DRAWER_QUERIES = ['(max-width: 699px)', '(max-height: 480px)'] as const
-
-function subscribeDrawerScreen(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => {}
-  const queries = DRAWER_QUERIES.map((text) => window.matchMedia(text))
-  for (const query of queries) query.addEventListener('change', onChange)
-  return () => {
-    for (const query of queries) query.removeEventListener('change', onChange)
-  }
-}
-
-/** Sem `matchMedia` (jsdom, navegador muito velho) vale a coluna: é o caso que nunca esconde nada. */
-function isDrawerScreen(): boolean {
-  return typeof window.matchMedia === 'function' && DRAWER_QUERIES.some((text) => window.matchMedia(text).matches)
-}
-
-export interface PlayerViewSettings {
-  /**
-   * Quanto do explorado fora da visão continua visível: o brilho da tinta fria
-   * do lembrado (`tintaDoLembrado`, `pixi/mapaDePenumbra.ts`); no modo leve, 1 − alpha do véu preto.
-   */
-  exploredBrightness: number
-  showGrid: boolean
-  /** Nomes das salas, textos da ferramenta Texto e rótulos dos tokens. */
-  showNames: boolean
-  /**
-   * "Câmera segue minha ficha": soltar a própria ficha perto da borda recentra
-   * a câmera nela. Ausente = o jogador nunca escolheu, e vale o padrão do
-   * aparelho (`followsOwnToken`). Ausente também não vai para o armazenamento:
-   * quem troca de aparelho leva o padrão do aparelho novo.
-   */
-  followOwnToken?: boolean
-  /**
-   * "Efeitos do mapa": o relevo (luz e sombras, `lib/relevo.ts`), as texturas
-   * e as nuvens (`lib/nuvens.ts`) no mapa de continente. Ausente = ligado; desligar é o modo leve do celular fraco.
-   * Só a escolha feita vai para o armazenamento, como `followOwnToken`.
-   */
-  mapEffects?: boolean
-}
-
-/** O jogador quer os efeitos do mapa? Ligados até ele desligar. */
-export function efeitosDoMapaLigados(settings: PlayerViewSettings): boolean {
-  return settings.mapEffects !== false
-}
-
-/** Tela de toque: o dedo é quem arrasta a ficha até a borda, e ali a câmera seguir é o padrão. */
-const TOUCH_QUERY = '(pointer: coarse)'
-
-/**
- * A câmera segue a própria ficha? A escolha do jogador, quando há; sem ela,
- * ligado no celular (dedo) e desligado no notebook (mouse), como no relato da
- * Fabi (torre, lote 1, n. 47). Sem `matchMedia` (jsdom), vale o notebook.
- */
-export function followsOwnToken(settings: PlayerViewSettings): boolean {
-  if (settings.followOwnToken !== undefined) return settings.followOwnToken
-  return typeof window.matchMedia === 'function' && window.matchMedia(TOUCH_QUERY).matches
-}
-
-export const EXPLORED_BRIGHTNESS_MIN = 0.3
-export const EXPLORED_BRIGHTNESS_MAX = 0.8
-const EXPLORED_BRIGHTNESS_STEP = 0.05
-// Grade desligada por padrão: o mapa do jogador segue o minimapa limpo do editor.
-// Brilho do explorado em 45%: o das sombras novas que o mestre aprovou (12/11/2026); era 55%.
-export const DEFAULT_PLAYER_SETTINGS: PlayerViewSettings = { exploredBrightness: 0.45, showGrid: false, showNames: true }
-export const PLAYER_SETTINGS_KEY = 'labirinto.jogador.ajustes'
-/**
- * Versão do que vai guardado. Ajuste guardado SEM versão é de antes das
- * sombras novas: nele, 55% é o padrão de então, que o jogador nunca mexeu (o
- * ajuste é guardado inteiro quando ele mexe em qualquer coisa do painel), e
- * vira o padrão de agora. Guardado com versão, 55% é escolha dele e fica.
- */
-const PLAYER_SETTINGS_VERSION = 2
-const OLD_DEFAULT_EXPLORED_BRIGHTNESS = 0.55
-/** Folga da comparação com o padrão antigo: o valor guardado é o mesmo literal, mas veio de texto. */
-const BRIGHTNESS_EPSILON = 1e-6
 /** Variável CSS (no painel) com a largura da barra de cima: `player.css` não deixa o cartão mais estreito que o cabeçalho dele. */
 export const BAR_WIDTH_VAR = '--pp-bar-w'
 /**
@@ -131,42 +71,8 @@ export const PANEL_SPACE_VAR = '--pp-painel-ocupa'
 /** O vão entre a coluna aberta e o que mora à direita dela (`--lb-control-gap` do tema). */
 const PANEL_SPACE_GAP_PX = 8
 
-/**
- * A largura de desenho do traço da aba ativa (`.pp-tabs__ind` no player.css):
- * a escala leva dela à largura da aba. Escala e não `width`, para o traço
- * correr só com `transform`, sem refazer o layout a cada quadro.
- */
-const TAB_INDICATOR_BASE_PX = 100
-
-/**
- * Leva o traço até a aba. `animate` falso, ou o traço ainda sem lugar (a
- * primeira vez), vai direto: sem a transição, e ela volta depois do
- * reflow. Aba escondida (folha fechada) não tem medida, e o traço fica onde está.
- */
-function placeTabIndicator(tabEl: HTMLElement | null | undefined, indicator: HTMLElement | null, animate: boolean): void {
-  if (!tabEl || indicator === null || tabEl.offsetWidth === 0) return
-  const still = !animate || indicator.dataset.placed !== 'true'
-  if (still) indicator.style.transition = 'none'
-  indicator.style.transform = `translateX(${tabEl.offsetLeft}px) scaleX(${tabEl.offsetWidth / TAB_INDICATOR_BASE_PX})`
-  if (still) {
-    // Lê o estilo para o navegador assentar o salto antes de devolver a transição.
-    void getComputedStyle(indicator).transform
-    indicator.style.transition = ''
-  }
-  indicator.dataset.placed = 'true'
-}
-
 /** Como cada estado do companheiro aparece escrito: é o texto que o jogador lê. */
 const PARTY_WHERE_LABEL: Record<PartyWhere, string> = { aqui: 'aqui', longe: 'em outro lugar', fora: 'fora' }
-
-export interface PlayerCharacter {
-  id: string
-  name: string
-  /** AJUDANTE CONTRATADO: o acordo da ficha emprestada pelo mestre. Ausente = personagem do jogador. */
-  contrato?: TokenContract
-  /** NPC EMPRESTADO: NPC do mestre dado a este jogador sem acordo. Anda com ele, mas nome e foto não são dele. */
-  emprestada?: boolean
-}
 
 /** O que o jogador lê embaixo do NPC que o mestre lhe deu, no lugar do formulário de nome e foto. */
 const LENT_NPC_LABEL = 'Emprestado pelo mestre'
@@ -184,207 +90,12 @@ const PANEL_TABS_NO_DICE = PANEL_TABS.filter((item) => item.id !== 'dados')
 /** CHAT: a última aba, que só existe depois que o mestre dá as boas-vindas (`welcome`). */
 const CHAT_TAB: { id: PanelTab; label: string } = { id: 'chat', label: 'Chat' }
 
-/** O que o Painel repassa à aba Chat: o Grupo vem de `party`, e "à vista" sai da aba escolhida com o painel aberto. */
-export type PlayerPanelChat = Omit<PlayerChatProps, 'party' | 'visible'>
-
 /** Tela antiga ou teste sem Lugares: listas vazias estáveis, sem objeto novo a cada render. */
 const NO_PINS: readonly Pin[] = []
 const NO_PLACES: readonly VisitedPlace[] = []
 const NO_PLACE_NAMES: Readonly<Record<string, string>> = {}
 const IGNORE_POINT = (): void => {}
 const IGNORE_RENAME = (): void => {}
-
-function clampBrightness(value: number): number {
-  return Math.min(EXPLORED_BRIGHTNESS_MAX, Math.max(EXPLORED_BRIGHTNESS_MIN, value))
-}
-
-/** O brilho guardado; o 55% de um ajuste de antes da versão vira o padrão de agora. */
-function storedBrightness(value: number, versao: unknown): number {
-  const deAntes = versao !== PLAYER_SETTINGS_VERSION
-  if (deAntes && Math.abs(value - OLD_DEFAULT_EXPLORED_BRIGHTNESS) < BRIGHTNESS_EPSILON) return DEFAULT_PLAYER_SETTINGS.exploredBrightness
-  return clampBrightness(value)
-}
-
-/** Ajuste salvo vem de fora do código: campo ausente ou fora do formato cai no padrão, nunca lança. */
-export function loadPlayerSettings(storage: StorageLike | null): PlayerViewSettings {
-  let raw: string | null = null
-  try {
-    raw = storage?.getItem(PLAYER_SETTINGS_KEY) ?? null
-  } catch {
-    return { ...DEFAULT_PLAYER_SETTINGS }
-  }
-  if (raw === null) return { ...DEFAULT_PLAYER_SETTINGS }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return { ...DEFAULT_PLAYER_SETTINGS }
-  }
-  if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_PLAYER_SETTINGS }
-  // `parsed` é um objeto não nulo (conferido acima); os campos são lidos como `unknown` e conferidos um a um.
-  const { exploredBrightness, showGrid, showNames, followOwnToken, mapEffects, versao } = parsed as Record<string, unknown>
-  const settings: PlayerViewSettings = {
-    exploredBrightness:
-      typeof exploredBrightness === 'number' && Number.isFinite(exploredBrightness)
-        ? storedBrightness(exploredBrightness, versao)
-        : DEFAULT_PLAYER_SETTINGS.exploredBrightness,
-    showGrid: typeof showGrid === 'boolean' ? showGrid : DEFAULT_PLAYER_SETTINGS.showGrid,
-    showNames: typeof showNames === 'boolean' ? showNames : DEFAULT_PLAYER_SETTINGS.showNames,
-  }
-  // Só a escolha feita entra: sem ela o padrão continua sendo o do aparelho.
-  if (typeof followOwnToken === 'boolean') settings.followOwnToken = followOwnToken
-  if (typeof mapEffects === 'boolean') settings.mapEffects = mapEffects
-  return settings
-}
-
-/** Armazenamento cheio ou bloqueado (aba anônima) não pode derrubar a partida. */
-export function savePlayerSettings(storage: StorageLike | null, settings: PlayerViewSettings): void {
-  try {
-    storage?.setItem(PLAYER_SETTINGS_KEY, JSON.stringify({ ...settings, versao: PLAYER_SETTINGS_VERSION }))
-  } catch {
-    // Sem persistência: o ajuste vale só nesta aba.
-  }
-}
-
-/** ESCONDER-SE: o "Esconder" do personagem próprio. Quem decide é o mestre. */
-export interface PlayerHideControls {
-  /** A ficha dele está oculta para os outros jogadores (o mestre deixou). */
-  hidden: boolean
-  /** O pedido espera o mestre. */
-  waiting: boolean
-  /** "Esconder": pede ao mestre, pelo socket, que a ficha suma dos outros. */
-  onRequest: (tokenId: string) => void
-}
-
-interface PlayerPanelProps {
-  characters: PlayerCharacter[]
-  /** Cor CSS da bolinha: a mesma do token do jogador no canvas. */
-  characterColor: string
-  settings: PlayerViewSettings
-  onSettingsChange: (settings: PlayerViewSettings) => void
-  /**
-   * Centralizar a ficha. `animate`: o pedido veio do dedo ou do mouse, e a câmera
-   * desliza até ela. Sem ele (o teclado), é o pedido de sempre: a câmera salta.
-   */
-  onFocusToken: (tokenId: string, animate?: boolean) => void
-  /** Modo "Sinalizar" ligado: o próximo toque no mapa vira sinal. */
-  signalArmed: boolean
-  onToggleSignal: () => void
-  /** Modo "Medir" ligado: arrastar no mapa mede a distância (só nesta tela). */
-  measureArmed: boolean
-  onToggleMeasure: () => void
-  /**
-   * MODO BATALHA (B6): a cena dele está em batalha. O Medir sai de "No mapa" e
-   * vai para "Em batalha", ao lado de Círculo, Cone e Visão (decisão 2).
-   */
-  batalha?: boolean
-  /** MODO BATALHA (B6): blocos que as fichas dele andaram desde que a batalha ligou (ou o mestre zerou). */
-  andou?: number
-  /** A peça de medir escolhida em batalha. */
-  ferramenta?: FerramentaDeMedida
-  onFerramenta?: (ferramenta: FerramentaDeMedida) => void
-  /** COMPARTILHAR COM O MESTRE (B6): o interruptor, junto das ferramentas de medir. Ausente = sem interruptor. */
-  compartilharComMestre?: { ligado: boolean; onChange: (ligado: boolean) => void }
-  /** Modo "Laser" ligado: segurar e arrastar no mapa aponta, e quem está na mesma cena vê. */
-  laserArmed: boolean
-  onToggleLaser: () => void
-  /** Modo "Marcar destino" ligado: o próximo toque no mapa põe a marca "vamos para cá". Sem o callback, não há botão. */
-  destinationArmed?: boolean
-  onToggleDestination?: () => void
-  /** A marca dele está no mapa: aparece o "Tirar marca". */
-  hasDestination?: boolean
-  onClearDestination?: () => void
-  /** Nome novo do próprio token (já aparado); o mestre recebe pelo socket. */
-  onRenameToken: (tokenId: string, name: string) => void
-  /** Foto nova do próprio token. Rejeita (lança) quando a imagem não serve, e o aviso vai para a tela. */
-  onChangeTokenPhoto: (tokenId: string, file: File) => Promise<void>
-  /** ESCONDER-SE. Ausente (tela antiga, teste) = sem o botão. */
-  hide?: PlayerHideControls
-  /** O painel e a barra de cima: a câmera mede o que eles cobrem para centrar a ficha no que sobra. */
-  panelRef?: RefObject<HTMLElement | null>
-  barRef?: RefObject<HTMLDivElement | null>
-  /** MINHAS PISTAS, da mais antiga à mais nova: a aba Lugares as mostra por lugar, a mais nova em cima. */
-  clues?: readonly ClueEntry[]
-  /** Tocou numa pista da aba Lugares: reabre o cartão dela. */
-  onOpenClue?: (clueId: string) => void
-  /** COLEÇÃO DE PISTAS: "Letreiro 5 de 12", acima da lista. Tocar numa peça reabre a pista dela (`onOpenClue`). */
-  colecoes?: readonly ColecaoProgresso[]
-  /** ITEM PEGÁVEL: a seção "Comigo". Ausente = o painel de sempre. */
-  backpack?: ComponentProps<typeof PlayerBackpack>
-  /**
-   * Os outros jogadores da mesa e onde estão para ele. `undefined` = o mestre
-   * ainda não mandou (ou é antigo e nunca manda): a seção não aparece, em vez
-   * de afirmar que ele está sozinho.
-   */
-  party?: PartyMember[]
-  /** CHAT: a aba "Chat". Ausente (antes do `welcome` do mestre, tela antiga, teste) = a aba não aparece. */
-  chat?: PlayerPanelChat
-  /** LUGARES: os pinos do recorte da cena (o que a névoa esconde nem chega aqui). */
-  pins?: readonly Pin[]
-  /** LUGARES: por onde ele já passou, na ordem da primeira visita. */
-  places?: readonly VisitedPlace[]
-  /** Id do lugar onde ele está agora. */
-  currentPlace?: string
-  /** Nomes que o jogador deu, por id de lugar. */
-  placeNames?: Readonly<Record<string, string>>
-  /** Tocou num ponto conhecido: a câmera centra nele. */
-  onFocusPoint?: (point: RegionPoint) => void
-  /** Renomeou um lugar (vazio = volta ao "Lugar N"). */
-  onRenamePlace?: (placeId: string, name: string) => void
-  /** Modo "Anotar" ligado: o próximo toque no mapa marca onde vai a anotação pessoal. Sem o callback, não há botão. */
-  noteArmed?: boolean
-  onToggleNote?: () => void
-  /** DADO ROLADO NA SALA: pede a rolagem ao host. Sem o callback, não há aba Dados. */
-  onRollDice?: (request: DiceRequest) => void
-  /**
-   * As rolagens da mesa, como chegam do host. Na GAVETA a aba Dados as mostra
-   * embaixo do formulário: aberta, a gaveta tira de cena a lista que flutua
-   * sobre o mapa, e quem rola por ela vê o resultado sem fechá-la.
-   */
-  diceRolls?: readonly DiceFeedRoll[]
-  /** MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com a Sala ('' = sem nome que ele leia). */
-  elsewhere?: readonly OwnTokenElsewhere[]
-  /** "Olhar por…": tocou numa ficha de fora; a cena da tela passa a ser a dela. */
-  onSwitchView?: (tokenId: string) => void
-  /** "Mostrar meu mapa a…": ausente = a tela não oferece (teste, tela antiga). */
-  mapShare?: PlayerMapShareProps
-  /** BILHETE NO LUGAR — "Deixar marca aqui…": ausente = a tela não oferece (teste, tela antiga). */
-  markForm?: PlayerMarkFormProps
-  /** VOLTO JÁ: sair da mesa por um instante. Sem ele, o botão não aparece. */
-  onStepAway?: () => void
-  /** CONTAS: "Sair" — deixa a sala e este aparelho esquece a conta (troca de conta). Sem ele, o botão não aparece. */
-  onSignOut?: () => void
-  /**
-   * FICHA DE PERSONAGEM: o botão "Ficha" na barra de cima. `byKeyboard` = acionado por
-   * Enter/Espaço (entra sem animação). O "Inventário" saiu da barra em 04/12/2026: ele mora
-   * no painel, com a tecla I e o expandir (PlayerBackpack.tsx). Ausente (mapa solto, mestre
-   * antigo: o host não serve ficha) = sem o botão.
-   */
-  onOpenFicha?: (byKeyboard: boolean) => void
-  /**
-   * DOCUMENTOS (tecla D): o botão "Documentos" na barra de cima, com o
-   * selo dos documentos novos. `byKeyboard` como no Inventário. Ausente (mapa
-   * solto, mestre antigo: o host não serve ficha) = sem o botão.
-   */
-  documentos?: BotaoDosDocumentos
-  /**
-   * PAINEL DO JOGADOR (protótipo aprovado em 19/11/2026): com a faixa da ordem dos
-   * turnos na tela (a batalha da cena dele, One Piece ou Dragon Ball), a barra fica
-   * com "Painel" e três ícones, cada um com o nome no balão: "Centralizar em mim"
-   * (o "Minha ficha", que centra a câmera), "Documentos (D)" e "Ficha de
-   * personagem". Sai a dupla "Minha ficha" / "Ficha" e o vão da faixa cresce. Sem
-   * a faixa (inclusive no modo batalha B6 sem ordem), a barra de sempre.
-   */
-  barraDaBatalha?: boolean
-}
-
-/** DOCUMENTOS: o botão da barra. `aberto` = a gaveta da lista está aberta. */
-export interface BotaoDosDocumentos {
-  /** Quantos estão com o aviso de novo (dados pelo mestre ou por um puzzle, ainda não lidos). */
-  novos: number
-  aberto: boolean
-  onAbrir: (byKeyboard: boolean) => void
-}
 
 /** Mais que isto, o selo mostra "9+": o número inteiro vai no nome do botão. */
 const NOVOS_NO_SELO_MAX = 9
@@ -1171,106 +882,4 @@ export function PlayerPanel({
       </aside>
     </>
   )
-}
-
-/** Ponto de menção nova no chat. O texto escondido dá o aviso a quem usa leitor de tela. */
-/** A medalha de latão no cabeçalho de uma ficha da aba Jogo: só desenho, o nome da ficha é o título. */
-function MedalhaDaFicha({ nome }: { nome: NomeDoIcone }) {
-  return (
-    <span className="pp-bloco__med" aria-hidden="true">
-      <IconeDoJogador nome={nome} />
-    </span>
-  )
-}
-
-/**
- * A letra da bola do personagem, como no protótipo; sem nome (só espaços),
- * nenhuma. Vai num `data-` desenhado pelo CSS, e não como texto: o texto do
- * botão continua só o nome (quem copia, busca ou lê a linha não ganha a letra).
- */
-function inicialDoNome(nome: string): string {
-  return nome.trim().charAt(0).toLocaleUpperCase('pt-BR')
-}
-
-function UnreadDot() {
-  return (
-    <span className="pp-unread">
-      <span className="pp-visually-hidden"> (menção nova no chat)</span>
-    </span>
-  )
-}
-
-/**
- * CONTAS: "Sair" pede um segundo toque — sair por engano no meio da mesa
- * obrigaria a digitar nome e PIN de novo. Esc ou "Ficar" desiste.
- */
-function SignOutButton({ onSignOut }: { onSignOut: () => void }) {
-  const [asking, setAsking] = useState(false)
-  if (!asking) {
-    return (
-      <button type="button" className="pp-sair" onClick={() => setAsking(true)}>
-        <IconeDoJogador nome="sair" />
-        Sair
-      </button>
-    )
-  }
-  return (
-    <div
-      role="group"
-      aria-label="Sair da mesa online e deste aparelho"
-      className="pp-sair-pergunta"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setAsking(false)
-      }}
-    >
-      <p className="pp-sair-pergunta__texto">Sair da mesa online? Da próxima vez, este aparelho pede o seu nome (e o PIN, se tiver conta).</p>
-      <div className="pp-sair-pergunta__acoes">
-        <button type="button" className="pp-button pp-button--perigo" autoFocus onClick={onSignOut}>
-          Sair
-        </button>
-        <button type="button" className="pp-button pp-button--fantasma" onClick={() => setAsking(false)}>
-          Ficar
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/** MODO BATALHA (B6): as peças de medir, na ordem do protótipo. */
-const PECAS_DE_BATALHA: readonly { ferramenta: FerramentaDeMedida; rotulo: string; icone: 'regua' | 'circulo' | 'cone' | 'olho' }[] = [
-  { ferramenta: 'regua', rotulo: 'Medir', icone: 'regua' },
-  { ferramenta: 'circulo', rotulo: 'Círculo', icone: 'circulo' },
-  { ferramenta: 'cone', rotulo: 'Cone', icone: 'cone' },
-  { ferramenta: 'visao', rotulo: 'Visão', icone: 'olho' },
-]
-
-const DICA_DA_PECA: Readonly<Record<FerramentaDeMedida, string>> = {
-  regua: 'Arraste no mapa para medir em blocos, em linha reta. Esc sai.',
-  circulo: 'Arraste do centro até a borda. + e − mudam o raio. Esc sai.',
-  cone: 'Arraste de quem mede para a direção. Q e E giram, + e − mudam o tamanho. Esc sai.',
-  visao: 'Arraste até o alvo: a linha mostra se uma parede que você conhece barra a visão. Esc sai.',
-}
-
-/** Os modos de toque no mapa que podem estar ligados: Sinalizar, Medir e Laser, e os dois do menu "Marcações". */
-interface MapActionsArmed {
-  signal: boolean
-  destination: boolean
-  note: boolean
-  measure: boolean
-  laser: boolean
-}
-
-/**
- * A dica embaixo das peças "No mapa": a do modo ligado, ou o convite quando
- * nenhum está. É a única: o "Marcações" não escreve a sua, e duas dicas
- * anunciadas juntas se contradiziam (no notebook a coluna não fecha ao ligar).
- */
-function mapActionHint(armed: MapActionsArmed, pecaDaBatalha: FerramentaDeMedida | null): string {
-  if (armed.signal) return 'Toque no mapa para sinalizar. No PC: Alt+clique ou segure o clique parado.'
-  if (armed.destination) return 'Toque no destino, no mapa. Esc sai.'
-  if (armed.note) return 'Toque onde anotar. Só você vê. Esc sai.'
-  if (armed.measure && pecaDaBatalha !== null) return DICA_DA_PECA[pecaDaBatalha]
-  if (armed.measure) return 'Arraste no mapa para medir. Esc sai.'
-  if (armed.laser) return 'Segure e arraste no mapa para apontar. Quem está na sua cena vê. Esc sai.'
-  return 'Escolha uma ação e toque no mapa.'
 }
