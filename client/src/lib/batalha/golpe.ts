@@ -21,58 +21,20 @@ import {
   usaOAtaqueExtra,
   type AcoesDaVez,
 } from './acoes'
-import {
-  ALVOS_MAX,
-  type BonusDaBatalha,
-  chaveDaVez,
-  combateVazio,
-  DANO_MAX,
-  NOME_DO_GOLPE_MAX,
-  PERFURACAO_MAX,
-  type AcaoDaTecnica,
-  type AlvoDoGolpe,
-  type BalaDoGolpe,
-  type CombateDoPersonagem,
-  type ContraAtaque,
-  type GolpeDaBatalha,
-  type PedidoDeAcao,
-  type PedidoDeAlvo,
-  type RolagemDaReacao,
-  type CriticoDoSelo,
-  type SaidaDaReacao,
-  type SeloDoGolpe,
-  type SeloPedido,
-  type VantagemNaRolagem,
-} from './combate'
-import { idDoCartaoDoItem, linhaComOGasto, textoDaSobra, usoDoItem, vagaQueNarra, type PedidoDoItem, type UsoDoItem } from './itemNaBatalha'
+import { ALVOS_MAX, type BonusDaBatalha, chaveDaVez, combateVazio, DANO_MAX, NOME_DO_GOLPE_MAX, PERFURACAO_MAX, type AlvoDoGolpe, type BalaDoGolpe, type CombateDoPersonagem, type ContraAtaque, type GolpeDaBatalha, type PedidoDeAcao, type PedidoDeAlvo, type SaidaDaReacao, type SeloDoGolpe, type SeloPedido } from './combate'
+import { idDoCartaoDoItem, usoDoItem, vagaQueNarra, type PedidoDoItem, type UsoDoItem } from './itemNaBatalha'
 import type { CartaoComAlcance } from './alcanceDoCartao'
 import type { GrupoDoAlcance } from './alcance/condicoes'
 import { corDoAlcance, type CorDoAlcance } from './alcance/cor'
 import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, mudancasDoAlcanceDeQuemAge } from './alcance/doGolpe'
 import type { FormaDoAlcance } from './alcance/forma'
-import { foraDasCasas, MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
+import { foraDasCasas, MAPA_SEM_PAREDES } from './alcance/quemEntra'
 import { comAMantida } from './custoPorTurno'
 import { debuffsDoToken, selosQueALimpezaTira } from './debuffs'
-import { ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
+import { ladoNaBatalha, quemLutaPeloDono } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
 import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
-import {
-  armasDe,
-  balaDaArma,
-  balaDoPedido,
-  categoriaAtira,
-  lerTempo,
-  motivoDaArmaNaMao,
-  motivoSemMunicao,
-  recursoDoCusto,
-  recursoDoEscudo,
-  tecnicaPorId,
-  tecnicasDe,
-  RECARGA_A_MAIS,
-  type ArmaDaFicha,
-  type BalaDaArma,
-  type LeituraDoCusto,
-} from './leituraDaFicha'
+import { armasDe, balaDaArma, balaDoPedido, categoriaAtira, motivoDaArmaNaMao, motivoSemMunicao, recursoDoCusto, recursoDoEscudo, tecnicaPorId, tecnicasDe, RECARGA_A_MAIS, type ArmaDaFicha, type BalaDaArma, type LeituraDoCusto } from './leituraDaFicha'
 import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
 import { comOBonusDoGasto, comOBonusDosAcumuladores, motivoDasRespostasDasSubidas, respostasDasSubidas, type GastoDoAcumulador } from './acumuladorNaBatalha'
@@ -127,23 +89,28 @@ import {
   ladoVale,
   type MecanicaAMao,
 } from './mecanicasAMao'
-import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from './area'
+import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa } from './area'
 import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, somaInteiraNaDivisao, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
-import { danoUsaArma, lerMecanica, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
-import { alvosDosSaltos, errouOAlvo, MOTIVO_DO_SALTO_FORA, saltosEscolhidos, type CandidatoDoSalto } from './salto'
-import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
+import { danoUsaArma, type LadoDoEfeito } from './mecanica/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
-import { lerMarca, MULTIPLICADOR_DA_MARCA } from './marca'
+import { lerMarca } from './marca'
 import type { BatalhaEmTurnos } from './ponte'
-import { danoFinal, danoQueChega, perfuracaoValida, porcentagemQuePerfura } from './reacao'
-import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
+import { danoFinal, danoQueChega, perfuracaoValida } from './reacao'
+import { BLOCOS_POR_RANK_PADRAO } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
-import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
+import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo } from './tiposDaHabilidade'
 import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte, motivoDoDescontrole } from './transformacao'
-import { cartaDaVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
+import { cartaDaVez, type GastoDaVez } from './turnos'
+import type { GolpeLancado, ContextoDoGolpe, TecnicaPedida, IdsDaParte, ContextoDaMesa, SugestaoDoNpc } from './doGolpe/tipos'
+import { tiposDoGolpe } from './doGolpe/dano'
+import { motivoDosSaltos, comOsSaltos } from './doGolpe/saltos'
+export { tiposDaCausaDoCartao } from './doGolpe/dano'
+export { rolarReacao, resolverAlvo, passarSemDano, golpePendente } from './doGolpe/reacao'
+export { textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe } from './doGolpe/textos'
+export type { ContextoDoGolpe, GolpeLancado, ContextoDaMesa, SugestaoDoNpc } from './doGolpe/tipos'
 
 /**
  * O GOLPE, F2 (seção 3.5 de docs/planos/batalha-one-piece-f2-plano.md e
@@ -157,158 +124,6 @@ import { cartaDaVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type Gas
  * Puro: sem store, sem rede. Ids e d20 entram por parâmetro.
  */
 
-/** O que a regra do golpe precisa saber de quem age e da mesa. */
-export interface ContextoDoGolpe {
-  turnos: TurnosDaCena
-  /** A carta de quem age: a da vez, ou (contra-ataque, Q6) uma carta da ficha que ganhou a ação. */
-  carta: CartaDaOrdem
-  /** O personagem da carta; `null` = ficha sem personagem (só Atacar, sem custo). */
-  personagem: Personagem | null
-  sistema: SistemaDeRpg | null
-  regras: RegrasDaBatalha | null
-  autor: AutorDaAcao
-  personagens: readonly Personagem[]
-  /** tokenId → personagemId de cada ficha da cena (os alvos possíveis); `null` = ficha sem personagem; `undefined` = fora da cena. */
-  personagemDoToken: (tokenId: string) => string | null | undefined
-  /**
-   * Invocação (decisão 8 de docs/planos/batalha-invocacao-plano.md): a ficha
-   * nunca reage (o invocado): o golpe nela vai direto ao dano, sem caixa de
-   * reação. Ausente = todo alvo reage como sempre.
-   */
-  semReacao?: (tokenId: string) => boolean
-  /**
-   * Conserto das fichas F1 ("Overload não erra; o alvo só se defende com
-   * outra Overload"): a ficha tem técnica Overload de reação disponível. Com
-   * ela, o golpe Overload espera a reação (a caixa só aceita Overload). Ausente
-   * = ninguém reage a Overload (o golpe sai resolvido, como antes).
-   */
-  reageAOverload?: (tokenId: string) => boolean
-  /**
-   * F2 (revisão da fatia E, Recuperação de forças: "vale também contra
-   * Surpresa"): a ficha tem técnica de reação que vale contra Surpresa
-   * disponível. Com ela, o golpe Surpresa espera a reação (o d20 não defende;
-   * só essa técnica). Ausente = ninguém reage a Surpresa (como antes).
-   */
-  reageASurpresa?: (tokenId: string) => boolean
-  /**
-   * F2 (fatia B, o "perto" do Aplauso): os tokens das fichas que podem rebater
-   * o golpe Overload em `tokenId` (ele está na área delas). Com alguém, o alvo
-   * espera a pergunta. Ausente = ninguém (a mesa sem mapa).
-   */
-  quemRebatePor?: (tokenId: string) => readonly string[]
-  /**
-   * Fase 6: a ficha do token na grade do mapa (a casa de cima e à esquerda e o
-   * lado), para o host conferir o alcance e a área longe. `null` = fora do
-   * mapa. Ausente = a mesa sem mapa (o Testar): só o centro é pedido.
-   */
-  pegadaDoToken?: (tokenId: string) => PegadaNaGrade | null
-  /** Laboratório L4 (o "pelas costas"): para onde a ficha olha (`null` = sem frente); ausente = a mesa não sabe. */
-  frenteDoToken?: (tokenId: string) => Direcao | null
-  /**
-   * Fase C do alcance (ALCANCE.md §5): as paredes e a grade da conta das casas, no piso de quem
-   * usa. Para a ficha de um jogador, só as paredes que ESSE jogador vê (o recorte dele): a recusa
-   * não conta que existe parede secreta. Ausente (ou `null`) com `pegadaDoToken` = sem parede, só a
-   * distância (a Arena).
-   */
-  mapaDoAlcance?: () => MapaDoAlcance | null
-  /**
-   * L7h do laboratório (fila nº 14e (a)): as casas dos objetos Metálicos do mapa no piso de quem usa, para o "há metal
-   * ali?" (`motivoDoMetal`). Ausente = só as fichas contam como metal (a Arena, o treino sem a grade de ferro).
-   */
-  casasDeMetal?: () => readonly Casa[]
-  /**
-   * U3 (plano de 10/11): a regra única de "quem pode ajudar quem". Os ids de
-   * personagem ALIADOS de quem age NA LUTA (`aliadosNaLuta`: quem está do lado
-   * dele, a equipe ou, sem equipes, o tipo; jogador ou NPC; o invocado conta
-   * como o dono; nunca ele mesmo), a mesma regra da mira do mestre. Toda
-   * técnica lê daqui: a peça "nos aliados", a cura e a limpeza (montadas, de
-   * texto e à mão) e A Luz do Sol (o selo só nos aliados, sem dano neles).
-   * Antes a de texto e a à mão liam `aliadosDe`, que nunca põe NPC.
-   * Ausente = ninguém é aliado.
-   */
-  aliados?: ReadonlySet<string>
-  /**
-   * U2: o cheio do Escudo do personagem nesta batalha (`escudoMaisAlto`: o
-   * maior que ele teve; o Escudo não tem máximo na ficha). A recusa da cura em
-   * quem está de vida cheia diz que o Escudo segurou o golpe. Ausente ou 0 = a
-   * frase de sempre (`MOTIVO_SEM_FERIDO`).
-   */
-  escudoCheio?: (personagemId: string) => number
-  /**
-   * REQUISITOS D (H1, H2): o resultado dos testes dos requisitos que o HOST rolou para este pedido (id
-   * do requisito → passou). Ausente = ninguém rolou: o portão recusa com "o mestre rola" (o caminho que
-   * não rola nunca deixa passar sem o dado).
-   */
-  testesDosRequisitos?: Readonly<Record<string, boolean>>
-  /**
-   * REQUISITOS E (G1, G2): o aliado do `ajudaDe` do pedido aceitou. Só a store põe, ao rodar o pedido
-   * congelado no aceite (`stores/batalha/ajuda.ts`); nunca vem do fio.
-   */
-  ajudaAceita?: boolean
-  /**
-   * REQUISITOS J2: o mestre aprovou o "o mestre decide" do pedido. Só a store põe, ao rodar o pedido
-   * congelado na aprovação (`stores/batalha/ajuda.ts`); nunca vem do fio.
-   */
-  mestreDeixou?: boolean
-  /** REQUISITOS E5: a ficha está na luz (o host mede no mapa, `MesaDaBatalha.naLuz`). Ausente = não sei. */
-  naLuz?: (tokenId: string) => boolean | null
-  /** REQUISITOS E: o treino do Lobby (sem mestre nem relógio): o que espera alguém fica "Só na mesa". */
-  noTreino?: boolean
-}
-
-/** O que `lancarGolpe` devolve para a store aplicar. */
-export interface GolpeLancado {
-  /**
-   * O golpe inteiro (para a linha e os efeitos), com os alvos resolvidos e os
-   * que esperam; `null` = Concentrar ou Mover. A store o guarda nos
-   * pendentes só se `golpePendente`.
-   */
-  golpe: GolpeDaBatalha | null
-  /** Os alvos já resolvidos (sem reação: Surpresa, Overload, golpe sem dano), para a store aplicar o dano agora. */
-  resolvidos: readonly AlvoDoGolpe[]
-  /** O gasto novo da carta; `null` = não gastou ação da vez (contra-ataque). */
-  gasto: GastoDaVez | null
-  /** O combate novo do personagem; `null` = não mudou. */
-  combate: CombateDoPersonagem | null
-  /** O custo de quem age (SP ou HP), para `aplicarAjustes`. */
-  custo: readonly Ajuste[]
-  /** Q6: o contra-ataque que este pedido gastou; `null` = nenhum. */
-  contraUsado: ContraAtaque | null
-  /** A ação que o golpe gastou (para o texto); `null` = nenhuma (contra-ataque, Mover). */
-  acao: AcaoDaTecnica | null
-  /** A carga que o golpe usou (0 = nenhuma). */
-  cargaUsada: number
-  /**
-   * F2b (revisão): a TÉCNICA em si é Overload, e o Cansaço do Overload vem
-   * agora. O golpe que é Overload só porque a forma está ligada (A Caçada
-   * Começa: `golpe.overload` sem a técnica ser) não cansa: a lei põe o
-   * cansaço no FIM da forma (`desligarAForma`). Ausente = não cansa.
-   */
-  gastaOOverload?: true
-  /**
-   * Construtor C5 (revisão): a técnica é de ajuda (a montada "em si" ou "nos
-   * aliados"; a de texto, o Tipo Buff). O selo montado "até o próximo golpe"
-   * não sai com ela (`selosQueSaemNoGolpe`). Ausente = golpe de verdade.
-   */
-  ajuda?: true
-  /**
-   * F2 (fatia B): a 2ª parte do golpe (Rapid Dash), com a própria linha, o
-   * próprio perfurante e a própria reação; só quando a store passa os ids dela.
-   * Os alvos já resolvidos dela vão em `resolvidosDoSegundo`.
-   */
-  segundo?: GolpeDaBatalha
-  resolvidosDoSegundo?: readonly AlvoDoGolpe[]
-  /** F2 (fatia C): as partes depois da 2ª (o 3º golpe do Atacar da Aira com a Bênção), cada uma com os alvos já resolvidos. */
-  seguintes?: readonly { golpe: GolpeDaBatalha; resolvidos: readonly AlvoDoGolpe[] }[]
-  /**
-   * MUNIÇÃO (pedido de 16/11/2026): a bala ligada à mochila que o tiro usou.
-   * A store tira 1 dela da mochila de quem atirou (`gastarMunicaoDaFicha`).
-   * Ausente = sem bala, ou bala só de texto (o app não conta). L10e: `n` = as balas do tiro e as da resposta da Pergunta
-   * ("+2 balas" = 3); ausente = 1.
-   */
-  municao?: { armaId: string; balaId: string; n?: number }
-}
-
 /** F2 (fatia C): quantos ids de parte a store manda além do 2º golpe (o Atacar da Aira com a Bênção usa 1). */
 export const PARTES_SEGUINTES_MAX = 2
 
@@ -316,21 +131,6 @@ export const PARTES_SEGUINTES_MAX = 2
 export function partesSeguintes(lancado: GolpeLancado): { golpe: GolpeDaBatalha; resolvidos: readonly AlvoDoGolpe[] }[] {
   const segunda = lancado.segundo === undefined ? [] : [{ golpe: lancado.segundo, resolvidos: lancado.resolvidosDoSegundo ?? [] }]
   return [...segunda, ...(lancado.seguintes ?? [])]
-}
-
-/** O que a sugestão do NPC precisa: a mesa inteira. */
-export interface ContextoDaMesa {
-  personagens: readonly Personagem[]
-  sistema: SistemaDeRpg | null
-  equipes: readonly Equipe[] | undefined
-  /** Os tokens com vida 0 (não são alvo). */
-  caidos: ReadonlySet<string>
-}
-
-export interface SugestaoDoNpc {
-  cartaoId: string | null
-  armaId: string | null
-  alvoTokenId: string | null
 }
 
 /** O nome do golpe sem arma nem técnica: o mesmo da tira do Atacar (conserto de 09/11: o registro dizia "usa Ataque"). */
@@ -439,20 +239,6 @@ function motivoDoAlvoProibido(ctx: ContextoDoGolpe, pedido: { alvos: readonly Pe
     if (motivo !== null) return motivo
   }
   return null
-}
-
-/** A leitura da técnica com o que a tela confirmou (custo e ação). */
-interface TecnicaPedida {
-  cartao: CartaoDaFicha
-  custo: LeituraDoCusto
-  acao: AcaoDaTecnica | 'passiva' | null
-  tempo: ReturnType<typeof lerTempo>
-  overload: boolean
-  transformacao: boolean
-  /** Tipos de habilidade F2: Buff não pede reação; Debuff pede mesmo sem dano. */
-  tipo: TipoDaHabilidade
-  /** Tipos de habilidade F4: o uso evoluído sem "Evolui para" (o registro diz "(evoluída)"). */
-  evoluida: boolean
 }
 
 /** REQUISITOS E (G1 aceito): o custo em SP de quem pede menos o que o aliado paga, nunca abaixo de 0. */
@@ -1297,58 +1083,6 @@ function tecnicaDeAjuda(tecnica: TecnicaPedida | null, pecas: ReturnType<typeof 
   return tecnica.tipo === 'buff'
 }
 
-/** O tipo do dano de cada condição que o golpe montado causa (as que não são dano de um elemento ficam sem tipo). */
-const TIPO_DO_DANO_DA_CAUSA: Readonly<Partial<Record<TipoQueCausa, TipoDoDanoDoGolpe>>> = { queimadura: 'fogo', veneno: 'veneno', congelamento: 'gelo', choque: 'eletricidade' }
-
-/** Os tipos de dano que um golpe pode ter (o "qualquer" é a ausência). */
-const TIPOS_DO_DANO_DO_GOLPE: readonly TipoDoDanoDoGolpe[] = TIPOS_DE_DANO.filter((tipo): tipo is TipoDoDanoDoGolpe => tipo !== 'qualquer')
-
-/**
- * L8f (o recorte B9b (h) do balanceador): o tipo do dano de cada condição que o cartão causa (Queimadura = Fogo), lido da
- * mecânica CRUA, como `bateDoCartao`: `pecasDoCartao` já trocou o `golpe` pelos selos (`pecasParaOMotor`) e não tem mais a
- * `causa`. Sem mecânica montada, o que as peças lidas ainda trazem. O motor (`tiposDoGolpe`) e o robô (`tiposDoGolpeDoRobo`)
- * leem daqui: uma conta só.
- */
-export function tiposDaCausaDoCartao(cartao: ChaveDaMecanica | null): TipoDoDanoDoGolpe[] {
-  if (cartao === null || typeof cartao === 'string') return []
-  const crua = cartao.mecanica === undefined ? null : lerMecanica(cartao.mecanica)
-  const causas = crua?.tipo === 'pecas' ? (crua.mecanica.golpe?.causa ?? []) : (pecasDoCartao(cartao)?.golpe?.causa ?? [])
-  const tipos = new Set<TipoDoDanoDoGolpe>()
-  for (const causa of causas) {
-    const tipo = TIPO_DO_DANO_DA_CAUSA[causa.tipo]
-    if (tipo !== undefined) tipos.add(tipo)
-  }
-  return [...tipos]
-}
-
-/** O tipo de dano de um nome ("Fogo", o rótulo do elemento do Imbuir); `null` = não é tipo de dano. */
-function tipoDoDanoPeloNome(nome: string): TipoDoDanoDoGolpe | null {
-  const chave = chaveDaCondicao(nome)
-  return TIPOS_DO_DANO_DO_GOLPE.find((tipo) => tipo === chave || chaveDaCondicao(NOMES_DOS_TIPOS_DE_DANO[tipo]) === chave) ?? null
-}
-
-/**
- * Rework das condições (PLANO.md risco 3, E3): os tipos do dano do golpe, cada um uma vez: como ele bate (a resposta
- * vence o gravado), o que as peças causam (Queimadura = Fogo) e o elemento escolhido do Imbuir (o rótulo dele é o
- * nome do tipo). Vazio = qualquer tipo.
- */
-function tiposDoGolpe(bate: TipoQueBate | null, cartao: ChaveDaMecanica | null, rotulos: readonly string[]): TipoDoDanoDoGolpe[] {
-  const tipos = new Set<TipoDoDanoDoGolpe>()
-  if (bate !== null) tipos.add(bate)
-  for (const tipo of tiposDaCausaDoCartao(cartao)) tipos.add(tipo)
-  for (const rotulo of rotulos) {
-    const tipo = tipoDoDanoPeloNome(rotulo)
-    if (tipo !== null) tipos.add(tipo)
-  }
-  return [...tipos]
-}
-
-/** Os ids de uma parte do golpe (o golpe e a linha dela no registro). */
-interface IdsDaParte {
-  golpe: string
-  linha: string
-}
-
 export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: IdsDaParte & { segundo?: IdsDaParte; seguintes?: readonly IdsDaParte[] }): GolpeLancado {
   const contra = contraDoPedido(ctx, pedido) ?? null
   const combate = combateDe(ctx)
@@ -1679,91 +1413,6 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   return { ...lancado, segundo, resolvidosDoSegundo: segundos.filter((alvo) => alvo.danoFinal !== undefined) }
 }
 
-/**
- * L8 (SAL): de onde o 1º salto sai (o último alvo pedido) e para quem os saltos podem ir: quem o golpe ainda não pegou,
- * fora quem usa, os aliados dele (`ctx.aliados`), os caídos e o bando. `null` = sem alvo ou sem mapa (sem `pegadaDoToken`).
- */
-function baseDosSaltos(ctx: ContextoDoGolpe, pedidos: readonly Pick<PedidoDeAlvo, 'tokenId'>[]): { de: PegadaNaGrade; candidatos: CandidatoDoSalto[]; mapa: MapaDoAlcance } | null {
-  const pegadaDe = ctx.pegadaDoToken
-  const ultimo = pedidos[pedidos.length - 1]
-  const de = ultimo === undefined || pegadaDe === undefined ? null : pegadaDe(ultimo.tokenId)
-  if (pegadaDe === undefined || de === null) return null
-  const jaPegos = new Set([ctx.carta.tokenId, ...pedidos.map((pedido) => pedido.tokenId)])
-  const caidos = tokensCaidos(ctx.turnos.cartas, ctx.personagens, ctx.sistema)
-  const candidatos = ctx.turnos.cartas.flatMap((carta): CandidatoDoSalto[] => {
-    if (carta.bando !== undefined || jaPegos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
-    const personagemId = ctx.personagemDoToken(carta.tokenId)
-    if (personagemId !== null && personagemId !== undefined && ctx.aliados?.has(personagemId) === true) return []
-    const ficha = pegadaDe(carta.tokenId)
-    return ficha === null ? [] : [{ tokenId: carta.tokenId, ficha }]
-  })
-  return { de, candidatos, mapa: ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES }
-}
-
-/**
- * L8c ("quem usa escolhe"): os saltos escolhidos no pedido cabem? Cada um a até as casas do salto do alvo de antes, à vista
- * dele, entre os que podem levar o salto e sem repetir (`saltosEscolhidos`). Sem `saltos` no pedido = o mais perto (nada a
- * conferir); com `saltos` numa técnica sem a opção ligada, recusa.
- */
-function motivoDosSaltos(ctx: ContextoDoGolpe, cartao: CartaoDaFicha | null, pedido: { alvos: readonly PedidoDeAlvo[]; saltos?: readonly string[] }): string | null {
-  if (pedido.saltos === undefined) return null
-  const salta = cartao === null ? undefined : mecanicaDoCartao(cartao)?.segundoGolpe?.salta
-  if (salta?.escolhe !== true) return 'Esta técnica não deixa escolher para quem salta'
-  const daqui = baseDosSaltos(ctx, pedido.alvos)
-  if (daqui === null) return pedido.saltos.length === 0 ? null : MOTIVO_DO_SALTO_FORA
-  const escolha = saltosEscolhidos(daqui.de, daqui.candidatos, salta, daqui.mapa, pedido.saltos)
-  return 'motivo' in escolha ? escolha.motivo : null
-}
-
-/**
- * L8 do laboratório (SAL): os saltos do 2º golpe. Do último alvo pedido, cada salto vai para o inimigo mais perto do
- * alvo de antes, a até N casas e à vista dele (`alvosDosSaltos`: a parede e a Muralha "passagem e visão" cortam), que o
- * golpe ainda não pegou, fora quem usa, os aliados dele (`ctx.aliados`) e os caídos. Cada salto é um golpe de 1 alvo,
- * com a linha e a reação do alvo novo, e leva a `fracao` da base do anterior (os multiplicadores entram em cada um, como
- * no 2º golpe de sempre). Com o "para se errar": o salto guarda de onde saltou (`salto`, que a store usa ao resolver), e o
- * alvo que já saiu resolvido e errou não deixa sair o seguinte. Sem mapa (sem `pegadaDoToken`) não há para onde saltar.
- */
-function comOsSaltos(
-  ctx: ContextoDoGolpe,
-  lancado: GolpeLancado,
-  base: Omit<GolpeDaBatalha, 'id' | 'linhaId' | 'nome' | 'alvos'>,
-  parte: { fracao: number; salta: SaltoDoGolpe },
-  pedidos: readonly PedidoDeAlvo[],
-  ids: readonly IdsDaParte[],
-  resolver: (pedidos: readonly PedidoDeAlvo[]) => AlvoDoGolpe[],
-  escolhidos: readonly string[] | undefined,
-): GolpeLancado {
-  const ultimo = pedidos[pedidos.length - 1]
-  const primeiro = lancado.golpe
-  const daqui = baseDosSaltos(ctx, pedidos)
-  if (ultimo === undefined || daqui === null || primeiro === null) return lancado
-  // L8c: com "quem usa escolhe" e a escolha no pedido, os saltos são os escolhidos (o `podeAgir` já os conferiu; torto = nenhum).
-  const escolha = parte.salta.escolhe === true && escolhidos !== undefined ? saltosEscolhidos(daqui.de, daqui.candidatos, parte.salta, daqui.mapa, escolhidos) : null
-  const tokens = (escolha === null ? alvosDosSaltos(daqui.de, daqui.candidatos, parte.salta, daqui.mapa) : 'motivo' in escolha ? [] : escolha.alvos).slice(0, ids.length)
-  const partes: { golpe: GolpeDaBatalha; resolvidos: readonly AlvoDoGolpe[] }[] = []
-  let anterior: { golpe: GolpeDaBatalha; tokenId: string } = { golpe: primeiro, tokenId: ultimo.tokenId }
-  let dano = ultimo.dano
-  for (const [indice, tokenId] of tokens.entries()) {
-    const daParte = ids[indice]
-    // "Para se errar": o alvo de antes que já saiu resolvido (sem reação) e errou não deixa saltar.
-    if (daParte === undefined || (parte.salta.paraSeErrar === true && errouOAlvo(anterior.golpe, anterior.tokenId))) break
-    dano = dano === null ? null : Math.floor(dano * parte.fracao)
-    const alvos = resolver([{ tokenId, dano }])
-    const golpe: GolpeDaBatalha = {
-      ...base,
-      id: daParte.golpe,
-      linhaId: daParte.linha,
-      nome: `${primeiro.nome} (${indice + 1}º salto)`.slice(0, NOME_DO_GOLPE_MAX),
-      alvos,
-      ...(parte.salta.paraSeErrar === true ? { salto: { de: anterior.golpe.id, alvo: anterior.tokenId } } : {}),
-    }
-    partes.push({ golpe, resolvidos: alvos.filter((alvo) => alvo.danoFinal !== undefined) })
-    anterior = { golpe, tokenId }
-  }
-  const [segunda, ...resto] = partes
-  return segunda === undefined ? lancado : { ...lancado, segundo: segunda.golpe, resolvidosDoSegundo: segunda.resolvidos, seguintes: resto }
-}
-
 /** F2 (fatia F, Lua Incandescente): por que os marcados passam do teto da técnica que divide o dano, ou `null`. */
 function motivoDoDivide(cartao: Pick<CartaoDaFicha, 'id' | 'nome' | 'mecanica'>, alvos: number): string | null {
   const teto = mecanicaDoCartao(cartao)?.divide?.teto
@@ -1991,62 +1640,6 @@ function seloDaTecnicaNoGolpe(selo: SeloPedido, tecnica: TecnicaPedida): SeloDoG
   return natureza === undefined ? { ...selo, cartaoId: tecnica.cartao.id } : { ...selo, natureza, cartaoId: tecnica.cartao.id }
 }
 
-function comAlvo(golpe: GolpeDaBatalha, tokenId: string, mudar: (alvo: AlvoDoGolpe) => AlvoDoGolpe | null): GolpeDaBatalha {
-  const indice = golpe.alvos.findIndex((alvo) => alvo.tokenId === tokenId)
-  const alvo = golpe.alvos[indice]
-  if (alvo === undefined) return golpe
-  const novo = mudar(alvo)
-  if (novo === null) return golpe
-  const alvos = [...golpe.alvos]
-  alvos[indice] = novo
-  return { ...golpe, alvos }
-}
-
-/**
- * A rolagem (ou rerolagem) do alvo. Alvo resolvido ou que não reage: o MESMO
- * golpe. `d20DaEsquiva` (F2, revisão da fatia E: o alvo Marcado) = o dado que
- * vale para Esquivar e Contra-atacar.
- */
-export function rolarReacao(golpe: GolpeDaBatalha, tokenId: string, modificador: number, d20: number, vantagem?: VantagemNaRolagem, d20DaEsquiva?: number, critico?: CriticoDoSelo | null): GolpeDaBatalha {
-  return comAlvo(golpe, tokenId, (alvo) => {
-    if (alvo.danoFinal !== undefined || !alvo.podeReagir) return null
-    const rolagem: RolagemDaReacao = { d20, modificador, total: d20 + modificador, vezes: (alvo.rolagem?.vezes ?? 0) + 1 }
-    if (vantagem !== undefined) rolagem.vantagem = vantagem
-    if (d20DaEsquiva !== undefined) rolagem.d20DaEsquiva = d20DaEsquiva
-    // L10 (CRI): a faixa e o multiplicador do crítico desta reação (`criticoDaReacao`) ficam na rolagem.
-    if (critico?.critaAte !== undefined) rolagem.critaAte = critico.critaAte
-    if (critico?.critico !== undefined) rolagem.critico = critico.critico
-    return { ...alvo, rolagem }
-  })
-}
-
-/**
- * O alvo resolvido com a saída: o dano final (contra-ataque = 0, Q6). Quem
- * confere se a saída foi liberada pelo dado é a store (`saidasPossiveis`).
- * Já resolvido: o MESMO golpe.
- */
-export function resolverAlvo(golpe: GolpeDaBatalha, tokenId: string, saida: SaidaDaReacao): GolpeDaBatalha {
-  return comAlvo(golpe, tokenId, (alvo) => {
-    if (alvo.danoFinal !== undefined) return null
-    return { ...alvo, saida, danoFinal: alvo.dano === null ? 0 : danoFinal(alvo.dano, saida, alvo.rolagem?.critico) }
-  })
-}
-
-/**
- * R3 (lote de 01/11): o alvo passa sem tomar dano, rolado ou não. Saída
- * "esquiva" com `danoFinal` 0, para nada adiante (selo, marca, contra) ler um
- * acerto. Já resolvido: o MESMO golpe. A marca `semDanoNaMesa` tira o
- * "Esquivar" e o "Ao esquivar": a mesa decidiu, o alvo não esquivou (08/12/2026).
- */
-export function passarSemDano(golpe: GolpeDaBatalha, tokenId: string): GolpeDaBatalha {
-  return comAlvo(golpe, tokenId, (alvo) => (alvo.danoFinal !== undefined ? null : { ...alvo, saida: 'esquiva', danoFinal: 0, semDano: true, semDanoNaMesa: true }))
-}
-
-/** O golpe ainda tem alvo esperando? */
-export function golpePendente(golpe: GolpeDaBatalha): boolean {
-  return golpe.alvos.some((alvo) => alvo.danoFinal === undefined)
-}
-
 /** A proporção da vida (0 a 1); sem vida conhecida, 1 (no fim da fila). */
 function proporcaoDaVida(personagem: Personagem, sistema: SistemaDeRpg | null): number {
   const recurso = recursoDeVida(sistema)
@@ -2115,147 +1708,4 @@ export function sugestaoParaNpc(npc: Personagem, cena: BatalhaEmTurnos, ctx: Con
 export function danoSugeridoDoAtaque(personagem: Personagem, sistema: SistemaDeRpg, arma: CartaoDaFicha | null, bala?: BalaDaArma | null): number | null {
   const lido = danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null }, bala)
   return lido.tipo === 'valor' ? lido.valor : null
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// Texto do registro (seção 3.6): nunca HP, SP nem custo
-// ───────────────────────────────────────────────────────────────────────────
-
-function comSinal(numero: number): string {
-  return numero < 0 ? String(numero) : `+${numero}`
-}
-
-/** "d20 7+2 = 9"; S4, com 2 d20: "d20 15 (vantagem: 15 e 7)+2 = 17". */
-export function textoDaRolagem(d20: number, modificador: number, total: number, vantagem?: VantagemNaRolagem): string {
-  const dados = vantagem === undefined ? '' : ` (${vantagem.modo}: ${d20} e ${vantagem.outro})`
-  return `d20 ${d20}${dados}${comSinal(modificador)} = ${total}`
-}
-
-/** O texto da rolagem guardada no alvo; F2 (revisão da fatia E), o Marcado: "d20 13+2 = 15 · esquiva com desvantagem: 4+2 = 6". */
-function textoDaRolagemDoAlvo(rolagem: RolagemDaReacao): string {
-  const texto = textoDaRolagem(rolagem.d20, rolagem.modificador, rolagem.total, rolagem.vantagem)
-  const esquiva = rolagem.d20DaEsquiva
-  return esquiva === undefined ? texto : `${texto} · esquiva com desvantagem: ${esquiva}${comSinal(rolagem.modificador)} = ${esquiva + rolagem.modificador}`
-}
-
-/** Golpe sem dano (Buff, Debuff de suporte): o que aconteceu, sem o "recebeu 0". */
-const SAIDA_SEM_DANO: Readonly<Record<SaidaDaReacao, string>> = {
-  critico: 'crítico',
-  cheio: 'acertou',
-  metade: 'defendeu, mas acertou',
-  esquiva: 'esquivou',
-  contra: 'contra-atacou',
-  naoReagiu: 'não reagiu',
-  passou: 'passou',
-  semReacao: 'sem reação',
-}
-
-/** `dano` null = golpe sem dano. */
-function textoDaSaida(saida: SaidaDaReacao, dano: number | null): string {
-  if (dano === null) return SAIDA_SEM_DANO[saida]
-  switch (saida) {
-    case 'critico':
-      return `crítico, recebeu ${dano}`
-    case 'cheio':
-      return `recebeu ${dano}`
-    case 'metade':
-      return `defendeu, recebeu ${dano}`
-    case 'esquiva':
-      return 'esquivou'
-    case 'contra':
-      return 'contra-atacou'
-    case 'naoReagiu':
-      return `não reagiu, recebeu ${dano}`
-    case 'passou':
-      return `passou (tomou ${dano})`
-    case 'semReacao':
-      return `${dano} sem reação`
-  }
-}
-
-/** "com Passo de Valsa", "com Passo de Valsa (à mão)": a técnica da reação, quando houve. */
-function comATecnica(alvo: AlvoDoGolpe): string {
-  if (alvo.tecnica === undefined) return ''
-  return ` com ${alvo.tecnica.nome}${alvo.tecnica.aMao === true ? ' (à mão)' : ''}`
-}
-
-/**
- * O que aconteceu com um alvo: esperando, rolou, resolveu. Com técnica de
- * reação: "esquivou com Passo de Valsa"; rolando com ela, "d20 12+3 = 15 com
- * Giro da Lança".
- */
-function textoDoAlvo(alvo: AlvoDoGolpe): string {
-  const pedacos: string[] = []
-  if (alvo.rolagem !== undefined) pedacos.push(`${textoDaRolagemDoAlvo(alvo.rolagem)}${comATecnica(alvo)}`)
-  if (alvo.semDano === true) pedacos.push('passou sem dano')
-  else if (alvo.saida !== undefined && alvo.danoFinal !== undefined) pedacos.push(`${textoDaSaida(alvo.saida, alvo.dano === null ? null : alvo.danoFinal)}${alvo.marcado === true ? ` (marca ×${alvo.marcaVezes ?? MULTIPLICADOR_DA_MARCA})` : ''}${alvo.reducao === undefined ? '' : ` (${alvo.reducaoDe ?? 'forma'} ${alvo.reducao < 0 ? `+${-alvo.reducao}` : `−${alvo.reducao}`}%)`}${alvo.rolagem === undefined ? comATecnica(alvo) : ''}`)
-  else if (alvo.rolagem === undefined) pedacos.push('esperando reação')
-  if (alvo.disputa !== undefined) pedacos.push(alvo.disputa)
-  if (alvo.nota !== undefined) pedacos.push(alvo.nota)
-  return pedacos.join(' · ')
-}
-
-/**
- * A linha da reação com técnica (tipos de habilidade F1): "Vincent reage com
- * Passo de Valsa: esquivou"; trocada na hora, "(à mão)"; rolando com ela,
- * "Vincent reage com Giro da Lança: d20 12+3 = 15". Nunca custo nem SP.
- */
-export function textoDaReacaoComTecnica(alvo: AlvoDoGolpe, nomeDoToken: (tokenId: string) => string): string {
-  const tecnica = alvo.tecnica
-  const comeco = `${nomeDoToken(alvo.tokenId)} reage com ${tecnica?.nome ?? 'técnica'}${tecnica?.aMao === true ? ' (à mão)' : ''}`
-  if (alvo.rolagem !== undefined) return `${comeco}: ${textoDaRolagemDoAlvo(alvo.rolagem)}`
-  if (alvo.saida !== undefined && alvo.danoFinal !== undefined) return `${comeco}: ${textoDaSaida(alvo.saida, alvo.dano === null ? null : alvo.danoFinal)}`
-  return comeco
-}
-
-/** Tipos de habilidade F4: "Medicina (Cirugia)", "CAÇA AS BRUXAS! (evoluída)"; sem escolha nem evolução, só o nome. */
-function nomeComEscolha(golpe: GolpeDaBatalha): string {
-  const marcas = [golpe.evoluida === true ? 'evoluída' : null, golpe.variante ?? null].filter((marca): marca is string => marca !== null)
-  return marcas.length === 0 ? golpe.nome : `${golpe.nome} (${marcas.join(', ')})`
-}
-
-/** "perfurante" (tudo direto no HP), "perfurante 30%" (parcial) ou nada. */
-function marcaDoPerfurante(golpe: GolpeDaBatalha): string | null {
-  const porcentagem = porcentagemQuePerfura(golpe.perfurante, golpe.perfuracao)
-  if (porcentagem === 0) return null
-  return porcentagem < PERFURACAO_MAX ? `perfurante ${porcentagem}%` : 'perfurante'
-}
-
-/**
- * A linha do golpe, refeita a cada alvo resolvido:
- * "Lia usa Rajada de Penas em Ilo: 260 · d20 7+2 = 9 · recebeu 260";
- * "Lia usa Rajada em Ilo e Teo: Ilo d20 15+0 = 15 · esquivou · Teo esperando reação";
- * com bala: "Lia atira com Rosa Fúnebre (Bala de Prata) em Ilo: 195 · recebeu 195 · efeito: sangra".
- */
-/** `depois` = o que a linha diz a mais (quem saiu do mapa); o gasto do item vem depois dele, no fim (`linhaComOGasto`). */
-export function textoDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois = ''): string {
-  const linha = textoDoGolpeSemBala(golpe, nomeDoToken)
-  const efeito = golpe.bala?.efeito
-  // REQUISITOS C: "gastou Polaridade 2", "(declarou: ...)", "(o mestre forçou: ...)".
-  const nota = golpe.notaDosRequisitos === undefined ? '' : ` ${golpe.notaDosRequisitos}`
-  const corpo = `${efeito === undefined ? linha : `${linha} · efeito: ${efeito}`}${nota}${depois}`
-  return golpe.sobraDoItem === undefined ? corpo : linhaComOGasto(corpo, textoDaSobra(golpe.sobraDoItem))
-}
-
-function textoDoGolpeSemBala(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): string {
-  const marcas = [
-    golpe.surpresa ? 'Surpresa' : null,
-    golpe.overload ? 'Overload' : null,
-    marcaDoPerfurante(golpe),
-    golpe.contraDe !== undefined ? 'contra-ataque' : null,
-    // Fase C do alcance: o mestre lê depois que o golpe saiu confirmado fora das casas acesas.
-    golpe.foraDoAlcance === true ? 'fora do alcance' : null,
-  ].filter((marca): marca is string => marca !== null)
-  const nomes = golpe.alvos.map((alvo) => nomeDoToken(alvo.tokenId))
-  const emQuem = nomes.length === 0 ? '' : ` em ${nomes.length === 1 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1] ?? ''}`}`
-  const acao = golpe.bala === undefined ? `usa ${nomeComEscolha(golpe)}` : `atira com ${golpe.nome} (${golpe.bala.nome})`
-  const comeco = `${nomeDoToken(golpe.atacanteTokenId)} ${acao}${emQuem}${marcas.length > 0 ? ` (${marcas.join(', ')})` : ''}`
-  const [unico] = golpe.alvos
-  if (golpe.alvos.length === 1 && unico !== undefined) {
-    const detalhe = textoDoAlvo(unico)
-    // "sem reação" já diz o número; nos outros o dano que chega vem antes.
-    return unico.dano === null || unico.saida === 'semReacao' ? `${comeco}: ${detalhe}` : `${comeco}: ${unico.dano} · ${detalhe}`
-  }
-  if (golpe.alvos.length === 0) return comeco
-  return `${comeco}: ${golpe.alvos.map((alvo) => `${nomeDoToken(alvo.tokenId)} ${textoDoAlvo(alvo)}`).join(' · ')}`
 }
