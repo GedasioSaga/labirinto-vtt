@@ -1,3 +1,4 @@
+import './pagina/ordemDosEstilos'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { themeCss } from '../theme'
 import { contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
