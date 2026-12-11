@@ -95,6 +95,7 @@ import { criarVoltasEAvisosNaPonte } from './ponte/voltasEAvisosNaPonte'
 import { criarMensagensNaPonte } from './ponte/mensagensNaPonte'
 import { criarEntradasEQuedasNaPonte } from './ponte/entradasEQuedasNaPonte'
 import { criarTunelELaserNaPonte } from './ponte/tunelELaserNaPonte'
+import { criarPaineisDoMestreNaPonte } from './ponte/paineisDoMestreNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -154,12 +155,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   /** Despertador do prazo do ajudante contratado mais próximo (`armLoanTimer`). */
   let loanTimer: ReturnType<typeof setTimeout> | null = null
   let pendingStart: Promise<RoomInfo> | null = null
-  let lastPlayersKey = '[]'
-  let lastPinAudiencesKey = '{}'
-  let lastTableScreens = 0
-  let lastPinCluesKey = '{}'
-  let lastSecretRevealsKey = '{}'
-  let lastSecretChecksKey = '[]'
   /** FOGO: o repasse das entradas a cada `FOGO_REPASSE_MS`, com a sala aberta. */
   let repasseDoFogo: ReturnType<typeof setInterval> | null = null
   /** Aviso do mestre de cada pedido de passagem ainda na tela: `requestId` -> id do toast. */
@@ -321,54 +316,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     dispatch: (result) => dispatch(result),
   })
 
-  /**
-   * Companheiros na tela de cada jogador. Chamado a cada evento que pode mudar
-   * quem está onde (entrar, cair, viajar, ser levado, ganhar ficha, mapa novo):
-   * a sessão só devolve quem teve a lista mudada, então chamar a mais não
-   * inunda o socket.
-   */
-  const sendPartyIfChanged = () => {
-    if (session === null) return
-    void dispatch(session.partyUpdates(world()))
-    // Os mesmos eventos mudam as fichas livres de quem está sem personagem
-    // (alguém ganhou ficha, o mestre marcou "Ficha de jogador"): mesma regra do "só se mudou".
-    void dispatch(session.seatOptionsUpdates(world()))
-  }
-
-  /** A lista da sessão com o que só a ponte sabe: as fichas guardadas de cada um. */
-  const playerList = (): PlayerInfo[] => {
-    if (session === null) return []
-    return session.listPlayers(world()).map((player) => {
-      const stored = storedTokens.get(player.playerId)
-      return stored === undefined ? player : { ...player, storedTokenNames: stored.map(({ token }) => token.name) }
-    })
-  }
-
-  const notifyPlayersIfChanged = () => {
-    const screens = session?.tableScreens() ?? 0
-    if (screens !== lastTableScreens) {
-      lastTableScreens = screens
-      deps.onTableScreensChange?.(screens)
-    }
-    sendPartyIfChanged()
-    // SONS AO VIVO: antes do "nada mudou na lista" — a TV que entra não muda a lista de jogadores.
-    reconciliarSons()
-    // AQUECER PELA INTENÇÃO: quem acabou de entrar (jogador ou TV) recebe a abertura a aquecer.
-    reconciliarAquecimento()
-    // CUTSCENE EM VÍDEO: quem acabou de entrar (jogador ou TV) recebe o vídeo da exibição aberta.
-    reconciliarCutsceneDeVideo()
-    const list = playerList()
-    pruneWaitingJoinToasts(list)
-    const key = JSON.stringify(list)
-    if (key === lastPlayersKey) return
-    lastPlayersKey = key
-    deps.onPlayersChange?.(list)
-    registrarNomesVistos(list.map((player) => player.name))
-    saveTableNow()
-    // Ganhar ou perder assento muda quem vai no explorado gravado.
-    scheduleExplorationSave()
-  }
-
   const { scheduleExplorationSave, flushExplorationSave, scheduleMyNotesSave, flushMyNotesSave, saveTableNow } = criarGravacoesNaPonte({
     deps,
     lerSessao: () => session,
@@ -376,44 +323,29 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     heldTokenIds,
   })
 
-  const notifyPinAudiencesIfChanged = () => {
-    const audiences = session?.pinAudiences() ?? {}
-    const key = JSON.stringify(audiences)
-    if (key === lastPinAudiencesKey) return
-    lastPinAudiencesKey = key
-    deps.onPinAudiencesChange?.(audiences)
-  }
-
-  let lastLeiturasKey = '{}'
-  let lastDitasKey = '{}'
-  const notifyPinCluesIfChanged = () => {
-    // "!" CENÁRIO (P4): lendo/leu anda junto com o painel Pistas (as mesmas portas: o que sai e o que o jogador manda).
-    const leituras = session?.leiturasDosCenarios() ?? {}
-    const leiturasKey = JSON.stringify(leituras)
-    if (leiturasKey !== lastLeiturasKey) {
-      lastLeiturasKey = leiturasKey
-      deps.onLeiturasDosCenariosChange?.(leituras)
-    }
-    const ditas = session?.falasDitas() ?? {}
-    const ditasKey = JSON.stringify(ditas)
-    if (ditasKey !== lastDitasKey) {
-      lastDitasKey = ditasKey
-      deps.onFalasDitasChange?.(ditas)
-    }
-    const clues = session?.pinClues() ?? {}
-    const key = JSON.stringify(clues)
-    if (key === lastPinCluesKey) return
-    lastPinCluesKey = key
-    deps.onPinCluesChange?.(clues)
-  }
-
-  const notifySecretRevealsIfChanged = () => {
-    const reveals = session?.secretReveals() ?? {}
-    const key = JSON.stringify(reveals)
-    if (key === lastSecretRevealsKey) return
-    lastSecretRevealsKey = key
-    deps.onSecretRevealsChange?.(reveals)
-  }
+  const {
+    notifyPlayersIfChanged,
+    notifyPinCluesIfChanged,
+    sendPartyIfChanged,
+    notifyPinAudiencesIfChanged,
+    notifySecretChecksIfChanged,
+    notifySecretRevealsIfChanged,
+    playerList,
+  } = criarPaineisDoMestreNaPonte({
+    // dispatch, os reconciliar* e o registrarNomesVistos nascem depois no `createHostBridge`: entram por uma seta.
+    deps,
+    pruneWaitingJoinToasts,
+    lerSessao: () => session,
+    storedTokens,
+    world,
+    saveTableNow,
+    scheduleExplorationSave,
+    dispatch: (result) => dispatch(result),
+    reconciliarSons: () => reconciliarSons(),
+    reconciliarAquecimento: () => reconciliarAquecimento(),
+    reconciliarCutsceneDeVideo: () => reconciliarCutsceneDeVideo(),
+    registrarNomesVistos: (nomes) => registrarNomesVistos(nomes),
+  })
 
   /** CHAT: a tela do mestre relê os canais (a sessão só avisa quando um mudou). */
   const notifyMasterChat = () => {
@@ -469,14 +401,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     broadcastNow: () => broadcastNow(),
   })
   const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
-
-  const notifySecretChecksIfChanged = () => {
-    const checks = session?.secretChecks() ?? []
-    const key = JSON.stringify(checks)
-    if (key === lastSecretChecksKey) return
-    lastSecretChecksKey = key
-    deps.onSecretChecksChange?.(checks)
-  }
 
   /**
    * Um `net_send` por mensagem, na ordem. Para quem aceita gzip, a mensagem
