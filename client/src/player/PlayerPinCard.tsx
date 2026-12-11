@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { LojaItem, Pin, PinExitLabel, PinPassage, Stair, StairDirection } from '../types/map'
+import type { PinExitLabel, PinPassage, StairDirection } from '../types/map'
 import {
   PIN_BLOCK_REASON_LABELS,
   PIN_GLYPH,
@@ -11,333 +11,51 @@ import {
   passageOf,
 } from '../lib/pins'
 import { itemOfPin } from '../lib/items'
-import { lojaParaJogador, precoEmMoedas, textoDoEstoque, textoDoPrecoDaBanca } from '../lib/loja'
-import { compraNoticeText } from './compraNotice'
-import type { CompraNotice } from './playerConnection'
+import { lojaParaJogador } from '../lib/loja'
 import { stairTravelLabel } from '../lib/stairTravel'
-import { PinControleArt, PinLeverArt, PinSymbolArt, PinTravelArt } from '../components/PinSymbolArt'
 import { playerExitPassageOf, unreadExitLabels } from '../lib/pinTravel'
-import type { LockAnswerPhase } from './playerConnection'
 import { PlayerLockPad } from './PlayerLockPad'
-import { PASS_CHECK_TEXT } from './travelNotice'
 import { TEXTO_LONGE_DO_ITEM } from './PlayerItemCard'
 import { TEXTO_A_BORDO_VIAGEM, type PinTravelChoice } from '../lib/pinTravelers'
 import { TEXTO_CONGELADO } from '../lib/congelar'
 import { TEXTOS_DO_JOGO, textosDoJogoDoSelo } from '../minigames/textosDoCartao'
 
 const NO_TRAVELERS: readonly PinTravelChoice[] = []
-
-/**
- * O que o cartão lê do pino: o pino do mapa, ou o cartão que o mestre mostrou
- * ("Mostrar agora a…", `PinCard`), que chega SEM posição. A posição é
- * opcional aqui de propósito: o cartão nunca usa onde o pino está.
- */
-type PinDoCartao = Omit<Pin, 'x' | 'y'> & Partial<Pick<Pin, 'x' | 'y'>>
 import { isDaVista } from '../lib/espiar'
+import type { PlayerPinCardProps } from './cartaoDoPino/props'
+import {
+  AVISO_SO_IDA,
+  ETIQUETA_SO_IDA,
+  FECHADA_SEM_PASSAR,
+  SO_O_MESTRE_ABRE,
+  TEXTO_ALAVANCA_EM_EQUIPE,
+  TEXTO_BOLHA_EM_EQUIPE,
+  TEXTO_DA_ALAVANCA_NO_PINO,
+  TEXTO_DA_BOLHA_NO_PINO,
+  TEXTO_DA_FECHADURA,
+  TEXTO_DA_PESCA_NO_PINO,
+  TEXTO_DO_FOGO_NO_PINO,
+  TEXTO_DO_TIRO_NO_PINO,
+  TEXTO_FOGO_EM_EQUIPE,
+  TEXTO_LONGE,
+  TEXTO_LONGE_DA_ALAVANCA,
+  TEXTO_LONGE_DA_BOLHA,
+  TEXTO_LONGE_DA_PESCA,
+  TEXTO_LONGE_DO_FOGO,
+  TEXTO_LONGE_DO_PUZZLE,
+  TEXTO_LONGE_DO_TIRO,
+  TEXTOS_TRANCADA,
+  juntarRotulos,
+  textosDaChave,
+  textosDaEscada,
+  textosDaPassagem,
+  type TextosDaPassagem,
+} from './cartaoDoPino/textos'
+import { CabecaDoPino } from './cartaoDoPino/CabecaDoPino'
+import { PlayerLoja } from './cartaoDoPino/PlayerLoja'
 
-interface PlayerPinCardProps {
-  pin: PinDoCartao
-  onClose: () => void
-  /**
-   * Pino de viagem: manda o pedido de passagem, num toque (a pergunta só abre
-   * para escolher fichas ou avisar da passagem só de ida). Ausente = o cartão
-   * não oferece passar, só lê. `exitId` é a saída escolhida
-   * numa encruzilhada; no pino de uma saída ele não vem. `tokenIds` são as
-   * fichas marcadas no "Quem passa?"; sem a escolha (uma ficha só), não vem.
-   */
-  onRequestTravel?: (exitId?: string, tokenIds?: string[]) => void
-  /**
-   * ESCOLHER FICHAS NO PINO: as fichas do jogador que podem passar por este
-   * pino (`lib/pinTravelers.ts`), a da frente primeiro. Com duas ou mais, a
-   * pergunta de confirmar ganha "Quem passa?", com todas marcadas.
-   */
-  travelers?: readonly PinTravelChoice[]
-  /** Já há um pedido esperando o mestre: não dá para pedir de novo. */
-  travelWaiting?: boolean
-  /** ITEM PEGÁVEL: "Pegar" o item do pino. Ausente = o cartão não oferece pegar. */
-  onTakeItem?: () => void
-  /** Já há um "Pegar" esperando o mestre: o botão fica desligado. */
-  takeWaiting?: boolean
-  /**
-   * CABINE DE TRANSPORTE: "Chamar a cabine" pela parada sem ela. `true` = o
-   * chamado saiu (a conexão estava de pé). Ausente = o cartão não oferece chamar.
-   */
-  onChamarCabine?: () => boolean
-  /** ALAVANCA: "Puxar a alavanca". Ausente = o cartão só lê. Só vale no pino do tipo alavanca. */
-  onPullLever?: () => void
-  /**
-   * LOJA COM PREÇOS: manda o "Quero" da mercadoria `itemId` ao mestre. O
-   * cartão fica aberto (quem compra continua olhando a banca). Ausente = a
-   * lista aparece, mas sem "Quero".
-   */
-  onBuy?: (itemId: string) => void
-  /** O último "Quero" NESTA banca e onde ele está; ausente = nenhum. */
-  compra?: CompraNotice
-  /**
-   * As escadas do recorte. OBRIGATÓRIO: quando o pino é a passagem de uma
-   * ESCADA que leva a outro andar (`Pin.escadaId`), o cartão acha a escada
-   * aqui e vira "Subir"/"Descer" — sem imagem, sem descrição de ponto de
-   * interesse e, como todo cartão, sem o nome do andar. Ser obrigatório é o
-   * que impede quem abre o cartão de esquecer a escada.
-   */
-  stairs: readonly Stair[]
-  /**
-   * LEITURA DA PISTA: o cartão abriu com o texto à mostra. Sai uma vez por
-   * pino aberto — pacote novo do mesmo pino não repete — e nunca com o pino
-   * "só de perto" visto de longe: sai quando o texto chega.
-   */
-  onRead?: (pinId: string) => void
-  /**
-   * FECHADURA COM SEGREDO: manda a tentativa ao host. Ausente = o cartão não
-   * oferece tentar (a fechadura aparece, mas sem "Tentar").
-   */
-  onTryLock?: (tentativa: string) => void
-  /** A resposta do host à última tentativa NESTE pino; ausente = nenhuma. */
-  lockPhase?: LockAnswerPhase
-  /** Passagem trancada: o jogador já pediu "Me avise quando der" por este pino. */
-  watching?: boolean
-  /**
-   * Liga (`true`) ou desliga o aviso de quando a passagem trancada abrir.
-   * Ausente = o cartão trancado só lê, sem botão.
-   */
-  onWatch?: (on: boolean) => void
-  /**
-   * Nenhuma ficha do jogador encosta no pino (`alcancaPino`, a regra do
-   * host). O cartão abre para leitura, mas a passagem fica apagada com
-   * "Chegue mais perto para passar" até a ficha chegar.
-   */
-  longe?: boolean
-  /**
-   * CONGELAR FICHA: a ficha que passaria está congelada pelo mestre — o host
-   * recusaria. A passagem fica apagada com "Congelado pelo mestre", que vence
-   * o "Chegue mais perto": chegar perto não adiantaria.
-   */
-  congelado?: boolean
-  /**
-   * VEÍCULO: as fichas dele que passariam vão a bordo sem dirigir
-   * (`passagemABordo`) — o host recusaria com `a_bordo`. A passagem fica
-   * apagada com "A bordo: desça para viajar", que vence o "Chegue mais perto"
-   * (a bordo ela não anda até o pino) e perde para o congelado (descer não
-   * adiantaria).
-   */
-  aBordo?: boolean
-  /**
-   * ESPIAR PELA PASSAGEM: pino de viagem que "dá vista" ganha o botão
-   * "Espiar". Ausente = o cartão não oferece. Quem confere se a ficha está
-   * encostada é o host; a recusa aparece fora do cartão.
-   */
-  onPeek?: () => void
-  /** A espiada foi pedida e o host ainda não respondeu. */
-  peekWaiting?: boolean
-  /**
-   * BARRAR A PASSAGEM: `on: true` barra o pino deste lado; `false` tira a
-   * barra. Só vem com a ficha dele encostada no pino (a mesma conta do host,
-   * `lib/ferrolho.ts`); ausente = o cartão não oferece barrar.
-   */
-  onBarrar?: (on: boolean) => void
-  /** ANIMAÇÃO DO CENÁRIO: "Ver animação" na foto do pino "!" que tem uma. Ausente = sem o botão. */
-  onVerAnimacao?: () => void
-  /**
-   * PESCA "Jogador toca no pino": "Pescar" pede o convite ao mestre. Apagado
-   * com a ficha longe (`longe`, a mesma regra do item no chão). Ausente = o
-   * cartão só diz como se pesca ali.
-   */
-  onPescar?: () => void
-  /**
-   * TIRO "Jogador toca no pino": "Atirar" pede o convite da barraca ao mestre,
-   * como o "Pescar". Apagado com a ficha longe. Ausente = o cartão só diz como
-   * se joga ali.
-   */
-  onAtirar?: () => void
-  /**
-   * FOGO "Apagar o fogo": pede um incêndio só deste jogador, como o "Atirar".
-   * Apagado com a ficha longe. Ausente = o cartão só diz como se joga ali. A
-   * equipe continua vindo do mestre, pelo painel.
-   */
-  onApagarFogo?: () => void
-  /**
-   * BOLHA "Apagar com bolhas": pede uma partida só deste jogador, como o
-   * "Apagar o fogo". Apagado com a ficha longe. Ausente = o cartão só diz como
-   * se joga ali. A equipe continua vindo do mestre, pelo painel.
-   */
-  onApagarComBolhas?: () => void
-  /**
-   * ALAVANCA "Girar a alavanca": pede uma rodada só deste jogador, como o
-   * "Apagar com bolhas". Apagado com a ficha longe. Ausente = o cartão só diz
-   * como se joga ali. A equipe continua vindo do mestre, pelo painel.
-   */
-  onGirarAlavanca?: () => void
-  /**
-   * PUZZLE: "Examinar" pede ao host para entrar no puzzle do selo, e a tela do
-   * puzzle abre quando a vista chegar. Apagado com a ficha longe. Ausente = o
-   * cartão só diz que há um mecanismo ali.
-   */
-  onExaminar?: () => void
-}
-
-const TEXTO_LONGE ='Chegue mais perto para passar'
-/** Fogo sem como pedir daqui (o cartão que o mestre mostrou). */
-const TEXTO_DO_FOGO_NO_PINO = 'Fogo na floresta. Encoste no selo e toque em "Apagar o fogo".'
-const TEXTO_LONGE_DO_FOGO = 'Chegue mais perto para apagar o fogo.'
-/** Debaixo do "Apagar o fogo": sozinho é aqui; a equipe, o mestre chama. */
-const TEXTO_FOGO_EM_EQUIPE = 'Sozinho, com a sua ferramenta. Em equipe, o mestre chama.'
-/** Bolha "pino" sem como pedir daqui (o cartão que o mestre mostrou). */
-const TEXTO_DA_BOLHA_NO_PINO = `Bolha d'Água. Encoste no selo e toque em "Apagar com bolhas".`
-const TEXTO_LONGE_DA_BOLHA = 'Chegue mais perto para apagar com bolhas.'
-/** Debaixo do "Apagar com bolhas": sozinho é aqui; a equipe, o mestre chama. */
-const TEXTO_BOLHA_EM_EQUIPE = 'Sozinho, aqui mesmo. Em equipe, o mestre chama.'
-/** Alavanca "pino" sem como pedir daqui (o cartão que o mestre mostrou): o título da cena vem na frente. */
-const TEXTO_DA_ALAVANCA_NO_PINO = 'Encoste no selo e toque em "Girar a alavanca".'
-const TEXTO_LONGE_DA_ALAVANCA = 'Chegue mais perto para girar a alavanca.'
-/** Debaixo do "Girar a alavanca": sozinho é aqui; a equipe, o mestre chama. */
-const TEXTO_ALAVANCA_EM_EQUIPE = 'Sozinho, aqui mesmo. Em equipe, o mestre chama.'
-/** Pesca "O jogador começa no selo" sem como pedir daqui (o cartão que o mestre mostrou). */
-const TEXTO_DA_PESCA_NO_PINO = 'Pesca. Encoste no selo e toque em "Pescar".'
-const TEXTO_LONGE_DA_PESCA = 'Chegue mais perto para pescar.'
-/** Tiro "O jogador começa no selo" sem como pedir daqui (o cartão que o mestre mostrou). */
-const TEXTO_DO_TIRO_NO_PINO = 'Barraca de tiro. Encoste no selo e toque em "Atirar".'
-const TEXTO_LONGE_DO_TIRO = 'Chegue mais perto para atirar.'
-const TEXTO_LONGE_DO_PUZZLE = 'Chegue mais perto para examinar.'
-
-/** Nome da cabeça do pino para quem não vê o desenho: o que ela mostra no mapa. */
-function nomeDaCabeca(pin: PinDoCartao): string {
-  if (pin.kind === 'viagem') return 'passagem'
-  if (pin.kind === 'alavanca') return 'alavanca'
-  if (pin.kind === 'minigame') return `selo de ${textosDoJogoDoSelo(pin.minigameVisivel).titulo}`
-  if (isPinIcon(pin.icon)) return PIN_ICON_LABELS[pin.icon].toLocaleLowerCase('pt-BR')
-  return pin.kind === 'interrogacao' ? 'interrogação' : 'exclamação'
-}
-
-/** O que o cartão diz de cada resposta do host. */
-const TEXTO_DA_FECHADURA: Record<Exclude<LockAnswerPhase, 'sending'>, string> = {
-  wrong: 'Não abre.',
-  too_soon: 'Espere um instante antes de tentar de novo.',
-  open: 'Abriu.',
-}
-
-/** O que o cartão diz da passagem fechada, depois do motivo (ou do "Está trancada"). */
-const FECHADA_SEM_PASSAR = 'Não dá para passar por aqui agora.'
-/** A trancada que aceita tentativas: quem abre é o mestre. */
-const SO_O_MESTRE_ABRE = 'Só o mestre pode abrir.'
-
-/** Os rótulos das saídas em português corrido: "Porta", "Porta e Poço", "Porta, Poço e Grade". */
-function juntarRotulos(saidas: readonly PinExitLabel[]): string {
-  const rotulos = saidas.map((saida) => saida.rotulo)
-  if (rotulos.length <= 1) return rotulos.join('')
-  return `${rotulos.slice(0, -1).join(', ')} e ${rotulos[rotulos.length - 1]}`
-}
-
-/** Etiqueta da passagem cujo par é a chegada oculta (mão única). */
-const ETIQUETA_SO_IDA = 'Só ida'
-/** O que a pergunta de confirmação acrescenta numa passagem só de ida. */
-const AVISO_SO_IDA = 'Não dá para voltar por este caminho.'
-
-/**
- * A CABEÇA DO PINO, igual à do mapa (`pixi/drawPins.ts`): a passagem no pino de
- * viagem (nunca o símbolo escolhido), o símbolo que o mestre escolheu, ou o
- * "!"/"?" de sempre. Liga o que se lê ao que acabou de ser tocado — e, no
- * cartão sem foto, é ela a imagem do cartão. Tem nome para o leitor de tela:
- * o símbolo diz algo ("baú", "armadilha") que o rótulo do cartão não diz.
- */
-export function CabecaDoPino({ pin }: { pin: PinDoCartao }) {
-  const viagem = pin.kind === 'viagem'
-  // A alavanca, como a passagem, desenha o próprio símbolo, nunca o escolhido.
-  const alavanca = pin.kind === 'alavanca'
-  const minigame = pin.kind === 'minigame'
-  const simbolo = !viagem && !alavanca && !minigame && isPinIcon(pin.icon) ? pin.icon : null
-  return (
-    <span
-      className={viagem ? 'pp-pincard__glyph pp-pincard__glyph--viagem' : 'pp-pincard__glyph'}
-      role="img"
-      aria-label={`Símbolo do pino: ${nomeDaCabeca(pin)}`}
-    >
-      {viagem ? <PinTravelArt size={16} /> : alavanca ? <PinLeverArt size={16} /> : minigame ? <PinControleArt size={16} /> : simbolo !== null ? <PinSymbolArt icon={simbolo} size={16} /> : PIN_GLYPH[pin.kind]}
-    </span>
-  )
-}
-
-/** O que o cartão diz em cada passo da passagem, por modo do pino. */
-interface TextosDaPassagem {
-  botao: string
-  esperando: string
-  /** Só na pergunta que ainda abre: "Quem passa?" (2 fichas ou mais) e a passagem só de ida. */
-  pergunta: string
-  confirmar: string
-  /** Linha pequena embaixo do botão: o que acontece além do gesto (o modo com passe). */
-  aviso?: string
-}
-
-const TEXTOS_PEDE: TextosDaPassagem = {
-  botao: 'Pedir para passar',
-  esperando: 'Pedido enviado ao mestre',
-  pergunta: 'Pedir ao mestre para passar por aqui?',
-  confirmar: 'Pedir',
-}
-
-/** Trancada que aceita tentativas: não é "passar", é pedir que o mestre abra. */
-const TEXTOS_TRANCADA: TextosDaPassagem = {
-  botao: 'Pedir ao mestre',
-  esperando: 'Pedido enviado ao mestre',
-  pergunta: 'Pedir ao mestre para abrir a passagem?',
-  confirmar: 'Pedir',
-}
-
-/** Livre: ninguém é interrompido, então o cartão não fala em mestre. */
-const TEXTOS_LIVRE: TextosDaPassagem = {
-  botao: 'Passar',
-  esperando: 'Passando…',
-  pergunta: 'Passar por aqui?',
-  confirmar: 'Passar',
-}
-
-/**
- * Passe (crachá, catraca): o cartão não sabe se o jogador tem o passe — o que
- * abre a catraca nunca chega aqui (`lib/fogFilter.ts`). Então ele tenta, e diz
- * de antemão o que acontece sem o passe, numa linha embaixo do botão (decisão
- * 5 do mestre, 12/11/2026: o "Passar" vai num toque, sem pergunta).
- */
-const TEXTOS_PASSE: TextosDaPassagem = {
-  botao: 'Passar',
-  esperando: PASS_CHECK_TEXT,
-  pergunta: 'Passar por aqui?',
-  confirmar: 'Passar',
-  aviso: 'Sem o passe, o pedido vai ao mestre.',
-}
-
-/** Os textos do modo do pino; trancada não oferece botão, e cai nos do pedido. */
-function textosDaPassagem(passagem: PinPassage): TextosDaPassagem {
-  if (passagem === 'livre') return TEXTOS_LIVRE
-  if (passagem === 'passe') return TEXTOS_PASSE
-  return TEXTOS_PEDE
-}
-
-/**
- * CHAVE ABRE PORTA: o pino trancado que a chave da mochila abre. O cartão diz
- * o nome do item que o jogador já carrega — nunca o que o pino pede — e passa
- * sem falar em mestre, como o livre. Na ESCADA trancada a pergunta fala o
- * sentido ("Usar Chave e subir?"), e nunca o nome do andar.
- */
-function textosDaChave(chave: string, direction: StairDirection | undefined): TextosDaPassagem {
-  const destino = direction === undefined ? 'passar por aqui' : stairTravelLabel(direction).toLowerCase()
-  return {
-    botao: `Usar ${chave}`,
-    esperando: 'Passando…',
-    pergunta: `Usar ${chave} e ${destino}?`,
-    confirmar: 'Usar',
-  }
-}
-
-/**
- * Escada: o cartão fala o sentido ("Subir", "Descer") em vez de "passar por
- * aqui". Livre e passe continuam "Passar" no botão — é o mesmo gesto da porta.
- */
-function textosDaEscada(direction: StairDirection, passagem: PinPassage): TextosDaPassagem {
-  const verbo = stairTravelLabel(direction)
-  const minusculo = verbo.toLowerCase()
-  if (passagem === 'livre') return { ...TEXTOS_LIVRE, pergunta: `${verbo} por aqui?` }
-  if (passagem === 'passe') return { ...TEXTOS_PASSE, pergunta: `${verbo} por aqui?` }
-  return { ...TEXTOS_PEDE, botao: `Pedir para ${minusculo}`, pergunta: `Pedir ao mestre para ${minusculo}?` }
-}
+// A cabeça do pino mora em `cartaoDoPino/`; quem a importa daqui (`PlayerPinChooser.tsx`) não muda.
+export { CabecaDoPino }
 
 /**
  * O cartão do ponto de interesse, do jeito que o usuário descreveu: "abrir a
@@ -1046,61 +764,5 @@ export function PlayerPinCard({
         </button>
       </div>
     </div>
-  )
-}
-
-interface PlayerLojaProps {
-  mercadorias: readonly LojaItem[]
-  onBuy?: (itemId: string) => void
-  compra?: CompraNotice
-}
-
-/**
- * LOJA COM PREÇOS: a banca no cartão. Uma linha por mercadoria — nome, preço,
- * estoque ("Acabou" quando não há) e "Quero". O "Quero" diz no nome acessível
- * QUAL mercadoria ("Quero Xarope de tosse"): uma lista de botões iguais não
- * diria nada a quem navega por leitor de tela. Com um pedido esperando o
- * mestre, nenhum "Quero" liga: um pedido por vez, como o host exige. A do
- * preço a conferir também não: o host não a vende (`itemAVenda`).
- */
-function PlayerLoja({ mercadorias, onBuy, compra }: PlayerLojaProps) {
-  const esperando = compra?.phase === 'sent'
-  return (
-    <section className="pp-loja" aria-labelledby="pp-loja-titulo">
-      <h3 id="pp-loja-titulo" className="pp-loja__titulo">
-        Mercadorias
-      </h3>
-      <ul className="pp-loja__lista" aria-label="Mercadorias">
-        {mercadorias.map((mercadoria) => {
-          const estoque = textoDoEstoque(mercadoria)
-          const preco = precoEmMoedas(mercadoria)
-          return (
-            <li key={mercadoria.id} className="pp-loja__item">
-              <span className="pp-loja__nome">{mercadoria.nome}</span>
-              <span className="pp-loja__preco">{textoDoPrecoDaBanca(preco)}</span>
-              {estoque !== null && (
-                <span className={mercadoria.estoque === 0 ? 'pp-loja__estoque pp-loja__estoque--acabou' : 'pp-loja__estoque'}>{estoque}</span>
-              )}
-              {onBuy !== undefined && (
-                <button
-                  type="button"
-                  className="pp-loja__quero"
-                  aria-label={`Quero ${mercadoria.nome}`}
-                  disabled={esperando || mercadoria.estoque === 0 || preco === null}
-                  onClick={() => onBuy(mercadoria.id)}
-                >
-                  Quero
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {compra !== undefined && (
-        <p className={compra.phase === 'sold' ? 'pp-loja__status pp-loja__status--ok' : 'pp-loja__status'} role="status">
-          {compraNoticeText(compra)}
-        </p>
-      )}
-    </section>
   )
 }
