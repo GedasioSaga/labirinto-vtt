@@ -25,6 +25,11 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   writeFile: vi.fn(async (path: string, data: Uint8Array) => {
     binarios.set(path, data)
   }),
+  stat: vi.fn(async (path: string) => {
+    const dados = binarios.get(path)
+    if (dados === undefined) throw new Error(`arquivo não existe: ${path}`)
+    return { size: dados.length, isFile: true, isDirectory: false, isSymlink: false }
+  }),
 }))
 
 const { writeFile } = await import('@tauri-apps/plugin-fs')
@@ -52,6 +57,14 @@ describe('guardarMidia', () => {
     const segunda = await guardarMidia(PNG.slice())
     expect(segunda).toBe(primeira)
     expect(writeFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('a mídia que ficou cortada no disco (gravação que caiu no meio) é regravada inteira', async () => {
+    const ref = await guardarMidia(PNG)
+    const caminho = `${APPDATA}/midia/${ref.slice('midia:'.length)}`
+    binarios.set(caminho, PNG.slice(0, 5))
+    expect(await guardarMidia(PNG.slice())).toBe(ref)
+    expect(binarios.get(caminho)).toEqual(PNG)
   })
 
   it('recusa o que não é imagem e o que passa do teto', async () => {

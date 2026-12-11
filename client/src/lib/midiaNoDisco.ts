@@ -1,4 +1,4 @@
-import { exists, readFile, writeFile } from '@tauri-apps/plugin-fs'
+import { exists, readFile, stat, writeFile } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { ehIdDeVideo } from '../net/protocol'
@@ -73,12 +73,22 @@ export async function lerAudioGuardado(ref: unknown): Promise<Uint8Array | null>
 async function gravarNaPasta(id: string, bytes: Uint8Array): Promise<string> {
   const pasta = await pastaDaMidia()
   const caminho = await join(pasta, id)
-  // Mesmo conteúdo = mesmo nome: o arquivo que já existe é este mesmo.
-  if (!(await exists(caminho))) {
+  // Mesmo conteúdo = mesmo nome: o arquivo que já existe INTEIRO é este mesmo. O cortado (gravação que caiu
+  // no meio) tem o nome certo e menos bytes: é regravado (Fase 2, item 3 do plano de arrumação).
+  if ((await tamanhoNoDisco(caminho)) !== bytes.length) {
     await ensureDir(pasta)
     await writeFile(caminho, bytes)
   }
   return refDoId(id)
+}
+
+/** Os bytes do arquivo no disco; `null` = não existe, ou o disco não disse (aí regravar é o seguro: o conteúdo é o mesmo). */
+async function tamanhoNoDisco(caminho: string): Promise<number | null> {
+  try {
+    return (await exists(caminho)) ? (await stat(caminho)).size : null
+  } catch {
+    return null
+  }
 }
 
 /** A imagem embutida (`data:image/...`) gravada como mídia; `null` quando não é imagem embutida. */
