@@ -1,7 +1,7 @@
 /**
  * ESPIAR e CONE DE TELHADO no cliente do jogador: `peekDoor` manda `door.peek`,
  * e o `glimpses` do snapshot vira estado (a tela abre o telhado ali). Campo
- * aditivo: ausente vale sem cone; malformado derruba o snapshot inteiro.
+ * aditivo: ausente vale sem cone; malformado sai sozinho e a tela vale (leitor tolerante).
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -84,13 +84,15 @@ describe('espiar no cliente do jogador', () => {
     }
   })
 
-  it('glimpses do snapshot viram estado; ausente = sem cone; malformado derruba o snapshot', () => {
+  it('glimpses do snapshot viram estado; ausente = sem cone; malformado sai sozinho e a tela vale', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, { glimpses: CONE }))
     expect(connection.getState().glimpses).toEqual(CONE)
     socket.receive(snapshot(2))
     expect(connection.getState().glimpses).toEqual([])
-    socket.receive(snapshot(3, { glimpses: [[{ x: 'a', y: 1 }]] }))
-    expect(connection.getState().rev).toBe(2)
+    socket.receive(snapshot(3, { glimpses: CONE }))
+    socket.receive(snapshot(4, { glimpses: [[{ x: 'a', y: 1 }]] }))
+    expect(connection.getState().rev).toBe(4)
+    expect(connection.getState().glimpses).toEqual([])
   })
 })

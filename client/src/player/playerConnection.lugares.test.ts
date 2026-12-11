@@ -2,7 +2,7 @@
  * LUGARES no cliente do jogador: cada snapshot com `place` guarda (ou
  * atualiza) o desenho daquele lugar, só com o que já veio no recorte dele;
  * `places` diz quais o host ainda lembra, e o resto sai. Campo presente e
- * malformado descarta a mensagem inteira, como os outros campos aditivos.
+ * malformado sai sozinho, com aviso, e a tela vale (leitor tolerante, Fase 2 da arrumação).
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -150,7 +150,7 @@ describe('Lugares no cliente do jogador', () => {
     expect(lugar?.sketch.rooms).toEqual([])
   })
 
-  it('`place` ou `places` malformado descarta o snapshot inteiro', () => {
+  it('`place` ou `places` malformado sai sozinho (leitor tolerante): a tela vale e os lugares ficam os de antes', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, mapa('m-a'), { place: 'l1', places: ['l1'] }))
     socket.receive(snapshot(2, mapa('m-b'), { place: 7, places: ['l1'] }))
@@ -159,7 +159,7 @@ describe('Lugares no cliente do jogador', () => {
     socket.receive(snapshot(5, mapa('m-b'), { place: 'l2', places: 'l1' }))
     socket.receive(snapshot(6, mapa('m-b'), { place: 'l2', places: [3] }))
     socket.receive(snapshot(7, mapa('m-b'), { place: 'l2', places: Array.from({ length: 100 }, (_, i) => `l${i}`) }))
-    expect(connection.getState().rev).toBe(1)
+    expect(connection.getState().rev).toBe(7)
     expect((connection.getState().places ?? []).map((p) => p.id)).toEqual(['l1'])
   })
 })

@@ -1,4 +1,5 @@
 import { coresDosPinos } from '../lib/marcadorDeContinente'
+import { rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 import { criarCenariosNaSessao } from './cenariosNaSessao'
 import { criarEstadoPorConexao, criarEstadoPorJogador, type MotivoDoEsquecer } from './registroDeEstado'
 import type { HostSession, HostSessionOptions } from './contratoDaSessao'
@@ -7658,7 +7659,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   const mesmasReferencias = (a: readonly Personagem[], b: readonly Personagem[]): boolean => a.length === b.length && a.every((personagem, i) => personagem === b[i])
 
-
   /** BATALHA F1: os personagens ligados às fichas que são dele de verdade (`fichasDoPersonagem`: sem as emprestadas). */
   const meusPersonagensDe = (playerId: string, world: HostWorld): Set<string> =>
     new Set(fichasDoPersonagem(playerId, world).flatMap(({ token }) => (token.characterId === null ? [] : [token.characterId])))
@@ -10650,7 +10650,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     return desafio === undefined || desafio.jogo !== 'tiro' ? null : copiarMinigame(desafio)
   }
 
-  /** Cada mensagem já validada vai ao seu tratador. */
+  /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
   function routeMessage(clientId: string, msg: PlayerMessage, world: HostWorld): HostResult {
     switch (msg.type) {
       case 'join':
@@ -10878,22 +10878,22 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         // E5b dos itens: os pedidos da mochila têm o próprio leitor (`protocoloDaMochila.ts`), fora do `protocol.ts`.
         const fio = valorDoFio(raw)
         const daMochila = parseMochilaPlayerMessage(fio)
-        if (daMochila !== null) return handleMochila(clientId, daMochila, toWorld(source))
+        if (daMochila !== null) return rodarRotaProtegida('mestre', daMochila.type, () => handleMochila(clientId, daMochila, toWorld(source)), () => ({ outbound: [] }))
         // N1 da troca com NPC: o pedido ao NPC também tem o próprio leitor (`protocoloDaTroca.ts`).
         const daTroca = parseTrocaPlayerMessage(fio)
-        return daTroca === null ? refuseMalformed(clientId, raw) : handleTroca(clientId, daTroca, toWorld(source))
+        return daTroca === null ? refuseMalformed(clientId, raw) : rodarRotaProtegida('mestre', daTroca.type, () => handleTroca(clientId, daTroca, toWorld(source)), () => ({ outbound: [] }))
       }
       const world = toWorld(source)
       // Prazo vencido vale ANTES do pedido: o ajudante que já voltou ao mestre não anda mais.
       const expired = expireDue(world)
-      const result = comDesfechoDaDanca(routeMessage(clientId, msg, world))
+      const result = comDesfechoDaDanca(rodarRotaProtegida('mestre', msg.type, () => routeMessage(clientId, msg, world), () => ({ outbound: [] })))
       return expired.length === 0 ? result : { ...result, outbound: [...expired, ...result.outbound] }
     },
 
     joinWithAccount(clientId, entrada, source) {
       const world = toWorld(source)
       const expired = expireDue(world)
-      const result = comDesfechoDaDanca(handleAccountJoin(clientId, entrada, world))
+      const result = comDesfechoDaDanca(rodarRotaProtegida('mestre', 'join (conta)', () => handleAccountJoin(clientId, entrada, world), () => ({ outbound: [] })))
       return expired.length === 0 ? result : { ...result, outbound: [...expired, ...result.outbound] }
     },
 

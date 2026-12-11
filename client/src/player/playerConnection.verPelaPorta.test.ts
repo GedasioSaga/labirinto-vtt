@@ -63,12 +63,13 @@ describe('ver pela porta aberta no jogador', () => {
     expect(conn.getState().peek).toBe(undefined)
   })
 
-  it('espiada malformada descarta o snapshot inteiro', () => {
+  it('espiada malformada sai sozinha (leitor tolerante): a tela vale, sem a espiada', () => {
     const { conn, socket } = jogando()
     socket.receive({ type: 'snapshot', rev: 1, map: mapa(), vision: [CONE], ownTokens: ['heroi'], concealed: [], peek: { roofIds: [3], vision: [CONE] } })
-    expect(conn.getState().status).toBe('waiting')
+    expect(conn.getState().status).toBe('playing')
+    expect(conn.getState().peek).toBe(undefined)
     socket.receive({ type: 'snapshot', rev: 2, map: mapa(), vision: [CONE], ownTokens: ['heroi'], concealed: [], peek: { roofIds: ['casa'], vision: 'cone' } })
-    expect(conn.getState().status).toBe('waiting')
+    expect(conn.getState().rev).toBe(2)
     expect(conn.getState().peek).toBe(undefined)
   })
 })

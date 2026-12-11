@@ -54,11 +54,12 @@ describe('minhas fichas em outras cenas no jogador', () => {
     expect(conn.getState().elsewhere).toEqual([])
   })
 
-  it('lista malformada descarta o snapshot inteiro', () => {
+  it('lista malformada sai sozinha (leitor tolerante): a tela vale, sem fichas em outras cenas', () => {
     const { conn, socket } = jogando()
     socket.receive({ type: 'snapshot', rev: 1, map: mapa(), vision: [], ownTokens: ['heroi'], concealed: [], elsewhere: [{ tokenId: 'batedor', name: 3, room: '' }] })
-    expect(conn.getState().status).toBe('waiting')
-    expect(conn.getState().rev).toBe(-1)
+    expect(conn.getState().status).toBe('playing')
+    expect(conn.getState().rev).toBe(1)
+    expect(conn.switchView('batedor')).toBe(false)
   })
 
   it('switchView manda view.switch só para ficha que está na lista', () => {

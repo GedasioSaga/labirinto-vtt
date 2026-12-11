@@ -43,10 +43,13 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 - Para ver a tela do jogador no app, use a Visão de jogador (`visao-jogador.html`; diagrama `visao-de-jogador`).
 
 ## Pegadinhas reais (auditoria de 10/12/2026)
-- **O leitor recusa o pacote inteiro por um campo ruim.**
-  - Em `playerConnection.ts:6178`, o caso `'snapshot'`/`'delta'` chama `recusarTela(<campo>)` para qualquer campo aditivo presente e malformado. Exemplos: `explored`, `hazards`, `andares`, `luz`, `caminhos`.
-  - Um campo novo que o host mande torto apaga a tela inteira daquele jogador.
-  - Campo novo: ausente deve valer como padrão, e torto deve ser ignorado e registrado (é a regra da Fase 2).
+- **Leitor tolerante (Fase 2, 11/12/2026).**
+  - No `'snapshot'`/`'delta'` de `playerConnection.ts`, só `rev`, `map` e `vision` são obrigatórios: tortos, recusam aquela tela e mandam `view.rejected`. Os aditivos (`explored`, `hazards`, `andares`, `luz`, `caminhos`...) passam por `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com `console.warn` (rota e nome do campo, nunca o valor) e o resto da tela vale, sem `view.rejected`.
+  - A caixa de reação (`lerReacao` em `net/protocoloDaBatalha.ts`) segue a mesma regra: opcional torto sai, e a reação chega.
+  - Campo novo: ausente vale o padrão; torto, ignorado e registrado. Use `leitorTolerante`, não `return null`.
+  - Os outros leitores de `protocoloDaBatalha.ts` (`lerEstadoParaJogador` fora das reações, `lerContra`, `lerGolpeVisto`...) e dos demais `protocoloDo*.ts` ainda recusam o recorte inteiro por um opcional torto.
+- **Despacho protegido.** `handleMessage` roda cada mensagem por `rodarRotaProtegida` (`lib/fio/rotaProtegida.ts`): rota que lança vira aviso e a próxima é tratada. Sem rollback: o `state` que já mudou fica.
+- **Validadores:** `isRecord`, `isFiniteNumber` e `isStringList` vêm de `lib/fio/validar.ts` (por apelido). Não copie de novo.
 - **A regra do mestre e daqui mora num lugar só: `client/src/regras/`** (o `CLAUDE.md` de lá diz quem chama cada uma). Importe de lá; escrever a conta à mão aqui faz o app e o site divergirem.
   - alcance até o pino (`alcancaPino`), congelado (`estaCongelada`), ajudante (`quemPodeIrAFrente`, com o `contrato` do recorte) e passageiro (`vaiABordoSemDirigir` sobre a marca `aBordo`);
   - camada oculta (salas, paredes, portas): `planoVisivel` e `paredesVisiveis` (`regras/camadas.ts`), só aqui. O mestre (`pixi/PixiCanvas.tsx`) lê pelo mapa v2 (`contextoDeCamadas`); trocar lá muda o minimapa dele.

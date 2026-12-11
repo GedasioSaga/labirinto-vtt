@@ -70,14 +70,16 @@ describe('playerConnection: período da cena dele', () => {
     expect(connection.getState().luz).toEqual(NOITE)
   })
 
-  it('malformado descarta a mensagem inteira', () => {
+  it('malformado sai sozinho (leitor tolerante, Fase 2 da arrumação): a tela vale, sem a luz (dia)', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, { luz: NOITE }))
     socket.receive(snapshot(2, { luz: { ...NOITE, periodo: 'meia-noite' } }))
+    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().luz).toBeUndefined()
     socket.receive(snapshot(3, { luz: { ...NOITE, forca: 3 } }))
     socket.receive(snapshot(4, { luz: 'noite' }))
-    expect(connection.getState().rev).toBe(1)
-    expect(connection.getState().luz).toEqual(NOITE)
+    expect(connection.getState().rev).toBe(4)
+    expect(connection.getState().luz).toBeUndefined()
   })
 
   it('o relógio de mestre antigo é ignorado: nada de hora guardada', () => {

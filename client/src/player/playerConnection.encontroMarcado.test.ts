@@ -123,10 +123,10 @@ describe('encontro marcado no cliente do jogador', () => {
     expect(connection.getState().waitingTokens).toEqual([])
   })
 
-  it('snapshot com a marca malformada cai inteiro', () => {
+  it('snapshot com a marca malformada: a marca sai sozinha (leitor tolerante) e a tela vale', () => {
     const { connection, socket, map } = jogando()
     socket.receive({ type: 'delta', rev: 2, map, vision: [], ownTokens: ['ana-t'], concealed: [], waiting: [7] })
-    expect(connection.getState().rev).toBe(1)
+    expect(connection.getState().rev).toBe(2)
   })
 
   it('mensagem de espera malformada não mexe em nada', () => {

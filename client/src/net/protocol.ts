@@ -80,6 +80,8 @@ import {
   type BatalhaPlayerMessage,
 } from './protocoloDaBatalha'
 import { parseBatalhaDBTPlayerMessage, type BatalhaDBTHostMessage, type BatalhaDBTPlayerMessage } from './protocoloDaBatalhaDBT'
+// Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
+import { ehNumeroFinito as isFiniteNumber, ehTextoAte as isBoundedString, isRecord } from '../lib/fio/validar'
 
 export type { OwnTokenElsewhere }
 
@@ -2521,18 +2523,6 @@ export type HostMessage =
   // É o que deixa o jogador notar a conexão morta que nunca fecha.
   | { type: 'pong' }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isBoundedString(value: unknown, min: number, max: number): value is string {
-  return typeof value === 'string' && value.length >= min && value.length <= max
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
 /**
  * PACOTE COMPRIMIDO: do `accept` do `join`, só o que o mestre sabe mandar.
  * Malformado ou sem nada conhecido = ausente: o `accept` nunca derruba a entrada.
@@ -3765,8 +3755,8 @@ export interface SnapshotPlaces {
 /**
  * Valida `place` e `places` do snapshot que o jogador recebe. Ausentes valem
  * (mestre antigo); presentes e tortos — id que não é texto curto, lista acima
- * do teto ou com item torto — devolvem `null`, e quem chama descarta a
- * mensagem inteira, como faz com os outros campos aditivos.
+ * do teto ou com item torto — devolvem `null`; o jogador ignora os dois e
+ * fica com o resto da tela (leitor tolerante, Fase 2 da arrumação).
  */
 export function parseSnapshotPlaces(value: Record<string, unknown>): SnapshotPlaces | null {
   const { place, places } = value

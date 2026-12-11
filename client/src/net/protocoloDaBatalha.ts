@@ -132,6 +132,8 @@ import { lerCatalogoDeCondicoes } from '../lib/condicoesProprias'
 import { condicaoParaOJogador } from '../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../lib/batalha/requisitos/modelo'
+import { leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
+import { ehTextoAte as textoAte, isRecord } from '../lib/fio/validar'
 
 /**
  * BATALHA ONE PIECE, F1 (seção 3 de docs/planos/batalha-one-piece-f1-plano.md):
@@ -414,14 +416,6 @@ export interface BatalhaEfeitosMessage {
 
 /** As mensagens de batalha do host (entram na união `HostMessage`). */
 export type BatalhaHostMessage = BatalhaEstadoMessage | BatalhaAliadosMessage | BatalhaResultadoMessage | BatalhaEfeitosMessage | BatalhaMiraNaMesaMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function textoAte(value: unknown, minimo: number, maximo: number): value is string {
-  return typeof value === 'string' && value.length >= minimo && value.length <= maximo
-}
 
 function inteiroAte(value: unknown, minimo: number, maximo: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimo && value <= maximo
@@ -1598,45 +1592,31 @@ function lerVantagemNaRolagem(value: unknown, d20: number): VantagemNaRolagem | 
 
 function lerReacao(value: unknown): ReacaoParaJogador | null {
   if (!isRecord(value)) return null
-  const { golpeId, tokenId, atacante, nome, dano, perfurante, perfuracao, overload, surpresa, rolagem, por, semSaidas } = value
+  const { golpeId, tokenId, atacante, nome, dano } = value
   if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(atacante, 1, NOME_NA_CARTA_MAX)) return null
   if (!textoAte(nome, 0, NOME_DO_GOLPE_MAX) || (dano !== null && !inteiroAte(dano, 0, DANO_MAX))) return null
   const reacao: ReacaoParaJogador = { golpeId, tokenId, atacante, nome, dano }
+  // A CAIXA DE REAÇÃO (Fase 2 da arrumação): os opcionais abaixo, tortos, saem sozinhos com aviso e a caixa chega
+  // sem eles (antes um torto recusava o recorte inteiro, e a caixa não aparecia). Ausente = o host de antes não manda.
+  const opcional = leitorTolerante('jogador:batalha.estado.reacoes')
   // F2 (fatia B): a ficha dele que rebate no lugar do alvo (o "perto" do Aplauso); ausente = o próprio alvo.
-  if (por !== undefined) {
-    if (!textoAte(por, 1, ID_DA_BATALHA_MAX)) return null
-    reacao.por = por
-  }
-  if (perfurante !== undefined) {
-    if (perfurante !== true) return null
-    reacao.perfurante = true
-  }
+  const por = opcional('por', value.por, (item) => (textoAte(item, 1, ID_DA_BATALHA_MAX) ? item : null))
+  if (por !== undefined) reacao.por = por
+  if (opcional('perfurante', value.perfurante, lerSoVerdadeiro)) reacao.perfurante = true
   // A porcentagem só anda com o Perfurante (sem ele não há o que perfurar).
-  if (perfuracao !== undefined) {
-    if (reacao.perfurante !== true || !inteiroAte(perfuracao, PERFURACAO_MIN, PERFURACAO_MAX)) return null
-    reacao.perfuracao = perfuracao
-  }
-  // Conserto das fichas F1: o golpe Overload (ausente = golpe comum; o host de antes não manda).
-  if (overload !== undefined) {
-    if (overload !== true) return null
-    reacao.overload = true
-  }
-  // F2 (revisão da fatia E): o golpe Surpresa que espera a técnica contra ela (ausente = golpe comum; o host de antes não manda).
-  if (surpresa !== undefined) {
-    if (surpresa !== true) return null
-    reacao.surpresa = true
-  }
-  if (rolagem !== undefined) {
-    const lida = lerRolagem(rolagem)
-    if (lida === null) return null
-    reacao.rolagem = lida
-  }
-  // Rework das habilidades (D3): as saídas que a raça de quem atacou tira (ausente = nenhuma; o host de antes não manda).
-  if (semSaidas !== undefined) {
-    const lidas = lerLista(semSaidas, SAIDAS_TIRADAS_MAX, lerSaida)
-    if (lidas === null || lidas.length === 0) return null
-    reacao.semSaidas = [...new Set(lidas)]
-  }
+  const perfuracao = opcional('perfuracao', value.perfuracao, (item) => (reacao.perfurante === true && inteiroAte(item, PERFURACAO_MIN, PERFURACAO_MAX) ? item : null))
+  if (perfuracao !== undefined) reacao.perfuracao = perfuracao
+  // Conserto das fichas F1: o golpe Overload. F2 (revisão da fatia E): o golpe Surpresa que espera a técnica contra ela.
+  if (opcional('overload', value.overload, lerSoVerdadeiro)) reacao.overload = true
+  if (opcional('surpresa', value.surpresa, lerSoVerdadeiro)) reacao.surpresa = true
+  const rolagem = opcional('rolagem', value.rolagem, lerRolagem)
+  if (rolagem !== undefined) reacao.rolagem = rolagem
+  // Rework das habilidades (D3): as saídas que a raça de quem atacou tira (lista vazia = torta).
+  const semSaidas = opcional('semSaidas', value.semSaidas, (item) => {
+    const lidas = lerLista(item, SAIDAS_TIRADAS_MAX, lerSaida)
+    return lidas === null || lidas.length === 0 ? null : [...new Set(lidas)]
+  })
+  if (semSaidas !== undefined) reacao.semSaidas = semSaidas
   return reacao
 }
 

@@ -1,7 +1,7 @@
 /**
  * GATILHO DE ÁREA no cliente do jogador: `snapshot.gatilhos` (só o que o
  * mestre revelou) vira `state.gatilhos`, o que a tela pinta. Snapshot sem o
- * campo apaga; forma errada derruba a mensagem inteira.
+ * campo apaga; forma errada sai sozinha e a tela vale (leitor tolerante).
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -63,11 +63,11 @@ describe('gatilho de área no cliente do jogador', () => {
     expect(connection.getState().gatilhos).toEqual([])
   })
 
-  it('gatilho malformado derruba a mensagem inteira', () => {
+  it('gatilho malformado sai sozinho (leitor tolerante): a tela vale, sem gatilho', () => {
     const { connection, socket } = jogando()
     socket.receive(snapshot(1))
     socket.receive(snapshot(2, { gatilhos: [{ kind: 'mina', points: TRIANGULO }] }))
-    expect(connection.getState().rev).toBe(1)
+    expect(connection.getState().rev).toBe(2)
     expect(connection.getState().gatilhos).toEqual([])
   })
 })

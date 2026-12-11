@@ -140,13 +140,14 @@ describe('Dar a… no cliente do jogador', () => {
     expect(notice && itemNoticeText(notice)).toBe('Chegue mais perto para dar')
   })
 
-  it('o snapshot traz as fichas de colegas; ausente vira lista vazia; malformado descarta a mensagem', () => {
+  it('o snapshot traz as fichas de colegas; ausente vira lista vazia; malformado sai sozinho e a tela vale', () => {
     const { connection, socket } = jogando()
     expect(connection.getState().partyTokens).toEqual([])
     socket.receive({ type: 'snapshot', rev: 2, map: mapa(), vision: [], ownTokens: ['diego'], concealed: [], partyTokens: ['bruno'] })
     expect(connection.getState().partyTokens).toEqual(['bruno'])
     socket.receive({ type: 'snapshot', rev: 3, map: mapa(), vision: [], ownTokens: ['diego'], concealed: [], partyTokens: [7] })
-    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().rev).toBe(3)
+    expect(connection.getState().partyTokens).toEqual([])
   })
 
   it('"dar.devagar" (Ficou da F3): reenvia o MESMO pedido uma vez, passado o tempo, sem aviso; o 2º vira "Espere um instante e tente de novo"', () => {

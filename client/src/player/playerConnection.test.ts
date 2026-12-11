@@ -168,14 +168,15 @@ describe('createPlayerConnection', () => {
     expect(connection.getState().map?.tokens[0]).toMatchObject({ x: 20, y: 30 })
   })
 
-  it('A5: concealed do snapshot vai para o estado; malformado descarta a mensagem; ausente vira []', () => {
+  it('A5: concealed do snapshot vai para o estado; malformado sai sozinho (leitor tolerante); ausente vira []', () => {
     const { connection, socket } = setup()
     socket.open()
     const concealed = [[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]]
     socket.receive({ type: 'snapshot', rev: 1, map: mapWithToken(1, 1), vision: [], concealed })
     expect(connection.getState().concealed).toEqual(concealed)
     socket.receive({ type: 'snapshot', rev: 2, map: mapWithToken(2, 2), vision: [], concealed: [[{ x: 'a', y: 0 }]] })
-    expect(connection.getState().rev).toBe(1)
+    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().concealed).toEqual([])
     socket.receive({ type: 'snapshot', rev: 3, map: mapWithToken(3, 3), vision: [] })
     expect(connection.getState().concealed).toEqual([])
   })
@@ -213,13 +214,13 @@ describe('createPlayerConnection', () => {
     ['explored não objeto', { explored: 'x', ownTokens: [] }],
     ['ownTokens com número', { explored: undefined, ownTokens: ['t1', 7] }],
     ['ownTokens não array', { ownTokens: 't1' }],
-  ])('snapshot com %s é descartado inteiro', (_label, extra) => {
+  ])('snapshot com %s: o campo sai sozinho (leitor tolerante) e a tela vale', (_label, extra) => {
     const { connection, socket } = setup()
     socket.open()
     socket.receive({ type: 'snapshot', rev: 1, map: mapWithToken(10, 10), vision: [] })
     socket.receive({ type: 'delta', rev: 2, map: mapWithToken(40, 40), vision: [], ...extra })
-    expect(connection.getState()).toMatchObject({ rev: 1, ownTokens: [] })
-    expect(connection.getState().map?.tokens[0]).toMatchObject({ x: 10, y: 10 })
+    expect(connection.getState()).toMatchObject({ rev: 2, ownTokens: [], explored: undefined })
+    expect(connection.getState().map?.tokens[0]).toMatchObject({ x: 40, y: 40 })
   })
 
   it('requestMove é otimista e rejected desfaz para a posição anterior', () => {

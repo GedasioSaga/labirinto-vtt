@@ -52,7 +52,8 @@ O passo a passo de cada pedaço:
   - passageiro que não dirige: `vaiABordoSemDirigir(marcaABordo(map, id))` (`regras/veiculo.ts`). O texto do motivo da recusa segue diferente do cartão do jogador (decisão do dono).
   - Sobra uma cópia do passageiro no pedido de andar: a recusa `a_bordo` do `token.move` em `hostSession.ts` lê `vehicleCarrying` + `driverOf` direto.
 - **`filterMapForPlayer`** (`lib/fogFilter.ts:2724`) é chamada 34 vezes aqui, com até 14 argumentos posicionais opcionais. Cada chamada passa um pedaço diferente: umas sem `loansFor`, outras sem `seenRooms` ou `secretReveals`. Campo novo na vista tem de entrar em todas as chamadas certas, senão a vista muda conforme a mensagem.
-- **Validação de tudo ou nada.** `parsePlayerMessage` devolve `null` e descarta a mensagem inteira por um campo ruim.
-- **Rota sem proteção.** Uma rota que lança no meio pode deixar a sessão pela metade. A proteção por rota é a Fase 2.
-- **`isRecord`** tem cerca de 95 cópias no código. Não crie mais uma; os validadores vão para um lugar só na Fase 2.
+- **Validação de tudo ou nada (só no pedido do jogador).** `parsePlayerMessage` devolve `null` e descarta o pedido inteiro por um campo ruim. O leitor do jogador já é tolerante (ver `player/CLAUDE.md`).
+- **Rota protegida (Fase 2, 11/12/2026).** `createHostSession().handleMessage` roda `routeMessage`, a mochila, a troca e o `joinWithAccount` por `rodarRotaProtegida` (`lib/fio/rotaProtegida.ts`): rota que lança vira `console.warn` e a resposta vazia. Sem rollback: o que a rota já mudou antes de lançar fica mudado.
+- **Validadores do fio num lugar só: `lib/fio/validar.ts`** (`isRecord`, `ehNumeroFinito`, `ehTextoAte`, `ehListaDeTextos`, `lerObjetoDoFio`). `net/` não tem mais cópia; `protocol.ts` e os `protocoloDaBatalha*.ts` importam por apelido (`isFiniteNumber`, `isBoundedString`, `textoAte`). Não crie outra cópia. Fora de `net/` e `player/` sobram 68 (Fase 2, depois).
+- **Campo opcional novo no que o jogador lê:** use `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com aviso, o resto do pacote vale.
 - **Leitura**: o `hostSession.ts` não cabe numa leitura. Use `rg -n` e depois leia com `offset`/`limit`.

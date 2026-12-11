@@ -80,7 +80,7 @@ describe('playerConnection: andares do prédio', () => {
     expect(connection.getState().andares).toBeUndefined()
   })
 
-  it('campo malformado descarta a mensagem inteira', () => {
+  it('campo malformado sai sozinho e a tela vale', () => {
     const tortos: unknown[] = [
       'B1',
       { atual: 'Salao Nobre', outros: [B1] },
@@ -95,8 +95,9 @@ describe('playerConnection: andares do prédio', () => {
     for (const torto of tortos) {
       const { connection, socket } = conectado()
       socket.receive(snapshot(1, torto))
-      expect(connection.getState().status, JSON.stringify(torto)).toBe('waiting')
-      expect(connection.getState().rev).toBe(-1)
+      // Leitor tolerante (Fase 2 da arrumação): o campo torto sai sozinho e a tela vale, sem abas.
+      expect(connection.getState().status, JSON.stringify(torto)).toBe('playing')
+      expect(connection.getState().rev).toBe(1)
       expect(connection.getState().andares).toBeUndefined()
     }
   })

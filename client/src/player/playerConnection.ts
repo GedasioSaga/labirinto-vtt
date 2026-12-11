@@ -323,6 +323,10 @@ import {
 import type { VezEsperada } from '../lib/batalha/ponte'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../lib/batalha/requisitos/modelo'
 import { estaCongelada } from '../regras/congelado'
+import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
+import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
+// Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
+import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
 
 /**
  * Cliente WebSocket do jogador, sem React e sem DOM: o socket e o storage são
@@ -2554,24 +2558,12 @@ interface StoredResume {
   token: string
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
 function isPointList(value: unknown): value is RegionPoint[] {
   return Array.isArray(value) && value.every((p) => isRecord(p) && isFiniteNumber(p.x) && isFiniteNumber(p.y))
 }
 
 function isVision(value: unknown): value is RegionPoint[][] {
   return Array.isArray(value) && value.every(isPointList)
-}
-
-function isStringList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
 /** Ficha no formato que a tela desenha: id e posição (a mesma conferência de `isMapShape`). */
@@ -5160,15 +5152,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     setState({ status: 'error', error: `account_${msg.reason}`, reconnecting: undefined })
   }
 
+  /** Cada mensagem do mestre roda protegida (Fase 2 da arrumação): rota que lança vira aviso, e a seguinte é tratada. */
   function handleMessage(raw: unknown): void {
-    if (typeof raw !== 'string') return
-    let data: unknown
-    try {
-      data = JSON.parse(raw)
-    } catch {
-      return
-    }
-    if (!isRecord(data)) return
+    const data = lerObjetoDoFio(raw)
+    if (data !== null) rodarRotaProtegida('jogador', nomeDaRota(data.type), () => despacharMensagem(data), () => undefined)
+  }
+
+  function despacharMensagem(data: Record<string, unknown>): void {
     switch (data.type) {
       case 'welcome':
         // Só mestre antigo (que não conhece a tela da mesa) manda `welcome` a
@@ -6180,57 +6170,41 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         if (!isFiniteNumber(data.rev)) return recusarTela('rev')
         if (!isMapShape(data.map)) return recusarTela('map')
         if (!isVision(data.vision)) return recusarTela('vision')
-        // Campos aditivos: ausentes são tolerados (sem memória, sem "meus
-        // personagens"); presentes e malformados descartam a mensagem inteira.
-        let explored: Exploration | undefined
-        if (data.explored !== undefined) {
-          const decoded = decodeExploration(data.explored)
-          if (decoded === null) return recusarTela('explored')
-          explored = decoded
-        }
-        if (data.ownTokens !== undefined && !isStringList(data.ownTokens)) return recusarTela('ownTokens')
-        if (data.concealed !== undefined && !isVision(data.concealed)) return recusarTela('concealed')
-        if (data.glimpses !== undefined && !isVision(data.glimpses)) return recusarTela('glimpses')
-        // MODO BATALHA: só `true` ou ausente; outro valor derruba a mensagem.
-        if (data.batalha !== undefined && data.batalha !== true) return recusarTela('batalha')
-        // CAMINHO ANDADO (B6): ausente = nenhum; malformado derruba a mensagem.
-        const caminhos = data.caminhos === undefined ? undefined : lerCaminhosDaBatalha(data.caminhos)
-        if (caminhos === null) return recusarTela('caminhos')
-        if (data.partyTokens !== undefined && !isStringList(data.partyTokens)) return recusarTela('partyTokens')
-        // ZONA DE PERIGO: ausente = nenhum perigo à vista; malformado derruba a mensagem.
-        const hazards = data.hazards === undefined ? [] : parsePlayerHazards(data.hazards)
-        if (hazards === null) return recusarTela('hazards')
+        // Campos aditivos (Fase 2 da arrumação): ausente = o padrão; presente e torto sai sozinho, com aviso
+        // no console, e o resto da tela vale (não vira `view.rejected`: a tela não ficou na anterior).
+        const opcional = leitorTolerante(`jogador:${data.type}`)
+        const explored = opcional('explored', data.explored, decodeExploration)
+        const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? []
+        const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? []
+        const glimpses = opcional('glimpses', data.glimpses, comoLeitor(isVision)) ?? []
+        // MODO BATALHA: só `true` ou ausente.
+        const batalha = opcional('batalha', data.batalha, lerSoVerdadeiro) === true
+        // CAMINHO ANDADO (B6): ausente = nenhum.
+        const caminhos = opcional('caminhos', data.caminhos, lerCaminhosDaBatalha)
+        const partyTokens = opcional('partyTokens', data.partyTokens, comoLeitor(isStringList)) ?? []
+        // ZONA DE PERIGO: ausente = nenhum perigo à vista.
+        const hazards = opcional('hazards', data.hazards, parsePlayerHazards) ?? []
         // O host nunca manda nome vazio (sem nome público o campo nem vem): vazio é forma errada.
-        if (data.sceneName !== undefined && !isSceneName(data.sceneName)) return recusarTela('sceneName')
-        const where = parseSnapshotPlaces(data)
-        if (where === null) return recusarTela('places')
-        // GATILHO DE ÁREA: ausente = nada revelado; malformado derruba a mensagem.
-        const gatilhos = data.gatilhos === undefined ? [] : parsePlayerAreaTriggers(data.gatilhos)
-        if (gatilhos === null) return recusarTela('gatilhos')
-        // MAPA POR ANDARES: ausente = sem abas; malformado derruba a mensagem.
-        const andares = data.andares === undefined ? undefined : parseFloors(data.andares)
-        if (andares === null) return recusarTela('andares')
-        // DIA/TARDE/NOITE: ausente = dia; malformado derruba a mensagem. O `relogio` de mestre antigo é ignorado.
-        const luz = data.luz === undefined ? undefined : lerLuzDoJogador(data.luz)
-        if (luz === null) return recusarTela('luz')
-        if (data.peek !== undefined && !isRoofPeek(data.peek)) return recusarTela('peek')
-        let elsewhere: OwnTokenElsewhere[] = []
-        if (data.elsewhere !== undefined) {
-          const parsed = parseElsewhere(data.elsewhere)
-          if (parsed === null) return recusarTela('elsewhere')
-          elsewhere = parsed
-        }
+        const sceneName = opcional('sceneName', data.sceneName, comoLeitor(isSceneName))
+        // Os lugares leem vários campos do pacote: torto = sem lugares, como o pacote sem eles.
+        const where = opcional('places', data, () => parseSnapshotPlaces(data)) ?? {}
+        // GATILHO DE ÁREA: ausente = nada revelado.
+        const gatilhos = opcional('gatilhos', data.gatilhos, parsePlayerAreaTriggers) ?? []
+        // MAPA POR ANDARES: ausente = sem abas.
+        const andares = opcional('andares', data.andares, parseFloors)
+        // DIA/TARDE/NOITE: ausente = dia. O `relogio` de mestre antigo é ignorado.
+        const luz = opcional('luz', data.luz, lerLuzDoJogador)
+        const peek = opcional('peek', data.peek, comoLeitor(isRoofPeek))
+        const elsewhere = opcional('elsewhere', data.elsewhere, parseElsewhere) ?? []
         // Ausente = nenhuma ficha esperando (o host só manda com alguma).
-        if (data.waiting !== undefined && !isStringList(data.waiting)) return recusarTela('waiting')
-        // PORTAS POR ATRAVESSAR: ausente = nenhuma marca; malformado derruba a mensagem.
-        const porAtravessar = data.porAtravessar === undefined ? [] : lerPortasPorAtravessar(data.porAtravessar)
-        if (porAtravessar === null) return recusarTela('porAtravessar')
-        // QUEDA DO ALCANCE: ausente ou torto = sem a queda; não derruba a mensagem (a tela fica a de antes).
+        const waiting = opcional('waiting', data.waiting, comoLeitor(isStringList)) ?? []
+        // PORTAS POR ATRAVESSAR: ausente = nenhuma marca.
+        const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? []
+        // QUEDA DO ALCANCE: ausente ou torto = sem a queda (já era tolerante).
         const olhares = lerOlhares(data.olhares, data.vision.length)
-        // TERRENO ALTO: ausente = nada de outro piso; malformado derruba a mensagem.
-        const alto = data.alto === undefined ? undefined : lerTerrenoAlto(data.alto)
-        if (alto === null) return recusarTela('alto')
-        applySnapshot(data.rev, data.map, data.vision, explored, data.ownTokens ?? [], data.concealed ?? [], data.batalha === true, caminhos, data.partyTokens ?? [], hazards, data.sceneName, where, gatilhos, andares, luz, data.glimpses ?? [], elsewhere, data.peek, data.waiting ?? [], porAtravessar, olhares, alto, lerOndas(data.ondas), explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima
+        // TERRENO ALTO: ausente = nada de outro piso.
+        const alto = opcional('alto', data.alto, lerTerrenoAlto)
+        applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
         // TRANSIÇÃO ESPECIAL: o mapa da travessia chegou (e o `sceneName` dele); a cena que esperava por ele pode tocar.
         soltarMapaDaTransicao?.(true)
         return

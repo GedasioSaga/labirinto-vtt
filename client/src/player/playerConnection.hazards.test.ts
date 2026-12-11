@@ -71,13 +71,16 @@ describe('zona de perigo no cliente do jogador', () => {
     expect(connection.getState().hazards).toEqual([])
   })
 
-  it('perigo malformado derruba o snapshot inteiro (o anterior fica)', () => {
+  it('perigo malformado sai sozinho (leitor tolerante): a tela vale, sem perigo à vista', () => {
     const { connection, socket } = jogando()
     socket.receive(snapshot(1, { hazards: [{ kind: 'fogo', points: QUADRADO }] }))
     socket.receive(snapshot(2, { hazards: [{ kind: 'lava', points: QUADRADO }] }))
+    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().hazards).toEqual([])
     socket.receive(snapshot(3, { hazards: [{ kind: 'fogo', points: 'x' }] }))
     socket.receive(snapshot(4, { hazards: 'fogo' }))
-    expect(connection.getState().rev).toBe(1)
+    expect(connection.getState().rev).toBe(4)
+    expect(connection.getState().hazards).toEqual([])
   })
 
   it('hazard.entered mostra o aviso do tipo certo, e ele some sozinho', () => {

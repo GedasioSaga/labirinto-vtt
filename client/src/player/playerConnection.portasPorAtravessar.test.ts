@@ -91,12 +91,14 @@ describe('playerConnection: portas por atravessar', () => {
     expect(connection.getState().porAtravessar).toEqual([])
   })
 
-  it('malformado descarta a mensagem inteira', () => {
+  it('malformado sai sozinho (leitor tolerante): a tela vale, sem marca', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, ['pa']))
     socket.receive(snapshot(2, 'pa'))
+    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().porAtravessar).toEqual([])
     socket.receive(snapshot(3, [7]))
-    expect(connection.getState().rev).toBe(1)
-    expect(connection.getState().porAtravessar).toEqual(['pa'])
+    expect(connection.getState().rev).toBe(3)
+    expect(connection.getState().porAtravessar).toEqual([])
   })
 })

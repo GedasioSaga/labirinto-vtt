@@ -2,7 +2,7 @@
  * "ONDE ESTOU" no cliente do jogador: `sceneName` do snapshot vira
  * `state.sceneName`. Snapshot sem o campo (cena sem nome público, mestre
  * antigo) apaga o nome que estava — o selo some. Campo presente e malformado
- * descarta a mensagem inteira, como os outros campos aditivos.
+ * sai sozinho, com aviso, e a tela vale (leitor tolerante, Fase 2 da arrumação).
  */
 import { describe, expect, it } from 'vitest'
 import { SCENE_PUBLIC_NAME_MAX_LENGTH } from '../lib/adventure'
@@ -68,13 +68,15 @@ describe('nome da cena no cliente do jogador', () => {
     expect(connection.getState().sceneName).toBeUndefined()
   })
 
-  it('nome malformado (não é texto, vazio, acima do teto) descarta o snapshot inteiro', () => {
+  it('nome malformado (não é texto, vazio, acima do teto) sai sozinho (leitor tolerante): a tela vale, sem nome', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, { sceneName: 'Térreo' }))
     socket.receive(snapshot(2, { sceneName: 7 }))
+    expect(connection.getState().rev).toBe(2)
+    expect(connection.getState().sceneName).toBeUndefined()
     socket.receive(snapshot(3, { sceneName: '' }))
     socket.receive(snapshot(4, { sceneName: 'x'.repeat(SCENE_PUBLIC_NAME_MAX_LENGTH + 1) }))
-    expect(connection.getState().rev).toBe(1)
-    expect(connection.getState().sceneName).toBe('Térreo')
+    expect(connection.getState().rev).toBe(4)
+    expect(connection.getState().sceneName).toBeUndefined()
   })
 })
