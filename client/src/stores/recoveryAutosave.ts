@@ -1,10 +1,13 @@
 import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
+import { useBatalhaStore } from './batalhaStore'
+import { useBatalhaDBTStore } from './batalhaDBTStore'
 import { acertarMochilasRecuperadas, hasUnsavedWork, mochilaMoraNaFicha, semAcertoDosBonecos, useAdventureStore } from './adventureStore'
 import { scenePath, type OpenedMapFile, type SceneLoad } from '../lib/mapFileIO'
 import { rpgDe, type PastaAberta } from '../lib/pastasDeMapas'
 import type { AventuraNaCopia, PendingRecoveryCopy, RecoveryCopy } from '../lib/recoveryCopy'
+import type { BatalhaSalva } from '../lib/batalha/batalhaSalva'
 import type { MapData } from '../types/map'
 
 /**
@@ -82,7 +85,8 @@ export interface RecoveryAutosave {
  * A aventura (lista de cenas, fichas, agenda, cabines) entra quando mudou
  * desde o último Salvar ou nunca foi gravada; o RPG da pasta, quando tem
  * mudança por gravar. Sem eles o "Recuperar" trazia os mapas de agora com as
- * fichas e a lista do último Salvar.
+ * fichas e a lista do último Salvar. A batalha em andamento da mesa também
+ * (Fase 2, item 3): o arquivo dela fica no último ponto salvo.
  */
 export async function captureEditorWork(getLooseMapPath: () => string | null, savedAtMs: number): Promise<RecoveryCopy> {
   const map = useMapStore.getState().map
@@ -91,7 +95,9 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   // MOCHILA NA FICHA: sem as fichas na cópia, o "Recuperar" leva a mochila dos bonecos para elas (`restoreRecoveryCopy`).
   const daFicha: Pick<RecoveryCopy, 'mochilaNaFicha'> = mochilaMoraNaFicha(adventureState) ? { mochilaNaFicha: true } : {}
   const daPasta: Pick<RecoveryCopy, 'pasta'> = pasta !== null && pastaSuja ? { pasta: { pastaId: pasta.pastaId, rpg: rpgDe(pasta) } } : {}
-  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map, scenes: {}, ...daFicha, ...daPasta }
+  // A mesa é a da batalha salva (`lugarDaAventura`): a aventura e as cenas dela, ou o mapa solto.
+  const daBatalha = adventure === null ? batalhaDaMesa(map.id, [map.id], savedAtMs) : batalhaDaMesa(adventure.id, adventure.scenes.map((scene) => scene.id), savedAtMs)
+  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map, scenes: {}, ...daFicha, ...daPasta, ...daBatalha }
 
   // Aventura nunca gravada: no disco não há nada dela, então TODA cena lida vai na cópia, não só as com mudança.
   const nuncaGravada = dir === null
@@ -105,7 +111,33 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   const mapPath = dir !== null && entry !== undefined ? await scenePath(dir, entry.file) : null
   const daAventura: Pick<RecoveryCopy, 'aventura'> =
     structureDirty || nuncaGravada ? { aventura: { dados: adventure, activeSceneId, dir, rootPath, rootMapId } } : {}
-  return { savedAtMs, mapPath, map, scenes, ...daFicha, ...daAventura, ...daPasta }
+  return { savedAtMs, mapPath, map, scenes, ...daFicha, ...daAventura, ...daPasta, ...daBatalha }
+}
+
+/**
+ * A BATALHA EM ANDAMENTO das cenas da mesa (a One Piece e a Dragon Ball) como
+ * está na memória. O `batalha-em-andamento.json` da pasta só anda junto com o
+ * Salvar das fichas (`stores/batalhaSalvaNaMesa.ts`); com trabalho não salvo,
+ * é esta que combina com as fichas da cópia.
+ */
+function batalhaDaMesa(mesaId: string, sceneIds: readonly string[], salvaEm: number): Pick<RecoveryCopy, 'batalha'> {
+  const daMesa = <T>(cenas: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(cenas).filter(([sceneKey]) => sceneIds.includes(sceneKey)))
+  const cenas = daMesa(useBatalhaStore.getState().cenas)
+  const dbt = daMesa(useBatalhaDBTStore.getState().cenas)
+  if (Object.keys(cenas).length === 0 && Object.keys(dbt).length === 0) return {}
+  return { batalha: { mesaId, salvaEm, cenas, ...(Object.keys(dbt).length === 0 ? {} : { dbt }) } }
+}
+
+/**
+ * A batalha da cópia volta às stores, como o "Retomar a batalha" faz. A cena
+ * que já está em batalha na memória fica como está (a store recusa), e a cena
+ * nunca vai para as duas batalhas.
+ */
+function retomarBatalhaDaCopia(batalha: BatalhaSalva): void {
+  for (const [sceneKey, cena] of Object.entries(batalha.cenas)) useBatalhaStore.getState().retomar(sceneKey, cena)
+  for (const [sceneKey, cena] of Object.entries(batalha.dbt ?? {})) {
+    if (!Object.hasOwn(batalha.cenas, sceneKey)) useBatalhaDBTStore.getState().retomar(sceneKey, cena)
+  }
 }
 
 /** Abre `path` sem lançar: arquivo sumido ou ilegível é só "não há". */
@@ -263,6 +295,13 @@ function warnScenesLeftBehind(count: number): void {
  * dos bonecos recuperados volta para elas, o mapa aberto primeiro — a Poção
  * pega depois do último Salvar não some na troca de cena. Nos dois casos, os
  * bonecos recuperados passam a mostrar as fichas (`acertarMochilasRecuperadas`).
+ *
+ * BATALHA (Fase 2, item 3): a da cópia volta logo depois de a mesa reabrir,
+ * em geral antes de a leitura do `batalha-em-andamento.json` terminar; a
+ * batalha salva vale a da memória, e o "Retomar" da do disco (o último Salvar,
+ * atrás das fichas recuperadas) não aparece. Se a leitura chegar antes, a
+ * pergunta aparece, mas "Retomar" e "Encerrar" não tocam a cena que já está na
+ * memória (as stores recusam): nada da batalha recuperada se perde.
  */
 export async function restoreRecoveryCopy(
   copy: RecoveryCopy,
@@ -271,6 +310,7 @@ export async function restoreRecoveryCopy(
 ): Promise<string | null> {
   const origem =
     copy.aventura === undefined ? await reopenFromFile(copy, openFile, pastaDoArquivo) : await reopenWithAdventure(copy, copy.aventura, openFile, pastaDoArquivo)
+  if (copy.batalha !== undefined) retomarBatalhaDaCopia(copy.batalha)
   semAcertoDosBonecos(() => useMapStore.getState().loadMap(copy.map))
   // As fichas da pasta voltam antes do acerto das mochilas: é com elas que os bonecos recuperados são comparados.
   if (copy.pasta !== undefined) useAdventureStore.getState().reporRpgDaPasta(copy.pasta.pastaId, copy.pasta.rpg)
@@ -353,6 +393,9 @@ export function startRecoveryAutosave(options: RecoveryAutosaveOptions): Recover
     useMapStore.subscribe((state) => state.map, onChange),
     useSessionStore.subscribe(onChange),
     useAdventureStore.subscribe(onChange),
+    // A batalha anda junto com o trabalho não salvo: a cópia acompanha.
+    useBatalhaStore.subscribe(onChange),
+    useBatalhaDBTStore.subscribe(onChange),
   ]
 
   return {

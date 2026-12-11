@@ -92,7 +92,8 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - O disco passa por `lib/mapFileIO.ts`. A gravação é atômica: o app escreve um rascunho e depois troca o nome (`writeTextFileSafely`).
 - **Recuperar**: enquanto houver trabalho não salvo, `stores/recoveryAutosave.ts` guarda uma cópia de recuperação. A cópia fica numa pasta própria em `%APPDATA%`, fora de `maps/` (`lib/recoveryCopy.ts`), e o `MainMenu` oferece abri-la.
 - A Arena tem o seu próprio recuperar (`lib/arena/recuperar.ts`).
-- A batalha salva vive em `stores/batalhaSalvaNaMesa.ts` e `lib/batalha/batalhaSalva*.ts`. Ela ainda não entra no Recuperar (Fase 2 do plano).
+- A batalha salva vive em `stores/batalhaSalvaNaMesa.ts` e `lib/batalha/batalhaSalva*.ts`. O arquivo dela fica no último ponto salvo; a cópia do Recuperar leva a batalha da memória, junto das fichas não salvas.
+- **Versão do arquivo** (`lib/formatoDosArquivos.ts`): aventura, mapa, `rpg.json`, índice das pastas e índice do acervo de formato mais novo abrem e não gravam por cima; leitura que falhou barra a gravação seguinte. O estado para a tela avisar mora em `stores/soLeituraStore.ts`.
 - A névoa explorada, os donos e as notas ainda ficam no localStorage (Fase 2 do plano).
 
 ### Protocolo mestre-jogador
@@ -104,6 +105,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
   - o roteador `routeMessage` fica perto de `hostSession.ts:10654`.
 - Tipos: `PlayerMessage` e `HostMessage` em `net/protocol.ts` (`PROTOCOL_VERSION = 1`), mais um `protocoloDo<assunto>.ts` por assunto.
 - A vista vai como `snapshot` (tela cheia) ou `delta`/`view.patch` (`net/viewPatch.ts`).
+- O que lê o fio nos dois lados mora em `lib/fio/`: `validar.ts` (os validadores básicos), `leitorTolerante.ts` (campo opcional torto sai sozinho com aviso; o pacote vale) e `rotaProtegida.ts` (cada mensagem roda isolada: erro vira aviso, sem rollback).
 - No jogador, `player/playerConnection.ts` (`createPlayerConnection`, `handleMessage`) lê, valida e aplica a vista (`applySnapshot`).
 
 ### Névoa e vista do jogador

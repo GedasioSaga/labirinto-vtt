@@ -6,7 +6,8 @@ O estado vivo do app do mestre, em stores zustand.
   - A interface `MapStoreState` vai de `:636` até perto de `:2700`.
   - `useMapStore` é criada em `:2719`, com `subscribeWithSelector`.
 - `adventureStore.ts` ⚠ (3.065 linhas): a aventura (várias cenas), com `AdventureState` em `:243` e `useAdventureStore` em `:1568`. A gravação fica em `persistenciaDaAventura.ts`.
-- `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`.
+- `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`. Desde a Fase 2, item 3, ela leva também a batalha em andamento da mesa.
+- `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos.
 - Batalha One Piece:
   - `batalhaFabrica.ts` (`criarBatalhaStore`, 566 linhas) junta as fatias de `batalha/`. Cada fatia tem o seu `criarX`: `nucleo`, `golpe`, `vez`, `ordem`, `formas`, `selos`, `passivas`, `invocacao`, `companions`, `ajuda`...
   - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).
@@ -51,6 +52,6 @@ O estado vivo do app do mestre, em stores zustand.
 
 ## Pegadinhas reais
 - **O desfazer guarda o mapa inteiro.** Cada passo é uma cópia do mapa (`pushPast`, com teto `HISTORY_CAP`). Uma ação que muda o mapa sem passar pelo caminho que empilha `past` não se desfaz. Uma ação que empilha sem mudar nada gasta um passo do desfazer.
-- **Dado fora do arquivo.** A névoa explorada, os donos das fichas e as notas ainda moram no localStorage, não no arquivo da aventura, e a batalha ainda não entra no Recuperar. As duas coisas são da Fase 2, item 3. Não suponha que "salvou" quer dizer "está no arquivo".
-- **Leitura que falha.** O índice de tokens, o índice de pastas e o `rpg.json` fora de forma ainda não barram a gravação (Fase 2, item 3). Cuidado ao gravar por cima depois de uma leitura que falhou.
+- **Dado fora do arquivo.** A névoa explorada, os donos das fichas e as notas ainda moram no localStorage, não no arquivo da aventura (Fase 2, item 3). Não suponha que "salvou" quer dizer "está no arquivo". A batalha em andamento já entra no Recuperar.
+- **Leitura que falha e formato mais novo.** O índice de tokens, o índice de pastas e o `rpg.json` ilegíveis ou fora de forma barram a gravação; a aventura, o mapa e esses arquivos de formato mais novo abrem e não gravam por cima (`GravacaoRecusada`, `lib/formatoDosArquivos.ts`). Número de formato novo entra em `FORMATO_CONHECIDO`, nunca solto no arquivo.
 - **Gigantes.** `mapStore.ts` e `adventureStore.ts` não cabem numa leitura. Use `rg -n` e depois `offset`/`limit`.

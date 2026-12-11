@@ -64,6 +64,8 @@ import { conferirMochilaAoAbrir } from '../net/nuvem/mochilaPendenteNoApp'
 import { converterItensAoAbrir } from '../stores/conversaoDosItens'
 import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilidades'
 import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
+import { parseRecoveryCopy, serializeRecoveryCopy } from './recoveryCopy'
+import { captureEditorWork, restoreRecoveryCopy } from '../stores/recoveryAutosave'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -489,5 +491,47 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
 
     // A prova de que a trava do publicar-versao.cjs recusa: falha de propósito.
     expect(SIMULAR_FALHA, 'TRAVA_SIMULAR_FALHA=1: falha simulada pela trava da publicação').not.toBe('1')
+  })
+
+  it('o Recuperar devolve a batalha em andamento, no mesmo ponto das fichas recuperadas (Fase 2, item 3)', async () => {
+    // A campanha que o teste de cima deixou no disco, sem a batalha guardada e sem nada na memória.
+    useAdventureStore.getState().reset()
+    useBatalhaStore.setState({ cenas: {} })
+    disco.apagar(ARQUIVO_DA_BATALHA)
+    const antes = ligarBatalhaSalva()
+    await abrirComoOApp(CAMINHO_DA_VILA)
+    await antes.salva.ocioso()
+    const tokens = useMapStore.getState().map.tokens
+    const combatentes = combatentesIniciais(tokens, mesaDaAventura.personagens(), mesaDaAventura.sistema(), new Set(tokens.map((token) => token.id)))
+    expect(combatentes.map((carta) => carta.personagemId).sort()).toEqual(['p_luffy', 'p_nami'])
+    useBatalhaStore.getState().ligar(VILA, {}, { combatentes, regras: null, desempate: 'd20' })
+    // Nada por salvar: a batalha vai ao arquivo da pasta (o último ponto salvo).
+    await vi.waitFor(() => expect(disco.textos.has(ARQUIVO_DA_BATALHA)).toBe(true), ESPERA_DO_DISCO)
+    await antes.salva.ocioso()
+
+    // Depois do último Salvar: a vez passa e o Luffy apanha. O app cai antes do Salvar.
+    expect(useBatalhaStore.getState().passarVez(VILA)).toBe(true)
+    expect(useAdventureStore.getState().ajustarPersonagem('p_luffy', (atual) => ({ ...atual, recursos: { ...atual.recursos, hp: 120 } }))).toBe(true)
+    expect(hasUnsavedWork()).toBe(true)
+    const naQueda = useBatalhaStore.getState().cenas[VILA]
+    const textoDaCopia = serializeRecoveryCopy(await captureEditorWork(() => null, Date.now()))
+    fecharOApp(antes)
+
+    // Reabre e o mestre clica "Recuperar".
+    const depois = ligarBatalhaSalva()
+    const copia = parseRecoveryCopy(textoDaCopia)
+    if (copia === null) throw new Error('a cópia de recuperação não voltou')
+    await restoreRecoveryCopy(copia, (caminho) => openMapFileFirst(caminho, true), pastaAbertaDoArquivo)
+    await vi.waitFor(() => expect(useAdventureStore.getState().adventure?.id).toBe('adv_reino'), ESPERA_DO_DISCO)
+    await depois.salva.ocioso()
+
+    const voltou = useBatalhaStore.getState().cenas[VILA]
+    expect(voltou?.turnos, 'batalha recuperada: turnos').toEqual(naQueda?.turnos)
+    expect(voltou?.registro, 'batalha recuperada: registro').toEqual(naQueda?.registro)
+    expect(personagensAtivos(useAdventureStore.getState()).find((p) => p.id === 'p_luffy')?.recursos.hp, 'ficha recuperada').toBe(120)
+    // A batalha recuperada vale: o "Retomar" da batalha velha do disco não aparece.
+    expect(depois.ofertas.filter((oferta) => oferta !== null)).toEqual([])
+    expect(depois.falhas).toEqual([])
+    depois.salva.parar()
   })
 })
