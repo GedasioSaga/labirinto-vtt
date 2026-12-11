@@ -1,8 +1,7 @@
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
-import type { TransicaoEscolhida } from '../transicoes/catalogo'
 import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
-import { baixarVideoDaCutscene, type BaixaDoVideo } from './baixarVideoDaCutscene'
+import { baixarVideoDaCutscene } from './baixarVideoDaCutscene'
 import { isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
 import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTriggers'
 import { decodeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
@@ -13,9 +12,7 @@ import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
-import type { ChegadaDoLivro } from '../net/protocoloDoLivro'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
-import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
@@ -37,7 +34,6 @@ import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { lembrar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
-import type { PointActionKind } from '../lib/pointActions'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerCutsceneCarregando,
@@ -57,9 +53,8 @@ import { rememberPlace } from './playerPlaces'
 import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
 import { parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
-import type { FogoParaOJogo } from './estadoDoFogo'
 import { parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
-import { parseAlavancaPlayerMessage, type AlavancaPlayerMessage, type AlavancaVivoMessage } from '../net/protocoloDaAlavanca'
+import { parseAlavancaPlayerMessage, type AlavancaPlayerMessage } from '../net/protocoloDaAlavanca'
 import { parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
 import { parsePuzzlePlayerMessage, type PuzzleHostMessage, type PuzzlePlayerMessage } from '../net/protocoloDoPuzzle'
 import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
@@ -77,7 +72,6 @@ import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
 import type { CluePeers } from './conexao/avisos'
 import {
-  type ChatUnread,
   EMPTY_CHAT_LOG,
   NO_CHAT_UNREAD,
   withChatChannel,
@@ -105,10 +99,10 @@ import {
   reconnectDelayMs,
   WALK_LEG_PAUSE_MS,
 } from './conexao/prazos'
-import { type SocketLike, type StorageLike, type PlayerConnectionOptions, tableJoin } from './conexao/opcoes'
+import { type StorageLike, type PlayerConnectionOptions, tableJoin } from './conexao/opcoes'
+import { criarVariaveis } from './conexao/variaveis'
 import { readAparelho, writeAparelho, readResume } from './conexao/memoriaDoAparelho'
 import {
-  type ReceivedView,
   isVision,
   lerTerrenoAlto,
   lerOlhares,
@@ -122,7 +116,6 @@ import {
   aplicarPatchDoAlto,
 } from './conexao/leitoresDaVista'
 import {
-  type Walk,
   type PendingMove,
   withTokenAt,
   withTokenPatch,
@@ -267,216 +260,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   // A tela da mesa não tem sessão de jogador para retomar: sem storage, ela
   // nunca lê o resume de quem jogava nesta aba nem grava um por cima dele.
   const storage: StorageLike | null = isTable ? null : options.storage
-  /** CONTAS: o PIN da primeira entrada, só até o mestre aceitar — volta de queda não o manda de novo. */
-  let pendingPin: Extract<PlayerConnectionOptions['conta'], { pin: string }> | null = options.conta === undefined || options.conta === 'aparelho' || 'bilhete' in options.conta ? null : options.conta
-  /** ENTRAR PELO LOBBY: o bilhete, só até o mestre aceitar — usado uma vez, não vale na volta de queda. */
-  let pendingBilhete: string | null = typeof options.conta === 'object' && 'bilhete' in options.conta ? options.conta.bilhete : null
-  const peloBilhete = pendingBilhete !== null
-  const listeners = new Set<() => void>()
-  /** SONS AO VIVO: quem ouve os `som.*` do mestre (a F5 toca). */
-  const ouvintesDosSons = new Set<(msg: SomHostMessage) => void>()
-  /**
-   * SONS AO VIVO: os loops vivos, por instância (no máximo `MAX_LOOPS`, como o
-   * motor). O mestre conta o `som.tocar` como entregue e não reenvia: quem
-   * assinar `ouvirSons` depois (a F5 que monta a tela, ou remonta) recebe daqui,
-   * no ponto de agora. Efeito curto é evento: não se guarda.
-   */
-  const loopsVivos = new Map<string, { msg: SomTocarMessage; recebidoEm: number }>()
-  /**
-   * SONS AO VIVO (F5): a chave que o servidor da sala deu a ESTE socket no
-   * primeiro frame (`midia.chave`), a prova da conexão em `/sons/<id>`. Fora do
-   * estado de propósito (a tela lê o estado, e um log poderia imprimi-lo); some
-   * com o socket e nos fins de sessão. Nunca vai para log, aviso nem `som.falhou`.
-   */
-  let chaveDaMidia: string | null = null
-  /** CUTSCENE EM VÍDEO: a baixa do vídeo em curso nesta tela (uma por vez). */
-  let baixaDoVideo: BaixaDoVideo | null = null
-  const pending = new Map<string, PendingMove>()
-  /**
-   * CHAT com mestre antigo: `reqId` do envio que estava no ar quando chegou um
-   * `invalid_message` junto com outro pedido. O erro podia ser de qualquer um
-   * dos dois; quem decide é `failChatLeftAlone`. `null` = nada esperando.
-   */
-  let chatInvalidReqId: string | null = null
-  let walk: Walk | null = null
-  let state: PlayerState = { status: 'connecting', rev: -1, sceneEpoch: 0 }
-  // A última tela do mestre, sem o otimista (ver `ReceivedView`); `null` = nenhuma.
-  let received: ReceivedView | null = null
-  let lastResyncAt = Number.NEGATIVE_INFINITY
-  /** TELA RECUSADA: a última vez que esta tela disse ao mestre que descartou um snapshot (`VIEW_REJECTED_MIN_INTERVAL_MS`). */
-  let lastViewRejectedAt = Number.NEGATIVE_INFINITY
-  /**
-   * VOLTO JÁ: o jogador apertou "Voltar" com o socket caído. A retomada chega
-   * com o host ainda o vendo fora (`away: true`); este é o sinal de pedir a
-   * volta em vez de mostrar a tela de ausente de novo.
-   */
-  let wantsBack = false
-  /**
-   * CHAT: as marcas de antes do último `welcome`, por canal. A conexão nova
-   * começa as listas vazias e o host só manda a história que tem linha: a
-   * marca volta com a primeira história do canal dela, se a mensagem estiver
-   * lá, e morre com ela se não estiver.
-   */
-  let chatUnreadBeforeWelcome: ChatUnread = NO_CHAT_UNREAD
-  let socket: SocketLike | null = null
-  let pingTimer: ReturnType<typeof setInterval> | null = null
-  const isHidden = options.isHidden ?? (() => false)
-  /** Quando chegou a última mensagem do host no socket atual (relógio do aparelho). */
-  let lastHeardAt = 0
-  /**
-   * Desde quando a aba está de novo à vista e o silêncio volta a contar. O que
-   * se passou com a aba oculta não prova nada: o timer do ping estava preso.
-   */
-  let watchingSince = 0
-  /** Confirmação de vida depois de a tela acender (`WAKE_PROBE_MS`). */
-  let wakeProbeTimer: ReturnType<typeof setTimeout> | null = null
-  /** Quando o timer do ping rodou pela última vez: atrasado demais = a página travou (`PING_ATRASADO_MS`). */
-  let ultimoTiqueDoPing = 0
-  /** Um minigame Godot está ligando o motor nesta página (`motorCarregando`): o ping sai como `away`. */
-  let motorLigando = false
-  let nextReqId = 1
-  const signalTimers = new Map<string, ReturnType<typeof setTimeout>>()
-  let nextSignalId = 1
-
-  function clearSignalTimers(): void {
-    for (const timer of signalTimers.values()) clearTimeout(timer)
-    signalTimers.clear()
-  }
-
-  function addSignal(x: number, y: number, from: string, color: string, unheard: boolean): void {
-    const id = `s${nextSignalId++}`
-    const current = state.signals ?? []
-    // Acima do teto sai o mais antigo; o timer dele vira no-op ao não achar o id.
-    const kept = current.length >= MAX_ACTIVE_SIGNALS ? current.slice(current.length - MAX_ACTIVE_SIGNALS + 1) : current
-    const mark: SignalMark = { id, x, y, name: from, color, createdAt: Date.now() }
-    if (unheard) mark.unheard = true
-    setState({ signals: [...kept, mark] })
-    signalTimers.set(
-      id,
-      setTimeout(() => {
-        signalTimers.delete(id)
-        setState({ signals: (state.signals ?? []).filter((s) => s.id !== id) })
-      }, SIGNAL_TTL_MS),
-    )
-  }
-
-  // Aviso da porta e aviso do movimento dividem o mesmo lugar na tela e o
-  // mesmo relógio: um novo toma o lugar do outro, nunca aparecem sobrepostos.
-  let doorNoticeTimer: ReturnType<typeof setTimeout> | null = null
-  let nextNoticeId = 1
-  // Fase 8: os "Usar" esperando o `item.usar.result`, pelo reqId.
-  const usosPendentes = new Map<string, (motivo: string | null) => void>()
-  // E5a: os pedidos da mochila (equipar, recarregar, dar, largar) esperando o `mochila.resultado`, pelo reqId.
-  const pedidosDaMochila = new Map<string, (motivo: string | null) => void>()
-  // N1 da troca com NPC: o pedido ao NPC à espera da PRIMEIRA resposta do host (`aguarda` ou `invalido`).
-  const pedidosDaTroca = new Map<string, (motivo: string | null) => void>()
-  // Ficou da F3 dos itens: o "Dar a…"/"Pagar a…" já reenviado depois de um `dar.devagar`, pelo pedido, com a hora do reenvio.
-  const reenviosDoDar = new Map<string, number>()
-
-  /**
-   * O host leu o pedido cedo demais (`protocoloDoDevagar.ts`). Na 1ª vez, o mesmo pedido volta sozinho,
-   * passado o que falta: a jogadora não lê nada. Se o reenvio também voltar devagar, aí ela lê o motivo.
-   */
-  function receberDarDevagar({ pedido, esperarMs }: DarDevagarMessage): void {
-    const chave = JSON.stringify(pedido)
-    const agora = Date.now()
-    for (const [outra, quando] of reenviosDoDar) if (agora - quando > REENVIO_DO_DAR_VALE_MS) reenviosDoDar.delete(outra)
-    if (reenviosDoDar.delete(chave)) {
-      showItemNotice({ id: nextNoticeId++, phase: pedido.type === 'item.give' ? 'give_rejected' : 'coins_rejected', reason: 'devagar' })
-      return
-    }
-    setTimeout(() => {
-      if (state.status !== 'playing') return
-      reenviosDoDar.set(chave, Date.now())
-      send(pedido)
-    }, esperarMs + FOLGA_DO_REENVIO_MS)
-  }
-
-  /** A ficha está na tela e não é dele nem de um colega (`partyTokens`, que o host sempre manda): um NPC do mestre. */
-  function ehNpcNaTela(tokenId: string): boolean {
-    if ((state.ownTokens ?? []).includes(tokenId) || (state.partyTokens ?? []).includes(tokenId)) return false
-    return (state.map?.tokens ?? []).some((t) => t.id === tokenId)
-  }
-
-  /** Manda o pedido ao NPC; resolve com `null` quando ele chega à Caixa do mestre, ou com o porquê da recusa do host. */
-  function pedirAoNpc(pedido: PedidoDeTroca): Promise<string | null> {
-    const reqId = `t${nextReqId++}`
-    if (!send({ ...pedido, reqId })) return Promise.resolve('Sem conexão com o mestre')
-    return new Promise((resolve) => {
-      pedidosDaTroca.set(reqId, resolve)
-      setTimeout(() => {
-        if (pedidosDaTroca.delete(reqId)) resolve('O mestre não respondeu: tente de novo')
-      }, PEDIDO_DA_MOCHILA_ESPERA_MS)
-    })
-  }
-  /** PUZZLES: o puzzle de onde ele acabou de sair; a vista dele que ainda estava a caminho não reabre a tela. */
-  let puzzleQueSaiu: string | null = null
-  /** PESCA: `performance.now()` do último `pesca.vivo` que saiu (no máximo 4 por segundo). */
-  let ultimoVivoDaPesca = Number.NEGATIVE_INFINITY
-  /** TIRO: `performance.now()` do último `tiro.vivo` que saiu (no máximo 4 por segundo). */
-  let ultimoVivoDoTiro = Number.NEGATIVE_INFINITY
-  /** FOGO: quem ouve as entradas dos colegas (a tela do jogo aberta). */
-  const ouvintesDoFogo = new Set<(msg: FogoParaOJogo) => void>()
-  /** ALAVANCA: quem ouve a ponte de cada instante (a tela da alavanca aberta). */
-  const ouvintesDaAlavanca = new Set<(msg: AlavancaVivoMessage) => void>()
-  let mapSharedTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearMapSharedTimer(): void {
-    if (mapSharedTimer !== null) clearTimeout(mapSharedTimer)
-    mapSharedTimer = null
-  }
-
-  /** "Ana mostrou o próprio mapa a você" (ou, com `null`, o mapa de papel do mestre): fica alguns segundos e sai sozinho. */
-  function showMapShared(from: string | null): void {
-    clearMapSharedTimer()
-    setState({ mapShared: { id: nextNoticeId++, from } })
-    mapSharedTimer = setTimeout(() => {
-      mapSharedTimer = null
-      setState({ mapShared: undefined })
-    }, MAP_SHARED_NOTICE_TTL_MS)
-  }
-
-  /** PASSAR O MAPA: o aviso de quem recebe e a resposta do host a quem mostrou. */
-  function handleMapShareMessage(data: unknown): void {
-    const msg = parseMapShareMessage(data)
-    // Sem mapa na tela, não há onde ler o aviso nem a resposta.
-    if (msg === null || state.status !== 'playing') return
-    if (msg.type === 'map.shared') {
-      showMapShared(msg.from)
-      return
-    }
-    if (msg.type === 'map.given') {
-      showMapShared(null)
-      return
-    }
-    if (state.mapShare?.phase !== 'sending' || state.mapShare.to !== msg.to) return
-    setState({ mapShare: { to: msg.to, phase: msg.ok ? 'ok' : msg.reason === 'too_soon' ? 'too_soon' : 'failed' } })
-  }
-
-  /**
-   * O id do mapa em que o jogador estava quando chegou o `scene.changed`, até
-   * o snapshot seguinte. `null` = nenhuma chegada à espera. Ver `arrivalFocus`.
-   */
-  let arrivalFromMapId: string | null = null
-  /** A ficha que o `scene.changed` disse que atravessou (só no atalho), até o snapshot seguinte. */
-  let arrivalTokenId: string | null = null
 
   /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
-  const contexto = {
+  const ctx = {
+    ...criarVariaveis(options),
     get isTable() {
       return isTable
-    },
-    get state() {
-      return state
-    },
-    get socket() {
-      return socket
-    },
-    get nextNoticeId() {
-      return nextNoticeId
-    },
-    set nextNoticeId(valor) {
-      nextNoticeId = valor
     },
     get clearDoorNotice() {
       return clearDoorNotice
@@ -490,18 +279,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get showDoorRequest() {
       return showDoorRequest
     },
-    get travelTimer() {
-      return travelTimer
-    },
-    set travelTimer(valor) {
-      travelTimer = valor
-    },
-    get transicaoDoPedido() {
-      return transicaoDoPedido
-    },
-    set transicaoDoPedido(valor) {
-      transicaoDoPedido = valor
-    },
     get transicaoATocar() {
       return transicaoATocar
     },
@@ -514,32 +291,14 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get sendTravel() {
       return sendTravel
     },
-    get waitingPointActions() {
-      return waitingPointActions
-    },
-    set waitingPointActions(valor) {
-      waitingPointActions = valor
-    },
     get waitingPointNotice() {
       return waitingPointNotice
     },
     get showPointNotice() {
       return showPointNotice
     },
-    get lockTimer() {
-      return lockTimer
-    },
-    set lockTimer(valor) {
-      lockTimer = valor
-    },
     get clearLockTimer() {
       return clearLockTimer
-    },
-    get markTimer() {
-      return markTimer
-    },
-    set markTimer(valor) {
-      markTimer = valor
     },
     get clearMarkTimer() {
       return clearMarkTimer
@@ -550,26 +309,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     sendMove,
     stopWalk,
     startWalk,
-    get medidaEsperando() {
-      return medidaEsperando
-    },
-    set medidaEsperando(valor) {
-      medidaEsperando = valor
-    },
-    get medidaTimer() {
-      return medidaTimer
-    },
     get enviarMedida() {
       return enviarMedida
     },
     get armarMedidaTimer() {
       return armarMedidaTimer
-    },
-    get peekTimer() {
-      return peekTimer
-    },
-    set peekTimer(valor) {
-      peekTimer = valor
     },
     get clearPeekTimer() {
       return clearPeekTimer
@@ -577,35 +321,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get failPeek() {
       return failPeek
     },
-    get ownLaserBuffer() {
-      return ownLaserBuffer
-    },
-    get ownLaserTimer() {
-      return ownLaserTimer
-    },
-    get ownLaserSent() {
-      return ownLaserSent
-    },
-    set ownLaserSent(valor) {
-      ownLaserSent = valor
-    },
     get armOwnLaserTimer() {
       return armOwnLaserTimer
     },
     get resetOwnLaser() {
       return resetOwnLaser
-    },
-    get nextReqId() {
-      return nextReqId
-    },
-    set nextReqId(valor) {
-      nextReqId = valor
-    },
-    get usosPendentes() {
-      return usosPendentes
-    },
-    get pedidosDaMochila() {
-      return pedidosDaMochila
     },
     ehNpcNaTela,
     pedirAoNpc,
@@ -633,20 +353,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get clearSharedRouteTimer() {
       return clearSharedRouteTimer
     },
-    get myNotesDirty() {
-      return myNotesDirty
-    },
-    set myNotesDirty(valor) {
-      myNotesDirty = valor
-    },
     get scheduleMyNotes() {
       return scheduleMyNotes
-    },
-    get pendingActionReqId() {
-      return pendingActionReqId
-    },
-    set pendingActionReqId(valor) {
-      pendingActionReqId = valor
     },
     get clearTokenAction() {
       return clearTokenAction
@@ -674,53 +382,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get agendarAjustes() {
       return agendarAjustes
     },
-    get chegadaDoLivro() {
-      return chegadaDoLivro
-    },
-    set chegadaDoLivro(valor) {
-      chegadaDoLivro = valor
-    },
-    get livroTimer() {
-      return livroTimer
-    },
-    set livroTimer(valor) {
-      livroTimer = valor
-    },
     get clearLivroTimer() {
       return clearLivroTimer
     },
     get falharLivro() {
       return falharLivro
-    },
-    get motorLigando() {
-      return motorLigando
-    },
-    set motorLigando(valor) {
-      motorLigando = valor
-    },
-    get puzzleQueSaiu() {
-      return puzzleQueSaiu
-    },
-    set puzzleQueSaiu(valor) {
-      puzzleQueSaiu = valor
-    },
-    get ultimoVivoDaPesca() {
-      return ultimoVivoDaPesca
-    },
-    set ultimoVivoDaPesca(valor) {
-      ultimoVivoDaPesca = valor
-    },
-    get ultimoVivoDoTiro() {
-      return ultimoVivoDoTiro
-    },
-    set ultimoVivoDoTiro(valor) {
-      ultimoVivoDoTiro = valor
-    },
-    get ouvintesDoFogo() {
-      return ouvintesDoFogo
-    },
-    get ouvintesDaAlavanca() {
-      return ouvintesDaAlavanca
     },
     enviarDanca,
     enviarObjeto,
@@ -742,9 +408,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       return chaveDoPedido
     },
     receberPuzzle,
-    get pedidosDaTroca() {
-      return pedidosDaTroca
-    },
     receberDarDevagar,
     get answerCompra() {
       return answerCompra
@@ -778,44 +441,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get storage() {
       return storage
     },
-    get pendingPin() {
-      return pendingPin
-    },
-    set pendingPin(valor) {
-      pendingPin = valor
-    },
-    get pendingBilhete() {
-      return pendingBilhete
-    },
-    set pendingBilhete(valor) {
-      pendingBilhete = valor
-    },
-    get received() {
-      return received
-    },
-    set received(valor) {
-      received = valor
-    },
-    get chatUnreadBeforeWelcome() {
-      return chatUnreadBeforeWelcome
-    },
-    set chatUnreadBeforeWelcome(valor) {
-      chatUnreadBeforeWelcome = valor
-    },
     clearSignalTimers,
     clearMapSharedTimer,
-    get arrivalFromMapId() {
-      return arrivalFromMapId
-    },
-    set arrivalFromMapId(valor) {
-      arrivalFromMapId = valor
-    },
-    get arrivalTokenId() {
-      return arrivalTokenId
-    },
-    set arrivalTokenId(valor) {
-      arrivalTokenId = valor
-    },
     get clearMoveNotice() {
       return clearMoveNotice
     },
@@ -899,27 +526,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     handleClueMessage,
     handleLetterMessage,
     handleChatMessage,
-    get ouvintesDosSons() {
-      return ouvintesDosSons
-    },
-    get chaveDaMidia() {
-      return chaveDaMidia
-    },
-    set chaveDaMidia(valor) {
-      chaveDaMidia = valor
-    },
     addSignal,
     get showDoorNotice() {
       return showDoorNotice
     },
     get showHideRejection() {
       return showHideRejection
-    },
-    get queuedSecretChecks() {
-      return queuedSecretChecks
-    },
-    set queuedSecretChecks(valor) {
-      queuedSecretChecks = valor
     },
     get receiveSecretCheck() {
       return receiveSecretCheck
@@ -937,24 +549,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       return updatePlayerLasers
     },
     guardarLoopVivo,
-    get loopsVivos() {
-      return loopsVivos
-    },
-    get pending() {
-      return pending
-    },
-    get chatInvalidReqId() {
-      return chatInvalidReqId
-    },
-    set chatInvalidReqId(valor) {
-      chatInvalidReqId = valor
-    },
-    get wantsBack() {
-      return wantsBack
-    },
-    set wantsBack(valor) {
-      wantsBack = valor
-    },
     get clearMyNotesTimer() {
       return clearMyNotesTimer
     },
@@ -966,33 +560,99 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get forgetHideWaiting() {
       return forgetHideWaiting
     },
-    set ownLaserBuffer(valor) {
-      ownLaserBuffer = valor
-    },
-    set ownLaserTimer(valor) {
-      ownLaserTimer = valor
-    },
-    get soltarMapaDaTransicao() {
-      return soltarMapaDaTransicao
-    },
-    set soltarMapaDaTransicao(valor) {
-      soltarMapaDaTransicao = valor
-    },
-    get doorNoticeTimer() {
-      return doorNoticeTimer
-    },
-    set doorNoticeTimer(valor) {
-      doorNoticeTimer = valor
-    },
-    get medidaEnviada() {
-      return medidaEnviada
-    },
-    set medidaEnviada(valor) {
-      medidaEnviada = valor
-    },
-    set medidaTimer(valor) {
-      medidaTimer = valor
-    },
+  }
+  const peloBilhete = ctx.pendingBilhete !== null
+  const isHidden = options.isHidden ?? (() => false)
+
+  function clearSignalTimers(): void {
+    for (const timer of ctx.signalTimers.values()) clearTimeout(timer)
+    ctx.signalTimers.clear()
+  }
+
+  function addSignal(x: number, y: number, from: string, color: string, unheard: boolean): void {
+    const id = `s${ctx.nextSignalId++}`
+    const current = ctx.state.signals ?? []
+    // Acima do teto sai o mais antigo; o timer dele vira no-op ao não achar o id.
+    const kept = current.length >= MAX_ACTIVE_SIGNALS ? current.slice(current.length - MAX_ACTIVE_SIGNALS + 1) : current
+    const mark: SignalMark = { id, x, y, name: from, color, createdAt: Date.now() }
+    if (unheard) mark.unheard = true
+    setState({ signals: [...kept, mark] })
+    ctx.signalTimers.set(
+      id,
+      setTimeout(() => {
+        ctx.signalTimers.delete(id)
+        setState({ signals: (ctx.state.signals ?? []).filter((s) => s.id !== id) })
+      }, SIGNAL_TTL_MS),
+    )
+  }
+
+  /**
+   * O host leu o pedido cedo demais (`protocoloDoDevagar.ts`). Na 1ª vez, o mesmo pedido volta sozinho,
+   * passado o que falta: a jogadora não lê nada. Se o reenvio também voltar devagar, aí ela lê o motivo.
+   */
+  function receberDarDevagar({ pedido, esperarMs }: DarDevagarMessage): void {
+    const chave = JSON.stringify(pedido)
+    const agora = Date.now()
+    for (const [outra, quando] of ctx.reenviosDoDar) if (agora - quando > REENVIO_DO_DAR_VALE_MS) ctx.reenviosDoDar.delete(outra)
+    if (ctx.reenviosDoDar.delete(chave)) {
+      showItemNotice({ id: ctx.nextNoticeId++, phase: pedido.type === 'item.give' ? 'give_rejected' : 'coins_rejected', reason: 'devagar' })
+      return
+    }
+    setTimeout(() => {
+      if (ctx.state.status !== 'playing') return
+      ctx.reenviosDoDar.set(chave, Date.now())
+      send(pedido)
+    }, esperarMs + FOLGA_DO_REENVIO_MS)
+  }
+
+  /** A ficha está na tela e não é dele nem de um colega (`partyTokens`, que o host sempre manda): um NPC do mestre. */
+  function ehNpcNaTela(tokenId: string): boolean {
+    if ((ctx.state.ownTokens ?? []).includes(tokenId) || (ctx.state.partyTokens ?? []).includes(tokenId)) return false
+    return (ctx.state.map?.tokens ?? []).some((t) => t.id === tokenId)
+  }
+
+  /** Manda o pedido ao NPC; resolve com `null` quando ele chega à Caixa do mestre, ou com o porquê da recusa do host. */
+  function pedirAoNpc(pedido: PedidoDeTroca): Promise<string | null> {
+    const reqId = `t${ctx.nextReqId++}`
+    if (!send({ ...pedido, reqId })) return Promise.resolve('Sem conexão com o mestre')
+    return new Promise((resolve) => {
+      ctx.pedidosDaTroca.set(reqId, resolve)
+      setTimeout(() => {
+        if (ctx.pedidosDaTroca.delete(reqId)) resolve('O mestre não respondeu: tente de novo')
+      }, PEDIDO_DA_MOCHILA_ESPERA_MS)
+    })
+  }
+
+  function clearMapSharedTimer(): void {
+    if (ctx.mapSharedTimer !== null) clearTimeout(ctx.mapSharedTimer)
+    ctx.mapSharedTimer = null
+  }
+
+  /** "Ana mostrou o próprio mapa a você" (ou, com `null`, o mapa de papel do mestre): fica alguns segundos e sai sozinho. */
+  function showMapShared(from: string | null): void {
+    clearMapSharedTimer()
+    setState({ mapShared: { id: ctx.nextNoticeId++, from } })
+    ctx.mapSharedTimer = setTimeout(() => {
+      ctx.mapSharedTimer = null
+      setState({ mapShared: undefined })
+    }, MAP_SHARED_NOTICE_TTL_MS)
+  }
+
+  /** PASSAR O MAPA: o aviso de quem recebe e a resposta do host a quem mostrou. */
+  function handleMapShareMessage(data: unknown): void {
+    const msg = parseMapShareMessage(data)
+    // Sem mapa na tela, não há onde ler o aviso nem a resposta.
+    if (msg === null || ctx.state.status !== 'playing') return
+    if (msg.type === 'map.shared') {
+      showMapShared(msg.from)
+      return
+    }
+    if (msg.type === 'map.given') {
+      showMapShared(null)
+      return
+    }
+    if (ctx.state.mapShare?.phase !== 'sending' || ctx.state.mapShare.to !== msg.to) return
+    setState({ mapShare: { to: msg.to, phase: msg.ok ? 'ok' : msg.reason === 'too_soon' ? 'too_soon' : 'failed' } })
   }
 
   const {
@@ -1010,12 +670,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     showHideRejection,
     forgetHideWaiting,
     showDoorRequest,
-  } = criarAvisosDoMapa(contexto)
-
-  /** COMPARTILHAR COM O MESTRE: a última medida mandada (JSON) e a que espera a janela de envio. */
-  let medidaEnviada: string | null = null
-  let medidaEsperando: { medida: MedidaCompartilhada | null } | null = null
-  let medidaTimer: ReturnType<typeof setTimeout> | null = null
+  } = criarAvisosDoMapa(ctx)
 
   const {
     clearSecretCheckNotice,
@@ -1035,24 +690,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     travelPaceDelay,
     sendTravel,
     showTravelAnswer,
-  } = criarSegredoPassagemEViagem(contexto)
-  /**
-   * Pedidos de teste secreto que chegaram com outro cartão aberto. O host
-   * espera a resposta de cada um, então nenhum pode sumir: o próximo entra
-   * quando o da tela fecha. O host já limita quantos testes existem.
-   */
-  let queuedSecretChecks: Array<{ id: string; label: string }> = []
-
-  let peekTimer: ReturnType<typeof setTimeout> | null = null
-
-  let travelTimer: ReturnType<typeof setTimeout> | null = null
-  /** TRANSIÇÃO ESPECIAL do pino do último pedido de passagem; toca se a chegada for dele. */
-  let transicaoDoPedido: TransicaoEscolhida | undefined
-  /**
-   * TRANSIÇÃO ESPECIAL: solta quem espera o mapa da travessia em curso
-   * (`esperarMapaDaTransicao`); `true` = o mapa chegou e já está no estado.
-   */
-  let soltarMapaDaTransicao: ((mapaChegou: boolean) => void) | null = null
+  } = criarSegredoPassagemEViagem(ctx)
 
   const {
     clearItemTimer,
@@ -1076,11 +714,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     receberEfeitosDBT,
     receberEfeitos,
     chaveDoPedido,
-  } = criarPedidosNoAr(contexto)
-
-  // LIVRO DE REGRAS: as partes do pedido no ar (`null` = nenhum) e o prazo dele (LIVRO_PRAZO_MS).
-  let chegadaDoLivro: ChegadaDoLivro | null = null
-  let livroTimer: ReturnType<typeof setTimeout> | null = null
+  } = criarPedidosNoAr(ctx)
 
   const {
     clearLivroTimer,
@@ -1104,16 +738,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     showLeverNotice,
     clearNoiseTimer,
     showNoise,
-  } = criarAvisosDosPedidos(contexto)
-  /**
-   * Ações enviadas que o host ainda não respondeu nem recusou, da mais antiga
-   * à mais nova. O host deixa várias esperando o mestre ao mesmo tempo
-   * (`MAX_PENDING_POINT_ACTIONS_PER_PLAYER`): sem esta lista, a resposta de
-   * uma apagaria a espera das outras.
-   */
-  let waitingPointActions: PointActionKind[] = []
-
-  let lockTimer: ReturnType<typeof setTimeout> | null = null
+  } = criarAvisosDosPedidos(ctx)
 
   const {
     clearLockTimer,
@@ -1132,28 +757,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     updatePlayerLasers,
     armOwnLaserTimer,
     resetOwnLaser,
-  } = criarNotasAcoesELaser(contexto)
-
-  let markTimer: ReturnType<typeof setTimeout> | null = null
-
-  // MINHAS NOTAS: a lista da tela mudou e o host ainda não a guardou; o relógio do próximo envio.
-  let myNotesDirty = false
-  /** `reqId` do pedido de ação que espera o mestre; `null` = nenhum. Só a resposta com ele vale. */
-  let pendingActionReqId: string | null = null
-
-  /** Pontos do PRÓPRIO laser à espera da janela de envio (mesmo throttle do laser do mestre, `hostBridge`). */
-  let ownLaserBuffer: RegionPoint[] = []
-  let ownLaserTimer: ReturnType<typeof setTimeout> | null = null
-  /** Saiu algum ponto desde o último `off`: sem isso cada toque solto viraria um `off` à toa. */
-  let ownLaserSent = false
+  } = criarNotasAcoesELaser(ctx)
 
   function setState(patch: Partial<PlayerState>): void {
     // Sair do jogo por qualquer caminho encerra a época da cena (ver `sceneEpoch`).
-    const leftGame = state.status === 'playing' && patch.status !== undefined && patch.status !== 'playing'
-    state = { ...state, ...patch }
-    if (leftGame) state = { ...state, sceneEpoch: state.sceneEpoch + 1 }
+    const leftGame = ctx.state.status === 'playing' && patch.status !== undefined && patch.status !== 'playing'
+    ctx.state = { ...ctx.state, ...patch }
+    if (leftGame) ctx.state = { ...ctx.state, sceneEpoch: ctx.state.sceneEpoch + 1 }
     failChatLeftAlone()
-    for (const listener of listeners) listener()
+    for (const listener of ctx.listeners) listener()
   }
 
   /**
@@ -1165,30 +777,25 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * `setState` (toda mudança passa por ele), antes de avisar quem escuta.
    */
   function failChatLeftAlone(): void {
-    if (chatInvalidReqId === null) return
-    const sending = state.chatSend
-    if (sending?.phase === 'sending' && sending.reqId === chatInvalidReqId) {
+    if (ctx.chatInvalidReqId === null) return
+    const sending = ctx.state.chatSend
+    if (sending?.phase === 'sending' && sending.reqId === ctx.chatInvalidReqId) {
       if (hasOtherRequestInFlight()) return
-      state = { ...state, chatSend: { ...sending, phase: 'failed' } }
+      ctx.state = { ...ctx.state, chatSend: { ...sending, phase: 'failed' } }
     }
-    chatInvalidReqId = null
+    ctx.chatInvalidReqId = null
   }
 
-  /** Próxima tentativa agendada, virada do "Reconectar" e prazo da tentativa no ar. */
-  let retryTimer: ReturnType<typeof setTimeout> | null = null
-  let manualTimer: ReturnType<typeof setTimeout> | null = null
-  let attemptTimer: ReturnType<typeof setTimeout> | null = null
-
   function clearAttemptTimer(): void {
-    if (attemptTimer !== null) clearTimeout(attemptTimer)
-    attemptTimer = null
+    if (ctx.attemptTimer !== null) clearTimeout(ctx.attemptTimer)
+    ctx.attemptTimer = null
   }
 
   function clearReconnectTimers(): void {
-    if (retryTimer !== null) clearTimeout(retryTimer)
-    if (manualTimer !== null) clearTimeout(manualTimer)
-    retryTimer = null
-    manualTimer = null
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    if (ctx.manualTimer !== null) clearTimeout(ctx.manualTimer)
+    ctx.retryTimer = null
+    ctx.manualTimer = null
     clearAttemptTimer()
   }
 
@@ -1199,43 +806,43 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * em nada — e esse snapshot precisa valer.
    */
   function beginReconnect(): void {
-    pending.clear()
+    ctx.pending.clear()
     // O host esquece o pedido de passagem de quem cai: "Aguardando o mestre…" mentiria.
-    const travelWaiting = state.travel?.phase === 'waiting'
+    const travelWaiting = ctx.state.travel?.phase === 'waiting'
     if (travelWaiting) clearTravelTimer()
     // Mesmo para o esconder-se: o disconnect apaga o pedido no host.
     setState({ rev: -1, reconnecting: { since: Date.now(), attempt: 0, manual: false }, ...(travelWaiting ? { travel: undefined } : {}), ...forgetHideWaiting() })
-    manualTimer = setTimeout(() => {
-      manualTimer = null
-      const info = state.reconnecting
+    ctx.manualTimer = setTimeout(() => {
+      ctx.manualTimer = null
+      const info = ctx.state.reconnecting
       if (info !== undefined) setState({ reconnecting: { ...info, manual: true } })
     }, MANUAL_RECONNECT_AFTER_MS)
     scheduleAttempt()
   }
 
   function scheduleAttempt(): void {
-    const info = state.reconnecting
+    const info = ctx.state.reconnecting
     if (info === undefined) return
-    if (retryTimer !== null) clearTimeout(retryTimer)
-    retryTimer = setTimeout(() => {
-      retryTimer = null
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    ctx.retryTimer = setTimeout(() => {
+      ctx.retryTimer = null
       attemptNow()
     }, reconnectDelayMs(info.attempt + 1))
   }
 
   function attemptNow(): void {
-    const info = state.reconnecting
+    const info = ctx.state.reconnecting
     if (info === undefined) return
-    if (retryTimer !== null) clearTimeout(retryTimer)
-    retryTimer = null
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    ctx.retryTimer = null
     setState({ reconnecting: { ...info, attempt: info.attempt + 1 } })
     open()
-    const current = socket
+    const current = ctx.socket
     clearAttemptTimer()
     // O prazo vale até o `welcome`: socket que abre e ninguém responde também prende.
-    attemptTimer = setTimeout(() => {
-      attemptTimer = null
-      if (socket !== current) return
+    ctx.attemptTimer = setTimeout(() => {
+      ctx.attemptTimer = null
+      if (ctx.socket !== current) return
       abandonAttempt()
       scheduleAttempt()
     }, RECONNECT_ATTEMPT_TIMEOUT_MS)
@@ -1245,8 +852,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   function abandonAttempt(): void {
     clearAttemptTimer()
     stopPing()
-    const current = socket
-    socket = null
+    const current = ctx.socket
+    ctx.socket = null
     current?.close()
   }
 
@@ -1289,24 +896,24 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const paredeDaFechadura = msg.type === 'puzzle.vista' ? null : paredeDoSelo(msg.desafioId)
     if (paredeDaFechadura !== null) {
       const resposta = respostaDaFechadura(paredeDaFechadura, msg)
-      if (resposta !== null) setState({ fechaduraResposta: { id: nextNoticeId++, ...resposta } })
+      if (resposta !== null) setState({ fechaduraResposta: { id: ctx.nextNoticeId++, ...resposta } })
       return
     }
     // ESTÁTUAS NO MAPA (01/12): o selo `estatuas:<propId>` é o empurrão no mapa; a resposta vira um aviso que some sozinho.
     if (msg.type !== 'puzzle.vista' && estatuaDoSelo(msg.desafioId) !== null) {
       const aviso = avisoDaEstatua(msg)
       if (aviso === null) return
-      const id = nextNoticeId++
+      const id = ctx.nextNoticeId++
       setState({ estatuaAviso: { id, ...aviso } })
       setTimeout(() => {
-        if (state.estatuaAviso?.id === id) setState({ estatuaAviso: undefined })
+        if (ctx.state.estatuaAviso?.id === id) setState({ estatuaAviso: undefined })
       }, aviso.tipo === 'resolvido' ? PUZZLE_RECUSA_AVISO_MS * 2 : PUZZLE_RECUSA_AVISO_MS)
       return
     }
-    const aberto = state.puzzle
+    const aberto = ctx.state.puzzle
     if (msg.type === 'puzzle.vista') {
       const vista = msg.vista
-      if (vista.desafioId === puzzleQueSaiu) return
+      if (vista.desafioId === ctx.puzzleQueSaiu) return
       if (aberto !== undefined && aberto.desafioId === vista.desafioId && aberto.fechado === null) {
         setState({ puzzle: { ...aberto, vista } })
         return
@@ -1317,7 +924,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const desteAberto = aberto !== undefined && aberto.desafioId === msg.desafioId ? aberto : undefined
     switch (msg.type) {
       case 'puzzle.recusado': {
-        const id = nextNoticeId++
+        const id = ctx.nextNoticeId++
         if (desteAberto !== undefined && desteAberto.fechado === null) {
           setState({ puzzle: { ...desteAberto, recusa: { id, motivo: msg.motivo } } })
           return
@@ -1326,12 +933,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         setState({ puzzleRecusado: { id, desafioId: msg.desafioId, motivo: msg.motivo } })
         setTimeout(() => {
           // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
-          if (state.puzzleRecusado?.id === id) setState({ puzzleRecusado: undefined })
+          if (ctx.state.puzzleRecusado?.id === id) setState({ puzzleRecusado: undefined })
         }, PUZZLE_RECUSA_AVISO_MS)
         return
       }
       case 'puzzle.castigo':
-        if (desteAberto !== undefined) setState({ puzzle: { ...desteAberto, castigo: { id: nextNoticeId++, erro: msg.erro, castigo: msg.castigo } } })
+        if (desteAberto !== undefined) setState({ puzzle: { ...desteAberto, castigo: { id: ctx.nextNoticeId++, erro: msg.erro, castigo: msg.castigo } } })
         return
       case 'puzzle.resolvido': {
         if (desteAberto === undefined) return
@@ -1386,28 +993,28 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // E o `cutscene.pronta` e o `cutscene.carregando` (09/11): a TV também toca a abertura, e a mesa espera por ela para largar.
     const daTela = message.type === 'join' || message.type === 'ping' || message.type === 'som.falhou' || message.type === 'cutscene.pronta' || message.type === 'cutscene.carregando' || message.type.startsWith('cutscene.video.')
     if (isTable && !daTela) return false
-    if (!socket || socket.readyState !== SOCKET_OPEN) return false
+    if (!ctx.socket || ctx.socket.readyState !== SOCKET_OPEN) return false
     const texto = JSON.stringify(message)
     // O servidor fecha o socket de quem manda acima do teto: melhor a mensagem
     // não sair (quem chamou recebe `false`) do que o jogador cair da mesa.
     // `length * 3` é teto de bytes em UTF-8; só as grandes pagam o encode.
     if (texto.length * 3 > PLAYER_MESSAGE_MAX_BYTES && utf8.encode(texto).length > PLAYER_MESSAGE_MAX_BYTES) return false
-    socket.send(texto)
+    ctx.socket.send(texto)
     return true
   }
 
   /** CUTSCENE EM VÍDEO: para a baixa e solta o vídeo (blob) desta tela. O do disco (modo treino) não é blob: nada a soltar. */
   function soltarCutsceneVideo(): void {
-    baixaDoVideo?.cancelar()
-    baixaDoVideo = null
-    const url = state.cutsceneVideo?.url
+    ctx.baixaDoVideo?.cancelar()
+    ctx.baixaDoVideo = null
+    const url = ctx.state.cutsceneVideo?.url
     if (url !== undefined && url.startsWith('blob:')) URL.revokeObjectURL(url)
-    if (state.cutsceneVideo !== undefined) setState({ cutsceneVideo: undefined })
+    if (ctx.state.cutsceneVideo !== undefined) setState({ cutsceneVideo: undefined })
   }
 
   /** CUTSCENE EM VÍDEO: muda o vídeo desta tela só se ainda for o da `exibicao`. */
   function mudarCutsceneVideo(exibicao: number, mudanca: Partial<CutsceneVideoNoJogador>): void {
-    const atual = state.cutsceneVideo
+    const atual = ctx.state.cutsceneVideo
     if (atual === undefined || atual.exibicao !== exibicao) return
     setState({ cutsceneVideo: { ...atual, ...mudanca } })
   }
@@ -1425,38 +1032,38 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     }
     setState({ cutsceneVideo: { exibicao, video, titulo, jaLargou, pct: 0 } })
     send({ type: 'cutscene.video.progresso', exibicao, pct: 0 })
-    baixaDoVideo = baixarVideoDaCutscene(`${URL_DA_MIDIA_NA_SALA}${video}`, video, {
+    ctx.baixaDoVideo = baixarVideoDaCutscene(`${URL_DA_MIDIA_NA_SALA}${video}`, video, {
       aoAndar: (pct) => {
         mudarCutsceneVideo(exibicao, { pct })
         send({ type: 'cutscene.video.progresso', exibicao, pct })
       },
       aoTerminar: (url) => {
-        const atual = state.cutsceneVideo
+        const atual = ctx.state.cutsceneVideo
         if (atual === undefined || atual.exibicao !== exibicao) {
           URL.revokeObjectURL(url)
           return
         }
-        baixaDoVideo = null
+        ctx.baixaDoVideo = null
         // Com a mesa já largada (entrou depois, ou o mestre tocou agora), assiste do início, já.
         setState({ cutsceneVideo: { ...atual, pct: 100, url, ...(atual.jaLargou ? { largouEm: performance.now() } : {}) } })
         send({ type: 'cutscene.video.pronta', exibicao })
       },
       aoFalhar: () => {
-        baixaDoVideo = null
+        ctx.baixaDoVideo = null
         mudarCutsceneVideo(exibicao, { falhou: true })
-        send({ type: 'cutscene.video.progresso', exibicao, pct: state.cutsceneVideo?.pct ?? 0, falhou: true })
+        send({ type: 'cutscene.video.progresso', exibicao, pct: ctx.state.cutsceneVideo?.pct ?? 0, falhou: true })
       },
     })
   }
 
   function clearWakeProbe(): void {
-    if (wakeProbeTimer !== null) clearTimeout(wakeProbeTimer)
-    wakeProbeTimer = null
+    if (ctx.wakeProbeTimer !== null) clearTimeout(ctx.wakeProbeTimer)
+    ctx.wakeProbeTimer = null
   }
 
   function stopPing(): void {
-    if (pingTimer !== null) clearInterval(pingTimer)
-    pingTimer = null
+    if (ctx.pingTimer !== null) clearInterval(ctx.pingTimer)
+    ctx.pingTimer = null
     clearWakeProbe()
   }
 
@@ -1466,7 +1073,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * vai travar por segundos e nenhum ping sai nesse meio.
    */
   function sendPing(): void {
-    send(isHidden() || motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
+    send(isHidden() || ctx.motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
   }
 
   /**
@@ -1474,8 +1081,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * `welcome` quem decide quanto esperar é a tela (o prazo do aperto de mão).
    */
   function hostSilent(): boolean {
-    const since = Math.max(lastHeardAt, watchingSince)
-    return socket !== null && state.playerId !== undefined && Date.now() - since >= SILENCE_DEAD_AFTER_MS
+    const since = Math.max(ctx.lastHeardAt, ctx.watchingSince)
+    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= SILENCE_DEAD_AFTER_MS
   }
 
   function pingOrGiveUp(): void {
@@ -1485,13 +1092,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // com a Bolha d'Água, 10/11/2026). O pong que o host mandou nesse meio está
     // na fila, atrás deste timer: derrubar agora perderia o socket vivo (e o
     // "Começar" clicado em seguida não sairia). Confirma como na volta da aba.
-    const travou = ultimoTiqueDoPing !== 0 && agora - ultimoTiqueDoPing >= PING_ATRASADO_MS
-    ultimoTiqueDoPing = agora
+    const travou = ctx.ultimoTiqueDoPing !== 0 && agora - ctx.ultimoTiqueDoPing >= PING_ATRASADO_MS
+    ctx.ultimoTiqueDoPing = agora
     // Aba oculta: o timer pode estar rodando de minuto em minuto, e o silêncio
     // medido assim é do timer, não do host. Quem decide é o `wake`, à vista.
     if (!isHidden() && hostSilent()) {
       if (travou) {
-        if (wakeProbeTimer === null) probeAfterWake()
+        if (ctx.wakeProbeTimer === null) probeAfterWake()
         return
       }
       dropSocket()
@@ -1502,13 +1109,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   /** A tela acendeu com o host mudo: ping agora e, sem resposta em `WAKE_PROBE_MS`, volta já. */
   function probeAfterWake(): void {
-    watchingSince = Date.now()
+    ctx.watchingSince = Date.now()
     sendPing()
     clearWakeProbe()
-    const probed = socket
-    wakeProbeTimer = setTimeout(() => {
-      wakeProbeTimer = null
-      if (socket !== probed || lastHeardAt >= watchingSince) return
+    const probed = ctx.socket
+    ctx.wakeProbeTimer = setTimeout(() => {
+      ctx.wakeProbeTimer = null
+      if (ctx.socket !== probed || ctx.lastHeardAt >= ctx.watchingSince) return
       dropSocket()
       attemptNow()
     }, WAKE_PROBE_MS)
@@ -1516,7 +1123,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   /** Depois de kicked/closed/error a queda é esperada: o mestre derrubou de propósito. */
   function sessionOver(): boolean {
-    return state.status === 'kicked' || state.status === 'closed' || state.status === 'error' || state.status === 'replaced'
+    return ctx.state.status === 'kicked' || ctx.state.status === 'closed' || ctx.state.status === 'error' || ctx.state.status === 'replaced'
   }
 
   /** SONS AO VIVO: o que cada `som.*` faz com os loops guardados para quem assinar depois. */
@@ -1524,17 +1131,17 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     switch (msg.type) {
       case 'som.tocar':
         // Tocar de novo a mesma instância troca o toque: o efeito curto que troca um loop também o tira daqui.
-        if (!msg.loop) loopsVivos.delete(msg.instancia)
-        else if (loopsVivos.has(msg.instancia) || loopsVivos.size < MAX_LOOPS) loopsVivos.set(msg.instancia, { msg, recebidoEm: Date.now() })
+        if (!msg.loop) ctx.loopsVivos.delete(msg.instancia)
+        else if (ctx.loopsVivos.has(msg.instancia) || ctx.loopsVivos.size < MAX_LOOPS) ctx.loopsVivos.set(msg.instancia, { msg, recebidoEm: Date.now() })
         return
       case 'som.parar':
-        loopsVivos.delete(msg.instancia)
+        ctx.loopsVivos.delete(msg.instancia)
         return
       case 'som.pararTudo':
-        loopsVivos.clear()
+        ctx.loopsVivos.clear()
         return
       case 'som.volume': {
-        const vivo = loopsVivos.get(msg.instancia)
+        const vivo = ctx.loopsVivos.get(msg.instancia)
         if (vivo !== undefined) vivo.msg = { ...vivo.msg, volume: msg.volume }
         return
       }
@@ -1553,19 +1160,19 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   /** O socket atual morreu (com ou sem `close`): volta sozinho, ou explica na tela. */
   function handleSocketLost(): void {
     // COMPARTILHAR COM O MESTRE: a queda apagou a marca no host; a volta manda a medida de novo.
-    medidaEnviada = null
+    ctx.medidaEnviada = null
     // SONS AO VIVO: na volta o mestre manda os loops de novo, no ponto de agora; o parado durante a queda não volta.
-    loopsVivos.clear()
+    ctx.loopsVivos.clear()
     // A chave era deste socket: a volta recebe outra.
-    chaveDaMidia = null
+    ctx.chaveDaMidia = null
     // CHAT: a resposta do envio no ar morreu com o socket; "Enviando…" mentiria para sempre.
-    if (state.chatSend !== undefined) setState({ chatSend: undefined })
+    if (ctx.state.chatSend !== undefined) setState({ chatSend: undefined })
     // AJUSTE RÁPIDO: idem — a ficha otimista volta já ao que a mesa tem, em vez de esperar o prazo.
     perderAjustes()
     // BATALHA F1: a faixa sai; a volta recebe o recorte de agora (o host recomeça a conexão nova do zero).
     esquecerBatalha()
     if (sessionOver()) return
-    if (state.reconnecting !== undefined) {
+    if (ctx.state.reconnecting !== undefined) {
       // A tentativa falhou (a rede ainda não voltou): a próxima espera mais.
       clearAttemptTimer()
       scheduleAttempt()
@@ -1573,9 +1180,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     }
     // VOLTO JÁ: o jogador saiu de propósito (celular no bolso, aba de lado).
     // A queda não vira aviso nem volta sozinha; o "Voltar" religa.
-    if (state.away === true) return
+    if (ctx.state.away === true) return
     // Já estava na sala: Wi-Fi que pisca ou tela bloqueada. Volta sozinho.
-    if (state.playerId !== undefined) {
+    if (ctx.state.playerId !== undefined) {
       beginReconnect()
       return
     }
@@ -1589,8 +1196,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * O `close` real, se vier, acha outro socket no lugar e é ignorado.
    */
   function dropSocket(): void {
-    const current = socket
-    socket = null
+    const current = ctx.socket
+    ctx.socket = null
     stopPing()
     current?.close()
     handleSocketLost()
@@ -1601,20 +1208,20 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * `null` se o token não existe ou o socket não está aberto.
    */
   function sendMove(tokenId: string, x: number, y: number, caminhada = false): string | null {
-    const map = state.map
+    const map = ctx.state.map
     const token = map?.tokens.find((t) => t.id === tokenId)
     if (!map || !token) return null
-    const reqId = `m${nextReqId++}`
+    const reqId = `m${ctx.nextReqId++}`
     // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
     // L7 (MUR): com a Muralha de pé que o host mandou, a mesma parede que ele conta.
-    const previa = state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, state.batalhaEstado?.muralhas) : null
+    const previa = ctx.state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, ctx.state.batalhaEstado?.muralhas) : null
     const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
     // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
     if (!send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null
-    pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, ...previstos })
+    ctx.pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, ...previstos })
     // Mexeu a ficha depois de mudar de lugar (chegou, foi levado ou
     // reunido): já viu onde está, o aviso sai.
-    const phase = state.travel?.phase
+    const phase = ctx.state.travel?.phase
     if (phase === 'gathered' || phase === 'arrived' || phase === 'moved' || phase === 'rode') {
       clearTravelTimer()
       setState({ map: withTokenAt(map, tokenId, x, y), travel: undefined })
@@ -1626,21 +1233,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   /** A caminhada acabou (chegou ou parou): a marca do destino sai da tela. */
   function endWalk(): void {
-    walk = null
-    if (state.caminhada !== undefined) setState({ caminhada: undefined })
+    ctx.walk = null
+    if (ctx.state.caminhada !== undefined) setState({ caminhada: undefined })
   }
 
   function stopWalk(): void {
-    if (walk !== null && walk.timer !== null) clearTimeout(walk.timer)
+    if (ctx.walk !== null && ctx.walk.timer !== null) clearTimeout(ctx.walk.timer)
     endWalk()
   }
 
   /** Manda o próximo trecho da caminhada; sem trecho, ou sem jogo, ela acaba. */
   function stepWalk(): void {
-    const current = walk
+    const current = ctx.walk
     if (current === null) return
     const next = current.legs.shift()
-    if (next === undefined || state.status !== 'playing') {
+    if (next === undefined || ctx.state.status !== 'playing') {
       endWalk()
       return
     }
@@ -1658,9 +1265,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function startWalk(tokenId: string, legs: readonly { x: number; y: number }[]): boolean {
     stopWalk()
-    if (state.status !== 'playing' || legs.length === 0) return false
+    if (ctx.state.status !== 'playing' || legs.length === 0) return false
     if (!legs.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return false
-    const map = state.map
+    const map = ctx.state.map
     if (map === undefined || !map.tokens.some((t) => t.id === tokenId)) return false
     if (!cliqueParaAndarLigado(map)) {
       showMoveNotice('caminhada_desligada')
@@ -1669,21 +1276,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const rounded = legs.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
     const destino = rounded[rounded.length - 1]
     if (destino === undefined) return false
-    walk = { tokenId, destino, legs: rounded, reqId: null, timer: null, at: null }
+    ctx.walk = { tokenId, destino, legs: rounded, reqId: null, timer: null, at: null }
     setState({ caminhada: { tokenId, destino } })
     stepWalk()
-    return walk !== null
+    return ctx.walk !== null
   }
 
   /** O host aceitou o trecho: o próximo sai depois de a ficha deslizar até a esquina. */
   function continueWalk(reqId: string, x: number, y: number): void {
-    const current = walk
+    const current = ctx.walk
     if (current === null || current.reqId !== reqId) return
     current.reqId = null
     current.at = { x, y }
     current.timer = setTimeout(() => {
       current.timer = null
-      if (walk === current) stepWalk()
+      if (ctx.walk === current) stepWalk()
     }, WALK_LEG_PAUSE_MS)
   }
 
@@ -1693,18 +1300,18 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * Com trecho em voo não dá para saber (o snapshot pode ser de antes do trecho).
    */
   function walkMovedByOthers(map: MapData): boolean {
-    if (walk === null) return false
-    const { tokenId, at } = walk
+    if (ctx.walk === null) return false
+    const { tokenId, at } = ctx.walk
     const token = map.tokens.find((t) => t.id === tokenId)
     // O mestre congelou ou segurou a ficha (ou desligou a caminhada): o trecho seguinte nem sai — para no que já estava no ar.
     if (token !== undefined && (estaCongelada(token) || token.locked === true || !cliqueParaAndarLigado(map))) return true
-    if (walk.reqId !== null || at === null) return false
+    if (ctx.walk.reqId !== null || at === null) return false
     return token === undefined || token.x !== at.x || token.y !== at.y
   }
 
   function hasNewerPending(reqId: string, tokenId: string): PendingMove | null {
     let seen = false
-    for (const [id, move] of pending) {
+    for (const [id, move] of ctx.pending) {
       if (id === reqId) seen = true
       else if (seen && move.tokenId === tokenId) return move
     }
@@ -1719,7 +1326,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * estava na cena de antes.
    */
   function forgetSceneLocals(): void {
-    pending.clear()
+    ctx.pending.clear()
     clearSignalTimers()
     clearLaserTimer()
     clearPlayerLasers()
@@ -1755,21 +1362,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ondas: RegionPoint[] | undefined,
     exploredWire?: ExploredWire,
   ): void {
-    if (rev <= state.rev) return
+    if (rev <= ctx.state.rev) return
     // CAMADAS (aditivo, `isMapShape` não muda): `camadasDoJogador` torto vira
     // ausente, a ordem padrão; ausente é tolerado (mapa antigo, host antigo).
     const map = comCamadasDoJogadorLidas(mapaRecebido)
     // Outra cena: o resto do caminho era do mapa de antes.
-    if (state.map !== undefined && state.map.id !== map.id) stopWalk()
+    if (ctx.state.map !== undefined && ctx.state.map.id !== map.id) stopWalk()
     else if (walkMovedByOthers(map)) stopWalk()
     // Base para o próximo `patch` (view.patch): sempre a última tela CHEIA do mestre.
-    received = { rev, map, vision, explored, exploredWire, ownTokens, concealed, alto }
+    ctx.received = { rev, map, vision, explored, exploredWire, ownTokens, concealed, alto }
     let next = map
     // Reaplica, em ordem, só os movimentos ainda não confirmados pelo mestre.
-    for (const [reqId, move] of pending) {
+    for (const [reqId, move] of ctx.pending) {
       const token = next.tokens.find((t) => t.id === move.tokenId)
       if (!token) {
-        pending.delete(reqId)
+        ctx.pending.delete(reqId)
         continue
       }
       move.prevX = token.x
@@ -1779,17 +1386,17 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // LUGARES: o desenho sai do recorte do MESTRE (`map`), não do `next` com os
     // movimentos otimistas — e nem leva ficha nenhuma (`placeSketch`).
     const { place, places: remembered } = where
-    const places = place === undefined ? state.places : rememberPlace(state.places ?? [], place, map, explored, concealed, remembered)
+    const places = place === undefined ? ctx.state.places : rememberPlace(ctx.state.places ?? [], place, map, explored, concealed, remembered)
     // Chegada pelo atalho na MESMA cena: o mapa é o mesmo, então a câmera não
     // reenquadra sozinha — a tela centra a ficha quando chega um pedido novo.
-    const atalho = arrivalFromMapId !== null && arrivalFromMapId === map.id
-    arrivalFromMapId = null
-    const arrivalFocus = atalho ? { seq: (state.arrivalFocus?.seq ?? 0) + 1, tokenId: arrivedToken(next, ownTokens) } : state.arrivalFocus
-    arrivalTokenId = null
+    const atalho = ctx.arrivalFromMapId !== null && ctx.arrivalFromMapId === map.id
+    ctx.arrivalFromMapId = null
+    const arrivalFocus = atalho ? { seq: (ctx.state.arrivalFocus?.seq ?? 0) + 1, tokenId: arrivedToken(next, ownTokens) } : ctx.state.arrivalFocus
+    ctx.arrivalTokenId = null
     // `sceneName` entra SEMPRE, inclusive `undefined`: snapshot sem nome apaga o selo da cena anterior.
     // ESCONDER-SE: o mestre deixou — a ficha PEDIDA chega oculta para jogadores, e a espera acaba.
     // Só ela conta: outra ficha própria que o mestre já ocultou chega com `secret` em todo snapshot.
-    const hide = state.hide
+    const hide = ctx.state.hide
     const hideDone =
       hide?.phase === 'waiting' && ownTokens.includes(hide.tokenId) && next.tokens.some((t) => t.id === hide.tokenId && t.secret === true)
     // A ficha pedida mudou de dono: o pedido não tem mais a quem valer, e a espera travaria o botão.
@@ -1802,7 +1409,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const doorsToCross = porAtravessar.filter((id) => doorIds.has(id))
     // OBJETOS LEMBRADOS (J5): do recorte do MESTRE (`map`); outra cena zera, e o
     // lembrado cujo centro ele vê agora sem o objeto vir no recorte é esquecido.
-    const objetosLembrados = lembrar(state.objetosLembrados, map, vision)
+    const objetosLembrados = lembrar(ctx.state.objetosLembrados, map, vision)
     // O mapa chegou: quem pedia ficha já tem uma, e o pedido termina aqui.
     setState({
       status: 'playing',
@@ -1826,7 +1433,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       batalha: batalha ? true : undefined,
       // MODO BATALHA (B6): fora da batalha não há caminho; o aviso do zerar só dentro da mesma batalha.
       caminhos: batalha ? caminhos : undefined,
-      caminhosZerados: avisoDosCaminhosZerados(state.caminhos, batalha ? caminhos : undefined),
+      caminhosZerados: avisoDosCaminhosZerados(ctx.state.caminhos, batalha ? caminhos : undefined),
       sceneName,
       place,
       places,
@@ -1847,7 +1454,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function arrivedToken(map: MapData, ownTokens: readonly string[]): string | null {
     const noMapa = (id: string) => ownTokens.includes(id) && map.tokens.some((t) => t.id === id)
-    if (arrivalTokenId !== null && noMapa(arrivalTokenId)) return arrivalTokenId
+    if (ctx.arrivalTokenId !== null && noMapa(ctx.arrivalTokenId)) return ctx.arrivalTokenId
     return ownTokens.find(noMapa) ?? null
   }
 
@@ -1859,15 +1466,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function recusarTela(campo: CampoDaTela): void {
     const at = Date.now()
-    if (at - lastViewRejectedAt < VIEW_REJECTED_MIN_INTERVAL_MS) return
-    if (send({ type: 'view.rejected', campo })) lastViewRejectedAt = at
+    if (at - ctx.lastViewRejectedAt < VIEW_REJECTED_MIN_INTERVAL_MS) return
+    if (send({ type: 'view.rejected', campo })) ctx.lastViewRejectedAt = at
   }
 
   /** Pede a tela inteira ao mestre, no máximo uma vez por `VIEW_RESYNC_MIN_INTERVAL_MS` (o limite dele). */
   function askResync(): void {
     const at = Date.now()
-    if (at - lastResyncAt < VIEW_RESYNC_MIN_INTERVAL_MS) return
-    if (send({ type: 'view.resync' })) lastResyncAt = at
+    if (at - ctx.lastResyncAt < VIEW_RESYNC_MIN_INTERVAL_MS) return
+    if (send({ type: 'view.resync' })) ctx.lastResyncAt = at
   }
 
   /**
@@ -1879,12 +1486,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function applyPatch(data: Record<string, unknown>): void {
     const { rev, base } = data
-    if (!isFiniteNumber(rev) || !isFiniteNumber(base) || rev <= state.rev) return
-    if (received === null || received.rev !== base) {
+    if (!isFiniteNumber(rev) || !isFiniteNumber(base) || rev <= ctx.state.rev) return
+    if (ctx.received === null || ctx.received.rev !== base) {
       askResync()
       return
     }
-    const map = data.map === undefined ? received.map : isMapPatchShape(data.map) ? applyMapPatch(received.map, data.map) : null
+    const map = data.map === undefined ? ctx.received.map : isMapPatchShape(data.map) ? applyMapPatch(ctx.received.map, data.map) : null
     if (map === null || !isMapShape(map)) {
       askResync()
       return
@@ -1892,8 +1499,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // Fase 2 da arrumação: opcional torto sai sozinho com aviso e vale o de antes (como ausente); só obrigatório torto
     // (`map`, `vision`) ou o que não encaixa na base pede a inteira.
     const opcional = leitorTolerante('jogador:view.patch')
-    let explored = received.explored
-    let exploredWire = received.exploredWire
+    let explored = ctx.received.explored
+    let exploredWire = ctx.received.exploredWire
     const decoded = opcional('explored', data.explored, decodeExploration)
     const edits = data.explored === undefined ? opcional('exploredEdits', data.exploredEdits, comoLeitor(isExploredEdits)) : undefined
     if (decoded !== undefined) {
@@ -1907,21 +1514,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       explored = editado
       exploredWire = wire
     }
-    const vision = data.vision === undefined ? received.vision : isVision(data.vision) ? data.vision : null
+    const vision = data.vision === undefined ? ctx.received.vision : isVision(data.vision) ? data.vision : null
     if (vision === null) return askResync()
-    const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? received.ownTokens
-    const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? received.concealed
+    const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? ctx.received.ownTokens
+    const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? ctx.received.concealed
     // PORTAS POR ATRAVESSAR no patch (caça 12/11, O2): ausente (ou torta) = as mesmas de antes; `[]` = nenhuma.
-    const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? state.porAtravessar ?? []
+    const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? ctx.state.porAtravessar ?? []
     // QUEDA DO ALCANCE no patch: ausente = os mesmos de antes (conferidos de novo contra a visão nova); `[]` = nenhum.
-    const olhares = lerOlhares(data.olhares === undefined ? state.olhares : data.olhares, vision.length)
+    const olhares = lerOlhares(data.olhares === undefined ? ctx.state.olhares : data.olhares, vision.length)
     // CEGUEIRA no patch: ausente = as mesmas de antes; `[]` = nenhuma.
-    const ondas = lerOndas(data.ondas === undefined ? state.ondas : data.ondas)
+    const ondas = lerOndas(data.ondas === undefined ? ctx.state.ondas : data.ondas)
     // TERRENO ALTO no patch: ausente = o mesmo de antes; torto ou de outra tela = pede a inteira.
-    const alto = data.alto === undefined ? received.alto : aplicarPatchDoAlto(received.alto, data.alto)
+    const alto = data.alto === undefined ? ctx.received.alto : aplicarPatchDoAlto(ctx.received.alto, data.alto)
     if (alto === null) return askResync()
     // MODO BATALHA no patch (análise 18/11, 2.2): ausente (ou torto) = o mesmo de antes; `null` = nenhum.
-    const caminhos = data.caminhos === null ? undefined : (opcional('caminhos', data.caminhos, lerCaminhosDaBatalha) ?? state.caminhos)
+    const caminhos = data.caminhos === null ? undefined : (opcional('caminhos', data.caminhos, lerCaminhosDaBatalha) ?? ctx.state.caminhos)
     applySnapshot(
       rev,
       map,
@@ -1929,19 +1536,19 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       explored,
       ownTokens,
       concealed,
-      state.batalha === true,
+      ctx.state.batalha === true,
       caminhos,
-      state.partyTokens ?? [],
-      state.hazards ?? [],
-      state.sceneName,
+      ctx.state.partyTokens ?? [],
+      ctx.state.hazards ?? [],
+      ctx.state.sceneName,
       {},
-      state.gatilhos ?? [],
-      state.andares,
-      state.luz,
-      state.glimpses ?? [],
-      state.elsewhere ?? [],
-      state.peek,
-      state.waitingTokens ?? [],
+      ctx.state.gatilhos ?? [],
+      ctx.state.andares,
+      ctx.state.luz,
+      ctx.state.glimpses ?? [],
+      ctx.state.elsewhere ?? [],
+      ctx.state.peek,
+      ctx.state.waitingTokens ?? [],
       porAtravessar,
       olhares,
       alto,
@@ -1953,7 +1560,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   /** Desfaz o movimento recusado. `false` = pedido desconhecido (já resolvido, ou de antes de trocar de cena). */
   /** LAVA: a água que barrou este passo (a primeira do trecho, entre as que ele vê) é lava? */
   function lavaNoPasso(move: PendingMove): boolean {
-    const map = state.map
+    const map = ctx.state.map
     if (!map) return false
     const token = map.tokens.find((t) => t.id === move.tokenId)
     const piso = token?.piso ?? 0
@@ -1961,12 +1568,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   }
 
   function handleRejected(reqId: string, reason: unknown): boolean {
-    const move = pending.get(reqId)
+    const move = ctx.pending.get(reqId)
     if (!move) return false
     // Trecho recusado: a caminhada para na última esquina aceita.
-    if (walk?.reqId === reqId) stopWalk()
+    if (ctx.walk?.reqId === reqId) stopWalk()
     const newer = hasNewerPending(reqId, move.tokenId)
-    pending.delete(reqId)
+    ctx.pending.delete(reqId)
     // Motivo que esta versão não conhece: desfaz igual, só não inventa frase.
     if (isMoveRejection(reason)) showMoveNotice(reason === 'agua' && lavaNoPasso(move) ? 'lava' : reason)
     if (newer) {
@@ -1975,22 +1582,22 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       newer.prevY = move.prevY
       return true
     }
-    if (state.map) setState({ map: withTokenAt(state.map, move.tokenId, move.prevX, move.prevY) })
+    if (ctx.state.map) setState({ map: withTokenAt(ctx.state.map, move.tokenId, move.prevX, move.prevY) })
     return true
   }
 
   function handleAccepted(reqId: string, x: number, y: number): void {
-    const move = pending.get(reqId)
+    const move = ctx.pending.get(reqId)
     if (!move) return
     const newer = hasNewerPending(reqId, move.tokenId)
-    pending.delete(reqId)
+    ctx.pending.delete(reqId)
     continueWalk(reqId, x, y)
     if (newer) {
       newer.prevX = x
       newer.prevY = y
       return
     }
-    if (state.map) setState({ map: withTokenAt(state.map, move.tokenId, x, y) })
+    if (ctx.state.map) setState({ map: withTokenAt(ctx.state.map, move.tokenId, x, y) })
   }
 
   /**
@@ -2002,9 +1609,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * sozinha no próximo `rev`.
    */
   function editOwnToken(tokenId: string, message: PlayerMessage, patch: Partial<Token>, fichaDePersonagem = false): boolean {
-    const map = state.map
-    if (state.status !== 'playing' || !map) return false
-    if (!(state.ownTokens ?? []).includes(tokenId)) return false
+    const map = ctx.state.map
+    if (ctx.state.status !== 'playing' || !map) return false
+    if (!(ctx.state.ownTokens ?? []).includes(tokenId)) return false
     // Ficha emprestada (ajudante contratado, com `contrato`, ou NPC emprestado,
     // com `emprestada`) é do mestre: o host recusa, e a tela nem tenta.
     // `fichaDePersonagem`: a peça do acervo (NPC) ligada a personagem do tipo
@@ -2027,12 +1634,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         setState({ clues: msg.clues })
         return
       case 'clue.added':
-        setState({ clues: withClue(state.clues ?? [], msg.clue) })
+        setState({ clues: withClue(ctx.state.clues ?? [], msg.clue) })
         return
       case 'clue.shown': {
         // A pista fica no caderno de qualquer jeito; o cartão só abre com o mapa na tela.
-        const clues = withClue(state.clues ?? [], msg.clue)
-        setState(state.status === 'playing' ? { clues, shownClue: { id: nextNoticeId++, from: msg.from, clue: msg.clue } } : { clues })
+        const clues = withClue(ctx.state.clues ?? [], msg.clue)
+        setState(ctx.state.status === 'playing' ? { clues, shownClue: { id: ctx.nextNoticeId++, from: msg.from, clue: msg.clue } } : { clues })
         return
       }
       case 'clue.peers': {
@@ -2041,14 +1648,14 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         // régua: cada um só recebe a sua se estava esperando.
         const ready: CluePeers = { phase: 'ready', names: msg.names }
         const patch: Partial<PlayerState> = {}
-        if (state.cluePeers?.phase === 'loading') patch.cluePeers = ready
-        if (state.mapPeers?.phase === 'loading') patch.mapPeers = ready
-        if (state.routePeers?.phase === 'loading') patch.routePeers = ready
+        if (ctx.state.cluePeers?.phase === 'loading') patch.cluePeers = ready
+        if (ctx.state.mapPeers?.phase === 'loading') patch.mapPeers = ready
+        if (ctx.state.routePeers?.phase === 'loading') patch.routePeers = ready
         if (patch.cluePeers !== undefined || patch.mapPeers !== undefined || patch.routePeers !== undefined) setState(patch)
         return
       }
       case 'clue.show.result':
-        if (state.clueShow?.phase !== 'sending' || state.clueShow.to !== msg.to) return
+        if (ctx.state.clueShow?.phase !== 'sending' || ctx.state.clueShow.to !== msg.to) return
         setState({ clueShow: { to: msg.to, phase: msg.ok ? 'ok' : msg.reason === 'too_soon' ? 'too_soon' : 'failed' } })
         return
     }
@@ -2059,21 +1666,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * o mestre…" que a retomada tinha apagado — o pedido ficou suspenso lá.
    */
   function handleAway(away: boolean, travelPending: boolean): void {
-    if (travelPending && state.travel?.phase !== 'waiting') {
+    if (travelPending && ctx.state.travel?.phase !== 'waiting') {
       clearTravelTimer()
-      setState({ travel: { id: nextNoticeId++, phase: 'waiting', direct: false, passe: false } })
+      setState({ travel: { id: ctx.nextNoticeId++, phase: 'waiting', direct: false, passe: false } })
     }
     if (!away) {
-      wantsBack = false
-      if (state.away !== undefined) setState({ away: undefined })
+      ctx.wantsBack = false
+      if (ctx.state.away !== undefined) setState({ away: undefined })
       return
     }
     // Apertou "Voltar" com o socket caído: a retomada ainda o vê fora, e a volta sai agora.
-    if (wantsBack) {
+    if (ctx.wantsBack) {
       send({ type: 'away', away: false })
       return
     }
-    if (state.away !== true) setState({ away: true })
+    if (ctx.state.away !== true) setState({ away: true })
   }
 
   /** CORREIO: só quem pediu espera a resposta; a atrasada de um pedido que já acabou não muda nada. */
@@ -2081,10 +1688,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const msg = parseLetterMessage(data)
     if (msg === null) return
     if (msg.type === 'letter.peers') {
-      if (state.letterPeers?.phase === 'loading') setState({ letterPeers: { phase: 'ready', names: msg.names } })
+      if (ctx.state.letterPeers?.phase === 'loading') setState({ letterPeers: { phase: 'ready', names: msg.names } })
       return
     }
-    const sending = state.letterSend
+    const sending = ctx.state.letterSend
     if (sending?.phase !== 'sending' || sending.to !== msg.to) return
     setState({ letterSend: { ...sending, phase: msg.ok ? 'ok' : (msg.reason ?? 'failed') } })
   }
@@ -2100,16 +1707,16 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const msg = parseChatMessage(data)
     if (msg === null) return
     if (msg.type === 'chat.send.result') {
-      const sending = state.chatSend
+      const sending = ctx.state.chatSend
       if (sending?.phase !== 'sending' || sending.reqId !== msg.reqId) return
       setState({ chatSend: { ...sending, phase: msg.ok ? 'ok' : (msg.reason ?? 'failed') } })
       return
     }
-    const log = state.chat ?? EMPTY_CHAT_LOG
+    const log = ctx.state.chat ?? EMPTY_CHAT_LOG
     if (msg.type === 'chat.history') {
-      const before = chatUnreadBeforeWelcome[msg.channel]
-      chatUnreadBeforeWelcome = withUnreadChannel(chatUnreadBeforeWelcome, msg.channel, [])
-      setState({ chat: withChatChannel(log, msg.channel, msg.messages), chatUnread: unreadAfterHistory(state.chatUnread, before, msg.channel, msg.messages) })
+      const before = ctx.chatUnreadBeforeWelcome[msg.channel]
+      ctx.chatUnreadBeforeWelcome = withUnreadChannel(ctx.chatUnreadBeforeWelcome, msg.channel, [])
+      setState({ chat: withChatChannel(log, msg.channel, msg.messages), chatUnread: unreadAfterHistory(ctx.state.chatUnread, before, msg.channel, msg.messages) })
       return
     }
     if (msg.type === 'chat.delete') {
@@ -2117,7 +1724,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const list = log[msg.channel]
       if (!list.some((known) => known.id === msg.id)) return
       const next = list.filter((known) => known.id !== msg.id)
-      setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(state.chatUnread, msg.channel, next) })
+      setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(ctx.state.chatUnread, msg.channel, next) })
       return
     }
     const entry = msg.msg
@@ -2125,8 +1732,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // A mesma linha duas vezes (a história e a mensagem se cruzaram) aparece uma vez só.
     if (list.some((known) => known.id === entry.id)) return
     const next = [...list, entry].slice(-CHAT_HISTORY_MAX)
-    const kept = unreadKeptIn(state.chatUnread, msg.channel, next)
-    const mentionsMe = state.selfName !== undefined && entry.mentions.includes(state.selfName)
+    const kept = unreadKeptIn(ctx.state.chatUnread, msg.channel, next)
+    const mentionsMe = ctx.state.selfName !== undefined && entry.mentions.includes(ctx.state.selfName)
     if (!mentionsMe) {
       setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: kept })
       return
@@ -2144,14 +1751,14 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function hasOtherRequestInFlight(): boolean {
     return (
-      pending.size > 0 ||
-      state.letterSend?.phase === 'sending' ||
-      state.clueShow?.phase === 'sending' ||
-      state.mapShare?.phase === 'sending' ||
-      state.routeShow?.phase === 'sending' ||
-      state.lockAnswer?.phase === 'sending' ||
-      state.markPlace?.phase === 'sending' ||
-      state.pinPeek?.phase === 'waiting'
+      ctx.pending.size > 0 ||
+      ctx.state.letterSend?.phase === 'sending' ||
+      ctx.state.clueShow?.phase === 'sending' ||
+      ctx.state.mapShare?.phase === 'sending' ||
+      ctx.state.routeShow?.phase === 'sending' ||
+      ctx.state.lockAnswer?.phase === 'sending' ||
+      ctx.state.markPlace?.phase === 'sending' ||
+      ctx.state.pinPeek?.phase === 'waiting'
     )
   }
 
@@ -2171,7 +1778,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (msg.reason === 'device') writeAparelho(storage, null)
     clearReconnectTimers()
     // Fim de sessão: a chave da mídia não serve mais, e some antes de quem ouve o estado saber do erro.
-    chaveDaMidia = null
+    ctx.chaveDaMidia = null
     setState({ status: 'error', error: `account_${msg.reason}`, reconnecting: undefined })
   }
 
@@ -2181,21 +1788,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (data !== null) rodarRotaProtegida('jogador', nomeDaRota(data.type), () => despacharMensagem(data), () => undefined)
   }
 
-  const { despacharMinigames } = criarDespachoDosMinigames(contexto)
+  const { despacharMinigames } = criarDespachoDosMinigames(ctx)
 
-  const { despacharItensETrocas } = criarDespachoDosItens(contexto)
+  const { despacharItensETrocas } = criarDespachoDosItens(ctx)
 
-  const { despacharBatalhaECutscene } = criarDespachoDaBatalha(contexto)
+  const { despacharBatalhaECutscene } = criarDespachoDaBatalha(ctx)
 
-  const { despacharEntradaECena } = criarDespachoDaEntrada(contexto)
+  const { despacharEntradaECena } = criarDespachoDaEntrada(ctx)
 
-  const { despacharPinosEViagem } = criarDespachoDosPinos(contexto)
+  const { despacharPinosEViagem } = criarDespachoDosPinos(ctx)
 
-  const { despacharNotasEConversa } = criarDespachoDasNotas(contexto)
+  const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
-  const { despacharSonsEAvisos } = criarDespachoDosSons(contexto)
+  const { despacharSonsEAvisos } = criarDespachoDosSons(ctx)
 
-  const { despacharFimDaSessao } = criarDespachoDoFimDaSessao(contexto)
+  const { despacharFimDaSessao } = criarDespachoDoFimDaSessao(ctx)
 
   function despacharMensagem(data: Record<string, unknown>): void {
     switch (data.type) {
@@ -2403,17 +2010,17 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         const alto = opcional('alto', data.alto, lerTerrenoAlto)
         applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
         // TRANSIÇÃO ESPECIAL: o mapa da travessia chegou (e o `sceneName` dele); a cena que esperava por ele pode tocar.
-        soltarMapaDaTransicao?.(true)
+        ctx.soltarMapaDaTransicao?.(true)
         return
       }
       case 'wait.state':
       case 'wait.ended':
         // Só quem joga tem ficha esperando; a espera do lobby já apagou a dele.
-        if (state.status === 'playing') handleWaitMessage(data)
+        if (ctx.state.status === 'playing') handleWaitMessage(data)
         return
       case 'hazard.entered': {
         // Aviso sem mapa na tela não tem onde aparecer.
-        if (state.status !== 'playing') return
+        if (ctx.state.status !== 'playing') return
         if (!isHazardKind(data.kind)) return
         showHazardNotice(data.kind)
         return
@@ -2421,19 +2028,19 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'patch':
         applyPatch(data)
         // TRANSIÇÃO ESPECIAL: a troca de piso da mesma cena pode vir só como remendo.
-        soltarMapaDaTransicao?.(true)
+        ctx.soltarMapaDaTransicao?.(true)
         return
       case 'token.move.accepted': {
         if (typeof data.reqId !== 'string' || !isFiniteNumber(data.x) || !isFiniteNumber(data.y)) return
         // Resposta a pedido que já não está pendente (troca de cena) não mexe na ficha nem avisa.
-        const known = pending.has(data.reqId)
-        const previstos = pending.get(data.reqId)?.previstos
+        const known = ctx.pending.has(data.reqId)
+        const previstos = ctx.pending.get(data.reqId)?.previstos
         handleAccepted(data.reqId, data.x, data.y)
         // MODO BATALHA (B6): o host parou antes da prévia (parede que ele não via). Vale o host, com aviso.
         const andou = typeof data.blocos === 'number' && Number.isInteger(data.blocos) && data.blocos >= 0 ? data.blocos : undefined
-        if (known && previstos !== undefined && andou !== undefined && andou < previstos && state.status === 'playing') showEsbarrao(andou, previstos)
+        if (known && previstos !== undefined && andou !== undefined && andou < previstos && ctx.state.status === 'playing') showEsbarrao(andou, previstos)
         // Motivo desconhecido não derruba o movimento aceito: só não inventa aviso.
-        if (known && data.landing === 'nearest_floor' && state.status === 'playing') showMoveNotice(data.landing)
+        if (known && data.landing === 'nearest_floor' && ctx.state.status === 'playing') showMoveNotice(data.landing)
         return
       }
       case 'token.move.rejected':
@@ -2482,10 +2089,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   function playerJoin(): JoinMessage | null {
     // ENTRAR PELO LOBBY: o bilhete vai sozinho — o host derruba o `join` que o traga com PIN, aparelho ou resume.
-    if (pendingBilhete !== null) return { type: 'join', code, name, ticket: pendingBilhete }
-    if (pendingPin !== null) {
-      const label = pendingPin.rotulo.length > 0 ? { deviceLabel: pendingPin.rotulo } : {}
-      return { type: 'join', code, name, pin: pendingPin.pin, ...label }
+    if (ctx.pendingBilhete !== null) return { type: 'join', code, name, ticket: ctx.pendingBilhete }
+    if (ctx.pendingPin !== null) {
+      const label = ctx.pendingPin.rotulo.length > 0 ? { deviceLabel: ctx.pendingPin.rotulo } : {}
+      return { type: 'join', code, name, pin: ctx.pendingPin.pin, ...label }
     }
     const device = options.conta === undefined || peloBilhete ? null : readAparelho(storage)
     if (device !== null) return { type: 'join', code, name: device.nome, device: device.token }
@@ -2495,13 +2102,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   }
 
   function open(): void {
-    pending.clear()
+    ctx.pending.clear()
     // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
-    chaveDaMidia = null
+    ctx.chaveDaMidia = null
     const current = createSocket(url)
-    socket = current
+    ctx.socket = current
     current.onopen = () => {
-      if (socket !== current) return
+      if (ctx.socket !== current) return
       const join = isTable ? tableJoin(code, name, options.tableKey) : playerJoin()
       if (join === null) {
         // Entrar com a conta sem PIN, sem aparelho lembrado e sem sessão para retomar: só o PIN de novo resolve.
@@ -2510,24 +2117,24 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       }
       // O prazo do silêncio conta a partir de agora, não da conexão anterior.
-      lastHeardAt = Date.now()
+      ctx.lastHeardAt = Date.now()
       send(options.aceitaGzip === true ? { ...join, accept: [ACEITA_GZIP] } : join)
       // Este jogador aplica só o que mudou (`net/viewPatch.ts`). Vai depois do
       // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
       send({ type: 'view.patches' })
       stopPing()
-      ultimoTiqueDoPing = Date.now()
-      pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)
+      ctx.ultimoTiqueDoPing = Date.now()
+      ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)
     }
     // Pacote comprimido abre fora de ordem (assíncrono): a entrada o põe de volta na fila.
     // Aberto depois de a conexão trocar de socket, não vale mais nada.
     const receive = criarEntradaEmOrdem((data) => {
-      if (socket === current) handleMessage(data)
+      if (ctx.socket === current) handleMessage(data)
     })
     current.onmessage = (event) => {
-      if (socket !== current) return
+      if (ctx.socket !== current) return
       // Qualquer mensagem do host é prova de vida, não só o pong.
-      lastHeardAt = Date.now()
+      ctx.lastHeardAt = Date.now()
       clearWakeProbe()
       receive(event.data)
     }
@@ -2535,22 +2142,22 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       // O browser sempre dispara `close` depois; o tratamento fica lá.
     }
     current.onclose = () => {
-      if (socket !== current) return
+      if (ctx.socket !== current) return
       // Ninguém mais escuta este socket: o ping para já.
       stopPing()
       // A queda só é tratada depois do que chegou antes dela: o `kicked` ou o
       // `session.replaced` atrás de um pacote ainda abrindo decide que não há volta.
       receive.quandoEsvaziar(() => {
-        if (socket !== current) return
-        socket = null
+        if (ctx.socket !== current) return
+        ctx.socket = null
         handleSocketLost()
       })
     }
   }
 
   function detach(): void {
-    loopsVivos.clear()
-    chaveDaMidia = null
+    ctx.loopsVivos.clear()
+    ctx.chaveDaMidia = null
     clearReconnectTimers()
     stopWalk()
     stopPing()
@@ -2580,8 +2187,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     perderAjustes()
     clearLivroTimer()
     esquecerBatalha()
-    const current = socket
-    socket = null
+    const current = ctx.socket
+    ctx.socket = null
     current?.close()
   }
 
@@ -2591,7 +2198,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // `places` fica: o host não reenvia o desenho dos lugares de antes, e o
     // primeiro snapshot da volta solta o que ele não lembrar mais.
     dropQueuedSecretChecks()
-    received = null
+    ctx.received = null
     // As marcas de "me avise" saem: a volta pode cair em outra cena. O Volto
     // já também: quem diz se ele segue fora é o host, na retomada.
     // O chat fica, como na volta automática: o `welcome` zera as listas e as
@@ -2603,20 +2210,20 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   open()
 
   return {
-    getState: () => state,
+    getState: () => ctx.state,
     subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
+      ctx.listeners.add(listener)
+      return () => ctx.listeners.delete(listener)
     },
     ouvirSons(listener) {
-      ouvintesDosSons.add(listener)
+      ctx.ouvintesDosSons.add(listener)
       // Os loops que já tocam na mesa chegam agora, no ponto de agora: o mestre não os reenvia.
-      for (const vivo of loopsVivos.values()) listener(loopNoPontoDeAgora(vivo))
+      for (const vivo of ctx.loopsVivos.values()) listener(loopNoPontoDeAgora(vivo))
       return () => {
-        ouvintesDosSons.delete(listener)
+        ctx.ouvintesDosSons.delete(listener)
       }
     },
-    chaveDaMidia: () => chaveDaMidia,
+    chaveDaMidia: () => ctx.chaveDaMidia,
     informarSomFalhou(instancia, motivo) {
       // A mesma conferência do host antes de sair: o que ele ignoraria não gasta a cota do servidor.
       const conferida = parseSomFalhou({ type: 'som.falhou', instancia, motivo })
@@ -2627,12 +2234,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       return conferida !== null && send(conferida)
     },
     terminarCutsceneVideo(exibicao) {
-      if (state.cutsceneVideo?.exibicao !== exibicao) return
+      if (ctx.state.cutsceneVideo?.exibicao !== exibicao) return
       send({ type: 'cutscene.video.fim', exibicao })
       soltarCutsceneVideo()
     },
     falharCutsceneVideo(exibicao) {
-      const atual = state.cutsceneVideo
+      const atual = ctx.state.cutsceneVideo
       if (atual?.exibicao !== exibicao) return
       // A mensagem que o mestre já entende: a tela vira "não chegou" no painel. Não é o `fim`: nada tocou aqui.
       send({ type: 'cutscene.video.progresso', exibicao, pct: atual.pct, falhou: true })
@@ -2642,30 +2249,30 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const conferida = lerCutsceneCarregando({ type: 'cutscene.carregando', preparo })
       return conferida !== null && send(conferida)
     },
-    ...criarPedidosDoMapa(contexto),
+    ...criarPedidosDoMapa(ctx),
 
-    ...criarPedidosDeEspiarELaser(contexto),
+    ...criarPedidosDeEspiarELaser(ctx),
 
-    ...criarPedidosDeItens(contexto),
+    ...criarPedidosDeItens(ctx),
 
-    ...criarPedidosDeNotasEPistas(contexto),
+    ...criarPedidosDeNotasEPistas(ctx),
 
-    ...criarPedidosDeConversa(contexto),
+    ...criarPedidosDeConversa(ctx),
 
-    ...criarPedidosDosMinigames(contexto),
+    ...criarPedidosDosMinigames(ctx),
 
-    ...criarPedidosDaFichaNoMapa(contexto),
+    ...criarPedidosDaFichaNoMapa(ctx),
 
-    ...criarPedidosDoPersonagem(contexto),
-    ...criarPedidosDaBatalha(contexto),
+    ...criarPedidosDoPersonagem(ctx),
+    ...criarPedidosDaBatalha(ctx),
     reconnect: restart,
     wake() {
-      if (state.reconnecting !== undefined) {
+      if (ctx.state.reconnecting !== undefined) {
         // Tentativa no ar tem o prazo dela; duas de uma vez só brigariam pelo socket.
-        if (socket === null) attemptNow()
+        if (ctx.socket === null) attemptNow()
         return
       }
-      if (sessionOver() || socket === null) return
+      if (sessionOver() || ctx.socket === null) return
       // A tela ficou apagada e os timers nem rodaram (ou rodaram de minuto em
       // minuto): o socket pode estar morto sem saber, ou vivo. Mudo há mais que
       // o prazo = confirma com um ping curto, e sem resposta a volta tenta já —
@@ -2677,25 +2284,25 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       sendPing()
     },
     retryNow() {
-      if (state.reconnecting === undefined) return
+      if (ctx.state.reconnecting === undefined) return
       abandonAttempt()
       attemptNow()
     },
     setAway(away) {
       if (away) {
-        if (state.status !== 'playing' || !send({ type: 'away', away: true })) return false
+        if (ctx.state.status !== 'playing' || !send({ type: 'away', away: true })) return false
         // O gesto do laser morre aqui: quem saiu não aponta nada.
         resetOwnLaser()
         setState({ away: true })
         return true
       }
-      if (state.away !== true) return false
+      if (ctx.state.away !== true) return false
       if (send({ type: 'away', away: false })) {
         setState({ away: undefined })
         return true
       }
       // O socket caiu durante a ausência: religa, e a volta sai quando o mestre responder.
-      wantsBack = true
+      ctx.wantsBack = true
       restart()
       return true
     },
