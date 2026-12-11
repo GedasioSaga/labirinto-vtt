@@ -270,7 +270,7 @@ import { ExportImageDialog } from './components/ExportImageDialog'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import { saveMapImage } from './lib/mapImageSave'
-import type { DoorKind, DoorSide, DrawingCap, DrawingDash, MapData, MaterialDaParede, Region, Token, Wall } from './types/map'
+import type { DrawingCap, DrawingDash, MapData, Region, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
 import type { PescaAoVivo } from './net/pescaNoHost'
@@ -278,9 +278,6 @@ import type { TiroAoVivo } from './net/tiroNoHost'
 import type { Screen } from './types/screen'
 import * as mapFactory from './lib/mapFactory'
 import { estiloDoMapa } from './lib/estiloDoMapa'
-import { setDoorKey } from './lib/doorKey'
-import { portaComAnimacao } from './portas/animacoesDePorta'
-import { chaveDaCorDaPorta, portaComCor } from './lib/corDaPorta'
 import { contarItensPorCamada } from './lib/camadas/estado'
 import { roomDimensions } from './lib/roomOps'
 import type { GridAlignResult } from './lib/gridAlign'
@@ -323,6 +320,7 @@ import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, propsDoIconeDoPino, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
 import { estadoDoPinoNoPainel } from './doApp/estadoDoPinoNoPainel'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
+import { propsDaParedeNoPainel } from './doApp/propsDaParede'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -385,18 +383,9 @@ function App() {
   const regionFillPattern = useMapStore((state) => state.regionFillPattern)
   const setRegionFillPattern = useMapStore((state) => state.setRegionFillPattern)
   const setRegionPattern = useMapStore((state) => state.setRegionPattern)
-  const setWallDoor = useMapStore((state) => state.setWallDoor)
-  const setDoorLocked = useMapStore((state) => state.setDoorLocked)
-  const setDoorSecret = useMapStore((state) => state.setDoorSecret)
-  const setDoorOpensFrom = useMapStore((state) => state.setDoorOpensFrom)
-  const setDoorSemEspiar = useMapStore((state) => state.setDoorSemEspiar)
-  const revealSecretPassage = useMapStore((state) => state.revealSecretPassage)
-  const turnWallIntoDoor = useMapStore((state) => state.turnWallIntoDoor)
-  const tirarPorta = useMapStore((state) => state.tirarPorta)
   const doorKind = useMapStore((state) => state.doorKind)
   const setDoorKind = useMapStore((state) => state.setDoorKind)
   const doorMode = useMapStore((state) => state.doorMode)
-  const setDoorMode = useMapStore((state) => state.setDoorMode)
   const roomFreeKind = useMapStore((state) => state.roomFreeKind)
   const setRoomFreeKind = useMapStore((state) => state.setRoomFreeKind)
   const roomFreeRounded = useMapStore((state) => state.roomFreeRounded)
@@ -405,22 +394,12 @@ function App() {
   const setRevealBrushMode = useMapStore((state) => state.setRevealBrushMode)
   const revealBrushWidth = useMapStore((state) => state.revealBrushWidth)
   const setRevealBrushWidth = useMapStore((state) => state.setRevealBrushWidth)
-  const setWallDoorKind = useMapStore((state) => state.setWallDoorKind)
   const wallKind = useMapStore((state) => state.wallKind)
   const setWallKind = useMapStore((state) => state.setWallKind)
   const wallThickness = useMapStore((state) => state.wallThickness)
-  const setWallThickness = useMapStore((state) => state.setWallThickness)
-  const setWallThicknessForWall = useMapStore((state) => state.setWallThicknessForWall)
   const wallLineStyle = useMapStore((state) => state.wallLineStyle)
-  const setWallLineStyle = useMapStore((state) => state.setWallLineStyle)
-  const setWallLineStyleForWall = useMapStore((state) => state.setWallLineStyleForWall)
-  const setWallJanela = useMapStore((state) => state.setWallJanela)
-  const setWallPassagem = useMapStore((state) => state.setWallPassagem)
-  const setWallColor = useMapStore((state) => state.setWallColor)
-  const definirFeitioDaParede = useMapStore((state) => state.definirFeitioDaParede)
   const wallFeitio = useMapStore((state) => state.wallFeitio)
   const setWallFeitio = useMapStore((state) => state.setWallFeitio)
-  const definirMaterialDaParede = useMapStore((state) => state.definirMaterialDaParede)
   const wallAcabamento = useMapStore((state) => state.wallAcabamento)
   const setWallAcabamento = useMapStore((state) => state.setWallAcabamento)
   const wallMaterial = useMapStore((state) => state.wallMaterial)
@@ -430,7 +409,6 @@ function App() {
   const regionStrokeJoin = useMapStore((state) => state.regionStrokeJoin)
   const setRegionStrokeJoin = useMapStore((state) => state.setRegionStrokeJoin)
   const setRegionStrokeJoinForRegion = useMapStore((state) => state.setRegionStrokeJoinForRegion)
-  const setWallKindForWall = useMapStore((state) => state.setWallKindForWall)
   const toggleLayerVisibility = useMapStore((state) => state.toggleLayerVisibility)
   // Onda 4, Frente D (camadas) — trava de camada. A camada do item selecionado
   // é o `SeletorDeCamada` da ficha, que fala direto com a store (fatia 8).
@@ -2232,110 +2210,6 @@ function App() {
     setRegionFillPattern(pattern)
   }
 
-  const handleToggleDoor = () => {
-    if (!selectedWall) return
-    // Porta nasce do tamanho padrão no MEIO da parede, partindo a parede como a
-    // ferramenta Porta faz. Antes o LADO INTEIRO da sala virava porta (bug P10).
-    if (selectedWall.door === null) turnWallIntoDoor(selectedWall.id)
-    else tirarPorta(selectedWall.id)
-  }
-
-  const handleToggleOpen = () => {
-    if (!selectedWall || !selectedWall.door) return
-    setWallDoor(selectedWall.id, { ...selectedWall.door, open: !selectedWall.door.open })
-  }
-
-  const handleToggleLocked = () => {
-    if (!selectedWall || !selectedWall.door) return
-    setDoorLocked(selectedWall.id, !selectedWall.door.locked)
-  }
-
-  /** "Jogador pode espiar": o interruptor mostra o contrário do campo (ligado = sem `semEspiar`). */
-  const handleToggleSemEspiar = () => {
-    if (!selectedWall || !selectedWall.door) return
-    setDoorSemEspiar(selectedWall.id, selectedWall.door.semEspiar !== true)
-  }
-
-  const handleToggleSecret = () => {
-    if (!selectedWall || !selectedWall.door) return
-    setDoorSecret(selectedWall.id, selectedWall.door.secret !== true)
-  }
-
-  const handleRevealPassage = () => {
-    if (!selectedWall) return
-    revealSecretPassage(selectedWall.id)
-  }
-
-  /** CHAVE ABRE PORTA: "Abre com" da porta selecionada, com histórico (Ctrl+Z desfaz). "" tira a chave. */
-  const handleDoorKeyChange = (nome: string) => {
-    if (!selectedWall || !selectedWall.door) return
-    setWallDoor(selectedWall.id, setDoorKey(selectedWall.door, nome))
-  }
-
-  const handleOpensFromChange = (side: DoorSide | null) => {
-    if (!selectedWall || !selectedWall.door) return
-    setDoorOpensFrom(selectedWall.id, side)
-  }
-
-  /** PORTA ANIMADA: "Animação ao abrir" da porta selecionada, com histórico (Ctrl+Z desfaz). `null` volta a "Sem animação" (campo ausente). */
-  const handleDoorAnimacaoChange = (id: string | null) => {
-    if (!selectedWall || !selectedWall.door) return
-    setWallDoor(selectedWall.id, portaComAnimacao(selectedWall.door, id))
-  }
-
-  /** COR DA PORTA: "Cor da porta" da porta selecionada, com histórico; cada abertura do seletor é um Ctrl+Z só. `null` volta ao laranja (campo ausente). */
-  const handleDoorCorChange = (cor: string | null, abertura?: string) => {
-    if (!selectedWall || !selectedWall.door) return
-    setWallDoor(selectedWall.id, portaComCor(selectedWall.door, cor), chaveDaCorDaPorta(selectedWall.id, abertura))
-  }
-
-  /**
-   * Com uma parede-porta selecionada, o seletor de tipo edita ELA (com
-   * histórico, via setWallDoorKind). Sem porta selecionada — ferramenta
-   * Porta ativa —, edita a preferência da PRÓXIMA porta (sem histórico, via
-   * setDoorKind). Mesmo padrão de handleWallKindChange logo abaixo.
-   */
-  const handleDoorKindChange = (kind: DoorKind) => {
-    if (selectedWall?.door) {
-      setWallDoorKind(selectedWall.id, kind)
-      return
-    }
-    setDoorKind(kind)
-  }
-
-  /**
-   * Com uma parede selecionada, o toggle edita ELA (com histórico, via
-   * setWallKindForWall). Sem seleção — ferramenta Parede ativa —, edita a
-   * preferência da PRÓXIMA parede (sem histórico, via setWallKind). Mesmo
-   * padrão de handleRegionColorChange/handleRegionPatternChange acima.
-   */
-  const handleWallKindChange = (kind: NonNullable<Wall['wallKind']>) => {
-    if (selectedWall) {
-      setWallKindForWall(selectedWall.id, kind)
-      return
-    }
-    setWallKind(kind)
-  }
-
-  /** Espessura e acabamento de ponta seguem exatamente a regra de `wallKind`
-   *  acima: com parede selecionada editam ELA (com histórico); sem seleção,
-   *  editam a preferência da PRÓXIMA parede (sem histórico). */
-  const handleWallThicknessChange = (thickness: NonNullable<Wall['thickness']>) => {
-    if (selectedWall) {
-      setWallThicknessForWall(selectedWall.id, thickness)
-      return
-    }
-    setWallThickness(thickness)
-  }
-
-  const handleWallLineStyleChange = (lineStyle: NonNullable<Wall['lineStyle']>) => {
-    if (selectedWall) {
-      setWallLineStyleForWall(selectedWall.id, lineStyle)
-      return
-    }
-    setWallLineStyle(lineStyle)
-  }
-
   const handleRegionStrokeWidthChange = (strokeWidth: number) => {
     if (selectedRegion) {
       // Onda 1, item 4 — ver liveSliderChange acima.
@@ -3796,74 +3670,7 @@ function App() {
               onAddToken: handleAddToken,
               onRemoveSelected: removeSelected,
             }}
-            selectedWall={selectedWall}
-            wallDoor={{
-              onToggleDoor: handleToggleDoor,
-              onToggleOpen: handleToggleOpen,
-              onToggleLocked: handleToggleLocked,
-              onToggleSemEspiar: handleToggleSemEspiar,
-              onToggleSecret: handleToggleSecret,
-              onRevealPassage: handleRevealPassage,
-              onKeyChange: handleDoorKeyChange,
-              onOpensFromChange: handleOpensFromChange,
-              onAnimacaoChange: handleDoorAnimacaoChange,
-              onCorChange: handleDoorCorChange,
-            }}
-            doorKind={{
-              kind: selectedWall?.door ? selectedWall.door.kind : doorKind,
-              onKindChange: handleDoorKindChange,
-            }}
-            doorMode={{ mode: doorMode, onModeChange: setDoorMode }}
-            wallStyle={{
-              wallKind: selectedWall ? selectedWall.wallKind : wallKind,
-              onWallKindChange: handleWallKindChange,
-              thickness: selectedWall ? selectedWall.thickness : wallThickness,
-              onThicknessChange: handleWallThicknessChange,
-              lineStyle: selectedWall ? selectedWall.lineStyle : wallLineStyle,
-              onLineStyleChange: handleWallLineStyleChange,
-              // Janela só na parede selecionada e sem porta (`setWallJanela`).
-              janela: selectedWall?.janela === true,
-              onJanelaChange: selectedWall && selectedWall.door === null ? (on: boolean) => setWallJanela(selectedWall.id, on) : undefined,
-              // Passagem e cor só na parede selecionada e sem porta: a porta tem as regras dela.
-              passagem:
-                selectedWall && selectedWall.door === null
-                  ? {
-                      deixaPassar: !selectedWall.blocksMove,
-                      onDeixaPassarChange: (on: boolean) => setWallPassagem(selectedWall.id, { blocksMove: !on }),
-                      deixaVer: !selectedWall.blocksLight,
-                      onDeixaVerChange: (on: boolean) => setWallPassagem(selectedWall.id, { blocksLight: !on }),
-                    }
-                  : undefined,
-              cor: selectedWall ? { color: selectedWall.color ?? null, onColorChange: (color: string | null) => setWallColor(selectedWall.id, color) } : undefined,
-              // Pedra ou Linha só na parede selecionada e só no Desenhado: no Atual e no
-              // Simples a parede já é linha, e o controle não faria nada. A porta selecionada
-              // leva pela ficha "Parede em volta" (a escolha vale para a parede partida por ela).
-              feitio:
-                selectedWall && estiloDoMapa(map) === 'desenhado'
-                  ? { valor: selectedWall.feitio ?? 'pedra', onChange: (feitio) => definirFeitioDaParede(selectedWall.id, feitio) }
-                  : undefined,
-              // Só linhas ou Com textura: na parede selecionada (com Ctrl+Z, a parede partida
-              // por porta vai junta) ou, sem seleção, a preferência da próxima parede da ferramenta.
-              // Sem seleção, a escolha mora na ficha da ferramenta (os eixos do menu dela) e aqui
-              // fica só o efeito: a espessura do mundo e sem a Cor e o Desenho.
-              acabamento: selectedWall
-                ? {
-                    material: selectedWall.material ?? null,
-                    lembrado: wallMaterial,
-                    onChange: (material: MaterialDaParede | null) => definirMaterialDaParede(selectedWall.id, material),
-                    grid: map.grid,
-                  }
-                : {
-                    material: wallAcabamento === 'textura' ? wallMaterial : null,
-                    lembrado: wallMaterial,
-                    onChange: (material: MaterialDaParede | null) => {
-                      if (material !== null) setWallMaterial(material)
-                      setWallAcabamento(material === null ? 'linhas' : 'textura')
-                    },
-                    grid: map.grid,
-                    semEscolha: true,
-                  },
-            }}
+            {...propsDaParedeNoPainel({ map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento })}
             selectedProp={selectedProp}
             propTransform={{
               onRotationChange: (rotation) => selectedProp && updateProp(selectedProp.id, { rotation }),
