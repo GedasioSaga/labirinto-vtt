@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bola de raio</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #14638f;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #7fdcf5;
+    --acento-tinta: #06222e;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #7fdcf5;
+  --acento-tinta: #06222e;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>/*__CENAS__*/</script>
+</head>
+<body>
+<main>
+  <h1>Bola de raio</h1>
+  <p class="sub">Os 14 s da cena: tempestade, a bola nascendo de uma faísca enquanto os raios convergem para ela, carga máxima com 3 painéis de mangá, queda, impacto e céu abrindo. Núcleo preto, borda ciano e plasma correndo na superfície. O som é todo sintetizado (botão Som).</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: uma bola massiva de eletricidade sobre um céu noturno de tempestade; o miolo é preto, a borda acende em ciano, filamentos de plasma correm pela superfície e raios ciano convergem para ela enquanto cresce, depois chicoteiam para fora e descem até as serras; ela pulsa cada vez mais rápido, recua, cai em linha e o impacto abre uma cratera"></canvas>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false" aria-describedby="nota-som">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-som">O som é sintetizado na hora: chuva, trovões distantes, a ignição da faísca, os arcos convergindo, o zumbido da carga pulsando com a bola, o whoosh da queda, o estrondo e o eco. Ligar o som recomeça do início. Em câmera lenta a cena fica muda, porque o som não estica.</p>
+  <p class="nota" id="nota-fim">A cena dura 14 s, some em preto e recomeça sozinha; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade, sem som. Trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.CenaDoKirin
+const META = B.metaKirin
+const L = B.ROTEIRO_DO_KIRIN
+const FIM = META.duracaoNaturalS
+/** Depois do preto do fim, a cena espera isto e recomeça (para conferir sem clicar). */
+const PAUSA_NO_FIM_S = 0.6
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const botaoSom = document.getElementById('som')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A cena dura ${virgula(FIM)} s, some em preto e recomeça sozinha; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade, sem som. Trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+/** O kit que o motor do app entrega à cena: contexto, destino e ruído branco reaproveitado. */
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.kirin(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+/** O nome da fase do roteiro em `t`, para quem assiste saber em que batida está. */
+function nomeDoMomento(t) {
+  if (t < L.bolsaoInicio) return 'fase 1: tempestade'
+  if (t < L.rugidoInicio) return 'fase 2: a bola se forma'
+  if (t < L.recuoInicio) return 'fase 3: carga máxima'
+  if (t < L.ceuAbreInicio) return 'fase 4: queda e impacto'
+  if (t < L.somePretoInicio) return 'fase 5: céu abre'
+  return 'some em preto'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  const opacidade = String(fade)
+  if (cortina.style.opacity !== opacidade) cortina.style.opacity = opacidade
+  renderer.render(cena.scene, cena.camera)
+  // O texto muda 10 vezes por segundo; escrever o mesmo texto a cada quadro só gera trabalho de layout.
+  const texto = `${virgula(t)} s · ${nomeDoMomento(t)}`
+  if (tempo.textContent !== texto) tempo.textContent = texto
+}
+
+/** O relógio da cena: de 0 a FIM, segura o preto um instante e recomeça. */
+function tempoDaCena(decorrido) {
+  return Math.min(FIM, decorrido % (FIM + PAUSA_NO_FIM_S))
+}
+
+function tick(agora) {
+  const t = tempoDaCena(((agora - inicio) / 1000) * velocidade)
+  // A cena recomeçou sozinha: o som recomeça com ela.
+  if (t < tAtual) pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+  // Em câmera lenta as pistas não andam: o som é agendado em tempo real e sairia fora da imagem.
+  if (somLigado && velocidade === 1) pistas?.atualizar(t)
+  raf = requestAnimationFrame(tick)
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders ANTES de ligar o relógio (lição da auditoria do dragão, 04/11/2026: sem isso o 1º quadro
+ * travava com o tempo correndo e a animação pulava o começo). A cena não carrega nada de fora: a bola, os arcos e o
+ * som saem do código do pacote. `atualizar` não guarda estado: voltar ao 0 é seguro.
+ */
+function compilarETocar() {
+  cena.atualizar(1)
+  return renderer
+    .compileAsync(cena.scene, cena.camera)
+    .catch(() => undefined)
+    .then(() => {
+      desenhar(1)
+      desenhar(0)
+      tocar()
+    })
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+/** O tempo da cena no último quadro desenhado (para a medida de travada e do relógio). */
+window.tempoAtual = () => tAtual
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+  // Entrando ou saindo da câmera lenta o som cala; na velocidade normal as pistas longas (chuva, zumbido, zumbido e crepitar da carga) retomam do ponto.
+  pistas?.reiniciar()
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.kirinPronto = true
+})
+</script>
+</body>
+</html>

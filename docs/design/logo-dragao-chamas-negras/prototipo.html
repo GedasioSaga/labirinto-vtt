@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragão em chamas negras</title>
+<style>
+:root {
+  --fundo: #f3f1f6;
+  --superficie: #ffffff;
+  --tinta: #1d1a22;
+  --tinta-2: #5a5466;
+  --borda: #dcd6e4;
+  --acento: #6a3fd0;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #121016;
+    --superficie: #1c1922;
+    --tinta: #ece8f2;
+    --tinta-2: #ada5bb;
+    --borda: #36303f;
+    --acento: #b08cff;
+    --acento-tinta: #160f24;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #121016;
+  --superficie: #1c1922;
+  --tinta: #ece8f2;
+  --tinta-2: #ada5bb;
+  --borda: #36303f;
+  --acento: #b08cff;
+  --acento-tinta: #160f24;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>// Gerado por montar.cjs (esbuild 0.28.2) a partir de client/src. Não edite aqui.
+var LogoDoDragao=(()=>{var ro=Object.defineProperty;var Qo=Object.getOwnPropertyDescriptor;var Ko=Object.getOwnPropertyNames;var Jo=Object.prototype.hasOwnProperty;var Zo=(o,e)=>{for(var t in e)ro(o,t,{get:e[t],enumerable:!0})},Eo=(o,e,t,a)=>{if(e&&typeof e=="object"||typeof e=="function")for(let n of Ko(e))!Jo.call(o,n)&&n!==t&&ro(o,n,{get:()=>e[n],enumerable:!(a=Qo(e,n))||a.enumerable});return o};var Ho=o=>Eo(ro({},"__esModule",{value:!0}),o);var ze={};Zo(ze,{ROTEIRO_DO_DRAGAO:()=>j,dragaoChamasNegras:()=>Go,metaDragaoChamasNegras:()=>Uo});function Y(o){let e=o;return()=>(e=e*16807%2147483647)/2147483647}var oe=o=>Math.min(1,Math.max(0,o)),I=(o,e,t)=>oe((o-e)/(t-e)),U=o=>-(Math.cos(Math.PI*o)-1)/2,z=o=>1-Math.pow(1-o,3);var j={cortinaFim:.3,surgeInicio:.05,surgeFim:.8,brasaInicio:.8,brasaFim:1.6,chamaInicio:1.6,chamaFim:3.2,ardeFim:4.5,loopInicio:4.5,loopPeriodo:4};function po(o){let e=o/j.loopPeriodo;return e-Math.floor(e)}function ee(o,e){let t=j,a=Math.max(0,o),n=e?0:po(a),s=I(a,t.chamaInicio,t.chamaFim),c=z(I(a,t.surgeInicio,t.surgeFim)),r=.45*c+.55*U(I(a,t.brasaInicio+.6,t.chamaFim)),u=e?1:1-.1*Math.cos(2*Math.PI*po(a-t.loopInicio));return{fade:1-z(I(a,0,t.cortinaFim)),fase:n,aceso:c,contorno:z(I(a,.2,t.surgeFim)),brasa:U(I(a,t.brasaInicio,t.brasaFim)),frente:e?0:.55*s+.45*z(s),ardor:e?0:.75*z(I(a,t.chamaInicio,t.chamaInicio+.25))+.25*U(I(a,t.chamaInicio+.25,t.chamaFim)),calor:e?0:.35*U(s)+.65*U(I(a,t.chamaFim,t.ardeFim)),halo:r*u,fagulhas:e?0:U(I(a,t.brasaInicio+.1,t.chamaInicio+.6)),carvao:e?U(s):0,escala:e?1:.94+.06*z(I(a,0,t.surgeFim))}}var M=512;var ae=24,te=996;function ne(o,e){let t=o.length-1,a=[];for(let n=0;n<=e;n++){let s=n/e*t,c=Math.min(t-1,Math.floor(s)),r=s-c,u=o[Math.max(0,c-1)],i=o[c],m=o[c+1],f=o[Math.min(t,c+2)],l=(d,h,p,b)=>.5*(2*h+(-d+p)*r+(2*d-5*h+4*p-b)*r*r+(-d+3*h-3*p+b)*r*r*r);a.push([l(u[0],i[0],m[0],f[0]),l(u[1],i[1],m[1],f[1])])}return a}function Mo(o,e,t){let a=ne(o,e),n=[],s=[];for(let c=0;c<=e;c++){let r=a[Math.max(0,c-1)],u=a[Math.min(e,c+1)],i=u[0]-r[0],m=u[1]-r[1],f=Math.hypot(i,m)||1,l=t(c/e)/2;n.push([a[c][0]+m/f*l,a[c][1]-i/f*l]),s.push([a[c][0]-m/f*l,a[c][1]+i/f*l])}return{centro:a,esq:n,dir:s}}var T=Mo([[470,330],[446,250],[404,160],[356,84],[318,24]],12,o=>50*Math.pow(1-o,.75)+.5),L=Mo([[404,728],[352,790],[326,870],[306,948],[262,990],[218,976],[206,936]],16,o=>32*Math.pow(1-o,.8)+1),Po=[{cima:[[404,346],[344,334],[292,306],[262,262]],ponta:[262,196],baixo:[[236,244],[240,296],[274,340],[324,372]],vale:[372,394]},{cima:[[300,404],[226,396],[170,366],[140,316]],ponta:[148,254],baixo:[[114,302],[116,364],[152,420],[224,462]],vale:[306,486]},{cima:[[232,506],[172,512],[126,494],[102,452]],ponta:[106,396],baixo:[[74,446],[80,512],[122,562],[196,594]],vale:[326,610]}],N=(o,e,t)=>[o[0]+(e[0]-o[0])*t,o[1]+(e[1]-o[1])*t],_=o=>[o[0],o[1],1],K=o=>[o[0],o[1]];function re(o){let e=[1,2,3].map(c=>[o.cima[c],o.baixo[4-c]]),t=e.map(([c,r])=>N(c,r,.3)),a=e.map(([c,r])=>N(c,r,.45)).reverse(),n=N(N(e[0][0],e[0][1],.5),N(o.cima[0],o.baixo[3],.5),.6),s=N(N(o.cima[3],o.baixo[0],.42),o.ponta,.05);return[_(n),...t.slice(1),_(s),...a.slice(0,-1)]}function so(o,e,t){let a=Math.round(o*(T.centro.length-1)),n=T.centro[a],s=T.centro[a-1],c=Math.hypot(n[0]-s[0],n[1]-s[1])||1,r=(n[0]-s[0])/c*t,u=(n[1]-s[1])/c*t;return[_(N(n,T.esq[a],e)),[n[0]+r*.9,n[1]+u*.9],_(N(n,T.dir[a],e)),[n[0]-r*.2,n[1]-u*.2]]}function se(){let o=[[M,232,1],[500,282]];o.push(_(T.dir[0]));for(let e=1;e<T.dir.length-1;e++)o.push(K(T.dir[e]));o.push(_(T.centro[T.centro.length-1]));for(let e=T.esq.length-2;e>=1;e--)o.push(K(T.esq[e]));o.push(_(T.esq[0]));for(let e of Po)o.push(...e.cima,_(e.ponta),...e.baixo,_(e.vale));o.push([282,640],[246,684],[234,736,1],[274,708],[326,690],[374,696]),o.push(_(L.dir[0]));for(let e=1;e<L.dir.length-1;e++)o.push(K(L.dir[e]));o.push(_(L.centro[L.centro.length-1]));for(let e=L.esq.length-2;e>=1;e--)o.push(K(L.esq[e]));return o.push(_(L.esq[0])),o.push([418,800],[416,838],[404,868],[410,898],[434,918],[470,922],[498,910],[M,898,1]),o}var So=[[468,532,1],[420,500],[372,470],[330,444,1],[356,484],[398,514],[440,532]],To=[[401,492,1],[406,503],[401,514,1],[396,503]],Oo=[[494,852,1],[474,842],[454,852],[450,872],[466,884],[484,874]];function co(o,e,t,a){return[[M,o+t,1],[M-e,o,1],[M-e+a*.9,o-a,1],[M,o+t-a*1.6,1],[M+e-a*.9,o-a,1],[M+e,o,1]]}var q=o=>String(Math.round(o*10)/10);function H(o){let e=o.length,t=Math.max(0,o.findIndex(r=>r[2]===1)),a=Array.from({length:e},(r,u)=>o[(t+u)%e]),n=a.some(r=>r[2]===1),s=r=>a[(r%e+e)%e],c=`M${q(a[0][0])} ${q(a[0][1])}`;for(let r=0;r<e;r++){let u=s(r),i=s(r+1);if(u[2]===1&&i[2]===1){c+=`L${q(i[0])} ${q(i[1])}`;continue}let m=u[2]===1&&n?[2*u[0]-i[0],2*u[1]-i[1]]:s(r-1),f=i[2]===1&&n?[2*i[0]-u[0],2*i[1]-u[1]]:s(r+2),l=[u[0]+(i[0]-m[0])/6,u[1]+(i[1]-m[1])/6],d=[i[0]-(f[0]-u[0])/6,i[1]-(f[1]-u[1])/6];c+=`C${q(l[0])} ${q(l[1])} ${q(d[0])} ${q(d[1])} ${q(i[0])} ${q(i[1])}`}return c+"Z"}var Fo=o=>o[2]===1?[2*M-o[0],o[1],1]:[2*M-o[0],o[1]],Io=o=>H(o)+H(o.map(Fo).reverse());function ce(){let o=se(),e=[...o,...o.slice(1,-1).reverse().map(Fo)],t=[So,To,Oo,...Po.map(re),so(.34,.74,13),so(.52,.72,11),so(.68,.7,9)],a=[[[M,366,1],[M+15,404,1],[M,446,1],[M-15,404,1]],co(628,44,26,9),co(688,38,22,8),co(744,32,18,7)];return H(e)+t.map(Io).join("")+a.map(H).join("")}function ue(){return[So,To,Oo].map(Io).join("")}var _o=34,uo=Math.tan(_o*Math.PI/360),$=4,ho=3.7,ie=3.1,le=0,W=1024,me=256,X=.7,fe=M-M*X,lo=216,k=[1-(lo+X*te)/W,1-(lo+X*ae)/W],io=72,mo=64,J=[.55,.22,1],Z=[1,.25,.85],de=o=>-.06+1.16*o,Vo=o=>(o-k[0])/(k[1]-k[0]);function wo(o,e,t){let a=Math.min(1,Math.max(0,(t-o)/(e-o)));return a*a*(3-2*a)}function ve(o,e){let t=de(e);return wo(t+.035,t-.035,Vo(o))}var pe=`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,he=`
+varying vec2 vPos;
+void main() {
+  vPos = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,be=`
+attribute vec3 cor;
+varying vec2 vUv;
+varying vec3 vCor;
+void main() {
+  vUv = uv;
+  vCor = cor;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,qo=`
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}`,ge=`
+uniform float uFase;
+uniform float uAceso;
+uniform float uHalo;
+uniform vec3 uPoco;
+uniform vec3 uBorda;
+uniform vec3 uNevoa;
+varying vec2 vPos;
+${qo}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * ruido(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+void main() {
+  float g = 6.2831853 * uFase;
+  vec2 giro = vec2(cos(g), sin(g));
+  vec2 giro2 = vec2(cos(2.0 * g + 1.3), sin(2.0 * g + 1.3));
+  vec2 p = vPos * vec2(0.32, 0.42);
+  vec2 q = vec2(fbm(p + 0.55 * giro), fbm(p + vec2(5.2, 1.3) - 0.45 * giro2));
+  float n = fbm(p + 1.6 * q + 0.35 * giro2);
+  float baixo = smoothstep(2.6, -2.4, vPos.y);
+  float nevoa = smoothstep(0.36, 0.95, n) * (0.35 + 0.65 * baixo);
+  float r = length(vPos / vec2(3.6, 2.7));
+  float poco = exp(-r * r * 1.5);
+  vec3 cor = mix(uBorda, uPoco * (0.55 + 0.45 * uHalo), poco);
+  cor += uNevoa * nevoa * (0.5 + 0.5 * poco);
+  cor *= uAceso;
+  cor += (hash(floor(vPos * 90.0)) - 0.5) * 0.008;
+  gl_FragColor = vec4(cor, 1.0);
+}`,xe=`
+uniform sampler2D uMascara;
+uniform sampler2D uCampo;
+uniform sampler2D uSubida;
+uniform float uFase;
+uniform float uAceso;
+uniform float uContorno;
+uniform float uBrasa;
+uniform float uFrente;
+uniform float uArdor;
+uniform float uCalor;
+uniform float uCarvao;
+uniform float uHalo;
+uniform vec2 uBase;
+uniform vec3 uArdosia;
+uniform vec3 uVioleta;
+uniform vec3 uMagenta;
+varying vec2 vUv;
+${qo}
+// Período vertical do ruído, em células. Rolar um múltiplo inteiro dele volta ao mesmo quadro.
+const float PERIODO = 4.0;
+float ruidoY(vec2 p, float per) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float y0 = mod(i.y, per);
+  float y1 = mod(i.y + 1.0, per);
+  return mix(mix(hash(vec2(i.x, y0)), hash(vec2(i.x + 1.0, y0)), u.x), mix(hash(vec2(i.x, y1)), hash(vec2(i.x + 1.0, y1)), u.x), u.y);
+}
+// Cada oitava dobra a frequência e o período juntos: continua periódica no mesmo passo.
+float fbmY(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  float per = PERIODO;
+  for (int k = 0; k < 4; k++) {
+    v += a * ruidoY(p, per);
+    p = p * 2.0 + vec2(17.3, 0.0);
+    per *= 2.0;
+    a *= 0.5;
+  }
+  return v;
+}
+// Quanto o ruído rola numa volta: n períodos inteiros.
+float rolar(float n) { return uFase * PERIODO * n; }
+float alturaNaLogo(float v) { return (v - uBase.x) / (uBase.y - uBase.x); }
+// A frente rasgada: sobe mais em uns pontos que em outros, e o rasgo anda.
+float rasgo(vec2 p) {
+  return (ruidoY(vec2(p.x * 10.0, p.y * 3.0 - rolar(1.0)), PERIODO) * 0.6 + ruidoY(vec2(p.x * 23.0 + 5.0, p.y * 7.0 - rolar(2.0)), PERIODO) * 0.4 - 0.5) * 0.14;
+}
+// O rasgo nasce e some suave nas pontas da subida (sem salto quando a frente para no topo).
+float alturaDaFrente(vec2 p) { return -0.06 + 1.16 * uFrente + rasgo(p) * smoothstep(0.0, 0.08, uFrente) * smoothstep(1.0, 0.92, uFrente); }
+float queimado(vec2 p) {
+  float f = alturaDaFrente(p);
+  return smoothstep(f + 0.035, f - 0.035, alturaNaLogo(p.y));
+}
+void main() {
+  vec2 uv = vUv;
+
+  // Calor: tremor fino que sobe depressa (4 períodos por volta).
+  // Longe da logo e das chamas (nada no campo da subida nem no contraluz) não há o que tremer nem queimar.
+  float vizinhanca = max(texture2D(uCampo, uv).g, max(texture2D(uSubida, uv).r, max(texture2D(uSubida, uv + vec2(0.03, 0.0)).r, texture2D(uSubida, uv - vec2(0.03, 0.0)).r)));
+  vec2 tremor = vec2(0.0);
+  if (uCalor > 0.001 && vizinhanca > 0.001) {
+    float hx = fbmY(vec2(uv.x * 16.0, uv.y * 12.0 - rolar(4.0))) - 0.5;
+    float hy = fbmY(vec2(uv.x * 16.0 + 31.7, uv.y * 12.0 - rolar(4.0))) - 0.5;
+    tremor = vec2(hx, hy) * 0.007 * uCalor;
+  }
+  vec2 uvD = uv + tremor;
+
+  float m = texture2D(uMascara, uvD).r;
+  vec3 campo = texture2D(uCampo, uvD).rgb;
+  float suave = campo.r;
+  float h = alturaNaLogo(uvD.y);
+  float q = max(queimado(uvD), uCarvao);
+
+  // Chamas negras.
+  float alfaChama = 0.0;
+  vec3 luzChama = vec3(0.0);
+  if (uArdor > 0.001 && vizinhanca > 0.001) {
+    // Balanço de lado que cresce com a altura acima da silhueta (a ponta da língua dança mais).
+    float balanco = fbmY(vec2(uv.x * 3.0 + 11.0, uv.y * 3.0 - rolar(1.0))) - 0.5;
+    float alto = 1.0 - texture2D(uSubida, uvD).r;
+    float tremeLado = fbmY(vec2(uv.x * 9.0 + 3.0, uv.y * 7.0 - rolar(3.0))) - 0.5;
+    vec2 uvC = uvD + vec2((balanco * (0.015 + 0.09 * alto) + tremeLado * 0.035) * uArdor, 0.0);
+    // acc: 1 na silhueta queimada, caindo até 0 na altura máxima da chama acima dela.
+    vec2 sub = texture2D(uSubida, uvC).rg;
+    float acc = clamp(1.0 - (1.0 - sub.r) / uArdor, 0.0, 1.0) * queimado(vec2(uvC.x, sub.g));
+    if (acc > 0.002) {
+      // As línguas: o ruído que sobe decide até onde cada uma chega.
+      float n = fbmY(vec2(uvC.x * 6.0, uvC.y * 4.0 - rolar(2.0)));
+      float dens = acc - (0.05 + 0.62 * n);
+      alfaChama = smoothstep(0.0, 0.05, dens) * 0.97;
+      // Aura violeta curta por fora de cada língua (é ela que faz o preto ler) e um fio claro na borda.
+      float aura = smoothstep(-0.2, 0.0, dens) * (1.0 - smoothstep(0.0, 0.04, dens));
+      float fio = exp(-(dens / 0.02) * (dens / 0.02));
+      vec3 cor = mix(uVioleta, uMagenta, clamp(acc * 0.9 - 0.25, 0.0, 0.6));
+      luzChama = (cor * aura * aura * 1.1 + mix(uVioleta, vec3(1.0, 0.85, 1.0), 0.4) * fio * 0.8) * min(1.0, uArdor * 1.5);
+    }
+  }
+
+  // Cada ruído abaixo só roda onde o efeito dele existe: a maior parte do quadro fica fora da silhueta.
+  bool naSilhueta = m > 0.001;
+
+  // Corpo: ardósia antes da chama, preto depois (com veias violeta fracas).
+  float veia = naSilhueta && q > 0.001 ? smoothstep(0.66, 0.82, fbmY(vec2(uv.x * 22.0, uv.y * 22.0 - rolar(1.0)))) * 0.16 : 0.0;
+  vec3 ardosia = uArdosia * (0.72 + 0.4 * h) * (0.3 + 0.7 * uAceso);
+  vec3 corpo = mix(ardosia, uVioleta * veia, q);
+
+  // Contorno: faixa por dentro da silhueta e um brilho curto por fora.
+  float borda = m * (1.0 - smoothstep(0.5, 0.96, suave));
+  float bordaFora = (1.0 - m) * smoothstep(0.08, 0.5, suave);
+  float vivo = suave > 0.02 && q > 0.001 ? 0.75 + 0.5 * fbmY(vec2(uv.x * 9.0, uv.y * 9.0 - rolar(2.0))) : 1.0;
+  vec3 corBorda = mix(uVioleta, mix(uVioleta, uMagenta, 0.25) * (1.15 + 0.4 * uArdor) * vivo, q);
+  vec3 luzBorda = corBorda * (borda * 1.25 + bordaFora * 0.6) * uContorno * (1.0 - 0.3 * alfaChama);
+
+  // A linha da frente: brasa viva atravessando a silhueta enquanto sobe.
+  float dl = (h - alturaDaFrente(uvD)) / 0.03;
+  float perto = m * exp(-dl * dl);
+  float linha = perto > 0.001 ? perto * (0.5 + fbmY(vec2(uv.x * 12.0, uv.y * 4.0 - rolar(2.0)))) : 0.0;
+  vec3 luzLinha = mix(uMagenta, vec3(1.0, 0.85, 1.0), 0.4) * linha * 1.6;
+
+  // Brasas no pé: bigodes e focinho.
+  float zona = smoothstep(0.46, 0.14, h);
+  float pontos = naSilhueta && zona * uBrasa > 0.001 ? smoothstep(0.55, 0.8, fbmY(vec2(uv.x * 30.0, uv.y * 30.0 - rolar(1.0)))) : 0.0;
+  vec3 luzBrasa = mix(uVioleta, uMagenta, pontos) * m * zona * uBrasa * (0.5 * (1.0 - 0.6 * suave) + 1.8 * pontos) * (1.0 - 0.6 * q);
+
+  // Olhos e narinas acendem por dentro quando a chama passa.
+  float olho = campo.b * (1.0 - m);
+  vec3 luzOlho = mix(uVioleta * 0.45 * uContorno, uMagenta * 1.7, q) * olho;
+
+  // Contraluz: a própria logo borrada, atrás de tudo.
+  vec3 luzHalo = uVioleta * campo.g * 1.2 * uHalo;
+
+  float alfaCorpo = m * uAceso;
+  float alfa = alfaCorpo + alfaChama * (1.0 - alfaCorpo);
+  vec3 cor = corpo * alfaCorpo * (1.0 - alfaChama);
+  cor += luzHalo * (1.0 - alfa);
+  cor += luzBorda + luzLinha + luzBrasa + luzChama + luzOlho;
+  gl_FragColor = vec4(cor, alfa);
+}`,Ae=`
+varying vec2 vUv;
+varying vec3 vCor;
+void main() {
+  float a = (vUv.y - 0.5) / 0.25;
+  float atraves = exp(-a * a);
+  float aoLongo = smoothstep(0.0, 1.0, vUv.x) * (1.0 - smoothstep(0.85, 1.0, vUv.x) * 0.5);
+  gl_FragColor = vec4(vCor * atraves * aoLongo, 1.0);
+}`;function Ro(o,e=!1){let t=document.createElement("canvas");t.width=o,t.height=o;let a=t.getContext("2d",{willReadFrequently:e});if(!a)throw new Error("canvas 2D indisponível");return[t,a]}function fo(o,e,t){let a=e/W;o.setTransform(1,0,0,1,0,0),o.fillStyle="#000",o.fillRect(0,0,e,e),o.setTransform(X*a,0,0,X*a,fe*a,lo*a),o.fillStyle="#fff",o.fill(new Path2D(t),"evenodd"),o.setTransform(1,0,0,1,0,0)}function bo(o,e){let t=o.getImageData(0,0,e,e).data,a=new Float32Array(e*e);for(let n=0;n<a.length;n++)a[n]=(t[n*4]??0)/255;return a}function E(o,e,t,a){let n=Float32Array.from(o),s=new Float32Array(n.length),c=2*t+1;for(let r=0;r<a;r++)for(let u of[!0,!1]){for(let i=0;i<e;i++){let m=0,f=l=>{let d=Math.min(e-1,Math.max(0,l));return u?n[i*e+d]:n[d*e+i]};for(let l=-t;l<=t;l++)m+=f(l);for(let l=0;l<e;l++){let d=u?i*e+l:l*e+i;s[d]=m/c,m+=f(l+t+1)-f(l-t)}}[n,s]=[s,n]}return n}var De=.3;function go(o,e,t){let a=new Uint8Array(e*e*4);for(let s=0;s<e;s++){let c=(e-1-s)*e;for(let r=0;r<e;r++){let u=s*e+r,i=(c+r)*4;for(let m=0;m<3;m++)a[i+m]=Math.round(Math.min(1,Math.max(0,t[m][u]))*255);a[i+3]=255}}let n=new o.DataTexture(a,e,e,o.RGBAFormat);return n.magFilter=o.LinearFilter,n.minFilter=o.LinearFilter,n.needsUpdate=!0,n}function Ce(o,e){let t=Math.round(De*e),a=new Float32Array(e*e),n=new Float32Array(e*e);for(let s=0;s<e;s++)for(let c=0;c<e;c++){let r=0,u=c;for(let i=0;i<=t&&c+i<e;i++){let m=1-i/t;if(m<=r)break;let f=o[(c+i)*e+s]*m;f>r&&(r=f,u=c+i)}a[c*e+s]=r,n[c*e+s]=1-(u+.5)/e}return[E(a,e,2,1),n]}function ye(o,e,t){let a=me,[,n]=Ro(a,!0);fo(n,a,e);let s=bo(n,a);fo(n,a,ue());let c=E(bo(n,a),a,1,1),r=E(s,a,2,2),u=E(s,a,16,3);for(let p=0;p<u.length;p++)u[p]*=1.6;let i=go(o,a,[r,u,c]),[m,f]=Ce(r,a),l=go(o,a,[m,f,new Float32Array(a*a)]),d=[];for(let p=3;p<a;p++)for(let b=0;b<a;b++)s[p*a+b]>.5&&s[(p-3)*a+b]<.5&&d.push([(b+.5)/a,1-(p+.5)/a]);let h=[];for(let p=0;p<mo;p++)if(d.length>0)h.push(d[Math.floor(t()*d.length)]);else{let b=.5+(t()*2-1)*.3;h.push([b,k[0]+t()*(k[1]-k[0])])}return{textura:i,subida:l,pontos:h}}function Me(o,e,t,a){let n=new Float32Array(e*12),s=new Float32Array(e*12),c=new Float32Array(e*8),r=[];for(let d=0;d<e;d++){c.set([0,0,0,1,1,1,1,0],d*8);let h=d*4;r.push(h,h+1,h+2,h,h+2,h+3)}let u=a(new o.BufferGeometry),i=new o.BufferAttribute(n,3).setUsage(o.DynamicDrawUsage),m=new o.BufferAttribute(s,3).setUsage(o.DynamicDrawUsage);u.setAttribute("position",i),u.setAttribute("cor",m),u.setAttribute("uv",new o.BufferAttribute(c,2)),u.setIndex(r);let f=a(new o.ShaderMaterial({vertexShader:be,fragmentShader:Ae,transparent:!0,depthWrite:!1,depthTest:!1,blending:o.AdditiveBlending,side:o.DoubleSide})),l=new o.Mesh(u,f);return l.frustumCulled=!1,l.renderOrder=3,{malha:l,definir(d,h,p,b,y,P,G,v,A,x){let S=Math.hypot(b,y)||1,C=b/S,R=y/S,V=-R*G/2,D=C*G/2,g=h-C*P,B=p-R*P;n.set([g+V,B+D,t,g-V,B-D,t,h-V,p-D,t,h+V,p+D,t],d*12);for(let w=0;w<4;w++)s.set([v,A,x],d*12+w*3)},enviar(){i.needsUpdate=!0,m.needsUpdate=!0}}}function Pe(o,e){let t=e.reduzirMovimento,a=j,n=[],s=D=>(n.push(D),D),c=D=>new o.Vector3(D[0],D[1],D[2]),r=new o.Scene,u=new o.PerspectiveCamera(_o,16/9,.1,80);r.add(u);let i=ho/2/uo,m={uFase:{value:0},uAceso:{value:0},uHalo:{value:0},uPoco:{value:new o.Vector3(.16,.055,.3)},uBorda:{value:new o.Vector3(.012,.006,.02)},uNevoa:{value:new o.Vector3(.1,.035,.2)}},f=new o.Mesh(s(new o.PlaneGeometry(80,45)),s(new o.ShaderMaterial({vertexShader:he,fragmentShader:ge,uniforms:m,depthWrite:!1,depthTest:!1})));f.position.z=-3,f.renderOrder=0,f.frustumCulled=!1,r.add(f);let l=ce(),[d,h]=Ro(W);fo(h,W,l);let p=s(new o.CanvasTexture(d)),b=ye(o,l,Y(4049));s(b.textura),s(b.subida);let y={uMascara:{value:p},uCampo:{value:b.textura},uSubida:{value:b.subida},uFase:{value:0},uAceso:{value:0},uContorno:{value:0},uBrasa:{value:0},uFrente:{value:0},uArdor:{value:0},uCalor:{value:0},uCarvao:{value:0},uHalo:{value:0},uBase:{value:new o.Vector2(k[0],k[1])},uArdosia:{value:new o.Vector3(.184,.275,.329)},uVioleta:{value:c(J)},uMagenta:{value:c(Z)}},P=new o.Group;P.position.y=0,r.add(P);let G=new o.Mesh(s(new o.PlaneGeometry($,$)),s(new o.ShaderMaterial({vertexShader:pe,fragmentShader:xe,uniforms:y,transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,depthWrite:!1,depthTest:!1})));G.renderOrder=2,G.frustumCulled=!1,P.add(G);let v=Y(1931),A=Array.from({length:io},()=>({voltas:[1,2,2,3][Math.floor(v()*4)],fase:v(),ponto:Math.floor(v()*mo),subida:$*(.12+.2*v()),balanco:$*(.008+.02*v()),ondas:1+Math.floor(v()*2),faseDoBalanco:v(),largura:.022+.018*v()})),x=Me(o,io,.02,s);x.malha.visible=!t,P.add(x.malha);function S(D,g){let B=a.loopPeriodo;for(let w=0;w<io;w++){let O=A[w],eo=D*O.voltas/B+O.fase,F=eo-Math.floor(eo),Lo=Math.floor(eo)%O.voltas,[ko,ao]=b.pontos[(O.ponto+Lo*17)%mo],zo=wo(.4,.12,Vo(ao))*g.brasa*.5,Yo=Math.max(ve(ao,g.frente),zo)*g.fagulhas,vo=Math.pow(Math.sin(Math.PI*F),1.3)*Yo;if(vo<=5e-4){x.definir(w,0,0,0,1,0,0,0,0,0);continue}let to=2*Math.PI*(O.ondas*F+O.faseDoBalanco),$o=(ko-.5)*$+O.balanco*Math.sin(to)*F,jo=(ao-.5)*$+O.subida*(.8*F+.2*F*F),Wo=O.balanco*(Math.sin(to)+F*2*Math.PI*O.ondas*Math.cos(to)),Xo=O.subida*(.8+.4*F),Q=1-F,no=2.2*vo;x.definir(w,$o,jo,Wo,Xo,.05+.08*Q,O.largura,(Z[0]*Q+J[0]*F)*no,(Z[1]*Q+J[1]*F)*no,(Z[2]*Q+J[2]*F)*no)}x.enviar()}function C(D){let g=ee(D,t);m.uFase.value=g.fase,m.uAceso.value=.25+.75*g.aceso,m.uHalo.value=g.halo,y.uFase.value=g.fase,y.uAceso.value=g.aceso,y.uContorno.value=g.contorno,y.uBrasa.value=g.brasa,y.uFrente.value=g.frente,y.uArdor.value=g.ardor,y.uCalor.value=g.calor,y.uCarvao.value=g.carvao,y.uHalo.value=g.halo,P.scale.setScalar(g.escala),t||S(D,g);let B=D-a.chamaInicio,w=!t&&B>=0&&B<.6?.025*Math.exp(-B*9)*Math.sin(B*55):0;return u.position.set(0,le+w,i),{fade:g.fade}}function R(D){let g=Math.max(.2,D);i=Math.max(ho/2/uo,ie/2/(uo*g)),u.aspect=g,u.updateProjectionMatrix(),u.position.z=i}function V(){for(let D of n)D.dispose();n.length=0}return R(16/9),C(0),{scene:r,camera:u,atualizar:C,ajustarTela:R,criarSom:D=>Ue(D,t),descartar:V}}function Bo(o,e,t,a=.7){let n=o.createBiquadFilter();return n.type=e,n.frequency.value=t,n.Q.value=a,n}function Se(o,e){let t=Math.ceil(o.sampleRate*e),a=o.createBuffer(2,t,o.sampleRate);for(let n=0;n<2;n++){let s=Y(n===0?13:17),c=a.getChannelData(n);for(let r=0;r<t;r++)c[r]=(s()*2-1)*Math.pow(1-r/t,4)}return a}var No=2,oo=.6,Te=.8,xo=150,Ao=1,Do=.03,Oe=3.9,Fe=1.15;function Ie(o,e,t,a){let{ctx:n}=o,s=Bo(n,"lowpass",xo,.9),c=n.createGain();c.gain.setValueAtTime(a,e);let r=n.createGain(),u=e+No;r.gain.setValueAtTime(1e-4,e),r.gain.linearRampToValueAtTime(1,e+t),r.gain.setValueAtTime(1,u),r.gain.linearRampToValueAtTime(1e-4,u+oo);let i=n.createGain();s.connect(c),c.connect(r),r.connect(i),i.connect(o.seco);let m=n.createBufferSource();m.buffer=o.ruido(2),m.loop=!0;let f=n.createGain();f.gain.value=1.4,m.connect(f),f.connect(s);let l=[m];for(let[d,h]of[[41,.2],[61.5,.09]]){let p=n.createOscillator();p.frequency.value=d;let b=n.createGain();b.gain.value=h,p.connect(b),b.connect(s),l.push(p)}for(let d of l)d.start(e),d.stop(u+oo+.05);return{corte:s,expressao:c,vida:r,mudo:i,fontes:l,fim:u,renovadoEm:e,curva:{inicio:e,nivel:a,corte:xo,pontos:[]}}}function _e(o,e){if(e<o.renovadoEm+.5)return;let t=e+No;o.vida.gain.cancelScheduledValues(o.fim),o.vida.gain.setValueAtTime(1,t),o.vida.gain.linearRampToValueAtTime(1e-4,t+oo);for(let a of o.fontes)a.stop(t+oo+.05);o.fim=t,o.renovadoEm=e}function Ve(o,e){o.mudo.gain.setValueAtTime(1,e),o.mudo.gain.linearRampToValueAtTime(1e-4,e+.15);for(let t of o.fontes)t.stop(e+.2)}function we(o,e){let t=o.inicio,a=o.nivel,n=o.corte;for(let[s,c,r]of o.pontos){let u=o.inicio+s;if(e<=u){let i=u>t?(e-t)/(u-t):1;return[a+(c-a)*i,n+(r-n)*i]}t=u,a=c,n=r}return[a,n]}function Co(o,e){typeof o.cancelAndHoldAtTime=="function"?o.cancelAndHoldAtTime(e):o.cancelScheduledValues(e)}function yo(o,e,t){let[a,n]=we(o.curva,e),s=o.expressao.gain,c=o.corte.frequency;Co(s,e),Co(c,e),s.setValueAtTime(a,e),c.setValueAtTime(n,e);for(let[r,u,i]of t)s.linearRampToValueAtTime(u,e+r),c.linearRampToValueAtTime(i,e+r);o.curva={inicio:e,nivel:a,corte:n,pontos:t}}function qe(o,e,t){let{ctx:a}=o,n=Bo(a,"bandpass",260,.9);n.frequency.setValueAtTime(260,e),n.frequency.exponentialRampToValueAtTime(2600,e+.55),n.frequency.exponentialRampToValueAtTime(900,e+1.3);let s=a.createGain();s.gain.setValueAtTime(1e-4,e),s.gain.exponentialRampToValueAtTime(.5*t,e+.22),s.gain.exponentialRampToValueAtTime(1e-4,e+1.4),s.connect(o.seco),s.connect(o.sala);let c=a.createBufferSource();c.buffer=o.ruido(1.6),c.connect(n),n.connect(s),c.start(e),c.stop(e+1.45);let r=a.createOscillator();r.frequency.setValueAtTime(74,e),r.frequency.exponentialRampToValueAtTime(36,e+.6);let u=a.createGain();u.gain.setValueAtTime(1e-4,e),u.gain.exponentialRampToValueAtTime(.45*t,e+.03),u.gain.exponentialRampToValueAtTime(1e-4,e+.75),r.connect(u),u.connect(o.seco),r.start(e),r.stop(e+.8)}var Re=[.15,.45,.75,1];function Be(o,e){let t=o.sampleRate;return Re.map(a=>{let n=.012+.03*(1-a),s=Math.ceil((.003+n*1.5)*t),c=o.createBuffer(1,s,t),r=c.getChannelData(0),u=Math.exp(-2*Math.PI*(900+1800*a)/t),i=0,m=0;for(let f=0;f<s;f++){let l=e()*2-1;m=u*(m+l-i),i=l;let d=f/t,h=d<.003?d/.003:Math.exp(-((d-.003)/n)*6.9);r[f]=m*h*Math.min(1,(s-1-f)/64)}return c})}function Ne(o,e,t,a,n){let{ctx:s}=o,c=s.createBufferSource();c.buffer=t;let r=s.createGain();r.gain.value=a;let u=s.createStereoPanner();u.pan.value=n,c.connect(r),r.connect(u),u.connect(o.seco),u.connect(o.sala),c.start(e)}var Ge=.25;function Ue(o,e){let{ctx:t}=o,a=j,n=t.createDynamicsCompressor();n.threshold.value=-8,n.knee.value=4,n.ratio.value=12,n.attack.value=.002,n.release.value=.2,n.connect(o.destino);let s=t.createGain();s.gain.value=.5,s.connect(n);let c=t.createConvolver();c.buffer=Se(t,1.1);let r=t.createGain();r.gain.value=.22,c.connect(r),r.connect(s);let u={ctx:t,seco:s,sala:c,ruido:o.ruido},i=null,m=v=>A=>{i&&v(i,A)},f=Y(613),l=Be(t,Y(977)),d=(v,A)=>{let x=.07+.16*f(),S=(f()*2-1)*.65,C=l[Math.min(l.length-1,Math.floor(f()*l.length))];return{nome:v,quando:A,tocar:R=>Ne(u,R,C,x,S)}},h=e?[]:Array.from({length:9},(v,A)=>d(`estalo-subida-${A}`,a.chamaInicio+.15+f()*(Oe-a.chamaInicio-.15))),p=e?[]:Array.from({length:8},(v,A)=>({desvio:(A+f()*.85)/8*a.loopPeriodo,pista:d(`estalo-${A}`,0)})),b=[{nome:"ignicao",quando:a.chamaInicio,tocar:v=>{qe(u,v,e?.45:1),i&&yo(i,v,[[.25,1.5,260],[1.6,Ao,160],[a.loopInicio-a.chamaInicio,Do,130]])}},...h],y=v=>{let A=a.loopInicio+v*a.loopPeriodo,x=a.loopPeriodo/2;return[{nome:`respiro-${v}`,quando:A,tocar:m((S,C)=>yo(S,C,[[x,Fe,220],[a.loopPeriodo,Do,130]]))},...p.map(({desvio:S,pista:C})=>({...C,nome:`${C.nome}-${v}`,quando:A+S}))]},P=new Map;function G(v,A){let x=P.get(v);return x||P.set(v,x=new Set),x.has(A)?!1:(x.add(A),!0)}return{atualizar(v){let A=t.currentTime;if(!i||A>i.fim){let C=v>=a.chamaInicio;i=Ie(u,A,C?.4:.8,C?Ao:Te)}else _e(i,A);let x=v<a.loopInicio?-1:Math.floor((v-a.loopInicio)/a.loopPeriodo),S=[[-1,b]];x>=0&&(x>=1&&S.push([x-1,y(x-1)]),S.push([x,y(x)]));for(let C of P.keys())C>=0&&C<x-1&&P.delete(C);for(let[C,R]of S)for(let V of R)V.quando>v||!G(C,V.nome)||v-V.quando<=Ge&&V.tocar(A)},reiniciar(){P.clear(),i&&Ve(i,t.currentTime),i=null}}}var Le=Pe,Go=Le;var Uo={nome:"Dragão em chamas negras",duracaoNaturalS:4.5,quadroDaMiniaturaS:4,loopInicioS:4.5,loopPeriodoS:4};return Ho(ze);})();
+</script>
+</head>
+<body>
+<main>
+  <h1>Dragão em chamas negras</h1>
+  <p class="sub">A logo surge do escuro com o contorno violeta, as brasas acendem no pé, chamas negras sobem pela cabeça e ela fica ardendo em loop. Para tocar no Labirinto e para gravar o trailer.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: a cabeça de dragão surge num fundo escuro arroxeado e incendeia em chamas negras com borda violeta"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-loop">Depois de 4,5 s a animação fica em loop sem emenda, uma volta a cada 4,0 s, até você sair. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDoDragao
+const META = B.metaDragaoChamasNegras
+const R = B.ROTEIRO_DO_DRAGAO
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-loop').firstChild.textContent =
+  `Depois de ${virgula(META.loopInicioS)} s a animação fica em loop sem emenda, uma volta a cada ${virgula(META.loopPeriodoS)} s, até você sair. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.dragaoChamasNegras(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < R.surgeFim) return 'surge do escuro'
+  if (t < R.brasaFim) return 'brasas no pé'
+  if (t < R.chamaFim) return 'chamas negras sobem'
+  if (t < R.loopInicio) return 'a logo inteira arde'
+  return `loop, volta ${Math.floor((t - R.loopInicio) / R.loopPeriodo) + 1}`
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  cortina.style.opacity = String(fade)
+  renderer.render(cena.scene, cena.camera)
+  tempo.textContent = `${virgula(t)} s · ${nomeDoMomento(t)}`
+}
+
+// Sem fim: depois do loopInicioS a cena fica em loop sozinha.
+function tick(agora) {
+  const t = ((agora - inicio) / 1000) * velocidade
+  tAtual = t
+  desenhar(t)
+  if (somLigado) pistas?.atualizar(t)
+  raf = requestAnimationFrame(tick)
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders ANTES de ligar o relógio. Sem isso o 1º quadro travava
+ * ~350 ms com o tempo já correndo e a animação pulava o começo (auditoria de
+ * 04/11/2026). Posiciona a cena no loop antes, para tudo estar visível e entrar
+ * na compilação (o three só compila o que está visível); `atualizar` não guarda
+ * estado, então voltar ao 0 depois é seguro.
+ */
+function compilarETocar() {
+  cena.atualizar(R.loopInicio)
+  return renderer.compileAsync(cena.scene, cena.camera)
+    .catch(() => undefined)
+    .then(() => {
+      // O compile não sobe as texturas para a GPU; o 1º render sobe (~280 ms
+      // medidos). Faz esse render aqui, ainda fora do relógio, e só liga o
+      // relógio no quadro seguinte: o 0 → 0,3 s de salto some.
+      desenhar(R.loopInicio)
+      desenhar(0)
+      return new Promise((pronto) => requestAnimationFrame(() => pronto()))
+    })
+    .then(tocar)
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual da animação ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.dragaoPronto = true
+})
+</script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pistola e girassol</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #6a3d9a;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #c7a4f2;
+    --acento-tinta: #1d0d2e;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #c7a4f2;
+  --acento-tinta: #1d0d2e;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>/*__CENAS__*/</script>
+</head>
+<body>
+<main>
+  <h1>Pistola e girassol</h1>
+  <p class="sub">A pistola roxa de dois canos, ornada de filigrana de ouro rosé, e o girassol, cruzados em X, surgem pretos do escuro. Uma lâmina de tinta (roxo, ouro e creme torcidos) voa de fora da tela e bate macia atrás do cruzamento; a poça se espalha com dedos líquidos e a cor sobe pelo X como óleo grosso, seguindo cada peça, com o brilho molhado secando. A poça se acomoda nos quatro anéis do alvo e a logo fica respirando, com as pétalas, a corrente e a borla balançando de leve. 7 s de pintura e um trecho de 3 s que repete sem emenda, com o som junto.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: uma pistola antiga de dois canos, ornada, e um girassol, cruzados em X, aparecem pretos com um fio de luz roxa no contorno; uma lâmina de tinta roxa, dourada e creme voa de baixo à esquerda e bate atrás do cruzamento, a poça se espalha com dedos e respingos e a cor sobe pelo X como tinta a óleo, molhada e brilhante, até secar; a poça vira um alvo de quatro anéis (roxo, creme, amarelo e roxo escuro) com uma escorrida, e as pétalas, a corrente e a borla balançam de leve"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" id="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-fim">A pintura toca uma vez e a logo fica respirando; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDaPistola
+const META = B.metaPistolaGirassol
+const L = B.LINHA_DA_PISTOLA
+const FIM = META.duracaoNaturalS
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A pintura dura ${virgula(L.respira)} s e a logo fica respirando num trecho de ${virgula(L.periodo)} s que repete sem emenda; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.pistolaGirassol(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < L.balde[0]) return 'o X preto surge do escuro'
+  if (t < L.poca[0]) return 'o balde de tinta voando'
+  if (t < L.pintura.arma[0]) return 'a tinta bate e se espalha'
+  if (t < L.alvo[0]) return 'a pintura se formando'
+  if (t < L.alvo[1]) return 'a poça vira alvo'
+  if (t < L.respira) return 'a tinta assenta'
+  return 'respirando (repete sem emenda)'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  // A cortina só muda nos primeiros 0,25 s; depois fica em 0 e não há o que reescrever.
+  const opacidade = String(fade)
+  if (cortina.style.opacity !== opacidade) cortina.style.opacity = opacidade
+  renderer.render(cena.scene, cena.camera)
+  // O texto muda 10 vezes por segundo; escrever o mesmo texto a cada quadro só gera trabalho de layout.
+  const texto = `${virgula(t)} s · ${nomeDoMomento(t)}`
+  if (tempo.textContent !== texto) tempo.textContent = texto
+}
+
+/** O relógio da cena: de 0 a FIM, depois o trecho [respira, FIM) repete (estado(respira) = estado(FIM)). */
+function tempoDaCena(decorrido) {
+  if (decorrido <= FIM) return decorrido
+  return L.respira + ((decorrido - L.respira) % L.periodo)
+}
+
+function tick(agora) {
+  const decorrido = ((agora - inicio) / 1000) * velocidade
+  const t = tempoDaCena(decorrido)
+  tAtual = t
+  desenhar(t)
+  // As pistas só andam na primeira passada; o som do loop (acorde e brilho, período de 3 s) segue sozinho, em fase com a imagem.
+  if (somLigado && decorrido <= FIM) pistas?.atualizar(t)
+  raf = requestAnimationFrame(tick)
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders e sobe as texturas ANTES de ligar o relógio (lição da
+ * auditoria do dragão, 04/11/2026: sem isso o 1º quadro travava com o tempo
+ * correndo e a animação pulava o começo). O compile pega todas as malhas,
+ * visíveis ou não (a lâmina do balde só aparece no voo); os instantes servem
+ * para o 1º render de cada fase subir as texturas e aquecer o caminho do
+ * shader (0,9 s é o voo do balde). `atualizar` não guarda estado: voltar ao 0
+ * depois é seguro.
+ */
+function compilarETocar() {
+  const instantes = [0.9, 1.6, 3.0, 4.5, 5.5, L.respira]
+  let corrente = Promise.resolve()
+  for (const t of instantes) {
+    corrente = corrente.then(() => {
+      cena.atualizar(t)
+      return renderer.compileAsync(cena.scene, cena.camera).catch(() => undefined)
+    })
+  }
+  return corrente
+    .then(() => {
+      for (const t of instantes) desenhar(t)
+      return assentar()
+    })
+    .then(tocar)
+}
+
+/**
+ * Os renders de aquecimento deixam a GPU ocupada (texturas de 2048 com mipmaps):
+ * medido em 05/11/2026, o 1º quadro com o relógio ligado levava ~58 ms. Antes de
+ * ligar o relógio, desenha o quadro 0 a cada quadro até três intervalos seguidos
+ * abaixo de 20 ms (no máximo 40 quadros): a espera acontece com a tela preta, fora
+ * do tempo da animação.
+ */
+function assentar() {
+  return new Promise((pronto) => {
+    let antes = 0
+    let calmos = 0
+    let quadros = 0
+    const passo = (agora) => {
+      desenhar(0)
+      calmos = antes && agora - antes < 20 ? calmos + 1 : 0
+      antes = agora
+      if (calmos >= 3 || ++quadros > 40) pronto()
+      else requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+  })
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+/** O tempo da cena no último quadro desenhado (para a medida de travada e do relógio). */
+window.tempoAtual = () => tAtual
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual ao trocar a velocidade no meio (no loop, o ponto dentro do trecho que repete).
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.pistolaPronta = true
+})
+</script>
+</body>
+</html>

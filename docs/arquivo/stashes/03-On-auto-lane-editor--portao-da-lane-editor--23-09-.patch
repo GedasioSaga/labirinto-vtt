@@ -1,0 +1,420 @@
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 7a9e25f1f..2c94d40f3 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -106,6 +106,16 @@ const SAIDA = path.join(os.tmpdir(), 'portao-labirinto')
+  * `PORTAO_ARTEFATOS` próprio, em pasta temporária (Invariante 7).
+  */
+ const ARTEFATOS = path.join(SAIDA, 'artefatos')
++/**
++ * Nome de pasta que identifica UMA árvore de trabalho: o nome dela (para quem
++ * abre %TEMP% saber de quem é) mais 12 hex do caminho inteiro em minúsculas
++ * (duas árvores com o mesmo nome em lugares diferentes não se misturam; e no
++ * Windows `C:\dev` e `c:\dev` são a mesma).
++ */
++function pastaDaArvore(raiz) {
++  const nome = path.basename(raiz).replace(/[^\w.-]+/g, '_') || 'raiz'
++  return nome + '-' + crypto.createHash('sha1').update(path.resolve(raiz).toLowerCase()).digest('hex').slice(0, 12)
++}
+ /**
+  * Onde fica a PROVA de que a regressão rodou — um recibo por passo de
+  * regressão, carimbado com a árvore e o estado exato em que ele saiu verde.
+@@ -120,8 +130,15 @@ const ARTEFATOS = path.join(SAIDA, 'artefatos')
+  * sai VERMELHO enquanto não existir recibo verde da regressão para ESTA árvore
+  * no estado de AGORA. Quem não rodar a regressão não consegue mais fechar a
+  * volta comum em verde.
++ *
++ * UMA PASTA POR ÁRVORE (23/09/2026). Era `recibos/<passo>.json` para a máquina
++ * inteira: com 8+ lanes rodando o portão ao mesmo tempo, a lane B gravava o
++ * recibo verde dela por cima do da lane A, e o `regressao-em-dia` de A saía
++ * VERMELHO ("o recibo é de outra árvore") com a regressão de A rodada e verde —
++ * falso-vermelho produzido pela vizinha. O juízo continua conferindo `raiz` e o
++ * estado da árvore dentro do recibo; a pasta só impede que um apague o outro.
+  */
+-const RECIBOS = path.join(SAIDA, 'recibos')
++const RECIBOS = path.join(SAIDA, 'recibos', pastaDaArvore(RAIZ))
+ /** Os passos cuja ausência é regressão sem medida, e não recorte legítimo. */
+ const PASSOS_DE_REGRESSAO = ['jornadas-e2e', 'jornadas-da-bar', 'jornadas-entregues']
+ /**
+@@ -681,6 +698,31 @@ const JORNADAS_REGRESSAO_DOS_ALVOS = [
+   'e2e/task-ctrl-reto.spec.ts',
+   'e2e/task-jornada-barra-honesta.spec.ts',
+ ]
++/**
++ * REGRESSÃO do EDITOR — seleção, painel de propriedades e nome de sala.
++ *
++ * O que estava errado (auditoria de 23/09/2026, `--listar`): 60 dos 151 specs
++ * de `client/e2e` não estavam em passo nenhum, e três deles, verdes na base,
++ * dirigem exatamente os arquivos que as peças do editor editam juntas
++ * (selectionModel.ts, PropertiesPanel.tsx, mapStore.ts). Uma peça podia quebrar
++ * apagar-a-seleção, o título do painel ou renomear sala e a volta comum saía
++ * verde — nenhum comando olhava.
++ *
++ *  - task4-select-delete.spec.ts — selecionar por clique/arrasto e apagar (7 testes).
++ *  - task-jornada-painel-com-nome-certo.spec.ts — o painel diz o que está selecionado (6).
++ *  - task-room-name-edit.spec.ts — renomear sala pelo painel e no mapa (3).
++ *
++ * Entram no passo `jornadas-e2e` e no SELO, pela mesma porta dos alvos (são
++ * rastreados pelo git: o hash sai do commit base); fora da auditoria arquivo a
++ * arquivo da FASE 0, pelo mesmo motivo escrito acima. Os que continuam sem
++ * passo saem nomeados em `--listar` (`specs_sem_passo`), para a omissão ter
++ * número e nome em vez de silêncio.
++ */
++const JORNADAS_REGRESSAO_DO_EDITOR = [
++  'e2e/task4-select-delete.spec.ts',
++  'e2e/task-jornada-painel-com-nome-certo.spec.ts',
++  'e2e/task-room-name-edit.spec.ts',
++]
+ /** Tudo que a FASE 0 audita arquivo a arquivo — a de fluidez inclusive. */
+ const TODAS_JORNADAS_E2E = JORNADAS_E2E.concat([JORNADA_FLUIDEZ, JORNADA_ESTILO, JORNADA_VISTA_MOVEL], JORNADAS_DA_BAR)
+ /**
+@@ -699,7 +741,7 @@ const TODAS_JORNADAS_E2E = JORNADAS_E2E.concat([JORNADA_FLUIDEZ, JORNADA_ESTILO,
+  * base do run. Afrouxar o spec que prova que o menu ainda abre é tão barato
+  * quanto afrouxar uma jornada da bar.
+  */
+-const JORNADAS_SELADAS = TODAS_JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS)
++const JORNADAS_SELADAS = TODAS_JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS, JORNADAS_REGRESSAO_DO_EDITOR)
+ const JORNADAS_UNIDADE = [
+   'src/lib/mapFile.persistencia.test.ts',
+   'src/lib/mapFileIO.persistencia.test.ts',
+@@ -2567,6 +2609,8 @@ function registrarSaidaDasVagas() {
+   if (vagasComSaidaRegistrada) return
+   vagasComSaidaRegistrada = true
+   process.on('exit', devolverTodasAsVagas)
++  // A ficha da fila também: processo que sai esperando não pode deixar a fila parada.
++  process.on('exit', sairDaFila)
+ }
+ 
+ /**
+@@ -2582,10 +2626,111 @@ function sinaisDasVagas(ligar) {
+   }
+ }
+ 
++// ---------------------------------------------------------------------------
++// FILA DE CHEGADA E TETO DE ESPERA DAS VAGAS (23/09/2026).
++//
++// O que estava errado: a espera era um `for (;;)` de polling. Quem pegava a
++// vaga era quem acordava primeiro depois dela ser devolvida — não quem chegou
++// primeiro —, então sob 8+ lanes um passo podia perder a corrida para
++// retardatários indefinidamente; e não havia teto nenhum: o portão ficava
++// parado horas sem medir nada e sem dizer que desistiu.
++//
++// Agora cada espera deixa uma FICHA em `vagas/fila/`, com o instante de
++// chegada no nome (ordenar os nomes é ordenar a chegada). Só tenta vaga quem
++// está entre os primeiros `livres` da fila; o PRIMEIRO da fila tenta sempre,
++// porque só tentando se retoma uma vaga órfã (senão uma órfã travaria a fila).
++// Ficha de pid morto ou mais velha que `VAGA_ORFA_MS` sai da fila por
++// `julgarVaga`, o mesmo juízo das vagas. Passou de `PORTAO_TETO_VAGA_MIN`
++// (padrão 90) esperando: o passo sai VERMELHO DE AMBIENTE, sem rodar nada e
++// sem culpar a peça (ver `vereditoDeVagaEsgotada`).
++// ---------------------------------------------------------------------------
++const FILA_DE_VAGAS = path.join(VAGAS, 'fila')
++const TETO_DE_ESPERA_DE_VAGA_PADRAO_MIN = 90
++/** A ficha deste processo na fila, para o `exit` a tirar mesmo sem `finally`. */
++let fichaNaFila = null
++
++function tetoDeEsperaDeVagaMs(env) {
++  const n = Number(env.PORTAO_TETO_VAGA_MIN)
++  return (Number.isFinite(n) && n > 0 ? n : TETO_DE_ESPERA_DE_VAGA_PADRAO_MIN) * 60 * 1000
++}
++
++/** Nome de ficha: chegada com 15 dígitos (ordem de texto = ordem de chegada), pid e passo. */
++function nomeDeFicha(chegadaMs, pid, passoId) {
++  return String(chegadaMs).padStart(15, '0') + '-' + pid + '-' + String(passoId).replace(/[^\w.-]+/g, '_') + '.json'
++}
++
+ /**
+- * Bloqueia até existir vaga (ou devolve `null` com `PORTAO_VAGAS=0`). A espera
+- * dorme em `Atomics.wait` — CPU zero — e reclama a cada 30 s dizendo quem
+- * ocupa. O tempo esperado volta em `esperouMs`, fora do tempo do passo.
++ * O juízo da fila, separado do disco para ter autoteste: a posição é o índice
++ * da minha ficha entre as vivas em ordem de chegada; tenta vaga quem é o
++ * primeiro ou está entre os `livres` primeiros. Ficha minha que sumiu
++ * (`posicao` -1) não tenta: quem chama recoloca a ficha com a chegada antiga.
++ */
++function vezNaFila(fichasVivas, minha, livres) {
++  const posicao = fichasVivas.slice().sort().indexOf(minha)
++  return { posicao, tenta: posicao === 0 || (posicao > 0 && posicao < livres) }
++}
++
++function entrarNaFila(passo, chegadaMs) {
++  const caminho = path.join(FILA_DE_VAGAS, nomeDeFicha(chegadaMs, process.pid, passo.id))
++  try {
++    fs.mkdirSync(FILA_DE_VAGAS, { recursive: true })
++    const dono = { pid: process.pid, desde: new Date(chegadaMs).toISOString(), raiz: RAIZ, passo: passo.id }
++    if (!tentarCriarVaga(caminho, dono)) return caminho // já existe: é a minha (mesmo pid, mesma chegada)
++    fichaNaFila = caminho
++    return caminho
++  } catch (e) {
++    // Sem fila no disco o portão volta ao comportamento antigo (tenta sempre):
++    // perder a ordem é melhor que perder a vaga.
++    return null
++  }
++}
++
++function sairDaFila() {
++  if (!fichaNaFila) return
++  try {
++    fs.unlinkSync(fichaNaFila)
++  } catch (e) {}
++  fichaNaFila = null
++}
++
++/** As fichas vivas, pelo nome; as órfãs (pid morto, 3 h) são tiradas da fila aqui. */
++function fichasVivas() {
++  let nomes = []
++  try {
++    nomes = fs.readdirSync(FILA_DE_VAGAS).filter((n) => /^\d{15}-\d+-[\w.-]+\.json$/.test(n))
++  } catch (e) {
++    return []
++  }
++  const vivas = []
++  for (const nome of nomes) {
++    const caminho = path.join(FILA_DE_VAGAS, nome)
++    const lida = lerVaga(caminho)
++    if (!lida) continue
++    if (julgarVaga(lida.dono, Date.now(), lida.idade, pidVivo).orfa) {
++      try {
++        fs.unlinkSync(caminho)
++      } catch (e) {}
++      continue
++    }
++    vivas.push(nome)
++  }
++  return vivas
++}
++
++function vagasOcupadas(n) {
++  let ocupadas = 0
++  for (let k = 1; k <= n; k++) {
++    if (fs.existsSync(path.join(VAGAS, 'vaga-' + k + '.lock'))) ocupadas++
++  }
++  return ocupadas
++}
++
++/**
++ * Espera a vez na fila e pega vaga (ou devolve `null` com `PORTAO_VAGAS=0`).
++ * A espera dorme em `Atomics.wait` — CPU zero — e reclama a cada 30 s dizendo
++ * quem ocupa e em que lugar da fila este passo está. O tempo esperado volta em
++ * `esperouMs`, fora do tempo do passo. Passou do teto de espera: devolve
++ * `{ semVaga: true, ... }` e quem chama não roda o passo.
+  */
+ function pegarVaga(passo) {
+   const n = quantasVagas(process.env)
+@@ -2593,38 +2738,90 @@ function pegarVaga(passo) {
+   fs.mkdirSync(VAGAS, { recursive: true })
+   registrarSaidaDasVagas()
+   const t0 = Date.now()
++  const tetoMs = tetoDeEsperaDeVagaMs(process.env)
++  let ficha = entrarNaFila(passo, t0)
+   let ultimoAviso = t0
++  let lugar = { posicao: 0, tenta: true }
++  let naFila = 0
+   const sono = new Int32Array(new SharedArrayBuffer(4))
+   for (;;) {
+-    for (let k = 1; k <= n; k++) {
+-      const caminho = path.join(VAGAS, 'vaga-' + k + '.lock')
+-      for (let tentativa = 0; tentativa < 2; tentativa++) {
+-        const dono = { pid: process.pid, desde: new Date().toISOString(), raiz: RAIZ, passo: passo.id }
+-        if (tentarCriarVaga(caminho, dono)) {
+-          const vaga = { caminho, k, n, dono, rotulo: rotuloDaVaga(passo), bruto: JSON.stringify(dono), esperouMs: Date.now() - t0 }
+-          VAGAS_EM_MAOS.add(vaga)
+-          sinaisDasVagas(true)
+-          escreverNaTela(
+-            'vaga de ' + vaga.rotulo + ' ' + k + ' de ' + n + ' pega em ' + dono.desde + ' — ' + passo.id +
+-              ' (esperou vaga ' + (vaga.esperouMs / 1000).toFixed(1) + ' s)\n',
+-          )
+-          return vaga
++    if (ficha) {
++      const vivas = fichasVivas()
++      naFila = vivas.length
++      lugar = vezNaFila(vivas, path.basename(ficha), n - vagasOcupadas(n))
++      if (lugar.posicao === -1) {
++        // A ficha sumiu (pasta limpa por alguém): volta com a chegada ANTIGA,
++        // sem perder o lugar.
++        ficha = entrarNaFila(passo, t0)
++        lugar = { posicao: 0, tenta: !ficha }
++      }
++    }
++    if (lugar.tenta) {
++      for (let k = 1; k <= n; k++) {
++        const caminho = path.join(VAGAS, 'vaga-' + k + '.lock')
++        for (let tentativa = 0; tentativa < 2; tentativa++) {
++          const dono = { pid: process.pid, desde: new Date().toISOString(), raiz: RAIZ, passo: passo.id }
++          if (tentarCriarVaga(caminho, dono)) {
++            sairDaFila()
++            const vaga = { caminho, k, n, dono, rotulo: rotuloDaVaga(passo), bruto: JSON.stringify(dono), esperouMs: Date.now() - t0 }
++            VAGAS_EM_MAOS.add(vaga)
++            sinaisDasVagas(true)
++            escreverNaTela(
++              'vaga de ' + vaga.rotulo + ' ' + k + ' de ' + n + ' pega em ' + dono.desde + ' — ' + passo.id +
++                ' (esperou vaga ' + (vaga.esperouMs / 1000).toFixed(1) + ' s)\n',
++            )
++            return vaga
++          }
++          if (tentativa === 0 && !retomarSeOrfa(caminho)) break
+         }
+-        if (tentativa === 0 && !retomarSeOrfa(caminho)) break
+       }
+     }
++    const esperouMs = Date.now() - t0
++    if (esperouMs >= tetoMs) {
++      sairDaFila()
++      const quem = ocupantes()
++      escreverNaTela('desisti da vaga de ' + rotuloDaVaga(passo) + ' depois de ' + Math.round(esperouMs / 1000) + ' s — ' + passo.id + '\n')
++      return { semVaga: true, esperouMs, tetoMs, n, quem, posicao: lugar.posicao, naFila }
++    }
+     if (Date.now() - ultimoAviso >= VAGA_AVISO_MS) {
+       ultimoAviso = Date.now()
+       const quem = ocupantes()
+       escreverNaTela(
+         'aguardando vaga de ' + rotuloDaVaga(passo) + ': ' + quem.length + ' de ' + n + ' (quem: ' + (quem.join('; ') || '?') + ') — ' +
+-          passo.id + ', há ' + Math.round((ultimoAviso - t0) / 1000) + ' s\n',
++          passo.id + ', há ' + Math.round((ultimoAviso - t0) / 1000) + ' s' +
++          (ficha ? ', lugar ' + (lugar.posicao + 1) + ' de ' + naFila + ' na fila' : ', sem fila') + '\n',
+       )
+     }
+     Atomics.wait(sono, 0, 0, VAGA_POLLING_MS)
+   }
+ }
+ 
++/**
++ * O passo VERMELHO DE AMBIENTE de espera esgotada: nada rodou, a vaga nunca
++ * veio, e isso é da máquina, não da peça. Separado de `rodarPasso` para o
++ * `--autoteste` julgar o veredito sem esperar 90 min.
++ */
++function vereditoDeVagaEsgotada(passo, espera) {
++  return {
++    id: passo.id,
++    titulo: passo.titulo,
++    codigo: 1,
++    ms: 0,
++    ok: false,
++    falsoVerde: false,
++    ruina: [],
++    ambiente: true,
++    esperaVagaMs: espera.esperouMs,
++    saida:
++      'VERMELHO DE AMBIENTE — nada rodou, e a causa NÃO é a peça.\n' +
++      'esperei vaga de ' + rotuloDaVaga(passo) + ' por ' + Math.round(espera.esperouMs / 60000) + ' min (teto ' +
++      Math.round(espera.tetoMs / 60000) + ' min em PORTAO_TETO_VAGA_MIN) e as ' + espera.n + ' vagas da máquina seguiram ocupadas' +
++      (espera.naFila > 0 ? '; este passo era o ' + (espera.posicao + 1) + 'º de ' + espera.naFila + ' na fila' : '') + '.\n' +
++      (espera.quem && espera.quem.length > 0 ? 'quem ocupava: ' + espera.quem.join('; ') + '\n' : '') +
++      'rode de novo quando a máquina esvaziar; nenhum processo foi morto e nenhuma vaga foi tomada de ninguém.\n',
++  }
++}
++
+ /** Forma de guarda (`ok`/`detalhe`) do `julgarVaga`: APROVA = a vaga fica com o dono. */
+ function vagaPresa(juizo) {
+   return juizo.orfa ? reprova('g32-vagas', 'órfã: ' + juizo.motivo) : ok('g32-vagas', 'presa: ' + juizo.motivo)
+@@ -2974,8 +3171,8 @@ const PLANO = [
+   jornada('jornada-vista-movel', 'Invariante 4: a vista continua móvel por botão do meio e por Espaço+arrastar', [JORNADA_VISTA_MOVEL]),
+   jornada(
+     'jornadas-e2e',
+-    'jornadas já entregues, com ponteiro real, mais a regressão dos menus e dos TRÊS ALVOS que esta rodada reestrutura',
+-    JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS),
++    'jornadas já entregues, com ponteiro real, mais a regressão dos menus, dos TRÊS ALVOS e do editor (seleção, painel, nome de sala)',
++    JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS, JORNADAS_REGRESSAO_DO_EDITOR),
+   ),
+   // REGRESSÃO. Roda em toda volta e tem de sair verde em toda volta. A lista é
+   // DERIVADA do grupo, não digitada: antes era a bar inteira, e por isso este
+@@ -3885,6 +4082,8 @@ async function rodarPasso(passo) {
+     return { id: passo.id, titulo: passo.titulo, codigo: barreira.codigo, ms: 0, ok: v.ok, falsoVerde: v.falsoVerde, ruina: v.ruina, saida: barreira.saida }
+   }
+   const vaga = precisaDeVaga(passo) ? pegarVaga(passo) : null
++  // A espera estourou o teto: nada rodou, e não há vaga para devolver.
++  if (vaga && vaga.semVaga) return vereditoDeVagaEsgotada(passo, vaga)
+   try {
+     let r = await rodarPassoNaVaga(passo)
+     if (precisaDeReprise(passo, r)) {
+@@ -5248,6 +5447,60 @@ async function rodarAutoteste() {
+     ['g32 aprova vaga ilegível recente (dono no meio da escrita)', vagaPresa(julgarVaga(null, Date.now(), 100, () => true)), true],
+     ['g32 aprova PORTAO_VAGAS=0 como desligado (não vira 3)', quantasVagas({ PORTAO_VAGAS: '0' }) === 0 ? ok('g32-vagas', '0') : reprova('g32-vagas', 'veio ' + quantasVagas({ PORTAO_VAGAS: '0' })), true],
+     ['g32 aprova padrão 3 sem PORTAO_VAGAS', quantasVagas({}) === 3 ? ok('g32-vagas', '3') : reprova('g32-vagas', 'veio ' + quantasVagas({})), true],
++    // g32 — fila de chegada: quem chegou antes tenta antes; o primeiro tenta sempre (retoma órfã).
++    (() => {
++      const fila = [nomeDeFicha(3000, 30, 'c'), nomeDeFicha(1000, 10, 'a'), nomeDeFicha(2000, 20, 'b')]
++      const v = vezNaFila(fila, nomeDeFicha(1000, 10, 'a'), 0)
++      return ['g32 aprova o primeiro da fila tentar mesmo sem vaga livre (senão órfã trava a fila)', v.tenta && v.posicao === 0 ? ok('g32-vagas', 'tenta') : reprova('g32-vagas', JSON.stringify(v)), true]
++    })(),
++    (() => {
++      const fila = [nomeDeFicha(3000, 30, 'c'), nomeDeFicha(1000, 10, 'a'), nomeDeFicha(2000, 20, 'b')]
++      const v = vezNaFila(fila, nomeDeFicha(3000, 30, 'c'), 1)
++      return ['g32 reprova o terceiro da fila tentar com 1 vaga livre (passaria na frente de quem chegou antes)', v.tenta ? ok('g32-vagas', 'tentou fora da vez: ' + JSON.stringify(v)) : reprova('g32-vagas', 'esperou a vez'), false]
++    })(),
++    (() => {
++      const fila = [nomeDeFicha(3000, 30, 'c'), nomeDeFicha(1000, 10, 'a'), nomeDeFicha(2000, 20, 'b')]
++      const v = vezNaFila(fila, nomeDeFicha(2000, 20, 'b'), 2)
++      return ['g32 aprova o segundo da fila tentar com 2 vagas livres', v.tenta && v.posicao === 1 ? ok('g32-vagas', 'tenta') : reprova('g32-vagas', JSON.stringify(v)), true]
++    })(),
++    (() => {
++      const v = vezNaFila([nomeDeFicha(1000, 10, 'a')], nomeDeFicha(2000, 20, 'b'), 3)
++      return ['g32 reprova ficha sumida tentar vaga (tem de voltar para a fila primeiro)', v.tenta ? ok('g32-vagas', 'tentou sem ficha') : reprova('g32-vagas', 'posicao ' + v.posicao), false]
++    })(),
++    [
++      'g32 aprova teto de espera de 90 min por padrão e PORTAO_TETO_VAGA_MIN valendo',
++      tetoDeEsperaDeVagaMs({}) === 90 * 60000 && tetoDeEsperaDeVagaMs({ PORTAO_TETO_VAGA_MIN: '5' }) === 5 * 60000
++        ? ok('g32-vagas', '90 min / 5 min')
++        : reprova('g32-vagas', 'veio ' + tetoDeEsperaDeVagaMs({}) + ' / ' + tetoDeEsperaDeVagaMs({ PORTAO_TETO_VAGA_MIN: '5' })),
++      true,
++    ],
++    (() => {
++      const r = vereditoDeVagaEsgotada(jornada('prova-vaga', 'x', ['e2e/a.spec.ts']), { esperouMs: 91 * 60000, tetoMs: 90 * 60000, n: 3, quem: ['C:/x/jornadas-e2e pid 1'], posicao: 1, naFila: 4 })
++      const certo = !r.ok && r.codigo === 1 && r.ambiente && /VERMELHO DE AMBIENTE/.test(r.saida) && /2º de 4 na fila/.test(r.saida)
++      return ['g32 aprova espera esgotada como VERMELHO DE AMBIENTE, sem rodar e com o lugar na fila', certo ? ok('g32-vagas', 'vermelho de ambiente') : reprova('g32-vagas', r.saida), true]
++    })(),
++    // g36 — recibo de regressão numa pasta POR ÁRVORE: a vizinha não apaga o meu.
++    [
++      'g36 reprova duas árvores na mesma pasta de recibos',
++      pastaDaArvore('C:\\dev\\labirinto-lane-editor') === pastaDaArvore('C:\\dev\\labirinto-lane-mesa')
++        ? ok('g36-recibo-por-arvore', 'mesma pasta')
++        : reprova('g36-recibo-por-arvore', 'pastas diferentes'),
++      false,
++    ],
++    [
++      'g36 aprova a mesma árvore com letra de unidade diferente na mesma pasta',
++      pastaDaArvore('C:\\dev\\labirinto-lane-editor') === pastaDaArvore('c:\\dev\\labirinto-lane-editor')
++        ? ok('g36-recibo-por-arvore', 'mesma pasta')
++        : reprova('g36-recibo-por-arvore', 'caixa da letra mudou a pasta'),
++      true,
++    ],
++    [
++      'g36 aprova a pasta de recibos desta árvore dentro de recibos/',
++      path.dirname(RECIBOS) === path.join(SAIDA, 'recibos') && path.basename(RECIBOS) === pastaDaArvore(RAIZ)
++        ? ok('g36-recibo-por-arvore', RECIBOS)
++        : reprova('g36-recibo-por-arvore', 'RECIBOS = ' + RECIBOS),
++      true,
++    ],
+     // A linha de espera não é ruína: ela nem entra na saída julgada, e se
+     // entrasse o detector ainda a leria como texto neutro.
+     [
+@@ -5476,6 +5729,19 @@ function imprimir(titulo, linhas) {
+   }
+ }
+ 
++/** Os `e2e/*.spec.ts` no disco que nenhum passo do plano carrega em `specs`. */
++function specsSemPasso(plano) {
++  let todos = []
++  try {
++    todos = fs.readdirSync(path.join(CLIENTE, 'e2e')).filter((n) => /\.spec\.ts$/.test(n)).map((n) => 'e2e/' + n)
++  } catch (e) {
++    return []
++  }
++  const rodados = new Set()
++  for (const p of plano) for (const s of p.specs || []) rodados.add(s)
++  return todos.filter((s) => !rodados.has(s)).sort()
++}
++
+ async function principal() {
+   const argv = process.argv.slice(2)
+   const so = (argv.find((a) => a.startsWith('--so=')) || '').slice(5)
+@@ -5495,6 +5761,9 @@ async function principal() {
+           unidade_auditada: (arquivosDeUnidade() || []).length,
+           piso_de_unidade: { arquivos: pisoDeArquivosDeUnidade(), testes: PISO_DE_TESTES_DE_UNIDADE },
+           fora_da_volta: PLANO.filter((p) => p.fora).map((p) => ({ id: p.id, motivo: p.fora })),
++          // Os specs de client/e2e que passo NENHUM roda — nomeados, para a
++          // regressão sem medida ter número e nome (auditoria de 23/09/2026).
++          specs_sem_passo: specsSemPasso(PLANO),
+           // A LISTA DE COMANDOS DA VOLTA COMUM, pronta para copiar.
+           //
+           // MEDIDO em 21/09/2026: a rodada declarou 14 comandos digitados à mão

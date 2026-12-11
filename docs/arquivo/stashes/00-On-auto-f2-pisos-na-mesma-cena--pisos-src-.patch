@@ -1,0 +1,335 @@
+diff --git a/client/src/App.tsx b/client/src/App.tsx
+index 730c05bc5..fe0a8623b 100644
+--- a/client/src/App.tsx
++++ b/client/src/App.tsx
+@@ -458,8 +458,8 @@ function App() {
+           useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y, piso),
+         // "Ir lá" do aviso de chegada: o editor vai à cena, com a ficha no centro
+         // (mesmo caminho do "Ir lá" do painel Grupo, que também serve à cena já aberta).
+-        onGoToScene: (sceneId, x, y) => {
+-          useAdventureStore.getState().goToPoint(sceneId, { x, y })
++        onGoToScene: (sceneId, x, y, piso) => {
++          useAdventureStore.getState().goToPoint(sceneId, { x, y }, { piso })
+         },
+         onPlayersChange: setRoomPlayers,
+         onPinAudiencesChange: setPinAudiences,
+@@ -547,7 +547,7 @@ function App() {
+               onGoTo: (member) => {
+                 // "Ir lá" em OUTRO jogador é o mestre escolhendo a vista: desliga o seguir.
+                 if (member.playerId !== followingId) useFollowStore.getState().stop()
+-                if (member.token !== null) useAdventureStore.getState().goToPoint(member.sceneId, { x: member.token.x, y: member.token.y })
++                if (member.token !== null) useAdventureStore.getState().goToPoint(member.sceneId, { x: member.token.x, y: member.token.y }, { piso: member.token.piso })
+               },
+               onSend: (playerId, sceneId, pinId) => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId) ?? false,
+               followingId,
+diff --git a/client/src/lib/follow.ts b/client/src/lib/follow.ts
+index 3e3d6fc9d..eca785cda 100644
+--- a/client/src/lib/follow.ts
++++ b/client/src/lib/follow.ts
+@@ -1,4 +1,6 @@
+ import type { HostScene, HostWorld, PlayerInfo } from '../net/hostSession'
++import type { Token } from '../types/map'
++import { pisoDe } from './pisos'
+ 
+ /**
+  * SEGUIR JOGADOR (G7): a câmera do editor acompanha a ficha de UM jogador.
+@@ -6,11 +8,13 @@ import type { HostScene, HostWorld, PlayerInfo } from '../net/hostSession'
+  * serve (`HostWorld`), igual a `party.ts`; o App só aplica a decisão.
+  */
+ 
+-/** Onde a ficha seguida está agora: a cena (`null` = mapa solto) e o ponto do mundo. */
++/** Onde a ficha seguida está agora: a cena (`null` = mapa solto), o ponto do mundo e o piso. */
+ export interface FollowTarget {
+   sceneId: string | null
+   x: number
+   y: number
++  /** PISOS NA MESMA CENA: a escada troca o piso sem mexer em x/y, e o editor precisa ir junto. */
++  piso: number
+ }
+ 
+ /**
+@@ -25,7 +29,7 @@ function allScenes(world: HostWorld): HostScene[] {
+   return [world.open, ...world.background]
+ }
+ 
+-function tokenIn(scene: HostScene, tokenIds: string[]): { x: number; y: number } | null {
++function tokenIn(scene: HostScene, tokenIds: string[]): Token | null {
+   for (const id of tokenIds) {
+     const token = scene.map.tokens.find((t) => t.id === id)
+     if (token !== undefined) return token
+@@ -48,18 +52,18 @@ export function followDecision(playerId: string, players: PlayerInfo[], world: H
+   const ordered = own === undefined ? scenes : [own, ...scenes.filter((s) => s !== own)]
+   for (const scene of ordered) {
+     const token = tokenIn(scene, player.tokenIds)
+-    if (token !== null) return { kind: 'target', target: { sceneId: scene.sceneId, x: token.x, y: token.y } }
++    if (token !== null) return { kind: 'target', target: { sceneId: scene.sceneId, x: token.x, y: token.y, piso: pisoDe(token) } }
+   }
+   return { kind: 'wait' }
+ }
+ 
+ /**
+- * Centrar de novo? Só quando a ficha MUDOU de lugar ou de cena desde o último
++ * Centrar de novo? Só quando a ficha MUDOU de lugar, de piso ou de cena desde o último
+  * centro que o seguir fez (`null` = acabou de ligar: centra já). Re-render sem
+  * movimento não pode puxar a câmera — senão o seguir brigaria com qualquer
+  * coisa que redesenha o App.
+  */
+ export function shouldRecenter(previous: FollowTarget | null, next: FollowTarget): boolean {
+   if (previous === null) return true
+-  return previous.sceneId !== next.sceneId || previous.x !== next.x || previous.y !== next.y
++  return previous.sceneId !== next.sceneId || previous.x !== next.x || previous.y !== next.y || previous.piso !== next.piso
+ }
+diff --git a/client/src/lib/party.ts b/client/src/lib/party.ts
+index 365751762..1fc974586 100644
+--- a/client/src/lib/party.ts
++++ b/client/src/lib/party.ts
+@@ -1,6 +1,7 @@
+ import type { HostScene, HostWorld, PlayerInfo } from '../net/hostSession'
+ import type { Token } from '../types/map'
+ import { pinSummary } from './pins'
++import { pisoDe } from './pisos'
+ import { tokenFillColor } from './tokenColor'
+ 
+ /**
+@@ -17,6 +18,8 @@ export interface PartyToken {
+   color: string
+   x: number
+   y: number
++  /** O piso da ficha: o "Ir lá" mostra este piso no editor, senão a ficha fica invisível. */
++  piso: number
+ }
+ 
+ export interface PartyMember {
+@@ -82,7 +85,7 @@ export function partyMembers(players: PlayerInfo[], world: HostWorld): PartyMemb
+       connected: player.connected,
+       sceneId: player.sceneId ?? null,
+       sceneName: player.sceneName ?? null,
+-      token: token === null ? null : { id: token.id, color: cssColor(tokenFillColor(token)), x: token.x, y: token.y },
++      token: token === null ? null : { id: token.id, color: cssColor(tokenFillColor(token)), x: token.x, y: token.y, piso: pisoDe(token) },
+       travelPending: player.travelPending === true,
+     }
+   })
+diff --git a/client/src/lib/pisos.ts b/client/src/lib/pisos.ts
+index 5f54a06f7..3ef209542 100644
+--- a/client/src/lib/pisos.ts
++++ b/client/src/lib/pisos.ts
+@@ -258,6 +258,32 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
+   return mudou ? next : map
+ }
+ 
++/** A lista do mapa onde mora cada tipo de item da seleção. `?? []`: mapa montado fora do `deserializeMap` pode vir sem ela. */
++function listaDoTipo(map: MapData, kind: SelectionKind): readonly { id: string }[] {
++  switch (kind) {
++    case 'token': return map.tokens ?? []
++    case 'wall': return map.walls ?? []
++    case 'light': return map.lights ?? []
++    case 'region': return map.regions ?? []
++    case 'stair': return map.stairs ?? []
++    case 'prop': return map.props ?? []
++    case 'drawing': return map.drawings ?? []
++    case 'floor': return map.floor ?? []
++  }
++}
++
++/**
++ * A seleção sem o que não está no piso `piso`: item de outro piso fica
++ * invisível no editor, e o Delete não pode apagar o que o mestre não vê.
++ * Nada saiu: `itens` ELE MESMO (a store não re-renderiza à toa).
++ */
++export function selecaoNoPiso<T extends ItemParaPiso>(map: MapData, itens: readonly T[], piso: number): readonly T[] {
++  if (itens.length === 0) return itens
++  const doPiso = mapaDoPiso(map, piso)
++  const ficam = itens.filter((item) => listaDoTipo(doPiso, item.kind).some((entidade) => entidade.id === item.id))
++  return ficam.length === itens.length ? itens : ficam
++}
++
+ /** Distância do ponto ao segmento (a linha central do lance). */
+ function distanciaAoSegmento(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+   const dx = x2 - x1
+diff --git a/client/src/net/hostBridge.ts b/client/src/net/hostBridge.ts
+index 3e015ffaa..7eb0b95b6 100644
+--- a/client/src/net/hostBridge.ts
++++ b/client/src/net/hostBridge.ts
+@@ -83,8 +83,8 @@ export interface HostBridgeDeps {
+    * mestre: ninguém saberia atender.
+    */
+   applyTransfer?: (transfer: AppliedTransfer) => boolean
+-  /** "Ir lá" do aviso de chegada: abrir `sceneId` no editor com (`x`, `y`) no centro. */
+-  onGoToScene?: (sceneId: string, x: number, y: number) => void
++  /** "Ir lá" do aviso de chegada: abrir `sceneId` no editor, no `piso` da chegada, com (`x`, `y`) no centro. */
++  onGoToScene?: (sceneId: string, x: number, y: number, piso: number) => void
+   visionRadius?: number
+   onPlayersChange?: (players: PlayerInfo[]) => void
+   /** "Quem vê" de cada pino com lista (`pinId` -> jogadores); pino de "Todos" não aparece. Sala fechada = `{}`. */
+@@ -539,7 +539,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
+       'info',
+       `${transfer.playerName} entrou em ${transfer.toSceneName}`,
+       null,
+-      goTo === undefined ? {} : { actions: [{ label: 'Ir lá', run: () => goTo(transfer.toSceneId, transfer.x, transfer.y) }] },
++      goTo === undefined ? {} : { actions: [{ label: 'Ir lá', run: () => goTo(transfer.toSceneId, transfer.x, transfer.y, transfer.piso ?? 0) }] },
+     )
+     arrivalToasts.set(transfer.playerId, toastId)
+   }
+diff --git a/client/src/stores/adventureStore.ts b/client/src/stores/adventureStore.ts
+index 2d1df29f6..ad386e7c7 100644
+--- a/client/src/stores/adventureStore.ts
++++ b/client/src/stores/adventureStore.ts
+@@ -3,7 +3,7 @@ import type { MapData, Pin, PinDestination, Token } from '../types/map'
+ import { singleSceneWorld, type HostScene, type HostWorld } from '../net/hostSession'
+ import type { Bounds, Camera, Point } from '../pixi/world'
+ import * as mapFactory from '../lib/mapFactory'
+-import { comPiso } from '../lib/pisos'
++import { comPiso, pisoDe } from '../lib/pisos'
+ import {
+   ADVENTURE_VERSION,
+   baseName,
+@@ -93,6 +93,8 @@ export interface CarriedToken {
+   /** Onde a ficha assentou na cena de destino. */
+   x: number
+   y: number
++  /** O piso onde ela chegou (o do pino par; sem pino, o térreo): o "Ir lá" abre nele. */
++  piso: number
+ }
+ 
+ export interface CameraRequest {
+@@ -170,8 +172,11 @@ interface AdventureState {
+    * cena já está aberta (ou é o mapa solto, `null`), só a câmera anda — a
+    * troca de cena recusaria "mesma cena" e o clique não faria nada. `fit` (só
+    * na cena aberta) é a caixa do objeto procurado: afasta se ela não couber.
++   * `piso` (PISOS NA MESMA CENA) é o piso de quem se procura: o editor passa a
++   * mostrá-lo, senão a câmera chega num ponto vazio de outro piso (abrir outra
++   * cena volta ao térreo). Ausente = o piso em edição não muda.
+    */
+-  goToPoint: (sceneId: string | null, point: Point, fit?: Bounds) => boolean
++  goToPoint: (sceneId: string | null, point: Point, onde?: { fit?: Bounds; piso?: number }) => boolean
+   /** Muda uma cena de FUNDO sem passar pelo desfazer da cena aberta. */
+   updateBackgroundScene: (sceneId: string, updater: (map: MapData) => MapData) => void
+   /**
+@@ -558,14 +563,22 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
+     return true
+   },
+ 
+-  goToPoint: (sceneId, point, fit) => {
++  goToPoint: (sceneId, point, onde = {}) => {
++    const { fit, piso } = onde
++    // Depois de abrir a cena: o `loadMap` da troca de cena põe o editor no térreo.
++    const irAoPiso = (): void => {
++      if (piso !== undefined) useMapStore.getState().setPisoAtivo(piso)
++    }
+     if (sceneId === null || sceneId === get().activeSceneId) {
++      irAoPiso()
+       // `camera: null` com `focus`: o canvas centra no ponto com o zoom de agora
+       // (menor só se `fit` não couber).
+       set({ cameraRequest: fit === undefined ? { camera: null, focus: point } : { camera: null, focus: point, fit } })
+       return true
+     }
+-    return get().switchScene(sceneId, point)
++    if (!get().switchScene(sceneId, point)) return false
++    irAoPiso()
++    return true
+   },
+ 
+   updateBackgroundScene: (sceneId, updater) => {
+@@ -762,7 +775,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
+     const item: SelectionItem = { kind: 'token', id: tokenId }
+     const { selection, setSelection } = useMapStore.getState()
+     if (selectionHas(selection, item)) setSelection(removeSelectionItem(selection, item))
+-    return { tokenName: token.name, sceneId: toSceneId, sceneName: entry.name, x: spot.x, y: spot.y }
++    return { tokenName: token.name, sceneId: toSceneId, sceneName: entry.name, x: spot.x, y: spot.y, piso: pin === null ? 0 : pisoDe(pin) }
+   },
+ 
+   hasPendingScenes: () => {
+diff --git a/client/src/stores/levarFicha.ts b/client/src/stores/levarFicha.ts
+index a42aec688..9e3c4f4ec 100644
+--- a/client/src/stores/levarFicha.ts
++++ b/client/src/stores/levarFicha.ts
+@@ -22,7 +22,7 @@ export function levarFichaPara(tokenId: string, toSceneId: string, pinId: string
+   const carried = useAdventureStore.getState().carryToken(tokenId, toSceneId, pinId)
+   if (carried === null) return false
+   useToastStore.getState().push('info', carriedTokenText(carried), undefined, {
+-    actions: [{ label: 'Ir lá', run: () => void useAdventureStore.getState().goToPoint(carried.sceneId, { x: carried.x, y: carried.y }) }],
++    actions: [{ label: 'Ir lá', run: () => void useAdventureStore.getState().goToPoint(carried.sceneId, { x: carried.x, y: carried.y }, { piso: carried.piso }) }],
+   })
+   return true
+ }
+diff --git a/client/src/stores/mapObjectNavigation.ts b/client/src/stores/mapObjectNavigation.ts
+index f424b26f7..1012f6d2d 100644
+--- a/client/src/stores/mapObjectNavigation.ts
++++ b/client/src/stores/mapObjectNavigation.ts
+@@ -69,5 +69,5 @@ export function goToMapObject(entry: MapObjectEntry): void {
+     else store.setSelection(selectionOfItem(target))
+   }
+ 
+-  useAdventureStore.getState().goToPoint(null, fresh.focus, fresh.bounds)
++  useAdventureStore.getState().goToPoint(null, fresh.focus, { fit: fresh.bounds })
+ }
+diff --git a/client/src/stores/mapStore.ts b/client/src/stores/mapStore.ts
+index 5417bb9b9..b00b3e0ca 100644
+--- a/client/src/stores/mapStore.ts
++++ b/client/src/stores/mapStore.ts
+@@ -15,7 +15,7 @@ import { FLOOR_LAYER, clampFloorPolygonSides, type FloorShapeKind } from '../lib
+ import { clampTamanhoDePincel, type Bloco, type TamanhoDePincel } from '../lib/floorBlocks'
+ import { paintRevealBrush as paintRevealBrushOnMap, type RevealBrushMode, type RevealBrushWidth } from '../lib/concealBrush'
+ import * as mapFactory from '../lib/mapFactory'
+-import { comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, mapaDoPiso, nascemNoPiso, pisoDe } from '../lib/pisos'
++import { comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, mapaDoPiso, nascemNoPiso, pisoDe, selecaoNoPiso } from '../lib/pisos'
+ import { apagarBlocosNoPiso } from '../lib/pisoEmEdicao'
+ import { amarrarAoEstado as amarrarNoMapa, type AmarraDeEstado } from '../lib/estadoDoMundo'
+ // Onda 3, item 13 (Frente A) — clonagem pura por tipo de entidade, usada por
+@@ -1823,7 +1823,14 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((set, g
+       masterBaseOfMap.set(nextMap, masterBaseOfMap.get(prevMap) ?? prevMap)
+       // A letra seguinte do mestre continua o mesmo passo, agora sobre o mapa com a mudança do jogador.
+       if (typingEdit !== null && typingEdit.map === prevMap) typingEdit = { key: typingEdit.key, map: nextMap }
+-      set((state) => ({ map: nextMap, past: state.past.map(transform), future: state.future.map(transform) }))
++      // PISOS NA MESMA CENA: a ficha que o jogador levou a outro piso pela escada
++      // some do editor; selecionada, o Delete do mestre a apagaria sem ele vê-la.
++      set((state) => ({
++        map: nextMap,
++        past: state.past.map(transform),
++        future: state.future.map(transform),
++        selection: selecaoNoPiso(nextMap, state.selection, state.pisoAtivo),
++      }))
+     },
+     updateLinePoint: (drawingId, endpoint, x, y) => {
+       const before = get().map
+diff --git a/client/src/stores/useFollowPlayer.ts b/client/src/stores/useFollowPlayer.ts
+index 3cc573e39..247d4d454 100644
+--- a/client/src/stores/useFollowPlayer.ts
++++ b/client/src/stores/useFollowPlayer.ts
+@@ -8,8 +8,8 @@ import { useFollowStore } from './followStore'
+  * Liga o SEGUIR ao editor: a cada render do App (movimento do jogador, viagem,
+  * "Mandar para…", reunir — tudo muda o mundo e rende o App), recalcula onde a
+  * ficha seguida está e, se mudou, centra nela pelo `goToPoint` — que troca de
+- * cena quando a ficha foi para outra e só move a câmera quando é a mesma. O
+- * pedido é instantâneo (sem animação), para não brigar com o arrasto do
++ * cena quando a ficha foi para outra e só move a câmera quando é a mesma (e
++ * leva o editor ao piso dela). O pedido é instantâneo (sem animação), para não brigar com o arrasto do
+  * jogador. Olhar o MUNDO, e não cada mensagem da ponte, cobre qualquer caminho
+  * que mexa na ficha sem tocar em cada um deles.
+  */
+@@ -26,6 +26,7 @@ export function useFollowPlayer(players: PlayerInfo[], world: () => HostWorld):
+   const sceneId = target?.sceneId ?? null
+   const x = target?.x ?? null
+   const y = target?.y ?? null
++  const piso = target?.piso ?? null
+ 
+   useEffect(() => {
+     if (playerId === null) {
+@@ -36,12 +37,13 @@ export function useFollowPlayer(players: PlayerInfo[], world: () => HostWorld):
+       useFollowStore.getState().stop()
+       return
+     }
+-    if (x === null || y === null) return
+-    const next: FollowTarget = { sceneId, x, y }
++    if (x === null || y === null || piso === null) return
++    const next: FollowTarget = { sceneId, x, y, piso }
+     const previous = lastRef.current?.playerId === playerId ? lastRef.current.target : null
+     if (!shouldRecenter(previous, next)) return
+     lastRef.current = { playerId, target: next }
+     // O foco vai ao centro da área que os painéis não cobrem (G6, `freeAreaCenter`): a ficha seguida nunca some sob o painel.
+-    useAdventureStore.getState().goToPoint(sceneId, { x, y })
+-  }, [playerId, kind, sceneId, x, y])
++    // O editor vai ao piso da ficha: subir a escada só troca o piso, e ela sumiria da tela.
++    useAdventureStore.getState().goToPoint(sceneId, { x, y }, { piso })
++  }, [playerId, kind, sceneId, x, y, piso])
+ }

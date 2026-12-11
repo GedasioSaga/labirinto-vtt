@@ -1,0 +1,1582 @@
+diff --git a/client/e2e/task-jornada-portao-viajar-junto.spec.ts b/client/e2e/task-jornada-portao-viajar-junto.spec.ts
+new file mode 100644
+index 000000000..66ba13a16
+--- /dev/null
++++ b/client/e2e/task-jornada-portao-viajar-junto.spec.ts
+@@ -0,0 +1,703 @@
++// JORNADA DA PEÇA `portao` da noite de 22/09/2026 (G10, viajar junto).
++//
++// Não é régua de feature: é o pedaço de medida que faltava às réguas VIZINHAS
++// da G10, escrito aqui porque régua selada não se edita.
++//
++// OS DOIS BURACOS QUE ELA FECHA:
++//   1. A CAIXA "Pedidos (N)" NUNCA FOI MEDIDA COM O BOTÃO NOVO.
++//      `task-jornada-caixa-de-pedidos` põe Ana, Bruno e Carla a 2,4 casas ou
++//      mais uns dos outros (700,300 / 820,300 / 760,420 com grade 50), e
++//      `lib/travelTogether.ts` só conta "perto" até 2 casas (NEAR_SQUARES = 2,
++//      folga de 1 px). O "Deixar ir com quem está perto (N)" nunca aparece
++//      dentro da caixa, e a caixa com ele nunca é medida. Aqui: dois pedidos
++//      esperando (caixa), um deles com alguém a 1 casa.
++//   2. A POSIÇÃO NO FIO NUNCA FOI MEDIDA.
++//      `task-jornada-viajar-junto` procura só NOME de cena nos frames; a
++//      posição de quem foi para a Cripta é conferida só em pixel, na tela de
++//      Carla — e o que o jogador recebe e não desenha continua sendo
++//      vazamento (qualquer um abre o DevTools do navegador). Aqui: cada frame
++//      que o mestre mandou pelo fio, depois da viagem, é aberto e procurado por
++//      ficha de quem está na OUTRA cena com posição.
++//
++// COMO PROVA (mesmo preparo de task-jornada-viajar-junto, que é o molde):
++//   QUATRO TELAS DE VERDADE. O mestre é o app inteiro (modo Tauri) numa página;
++//   cada jogador é o `player.html` inteiro no próprio contexto de navegador.
++//   Só o TRANSPORTE Rust é falsificado: o que o jogador manda pelo WebSocket
++//   roteado vira `net:message` no mestre (`JSON.parse` do que chegou), e o
++//   `net_send` do mestre volta ao socket por `exposeFunction` — e é ali, no
++//   caminho de volta, que a jornada anota cada frame (`Rede.enviados`).
++//   GESTO DE PESSOA em todo clique: o ponteiro vai até o botão, desce, fica
++//   parado um toque e sobe (`clicar`, `tocar`). Nenhum `setState`,
++//   `dispatchEvent` ou IPC.
++//   PROVA NA TELA E NO FIO: texto visível, cor do chão nos pixels de cada
++//   jogador, e os frames abertos como JSON.
++//
++// CONTROLES POSITIVOS: no teste 1, a linha de Carla tem "Deixar ir" (a caixa
++// tem linhas de verdade) e o pedido de Carla continua respondível no fim; no
++// teste 2, antes da viagem o fio de Carla TRAZ a posição de Ana (senão a busca
++// estaria surda) e depois dela o fio de Carla continua falando.
++import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
++import { createEmptyMap } from '../src/lib/mapFactory'
++import { serializeMap } from '../src/lib/mapFile'
++import { PIN_HEAD_OFFSET } from '../src/lib/pins'
++import { fitCamera } from '../src/pixi/world'
++import type { MapData, Pin, Token, Wall } from '../src/types/map'
++
++// Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
++test.use({ trace: 'off', video: 'off' })
++
++const CODIGO = 'JPOR01'
++const ANA = 'Ana'
++const BRUNO = 'Bruno'
++const CARLA = 'Carla'
++const AVENTURA = 'Aventura do Vale'
++const CENA_A = 'Salao Norte'
++const CENA_B = 'Cripta Rubra'
++/** Nome do MAPA da Cripta: só quem está na Cripta pode recebê-lo. */
++const PLANTA_B = 'Planta de baixo'
++
++const TOKEN_ANA = 'Lanterna'
++const TOKEN_BRUNO = 'Machado'
++const TOKEN_CARLA = 'Cajado'
++const ID_ANA = 'tok-lanterna'
++const ID_BRUNO = 'tok-machado'
++const ID_CARLA = 'tok-cajado'
++const ESCADA_A = 'Escada que desce'
++const ESCADA_B = 'Escada que sobe'
++const ID_PINO_B = 'pin-b-escada'
++const ID_MAPA_B = 'map_cripta'
++
++const ID_CENA_A = 'scene_salao'
++const ID_CENA_B = 'scene_cripta'
++const PASTA = 'C:/appdata/maps/map_vale'
++
++const GRADE = 50
++const COLUNAS = 40
++const LINHAS = 12
++const LARGURA = COLUNAS * GRADE
++const ALTURA = LINHAS * GRADE
++const TELA = { width: 1280, height: 800 }
++/** Igual a `FIT_MARGIN` de player/PlayerView.tsx. */
++const FIT_MARGIN_JOGADOR = 24
++
++const CHAO_A = '#1e8c8c'
++const CHAO_B = '#8c1e8c'
++const COR_ANA = '#3cff00'
++const COR_BRUNO = '#ff5a00'
++const COR_CARLA = '#1e3cff'
++
++type Ponto = { x: number; y: number }
++
++const casa = (coluna: number, linha: number): Ponto => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
++
++const POS_ESCADA_A = casa(18, 8)
++const POS_ESCADA_B = casa(24, 5)
++/** Ana a 1 casa do pino; Bruno colado nela (1 casa); Carla a 8 do pino e 9 de Ana. */
++const POS_ANA = casa(17, 9)
++const POS_BRUNO = casa(18, 9)
++const POS_CARLA = casa(26, 9)
++
++/** Botão parado antes de soltar: toque de dedo, abaixo dos 500 ms que viram sinal de mapa. */
++const TOQUE_MS = 120
++/** Passos do ponteiro até o alvo: ele anda, não teletransporta. */
++const PASSOS_DO_PONTEIRO = 6
++const PINTURA_MS = 400
++const ESPERA = 6000
++const ESPERA_TELA = 15_000
++
++const PIXELS_DE_TOKEN = 60
++const PIXELS_DE_CENA = 2000
++const RESIDUO = 25
++/**
++ * Teto de cada teste. MEDIDO em 22/09/2026, noite, com vários portões na
++ * máquina: o teste 2 levou 1,9 e 2,4 min, e o teste 1 (dois pedidos, duas
++ * viagens) estourou 180 s AINDA NO PREPARO, antes da caixa — nas duas
++ * tentativas, no clique de confirmar o pedido de Ana. Seis minutos cobrem o
++ * preparo de quatro telas sob carga; as esperas de cada asserção continuam
++ * curtas (ESPERA), então a feature ausente ainda falha rápido.
++ */
++const TETO_DO_TESTE_MS = 360_000
++
++const PEDIR_PARA_PASSAR = 'Pedir para passar'
++const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
++const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
++const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
++const VOCE_CHEGOU = /Você chegou/
++const DEIXAR_IR = 'Deixar ir'
++const JUNTO_1 = 'Deixar ir com quem está perto (1)'
++const QUALQUER_JUNTO = /com quem está perto/i
++const CAIXA_2 = 'Pedidos (2)'
++
++/** A frase do aviso começa pelo nome de quem pediu (`net/hostBridge.ts`, askTravel). */
++const quemPede = (nome: string): RegExp => new RegExp(`^${nome} quer passar`)
++
++// ───────────────────────────────────────────────────────────────────────────
++// A aventura no disco: duas cenas ligadas por um par de pinos de viagem
++// ───────────────────────────────────────────────────────────────────────────
++
++function pino(id: string, p: Ponto, description: string, destino: NonNullable<Pin['destino']>): Pin {
++  return { id, x: p.x, y: p.y, kind: 'viagem', description, image: null, destino }
++}
++
++function ficha(id: string, name: string, p: Ponto, color: string): Token {
++  return { id, characterId: null, name, x: p.x, y: p.y, size: 1, image: null, color }
++}
++
++function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
++  return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
++}
++
++function contorno(prefixo: string): Wall[] {
++  return [
++    parede(`${prefixo}-n`, 0, 0, LARGURA, 0),
++    parede(`${prefixo}-l`, LARGURA, 0, LARGURA, ALTURA),
++    parede(`${prefixo}-s`, LARGURA, ALTURA, 0, ALTURA),
++    parede(`${prefixo}-o`, 0, ALTURA, 0, 0),
++  ]
++}
++
++function cena(id: string, nome: string, chao: string, tokens: Token[], pins: Pin[]): MapData {
++  const base = createEmptyMap(id, nome, COLUNAS, LINHAS, GRADE)
++  return {
++    ...base,
++    floor: [{ id: `${id}-chao`, shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA - 20, h: ALTURA - 20 }, op: 'add', modifiers: {} }],
++    floorStyle: { ...base.floorStyle, fillColor: chao },
++    walls: contorno(id),
++    tokens,
++    pins,
++  }
++}
++
++const MAPA_A = cena(
++  'map_vale',
++  AVENTURA,
++  CHAO_A,
++  [ficha(ID_ANA, TOKEN_ANA, POS_ANA, COR_ANA), ficha(ID_BRUNO, TOKEN_BRUNO, POS_BRUNO, COR_BRUNO), ficha(ID_CARLA, TOKEN_CARLA, POS_CARLA, COR_CARLA)],
++  [pino('pin-a-escada', POS_ESCADA_A, ESCADA_A, { sceneId: ID_CENA_B, pinId: ID_PINO_B })],
++)
++
++const MAPA_B = cena(ID_MAPA_B, PLANTA_B, CHAO_B, [], [pino(ID_PINO_B, POS_ESCADA_B, ESCADA_B, { sceneId: ID_CENA_A, pinId: 'pin-a-escada' })])
++
++function discoDaAventura(): Record<string, string> {
++  const aventura = {
++    version: 1,
++    id: 'adv_vale',
++    name: AVENTURA,
++    startSceneId: ID_CENA_A,
++    scenes: [
++      { id: ID_CENA_A, name: CENA_A, file: 'map.json' },
++      { id: ID_CENA_B, name: CENA_B, file: `scenes/${ID_CENA_B}/map.json` },
++    ],
++  }
++  return {
++    [`${PASTA}/map.json`]: serializeMap(MAPA_A),
++    [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
++    [`${PASTA}/scenes/${ID_CENA_B}/map.json`]: serializeMap(MAPA_B),
++  }
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O gesto de pessoa: o ponteiro anda até o alvo, desce, espera e sobe
++// ───────────────────────────────────────────────────────────────────────────
++
++async function tocar(page: Page, p: Ponto): Promise<void> {
++  await page.mouse.move(p.x, p.y, { steps: PASSOS_DO_PONTEIRO })
++  await page.mouse.down()
++  await page.waitForTimeout(TOQUE_MS)
++  await page.mouse.up()
++}
++
++/**
++ * Clique de pessoa num botão: o ponteiro vai até ele, DESCE, fica parado
++ * `TOQUE_MS` e SOBE (`delay` do Playwright é o tempo entre o `mousedown` e o
++ * `mouseup`). A mira fica com o Playwright: rola para a vista, espera o botão
++ * parar e confere que o toque cai NELE e não no que estiver por cima.
++ *
++ * MEDIDO em 22/09/2026, noite, sob carga: uma mira escrita à mão
++ * (`boundingBox` + `elementFromPoint` + toque) quebrava de três jeitos que o
++ * clique do Playwright já resolve — o cartão do pino re-renderiza quando
++ * chega um snapshot e troca o botão "Pedir" por outro igual (6 min presos
++ * num `scrollIntoViewIfNeeded` sem teto), o card do jogador mora num painel
++ * com rolagem, e leituras com teto de 2 s estouravam na máquina carregada.
++ */
++async function clicar(alvo: Locator, descricao: string): Promise<void> {
++  await expect(alvo, `${descricao}: deveria estar na tela`).toBeVisible({ timeout: ESPERA })
++  await alvo.click({ delay: TOQUE_MS })
++}
++
++async function digitar(campo: Locator, texto: string, descricao: string): Promise<void> {
++  await clicar(campo, descricao)
++  await campo.pressSequentially(texto, { delay: 20 })
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O mestre: app em modo Tauri, disco de mentira e transporte de mentira
++// ───────────────────────────────────────────────────────────────────────────
++
++type EventoTauri = { event: string; id: number; payload: unknown }
++type HandlerTauri = (evento: EventoTauri) => void
++type JanelaDoMestre = {
++  isTauri: boolean
++  __emitTauri: (event: string, payload: unknown) => void
++  __labParaJogador: (clientId: string, texto: string) => void
++  __TAURI_INTERNALS__: {
++    metadata: { currentWindow: { label: string }; currentWebview: { windowLabel: string; label: string } }
++    invoke: (cmd: string, args?: unknown, options?: { headers?: Record<string, string> }) => Promise<unknown>
++    transformCallback: (cb: HandlerTauri) => number
++    convertFileSrc: (filePath: string) => string
++  }
++}
++
++interface Rede {
++  mestre: Page
++  sockets: Map<string, WebSocketRoute>
++  /** Tudo que o mestre mandou para cada jogador, em ordem (o que o fio entregou). */
++  enviados: Map<string, string[]>
++  fila: Promise<void>
++}
++
++async function mestreAbreAventura(mestre: Page): Promise<Rede> {
++  const rede: Rede = { mestre, sockets: new Map(), enviados: new Map(), fila: Promise.resolve() }
++  await mestre.exposeFunction('__labParaJogador', (clientId: string, texto: string) => {
++    rede.enviados.get(clientId)?.push(texto)
++    rede.sockets.get(clientId)?.send(texto)
++  })
++  await mestre.addInitScript(
++    ({ arquivos, codigo }: { arquivos: Record<string, string>; codigo: string }) => {
++      const alvo = window as unknown as JanelaDoMestre
++      const textos: Record<string, string> = { ...arquivos }
++      const pastas = new Set<string>()
++      const semBarraFinal = (p: string): string => p.replace(/[/]+$/, '')
++      const todos = (): string[] => Object.keys(textos).concat(Array.from(pastas))
++      const existe = (caminho: string): boolean => {
++        const c = semBarraFinal(caminho)
++        return todos().some((p) => p === c || p.indexOf(`${c}/`) === 0)
++      }
++      const callbacks = new Map<number, HandlerTauri>()
++      const ouvintes = new Map<number, { event: string; handler: HandlerTauri }>()
++      let proximoId = 1
++      alvo.isTauri = true
++      alvo.__emitTauri = (event, payload) => {
++        for (const [id, ouvinte] of ouvintes) if (ouvinte.event === event) ouvinte.handler({ event, id, payload })
++      }
++      alvo.__TAURI_INTERNALS__ = {
++        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
++        convertFileSrc: (caminho: string) => String(caminho),
++        transformCallback: (cb: HandlerTauri) => {
++          const id = proximoId
++          proximoId += 1
++          callbacks.set(id, cb)
++          return id
++        },
++        invoke: async (cmd, args, options) => {
++          const a = (args ?? {}) as Record<string, unknown>
++          switch (cmd) {
++            case 'net_start_room':
++              return { code: codigo, urls: ['http://192.168.0.7:1420/player.html'], qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
++            case 'net_send':
++              alvo.__labParaJogador(String(a.clientId), JSON.stringify(a.msg))
++              return null
++            case 'net_kick':
++            case 'net_stop_room':
++              return null
++            case 'plugin:event|listen': {
++              const id = Number(a.handler)
++              const cb = callbacks.get(id)
++              if (cb) ouvintes.set(id, { event: String(a.event), handler: cb })
++              return id
++            }
++            case 'plugin:event|unlisten':
++              ouvintes.delete(Number(a.eventId))
++              return null
++            case 'plugin:path|resolve_directory':
++              return 'C:/appdata'
++            case 'plugin:path|join':
++              return (a.paths as string[]).join('/')
++            case 'plugin:path|dirname': {
++              const p = String(a.path)
++              return p.slice(0, Math.max(0, p.lastIndexOf('/')))
++            }
++            case 'plugin:fs|exists':
++              return existe(String(a.path))
++            case 'plugin:fs|mkdir':
++              pastas.add(semBarraFinal(String(a.path)))
++              return null
++            case 'plugin:fs|write_text_file':
++              textos[decodeURIComponent(options?.headers?.path ?? '')] = new TextDecoder().decode(args as Uint8Array)
++              return null
++            case 'plugin:fs|read_text_file': {
++              const caminho = String(a.path)
++              if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
++              return Array.from(new TextEncoder().encode(textos[caminho]))
++            }
++            case 'plugin:fs|rename': {
++              const de = String(a.oldPath)
++              if (de in textos) {
++                textos[String(a.newPath)] = textos[de]
++                delete textos[de]
++              }
++              return null
++            }
++            case 'plugin:fs|read_dir': {
++              const prefixo = `${semBarraFinal(String(a.path))}/`
++              const filhos = new Map<string, boolean>()
++              for (const p of todos()) {
++                if (p.indexOf(prefixo) !== 0) continue
++                const resto = p.slice(prefixo.length)
++                if (resto.length === 0) continue
++                const corte = resto.indexOf('/')
++                const nome = corte === -1 ? resto : resto.slice(0, corte)
++                filhos.set(nome, (filhos.get(nome) ?? false) || corte !== -1 || pastas.has(p))
++              }
++              return Array.from(filhos.entries()).map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }))
++            }
++            default:
++              return null
++          }
++        },
++      }
++    },
++    { arquivos: discoDaAventura(), codigo: CODIGO },
++  )
++
++  await mestre.goto('/')
++  await clicar(mestre.getByRole('button', { name: /Carregar Mapa existente/ }), 'menu "Carregar Mapa existente"')
++  await clicar(mestre.getByRole('button', { name: new RegExp(AVENTURA) }), `aventura "${AVENTURA}"`)
++  await mestre.waitForSelector('canvas')
++  await clicar(mestre.getByRole('tab', { name: 'Jogo' }), 'aba Jogo')
++  await clicar(mestre.getByRole('button', { name: 'Abrir sala' }), 'botão "Abrir sala"')
++  await expect(mestre.getByText(CODIGO).first()).toBeVisible()
++  return rede
++}
++
++/** Aba Jogo, card do jogador, "Atribuir <ficha>". */
++async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string): Promise<void> {
++  await clicar(mestre.getByRole('tab', { name: 'Jogo' }), 'aba Jogo')
++  const painel = mestre.locator('#lb-rail-panel-room')
++  const card = painel.locator('.lb-field').filter({ hasText: `${jogador} —` })
++  await clicar(card.getByRole('button', { name: `Atribuir ${nomeDoToken}` }), `"Atribuir ${nomeDoToken}" no card de ${jogador}`)
++  await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O jogador: player.html inteiro, no próprio navegador
++// ───────────────────────────────────────────────────────────────────────────
++
++interface Jogador {
++  page: Page
++  clientId: string
++  nome: string
++  frames: string[]
++}
++
++const contextosDeJogador: BrowserContext[] = []
++
++test.afterEach(async () => {
++  await Promise.all(contextosDeJogador.splice(0).map((contexto) => contexto.close()))
++})
++
++async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clientId: string, nome: string): Promise<Jogador> {
++  const contexto = await browser.newContext({ baseURL, viewport: TELA })
++  contextosDeJogador.push(contexto)
++  const page = await contexto.newPage()
++  const frames: string[] = []
++  rede.enviados.set(clientId, frames)
++  await page.routeWebSocket(
++    (url) => url.pathname === '/ws',
++    (ws) => {
++      rede.sockets.set(clientId, ws)
++      ws.onMessage((bruto) => {
++        const texto = typeof bruto === 'string' ? bruto : bruto.toString('utf8')
++        rede.fila = rede.fila
++          .then(() =>
++            rede.mestre.evaluate(
++              ({ c, t }) => (window as unknown as JanelaDoMestre).__emitTauri('net:message', { clientId: c, msg: JSON.parse(t) as unknown }),
++              { c: clientId, t: texto },
++            ),
++          )
++          .catch(() => undefined)
++      })
++    },
++  )
++  await page.goto('/player.html')
++  await digitar(page.getByLabel('Código da sala'), CODIGO, `${nome}: campo "Código da sala"`)
++  await digitar(page.getByLabel('Seu nome'), nome, `${nome}: campo "Seu nome"`)
++  await clicar(page.getByRole('button', { name: 'Entrar' }), `${nome}: botão "Entrar"`)
++  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
++  return { page, clientId, nome, frames }
++}
++
++type CorDeFicha = 'limao' | 'laranja' | 'azul'
++
++interface Tela {
++  fichas: Record<CorDeFicha, number>
++  chaoA: number
++  chaoB: number
++}
++
++/** Fotografa e conta pixels por cor, só onde o CANVAS está por cima. Leitura pura. */
++async function lerTela(page: Page): Promise<Tela> {
++  let foto: Awaited<ReturnType<Page['screenshot']>> | null = null
++  for (let tentativa = 1; tentativa <= 3 && foto === null; tentativa += 1) {
++    try {
++      foto = await page.screenshot()
++    } catch {
++      await page.waitForTimeout(200)
++    }
++  }
++  if (foto === null) throw new Error('jornada: não consegui fotografar a tela')
++  return page.evaluate(async (b64) => {
++    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
++    const tela = document.createElement('canvas')
++    tela.width = bmp.width
++    tela.height = bmp.height
++    const ctx = tela.getContext('2d')
++    if (!ctx) throw new Error('sem contexto 2d')
++    ctx.drawImage(bmp, 0, 0)
++    const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height)
++    const escalaX = window.innerWidth / width
++    const escalaY = window.innerHeight / height
++    const noCanvas = new Map<number, boolean>()
++    const canvasPorCima = (x: number, y: number): boolean => {
++      const chave = (y >> 3) * 65536 + (x >> 3)
++      let v = noCanvas.get(chave)
++      if (v === undefined) {
++        v = document.elementFromPoint(((x >> 3) * 8 + 4) * escalaX, ((y >> 3) * 8 + 4) * escalaY)?.tagName === 'CANVAS'
++        noCanvas.set(chave, v)
++      }
++      return v
++    }
++    const fichas = { limao: 0, laranja: 0, azul: 0 }
++    let chaoA = 0
++    let chaoB = 0
++    for (let y = 0; y < height; y += 1) {
++      for (let x = 0; x < width; x += 1) {
++        const i = (y * width + x) * 4
++        const R = data[i]
++        const G = data[i + 1]
++        const B = data[i + 2]
++        const limao = G > 200 && R > 20 && R < 120 && B < 60
++        const laranja = R > 200 && G > 50 && G < 140 && B < 60
++        const azul = B > 200 && R < 90 && G < 120 && B > G * 1.8
++        const verdeAgua = G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30
++        const magenta = R > G * 1.8 + 8 && B > G * 1.8 + 8 && Math.abs(R - B) < 30
++        if (!limao && !laranja && !azul && !verdeAgua && !magenta) continue
++        if (!canvasPorCima(x, y)) continue
++        if (limao) fichas.limao += 1
++        else if (laranja) fichas.laranja += 1
++        else if (azul) fichas.azul += 1
++        else if (verdeAgua) chaoA += 1
++        else chaoB += 1
++      }
++    }
++    return { fichas, chaoA, chaoB }
++  }, foto.toString('base64'))
++}
++
++async function telaParada(page: Page): Promise<Tela> {
++  await page.waitForTimeout(PINTURA_MS)
++  return lerTela(page)
++}
++
++async function esperaFichaNaTela(j: Jogador, cor: CorDeFicha): Promise<void> {
++  await expect(j.page.locator('canvas').first(), `${j.nome}: o mapa não apareceu na tela do jogador`).toBeVisible({ timeout: 10_000 })
++  await expect
++    .poll(async () => (await lerTela(j.page)).fichas[cor], { timeout: ESPERA_TELA, message: `${j.nome}: a própria ficha não foi pintada na tela` })
++    .toBeGreaterThan(PIXELS_DE_TOKEN)
++}
++
++interface Mesa {
++  rede: Rede
++  ana: Jogador
++  bruno: Jogador
++  carla: Jogador
++}
++
++async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Mesa> {
++  const rede = await mestreAbreAventura(mestre)
++  const ana = await jogadorEntra(browser, baseURL, rede, 'c1', ANA)
++  const bruno = await jogadorEntra(browser, baseURL, rede, 'c2', BRUNO)
++  const carla = await jogadorEntra(browser, baseURL, rede, 'c3', CARLA)
++  await mestreAtribui(mestre, ANA, TOKEN_ANA)
++  await mestreAtribui(mestre, BRUNO, TOKEN_BRUNO)
++  await mestreAtribui(mestre, CARLA, TOKEN_CARLA)
++  await clicar(mestre.getByRole('tab', { name: 'Mapa' }), 'aba Mapa')
++  await esperaFichaNaTela(ana, 'limao')
++  await esperaFichaNaTela(bruno, 'laranja')
++  await esperaFichaNaTela(carla, 'azul')
++  return { rede, ana, bruno, carla }
++}
++
++/** Câmera de "encaixar a cena" do jogador: mundo inteiro, a mesma nas duas cenas. */
++const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
++
++function naTelaDoJogador(p: Ponto): Ponto {
++  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
++}
++
++/** Toque na cabeça da Escada que desce → cartão → "Pedir para passar" → confirmar → "Aguardando o mestre…". */
++async function pedeParaPassar(j: Jogador): Promise<void> {
++  await tocar(j.page, naTelaDoJogador({ x: POS_ESCADA_A.x, y: POS_ESCADA_A.y - PIN_HEAD_OFFSET }))
++  const cartao = j.page.getByRole('dialog').filter({ hasText: ESCADA_A })
++  await expect(cartao, `${j.nome}: tocar o pino deveria abrir o cartão "${ESCADA_A}"`).toBeVisible({ timeout: ESPERA })
++  await clicar(cartao.getByRole('button', { name: PEDIR_PARA_PASSAR }), `${j.nome}: "${PEDIR_PARA_PASSAR}"`)
++  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${j.nome}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
++  const confirmar = j.page.getByRole('button', { name: CONFIRMAR_PEDIDO }).filter({ hasNotText: PEDIR_PARA_PASSAR })
++  await clicar(confirmar.first(), `${j.nome}: confirmar o pedido`)
++  await expect(j.page.getByText(AGUARDANDO).first(), `${j.nome}: depois de confirmar deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
++}
++
++async function chegaNaCripta(j: Jogador): Promise<void> {
++  await expect(j.page.getByText(VOCE_CHEGOU).first(), `${j.nome} viajou e deveria ler "Você chegou"`).toBeVisible({ timeout: ESPERA })
++  await expect
++    .poll(async () => (await telaParada(j.page)).chaoB, { timeout: ESPERA_TELA, message: `${j.nome} deveria passar a ver o chão da ${CENA_B}` })
++    .toBeGreaterThan(PIXELS_DE_CENA)
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O fio: cada frame aberto como JSON
++// ───────────────────────────────────────────────────────────────────────────
++
++interface PosicaoNoFio {
++  frame: number
++  id: string
++  x: number
++  y: number
++}
++
++/** Todo objeto com `id` de texto e `x`/`y` numéricos, em qualquer profundidade de cada frame. */
++function posicoesNoFio(frames: readonly string[], ids: readonly string[], desde = 0): PosicaoNoFio[] {
++  const achadas: PosicaoNoFio[] = []
++  const procurar = (valor: unknown, frame: number): void => {
++    if (Array.isArray(valor)) {
++      for (const item of valor) procurar(item, frame)
++      return
++    }
++    if (valor === null || typeof valor !== 'object') return
++    const o = valor as Record<string, unknown>
++    if (typeof o.id === 'string' && ids.includes(o.id) && typeof o.x === 'number' && typeof o.y === 'number') {
++      achadas.push({ frame, id: o.id, x: o.x, y: o.y })
++    }
++    for (const filho of Object.values(o)) procurar(filho, frame)
++  }
++  for (let i = desde; i < frames.length; i += 1) {
++    let json: unknown = null
++    try {
++      json = JSON.parse(frames[i])
++    } catch {
++      continue
++    }
++    procurar(json, i)
++  }
++  return achadas
++}
++
++/** Em cima do pino de chegada ou na primeira volta dele (meia casa de folga). */
++function naCripta(p: Ponto): boolean {
++  return Math.abs(p.x - POS_ESCADA_B.x) <= 1.5 * GRADE && Math.abs(p.y - POS_ESCADA_B.y) <= 1.5 * GRADE
++}
++
++const noLugar = (p: Ponto, q: Ponto): boolean => Math.abs(p.x - q.x) <= 1 && Math.abs(p.y - q.y) <= 1
++
++const descrever = (lista: readonly PosicaoNoFio[]): string =>
++  lista.map((p) => `frame ${p.frame}: ${p.id} em (${Math.round(p.x)}, ${Math.round(p.y)})`).join('; ') || '(nada)'
++
++/** Frames de `desde` em diante que carregam algum destes textos. */
++function framesCom(frames: readonly string[], textos: readonly string[], desde: number): string[] {
++  return frames.slice(desde).filter((f) => textos.some((t) => f.includes(t)))
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// As jornadas
++// ───────────────────────────────────────────────────────────────────────────
++
++test('1. caixa "Pedidos (2)" com alguém perto: a linha de Ana oferece levar Bruno, a de Carla não; levar os dois deixa o pedido de Carla respondível', async ({ browser, page, baseURL }) => {
++  test.setTimeout(TETO_DO_TESTE_MS)
++  const { ana, bruno, carla } = await mesaMontada(browser, page, baseURL ?? '')
++
++  await pedeParaPassar(ana)
++  await pedeParaPassar(carla)
++
++  const caixa = page.getByRole('region', { name: CAIXA_2, exact: true })
++  await expect(caixa, `com os pedidos de ${ANA} e ${CARLA} esperando, o mestre deveria ver a caixa "${CAIXA_2}"`).toBeVisible({ timeout: ESPERA })
++  const linhaDeAna = caixa.getByRole('listitem').filter({ hasText: quemPede(ANA) })
++  const linhaDeCarla = caixa.getByRole('listitem').filter({ hasText: quemPede(CARLA) })
++  await expect(linhaDeAna, `a caixa deveria ter UMA linha para o pedido de ${ANA}`).toHaveCount(1)
++  await expect(linhaDeCarla, `a caixa deveria ter UMA linha para o pedido de ${CARLA}`).toHaveCount(1)
++  // Controle: as linhas são linhas de pedido de verdade.
++  await expect(linhaDeCarla.getByRole('button', { name: DEIXAR_IR, exact: true }), `a linha de ${CARLA} deveria ter "${DEIXAR_IR}"`).toBeVisible()
++
++  // O buraco da vizinha: dentro da CAIXA, a linha de quem tem alguém a até 2 casas oferece levar junto.
++  const junto = linhaDeAna.getByRole('button', { name: JUNTO_1, exact: true })
++  await expect(junto, `${BRUNO} está a 1 casa de ${ANA}: a linha dela na caixa deveria oferecer "${JUNTO_1}"`).toBeVisible({ timeout: ESPERA })
++  await expect(linhaDeCarla.getByRole('button', { name: QUALQUER_JUNTO }), `ninguém está a até 2 casas de ${CARLA}: a linha dela não deveria oferecer "com quem está perto"`).toHaveCount(0)
++
++  await clicar(junto, `"${JUNTO_1}" na linha de ${ANA}`)
++
++  await chegaNaCripta(ana)
++  await chegaNaCripta(bruno)
++
++  // Carla não viajou, e o pedido dela continua esperando E respondível.
++  await expect(carla.page.getByText(VOCE_CHEGOU), `${CARLA} não viajou e não deveria ler "Você chegou"`).toHaveCount(0)
++  await expect(carla.page.getByText(AGUARDANDO).first(), `${CARLA} deveria continuar lendo "Aguardando o mestre…"`).toBeVisible()
++  await expect(page.getByText(quemPede(CARLA)).first(), `o pedido de ${CARLA} não pode sumir junto com o de ${ANA}`).toBeVisible({ timeout: ESPERA })
++  await expect(page.getByText(quemPede(ANA)), `o pedido de ${ANA} já foi respondido e deveria sair da tela do mestre`).toHaveCount(0)
++  const deixarCarla = page.getByRole('button', { name: DEIXAR_IR, exact: true })
++  await expect(deixarCarla, `sobrou um pedido só: deveria haver exatamente um "${DEIXAR_IR}"`).toHaveCount(1)
++  await clicar(deixarCarla, `"${DEIXAR_IR}" do pedido de ${CARLA}`)
++  await chegaNaCripta(carla)
++})
++
++test('2. no fio: depois de viajar junto, Carla não recebe posição de Ana e Bruno na Cripta, nem nada da Cripta; Ana e Bruno não recebem a posição de Carla', async ({ browser, page, baseURL }) => {
++  test.setTimeout(TETO_DO_TESTE_MS)
++  const { rede, ana, bruno, carla } = await mesaMontada(browser, page, baseURL ?? '')
++  const fioDe = (j: Jogador): string[] => rede.enviados.get(j.clientId) ?? []
++
++  // Controle: antes da viagem, o fio de Carla TRAZ as fichas de Ana e Bruno no Salão.
++  // Sem isto, "nenhuma posição depois" poderia ser só uma busca surda.
++  const antes = posicoesNoFio(fioDe(carla), [ID_ANA, ID_BRUNO])
++  expect(antes.filter((p) => p.id === ID_ANA && noLugar(p, POS_ANA)).length, `o fio de ${CARLA} deveria trazer a ficha de ${ANA} no ${CENA_A} antes da viagem (achado: ${descrever(antes)})`).toBeGreaterThan(0)
++  expect(antes.filter((p) => p.id === ID_BRUNO && noLugar(p, POS_BRUNO)).length, `o fio de ${CARLA} deveria trazer a ficha de ${BRUNO} no ${CENA_A} antes da viagem`).toBeGreaterThan(0)
++
++  const marcaDeCarla = fioDe(carla).length
++  const marcaDeAna = fioDe(ana).length
++  const marcaDeBruno = fioDe(bruno).length
++
++  await pedeParaPassar(ana)
++  await expect(page.getByRole('button', { name: JUNTO_1, exact: true }), `o aviso do pedido de ${ANA} deveria oferecer "${JUNTO_1}"`).toBeVisible({ timeout: ESPERA })
++  await clicar(page.getByRole('button', { name: JUNTO_1, exact: true }), `"${JUNTO_1}"`)
++
++  await chegaNaCripta(ana)
++  await chegaNaCripta(bruno)
++  await expect
++    .poll(async () => {
++      const t = await telaParada(carla.page)
++      return t.fichas.limao + t.fichas.laranja
++    }, { timeout: ESPERA_TELA, message: `as fichas de ${ANA} e ${BRUNO} deveriam sumir da tela de ${CARLA}` })
++    .toBeLessThanOrEqual(RESIDUO)
++  expect((await telaParada(carla.page)).chaoA, `${CARLA} deveria continuar vendo o ${CENA_A}`).toBeGreaterThan(PIXELS_DE_CENA)
++
++  // Controle: o fio de Carla continuou falando depois da viagem (foi ele que tirou as fichas da tela dela).
++  expect(fioDe(carla).length - marcaDeCarla, `o mestre deveria ter mandado algo a ${CARLA} depois da viagem`).toBeGreaterThan(0)
++
++  // Carla, no Salão: nenhuma posição de Ana ou Bruno que não seja a do Salão de antes.
++  const deQuemViajou = posicoesNoFio(fioDe(carla), [ID_ANA, ID_BRUNO], marcaDeCarla).filter(
++    (p) => !noLugar(p, p.id === ID_ANA ? POS_ANA : POS_BRUNO),
++  )
++  expect(deQuemViajou, `${CARLA} recebeu pelo fio a posição de quem está na ${CENA_B}: ${descrever(deQuemViajou)}`).toEqual([])
++  // Nem nada que só existe na Cripta: o mapa, o pino de chegada, o nome de cena.
++  expect(
++    framesCom(fioDe(carla), [ID_MAPA_B, ID_PINO_B, PLANTA_B, ESCADA_B, CENA_A, CENA_B], marcaDeCarla).map((f) => f.slice(0, 200)),
++    `${CARLA} recebeu pelo fio algo da ${CENA_B} (ou um nome de cena)`,
++  ).toEqual([])
++
++  // Ana e Bruno, na Cripta: do primeiro frame que os põe lá em diante, nenhuma posição de Carla.
++  for (const [j, marca, idProprio] of [[ana, marcaDeAna, ID_ANA], [bruno, marcaDeBruno, ID_BRUNO]] as const) {
++    const naChegada = posicoesNoFio(fioDe(j), [idProprio], marca).find((p) => naCripta(p))
++    expect(naChegada, `o fio de ${j.nome} deveria trazer a própria ficha em volta de "${ESCADA_B}" (achado: ${descrever(posicoesNoFio(fioDe(j), [idProprio], marca))})`).toBeDefined()
++    const desde = naChegada ? naChegada.frame : fioDe(j).length
++    const deCarla = posicoesNoFio(fioDe(j), [ID_CARLA], desde)
++    expect(deCarla, `${j.nome} está na ${CENA_B} e recebeu pelo fio a posição de ${CARLA}, que ficou no ${CENA_A}: ${descrever(deCarla)}`).toEqual([])
++    expect(framesCom(fioDe(j), [CENA_A, CENA_B], marca).map((f) => f.slice(0, 200)), `${j.nome} recebeu um nome de cena`).toEqual([])
++  }
++})
+diff --git a/client/playwright.config.ts b/client/playwright.config.ts
+index 22b362e27..0c4571b5a 100644
+--- a/client/playwright.config.ts
++++ b/client/playwright.config.ts
+@@ -78,6 +78,13 @@ export default defineConfig({
+     // `LAB_REUSA_SERVIDOR=1` volta ao reaproveitamento, quando alguém quiser a
+     // suíte mais rápida sabendo do risco.
+     reuseExistingServer: process.env.LAB_REUSA_SERVIDOR === '1',
+-    timeout: 30_000,
++    // 120 s para o vite ATENDER, não 30. Em 22/09/2026, noite, a máquina roda
++    // os portões de várias árvores ao mesmo tempo, e cada árvore tem o seu
++    // `cacheDir` (vite.config.ts): a primeira subida de cada uma otimiza as
++    // dependências do zero. Com 30 s, todo passo de Playwright podia morrer em
++    // "Timed out waiting 30000ms from config.webServer" com ZERO teste rodado —
++    // vermelho de ambiente cobrado da peça. Este teto só limita a espera: um
++    // vite que sobe em 3 s continua sendo usado aos 3 s.
++    timeout: 120_000,
+   },
+ })
+diff --git a/client/porta.js b/client/porta.js
+index dd74dbe7b..2fc635b8b 100644
+--- a/client/porta.js
++++ b/client/porta.js
+@@ -21,13 +21,34 @@
+  * ESM o esbuild mantém o import de verdade e nada disso acontece.
+  */
+ import { createHash } from 'node:crypto'
+-import { statSync } from 'node:fs'
+-import { dirname, join } from 'node:path'
++import { readdirSync, readFileSync, statSync } from 'node:fs'
++import { dirname, join, resolve } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+ 
+ const PORTA_PRINCIPAL = 1420
+-const PRIMEIRA_PORTA_WORKTREE = 1500
+-const QUANTAS_PORTAS = 40
++/*
++ * 22/09/2026, noite — o espaço de portas cresceu de 40 para 4000 casas, e a
++ * colisão entre worktrees VIVOS deixou de depender da sorte.
++ *
++ * O que estava errado: 40 portas (1500-1578) por hash do caminho. Com a noite
++ * rodando várias lanes, cada uma com worktrees próprios, a chance de dois
++ * caírem na mesma porta passa de 50% a partir de 8 árvores (aniversário: 1 -
++ * prod(1 - k/40)). Duas árvores na mesma porta dividiam também o `cacheDir`
++ * do vite (vite.config.ts: `node_modules/.vite-<porta>`, dentro do
++ * node_modules compartilhado por junction) — uma reotimizando derrubava a
++ * outra com tela branca —, e a segunda a subir morria em `strictPort`.
++ *
++ * Agora: 4000 casas a partir da 20000 (20000-27998; longe das portas
++ * conhecidas e da faixa efêmera do Windows, 49152+) e, por cima do hash,
++ * SONDAGEM LINEAR entre os worktrees registrados no git
++ * (`<.git comum>/worktrees/<nome>/gitdir`): quem tem a casa do hash só para si
++ * fica com ela; quem colide com outro worktree vivo anda para a próxima casa
++ * livre, na ordem do caminho. Determinístico para o mesmo conjunto de
++ * worktrees, sem combinar nada com quem dispara o portão, e só lê arquivo
++ * (nada de processo filho — ver o aviso de ESM acima).
++ */
++const PRIMEIRA_PORTA_WORKTREE = 20000
++const QUANTAS_PORTAS = 4000
+ // Par a par: o vite usa a porta e o HMR costuma usar a seguinte.
+ const PASSO = 2
+ 
+@@ -41,13 +62,79 @@ function ehWorktree(raizDoRepo) {
+   }
+ }
+ 
++/** O mesmo caminho escrito com barra ou contrabarra, em qualquer caixa, vira a mesma chave. */
++function chaveDoCaminho(caminho) {
++  return String(caminho).replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase()
++}
++
++function casaDoHash(chave) {
++  return createHash('sha1').update(chave).digest().readUInt32BE(0) % QUANTAS_PORTAS
++}
++
++/**
++ * Os worktrees registrados no git, lidos do disco: `.git` do worktree diz
++ * `gitdir: <comum>/worktrees/<nome>`, e cada `<comum>/worktrees/*` guarda em
++ * `gitdir` o caminho do `.git` daquele worktree. Falhou a leitura: só esta
++ * árvore — o hash sozinho, como antes.
++ */
++function worktreesRegistrados(raizDoRepo) {
++  try {
++    const ponteiro = readFileSync(join(raizDoRepo, '.git'), 'utf8')
++    const achado = /^gitdir:\s*(.+)$/m.exec(ponteiro)
++    if (!achado) return [raizDoRepo]
++    const pastaDoWorktree = resolve(raizDoRepo, achado[1].trim())
++    const pastaDosWorktrees = dirname(pastaDoWorktree)
++    const raizes = [raizDoRepo]
++    for (const nome of readdirSync(pastaDosWorktrees)) {
++      try {
++        const gitdir = readFileSync(join(pastaDosWorktrees, nome, 'gitdir'), 'utf8').trim()
++        if (gitdir) raizes.push(dirname(gitdir))
++      } catch {
++        // worktree pela metade (sendo criado ou removido): fica de fora
++      }
++    }
++    return raizes
++  } catch {
++    return [raizDoRepo]
++  }
++}
++
++/**
++ * A casa de `alvo` entre `raizes`: primeiro cada chave com casa só dela fica
++ * com ela; depois, na ordem das chaves, quem colidiu anda para a próxima casa
++ * livre. Exportada para teste — é conta pura.
++ */
++export function casaEntreWorktrees(alvo, raizes) {
++  const chaves = Array.from(new Set(raizes.map(chaveDoCaminho).concat([chaveDoCaminho(alvo)]))).sort()
++  const porCasa = new Map()
++  for (const chave of chaves) {
++    const casa = casaDoHash(chave)
++    porCasa.set(casa, (porCasa.get(casa) || []).concat([chave]))
++  }
++  const ocupadas = new Set()
++  const atribuida = new Map()
++  for (const [casa, donos] of porCasa) {
++    if (donos.length === 1) {
++      ocupadas.add(casa)
++      atribuida.set(donos[0], casa)
++    }
++  }
++  for (const chave of chaves) {
++    if (atribuida.has(chave)) continue
++    let casa = casaDoHash(chave)
++    while (ocupadas.has(casa)) casa = (casa + 1) % QUANTAS_PORTAS
++    ocupadas.add(casa)
++    atribuida.set(chave, casa)
++  }
++  return atribuida.get(chaveDoCaminho(alvo))
++}
++
+ export function portaDoProjeto() {
+   const daEnv = Number(process.env.LAB_PORTA)
+   if (Number.isFinite(daEnv) && daEnv > 0) return daEnv
+   const raizDoRepo = dirname(dirname(fileURLToPath(import.meta.url)))
+   if (!ehWorktree(raizDoRepo)) return PORTA_PRINCIPAL
+-  const digest = createHash('sha1').update(raizDoRepo.toLowerCase()).digest()
+-  return PRIMEIRA_PORTA_WORKTREE + (digest.readUInt16BE(0) % QUANTAS_PORTAS) * PASSO
++  return PRIMEIRA_PORTA_WORKTREE + casaEntreWorktrees(raizDoRepo, worktreesRegistrados(raizDoRepo)) * PASSO
+ }
+ 
+ export { PORTA_PRINCIPAL }
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 8128eacef..20d4e3346 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -77,7 +77,7 @@ const os = require('os')
+ const http = require('http')
+ const net = require('net')
+ const crypto = require('crypto')
+-const { spawnSync } = require('child_process')
++const { spawnSync, spawn } = require('child_process')
+ const { pathToFileURL } = require('url')
+ 
+ const RAIZ = path.resolve(__dirname, '..')
+@@ -122,8 +122,18 @@ const ARTEFATOS = path.join(SAIDA, 'artefatos')
+  * volta comum em verde.
+  */
+ const RECIBOS = path.join(SAIDA, 'recibos')
+-/** Os passos cuja ausência é regressão sem medida, e não recorte legítimo. */
+-const PASSOS_DE_REGRESSAO = ['jornadas-e2e', 'jornadas-da-bar']
++/**
++ * Os passos cuja ausência é regressão sem medida, e não recorte legítimo.
++ *
++ * 22/09/2026, noite (G10, viajar junto): `jornadas-da-viagem` entrou aqui. As
++ * jornadas já ENTREGUES do pino de viagem e do grupo espalhado moravam só em
++ * `JORNADAS_DO_CRITERIO`, que roda com `prova: true` — fora da volta comum. A
++ * G10 mexe em `net/hostSession.ts` e `net/hostBridge.ts` (o pedido, a
++ * aprovação e a chegada), e nenhum passo da volta comum rodava as jornadas que
++ * passam por ali: a peça podia quebrar a caixa de pedidos ou a chegada oculta
++ * e sair verde. Ver `JORNADAS_REGRESSAO_DA_VIAGEM`.
++ */
++const PASSOS_DE_REGRESSAO = ['jornadas-e2e', 'jornadas-da-bar', 'jornadas-da-viagem']
+ /**
+  * UM diretório de build do cargo para TODAS as árvores, em vez de um por peça.
+  *
+@@ -333,6 +343,18 @@ const JORNADAS_E2E = [
+   // contrato do conserto de `outputDir` em client/playwright.config.ts —, então
+   // o lugar dela é aqui, no passo que roda em toda volta, e não no critério.
+   'e2e/task-jornada-portao-nao-apaga-prova.spec.ts',
++  // A jornada da peça `portao` da noite de 22/09 (G10, viajar junto). Fecha
++  // dois buracos das réguas vizinhas SEM editar régua selada:
++  //   - `task-jornada-caixa-de-pedidos` põe os três jogadores a 2,4 casas ou
++  //     mais uns dos outros (POS_ANA 700,300 / POS_BRUNO 820,300 com GRADE 50,
++  //     contra `NEAR_SQUARES = 2` de lib/travelTogether.ts): o botão novo nunca
++  //     aparece dentro da caixa "Pedidos (N)", e a caixa nunca é medida com ele;
++  //   - `task-jornada-viajar-junto` só procura NOME de cena no fio; a POSIÇÃO de
++  //     quem foi para outra cena é conferida só em pixel, na tela de Carla.
++  // Esta jornada mede a caixa com alguém perto e a posição no FIO, frame a
++  // frame. Nasce junto da G10 (o código dela já está nesta árvore), por isso
++  // mora aqui, no passo que roda em toda volta, e não no critério.
++  'e2e/task-jornada-portao-viajar-junto.spec.ts',
+ ]
+ /**
+  * A jornada de FLUIDEZ roda sozinha, com `--workers=1`. Não é preferência: medir
+@@ -438,9 +460,9 @@ const JORNADAS_DO_CRITERIO = [
+   // Entrega 2 do mesmo plano: pino de viagem no editor, ligado em mão dupla a
+   // um pino de chegada noutra cena, e o painel dizendo para onde leva.
+   'e2e/task-jornada-pino-de-viagem.spec.ts',
+-  // Entrega 3 do mesmo plano: cada jogador no mapa em que está o token dele,
+-  // indo para outra cena pelo pino de viagem com pedido e aprovação do mestre.
+-  'e2e/task-jornada-viagem-do-jogador.spec.ts',
++  // Entrega 3 do mesmo plano (`task-jornada-viagem-do-jogador`) saiu daqui em
++  // 22/09/2026, noite: entregue e provada, é REGRESSÃO — ver
++  // `JORNADAS_REGRESSAO_DA_VIAGEM`.
+   // 21/09/2026, noite — girar sala pela alça no mapa e pelo campo Rotação do
+   // painel; sala, sub-salas, paredes e portas giram juntas, o conteúdo fica.
+   'e2e/task-jornada-girar-sala.spec.ts',
+@@ -451,40 +473,22 @@ const JORNADAS_DO_CRITERIO = [
+   // abre buraco em vez de pintar, e a borracha diz que não apaga chão.
+   'e2e/task-jornada-subtrair-abre-buraco.spec.ts',
+   'e2e/task-jornada-borracha-diz-o-que-nao-apaga.spec.ts',
+-  // 22/09/2026, grupo espalhado G2 — passagem do pino de viagem: pede ao
+-  // mestre, livre ou trancada, cada pino do par com a sua.
+-  'e2e/task-jornada-modos-do-pino.spec.ts',
+-  // 22/09/2026, grupo espalhado G1 — painel do grupo na aba Jogo: uma linha
+-  // por jogador com a cena, Ir lá e Mandar para… sem pedido.
+-  'e2e/task-jornada-painel-do-grupo.spec.ts',
++  // G1 (painel do grupo) e G2 (modos do pino) saíram daqui em 22/09/2026,
++  // noite: entregues e provadas, são REGRESSÃO — ver `JORNADAS_REGRESSAO_DA_VIAGEM`.
+   // 22/09/2026 — defeitos do passeio de 20/09: salvar fora do app explica,
+   // corredor aberto não some, atalho com foco no painel, acervo recebe token.
+   'e2e/task-jornada-salvar-fora-do-app-explica.spec.ts',
+   'e2e/task-jornada-corredor-aberto-nao-some.spec.ts',
+   'e2e/task-jornada-atalho-com-foco-no-painel.spec.ts',
+   'e2e/task-jornada-acervo-recebe-token.spec.ts',
+-  // 22/09/2026, grupo espalhado G3 — lista Cenas com as bolinhas de quem está
+-  // em cada cena e selo de pedido esperando. A queda do socket é repassada ao
+-  // mestre como net:peer só quando a página do jogador fecha de verdade.
+-  'e2e/task-jornada-cenas-com-gente.spec.ts',
+-  // 22/09/2026, grupo espalhado G4 — com 2 ou mais pedidos esperando, os
+-  // avisos viram uma caixa "Pedidos (N)" com linha por pedido e Deixar todos.
+-  'e2e/task-jornada-caixa-de-pedidos.spec.ts',
+-  // 22/09/2026, grupo espalhado G5 — reunir o grupo num pino: fichas marcadas
+-  // vêm de qualquer cena para casas livres em volta dele.
+-  'e2e/task-jornada-reunir-o-grupo.spec.ts',
++  // G3 (cenas com gente), G4 (caixa de pedidos), G5 (reunir o grupo), G7
++  // (seguir jogador), G8 (encruzilhada) e G9 (chegada oculta) saíram daqui em
++  // 22/09/2026, noite: entregues e provadas, e todas passam pelo pedido, pela
++  // aprovação ou pela chegada que a G10 muda — são REGRESSÃO, ver
++  // `JORNADAS_REGRESSAO_DA_VIAGEM`.
+   // 22/09/2026, grupo espalhado G6 — sinal de jogador em cena de fundo vira
+   // aviso "<jogador> chamou em <cena>" com Ir lá, um por jogador.
+   'e2e/task-jornada-chamado-de-fundo.spec.ts',
+-  // 22/09/2026, grupo espalhado G7 — seguir jogador: a câmera do mestre
+-  // acompanha a ficha, inclusive trocando de cena; mexer no mapa desliga.
+-  'e2e/task-jornada-seguir-jogador.spec.ts',
+-  // 22/09/2026, grupo espalhado G8 — encruzilhada: pino de viagem com várias
+-  // saídas nomeadas pelo mestre; o jogador escolhe pelo nome da saída.
+-  'e2e/task-jornada-encruzilhada.spec.ts',
+-  // 22/09/2026, grupo espalhado G9 — mão única: a chegada fica oculta ao
+-  // jogador e não leva de volta.
+-  'e2e/task-jornada-chegada-oculta.spec.ts',
+   // 22/09/2026, grupo espalhado G11 — recado do mestre só para quem está numa
+   // cena, texto puro, nada para as outras cenas.
+   'e2e/task-jornada-recado-por-cena.spec.ts',
+@@ -524,7 +528,47 @@ const JORNADAS_DO_CRITERIO = [
+  * auditoria arquivo a arquivo da FASE 0 percorre. Concatenar os dois grupos
+  * mantém a ordem byte a byte da lista anterior — o selo não se mexe.
+  */
+-const JORNADAS_DA_BAR = JORNADAS_DE_REGRESSAO_DA_BAR.concat(JORNADAS_DO_CRITERIO)
++/**
++ * REGRESSÃO DA VIAGEM — as jornadas já ENTREGUES que passam pelo pedido de
++ * passagem, pela aprovação do mestre ou pela chegada noutra cena.
++ *
++ * POR QUE EXISTE (22/09/2026, noite, G10 viajar junto). Elas moravam em
++ * `JORNADAS_DO_CRITERIO`, que só roda com `prova: true`. A G10 muda
++ * `net/hostSession.ts` (a transferência passa a levar mais de uma ficha) e
++ * `net/hostBridge.ts` (o aviso do pedido ganha um botão), e nenhum passo da
++ * volta comum alcançava as jornadas que dirigem esse código: `jornadas-e2e`
++ * roda o editor, `jornadas-da-bar` roda os gestos de 18/09. Falso-verde nº 4
++ * da auditoria desta noite.
++ *
++ * Escolhidas pelo código que dirigem, não pelo nome:
++ *  - viagem-do-jogador: pedido → aprovação → chegada (`transferResult`);
++ *  - modos-do-pino (G2): pede / livre / trancada, o mesmo `pin.travel.request`;
++ *  - caixa-de-pedidos (G4): `askTravel` empurrando os avisos do grupo "Pedidos";
++ *  - cenas-com-gente (G3): o selo de pedido esperando na lista Cenas;
++ *  - reunir-o-grupo (G5): `gatherSpots`, que `companionSpots` reaproveita;
++ *  - painel-do-grupo (G1): "Mandar para…", transferência sem pedido;
++ *  - seguir-jogador (G7): a câmera que atravessa a troca de cena;
++ *  - encruzilhada (G8): pedido com `exitId`;
++ *  - chegada-oculta (G9): a chegada que o jogador não vê.
++ * As nove estão no HANDOFF como "entregue, provado no commit juntado". Se
++ * alguma estiver vermelha na árvore de uma peça, é a peça que a quebrou — ou
++ * vermelho herdado, e aí o passo diz o nome dela em vez de calar.
++ *
++ * Continuam na bar (`JORNADAS_DA_BAR`): o selo e a auditoria arquivo a arquivo
++ * da FASE 0 seguem protegendo cada uma exatamente como antes.
++ */
++const JORNADAS_REGRESSAO_DA_VIAGEM = [
++  'e2e/task-jornada-viagem-do-jogador.spec.ts',
++  'e2e/task-jornada-modos-do-pino.spec.ts',
++  'e2e/task-jornada-caixa-de-pedidos.spec.ts',
++  'e2e/task-jornada-cenas-com-gente.spec.ts',
++  'e2e/task-jornada-reunir-o-grupo.spec.ts',
++  'e2e/task-jornada-painel-do-grupo.spec.ts',
++  'e2e/task-jornada-seguir-jogador.spec.ts',
++  'e2e/task-jornada-encruzilhada.spec.ts',
++  'e2e/task-jornada-chegada-oculta.spec.ts',
++]
++const JORNADAS_DA_BAR = JORNADAS_DE_REGRESSAO_DA_BAR.concat(JORNADAS_REGRESSAO_DA_VIAGEM, JORNADAS_DO_CRITERIO)
+ /**
+  * O PORTÃO ESTÁ DIVIDIDO EM DOIS DE PROPÓSITO, e a divisão mora aqui.
+  *
+@@ -545,6 +589,7 @@ const JORNADAS_DA_BAR = JORNADAS_DE_REGRESSAO_DA_BAR.concat(JORNADAS_DO_CRITERIO
+  */
+ const GRUPOS_DA_BAR = [
+   { id: 'regressao', titulo: 'regressão (tem de estar verde em TODA volta)', jornadas: JORNADAS_DE_REGRESSAO_DA_BAR },
++  { id: 'viagem', titulo: 'regressão da viagem (pedido, aprovação e chegada já entregues; verde em TODA volta)', jornadas: JORNADAS_REGRESSAO_DA_VIAGEM },
+   { id: 'criterio', titulo: 'critério desta rodada (vermelho até a peça consertar; roda na volta da PROVA)', jornadas: JORNADAS_DO_CRITERIO },
+ ]
+ /**
+@@ -1131,6 +1176,11 @@ function guardaPlanoCobreArtefato(plano) {
+   // Sem este passo, "nenhuma jornada já existente pode ficar vermelha" volta a
+   // depender de alguém lembrar de digitar dois comandos (ver `RECIBOS`).
+   if (!plano.some((p) => p.id === 'regressao-em-dia')) faltando.push('nenhum passo cobra o recibo verde da regressão')
++  // A regressão da viagem tem de estar na volta comum, não num passo de prova:
++  // foi por morar só no critério que ela ficou sem medida (falso-verde nº 4).
++  if (!plano.some((p) => p.id === 'jornadas-da-viagem' && !p.prova && !p.fora)) {
++    faltando.push('nenhum passo da volta comum roda a regressão da viagem (pedido, aprovação e chegada já entregues)')
++  }
+   if (faltando.length > 0) return reprova('g7-plano-cobre-artefato', faltando.join('; '), 'scripts/portao.cjs (PLANO)')
+   return ok('g7-plano-cobre-artefato', 'plano cobre tipos, unidade, Rust, jornadas e exe vivo')
+ }
+@@ -2070,6 +2120,39 @@ function guardaListaDeJornadas(alvos, grupos, dispensadas) {
+   )
+ }
+ 
++/**
++ * O que `--pw=` pode repassar ao Playwright: só o que muda o COMO, nunca o QUÊ.
++ *
++ * POR QUE EXISTE (22/09/2026, noite). `--jornada=<id> <spec> --pw=--grep=controle`
++ * rodava UM teste de uma jornada de cinco, o relatório dizia `1 passed` e o
++ * `exige` (`/[1-9]\d* passed/`) aprovava: a jornada inteira declarada verde com
++ * quatro testes que nunca rodaram. `--repeat-each=1` desfazia o
++ * `PORTAO_REPETICOES=3` da volta da vencedora, `--retries=2` escondia flake e
++ * `--reporter=dot` apagava as linhas que o detector de falso-verde lê.
++ *
++ * Por isso é LISTA BRANCA, e não lista de proibidos: bandeira nova do
++ * Playwright que recorte a suíte nasce recusada, em vez de nascer aceita até
++ * alguém notar. Fica o que só mexe em ritmo e em olho: workers (a jornada de
++ * fluidez precisa de 1), timeout por teste (máquina carregada), navegador
++ * visível e trace.
++ */
++const EXTRAS_DO_PLAYWRIGHT_PERMITIDOS = [/^--workers=\d+$/, /^--timeout=\d+$/, /^--headed$/, /^--trace=(on|off|retain-on-failure|on-first-retry)$/]
++
++function guardaExtrasDoPlaywright(extras) {
++  const recusados = (extras || []).filter((e) => !EXTRAS_DO_PLAYWRIGHT_PERMITIDOS.some((re) => re.test(String(e))))
++  if (recusados.length > 0) {
++    return reprova(
++      'g32-extras-do-playwright',
++      '`--pw=` recusado: ' + recusados.join(' ') +
++        '. Só passa o que muda o ritmo, nunca o que recorta a jornada (--grep, --shard, --last-failed, --repeat-each, --retries, --reporter...): ' +
++        'com um teste de cinco rodando, `1 passed` sai verde e o `exige` não tem como saber que faltaram quatro. ' +
++        'Permitidos: ' + EXTRAS_DO_PLAYWRIGHT_PERMITIDOS.map(String).join(' '),
++      'scripts/portao.cjs (EXTRAS_DO_PLAYWRIGHT_PERMITIDOS)',
++    )
++  }
++  return ok('g32-extras-do-playwright', 'extras de `--pw=` só de ritmo: ' + ((extras || []).join(' ') || '(nenhum)'))
++}
++
+ /**
+  * Os alvos desta rodada têm REGRESSÃO dentro da volta comum?
+  *
+@@ -2308,9 +2391,16 @@ const PLANO = [
+     'REGRESSÃO: os gestos que a bar deste run já tinha verdes (luz, token com foto, pincel e balde, sala livre, pinos)',
+     JORNADAS_DE_REGRESSAO_DA_BAR.filter((j) => !JORNADAS_DISPENSADAS[j]),
+   ),
++  // REGRESSÃO DA VIAGEM (22/09/2026, noite). Roda em toda volta, como os dois
++  // de cima, e deixa recibo: sem ele `regressao-em-dia` fica vermelho.
++  jornada(
++    'jornadas-da-viagem',
++    'REGRESSÃO: pedido, aprovação e chegada já entregues (viagem do jogador, G1-G5, G7-G9)',
++    JORNADAS_REGRESSAO_DA_VIAGEM.filter((j) => !JORNADAS_DISPENSADAS[j]),
++  ),
+   {
+     id: 'regressao-em-dia',
+-    titulo: 'os dois passos de regressão rodaram VERDES nesta árvore, neste estado (recibo, não promessa)',
++    titulo: 'os ' + PASSOS_DE_REGRESSAO.length + ' passos de regressão rodaram VERDES nesta árvore, neste estado (recibo, não promessa)',
+     sonda: sondarRegressaoEmDia,
+   },
+   // PROVA. As três jornadas do critério desta rodada. Nascem VERMELHAS: só
+@@ -2782,7 +2872,7 @@ function escreverRecibo(passo, resultado) {
+   try {
+     fs.mkdirSync(RECIBOS, { recursive: true })
+     fs.writeFileSync(
+-      path.join(RECIBOS, passo.id + '.json'),
++      arquivoDoRecibo(passo.id, RAIZ),
+       JSON.stringify(
+         {
+           id: passo.id,
+@@ -2804,9 +2894,31 @@ function escreverRecibo(passo, resultado) {
+   }
+ }
+ 
++/**
++ * Um arquivo de recibo por PASSO E POR ÁRVORE.
++ *
++ * POR QUE (22/09/2026, noite). O recibo era `recibos/<id>.json`, um só por id
++ * de passo para a máquina inteira — e esta noite a máquina roda o portão de
++ * várias árvores ao mesmo tempo. A árvore A tirava o recibo de `jornadas-e2e`,
++ * a árvore B terminava o dela logo depois e o SOBRESCREVIA; o `regressao-em-dia`
++ * de A passava a ler o recibo de B, via "o recibo é de outra árvore" e saía
++ * vermelho com a regressão de A rodada e verde. O juízo não mudou (continua
++ * cobrando a raiz e o estado), só cada árvore deixou de apagar a prova da outra.
++ * A chave é o sha1 do caminho normalizado: dois caminhos que o Windows trata
++ * como o mesmo (barra, caixa) caem no mesmo recibo.
++ */
++function arquivoDoRecibo(id, raiz) {
++  const chave = crypto
++    .createHash('sha1')
++    .update(String(raiz).replace(/[\\/]+/g, '/').toLowerCase())
++    .digest('hex')
++    .slice(0, 12)
++  return path.join(RECIBOS, id + '-' + chave + '.json')
++}
++
+ function lerRecibo(id) {
+   try {
+-    return JSON.parse(fs.readFileSync(path.join(RECIBOS, id + '.json'), 'utf8'))
++    return JSON.parse(fs.readFileSync(arquivoDoRecibo(id, RAIZ), 'utf8'))
+   } catch (e) {
+     return null
+   }
+@@ -2891,7 +3003,7 @@ function sondarRegressaoEmDia() {
+  *
+  * Conserto do operador: reiniciar o `npm run dev` antes de rodar o portão.
+  */
+-function sondarServidorLimpo() {
++function sondarServidorLimpo(servidorProprio) {
+   return new Promise((resolve) => {
+     // Antes de qualquer medida: de QUAL servidor ela vai falar? Medido em
+     // 18/09/2026 com `LAB_PORTA=1466` e `PORTAO_URL_EDITOR=http://localhost:1420/`
+@@ -2920,7 +3032,9 @@ function sondarServidorLimpo() {
+       const navegador = await chromium.launch()
+       try {
+         const pagina = await navegador.newPage({ viewport: { width: 1280, height: 800 } })
+-        await pagina.goto(URL_EDITOR, { waitUntil: 'load', timeout: 30000 })
++        // 90 s, não 30: a primeira carga de um vite recém-subido otimiza as
++        // dependências, e com vários portões na máquina isso passa de 30 s.
++        await pagina.goto(URL_EDITOR, { waitUntil: 'load', timeout: 90000 })
+         // ANTES de medir qualquer módulo: este servidor é o DESTA árvore?
+         // (ver `guardaArvoreDoServidor`). Medir módulo duplicado no vite da
+         // peça vizinha é verde verdadeiro sobre o código errado.
+@@ -2928,7 +3042,11 @@ function sondarServidorLimpo() {
+         const respostaDaArvore = await pagina.evaluate(async (u) => {
+           try {
+             const r = await fetch(u, { cache: 'no-store' })
+-            return { status: r.status, corpo: (await r.text()).slice(0, 4000) }
++            // O corpo INTEIRO do porta.js (com teto de folga), não os primeiros
++            // 4000 caracteres: em 22/09/2026 o comentário do porta.js cresceu,
++            // `portaDoProjeto` passou do corte e a árvore certa foi acusada
++            // de ser outra (medido: g26 vermelho sobre o vite desta árvore).
++            return { status: r.status, corpo: (await r.text()).slice(0, 200000) }
+           } catch (e) {
+             return { status: -1, corpo: '' }
+           }
+@@ -3006,15 +3124,31 @@ function sondarServidorLimpo() {
+         // este verde, em vez de deixar uma delas implícita.
+         const provas = [guardaPortaDaSonda(URL_EDITOR, PORTA_DAS_JORNADAS), guardaConfigDeServidorNovo(config, process.env)]
+         const ruins = provas.filter((p) => !p.ok)
+-        resolve({
+-          codigo: ruins.length === 0 ? 0 : 1,
+-          saida:
+-            'MEDIDO: a porta ' + PORTA_DAS_JORNADAS + ' de ' + URL_EDITOR + ' recusou conexão (' + msg.split('\n')[0] + ') — ' +
+-            'não há servidor algum para carregar módulo duas vezes.\n' +
+-            'A pergunta que sobra é se esse fato vale para o servidor das JORNADAS. Duas provas:\n' +
+-            provas.map((p) => (p.ok ? '  VERDE  ' : '  VERMELHO ') + p.id + ': ' + p.detalhe + (p.endereco ? '  [' + p.endereco + ']' : '')).join('\n') +
+-            (ruins.length === 0 ? '' : '\nCom uma delas vermelha, "nenhum servidor no ar" não prova nada sobre o que as jornadas vão abrir.'),
+-        })
++        const cabecalho =
++          'a porta ' + PORTA_DAS_JORNADAS + ' de ' + URL_EDITOR + ' recusou conexão (' + msg.split('\n')[0] + ').\n' +
++          'Duas provas de que isso vale para o servidor das JORNADAS:\n' +
++          provas.map((p) => (p.ok ? '  VERDE  ' : '  VERMELHO ') + p.id + ': ' + p.detalhe + (p.endereco ? '  [' + p.endereco + ']' : '')).join('\n') + '\n'
++        if (ruins.length > 0) {
++          resolve({
++            codigo: 1,
++            saida: cabecalho + 'Com uma delas vermelha, "nenhum servidor no ar" não prova nada sobre o que as jornadas vão abrir.',
++          })
++          return
++        }
++        // 22/09/2026, noite: as duas provas acima dizem que NÃO HÁ o que medir
++        // — e um passo que sai verde sem medir nada é o falso-verde que este
++        // arquivo existe para recusar (auditoria da noite: "servidor-limpo sai
++        // verde sem medir nada"). Servidor ausente virou o caso COMUM desde que
++        // cada invocação do Playwright sobe o seu, então este passo era verde
++        // mudo em quase toda volta. Agora a sonda sobe o MESMO vite desta
++        // árvore que o `webServer` do Playwright subiria e mede nele o que mede
++        // num servidor no ar: é desta árvore, e o import que um spec faz não
++        // vira segunda instância de módulo. Depois derruba o que ELA subiu.
++        if (servidorProprio) {
++          resolve({ codigo: 1, saida: cabecalho + 'o vite que a própria sonda subiu recusou conexão: nada foi medido.' })
++          return
++        }
++        resolve(medirComServidorDaArvore(cabecalho))
+         return
+       }
+       resolve({ codigo: 1, saida: 'sonda do servidor falhou: ' + msg })
+@@ -3022,6 +3156,68 @@ function sondarServidorLimpo() {
+   })
+ }
+ 
++/** Quanto a sonda espera o vite que ELA subiu atender — sob a carga desta noite, subir leva dezenas de segundos. */
++const ESPERA_DO_VITE_DA_SONDA_MS = 120000
++
++/**
++ * Sobe o vite desta árvore (o `vite` que `npm run dev` roda, na mesma porta de
++ * `client/porta.js`), roda a sonda contra ele e o derruba. Só mata o processo
++ * que ELA criou — nunca o de outra pessoa (ver `quemOcupaAPorta`).
++ */
++async function medirComServidorDaArvore(cabecalho) {
++  const t0 = Date.now()
++  const binario = path.join(RAIZ, 'node_modules', 'vite', 'bin', 'vite.js')
++  if (!fs.existsSync(binario)) {
++    return { codigo: 1, saida: cabecalho + 'não achei o vite em ' + binario + ': a sonda não tem como subir o servidor, e nada foi medido.' }
++  }
++  let registro = ''
++  const vite = spawn(process.execPath, [binario], { cwd: CLIENTE, env: process.env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
++  const anotar = (d) => {
++    if (registro.length < 8000) registro += String(d)
++  }
++  vite.stdout.on('data', anotar)
++  vite.stderr.on('data', anotar)
++  let saiu = null
++  vite.on('exit', (c) => {
++    saiu = c
++  })
++  vite.on('error', (e) => {
++    saiu = -1
++    anotar('\n' + e.message)
++  })
++  try {
++    let atende = await portaOcupada(PORTA_DAS_JORNADAS)
++    while (!atende && saiu === null && Date.now() - t0 < ESPERA_DO_VITE_DA_SONDA_MS) {
++      await new Promise((r) => setTimeout(r, 500))
++      atende = await portaOcupada(PORTA_DAS_JORNADAS)
++    }
++    if (!atende) {
++      return {
++        codigo: 1,
++        saida:
++          cabecalho +
++          'a sonda subiu o vite desta árvore e ele ' + (saiu !== null ? 'MORREU (código ' + saiu + ')' : 'não atendeu em ' + ESPERA_DO_VITE_DA_SONDA_MS + ' ms') +
++          ' na porta ' + PORTA_DAS_JORNADAS + ': nada foi medido.\n' + registro.slice(-2000),
++      }
++    }
++    const subiuEm = Date.now() - t0
++    const medida = await sondarServidorLimpo(true)
++    return {
++      codigo: medida.codigo,
++      saida:
++        cabecalho +
++        'MEDIDO num servidor que a sonda subiu (pid ' + vite.pid + ', atendeu em ' + subiuEm + ' ms) — o mesmo vite desta árvore que o ' +
++        '`webServer` do Playwright sobe a cada invocação:\n' +
++        medida.saida,
++    }
++  } finally {
++    if (saiu === null) vite.kill()
++    // O próximo passo de jornada sobe o SEU vite na mesma porta: sem esperar a
++    // devolução, ele esbarraria no da sonda (ver `esperarPortaLivre`).
++    await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
++  }
++}
++
+ /** Alguém está escutando nesta porta, em qualquer das duas pilhas? */
+ function portaOcupada(porta) {
+   const sonda = (host) =>
+@@ -3205,64 +3401,42 @@ async function rodarPasso(passo) {
+       )
+       if (barreira) return barreira
+     }
+-    let aviso = ''
+-    if (passo.artefatos) {
+-      ambiente.PORTAO_ARTEFATOS = path.join(ARTEFATOS, passo.id + '-' + t0)
+-      // A porta do passo ANTERIOR ainda está sendo devolvida? Ver `esperarPortaLivre`.
+-      const porta = await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
+-      if (porta.ocupada) {
+-        // PARA AQUI, e diz de quem é a culpa.
+-        //
+-        // MEDIDO em 21/09/2026: a porta 1420 estava presa por um vite órfão em
+-        // `[::1]` e, com `reuseExistingServer` desligado, TODA jornada da
+-        // rodada morreu antes de rodar um teste. O portão já avisava — mas
+-        // chamava o Playwright assim mesmo, e o que sobrava no relatório era o
+-        // vermelho do PASSO, colado na peça que estava na vez. Vermelho de
+-        // ambiente cobrado da peça é pior que vermelho nenhum: manda o builder
+-        // consertar código que não tem defeito.
+-        //
+-        // Gastar 30 s por passo para produzir uma acusação errada não compra
+-        // nada. Aqui o passo sai vermelho na hora, com a palavra AMBIENTE, a
+-        // porta, a árvore e o PID de quem a segura — e quem lê sabe que não é
+-        // com a peça que ele tem de falar. Continua vermelho de propósito: sem
+-        // jornada rodada, ninguém tem prova de nada.
+-        return vereditoDePortaOcupada(
+-          passo,
+-          PORTA_DAS_JORNADAS,
+-          porta.esperou,
+-          quemOcupaAPorta(PORTA_DAS_JORNADAS),
+-          Date.now() - t0,
+-        )
+-      } else if (porta.esperou >= 500) {
+-        aviso = 'nota: esperei ' + porta.esperou + ' ms a porta ' + PORTA_DAS_JORNADAS + ' ser liberada pelo passo anterior.\n'
++    const primeira = await tentarComando(passo, ambiente, t0, 1)
++    if (primeira.barrado) return primeira.barrado
++    codigo = primeira.codigo
++    saida = primeira.saida
++    // TIMEOUT SOB CARGA RODA DE NOVO, UMA VEZ, SOZINHO — ver `ehTimeoutDeCarga`.
++    // Só passo de jornada (`artefatos`), só vermelho, só com marca de timeout
++    // no relatório. O veredito é o da SEGUNDA tentativa, e o relatório carrega
++    // as duas: verde depois de um timeout é verde com a primeira falha à vista,
++    // não verde limpo.
++    if (passo.artefatos && !julgarSaida(passo, codigo, saida).ok && ehTimeoutDeCarga(saida)) {
++      const segunda = await tentarComando(passo, ambiente, t0, 2)
++      if (segunda.barrado) {
++        segunda.barrado.saida =
++          'a 1ª tentativa saiu vermelha por TIMEOUT e a 2ª não chegou a rodar:\n' + segunda.barrado.saida +
++          '\n--- 1ª tentativa ---\n' + saida
++        return segunda.barrado
++      }
++      const vereditoFinal = julgarSaida(passo, segunda.codigo, segunda.saida)
++      const cabecalho =
++        (vereditoFinal.ok
++          ? 'NOTA — 1ª tentativa VERMELHA por timeout (máquina carregada); rerrodada uma vez e saiu VERDE. ' +
++            'O verde é o da 2ª; a falha da 1ª fica abaixo, à vista.\n'
++          : 'VERMELHO CONFIRMADO — o timeout repetiu na 2ª tentativa (ou virou outra falha): não é só carga.\n') +
++        '=== 2ª tentativa (a que vale) ===\n'
++      return {
++        id: passo.id,
++        titulo: passo.titulo,
++        codigo: segunda.codigo,
++        ms: Date.now() - t0,
++        ok: vereditoFinal.ok,
++        falsoVerde: vereditoFinal.falsoVerde,
++        ruina: vereditoFinal.ruina,
++        tentativas: 2,
++        saida: cabecalho + segunda.saida + '\n=== 1ª tentativa (timeout, rerrodada) ===\n' + saida,
+       }
+     }
+-    const r = spawnSync(passo.exe, passo.args, {
+-      cwd: passo.cwd,
+-      encoding: 'utf8',
+-      shell: Boolean(passo.shell),
+-      env: ambiente,
+-      maxBuffer: 64 * 1024 * 1024,
+-    })
+-    codigo = r.status === null ? 1 : r.status
+-    saida = aviso + String(r.stdout || '') + String(r.stderr || '')
+-    // DISCO CHEIO tem nome, e o nome não é o da peça.
+-    //
+-    // MEDIDO em 21/09/2026: `rust-test` saiu VERDE (144 s) e, cinco minutos
+-    // depois, VERMELHO com `failed to build archive ...: Espaço insuficiente no
+-    // disco. (os error 112)` — mesmo commit, mesmo código, zero linhas
+-    // mudadas. Sem este aviso o relatório entrega um passo de Rust vermelho e
+-    // quem lê manda o builder consertar Rust que está intacto. O passo continua
+-    // VERMELHO de propósito (não houve medida), mas com a causa na primeira
+-    // linha, e `--so=disco` diz quanto falta.
+-    if (/os error 112|insufficient space|No space left on device|Espa.o insuficiente no disco/i.test(saida)) {
+-      saida =
+-        'VERMELHO DE AMBIENTE — o disco acabou no meio deste passo, e a causa NÃO é a peça.\n' +
+-        'o compilador não conseguiu escrever o artefato; nenhum teste foi medido. Rode `node scripts/portao.cjs --so=disco` ' +
+-        'para ver quanto falta para o piso, e libere espaço antes de julgar qualquer peça por este vermelho.\n' +
+-        saida
+-    }
+-    if (r.error) saida += '\n' + r.error.message
+   }
+   const veredito = julgarSaida(passo, codigo, saida)
+   return {
+@@ -3277,6 +3451,124 @@ async function rodarPasso(passo) {
+   }
+ }
+ 
++/**
++ * Teto de relógio de UM comando. `spawnSync` sem `timeout` esperava para
++ * sempre: um Playwright pendurado (navegador que não fecha, vite que não sobe)
++ * travava o portão inteiro sem veredito nenhum. Generoso de propósito — o
++ * clippy frio passa de meia hora nesta máquina — e ajustável por
++ * `PORTAO_TETO_DO_PASSO_MIN`. Estourar é vermelho de AMBIENTE com nome.
++ */
++const TETO_DO_PASSO_MS = Math.max(1, Number(process.env.PORTAO_TETO_DO_PASSO_MIN) || 90) * 60 * 1000
++
++/**
++ * O relatório tem cara de TIMEOUT? São as mensagens que o Playwright 1.62
++ * escreve quando alguma espera acaba (conferidas no node_modules desta árvore):
++ * teste inteiro, servidor do `webServer`, ação (`page.goto`, `locator.click`),
++ * `expect.poll` e o `expect` que espera ("Timeout: 6000ms" no bloco da falha),
++ * mais o teto do próprio portão.
++ *
++ * POR QUE (22/09/2026, noite). A máquina roda os portões de várias lanes ao
++ * mesmo tempo. Sob essa carga, qualquer espera de 6 s de uma jornada estoura
++ * de vez em quando, e o portão não tinha rerodada nenhuma: todo passo de
++ * Playwright podia sair vermelho de ambiente e ser cobrado da peça. A regra da
++ * rodada é: timeout sob carga roda de novo SOZINHO uma vez, e o vermelho só
++ * vale se repetir. Defeito de verdade repete; carga, quase nunca.
++ *
++ * Não é `retries` disfarçado (g2 continua cobrando `retries: 0`): é UMA
++ * rerodada do passo inteiro, só com marca de timeout, e o relatório mostra as
++ * duas tentativas.
++ */
++const MARCAS_DE_TIMEOUT = [
++  /Test timeout of \d+ms exceeded/,
++  /Timed out waiting \d+ms from config\.webServer/,
++  /\bTimeout \d+ms exceeded/,
++  /^\s*Timeout: +\d+ms\s*$/m,
++  /PASSOU DO TETO DE RELÓGIO/,
++]
++
++function ehTimeoutDeCarga(saida) {
++  const texto = String(saida || '')
++  return MARCAS_DE_TIMEOUT.some((re) => re.test(texto))
++}
++
++/**
++ * Uma tentativa do comando de um passo. Devolve `{ codigo, saida }`, ou
++ * `{ barrado }` quando o passo nem chegou a rodar (porta presa).
++ */
++async function tentarComando(passo, ambiente, t0, tentativa) {
++  let aviso = tentativa > 1 ? 'tentativa ' + tentativa + ' (rerodada automática de timeout sob carga)\n' : ''
++  if (passo.artefatos) {
++    // Pasta própria também para a 2ª tentativa: o Playwright limpa o
++    // `outputDir` ao começar, e a prova da 1ª não pode sumir.
++    ambiente.PORTAO_ARTEFATOS = path.join(ARTEFATOS, passo.id + '-' + t0 + (tentativa > 1 ? '-t' + tentativa : ''))
++    // A porta do passo ANTERIOR ainda está sendo devolvida? Ver `esperarPortaLivre`.
++    const porta = await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
++    if (porta.ocupada) {
++      // PARA AQUI, e diz de quem é a culpa.
++      //
++      // MEDIDO em 21/09/2026: a porta 1420 estava presa por um vite órfão em
++      // `[::1]` e, com `reuseExistingServer` desligado, TODA jornada da
++      // rodada morreu antes de rodar um teste. O portão já avisava — mas
++      // chamava o Playwright assim mesmo, e o que sobrava no relatório era o
++      // vermelho do PASSO, colado na peça que estava na vez. Vermelho de
++      // ambiente cobrado da peça é pior que vermelho nenhum: manda o builder
++      // consertar código que não tem defeito.
++      //
++      // Gastar 30 s por passo para produzir uma acusação errada não compra
++      // nada. Aqui o passo sai vermelho na hora, com a palavra AMBIENTE, a
++      // porta, a árvore e o PID de quem a segura — e quem lê sabe que não é
++      // com a peça que ele tem de falar. Continua vermelho de propósito: sem
++      // jornada rodada, ninguém tem prova de nada.
++      return {
++        barrado: vereditoDePortaOcupada(
++          passo,
++          PORTA_DAS_JORNADAS,
++          porta.esperou,
++          quemOcupaAPorta(PORTA_DAS_JORNADAS),
++          Date.now() - t0,
++        ),
++      }
++    } else if (porta.esperou >= 500) {
++      aviso += 'nota: esperei ' + porta.esperou + ' ms a porta ' + PORTA_DAS_JORNADAS + ' ser liberada pelo passo anterior.\n'
++    }
++  }
++  const r = spawnSync(passo.exe, passo.args, {
++    cwd: passo.cwd,
++    encoding: 'utf8',
++    shell: Boolean(passo.shell),
++    env: ambiente,
++    maxBuffer: 64 * 1024 * 1024,
++    timeout: TETO_DO_PASSO_MS,
++    windowsHide: true,
++  })
++  const codigo = r.status === null ? 1 : r.status
++  let saida = aviso + String(r.stdout || '') + String(r.stderr || '')
++  // DISCO CHEIO tem nome, e o nome não é o da peça.
++  //
++  // MEDIDO em 21/09/2026: `rust-test` saiu VERDE (144 s) e, cinco minutos
++  // depois, VERMELHO com `failed to build archive ...: Espaço insuficiente no
++  // disco. (os error 112)` — mesmo commit, mesmo código, zero linhas
++  // mudadas. Sem este aviso o relatório entrega um passo de Rust vermelho e
++  // quem lê manda o builder consertar Rust que está intacto. O passo continua
++  // VERMELHO de propósito (não houve medida), mas com a causa na primeira
++  // linha, e `--so=disco` diz quanto falta.
++  if (/os error 112|insufficient space|No space left on device|Espa.o insuficiente no disco/i.test(saida)) {
++    saida =
++      'VERMELHO DE AMBIENTE — o disco acabou no meio deste passo, e a causa NÃO é a peça.\n' +
++      'o compilador não conseguiu escrever o artefato; nenhum teste foi medido. Rode `node scripts/portao.cjs --so=disco` ' +
++      'para ver quanto falta para o piso, e libere espaço antes de julgar qualquer peça por este vermelho.\n' +
++      saida
++  }
++  if (r.error && r.error.code === 'ETIMEDOUT') {
++    saida =
++      'VERMELHO DE AMBIENTE — o comando PASSOU DO TETO DE RELÓGIO (' + Math.round(TETO_DO_PASSO_MS / 60000) + ' min) e foi derrubado. ' +
++      'Nada foi medido até o fim; `PORTAO_TETO_DO_PASSO_MIN` muda o teto.\n' +
++      saida
++  }
++  if (r.error) saida += '\n' + r.error.message
++  return { codigo, saida }
++}
++
+ /**
+  * O detector de falso-verde, separado de quem roda o comando para poder ser
+  * testado com relatório sintético (`--autoteste`). Ele é a única coisa entre
+@@ -4254,6 +4546,57 @@ async function rodarAutoteste() {
+         ['g31 aprova recibo verde desta árvore neste estado', julgar(bom), true],
+       ]
+     })(),
++    // --- auditoria da noite de 22/09 (G10) ---------------------------------
++    //
++    // Recibo por árvore: duas árvores rodando a mesma regressão ao mesmo tempo
++    // não podem escrever no mesmo arquivo (uma apagava a prova da outra).
++    ...(() => {
++      const a = arquivoDoRecibo('jornadas-e2e', 'C:\\dev\\labirinto\\.claude\\worktrees\\agent-a')
++      const b = arquivoDoRecibo('jornadas-e2e', 'C:\\dev\\labirinto\\.claude\\worktrees\\agent-b')
++      const aDeNovo = arquivoDoRecibo('jornadas-e2e', 'c:/dev/LABIRINTO/.claude/worktrees/agent-a')
++      return [
++        ['g31 recibo de duas árvores cai em arquivos diferentes', a !== b ? ok('g31-recibo-por-arvore', a + ' / ' + b) : reprova('g31-recibo-por-arvore', 'mesmo arquivo: ' + a), true],
++        ['g31 o mesmo caminho escrito de outro jeito cai no mesmo recibo', a === aDeNovo ? ok('g31-recibo-por-arvore', a) : reprova('g31-recibo-por-arvore', a + ' != ' + aDeNovo), true],
++      ]
++    })(),
++    // `--pw=` só de ritmo: o recorte de jornada por dentro sai recusado.
++    ['g32 reprova --grep que recorta a jornada', guardaExtrasDoPlaywright(['--grep=controle']), false],
++    ['g32 reprova -g curto', guardaExtrasDoPlaywright(['-g']), false],
++    ['g32 reprova --repeat-each que desfaz PORTAO_REPETICOES', guardaExtrasDoPlaywright(['--repeat-each=1']), false],
++    ['g32 reprova --retries que esconde flake', guardaExtrasDoPlaywright(['--retries=2']), false],
++    ['g32 reprova --shard', guardaExtrasDoPlaywright(['--shard=1/3']), false],
++    ['g32 reprova --last-failed', guardaExtrasDoPlaywright(['--last-failed']), false],
++    ['g32 reprova --reporter que apaga as linhas do detector', guardaExtrasDoPlaywright(['--reporter=dot']), false],
++    ['g32 aprova --workers=1 (a jornada de fluidez precisa)', guardaExtrasDoPlaywright(['--workers=1']), true],
++    ['g32 aprova linha sem extra nenhum', guardaExtrasDoPlaywright([]), true],
++    // Timeout sob carga é reconhecido (e SÓ ele): as mensagens reais do
++    // Playwright 1.62, e uma falha de asserção pura que NÃO pode rerrodar.
++    ...[
++      ['  1) e2e/x.spec.ts:10:1 › a\n    Test timeout of 150000ms exceeded.', true],
++      ['Error: Timed out waiting 30000ms from config.webServer.', true],
++      ['Error: page.goto: Timeout 30000ms exceeded.', true],
++      ['Error: expect(locator).toBeVisible() failed\n\nLocator: getByText(x)\nExpected: visible\nTimeout: 6000ms\nError: element(s) not found', true],
++      ['Error: Timeout 15000ms exceeded while waiting on the predicate', true],
++      ['VERMELHO DE AMBIENTE — o comando PASSOU DO TETO DE RELÓGIO (90 min) e foi derrubado.', true],
++      ['Error: expect(received).toBe(expected)\n\nExpected: 2\nReceived: 1\n\n  1 failed', false],
++    ].map(([texto, esperado]) => [
++      'rerodada ' + (esperado ? 'reconhece' : 'NÃO reconhece') + ' timeout em: ' + JSON.stringify(texto.split('\n')[0].slice(0, 60)),
++      ehTimeoutDeCarga(texto) === esperado
++        ? ok('g33-timeout-de-carga', String(esperado))
++        : reprova('g33-timeout-de-carga', 'esperava ' + esperado + ', veio ' + ehTimeoutDeCarga(texto)),
++      true,
++    ]),
++    // A regressão da viagem tem de estar na volta comum: um PLANO sem ela reprova g7.
++    [
++      'g7 reprova plano sem a regressão da viagem na volta comum',
++      guardaPlanoCobreArtefato(PLANO.filter((p) => p.id !== 'jornadas-da-viagem')),
++      false,
++    ],
++    [
++      'g7 reprova regressão da viagem escondida num passo de prova',
++      guardaPlanoCobreArtefato(PLANO.map((p) => (p.id === 'jornadas-da-viagem' ? Object.assign({}, p, { prova: true }) : p))),
++      false,
++    ],
+     // --- escala da unidade (18/09/2026) -----------------------------------
+     // O passo `unidade` com os MESMOS pisos do PLANO, contra relatórios de
+     // vitest sintéticos. Sem estes casos, o piso seria texto: é exatamente o
+@@ -4455,7 +4798,7 @@ function imprimirForaDaVolta(foraDaVolta, recorteChamado, prova) {
+     // outros e não dizia o que ele carregava, então ler a linha não bastava
+     // para perceber o buraco. Aqui ele sai destacado, com os specs que ficaram
+     // sem medida e o comando exato que os mede.
+-    const regressao = recorte.filter((p) => p.id === 'jornadas-da-bar' || p.id === 'jornadas-e2e')
++    const regressao = recorte.filter((p) => PASSOS_DE_REGRESSAO.indexOf(p.id) !== -1)
+     for (const p of regressao) {
+       texto +=
+         '  ATENÇÃO — REGRESSÃO SEM MEDIDA nesta chamada: `' + p.id + '` (' + (p.specs || []).length + ' spec(s)) não rodou.\n' +
+@@ -4562,6 +4905,11 @@ async function principal() {
+     const completa = guardaListaDeJornadas(alvos, GRUPOS_DA_BAR, JORNADAS_DISPENSADAS)
+     process.stdout.write((completa.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + completa.id + ': ' + completa.detalhe + (completa.endereco ? '  [' + completa.endereco + ']' : '') + '\n')
+     if (!completa.ok) return 2
++    // A lista completa não basta se um `--pw=--grep=...` recortar cada spec por
++    // dentro: ver `guardaExtrasDoPlaywright`.
++    const soRitmo = guardaExtrasDoPlaywright(extras)
++    process.stdout.write((soRitmo.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + soRitmo.id + ': ' + soRitmo.detalhe + (soRitmo.endereco ? '  [' + soRitmo.endereco + ']' : '') + '\n')
++    if (!soRitmo.ok) return 2
+     // O modo avulso roda UM passo de jornada e nenhum outro. Ele também deve o
+     // aviso: sem ele, os comandos `--jornada=` do run saíam verdes sem nomear
+     // os 16 passos do PLANO que ficaram de fora.

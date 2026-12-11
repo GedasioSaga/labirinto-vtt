@@ -1,0 +1,1 @@
+- [linha-do-tempo](linha-do-tempo.html) — fases e batidas dos 14 s — fontes: client/src/animacoes/golpe/kirin.ts

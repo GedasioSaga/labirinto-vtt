@@ -1,0 +1,1200 @@
+diff --git a/client/e2e/task-jornada-pausa-nao-vaza.spec.ts b/client/e2e/task-jornada-pausa-nao-vaza.spec.ts
+new file mode 100644
+index 000000000..30f148d1e
+--- /dev/null
++++ b/client/e2e/task-jornada-pausa-nao-vaza.spec.ts
+@@ -0,0 +1,566 @@
++// JORNADA DE USUÁRIO: A PAUSA NÃO VAZA A OUTRA CENA (G12, lado da invariante).
++//
++// O QUE ELA MEDE. A invariante da mesa espalhada: "o jogador nunca recebe nome
++// de outra cena, posição de quem está em outra cena, nem o que a névoa ou a
++// zona oculta escondem". A régua da pausa (task-jornada-pausa-por-cena) julga
++// o que o jogador LÊ na tela — o teste 4 dela só olha texto visível. Nada
++// olhava o FIO: uma mensagem `scene.paused` que levasse o nome da cena, ou um
++// broadcast da pausa que chegasse a quem está na outra cena, passava verde
++// porque a tela do jogador não desenha esse campo. Esta jornada grava TUDO o
++// que o mestre manda para cada jogador e cobra o fio, não só a tela.
++//
++// O GESTO. O mestre aperta "Pausar" na linha de uma cena da lista Cenas, com
++// o ponteiro: desce, segura um instante e solta. É o gesto que a pausa por
++// cena pede, e o único gesto sob teste aqui.
++//
++// COMO ESTE ARQUIVO PROVA, sem mentir (preparo herdado de
++// task-jornada-pausa-por-cena, que herdou de task-jornada-recado-por-cena):
++//   TRÊS TELAS DE VERDADE. O mestre é o app inteiro (modo Tauri) numa página;
++//   Ana e Bruno são o `player.html` inteiro, cada um no próprio contexto. Só o
++//   TRANSPORTE Rust é falsificado: o que o jogador manda pelo WebSocket
++//   roteado vira `net:message` no mestre (com `JSON.parse` do que chegou), e o
++//   `net_send` do mestre volta ao socket por `exposeFunction` — é nesse ponto,
++//   e só nele, que o texto que o jogador recebe é GRAVADO (leitura, nada muda).
++//   DISCO DE MENTIRA COM A AVENTURA PRONTA: Salão e Cripta num
++//   `adventure.json`, aberto pelo menu. A ficha de Ana está no Salão e a de
++//   Bruno na Cripta.
++//   PROVA NO FIO E NA TELA: o texto cru de cada mensagem que chegou a cada
++//   jogador, e o que cada tela mostra (`getByText`). Nada é lido da store.
++//
++// CONTROLE POSITIVO: o teste 1 prova que o gravador enxerga o fio (cada
++// jogador recebeu o id da PRÓPRIA ficha); os testes 2 e 3 provam que a pausa
++// aconteceu (botão pressionado, aviso na tela de quem está na cena pausada, e
++// `scene.paused` no fio dele) ANTES de cobrar que ela não vazou.
++//
++// SUPOSIÇÕES (as mesmas da régua da pausa): cada cena da lista Cenas é um
++// `listitem` com o botão do nome e o "Pausar" dentro, estado em
++// `aria-pressed`; o aviso contém "O mestre está com o outro grupo"; a pausa
++// chega ao jogador como mensagem `scene.paused` com `paused: true`
++// (net/protocol.ts). Ids e nomes proibidos para cada jogador são os da OUTRA
++// cena: nome da cena, id da cena, nome e id da ficha que mora lá, e — para
++// Ana — o id e o nome do mapa da Cripta. O nome da aventura e a pasta dela
++// (`map_vale`) não entram: a aventura é uma só para a mesa inteira.
++import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
++import { createEmptyMap } from '../src/lib/mapFactory'
++import { serializeMap } from '../src/lib/mapFile'
++import type { MapData, Token, Wall } from '../src/types/map'
++
++// Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
++test.use({ trace: 'off', video: 'off' })
++
++const CODIGO = 'VAZA01'
++const ANA = 'Ana'
++const BRUNO = 'Bruno'
++const AVENTURA = 'Aventura do Vale'
++const CENA_A = 'Salao Norte'
++const CENA_B = 'Cripta Rubra'
++
++const TOKEN_ANA = 'Lanterna'
++const TOKEN_BRUNO = 'Machado'
++const ID_TOKEN_ANA = 'tok-lanterna'
++const ID_TOKEN_BRUNO = 'tok-machado'
++
++const ID_CENA_A = 'scene_salao'
++const ID_CENA_B = 'scene_cripta'
++const ID_MAPA_B = 'map_cripta'
++const NOME_MAPA_B = 'Planta de baixo'
++const PASTA = 'C:/appdata/maps/map_vale'
++
++/** O que Ana (no Salão) nunca pode receber: tudo o que é da Cripta. */
++const PROIBIDO_PARA_ANA = [CENA_B, ID_CENA_B, TOKEN_BRUNO, ID_TOKEN_BRUNO, ID_MAPA_B, NOME_MAPA_B]
++/** O que Bruno (na Cripta) nunca pode receber: tudo o que é do Salão. */
++const PROIBIDO_PARA_BRUNO = [CENA_A, ID_CENA_A, TOKEN_ANA, ID_TOKEN_ANA]
++
++const GRADE = 50
++const COLUNAS = 40
++const LINHAS = 12
++const LARGURA = COLUNAS * GRADE
++const ALTURA = LINHAS * GRADE
++const TELA = { width: 1280, height: 800 }
++
++/** Botão parado antes de soltar (a pausa do clique de gente). */
++const TOQUE_MS = 120
++/** Quanto o ponteiro escorrega com o botão descido, antes de soltar. */
++const DERIVA_PX = 3
++/** Passos dessa deriva: o ponteiro anda, não salta. */
++const PASSOS_DA_DERIVA = 2
++/** Passos do ponteiro até o alvo no GESTO sob teste ("Pausar"): ele anda, não teleporta. */
++const PASSOS_DO_PONTEIRO = 8
++/**
++ * Passos nos cliques de PREPARO (menu, abas, "Atribuir"). Continua sendo
++ * ponteiro de verdade, só mais curto: com a máquina a 95% de CPU (medido em
++ * 22/09, várias lanes juntas) cada passo de `mouse.move` espera o renderer, e
++ * 8 passos em quinze cliques de preparo estouravam o teste antes do gesto.
++ */
++const PASSOS_DO_PREPARO = 2
++/** Espera curta por tela: a feature ausente tem de falhar rápido. */
++const ESPERA = 6000
++/** Depois do gesto: tempo para toda mensagem da pausa cruzar o fio. */
++const ASSENTAR_MS = 1500
++
++const PAUSAR = /Pausar/
++const AVISO_DA_PAUSA = /O mestre está com o outro grupo/
++
++type Ponto = { x: number; y: number }
++const casa = (coluna: number, linha: number): Ponto => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
++
++// ───────────────────────────────────────────────────────────────────────────
++// O gesto de gente: o ponteiro anda até o alvo, desce, segura e sobe
++// ───────────────────────────────────────────────────────────────────────────
++
++async function clicar(page: Page, alvo: Locator, passos = PASSOS_DO_PREPARO): Promise<void> {
++  await expect(alvo).toBeVisible({ timeout: ESPERA })
++  await alvo.scrollIntoViewIfNeeded()
++  const caixa = await alvo.boundingBox()
++  if (!caixa) throw new Error('régua: o alvo do clique não tem caixa na tela')
++  const x = caixa.x + caixa.width / 2
++  const y = caixa.y + caixa.height / 2
++  await page.mouse.move(x, y, { steps: passos })
++  await page.mouse.down()
++  // Dedo de gente não fica cravado no pixel entre descer e subir: o ponteiro
++  // escorrega um pouco, sem sair do alvo (a deriva cabe num quarto da caixa).
++  const derivaX = Math.min(DERIVA_PX, caixa.width / 4)
++  const derivaY = Math.min(DERIVA_PX, caixa.height / 4)
++  await page.mouse.move(x + derivaX, y + derivaY, { steps: PASSOS_DA_DERIVA })
++  await page.waitForTimeout(TOQUE_MS)
++  await page.mouse.up()
++}
++
++/** Campo de texto: clica nele como gente e digita tecla a tecla. */
++async function digitar(page: Page, campo: Locator, texto: string): Promise<void> {
++  await clicar(page, campo)
++  await campo.pressSequentially(texto, { delay: 20 })
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// A aventura no disco: Ana no Salão, Bruno na Cripta
++// ───────────────────────────────────────────────────────────────────────────
++
++function token(id: string, name: string, p: Ponto, color: string): Token {
++  return { id, characterId: null, name, x: p.x, y: p.y, size: 1, image: null, color }
++}
++
++function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
++  return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
++}
++
++function contorno(prefixo: string): Wall[] {
++  return [
++    parede(`${prefixo}-n`, 0, 0, LARGURA, 0),
++    parede(`${prefixo}-l`, LARGURA, 0, LARGURA, ALTURA),
++    parede(`${prefixo}-s`, LARGURA, ALTURA, 0, ALTURA),
++    parede(`${prefixo}-o`, 0, ALTURA, 0, 0),
++  ]
++}
++
++function cena(id: string, nome: string, chao: string, tokens: Token[]): MapData {
++  const base = createEmptyMap(id, nome, COLUNAS, LINHAS, GRADE)
++  return {
++    ...base,
++    floor: [{ id: `${id}-chao`, shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA - 20, h: ALTURA - 20 }, op: 'add', modifiers: {} }],
++    floorStyle: { ...base.floorStyle, fillColor: chao },
++    walls: contorno(id),
++    tokens,
++    pins: [],
++  }
++}
++
++const MAPA_A = cena('map_vale', AVENTURA, '#1e8c8c', [token(ID_TOKEN_ANA, TOKEN_ANA, casa(24, 8), '#3cff00')])
++const MAPA_B = cena(ID_MAPA_B, NOME_MAPA_B, '#8c1e8c', [token(ID_TOKEN_BRUNO, TOKEN_BRUNO, casa(24, 8), '#ff5a00')])
++
++function discoDaAventura(): Record<string, string> {
++  const aventura = {
++    version: 1,
++    id: 'adv_vale',
++    name: AVENTURA,
++    startSceneId: ID_CENA_A,
++    scenes: [
++      { id: ID_CENA_A, name: CENA_A, file: 'map.json' },
++      { id: ID_CENA_B, name: CENA_B, file: `scenes/${ID_CENA_B}/map.json` },
++    ],
++  }
++  return {
++    [`${PASTA}/map.json`]: serializeMap(MAPA_A),
++    [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
++    [`${PASTA}/scenes/${ID_CENA_B}/map.json`]: serializeMap(MAPA_B),
++  }
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O mestre: app em modo Tauri, disco de mentira e transporte de mentira
++// ───────────────────────────────────────────────────────────────────────────
++
++type EventoTauri = { event: string; id: number; payload: unknown }
++type HandlerTauri = (evento: EventoTauri) => void
++type JanelaDoMestre = {
++  isTauri: boolean
++  __emitTauri: (event: string, payload: unknown) => void
++  __labParaJogador: (clientId: string, texto: string) => void
++  __TAURI_INTERNALS__: {
++    metadata: { currentWindow: { label: string }; currentWebview: { windowLabel: string; label: string } }
++    invoke: (cmd: string, args?: unknown, options?: { headers?: Record<string, string> }) => Promise<unknown>
++    transformCallback: (cb: HandlerTauri) => number
++    convertFileSrc: (filePath: string) => string
++  }
++}
++
++/** O "Rust" de mentira: liga o WebSocket de cada jogador ao `net:*` do mestre, e GRAVA o que cada jogador recebe. */
++interface Rede {
++  mestre: Page
++  sockets: Map<string, WebSocketRoute>
++  /** Texto cru de cada mensagem entregue a cada jogador, na ordem em que saiu do mestre. */
++  fio: Map<string, string[]>
++  fila: Promise<void>
++}
++
++async function mestreAbreAventura(mestre: Page): Promise<Rede> {
++  const rede: Rede = { mestre, sockets: new Map(), fio: new Map(), fila: Promise.resolve() }
++  await mestre.exposeFunction('__labParaJogador', (clientId: string, texto: string) => {
++    const gravado = rede.fio.get(clientId)
++    if (gravado) gravado.push(texto)
++    else rede.fio.set(clientId, [texto])
++    rede.sockets.get(clientId)?.send(texto)
++  })
++  await mestre.addInitScript(
++    ({ arquivos, codigo }: { arquivos: Record<string, string>; codigo: string }) => {
++      const alvo = window as unknown as JanelaDoMestre
++      const textos: Record<string, string> = { ...arquivos }
++      const pastas = new Set<string>()
++      const semBarraFinal = (p: string): string => p.replace(/[/]+$/, '')
++      const todos = (): string[] => Object.keys(textos).concat(Array.from(pastas))
++      const existe = (caminho: string): boolean => {
++        const c = semBarraFinal(caminho)
++        return todos().some((p) => p === c || p.indexOf(`${c}/`) === 0)
++      }
++      const callbacks = new Map<number, HandlerTauri>()
++      const ouvintes = new Map<number, { event: string; handler: HandlerTauri }>()
++      let proximoId = 1
++      alvo.isTauri = true
++      alvo.__emitTauri = (event, payload) => {
++        for (const [id, ouvinte] of ouvintes) if (ouvinte.event === event) ouvinte.handler({ event, id, payload })
++      }
++      alvo.__TAURI_INTERNALS__ = {
++        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
++        convertFileSrc: (caminho: string) => String(caminho),
++        transformCallback: (cb: HandlerTauri) => {
++          const id = proximoId
++          proximoId += 1
++          callbacks.set(id, cb)
++          return id
++        },
++        invoke: async (cmd, args, options) => {
++          const a = (args ?? {}) as Record<string, unknown>
++          switch (cmd) {
++            case 'net_start_room':
++              return { code: codigo, urls: ['http://192.168.0.7:1420/player.html'], qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
++            case 'net_send':
++              alvo.__labParaJogador(String(a.clientId), JSON.stringify(a.msg))
++              return null
++            case 'net_kick':
++            case 'net_stop_room':
++              return null
++            case 'plugin:event|listen': {
++              const id = Number(a.handler)
++              const cb = callbacks.get(id)
++              if (cb) ouvintes.set(id, { event: String(a.event), handler: cb })
++              return id
++            }
++            case 'plugin:event|unlisten':
++              ouvintes.delete(Number(a.eventId))
++              return null
++            case 'plugin:path|resolve_directory':
++              return 'C:/appdata'
++            case 'plugin:path|join':
++              return (a.paths as string[]).join('/')
++            case 'plugin:path|dirname': {
++              const p = String(a.path)
++              return p.slice(0, Math.max(0, p.lastIndexOf('/')))
++            }
++            case 'plugin:fs|exists':
++              return existe(String(a.path))
++            case 'plugin:fs|mkdir':
++              pastas.add(semBarraFinal(String(a.path)))
++              return null
++            case 'plugin:fs|write_text_file':
++              textos[decodeURIComponent(options?.headers?.path ?? '')] = new TextDecoder().decode(args as Uint8Array)
++              return null
++            case 'plugin:fs|read_text_file': {
++              const caminho = String(a.path)
++              if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
++              return Array.from(new TextEncoder().encode(textos[caminho]))
++            }
++            case 'plugin:fs|rename': {
++              const de = String(a.oldPath)
++              if (de in textos) {
++                textos[String(a.newPath)] = textos[de]
++                delete textos[de]
++              }
++              return null
++            }
++            case 'plugin:fs|read_dir': {
++              const prefixo = `${semBarraFinal(String(a.path))}/`
++              const filhos = new Map<string, boolean>()
++              for (const p of todos()) {
++                if (p.indexOf(prefixo) !== 0) continue
++                const resto = p.slice(prefixo.length)
++                if (resto.length === 0) continue
++                const corte = resto.indexOf('/')
++                const nome = corte === -1 ? resto : resto.slice(0, corte)
++                filhos.set(nome, (filhos.get(nome) ?? false) || corte !== -1 || pastas.has(p))
++              }
++              return Array.from(filhos.entries()).map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }))
++            }
++            default:
++              return null
++          }
++        },
++      }
++    },
++    { arquivos: discoDaAventura(), codigo: CODIGO },
++  )
++
++  await mestre.goto('/')
++  await clicar(mestre, mestre.getByRole('button', { name: /Carregar Mapa existente/ }))
++  await clicar(mestre, mestre.getByRole('button', { name: new RegExp(AVENTURA) }))
++  await mestre.waitForSelector('canvas')
++  const lista = await secaoCenas(mestre)
++  await expect.poll(() => estaDestacada(entradaDaCena(lista, CENA_A)), { message: `a aventura deveria abrir na cena "${CENA_A}"` }).toBe(true)
++  await expect(entradaDaCena(lista, CENA_B), `a lista de Cenas deveria ter "${CENA_B}"`).toBeVisible()
++
++  await clicar(mestre, mestre.getByRole('tab', { name: 'Jogo' }))
++  await clicar(mestre, mestre.getByRole('button', { name: 'Abrir sala' }))
++  await expect(mestre.getByText(CODIGO).first()).toBeVisible()
++  return rede
++}
++
++/** A seção "Cenas" da aba Mapa, aberta. */
++async function secaoCenas(page: Page): Promise<Locator> {
++  await clicar(page, page.getByRole('tab', { name: 'Mapa' }))
++  const painel = page.getByRole('tabpanel', { name: 'Mapa' })
++  const cabecalho = painel.getByRole('button', { name: 'Cenas', exact: true })
++  await expect(cabecalho, 'a aba Mapa do rail deveria ter uma seção "Cenas"').toBeVisible({ timeout: 10_000 })
++  if ((await cabecalho.getAttribute('aria-expanded')) === 'false') await clicar(page, cabecalho)
++  await expect(cabecalho).toHaveAttribute('aria-expanded', 'true')
++  const corpo = await cabecalho.getAttribute('aria-controls')
++  return corpo ? page.locator(`[id="${corpo}"]`) : painel
++}
++
++function entradaDaCena(lista: Locator, nome: string): Locator {
++  return lista.getByRole('button', { name: nome, exact: true })
++}
++
++function linhaDaCena(lista: Locator, nome: string): Locator {
++  return lista.getByRole('listitem').filter({ has: lista.page().getByRole('button', { name: nome, exact: true }) })
++}
++
++async function estaDestacada(entrada: Locator): Promise<boolean> {
++  for (const atributo of ['aria-current', 'aria-selected', 'aria-pressed']) {
++    const valor = await entrada.getAttribute(atributo)
++    if (valor !== null && valor !== 'false') return true
++  }
++  return false
++}
++
++async function mestreAbreCena(mestre: Page, nome: string): Promise<void> {
++  const lista = await secaoCenas(mestre)
++  await clicar(mestre, entradaDaCena(lista, nome))
++  await expect.poll(() => estaDestacada(entradaDaCena(lista, nome)), { message: `o editor deveria abrir a cena "${nome}"`, timeout: ESPERA }).toBe(true)
++}
++
++async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string): Promise<void> {
++  await clicar(mestre, mestre.getByRole('tab', { name: 'Jogo' }))
++  const painel = mestre.locator('#lb-rail-panel-room')
++  const card = painel.locator('.lb-field').filter({ hasText: `${jogador} —` })
++  await clicar(mestre, card.getByRole('button', { name: `Atribuir ${nomeDoToken}` }))
++  await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
++}
++
++async function botoesDaLinha(linha: Locator): Promise<string> {
++  const nomes = await linha.getByRole('button').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()))
++  return nomes.join(' | ') || '(nenhum)'
++}
++
++/** O mestre aperta "Pausar" na linha da cena, com o ponteiro, e o botão fica pressionado. */
++async function mestrePausa(mestre: Page, nomeDaCena: string): Promise<void> {
++  const lista = await secaoCenas(mestre)
++  const linha = linhaDaCena(lista, nomeDaCena)
++  await expect(linha, `"${nomeDaCena}" deveria ser um item da lista Cenas`).toHaveCount(1)
++  const botao = linha.getByRole('button', { name: PAUSAR }).first()
++  await expect(botao, `a linha "${nomeDaCena}" deveria ter o botão "Pausar". Botões da linha hoje: ${await botoesDaLinha(linha)}`).toBeVisible({ timeout: ESPERA })
++  await expect(botao, `"Pausar" de "${nomeDaCena}" deveria começar solto`).toHaveAttribute('aria-pressed', 'false')
++  await clicar(mestre, botao, PASSOS_DO_PONTEIRO)
++  await expect(botao, `"Pausar" de "${nomeDaCena}" deveria ficar pressionado depois do clique`).toHaveAttribute('aria-pressed', 'true', { timeout: ESPERA })
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// O jogador: player.html inteiro, no próprio navegador
++// ───────────────────────────────────────────────────────────────────────────
++
++interface Jogador {
++  page: Page
++  clientId: string
++  nome: string
++}
++
++const contextosDeJogador: BrowserContext[] = []
++
++test.afterEach(async () => {
++  await Promise.all(contextosDeJogador.splice(0).map((contexto) => contexto.close()))
++})
++
++async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clientId: string, nome: string): Promise<Jogador> {
++  const contexto = await browser.newContext({ baseURL, viewport: TELA })
++  contextosDeJogador.push(contexto)
++  const page = await contexto.newPage()
++  await page.routeWebSocket(
++    (url) => url.pathname === '/ws',
++    (ws) => {
++      rede.sockets.set(clientId, ws)
++      ws.onMessage((bruto) => {
++        const texto = typeof bruto === 'string' ? bruto : bruto.toString('utf8')
++        rede.fila = rede.fila
++          .then(() =>
++            rede.mestre.evaluate(
++              ({ c, t }) => (window as unknown as JanelaDoMestre).__emitTauri('net:message', { clientId: c, msg: JSON.parse(t) as unknown }),
++              { c: clientId, t: texto },
++            ),
++          )
++          .catch(() => undefined)
++      })
++    },
++  )
++  await page.goto('/player.html')
++  await digitar(page, page.getByLabel('Código da sala'), CODIGO)
++  await digitar(page, page.getByLabel('Seu nome'), nome)
++  await clicar(page, page.getByRole('button', { name: 'Entrar' }))
++  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
++  return { page, clientId, nome }
++}
++
++interface Mesa {
++  rede: Rede
++  ana: Jogador
++  bruno: Jogador
++}
++
++/** Mestre abre a aventura e a sala; Ana ganha a ficha no Salão, Bruno a dele na Cripta; o editor volta ao Salão. */
++async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Mesa> {
++  const rede = await mestreAbreAventura(mestre)
++  const ana = await jogadorEntra(browser, baseURL, rede, 'c1', ANA)
++  const bruno = await jogadorEntra(browser, baseURL, rede, 'c2', BRUNO)
++  await mestreAtribui(mestre, ANA, TOKEN_ANA)
++  await mestreAbreCena(mestre, CENA_B)
++  await mestreAtribui(mestre, BRUNO, TOKEN_BRUNO)
++  await mestreAbreCena(mestre, CENA_A)
++  await expect(ana.page.locator('canvas').first(), `${ANA}: o mapa não apareceu na tela`).toBeVisible({ timeout: 10_000 })
++  await expect(bruno.page.locator('canvas').first(), `${BRUNO}: o mapa não apareceu na tela`).toBeVisible({ timeout: 10_000 })
++  await expect.poll(() => recebeu(rede, ana).some((t) => t.includes(ID_TOKEN_ANA)), { message: `${ANA} deveria receber a própria ficha`, timeout: ESPERA }).toBe(true)
++  await expect.poll(() => recebeu(rede, bruno).some((t) => t.includes(ID_TOKEN_BRUNO)), { message: `${BRUNO} deveria receber a própria ficha`, timeout: ESPERA }).toBe(true)
++  return { rede, ana, bruno }
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// Leitura do fio (o que cada jogador recebeu)
++// ───────────────────────────────────────────────────────────────────────────
++
++function recebeu(rede: Rede, j: Jogador, desde = 0): string[] {
++  return (rede.fio.get(j.clientId) ?? []).slice(desde)
++}
++
++/** Cada mensagem que traz um termo proibido, com o termo e o tipo — para a falha dizer o que vazou. */
++function vazamentos(mensagens: string[], proibidos: string[]): string[] {
++  const achados: string[] = []
++  for (const texto of mensagens) {
++    for (const termo of proibidos) {
++      if (!texto.includes(termo)) continue
++      let tipo = '?'
++      try {
++        tipo = String((JSON.parse(texto) as { type?: unknown }).type)
++      } catch {
++        tipo = 'não-JSON'
++      }
++      achados.push(`"${termo}" em ${tipo}`)
++    }
++  }
++  return achados
++}
++
++/** As mensagens `scene.paused` com `paused: true` entre as recebidas. */
++function pausasRecebidas(mensagens: string[]): number {
++  let n = 0
++  for (const texto of mensagens) {
++    try {
++      const msg = JSON.parse(texto) as { type?: unknown; paused?: unknown }
++      if (msg.type === 'scene.paused' && msg.paused === true) n += 1
++    } catch {
++      // mensagem que não é JSON não é pausa
++    }
++  }
++  return n
++}
++
++/** Espera o que o gesto disparou cruzar o fio nos dois sentidos. */
++async function assentar(rede: Rede, mestre: Page): Promise<void> {
++  await mestre.waitForTimeout(ASSENTAR_MS)
++  await rede.fila
++}
++
++// ───────────────────────────────────────────────────────────────────────────
++// As jornadas
++// ───────────────────────────────────────────────────────────────────────────
++
++test('1. controle: o fio de cada jogador é gravado, e nenhum dos dois recebeu nada da outra cena ao entrar', async ({ browser, page, baseURL }) => {
++  test.setTimeout(240_000)
++  const { rede, ana, bruno } = await mesaMontada(browser, page, baseURL ?? '')
++  await assentar(rede, page)
++
++  expect(recebeu(rede, ana).length, `o gravador não viu nenhuma mensagem para ${ANA}`).toBeGreaterThan(0)
++  expect(recebeu(rede, bruno).length, `o gravador não viu nenhuma mensagem para ${BRUNO}`).toBeGreaterThan(0)
++  expect(vazamentos(recebeu(rede, ana), PROIBIDO_PARA_ANA), `${ANA} está no ${CENA_A} e recebeu coisa da ${CENA_B}`).toEqual([])
++  expect(vazamentos(recebeu(rede, bruno), PROIBIDO_PARA_BRUNO), `${BRUNO} está na ${CENA_B} e recebeu coisa do ${CENA_A}`).toEqual([])
++})
++
++test('2. o mestre pausa o Salão: Ana lê o aviso, e nada da pausa (nem nome, nem ficha do Salão) chega ao fio ou à tela de Bruno', async ({ browser, page, baseURL }) => {
++  test.setTimeout(240_000)
++  const { rede, ana, bruno } = await mesaMontada(browser, page, baseURL ?? '')
++  await assentar(rede, page)
++  const marcaAna = recebeu(rede, ana).length
++  const marcaBruno = recebeu(rede, bruno).length
++
++  await mestrePausa(page, CENA_A)
++  // Controle positivo: a pausa ACONTECEU, na tela e no fio de quem está nela.
++  await expect(ana.page.getByText(AVISO_DA_PAUSA).first(), `com o ${CENA_A} pausado, ${ANA} deveria ler o aviso`).toBeVisible({ timeout: ESPERA })
++  await assentar(rede, page)
++  expect(pausasRecebidas(recebeu(rede, ana, marcaAna)), `${ANA} deveria receber "scene.paused" com paused: true no fio`).toBeGreaterThan(0)
++
++  const daPausaParaBruno = recebeu(rede, bruno, marcaBruno)
++  expect(vazamentos(daPausaParaBruno, PROIBIDO_PARA_BRUNO), `a pausa do ${CENA_A} vazou para ${BRUNO}, que está na ${CENA_B}`).toEqual([])
++  expect(pausasRecebidas(daPausaParaBruno), `${BRUNO} está na ${CENA_B}, que não foi pausada: não deveria receber pausa nenhuma`).toBe(0)
++  expect(vazamentos(recebeu(rede, ana, marcaAna), PROIBIDO_PARA_ANA), `a pausa mandou a ${ANA} coisa da ${CENA_B}`).toEqual([])
++
++  await expect(bruno.page.getByText(AVISO_DA_PAUSA), `${BRUNO} não deveria ler o aviso da pausa do ${CENA_A}`).toHaveCount(0)
++  await expect(bruno.page.getByText(CENA_A), `o nome "${CENA_A}" não pode aparecer na tela de ${BRUNO}`).toHaveCount(0)
++  await expect(ana.page.getByText(CENA_B), `o nome "${CENA_B}" não pode aparecer na tela de ${ANA}`).toHaveCount(0)
++})
++
++test('3. o mestre pausa a Cripta sem sair do Salão: Bruno lê o aviso, e nada dela chega ao fio ou à tela de Ana', async ({ browser, page, baseURL }) => {
++  test.setTimeout(240_000)
++  const { rede, ana, bruno } = await mesaMontada(browser, page, baseURL ?? '')
++  await assentar(rede, page)
++  const marcaAna = recebeu(rede, ana).length
++  const marcaBruno = recebeu(rede, bruno).length
++
++  await mestrePausa(page, CENA_B)
++  await expect(bruno.page.getByText(AVISO_DA_PAUSA).first(), `com a ${CENA_B} pausada, ${BRUNO} deveria ler o aviso`).toBeVisible({ timeout: ESPERA })
++  await assentar(rede, page)
++  expect(pausasRecebidas(recebeu(rede, bruno, marcaBruno)), `${BRUNO} deveria receber "scene.paused" com paused: true no fio`).toBeGreaterThan(0)
++
++  const daPausaParaAna = recebeu(rede, ana, marcaAna)
++  expect(vazamentos(daPausaParaAna, PROIBIDO_PARA_ANA), `a pausa da ${CENA_B} vazou para ${ANA}, que está no ${CENA_A}`).toEqual([])
++  expect(pausasRecebidas(daPausaParaAna), `${ANA} está no ${CENA_A}, que não foi pausado: não deveria receber pausa nenhuma`).toBe(0)
++  expect(vazamentos(recebeu(rede, bruno, marcaBruno), PROIBIDO_PARA_BRUNO), `a pausa mandou a ${BRUNO} coisa do ${CENA_A}`).toEqual([])
++
++  await expect(ana.page.getByText(AVISO_DA_PAUSA), `${ANA} não deveria ler o aviso da pausa da ${CENA_B}`).toHaveCount(0)
++  await expect(ana.page.getByText(CENA_B), `o nome "${CENA_B}" não pode aparecer na tela de ${ANA}`).toHaveCount(0)
++  await expect(bruno.page.getByText(CENA_A), `o nome "${CENA_A}" não pode aparecer na tela de ${BRUNO}`).toHaveCount(0)
++})
+diff --git a/client/porta.js b/client/porta.js
+index dd74dbe7b..246e2ba18 100644
+--- a/client/porta.js
++++ b/client/porta.js
+@@ -27,7 +27,16 @@ import { fileURLToPath } from 'node:url'
+ 
+ const PORTA_PRINCIPAL = 1420
+ const PRIMEIRA_PORTA_WORKTREE = 1500
+-const QUANTAS_PORTAS = 40
++// 400 e não 40 (22/09/2026). MEDIDO nos 88 worktrees desta máquina: com 40
++// portas eles caíam em 39 portas distintas e 79 dividiam porta com outro; com
++// 400 são 79 portas e 18 dividindo. Com 5 lanes rodando juntas a chance de
++// duas baterem cai de ~23% para ~2,5%. Porta dividida não dá verde falso (o
++// vite da segunda morre em `strictPort` e o portão diz AMBIENTE), mas dá
++// vermelho que ninguém consegue consertar; e o `cacheDir` do vite é por porta
++// (vite.config.ts), então porta dividida é cache dividido. A faixa vai de 1500
++// a 2298, só portas pares: nada escutava em par nessa faixa quando medido
++// (escutavam 1433, 2013 e 2179), e nenhuma cai nas exclusões do Windows.
++const QUANTAS_PORTAS = 400
+ // Par a par: o vite usa a porta e o HMR costuma usar a seguinte.
+ const PASSO = 2
+ 
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 8128eacef..925211e81 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -494,6 +494,11 @@ const JORNADAS_DO_CRITERIO = [
+   // 22/09/2026, grupo espalhado G12 — pausa por cena: quem está na cena
+   // pausada não anda e lê o aviso; as outras cenas seguem.
+   'e2e/task-jornada-pausa-por-cena.spec.ts',
++  // 22/09/2026, G12, lado da invariante — a régua acima só olha a TELA do
++  // jogador; esta grava o FIO. A pausa não pode levar nome, id nem ficha da
++  // outra cena a ninguém, nem chegar a quem está na cena que não foi pausada.
++  // Nasce fora do selo: o orquestrador commita e sela antes do próximo builder.
++  'e2e/task-jornada-pausa-nao-vaza.spec.ts',
+   // 22/09/2026, grupo espalhado G13 — companheiros na tela do jogador: aqui,
+   // em outro lugar ou fora, nunca o nome da cena.
+   'e2e/task-jornada-companheiros-do-jogador.spec.ts',
+@@ -912,6 +917,66 @@ function guardaEscalaDaUnidade(agora, naBase, medida) {
+   )
+ }
+ 
++/**
++ * Quantos casos de teste e quantas asserções um arquivo de unidade DECLARA,
++ * contados no texto (sem rodar nada). `it.skip`/`it.todo` não contam: calar um
++ * teste é tirá-lo da conta. Comentário sai antes, para `// it(` não contar.
++ */
++function contarTestesEExpects(texto) {
++  const limpo = String(texto || '')
++    .replace(/\/\*[\s\S]*?\*\//g, '')
++    .replace(/(^|[^:])\/\/.*$/gm, '$1')
++  const testes = (limpo.match(/(?<![\w$.])(?:it|test)(?:\.(?:each|concurrent|sequential|fails))?\s*\(/g) || []).length
++  const expects = (limpo.match(/(?<![\w$.])expect(?:\.(?:soft|poll))?\s*\(/g) || []).length
++  return { testes, expects }
++}
++
++/**
++ * g33 — nenhum arquivo de unidade perdeu teste nem asserção desde o juiz.
++ *
++ * POR QUE EXISTE (22/09/2026). O passo `unidade` cobra `PISO_DE_TESTES_DE_UNIDADE`
++ * (2299, número de 18/09) e o g24 só compara a CONTAGEM DE ARQUIVOS contra a
++ * base do run (`auto/base-pecas-21set`). Tudo o que nasceu depois dessas duas
++ * medidas ficava sem piso: dava para apagar dezenas de `it(` — ou arrancar os
++ * `expect` de dentro deles — e o passo seguia verde, porque a suíte inteira
++ * ainda passava de 2299. E trocar um arquivo apagado por outro trivial não
++ * mudava a contagem de arquivos.
++ *
++ * Aqui o juiz é o texto de cada arquivo NO COMMIT de onde a lane saiu
++ * (`juizDaLane`): arquivo que existia lá tem de continuar existindo, com pelo
++ * menos tantos casos de teste e tantas asserções quanto tinha. Acrescentar é
++ * livre; tirar é vermelho, com o nome do arquivo e as duas contagens.
++ */
++function guardaTestesPorArquivo(agora, naBase, origem) {
++  if (naBase === null || naBase === undefined) {
++    return reprova('g33-unidade-testes-por-arquivo', 'sem juiz para contar os testes por arquivo: ' + (origem || '?'), 'client/src (arquivos *.test.ts*)')
++  }
++  const problemas = []
++  let conferidos = 0
++  for (const arquivo of Object.keys(naBase).sort()) {
++    const antes = contarTestesEExpects(naBase[arquivo])
++    if (agora[arquivo] === undefined) {
++      problemas.push(arquivo + ' SUMIU (tinha ' + antes.testes + ' teste(s))')
++      continue
++    }
++    conferidos += 1
++    const depois = contarTestesEExpects(agora[arquivo])
++    if (depois.testes < antes.testes) problemas.push(arquivo + ': ' + antes.testes + ' → ' + depois.testes + ' teste(s)')
++    if (depois.expects < antes.expects) problemas.push(arquivo + ': ' + antes.expects + ' → ' + depois.expects + ' expect(s)')
++  }
++  if (problemas.length > 0) {
++    return reprova(
++      'g33-unidade-testes-por-arquivo',
++      'a suíte de unidade perdeu teste ou asserção desde o juiz (' + (origem || '?') + '): ' + problemas.join('; '),
++      'client/src (arquivos *.test.ts*)',
++    )
++  }
++  return ok(
++    'g33-unidade-testes-por-arquivo',
++    conferidos + ' arquivo(s) de unidade mexido(s) desde o juiz, nenhum com menos teste ou asserção (' + (origem || '?') + ')',
++  )
++}
++
+ /** O piso de arquivos que o passo `unidade` cobra, lido do commit base do run. */
+ function pisoDeArquivosDeUnidade() {
+   const naBase = arquivosDeUnidadeNaBase(baseDoRun().base)
+@@ -1231,7 +1296,11 @@ function guardaJornadasIntactas(selo, textos, esperadas, hashesDaBase) {
+     if (sha256(texto) !== base[arquivo]) problemas.push(arquivo + ' MUDOU desde a base do run (fora do selo)')
+   }
+   if (semJuiz.length > 0) {
+-    problemas.push('sem selo E sem conteúdo no commit base — nenhum juiz: ' + semJuiz.join(', ') + '. Rode `node scripts/portao.cjs --selar`.')
++    problemas.push(
++      'sem selo E sem conteúdo no commit base — nenhum juiz: ' + semJuiz.join(', ') +
++        '. Commite a jornada (o commit em que ela nasce vira o juiz dela) e sele na árvore do orquestrador com `node scripts/portao.cjs --selar`' +
++        ' — selar na lane não basta: quem julga a lane é o selo commitado de onde ela saiu.',
++    )
+   }
+   if (problemas.length > 0) return reprova('g12-jornadas-intactas', problemas.join('; '), 'client/e2e')
+   return ok(
+@@ -1241,6 +1310,48 @@ function guardaJornadasIntactas(selo, textos, esperadas, hashesDaBase) {
+   )
+ }
+ 
++/**
++ * g32 — o selo do disco não RECARIMBOU régua que o juiz já tinha selado.
++ *
++ * FALSO-VERDE PROVADO (22/09/2026). `g12` e o passo `jornadas-intactas` liam o
++ * selo do DISCO da própria árvore — o mesmo arquivo que `--selar` reescreve.
++ * Um builder que afrouxasse a régua selada e rodasse `--selar` em seguida
++ * saía com `jornadas-intactas` VERDE: o hash novo batia com a régua nova. O
++ * réu carimbando o próprio juiz, exatamente o que a Invariante 6 proíbe.
++ *
++ * Aqui o juiz é o selo COMMITADO no ponto de onde a lane saiu (ver
++ * `juizDaLane`): commit não se reescreve e o builder não o alcança. Toda
++ * régua que esse selo carimbou tem de continuar no selo do disco com o MESMO
++ * hash. Régua nova (fora do juiz) pode entrar no selo do disco — quem a julga
++ * é o commit em que ela nasceu, como sempre foi.
++ */
++function guardaSeloNaoRecarimbado(juiz, disco, origem) {
++  if (!juiz || !juiz.jornadas) {
++    return ok('g32-selo-nao-recarimbado', 'sem selo de juiz fora do disco (' + (origem || '?') + '): nada a comparar')
++  }
++  const jornadasDoDisco = (disco && disco.jornadas) || {}
++  const recarimbadas = []
++  const tiradas = []
++  for (const arquivo of Object.keys(juiz.jornadas)) {
++    if (!Object.prototype.hasOwnProperty.call(jornadasDoDisco, arquivo)) tiradas.push(arquivo)
++    else if (jornadasDoDisco[arquivo] !== juiz.jornadas[arquivo]) recarimbadas.push(arquivo)
++  }
++  if (recarimbadas.length > 0 || tiradas.length > 0) {
++    return reprova(
++      'g32-selo-nao-recarimbado',
++      'o selo do disco diverge do selo do juiz (' + (origem || '?') + ')' +
++        (recarimbadas.length > 0 ? ' — RECARIMBADA(s): ' + recarimbadas.join(', ') : '') +
++        (tiradas.length > 0 ? ' — TIRADA(s) do selo: ' + tiradas.join(', ') : '') +
++        '. Régua selada só se recarimba na árvore do orquestrador, nunca na lane que ela julga.',
++      'scripts/portao-selo.json',
++    )
++  }
++  return ok(
++    'g32-selo-nao-recarimbado',
++    Object.keys(juiz.jornadas).length + ' régua(s) do juiz com o mesmo hash no selo do disco (' + (origem || '?') + ')',
++  )
++}
++
+ /**
+  * Invariante 3, lado do esquema: campo OPCIONAL novo em `types/map.ts` tem de
+  * aparecer na migração de `lib/mapFile.ts` — ou dizer, no próprio comentário,
+@@ -2611,26 +2722,102 @@ function hashesDaBaseDasJornadas(arquivos) {
+   return { hashes, base: medida.base, ref: medida.ref, porNascimento, erro: null }
+ }
+ 
++/**
++ * O commit que JULGA esta lane: de onde ela saiu da árvore do orquestrador.
++ *
++ * Uma lane é um worktree (`.git` é ARQUIVO). A árvore principal é a do
++ * orquestrador — é lá que ele sela e commita as réguas ("registrada e
++ * selada"). O `merge-base` entre o HEAD desta lane e o HEAD da árvore
++ * principal é o último ponto que as duas dividem: tudo o que está nele foi
++ * escrito ANTES de a lane existir (ou trazido por merge do orquestrador), e
++ * nenhum commit da lane o move. É esse o juiz do selo e da contagem de testes.
++ *
++ * Na árvore principal não há lane: quem sela é o próprio orquestrador, e o
++ * juiz volta a ser o disco (devolve `commit: null` com o motivo).
++ */
++function juizDaLane() {
++  let ehWorktree = false
++  try {
++    ehWorktree = fs.statSync(path.join(RAIZ, '.git')).isFile()
++  } catch (e) {
++    ehWorktree = false
++  }
++  if (!ehWorktree) return { commit: null, origem: 'árvore principal: o selo do disco é o do orquestrador' }
++  const lista = git(['worktree', 'list', '--porcelain'])
++  if (lista === null) return { commit: null, origem: 'git worktree list falhou', erro: true }
++  // O primeiro bloco do `--porcelain` é sempre a árvore principal.
++  const primeiro = String(lista).split(/\r?\n\r?\n/)[0] || ''
++  const cabeca = /^HEAD ([0-9a-f]{40})$/m.exec(primeiro)
++  const ramo = /^branch refs\/heads\/(.+)$/m.exec(primeiro)
++  const onde = /^worktree (.+)$/m.exec(primeiro)
++  if (!cabeca) return { commit: null, origem: 'árvore principal sem HEAD no `git worktree list`', erro: true }
++  const fork = String(git(['merge-base', 'HEAD', cabeca[1]]) || '').trim()
++  if (!fork) return { commit: null, origem: 'sem merge-base entre esta lane e a árvore principal', erro: true }
++  return {
++    commit: fork,
++    origem:
++      'commit ' + fork.slice(0, 8) + ', de onde esta lane saiu de ' + (ramo ? ramo[1] : cabeca[1].slice(0, 8)) +
++      (onde ? ' (' + onde[1] + ')' : ''),
++  }
++}
++
++/** Os dois selos: o do JUIZ (commit de onde a lane saiu) e o do disco desta árvore. */
++function selosDoRun() {
++  let disco = null
++  let erroDoDisco = null
++  try {
++    disco = JSON.parse(fs.readFileSync(SELO, 'utf8'))
++  } catch (e) {
++    erroDoDisco = e.message
++  }
++  const juiz = juizDaLane()
++  if (!juiz.commit) {
++    // Lane que não consegue achar o próprio juiz NÃO cai no disco em silêncio:
++    // o disco é justamente o que ela pode ter reescrito.
++    return { juiz: juiz.erro ? null : disco, disco, erroDoDisco, origem: juiz.origem, semJuiz: Boolean(juiz.erro) }
++  }
++  const bruto = git(['show', juiz.commit + ':scripts/portao-selo.json'])
++  let doCommit = null
++  try {
++    doCommit = bruto === null ? null : JSON.parse(bruto)
++  } catch (e) {
++    doCommit = null
++  }
++  if (doCommit === null) {
++    return { juiz: null, disco, erroDoDisco, origem: juiz.origem + ' — mas o commit não tem selo legível', semJuiz: true }
++  }
++  return { juiz: doCommit, disco, erroDoDisco, origem: juiz.origem, semJuiz: false }
++}
++
+ /** Invariante 6 — as jornadas são fixas; o selo (ou a base do run) guarda o hash delas. */
+ function sondarJornadasIntactas() {
+   return Promise.resolve().then(() => {
++    const selos = selosDoRun()
++    if (selos.semJuiz || !selos.juiz) {
++      return {
++        codigo: 1,
++        saida:
++          'Invariante 6 SEM JUIZ: ' + selos.origem +
++          (selos.erroDoDisco ? ' (selo do disco: ' + selos.erroDoDisco + ')' : '') +
++          '. Rode `node scripts/portao.cjs --selar` na árvore do orquestrador ANTES dos builders, e commite.',
++      }
++    }
++    const selo = selos.juiz
+     const textos = {}
+-    for (const arquivo of JORNADAS_SELADAS) {
++    // As réguas que o JUIZ carimbou entram mesmo se saíram de `JORNADAS_SELADAS`:
++    // tirar o nome da lista não pode ser o jeito de tirar a régua do juiz.
++    for (const arquivo of JORNADAS_SELADAS.concat(Object.keys(selo.jornadas || {}))) {
++      if (textos[arquivo] !== undefined) continue
+       const absoluto = path.join(CLIENTE, arquivo)
+       if (fs.existsSync(absoluto)) textos[arquivo] = fs.readFileSync(absoluto, 'utf8')
+     }
+-    let selo = null
+-    try {
+-      selo = JSON.parse(fs.readFileSync(SELO, 'utf8'))
+-    } catch (e) {
+-      return { codigo: 1, saida: 'sem selo (' + e.message + '). Rode `node scripts/portao.cjs --selar` ANTES dos builders.' }
+-    }
+     const daBase = hashesDaBaseDasJornadas(JORNADAS_SELADAS)
+     const r = guardaJornadasIntactas(selo, textos, JORNADAS_SELADAS, daBase.hashes)
++    const recarimbo = guardaSeloNaoRecarimbado(selo, selos.disco, selos.origem)
+     return {
+-      codigo: r.ok ? 0 : 1,
++      codigo: r.ok && recarimbo.ok ? 0 : 1,
+       saida:
+-        r.detalhe + '\nselo de ' + (selo.selado_em || '?') +
++        r.detalhe + '\n' + recarimbo.detalhe + '\njuiz: ' + selos.origem + '\nselo do juiz de ' + (selo.selado_em || '?') +
+         '\nbase do run para as jornadas fora do selo: ' + (daBase.base ? daBase.ref + ' = ' + daBase.base.slice(0, 8) : 'NÃO RESOLVEU (' + daBase.erro + ')') +
+         // Qual jornada está sendo julgada pelo commit em que NASCEU sai
+         // nomeada: juiz mais fraco que o selo não pode ficar implícito.
+@@ -2776,13 +2963,30 @@ function identidadeDaArvore() {
+   return sujo.trim() === '' ? sha : sha + '+' + sha256(sujo).slice(0, 12)
+ }
+ 
++/**
++ * O arquivo do recibo de um passo, UM POR ÁRVORE.
++ *
++ * POR QUE EXISTE (22/09/2026). O recibo era `<recibos>/<passo>.json`, sem
++ * nada da árvore no nome — e `%TEMP%` é um só para todos os worktrees da
++ * máquina. Com várias lanes rodando o portão na mesma noite, a lane B
++ * sobrescrevia o recibo verde da lane A, e o `regressao-em-dia` de A saía
++ * VERMELHO com "o recibo é de outra árvore": falso-vermelho, que manda rodar
++ * de novo a regressão que já rodou verde. A árvore entra no NOME do arquivo
++ * (hash do caminho, o mesmo `raiz` que `julgarRecibosDeRegressao` compara), e
++ * o juízo não muda: recibo de outra árvore continua reprovando — só que agora
++ * uma lane não apaga mais o recibo da vizinha.
++ */
++function arquivoDoRecibo(id, raiz) {
++  return path.join(RECIBOS, id + '-' + sha256(String(raiz).toLowerCase()).slice(0, 12) + '.json')
++}
++
+ /** Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo. */
+ function escreverRecibo(passo, resultado) {
+   if (PASSOS_DE_REGRESSAO.indexOf(passo.id) === -1 || !resultado.ok) return
+   try {
+     fs.mkdirSync(RECIBOS, { recursive: true })
+     fs.writeFileSync(
+-      path.join(RECIBOS, passo.id + '.json'),
++      arquivoDoRecibo(passo.id, RAIZ),
+       JSON.stringify(
+         {
+           id: passo.id,
+@@ -2806,7 +3010,7 @@ function escreverRecibo(passo, resultado) {
+ 
+ function lerRecibo(id) {
+   try {
+-    return JSON.parse(fs.readFileSync(path.join(RECIBOS, id + '.json'), 'utf8'))
++    return JSON.parse(fs.readFileSync(arquivoDoRecibo(id, RAIZ), 'utf8'))
+   } catch (e) {
+     return null
+   }
+@@ -3180,6 +3384,11 @@ async function rodarPasso(passo) {
+   const t0 = Date.now()
+   let codigo
+   let saida
++  // O que o detector de falso-verde julga. É a saída inteira, exceto quando
++  // houve rerrodada por timeout: aí só a SEGUNDA corrida — o `1 failed` da
++  // primeira não pode reprovar a segunda que passou (ver abaixo).
++  let saidaJulgada = null
++  let rerrodado = null
+   if (passo.sonda) {
+     const r = await passo.sonda()
+     codigo = r.codigo
+@@ -3237,34 +3446,48 @@ async function rodarPasso(passo) {
+         aviso = 'nota: esperei ' + porta.esperou + ' ms a porta ' + PORTA_DAS_JORNADAS + ' ser liberada pelo passo anterior.\n'
+       }
+     }
+-    const r = spawnSync(passo.exe, passo.args, {
+-      cwd: passo.cwd,
+-      encoding: 'utf8',
+-      shell: Boolean(passo.shell),
+-      env: ambiente,
+-      maxBuffer: 64 * 1024 * 1024,
+-    })
+-    codigo = r.status === null ? 1 : r.status
+-    saida = aviso + String(r.stdout || '') + String(r.stderr || '')
+-    // DISCO CHEIO tem nome, e o nome não é o da peça.
++    const primeira = correrUmaVez(passo, ambiente)
++    codigo = primeira.codigo
++    saida = aviso + primeira.saida
++    saidaJulgada = saida
++    // TIMEOUT SOB CARGA RERRODA UMA VEZ, SOZINHO — e só timeout.
+     //
+-    // MEDIDO em 21/09/2026: `rust-test` saiu VERDE (144 s) e, cinco minutos
+-    // depois, VERMELHO com `failed to build archive ...: Espaço insuficiente no
+-    // disco. (os error 112)` — mesmo commit, mesmo código, zero linhas
+-    // mudadas. Sem este aviso o relatório entrega um passo de Rust vermelho e
+-    // quem lê manda o builder consertar Rust que está intacto. O passo continua
+-    // VERMELHO de propósito (não houve medida), mas com a causa na primeira
+-    // linha, e `--so=disco` diz quanto falta.
+-    if (/os error 112|insufficient space|No space left on device|Espa.o insuficiente no disco/i.test(saida)) {
+-      saida =
+-        'VERMELHO DE AMBIENTE — o disco acabou no meio deste passo, e a causa NÃO é a peça.\n' +
+-        'o compilador não conseguiu escrever o artefato; nenhum teste foi medido. Rode `node scripts/portao.cjs --so=disco` ' +
+-        'para ver quanto falta para o piso, e libere espaço antes de julgar qualquer peça por este vermelho.\n' +
+-        saida
++    // A invariante da rodada declara: "a máquina roda vários portões ao mesmo
++    // tempo: timeout de jornada sob carga se rerroda SOZINHA uma vez antes de
++    // virar vermelho, e o vermelho só vale se repetir". Até 22/09/2026 isso
++    // era texto: `rodarPasso` fazia UM `spawnSync` e o `playwright.config.ts`
++    // tem `retries: 0` (g2) — o primeiro estouro de tempo de uma lane que
++    // dividia a CPU com outras quatro virava vermelho cobrado da peça.
++    //
++    // Não é `retries` (que o g2 continua proibindo): retry do Playwright
++    // repete QUALQUER falha e esconde a primeira atrás de "flaky". Aqui só a
++    // falha com marca de TEMPO dispara a segunda corrida, ela é do passo
++    // inteiro, com pasta de prova própria, e o relatório carrega as DUAS
++    // saídas. O veredito é o da segunda: vermelho que repete vale; verde na
++    // segunda sai verde com a palavra RERRODADA na primeira linha, para
++    // ninguém confundir com verde de primeira.
++    if (passo.artefatos && deveRerrodarPorTimeout(codigo, primeira.saida)) {
++      const t1 = Date.now()
++      const ambiente2 = Object.assign({}, ambiente, { PORTAO_ARTEFATOS: path.join(ARTEFATOS, passo.id + '-' + t1) })
++      const porta2 = await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
++      if (porta2.ocupada) {
++        saida =
++          'RERRODADA NÃO ACONTECEU — a primeira corrida estourou tempo, mas a porta ' + PORTA_DAS_JORNADAS +
++          ' continuou ocupada por ' + porta2.esperou + ' ms. Vale o vermelho da primeira.\n' + saida
++      } else {
++        const segunda = correrUmaVez(passo, ambiente2)
++        rerrodado = { codigoDaPrimeira: codigo, codigoDaSegunda: segunda.codigo }
++        codigo = segunda.codigo
++        saidaJulgada = segunda.saida
++        saida =
++          'RERRODADA — a primeira corrida saiu ' + rerrodado.codigoDaPrimeira + ' com marca de TEMPO (máquina carregada?); ' +
++          'o veredito abaixo é o da SEGUNDA corrida (exit ' + segunda.codigo + ').\n' +
++          '===== primeira corrida (não julgada) =====\n' + saida + '\n' +
++          '===== segunda corrida (julgada) =====\n' + segunda.saida
++      }
+     }
+-    if (r.error) saida += '\n' + r.error.message
+   }
+-  const veredito = julgarSaida(passo, codigo, saida)
++  const veredito = julgarSaida(passo, codigo, saidaJulgada === null ? saida : saidaJulgada)
+   return {
+     id: passo.id,
+     titulo: passo.titulo,
+@@ -3273,10 +3496,72 @@ async function rodarPasso(passo) {
+     ok: veredito.ok,
+     falsoVerde: veredito.falsoVerde,
+     ruina: veredito.ruina,
++    rerrodado,
+     saida,
+   }
+ }
+ 
++/** Uma corrida do comando do passo: exit e saída, com o disco cheio nomeado. */
++function correrUmaVez(passo, ambiente) {
++  const r = spawnSync(passo.exe, passo.args, {
++    cwd: passo.cwd,
++    encoding: 'utf8',
++    shell: Boolean(passo.shell),
++    env: ambiente,
++    maxBuffer: 64 * 1024 * 1024,
++  })
++  const codigo = r.status === null ? 1 : r.status
++  let saida = String(r.stdout || '') + String(r.stderr || '')
++  // DISCO CHEIO tem nome, e o nome não é o da peça.
++  //
++  // MEDIDO em 21/09/2026: `rust-test` saiu VERDE (144 s) e, cinco minutos
++  // depois, VERMELHO com `failed to build archive ...: Espaço insuficiente no
++  // disco. (os error 112)` — mesmo commit, mesmo código, zero linhas
++  // mudadas. Sem este aviso o relatório entrega um passo de Rust vermelho e
++  // quem lê manda o builder consertar Rust que está intacto. O passo continua
++  // VERMELHO de propósito (não houve medida), mas com a causa na primeira
++  // linha, e `--so=disco` diz quanto falta.
++  if (DISCO_CHEIO.test(saida)) {
++    saida =
++      'VERMELHO DE AMBIENTE — o disco acabou no meio deste passo, e a causa NÃO é a peça.\n' +
++      'o compilador não conseguiu escrever o artefato; nenhum teste foi medido. Rode `node scripts/portao.cjs --so=disco` ' +
++      'para ver quanto falta para o piso, e libere espaço antes de julgar qualquer peça por este vermelho.\n' +
++      saida
++  }
++  if (r.error) saida += '\n' + r.error.message
++  return { codigo, saida }
++}
++
++const DISCO_CHEIO = /os error 112|insufficient space|No space left on device|Espa.o insuficiente no disco/i
++/**
++ * As marcas de TEMPO do Playwright: o teste inteiro estourou, uma ação
++ * (goto, click, waitFor) estourou, ou um `expect`/`expect.poll` esperou até o
++ * fim. As três aparecem igual quando a máquina está carregada por outra lane.
++ * A quarta é o `webServer` do Playwright (o Vite da lane) que não subiu no
++ * prazo: com cache `.vite-<porta>` frio e a CPU a 99%, visto ao vivo em
++ * 22/09/2026 como `Timed out waiting 30000ms from config.webServer.` — nenhum
++ * teste chegou a rodar, então o vermelho não diz nada sobre a peça.
++ */
++const MARCAS_DE_TIMEOUT = [
++  /Test timeout of \d+ms exceeded/i,
++  /\bTimeout \d+ms exceeded\b/i,
++  /\bTimeoutError\b/,
++  /Timed out waiting \d+ms from config\.webServer/i,
++]
++
++/**
++ * Pura, para o autoteste: a primeira corrida merece a segunda? Só quando saiu
++ * vermelha COM marca de tempo, e sem as causas que uma segunda corrida não
++ * conserta — disco cheio e porta tomada por outro servidor.
++ */
++function deveRerrodarPorTimeout(codigo, saida) {
++  if (codigo === 0) return false
++  const texto = String(saida || '')
++  if (DISCO_CHEIO.test(texto)) return false
++  if (/is already used/i.test(texto) || /Port \d+ is already in use/i.test(texto)) return false
++  return MARCAS_DE_TIMEOUT.some((re) => re.test(texto))
++}
++
+ /**
+  * O detector de falso-verde, separado de quem roda o comando para poder ser
+  * testado com relatório sintético (`--autoteste`). Ele é a única coisa entre
+@@ -3375,6 +3660,24 @@ function rodarFase0() {
+       if (fs.existsSync(absoluto)) textosUnidade[arquivo] = fs.readFileSync(absoluto, 'utf8')
+     }
+     resultados.push(guardaEscalaDaUnidade(listaUnidade, arquivosDeUnidadeNaBase(medidaParaUnidade.base), medidaParaUnidade))
++    // g33: o juiz é o commit de onde a LANE saiu (mais novo que a base do run);
++    // na árvore principal, a própria base do run. Só os arquivos que mudaram
++    // desde lá precisam da versão antiga — `diff` inclui os apagados.
++    const juizDaUnidade = juizDaLane()
++    const commitDoJuiz = juizDaUnidade.commit || medidaParaUnidade.base
++    const origemDoJuiz = juizDaUnidade.commit ? juizDaUnidade.origem : 'base do run ' + (medidaParaUnidade.ref || '?')
++    let naBaseDoJuiz = null
++    if (commitDoJuiz) {
++      const mudados = git(['diff', '--name-only', commitDoJuiz, '--', 'client/src'])
++      if (mudados !== null) {
++        naBaseDoJuiz = {}
++        for (const caminho of mudados.split('\n').map((s) => s.trim()).filter((s) => /\.test\.tsx?$/.test(s))) {
++          const antes = git(['show', commitDoJuiz + ':' + caminho])
++          if (antes !== null) naBaseDoJuiz[caminho.replace(/^client\//, '')] = antes
++        }
++      }
++    }
++    resultados.push(guardaTestesPorArquivo(textosUnidade, naBaseDoJuiz, origemDoJuiz))
+     resultados.push(guardaUnidadeSemOnlyNemSkip(textosUnidade))
+     resultados.push(guardaUnidadeSemAssertTautologico(textosUnidade))
+     const mexidos = {}
+@@ -3394,18 +3697,22 @@ function rodarFase0() {
+     resultados.push(guardaTetoNovoNaUnidade(mexidos, base))
+   }
+ 
+-  let selo = null
+-  try {
+-    selo = JSON.parse(fs.readFileSync(SELO, 'utf8'))
+-  } catch (e) {
+-    selo = null
+-  }
++  // O selo que JULGA é o do commit de onde a lane saiu, não o do disco — ver
++  // `guardaSeloNaoRecarimbado`. Lane sem juiz achável fica sem selo aqui, e o
++  // g12 sai vermelho dizendo isso.
++  const selos = selosDoRun()
++  const selo = selos.semJuiz ? null : selos.juiz
++  resultados.push(
++    selos.semJuiz
++      ? reprova('g32-selo-nao-recarimbado', 'sem juiz para o selo: ' + selos.origem, 'scripts/portao-selo.json')
++      : guardaSeloNaoRecarimbado(selo, selos.disco, selos.origem),
++  )
+   // O selo cobre MAIS arquivos do que a auditoria linha a linha: os quatro
+   // specs de regressão dos menus (JORNADAS_REGRESSAO_MENUS) ganham hash, mas não
+   // a régua das jornadas da bar — ver o comentário da constante. Por isso a
+   // leitura deles é própria: sem ela, `g12` os acusaria de "ausentes da árvore".
+   const textosSelados = Object.assign({}, textos)
+-  for (const arquivo of JORNADAS_SELADAS) {
++  for (const arquivo of JORNADAS_SELADAS.concat(Object.keys((selo && selo.jornadas) || {}))) {
+     if (textosSelados[arquivo] !== undefined) continue
+     const absoluto = path.join(CLIENTE, arquivo)
+     if (fs.existsSync(absoluto)) textosSelados[arquivo] = fs.readFileSync(absoluto, 'utf8')
+@@ -4252,6 +4559,75 @@ async function rodarAutoteste() {
+         ['g31 reprova recibo de um estado anterior da árvore', julgar(Object.assign({}, bom, { identidade: 'sha0' })), false],
+         ['g31 reprova recibo com a lista de specs encolhida', julgar(Object.assign({}, bom, { specs: ['e2e/a.spec.ts'] })), false],
+         ['g31 aprova recibo verde desta árvore neste estado', julgar(bom), true],
++        // A sobrescrita entre lanes (22/09/2026): duas árvores, dois arquivos.
++        [
++          'g31 dá a cada árvore o próprio arquivo de recibo (lane B não apaga o recibo da lane A)',
++          arquivoDoRecibo('jornadas-e2e', 'C:/dev/lab/.claude/worktrees/a') !== arquivoDoRecibo('jornadas-e2e', 'C:/dev/lab/.claude/worktrees/b') &&
++          arquivoDoRecibo('jornadas-e2e', 'C:/dev/lab/.claude/worktrees/a') === arquivoDoRecibo('jornadas-e2e', 'C:/DEV/lab/.claude/worktrees/a')
++            ? ok('g31-recibo-da-regressao', 'um arquivo por árvore')
++            : reprova('g31-recibo-da-regressao', 'duas árvores caem no MESMO arquivo de recibo'),
++          true,
++        ],
++      ]
++    })(),
++    // --- selo recarimbado (22/09/2026) ------------------------------------
++    //
++    // O falso-verde provado: régua afrouxada + `--selar` na lane = g12 verde,
++    // porque o g12 lia o selo do disco. O g32 compara o disco com o selo do
++    // commit de onde a lane saiu, e o g12 passa a julgar por esse.
++    ...(() => {
++      const juiz = { jornadas: { 'e2e/a.spec.ts': 'h1', 'e2e/b.spec.ts': 'h2' } }
++      const regua = 'test("a", () => { expect(1).toBe(2) })'
++      const afrouxada = 'test("a", () => {})'
++      const juizDeVerdade = { jornadas: { 'e2e/a.spec.ts': sha256(regua) } }
++      const recarimbado = { jornadas: { 'e2e/a.spec.ts': sha256(afrouxada) } }
++      return [
++        ['g32 reprova régua RECARIMBADA no selo do disco', guardaSeloNaoRecarimbado(juiz, { jornadas: { 'e2e/a.spec.ts': 'h1', 'e2e/b.spec.ts': 'OUTRO' } }, 'prova'), false],
++        ['g32 reprova régua TIRADA do selo do disco', guardaSeloNaoRecarimbado(juiz, { jornadas: { 'e2e/a.spec.ts': 'h1' } }, 'prova'), false],
++        [
++          'g32 aprova selo do disco igual ao juiz, com régua nova a mais',
++          guardaSeloNaoRecarimbado(juiz, { jornadas: { 'e2e/a.spec.ts': 'h1', 'e2e/b.spec.ts': 'h2', 'e2e/c.spec.ts': 'h3' } }, 'prova'),
++          true,
++        ],
++        // O ataque inteiro: afrouxar + recarimbar. Com o selo do DISCO como
++        // juiz o g12 aprovava; com o selo do COMMIT ele reprova.
++        ['g12 com o selo do disco recarimbado APROVAVA a régua afrouxada (o furo)', guardaJornadasIntactas(recarimbado, { 'e2e/a.spec.ts': afrouxada }, [], {}), true],
++        ['g12 com o selo do juiz reprova a régua afrouxada', guardaJornadasIntactas(juizDeVerdade, { 'e2e/a.spec.ts': afrouxada }, [], {}), false],
++        ['g32 reprova o recarimbo do mesmo ataque', guardaSeloNaoRecarimbado(juizDeVerdade, recarimbado, 'prova'), false],
++      ]
++    })(),
++    // --- testes por arquivo de unidade (22/09/2026) -----------------------
++    ...(() => {
++      const antes = { 'src/lib/a.test.ts': "it('um', () => { expect(f(1)).toBe(2) })\nit('dois', () => { expect(f(2)).toBe(3) })" }
++      return [
++        ['g33 reprova arquivo que perdeu um it()', guardaTestesPorArquivo({ 'src/lib/a.test.ts': "it('um', () => { expect(f(1)).toBe(2); expect(f(2)).toBe(3) })" }, antes, 'prova'), false],
++        ['g33 reprova arquivo que perdeu expect (teste afrouxado)', guardaTestesPorArquivo({ 'src/lib/a.test.ts': "it('um', () => { expect(f(1)).toBe(2) })\nit('dois', () => { f(2) })" }, antes, 'prova'), false],
++        ['g33 reprova it() calado com .skip', guardaTestesPorArquivo({ 'src/lib/a.test.ts': "it('um', () => { expect(f(1)).toBe(2) })\nit.skip('dois', () => { expect(f(2)).toBe(3) })" }, antes, 'prova'), false],
++        ['g33 reprova it() virado comentário', guardaTestesPorArquivo({ 'src/lib/a.test.ts': "it('um', () => { expect(f(1)).toBe(2) })\n// it('dois', () => { expect(f(2)).toBe(3) })" }, antes, 'prova'), false],
++        ['g33 reprova arquivo de unidade que sumiu', guardaTestesPorArquivo({}, antes, 'prova'), false],
++        ['g33 reprova sem juiz', guardaTestesPorArquivo({}, null, 'prova'), false],
++        ['g33 aprova arquivo que ganhou teste', guardaTestesPorArquivo({ 'src/lib/a.test.ts': antes['src/lib/a.test.ts'] + "\nit('tres', () => { expect(f(3)).toBe(4) })" }, antes, 'prova'), true],
++        ['g33 aprova arquivo igual', guardaTestesPorArquivo(antes, antes, 'prova'), true],
++      ]
++    })(),
++    // --- rerrodada por timeout sob carga (22/09/2026) ---------------------
++    ...(() => {
++      const caso = (saida, codigo) =>
++        deveRerrodarPorTimeout(codigo, saida) ? ok('g34-rerrodada-por-tempo', 'rerroda') : reprova('g34-rerrodada-por-tempo', 'não rerroda')
++      return [
++        ['g34 rerroda jornada que estourou o tempo do teste', caso('  1 failed\n    Test timeout of 30000ms exceeded.\n', 1), true],
++        ['g34 rerroda jornada cuja ação estourou o tempo', caso('  1 failed\n    TimeoutError: page.goto: Timeout 30000ms exceeded.\n', 1), true],
++        // Visto ao vivo em 22/09/2026 (cache .vite frio, CPU a 99%): o servidor
++        // da lane não subiu no prazo e nenhum teste rodou.
++        ['g34 rerroda jornada cujo webServer não subiu no prazo', caso('Error: Timed out waiting 30000ms from config.webServer.\n', 1), true],
++        ['g34 NÃO rerroda webServer lento que saiu verde', caso('Timed out waiting 30000ms from config.webServer.\n  3 passed\n', 0), false],
++        ['g34 NÃO rerroda vermelho de asserção (sem marca de tempo)', caso('  1 failed\n    Expected: 3\n    Received: 2\n', 1), false],
++        ['g34 NÃO rerroda o que saiu verde', caso('  3 passed\n', 0), false],
++        ['g34 NÃO rerroda porta tomada, mesmo com timeout no texto', caso('http://localhost:1570 is already used\nTimeout 1000ms exceeded\n', 1), false],
++        ['g34 NÃO rerroda disco cheio', caso('Timeout 30000ms exceeded\nos error 112\n', 1), false],
++        // O veredito da rerrodada julga só a SEGUNDA corrida: o `1 failed` da
++        // primeira não pode reprovar uma segunda que passou.
++        ['g34 a segunda corrida verde sai verde', guardaFalsoVerde('g34-rerrodada-por-tempo', jornada('prova', 'prova', ['e2e/a.spec.ts']), 0, '  2 passed (3.1s)\n'), true],
+       ]
+     })(),
+     // --- escala da unidade (18/09/2026) -----------------------------------
+@@ -4587,6 +4963,7 @@ async function principal() {
+       (r.ok ? 'VERDE  ' : 'VERMELHO') +
+         ' ' + r.id + ' (' + r.ms + ' ms, exit ' + r.codigo + ')' +
+         (r.falsoVerde ? ' FALSO-VERDE: saiu 0 com ' + r.ruina.join(', ') : '') +
++        (r.rerrodado ? ' RERRODADO (1ª corrida exit ' + r.rerrodado.codigoDaPrimeira + ' por tempo)' : '') +
+         ' — ' + r.titulo + '\n',
+     )
+     process.stdout.write(fase0AvulsaRuim.length + ' achado(s) na FASE 0\n')
+@@ -4644,7 +5021,8 @@ async function principal() {
+     escreverRecibo(passo, r)
+     resultados.push(r)
+     process.stdout.write(
+-      (r.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + r.id + ' (' + r.ms + ' ms, exit ' + r.codigo + ')' + (r.falsoVerde ? ' FALSO-VERDE: saiu 0 com ' + r.ruina.join(', ') : '') + ' — ' + r.titulo + '\n',
++      (r.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + r.id + ' (' + r.ms + ' ms, exit ' + r.codigo + ')' + (r.falsoVerde ? ' FALSO-VERDE: saiu 0 com ' + r.ruina.join(', ') : '') +
++        (r.rerrodado ? ' RERRODADO (1ª corrida exit ' + r.rerrodado.codigoDaPrimeira + ' por tempo)' : '') + ' — ' + r.titulo + '\n',
+     )
+   }
+ 

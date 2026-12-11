@@ -1,0 +1,13 @@
+diff --git a/client/src/pixi/drawWalls.ts b/client/src/pixi/drawWalls.ts
+index cc5ba24fe..064ae5e9d 100644
+--- a/client/src/pixi/drawWalls.ts
++++ b/client/src/pixi/drawWalls.ts
+@@ -29,7 +29,7 @@ export type WallWithStyle = Wall & { thickness?: WallThickness; lineStyle?: Wall
+  * vive em px de TELA (não em fração de célula) e o PixiCanvas redesenha a cada
+  * mudança de escala.
+  */
+-export const WALL_SCREEN_PX: Record<WallThickness, number> = { thin: 1, medium: 2, thick: 3 }
++export const WALL_SCREEN_PX: Record<WallThickness, number> = { thin: 6, medium: 10, thick: 18 }
+ 
+ /** Mesma cor para externa e interna; a interna se distingue só pela opacidade. */
+ export const WALL_COLOR = 0xd8d2c4

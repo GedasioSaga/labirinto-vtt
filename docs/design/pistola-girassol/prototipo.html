@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pistola e girassol</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #6a3d9a;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #c7a4f2;
+    --acento-tinta: #1d0d2e;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #c7a4f2;
+  --acento-tinta: #1d0d2e;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>// Gerado por montar.cjs (esbuild 0.28.2) a partir de client/src. Não edite aqui.
+var LogoDaPistola=(()=>{var ae=Object.defineProperty;var Ea=Object.getOwnPropertyDescriptor;var Ja=Object.getOwnPropertyNames;var ja=Object.prototype.hasOwnProperty;var Wa=(o,e,a)=>e in o?ae(o,e,{enumerable:!0,configurable:!0,writable:!0,value:a}):o[e]=a;var Xa=(o,e)=>{for(var a in e)ae(o,a,{get:e[a],enumerable:!0})},Qa=(o,e,a,t)=>{if(e&&typeof e=="object"||typeof e=="function")for(let n of Ja(e))!ja.call(o,n)&&n!==a&&ae(o,n,{get:()=>e[n],enumerable:!(t=Ea(e,n))||t.enumerable});return o};var Za=o=>Qa(ae({},"__esModule",{value:!0}),o);var zo=(o,e,a)=>Wa(o,typeof e!="symbol"?e+"":e,a);var Sn={};Xa(Sn,{LINHA_DA_PISTOLA:()=>U,metaPistolaGirassol:()=>Ua,pistolaGirassol:()=>La});function K(o){let e=o;return()=>(e=e*16807%2147483647)/2147483647}var Ya=o=>Math.min(1,Math.max(0,o)),Z=(o,e,a)=>Ya((o-e)/(a-e)),te=o=>-(Math.cos(Math.PI*o)-1)/2,Te=o=>1-Math.pow(1-o,3);var O=Math.PI*2,U={cortinaFim:.25,surgeFim:.6,balde:[.5,1.3],cabeca:[.5,1.1],cauda:[.62,1.3],poca:[1.1,2.2],dedos:1.6,respingos:[1.1,1.85],pintura:{arma:[1.2,4.6],girassol:[1.25,5]},atrasoDoDetalhe:.6,pecas:[2.5,3.6],alvo:[3.8,6.6],escorrida:[5.4,6.95],assenta:[6.6,7],balancoInicio:5,respira:7,periodo:3,fim:10},Ka=.34,Ha=.85,ot=.25,xa=O/U.periodo,Io={petalas:.034,corrente:.05,pingente:.075,borla:.1,borla2:.03},ne={corrente:.4,pingente:-.55,borla:-1.15,borla2:.3},et=.75;var W=1024,G=[512,512],to=190,Aa=Math.PI/4,We=[.8,.42],Zo=2.45,Ie=Zo-2.1,Go=Math.cos(Aa),Bo=Math.sin(Aa);function qe(o,e){let a=-to*o,t=-to*e;return[a*Go-t*Bo,a*Bo+t*Go]}var Lo=(()=>{let[o,e]=qe(We[0],We[1]);return[G[0]-o,G[1]-e]})();function Yo(o,e){let[a,t]=qe(o,e);return[Lo[0]+a,Lo[1]+t]}function at(o,e){let a=o-Lo[0],t=e-Lo[1],n=a*Go+t*Bo,r=-a*Bo+t*Go;return[-n/to,-r/to]}var Ma=[-to*Go,-to*Bo,to*Bo,-to*Go,Lo[0],Lo[1]],lo=.011;function oo(o,e,a,t,n){let r=1-n,i=r*r*r*o[0]+3*r*r*n*e[0]+3*r*n*n*a[0]+n*n*n*t[0],s=r*r*r*o[1]+3*r*r*n*e[1]+3*r*n*n*a[1]+n*n*n*t[1],c=3*r*r*(e[0]-o[0])+6*r*n*(a[0]-e[0])+3*n*n*(t[0]-a[0]),l=3*r*r*(e[1]-o[1])+6*r*n*(a[1]-e[1])+3*n*n*(t[1]-a[1]);return[i,s,Math.atan2(l,c)]}var ro=[[[.31,.07],[.345,-.1],[.27,-.29],[.07,-.295]],[[.07,-.295],[-.06,-.298],[-.16,-.22],[-.17,-.1]]],Xe=(()=>{let o=ro[0][3],e=Number.NEGATIVE_INFINITY;for(let a of ro)for(let t=0;t<=60;t++){let[n,r]=oo(a[0],a[1],a[2],a[3],t/60),i=Yo(n,r)[1];i>e&&(e=i,o=[n,r])}return o})(),Ta=5,Ko=(()=>{let[o,e]=Yo(Xe[0],Xe[1]);return[o,e+4.5]})(),Mo=[Ko[0],Ko[1]+Ta],Da=7,ya=11,be=Da*ya,Uo=30,ke=60,V=[742,282],ve=70,qo=178,S=[[262,842],[352,700],[540,462],[690,340]],So=12.5,Oe=9,Ho=[{t:.7,angulo:Math.atan2(-.69,-.72),comprimento:150,meia:29,curva:-.1},{t:.3,angulo:Math.atan2(-.2,-.93),comprimento:132,meia:28,curva:.16}];function xe(o){let[e,a]=oo(S[0],S[1],S[2],S[3],o.t);return[e+Math.cos(o.angulo)*8,a+Math.sin(o.angulo)*8]}function tt(o){let[e,a]=xe(o);return[e+Math.cos(o.angulo)*o.comprimento,a+Math.sin(o.angulo)*o.comprimento]}var Pa=(()=>{let o=K(5211),e=[];return[{n:20,r1:qo,meia:17,desvio:0},{n:20,r1:166,meia:16,desvio:Math.PI/20},{n:16,r1:140,meia:14.5,desvio:Math.PI/16+.05}].forEach((t,n)=>{for(let r=0;r<t.n;r++)e.push({volta:n,angulo:t.desvio+r*O/t.n+(o()-.5)*.07,r0:ve*.72,r1:t.r1*(.95+o()*.08),meia:t.meia*(.92+o()*.16),curva:(o()-.5)*.24,tom:o()*2-1})}),e})();function Qe(o,e=5){let a=Math.min(1,Math.max(0,o));return 1-Math.pow(1-a,e)*(1+e*a)}function ko(o,e=ot){let a=Math.min(1,Math.max(0,o));if(a>.5)return 1-ko(1-a,e);let t=1/(1-e);return a<e?t*(a/2-e/(2*Math.PI)*Math.sin(Math.PI*a/e)):t*(e/2+(a-e))}var nt=(()=>{let e=new Float64Array(4097);for(let a=0;a<=4096;a++)e[a]=ko(a/4096);return e})();function rt(o){let e=nt,a=e.length-1,t=0,n=a;for(;n-t>1;){let i=t+n>>1;e[i]<=o?t=i:n=i}let r=e[n]>e[t]?(o-e[t])/(e[n]-e[t]):0;return Math.min(1,Math.max(0,(t+Math.min(1,Math.max(0,r)))/a))}function Ze(o,e){let a=Z(o,e[0],e[1]);return a*(1.25-.25*a)}var Q=[505,535],it=(()=>{let o=[-560,1580],e=260,a=Q[0]-o[0],t=Q[1]-o[1],n=Math.hypot(a,t),r=n*n/4/(2*e)+e/2,i=-t/n,s=a/n,c=[(o[0]+Q[0])/2+i*(r-e),(o[1]+Q[1])/2+s*(r-e)],l=Math.atan2(o[1]-c[1],o[0]-c[0]),f=Math.atan2(Q[1]-c[1],Q[0]-c[0]);return{inicio:o,centro:c,raio:r,anguloInicial:l,varredura:f-l}})(),st=50,Ca=(()=>{let o=K(2718);return Array.from({length:16},(e,a)=>({atraso:.03+.17*o(),lado:a%2===0?1:-1,afasta:40+90*o(),raio:4+8*o()*o()}))})(),E=[{dentro:0,fora:132,cor:"#2e1245"},{dentro:132,fora:221,cor:"#d9a43c"},{dentro:221,fora:311,cor:"#ebdcb8"},{dentro:311,fora:402,cor:"#7c4ead"}],$o=E[E.length-1].fora,Ne=(()=>{let o=K(8123),e=Math.atan2(-.62,.78);return Array.from({length:11},(a,t)=>{let n=t/11*O+(o()-.5)*.4,r=.5+.5*Math.cos(n-e);return{angulo:n,comprimento:.035+.1*r+.04*o(),largura:.06+.07*o()}})})(),Wo=[[3,1.1,.025],[5,2.3,.018]];function ct(o,e){let a=0;for(let t of Ne){let n=o-t.angulo;n-=O*Math.floor((n+Math.PI)/O),a+=t.comprimento*Math.exp(-((n/t.largura)**2))}for(let[t,n,r]of Wo)a+=r*Math.sin(t*o+n);return 1+e*a}function ut(o,e){return $o*(.94*o+.06*e)}var To=(()=>{let o=K(4242),e=16;return Array.from({length:e},(a,t)=>{let n=t/e*O+(o()-.5)*.35,r=$o*(1.03+o()*.1),i=U.respingos[0]+o()*.08;return{x:Q[0]+(G[0]-Q[0])+Math.cos(n)*r,y:Q[1]+(G[1]-Q[1])+Math.sin(n)*r,raio:2.6+o()*o()*7,alonga:1+o()*.8,angulo:n,cor:(t*3+1)%E.length,sai:i,pousa:Math.min(U.respingos[1],i+.3+o()*.32)}})})(),ge=(()=>{let e=$o-16;return{x:G[0]+Math.cos(1.98)*e,y0:G[1]+Math.sin(1.98)*e,comprimento:116,meia:5,cor:E[3].cor}})(),lt=[0,0],xo=o=>o===0?0:o;function mt(o,e){let a=U,t=Math.max(0,o),n=(P,T=t)=>xo(te(Z(T,P[0],P[1]))),r=Te(Z(t,0,a.surgeFim)),i=[a.pintura.arma[0],a.pintura.girassol[1]],s=P=>e?{arma:n(i,P),girassol:n(i,P)}:{arma:ko(Z(P,a.pintura.arma[0],a.pintura.arma[1])),girassol:ko(Z(P,a.pintura.girassol[0],a.pintura.girassol[1]))},c=s(t),l=s(t-a.atrasoDoDetalhe),f=e?0:n(a.balde),h=e?n(a.poca):Qe(Z(t,a.poca[0],a.poca[1])),u=Qe(Z(t,a.poca[0],a.dedos),3),b=(1-.2*n([a.dedos,a.alvo[0]]))*(1-n(a.alvo)),m=e?0:xo(u*b),d=e?n(a.alvo):To.reduce((P,T)=>P+te(Z(t,T.sai,T.pousa)),0)/To.length,p=n(a.alvo),x=n(a.escorrida),v=e?0:xo(te(Z(t,a.balancoInicio,a.respira))),R=(t%a.periodo+a.periodo)%a.periodo*xa,_=t>=a.respira?Math.sin(Math.PI*((t-a.respira)%a.periodo+a.periodo)/a.periodo)**2:0,A=e?0:xo(et*_),z=(c.arma+c.girassol)/2,g=(l.arma+l.girassol)/2;return{fade:1-Te(Z(t,0,a.cortinaFim)),aparece:r,escala:e?1:.98+.02*r,posicao:lt,fio:.85*r,balde:f,cabeca:e?0:Ze(t,a.cabeca),cauda:e?0:Ze(t,a.cauda),poca:h,irregularidade:m,respingos:d,pintura:c,detalhe:l,pecas:e?{cor:z,detalhe:g}:{cor:ko(Z(t,a.pecas[0],a.pecas[1])),detalhe:ko(Z(t-a.atrasoDoDetalhe,a.pecas[0],a.pecas[1]))},alvo:p,escorrida:x,molhado:e?0:1-n(a.assenta),brilho:A,luzDoBrilho:R,balanco:v,angulos:{petalas:xo(Io.petalas*v*Math.sin(R)),corrente:xo(Io.corrente*v*Math.sin(R+ne.corrente)),pingente:xo(Io.pingente*v*Math.sin(R+ne.pingente)),borla:xo(v*(Io.borla*Math.sin(R+ne.borla)+Io.borla2*Math.sin(2*R+ne.borla2)))},revelado:(f+h+d+z+g+p+x)/7}}var X=o=>String(Math.round(o*1e4)/1e4),I=class{constructor(){zo(this,"partes",[]);zo(this,"temPonto",!1)}moveTo(e,a){return this.partes.push(`M${X(e)} ${X(a)}`),this.temPonto=!0,this}lineTo(e,a){return this.temPonto?(this.partes.push(`L${X(e)} ${X(a)}`),this):this.moveTo(e,a)}bezierCurveTo(e,a,t,n,r,i){return this.partes.push(`C${X(e)} ${X(a)} ${X(t)} ${X(n)} ${X(r)} ${X(i)}`),this}quadraticCurveTo(e,a,t,n){return this.partes.push(`Q${X(e)} ${X(a)} ${X(t)} ${X(n)}`),this}closePath(){return this.partes.push("Z"),this.temPonto=!1,this}ellipse(e,a,t,n,r,i,s){let c=Math.min(O,s-i),l=Math.max(1,Math.ceil(c/(Math.PI/2)-1e-9)),f=c/l,h=4/3*Math.tan(f/4),u=Math.cos(r),b=Math.sin(r),m=(x,v)=>[e+x*t*u-v*n*b,a+x*t*b+v*n*u],[d,p]=m(Math.cos(i),Math.sin(i));this.temPonto?this.lineTo(d,p):this.moveTo(d,p);for(let x=0;x<l;x++){let v=i+x*f,M=v+f,R=m(Math.cos(v)-h*Math.sin(v),Math.sin(v)+h*Math.cos(v)),_=m(Math.cos(M)+h*Math.sin(M),Math.sin(M)-h*Math.cos(M)),A=m(Math.cos(M),Math.sin(M));this.bezierCurveTo(R[0],R[1],_[0],_[1],A[0],A[1])}return this}arc(e,a,t,n,r){return this.ellipse(e,a,t,t,0,n,r)}liso(e,a=!0){let t=e.length;if(t<3)return this;let n=(r,i)=>[(r[0]+i[0])/2,(r[1]+i[1])/2];if(a){let r=n(e[t-1],e[0]);this.moveTo(r[0],r[1]);for(let i=0;i<t;i++){let s=n(e[i],e[(i+1)%t]);this.quadraticCurveTo(e[i][0],e[i][1],s[0],s[1])}return this.closePath()}this.moveTo(e[0][0],e[0][1]);for(let r=1;r<t-1;r++){let i=n(e[r],e[r+1]);this.quadraticCurveTo(e[r][0],e[r][1],i[0],i[1])}return this.lineTo(e[t-1][0],e[t-1][1])}get d(){return this.partes.join("")}p(){return new Path2D(this.d)}};function pe(o,e,a,t,n=0){let r=Math.min(n,(a-o)/2,(t-e)/2);return new I().moveTo(o+r,e).lineTo(a-r,e).quadraticCurveTo(a,e,a,e+r).lineTo(a,t-r).quadraticCurveTo(a,t,a-r,t).lineTo(o+r,t).quadraticCurveTo(o,t,o,t-r).lineTo(o,e+r).quadraticCurveTo(o,e,o+r,e).closePath()}function Ye(o,e,a,t,n){let r=Math.min(.012,n*.3);return new I().moveTo(o,a+t).lineTo(e-r,a+n).quadraticCurveTo(e,a+n,e,a+n-r).lineTo(e,a-n+r).quadraticCurveTo(e,a-n,e-r,a-n).lineTo(o,a-t).closePath()}var mo=(o,e,a)=>new I().arc(o,e,a,0,O).closePath(),oe=(o,e,a,t,n=0)=>new I().ellipse(o,e,a,t,n,0,O).closePath(),re=[-.36,.5],Ke=1.05,Xo=(o,e)=>[re[0]+(o-re[0])*Ke,re[1]+(e-re[1])*Ke],Ao=[[-1,-.33],[-.86,-.22],[-.72,-.06],[-.53,.15]],k={x:-.2,y:.36,rx:.22,ry:.14},io={rx:.262,ry:.178,largura:.03},C={cima:.52,baixo:.32,raio:[.078,.074]};function He(o){let e=Ie,a=C.raio[1]+.018;return new I().moveTo(1.975+e,o+a-.016).lineTo(2.07+e,o+a).quadraticCurveTo(2.125+e,o+a,2.125+e,o+a-.04).lineTo(2.125+e,o-a+.04).quadraticCurveTo(2.125+e,o-a,2.07+e,o-a).lineTo(1.975+e,o-a+.016).closePath()}function Sa(){let o=new I().moveTo(.53,.615).bezierCurveTo(.3,.665,-.08,.675,-.3,.655).bezierCurveTo(-.4,.648,-.47,.62,-.505,.56).bezierCurveTo(-.545,.48,-.555,.35,-.565,.22).lineTo(-.09,-.005).bezierCurveTo(.1,.015,.3,.06,.42,.14).bezierCurveTo(.5,.19,.535,.23,.545,.26).closePath(),e=Ie,a=new I().moveTo(...ro[0][0]).bezierCurveTo(...ro[0][1],...ro[0][2],...ro[0][3]).bezierCurveTo(...ro[1][1],...ro[1][2],...ro[1][3]),t=new I().moveTo(.1,.02).bezierCurveTo(.14,-.06,.11,-.17,.03,-.215).bezierCurveTo(.01,-.225,-.012,-.215,-.004,-.2).bezierCurveTo(.05,-.15,.06,-.07,.035,.02).closePath(),n=new I().moveTo(-.06,.02).bezierCurveTo(-.24,-.08,-.49,-.26,-.68,-.52).lineTo(-.74,-.6).bezierCurveTo(-.82,-.7,-.98,-.71,-1.08,-.61).bezierCurveTo(-1.16,-.53,-1.18,-.41,-1.12,-.32).bezierCurveTo(-.92,-.19,-.77,.03,-.574,.164).lineTo(-.5,.42).lineTo(0,.2).closePath(),r=new I().moveTo(-.14,-.02).bezierCurveTo(-.27,-.13,-.46,-.29,-.64,-.46).lineTo(-.99,-.31).bezierCurveTo(-.86,-.17,-.72,0,-.6,.14).closePath(),i=new I().moveTo(-.69,-.53).lineTo(-.75,-.61).bezierCurveTo(-.83,-.72,-.99,-.73,-1.09,-.62).bezierCurveTo(-1.18,-.54,-1.19,-.41,-1.13,-.31).lineTo(-1.06,-.35).bezierCurveTo(-1.1,-.43,-1.08,-.52,-1.02,-.57).bezierCurveTo(-.94,-.63,-.82,-.62,-.75,-.53).closePath(),s=(u,b)=>Xo(u,b),c=new I().moveTo(...s(-.33,.44)).lineTo(...s(-.315,.6)).bezierCurveTo(...s(-.315,.69),...s(-.37,.755),...s(-.455,.775)).bezierCurveTo(...s(-.545,.795),...s(-.63,.765),...s(-.64,.71)).bezierCurveTo(...s(-.648,.665),...s(-.61,.638),...s(-.575,.652)).bezierCurveTo(...s(-.545,.664),...s(-.548,.7),...s(-.575,.703)).bezierCurveTo(...s(-.53,.718),...s(-.47,.705),...s(-.435,.665)).bezierCurveTo(...s(-.405,.63),...s(-.398,.58),...s(-.402,.52)).lineTo(...s(-.41,.44)).closePath(),l=at(Ko[0],Ko[1]),f=new I().moveTo(.44,.6).bezierCurveTo(.45,.66,.39,.73,.3,.748).bezierCurveTo(.33,.715,.28,.688,.235,.682).bezierCurveTo(.22,.735,.16,.788,.075,.8).bezierCurveTo(.115,.762,.06,.722,.018,.7).bezierCurveTo(-.01,.745,-.07,.778,-.145,.778).quadraticCurveTo(-.2,.776,-.218,.742).bezierCurveTo(-.19,.752,-.165,.73,-.19,.645).bezierCurveTo(0,.652,.28,.635,.44,.6).closePath(),h=new I().moveTo(-.52,.4).bezierCurveTo(-.6,.43,-.7,.45,-.78,.41).bezierCurveTo(-.83,.38,-.84,.31,-.8,.28).quadraticCurveTo(-.76,.26,-.74,.29).bezierCurveTo(-.765,.31,-.76,.35,-.72,.36).bezierCurveTo(-.66,.37,-.6,.3,-.56,.2).lineTo(-.53,.22).closePath();return{corpo:o,crista:f,volutaDeTras:h,canoDeCima:Ye(.5,Zo,C.cima,C.raio[0],C.raio[1]),canoDeBaixo:Ye(.5,Zo,C.baixo,C.raio[0],C.raio[1]),bandaDeTras:pe(.48,C.baixo-.086,.625,C.cima+.086,.02),bandaDoMeio:pe(1.27+e/2,C.baixo-.084,1.355+e/2,C.cima+.084,.018),bocaDeCima:He(C.cima),bocaDeBaixo:He(C.baixo),guarda:a,gatilho:t,cabo:n,caboDeDentro:r,capa:i,cao:c,mira:mo(1.92+e,C.cima+C.raio[1]+.008,.017),placa:oe(k.x,k.y,k.rx,k.ry),moldura:oe(k.x,k.y,io.rx,io.ry),argola:mo(l[0],l[1],Ta/to)}}function Ve(){let o=[],e=[];for(let t=0;t<=40;t++){let n=t/40,[r,i,s]=oo(S[0],S[1],S[2],S[3],n),c=So+(Oe-So)*n;o.push([r-Math.sin(s)*c,i+Math.cos(s)*c]),e.push([r+Math.sin(s)*c,i-Math.cos(s)*c])}let a=new I().moveTo(o[0][0],o[0][1]);for(let[t,n]of o.slice(1))a.lineTo(t,n);for(let[t,n]of e.reverse())a.lineTo(t,n);return a.closePath()}function ft(o){let a=s=>o.meia*Math.pow(Math.sin(Math.PI*Math.pow(s,.72)),.9)*(1-.18*s),t=s=>{let c=[];for(let l=1;l<18;l++){let f=l/18,h=l%2===0?1.07:.97;c.push([f*o.comprimento+(l%2===0?2.5:0),s*a(f)*h])}return c},n=t(1),r=t(-1).reverse();return[[0,0],...n,[o.comprimento,0],...r].map(([s,c])=>[s,c+o.curva*o.comprimento*Math.pow(s/o.comprimento,2)])}function Ge(o){let[e,a]=xe(o),t=Math.cos(o.angulo),n=Math.sin(o.angulo),r=ft(o).map(([i,s])=>[e+i*t-s*n,a+i*n+s*t]);return new I().liso(r)}function Ra(o){let[e,a]=oo(S[0],S[1],S[2],S[3],o.t),[t,n]=xe(o),r=-Math.sin(o.angulo)*3.4,i=Math.cos(o.angulo)*3.4;return new I().moveTo(e+r*1.3,a+i*1.3).lineTo(t+r,n+i).lineTo(t-r,n-i).lineTo(e-r*1.3,a-i*1.3).closePath()}function Oa(o){let e=o.r1-o.r0,a=o.meia,t=Math.cos(o.angulo),n=Math.sin(o.angulo),r=(s,c)=>{let l=(s-o.r0)/e,f=c+o.curva*e*l*l;return[V[0]+s*t-f*n,V[1]+s*n+f*t]},i=o.r0;return new I().moveTo(...r(i,0)).bezierCurveTo(...r(i+e*.22,a*.95),...r(i+e*.58,a*1.08),...r(i+e*.84,a*.5)).quadraticCurveTo(...r(i+e*.95,a*.14),...r(o.r1,0)).quadraticCurveTo(...r(i+e*.95,-a*.12),...r(i+e*.84,-a*.46)).bezierCurveTo(...r(i+e*.58,-a*1.04),...r(i+e*.22,-a*.9),...r(i,0)).closePath()}function ga(){let o=[];for(let e=0;e<Da;e++){let a=(e+.5)*ya;e%2===0?o.push({forma:oe(0,a,3.5,6.4),deFrente:!0}):o.push({forma:pe(-1.35,a-6.8,1.35,a+6.8,1.2),deFrente:!1})}return o}var we={y:16.5,r:11.5};function wa(){let o=[];for(let a=0;a<60;a++){let t=a/60*O,n=we.r*(.9+.1*Math.cos(5*t-.4));o.push([Math.cos(t)*n,we.y+Math.sin(t)*n])}let e=a=>new I().moveTo(a*3,6).bezierCurveTo(a*8,2,a*13,4,a*15,9).bezierCurveTo(a*11,11,a*6,10,a*3,6).closePath();return{capa:pe(-3.4,0,3.4,5.5,1.6),rosa:new I().liso(o),folhas:[e(-1),e(1)],conta:mo(0,Uo-1.8,2.2)}}function _a(){let o=[[-4.4,13],[-5.6,26],[-7.2,42],[-7.8,56],[-5.5,58.5],[-3,57],[-.6,59.5],[2.2,57.4],[4.8,59],[7.6,56.5],[7.1,42],[5.5,26],[4.4,13]],e=new I().moveTo(o[0][0],o[0][1]);for(let[a,t]of o.slice(1))e.lineTo(a,t);return e.closePath(),{conta:mo(0,3.4,3.4),capa:new I().moveTo(-3.4,7).lineTo(3.4,7).lineTo(4.8,13.5).lineTo(-4.8,13.5).closePath(),corpo:e}}function oa(o,e){let[a,t]=qe(o,e);return Math.atan2(t,a)}var dt=[1,0,0,1,0,0],ht=(o,e)=>[1,0,0,1,o,e],No={corrente:Mo,pingente:[Mo[0],Mo[1]+be],borla:[Mo[0],Mo[1]+be+Uo]};function za(){let o=Sa(),e={tipo:"eixo",angulo:oa(1,0)},a={tipo:"eixo",angulo:oa(-1.02,-.63)},t={tipo:"volta",centro:Yo(k.x,k.y)},n={tipo:"volta",centro:Yo(.08,-.12)},r={tipo:"volta",centro:Ko},i={tipo:"raio",centro:V},s=(m,d,p=lo,x=!0)=>({d:m.d,matriz:Ma,preencher:x,contorno:p,objeto:"arma",fluxo:d}),c=(m,d,p=1.6)=>({d:m.d,matriz:null,preencher:!0,contorno:p,objeto:"girassol",fluxo:d}),l=(m,d,p=.9,x=!0)=>({d:m.d,matriz:ht(d[0],d[1]),preencher:x,contorno:p,objeto:"pecas"}),f=m=>({tipo:"eixo",angulo:m.angulo}),h=[s(o.cabo,a),s(o.capa,a),s(o.gatilho,n),s(o.corpo,t),s(o.crista,t),s(o.volutaDeTras,t),...[o.bandaDeTras,o.canoDeBaixo,o.canoDeCima,o.bandaDoMeio,o.bocaDeBaixo,o.bocaDeCima,o.mira].map(m=>s(m,e)),s(o.cao,t),s(o.guarda,n,.04+2*lo,!1),s(o.argola,r,.012+2*lo,!1),...Ho.map(m=>c(Ra(m),f(m))),...Ho.map(m=>c(Ge(m),f(m))),c(Ve(),{tipo:"haste"}),...Pa.map(m=>({...c(Oa(m),i),petala:!0})),c(mo(V[0],V[1],ve),i)];for(let m of ga())h.push(l(m.forma,No.corrente,m.deFrente?2.4+1.4:1.2,!m.deFrente));let u=wa();for(let m of[u.capa,u.rosa,...u.folhas,u.conta])h.push(l(m,No.pingente));let b=_a();for(let m of[b.conta,b.capa,b.corpo])h.push(l(m,No.borla));return h}var ie=(()=>{let o=[...[[Zo+.03,C.cima+C.raio[1]+.02],[Zo+.03,C.baixo-C.raio[1]-.02],[.3,.76],[.075,.81],[-.15,.79],[-.85,.42],[-.85,.26],[-.56,.84],[-.69,.75],[-1.2,-.42],[-1,-.74],[-.74,-.62],[.1,-.32]].map(([t,n])=>Yo(t,n)),[V[0]-qo-6,V[1]],[V[0]+qo+6,V[1]],[V[0],V[1]-qo-6],[V[0],V[1]+qo+6],[S[0][0]-16,S[0][1]+10],...Ho.map(tt),[No.borla[0]-9,No.borla[1]+ke]],e=o.map(t=>t[0]),a=o.map(t=>t[1]);return{x0:Math.min(...e),y0:Math.min(...a),x1:Math.max(...e),y1:Math.max(...a)}})();var F="#12071a",bt=[[0,"#1a0926"],[.09,"#4e2878"],[.18,"#b48ee6"],[.245,"#f3e9ff"],[.32,"#7a4ab0"],[.52,"#3b1a5c"],[.78,"#1c0a2d"],[.9,"#3a1d57"],[1,"#0e0517"]],pt=[[0,"#8a5cc0"],[.1,"#5a3290"],[.5,"#3a1a5c"],[1,"#1c0a2e"]],Vo=[[0,"#4d261c"],[.12,"#b77764"],[.22,"#f2c6b1"],[.28,"#fff1e8"],[.38,"#cb8a74"],[.6,"#8c4d3c"],[.85,"#5b2e23"],[1,"#331812"]],no=[[0,"#f8d3c0"],[.3,"#d6977f"],[.7,"#9a5946"],[1,"#5e3125"]],vt=[[0,"#f4f6fa"],[.25,"#c3c8d2"],[.6,"#868c99"],[1,"#4a4f5c"]],xt=[[0,"#3c4049"],[.2,"#a3a9b5"],[.38,"#f2f4f8"],[.55,"#b2b7c2"],[.8,"#6b707c"],[1,"#30333b"]],Fa="#d4917a";function N(o,e,a,t,n,r){let i=o.createLinearGradient(e,a,t,n);for(let[s,c]of r)i.addColorStop(s,c);return i}var Po=(o,e,a,t)=>N(o,0,e,0,a,t);function w(o,e,a,t,n=lo){o.fillStyle=a,o.fill(e),o.lineJoin="round",o.strokeStyle=t,o.lineWidth=n,o.stroke(e)}function fe(o,e,a,t,n,r,i=lo){o.save(),o.lineCap="round",o.lineJoin="round",o.strokeStyle=n,o.lineWidth=a+2*i,o.stroke(e),o.strokeStyle=t,o.lineWidth=a,o.stroke(e),o.translate(0,a*.22),o.globalAlpha=.75,o.strokeStyle=r,o.lineWidth=a*.24,o.stroke(e),o.restore()}function uo(o,e,a,t=Fa,n="rgba(255, 236, 226, 0.75)"){o.save(),o.lineCap="round",o.lineJoin="round",o.translate(.003,-.004),o.strokeStyle="rgba(10, 3, 14, 0.75)",o.lineWidth=a*1.6,o.stroke(e),o.translate(-.003,.004),o.strokeStyle=t,o.lineWidth=a,o.stroke(e),o.translate(-.0015,.002),o.strokeStyle=n,o.lineWidth=a*.35,o.stroke(e),o.restore()}function Ae(o,e,a,t,n,r,i=0){let s=new Path2D,c=Math.max(24,Math.round(n*60));for(let l=0;l<=c;l++){let f=l/c,h=i+r*f*n*O,u=a*Math.pow(t/a,f),b=o+Math.cos(h)*u,m=e+Math.sin(h)*u;l===0?s.moveTo(b,m):s.lineTo(b,m)}return s}function Co(o,e,a,t,n,r,i,s,c=0){uo(o,Ae(e,a,t,n,r,i,c),s)}function co(o,e,a,t,n,r){o.save(),o.translate(e,a),o.rotate(r);let i=new Path2D;i.moveTo(0,0),i.bezierCurveTo(t*.3,n,t*.75,n*.8,t,0),i.bezierCurveTo(t*.75,-n*.45,t*.3,-n*.7,0,0),i.closePath(),o.fillStyle=N(o,0,n,0,-n,no),o.fill(i),o.strokeStyle=F,o.lineWidth=.004,o.stroke(i),o.strokeStyle="rgba(255, 236, 226, 0.6)",o.lineWidth=.003,o.beginPath(),o.moveTo(t*.08,0),o.quadraticCurveTo(t*.5,n*.2,t*.88,0),o.stroke(),o.restore()}function De(o,e,a,t,n){w(o,mo(e,a,t).p(),N(o,e-t,a+t,e+t,a-t,no),F,lo*.6),o.save(),o.strokeStyle="rgba(8, 6, 6, 0.85)",o.lineWidth=t*.28,o.beginPath(),o.moveTo(e-Math.cos(n)*t*.78,a-Math.sin(n)*t*.78),o.lineTo(e+Math.cos(n)*t*.78,a+Math.sin(n)*t*.78),o.stroke(),o.restore()}function se(o,e,a,t,n){o.save(),o.lineCap="round",o.globalAlpha=t,o.shadowColor="rgba(245, 232, 255, 0.9)",o.shadowBlur=a*n*1.4,o.strokeStyle="rgba(248, 240, 255, 0.85)",o.lineWidth=a,o.stroke(e),o.restore()}function ye(o,e,a,t,n,r){o.save(),o.translate(e,a),o.rotate(t);let i=new Path2D;i.moveTo(n*.12,0),i.bezierCurveTo(n*.12,r,n,r*1.3,n,0),i.bezierCurveTo(n,-r*1.3,n*.12,-r,n*.12,0),i.closePath();let s=o.createRadialGradient(0,0,0,0,0,n);s.addColorStop(0,"#5e2c22"),s.addColorStop(.55,"#c2806b"),s.addColorStop(.9,"#f6cdb9"),s.addColorStop(1,"#ffe9dd"),o.fillStyle=s,o.fill(i),o.strokeStyle="rgba(24, 8, 14, 0.85)",o.lineWidth=.0042,o.stroke(i),o.strokeStyle="rgba(70, 28, 22, 0.55)",o.lineWidth=.003,o.beginPath(),o.moveTo(n*.3,0),o.quadraticCurveTo(n*.6,r*.25,n*.86,r*.05),o.stroke(),o.restore()}function At(o,e,a,t,n=0){o.save(),o.translate(e,a),o.rotate(n),Mt(o,0,0,t),o.restore()}function Mt(o,e,a,t){let n=new Path2D;n.moveTo(e+t*.1,a-t*.5),n.bezierCurveTo(e+t*.45,a-t*1.25,e+t*.05,a-t*1.55,e+t*.2,a-t*2),uo(o,n,.008),co(o,e+t*.34,a-t*1.2,t*.7,t*.24,-.5),co(o,e+t*.2,a-t*1.55,t*.6,t*.2,Math.PI+.4),co(o,e-t*.95,a+t*.35,t*.62,t*.2,Math.PI-.35);for(let r=0;r<6;r++)ye(o,e,a,r*O/6+.3,t,t*.4);for(let r=0;r<5;r++)ye(o,e,a,r*O/5+.9,t*.72,t*.36);for(let r=0;r<3;r++)ye(o,e,a,r*O/3+.2,t*.46,t*.3);w(o,mo(e,a,t*.17).p(),N(o,e-t*.17,a+t*.17,e+t*.17,a-t*.17,no),F,.004),o.strokeStyle="rgba(60, 22, 18, 0.9)",o.lineWidth=.004,o.stroke(Ae(e,a,t*.02,t*.15,1.6,1))}function ea(o,e,a,t,n,r){let i=new Path2D;for(let s=0;s<=80;s++){let c=s/80,l=e+(a-e)*c,f=t+Math.sin(c*Math.PI*2*r)*n;s===0?i.moveTo(l,f):i.lineTo(l,f)}uo(o,i,.005);for(let s=0;s<r*2;s++){let c=(s+.5)/(r*2),l=s%2===0?1:-1;Co(o,e+(a-e)*c,t+l*n*1.55,.005,.022,1.15,l===1?1:-1,.004),o.fillStyle="rgba(255, 226, 210, 0.85)",o.beginPath(),o.arc(e+(a-e)*(c+.25/r),t-l*n*1.2,.006,0,O),o.fill()}}function aa(o,e,a,t,n,r){if(w(o,e,Po(o,a,t,no),F),o.save(),o.clip(e),o.strokeStyle="rgba(255, 236, 226, 0.45)",o.lineWidth=.014,o.stroke(e),o.restore(),!n)return;let i=new Path2D;r(i),uo(o,i,.006,"#8c4d3c","rgba(255, 236, 226, 0.6)")}function Tt(o,e,a){let t=Sa();if(o.lineJoin="round",w(o,t.cabo.p(),N(o,-.4,-.32,-.74,.08,[[0,"#1c0a2e"],[.3,"#4a2478"],[.52,"#6a3aa4"],[.75,"#3b1a5e"],[1,"#160823"]]),F),e){let u=new Path2D;u.moveTo(-.56,.05),u.bezierCurveTo(-.68,-.08,-.82,-.22,-.93,-.3),se(o,u,.014,.5,a);let b=new Path2D;b.moveTo(-.16,-.06),b.bezierCurveTo(-.3,-.17,-.47,-.31,-.62,-.45),se(o,b,.008,.3,a),uo(o,t.caboDeDentro.p(),.0075),At(o,-.6,-.17,.14,-Math.PI/4)}let n=new Path2D;if(n.moveTo(...Ao[0]),n.bezierCurveTo(...Ao[1],...Ao[2],...Ao[3]),uo(o,n,.022),e&&([.16,.4,.64,.86].forEach((u,b)=>{let[m,d,p]=oo(Ao[0],Ao[1],Ao[2],Ao[3],u);co(o,m,d,.12-b*.01,.032,p-(b%2===0?.7:1.15))}),Co(o,-.95,-.27,.004,.032,1.3,-1,.006,.8)),w(o,t.capa.p(),N(o,-.74,-.52,-1.1,-.68,no),F),e&&(o.save(),o.clip(t.capa.p()),o.strokeStyle="rgba(80, 36, 26, 0.6)",o.lineWidth=.005,o.beginPath(),o.moveTo(-.77,-.6),o.bezierCurveTo(-.85,-.69,-.98,-.69,-1.07,-.6),o.stroke(),o.restore()),fe(o,t.argola.p(),.012,"#c9866f",F,"#ffe2d3"),fe(o,t.guarda.p(),.04,"#c4826b",F,"#ffe6da"),w(o,t.gatilho.p(),N(o,.12,0,-.01,-.22,no),F),aa(o,t.crista.p(),.8,.6,e,u=>{u.moveTo(.4,.63),u.bezierCurveTo(.38,.68,.34,.715,.29,.73),u.moveTo(.2,.68),u.bezierCurveTo(.18,.73,.13,.77,.08,.782),u.moveTo(-.02,.69),u.bezierCurveTo(-.06,.735,-.1,.758,-.15,.762)}),aa(o,t.volutaDeTras.p(),.45,.26,e,u=>{u.moveTo(-.56,.38),u.bezierCurveTo(-.64,.41,-.71,.42,-.77,.395)}),e&&Co(o,-.775,.33,.004,.034,1.2,1,.005,.3),w(o,t.corpo.p(),Po(o,.675,0,pt),F),o.save(),o.clip(t.corpo.p()),o.fillStyle=Po(o,.66,.5,[[0,"rgba(240, 225, 255, 0)"],[.35,"rgba(240, 225, 255, 0.32)"],[1,"rgba(240, 225, 255, 0)"]]),o.fillRect(-.6,.5,1.2,.18),o.strokeStyle="rgba(14, 4, 20, 0.7)",o.lineWidth=.075,o.stroke(t.corpo.p()),o.strokeStyle=Fa,o.lineWidth=.036,o.stroke(t.corpo.p()),o.strokeStyle="rgba(255, 232, 220, 0.55)",o.lineWidth=.008,o.stroke(t.corpo.p()),o.restore(),fe(o,t.moldura.p(),io.largura,"#c98670",F,"#ffe4d6"),e){let u=k.x+io.rx,b=k.x-io.rx;Co(o,u+.035,k.y+.05,.005,.04,1.3,1,.006,Math.PI),Co(o,u+.035,k.y-.05,.005,.04,1.3,-1,.006,Math.PI),Co(o,b-.01,k.y-.1,.004,.03,1.2,1,.005,0),[.55,1.25,1.9,2.6,3.7,4.4,5.1,5.75].forEach((m,d)=>{let p=k.x+Math.cos(m)*io.rx,x=k.y+Math.sin(m)*io.ry;co(o,p,x,.07,.02,m+Math.PI/2+(d%2===0?.35:-.35))}),o.fillStyle="rgba(255, 230, 216, 0.9)";for(let m=0;m<16;m++){let d=m/16*O+.2;o.beginPath(),o.arc(k.x+Math.cos(d)*io.rx,k.y+Math.sin(d)*io.ry,.0055,0,O),o.fill()}}if(w(o,t.placa.p(),N(o,k.x-.15,k.y+.12,k.x+.08,k.y-.12,vt),F,lo*.8),e){o.save(),o.clip(t.placa.p()),uo(o,Ae(k.x,k.y,.006,.12,2.6,-1,.6),.007,"#5b606c","rgba(255, 255, 255, 0.8)"),o.restore(),Co(o,.24,.33,.012,.12,2,1,.01,Math.PI*1.15);let u=[[.12,.12],[.02,.06],[-.14,.08],[-.3,.14]],b=new Path2D;b.moveTo(...u[0]),b.bezierCurveTo(...u[1],...u[2],...u[3]),uo(o,b,.009),[.35,.75].forEach((m,d)=>{let[p,x,v]=oo(u[0],u[1],u[2],u[3],m);co(o,p,x,.085-d*.012,.024,v+(d%2===0?.75:-.75))}),co(o,.3,.5,.12,.03,.3),co(o,.34,.18,.11,.028,-.45),co(o,.02,.58,.12,.026,2.9),De(o,.42,.25,.03,.8),De(o,-.46,.55,.018,.2),De(o,-.42,.14,.018,1.4)}let[r]=C.raio,i=u=>Po(o,u+r,u-r,bt);w(o,t.canoDeBaixo.p(),i(C.baixo),F),w(o,t.canoDeCima.p(),i(C.cima),F);let s=Ie,c=[[.66,1.25+s/2],[1.57+s/2,1.955+s]];if(e)for(let[u,b]of c)ea(o,u,b,C.cima,.02,3),ea(o,u,b,C.baixo,.02,3);let l=C.cima+r+.01,f=C.baixo-r-.01;w(o,t.bandaDeTras.p(),Po(o,l,f,Vo),F),w(o,t.bandaDoMeio.p(),Po(o,l,f,Vo),F);for(let[u,b]of[[t.bocaDeBaixo,C.baixo],[t.bocaDeCima,C.cima]]){let m=C.raio[1]+.018;w(o,u.p(),Po(o,b+m,b-m,Vo),F);let d=oe(2.125+s-.016,b,.011,C.raio[1]*.62);if(w(o,d.p(),N(o,2.125+s-.03,b,2.125+s,b,[[0,"#05020a"],[.7,"#1d0d2a"],[1,"#5a3a4a"]]),F,lo*.5),e){o.save(),o.clip(u.p()),o.strokeStyle="rgba(70, 30, 20, 0.6)",o.lineWidth=.004;for(let p of[2.005+s,2.03+s,2.085+s])o.beginPath(),o.moveTo(p,b-m-.02),o.lineTo(p,b+m+.02),o.stroke();o.restore()}}if(e)for(let u of[t.bandaDeTras,t.bandaDoMeio]){o.save(),o.clip(u.p()),o.strokeStyle="rgba(70, 30, 20, 0.55)",o.lineWidth=.0035,o.beginPath();for(let b=f+.02;b<l-.01;b+=.035)o.moveTo(.4,b),o.lineTo(1.8,b+.012);o.stroke(),o.restore()}let h=C.cima+C.raio[1]+.008;if(w(o,t.mira.p(),N(o,1.9+s,h+.012,1.94+s,h-.018,no),F,lo*.6),e){let u=new Path2D,b=new Path2D;for(let[m,d]of c)u.moveTo(m,C.cima+.046),u.lineTo(d,C.cima+.044),b.moveTo(m,C.baixo+.046),b.lineTo(d,C.baixo+.044);se(o,u,.006,.55,a),se(o,b,.006,.45,a)}if(w(o,t.cao.p(),N(o,-.32,.72,-.56,.5,no),F),e){let u=new Path2D;u.moveTo(...Xo(-.36,.5)),u.bezierCurveTo(...Xo(-.355,.64),...Xo(-.4,.72),...Xo(-.48,.745)),uo(o,u,.004)}}function ao(o,e,a){let t=(r,i)=>parseInt(r.slice(1+2*i,3+2*i),16);return`#${[0,1,2].map(r=>Math.round(t(o,r)+(t(e,r)-t(o,r))*Math.min(1,Math.max(0,a)))).map(r=>r.toString(16).padStart(2,"0")).join("")}`}var Fo={escura:"#9c5e16",meia:"#d9962c",clara:"#f3c95a",ponta:"#e7b143",contorno:"#4a2a0c",laranja:"#c46f1d",limao:"#f6d871"},Y={claro:"#86ad5c",meio:"#5a8a42",escuro:"#2e5a2c",contorno:"#1b361c",nervura:"#b9d58c"};function Dt(o,e,a){let[t,n]=xe(e),r=Math.cos(e.angulo),i=Math.sin(e.angulo),s=Ge(e).p();w(o,Ra(e).p(),Y.meio,Y.contorno,1.4);let c=-i*e.meia,l=r*e.meia,f=[t+r*e.comprimento*.45,n+i*e.comprimento*.45];if(w(o,s,N(o,f[0]-c,f[1]-l,f[0]+c,f[1]+l,[[0,Y.claro],[.5,Y.meio],[1,Y.escuro]]),Y.contorno,1.6),!a)return;o.save(),o.clip(s),o.lineCap="round";let h=(u,b)=>{let m=b+e.curva*e.comprimento*Math.pow(u/e.comprimento,2);return[t+u*r-m*i,n+u*i+m*r]};o.strokeStyle=Y.nervura,o.globalAlpha=.85,o.lineWidth=2.2,o.beginPath(),o.moveTo(...h(2,0));for(let u=1;u<=12;u++)o.lineTo(...h(u/12*e.comprimento*.94,0));o.stroke(),o.lineWidth=1.2,o.globalAlpha=.6;for(let u=1;u<=5;u++){let b=u/6.2*e.comprimento,m=e.meia*.85*Math.sin(Math.PI*Math.pow(b/e.comprimento,.72));for(let d of[1,-1])o.beginPath(),o.moveTo(...h(b,0)),o.quadraticCurveTo(...h(b+m*.35,d*m*.5),...h(b+m*.75,d*m*.85)),o.stroke()}o.restore()}function yt(o,e){let a=Ve().p(),[t,n,r]=oo(S[0],S[1],S[2],S[3],.5),i=-Math.sin(r)*11,s=Math.cos(r)*11;w(o,a,N(o,t+i,n+s,t-i,n-s,[[0,Y.claro],[.45,Y.meio],[1,Y.escuro]]),Y.contorno,1.6);let[c,l,f]=oo(S[0],S[1],S[2],S[3],0);if(w(o,oe(c,l,4.2,So-1,f).p(),"#a9c77c",Y.contorno,1.4),!!e){o.save(),o.clip(a),o.lineCap="round",o.strokeStyle="rgba(214, 236, 170, 0.6)",o.lineWidth=2.4,o.beginPath();for(let h=0;h<=30;h++){let[u,b,m]=oo(S[0],S[1],S[2],S[3],.04+h/30*.9),d=(So+(Oe-So)*(h/30))*.45;h===0?o.moveTo(u-Math.sin(m)*d,b+Math.cos(m)*d):o.lineTo(u-Math.sin(m)*d,b+Math.cos(m)*d)}o.stroke(),o.restore(),o.save(),o.strokeStyle="rgba(40, 72, 34, 0.7)",o.lineWidth=.9,o.lineCap="round",o.beginPath();for(let h=1;h<34;h++){let u=h/34,[b,m,d]=oo(S[0],S[1],S[2],S[3],u),p=So+(Oe-So)*u,x=h%2===0?1:-1,v=b-Math.sin(d)*p*x,M=m+Math.cos(d)*p*x;o.moveTo(v,M),o.lineTo(v-Math.sin(d)*3*x+Math.cos(d)*1.5,M+Math.cos(d)*3*x+Math.sin(d)*1.5)}o.stroke(),o.restore()}}function Pt(o,e,a){let t=Oa(e).p(),n=Math.cos(e.angulo),r=Math.sin(e.angulo),i=p=>[V[0]+n*p,V[1]+r*p],s=[.3,.12,0][e.volta],c=p=>e.tom>=0?ao(p,Fo.limao,e.tom*.28):ao(p,Fo.laranja,-e.tom*.35),[l,f]=i(e.r0),[h,u]=i(e.r1);if(w(o,t,N(o,l,f,h,u,[[0,ao("#6b3a0e","#000000",s)],[.3,ao(c(Fo.meia),"#5a2e08",s)],[.72,ao(c(Fo.clara),"#5a2e08",s)],[1,ao(c(Fo.ponta),"#5a2e08",s)]]),Fo.contorno,1.5),!a)return;let b=e.r1-e.r0,m=(p,x)=>{let v=(p-e.r0)/b,M=x+e.curva*b*v*v;return[V[0]+p*n-M*r,V[1]+p*r+M*n]};o.save(),o.clip(t),o.lineCap="round",o.strokeStyle="rgba(122, 64, 12, 0.55)",o.lineWidth=1.3,o.beginPath(),o.moveTo(...m(e.r0+b*.12,0)),o.quadraticCurveTo(...m(e.r0+b*.5,0),...m(e.r0+b*.88,0)),o.stroke(),o.strokeStyle="rgba(122, 64, 12, 0.3)",o.lineWidth=.9;for(let p of[1,-1])o.beginPath(),o.moveTo(...m(e.r0+b*.2,p*e.meia*.25)),o.quadraticCurveTo(...m(e.r0+b*.5,p*e.meia*.5),...m(e.r0+b*.8,p*e.meia*.22)),o.stroke();let d=Math.cos(e.angulo- -Math.PI*.75)>0?1:-1;o.strokeStyle="rgba(255, 244, 196, 0.5)",o.lineWidth=2.4,o.beginPath(),o.moveTo(...m(e.r0+b*.3,d*e.meia*.55)),o.quadraticCurveTo(...m(e.r0+b*.55,d*e.meia*.7),...m(e.r0+b*.78,d*e.meia*.35)),o.stroke(),o.restore()}function Ct(o,e){let[a,t]=V,n=ve,r=o.createRadialGradient(a-n*.12,t-n*.12,n*.05,a,t,n);if(r.addColorStop(0,"#2c2412"),r.addColorStop(.45,"#40271a"),r.addColorStop(.8,"#5e3a1d"),r.addColorStop(.93,"#8f5f2a"),r.addColorStop(1,"#a7763a"),w(o,mo(a,t,n).p(),r,"#26150a",1.8),!e)return;let i=360,s=(n-11)/Math.sqrt(i),c=Math.PI*(3-Math.sqrt(5));for(let h=1;h<=i;h++){let u=s*Math.sqrt(h),b=h*c,m=a+Math.cos(b)*u,d=t+Math.sin(b)*u,p=u/n;o.save(),o.translate(m,d),o.rotate(b),o.fillStyle=ao("#1f140a","#3d2412",p),o.beginPath(),o.ellipse(0,0,1.5+1.1*p,1.05+.6*p,0,0,O),o.fill(),o.fillStyle=ao("#6a4a22","#b9853c",p),o.globalAlpha=.85,o.beginPath(),o.arc(-.45,-.4,.45+.35*p,0,O),o.fill(),o.restore()}let l=K(808);for(let h=0;h<52;h++){let u=h/52*O+l()*.05;o.save(),o.translate(a+Math.cos(u)*(n-4.2),t+Math.sin(u)*(n-4.2)),o.rotate(u),o.fillStyle=h%2===0?"#c9933f":"#b07a33",o.beginPath(),o.moveTo(-3.2,-1.9),o.quadraticCurveTo(1.8,-1.6,3.6,0),o.quadraticCurveTo(1.8,1.6,-3.2,1.9),o.closePath(),o.fill(),o.restore()}o.fillStyle="rgba(244, 206, 110, 0.85)";for(let h=0;h<70;h++){let u=l()*O,b=n*(.8+l()*.14);o.beginPath(),o.arc(a+Math.cos(u)*b,t+Math.sin(u)*b,.5+l()*.6,0,O),o.fill()}o.save(),o.clip(mo(a,t,n-1).p());let f=o.createRadialGradient(a-n*.35,t-n*.38,2,a-n*.35,t-n*.38,n*.55);f.addColorStop(0,"rgba(255, 230, 170, 0.22)"),f.addColorStop(1,"rgba(255, 230, 170, 0)"),o.fillStyle=f,o.fillRect(a-n,t-n,2*n,2*n),o.restore()}function St(o,e,a){o.save(),o.globalCompositeOperation="source-atop",o.filter=`blur(${(4*a).toFixed(2)}px)`,o.fillStyle="rgba(10, 3, 16, 0.5)",o.translate(5,7),o.fill(Ve().p()),o.fill(Ge(Ho[0]).p()),o.restore();for(let t of Ho)Dt(o,t,e);yt(o,e);for(let t of[0,1,2])for(let n of Pa)n.volta===t&&Pt(o,n,e);Ct(o,e)}function Rt(o){for(let e of ga())e.deFrente?fe(o,e.forma.p(),2.4,"#b9bec9",F,"#ffffff",.7):w(o,e.forma.p(),N(o,-1.4,0,1.4,0,xt),F,.7)}function Ot(o){let e=wa();for(let r of e.folhas)w(o,r.p(),N(o,0,3,0,11,[[0,"#7fae5a"],[1,"#2f5e2e"]]),Y.contorno,.7);w(o,e.conta.p(),N(o,-2,Uo-4,2,Uo,no),F,.6);let{y:a,r:t}=we,n=o.createRadialGradient(-t*.3,a-t*.35,t*.1,0,a,t);n.addColorStop(0,"#f2707a"),n.addColorStop(.45,"#c42a3a"),n.addColorStop(.85,"#8a1022"),n.addColorStop(1,"#5a0814"),w(o,e.rosa.p(),n,"#2a0408",.9),o.save(),o.clip(e.rosa.p()),o.lineCap="round",o.strokeStyle="rgba(70, 4, 14, 0.75)",o.lineWidth=.9;for(let r=0;r<5;r++){let i=r/5*O+.2;o.beginPath(),o.arc(Math.cos(i)*t*.42,a+Math.sin(i)*t*.42,t*.48,i+1.6,i+3.4),o.stroke()}o.stroke(Ae(0,a,.6,t*.42,1.7,1)),o.strokeStyle="rgba(255, 190, 196, 0.55)",o.lineWidth=.8,o.beginPath(),o.arc(0,a,t*.78,Math.PI*1.05,Math.PI*1.45),o.stroke(),o.restore(),w(o,e.capa.p(),N(o,-3.4,0,3.4,5.5,Vo),F,.7)}function gt(o){let e=_a(),a=e.corpo.p();w(o,a,N(o,-7,0,7,0,[[0,"#a8456c"],[.35,"#f0a3be"],[.6,"#e486a6"],[1,"#93365c"]]),"#3a0d1e",.8),o.save(),o.clip(a),o.lineCap="round";for(let t=0;t<13;t++){let n=-6+t;o.strokeStyle=t%3===0?"rgba(255, 214, 228, 0.55)":"rgba(120, 30, 64, 0.5)",o.lineWidth=.55,o.beginPath(),o.moveTo(n*.62,13),o.quadraticCurveTo(n*.85,34,n*1.18,59),o.stroke()}o.fillStyle=N(o,-6,18,6,18,Vo),o.fillRect(-6.5,17.2,13,2.6),o.restore(),w(o,e.capa.p(),N(o,-4.8,0,4.8,0,Vo),F,.7),w(o,e.conta.p(),N(o,-3,1,3,6,no),F,.7)}function Be(o,e=o,a=!1){let t=document.createElement("canvas");t.width=o,t.height=e;let n=t.getContext("2d",{willReadFrequently:a});if(!n)throw new Error("pistola e girassol: sem canvas 2D");return[t,n]}function ta(o,e){let[a,t]=Be(o),n=o/W;return t.setTransform(n,0,0,n,0,0),t.save(),t.transform(...Ma),Tt(t,e,to*n),t.restore(),St(t,e,n),a}var Ia={corrente:{meia:8,acima:2,altura:be+3},pingente:{meia:17,acima:2,altura:Uo+2},borla:{meia:10,acima:1,altura:ke+2}},wt=4;function _t(o,e=wt){let a=Ia[o],[t,n]=Be(Math.ceil(2*a.meia*e),Math.ceil((a.acima+a.altura)*e));return n.setTransform(e,0,0,e,a.meia*e,a.acima*e),o==="corrente"?Rt(n):o==="pingente"?Ot(n):gt(n),t}function ce(o,e,a){let t=Math.imul(o,374761393)+Math.imul(e,668265263)+Math.imul(a,1442695041)|0;return t=Math.imul(t^t>>>13,1274126177),t^=t>>>16,(t>>>0)/4294967296}function zt(o,e,a,t=0,n=0){let r=Math.floor(o),i=Math.floor(e),s=o-r,c=e-i,l=s*s*(3-2*s),f=c*c*(3-2*c),h=(R,_)=>_>0?(R%_+_)%_:R,u=h(r,t),b=h(r+1,t),m=h(i,n),d=h(i+1,n),p=ce(u,m,a),x=ce(b,m,a),v=ce(u,d,a),M=ce(b,d,a);return p+(x-p)*l+(v-p)*f+(p-x-v+M)*l*f}function Ft(o,e=10){let a=o.match(/[MLCQZ]|-?\d*\.?\d+/g)??[],t=[],n=[],r=0,i=0,s=0,c=()=>Number(a[s++]),l=f=>{n.length>1&&t.push({pontos:n,fechado:f}),n=[]};for(;s<a.length;){let f=a[s++];if(f==="M")l(!1),r=c(),i=c(),n=[[r,i]];else if(f==="L")r=c(),i=c(),n.push([r,i]);else if(f==="C"){let[h,u,b,m,d,p]=[c(),c(),c(),c(),c(),c()];for(let x=1;x<=e;x++){let v=x/e,M=1-v;n.push([M*M*M*r+3*M*M*v*h+3*M*v*v*b+v*v*v*d,M*M*M*i+3*M*M*v*u+3*M*v*v*m+v*v*v*p])}r=d,i=p}else if(f==="Q"){let[h,u,b,m]=[c(),c(),c(),c()];for(let d=1;d<=e;d++){let p=d/e,x=1-p;n.push([x*x*r+2*x*p*h+p*p*b,x*x*i+2*x*p*u+p*p*m])}r=b,i=m}else f==="Z"&&l(!0)}return l(!1),t}function It(o,e,a,t,n){let r=Math.max(0,Math.floor(Math.min(o[0],e[0])-a)),i=Math.min(t-1,Math.ceil(Math.max(o[0],e[0])+a)),s=Math.max(0,Math.floor(Math.min(o[1],e[1])-a)),c=Math.min(t-1,Math.ceil(Math.max(o[1],e[1])+a)),l=e[0]-o[0],f=e[1]-o[1],h=Math.max(1e-9,l*l+f*f);for(let u=s;u<=c;u++)for(let b=r;b<=i;b++){let m=b+.5-o[0],d=u+.5-o[1],p=Math.min(1,Math.max(0,(m*l+d*f)/h)),x=m-p*l,v=d-p*f;x*x+v*v<=a*a&&n(u*t+b)}}function qt(o,e,a){let t=o.matriz??dt,n=e/W,r=Ft(o.d).map(i=>({fechado:i.fechado,pontos:i.pontos.map(([s,c])=>[(t[0]*s+t[2]*c+t[4])*n,(t[1]*s+t[3]*c+t[5])*n])}));if(o.preencher){let i=[],s=1/0,c=-1/0;for(let h of r){let u=h.pontos.length;for(let b=0;b<u;b++){let m=h.pontos[b],d=h.pontos[(b+1)%u];i.push(m[0],m[1],d[0],d[1]),s=Math.min(s,m[1]),c=Math.max(c,m[1])}}let l=[],f=[];for(let h=Math.max(0,Math.floor(s));h<=Math.min(e-1,Math.ceil(c));h++){let u=h+.5;l.length=0,f.length=0;for(let d=0;d<i.length;d+=4){let p=i[d+1],x=i[d+3];p<=u!=x<=u&&(l.push(i[d]+(u-p)/(x-p)*(i[d+2]-i[d])),f.push(x>p?1:-1))}let b=l.map((d,p)=>p).sort((d,p)=>l[d]-l[p]),m=0;for(let d=0;d<b.length-1;d++){if(m+=f[b[d]],m===0)continue;let p=Math.max(0,Math.ceil(l[b[d]]-.5)),x=Math.min(e-1,Math.floor(l[b[d+1]]-.5));for(let v=p;v<=x;v++)a(h*e+v)}}}if(o.contorno>0){let i=o.contorno/2*Math.sqrt(Math.abs(t[0]*t[3]-t[1]*t[2]))*n;for(let s of r){let c=s.pontos.length;for(let l=0;l<(s.fechado?c:c-1);l++)It(s.pontos[l],s.pontos[(l+1)%c],i,e,a)}}}function na(o,e=za()){let a=new Uint8Array(o*o),t=new Int16Array(o*o).fill(-1);return e.forEach((n,r)=>{if(n.objeto==="pecas")return;let i=n.objeto==="arma"?1:2;qt(n,o,s=>{a[s]=i,t[s]=r})}),{L:o,objeto:a,parte:t}}var qa={tipo:"raio",centro:G},ra=120,Pe=(()=>{let o=[],e=0,a=null;for(let t=0;t<=160;t++){let[n,r,i]=oo(S[0],S[1],S[2],S[3],t/160);a&&(e+=Math.hypot(n-a[0],r-a[1])),o.push({x:n,y:r,dx:Math.cos(i),dy:Math.sin(i),s:e}),a=[n,r]}return o})();function ka(o,e,a,t){if(t[4]=0,t[5]=0,o.tipo==="eixo"){let c=Math.cos(o.angulo),l=Math.sin(o.angulo);t[0]=c,t[1]=l,t[2]=e*c+a*l,t[3]=-e*l+a*c;return}if(o.tipo==="haste"){let c=0,l=1/0;for(let h=0;h<Pe.length;h++){let u=Pe[h],b=(e-u.x)**2+(a-u.y)**2;b<l&&(l=b,c=h)}let f=Pe[c];t[0]=f.dx,t[1]=f.dy,t[2]=f.s+(e-f.x)*f.dx+(a-f.y)*f.dy,t[3]=-(e-f.x)*f.dy+(a-f.y)*f.dx;return}let n=e-o.centro[0],r=a-o.centro[1],i=Math.max(1e-6,Math.hypot(n,r)),s=Math.atan2(r,n);o.tipo==="raio"?(t[0]=n/i,t[1]=r/i,t[2]=i,t[3]=s*ra,t[5]=O*ra):(t[0]=-r/i,t[1]=n/i,t[2]=s*i,t[3]=i,t[4]=O*i)}function Qo(o,e,a,t){let n=o[4]>0?Math.max(1,Math.round(o[4]/e)):0,r=o[5]>0?Math.max(1,Math.round(o[5]/a)):0,i=n?o[2]/o[4]*n:o[2]/e,s=r?o[3]/o[5]*r:o[3]/a;return zt(i,s,t,n,r)}var _e=class{constructor(){zo(this,"chaves",new Float64Array(4096));zo(this,"itens",new Int32Array(4096));zo(this,"n",0)}vazia(){return this.n===0}topo(){return this.chaves[0]}por(e,a){if(this.n===this.chaves.length){let n=new Float64Array(this.n*2);n.set(this.chaves);let r=new Int32Array(this.n*2);r.set(this.itens),this.chaves=n,this.itens=r}let t=this.n++;for(;t>0;){let n=t-1>>1;if(this.chaves[n]<=a)break;this.chaves[t]=this.chaves[n],this.itens[t]=this.itens[n],t=n}this.chaves[t]=a,this.itens[t]=e}tirar(){let e=this.itens[0];this.n--;let a=this.chaves[this.n],t=this.itens[this.n],n=0;for(;;){let r=2*n+1;if(r>=this.n||(r+1<this.n&&this.chaves[r+1]<this.chaves[r]&&r++,this.chaves[r]>=a))break;this.chaves[n]=this.chaves[r],this.itens[n]=this.itens[r],n=r}return this.chaves[n]=a,this.itens[n]=t,e}},kt=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].map(([o,e])=>[o,e,Math.hypot(o,e)]),Ro={L:512,kappa:.5,rapidez:[.42,1.6],estria:[70,20],semente:30,estriaFina:9};function Nt(o,e){let{L:a,objeto:t,parte:n}=o,r=a*a,i=a/W,s=new Float32Array(2*r),c=new Float32Array(r),l=new Float64Array(6),f=new _e,h=new Float32Array(r).fill(1/0),u=-1,b=1/0;for(let m=0;m<r;m++){if(!t[m])continue;let d=m%a,p=(m-d)/a,x=(d+.5)/i,v=(p+.5)/i;ka(e[n[m]].fluxo??qa,x,v,l),s[2*m]=l[0],s[2*m+1]=l[1];let[M,R]=Ro.rapidez;c[m]=M+(R-M)*Qo(l,Ro.estria[0],Ro.estria[1],n[m]*7+3);let _=Math.hypot(x-Q[0],v-Q[1]);_<b&&(b=_,u=m),_<=Ro.semente&&(h[m]=_,f.por(m,_))}for(f.vazia()&&u>=0&&(h[u]=0,f.por(u,0));!f.vazia();){let m=f.topo(),d=f.tirar();if(m>h[d])continue;let p=d%a,x=(d-p)/a,v=s[2*d],M=s[2*d+1];for(let[R,_,A]of kt){let z=p+R,g=x+_;if(z<0||g<0||z>=a||g>=a)continue;let P=g*a+z;if(!t[P]||A>2&&!t[(x+Math.trunc(_/2))*a+p+Math.trunc(R/2)])continue;let T=R/A,$=_/A,B=T*v+$*M,L=(-T*M+$*v)/Ro.kappa,q=m+A/i*Math.sqrt(B*B+L*L)/(.5*(c[d]+c[P]));q<h[P]&&(h[P]=q,f.por(P,q))}}return h}function Vt(o,e,a,t){let n=Math.floor(a),r=Math.floor(t),i=0,s=0;for(let c=0;c<=1;c++)for(let l=0;l<=1;l++){let f=Math.min(e-1,Math.max(0,n+l)),h=Math.min(e-1,Math.max(0,r+c)),u=o[h*e+f];if(!Number.isFinite(u))continue;let b=(l?a-n:1-(a-n))*(c?t-r:1-(t-r));i+=u*b,s+=b}if(s>1e-6)return i/s;for(let c=1;c<=3;c++){let l=1/0;for(let f=-c;f<=c;f++)for(let h=-c;h<=c;h++){let u=Math.min(e-1,Math.max(0,Math.round(a)+h)),b=Math.min(e-1,Math.max(0,Math.round(t)+f));l=Math.min(l,o[b*e+u])}if(Number.isFinite(l))return l}return 1/0}var de=[1.15,5.05],Na=(o,e)=>Number.isFinite(o)?Math.round(Math.min(1,Math.max(0,(o-e[0])/(e[1]-e[0])))*255):255;function Gt(o){let e=za(),a=na(o,e),t=Math.min(o,Ro.L),n=Nt(t===o?a:na(t,e),e),r=o*o,i=new Float32Array(r).fill(1/0),s=new Float32Array(r),c=new Float32Array(r),l=new Float64Array(6),f=t/o,h=0;for(let m=0;m<r;m++){if(!a.objeto[m])continue;let d=m%o,p=(m-d)/o,x=e[a.parte[m]];ka(x.fluxo??qa,(d+.5)*W/o,(p+.5)*W/o,l);let v=a.parte[m]*7+3,M=Vt(n,t,(d+.5)*f-.5,(p+.5)*f-.5);i[m]=M+(Qo(l,34,6,v+11)-.5)*Ro.estriaFina,Number.isFinite(i[m])&&(h=Math.max(h,i[m])),s[m]=.6*Qo(l,48,14,v+5)+.4*Qo(l,11,2.4,v+9),c[m]=Qo(l,90,18,v+17)}for(let[m,d]of[[1,"arma"],[2,"girassol"]]){let p=U.pintura[d],x=[];for(let v=0;v<r;v++)a.objeto[v]===m&&(Number.isFinite(i[v])||(i[v]=h+1),x.push(v));x.sort((v,M)=>i[v]-i[M]),x.forEach((v,M)=>{i[v]=p[0]+(p[1]-p[0])*rt((M+.5)/x.length)})}let u=new Uint8Array(r*4),b=new Uint8Array(r);for(let m=0;m<r;m++){if(!a.objeto[m]){u[m*4]=255,u[m*4+1]=128,u[m*4+3]=255;continue}b[m]=1,u[m*4]=Na(i[m],de),u[m*4+1]=Math.round(s[m]*255),u[m*4+2]=Math.round(c[m]*255),u[m*4+3]=255}return Va(o,u,b,3),{L:o,dados:u,tempo:i,objeto:a.objeto}}function Va(o,e,a,t){for(let n=0;n<t;n++){let r=Uint8Array.from(a);for(let i=0;i<o;i++)for(let s=0;s<o;s++){let c=i*o+s;if(r[c])continue;let l=-1;for(let f of[s>0?c-1:-1,s<o-1?c+1:-1,i>0?c-o:-1,i<o-1?c+o:-1])f<0||!r[f]||(l<0||e[f*4]<e[l*4])&&(l=f);if(!(l<0)){for(let f=0;f<4;f++)e[c*4+f]=e[l*4+f];a[c]=1}}}}var ia=new Map;function Bt(o){let e=ia.get(o);if(e)return e;let a=Gt(o);return ia.set(o,a),a}function Lt(o){let e=[3,5,9,14,23].map(t=>({f:t,fase:o()*O,peso:1/Math.sqrt(t)})),a=e.reduce((t,n)=>t+n.peso,0);return t=>e.reduce((n,r)=>n+r.peso*Math.sin(r.f*t+r.fase),0)/a}function Ut(o,e){let a=K(o);return Float32Array.from({length:e},()=>a())}var Ga=o=>[parseInt(o.slice(1,3),16),parseInt(o.slice(3,5),16),parseInt(o.slice(5,7),16)],he=[1.05,7],sa=.006,ca={anel:0,respingo:128,escorrida:255};function $t(o){let[e,a]=Be(o),t=o/W,n=Lt(K(9091)),r=E.map((A,z)=>Ut(300+z,64)),i=E.map(A=>Ga(A.cor)),s=o*o,c=a.createImageData(o,o),l=c.data,f=new Float32Array(s);for(let A=0;A<o;A++){let z=(A+.5)/t-G[1];for(let g=0;g<o;g++){let P=(g+.5)/t-G[0],T=Math.hypot(P,z);if(T>$o*(1+2*sa)+2)continue;let $=Math.atan2(z,P),B=Math.min(1,Math.max(0,($o*(1+sa*n($))-T)*t+.5));if(B<=0)continue;let L=0,q=0,fo=0;E.forEach((bo,eo)=>{let H=eo===0?1:Math.min(1,Math.max(0,(T-bo.dentro)*t+.5));if(H<=0)return;let Eo=Math.min(.999,Math.max(0,(T-bo.dentro)/(bo.fora-bo.dentro))),wo=(1+.08*(r[eo][Math.floor(Eo*64)]-.5))*(1+.03*Math.sin(2*$+eo*1.7));L=L*(1-H)+i[eo][0]*wo*H,q=q*(1-H)+i[eo][1]*wo*H,fo=fo*(1-H)+i[eo][2]*wo*H});let ho=A*o+g;f[ho]=B,l[ho*4]=Math.min(255,L),l[ho*4+1]=Math.min(255,q),l[ho*4+2]=Math.min(255,fo),l[ho*4+3]=Math.round(B*255)}}a.putImageData(c,0,0);let h=new Float32Array(s).fill(1/0),u=new Uint8Array(s),b=(A,z,g,P,T,$)=>{for(let B=Math.max(0,Math.floor((z-g)*t));B<=Math.min(o-1,Math.ceil((z+g)*t));B++)for(let L=Math.max(0,Math.floor((A-g)*t));L<=Math.min(o-1,Math.ceil((A+g)*t));L++){let q=B*o+L;Math.hypot((L+.5)/t-A,(B+.5)/t-z)>g||$&&f[q]>=.5||P<h[q]&&(h[q]=P,u[q]=T)}};a.setTransform(t,0,0,t,0,0);let m=K(4243);for(let A of To){let z=E[A.cor].cor,g=[{x:A.x,y:A.y,raio:A.raio,alonga:A.alonga,quando:A.pousa}],P=1+Math.floor(m()*2);for(let T=0;T<P;T++){let $=A.raio*2.4+4+m()*10,B=A.angulo+(m()-.5)*.05;g.push({x:A.x+Math.cos(B)*$,y:A.y+Math.sin(B)*$,raio:.8+m()*1.1,alonga:1,quando:A.pousa+.03})}for(let T of g)a.save(),a.translate(T.x,T.y),a.rotate(A.angulo),a.fillStyle=z,a.beginPath(),a.ellipse(0,0,T.raio*T.alonga,T.raio,0,0,O),a.fill(),a.fillStyle="rgba(255, 255, 255, 0.18)",a.beginPath(),a.ellipse(-T.raio*.25,-T.raio*.3,T.raio*.45,T.raio*.3,0,0,O),a.fill(),a.restore(),b(T.x,T.y,T.raio*T.alonga+1.5,T.quando,ca.respingo,!1)}let d=ge,p=d.y0+d.comprimento,x=new Path2D;x.moveTo(d.x-d.meia*1.6,d.y0),x.bezierCurveTo(d.x-d.meia,d.y0+d.comprimento*.3,d.x-d.meia*.8,p-14,d.x-d.meia*.9,p-6),x.arc(d.x,p-5,d.meia*1.55,Math.PI,O,!0),x.bezierCurveTo(d.x+d.meia*.8,p-14,d.x+d.meia,d.y0+d.comprimento*.3,d.x+d.meia*1.6,d.y0),x.closePath(),a.fillStyle=N(a,d.x-d.meia*1.6,0,d.x+d.meia*1.6,0,[[0,ao(d.cor,"#ffffff",.25)],[.4,d.cor],[1,ao(d.cor,"#000000",.3)]]),a.fill(x),a.setTransform(1,0,0,1,0,0);let[v,M]=U.escorrida;for(let A=Math.max(0,Math.floor(d.y0*t));A<=Math.min(o-1,Math.ceil((p+4)*t));A++){let z=Math.min(1,Math.max(0,((A+.5)/t-d.y0)/d.comprimento)),g=v+(M-v-.06)*(Math.acos(1-2*z)/Math.PI);for(let P=Math.max(0,Math.floor((d.x-d.meia*2.2)*t));P<=Math.min(o-1,Math.ceil((d.x+d.meia*2.2)*t));P++){let T=A*o+P;f[T]>=.5||(h[T]=g,u[T]=ca.escorrida)}}let R=new Uint8Array(s*4),_=new Uint8Array(s);for(let A=0;A<s;A++)R[A*4]=Na(h[A],he),R[A*4+2]=u[A],R[A*4+3]=255,_[A]=u[A]>0?1:0;return Va(o,R,_,4),{canvas:e,mapa:R}}var Ce={dx:5,dy:7,forca:.5};var Ba=30,Se=Math.tan(Ba*Math.PI/360),ze=4.4,so=ze/W,ua=4.65,Et=4.3,Jt=2048,jt=1024,ue=1024,la=1024;function Fe(o,e){return[(o-W/2)*so,(W/2-e)*so]}var zn=(()=>{let o=0;for(let s=0;s<720;s++)o=Math.max(o,ct(s/720*O,1));let e=Math.max(...To.map(s=>Math.hypot(s.x-G[0],s.y-G[1])+s.raio*s.alonga),ut(1,0)*o+3,$o+9),a=Math.max(ge.y0+ge.comprimento+3,No.borla[1]+ke,ie.y1),[t,n]=Fe(Math.min(G[0]-e,ie.x0),Math.min(G[1]-e,ie.y0)),[r,i]=Fe(Math.max(G[0]+e,ie.x1),a);return{x0:t,x1:r,y0:i,y1:n}})(),le=[0,0],ma=`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,Wt=`
+void main() {
+  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+}`,Me=`
+const float FRENTE = ${Ka.toFixed(3)};
+const float SECA = ${Ha.toFixed(3)};
+const float ATRASO_DETALHE = ${U.atrasoDoDetalhe.toFixed(3)};
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) { return 0.6 * ruido(p) + 0.3 * ruido(p * 2.07 + 3.1) + 0.1 * ruido(p * 4.13 + 7.7); }
+// Pela idade da tinta no pixel (s desde a chegada): x = cobertura, y = mistura molhada, z = detalhe, w = brilho molhado.
+vec4 onda(float idade) {
+  float cob = smoothstep(-0.5 * FRENTE, 0.5 * FRENTE, idade);
+  float mistura = 1.0 - smoothstep(0.0, 0.8, idade);
+  float det = smoothstep(ATRASO_DETALHE - 0.22, ATRASO_DETALHE + 0.22, idade);
+  float mol = smoothstep(-0.5 * FRENTE, 0.1, idade) * exp(-max(idade, 0.0) / SECA);
+  return vec4(cob, mistura, det, mol);
+}
+// As três tintas do balde (roxo, ouro, creme), com a passagem molhada entre elas.
+vec3 tintaDoBalde(float sel, vec3 a, vec3 b, vec3 c) {
+  float k = sel * 3.0;
+  return mix(mix(a, b, smoothstep(0.8, 1.2, k)), c, smoothstep(1.8, 2.2, k));
+}`,Xt=`
+uniform sampler2D uArte;
+uniform sampler2D uCor;
+uniform sampler2D uMapa;
+uniform float uT;
+uniform float uAparece;
+uniform float uFio;
+uniform float uMolhado;
+uniform float uBrilho;
+uniform float uLuzDoBrilho;
+uniform float uBalanco;
+uniform float uFase;
+uniform vec2 uFlor;
+uniform vec2 uRaioFlor;
+uniform float uReduzir;
+uniform vec2 uReduzido;
+uniform vec3 uPreto;
+uniform vec3 uFrio;
+uniform vec2 uJanela;
+uniform vec2 uTexel;
+uniform vec3 uTinta0;
+uniform vec3 uTinta1;
+uniform vec3 uTinta2;
+varying vec2 vUv;
+${Me}
+const float RELEVO = 7.0;
+void main() {
+  vec2 uv = vUv;
+  // As pétalas balançam: o miolo fica parado, as pontas andam mais (onda que gira em volta da flor).
+  vec2 q = uv - uFlor;
+  float r = length(q);
+  float w = smoothstep(uRaioFlor.x, uRaioFlor.y, r) * (1.0 - smoothstep(uRaioFlor.y * 1.03, uRaioFlor.y * 1.14, r));
+  if (w > 0.0 && uBalanco != 0.0) {
+    float ang = atan(q.y, q.x);
+    float d = uBalanco * w * sin(uFase + 3.0 * ang);
+    float e = 1.0 + 0.4 * abs(uBalanco) * w * sin(2.0 * uFase + 2.0 * ang + 1.3);
+    float c = cos(d);
+    float s = sin(d);
+    uv = uFlor + vec2(c * q.x + s * q.y, -s * q.x + c * q.y) / e;
+  }
+  vec4 arte = texture2D(uArte, uv);
+  float a = arte.a;
+  if (a < 0.003) discard;
+  vec3 final = arte.rgb / a;
+  vec4 cor = texture2D(uCor, uv);
+  vec3 plena = cor.a > 0.003 ? cor.rgb / cor.a : final;
+  vec4 m = texture2D(uMapa, uv);
+  float chegada = uJanela.x + m.r * uJanela.y;
+  vec4 o = uReduzir > 0.5 ? vec4(uReduzido.x, 0.0, uReduzido.y, 0.0) : onda(uT - chegada);
+  // Na frente, a tinta fresca ainda traz as cores do balde em estrias; atrás dela assenta na cor plena e o detalhe emerge.
+  vec3 fresca = mix(plena, tintaDoBalde(m.b, uTinta0, uTinta1, uTinta2), 0.5 * o.y);
+  vec3 c = mix(fresca, final, o.z);
+  // Impasto: o relevo das pinceladas (canal G) pega a luz enquanto a tinta está molhada.
+  float hx = texture2D(uMapa, uv + vec2(uTexel.x, 0.0)).g - texture2D(uMapa, uv - vec2(uTexel.x, 0.0)).g;
+  float hy = texture2D(uMapa, uv + vec2(0.0, uTexel.y)).g - texture2D(uMapa, uv - vec2(0.0, uTexel.y)).g;
+  vec3 n = normalize(vec3(-hx * RELEVO, -hy * RELEVO, 1.0));
+  vec3 luz = normalize(vec3(-0.5, 0.55, 0.67));
+  float molhado = o.w * uMolhado;
+  c *= 1.0 + (dot(n, luz) - luz.z) * 1.3 * molhado;
+  float espec = pow(max(dot(reflect(-luz, n), vec3(0.0, 0.0, 1.0)), 0.0), 22.0);
+  c += espec * 0.4 * molhado * vec3(1.0, 0.97, 1.03);
+  // No loop, uma luz baixa passa pelo relevo seco (0 nas emendas de 7,0 e 10,0 s).
+  if (uBrilho > 0.0) {
+    vec3 luz2 = normalize(vec3(cos(uLuzDoBrilho), sin(uLuzDoBrilho), 1.6));
+    float e2 = pow(max(dot(reflect(-luz2, n), vec3(0.0, 0.0, 1.0)), 0.0), 26.0);
+    c += e2 * 0.16 * uBrilho * vec3(1.0, 0.97, 1.03);
+  }
+  c = mix(uPreto, c, o.x);
+  // O fio de luz roxa fria no contorno: some onde a tinta já chegou.
+  float borrada = texture2D(uArte, uv, 2.2).a;
+  float fio = clamp((1.0 - borrada) * 2.6, 0.0, 1.0);
+  c += uFrio * fio * uFio * (1.0 - 0.92 * o.x);
+  gl_FragColor = vec4(c * a * uAparece, a * uAparece);
+}`,Qt=.9,Zt=`
+#define N_DEDOS ${Ne.length}
+#define N_RESPINGOS ${To.length}
+uniform sampler2D uAlvo;
+uniform sampler2D uMapa;
+uniform sampler2D uArte;
+uniform float uT;
+uniform float uReduzir;
+uniform float uPoca;
+uniform float uIrregular;
+uniform float uAlvoP;
+uniform float uMolhado;
+uniform float uVisivel;
+uniform vec2 uImpacto;
+uniform vec2 uCentro;
+uniform vec4 uRaios;
+uniform vec4 uDedos[N_DEDOS];
+uniform vec4 uOndas;
+uniform vec4 uRespingos[N_RESPINGOS];
+uniform vec4 uVoo[N_RESPINGOS];
+uniform vec3 uCor0;
+uniform vec3 uCor1;
+uniform vec3 uCor2;
+uniform vec3 uCor3;
+uniform vec2 uJanela;
+uniform vec2 uSombra;
+uniform float uForcaDaSombra;
+varying vec2 vUv;
+${Me}
+vec3 corDoAnel(float k) { return k < 0.5 ? uCor0 : (k < 1.5 ? uCor1 : (k < 2.5 ? uCor2 : uCor3)); }
+// b é cíclico em [0, 4): a cor da faixa, com a passagem molhada de largura e (em faixas) para as vizinhas.
+vec3 corDaBanda(float b, float e) {
+  float bb = mod(b, 4.0);
+  float k = floor(bb);
+  float f = bb - k;
+  vec3 c = mix(corDoAnel(k), corDoAnel(mod(k + 1.0, 4.0)), smoothstep(1.0 - e, 1.0 + e, f));
+  return mix(corDoAnel(mod(k + 3.0, 4.0)), c, smoothstep(-e, e, f));
+}
+float angDif(float a, float b) {
+  float d = a - b;
+  return d - 6.2831853 * floor((d + 3.14159265) / 6.2831853);
+}
+// A borda da poça (fração do raio): a mesma conta de bordaDaPoca no TypeScript.
+float borda(float th) {
+  float s = 0.0;
+  for (int j = 0; j < N_DEDOS; j++) {
+    float d = angDif(th, uDedos[j].x) / uDedos[j].z;
+    s += uDedos[j].y * exp(-d * d);
+  }
+  s += uOndas.y * sin(3.0 * th + uOndas.x) + uOndas.w * sin(5.0 * th + uOndas.z);
+  return 1.0 + uIrregular * s;
+}
+// A faixa do alvo pronto pelo raio: o disco do meio começa no meio da faixa 0 (sem borda no centro).
+float faixaDoRaio(float r) {
+  if (r < uRaios.x) return 0.5 + 0.5 * r / uRaios.x;
+  if (r < uRaios.y) return 1.0 + (r - uRaios.x) / (uRaios.y - uRaios.x);
+  if (r < uRaios.z) return 2.0 + (r - uRaios.y) / (uRaios.z - uRaios.y);
+  return 3.0 + 0.9 * min((r - uRaios.z) / (uRaios.w - uRaios.z), 1.0);
+}
+void main() {
+  vec2 p = vec2(vUv.x, 1.0 - vUv.y) * 1024.0;
+  vec4 tex = texture2D(uAlvo, vUv);
+  vec4 m = texture2D(uMapa, vUv);
+  float A = uAlvoP;
+  // A poça: nasce no impacto, escorrega para o centro do alvo e se espalha com dedos.
+  vec2 centro = mix(uImpacto, uCentro, smoothstep(0.0, 1.0, uPoca));
+  vec2 d = p - centro;
+  float r = length(d);
+  float th = atan(d.y, d.x);
+  float rc = length(p - uCentro);
+  float R = uRaios.w * (0.94 * uPoca + 0.06 * A);
+  float cobP;
+  if (uReduzir > 0.5) cobP = smoothstep(uRaios.w + 1.6, uRaios.w - 1.6, rc) * uVisivel;
+  else cobP = smoothstep(1.6, -1.6, r - R * borda(th)) * uVisivel;
+  // As cores do balde torcidas na poça (mármore) se separam por raio: a faixa de cada pixel anda até a do anel.
+  // O mármore é a faixa dos anéis mais um desvio contínuo (uma faixa a mais no meio do raio, 3 lobos torcidos e
+  // ruído), sem volta inteira em torno do centro: assim a ida até o anel é uma mistura contínua de dois números
+  // e a tinta não ganha costura. (Escolher o caminho mais curto no ciclo das 4 cores trocava de lado de repente
+  // e cortava a poça em linha dura no meio da transição.)
+  vec2 q = d / uRaios.w;
+  float rq = length(q);
+  vec2 dirQ = q / max(rq, 1e-4);
+  // O óleo não para: do impacto até os anéis assentarem a poça gira devagar, o meio mais que a borda (um
+  // redemoinho que freia como tinta grossa e chega parado em ${U.assenta[0]} s). Movimento reduzido: sem giro.
+  float idadeDoGiro = clamp((uT - ${U.poca[0].toFixed(3)}) / ${(U.assenta[0]-U.poca[0]).toFixed(3)}, 0.0, 1.0);
+  float giro = ${Qt.toFixed(3)} * (1.0 - pow(1.0 - idadeDoGiro, 3.0)) * (1.0 - uReduzir) * (1.0 - 0.7 * min(rq, 1.0));
+  vec2 qg = vec2(cos(giro) * q.x - sin(giro) * q.y, sin(giro) * q.x + cos(giro) * q.y);
+  float thg = th + giro;
+  float lobos = smoothstep(0.0, 0.3, rq) * (0.35 * sin(3.0 * thg + 5.0 * rq) + 0.18 * sin(2.0 * thg - 7.0 * rq + 1.3));
+  float desvio = sin(3.14159265 * min(rq, 1.0)) + lobos + 0.6 * (fbm(qg * 3.0 + 1.7) - 0.5);
+  float bm = faixaDoRaio(r) + 4.0 * desvio;
+  float br = faixaDoRaio(rc);
+  float separa = smoothstep(0.0, 1.0, clamp(A * 1.35 - 0.35 * clamp(rc / uRaios.w, 0.0, 1.0), 0.0, 1.0));
+  float b = mix(bm, br, separa);
+  float e = clamp(fwidth(b) * 1.2, 0.004, 0.3) + 0.1 * (1.0 - separa);
+  vec3 c = corDaBanda(b, e);
+  // Óleo: estrias que seguem as faixas e um brilho molhado no relevo do mármore. A direção entra como vetor
+  // (não como ângulo) para o ruído não ter emenda à esquerda do centro, onde o atan dá a volta.
+  c *= 1.0 + 0.07 * (fbm(vec2(b * 9.0, 0.0) + 2.5 * dirQ) - 0.5);
+  float h0 = fbm(q * 9.0 + b * 0.35);
+  float hx = fbm((d + vec2(1.5, 0.0)) / uRaios.w * 9.0 + b * 0.35) - h0;
+  float hy = fbm((d + vec2(0.0, 1.5)) / uRaios.w * 9.0 + b * 0.35) - h0;
+  vec3 n = normalize(vec3(-hx * 9.0, hy * 9.0, 1.0));
+  vec3 luz = normalize(vec3(-0.5, 0.55, 0.67));
+  float molhado = uReduzir > 0.5 ? 0.0 : uMolhado * (1.0 - 0.55 * A);
+  c *= 1.0 + (dot(n, luz) - luz.z) * 0.9 * molhado;
+  c += pow(max(dot(reflect(-luz, n), vec3(0.0, 0.0, 1.0)), 0.0), 18.0) * 0.32 * molhado * vec3(1.0, 0.97, 1.03);
+  // Perto do fim a poça vira a arte pronta dos anéis (a mesma da logo parada).
+  float pronta = smoothstep(0.72, 1.0, A);
+  float classe = m.b;
+  vec3 arteAnel = tex.a > 0.003 ? tex.rgb / tex.a : c;
+  float cobAnel = mix(cobP, classe < 0.25 ? tex.a : 0.0, pronta);
+  c = mix(c, arteAnel, pronta);
+  // Respingos pousados e a escorrida: aparecem pelo tempo do mapa.
+  float extra = 0.0;
+  if (classe > 0.25) {
+    float quando = uJanela.x + m.r * uJanela.y;
+    extra = tex.a * (uReduzir > 0.5 ? A : smoothstep(quando, quando + 0.06, uT));
+  }
+  // Composição "por cima" sem pré-multiplicar: a cor da poça só pesa onde a poça cobre.
+  float alfa = extra + cobAnel * (1.0 - extra);
+  c = (arteAnel * extra + c * cobAnel * (1.0 - extra)) / max(alfa, 1e-4);
+  // Respingos no ar: saem do impacto, freiam e pousam onde a arte pronta tem a gota.
+  if (uReduzir < 0.5) {
+    for (int i = 0; i < N_RESPINGOS; i++) {
+      vec4 rs = uRespingos[i];
+      vec4 vo = uVoo[i];
+      float u = (uT - rs.w) / (vo.x - rs.w);
+      if (u <= 0.0 || u >= 1.0) continue;
+      float ida = 1.0 - (1.0 - u) * (1.0 - u);
+      vec2 dir = normalize(rs.xy - uImpacto);
+      vec2 lado = vec2(-dir.y, dir.x);
+      vec2 pos = mix(uImpacto, rs.xy, ida) + lado * sin(3.14159265 * u) * 14.0;
+      vec2 rel = p - pos;
+      float esticar = 1.0 + 1.8 * (1.0 - u);
+      float dist = length(vec2(dot(rel, dir) / esticar, dot(rel, lado))) - rs.z * (0.8 + 0.4 * sin(3.14159265 * u));
+      float g = smoothstep(1.2, -1.2, dist);
+      if (g > 0.0) {
+        vec3 cg = corDoAnel(vo.y) * (1.0 + 0.25 * smoothstep(0.0, -rs.z, dist));
+        float na = g + alfa * (1.0 - g);
+        c = (cg * g + c * alfa * (1.0 - g)) / max(na, 1e-4);
+        alfa = na;
+      }
+    }
+  }
+  if (alfa <= 0.002) discard;
+  // A sombra macia do X sobre a tinta.
+  float sombra = texture2D(uArte, vUv - uSombra, 3.4).a;
+  c *= 1.0 - uForcaDaSombra * sombra;
+  gl_FragColor = vec4(c * alfa, alfa);
+}`,Yt=`
+#define N_GOTAS ${Ca.length}
+uniform float uT;
+uniform float uCabeca;
+uniform float uCauda;
+uniform vec2 uCentroDoArco;
+uniform float uRaioDoArco;
+uniform float uAnguloInicial;
+uniform float uVarredura;
+uniform float uLargura;
+uniform vec2 uJanelaDaCabeca;
+uniform vec4 uGotas[N_GOTAS];
+uniform vec3 uTinta0;
+uniform vec3 uTinta1;
+uniform vec3 uTinta2;
+uniform vec2 uMeio;
+uniform float uLado;
+varying vec2 vUv;
+${Me}
+float noArco(float t) {
+  float u = clamp((t - uJanelaDaCabeca.x) / (uJanelaDaCabeca.y - uJanelaDaCabeca.x), 0.0, 1.0);
+  return u * (1.25 - 0.25 * u);
+}
+vec2 pontoDoArco(float s, float desvio) {
+  float a = uAnguloInicial + s * uVarredura;
+  return uCentroDoArco + (uRaioDoArco + desvio) * vec2(cos(a), sin(a));
+}
+float uniao(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+// Meia largura da lâmina na fração sg (0 = cauda, 1 = cabeça): fina na cauda, cheia perto da cabeça.
+float meia(float sg) {
+  return uLargura * pow(sin(1.5707963 * clamp(sg, 0.0, 1.0)), 0.8);
+}
+void main() {
+  vec2 p = uMeio + (vec2(vUv.x, 1.0 - vUv.y) - 0.5) * uLado;
+  vec2 v = p - uCentroDoArco;
+  float ang = atan(v.y, v.x);
+  float s = (ang - uAnguloInicial) / uVarredura;
+  float lat = length(v) - uRaioDoArco;
+  float cab = min(uCabeca, 1.0);
+  float comp = max(cab - uCauda, 0.0001);
+  float sg = (s - uCauda) / comp;
+  float ondula = 1.0 + 0.16 * (2.0 * ruido(vec2(s * 38.0 + sign(lat) * 11.0, uT * 2.5)) - 1.0);
+  float largura = meia(sg) * ondula;
+  float dist = (sg >= 0.0 && sg <= 1.0) ? abs(lat) - largura : 1e4;
+  // A cabeça redonda (some no impacto, quando a cauda chega).
+  float cabeca = uLargura * (1.05 - 0.6 * smoothstep(0.75, 1.0, uCauda));
+  dist = uniao(dist, length(p - pontoDoArco(cab, 0.0)) - cabeca, 14.0);
+  for (int i = 0; i < N_GOTAS; i++) {
+    vec4 g = uGotas[i];
+    float sgota = noArco(uT - g.x);
+    if (sgota <= uCauda) continue;
+    float idade = max(0.0, uT - g.x - uJanelaDaCabeca.x - 0.12);
+    float fora = g.y * (meia((sgota - uCauda) / comp) * 0.85 + g.z * idade);
+    float raio = g.w * (1.0 - smoothstep(0.94, 1.0, sgota));
+    dist = uniao(dist, length(p - pontoDoArco(sgota, fora)) - raio, 9.0);
+  }
+  float alfa = smoothstep(1.3, -1.3, dist);
+  if (alfa <= 0.002) discard;
+  // As três tintas torcidas em hélice ao longo da lâmina.
+  float faixa = lat / uLargura * 0.55 + s * 6.0 - uT * 1.3;
+  vec3 c = tintaDoBalde(fract(faixa), uTinta0, uTinta1, uTinta2);
+  // Tinta grossa: o meio cheio, a borda caindo, e um risco de brilho molhado.
+  float grosso = clamp(-dist / max(largura * 0.9, 6.0), 0.0, 1.0);
+  float nz = sqrt(1.0 - (1.0 - grosso) * (1.0 - grosso));
+  vec2 gd = vec2(dFdx(dist), dFdy(dist));
+  vec2 inclina = length(gd) > 1e-5 ? normalize(gd) * (1.0 - nz) : vec2(0.0);
+  vec3 n = normalize(vec3(inclina, nz + 0.0001));
+  vec3 luz = normalize(vec3(-0.45, 0.6, 0.66));
+  c *= 0.7 + 0.3 * max(dot(n, luz), 0.0) / luz.z;
+  c += pow(max(dot(reflect(-luz, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * 0.5 * vec3(1.0, 0.97, 1.03);
+  gl_FragColor = vec4(c * alfa, alfa);
+}`,Kt=`
+uniform sampler2D uArte;
+uniform float uT;
+uniform float uAparece;
+uniform float uFio;
+uniform float uMolhado;
+uniform float uReduzir;
+uniform vec2 uReduzido;
+uniform vec2 uJanela;
+uniform vec3 uPreto;
+uniform vec3 uFrio;
+uniform vec3 uTinta0;
+uniform vec3 uTinta1;
+uniform vec3 uTinta2;
+uniform float uSemente;
+varying vec2 vUv;
+${Me}
+void main() {
+  vec4 arte = texture2D(uArte, vUv);
+  float a = arte.a;
+  if (a < 0.003) discard;
+  vec3 final = arte.rgb / a;
+  vec4 bloco = texture2D(uArte, vUv, 1.6);
+  vec3 plena = bloco.a > 0.01 ? bloco.rgb / bloco.a : final;
+  // A tinta desce da argola pela peça: cada fio chega um pouco atrasado.
+  float desce = 0.8 * (1.0 - vUv.y) + 0.2 * ruido(vec2(vUv.x * 9.0, uSemente));
+  float chegada = mix(uJanela.x, uJanela.y, desce);
+  vec4 o = uReduzir > 0.5 ? vec4(uReduzido.x, 0.0, uReduzido.y, 0.0) : onda(uT - chegada);
+  vec3 fresca = mix(plena, tintaDoBalde(ruido(vec2(vUv.x * 5.0 + uSemente, vUv.y * 2.0)), uTinta0, uTinta1, uTinta2), 0.45 * o.y);
+  vec3 c = mix(fresca, final, o.z);
+  c += 0.12 * o.w * uMolhado * vec3(1.0, 0.96, 1.04);
+  c = mix(uPreto, c, o.x);
+  float borrada = texture2D(uArte, vUv, 1.6).a;
+  c += uFrio * clamp((1.0 - borrada) * 2.4, 0.0, 1.0) * uFio * (1.0 - 0.92 * o.x);
+  gl_FragColor = vec4(c * a * uAparece, a * uAparece);
+}`;function fa(o,e,a){let t=new Uint8Array(a.length),n=e*4;for(let i=0;i<e;i++)t.set(a.subarray(i*n,(i+1)*n),(e-1-i)*n);let r=new o.DataTexture(t,e,e,o.RGBAFormat);return r.magFilter=o.LinearFilter,r.minFilter=o.LinearFilter,r.needsUpdate=!0,r}function me(o,e){let a=new o.CanvasTexture(e);return a.premultiplyAlpha=!0,a.generateMipmaps=!0,a.minFilter=o.LinearMipmapLinearFilter,a.magFilter=o.LinearFilter,a.needsUpdate=!0,a}var da=[.043,.043,.051],ha=[.6,.48,1],Ht=["#7c4ead","#d9a43c","#ebdcb8"],Re=2600;function on(o,e){let a=U,t=e.reduzirMovimento,n=[],r=D=>(n.push(D),D),i=D=>new o.Vector3(D[0],D[1],D[2]),s=D=>{let[y,j,po]=Ga(D);return new o.Vector3(y/255,j/255,po/255)},c=new o.Scene,l=new o.PerspectiveCamera(Ba,16/9,.1,80);c.add(l);let f=ua/2/Se,h=new o.Mesh(r(new o.PlaneGeometry(80,45)),r(new o.ShaderMaterial({vertexShader:ma,fragmentShader:Wt,depthWrite:!1,depthTest:!1})));h.name="fundo",h.position.z=-3,h.renderOrder=0,h.frustumCulled=!1,c.add(h);let u=new o.Group;u.name="emblema",c.add(u);let b=r(new o.PlaneGeometry(ze,ze)),m=(D,y)=>r(new o.ShaderMaterial({vertexShader:ma,fragmentShader:D,uniforms:y,transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,depthWrite:!1,depthTest:!1})),d=r(me(o,ta(Jt,!0))),p=r(me(o,ta(jt,!1))),x=r(fa(o,ue,Bt(ue).dados)),v=$t(la),M=r(me(o,v.canvas)),R=r(fa(o,la,v.mapa)),[_,A,z]=Ht.map(s),g=()=>({uTinta0:{value:_},uTinta1:{value:A},uTinta2:{value:z}}),P={uAlvo:{value:M},uMapa:{value:R},uArte:{value:d},uT:{value:0},uReduzir:{value:t?1:0},uPoca:{value:0},uIrregular:{value:0},uAlvoP:{value:0},uMolhado:{value:1},uVisivel:{value:0},uImpacto:{value:new o.Vector2(Q[0],Q[1])},uCentro:{value:new o.Vector2(G[0],G[1])},uRaios:{value:new o.Vector4(E[0].fora,E[1].fora,E[2].fora,E[3].fora)},uDedos:{value:Ne.map(D=>new o.Vector4(D.angulo,D.comprimento,D.largura,0))},uOndas:{value:new o.Vector4(Wo[0][1],Wo[0][2],Wo[1][1],Wo[1][2])},uRespingos:{value:To.map(D=>new o.Vector4(D.x,D.y,D.raio,D.sai))},uVoo:{value:To.map(D=>new o.Vector4(D.pousa,D.cor,D.alonga,D.angulo))},uCor0:{value:s(E[0].cor)},uCor1:{value:s(E[1].cor)},uCor2:{value:s(E[2].cor)},uCor3:{value:s(E[3].cor)},uJanela:{value:new o.Vector2(he[0],he[1]-he[0])},uSombra:{value:new o.Vector2(Ce.dx/W,-Ce.dy/W)},uForcaDaSombra:{value:Ce.forca}},T=new o.Mesh(b,m(Zt,P));T.name="alvo",T.position.z=-.02,T.renderOrder=1,T.frustumCulled=!1,u.add(T);let $=it,B={uT:{value:0},uCabeca:{value:0},uCauda:{value:0},uCentroDoArco:{value:new o.Vector2($.centro[0],$.centro[1])},uRaioDoArco:{value:$.raio},uAnguloInicial:{value:$.anguloInicial},uVarredura:{value:$.varredura},uLargura:{value:st},uJanelaDaCabeca:{value:new o.Vector2(a.cabeca[0],a.cabeca[1])},uGotas:{value:Ca.map(D=>new o.Vector4(D.atraso,D.lado,D.afasta,D.raio))},uMeio:{value:new o.Vector2(G[0],G[1])},uLado:{value:Re},...g()},L=new o.Mesh(r(new o.PlaneGeometry(Re*so,Re*so)),m(Yt,B));L.name="balde",L.position.z=-.01,L.renderOrder=2,L.frustumCulled=!1,L.visible=!1,u.add(L);let q={uArte:{value:d},uCor:{value:p},uMapa:{value:x},uT:{value:0},uAparece:{value:0},uFio:{value:0},uMolhado:{value:1},uBrilho:{value:0},uLuzDoBrilho:{value:0},uBalanco:{value:0},uFase:{value:0},uFlor:{value:new o.Vector2(V[0]/W,1-V[1]/W)},uRaioFlor:{value:new o.Vector2(ve*.95/W,qo*.92/W)},uReduzir:{value:t?1:0},uReduzido:{value:new o.Vector2(0,0)},uPreto:{value:i(da)},uFrio:{value:i(ha)},uJanela:{value:new o.Vector2(de[0],de[1]-de[0])},uTexel:{value:new o.Vector2(1/ue,1/ue)},...g()},fo=new o.Mesh(b,m(Xt,q));fo.name="logo",fo.renderOrder=3,fo.frustumCulled=!1,u.add(fo);let ho=["borla","pingente","corrente"].map((D,y)=>{let j=Ia[D],po=2*j.meia*so,yo=(j.acima+j.altura)*so,ee=r(new o.PlaneGeometry(po,yo));ee.translate(0,j.acima*so-yo/2,0);let Jo=(a.pecas[1]-a.pecas[0])/3,jo=a.pecas[0]+Jo*(2-y),vo={uArte:{value:r(me(o,_t(D)))},uT:{value:0},uAparece:{value:0},uFio:{value:0},uMolhado:{value:1},uReduzir:{value:t?1:0},uReduzido:{value:new o.Vector2(0,0)},uJanela:{value:new o.Vector2(jo,jo+Jo)},uPreto:{value:i(da)},uFrio:{value:i(ha)},uSemente:{value:17.3*(y+1)},...g()},_o=new o.Mesh(ee,m(Kt,vo));return _o.name=D,_o.renderOrder=4+y,_o.position.z=.01+.001*y,_o.frustumCulled=!1,u.add(_o),{qual:D,m:_o,uniforms:vo}}),bo=D=>{let y=ho.find(j=>j.qual===D);if(!y)throw new Error(`peça ${D} não montada`);return y},eo=bo("corrente"),H=bo("pingente"),Eo=bo("borla"),[wo,Ue]=Fe(Mo[0],Mo[1]),$e=be*so,Ee=Uo*so;function Je(D){let y=mt(D,t),j=Math.max(0,D);P.uT.value=j,P.uPoca.value=y.poca,P.uIrregular.value=y.irregularidade,P.uAlvoP.value=y.alvo,P.uMolhado.value=y.molhado,P.uVisivel.value=t?y.poca:j>=a.poca[0]?1:0,L.visible=!t&&y.cabeca>0&&y.cauda<1,B.uT.value=j,B.uCabeca.value=y.cabeca,B.uCauda.value=y.cauda,q.uT.value=j,q.uAparece.value=y.aparece,q.uFio.value=y.fio,q.uMolhado.value=y.molhado,q.uBrilho.value=y.brilho,q.uLuzDoBrilho.value=y.luzDoBrilho,q.uBalanco.value=Io.petalas*y.balanco,q.uFase.value=(j%a.periodo+a.periodo)%a.periodo*xa,q.uReduzido.value.set(y.pintura.arma,y.detalhe.arma);for(let vo of ho)vo.uniforms.uT.value=j,vo.uniforms.uAparece.value=y.aparece,vo.uniforms.uFio.value=y.fio,vo.uniforms.uMolhado.value=y.molhado,vo.uniforms.uReduzido.value.set(y.pecas.cor,y.pecas.detalhe);u.scale.setScalar(y.escala),u.position.set(y.posicao[0],y.posicao[1],0);let po=y.angulos.corrente,yo=po+y.angulos.pingente,ee=yo+y.angulos.borla;eo.m.position.set(wo,Ue,eo.m.position.z),eo.m.rotation.z=po;let Jo=wo+Math.sin(po)*$e,jo=Ue-Math.cos(po)*$e;return H.m.position.set(Jo,jo,H.m.position.z),H.m.rotation.z=yo,Eo.m.position.set(Jo+Math.sin(yo)*Ee,jo-Math.cos(yo)*Ee,Eo.m.position.z),Eo.m.rotation.z=ee,l.position.set(le[0],le[1],f),l.rotation.set(0,0,0),{fade:y.fade}}function je(D){let y=Math.max(.2,D);f=Math.max(ua/2/Se,Et/2/(Se*y)),l.aspect=y,l.updateProjectionMatrix(),l.position.set(le[0],le[1],f)}function $a(){for(let D of n)D.dispose();n.length=0}return je(16/9),Je(0),{scene:c,camera:l,atualizar:Je,ajustarTela:je,criarSom:D=>yn(D,t),descartar:$a}}function Oo(o,e,a,t=.7){let n=o.createBiquadFilter();return n.type=e,n.frequency.value=a,n.Q.value=t,n}function en(o,e){typeof o.cancelAndHoldAtTime=="function"?o.cancelAndHoldAtTime(e):o.cancelScheduledValues(e)}var an=1.6;function tn(o,e){let a=Math.ceil(o.sampleRate*e),t=o.createBuffer(2,a,o.sampleRate);for(let n=0;n<2;n++){let r=K(n===0?31:37),i=t.getChannelData(n),s=0;for(let c=0;c<a;c++)s=s*.6+(r()*2-1)*.4,i[c]=s*Math.pow(1-c/a,3)}return t}function J(o,e,a,t,n){n!==void 0&&e instanceof AudioBufferSourceNode?e.start(a,n):e.start(a),e.stop(t),o.r.fontes.push(e)}function go(o,e,a){let t=o.ctx.createStereoPanner();if(t.pan.value=Math.max(-1,Math.min(1,e)),t.connect(o.r.seco),a>0){let n=o.ctx.createGain();n.gain.value=a,t.connect(n),n.connect(o.r.sala)}return t}function Do(o,e){o.linearRampToValueAtTime(0,e)}function nn(o,e,a,t){let{ctx:n}=o,r=n.createGain();r.gain.setValueAtTime(1e-4,e),r.gain.exponentialRampToValueAtTime(t,e+.35),r.gain.exponentialRampToValueAtTime(1e-4,e+a-.03),Do(r.gain,e+a);let i=Oo(n,"lowpass",380,.6),s=n.createBufferSource();s.buffer=o.ruido(2),s.connect(i),i.connect(r),r.connect(go(o,0,.3)),J(o,s,e,e+a+.02,.2)}function rn(o,e,a,t){let{ctx:n}=o,r=n.createGain();r.gain.setValueAtTime(1e-4,e),r.gain.exponentialRampToValueAtTime(t,e+a*.88),Do(r.gain,e+a);let i=Oo(n,"bandpass",320,1.1);i.frequency.setValueAtTime(320,e),i.frequency.exponentialRampToValueAtTime(1500,e+a*.9);let s=go(o,-.85,.15);s.pan.setValueAtTime(-.85,e),s.pan.linearRampToValueAtTime(-.05,e+a*.9);let c=n.createBufferSource();c.buffer=o.ruido(2),c.connect(i),i.connect(r),r.connect(s),J(o,c,e,e+a+.02,o.rnd())}function sn(o,e,a,t){let{ctx:n}=o,r=go(o,-.05,.35),i=n.createGain();i.gain.setValueAtTime(0,e),i.gain.linearRampToValueAtTime(t,e+.012),i.gain.exponentialRampToValueAtTime(t*.22,e+.14),i.gain.exponentialRampToValueAtTime(1e-4,e+a-.03),Do(i.gain,e+a);let s=Oo(n,"lowpass",1200,.9);s.frequency.setValueAtTime(1200,e),s.frequency.exponentialRampToValueAtTime(240,e+a*.8);let c=n.createBufferSource();c.buffer=o.ruido(1),c.connect(s),s.connect(i),i.connect(r),J(o,c,e,e+a+.02,o.rnd()*.4);let l=n.createGain();l.gain.setValueAtTime(0,e),l.gain.linearRampToValueAtTime(t*.8,e+.015),l.gain.exponentialRampToValueAtTime(1e-4,e+a*.8),Do(l.gain,e+a*.8+.02);let f=n.createOscillator();f.frequency.setValueAtTime(92,e),f.frequency.exponentialRampToValueAtTime(46,e+a*.6),f.connect(l),l.connect(r),J(o,f,e,e+a+.02)}function cn(o,e,a,t,n,r){let{ctx:i}=o,s=go(o,t,r),c=i.createOscillator();c.frequency.setValueAtTime(n,e),c.frequency.exponentialRampToValueAtTime(n*.55,e+.07);let l=i.createGain();l.gain.setValueAtTime(0,e),l.gain.linearRampToValueAtTime(a,e+.005),l.gain.exponentialRampToValueAtTime(1e-4,e+.12),Do(l.gain,e+.13),c.connect(l),l.connect(s),J(o,c,e,e+.14);let f=i.createGain();f.gain.setValueAtTime(0,e),f.gain.linearRampToValueAtTime(a*.3,e+.004),f.gain.exponentialRampToValueAtTime(1e-4,e+.035),Do(f.gain,e+.045);let h=Oo(i,"bandpass",2400,1.1),u=i.createBufferSource();u.buffer=o.ruido(1),u.connect(h),h.connect(f),f.connect(s),J(o,u,e,e+.05,o.rnd()*.8)}function un(o,e,a,t,n){let{ctx:r}=o,i=go(o,t,.25),s=r.createOscillator();s.frequency.setValueAtTime(n,e),s.frequency.exponentialRampToValueAtTime(n*.62,e+.1);let c=r.createGain();c.gain.setValueAtTime(0,e),c.gain.linearRampToValueAtTime(a,e+.008),c.gain.exponentialRampToValueAtTime(1e-4,e+.17),Do(c.gain,e+.19),s.connect(c),c.connect(i),J(o,s,e,e+.2)}function ln(o,e,a,t){let{ctx:n}=o,r=n.createGain();r.gain.setValueAtTime(0,e);for(let[f,h]of mn)r.gain.linearRampToValueAtTime(t*h,e+a*f);let i=n.createGain();i.gain.value=1;for(let[f,h]of fn){let u=n.createOscillator();u.frequency.value=f;let b=n.createGain();b.gain.value=h,u.connect(b),b.connect(i.gain),J(o,u,e,e+a+.02)}let s=Oo(n,"lowpass",520,.8);s.frequency.setValueAtTime(520,e),s.frequency.linearRampToValueAtTime(1050,e+a*.75);let c=go(o,-.05,.2);c.pan.setValueAtTime(-.05,e),c.pan.linearRampToValueAtTime(.22,e+a);let l=n.createBufferSource();l.buffer=o.ruido(2),l.loop=!0,l.connect(s),s.connect(i),i.connect(r),r.connect(c),J(o,l,e,e+a+.02,o.rnd()*1.5)}var mn=[[.1,.8],[.25,1],[.75,.85],[.94,.3],[1,0]],fn=[[2.3,.24],[3.7,.2]];function dn(o,e,a,t){let{ctx:n}=o,r=n.createGain();r.gain.setValueAtTime(0,e),r.gain.linearRampToValueAtTime(t,e+a*.3),r.gain.linearRampToValueAtTime(t*.8,e+a*.75),Do(r.gain,e+a);let i=Oo(n,"bandpass",520,.6);i.frequency.setValueAtTime(520,e),i.frequency.exponentialRampToValueAtTime(300,e+a);let s=go(o,0,0),c=n.createOscillator();c.frequency.value=.5;let l=n.createGain();l.gain.value=.45,c.connect(l),l.connect(s.pan);let f=n.createBufferSource();f.buffer=o.ruido(2),f.loop=!0,f.connect(i),i.connect(r),r.connect(s),J(o,f,e,e+a+.02,o.rnd()),J(o,c,e,e+a+.02)}var Le={quando:6.25,notas:[524/3,785/3,989/3,392,440],desafino:1/3,harmonico:.12,respiracao:{frequencia:1/3,profundidade:.12},brilho:{frequencia:1/3,centro:3200,nivel:.35},ruidoS:3,envoltoria:[[6.6,0],[6.85,1.35],[6.98,1]]};function hn(o){let e=Le.envoltoria;if(o<=e[0][0])return 0;for(let a=1;a<e.length;a++){let[t,n]=e[a];if(o<=t){let[r,i]=e[a-1];return i+(n-i)*(o-r)/(t-r)}}return e[e.length-1][1]}function ba(o,e,a){let t=o.createOscillator(),n=new Float32Array([0,Math.sin(a)]),r=new Float32Array([0,Math.cos(a)]);return t.setPeriodicWave(o.createPeriodicWave(n,r,{disableNormalization:!0})),t.frequency.value=e,t}var bn=3600;function pn(o,e,a,t,n){let{ctx:r}=o,i=Le,s=v=>e+Math.max(0,v-a),c=e+bn,l=r.createGain();l.gain.setValueAtTime(0,e);let[f]=i.envoltoria;if(a<f[0]){l.gain.setValueAtTime(0,s(f[0]));for(let[v,M]of i.envoltoria.slice(1))l.gain.linearRampToValueAtTime(t*M,s(v))}else l.gain.linearRampToValueAtTime(t*hn(Number.POSITIVE_INFINITY),e+.35);l.connect(o.r.seco);let h=r.createGain();if(h.gain.value=1,h.connect(l),!n){let v=i.respiracao.frequencia,M=ba(r,v,O*v*a),R=r.createGain();R.gain.value=i.respiracao.profundidade,M.connect(R),R.connect(h.gain),J(o,M,e,c)}if(i.notas.forEach((v,M)=>{for(let R of[-1,1]){let _=v+R*i.desafino,A=r.createStereoPanner();A.pan.value=R*(.18+.06*M);let z=r.createGain();z.gain.value=M===0?1.15:.85,z.connect(A),A.connect(h);let g=r.createOscillator();g.frequency.value=_,g.connect(z);let P=r.createOscillator();P.frequency.value=2*_;let T=r.createGain();T.gain.value=i.harmonico,P.connect(T),T.connect(z),J(o,g,e,c),J(o,P,e,c)}}),n)return;let u=i.brilho,b=r.createGain();b.gain.value=u.nivel/2;let m=ba(r,u.frequencia,O*u.frequencia*(a-U.respira)+Math.PI/2),d=r.createGain();d.gain.value=-u.nivel/2,m.connect(d),d.connect(b.gain);let p=Oo(r,"bandpass",u.centro,.8),x=r.createBufferSource();x.buffer=o.ruido(i.ruidoS),x.loop=!0,x.connect(p),p.connect(b),b.connect(l),J(o,x,e,c),J(o,m,e,c)}var pa=o=>Math.max(-.7,Math.min(.7,(o-G[0])/G[0]*.75)),vn=4,va=9;function xn(o){let e=U,a=o?.7:1,t=[{nome:"sopro",quando:0,fim:1.1,sala:.3,toque:{tipo:"sopro",forca:.09}}];if(!o){t.push({nome:"arremesso",quando:e.cabeca[0],fim:e.cabeca[1]+.06,sala:.15,toque:{tipo:"arremesso",forca:.2}}),t.push({nome:"chapada",quando:e.cabeca[1],fim:e.cabeca[1]+.52,sala:.35,toque:{tipo:"chapada",forca:.55}});let n=K(5150);To.forEach((i,s)=>{i.raio<vn||t.push({nome:`gota-${s}`,quando:i.pousa,fim:i.pousa+.14,sala:.4,toque:{tipo:"gota",forca:.05+.01*i.raio,pan:pa(i.x),altura:850+700*n()}})});for(let i=0;i<va;i++){let s=1.45+(i+.25+.5*n())*(3.3/va);t.push({nome:`bolha-${i}`,quando:s,fim:s+.2,sala:.25,toque:{tipo:"bolha",forca:.07+.04*n(),pan:-.3+.7*n(),altura:120+70*n()}})}let r=(e.pecas[1]-e.pecas[0])/3;for(let i=0;i<3;i++){let s=e.pecas[0]+r*i;t.push({nome:`peca-${i}`,quando:s,fim:s+.14,sala:.3,toque:{tipo:"gota",forca:.035,pan:pa(Mo[0]),altura:1250+150*i}})}}return t.push({nome:"tinta",quando:e.poca[0]+.05,fim:5.25,sala:.2,toque:{tipo:"tinta",forca:.3*a}}),t.push({nome:"redemoinho",quando:e.alvo[0],fim:e.alvo[1],sala:0,toque:{tipo:"redemoinho",forca:.12*a}}),t}function An(o,e,a){let t=e.fim-e.quando,n=e.toque;switch(n.tipo){case"sopro":return nn(o,a,t,n.forca);case"arremesso":return rn(o,a,t,n.forca);case"chapada":return sn(o,a,t,n.forca);case"tinta":return ln(o,a,t,n.forca);case"redemoinho":return dn(o,a,t,n.forca);case"gota":return cn(o,a,n.forca,n.pan,n.altura,e.sala);case"bolha":return un(o,a,n.forca,n.pan,n.altura)}}var Mn=.25,Tn=1,Dn=.045;function yn(o,e){let{ctx:a}=o,t=a.createDynamicsCompressor();t.threshold.value=-10,t.knee.value=6,t.ratio.value=8,t.attack.value=.003,t.release.value=.25,t.connect(o.destino);let n=a.createGain();n.gain.value=Tn,n.connect(t);let r=tn(a,an);function i(){let f=a.createGain();f.connect(n);let h=a.createGain();h.connect(f);let u=a.createConvolver();u.buffer=r;let b=a.createGain();return b.gain.value=.35,u.connect(b),b.connect(f),{saida:f,seco:h,sala:u,fontes:[]}}let s={ctx:a,r:i(),ruido:o.ruido,rnd:K(613)},c=xn(e).map(f=>({nome:f.nome,quando:f.quando,ate:f.quando+Mn,tocar:h=>An(s,f,h)}));c.push({nome:"loop",quando:Le.quando,ate:U.fim,tocar:(f,h)=>pn(s,f,h,Dn*(e?.8:1),e)});let l=new Set;return{atualizar(f){let h=a.currentTime;for(let u of c)u.quando>f||l.has(u.nome)||(l.add(u.nome),f<=u.ate&&u.tocar(h,f))},reiniciar(){let f=a.currentTime,h=s.r.saida.gain;en(h,f),h.setValueAtTime(h.value,f),h.linearRampToValueAtTime(1e-4,f+.12);for(let u of s.r.fontes)try{u.stop(f+.15)}catch{}s.r=i(),l.clear()}}}var Pn=on,La=Pn;var Ua={nome:"Pistola e girassol",duracaoNaturalS:10,quadroDaMiniaturaS:7};return Za(Sn);})();
+</script>
+</head>
+<body>
+<main>
+  <h1>Pistola e girassol</h1>
+  <p class="sub">A pistola roxa de dois canos, ornada de filigrana de ouro rosé, e o girassol, cruzados em X, surgem pretos do escuro. Uma lâmina de tinta (roxo, ouro e creme torcidos) voa de fora da tela e bate macia atrás do cruzamento; a poça se espalha com dedos líquidos e a cor sobe pelo X como óleo grosso, seguindo cada peça, com o brilho molhado secando. A poça se acomoda nos quatro anéis do alvo e a logo fica respirando, com as pétalas, a corrente e a borla balançando de leve. 7 s de pintura e um trecho de 3 s que repete sem emenda, com o som junto.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: uma pistola antiga de dois canos, ornada, e um girassol, cruzados em X, aparecem pretos com um fio de luz roxa no contorno; uma lâmina de tinta roxa, dourada e creme voa de baixo à esquerda e bate atrás do cruzamento, a poça se espalha com dedos e respingos e a cor sobe pelo X como tinta a óleo, molhada e brilhante, até secar; a poça vira um alvo de quatro anéis (roxo, creme, amarelo e roxo escuro) com uma escorrida, e as pétalas, a corrente e a borla balançam de leve"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" id="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-fim">A pintura toca uma vez e a logo fica respirando; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDaPistola
+const META = B.metaPistolaGirassol
+const L = B.LINHA_DA_PISTOLA
+const FIM = META.duracaoNaturalS
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A pintura dura ${virgula(L.respira)} s e a logo fica respirando num trecho de ${virgula(L.periodo)} s que repete sem emenda; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.pistolaGirassol(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < L.balde[0]) return 'o X preto surge do escuro'
+  if (t < L.poca[0]) return 'o balde de tinta voando'
+  if (t < L.pintura.arma[0]) return 'a tinta bate e se espalha'
+  if (t < L.alvo[0]) return 'a pintura se formando'
+  if (t < L.alvo[1]) return 'a poça vira alvo'
+  if (t < L.respira) return 'a tinta assenta'
+  return 'respirando (repete sem emenda)'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  // A cortina só muda nos primeiros 0,25 s; depois fica em 0 e não há o que reescrever.
+  const opacidade = String(fade)
+  if (cortina.style.opacity !== opacidade) cortina.style.opacity = opacidade
+  renderer.render(cena.scene, cena.camera)
+  // O texto muda 10 vezes por segundo; escrever o mesmo texto a cada quadro só gera trabalho de layout.
+  const texto = `${virgula(t)} s · ${nomeDoMomento(t)}`
+  if (tempo.textContent !== texto) tempo.textContent = texto
+}
+
+/** O relógio da cena: de 0 a FIM, depois o trecho [respira, FIM) repete (estado(respira) = estado(FIM)). */
+function tempoDaCena(decorrido) {
+  if (decorrido <= FIM) return decorrido
+  return L.respira + ((decorrido - L.respira) % L.periodo)
+}
+
+function tick(agora) {
+  const decorrido = ((agora - inicio) / 1000) * velocidade
+  const t = tempoDaCena(decorrido)
+  tAtual = t
+  desenhar(t)
+  // As pistas só andam na primeira passada; o som do loop (acorde e brilho, período de 3 s) segue sozinho, em fase com a imagem.
+  if (somLigado && decorrido <= FIM) pistas?.atualizar(t)
+  raf = requestAnimationFrame(tick)
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders e sobe as texturas ANTES de ligar o relógio (lição da
+ * auditoria do dragão, 04/11/2026: sem isso o 1º quadro travava com o tempo
+ * correndo e a animação pulava o começo). O compile pega todas as malhas,
+ * visíveis ou não (a lâmina do balde só aparece no voo); os instantes servem
+ * para o 1º render de cada fase subir as texturas e aquecer o caminho do
+ * shader (0,9 s é o voo do balde). `atualizar` não guarda estado: voltar ao 0
+ * depois é seguro.
+ */
+function compilarETocar() {
+  const instantes = [0.9, 1.6, 3.0, 4.5, 5.5, L.respira]
+  let corrente = Promise.resolve()
+  for (const t of instantes) {
+    corrente = corrente.then(() => {
+      cena.atualizar(t)
+      return renderer.compileAsync(cena.scene, cena.camera).catch(() => undefined)
+    })
+  }
+  return corrente
+    .then(() => {
+      for (const t of instantes) desenhar(t)
+      return assentar()
+    })
+    .then(tocar)
+}
+
+/**
+ * Os renders de aquecimento deixam a GPU ocupada (texturas de 2048 com mipmaps):
+ * medido em 05/11/2026, o 1º quadro com o relógio ligado levava ~58 ms. Antes de
+ * ligar o relógio, desenha o quadro 0 a cada quadro até três intervalos seguidos
+ * abaixo de 20 ms (no máximo 40 quadros): a espera acontece com a tela preta, fora
+ * do tempo da animação.
+ */
+function assentar() {
+  return new Promise((pronto) => {
+    let antes = 0
+    let calmos = 0
+    let quadros = 0
+    const passo = (agora) => {
+      desenhar(0)
+      calmos = antes && agora - antes < 20 ? calmos + 1 : 0
+      antes = agora
+      if (calmos >= 3 || ++quadros > 40) pronto()
+      else requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+  })
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+/** O tempo da cena no último quadro desenhado (para a medida de travada e do relógio). */
+window.tempoAtual = () => tAtual
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual ao trocar a velocidade no meio (no loop, o ponto dentro do trecho que repete).
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.pistolaPronta = true
+})
+</script>
+</body>
+</html>

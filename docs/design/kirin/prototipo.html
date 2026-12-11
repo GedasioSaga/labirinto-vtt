@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bola de raio</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #14638f;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #7fdcf5;
+    --acento-tinta: #06222e;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #7fdcf5;
+  --acento-tinta: #06222e;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>// Gerado por montar.cjs (esbuild 0.28.2) a partir de client/src. Não edite aqui.
+var CenaDoKirin=(()=>{var Pa=Object.defineProperty;var Rn=Object.getOwnPropertyDescriptor;var Sn=Object.getOwnPropertyNames;var In=Object.prototype.hasOwnProperty;var Mn=(o,a)=>{for(var e in a)Pa(o,e,{get:a[e],enumerable:!0})},yn=(o,a,e,s)=>{if(a&&typeof a=="object"||typeof a=="function")for(let t of Sn(a))!In.call(o,t)&&t!==e&&Pa(o,t,{get:()=>a[t],enumerable:!(s=Rn(a,t))||s.enumerable});return o};var Nn=o=>yn(Pa({},"__esModule",{value:!0}),o);var Ds={};Mn(Ds,{ROTEIRO_DO_KIRIN:()=>Za,estadoDoKirin:()=>Ca,kirin:()=>gn,metaKirin:()=>_n});function q(o){let a=o;return()=>(a=a*16807%2147483647)/2147483647}var Va=o=>Math.min(1,Math.max(0,o)),h=(o,a,e)=>Va((o-a)/(e-a)),io=o=>-(Math.cos(Math.PI*o)-1)/2,j=o=>1-Math.pow(1-o,3);var Za={cortinaFim:.25,tempestadeInicio:0,nuvemAcende:.6,raioNaNuvem1:1.4,raioNaNuvem2:2.1,ramoNaSerra:2.6,bolsaoInicio:3,olhosAcendem:3.5,desenhoInicio:3.6,desenhoFim:5,cresceInicio:3.5,cresceFim:7,rugidoInicio:7,bocaAbre:7.15,painel1:7.3,painel2:7.75,painel3:8.2,rugidoFim:9.5,recuoInicio:9.5,mergulhoInicio:9.8,impacto:10.3,brancoFim:10.85,negativoFim:10.958,anelInicio:10.958,ceuAbreInicio:11.5,estrelasInicio:11.9,chuvaFim:12.4,somePretoInicio:13.2,fim:14},c=Za,ja=15,Ke=30,pa=Math.tan(Ke*Math.PI/360),k=10,oa=12.6,Tn=k/2/pa,En=.05,Ln=.2,qn=.14;function po(o){let a=Math.sin(o*12.9898+4.1414)*43758.5453;return a-Math.floor(a)}function fo(o,a){if(a<=o[0][0])return 0;for(let e=1;e<o.length;e++){if(a>o[e][0])continue;let[s,t]=o[e-1],[n,r]=o[e],i=(a-s)/(n-s);return t+(r-t)*i*i*(3-2*i)}return 0}var Pn=[[0,0],[.06,1],[.14,.5],[.2,.92],[.32,.42],[.6,0]],Vn=[[0,0],[.28,.5],[.85,0]],wn=[[0,0],[.16,.8],[.34,.32],[.5,.62],[.66,.2],[.8,.36],[1,0]],Fn=[[0,0],[.4,.42],[1,0]],ke=.02,Bn=.6,Ze=.5,Un=.19,zn=.3,Gn=2,$n=.03,Qn=1.1,Xo=.042,Kn=.066,uo=Xo+Kn,ba=[{quando:c.painel1,parte:"nucleo",inclina:.1},{quando:c.painel2,parte:"serra",inclina:-.085},{quando:c.painel3,parte:"bolaDeBaixo",inclina:.065}];function kn(o,a){if(!a)for(let e=0;e<ba.length;e++){let s=o-ba[e].quando+1e-6;if(s>=0&&s<uo)return{indice:e,fase:s<Xo?1:2}}return{indice:-1,fase:0}}var Xa=[[c.bocaAbre+.03,9],[c.painel1+uo+.012,7],[7.58,5],[c.painel2+uo+.012,7],[8.03,5],[c.painel3+uo+.012,8],[8.52,6],[8.72,6],[8.92,5],[9.1,4]],Ja=9,me=[[0,0],[.07,1],[.15,.55],[.22,.85],[.42,0]],fe=[[0,0],[.25,.45],[.7,0]],Zn=.55,P={x:1.25,y:-3.6},Lo=Math.sin(ja*Math.PI/180),Do=Math.cos(ja*Math.PI/180),vo=11,Wa=2.1,pe=.5,Ya=2.4,jn=.24,Xn=.09,Jn=.3,Wn=.6,Yn=2.4,Hn=2.6,ot=.05,at=.2,et=.3,nt=1.1,tt=[[9.6,0],[10.55,.55],[11.6,0]],rt=.2,ct=.2,de=.4,ko=11.45,st=1.9,Eo=.75,ga=c.brancoFim-.14,it=2.4,je=1.25,Qo=-3.85,ut=.25,lt=.75,mt=.3,ft=13.1,pt=1,dt=2.4;function vt(o,a){if(a)return 0;let e=o-c.brancoFim+1e-6;return e>=0&&e<uo?e<Xo?1:2:0}function Jo(o,a=0){let e=(1-o)*vo;return[P.x-Lo*e+Do*a,P.y+Do*e+Lo*a]}function At(o){return c.mergulhoInicio+(c.impacto-c.mergulhoInicio)*Math.pow(Va((o-pe)/(1-pe)),1/Ya)}var ht=.04,Ha=4.6,_a=6.8,bt=.035,gt=.7,Xe=1-(gt-P.y)/(Do*vo),ve=.035,oo=3.3,_t=1.5,xt=1.8,za=.08,Dt=.6,Ot=.3,Ct=.25,Rt=1.1,St=.45,Ae=.09,he=.25,be=.3,It=.2,Mt=.55,yt=Xn*k/vo,xa=1.6,Je=3.2,Nt=.35,Tt=.22,Et=.04,Lt=.04,qt=.4,Pt=.07,Vt=.45,wt=.25;function oe(o){let a=Math.max(0,o-c.rugidoInicio),e=c.recuoInicio-c.rugidoInicio,s=xa*a+(Je-xa)*a*a/(2*e),t=Math.pow(.5+.5*Math.cos(2*Math.PI*s),2),n=j(h(o,c.rugidoInicio,c.rugidoInicio+Nt))*Math.pow(1-h(o,c.recuoInicio,c.mergulhoInicio),2);return{batida:t,forca:n}}function Wo(o){if(o<c.desenhoInicio)return 0;let a=h(o,c.desenhoInicio,c.cresceFim),e=1-Math.pow(1-Math.pow(a,_t),xt);return ve+(oo-ve)*e}function We(o){let a=j(h(o,c.bolsaoInicio,c.bolsaoInicio+Ze));return Un*(.3+.7*a)+zn*(Wo(o)/oo)}function Ft(o){let a=0;for(let e of on){let s=o-e;s>=0&&s<8*Ae&&(a+=St*Math.exp(-s/Ae))}return Math.min(1,a)}function Ca(o,a){let e=Math.min(c.fim,Math.max(0,o)),s=Math.floor(e/(a?Ln:En)+1e-6),t=a?0:po(s*7.13+1.7)-.5,n=h(e,c.recuoInicio,c.mergulhoInicio),r=a?0:n*(1.4-.4*n),i=a?0:1-(1-n)*(1-n),u=h(e,c.mergulhoInicio,c.impacto),l=e>=c.impacto-1e-6,m=Wo(e),f=m/oo,A=Xe-yt*i,d=l?1:A+(1-A)*Math.pow(u,Ya),[v,g]=Jo(d),D=a||e<=c.recuoInicio||e>=c.mergulhoInicio-1e-6?0:Pt*h(n,0,.25),_=e>=c.olhosAcendem-1e-6&&!l,x=j(h(e,c.olhosAcendem,c.olhosAcendem+za)),O=1+Dt*(1-h(e,c.olhosAcendem,c.olhosAcendem+Ot)),{batida:b,forca:I}=oe(e),S=(a?.5:1)*Tt*(1-b)*I,F=1+Lt*io(h(e,c.rugidoInicio,c.recuoInicio)),B=a?1:1-Et*(1-b)*I,L={raio:l?0:m*F*B*(1-jn*r)*(1-Mt*u),centro:{x:v+D*(2*po(s*9.31+.7)-1),y:g+D*(2*po(s*6.17+2.3)-1)},carga:_?(he+(1-he)*Math.pow(f,.7))*(1-S):0,pulso:_?(a?.5:1)*Ft(e):0,faisca:_?x*O*(1-io(h(m,Ct,Rt))):0},M=a?Vn:Pn,$=j(h(e,c.bolsaoInicio,c.bolsaoInicio+Ze)),Po=j(h(e,c.desenhoInicio,c.desenhoInicio+Gn)),W=0;for(let[Q,Y]of Xa)W=Math.max(W,Y/Ja*fo(a?fe:me,e-Q));let ya=a?.5:.55+.45*po(s*3.71+.9),ea=h(e,c.olhosAcendem,c.olhosAcendem+It)*(be+(1-be)*f),Ro=a?0:ht*h(e,Ha,_a)*(1-h(e,_a,c.cresceFim)),Ao=a?0:bt*(.35+.65*W)*h(e,c.cresceFim,c.cresceFim+.3)*(1-h(e,c.recuoInicio-.2,c.recuoInicio)),So=e-c.negativoFim,lo=a||So<0?0:at*Math.exp(-So/et)*(1-h(So,0,nt)),ho=Math.max(a||l?0:ot*u*u,lo),Vo=2*Math.PI*e,ro=(Q,Y,No,go,To)=>Q>0?Q*(.6*Math.sin(Vo*Y+go)+.4*Math.sin(Vo*No+To)):0,Io=l&&e<c.brancoFim-1e-6,bo=io(h(e,c.ceuAbreInicio,ft)),Mo=1-h(e,c.ceuAbreInicio,c.ceuAbreInicio+.6),yo=l?Math.max(Math.exp(-Math.max(e-c.negativoFim,0)/lt),mt)*(1-.6*h(e,12.5,13.8)):0,Na=a?fe:me,co=[{luz:0,x:da[0][1]},{luz:0,x:da[1][1]}];da.forEach(([Q,Y],No)=>{let go=fo(Na,e-Q-$a);go>co[No%2].luz&&(co[No%2]={luz:go,x:Y})});let mo=kn(e,a);return{fade:Math.max(1-j(h(e,0,c.cortinaFim)),io(h(e,c.somePretoInicio,c.fim))),bola:L,degrau:s,brilho:(1+qn*t)*(1+Jn*r),clarao:l?Hn*yo:ea*(1-.5*S)*(1+Zn*W)*(1-Wn*r)+Yn*u*u,cameraX:ro(Ro,8.3,13.7,1.3,4.1)+ro(Ao,11.3,17.9,.7,2.9)+ro(ho,12.1,18.7,.5,2.2)+0,cameraY:ro(Ro,9.1,14.9,2.6,.4)+ro(Ao,12.7,19.3,3.4,1.1)+ro(ho,13.3,20.9,2.9,.8)+0,nuvens:e,nuvemAcesa:fo(a?Fn:wn,e-c.nuvemAcende),relampago1:fo(M,e-c.raioNaNuvem1),relampago2:Math.max(fo(M,e-c.raioNaNuvem2),Bn*fo(M,e-(c.ramoNaSerra-ke))),relampagoDaSerra:fo(M,e-c.ramoNaSerra),bolsao:$*Mo,raioDoBolsao:We(e),bordaDoBolsao:$*ya*(1-.65*h(e,c.desenhoFim,c.cresceFim))*Mo,veu:1-Po,rasgo:$n+(2*m*Qn/k+.1)*Po+dt*bo,chuva:1-io(h(e,c.ceuAbreInicio,c.chuvaFim)),rajada:W,recuo:r,painel:mo.indice,faseDoPainel:mo.fase,toqueAX:co[0].x,toqueA:co[0].luz,toqueBX:co[1].x,toqueB:co[1].luz,fervura:_?io(h(e,c.rugidoInicio,c.rugidoInicio+qt))+0:0,estica:a||l?0:Vt*Math.pow(u,1.5),riscos:a||l?0:j(h(e,c.mergulhoInicio,c.mergulhoInicio+wt)),mergulho:u,coluna:e<c.mergulhoInicio?0:l?(1-h(e,ko-.15,ko))*(a?1:.82+.18*po(s*4.3+1.1)):h(e,c.mergulhoInicio,c.mergulhoInicio+.08),pontaDaColuna:d,larguraDaColuna:l?Math.max(.04,1-(1-de)*j(h(e,c.impacto,c.negativoFim))-(de-.04)*j(h(e,c.negativoFim,ko))):.1+.9*Math.pow(u,1.5),branco:a?fo(tt,e):Io?1:0,vultoNoBranco:!a&&Io?ct*h(e,c.brancoFim-rt,c.brancoFim):0,faseDoImpacto:vt(e,a),anel:st*j(h(e,c.anelInicio,c.anelInicio+Eo)),forcaDoAnel:e<c.anelInicio-1e-6?0:Math.pow(1-h(e,c.anelInicio+.1,c.anelInicio+Eo),1.5),destrocos:Math.max(0,e-ga),cratera:h(e,c.impacto,c.impacto+ut),brasaDaCratera:yo,fumaca:j(h(e,c.negativoFim,c.negativoFim+1.4)),nuvensNoCeu:1-bo,estrelas:j(h(e,c.estrelasInicio,c.estrelasInicio+pt))}}var _o=-4,Ga=k/2-_o,Ra=[{x:-3.5,y:2.35,raio:2},{x:-3.4,y:2.4,raio:2.5},{x:4.2,y:2.8,raio:2.7},{x:6.3,y:-2.6,raio:2.3}],Bt=.02,Ut=.05,zt=.06,ys=[...ba.map(o=>({inicio:o.quando,fim:o.quando+uo})),{inicio:c.impacto-Bt,fim:c.impacto+Ut},{inicio:c.brancoFim,fim:c.negativoFim+zt}];function V(o,a,e,s,t,n,r){let i=[a,e,s,t],u=n;for(let l=0;l<r;l++){let m=[];for(let f=0;f+3<i.length;f+=2){let A=i[f+2]-i[f],d=i[f+3]-i[f+1],v=.35+o()*.3,g=(o()*2-1)*u;m.push(i[f],i[f+1],i[f]+A*v-d*g,i[f+1]+d*v+A*g)}m.push(i[i.length-2],i[i.length-1]),i=m,u*=.62}return i}var $o=.56,ge=.11,Yo=.22;function Gt(){let o=q(2611),a=[],e=(u,l,m,f,A)=>{let d=u.length/2;for(let v=0;v<m;v++){let g=Math.min(d-2,Math.max(1,Math.floor((v+.2+o()*.6)/m*d))),D=u[2*g],_=u[2*g+1],x=-Math.PI/2+(o()*2-1)*.8,O=f*(.55+o()*.9),b=.08+o()*.1,I=V(o,D,_,D+Math.cos(x)*O,_+Math.sin(x)*O*.75,Yo,3);if(a.push({pontos:I,inicio:l+b,vida:$o-b,cresce:.05,largura:A*.72,semente:o()}),o()<.55){let S=2*(2+Math.floor(o()*4)),F=x+(o()<.5?-1:1)*(.5+o()*.5),B=O*(.35+o()*.3),L=V(o,I[S],I[S+1],I[S]+Math.cos(F)*B,I[S+1]+Math.sin(F)*B*.75,Yo,2);a.push({pontos:L,inicio:l+b+.05,vida:$o-b-.05,cresce:.04,largura:A*.55,semente:o()})}}},s=V(o,-5.7,2.62,-1.25,2.2,ge,5);a.push({pontos:s,inicio:c.raioNaNuvem1,vida:$o,cresce:.08,largura:.085,semente:o()}),e(s,c.raioNaNuvem1,3,1,.085);let t=V(o,1.5,3.1,7,2.5,ge,5);a.push({pontos:t,inicio:c.raioNaNuvem2,vida:$o,cresce:.08,largura:.095,semente:o()}),e(t,c.raioNaNuvem2,4,1.25,.095),a.push({pontos:t,inicio:c.ramoNaSerra-ke,vida:.4,cresce:.03,largura:.08,semente:o()});let n=2*Math.floor(t.length/2*.62),r=Ra[3],i=V(o,t[n],t[n+1],r.x,_o-.5,.13,5);return a.push({pontos:i,inicio:c.ramoNaSerra,vida:$o,cresce:.1,largura:.12,semente:o()}),e(i,c.ramoNaSerra,3,.9,.1),a}var $t=Gt(),Da=[1.35,.9];function Qt(){let o=q(3307),a=[],e=18,s=c.bolsaoInicio-.02;for(;s<c.cresceFim;){let t=o()*2*Math.PI,n=(.3+o()*.7)*(o()<.5?-1:1),r=[];for(let i=0;i<=e;i++){let u=t+n*i/e,l=.98+(o()-.5)*.12;r.push(Math.cos(u)*Da[0]*l,Math.sin(u)*Da[1]*l)}if(o()<.35){let i=r[r.length-2],u=r[r.length-1],l=i<0?-1:1,m=V(o,i,u,i+l*(.3+o()*.6),u+(o()-.5)*.3,Yo,2);r.push(...m.slice(2))}a.push({pontos:r,inicio:s,vida:.12+o()*.14,cresce:.05,largura:.05+o()*.03,semente:o()}),s+=.035+o()*.05+.07*h(s,c.desenhoFim,c.cresceFim)}return a}var Kt=Qt(),_e=.8,xe=.15,kt=.05,Zt=.04,De=5.4,jt=.16;function Xt(){let o=q(5179),a=[],e=[],s=c.desenhoInicio+.01;for(;s<c.cresceFim-.1;){let n=.06+o()*.05,r=Wo(s+n),i=r/oo,u=o()*2*Math.PI,l=Math.cos(u),m=Math.sin(u)*_e,f=Math.max(r*1.4+1,We(s)*k*(.75+o()*.5)),A=r*.7,d=V(o,l*f,m*f,l*A,m*A,.2,4),v=.08+.18*i+o()*.05;if(a.push({pontos:d,inicio:s,vida:n+.08+o()*.1,cresce:n,largura:v,semente:o()}),e.push(s+n),o()<.35){let g=2*(2+Math.floor(o()*4)),D=u+(o()<.5?-1:1)*(.25+o()*.35),_=V(o,d[g],d[g+1],Math.cos(D)*A,Math.sin(D)*A*_e,.24,3),x=g/d.length*n;a.push({pontos:_,inicio:s+x,vida:n+.05,cresce:n*.8,largura:v*.6,semente:o()})}s+=xe+(kt-xe)*Math.sqrt(i)+o()*Zt}let t=(n,r)=>{let i=Wo(n),u=o()*2*Math.PI,l=(o()<.5?-1:1)*(.5+o()*.7),m=i*(.35+o()*.5)*(.6+.4*r)+.4,f=Math.cos(u)*i*.94,A=Math.sin(u)*i*.94,d=f+Math.cos(u+l*.35)*m*.55,v=A+Math.sin(u+l*.35)*m*.55,g=d+Math.cos(u+l)*m*.5,D=v+Math.sin(u+l)*m*.5,_=[...V(o,f,A,d,v,.22,3),...V(o,d,v,g,D,.26,3).slice(2)];a.push({pontos:_,inicio:n,vida:.12+o()*.12,cresce:.05+o()*.03,largura:.12+.18*r,semente:o()})};for(let n=De;n<c.cresceFim;n+=.3-.16*h(n,De,c.cresceFim)+o()*.08)t(n,.45);for(let[n,r]of Xa)for(let i=0;i<r;i++)t(n+o()*.07,r/Ja);for(let n=c.cresceFim;n<c.recuoInicio-.25;n+=jt*(.6+.8*o()))t(n,.35);return{arcos:a,chegadas:e}}var Ye=Xt(),He=Ye.arcos,on=Ye.chegadas;function Jt(){let o=q(7411),a=[],e=9;for(let s=c.rugidoInicio+.02;s<c.recuoInicio-.2;s+=.045+o()*.05){let t=o()*2*Math.PI,n=(.16+o()*.3)*(o()<.5?-1:1),r=[];for(let i=0;i<=e;i++){let u=t+n*i/e,l=oo*(.93+(o()-.5)*.1);r.push(Math.cos(u)*l,Math.sin(u)*l)}if(o()<.33){let i=t+n*1.3,u=V(o,r[r.length-2],r[r.length-1],Math.cos(i)*oo*1.13,Math.sin(i)*oo*1.13,.2,2);r.push(...u.slice(2))}a.push({pontos:r,inicio:s,vida:.07+o()*.09,cresce:.03,largura:.05+o()*.04,semente:o()})}return a}var an=Jt(),da=[[7.04,-5.6],[7.44,5.3],[7.88,-3.8],[8.33,6.5],[8.76,-6.9],[9.14,3.4]],$a=.07,Oe=-4.4,Ce=.34,la=-3.3,ma=1.7;function Wt(){let o=q(8123),a=[],e=[],[s,t]=Jo(Xe);for(let[n,r]of da){let i=r-s,u=Oe-t,l=Math.hypot(i,u),m=V(o,s+i/l*oo*.85,t+u/l*oo*.85,r,Oe,.16,5);a.push({pontos:m,inicio:n,vida:Ce,cresce:$a,largura:.15,semente:o()});for(let f=0;f<2;f++){let A=2*Math.floor(m.length/2*(.45+.25*f+o()*.12)),d=o()<.5?-1:1,v=V(o,m[A],m[A+1],m[A]+d*(.5+o()*.8),m[A+1]-(.4+o()*.7),.24,3),g=A/m.length*$a;e.push({pontos:v,inicio:n+g,vida:Ce-g,cresce:.04,largura:.09,semente:o()})}}return{troncos:a,galhos:e}}var Qa=Wt(),Ns=Qa.troncos;function Yt(){let o=q(6143),a=[],e=(s,t,n)=>{let r=o()<.5?-1:1,[i,u]=Jo(s,r*Wa*(.3+.4*s)*n),l=.5+o()*.9,m=(.9+o()*2.2)*n,f=Do*r*Math.sin(l)+Lo*Math.cos(l),A=Lo*r*Math.sin(l)-Do*Math.cos(l);a.push({pontos:V(o,i,u,i+f*m,u+A*m,Yo,3),inicio:t,vida:.1+o()*.12,cresce:.04,largura:.09+o()*.07,semente:o()})};for(let s=0;s<26;s++){let t=.2+o()*.78,n=At(t);e(t,n+o()*Math.max(.02,c.impacto-n-.1),1)}for(let s=c.negativoFim+.01;s<ko-.1;s+=.03+o()*.05)e(.35+o()*.6,s,.55);return a}var en=Yt();function Ht(){let o=q(7331),a=[],e=P,s=[[c.anelInicio,7,1],[c.anelInicio+.26,4,.7]];for(let[t,n,r]of s)for(let i of[-1,1])for(let u=0;u<n;u++){let l=(3.5+o()*8.5)*r,m=e.y+.25+o()*.3,f=V(o,e.x+i*(.3+o()*.6),m,e.x+i*l,m+.1+(o()-.4)*.9,.07,5),A=t+o()*.16,d=.2+o()*.2,v=(.16+o()*.14)*r;a.push({pontos:f,inicio:A,vida:d,cresce:.1+o()*.08,largura:v,semente:o()});let g=1+Math.floor(o()*2.2);for(let D=0;D<g;D++){let _=2*(3+Math.floor(o()*20)),x=Math.PI/2-i*(.25+o()*.8),O=.5+o()*1.5,b=.02+_/f.length*.1;a.push({pontos:V(o,f[_],f[_+1],f[_]+Math.cos(x)*O,f[_+1]+Math.sin(x)*O,Yo,2),inicio:A+b,vida:Math.max(.08,d-b),cresce:.04,largura:v*.6,semente:o()})}}return a}var or=Ht(),Ka=13.1;function ar(){let o=q(8521),a=[],e=c.anelInicio+.3;for(;e<Ka;){let s=P.x+(o()*2-1)*(je+.1),t=Qo+.1+o()*.5,n=Math.PI/2+(o()*2-1)*1.1,r=.35+o()*.85;a.push({pontos:V(o,s,t,s+Math.cos(n)*r,t+Math.sin(n)*r,.28,3),inicio:e,vida:.08+o()*.1,cresce:.03,largura:.07+o()*.05,semente:o()}),e+=.05+o()*.08+.42*Math.pow(h(e,c.anelInicio,Ka),1.5)}return a}var ae=ar(),er=44,nn=11;function nr(){let o=q(9041),a=[];for(let e=0;e<er;e++){let s=o()<.5?-1:1,t=Math.PI/2*(.1+.78*o()),n=4.5+o()*5,r=.07+.3*Math.pow(o(),2.2),i=[];for(let u=0;u<4;u++){let l=u/4*2*Math.PI+(o()-.5)*.9,m=r*(.55+.75*o());i.push(Math.cos(l)*m,Math.sin(l)*m*(.6+.6*o()))}a.push({x:P.x+(o()-.5)*1.8,y:P.y+.1+o()*.3,vx:s*Math.sin(t)*n,vy:Math.cos(t)*n*(.75+.5*o()),giro:(o()*2-1)*7,atraso:o()*.1,cantos:i})}return a}var tn=nr(),z=o=>[(o>>16&255)/255,(o>>8&255)/255,(o&255)/255],aa=z(16056319),qo=z(7335928),rn=z(3724016),tr=z(462114),Re=z(924218),cn=z(1779248),sn=z(3425102),Zo=z(9430752),rr=z(1186608),Oo=z(3522542),cr=z(66052),sr=z(11060448),ee=z(12580607),ir=3,Ho=Ra.length,R=o=>`vec3(${o.map(a=>a.toFixed(4)).join(", ")})`,C=o=>Number.isInteger(o)?o.toFixed(1):String(o),Co=`
+float acaso(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}`,ne=`
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * ruido(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+float fbmGrave(vec2 p) {
+  return (0.5 * ruido(p) + 0.25 * ruido(p * 2.03 + vec2(1.7, 9.2))) / 0.75 * 0.9375;
+}`,H=`
+varying vec2 vPos;
+void main() {
+  vPos = (modelMatrix * vec4(position, 1.0)).xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,un=5,ln=3,ur=4,lr=(1-.5**un)/(1-.5**ln),mr=.45,Se=4.6,fr=.82,mn=1.7,pr=.75,dr=.4,vr=-.14,Ie=.035,ka=(o,a)=>`
+vec3 ${o}(vec2 p) {
+  float v = 0.0;
+  vec2 d = vec2(0.0);
+  float a = 0.5;
+  float relevo = 1.0;
+  // Cada oitava gira 37 graus e dobra a frequência; a matriz acumulada leva a derivada de volta para p.
+  mat2 m = mat2(1.0, 0.0, 0.0, 1.0);
+  for (int i = 0; i < ${a}; i++) {
+    vec3 n = ruidoD(m * p + float(i) * vec2(17.3, 9.1));
+    v += a * n.x;
+    d += (a * relevo) * (n.yz * m);
+    a *= 0.5;
+    relevo *= ${C(fr)};
+    m = mat2(1.62, 1.22, -1.22, 1.62) * m;
+  }
+  return vec3(v, d);
+}`,fn=`
+uniform vec4 uLuzes[${Ho}];
+uniform float uClarao;
+uniform vec3 uKirin;
+${Co}
+vec3 ruidoD(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  float a = acaso(i);
+  float b = acaso(i + vec2(1.0, 0.0));
+  float c = acaso(i + vec2(0.0, 1.0));
+  float d = acaso(i + vec2(1.0, 1.0));
+  float k1 = b - a;
+  float k2 = c - a;
+  float k4 = a - b - c + d;
+  return vec3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * vec2(k1 + k4 * u.y, k2 + k4 * u.x));
+}
+${ka("fbmNuvem",un)}
+${ka("fbmVeu",ur)}
+float luzNaNuvem(vec2 p, vec3 normal, float fina, vec2 onde, vec2 raio) {
+  vec2 a = (onde - p) / raio;
+  vec3 paraLuz = normalize(vec3(onde - p, 0.8 * raio.y));
+  return exp(-dot(a, a)) * (0.2 + 0.55 * max(dot(normal, paraLuz), 0.0) + 0.6 * fina);
+}
+// Toda a luz num ponto de nuvem: os relâmpagos (ciano claro, deitados como o raio) e o Kirin (ciano fundo, do tamanho dele).
+vec3 luzDasNuvens(vec2 p, vec3 normal, float fina) {
+  vec3 luz = vec3(0.0);
+  for (int i = 0; i < ${Ho}; i++) {
+    if (uLuzes[i].w > 0.0) luz += ${R(Zo)} * (uLuzes[i].w * ${C(pr)} * luzNaNuvem(p, normal, fina, uLuzes[i].xy, uLuzes[i].z * vec2(1.5, 1.0)));
+  }
+  // Menos que o relâmpago: o céu em volta dele tem de ficar escuro para o traço branco se ler.
+  luz += ${R(Oo)} * (uClarao * ${C(dr)} * luzNaNuvem(p, normal, fina, uKirin.xy, uKirin.z * vec2(0.7, 0.5)));
+  return luz;
+}`,Ar=`
+uniform float uTempo;
+uniform vec4 uBolsao;
+uniform float uBordaDoBolsao;
+// Etapa 3b. uAberto: o céu abrindo (xy = centro, z = raio, w = brilho da beira). uBrasa: o clarão da cratera (xy = onde,
+// z = raio, w = força). uEstrelas: estrelas no céu limpo.
+uniform vec4 uAberto;
+uniform vec4 uBrasa;
+uniform float uEstrelas;
+varying vec2 vPos;
+${fn}
+${ka("fbmNuvemLonge",ln)}
+float gDensidade;
+float gFina;
+// forma: x = tamanho de lado, y = tamanho em fundura, z = quão longe do olho fica o teto (mais = menos perspectiva).
+// massa: x = limiar da cobertura, y = quanto fecha para o alto, z = quanto da luz dos relâmpagos recebe.
+vec4 camada(vec2 p, vec3 forma, vec2 vento, vec3 massa, float longe) {
+  float yy = max(p.y - (${C(_o)}), 0.0) + forma.z;
+  float z = (${C(Ga)} + forma.z) / yy;
+  float dz = -z / yy;
+  vec2 q = vec2(p.x * z * forma.x, z * forma.y) + vento;
+  vec3 n;
+  // A camada de trás (longe = 1) usa menos oitavas; o ganho devolve a ela a mesma cobertura.
+  if (longe > 0.9) n = fbmNuvemLonge(q) * ${C(lr)};
+  else n = fbmNuvem(q);
+  vec2 g = vec2(n.y * z * forma.x, n.y * p.x * dz * forma.x + n.z * dz * forma.y);
+  float densidade = n.x + massa.y * (clamp((p.y - (${C(_o)})) / ${C(Ga)}, 0.0, 1.2) - 0.5);
+  float cobre = smoothstep(massa.x, massa.x + 0.06, densidade);
+  float fina = 1.0 - smoothstep(massa.x, massa.x + 0.28, densidade);
+  vec3 normal = normalize(vec3(-g * ${C(mn)}, 1.0));
+  // Sem relâmpago: um resto de luz fria vinda do alto modela os rolos; o miolo grosso e a barriga de cada um ficam na sombra.
+  float claro = clamp(dot(normal, vec3(-0.3, 0.62, 0.72)) * 1.25 - 0.45 + 0.4 * fina, 0.0, 1.0);
+  vec3 cor = mix(${R(cn)} * 0.38, ${R(sn)} * 1.15, claro);
+  cor = mix(cor, ${R(rr)}, longe * 0.6);
+  cor += luzDasNuvens(p, normal, fina) * massa.z;
+  gDensidade = densidade - massa.x;
+  gFina = fina;
+  // O céu abrindo: dentro do anel a camada some. A beira é a própria nuvem rasgada (a parte rala cede primeiro) e acende
+  // de leve enquanto é consumida; a camada de trás abre depois da da frente.
+  float raio = uAberto.z * (1.0 - 0.22 * longe);
+  if (raio > 0.0) {
+    float fora = smoothstep(raio - 1.1, raio + 1.1, length((p - uAberto.xy) * vec2(1.0, 1.2)) - (densidade - massa.x) * 6.0);
+    cor += ${R(Zo)} * (uAberto.w * fora * (1.0 - fora));
+    cobre *= fora;
+  }
+  return vec4(cor * cobre, cobre);
+}
+void main() {
+  vec2 p = vPos;
+  // Abaixo do pé da serra de trás o céu está sempre coberto pelas serras (pretas, opacas): nem faz a conta.
+  if (p.y < ${C(_o-.1)}) {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+  float altura = clamp(p.y / ${C(k)} + 0.5, 0.0, 1.0);
+  vec3 cor = mix(${R(Re)}, ${R(tr)}, smoothstep(0.0, 0.9, altura));
+  // Neblina rente ao horizonte: é contra ela que as serras pretas se recortam; relâmpago e Kirin acendem.
+  float rente = exp(-max(p.y - (${C(_o)}), 0.0) * 0.8);
+  vec3 luzRente = ${R(Oo)} * (uClarao * 0.1);
+  for (int i = 0; i < ${Ho}; i++) {
+    vec2 a = (p - uLuzes[i].xy) / (uLuzes[i].z * 2.2);
+    luzRente += ${R(Zo)} * (uLuzes[i].w * 0.4 * exp(-dot(a, a)));
+  }
+  cor += (${R(Re)} * 0.25 + luzRente) * rente;
+  // A brasa da cratera: um clarão baixo atrás das serras (a crista aberta e a fumaça se recortam contra ele).
+  if (uBrasa.w > 0.0) {
+    vec2 daBrasa = (p - uBrasa.xy) / (uBrasa.z * vec2(1.7, 1.0));
+    cor += ${R(ee)} * (uBrasa.w * exp(-dot(daBrasa, daBrasa)));
+  }
+  // Estrelas no céu limpo: uma por célula, muitas fracas e poucas fortes, piscando de leve. As nuvens passam por cima.
+  if (uEstrelas > 0.0) {
+    vec2 celula = p * ${C(ir)};
+    vec2 c = floor(celula);
+    float sorte = acaso(c + 3.7);
+    float forte = pow(acaso(c + 71.1), 5.0);
+    vec2 onde = c + 0.2 + 0.6 * vec2(acaso(c + 17.3), acaso(c + 41.9));
+    float pisca = 0.82 + 0.18 * sin(uTempo * (1.5 + 4.0 * sorte) + sorte * 40.0);
+    float estrela = (1.0 - smoothstep(0.0, 0.045 + 0.085 * forte, length(celula - onde))) * (0.2 + 0.8 * forte) * pisca * step(0.3, sorte);
+    cor += vec3(0.82, 0.9, 1.0) * (estrela * uEstrelas * (1.0 - 0.8 * rente));
+  }
+  // A camada da frente (grande, rápida, escura e rasgada) é calculada primeiro: a beira do bolsão segue o relevo dela
+  // (rasgada, não oval), e bem dentro do bolsão as duas de trás nem entram na conta (é metade da tela no fim da saída).
+  vec4 frente = camada(p, vec3(0.13, 5.0, 6.5), vec2(uTempo * 0.045 + 5.1, uTempo * 0.05 + 13.3), vec3(0.5, 0.3, 0.55), 0.0);
+  float fina = gFina;
+  vec2 b = (p - uBolsao.xy) / (uBolsao.z * vec2(${C(Da[0])}, ${C(Da[1])}));
+  float lb = length(b);
+  float rb = 9.0;
+  float rasgada = 1.0;
+  if (uBolsao.w > 0.0 && lb < 3.2) {
+    // A beira é rasgada, não oval (conserto da etapa 2): a nuvem cede mais de um lado que do outro (lobos largos, que
+    // mudam devagar) e solta fiapos puxados para fora (garras estreitas). O ruído é lido num círculo: só depende do ângulo.
+    vec2 dir = b / max(lb, 1e-4);
+    float lobo = ruidoD(dir * 1.3 + vec2(31.7 + uTempo * 0.03, 5.2)).x - 0.5;
+    float garra = max(ruidoD(dir * 5.3 + vec2(3.3, 47.1 - uTempo * 0.04)).x - 0.6, 0.0) * 2.5;
+    rb = lb * (1.0 - 0.55 * lobo) - 0.5 * garra * garra - gDensidade * 2.4;
+    rasgada = 0.3 + 1.6 * max(lobo + 0.25, 0.0) + 2.0 * garra;
+  }
+  float dentro = (1.0 - smoothstep(0.78, 1.0, rb)) * uBolsao.w;
+  // A beira é uma faixa estreita e só acende onde a nuvem é fina e rasgada: fiapos acesos em volta do buraco, não um anel.
+  float beira = smoothstep(0.8, 1.0, rb) * (1.0 - smoothstep(1.0, 1.28, rb)) * uBolsao.w * rasgada;
+  if (dentro < 0.995 && frente.a < 0.995) {
+    // As duas de trás só entram na conta onde a da frente deixa ver (tapadas, não mudam o pixel); a de trás, só onde a do meio deixa.
+    vec4 meio = camada(p, vec3(0.21, 7.6, 5.0), vec2(uTempo * 0.04 + 11.3, uTempo * 0.04 + 1.9), vec3(0.47, 0.22, 1.0), 0.45);
+    if (meio.a < 0.995) {
+      // A de trás é miúda, lenta e quase fechada.
+      vec4 c = camada(p, vec3(0.34, 11.5, 3.5), vec2(uTempo * 0.035 + 3.1, uTempo * 0.03 + 7.7), vec3(0.4, 0.26, 0.6), 1.0);
+      cor = cor * (1.0 - c.a) + c.rgb;
+    }
+    cor = cor * (1.0 - meio.a) + meio.rgb;
+  }
+  cor = cor * (1.0 - frente.a) + frente.rgb;
+  cor = mix(cor, cor * 0.08 + ${R(cr)}, dentro);
+  cor += (${R(Zo)} * (uBordaDoBolsao * 0.3) + ${R(Oo)} * (uClarao * 0.4)) * (beira * (0.05 + 0.95 * fina));
+  // Um grão mínimo: sem ele o degradê escuro faz faixas.
+  cor += (acaso(floor(p * 70.0)) - 0.5) * 0.006;
+  gl_FragColor = vec4(cor, 1.0);
+}`,hr=`
+uniform float uTempo;
+uniform vec4 uBolsao;
+uniform vec4 uRasgo;
+varying vec2 vPos;
+${fn}
+void main() {
+  vec2 p = vPos;
+  vec2 doRasgo = p - uRasgo.xy;
+  float noBolsao = exp(-dot(doRasgo, doRasgo) / (uBolsao.z * uBolsao.z * 3.0 + 0.5)) * uBolsao.w;
+  // Enquanto o rasgo abre, o desenho dos fiapos perto dele estica para fora: eles são empurrados, não apagados.
+  // Bem dentro do rasgo não há fiapo nenhum: nem faz a conta do ruído (no fim da saída é um terço da tela).
+  float doOlho = length(doRasgo * vec2(0.85, 1.2));
+  if (doOlho < uRasgo.z * 0.45) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  vec2 q = p - doRasgo * (0.38 * (1.0 - uRasgo.w) * noBolsao);
+  float yy = max(q.y - (${C(_o)}), 0.0) + 8.0;
+  float z = (${C(Ga)} + 8.0) / yy;
+  float dz = -z / yy;
+  vec3 n = fbmVeu(vec2(q.x * z * 0.1, z * 5.4) + vec2(uTempo * 0.05 + 23.0, uTempo * 0.06 + 4.4));
+  vec2 g = vec2(n.y * z * 0.1, n.y * q.x * dz * 0.1 + n.z * dz * 5.4);
+  float limiar = mix(0.57, 0.46, noBolsao * uRasgo.w);
+  float cobre = smoothstep(limiar, limiar + 0.12, n.x);
+  float fina = 1.0 - smoothstep(limiar, limiar + 0.3, n.x);
+  float r = doOlho + (n.x - 0.5) * uRasgo.z * 0.7;
+  float fora = smoothstep(uRasgo.z * 0.8, uRasgo.z * 1.3 + 0.05, r);
+  // Fiapo nunca tapa tudo: o que está atrás (raio na nuvem, Kirin) aparece através dele.
+  float alfa = cobre * fora * (0.72 - 0.3 * fina);
+  vec3 normal = normalize(vec3(-g * ${C(mn)}, 1.0));
+  vec3 cor = mix(${R(cn)} * 0.45, ${R(sn)} * 0.8, clamp(0.25 + 0.5 * normal.y + 0.35 * fina, 0.0, 1.0));
+  cor += luzDasNuvens(p, normal, fina) * 0.8;
+  // Contraluz do Kirin: a beira fina do fiapo deixa a luz dele passar.
+  vec2 k = (uKirin.xy - p) / (uKirin.z * vec2(0.8, 0.6));
+  cor += ${R(Oo)} * (uClarao * 0.6 * fina * exp(-dot(k, k)));
+  gl_FragColor = vec4(cor * alfa, alfa);
+}`,Me=`
+uniform vec4 uLuzes[${Ho}];
+uniform float uClarao;
+uniform vec3 uKirin;
+// Etapa A2: os dois focos onde os arcos que descem da bola tocam a crista (x, y, alcance, força).
+uniform vec4 uToque[2];
+varying vec2 vPos;
+${Co}
+// Perfil de serra: linha reta entre um sorteio e o outro (crista em ângulo, não morro redondo), 4 oitavas.
+float perfil(float x, float s) {
+  float h = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    float c = floor(x);
+    h += a * mix(acaso(vec2(c, s)), acaso(vec2(c + 1.0, s)), x - c);
+    x = x * 2.17 + 7.3;
+    a *= 0.5;
+  }
+  return h;
+}
+vec3 luzNaBorda(vec2 p, vec2 normal) {
+  vec3 luz = vec3(0.0);
+  for (int i = 0; i < ${Ho}; i++) {
+    vec2 a = uLuzes[i].xy - p;
+    float r = uLuzes[i].z * 2.4;
+    luz += ${R(Zo)} * (uLuzes[i].w * 1.6 * exp(-dot(a, a) / (r * r)) * (0.25 + 0.75 * max(dot(normal, normalize(a)), 0.0)));
+  }
+  vec2 k = uKirin.xy - p;
+  float rk = uKirin.z * 0.9 + 1.5;
+  luz += ${R(Oo)} * (uClarao * 1.5 * exp(-dot(k, k) / (rk * rk)) * (0.3 + 0.7 * max(dot(normal, normalize(k)), 0.0)));
+  for (int i = 0; i < 2; i++) {
+    vec2 a = uToque[i].xy - p;
+    float r = uToque[i].z;
+    luz += ${R(qo)} * (uToque[i].w * 2.2 * exp(-dot(a, a) / (r * r)) * (0.35 + 0.65 * max(dot(normal, normalize(a)), 0.0)));
+  }
+  return luz;
+}
+// forma: x = base, y = altura, z = frequência, w = semente. acende: quanto a borda desta crista acende (a do horizonte, inteira).
+// Etapa 3b. uCratera: x = centro, y = meia largura, z = piso (mundo), w = quanto abriu (0 a 1). uTinta: 0 = serra viva,
+// 1 = chapada em preto (impact frame sobre branco), 2 = preta com o contorno branco (negativo). uAlfa: o vulto no branco.
+uniform vec4 uCratera;
+uniform float uTinta;
+uniform float uAlfa;
+// A altura da crista em x (mundo). A cratera é um talho na crista de trás (a do horizonte: acende inteira), de piso
+// quebrado e beiras levantadas; as cristas da frente só saem da frente dele.
+float alturaDaSerra(float xm, vec4 forma, float acende) {
+  float h = forma.x + forma.y * perfil(xm * forma.z + forma.w * 37.0, forma.w);
+  float u = abs(xm - uCratera.x) / uCratera.y;
+  if (uCratera.w > 0.0 && u < 1.7) {
+    float bacia = (1.0 - smoothstep(0.45, 1.0, u)) * uCratera.w;
+    if (acende > 0.9) {
+      float piso = uCratera.z + 0.16 * (perfil(xm * 2.7 + 3.1, 9.0) - 0.5) + 0.12 * u * u;
+      float aba = 0.22 * uCratera.w * exp(-(u - 1.08) * (u - 1.08) / 0.03) * (0.5 + perfil(xm * 3.9, 5.0));
+      h = mix(h, piso, bacia) + aba;
+    } else {
+      h = mix(h, min(h, uCratera.z - 0.14), bacia);
+    }
+  }
+  return h;
+}
+vec4 serra(vec4 atras, vec2 p, vec4 forma, float acende) {
+  float h = alturaDaSerra(p.x, forma, acende);
+  float inclinacao = (alturaDaSerra(p.x + 0.02, forma, acende) - h) / 0.02;
+  float d = h - p.y;
+  float pixel = fwidth(p.y);
+  float dentro = smoothstep(-pixel, pixel, d);
+  // A borda mede a distância à crista de frente (não na vertical): na encosta íngreme ela não engrossa.
+  // Um fio vivo colado na crista e uma luz rasante que morre logo abaixo: lê como aresta acesa, não como linha solta.
+  float fundo = max(d, 0.0) / sqrt(1.0 + inclinacao * inclinacao);
+  float borda = 0.7 * exp(-fundo / ${C(Ie)}) + 0.3 * exp(-fundo / ${C(Ie*4)});
+  vec3 luz = luzNaBorda(vec2(p.x, h), normalize(vec2(-inclinacao, 1.0))) * (borda * acende);
+  // Impact frame: preto chapado; no negativo, um fio branco na crista (silhueta preta por dentro, sempre).
+  if (uTinta > 0.5) luz = ${R(aa)} * (step(1.5, uTinta) * (1.0 - smoothstep(0.03, 0.045, fundo)));
+  return mix(atras, vec4(luz, 1.0), dentro);
+}
+void main() {
+  // De trás para a frente: a crista da frente cobre a de trás. A do horizonte acende inteira; as da frente, menos
+  // (senão viram curvas de nível acesas no meio do preto).
+  vec4 cor = vec4(0.0);
+  cor = serra(cor, vPos, vec4(-4.1, 1.3, 0.5, 1.0), 1.0);
+  cor = serra(cor, vPos, vec4(-4.55, 1.15, 0.36, 2.0), 0.5);
+  cor = serra(cor, vPos, vec4(-5.15, 1.05, 0.22, 3.0), 0.35);
+  gl_FragColor = cor * uAlfa;
+}`,br=`
+uniform float uTempo;
+uniform float uForca;
+uniform float uLuz;
+varying vec2 vPos;
+${Co}
+// forma: x = colunas por unidade de mundo, y = comprimento da gota, z = velocidade (mundo por segundo).
+uniform vec4 uSopro;
+float fios(vec2 p, vec3 forma, float s) {
+  // O rugido sopra a chuva para fora: os fios abrem em leque a partir da cabeça (uSopro: xy = cabeça, z = força, w = raio da bolha seca).
+  float leque = uSopro.z * ${C(mr)} * clamp((p.x - uSopro.x) / 7.0, -1.0, 1.0);
+  float x = (p.x + p.y * ${C(vr)} + (p.y - uSopro.y) * leque) * forma.x;
+  float coluna = floor(x);
+  float sorte = acaso(vec2(coluna, s));
+  float y = (p.y + uTempo * forma.z * (0.85 + 0.3 * sorte)) / forma.y + sorte * 61.0;
+  float gota = floor(y);
+  float f = y - gota;
+  float existe = step(0.62, acaso(vec2(coluna + s * 31.0, gota)));
+  float centro = 0.2 + 0.6 * acaso(vec2(gota, coluna + s * 17.0));
+  // Chuva fina: o fio tem a largura de um pixel (nunca menos, senão pisca).
+  float fio = 1.0 - smoothstep(0.0, max(0.025, fwidth(x) * 0.9), abs(x - coluna - centro));
+  return fio * existe * smoothstep(0.0, 0.05, f) * pow(1.0 - f, 1.5);
+}
+void main() {
+  float c = 0.5 * fios(vPos, vec3(7.0, 0.55, 9.0), 1.0) + 0.75 * fios(vPos, vec3(4.2, 0.9, 14.0), 2.0) + fios(vPos, vec3(2.4, 1.4, 21.0), 3.0);
+  // Em volta da cabeça que ruge a chuva não chega: é empurrada para fora da bolha.
+  float seca = mix(1.0, smoothstep(uSopro.w * 0.5, uSopro.w * 1.25, length(vPos - uSopro.xy)), uSopro.z);
+  gl_FragColor = vec4(${R(sr)} * (c * seca * uForca * (0.11 + 0.18 * uLuz)), 0.0);
+}`,gr=.034,_r=`
+attribute vec3 aNormal;
+attribute vec4 aRaio;
+attribute vec3 aSemente;
+uniform float uTempo;
+uniform float uForca;
+uniform float uEscala;
+uniform float uTremula;
+varying float vAtraves;
+varying float vForca;
+${Co}
+void main() {
+  float idade = uTempo - aRaio.x;
+  float estalo = floor(idade / ${C(gr)});
+  float vivo = step(0.0, idade) * step(idade, aRaio.y) * step(aRaio.z, idade);
+  float falha = mix(1.0, 0.4 + 0.6 * acaso(vec2(aSemente.x * 4096.0, estalo)), uTremula);
+  float apaga = 1.0 - smoothstep(0.5, 1.0, idade / aRaio.y);
+  vec2 desvio = (vec2(acaso(vec2(aSemente.y * 4096.0, estalo)), acaso(vec2(aSemente.y * 4096.0 + 7.0, estalo + 3.0))) - 0.5) * (aRaio.w * 0.9 * uTremula);
+  vec2 p = position.xy + (desvio + aNormal.xy * (aNormal.z * aRaio.w * aSemente.z)) / uEscala;
+  vAtraves = aNormal.z;
+  vForca = vivo * falha * apaga * uForca;
+  // Raio morto: a tira inteira vai para um ponto só (não desenha nada).
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vForca > 0.0 ? p : position.xy, 0.0, 1.0);
+}`,xr=2.6,Dr=.47,Or=.04,Cr=.06,Rr=.85,Sr=2.8,Ir=.45,Mr=`
+uniform vec2 uCentro;
+uniform float uRaio;
+uniform float uCarga;
+uniform float uPulso;
+uniform float uFaisca;
+uniform float uBrilho;
+uniform float uTempo;
+uniform vec2 uSalto;
+uniform float uAlcance;
+uniform float uFervura;
+uniform vec3 uEstica;
+varying vec2 vPos;
+${ne}
+float filete(vec2 p) {
+  return 1.0 - smoothstep(0.0, ${C(Or)}, abs(fbm(p) - ${C(Dr)}));
+}
+void main() {
+  // Na queda a bola estica pelo eixo (uEstica.xy, unitário) e vira uma gota de luz; parada, q é só a distância ao centro.
+  vec2 q0 = vPos - uCentro;
+  vec2 q = q0 + uEstica.xy * (dot(q0, uEstica.xy) * (1.0 / (1.0 + uEstica.z) - 1.0));
+  float existe = step(1e-3, uRaio);
+  float r = max(uRaio, 1e-3);
+  float distancia = length(q);
+  float d = distancia / r;
+  float aa = max(fwidth(d), 1e-4);
+  float dentro = (1.0 - smoothstep(1.0 - aa, 1.0, d)) * existe;
+  float carga = 0.45 + 0.55 * uCarga;
+  float acende = uBrilho * (1.0 + ${C(Ir)} * uPulso);
+  float dd = min(d, 1.0);
+  float z = sqrt(max(1.0 - dd * dd, 0.0));
+  float lado = 1.0 - z;
+  float borda = pow(lado, 2.2) * ${C(Sr)};
+  vec2 s = q / r / (1.0 + z) * ${C(xr)} + uSalto;
+  float rede = max(filete(s + vec2(uTempo * 0.31, -uTempo * 0.17)), 0.7 * filete(s * 1.45 + vec2(5.3 - uTempo * 0.23, 1.9 + uTempo * 0.29)));
+  // Carregada, a beira ferve: uma terceira rede, mais fina e mais rápida, e os filetes mais fortes, só perto da borda.
+  float beiraViva = uFervura * smoothstep(0.6, 0.93, dd);
+  if (beiraViva > 0.0) rede = max(rede, beiraViva * 0.9 * filete(s * 2.3 + vec2(-uTempo * 0.83, 3.7 + uTempo * 0.61)));
+  float pesoDaRede = mix(${C(Cr)}, ${C(Rr)}, smoothstep(0.35, 0.95, dd)) * (1.0 + 0.8 * beiraViva);
+  vec3 cor = (${R(qo)} * (borda + rede * pesoDaRede) * carga + ${R(aa)} * pow(lado, 12.0)) * acende;
+  // Fora (só soma luz): o halo curto e forte e o brilho largo; apagam antes da beira do quadro (sem quina).
+  float fora = max(distancia - r, 0.0);
+  vec2 a = abs(q);
+  float beira = 1.0 - smoothstep(0.7, 1.0, max(a.x, a.y) / (r + uAlcance));
+  float halo = (0.75 * exp(-fora / (0.06 + 0.06 * uCarga)) + 0.3 * exp(-fora / (0.45 + 0.9 * uCarga))) * existe * carga * acende * (1.0 - dentro);
+  float faisca = uFaisca * (2.0 * exp(-distancia / 0.035) + exp(-a.y / 0.012) * exp(-a.x / 0.55) + 0.8 * exp(-a.x / 0.012) * exp(-a.y / 0.4) + 0.35 * exp(-distancia / 0.25));
+  vec3 luz = (${R(rn)} * halo + mix(${R(qo)}, vec3(1.0), 0.6) * faisca) * beira;
+  gl_FragColor = vec4(cor * dentro + luz, dentro);
+}`,Oa=z(16186367),va=z(197899),jo=.07,pn=`
+uniform vec4 uQuadro;
+uniform vec2 uMeioQuadro;
+float foraDoQuadro(vec2 p) {
+  vec2 q = p - uQuadro.xy;
+  vec2 d = abs(vec2(q.x * uQuadro.z + q.y * uQuadro.w, q.y * uQuadro.z - q.x * uQuadro.w)) - uMeioQuadro;
+  return max(d.x, d.y);
+}`,yr=`
+uniform float uFase;
+uniform float uSemente;
+uniform float uMeiaAltura;
+varying vec2 vPos;
+${Co}
+${pn}
+float agulhas(vec2 d) {
+  float r = length(d);
+  float x = (atan(d.y, d.x) / 6.2831853 + 0.5) * 110.0;
+  float i = floor(x);
+  float h1 = acaso(vec2(i, uSemente));
+  float h2 = acaso(vec2(i + 17.0, uSemente));
+  float h3 = acaso(vec2(i + 41.0, uSemente));
+  float h4 = acaso(vec2(i + 73.0, uSemente));
+  float dist = abs(x - (i + 0.3 + 0.4 * h1)) * (6.2831853 / 110.0) * r;
+  float inicio = 0.5 * uMeiaAltura * (0.8 + 0.9 * h2);
+  float meia = r * (0.0025 + 0.0075 * h3) * smoothstep(inicio, inicio + 0.14 * uMeiaAltura, r);
+  float aa = max(fwidth(dist), 1e-5);
+  return (1.0 - smoothstep(meia - aa, meia + aa, dist)) * step(0.4, h4) * step(inicio, r);
+}
+void main() {
+  float fora = foraDoQuadro(vPos);
+  float aa = max(fwidth(fora), 1e-5);
+  float negativo = step(1.5, uFase);
+  vec3 papel = mix(${R(Oa)}, ${R(va)}, negativo);
+  vec3 tinta = mix(${R(va)}, ${R(Oa)}, negativo);
+  vec3 cor = mix(papel, tinta, agulhas(vPos - uQuadro.xy));
+  cor = mix(cor, tinta, 1.0 - smoothstep(${C(jo)} - aa, ${C(jo)} + aa, abs(fora + ${C(jo)})));
+  cor = mix(cor, ${R(va)}, smoothstep(-aa, aa, fora));
+  gl_FragColor = vec4(cor, 1.0);
+}`,Nr=z(4252415),Tr=1.3,Er=.86,Lr=`
+uniform float uFase;
+uniform float uQual;
+uniform float uMeiaAltura;
+varying vec2 vPos;
+${Co}
+${pn}
+float tri(float x) {
+  return abs(fract(x) - 0.5) * 2.0;
+}
+// Rachaduras: a distância entre as duas sementes mais perto (Voronoi), perto de 0 na fronteira entre duas células.
+float rachas(vec2 x) {
+  vec2 i = floor(x);
+  vec2 f = fract(x);
+  float d1 = 8.0;
+  float d2 = 8.0;
+  for (int a = -1; a <= 1; a++) {
+    for (int b = -1; b <= 1; b++) {
+      vec2 g = vec2(float(a), float(b));
+      vec2 o = vec2(acaso(i + g), acaso(i + g + 31.7));
+      float d = length(g + o - f);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  return d2 - d1;
+}
+// 1 onde d < meia, com a beira antisserrilhada.
+float linha(float d, float meia) {
+  float aa = max(fwidth(d), 1e-5);
+  return 1.0 - smoothstep(meia - aa, meia + aa, d);
+}
+// A crista chapada: reta entre sorteios, duas oitavas (como as serras da cena).
+float crista(float x, float s) {
+  float c = floor(x * 1.7);
+  float c2 = floor(x * 4.3);
+  float h = mix(acaso(vec2(c, s)), acaso(vec2(c + 1.0, s)), x * 1.7 - c);
+  return 0.65 * h + 0.35 * mix(acaso(vec2(c2, s + 5.0)), acaso(vec2(c2 + 1.0, s + 5.0)), x * 4.3 - c2);
+}
+void main() {
+  vec2 q = vPos - uQuadro.xy;
+  vec2 p = vec2(q.x * uQuadro.z + q.y * uQuadro.w, q.y * uQuadro.z - q.x * uQuadro.w) / uMeiaAltura;
+  float negativo = step(1.5, uFase);
+  vec3 tinta = ${R(va)};
+  vec3 claro = ${R(Oa)};
+  vec3 ciano = ${R(Nr)};
+  vec3 contorno = mix(tinta, claro, negativo);
+  vec3 cor = vec3(0.0);
+  float alfa = 0.0;
+  if (uQual < 0.5) {
+    // O núcleo: um disco preto maior que o quadro, a beira ciano e as rachaduras saindo de um foco quente.
+    vec2 c0 = vec2(0.42, -0.2);
+    float r0 = 1.3;
+    float d = length(p - c0) / r0;
+    float dentro = linha(d, 1.0);
+    cor = mix(cor, tinta, dentro);
+    alfa = mix(alfa, 1.0, dentro);
+    vec2 foco = c0 + vec2(-0.5, 0.3);
+    float perto = 1.0 - smoothstep(0.1, 1.1, length(p - foco));
+    float r = rachas((p - c0) * 3.4);
+    float zona = smoothstep(0.03, 0.3, perto) * dentro;
+    cor = mix(cor, ciano * 0.45, linha(r, 0.12 + 0.1 * perto) * zona * 0.7);
+    cor = mix(cor, mix(ciano, claro, 0.25 + 0.35 * negativo), linha(r, 0.03 + 0.06 * perto) * zona);
+    cor = mix(cor, ciano, smoothstep(0.84, 0.99, d) * dentro * (0.8 + 0.2 * negativo));
+    float fio = linha(abs(d - 1.0) * r0, 0.012);
+    cor = mix(cor, contorno, fio);
+    alfa = mix(alfa, 1.0, fio);
+    cor = mix(cor, claro, exp(-dot(p - foco, p - foco) / 0.006) * dentro);
+  } else if (uQual < 1.5) {
+    // A serra: a rocha preta, um pico onde o raio cai, a rocha rachando em volta dele e o clarão do golpe.
+    vec2 alvo = vec2(0.18, 0.28);
+    float h = max(-0.35 + 0.55 * crista(p.x + 3.0, 4.0), alvo.y - 1.15 * abs(p.x - alvo.x));
+    float rocha = linha(p.y - h, 0.0);
+    cor = mix(cor, tinta, rocha);
+    alfa = mix(alfa, 1.0, rocha);
+    float fioDaCrista = linha(abs(p.y - h), 0.012) * negativo;
+    cor = mix(cor, claro, fioDaCrista);
+    alfa = mix(alfa, 1.0, fioDaCrista);
+    vec2 v = p - alvo;
+    float perto = 1.0 - smoothstep(0.0, 0.9, length(v * vec2(0.75, 1.0)));
+    float r = rachas(v * 4.2 + 7.0);
+    float zona = smoothstep(0.02, 0.3, perto) * rocha;
+    cor = mix(cor, ciano * 0.45, linha(r, 0.12 + 0.1 * perto) * zona * 0.7);
+    cor = mix(cor, mix(ciano, claro, 0.3), linha(r, 0.03 + 0.07 * perto) * zona);
+    // O raio: um zigue-zague grosso do alto até o pico (o zigue-zague morre perto da ponta: ele acerta o pico).
+    float acima = smoothstep(alvo.y - 0.01, alvo.y + 0.03, p.y);
+    float xb = alvo.x + (0.17 * (tri(p.y * 1.9 + 0.3) - 0.5) + 0.07 * (tri(p.y * 5.3 + 0.7) - 0.5)) * smoothstep(alvo.y, alvo.y + 0.3, p.y);
+    float larg = 0.03 + 0.035 * smoothstep(alvo.y, 0.9, p.y);
+    float db = abs(p.x - xb);
+    float borda = linha(db, larg + 0.024) * acima;
+    cor = mix(cor, mix(tinta, ciano, negativo), borda);
+    alfa = mix(alfa, 1.0, borda);
+    cor = mix(cor, mix(ciano, claro, negativo), linha(db, larg) * acima);
+    float estrela = exp(-length(v) / 0.05) + pow(abs(cos(atan(v.y, v.x) * 4.0)), 24.0) * exp(-length(v) / 0.2);
+    float clarao = clamp(estrela, 0.0, 1.0);
+    cor = mix(cor, claro, clarao);
+    alfa = mix(alfa, 1.0, clarao);
+  } else {
+    // A bola vista de baixo: o disco toma o alto do quadro, os chicotes descem da beira e dois picos sobem no primeiro plano.
+    vec2 c2 = vec2(-0.1, 2.05);
+    float r2 = 2.25;
+    vec2 v = p - c2;
+    float rr = length(v);
+    float d = rr / r2;
+    float ang = atan(v.y, v.x);
+    float n = 26.0;
+    float k = floor((ang + 3.14159265) / 6.2831853 * n);
+    float h1 = acaso(vec2(k, 2.0));
+    float h2 = acaso(vec2(k, 5.0));
+    float h3 = acaso(vec2(k, 9.0));
+    float aK = (k + 0.25 + 0.5 * h1) / n * 6.2831853 - 3.14159265;
+    float comprimento = r2 * (0.18 + 0.35 * h2);
+    float ao = rr - r2;
+    float lateral = (ang - aK) * rr + 0.05 * (tri(ao * 5.0 + h3 * 3.0) - 0.5) * smoothstep(0.0, 0.1, ao);
+    float vivo = step(0.4, h3) * step(-2.95, ang) * step(ang, -0.2);
+    float meia = 0.022 * (1.0 - 0.7 * clamp(ao / comprimento, 0.0, 1.0));
+    float chicote = linha(abs(lateral), meia) * step(0.0, ao) * (1.0 - smoothstep(0.85 * comprimento, comprimento, ao)) * vivo;
+    cor = mix(cor, mix(tinta, claro, negativo), chicote);
+    alfa = mix(alfa, 1.0, chicote);
+    float halo = exp(-max(ao, 0.0) / 0.06) * step(0.0, ao) * 0.8;
+    cor = mix(cor, ciano, halo);
+    alfa = mix(alfa, 1.0, halo);
+    float dentro = linha(d, 1.0);
+    cor = mix(cor, tinta, dentro);
+    alfa = mix(alfa, 1.0, dentro);
+    cor = mix(cor, ciano, smoothstep(0.9, 0.995, d) * dentro);
+    float fio = linha(abs(ao), 0.014);
+    cor = mix(cor, contorno, fio);
+    alfa = mix(alfa, 1.0, fio);
+    float hPico = -0.86 + max(0.0, 0.42 - 1.6 * abs(p.x + 1.15)) + max(0.0, 0.3 - 1.9 * abs(p.x - 1.35)) + 0.06 * crista(p.x + 9.0, 7.0);
+    float pico = linha(p.y - hPico, 0.0);
+    cor = mix(cor, tinta, pico);
+    alfa = mix(alfa, 1.0, pico);
+    float fioDoPico = linha(abs(p.y - hPico), 0.01) * negativo;
+    cor = mix(cor, claro, fioDoPico);
+    alfa = mix(alfa, 1.0, fioDoPico);
+  }
+  // Recorte por dentro do fio da moldura (o papel desenha o fio; o close não o cobre).
+  float fora = foraDoQuadro(vPos);
+  float aa = max(fwidth(fora), 1e-5);
+  float recorte = 1.0 - smoothstep(${C(-2*jo)} - aa, ${C(-2*jo)} + aa, fora);
+  gl_FragColor = vec4(cor * recorte, alfa * recorte);
+}`,wa=.13,ye=9,qr=`
+uniform float uRiscos;
+uniform vec2 uCentro;
+uniform float uRaio;
+uniform float uEstica;
+uniform vec2 uEixo;
+uniform float uTempo;
+varying vec2 vPos;
+${Co}
+void main() {
+  vec2 q = vPos - uCentro;
+  // atras: ao longo do eixo, para o alto (de onde a bola vem); lado: de lado (mundo).
+  float atras = dot(q, uEixo);
+  float lado = dot(q, vec2(-uEixo.y, uEixo.x));
+  float faixa = floor(lado / ${C(wa)});
+  float h1 = acaso(vec2(faixa, 3.1));
+  float h2 = acaso(vec2(faixa, 7.7));
+  float h3 = acaso(vec2(faixa, 11.3));
+  float comprimento = 1.2 + 2.6 * h3;
+  float m = mod(atras - uTempo * (34.0 + 22.0 * h2) + h1 * ${C(ye)}, ${C(ye)});
+  float risco = step(m, comprimento) * m / comprimento;
+  float meio = abs(fract(lado / ${C(wa)}) - 0.5) * ${C(wa)};
+  float meia = 0.006 + 0.012 * h3;
+  float aa = max(fwidth(lado), 1e-5);
+  float fio = 1.0 - smoothstep(meia - aa, meia + aa, meio);
+  float largura = uRaio * 1.1 + 3.5;
+  float perto = (1.0 - smoothstep(largura * 0.6, largura, abs(lado))) * smoothstep(-uRaio * 0.3, uRaio * 0.4, atras);
+  float foraDaBola = smoothstep(1.02, 1.2, length(vec2(lado, atras / (1.0 + uEstica))) / uRaio);
+  float luz = risco * fio * perto * foraDaBola * step(0.45, h2) * uRiscos;
+  gl_FragColor = vec4(mix(${R(qo)}, ${R(aa)}, 0.5) * (luz * 0.7), 0.0);
+}`,Pr=`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,Vr=`
+varying float vAtraves;
+varying float vForca;
+void main() {
+  float a = vAtraves;
+  float nucleo = exp(-a * a / 0.03);
+  float halo = exp(-a * a / 0.32) * (1.0 - smoothstep(0.6, 1.0, abs(a)));
+  gl_FragColor = vec4((${R(aa)} * nucleo * 1.1 + ${R(qo)} * halo * 0.55) * vForca, 0.0);
+}`,Aa=Wa*1.9,ha=vo+.9,wr=`
+uniform float uPonta;
+uniform float uLargura;
+uniform float uForca;
+uniform float uDegrau;
+uniform float uTempo;
+varying vec2 vUv;
+${ne}
+void main() {
+  // ao = distância do alto do eixo; lado = distância do eixo (mundo).
+  float ao = (1.0 - vUv.y) * ${C(ha)};
+  float lado = (vUv.x - 0.5) * ${C(2*Aa)};
+  float falta = uPonta - ao;
+  if (uForca <= 0.0 || falta < -0.1) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  float perfil = mix(0.42, 1.0, smoothstep(0.0, ${C(vo)}, ao));
+  float lanca = smoothstep(0.0, 1.8, falta);
+  float s = lado > 0.0 ? 17.0 : 0.0;
+  float treme = 0.7 + 0.42 * ruido(vec2(ao * 0.8 + uDegrau * 7.3, s + uDegrau * 1.7)) + 0.4 * (ruido(vec2(ao * 4.3 - uDegrau * 3.1, s + 5.0)) - 0.5);
+  float meia = max(uLargura * perfil * (0.12 + 0.88 * lanca) * treme, 1e-3);
+  float x = abs(lado) / meia;
+  float miolo = 1.0 - smoothstep(0.4, 0.62, x);
+  float borda = 1.0 - smoothstep(0.7, 1.0, x);
+  float halo = exp(-max(x - 0.9, 0.0) * 2.4) * (1.0 - smoothstep(${C(Aa*.7)}, ${C(Aa)}, abs(lado)));
+  float fios = ruido(vec2(lado * 7.0, ao * 0.3 - uTempo * 14.0 + s));
+  float cabeca = exp(-falta * falta / 1.4);
+  float visivel = smoothstep(-0.1, 0.1, falta);
+  vec3 cor = ${R(aa)} * max(miolo, cabeca * borda) + ${R(qo)} * (borda * (1.0 - miolo) * (0.55 + 0.7 * fios)) + ${R(rn)} * (halo * (1.0 - borda) * 0.4);
+  float alfa = max(miolo, borda * 0.55);
+  gl_FragColor = vec4(cor * (uForca * visivel), alfa * min(uForca, 1.0) * visivel);
+}`,Fr=.6,Br=`
+uniform vec2 uCentro;
+uniform float uRaio;
+uniform float uForca;
+varying vec2 vPos;
+void main() {
+  float r = length((vPos - uCentro) * vec2(1.0, ${C(1/Fr)}));
+  float a = (r - uRaio) / (0.1 + 0.045 * uRaio);
+  float rastro = step(r, uRaio) * exp(-(uRaio - r) / (0.5 + 0.22 * uRaio)) * 0.3;
+  gl_FragColor = vec4(${R(ee)} * ((exp(-a * a) + rastro) * uForca), 0.0);
+}`,Ur=`
+uniform float uBranco;
+uniform float uVida;
+uniform vec2 uCentro;
+uniform float uMeiaAltura;
+varying vec2 vPos;
+void main() {
+  float r = length((vPos - uCentro) / uMeiaAltura * vec2(0.6, 1.0));
+  float borda = smoothstep(0.7 - 0.3 * uVida, 2.3 - 0.7 * uVida, r);
+  gl_FragColor = vec4(mix(vec3(1.0), ${R(ee)}, borda) * uBranco, uBranco);
+}`,zr=6,Gr=9,Ne=8.5,$r=`
+uniform float uTempo;
+uniform float uFumaca;
+uniform float uBrasa;
+uniform vec2 uCentro;
+varying vec2 vPos;
+${ne}
+void main() {
+  vec2 q = vPos - uCentro;
+  float sobe = q.y;
+  float altura = 1.6 + ${C(zr)} * uFumaca;
+  float deriva = -(0.18 * sobe + 0.025 * sobe * sobe);
+  float x = (q.x - deriva) / (0.7 + 0.4 * max(sobe, 0.0));
+  if (uFumaca <= 0.0 || sobe < -0.5 || sobe > altura || abs(x) > 1.0) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  vec2 n = vec2((q.x - deriva * 0.6) * 0.85, sobe * 0.6 - uTempo * 0.5);
+  float f = fbm(n + 0.7 * vec2(fbmGrave(n * 1.6 + vec2(3.0, uTempo * 0.1)), fbmGrave(n * 1.6 + vec2(11.0, -uTempo * 0.08))));
+  float envelope = (1.0 - smoothstep(0.35, 1.0, abs(x))) * smoothstep(-0.5, 0.2, sobe) * (1.0 - smoothstep(altura * 0.5, altura, sobe));
+  float densidade = f * 2.3 * envelope;
+  float alfa = smoothstep(0.3, 0.56, densidade) * 0.92 * smoothstep(0.0, 0.15, uFumaca);
+  float fina = 1.0 - smoothstep(0.3, 0.7, densidade);
+  vec3 cor = vec3(0.012, 0.018, 0.03) + ${R(Oo)} * (uBrasa * fina * exp(-max(sobe, 0.0) * 0.35) * 2.4);
+  gl_FragColor = vec4(cor * alfa, alfa);
+}`,Te=`
+attribute vec2 aCanto;
+attribute vec4 aVoo;
+attribute vec2 aQuina;
+uniform float uTempo;
+varying vec2 vQuina;
+varying vec2 vMundo;
+varying float vVivo;
+void main() {
+  float tau = uTempo - aVoo.w;
+  vVivo = step(1e-4, tau);
+  float giro = aVoo.z * tau;
+  vec2 canto = vec2(aCanto.x * cos(giro) - aCanto.y * sin(giro), aCanto.x * sin(giro) + aCanto.y * cos(giro));
+  vec2 p = position.xy + aVoo.xy * tau + vec2(0.0, ${C(-.5*nn)} * tau * tau) + canto;
+  vQuina = aQuina;
+  vMundo = p;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vVivo > 0.0 ? p : position.xy, 0.0, 1.0);
+}`,Ee=`
+uniform float uBrasa;
+uniform vec2 uCentro;
+uniform float uTinta;
+uniform float uAlfa;
+varying vec2 vQuina;
+varying vec2 vMundo;
+varying float vVivo;
+void main() {
+  float beira = max(abs(vQuina.x), abs(vQuina.y));
+  vec3 luz = ${R(Oo)} * (1.5 * uBrasa * smoothstep(0.5, 1.0, beira) * exp(-length(vMundo - uCentro) / 4.0) * smoothstep(-4.3, -3.4, vMundo.y));
+  if (uTinta > 0.5) luz = ${R(Oa)} * (step(1.5, uTinta) * smoothstep(0.7, 0.78, beira));
+  float alfa = vVivo * uAlfa;
+  gl_FragColor = vec4(luz * alfa, alfa);
+}`;function Qr(o){let a=[1,1,-1,1,-1,-1,1,-1],e=[],s=[],t=[],n=[],r=[];return o.forEach((i,u)=>{for(let l=0;l<4;l++)e.push(i.x,i.y,0),s.push(i.cantos[2*l],i.cantos[2*l+1]),t.push(i.vx,i.vy,i.giro,i.atraso),n.push(a[2*l],a[2*l+1]);r.push(u*4,u*4+1,u*4+2,u*4,u*4+2,u*4+3)}),{posicoes:new Float32Array(e),cantos:new Float32Array(s),voos:new Float32Array(t),quinas:new Float32Array(n),indices:new Uint16Array(r)}}var Kr=21,kr=.45,Le=6.5,Zr=2.2,jr=.55,Fa=1e3,Xr=.4,Jr=.3,Wr=.6,Yr=2,Hr=2.9,qe=1,oc=3,ac=2.6,ec=.4,Pe=.12,nc=-2.7;function tc(o){let a=[],e=[],s=[],t=[],n=[],r=0;for(let i of o){let u=i.pontos.length/2,l=[0];for(let f=1;f<u;f++)l.push(l[f-1]+Math.hypot(i.pontos[2*f]-i.pontos[2*f-2],i.pontos[2*f+1]-i.pontos[2*f-1]));let m=l[u-1]||1;for(let f=0;f<u;f++){let A=Math.max(0,f-1),d=Math.min(u-1,f+1),v=i.pontos[2*d]-i.pontos[2*A],g=i.pontos[2*d+1]-i.pontos[2*A+1],D=Math.hypot(v,g)||1,_=l[f]/m,x=po(i.semente*977+f*3.17);for(let O of[-1,1])a.push(i.pontos[2*f],i.pontos[2*f+1],0),e.push(-g/D,v/D,O),s.push(i.inicio,i.vida,_*i.cresce,i.largura),t.push(i.semente,x,1-(1-Xr)*_);if(f>0){let O=r+(f-1)*2;n.push(O,O+1,O+2,O+1,O+3,O+2)}}r+=u*2}return{posicoes:new Float32Array(a),normais:new Float32Array(e),dados:new Float32Array(s),sementes:new Float32Array(t),indices:new Uint16Array(n)}}function rc(o,a){let e=a.reduzirMovimento,s=[],t=N=>(s.push(N),N),n=new o.Scene,r=new o.PerspectiveCamera(Ke,16/9,.1,120);n.add(r);let i=Tn,u=16/9,l=(N,p,y)=>t(new o.ShaderMaterial({vertexShader:N,fragmentShader:p,uniforms:y,transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,side:o.DoubleSide,depthWrite:!1,depthTest:!1})),m=(N,p,y,K)=>(N.name=p,N.renderOrder=y,N.frustumCulled=!1,K.add(N),N),f=t(new o.PlaneGeometry(1,1)),A=Ra.map(N=>new o.Vector4(N.x,N.y,N.raio,0)),d={value:A},v={value:0},g={value:new o.Vector3(0,0,k)},D={value:new o.Vector4(0,0,1,0)},_={value:0},x=t(new o.PlaneGeometry(90,60)),O={uTempo:_,uLuzes:d,uClarao:v,uKirin:g,uBolsao:D,uBordaDoBolsao:{value:0},uAberto:{value:new o.Vector4(0,0,0,0)},uBrasa:{value:new o.Vector4(P.x,Qo+.2,Zr,0)},uEstrelas:{value:0}};m(new o.Mesh(x,l(H,Ar,O)),"fundo",0,n);let b=(N,p,y)=>{let K=tc(N),so=t(new o.BufferGeometry);so.setAttribute("position",new o.BufferAttribute(K.posicoes,3)),so.setAttribute("aNormal",new o.BufferAttribute(K.normais,3)),so.setAttribute("aRaio",new o.BufferAttribute(K.dados,4)),so.setAttribute("aSemente",new o.BufferAttribute(K.sementes,3)),so.setIndex(new o.BufferAttribute(K.indices,1));let zo={uTempo:{value:0},uForca:{value:e?.55:1},uEscala:{value:1},uTremula:{value:e?0:1}};return{malha:m(new o.Mesh(so,l(_r,Vr,zo)),p,y,n),uniforms:zo}},I=b($t,"relampagos",1),S=b(Kt,"faiscasDoBolsao",3),F=b([...Qa.troncos,...Qa.galhos],"arcosNaSerra",1.95),B=b(He,"arcosDaBola",3.5),L=b(an,"crepitar",4.5),M={uCentro:{value:new o.Vector2},uRaio:{value:0},uCarga:{value:0},uPulso:{value:0},uFaisca:{value:0},uBrilho:{value:1},uTempo:{value:0},uSalto:{value:new o.Vector2},uAlcance:{value:qe},uFervura:{value:0},uEstica:{value:new o.Vector3(Lo,-Do,0)}},$=m(new o.Mesh(f,l(H,Mr,M)),"bola",4,n),Po={uTempo:_,uLuzes:d,uClarao:v,uKirin:g,uBolsao:D,uRasgo:{value:new o.Vector4(0,0,1,1)}};m(new o.Mesh(x,l(H,hr,Po)),"veu",8,n);let W={uRiscos:{value:0},uCentro:{value:new o.Vector2},uRaio:{value:1},uEstica:{value:0},uEixo:{value:new o.Vector2(-Lo,Do)},uTempo:{value:0}},ya=m(new o.Mesh(x,l(H,qr,W)),"riscosDaQueda",8.5,n),ea=t(new o.PlaneGeometry(90,30)),Ro={value:new o.Vector4(P.x,je,Qo,0)},Ao={value:[new o.Vector4(0,la,ma,0),new o.Vector4(0,la,ma,0)]},So=m(new o.Mesh(ea,l(H,Me,{uLuzes:d,uClarao:v,uKirin:g,uToque:Ao,uCratera:Ro,uTinta:{value:0},uAlfa:{value:1}})),"serras",2,n);So.position.y=nc-15;let lo={uPonta:{value:0},uLargura:{value:0},uForca:{value:0},uDegrau:{value:0},uTempo:{value:0}},ho=m(new o.Mesh(f,l(Pr,wr,lo)),"coluna",1.5,n),Vo=Jo(ha/vo/2);ho.position.set(Vo[0],Vo[1],0),ho.scale.set(2*Aa,ha,1),ho.rotation.z=ja*Math.PI/180;let ro=b(en,"ramosDaColuna",1.7),Io=new o.Vector2(P.x,P.y),bo={uTempo:{value:0},uFumaca:{value:0},uBrasa:{value:0},uCentro:{value:new o.Vector2(P.x,Qo+.15)}},Mo=m(new o.Mesh(f,l(H,$r,bo)),"fumaca",1.8,n);Mo.scale.set(Gr,Ne,1),Mo.position.set(P.x-1.8,Qo-.4+Ne/2,0);let yo={uCentro:{value:Io},uRaio:{value:0},uForca:{value:0}},Na=m(new o.Mesh(x,l(H,Br,yo)),"anel",1.9,n),co=b([...or,...ae],"respingo",2.5),mo=Qr(tn),Q=t(new o.BufferGeometry);Q.setAttribute("position",new o.BufferAttribute(mo.posicoes,3)),Q.setAttribute("aCanto",new o.BufferAttribute(mo.cantos,2)),Q.setAttribute("aVoo",new o.BufferAttribute(mo.voos,4)),Q.setAttribute("aQuina",new o.BufferAttribute(mo.quinas,2)),Q.setIndex(new o.BufferAttribute(mo.indices,1));let Y={uTempo:{value:0},uBrasa:{value:0},uCentro:{value:Io},uTinta:{value:0},uAlfa:{value:1}},No=m(new o.Mesh(Q,l(Te,Ee,Y)),"destrocos",7.6,n),go=Jo(kr),To={uTempo:_,uForca:{value:1},uLuz:{value:0},uSopro:{value:new o.Vector4(0,0,0,Se)}};m(new o.Mesh(x,l(H,br,To)),"chuva",9,n);let na=new o.Group;na.name="vivo";for(let N of n.children.filter(p=>p!==r))na.add(N);n.add(na);let ta={value:new o.Vector4(0,0,1,0)},ra={value:new o.Vector2(1,1)},ca={value:0},wo=new o.Group;wo.name="paineis",n.add(wo);let Fo={uFase:ca,uQuadro:ta,uMeioQuadro:ra,uSemente:{value:0},uMeiaAltura:{value:k/2}};m(new o.Mesh(x,l(H,yr,Fo)),"painel",20,wo);let Ta={uFase:ca,uQuadro:ta,uMeioQuadro:ra,uQual:{value:0},uMeiaAltura:{value:k/2}},xn=m(new o.Mesh(x,l(H,Lr,Ta)),"closeDoPainel",21,wo),Ea={uBranco:{value:0},uVida:{value:0},uCentro:{value:Io},uMeiaAltura:{value:k/2}},Dn=m(new o.Mesh(x,l(H,Ur,Ea)),"branco",10,n),Bo=new o.Group;Bo.name="impacto",n.add(Bo);let Uo={uLuzes:d,uClarao:v,uKirin:g,uToque:Ao,uCratera:Ro,uTinta:{value:1},uAlfa:{value:1}};m(new o.Mesh(ea,l(H,Me,Uo)),"serrasDoImpacto",23,Bo).position.copy(So.position);let On={uTempo:Y.uTempo,uBrasa:Y.uBrasa,uCentro:Y.uCentro,uTinta:Uo.uTinta,uAlfa:Uo.uAlfa};m(new o.Mesh(Q,l(Te,Ee,On)),"destrocosDoImpacto",24,Bo);function re(N){let p=Ca(N,e),y=Math.min(c.fim,Math.max(0,N)),{raio:K,centro:so,carga:zo}=p.bola,no=so.x,to=so.y;_.value=p.nuvens,A[0].w=p.nuvemAcesa,A[1].w=p.relampago1,A[2].w=p.relampago2,A[3].w=p.relampagoDaSerra;let se=no,La=to,sa=Yr+Hr*K;p.cratera>0?(se=P.x,La=P.y+.5,sa=Le):p.mergulho>0&&(La+=.5*p.mergulho,sa+=(Le-sa)*p.mergulho),v.value=p.clarao,g.value.set(se,La,sa);let qa=p.raioDoBolsao*k;D.value.set(no,to,qa,p.bolsao),O.uBordaDoBolsao.value=p.bordaDoBolsao,I.uniforms.uTempo.value=y,S.uniforms.uTempo.value=y,S.uniforms.uEscala.value=qa,S.malha.scale.setScalar(qa),S.malha.position.set(no,to,0),S.uniforms.uForca.value=(e?.55:1)*p.bolsao*(1-h(K/oo,Jr,Wr)),S.malha.visible=S.uniforms.uForca.value>0,Po.uRasgo.value.set(no,to,p.rasgo*k,p.veu),To.uForca.value=p.chuva,To.uLuz.value=Math.min(1.5,.4*p.nuvemAcesa+p.relampago1+p.relampago2+p.relampagoDaSerra+.8*v.value),To.uSopro.value.set(no,to,0,Se),M.uCentro.value.set(no,to),M.uRaio.value=K,M.uCarga.value=zo,M.uPulso.value=p.bola.pulso,M.uFaisca.value=p.bola.faisca,M.uBrilho.value=p.brilho,M.uTempo.value=e?y*ec:y,M.uSalto.value.set(e?0:Pe*po(p.degrau*3.17+.3),e?0:Pe*po(p.degrau*5.41+2.1));let ie=Math.max(qe+oc*zo,p.bola.faisca>0?ac:0);M.uAlcance.value=ie,M.uFervura.value=p.fervura,M.uEstica.value.z=p.estica;let ue=K*(1+p.estica)+ie;$.scale.set(2*ue,2*ue,1),$.position.set(no,to,0),$.visible=K>0||p.bola.faisca>0,B.uniforms.uTempo.value=y,B.malha.position.set(no,to,0),B.malha.visible=y>=c.desenhoInicio&&y<c.recuoInicio,L.uniforms.uTempo.value=y,L.malha.position.set(no,to,0),L.malha.visible=y>=c.rugidoInicio&&y<c.recuoInicio,F.uniforms.uTempo.value=y,F.malha.visible=y>=c.rugidoInicio&&y<c.mergulhoInicio,Ao.value[0].set(p.toqueAX,la,ma,p.toqueA),Ao.value[1].set(p.toqueBX,la,ma,p.toqueB),W.uRiscos.value=p.riscos,W.uCentro.value.set(no,to),W.uRaio.value=Math.max(K,.001),W.uEstica.value=p.estica,W.uTempo.value=y,ya.visible=p.riscos>0,lo.uPonta.value=p.pontaDaColuna*vo+(p.pontaDaColuna>=1?ha-vo:0),lo.uLargura.value=p.larguraDaColuna*Wa,lo.uForca.value=p.coluna,lo.uDegrau.value=p.degrau,lo.uTempo.value=y,ho.visible=p.coluna>0,ro.uniforms.uTempo.value=y,ro.malha.visible=y>=c.mergulhoInicio&&y<ko,co.uniforms.uTempo.value=y,co.malha.visible=y>=c.anelInicio,yo.uRaio.value=p.anel*k,yo.uForca.value=p.forcaDoAnel,Na.visible=p.forcaDoAnel>0,bo.uTempo.value=y,bo.uFumaca.value=p.fumaca,bo.uBrasa.value=p.brasaDaCratera,Mo.visible=p.fumaca>0,Y.uTempo.value=p.destrocos,Y.uBrasa.value=p.brasaDaCratera,No.visible=p.destrocos>0&&p.destrocos<it,Ro.value.w=p.cratera,O.uAberto.value.set(go[0],go[1],(1-p.nuvensNoCeu)*Kr,1.6*p.nuvensNoCeu),O.uBrasa.value.w=jr*p.brasaDaCratera,O.uEstrelas.value=p.estrelas,Ea.uBranco.value=p.branco,Ea.uVida.value=h(y,c.impacto,c.brancoFim),Dn.visible=p.branco>0;let ia=p.faseDoImpacto>0,ua=p.faseDoPainel>0;Uo.uTinta.value=Math.max(1,p.faseDoImpacto),Uo.uAlfa.value=ia?1:p.vultoNoBranco,Bo.visible=ia||p.vultoNoBranco>0;let Go=i*pa;if(ua){let le=ba[p.painel];ta.value.set(0,0,Math.cos(le.inclina),Math.sin(le.inclina)),ra.value.set(Go*u*Tr,Go*Er),ca.value=p.faseDoPainel,Fo.uSemente.value=11+7*p.painel+p.faseDoPainel,Fo.uMeiaAltura.value=Go}else ta.value.set(P.x,P.y,1,0),ra.value.set(Fa,Fa),ca.value=p.faseDoImpacto,Fo.uSemente.value=53+p.faseDoImpacto,Fo.uMeiaAltura.value=p.faseDoImpacto===2?Go:Fa;return Ta.uQual.value=Math.max(0,p.painel),Ta.uMeiaAltura.value=Go,xn.visible=ua,na.visible=!ua&&!ia&&p.branco<1,wo.visible=ua||ia,r.position.set(p.cameraX,p.cameraY,i),{fade:p.fade}}function ce(N){u=Math.max(.2,N),i=Math.max(k/2/pa,oa/2/(pa*u)),r.aspect=u,r.updateProjectionMatrix(),r.position.z=i}function Cn(){for(let N of s)N.dispose();s.length=0}return ce(16/9),re(0),{scene:n,camera:r,atualizar:re,ajustarTela:ce,criarSom:N=>gs(N,e),descartar:Cn}}var te=.6,cc=1.1,sc=.85,ic=8.9,uc=.12,Ve=.4,lc=.5,fa=131,mc=.1,we=62,fc=.28,pc=11,dc=.26,dn=.55,Fe=.42,vc=.04,Ac=.5,hc=.035,bc=.02,gc=.012,_c=.14,xc=.45,Dc=.06,Oc=.22,Cc=.05,Rc=.07,Sc=.3,Ic=.035,Mc=.08,yc=.13,Nc=.22,Tc=.16,Ba=.16,Ec=.12,Lc=.14,Be=.014,qc=.22,Ue=.09,Pc=.09,Vc=1,wc=.7,Fc=.2;function Sa(o,a){let e=Math.min(c.fim,Math.max(0,o)),s=Ca(e,a),t=a?te:1,n=a?0:Math.pow(h(e,c.recuoInicio,c.mergulhoInicio),2),r=n*(1-h(e,c.mergulhoInicio,c.mergulhoInicio+.25)),i=h(e,c.desenhoInicio,c.cresceFim),u=h(e,c.rugidoInicio,c.bocaAbre+.1),l=io(h(e,0,cc))+0,{batida:m,forca:f}=oe(e),A=h(e,c.rugidoInicio,c.recuoInicio),d=h(e,c.recuoInicio,c.mergulhoInicio);return{chuva:l*s.chuva*(1-sc*r),vento:l*(.55+.45*s.chuva),zumbido:t*h(e,c.desenhoInicio,c.desenhoInicio+.2)*(.1+.9*Math.pow(i,2.2))*(1-.45*u*(1-h(e,ic,c.rugidoFim)))*(1+.6*n)*(1-h(e,c.mergulhoInicio,c.mergulhoInicio+.12)),altura:1+.6*Math.pow(i,1.3)+.7*n,ronco:t*h(e,Ha,_a)*(1-.5*h(e,_a,c.cresceFim))*(1-h(e,c.recuoInicio,c.mergulhoInicio)),carga:t*h(e,c.rugidoInicio,c.rugidoInicio+uc)*(Ve+(1-Ve)*Math.pow(A,1.5))*(1-(a?.5:1)*lc*(1-m)*f)*Math.pow(1-d,2),alturaDaCarga:1+Math.pow(A,1.2)+.5*d,queda:e<c.impacto?t*h(e,c.mergulhoInicio,c.mergulhoInicio+.03)*(.15+.85*Math.pow(h(e,c.mergulhoInicio,c.impacto),1.6)):0}}var vn=4,ze=.25,Bc=1.2;function Uc(){let o=q(4409),a=new Set(on);return He.filter(e=>a.has(e.inicio+e.cresce)).map(e=>{let s=e.inicio+e.cresce;return{nasce:e.inicio,chega:s,forca:(ze+Wo(s)/oo)/(1+ze),pan:Math.max(-.9,Math.min(.9,Bc*e.pontos[0]/(oa/2))),variante:Math.floor(o()*vn)}})}var zc=Uc();function Gc(){let o=xa,a=(Je-xa)/(c.recuoInicio-c.rugidoInicio),e=[];for(let s=1;;s++){let t=c.rugidoInicio+(Math.sqrt(o*o+2*a*s)-o)/a;if(t>=c.recuoInicio-mc)return e;e.push(t)}}var An=Gc(),$c=16;function Qc(){return tn.map(a=>{let e=0;for(let t=0;t<a.cantos.length;t+=2)e=Math.max(e,Math.hypot(a.cantos[t],a.cantos[t+1]));let s=2*a.vy/nn;return{quando:ga+a.atraso+s,pan:Math.max(-.9,Math.min(.9,(a.x+a.vx*s)/(oa/2))),tamanho:e}}).filter(a=>a.quando>c.anelInicio+.08&&a.quando<c.somePretoInicio-.2).sort((a,e)=>e.tamanho-a.tamanho).slice(0,$c).sort((a,e)=>a.quando-e.quando)}var Kc=Qc(),hn=(()=>{let e=new Float32Array(1024);for(let s=0;s<1024;s++)e[s]=Math.tanh(7*(s/1023*2-1))/Math.tanh(7);return e})();function T(o,a,e,s=.7){let t=o.createBiquadFilter();return t.type=a,t.frequency.value=e,t.Q.value=s,t}function Ia(o,a,e,s,t){o.gain.setValueAtTime(1e-4,a),o.gain.exponentialRampToValueAtTime(Math.max(2e-4,e),a+s),o.gain.exponentialRampToValueAtTime(1e-4,a+s+t)}function kc(o,a){typeof o.cancelAndHoldAtTime=="function"?o.cancelAndHoldAtTime(a):o.cancelScheduledValues(a)}var Zc=1/Math.sqrt(3),Ko=3;function X(o,a,e,s){let t=o.sampleRate/2,n=a==="lowpass"?1.6*e:a==="bandpass"?Math.PI/2*(e/s):t-e;return Zc*Math.sqrt(Math.min(1,Math.max(5e-4,n/t)))}function jc(o,a){let e=Math.ceil(o.sampleRate*a),s=o.createBuffer(2,e,o.sampleRate);for(let t=0;t<2;t++){let n=q(t===0?7103:7109),r=s.getChannelData(t),i=0;for(let u=0;u<e;u++)i+=(.5-.42*(u/e))*(n()*2-1-i),r[u]=i*Math.pow(1-u/e,3)}return s}function Ua(o,a,e){let s=o.sampleRate;return e.map(([t,n,r,i])=>{let u=Math.ceil(t*s),l=o.createBuffer(1,u,s),m=l.getChannelData(0),f=Array.from({length:i},()=>Math.pow(a(),1.6)*t*.8),A=f.map(()=>.5+.5*a()),d=Math.exp(-2*Math.PI*2200/s),v=0,g=0,D=0,_=0;for(let x=0;x<u;x++){let O=x/s,b=O/t,I=n*Math.pow(r/n,Math.min(1,b*1.6));v+=2*Math.PI*I/s;let S=0;for(let M=1;M<=5;M++)S+=Math.sin(M*v)/M;let F=S*Math.exp(-b*4.5)*.5,B=a()*2-1;D=d*(D+B-g),g=B;let L=0;for(let M=0;M<f.length;M++){let $=O-f[M];$>0&&$<.03&&(L+=A[M]*($<.0015?$/.0015:Math.exp(-($-.0015)/.005)))}m[x]=(F+D*(.25*Math.exp(-b*3)+1.4*L))*Math.min(1,O/.003)*Math.min(1,(u-1-x)/64),_=Math.max(_,Math.abs(m[x]))}for(let x=0;x<u;x++)m[x]/=_||1;return l})}function G(o,a,e,s){a.start(e),a.stop(s),o.r.fontes.push(a)}function J(o,a,e,s,t,n=0){let r=o.ctx.createBufferSource();r.buffer=o.ruido(Ko),r.loop=!0;let i=r;for(let u of s)i.connect(u),i=u;i.connect(t),r.start(a,(n%Ko+Ko)%Ko),r.stop(a+e),o.r.fontes.push(r)}function Z(o,a,e="sine"){let s=o.ctx.createOscillator();return s.type=e,s.frequency.value=a,s}function U(o,a,e=.6){let s=o.ctx.createStereoPanner();if(s.pan.value=Math.max(-1,Math.min(1,a)),s.connect(o.r.seco),e>0){let t=o.ctx.createGain();t.gain.value=e,s.connect(t),t.connect(o.r.eco)}return s}function Xc(o,a){let e=o.ctx.createGain();e.connect(o.r.frente);let s=o.ctx.createGain();return s.gain.value=a,e.connect(s),s.connect(o.r.eco),e}function E(o,a,e,s,t,n,r){let i=Math.max(s,e);o.setValueAtTime(r(i),a),i>e&&o.setValueAtTime(r(i),a+(i-e));for(let u=i+n;u<t+n/2;u+=n)o.linearRampToValueAtTime(r(Math.min(u,t)),a+(Math.min(u,t)-e))}function Ma(o){let a=new Map;return e=>{let s=a.get(e);return s===void 0&&(s=o(e),a.set(e,s)),s}}function w(o,a,e,s,t,n,r,i=0){let{ctx:u}=o,l=r.q??.7,m=T(u,r.tipo,r.f,l);r.ate!==void 0&&(m.frequency.setValueAtTime(r.f,a),m.frequency.exponentialRampToValueAtTime(r.ate,a+(r.em??t+n)));let f=u.createGain();Ia(f,a,s/X(u,r.tipo,Math.sqrt(r.f*(r.ate??r.f)),l),t,n),f.connect(e),J(o,a,t+n+.03,[m],f,i)}function ao(o,a,e,s,t,n,r,i,u=.004){let l=Z(o,s);l.frequency.setValueAtTime(s,a),l.frequency.exponentialRampToValueAtTime(t,a+n);let m=o.ctx.createGain();Ia(m,a,r,u,i),l.connect(m),m.connect(e),G(o,l,a,a+u+i+.03)}function eo(o,a,e,s,t,n=.6){let r=o.ctx.createBufferSource();r.buffer=e;let i=o.ctx.createGain();i.gain.value=s,r.connect(i),i.connect(U(o,t,n)),G(o,r,a,a+e.duration+.01)}function xo(o,a,e){let{ctx:s}=o,t=e.ataque+e.queda,n=T(s,"lowpass",e.corte,.7);n.frequency.setValueAtTime(e.corte,a),n.frequency.exponentialRampToValueAtTime(e.fecha,a+t);let r=s.createGain();Ia(r,a,e.pico/X(s,"lowpass",Math.sqrt(e.corte*e.fecha),.7),e.ataque,e.queda);let i=s.createGain();i.gain.value=.7;for(let[u,l]of[[2.3,.2],[3.7,.14]]){let m=Z(o,u*(1+.13*e.desvio)),f=s.createGain();f.gain.value=l,m.connect(f),f.connect(i.gain),G(o,m,a,a+t+.05)}r.connect(i),i.connect(U(o,e.pan,.5)),J(o,a,t+.03,[n],r,e.desvio)}function Jc(o,a,e,s){let{ctx:t}=o,n=Ma(v=>Sa(v,s)),r=c.chuvaFim+.05;if(e<r){let v=r-e+.1,g=t.createGain();E(g.gain,a,e,0,r,.05,x=>1e-4+bc*n(x).chuva),g.connect(o.r.seco);let D=t.createGain();D.gain.value=.8;for(let[x,O]of[[.23,.13],[.61,.07]]){let b=Z(o,x),I=t.createGain();I.gain.value=O,b.connect(I),I.connect(D.gain),G(o,b,a,a+v)}D.connect(g);for(let[x,O]of[[-.75,0],[.75,1.37]]){let b=t.createStereoPanner();b.pan.value=x;let I=t.createGain();I.gain.value=.55/X(t,"bandpass",5600,.55),I.connect(b),b.connect(D),J(o,a,v,[T(t,"highpass",2200),T(t,"bandpass",5600,.55)],I,O)}let _=t.createGain();_.gain.value=.45/X(t,"bandpass",1300,.6),_.connect(D),J(o,a,v,[T(t,"bandpass",1300,.6)],_,2.21)}let i=c.somePretoInicio+dn,u=Math.max(.1,i-e+.1),l=t.createGain();E(l.gain,a,e,0,i,.1,v=>1e-4+gc*n(v).vento),l.connect(o.r.seco);let m=t.createGain();m.gain.value=.75;let f=Z(o,.13),A=t.createGain();A.gain.value=.25,f.connect(A),A.connect(m.gain),G(o,f,a,a+u),m.connect(l);let d=t.createGain();d.gain.value=1/X(t,"lowpass",230,.7),d.connect(m),J(o,a,u,[T(t,"lowpass",230,.7)],d,.61)}function Wc(o,a,e){xo(o,a+.1,{pico:.075*e,ataque:.4,queda:2.1,corte:200,fecha:80,pan:-.45,desvio:.3})}function Ge(o,a,e,s){let t=Ra[e+1].x/(oa/2);[0,.05,.11].forEach((n,r)=>eo(o,a+n,o.graos.finos[(r+e)%o.graos.finos.length],_c*s*(1-.25*r),t+(r-1)*.12,.8)),xo(o,a+.12,{pico:.028*s,ataque:.15,queda:1,corte:240,fecha:110,pan:t,desvio:1.1+e})}function Yc(o,a,e){w(o,a,U(o,.8,.9),.2*e,.002,.1,{tipo:"highpass",f:1500},.8),eo(o,a+.01,o.graos.arcos[1],.1*e,.7,.9),eo(o,a+.07,o.graos.finos[0],.06*e,.55,.9)}function Hc(o,a,e){xo(o,a,{pico:.1*e,ataque:.09,queda:1.6,corte:320,fecha:100,pan:.6,desvio:2})}function os(o,a,e){let{ctx:s}=o,t=T(s,"lowpass",180,.7);t.frequency.setValueAtTime(180,a),t.frequency.exponentialRampToValueAtTime(620,a+.42);let n=s.createGain();n.gain.setValueAtTime(1e-4,a),n.gain.exponentialRampToValueAtTime(.09*e/X(s,"lowpass",340,.7),a+.42),n.gain.exponentialRampToValueAtTime(1e-4,a+.62),n.connect(U(o,0,.6)),J(o,a,.66,[t],n,.9),ao(o,a,o.r.seco,60,36,.5,.11*e,.5,.3),[.03,.11,.2,.31,.43].forEach((r,i)=>eo(o,a+r,o.graos.finos[i%o.graos.finos.length],.035*e,(i%2?1:-1)*.25,.4))}function as(o,a,e){let s=U(o,0,.7);w(o,a,s,.16*e,.0015,.05,{tipo:"highpass",f:2500},.35),w(o,a,s,.07*e,za,.16,{tipo:"bandpass",f:900,q:4,ate:4500,em:za},1.05),eo(o,a+.004,o.graos.finos[1],.09*e,0,.8),ao(o,a,o.r.seco,90,42,.18,.2*e,.3)}function es(o,a,e,s){for(let t of zc){if(t.chega<e)continue;let n=s*t.forca,r=t.chega-t.nasce;t.nasce>=e&&w(o,a+(t.nasce-e),U(o,t.pan,.5),Cc*n,r,.02,{tipo:"bandpass",f:700,q:2.2,ate:3200,em:r},t.nasce*1.7);let i=a+(t.chega-e);eo(o,i,o.graos.arcos[t.variante],Oc*n,t.pan*.5,.6),ao(o,i,o.r.seco,75,40,.08,Rc*n*n,.12)}}function ns(o,a,e,s){let{ctx:t}=o,n=c.desenhoInicio,r=c.mergulhoInicio+.15,i=.05,u=Ma(_=>Sa(_,s)),l=a+(r-e)+.05,m=t.createGain();E(m.gain,a,e,n,r,i,_=>1e-4+xc*u(_).zumbido);let f=T(t,"lowpass",700,.8);E(f.frequency,a,e,n,r,i,_=>600+1500*Math.min(1.5,u(_).zumbido));let A=t.createGain();A.gain.value=.6;let d=Z(o,50),v=t.createGain();v.gain.value=.4,d.connect(v),v.connect(A.gain),A.connect(T(t,"highpass",85)).connect(f),f.connect(m),m.connect(U(o,0,.5)),G(o,d,a,l);for(let[_,x]of[[1,.5],[1.5,.3],[2.004,.18]]){let O=Z(o,we*_,"sawtooth");E(O.frequency,a,e,n,r,i,I=>we*_*u(I).altura);let b=t.createGain();b.gain.value=x,O.connect(b),b.connect(A),G(o,O,a,l)}let g=Z(o,41),D=t.createGain();E(D.gain,a,e,Ha,r,i,_=>1e-4+Dc*u(_).ronco),g.connect(D),D.connect(o.r.seco),G(o,g,a,l)}function ts(o,a,e,s){let{ctx:t}=o,n=c.rugidoInicio,r=c.mergulhoInicio,i=.01,u=Ma(S=>Sa(S,s)),l=r-e+.06,m=a+l,f=t.createGain();for(let[S,F,B]of[[1,"sawtooth",.5],[1.007,"sawtooth",.4],[2.003,"sawtooth",.22],[1.5,"triangle",.18]]){let L=Z(o,fa*S,F);E(L.frequency,a,e,n,r,i,$=>fa*S*u($).alturaDaCarga);let M=t.createGain();M.gain.value=B,L.connect(M),M.connect(f),G(o,L,a,m)}let A=t.createWaveShaper();A.curve=hn,A.oversample="2x",f.connect(A);let d=T(t,"lowpass",900,.9);E(d.frequency,a,e,n,r,i,S=>900+2600*Math.min(1,u(S).carga)),A.connect(d);let v=t.createGain();E(v.gain,a,e,n,r,i,S=>1e-4+Sc*u(S).carga),d.connect(v),v.connect(U(o,0,.6));let g=t.createGain();g.gain.value=.5;let D=Z(o,50,"square"),_=t.createGain();_.gain.value=.5,D.connect(_),_.connect(g.gain),G(o,D,a,m);let x=t.createGain(),O=Ic/X(t,"bandpass",4300,.8);E(x.gain,a,e,n,r,i,S=>1e-4+O*u(S).carga),g.connect(x),x.connect(U(o,0,.4)),J(o,a,l,[T(t,"highpass",2600),T(t,"bandpass",4300,.8)],g,2.5);let b=Z(o,fa/2);E(b.frequency,a,e,n,r,i,S=>fa/2*u(S).alturaDaCarga);let I=t.createGain();E(I.gain,a,e,n,r,i,S=>1e-4+Mc*u(S).carga),b.connect(I),I.connect(o.r.seco),G(o,b,a,m)}function rs(o,a,e,s){let t=q(7433);for(let n of an){let r=.55+.45*t();if(n.inicio<e)continue;let i=n.pontos.length>20,u=i?o.graos.arcos:o.graos.finos,l=.6+.4*oe(n.inicio).batida,m=Math.max(-.8,Math.min(.8,n.pontos[0]/oo));eo(o,a+(n.inicio-e),u[Math.floor(n.semente*u.length)%u.length],yc*s*r*l*(i?1.2:1),m,.5)}}function cs(o,a,e,s){let t=.65+.35*(e/Math.max(1,An.length-1));ao(o,a,o.r.seco,72,40,.14,Nc*s*t,.2,.006),w(o,a,U(o,0,.4),.05*s*t,.008,.12,{tipo:"lowpass",f:420},.6+e*.37)}function ss(o,a,e,s,t){let n=q(6211+e*17),r=s/Ja,i=2+Math.round(s/3);for(let u=0;u<i;u++){let l=n()*.07;eo(o,a+l,o.graos.arcos[Math.floor(n()*vn)],Tc*t*r*(.6+.4*n()),(u%2?1:-1)*(.3+.6*n()))}w(o,a,U(o,0,.8),.09*t*r,.002,.09,{tipo:"highpass",f:1800},n()*Ko)}function is(o,a,e,s){let t=o.r.mundo.gain;t.setValueAtTime(1,a),t.linearRampToValueAtTime(Fe,a+.012),t.setValueAtTime(Fe,a+uo-.008),t.linearRampToValueAtTime(1,a+uo+.05);let n=o.r.frente;e===0?(ao(o,a,n,105,48,.16,.5*s,.2),w(o,a,n,.2*s,.002,.045,{tipo:"bandpass",f:1900,q:3},.2)):e===1?(w(o,a,n,.22*s,.002,.04,{tipo:"bandpass",f:2700,q:3.5},.5),w(o,a+.03,n,.18*s,.002,.04,{tipo:"bandpass",f:3500,q:3.5},1.3),ao(o,a,n,160,72,.12,.5*s,.22)):(ao(o,a,n,68,35,.25,.6*s,.28),w(o,a,n,.25*s,.003,.11,{tipo:"lowpass",f:650},.7),w(o,a,n,.12*s,.002,.035,{tipo:"highpass",f:3e3},2.1))}function us(o,a,e){let{ctx:s}=o,t=c.mergulhoInicio-c.recuoInicio,n=T(s,"bandpass",260,1.4);n.frequency.setValueAtTime(260,a),n.frequency.exponentialRampToValueAtTime(3400,a+t);let r=.15*e/X(s,"bandpass",940,1.4),i=s.createGain();i.gain.setValueAtTime(1e-4,a),i.gain.exponentialRampToValueAtTime(r*.1,a+.02),i.gain.exponentialRampToValueAtTime(r,a+t-.015),i.gain.exponentialRampToValueAtTime(1e-4,a+t+.03),i.connect(U(o,0,.3)),J(o,a,t+.06,[n],i,2.3)}function ls(o,a,e,s){let{ctx:t}=o,n=c.mergulhoInicio,r=c.impacto-hc,i=.02,u=s?te:1,l=Ma(b=>Sa(b,s)),m=b=>Math.pow(h(b,n,c.impacto),Ya),f=a+(c.impacto-e),A=f+.03,d=b=>{let I=t.createGain();return E(I.gain,a,e,n,r,i,S=>1e-4+b*l(S).queda),I.gain.exponentialRampToValueAtTime(1e-4+.1*b*l(r).queda,Math.max(a+.001,f-.004)),I.gain.exponentialRampToValueAtTime(1e-4,f+.015),I};for(let[b,I]of[[-.45,.8],[.45,2.6]]){let S=T(t,"highpass",150,.7);E(S.frequency,a,e,n,c.impacto,i,L=>150*Math.pow(6,m(L)));let F=T(t,"lowpass",500,.9);E(F.frequency,a,e,n,c.impacto,i,L=>500*Math.pow(18,m(L)));let B=d(Ec/X(t,"lowpass",2100,.9));B.connect(U(o,b,.4)),J(o,a,A-a,[S,F],B,I)}let v=T(t,"bandpass",420,1.2);E(v.frequency,a,e,n,c.impacto,i,b=>420*Math.pow(13,m(b)));let g=d(Ba/X(t,"bandpass",1500,1.2));g.connect(U(o,0,.5)),J(o,a,A-a,[v],g,1.4);let D=t.createWaveShaper();D.curve=hn,D.oversample="2x";for(let b of[1,1.007]){let I=Z(o,110*b,"sawtooth");E(I.frequency,a,e,n,c.impacto,i,F=>110*b*Math.pow(8,m(F)));let S=t.createGain();S.gain.value=.4,I.connect(S),S.connect(D),G(o,I,a,A)}let _=d(Ba*.55);D.connect(T(t,"lowpass",4200,.7)).connect(_),_.connect(U(o,0,.5));let x=Z(o,44);E(x.frequency,a,e,n,c.impacto,i,b=>44+30*h(b,n,c.impacto));let O=d(Ba*1.6);x.connect(O),O.connect(o.r.seco),G(o,x,a,A),en.forEach((b,I)=>{if(b.inicio<e||b.inicio>=r)return;let S=I%3===0?o.graos.grandes:o.graos.arcos;eo(o,a+(b.inicio-e),S[I%S.length],Lc*u*(.5+.5*h(b.inicio,n,c.impacto)),(I%2?1:-1)*(.2+.6*b.semente),.5)})}function ms(o,a,e,s){let{ctx:t}=o,n=c.anelInicio-c.impacto,r=s?Ac:vc,i=o.r.mundo.gain;i.setValueAtTime(1,a),i.linearRampToValueAtTime(r,a+.02),i.setValueAtTime(r,a+n-.04),i.linearRampToValueAtTime(1,a+n+.01);let u=Xc(o,.9);w(o,a,u,.45*e,.0015,.1,{tipo:"highpass",f:750},.2),w(o,a,u,.25*e,.006,.28,{tipo:"bandpass",f:3200,q:.9,ate:380,em:.45},1.1);let l=.09,m=(_,x)=>{let O=t.createGain();return O.gain.setValueAtTime(1e-4,a),O.gain.exponentialRampToValueAtTime(_,a+.005),O.gain.exponentialRampToValueAtTime(.7*_,a+.005+l),O.gain.exponentialRampToValueAtTime(1e-4,a+.005+l+x),O.connect(o.r.frente),O},f=a+l+.5;J(o,a,f-a,[T(t,"lowpass",230,.7)],m(.4*e/X(t,"lowpass",230,.7),.3),1.9);let A=Z(o,76);A.frequency.setValueAtTime(76,a),A.frequency.exponentialRampToValueAtTime(27,a+.6),A.connect(m(.9*e,.45)),G(o,A,a,f);let d=T(t,"lowpass",170,.7);d.frequency.setValueAtTime(170,a),d.frequency.exponentialRampToValueAtTime(85,a+1.6);let v=t.createGain(),g=e/X(t,"lowpass",120,.7);if(v.gain.setValueAtTime(1e-4,a),v.gain.exponentialRampToValueAtTime(.07*g,a+.1),v.gain.exponentialRampToValueAtTime(.035*g,a+n),v.gain.exponentialRampToValueAtTime(1e-4,a+1.7),v.connect(o.r.frente),J(o,a,1.75,[d],v,2.6),s)return;let D=t.createGain();D.gain.setValueAtTime(1e-4,a+.03),D.gain.exponentialRampToValueAtTime(Be,a+.12),D.gain.setValueAtTime(Be,a+n-.1),D.gain.exponentialRampToValueAtTime(1e-4,a+n+.9),D.connect(o.r.frente);for(let[_,x]of[[5190,-.35],[5227,.35]]){let O=Z(o,_),b=t.createStereoPanner();b.pan.value=x,O.connect(b),b.connect(D),G(o,O,a+.03,a+n+.95)}}function $e(o,a,e,s){let t=o.r.frente;e===0?(ao(o,a,t,125,52,.09,.5*s,.13),w(o,a,t,.2*s,.002,.035,{tipo:"bandpass",f:1500,q:2},.3)):(ao(o,a,t,185,66,.08,.55*s,.15),w(o,a,t,.25*s,.002,.05,{tipo:"highpass",f:2600},1.6),w(o,a,t,.2*s,.003,.08,{tipo:"lowpass",f:520},2.2))}function fs(o,a,e){let{ctx:s}=o;for(let[t,n]of[[-1,.3],[1,1.9]]){let r=T(s,"lowpass",190,.8);r.frequency.setValueAtTime(190,a),r.frequency.exponentialRampToValueAtTime(3e3,a+.11),r.frequency.exponentialRampToValueAtTime(360,a+Eo+.2);let i=s.createGain();Ia(i,a,.17*e/X(s,"lowpass",1100,.8),.05,Eo+.25);let u=s.createStereoPanner();u.pan.setValueAtTime(t*.1,a),u.pan.linearRampToValueAtTime(t*.95,a+Eo),i.connect(u),u.connect(o.r.frente),u.connect(o.r.eco),J(o,a,Eo+.35,[r],i,n)}ao(o,a,o.r.frente,88,30,.4,.36*e,.55,.006)}function Qe(o,a,e,s){let t=q(7331+e*101),n=e===0?9:5,r=e===0?1:.6;for(let i=0;i<n;i++){let u=e===0&&i<3?o.graos.grandes:o.graos.arcos,l=i/n*.3+t()*.03;eo(o,a+l,u[Math.floor(t()*u.length)],qc*s*r*(.6+.4*t()),(i%2?1:-1)*(.2+.7*(i/n)),.7)}}function ps(o,a,e,s){for(let t of Kc){if(t.quando<e)continue;let n=a+(t.quando-e),r=h(t.tamanho,.05,.35);w(o,n,U(o,t.pan,.5),Ue*s*(.5+.5*r),.003,.07+.08*r,{tipo:"lowpass",f:1500-900*r},t.quando),ao(o,n,o.r.seco,150-60*r,70-20*r,.06,.6*Ue*s*r,.1)}}function ds(o,a,e){xo(o,a,{pico:.2*e,ataque:.12,queda:2.5,corte:280,fecha:85,pan:.15,desvio:.7}),xo(o,a+.48,{pico:.14*e,ataque:.1,queda:1.7,corte:220,fecha:80,pan:-.6,desvio:1.6}),xo(o,a+1.05,{pico:.085*e,ataque:.12,queda:1.5,corte:170,fecha:75,pan:.6,desvio:2.4}),xo(o,a+1.65,{pico:.045*e,ataque:.15,queda:1.2,corte:140,fecha:70,pan:-.3,desvio:.1})}function vs(o,a,e,s){let t=ae[e],n=Math.pow(1-h(t.inicio,c.anelInicio,Ka),1.2),r=Math.max(-.9,Math.min(.9,t.pontos[0]/(oa/2)));eo(o,a,o.graos.finos[e%o.graos.finos.length],Pc*s*n*(.7+.6*t.semente),r,.35)}function As(o,a,e){let s=c.somePretoInicio+dn;E(o.r.saida.gain,a,e,c.somePretoInicio,s,.05,t=>1-io(h(t,c.somePretoInicio,s)))}var hs=.25;function bn(o){let a=o?te:1,e=(n,r,i,u=r+hs)=>({nome:n,quando:r,ate:u,tocar:i}),s=n=>o?[]:n;return[e("chuva",0,(n,r,i)=>Jc(n,r,i,o),c.somePretoInicio),e("trovao-distante",c.nuvemAcende,(n,r)=>Wc(n,r,a)),e("estalido-na-nuvem-1",c.raioNaNuvem1,(n,r)=>Ge(n,r,0,a)),e("estalido-na-nuvem-2",c.raioNaNuvem2,(n,r)=>Ge(n,r,1,a)),e("ramo-na-serra",c.ramoNaSerra,(n,r)=>Yc(n,r,a)),e("ribombo-do-ramo",c.ramoNaSerra+fc,(n,r)=>Hc(n,r,a)),e("bolsao",c.bolsaoInicio,(n,r)=>os(n,r,a)),e("ignicao",c.olhosAcendem,(n,r)=>as(n,r,a)),e("arcos-convergindo",c.desenhoInicio,(n,r,i)=>es(n,r,i,a),c.cresceFim),e("zumbido",c.desenhoInicio,(n,r,i)=>ns(n,r,i,o),c.recuoInicio),e("zumbido-de-carga",c.rugidoInicio,(n,r,i)=>ts(n,r,i,o),c.recuoInicio),e("crepitar-da-carga",c.rugidoInicio,(n,r,i)=>rs(n,r,i,a),c.recuoInicio),...An.map((n,r)=>e(`pulso-da-carga-${r+1}`,n,(i,u)=>cs(i,u,r,a))),...Xa.map(([n,r],i)=>e(`rajada-${i+1}`,n,(u,l)=>ss(u,l,i,r,a))),...s([c.painel1,c.painel2,c.painel3].map((n,r)=>e(`golpe-do-painel-${r+1}`,n,(i,u)=>is(i,u,r,a),n+uo))),...s([e("succao",c.recuoInicio,(n,r)=>us(n,r,a),c.recuoInicio+.1)]),e("queda",c.mergulhoInicio,(n,r,i)=>ls(n,r,i,o),c.impacto-.1),e("estrondo",c.impacto,(n,r)=>ms(n,r,a,o)),e("destrocos",ga,(n,r,i)=>ps(n,r,i,a),ga+1),...s([e("quadro-de-impacto-1",c.brancoFim,(n,r)=>$e(n,r,0,a),c.brancoFim+Xo),e("quadro-de-impacto-2",c.brancoFim+Xo,(n,r)=>$e(n,r,1,a),c.negativoFim)]),e("onda-de-choque",c.anelInicio,(n,r)=>fs(n,r,a)),e("respingo-1",c.anelInicio,(n,r)=>Qe(n,r,0,a)),e("respingo-2",c.anelInicio+dc,(n,r)=>Qe(n,r,1,a)),e("ribombo",pc,(n,r)=>ds(n,r,a)),...ae.map((n,r)=>e(`faisca-da-cratera-${r+1}`,n.inicio,(i,u)=>vs(i,u,r,a),n.inicio+n.vida)),e("apaga",c.somePretoInicio,(n,r,i)=>As(n,r,i),c.fim)].sort((n,r)=>n.quando-r.quando)}function bs(o){return bn(o).map(({nome:a,quando:e,ate:s})=>({nome:a,quando:e,ate:s}))}var Ts=bs(!1);function gs(o,a){let{ctx:e}=o,s=e.createGain();s.gain.value=wc,s.connect(o.destino);let t=e.createDynamicsCompressor();t.threshold.value=-4,t.knee.value=2,t.ratio.value=16,t.attack.value=.002,t.release.value=.14,t.connect(s);let n=e.createGain();n.gain.value=Vc,n.connect(t);let r=jc(e,1.8),i={finos:Ua(e,q(8101),[[.07,2400,900,2],[.09,3100,1200,3],[.06,1900,700,2]]),arcos:Ua(e,q(8111),[[.16,1500,320,4],[.22,1100,240,6],[.13,1800,420,3],[.28,900,180,7]]),grandes:Ua(e,q(8117),[[.34,1300,160,9],[.42,800,120,11]])};function u(){let d=e.createGain();d.connect(n);let v=e.createGain();v.connect(d);let g=e.createGain();g.connect(v);let D=e.createGain();D.connect(d);let _=e.createConvolver();_.buffer=r;let x=e.createGain();return x.gain.value=Fc,_.connect(x),x.connect(d),{saida:d,mundo:v,seco:g,eco:_,frente:D,fontes:[]}}let l={ctx:e,r:u(),ruido:o.ruido,graos:i},m=bn(a),f=new Set,A=[];return{atualizar(d){let v=e.currentTime;for(let g of m)g.quando>d+1e-6||f.has(g.nome)||(f.add(g.nome),!(d>g.ate)&&(g.tocar(l,v,Math.max(d,g.quando)),A.push(g.nome)))},reiniciar(){let d=e.currentTime,v=l.r.saida.gain;kc(v,d),v.setValueAtTime(v.value,d),v.linearRampToValueAtTime(1e-4,d+.12);for(let g of l.r.fontes)try{g.stop(d+.15)}catch{}l.r=u(),f.clear(),A.length=0},pistasTocadas:()=>A}}var _s=rc,gn=_s;var _n={nome:"Kirin",duracaoNaturalS:14,quadroDaMiniaturaS:8};return Nn(Ds);})();
+</script>
+</head>
+<body>
+<main>
+  <h1>Bola de raio</h1>
+  <p class="sub">Os 14 s da cena: tempestade, a bola nascendo de uma faísca enquanto os raios convergem para ela, carga máxima com 3 painéis de mangá, queda, impacto e céu abrindo. Núcleo preto, borda ciano e plasma correndo na superfície. O som é todo sintetizado (botão Som).</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: uma bola massiva de eletricidade sobre um céu noturno de tempestade; o miolo é preto, a borda acende em ciano, filamentos de plasma correm pela superfície e raios ciano convergem para ela enquanto cresce, depois chicoteiam para fora e descem até as serras; ela pulsa cada vez mais rápido, recua, cai em linha e o impacto abre uma cratera"></canvas>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false" aria-describedby="nota-som">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-som">O som é sintetizado na hora: chuva, trovões distantes, a ignição da faísca, os arcos convergindo, o zumbido da carga pulsando com a bola, o whoosh da queda, o estrondo e o eco. Ligar o som recomeça do início. Em câmera lenta a cena fica muda, porque o som não estica.</p>
+  <p class="nota" id="nota-fim">A cena dura 14 s, some em preto e recomeça sozinha; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade, sem som. Trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.CenaDoKirin
+const META = B.metaKirin
+const L = B.ROTEIRO_DO_KIRIN
+const FIM = META.duracaoNaturalS
+/** Depois do preto do fim, a cena espera isto e recomeça (para conferir sem clicar). */
+const PAUSA_NO_FIM_S = 0.6
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const botaoSom = document.getElementById('som')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A cena dura ${virgula(FIM)} s, some em preto e recomeça sozinha; Repetir toca do começo. Câmera lenta toca a 1/4 da velocidade, sem som. Trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+/** O kit que o motor do app entrega à cena: contexto, destino e ruído branco reaproveitado. */
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.kirin(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+/** O nome da fase do roteiro em `t`, para quem assiste saber em que batida está. */
+function nomeDoMomento(t) {
+  if (t < L.bolsaoInicio) return 'fase 1: tempestade'
+  if (t < L.rugidoInicio) return 'fase 2: a bola se forma'
+  if (t < L.recuoInicio) return 'fase 3: carga máxima'
+  if (t < L.ceuAbreInicio) return 'fase 4: queda e impacto'
+  if (t < L.somePretoInicio) return 'fase 5: céu abre'
+  return 'some em preto'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  const opacidade = String(fade)
+  if (cortina.style.opacity !== opacidade) cortina.style.opacity = opacidade
+  renderer.render(cena.scene, cena.camera)
+  // O texto muda 10 vezes por segundo; escrever o mesmo texto a cada quadro só gera trabalho de layout.
+  const texto = `${virgula(t)} s · ${nomeDoMomento(t)}`
+  if (tempo.textContent !== texto) tempo.textContent = texto
+}
+
+/** O relógio da cena: de 0 a FIM, segura o preto um instante e recomeça. */
+function tempoDaCena(decorrido) {
+  return Math.min(FIM, decorrido % (FIM + PAUSA_NO_FIM_S))
+}
+
+function tick(agora) {
+  const t = tempoDaCena(((agora - inicio) / 1000) * velocidade)
+  // A cena recomeçou sozinha: o som recomeça com ela.
+  if (t < tAtual) pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+  // Em câmera lenta as pistas não andam: o som é agendado em tempo real e sairia fora da imagem.
+  if (somLigado && velocidade === 1) pistas?.atualizar(t)
+  raf = requestAnimationFrame(tick)
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders ANTES de ligar o relógio (lição da auditoria do dragão, 04/11/2026: sem isso o 1º quadro
+ * travava com o tempo correndo e a animação pulava o começo). A cena não carrega nada de fora: a bola, os arcos e o
+ * som saem do código do pacote. `atualizar` não guarda estado: voltar ao 0 é seguro.
+ */
+function compilarETocar() {
+  cena.atualizar(1)
+  return renderer
+    .compileAsync(cena.scene, cena.camera)
+    .catch(() => undefined)
+    .then(() => {
+      desenhar(1)
+      desenhar(0)
+      tocar()
+    })
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+/** O tempo da cena no último quadro desenhado (para a medida de travada e do relógio). */
+window.tempoAtual = () => tAtual
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+  // Entrando ou saindo da câmera lenta o som cala; na velocidade normal as pistas longas (chuva, zumbido, zumbido e crepitar da carga) retomam do ponto.
+  pistas?.reiniciar()
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.kirinPronto = true
+})
+</script>
+</body>
+</html>

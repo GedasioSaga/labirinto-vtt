@@ -1,0 +1,526 @@
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 608d469e0..6e1c340ba 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -120,8 +120,16 @@ const ARTEFATOS = path.join(SAIDA, 'artefatos')
+  * sai VERMELHO enquanto não existir recibo verde da regressão para ESTA árvore
+  * no estado de AGORA. Quem não rodar a regressão não consegue mais fechar a
+  * volta comum em verde.
++ *
++ * UMA PASTA POR ÁRVORE (23/09/2026). Antes era `recibos/<id>.json` para a
++ * máquina inteira: com 8+ lanes, cada uma em seu worktree, a última a sair
++ * verde sobrescrevia o recibo de todas as outras, e a lane que tinha medido
++ * via "recibo de outra árvore" e tinha de medir de novo — 40 min de Playwright
++ * perdidos por corrida de arquivo. O nome da pasta é o hash do caminho da
++ * árvore (minúsculo: no Windows o mesmo caminho chega com a unidade em caixa
++ * alta ou baixa conforme quem chamou).
+  */
+-const RECIBOS = path.join(SAIDA, 'recibos')
++const RECIBOS = path.join(SAIDA, 'recibos', crypto.createHash('sha256').update(RAIZ.toLowerCase(), 'utf8').digest('hex').slice(0, 16))
+ /** Os passos cuja ausência é regressão sem medida, e não recorte legítimo. */
+ const PASSOS_DE_REGRESSAO = ['jornadas-e2e', 'jornadas-da-bar', 'jornadas-entregues']
+ /**
+@@ -422,9 +430,7 @@ const JORNADAS_ENTREGUES = [
+   // 22/09/2026, grupo espalhado G4 — com 2 ou mais pedidos esperando, os
+   // avisos viram uma caixa "Pedidos (N)" com linha por pedido e Deixar todos.
+   'e2e/task-jornada-caixa-de-pedidos.spec.ts',
+-  // 22/09/2026, grupo espalhado G5 — reunir o grupo num pino: fichas marcadas
+-  // vêm de qualquer cena para casas livres em volta dele.
+-  'e2e/task-jornada-reunir-o-grupo.spec.ts',
++  // (G5, reunir-o-grupo, voltou para o critério — ver a nota lá.)
+   // 22/09/2026, grupo espalhado G6 — sinal de jogador em cena de fundo vira
+   // aviso "<jogador> chamou em <cena>" com Ir lá, um por jogador.
+   'e2e/task-jornada-chamado-de-fundo.spec.ts',
+@@ -504,6 +510,17 @@ const JORNADAS_DO_CRITERIO = [
+   // (23/09/2026: as entregues daqui — várias cenas, pino de viagem, viagem do
+   // jogador, girar sala, medir na tela do jogador, os defeitos de 20/09, G1-G9 e
+   // G11 — foram para `JORNADAS_ENTREGUES`, que roda na volta comum.)
++  // 22/09/2026, grupo espalhado G5 — reunir o grupo num pino: fichas marcadas
++  // vêm de qualquer cena para casas livres em volta dele.
++  // NOTA (23/09/2026): entregue e provada no commit juntado, mas VERMELHA no
++  // acervo 8f5d7e3 rodando SOZINHA (`--workers=1`, 3 passed / 2 failed em 12,4
++  // min): os testes 3 e 4 caem em `cameraDoMestre` com "o canvas do mestre não
++  // tem caixa" (`locator('canvas').first().boundingBox()` nulo) — e a foto da
++  // falha mostra as três fichas já reunidas em volta do pino. Não é carga (as
++  // outras que caíram na volta cheia passaram sozinhas); é régua ou produto, a
++  // investigar. Fica aqui até alguém dizer qual dos dois e consertar.
++  // (Trazido do acervo 8fb190f para esta árvore em 23/09/2026.)
++  'e2e/task-jornada-reunir-o-grupo.spec.ts',
+   // 22/09/2026, grupo espalhado G10 — viajar junto: no aviso do pedido, levar
+   // também quem está a até 2 casas de quem pediu.
+   'e2e/task-jornada-viajar-junto.spec.ts',
+@@ -1267,9 +1284,35 @@ function guardaTransporteFalsificado(arquivo, texto) {
+       arquivo,
+     )
+   }
++  // "Não fabrica transporte" só é verdade para quem não toca `__emitTauri` nem
++  // stub de `net_*`. Quem passa pela exceção acima FALSIFICA o fio Rust do
++  // mestre (legitimamente, com o jogador no socket real), e dizer o contrário no
++  // verde era falso-verde de texto: o leitor achava que o transporte estava
++  // medido por esta jornada, e o passo que o mede de fato pode estar fora.
++  const falsificaFioRust = /__emitTauri\s*\(/.test(texto) || /case\s+'net_(start_room|send|kick|stop_room)'/.test(texto)
++  if (falsificaFioRust) {
++    return ok(
++      'g5-transporte-falsificado',
++      arquivo + ' falsifica o fio Rust do mestre (' +
++        (mestreEhOAppComSocketRepassado ? 'app inteiro no mestre, socket do jogador repassado' : 'jogador no socket real com createHostSession') +
++        ') — prova de tela e de host, NÃO de transporte; o transporte real é só o passo transporte-vivo' + estadoDoTransporteVivo(),
++    )
++  }
+   return ok('g5-transporte-falsificado', arquivo + ' não fabrica transporte')
+ }
+ 
++/** Se o passo que mede o transporte de verdade está fora da volta, e por quê — dito junto do verde da g5. */
++function estadoDoTransporteVivo() {
++  let passo = null
++  try {
++    passo = PLANO.find((p) => p.id === 'transporte-vivo') || null
++  } catch (e) {
++    return '' // PLANO ainda não existe (chamada durante a carga do módulo)
++  }
++  if (!passo) return ', que NÃO existe no plano'
++  return passo.fora ? ', que está FORA da volta comum (' + passo.fora + ')' : ''
++}
++
+ /** A Invariante 6 precisa de UM comando que a meça; senão é texto, não invariante. */
+ function guardaInvariante6TemComando(textos) {
+   const mede = Object.keys(textos).filter((a) => /longtask/i.test(textos[a]) && /\b200\b/.test(textos[a]))
+@@ -2530,6 +2573,7 @@ function devolverVaga(vaga) {
+ 
+ function devolverTodasAsVagas() {
+   for (const v of Array.from(VAGAS_EM_MAOS)) devolverVaga(v)
++  for (const s of Array.from(SENHAS_EM_MAOS)) rasgarSenha(s)
+ }
+ 
+ const SINAIS_DAS_VAGAS = [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]].map(([sinal, codigo]) => ({
+@@ -2559,10 +2603,127 @@ function sinaisDasVagas(ligar) {
+   }
+ }
+ 
++// ---------------------------------------------------------------------------
++// FILA — ordem de chegada entre quem espera vaga. (Trazida de
++// auto/portao-vagas 8823982 em 23/09/2026, junto com o teto de espera abaixo.)
++//
++// MEDIDO em 23/09/2026: um processo devolve a vaga e pede a próxima no MESMO
++// instante, enquanto quem espera só olha a cada 2 s. Resultado: nesta árvore
++// nenhum passo de Playwright rodou em mais de 67 min, perdendo toda corrida
++// para quem acabava de devolver. Aqui quem espera tira uma senha (arquivo com
++// o instante de chegada no nome) e só pode ocupar vaga livre quando a posição
++// dela na fila é menor que o número de vagas livres. Quem devolve e pede de
++// novo tira senha nova — vai para o FIM da fila.
++// ---------------------------------------------------------------------------
++const FILA = path.join(VAGAS, 'fila')
++const SENHAS_EM_MAOS = new Set()
++let senhaSeq = 0
++
++function tirarSenha(passo) {
++  fs.mkdirSync(FILA, { recursive: true })
++  senhaSeq += 1
++  const nome = String(Date.now()).padStart(15, '0') + '-' + process.pid + '-' + senhaSeq + '.senha'
++  const caminho = path.join(FILA, nome)
++  fs.writeFileSync(caminho, JSON.stringify({ pid: process.pid, raiz: RAIZ, passo: passo.id }), 'utf8')
++  SENHAS_EM_MAOS.add(caminho)
++  return caminho
++}
++
++function rasgarSenha(caminho) {
++  if (!caminho) return
++  SENHAS_EM_MAOS.delete(caminho)
++  try {
++    fs.unlinkSync(caminho)
++  } catch (e) {}
++}
++
++/** As senhas VIVAS, em ordem de chegada. Senha de processo morto é rasgada no caminho. */
++function senhasVivas() {
++  let nomes = []
++  try {
++    nomes = fs.readdirSync(FILA).filter((n) => /^\d{15}-\d+-\d+\.senha$/.test(n))
++  } catch (e) {
++    return []
++  }
++  const vivas = []
++  for (const nome of nomes.sort()) {
++    const pid = Number(nome.split('-')[1])
++    if (pid === process.pid || pidVivo(pid)) vivas.push(path.join(FILA, nome))
++    else rasgarSenha(path.join(FILA, nome))
++  }
++  return vivas
++}
++
++/**
++ * A vez de uma senha, separada do disco para ter autoteste: com `livres`
++ * vagas livres, as `livres` primeiras senhas da fila podem ocupá-las.
++ */
++function minhaVez(fila, minha, livres) {
++  const posicao = fila.indexOf(minha)
++  return posicao !== -1 && posicao < livres
++}
++
++/** Quantas das vagas 1..n estão livres agora (órfãs já retomadas). */
++function vagasLivres(n) {
++  let livres = 0
++  for (let k = 1; k <= n; k++) {
++    const caminho = path.join(VAGAS, 'vaga-' + k + '.lock')
++    if (!fs.existsSync(caminho) || retomarSeOrfa(caminho)) livres += 1
++  }
++  return livres
++}
++
++// ---------------------------------------------------------------------------
++// TETO DE ESPERA — a fila não segura o passo para sempre.
++//
++// A espera antiga não tinha fim: sem senha e sem limite, um passo podia ficar
++// horas "aguardando vaga" sem sair nem verde nem vermelho, e o run inteiro
++// parado atrás dele. Com a fila a espera avança, mas lane demais para 3 vagas
++// ainda pode passar de qualquer orçamento. Passou do teto: o passo sai
++// VERMELHO de AMBIENTE (não mediu nada, não é defeito da peça), com a posição
++// na fila e quem ocupa — em vez de travar calado. `PORTAO_ESPERA_VAGA_MAX_MIN`
++// muda o teto; 0 volta a esperar sem limite.
++// ---------------------------------------------------------------------------
++const ESPERA_VAGA_MAX_PADRAO_MIN = 90
++
++function esperaMaximaDeVagaMs(env) {
++  const bruto = env.PORTAO_ESPERA_VAGA_MAX_MIN
++  if (bruto === undefined || String(bruto).trim() === '') return ESPERA_VAGA_MAX_PADRAO_MIN * 60 * 1000
++  const n = Number(bruto)
++  if (!Number.isFinite(n) || n < 0) return ESPERA_VAGA_MAX_PADRAO_MIN * 60 * 1000
++  return n === 0 ? Infinity : n * 60 * 1000
++}
++
++/** A espera estourou? Separado do relógio para ter autoteste. */
++function esperaEstourou(esperouMs, maximoMs) {
++  return Number.isFinite(maximoMs) && esperouMs >= maximoMs
++}
++
++/** O vermelho de AMBIENTE de quem não conseguiu vaga dentro do teto. */
++function vereditoDeFilaEsgotada(passo, espera) {
++  return {
++    id: passo.id,
++    titulo: passo.titulo,
++    codigo: 1,
++    ms: 0,
++    ok: false,
++    falsoVerde: false,
++    ruina: [],
++    esperaVagaMs: espera.esperouMs,
++    saida:
++      'AMBIENTE — sem vaga de ' + rotuloDaVaga(passo) + ' em ' + Math.round(espera.esperouMs / 60000) + ' min (teto ' +
++      (espera.maximoMs / 60000).toFixed(0) + ' min, PORTAO_ESPERA_VAGA_MAX_MIN). O passo NÃO rodou e não mediu nada; ' +
++      'não é defeito da peça. Posição na fila: ' + espera.posicao + 'º de ' + espera.tamanhoDaFila +
++      '. Ocupando: ' + (espera.quem.join('; ') || '?') + '.\n',
++  }
++}
++
+ /**
+  * Bloqueia até existir vaga (ou devolve `null` com `PORTAO_VAGAS=0`). A espera
+  * dorme em `Atomics.wait` — CPU zero — e reclama a cada 30 s dizendo quem
+- * ocupa. O tempo esperado volta em `esperouMs`, fora do tempo do passo.
++ * ocupa. O tempo esperado volta em `esperouMs`, fora do tempo do passo. A ordem
++ * entre quem espera é a de chegada (ver FILA); passou do TETO DE ESPERA, volta
++ * `{ esgotou: true, ... }` em vez de vaga.
+  */
+ function pegarVaga(passo) {
+   const n = quantasVagas(process.env)
+@@ -2570,10 +2731,20 @@ function pegarVaga(passo) {
+   fs.mkdirSync(VAGAS, { recursive: true })
+   registrarSaidaDasVagas()
+   const t0 = Date.now()
+-  let ultimoAviso = t0
+   const sono = new Int32Array(new SharedArrayBuffer(4))
++  const senha = tirarSenha(passo)
++  try {
++    return esperarNaFila(passo, n, senha, t0, sono, esperaMaximaDeVagaMs(process.env))
++  } finally {
++    rasgarSenha(senha)
++  }
++}
++
++function esperarNaFila(passo, n, senha, t0, sono, maximoMs) {
++  let ultimoAviso = t0
+   for (;;) {
+-    for (let k = 1; k <= n; k++) {
++    const naVez = minhaVez(senhasVivas(), senha, vagasLivres(n))
++    for (let k = 1; naVez && k <= n; k++) {
+       const caminho = path.join(VAGAS, 'vaga-' + k + '.lock')
+       for (let tentativa = 0; tentativa < 2; tentativa++) {
+         const dono = { pid: process.pid, desde: new Date().toISOString(), raiz: RAIZ, passo: passo.id }
+@@ -2590,12 +2761,23 @@ function pegarVaga(passo) {
+         if (tentativa === 0 && !retomarSeOrfa(caminho)) break
+       }
+     }
++    const esperouMs = Date.now() - t0
++    if (esperaEstourou(esperouMs, maximoMs)) {
++      const fila = senhasVivas()
++      const espera = { esgotou: true, esperouMs, maximoMs, posicao: fila.indexOf(senha) + 1, tamanhoDaFila: fila.length, quem: ocupantes() }
++      escreverNaTela(
++        'SEM VAGA de ' + rotuloDaVaga(passo) + ' em ' + Math.round(esperouMs / 60000) + ' min (teto de espera) — ' + passo.id +
++          ' sai VERMELHO de ambiente, sem rodar\n',
++      )
++      return espera
++    }
+     if (Date.now() - ultimoAviso >= VAGA_AVISO_MS) {
+       ultimoAviso = Date.now()
+       const quem = ocupantes()
++      const fila = senhasVivas()
+       escreverNaTela(
+         'aguardando vaga de ' + rotuloDaVaga(passo) + ': ' + quem.length + ' de ' + n + ' (quem: ' + (quem.join('; ') || '?') + ') — ' +
+-          passo.id + ', há ' + Math.round((ultimoAviso - t0) / 1000) + ' s\n',
++          passo.id + ', há ' + Math.round((ultimoAviso - t0) / 1000) + ' s, ' + (fila.indexOf(senha) + 1) + 'º de ' + fila.length + ' na fila\n',
+       )
+     }
+     Atomics.wait(sono, 0, 0, VAGA_POLLING_MS)
+@@ -3439,15 +3621,64 @@ function custoDoCargo(quente) {
+  * que estava lá na hora — mudou uma linha de cliente, a regressão voltou a ser
+  * promessa e tem de rodar de novo.
+  */
++//
++// CONTEÚDO, não lista de nomes (23/09/2026). A versão anterior hasheava só o
++// `git status --porcelain`, que diz QUAIS arquivos estão sujos e não O QUÊ tem
++// neles: rodar a regressão com ` M client/src/x.ts`, mudar x.ts de novo (a
++// linha do status continua a mesma) e o recibo seguia "em dia" para um texto
++// que nunca foi medido. Falso-verde reproduzido. Agora entram o diff contra o
++// HEAD (índice + disco) e o conteúdo de cada arquivo novo não ignorado.
+ function identidadeDaArvore() {
+   const sha = String(git(['rev-parse', 'HEAD']) || '').trim() || 'sem-HEAD'
+-  const sujo = String(git(['status', '--porcelain']) || '')
+-  return sujo.trim() === '' ? sha : sha + '+' + sha256(sujo).slice(0, 12)
++  const porcelana = String(git(['status', '--porcelain', '--untracked-files=all']) || '')
++  if (porcelana.trim() === '') return sha
++  const diff = git(['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color'])
++  const listaDeNovos = git(['ls-files', '--others', '--exclude-standard', '-z'])
++  if (diff === null || listaDeNovos === null) {
++    // Sem conseguir ler o conteúdo, a identidade não pode casar com recibo
++    // nenhum: falhar fechado é regressão rodada de novo, não falso-verde.
++    return sha + '+ilegivel-' + process.pid + '-' + Date.now()
++  }
++  const novos = listaDeNovos
++    .split('\0')
++    .filter(Boolean)
++    .sort()
++    .map((caminho) => {
++      let hash
++      try {
++        hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(RAIZ, caminho))).digest('hex')
++      } catch (e) {
++        hash = 'ilegivel-' + Date.now()
++      }
++      return { caminho, hash }
++    })
++  return identidadeDeEstado(sha, porcelana, diff, novos)
+ }
+ 
+-/** Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo. */
+-function escreverRecibo(passo, resultado) {
+-  if (PASSOS_DE_REGRESSAO.indexOf(passo.id) === -1 || !resultado.ok) return
++/** A conta da identidade, separada do git para ter autoteste com entrada sintética. */
++function identidadeDeEstado(sha, porcelana, diff, novos) {
++  if (String(porcelana).trim() === '') return sha
++  const partes = [String(porcelana), String(diff)].concat((novos || []).map((n) => n.caminho + '\0' + n.hash))
++  return sha + '+' + sha256(partes.join('\n')).slice(0, 12)
++}
++
++/**
++ * Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo.
++ *
++ * `identidadeAntes` é o estado em que o passo COMEÇOU. O recibo só nasce se a
++ * árvore terminou no mesmo estado: arquivo editado durante os 40 min de
++ * Playwright não pode ganhar recibo de uma medida que rodou (em parte) sobre o
++ * texto anterior. Devolve a linha a imprimir quando o recibo foi recusado.
++ */
++function escreverRecibo(passo, resultado, identidadeAntes) {
++  if (PASSOS_DE_REGRESSAO.indexOf(passo.id) === -1 || !resultado.ok) return ''
++  const identidade = identidadeDaArvore()
++  if (identidadeAntes && identidadeAntes !== identidade) {
++    return (
++      'SEM RECIBO para ' + passo.id + ': a árvore mudou DURANTE a medida (' + identidadeAntes + ' → ' + identidade +
++      ') — o verde é de um estado que não existe mais; rode de novo com a árvore parada.\n'
++    )
++  }
+   try {
+     fs.mkdirSync(RECIBOS, { recursive: true })
+     fs.writeFileSync(
+@@ -3456,7 +3687,7 @@ function escreverRecibo(passo, resultado) {
+         {
+           id: passo.id,
+           raiz: RAIZ,
+-          identidade: identidadeDaArvore(),
++          identidade,
+           specs: (passo.specs || []).slice().sort(),
+           repeticoes: Number(REPETICOES),
+           quando: new Date().toISOString(),
+@@ -3471,6 +3702,7 @@ function escreverRecibo(passo, resultado) {
+     // Recibo é prova, não é o trabalho: se %TEMP% recusar a escrita, o passo
+     // `regressao-em-dia` continua vermelho e diz o que falta rodar.
+   }
++  return ''
+ }
+ 
+ function lerRecibo(id) {
+@@ -3485,10 +3717,16 @@ function lerRecibo(id) {
+  * O juízo dos recibos, separado do disco para ter autoteste com entrada
+  * sintética: recibo ausente, recibo de OUTRA árvore, recibo de um estado
+  * anterior e recibo com lista de specs ENCOLHIDA têm de reprovar os quatro.
++ *
++ * E o recibo que mediu MENOS vezes do que a volta pede (23/09/2026): a volta
++ * que declara vencedor roda com `PORTAO_REPETICOES=3`, e um recibo de UMA
++ * repetição, tirado na volta comum, deixava o `regressao-em-dia` verde nela
++ * sem a regressão ter rodado as três vezes que a volta promete.
+  */
+-function julgarRecibosDeRegressao(esperados, recibos, identidade, raiz) {
++function julgarRecibosDeRegressao(esperados, recibos, identidade, raiz, repeticoes) {
+   const faltas = []
+   const emDia = []
++  const pedidas = Number(repeticoes) > 0 ? Number(repeticoes) : 1
+   for (const esperado of esperados) {
+     const recibo = recibos[esperado.id]
+     const specsEsperados = (esperado.specs || []).slice().sort().join(',')
+@@ -3503,6 +3741,11 @@ function julgarRecibosDeRegressao(esperados, recibos, identidade, raiz) {
+         esperado.id + ': o recibo cobre ' + (recibo.specs || []).length + ' spec(s) e o passo pede ' +
+           (esperado.specs || []).length + ' — lista encolhida entre uma coisa e outra',
+       )
++    } else if ((Number(recibo.repeticoes) > 0 ? Number(recibo.repeticoes) : 1) < pedidas) {
++      faltas.push(
++        esperado.id + ': o recibo mediu ' + (Number(recibo.repeticoes) > 0 ? Number(recibo.repeticoes) : 1) +
++          ' repetição(ões) e esta volta pede ' + pedidas + ' (PORTAO_REPETICOES)',
++      )
+     } else {
+       emDia.push(esperado.id + ' (' + (recibo.specs || []).length + ' spec(s), ' + recibo.quando + ')')
+     }
+@@ -3525,7 +3768,7 @@ function sondarRegressaoEmDia() {
+     const recibos = {}
+     for (const e of esperados) recibos[e.id] = lerRecibo(e.id)
+     const identidade = identidadeDaArvore()
+-    const veredito = julgarRecibosDeRegressao(esperados, recibos, identidade, RAIZ)
++    const veredito = julgarRecibosDeRegressao(esperados, recibos, identidade, RAIZ, Number(REPETICOES))
+     return {
+       codigo: veredito.ok ? 0 : 1,
+       saida:
+@@ -3862,6 +4105,8 @@ async function rodarPasso(passo) {
+     return { id: passo.id, titulo: passo.titulo, codigo: barreira.codigo, ms: 0, ok: v.ok, falsoVerde: v.falsoVerde, ruina: v.ruina, saida: barreira.saida }
+   }
+   const vaga = precisaDeVaga(passo) ? pegarVaga(passo) : null
++  // Passou do teto de espera sem vaga: vermelho de AMBIENTE, e nada a devolver.
++  if (vaga && vaga.esgotou) return vereditoDeFilaEsgotada(passo, vaga)
+   try {
+     let r = await rodarPassoNaVaga(passo)
+     if (precisaDeReprise(passo, r)) {
+@@ -4322,6 +4567,15 @@ async function rodarAutoteste() {
+     ['g5 reprova switch net_start_room', guardaTransporteFalsificado('x', "case 'net_start_room':"), false],
+     ['g5 aprova jornada sem stub', guardaTransporteFalsificado('x', 'await page.mouse.down()'), true],
+     ['g5 aprova a queda real de socket repassada', guardaTransporteFalsificado('x', G5_BASE + G5_QUEDA + G5_AO_FECHAR), true],
++    // O verde da exceção não pode dizer "não fabrica transporte": ele fabrica o fio Rust.
++    (() => {
++      const d = String(guardaTransporteFalsificado('x', G5_BASE + G5_QUEDA + G5_AO_FECHAR).detalhe)
++      return [
++        'g5 aprova o verde da exceção só quando ele diz que falsifica o fio Rust',
++        /não fabrica transporte/.test(d) || !/falsifica o fio Rust/.test(d) ? reprova('g5-texto-do-verde', d) : ok('g5-texto-do-verde', d),
++        true,
++      ]
++    })(),
+     [
+       'g5 reprova clone de __emitTauri com outro nome',
+       guardaTransporteFalsificado('x', G5_BASE + "alvo.__outro = (e, p) => { for (const [id, o] of ouvintes) o.handler({ event: e, id, payload: p }) }\n__outro('net:peer', {})"),
+@@ -5037,6 +5291,50 @@ async function rodarAutoteste() {
+         ['g31 reprova recibo de um estado anterior da árvore', julgar(Object.assign({}, bom, { identidade: 'sha0' })), false],
+         ['g31 reprova recibo com a lista de specs encolhida', julgar(Object.assign({}, bom, { specs: ['e2e/a.spec.ts'] })), false],
+         ['g31 aprova recibo verde desta árvore neste estado', julgar(bom), true],
++        [
++          'g31 reprova recibo de 1 repetição na volta que pede 3',
++          (() => {
++            const r = julgarRecibosDeRegressao(esperados, { 'jornadas-e2e': Object.assign({}, bom, { repeticoes: 1 }) }, 'sha1', '/arvore', 3)
++            return r.ok ? ok('g31-recibo-da-regressao', r.emDia.join('; ')) : reprova('g31-recibo-da-regressao', r.faltas.join('; '))
++          })(),
++          false,
++        ],
++        [
++          'g31 aprova recibo de 3 repetições na volta que pede 3',
++          (() => {
++            const r = julgarRecibosDeRegressao(esperados, { 'jornadas-e2e': Object.assign({}, bom, { repeticoes: 3 }) }, 'sha1', '/arvore', 3)
++            return r.ok ? ok('g31-recibo-da-regressao', r.emDia.join('; ')) : reprova('g31-recibo-da-regressao', r.faltas.join('; '))
++          })(),
++          true,
++        ],
++        // O falso-verde reproduzido: MESMA linha de status, conteúdo diferente.
++        [
++          'g31 reprova identidade igual para o mesmo status com conteúdo diferente',
++          (() => {
++            const status = ' M client/src/x.ts\n'
++            const a = identidadeDeEstado('sha1', status, '+linha um\n', [])
++            const b = identidadeDeEstado('sha1', status, '+linha dois\n', [])
++            return a === b ? ok('g31-identidade', 'iguais: ' + a) : reprova('g31-identidade', a + ' ≠ ' + b)
++          })(),
++          false,
++        ],
++        [
++          'g31 reprova identidade igual para arquivo novo com conteúdo diferente',
++          (() => {
++            const status = '?? client/src/novo.ts\n'
++            const a = identidadeDeEstado('sha1', status, '', [{ caminho: 'client/src/novo.ts', hash: 'h1' }])
++            const b = identidadeDeEstado('sha1', status, '', [{ caminho: 'client/src/novo.ts', hash: 'h2' }])
++            return a === b ? ok('g31-identidade', 'iguais: ' + a) : reprova('g31-identidade', a + ' ≠ ' + b)
++          })(),
++          false,
++        ],
++        [
++          'g31 aprova identidade estável para o mesmo conteúdo',
++          identidadeDeEstado('sha1', ' M a\n', '+x\n', []) === identidadeDeEstado('sha1', ' M a\n', '+x\n', [])
++            ? ok('g31-identidade', 'estável')
++            : reprova('g31-identidade', 'mudou sem mudar nada'),
++          true,
++        ],
+       ]
+     })(),
+     // --- escala da unidade (18/09/2026) -----------------------------------
+@@ -5225,6 +5523,37 @@ async function rodarAutoteste() {
+     ['g32 aprova vaga ilegível recente (dono no meio da escrita)', vagaPresa(julgarVaga(null, Date.now(), 100, () => true)), true],
+     ['g32 aprova PORTAO_VAGAS=0 como desligado (não vira 3)', quantasVagas({ PORTAO_VAGAS: '0' }) === 0 ? ok('g32-vagas', '0') : reprova('g32-vagas', 'veio ' + quantasVagas({ PORTAO_VAGAS: '0' })), true],
+     ['g32 aprova padrão 3 sem PORTAO_VAGAS', quantasVagas({}) === 3 ? ok('g32-vagas', '3') : reprova('g32-vagas', 'veio ' + quantasVagas({})), true],
++    // g37 — fila de vagas por ordem de chegada (quem devolve e pede de novo vai para o fim).
++    ['g37 aprova o primeiro da fila com 1 vaga livre', minhaVez(['a', 'b', 'c'], 'a', 1) ? ok('g37-fila', 'vez') : reprova('g37-fila', 'sem vez'), true],
++    ['g37 reprova o segundo da fila com 1 vaga livre', minhaVez(['a', 'b', 'c'], 'b', 1) ? ok('g37-fila', 'furou a fila') : reprova('g37-fila', 'espera'), false],
++    ['g37 aprova o segundo da fila com 2 vagas livres', minhaVez(['a', 'b', 'c'], 'b', 2) ? ok('g37-fila', 'vez') : reprova('g37-fila', 'sem vez'), true],
++    ['g37 reprova quem acabou de devolver (senha nova, no fim)', minhaVez(['a', 'b', 'volta'], 'volta', 1) ? ok('g37-fila', 'furou a fila') : reprova('g37-fila', 'espera'), false],
++    ['g37 reprova senha fora da fila', minhaVez(['a'], 'x', 3) ? ok('g37-fila', 'vez sem senha') : reprova('g37-fila', 'sem senha'), false],
++    ['g37 reprova sem vaga livre', minhaVez(['a'], 'a', 0) ? ok('g37-fila', 'vez sem vaga') : reprova('g37-fila', 'espera'), false],
++    // g38 — teto de espera por vaga: a fila não trava o passo para sempre.
++    [
++      'g38 reprova espera além do teto padrão (sai vermelho de ambiente)',
++      esperaEstourou(91 * 60 * 1000, esperaMaximaDeVagaMs({})) ? reprova('g38-espera', 'estourou') : ok('g38-espera', 'segue esperando'),
++      false,
++    ],
++    [
++      'g38 aprova espera dentro do teto padrão',
++      esperaEstourou(30 * 60 * 1000, esperaMaximaDeVagaMs({})) ? reprova('g38-espera', 'estourou') : ok('g38-espera', 'segue esperando'),
++      true,
++    ],
++    [
++      'g38 aprova PORTAO_ESPERA_VAGA_MAX_MIN=0 como sem teto',
++      esperaEstourou(10 * 60 * 60 * 1000, esperaMaximaDeVagaMs({ PORTAO_ESPERA_VAGA_MAX_MIN: '0' })) ? reprova('g38-espera', 'estourou') : ok('g38-espera', 'sem teto'),
++      true,
++    ],
++    [
++      'g38 reprova o veredito de fila esgotada como verde',
++      (() => {
++        const v = vereditoDeFilaEsgotada({ id: 'jornadas-x', titulo: 'x' }, { esperouMs: 5400000, maximoMs: 5400000, posicao: 4, tamanhoDaFila: 9, quem: [] })
++        return v.ok || !/^AMBIENTE/.test(v.saida) ? ok('g38-espera', 'verde ou sem AMBIENTE') : reprova('g38-espera', v.saida.slice(0, 60))
++      })(),
++      false,
++    ],
+     // A linha de espera não é ruína: ela nem entra na saída julgada, e se
+     // entrasse o detector ainda a leria como texto neutro.
+     [
+@@ -5615,9 +5944,12 @@ async function principal() {
+ 
+   const resultados = []
+   for (const passo of passos) {
++    // O estado em que a medida COMEÇA: recibo só para a árvore que ficou parada.
++    const identidadeAntes = PASSOS_DE_REGRESSAO.indexOf(passo.id) !== -1 ? identidadeDaArvore() : null
+     const r = await rodarPasso(passo)
+     // Passo de regressão verde deixa recibo; é dele que `regressao-em-dia` vive.
+-    escreverRecibo(passo, r)
++    const semRecibo = escreverRecibo(passo, r, identidadeAntes)
++    if (semRecibo) process.stdout.write(semRecibo)
+     resultados.push(r)
+     process.stdout.write(
+       (r.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + r.id + ' (' + r.ms + ' ms, exit ' + r.codigo + ')' + notaDeVaga(r) + (r.falsoVerde ? ' FALSO-VERDE: saiu 0 com ' + r.ruina.join(', ') : '') + ' — ' + r.titulo + '\n',

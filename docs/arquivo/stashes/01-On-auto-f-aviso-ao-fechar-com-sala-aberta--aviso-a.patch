@@ -1,0 +1,247 @@
+diff --git a/client/src/App.tsx b/client/src/App.tsx
+index e85f7de0e..dd292df98 100644
+--- a/client/src/App.tsx
++++ b/client/src/App.tsx
+@@ -11,6 +11,7 @@ import { createHostBridge, type HostBridge, type RoomInfo } from './net/hostBrid
+ import type { PlayerInfo } from './net/hostSession'
+ import { RoomPanel } from './components/RoomPanel'
+ import { ask } from '@tauri-apps/plugin-dialog'
++import { handleCloseRequest } from './lib/closeGuard'
+ import type { Camera } from './pixi/world'
+ import { MainMenu } from './screens/MainMenu'
+ import { MapTypePicker } from './screens/MapTypePicker'
+@@ -354,18 +355,17 @@ function App() {
+     let unlisten: (() => void) | undefined
+     let cancelled = false
+     getCurrentWindow()
+-      .onCloseRequested(async (event) => {
+-        if (!useSessionStore.getState().isDirty) return
+-        event.preventDefault()
+-        // Timeout de segurança: se o diálogo nativo nunca resolver (ou
+-        // `ask` falhar), fecha mesmo assim — travar a janela do usuário é
+-        // pior que perguntar de novo na próxima tentativa.
+-        const confirmed = await Promise.race([
+-          ask('Há alterações não salvas neste mapa. Fechar mesmo assim?', { title: 'Labirinto', kind: 'warning' }).catch(() => true),
+-          new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 10_000)),
+-        ])
+-        if (confirmed) await getCurrentWindow().destroy()
+-      })
++      .onCloseRequested((event) =>
++        // Também pergunta com jogadores conectados na sala: fechar o app
++        // derruba todos (aviso-ao-fechar-com-sala-aberta).
++        handleCloseRequest({
++          isDirty: () => useSessionStore.getState().isDirty,
++          connectedPlayers: () => hostBridgeRef.current?.connectedPlayerCount() ?? 0,
++          preventDefault: () => event.preventDefault(),
++          ask: (message) => ask(message, { title: 'Labirinto', kind: 'warning', okLabel: 'Fechar', cancelLabel: 'Cancelar' }),
++          destroy: () => getCurrentWindow().destroy(),
++        }),
++      )
+       .then((fn) => {
+         if (cancelled) fn()
+         else unlisten = fn
+diff --git a/client/src/lib/closeGuard.test.ts b/client/src/lib/closeGuard.test.ts
+new file mode 100644
+index 000000000..467bf414c
+--- /dev/null
++++ b/client/src/lib/closeGuard.test.ts
+@@ -0,0 +1,85 @@
++import { describe, expect, it, vi } from 'vitest'
++import { closeWarningMessage, handleCloseRequest, type CloseRequestDeps } from './closeGuard'
++
++function setup(overrides: Partial<CloseRequestDeps> = {}) {
++  const deps: CloseRequestDeps = {
++    isDirty: () => false,
++    connectedPlayers: () => 0,
++    preventDefault: vi.fn(),
++    ask: vi.fn(async () => true),
++    destroy: vi.fn(async () => undefined),
++    ...overrides,
++  }
++  return deps
++}
++
++describe('closeWarningMessage', () => {
++  it('sem sala e sem alteração não há aviso', () => {
++    expect(closeWarningMessage({ dirty: false, connectedPlayers: 0 })).toBeNull()
++  })
++
++  it('com 7 jogadores conectados avisa quantos há na sala', () => {
++    const message = closeWarningMessage({ dirty: false, connectedPlayers: 7 })
++    expect(message).toMatch(/^Há 7 jogadores na sala/)
++    expect(message).toContain('desconecta')
++    expect(message).not.toContain('não salvas')
++  })
++
++  it('usa o singular com 1 jogador', () => {
++    expect(closeWarningMessage({ dirty: false, connectedPlayers: 1 })).toMatch(/^Há 1 jogador na sala/)
++  })
++
++  it('só alteração não salva mantém o aviso de antes', () => {
++    expect(closeWarningMessage({ dirty: true, connectedPlayers: 0 })).toBe('Há alterações não salvas neste mapa. Fechar mesmo assim?')
++  })
++
++  it('jogadores e alteração não salva entram no mesmo aviso', () => {
++    const message = closeWarningMessage({ dirty: true, connectedPlayers: 2 })
++    expect(message).toMatch(/^Há 2 jogadores na sala/)
++    expect(message).toContain('alterações não salvas')
++  })
++})
++
++describe('handleCloseRequest', () => {
++  it('sem sala e sem alteração fecha direto, sem perguntar', async () => {
++    const deps = setup()
++    await handleCloseRequest(deps)
++    expect(deps.preventDefault).not.toHaveBeenCalled()
++    expect(deps.ask).not.toHaveBeenCalled()
++    expect(deps.destroy).not.toHaveBeenCalled()
++  })
++
++  it('com 7 jogadores pergunta antes; Cancelar mantém a janela aberta', async () => {
++    const deps = setup({ connectedPlayers: () => 7, ask: vi.fn(async () => false) })
++    await handleCloseRequest(deps)
++    expect(deps.preventDefault).toHaveBeenCalledTimes(1)
++    expect(deps.ask).toHaveBeenCalledWith(expect.stringMatching(/^Há 7 jogadores na sala/))
++    expect(deps.destroy).not.toHaveBeenCalled()
++  })
++
++  it('com 7 jogadores, Confirmar fecha', async () => {
++    const deps = setup({ connectedPlayers: () => 7 })
++    await handleCloseRequest(deps)
++    expect(deps.preventDefault).toHaveBeenCalledTimes(1)
++    expect(deps.destroy).toHaveBeenCalledTimes(1)
++  })
++
++  it('diálogo que falha fecha mesmo assim, para não travar a janela', async () => {
++    const deps = setup({ connectedPlayers: () => 3, ask: vi.fn(async () => Promise.reject(new Error('sem diálogo'))) })
++    await handleCloseRequest(deps)
++    expect(deps.destroy).toHaveBeenCalledTimes(1)
++  })
++
++  it('diálogo que nunca responde fecha após o tempo limite', async () => {
++    vi.useFakeTimers()
++    try {
++      const deps = setup({ isDirty: () => true, ask: vi.fn(() => new Promise<boolean>(() => undefined)), timeoutMs: 1000 })
++      const pending = handleCloseRequest(deps)
++      await vi.advanceTimersByTimeAsync(1000)
++      await pending
++      expect(deps.destroy).toHaveBeenCalledTimes(1)
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++})
+diff --git a/client/src/lib/closeGuard.ts b/client/src/lib/closeGuard.ts
+new file mode 100644
+index 000000000..ab5bdb5e7
+--- /dev/null
++++ b/client/src/lib/closeGuard.ts
+@@ -0,0 +1,59 @@
++/**
++ * Decide se fechar a janela do mestre (X, Alt+F4, barra de tarefas) precisa
++ * de confirmação: com jogadores conectados na sala, fechar derruba todos; com
++ * edição não salva, perde o trabalho. Fora disso, fecha direto.
++ *
++ * Lógica pura + injeção de dependências para testar sem Tauri; o `App` liga
++ * `ask`/`destroy` reais no `onCloseRequested`.
++ */
++
++export const CLOSE_DIALOG_TIMEOUT_MS = 10_000
++
++const UNSAVED_ONLY_MESSAGE = 'Há alterações não salvas neste mapa. Fechar mesmo assim?'
++
++export interface CloseState {
++  dirty: boolean
++  connectedPlayers: number
++}
++
++function playersPhrase(count: number): string {
++  return count === 1 ? 'Há 1 jogador na sala' : `Há ${count} jogadores na sala`
++}
++
++/** Texto da confirmação, ou `null` quando pode fechar sem perguntar. */
++export function closeWarningMessage({ dirty, connectedPlayers }: CloseState): string | null {
++  if (connectedPlayers > 0) {
++    const unsaved = dirty ? ' Há também alterações não salvas neste mapa.' : ''
++    return `${playersPhrase(connectedPlayers)}. Fechar o Labirinto desconecta todos.${unsaved} Fechar mesmo assim?`
++  }
++  return dirty ? UNSAVED_ONLY_MESSAGE : null
++}
++
++export interface CloseRequestDeps {
++  isDirty: () => boolean
++  connectedPlayers: () => number
++  /** Segura o fechamento para perguntar antes. */
++  preventDefault: () => void
++  /** Diálogo de confirmação; `true` = fechar. */
++  ask: (message: string) => Promise<boolean>
++  /** Fecha a janela de vez, sem disparar este aviso de novo. */
++  destroy: () => Promise<void>
++  timeoutMs?: number
++}
++
++export async function handleCloseRequest(deps: CloseRequestDeps): Promise<void> {
++  const message = closeWarningMessage({ dirty: deps.isDirty(), connectedPlayers: deps.connectedPlayers() })
++  if (message === null) return
++  deps.preventDefault()
++  // Diálogo que falha ou nunca responde fecha mesmo assim: travar a janela do
++  // usuário é pior que perguntar de novo na próxima tentativa.
++  let timer: ReturnType<typeof setTimeout> | undefined
++  const confirmed = await Promise.race([
++    deps.ask(message).catch(() => true),
++    new Promise<boolean>((resolve) => {
++      timer = setTimeout(() => resolve(true), deps.timeoutMs ?? CLOSE_DIALOG_TIMEOUT_MS)
++    }),
++  ])
++  clearTimeout(timer)
++  if (confirmed) await deps.destroy()
++}
+diff --git a/client/src/net/hostBridge.test.ts b/client/src/net/hostBridge.test.ts
+index 39b75ffca..734c439bd 100644
+--- a/client/src/net/hostBridge.test.ts
++++ b/client/src/net/hostBridge.test.ts
+@@ -258,4 +258,19 @@ describe('hostBridge', () => {
+     await expect(t.bridge.start()).rejects.toThrow('porta ocupada')
+     expect(useToastStore.getState().toasts).toEqual([expect.objectContaining({ kind: 'error', text: expect.stringContaining('porta ocupada') })])
+   })
++
++  it('connectedPlayerCount conta só quem está conectado, e zera sem sala', async () => {
++    const t = setup()
++    expect(t.bridge.connectedPlayerCount()).toBe(0)
++    await t.bridge.start()
++    expect(t.bridge.connectedPlayerCount()).toBe(0)
++    t.emit('net:message', { clientId: 'c1', msg: { type: 'join', code: ROOM.code, name: 'Ana' } })
++    t.emit('net:message', { clientId: 'c2', msg: { type: 'join', code: ROOM.code, name: 'Bruno' } })
++    t.emit('net:message', { clientId: 'c3', msg: { type: 'join', code: ROOM.code, name: 'Caio' } })
++    expect(t.bridge.connectedPlayerCount()).toBe(3)
++    t.emit('net:peer', { clientId: 'c2', event: 'disconnected' })
++    expect(t.bridge.connectedPlayerCount()).toBe(2)
++    await t.bridge.stop()
++    expect(t.bridge.connectedPlayerCount()).toBe(0)
++  })
+ })
+diff --git a/client/src/net/hostBridge.ts b/client/src/net/hostBridge.ts
+index 4abe298e1..b536678e4 100644
+--- a/client/src/net/hostBridge.ts
++++ b/client/src/net/hostBridge.ts
+@@ -42,6 +42,8 @@ export interface HostBridge {
+   unassignToken(playerId: string, tokenId: string): void
+   kick(clientId: string): Promise<void>
+   players(): PlayerInfo[]
++  /** Quantos jogadores estão conectados agora (0 sem sala) — base do aviso ao fechar o app. */
++  connectedPlayerCount(): number
+   room(): RoomInfo | null
+ }
+ 
+@@ -237,6 +239,11 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
+       return session?.listPlayers() ?? []
+     },
+ 
++    connectedPlayerCount() {
++      if (session === null) return 0
++      return session.listPlayers().filter((p) => p.connected).length
++    },
++
+     room() {
+       return currentRoom
+     },

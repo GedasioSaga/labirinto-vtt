@@ -1,0 +1,841 @@
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 8128eacef..29222fca5 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -587,6 +587,9 @@ const JORNADAS_DISPENSADAS = {
+  * Os outros 59 seguem fora, com endereço: `client/e2e/task-room-tool.spec.ts` e
+  * `client/e2e/task-room-circle-polygon.spec.ts` já falham hoje (5 testes,
+  * anterior a esta rodada) e entrar com eles seria vermelho herdado.
++ * (23/09/2026: `task-room-tool.spec.ts` deixou de ser herdado — ele virou o
++ * conserto de uma peça da noite e entrou pela porta própria, ver
++ * `JORNADAS_EDITAVEIS_DA_RODADA`. `task-room-circle-polygon.spec.ts` segue fora.)
+  */
+ const JORNADAS_REGRESSAO_MENUS = [
+   'e2e/task-drawing-group.spec.ts',
+@@ -641,6 +644,23 @@ const JORNADAS_REGRESSAO_DOS_ALVOS = [
+   'e2e/task-ctrl-reto.spec.ts',
+   'e2e/task-jornada-barra-honesta.spec.ts',
+ ]
++/**
++ * Spec que uma peça da rodada TEM de editar — e que, por isso mesmo, não pode
++ * ficar sem comando.
++ *
++ * 23/09/2026: a peça `sala-1-no-teste` conserta `task-room-tool.spec.ts`, que
++ * espera o rótulo "Sala" e o app entrega "Sala 1" (HANDOFF.md, "4 testes
++ * vermelhos fora da regressão"). O spec estava fora de TODO passo do PLANO de
++ * propósito (vermelho herdado, ver `JORNADAS_REGRESSAO_MENUS`), e continuou fora
++ * depois de virar o conserto da peça: os 12 comandos da volta comum saíam
++ * verdes com os quatro testes vermelhos, e com a peça feita ou desfeita.
++ *
++ * Entra no passo `jornadas-e2e` — que a volta comum roda e que deixa recibo —
++ * e FICA FORA do selo, de propósito: é o arquivo que a peça escreve, e selá-lo
++ * pintaria `g12` de vermelho pelo próprio conserto. O que protege a régua dele
++ * é a g3 (sem only/skip/fixme), aplicada na FASE 0 também a esta lista.
++ */
++const JORNADAS_EDITAVEIS_DA_RODADA = ['e2e/task-room-tool.spec.ts']
+ /** Tudo que a FASE 0 audita arquivo a arquivo — a de fluidez inclusive. */
+ const TODAS_JORNADAS_E2E = JORNADAS_E2E.concat([JORNADA_FLUIDEZ, JORNADA_ESTILO, JORNADA_VISTA_MOVEL], JORNADAS_DA_BAR)
+ /**
+@@ -686,7 +706,11 @@ const JORNADAS_UNIDADE = [
+  * reprovam — sem despejar 400 linhas de verde em cada uma das 16 chamadas.
+  */
+ function arquivosDeUnidade() {
+-  const saida = git(['ls-files', 'client/src/**/*.test.ts', 'client/src/**/*.test.tsx'])
++  // `--others --exclude-standard` (23/09/2026): no portão de UNIÃO os builders
++  // só escrevem, não commitam — o teste novo de cada conserto é arquivo NÃO
++  // RASTREADO. Só com o índice, g21/g22 nunca liam justamente esses: um
++  // `it.skip` no teste que prova o conserto passava pela FASE 0 sem nome.
++  const saida = git(['ls-files', '--cached', '--others', '--exclude-standard', 'client/src/**/*.test.ts', 'client/src/**/*.test.tsx'])
+   if (saida === null) return null
+   return saida
+     .split('\n')
+@@ -813,8 +837,39 @@ function guardaJornadaNovaSemComando(novas, alcancados, medida) {
+  * um arquivo trivial e sair verde com o teste de vazamento do jogador fora —
+  * a guarda de ARQUIVOS conta pelo índice do git, não pelo disco. Subido para o
+  * medido.
++ *
++ * 23/09/2026, Fase 0 da noite dos defeitos do HANDOFF: o piso ainda era o de
++ * 18/09 (2299) contra 2850 testes medidos — relatório do passo `unidade` de
++ * 22/09 11:01Z, 189 arquivos, exit 0, com `client/src` parado desde aac82f1.
++ * 551 testes de folga davam para apagar dezenas de arquivos recentes sem o
++ * número acusar. Subido para o medido.
++ */
++const PISO_DE_TESTES_DE_UNIDADE = 2850
++
++/**
++ * A SEGUNDA âncora da suíte de unidade, e por que a base do run não basta.
++ *
++ * `guardaEscalaDaUnidade` contava contra `base`."origem" (auto/base-pecas-21set,
++ * 5bc21171): 144 arquivos de teste. A árvore desta noite tem 189. Os 45 que
++ * nasceram DEPOIS da base — entre eles os que protegem o que o jogador recebe —
++ * podiam ser apagados um a um e a guarda seguia verde, porque ela só pergunta
++ * pelos arquivos que já existiam na base, e o piso de arquivos do passo
++ * `unidade` também vinha de lá.
++ *
++ * A âncora é um SHA, não um nome de ramo: ponteiro com nome já se moveu no meio
++ * de run (ver `_base_movida_no_meio_do_run` no manifesto), sha não se move. Ela
++ * só vale para árvore que DESCENDE dela (`git merge-base --is-ancestor`): árvore
++ * cortada antes não tinha esses arquivos, e cobrá-los seria vermelho herdado.
++ * Subir a âncora é conserto do portão (Invariante 5), nunca de peça de cliente.
+  */
+-const PISO_DE_TESTES_DE_UNIDADE = 2299
++const ANCORA_DA_UNIDADE = 'cf42909b9d451bac97fc6110a619e3f02c09e613'
++
++/** Os arquivos de unidade na âncora, ou `null` quando ela não se aplica a esta árvore. */
++function arquivosDeUnidadeNaAncora() {
++  const r = spawnSync('git', ['merge-base', '--is-ancestor', ANCORA_DA_UNIDADE, 'HEAD'], { cwd: RAIZ, encoding: 'utf8' })
++  if (r.status !== 0) return null
++  return arquivosDeUnidadeNaBase(ANCORA_DA_UNIDADE)
++}
+ 
+ /**
+  * Relatório de vitest sintético, só para o autoteste das guardas: os fixtures
+@@ -886,8 +941,15 @@ function guardaSemOnlyNemSkip(arquivo, texto) {
+  * fato do repositório, não um número que uma peça possa baixar. Apagar um
+  * arquivo de teste derruba a contagem de agora e deixa o piso onde estava.
+  * Renomear não reprova (a contagem não muda), apagar reprova com o nome.
++ *
++ * `naAncora` (23/09/2026) é a mesma pergunta feita a `ANCORA_DA_UNIDADE`, e
++ * mais dura: o piso passa a ser o MAIOR dos dois, e arquivo que existia na
++ * âncora e sumiu é vermelho com o nome MESMO com a contagem em dia — senão
++ * apagar o teste que protege o jogador e acrescentar um arquivo trivial de
++ * mesmo tamanho saía verde. Renomear teste de unidade passa a pedir âncora
++ * nova, que é conserto do portão e fica no diff dele.
+  */
+-function guardaEscalaDaUnidade(agora, naBase, medida) {
++function guardaEscalaDaUnidade(agora, naBase, medida, naAncora) {
+   if (!naBase) {
+     return reprova(
+       'g24-unidade-nao-encolheu',
+@@ -896,26 +958,36 @@ function guardaEscalaDaUnidade(agora, naBase, medida) {
+       'scripts/portao-particao.json ("base")',
+     )
+   }
+-  const sumiram = naBase.filter((a) => agora.indexOf(a) === -1)
+-  if (agora.length < naBase.length) {
++  const temAncora = Array.isArray(naAncora)
++  const ancora = temAncora ? naAncora : []
++  const piso = Math.max(naBase.length, ancora.length)
++  const sumiram = Array.from(new Set(naBase.concat(ancora)))
++    .filter((a) => agora.indexOf(a) === -1)
++    .sort()
++  const sumiramDaAncora = ancora.filter((a) => agora.indexOf(a) === -1)
++  const deOnde = naBase.length + ' na base' + (temAncora ? ' e ' + ancora.length + ' na âncora ' + ANCORA_DA_UNIDADE.slice(0, 8) : '')
++  if (agora.length < piso || sumiramDaAncora.length > 0) {
+     return reprova(
+       'g24-unidade-nao-encolheu',
+-      'a suíte de unidade encolheu: ' + agora.length + ' arquivos agora contra ' + naBase.length + ' na base' +
++      'a suíte de unidade encolheu: ' + agora.length + ' arquivos agora contra ' + deOnde +
+         (sumiram.length > 0 ? ' — sumiram ' + sumiram.join(', ') : ''),
+       'client/src (arquivos *.test.ts*)',
+     )
+   }
+   return ok(
+     'g24-unidade-nao-encolheu',
+-    agora.length + ' arquivos de unidade agora, ' + naBase.length + ' na base (' + ((medida && medida.ref) || 'base do run') +
+-      '); piso do passo `unidade`: ' + naBase.length + ' arquivos e ' + PISO_DE_TESTES_DE_UNIDADE + ' testes',
++    agora.length + ' arquivos de unidade agora, ' + deOnde + ' (' + ((medida && medida.ref) || 'base do run') + ')' +
++      (temAncora ? '' : ' — a âncora ' + ANCORA_DA_UNIDADE.slice(0, 8) + ' não é ancestral desta árvore, o piso sai só da base') +
++      '; piso do passo `unidade`: ' + piso + ' arquivos e ' + PISO_DE_TESTES_DE_UNIDADE + ' testes',
+   )
+ }
+ 
+-/** O piso de arquivos que o passo `unidade` cobra, lido do commit base do run. */
++/** O piso de arquivos que o passo `unidade` cobra: o maior entre a base do run e a âncora. */
+ function pisoDeArquivosDeUnidade() {
+   const naBase = arquivosDeUnidadeNaBase(baseDoRun().base)
+-  return naBase === null ? null : naBase.length
++  if (naBase === null) return null
++  const naAncora = arquivosDeUnidadeNaAncora()
++  return Math.max(naBase.length, naAncora === null ? 0 : naAncora.length)
+ }
+ 
+ /**
+@@ -2110,6 +2182,346 @@ function guardaAlvosComRegressao(plano, specs) {
+   )
+ }
+ 
++/**
++ * O "antes" desta árvore: o commit contra o qual a mudança em curso é medida.
++ *
++ * No portão de UNIÃO os builders só escrevem — o trabalho da rodada inteira é a
++ * árvore suja contra HEAD. Quando o verificador valida num INSTANTÂNEO (`git
++ * stash create` + worktree daquele sha), HEAD passa a ser o próprio commit do
++ * stash, que já contém a mudança: comparar com ele mede zero e sai verde por
++ * construção. Por isso o commit de stash (dois pais, assunto "WIP on <ramo>:")
++ * é atravessado até o pai 1, que é o HEAD de onde o instantâneo saiu.
++ *
++ * `PORTAO_ANTES=<ref>` troca a régua na mão — para a peça que COMMITOU na
++ * própria branch, cujo "antes" é o ponto de corte e não HEAD.
++ */
++function refDoAntes() {
++  const daAmbiente = String(process.env.PORTAO_ANTES || '').trim()
++  let ref = daAmbiente || 'HEAD'
++  for (let i = 0; !daAmbiente && i < 3; i++) {
++    const pais = String(git(['rev-list', '--parents', '-n', '1', ref]) || '').trim().split(/\s+/).slice(1)
++    const assunto = String(git(['log', '-1', '--format=%s', ref]) || '').trim()
++    if (pais.length < 2 || !/^(WIP on|On) [^:]*:/.test(assunto)) break
++    ref = ref + '^1'
++  }
++  const sha = String(git(['rev-parse', '--verify', '--quiet', ref + '^{commit}']) || '').trim() || null
++  const como = daAmbiente ? 'PORTAO_ANTES=' + daAmbiente : ref === 'HEAD' ? 'HEAD' : 'pai do instantâneo de stash (' + ref + ')'
++  return { ref: sha, como }
++}
++
++/** Arquivos mudados desde `ref` (commit contra o disco, mais os não rastreados) dentro de `caminhos`. */
++function mudadosDesde(ref, caminhos) {
++  const diff = git(['diff', '--name-only', ref, '--'].concat(caminhos))
++  const novos = git(['ls-files', '--others', '--exclude-standard', '--'].concat(caminhos))
++  if (diff === null || novos === null) return null
++  return arquivosMudados('', diff + '\n' + novos)
++}
++
++/**
++ * O JUIZ: tudo que decide o veredito sem ser o código julgado. O portão e o
++ * manifesto, o selo, a configuração dos dois executores de teste e o que eles
++ * leem para achar o app (`porta.js` escolhe o servidor que as jornadas batem).
++ */
++const JUIZ_DO_PORTAO = [
++  'scripts/**',
++  'client/playwright.config.ts',
++  'client/vite.config.ts',
++  'client/tsconfig.json',
++  'client/tsconfig.e2e.json',
++  'client/tsconfig.node.json',
++  'client/package.json',
++  'client/porta.js',
++  'package.json',
++]
++/** Os dois arquivos que a peça `portao` reescreve de propósito (o código do juiz). */
++const JUIZ_CODIGO = ['scripts/portao.cjs', 'scripts/portao-particao.json']
++
++/** Os arquivos de juiz que existem no disco, para o carimbo do selo (sem o próprio selo). */
++function arquivosDoJuiz() {
++  const rastreados = git(['ls-files', '--cached', '--others', '--exclude-standard', '--', 'scripts'])
++  const deScripts = String(rastreados || '')
++    .split('\n')
++    .map((s) => s.trim().replace(/\\/g, '/'))
++    .filter(Boolean)
++  const lista = deScripts.concat(JUIZ_DO_PORTAO.filter((p) => p.indexOf('*') === -1))
++  return Array.from(new Set(lista))
++    .filter((arquivo) => arquivo !== 'scripts/portao-selo.json' && fs.existsSync(path.join(RAIZ, arquivo)))
++    .sort()
++}
++
++/** Lê do disco tudo que `guardaJuizIntocado` julga. Separado para a guarda ter autoteste sintético. */
++function medirJuiz() {
++  const antes = refDoAntes()
++  const { ramo, peca } = pecaDaArvore()
++  let manifesto = null
++  try {
++    manifesto = JSON.parse(fs.readFileSync(PARTICAO, 'utf8'))
++  } catch (e) {
++    manifesto = null
++  }
++  const declarada = peca !== null && manifesto ? pecaDeclarada(manifesto.pecas || {}, manifesto.apelidos || {}, peca) : null
++  let selo = null
++  try {
++    selo = JSON.parse(fs.readFileSync(SELO, 'utf8'))
++  } catch (e) {
++    selo = null
++  }
++  const carimbo = (selo && selo.juiz) || null
++  const hashesAgora = {}
++  for (const arquivo of Object.keys(carimbo || {})) {
++    const absoluto = path.join(RAIZ, arquivo)
++    hashesAgora[arquivo] = fs.existsSync(absoluto) ? sha256(fs.readFileSync(absoluto, 'utf8')) : null
++  }
++  const todos = antes.ref ? mudadosDesde(antes.ref, ['scripts'].concat(JUIZ_DO_PORTAO.filter((p) => p.indexOf('*') === -1))) : null
++  return {
++    antes,
++    ramo,
++    // Ramo do portão/orquestrador (a chave `portao` ou apelido dela): é ali que
++    // o juiz é escrito, e cobrar dele "não mexa no juiz" é vermelho sem conserto.
++    isento: declarada !== null && pecaMoveABase(manifesto, declarada),
++    mudados: todos === null ? null : todos.filter((arquivo) => JUIZ_DO_PORTAO.some((p) => casaCom(arquivo, p))),
++    carimbo,
++    hashesAgora,
++  }
++}
++
++/**
++ * g32 — o juiz não foi reescrito na árvore que ele julga.
++ *
++ * POR QUE EXISTE (23/09/2026). O único passo que perguntava "quem escreveu
++ * em scripts/?" é `particao`, e ele fica FORA do portão desta lane (o manifesto
++ * só declara o ramo do orquestrador). Nos 12 comandos restantes, nada impedia
++ * uma peça de cliente de subir o `timeout` do playwright.config.ts, tirar um
++ * padrão do `include` do vitest, recarimbar o selo com a jornada afrouxada
++ * (g12 compara com o selo, e o selo mora em scripts/) ou editar este arquivo.
++ * Esta guarda roda na FASE 0, que toda chamada imprime, e não depende do
++ * manifesto declarar a peça.
++ *
++ * Duas réguas:
++ *  - configuração do juiz (tudo de `JUIZ_DO_PORTAO` fora de `JUIZ_CODIGO`)
++ *    mudada desde o "antes" (`refDoAntes`) é VERMELHA — nenhuma peça de
++ *    cliente tem motivo para tocá-la, e o selo só muda por `--selar`, que é
++ *    ato do orquestrador;
++ *  - arquivo carimbado em `selo.juiz` (tirado por `--selar`) com hash diferente
++ *    do disco é VERMELHO — é o que alcança o código do juiz e a mudança já
++ *    commitada, que a primeira régua não vê.
++ * `JUIZ_CODIGO` mudado sem carimbo no selo sai NOMEADO no verde, nunca calado:
++ * na árvore de união a peça `portao` e as de cliente escrevem juntas, e sem o
++ * carimbo o portão não tem como separar uma da outra (ver o retorno da peça).
++ */
++function guardaJuizIntocado(m) {
++  const id = 'g32-juiz-intocado'
++  if (!m || !m.antes || !m.antes.ref || m.mudados === null) {
++    return reprova(
++      id,
++      'sem "antes" para medir o juiz (' + ((m && m.antes && m.antes.como) || '?') + '): sem essa régua, reescrever o portão sai verde',
++      'scripts/portao.cjs (refDoAntes) — ou PORTAO_ANTES=<ref>',
++    )
++  }
++  const contra = 'contra ' + m.antes.ref.slice(0, 8) + ' (' + m.antes.como + ')'
++  if (m.isento) {
++    return ok(id, 'ramo ' + m.ramo + ' é do portão/orquestrador: o juiz é escrito aqui' + (m.mudados.length > 0 ? ' — mudou ' + m.mudados.join(', ') : ''))
++  }
++  const config = m.mudados.filter((arquivo) => JUIZ_CODIGO.indexOf(arquivo) === -1)
++  const divergentes = Object.keys(m.carimbo || {}).filter((arquivo) => m.hashesAgora[arquivo] !== m.carimbo[arquivo])
++  const problemas = []
++  if (config.length > 0) problemas.push('configuração do juiz mudada ' + contra + ': ' + config.join(', '))
++  if (divergentes.length > 0) problemas.push('diverge do carimbo `juiz` do selo: ' + divergentes.join(', '))
++  if (problemas.length > 0) {
++    return reprova(
++      id,
++      problemas.join('; ') + '. Peça de cliente não escreve no juiz — o portão, o selo e a configuração dos testes são do orquestrador.',
++      config.concat(divergentes).join(', '),
++    )
++  }
++  const codigo = m.mudados.filter((arquivo) => JUIZ_CODIGO.indexOf(arquivo) !== -1)
++  if (codigo.length > 0 && !m.carimbo) {
++    return ok(
++      id,
++      'ATENÇÃO — o código do juiz mudou nesta árvore ' + contra + ': ' + codigo.join(', ') +
++        '. O selo não tem carimbo `juiz`, então só o diff da peça `portao` contra a lista de arquivos dela prova quem escreveu. ' +
++        'Carimbe com `node scripts/portao.cjs --selar` no ramo do orquestrador.',
++    )
++  }
++  return ok(
++    id,
++    'juiz intocado ' + contra + (m.carimbo ? '; ' + Object.keys(m.carimbo).length + ' arquivo(s) batem com o carimbo do selo' : '; selo ainda sem carimbo `juiz`'),
++  )
++}
++
++/**
++ * g33 — o teste do conserto NASCEU vermelho.
++ *
++ * POR QUE EXISTE (23/09/2026). A invariante da rodada é "cada conserto nasce
++ * de um teste que FALHA antes e passa depois", e o portão só media a metade de
++ * depois: `unidade` verde. Um teste escrito junto com o conserto e que já
++ * passava no código velho — ou seja, que não prova conserto nenhum — saía tão
++ * verde quanto o teste certo, e conserto sem teste nenhum também.
++ *
++ * Aqui a metade de antes vira medida: cada arquivo `*.test.ts(x)` de
++ * `client/src` mudado desde o "antes" (`refDoAntes`) roda contra o `client/src`
++ * DO ANTES, e tem de sair com pelo menos um teste vermelho. Código de
++ * `client/src` mudado sem teste de unidade mudado é vermelho também.
++ */
++function julgarNascimentoVermelho(m) {
++  const id = 'g33-teste-nasce-vermelho'
++  if (!m || !m.antes || !m.antes.ref) {
++    return reprova(id, 'sem "antes" para rodar os testes contra (' + ((m && m.antes && m.antes.como) || '?') + ')', 'scripts/portao.cjs (refDoAntes) — ou PORTAO_ANTES=<ref>')
++  }
++  const contra = m.antes.ref.slice(0, 8) + ' (' + m.antes.como + ')'
++  const testes = m.testes || []
++  const codigo = m.codigo || []
++  if (testes.length === 0) {
++    if (codigo.length === 0) return ok(id, 'nenhum arquivo de client/src mudou desde ' + contra + ' — nada a provar')
++    return reprova(
++      id,
++      'conserto sem teste: ' + codigo.length + ' arquivo(s) de código mudaram desde ' + contra + ' e nenhum *.test.ts(x) mudou — ' + codigo.join(', '),
++      codigo.join(', '),
++    )
++  }
++  const r = m.resultado || {}
++  if (r.erro) return reprova(id, 'não deu para rodar os testes contra ' + contra + ': ' + r.erro, 'scripts/portao.cjs (medirNascimentoVermelho)')
++  const porArquivo = r.porArquivo || {}
++  const semMedida = testes.filter((t) => porArquivo[t] !== 'failed' && porArquivo[t] !== 'passed')
++  const jaPassavam = testes.filter((t) => porArquivo[t] === 'passed')
++  if (semMedida.length > 0 || jaPassavam.length > 0) {
++    return reprova(
++      id,
++      (jaPassavam.length > 0 ? 'já passavam contra ' + contra + ' (não provam conserto nenhum): ' + jaPassavam.join(', ') : '') +
++        (jaPassavam.length > 0 && semMedida.length > 0 ? '; ' : '') +
++        (semMedida.length > 0 ? 'sem resultado contra ' + contra + ': ' + semMedida.join(', ') : ''),
++      jaPassavam.concat(semMedida).join(', '),
++    )
++  }
++  return ok(id, testes.length + ' arquivo(s) de teste mudados, todos VERMELHOS contra ' + contra + ': ' + testes.join(', '))
++}
++
++/**
++ * Materializa `client/` do "antes" numa pasta temporária, põe por cima os
++ * testes mudados de AGORA e roda o vitest só neles. Nada é escrito no
++ * repositório: a pasta vive em %TEMP%/portao-labirinto, o `node_modules` é uma
++ * junction para o da árvore (desfeita antes de apagar a pasta, para o `rm` nunca
++ * atravessar para dentro dele) e o git só é LIDO (`ls-tree` + `cat-file`).
++ */
++function medirNascimentoVermelho() {
++  const antes = refDoAntes()
++  const m = { antes, testes: [], codigo: [], resultado: null }
++  if (!antes.ref) return julgarNascimentoVermelho(m)
++  const mudados = mudadosDesde(antes.ref, ['client/src'])
++  if (mudados === null) {
++    m.resultado = { erro: 'git diff contra o antes falhou' }
++    m.testes = ['(desconhecido)']
++    return julgarNascimentoVermelho(m)
++  }
++  const noDisco = mudados.filter((arquivo) => fs.existsSync(path.join(RAIZ, arquivo)))
++  m.testes = noDisco.filter((a) => /\.test\.tsx?$/.test(a)).map((a) => a.replace(/^client\//, ''))
++  m.codigo = noDisco.filter((a) => /\.tsx?$/.test(a) && !/\.test\.tsx?$/.test(a)).map((a) => a.replace(/^client\//, ''))
++  if (m.testes.length === 0) return julgarNascimentoVermelho(m)
++  m.resultado = rodarTestesContraOAntes(antes.ref, m.testes)
++  return julgarNascimentoVermelho(m)
++}
++
++/** Os arquivos de `client/` que o vitest precisa, como estavam em `ref`. */
++const CLIENTE_DO_ANTES = [
++  'client/src',
++  'client/vite.config.ts',
++  'client/porta.js',
++  'client/package.json',
++  'client/tsconfig.json',
++  'client/tsconfig.node.json',
++]
++
++function rodarTestesContraOAntes(ref, testes) {
++  let pasta = null
++  let juncao = null
++  try {
++    fs.mkdirSync(SAIDA, { recursive: true })
++    pasta = fs.mkdtempSync(path.join(SAIDA, 'antes-'))
++    const arvore = spawnSync('git', ['ls-tree', '-r', '-z', ref, '--'].concat(CLIENTE_DO_ANTES), { cwd: RAIZ, maxBuffer: 64 * 1024 * 1024 })
++    if (arvore.status !== 0) return { erro: 'git ls-tree ' + ref + ' falhou' }
++    const entradas = String(arvore.stdout)
++      .split('\0')
++      .filter(Boolean)
++      .map((linha) => {
++        const tab = linha.indexOf('\t')
++        const cabeca = linha.slice(0, tab).split(' ')
++        return { tipo: cabeca[1], sha: cabeca[2], caminho: linha.slice(tab + 1) }
++      })
++      .filter((e) => e.tipo === 'blob')
++    const lote = spawnSync('git', ['cat-file', '--batch'], {
++      cwd: RAIZ,
++      input: entradas.map((e) => e.sha).join('\n') + '\n',
++      maxBuffer: 512 * 1024 * 1024,
++    })
++    if (lote.status !== 0) return { erro: 'git cat-file --batch falhou' }
++    // Formato do --batch: "<sha> blob <tamanho>\n<conteúdo>\n", um por entrada, na ordem.
++    const bruto = lote.stdout
++    let pos = 0
++    for (const e of entradas) {
++      const fimDaCabeca = bruto.indexOf(0x0a, pos)
++      const tamanho = Number(bruto.slice(pos, fimDaCabeca).toString('utf8').split(' ')[2])
++      const conteudo = bruto.slice(fimDaCabeca + 1, fimDaCabeca + 1 + tamanho)
++      pos = fimDaCabeca + 1 + tamanho + 1
++      const destino = path.join(pasta, e.caminho)
++      fs.mkdirSync(path.dirname(destino), { recursive: true })
++      fs.writeFileSync(destino, conteudo)
++    }
++    for (const teste of testes) {
++      const destino = path.join(pasta, 'client', teste)
++      fs.mkdirSync(path.dirname(destino), { recursive: true })
++      fs.copyFileSync(path.join(CLIENTE, teste), destino)
++    }
++    juncao = path.join(pasta, 'node_modules')
++    fs.symlinkSync(fs.realpathSync(path.join(RAIZ, 'node_modules')), juncao, 'junction')
++    const relatorio = path.join(pasta, 'vitest-antes.json')
++    const r = spawnSync(
++      process.execPath,
++      [path.join(juncao, 'vitest', 'vitest.mjs'), 'run', '--reporter=json', '--outputFile=' + relatorio].concat(testes),
++      { cwd: path.join(pasta, 'client'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 10 * 60 * 1000 },
++    )
++    if (!fs.existsSync(relatorio)) {
++      return { erro: 'o vitest não escreveu relatório (exit ' + r.status + '): ' + String(r.stderr || r.stdout || '').slice(-600) }
++    }
++    const json = JSON.parse(fs.readFileSync(relatorio, 'utf8'))
++    const porArquivo = {}
++    for (const resultado of json.testResults || []) {
++      const nome = String(resultado.name || '').replace(/\\/g, '/')
++      const teste = testes.find((t) => nome.endsWith('/client/' + t))
++      if (teste) porArquivo[teste] = resultado.status === 'passed' ? 'passed' : 'failed'
++    }
++    return { erro: null, porArquivo }
++  } catch (e) {
++    return { erro: String((e && e.message) || e) }
++  } finally {
++    // `lstat` e não `existsSync`: este segue a junction e responderia pelo alvo.
++    const existe = (p) => {
++      try {
++        fs.lstatSync(p)
++        return true
++      } catch (e) {
++        return false
++      }
++    }
++    if (juncao && existe(juncao)) {
++      try {
++        if (fs.lstatSync(juncao).isSymbolicLink()) fs.unlinkSync(juncao)
++      } catch (e) {
++        // cai na conferência abaixo
++      }
++    }
++    const semJuncao = !juncao || !existe(juncao)
++    // Só apaga a pasta se a junction já saiu: um `rm` recursivo que a atravessasse
++    // apagaria o node_modules da árvore principal.
++    if (pasta && semJuncao) {
++      try {
++        fs.rmSync(pasta, { recursive: true, force: true })
++      } catch (e) {
++        // Sobra em %TEMP%/portao-labirinto; não é trabalho do passo.
++      }
++    }
++  }
++}
++
+ // ---------------------------------------------------------------------------
+ // FASE 1 — comandos, com exit code real e detector de falso-verde.
+ // ---------------------------------------------------------------------------
+@@ -2197,6 +2609,9 @@ const PLANO = [
+       { rotulo: 'arquivos de teste', re: /Test Files\s+(\d+) passed/, minimo: pisoDeArquivosDeUnidade },
+       { rotulo: 'testes', re: /\bTests\s+(\d+) passed/, minimo: PISO_DE_TESTES_DE_UNIDADE },
+     ],
++    // A metade de ANTES da invariante "o teste nasce vermelho" (g33). Roda só
++    // com a suíte verde, dentro deste passo — é o que a põe nos 12 comandos.
++    depois: medirNascimentoVermelho,
+   },
+   {
+     id: 'rust-clippy',
+@@ -2296,8 +2711,8 @@ const PLANO = [
+   jornada('jornada-vista-movel', 'Invariante 4: a vista continua móvel por botão do meio e por Espaço+arrastar', [JORNADA_VISTA_MOVEL]),
+   jornada(
+     'jornadas-e2e',
+-    'jornadas já entregues, com ponteiro real, mais a regressão dos menus e dos TRÊS ALVOS que esta rodada reestrutura',
+-    JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS),
++    'jornadas já entregues, com ponteiro real, mais a regressão dos menus, dos TRÊS ALVOS e o spec que a rodada conserta (task-room-tool)',
++    JORNADAS_E2E.concat(JORNADAS_REGRESSAO_MENUS, JORNADAS_REGRESSAO_DOS_ALVOS, JORNADAS_EDITAVEIS_DA_RODADA),
+   ),
+   // REGRESSÃO. Roda em toda volta e tem de sair verde em toda volta. A lista é
+   // DERIVADA do grupo, não digitada: antes era a bar inteira, e por isso este
+@@ -2776,13 +3191,29 @@ function identidadeDaArvore() {
+   return sujo.trim() === '' ? sha : sha + '+' + sha256(sujo).slice(0, 12)
+ }
+ 
++/**
++ * Onde mora o recibo de UM passo de UMA árvore.
++ *
++ * 23/09/2026: era `recibos/<passo>.json`, um arquivo por passo para TODAS as
++ * árvores da máquina. Com vários portões rodando ao mesmo tempo (a lane, os
++ * worktrees das peças, a árvore principal), o recibo verde desta árvore era
++ * sobrescrito pelo da vizinha minutos depois, e `regressao-em-dia` saía
++ * VERMELHO com "o recibo é de outra árvore" sobre uma regressão que rodou verde
++ * aqui — falso vermelho que peça nenhuma consegue consertar. O nome agora leva
++ * a árvore; o conteúdo continua carimbando `raiz`, e `julgarRecibosDeRegressao`
++ * continua conferindo.
++ */
++function arquivoDeRecibo(id, raiz) {
++  return path.join(RECIBOS, id + '-' + sha256(String(raiz).toLowerCase()).slice(0, 12) + '.json')
++}
++
+ /** Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo. */
+ function escreverRecibo(passo, resultado) {
+   if (PASSOS_DE_REGRESSAO.indexOf(passo.id) === -1 || !resultado.ok) return
+   try {
+     fs.mkdirSync(RECIBOS, { recursive: true })
+     fs.writeFileSync(
+-      path.join(RECIBOS, passo.id + '.json'),
++      arquivoDeRecibo(passo.id, RAIZ),
+       JSON.stringify(
+         {
+           id: passo.id,
+@@ -2806,7 +3237,7 @@ function escreverRecibo(passo, resultado) {
+ 
+ function lerRecibo(id) {
+   try {
+-    return JSON.parse(fs.readFileSync(path.join(RECIBOS, id + '.json'), 'utf8'))
++    return JSON.parse(fs.readFileSync(arquivoDeRecibo(id, RAIZ), 'utf8'))
+   } catch (e) {
+     return null
+   }
+@@ -3176,10 +3607,47 @@ function vereditoDeDiscoParaCargo(passo, livreGb, quente, ms) {
+   }
+ }
+ 
++/**
++ * Quantos workers a REPRISE usa. Metade dos 4 do playwright.config.ts: a reprise
++ * só existe porque a máquina estava cheia, e repetir com a mesma pressão é
++ * pedir o mesmo timeout. `--workers=` de `extras` (a fluidez roda com 1) vem
++ * DEPOIS na linha de comando e continua valendo.
++ */
++const WORKERS_DA_REPRISE = 2
++
++/**
++ * O passo de jornada saiu vermelho SÓ por estouro de tempo? Então ele roda de
++ * novo, UMA vez, sozinho — e a 2ª rodada decide.
++ *
++ * POR QUE EXISTE (23/09/2026). A máquina roda vários portões ao mesmo tempo
++ * (a lane, os worktrees das peças, a árvore principal), cada um com 4 workers
++ * de Playwright e um Pixi/WebGL por worker. Sob essa carga, `goto` e
++ * `beforeEach` estouram os 30 s do playwright.config.ts em teste que passa
++ * sozinho — e os passos de jornada não conseguiam sair verdes com a máquina
++ * carregada, qualquer que fosse o código. Vermelho de carga cobrado da peça
++ * manda o builder consertar o que não tem defeito.
++ *
++ * Não é `retries` (g2 continua exigindo 0): retry roda só o teste que falhou e
++ * o relatório diz "flaky" ou "passed", apagando o vermelho. Aqui a reprise é do
++ * passo INTEIRO, só para timeout, só uma vez, e a 1ª rodada fica impressa
++ * inteira embaixo da 2ª. Defeito de verdade falha nas duas. Saída vermelha sem
++ * NENHUMA marca de estouro de tempo (só `expect(...).toBe`, `N skipped`) não
++ * pede reprise, e vermelho de ambiente (porta ocupada, disco) também não — ali
++ * repetir não mede nada.
++ */
++function pedeReprisePorTimeout(codigo, saida) {
++  if (codigo === 0) return false
++  const texto = String(saida || '')
++  if (/is already used|Port \d+ is already in use|VERMELHO DE AMBIENTE/i.test(texto)) return false
++  return /Test timeout of \d+ms exceeded|\bTimeout \d+ms exceeded|Timed out \d+ms waiting/i.test(texto)
++}
++
+ async function rodarPasso(passo) {
+   const t0 = Date.now()
+   let codigo
+   let saida
++  // O texto que o veredito lê, quando não é a saída inteira (só na reprise).
++  let julgada = null
+   if (passo.sonda) {
+     const r = await passo.sonda()
+     codigo = r.codigo
+@@ -3263,8 +3731,42 @@ async function rodarPasso(passo) {
+         saida
+     }
+     if (r.error) saida += '\n' + r.error.message
++    // REPRISE POR TIMEOUT SOB CARGA — uma vez, em voz alta. Ver `pedeReprisePorTimeout`.
++    if (passo.artefatos && pedeReprisePorTimeout(codigo, saida)) {
++      const primeira = saida
++      const porta = await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
++      if (porta.ocupada) {
++        saida = primeira + '\nREPRISE NÃO RODOU: a porta ' + PORTA_DAS_JORNADAS + ' continuou ocupada depois da 1ª rodada.\n'
++      } else {
++        ambiente.PORTAO_ARTEFATOS = path.join(ARTEFATOS, passo.id + '-reprise-' + Date.now())
++        const args = passo.args.slice(0, 2).concat(['--workers=' + WORKERS_DA_REPRISE], passo.args.slice(2))
++        const r2 = spawnSync(passo.exe, args, {
++          cwd: passo.cwd,
++          encoding: 'utf8',
++          shell: Boolean(passo.shell),
++          env: ambiente,
++          maxBuffer: 64 * 1024 * 1024,
++        })
++        codigo = r2.status === null ? 1 : r2.status
++        // O veredito lê SÓ a 2ª rodada: o `N failed` da 1ª continua no relatório
++        // para quem quiser ver, mas julgá-lo de novo desfaria a reprise.
++        julgada = String(r2.stdout || '') + String(r2.stderr || '') + (r2.error ? '\n' + r2.error.message : '')
++        saida =
++          'REPRISE POR TIMEOUT SOB CARGA — a 1ª rodada saiu vermelha só com estouro de tempo; a 2ª (--workers=' + WORKERS_DA_REPRISE +
++          ') é a que decide este passo, e a 1ª fica abaixo dela, inteira.\n' +
++          '=== 2ª rodada (decide) ===\n' + julgada +
++          '\n=== 1ª rodada (timeout) ===\n' + primeira
++      }
++    }
++  }
++  let veredito = julgarSaida(passo, codigo, julgada === null ? saida : julgada)
++  // Prova que o comando sozinho não dá (hoje: g33 no passo `unidade`). Só com o
++  // comando verde: vermelho já é vermelho, e rodar a prova extra não muda isso.
++  if (passo.depois && veredito.ok) {
++    const extra = passo.depois()
++    saida += '\n' + (extra.ok ? 'VERDE  ' : 'VERMELHO') + ' ' + extra.id + ': ' + extra.detalhe + (extra.endereco ? '  [' + extra.endereco + ']' : '') + '\n'
++    if (!extra.ok) veredito = { ok: false, falsoVerde: true, ruina: [extra.id] }
+   }
+-  const veredito = julgarSaida(passo, codigo, saida)
+   return {
+     id: passo.id,
+     titulo: passo.titulo,
+@@ -3337,9 +3839,18 @@ function rodarFase0() {
+   resultados.push(guardaCoberturaDeTipos(projetos))
+   resultados.push(guardaSemRetries(configPlaywright))
+   resultados.push(guardaConfigDeServidorNovo(configPlaywright, process.env))
+-  resultados.push(guardaJornadasExistem(TODAS_JORNADAS_E2E.concat(JORNADAS_UNIDADE)))
++  resultados.push(guardaJornadasExistem(TODAS_JORNADAS_E2E.concat(JORNADAS_UNIDADE, JORNADAS_EDITAVEIS_DA_RODADA)))
+   resultados.push(guardaPlanoCobreArtefato(PLANO))
+-  resultados.push(guardaAlvosComRegressao(PLANO, JORNADAS_REGRESSAO_DOS_ALVOS))
++  // O spec que a rodada conserta entra na mesma cobrança dos alvos: declarado e
++  // fora da volta comum é o buraco que `JORNADAS_EDITAVEIS_DA_RODADA` fecha.
++  resultados.push(guardaAlvosComRegressao(PLANO, JORNADAS_REGRESSAO_DOS_ALVOS.concat(JORNADAS_EDITAVEIS_DA_RODADA)))
++  // Fora do selo, mas não fora da régua: calar um teste com `.skip` era o jeito
++  // mais barato de "consertar" o spec que a peça pode editar.
++  for (const arquivo of JORNADAS_EDITAVEIS_DA_RODADA) {
++    const absoluto = path.join(CLIENTE, arquivo)
++    if (fs.existsSync(absoluto)) resultados.push(guardaSemOnlyNemSkip(arquivo, fs.readFileSync(absoluto, 'utf8')))
++  }
++  resultados.push(guardaJuizIntocado(medirJuiz()))
+ 
+   const textos = {}
+   for (const arquivo of TODAS_JORNADAS_E2E.concat(JORNADAS_UNIDADE)) {
+@@ -3374,7 +3885,17 @@ function rodarFase0() {
+       const absoluto = path.join(CLIENTE, arquivo)
+       if (fs.existsSync(absoluto)) textosUnidade[arquivo] = fs.readFileSync(absoluto, 'utf8')
+     }
+-    resultados.push(guardaEscalaDaUnidade(listaUnidade, arquivosDeUnidadeNaBase(medidaParaUnidade.base), medidaParaUnidade))
++    // Conta o que está no DISCO, não só no índice: `git ls-files` segue listando
++    // o arquivo apagado sem `git rm`, e era por aí que o teste de vazamento do
++    // jogador saía da suíte com a contagem intacta (ver PISO_DE_TESTES_DE_UNIDADE).
++    resultados.push(
++      guardaEscalaDaUnidade(
++        listaUnidade.filter((arquivo) => textosUnidade[arquivo] !== undefined),
++        arquivosDeUnidadeNaBase(medidaParaUnidade.base),
++        medidaParaUnidade,
++        arquivosDeUnidadeNaAncora(),
++      ),
++    )
+     resultados.push(guardaUnidadeSemOnlyNemSkip(textosUnidade))
+     resultados.push(guardaUnidadeSemAssertTautologico(textosUnidade))
+     const mexidos = {}
+@@ -3479,6 +4000,14 @@ function selar() {
+   if (refOrigem) {
+     selo.base_do_run = { ramo: refOrigem, sha: String(git(['rev-parse', refOrigem + '^{commit}']) || '').trim() || null }
+   }
++  // O juiz carimbado junto (23/09/2026, ver `guardaJuizIntocado`): portão,
++  // manifesto e configuração dos testes como estavam quando o orquestrador
++  // selou. Depois disso, mudar qualquer um deles sem novo `--selar` é g32
++  // vermelho — inclusive a mudança já commitada, que o diff contra o "antes"
++  // não enxerga.
++  const juiz = {}
++  for (const arquivo of arquivosDoJuiz()) juiz[arquivo] = sha256(fs.readFileSync(path.join(RAIZ, arquivo), 'utf8'))
++  selo.juiz = juiz
+   fs.writeFileSync(SELO, JSON.stringify(selo, null, 2) + '\n', 'utf8')
+   return { selo, faltando }
+ }
+@@ -4335,6 +4864,132 @@ async function rodarAutoteste() {
+     ],
+     ['g24 aprova suíte do mesmo tamanho', guardaEscalaDaUnidade(['src/a.test.ts'], ['src/a.test.ts'], { ref: 'base' }), true],
+     ['g24 aprova suíte que cresceu', guardaEscalaDaUnidade(['src/a.test.ts', 'src/b.test.ts'], ['src/a.test.ts'], { ref: 'base' }), true],
++    // --- âncora da unidade (23/09/2026) ------------------------------------
++    // O buraco medido: 144 arquivos na base, 189 na árvore — os 45 do meio eram
++    // apagáveis sem a guarda notar. Os três primeiros casos saíam VERDES antes.
++    [
++      'g24 reprova arquivo nascido depois da base e apagado (a base não o conhece)',
++      guardaEscalaDaUnidade(['src/a.test.ts', 'src/b.test.ts'], ['src/a.test.ts'], { ref: 'base' }, ['src/a.test.ts', 'src/b.test.ts', 'src/jogador.test.ts']),
++      false,
++    ],
++    [
++      'g24 reprova arquivo da âncora trocado por outro de mesmo tamanho',
++      guardaEscalaDaUnidade(['src/a.test.ts', 'src/trivial.test.ts'], ['src/a.test.ts'], { ref: 'base' }, ['src/a.test.ts', 'src/jogador.test.ts']),
++      false,
++    ],
++    [
++      'g24 aprova a árvore que tem tudo o que a âncora tinha, e mais',
++      guardaEscalaDaUnidade(['src/a.test.ts', 'src/b.test.ts', 'src/c.test.ts'], ['src/a.test.ts'], { ref: 'base' }, ['src/a.test.ts', 'src/b.test.ts']),
++      true,
++    ],
++    [
++      'g24 sem âncora aplicável volta à régua da base, e diz',
++      guardaEscalaDaUnidade(['src/a.test.ts'], ['src/a.test.ts'], { ref: 'base' }, null),
++      true,
++    ],
++    [
++      'o piso de TESTES é o medido em 22/09 (2850), não o de 18/09',
++      PISO_DE_TESTES_DE_UNIDADE >= 2850 ? ok('piso-medido', String(PISO_DE_TESTES_DE_UNIDADE)) : reprova('piso-medido', String(PISO_DE_TESTES_DE_UNIDADE)),
++      true,
++    ],
++    // --- juiz intocado (23/09/2026) ----------------------------------------
++    ...(() => {
++      const antes = { ref: 'a'.repeat(40), como: 'HEAD' }
++      const m = (extra) => Object.assign({ antes, ramo: 'auto/lane-x', isento: false, mudados: [], carimbo: null, hashesAgora: {} }, extra)
++      return [
++        ['g32 reprova sem "antes"', guardaJuizIntocado(m({ antes: { ref: null, como: 'HEAD' } })), false],
++        ['g32 reprova timeout do playwright.config.ts mexido pela peça', guardaJuizIntocado(m({ mudados: ['client/playwright.config.ts'] })), false],
++        ['g32 reprova selo recarimbado pela peça', guardaJuizIntocado(m({ mudados: ['scripts/portao-selo.json'] })), false],
++        ['g32 reprova script novo em scripts/', guardaJuizIntocado(m({ mudados: ['scripts/atalho.cjs'] })), false],
++        [
++          'g32 reprova portão diferente do carimbo do selo (pega o que já foi commitado)',
++          guardaJuizIntocado(m({ carimbo: { 'scripts/portao.cjs': 'h1' }, hashesAgora: { 'scripts/portao.cjs': 'h2' } })),
++          false,
++        ],
++        ['g32 aprova juiz intocado', guardaJuizIntocado(m({})), true],
++        ['g32 aprova juiz batendo com o carimbo', guardaJuizIntocado(m({ carimbo: { 'scripts/portao.cjs': 'h1' }, hashesAgora: { 'scripts/portao.cjs': 'h1' } })), true],
++        ['g32 aprova o ramo do portão/orquestrador escrevendo o juiz', guardaJuizIntocado(m({ isento: true, mudados: ['scripts/portao-selo.json'] })), true],
++        (() => {
++          const r = guardaJuizIntocado(m({ mudados: ['scripts/portao.cjs'] }))
++          const nomeou = r.ok && /ATENÇÃO/.test(r.detalhe) && /scripts\/portao\.cjs/.test(r.detalhe)
++          return ['g32 NOMEIA o código do juiz mudado sem carimbo (verde, nunca calado)', nomeou ? ok('g32-juiz-intocado', r.detalhe) : reprova('g32-juiz-intocado', r.detalhe), true]
++        })(),
++      ]
++    })(),
++    // --- o teste nasce vermelho (23/09/2026) -------------------------------
++    ...(() => {
++      const antes = { ref: 'b'.repeat(40), como: 'HEAD' }
++      const julgar = (extra) => julgarNascimentoVermelho(Object.assign({ antes, testes: [], codigo: [], resultado: null }, extra))
++      return [
++        ['g33 reprova sem "antes"', julgar({ antes: { ref: null, como: 'HEAD' } }), false],
++        ['g33 reprova conserto sem teste nenhum', julgar({ codigo: ['src/lib/fogFilter.ts'] }), false],
++        [
++          'g33 reprova teste que JÁ PASSAVA no código velho',
++          julgar({ testes: ['src/lib/a.test.ts'], resultado: { erro: null, porArquivo: { 'src/lib/a.test.ts': 'passed' } } }),
++          false,
++        ],
++        ['g33 reprova teste que não deixou resultado', julgar({ testes: ['src/lib/a.test.ts'], resultado: { erro: null, porArquivo: {} } }), false],
++        ['g33 reprova quando o vitest do antes não rodou', julgar({ testes: ['src/lib/a.test.ts'], resultado: { erro: 'sem relatório' } }), false],
++        [
++          'g33 aprova teste que falhava antes',
++          julgar({ testes: ['src/lib/a.test.ts'], codigo: ['src/lib/a.ts'], resultado: { erro: null, porArquivo: { 'src/lib/a.test.ts': 'failed' } } }),
++          true,
++        ],
++        ['g33 aprova árvore sem mudança em client/src', julgar({}), true],
++        [
++          'g33 está no passo `unidade`, que a volta comum roda',
++          (PLANO.find((p) => p.id === 'unidade') || {}).depois === medirNascimentoVermelho
++            ? ok('g33-teste-nasce-vermelho', 'unidade.depois')
++            : reprova('g33-teste-nasce-vermelho', 'o passo `unidade` não chama medirNascimentoVermelho'),
++          true,
++        ],
++      ]
++    })(),
++    // --- reprise por timeout sob carga (23/09/2026) ------------------------
++    ...(() => {
++      const caso = (nome, codigo, saida, esperado) => {
++        const pede = pedeReprisePorTimeout(codigo, saida)
++        return [nome, pede ? ok('reprise', 'pede reprise') : reprova('reprise', 'não pede reprise'), esperado]
++      }
++      return [
++        caso('reprise pedida para goto estourando os 30 s', 1, '  1) e2e/a.spec.ts:10 › abre\n    Test timeout of 30000ms exceeded.\n  1 failed\n', true),
++        caso('reprise pedida para expect que esperou e estourou', 1, 'Error: Timed out 5000ms waiting for expect(locator).toBeVisible()\n  1 failed', true),
++        caso('reprise NÃO pedida para asserção de valor', 1, 'Error: expect(received).toBe(expected)\n  1 failed', false),
++        caso('reprise NÃO pedida para passo verde', 0, 'Test timeout of 30000ms exceeded.\n 3 passed', false),
++        caso('reprise NÃO pedida para porta ocupada', 1, 'http://localhost:1420 is already used\nTest timeout of 30000ms exceeded.', false),
++        [
++          'reprise usa menos workers que o playwright.config.ts (4)',
++          WORKERS_DA_REPRISE < 4 ? ok('reprise', String(WORKERS_DA_REPRISE)) : reprova('reprise', String(WORKERS_DA_REPRISE)),
++          true,
++        ],
++      ]
++    })(),
++    // --- recibo por árvore (23/09/2026) ------------------------------------
++    [
++      'g31 recibo de outra árvore NÃO sobrescreve o desta (arquivo por árvore)',
++      arquivoDeRecibo('jornadas-e2e', 'C:\\dev\\labirinto') !== arquivoDeRecibo('jornadas-e2e', 'C:\\dev\\labirinto-lane-defeitos') &&
++      arquivoDeRecibo('jornadas-e2e', 'C:\\dev\\Labirinto') === arquivoDeRecibo('jornadas-e2e', 'C:\\dev\\labirinto')
++        ? ok('g31-recibo-da-regressao', path.basename(arquivoDeRecibo('jornadas-e2e', RAIZ)))
++        : reprova('g31-recibo-da-regressao', 'duas árvores caem no mesmo arquivo de recibo'),
++      true,
++    ],
++    // --- o spec que a rodada conserta tem comando (23/09/2026) -------------
++    [
++      'task-room-tool.spec.ts roda em `jornadas-e2e` e fica fora do selo',
++      (PLANO.find((p) => p.id === 'jornadas-e2e') || { specs: [] }).specs.indexOf('e2e/task-room-tool.spec.ts') !== -1 &&
++      JORNADAS_SELADAS.indexOf('e2e/task-room-tool.spec.ts') === -1
++        ? ok('g25-alvos-com-regressao', 'jornadas-e2e roda task-room-tool; selo não o cobre')
++        : reprova('g25-alvos-com-regressao', 'task-room-tool fora de jornadas-e2e, ou selado'),
++      true,
++    ],
++    [
++      'g25 reprova o spec da rodada declarado e sem passo',
++      guardaAlvosComRegressao(
++        PLANO.map((p) => (p.id === 'jornadas-e2e' ? Object.assign({}, p, { args: p.args.filter((a) => a !== 'e2e/task-room-tool.spec.ts') }) : p)),
++        JORNADAS_EDITAVEIS_DA_RODADA,
++      ),
++      false,
++    ],
+   ]
+   const sinteticos = casos.map(([nome, resultado, esperado]) => ({
+     id: nome,

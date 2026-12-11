@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja e bandana</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #b4470e;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #ff9a4d;
+    --acento-tinta: #1e0f05;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #ff9a4d;
+  --acento-tinta: #1e0f05;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>/*__CENAS__*/</script>
+</head>
+<body>
+<main>
+  <h1>Forja e bandana</h1>
+  <p class="sub">Martelo e bigorna pretos surgem do escuro e o martelo bate três vezes, cada vez mais rápido, soltando faíscas, anéis de eletromagnetismo e raios roxos que crescem a cada golpe. O golpe final estoura um raio roxo gigante e a forja some; uma bandana preta surge no meio dos raios, pega fogo de uma vez, com raios roxos estalando dentro, e o fogo toma a tela inteira. 4,5 s, sem loop. Para tocar no Labirinto e para gravar o trailer.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: martelo e bigorna pretos num fundo escuro; o martelo bate três vezes soltando faíscas laranja, anéis e raios roxos cada vez maiores, e cada golpe pisca em quadros de impacto em preto e branco; o último golpe estoura um raio roxo que apaga a forja; surge uma bandana preta com uma cruz e pontas longas balançando, que pega fogo laranja com raios roxos dentro, e o fogo sobe até cobrir a tela inteira"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" id="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-fim">A animação toca uma vez e para no fogo; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDaForja
+const META = B.metaForjaBandana
+const R = B.ROTEIRO_DA_FORJA
+const FIM = META.duracaoNaturalS
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const vinheta = document.getElementById('vinheta')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A animação dura ${virgula(FIM)} s, toca uma vez e para no fogo; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.forjaBandana(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < R.surgeFim) return 'martelo e bigorna surgem do escuro'
+  if (t < R.golpes[0]) return 'o eletromagnetismo arma'
+  if (t < R.golpes[1]) return '1º golpe'
+  if (t < R.golpes[2]) return '2º golpe'
+  if (t < R.estouro) return '3º golpe'
+  if (t < R.bandanaInicio) return 'o estouro do raio roxo'
+  if (t < R.ignicao) return 'a bandana surge'
+  if (t < R.ignicaoFim) return 'ignição'
+  if (t < R.coberturaFim) return 'o fogo toma a tela'
+  if (t < FIM) return 'tela em fogo'
+  return 'fim'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  cortina.style.opacity = String(fade)
+  // O fogo cobre a tela inteira: a vinheta some junto, para o fogo chegar aos cantos.
+  const luz = Math.min(1, Math.max(0, (t - R.coberturaInicio) / (R.coberturaFim - R.coberturaInicio)))
+  // No impact frame (branco ou negativo) a vinheta sai: o quadro é a tela inteira chapada.
+  vinheta.style.opacity = String(B.estadoDaForja(t, reduzir).impacto > 0 ? 0 : 1 - luz)
+  renderer.render(cena.scene, cena.camera)
+  tempo.textContent = `${virgula(t)} s · ${nomeDoMomento(t)}`
+}
+
+// Toca uma vez: no fim, desenha o último quadro (a tela laranja) e para o relógio.
+function tick(agora) {
+  const t = Math.min(FIM, ((agora - inicio) / 1000) * velocidade)
+  tAtual = t
+  desenhar(t)
+  if (somLigado) pistas?.atualizar(t)
+  raf = t < FIM ? requestAnimationFrame(tick) : 0
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders e sobe as texturas ANTES de ligar o relógio (lição da
+ * auditoria do dragão, 04/11/2026: sem isso o 1º quadro travava ~350 ms com o
+ * tempo correndo e a animação pulava o começo). O three só compila o que está
+ * visível, então passa pelos instantes em que cada coisa aparece: o 1º golpe
+ * (raios, anéis, brilho, faíscas), o estouro (descarga, onda, a forja se
+ * desfazendo), a ignição (bandana, fogo, onda) e o fogo tomando a tela.
+ * `atualizar` não guarda estado: voltar ao 0 depois é seguro.
+ */
+function compilarETocar() {
+  const instantes = [R.golpes[0] + 0.02, R.estouro + 0.04, R.ignicao + 0.05, R.coberturaInicio + 0.8]
+  let corrente = Promise.resolve()
+  for (const t of instantes) {
+    corrente = corrente.then(() => {
+      cena.atualizar(t)
+      return renderer.compileAsync(cena.scene, cena.camera).catch(() => undefined)
+    })
+  }
+  return corrente
+    .then(() => {
+      // O compile não sobe as texturas para a GPU; o 1º render sobe. Faz esse
+      // render aqui, ainda fora do relógio, e só liga o relógio no quadro seguinte.
+      for (const t of instantes) desenhar(t)
+      desenhar(0)
+      return new Promise((pronto) => requestAnimationFrame(() => pronto()))
+    })
+    .then(tocar)
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual da animação ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.forjaPronta = true
+})
+</script>
+</body>
+</html>

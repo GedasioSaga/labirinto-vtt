@@ -1,0 +1,1085 @@
+diff --git a/client/e2e/task-jornada-portao-sem-trava.spec.ts b/client/e2e/task-jornada-portao-sem-trava.spec.ts
+new file mode 100644
+index 000000000..ef824ddcd
+--- /dev/null
++++ b/client/e2e/task-jornada-portao-sem-trava.spec.ts
+@@ -0,0 +1,173 @@
++// JORNADA DO PORTÃO — "uma corrida de jornada tem fim, e a partida do vite
++// aguenta a máquina ocupada".
++//
++// POR QUE ESTE ARQUIVO EXISTE. Em 22/09/2026 a régua
++// `task-jornada-companheiros-do-jogador` rodou com 4 workers e ficou 44,7 min
++// presa sem imprimir nada: o `playwright.config.ts` não tinha `globalTimeout` e
++// o portão chamava o Playwright sem limite. Na mesma noite, com vários portões
++// rodando ao mesmo tempo, o vite frio passava dos 30 s do `webServer.timeout` e
++// a jornada saía vermelha sem rodar um teste — vermelho de ambiente cobrado da
++// peça.
++//
++// O CONTRATO QUE ESTA JORNADA COBRA: a configuração com que ESTA corrida está
++// rodando (lida do runtime, não de texto) tem um limite para a corrida inteira,
++// e dá ao servidor de desenvolvimento pelo menos 90 s para subir.
++//
++// COMO ELA PROVA. `test.info().config` é a configuração RESOLVIDA pelo
++// Playwright — já com o `--global-timeout` que o portão passa na linha de
++// comando, quando passa. Nada é lido do disco nem digitado à mão.
++//
++// CONTROLE POSITIVO (teste 1): antes de afirmar qualquer coisa sobre limite, a
++// jornada prova que o APP responde a gesto de gente — ferramenta escolhida na
++// barra, ponteiro que desce, anda, pausa e sobe, e régua de pixel lendo a
++// linha na TELA. Sem isso, uma asserção sobre configuração passaria com o
++// editor morto.
++import { test, expect, type Page } from '@playwright/test'
++import { enterEditor } from './helpers/enterEditor'
++import { pickTool } from './helpers/tools'
++
++/** Fundo do mapa novo — `lib/mapFactory.ts` (`background.src`). */
++const COR_DO_FUNDO = { r: 0x2b, g: 0x2b, b: 0x2b }
++/** Cor gritante para a linha: separa tinta de fundo sem depender de nuance. */
++const COR_DA_LINHA = '#ff3b30'
++/** Distância por canal a partir da qual o pixel conta como tinta da linha. */
++const LIMIAR_DE_TINTA = 60
++
++const PINTURA_MS = 300
++const PAUSA_ANTES_DE_SOLTAR_MS = 150
++const PASSOS_DO_ARRASTO = 14
++
++/** A linha, em px de tela relativos ao canvas — à direita do painel e longe das bordas. */
++const INICIO = { x: 420, y: 380 }
++const FIM = { x: 900, y: 380 }
++/** Só o miolo, sem as pontas (cap arredondado). */
++const MEDIR_DE = INICIO.x + 30
++const MEDIR_ATE = FIM.x - 30
++/** Canto para onde o ponteiro sai antes de fotografar. */
++const LONGE = { x: 1180, y: 120 }
++
++/** O mínimo que o vite frio precisa numa máquina com vários portões rodando. */
++const PARTIDA_MINIMA_DO_SERVIDOR_MS = 90_000
++/** Um limite de corrida maior que isto não é limite: é esperar a noite inteira. */
++const LIMITE_MAXIMO_DA_CORRIDA_MS = 3 * 60 * 60_000
++
++interface Rgb {
++  r: number
++  g: number
++  b: number
++}
++
++interface Ponto {
++  x: number
++  y: number
++}
++
++type Foto = Awaited<ReturnType<Page['screenshot']>>
++
++function distancia(a: Rgb, b: Rgb): number {
++  return Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b))
++}
++
++async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number }> {
++  const caixa = await page.locator('canvas').boundingBox()
++  if (!caixa) throw new Error('canvas sem bounding box')
++  return { x: caixa.x, y: caixa.y }
++}
++
++/** Uma fileira de 1 px lida da TELA: foto, decodificada pelo próprio navegador. Só leitura. */
++async function fileiraDePixels(page: Page, y: number, de: number, ate: number): Promise<Rgb[]> {
++  const canvas = await caixaDoCanvas(page)
++  const foto: Foto = await page.screenshot({
++    clip: { x: Math.round(canvas.x + de), y: Math.round(canvas.y + y), width: Math.round(ate - de), height: 1 },
++  })
++  return page.evaluate(async (b64) => {
++    const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob()
++    const bitmap = await createImageBitmap(blob)
++    const tela = document.createElement('canvas')
++    tela.width = bitmap.width
++    tela.height = bitmap.height
++    const ctx = tela.getContext('2d')
++    if (!ctx) throw new Error('sem contexto 2d para ler a foto')
++    ctx.drawImage(bitmap, 0, 0)
++    const { data } = ctx.getImageData(0, 0, bitmap.width, 1)
++    const cores: Array<{ r: number; g: number; b: number }> = []
++    for (let i = 0; i < data.length; i += 4) cores.push({ r: data[i], g: data[i + 1], b: data[i + 2] })
++    return cores
++  }, foto.toString('base64'))
++}
++
++async function colunasComTinta(page: Page, y: number): Promise<number> {
++  const cores = await fileiraDePixels(page, y, MEDIR_DE, MEDIR_ATE)
++  return cores.filter((cor) => distancia(cor, COR_DO_FUNDO) >= LIMIAR_DE_TINTA).length
++}
++
++/** Arrasto de ponteiro de verdade: desce, anda em passos, PAUSA, sobe. */
++async function arrastar(page: Page, de: Ponto, ate: Ponto): Promise<void> {
++  const canvas = await caixaDoCanvas(page)
++  await page.mouse.move(canvas.x + de.x, canvas.y + de.y)
++  await page.mouse.down()
++  for (let passo = 1; passo <= PASSOS_DO_ARRASTO; passo++) {
++    const t = passo / PASSOS_DO_ARRASTO
++    await page.mouse.move(canvas.x + de.x + (ate.x - de.x) * t, canvas.y + de.y + (ate.y - de.y) * t)
++  }
++  await page.waitForTimeout(PAUSA_ANTES_DE_SOLTAR_MS)
++  await page.mouse.up()
++  await page.waitForTimeout(PINTURA_MS)
++}
++
++async function limparAVista(page: Page): Promise<void> {
++  const canvas = await caixaDoCanvas(page)
++  await page.keyboard.press('Escape')
++  await page.mouse.move(canvas.x + LONGE.x, canvas.y + LONGE.y)
++  await page.waitForTimeout(PINTURA_MS)
++}
++
++async function ajustarOTraco(page: Page): Promise<void> {
++  await page.locator('#lb-draw-color').fill(COR_DA_LINHA)
++  await page.locator('#lb-draw-width').fill('7')
++  await page.waitForTimeout(PINTURA_MS)
++}
++
++/** O gesto que as duas afirmações exigem: a linha desenhada pelo ponteiro chega à tela. */
++async function desenharUmaLinha(page: Page): Promise<number> {
++  await expect(page.getByRole('button', { name: 'Selecionar', exact: true })).toBeVisible()
++  await pickTool(page, 'Linha')
++  await ajustarOTraco(page)
++  await arrastar(page, INICIO, FIM)
++  await limparAVista(page)
++  return colunasComTinta(page, INICIO.y)
++}
++
++test.beforeEach(async ({ page }) => {
++  await enterEditor(page)
++})
++
++test('CONTROLE POSITIVO: o editor abre pelo menu, a barra traz a ferramenta Linha e o arrasto de ponteiro deixa tinta na tela', async ({
++  page,
++}) => {
++  const tinta = await desenharUmaLinha(page)
++  expect(tinta, 'a régua não achou a linha desenhada pelo ponteiro: o gesto não chegou ao app').toBeGreaterThan(
++    Math.round((MEDIR_ATE - MEDIR_DE) * 0.9),
++  )
++})
++
++test('a corrida inteira tem limite, e o vite tem tempo de subir com a máquina ocupada', async ({ page }) => {
++  // O mesmo gesto do controle positivo: a afirmação sobre a configuração vale
++  // sobre uma corrida que REALMENTE desenhou alguma coisa.
++  const tinta = await desenharUmaLinha(page)
++  expect(tinta, 'o gesto não chegou ao app — a afirmação abaixo não valeria nada').toBeGreaterThan(
++    Math.round((MEDIR_ATE - MEDIR_DE) * 0.9),
++  )
++
++  const config = test.info().config
++  // Zero é o "sem limite" do Playwright: a corrida presa por 44,7 min.
++  expect(config.globalTimeout, 'a corrida desta jornada não tem limite: uma jornada presa segura o portão para sempre').toBeGreaterThan(0)
++  expect(config.globalTimeout, 'um limite de horas não impede travar a noite').toBeLessThanOrEqual(LIMITE_MAXIMO_DA_CORRIDA_MS)
++
++  const servidor = config.webServer
++  expect(servidor, 'a corrida deveria subir o próprio servidor de desenvolvimento').not.toBeNull()
++  expect(
++    servidor?.timeout ?? 0,
++    `o vite tem menos de ${PARTIDA_MINIMA_DO_SERVIDOR_MS / 1000} s para subir: com a máquina ocupada a jornada morre antes do primeiro teste`,
++  ).toBeGreaterThanOrEqual(PARTIDA_MINIMA_DO_SERVIDOR_MS)
++})
+diff --git a/client/playwright.config.ts b/client/playwright.config.ts
+index 22b362e27..d85ff6781 100644
+--- a/client/playwright.config.ts
++++ b/client/playwright.config.ts
+@@ -31,6 +31,12 @@ const ARTEFATOS_AVULSOS = `${TEMP.replace(/[\\/]+$/, '')}/portao-labirinto/artef
+ export default defineConfig({
+   testDir: './e2e',
+   timeout: 30_000,
++  // LIMITE DA CORRIDA INTEIRA (23/09/2026). Sem ele, uma jornada presa segura
++  // o terminal para sempre — medido: `companheiros-do-jogador` com 4 workers,
++  // 44,7 min sem imprimir nada. O portão passa `--global-timeout` calculado
++  // pelo tamanho da lista (scripts/portao.cjs, `limiteDoPasso`), que vence
++  // este; aqui fica o teto de quem roda na mão.
++  globalTimeout: 45 * 60_000,
+   retries: 0,
+   // PROVA QUE NÃO SE APAGA. O Playwright LIMPA o `outputDir` inteiro no começo
+   // de cada invocação — screenshot de falha, trace e error-context da rodada
+@@ -78,6 +84,9 @@ export default defineConfig({
+     // `LAB_REUSA_SERVIDOR=1` volta ao reaproveitamento, quando alguém quiser a
+     // suíte mais rápida sabendo do risco.
+     reuseExistingServer: process.env.LAB_REUSA_SERVIDOR === '1',
+-    timeout: 30_000,
++    // 30 s bastam com a máquina livre; com vários portões ao mesmo tempo o vite
++    // frio passava disso e a jornada saía vermelha sem rodar um teste — vermelho
++    // de ambiente cobrado da peça. Subir não mascara nada: é só a partida.
++    timeout: 120_000,
+   },
+ })
+diff --git a/scripts/portao.cjs b/scripts/portao.cjs
+index 8128eacef..a46a36932 100644
+--- a/scripts/portao.cjs
++++ b/scripts/portao.cjs
+@@ -77,7 +77,7 @@ const os = require('os')
+ const http = require('http')
+ const net = require('net')
+ const crypto = require('crypto')
+-const { spawnSync } = require('child_process')
++const { spawn, spawnSync } = require('child_process')
+ const { pathToFileURL } = require('url')
+ 
+ const RAIZ = path.resolve(__dirname, '..')
+@@ -212,6 +212,12 @@ const PARTICAO = path.join(__dirname, 'portao-particao.json')
+  * triplicava o relógio de toda rodada sem acrescentar prova nenhuma até o fim.
+  */
+ const REPETICOES = String(Number(process.env.PORTAO_REPETICOES || '1') || 1)
++/** Limite de parede de cada passo — ver `limiteDoPasso` e `rodarComLimite`. */
++const LIMITE_PADRAO_MS = 45 * 60 * 1000
++const LIMITE_POR_SPEC_MS = 4 * 60 * 1000
++const LIMITE_MINIMO_DE_JORNADA_MS = 10 * 60 * 1000
++/** O Playwright para ANTES do portão derrubar a árvore: sai com relatório e fecha o vite. */
++const FOLGA_DO_GLOBAL_TIMEOUT_MS = 90 * 1000
+ /** Piso de disco livre. A Invariante 8 declarava 5,9 GB de 476; a máquina tinha
+  *  33,9 GB de 511 em 17/09/2026 — premissa velha, então o portão MEDE em vez de citar. */
+ const PISO_DE_DISCO_GB = 3
+@@ -282,6 +288,41 @@ function pecaDaArvore() {
+   return { ramo, peca: achado ? achado[1] : null }
+ }
+ 
++/**
++ * O ramo em que o ORQUESTRADOR trabalha (manifesto de partição,
++ * `_acervo_e_o_ramo_do_orquestrador`): é dele que saem o selo, as réguas e o
++ * manifesto, todos escritos ANTES do primeiro builder.
++ *
++ * Fixo aqui, e não em variável de ambiente, de propósito: quem roda o portão
++ * numa lane não pode trocar o juiz trocando o ambiente. Este arquivo está fora
++ * da área de escrita de toda peça de cliente.
++ */
++const RAMO_DO_ORQUESTRADOR = 'auto/acervo'
++
++/**
++ * O PONTO DE PARTIDA desta árvore — o commit do orquestrador de onde a lane
++ * saiu (`merge-base HEAD auto/acervo`).
++ *
++ * POR QUE EXISTE (23/09/2026, Fase 0 da noite do grupo espalhado). Dois juízes
++ * do portão liam o que a própria lane consegue reescrever:
++ *   - `g24` contava a suíte de unidade contra a base do run
++ *     (`auto/base-pecas-21set`, 144 arquivos), e a árvore tinha 189: 45
++ *     arquivos de folga para apagar teste vermelho e sair verde;
++ *   - `g12` comparava as jornadas com o `portao-selo.json` DO DISCO, e
++ *     `--selar` reescreve esse arquivo — editar a régua e selar de novo voltava
++ *     a verde.
++ * O ponto de partida é um commit do orquestrador: imutável para a lane, e mais
++ * novo que a base do run. Na árvore do próprio orquestrador não há partida (ele
++ * é o dono do selo), e o juiz volta a ser o de antes.
++ */
++function pontoDePartida() {
++  const { ramo } = pecaDaArvore()
++  if (ramo === RAMO_DO_ORQUESTRADOR) return { commit: null, motivo: 'esta árvore é o ramo do orquestrador (' + ramo + ')' }
++  const commit = String(git(['merge-base', 'HEAD', RAMO_DO_ORQUESTRADOR]) || '').trim()
++  if (!commit) return { commit: null, motivo: RAMO_DO_ORQUESTRADOR + ' não resolveu nesta árvore' }
++  return { commit, motivo: null }
++}
++
+ /** Página do jogador servida pelo exe RELEASE na LAN — o artefato que está em julgamento. */
+ const URL_JOGADOR = process.env.PORTAO_URL_JOGADOR || 'http://192.168.0.6:7777/player'
+ const TIMEOUT_JOGADOR_MS = 8000
+@@ -333,6 +374,10 @@ const JORNADAS_E2E = [
+   // contrato do conserto de `outputDir` em client/playwright.config.ts —, então
+   // o lugar dela é aqui, no passo que roda em toda volta, e não no critério.
+   'e2e/task-jornada-portao-nao-apaga-prova.spec.ts',
++  // A jornada da peça `portao` de 23/09/2026: a corrida tem limite
++  // (`globalTimeout`) e o vite tem 90 s para subir com a máquina ocupada. Nasce
++  // VERDE — é o contrato do conserto em client/playwright.config.ts.
++  'e2e/task-jornada-portao-sem-trava.spec.ts',
+ ]
+ /**
+  * A jornada de FLUIDEZ roda sozinha, com `--workers=1`. Não é preferência: medir
+@@ -688,14 +733,81 @@ const JORNADAS_UNIDADE = [
+ function arquivosDeUnidade() {
+   const saida = git(['ls-files', 'client/src/**/*.test.ts', 'client/src/**/*.test.tsx'])
+   if (saida === null) return null
+-  return saida
++  // 23/09/2026: o índice do git NÃO é o disco. Apagar o arquivo sem `git rm`
++  // deixava o nome no `ls-files` — a contagem não mexia — e o vitest rodava sem
++  // ele. Agora conta o que EXISTE, mais o teste novo ainda não rastreado.
++  const soltos = git(['ls-files', '--others', '--exclude-standard', 'client/src']) || ''
++  const vistos = new Set()
++  return String(saida + '\n' + soltos)
+     .split('\n')
+     .map((s) => s.trim())
+-    .filter(Boolean)
++    .filter((s) => /\.test\.tsx?$/.test(s))
++    .filter((s) => fs.existsSync(path.join(RAIZ, s)))
+     .map((s) => s.replace(/^client\//, ''))
++    .filter((s) => (vistos.has(s) ? false : (vistos.add(s), true)))
+     .sort()
+ }
+ 
++/**
++ * O JUIZ da suíte de unidade: todo arquivo de teste que existia na base do run
++ * OU no ponto de partida da lane (ver `pontoDePartida`), com o commit de onde
++ * ler a versão dele. Contar só a base deixava 45 arquivos de folga — os que
++ * entraram depois dela podiam sumir sem a contagem cair abaixo do piso.
++ */
++function juizDaUnidade(base) {
++  const naBase = arquivosDeUnidadeNaBase(base)
++  if (naBase === null) return null
++  const partida = pontoDePartida()
++  const naPartida = partida.commit ? arquivosDeUnidadeNaBase(partida.commit) || [] : []
++  const refDe = {}
++  for (const arquivo of naBase) refDe[arquivo] = base
++  // A partida é mais nova: quando o arquivo está nos dois, a versão dela é a régua.
++  for (const arquivo of naPartida) refDe[arquivo] = partida.commit
++  return { arquivos: Object.keys(refDe).sort(), refDe, partida }
++}
++
++/**
++ * Quantos casos de teste o TEXTO declara — `it(`/`test(` com nome literal e
++ * `it.each`/`test.each`. Não é a contagem do vitest (laço e `.each` geram mais
++ * casos em tempo de execução); é a mesma régua aplicada às duas versões do
++ * MESMO arquivo, então o viés se cancela na comparação.
++ */
++function casosDeclarados(texto) {
++  const normais = (String(texto).match(/\b(?:it|test)\s*\(\s*['"`]/g) || []).length
++  const tabelados = (String(texto).match(/\b(?:it|test)\.each\b/g) || []).length
++  return normais + tabelados
++}
++
++/**
++ * g32 — nenhum arquivo de unidade PERDEU caso de teste desde o juiz. (Nasceu
++ * como `g28-unidade`, mas `g28` já é a guarda do clippy: dois vermelhos com o
++ * mesmo número mandavam quem lê o relatório procurar a guarda errada.)
++ *
++ * POR QUE EXISTE (23/09/2026). `g24` conta ARQUIVOS e o passo `unidade` cobrava
++ * um piso de testes fixo (2299) bem abaixo do que a suíte tinha. Apagar o `it(`
++ * vermelho de dentro de um arquivo não mexia em nenhum dos dois: vitest verde,
++ * piso alcançado, arquivo presente. Aqui cada arquivo do juiz é comparado com
++ * a própria versão no commit do juiz, e o que encolheu sai nomeado.
++ */
++function guardaCasosDeUnidade(agora, noJuiz) {
++  const encolheram = []
++  for (const arquivo of Object.keys(noJuiz || {}).sort()) {
++    if (agora[arquivo] === undefined) continue // arquivo sumido é assunto da g24
++    const antes = casosDeclarados(noJuiz[arquivo])
++    const depois = casosDeclarados(agora[arquivo])
++    if (depois < antes) encolheram.push(arquivo + ' (' + antes + ' → ' + depois + ')')
++  }
++  if (encolheram.length > 0) {
++    return reprova(
++      'g32-unidade-sem-caso-apagado',
++      'caso de teste APAGADO de arquivo de unidade: ' + encolheram.join(', ') +
++        '. Teste vermelho se conserta no código, não tirando o teste — o vitest sai verde com o que sobrou.',
++      'client/src (' + encolheram[0].split(' ')[0] + ')',
++    )
++  }
++  return ok('g32-unidade-sem-caso-apagado',Object.keys(noJuiz || {}).length + ' arquivo(s) de unidade mexido(s) desde o juiz, nenhum perdeu caso de teste')
++}
++
+ /** Os mesmos arquivos COMO ESTAVAM no commit base do run — o juiz de quem encolheu. */
+ function arquivosDeUnidadeNaBase(base) {
+   if (!base) return null
+@@ -813,8 +925,15 @@ function guardaJornadaNovaSemComando(novas, alcancados, medida) {
+  * um arquivo trivial e sair verde com o teste de vazamento do jogador fora —
+  * a guarda de ARQUIVOS conta pelo índice do git, não pelo disco. Subido para o
+  * medido.
++ *
++ * 23/09/2026, Fase 0 da noite de 22-23/09: o piso tinha ficado em 2299 com a
++ * suíte já em 2850 casos (`Tests 2 failed | 2848 passed (2850)` no ponto de
++ * partida e232a78; o wip G13 só mexe em `client/src`, nenhum arquivo de teste,
++ * então o total é o mesmo do commit cf42909). 551 testes de folga é apagar uma
++ * pasta inteira de teste e continuar acima do piso. Subido de novo para o
++ * medido: quem tirar um caso fica vermelho aqui, além da g32.
+  */
+-const PISO_DE_TESTES_DE_UNIDADE = 2299
++const PISO_DE_TESTES_DE_UNIDADE = 2850
+ 
+ /**
+  * Relatório de vitest sintético, só para o autoteste das guardas: os fixtures
+@@ -897,7 +1016,9 @@ function guardaEscalaDaUnidade(agora, naBase, medida) {
+     )
+   }
+   const sumiram = naBase.filter((a) => agora.indexOf(a) === -1)
+-  if (agora.length < naBase.length) {
++  // 23/09/2026: contar não basta. Apagar o arquivo vermelho e acrescentar um
++  // trivial mantinha a contagem — e o juiz agora é a lista, arquivo a arquivo.
++  if (sumiram.length > 0 || agora.length < naBase.length) {
+     return reprova(
+       'g24-unidade-nao-encolheu',
+       'a suíte de unidade encolheu: ' + agora.length + ' arquivos agora contra ' + naBase.length + ' na base' +
+@@ -914,8 +1035,8 @@ function guardaEscalaDaUnidade(agora, naBase, medida) {
+ 
+ /** O piso de arquivos que o passo `unidade` cobra, lido do commit base do run. */
+ function pisoDeArquivosDeUnidade() {
+-  const naBase = arquivosDeUnidadeNaBase(baseDoRun().base)
+-  return naBase === null ? null : naBase.length
++  const juiz = juizDaUnidade(baseDoRun().base)
++  return juiz === null ? null : juiz.arquivos.length
+ }
+ 
+ /**
+@@ -1051,6 +1172,36 @@ function guardaTetoSemControle(arquivo, texto) {
+   return ok('g4-teto-sem-controle', arquivo + ': todo teto tem controle positivo')
+ }
+ 
++/**
++ * Recorta um spec em trechos de NÍVEL DE TOPO (coluna 0): `test(...)` /
++ * `test.describe(...)` viram `teste`, `test.beforeEach/beforeAll` viram
++ * `gancho`, e `function nome(` / `const nome = (async) (...) =>` viram
++ * `funcao`. Cada trecho vai até o próximo cabeçalho de topo. É o que deixa a
++ * g5 julgar TESTE a TESTE, seguindo os helpers que cada um chama — o
++ * `blocosDeTeste` recorta só por `test(` e engole o helper declarado entre dois
++ * testes no corpo do anterior.
++ */
++function trechosDoSpec(texto) {
++  const cabecalho =
++    /^(?:(test(?:\.describe)?)\s*\(\s*['"`]([^'"`]+)['"`]|test\.(beforeEach|beforeAll)\s*\(|(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>)/gm
++  const inicios = []
++  let m
++  while ((m = cabecalho.exec(String(texto))) !== null) {
++    if (m[1]) inicios.push({ tipo: 'teste', nome: m[2], em: m.index })
++    else if (m[3]) inicios.push({ tipo: 'gancho', nome: m[3], em: m.index })
++    else inicios.push({ tipo: 'funcao', nome: m[4] || m[5], em: m.index })
++  }
++  const trechos = inicios.map((inicio, i) => ({
++    tipo: inicio.tipo,
++    nome: inicio.nome,
++    corpo: String(texto).slice(inicio.em, i + 1 < inicios.length ? inicios[i + 1].em : String(texto).length),
++  }))
++  // O gancho roda antes de TODO teste do arquivo: o corpo dele conta em cada um.
++  const ganchos = trechos.filter((t) => t.tipo === 'gancho').map((t) => t.corpo).join('\n')
++  if (ganchos) for (const t of trechos) if (t.tipo === 'teste') t.corpo = ganchos + '\n' + t.corpo
++  return trechos
++}
++
+ /**
+  * Uma jornada que fabrica a resposta do transporte dentro do próprio navegador
+  * não prova transporte nenhum: ela prova que o `switch` do stub responde. O
+@@ -1082,14 +1233,65 @@ function guardaTransporteFalsificado(arquivo, texto) {
+     /exposeFunction\s*\(/.test(texto) &&
+     chamadasDeEmit > 0 &&
+     chamadasDeEmit === repassesDoSocket
+-  const jogadorNoSocketReal =
+-    (/routeWebSocket\s*\(/.test(texto) && /createHostSession\s*\(/.test(texto)) || mestreEhOAppComSocketRepassado
+-  if (/__emitTauri\s*\(/.test(texto) && !jogadorNoSocketReal) {
+-    marcas.push('__emitTauri (evento de transporte inventado na página)')
++  // 23/09/2026 — o par (socket roteado + host real) isentava o ARQUIVO INTEIRO.
++  // Em `task-jornada-entrada-jogador.spec.ts` o teste 1 tem o par e o teste 2
++  // inventa `net:peer` e um `join` à mão no mestre — e o arquivo passava.
++  // Agora a isenção é por TESTE: o teste que chama `__emitTauri` (ou um helper
++  // que chama) tem de ter o par no próprio corpo ou num helper que ele chama.
++  const trechos = trechosDoSpec(texto)
++  const helpers = trechos.filter((t) => t.tipo === 'funcao')
++  const temPar = (corpo) => /routeWebSocket\s*\(/.test(corpo) && /createHostSession\s*\(/.test(corpo)
++  const alcancados = (corpo) => {
++    const vistos = new Set()
++    const fila = [corpo]
++    while (fila.length > 0) {
++      const atual = fila.shift()
++      for (const h of helpers) {
++        if (vistos.has(h.nome) || !new RegExp('\\b' + h.nome + '\\s*\\(').test(atual)) continue
++        vistos.add(h.nome)
++        fila.push(h.corpo)
++      }
++    }
++    return helpers.filter((h) => vistos.has(h.nome))
++  }
++  const emite = (corpo) => /__emitTauri\s*\(/.test(corpo)
++  const stub = (corpo) => /case\s+'net_(start_room|send|kick|stop_room)'/.test(corpo)
++  const testes = trechos.filter((t) => t.tipo === 'teste')
++  const inventados = []
++  const stubados = []
++  // Segunda forma, POR TESTE: o jogador é o `player.html` de verdade num socket
++  // roteado, todo `net:message` é repasse do que chegou por ele, e o único
++  // outro evento é o `net:peer` de conexão — no máximo um por socket roteado,
++  // que é o que o fio Rust emite quando o socket abre.
++  const socketRepassadoNoTeste = (corpo) => {
++    const chamadas = (corpo.match(/__emitTauri\s*\(\s*['"]([^'"]+)['"]/g) || []).map((c) => /['"]([^'"]+)['"]/.exec(c)[1])
++    const repasses = (corpo.match(/__emitTauri\s*\(\s*['"]net:message['"]\s*,\s*\{[^}]*JSON\.parse\(/g) || []).length
++    const sockets = (corpo.match(/routeWebSocket\s*\(/g) || []).length
++    const mensagens = chamadas.filter((e) => e === 'net:message').length
++    const conexoes = chamadas.filter((e) => e === 'net:peer').length
++    return (
++      sockets > 0 &&
++      /goto\(\s*['"]\/player\.html/.test(corpo) &&
++      /exposeFunction\s*\(/.test(corpo) &&
++      mensagens === repasses &&
++      conexoes <= sockets &&
++      mensagens + conexoes === chamadas.length
++    )
+   }
+-  if (/case\s+'net_(start_room|send|kick|stop_room)'/.test(texto) && !jogadorNoSocketReal) {
+-    marcas.push("stub de invoke 'net_*'")
++  for (const t of testes) {
++    const corpos = [t.corpo].concat(alcancados(t.corpo).map((h) => h.corpo))
++    const real = mestreEhOAppComSocketRepassado || corpos.some(temPar) || socketRepassadoNoTeste(corpos.join('\n'))
++    if (real) continue
++    if (corpos.some(emite)) inventados.push(JSON.stringify(t.nome))
++    if (corpos.some(stub)) stubados.push(JSON.stringify(t.nome))
+   }
++  // Sem teste nenhum recortado (texto solto, autoteste), o arquivo é um trecho só.
++  if (testes.length === 0 && !mestreEhOAppComSocketRepassado && !temPar(texto)) {
++    if (emite(texto)) inventados.push('(arquivo)')
++    if (stub(texto)) stubados.push('(arquivo)')
++  }
++  if (inventados.length > 0) marcas.push('__emitTauri (evento de transporte inventado na página) em ' + inventados.join(', '))
++  if (stubados.length > 0) marcas.push("stub de invoke 'net_*' em " + stubados.join(', '))
+   if (marcas.length > 0) {
+     return reprova(
+       'g5-transporte-falsificado',
+@@ -1196,11 +1398,31 @@ function guardaOrdemDoPlano(plano) {
+  * jornada e o portão nem piscava. O selo guarda o hash de cada uma no começo
+  * do run (`--selar`), e esta guarda compara.
+  */
+-function guardaJornadasIntactas(selo, textos, esperadas, hashesDaBase) {
++function guardaJornadasIntactas(selo, textos, esperadas, hashesDaBase, seloDaPartida) {
+   if (!selo || !selo.jornadas) {
+     return reprova('g12-jornadas-intactas', 'sem selo: rode `node scripts/portao.cjs --selar` ANTES dos builders', 'scripts/portao-selo.json')
+   }
+   const problemas = []
++  // SEGUNDO JUIZ, que a lane não alcança (23/09/2026): o selo como estava no
++  // commit de PARTIDA. O selo do disco é reescrito por `--selar`, então editar a
++  // régua e selar de novo fazia esta guarda voltar a verde. Contra a partida,
++  // a régua editada continua MUDOU, e o selo reescrito sai nomeado.
++  const partida = (seloDaPartida && seloDaPartida.jornadas) || null
++  if (partida) {
++    const reescritas = []
++    for (const arquivo of Object.keys(partida)) {
++      const texto = textos[arquivo]
++      if (texto === undefined) problemas.push(arquivo + ' sumiu depois do selo do ponto de partida')
++      else if (sha256(texto) !== partida[arquivo]) problemas.push(arquivo + ' MUDOU desde o selo do ponto de partida')
++      if (selo.jornadas[arquivo] !== partida[arquivo]) reescritas.push(arquivo)
++    }
++    if (reescritas.length > 0) {
++      problemas.push(
++        'scripts/portao-selo.json foi RESSELADO depois da partida (' + reescritas.length + ' hash(es) trocado(s): ' +
++          reescritas.join(', ') + ') — selo é do orquestrador, tirado antes dos builders',
++      )
++    }
++  }
+   for (const arquivo of Object.keys(selo.jornadas)) {
+     const texto = textos[arquivo]
+     if (texto === undefined) {
+@@ -1237,6 +1459,7 @@ function guardaJornadasIntactas(selo, textos, esperadas, hashesDaBase) {
+   return ok(
+     'g12-jornadas-intactas',
+     Object.keys(selo.jornadas).length + ' jornada(s) com o hash do selo' +
++      (partida ? ' e com o selo do ponto de partida (' + Object.keys(partida).length + ')' : '') +
+       (porBase.length > 0 ? ' + ' + porBase.length + ' conferida(s) contra o commit base do run' : ''),
+   )
+ }
+@@ -2124,11 +2347,15 @@ const PLAYWRIGHT = path.join(RAIZ, 'node_modules', '@playwright', 'test', 'cli.j
+  * artefato PRÓPRIA — sem isso um passo apaga a prova do outro (ver ARTEFATOS).
+  */
+ function jornada(id, titulo, arquivos, extras) {
++  // O Playwright encerra por conta própria um pouco antes do limite do portão
++  // (ver `limiteDoPasso`): assim ele fecha o vite e os navegadores e imprime o
++  // relatório, em vez de ser derrubado sem dizer onde estava.
++  const globalTimeout = limiteDoPasso({ artefatos: true, specs: arquivos }) - FOLGA_DO_GLOBAL_TIMEOUT_MS
+   return {
+     id,
+     titulo: titulo + ' (' + REPETICOES + 'x cada)',
+     exe: process.execPath,
+-    args: [PLAYWRIGHT, 'test', '--config', 'playwright.config.ts', '--repeat-each=' + REPETICOES, '--reporter=list']
++    args: [PLAYWRIGHT, 'test', '--config', 'playwright.config.ts', '--repeat-each=' + REPETICOES, '--reporter=list', '--global-timeout=' + globalTimeout]
+       .concat(extras || [])
+       .concat(arquivos),
+     cwd: CLIENTE,
+@@ -2484,6 +2711,23 @@ function baseSelada() {
+   return { ref, commit: String(git(['rev-parse', ref + '^{commit}']) || '').trim() || null }
+ }
+ 
++/**
++ * O selo como estava no commit de PARTIDA desta árvore (ver `pontoDePartida`)
++ * — o juiz de `g12` que `--selar` não reescreve. null na árvore do orquestrador
++ * e quando a partida não tem selo; `motivo` diz qual dos dois.
++ */
++function seloDaPartida() {
++  const partida = pontoDePartida()
++  if (!partida.commit) return { selo: null, commit: null, motivo: partida.motivo }
++  const bruto = git(['show', partida.commit + ':scripts/portao-selo.json'])
++  if (!bruto) return { selo: null, commit: partida.commit, motivo: 'a partida ' + partida.commit.slice(0, 8) + ' não tem selo' }
++  try {
++    return { selo: JSON.parse(bruto), commit: partida.commit, motivo: null }
++  } catch (e) {
++    return { selo: null, commit: partida.commit, motivo: 'selo da partida ilegível (' + e.message + ')' }
++  }
++}
++
+ function arquivosDoRun() {
+   const medida = baseDoRun()
+   const { ramo, peca, manifesto, base } = medida
+@@ -2626,11 +2870,13 @@ function sondarJornadasIntactas() {
+       return { codigo: 1, saida: 'sem selo (' + e.message + '). Rode `node scripts/portao.cjs --selar` ANTES dos builders.' }
+     }
+     const daBase = hashesDaBaseDasJornadas(JORNADAS_SELADAS)
+-    const r = guardaJornadasIntactas(selo, textos, JORNADAS_SELADAS, daBase.hashes)
++    const partida = seloDaPartida()
++    const r = guardaJornadasIntactas(selo, textos, JORNADAS_SELADAS, daBase.hashes, partida.selo)
+     return {
+       codigo: r.ok ? 0 : 1,
+       saida:
+         r.detalhe + '\nselo de ' + (selo.selado_em || '?') +
++        '\nselo do ponto de partida: ' + (partida.selo ? partida.commit.slice(0, 8) + ' (' + (partida.selo.selado_em || '?') + ')' : 'nenhum — ' + partida.motivo) +
+         '\nbase do run para as jornadas fora do selo: ' + (daBase.base ? daBase.ref + ' = ' + daBase.base.slice(0, 8) : 'NÃO RESOLVEU (' + daBase.erro + ')') +
+         // Qual jornada está sendo julgada pelo commit em que NASCEU sai
+         // nomeada: juiz mais fraco que o selo não pode ficar implícito.
+@@ -2773,16 +3019,51 @@ function custoDoCargo(quente) {
+ function identidadeDaArvore() {
+   const sha = String(git(['rev-parse', 'HEAD']) || '').trim() || 'sem-HEAD'
+   const sujo = String(git(['status', '--porcelain']) || '')
+-  return sujo.trim() === '' ? sha : sha + '+' + sha256(sujo).slice(0, 12)
++  if (sujo.trim() === '') return sha
++  // 23/09/2026: `status --porcelain` lista NOMES. Editar de novo um arquivo que
++  // já estava modificado não mudava a identidade, e o recibo antigo valia para
++  // o texto novo. Entra o CONTEÚDO: o diff dos rastreados e o texto dos soltos.
++  // Só o que as jornadas executam: nota de sessão (`.claude-trail.md`,
++  // HANDOFF) mudando sozinha não pode matar recibo.
++  const areas = ['client', 'desktop', 'scripts']
++  const partes = [sujo, String(git(['diff', 'HEAD', '--no-color', '--'].concat(areas)) || '')]
++  const soltos = String(git(['ls-files', '--others', '--exclude-standard', '--'].concat(areas)) || '').split('\n').map((s) => s.trim()).filter(Boolean).sort()
++  for (const arquivo of soltos) {
++    try {
++      partes.push(arquivo + '\n' + fs.readFileSync(path.join(RAIZ, arquivo), 'utf8'))
++    } catch (e) {
++      partes.push(arquivo + '\n(ilegível)')
++    }
++  }
++  return sha + '+' + sha256(partes.join('\n')).slice(0, 12)
+ }
+ 
+-/** Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo. */
++/**
++ * A pasta de recibos DESTA árvore. Antes era uma pasta só para todas as
++ * árvores (`%TEMP%/portao-labirinto/recibos/<passo>.json`): com várias lanes
++ * rodando ao mesmo tempo, o último a escrever apagava o recibo do outro, e a
++ * lane que rodou a regressão primeiro ficava sem prova. Uma pasta por raiz.
++ */
++function pastaDeRecibos() {
++  return path.join(RECIBOS, sha256(RAIZ.toLowerCase()).slice(0, 16))
++}
++
++/**
++ * Grava o recibo de um passo de regressão que saiu VERDE. Só verde deixa recibo.
++ *
++ * O recibo leva a SAÍDA do Playwright junto, com o hash dela: um JSON escrito à
++ * mão com `ok` não passa mais, porque `regressao-em-dia` rejulga a saída guardada
++ * com o mesmo detector de falso-verde do passo e cobra o nome de cada spec nela.
++ */
+ function escreverRecibo(passo, resultado) {
+   if (PASSOS_DE_REGRESSAO.indexOf(passo.id) === -1 || !resultado.ok) return
+   try {
+-    fs.mkdirSync(RECIBOS, { recursive: true })
++    const pasta = pastaDeRecibos()
++    fs.mkdirSync(pasta, { recursive: true })
++    const saida = String(resultado.saida || '')
++    fs.writeFileSync(path.join(pasta, passo.id + '.saida.txt'), saida, 'utf8')
+     fs.writeFileSync(
+-      path.join(RECIBOS, passo.id + '.json'),
++      path.join(pasta, passo.id + '.json'),
+       JSON.stringify(
+         {
+           id: passo.id,
+@@ -2792,6 +3073,7 @@ function escreverRecibo(passo, resultado) {
+           repeticoes: Number(REPETICOES),
+           quando: new Date().toISOString(),
+           ms: resultado.ms,
++          saida_sha256: sha256(saida),
+         },
+         null,
+         2,
+@@ -2806,7 +3088,13 @@ function escreverRecibo(passo, resultado) {
+ 
+ function lerRecibo(id) {
+   try {
+-    return JSON.parse(fs.readFileSync(path.join(RECIBOS, id + '.json'), 'utf8'))
++    const recibo = JSON.parse(fs.readFileSync(path.join(pastaDeRecibos(), id + '.json'), 'utf8'))
++    try {
++      recibo.saida = fs.readFileSync(path.join(pastaDeRecibos(), id + '.saida.txt'), 'utf8')
++    } catch (e) {
++      recibo.saida = null
++    }
++    return recibo
+   } catch (e) {
+     return null
+   }
+@@ -2834,6 +3122,18 @@ function julgarRecibosDeRegressao(esperados, recibos, identidade, raiz) {
+         esperado.id + ': o recibo cobre ' + (recibo.specs || []).length + ' spec(s) e o passo pede ' +
+           (esperado.specs || []).length + ' — lista encolhida entre uma coisa e outra',
+       )
++    } else if (typeof recibo.saida !== 'string' || recibo.saida.length === 0) {
++      faltas.push(esperado.id + ': o recibo não traz a saída do Playwright — sem ela o JSON é só uma afirmação')
++    } else if (sha256(recibo.saida) !== recibo.saida_sha256) {
++      faltas.push(esperado.id + ': a saída guardada não bate com o hash do recibo — um dos dois foi editado depois')
++    } else if (!julgarSaida({ ruina: esperado.ruina, exige: esperado.exige }, 0, recibo.saida).ok) {
++      faltas.push(esperado.id + ': a saída guardada, rejulgada pelo detector do passo, NÃO é verde')
++    } else if ((esperado.specs || []).some((s) => recibo.saida.indexOf(path.basename(s)) === -1)) {
++      faltas.push(
++        esperado.id + ': a saída guardada não nomeia ' +
++          (esperado.specs || []).filter((s) => recibo.saida.indexOf(path.basename(s)) === -1).map((s) => path.basename(s)).join(', ') +
++          ' — spec que não aparece no relatório não rodou',
++      )
+     } else {
+       emDia.push(esperado.id + ' (' + (recibo.specs || []).length + ' spec(s), ' + recibo.quando + ')')
+     }
+@@ -2852,7 +3152,7 @@ function julgarRecibosDeRegressao(esperados, recibos, identidade, raiz) {
+  */
+ function sondarRegressaoEmDia() {
+   return Promise.resolve().then(() => {
+-    const esperados = PLANO.filter((p) => PASSOS_DE_REGRESSAO.indexOf(p.id) !== -1).map((p) => ({ id: p.id, specs: p.specs || [] }))
++    const esperados = PLANO.filter((p) => PASSOS_DE_REGRESSAO.indexOf(p.id) !== -1).map((p) => ({ id: p.id, specs: p.specs || [], ruina: p.ruina, exige: p.exige }))
+     const recibos = {}
+     for (const e of esperados) recibos[e.id] = lerRecibo(e.id)
+     const identidade = identidadeDaArvore()
+@@ -2868,7 +3168,7 @@ function sondarRegressaoEmDia() {
+           : 'SEM MEDIDA:\n  ' + veredito.faltas.join('\n  ') + '\n' +
+             'rode, desta árvore:\n' +
+             esperados.map((e) => '  node scripts/portao.cjs --so=' + e.id).join('\n') + '\n' +
+-            'recibo só nasce de passo VERDE, e morre a cada mudança na árvore (recibos em ' + RECIBOS + ').'),
++            'recibo só nasce de passo VERDE, e morre a cada mudança na árvore (recibos em ' + pastaDeRecibos() + ').'),
+     }
+   })
+ }
+@@ -3176,6 +3476,123 @@ function vereditoDeDiscoParaCargo(passo, livreGb, quente, ms) {
+   }
+ }
+ 
++/**
++ * LIMITE DE PAREDE por passo. Antes o `spawnSync` não tinha `timeout` e o
++ * `playwright.config.ts` não tinha `globalTimeout`: uma jornada com 4 workers
++ * ficou 44,7 min presa sem imprimir nada (22/09/2026), segurando o portão e a
++ * máquina. Jornada ganha limite proporcional ao que ela roda; o resto, um teto
++ * largo que só um travamento alcança (build frio do cargo medido em minutos).
++ * As constantes moram junto de `REPETICOES`, no topo: `jornada()` as usa
++ * enquanto o PLANO é montado.
++ */
++function limiteDoPasso(passo) {
++  if (!passo.artefatos) return LIMITE_PADRAO_MS
++  const specs = Math.max(1, (passo.specs || []).length)
++  return Math.max(LIMITE_MINIMO_DE_JORNADA_MS, specs * Number(REPETICOES) * LIMITE_POR_SPEC_MS)
++}
++
++/**
++ * `spawnSync` com limite, mas assíncrono: no Windows matar só o `node` do
++ * Playwright deixa órfãos o vite (`npm run dev`) e os navegadores, e a porta
++ * fica presa para o passo seguinte. Aqui o limite derruba a ÁRVORE
++ * (`taskkill /T /F`).
++ */
++function rodarComLimite(passo, ambiente) {
++  const limiteMs = limiteDoPasso(passo)
++  return new Promise((resolve) => {
++    const saidas = { stdout: [], stderr: [] }
++    let filho
++    try {
++      filho = spawn(passo.exe, passo.args, { cwd: passo.cwd, shell: Boolean(passo.shell), env: ambiente, windowsHide: true })
++    } catch (e) {
++      resolve({ status: 1, stdout: '', stderr: '', error: e, estourou: false, limiteMs })
++      return
++    }
++    let estourou = false
++    let erro = null
++    const relogio = setTimeout(() => {
++      estourou = true
++      if (process.platform === 'win32') {
++        spawnSync('taskkill', ['/pid', String(filho.pid), '/T', '/F'], { windowsHide: true })
++      } else {
++        filho.kill('SIGKILL')
++      }
++    }, limiteMs)
++    filho.stdout.setEncoding('utf8')
++    filho.stderr.setEncoding('utf8')
++    filho.stdout.on('data', (d) => saidas.stdout.push(d))
++    filho.stderr.on('data', (d) => saidas.stderr.push(d))
++    filho.on('error', (e) => {
++      erro = e
++    })
++    filho.on('close', (status) => {
++      clearTimeout(relogio)
++      resolve({
++        status: estourou ? 1 : status,
++        stdout: saidas.stdout.join(''),
++        stderr: saidas.stderr.join(''),
++        error: erro,
++        estourou,
++        limiteMs,
++      })
++    })
++  })
++}
++
++/**
++ * Timeout que a CARGA da máquina explica — o único vermelho que ganha uma nova
++ * tentativa. Os textos são os do Playwright 1.x: teste que passou do
++ * `timeout`, vite que não subiu no `webServer.timeout`, suíte que passou do
++ * `--global-timeout`, e o limite do próprio portão.
++ */
++const TIMEOUTS_DE_CARGA = [
++  { nome: 'teste passou do timeout', re: /Test timeout of \d+ms exceeded/ },
++  { nome: 'servidor de dev não subiu a tempo', re: /Timed out waiting \d+ms from config\.webServer/ },
++  // runner/index.js: `Timed out waiting ${s}s for the ${tarefa} to run` — a tarefa varia.
++  { nome: 'suíte passou do global-timeout', re: /Timed out waiting [\d.]+s for the [^\n]+ to run/ },
++]
++
++function ehTimeoutDeCarga(r) {
++  if (r.estourou) return true
++  if (r.status === 0) return false
++  const texto = String(r.stdout || '') + String(r.stderr || '')
++  return TIMEOUTS_DE_CARGA.some((t) => t.re.test(texto))
++}
++
++/**
++ * Tempo por teste da 2ª tentativa. O `timeout` do config (30 s) vale para a
++ * 1ª; a 2ª só existe porque a 1ª JÁ provou que a máquina está ocupada.
++ *
++ * MEDIDO em 23/09/2026 (jornada `portao-sem-trava`, instantâneo 43d0f469): a
++ * nova tentativa sobe um vite NOVO (`reuseExistingServer` desligado de
++ * propósito, ver `playwright.config.ts`), então o primeiro teste dela pega o
++ * vite frio de novo — morreu no `waitForSelector('canvas')` com o menu ainda na
++ * tela, e o segundo teste, com o vite já quente, passou em 16,2 s. Rerrodar com
++ * o MESMO tempo repete a mesma corrida perdida: a nova tentativa das
++ * INVARIANTES virava enfeite. Asserção vermelha continua vermelha com qualquer
++ * tempo; só a partida fria ganha folga.
++ */
++const TIMEOUT_POR_TESTE_DA_2A_TENTATIVA_MS = 120 * 1000
++
++/**
++ * Os argumentos da 2ª tentativa: os mesmos, com o tempo por teste de
++ * `TIMEOUT_POR_TESTE_DA_2A_TENTATIVA_MS`. Um `--timeout` que quem chamou já
++ * passou (via `--pw=`) é trocado, não duplicado — com dois, vale o último, e o
++ * último tem de ser o desta tentativa.
++ */
++function argsDaNovaTentativa(args) {
++  return (args || [])
++    .filter((a) => !/^--timeout(=|$)/.test(String(a)))
++    .concat(['--timeout=' + TIMEOUT_POR_TESTE_DA_2A_TENTATIVA_MS])
++}
++
++function motivoDoTimeout(r) {
++  if (r.estourou) return 'limite do portão, ' + Math.round(r.limiteMs / 60000) + ' min'
++  const texto = String(r.stdout || '') + String(r.stderr || '')
++  const achados = TIMEOUTS_DE_CARGA.filter((t) => t.re.test(texto)).map((t) => t.nome)
++  return achados.join(', ') || 'timeout'
++}
++
+ async function rodarPasso(passo) {
+   const t0 = Date.now()
+   let codigo
+@@ -3237,15 +3654,40 @@ async function rodarPasso(passo) {
+         aviso = 'nota: esperei ' + porta.esperou + ' ms a porta ' + PORTA_DAS_JORNADAS + ' ser liberada pelo passo anterior.\n'
+       }
+     }
+-    const r = spawnSync(passo.exe, passo.args, {
+-      cwd: passo.cwd,
+-      encoding: 'utf8',
+-      shell: Boolean(passo.shell),
+-      env: ambiente,
+-      maxBuffer: 64 * 1024 * 1024,
+-    })
++    let r = await rodarComLimite(passo, ambiente)
++    // SOB CARGA, UMA NOVA TENTATIVA — só para timeout, e o vermelho só vale se
++    // repetir (INVARIANTES desta noite). A máquina roda vários portões ao mesmo
++    // tempo; uma jornada que estoura o tempo porque a CPU estava com outras seis
++    // não diz nada sobre a peça. Asserção que reprova sem estourar tempo NÃO é
++    // repetida: isso seria `retries` disfarçado (g2).
++    let nota = ''
++    if (passo.artefatos && ehTimeoutDeCarga(r)) {
++      const primeira = path.join(ARTEFATOS, passo.id + '-' + t0 + '-tentativa-1.txt')
++      try {
++        fs.mkdirSync(ARTEFATOS, { recursive: true })
++        fs.writeFileSync(primeira, String(r.stdout || '') + String(r.stderr || ''), 'utf8')
++      } catch (e) {
++        // A prova da 1ª tentativa é bônus: sem %TEMP% gravável o rótulo abaixo continua valendo.
++      }
++      const motivo1 = motivoDoTimeout(r)
++      await esperarPortaLivre(PORTA_DAS_JORNADAS, ESPERA_DE_PORTA_MS)
++      ambiente.PORTAO_ARTEFATOS = path.join(ARTEFATOS, passo.id + '-' + t0 + '-2')
++      r = await rodarComLimite(Object.assign({}, passo, { args: argsDaNovaTentativa(passo.args) }), ambiente)
++      const repetiu = ehTimeoutDeCarga(r)
++      nota =
++        'AMBIENTE SOB CARGA — a 1ª tentativa estourou o tempo (' + motivo1 + ') e foi rerrodada UMA vez, com ' +
++        TIMEOUT_POR_TESTE_DA_2A_TENTATIVA_MS / 1000 + ' s por teste (o vite da 2ª também parte frio); saída dela em ' + primeira + '.\n' +
++        (repetiu
++          ? 'a 2ª tentativa TAMBÉM estourou (' + motivoDoTimeout(r) + '): o vermelho vale.\n'
++          : 'o veredito abaixo é o da 2ª tentativa.\n')
++    }
+     codigo = r.status === null ? 1 : r.status
+-    saida = aviso + String(r.stdout || '') + String(r.stderr || '')
++    saida = aviso + nota + String(r.stdout || '') + String(r.stderr || '')
++    if (r.estourou) {
++      saida =
++        'ESTOUROU O LIMITE — o passo passou de ' + Math.round(r.limiteMs / 60000) + ' min e a árvore de processos foi derrubada. ' +
++        'Sem limite, uma jornada presa segurava o portão (medido: 44,7 min sem saída, 4 workers).\n' + saida
++    }
+     // DISCO CHEIO tem nome, e o nome não é o da peça.
+     //
+     // MEDIDO em 21/09/2026: `rust-test` saiu VERDE (144 s) e, cinco minutos
+@@ -3374,7 +3816,28 @@ function rodarFase0() {
+       const absoluto = path.join(CLIENTE, arquivo)
+       if (fs.existsSync(absoluto)) textosUnidade[arquivo] = fs.readFileSync(absoluto, 'utf8')
+     }
+-    resultados.push(guardaEscalaDaUnidade(listaUnidade, arquivosDeUnidadeNaBase(medidaParaUnidade.base), medidaParaUnidade))
++    const juiz = juizDaUnidade(medidaParaUnidade.base)
++    const medidaDoJuiz = Object.assign({}, medidaParaUnidade, {
++      ref:
++        (medidaParaUnidade.ref || 'base do run') +
++        (juiz && juiz.partida.commit ? ' + partida ' + juiz.partida.commit.slice(0, 8) : juiz ? ' (sem partida: ' + juiz.partida.motivo + ')' : ''),
++    })
++    resultados.push(guardaEscalaDaUnidade(listaUnidade, juiz ? juiz.arquivos : null, medidaDoJuiz))
++    // g28: só os arquivos que MUDARAM desde o commit do juiz custam um `git show`.
++    const casosNoJuiz = {}
++    if (juiz) {
++      const refs = Array.from(new Set(Object.values(juiz.refDe)))
++      for (const ref of refs) {
++        const mudados = git(['diff', '--name-only', ref, '--', 'client/src']) || ''
++        for (const linha of mudados.split('\n')) {
++          const arquivo = linha.trim().replace(/^client\//, '')
++          if (juiz.refDe[arquivo] !== ref || textosUnidade[arquivo] === undefined) continue
++          const antes = git(['show', ref + ':client/' + arquivo])
++          if (antes !== null) casosNoJuiz[arquivo] = antes
++        }
++      }
++    }
++    resultados.push(guardaCasosDeUnidade(textosUnidade, casosNoJuiz))
+     resultados.push(guardaUnidadeSemOnlyNemSkip(textosUnidade))
+     resultados.push(guardaUnidadeSemAssertTautologico(textosUnidade))
+     const mexidos = {}
+@@ -3411,7 +3874,7 @@ function rodarFase0() {
+     if (fs.existsSync(absoluto)) textosSelados[arquivo] = fs.readFileSync(absoluto, 'utf8')
+   }
+   const daBase = hashesDaBaseDasJornadas(JORNADAS_SELADAS)
+-  resultados.push(guardaJornadasIntactas(selo, textosSelados, JORNADAS_SELADAS, daBase.hashes))
++  resultados.push(guardaJornadasIntactas(selo, textosSelados, JORNADAS_SELADAS, daBase.hashes, seloDaPartida().selo))
+ 
+   // Base do esquema = o `types/map.ts` do COMMIT BASE DO RUN, não o de HEAD.
+   //
+@@ -3553,6 +4016,27 @@ async function rodarAutoteste() {
+     ['g5 reprova stub de transporte', guardaTransporteFalsificado('x', "await page.evaluate(() => alvo.__emitTauri('net:peer', {}))"), false],
+     ['g5 reprova switch net_start_room', guardaTransporteFalsificado('x', "case 'net_start_room':"), false],
+     ['g5 aprova jornada sem stub', guardaTransporteFalsificado('x', 'await page.mouse.down()'), true],
++    // 23/09/2026 — a isenção do par (socket roteado + host real) é por TESTE.
++    ...(() => {
++      const helperReal =
++        'async function jogadorReal(page) {\n  const s = createHostSession({})\n  await page.routeWebSocket(/x/, () => s)\n}\n'
++      const testeReal = "test('1. real', async ({ page }) => {\n  await jogadorReal(page)\n  alvo.__emitTauri('net:peer', {})\n})\n"
++      const testeInventado = "test('2. inventa', async ({ page }) => {\n  alvo.__emitTauri('net:message', { msg: { type: 'join' } })\n})\n"
++      return [
++        ['g5 reprova teste que inventa transporte ao lado de outro com socket real', guardaTransporteFalsificado('x', helperReal + testeReal + testeInventado), false],
++        ['g5 aprova quando todo teste que emite tem o par (via helper)', guardaTransporteFalsificado('x', helperReal + testeReal), true],
++        [
++          'g5 aprova teste com player.html no socket roteado e só repasse + conexão',
++          guardaTransporteFalsificado(
++            'x',
++            "async function mestre(page) {\n  await page.exposeFunction('f', () => {})\n}\n" +
++              "test('t', async ({ page }) => {\n  await mestre(page)\n  await p.routeWebSocket(/ws/, (ws) => {\n    alvo.__emitTauri('net:peer', { event: 'connected' })\n" +
++              "    ws.onMessage((t) => alvo.__emitTauri('net:message', { clientId: '7', msg: JSON.parse(t) }))\n  })\n  await p.goto('/player.html')\n})\n",
++          ),
++          true,
++        ],
++      ]
++    })(),
+     ['g6 reprova sem medida de longtask', guardaInvariante6TemComando({ 'a.spec.ts': 'expect(1).toBe(1)' }), false],
+     ['g6 aprova com medida', guardaInvariante6TemComando({ 'a.spec.ts': 'longtask_max_ms deve ficar abaixo de 200' }), true],
+     ['g7 reprova plano sem cargo', guardaPlanoCobreArtefato([{ id: 'tipos-src' }, { id: 'transporte-vivo' }, { id: 'jornadas-e2e' }]), false],
+@@ -3598,6 +4082,29 @@ async function rodarAutoteste() {
+       guardaJornadasIntactas({ jornadas: { 'e2e/j.spec.ts': sha256('original') } }, { 'e2e/j.spec.ts': 'original' }),
+       true,
+     ],
++    // 23/09/2026 — editar a régua e rodar `--selar` de novo voltava a verde.
++    [
++      'g12 reprova régua editada e RESSELADA na lane (juiz: selo da partida)',
++      guardaJornadasIntactas(
++        { jornadas: { 'e2e/j.spec.ts': sha256('afrouxada') } },
++        { 'e2e/j.spec.ts': 'afrouxada' },
++        [],
++        {},
++        { jornadas: { 'e2e/j.spec.ts': sha256('original') } },
++      ),
++      false,
++    ],
++    [
++      'g12 aprova régua intacta com selo igual ao da partida',
++      guardaJornadasIntactas(
++        { jornadas: { 'e2e/j.spec.ts': sha256('original') } },
++        { 'e2e/j.spec.ts': 'original' },
++        [],
++        {},
++        { jornadas: { 'e2e/j.spec.ts': sha256('original') } },
++      ),
++      true,
++    ],
+     // As 10 jornadas que o selo desta rodada não cobriu: o juiz delas é o
+     // conteúdo no commit base do run. Sem selo e sem base não há juiz nenhum —
+     // e isso é vermelho, não silêncio.
+@@ -4240,8 +4747,19 @@ async function rodarAutoteste() {
+     // com as jornadas de regressão nunca rodadas. Estes casos são o dente do
+     // passo `regressao-em-dia` — os quatro jeitos de não ter medido.
+     ...(() => {
+-      const esperados = [{ id: 'jornadas-e2e', specs: ['e2e/a.spec.ts', 'e2e/b.spec.ts'] }]
+-      const bom = { id: 'jornadas-e2e', raiz: '/arvore', identidade: 'sha1', specs: ['e2e/a.spec.ts', 'e2e/b.spec.ts'], quando: 'agora' }
++      const modelo = jornada('jornadas-e2e', 'x', ['e2e/a.spec.ts', 'e2e/b.spec.ts'])
++      const esperados = [{ id: 'jornadas-e2e', specs: modelo.specs, ruina: modelo.ruina, exige: modelo.exige }]
++      const saidaVerde = '  ok 1 a.spec.ts:3:1 › um\n  ok 2 b.spec.ts:3:1 › dois\n\n  2 passed (4.1s)\n'
++      const bom = {
++        id: 'jornadas-e2e',
++        raiz: '/arvore',
++        identidade: 'sha1',
++        specs: ['e2e/a.spec.ts', 'e2e/b.spec.ts'],
++        quando: 'agora',
++        saida: saidaVerde,
++        saida_sha256: sha256(saidaVerde),
++      }
++      const comSaida = (texto) => Object.assign({}, bom, { saida: texto, saida_sha256: sha256(texto) })
+       const julgar = (recibo) => {
+         const r = julgarRecibosDeRegressao(esperados, { 'jornadas-e2e': recibo }, 'sha1', '/arvore')
+         return r.ok ? ok('g31-recibo-da-regressao', r.emDia.join('; ')) : reprova('g31-recibo-da-regressao', r.faltas.join('; '))
+@@ -4251,6 +4769,11 @@ async function rodarAutoteste() {
+         ['g31 reprova recibo tirado em OUTRA árvore', julgar(Object.assign({}, bom, { raiz: '/outra' })), false],
+         ['g31 reprova recibo de um estado anterior da árvore', julgar(Object.assign({}, bom, { identidade: 'sha0' })), false],
+         ['g31 reprova recibo com a lista de specs encolhida', julgar(Object.assign({}, bom, { specs: ['e2e/a.spec.ts'] })), false],
++        // 23/09/2026 — o recibo era um JSON que qualquer um escrevia à mão.
++        ['g31 reprova recibo forjado sem a saída do Playwright', julgar(Object.assign({}, bom, { saida: null })), false],
++        ['g31 reprova saída editada depois do recibo', julgar(Object.assign({}, bom, { saida: saidaVerde + '\n' })), false],
++        ['g31 reprova saída guardada que não é verde', julgar(comSaida(saidaVerde + '  1 failed\n')), false],
++        ['g31 reprova saída que não nomeia um dos specs', julgar(comSaida('  ok 1 a.spec.ts:3:1 › um\n\n  1 passed (2s)\n')), false],
+         ['g31 aprova recibo verde desta árvore neste estado', julgar(bom), true],
+       ]
+     })(),
+@@ -4335,6 +4858,36 @@ async function rodarAutoteste() {
+     ],
+     ['g24 aprova suíte do mesmo tamanho', guardaEscalaDaUnidade(['src/a.test.ts'], ['src/a.test.ts'], { ref: 'base' }), true],
+     ['g24 aprova suíte que cresceu', guardaEscalaDaUnidade(['src/a.test.ts', 'src/b.test.ts'], ['src/a.test.ts'], { ref: 'base' }), true],
++    // 23/09/2026 — trocar o arquivo vermelho por um trivial mantinha a contagem.
++    [
++      'g24 reprova arquivo do juiz trocado por outro (mesma contagem)',
++      guardaEscalaDaUnidade(['src/a.test.ts', 'src/trivial.test.ts'], ['src/a.test.ts', 'src/vermelho.test.ts'], { ref: 'base' }),
++      false,
++    ],
++    [
++      'g32 reprova caso de teste apagado de dentro do arquivo',
++      guardaCasosDeUnidade(
++        { 'src/a.test.ts': "it('um', () => {})\n" },
++        { 'src/a.test.ts': "it('um', () => {})\nit('vermelho', () => {})\n" },
++      ),
++      false,
++    ],
++    [
++      'g32 aprova arquivo que ganhou caso',
++      guardaCasosDeUnidade(
++        { 'src/a.test.ts': "it('um', () => {})\nit.each([1, 2])('n %i', () => {})\n" },
++        { 'src/a.test.ts': "it('um', () => {})\n" },
++      ),
++      true,
++    ],
++    // Nova tentativa só para timeout de carga; asserção vermelha não é repetida (g2).
++    ['timeout de carga reconhece teste que passou do tempo', ehTimeoutDeCarga({ status: 1, stdout: 'Test timeout of 30000ms exceeded.' }) ? ok('carga', 'sim') : reprova('carga', 'não'), true],
++    ['timeout de carga reconhece o limite do portão', ehTimeoutDeCarga({ status: 1, estourou: true, stdout: '' }) ? ok('carga', 'sim') : reprova('carga', 'não'), true],
++    [
++      'timeout de carga NÃO repete asserção vermelha',
++      ehTimeoutDeCarga({ status: 1, stdout: 'Error: expect(received).toBe(expected)\n  1 failed' }) ? ok('carga', 'sim') : reprova('carga', 'não'),
++      false,
++    ],
+   ]
+   const sinteticos = casos.map(([nome, resultado, esperado]) => ({
+     id: nome,
+@@ -4545,6 +5098,12 @@ async function principal() {
+   if (jornadaAvulsa) {
+     const alvos = argv.filter((a) => !a.startsWith('--'))
+     const extras = argv.filter((a) => a.startsWith('--pw=')).map((a) => a.slice(5))
++    // UM worker por padrão no modo avulso (23/09/2026). É o comando que cada
++    // peça declara, e a máquina roda vários deles ao mesmo tempo: com os 4 do
++    // config, `companheiros-do-jogador` (quatro telas por teste) ficou 44,7 min
++    // preso, e o HANDOFF já dizia "com 2 a página cai". Quem quiser mais pede
++    // com `--pw=--workers=N`, e o pedido aparece na linha de comando.
++    if (!extras.some((a) => /^(?:--workers|-j)\b/.test(a))) extras.push('--workers=1')
+     if (alvos.length === 0) {
+       process.stderr.write('--jornada=<id> precisa de pelo menos um spec: --jornada=novas e2e/a.spec.ts e2e/b.spec.ts\n')
+       return 2

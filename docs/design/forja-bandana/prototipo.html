@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja e bandana</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #b4470e;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #ff9a4d;
+    --acento-tinta: #1e0f05;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #ff9a4d;
+  --acento-tinta: #1e0f05;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>// Gerado por montar.cjs (esbuild 0.28.2) a partir de client/src. Não edite aqui.
+var LogoDaForja=(()=>{var xa=Object.defineProperty;var Je=Object.getOwnPropertyDescriptor;var Ye=Object.getOwnPropertyNames;var Ze=Object.prototype.hasOwnProperty;var Ke=(o,e)=>{for(var a in e)xa(o,a,{get:e[a],enumerable:!0})},Ee=(o,e,a,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let t of Ye(e))!Ze.call(o,t)&&t!==a&&xa(o,t,{get:()=>e[t],enumerable:!(n=Je(e,t))||n.enumerable});return o};var He=o=>Ee(xa({},"__esModule",{value:!0}),o);var Ft={};Ke(Ft,{ROTEIRO_DA_FORJA:()=>ao,estadoDaForja:()=>Ba,forjaBandana:()=>ze,metaForjaBandana:()=>ke});function Mo(o){let e=o;return()=>(e=e*16807%2147483647)/2147483647}var on=o=>Math.min(1,Math.max(0,o)),T=(o,e,a)=>on((o-e)/(a-e)),oo=o=>-(Math.cos(Math.PI*o)-1)/2,Y=o=>1-Math.pow(1-o,3),Ma=o=>o*o;var xe={cortinaFim:.25,surgeFim:.3,arcosInicio:.14,bandanaInicio:1.9,bandanaFim:2.3,ignicao:2.4,ignicaoFim:2.8,coberturaInicio:2.8,coberturaFim:4.2,fim:4.5},na=[.5,.95,1.35],qa=1.7,Ro=[...na,qa],ao={...xe,golpes:na,estouro:qa},_a=[.5,.72,1,1.7],ya=[62,66,70,80],ia=50,oe=.085,an=.045,ae=[1,1.4,1.9,4.4],en=[.42,.46,.5,.7],la=Math.PI/180,ee={branco:.025,negativo:.03},Ca={branco:.04,negativo:.07},Ta=[{quando:na[0],...ee,onde:"golpe"},{quando:na[1],...ee,onde:"golpe"},{quando:na[2],...Ca,onde:"golpe"},{quando:qa,...Ca,onde:"golpe"},{quando:xe.ignicao,...Ca,onde:"bandana"}],nn=[244/255,242/255,238/255],tn=.009,rn=.022,cn=1.5,un=3,sn=.034;function ln(o,e){if(!e)for(let a=0;a<Ta.length;a++){let n=Ta[a],t=o-n.quando;if(!(t<0||t>=n.branco+n.negativo))return{fase:t<n.branco?1:2,indice:a,desde:t}}return{fase:0,indice:-1,desde:0}}function bo(o,e,a){return o<0?0:o<e?o/e:Math.exp(-(o-e)*4/a)}function mn(o,e){if(e)return ia;let a=Ro,n=a[0]-oe;if(o<n)return ia+(ya[0]-ia)*oo(T(o,.06,n));for(let t=0;t<a.length;t++){if(o>=a[t])continue;let r=a[t]-oe;if(o>=r)return ya[t]*(1-Ma(T(o,r,a[t])));let c=a[t-1]+an;return o<c?0:ya[t]*Y(T(o,c,r))}return 0}function Me(o,e){let a=ao;return o<=a.coberturaInicio?0:e?oo(T(o,a.coberturaInicio,a.coberturaFim)):Math.min(1,.14*Y(T(o,a.coberturaInicio,a.coberturaInicio+.22))+.86*Math.pow(T(o,a.coberturaInicio+.08,a.coberturaFim),1.6))}function Ba(o,e){let a=ao,n=Math.max(0,o),t=Ro,r=Y(T(n,.02,a.surgeFim)),c=e?oo(T(n,a.estouro,a.estouro+.3)):Y(T(n,a.estouro+.01,a.estouro+.1)),u=c>=1?0:r*(1-c),m=-1,s=0,f=0,d=0,v=0,b=0;for(let l=0;l<t.length;l++){let h=n-t[l];h>=0&&(m=l),s=Math.max(s,_a[l]*bo(h,.008,l===3?.6:.42)),f=Math.max(f,(.5+.2*l)*bo(h,.006,.32)),d=Math.max(d,(.7+.15*l)*bo(h,.004,.28)),v+=(l===3?1:.1+.07*l)*bo(h,l===3?.012:.006,l===3?.45:.16),b+=(l===3?.12:.026+.013*l)*bo(h,.004,l===3?.5:.22)}let C=n-a.ignicao;s=Math.max(s,.55*T(n,a.bandanaInicio,a.bandanaInicio+.05)*(1-T(n,a.bandanaFim,a.ignicao))+(n>=a.bandanaFim&&n<a.ignicao?.35:0)),s=Math.max(s,1.2*bo(C,.01,.4),C>0?.6:0);let A=.55*bo(C,.01,.16);b+=.06*bo(C,.004,.4)+.012*T(n,a.coberturaInicio,a.coberturaInicio+.6)*(1-T(n,a.coberturaFim-.1,a.fim));let i=n<a.bandanaInicio?0:e?oo(T(n,a.bandanaInicio,a.bandanaFim)):Y(T(n,a.bandanaInicio,a.bandanaFim)),M=e?.8*Math.max(0,oo(T(n,a.ignicao,a.ignicao+.6))):C<0?0:1.45*Y(T(n,a.ignicao,a.ignicao+.06))-.4*oo(T(n,a.ignicao+.06,a.ignicaoFim))+.45*oo(T(n,a.ignicaoFim,a.ignicaoFim+.7)),x=ln(n,e);return{impacto:x.fase,qualImpacto:x.indice,fade:1-Y(T(n,0,a.cortinaFim)),aceso:r,forja:u,someForja:c,fio:r*(1-c),martelo:mn(n,e),golpe:m,pulso:f,brasa:e?0:d,raios:s,clarao:e?0:Math.min(1,v+A),claraoQuente:e?0:A/Math.max(1e-6,v+A),tremor:e?0:b,roxo:Math.min(1.2,.42*Math.max(r*(1-c),i*(1-T(n,a.ignicao,a.ignicao+.3)))+.32*Math.min(1.7,s)*(C<0?1:.3)),bandana:i,escalaDaBandana:e?1:.9+.1*Y(T(n,a.bandanaInicio,a.bandanaFim)),vibracaoDaBandana:e?0:.05*bo(C,.01,.42),quente:e?oo(T(n,a.ignicao,a.ignicao+.6)):T(n,a.ignicao,a.ignicao+.05),fogo:M,calor:Math.min(1,M),ondaDoEstouro:e||n<a.estouro||n>a.estouro+.55?0:(n-a.estouro)/.55,ondaDaIgnicao:e||C<0||C>.5?0:C/.5,cobertura:Me(n,e)}}var Ga=[[164,588,1],[222,577],[280,570],[336,567,1],[388,567,1],[388,560,1],[806,560,1],[812,592,1],[770,602],[712,618],[676,648],[664,690],[666,730],[690,764],[744,786],[800,800,1],[806,842,1],[662,842,1],[638,818],[582,807],[526,818],[502,842,1],[322,842,1],[328,800,1],[384,786],[436,764],[458,730],[456,690],[440,652],[408,640],[356,628],[288,613],[212,599]],ye=[[510,560,1],[620,560,1],[626,548,1],[622,500],[616,446,1],[604,412,1],[588,396,1],[542,396,1],[526,412,1],[514,446,1],[508,500],[504,548,1]],Ce=[[560,470,1],[700,472],[810,475],[892,471],[930,465],[952,472],[958,488],[946,502],[900,503],[810,499],[700,501],[560,502,1]],De=[905,487],Pa=[565,560];function fn(o,e,a){let n=Math.cos(a*la),t=Math.sin(a*la),r=o[0]-e[0],c=o[1]-e[1],u=e[0]+r*n-c*t,m=e[1]+r*t+c*n;return o[2]===1?[u,m,1]:[u,m]}var N={x0:116,x1:872,meio:466,curva:72,altura:120,alturaNaPonta:90},Fe=o=>((o-512)/400)**2,dn=o=>N.meio+N.curva*Fe(o),pn=o=>N.altura-(N.altura-N.alturaNaPonta)*Fe(o),Uo=(o,e)=>[o,dn(o)+e*pn(o)],Q={x:898,y:534,rx:64,ry:76},So={x:512,y:N.meio,braco:92,meioLargura:29,pontaLargura:50,entalhe:12},vn=12,Oe=8,$o=[{c:[[906,546],[1012,652],[962,846],[1072,1010]],de:88,ate:70,entalhe:46},{c:[[880,560],[850,704],[958,828],[890,1012]],de:82,ate:64,entalhe:42}];function Va(){let e=[],a=[];for(let t=0;t<=20;t++){let r=N.x0+(N.x1-N.x0)*t/20,c=t===0||t===20,u=Uo(r,-1),m=Uo(r,1);e.push(c?[u[0],u[1],1]:u),a.push(c?[m[0],m[1],1]:m)}let n=[Uo(N.x0-14,.55),Uo(N.x0-20,0),Uo(N.x0-14,-.55)];return[...e,...a.reverse(),...n]}function La(){return Array.from({length:14},(o,e)=>{let a=e/14*2*Math.PI,n=1+.08*Math.sin(3*a+.6);return[Q.x+Q.rx*n*Math.cos(a),Q.y+Q.ry*n*Math.sin(a)]})}function Io(o,e){let a=1-e,n=[a*a*a,3*a*a*e,3*a*e*e,e*e*e];return[n[0]*o[0][0]+n[1]*o[1][0]+n[2]*o[2][0]+n[3]*o[3][0],n[0]*o[0][1]+n[1]*o[1][1]+n[2]*o[2][1]+n[3]*o[3][1]]}function Ua(o){let a=[],n=[];for(let f=0;f<=20;f++){let d=f/20,[v,b]=Io(o.c,d),[C,A]=Io(o.c,Math.max(0,d-.02)),[i,M]=Io(o.c,Math.min(1,d+.02)),x=Math.hypot(i-C,M-A)||1,l=-(M-A)/x,h=(i-C)/x,F=(o.de+(o.ate-o.de)*d)/2,I=f===0||f===20;a.push(I?[v+l*F,b+h*F,1]:[v+l*F,b+h*F]),n.push(I?[v-l*F,b-h*F,1]:[v-l*F,b-h*F])}let[t,r]=Io(o.c,1),[c,u]=Io(o.c,.97),m=Math.hypot(t-c,r-u)||1,s=[t-(t-c)/m*o.entalhe,r-(r-u)/m*o.entalhe,1];return[...a,s,...n.reverse()]}function bn(){let{braco:o,meioLargura:e,pontaLargura:a,entalhe:n}=So,t=[[a,-o,1]],r=8;for(let u=0;u<=r;u++){let m=(-90-270*u/r)*la,s=e+n*Math.cos(m),f=-e+n*Math.sin(m);t.push(u===0||u===r?[s,f,1]:[s,f])}t.push([o,-a,1]);let c=[];for(let u=0;u<4;u++)for(let m of t){let[s,f]=m;for(let d=0;d<u;d++)[s,f]=[-f,s];c.push(m[2]===1?[So.x+s,So.y+f,1]:[So.x+s,So.y+f])}return c}var hn=[[[150,-.34],[206,-.44],[262,-.42]],[[176,.42],[236,.52],[300,.5]],[[712,-.56],[784,-.5],[840,-.24]],[[730,.1],[790,.06],[842,0]],[[700,.62],[780,.5],[838,.24]]];function gn(){let o=hn.map(a=>a.map(([n,t])=>Uo(n,t))),e=[[884,494],[910,536],[896,584]];return[...o,e]}function An(){return $o.map(o=>[.16,.36,.56,.74].map(e=>Io(o.c,e)))}var G=o=>String(Math.round(o*10)/10);function wo(o){let e=0;for(let s=0;s<o.length;s++){let f=o[s],d=o[(s+1)%o.length];e+=f[0]*d[1]-d[0]*f[1]}let a=e<0?[...o].reverse():o,n=a.length,t=Math.max(0,a.findIndex(s=>s[2]===1)),r=Array.from({length:n},(s,f)=>a[(t+f)%n]),c=r.some(s=>s[2]===1),u=s=>r[(s%n+n)%n],m=`M${G(r[0][0])} ${G(r[0][1])}`;for(let s=0;s<n;s++){let f=u(s),d=u(s+1);if(f[2]===1&&d[2]===1){m+=`L${G(d[0])} ${G(d[1])}`;continue}let v=f[2]===1&&c?[2*f[0]-d[0],2*f[1]-d[1]]:u(s-1),b=d[2]===1&&c?[2*d[0]-f[0],2*d[1]-f[1]]:u(s+2),C=[f[0]+(d[0]-v[0])/6,f[1]+(d[1]-v[1])/6],A=[d[0]-(b[0]-f[0])/6,d[1]-(b[1]-f[1])/6];m+=`C${G(C[0])} ${G(C[1])} ${G(A[0])} ${G(A[1])} ${G(d[0])} ${G(d[1])}`}return m+"Z"}function _e(o){let e=o.length,a=t=>o[Math.min(e-1,Math.max(0,t))],n=`M${G(o[0][0])} ${G(o[0][1])}`;for(let t=0;t<e-1;t++){let r=a(t),c=a(t+1),u=a(t-1),m=a(t+2),s=[r[0]+(c[0]-u[0])/6,r[1]+(c[1]-u[1])/6],f=[c[0]-(m[0]-r[0])/6,c[1]-(m[1]-r[1])/6];n+=`C${G(s[0])} ${G(s[1])} ${G(f[0])} ${G(f[1])} ${G(c[0])} ${G(c[1])}`}return n}function xn(){return wo(Ga)}function Mn(){return wo(ye)+wo(Ce)}function yn(){return wo(Va())+wo(La())}function Cn(){return $o.map(o=>wo(Ua(o))).join("")}function Dn(){return wo(bn())}var Fn=()=>gn().map(_e).join(""),On=()=>An().map(_e).join("");function ja(o){let e=o.map(n=>n[0]),a=o.map(n=>n[1]);return{x0:Math.min(...e),x1:Math.max(...e),y0:Math.min(...a),y1:Math.max(...a)}}var _n=44;function Te(o){let e=Math.ceil(Math.max(o.x1-o.x0,o.y1-o.y0)+2*_n),a=(o.x0+o.x1)/2,n=(o.y0+o.y1)/2;return`${Math.round(a-e/2)} ${Math.round(n-e/2)} ${e} ${e}`}var Tn=[...ye,...Ce].map(o=>fn(o,De,ia)),Pe=ja([...Ga,...Tn]),jo=ja([...Va(),...La(),...$o.flatMap(Ua)]),It=Te(Pe),wt=Te(jo),Se=34,ro=Math.tan(Se*Math.PI/360),ho=4.4,Sa=4.3,Pn=3.7,Fo=1024,Sn=256,Ie=(o,e,a)=>({escala:e,x:512-e*(o.x0+o.x1)/2,y:a-e*(o.y0+o.y1)/2}),ko=Ie(Pe,.86,512),j=Ie(jo,.8,600),uo=[0,-.02],W=[0,.3],Ia=(o,e,a)=>[(o.x+o.escala*e)/Fo,1-(o.y+o.escala*a)/Fo];function U(o,e,a,n){let[t,r]=Ia(o,a,n);return[e[0]+(t-.5)*ho,e[1]+(r-.5)*ho]}var co={golpe:U(ko,uo,...Pa),pivo:U(ko,uo,...De),chifre:U(ko,uo,140,584),cruz:U(j,W,So.x,So.y)},Nt=(()=>{let[o,e]=U(j,W,jo.x0,jo.y0),[a,n]=U(j,W,jo.x1,jo.y1);return{x0:o,x1:a,y0:n,y1:e}})();var In=.08,ea=17,wn={amplitude:.075,hz:1.5,ondas:.85},Nn={amplitude:.16,hz:3.4,ondas:1.1,ergue:.24},Rn={forca:.78,hz:3,queda:.13,atraso:.07};function wa(o,e,a,n){let t=ao;if(n||o<=t.bandanaInicio)return 0;let r=a===0?0:1.9,c=a===0?1:.85,u=Math.pow(Math.max(0,e),1.3),m=2*Math.PI,s=oo(T(o,t.bandanaInicio,t.bandanaFim)),f=Y(T(o,t.ignicao,t.ignicao+.25)),d=wn,v=Nn,b=d.amplitude*Math.sin(m*(d.hz*o-d.ondas*e)+r),C=v.amplitude*(Math.sin(m*(v.hz*o-v.ondas*e)+r)+.45*Math.sin(m*(2.3*v.hz*o-1.8*v.ondas*e)+2*r+1))+v.ergue,A=s*(1-f)*b+f*C,i=Rn,M=o-t.ignicao-i.atraso*e;return M>0&&(A+=i.forca*Math.exp(-M/i.queda)*Math.sin(m*i.hz*M)),c*u*A}function qn(o,e){let a=Array.from({length:e},(r,c)=>Io(o.c,c/(e-1))),n=[0];for(let r=1;r<e;r++)n.push(n[r-1]+Math.hypot(a[r][0]-a[r-1][0],a[r][1]-a[r-1][1]));let t=n[e-1]||1;return a.map(([r,c],u)=>({x:r,y:c,s:n[u]/t}))}var za=$o.map(o=>qn(o,96)),we=j.escala*ho/Fo,Rt=za.map(o=>o.map(e=>Math.hypot(e.x-Q.x,e.y-Q.y)*we));var sa=Math.max(...$o.map(o=>o.de))/2*we+.12,Bn=1/120,ne=(()=>{let o=ao,[e,a]=U(j,W,Q.x,Q.y),n={x0:Number.POSITIVE_INFINITY,x1:Number.NEGATIVE_INFINITY,y0:Number.POSITIVE_INFINITY,y1:Number.NEGATIVE_INFINITY},t=za.map(r=>r.map(c=>({s:c.s,mundo:U(j,W,c.x,c.y)})));for(let r=o.bandanaInicio;r<=o.coberturaFim;r+=Bn)t.forEach((c,u)=>{for(let{s:m,mundo:s}of c){let f=wa(r,m,u,!1),d=s[0]-e,v=s[1]-a,b=e+Math.cos(f)*d-Math.sin(f)*v,C=a+Math.sin(f)*d+Math.cos(f)*v;n.x0=Math.min(n.x0,b-sa),n.x1=Math.max(n.x1,b+sa),n.y0=Math.min(n.y0,C-sa),n.y1=Math.max(n.y1,C+sa)}});return n})(),Gn=Math.max(Pn/2,Math.max(-ne.x0,ne.x1)+In),Da=Ga.filter(o=>o[1]<700).map(o=>U(ko,uo,o[0],o[1])),zo=[...Va(),...La()].map(o=>U(j,W,o[0],o[1])),Ne=U(j,W,512,N.meio-N.altura)[1],ma=U(j,W,N.x0,N.meio)[0],Re=U(j,W,Q.x+Q.rx,N.meio)[0],Vn=.27,qe=.42,Na=.3,Ra=-1.35,Ln=1+qe+Na+.2,Be=o=>Ra+(Ln-Ra)*o,te=[1,.9,.55],re=[1,.44,.06],ce=[.55,.08,.02],yo=[.55,.22,1],Eo=[1,.25,.85],Ge=[.006,.006,.008];function Ho(o){let e=Math.floor(o),a=o-e,n=a*a*(3-2*a),t=r=>{let c=Math.sin(r*127.1+311.7)*43758.5453;return c-Math.floor(c)};return(t(e)*(1-n)+t(e+1)*n)*2-1}function Co(o,e,a){let n=Math.sin(o*12.9898+e*78.233+a*37.719)*43758.5453;return n-Math.floor(n)}var Un=.03,jn=.034,ue=1600;function zn(){let o=ao,e=Ro,a=Mo(4177),[n,t]=co.golpe,r=[],c=0,u=i=>r.push({...i,semente:3.17+7.31*c++,cor:a()}),m=(i,M,x,l,h,F,I,L)=>u({inicio:x,vida:l,x:i[0],y:i[1],angulo:Math.atan2(M[1]-i[1],M[0]-i[0]),comprimento:Math.hypot(M[0]-i[0],M[1]-i[1]),segmentos:F,amplitude:I,largura:L,forca:h,ramos:0}),s=()=>Da[Math.floor(a()*Da.length)%Da.length],f=(i,M)=>{let x=s(),l=a()*Math.PI,h=.28+a()*.32;m(x,[x[0]+Math.cos(l)*h,x[1]+Math.sin(l)*h],i,.08+a()*.05,M,6,.24,.07)};for(let i=0;i<4;i++)f(o.arcosInicio+i*.075+a()*.03,.32+.05*i);let d=[4,6,9],v=[.95,1.4,2];for(let i=0;i<3;i++){for(let x=0;x<d[i];x++){let h=a()<.3?(a()<.5?.12:Math.PI-.12)+(a()-.5)*.3:Math.PI/2+(a()*2-1)*1.25;u({inicio:e[i]+a()*.025,vida:.2+.05*i+a()*.08,x:n,y:t,angulo:h,comprimento:v[i]*(.65+.55*a()),segmentos:9+2*i,amplitude:.17,largura:.08+.02*i,forca:_a[i],ramos:i+1})}let M=2+2*i;for(let x=0;x<M;x++)f(e[i]+.06+(x+a())/M*(e[i+1]-e[i]-.1),.38+.14*i)}for(let i=0;i<16;i++)u({inicio:o.estouro+a()*.04,vida:.22+a()*.16,x:n,y:t,angulo:i/16*2*Math.PI+(a()-.5)*.35,comprimento:3.4+a()*2.6,segmentos:18,amplitude:.11,largura:.16,forca:_a[3],ramos:3});for(let i=0;i<8;i++)u({inicio:o.estouro+.08+a()*.08,vida:.14+a()*.1,x:n+(a()-.5)*.6,y:t+(a()-.3)*.6,angulo:a()*2*Math.PI,comprimento:1.6+a()*1.6,segmentos:12,amplitude:.14,largura:.1,forca:1,ramos:2});let b=zo.length;for(let i=0;i<14;i++){let M=(5+i*3)%b,x=zo[M],l=zo[(M+2+Math.floor(a()*2))%b];Math.hypot(l[0]-x[0],l[1]-x[1])>.55&&(l=[x[0]+.3,x[1]+.12]),m(x,l,o.bandanaInicio+.02+i*.034+a()*.02,.07+a()*.05,.85-.025*i,7,.3,.07)}let C=U(j,W,(N.x0+N.x1)/2,N.meio);for(let i=0;i<10;i++){let M=zo[Math.floor(a()*b)%b],x=Math.atan2(M[1]-C[1],M[0]-C[0]);u({inicio:o.ignicao+a()*.06,vida:.12+a()*.08,x:M[0],y:M[1],angulo:x+(a()*2-1)*.45,comprimento:.9+a()*.8,segmentos:10,amplitude:.16,largura:.1,forca:1.25,ramos:2})}let A=Sa/2;for(let i=o.ignicao+.07;i<o.fim-.14;i+=.03+a()*.03){let M=Be(Me(i,!1)),x,l;M<-.2?(x=ma+a()*(Re-ma),l=Ne+.08+a()*.75):(x=(a()*2-1)*A*1.75,l=-A+a()*Math.max(.4,(Math.min(1,M-.2)+1)*A)),u({inicio:i,vida:.09+a()*.08,x,y:l,angulo:Math.PI/2+(a()*2-1)*1.1,comprimento:.8+a()*1.1,segmentos:10,amplitude:.2,largura:.2,forca:1+.4*a(),ramos:2})}return r}var Ve=zn(),Do=new Float64Array(2);function Fa(o,e,a,n,t,r,c,u,m,s){let f=c/u,d=c>0&&(s||c<u),v=d&&c<u?(Co(r,c,m+.5)-.5)*.6/u:0,b=(f+v)*n,C=s?Math.pow(f,.7):Math.pow(Math.sin(Math.PI*f),.8),A=d?t*n*C*(Co(r+3.7,c,m)*2-1):0,i=Math.cos(a),M=Math.sin(a);Do[0]=o+i*b-M*A,Do[1]=e+M*b+i*A}var Le=o=>`vec3(${o.map(e=>e.toFixed(4)).join(", ")})`,kn=Le(nn),ka=Le(Ge),oa=`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,$n=`
+varying vec2 vPos;
+void main() {
+  vPos = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,Qn=`
+attribute vec3 cor;
+varying vec2 vUv;
+varying vec3 vCor;
+void main() {
+  vUv = uv;
+  vCor = cor;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,da=`
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * ruido(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}`,Wn=`
+uniform float uTempo;
+uniform float uAceso;
+uniform float uRoxo;
+uniform float uCalor;
+uniform vec2 uCentro;
+uniform vec3 uBorda;
+uniform vec3 uCorRoxa;
+uniform vec3 uQuente;
+uniform float uImpacto;
+varying vec2 vPos;
+${da}
+void main() {
+  // Impact frame: o quadro A é branco-gelo chapado, o B é preto.
+  if (uImpacto > 1.5) {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+  if (uImpacto > 0.5) {
+    gl_FragColor = vec4(${kn}, 1.0);
+    return;
+  }
+  vec2 p = vPos * vec2(0.45, 0.32) - vec2(0.0, uTempo * 0.14);
+  float n = fbm(p + 0.8 * vec2(fbm(p * 1.7), fbm(p * 1.7 + 4.1)));
+  float fumaca = smoothstep(0.3, 0.85, n);
+  float r = length((vPos - uCentro) / vec2(3.0, 2.6));
+  float poco = exp(-r * r * 1.4);
+  vec3 cor = uBorda + (uCorRoxa * uRoxo + uQuente * uCalor) * poco * (0.65 + 0.6 * fumaca);
+  cor *= 0.3 + 0.7 * uAceso;
+  cor += (hash(floor(vPos * 90.0)) - 0.5) * 0.008;
+  gl_FragColor = vec4(cor, 1.0);
+}`,se=`
+uniform sampler2D uMascara;
+uniform sampler2D uCampo;
+uniform sampler2D uMascaraDaFrente;
+uniform float uTemFrente;
+uniform float uImpacto;
+uniform float uCamada;
+uniform float uContornoUv;
+uniform float uFolgaUv;
+uniform float uTempo;
+uniform float uAceso;
+uniform vec3 uCorpo;
+uniform float uFio;
+uniform float uPulso;
+uniform float uQuente;
+uniform float uSome;
+uniform float uFogo;
+uniform float uCalor;
+uniform vec2 uPontoDoGolpe;
+uniform float uBrasa;
+uniform vec3 uVioleta;
+uniform vec3 uMagenta;
+uniform vec3 uAmarelo;
+uniform vec3 uLaranja;
+uniform vec3 uVermelho;
+uniform vec3 uFumaca;
+varying vec2 vUv;
+${da}
+/** O ruído que corta as línguas (0..1): fino na horizontal, esticado na vertical e subindo. */
+float ruidoDoFogo(vec2 uvC) {
+  return clamp((fbm(vec2(uvC.x * 30.0, uvC.y * 6.0 - uTempo * 5.4)) - 0.47) * 2.1 + 0.47, 0.0, 1.0);
+}
+float acesoDoFogo(float campo, float forca) {
+  // Até 1 o fogo sobe da peça; acima de 1 só cresce onde já queima: onde o campo é 0, fica 0.
+  float f = max(forca, 0.0001);
+  float base = f < 1.0 ? 1.0 - (1.0 - campo) / f : campo;
+  return clamp(base * (1.0 + 0.7 * max(f - 1.0, 0.0)), 0.0, 1.0);
+}
+void main() {
+  vec2 uv = vUv;
+  vec4 c0 = texture2D(uCampo, uv);
+  vec2 tremor = vec2(0.0);
+  if (uCalor > 0.001 && c0.b > 0.001) {
+    float hx = fbm(vec2(uv.x * 18.0, uv.y * 12.0 - uTempo * 3.0)) - 0.5;
+    float hy = fbm(vec2(uv.x * 18.0 + 31.7, uv.y * 12.0 - uTempo * 3.0)) - 0.5;
+    tremor = vec2(hx, hy) * 0.005 * uCalor * smoothstep(0.0, 0.3, c0.b);
+  }
+  vec2 uvD = uv + tremor;
+  vec4 mascara = texture2D(uMascara, uvD);
+  float m = mascara.r;
+  vec4 campo = texture2D(uCampo, uvD);
+  float suave = campo.r;
+  // A peça da frente (a faixa, para as pontas), lida no lugar de repouso: perto do nó a ponta quase não se mexe.
+  float frente = uTemFrente > 0.5 ? texture2D(uMascaraDaFrente, uv).g : 0.0;
+  float atras = 1.0 - frente;
+
+  float alfaFogo = 0.0;
+  vec3 corFogo = vec3(0.0);
+  float dFogo = -1.0;
+  vec2 uvFogo = uvD;
+  if (uFogo > 0.001 && c0.b > 0.001) {
+    float forca = min(uFogo, 1.0);
+    float alto = 1.0 - c0.b;
+    float balanco = fbm(vec2(uv.x * 3.0 + 11.0, uv.y * 13.0 - uTempo * 4.8)) - 0.47;
+    float treme = fbm(vec2(uv.x * 12.0 + 3.0, uv.y * 20.0 - uTempo * 7.5)) - 0.47;
+    vec2 uvC = uvD + vec2((balanco * (0.018 + 0.036 * alto) + treme * 0.012) * forca, 0.0);
+    float acc = acesoDoFogo(texture2D(uCampo, uvC).b, uFogo);
+    uvFogo = uvC;
+    if (acc > 0.002) {
+      // Ruído fino na horizontal, esticado na vertical e subindo depressa, com contraste: línguas, não bolhas.
+      float d = acc - (0.04 + 0.6 * ruidoDoFogo(uvC));
+      dFogo = d;
+      float lingua = smoothstep(0.0, 0.012, d);
+      float corpo = smoothstep(0.14, 0.152, d);
+      float miolo = smoothstep(0.36, 0.372, d);
+      vec3 corChama = mix(mix(uVermelho, uLaranja, corpo), uAmarelo, miolo);
+      float fumaca = smoothstep(-0.22, -0.02, d) * (1.0 - lingua) * smoothstep(0.3, 0.8, alto);
+      alfaFogo = (lingua + fumaca * 0.55 * (1.0 - lingua)) * atras;
+      corFogo = (corChama * lingua + uFumaca * fumaca * 0.55 * (1.0 - lingua)) * atras;
+    }
+  }
+
+  // O estouro: o ruído come a silhueta; a borda do que sobra brilha roxo-branco.
+  float resta = 1.0;
+  float bordaDoEstouro = 0.0;
+  if (uSome > 0.0) {
+    float n = 0.7 * fbm(uv * 11.0) + 0.3 * ruido(uv * 70.0);
+    float limiar = uSome * 1.3 - 0.15;
+    resta = smoothstep(limiar, limiar + 0.03, n);
+    bordaDoEstouro = (1.0 - smoothstep(0.0, 0.06, abs(n - limiar - 0.03))) * m * (1.0 - step(0.999, uSome));
+  }
+
+  if (uImpacto > 0.5) {
+    // Silhueta chapada: o corpo (sem as dobras) e as línguas de fogo (sem fumaça), atrás da peça da frente.
+    float corpoI = mascara.g * uAceso * resta;
+    float fogoI = 0.0;
+    if (dFogo > -0.99) {
+      // A peça lê dentro do próprio fogo: entre o pano e as línguas fica uma folga (a cor do fundo), como
+      // o vazado da cruz. O fogo também para antes da peça da frente (as pontas antes da faixa).
+      vec2 folga = max(vec2(uFolgaUv), 1.25 * fwidth(uvD));
+      float corpoLargo = mascara.g;
+      float frenteLarga = frente;
+      for (int k = 0; k < 8; k++) {
+        vec2 desvio = vec2(cos(float(k) * 0.7853982), sin(float(k) * 0.7853982)) * folga;
+        corpoLargo = max(corpoLargo, texture2D(uMascara, uvD + desvio).g);
+        if (uTemFrente > 0.5) frenteLarga = max(frenteLarga, texture2D(uMascaraDaFrente, uv + desvio).g);
+      }
+      fogoI = smoothstep(0.0, 0.012, dFogo) * (1.0 - frenteLarga) * (1.0 - corpoLargo * uAceso);
+    }
+    if (uCamada < 0.5) {
+      float cob = max(corpoI, fogoI);
+      gl_FragColor = vec4(uCorpo * cob, cob);
+      return;
+    }
+    // Contorno: a mesma silhueta alargada de uContornoUv (no mínimo ~1 px), em branco.
+    vec2 pixel = fwidth(uvD);
+    vec2 passo = max(vec2(uContornoUv), 1.25 * pixel);
+    float largo = mascara.g;
+    for (int k = 0; k < 8; k++) {
+      float a = float(k) * 0.7853982;
+      largo = max(largo, texture2D(uMascara, uvD + vec2(cos(a), sin(a)) * passo).g);
+    }
+    largo *= uAceso * resta;
+    // As línguas alargadas: o fogo amostrado no mesmo círculo (o ruído é íngreme demais para alargar pela derivada).
+    float fogoLargo = smoothstep(0.0, 0.012, dFogo);
+    if (dFogo > -0.99) {
+      for (int k = 0; k < 8; k++) {
+        float a = float(k) * 0.7853982;
+        vec2 uvT = uvFogo + vec2(cos(a), sin(a)) * passo;
+        float dT = acesoDoFogo(texture2D(uCampo, uvT).b, uFogo) - (0.04 + 0.6 * ruidoDoFogo(uvT));
+        fogoLargo = max(fogoLargo, smoothstep(0.0, 0.012, dT));
+      }
+    }
+    fogoLargo *= atras;
+    float cob = max(largo, fogoLargo);
+    gl_FragColor = vec4(vec3(cob), cob);
+    return;
+  }
+
+  float alfaCorpo = m * uAceso * resta;
+  // Contorno: fio de luz por dentro da silhueta e um brilho curto por fora (atrás da peça da frente).
+  float borda = m * (1.0 - smoothstep(0.52, 0.8, suave)) * resta * atras;
+  float bordaFora = (1.0 - m) * smoothstep(0.08, 0.55, suave) * (1.0 - uSome) * atras;
+  vec3 frio = mix(uVioleta, uMagenta, 0.3 + 0.3 * sin(uTempo * 6.0 + (uv.x + uv.y) * 14.0));
+  float queima = smoothstep(0.0, 1.0, uQuente);
+  vec3 corBorda = mix(frio * (0.5 * uFio + 1.6 * uPulso), mix(uVermelho, uLaranja, 0.7) * 0.95, queima);
+  vec3 luzBorda = corBorda * (borda * 0.6 + bordaFora * 0.85) * uAceso;
+  // O ponto do golpe: a quina da bigorna e a face do martelo incandescem um instante.
+  vec2 dImp = (uv - uPontoDoGolpe) / vec2(0.05, 0.03);
+  float perto = exp(-dot(dImp, dImp));
+  vec3 luzBrasa = mix(uLaranja, vec3(1.0, 0.95, 0.85), perto) * perto * uBrasa * (borda + bordaFora) * 1.8 * resta;
+  // Contraluz: roxa nos golpes, quente (o próprio campo do fogo) depois.
+  vec3 luzHalo = (frio * 0.4 * campo.g * uAceso * (0.55 * uFio + 1.2 * uPulso) * (1.0 - queima) + uLaranja * 0.42 * c0.b * min(uFogo, 1.3)) * atras;
+
+  vec3 cor = uCorpo * alfaCorpo + corFogo * (1.0 - alfaCorpo);
+  float alfa = alfaCorpo + alfaFogo * (1.0 - alfaCorpo);
+  cor += luzHalo * (1.0 - alfa);
+  cor += luzBorda + luzBrasa + vec3(0.88, 0.72, 1.0) * bordaDoEstouro * 2.2;
+  gl_FragColor = vec4(cor, alfa);
+}`,Oa=`
+uniform vec3 uCor;
+uniform float uForca;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r2 = dot(p, p);
+  float g = exp(-r2 * 3.2) * (1.0 - smoothstep(0.75, 1.0, sqrt(r2)));
+  gl_FragColor = vec4(uCor * g * uForca, 1.0);
+}`,Ue=`
+uniform float uImpacto;
+uniform float uCamada;
+bool tiraNoImpacto(float a, float raio, float aoLongo, float forca) {
+  if (uImpacto < 0.5) return false;
+  float aa = max(fwidth(a), 1e-4);
+  float r = raio + uCamada * min(2.0 * aa, 0.95 - raio);
+  float cob = (1.0 - smoothstep(r - aa, r + aa, abs(a))) * aoLongo * step(0.03, forca);
+  gl_FragColor = uCamada > 0.5 ? vec4(vec3(cob), cob) : vec4(${ka} * cob, cob);
+  return true;
+}`,Xn=`
+varying vec2 vUv;
+varying vec3 vCor;
+${Ue}
+void main() {
+  float forca = max(max(vCor.r, vCor.g), vCor.b);
+  if (tiraNoImpacto((vUv.y - 0.5) * 2.0, 0.45, smoothstep(0.04, 0.3, vUv.x), forca)) return;
+  float a = (vUv.y - 0.5) / 0.25;
+  float atraves = exp(-a * a);
+  float aoLongo = smoothstep(0.0, 1.0, vUv.x) * (1.0 - smoothstep(0.85, 1.0, vUv.x) * 0.5);
+  gl_FragColor = vec4(vCor * atraves * aoLongo, 0.0);
+}`,Jn=`
+varying vec2 vUv;
+varying vec3 vCor;
+${Ue}
+void main() {
+  float a = (vUv.y - 0.5) * 2.0;
+  if (uImpacto > 0.5) {
+    // Cápsula (pontas redondas): vCor.r é a força e vCor.g o comprimento da tira em meias-larguras.
+    float x = vUv.x * vCor.g;
+    if (tiraNoImpacto(length(vec2(x - clamp(x, 1.0, vCor.g - 1.0), a)), 0.4, 1.0, vCor.r)) return;
+  }
+  float nucleo = exp(-a * a / 0.02);
+  float halo = exp(-a * a / 0.3) * 0.65;
+  float forca = max(max(vCor.r, vCor.g), vCor.b);
+  vec3 branco = vec3(1.0, 0.93, 1.0) * forca;
+  // Pré-multiplicado: no escuro soma luz como antes; sobre o fogo, o halo cobre o laranja de roxo.
+  float alfa = clamp((halo * 1.35 + nucleo) * min(forca, 1.0), 0.0, 1.0);
+  gl_FragColor = vec4(branco * nucleo * 1.3 + vCor * halo, alfa);
+}`,Yn=`
+uniform float uRaio;
+uniform float uForca;
+uniform float uTempo;
+uniform vec3 uCor;
+uniform vec3 uCor2;
+uniform float uImpacto;
+uniform float uCamada;
+varying vec2 vUv;
+${da}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+  float soma = 0.0;
+  for (int k = 0; k < 3; k++) {
+    float rk = uRaio - float(k) * 0.17;
+    if (rk <= 0.0) continue;
+    float quebra = 0.45 + 0.55 * ruido(vec2(ang * 5.0 + float(k) * 13.0, uTempo * 9.0));
+    float a = (r - rk) / (0.012 + 0.022 * rk);
+    soma += exp(-a * a) * quebra * (1.0 - 0.28 * float(k));
+  }
+  float some = 1.0 - smoothstep(0.85, 1.0, r);
+  float luz = soma * uForca * some;
+  if (uImpacto > 0.5) {
+    // Silhueta dos anéis: onde a luz passa do limiar; o contorno (camada 1) baixa o limiar ~2 px.
+    float fw = max(fwidth(luz), 1e-4);
+    float limiar = 0.3 - uCamada * 2.0 * fw;
+    float cob = smoothstep(limiar - 0.5 * fw, limiar + 0.5 * fw, luz);
+    gl_FragColor = uCamada > 0.5 ? vec4(vec3(cob), cob) : vec4(${ka} * cob, cob);
+    return;
+  }
+  // Pré-multiplicado com alfa 0: soma luz como o aditivo.
+  gl_FragColor = vec4(mix(uCor, uCor2, clamp(r, 0.0, 1.0)) * luz, 0.0);
+}`,Zn=`
+#define AMOSTRAS ${ea}
+attribute float aLongoA;
+attribute float aLongoB;
+attribute vec2 aPeso;
+uniform vec2 uPivo;
+uniform float uAngA[AMOSTRAS];
+uniform float uAngB[AMOSTRAS];
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  float sa = clamp(aLongoA, 0.0, 1.0) * float(AMOSTRAS - 1);
+  int ia = int(min(floor(sa), float(AMOSTRAS - 2)));
+  float angA = mix(uAngA[ia], uAngA[ia + 1], sa - float(ia));
+  float sb = clamp(aLongoB, 0.0, 1.0) * float(AMOSTRAS - 1);
+  int ib = int(min(floor(sb), float(AMOSTRAS - 2)));
+  float angB = mix(uAngB[ib], uAngB[ib + 1], sb - float(ib));
+  float ang = angA * aPeso.x + angB * aPeso.y;
+  vec2 d = position.xy - uPivo;
+  float c = cos(ang);
+  float s = sin(ang);
+  vec2 p = uPivo + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, position.z, 1.0);
+}`,Kn=`
+uniform vec2 uEscala;
+uniform vec2 uCentro;
+uniform float uSemente;
+uniform float uLivre;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec2 d = (vUv - 0.5) * 2.0 * uEscala - uCentro;
+  float r = length(d);
+  float N = 104.0;
+  float x = (atan(d.y, d.x) / 6.2831853 + 0.5) * N;
+  float i = floor(x);
+  float h1 = hash(vec2(i, uSemente));
+  float h2 = hash(vec2(i + 17.0, uSemente));
+  float h3 = hash(vec2(i + 41.0, uSemente));
+  float h4 = hash(vec2(i + 73.0, uSemente));
+  // Cada fatia tem no máximo uma agulha, num ângulo sorteado longe das bordas da fatia.
+  float dist = abs(x - (i + 0.3 + 0.4 * h1)) * (6.2831853 / N) * r;
+  float inicio = uLivre * (0.8 + 0.9 * h2);
+  float meia = r * (0.0025 + 0.0075 * h3) * smoothstep(inicio, inicio + 0.7, r);
+  float aa = max(fwidth(dist), 1e-5);
+  float linha = (1.0 - smoothstep(meia - aa, meia + aa, dist)) * step(0.42, h4) * step(inicio, r);
+  gl_FragColor = vec4(vec3(linha), linha);
+}`,ie=`
+uniform float uRaio;
+uniform float uForca;
+uniform vec3 uCor;
+uniform float uImpacto;
+uniform float uCamada;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  float a = (r - uRaio) / (0.025 + 0.05 * uRaio);
+  if (uImpacto > 0.5) {
+    float campo = exp(-a * a * 3.0) * uForca;
+    float fw = max(fwidth(campo), 1e-4);
+    float limiar = 0.35 - uCamada * 2.0 * fw;
+    float cob = smoothstep(limiar - 0.5 * fw, limiar + 0.5 * fw, campo);
+    gl_FragColor = uCamada > 0.5 ? vec4(vec3(cob), cob) : vec4(${ka} * cob, cob);
+    return;
+  }
+  // Pré-multiplicado com alfa 0: soma luz como o aditivo.
+  gl_FragColor = vec4(uCor * exp(-a * a) * uForca, 0.0);
+}`,En=`
+uniform vec3 uCor;
+uniform float uForca;
+void main() {
+  gl_FragColor = vec4(uCor * uForca, 1.0);
+}`,Hn=`
+uniform vec2 uEscala;
+uniform float uFrente;
+uniform float uCobertura;
+uniform float uSuave;
+uniform float uTempo;
+uniform vec3 uAmarelo;
+uniform vec3 uLaranja;
+uniform vec3 uVermelho;
+uniform vec3 uFumaca;
+varying vec2 vUv;
+${da}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0 * uEscala;
+  // Línguas pontudas: crista de ruído (1 - |2n - 1|) afinada, esticada na vertical e subindo depressa.
+  // O x é torcido por outro ruído, para as línguas dançarem de lado em vez de só subir.
+  float torce = ruido(vec2(p.y * 1.6 - uTempo * 2.2, p.x * 0.8 + 2.0)) - 0.5;
+  // Pouco y nas línguas: com muito y a borda faz ilhas e gotas penduradas em vez de pontas para cima.
+  // A torção da FRENTE não depende de y (era a torção com y que, a ~3,9 s, dobrava a borda sobre si
+  // e deixava bolsões escuros pendurados): a frente cruza cada coluna da tela uma vez só.
+  float torceDaFrente = ruido(vec2(p.x * 0.8 + 2.0, uTempo * 1.4)) - 0.5;
+  float n1 = ruido(vec2(p.x * 3.1 + torceDaFrente * 0.9, p.y * 0.22 - uTempo * 2.9));
+  float n2 = ruido(vec2(p.x * 6.7 - torceDaFrente * 0.6 + 11.0, p.y * 0.35 - uTempo * 4.1));
+  float crista = 0.7 * pow(1.0 - abs(2.0 * n1 - 1.0), 2.2) + 0.3 * pow(1.0 - abs(2.0 * n2 - 1.0), 3.0);
+  float e = uFrente - ${qe.toFixed(3)} * (1.0 - crista) - p.y;
+  // Faixas chapadas: vermelho fino na borda, laranja no corpo, miolo em três tons. A divisa do miolo
+  // também tem línguas (mais curtas), para o amarelo subir em chamas por dentro do corpo.
+  float n3 = ruido(vec2(p.x * 4.4 + torce * 1.2 + 5.0, p.y * 1.0 - uTempo * 3.6));
+  float dentro = 0.12 * pow(1.0 - abs(2.0 * n3 - 1.0), 1.6);
+  float a = smoothstep(0.0, 0.012, e);
+  float corpo = smoothstep(0.04, 0.052, e);
+  float miolo = smoothstep(${Na.toFixed(3)} - 0.012, ${Na.toFixed(3)}, e + dentro);
+  // Miolo em línguas verticais: crista de ruído esticado na vertical e subindo, mais quente embaixo.
+  float v1 = ruido(vec2(p.x * 3.4 + torce * 1.8 + 7.0, p.y * 0.45 - uTempo * 3.0));
+  float v2 = ruido(vec2(p.x * 7.0 - torce + 3.0, p.y * 0.8 - uTempo * 4.4));
+  float veio = 0.72 * (1.0 - abs(2.0 * v1 - 1.0)) + 0.28 * v2 - 0.1 * p.y;
+  // Divisa nítida em qualquer inclinação do ruído: a largura do degrau sai da derivada (1 a 2 px).
+  float w = fwidth(veio) * 0.8 + 0.0005;
+  float claro = smoothstep(0.47 - w, 0.47 + w, veio);
+  float branco = smoothstep(0.76 - w, 0.76 + w, veio);
+  vec3 fundo = mix(mix(uLaranja, mix(uLaranja, uAmarelo, 0.55), claro), uAmarelo, branco);
+  vec3 cor = mix(mix(uVermelho, uLaranja, corpo), fundo, miolo);
+  // Acima da frente, só um bafo quente e fraco (nada de faixa escura de fumaça).
+  float bafo = (1.0 - a) * pow(smoothstep(-0.32, 0.0, e), 2.0) * 0.16;
+  if (uSuave > 0.5) {
+    // Esmaece passando pelo laranja: o amarelo escurecido sobre o preto lia como verde-oliva.
+    vec3 suave = mix(uLaranja, fundo, uCobertura * uCobertura);
+    gl_FragColor = vec4(suave * uCobertura, uCobertura);
+  } else {
+    gl_FragColor = vec4(cor * a + uLaranja * bafo, a + 0.5 * bafo);
+  }
+}`;function le(o,e=!1){let a=document.createElement("canvas");a.width=o,a.height=o;let n=a.getContext("2d",{willReadFrequently:e});if(!n)throw new Error("canvas 2D indisponível");return[a,n]}function me(o,e,a){let n=e/Fo;o.setTransform(1,0,0,1,0,0),o.globalCompositeOperation="source-over",o.fillStyle="#000",o.fillRect(0,0,e,e),o.setTransform(a.quadro.escala*n,0,0,a.quadro.escala*n,a.quadro.x*n,a.quadro.y*n),a.pintar(o),o.setTransform(1,0,0,1,0,0)}var ot={quadro:ko,pintar:o=>{o.fillStyle="#fff",o.fill(new Path2D(xn()))}},at={quadro:ko,pintar:o=>{o.fillStyle="#fff",o.fill(new Path2D(Mn()))}},je="rgb(0, 255, 255)",et={quadro:j,pintar:o=>{o.fillStyle="#fff",o.fill(new Path2D(yn()));let e=new Path2D(Dn());o.fillStyle="#000",o.strokeStyle="#000",o.lineJoin="round",o.lineCap="round",o.lineWidth=2*vn,o.fill(e),o.stroke(e),o.strokeStyle=je,o.lineWidth=Oe,o.stroke(new Path2D(Fn())),o.fillStyle="#fff",o.fill(e)}},nt={quadro:j,pintar:o=>{o.fillStyle="#fff",o.fill(new Path2D(Cn())),o.strokeStyle=je,o.lineJoin="round",o.lineCap="round",o.lineWidth=Oe,o.stroke(new Path2D(On()))}};function tt(o,e){let a=o.getImageData(0,0,e,e).data,n=new Float32Array(e*e);for(let t=0;t<n.length;t++)n[t]=(a[t*4]??0)/255;return n}function fa(o,e,a,n){let t=Float32Array.from(o),r=new Float32Array(t.length),c=2*a+1;for(let u=0;u<n;u++)for(let m of[!0,!1]){for(let s=0;s<e;s++){let f=0,d=v=>{let b=Math.min(e-1,Math.max(0,v));return m?t[s*e+b]:t[b*e+s]};for(let v=-a;v<=a;v++)f+=d(v);for(let v=0;v<e;v++){let b=m?s*e+v:v*e+s;r[b]=f/c,f+=d(v+a+1)-d(v-a)}}[t,r]=[r,t]}return t}function rt(o,e,a){let n=new Uint8Array(e*e*4);for(let r=0;r<e;r++){let c=(e-1-r)*e;for(let u=0;u<e;u++){let m=r*e+u,s=(c+u)*4;for(let f=0;f<3;f++)n[s+f]=Math.round(Math.min(1,Math.max(0,a[f][m]))*255);n[s+3]=255}}let t=new o.DataTexture(n,e,e,o.RGBAFormat);return t.magFilter=o.LinearFilter,t.minFilter=o.LinearFilter,t.needsUpdate=!0,t}function ct(o,e,a,n,t=2.4){let r=fa(o,e,n,2);for(let m=0;m<r.length;m++)r[m]=Math.min(1,r[m]*t);let c=Math.round(a*e),u=new Float32Array(e*e);for(let m=0;m<e;m++)for(let s=0;s<e;s++){let f=0;for(let d=0;d<=c&&s+d<e;d++){let v=Math.pow(1-d/c,1.3);if(v<=f)break;f=Math.max(f,r[(s+d)*e+m]*v)}u[s*e+m]=f}return fa(u,e,2,1)}function fe(o,e,a){let[n,t]=le(Fo);me(t,Fo,e);let r=new o.CanvasTexture(n),c=Sn,[,u]=le(c,!0);me(u,c,e);let m=tt(u,c),s=fa(m,c,14,3);for(let d=0;d<s.length;d++)s[d]*=2.2;let f=a?ct(m,c,Vn,8,2.6):new Float32Array(c*c);return{mascara:r,campo:rt(o,c,[fa(m,c,2,2),s,f])}}function de(o,e,a,n,t,r,c){let u=new Float32Array(e*12),m=new Float32Array(e*12),s=new Float32Array(e*8),f=[];for(let i=0;i<e;i++){s.set([0,0,0,1,1,1,1,0],i*8);for(let x=0;x<4;x++)u[i*12+x*3+2]=a;let M=i*4;f.push(M,M+1,M+2,M,M+2,M+3)}let d=r(new o.BufferGeometry),v=new o.BufferAttribute(u,3).setUsage(o.DynamicDrawUsage),b=new o.BufferAttribute(m,3).setUsage(o.DynamicDrawUsage);d.setAttribute("position",v),d.setAttribute("cor",b),d.setAttribute("uv",new o.BufferAttribute(s,2)),d.setIndex(f);let C=r(new o.ShaderMaterial({vertexShader:Qn,fragmentShader:n,uniforms:{uImpacto:c,uCamada:{value:0}},transparent:!0,depthWrite:!1,depthTest:!1,premultipliedAlpha:!0,blending:o.NormalBlending,side:o.DoubleSide})),A=new o.Mesh(d,C);return A.frustumCulled=!1,A.renderOrder=t,{malha:A,definir(i,M,x,l,h,F,I,L,$){let B=l-M,w=h-x,V=Math.hypot(B,w)||1,eo=-w/V*(F/2),no=B/V*(F/2),O=i*12;u[O]=M+eo,u[O+1]=x+no,u[O+2]=a,u[O+3]=M-eo,u[O+4]=x-no,u[O+5]=a,u[O+6]=l-eo,u[O+7]=h-no,u[O+8]=a,u[O+9]=l+eo,u[O+10]=h+no,u[O+11]=a;for(let Z=0;Z<4;Z++)m[O+Z*3]=I,m[O+Z*3+1]=L,m[O+Z*3+2]=$},enviar(){v.needsUpdate=!0,b.needsUpdate=!0}}}function ut(){let o=ao,e=Ro,a=Mo(1931),[n,t]=co.golpe,r=[],c=[2.2,2,1.7],u=[2.4,1.4,.45],m=[1.6,.5,.08],s=[1.5,.9,2.4];for(let d=0;d<4;d++){let v=d===3?46:18+8*d;for(let b=0;b<v;b++){let A=a()<.45?(a()<.5?.25:Math.PI-.25)+(a()-.5)*.5:Math.PI/2+(a()*2-1)*1.2,i=(2.4+a()*3)*(1+.18*d)*(d===3?1.3:1),M=d===3&&a()<.4?s:a()<.35?c:u;r.push({nasce:e[d]+a()*.02,vida:.25+a()*.35,x:n+(a()-.5)*.12,y:t,vx:Math.cos(A)*i,vy:Math.sin(A)*i,gravidade:6,arrasto:2.4,largura:.016,cor:M,balanco:0})}}let f=zo.length;for(let d=0;d<40;d++){let[v,b]=zo[Math.floor(a()*f)%f],C=Math.PI/2+(a()*2-1)*1.5,A=2.5+a()*4;r.push({nasce:o.ignicao+a()*.06,vida:.3+a()*.4,x:v,y:b,vx:Math.cos(C)*A,vy:Math.sin(C)*A+.8,gravidade:2.5,arrasto:2.6,largura:.018,cor:a()<.4?c:u,balanco:0})}for(let d=0;d<44;d++){let v=ma+a()*(Re-ma),b=Ne-.1+a()*.5;r.push({nasce:o.ignicao+.1+a()*(o.fim-o.ignicao-.5),vida:.8+a()*.7,x:v,y:b,vx:(a()-.5)*.4,vy:.5+a()*.6,gravidade:-.4,arrasto:.6,largura:.022,cor:a()<.5?m:u,balanco:.03+a()*.05})}return r}var pe={colunas:44,linhas:72},st=.2,ve={cheio:70,nada:230},be={preso:40,solto:130};function it(o){let e=j,a=ja($o.flatMap(Ua)),n=(i,M)=>U(e,[0,0],i,M),[t,r]=n(a.x0-150,a.y0-420),[c,u]=n(a.x1+150,a.y1+90),m=new o.PlaneGeometry(c-t,r-u,pe.colunas,pe.linhas);m.translate((t+c)/2,(r+u)/2,0);let s=m.getAttribute("position"),f=s.count,d=new Float32Array(f*2),v=new Float32Array(f),b=new Float32Array(f),C=new Float32Array(f*2),A=(i,M,x)=>oo(T(i,M,x));for(let i=0;i<f;i++){let M=s.getX(i)/ho+.5,x=s.getY(i)/ho+.5;d[i*2]=M,d[i*2+1]=x;let l=(M*Fo-e.x)/e.escala,h=((1-x)*Fo-e.y)/e.escala,F=[0,0];za.forEach((B,w)=>{let V=Number.POSITIVE_INFINITY;for(let eo of B){let no=h-eo.y,O=Math.hypot(l-eo.x,no<0?no*st:no);O<V&&(V=O,(w===0?v:b)[i]=eo.s)}F[w]=V});let I=1-A(Math.min(F[0],F[1]),ve.cheio,ve.nada),L=A(Math.hypot(l-Q.x,h-Q.y),be.preso,be.solto),$=F[0]*F[0]/(F[0]*F[0]+F[1]*F[1]+1e-6);C[i*2]=I*L*(1-$),C[i*2+1]=I*L*$}return m.setAttribute("uv",new o.BufferAttribute(d,2)),m.setAttribute("aLongoA",new o.BufferAttribute(v,1)),m.setAttribute("aLongoB",new o.BufferAttribute(b,1)),m.setAttribute("aPeso",new o.BufferAttribute(C,2)),m}function lt(o,e){let a=ao,n=Ro,t=e.reduzirMovimento,r=[],c=y=>(r.push(y),y),u=y=>new o.Vector3(y[0],y[1],y[2]),m=c(new o.PlaneGeometry(1,1)),s={value:0},f=[],d=y=>{let p=y.material,D=new o.Mesh(y.geometry,c(new o.ShaderMaterial({vertexShader:p.vertexShader,fragmentShader:p.fragmentShader,uniforms:{...p.uniforms,uCamada:{value:1}},transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,depthWrite:!1,depthTest:!1,side:p.side})));D.name=`${y.name}-contorno`,D.renderOrder=y.renderOrder-100,D.frustumCulled=!1,D.visible=!1,y.add(D),f.push(D)},v=new o.Scene,b=new o.PerspectiveCamera(Se,16/9,.1,80);v.add(b);let C=Sa/2/ro,A={uImpacto:s,uTempo:{value:0},uAceso:{value:0},uRoxo:{value:0},uCalor:{value:0},uCentro:{value:new o.Vector2(0,-.1)},uBorda:{value:new o.Vector3(.014,.012,.018)},uCorRoxa:{value:new o.Vector3(.15,.045,.3)},uQuente:{value:new o.Vector3(.26,.07,.012)}},i=new o.Mesh(c(new o.PlaneGeometry(80,45)),c(new o.ShaderMaterial({vertexShader:$n,fragmentShader:Wn,uniforms:A,depthWrite:!1,depthTest:!1})));i.position.z=-3,i.renderOrder=0,i.frustumCulled=!1,v.add(i);let M=(y,p,D)=>({uMascara:{value:y},uCampo:{value:p},uMascaraDaFrente:{value:y},uTemFrente:{value:0},uImpacto:s,uCamada:{value:0},uContornoUv:{value:tn/ho},uFolgaUv:{value:rn/ho},uTempo:{value:0},uAceso:{value:0},uCorpo:{value:u(Ge)},uFio:{value:0},uPulso:{value:0},uQuente:{value:0},uSome:{value:0},uFogo:{value:0},uCalor:{value:0},uPontoDoGolpe:{value:new o.Vector2(D[0],D[1])},uBrasa:{value:0},uVioleta:{value:u(yo)},uMagenta:{value:u(Eo)},uAmarelo:{value:u(te)},uLaranja:{value:u(re)},uVermelho:{value:u(ce)},uFumaca:{value:new o.Vector3(.05,.035,.03)}}),x=(y,p,D,g)=>{let _=fe(o,p,D);c(_.mascara),c(_.campo);let z=M(_.mascara,_.campo,Ia(p.quadro,...Pa)),R=new o.Mesh(c(new o.PlaneGeometry(ho,ho)),c(new o.ShaderMaterial({vertexShader:oa,fragmentShader:se,uniforms:z,transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,depthWrite:!1,depthTest:!1})));return R.name=y,R.renderOrder=g,R.frustumCulled=!1,{m:R,uniforms:z,mascara:_.mascara}},l=new o.Group;l.position.set(uo[0],uo[1],0),v.add(l);let h=x("bigorna",ot,!1,2);l.add(h.m);let[F,I]=co.pivo,L=new o.Group;L.name="pivo-do-martelo",L.position.set(F-uo[0],I-uo[1],0),l.add(L);let $=x("martelo",at,!1,2.1);$.m.position.set(-(F-uo[0]),-(I-uo[1]),0),L.add($.m);let B=new o.Group;B.name="grupo-da-bandana",B.position.set(W[0],W[1],0),v.add(B);let w=x("bandana",et,!0,2);B.add(w.m);let V=fe(o,nt,!0);c(V.mascara),c(V.campo);let[eo,no]=U(j,[0,0],Q.x,Q.y),O={...M(V.mascara,V.campo,Ia(j,...Pa)),uPivo:{value:new o.Vector2(eo,no)},uAngA:{value:new Array(ea).fill(0)},uAngB:{value:new Array(ea).fill(0)}};O.uMascaraDaFrente.value=w.mascara,O.uTemFrente.value=1;let Z=new o.Mesh(c(it(o)),c(new o.ShaderMaterial({vertexShader:Zn,fragmentShader:se,uniforms:O,transparent:!0,premultipliedAlpha:!0,blending:o.NormalBlending,depthWrite:!1,depthTest:!1})));Z.name="pontas-da-bandana",Z.renderOrder=2.05,Z.frustumCulled=!1,B.add(Z);let qo=(y,p,D)=>{let g=new o.Mesh(m,p);return g.name=y,g.renderOrder=D,g.frustumCulled=!1,g.visible=!1,g},ta=(y,p)=>c(new o.ShaderMaterial({vertexShader:oa,fragmentShader:y,uniforms:p,transparent:!0,depthWrite:!1,depthTest:!1,blending:o.AdditiveBlending})),pa=(y,p)=>c(new o.ShaderMaterial({vertexShader:oa,fragmentShader:y,uniforms:{...p,uImpacto:s,uCamada:{value:0}},transparent:!0,premultipliedAlpha:!0,depthWrite:!1,depthTest:!1,blending:o.NormalBlending})),[ra,ca]=co.golpe,va={uCor:{value:new o.Vector3(1,.45,.1)},uForca:{value:0}},Qo=qo("contraluz-da-bandana",ta(Oa,va),1);Qo.scale.set(4.6,2.6,1),Qo.position.set(0,-.1,-.02),B.add(Qo);let Qa=n.map((y,p)=>{let D={uRaio:{value:0},uForca:{value:0},uTempo:{value:0},uCor:{value:u(yo)},uCor2:{value:u(Eo)}},g=qo("aneis",pa(Yn,D),3);return g.scale.set(2*ae[p],2*ae[p],1),g.position.set(ra,ca,.05),v.add(g),{m:g,uniforms:D}}),Wa={uCor:{value:new o.Vector3(1,.62,.3)},uForca:{value:0}},Wo=qo("brilho-do-golpe",ta(Oa,Wa),3.5);Wo.scale.set(1.5,.9,1),Wo.position.set(ra,ca,.06),v.add(Wo);let Xa={uCor:{value:new o.Vector3(.75,.5,1)},uForca:{value:0}},Xo=qo("descarga",ta(Oa,Xa),3.5);Xo.scale.set(6.5,5,1),Xo.position.set(ra,ca,.06),v.add(Xo);let ba={uRaio:{value:0},uForca:{value:0},uCor:{value:new o.Vector3(.85,.7,1)}},Jo=qo("onda-do-estouro",pa(ie,ba),3);Jo.scale.set(10,10,1),Jo.position.set(ra,ca,.05),v.add(Jo);let ha={uRaio:{value:0},uForca:{value:0},uCor:{value:new o.Vector3(1,.5,.12)}},Yo=qo("onda-da-ignicao",pa(ie,ha),3);Yo.scale.set(7.5,6,1),Yo.position.set(co.cruz[0],co.cruz[1],.05),v.add(Yo);let Ja=ut(),Oo=de(o,Ja.length,.1,Xn,4,c,s);Oo.malha.name="fagulhas",Oo.malha.visible=!t,v.add(Oo.malha);let lo=de(o,ue,.2,Jn,9,c,s);lo.malha.name="raios",v.add(lo.malha);let Ya=0,Zo=new o.Group;Zo.position.z=-1,b.add(Zo);let Ko={uEscala:{value:new o.Vector2(1,1)},uFrente:{value:Ra},uCobertura:{value:0},uSuave:{value:t?1:0},uTempo:{value:0},uAmarelo:{value:u(te)},uLaranja:{value:u(re)},uVermelho:{value:u(ce)},uFumaca:{value:new o.Vector3(.05,.035,.03)}},_o=new o.Mesh(m,c(new o.ShaderMaterial({vertexShader:oa,fragmentShader:Hn,uniforms:Ko,transparent:!0,premultipliedAlpha:!0,depthWrite:!1,depthTest:!1,blending:o.NormalBlending})));_o.name="fogo-da-tela",_o.renderOrder=8,_o.frustumCulled=!1,_o.visible=!1,Zo.add(_o);let ga={uCor:{value:new o.Vector3(.8,.62,1)},uForca:{value:0}},mo=new o.Mesh(m,ta(En,ga));mo.name="clarao",mo.scale.set(8,8,1),mo.renderOrder=10,mo.frustumCulled=!1,mo.visible=!1,Zo.add(mo);let Bo={uEscala:{value:new o.Vector2(1,1)},uCentro:{value:new o.Vector2(0,0)},uSemente:{value:0},uLivre:{value:.42}},Ao=new o.Mesh(m,c(new o.ShaderMaterial({vertexShader:oa,fragmentShader:Kn,uniforms:Bo,transparent:!0,premultipliedAlpha:!0,depthWrite:!1,depthTest:!1,blending:o.NormalBlending})));Ao.name="linhas-de-velocidade",Ao.renderOrder=-150,Ao.frustumCulled=!1,Ao.visible=!1,Zo.add(Ao);let ua=new o.Vector3;for(let y of[h.m,$.m,w.m,Z,Oo.malha,lo.malha,Jo,Yo,...Qa.map(p=>p.m)])d(y);let $e=[Qo,Wo,Xo,mo];function Qe(y,p){Ja.forEach((D,g)=>{let _=y-D.nasce;if(_<0||_>D.vida){Oo.definir(g,0,0,0,0,0,0,0,0);return}let z=(1-Math.exp(-D.arrasto*_))/D.arrasto,R=Math.exp(-D.arrasto*_),H=D.balanco*Math.sin(_*5+g),X=D.x+D.vx*z+H,P=D.y+D.vy*z-.5*D.gravidade*_*_,S=D.vx*R+D.balanco*5*Math.cos(_*5+g),q=D.vy*R-D.gravidade*_,k=_/D.vida,J=Math.pow(1-k,1.4)*Math.min(1,_/.02),fo=Math.hypot(S,q)||1,to=.012+.035*Math.min(fo,3);Oo.definir(g,X-S/fo*to,P-q/fo*to,X,P,D.largura*p,D.cor[0]*J,D.cor[1]*J,D.cor[2]*J)}),Oo.enviar()}function Za(y,p,D,g,_,z,R,H,X,P,S,q,k,J,fo){Fa(p,D,g,_,z,R,0,H,P,S);let to=Do[0],K=Do[1];for(let po=1;po<=X&&y<ue;po++){Fa(p,D,g,_,z,R,po,H,P,S);let Go=Do[0],Vo=Do[1],xo=Go-to,To=Vo-K,Aa=Math.hypot(xo,To)||1,Lo=q*(1-.5*po/H);if(Ka){let vo=.5*Lo/Aa;lo.definir(y++,to-xo*vo,K-To*vo,Go+xo*vo,Vo+To*vo,Lo,Math.max(k,J,fo),(Aa+Lo)/(.5*Lo),0)}else{let vo=.3*Lo/Aa;lo.definir(y++,to-xo*vo,K-To*vo,Go+xo*vo,Vo+To*vo,Lo,k,J,fo)}to=Go,K=Vo}return y}let Ka=!1;function We(y,p){Ka=p!==1;let D=0;for(let g of Ve){let _=y-g.inicio;if(_<0||_>g.vida)continue;let z=_/g.vida,R=t?0:Math.floor(_/jn),H=t?1:Co(g.semente,R,7)<.16?.3:.75+.25*Co(g.semente,R,9),X=g.forca*Math.min(1,_/.012)*Math.pow(1-z,1.3)*H*(t?.7:1);if(X<.01)continue;let P=t?Math.min(g.comprimento,.6):g.comprimento,S=t?1:Math.min(1,_/Un),q=g.segmentos,k=Math.max(1,Math.ceil(S*q)),J=(yo[0]+(Eo[0]-yo[0])*g.cor)*X,fo=(yo[1]+(Eo[1]-yo[1])*g.cor)*X,to=(yo[2]+(Eo[2]-yo[2])*g.cor)*X;D=Za(D,g.x,g.y,g.angulo,P,g.amplitude,g.semente,q,k,R,!1,g.largura*p,J,fo,to);for(let K=0;K<g.ramos;K++){let po=1+Math.floor(Co(g.semente,K,3)*(q-2));if(po>=k)continue;Fa(g.x,g.y,g.angulo,P,g.amplitude,g.semente,po,q,R,!1);let Go=Co(g.semente,K,5)<.5?-1:1,Vo=g.angulo+Go*(.45+.5*Co(g.semente,K,11)),xo=Math.max(3,Math.round(q/3)),To=Math.max(1,Math.ceil(xo*Math.min(1,(S*q-po)/(q-po))));D=Za(D,Do[0],Do[1],Vo,P*(.22+.22*Co(g.semente,K,13)),g.amplitude*1.2,g.semente+17*(K+1),xo,To,R,!0,g.largura*.6*p,J*.8,fo*.8,to*.8)}}for(let g=D;g<Ya;g++)lo.definir(g,0,0,0,0,0,0,0,0);Ya=D,lo.malha.geometry.setDrawRange(0,D*6),lo.malha.visible=D>0,lo.enviar()}function Ea(y){let p=Ba(y,t),D=t?0:Math.max(0,y);A.uTempo.value=D,A.uAceso.value=Math.max(p.aceso,p.bandana),A.uRoxo.value=p.roxo,A.uCalor.value=.9*Math.min(1.2,p.fogo),A.uCentro.value.set(0,y<a.bandanaInicio?-.1:co.cruz[1]);for(let P of[h,$]){let S=P.uniforms;S.uTempo.value=D,S.uAceso.value=p.aceso,S.uFio.value=p.fio,S.uPulso.value=p.pulso,S.uSome.value=p.someForja,S.uBrasa.value=p.brasa,P.m.visible=p.forja>0}L.rotation.z=-p.martelo*la;let g=w.uniforms;g.uTempo.value=D,g.uAceso.value=p.bandana,g.uFio.value=p.bandana,g.uPulso.value=y<a.ignicao?.5*p.raios*p.bandana:0,g.uQuente.value=p.quente,g.uFogo.value=p.fogo,g.uCalor.value=t?0:p.calor,w.m.visible=p.bandana>0,O.uTempo.value=D,O.uAceso.value=p.bandana,O.uFio.value=p.bandana,O.uPulso.value=g.uPulso.value,O.uQuente.value=p.quente,O.uFogo.value=p.fogo,O.uCalor.value=g.uCalor.value,Z.visible=w.m.visible;for(let P=0;P<ea;P++){let S=P/(ea-1);O.uAngA.value[P]=wa(y,S,0,t),O.uAngB.value[P]=wa(y,S,1,t)}B.scale.setScalar(p.escalaDaBandana),B.position.set(W[0]+p.vibracaoDaBandana*Ho(y*47),W[1]+p.vibracaoDaBandana*.7*Ho(y*43+17),0);let _=.3*p.bandana*(1-p.quente)+.32*Math.min(1.3,p.fogo);Qo.visible=_>.002,va.uForca.value=_,va.uCor.value.set(.55+.45*p.quente,.22+.23*p.quente,1-.9*p.quente),Qa.forEach(({m:P,uniforms:S},q)=>{let k=y-n[q],J=en[q];P.visible=!t&&k>=0&&k<=J,S.uRaio.value=.06+.94*Y(T(k,0,J)),S.uForca.value=Math.pow(1-T(k,0,J),1.5)*(q===3?1.6:.9+.25*q),S.uTempo.value=D}),Wo.visible=p.brasa>.002&&p.forja>0,Wa.uForca.value=1.1*p.brasa;let z=y-a.estouro,R=t?0:1.4*(z<0?0:z<.012?z/.012:Math.exp(-(z-.012)*4/.4));Xo.visible=R>.002,Xa.uForca.value=R,Jo.visible=p.ondaDoEstouro>0,ba.uRaio.value=.04+.92*Y(p.ondaDoEstouro),ba.uForca.value=Math.pow(1-p.ondaDoEstouro,2)*1.2,Yo.visible=p.ondaDaIgnicao>0,ha.uRaio.value=.04+.92*Y(p.ondaDaIgnicao),ha.uForca.value=Math.pow(1-p.ondaDaIgnicao,2)*.9,_o.visible=p.cobertura>0,Ko.uCobertura.value=p.cobertura,Ko.uFrente.value=Be(p.cobertura),Ko.uTempo.value=D,mo.visible=p.clarao>.002,ga.uForca.value=p.clarao*.6,ga.uCor.value.set(.8+.2*p.claraoQuente,.62-.12*p.claraoQuente,1-.84*p.claraoQuente),s.value=p.impacto;let H=p.impacto>0;if(H)for(let P of $e)P.visible=!1;for(let P of f)P.visible=p.impacto===2;Ao.visible=p.impacto===2,We(y,H?cn:1),t||Qe(y,H?un:1);let X=p.tremor;if(b.position.set(X*Ho(y*31+3),X*.8*Ho(y*29+91),C),b.rotation.z=X*.25*Ho(y*23+7),Bo.uCentro.value.set(0,0),Bo.uSemente.value=0,Ao.visible){let P=Ta[p.qualImpacto],[S,q]=P.onde==="golpe"?co.golpe:co.cruz;b.updateMatrixWorld(),ua.set(S,q,0).applyMatrix4(b.matrixWorldInverse);let k=Math.max(.001,-ua.z)*ro;Bo.uCentro.value.set(ua.x/k,ua.y/k),Bo.uSemente.value=7.3*(p.qualImpacto+1)+3.1*Math.floor((y-P.quando-P.branco)/sn)}return{fade:p.fade}}function Ha(y){let p=Math.max(.2,y);C=Math.max(Sa/2/ro,Gn/(ro*p)),b.aspect=p,b.updateProjectionMatrix(),b.position.z=C,_o.scale.set(2*ro*p*1.15,2*ro*1.15,1),Ko.uEscala.value.set(p*1.15,1.15),mo.scale.set(2*ro*p*1.2,2*ro*1.2,1),Ao.scale.set(2*ro*p*1.2,2*ro*1.2,1),Bo.uEscala.value.set(p*1.2,1.2)}function Xe(){for(let y of r)y.dispose();r.length=0}return Ha(16/9),Ea(0),{scene:v,camera:b,atualizar:Ea,ajustarTela:Ha,criarSom:y=>yt(y,t),descartar:Xe}}function E(o,e,a,n=.7){let t=o.createBiquadFilter();return t.type=e,t.frequency.value=a,t.Q.value=n,t}function so(o,e,a,n,t){o.gain.setValueAtTime(1e-4,e),o.gain.exponentialRampToValueAtTime(Math.max(2e-4,a),e+n),o.gain.exponentialRampToValueAtTime(1e-4,e+n+t)}function he(o,e){typeof o.cancelAndHoldAtTime=="function"?o.cancelAndHoldAtTime(e):o.cancelScheduledValues(e)}function mt(o,e){let a=Math.ceil(o.sampleRate*e),n=o.createBuffer(2,a,o.sampleRate);for(let t=0;t<2;t++){let r=Mo(t===0?29:31),c=n.getChannelData(t);for(let u=0;u<a;u++)c[u]=(r()*2-1)*Math.pow(1-u/a,4)}return n}function ft(o,e,a){let n=o.sampleRate;return a.map(t=>{let r=.01+.03*(1-t),c=Math.ceil((.003+r*1.5)*n),u=o.createBuffer(1,c,n),m=u.getChannelData(0),s=Math.exp(-2*Math.PI*(900+2600*t)/n),f=0,d=0;for(let v=0;v<c;v++){let b=e()*2-1;d=s*(d+b-f),f=b;let C=v/n,A=C<.003?C/.003:Math.exp(-((C-.003)/r)*6.9);m[v]=d*A*Math.min(1,(c-1-v)/64)}return u})}function ge(o,e,a){let n=o.sampleRate;return a.map(([t,r,c,u])=>{let m=Math.ceil(t*n),s=o.createBuffer(1,m,n),f=s.getChannelData(0),d=Array.from({length:u},()=>Math.pow(e(),1.6)*t*.8),v=d.map(()=>.5+.5*e()),b=Math.exp(-2*Math.PI*2200/n),C=0,A=0,i=0,M=0;for(let x=0;x<m;x++){let l=x/n,h=l/t,F=r*Math.pow(c/r,Math.min(1,h*1.6));C+=2*Math.PI*F/n;let I=0;for(let w=1;w<=5;w++)I+=Math.sin(w*C)/w;let L=I*Math.exp(-h*4.5)*.5,$=e()*2-1;i=b*(i+$-A),A=$;let B=0;for(let w=0;w<d.length;w++){let V=l-d[w];V>0&&V<.03&&(B+=v[w]*(V<.0015?V/.0015:Math.exp(-(V-.0015)/.005)))}f[x]=(L+i*(.25*Math.exp(-h*3)+1.4*B))*Math.min(1,l/.003)*Math.min(1,(m-1-x)/64),M=Math.max(M,Math.abs(f[x]))}for(let x=0;x<m;x++)f[x]/=M||1;return s})}function go(o,e,a,n){e.start(a),e.stop(n),o.r.fontes.push(e)}function io(o,e,a,n,t,r=!1){let c=o.ctx.createBufferSource();c.buffer=o.ruido(r?2:1),c.loop=r;let u=c;for(let m of n)u.connect(m),u=m;u.connect(t),go(o,c,e,e+a)}function No(o,e,a="sine"){let n=o.ctx.createOscillator();return n.type=a,n.frequency.value=e,n}function $a(o,e){let a=o.ctx.createStereoPanner();return a.pan.value=e,a.connect(o.r.seco),a.connect(o.r.sala),a}function dt(o,e,a,n){let{ctx:t}=o,r=t.createGain();r.gain.setValueAtTime(1e-4,e),r.gain.exponentialRampToValueAtTime(.18*n,e+.5),r.connect(o.r.seco),io(o,e,a,[E(t,"lowpass",220,.6)],r,!0);let c=No(o,46),u=t.createGain();u.gain.value=.18,c.connect(u),u.connect(r),go(o,c,e,e+a)}function pt(o,e,a,n){let{ctx:t}=o,r=Ro,c=b=>e+Math.max(.01,b-a),u=[.05,.09,.14,.2],m=t.createGain();m.gain.setValueAtTime(1e-4,e);for(let b=0;b<r.length;b++)r[b]>a+.01&&m.gain.exponentialRampToValueAtTime(u[b]*n,c(r[b]));m.gain.exponentialRampToValueAtTime(1e-4,c(r[3]+.08));let s=c(r[3]+.12),f=t.createGain();f.gain.value=.6;let d=No(o,50),v=t.createGain();v.gain.value=.4,d.connect(v),v.connect(f.gain),f.connect(E(t,"highpass",90)).connect(E(t,"lowpass",1800,.8)).connect(m),m.connect(o.r.seco),m.connect(o.r.sala),go(o,d,e,s);for(let[b,C]of[[1,.5],[1.5,.3],[2.004,.18]]){let A=No(o,98*b,"sawtooth");A.frequency.setValueAtTime(98*b,e),A.frequency.exponentialRampToValueAtTime(98*b*1.35,c(r[3]));let i=t.createGain();i.gain.value=C,A.connect(i),i.connect(f),go(o,A,e,s)}}var vt=[[510,.2,1.1],[748,.16,.95],[1062,.15,1.25],[1431,.12,.85],[1987,.09,.65],[2694,.06,.5],[3580,.04,.35]];function Ae(o,e,a,n){let{ctx:t}=o,r=t.createGain();so(r,e,.85*a,.001,.035),r.connect(o.r.seco),io(o,e,.06,[E(t,"highpass",2200)],r);for(let[s,f]of[[1,-.15],[1.012,.15]]){let d=$a(o,f);for(let[v,b,C]of vt){let A=No(o,v*s*n),i=t.createGain();so(i,e,b*a*.7,.002,C),A.connect(i),i.connect(d),go(o,A,e,e+C+.06)}}let c=No(o,150*n);c.frequency.setValueAtTime(150*n,e),c.frequency.exponentialRampToValueAtTime(44,e+.3);let u=t.createGain();so(u,e,.75*a,.003,.4),c.connect(u),u.connect(o.r.seco),go(o,c,e,e+.46);let m=t.createGain();so(m,e,.5*a,.002,.16),m.connect(o.r.seco),io(o,e,.22,[E(t,"lowpass",240)],m)}function aa(o,e,a,n,t){let{ctx:r}=o,c=r.createBufferSource();c.buffer=a;let u=r.createGain();u.gain.value=n,c.connect(u),u.connect($a(o,t)),go(o,c,e,e+a.duration+.01)}function bt(o,e,a){let{ctx:n}=o,t=n.createGain();so(t,e,1*a,.002,.12),t.connect(o.r.seco),t.connect(o.r.sala),io(o,e,.16,[E(n,"highpass",900)],t);let r=E(n,"bandpass",3200,.9);r.frequency.setValueAtTime(3200,e),r.frequency.exponentialRampToValueAtTime(380,e+.7);let c=n.createGain();so(c,e,.8*a,.01,.9),c.connect(o.r.seco),c.connect(o.r.sala),io(o,e,.95,[r],c);let u=No(o,72);u.frequency.setValueAtTime(72,e),u.frequency.exponentialRampToValueAtTime(26,e+.9);let m=n.createGain();so(m,e,1*a,.006,1.1),u.connect(m),m.connect(o.r.seco),go(o,u,e,e+1.15);let s=n.createGain();so(s,e+.03,.22*a,.02,.8),s.connect($a(o,0)),io(o,e+.03,.88,[E(n,"bandpass",5400,1.4)],s)}function ht(o,e,a){let{ctx:n}=o,t=E(n,"bandpass",500,.9);t.frequency.setValueAtTime(500,e),t.frequency.exponentialRampToValueAtTime(2200,e+.45);let r=n.createGain();r.gain.setValueAtTime(1e-4,e),r.gain.exponentialRampToValueAtTime(.14*a,e+.42),r.gain.exponentialRampToValueAtTime(1e-4,e+.56),r.connect(o.r.seco),r.connect(o.r.sala),io(o,e,.6,[t],r)}function gt(o,e,a){let{ctx:n}=o,t=E(n,"lowpass",180,.9);t.frequency.setValueAtTime(180,e),t.frequency.exponentialRampToValueAtTime(2800,e+.1),t.frequency.exponentialRampToValueAtTime(500,e+1);let r=n.createGain();so(r,e,1*a,.04,1),r.connect(o.r.seco),r.connect(o.r.sala),io(o,e,1.1,[t],r);let c=No(o,100);c.frequency.setValueAtTime(100,e),c.frequency.exponentialRampToValueAtTime(32,e+.55);let u=n.createGain();so(u,e,.85*a,.008,.85),c.connect(u),u.connect(o.r.seco),go(o,c,e,e+.9)}function At(o,e,a,n,t){let{ctx:r}=o,c=ao,u=v=>e+Math.max(.02,v-a),m=Math.min(u(c.coberturaFim-.3),n-.2),s=E(r,"lowpass",600,.7);s.frequency.setValueAtTime(600,e),s.frequency.exponentialRampToValueAtTime(2400,m),s.frequency.exponentialRampToValueAtTime(800,n);let f=r.createGain();f.gain.setValueAtTime(1e-4,e),f.gain.exponentialRampToValueAtTime(.4*t,Math.min(m-.05,e+.12)),f.gain.exponentialRampToValueAtTime(.26*t,Math.min(m-.02,u(c.ignicaoFim))),f.gain.exponentialRampToValueAtTime(.55*t,m),f.gain.exponentialRampToValueAtTime(8e-4,n),f.connect(o.r.seco),f.connect(o.r.sala),io(o,e,n-e+.05,[s],f,!0);let d=r.createGain();d.gain.value=.12,d.connect(f),io(o,e,n-e+.05,[E(r,"bandpass",2600,.9)],d,!0)}var Po=.25,xt=.32,Mt=.05;function yt(o,e){let{ctx:a}=o,n=ao,t=Ro,r=a.createDynamicsCompressor();r.threshold.value=-9,r.knee.value=4,r.ratio.value=12,r.attack.value=.002,r.release.value=.2,r.connect(o.destino);let c=a.createGain();c.gain.value=xt,c.connect(r);let u=mt(a,1);function m(){let l=a.createGain();l.connect(c);let h=a.createGain();h.connect(l);let F=a.createConvolver();F.buffer=u;let I=a.createGain();return I.gain.value=.24,F.connect(I),I.connect(l),{saida:l,seco:h,sala:F,fontes:[]}}let s={ctx:a,r:m(),ruido:o.ruido},f=l=>Math.max(.05,n.fim-Mt-l),d=Mo(719),v=ge(a,Mo(733),[[.09,1400,420,3],[.13,1100,300,4],[.18,900,220,6]]),b=ge(a,Mo(739),[[.42,700,110,12]])[0],C=ft(a,Mo(743),[.2,.45,.7]),A=e?.5:1,i=[{nome:"ambiente",quando:0,ate:n.ignicao,tocar:(l,h)=>dt(s,l,f(h)+.1,1)},{nome:"zumbido",quando:n.arcosInicio,ate:t[2],tocar:(l,h)=>pt(s,l,h,e?.5:1)},...t.slice(0,3).map((l,h)=>({nome:`golpe-${h}`,quando:l,ate:l+Po,tocar:F=>{Ae(s,F,(.75+.12*h)*A,1-.03*h),aa(s,F+.004,v[h],(.3+.12*h)*A,(h-1)*.3)}})),{nome:"estouro",quando:n.estouro,ate:n.estouro+Po,tocar:l=>{Ae(s,l,1*A,.92),aa(s,l+.003,b,.75*A,0),bt(s,l,A)}},{nome:"bandana",quando:n.bandanaInicio,ate:n.bandanaInicio+Po,tocar:l=>ht(s,l,A)},{nome:"ignicao",quando:n.ignicao,ate:n.ignicao+Po,tocar:l=>gt(s,l,A)},{nome:"fogo",quando:n.ignicao,ate:n.coberturaFim,tocar:(l,h)=>At(s,l,h,l+f(h),e?.6:1)},{nome:"apaga",quando:n.coberturaFim,ate:Number.POSITIVE_INFINITY,tocar:(l,h)=>{let F=s.r.saida.gain;he(F,l),F.setValueAtTime(F.value,l),F.linearRampToValueAtTime(1e-4,l+f(h))}}];Ve.filter(l=>l.inicio<n.ignicao+.1&&l.comprimento<1.2&&l.x!==co.golpe[0]).forEach((l,h)=>{let F=v[h%2];i.push({nome:`arco-${h}`,quando:l.inicio,ate:l.inicio+Po,tocar:I=>aa(s,I,F,.12*l.forca*A,Math.max(-.8,Math.min(.8,l.x/3)))})});for(let l=0;l<8;l++){let h=n.ignicao+.02+Ma((l+d())/8)*.3;i.push({nome:`ignicao-arco-${l}`,quando:h,ate:h+Po,tocar:F=>aa(s,F,v[l%3],(.22+.1*d())*A,(d()*2-1)*.6)})}for(let l=0;l<22;l++){let h=n.ignicao+.3+l/22*(n.coberturaFim-n.ignicao-.35)+d()*.04,F=l%3===1,I=F?v[l%2]:C[Math.floor(d()*C.length)%C.length],L=(F?.1:.12+.12*d())*A,$=(d()*2-1)*.7;i.push({nome:`crepita-${l}`,quando:h,ate:h+Po,tocar:B=>aa(s,B,I,L,$)})}let x=new Set;return{atualizar(l){let h=a.currentTime;for(let F of i)F.quando>l||x.has(F.nome)||(x.add(F.nome),l<=F.ate&&F.tocar(h,l))},reiniciar(){let l=a.currentTime,h=s.r.saida.gain;he(h,l),h.setValueAtTime(h.value,l),h.linearRampToValueAtTime(1e-4,l+.12);for(let F of s.r.fontes)try{F.stop(l+.15)}catch{}s.r=m(),x.clear()}}}var Ct=lt,ze=Ct;var ke={nome:"Forja e bandana em chamas",duracaoNaturalS:4.5,quadroDaMiniaturaS:2.75};return He(Ft);})();
+</script>
+</head>
+<body>
+<main>
+  <h1>Forja e bandana</h1>
+  <p class="sub">Martelo e bigorna pretos surgem do escuro e o martelo bate três vezes, cada vez mais rápido, soltando faíscas, anéis de eletromagnetismo e raios roxos que crescem a cada golpe. O golpe final estoura um raio roxo gigante e a forja some; uma bandana preta surge no meio dos raios, pega fogo de uma vez, com raios roxos estalando dentro, e o fogo toma a tela inteira. 4,5 s, sem loop. Para tocar no Labirinto e para gravar o trailer.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: martelo e bigorna pretos num fundo escuro; o martelo bate três vezes soltando faíscas laranja, anéis e raios roxos cada vez maiores, e cada golpe pisca em quadros de impacto em preto e branco; o último golpe estoura um raio roxo que apaga a forja; surge uma bandana preta com uma cruz e pontas longas balançando, que pega fogo laranja com raios roxos dentro, e o fogo sobe até cobrir a tela inteira"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" id="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-fim">A animação toca uma vez e para no fogo; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDaForja
+const META = B.metaForjaBandana
+const R = B.ROTEIRO_DA_FORJA
+const FIM = META.duracaoNaturalS
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const vinheta = document.getElementById('vinheta')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A animação dura ${virgula(FIM)} s, toca uma vez e para no fogo; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.forjaBandana(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < R.surgeFim) return 'martelo e bigorna surgem do escuro'
+  if (t < R.golpes[0]) return 'o eletromagnetismo arma'
+  if (t < R.golpes[1]) return '1º golpe'
+  if (t < R.golpes[2]) return '2º golpe'
+  if (t < R.estouro) return '3º golpe'
+  if (t < R.bandanaInicio) return 'o estouro do raio roxo'
+  if (t < R.ignicao) return 'a bandana surge'
+  if (t < R.ignicaoFim) return 'ignição'
+  if (t < R.coberturaFim) return 'o fogo toma a tela'
+  if (t < FIM) return 'tela em fogo'
+  return 'fim'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  cortina.style.opacity = String(fade)
+  // O fogo cobre a tela inteira: a vinheta some junto, para o fogo chegar aos cantos.
+  const luz = Math.min(1, Math.max(0, (t - R.coberturaInicio) / (R.coberturaFim - R.coberturaInicio)))
+  // No impact frame (branco ou negativo) a vinheta sai: o quadro é a tela inteira chapada.
+  vinheta.style.opacity = String(B.estadoDaForja(t, reduzir).impacto > 0 ? 0 : 1 - luz)
+  renderer.render(cena.scene, cena.camera)
+  tempo.textContent = `${virgula(t)} s · ${nomeDoMomento(t)}`
+}
+
+// Toca uma vez: no fim, desenha o último quadro (a tela laranja) e para o relógio.
+function tick(agora) {
+  const t = Math.min(FIM, ((agora - inicio) / 1000) * velocidade)
+  tAtual = t
+  desenhar(t)
+  if (somLigado) pistas?.atualizar(t)
+  raf = t < FIM ? requestAnimationFrame(tick) : 0
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders e sobe as texturas ANTES de ligar o relógio (lição da
+ * auditoria do dragão, 04/11/2026: sem isso o 1º quadro travava ~350 ms com o
+ * tempo correndo e a animação pulava o começo). O three só compila o que está
+ * visível, então passa pelos instantes em que cada coisa aparece: o 1º golpe
+ * (raios, anéis, brilho, faíscas), o estouro (descarga, onda, a forja se
+ * desfazendo), a ignição (bandana, fogo, onda) e o fogo tomando a tela.
+ * `atualizar` não guarda estado: voltar ao 0 depois é seguro.
+ */
+function compilarETocar() {
+  const instantes = [R.golpes[0] + 0.02, R.estouro + 0.04, R.ignicao + 0.05, R.coberturaInicio + 0.8]
+  let corrente = Promise.resolve()
+  for (const t of instantes) {
+    corrente = corrente.then(() => {
+      cena.atualizar(t)
+      return renderer.compileAsync(cena.scene, cena.camera).catch(() => undefined)
+    })
+  }
+  return corrente
+    .then(() => {
+      // O compile não sobe as texturas para a GPU; o 1º render sobe. Faz esse
+      // render aqui, ainda fora do relógio, e só liga o relógio no quadro seguinte.
+      for (const t of instantes) desenhar(t)
+      desenhar(0)
+      return new Promise((pronto) => requestAnimationFrame(() => pronto()))
+    })
+    .then(tocar)
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual da animação ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.forjaPronta = true
+})
+</script>
+</body>
+</html>

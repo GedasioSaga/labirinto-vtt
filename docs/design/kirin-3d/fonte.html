@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirin 3D: teste do corpo</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #14638f;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #7fdcf5;
+    --acento-tinta: #06222e;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #7fdcf5;
+  --acento-tinta: #06222e;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.erro { position: absolute; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; color: #f1ebe5; background: #13100e; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+.linha-do-tempo { display: flex; align-items: center; gap: 12px; flex: 1 0 100%; min-height: 44px; }
+.linha-do-tempo label { font-weight: 600; }
+.linha-do-tempo input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--acento); cursor: pointer; touch-action: pan-y; }
+.tempo { min-width: 23ch; color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); }
+.nota { margin: 12px 0 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kirin 3D: teste do corpo</h1>
+  <p class="sub">O Kirin em 3D sozinho num fundo escuro, com o traço de raio da versão 2D. A sequência é de teste: ele se desenha, gira, vem para a câmera e ruge. O que olhar: se é o mesmo Kirin do desenho e se, girando, ele tem volume.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="O Kirin, fera feita de raio azul, em três dimensões: galhada em riscos no alto, focinho com presas, bigodes e patas com garra, sobre um fundo noturno liso. O contorno treme como eletricidade, o olho é vermelho, e ele gira, vem para a câmera e abre a boca num rugido"></canvas>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <div class="linha-do-tempo">
+      <label for="linha">Tempo</label>
+      <input type="range" id="linha" min="0" max="10" step="0.05" value="0" aria-describedby="nota-linha">
+      <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+    </div>
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="pausa" aria-pressed="false">Pausar</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-linha">Arraste o tempo (ou use as setas com ele em foco) para parar num instante e conferir o volume: 1,9 s e 2,8 s são os giros de 40°, 3,3 s é a inclinação, 7,4 s é a boca aberta. Continuar retoma dali.</p>
+  <p class="nota" id="nota-fim">A cena dura 10 s, some em preto e recomeça sozinha. Câmera lenta toca a 1/4 da velocidade. Trocar o movimento reduzido recomeça do início. Esta etapa não tem som nem céu: os dois entram quando o corpo for encaixado na cena de tempestade.</p>
+</main>
+<script>
+/*__CENAS__*/
+</script>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.CenaDoKirin3d
+const L = B.ROTEIRO_DE_TESTE_DO_KIRIN_3D
+const FIM = B.metaKirin3d.duracaoNaturalS
+/** Depois do preto do fim, a cena espera isto e recomeça (para conferir sem clicar). */
+const PAUSA_NO_FIM_S = 0.6
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const tempo = document.getElementById('tempo')
+const linha = document.getElementById('linha')
+const botaoPausa = document.getElementById('pausa')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+linha.max = String(FIM)
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  cena?.descartar()
+  cena = B.kirin3d(THREE, { reduzirMovimento: reduzir })
+  ajustar()
+}
+
+/** O nome da batida da sequência em `t`, para quem assiste saber o que está sendo mostrado. */
+function nomeDoMomento(t) {
+  if (t < L.desenhoFim) return '1: o traço se desenha'
+  if (t < L.vemInicio) return '2: giro e inclinação'
+  if (t < L.rugidoInicio) return '3: vem para a câmera'
+  if (t < L.rugidoFim) return '4: rugido'
+  return '5: volta e some'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  const opacidade = String(fade)
+  if (cortina.style.opacity !== opacidade) cortina.style.opacity = opacidade
+  renderer.render(cena.scene, cena.camera)
+  // O texto muda 10 vezes por segundo; escrever o mesmo texto a cada quadro só gera trabalho de layout.
+  const texto = `${virgula(t)} s · ${nomeDoMomento(t)}`
+  if (tempo.textContent !== texto) {
+    tempo.textContent = texto
+    linha.setAttribute('aria-valuetext', texto)
+  }
+  // Tocando, a linha do tempo acompanha; arrastada, é ela que manda (e não é reescrita debaixo do dedo).
+  if (raf) linha.value = String(t)
+}
+
+/** O relógio da cena: de 0 a FIM, segura o preto um instante e recomeça. */
+function tempoDaCena(decorrido) {
+  return Math.min(FIM, decorrido % (FIM + PAUSA_NO_FIM_S))
+}
+
+function tick(agora) {
+  tAtual = tempoDaCena(((agora - inicio) / 1000) * velocidade)
+  desenhar(tAtual)
+  raf = requestAnimationFrame(tick)
+}
+
+function marcarPausa(parado) {
+  botaoPausa.setAttribute('aria-pressed', String(parado))
+  botaoPausa.textContent = parado ? 'Continuar' : 'Pausar'
+}
+
+/** Toca a partir de `de` segundos da cena. */
+function tocar(de = 0) {
+  cancelAnimationFrame(raf)
+  marcarPausa(false)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora - (de * 1000) / velocidade
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders ANTES de ligar o relógio (sem isso o 1º quadro travava com o tempo correndo e a animação
+ * pulava o começo). A cena não carrega nada de fora: o modelo vem dentro do pacote. `atualizar` não guarda estado:
+ * voltar ao 0 é seguro.
+ */
+function compilarETocar() {
+  cena.atualizar(5)
+  return renderer
+    .compileAsync(cena.scene, cena.camera)
+    .catch(() => undefined)
+    .then(() => {
+      desenhar(5)
+      desenhar(0)
+      tocar()
+    })
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  tAtual = Math.min(FIM, Math.max(0, t))
+  marcarPausa(true)
+  desenhar(tAtual)
+  linha.value = String(tAtual)
+}
+window.irPara = irPara
+/** O tempo da cena no último quadro desenhado (para a medida de travada e do relógio). */
+window.tempoAtual = () => tAtual
+
+document.getElementById('repetir').addEventListener('click', () => tocar())
+botaoPausa.addEventListener('click', () => {
+  if (raf) irPara(tAtual)
+  else tocar(tAtual >= FIM ? 0 : tAtual)
+})
+linha.addEventListener('input', () => irPara(Number(linha.value)))
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.kirin3dPronto = true
+})
+</script>
+</body>
+</html>

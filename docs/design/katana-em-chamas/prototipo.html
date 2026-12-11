@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katana em chamas</title>
+<style>
+:root {
+  --fundo: #f4f1ed;
+  --superficie: #ffffff;
+  --tinta: #1f1a17;
+  --tinta-2: #5e544c;
+  --borda: #e0d7cf;
+  --acento: #b4470e;
+  --acento-tinta: #ffffff;
+  --foco: #2a6fdb;
+  --raio: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #13100e;
+    --superficie: #1d1815;
+    --tinta: #f1ebe5;
+    --tinta-2: #b3a89e;
+    --borda: #3a312b;
+    --acento: #ff9a4d;
+    --acento-tinta: #1e0f05;
+    --foco: #8db7ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #13100e;
+  --superficie: #1d1815;
+  --tinta: #f1ebe5;
+  --tinta-2: #b3a89e;
+  --borda: #3a312b;
+  --acento: #ff9a4d;
+  --acento-tinta: #1e0f05;
+  --foco: #8db7ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 992px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 16px; color: var(--tinta-2); font-size: 0.9375rem; max-width: 65ch; }
+/* Mesmas camadas da tela de transição do app (TransicaoTela + transicoes.css). */
+.palco { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--raio); }
+.palco:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.granulado { opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+.vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 42%, rgba(0, 0, 0, 0.88) 100%); pointer-events: none; }
+.cortina { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+button:disabled:active { transform: none; }
+button.primario { background: var(--acento); color: var(--acento-tinta); border-color: transparent; }
+.barra button[aria-pressed="true"] { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; cursor: pointer; color: var(--tinta); }
+label.opcao input { width: 20px; height: 20px; accent-color: var(--acento); margin: 0; }
+.tempo { margin-left: auto; color: var(--tinta-2); font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.nota { margin: 10px 2px 0; color: var(--tinta-2); font-size: 0.875rem; max-width: 75ch; }
+.erro { display: none; position: absolute; inset: 0; place-items: center; padding: 16px; text-align: center; color: #f3eee4; background: #000; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: background-color 160ms ease, color 160ms ease; }
+  button:active { transform: none; }
+}
+@media (max-width: 520px) {
+  .tempo { margin-left: 0; width: 100%; }
+}
+</style>
+<script>// Gerado por montar.cjs (esbuild 0.28.2) a partir de client/src. Não edite aqui.
+var LogoDaKatana=(()=>{var oa=Object.defineProperty;var Ao=Object.getOwnPropertyDescriptor;var xo=Object.getOwnPropertyNames;var Fo=Object.prototype.hasOwnProperty;var Co=(e,a)=>{for(var o in a)oa(e,o,{get:a[o],enumerable:!0})},Mo=(e,a,o,n)=>{if(a&&typeof a=="object"||typeof a=="function")for(let t of xo(a))!Fo.call(e,t)&&t!==o&&oa(e,t,{get:()=>a[t],enumerable:!(n=Ao(a,t))||n.enumerable});return e};var yo=e=>Mo(oa({},"__esModule",{value:!0}),e);var Ln={};Co(Ln,{ROTEIRO_DA_KATANA:()=>ve,katanaEmChamas:()=>so,metaKatanaEmChamas:()=>lo});function oe(e){let a=e;return()=>(a=a*16807%2147483647)/2147483647}var To=e=>Math.min(1,Math.max(0,e)),M=(e,a,o)=>To((e-a)/(o-a)),ne=e=>-(Math.cos(Math.PI*e)-1)/2,P=e=>1-Math.pow(1-e,3),je=e=>e*e;var na={cortinaFim:.25,surgeFim:.4,fioInicio:.06,fioFim:.42,vibraInicio:.4,vibraFim:1,ignicao:1,ignicaoFim:1.3,corte1:1.5,corte2:1.8,rasgoFinal:3.5,coberturaFim:4.05,fim:4.3},Fe=30,ya=.1,Do=.02,Ta=.03,Wa=e=>ya*Math.pow(Do/ya,e/(Fe-2)),So=Array.from({length:Fe-1},(e,a)=>Wa(a)).reduce((e,a)=>e+a,0),ve={...na,rajadaInicio:na.rasgoFinal-Ta-So,rajadaFim:na.rasgoFinal-Ta},ta=.055,_o=.45,Po=.34,$e=.09,Oo=.028,Vo=.05,Ro=.066,Io=.25,Re=Math.PI/180;function qo(){let e=ve,a=oe(2311),o=[{inicio:e.corte1,x:.06,y:.12,angulo:28*Re,sentido:1,risco:.07,grossura:1.5,semente:3.1},{inicio:e.corte2,x:-.08,y:-.1,angulo:-34*Re,sentido:-1,risco:.07,grossura:1.5,semente:7.7}],n=e.rajadaInicio;for(let t=0;t<Fe;t++){t>0&&(n+=Wa(t-1));let r=t/(Fe-1),u=((t%2===0?1:-1)*(10+a()*70)+(a()<.2?90:0))*Re;o.push({inicio:t===Fe-1?e.rajadaFim:n,x:(a()*2-1)*.7,y:(a()*2-1)*.72,angulo:u,sentido:a()<.5?1:-1,risco:.05-.02*r,grossura:.62+a()*.3,semente:11+t*5.3})}return o}var la=qo(),ma=e=>e?la.slice(0,2):la;function wo(e,a){let o=0;for(let n of e)n.inicio<=a&&o++;return o}function te(e,a,o){return e<0?0:e<a?e/a:Math.exp(-(e-a)*4/o)}function No(e,a){let o=ve,n=Math.max(0,e),t=n-o.ignicao,r=n-o.rasgoFinal,u=ma(a),i=a?0:n<=o.vibraFim?ta*je(M(n,o.vibraInicio,o.vibraFim)):ta*Math.exp(-t/.08),c=Math.max(0,ne(M(n,o.ignicao,o.ignicao+.6))),s=a?.75*c:t<0?0:1.3*P(M(n,o.ignicao,o.ignicao+.1))-.3*ne(M(n,o.ignicao+.1,o.ignicaoFim+.05)),l=a?.8*c:t<0?0:1.75*P(M(n,o.ignicao,o.ignicao+.07))-.55*ne(M(n,o.ignicao+.07,o.ignicaoFim+.05)),p=0,f=0;if(!a){p=.85*te(t,.015,.4)+.6*te(r,.02,.4),f=_o*i+.065*te(t,.004,.34)+.085*te(r,.004,.5);for(let T of u){let m=T.grossura>=1;p+=(m?.2:.06)*te(n-T.inicio,.012,.16),f+=(m?.05:.02)*te(n-T.inicio,.004,.18)}}let d=o.rasgoFinal+$e,A=n<=d?0:Math.min(1,.05*P(M(n,d,d+.12))+.95*ne(M(n,d+.06,o.coberturaFim))),C=P(M(n,.02,o.surgeFim));return{fade:1-P(M(n,0,o.cortinaFim)),aceso:C,acesoDaFlecha:C,fio:M(n,o.fioInicio,o.fioFim),fioForca:a?0:Math.sin(Math.PI*M(n,o.fioInicio,o.fioFim)),vibracao:i,cintila:i/ta,quente:a?ne(M(n,o.ignicao,o.ignicao+.6)):Math.max(.6*je(M(n,o.vibraInicio+.3,o.vibraFim)),M(n,o.ignicao,o.ignicao+.05)),fogo:s,calor:Math.min(1,s),onda:a||t<0||t>.55?0:t/.55,flecha:l,brilhoDaFlecha:a?0:.9*te(t,.015,.5)+.32*P(M(n,o.ignicao,o.ignicao+.3)),estouroDaFlecha:a?0:te(t,.012,.3),ondaDaFlecha:a||t<0||t>.42?0:t/.42,rastro:a?c:P(M(n,o.ignicao,o.ignicao+.2)),clarao:Math.min(1,p),tremor:f,cortes:wo(u,n),cobertura:A,fundo:.12*P(M(n,.02,o.surgeFim))+.88*Math.min(1,s)}}var w=512;var Lo=45,Go=135,Uo=9,R=24,L=1002,fe=646,Ce=(R+fe)/2,Bo=26,me={y:716,rx:76,ry:27},Da=8.5;function J(e){let a=(L-e)/(L-R);return w+Bo*((2*a-1)*(2*a-1)-1/3)}var Xa=e=>e.map(([a,o,n])=>n?[-a,o,1]:[-a,o]),Ya=e=>e.map(([a,o,n])=>n?[J(o)+a,o,1]:[J(o)+a,o]),jo=e=>e.map(([a,o,n])=>n?[w+a,o,1]:[w+a,o]);function zo(e,a){let o=Math.asin(e/me.rx),n=Math.PI-Math.asin(a/me.rx),t=8;return Array.from({length:t+1},(r,u)=>{let i=o+(n-o)*u/t,c=me.rx*Math.sin(i),s=me.y-me.ry*Math.cos(i);return u===0||u===t?[c,s,1]:[c,s]})}function Sa(e,a,o){return Array.from({length:20},(t,r)=>{let u=(o?r:-r)/20*2*Math.PI;return[e*Math.sin(u),me.y-a*Math.cos(u)]})}var _a=[[31,652,1],...zo(32,31),[31,760,1],[28,764,1],[26.5,820],[26,870],[27,920],[28.5,952,1],[32,956,1],[32,977],[26,994],[12,1001]];function Xe(){let e=[[8,R,1],[13,50],[17,86],[19,140],[21,300],[23,450],[24.5,600],[25,fe,1]],a=[[-25,fe,1],[-24.5,600],[-23,450],[-21,300],[-19.5,160],[-18,110],[-15,78],[-10,54],[-3,35]];return Ya([...e,..._a,[0,L],...Xa(_a).reverse(),...a])}var ko=[[9,176,1],[11.5,250],[12.5,420],[13,590],[9.5,616],[6,590],[6.5,420],[7.5,250]],Ko=Array.from({length:6},(e,a)=>{let o=785+a*30.5;return[[0,o-10.5,1],[16,o,1],[0,o+10.5,1],[-16,o,1]]}),Pa=[[33,134,1],[14,128,1],[Da,148,1],[Da,748,1],[17,772],[28,794],[37,818],[38,852,1],[29,834],[21,832],[28,852],[40,874],[49,898],[48,936,1],[37,914],[27,912],[35,932],[48,952],[57,976],[52,1e3,1],[41,982],[27,970],[13,962,1],[15,976],[11,990]];function Ye(){return jo([[0,R,1],...Pa,[0,L,1],...Xa(Pa).reverse()])}function Qe(e,a,o,n){let t=Math.cos(o*Re),r=Math.sin(o*Re),u=e[0]-a[0],i=e[1]-a[1],c=n[0]+u*t-i*r,s=n[1]+u*r+i*t;return e[2]===1?[c,s,1]:[c,s]}var Za=90-Lo,Ja=90-Go,Ea=[J(Ce),Ce],Ha=[w,Ce];function eo(e){let a=e.map(n=>n[0]),o=e.map(n=>n[1]);return{x0:Math.min(...a),x1:Math.max(...a),y0:Math.min(...o),y1:Math.max(...o)}}var ao=(()=>{let e=[0,0],a=eo([...Xe().map(o=>Qe(o,Ea,Za,e)),...Ye().map(o=>Qe(o,Ha,Ja,e))]);return[w-(a.x0+a.x1)/2,w-(a.y0+a.y1)/2]})(),W=e=>Qe(e,Ea,Za,ao),de=e=>Qe(e,Ha,Ja,ao),K=e=>[e[0],e[1]],Ve=eo([...Xe().map(W),...Ye().map(de)]),$o=44,kn=(()=>{let e=Math.ceil(Math.max(Ve.x1-Ve.x0,Ve.y1-Ve.y0)+2*$o),a=Math.round(w-e/2);return`${a} ${a} ${e} ${e}`})(),Ze={katana:{pe:K(W([J(L),L])),ponta:K(W([J(R),R]))},flecha:{cauda:K(de([w,L])),ponta:K(de([w,R]))},meioDaLamina:K(W([J(Ce),Ce]))},Q=e=>String(Math.round(e*10)/10);function We(e){let a=e.length,o=Math.max(0,e.findIndex(i=>i[2]===1)),n=Array.from({length:a},(i,c)=>e[(o+c)%a]),t=n.some(i=>i[2]===1),r=i=>n[(i%a+a)%a],u=`M${Q(n[0][0])} ${Q(n[0][1])}`;for(let i=0;i<a;i++){let c=r(i),s=r(i+1);if(c[2]===1&&s[2]===1){u+=`L${Q(s[0])} ${Q(s[1])}`;continue}let l=c[2]===1&&t?[2*c[0]-s[0],2*c[1]-s[1]]:r(i-1),p=s[2]===1&&t?[2*s[0]-c[0],2*s[1]-c[1]]:r(i+2),f=[c[0]+(s[0]-l[0])/6,c[1]+(s[1]-l[1])/6],d=[s[0]-(p[0]-c[0])/6,s[1]-(p[1]-c[1])/6];u+=`C${Q(f[0])} ${Q(f[1])} ${Q(d[0])} ${Q(d[1])} ${Q(s[0])} ${Q(s[1])}`}return u+"Z"}function Qo(){let e=[Sa(64,20,!0),Sa(58,15,!1)],a=[ko,...e,...Ko];return We(Xe().map(W))+a.map(o=>We(Ya(o).map(W))).join("")}function Wo(){return We(Ye().map(de))}function Xo(){return We(Xe().filter(e=>e[1]<=fe+.5).map(W))}function Yo(e,a,o){let n=!1;for(let t=0,r=o.length-1;t<o.length;r=t++){let[u,i]=o[t],[c,s]=o[r];i>a!=s>a&&e<(c-u)*(a-i)/(s-i)+u&&(n=!n)}return n}var oo=34,k=Math.tan(oo*Math.PI/360),Ie=4.4,ra=4.2,Zo=3.8,Oa=.05,qe=1024,Jo=256,Me=.79,no=w-w*Me,to=330-Me*Ve.y0,Ne=(e,a)=>[(no+Me*e)/qe,1-(to+Me*a)/qe],Va=Ne(...K(W([J(fe),fe]))),Ra=Ne(...Ze.katana.ponta);function ye(e,a){let[o,n]=Ne(e,a);return[(o-.5)*Ie,(n-.5)*Ie]}var Ia=Ne(...Ze.flecha.cauda),qa=Ne(...Ze.flecha.ponta),ze=e=>ye(...K(W([J(e),e]))),we=e=>ye(...K(de([w,e]))),Kn={pontaDaLamina:ze(R+12),meioDaLamina:ze(Ce),tsuba:ze(me.y),cabo:ze(L-30),pontaDaFlecha:we(R+12),penas:we(900)},re=(()=>{let e=we(L),a=we(R),o=a[0]-e[0],n=a[1]-e[1];return{meio:[(e[0]+a[0])/2,(e[1]+a[1])/2],angulo:Math.atan2(n,o),comprimento:Math.hypot(o,n)}})(),wa=we(955),V={alcance:1.6,curva:.75,largura:.24,x0:-.14,x1:1.75,y0:-.66,y1:1.05},Eo=.24,Ho=.21,Na=[1,.9,.55],La=[1,.44,.06],Ga=[.55,.08,.02],Ua=[1,.97,.86],en=[.72,.86,1];function Oe(e){let a=Math.floor(e),o=e-a,n=o*o*(3-2*o),t=r=>{let u=Math.sin(r*127.1+311.7)*43758.5453;return u-Math.floor(u)};return(t(a)*(1-n)+t(a+1)*n)*2-1}function an(e,a,o,n){let t=[Math.cos(o),Math.sin(o)],r=[e,a],u=[n,1],i=Number.NEGATIVE_INFINITY,c=Number.POSITIVE_INFINITY;for(let s=0;s<2;s++){if(Math.abs(t[s])<1e-9)continue;let l=(-u[s]-r[s])/t[s],p=(u[s]-r[s])/t[s];i=Math.max(i,Math.min(l,p)),c=Math.min(c,Math.max(l,p))}return[i,c]}var ke=`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,on=`
+varying vec2 vUv;
+varying vec4 vClip;
+void main() {
+  vUv = uv;
+  vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vClip;
+}`,nn=`
+varying vec2 vPos;
+void main() {
+  vPos = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,tn=`
+attribute vec3 cor;
+varying vec2 vUv;
+varying vec3 vCor;
+void main() {
+  vUv = uv;
+  vCor = cor;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,Le=`
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * ruido(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}`,rn=`
+uniform float uTempo;
+uniform float uAceso;
+uniform float uCalor;
+uniform vec3 uBorda;
+uniform vec3 uQuente;
+varying vec2 vPos;
+${Le}
+void main() {
+  vec2 p = vPos * vec2(0.45, 0.32) - vec2(0.0, uTempo * 0.14);
+  float n = fbm(p + 0.8 * vec2(fbm(p * 1.7), fbm(p * 1.7 + 4.1)));
+  float fumaca = smoothstep(0.3, 0.85, n);
+  float r = length((vPos - vec2(0.0, -0.1)) / vec2(3.0, 2.6));
+  float poco = exp(-r * r * 1.4);
+  vec3 cor = uBorda + uQuente * poco * uCalor * (0.65 + 0.6 * fumaca);
+  cor *= 0.3 + 0.7 * uAceso;
+  cor += (hash(floor(vPos * 90.0)) - 0.5) * 0.008;
+  gl_FragColor = vec4(cor, 1.0);
+}`,cn=`
+uniform sampler2D uMascara;
+uniform sampler2D uCampo;
+uniform sampler2D uFogoCampo;
+uniform float uTempo;
+uniform float uAceso;
+uniform float uAcesoFlecha;
+uniform float uFio;
+uniform float uFioForca;
+uniform float uCintila;
+uniform float uQuente;
+uniform float uFogo;
+uniform float uCalor;
+uniform float uFlecha;
+uniform vec2 uLaminaPe;
+uniform vec2 uLaminaPonta;
+uniform vec2 uFlechaCauda;
+uniform vec2 uFlechaPonta;
+uniform vec3 uPreto;
+uniform vec3 uAmarelo;
+uniform vec3 uLaranja;
+uniform vec3 uVermelho;
+uniform vec3 uBranco;
+uniform vec3 uFumaca;
+uniform vec3 uFrio;
+uniform vec4 uRasgos[4];
+uniform float uAspecto;
+uniform float uUvPorTela;
+varying vec2 vUv;
+varying vec4 vClip;
+${Le}
+float acesoDoFogo(float campo, float forca) {
+  // Até 1 o fogo sobe da peça; acima de 1 (estouro) só cresce onde já queima: onde o campo é 0, fica 0.
+  float f = max(forca, 0.0001);
+  float base = f < 1.0 ? 1.0 - (1.0 - campo) / f : campo;
+  return clamp(base * (1.0 + 0.7 * max(f - 1.0, 0.0)), 0.0, 1.0);
+}
+void main() {
+  // Rasgos: cada metade da imagem desliza para um lado da linha (e se afasta um pouco dela).
+  vec2 tela = vClip.xy / vClip.w * vec2(uAspecto, 1.0);
+  vec2 desloca = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 r = uRasgos[i];
+    float lado = sign(dot(tela, r.xy) - r.z);
+    desloca += lado * r.w * (vec2(-r.y, r.x) + 0.3 * r.xy);
+  }
+  vec2 uv = vUv - desloca * uUvPorTela;
+
+  float forcaMax = max(uFogo, uFlecha);
+  vec4 fc = texture2D(uFogoCampo, uv);
+  float fogoAqui = max(fc.r * step(0.001, uFogo), fc.g * step(0.001, uFlecha));
+  // Longe da espada e do fogo não há o que tremer nem queimar.
+  float vizinhanca = max(texture2D(uCampo, uv).g, max(max(fc.r, fc.g), max(texture2D(uFogoCampo, uv + vec2(0.035, 0.0)).r, texture2D(uFogoCampo, uv - vec2(0.035, 0.0)).r)));
+  vec2 tremor = vec2(0.0);
+  if (uCalor > 0.001 && vizinhanca > 0.001) {
+    float hx = fbm(vec2(uv.x * 18.0, uv.y * 12.0 - uTempo * 3.0)) - 0.5;
+    float hy = fbm(vec2(uv.x * 18.0 + 31.7, uv.y * 12.0 - uTempo * 3.0)) - 0.5;
+    tremor = vec2(hx, hy) * 0.006 * uCalor * smoothstep(0.0, 0.3, vizinhanca);
+  }
+  vec2 uvD = uv + tremor;
+  vec4 m = texture2D(uMascara, uvD);
+  // A flecha existe desde o começo: a folga do cruzamento recorta a katana o tempo todo.
+  float mk = m.r * (1.0 - m.b);
+  float ma = m.g;
+  vec4 campo = texture2D(uCampo, uvD);
+  float suave = campo.r;
+  float lamina = campo.b;
+  float flechaSuave = texture2D(uFogoCampo, uvD).b;
+  // 0 no pé da lâmina, 1 na ponta (a lâmina está inclinada: mede ao longo dela). O mesmo para a flecha.
+  vec2 eixo = uLaminaPonta - uLaminaPe;
+  float h = dot(uvD - uLaminaPe, eixo) / dot(eixo, eixo);
+  vec2 eixoF = uFlechaPonta - uFlechaCauda;
+  float hf = dot(uvD - uFlechaCauda, eixoF) / dot(eixoF, eixoF);
+
+  // Fogo (da lâmina e da flecha, no mesmo desenho).
+  float alfaFogo = 0.0;
+  vec3 corFogo = vec3(0.0);
+  float alfaFrente = 0.0;
+  vec3 corChama = vec3(0.0);
+  if (forcaMax > 0.001 && vizinhanca > 0.001) {
+    float forca = min(forcaMax, 1.0);
+    float alto = 1.0 - fogoAqui;
+    // A onda sobe pela chama (frequência alta na vertical): cada altura balança para um lado, mais no alto.
+    float balanco = fbm(vec2(uv.x * 3.0 + 11.0, uv.y * 13.0 - uTempo * 4.0)) - 0.47;
+    float treme = fbm(vec2(uv.x * 12.0 + 3.0, uv.y * 20.0 - uTempo * 6.0)) - 0.47;
+    vec2 uvC = uvD + vec2((balanco * (0.016 + 0.03 * alto) + treme * 0.01) * forca, 0.0);
+    vec4 fcC = texture2D(uFogoCampo, uvC);
+    float accK = uFogo > 0.001 ? acesoDoFogo(fcC.r, uFogo) : 0.0;
+    float accF = uFlecha > 0.001 ? acesoDoFogo(fcC.g, uFlecha) : 0.0;
+    float acc = max(accK, accF);
+    if (acc > 0.002) {
+      // O fogo da flecha queima mais quente que o da lâmina: o corpo e o miolo começam mais cedo e há um núcleo branco.
+      float daFlecha = smoothstep(-0.04, 0.04, accF - accK);
+      // Ruído fino na horizontal, esticado na vertical e subindo, com contraste: línguas, não bolhas.
+      float n = clamp((fbm(vec2(uvC.x * 30.0, uvC.y * 6.0 - uTempo * 4.5)) - 0.47) * 2.1 + 0.47, 0.0, 1.0);
+      float d = acc - (0.04 + 0.6 * n);
+      float lingua = smoothstep(0.0, 0.012, d);
+      float corpo = smoothstep(0.16 - 0.07 * daFlecha, 0.172 - 0.07 * daFlecha, d);
+      float miolo = smoothstep(0.42 - 0.17 * daFlecha, 0.432 - 0.17 * daFlecha, d);
+      float nucleo = smoothstep(0.46, 0.472, d) * daFlecha;
+      corChama = mix(mix(mix(uVermelho, uLaranja, corpo), uAmarelo, miolo), uBranco, nucleo);
+      float fumaca = smoothstep(-0.22, -0.02, d) * (1.0 - lingua) * smoothstep(0.3, 0.8, alto);
+      alfaFogo = lingua + fumaca * 0.55 * (1.0 - lingua);
+      corFogo = corChama * lingua + uFumaca * fumaca * 0.55 * (1.0 - lingua);
+      // Na frente da lâmina passam só algumas línguas, meio transparentes: a silhueta preta continua lendo.
+      float ralo = smoothstep(0.55, 0.62, fbm(vec2(uvC.x * 9.0 + 40.0, uvC.y * 3.5 - uTempo * 3.6)));
+      alfaFrente = corpo * ralo * 0.45 * smoothstep(0.25, 0.7, lamina);
+    }
+  }
+
+  // Corpo: preto. Quem desenha a espada é a luz em volta dela.
+  float queima = smoothstep(0.0, 1.0, min(uFogo, 1.0));
+  vec3 corpo = uPreto * (0.25 + 0.75 * uAceso);
+
+  // Contorno: fio de luz por dentro da silhueta e um brilho curto por fora; frio antes do fogo, laranja depois.
+  float borda = mk * (1.0 - smoothstep(0.45, 0.93, suave));
+  float bordaFora = (1.0 - mk) * (1.0 - ma) * smoothstep(0.06, 0.5, suave);
+  vec3 corBorda = mix(uFrio * 0.42, uLaranja * 0.8, queima);
+  vec3 luzBorda = corBorda * (borda * 0.9 + bordaFora * 0.45) * uAceso;
+
+  // Brilho frio que corre pelo fio, da habaki à ponta.
+  float faixa = exp(-((h - uFio) / 0.06) * ((h - uFio) / 0.06)) * lamina * mk;
+  vec3 luzFio = uFrio * faixa * uFioForca * 1.5;
+
+  // Vibrando: o contorno inteiro (lâmina, tsuba e cabo) cintila frio, cada vez mais.
+  float pisca = 0.55 + 0.45 * sin(uTempo * 95.0 + h * 60.0);
+  vec3 luzCintila = uFrio * (borda + bordaFora * 0.7) * uCintila * pisca * 1.3;
+
+  // Fio em brasa: a borda da lâmina acende laranja (antes do estouro já esquenta).
+  float vivo = borda * lamina > 0.001 ? 0.7 + 0.6 * fbm(vec2(uv.x * 30.0, uv.y * 14.0 - uTempo * 3.0)) : 0.0;
+  vec3 luzQuente = mix(uVermelho, uLaranja, 0.6) * (borda + bordaFora * 0.5) * lamina * uQuente * vivo * 0.9;
+
+  // Contraluz: fria (a espada borrada) antes do fogo; quente (o próprio campo do fogo) depois.
+  vec3 luzHalo = uFrio * 0.1 * campo.g * uAceso * (1.0 - queima) + uLaranja * 0.4 * fogoAqui * min(forcaMax, 1.3);
+
+  float alfaCorpo = mk * uAceso;
+  vec3 cor = corpo * alfaCorpo + corFogo * (1.0 - alfaCorpo);
+  float alfa = alfaCorpo + alfaFogo * (1.0 - alfaCorpo);
+  float frente = alfaFrente * mk;
+  cor = corChama * frente + cor * (1.0 - frente);
+  alfa = frente + alfa * (1.0 - frente);
+  cor += luzHalo * (1.0 - alfa);
+  cor += luzBorda + luzFio + luzCintila + luzQuente;
+
+  // A folga do cruzamento vira um contorno escuro em volta da flecha: ela recorta o fogo de trás e
+  // lê como flecha mesmo dentro da chama. Por fora da folga, um fio frio desenha a flecha no escuro.
+  float contorno = m.b * (1.0 - ma) * uAcesoFlecha * 0.9;
+  cor *= 1.0 - contorno;
+  alfa = contorno + alfa * (1.0 - contorno);
+  float bordaForaF = (1.0 - m.b) * (1.0 - mk) * smoothstep(0.03, 0.3, flechaSuave);
+  cor += corBorda * bordaForaF * 0.5 * uAcesoFlecha * (1.0 + 1.2 * uCintila * pisca) * (1.0 - alfa);
+
+  // A flecha, na frente de tudo. Apagada: preta, com o fio frio no contorno (como a katana), o brilho
+  // que corre por ela e a cintilação do tremor. Acesa: o interior CONTINUA PRETO (pedido do usuário em
+  // 04/11/2026: "o interior da flecha tem que ser preto, ele não pode ficar branca do nada"); o calor
+  // fica só na borda, laranja-amarela, e no fogo em volta dela.
+  if (ma > 0.001) {
+    // O corpo fica todo aceso já com fogo 0,7 (no reduzido o fogo dela para em 0,8: nada de flecha meio cinza).
+    float acende = smoothstep(0.0, 0.7, uFlecha);
+    float estouro = max(uFlecha - 1.0, 0.0);
+    float bordaF = 1.0 - smoothstep(0.3, 0.62, flechaSuave);
+    float faixaF = exp(-((hf - uFio) / 0.06) * ((hf - uFio) / 0.06));
+    float piscaF = 0.55 + 0.45 * sin(uTempo * 95.0 + hf * 60.0);
+    vec3 apagada = uPreto * (0.25 + 0.75 * uAcesoFlecha)
+      + uFrio * bordaF * (0.38 + 1.2 * uCintila * piscaF) * uAcesoFlecha
+      + uFrio * faixaF * uFioForca * 1.2
+      + mix(uVermelho, uLaranja, 0.6) * bordaF * uQuente * 0.9;
+    vec3 corCorpo = uPreto + mix(uLaranja, uAmarelo, 0.4) * bordaF * (1.1 + 0.6 * estouro);
+    float alfaFlecha = ma * max(uAcesoFlecha, acende);
+    vec3 corFlecha = mix(apagada, corCorpo, acende);
+    cor = corFlecha * alfaFlecha + cor * (1.0 - alfaFlecha);
+    alfa = alfaFlecha + alfa * (1.0 - alfaFlecha);
+  }
+  gl_FragColor = vec4(cor, alfa);
+}`,un=`
+uniform float uTempo;
+uniform float uForca;
+uniform float uAlcance;
+uniform float uCurva;
+uniform float uComprimento;
+uniform float uLargura;
+uniform vec4 uCaixa;
+uniform vec3 uVermelho;
+uniform vec3 uLaranja;
+uniform vec3 uAmarelo;
+uniform vec3 uBranco;
+uniform vec3 uFumaca;
+varying vec2 vUv;
+${Le}
+void main() {
+  vec2 p = mix(uCaixa.xy, uCaixa.zw, vUv);
+  float s = clamp(p.x / uComprimento, 0.0, 1.0);
+  // A chama balança de lado, mais longe da flecha (como as línguas da logo).
+  float balanco = (fbm(vec2(p.x * 0.7 + 11.0, p.y * 3.0 - uTempo * 4.0)) - 0.47) * (0.05 + 0.12 * s);
+  vec2 q = vec2(p.x + balanco, p.y);
+  float centro = -q.x + uCurva * q.x * q.x;
+  float inclinacao = -1.0 + 2.0 * uCurva * q.x;
+  float largura = uLargura * pow(1.0 - s, 0.7) + 0.02;
+  float acima = (q.y - centro) / sqrt(1.0 + inclinacao * inclinacao);
+  float dist = acima > 0.0 ? acima / (largura * 2.4) : -acima / largura;
+  // Só até onde o rastro já saiu; a ponta afina e some antes do fim.
+  float alcance = max(uAlcance, 0.0001);
+  float vivo = step(0.001, uForca) * (1.0 - smoothstep(0.65, 1.0, s / alcance)) * smoothstep(-0.12, 0.0, p.x);
+  float acc = clamp((1.0 - dist) * (0.85 + 0.25 * min(uForca, 1.5)), 0.0, 1.0) * vivo;
+  float n = clamp((fbm(vec2(q.x * 6.8 + 40.0, q.y * 1.4 - uTempo * 4.5)) - 0.47) * 2.1 + 0.47, 0.0, 1.0);
+  float d = acc - (0.04 + 0.6 * n);
+  float lingua = smoothstep(0.0, 0.012, d);
+  float corpo = smoothstep(0.09, 0.102, d);
+  float miolo = smoothstep(0.25, 0.262, d);
+  float nucleo = smoothstep(0.46, 0.472, d);
+  vec3 cor = mix(mix(mix(uVermelho, uLaranja, corpo), uAmarelo, miolo), uBranco, nucleo);
+  cor *= 1.0 + 0.4 * max(uForca - 1.0, 0.0);
+  float fumaca = smoothstep(-0.22, -0.02, d) * (1.0 - lingua) * step(0.0, acima) * smoothstep(0.0, 0.4, s) * 0.5 * vivo;
+  float alfa = lingua + fumaca * (1.0 - lingua);
+  gl_FragColor = vec4(cor * lingua + uFumaca * fumaca * (1.0 - lingua), alfa);
+}`,Ba=`
+uniform vec3 uCor;
+uniform float uForca;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r2 = dot(p, p);
+  float g = exp(-r2 * 3.2) * (1.0 - smoothstep(0.75, 1.0, sqrt(r2)));
+  gl_FragColor = vec4(uCor * g * uForca, 1.0);
+}`,sn=`
+varying vec2 vUv;
+varying vec3 vCor;
+void main() {
+  float a = (vUv.y - 0.5) / 0.25;
+  float atraves = exp(-a * a);
+  float aoLongo = smoothstep(0.0, 1.0, vUv.x) * (1.0 - smoothstep(0.85, 1.0, vUv.x) * 0.5);
+  gl_FragColor = vec4(vCor * atraves * aoLongo, 1.0);
+}`,ja=`
+uniform float uRaio;
+uniform float uForca;
+uniform vec3 uCor;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  float a = (r - uRaio) / (0.025 + 0.05 * uRaio);
+  gl_FragColor = vec4(uCor * exp(-a * a) * uForca, 1.0);
+}`,ln=`
+uniform vec3 uCor;
+uniform float uForca;
+void main() {
+  gl_FragColor = vec4(uCor * uForca, 1.0);
+}`,mn=`
+uniform float uForca;
+uniform float uMarca;
+uniform float uDesenho;
+uniform float uSentido;
+uniform float uAbertura;
+uniform float uComprimento;
+uniform float uSemente;
+varying vec2 vUv;
+${Le}
+void main() {
+  float x = uSentido > 0.0 ? vUv.x : 1.0 - vUv.x;
+  float desenhado = step(x, uDesenho);
+  float s = vUv.x * uComprimento;
+  float lado = vUv.y > 0.5 ? 1.0 : 0.0;
+  float irregular = 0.55 + 0.6 * ruido(vec2(s * 6.0, uSemente + lado * 17.0)) + 0.5 * (ruido(vec2(s * 41.0, uSemente + 5.0 + lado * 11.0)) - 0.5);
+  float largura = max(irregular, 0.08) * (0.16 + 0.84 * uAbertura);
+  float a = abs(vUv.y - 0.5) * 2.0 / largura;
+  // Some antes da borda do quadro (nada de aresta reta no brilho largo).
+  float janela = 1.0 - smoothstep(0.55, 1.0, abs(vUv.y - 0.5) * 2.0);
+  float fenda = 1.0 - smoothstep(0.36, 0.42, a);
+  float labio = smoothstep(0.36, 0.42, a) * (1.0 - smoothstep(0.5, 0.78, a));
+  float veu = exp(-a * a * 0.9) * (1.0 - fenda);
+  float cabeca = exp(-((uDesenho - x) / 0.035) * ((uDesenho - x) / 0.035)) * (1.0 - step(0.999, uDesenho));
+  float fundo = clamp(a / 0.42, 0.0, 1.0);
+  vec3 quente = mix(vec3(1.0, 0.97, 0.88), vec3(1.0, 0.55, 0.12), fundo * fundo) * (1.0 + 1.2 * cabeca);
+  vec3 brasa = mix(vec3(1.0, 0.42, 0.07), vec3(0.42, 0.05, 0.02), fundo);
+  float vivo = max(uForca, uMarca);
+  vec3 corFenda = mix(brasa, quente, uForca);
+  vec3 luz = corFenda * fenda * vivo + vec3(1.0, 0.42, 0.07) * veu * (0.55 * uForca + 0.08 * uMarca);
+  float alfa = (fenda + labio * 0.85 * (1.0 - fenda)) * vivo;
+  gl_FragColor = vec4(luz * desenhado * janela, alfa * desenhado * janela);
+}`,ro=.2,co=.07,fn=`
+uniform vec2 uEscala;
+uniform vec2 uNormal;
+uniform float uRaio;
+uniform float uCobertura;
+uniform float uSuave;
+uniform float uTempo;
+varying vec2 vUv;
+${Le}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0 * uEscala;
+  float lado = dot(p, uNormal);
+  float d = abs(lado);
+  float s = dot(p, vec2(-uNormal.y, uNormal.x));
+  // A frente recua de 0 a RECUO_DA_LUZ: ondulação larga mais dentes (borda rasgada).
+  float semente = lado > 0.0 ? 7.3 : 0.0;
+  float recuo = ${ro.toFixed(3)} * (0.6 * ruido(vec2(s * 2.4 + semente, uTempo * 1.6)) + 0.4 * ruido(vec2(s * 14.0 + semente, uTempo * 2.2)));
+  float frente = uRaio - recuo;
+  float alfa = uSuave > 0.5 ? uCobertura : 1.0 - smoothstep(frente - ${co.toFixed(3)}, frente, d);
+  // Lábio escuro logo fora da frente: a imagem parece rasgada, não iluminada.
+  float labio = (1.0 - uSuave) * (1.0 - alfa) * (1.0 - smoothstep(frente, frente + 0.1, d)) * 0.75 * (1.0 - uCobertura);
+  // Branco-quente na fenda, laranja incandescente em volta; a frente brilha mais.
+  float perto = exp(-d * d / (0.015 + 0.7 * uCobertura));
+  vec3 laranja = vec3(1.0, 0.46, 0.1);
+  vec3 cor = mix(laranja, vec3(1.0, 0.92, 0.72), perto * (1.0 - 0.45 * uCobertura));
+  cor *= 0.93 + 0.07 * ruido(p * 3.0 + vec2(0.0, -uTempo * 2.0));
+  float aro = (1.0 - uSuave) * exp(-((d - frente) / 0.09) * ((d - frente) / 0.09)) * (1.0 - uCobertura);
+  // Pré-multiplicado: dentro cobre; o lábio escurece; o aro na frente só soma luz.
+  gl_FragColor = vec4(cor * alfa + vec3(1.0, 0.62, 0.25) * aro * 0.3, alfa + labio);
+}`;function uo(e,a=!1){let o=document.createElement("canvas");o.width=e,o.height=e;let n=o.getContext("2d",{willReadFrequently:a});if(!n)throw new Error("canvas 2D indisponível");return[o,n]}function io(e,a){let o=a/qe;e.setTransform(1,0,0,1,0,0),e.globalCompositeOperation="source-over",e.fillStyle="#000",e.fillRect(0,0,a,a),e.setTransform(Me*o,0,0,Me*o,no*o,to*o)}function ca(e,a,o){io(e,a),e.fillStyle="#fff",e.fill(new Path2D(o),"evenodd"),e.setTransform(1,0,0,1,0,0)}function dn(e,a,o,n){io(e,a),e.globalCompositeOperation="lighter",e.fillStyle="#f00",e.fill(new Path2D(o),"evenodd");let t=new Path2D(n);e.fillStyle="#00f",e.strokeStyle="#00f",e.lineWidth=2*Uo,e.lineJoin="round",e.fill(t),e.stroke(t),e.fillStyle="#0f0",e.fill(t),e.globalCompositeOperation="source-over",e.setTransform(1,0,0,1,0,0)}function ua(e,a){let o=e.getImageData(0,0,a,a).data,n=new Float32Array(a*a);for(let t=0;t<n.length;t++)n[t]=(o[t*4]??0)/255;return n}function xe(e,a,o,n){let t=Float32Array.from(e),r=new Float32Array(t.length),u=2*o+1;for(let i=0;i<n;i++)for(let c of[!0,!1]){for(let s=0;s<a;s++){let l=0,p=f=>{let d=Math.min(a-1,Math.max(0,f));return c?t[s*a+d]:t[d*a+s]};for(let f=-o;f<=o;f++)l+=p(f);for(let f=0;f<a;f++){let d=c?s*a+f:f*a+s;r[d]=l/u,l+=p(f+o+1)-p(f-o)}}[t,r]=[r,t]}return t}function za(e,a,o){let n=new Uint8Array(a*a*4);for(let r=0;r<a;r++){let u=(a-1-r)*a;for(let i=0;i<a;i++){let c=r*a+i,s=(u+i)*4;for(let l=0;l<3;l++)n[s+l]=Math.round(Math.min(1,Math.max(0,o[l][c]))*255);n[s+3]=255}}let t=new e.DataTexture(n,a,a,e.RGBAFormat);return t.magFilter=e.LinearFilter,t.minFilter=e.LinearFilter,t.needsUpdate=!0,t}function ka(e,a,o,n,t=2.4){let r=xe(e,a,n,2);for(let c=0;c<r.length;c++)r[c]=Math.min(1,r[c]*t);let u=Math.round(o*a),i=new Float32Array(a*a);for(let c=0;c<a;c++)for(let s=0;s<a;s++){let l=0;for(let p=0;p<=u&&s+p<a;p++){let f=Math.pow(1-p/u,1.3);if(f<=l)break;l=Math.max(l,r[(s+p)*a+c]*f)}i[s*a+c]=l}return xe(i,a,2,1)}function vn(e,a,o){let n=Jo,[,t]=uo(n,!0);ca(t,n,a);let r=ua(t,n);ca(t,n,o);let u=ua(t,n);ca(t,n,Xo());let i=ua(t,n),c=xe(r,n,2,2),s=xe(r,n,14,3);for(let d=0;d<s.length;d++)s[d]*=2.2;let l=za(e,n,[c,s,xe(i,n,1,2)]),p=xe(u,n,2,2),f=za(e,n,[ka(i,n,Eo,7),ka(u,n,Ho,7,3.6),p]);return{campo:l,fogo:f}}function pn(e,a,o,n){let t=new Float32Array(a*12),r=new Float32Array(a*12),u=new Float32Array(a*8),i=[];for(let d=0;d<a;d++){u.set([0,0,0,1,1,1,1,0],d*8);let A=d*4;i.push(A,A+1,A+2,A,A+2,A+3)}let c=n(new e.BufferGeometry),s=new e.BufferAttribute(t,3).setUsage(e.DynamicDrawUsage),l=new e.BufferAttribute(r,3).setUsage(e.DynamicDrawUsage);c.setAttribute("position",s),c.setAttribute("cor",l),c.setAttribute("uv",new e.BufferAttribute(u,2)),c.setIndex(i);let p=n(new e.ShaderMaterial({vertexShader:tn,fragmentShader:sn,transparent:!0,depthWrite:!1,depthTest:!1,blending:e.AdditiveBlending,side:e.DoubleSide})),f=new e.Mesh(c,p);return f.frustumCulled=!1,f.renderOrder=4,{malha:f,definir(d,A,C,T,m,b,x,S,y,q){let Y=Math.hypot(T,m)||1,$=T/Y,ce=m/Y,E=-ce*x/2,H=$*x/2,Te=A-$*b,ee=C-ce*b;t.set([Te+E,ee+H,o,Te-E,ee-H,o,A-E,C-H,o,A+E,C+H,o],d*12);for(let pe=0;pe<4;pe++)r.set([S,y,q],d*12+pe*3)},enviar(){s.needsUpdate=!0,l.needsUpdate=!0}}}function ia(e){let a=R+40+e()*(fe-R-50);return ye(...K(W([J(a)+(e()*2-1)*18,a])))}function sa(e,a,o){let n=Ye();for(let t=0;t<400;t++){let r=w+(e()*2-1)*64,u=a+e()*(o-a);if(Yo(r,u,n))return ye(...K(de([r,u])))}return ye(...K(de([w,(a+o)/2])))}function hn(e){let a=ve,o=oe(1931),n=[],t=[2.2,2,1.7],r=[2.4,1.4,.45],u=[1.6,.5,.08];for(let c=0;c<30;c++){let[s,l]=c%3===2?sa(o,R+8,L):ia(o),p=o()<.5?-1:1,f=1.2+o()*1.8;n.push({nasce:a.vibraInicio+.08+P(o())*(a.vibraFim-a.vibraInicio-.1),vida:.18+o()*.22,x:s,y:l,vx:p*f,vy:(o()*1.2-.2)*f*.5,gravidade:3,arrasto:3,largura:.012,cor:t,balanco:0,corte:-1})}for(let c=0;c<40;c++){let[s,l]=ia(o),p=(o()<.5?Math.PI:0)+(o()-.5)*1.6+(o()<.3?Math.PI/2:0),f=2+o()*3.5;n.push({nasce:a.ignicao+o()*.07,vida:.35+o()*.45,x:s,y:l,vx:Math.cos(p)*f,vy:Math.sin(p)*f+.8,gravidade:2.5,arrasto:2.6,largura:.016,cor:r,balanco:0,corte:-1})}for(let c=0;c<60;c++){let[s,l]=sa(o,R+8,L),p=o()<.5?-1:1,f=re.angulo+p*(Math.PI/2)+(o()-.5)*1.3,d=3+o()*4.5;n.push({nasce:a.ignicao+o()*.05,vida:.3+o()*.45,x:s,y:l,vx:Math.cos(f)*d,vy:Math.sin(f)*d+1.1,gravidade:2.5,arrasto:2.8,largura:.018,cor:o()<.45?t:r,balanco:0,corte:-1})}let i=(c,s,l,p,f,d)=>{for(let A=0;A<s;A++){let C=o()*2-1,T=o()<.5?-1:1,m=1.6+o()*2.8,b=-Math.sin(f)*T,x=Math.cos(f)*T,S=d>0?(C+1)/2:(1-C)/2;n.push({nasce:l+p*(.15+.75*S),vida:.22+o()*.32,x:C,y:0,vx:(b+Math.cos(f)*d*.8)*m,vy:(x+Math.sin(f)*d*.8)*m,gravidade:3,arrasto:3.2,largura:.014,cor:o()<.5?t:r,balanco:0,corte:c})}};e.forEach((c,s)=>i(s,s<2?14:5,c.inicio,c.risco,c.angulo,c.sentido)),i(e.length,26,a.rasgoFinal,$e,Math.atan2(1,16/9),1);for(let c=0;c<30;c++){let[s,l]=ia(o);n.push({nasce:a.ignicao+.3+o()*(a.fim-a.ignicao-.6),vida:.9+o()*.8,x:s,y:l,vx:(o()-.5)*.25,vy:.25+o()*.35,gravidade:-.25,arrasto:.6,largura:.02,cor:u,balanco:.03+o()*.05,corte:-1})}for(let c=0;c<26;c++){let[s,l]=sa(o,R+8,L);n.push({nasce:a.ignicao+.15+o()*(a.fim-a.ignicao-.5),vida:.8+o()*.7,x:s,y:l,vx:(o()-.5)*.25,vy:.3+o()*.35,gravidade:-.25,arrasto:.6,largura:.02,cor:r,balanco:.03+o()*.05,corte:-1})}return n}function bn(e,a){let o=ve,n=a.reduzirMovimento,t=[],r=h=>(t.push(h),h),u=h=>new e.Vector3(h[0],h[1],h[2]),i=r(new e.PlaneGeometry(1,1)),c=new e.Scene,s=new e.PerspectiveCamera(oo,16/9,.1,80);c.add(s);let l=ra/2/k,p=16/9,f=1,d={uTempo:{value:0},uAceso:{value:0},uCalor:{value:0},uBorda:{value:new e.Vector3(.016,.014,.016)},uQuente:{value:new e.Vector3(.26,.07,.012)}},A=new e.Mesh(r(new e.PlaneGeometry(80,45)),r(new e.ShaderMaterial({vertexShader:nn,fragmentShader:rn,uniforms:d,depthWrite:!1,depthTest:!1})));A.position.z=-3,A.renderOrder=0,A.frustumCulled=!1,c.add(A);let C=Qo(),T=Wo(),[m,b]=uo(qe);dn(b,qe,C,T);let x=r(new e.CanvasTexture(m)),S=vn(e,C,T);r(S.campo),r(S.fogo);let y={uMascara:{value:x},uCampo:{value:S.campo},uFogoCampo:{value:S.fogo},uTempo:{value:0},uAceso:{value:0},uAcesoFlecha:{value:0},uFio:{value:0},uFioForca:{value:0},uCintila:{value:0},uQuente:{value:0},uFogo:{value:0},uCalor:{value:0},uFlecha:{value:0},uLaminaPe:{value:new e.Vector2(Va[0],Va[1])},uLaminaPonta:{value:new e.Vector2(Ra[0],Ra[1])},uFlechaCauda:{value:new e.Vector2(Ia[0],Ia[1])},uFlechaPonta:{value:new e.Vector2(qa[0],qa[1])},uPreto:{value:new e.Vector3(.006,.006,.008)},uAmarelo:{value:u(Na)},uLaranja:{value:u(La)},uVermelho:{value:u(Ga)},uBranco:{value:u(Ua)},uFumaca:{value:new e.Vector3(.05,.035,.03)},uFrio:{value:u(en)},uRasgos:{value:Array.from({length:4},()=>new e.Vector4(0,1,0,0))},uAspecto:{value:p},uUvPorTela:{value:0}},q=new e.Group;c.add(q);let Y=new e.Mesh(r(new e.PlaneGeometry(Ie,Ie)),r(new e.ShaderMaterial({vertexShader:on,fragmentShader:cn,uniforms:y,transparent:!0,premultipliedAlpha:!0,blending:e.NormalBlending,depthWrite:!1,depthTest:!1})));Y.name="logo",Y.renderOrder=2,Y.frustumCulled=!1,q.add(Y);let $=(h,v,g)=>{let D=new e.Mesh(i,v);return D.name=h,D.renderOrder=g,D.frustumCulled=!1,D.visible=!1,D},ce=(h,v)=>r(new e.ShaderMaterial({vertexShader:ke,fragmentShader:h,uniforms:v,transparent:!0,depthWrite:!1,depthTest:!1,blending:e.AdditiveBlending})),[E,H]=re.meio,Te={uCor:{value:new e.Vector3(1,.5,.14)},uForca:{value:0}},ee=$("contraluz-da-flecha",ce(Ba,Te),1);ee.position.set(E,H,-.02),ee.rotation.z=re.angulo,ee.scale.set(re.comprimento*1.35,1.25,1),q.add(ee);let pe={uCor:{value:new e.Vector3(1,.86,.62)},uForca:{value:0}},De=$("estouro-da-flecha",ce(Ba,pe),5);De.position.set(E,H,.06),De.rotation.z=re.angulo,De.scale.set(re.comprimento*1.2,.85,1),q.add(De);let Ge={uTempo:{value:0},uForca:{value:0},uAlcance:{value:0},uCurva:{value:V.curva},uComprimento:{value:V.alcance},uLargura:{value:V.largura},uCaixa:{value:new e.Vector4(V.x0,V.y0,V.x1,V.y1)},uVermelho:{value:u(Ga)},uLaranja:{value:u(La)},uAmarelo:{value:u(Na)},uBranco:{value:u(Ua)},uFumaca:{value:new e.Vector3(.05,.035,.03)}},Ue=$("rastro-da-flecha",r(new e.ShaderMaterial({vertexShader:ke,fragmentShader:un,uniforms:Ge,transparent:!0,premultipliedAlpha:!0,blending:e.NormalBlending,depthWrite:!1,depthTest:!1})),1.5);Ue.position.set(wa[0]+(V.x0+V.x1)/2,wa[1]+(V.y0+V.y1)/2,-.01),Ue.scale.set(V.x1-V.x0,V.y1-V.y0,1),q.add(Ue);let[mo,fo]=ye(...Ze.meioDaLamina),Ee={uRaio:{value:0},uForca:{value:0},uCor:{value:new e.Vector3(1,.5,.12)}},Be=$("onda",ce(ja,Ee),3);Be.scale.set(6,6,1),Be.position.set(mo,fo,.05),c.add(Be);let He={uRaio:{value:0},uForca:{value:0},uCor:{value:new e.Vector3(1,.78,.45)}},Se=$("onda-da-flecha",ce(ja,He),3);Se.scale.set(re.comprimento*2.3,3.2,1),Se.rotation.z=re.angulo,Se.position.set(E,H,.05),c.add(Se);let ea=ma(n),fa=hn(ea),_e=pn(e,fa.length,.1,r);_e.malha.visible=!n,c.add(_e.malha);let Pe=new e.Group;Pe.position.z=-1,s.add(Pe);let vo=(h,v)=>r(new e.ShaderMaterial({vertexShader:ke,fragmentShader:h,uniforms:v,transparent:!0,depthWrite:!1,depthTest:!1,blending:e.AdditiveBlending})),da=(h,v)=>r(new e.ShaderMaterial({vertexShader:ke,fragmentShader:h,uniforms:v,transparent:!0,premultipliedAlpha:!0,depthWrite:!1,depthTest:!1,blending:e.NormalBlending})),va=(h,v,g)=>{let D={uForca:{value:0},uMarca:{value:0},uDesenho:{value:0},uSentido:{value:v},uAbertura:{value:0},uComprimento:{value:1},uSemente:{value:g}},F=new e.Mesh(i,da(mn,D));return F.name=h,F.renderOrder=6,F.frustumCulled=!1,F.visible=!1,Pe.add(F),{m:F,uniforms:D}},pa=ea.map(h=>({c:h,...va("corte",h.sentido,h.semente)})),ue=va("rasgo-final",1,41.3),he=[...ea.map(h=>({px:h.x,py:h.y,angulo:h.angulo,t0:-1,t1:1})),{px:0,py:0,angulo:0,t0:-1,t1:1}],be={uEscala:{value:new e.Vector2(1,1)},uNormal:{value:new e.Vector2(0,1)},uRaio:{value:0},uCobertura:{value:0},uSuave:{value:n?1:0},uTempo:{value:0}},ie=new e.Mesh(i,da(fn,be));ie.name="luz-final",ie.renderOrder=8,ie.frustumCulled=!1,ie.visible=!1,Pe.add(ie);let ha=2,ba={uCor:{value:new e.Vector3(1,.5,.16)},uForca:{value:0}},ge=new e.Mesh(i,vo(ln,ba));ge.scale.set(8,8,1),ge.renderOrder=7,ge.frustumCulled=!1,ge.visible=!1,Pe.add(ge);function ga(h,v,g,D){let F=g.px*p,[j,_]=an(F,g.py,g.angulo,p);g.t0=j,g.t1=_;let N=Math.max(Math.abs(j),Math.abs(_))+Io;h.position.set(F*k,g.py*k,0),h.rotation.z=g.angulo,h.scale.set(2*N*k,Ro*D*f,1),v.value=2*N}function po(h){let v=k*l;fa.forEach((g,D)=>{let F=h-g.nasce;if(F<0||F>g.vida){_e.definir(D,0,0,0,1,0,0,0,0,0);return}let j=g.x,_=g.y;if(g.corte>=0){let le=he[g.corte],Ma=le.t0+(g.x+1)/2*(le.t1-le.t0);j=(le.px*p+Math.cos(le.angulo)*Ma)*v,_=Oa+(le.py+Math.sin(le.angulo)*Ma)*v}let N=(1-Math.exp(-g.arrasto*F))/g.arrasto,z=Math.exp(-g.arrasto*F),Ae=g.balanco*Math.sin(F*5+D),O=j+g.vx*N+Ae,se=_+g.vy*N-.5*g.gravidade*F*F,ae=g.vx*z+g.balanco*5*Math.cos(F*5+D),Ca=g.vy*z-g.gravidade*F,bo=F/g.vida,aa=Math.pow(1-bo,1.4)*Math.min(1,F/.02),go=Math.hypot(ae,Ca);_e.definir(D,O,se,ae,Ca,.012+.035*Math.min(go,3),g.largura,g.cor[0]*aa,g.cor[1]*aa,g.cor[2]*aa)}),_e.enviar()}let Aa=h=>h<0||h>.34?0:h<.05?P(h/.05):1-ne(M(h,.05,.34));function xa(h){let v=No(h,n),g=n?0:Math.max(0,h);d.uTempo.value=g,d.uAceso.value=v.aceso,d.uCalor.value=v.fundo,y.uTempo.value=g,y.uAceso.value=v.aceso,y.uAcesoFlecha.value=v.acesoDaFlecha,y.uFio.value=v.fio,y.uFioForca.value=v.fioForca,y.uCintila.value=v.cintila,y.uQuente.value=v.quente,y.uFogo.value=v.fogo,y.uCalor.value=n?0:v.calor,y.uFlecha.value=v.flecha,y.uUvPorTela.value=k*l/Ie,q.position.set(v.vibracao*Oe(h*46),v.vibracao*.7*Oe(h*41+17),0),ee.visible=v.brilhoDaFlecha>.002,Te.uForca.value=.55*v.brilhoDaFlecha,De.visible=v.estouroDaFlecha>.002,pe.uForca.value=1.1*v.estouroDaFlecha,Ue.visible=v.flecha>.001&&v.rastro>.001,Ge.uTempo.value=g,Ge.uForca.value=v.flecha,Ge.uAlcance.value=v.rastro,Be.visible=v.onda>0,Ee.uRaio.value=.04+.92*P(v.onda),Ee.uForca.value=Math.pow(1-v.onda,2)*.8,Se.visible=v.ondaDaFlecha>0,He.uRaio.value=.04+.92*P(v.ondaDaFlecha),He.uForca.value=Math.pow(1-v.ondaDaFlecha,2)*1.1;let D=[];pa.forEach(({c:_,m:N,uniforms:z},Ae)=>{let O=h-_.inicio,se=n||O<0?0:Math.pow(1-M(O,_.risco+.04,_.risco+Po),2),ae=n?P(M(O,0,.25)):M(O,0,_.risco);N.visible=O>=0&&(se>.002||ae>.002),z.uForca.value=se,z.uMarca.value=ae,z.uDesenho.value=n?1:P(M(O,0,_.risco)),z.uAbertura.value=n?.45:O<0?0:P(M(O,0,_.risco+.04))*(1-.55*ne(M(O,_.risco+.06,_.risco+.4))),n||D.push([Ae,Oo*_.grossura*f*Aa(O)])});let F=h-o.rasgoFinal;ue.m.visible=!n&&F>=0,ue.uniforms.uForca.value=F>=0?1:0,ue.uniforms.uMarca.value=0,ue.uniforms.uDesenho.value=P(M(F,0,$e)),ue.uniforms.uAbertura.value=P(M(F,0,$e+.1)),n||D.push([he.length-1,Vo*f*Aa(F)]),D.sort((_,N)=>N[1]-_[1]),y.uRasgos.value.forEach((_,N)=>{let[z,Ae]=D[N]??[0,0],O=he[z],se=-Math.sin(O.angulo),ae=Math.cos(O.angulo);_.set(se,ae,O.px*p*se+O.py*ae,Ae>1e-4?Ae:0)}),ie.visible=v.cobertura>0,be.uCobertura.value=v.cobertura,be.uRaio.value=v.cobertura*ha,be.uTempo.value=g,ge.visible=v.clarao>.002,ba.uForca.value=v.clarao*.55,n||po(h);let j=v.tremor;return s.position.set(j*Oe(h*31+3),Oa+j*.8*Oe(h*29+91),l),s.rotation.z=j*.25*Oe(h*23+7),{fade:v.fade}}function Fa(h){let v=Math.max(.2,h);p=v,l=Math.max(ra/2/k,Zo/2/(k*v)),s.aspect=v,s.updateProjectionMatrix(),s.position.z=l,f=Math.max(.55,ra/2/k/l),y.uAspecto.value=v,pa.forEach(({c:j,m:_,uniforms:N},z)=>ga(_,N.uComprimento,he[z],j.grossura));let g=he[he.length-1];g.angulo=Math.atan2(1,v),ga(ue.m,ue.uniforms.uComprimento,g,1.9),ie.scale.set(2*k*v*1.15,2*k*1.15,1),be.uEscala.value.set(v*1.15,1.15);let D=-Math.sin(g.angulo),F=Math.cos(g.angulo);be.uNormal.value.set(D,F),ha=v*Math.abs(D)+Math.abs(F)+ro+co+.05}function ho(){for(let h of t)h.dispose();t.length=0}return Fa(16/9),xa(0),{scene:c,camera:s,atualizar:xa,ajustarTela:Fa,criarSom:h=>qn(h,n),descartar:ho}}function I(e,a,o,n=.7){let t=e.createBiquadFilter();return t.type=a,t.frequency.value=o,t.Q.value=n,t}function G(e,a,o,n,t){e.gain.setValueAtTime(1e-4,a),e.gain.exponentialRampToValueAtTime(Math.max(2e-4,o),a+n),e.gain.exponentialRampToValueAtTime(1e-4,a+n+t)}function Ka(e,a){typeof e.cancelAndHoldAtTime=="function"?e.cancelAndHoldAtTime(a):e.cancelScheduledValues(a)}function gn(e,a){let o=Math.ceil(e.sampleRate*a),n=e.createBuffer(2,o,e.sampleRate);for(let t=0;t<2;t++){let r=oe(t===0?19:23),u=n.getChannelData(t);for(let i=0;i<o;i++)u[i]=(r()*2-1)*Math.pow(1-i/o,4)}return n}function $a(e,a,o){let n=e.sampleRate;return o.map(t=>{let r=.01+.03*(1-t),u=Math.ceil((.003+r*1.5)*n),i=e.createBuffer(1,u,n),c=i.getChannelData(0),s=Math.exp(-2*Math.PI*(900+2600*t)/n),l=0,p=0;for(let f=0;f<u;f++){let d=a()*2-1;p=s*(p+d-l),l=d;let A=f/n,C=A<.003?A/.003:Math.exp(-((A-.003)/r)*6.9);c[f]=p*C*Math.min(1,(u-1-f)/64)}return i})}function U(e,a,o,n){a.start(o),a.stop(n),e.r.fontes.push(a)}function B(e,a,o,n,t,r=!1){let u=e.ctx.createBufferSource();u.buffer=e.ruido(r?2:1),u.loop=r;let i=u;for(let c of n)i.connect(c),i=c;i.connect(t),U(e,u,a,a+o)}function X(e,a,o="sine"){let n=e.ctx.createOscillator();return n.type=o,n.frequency.value=a,n}function Je(e,a,o,n,t){let r=e.ctx.createStereoPanner();return r.pan.setValueAtTime(o,a),r.pan.linearRampToValueAtTime(n,a+t),r.connect(e.r.seco),r.connect(e.r.sala),r}function An(e,a,o,n){let{ctx:t}=e,r=t.createGain();r.gain.setValueAtTime(1e-4,a),r.gain.exponentialRampToValueAtTime(.2*n,a+.5),r.connect(e.r.seco),B(e,a,o,[I(t,"lowpass",240,.6)],r,!0);let u=X(e,49),i=t.createGain();i.gain.value=.18,u.connect(i),i.connect(r),U(e,u,a,a+o)}function xn(e,a){let{ctx:o}=e,n=Je(e,a,-.25,.25,.4);for(let[u,i,c]of[[2630,.05,.7],[3950,.04,.6],[5270,.03,.5],[7120,.02,.4]]){let s=X(e,u),l=o.createGain();G(l,a,i,.06,c),s.connect(l),l.connect(n),U(e,s,a,a+.06+c+.05)}let t=o.createGain();G(t,a,.05,.08,.3),t.connect(n);let r=I(o,"bandpass",4e3,2);r.frequency.setValueAtTime(4e3,a),r.frequency.exponentialRampToValueAtTime(9e3,a+.35),B(e,a,.45,[r],t)}function Fn(e,a,o,n){let{ctx:t}=e,r=t.createGain();r.gain.setValueAtTime(1e-4,a),r.gain.exponentialRampToValueAtTime(.42*n,a+o),r.gain.exponentialRampToValueAtTime(1e-4,a+o+.09);let u=t.createGain();u.gain.value=.65;let i=X(e,14);i.frequency.setValueAtTime(14,a),i.frequency.exponentialRampToValueAtTime(34,a+o);let c=t.createGain();c.gain.value=.35,i.connect(c),c.connect(u.gain),u.connect(r),r.connect(e.r.seco),r.connect(e.r.sala);let s=a+o+.12;U(e,i,a,s);for(let[l,p]of[[1,.3],[2.756,.22],[5.404,.12],[8.933,.06]]){let f=X(e,190*l,"triangle");f.frequency.setValueAtTime(190*l,a),f.frequency.exponentialRampToValueAtTime(190*l*1.55,a+o);let d=t.createGain();d.gain.value=p,f.connect(d),d.connect(u),U(e,f,a,s)}}function Cn(e,a,o){let{ctx:n}=e,t=I(n,"lowpass",180,.9);t.frequency.setValueAtTime(180,a),t.frequency.exponentialRampToValueAtTime(2600,a+.12),t.frequency.exponentialRampToValueAtTime(500,a+1);let r=n.createGain();G(r,a,.95*o,.05,1),r.connect(e.r.seco),r.connect(e.r.sala),B(e,a,1.1,[t],r);let u=X(e,95);u.frequency.setValueAtTime(95,a),u.frequency.exponentialRampToValueAtTime(32,a+.55);let i=n.createGain();G(i,a,.85*o,.008,.85),u.connect(i),i.connect(e.r.seco),U(e,u,a,a+.9)}function Mn(e,a,o,n){let{ctx:t}=e,r=t.createGain();r.gain.setValueAtTime(1e-4,a),r.gain.exponentialRampToValueAtTime(.45*n,a+.12),r.gain.exponentialRampToValueAtTime(.18*n,a+.6),r.connect(e.r.seco),B(e,a,o,[I(t,"lowpass",750,.7)],r,!0);let u=t.createGain();u.gain.value=.12,u.connect(r),B(e,a,o,[I(t,"bandpass",2400,.9)],u,!0)}function yn(e,a,o){let{ctx:n}=e,t=I(n,"bandpass",320,.8);t.frequency.setValueAtTime(320,a),t.frequency.exponentialRampToValueAtTime(2600,a+.14),t.frequency.exponentialRampToValueAtTime(650,a+.9);let r=n.createGain();G(r,a,.85*o,.025,.9),r.connect(Je(e,a,.45,-.35,.25)),B(e,a,.98,[I(n,"highpass",140),t],r);let u=X(e,150);u.frequency.setValueAtTime(150,a),u.frequency.exponentialRampToValueAtTime(40,a+.25);let i=n.createGain();G(i,a,.75*o,.004,.32),u.connect(i),i.connect(e.r.seco),U(e,u,a,a+.4);let c=n.createGain();G(c,a,.6*o,.004,.09),c.connect(e.r.seco),c.connect(e.r.sala),B(e,a,.12,[I(n,"lowpass",1100,.9)],c)}function Tn(e,a,o,n){let{ctx:t}=e,r=Math.max(.1,o-a),u=I(t,"bandpass",700,1.2);u.frequency.setValueAtTime(700,a),u.frequency.exponentialRampToValueAtTime(4200,a+r);let i=t.createGain();i.gain.setValueAtTime(1e-4,a),i.gain.exponentialRampToValueAtTime(.28*n,a+r),i.gain.exponentialRampToValueAtTime(1e-4,a+r+.12),i.connect(e.r.seco),i.connect(e.r.sala),B(e,a,r+.15,[u],i,!0)}function Dn(e,a,o){let n=e.sampleRate;return o.map(([t,r])=>{let u=Math.ceil(r*n),i=e.createBuffer(1,u,n),c=i.getChannelData(0),s=0,l=0,p=0,f=0;for(let d=0;d<u;d++){let A=d/n,C=Math.min(n/6,1500*t*Math.pow(5,Math.min(1,A/(r*.45)))),T=2*Math.sin(Math.PI*C/n),m=a()*2-1-s-.6*l;l+=T*m,s+=T*l;let b=l*Math.exp(-A/(r*.3)),x=.35*Math.sin(2*Math.PI*3300*t*A)*Math.exp(-A/(r*.35));p+=2*Math.PI*(60+70*Math.exp(-A/.02))/n;let S=.8*Math.sin(p)*Math.exp(-A/(r*.3));c[d]=(b+x+S)*Math.min(1,A/.003)*Math.min(1,(u-1-d)/64),f=Math.max(f,Math.abs(c[d]))}for(let d=0;d<u;d++)c[d]/=f||1;return i})}var Sn=4,_n=.017;function Pn(e,a,o,n,t){e.r.vozes=e.r.vozes.filter(r=>r>a),!(e.r.vozes.length>=Sn)&&(e.r.vozes.push(a+o.duration),Ke(e,a,o,n,t))}function Ke(e,a,o,n,t){let{ctx:r}=e,u=r.createBufferSource();u.buffer=o;let i=r.createGain();i.gain.value=n;let c=r.createStereoPanner();c.pan.value=t,u.connect(i),i.connect(c),c.connect(e.r.seco),c.connect(e.r.sala),U(e,u,a,a+o.duration+.01)}var On=[[2150,.06,.45],[3240,.05,.38],[4870,.035,.3],[6600,.022,.22]];function Vn(e,a,o,n,t,r){let{ctx:u}=e,i=Je(e,a,-n,n,.12),c=I(u,"bandpass",1800*t,1.6);c.frequency.setValueAtTime(1800*t,a),c.frequency.exponentialRampToValueAtTime(8500*t,a+.09);let s=u.createGain();G(s,a,1.1*o,.006,.17),s.connect(i),B(e,a,.22,[I(u,"highpass",1600),c],s);for(let[l,p,f]of On){let d=X(e,l*t),A=u.createGain();G(A,a+.02,p*2*o,.004,f*r),d.connect(A),A.connect(i),U(e,d,a+.02,a+.03+f*r+.05)}}function Qa(e,a,o,n,t,r){let{ctx:u}=e;Vn(e,a,.7*o,n,t,.45+.55*Math.min(1,r));let i=Je(e,a,-n,n,.18),c=I(u,"bandpass",800*t,.7);c.frequency.setValueAtTime(800*t,a),c.frequency.exponentialRampToValueAtTime(2600*t,a+.14),c.frequency.exponentialRampToValueAtTime(1100*t,a+.34);let s=u.createGain();s.gain.value=.55;let l=X(e,41,"triangle");l.frequency.setValueAtTime(41,a),l.frequency.linearRampToValueAtTime(67,a+.34);let p=u.createGain();p.gain.value=.45,l.connect(p),p.connect(s.gain);let f=u.createGain();G(f,a,.8*o*r,.012,.34*Math.max(1,r)),s.connect(f),f.connect(i);let d=.4*Math.max(1,r);B(e,a,d,[I(u,"highpass",350),c],s),U(e,l,a,a+d);let A=X(e,84*t);A.frequency.setValueAtTime(84*t,a),A.frequency.exponentialRampToValueAtTime(34,a+.4);let C=u.createGain();G(C,a,.62*o*r,.008,.42*Math.max(1,r)),A.connect(C),C.connect(e.r.seco),U(e,A,a,a+.45*Math.max(1,r)+.05);let T=u.createGain();G(T,a,.45*o*r,.01,.2),T.connect(e.r.seco),B(e,a,.26,[I(u,"lowpass",170,.8)],T)}function Rn(e,a,o,n){let{ctx:t}=e,r=Math.max(.2,o-a),u=a+Math.min(.35,r*.4),i=I(t,"lowpass",220,.8);i.frequency.setValueAtTime(220,a),i.frequency.exponentialRampToValueAtTime(3600,u),i.frequency.exponentialRampToValueAtTime(700,a+r);let c=t.createGain();c.gain.setValueAtTime(1e-4,a),c.gain.exponentialRampToValueAtTime(.7*n,u),c.gain.exponentialRampToValueAtTime(8e-4,a+r),c.connect(e.r.seco),c.connect(e.r.sala),B(e,a,r+.05,[i],c,!0);let s=X(e,58);s.frequency.setValueAtTime(58,a),s.frequency.exponentialRampToValueAtTime(38,a+r);let l=t.createGain();l.gain.setValueAtTime(1e-4,a),l.gain.exponentialRampToValueAtTime(.5*n,u),l.gain.exponentialRampToValueAtTime(5e-4,a+r),s.connect(l),l.connect(e.r.seco),U(e,s,a,a+r+.05)}var Z=.25,In=.05;function qn(e,a){let{ctx:o}=e,n=ve,t=o.createDynamicsCompressor();t.threshold.value=-9,t.knee.value=4,t.ratio.value=12,t.attack.value=.002,t.release.value=.2,t.connect(e.destino);let r=o.createGain();r.gain.value=.4,r.connect(t);let u=gn(o,1.1);function i(){let m=o.createGain();m.connect(r);let b=o.createGain();b.connect(m);let x=o.createConvolver();x.buffer=u;let S=o.createGain();return S.gain.value=.22,x.connect(S),S.connect(m),{saida:m,seco:b,sala:x,fontes:[],vozes:[]}}let c={ctx:o,r:i(),ruido:e.ruido},s=m=>Math.max(.05,n.fim-In-m),l=oe(613),p=$a(o,oe(977),[.85,1]),f=$a(o,oe(983),[.2,.45,.7]),d=Dn(o,oe(991),[[1,.09],[1.08,.075],[1.16,.062],[1.25,.05]]),A=a?.5:1,C=[{nome:"ambiente",quando:0,ate:n.rasgoFinal,tocar:(m,b)=>An(c,m,s(b)+.1,1)},{nome:"zumbido",quando:n.vibraInicio,ate:n.vibraFim-.2,tocar:(m,b)=>Fn(c,m,n.vibraFim-b,a?.45:1)},{nome:"ignicao",quando:n.ignicao,ate:n.ignicao+Z,tocar:m=>Cn(c,m,A)},{nome:"flecha",quando:n.ignicao,ate:n.ignicao+Z,tocar:m=>yn(c,m,A)},{nome:"fogo",quando:n.ignicao,ate:n.rasgoFinal,tocar:(m,b)=>Mn(c,m,s(b)+.1,a?.6:1)},...ma(a).slice(0,2).map((m,b)=>({nome:`corte-${b}`,quando:m.inicio,ate:m.inicio+Z,tocar:x=>Qa(c,x,a?.45:1,Math.cos(m.angulo)*m.sentido*.6,b===0?1:.92,1)})),{nome:"rasgo-final",quando:n.rasgoFinal,ate:n.rasgoFinal+Z,tocar:(m,b)=>{a||Qa(c,m,1.1,.5,.8,1.5),Rn(c,m+(a?0:.06),m+s(b),a?.5:1)}},{nome:"apaga",quando:n.coberturaFim-.1,ate:Number.POSITIVE_INFINITY,tocar:(m,b)=>{let x=c.r.saida.gain;Ka(x,m),x.setValueAtTime(x.value,m),x.linearRampToValueAtTime(1e-4,m+s(b))}}];if(!a){C.push({nome:"brilho",quando:n.fioInicio,ate:n.fioInicio+Z,tocar:m=>xn(c,m)});for(let m=0;m<10;m++){let b=n.vibraInicio+.12+P((m+l())/10)*(n.vibraFim-n.vibraInicio-.15),x=p[m%p.length],S=.05+.08*(m/10),y=(l()*2-1)*.6;C.push({nome:`tique-${m}`,quando:b,ate:b+Z,tocar:q=>Ke(c,q,x,S,y)})}for(let m=0;m<8;m++){let b=n.ignicao+.03+je((m+l())/8)*.4,x=f[m%f.length],S=(l()*2-1)*.5;C.push({nome:`crepita-${m}`,quando:b,ate:b+Z,tocar:y=>Ke(c,y,x,.16+.08*l(),S)})}for(let m=0;m<12;m++){let b=n.ignicao+.45+l()*(n.rajadaInicio-n.ignicao-.5),x=f[Math.floor(l()*f.length)%f.length],S=.08+.14*l(),y=(l()*2-1)*.7;C.push({nome:`estalo-${m}`,quando:b,ate:b+Z,tocar:q=>Ke(c,q,x,S,y)})}C.push({nome:"vento-da-rajada",quando:n.rajadaInicio,ate:n.rajadaFim,tocar:(m,b)=>Tn(c,m,m+(n.rasgoFinal-b),1)}),la.slice(2).forEach((m,b)=>{let x=b/(Fe-1),S=d[Math.min(d.length-1,Math.floor(x*d.length))],y=.34+.22*x,q=Math.cos(m.angulo)*m.sentido*.7;C.push({nome:`corte-${b+2}`,quando:m.inicio,ate:m.inicio+Z,tocar:(Y,$)=>Pn(c,Y+Math.max(0,_n-($-m.inicio)),S,y,q)})})}let T=new Set;return{atualizar(m){let b=o.currentTime;for(let x of C)x.quando>m||T.has(x.nome)||(T.add(x.nome),m<=x.ate&&x.tocar(b,m))},reiniciar(){let m=o.currentTime,b=c.r.saida.gain;Ka(b,m),b.setValueAtTime(b.value,m),b.linearRampToValueAtTime(1e-4,m+.12);for(let x of c.r.fontes)try{x.stop(m+.15)}catch{}c.r=i(),T.clear()}}}var wn=bn,so=wn;var lo={nome:"Katana em chamas",duracaoNaturalS:4.3,quadroDaMiniaturaS:1.38};return yo(Ln);})();
+</script>
+</head>
+<body>
+<main>
+  <h1>Katana em chamas</h1>
+  <p class="sub">A katana e a flecha, pretas e cruzadas em X, surgem juntas do escuro, o emblema inteiro vibra e as duas estouram em fogo, a flecha mais quente que tudo. Rasgos atravessam a tela (um, outro e uma rajada que acelera sem parar) e o rasgo final, colado no último, abre em luz laranja que cobre tudo. 4,3 s, sem loop. Para tocar no Labirinto e para gravar o trailer.</p>
+  <div class="palco" id="palco">
+    <canvas id="cena" role="img" aria-label="Animação: uma katana e uma flecha pretas, cruzadas em X, surgem juntas num fundo escuro, tremem e pegam fogo ao mesmo tempo, a flecha com a ponta quase branca e um rastro de chama; rasgos luminosos cada vez mais rápidos enchem a tela e o último abre em luz laranja até cobrir a tela inteira"></canvas>
+    <canvas id="granulado" class="granulado" aria-hidden="true"></canvas>
+    <div class="vinheta" id="vinheta" aria-hidden="true"></div>
+    <div class="cortina" id="cortina" aria-hidden="true"></div>
+    <div class="erro" id="erro" role="alert"></div>
+  </div>
+  <div class="barra">
+    <button type="button" class="primario" id="repetir">Repetir</button>
+    <button type="button" id="som" aria-pressed="false">Som: desligado</button>
+    <button type="button" id="lenta" aria-pressed="false">Câmera lenta</button>
+    <button type="button" id="tela-cheia">Tela cheia</button>
+    <label class="opcao"><input type="checkbox" id="reduzir"> Movimento reduzido</label>
+    <span class="tempo" id="tempo" aria-live="off">0,0 s</span>
+  </div>
+  <p class="nota" id="nota-tela-cheia" hidden>Tela cheia indisponível aqui: esta moldura não deixa a página ocupar a tela.</p>
+  <p class="nota" id="nota-fim">A animação toca uma vez e para na tela laranja; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.</p>
+</main>
+<script type="module">
+const erro = document.getElementById('erro')
+function mostrarErro(texto) {
+  erro.textContent = texto
+  erro.style.display = 'grid'
+}
+
+let THREE
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js')
+} catch {
+  mostrarErro('Não deu para baixar o three.js da CDN. Esta página precisa de internet para abrir a animação.')
+  throw new Error('three.js indisponível')
+}
+
+// Igual ao motor do app: gerenciamento de cor desligado, mesmo renderer.
+THREE.ColorManagement.enabled = false
+const B = window.LogoDaKatana
+const META = B.metaKatanaEmChamas
+const R = B.ROTEIRO_DA_KATANA
+const FIM = META.duracaoNaturalS
+const palco = document.getElementById('palco')
+const canvas = document.getElementById('cena')
+const cortina = document.getElementById('cortina')
+const vinheta = document.getElementById('vinheta')
+const tempo = document.getElementById('tempo')
+const botaoSom = document.getElementById('som')
+const botaoLenta = document.getElementById('lenta')
+const botaoTela = document.getElementById('tela-cheia')
+const caixaReduzir = document.getElementById('reduzir')
+const virgula = (n) => n.toFixed(1).replace('.', ',')
+document.getElementById('nota-fim').firstChild.textContent =
+  `A animação dura ${virgula(FIM)} s, toca uma vez e para na tela laranja; Repetir toca de novo. Câmera lenta toca a 1/4 da velocidade; o som continua na velocidade normal. Ligar o som ou trocar o movimento reduzido recomeça do início.`
+
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setClearColor(0x000000, 1)
+} catch (e) {
+  mostrarErro('Este navegador não abriu o WebGL, então a animação não pode tocar aqui.')
+  throw e
+}
+
+// Granulado de fita velha: 160×100 de ruído redesenhado a cada 3 quadros (como no app).
+{
+  const g = document.getElementById('granulado')
+  const ctx = g.getContext('2d')
+  g.width = 160
+  g.height = 100
+  let n = 0
+  const desenhar = () => {
+    if (n++ % 3 === 0) {
+      const img = ctx.createImageData(160, 100)
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    requestAnimationFrame(desenhar)
+  }
+  requestAnimationFrame(desenhar)
+}
+
+let reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+caixaReduzir.checked = reduzir
+let cena = null
+let audio = null
+let pistas = null
+let somLigado = false
+let velocidade = 1
+let inicio = 0
+let raf = 0
+let tAtual = 0
+
+function kitDoMotor(ctx, destino) {
+  const ruidos = new Map()
+  return {
+    ctx,
+    destino,
+    ruido: (segundos) => {
+      const pronto = ruidos.get(segundos)
+      if (pronto) return pronto
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * segundos), ctx.sampleRate)
+      const dados = buffer.getChannelData(0)
+      for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
+      ruidos.set(segundos, buffer)
+      return buffer
+    },
+  }
+}
+
+function ajustar() {
+  if (!cena) return
+  const largura = canvas.clientWidth || 1
+  const altura = canvas.clientHeight || 1
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(largura, altura, false)
+  cena.ajustarTela(largura / altura)
+  if (!raf) desenhar(tAtual)
+}
+
+function montar() {
+  pistas?.reiniciar()
+  cena?.descartar()
+  cena = B.katanaEmChamas(THREE, { reduzirMovimento: reduzir })
+  if (audio) {
+    // O som da montagem anterior segue tocando no grafo velho: corta a saída dele.
+    audio.volume.disconnect()
+    audio.volume = audio.ctx.createGain()
+    audio.volume.gain.value = somLigado ? 1 : 0
+    audio.volume.connect(audio.ctx.destination)
+    audio.kit = kitDoMotor(audio.ctx, audio.volume)
+  }
+  pistas = audio && cena.criarSom ? cena.criarSom(audio.kit) : null
+  ajustar()
+}
+
+function nomeDoMomento(t) {
+  if (t < R.surgeFim) return 'katana e flecha surgem do escuro'
+  if (t < R.vibraFim) return 'o emblema inteiro vibra'
+  if (t < R.ignicaoFim) return 'as duas estouram em fogo'
+  if (t < R.corte1) return 'em chamas'
+  if (t < R.corte2) return 'primeiro rasgo'
+  if (t < R.rajadaInicio) return 'segundo rasgo'
+  if (t < R.rasgoFinal) return 'rajada acelerando'
+  if (t < R.coberturaFim) return 'o rasgo final abre em luz'
+  if (t < FIM) return 'tela laranja'
+  return 'fim'
+}
+
+function desenhar(t) {
+  if (!cena) return
+  const { fade } = cena.atualizar(t)
+  cortina.style.opacity = String(fade)
+  // A luz do rasgo final cobre a tela inteira: a vinheta some junto, para o laranja chegar aos cantos.
+  const luz = Math.min(1, Math.max(0, (t - R.rasgoFinal) / (R.coberturaFim - R.rasgoFinal)))
+  vinheta.style.opacity = String(1 - luz)
+  renderer.render(cena.scene, cena.camera)
+  tempo.textContent = `${virgula(t)} s · ${nomeDoMomento(t)}`
+}
+
+// Toca uma vez: no fim, desenha o último quadro (a tela laranja) e para o relógio.
+function tick(agora) {
+  const t = Math.min(FIM, ((agora - inicio) / 1000) * velocidade)
+  tAtual = t
+  desenhar(t)
+  if (somLigado) pistas?.atualizar(t)
+  raf = t < FIM ? requestAnimationFrame(tick) : 0
+}
+
+function tocar() {
+  pistas?.reiniciar()
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame((agora) => {
+    inicio = agora
+    tick(agora)
+  })
+}
+
+/**
+ * Compila os shaders e sobe as texturas ANTES de ligar o relógio (lição da
+ * auditoria do dragão, 04/11/2026: sem isso o 1º quadro travava ~350 ms com o
+ * tempo correndo e a animação pulava o começo). O three só compila o que está
+ * visível, então passa por quatro instantes: 1,05 s (o clarão, a onda e o
+ * rastro da flecha), 1,2 s (a onda de calor), o fim da rajada (os rasgos, o
+ * clarão e as faíscas) e 0,3 s depois do rasgo final (a luz). `atualizar` não
+ * guarda estado: voltar ao 0 depois é seguro.
+ */
+function compilarETocar() {
+  const instantes = [R.ignicao + 0.05, R.ignicao + 0.2, R.rajadaFim + 0.01, R.rasgoFinal + 0.3]
+  let corrente = Promise.resolve()
+  for (const t of instantes) {
+    corrente = corrente.then(() => {
+      cena.atualizar(t)
+      return renderer.compileAsync(cena.scene, cena.camera).catch(() => undefined)
+    })
+  }
+  return corrente
+    .then(() => {
+      // O compile não sobe as texturas para a GPU; o 1º render sobe. Faz esse
+      // render aqui, ainda fora do relógio, e só liga o relógio no quadro seguinte.
+      for (const t of instantes) desenhar(t)
+      desenhar(0)
+      return new Promise((pronto) => requestAnimationFrame(() => pronto()))
+    })
+    .then(tocar)
+}
+
+/** Para num quadro (para conferir um instante; a gravação usa o mesmo caminho). */
+function irPara(t) {
+  cancelAnimationFrame(raf)
+  raf = 0
+  pistas?.reiniciar()
+  tAtual = t
+  desenhar(t)
+}
+window.irPara = irPara
+
+document.getElementById('repetir').addEventListener('click', tocar)
+caixaReduzir.addEventListener('change', () => {
+  reduzir = caixaReduzir.checked
+  montar()
+  compilarETocar()
+})
+botaoLenta.addEventListener('click', () => {
+  const nova = velocidade === 1 ? 0.25 : 1
+  // Mantém o ponto atual da animação ao trocar a velocidade no meio.
+  if (raf) inicio = performance.now() - (tAtual * 1000) / nova
+  velocidade = nova
+  botaoLenta.setAttribute('aria-pressed', String(velocidade !== 1))
+})
+botaoSom.addEventListener('click', () => {
+  if (!audio) {
+    const ctx = new AudioContext()
+    const volume = ctx.createGain()
+    volume.connect(ctx.destination)
+    audio = { ctx, volume, kit: kitDoMotor(ctx, volume) }
+    pistas = cena.criarSom ? cena.criarSom(audio.kit) : null
+  }
+  somLigado = !somLigado
+  audio.volume.gain.value = somLigado ? 1 : 0
+  if (!somLigado) pistas?.reiniciar()
+  void audio.ctx.resume()
+  botaoSom.setAttribute('aria-pressed', String(somLigado))
+  botaoSom.textContent = somLigado ? 'Som: ligado' : 'Som: desligado'
+  if (somLigado) tocar()
+})
+
+// Tela cheia: só o palco; Esc sai (o navegador cuida). Sem a API (moldura sem permissão), o botão fica desligado com o motivo.
+if (document.fullscreenEnabled && palco.requestFullscreen) {
+  botaoTela.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void palco.requestFullscreen().catch(() => undefined)
+  })
+  document.addEventListener('fullscreenchange', () => {
+    botaoTela.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'
+  })
+} else {
+  botaoTela.disabled = true
+  document.getElementById('nota-tela-cheia').hidden = false
+}
+
+new ResizeObserver(ajustar).observe(canvas)
+montar()
+compilarETocar().then(() => {
+  window.katanaPronta = true
+})
+</script>
+</body>
+</html>

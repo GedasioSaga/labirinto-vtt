@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Depois: Condições</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Literata:opsz,wght@7..72,400;7..72,500&amp;display=swap">
+<style>
+body{margin:0;background:#121214}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease,color 150ms ease}
+button:active:not(:disabled){transform:scale(.97)}
+:focus-visible{outline:2px solid #e0a44a;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#a2a09a}
+@media (hover:hover){.n:hover{background-color:rgba(255,255,255,.05)!important;color:#eceae4!important}.b:hover{background-color:#2c2c33!important}.q:hover{color:#eceae4!important}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: grid; grid-template-columns: 224px 1fr 336px; overflow: hidden; background: #1a1a1e; color: #eceae4; color-scheme: dark; accent-color: #e0a44a; font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 13.5px; line-height: 1.45">
+
+<nav aria-label="Livro" style="display: flex; flex-direction: column; gap: 14px; padding: 22px 12px 12px; border-right: 1px solid rgba(255,255,255,0.08)">
+<div style="display: flex; gap: 10px; align-items: flex-start; padding: 0 10px 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0a44a" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="margin-top: 3px; flex: none"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg>
+<div><div style="font-family: 'Sitka Banner', 'Sitka Display', Sitka, Literata, Constantia, Georgia, serif; font-size: 21px; line-height: 1.15">One Piece</div><div style="margin-top: 2px; font-size: 12.5px; color: #a2a09a">Campanha: Porto</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Jogadores</a>
+<a class="n" href="#" style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">NPCs de combate<span style="font-family: Bahnschrift, Barlow, sans-serif; font-size: 12.5px; font-variant-numeric: tabular-nums">2</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Comparar e balancear</a>
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Saúde da ficha</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Itens</a>
+<a class="n" href="#" style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Habilidades<span style="font-family: Bahnschrift, Barlow, sans-serif; font-size: 12.5px; font-variant-numeric: tabular-nums">121</span></a>
+<a href="#" aria-current="page" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(224,164,74,0.14); color: #f3ba66; text-decoration: none">Condições</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Anotações</a>
+<a class="n" href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none">Arena de testes</a>
+</div>
+<a class="n" href="#" style="display: flex; align-items: center; gap: 8px; height: 36px; margin-top: auto; padding: 0 10px; border-radius: 6px; color: #a2a09a; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>Outros livros</a>
+</nav>
+
+<main style="display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 26px 32px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px">
+<h1 style="margin: 0; font-family: 'Sitka Banner', 'Sitka Display', Sitka, Literata, Constantia, Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.1">Condições</h1>
+<button class="b" type="button" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Criar condição</button>
+</div>
+<div style="position: relative">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a2a09a" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 12px; top: 10px"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+<input type="search" aria-label="Buscar condição" placeholder="Buscar pelo nome ou pelo que faz" style="width: 100%; box-sizing: border-box; height: 36px; padding: 0 40px 0 36px; background: #232328; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px">
+<kbd style="position: absolute; right: 10px; top: 8px; min-width: 18px; height: 20px; box-sizing: border-box; padding: 0 5px; border: 1px solid rgba(255,255,255,0.16); border-radius: 4px; font-family: Bahnschrift, Barlow, sans-serif; font-size: 12px; line-height: 18px; text-align: center; color: #a2a09a">/</kbd>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 14px 0 18px">
+<div role="radiogroup" aria-label="Tipo" style="display: flex; gap: 2px; padding: 3px; background: #141417; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px">
+<button type="button" role="radio" aria-checked="true" style="display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 6px; background: #2c2c33">Todas<span style="font-family: Bahnschrift, Barlow, sans-serif; color: #a2a09a; font-variant-numeric: tabular-nums">35</span></button>
+<button class="q" type="button" role="radio" aria-checked="false" style="display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 6px; color: #a2a09a"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #e2645a"></span>Negativas<span style="font-family: Bahnschrift, Barlow, sans-serif; font-variant-numeric: tabular-nums">26</span></button>
+<button class="q" type="button" role="radio" aria-checked="false" style="display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 6px; color: #a2a09a"><span aria-hidden="true" style="width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #a2a09a"></span>Positivas<span style="font-family: Bahnschrift, Barlow, sans-serif; font-variant-numeric: tabular-nums">9</span></button>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; color: #a2a09a">Com a peça
+<select style="height: 32px; padding: 0 8px; background: #232328; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #eceae4">
+<option>Qualquer peça</option><option>Efeito na vez (8)</option><option selected="">Muda atributo (13)</option><option>Bloqueio (12)</option><option>Dano e cura (12)</option><option>Depois de X turnos (1)</option><option>Marca (1)</option><option>Aura (2)</option><option>Contra-condição (2)</option>
+</select></label>
+</div>
+
+<div style="display: grid; grid-template-columns: 286px 1fr; gap: 30px; flex: 1; min-height: 0">
+<ul aria-label="Condições com a peça Muda atributo" style="list-style: none; margin: 0 0 0 -10px; padding: 0; overflow: hidden">
+<li><button type="button" aria-current="true" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; background: rgba(224,164,74,0.14); text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 600; color: #f3ba66">Lento</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">−10 de Velocidade a cada turno, somando, até −30 no total.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Fadiga</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">−10 de Agilidade enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Congelado</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">−10 de Velocidade enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Cego</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">Percepção fica em 0 enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Amedrontado</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">−10 de Determinação enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Confuso</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">−10 de Intuição enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Enfraquecido</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">−20% de Força enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Negativa" style="width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #e2645a"></span><span style="font-size: 14px; font-weight: 500">Corroído</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">A partir do turno 2, −1 de CA a cada turno, somando, até −3 no total.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Positiva" style="width: 7px; height: 7px; margin-top: 7px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #a2a09a"></span><span style="font-size: 14px; font-weight: 500">Fortalecido</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">+20 de Força enquanto durar.</span></button></li>
+<li><button class="n" type="button" style="display: grid; grid-template-columns: 7px 1fr; column-gap: 11px; width: 100%; padding: 9px 10px; border-radius: 6px; text-align: left"><span role="img" aria-label="Positiva" style="width: 7px; height: 7px; margin-top: 7px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #a2a09a"></span><span style="font-size: 14px; font-weight: 500">Acelerado</span><span style="grid-column: 2; font-size: 12.5px; color: #a2a09a">+15 de Velocidade enquanto durar.</span></button></li>
+</ul>
+
+<div style="min-width: 0">
+<div style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45))">
+<article aria-label="Lento" style="padding: 26px 26px 22px; background: #eceae4; color: #26201a; clip-path: polygon(0 4px, 6% 1px, 13% 5px, 21% 2px, 29% 6px, 37% 1px, 46% 4px, 54% 0, 62% 5px, 71% 2px, 79% 6px, 87% 1px, 94% 4px, 100% 1px, 100% calc(100% - 3px), 93% calc(100% - 6px), 85% calc(100% - 1px), 77% calc(100% - 5px), 68% calc(100% - 2px), 60% calc(100% - 6px), 51% calc(100% - 1px), 43% calc(100% - 4px), 34% 100%, 26% calc(100% - 5px), 17% calc(100% - 2px), 9% calc(100% - 6px), 0 calc(100% - 2px))">
+<h2 style="margin: 0; font-family: 'Sitka Banner', 'Sitka Display', Sitka, Literata, Constantia, Georgia, serif; font-weight: 400; font-size: 28px; line-height: 1.1">Lento</h2>
+<p style="margin: 4px 0 16px; font-size: 13px; color: #5f584d">Condição negativa, de fábrica</p>
+<ul style="list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5">
+<li style="padding: 9px 0; border-top: 1px solid rgba(38,32,26,0.14)"><b style="font-weight: 600">−10 de Velocidade</b> a cada turno, somando, até −30 no total.</li>
+<li style="padding: 9px 0; border-top: 1px solid rgba(38,32,26,0.14)">Só usa ação simples.</li>
+<li style="padding: 9px 0; border-top: 1px solid rgba(38,32,26,0.14)">Dura 3 turnos; se ganhar de novo, o prazo recomeça.</li>
+<li style="padding: 9px 0; border-top: 1px solid rgba(38,32,26,0.14)">No mapa, anda metade do passo.</li>
+</ul>
+<dl style="display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; margin: 0; padding-top: 14px; border-top: 1px solid rgba(38,32,26,0.28); font-family: Bahnschrift, Barlow, sans-serif">
+<div><dt style="font-size: 12px; color: #5f584d">Tipo</dt><dd style="margin: 2px 0 0; font-size: 14px">Negativa</dd></div>
+<div><dt style="font-size: 12px; color: #5f584d">Prazo</dt><dd style="margin: 2px 0 0; font-size: 14px; font-variant-numeric: tabular-nums">3 turnos</dd></div>
+<div><dt style="font-size: 12px; color: #5f584d">Pilhas</dt><dd style="margin: 2px 0 0; font-size: 14px">não soma</dd></div>
+<div><dt style="font-size: 12px; color: #5f584d">Peças</dt><dd style="margin: 2px 0 0; font-size: 14px; font-variant-numeric: tabular-nums">2</dd></div>
+</dl>
+</article>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; margin-top: 16px">
+<button class="b" type="button" style="flex: none; height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328">Usar como modelo</button>
+<span style="font-size: 12.5px; color: #a2a09a">A de fábrica não se edita.</span>
+</div>
+</div>
+</div>
+</main>
+
+<aside aria-label="Assistente do mestre" style="display: flex; flex-direction: column; min-height: 0; padding: 26px 20px 20px; border-left: 1px solid rgba(255,255,255,0.08)">
+<h2 style="margin: 0 0 16px; font-family: 'Sitka Banner', 'Sitka Display', Sitka, Literata, Constantia, Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.2">Assistente do mestre</h2>
+<div role="tablist" aria-label="Modo" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; background: #141417; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px">
+<button type="button" role="tab" aria-selected="true" style="height: 28px; border-radius: 6px; background: #2c2c33">Conversa</button>
+<button class="q" type="button" role="tab" aria-selected="false" style="height: 28px; border-radius: 6px; color: #a2a09a">Equilíbrio</button>
+<button class="q" type="button" role="tab" aria-selected="false" style="height: 28px; border-radius: 6px; color: #a2a09a">Simulação</button>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 22px; font-size: 13px"><label for="fichas">Fichas na conversa</label><span style="font-family: Bahnschrift, Barlow, sans-serif; color: #a2a09a; font-variant-numeric: tabular-nums">0 de 4</span></div>
+<select id="fichas" style="width: 100%; height: 34px; margin-top: 8px; padding: 0 8px; background: #232328; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px">
+<option>Pôr ficha na conversa</option><option>Alexei</option><option>Pirata</option>
+</select>
+<div style="display: flex; flex-direction: column; margin-top: auto">
+<button class="q" type="button" style="padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); text-align: left; color: #a2a09a">Como funciona a reação no d20?</button>
+<button class="q" type="button" style="padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); text-align: left; color: #a2a09a">O que muda numa técnica Overload?</button>
+<button class="q" type="button" style="padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); text-align: left; color: #a2a09a">Com quantas perícias um personagem começa?</button>
+</div>
+<div style="position: relative; margin-top: 10px">
+<textarea aria-label="Pergunta para o assistente" rows="3" placeholder="Pergunte sobre as regras ou uma ficha…" style="display: block; width: 100%; box-sizing: border-box; resize: none; padding: 10px 46px 10px 12px; background: #232328; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; line-height: 1.45"></textarea>
+<button type="button" aria-label="Enviar pergunta" disabled="" style="position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; background: #2c2c33; color: #858480"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px">
+<button class="b" type="button" style="height: 32px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328">Gerar NPC</button>
+<button class="b" type="button" style="height: 32px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328">Criar habilidade</button>
+<button class="b" type="button" style="height: 32px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328">Criar transformação</button>
+<button class="b" type="button" style="height: 32px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: #232328">Criar boneco</button>
+</div>
+</aside>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

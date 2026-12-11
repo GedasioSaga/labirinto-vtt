@@ -1,0 +1,832 @@
+<title>Mecânicas para o editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<style>
+/* Uma coluna de leitura. Cada mecânica é um cartão com a ficha numerada (a ordem de utilidade);
+   a ficha se enche de ouro quando o dono liga "Quero no editor". Escuro quente por padrão,
+   mesmos tokens da página de Qualidade de vida. */
+:root {
+  color-scheme: dark;
+  --chao: #1b1510;
+  --mesa: #2a2119;
+  --mesa-funda: #221a13;
+  --mesa-rec: #35291c;
+  --linha: #3e3226;
+  --linha-forte: #5a4935;
+  --trilho: #3a2e22;
+  --ouro: #e0a84b;
+  --ouro-vivo: #f0be66;
+  --ouro-fundo: rgba(224, 168, 75, 0.12);
+  --creme: #f1e4cc;
+  --creme-2: #c3b296;
+  --vidro: #93b7cc;
+  --sombra: rgba(0, 0, 0, 0.55);
+
+  --f-display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, 'Times New Roman', serif;
+  --f-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --f-util: Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Small', 'Segoe UI', system-ui, sans-serif;
+
+  --t-0: 0.8125rem;
+  --t-1: 0.9375rem;
+  --t-2: 1rem;
+  --t-3: 1.125rem;
+  --t-4: 1.375rem;
+  --t-5: 1.875rem;
+  --t-6: clamp(2.25rem, 7vw, 3.375rem);
+
+  --raio: 10px;
+  --sai: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --chao: #f3eadb;
+    --mesa: #fffaf2;
+    --mesa-funda: #ede2cf;
+    --mesa-rec: #f8f0e5;
+    --linha: #dccab0;
+    --linha-forte: #b9a283;
+    --trilho: #e4d6bf;
+    --ouro: #8a5a12;
+    --ouro-vivo: #6f470b;
+    --ouro-fundo: rgba(138, 90, 18, 0.1);
+    --creme: #2b2017;
+    --creme-2: #67563f;
+    --vidro: #2c5f80;
+    --sombra: rgba(43, 32, 23, 0.22);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --chao: #f3eadb;
+  --mesa: #fffaf2;
+  --mesa-funda: #ede2cf;
+  --mesa-rec: #f8f0e5;
+  --linha: #dccab0;
+  --linha-forte: #b9a283;
+  --trilho: #e4d6bf;
+  --ouro: #8a5a12;
+  --ouro-vivo: #6f470b;
+  --ouro-fundo: rgba(138, 90, 18, 0.1);
+  --creme: #2b2017;
+  --creme-2: #67563f;
+  --vidro: #2c5f80;
+  --sombra: rgba(43, 32, 23, 0.22);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--chao);
+  color: var(--creme);
+  font-family: var(--f-texto);
+  font-size: var(--t-2);
+  line-height: 1.55;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--chao);
+}
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; border-radius: 4px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pagina {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3rem 4rem;
+  display: grid;
+  gap: 2rem;
+}
+
+/* ---------- Topo ---------- */
+.topo { display: grid; gap: 1rem; max-width: 44rem; }
+.topo p { margin: 0; }
+.data { font-family: var(--f-util); font-size: var(--t-0); color: var(--creme-2); letter-spacing: 0.02em; }
+.topo h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-6);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lead { font-size: var(--t-3); }
+.como { color: var(--creme-2); max-width: 62ch; }
+
+/* ---------- Barra da lista (fica presa no alto) ---------- */
+.barra {
+  position: sticky;
+  top: max(0.5rem, env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.625rem 0.625rem 0.625rem 1rem;
+  background: var(--mesa-funda);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  box-shadow: 0 10px 24px -16px var(--sombra);
+}
+.barra-linha { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.conta-n { margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
+.conta-n b {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-4);
+  line-height: 1;
+  color: var(--ouro);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.conta-n .rot { font-weight: 600; }
+.conta-n .de { font-family: var(--f-util); font-size: var(--t-0); color: var(--creme-2); }
+.dica { margin: 0; padding-right: 0.375rem; font-size: var(--t-0); color: var(--creme-2); line-height: 1.4; }
+.dica.aviso { color: var(--vidro); }
+
+.botao-ouro {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1.05rem;
+  border: 1px solid var(--ouro);
+  border-radius: 999px;
+  background: var(--ouro);
+  color: var(--chao);
+  font-weight: 600;
+  font-size: var(--t-1);
+  cursor: pointer;
+  transition: transform 140ms var(--sai), background-color 160ms ease, border-color 160ms ease;
+}
+.botao-ouro:active:not(:disabled) { transform: scale(0.97); }
+.botao-ouro:disabled {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--linha-forte);
+  color: var(--creme-2);
+  cursor: not-allowed;
+}
+.botao-ouro svg { flex: none; }
+.botao-ouro .icone-ok { display: none; }
+.botao-ouro[data-estado="copiada"] .icone-ok { display: block; }
+.botao-ouro[data-estado="copiada"] .icone-copiar { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .botao-ouro:not(:disabled):hover { background: var(--ouro-vivo); border-color: var(--ouro-vivo); }
+}
+
+.reserva { display: grid; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--linha); }
+.reserva label { font-size: var(--t-0); color: var(--creme-2); }
+.reserva textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  max-height: 11rem;
+  resize: vertical;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: var(--mesa);
+  color: var(--creme);
+  font-family: var(--f-util);
+  font-size: var(--t-1);
+  line-height: 1.5;
+}
+.reserva-pe { display: flex; justify-content: flex-end; }
+.botao-texto {
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: none;
+  font-family: var(--f-util);
+  font-size: var(--t-0);
+  cursor: pointer;
+  transition: transform 140ms var(--sai), border-color 160ms ease;
+}
+.botao-texto:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .botao-texto:hover { border-color: var(--ouro); } }
+
+/* ---------- Filtro ---------- */
+.filtro { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
+.filtro legend { float: left; padding: 0; font-family: var(--f-util); font-size: var(--t-0); color: var(--creme-2); }
+.pilulas { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--linha); border-radius: 999px; background: var(--mesa); }
+.pilulas label { position: relative; }
+.pilulas input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pilulas span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  font-family: var(--f-util);
+  font-size: var(--t-0);
+  color: var(--creme-2);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.pilulas span i { font-style: normal; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.pilulas input:checked + span { background: var(--ouro); color: var(--chao); }
+.pilulas input:checked + span i { opacity: 0.8; }
+.pilulas input:focus-visible + span { outline: 2px solid var(--ouro); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .pilulas input:not(:checked):hover + span { color: var(--creme); background: var(--ouro-fundo); }
+}
+
+/* ---------- Faixas de utilidade ---------- */
+.lista { display: grid; gap: 2.75rem; }
+.faixa { display: grid; gap: 1rem; }
+.faixa > header { display: grid; gap: 0.25rem; }
+.faixa h2 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-5);
+  line-height: 1.15;
+}
+.faixa h2 .n { font-family: var(--f-util); font-weight: 400; font-size: var(--t-0); color: var(--creme-2); font-variant-numeric: tabular-nums; }
+.faixa > header p { margin: 0; color: var(--creme-2); max-width: 60ch; }
+.cartoes { display: grid; gap: 0.75rem; }
+
+/* ---------- Cartão ---------- */
+.cartao {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  padding: 1.125rem 1.25rem 0.5rem;
+  background: var(--mesa);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.cartao.rec { background: var(--mesa-rec); border-color: var(--linha-forte); }
+.cartao.escolhida { border-color: var(--ouro); box-shadow: inset 0 0 0 1px var(--ouro); }
+
+.ficha {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--linha-forte);
+  background: var(--mesa-funda);
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-4);
+  line-height: 1;
+  color: var(--ouro);
+  font-variant-numeric: lining-nums tabular-nums;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.rec .ficha { border-color: var(--ouro); box-shadow: 0 0 0 3px var(--ouro-fundo); }
+.escolhida .ficha { background: var(--ouro); border-color: var(--ouro); color: var(--chao); }
+
+.corpo { display: grid; gap: 0.75rem; min-width: 0; }
+.cartao-topo { display: grid; gap: 0.4rem; }
+.cartao h3 { margin: 0; font-size: var(--t-3); font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.selos { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  font-family: var(--f-util);
+  font-size: var(--t-0);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--creme-2);
+}
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.pips i.on { background: currentColor; }
+.selo[data-u="alta"] .pips { color: var(--ouro); }
+.selo.comeco { border-color: var(--ouro); background: var(--ouro-fundo); color: var(--ouro-vivo); }
+.selo.comeco svg { flex: none; }
+
+.dl { margin: 0; display: grid; gap: 0.55rem; }
+.dl > div { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr); gap: 0.75rem; }
+.dl dt { font-family: var(--f-util); font-size: var(--t-0); color: var(--creme-2); padding-top: 0.2rem; line-height: 1.35; }
+.dl dd { margin: 0; max-width: 62ch; }
+.dl .onde dd { font-weight: 500; }
+.dl .parecido dd { color: var(--creme-2); font-size: var(--t-1); }
+
+.quero {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--linha);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.quero-txt { font-weight: 600; font-size: var(--t-1); transition: color 160ms ease; }
+.quero input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.trilho {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: var(--trilho);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.trilho::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--creme-2);
+  transition: transform 180ms var(--sai), background-color 160ms ease;
+}
+.quero input:checked + .trilho { background: var(--ouro); border-color: var(--ouro); }
+.quero input:checked + .trilho::after { transform: translateX(20px); background: var(--chao); }
+.quero input:focus-visible + .trilho { outline: 2px solid var(--ouro); outline-offset: 3px; }
+.escolhida .quero-txt { color: var(--ouro-vivo); }
+@media (hover: hover) and (pointer: fine) {
+  .quero:hover .quero-txt { color: var(--ouro-vivo); }
+  .quero:hover .trilho { border-color: var(--ouro); }
+}
+
+/* ---------- Rodapé ---------- */
+.rodape { display: grid; gap: 0.6rem; max-width: 44rem; padding-top: 1.5rem; border-top: 1px solid var(--linha); color: var(--creme-2); font-size: var(--t-1); }
+.rodape h2 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: var(--t-4); color: var(--creme); }
+.rodape p { margin: 0; }
+.rodape code { font-family: var(--f-util); font-size: 0.95em; color: var(--creme); overflow-wrap: anywhere; }
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 560px) {
+  .pagina { padding-block: 2rem 3rem; gap: 1.75rem; }
+  .conta-n .de { display: none; }
+  .dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  .cartao { grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.75rem; padding: 1rem 1rem 0.375rem; }
+  .ficha { width: 2.25rem; height: 2.25rem; font-size: var(--t-3); }
+  .filtro legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .barra-linha { flex-wrap: wrap; }
+  .botao-ouro { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao-ouro, .botao-texto { transition: background-color 160ms ease, border-color 160ms ease; }
+  .botao-ouro:active:not(:disabled), .botao-texto:active { transform: none; }
+  .trilho::after { transition: background-color 160ms ease; }
+}
+</style>
+
+<main class="pagina">
+  <header class="topo">
+    <p class="data">Labirinto, editor de habilidades. Leitura do código de 26/11/2026; nada foi testado no app.</p>
+    <h1>Mecânicas para o editor</h1>
+    <p class="lead">A batalha já sabe fazer estas 27 regras. Hoje elas só funcionam nas cartas listadas em cada cartão: no editor você ainda não consegue montar nenhuma delas.</p>
+    <p class="como">Estão em ordem de utilidade, da mais útil para a menos. Ligue “Quero no editor” nas que você quer poder montar sozinho, aperte “Copiar minha lista” e cole na conversa.</p>
+  </header>
+
+  <section class="barra" aria-label="Sua lista">
+    <div class="barra-linha">
+      <p class="conta-n"><b id="n">0</b><span class="rot" id="nRot">escolhidas</span><span class="de">de 27</span></p>
+      <button class="botao-ouro" id="copiar" type="button" disabled aria-describedby="dica">
+        <svg class="icone-copiar" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="1.6" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 5V3.6A1.6 1.6 0 0 0 8.9 2H4.1A1.6 1.6 0 0 0 2.5 3.6v6.3a1.6 1.6 0 0 0 1.6 1.6H5" stroke="currentColor" stroke-width="1.5"/></svg>
+        <svg class="icone-ok" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="copiarRot">Copiar minha lista</span>
+      </button>
+    </div>
+    <p class="dica" id="dica" aria-live="polite">Ligue “Quero no editor” num cartão para copiar.</p>
+    <div class="reserva" id="reserva" hidden>
+      <label for="texto">Sua lista, já selecionada</label>
+      <textarea id="texto" readonly spellcheck="false"></textarea>
+      <div class="reserva-pe"><button class="botao-texto" id="fechar" type="button">Fechar</button></div>
+    </div>
+  </section>
+
+  <fieldset class="filtro" id="filtro">
+    <legend>Mostrar</legend>
+    <div class="pilulas">
+      <label><input type="radio" name="filtro" value="todas" checked><span>Todas <i>27</i></span></label>
+      <label><input type="radio" name="filtro" value="alta"><span>Alta <i>7</i></span></label>
+      <label><input type="radio" name="filtro" value="media"><span>Média <i>11</i></span></label>
+      <label><input type="radio" name="filtro" value="baixa"><span>Baixa <i>9</i></span></label>
+    </div>
+  </fieldset>
+
+  <div class="lista" id="lista"></div>
+
+  <footer class="rodape">
+    <h2>Sobre esta página</h2>
+    <p>As escolhas ficam guardadas só neste navegador. Para eu saber quais você quer, copie a lista e cole na conversa.</p>
+    <p>Ficaram fora desta lista: o que vem de arma e de bala, o efeito “Ao acertar” dos itens e os companions.</p>
+    <p>Os números batem com a lista técnica em <code>docs/explorador/editor-x-leitura.md</code>.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var CHAVE = 'labirinto.mecanicas-do-editor.v1';
+  var RECOMENDADAS = 5;
+
+  var FAIXAS = [
+    { id: 'alta', nome: 'Utilidade alta', selo: 'Utilidade alta', pips: 3, de: 1, ate: 7, nota: 'As cinco primeiras são o recomendado para começar.' },
+    { id: 'media', nome: 'Utilidade média', selo: 'Utilidade média', pips: 2, de: 8, ate: 18, nota: '' },
+    { id: 'baixa', nome: 'Utilidade baixa', selo: 'Utilidade baixa', pips: 1, de: 19, ate: 27, nota: '' }
+  ];
+
+  var MECANICAS = [
+    { n: 1, titulo: 'Pergunta na hora que muda o golpe',
+      faz: 'Ao usar a técnica, o app faz uma pergunta ao jogador, e a resposta muda o golpe: mais dano, uma condição a mais ou o golpe virar Perfurante.',
+      onde: 'Projeção Letal (Vagn), Grande Chifre (May), Quebra-Queixo (Jimboy)',
+      parecido: 'O editor só pergunta qual ação gastar ou qual arma usar; a resposta não mexe no dano nem nas condições.' },
+    { n: 2, titulo: 'Botão que vale em todo golpe',
+      faz: 'Uma habilidade vira uma escolha que aparece em todos os golpes do dono, do Atacar às técnicas. Ligada, dá dano a mais pagando SP, põe desvantagem na reação do alvo ou faz o golpe contar como Surpresa.',
+      onde: 'Imbuir Eletricidade (Aira: +20 de dano por 10 SP), Vantagem de Ogro (raça Ogro), Aparência Inofensiva (Alexei)',
+      parecido: 'Cada técnica pode contar a Surpresa no próprio dano, uma por uma; não existe a escolha que vale para todos os golpes de uma vez.' },
+    { n: 3, titulo: 'Passiva que dispara sozinha',
+      faz: 'A passiva liga sozinha num momento da batalha (no começo, numa rodada certa ou quando a vida do dono cai abaixo de uma parte) e faz efeito a cada vez. Na Fortaleza, abaixo de 50% de HP, a May recupera 30 de HP por turno e vai ganhando Força.',
+      onde: 'Fortaleza (May), Melodia de todas as coisas (Siegfried)',
+      parecido: 'Uma condição já tira ou dá HP e SP a cada vez, mas alguém precisa pô-la com uma técnica; o “depois de X turnos” só existe nas condições que um item põe ao acertar.' },
+    { n: 4, titulo: 'Regras fixas da raça',
+      faz: 'A raça traz regras que valem o tempo todo, sem técnica: o Ogro recebe 30% menos dano, soma +20 nos golpes corpo a corpo, e cada técnica diz se é corpo a corpo.',
+      onde: 'Raça Ogro, com a exceção da Ryoko (ela pode esquivar normal)',
+      parecido: 'Uma condição pode cortar parte do dano recebido e somar dano, mas só enquanto dura; não há regra fixa por raça.' },
+    { n: 5, titulo: 'Forma que deixa todo golpe Overload',
+      faz: 'Enquanto a forma está ligada, todo golpe do dono conta como Overload. Também entra aqui a Overload do tipo Transformação.',
+      onde: 'A Caçada Começa (Alexei)',
+      parecido: 'Dá para marcar Overload em cada técnica, uma por uma; ligar uma forma não muda as outras.' },
+    { n: 6, titulo: 'Forma que multiplica a Velocidade',
+      faz: 'Ligar a forma multiplica a Velocidade do dono, e isso muda quando chega a vez dele na ordem da batalha.',
+      onde: 'Ignição (Vagn e Siegfried)',
+      parecido: 'Uma condição soma ou tira um número de um atributo; multiplicar não dá.' },
+    { n: 7, titulo: 'Forma em Partes, uma depois da outra',
+      faz: 'A forma tem Partes que ligam em ordem, uma por vez, e usar certa técnica passa para a Parte seguinte.',
+      onde: 'Forma Híbrida e Fúria do Dragão (Ryoko). Hoje só dá para marcar isso na tela que dá requisitos às fichas antigas.',
+      parecido: '' },
+    { n: 8, titulo: 'Forma que só liga por uma técnica',
+      faz: 'A forma não liga pelo botão de sempre: só quando o dono usa uma técnica certa.',
+      onde: 'Nenhuma carta ainda. A batalha já entende essa regra, mas não há tela para marcar.',
+      parecido: '' },
+    { n: 9, titulo: 'Forma que apaga uma resposta',
+      faz: 'Enquanto a forma está ligada, uma das respostas das perguntas do golpe fica proibida. Com a Ignição ligada, Imbuir Fogo fica apagado.',
+      onde: 'Ignição (Vagn e Siegfried), que apaga Imbuir Fogo',
+      parecido: '' },
+    { n: 10, titulo: 'Usos da forma viram ataques extras',
+      faz: 'Os usos da forma são os ataques a mais que o dono tem para a batalha inteira: cada ataque extra gasta um uso.',
+      onde: 'Ignição (Vagn e Siegfried)',
+      parecido: '“Usos por batalha” limita quantas vezes uma técnica é usada; não dá ataque a mais.' },
+    { n: 11, titulo: 'Mais dano em quem tem a condição da passiva',
+      faz: 'O dono causa dano a mais em quem está com a condição que a passiva dele põe. Na Melodia, são +20.',
+      onde: 'Melodia de todas as coisas (Siegfried)',
+      parecido: 'Uma técnica pode valer só em quem tem certa condição, mas não ganha dano por isso.' },
+    { n: 12, titulo: 'Condição que cura com o dano causado',
+      faz: 'Quem está com a condição recupera HP sempre que causa dano: uma parte do dano que causou. Na Bênção de uma Raposa, 10%.',
+      onde: 'Bênção de uma Raposa (Aira)',
+      parecido: 'O roubo de vida existe, mas só no golpe da própria técnica, não numa condição que fica.' },
+    { n: 13, titulo: 'Condição montada pelas respostas',
+      faz: 'Na hora de usar, o jogador responde por quantos turnos a condição dura e em qual atributo ela vale, e a condição nasce assim. Na Bênção da Aira, o atributo físico escolhido ganha 20% do Espírito dela.',
+      onde: 'A Virtude Traz Bênção e a Bênção (Aira)',
+      parecido: 'A condição do editor tem duração e atributo fixos, escolhidos ao montar a técnica.' },
+    { n: 14, titulo: 'Dano no inimigo e bônus nos aliados',
+      faz: 'Um golpe só causa dano no inimigo e, ao mesmo tempo, dá uma condição boa aos aliados que o dono marcar.',
+      onde: 'A Luz do Sol Brilha Sobre Todos (Aira)',
+      parecido: 'A técnica escolhe um lado (inimigos, aliados ou todos); a condição vai no alvo ou em quem usa, não em outro grupo.' },
+    { n: 15, titulo: 'Atacar que muda com a condição no aliado',
+      faz: 'Enquanto um aliado está com a condição que o dono pôs, o Atacar comum do dono muda. Na Aira, com a Bênção de uma Raposa em alguém, o Atacar vira 3 golpes, soma parte do Espírito e põe Queimando.',
+      onde: 'O Atacar da Aira',
+      parecido: '' },
+    { n: 16, titulo: 'Aviso ao mestre quando o dono cai',
+      faz: 'Quando o HP do dono chega a 0, o app avisa o mestre que a habilidade pode entrar. Só uma vez por batalha.',
+      onde: 'Recuperação Espantosa (Guilherme e May)',
+      parecido: 'O editor já deixa um lembrete ao mestre, mas ele só aparece quando a técnica é usada, não quando o dono cai.' },
+    { n: 17, titulo: 'Rebater com a Força',
+      faz: 'Quem bateu no dono leva de volta o dano que causou, mais a Força do dono.',
+      onde: 'Aplauso do Deus do Trovão (May)',
+      parecido: 'A reação do editor devolve o dano dividido por um número; somar a Força ainda não dá.' },
+    { n: 18, titulo: 'Reação com duas saídas',
+      faz: 'Ao ser atacado, o dono escolhe entre duas saídas: Defender (90%) ou Atacar e devolver o dano dividido por 7.',
+      onde: 'Armadura Humana (Vagn)',
+      parecido: 'A reação do editor tem uma saída só: anular, segurar uma parte do dano ou devolver.' },
+    { n: 19, titulo: 'Técnica mantida que acumula Concentração',
+      faz: 'Enquanto o dono mantém a técnica ligada, ela ganha +1 de Concentração a cada vez.',
+      onde: 'Campo de Contenção (Vagn)',
+      parecido: 'O editor monta a técnica mantida (paga a cada vez), mas ela não fica mais forte com o tempo.' },
+    { n: 20, titulo: 'Dobrar as condições ruins do alvo',
+      faz: 'O golpe dobra os turnos que faltam em cada condição ruim que o alvo já tem.',
+      onde: 'Explosão (Guilherme)',
+      parecido: 'O editor tira condições do alvo (as ruins, as boas ou pelo nome), mas não aumenta quanto elas duram.' },
+    { n: 21, titulo: 'Perde vida quando anda ou age',
+      faz: 'No fim de cada vez em que o dono andou ou agiu, ele perde uma parte do próprio HP máximo.',
+      onde: 'Doença das Trevas (Siegfried)',
+      parecido: 'Uma condição tira HP a cada vez, mas sempre um número fixo, tenha o dono agido ou não.' },
+    { n: 22, titulo: 'Condição que drena SP e cobra HP',
+      faz: 'No fim de cada vez do alvo, ele perde SP, e quem usou a técnica ganha SP e perde uma parte do próprio HP.',
+      onde: 'Chamas Celestes (Siegfried)',
+      parecido: 'A condição já tira SP do alvo e dá SP a quem usou, em número fixo; falta cobrar o HP de quem usou.' },
+    { n: 23, titulo: 'Marcar o alvo com um tiro',
+      faz: 'Quando o dono acerta um tiro, o app pergunta “Marcar?”. Se sim, o próximo golpe nesse alvo vale o dobro.',
+      onde: 'Olhar Artístico (Vincent)',
+      parecido: 'Uma condição pode durar até o próximo golpe, mas o editor não monta a pergunta nem o dobro.' },
+    { n: 24, titulo: 'Invocar uma criatura',
+      faz: 'A técnica põe criaturas no mapa, com HP, blocos, dano e um máximo de quantas ficam ao mesmo tempo. Com carga 3, sai a versão Ultra.',
+      onde: 'Chamado do Lobo (os lobos comuns e o Ultra Lobo)',
+      parecido: '' },
+    { n: 25, titulo: 'Técnica com opções para escolher',
+      faz: 'A técnica traz opções (a Escolha) e cada uma faz um efeito diferente. Hoje o app tira esse efeito do texto da ficha.',
+      onde: 'Medicina e Cirurgia (Harvey)',
+      parecido: '' },
+    { n: 26, titulo: 'Armadilha posta no mapa',
+      faz: 'Uma técnica sem alvo: o dono só escolhe onde ela fica no mapa, como uma armadilha.',
+      onde: 'Armadilhar (Alexei)',
+      parecido: 'A área em volta de uma casa escolhida já existe (a granada), mas o efeito cai na hora, em quem estiver lá.' },
+    { n: 27, titulo: 'Condição que zera um atributo',
+      faz: 'A condição deixa um atributo em zero enquanto dura. Hoje só o Cego faz isso, e só com a Percepção.',
+      onde: 'Cego (zera a Percepção). Outro atributo, ainda não.',
+      parecido: 'Uma condição soma ou tira um número de um atributo; zerar, não.' }
+  ];
+
+  var TOTAL = MECANICAS.length;
+  var POR_NUMERO = {};
+  MECANICAS.forEach(function (m) { POR_NUMERO[m.n] = m; });
+
+  /* ---------- Guardar (só conveniência deste navegador) ---------- */
+  var guardaFalhou = false;
+  function lerEscolhas() {
+    try {
+      var bruto = window.localStorage.getItem(CHAVE);
+      if (!bruto) return {};
+      var lista = JSON.parse(bruto);
+      var escolhas = {};
+      if (Array.isArray(lista)) {
+        lista.forEach(function (n) { if (POR_NUMERO[n]) escolhas[n] = true; });
+      }
+      return escolhas;
+    } catch (erro) {
+      guardaFalhou = true;
+      return {};
+    }
+  }
+  function gravarEscolhas() {
+    try {
+      window.localStorage.setItem(CHAVE, JSON.stringify(numerosEscolhidos()));
+    } catch (erro) {
+      guardaFalhou = true;
+    }
+  }
+
+  var escolhas = lerEscolhas();
+  function numerosEscolhidos() {
+    return MECANICAS.filter(function (m) { return escolhas[m.n]; }).map(function (m) { return m.n; });
+  }
+
+  /* ---------- Montar os cartões ---------- */
+  function el(tag, classe, texto) {
+    var no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto !== undefined) no.textContent = texto;
+    return no;
+  }
+  var SVG = 'http://www.w3.org/2000/svg';
+  function bandeira() {
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', 'M2.5 11V1.5M2.5 2h6.2l-1.4 2.2 1.4 2.3H2.5');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', 'currentColor');
+    p.setAttribute('stroke-width', '1.4');
+    p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+    return svg;
+  }
+  function pips(quantos) {
+    var caixa = el('span', 'pips');
+    caixa.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 3; i++) caixa.appendChild(el('i', i < quantos ? 'on' : ''));
+    return caixa;
+  }
+  function linhaDl(classe, rotulo, texto) {
+    var div = el('div', classe);
+    div.appendChild(el('dt', '', rotulo));
+    div.appendChild(el('dd', '', texto));
+    return div;
+  }
+
+  function montarCartao(m, faixa) {
+    var recomendada = m.n <= RECOMENDADAS;
+    var idTitulo = 'm' + m.n + '-titulo';
+    var cartao = el('article', 'cartao' + (recomendada ? ' rec' : ''));
+    cartao.id = 'mecanica-' + m.n;
+    cartao.setAttribute('aria-labelledby', idTitulo);
+
+    cartao.appendChild(el('span', 'ficha', String(m.n))).setAttribute('aria-hidden', 'true');
+
+    var corpo = el('div', 'corpo');
+    var topo = el('header', 'cartao-topo');
+    var h3 = el('h3');
+    h3.id = idTitulo;
+    h3.appendChild(el('span', 'vh', m.n + '. '));
+    h3.appendChild(document.createTextNode(m.titulo));
+    topo.appendChild(h3);
+
+    var selos = el('div', 'selos');
+    var selo = el('span', 'selo');
+    selo.setAttribute('data-u', faixa.id);
+    selo.appendChild(pips(faixa.pips));
+    selo.appendChild(document.createTextNode(faixa.selo));
+    selos.appendChild(selo);
+    if (recomendada) {
+      var comeco = el('span', 'selo comeco');
+      comeco.appendChild(bandeira());
+      comeco.appendChild(document.createTextNode('Recomendado começar'));
+      selos.appendChild(comeco);
+    }
+    topo.appendChild(selos);
+    corpo.appendChild(topo);
+
+    var dl = el('dl', 'dl');
+    dl.appendChild(linhaDl('faz', 'O que faz', m.faz));
+    dl.appendChild(linhaDl('onde', 'Onde já existe', m.onde));
+    if (m.parecido) dl.appendChild(linhaDl('parecido', 'Parecido no editor hoje', m.parecido));
+    corpo.appendChild(dl);
+    cartao.appendChild(corpo);
+
+    var quero = el('label', 'quero');
+    quero.appendChild(el('span', 'quero-txt', 'Quero no editor'));
+    var caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.setAttribute('role', 'switch');
+    caixa.setAttribute('aria-describedby', idTitulo);
+    caixa.value = String(m.n);
+    caixa.checked = !!escolhas[m.n];
+    quero.appendChild(caixa);
+    quero.appendChild(el('span', 'trilho')).setAttribute('aria-hidden', 'true');
+    cartao.appendChild(quero);
+
+    if (caixa.checked) cartao.classList.add('escolhida');
+    caixa.addEventListener('change', function () {
+      if (caixa.checked) escolhas[m.n] = true; else delete escolhas[m.n];
+      cartao.classList.toggle('escolhida', caixa.checked);
+      gravarEscolhas();
+      atualizarConta();
+    });
+    return cartao;
+  }
+
+  var lista = document.getElementById('lista');
+  var secoes = FAIXAS.map(function (faixa) {
+    var secao = el('section', 'faixa');
+    secao.setAttribute('data-faixa', faixa.id);
+    secao.setAttribute('aria-labelledby', 'faixa-' + faixa.id);
+    var cab = el('header');
+    var h2 = el('h2');
+    h2.id = 'faixa-' + faixa.id;
+    h2.appendChild(document.createTextNode(faixa.nome));
+    var quantas = faixa.ate - faixa.de + 1;
+    h2.appendChild(el('span', 'n', quantas + ' mecânicas, de ' + faixa.de + ' a ' + faixa.ate));
+    cab.appendChild(h2);
+    if (faixa.nota) cab.appendChild(el('p', '', faixa.nota));
+    secao.appendChild(cab);
+    var cartoes = el('div', 'cartoes');
+    MECANICAS.forEach(function (m) {
+      if (m.n >= faixa.de && m.n <= faixa.ate) cartoes.appendChild(montarCartao(m, faixa));
+    });
+    secao.appendChild(cartoes);
+    lista.appendChild(secao);
+    return secao;
+  });
+
+  /* ---------- Filtro ---------- */
+  document.getElementById('filtro').addEventListener('change', function (evento) {
+    var valor = evento.target.value;
+    secoes.forEach(function (secao) {
+      secao.hidden = valor !== 'todas' && secao.getAttribute('data-faixa') !== valor;
+    });
+  });
+
+  /* ---------- Contador e copiar ---------- */
+  var numero = document.getElementById('n');
+  var numeroRot = document.getElementById('nRot');
+  var dica = document.getElementById('dica');
+  var botao = document.getElementById('copiar');
+  var botaoRot = document.getElementById('copiarRot');
+  var reserva = document.getElementById('reserva');
+  var areaTexto = document.getElementById('texto');
+  var fechar = document.getElementById('fechar');
+  var esperaVoltar = 0;
+
+  var DICA_VAZIA = 'Ligue “Quero no editor” num cartão para copiar.';
+  var DICA_PRONTA = 'Copie e cole na conversa.';
+  var DICA_SEM_GUARDA = 'Este navegador não guarda as escolhas: copie a lista antes de fechar a página.';
+
+  function dicaDeSempre(quantas) {
+    if (quantas === 0) return DICA_VAZIA;
+    return guardaFalhou ? DICA_SEM_GUARDA : DICA_PRONTA;
+  }
+
+  function montarTexto() {
+    var linhas = numerosEscolhidos().map(function (n) { return n + '. ' + POR_NUMERO[n].titulo; });
+    return 'Quero estas mecânicas no editor (números da lista do explorador):\n' + linhas.join('\n');
+  }
+
+  function voltarBotao() {
+    window.clearTimeout(esperaVoltar);
+    botao.removeAttribute('data-estado');
+    botaoRot.textContent = 'Copiar minha lista';
+  }
+
+  function atualizarConta() {
+    var quantas = numerosEscolhidos().length;
+    numero.textContent = String(quantas);
+    numeroRot.textContent = quantas === 1 ? 'escolhida' : 'escolhidas';
+    botao.disabled = quantas === 0;
+    voltarBotao();
+    dica.classList.toggle('aviso', guardaFalhou && quantas > 0);
+    dica.textContent = dicaDeSempre(quantas);
+    if (!reserva.hidden) {
+      if (quantas === 0) fecharReserva(false);
+      else areaTexto.value = montarTexto();
+    }
+  }
+
+  function avisarCopiada(texto) {
+    var quantas = numerosEscolhidos().length;
+    botao.setAttribute('data-estado', 'copiada');
+    botaoRot.textContent = 'Lista copiada';
+    dica.classList.remove('aviso');
+    dica.textContent = texto || (quantas === 1 ? '1 título copiado. Cole na conversa.' : quantas + ' títulos copiados. Cole na conversa.');
+    window.clearTimeout(esperaVoltar);
+    esperaVoltar = window.setTimeout(function () {
+      voltarBotao();
+      dica.classList.toggle('aviso', guardaFalhou);
+      dica.textContent = dicaDeSempre(numerosEscolhidos().length);
+    }, 2600);
+  }
+
+  function abrirReserva(texto) {
+    reserva.hidden = false;
+    areaTexto.value = texto;
+    areaTexto.focus();
+    areaTexto.select();
+    var copiou = false;
+    try { copiou = document.execCommand('copy'); } catch (erro) { copiou = false; }
+    if (copiou) {
+      avisarCopiada('Lista copiada. Ela também está aqui embaixo, se precisar.');
+    } else {
+      voltarBotao();
+      dica.classList.add('aviso');
+      dica.textContent = 'O navegador não deixou copiar sozinho. O texto já está selecionado: aperte Ctrl+C (no celular, toque e segure) e cole na conversa.';
+    }
+  }
+
+  function fecharReserva(devolverFoco) {
+    reserva.hidden = true;
+    if (devolverFoco && !botao.disabled) botao.focus();
+  }
+
+  botao.addEventListener('click', function () {
+    if (numerosEscolhidos().length === 0) return;
+    var texto = montarTexto();
+    var promessa = null;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        promessa = navigator.clipboard.writeText(texto);
+      }
+    } catch (erro) {
+      promessa = null;
+    }
+    if (!promessa) { abrirReserva(texto); return; }
+    promessa.then(function () { avisarCopiada(); }, function () { abrirReserva(texto); });
+  });
+
+  fechar.addEventListener('click', function () { fecharReserva(true); });
+  reserva.addEventListener('keydown', function (evento) {
+    if (evento.key === 'Escape') { evento.preventDefault(); fecharReserva(true); }
+  });
+
+  atualizarConta();
+})();
+</script>
