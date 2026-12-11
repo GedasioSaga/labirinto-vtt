@@ -224,7 +224,6 @@ import {
   type PastaDoAcervo,
 } from './lib/tokenLibrary'
 import { colocarPecaDoAcervo, criarToken, extrasDoTokenParaOAcervo, type TamanhoDaVista } from './stores/criarToken'
-import { setPropImageShownToPlayers, setPropLabelForPlayers } from './stores/propPlayerLook'
 import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from './lib/mapExport'
 import { levarMidiaDoMapaSolto } from './lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from './lib/pastasDeMapas'
@@ -317,6 +316,8 @@ import { propsDoDesenhoNoPainel } from './doApp/propsDoDesenho'
 import { propsDaLuzNoPainel } from './doApp/propsDaLuz'
 import { propsDaEscadaNoPainel } from './doApp/propsDaEscada'
 import { propsDoChaoNoPainel } from './doApp/propsDoChao'
+import { propsDoObjetoNoPainel } from './doApp/propsDoObjeto'
+import { propsDoSegredoNoPainel } from './doApp/propsDoSegredo'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -375,9 +376,7 @@ function App() {
   const roomFreeRounded = useMapStore((state) => state.roomFreeRounded)
   const setRoomFreeRounded = useMapStore((state) => state.setRoomFreeRounded)
   const revealBrushMode = useMapStore((state) => state.revealBrushMode)
-  const setRevealBrushMode = useMapStore((state) => state.setRevealBrushMode)
   const revealBrushWidth = useMapStore((state) => state.revealBrushWidth)
-  const setRevealBrushWidth = useMapStore((state) => state.setRevealBrushWidth)
   const wallKind = useMapStore((state) => state.wallKind)
   const setWallKind = useMapStore((state) => state.setWallKind)
   const wallThickness = useMapStore((state) => state.wallThickness)
@@ -400,24 +399,6 @@ function App() {
   const setLightAttachment = useMapStore((state) => state.setLightAttachment)
   const setTokenImage = useMapStore((state) => state.setTokenImage)
   const updateToken = useMapStore((state) => state.updateToken)
-  const updateProp = useMapStore((state) => state.updateProp)
-  const trocarTipoDoMovel = useMapStore((state) => state.trocarTipoDoMovel)
-  const trocarVistaDoMovel = useMapStore((state) => state.trocarVistaDoMovel)
-  const trocarFormaDoTapete = useMapStore((state) => state.trocarFormaDoTapete)
-  const trocarTamanhoDoFogo = useMapStore((state) => state.trocarTamanhoDoFogo)
-  const trocarFormaDosPratos = useMapStore((state) => state.trocarFormaDosPratos)
-  const trocarFogoDoMovel = useMapStore((state) => state.trocarFogoDoMovel)
-  const trocarFormaDaPilha = useMapStore((state) => state.trocarFormaDaPilha)
-  const trocarFormaDoChafariz = useMapStore((state) => state.trocarFormaDoChafariz)
-  const trocarAguaDoChafariz = useMapStore((state) => state.trocarAguaDoChafariz)
-  const trocarVentoDoMovel = useMapStore((state) => state.trocarVentoDoMovel)
-  const trocarFormaDaPonte = useMapStore((state) => state.trocarFormaDaPonte)
-  const trocarFormaDaCova = useMapStore((state) => state.trocarFormaDaCova)
-  const trocarVersaoDoMovel = useMapStore((state) => state.trocarVersaoDoMovel)
-  const trocarNeveDaMontanha = useMapStore((state) => state.trocarNeveDaMontanha)
-  const trocarPintura = useMapStore((state) => state.trocarPintura)
-  const trocarFormaDoMoinho = useMapStore((state) => state.trocarFormaDoMoinho)
-  const setAparenciaDoMovel = useMapStore((state) => state.setAparenciaDoMovel)
   const setGridOffset = useMapStore((state) => state.setGridOffset)
   const setGridCellSize = useMapStore((state) => state.setGridCellSize)
   const setMapSize = useMapStore((state) => state.setMapSize)
@@ -2014,18 +1995,6 @@ function App() {
   // "Oculto para jogadores" EM LOTE (2+ itens selecionados): nenhum, todos ou misturado.
   const selectionSecret = selection.length > 1 ? selectionSecretState(map, selection) : null
   const setSelectionSecret = useMapStore((state) => state.setSelectionSecret)
-  // A5 — "Oculto para jogadores" do item selecionado que não é Token/Objeto.
-  const secretTarget: { kind: 'region' | 'stair' | 'drawing' | 'pin'; id: string; secret: boolean } | null = selectedRegion
-    ? { kind: 'region', id: selectedRegion.id, secret: !!selectedRegion.secret }
-    : selectedStair
-      ? { kind: 'stair', id: selectedStair.id, secret: !!selectedStair.secret }
-      : selectedDrawing
-        ? { kind: 'drawing', id: selectedDrawing.id, secret: !!selectedDrawing.secret }
-        // Pino também precisa do toggle: sem ele, "esconder este ponto do
-        // jogador" existiria no recorte (lib/fogFilter.ts) e não teria botão.
-        : selectedPin
-          ? { kind: 'pin', id: selectedPin.id, secret: !!selectedPin.secret }
-          : null
 
   // Fase 4 (integrador I8) — N2 "painel contextual": quais seções do painel
   // esquerdo são relevantes agora, dado a ferramenta ativa e o que está
@@ -3468,51 +3437,7 @@ function App() {
               onRemoveSelected: removeSelected,
             }}
             {...propsDaParedeNoPainel({ map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento })}
-            selectedProp={selectedProp}
-            propTransform={{
-              onRotationChange: (rotation) => selectedProp && updateProp(selectedProp.id, { rotation }),
-              onLockedChange: (locked) => selectedProp && updateProp(selectedProp.id, { locked }),
-              onHiddenChange: (hidden) => selectedProp && updateProp(selectedProp.id, { hidden }),
-              onSecretChange: (secret) => selectedProp && useMapStore.getState().setItemSecret('prop', selectedProp.id, secret),
-            }}
-            propPlayer={{
-              onLabelChange: (label) => selectedProp && setPropLabelForPlayers(selectedProp.id, label),
-              onShowImageChange: (show) => {
-                if (!selectedProp) return
-                // Ler o arquivo e reduzir a imagem é assíncrono: o erro vira o
-                // mesmo aviso de "trocar a imagem do token", e o interruptor fica
-                // desligado (nada foi gravado).
-                setPropImageShownToPlayers(selectedProp.id, show).catch((err: unknown) =>
-                  reportFileError('preparar a imagem do objeto para os jogadores', err),
-                )
-              },
-            }}
-            // Tipo, vista e aparência do móvel: cada troca é um passo do Ctrl+Z,
-            // e o arrastar num seletor de cor vira um passo só (`mapStore`).
-            propMobilia={{
-              onTipoChange: trocarTipoDoMovel,
-              onVistaChange: trocarVistaDoMovel,
-              onFormaChange: trocarFormaDoTapete,
-              onTamanhoDoFogoChange: trocarTamanhoDoFogo,
-              onFormaDosPratosChange: trocarFormaDosPratos,
-              onFogoChange: trocarFogoDoMovel,
-              onFormaDaPilhaChange: trocarFormaDaPilha,
-              onFormaDoChafarizChange: trocarFormaDoChafariz,
-              onAguaDoChafarizChange: trocarAguaDoChafariz,
-              onVentoChange: trocarVentoDoMovel,
-              onFormaDaPonteChange: trocarFormaDaPonte,
-              onFormaDaCovaChange: trocarFormaDaCova,
-              onVersaoChange: trocarVersaoDoMovel,
-              onNeveDaMontanhaChange: trocarNeveDaMontanha,
-              onPinturaChange: trocarPintura,
-              onFormaDoMoinhoChange: trocarFormaDoMoinho,
-              onAparenciaChange: setAparenciaDoMovel,
-            }}
-            // ITEM NO CHÃO: nome, modo de pegar e pilha são um passo do Ctrl+Z cada; a forma (estrela, imagem, pino) também.
-            itemNoChao={{
-              onChange: (item) => selectedProp && updateProp(selectedProp.id, { item }),
-              onTrocarForma: (forma) => selectedProp && useMapStore.getState().trocarFormaDoItem(selectedProp.id, forma),
-            }}
+            {...propsDoObjetoNoPainel(selectedProp)}
             {...propsDaFichaNoPainel({
               map,
               selectedToken,
@@ -3537,45 +3462,7 @@ function App() {
               personagensEmUso,
             })}
             {...propsDaRegiaoNoPainel({ map, selectedRegion, activeTool, roomFillColor, regionFillColor, regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, legendaFaccoes, liveSliderChange, avancarEsteiras })}
-            playerSecret={
-              secretTarget && {
-                secret: secretTarget.secret,
-                onSecretChange: (secret) => useMapStore.getState().setItemSecret(secretTarget.kind, secretTarget.id, secret),
-                // "Quem vê" só no pino e só com a sala aberta: a lista vive na sessão do host.
-                audience:
-                  secretTarget.kind === 'pin' && room !== null
-                    ? {
-                        players: partyMembers(roomPlayers, roomPanelWorld()).map((member) => ({
-                          playerId: member.playerId,
-                          name: member.name,
-                          color: member.token?.color ?? null,
-                        })),
-                        chosen: pinAudiences[secretTarget.id] ?? null,
-                        onChange: (chosen) => hostBridgeRef.current?.setPinAudience(secretTarget.id, chosen),
-                      }
-                    : null,
-                // "Revelar para…" só na escada: é o outro item que o recorte sabe revelar a um só.
-                reveal: secretTarget.kind === 'stair' ? secretRevealFor(secretTarget.id) : null,
-              }
-            }
-            concealZone={
-              selectedConcealZone && {
-                id: selectedConcealZone.id,
-                name: selectedConcealZone.name,
-                onNameChange: (name) => useMapStore.getState().updateConcealZone(selectedConcealZone.id, { name }),
-                revealed: selectedConcealZone.revealed,
-                onRevealedChange: (revealed) => useMapStore.getState().updateConcealZone(selectedConcealZone.id, { revealed }),
-                onDelete: () => useMapStore.getState().removeConcealZone(selectedConcealZone.id),
-                reveal: secretRevealFor(selectedConcealZone.id),
-                porEstado: selectedConcealZone.porEstado,
-              }
-            }
-            concealBrush={{
-              mode: revealBrushMode,
-              onModeChange: setRevealBrushMode,
-              width: revealBrushWidth,
-              onWidthChange: setRevealBrushWidth,
-            }}
+            {...propsDoSegredoNoPainel({ selectedRegion, selectedStair, selectedDrawing, selectedPin, selectedConcealZone, room, roomPlayers, roomPanelWorld, pinAudiences, hostBridgeRef, secretRevealFor, revealBrushMode, revealBrushWidth })}
             pin={propsDoPino({
               selectedPin,
               pinKind,
