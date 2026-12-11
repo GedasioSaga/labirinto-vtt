@@ -11,12 +11,12 @@ import type { ContextoDoPonteiro } from './contexto'
  * `ContextoDoPonteiro`. Teste: `PixiCanvas.soltarFora.test.tsx`.
  */
 export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
-  ctx.tokenPlacementPoint = null
+  ctx.gesto.tokenPlacementPoint = null
   // Soltou fora do canvas: não é clique no pino, não atravessa.
-  ctx.travelPress = null
+  ctx.gesto.travelPress = null
   // O toque terminou FORA do canvas: ele não é mais a primeira metade de
   // um duplo clique, e o próximo toque dentro do mapa é um toque novo.
-  ctx.ultimoToqueDoTracado = null
+  ctx.gesto.ultimoToqueDoTracado = null
   if (ctx.contaGotasGesture.pointerUp()) return
   if (ctx.noiseGesture.pointerUp()) return
   if (ctx.laserGesture.pointerUp()) return
@@ -26,180 +26,180 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // uma entrada de undo só (senão as mudanças aplicadas via *Live ficam
   // sem NENHUMA entrada de histórico, e um Ctrl+Z pula direto pra antes
   // do gesto ainda mais anterior).
-  if ((ctx.mode === 'dragging-curve-point' || ctx.mode === 'dragging-curve-body') && ctx.curveDragSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.curveDragSnapshot)
+  if ((ctx.gesto.mode === 'dragging-curve-point' || ctx.gesto.mode === 'dragging-curve-body') && ctx.gesto.curveDragSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.curveDragSnapshot)
   }
-  if (ctx.mode === 'dragging-drawing-key-point' && ctx.keyPointDragSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.keyPointDragSnapshot)
+  if (ctx.gesto.mode === 'dragging-drawing-key-point' && ctx.gesto.keyPointDragSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.keyPointDragSnapshot)
   }
-  if (ctx.mode === 'dragging-light-radius' && ctx.lightRadiusDragSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.lightRadiusDragSnapshot)
+  if (ctx.gesto.mode === 'dragging-light-radius' && ctx.gesto.lightRadiusDragSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.lightRadiusDragSnapshot)
   }
-  if (ctx.mode === 'resizing-room-corner' && ctx.roomCornerDragSnapshot) {
+  if (ctx.gesto.mode === 'resizing-room-corner' && ctx.gesto.roomCornerDragSnapshot) {
     // Canto arrastado pode tirar a aresta de cima da parede da mãe (ou afastar a mãe das filhas).
-    if (ctx.resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(ctx.roomCornerDragSnapshot, [ctx.resizingRoomId])
-    useMapStore.getState().commitDragHistory(ctx.roomCornerDragSnapshot)
+    if (ctx.gesto.resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
+    useMapStore.getState().commitDragHistory(ctx.gesto.roomCornerDragSnapshot)
   }
   ctx.fecharArrastoDePonta()
   // Giro da sala solto fora do canvas: fecha igual ao pointerup.
-  if (ctx.mode === 'rotating-room') {
+  if (ctx.gesto.mode === 'rotating-room') {
     ctx.roomRotateGesture.finish()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     ctx.redrawEditHandles()
   }
   // Alça da escada: o arrasto inteiro vira um Ctrl+Z (`stairHandleGesture.finish`).
-  if (ctx.mode === 'resizing-stair') {
+  if (ctx.gesto.mode === 'resizing-stair') {
     ctx.stairHandleGesture.finish()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // Alça de curvar da cerca: o arrasto inteiro vira um Ctrl+Z (`cercaCurvaGesture.finish`).
-  if (ctx.mode === 'curving-fence') {
+  if (ctx.gesto.mode === 'curving-fence') {
     ctx.cercaCurvaGesture.finish()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // Alça de ponta da porta solta fora do canvas: fecha igual ao pointerup.
-  if (ctx.mode === 'resizing-door') {
+  if (ctx.gesto.mode === 'resizing-door') {
     ctx.doorEndGesture.finish()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // Chip de canto do carimbo solto fora do canvas: fecha igual ao pointerup.
-  if (ctx.mode === 'resizing-carimbo') {
+  if (ctx.gesto.mode === 'resizing-carimbo') {
     ctx.carimboAlcaGesture.finish()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // Papel no chão solto fora do canvas: o arrasto fecha igual; o toque fora não abre nada.
-  if (ctx.mode === 'resizing-papel') {
+  if (ctx.gesto.mode === 'resizing-papel') {
     ctx.papelGesture.soltarAlca()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
-  if (ctx.mode === 'dragging-papel') {
+  if (ctx.gesto.mode === 'dragging-papel') {
     ctx.papelGesture.soltar()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // Selo do desafio solto fora do canvas: o arrasto fecha igual; o toque fora não abre nada.
-  if (ctx.mode === 'resizing-selo') {
+  if (ctx.gesto.mode === 'resizing-selo') {
     ctx.seloGesture.soltarAlca()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
-  if (ctx.mode === 'rotating-selo') {
+  if (ctx.gesto.mode === 'rotating-selo') {
     ctx.seloGesture.soltarGiro()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     ctx.redrawEditHandles()
   }
-  if (ctx.mode === 'dragging-selo') {
+  if (ctx.gesto.mode === 'dragging-selo') {
     ctx.seloGesture.soltar()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
   }
   // B3/N3 — mesmo padrão de commit acima, ver comentário no pointerup.
-  if ((ctx.mode === 'resizing-drawing-corner' || ctx.mode === 'resizing-drawing-radius') && ctx.resizingDrawingSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.resizingDrawingSnapshot)
+  if ((ctx.gesto.mode === 'resizing-drawing-corner' || ctx.gesto.mode === 'resizing-drawing-radius') && ctx.gesto.resizingDrawingSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.resizingDrawingSnapshot)
   }
-  if (ctx.mode === 'resizing-token' && ctx.resizingTokenSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.resizingTokenSnapshot)
+  if (ctx.gesto.mode === 'resizing-token' && ctx.gesto.resizingTokenSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.resizingTokenSnapshot)
   }
-  if (ctx.mode === 'resizing-prop-corner' && ctx.resizingPropSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.resizingPropSnapshot)
+  if (ctx.gesto.mode === 'resizing-prop-corner' && ctx.gesto.resizingPropSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.resizingPropSnapshot)
   }
-  if (ctx.mode === 'dragging-area-selection' && ctx.areaSelectionDragBefore) {
-    useMapStore.getState().reparentAfterMoveLive(ctx.areaSelectionDragBefore)
-    useMapStore.getState().commitDragHistory(ctx.areaSelectionDragBefore)
+  if (ctx.gesto.mode === 'dragging-area-selection' && ctx.gesto.areaSelectionDragBefore) {
+    useMapStore.getState().reparentAfterMoveLive(ctx.gesto.areaSelectionDragBefore)
+    useMapStore.getState().commitDragHistory(ctx.gesto.areaSelectionDragBefore)
   }
   // Soltar o botão fora do canvas no meio de um traço do pincel: o que já
   // foi pintado vira peça, em vez de sumir sem explicação. Precisa vir
   // ANTES do `mode = 'idle'` lá embaixo, como os commits vizinhos.
-  if (ctx.mode === 'painting-floor-blocks') ctx.gestoDosBlocos.soltar()
+  if (ctx.gesto.mode === 'painting-floor-blocks') ctx.gestoDosBlocos.soltar()
   // CAMINHO arrastado e solto fora do canvas: o que já foi traçado vira caminho.
-  if (ctx.caminhoArrastando) {
-    ctx.caminhoArrastando = false
-    if (ctx.caminhoPontosNoArrasto >= 2) ctx.finishCorridor()
+  if (ctx.gesto.caminhoArrastando) {
+    ctx.gesto.caminhoArrastando = false
+    if (ctx.gesto.caminhoPontosNoArrasto >= 2) ctx.finishCorridor()
   }
   // Pincel de revelar solto fora do canvas: o que já foi pintado vale,
   // como no pincel de blocos acima (o ponto de fora não entra no traço).
-  if (ctx.mode === 'painting-reveal-brush') ctx.gestoDoPincelDeRevelar.soltar(null)
-  if (ctx.mode === 'painting-penhasco') ctx.gestoDoPenhasco.soltar(null)
-  if (ctx.mode === 'painting-barranco') ctx.gestoDoBarranco.soltar(null)
-  if (ctx.mode === 'painting-abismo') ctx.gestoDoAbismo.soltar(null)
-  if (ctx.mode === 'painting-agua') ctx.gestoDaAgua.soltar(null)
-  if (ctx.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)
-  if (ctx.mode === 'painting-textura') ctx.gestoDaTextura.soltar(null)
-  if (ctx.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
+  if (ctx.gesto.mode === 'painting-reveal-brush') ctx.gestoDoPincelDeRevelar.soltar(null)
+  if (ctx.gesto.mode === 'painting-penhasco') ctx.gestoDoPenhasco.soltar(null)
+  if (ctx.gesto.mode === 'painting-barranco') ctx.gestoDoBarranco.soltar(null)
+  if (ctx.gesto.mode === 'painting-abismo') ctx.gestoDoAbismo.soltar(null)
+  if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(null)
+  if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)
+  if (ctx.gesto.mode === 'painting-textura') ctx.gestoDaTextura.soltar(null)
+  if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
   // Carimbos soltos fora do canvas: o que o spray já espalhou vale.
-  if (ctx.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar(null)
+  if (ctx.gesto.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar(null)
   // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver
   // comentário completo no pointerup.
-  if (ctx.mode === 'dragging-token' && ctx.tokenDragSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.tokenDragSnapshot)
-    andarDoMestreNaBatalha(ctx.tokenDragSnapshot, ctx.draggingTokenId)
+  if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
+    andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }
   // Mesmo assentar do pointerup: soltar fora do canvas também larga a ficha.
-  if (ctx.mode === 'dragging-token') {
+  if (ctx.gesto.mode === 'dragging-token') {
     ctx.tokensRenderer.levantar(null)
-    ctx.tokenDragLifted = false
+    ctx.gesto.tokenDragLifted = false
   }
-  if (ctx.mode === 'dragging-prop' && ctx.propDragSnapshot) {
+  if (ctx.gesto.mode === 'dragging-prop' && ctx.gesto.propDragSnapshot) {
     // O mesmo encaixe da tocha de parede do pointerup (caça V5 b): soltar fora do canvas também é soltar.
-    encostarTochaArrastadaNaParede(ctx.propDragSnapshot)
-    useMapStore.getState().commitDragHistory(ctx.propDragSnapshot)
+    encostarTochaArrastadaNaParede(ctx.gesto.propDragSnapshot)
+    useMapStore.getState().commitDragHistory(ctx.gesto.propDragSnapshot)
   }
   // Mesmo par do Token: arrastar o pino inteiro vira UM Ctrl+Z.
-  if (ctx.mode === 'dragging-pin' && ctx.pinDragSnapshot) {
-    useMapStore.getState().commitDragHistory(ctx.pinDragSnapshot)
+  if (ctx.gesto.mode === 'dragging-pin' && ctx.gesto.pinDragSnapshot) {
+    useMapStore.getState().commitDragHistory(ctx.gesto.pinDragSnapshot)
   }
   if (
-    (ctx.mode === 'dragging-wall-body' || ctx.mode === 'dragging-region-body' ||
-      ctx.mode === 'dragging-stair-body' || ctx.mode === 'dragging-line-body' || ctx.mode === 'dragging-floor-body') &&
-    ctx.bodyDragSnapshot
+    (ctx.gesto.mode === 'dragging-wall-body' || ctx.gesto.mode === 'dragging-region-body' ||
+      ctx.gesto.mode === 'dragging-stair-body' || ctx.gesto.mode === 'dragging-line-body' || ctx.gesto.mode === 'dragging-floor-body') &&
+    ctx.gesto.bodyDragSnapshot
   ) {
     // Sala arrastada (pelo corpo ou por uma parede dela) recalcula a sala de fora antes de fechar o Ctrl+Z.
-    if (ctx.mode === 'dragging-region-body' && ctx.draggingRegionBodyId !== null) {
-      const sources = ctx.altDragRegionSource === null ? undefined : { [ctx.draggingRegionBodyId]: ctx.altDragRegionSource }
-      useMapStore.getState().reparentAfterMoveLive(ctx.bodyDragSnapshot, [ctx.draggingRegionBodyId], sources)
+    if (ctx.gesto.mode === 'dragging-region-body' && ctx.gesto.draggingRegionBodyId !== null) {
+      const sources = ctx.gesto.altDragRegionSource === null ? undefined : { [ctx.gesto.draggingRegionBodyId]: ctx.gesto.altDragRegionSource }
+      useMapStore.getState().reparentAfterMoveLive(ctx.gesto.bodyDragSnapshot, [ctx.gesto.draggingRegionBodyId], sources)
     }
-    if (ctx.mode === 'dragging-wall-body' && ctx.draggingWallBodyId !== null) {
-      const movedRegionId = useMapStore.getState().map.walls.find((w) => w.id === ctx.draggingWallBodyId)?.regionId
-      if (movedRegionId !== undefined) useMapStore.getState().reparentAfterMoveLive(ctx.bodyDragSnapshot, [movedRegionId])
+    if (ctx.gesto.mode === 'dragging-wall-body' && ctx.gesto.draggingWallBodyId !== null) {
+      const movedRegionId = useMapStore.getState().map.walls.find((w) => w.id === ctx.gesto.draggingWallBodyId)?.regionId
+      if (movedRegionId !== undefined) useMapStore.getState().reparentAfterMoveLive(ctx.gesto.bodyDragSnapshot, [movedRegionId])
     }
-    useMapStore.getState().commitDragHistory(ctx.bodyDragSnapshot)
+    useMapStore.getState().commitDragHistory(ctx.gesto.bodyDragSnapshot)
   }
   // Passada de borracha: um Ctrl+Z desfaz o gesto inteiro (ver
   // `passadaDaBorracha.cortar`). Vale igual no pointerupoutside — soltar o
   // botão fora do canvas encerra a passada do mesmo jeito.
-  if (ctx.mode === 'erasing') ctx.passadaDaBorracha.fechar()
-  ctx.curveDragSnapshot = null
-  ctx.keyPointDragSnapshot = null
-  ctx.keyPointDragBase = null
-  ctx.draggingKeyPointDrawingId = null
-  ctx.lightRadiusDragSnapshot = null
-  ctx.roomCornerDragSnapshot = null
-  ctx.resizingRoomId = null
-  ctx.resizingCorner = null
-  ctx.resizingDrawingId = null
-  ctx.resizingDrawingCorner = null
-  ctx.resizingDrawingSnapshot = null
-  ctx.resizingTokenId = null
-  ctx.resizingTokenSnapshot = null
-  ctx.resizingPropId = null
-  ctx.resizingPropCorner = null
-  ctx.resizingPropSnapshot = null
-  ctx.areaSelectionDragBefore = null
-  ctx.tokenDragSnapshot = null
-  ctx.propDragSnapshot = null
-  ctx.bodyDragSnapshot = null
-  ctx.pinDragSnapshot = null
-  ctx.mode = 'idle'
-  ctx.draggingTokenId = null
+  if (ctx.gesto.mode === 'erasing') ctx.passadaDaBorracha.fechar()
+  ctx.gesto.curveDragSnapshot = null
+  ctx.gesto.keyPointDragSnapshot = null
+  ctx.gesto.keyPointDragBase = null
+  ctx.gesto.draggingKeyPointDrawingId = null
+  ctx.gesto.lightRadiusDragSnapshot = null
+  ctx.gesto.roomCornerDragSnapshot = null
+  ctx.gesto.resizingRoomId = null
+  ctx.gesto.resizingCorner = null
+  ctx.gesto.resizingDrawingId = null
+  ctx.gesto.resizingDrawingCorner = null
+  ctx.gesto.resizingDrawingSnapshot = null
+  ctx.gesto.resizingTokenId = null
+  ctx.gesto.resizingTokenSnapshot = null
+  ctx.gesto.resizingPropId = null
+  ctx.gesto.resizingPropCorner = null
+  ctx.gesto.resizingPropSnapshot = null
+  ctx.gesto.areaSelectionDragBefore = null
+  ctx.gesto.tokenDragSnapshot = null
+  ctx.gesto.propDragSnapshot = null
+  ctx.gesto.bodyDragSnapshot = null
+  ctx.gesto.pinDragSnapshot = null
+  ctx.gesto.mode = 'idle'
+  ctx.gesto.draggingTokenId = null
   segurarNoArrasto([])
-  ctx.draggingPinId = null
-  ctx.pinDragOffset = null
-  ctx.draggingCurveId = null
-  ctx.draggingWallPointId = null
-  ctx.draggingRegionId = null
-  ctx.draggingWallBodyId = null
-  ctx.draggingRegionBodyId = null
+  ctx.gesto.draggingPinId = null
+  ctx.gesto.pinDragOffset = null
+  ctx.gesto.draggingCurveId = null
+  ctx.gesto.draggingWallPointId = null
+  ctx.gesto.draggingRegionId = null
+  ctx.gesto.draggingWallBodyId = null
+  ctx.gesto.draggingRegionBodyId = null
   // Soltou dentro da folga: o Alt+clique não deixa cópia armada para o próximo gesto.
-  ctx.pendingAltClone = null
-  ctx.draggingLineId = null
-  ctx.draggingLightId = null
+  ctx.gesto.pendingAltClone = null
+  ctx.gesto.draggingLineId = null
+  ctx.gesto.draggingLightId = null
   ctx.endGuides()
   ctx.arrastoDoRotulo.terminar()
   ctx.updateCursor()
@@ -207,81 +207,81 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // cancela sem fechar a seleção (mesmo padrão de wallDraftStart/
   // roomDraftStart abaixo: um draft "solto fora do canvas" descarta, não
   // commita com o último ponto conhecido).
-  ctx.ctrlTokenPress = null
-  if (ctx.areaMarqueeStart) {
-    ctx.areaMarqueeStart = null
+  ctx.gesto.ctrlTokenPress = null
+  if (ctx.gesto.areaMarqueeStart) {
+    ctx.gesto.areaMarqueeStart = null
     ctx.areaMarqueeGraphics.clear()
     ctx.marqueeHint.hide()
   }
-  if (ctx.wallDraftStart) {
-    ctx.wallDraftStart = null
+  if (ctx.gesto.wallDraftStart) {
+    ctx.gesto.wallDraftStart = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.stairDraftStart) {
-    ctx.stairDraftStart = null
+  if (ctx.gesto.stairDraftStart) {
+    ctx.gesto.stairDraftStart = null
     ctx.draftGraphics.clear()
   }
   // Arrasto de Região que terminou fora do canvas: descarta o retângulo
   // em curso e NÃO deixa o ponto virar vértice — mesma regra dos drafts
   // vizinhos. O traçado ponto a ponto já fechado (regionDraftPoints)
   // continua vivo de propósito: ele não é um gesto em curso.
-  if (ctx.regionDraftStart) {
-    ctx.regionDraftStart = null
-    ctx.regionDraftRawStart = null
-    if (ctx.regionDraftPoints.length === 0) ctx.draftGraphics.clear()
+  if (ctx.gesto.regionDraftStart) {
+    ctx.gesto.regionDraftStart = null
+    ctx.gesto.regionDraftRawStart = null
+    if (ctx.gesto.regionDraftPoints.length === 0) ctx.draftGraphics.clear()
   }
-  if (ctx.measureDraftStart) {
+  if (ctx.gesto.measureDraftStart) {
     ctx.measurementIndicatorRenderer.hide()
-    ctx.measureDraftStart = null
+    ctx.gesto.measureDraftStart = null
   }
-  if (ctx.roomDraftStart) {
-    ctx.roomDraftStart = null
+  if (ctx.gesto.roomDraftStart) {
+    ctx.gesto.roomDraftStart = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.concealDraftStart) {
-    ctx.concealDraftStart = null
-    ctx.concealDraftRawStart = null
+  if (ctx.gesto.concealDraftStart) {
+    ctx.gesto.concealDraftStart = null
+    ctx.gesto.concealDraftRawStart = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.polygonDraftCenter) {
-    ctx.polygonDraftCenter = null
+  if (ctx.gesto.polygonDraftCenter) {
+    ctx.gesto.polygonDraftCenter = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.rectDraftStart) {
-    ctx.rectDraftStart = null
+  if (ctx.gesto.rectDraftStart) {
+    ctx.gesto.rectDraftStart = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.ellipseDraftCenter) {
-    ctx.ellipseDraftCenter = null
+  if (ctx.gesto.ellipseDraftCenter) {
+    ctx.gesto.ellipseDraftCenter = null
     ctx.draftGraphics.clear()
   }
-  if (ctx.floorDraftStart) {
-    ctx.floorDraftStart = null
+  if (ctx.gesto.floorDraftStart) {
+    ctx.gesto.floorDraftStart = null
     ctx.draftGraphics.clear()
   }
   if (
-    ctx.freehandDraftPoints.length > 0 ||
-    ctx.lineDraftStart ||
-    ctx.circleDraftCenter ||
-    ctx.lightDraftCenter ||
-    ctx.curveDraftPoints.length > 0 ||
-    ctx.polygonDraftPoints.length > 0
+    ctx.gesto.freehandDraftPoints.length > 0 ||
+    ctx.gesto.lineDraftStart ||
+    ctx.gesto.circleDraftCenter ||
+    ctx.gesto.lightDraftCenter ||
+    ctx.gesto.curveDraftPoints.length > 0 ||
+    ctx.gesto.polygonDraftPoints.length > 0
   ) {
     ctx.draftGraphics.clear()
   }
-  ctx.freehandDraftPoints = []
-  ctx.lineDraftStart = null
-  ctx.circleDraftCenter = null
-  ctx.lightDraftCenter = null
-  ctx.lightDraftRawStart = null
-  ctx.curveDraftPoints = []
-  ctx.polygonDraftPoints = []
+  ctx.gesto.freehandDraftPoints = []
+  ctx.gesto.lineDraftStart = null
+  ctx.gesto.circleDraftCenter = null
+  ctx.gesto.lightDraftCenter = null
+  ctx.gesto.lightDraftRawStart = null
+  ctx.gesto.curveDraftPoints = []
+  ctx.gesto.polygonDraftPoints = []
   ctx.esconderPontaPuxada()
   // Soltar a ficha fora do canvas encerra o arrasto do mesmo jeito: o
   // número não pode ficar grudado na tela.
   ctx.tokenDragDistanceRenderer.hide()
-  ctx.tokenDragOrigin = null
-  ctx.tokenDragLastShown = null
+  ctx.gesto.tokenDragOrigin = null
+  ctx.gesto.tokenDragLastShown = null
   // Onda 2, item 16 (Frente C) — mesmo choke point acima: o mouse saiu
   // do canvas no meio de um arrasto de forma, o rótulo não pode ficar
   // "grudado" na tela.

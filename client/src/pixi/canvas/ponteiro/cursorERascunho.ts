@@ -1,8 +1,9 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { CORRIDOR_DISCARDED_TEXT } from '../../../components/labels'
 import type { PapelDesenhado } from '../../../documentos/noMapa'
 import { corridorDraftOnShapeChange } from '../../../lib/floorTool'
 import { findBoxCornerHandleAt } from '../../../lib/handleHitArea'
-import type { HoverHit, HoverTarget } from '../../../lib/hoverHitTest'
+import type { HoverHit } from '../../../lib/hoverHitTest'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { pinSizeFloor, pinSizeScale } from '../../../lib/pins'
 import { hoverNoPiso } from '../../../lib/pisoEmEdicao'
@@ -15,12 +16,11 @@ import { useNoiseStore } from '../../../stores/noiseStore'
 import { useToastStore } from '../../../stores/toastStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
-import { type HoverKind, type ResizeCorner, resolveCursor } from '../../cursorPolicy'
+import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
 import { drawPolygonDraft } from '../../drawDraft'
 import { caixaDoSelo, seloParaGirar } from '../../drawPins'
 import type { SnapTargetKind } from '../../grid'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import type { criarGestoDoMuroDeFogo } from '../../muroDeFogoNoEditor'
 import type { Camera, Point } from '../../world'
 import { TRACADO_DE_OUTRO_LUGAR_TEXT } from '../apoioDoCanvas'
@@ -42,30 +42,21 @@ import type { Graphics } from 'pixi.js'
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDoCursorERascunho {
-  readonly ultimoToqueDoTracado: { x: number; y: number; soltoEmMs: number } | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly laserPointer: Point | null
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
   readonly draftGraphics: Graphics
-  regionDraftPoints: Point[]
   readonly drawRegionDraftPreview: ReturnType<typeof criarRascunhosDoTracado>['drawRegionDraftPreview']
   readonly esconderPontaPuxada: ReturnType<typeof criarGuiasDoArrasto>['esconderPontaPuxada']
-  polygonDraftPoints: Point[]
-  pathDraftPoints: Point[]
   readonly drawPathPreview: ReturnType<typeof criarRascunhosDoTracado>['drawPathPreview']
   readonly forgetLastPathPoint: ReturnType<typeof criarRascunhosDoTracado>['forgetLastPathPoint']
-  corridorDraftPoints: Point[]
   readonly drawCorridorDraft: ReturnType<typeof criarRascunhosDoTracado>['drawCorridorDraft']
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly contaGotasArmado: () => boolean
-  readonly mode: ModoDoGesto
-  readonly spaceHeld: boolean
   readonly el: HTMLDivElement
-  readonly hoverKind: HoverKind
-  readonly hoverCorner: ResizeCorner | null
   readonly hoverGraphics: Graphics
-  hoverTarget: HoverTarget | null
-  hoverGroupPoint: Point | null
   readonly papelEscolhidoNoPiso: (map: MapData) => PapelDesenhado | undefined
   readonly camera: Camera
   readonly seloEscolhidoNoPiso: (map: MapData) => Pin | undefined
@@ -81,7 +72,7 @@ export interface ContextoDoCursorERascunho {
 
 export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const eSegundoToqueNoMesmoPonto = (x: number, y: number): boolean => {
-    const anterior = ctx.ultimoToqueDoTracado
+    const anterior = ctx.gesto.ultimoToqueDoTracado
     if (anterior === null) return false
     if (performance.now() - anterior.soltoEmMs > FECHAMENTO_DOIS_TOQUES_JANELA_MS) return false
     return Math.hypot(x - anterior.x, y - anterior.y) <= FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX
@@ -96,24 +87,24 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
     const cursor = ctx.laserPointer ? ctx.applySnap(ctx.laserPointer, map.grid, 'wall', false) : null
     ctx.draftGraphics.clear()
-    if (ctx.regionDraftPoints.length > 0) {
-      ctx.regionDraftPoints = ctx.regionDraftPoints.slice(0, -1)
-      if (ctx.regionDraftPoints.length > 0) ctx.drawRegionDraftPreview(cursor)
+    if (ctx.gesto.regionDraftPoints.length > 0) {
+      ctx.gesto.regionDraftPoints = ctx.gesto.regionDraftPoints.slice(0, -1)
+      if (ctx.gesto.regionDraftPoints.length > 0) ctx.drawRegionDraftPreview(cursor)
       // O rótulo media do canto que saiu; o próximo passo do mouse o refaz do canto de agora.
       ctx.esconderPontaPuxada()
     }
-    if (ctx.polygonDraftPoints.length > 0) {
-      ctx.polygonDraftPoints = ctx.polygonDraftPoints.slice(0, -1)
-      if (ctx.polygonDraftPoints.length > 0) drawPolygonDraft(ctx.draftGraphics, ctx.polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
+    if (ctx.gesto.polygonDraftPoints.length > 0) {
+      ctx.gesto.polygonDraftPoints = ctx.gesto.polygonDraftPoints.slice(0, -1)
+      if (ctx.gesto.polygonDraftPoints.length > 0) drawPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
     }
-    if (ctx.pathDraftPoints.length > 0) {
-      ctx.pathDraftPoints = ctx.pathDraftPoints.slice(0, -1)
-      if (ctx.pathDraftPoints.length > 0) ctx.drawPathPreview(cursor)
+    if (ctx.gesto.pathDraftPoints.length > 0) {
+      ctx.gesto.pathDraftPoints = ctx.gesto.pathDraftPoints.slice(0, -1)
+      if (ctx.gesto.pathDraftPoints.length > 0) ctx.drawPathPreview(cursor)
       ctx.forgetLastPathPoint()
     }
-    if (ctx.corridorDraftPoints.length > 0) {
-      ctx.corridorDraftPoints = ctx.corridorDraftPoints.slice(0, -1)
-      if (ctx.corridorDraftPoints.length > 0) ctx.drawCorridorDraft(cursor)
+    if (ctx.gesto.corridorDraftPoints.length > 0) {
+      ctx.gesto.corridorDraftPoints = ctx.gesto.corridorDraftPoints.slice(0, -1)
+      if (ctx.gesto.corridorDraftPoints.length > 0) ctx.drawCorridorDraft(cursor)
     }
     ctx.gestoDaAgua.tirarUltimoCanto()
     ctx.gestoDoMuroDeFogo.tirarUltimoPonto()
@@ -128,31 +119,31 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const updateCursor = () => {
     // B2 — laser ou ruído armado fora de pan: mira, qualquer que seja a ferramenta.
     // Conta-gotas armado: a mesma mira — o próximo clique é da pipeta.
-    if ((isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || ctx.contaGotasArmado()) && ctx.mode === 'idle' && !ctx.spaceHeld) {
+    if ((isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || ctx.contaGotasArmado()) && ctx.gesto.mode === 'idle' && !ctx.gesto.spaceHeld) {
       ctx.el.style.cursor = 'crosshair'
       return
     }
     ctx.el.style.cursor = resolveCursor({
-      mode: ctx.mode,
+      mode: ctx.gesto.mode,
       activeTool: useMapStore.getState().activeTool,
-      hoverKind: ctx.hoverKind,
-      corner: ctx.hoverCorner,
-      spaceHeld: ctx.spaceHeld,
+      hoverKind: ctx.gesto.hoverKind,
+      corner: ctx.gesto.hoverCorner,
+      spaceHeld: ctx.gesto.spaceHeld,
     })
   }
   updateCursor()
   const unsubscribeLaserCursor = useLaserStore.subscribe((state, previous) => {
     if (isLaserArmed(state) === isLaserArmed(previous)) return
     ctx.hoverGraphics.clear()
-    ctx.hoverTarget = null
-    ctx.hoverGroupPoint = null
+    ctx.gesto.hoverTarget = null
+    ctx.gesto.hoverGroupPoint = null
     updateCursor()
   })
   const unsubscribeNoiseCursor = useNoiseStore.subscribe((state, previous) => {
     if (state.armed === previous.armed) return
     ctx.hoverGraphics.clear()
-    ctx.hoverTarget = null
-    ctx.hoverGroupPoint = null
+    ctx.gesto.hoverTarget = null
+    ctx.gesto.hoverGroupPoint = null
     updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
@@ -160,8 +151,8 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const unsubscribeContaGotasCursor = useContaGotasStore.subscribe((state, previous) => {
     if ((state.donoId === null) === (previous.donoId === null)) return
     ctx.hoverGraphics.clear()
-    ctx.hoverTarget = null
-    ctx.hoverGroupPoint = null
+    ctx.gesto.hoverTarget = null
+    ctx.gesto.hoverGroupPoint = null
     updateCursor()
   })
 
@@ -236,13 +227,13 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   // ou some COM aviso se tinha um ponto só. A regra é pura e testada em
   // `corridorDraftOnShapeChange`.
   const unsubscribeFloorShape = useMapStore.subscribe((state) => state.floorShapeKind, (_forma, formaAnterior) => {
-    const decisao = corridorDraftOnShapeChange(ctx.corridorDraftPoints)
+    const decisao = corridorDraftOnShapeChange(ctx.gesto.corridorDraftPoints)
     if (decisao === 'finalizar') {
       ctx.finishCorridor(formaAnterior)
       return
     }
     if (decisao === 'descartar') {
-      ctx.corridorDraftPoints = []
+      ctx.gesto.corridorDraftPoints = []
       ctx.draftGraphics.clear()
       useToastStore.getState().push('info', CORRIDOR_DISCARDED_TEXT)
     }

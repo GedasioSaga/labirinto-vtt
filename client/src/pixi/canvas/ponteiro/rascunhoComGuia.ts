@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaBounds, EMPTY_AREA_SELECTION } from '../../../lib/areaSelection'
 import { guideBoxesForDrag, type GuideBoxesOptions, guidePointsForDrag } from '../../../lib/guideBoxes'
@@ -10,7 +11,7 @@ import { useToastStore } from '../../../stores/toastStore'
 import type { MapData, Region, Wall } from '../../../types/map'
 import type { SnapTargetKind } from '../../grid'
 import type { Camera, Point } from '../../world'
-import type { DraftEnd, DraftGuide, GuideKeys } from '../tiposDoGesto'
+import type { DraftEnd, GuideKeys } from '../tiposDoGesto'
 import { VERTEX_MAGNET_SCREEN_PX } from './folgas'
 
 /**
@@ -19,8 +20,8 @@ import { VERTEX_MAGNET_SCREEN_PX } from './folgas'
  * desenho, o começo do traço e da forma, a ponta com guia e grude, o fim do
  * traço e da forma e a Sala nova encaixada na de fora. Saiu do `useEffect`
  * gigante sem mudar o comportamento: as funções são as de antes, criadas uma vez
- * por `criarRascunhoComGuia`, e o `draftGuide` continua morando no canvas, por
- * get/set no `ContextoDoRascunhoComGuia`. Teste: `PixiCanvas.guias.test.tsx`.
+ * por `criarRascunhoComGuia`, e o `draftGuide` mora no `gesto` (`estadoDoGesto.ts`),
+ * que o `ContextoDoRascunhoComGuia` leva. Teste: `PixiCanvas.guias.test.tsx`.
  */
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
@@ -28,7 +29,8 @@ export interface ContextoDoRascunhoComGuia {
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
   readonly camera: Camera
   readonly doPisoEmEdicao: (map: MapData) => MapData
-  draftGuide: DraftGuide | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly guideReach: () => Pick<GuideBoxesOptions, "piso" | "viewport" | "margin">
   readonly pontoComGrude: (guiado: { point: Point; guides: SmartGuide[]; }, ancoras: readonly Point[], candidatas: readonly AreaBounds[], event: GuideKeys) => { point: Point; guides: SmartGuide[]; }
   readonly showGuides: (overlay: GuideOverlay) => void
@@ -83,7 +85,7 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     const start = options.fromMagnet
       ? { point, guides: [] }
       : dragPointWithGuides({ point, others: boxes, tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, ctx.camera.scale), mode: draftGuideMode(event, 'wall') })
-    ctx.draftGuide = { boxes, endBoxes: options.endAlignsWithStart ? [...boxes, pointBox(start.point)] : boxes, startGuides: start.guides }
+    ctx.gesto.draftGuide = { boxes, endBoxes: options.endAlignsWithStart ? [...boxes, pointBox(start.point)] : boxes, startGuides: start.guides }
     return start.point
   }
 
@@ -115,7 +117,7 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
    */
   const draftPointWithGuides = (point: Point, gridTarget: 'wall' | null, event: GuideKeys): DraftEnd => {
     // Sem desenho começado não há candidata: o ponto fica onde a grade o pôs.
-    const others = ctx.draftGuide === null ? [] : ctx.draftGuide.endBoxes
+    const others = ctx.gesto.draftGuide === null ? [] : ctx.gesto.draftGuide.endBoxes
     const result = dragPointWithGuides({
       point,
       others,
@@ -142,7 +144,7 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     const magnet = findNearestExistingVertex(ctx.doPisoEmEdicao(map), worldPoint, vertexMagnetTolerance())
     if (magnet) return { end: magnet, guides: [] }
     const guided = draftPointWithGuides(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'wall', event)
-    const final = ctx.pontoComGrude({ point: guided.end, guides: guided.guides }, [start], ctx.draftGuide === null ? [] : ctx.draftGuide.endBoxes, event)
+    const final = ctx.pontoComGrude({ point: guided.end, guides: guided.guides }, [start], ctx.gesto.draftGuide === null ? [] : ctx.gesto.draftGuide.endBoxes, event)
     return { end: final.point, guides: final.guides }
   }
 
@@ -166,9 +168,9 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     if (constrainTool === null) return guided
     const end = constrainDraft(start, guided.end, constrainTool, { shift: event.shiftKey, alt: event.altKey })
     if (end.x === guided.end.x && end.y === guided.end.y) return guided
-    if (draftGuideMode(event, 'wall') === 'free' || ctx.draftGuide === null) return { end, guides: [] }
+    if (draftGuideMode(event, 'wall') === 'free' || ctx.gesto.draftGuide === null) return { end, guides: [] }
     // 'gridExact': só a guia do alinhamento que já é exato, sem mover o canto.
-    const exact = dragPointWithGuides({ point: end, others: ctx.draftGuide.endBoxes, tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, ctx.camera.scale), mode: 'gridExact' })
+    const exact = dragPointWithGuides({ point: end, others: ctx.gesto.draftGuide.endBoxes, tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, ctx.camera.scale), mode: 'gridExact' })
     return { end, guides: exact.guides }
   }
 
@@ -178,7 +180,7 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
    * nenhuma aparece, nem a do começo.
    */
   const showDraftGuides = (endGuides: readonly SmartGuide[], event: GuideKeys): void => {
-    const startGuides = ctx.draftGuide === null || draftGuideMode(event, 'wall') === 'free' ? [] : ctx.draftGuide.startGuides
+    const startGuides = ctx.gesto.draftGuide === null || draftGuideMode(event, 'wall') === 'free' ? [] : ctx.gesto.draftGuide.startGuides
     ctx.showGuides({ guides: [...startGuides, ...endGuides], gaps: [] })
   }
 

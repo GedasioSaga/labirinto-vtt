@@ -41,12 +41,12 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // BATALHA F3: o Judge arrastado segue o ponteiro (só nesta tela).
   if (ctx.judgeGesture.pointerMove(ctx.laserPointer)) return
   // Armado e ocioso: sem hover nem prévia da ferramenta, só a mira.
-  if (ctx.mode === 'idle' && (isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || ctx.contaGotasArmado())) return
+  if (ctx.gesto.mode === 'idle' && (isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || ctx.contaGotasArmado())) return
 
-  if (ctx.mode === 'panning') {
-    const dx = event.global.x - ctx.lastPoint.x
-    const dy = event.global.y - ctx.lastPoint.y
-    ctx.lastPoint = { x: event.global.x, y: event.global.y }
+  if (ctx.gesto.mode === 'panning') {
+    const dx = event.global.x - ctx.gesto.lastPoint.x
+    const dy = event.global.y - ctx.gesto.lastPoint.y
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.applyCamera(panBy(ctx.camera, dx, dy), 'gesto')
     return
   }
@@ -56,7 +56,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // gesto (o cursor dele é fixo, decidido por `resolveCursor` a partir
   // só do `mode`, ver docstring do módulo). Roda a cada pointermove
   // ocioso — 1 evento de atraso perceptível é imperceptível a 60fps.
-  if (ctx.mode === 'idle') {
+  if (ctx.gesto.mode === 'idle') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     // BARRANCO: a prévia da rampa segue o ponteiro ocioso.
     if (useMapStore.getState().activeTool === 'barranco') ctx.gestoDoBarranco.pairar(worldPoint)
@@ -65,10 +65,10 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     const hover = ctx.resolveHoverAtIdle(worldPoint)
-    ctx.hoverKind = hover.kind
-    ctx.hoverCorner = hover.corner
-    ctx.hoverTarget = hover.target
-    ctx.hoverGroupPoint = hover.kind === 'area-selection' ? worldPoint : null
+    ctx.gesto.hoverKind = hover.kind
+    ctx.gesto.hoverCorner = hover.corner
+    ctx.gesto.hoverTarget = hover.target
+    ctx.gesto.hoverGroupPoint = hover.kind === 'area-selection' ? worldPoint : null
     ctx.updateCursor()
     // Onda 2, item 15 (Frente B) — anel de hover, mesmo custo marginal
     // ~0 do resolveHoverHit (ver docstring do módulo).
@@ -79,8 +79,8 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     ctx.desenharAnelDoPincel(worldPoint)
     // Corredor em construção não tem `mode` (cliques soltos), então a
     // prévia até o cursor mora aqui, no pointermove ocioso.
-    if (ctx.corridorDraftPoints.length > 0 && useMapStore.getState().activeTool === 'floor') {
-      if (ctx.caminhoArrastando) ctx.acrescentarAoCaminho(worldPoint)
+    if (ctx.gesto.corridorDraftPoints.length > 0 && useMapStore.getState().activeTool === 'floor') {
+      if (ctx.gesto.caminhoArrastando) ctx.acrescentarAoCaminho(worldPoint)
       else if (useMapStore.getState().floorShapeKind === 'caminho') ctx.drawCorridorDraft(worldPoint)
       else ctx.drawCorridorDraft(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey))
     }
@@ -92,12 +92,12 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     const toolDaPrevia = useMapStore.getState().activeTool
     if (ctx.usaTracadoPontoAPonto(toolDaPrevia)) {
       // Prévia de retângulo é do atalho de arrasto, que só a Região tem.
-      if (toolDaPrevia === 'region' && ctx.regionDraftStart && ctx.regionDraftPoints.length === 0) {
-        const rect = rectFromCorners(ctx.regionDraftStart, ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey))
+      if (toolDaPrevia === 'region' && ctx.gesto.regionDraftStart && ctx.gesto.regionDraftPoints.length === 0) {
+        const rect = rectFromCorners(ctx.gesto.regionDraftStart, ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey))
         // `cursor` = primeiro vértice: fecha o retângulo na prévia (a
         // prévia de polígono liga ponto a ponto, sem fechar sozinha).
         drawRegionDraft(ctx.draftGraphics, rect, rect[0])
-      } else if (ctx.regionDraftPoints.length > 0) {
+      } else if (ctx.gesto.regionDraftPoints.length > 0) {
         ctx.mostrarPreviaDoTracado(worldPoint, event)
       }
     }
@@ -111,11 +111,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // então a prévia dela precisa morar aqui: depois deste `return` o
     // arrasto de medição nunca chegava a desenhar. Lê o mapa da store a
     // cada move para o modo de medição trocado na janela valer na hora.
-    if (useMapStore.getState().activeTool === 'measure' && ctx.measureDraftStart) {
+    if (useMapStore.getState().activeTool === 'measure' && ctx.gesto.measureDraftStart) {
       const { map } = useMapStore.getState()
       const end = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-      const result = measureDistance(ctx.measureDraftStart, end, map.grid, map.gridShape, map.measurementMode, map.scale)
-      ctx.measurementIndicatorRenderer.show(ctx.angleIndicatorContainer, ctx.measureDraftStart, end, result.label)
+      const result = measureDistance(ctx.gesto.measureDraftStart, end, map.grid, map.gridShape, map.measurementMode, map.scale)
+      ctx.measurementIndicatorRenderer.show(ctx.angleIndicatorContainer, ctx.gesto.measureDraftStart, end, result.label)
     }
     return
   }
@@ -124,35 +124,35 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // Alt+CLIQUE, e nada nasce nem anda (`startPieceDrag`).
   if (!ctx.startAltCloneOnceDragging(event.global)) return
 
-  if (ctx.mode === 'dragging-token' && ctx.draggingTokenId) {
-    ctx.passoDoArrastoDaFicha(ctx.draggingTokenId, ctx.toWorldPoint(event.global.x, event.global.y), event)
+  if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.draggingTokenId) {
+    ctx.passoDoArrastoDaFicha(ctx.gesto.draggingTokenId, ctx.toWorldPoint(event.global.x, event.global.y), event)
     return
   }
 
-  if (ctx.mode === 'dragging-pin' && ctx.draggingPinId && ctx.pinDragOffset) {
+  if (ctx.gesto.mode === 'dragging-pin' && ctx.gesto.draggingPinId && ctx.gesto.pinDragOffset) {
     // Pino de viagem: dentro da folga o gesto ainda é o clique que
     // atravessa, e o pino fica onde está.
-    if (ctx.travelPress !== null && !ctx.travelPress.moved) {
-      if (Math.hypot(event.global.x - ctx.travelPress.x, event.global.y - ctx.travelPress.y) < TRAVEL_CLICK_SLOP_PX) return
-      ctx.travelPress.moved = true
+    if (ctx.gesto.travelPress !== null && !ctx.gesto.travelPress.moved) {
+      if (Math.hypot(event.global.x - ctx.gesto.travelPress.x, event.global.y - ctx.gesto.travelPress.y) < TRAVEL_CLICK_SLOP_PX) return
+      ctx.gesto.travelPress.moved = true
     }
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     // Sem snap e sem guias de alinhamento, de propósito: o pino nasce
     // ONDE o mestre clica (ver o pointerdown da ferramenta Pino), e mover
     // não pode obedecer a uma regra diferente de criar.
-    useMapStore.getState().movePinLive(ctx.draggingPinId, worldPoint.x + ctx.pinDragOffset.x, worldPoint.y + ctx.pinDragOffset.y)
+    useMapStore.getState().movePinLive(ctx.gesto.draggingPinId, worldPoint.x + ctx.gesto.pinDragOffset.x, worldPoint.y + ctx.gesto.pinDragOffset.y)
     return
   }
 
   // PAPEL NO CHÃO: dentro da folga ainda é o toque que abre a ficha; depois
   // dela o papel segue o ponteiro, sem encaixe na grade (como o pino e o
   // "Marcar no mapa": o papel fica onde o mestre solta).
-  if (ctx.mode === 'dragging-papel') {
+  if (ctx.gesto.mode === 'dragging-papel') {
     ctx.papelGesture.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y }, useMapStore.getState().pisoAtivo)
     return
   }
   // SELO DO DESAFIO: o mesmo do papel — sem encaixe na grade, o selo fica onde o mestre solta, no piso em edição.
-  if (ctx.mode === 'dragging-selo') {
+  if (ctx.gesto.mode === 'dragging-selo') {
     ctx.seloGesture.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y }, useMapStore.getState().pisoAtivo)
     return
   }
@@ -164,43 +164,43 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // cada modo alinhava um ponto só (a ponta, o centro, `points[0]`), pelo
   // passo somado, com candidatas diferentes e em px de mundo.
   if (
-    ctx.mode === 'dragging-prop' ||
-    ctx.mode === 'dragging-wall-body' ||
-    ctx.mode === 'dragging-region-body' ||
-    ctx.mode === 'dragging-stair-body' ||
-    ctx.mode === 'dragging-floor-body' ||
-    ctx.mode === 'dragging-line-body' ||
-    ctx.mode === 'dragging-curve-body' ||
-    ctx.mode === 'dragging-area-selection'
+    ctx.gesto.mode === 'dragging-prop' ||
+    ctx.gesto.mode === 'dragging-wall-body' ||
+    ctx.gesto.mode === 'dragging-region-body' ||
+    ctx.gesto.mode === 'dragging-stair-body' ||
+    ctx.gesto.mode === 'dragging-floor-body' ||
+    ctx.gesto.mode === 'dragging-line-body' ||
+    ctx.gesto.mode === 'dragging-curve-body' ||
+    ctx.gesto.mode === 'dragging-area-selection'
   ) {
-    if (ctx.bodyGuideDrag !== null) ctx.moveBodyWithGuides(ctx.bodyGuideDrag, ctx.toWorldPoint(event.global.x, event.global.y), event)
+    if (ctx.gesto.bodyGuideDrag !== null) ctx.moveBodyWithGuides(ctx.gesto.bodyGuideDrag, ctx.toWorldPoint(event.global.x, event.global.y), event)
     return
   }
 
-  if (ctx.mode === 'erasing') {
+  if (ctx.gesto.mode === 'erasing') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.passadaDaBorracha.cortar(worldPoint)
     return
   }
 
-  if (ctx.mode === 'dragging-curve-point' && ctx.draggingCurveId !== null) {
+  if (ctx.gesto.mode === 'dragging-curve-point' && ctx.gesto.draggingCurveId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
     const p = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    useMapStore.getState().updateCurvePointLive(ctx.draggingCurveId, ctx.draggingCurvePointIndex, p.x, p.y)
+    useMapStore.getState().updateCurvePointLive(ctx.gesto.draggingCurveId, ctx.gesto.draggingCurvePointIndex, p.x, p.y)
     return
   }
 
-  if (ctx.mode === 'dragging-drawing-key-point' && ctx.draggingKeyPointDrawingId !== null && ctx.keyPointDragBase !== null) {
+  if (ctx.gesto.mode === 'dragging-drawing-key-point' && ctx.gesto.draggingKeyPointDrawingId !== null && ctx.gesto.keyPointDragBase !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    const alvo = { x: worldPoint.x + ctx.keyPointGrabOffset.x, y: worldPoint.y + ctx.keyPointGrabOffset.y }
+    const alvo = { x: worldPoint.x + ctx.gesto.keyPointGrabOffset.x, y: worldPoint.y + ctx.gesto.keyPointGrabOffset.y }
     const { map } = useMapStore.getState()
-    const ponto = ctx.keyPointDragSnaps ? ctx.pointWithGuides(ctx.applySnap(alvo, map.grid, 'wall', event.altKey), 'wall', event) : alvo
-    useMapStore.getState().updateDrawingKeyPointLive(ctx.keyPointDragBase, ctx.draggingKeyPointDrawingId, ctx.draggingKeyPointIndex, ponto.x, ponto.y)
+    const ponto = ctx.gesto.keyPointDragSnaps ? ctx.pointWithGuides(ctx.applySnap(alvo, map.grid, 'wall', event.altKey), 'wall', event) : alvo
+    useMapStore.getState().updateDrawingKeyPointLive(ctx.gesto.keyPointDragBase, ctx.gesto.draggingKeyPointDrawingId, ctx.gesto.draggingKeyPointIndex, ponto.x, ponto.y)
     return
   }
 
-  if (ctx.mode === 'dragging-wall-point' && ctx.draggingWallPointId !== null) {
+  if (ctx.gesto.mode === 'dragging-wall-point' && ctx.gesto.draggingWallPointId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
     // Ímã primeiro — mesma prioridade que já vale ao DESENHAR uma parede
@@ -215,57 +215,57 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // arrasto (inclusive a OUTRA ponta dela) vire candidata espúria.
     // Ctrl solta o ímã junto com as guias: a ponta anda livre.
     const livre = isFreeMoveModifier(event)
-    const magnet = livre ? null : findNearestExistingVertex(ctx.doPisoEmEdicao(map), worldPoint, ctx.vertexMagnetTolerance(), ctx.draggingWallPointId)
+    const magnet = livre ? null : findNearestExistingVertex(ctx.doPisoEmEdicao(map), worldPoint, ctx.vertexMagnetTolerance(), ctx.gesto.draggingWallPointId)
     // Os passos do meio são `...Live` (sem histórico): o gesto inteiro
     // fecha UM Ctrl+Z no pointerup (`pointDragSnapshot`). Até 17/11/2026
     // cada pointermove gravava um passo, e desfazer um arrasto pedia
     // dezenas de Ctrl+Z.
     if (magnet) {
       ctx.showGuides({ guides: [], gaps: [] })
-      useMapStore.getState().updateWallPointLive(ctx.draggingWallPointId, ctx.draggingWallPointIndex, magnet.x, magnet.y)
-      ctx.mostrarPontaPuxada(ctx.pointDragAnchors, magnet)
+      useMapStore.getState().updateWallPointLive(ctx.gesto.draggingWallPointId, ctx.gesto.draggingWallPointIndex, magnet.x, magnet.y)
+      ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, magnet)
       return
     }
     // Sem ímã, a grade e a guia (borda e centro das caixas vizinhas e as
     // pontas das outras paredes, pedido 3, fatia 2) e, por último, o
     // grude de ângulo na outra ponta (`pontoComGrude`).
     const ponta = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
-    useMapStore.getState().updateWallPointLive(ctx.draggingWallPointId, ctx.draggingWallPointIndex, ponta.x, ponta.y)
-    ctx.mostrarPontaPuxada(ctx.pointDragAnchors, ponta)
+    useMapStore.getState().updateWallPointLive(ctx.gesto.draggingWallPointId, ctx.gesto.draggingWallPointIndex, ponta.x, ponta.y)
+    ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, ponta)
     return
   }
 
-  if (ctx.mode === 'dragging-region-point' && ctx.draggingRegionId !== null) {
+  if (ctx.gesto.mode === 'dragging-region-point' && ctx.gesto.draggingRegionId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
     // Grade, guia e o grude de ângulo nos DOIS vizinhos: o vértice vai
     // para o canto reto quando os dois lados dele estão quase retos. As
     // paredes vinculadas seguem no mesmo passo (`updateRegionPoint`).
     const vertice = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
-    useMapStore.getState().updateRegionPointLive(ctx.draggingRegionId, ctx.draggingRegionPointIndex, vertice.x, vertice.y)
-    ctx.mostrarPontaPuxada(ctx.pointDragAnchors, vertice)
+    useMapStore.getState().updateRegionPointLive(ctx.gesto.draggingRegionId, ctx.gesto.draggingRegionPointIndex, vertice.x, vertice.y)
+    ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, vertice)
     return
   }
 
-  if (ctx.mode === 'resizing-room-corner' && ctx.resizingRoomId !== null && ctx.resizingCorner !== null) {
+  if (ctx.gesto.mode === 'resizing-room-corner' && ctx.gesto.resizingRoomId !== null && ctx.gesto.resizingCorner !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, resizeRoomCornerLive } = useMapStore.getState()
-    const region = map.regions.find((r) => r.id === ctx.resizingRoomId)
+    const region = map.regions.find((r) => r.id === ctx.gesto.resizingRoomId)
     if (region !== undefined && !isAxisAlignedRect(region.points)) {
       // Girada: o encaixe (a mesma chave e o mesmo Alt da reta) vale no eixo DELA — largura e
       // altura em casas inteiras. O canto na grade do mapa a deixaria em 6,83 x 4,55 casas.
       const passo = ctx.snapLigado('wall', event.altKey) && map.gridShape === 'square' ? map.grid : undefined
-      resizeRoomCornerLive(ctx.resizingRoomId, ctx.resizingCorner, worldPoint.x, worldPoint.y, passo)
+      resizeRoomCornerLive(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, worldPoint.x, worldPoint.y, passo)
       return
     }
     const snapped = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    resizeRoomCornerLive(ctx.resizingRoomId, ctx.resizingCorner, snapped.x, snapped.y)
+    resizeRoomCornerLive(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, snapped.x, snapped.y)
     return
   }
 
   // Giro da sala ao vivo, com o ângulo numa etiqueta junto ao ponteiro
   // (o mesmo rótulo de número do arrasto de forma; some no pointerup).
-  if (ctx.mode === 'rotating-room') {
+  if (ctx.gesto.mode === 'rotating-room') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     // A Sala gruda no quarto de volta (0°, 90°, 180°, −90°); o Ctrl solta.
     const giro = ctx.roomRotateGesture.move(worldPoint, event.shiftKey, isFreeMoveModifier(event))
@@ -276,7 +276,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // Alça da escada ao vivo: a grade de parede (Alt inverte, como nas
   // outras alças) e o número junto ao ponteiro — comprimento, largura
   // ou volta. O rótulo some no pointerup, no mesmo ponto dos outros.
-  if (ctx.mode === 'resizing-stair') {
+  if (ctx.gesto.mode === 'resizing-stair') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, snapTargets } = useMapStore.getState()
     const feedback = ctx.stairHandleGesture.move(worldPoint, event.altKey ? !snapTargets.wall : snapTargets.wall)
@@ -289,7 +289,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   // Alça de ponta da porta ao vivo: a ponta anda ao longo da parede, com o
   // encaixe de parede (Alt inverte), como as outras alças.
-  if (ctx.mode === 'resizing-door') {
+  if (ctx.gesto.mode === 'resizing-door') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
     ctx.doorEndGesture.move(worldPoint, ctx.snapLigado('wall', event.altKey) && map.gridShape === 'square' ? map.grid : null)
@@ -298,7 +298,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   // Alça de curvar da cerca ao vivo: a grade de parede (Alt inverte) encaixa
   // de 15 em 15°, e a volta aparece junto ao ponteiro, como na escada.
-  if (ctx.mode === 'curving-fence') {
+  if (ctx.gesto.mode === 'curving-fence') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { snapTargets } = useMapStore.getState()
     const cerca = ctx.cercaCurvaGesture.move(worldPoint, event.altKey ? !snapTargets.wall : snapTargets.wall)
@@ -306,19 +306,19 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
-  if (ctx.mode === 'dragging-room-label' && ctx.arrastoDoRotulo.emCurso()) {
+  if (ctx.gesto.mode === 'dragging-room-label' && ctx.arrastoDoRotulo.emCurso()) {
     ctx.arrastoDoRotulo.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-floor-blocks' && ctx.gestoDosBlocos.emCurso()) {
+  if (ctx.gesto.mode === 'painting-floor-blocks' && ctx.gestoDosBlocos.emCurso()) {
     ctx.gestoDosBlocos.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'drawing-floor' && ctx.floorDraftStart) {
+  if (ctx.gesto.mode === 'drawing-floor' && ctx.gesto.floorDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    const draft = ctx.floorDraftFromDrag(ctx.floorDraftStart, worldPoint, event.shiftKey, event.altKey)
+    const draft = ctx.floorDraftFromDrag(ctx.gesto.floorDraftStart, worldPoint, event.shiftKey, event.altKey)
     const { map } = useMapStore.getState()
     if (!draft?.piece) {
       ctx.draftGraphics.clear()
@@ -335,22 +335,22 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
-  if (ctx.mode === 'dragging-line-point' && ctx.draggingLineId !== null) {
+  if (ctx.gesto.mode === 'dragging-line-point' && ctx.gesto.draggingLineId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
     // A ponta da linha encaixa como a da parede: as duas desenham corredor (pedido 3, fatia 2).
     const ponta = ctx.pointWithGuides(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'wall', event)
-    useMapStore.getState().updateLinePoint(ctx.draggingLineId, ctx.draggingLinePointIndex, ponta.x, ponta.y)
+    useMapStore.getState().updateLinePoint(ctx.gesto.draggingLineId, ctx.gesto.draggingLinePointIndex, ponta.x, ponta.y)
     return
   }
 
-  if (ctx.mode === 'dragging-light-radius' && ctx.draggingLightId !== null) {
+  if (ctx.gesto.mode === 'dragging-light-radius' && ctx.gesto.draggingLightId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, updateLightRadiusLive } = useMapStore.getState()
-    const light = map.lights.find((l) => l.id === ctx.draggingLightId)
+    const light = map.lights.find((l) => l.id === ctx.gesto.draggingLightId)
     if (light) {
       const radius = Math.hypot(worldPoint.x - light.x, worldPoint.y - light.y)
-      updateLightRadiusLive(ctx.draggingLightId, radius)
+      updateLightRadiusLive(ctx.gesto.draggingLightId, radius)
     }
     return
   }
@@ -360,40 +360,40 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // histórico) de resizing-room-corner acima. Onda 3, item 17 (Frente
   // B) — `modifiers`: Shift preserva a proporção original, Alt
   // redimensiona a partir do centro (ver `lib/objectTransform.ts`).
-  if (ctx.mode === 'resizing-drawing-corner' && ctx.resizingDrawingId !== null && ctx.resizingDrawingCorner !== null) {
+  if (ctx.gesto.mode === 'resizing-drawing-corner' && ctx.gesto.resizingDrawingId !== null && ctx.gesto.resizingDrawingCorner !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    useMapStore.getState().resizeDrawingCornerLive(ctx.resizingDrawingId, ctx.resizingDrawingCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
+    useMapStore.getState().resizeDrawingCornerLive(ctx.gesto.resizingDrawingId, ctx.gesto.resizingDrawingCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
     return
   }
 
   // Onda 3, item 18 (Frente B) — alça de raio do Drawing 'circle'.
   // Mesmo padrão *Live (sem histórico) do resize de canto acima.
-  if (ctx.mode === 'resizing-drawing-radius' && ctx.resizingDrawingId !== null) {
+  if (ctx.gesto.mode === 'resizing-drawing-radius' && ctx.gesto.resizingDrawingId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    useMapStore.getState().resizeCircleDrawingRadiusLive(ctx.resizingDrawingId, worldPoint.x, worldPoint.y)
+    useMapStore.getState().resizeCircleDrawingRadiusLive(ctx.gesto.resizingDrawingId, worldPoint.x, worldPoint.y)
     return
   }
 
-  if (ctx.mode === 'resizing-token' && ctx.resizingTokenId !== null) {
+  if (ctx.gesto.mode === 'resizing-token' && ctx.gesto.resizingTokenId !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
-    const token = map.tokens.find((t) => t.id === ctx.resizingTokenId)
+    const token = map.tokens.find((t) => t.id === ctx.gesto.resizingTokenId)
     if (token) {
       const size = resizeTokenSize(token, map.grid, worldPoint.x, worldPoint.y)
-      useMapStore.getState().updateTokenLive(ctx.resizingTokenId, { size })
+      useMapStore.getState().updateTokenLive(ctx.gesto.resizingTokenId, { size })
     }
     return
   }
 
   // Onda 3, item 17 — `modifiers`, mesma regra do Drawing acima.
-  if (ctx.mode === 'resizing-prop-corner' && ctx.resizingPropId !== null && ctx.resizingPropCorner !== null) {
+  if (ctx.gesto.mode === 'resizing-prop-corner' && ctx.gesto.resizingPropId !== null && ctx.gesto.resizingPropCorner !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    useMapStore.getState().resizePropCornerLive(ctx.resizingPropId, ctx.resizingPropCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
+    useMapStore.getState().resizePropCornerLive(ctx.gesto.resizingPropId, ctx.gesto.resizingPropCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
     return
   }
 
   // Chip de canto do carimbo ao vivo, com o "%" da ficha junto ao ponteiro (some no pointerup, com os outros rótulos).
-  if (ctx.mode === 'resizing-carimbo') {
+  if (ctx.gesto.mode === 'resizing-carimbo') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const feedback = ctx.carimboAlcaGesture.move(worldPoint)
     if (feedback) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, feedback.label, ctx.computeViewport())
@@ -401,7 +401,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   }
 
   // Chip de canto do papel no chão ao vivo, com o "%" do "Tamanho" da ficha junto ao ponteiro.
-  if (ctx.mode === 'resizing-papel') {
+  if (ctx.gesto.mode === 'resizing-papel') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const etiqueta = ctx.papelGesture.moverAlca(worldPoint, useMapStore.getState().map.grid)
     if (etiqueta !== null) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, etiqueta, ctx.computeViewport())
@@ -409,13 +409,13 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   }
   // Chip de canto do selo do desafio ao vivo, com o "%" do "Tamanho" da ficha junto ao ponteiro.
   // A alça de girar do selo ao vivo, com o ângulo junto ao ponteiro (Shift encaixa de 15 em 15°).
-  if (ctx.mode === 'rotating-selo') {
+  if (ctx.gesto.mode === 'rotating-selo') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const etiqueta = ctx.seloGesture.moverGiro(worldPoint, event.shiftKey)
     if (etiqueta !== null) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, etiqueta, ctx.computeViewport())
     return
   }
-  if (ctx.mode === 'resizing-selo') {
+  if (ctx.gesto.mode === 'resizing-selo') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const etiqueta = ctx.seloGesture.moverAlca(worldPoint)
     if (etiqueta !== null) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, etiqueta, ctx.computeViewport())
@@ -426,29 +426,29 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // quem está dentro do retângulo é calculado UMA vez, ao soltar — o
   // gesto precisa ficar liso com mapa grande, e `selectEntitiesInArea`
   // varre todas as entidades do mapa.
-  if (ctx.mode === 'area-marquee-drag' && ctx.areaMarqueeStart) {
+  if (ctx.gesto.mode === 'area-marquee-drag' && ctx.gesto.areaMarqueeStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     // Ctrl apertou em cima de uma ficha: dentro da folga ainda é clique
     // (nada desenha), além dela o gesto vira o arrasto da ficha.
-    if (ctx.ctrlTokenPress !== null) {
-      if (Math.hypot(event.global.x - ctx.ctrlTokenPress.pressScreen.x, event.global.y - ctx.ctrlTokenPress.pressScreen.y) < MARQUEE_DRAG_THRESHOLD_SCREEN_PX) return
-      if (ctx.pegarFichaDoApertoComCtrl(ctx.ctrlTokenPress)) {
-        ctx.passoDoArrastoDaFicha(ctx.ctrlTokenPress.tokenId, worldPoint, event)
-        ctx.ctrlTokenPress = null
+    if (ctx.gesto.ctrlTokenPress !== null) {
+      if (Math.hypot(event.global.x - ctx.gesto.ctrlTokenPress.pressScreen.x, event.global.y - ctx.gesto.ctrlTokenPress.pressScreen.y) < MARQUEE_DRAG_THRESHOLD_SCREEN_PX) return
+      if (ctx.pegarFichaDoApertoComCtrl(ctx.gesto.ctrlTokenPress)) {
+        ctx.passoDoArrastoDaFicha(ctx.gesto.ctrlTokenPress.tokenId, worldPoint, event)
+        ctx.gesto.ctrlTokenPress = null
         return
       }
-      ctx.ctrlTokenPress = null
+      ctx.gesto.ctrlTokenPress = null
     }
-    const rect: AreaRect = { x1: ctx.areaMarqueeStart.x, y1: ctx.areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
+    const rect: AreaRect = { x1: ctx.gesto.areaMarqueeStart.x, y1: ctx.gesto.areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
     drawSelectionMarquee(ctx.areaMarqueeGraphics, rect)
     // A dica de "e a vista, como move?" só enquanto a pessoa ainda não
     // achou o caminho nesta sessão — ver `panPathLearned`.
-    if (ctx.panPathLearned) ctx.marqueeHint.hide()
+    if (ctx.gesto.panPathLearned) ctx.marqueeHint.hide()
     else ctx.marqueeHint.show(rect, ctx.camera.scale)
     return
   }
 
-  if (ctx.mode === 'drawing-wall' && ctx.wallDraftStart) {
+  if (ctx.gesto.mode === 'drawing-wall' && ctx.gesto.wallDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     // Ímã primeiro: perto de um vértice já existente, o preview gruda nele
     // direto — ignora grade, guia e o grude de ângulo, pois o vértice já É
@@ -461,46 +461,46 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // solta. O grude vem DEPOIS da grade, então numa grade hexagonal (que
     // quase nunca tem vértice a 45° de outro) a ponta sai do hexágono para
     // ficar na reta: a parede reta vale mais que o ponto no vértice.
-    const { end, guides } = ctx.strokeDraftEnd(ctx.wallDraftStart, worldPoint, event)
-    drawWallDraft(ctx.draftGraphics, ctx.wallDraftStart, end)
+    const { end, guides } = ctx.strokeDraftEnd(ctx.gesto.wallDraftStart, worldPoint, event)
+    drawWallDraft(ctx.draftGraphics, ctx.gesto.wallDraftStart, end)
     ctx.showDraftGuides(guides, event)
     // O ângulo e o comprimento num rótulo só, do traço que fica (já com
     // grade, guia e grude), e o verde quando ele está reto.
-    ctx.mostrarPontaPuxada([ctx.wallDraftStart], end)
+    ctx.mostrarPontaPuxada([ctx.gesto.wallDraftStart], end)
     return
   }
 
-  if (ctx.mode === 'drawing-room' && ctx.roomDraftStart) {
+  if (ctx.gesto.mode === 'drawing-room' && ctx.gesto.roomDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, roomFillColor } = useMapStore.getState()
     // Grade, guia (fatia 4) e, por último, o Shift que trava em quadrado
     // (Onda 2, item 14) — a mesma conta do commit no pointerup.
-    const { end, guides } = ctx.shapeDraftEnd(ctx.roomDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'room', event)
-    drawRoomDraft(ctx.draftGraphics, ctx.roomDraftStart, end, roomFillColor)
+    const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.roomDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'room', event)
+    drawRoomDraft(ctx.draftGraphics, ctx.gesto.roomDraftStart, end, roomFillColor)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
-      dimensionLabel({ tool: 'room', start: ctx.roomDraftStart, end }, map.grid, map.gridShape, map.scale),
+      dimensionLabel({ tool: 'room', start: ctx.gesto.roomDraftStart, end }, map.grid, map.gridShape, map.scale),
       ctx.computeViewport(),
     )
     return
   }
 
-  if (ctx.mode === 'drawing-conceal-zone' && ctx.concealDraftStart) {
+  if (ctx.gesto.mode === 'drawing-conceal-zone' && ctx.gesto.concealDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map } = useMapStore.getState()
-    drawRoomDraft(ctx.draftGraphics, ctx.concealDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), '#000000')
+    drawRoomDraft(ctx.draftGraphics, ctx.gesto.concealDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), '#000000')
     return
   }
 
-  if (ctx.mode === 'painting-reveal-brush') {
+  if (ctx.gesto.mode === 'painting-reveal-brush') {
     ctx.gestoDoPincelDeRevelar.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-agua') {
+  if (ctx.gesto.mode === 'painting-agua') {
     const pontoDaAgua = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.desenharAnelDoPincel(pontoDaAgua)
     // Shift: o círculo do lago sai redondo. Ctrl: o traço à mão sai reto (pedido de 08/12/2026).
@@ -508,18 +508,18 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
-  if (ctx.mode === 'painting-muro-de-fogo') {
+  if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.mover(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
     return
   }
 
-  if (ctx.mode === 'painting-barranco') {
+  if (ctx.gesto.mode === 'painting-barranco') {
     ctx.gestoDoBarranco.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-abismo') {
+  if (ctx.gesto.mode === 'painting-abismo') {
     const pontoDoAbismo = ctx.toWorldPoint(event.global.x, event.global.y)
     // O anel do pincel segue a mão durante o traço (no Contornar não há anel).
     ctx.desenharAnelDoPincel(pontoDoAbismo)
@@ -527,39 +527,39 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
-  if (ctx.mode === 'painting-penhasco') {
+  if (ctx.gesto.mode === 'painting-penhasco') {
     ctx.gestoDoPenhasco.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-textura') {
+  if (ctx.gesto.mode === 'painting-textura') {
     ctx.gestoDaTextura.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-neblina') {
+  if (ctx.gesto.mode === 'painting-neblina') {
     ctx.gestoDaNeblina.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 
-  if (ctx.mode === 'painting-carimbo') {
+  if (ctx.gesto.mode === 'painting-carimbo') {
     ctx.gestoDoCarimbo.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y })
     return
   }
 
-  if (ctx.mode === 'drawing-stair' && ctx.stairDraftStart) {
+  if (ctx.gesto.mode === 'drawing-stair' && ctx.gesto.stairDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, stairSizePreset } = useMapStore.getState()
     // Ímã, trava de ângulo, grade e guia — mesma conta do preview de
     // Parede acima e do commit (pointerup), ver `strokeDraftEnd`.
-    const { end, guides } = ctx.strokeDraftEnd(ctx.stairDraftStart, worldPoint, event)
+    const { end, guides } = ctx.strokeDraftEnd(ctx.gesto.stairDraftStart, worldPoint, event)
     ctx.showDraftGuides(guides, event)
     // Mesmo stepWidth que o pointerup vai gravar (stairSizePreset) — o
     // preview do arrasto já mostra o tamanho real do preset escolhido.
     // Câmera e resolução iguais às de paintStairs: traço fino igual ao da gravada.
     drawStairDraft(
       ctx.draftGraphics,
-      ctx.stairDraftStart,
+      ctx.gesto.stairDraftStart,
       end,
       stairStepWidthForPreset(stairSizePreset, map.grid),
       ctx.camera.scale,
@@ -569,25 +569,25 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
-      dimensionLabel({ tool: 'stair', start: ctx.stairDraftStart, end }, map.grid, map.gridShape, map.scale),
+      dimensionLabel({ tool: 'stair', start: ctx.gesto.stairDraftStart, end }, map.grid, map.gridShape, map.scale),
       ctx.computeViewport(),
     )
     return
   }
 
-  if (ctx.mode === 'drawing-polygon-room' && ctx.polygonDraftCenter) {
+  if (ctx.gesto.mode === 'drawing-polygon-room' && ctx.gesto.polygonDraftCenter) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, roomFillColor } = useMapStore.getState()
     // O ponto do raio é o primeiro vértice: na reta do centro, a sala fica em pé.
-    const { end, guides } = ctx.shapeDraftEnd(ctx.polygonDraftCenter, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), null, event)
-    drawRegularPolygonDraft(ctx.draftGraphics, ctx.polygonDraftCenter, end, ctx.polygonDraftSides, roomFillColor)
+    const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.polygonDraftCenter, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), null, event)
+    drawRegularPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftCenter, end, ctx.gesto.polygonDraftSides, roomFillColor)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
       dimensionLabel(
-        { tool: 'polygon-room', center: ctx.polygonDraftCenter, end, sides: ctx.polygonDraftSides },
+        { tool: 'polygon-room', center: ctx.gesto.polygonDraftCenter, end, sides: ctx.gesto.polygonDraftSides },
         map.grid,
         map.gridShape,
         map.scale,
@@ -597,105 +597,105 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
-  if (ctx.mode === 'drawing-rect' && ctx.rectDraftStart) {
+  if (ctx.gesto.mode === 'drawing-rect' && ctx.gesto.rectDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
     // Grade, guia e o Shift que trava em quadrado (Onda 2, item 14).
-    const { end, guides } = ctx.shapeDraftEnd(ctx.rectDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'rect', event)
-    drawRectDraft(ctx.draftGraphics, ctx.rectDraftStart, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
+    const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.rectDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'rect', event)
+    drawRectDraft(ctx.draftGraphics, ctx.gesto.rectDraftStart, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
-      dimensionLabel({ tool: 'rect', start: ctx.rectDraftStart, end }, map.grid, map.gridShape, map.scale),
+      dimensionLabel({ tool: 'rect', start: ctx.gesto.rectDraftStart, end }, map.grid, map.gridShape, map.scale),
       ctx.computeViewport(),
     )
     return
   }
 
-  if (ctx.mode === 'drawing-ellipse' && ctx.ellipseDraftCenter) {
+  if (ctx.gesto.mode === 'drawing-ellipse' && ctx.gesto.ellipseDraftCenter) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
     // Grade, guia no canto da caixa e o Shift que trava em círculo (Onda 2, item 14).
-    const { end, guides } = ctx.shapeDraftEnd(ctx.ellipseDraftCenter, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'ellipse', event)
-    drawEllipseDraft(ctx.draftGraphics, ctx.ellipseDraftCenter, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
+    const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.ellipseDraftCenter, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'ellipse', event)
+    drawEllipseDraft(ctx.draftGraphics, ctx.gesto.ellipseDraftCenter, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
-      dimensionLabel({ tool: 'ellipse', center: ctx.ellipseDraftCenter, end }, map.grid, map.gridShape, map.scale),
+      dimensionLabel({ tool: 'ellipse', center: ctx.gesto.ellipseDraftCenter, end }, map.grid, map.gridShape, map.scale),
       ctx.computeViewport(),
     )
     return
   }
 
-  if (ctx.mode === 'drawing-freehand') {
+  if (ctx.gesto.mode === 'drawing-freehand') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    ctx.freehandDraftPoints = [...ctx.freehandDraftPoints, worldPoint]
+    ctx.gesto.freehandDraftPoints = [...ctx.gesto.freehandDraftPoints, worldPoint]
     const { drawColor, drawWidth, drawCap, drawTexture } = useMapStore.getState()
-    drawFreehandDraft(ctx.draftGraphics, ctx.freehandDraftPoints, drawColor, drawWidth, drawCap, drawTexture)
+    drawFreehandDraft(ctx.draftGraphics, ctx.gesto.freehandDraftPoints, drawColor, drawWidth, drawCap, drawTexture)
     return
   }
 
-  if (ctx.mode === 'drawing-line' && ctx.lineDraftStart) {
+  if (ctx.gesto.mode === 'drawing-line' && ctx.gesto.lineDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { drawColor, drawWidth, drawDash } = useMapStore.getState()
     // Ímã, grade, guia e grude de ângulo — mesma conta do preview de
     // Parede acima e do commit (pointerup), ver `strokeDraftEnd`.
-    const { end, guides } = ctx.strokeDraftEnd(ctx.lineDraftStart, worldPoint, event)
+    const { end, guides } = ctx.strokeDraftEnd(ctx.gesto.lineDraftStart, worldPoint, event)
     // `cap` fica no default 'round' do draft, como sempre foi — quem
     // muda aqui é só o estilo do traço, para o preview já mostrar o
     // pontilhado em vez de prometer uma linha cheia.
-    drawLineDraft(ctx.draftGraphics, ctx.lineDraftStart, end, drawColor, drawWidth, 'round', drawDash)
+    drawLineDraft(ctx.draftGraphics, ctx.gesto.lineDraftStart, end, drawColor, drawWidth, 'round', drawDash)
     ctx.showDraftGuides(guides, event)
-    ctx.mostrarPontaPuxada([ctx.lineDraftStart], end)
+    ctx.mostrarPontaPuxada([ctx.gesto.lineDraftStart], end)
     return
   }
 
-  if (ctx.mode === 'drawing-circle' && ctx.circleDraftCenter) {
+  if (ctx.gesto.mode === 'drawing-circle' && ctx.gesto.circleDraftCenter) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, drawColor, drawWidth, drawFilled } = useMapStore.getState()
     // O ponto do raio passa pela guia. Ele nunca teve grade (`null`): a
     // regra da grade não vale para ele, e a guia encaixa com a grade ligada.
     const { end, guides } = ctx.draftPointWithGuides(worldPoint, null, event)
-    const radius = Math.hypot(end.x - ctx.circleDraftCenter.x, end.y - ctx.circleDraftCenter.y)
-    drawCircleDraft(ctx.draftGraphics, ctx.circleDraftCenter, radius, drawColor, drawWidth, drawFilled)
+    const radius = Math.hypot(end.x - ctx.gesto.circleDraftCenter.x, end.y - ctx.gesto.circleDraftCenter.y)
+    drawCircleDraft(ctx.draftGraphics, ctx.gesto.circleDraftCenter, radius, drawColor, drawWidth, drawFilled)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
       ctx.angleIndicatorContainer,
       end,
-      dimensionLabel({ tool: 'circle', center: ctx.circleDraftCenter, end }, map.grid, map.gridShape, map.scale),
+      dimensionLabel({ tool: 'circle', center: ctx.gesto.circleDraftCenter, end }, map.grid, map.gridShape, map.scale),
       ctx.computeViewport(),
     )
     return
   }
 
-  if (ctx.mode === 'drawing-light' && ctx.lightDraftCenter) {
+  if (ctx.gesto.mode === 'drawing-light' && ctx.gesto.lightDraftCenter) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    const radius = Math.hypot(worldPoint.x - ctx.lightDraftCenter.x, worldPoint.y - ctx.lightDraftCenter.y)
-    drawLightDraft(ctx.draftGraphics, ctx.lightDraftCenter, radius)
+    const radius = Math.hypot(worldPoint.x - ctx.gesto.lightDraftCenter.x, worldPoint.y - ctx.gesto.lightDraftCenter.y)
+    drawLightDraft(ctx.draftGraphics, ctx.gesto.lightDraftCenter, radius)
     return
   }
 
-  if (ctx.mode === 'drawing-curve') {
+  if (ctx.gesto.mode === 'drawing-curve') {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    ctx.curveDraftPoints = [...ctx.curveDraftPoints, worldPoint]
+    ctx.gesto.curveDraftPoints = [...ctx.gesto.curveDraftPoints, worldPoint]
     const { drawColor, drawWidth, drawDash } = useMapStore.getState()
-    drawCurveDraft(ctx.draftGraphics, ctx.curveDraftPoints, drawColor, drawWidth, 'round', drawDash)
+    drawCurveDraft(ctx.draftGraphics, ctx.gesto.curveDraftPoints, drawColor, drawWidth, 'round', drawDash)
     return
   }
 
-  if (ctx.usaTracadoPontoAPonto(useMapStore.getState().activeTool) && ctx.regionDraftPoints.length > 0) {
+  if (ctx.usaTracadoPontoAPonto(useMapStore.getState().activeTool) && ctx.gesto.regionDraftPoints.length > 0) {
     ctx.mostrarPreviaDoTracado(ctx.toWorldPoint(event.global.x, event.global.y), event)
   }
 
-  if (useMapStore.getState().activeTool === 'polygon' && ctx.polygonDraftPoints.length > 0) {
+  if (useMapStore.getState().activeTool === 'polygon' && ctx.gesto.polygonDraftPoints.length > 0) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
     const cursor = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    drawPolygonDraft(ctx.draftGraphics, ctx.polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
+    drawPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
   }
 }

@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { type CloneableEntity, cloneEntity } from '../../../lib/entityClone'
 import { seatTokenCenter } from '../../../lib/tokenSize'
 import { comFichaPropriaNasCopias } from '../../../stores/fichaPropriaDoToken'
@@ -6,7 +7,6 @@ import type { SnapTargetKind } from '../../grid'
 import { snapPointForTarget } from '../../tokenInteraction'
 import type { Camera, Point } from '../../world'
 import { ALT_CLONE_DRAG_SCREEN_PX } from '../apoioDoCanvas'
-import type { BodyGuideDrag, PendingAltClone } from '../tiposDoGesto'
 
 /**
  * O APOIO DO GESTO no editor (`PixiCanvas.tsx`, Fase 3 da arrumação): o campo
@@ -21,18 +21,16 @@ import type { BodyGuideDrag, PendingAltClone } from '../tiposDoGesto'
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDoApoioDoGesto {
-  textEditingId: string | null
-  textEditingReplacesAll: boolean
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly camera: Camera
-  bodyGuideDrag: BodyGuideDrag | null
-  pendingAltClone: PendingAltClone | null
 }
 
 export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
 
   const endTextEditing = () => {
-    ctx.textEditingId = null
-    ctx.textEditingReplacesAll = false
+    ctx.gesto.textEditingId = null
+    ctx.gesto.textEditingReplacesAll = false
   }
 
   /**
@@ -43,7 +41,7 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
    * tecla segue o caminho normal de atalho.
    */
   const handleTextEditingKey = (event: KeyboardEvent): boolean => {
-    const id = ctx.textEditingId
+    const id = ctx.gesto.textEditingId
     if (id === null) return false
 
     // O rótulo pode ter sumido debaixo da edição — um Ctrl+Z no meio da
@@ -71,7 +69,7 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
 
     const escrever = (texto: string) => {
       useMapStore.getState().updateTextLabel(id, { text: texto })
-      ctx.textEditingReplacesAll = false
+      ctx.gesto.textEditingReplacesAll = false
     }
 
     // Enter e Escape FECHAM a edição — daí em diante a letra é atalho de
@@ -91,7 +89,7 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
     // texto no mapa) e fica sem efeito, de propósito.
     if (event.key === 'Backspace') {
       event.preventDefault()
-      escrever(ctx.textEditingReplacesAll ? '' : label.text.slice(0, -1))
+      escrever(ctx.gesto.textEditingReplacesAll ? '' : label.text.slice(0, -1))
       return true
     }
     if (event.key === 'Delete') {
@@ -105,7 +103,7 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
     // para quem já as tratava.
     if (event.key.length !== 1) return false
     event.preventDefault()
-    escrever(ctx.textEditingReplacesAll ? event.key : label.text + event.key)
+    escrever(ctx.gesto.textEditingReplacesAll ? event.key : label.text + event.key)
     return true
   }
 
@@ -203,8 +201,8 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
     drag: (draggedId: string) => void,
   ): void => {
     if (event.altKey && clone !== null) {
-      ctx.bodyGuideDrag = null
-      ctx.pendingAltClone = { source: clone, pressScreen: { x: event.global.x, y: event.global.y }, drag }
+      ctx.gesto.bodyGuideDrag = null
+      ctx.gesto.pendingAltClone = { source: clone, pressScreen: { x: event.global.x, y: event.global.y }, drag }
       return
     }
     drag(id)
@@ -217,10 +215,10 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
    * (`true`). Sem cópia armada, o passo segue sempre.
    */
   const startAltCloneOnceDragging = (screen: Point): boolean => {
-    const pending = ctx.pendingAltClone
+    const pending = ctx.gesto.pendingAltClone
     if (pending === null) return true
     if (Math.hypot(screen.x - pending.pressScreen.x, screen.y - pending.pressScreen.y) < ALT_CLONE_DRAG_SCREEN_PX) return false
-    ctx.pendingAltClone = null
+    ctx.gesto.pendingAltClone = null
     pending.drag(cloneForAltDrag(pending.source))
     return true
   }

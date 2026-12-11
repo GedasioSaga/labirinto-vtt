@@ -82,12 +82,12 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     if (labelRegion?.room && labelRegion.id === single.id) {
       setSelection(selectionOfItem({ kind: 'region', id: labelRegion.id }))
       if (canInteract(labelRegion)) {
-        ctx.mode = 'dragging-room-label'
+        ctx.gesto.mode = 'dragging-room-label'
         ctx.arrastoDoRotulo.comecar(labelRegion.id, map, worldPoint, labelRegion.room.labelOffset ?? { x: 0, y: 0 })
       } else {
-        ctx.mode = 'idle'
+        ctx.gesto.mode = 'idle'
       }
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -117,11 +117,11 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       worldPoint.y >= bounds.minY &&
       worldPoint.y <= bounds.maxY
     ) {
-      ctx.mode = 'dragging-area-selection'
-      ctx.areaSelectionDragBefore = map
+      ctx.gesto.mode = 'dragging-area-selection'
+      ctx.gesto.areaSelectionDragBefore = map
       segurarNoArrasto(selection)
-      ctx.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       return
     }
   }
@@ -138,15 +138,15 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const pressedOnSelected = ctrlHit ? selectionHas(selection, { kind: ctrlHit.kind, id: ctrlHit.id }) : false
     if (ctrlStartsMarquee(event, pressedOnSelected)) {
       const travada = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
-      ctx.areaMarqueeClickItem = ctrlHit && !travada ? { kind: ctrlHit.kind, id: ctrlHit.id } : null
+      ctx.gesto.areaMarqueeClickItem = ctrlHit && !travada ? { kind: ctrlHit.kind, id: ctrlHit.id } : null
       const fichaSobCtrl = ctrlHit?.kind === 'token' && !travada ? map.tokens.find((t) => t.id === ctrlHit.id) : undefined
-      ctx.ctrlTokenPress =
+      ctx.gesto.ctrlTokenPress =
         fichaSobCtrl !== undefined && ctrlPressPicksToken(event, canInteract(fichaSobCtrl))
           ? { tokenId: fichaSobCtrl.id, pressScreen: { x: event.global.x, y: event.global.y }, pegouEm: worldPoint }
           : null
-      ctx.mode = 'area-marquee-drag'
-      ctx.areaMarqueeStart = worldPoint
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'area-marquee-drag'
+      ctx.gesto.areaMarqueeStart = worldPoint
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -163,9 +163,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const papelEscolhido = useDocumentosDoMestreStore.getState().papelSelecionado
     const cantoDoPapel = papelEscolhido !== null && event.button === 0 ? ctx.papelGesture.comecarAlca(papelEscolhido, worldPoint, map.grid, ctx.camera.scale) : null
     if (cantoDoPapel !== null) {
-      ctx.mode = 'resizing-papel'
-      ctx.hoverCorner = cantoDoPapel
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'resizing-papel'
+      ctx.gesto.hoverCorner = cantoDoPapel
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -175,8 +175,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const seloEscolhido = event.button === 0 ? ctx.seloEscolhidoNoPiso(map) : undefined
     // A alça de girar do selo escolhido, antes do chip (fica acima da caixa, sem disputa).
     if (seloEscolhido !== undefined && ctx.seloGesture.comecarGiro(seloEscolhido.id, worldPoint, pinSizeScale(ctx.camera.scale), pinSizeFloor(ctx.camera.scale), ctx.camera.scale)) {
-      ctx.mode = 'rotating-selo'
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'rotating-selo'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       ctx.redrawEditHandles()
       return
@@ -184,9 +184,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const cantoDoSelo =
       seloEscolhido === undefined ? null : ctx.seloGesture.comecarAlca(seloEscolhido.id, worldPoint, pinSizeScale(ctx.camera.scale), pinSizeFloor(ctx.camera.scale), ctx.camera.scale)
     if (cantoDoSelo !== null) {
-      ctx.mode = 'resizing-selo'
-      ctx.hoverCorner = cantoDoSelo
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'resizing-selo'
+      ctx.gesto.hoverCorner = cantoDoSelo
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -202,9 +202,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       if (escolha.selection.length > 0) escolha.setSelection(EMPTY_SELECTION)
       if (escolha.selectedPinId !== null) escolha.setSelectedPin(null)
       useDocumentosDoMestreStore.getState().selecionarPapel(null)
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       if (event.button === 0 && ctx.seloGesture.apertar(selo.id, worldPoint, { x: event.global.x, y: event.global.y })) {
-        ctx.mode = 'dragging-selo'
+        ctx.gesto.mode = 'dragging-selo'
         ctx.updateCursor()
         return
       }
@@ -222,8 +222,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       const gesto = gestoNoPino(map, pin)
       if (gesto.tipo === 'barrado') avisarCamadaTravada(gesto.camada)
       else if (!isStairPin(pin)) useMapStore.getState().alternarNaSelecao({ kind: 'pin', id: pin.id })
-      ctx.mode = 'idle'
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'idle'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -231,8 +231,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       const abriu = ctx.abrirETalvezArrastarPino(map, pin, worldPoint)
       // Pino de viagem: soltar sem arrastar atravessa a passagem (no
       // pointerup); arrastar continua movendo o pino, como qualquer pino.
-      ctx.travelPress = abriu && pin.kind === 'viagem' && event.button === 0 ? { pinId: pin.id, x: event.global.x, y: event.global.y, moved: false } : null
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.travelPress = abriu && pin.kind === 'viagem' && event.button === 0 ? { pinId: pin.id, x: event.global.x, y: event.global.y, moved: false } : null
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -249,8 +249,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       if (escolha.selection.length > 0) escolha.setSelection(EMPTY_SELECTION)
       if (escolha.selectedPinId !== null) escolha.setSelectedPin(null)
       useDocumentosDoMestreStore.getState().selecionarPapel(papel.id)
-      ctx.mode = 'dragging-papel'
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'dragging-papel'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -259,7 +259,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     if (papel !== undefined) {
       useDocumentosDoMestreStore.getState().abrir(papel.docId)
       useLivroDoMestreStore.getState().abrirPagina('documentos')
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -275,8 +275,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const zona = findConcealZoneForSelect(ctx.doPisoEmEdicao(map), worldPoint, ctx.pinosNoToque(map))
     if (zona !== null) {
       useMapStore.getState().setSelectedConcealZone(zona.id)
-      ctx.mode = 'idle'
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'idle'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -292,8 +292,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     if (naPilula !== null && !fichaPorCima) {
       if (map.lockedLayers.includes('salas')) avisarCamadaTravada('salas')
       else setSelection(selectionOfItem({ kind: 'region', id: naPilula }))
-      ctx.mode = 'idle'
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.mode = 'idle'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -318,9 +318,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // (mapStore.toggleLayerLock), então nenhum deles alcança item travado.
   const lockedLayer = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map))
   if (lockedLayer !== null) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     avisarCamadaTravada(lockedLayer)
-    ctx.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.updateCursor()
     return
   }
@@ -335,8 +335,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     // 'idle': nenhum branch de pointermove reage a um clique parado.
     // Fase 4: o pino e a zona abertos no painel entram no conjunto (`alternarNaSelecao`).
     useMapStore.getState().alternarNaSelecao({ kind: hit.kind, id: hit.id })
-    ctx.mode = 'idle'
-    ctx.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.gesto.mode = 'idle'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.updateCursor()
     return
   }
@@ -348,11 +348,11 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const grupo = ctx.selectionOnClick(map, { kind: hit.kind, id: hit.id })
     if (grupo.length > 1) {
       setSelection(grupo)
-      ctx.mode = 'dragging-area-selection'
-      ctx.areaSelectionDragBefore = map
+      ctx.gesto.mode = 'dragging-area-selection'
+      ctx.gesto.areaSelectionDragBefore = map
       segurarNoArrasto(grupo)
-      ctx.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -370,24 +370,24 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     if (hit.kind === 'token') {
       const token = map.tokens.find((t) => t.id === hit.id)
       if (token && canInteract(token)) {
-        ctx.mode = 'dragging-token'
+        ctx.gesto.mode = 'dragging-token'
         // Onda 1, item 3 (Frente F) — snapshot de ANTES do gesto (e de
         // qualquer clonagem por Alt logo abaixo), pra fechar o arrasto
         // inteiro (40 pointermove) num Ctrl+Z só no pointerup/
         // pointerupoutside (moveTokenLive não empurra histórico).
-        ctx.tokenDragSnapshot = map
+        ctx.gesto.tokenDragSnapshot = map
         // Origem do contador de quadrados: onde a PEÇA está agora. Vale
         // igual no Alt+arrastar — a cópia nasce exatamente aqui.
-        ctx.tokenDragOrigin = { x: token.x, y: token.y }
-        ctx.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - worldPoint.x, y: token.y - worldPoint.y } : { x: 0, y: 0 }
-        ctx.tokenDragLastShown = null
-        ctx.tokenDragLifted = false
+        ctx.gesto.tokenDragOrigin = { x: token.x, y: token.y }
+        ctx.gesto.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - worldPoint.x, y: token.y - worldPoint.y } : { x: 0, y: 0 }
+        ctx.gesto.tokenDragLastShown = null
+        ctx.gesto.tokenDragLifted = false
         // Onda 3, item 13 (Alt+arrastar duplica) — o Alt arma a cópia, e
         // o gesto arrasta a CÓPIA assim que passa da folga de clique; o
         // original fica onde estava (`startPieceDrag`). Ver
         // `cloneForAltDrag` para a nota sobre Alt="inverter snap".
         ctx.startPieceDrag(event, hit.id, { kind: 'token', entity: token }, (id) => {
-          ctx.draggingTokenId = id
+          ctx.gesto.draggingTokenId = id
           segurarNoArrasto([{ kind: 'token', id }])
           ctx.startTokenGuides(id)
         })
@@ -395,23 +395,23 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     } else if (hit.kind === 'prop') {
       const prop = map.props.find((p) => p.id === hit.id)
       if (prop && canInteract(prop)) {
-        ctx.mode = 'dragging-prop'
-        ctx.propDragSnapshot = map
+        ctx.gesto.mode = 'dragging-prop'
+        ctx.gesto.propDragSnapshot = map
         ctx.startPieceDrag(event, hit.id, { kind: 'prop', entity: prop }, (id) => {
-          ctx.bodyGuideDrag = ctx.startPropGuideDrag(id, worldPoint)
+          ctx.gesto.bodyGuideDrag = ctx.startPropGuideDrag(id, worldPoint)
         })
       }
     } else if (hit.kind === 'wall') {
-      ctx.mode = 'dragging-wall-body'
-      ctx.bodyDragSnapshot = map
+      ctx.gesto.mode = 'dragging-wall-body'
+      ctx.gesto.bodyDragSnapshot = map
       const wall = map.walls.find((w) => w.id === hit.id)
       ctx.startPieceDrag(event, hit.id, wall === undefined ? null : { kind: 'wall', entity: wall }, (id) => {
-        ctx.draggingWallBodyId = id
+        ctx.gesto.draggingWallBodyId = id
         // Parede de sala leva a sala inteira (`moveWall` → `moveRegion`): o
         // arrasto é o da sala, com guias pela caixa dela. A cópia do
         // Alt+arrastar (outro id) nasce solta (`cloneWall`) e segue como parede solta.
         const salaDaParede = id === hit.id ? wall?.regionId : undefined
-        ctx.bodyGuideDrag = salaDaParede === undefined ? ctx.startWallGuideDrag(id, worldPoint) : ctx.startRoomGuideDrag(salaDaParede, worldPoint)
+        ctx.gesto.bodyGuideDrag = salaDaParede === undefined ? ctx.startWallGuideDrag(id, worldPoint) : ctx.startRoomGuideDrag(salaDaParede, worldPoint)
       })
     } else if (hit.kind === 'region') {
       // `canInteract`: desde que `clickSelectMap` passou a deixar a
@@ -421,34 +421,34 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // exatamente o defeito que estamos consertando.
       const region = map.regions.find((r) => r.id === hit.id)
       if (region && canInteract(region)) {
-        ctx.mode = 'dragging-region-body'
-        ctx.bodyDragSnapshot = map
-        ctx.altDragRegionSource = null
+        ctx.gesto.mode = 'dragging-region-body'
+        ctx.gesto.bodyDragSnapshot = map
+        ctx.gesto.altDragRegionSource = null
         ctx.startPieceDrag(event, hit.id, { kind: 'region', entity: region }, (id) => {
-          ctx.draggingRegionBodyId = id
+          ctx.gesto.draggingRegionBodyId = id
           // A cópia (outro id) lembra de que sala veio: no pointerup ela não vira filha da original.
-          if (id !== hit.id) ctx.altDragRegionSource = region.id
-          ctx.bodyGuideDrag = ctx.startRoomGuideDrag(id, worldPoint)
+          if (id !== hit.id) ctx.gesto.altDragRegionSource = region.id
+          ctx.gesto.bodyGuideDrag = ctx.startRoomGuideDrag(id, worldPoint)
         })
       }
     } else if (hit.kind === 'stair') {
       // B3 (bug3 "mover e redimensionar"): wiring que faltava — a ação
       // já existia na store (moveStair), só não tinha gesto nenhum a
       // chamando (selectionHitTest.ts documenta isso explicitamente).
-      ctx.mode = 'dragging-stair-body'
-      ctx.bodyDragSnapshot = map
+      ctx.gesto.mode = 'dragging-stair-body'
+      ctx.gesto.bodyDragSnapshot = map
       const stair = map.stairs.find((s) => s.id === hit.id)
       ctx.startPieceDrag(event, hit.id, stair === undefined ? null : { kind: 'stair', entity: stair }, (id) => {
-        ctx.bodyGuideDrag = ctx.startStairGuideDrag(id, worldPoint)
+        ctx.gesto.bodyGuideDrag = ctx.startStairGuideDrag(id, worldPoint)
       })
     } else if (hit.kind === 'floor') {
       // Mesmo esquema de corpo de wall/region/stair: snapshot de antes
       // do gesto, pointermove com moveFloorPieceLive, 1 undo no pointerup.
-      ctx.mode = 'dragging-floor-body'
-      ctx.bodyDragSnapshot = map
+      ctx.gesto.mode = 'dragging-floor-body'
+      ctx.gesto.bodyDragSnapshot = map
       const piece = map.floor.find((p) => p.id === hit.id)
       ctx.startPieceDrag(event, hit.id, piece === undefined ? null : { kind: 'floor', entity: piece }, (id) => {
-        ctx.bodyGuideDrag = ctx.startFloorGuideDrag(id, worldPoint)
+        ctx.gesto.bodyGuideDrag = ctx.startFloorGuideDrag(id, worldPoint)
       })
     } else if (hit.kind === 'carimbo') {
       // CARIMBO (Fase 2, 15/11/2026): anda pelo MESMO arrasto da seleção de
@@ -456,19 +456,19 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // travado é selecionado (o cadeado está na ficha) mas não anda.
       const carimbo = carimboPorId(map.carimbos, hit.id)
       if (carimbo !== undefined && carimboDestravado(carimbo)) {
-        ctx.mode = 'dragging-area-selection'
-        ctx.areaSelectionDragBefore = map
+        ctx.gesto.mode = 'dragging-area-selection'
+        ctx.gesto.areaSelectionDragBefore = map
         segurarNoArrasto([])
-        ctx.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
+        ctx.gesto.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
       }
     } else if (hit.kind === 'drawing') {
       // Caça 12/11 (E2): desenho travado é selecionado (o interruptor está na ficha) mas não anda.
       const drawing = map.drawings.find((d) => d.id === hit.id && canInteract(d))
       if (drawing && drawing.kind === 'curve') {
-        ctx.mode = 'dragging-curve-body'
-        ctx.curveDragSnapshot = map
+        ctx.gesto.mode = 'dragging-curve-body'
+        ctx.gesto.curveDragSnapshot = map
         ctx.startPieceDrag(event, hit.id, { kind: 'drawing', entity: drawing }, (id) => {
-          ctx.bodyGuideDrag = ctx.startDrawingGuideDrag(id, worldPoint, useMapStore.getState().moveCurveLive)
+          ctx.gesto.bodyGuideDrag = ctx.startDrawingGuideDrag(id, worldPoint, useMapStore.getState().moveCurveLive)
         })
       } else if (drawing) {
         // line/circle/text/freehand/rect/ellipse/polygon: todos movem
@@ -476,16 +476,16 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
         // redimensionar"), mesmo mecanismo que só 'line' usava antes
         // desta fase. Nome do mode/variáveis ficou "line-body" por não
         // tocar a union `mode` mais do que o necessário.
-        ctx.mode = 'dragging-line-body'
-        ctx.bodyDragSnapshot = map
+        ctx.gesto.mode = 'dragging-line-body'
+        ctx.gesto.bodyDragSnapshot = map
         ctx.startPieceDrag(event, hit.id, { kind: 'drawing', entity: drawing }, (id) => {
-          ctx.bodyGuideDrag = ctx.startDrawingGuideDrag(id, worldPoint, useMapStore.getState().moveDrawingLive)
+          ctx.gesto.bodyGuideDrag = ctx.startDrawingGuideDrag(id, worldPoint, useMapStore.getState().moveDrawingLive)
         })
       } else {
-        ctx.mode = 'idle'
+        ctx.gesto.mode = 'idle'
       }
     } else {
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
     }
     // Clique SEM Shift já substituiu `selection` por este item só,
     // logo acima — nada a mais a invalidar aqui (antes disto existia
@@ -539,15 +539,15 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // Shift continua tendo prioridade sobre a folga do token (era a
       // ordem de antes: o `if` do Shift vinha primeiro) — com Shift o
       // gesto é sempre construir conjunto, nunca arrastar um item.
-      ctx.mode = 'dragging-token'
-      ctx.tokenDragSnapshot = map
-      ctx.draggingTokenId = selectedToken.id
+      ctx.gesto.mode = 'dragging-token'
+      ctx.gesto.tokenDragSnapshot = map
+      ctx.gesto.draggingTokenId = selectedToken.id
       segurarNoArrasto([{ kind: 'token', id: selectedToken.id }])
       // Mesma origem do ramo de cima: pegar a ficha pela folga em volta
       // do disco não pode contar quadrado que ela não andou.
-      ctx.tokenDragOrigin = { x: selectedToken.x, y: selectedToken.y }
-      ctx.tokenDragLastShown = null
-      ctx.tokenDragLifted = false
+      ctx.gesto.tokenDragOrigin = { x: selectedToken.x, y: selectedToken.y }
+      ctx.gesto.tokenDragLastShown = null
+      ctx.gesto.tokenDragLifted = false
       ctx.startTokenGuides(selectedToken.id)
     } else if (activeTool === 'select') {
       // FASE 4: a água, o risco do Barranco e (com Shift) a zona debaixo do
@@ -557,24 +557,24 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       const doTerreno = ctx.itemDoTerrenoNoClique(map, worldPoint, event.shiftKey)
       const jaEscolhido = doTerreno !== null && single !== null && single.kind === doTerreno.kind && single.id === doTerreno.id
       if (jaEscolhido && !event.shiftKey) {
-        ctx.mode = 'dragging-area-selection'
-        ctx.areaSelectionDragBefore = map
+        ctx.gesto.mode = 'dragging-area-selection'
+        ctx.gesto.areaSelectionDragBefore = map
         segurarNoArrasto([])
-        ctx.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
+        ctx.gesto.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
       } else {
-        ctx.mode = 'area-marquee-drag'
-        ctx.areaMarqueeStart = worldPoint
-        ctx.areaMarqueeClickItem = doTerreno
-        ctx.ctrlTokenPress = null
+        ctx.gesto.mode = 'area-marquee-drag'
+        ctx.gesto.areaMarqueeStart = worldPoint
+        ctx.gesto.areaMarqueeClickItem = doTerreno
+        ctx.gesto.ctrlTokenPress = null
       }
     } else {
       // Nenhuma ferramenta de desenho chega aqui (todas saem com
       // `return` bem acima); sobra a Selecionar. Este ramo é a rede de
       // segurança pra uma ferramenta futura sem gesto próprio no vazio.
-      ctx.mode = 'panning'
+      ctx.gesto.mode = 'panning'
       setSelection(EMPTY_SELECTION)
     }
   }
-  ctx.lastPoint = { x: event.global.x, y: event.global.y }
+  ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
   ctx.updateCursor()
 }

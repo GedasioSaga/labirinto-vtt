@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { GRUDA_COMPRIMENTO_MINIMO_TELA_PX, grudarPonto, segmentoReto } from '../../../lib/alinhamento'
 import { type AltMeasure, criarMedidorDoAlt, measureBetween, sameAltMeasure } from '../../../lib/altMeasure'
@@ -21,9 +22,8 @@ import type { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
 import type { createGuideLabelPool, GuideLabel } from '../../drawGuideLabels'
 import { drawAltMeasure, drawSmartGuides } from '../../drawSmartGuides'
 import type { SnapTargetKind } from '../../grid'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import { angleDegrees, type Camera, type Point } from '../../world'
-import type { BodyGuideDrag, DraftGuide, GuideKeys, GuideMover } from '../tiposDoGesto'
+import type { BodyGuideDrag, GuideKeys, GuideMover } from '../tiposDoGesto'
 import { GUIDE_MOVE_EPSILON } from './folgas'
 import type { Application, Container, Graphics } from 'pixi.js'
 
@@ -34,36 +34,26 @@ import type { Application, Container, Graphics } from 'pixi.js'
  * desenho, objeto, chão, seleção, ponto, ficha), o grude do ponto na reta e a
  * ponta puxada. Saiu do `useEffect` gigante sem mudar o comportamento: as
  * funções são as de antes, criadas uma vez por `criarGuiasDoArrasto`, e o
- * estado que elas leem e trocam (`bodyGuideDrag`, `guidesShown`...) continua
- * morando no canvas, por get/set no `ContextoDasGuias`. Teste:
+ * estado que elas leem e trocam (`bodyGuideDrag`, `guidesShown`...) mora no
+ * `gesto` (`estadoDoGesto.ts`), que o `ContextoDasGuias` leva. Teste:
  * `PixiCanvas.guias.test.tsx`.
  */
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDasGuias {
-  altMeasureShown: AltMeasure | null
-  altMeasureShownScale: number
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly angleIndicatorContainer: Container
   readonly angleIndicatorRenderer: ReturnType<typeof createAngleIndicatorRenderer>
   readonly app: Application
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
-  bodyGuideDrag: BodyGuideDrag | null
   readonly camera: Camera
   readonly computeViewport: () => { left: number; top: number; right: number; bottom: number; }
   readonly doPisoEmEdicao: (map: MapData) => MapData
-  draftGuide: DraftGuide | null
   readonly guideLabels: ReturnType<typeof createGuideLabelPool>
   readonly guidesGraphics: Graphics
-  guidesShown: GuideOverlay
-  guidesShownScale: number
-  readonly hoverGroupPoint: Point | null
-  readonly hoverTarget: HoverTarget | null
   readonly laserPointer: Point | null
-  readonly mode: ModoDoGesto
   readonly pinosNoToque: (map: MapData) => PinosNoToque | undefined
-  pointDragAnchors: Point[]
-  pointDragSnapshot: MapData | null
-  pointGuideBoxes: AreaBounds[]
   readonly tracosRetosGraphics: Graphics
 }
 
@@ -89,23 +79,23 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * refazer a cota e o texto a cada um seria trabalho jogado fora.
    */
   const showGuides = (overlay: GuideOverlay): void => {
-    if (ctx.camera.scale === ctx.guidesShownScale && sameOverlay(overlay, ctx.guidesShown)) return
+    if (ctx.camera.scale === ctx.gesto.guidesShownScale && sameOverlay(overlay, ctx.gesto.guidesShown)) return
     drawSmartGuides(ctx.guidesGraphics, overlay, ctx.camera.scale, ctx.app.renderer.resolution)
     ctx.guideLabels.show(gapLabels(overlay.gaps), ctx.camera.scale, ctx.app.renderer.resolution)
-    ctx.guidesShown = overlay
-    ctx.guidesShownScale = ctx.camera.scale
+    ctx.gesto.guidesShown = overlay
+    ctx.gesto.guidesShownScale = ctx.camera.scale
   }
 
   /** Fim do gesto: a guia e os números somem da tela, e as candidatas dele também. */
   const endGuides = (): void => {
-    ctx.bodyGuideDrag = null
-    ctx.pointGuideBoxes = []
-    ctx.draftGuide = null
+    ctx.gesto.bodyGuideDrag = null
+    ctx.gesto.pointGuideBoxes = []
+    ctx.gesto.draftGuide = null
     ctx.guidesGraphics.clear()
     ctx.guideLabels.hide()
-    ctx.guidesShown = { guides: [], gaps: [] }
+    ctx.gesto.guidesShown = { guides: [], gaps: [] }
     // A camada acabou de ser limpa: se a medida do Alt estava nela, não está mais.
-    ctx.altMeasureShown = null
+    ctx.gesto.altMeasureShown = null
   }
 
   /**
@@ -118,8 +108,8 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
   const medidorDoAlt = criarMedidorDoAlt()
 
   const hideAltMeasure = (): void => {
-    if (ctx.altMeasureShown === null) return
-    ctx.altMeasureShown = null
+    if (ctx.gesto.altMeasureShown === null) return
+    ctx.gesto.altMeasureShown = null
     ctx.guidesGraphics.clear()
     ctx.guideLabels.hide()
   }
@@ -133,10 +123,10 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * quem chama filtra.
    */
   const altMeasureTarget = (): HoverTarget | null => {
-    if (ctx.hoverTarget !== null || ctx.hoverGroupPoint === null) return ctx.hoverTarget
+    if (ctx.gesto.hoverTarget !== null || ctx.gesto.hoverGroupPoint === null) return ctx.gesto.hoverTarget
     const { map, pisoAtivo, activeTool } = useMapStore.getState()
     // Sem seleção, a cadeia do hover pula as alças e o atalho do grupo e cai direto na peça sob o ponto.
-    return hoverNoPiso({ map, selection: null, areaSelection: null, activeTool, worldPoint: ctx.hoverGroupPoint, cameraScale: ctx.camera.scale, pinos: ctx.pinosNoToque(map) }, pisoAtivo).target
+    return hoverNoPiso({ map, selection: null, areaSelection: null, activeTool, worldPoint: ctx.gesto.hoverGroupPoint, cameraScale: ctx.camera.scale, pinos: ctx.pinosNoToque(map) }, pisoAtivo).target
   }
 
   /**
@@ -147,7 +137,7 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    */
   const altMeasureNow = (): AltMeasure | null => {
     // `laserPointer` é o ponteiro sobre o canvas: fora dele, o alvo do hover é velho.
-    if (ctx.mode !== 'idle' || ctx.laserPointer === null) return null
+    if (ctx.gesto.mode !== 'idle' || ctx.laserPointer === null) return null
     const { map, selection } = useMapStore.getState()
     if (selection.length === 0) return null
     const target = altMeasureTarget()
@@ -173,14 +163,14 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
       return
     }
     // O mouse parado sobre a mesma peça dá a mesma medida: refazer a cota e o número seria trabalho jogado fora.
-    if (ctx.altMeasureShown !== null && ctx.altMeasureShownScale === ctx.camera.scale && sameAltMeasure(measure, ctx.altMeasureShown)) return
+    if (ctx.gesto.altMeasureShown !== null && ctx.gesto.altMeasureShownScale === ctx.camera.scale && sameAltMeasure(measure, ctx.gesto.altMeasureShown)) return
     drawAltMeasure(ctx.guidesGraphics, measure, ctx.camera.scale, ctx.app.renderer.resolution)
     ctx.guideLabels.show(gapLabels(measure.gaps), ctx.camera.scale, ctx.app.renderer.resolution)
-    ctx.altMeasureShown = measure
-    ctx.altMeasureShownScale = ctx.camera.scale
+    ctx.gesto.altMeasureShown = measure
+    ctx.gesto.altMeasureShownScale = ctx.camera.scale
   }
 
-  const pararDeOuvirOAlt = ouvirAltDeMedir(window, medidorDoAlt, { ocioso: () => ctx.mode === 'idle', aoMudar: refreshAltMeasure })
+  const pararDeOuvirOAlt = ouvirAltDeMedir(window, medidorDoAlt, { ocioso: () => ctx.gesto.mode === 'idle', aoMudar: refreshAltMeasure })
 
   /**
    * Onde as candidatas são procuradas: o piso em edição, a tela de agora e
@@ -423,14 +413,14 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
   const startTokenGuides = (tokenId: string): void => {
     const { map } = useMapStore.getState()
     const junto = [tokenId, ...passengerIdsOf(map, tokenId), ...carriedBy(map, tokenId).map((t) => t.id)]
-    ctx.pointGuideBoxes = guidePointsForDrag(map, 'token-centers', guideSearch({ tokens: junto }))
+    ctx.gesto.pointGuideBoxes = guidePointsForDrag(map, 'token-centers', guideSearch({ tokens: junto }))
   }
 
   /** Um passo do arrasto de ponto: `point` já vem com a grade do gesto, e `gridTarget` diz qual grade ela é. */
   const pointWithGuides = (point: Point, gridTarget: SnapTargetKind, event: GuideKeys): Point => {
     const result = dragPointWithGuides({
       point,
-      others: ctx.pointGuideBoxes,
+      others: ctx.gesto.pointGuideBoxes,
       tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, ctx.camera.scale),
       mode: guideModeForDrag({ free: isFreeMoveModifier(event), altKey: event.altKey, gridBySetting: useMapStore.getState().snapTargets[gridTarget] }),
     })
@@ -468,11 +458,11 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
   const pontaComGuiaEGrude = (point: Point, event: GuideKeys): Point => {
     const guiado = dragPointWithGuides({
       point,
-      others: ctx.pointGuideBoxes,
+      others: ctx.gesto.pointGuideBoxes,
       tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, ctx.camera.scale),
       mode: guideModeForDrag({ free: isFreeMoveModifier(event), altKey: event.altKey, gridBySetting: useMapStore.getState().snapTargets.wall }),
     })
-    const final = pontoComGrude(guiado, ctx.pointDragAnchors, ctx.pointGuideBoxes, event)
+    const final = pontoComGrude(guiado, ctx.gesto.pointDragAnchors, ctx.gesto.pointGuideBoxes, event)
     showGuides({ guides: final.guides, gaps: [] })
     return final.point
   }
@@ -523,9 +513,9 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * (`commitDragHistory` não grava nada quando o mapa não mudou).
    */
   const fecharArrastoDePonta = (): void => {
-    if (ctx.pointDragSnapshot !== null) useMapStore.getState().commitDragHistory(ctx.pointDragSnapshot)
-    ctx.pointDragSnapshot = null
-    ctx.pointDragAnchors = []
+    if (ctx.gesto.pointDragSnapshot !== null) useMapStore.getState().commitDragHistory(ctx.gesto.pointDragSnapshot)
+    ctx.gesto.pointDragSnapshot = null
+    ctx.gesto.pointDragAnchors = []
   }
 
   return { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, fecharArrastoDePonta }

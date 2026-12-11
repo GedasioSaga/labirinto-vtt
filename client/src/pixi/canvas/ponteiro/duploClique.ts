@@ -116,7 +116,7 @@ export function duploCliqueNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent): v
   // Chromium) cabe inteira dentro dela, então todo `dblclick` que chega
   // aqui logo depois de um fechamento é o eco do mesmo gesto: repetir
   // descartaria o rascunho que a pessoa já começou a seguir.
-  if (performance.now() - ctx.fechadoPorDoisToquesEmMs <= FECHAMENTO_DOIS_TOQUES_JANELA_MS) return
+  if (performance.now() - ctx.gesto.fechadoPorDoisToquesEmMs <= FECHAMENTO_DOIS_TOQUES_JANELA_MS) return
 
   // Rede de segurança, de propósito NÃO removida: se por qualquer razão
   // o gesto de dois toques não tiver reconhecido o duplo clique (outro

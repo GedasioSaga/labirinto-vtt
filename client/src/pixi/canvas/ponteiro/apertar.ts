@@ -37,7 +37,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // a entrega ao campo que pediu. Antes de TUDO, inclusive de encerrar a
   // edição de rótulo e de parar a câmera: nada no mapa muda, nem a
   // seleção (o painel com o campo continua aberto).
-  if (!ctx.spaceHeld && ctx.contaGotasGesture.pointerDown(event.button, event.global.x, event.global.y)) return
+  if (!ctx.gesto.spaceHeld && ctx.contaGotasGesture.pointerDown(event.button, event.global.x, event.global.y)) return
 
   // Clicar em qualquer lugar do mapa encerra a edição do rótulo
   // anterior. O bloco da ferramenta Texto, mais abaixo, religa a edição
@@ -49,31 +49,31 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // que não roda mais `resolveHoverAtIdle`, então sem isto o anel
   // ficaria "grudado" na tela até o próximo pointermove ocioso.
   ctx.hoverGraphics.clear()
-  ctx.hoverTarget = null
-  ctx.hoverGroupPoint = null
+  ctx.gesto.hoverTarget = null
+  ctx.gesto.hoverGroupPoint = null
   // Clicar no mapa com o "Ir até lá" ainda correndo: a câmera para onde
   // está, e o gesto mira no que a pessoa vê agora, não num mapa andando.
   ctx.glideDaCamera.parar()
   // Todo gesto novo começa sem travessia pendente: só o ramo do pino de
   // viagem, mais abaixo, arma uma — e só para ESTE aperto.
-  ctx.travelPress = null
+  ctx.gesto.travelPress = null
   // Nem cópia de Alt armada: só o arrasto de peça, mais abaixo, arma uma.
-  ctx.pendingAltClone = null
+  ctx.gesto.pendingAltClone = null
 
   // Ruído armado + botão esquerdo: o clique é do ruído (um só) e a ferramenta ativa não roda.
-  if (!ctx.spaceHeld && ctx.noiseGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
+  if (!ctx.gesto.spaceHeld && ctx.noiseGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
   // B2 — laser armado + botão esquerdo: o traço é do laser e a ferramenta ativa não roda.
-  if (!ctx.spaceHeld && ctx.laserGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
+  if (!ctx.gesto.spaceHeld && ctx.laserGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
   // BATALHA F3: o Judge agarrado (botão esquerdo no corpo dele) não seleciona, não move ficha nem faz pan.
-  if (!ctx.spaceHeld && ctx.judgeGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
+  if (!ctx.gesto.spaceHeld && ctx.judgeGesture.pointerDown(event.button, ctx.toWorldPoint(event.global.x, event.global.y))) return
 
   // Botao do meio (scroll wheel) sempre faz pan, independente da ferramenta
   // ativa ou do que estiver sob o cursor. Precisa vir antes de qualquer
   // outro if de ferramenta e sair com "return" pra nao rodar selecao/desenho.
   if (event.button === 1) {
-    ctx.mode = 'panning'
-    ctx.panPathLearned = true
-    ctx.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.gesto.mode = 'panning'
+    ctx.gesto.panPathLearned = true
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     return
   }
 
@@ -81,10 +81,10 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // Segunda maior prioridade, logo depois do botão do meio: mesma
   // regra ("vem antes de qualquer if de ferramenta, sai com return")
   // pra não disparar desenho/seleção por baixo do gesto de pan.
-  if (ctx.spaceHeld) {
-    ctx.mode = 'panning'
-    ctx.panPathLearned = true
-    ctx.lastPoint = { x: event.global.x, y: event.global.y }
+  if (ctx.gesto.spaceHeld) {
+    ctx.gesto.mode = 'panning'
+    ctx.gesto.panPathLearned = true
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.updateCursor()
     return
   }
@@ -94,7 +94,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // INVOCAÇÃO F3: o Colocar armado fica com o botão esquerdo: a casa clicada é onde o invocado nasce.
   const colocar = ctx.aoEscolherCasaRef.current
   if (colocar !== undefined && event.button === 0) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     const { map } = ctx.sceneState()
     const ponto = ctx.toWorldPoint(event.global.x, event.global.y)
     const meia = map.grid / 2
@@ -106,7 +106,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
 
   const mira = ctx.aoEscolherFichaRef.current
   if (mira !== undefined && event.button === 0) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     const mapaDaMira = ctx.doPisoEmEdicao(useMapStore.getState().map)
     const alvo = findTokenAt(visibleTokens(mapaDaMira.tokens, mapaDaMira.hiddenLayers), ctx.toWorldPoint(event.global.x, event.global.y), mapaDaMira.grid, ctx.pinosNoToque(mapaDaMira))
     if (alvo !== null) mira(alvo.id)
@@ -117,7 +117,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // menu dele, aberto pelo `contextmenu` logo depois. A ferramenta não
   // roda — nem seleção, nem arrasto, nem traço de parede por baixo.
   if (event.button === 2 && !ctx.direitoApagaBlocos() && ctx.tokenComMenuEm(ctx.toWorldPoint(event.global.x, event.global.y)) !== null) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     return
   }
 
@@ -140,7 +140,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // a ferramenta Porta punha outra porta ali e o Selecionar pegava a
   // parede para arrastar.
   if (event.button === 2 && !ctx.direitoApagaBlocos() && findDoorAt(ctx.doPisoEmEdicao(map), worldPoint) !== null) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     return
   }
 
@@ -150,19 +150,19 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // seleção pelo direito é do `onContextMenu`. Só o pincel de blocos
   // do Chão segue apagando com o direito (decisão de 15/09/2026).
   if (event.button === 2 && !ctx.direitoApagaBlocos()) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     return
   }
 
   // DESAFIOS: "Marcar no mapa" da página Jogos. Com qualquer ferramenta,
   // o clique marca o lugar do desafio e o gesto para aqui.
   if (ctx.marcarDesafioNoClique(map, worldPoint)) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     return
   }
   // DOCUMENTOS: o "Marcar no mapa" da página Documentos, do mesmo jeito.
   if (ctx.marcarPapelNoClique(map, worldPoint)) {
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     return
   }
 
@@ -181,27 +181,27 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // sejam.
   if (event.button === 0 && ctx.eSegundoToqueNoMesmoPonto(event.global.x, event.global.y)) {
     if (ctx.fecharTracadoPontoAPonto(activeTool)) {
-      ctx.ultimoToqueDoTracado = null
-      ctx.fechadoPorDoisToquesEmMs = performance.now()
+      ctx.gesto.ultimoToqueDoTracado = null
+      ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
       ctx.updateCursor()
       return
     }
   }
 
   if (activeTool === 'wall') {
-    ctx.mode = 'drawing-wall'
+    ctx.gesto.mode = 'drawing-wall'
     // Ímã primeiro: se a ponta inicial cai perto de um vértice já
     // existente, usa ele direto (sem grid-snap por cima — o vértice
     // pode não estar exatamente numa célula da grade). Só cai no
     // applySnap normal, e na guia (fatia 4), quando não há vértice perto.
-    ctx.wallDraftStart = ctx.startStrokeDraft(worldPoint, event)
+    ctx.gesto.wallDraftStart = ctx.startStrokeDraft(worldPoint, event)
     return
   }
 
   if (activeTool === 'stair') {
-    ctx.mode = 'drawing-stair'
+    ctx.gesto.mode = 'drawing-stair'
     // Mesmo ímã e mesma guia dos blocos de Parede/Linha — ver `startStrokeDraft`.
-    ctx.stairDraftStart = ctx.startStrokeDraft(worldPoint, event)
+    ctx.gesto.stairDraftStart = ctx.startStrokeDraft(worldPoint, event)
     return
   }
 
@@ -257,8 +257,8 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'room') {
-    ctx.mode = 'drawing-room'
-    ctx.roomDraftStart = ctx.startShapeDraft(worldPoint, event, false)
+    ctx.gesto.mode = 'drawing-room'
+    ctx.gesto.roomDraftStart = ctx.startShapeDraft(worldPoint, event, false)
     return
   }
 
@@ -268,7 +268,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     const existing = ctx.pinAt(map, worldPoint)
     // "Pôr no mapa" de uma fala do Prelúdio (P5): no "?" que já existe, ela junta-se a ele.
     if (existing && juntarFalaDaColocacao(existing)) {
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
       return
     }
     if (existing) {
@@ -278,7 +278,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       // logo depois de cravar, e é ali que a pessoa tenta corrigir a
       // posição antes de pensar em trocar de ferramenta.
       ctx.abrirETalvezArrastarPino(map, existing, worldPoint)
-      ctx.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
       return
     }
@@ -298,9 +298,9 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'concealZone') {
-    ctx.mode = 'drawing-conceal-zone'
-    ctx.concealDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    ctx.concealDraftRawStart = worldPoint
+    ctx.gesto.mode = 'drawing-conceal-zone'
+    ctx.gesto.concealDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
+    ctx.gesto.concealDraftRawStart = worldPoint
     return
   }
 
@@ -308,27 +308,27 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // Sem snap: o pincel segue a mão, como o Pincel de desenho. Alt
     // INVERTE o modo do painel só neste traço (revelar ⇄ esconder) e é
     // lido aqui, no começo: soltar o Alt no meio não troca o traço.
-    ctx.mode = 'painting-reveal-brush'
+    ctx.gesto.mode = 'painting-reveal-brush'
     ctx.gestoDoPincelDeRevelar.comecar(worldPoint, event.altKey, map)
     return
   }
 
   if (activeTool === 'barranco') {
     // BARRANCO (`barrancoNoEditor.ts`): risco, área alta ou rampa, pelo modo do painel; Alt desce a área.
-    if (ctx.gestoDoBarranco.comecar(worldPoint, event.altKey)) ctx.mode = 'painting-barranco'
+    if (ctx.gestoDoBarranco.comecar(worldPoint, event.altKey)) ctx.gesto.mode = 'painting-barranco'
     return
   }
 
   if (activeTool === 'abismo') {
     // ABISMO (`abismoNoEditor.ts`): arrastar contorna a boca e o clique escolhe o abismo no ponto; no Pincel, o traço cava e o Alt tapa.
-    if (ctx.gestoDoAbismo.comecar(worldPoint, event.altKey)) ctx.mode = 'painting-abismo'
+    if (ctx.gestoDoAbismo.comecar(worldPoint, event.altKey)) ctx.gesto.mode = 'painting-abismo'
     return
   }
 
   if (activeTool === 'agua') {
     // ÁGUA (`aguaNoEditor.ts`): a forma do painel traça a água (à mão, retângulo, ponto a ponto); clicar escolhe a água no ponto.
     ctx.gestoDaAgua.comecar(worldPoint, event.altKey)
-    ctx.mode = 'painting-agua'
+    ctx.gesto.mode = 'painting-agua'
     return
   }
 
@@ -337,7 +337,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // neste risco, lido no começo. O raio segue o tamanho do mapa, como a
     // própria parede (`raioDoPincelDePenhasco`). A altura também é a do
     // começo do risco: o risco inteiro desce a mesma parede.
-    ctx.mode = 'painting-penhasco'
+    ctx.gesto.mode = 'painting-penhasco'
     ctx.gestoDoPenhasco.comecar(worldPoint, event.altKey, map)
     return
   }
@@ -350,7 +350,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       return
     }
     // Sem snap, como o penhasco; Alt troca pincel e borracha só nesta pincelada.
-    ctx.mode = 'painting-textura'
+    ctx.gesto.mode = 'painting-textura'
     ctx.gestoDaTextura.comecar(worldPoint, event.altKey, map)
     return
   }
@@ -358,29 +358,29 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // NEBLINA: sem snap, como as Texturas; Alt troca pincel e borracha só nesta pincelada.
   if (activeTool === 'neblina') {
     ctx.gestoDaNeblina.comecar(worldPoint, event.altKey)
-    ctx.mode = 'painting-neblina'
+    ctx.gesto.mode = 'painting-neblina'
     return
   }
 
   // Carimbos: sem snap (o objeto cai onde o mestre apontou); Alt troca
   // carimbo e borracha só neste gesto.
   if (activeTool === 'carimbos') {
-    ctx.mode = 'painting-carimbo'
+    ctx.gesto.mode = 'painting-carimbo'
     ctx.gestoDoCarimbo.comecar(worldPoint, { x: event.global.x, y: event.global.y }, event.altKey)
     return
   }
 
   if (activeTool === 'roomCircle') {
-    ctx.mode = 'drawing-polygon-room'
-    ctx.polygonDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
-    ctx.polygonDraftSides = ROOM_CIRCLE_SIDES
+    ctx.gesto.mode = 'drawing-polygon-room'
+    ctx.gesto.polygonDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
+    ctx.gesto.polygonDraftSides = ROOM_CIRCLE_SIDES
     return
   }
 
   if (activeTool === 'roomPolygon') {
-    ctx.mode = 'drawing-polygon-room'
-    ctx.polygonDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
-    ctx.polygonDraftSides = useMapStore.getState().polygonSides
+    ctx.gesto.mode = 'drawing-polygon-room'
+    ctx.gesto.polygonDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
+    ctx.gesto.polygonDraftSides = useMapStore.getState().polygonSides
     return
   }
 
@@ -390,12 +390,12 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     const luzNoClique = isFreeMoveModifier(event) ? null : findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map))
     if (luzNoClique !== null && luzNoClique.kind === 'light') {
       setSelection(selectionOfItem({ kind: 'light', id: luzNoClique.id }))
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
       return
     }
-    ctx.mode = 'drawing-light'
-    ctx.lightDraftCenter = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    ctx.lightDraftRawStart = worldPoint
+    ctx.gesto.mode = 'drawing-light'
+    ctx.gesto.lightDraftCenter = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
+    ctx.gesto.lightDraftRawStart = worldPoint
     return
   }
 
@@ -403,7 +403,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // (pointerup abre o campo; o App cria pelo caminho do "Adicionar
   // token"). Clique sobre um token existente segue o fluxo de sempre.
   if (activeTool === 'token' && findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map))?.kind !== 'token') {
-    ctx.tokenPlacementPoint = ctx.applySnap(worldPoint, map.grid, 'token', event.altKey)
+    ctx.gesto.tokenPlacementPoint = ctx.applySnap(worldPoint, map.grid, 'token', event.altKey)
     return
   }
 
@@ -423,23 +423,23 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     if (prop && canInteract(prop)) {
       const corner = findPropCornerHandleAt(prop, worldPoint, ctx.camera.scale)
       if (corner !== null) {
-        ctx.mode = 'resizing-prop-corner'
-        ctx.resizingPropId = prop.id
-        ctx.resizingPropCorner = corner
-        ctx.resizingPropSnapshot = map
+        ctx.gesto.mode = 'resizing-prop-corner'
+        ctx.gesto.resizingPropId = prop.id
+        ctx.gesto.resizingPropCorner = corner
+        ctx.gesto.resizingPropSnapshot = map
         return
       }
       // Cerca: a bolinha do meio do fio curva (pixi/cercaCurvaGesture.ts) — antes do
       // arrasto do corpo, que pegaria a cerca inteira e a moveria.
       if (event.button === 0 && ctx.cercaCurvaGesture.begin(prop.id, worldPoint, ctx.camera.scale)) {
-        ctx.mode = 'curving-fence'
+        ctx.gesto.mode = 'curving-fence'
         ctx.updateCursor()
         return
       }
       // Alça de girar do objeto (bolinha acima dele, a mesma da sala): depois do canto e
       // da curva da cerca, que seguem como eram; antes do clique no que está embaixo dela.
       if (event.button === 0 && ctx.roomRotateGesture.beginProp(prop.id, worldPoint, ctx.camera.scale)) {
-        ctx.mode = 'rotating-room'
+        ctx.gesto.mode = 'rotating-room'
         ctx.redrawEditHandles()
         ctx.updateCursor()
         return
@@ -527,42 +527,42 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'brush') {
-    ctx.mode = 'drawing-freehand'
-    ctx.freehandDraftPoints = [worldPoint]
+    ctx.gesto.mode = 'drawing-freehand'
+    ctx.gesto.freehandDraftPoints = [worldPoint]
     return
   }
 
   if (activeTool === 'line') {
-    ctx.mode = 'drawing-line'
+    ctx.gesto.mode = 'drawing-line'
     // Mesmo ímã e mesma guia do bloco de Parede acima — ver `startStrokeDraft`.
-    ctx.lineDraftStart = ctx.startStrokeDraft(worldPoint, event)
+    ctx.gesto.lineDraftStart = ctx.startStrokeDraft(worldPoint, event)
     return
   }
 
   if (activeTool === 'circle') {
-    ctx.mode = 'drawing-circle'
-    ctx.circleDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
+    ctx.gesto.mode = 'drawing-circle'
+    ctx.gesto.circleDraftCenter = ctx.startShapeDraft(worldPoint, event, true)
     return
   }
 
   if (activeTool === 'rect') {
-    ctx.mode = 'drawing-rect'
-    ctx.rectDraftStart = ctx.startShapeDraft(worldPoint, event, false)
+    ctx.gesto.mode = 'drawing-rect'
+    ctx.gesto.rectDraftStart = ctx.startShapeDraft(worldPoint, event, false)
     return
   }
 
   if (activeTool === 'ellipse') {
-    ctx.mode = 'drawing-ellipse'
-    ctx.ellipseDraftCenter = ctx.startShapeDraft(worldPoint, event, false)
+    ctx.gesto.mode = 'drawing-ellipse'
+    ctx.gesto.ellipseDraftCenter = ctx.startShapeDraft(worldPoint, event, false)
     return
   }
 
   if (activeTool === 'polygon') {
-    ctx.mode = 'drawing-polygon'
+    ctx.gesto.mode = 'drawing-polygon'
     const point = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    ctx.polygonDraftPoints = [...ctx.polygonDraftPoints, point]
+    ctx.gesto.polygonDraftPoints = [...ctx.gesto.polygonDraftPoints, point]
     const { drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-    drawPolygonDraft(ctx.draftGraphics, ctx.polygonDraftPoints, null, drawColor, drawWidth, drawFilled, drawFillAlpha)
+    drawPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftPoints, null, drawColor, drawWidth, drawFilled, drawFillAlpha)
     return
   }
 
@@ -579,16 +579,16 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'curve') {
-    ctx.mode = 'drawing-curve'
-    ctx.curveDraftPoints = [worldPoint]
+    ctx.gesto.mode = 'drawing-curve'
+    ctx.gesto.curveDraftPoints = [worldPoint]
     return
   }
 
   if (ctx.usaTracadoPontoAPonto(activeTool)) {
     // Só guarda o início; ponto-a-ponto vs. retângulo se decide no
     // pointerup (ver `regionDraftStart`).
-    ctx.regionDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    ctx.regionDraftRawStart = worldPoint
+    ctx.gesto.regionDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
+    ctx.gesto.regionDraftRawStart = worldPoint
     return
   }
 
@@ -598,7 +598,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // CÉLULA inteira que pinta — é isso que separa "preso à grade" de
     // "fita centrada no ponteiro".
     if (floorShapeKind === 'blocos') {
-      ctx.mode = 'painting-floor-blocks'
+      ctx.gesto.mode = 'painting-floor-blocks'
       // Botão direito OU operação Subtrair apagam: ver `pincelDeBlocosApaga`.
       ctx.gestoDosBlocos.comecar(worldPoint, pincelDeBlocosApaga(floorOp, event.button), map.grid)
       return
@@ -612,20 +612,20 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // arrasto; soltar sem ter andado deixa o ponto, como o clique do corredor.
     if (floorShapeKind === 'caminho') {
       if (event.button !== 0) return
-      ctx.corridorDraftPoints = [...ctx.corridorDraftPoints, worldPoint]
-      ctx.caminhoArrastando = true
-      ctx.caminhoPontosNoArrasto = 0
+      ctx.gesto.corridorDraftPoints = [...ctx.gesto.corridorDraftPoints, worldPoint]
+      ctx.gesto.caminhoArrastando = true
+      ctx.gesto.caminhoPontosNoArrasto = 0
       ctx.drawCorridorDraft(null)
       return
     }
     const point = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
     if (floorShapeKind === 'corridor') {
-      ctx.corridorDraftPoints = [...ctx.corridorDraftPoints, point]
+      ctx.gesto.corridorDraftPoints = [...ctx.gesto.corridorDraftPoints, point]
       ctx.drawCorridorDraft(null)
       return
     }
-    ctx.mode = 'drawing-floor'
-    ctx.floorDraftStart = point
+    ctx.gesto.mode = 'drawing-floor'
+    ctx.gesto.floorDraftStart = point
     return
   }
 
@@ -635,8 +635,8 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     const textoNoClique = isFreeMoveModifier(event) ? null : findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map))
     if (textoNoClique !== null && textoNoClique.kind === 'drawing' && map.drawings.some((d) => d.id === textoNoClique.id && d.kind === 'text')) {
       setSelection(selectionOfItem({ kind: 'drawing', id: textoNoClique.id }))
-      ctx.textEditingId = textoNoClique.id
-      ctx.textEditingReplacesAll = false
+      ctx.gesto.textEditingId = textoNoClique.id
+      ctx.gesto.textEditingReplacesAll = false
       return
     }
     const point = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
@@ -648,13 +648,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // inicial ainda inteiro "selecionado" — a primeira letra o
     // substitui. É o gesto de todo editor de desenho: clicar com a
     // ferramenta Texto e sair digitando.
-    ctx.textEditingId = id
-    ctx.textEditingReplacesAll = true
+    ctx.gesto.textEditingId = id
+    ctx.gesto.textEditingReplacesAll = true
     return
   }
 
   if (activeTool === 'eraser') {
-    ctx.mode = 'erasing'
+    ctx.gesto.mode = 'erasing'
     ctx.passadaDaBorracha.abrir()
     ctx.passadaDaBorracha.cortar(worldPoint)
     return
@@ -665,7 +665,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // regionDraftPoints/polygonDraftPoints): pointermove/pointerup
     // checam `activeTool === 'measure' && measureDraftStart` direto,
     // sem depender da state machine de `mode`.
-    ctx.measureDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
+    ctx.gesto.measureDraftStart = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
     return
   }
   apertarNaSelecao(ctx, event, { worldPoint, map, activeTool, selection, setSelection, single })

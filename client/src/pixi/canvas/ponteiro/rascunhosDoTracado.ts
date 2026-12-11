@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { pontosMinimos } from '../../../lib/agua/dados'
 import type { AreaBounds } from '../../../lib/areaSelection'
 import { pecaNaCamada } from '../../../lib/camadasDoChao'
@@ -5,7 +6,6 @@ import type { DimensionDraft } from '../../../lib/dimensionText'
 import { buildFreeRoomFromPoints, buildFreeWallsFromPoints, buildPathDrawing, buildPolygonDrawing, buildRegionFromPoints, isValidFreeRoomDraft, isValidFreeWallDraft, isValidPathDraft, isValidPolygonDraft, normalizeDraftPolygonPoints } from '../../../lib/drawingFactory'
 import { pontosDoCorredor } from '../../../lib/floorSdf'
 import { buildCorridorShape, buildFloorPiece, buildFloorShapeFromDrag, clampFloorPolygonSides, type FloorShapeKind, isFloorDragShape } from '../../../lib/floorTool'
-import type { HoverTarget } from '../../../lib/hoverHitTest'
 import { constrainDraft } from '../../../lib/shapeConstraint'
 import { dragPointWithGuides, type GuideMode, type GuideOverlay, pointBox, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { buildCaminhoShape, comTerreno, PASSO_DO_TRACO_EM_CASAS } from '../../../lib/terrenoDoChao'
@@ -28,12 +28,11 @@ import { drawPathDraft, drawRegionDraft } from '../../drawDraft'
 import { drawFloorDraft } from '../../drawFloor'
 import type { createMeasurementIndicatorRenderer } from '../../drawMeasurementIndicator'
 import type { SnapTargetKind } from '../../grid'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import type { criarGestoDoMuroDeFogo } from '../../muroDeFogoNoEditor'
 import type { criarGestoDaNeblina } from '../../neblinaNoEditor'
 import type { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from '../../pinceisNoEditor'
 import type { Camera, Point } from '../../world'
-import type { DraftEnd, DraftGuide, GuideKeys, NameEditorState } from '../tiposDoGesto'
+import type { DraftEnd, GuideKeys, NameEditorState } from '../tiposDoGesto'
 import type { Container, Graphics } from 'pixi.js'
 import type { RefObject } from 'react'
 
@@ -44,7 +43,7 @@ import type { RefObject } from 'react'
  * caminho, a prévia do traçado e a explicação do traçado curto. Saiu do
  * `useEffect` gigante sem mudar o comportamento: as funções são as de antes,
  * criadas uma vez por `criarRascunhosDoTracado`, e os pontos de cada rascunho
- * continuam morando no canvas, por get/set no `ContextoDosRascunhos`. Teste:
+ * moram no `gesto` (`estadoDoGesto.ts`), que o `ContextoDosRascunhos` leva. Teste:
  * os `PixiCanvas.*.test.tsx` que desenham (guias, movimento, penhasco,
  * texturas) e `PixiCanvas.soltarFora.test.tsx`.
  */
@@ -61,24 +60,15 @@ export interface ContextoDosRascunhos {
   readonly angleIndicatorRenderer: ReturnType<typeof createAngleIndicatorRenderer>
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
   readonly camera: Camera
-  caminhoArrastando: boolean
-  caminhoPontosNoArrasto: number
-  circleDraftCenter: Point | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly computeViewport: () => { left: number; top: number; right: number; bottom: number; }
-  concealDraftRawStart: Point | null
-  concealDraftStart: Point | null
-  corridorDraftPoints: Point[]
-  curveDraftPoints: Point[]
   readonly dimensionLabelRenderer: ReturnType<typeof createDimensionLabelRenderer>
   readonly draftGraphics: Graphics
-  readonly draftGuide: DraftGuide | null
   readonly draftGuideMode: (event: GuideKeys, gridTarget: "wall" | null) => GuideMode
   readonly drawingGuideBoxes: () => AreaBounds[]
-  ellipseDraftCenter: Point | null
   readonly endGuides: () => void
   readonly esconderPontaPuxada: () => void
-  floorDraftStart: Point | null
-  freehandDraftPoints: Point[]
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly gestoDaTextura: ReturnType<typeof criarGestoDaTextura>
@@ -90,108 +80,88 @@ export interface ContextoDosRascunhos {
   readonly gestoDoPincelDeRevelar: ReturnType<typeof criarGestoDoPincelDeRevelar>
   readonly gestoDosBlocos: ReturnType<typeof criarGestoDosBlocos>
   readonly hoverGraphics: Graphics
-  hoverGroupPoint: Point | null
-  hoverTarget: HoverTarget | null
-  lightDraftCenter: Point | null
-  lightDraftRawStart: Point | null
-  lineDraftStart: Point | null
-  measureDraftStart: Point | null
   readonly measurementIndicatorRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
-  mode: ModoDoGesto
   readonly mostrarPontaPuxada: (ancoras: readonly Point[], ponta: Point) => void
   readonly onRoomCreatedRef: RefObject<((regionId: string) => void) | undefined>
   readonly openNameEditor: (next: NameEditorState) => void
-  pathDraftPoints: Point[]
-  pathGuide: DraftGuide | null
-  polygonDraftCenter: Point | null
-  polygonDraftPoints: Point[]
   readonly pontoComGrude: (guiado: { point: Point; guides: SmartGuide[]; }, ancoras: readonly Point[], candidatas: readonly AreaBounds[], event: GuideKeys) => { point: Point; guides: SmartGuide[]; }
-  rectDraftStart: Point | null
-  regionDraftPoints: Point[]
-  regionDraftRawStart: Point | null
-  regionDraftStart: Point | null
-  roomDraftStart: Point | null
   readonly showGuides: (overlay: GuideOverlay) => void
-  stairDraftStart: Point | null
   readonly strokeLabel: (start: Point, end: Point) => string
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
-  tokenDragLastShown: string | null
-  tokenDragOrigin: Point | null
   readonly usaTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly vertexMagnetTolerance: () => number
-  wallDraftStart: Point | null
 }
 
 export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   const clearDrafts = () => {
-    ctx.wallDraftStart = null
-    ctx.regionDraftPoints = []
-    ctx.regionDraftStart = null
-    ctx.regionDraftRawStart = null
-    ctx.freehandDraftPoints = []
-    ctx.lineDraftStart = null
-    ctx.circleDraftCenter = null
-    ctx.rectDraftStart = null
-    ctx.ellipseDraftCenter = null
-    ctx.polygonDraftPoints = []
-    ctx.pathDraftPoints = []
-    ctx.lightDraftCenter = null
-    ctx.lightDraftRawStart = null
-    ctx.curveDraftPoints = []
-    ctx.roomDraftStart = null
-    ctx.concealDraftStart = null
-    ctx.concealDraftRawStart = null
+    ctx.gesto.wallDraftStart = null
+    ctx.gesto.regionDraftPoints = []
+    ctx.gesto.regionDraftStart = null
+    ctx.gesto.regionDraftRawStart = null
+    ctx.gesto.freehandDraftPoints = []
+    ctx.gesto.lineDraftStart = null
+    ctx.gesto.circleDraftCenter = null
+    ctx.gesto.rectDraftStart = null
+    ctx.gesto.ellipseDraftCenter = null
+    ctx.gesto.polygonDraftPoints = []
+    ctx.gesto.pathDraftPoints = []
+    ctx.gesto.lightDraftCenter = null
+    ctx.gesto.lightDraftRawStart = null
+    ctx.gesto.curveDraftPoints = []
+    ctx.gesto.roomDraftStart = null
+    ctx.gesto.concealDraftStart = null
+    ctx.gesto.concealDraftRawStart = null
     ctx.gestoDoPincelDeRevelar.descartar()
     // Penhasco: Esc ou troca de ferramenta com o botão ainda apertado
     // encerra o GESTO, não só o rascunho. Sem isso o próximo movimento
     // recomeçava o risco e o soltar o gravava no mapa (com passo no
     // desfazer) depois de cancelado, ou já com outra ferramenta na mão.
     ctx.gestoDoPenhasco.descartar()
-    if (ctx.mode === 'painting-penhasco') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-penhasco') ctx.gesto.mode = 'idle'
     // Barranco: idem — o traço da área cancelado não vira passo, e o risco cancelado não entra.
     ctx.gestoDoBarranco.cancelar()
-    if (ctx.mode === 'painting-barranco') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-barranco') ctx.gesto.mode = 'idle'
     // Abismo: idem — a boca cancelada não nasce; sem traço, solta o escolhido.
     ctx.gestoDoAbismo.cancelar()
-    if (ctx.mode === 'painting-abismo') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-abismo') ctx.gesto.mode = 'idle'
     // Água: idem — o traço cancelado não vira água.
     ctx.gestoDaAgua.cancelar()
-    if (ctx.mode === 'painting-agua') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-agua') ctx.gesto.mode = 'idle'
     // Muro de fogo: idem — o traço cancelado não vira muro.
     ctx.gestoDoMuroDeFogo.cancelar()
-    if (ctx.mode === 'painting-muro-de-fogo') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gesto.mode = 'idle'
     // Texturas: idem — a pincelada cancelada não vira passo no mapa.
     ctx.gestoDaTextura.descartar()
-    if (ctx.mode === 'painting-textura') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-textura') ctx.gesto.mode = 'idle'
     // Neblina: idem.
     ctx.gestoDaNeblina.cancelar()
-    if (ctx.mode === 'painting-neblina') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-neblina') ctx.gesto.mode = 'idle'
     // Carimbos: idem — o spray (ou a borracha) cancelado não vira passo no mapa.
     ctx.gestoDoCarimbo.descartar()
-    if (ctx.mode === 'painting-carimbo') ctx.mode = 'idle'
+    if (ctx.gesto.mode === 'painting-carimbo') ctx.gesto.mode = 'idle'
     ctx.anelDoPincelGraphics.clear()
-    ctx.polygonDraftCenter = null
-    ctx.stairDraftStart = null
-    ctx.measureDraftStart = null
-    ctx.floorDraftStart = null
-    ctx.corridorDraftPoints = []
+    ctx.gesto.polygonDraftCenter = null
+    ctx.gesto.stairDraftStart = null
+    ctx.gesto.measureDraftStart = null
+    ctx.gesto.floorDraftStart = null
+    ctx.gesto.corridorDraftPoints = []
     ctx.gestoDosBlocos.descartar()
     ctx.draftGraphics.clear()
     ctx.esconderPontaPuxada()
     ctx.measurementIndicatorRenderer.hide()
     ctx.tokenDragDistanceRenderer.hide()
-    ctx.tokenDragOrigin = null
-    ctx.tokenDragLastShown = null
+    ctx.gesto.tokenDragOrigin = null
+    ctx.gesto.tokenDragLastShown = null
     ctx.dimensionLabelRenderer.hide()
     ctx.hoverGraphics.clear()
-    ctx.hoverTarget = null
-    ctx.hoverGroupPoint = null
+    ctx.gesto.hoverTarget = null
+    ctx.gesto.hoverGroupPoint = null
     // Rascunho cancelado (Esc, troca de ferramenta) no meio do arrasto: a
     // guia do desenho some junto, sem esperar o botão subir. Só com desenho
     // em curso: no meio de um arrasto de peça a guia é dele. O Caminho,
     // feito de cliques soltos, tem a guia própria entre um clique e outro.
-    const comGuiaDeDesenho = ctx.draftGuide !== null || ctx.pathGuide !== null
-    ctx.pathGuide = null
+    const comGuiaDeDesenho = ctx.gesto.draftGuide !== null || ctx.gesto.pathGuide !== null
+    ctx.gesto.pathGuide = null
     if (comGuiaDeDesenho) ctx.endGuides()
     // Água: o rascunho limpo acima levava junto o contorno da escolhida (e as bolinhas); a ferramenta Água o põe de volta.
     ctx.gestoDaAgua.redesenhar()
@@ -236,10 +206,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   /** Prévia do corredor: pontos já clicados + cursor; com 1 ponto só marca o ponto. */
   const drawCorridorDraft = (cursor: Point | null) => {
     const { map, floorOp, floorCamada, floorShapeKind } = useMapStore.getState()
-    const points = cursor ? [...ctx.corridorDraftPoints, cursor] : ctx.corridorDraftPoints
+    const points = cursor ? [...ctx.gesto.corridorDraftPoints, cursor] : ctx.gesto.corridorDraftPoints
     const shape = formaDoTraco(points)
     if (!shape) {
-      drawRegionDraft(ctx.draftGraphics, ctx.corridorDraftPoints, null)
+      drawRegionDraft(ctx.draftGraphics, ctx.gesto.corridorDraftPoints, null)
       return
     }
     // CAMINHO: a prévia é a faixa da curva, sem contorno (barata a cada movimento da mão).
@@ -265,10 +235,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   /** Mão arrastando no Caminho: o ponto entra se andou o bastante desde o último. */
   const acrescentarAoCaminho = (ponto: Point) => {
     const { map } = useMapStore.getState()
-    const ultimo = ctx.corridorDraftPoints[ctx.corridorDraftPoints.length - 1]
+    const ultimo = ctx.gesto.corridorDraftPoints[ctx.gesto.corridorDraftPoints.length - 1]
     if (ultimo !== undefined && Math.hypot(ponto.x - ultimo.x, ponto.y - ultimo.y) < PASSO_DO_TRACO_EM_CASAS * map.grid) return
-    ctx.corridorDraftPoints = [...ctx.corridorDraftPoints, ponto]
-    ctx.caminhoPontosNoArrasto += 1
+    ctx.gesto.corridorDraftPoints = [...ctx.gesto.corridorDraftPoints, ponto]
+    ctx.gesto.caminhoPontosNoArrasto += 1
     drawCorridorDraft(null)
   }
 
@@ -298,16 +268,16 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return
     }
 
-    const points = normalizeDraftPolygonPoints(ctx.regionDraftPoints)
+    const points = normalizeDraftPolygonPoints(ctx.gesto.regionDraftPoints)
 
     if (points.length < 3) {
       clearDrafts()
       return
     }
 
-    if (activeTool === 'roomFree') commitFreeRoom(tracadoDaSalaLivre(ctx.regionDraftPoints, 'sala', roomFreeRounded).pontos)
+    if (activeTool === 'roomFree') commitFreeRoom(tracadoDaSalaLivre(ctx.gesto.regionDraftPoints, 'sala', roomFreeRounded).pontos)
     else commitRegion(points)
-    ctx.regionDraftPoints = []
+    ctx.gesto.regionDraftPoints = []
     ctx.draftGraphics.clear()
     // O rótulo e o verde do lado em curso saem junto: o Enter fecha sem pointerup, que é quem os esconde.
     ctx.esconderPontaPuxada()
@@ -326,14 +296,14 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    */
   const finishFreeWall = () => {
     const { roomFreeRounded, wallKind, addWalls } = useMapStore.getState()
-    const { pontos, fechado } = tracadoDaSalaLivre(ctx.regionDraftPoints, 'parede', roomFreeRounded)
+    const { pontos, fechado } = tracadoDaSalaLivre(ctx.gesto.regionDraftPoints, 'parede', roomFreeRounded)
     if (!isValidFreeWallDraft(pontos)) {
       clearDrafts()
       return
     }
 
     addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind))
-    ctx.regionDraftPoints = []
+    ctx.gesto.regionDraftPoints = []
     ctx.draftGraphics.clear()
     ctx.esconderPontaPuxada()
   }
@@ -397,11 +367,11 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   const finishCorridor = (forma?: FloorShapeKind) => {
     const { floorOp, floorCamada, addFloorPiece } = useMapStore.getState()
     // Na troca de forma com o traço aberto, vale a forma em que ele foi feito.
-    const shape = formaDoTraco(ctx.corridorDraftPoints, forma)
+    const shape = formaDoTraco(ctx.gesto.corridorDraftPoints, forma)
     if (shape) addFloorPiece(comTerreno(pecaNaCamada(buildFloorPiece(crypto.randomUUID(), shape, floorOp), floorCamada), useTerrenoStore.getState()))
-    ctx.corridorDraftPoints = []
-    ctx.caminhoArrastando = false
-    ctx.caminhoPontosNoArrasto = 0
+    ctx.gesto.corridorDraftPoints = []
+    ctx.gesto.caminhoArrastando = false
+    ctx.gesto.caminhoPontosNoArrasto = 0
     ctx.draftGraphics.clear()
   }
 
@@ -424,12 +394,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * pode custar o que já foi desenhado.
    */
   const finishPolygon = (): boolean => {
-    const points = normalizeDraftPolygonPoints(ctx.polygonDraftPoints)
+    const points = normalizeDraftPolygonPoints(ctx.gesto.polygonDraftPoints)
     if (!isValidPolygonDraft(points)) return false
 
     const { addDrawing, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
     addDrawing(buildPolygonDrawing(crypto.randomUUID(), points, drawColor, drawWidth, drawFilled, drawFillAlpha))
-    ctx.polygonDraftPoints = []
+    ctx.gesto.polygonDraftPoints = []
     ctx.draftGraphics.clear()
     return true
   }
@@ -449,12 +419,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * rascunho de pé para a pessoa continuar clicando.
    */
   const finishPath = (): boolean => {
-    const points = normalizeDraftPolygonPoints(ctx.pathDraftPoints)
+    const points = normalizeDraftPolygonPoints(ctx.gesto.pathDraftPoints)
     if (!isValidPathDraft(points)) return false
 
     const { addDrawing, pathColor, pathWidthCells, map } = useMapStore.getState()
     addDrawing(buildPathDrawing(crypto.randomUUID(), points, pathColor, pathWidthCells, map.grid))
-    ctx.pathDraftPoints = []
+    ctx.gesto.pathDraftPoints = []
     ctx.draftGraphics.clear()
     // O rótulo e a guia do segmento em curso saem junto: o Enter fecha sem pointerup, que é quem os esconde.
     ctx.angleIndicatorRenderer.hide()
@@ -465,7 +435,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   /** Prévia do caminho em construção: pontos já clicados + cursor. */
   const drawPathPreview = (cursor: Point | null) => {
     const { pathColor, pathWidthCells, map } = useMapStore.getState()
-    drawPathDraft(ctx.draftGraphics, ctx.pathDraftPoints, cursor, pathColor, pathWidthCells * map.grid)
+    drawPathDraft(ctx.draftGraphics, ctx.gesto.pathDraftPoints, cursor, pathColor, pathWidthCells * map.grid)
   }
 
   /**
@@ -500,10 +470,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    */
   const addPathPoint = (worldPoint: Point, event: GuideKeys): void => {
     const boxes = ctx.drawingGuideBoxes()
-    const isFirst = ctx.pathGuide === null
-    const placed = pathPointWithGuides(worldPoint, ctx.pathGuide === null ? boxes : ctx.pathGuide.endBoxes, event)
-    ctx.pathDraftPoints = [...ctx.pathDraftPoints, placed.end]
-    ctx.pathGuide = { boxes, endBoxes: [...boxes, ...ctx.pathDraftPoints.map(pointBox)], startGuides: isFirst ? placed.guides : [] }
+    const isFirst = ctx.gesto.pathGuide === null
+    const placed = pathPointWithGuides(worldPoint, ctx.gesto.pathGuide === null ? boxes : ctx.gesto.pathGuide.endBoxes, event)
+    ctx.gesto.pathDraftPoints = [...ctx.gesto.pathDraftPoints, placed.end]
+    ctx.gesto.pathGuide = { boxes, endBoxes: [...boxes, ...ctx.gesto.pathDraftPoints.map(pointBox)], startGuides: isFirst ? placed.guides : [] }
   }
 
   /**
@@ -512,23 +482,23 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * guia da ponta, como na Linha (`addPathPoint`); com o Ctrl, nenhuma.
    */
   const showPathPreview = (worldPoint: Point, event: GuideKeys): void => {
-    const last = ctx.pathDraftPoints.at(-1)
-    if (last === undefined || ctx.pathGuide === null) {
+    const last = ctx.gesto.pathDraftPoints.at(-1)
+    if (last === undefined || ctx.gesto.pathGuide === null) {
       // Sem ponto (Ctrl+Z tirou o último): o rótulo do segmento não tem de onde medir.
       ctx.angleIndicatorRenderer.hide()
       return
     }
-    const preview = pathPointWithGuides(worldPoint, ctx.pathGuide.endBoxes, event)
+    const preview = pathPointWithGuides(worldPoint, ctx.gesto.pathGuide.endBoxes, event)
     drawPathPreview(preview.end)
-    const startGuides = ctx.draftGuideMode(event, null) === 'free' ? [] : ctx.pathGuide.startGuides
+    const startGuides = ctx.draftGuideMode(event, null) === 'free' ? [] : ctx.gesto.pathGuide.startGuides
     ctx.showGuides({ guides: [...startGuides, ...preview.guides], gaps: [] })
     ctx.angleIndicatorRenderer.show(ctx.angleIndicatorContainer, last, preview.end, ctx.strokeLabel(last, preview.end), ctx.computeViewport())
   }
 
   /** O Caminho acabou (fechado ou cancelado): a guia dele sai da tela. */
   const endPathGuides = (): void => {
-    if (ctx.pathGuide === null) return
-    ctx.pathGuide = null
+    if (ctx.gesto.pathGuide === null) return
+    ctx.gesto.pathGuide = null
     ctx.endGuides()
   }
 
@@ -537,12 +507,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * na tela, que era dele, some até o próximo passo do mouse.
    */
   const forgetLastPathPoint = (): void => {
-    if (ctx.pathGuide === null) return
-    if (ctx.pathDraftPoints.length === 0) {
+    if (ctx.gesto.pathGuide === null) return
+    if (ctx.gesto.pathDraftPoints.length === 0) {
       endPathGuides()
       return
     }
-    ctx.pathGuide = { ...ctx.pathGuide, endBoxes: [...ctx.pathGuide.boxes, ...ctx.pathDraftPoints.map(pointBox)], startGuides: [] }
+    ctx.gesto.pathGuide = { ...ctx.gesto.pathGuide, endBoxes: [...ctx.gesto.pathGuide.boxes, ...ctx.gesto.pathDraftPoints.map(pointBox)], startGuides: [] }
     ctx.endGuides()
   }
 
@@ -556,7 +526,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   const drawRegionDraftPreview = (cursor: Point | null) => {
     const { activeTool, roomFreeKind, roomFreeRounded } = useMapStore.getState()
     const salaLivre = activeTool === 'roomFree' ? { modo: roomFreeKind, arredondar: roomFreeRounded } : null
-    drawRegionDraft(ctx.draftGraphics, ctx.regionDraftPoints, cursor, salaLivre)
+    drawRegionDraft(ctx.draftGraphics, ctx.gesto.regionDraftPoints, cursor, salaLivre)
   }
 
   /**
@@ -575,8 +545,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * clique saía com lados a 3° (auditoria 2026-11-17b).
    */
   const cantoDoTracado = (naGrade: Point, bruto: Point, event: GuideKeys): Point => {
-    const primeiro = ctx.regionDraftPoints[0]
-    const anterior = ctx.regionDraftPoints.at(-1)
+    const primeiro = ctx.gesto.regionDraftPoints[0]
+    const anterior = ctx.gesto.regionDraftPoints.at(-1)
     if (primeiro === undefined || anterior === undefined) return naGrade
     const noPrimeiro = (naGrade.x === primeiro.x && naGrade.y === primeiro.y) || Math.hypot(bruto.x - primeiro.x, bruto.y - primeiro.y) <= ctx.vertexMagnetTolerance()
     if (noPrimeiro) return primeiro
@@ -591,16 +561,16 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   const mostrarPreviaDoTracado = (worldPoint: Point, event: GuideKeys): void => {
     const cursor = cantoDoTracado(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey), worldPoint, event)
     drawRegionDraftPreview(cursor)
-    const anterior = ctx.regionDraftPoints.at(-1)
+    const anterior = ctx.gesto.regionDraftPoints.at(-1)
     if (anterior !== undefined) ctx.mostrarPontaPuxada([anterior], cursor)
   }
 
   /** Rascunho feito clique a clique aberto: Região, Área poligonal, Caminho ou Chão corredor. */
   const hasPointDraft = () =>
-    ctx.regionDraftPoints.length > 0 ||
-    ctx.polygonDraftPoints.length > 0 ||
-    ctx.pathDraftPoints.length > 0 ||
-    ctx.corridorDraftPoints.length > 0 ||
+    ctx.gesto.regionDraftPoints.length > 0 ||
+    ctx.gesto.polygonDraftPoints.length > 0 ||
+    ctx.gesto.pathDraftPoints.length > 0 ||
+    ctx.gesto.corridorDraftPoints.length > 0 ||
     ctx.gestoDaAgua.cantosDoTracado() > 0 ||
     ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0
 
@@ -634,15 +604,15 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return tem > 0 ? { tem, minimo: 2, oQue: 'O muro de fogo' } : null
     }
     if (tool === 'path') {
-      const tem = normalizeDraftPolygonPoints(ctx.pathDraftPoints).length
+      const tem = normalizeDraftPolygonPoints(ctx.gesto.pathDraftPoints).length
       return tem > 0 ? { tem, minimo: 2, oQue: 'O caminho' } : null
     }
     if (tool === 'polygon') {
-      const tem = normalizeDraftPolygonPoints(ctx.polygonDraftPoints).length
+      const tem = normalizeDraftPolygonPoints(ctx.gesto.polygonDraftPoints).length
       return tem > 0 ? { tem, minimo: 3, oQue: 'O polígono' } : null
     }
     if (tool === 'floor') {
-      const tem = normalizeDraftPolygonPoints(ctx.corridorDraftPoints).length
+      const tem = normalizeDraftPolygonPoints(ctx.gesto.corridorDraftPoints).length
       return tem > 0 ? { tem, minimo: 2, oQue: 'O corredor' } : null
     }
     if (tool === 'agua') {
@@ -652,7 +622,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return tem > 0 ? { tem, minimo: pontosMinimos(tipo), oQue: tipo === 'rio' ? 'O rio' : tipo === 'mar' ? 'O mar' : 'O lago' } : null
     }
     if (ctx.usaTracadoPontoAPonto(tool)) {
-      const tem = normalizeDraftPolygonPoints(ctx.regionDraftPoints).length
+      const tem = normalizeDraftPolygonPoints(ctx.gesto.regionDraftPoints).length
       if (tem === 0) return null
       if (tool === 'roomFree' && useMapStore.getState().roomFreeKind === 'parede') return { tem, minimo: 2, oQue: 'A parede' }
       return { tem, minimo: 3, oQue: tool === 'roomFree' ? 'A sala' : 'A região' }

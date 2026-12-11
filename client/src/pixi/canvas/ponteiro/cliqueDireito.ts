@@ -18,9 +18,9 @@ import type { ContextoDoPonteiro } from './contexto'
  * `PixiCanvas.objetos.test.tsx`.
  */
 export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent): void {
-  ctx.portaDoCliqueDireito = null
-  ctx.tokenDoCliqueDireito = false
-  ctx.selecaoDoCliqueDireito = false
+  ctx.gesto.portaDoCliqueDireito = null
+  ctx.gesto.tokenDoCliqueDireito = false
+  ctx.gesto.selecaoDoCliqueDireito = false
   // Caça 12/11 (E1): no palco o menu do navegador nunca abre (no app
   // instalado seria o do WebView, com "Atualizar" recarregando a mesa).
   // O menu da parede, ouvinte ao lado, não olha `defaultPrevented`.
@@ -35,7 +35,7 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
   const token = ctx.tokenComMenuEm(ponto)
   if (token !== null) {
     event.preventDefault()
-    ctx.tokenDoCliqueDireito = true
+    ctx.gesto.tokenDoCliqueDireito = true
     ctx.menuDoTokenRef.current?.abrir(token.id, local.x, local.y)
     return
   }
@@ -64,7 +64,7 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
             return
           }
           estado.setSelectedPin(pino.id)
-          ctx.selecaoDoCliqueDireito = true
+          ctx.gesto.selecaoDoCliqueDireito = true
           ctx.setMenuDaSelecao({ x: local.x, y: local.y })
           return
         }
@@ -81,11 +81,11 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
       estado.setSelection(alvo.kind === 'token' ? [{ kind: 'token', id: alvo.id }] : ctx.selectionOnClick(estado.map, { kind: alvo.kind, id: alvo.id }))
     }
     event.preventDefault()
-    ctx.selecaoDoCliqueDireito = true
+    ctx.gesto.selecaoDoCliqueDireito = true
     ctx.setMenuDaSelecao({ x: local.x, y: local.y })
     return
   }
   event.preventDefault()
-  ctx.portaDoCliqueDireito = porta
+  ctx.gesto.portaDoCliqueDireito = porta
   ctx.setDoorMenu({ wallId: porta.id, x: local.x, y: local.y })
 }

@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { useDocumentosDoMestreStore } from '../../../components/documentos/documentosDoMestreStore'
 import { documentosDoMapa, novoIdDoPapel, novoPapelNoMapa, papeisDoMestre, papelNoLugar, papelNoPonto } from '../../../documentos/noMapa'
 import { papeisDaBiblioteca } from '../../../documentos/recorte'
@@ -20,7 +21,6 @@ import { useDocumentosStore } from '../../../stores/documentosStore'
 import { useMapStore } from '../../../stores/mapStore'
 import type { LugarDoDesafio, MapData, Pin } from '../../../types/map'
 import { raioDoToqueNoPapel } from '../../drawDocumentos'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import { findPropAt } from '../../propInteraction'
 import type { Camera, Point } from '../../world'
 import { SELECT_ALL_RECT } from '../teclado'
@@ -40,10 +40,8 @@ import { PIN_TAP_TOLERANCE_PX } from './folgas'
 export interface ContextoDoAlvoDoClique {
   readonly camera: Camera
   readonly doPisoEmEdicao: (map: MapData) => MapData
-  draggingPinId: string | null
-  mode: ModoDoGesto
-  pinDragOffset: Point | null
-  pinDragSnapshot: MapData | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly pinosNoToque: (map: MapData) => PinosNoToque | undefined
   readonly selosDoPiso: (map: MapData) => Pin[]
 }
@@ -198,22 +196,22 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
   const abrirETalvezArrastarPino = (map: MapData, pin: Pin, worldPoint: Point): boolean => {
     const gesto = gestoNoPino(map, pin)
     if (gesto.tipo === 'barrado') {
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
       avisarCamadaTravada(gesto.camada)
       return false
     }
     useMapStore.getState().setSelectedPin(pin.id)
     if (gesto.tipo === 'abrir') {
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
       return true
     }
-    ctx.mode = 'dragging-pin'
+    ctx.gesto.mode = 'dragging-pin'
     // Snapshot de ANTES do gesto: fecha o arrasto inteiro (dezenas de
     // pointermove via `movePinLive`, que não empurra histórico) num
     // Ctrl+Z só no pointerup/pointerupoutside.
-    ctx.pinDragSnapshot = map
-    ctx.draggingPinId = pin.id
-    ctx.pinDragOffset = { x: pin.x - worldPoint.x, y: pin.y - worldPoint.y }
+    ctx.gesto.pinDragSnapshot = map
+    ctx.gesto.draggingPinId = pin.id
+    ctx.gesto.pinDragOffset = { x: pin.x - worldPoint.x, y: pin.y - worldPoint.y }
     return true
   }
 

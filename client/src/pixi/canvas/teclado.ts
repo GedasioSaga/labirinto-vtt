@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from './estadoDoGesto'
 import type { Container, Graphics } from 'pixi.js'
 import { ATRIBUTO_COLA_IMAGEM } from '../../components/PinImageDrop'
 import { selectEntitiesInArea, type AreaRect } from '../../lib/areaSelection'
@@ -23,7 +24,6 @@ import type { createDimensionLabelRenderer, WorldViewport } from '../drawDimensi
 import type { createMarqueeHintRenderer } from '../drawSelectionMarquee'
 import type { criarEscolhaNoCanvas } from '../escolhaDoEditor'
 import type { createJudgeGesture } from '../judgeGesture'
-import type { ModoDoGesto } from '../modoDoGesto'
 import type { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import type { createPapelNoMapaGesture } from '../papelNoMapaGesture'
 import type { createRoomRotateGesture } from '../roomRotateGesture'
@@ -39,8 +39,8 @@ import type { Point } from '../world'
  * closure usava chega pelo `ContextoDoTeclado`, montado uma vez no canvas.
  *
  * O estado que o teclado lê e troca (`mode`, `spaceHeld`, o temporizador do
- * laser...) continua morando no `useEffect`: o contexto o expõe por get/set,
- * então o pointerdown e o teclado veem sempre o mesmo valor.
+ * laser...) é o `gesto` (`estadoDoGesto.ts`) e os get/set do contexto, então
+ * o pointerdown e o teclado veem sempre o mesmo valor.
  */
 
 type Acao = NonNullable<ReturnType<typeof resolveShortcut>>
@@ -105,21 +105,13 @@ function pinoDoAtalho(): { id: string; proximo: PinKind } | null {
   return proximo === null ? null : { id: pino.id, proximo }
 }
 
-/** O que o teclado usa do `useEffect` do canvas. Os campos com get/set são o estado vivo do closure. */
+/** O que o teclado usa do canvas. O estado do gesto vem em `gesto`; os campos com get/set são o resto do estado vivo. */
 export interface ContextoDoTeclado {
-  /** O modo do gesto: o Esc no meio de um gesto o devolve a `idle`. */
-  mode: ModoDoGesto
-  /** Espaço apertado: arma o pan (item #8). */
-  spaceHeld: boolean
-  /** O mapa antes do arrasto do objeto, para o Esc devolvê-lo ao lugar. */
-  propDragSnapshot: MapData | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   laserKeyTimer: ReturnType<typeof setTimeout> | null
   laserKeyTap: ShortcutEvent | null
   readonly laserPointer: Point | null
-  readonly textEditingId: string | null
-  readonly corridorDraftPoints: readonly Point[]
-  readonly polygonDraftPoints: readonly Point[]
-  readonly pathDraftPoints: readonly Point[]
   /** Zera a guia do corpo e a cópia do Alt do arrasto do objeto (o Esc no meio do arrasto). */
   soltarGuiaECopiaDoArrasto: () => void
   /** Zera o começo do marquee e o Ctrl+clique na ficha (o Esc no meio do marquee). */
@@ -189,13 +181,13 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     event.preventDefault()
     cancelar()
     if (esconderRotulo) dimensionLabelRenderer.hide()
-    ctx.mode = 'idle'
+    ctx.gesto.mode = 'idle'
     ctx.updateCursor()
   }
 
   /** Ctrl ou Shift no meio do traço da água (09/12/2026): a reta do rio e o círculo redondo mudam sem esperar o mouse andar. */
   const refazerAguaPeloTeclado = (event: KeyboardEvent) => {
-    if (ctx.mode !== 'painting-agua' || (event.key !== 'Control' && event.key !== 'Shift')) return
+    if (ctx.gesto.mode !== 'painting-agua' || (event.key !== 'Control' && event.key !== 'Shift')) return
     gestoDaAgua.teclas({ shift: event.shiftKey, ctrl: event.ctrlKey })
   }
 
@@ -204,7 +196,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
    * quando consumiu a tecla — aí o `onKeyDown` para ali.
    */
   const teclaNoMeioDoGesto = (event: KeyboardEvent): boolean => {
-    const mode = ctx.mode
+    const mode = ctx.gesto.mode
     // No meio do giro da sala, Esc devolve a sala ao ângulo do começo — e
     // só isso: o botão ainda está apertado, então largar a seleção aqui
     // (o que o Esc faz fora do gesto) tiraria a sala da mão da pessoa.
@@ -241,14 +233,14 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // No meio de MOVER um objeto, Esc o devolve ao lugar de antes (a cópia do Alt some) e
     // nada vai para o histórico — e só isso, como no giro. Sem isto o Esc só largava a
     // seleção, o arrasto seguia e o soltar gravava o objeto fora do lugar (prova de 11/11/2026).
-    const propDragSnapshot = ctx.propDragSnapshot
+    const propDragSnapshot = ctx.gesto.propDragSnapshot
     if (mode === 'dragging-prop' && event.key === 'Escape' && propDragSnapshot !== null) {
       event.preventDefault()
       useMapStore.getState().cancelPropDragLive(propDragSnapshot)
-      ctx.propDragSnapshot = null
+      ctx.gesto.propDragSnapshot = null
       ctx.soltarGuiaECopiaDoArrasto()
       ctx.endGuides()
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
       ctx.updateCursor()
       return true
     }
@@ -257,7 +249,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
         event.preventDefault()
         roomRotateGesture.cancel()
         dimensionLabelRenderer.hide()
-        ctx.mode = 'idle'
+        ctx.gesto.mode = 'idle'
         ctx.redrawEditHandles()
         ctx.updateCursor()
         return true
@@ -295,7 +287,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // Com o foco DENTRO de um campo do DOM quem manda é o campo: digitar
     // no painel lateral fecha a edição no mapa em vez de escrever duas
     // vezes no mesmo rótulo.
-    if (ctx.textEditingId !== null) {
+    if (ctx.gesto.textEditingId !== null) {
       if (ehCampoEditavel(event.target)) ctx.endTextEditing()
       else if (ctx.handleTextEditingKey(event)) return
     }
@@ -328,9 +320,9 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // armaria pan por engano.
     if (event.key === ' ') {
       if (ehCampoEditavel(event.target)) return
-      if (!ctx.spaceHeld) {
-        ctx.spaceHeld = true
-        if (ctx.mode === 'idle') ctx.updateCursor()
+      if (!ctx.gesto.spaceHeld) {
+        ctx.gesto.spaceHeld = true
+        if (ctx.gesto.mode === 'idle') ctx.updateCursor()
       }
       event.preventDefault()
       return
@@ -348,13 +340,13 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     if (event.key === 'Enter' && ctx.hasPointDraft()) {
       if (!ehCampoEditavel(event.target)) {
         event.preventDefault()
-        if (ctx.corridorDraftPoints.length > 0) ctx.finishCorridor()
+        if (ctx.gesto.corridorDraftPoints.length > 0) ctx.finishCorridor()
         // Água: com menos de 3 cantos o Enter avisa e deixa o traçado aberto, como o do Polígono.
         else if (gestoDaAgua.cantosDoTracado() > 0) gestoDaAgua.fecharPontoAPonto()
         // Muro de fogo: pela saída única do traçado (com 1 canto só, avisa o que faltou e descarta).
         else if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('mobilia')
-        else if (ctx.polygonDraftPoints.length > 0) ctx.finishPolygon()
-        else if (ctx.pathDraftPoints.length > 0) ctx.finishPath()
+        else if (ctx.gesto.polygonDraftPoints.length > 0) ctx.finishPolygon()
+        else if (ctx.gesto.pathDraftPoints.length > 0) ctx.finishPath()
         else ctx.finishRegion()
         return
       }
@@ -384,7 +376,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // o item que está na mão deixaria o gesto segurando um id que sumiu.
     // Tratado pelo app, o copiar/colar do navegador não roda junto.
     if (action.kind === 'copy' || action.kind === 'cut' || action.kind === 'paste') {
-      if (ctx.mode !== 'idle') return
+      if (ctx.gesto.mode !== 'idle') return
       const vista = ctx.computeViewport()
       const alvo = { cursor: ctx.laserPointer, fallback: { x: (vista.left + vista.right) / 2, y: (vista.top + vista.bottom) / 2 } }
       if (runClipboardShortcut(action.kind, alvo)) event.preventDefault()
@@ -405,7 +397,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     const estadoNoEsc = useMapStore.getState()
     const nadaParaCancelar =
       estadoNoEsc.activeTool !== 'select' &&
-      ctx.mode === 'idle' &&
+      ctx.gesto.mode === 'idle' &&
       !ctx.hasPointDraft() &&
       estadoNoEsc.selection.length === 0 &&
       estadoNoEsc.selectedPinId === null &&
@@ -415,11 +407,11 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     escolhaNoCanvas.soltarTerrenoNoEsc()
     // Onda 4, item 24 — Esc cancela um marquee aberto e limpa a
     // seleção, de QUALQUER tamanho (o porquê mora em `escolhaDoEditor.ts`).
-    if (ctx.mode === 'area-marquee-drag') {
+    if (ctx.gesto.mode === 'area-marquee-drag') {
       ctx.soltarComecoDoMarquee()
       ctx.areaMarqueeGraphics.clear()
       ctx.marqueeHint.hide()
-      ctx.mode = 'idle'
+      ctx.gesto.mode = 'idle'
     }
     // O conjunto e o pino aberto soltam; a zona aberta fica.
     escolhaNoCanvas.soltarPainelNoEsc()
@@ -549,18 +541,18 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       return
     }
     // Soltou o Shift no meio do giro: volta ao grau solto na hora.
-    if (event.key === 'Shift' && ctx.mode === 'rotating-room') {
+    if (event.key === 'Shift' && ctx.gesto.mode === 'rotating-room') {
       mostrarGiro(roomRotateGesture.setShift(false))
       return
     }
     // Soltou o Ctrl (ou Cmd) no meio do giro: a sala volta a grudar no quarto de volta.
-    if ((event.key === 'Control' || event.key === 'Meta') && ctx.mode === 'rotating-room') {
+    if ((event.key === 'Control' || event.key === 'Meta') && ctx.gesto.mode === 'rotating-room') {
       mostrarGiro(roomRotateGesture.setLivre(false))
       return
     }
     if (event.key !== ' ') return
-    ctx.spaceHeld = false
-    if (ctx.mode === 'idle') ctx.updateCursor()
+    ctx.gesto.spaceHeld = false
+    if (ctx.gesto.mode === 'idle') ctx.updateCursor()
   }
 
   return { onKeyDown, onDraftKeyDown, onKeyUp, runShortcut }

@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { abismoNoPonto } from '../../../lib/abismo'
 import { abismosDoMapa } from '../../../lib/abismoPintado'
 import { raioDoSpray } from '../../../lib/carimbos'
@@ -15,7 +16,6 @@ import { criarGestoDosBlocos } from '../../blocosNoEditor'
 import { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCarimbosRenderer } from '../../drawCarimbos'
 import type { createTexturasRenderer } from '../../drawTexturas'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import { raioDoPincelDeNeblina } from '../../neblinaNoEditor'
 import { criarPassadaDaBorracha } from '../../passadaDaBorracha'
 import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from '../../pinceisNoEditor'
@@ -37,7 +37,8 @@ export interface ContextoDosGestosDoPincel {
   readonly eraseAt: ReturnType<typeof criarBorracha>['eraseAt']
   readonly draftGraphics: Graphics
   readonly anelDoPincelGraphics: Graphics
-  readonly mode: ModoDoGesto
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDoAbismo: ReturnType<typeof criarGestoDoAbismo>
   readonly camera: Camera
@@ -71,7 +72,7 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
     const { activeTool, texturaModo, texturaTamanho, carimboLargura, carimboModo, map } = useMapStore.getState()
     // Carimbos: o anel é a largura do spray (e da borracha) — onde os objetos vão cair. No Traço os
     // objetos caem no caminho da mão, sem largura: o anel só aparece na borracha do Alt, durante o gesto.
-    const apagandoNoTraco = ctx.mode === 'painting-carimbo' && gestoDoCarimbo.semSpray()
+    const apagandoNoTraco = ctx.gesto.mode === 'painting-carimbo' && gestoDoCarimbo.semSpray()
     const raio =
       activeTool === 'carimbos'
         ? carimboModo === 'traco' && !apagandoNoTraco

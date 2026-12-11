@@ -21,8 +21,8 @@ import type { BodyGuideDrag, DraftGuide, PendingAltClone } from './tiposDoGesto'
  * mesmo lugar onde o primeiro `let` nascia.
  *
  * Quem lê e quem escreve é o mesmo de antes: o canvas usa `gesto.nome` onde
- * usava `nome`, e os contextos de `canvas/` continuam com get/set sobre o
- * campo. Os valores iniciais são os mesmos dos `let`.
+ * usava `nome`, e os contextos de `canvas/` recebem o objeto inteiro
+ * (`ctx.gesto.nome`). Os valores iniciais são os mesmos dos `let`.
  */
 export interface EstadoDoGesto {
   mode: ModoDoGesto

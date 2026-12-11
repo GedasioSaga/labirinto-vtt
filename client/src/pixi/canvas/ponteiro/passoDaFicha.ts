@@ -1,7 +1,8 @@
+import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { casasDaMuralha } from '../../../lib/batalha/zona'
 import { tokenRadiusOf } from '../../../lib/doorReach'
-import { type SelectionItem, selectionOfItem } from '../../../lib/selectionModel'
+import { selectionOfItem } from '../../../lib/selectionModel'
 import { rotuloDeQuadradosAndados, rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
 import { tokenSizeInSquares } from '../../../lib/tokenSize'
 import { useAdventureStore } from '../../../stores/adventureStore'
@@ -11,10 +12,9 @@ import type { MapData } from '../../../types/map'
 import type { createMeasurementIndicatorRenderer } from '../../drawMeasurementIndicator'
 import type { createMarqueeHintRenderer } from '../../drawSelectionMarquee'
 import type { SnapTargetKind } from '../../grid'
-import type { ModoDoGesto } from '../../modoDoGesto'
 import type { createTokensRenderer } from '../../tokensRenderer'
 import type { Point } from '../../world'
-import type { GuideKeys, PendingAltClone } from '../tiposDoGesto'
+import type { GuideKeys } from '../tiposDoGesto'
 import { segurarNoArrasto } from './arrastoDaFicha'
 import type { Container, Graphics } from 'pixi.js'
 
@@ -25,8 +25,8 @@ import type { Container, Graphics } from 'pixi.js'
  * (o atravessar liga ou desliga na hora) e o aperto com Ctrl que, passada a
  * folga, vira o arrasto da ficha. Saiu do `useEffect`
  * gigante sem mudar o comportamento: as funções são as de antes, criadas uma vez
- * por `criarPassoDaFicha`, e o estado do arrasto continua morando no canvas, por
- * get/set no `ContextoDoPassoDaFicha`. Teste: `PixiCanvas.movimento.test.tsx`
+ * por `criarPassoDaFicha`, e o estado do arrasto mora no `gesto` (`estadoDoGesto.ts`),
+ * que o `ContextoDoPassoDaFicha` leva. Teste: `PixiCanvas.movimento.test.tsx`
  * e `PixiCanvas.teclado.test.tsx`.
  */
 
@@ -40,24 +40,16 @@ const FOLGA_DO_ROTULO_DE_QUADRADOS = 12
 export interface ContextoDoPassoDaFicha {
   readonly angleIndicatorContainer: Container
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
-  areaMarqueeClickItem: SelectionItem | null
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly areaMarqueeGraphics: Graphics
-  areaMarqueeStart: Point | null
-  draggingTokenId: string | null
   readonly laserPointer: Point | null
   readonly marqueeHint: ReturnType<typeof createMarqueeHintRenderer>
-  mode: ModoDoGesto
-  readonly pendingAltClone: PendingAltClone | null
   readonly pinosDaCena: (map: MapData) => ReadonlyMap<string, string>
   readonly pointWithGuides: (point: Point, gridTarget: SnapTargetKind, event: GuideKeys) => Point
   readonly startTokenGuides: (tokenId: string) => void
   readonly syncTextResolution: () => void
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
-  tokenDragLastShown: string | null
-  tokenDragLifted: boolean
-  tokenDragOrigin: Point | null
-  tokenDragPegada: Point
-  tokenDragSnapshot: MapData | null
   readonly tokensRenderer: ReturnType<typeof createTokensRenderer>
   readonly updateCursor: () => void
 }
@@ -85,7 +77,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     // par gruda na linha da grade, a de lado ímpar no centro da célula.
     const cells = tokenSizeInSquares(map.tokens.find((token) => token.id === tokenId))
     // Ficha alinha pelo CENTRO com o centro das outras fichas (pedido 3, fatia 2).
-    const pegado = { x: worldPoint.x + ctx.tokenDragPegada.x, y: worldPoint.y + ctx.tokenDragPegada.y }
+    const pegado = { x: worldPoint.x + ctx.gesto.tokenDragPegada.x, y: worldPoint.y + ctx.gesto.tokenDragPegada.y }
     const destino = ctx.pointWithGuides(ctx.applySnap(pegado, map.grid, 'token', teclas.altKey, cells), 'token', teclas)
     const atravessando = isFreeMoveModifier(teclas)
     // L7 (MUR): na batalha, a Muralha de pé da cena aberta segura a ficha como a parede (só na grade quadrada,
@@ -95,8 +87,8 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     // A ficha andou de fato (saiu da célula de origem): sai da mesa. Depois
     // do moveTokenLive, que já desenhou o wrapper — o clone do Alt+arrastar
     // inclusive — no lugar novo.
-    if (!ctx.tokenDragLifted && ctx.tokenDragOrigin && (destino.x !== ctx.tokenDragOrigin.x || destino.y !== ctx.tokenDragOrigin.y)) {
-      ctx.tokenDragLifted = true
+    if (!ctx.gesto.tokenDragLifted && ctx.gesto.tokenDragOrigin && (destino.x !== ctx.gesto.tokenDragOrigin.x || destino.y !== ctx.gesto.tokenDragOrigin.y)) {
+      ctx.gesto.tokenDragLifted = true
       ctx.tokensRenderer.levantar(tokenId)
     }
     // Quantos quadrados a ficha já andou, enquanto o botão está apertado.
@@ -105,16 +97,16 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     // modo de medição da própria mesa — duas réguas divergentes seriam
     // pior que nenhuma. `tokenDragOrigin` é a posição de ANTES do gesto.
     // Com o Ctrl, o mesmo rótulo diz "atravessando" (`rotuloDoArrastoDaFicha`).
-    if (ctx.tokenDragOrigin) {
+    if (ctx.gesto.tokenDragOrigin) {
       const rotulo = rotuloDoArrastoDaFicha(
-        rotuloDeQuadradosAndados(ctx.tokenDragOrigin, destino, map.grid, map.gridShape, map.measurementMode),
+        rotuloDeQuadradosAndados(ctx.gesto.tokenDragOrigin, destino, map.grid, map.gridShape, map.measurementMode),
         atravessando,
       )
       // Sem mexer em Graphics/Text quando nada mudou: entre dois centros
       // de célula cabem dezenas de pointermove idênticos, e este é o
       // gesto mais usado do app.
       const assinatura = rotulo === null ? null : `${rotulo}@${destino.x},${destino.y}`
-      if (assinatura !== ctx.tokenDragLastShown) {
+      if (assinatura !== ctx.gesto.tokenDragLastShown) {
         if (rotulo === null) {
           ctx.tokenDragDistanceRenderer.hide()
         } else {
@@ -125,7 +117,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
           // acima está livre.
           const arrastada = map.tokens.find((t) => t.id === tokenId)
           const raio = arrastada ? tokenRadiusOf(arrastada, map.grid) : map.grid / 2
-          const nasceu = ctx.tokenDragDistanceRenderer.show(ctx.angleIndicatorContainer, ctx.tokenDragOrigin, destino, rotulo, {
+          const nasceu = ctx.tokenDragDistanceRenderer.show(ctx.angleIndicatorContainer, ctx.gesto.tokenDragOrigin, destino, rotulo, {
             x: destino.x,
             y: destino.y - raio - FOLGA_DO_ROTULO_DE_QUADRADOS,
           })
@@ -133,7 +125,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
           // ao zoom uma vez (o zoom seguinte o mantém, ele fica guardado).
           if (nasceu) ctx.syncTextResolution()
         }
-        ctx.tokenDragLastShown = assinatura
+        ctx.gesto.tokenDragLastShown = assinatura
       }
     }
   }
@@ -146,8 +138,8 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
    */
   const refazerPassoDaFichaPeloTeclado = (event: KeyboardEvent): void => {
     if (event.key !== 'Control' && event.key !== 'Meta') return
-    if (ctx.mode !== 'dragging-token' || ctx.draggingTokenId === null || ctx.pendingAltClone !== null || ctx.laserPointer === null) return
-    passoDoArrastoDaFicha(ctx.draggingTokenId, ctx.laserPointer, event)
+    if (ctx.gesto.mode !== 'dragging-token' || ctx.gesto.draggingTokenId === null || ctx.gesto.pendingAltClone !== null || ctx.laserPointer === null) return
+    passoDoArrastoDaFicha(ctx.gesto.draggingTokenId, ctx.laserPointer, event)
   }
 
   /**
@@ -161,18 +153,18 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     const { map, setSelection } = useMapStore.getState()
     const token = map.tokens.find((t) => t.id === aperto.tokenId)
     if (token === undefined) return false
-    ctx.areaMarqueeStart = null
-    ctx.areaMarqueeClickItem = null
+    ctx.gesto.areaMarqueeStart = null
+    ctx.gesto.areaMarqueeClickItem = null
     ctx.areaMarqueeGraphics.clear()
     ctx.marqueeHint.hide()
     setSelection(selectionOfItem({ kind: 'token', id: token.id }))
-    ctx.mode = 'dragging-token'
-    ctx.tokenDragSnapshot = map
-    ctx.tokenDragOrigin = { x: token.x, y: token.y }
-    ctx.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - aperto.pegouEm.x, y: token.y - aperto.pegouEm.y } : { x: 0, y: 0 }
-    ctx.tokenDragLastShown = null
-    ctx.tokenDragLifted = false
-    ctx.draggingTokenId = token.id
+    ctx.gesto.mode = 'dragging-token'
+    ctx.gesto.tokenDragSnapshot = map
+    ctx.gesto.tokenDragOrigin = { x: token.x, y: token.y }
+    ctx.gesto.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - aperto.pegouEm.x, y: token.y - aperto.pegouEm.y } : { x: 0, y: 0 }
+    ctx.gesto.tokenDragLastShown = null
+    ctx.gesto.tokenDragLifted = false
+    ctx.gesto.draggingTokenId = token.id
     segurarNoArrasto([{ kind: 'token', id: token.id }])
     ctx.startTokenGuides(token.id)
     ctx.updateCursor()

@@ -1,3 +1,4 @@
+import type { EstadoDoGesto } from './estadoDoGesto'
 import type { TipoDeAura } from '../../lib/auras'
 import { aurasDasFormasDoMapa } from '../../lib/batalha/transformacao'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
@@ -17,7 +18,6 @@ import { useTintaNoEditor } from '../../stores/tintaNoEditor'
 import type { MapData, TipoMobilia, Token } from '../../types/map'
 import type { MiniaturasDosPinos } from '../drawPins'
 import type { SnapTargetKind } from '../grid'
-import type { ModoDoGesto } from '../modoDoGesto'
 import type { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarParesDoEditor } from '../paresDoEditor'
 import type { criarPilha } from '../pilhaDeCamadas'
@@ -50,7 +50,8 @@ export interface ContextoDasConsultasDoMapa {
   readonly pinAt: ReturnType<typeof criarAlvoDoClique>['pinAt']
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly applySnap: (point: Point, gridSize: number, target: SnapTargetKind, altKey: boolean, tokenCells?: number) => Point
-  mode: ModoDoGesto
+  /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
+  readonly gesto: EstadoDoGesto
   readonly updateCursor: () => void
   readonly pilha: ReturnType<typeof criarPilha<Container>>
   readonly el: HTMLDivElement
@@ -143,7 +144,7 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
    */
   const comecarMuroDeFogo = (ponto: Point, alt: boolean) => {
     ctx.gestoDoMuroDeFogo.comecar(ponto, ctx.applySnap(ponto, useMapStore.getState().map.grid, 'prop', alt))
-    ctx.mode = 'painting-muro-de-fogo'
+    ctx.gesto.mode = 'painting-muro-de-fogo'
     ctx.updateCursor()
   }
 
