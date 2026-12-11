@@ -158,7 +158,6 @@ import {
   sceneList,
   sceneMaps,
   sistemaAtivo,
-  stairTravelPanel,
   subscribeToServedScenes,
   subscribeToTravelLinks,
   useAdventureStore,
@@ -226,7 +225,6 @@ import {
 } from './lib/tokenLibrary'
 import { colocarPecaDoAcervo, criarToken, extrasDoTokenParaOAcervo, type TamanhoDaVista } from './stores/criarToken'
 import { setPropImageShownToPlayers, setPropLabelForPlayers } from './stores/propPlayerLook'
-import { mudarVistaDeLonge } from './stores/visaoDeLonge'
 import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from './lib/mapExport'
 import { levarMidiaDoMapaSolto } from './lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from './lib/pastasDeMapas'
@@ -293,8 +291,6 @@ import { traceMapDetails } from './lib/traceDetails'
 import { buildMinimapFromImage, MINIMAP_IMAGE_DEFAULTS } from './lib/minimapFromImage'
 import { layoutMapFrame, MINIMAP_FRAME_STYLE } from './lib/mapFrame'
 import { fitTitleFont } from './pixi/frameTitle'
-import { curvaForTurnDegrees, stairCanCurve, stairLength, stairMaxTurnDegrees, stairTurnDegrees } from './lib/stairCurve'
-import { stairRotationOf } from './lib/stairRotation'
 import {
   ACOES_DAS_PAREDES_AO_REDOR,
   armazemDoJudge,
@@ -318,6 +314,9 @@ import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
 import { propsDaParedeNoPainel } from './doApp/propsDaParede'
 import { propsDaRegiaoNoPainel } from './doApp/propsDaRegiao'
 import { propsDoDesenhoNoPainel } from './doApp/propsDoDesenho'
+import { propsDaLuzNoPainel } from './doApp/propsDaLuz'
+import { propsDaEscadaNoPainel } from './doApp/propsDaEscada'
+import { propsDoChaoNoPainel } from './doApp/propsDoChao'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -398,7 +397,6 @@ function App() {
   // Fase 3, fatia 6: o olho "Jogadores veem" e a opacidade de cada camada.
   const alternarOlhoDosJogadores = useMapStore((state) => state.alternarOlhoDosJogadores)
   const definirOpacidadeDaCamada = useMapStore((state) => state.definirOpacidadeDaCamada)
-  const updateLight = useMapStore((state) => state.updateLight)
   const setLightAttachment = useMapStore((state) => state.setLightAttachment)
   const setTokenImage = useMapStore((state) => state.setTokenImage)
   const updateToken = useMapStore((state) => state.updateToken)
@@ -423,8 +421,6 @@ function App() {
   const setGridOffset = useMapStore((state) => state.setGridOffset)
   const setGridCellSize = useMapStore((state) => state.setGridCellSize)
   const setMapSize = useMapStore((state) => state.setMapSize)
-  const setStairDirection = useMapStore((state) => state.setStairDirection)
-  const setStairShape = useMapStore((state) => state.setStairShape)
   const setMapScale = useMapStore((state) => state.setMapScale)
   const setMeasurementMode = useMapStore((state) => state.setMeasurementMode)
   const setMovementRules = useMapStore((state) => state.setMovementRules)
@@ -466,7 +462,6 @@ function App() {
   const setEraseMode = useMapStore((state) => state.setEraseMode)
   const stairSizePreset = useMapStore((state) => state.stairSizePreset)
   const setStairSizePreset = useMapStore((state) => state.setStairSizePreset)
-  const setStairStepWidthForStair = useMapStore((state) => state.setStairStepWidthForStair)
   // Chão por peças — preferências da ferramenta (setinha) e edição da peça
   // selecionada / do estilo do chão (painel).
   const floorShapeKind = useMapStore((state) => state.floorShapeKind)
@@ -485,9 +480,6 @@ function App() {
   const setMobiliaTipo = useMapStore((state) => state.setMobiliaTipo)
   const construcaoTipo = useMapStore((state) => state.construcaoTipo)
   const setConstrucaoTipo = useMapStore((state) => state.setConstrucaoTipo)
-  const updateFloorPiece = useMapStore((state) => state.updateFloorPiece)
-  const reorderFloorPiece = useMapStore((state) => state.reorderFloorPiece)
-  const setFloorStyle = useMapStore((state) => state.setFloorStyle)
   const addFloorPieces = useMapStore((state) => state.addFloorPieces)
   const addMapDetails = useMapStore((state) => state.addMapDetails)
   const setMapFrame = useMapStore((state) => state.setMapFrame)
@@ -3652,103 +3644,9 @@ function App() {
               alerta: alertaDaCena(map),
               onAlertaChange: (nivel) => useMapStore.getState().setSceneAlerta(nivel),
             }}
-            selectedLight={selectedLight}
-            lightControls={{
-              onColorChange: (color) => selectedLight && updateLight(selectedLight.id, { color }),
-              // Onda 1, item 4 — ver liveSliderChange acima.
-              onIntensityChange: (intensity) =>
-                selectedLight &&
-                liveSliderChange(`light-intensity-${selectedLight.id}`, () =>
-                  useMapStore.getState().updateLightIntensityLive(selectedLight.id, intensity),
-                ),
-              tokens: map.tokens.map((t) => ({ id: t.id, name: t.name })),
-              onAttach: (tokenId) => selectedLight && setLightAttachment(selectedLight.id, tokenId),
-              onDetach: () => selectedLight && setLightAttachment(selectedLight.id, null),
-              onVistaDeLongeChange: (vistaDeLonge) => selectedLight && mudarVistaDeLonge(selectedLight.id, vistaDeLonge),
-              // Luz L3: "Acesa em: Dia / Tarde / Noite", com desfazer.
-              onAcesaEmChange: (periodos) => selectedLight && useMapStore.getState().setLightAcesaEm(selectedLight.id, periodos),
-            }}
-            luzSolta={activeTool === 'light'}
-            selectedStair={selectedStair}
-            stairControls={{
-              onDirectionChange: (direction) => selectedStair && setStairDirection(selectedStair.id, direction),
-              onShapeChange: (shape) => selectedStair && setStairShape(selectedStair.id, shape),
-              stepWidth: selectedStair?.stepWidth ?? map.grid,
-              onStepWidthChange: (stepWidth) => selectedStair && setStairStepWidthForStair(selectedStair.id, stepWidth),
-              grid: map.grid,
-              // Comprimento e curva da escada já colocada: os mesmos números das alças do mapa.
-              tamanho:
-                selectedStair === null
-                  ? undefined
-                  : {
-                      length: stairLength(selectedStair),
-                      onLengthChange: (length) => useMapStore.getState().setStairLength(selectedStair.id, length),
-                      curve: stairCanCurve(selectedStair)
-                        ? { degrees: stairTurnDegrees(selectedStair), maxDegrees: stairMaxTurnDegrees(selectedStair) }
-                        : null,
-                      // Deslizante: ao vivo, um Ctrl+Z por gesto (ver liveSliderChange acima).
-                      onCurveChange: (degrees) =>
-                        liveSliderChange(`stair-curve-${selectedStair.id}`, () =>
-                          useMapStore.getState().setStairCurveLive(selectedStair.id, curvaForTurnDegrees(degrees, stairLength(selectedStair))),
-                        ),
-                    },
-              // Rotação e "Girar 90°" da escada já colocada: o mesmo giro da bolinha do mapa, um Ctrl+Z por clique.
-              giro:
-                selectedStair === null
-                  ? undefined
-                  : { degrees: stairRotationOf(selectedStair), onRotate: (delta) => useMapStore.getState().rotateStair(selectedStair.id, delta) },
-              // Material da escada já colocada ("Só linhas" / "Com textura", o material, a cor e o feitio), um Ctrl+Z por clique.
-              acabamento:
-                selectedStair === null
-                  ? undefined
-                  : { escada: selectedStair, onChange: (mudanca) => useMapStore.getState().setStairMaterial(selectedStair.id, mudanca) },
-              // "Leva a…": `null` sem escada selecionada ou fora de uma aventura (a seção some).
-              travel: selectedStair === null ? null : stairTravelPanel({ adventure, activeSceneId, cache: sceneCache }, map, selectedStair),
-            }}
-            pisos={{
-              // PISOS NA MESMA CENA: as duas passam por `withHistory` — piso errado se desfaz com Ctrl+Z.
-              onTokenPisoChange: (tokenId, piso) => useMapStore.getState().setTokenPiso(tokenId, piso),
-              onStairPisosChange: (stairId, mudanca) => useMapStore.getState().setStairPisos(stairId, mudanca),
-              onStairTransicaoChange: (stairId, transicao) => useMapStore.getState().setStairTransicao(stairId, transicao),
-              pisoAtivo,
-              onEditarPiso: (piso) => useMapStore.getState().setPisoAtivo(piso),
-              onLevarSelecaoAoPiso: (piso) => useMapStore.getState().moverSelecaoAoPiso(piso),
-            }}
-            polygonSides={{
-              sides: polygonSides,
-              onSidesChange: setPolygonSides,
-            }}
-            selectedFloorPiece={selectedFloorPiece}
-            floorPieceControls={{
-              index: selectedFloorIndex,
-              count: map.floor.length,
-              grid: map.grid,
-              onChange: (patch) => selectedFloorPiece && updateFloorPiece(selectedFloorPiece.id, patch),
-              onReorder: (delta) => selectedFloorPiece && reorderFloorPiece(selectedFloorPiece.id, delta),
-              // removeSelected (não removeFloorPiece) para também limpar a seleção.
-              onRemove: removeSelected,
-            }}
-            floorStyle={{
-              style: map.floorStyle,
-              onStyleChange: setFloorStyle,
-              frame: map.frame,
-              // Moldura nova envolve o mapa inteiro (moldura de mapa desenhado à mão); a recriação usa retângulo próprio.
-              onFrameChange: (frame) => setMapFrame(frame),
-              defaultFrameRect: { x: 0, y: 0, w: map.width * map.grid, h: map.height * map.grid },
-              hasFloorContent: map.floor.length > 0 || map.lines.length > 0 || map.markers.length > 0,
-            }}
-            floorLayers={{
-              floor: map.floor,
-              floorFillColor: map.floorStyle.fillColor,
-              selectedPieceId: selectedFloorPiece?.id ?? null,
-              onSelect: (id) => setSelection(selectionOfItem({ kind: 'floor', id })),
-              onToggleLock: (id, locked) => updateFloorPiece(id, { locked: locked || undefined }),
-              onColorChange: (id, color) => updateFloorPiece(id, { fillColor: color }),
-              onReorder: (id, delta) => reorderFloorPiece(id, delta),
-              onToggleHidden: (id, hidden) => updateFloorPiece(id, { hidden: hidden || undefined }),
-              onRename: (id, nome) => updateFloorPiece(id, { nome }),
-              pincel: pincelNasCamadas,
-            }}
+            {...propsDaLuzNoPainel({ map, selectedLight, activeTool, liveSliderChange })}
+            {...propsDaEscadaNoPainel({ map, selectedStair, liveSliderChange, cena: { adventure, activeSceneId, cache: sceneCache }, pisoAtivo })}
+            {...propsDoChaoNoPainel({ map, polygonSides, selectedFloorPiece, selectedFloorIndex, pincelNasCamadas })}
           />
           <PaginaJogos
             painelDoDesafio={(desafio) => minigamePanel(desafio, (patch) => useMapStore.getState().updateDesafio(desafio.id, patch))}

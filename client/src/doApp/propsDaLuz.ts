@@ -1,0 +1,43 @@
+import type { ComponentProps } from 'react'
+import type { PropertiesPanel } from '../components/PropertiesPanel'
+import type { MapStoreState } from '../stores/mapa/estado'
+import { useMapStore } from '../stores/mapStore'
+import { mudarVistaDeLonge } from '../stores/visaoDeLonge'
+import type { Light, MapData } from '../types/map'
+
+type PropsDoPainel = ComponentProps<typeof PropertiesPanel>
+
+/** As props da luz no painel de propriedades (a selecionada e a luz solta da ferramenta). */
+export type PropsDaLuzNoPainel = Pick<PropsDoPainel, 'selectedLight' | 'lightControls' | 'luzSolta'>
+
+/** O que as props da luz leem do App. */
+export interface ContextoDaLuzNoPainel extends Pick<MapStoreState, 'activeTool'> {
+  map: MapData
+  selectedLight: Light | null
+  liveSliderChange: (key: string, applyLive: () => void) => void
+}
+
+/** Os controles da luz selecionada: cada mudança passa pelo histórico (Ctrl+Z), como antes de sair do App. */
+export function propsDaLuzNoPainel(ctx: ContextoDaLuzNoPainel): PropsDaLuzNoPainel {
+  const { map, selectedLight, activeTool, liveSliderChange } = ctx
+  const acoes = useMapStore.getState()
+  return {
+    selectedLight: selectedLight,
+    lightControls: {
+      onColorChange: (color) => selectedLight && acoes.updateLight(selectedLight.id, { color }),
+      // Onda 1, item 4 — ver liveSliderChange no App.
+      onIntensityChange: (intensity) =>
+        selectedLight &&
+        liveSliderChange(`light-intensity-${selectedLight.id}`, () =>
+          useMapStore.getState().updateLightIntensityLive(selectedLight.id, intensity),
+        ),
+      tokens: map.tokens.map((t) => ({ id: t.id, name: t.name })),
+      onAttach: (tokenId) => selectedLight && acoes.setLightAttachment(selectedLight.id, tokenId),
+      onDetach: () => selectedLight && acoes.setLightAttachment(selectedLight.id, null),
+      onVistaDeLongeChange: (vistaDeLonge) => selectedLight && mudarVistaDeLonge(selectedLight.id, vistaDeLonge),
+      // Luz L3: "Acesa em: Dia / Tarde / Noite", com desfazer.
+      onAcesaEmChange: (periodos) => selectedLight && useMapStore.getState().setLightAcesaEm(selectedLight.id, periodos),
+    },
+    luzSolta: activeTool === 'light',
+  }
+}
