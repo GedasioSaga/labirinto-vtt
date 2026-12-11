@@ -12,14 +12,12 @@ import { areaTriggerPresence, newAreaTriggerEntries, regionAreaName, type AreaTr
 import { isContractDue, type LoanTerms } from '../lib/tokenLoan'
 import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
 import { createExploration, encodeExploration, forgetInside, markRings, mergeExploration } from '../lib/exploration'
-import { abaloSetaForPlayer, alarmForPlayer, allPlayerTokens, fichasNaCamadaDoJogador, filterFloorMemory, filterMapForGroup, filterMapForPlayer, noiseCueForPlayer, ownTokensInView, pisoDoGrupo, pisoDoJogador, playerEyeTokens, comCegueira, raioDoPeriodo, roomClueForPlayer, salasSecretasPara, sceneNameForPlayer, type GroupViewer, type OwnTokenElsewhere, type PlayerClueContent, type PlayerMapView, type SceneAlarm, type TrancasDaCena } from '../lib/fogFilter'
-import { faixaDoAbalo, type AbaloContagem, type AbaloFaixa } from '../lib/abalo'
+import { alarmForPlayer, allPlayerTokens, fichasNaCamadaDoJogador, filterFloorMemory, filterMapForGroup, filterMapForPlayer, ownTokensInView, pisoDoGrupo, pisoDoJogador, playerEyeTokens, comCegueira, raioDoPeriodo, roomClueForPlayer, salasSecretasPara, sceneNameForPlayer, type GroupViewer, type OwnTokenElsewhere, type PlayerClueContent, type PlayerMapView, type SceneAlarm, type TrancasDaCena } from '../lib/fogFilter'
 import { secureRollDie, type HostDiceRoll } from '../lib/dice'
 import { MS_POR_MINUTO, type FimDaEspera, type MinhaEspera } from '../lib/encontroMarcado'
 import { CLUEBOOK_MAX_CLUES } from '../lib/clues'
 import { periodoDaCena, raioNoPeriodo, type PeriodoLido } from '../lib/periodo'
 import { sameBuilding, sortFloorLabels } from '../lib/buildingFloors'
-import { clampNoiseRangeCells } from '../lib/noise'
 import { guardarPeca, progressoDasColecoes, type ColecoesDoJogador, type PecaDeColecao } from '../lib/colecao'
 import { tokensOccupy } from '../lib/movementRules'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
@@ -34,7 +32,6 @@ import { criarJogoDeMesaNoHost } from './jogoDeMesaNoHost'
 import { catalogoDosJogosDeMesa } from '../lib/catalogoDosJogosDeMesa'
 import { criarBatalhaNoHost } from './batalhaNoHost'
 import { criarBatalhaDBTNoHost } from './batalhaDBTNoHost'
-import { sameDestination } from '../lib/pinTravel'
 import { vehicleCarrying } from '../lib/vehicle'
 import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import { type PersonalNote } from '../lib/minhasNotas'
@@ -50,27 +47,9 @@ import {
 import { paraOAliado } from './fichaDoAliado'
 import { papeisDaBiblioteca, type PapeisDosDocumentos } from '../documentos/recorte'
 import type { Documento } from '../documentos/tipos'
-import { VISION_FACTOR_DEFAULT, playerVisionRadius, readSceneVisionCells } from '../lib/sceneVision'
-import {
-  chatSendReqIdOf,
-  parsePlayerMessage,
-  type ChatEntry,
-  type ClueEntry,
-  type CallRaiseMessage,
-  type FloorMemoryWire,
-  type FloorsWire,
-  type HostMessage,
-  type JoinMessage,
-  type PinReadMessage,
-  type PartyMember,
-  type PartyWhere,
-  type PlayerMessage,
-  type SeatClaimMessage,
-  type SecretCheckAnswerMessage,
-  type TokenActionRequestMessage,
-  type WaitSetMessage,
-} from './protocol'
-import { AWAY_NOTES_MAX, clampAlarmText, clampNoteText, clampSecretCheckLabel, NOTEBOOK_MAX_NOTES, PARTY_TOKEN_IDS_MAX, TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage, type NoteEntry } from './protocol'
+import { VISION_FACTOR_DEFAULT, playerVisionRadius } from '../lib/sceneVision'
+import { chatSendReqIdOf, parsePlayerMessage, type ChatEntry, type ClueEntry, type CallRaiseMessage, type FloorMemoryWire, type FloorsWire, type HostMessage, type JoinMessage, type PinReadMessage, type PlayerMessage, type SeatClaimMessage, type SecretCheckAnswerMessage, type TokenActionRequestMessage, type WaitSetMessage } from './protocol'
+import { clampNoteText, NOTEBOOK_MAX_NOTES, TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage, type NoteEntry } from './protocol'
 import { distanceInCells, type TokenActionRejection } from '../lib/tokenActions'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import { type CaravanMemory } from '../lib/caravan'
@@ -81,11 +60,11 @@ import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { type MarcaDaBase } from './nuvem/emissor'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { parseTrocaPlayerMessage, type TrocaPlayerMessage } from './protocoloDaTroca'
-import { toWorld, sceneKey, allScenes, sceneChangedFor, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
+import { toWorld, sceneKey, allScenes, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
 import { valorDoFio, addToSet, normalizeName, porAtravessarNoFio } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus, type Outbound, type TokenActionRequest, type MasterCall, type CallTarget } from './sessao/tiposDosPedidos'
-import { type HostResult, type AreaTriggerEntryNotice, type HazardEntryNotice, type PlayerInfo } from './sessao/resultadoDaSessao'
-import { TOKEN_ACTION_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_NOTES, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
+import { type HostResult, type AreaTriggerEntryNotice, type HazardEntryNotice } from './sessao/resultadoDaSessao'
+import { TOKEN_ACTION_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 import { isSecretCheckSettled, type OpenCall, type SecretCheckRecord, type PlayerWait, type PendingLetter, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingTokenAction, type PendingPurchase, type Ferrolho, type Barra, type PendingBarDispute, type PendingTrade, type ValidTravel, type PlayerRecord } from './sessao/registrosDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
@@ -106,6 +85,8 @@ import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSess
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
 import { criarRevelacoesDoMestreNaSessao } from './sessao/revelacoesDoMestreNaSessao'
+import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
+import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -2611,6 +2592,42 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
   })
 
+  // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
+  const { metodosDaDifusao } = criarDifusaoNaSessao({
+    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
+    statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
+    viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, tableView,
+    syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
+    conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
+    triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
+    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory,
+    avancarBroadcastsFeitos: () => {
+      broadcastsFeitos += 1
+    },
+    avancarRev: () => {
+      rev += 1
+    },
+    lerWaitsEndedInViews: () => waitsEndedInViews,
+    zerarWaitsEndedInViews: () => {
+      waitsEndedInViews = false
+    },
+  })
+
+  // AVISOS DO MESTRE NA SESSÃO (sessao/avisosDoMestreNaSessao.ts).
+  const { metodosDosAvisos } = criarAvisosDoMestreNaSessao({
+    tableClients, tableKey, pausedScenes, byClient, pausedUpdate, statusOf, sceneFor, randomId, now, lastNoteByScene, rememberNote,
+    noteSceneOf, noteMessage, players, awayNotes, syncAlarms, pendingNotes, onlyYouMessage, ownership, secretChecks,
+    trimSecretChecks, inRoomOrder, closeSecretCheckFor, tokenRadiusIn,
+    lerTableSceneChoice: () => tableSceneChoice,
+    definirTableSceneChoice: (key) => {
+      tableSceneChoice = key
+    },
+    lerAlarm: () => alarm,
+    definirAlarm: (valor) => {
+      alarm = valor
+    },
+  })
+
   const api: HostSession = {
     get rev() {
       return rev
@@ -2651,504 +2668,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     ...metodosDasRevelacoes,
 
-    broadcast(source, partes) {
-      const world = toWorld(source)
-      broadcastsFeitos += 1
-      rev += 1
-      waitsEndedInViews = false
-      // Antes dos recortes, e em toda cena: quem está longe da porta também não pode herdar ferrolho morto.
-      podarFerrolhosDe(world)
-      // G5 das fechaduras: a batalha que acabou (ou começou) desde o último envio, vista em toda cena.
-      verAsBatalhasDe(world)
-      // Prazo vencido antes do mapa: o recado da volta chega e o snapshot já sai sem o ajudante.
-      const outbound: Outbound[] = expireDue(world)
-      // CONGELAR FICHA: o pedido que o mestre congelou sai da espera já neste envio.
-      const congelados = dropFrozenTravels(world)
-      outbound.push(...congelados.outbound)
-      // JOGOS DE MESA: a mesa que saiu do mapa leva a partida junto (o Encerrar do mestre morava na ficha dela).
-      outbound.push(...saidasDeMesaAEnviar.splice(0), ...jogoDeMesaNoHost.mesasQueSairam((propId) => cenaDaMesa(propId, world) !== undefined))
-      // BROADCAST EM PARTES (O1): a cena de quem andou; os colegas dela esperam a vez, cada um na sua tarefa.
-      const primeiro = partes?.primeiro
-      const quemAndou = primeiro === undefined ? undefined : byClient.get(primeiro)
-      const cenaDeQuemAndou = quemAndou === undefined || statusOf(quemAndou) !== 'playing' ? null : sceneFor(quemAndou, world)
-      const adiados: string[] = []
-      for (const [clientId, playerId] of byClient) {
-        if (partes?.so !== undefined && clientId !== partes.so) continue
-        if (
-          cenaDeQuemAndou !== null &&
-          clientId !== primeiro &&
-          statusOf(playerId) === 'playing' &&
-          sceneFor(playerId, world)?.sceneId === cenaDeQuemAndou.sceneId
-        ) {
-          adiados.push(clientId)
-          continue
-        }
-        if (statusOf(playerId) !== 'playing') {
-          // Fora de jogo a tela dele não tem recorte: quando voltar, o envio refaz.
-          lastViews.delete(playerId)
-          continue
-        }
-        // CORREIO: no ar e jogando, o ponto do Caderno já está na tela dele; o aviso passa a ser do cliente.
-        unseenLetters.delete(playerId)
-        // Levado a bordo de um veículo (ou por outro caminho que não passou pela
-        // sessão): a troca ANTES do mapa, senão o movimento ainda sem resposta
-        // (x/y da cena de antes) cai no mapa novo. O recorte da cena de antes
-        // não vale para a nova: ela vai inteira.
-        const landed = sceneFor(playerId, world)
-        if (landed !== null && carriedAway(playerId, world)) {
-          forgetSentView(playerId)
-          lastViews.delete(playerId)
-          const deVeiculo = viajouNoVeiculo.get(playerId)
-          viajouNoVeiculo.delete(playerId)
-          outbound.push({ clientId, msg: sceneChangedFor(landed.map, deVeiculo !== undefined && deVeiculo === landed.sceneId ? 'veiculo' : 'master') })
-        }
-        if (landed !== null) tellScene(playerId, landed)
-        // SÓ A CENA QUE MUDOU: um passo no Salão não refaz o recorte de quem
-        // está na Cripta. O recorte dele sairia igual ao que já está na tela.
-        if (viewUnchanged(playerId, world)) continue
-        // Cada um a SUA cena: quem ficou no Salão nunca recebe nada da Cripta.
-        // Quem não está em cena nenhuma recebe a espera, e não a cena do editor.
-        // Só para quem a tela mudou: o passo de um não reenvia o mapa aos outros.
-        const views = viewIfChanged(clientId, playerId, world)
-        if (views.length > 0) {
-          const [msg, ...cards] = views
-          // Quem volta da espera recebe, depois do mapa, o teste secreto pendente.
-          outbound.push(...withPendingSecretChecks(playerId, clientId, msg))
-          outbound.push(...cards.map((card) => ({ clientId, msg: card })))
-          // O recado só para ele guardado, logo atrás do mapa — quem ganhou ficha agora o lê.
-          outbound.push(...pendingNoteFor(clientId, playerId, msg))
-        }
-        // O recado da CENA (compartilhado): chegou (ou voltou) a uma cena com
-        // recado, mesmo sem o recorte em si ter mudado.
-        const scene = sceneFor(playerId, world)
-        const note = arrivalNote(playerId, scene === null ? null : scene.sceneId, 'on_change')
-        if (note !== null) outbound.push({ clientId, msg: noteMessage(note) })
-        // Trocou de cena (pedido, "Mandar para…", reunir): a pausa é a da cena NOVA.
-        outbound.push(...pausedUpdate(clientId, playerId, world))
-      }
-      // A tela da mesa DEPOIS dos jogadores: a memória de cada um já inclui a
-      // visão deste broadcast. Um recorte só, igual para todas as telas.
-      // Em partes (O1), ela sai quando a última tela adiada sair: antes, faltaria a memória dos adiados.
-      const mesaAgora = partes === undefined || (partes.so === undefined ? adiados.length === 0 : partes.ultima === true)
-      if (tableClients.size > 0 && mesaAgora) {
-        const msg = tableView(world)
-        for (const clientId of tableClients) outbound.push({ clientId, msg })
-      }
-      // ALARME: quem chegou numa cena com alarme passa a ver; quem saiu de todas, o fim.
-      outbound.push(...syncAlarms(world))
-      // CHAT: quem ganhou a ficha recebe a história do global, e quem a perdeu,
-      // a lista vazia; quem mudou de cena (ou ganhou, ou perdeu a ficha), a
-      // história da cena de agora.
-      outbound.push(...syncChatGlobal(), ...syncChatScenes(world))
-      // FICHA DE PERSONAGEM: o mestre editou a ficha de alguém, ou alguém ganhou
-      // ou perdeu ficha (token): só essa conexão recebe, e só o que mudou.
-      outbound.push(...syncPersonagens(world))
-      // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
-      outbound.push(...syncPuzzles(world))
-      // BATALHA F1: depois dos mapas e das fichas — o recorte da ordem só mostra fichas que a
-      // tela de cada um já tem; a vez que andou, a ordem que o mestre arrastou e o fim da batalha.
-      outbound.push(...batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg))
-      // BATALHA DBT: o recorte Dragon Ball pelas mensagens dele (cena One Piece nunca recebe `batalhaDBT.*`).
-      outbound.push(...batalhaDBTNoHost.sync(conexoesNaBatalhaDBT(world), world.rpg))
-      // Depois dos mapas: a visão nova decide que marca cada um já conhece, e
-      // quem mudou de cena perde as da cena de antes.
-      outbound.push(...destinationUpdates(world))
-      // Empréstimo: o dono está fora, mas a ficha dele anda. O que ela vê entra
-      // no explorado DELE — para ele voltar sabendo onde a ficha esteve —, e o
-      // recorte montado para isso não sai pela rede.
-      // Na tela adiada (O1) não: o passo que mexeu na ficha emprestada já fez isso na chamada de quem andou.
-      if (partes?.so === undefined) {
-        for (const ownerId of new Set([...loans.values()].map((loan) => loan.ownerId))) {
-          const scene = sceneFor(ownerId, world)
-          if (scene !== null) snapshotFor(ownerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(ownerId, scene, world), elsewhereFor(ownerId, world, scene))
-        }
-      }
-      // ZONA DE PERIGO: o aviso vai DEPOIS do snapshot — a tela já desenha o
-      // perigo quando o texto aparece. O de quem teve a tela adiada (O1) espera a tela dele sair.
-      const hazards = hazardEntriesIn(world)
-      for (const aviso of hazards.outbound) {
-        if (!adiados.includes(aviso.clientId)) outbound.push(aviso)
-        else avisosDepoisDaTela.set(aviso.clientId, [...(avisosDepoisDaTela.get(aviso.clientId) ?? []), aviso])
-      }
-      for (const [clientId, avisos] of [...avisosDepoisDaTela]) {
-        if (adiados.includes(clientId) || (partes?.so !== undefined && clientId !== partes.so)) continue
-        outbound.push(...avisos)
-        avisosDepoisDaTela.delete(clientId)
-      }
-      // GATILHO DE ÁREA: nada vai para `outbound` — o aviso é só do mestre.
-      const triggerEntries = triggerEntriesIn(world)
-      return {
-        outbound,
-        ...(adiados.length === 0 ? {} : { recortesAdiados: adiados }),
-        ...(congelados.frozen.length === 0 ? {} : { frozenTravels: congelados.frozen }),
-        ...(hazards.entries.length === 0 ? {} : { hazardEntries: hazards.entries }),
-        ...(triggerEntries.length === 0 ? {} : { triggerEntries }),
-        // ENCONTRO MARCADO: a espera de alguém acabou no recorte (voltou ao lugar).
-        ...(waitsEndedInViews ? { waitsChanged: true as const } : {}),
-      }
-    },
+    ...metodosDaDifusao,
 
-    setTableScene(key) {
-      tableSceneChoice = key
-    },
-
-    tableScene() {
-      return tableSceneChoice
-    },
-
-    tableScreens() {
-      return tableClients.size
-    },
-
-    isTable(clientId) {
-      return tableClients.has(clientId)
-    },
-
-    tableKey() {
-      return tableKey
-    },
-
-    setScenePaused(sceneId, paused, source) {
-      if (paused) pausedScenes.add(sceneId)
-      else pausedScenes.delete(sceneId)
-      const world = toWorld(source)
-      const outbound: Outbound[] = []
-      // Só quem está na cena muda; os outros saem sem mensagem pelo "mudou?".
-      for (const [clientId, playerId] of byClient) outbound.push(...pausedUpdate(clientId, playerId, world))
-      return { outbound }
-    },
-
-    isScenePaused(sceneId) {
-      return pausedScenes.has(sceneId)
-    },
-
-    laser(message, source) {
-      const world = source === undefined ? null : toWorld(source)
-      const outbound: Outbound[] = []
-      for (const [clientId, playerId] of byClient) {
-        if (statusOf(playerId) !== 'playing') continue
-        // Sem cena (`null`) também fica de fora: não está no mapa em que o mestre aponta.
-        if (world !== null && sceneFor(playerId, world) !== world.open) continue
-        outbound.push({ clientId, msg: message })
-      }
-      return { outbound }
-    },
-
-    sceneNote(sceneId, text, source, recipients) {
-      const clamped = clampNoteText(text)
-      if (clamped.trim().length === 0) return { outbound: [] }
-      const chosen = recipients === undefined ? null : new Set(recipients)
-      const world = toWorld(source)
-      // Um id por recado, igual para todos da cena: o jogador troca o cartão
-      // aberto pelo recado novo, e o mesmo recado não duplica.
-      const note: NoteEntry = { id: randomId(), text: clamped, at: now() }
-      // Guardado mesmo sem ninguém lá agora: quem chegar depois recebe. O
-      // recado para ESCOLHIDOS não: ele não é da cena, e quem chegasse ou
-      // voltasse depois leria o que o mestre mandou só a outros. Ele fica só
-      // no caderno de quem recebeu.
-      if (chosen === null) {
-        lastNoteByScene.delete(sceneId)
-        lastNoteByScene.set(sceneId, note)
-        for (const oldest of lastNoteByScene.keys()) {
-          if (lastNoteByScene.size <= MAX_SCENE_NOTES) break
-          lastNoteByScene.delete(oldest)
-        }
-      }
-      const outbound: Outbound[] = []
-      for (const [clientId, playerId] of byClient) {
-        if (statusOf(playerId) !== 'playing') continue
-        if (chosen !== null && !chosen.has(playerId)) continue
-        // A cena de CADA jogador, não a aberta no editor: o mestre pode estar
-        // olhando a Cripta e mandar recado para o Salão.
-        if (sceneFor(playerId, world)?.sceneId !== sceneId) continue
-        rememberNote(playerId, note)
-        // Já recebeu aqui: o broadcast seguinte não repete como "chegada".
-        noteSceneOf.set(playerId, sceneId)
-        outbound.push({ clientId, msg: noteMessage(note) })
-      }
-      // FORA DO AR: a mesma regra de cena (a DELE, por `sceneFor`), para quem
-      // caiu. Recado de outra cena nunca entra na fila de ninguém.
-      for (const record of players.values()) {
-        if (record.clientId !== null || statusOf(record.playerId) !== 'playing') continue
-        if (sceneFor(record.playerId, world)?.sceneId !== sceneId) continue
-        rememberNote(record.playerId, note)
-        awayNotes.set(record.playerId, [...(awayNotes.get(record.playerId) ?? []), note].slice(-AWAY_NOTES_MAX))
-      }
-      return { outbound }
-    },
-
-    sceneAlarm(sceneIds, text, source) {
-      const clamped = clampAlarmText(text)
-      if (clamped.trim().length === 0) return { outbound: [] }
-      const world = toWorld(source)
-      // Só cenas que existem neste mundo, sem repetição, na ordem que o mestre deu.
-      const known = new Set(allScenes(world).flatMap((scene) => (scene.sceneId === null ? [] : [scene.sceneId])))
-      const chosen = [...new Set(sceneIds)].filter((sceneId) => known.has(sceneId))
-      if (chosen.length === 0) return { outbound: [] }
-      alarm = { id: randomId(), text: clamped, sceneIds: chosen }
-      return { outbound: syncAlarms(world) }
-    },
-
-    endAlarm(source) {
-      if (alarm === null) return { outbound: [] }
-      alarm = null
-      return { outbound: syncAlarms(toWorld(source)) }
-    },
-
-    activeAlarm() {
-      return alarm === null ? null : { id: alarm.id, text: alarm.text, sceneIds: [...alarm.sceneIds] }
-    },
-
-    playerNote(playerId, text, source) {
-      const record = players.get(playerId)
-      const clamped = clampNoteText(text)
-      if (record === undefined || clamped.trim().length === 0) return { outbound: [], delivery: null }
-      const note: NoteEntry = { id: randomId(), text: clamped, at: now() }
-      const clientId = record.clientId
-      // Sai agora só com ele conectado E com mapa na tela (jogando, numa cena):
-      // é a mesma regra do cliente, que fora disso descartaria o recado.
-      if (clientId === null || statusOf(playerId) !== 'playing' || sceneFor(playerId, toWorld(source)) === null) {
-        pendingNotes.set(playerId, note)
-        return { outbound: [], delivery: 'queued' }
-      }
-      // Recado entregue agora substitui qualquer guardado: o cartão dele mostra um por vez.
-      pendingNotes.delete(playerId)
-      // CADERNO: lido agora, fica no caderno dele — a volta pelo resume o traz de novo no `notes.book`.
-      rememberNote(playerId, note)
-      return { outbound: [{ clientId, msg: onlyYouMessage(note) }], delivery: 'sent' }
-    },
-
-    noise(x, y, rangeCells, source) {
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return { outbound: [] }
-      const world = toWorld(source)
-      const scene = world.open
-      const rangePx = clampNoiseRangeCells(rangeCells) * scene.map.grid
-      const id = randomId()
-      const outbound: Outbound[] = []
-      for (const [clientId, playerId] of byClient) {
-        if (statusOf(playerId) !== 'playing') continue
-        // A cena DELE, não a do editor: quem está na Cripta não ouve o Salão,
-        // mesmo com a ficha na mesma coordenada.
-        if (sceneFor(playerId, world) !== scene) continue
-        const dir = noiseCueForPlayer(scene.map, playerId, ownership, { x, y }, rangePx)
-        if (dir === null) continue
-        outbound.push({ clientId, msg: { type: 'noise', id, dir } })
-      }
-      return { outbound }
-    },
-
-    secretCheck(label, playerIds) {
-      const clamped = clampSecretCheckLabel(label)
-      if (clamped.length === 0) return { outbound: [] }
-      // Só quem está na sala e joga: quem aguarda não tem mapa onde o cartão apareça.
-      const asked = new Set(playerIds.filter((playerId) => players.has(playerId) && statusOf(playerId) === 'playing'))
-      if (asked.size === 0) return { outbound: [] }
-      const id = randomId()
-      secretChecks.set(id, { label: clamped, asked, answers: new Map(), open: true })
-      // O fechamento de um teste apagado sai ANTES do pedido novo: o cliente
-      // mostra um cartão por vez, e o novo não pode ser apagado pelo aviso velho.
-      const outbound: Outbound[] = trimSecretChecks()
-      // Um a um, pela lista do próprio teste: cada escolhido recebe só o id e
-      // o nome — nunca quem mais foi escolhido. Quem caiu recebe ao voltar.
-      for (const playerId of inRoomOrder(asked)) {
-        const clientId = players.get(playerId)?.clientId ?? null
-        if (clientId !== null) outbound.push({ clientId, msg: { type: 'secret.check', id, label: clamped } })
-      }
-      return { outbound, secretCheckId: id }
-    },
-
-    closeSecretCheck(checkId) {
-      const check = secretChecks.get(checkId)
-      if (check === undefined || !check.open) return { outbound: [] }
-      return { outbound: closeSecretCheckFor(checkId, check) }
-    },
-
-    secretChecks() {
-      return [...secretChecks].map(([id, check]) => ({
-        id,
-        label: check.label,
-        asked: inRoomOrder(check.asked),
-        answers: Object.fromEntries(check.answers),
-        open: check.open,
-      }))
-    },
+    ...metodosDosAvisos,
 
     ...metodosDosConvites,
     ...metodosDosPuzzles,
 
     ...metodosDoTiro,
 
-    abalo(origem, textos, vizinhas, source) {
-      const world = toWorld(source)
-      const vizinhasSet = new Set(vizinhas)
-      const porFaixa: AbaloContagem = { perto: 0, andar: 0, longe: 0 }
-      // Um recado por FAIXA, igual para todos dela: nasce na primeira entrega, e faixa vazia nem ganha id.
-      const notas = new Map<AbaloFaixa, NoteEntry | null>()
-      const notaDa = (faixa: AbaloFaixa): NoteEntry | null => {
-        const pronta = notas.get(faixa)
-        if (pronta !== undefined) return pronta
-        const text = clampNoteText(textos[faixa])
-        const nota = text.trim().length === 0 ? null : { id: randomId(), text, at: now() }
-        notas.set(faixa, nota)
-        return nota
-      }
-      const ponto = origem.x !== undefined && origem.y !== undefined && Number.isFinite(origem.x) && Number.isFinite(origem.y) ? { x: origem.x, y: origem.y } : null
-      const outbound: Outbound[] = []
-      for (const [clientId, playerId] of byClient) {
-        if (statusOf(playerId) !== 'playing') continue
-        // A cena de CADA jogador (a da ficha dele); sem cena, ele aguarda e não ouve nada.
-        const scene = sceneFor(playerId, world)
-        if (scene === null) continue
-        const faixa = faixaDoAbalo(scene.sceneId, origem.sceneId, vizinhasSet)
-        const nota = notaDa(faixa)
-        if (nota === null) continue
-        rememberNote(playerId, nota)
-        porFaixa[faixa] += 1
-        const forte = faixa === 'perto'
-        // Só o rumo, visto da ficha que o recorte dele leva; o ponto nunca viaja.
-        const seta = forte && ponto !== null ? abaloSetaForPlayer(scene.map, playerId, ownership, ponto) : null
-        const msg: HostMessage = seta === null ? { type: 'abalo', id: nota.id, text: nota.text, at: nota.at, forte } : { type: 'abalo', id: nota.id, text: nota.text, at: nota.at, forte, seta }
-        outbound.push({ clientId, msg })
-      }
-      return { outbound, porFaixa }
-    },
 
-    tokenVisionRadii(map) {
-      const radii = new Map<string, number>()
-      for (const playerId of players.keys()) {
-        const radiusOf = tokenRadiusIn(playerId, map)
-        for (const tokenId of ownership[playerId] ?? []) {
-          const radius = radiusOf(tokenId)
-          const current = radii.get(tokenId)
-          radii.set(tokenId, current === undefined ? radius : Math.min(current, radius))
-        }
-      }
-      return radii
-    },
-
-    listPlayers(source) {
-      const world = source === undefined ? null : toWorld(source)
-      // Nome de cena só faz sentido com aventura: no mapa solto todo mundo está no mesmo lugar.
-      const withScenes = world !== null && world.open.sceneId !== null
-      if (world !== null) pruneDestinations(world)
-      return [...players.values()]
-        .sort((a, b) => a.joinedAt - b.joinedAt)
-        .map((p) => {
-          const info: PlayerInfo = {
-            clientId: p.clientId,
-            playerId: p.playerId,
-            name: p.name,
-            status: statusOf(p.playerId),
-            connected: p.clientId !== null,
-            tokenIds: [...(ownership[p.playerId] ?? [])],
-            visionRadius: baseRadiusFor(p.playerId),
-            visionFactor: factorFor(p.playerId),
-          }
-          // No mapa solto todo mundo está (ou vai estar) no mapa aberto.
-          let visionScene: HostScene | null = world !== null && !withScenes ? world.open : null
-          // O selo da lista Cenas nasce e morre com o pedido: aprovar, recusar
-          // e cair a conexão já tiram o jogador de `pendingTravels`.
-          const pending = pendingTravels.get(p.playerId)
-          if (pending !== undefined) {
-            info.travelPending = true
-            info.travelRequest = {
-              requestId: pending.requestId,
-              toSceneName: pending.request.toSceneName,
-              tipo: pending.trancada === true ? 'trancada' : pending.barradaPorId !== undefined ? 'barrada' : 'comum',
-            }
-          }
-          // CABINE DE TRANSPORTE: o ocupante é quem embarcou E ainda tem a cabine
-          // na parada do embarque (o mestre pode tê-la levado; sem o mundo, vale o embarque).
-          const embarque = pending?.embarque
-          if (embarque !== undefined) {
-            const cabine = world?.cabines?.find((c) => c.id === embarque.cabineId)
-            if (world === null || (cabine !== undefined && sameDestination(cabine.atual, embarque.parada))) info.naCabine = embarque.cabineId
-          }
-          if (p.disconnectedAt !== null) info.disconnectedAt = p.disconnectedAt
-          const lent = loansFor(p.playerId)
-          if (lent.size > 0) info.loans = Object.fromEntries([...lent].map(([tokenId, contrato]) => [tokenId, { ...contrato }]))
-          const lentTo = namesOf([...loans.values()].filter((loan) => loan.ownerId === p.playerId).map((loan) => loan.borrowerId))
-          if (lentTo.length > 0) info.lentTo = lentTo
-          const borrowedFrom = namesOf([...loans.values()].filter((loan) => loan.borrowerId === p.playerId).map((loan) => loan.ownerId))
-          if (borrowedFrom.length > 0) info.borrowedFrom = borrowedFrom
-          const borrowedTokenIds = info.tokenIds.filter((tokenId) => loans.get(tokenId)?.borrowerId === p.playerId)
-          if (borrowedTokenIds.length > 0) info.borrowedTokenIds = borrowedTokenIds
-          const wait = waits.get(p.playerId)
-          if (wait !== undefined) {
-            info.waiting = { until: wait.until }
-            if (wait.who !== undefined) info.waiting.who = wait.who
-            if (wait.where !== undefined) info.waiting.where = wait.where
-          }
-          if (awayPlayers.has(p.playerId)) info.away = true
-          if (withScenes && info.status === 'playing') {
-            const scene = sceneFor(p.playerId, world)
-            // Sem cena, o painel o mostra aguardando: é o que a tela dele diz, e
-            // é o que leva o mestre a dar outra ficha a ele.
-            if (scene === null) info.status = 'waiting'
-            else {
-              info.sceneName = scene.name
-              if (scene.sceneId !== null) info.sceneId = scene.sceneId
-              visionScene = scene
-            }
-          }
-          // O mestre vê toda marca: é ele quem conduz. Depois do prune, a marca está na cena do dono.
-          const mark = destinations.get(p.playerId)
-          const markScene = world === null || mark === undefined ? null : sceneFor(p.playerId, world)
-          if (mark !== undefined && markScene !== null) info.destination = { x: mark.x, y: mark.y, color: laserColorOf(p.playerId, markScene.map) }
-          const cells = visionScene === null ? undefined : readSceneVisionCells(visionScene.map.visionCells)
-          if (cells !== undefined) info.sceneVisionCells = cells
-          return info
-        })
-    },
-
-    partyUpdates(source) {
-      const world = toWorld(source)
-      const ordered = [...players.values()].sort((a, b) => a.joinedAt - b.joinedAt)
-      // A cena de cada um, uma vez só (chave `sceneKey`). `null` = não está em
-      // cena: ainda sem ficha, ou com a ficha fora de toda cena aberta. Esse
-      // jogador fica 'longe' para todos — está na mesa, mas não ao lado de
-      // ninguém. Sumir da lista seria justamente o "caiu, saiu ou está longe?"
-      // que a lista existe para responder.
-      const sceneOf = new Map<string, string | null>()
-      for (const p of ordered) {
-        const scene = statusOf(p.playerId) === 'playing' ? sceneFor(p.playerId, world) : null
-        sceneOf.set(p.playerId, scene === null ? null : sceneKey(scene))
-      }
-      // Conexão que já caiu não recebe mais nada: a chave dela só ocuparia memória.
-      for (const clientId of lastPartySent.keys()) {
-        if (!byClient.has(clientId)) lastPartySent.delete(clientId)
-      }
-      const outbound: Outbound[] = []
-      for (const [clientId, viewerId] of byClient) {
-        const mine = sceneOf.get(viewerId) ?? null
-        // As fichas de colegas que ESTE jogador recebeu no último recorte (`partyTokens`): só delas sai o id,
-        // para o chat achar a foto de quem falou. Ficha no escuro, escondida ou de outra cena não entra.
-        const viewerScene = statusOf(viewerId) === 'playing' ? sceneFor(viewerId, world) : null
-        const seen = new Set(viewerScene === null ? [] : (existingMemory(viewerId, viewerScene.map)?.party ?? []))
-        const members: PartyMember[] = ordered
-          .filter((p) => p.playerId !== viewerId)
-          .map((p) => {
-            const member: PartyMember = { playerId: p.playerId, name: p.name, where: partyWhere(p, mine, sceneOf.get(p.playerId) ?? null) }
-            const tokenIds = (ownership[p.playerId] ?? []).filter((id) => seen.has(id)).slice(0, PARTY_TOKEN_IDS_MAX)
-            return tokenIds.length === 0 ? member : { ...member, tokenIds }
-          })
-        const key = JSON.stringify(members)
-        if (lastPartySent.get(clientId) === key) continue
-        lastPartySent.set(clientId, key)
-        outbound.push({ clientId, msg: { type: 'party.update', members } })
-      }
-      return { outbound }
-    },
   }
   return api
-}
-
-/**
- * Onde `other` está para quem vê da cena `viewerScene`. Desconectado vence
- * tudo: a ficha dele pode estar na mesma cena, mas ninguém a move. Sem cena
- * própria (`null`), ninguém está "aqui" com ele.
- */
-function partyWhere(other: PlayerRecord, viewerScene: string | null, otherScene: string | null): PartyWhere {
-  if (other.clientId === null) return 'fora'
-  return viewerScene !== null && otherScene === viewerScene ? 'aqui' : 'longe'
 }
