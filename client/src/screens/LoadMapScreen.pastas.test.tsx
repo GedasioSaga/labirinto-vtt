@@ -7,7 +7,9 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SavedMapEntry } from '../lib/mapFileIO'
-import type { IndiceDasPastas, IndiceLido, RpgLido } from '../lib/pastasDeMapas'
+import { criarPasta, type IndiceDasPastas, type IndiceLido, type RpgLido } from '../lib/pastasDeMapas'
+import { GravacaoRecusada } from '../lib/formatoDosArquivos'
+import { useSoLeituraStore } from '../stores/soLeituraStore'
 import { useToastStore } from '../stores/toastStore'
 import { LoadMapScreen } from './LoadMapScreen'
 
@@ -184,5 +186,24 @@ describe('Carregar Mapa: pastas', () => {
     expect(Array.from(container.querySelectorAll('.lb-maplist__name')).map((nome) => nome.textContent)).toEqual(['Taverna', 'Cripta'])
     expect(arquivos.deleteMap).not.toHaveBeenCalled()
     expect(useToastStore.getState().toasts.map((toast) => toast.text).join(' ')).toContain('continuam na lista')
+  })
+
+  it('o índice e o rpg.json que não gravam por cima marcam o aviso de só leitura; lidos limpos, o aviso sai (Fase 2, item 3)', async () => {
+    useSoLeituraStore.setState({ arquivos: {} })
+    const { indice, pasta } = criarPasta({ pastas: [], mapas: [] }, 'Campanha')
+    const recusaDoIndice = new GravacaoRecusada('indiceDePastas', { tipo: 'leitura-falhou', detalhe: 'o arquivo está danificado' })
+    disco.lerIndiceDasPastas.mockResolvedValueOnce({ indice, aviso: recusaDoIndice.message, recusa: recusaDoIndice })
+    disco.lerRpgDaPasta.mockResolvedValueOnce({ ok: true, rpg: { personagens: [] }, recusa: new GravacaoRecusada('rpg', { tipo: 'formato-mais-novo', formato: 9 }) })
+    await montar()
+    const marcados = useSoLeituraStore.getState().arquivos
+    expect(Object.keys(marcados).sort()).toEqual(['pastas', `rpg:${pasta.id}`])
+    expect(marcados.pastas?.aviso).toBe(recusaDoIndice.message)
+
+    // Lidos limpos na volta à tela: o aviso sai.
+    act(() => root.unmount())
+    root = createRoot(container)
+    disco.lerIndiceDasPastas.mockResolvedValueOnce({ indice, aviso: null })
+    await montar()
+    expect(useSoLeituraStore.getState().arquivos).toEqual({})
   })
 })

@@ -8,7 +8,7 @@ O estado vivo do app do mestre, em stores zustand.
 - `adventureStore.ts` ⚠ (3.065 linhas): a aventura (várias cenas), com `AdventureState` em `:243` e `useAdventureStore` em `:1568`. A gravação fica em `persistenciaDaAventura.ts`.
 - `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`. Desde a Fase 2, item 3, ela leva também a batalha em andamento da mesa.
 - `mesaDaSala.ts` + `mesaDaSalaNoApp.ts`: a mesa da sala (donos, névoa explorada, notas) da aventura aberta, que vai ao `adventure.json` no Salvar.
-- `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos.
+- `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos (o App chama na montagem). O App mostra as marcas na pilha de avisos (`components/avisosDeSoLeitura.ts`); `LoadMapScreen` e `LivrosScreen` marcam `pastas` e `rpg:<pastaId>`.
 - Batalha One Piece:
   - `batalhaFabrica.ts` (`criarBatalhaStore`, 566 linhas) junta as fatias de `batalha/`. Cada fatia tem o seu `criarX`: `nucleo`, `golpe`, `vez`, `ordem`, `formas`, `selos`, `passivas`, `invocacao`, `companions`, `ajuda`...
   - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).

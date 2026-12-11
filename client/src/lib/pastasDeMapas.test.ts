@@ -190,7 +190,7 @@ describe('regras do índice', () => {
 
 describe('disco', () => {
   it('sem arquivo é o índice vazio; mudar grava e guarda a cópia anterior', async () => {
-    expect(await lerIndiceDasPastas()).toEqual({ indice: INDICE_VAZIO, aviso: null })
+    expect(await lerIndiceDasPastas()).toEqual({ indice: INDICE_VAZIO, aviso: null, recusa: null })
     const primeiro = await mudarIndiceDasPastas((indice) => criarPasta(indice, 'Goa').indice)
     expect(textos.has(`${INDICE}.anterior`)).toBe(false)
     await mudarIndiceDasPastas((indice) => criarPasta(indice, 'Sky').indice)

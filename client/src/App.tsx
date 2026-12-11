@@ -17,6 +17,8 @@ import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
 import { Toast } from './components/Toast'
+import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
+import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
 import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
 import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore, type ToastKind } from './stores/toastStore'
@@ -1740,6 +1742,8 @@ function App() {
     }
   }
   const dismissToast = useToastStore((state) => state.dismiss)
+  // ABERTO SÓ PARA LEITURA (Fase 2, item 3): as marcas de `useSoLeituraStore` entram na pilha de avisos.
+  const pilhaDeAvisos = useAvisosDeSoLeitura(toasts, dismissToast)
   const pausarAvisos = useToastStore((state) => state.pausar)
   const retomarAvisos = useToastStore((state) => state.retomar)
   // Cenas da aventura (`stores/adventureStore.ts`). O Voltar do chip da cena leva à
@@ -2148,6 +2152,8 @@ function App() {
 
   // Onda 2, item 11 (Frente D) — liga a flag "tem alteração não salva".
   useEffect(() => subscribeToDirtyFlag(), [])
+  // A aventura e o mapa abertos de formato mais novo marcam o aviso de só leitura.
+  useEffect(() => ligarSoLeituraDaMesa(), [])
   // Pino de viagem: toda mudança de ligação na cena aberta (ligar, desligar,
   // apagar, Ctrl+Z) é espelhada no par da outra cena.
   useEffect(() => subscribeToTravelLinks(), [])
@@ -3746,7 +3752,7 @@ function App() {
   // dispara da lista "Carregar Mapa", fora do editor.
   const toastStack = (
     <>
-      <Toast toasts={toasts} onDismiss={dismissToast} onPausar={pausarAvisos} onRetomar={retomarAvisos} />
+      <Toast toasts={pilhaDeAvisos.toasts} onDismiss={pilhaDeAvisos.onDismiss} onPausar={pausarAvisos} onRetomar={retomarAvisos} />
       {unsavedDialog}
       {screen === 'editor' && <FaixaDaColocacao />}
       {/* FECHADURA (01/12/2026): o mestre tenta abrir a porta trancada com fechadura pela ficha encostada. */}

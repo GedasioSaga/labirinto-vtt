@@ -10,6 +10,7 @@ import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { ID_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { useMundoDoLivroStore } from '../stores/mundoDoLivroStore'
 import { useRpgStore } from '../stores/rpgStore'
+import { marcarPelaRecusa } from '../stores/soLeituraStore'
 import { MenuShell } from './MenuShell'
 import '../components/livros/mundo.css'
 import './MainMenu.css'
@@ -81,11 +82,14 @@ const LIVROS_SO_NO_APP = 'Os livros de regras só abrem no aplicativo instalado 
 async function lerPastasComSistema(): Promise<{ pastas: PastaComSistema[]; aviso: string | null }> {
   // Fora do app, ler dava o erro cru da ponte ("Cannot read properties of undefined") e a instrução de Carregar Mapa, que não resolve.
   if (!temPonteDoApp()) return { pastas: [], aviso: LIVROS_SO_NO_APP }
-  const { indice, aviso } = await lerIndiceDasPastas()
+  const { indice, aviso, recusa } = await lerIndiceDasPastas()
+  // ABERTO SÓ PARA LEITURA (Fase 2, item 3): o aviso do App lê a marca (`stores/soLeituraStore.ts`).
+  marcarPelaRecusa('pastas', recusa)
   let ilegiveis = 0
   const lidas = await Promise.all(
     indice.pastas.map(async (pasta): Promise<PastaComSistema | null> => {
       const lido = await lerRpgDaPasta(pasta.id)
+      marcarPelaRecusa(`rpg:${pasta.id}`, lido.ok ? lido.recusa : undefined)
       if (!lido.ok) {
         ilegiveis += 1
         return null

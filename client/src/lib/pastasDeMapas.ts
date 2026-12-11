@@ -447,6 +447,8 @@ export interface IndiceLido {
   indice: IndiceDasPastas
   /** O que a tela deve dizer (arquivo danificado, disco recusou); `null` = leu limpo. */
   aviso: string | null
+  /** O índice abriu só para leitura (`stores/soLeituraStore.ts`, chave "pastas"); ausente ou `null` = grava normalmente. */
+  recusa?: GravacaoRecusada | null
 }
 
 /**
@@ -454,7 +456,7 @@ export interface IndiceLido {
  * disco nem deixou ler, o arquivo está danificado sem cópia anterior boa, ou
  * é de um app mais novo (este abre, só para leitura).
  */
-async function lerIndice(): Promise<IndiceLido & { recusa: GravacaoRecusada | null }> {
+async function lerIndice(): Promise<Required<IndiceLido>> {
   try {
     const caminho = await join(await pastaDasPastas(), ARQUIVO_DO_INDICE)
     const texto = await lerSeExiste(caminho)
@@ -474,10 +476,9 @@ async function lerIndice(): Promise<IndiceLido & { recusa: GravacaoRecusada | nu
   }
 }
 
-/** O índice para a tela. NUNCA lança: sem arquivo (primeira vez) é o índice vazio. */
+/** O índice para a tela, com a recusa para o aviso de só leitura. NUNCA lança: sem arquivo (primeira vez) é o índice vazio. */
 export async function lerIndiceDasPastas(): Promise<IndiceLido> {
-  const { indice, aviso } = await lerIndice()
-  return { indice, aviso }
+  return lerIndice()
 }
 
 /**

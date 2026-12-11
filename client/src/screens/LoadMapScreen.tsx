@@ -26,6 +26,7 @@ import {
 import { mapaMudouDePasta, trabalhoDoMapaAberto } from '../net/nuvem/mochilaPendenteNoApp'
 import { acompanharIndice, editarRpgDaPasta } from '../stores/rpgDaPasta'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
+import { marcarPelaRecusa } from '../stores/soLeituraStore'
 import { useToastStore } from '../stores/toastStore'
 import { PastaDeMapasConfig } from './PastaDeMapasConfig'
 
@@ -209,16 +210,19 @@ export function LoadMapScreen({ onOpenPath, onBack }: LoadMapScreenProps) {
   // As pastas vêm à parte da lista: o índice ilegível só tira a organização, nunca os mapas.
   useEffect(() => {
     let cancelled = false
-    void lerIndiceDasPastas().then(async ({ indice: lido, aviso }) => {
+    void lerIndiceDasPastas().then(async ({ indice: lido, aviso, recusa }) => {
       if (cancelled) return
       setIndice(lido)
       setAvisoDasPastas(aviso)
+      // ABERTO SÓ PARA LEITURA (Fase 2, item 3): o aviso do App lê a marca (`stores/soLeituraStore.ts`).
+      marcarPelaRecusa('pastas', recusa)
       const lidos = await Promise.all(lido.pastas.map((pasta) => lerRpgDaPasta(pasta.id)))
       if (cancelled) return
       setRpgs(
         new Map(
           lido.pastas.map((pasta, i): [string, RpgDaPasta | null] => {
             const rpg = lidos[i]
+            marcarPelaRecusa(`rpg:${pasta.id}`, rpg.ok ? rpg.recusa : undefined)
             return [pasta.id, rpg.ok ? rpg.rpg : null]
           }),
         ),
