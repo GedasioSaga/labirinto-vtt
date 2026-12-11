@@ -1,17 +1,11 @@
 import { isTauri } from '@tauri-apps/api/core'
-import { gravarJogadoresVistos, lerJogadoresVistos, registrarVistos, type JogadorVisto } from '../lib/livros/jogadoresVistos'
-import { findTokenSpawn, tokenRadiusFor } from '../lib/tokenPlacement'
-import { tamanhoPadraoDaCena } from '../lib/tamanhoAoEntrar'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
-import type { RegionPoint, Token } from '../types/map'
-import { LASER_MAX_POINTS_PER_MESSAGE, LASER_SEND_INTERVAL_MS } from '../lib/laser'
 import type { StoredToken } from '../lib/storedTokens'
 import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../lib/travelLog'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
 import {
   preferredRoomCode,
-  reclaimText,
   roomCodeChangedText,
 } from '../lib/savedTable'
 import type { ChatHistory } from '../lib/chatStore'
@@ -30,17 +24,12 @@ import {
   type HostWorld,
   type MapChangeCause,
   type PlayerInfo,
-  type ReclaimedSeat,
-  type ContaEntrou,
-  type FichasPeloNome,
-  type PersonagemSemToken,
   type PartesDoBroadcast,
 } from './hostSession'
 import {
   lerBatalhaIniciada,
   lerCutsceneAquecer,
   type CutsceneTocarMessage,
-  type LaserMessage,
 } from './protocol'
 import { BATIDA_DE_CARREGANDO_MS, combinarLargada, type Combinado } from '../transicoes/largada'
 import { registrarRedeDaCutscene, type LugarDaCutscene } from './redeDaCutscene'
@@ -70,22 +59,16 @@ function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
   return item === undefined ? null : itemParaDar(item, itens)
 }
 import { FOGO_REPASSE_MS } from './protocoloDoFogo'
-import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
+import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions } from './ponte/tiposDaPonte'
 import {
-  accountJoinText,
   CHAT_LOAD_FAILED_TEXT,
   CHAT_SAVE_FAILED_TEXT,
-  dropText,
   errorText,
   frozenTravelLine,
-  namedJoinText,
-  namedTakenText,
-  noTokenText,
 } from './ponte/textosDaPonte'
 import {
   BROADCAST_THROTTLE_MS,
   DEFAULT_VISION_RADIUS,
-  DROP_ANNOUNCE_DELAY_MS,
   GUARD_SIGHTING_TOAST_MS,
   HOST_AWAY_STALE_AFTER_MS,
   HOST_STALE_AFTER_MS,
@@ -93,14 +76,11 @@ import {
   LIVENESS_SWEEP_MS,
   PLAYER_JOINED_TOAST_MS,
   TRAVEL_DENY_RECENTS_MAX,
-  VISTOS_DEBOUNCE_MS,
 } from './ponte/limitesDaPonte'
 import {
   entrouNaSala,
   parseClientId,
   parseRoomInfo,
-  parseTunnelEvent,
-  parseTunnelLink,
 } from './ponte/leitoresDaPonte'
 import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
 import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
@@ -113,6 +93,8 @@ import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
 import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
 import { criarVoltasEAvisosNaPonte } from './ponte/voltasEAvisosNaPonte'
 import { criarMensagensNaPonte } from './ponte/mensagensNaPonte'
+import { criarEntradasEQuedasNaPonte } from './ponte/entradasEQuedasNaPonte'
+import { criarTunelELaserNaPonte } from './ponte/tunelELaserNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -132,8 +114,6 @@ export { BROADCAST_THROTTLE_MS, DROP_ANNOUNCE_DELAY_MS, EXPLORATION_SAVE_DELAY_M
  * `net:peer` {clientId, event, name?}, `net_send({clientId, msg})` e
  * `net_kick({clientId})`.
  */
-
-const TUNNEL_IDLE: TunnelState = { kind: 'idle' }
 
 export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const now = deps.now ?? Date.now
@@ -182,17 +162,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   let lastSecretChecksKey = '[]'
   /** FOGO: o repasse das entradas a cada `FOGO_REPASSE_MS`, com a sala aberta. */
   let repasseDoFogo: ReturnType<typeof setInterval> | null = null
-  let tunnelState: TunnelState = TUNNEL_IDLE
-  let lastTunnelKey = JSON.stringify(TUNNEL_IDLE)
-  let pendingTunnel: Promise<void> | null = null
-  let tunnelAttemptSeq = 0
-  /** Tentativa de `startTunnel` em curso; `null` depois de encerrar, fechar a sala ou terminar. */
-  let activeTunnelAttempt: number | null = null
-  /** Pontos do laser à espera da janela de envio. */
-  let laserBuffer: RegionPoint[] = []
-  let laserTimer: ReturnType<typeof setTimeout> | null = null
-  /** Houve envio desde o último `off`: sem isso cada tecla solta viraria um `off` à toa. */
-  let laserSent = false
   /** Aviso do mestre de cada pedido de passagem ainda na tela: `requestId` -> id do toast. */
   const travelToasts = new Map<string, string>()
   /**
@@ -256,11 +225,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   /** Diário de viagens desta sala, a mais nova em cima. Nunca sai pelo `net_send`. */
   let travelLog: TravelLogEntry[] = []
   let travelSeq = 0
-  /** Quedas ainda não avisadas, na ordem em que aconteceram: `playerId` -> nome. */
-  const pendingDrops = new Map<string, string>()
-  let dropTimer: ReturnType<typeof setTimeout> | null = null
-  /** Aviso "caiu" na tela de cada jogador já avisado: `playerId` -> id do toast. */
-  const dropToasts = new Map<string, string>()
   /** Hora (relógio do mestre) da última mensagem de cada conexão: `clientId` -> ms. Nunca sai pela rede. */
   const lastHeard = new Map<string, number>()
   /** Conexões cuja aba está em segundo plano (último ping com `away: true`). Nunca sai pela rede. */
@@ -346,90 +310,16 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     return true
   }
 
-  const sendLaser = (message: LaserMessage) => {
-    if (session === null) return
-    // Só quem está na cena aberta: o mestre aponta no mapa que ele está vendo.
-    void dispatch(session.laser(message, world()))
-  }
-
-  /** Throttle com borda de entrada: o primeiro ponto sai na hora, os seguintes esperam a janela e vão juntos. */
-  const armLaserTimer = () => {
-    laserTimer = setTimeout(() => {
-      laserTimer = null
-      if (laserBuffer.length === 0) return
-      const points = laserBuffer
-      laserBuffer = []
-      sendLaser({ type: 'laser', points })
-      armLaserTimer()
-    }, LASER_SEND_INTERVAL_MS)
-  }
-
-  const resetLaser = () => {
-    if (laserTimer !== null) clearTimeout(laserTimer)
-    laserTimer = null
-    laserBuffer = []
-    laserSent = false
-  }
-
-  const setTunnel = (next: TunnelState) => {
-    tunnelState = next
-    const key = JSON.stringify(next)
-    if (key === lastTunnelKey) return
-    lastTunnelKey = key
-    deps.onTunnelChange?.(next)
-  }
-
-  const onTunnel = (event: { payload: unknown }) => {
-    if (session === null) return
-    const parsed = parseTunnelEvent(event.payload)
-    if (parsed === null) return
-    const starting = activeTunnelAttempt !== null
-    const wasReady = tunnelState.kind === 'ready'
-    switch (parsed.state) {
-      case 'downloading':
-        // Progresso atrasado depois de "Encerrar" não pode ressuscitar o estado.
-        if (starting) setTunnel({ kind: 'downloading', progress: parsed.progress })
-        return
-      case 'connecting':
-        if (starting) setTunnel({ kind: 'connecting' })
-        return
-      case 'ready':
-        if (starting || wasReady) setTunnel({ kind: 'ready', url: parsed.url, qrSvg: parsed.qrSvg })
-        return
-      case 'error':
-        if (!starting && !wasReady) return
-        setTunnel({ kind: 'error', message: parsed.message })
-        // Durante o start o toast sai da rejeição do invoke; aqui só o túnel que caiu depois de pronto.
-        if (!starting) reportError('O link público caiu', parsed.message)
-        return
-      case 'closed':
-        setTunnel(TUNNEL_IDLE)
-        if (parsed.reason === 'exited' && wasReady) toastSink.push('error', 'O link público caiu: o cloudflared encerrou')
-        return
-    }
-  }
-
-  const runTunnel = async (attempt: number): Promise<void> => {
-    try {
-      const link = parseTunnelLink(await deps.invoke('net_start_tunnel'))
-      if (attempt !== activeTunnelAttempt) return
-      if (link === null) throw new Error('resposta inválida de net_start_tunnel')
-      setTunnel({ kind: 'ready', ...link })
-    } catch (error) {
-      // Rejeição de tentativa já encerrada (ou sala fechada) é esperada, não é falha.
-      if (attempt !== activeTunnelAttempt) return
-      setTunnel({ kind: 'error', message: errorText(error) })
-      reportError('Não foi possível tornar a mesa online pública', error)
-    } finally {
-      if (attempt === activeTunnelAttempt) activeTunnelAttempt = null
-    }
-  }
-
-  const resetTunnel = () => {
-    activeTunnelAttempt = null
-    pendingTunnel = null
-    setTunnel(TUNNEL_IDLE)
-  }
+  const { onTunnel, resetLaser, resetTunnel, metodosDoTunelEDoLaser } = criarTunelELaserNaPonte({
+    deps,
+    toastSink,
+    reportError,
+    lerSessao: () => session,
+    lerSalaAtual: () => currentRoom,
+    world,
+    // `dispatch` nasce depois no `createHostBridge`: entra por uma seta.
+    dispatch: (result) => dispatch(result),
+  })
 
   /**
    * Companheiros na tela de cada jogador. Chamado a cada evento que pode mudar
@@ -1034,180 +924,29 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     }, Math.max(0, next - clock()))
   }
 
-  /**
-   * Alguém chegou: o mestre precisa saber SEM ir conferir o painel Jogo, que
-   * costuma estar na aba inativa enquanto ele desenha. Só para conexão que
-   * acabou de entrar — join recusado não cria jogador e não acha registro aqui.
-   *
-   * Não há aviso de código errado: o servidor Rust confere o código e recusa o
-   * errado antes de repassar qualquer coisa ao TS (server.rs, `await_join`),
-   * então um aviso disparado daqui nunca apareceria no app real. Avisar o
-   * mestre exige o Rust emitir um evento próprio nessa recusa.
-   */
-  const announceJoin = (clientId: string, offlineBefore: ReadonlySet<string>) => {
-    const player = session?.listPlayers().find((p) => p.clientId === clientId)
-    if (player === undefined) return
-    if (offlineBefore.has(player.playerId)) {
-      announceReturn(player.playerId, player.name)
-      return
-    }
-    if (player.status !== 'waiting') {
-      pushJoinToast(`${player.name} voltou para a mesa online.`)
-      return
-    }
-    waitingJoinToasts.set(player.playerId, pushJoinToast(`${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`))
-  }
-
-  /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */
-  const announceAccountJoin = (entrou: ContaEntrou) => {
-    const w = world()
-    const names = entrou.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    pushJoinToast(accountJoinText(entrou.nome, names))
-  }
-
-  /** O nome de cada token, em qualquer cena; token que sumiu fica com o id. */
-  const tokenNamesOf = (tokenIds: readonly string[]): string[] => {
-    const w = world()
-    const tokens = [w.open, ...w.background].flatMap((scene) => scene.map.tokens)
-    return tokenIds.map((tokenId) => tokens.find((t) => t.id === tokenId)?.name ?? tokenId)
-  }
-
-  /** MUNDO DO LIVRO: "beto entrou com Bruno Ferrolho" — como a conta, pelo nome digitado. */
-  const announceNamedJoin = (entrou: FichasPeloNome) => {
-    pushJoinToast(namedJoinText(entrou.nome, tokenNamesOf(entrou.tokenIds)))
-  }
-
-  /**
-   * D2 — "Pôr token": um token para cada personagem que faltava, na cena
-   * ABERTA (perto do meio do mapa, fora das paredes), já ligado ao personagem
-   * e dado a quem entrou. O mestre arrasta para onde quiser; o "Desfazer" do
-   * mapa tira. Só quando o mestre clica: nada aparece sozinho numa sala
-   * escondida ou atrás da névoa.
-   */
-  const putTokens = (playerId: string, faltam: readonly PersonagemSemToken[]) => {
-    if (session === null || deps.restoreToken === undefined) return
-    const map = world().open.map
-    // Ficha nova nasce no "Tamanho da ficha ao entrar" da cena; sem padrão, com 1 casa (como o "+ Token").
-    const lado = tamanhoPadraoDaCena(map) ?? 1
-    const radius = tokenRadiusFor(map.grid, lado)
-    const meio = { x: (map.width * map.grid) / 2, y: (map.height * map.grid) / 2 }
-    faltam.forEach((personagem, i) => {
-      // Um ao lado do outro, uma casa de distância, para não nascerem empilhados.
-      const preferido = { x: meio.x + i * map.grid, y: meio.y }
-      const lugar = findTokenSpawn(preferido, map.walls, { radius }) ?? preferido
-      const token: Token = { id: crypto.randomUUID(), characterId: personagem.personagemId, name: personagem.nome, x: lugar.x, y: lugar.y, size: lado, image: null }
-      deps.restoreToken?.(token)
-      if (session !== null) void dispatch(session.assignToken(playerId, token.id))
-    })
-    broadcastNow()
-    notifyPlayersIfChanged()
-  }
-
-  /** D2 e o nome repetido: o que a entrada pela conta ou pelo nome não conseguiu entregar. */
-  const announceUndelivered = (playerId: string, nome: string, semToken: readonly PersonagemSemToken[], jaComOutro: readonly string[]) => {
-    if (jaComOutro.length > 0) pushJoinToast(namedTakenText(nome, tokenNamesOf(jaComOutro)))
-    if (semToken.length === 0) return
-    const actions = deps.restoreToken === undefined ? [] : [{ label: 'Pôr token', run: () => putTokens(playerId, semToken) }]
-    pushJoinToast(noTokenText(semToken), { actions })
-  }
-
-  /**
-   * MUNDO DO LIVRO: os nomes que entraram na mesa vão para a lista do app
-   * (`<appData>/livros/jogadores-vistos.json`), para o seletor da página
-   * Jogadores. Junta as mudanças por `VISTOS_DEBOUNCE_MS`, fora do caminho da
-   * mensagem; só no app instalado (no teste e no navegador não há disco) e
-   * nunca na ponte da Visão de jogador (`registrarJogadoresVistos: false`).
-   */
-  let vistos: readonly JogadorVisto[] | null = null
-  let vistosTimer: ReturnType<typeof setTimeout> | null = null
-  const registrarNomesVistos = (nomes: readonly string[]) => {
-    if (deps.registrarJogadoresVistos === false || !isTauri() || nomes.length === 0) return
-    if (vistosTimer !== null) clearTimeout(vistosTimer)
-    vistosTimer = setTimeout(() => {
-      vistosTimer = null
-      void (async () => {
-        try {
-          if (vistos === null) vistos = (await lerJogadoresVistos()).vistos
-          const novos = registrarVistos(vistos, nomes, now())
-          if (novos === vistos) return
-          vistos = novos
-          await gravarJogadoresVistos(novos)
-        } catch (erro) {
-          // Lista de conveniência: a falha avisa e a sala segue.
-          toastSink.push('error', erro instanceof Error ? erro.message : String(erro))
-        }
-      })()
-    }, VISTOS_DEBOUNCE_MS)
-  }
-
-  /**
-   * Retomar a mesa: "Ana voltou: Lírio devolvida", com "Desfazer" — quem
-   * digitou o nome de outro não leva a ficha sem o mestre ver. Os avisos de
-   * uma mesa inteira voltando se juntam numa caixa só.
-   */
-  const announceReclaim = (reclaimed: ReclaimedSeat) => {
-    const w = world()
-    const names = reclaimed.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    pushJoinToast(reclaimText(reclaimed.name, names), {
-      grupo: 'Mesa retomada',
-      actions: [{ label: 'Desfazer', run: () => undoReclaim(reclaimed.playerId) }],
-    })
-  }
-
-  const undoReclaim = (playerId: string) => {
-    if (session === null) return
-    void dispatch(session.undoReclaim(playerId))
-    broadcastNow()
-    notifyPlayersIfChanged()
-  }
-
-  const cancelDropTimer = () => {
-    if (dropTimer !== null) clearTimeout(dropTimer)
-    dropTimer = null
-  }
-
-  /**
-   * A conexão de alguém caiu: o mestre fica sabendo sem ir conferir o Grupo,
-   * mas só depois de `DROP_ANNOUNCE_DELAY_MS` — o Wi-Fi que pisca volta antes
-   * e não vira aviso, e quem cai junto sai num aviso só.
-   */
-  const scheduleDropAnnounce = (playerId: string, name: string) => {
-    pendingDrops.set(playerId, name)
-    if (dropTimer === null) dropTimer = setTimeout(flushDrops, DROP_ANNOUNCE_DELAY_MS)
-  }
-
-  const flushDrops = () => {
-    dropTimer = null
-    const dropped = [...pendingDrops]
-    pendingDrops.clear()
-    if (session === null || dropped.length === 0) return
-    const toastId = pushJoinToast(dropText(dropped.map(([, name]) => name)))
-    for (const [playerId] of dropped) dropToasts.set(playerId, toastId)
-  }
-
-  /**
-   * Voltou pelo resume. Antes do aviso de queda: silêncio, o mestre nem soube.
-   * Depois: "Gina voltou", e o "Gina caiu" dela sai da tela (o de um grupo
-   * fica enquanto alguém dele ainda está fora).
-   */
-  const announceReturn = (playerId: string, name: string) => {
-    if (pendingDrops.delete(playerId)) {
-      if (pendingDrops.size === 0) cancelDropTimer()
-      return
-    }
-    const dropToast = dropToasts.get(playerId)
-    if (dropToast !== undefined) {
-      dropToasts.delete(playerId)
-      if (![...dropToasts.values()].includes(dropToast)) toastSink.dismiss(dropToast)
-    }
-    pushJoinToast(`${name} voltou`)
-  }
-
-  const resetDrops = () => {
-    cancelDropTimer()
-    pendingDrops.clear()
-    dropToasts.clear()
-  }
+  const {
+    registrarNomesVistos,
+    announceReturn,
+    announceJoin,
+    announceAccountJoin,
+    announceNamedJoin,
+    announceUndelivered,
+    announceReclaim,
+    scheduleDropAnnounce,
+    resetDrops,
+  } = criarEntradasEQuedasNaPonte({
+    deps,
+    isTauri,
+    now,
+    toastSink,
+    pushJoinToast,
+    waitingJoinToasts,
+    lerSessao: () => session,
+    world,
+    notifyPlayersIfChanged,
+    dispatch,
+    broadcastNow,
+  })
 
   /**
    * Tira da tela o aviso de todo pedido que já não espera o mestre: o
@@ -1913,63 +1652,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       return currentRoom
     },
 
-    startTunnel() {
-      // Duplo clique: mesma promise, um túnel só.
-      if (pendingTunnel !== null) return pendingTunnel
-      if (currentRoom === null) {
-        // Pede uma ação (abrir a sala) antes do gesto poder acontecer: aviso que
-        // ensina, fica até o mestre dispensar (fronteira em `lib/erroQueEnsina.ts`).
-        toastSink.push('instrucao', 'Abra a mesa online antes de torná-la pública')
-        return Promise.resolve()
-      }
-      if (tunnelState.kind === 'ready') return Promise.resolve()
-      tunnelAttemptSeq += 1
-      const attempt = tunnelAttemptSeq
-      activeTunnelAttempt = attempt
-      // Retorno imediato ao clique; o Rust troca para "downloading" se precisar baixar.
-      setTunnel({ kind: 'connecting' })
-      const running = runTunnel(attempt)
-      pendingTunnel = running
-      void running.then(() => {
-        if (pendingTunnel === running) pendingTunnel = null
-      })
-      return running
-    },
-
-    async stopTunnel() {
-      resetTunnel()
-      try {
-        await deps.invoke('net_stop_tunnel')
-      } catch (error) {
-        reportError('Não foi possível encerrar o link público', error)
-      }
-    },
-
-    tunnel() {
-      return tunnelState
-    },
-
-    laserMove(x, y) {
-      if (session === null || !Number.isFinite(x) || !Number.isFinite(y)) return
-      // Inteiro basta para o rastro e encurta o payload que sai 20 vezes por segundo.
-      const point = { x: Math.round(x), y: Math.round(y) }
-      if (laserTimer === null) {
-        laserSent = true
-        sendLaser({ type: 'laser', points: [point] })
-        armLaserTimer()
-        return
-      }
-      // Acima do teto sai o ponto mais antigo: o jogador descartaria o lote inteiro.
-      if (laserBuffer.length >= LASER_MAX_POINTS_PER_MESSAGE) laserBuffer.shift()
-      laserBuffer.push(point)
-      laserSent = true
-    },
-
-    laserOff() {
-      if (session === null || !laserSent) return
-      // O que ainda esperava a janela fica para trás: são menos de 50 ms de rastro que sumiria em 1 s.
-      resetLaser()
-      sendLaser({ type: 'laser', off: true })
-    },
+    ...metodosDoTunelEDoLaser,
   }
 }
