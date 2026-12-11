@@ -2,6 +2,7 @@ import type { Pin, Token } from '../types/map'
 import { PIN_TRAVEL_MAX_TOKENS } from '../net/protocol'
 import { alcancaPino } from '../regras/alcance'
 import { estaCongelada } from '../regras/congelado'
+import { quemPodeIrAFrente } from '../regras/ajudante'
 import type { AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { readContract } from './tokenLoan'
 import { isNear, NEAR_SQUARES } from './travelTogether'
@@ -35,16 +36,17 @@ export function pinTravelGroup<T extends Point>(own: readonly T[], pin: Point, g
 
 /**
  * O grupo do pino entre as fichas `mine` do jogador — a mesma conta no cartão
- * (as caixas) e no host (o que ele aceita). O ajudante contratado (`isHelper`)
+ * (as caixas) e no host (o que ele aceita). O ajudante contratado (`ehAjudante`)
  * não é escolha: ele segue o jogador sozinho (`loanedFollowers` no host). Com
- * ficha própria, o grupo é o das próprias. Só com ajudantes na mão, é só o
- * mais perto do pino, que vai à frente: os outros atravessam de qualquer
- * jeito, então oferecer caixa para deixá-los seria uma caixa sem efeito.
+ * ficha própria, o grupo é o das próprias (`quemPodeIrAFrente`). Só com
+ * ajudantes na mão, é só o mais perto do pino, que vai à frente: os outros
+ * atravessam de qualquer jeito, então oferecer caixa para deixá-los seria uma
+ * caixa sem efeito.
  */
-export function pinTravelGroupOf<T extends Point>(mine: readonly T[], isHelper: (token: T) => boolean, pin: Point, grid: number): T[] {
-  const own = mine.filter((token) => !isHelper(token))
-  if (own.length > 0) return pinTravelGroup(own, pin, grid)
-  return pinTravelGroup(mine, pin, grid).slice(0, 1)
+export function pinTravelGroupOf<T extends Point>(mine: readonly T[], ehAjudante: (token: T) => boolean, pin: Point, grid: number): T[] {
+  const frente = quemPodeIrAFrente(mine, ehAjudante)
+  const grupo = pinTravelGroup(frente, pin, grid)
+  return frente.some((token) => !ehAjudante(token)) ? grupo : grupo.slice(0, 1)
 }
 
 /**
@@ -69,23 +71,22 @@ export function pinTravelChosenReach(chosen: readonly Point[], pin: Point, grid:
  * pino, e uma que ficou de fora (ou a própria escolhida da frente) chegar mais
  * perto o encolheria — o pedido que o jogador não desfez seria recusado sem ele
  * ter feito nada. As fichas de onde se escolhe são as mesmas do grupo: com
- * ficha própria na mão, ajudante contratado (`isHelper`) não é escolha.
+ * ficha própria na mão, ajudante contratado (`ehAjudante`) não é escolha.
  */
 export function pinTravelChosenWithin<T extends Point & { id: string }>(
   mine: readonly T[],
-  isHelper: (token: T) => boolean,
+  ehAjudante: (token: T) => boolean,
   pin: Point,
   chosenIds: ReadonlySet<string>,
   reach: number,
 ): T[] {
-  const own = mine.filter((token) => !isHelper(token))
-  const pool = own.length > 0 ? own : mine
+  const pool = quemPodeIrAFrente(mine, ehAjudante)
   const distanceOf = (token: T): number => Math.hypot(token.x - pin.x, token.y - pin.y)
   return pool.filter((token) => chosenIds.has(token.id) && distanceOf(token) <= reach).sort((a, b) => distanceOf(a) - distanceOf(b))
 }
 
 /** O ajudante contratado chega com o acordo na ficha (`contrato`): é por ele que a tela o reconhece. */
-const isHelper = (token: Token): boolean => readContract(token.contrato) !== undefined
+const ehAjudanteContratado = (token: Token): boolean => readContract(token.contrato) !== undefined
 
 /** Uma caixa do "Quem passa?": a ficha e o nome dela. */
 export interface PinTravelChoice {
@@ -106,7 +107,7 @@ export interface PinTravelChoice {
 export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly string[], pin: Point, grid: number): PinTravelChoice[] {
   const owned = new Set(ownIds)
   const mine = tokens.filter((t) => owned.has(t.id) && !estaCongelada(t) && !vaiSemDirigir(t))
-  return pinTravelGroupOf(mine, isHelper, pin, grid).map((t) => ({ id: t.id, name: t.name }))
+  return pinTravelGroupOf(mine, ehAjudanteContratado, pin, grid).map((t) => ({ id: t.id, name: t.name }))
 }
 
 /**
@@ -120,8 +121,7 @@ export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly stri
 export function passagemCongelada(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
   const owned = new Set(ownIds)
   const mine = tokens.filter((t) => owned.has(t.id))
-  const proprias = mine.filter((t) => !isHelper(t))
-  const encostadas = (proprias.length > 0 ? proprias : mine).filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
+  const encostadas = quemPodeIrAFrente(mine, ehAjudanteContratado).filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
   return encostadas.length > 0 && encostadas.every(estaCongelada)
 }
 
@@ -150,8 +150,7 @@ export function vaiSemDirigir(token: Pick<Token, 'aBordo'>): boolean {
 export function passagemABordo(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
   const owned = new Set(ownIds)
   const mine = tokens.filter((t) => owned.has(t.id))
-  const proprias = mine.filter((t) => !isHelper(t))
-  const pool = proprias.length > 0 ? proprias : mine
+  const pool = quemPodeIrAFrente(mine, ehAjudanteContratado)
   const encostadas = pool.filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
   const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => !estaCongelada(t))
   return soltas.length > 0 && soltas.every(vaiSemDirigir)

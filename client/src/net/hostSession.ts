@@ -344,6 +344,7 @@ import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, moc
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
 import type { PersonagemAjustarMessage, PersonagemCriarMessage, PersonagemEditarMessage, PersonagemImagemMessage, TokenDoPersonagem } from './protocoloDoPersonagem'
 import { alcancaPino } from '../regras/alcance'
+import { quemPodeIrAFrente } from '../regras/ajudante'
 
 /** Como a ficha livre de nome em branco aparece na lista de quem chega. */
 const SEAT_OPTION_UNNAMED = 'Ficha sem nome'
@@ -8383,14 +8384,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * dele (`seen`: respeita camada oculta e ficha escondida pelo mestre).
    * AJUDANTE CONTRATADO: quem atravessa é o personagem do jogador, mesmo com
    * o ajudante mais perto do pino — senão o personagem fica para trás e a
-   * cena do jogador vira a do ajudante. Só com o ajudante na mão é ele que vai.
+   * cena do jogador vira a do ajudante. Só com o ajudante na mão é ele que vai
+   * (`quemPodeIrAFrente`, a mesma conta do cartão do jogador).
    */
-  function travelCandidates(playerId: string, seen: readonly Token[]): Token[] {
+  function travelCandidates(playerId: string, seen: readonly Token[]): readonly Token[] {
     const owned = new Set(ownership[playerId] ?? [])
-    const mine = seen.filter((t) => owned.has(t.id))
     const loaned = loansFor(playerId)
-    const own = mine.filter((t) => !loaned.has(t.id))
-    return own.length > 0 ? own : mine
+    return quemPodeIrAFrente(seen.filter((t) => owned.has(t.id)), (t) => loaned.has(t.id))
   }
 
   /**
@@ -8418,9 +8418,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const owned = new Set(ownership[playerId] ?? [])
     const loaned = loansFor(playerId)
     const mine = seen.filter((t) => owned.has(t.id))
-    const isHelper = (t: Token): boolean => loaned.has(t.id)
+    const ehAjudante = (t: Token): boolean => loaned.has(t.id)
     const picked =
-      reach === undefined ? pinTravelGroupOf(mine, isHelper, pin, grid).filter((t) => wanted.has(t.id)) : pinTravelChosenWithin(mine, isHelper, pin, wanted, reach)
+      reach === undefined ? pinTravelGroupOf(mine, ehAjudante, pin, grid).filter((t) => wanted.has(t.id)) : pinTravelChosenWithin(mine, ehAjudante, pin, wanted, reach)
     return picked.length === wanted.size ? picked : null
   }
 
