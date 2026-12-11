@@ -17,7 +17,6 @@ import { definirEstiloDaCena, estiloDoMapa } from '../lib/estiloDoMapa'
 
 
 import { mapaDoPiso } from '../lib/pisos'
-import { pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
 
 
 
@@ -74,23 +73,16 @@ import { type GridAlignResult } from '../lib/gridAlign'
 
 
 
-import { raioDoPincelDeTextura } from '../lib/texturas'
-
-import { raioDoSpray } from '../lib/carimbos'
-import { unidadeDoRelevo } from '../lib/relevo'
 
 
 
-import { abismoNoPonto } from '../lib/abismo'
 
-import { abismosDoMapa } from '../lib/abismoPintado'
+
 
 
 
 
 import { gestoMexeNoMapa, type ModoDoGesto } from './modoDoGesto'
-import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from './pinceisNoEditor'
-import { criarGestoDoCarimbo } from './carimboNoEditor'
 
 import { criarTecladoDoCanvas } from './canvas/teclado'
 import { type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
@@ -108,14 +100,10 @@ import { criarBorracha, type ContextoDaBorracha } from './canvas/ponteiro/borrac
 import { criarAlvoDoClique, type ContextoDoAlvoDoClique } from './canvas/ponteiro/alvoDoClique'
 import { criarRascunhoComGuia, type ContextoDoRascunhoComGuia } from './canvas/ponteiro/rascunhoComGuia'
 import { criarPassoDaFicha, type ContextoDoPassoDaFicha } from './canvas/ponteiro/passoDaFicha'
-import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
-import { criarPassadaDaBorracha } from './passadaDaBorracha'
 
 
 
-import { raioDoPincelDeNeblina } from './neblinaNoEditor'
-import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 
 
 
@@ -214,7 +202,7 @@ import { nextTokenName } from '../lib/mapFactory'
 
 
 
-import { findSelectableAt, type SelectableHit } from '../lib/selectionHitTest'
+import { findSelectableAt } from '../lib/selectionHitTest'
 
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
 import { type DesenhoPorPontos } from '../lib/pontosChave'
@@ -289,6 +277,7 @@ import { criarConsultasDoMapa, type ContextoDasConsultasDoMapa } from './canvas/
 import { criarCamadasDoMapa, type ContextoDasCamadasDoMapa } from './canvas/camadasDoMapa'
 import { criarApoioDoGesto, type ContextoDoApoioDoGesto } from './canvas/ponteiro/apoioDoGesto'
 import { criarCursorERascunho, type ContextoDoCursorERascunho } from './canvas/ponteiro/cursorERascunho'
+import { criarGestosDoPincel, type ContextoDosGestosDoPincel } from './canvas/ponteiro/gestosDoPincel'
 
 const MIN_ROOM_NAME_EDITOR_FONT = 12
 
@@ -1602,84 +1591,19 @@ function PixiCanvasDoContexto({
       }
       const { eraseAt } = criarBorracha(contextoDaBorracha)
 
-      // BORRACHA (`passadaDaBorracha.ts`): uma passada = um Ctrl+Z; o corte no ponto é o `eraseAt` acima.
-      const passadaDaBorracha = criarPassadaDaBorracha({ apagar: (ponto) => eraseAt(ponto) })
-
-      /** Mostra o aviso de um gesto, se ele já não estiver na tela. */
-      const avisarSemRepetir = (texto: string) => {
-        const toasts = useToastStore.getState()
-        if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
+      const contextoDosGestosDoPincel: ContextoDosGestosDoPincel = {
+        eraseAt,
+        get draftGraphics() { return draftGraphics },
+        get anelDoPincelGraphics() { return anelDoPincelGraphics },
+        get mode() { return mode },
+        get gestoDaAgua() { return gestoDaAgua },
+        get gestoDoAbismo() { return gestoDoAbismo },
+        get camera() { return camera },
+        get texturas() { return texturas },
+        get carimbos() { return carimbos },
+        doPisoEmEdicao,
       }
-
-      // PINCEL DE REVELAR e PENHASCO (`pinceisNoEditor.ts`): o traço em curso fica no gesto e só vira mapa ao soltar.
-      const gestoDoPincelDeRevelar = criarGestoDoPincelDeRevelar({ rascunho: draftGraphics, avisar: avisarSemRepetir })
-      const gestoDoPenhasco = criarGestoDoPenhasco({ rascunho: draftGraphics, avisar: avisarSemRepetir })
-
-      /**
-       * Anel do pincel de Texturas: o tamanho do pincel em volta do ponteiro,
-       * escuro por fora e claro por dentro (lê-se na neve e na floresta). Some
-       * com o balde (que não tem tamanho) e fora da ferramenta.
-       */
-      const desenharAnelDoPincel = (centro: Point | null) => {
-        anelDoPincelGraphics.clear()
-        if (centro === null) return
-        const { activeTool, texturaModo, texturaTamanho, carimboLargura, carimboModo, map } = useMapStore.getState()
-        // Carimbos: o anel é a largura do spray (e da borracha) — onde os objetos vão cair. No Traço os
-        // objetos caem no caminho da mão, sem largura: o anel só aparece na borracha do Alt, durante o gesto.
-        const apagandoNoTraco = mode === 'painting-carimbo' && gestoDoCarimbo.semSpray()
-        const raio =
-          activeTool === 'carimbos'
-            ? carimboModo === 'traco' && !apagandoNoTraco
-              ? null
-              : raioDoSpray(unidadeDoRelevo(map), carimboLargura)
-            : activeTool === 'texturas' && texturaModo !== 'balde'
-              ? raioDoPincelDeTextura(unidadeDoRelevo(map), texturaTamanho)
-              : activeTool === 'neblina'
-                ? raioDoPincelDeNeblina(map, usePincelDaNeblina.getState().tamanho)
-                : activeTool === 'agua'
-                  ? // Água: o pincel da escolhida (Mais/Menos água, areia); sem pincel, as bolinhas, sem anel.
-                    gestoDaAgua.raioDoPincel()
-                  : activeTool === 'abismo'
-                    ? // Abismo: o pincel que cava (e tapa com Alt); no Contornar, sem anel.
-                      gestoDoAbismo.raioDoPincel()
-                    : null
-        if (raio === null) return
-        const px = 1 / camera.scale
-        anelDoPincelGraphics.circle(centro.x, centro.y, raio).stroke({ width: 3 * px, color: 0x000000, alpha: 0.4 })
-        anelDoPincelGraphics.circle(centro.x, centro.y, raio).stroke({ width: 1.25 * px, color: 0xffffff, alpha: 0.85 })
-      }
-
-      // TEXTURAS (`pinceisNoEditor.ts`): a pincelada (ou o balde); o anel do pincel segue a mão.
-      const gestoDaTextura = criarGestoDaTextura({
-        rascunho: draftGraphics,
-        avisar: avisarSemRepetir,
-        ladrilhoParaPrevia: (id, importadas) => texturas.ladrilhoParaPrevia(id, importadas),
-        anel: (p) => desenharAnelDoPincel(p),
-      })
-      // CARIMBOS (`carimboNoEditor.ts`): o clique, o spray, o traço ou a borracha; a prévia mora no renderer dos carimbos.
-      const gestoDoCarimbo = criarGestoDoCarimbo({
-        previa: { mostrar: (novos, apagando, importados) => carimbos.mostrarPrevia(novos, apagando, importados), limpar: () => carimbos.limparPrevia() },
-        doPiso: doPisoEmEdicao,
-        anel: (p) => desenharAnelDoPincel(p),
-        avisar: avisarSemRepetir,
-      })
-      // PINCEL DE BLOCOS do Chão (`blocosNoEditor.ts`): as células do traço só viram mapa ao soltar.
-      const gestoDosBlocos = criarGestoDosBlocos({ rascunho: draftGraphics })
-
-      /**
-       * Chão fica por baixo de tudo: só vira alvo de clique quando nada acima
-       * dele (`findSelectableAt`) foi acertado. Camada/hidden/locked já são
-       * tratados em `findFloorPieceAt`.
-       */
-      const floorHitAt = (map: MapData, point: Point): SelectableHit | null => {
-        const pisoAtivo = useMapStore.getState().pisoAtivo
-        // ABISMO: a boca é um buraco no chão; o clique nela é do abismo (`itemDoTerrenoNoClique`), não da peça de baixo.
-        // Vale para o contornado e para o pintado por pincel (a ilha dele é chão: o clique nela é da peça).
-        if (abismoNoPonto(abismosDoMapa(map), pisoAtivo, point) !== null) return null
-        // Só o chão do piso em edição: a peça do térreo não se vê do 1º piso.
-        const piece = pecaDeChaoNoPiso(map, pisoAtivo, point)
-        return piece ? { kind: 'floor', id: piece.id, draggable: true } : null
-      }
+      const { passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt } = criarGestosDoPincel(contextoDosGestosDoPincel)
       const contextoDosRascunhos: ContextoDosRascunhos = {
         onRoomCreatedRef,
         openNameEditor,
