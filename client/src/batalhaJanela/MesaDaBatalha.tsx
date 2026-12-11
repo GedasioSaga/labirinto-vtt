@@ -1,11 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode, type RefObject } from 'react'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { textoDoAbrirMao, textoDoUso } from './trilhaDoContra'
-import type { CartaNoEspelho, EspelhoDaBatalha, ItemDaCartaNoEspelho, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
+import type { CartaNoEspelho, EspelhoDaBatalha, ItemDaCartaNoEspelho, MiraDaMesa, PedidoDaMesa, PendenteNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
 import { useAgora, Relogio, Avatar, Barra, Mini, Seta } from './daMesaDaBatalha/pecas'
 import { lancavel, type AoMirar, EscolhaDoGolpe } from './daMesaDaBatalha/EscolhaDoGolpe'
 import { TrocaDaReacao, AindaEsperando, TrocaDoContra } from './daMesaDaBatalha/TrocasDaVez'
+import { OutrasAcoesDaVez } from './daMesaDaBatalha/OutrasAcoesDaVez'
+import { type ItemDoMais, MenuMais } from './daMesaDaBatalha/MenuMais'
 
 /**
  * A TELA DA MESA DA BATALHA (protótipo aprovado em 19/11/2026,
@@ -152,79 +154,6 @@ function LinhaDaOrdem({ carta, etiqueta, darVezDesligado, onDarVez, menu }: { ca
   )
 }
 
-interface ItemDoMais {
-  chave: string
-  rotulo: string
-  perigo?: boolean
-  desligado?: string | null
-  /** Chave de ligar e desligar (a câmera, o som): `true` = ligada. Ausente = item de ação. */
-  marcado?: boolean
-  /** O estado escrito à direita da chave ("sim", "mudo"). */
-  estado?: string
-  onEscolher: () => void
-}
-
-/** O menu "Mais": setas, Home e End andam; Esc fecha e devolve o foco ao botão. */
-function MenuMais({ itens, peloTeclado, onFechar }: { itens: readonly (ItemDoMais | 'separador')[]; peloTeclado: boolean; onFechar: (devolverFoco: boolean) => void }) {
-  const raiz = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    raiz.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
-    const fora = (evento: PointerEvent) => {
-      const alvo = evento.target
-      if (alvo instanceof Node && raiz.current !== null && !raiz.current.contains(alvo) && !(alvo instanceof Element && alvo.closest('[data-mais]') !== null)) onFechar(false)
-    }
-    document.addEventListener('pointerdown', fora)
-    return () => document.removeEventListener('pointerdown', fora)
-  }, [onFechar])
-  const teclas = (evento: TeclaDoReact<HTMLDivElement>) => {
-    const botoes = [...(raiz.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
-    const indice = botoes.indexOf(document.activeElement as HTMLButtonElement)
-    const ir = { ArrowDown: (indice + 1) % botoes.length, ArrowUp: (indice - 1 + botoes.length) % botoes.length, Home: 0, End: botoes.length - 1 }[evento.key]
-    if (ir !== undefined) {
-      evento.preventDefault()
-      botoes[ir]?.focus()
-      return
-    }
-    if (evento.key === 'Escape') {
-      evento.preventDefault()
-      evento.stopPropagation()
-      onFechar(true)
-      return
-    }
-    if (evento.key === 'Tab') onFechar(false)
-  }
-  return (
-    <div className="mb-menu" role="menu" aria-label="Mais ações da batalha" ref={raiz} onKeyDown={teclas} data-teclado={peloTeclado ? 'sim' : undefined}>
-      {itens.map((item, indice) =>
-        item === 'separador' ? (
-          <div key={`sep-${indice}`} role="separator" />
-        ) : (
-          <button
-            key={item.chave}
-            type="button"
-            role={item.marcado === undefined ? 'menuitem' : 'menuitemcheckbox'}
-            aria-checked={item.marcado}
-            className={item.perigo ? 'mb-menu__perigo' : undefined}
-            disabled={item.desligado != null}
-            title={item.desligado ?? undefined}
-            onClick={() => {
-              onFechar(false)
-              item.onEscolher()
-            }}
-          >
-            {item.rotulo}
-            {item.estado !== undefined && (
-              <span className="mb-menu__estado" aria-hidden="true">
-                {item.estado}
-              </span>
-            )}
-          </button>
-        ),
-      )}
-    </div>
-  )
-}
-
 /**
  * A frase do status depois de um item do menu da carta. O que abre janela abre na principal: na doca ela
  * aparece por cima e não precisa de frase; na janela à parte, a frase diz onde ela está.
@@ -233,94 +162,6 @@ function feitoDoItem(item: ItemDaCartaNoEspelho, nome: string, lugar: 'doca' | '
   const rotulo = item.rotulo.replace(/…$/, '')
   if (item.abreNoApp) return lugar === 'janela' ? `${rotulo} (${nome}): abriu na janela principal do app.` : null
   return `${nome}: ${rotulo}.`
-}
-
-/** "1 forma", "3 passivas". */
-function contagem(quantos: number, um: string, varios: string): string {
-  return `${quantos} ${quantos === 1 ? um : varios}`
-}
-
-interface BotaoDaOutraProps {
-  nome: string
-  /** A segunda linha: o estado (carga, forma ativa, quantos) ou o motivo de estar apagado. */
-  detalhe: string
-  motivo: string | null
-  parado: boolean
-  onEscolher: () => void
-}
-
-function BotaoDaOutra({ nome, detalhe, motivo, parado, onEscolher }: BotaoDaOutraProps) {
-  return (
-    <button type="button" className="mb-bt mb-outras__bt" disabled={parado || motivo !== null} onClick={onEscolher}>
-      <span className="mb-outras__nome">{nome}</span>
-      <small>{detalhe}</small>
-    </button>
-  )
-}
-
-interface OutrasAcoesProps {
-  outras: OutrasAcoesNoEspelho
-  ocupado: boolean
-  desligado: boolean
-  onConcentrar: () => void
-  /** Abre o menu da vez sobre o mapa já na tela; `rotulo` vai na frase do status. */
-  onAbrir: (tela: TelaDoMenuDoMapa, rotulo: string) => void
-}
-
-/**
- * Pedido do dono de 26/11/2026 (a mesa reduzida "sentindo falta do concentração, transformação e usar item"):
- * o Concentrar SEMPRE, com o mesmo pedido da tira do menu da vez; a Transformação, as Passivas e o Usar item só
- * quando a ficha tem, e abrem o menu da vez sobre o mapa já na tela deles (as mesmas telas e regras do menu
- * completo: a ação que a forma gasta, a troca da imagem, o custo da passiva, a mira do item).
- */
-function OutrasAcoesDaVez({ outras, ocupado, desligado, onConcentrar, onAbrir }: OutrasAcoesProps) {
-  const tituloId = useId()
-  const { concentrar, transformacao, passivas, itens } = outras
-  const parado = ocupado || desligado
-  const noMapa = (texto: string) => `${texto} · abre no mapa`
-  return (
-    <section className="mb-outras" aria-labelledby={tituloId}>
-      <h3 className="mb-outras__tit" id={tituloId}>
-        Outras ações
-      </h3>
-      <div className="mb-outras__lista">
-        <BotaoDaOutra
-          nome="Concentrar"
-          detalhe={concentrar.motivo ?? (concentrar.carga > 0 ? `Carga ${concentrar.carga}` : 'Gasta a Simples: o próximo golpe sai ×1,5')}
-          motivo={concentrar.motivo}
-          parado={parado}
-          onEscolher={onConcentrar}
-        />
-        {transformacao !== null && (
-          <BotaoDaOutra
-            nome="Transformação"
-            detalhe={transformacao.motivo ?? noMapa(transformacao.ativa !== null ? `Ativa: ${transformacao.ativa}` : contagem(transformacao.quantas, 'forma', 'formas'))}
-            motivo={transformacao.motivo}
-            parado={parado}
-            onEscolher={() => onAbrir('formas', 'A Transformação')}
-          />
-        )}
-        {passivas !== null && (
-          <BotaoDaOutra
-            nome="Passivas"
-            detalhe={passivas.motivo ?? noMapa(passivas.ativas > 0 ? contagem(passivas.ativas, 'ativa', 'ativas') : contagem(passivas.quantas, 'passiva', 'passivas'))}
-            motivo={passivas.motivo}
-            parado={parado}
-            onEscolher={() => onAbrir('passivas', 'As Passivas')}
-          />
-        )}
-        {itens !== null && (
-          <BotaoDaOutra
-            nome="Usar item"
-            detalhe={itens.motivo ?? noMapa(contagem(itens.quantos, 'item', 'itens'))}
-            motivo={itens.motivo}
-            parado={parado}
-            onEscolher={() => onAbrir('itens', 'Os itens')}
-          />
-        )}
-      </div>
-    </section>
-  )
 }
 
 /** A etiqueta da linha da ordem: quem reage, quem contra-ataca, quem vem a seguir. */
