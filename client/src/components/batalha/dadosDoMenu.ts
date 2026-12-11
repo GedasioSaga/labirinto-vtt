@@ -6,7 +6,7 @@ import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/
 import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
 import type { MultiplicadorExtra } from '../../lib/batalha/mecanica/modelo'
-import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
   CARGA_MAX,
@@ -37,11 +37,7 @@ import { categoriasQueOGolpeTesta } from '../../lib/batalha/resiste'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
-import { atrasDaFrente, direcaoDaRotacao, type Casa, type PegadaNaGrade } from '../../lib/batalha/area'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
-import type { SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
-import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
-import { pegadaDaFichaEm } from '../../lib/batalha/movimentoEmBatalha'
 import { danoDaTecnica } from '../../lib/batalha/leituraDaTecnica'
 import { formaQueATecnicaLiga, subidaDeParte } from '../../lib/batalha/transformacao'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
@@ -67,24 +63,21 @@ import {
   vezesDeRecarga,
 } from '../../lib/batalha/leituraDaFicha'
 import { danoFinal, danoQueChega, saidasDaRolagem } from '../../lib/batalha/reacao'
-import { blocosEntreTokens, ordenarAlvosDaMira } from '../../lib/batalha/ordemDosAlvos'
-import type { CartaParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoCusto } from '../../lib/vidaDaFicha'
-import type { AlvoNoContexto, ContextoDosRequisitos, QuemUsaNoContexto } from '../../lib/batalha/requisitos/contexto'
-import { contextoDoMenuDoJogador } from '../../lib/batalha/requisitos/montar'
+import type { ContextoDosRequisitos } from '../../lib/batalha/requisitos/contexto'
 import { TIPOS_DE_ARMA } from '../../lib/itens/modelo'
 import { tipoDaVaga, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { acaoDaRecarga, balasParaRecarregar, type BalaParaRecarregar } from '../../lib/batalha/penteNaBatalha'
 import type { CondicaoPropria } from '../../types/map'
 import type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, LinhaDaLeitura, OpcaoNaTela } from './doMenu/tipos'
 export type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, LinhaDaLeitura, OpcaoNaTela, RespostaNaTela } from './doMenu/tipos'
-import type { AlvoDoSoSeNaTela, AlvoNaMira, FichaComPosicao, GradeDaMira, PosicoesDaTela } from './doMenu/tiposDaMira'
 export type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
 export { combateDoJogador, economiaEmTexto, type PipDaVez, pipsDaVez } from './doMenu/daVez'
 import { ateDoAlvoOuDoCentro, comAlcance } from './doMenu/alvosDaMira'
 export { alvoDaMira, alvosDoRecorte, alvosEmVoltaDoCentro, alvoServeAoAbrir, alvosNaAreaDaMira, alvosNaAreaPelaGrade, alvosNaOrdemDaAjuda, areaComFrente, caidoQueOReviverServe, curaNoAlvoDaMira, danoForaDoLado, direcaoDaAreaAoAbrir, distanciaNaMira, feridosParaACura, foraDoAlcanceNaMira, golpeDeAjuda, ladoDaCartaNaMira, marcadosAoAbrirAMira, miraComGrade, MOTIVO_SEM_PERSONAGEM, motivoDoAlvoNaTecnica, quemSaiDoAlcanceNaMira, resistenciaNoAlvoDaMira, semFeridoDoLado, vidaNaMira } from './doMenu/alvosDaMira'
+export { alvoDoSoSeNoRecorte, alvosNaOrdemDaMira, posicoesDaTela, soSeNoAlvoDaTela } from './doMenu/ordemDaMira'
 
 /**
  * O ADAPTADOR DO MENU DA VEZ (F2 da batalha One Piece, seção 5.2 do plano):
@@ -185,96 +178,6 @@ export function leituraDoCartao(cartao: CartaoDaFicha | null, sistema: SistemaDe
  * é do jogador na LAN.
  */
 export const RECUSA_SEM_MOTIVO = 'A regra recusou: confira a ação, o custo, a recarga e o alvo.'
-
-/**
- * C4 (lote de 01/11): os alvos na ordem da mira, do ponto de vista de `deTokenId`:
- * inimigos do mais perto ao mais longe, os aliados depois, quem age por último
- * (`ordenarAlvosDaMira`). `tamanhoDaCasa` ausente (a Arena) = a conta em px, que
- * dá a mesma ordem fora do empate dentro da casa.
- */
-export function alvosNaOrdemDaMira<T extends AlvoNaMira>(alvos: readonly T[], fichas: readonly FichaComPosicao[], deTokenId: string, tamanhoDaCasa?: number, mapa?: MapaDoAlcance, condicoes?: readonly SeloQueMudaOAlcance[]): T[] {
-  const porId = new Map(fichas.map((ficha) => [ficha.id, ficha] as const))
-  const ponto = (tokenId: string) => {
-    const ficha = porId.get(tokenId)
-    return ficha === undefined || ficha.x === undefined || ficha.y === undefined ? undefined : { x: ficha.x, y: ficha.y }
-  }
-  const temCasa = tamanhoDaCasa !== undefined && Number.isFinite(tamanhoDaCasa) && tamanhoDaCasa > 0
-  const casa = temCasa ? tamanhoDaCasa : 1
-  const origem = ponto(deTokenId)
-  const ordenados = ordenarAlvosDaMira(alvos, (tokenId) => blocosEntreTokens(origem, ponto(tokenId), casa))
-  if (!temCasa || origem === undefined) return ordenados
-  // F2 (fatia F, Giro de Pá): a casa de cada alvo em relação a quem age, para a mira marcar quem está na área.
-  const casaDe = (p: { x: number; y: number }): Casa => ({ col: Math.floor(p.x / casa), row: Math.floor(p.y / casa) })
-  const daOrigem = casaDe(origem)
-  // Construtor C3: a ficha inteira na grade, pela mesma casa de referência do passo em batalha, com o corpo onde ele está (`pegadaDaFichaEm`, o mesmo do host).
-  const pegadaDe = (p: { x: number; y: number }, tokenId: string): PegadaNaGrade => {
-    const size = porId.get(tokenId)?.size
-    return pegadaDaFichaEm(p, size, casa)
-  }
-  const deQuemAge = pegadaDe(origem, deTokenId)
-  const frente = direcaoDaRotacao(porId.get(deTokenId)?.rotation)
-  return ordenados.map((alvo) => {
-    const p = ponto(alvo.tokenId)
-    if (p === undefined) return alvo
-    const dele = casaDe(p)
-    const naGrade: GradeDaMira = { ficha: pegadaDe(p, alvo.tokenId), deQuemAge, frente }
-    if (mapa !== undefined) naGrade.mapa = mapa
-    if (condicoes !== undefined && condicoes.length > 0) naGrade.condicoes = condicoes
-    return { ...alvo, deslocamento: { col: dele.col - daOrigem.col, row: dele.row - daOrigem.row }, naGrade }
-  })
-}
-
-/**
- * L4 (9b-SOS (a) e (b)): a pegada e a frente de cada ficha pelo que a tela tem (x, y, size e rotation, a mesma conta da
- * ordem da mira), para o "pelas costas" da prévia. Sem o lado da casa (a mesa sem grade) = `undefined`: não sei.
- */
-export function posicoesDaTela(fichas: readonly FichaComPosicao[], tamanhoDaCasa: number | undefined): PosicoesDaTela | undefined {
-  if (tamanhoDaCasa === undefined || !Number.isFinite(tamanhoDaCasa) || tamanhoDaCasa <= 0) return undefined
-  const porId = new Map(fichas.map((ficha) => [ficha.id, ficha] as const))
-  return {
-    pegadaDoToken: (tokenId) => {
-      const ficha = porId.get(tokenId)
-      return ficha?.x === undefined || ficha.y === undefined ? null : pegadaDaFichaEm({ x: ficha.x, y: ficha.y }, ficha.size, tamanhoDaCasa)
-    },
-    frenteDoToken: (tokenId) => direcaoDaRotacao(porId.get(tokenId)?.rotation),
-  }
-}
-
-/**
- * L4 (9b-SOS (b)): o "Só se" de um alvo na mira de quem joga pela tela do jogador (o menu da vez, o bando e, na Arena,
- * todas as fichas). O retrato é o do menu (`quemUsa`) com só esse alvo. A vida do alvo só entra com a barra dele à vista
- * (decisão do Claude, 04/12: o NPC na LAN fica "não sei" e o x2 da vida não aparece; o host confere). O que a tela não
- * sabe (a marca, quem já agiu) fica "não sei" e não liga, como no host sem certeza.
- */
-export function soSeNoAlvoDaTela(quemUsa: QuemUsaNoContexto, posicoes: PosicoesDaTela | undefined, alvoDe: (tokenId: string) => AlvoDoSoSeNaTela | undefined): (soSe: SoSe, tokenId: string) => boolean {
-  return (soSe, tokenId) => {
-    const sabido = alvoDe(tokenId)
-    const alvo: AlvoNoContexto = { tokenId, nome: sabido?.nome ?? 'Ficha', barraVisivel: sabido?.barraVisivel === true }
-    if (sabido?.selos !== undefined) alvo.selos = sabido.selos
-    if (sabido?.tipo !== undefined) alvo.tipo = sabido.tipo
-    if (sabido?.vida !== undefined && alvo.barraVisivel) alvo.vida = sabido.vida
-    const minha = posicoes?.pegadaDoToken(quemUsa.tokenId) ?? null
-    const dele = posicoes?.pegadaDoToken(tokenId) ?? null
-    const frente = posicoes?.frenteDoToken(tokenId) ?? null
-    if (tokenId !== quemUsa.tokenId && minha !== null && dele !== null && frente !== null) alvo.deCostas = atrasDaFrente(dele, frente, minha)
-    return soSeVale(soSe, { quemUsa, alvos: [alvo] })
-  }
-}
-
-/**
- * L4 (9b-SOS (b)): o alvo como o recorte do jogador o tem: os selos da carta (para todos que a veem) e a vida só das
- * fichas que esta tela tem (a dele e a dos aliados; na Arena, todas): é a barra que ele vê. Fora da ordem = não sei.
- */
-export function alvoDoSoSeNoRecorte(cartas: readonly Pick<CartaParaJogador, 'tokenId' | 'personagemId' | 'nome' | 'selos'>[], fichas: readonly Personagem[], sistema: SistemaDeRpg, tokenId: string): AlvoDoSoSeNaTela | undefined {
-  const carta = cartas.find((candidata) => candidata.tokenId === tokenId)
-  if (carta === undefined) return undefined
-  const ficha = carta.personagemId === undefined ? undefined : fichas.find((candidata) => candidata.id === carta.personagemId)
-  const alvo: AlvoDoSoSeNaTela = { nome: ficha?.nome.trim() || carta.nome.trim() || 'Ficha', barraVisivel: ficha !== undefined }
-  if (carta.selos !== undefined) alvo.selos = carta.selos.map((selo) => selo.nome)
-  const vida = ficha === undefined ? undefined : contextoDoMenuDoJogador(ficha, sistema, tokenId, undefined).quemUsa.vida
-  if (vida !== undefined) alvo.vida = vida
-  return alvo
-}
 
 const ROTULO_DA_ACAO: Record<AcaoDaTecnica | 'passiva', string> = {
   simples: 'Simples',
