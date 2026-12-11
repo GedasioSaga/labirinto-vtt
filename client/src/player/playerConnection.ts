@@ -1,20 +1,14 @@
-import type { HazardKind, MapData, RegionPoint, Token } from '../types/map'
+import type { MapData, RegionPoint, Token } from '../types/map'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
 import type { TransicaoEscolhida } from '../transicoes/catalogo'
 import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
 import { baixarVideoDaCutscene, type BaixaDoVideo } from './baixarVideoDaCutscene'
-import { HAZARD_NOTICE_TTL_MS, isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
+import { isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
 import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTriggers'
 import { decodeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
-import {
-  PLAYER_MESSAGE_MAX_BYTES,
-  type DoorToggleRejection,
-  type JoinMessage,
-  type PlayerMessage,
-  type TokenHideRejection,
-} from '../net/protocol'
+import { PLAYER_MESSAGE_MAX_BYTES, type JoinMessage, type PlayerMessage } from '../net/protocol'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
@@ -23,7 +17,6 @@ import type { ChegadaDoLivro } from '../net/protocoloDoLivro'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
-import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   parseChatMessage,
@@ -82,7 +75,7 @@ import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorT
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
-import type { DoorNotice, DoorRequestPhase, CluePeers } from './conexao/avisos'
+import type { CluePeers } from './conexao/avisos'
 import {
   type ChatUnread,
   EMPTY_CHAT_LOG,
@@ -102,15 +95,7 @@ import {
   SILENCE_DEAD_AFTER_MS,
   WAKE_PROBE_MS,
   PING_ATRASADO_MS,
-  DOOR_NOTICE_TTL_MS,
-  MOVE_NOTICE_TTL_MS,
-  ESBARROU_TTL_MS,
-  CAMINHOS_ZERADOS_TTL_MS,
-  textoDoEsbarrao,
-  type MoveNoticeReason,
   isMoveRejection,
-  DOOR_REQUEST_NOTICE_TTL_MS,
-  HIDE_NOTICE_TTL_MS,
   MANUAL_RECONNECT_AFTER_MS,
   RECONNECT_ATTEMPT_TIMEOUT_MS,
   NO_ROUTE,
@@ -164,6 +149,7 @@ import { criarAvisosDosPedidos } from './conexao/avisosDosPedidos'
 import { criarNotasAcoesELaser } from './conexao/notasAcoesELaser'
 import { criarPedidosNoAr } from './conexao/pedidosNoAr'
 import { criarSegredoPassagemEViagem } from './conexao/segredoPassagemEViagem'
+import { criarAvisosDoMapa } from './conexao/avisosDoMapa'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -475,138 +461,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   /** A ficha que o `scene.changed` disse que atravessou (só no atalho), até o snapshot seguinte. */
   let arrivalTokenId: string | null = null
 
-  function clearDoorNotice(): void {
-    if (doorNoticeTimer !== null) clearTimeout(doorNoticeTimer)
-    doorNoticeTimer = null
-  }
-
-  /** Recusa do toque. Um aviso de porta por vez (o do pedido sai): os dois ocupam o mesmo lugar da tela. */
-  function showDoorNotice(reason: DoorToggleRejection, wallId: string, key?: string): void {
-    clearDoorNotice()
-    const notice: DoorNotice = { id: nextNoticeId++, reason, wallId }
-    if (key !== undefined) notice.key = key
-    setState({ doorNotice: notice, doorRequest: undefined })
-    // "Trancada" não some sozinho: dele saem os botões do pedido, e o jogador precisa de tempo para escolher.
-    if (reason === 'locked') return
-    doorNoticeTimer = setTimeout(() => {
-      doorNoticeTimer = null
-      setState({ doorNotice: undefined, moveNotice: undefined })
-    }, DOOR_NOTICE_TTL_MS)
-  }
-
-  let moveNoticeTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearMoveNotice(): void {
-    if (moveNoticeTimer !== null) clearTimeout(moveNoticeTimer)
-    moveNoticeTimer = null
-  }
-
-  /** Recusa do movimento (`TokenMoveRejection`) ou pouso em outro lugar após aceite (`TokenMoveLanding`). */
-  let esbarrouTimer: ReturnType<typeof setTimeout> | null = null
-
-  let caminhosZeradosTimer: ReturnType<typeof setTimeout> | null = null
-
-  /** O `zerados` do snapshot subiu na mesma batalha: o mestre zerou os caminhos (decisão 3: só ele zera). */
-  function avisoDosCaminhosZerados(antes: CaminhosDaBatalha | undefined, agora: CaminhosDaBatalha | undefined): { id: number } | undefined {
-    if (antes === undefined || agora === undefined || agora.zerados <= antes.zerados) return state.caminhosZerados
-    if (caminhosZeradosTimer !== null) clearTimeout(caminhosZeradosTimer)
-    caminhosZeradosTimer = setTimeout(() => {
-      caminhosZeradosTimer = null
-      setState({ caminhosZerados: undefined })
-    }, CAMINHOS_ZERADOS_TTL_MS)
-    return { id: nextNoticeId++ }
-  }
-
-  function showEsbarrao(andou: number, pediu: number): void {
-    if (esbarrouTimer !== null) clearTimeout(esbarrouTimer)
-    setState({ esbarrou: { id: nextNoticeId++, texto: textoDoEsbarrao(andou, pediu) } })
-    esbarrouTimer = setTimeout(() => {
-      esbarrouTimer = null
-      setState({ esbarrou: undefined })
-    }, ESBARROU_TTL_MS)
-  }
-
-  /** COMPARTILHAR COM O MESTRE: a última medida mandada (JSON) e a que espera a janela de envio. */
-  let medidaEnviada: string | null = null
-  let medidaEsperando: { medida: MedidaCompartilhada | null } | null = null
-  let medidaTimer: ReturnType<typeof setTimeout> | null = null
-
-  function enviarMedida(medida: MedidaCompartilhada | null): void {
-    const json = JSON.stringify(medida)
-    if (json === medidaEnviada) return
-    if (send({ type: 'medida.compartilhar', medida })) medidaEnviada = json
-  }
-
-  function armarMedidaTimer(): void {
-    medidaTimer = setTimeout(() => {
-      medidaTimer = null
-      const proxima = medidaEsperando
-      medidaEsperando = null
-      if (proxima === null) return
-      enviarMedida(proxima.medida)
-      armarMedidaTimer()
-    }, MEDIDA_ENVIO_INTERVALO_MS)
-  }
-
-  function showMoveNotice(reason: MoveNoticeReason): void {
-    clearMoveNotice()
-    setState({ moveNotice: { id: nextNoticeId++, reason } })
-    moveNoticeTimer = setTimeout(() => {
-      moveNoticeTimer = null
-      setState({ moveNotice: undefined })
-    }, MOVE_NOTICE_TTL_MS)
-  }
-
-  let hazardNoticeTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearHazardNotice(): void {
-    if (hazardNoticeTimer !== null) clearTimeout(hazardNoticeTimer)
-    hazardNoticeTimer = null
-  }
-
-  /** ZONA DE PERIGO: "Você entrou no fogo!" — some sozinho; outro perigo toma o lugar. */
-  function showHazardNotice(kind: HazardKind): void {
-    clearHazardNotice()
-    setState({ hazardNotice: { id: nextNoticeId++, kind } })
-    hazardNoticeTimer = setTimeout(() => {
-      hazardNoticeTimer = null
-      setState({ hazardNotice: undefined })
-    }, HAZARD_NOTICE_TTL_MS)
-  }
-
-  let hideTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearHideTimer(): void {
-    if (hideTimer !== null) clearTimeout(hideTimer)
-    hideTimer = null
-  }
-
-  /** Recusa do pedido de esconder-se: aparece e some sozinha. */
-  function showHideRejection(reason: TokenHideRejection): void {
-    clearHideTimer()
-    setState({ hide: { id: nextNoticeId++, phase: 'rejected', reason } })
-    hideTimer = setTimeout(() => {
-      hideTimer = null
-      setState({ hide: undefined })
-    }, HIDE_NOTICE_TTL_MS)
-  }
-
-  /** O host esqueceu o pedido (caiu, virou outro jogador, sala fechou): "Aguardando o mestre…" mentiria. */
-  function forgetHideWaiting(): Partial<PlayerState> {
-    if (state.hide?.phase !== 'waiting') return {}
-    clearHideTimer()
-    return { hide: undefined }
-  }
-
-  function showDoorRequest(phase: DoorRequestPhase): void {
-    clearDoorNotice()
-    setState({ doorRequest: { id: nextNoticeId++, phase }, doorNotice: undefined })
-    doorNoticeTimer = setTimeout(() => {
-      doorNoticeTimer = null
-      setState({ doorRequest: undefined })
-    }, DOOR_REQUEST_NOTICE_TTL_MS)
-  }
-
   /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
   const contexto = {
     get isTable() {
@@ -624,10 +478,18 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set nextNoticeId(valor) {
       nextNoticeId = valor
     },
-    clearDoorNotice,
-    showMoveNotice,
-    clearHideTimer,
-    showDoorRequest,
+    get clearDoorNotice() {
+      return clearDoorNotice
+    },
+    get showMoveNotice() {
+      return showMoveNotice
+    },
+    get clearHideTimer() {
+      return clearHideTimer
+    },
+    get showDoorRequest() {
+      return showDoorRequest
+    },
     get travelTimer() {
       return travelTimer
     },
@@ -697,8 +559,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get medidaTimer() {
       return medidaTimer
     },
-    enviarMedida,
-    armarMedidaTimer,
+    get enviarMedida() {
+      return enviarMedida
+    },
+    get armarMedidaTimer() {
+      return armarMedidaTimer
+    },
     get peekTimer() {
       return peekTimer
     },
@@ -950,8 +816,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set arrivalTokenId(valor) {
       arrivalTokenId = valor
     },
-    clearMoveNotice,
-    clearHazardNotice,
+    get clearMoveNotice() {
+      return clearMoveNotice
+    },
+    get clearHazardNotice() {
+      return clearHazardNotice
+    },
     get clearSecretCheckNotice() {
       return clearSecretCheckNotice
     },
@@ -1039,8 +909,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       chaveDaMidia = valor
     },
     addSignal,
-    showDoorNotice,
-    showHideRejection,
+    get showDoorNotice() {
+      return showDoorNotice
+    },
+    get showHideRejection() {
+      return showHideRejection
+    },
     get queuedSecretChecks() {
       return queuedSecretChecks
     },
@@ -1089,7 +963,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     handleAway,
     hasOtherRequestInFlight,
     handleAccountMessage,
-    forgetHideWaiting,
+    get forgetHideWaiting() {
+      return forgetHideWaiting
+    },
     set ownLaserBuffer(valor) {
       ownLaserBuffer = valor
     },
@@ -1102,7 +978,44 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set soltarMapaDaTransicao(valor) {
       soltarMapaDaTransicao = valor
     },
+    get doorNoticeTimer() {
+      return doorNoticeTimer
+    },
+    set doorNoticeTimer(valor) {
+      doorNoticeTimer = valor
+    },
+    get medidaEnviada() {
+      return medidaEnviada
+    },
+    set medidaEnviada(valor) {
+      medidaEnviada = valor
+    },
+    set medidaTimer(valor) {
+      medidaTimer = valor
+    },
   }
+
+  const {
+    clearDoorNotice,
+    showDoorNotice,
+    clearMoveNotice,
+    avisoDosCaminhosZerados,
+    showEsbarrao,
+    enviarMedida,
+    armarMedidaTimer,
+    showMoveNotice,
+    clearHazardNotice,
+    showHazardNotice,
+    clearHideTimer,
+    showHideRejection,
+    forgetHideWaiting,
+    showDoorRequest,
+  } = criarAvisosDoMapa(contexto)
+
+  /** COMPARTILHAR COM O MESTRE: a última medida mandada (JSON) e a que espera a janela de envio. */
+  let medidaEnviada: string | null = null
+  let medidaEsperando: { medida: MedidaCompartilhada | null } | null = null
+  let medidaTimer: ReturnType<typeof setTimeout> | null = null
 
   const {
     clearSecretCheckNotice,
