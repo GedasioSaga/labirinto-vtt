@@ -1,0 +1,180 @@
+{
+ "mascara": {
+  "largura": 558,
+  "altura": 860,
+  "conteudo": {
+   "x0": 65,
+   "y0": 65,
+   "x1": 493,
+   "y1": 795
+  },
+  "oval": {
+   "cx": 277.1,
+   "cy": 389.3,
+   "rx": 177.4,
+   "ry": 307.4
+  }
+ },
+ "pa": {
+  "largura": 320,
+  "altura": 1024
+ },
+ "almas": [
+  {
+   "largura": 511,
+   "altura": 512,
+   "cabeca": 0.0,
+   "alinhar": 0.0,
+   "fonte": "alma-gritando-s201.png"
+  },
+  {
+   "largura": 491,
+   "altura": 512,
+   "cabeca": 3.14159,
+   "alinhar": 1,
+   "fonte": "alma-de-lado-s211.png"
+  },
+  {
+   "largura": 499,
+   "altura": 512,
+   "cabeca": 0.0,
+   "alinhar": 0.0,
+   "fonte": "alma-espiral-s223.png"
+  },
+  {
+   "largura": 512,
+   "altura": 512,
+   "cabeca": 3.14159,
+   "alinhar": 1,
+   "fonte": "alma-de-lado-s213.png"
+  },
+  {
+   "largura": 459,
+   "altura": 512,
+   "cabeca": 2.3,
+   "alinhar": 1,
+   "fonte": "alma-espiral-s222.png"
+  },
+  {
+   "largura": 508,
+   "altura": 512,
+   "cabeca": 0.0,
+   "alinhar": 0.0,
+   "fonte": "alma-espiral-s221.png"
+  }
+ ],
+ "caveira": {
+  "largura": 624,
+  "altura": 908,
+  "dentes": 0.7478,
+  "boca": {
+   "x0": 0.2997,
+   "x1": 0.7083
+  },
+  "queixo": 0.9515,
+  "conteudo": {
+   "x0": 0.0769,
+   "y0": 0.0529,
+   "x1": 0.9231,
+   "y1": 0.9471
+  },
+  "fonte": "p6-limpa-s492.png"
+ },
+ "cranio": {
+  "largura": 624,
+  "altura": 908
+ },
+ "mandibula": {
+  "largura": 267,
+  "altura": 197,
+  "x0": 181,
+  "y0": 673
+ },
+ "paineis": [
+  {
+   "limiar": 0.4532,
+   "media": 0.5,
+   "gama": 0.598,
+   "fonte": "p1-orbita-s402.png"
+  },
+  {
+   "limiar": 0.4654,
+   "media": 0.5,
+   "gama": 0.651,
+   "fonte": "p2-dentes-s413.png"
+  },
+  {
+   "limiar": 0.511,
+   "media": 0.5,
+   "gama": 0.747,
+   "fonte": "p3-nariz-s422.png"
+  },
+  {
+   "limiar": 0.4976,
+   "media": 0.5,
+   "gama": 1.751,
+   "fonte": "p4-perfil-s432.png"
+  },
+  {
+   "limiar": 0.5588,
+   "media": 0.5,
+   "gama": 2.12,
+   "fonte": "p5-orbitas-s443.png"
+  },
+  {
+   "limiar": 0.678,
+   "media": 0.5,
+   "gama": 4.582,
+   "fonte": "nuvem-guiada2-s722.png"
+  }
+ ],
+ "final": {
+  "largura": 640,
+  "altura": 924,
+  "pagina": {
+   "largura": 1280,
+   "altura": 720
+  },
+  "caixa": {
+   "x0": 419,
+   "y0": 33,
+   "x1": 862,
+   "y1": 672
+  },
+  "conteudo": {
+   "x0": 0.0875,
+   "y0": 0.0606,
+   "x1": 0.9125,
+   "y1": 0.9394
+  },
+  "gotas": [
+   [
+    0.45,
+    0.9318,
+    0.12
+   ],
+   [
+    0.5,
+    0.9307,
+    0.16
+   ],
+   [
+    0.5578,
+    0.9329,
+    0.11
+   ],
+   [
+    0.3203,
+    0.5292,
+    0.09
+   ],
+   [
+    0.6625,
+    0.5314,
+    0.09
+   ]
+  ],
+  "fonte": "p6-limpa-s492.png",
+  "nuvem": "nuvem-guiada2-s722.png"
+ }
+}
