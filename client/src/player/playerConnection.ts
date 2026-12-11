@@ -15,7 +15,6 @@ import {
   ITEM_USAR_MOTIVO_MAX,
   parseHostTradeMessage,
   NAME_MAX_LENGTH,
-  NAME_MIN_LENGTH,
   PLAYER_MESSAGE_MAX_BYTES,
   PIN_LEVER_REJECTIONS,
   PIN_TAKE_REJECTIONS,
@@ -39,17 +38,12 @@ import {
   parseSistemaDeRpgMessage,
   PERSONAGEM_AJUSTES_MAX,
   type PersonagemAjustarMessage,
-  type PersonagemCriarMessage,
 } from '../net/protocoloDoPersonagem'
-import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
 import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
-import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
-import { carriedItemsOf, cleanItemName } from '../lib/items'
-import { fitsTokenPhotoSend } from '../lib/tokenPhoto'
-import { lerAura } from '../lib/auras'
-import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
+import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro } from '../net/protocoloDoLivro'
+import { cleanItemName } from '../lib/items'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
@@ -70,7 +64,6 @@ import {
 import {
   AWAY_NOTES_MAX,
   NOTEBOOK_MAX_NOTES,
-  ROUTE_MIN_POINTS,
   isCallReason,
   isRoomName,
   parseAbalo,
@@ -105,9 +98,7 @@ import {
   type NoteEntry,
   type OwnTokenElsewhere,
   type PointActionReply,
-  type WaitSetMessage,
   isSeatClaimState,
-  isSecretCheckResult,
   parseNoiseMessage,
   parseSeatOptions,
   parseSecretCheck,
@@ -151,10 +142,9 @@ import { rememberPlace } from './playerPlaces'
 import { parseArrivalText } from '../lib/arrivalText'
 import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
 import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
-import { TOKEN_ACTION_TEXT_MAX_LENGTH } from '../lib/tokenActions'
 import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
-import { ESPERA_ONDE_MAX_LENGTH, isWaitMinutes, type FimDaEspera } from '../lib/encontroMarcado'
+import type { FimDaEspera } from '../lib/encontroMarcado'
 import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { dancaAceitaPronto, dancaNaPista, receberDanca } from './estadoDaDanca'
 import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
@@ -277,7 +267,6 @@ import {
   type AjustePendente,
   AJUSTE_JUNTAR_MS,
   AJUSTE_INTERVALO_MS,
-  LIVRO_PRAZO_MS,
   PEDIDO_DE_BATALHA_PRAZO_MS,
   SEM_RESPOSTA_DA_MESA,
   textoDaRecusaDaBatalha,
@@ -361,6 +350,8 @@ import { criarPedidosDeEspiarELaser } from './conexao/pedidosDeEspiarELaser'
 import { criarPedidosDeItens } from './conexao/pedidosDeItens'
 import { criarPedidosDeNotasEPistas } from './conexao/pedidosDeNotasEPistas'
 import { criarPedidosDeConversa } from './conexao/pedidosDeConversa'
+import { criarPedidosDaFichaNoMapa } from './conexao/pedidosDaFichaNoMapa'
+import { criarPedidosDoPersonagem } from './conexao/pedidosDoPersonagem'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4368,6 +4359,49 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     forgetTrade,
     ownTokensNow,
     clearCallTimer,
+    closeSecretCheckCard,
+    clearSharedRouteTimer,
+    get myNotesDirty() {
+      return myNotesDirty
+    },
+    set myNotesDirty(valor) {
+      myNotesDirty = valor
+    },
+    scheduleMyNotes,
+    get pendingActionReqId() {
+      return pendingActionReqId
+    },
+    set pendingActionReqId(valor) {
+      pendingActionReqId = valor
+    },
+    clearTokenAction,
+    clearWaitEndedTimer,
+    forgetSceneLocals,
+    editOwnToken,
+    comecarEnvioDePersonagem,
+    cabeNoTeto,
+    get envioDePersonagemNoAr() {
+      return envioDePersonagemNoAr
+    },
+    get filaDeAjustes() {
+      return filaDeAjustes
+    },
+    publicarAjustes,
+    agendarAjustes,
+    get chegadaDoLivro() {
+      return chegadaDoLivro
+    },
+    set chegadaDoLivro(valor) {
+      chegadaDoLivro = valor
+    },
+    get livroTimer() {
+      return livroTimer
+    },
+    set livroTimer(valor) {
+      livroTimer = valor
+    },
+    clearLivroTimer,
+    falharLivro,
   }
 
   return {
@@ -4821,207 +4855,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       setState({ tiro: undefined })
     },
 
-    answerSecretCheck(result) {
-      const check = state.secretCheck
-      if (state.status !== 'playing' || check === undefined || !isSecretCheckResult(result)) return false
-      if (!send({ type: 'secret.check.answer', id: check.id, result })) return false
-      closeSecretCheckCard('sent')
-      return true
-    },
+    ...criarPedidosDaFichaNoMapa(contexto),
 
-    switchView(tokenId) {
-      if (state.status !== 'playing' || !(state.elsewhere ?? []).some((item) => item.tokenId === tokenId)) return false
-      if (!send({ type: 'view.switch', tokenId })) return false
-      forgetSceneLocals()
-      // Pino livre ainda na pausa antes de sair: o pedido era de um pino da
-      // cena que ele largou e sairia já na nova. Desiste aqui. O pedido que
-      // espera o mestre fica: quem o derruba é o host, que avisa com
-      // `pin.travel.cancelled` e tira a linha da fila do mestre.
-      if (state.travel?.phase === 'waiting' && state.travel.direct) {
-        clearTravelTimer()
-        setState({ travel: undefined })
-      }
-      return true
-    },
-
-    requestTokenAction(tokenId, action, text) {
-      if (state.status !== 'playing' || state.tokenAction?.phase === 'waiting') return false
-      // A própria ficha se arrasta; o cartão de ação é só da alheia (o host recusaria igual).
-      if ((state.ownTokens ?? []).includes(tokenId)) return false
-      const token = state.map?.tokens.find((t) => t.id === tokenId)
-      if (token === undefined) return false
-      const said = text.trim()
-      if (said === '' || said.length > TOKEN_ACTION_TEXT_MAX_LENGTH) return false
-      const reqId = `a${nextReqId++}`
-      if (!send({ type: 'token.action', reqId, tokenId, action, text: said })) return false
-      clearTokenAction()
-      pendingActionReqId = reqId
-      // O nome que ELE viu no cartão: é com ele que o aviso fala, e o host nunca manda nome de volta.
-      setState({ tokenAction: { id: nextNoticeId++, phase: 'waiting', action, targetName: tokenCardName(token) } })
-      return true
-    },
-
-    dismissTokenAction() {
-      const notice = state.tokenAction
-      if (notice === undefined || notice.phase === 'waiting') return
-      clearTokenAction()
-      setState({ tokenAction: undefined })
-    },
-
-    dismissActedOn() {
-      if (state.actedOn !== undefined) setState({ actedOn: undefined })
-    },
-
-    setMyNotes(notes) {
-      if (isTable) return
-      myNotesDirty = true
-      setState({ myNotes: [...notes] })
-      scheduleMyNotes(0)
-    },
-
-    startWait(minutes, who = '', where = '') {
-      if (state.status !== 'playing' || !isWaitMinutes(minutes)) return false
-      const colega = who.trim()
-      const lugar = where.trim()
-      // Mesmo teto do host: acima dele a mensagem inteira cairia lá.
-      if (colega.length > NAME_MAX_LENGTH || lugar.length > ESPERA_ONDE_MAX_LENGTH) return false
-      const message: WaitSetMessage = { type: 'wait.set', minutes }
-      if (colega !== '') message.who = colega
-      if (lugar !== '') message.where = lugar
-      return send(message)
-    },
-
-    stopWait() {
-      if (!send({ type: 'wait.clear' })) return false
-      // Na hora, sem esperar a volta: quem desiste não quer ver "Esperando…" mais um instante.
-      if (state.wait !== undefined) setState({ wait: undefined })
-      return true
-    },
-
-    dismissWaitEnded() {
-      if (state.waitEnded === undefined) return
-      clearWaitEndedTimer()
-      setState({ waitEnded: undefined })
-    },
-
-    askRoutePeers() {
-      if (state.status !== 'playing' || !send({ type: 'clue.peers' })) return false
-      setState({ routePeers: { phase: 'loading' }, routeShow: undefined })
-      return true
-    },
-
-    showRoute(to, points) {
-      if (state.status !== 'playing' || points.length < ROUTE_MIN_POINTS) return false
-      if (!send({ type: 'route.show', to, points: points.map((p) => ({ x: p.x, y: p.y })) })) return false
-      setState({ routeShow: { to, phase: 'sending' } })
-      return true
-    },
-
-    resetRouteShare() {
-      if (state.routePeers !== undefined || state.routeShow !== undefined) setState({ routePeers: undefined, routeShow: undefined })
-    },
-
-    dismissSharedRoute() {
-      clearSharedRouteTimer()
-      if (state.sharedRoute !== undefined) setState({ sharedRoute: undefined })
-    },
-
-    setOwnTokenName(tokenId, name) {
-      const limpo = name.trim()
-      if (limpo.length < NAME_MIN_LENGTH || limpo.length > NAME_MAX_LENGTH) return false
-      return editOwnToken(tokenId, { type: 'token.edit', tokenId, name: limpo }, { name: limpo })
-    },
-
-    setOwnTokenPhoto(tokenId, image) {
-      // Forma certa E tamanho que o servidor aceita: acima do teto de envio a
-      // foto nem sai — o jogador fica na mesa com a foto de antes.
-      if (!fitsTokenPhotoSend(image)) return false
-      // `image: null` junto: o caminho do disco do mestre (quando havia um)
-      // deixa de valer para este token — a foto agora é a que o jogador
-      // escolheu, e é a embutida que viaja. Mesma forma que o host vai gravar.
-      return editOwnToken(tokenId, { type: 'token.edit', tokenId, image }, { image: null, imageData: image })
-    },
-
-    setOwnTokenAura(tokenId, ligada) {
-      const aura = lerAura(state.map?.tokens.find((t) => t.id === tokenId)?.aura)
-      if (aura === null) return false
-      return editOwnToken(tokenId, { type: 'token.aura', tokenId, ligada }, { aura: { tipo: aura.tipo, ligada } })
-    },
-
-    acenderItem(tokenId, itemId, acesa) {
-      const token = state.map?.tokens.find((t) => t.id === tokenId)
-      const mochila = token === undefined ? null : mochilaComAVagaAcesa(carriedItemsOf(token), itemId, acesa)
-      if (mochila === null) return false
-      // As fichas de personagem DELE (`fichasDoPersonagem` do host) incluem a peça do acervo marcada NPC
-      // que o recorte manda `emprestada`; o `item.acender` do host aceita as mesmas.
-      const fichaDePersonagem = state.personagens?.tokens.some((ficha) => ficha.tokenId === tokenId) === true
-      return editOwnToken(tokenId, { type: 'item.acender', tokenId, itemId, acesa }, { mochila }, fichaDePersonagem)
-    },
-
-    criarPersonagem(tokenId) {
-      if (state.status !== 'playing' || envioDePersonagemNoAr()) return false
-      const mensagem: PersonagemCriarMessage = { type: 'personagem.criar', reqId: `p${nextReqId++}`, tokenId }
-      if (!send(mensagem)) return false
-      comecarEnvioDePersonagem('criar', null, [mensagem.reqId])
-      return true
-    },
-
-    salvarPersonagem(base, rascunho) {
-      if (state.status !== 'playing') return { ok: false, erro: 'A ficha só salva com você na mesa.' }
-      if (envioDePersonagemNoAr()) return { ok: false, erro: 'Ainda esperando a mesa responder o último envio.' }
-      // Conserto das fichas F1 (bug 6): a aba inteira sai por cima da ficha que a mesa mandou por último (a base do host),
-      // com o que o mestre mudou desde que a edição abriu; sem isso, o Salvar desfazia a mudança dele na mesma aba.
-      const recebida = state.personagens?.personagens.find((personagem) => personagem.id === base.id)
-      const pacote = mensagensDoSalvar(base, rascunho, { novoReqId: () => `p${nextReqId++}`, cabe: cabeNoTeto }, recebida)
-      if (!pacote.ok) return pacote
-      if (pacote.mensagens.length === 0) return { ok: true, nada: true }
-      // Todas ou nenhuma: o socket que cai no meio deixaria a ficha meio salva sem a tela saber qual meio.
-      if (socket === null || socket.readyState !== SOCKET_OPEN) return { ok: false, erro: 'Sem conexão com a mesa agora. Tente de novo quando ela voltar.' }
-      const enviados = pacote.mensagens.filter((mensagem) => send(mensagem))
-      comecarEnvioDePersonagem('salvar', base.id, enviados.map((mensagem) => mensagem.reqId))
-      // Alguma não saiu: o envio nasce falho (a tela fica com o rascunho); o que saiu ainda responde, e não muda isso.
-      const comecado = state.envioDePersonagem
-      if (enviados.length < pacote.mensagens.length && comecado !== undefined) setState({ envioDePersonagem: { ...comecado, falhou: true } })
-      return { ok: true, nada: false }
-    },
-    ajustarPersonagem(personagemId, ajuste) {
-      // Sem conexão agora, o clique não entra: mostrar o valor e desfazer depois seria pior que avisar já.
-      if (state.status !== 'playing' || socket === null || socket.readyState !== SOCKET_OPEN) return false
-      const chave = `${personagemId}|${ajuste.parte}|${ajuste.chave}`
-      // Conserto das fichas F1 (bug 5): de onde ele partiu é o do PRIMEIRO clique desta parte na fila (o que via antes
-      // de mexer); a mesa aplica a diferença se a ficha mudou no meio (um golpe), em vez de apagar o golpe. O clique
-      // seguinte soma só o passo DELE (o valor e o `de` dele vêm da tela, que já mostra o golpe que chegou no meio): o
-      // valor dele por cima do `de` do primeiro contaria o golpe de novo a cada clique. Clique sem `de` vale como veio.
-      const naFila = filaDeAjustes.get(chave)
-      const juntado = naFila === undefined || ajuste.de === undefined ? ajuste : { valor: naFila.valor + (ajuste.valor - ajuste.de), de: naFila.de }
-      const { valor, de } = juntado
-      // Sai e entra de novo: a fila fica na ORDEM do último clique de cada parte
-      // (o máximo que subiu antes da cura tem de chegar antes dela).
-      filaDeAjustes.delete(chave)
-      filaDeAjustes.set(chave, { personagemId, parte: ajuste.parte, chave: ajuste.chave, valor, ...(de === undefined ? {} : { de }) })
-      agendarAjustes()
-      publicarAjustes(false)
-      return true
-    },
-    pedirLivro() {
-      const sistema = state.sistemaDeRpg
-      if (sistema === undefined || sistema === null || state.resumoDoLivro === undefined) return false
-      const atual = state.livroDeRegras
-      if (atual !== undefined && atual.estado !== 'falhou') return true
-      const mensagem: LivroPedirMessage = { type: 'livro.pedir', reqId: `l${nextReqId++}`, sistemaId: sistema.id }
-      if (!send(mensagem)) {
-        setState({ livroDeRegras: { estado: 'falhou' } })
-        return false
-      }
-      chegadaDoLivro = { reqId: mensagem.reqId, total: null, partes: [] }
-      setState({ livroDeRegras: { estado: 'chegando' } })
-      clearLivroTimer()
-      livroTimer = setTimeout(() => {
-        livroTimer = null
-        falharLivro()
-      }, LIVRO_PRAZO_MS)
-      return true
-    },
+    ...criarPedidosDoPersonagem(contexto),
     passarVezNaBatalha(cartaId, rodada) {
       const estado = state.batalhaEstado
       // A mesma conferência do host, antes de sair: o botão que ficou na tela depois da vez andar não manda nada.
