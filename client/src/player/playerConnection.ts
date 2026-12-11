@@ -1,4 +1,4 @@
-import type { MapData, Token } from '../types/map'
+
 import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
 import { baixarVideoDaCutscene } from './baixarVideoDaCutscene'
 import { isHazardKind, parsePlayerHazards } from '../lib/hazards'
@@ -10,7 +10,6 @@ import { PLAYER_MESSAGE_MAX_BYTES, type PlayerMessage } from '../net/protocol'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
-import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import { lerCaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
@@ -26,8 +25,6 @@ import {
   type SomTocarMessage,
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
-import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
-import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerCutsceneCarregando,
@@ -53,7 +50,6 @@ import { parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net
 import { parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
 import { parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
 import { parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
-import { estaCongelada } from '../regras/congelado'
 import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
@@ -73,13 +69,12 @@ import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS } from './conexao/itensETro
 import { type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
-  isMoveRejection,
   SOCKET_OPEN,
   utf8,
-  WALK_LEG_PAUSE_MS,
 } from './conexao/prazos'
 import { type StorageLike, type PlayerConnectionOptions } from './conexao/opcoes'
 import { criarVariaveis } from './conexao/variaveis'
+import { criarMovimento } from './conexao/movimento'
 import { criarTelaDoMestre } from './conexao/telaDoMestre'
 import { criarSocketEVoltaDeQueda } from './conexao/socketEVoltaDeQueda'
 import { writeAparelho } from './conexao/memoriaDoAparelho'
@@ -93,11 +88,6 @@ import {
   isMapShape,
   parseFloors,
 } from './conexao/leitoresDaVista'
-import {
-  type PendingMove,
-  withTokenAt,
-  withTokenPatch,
-} from './conexao/ajudantesDoEstado'
 import type { PlayerConnection } from './conexao/contrato'
 import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
 import { criarPedidosDeEspiarELaser } from './conexao/pedidosDeEspiarELaser'
@@ -258,9 +248,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     setState,
     enviarPuzzle,
     send,
-    sendMove,
-    stopWalk,
-    startWalk,
+    get sendMove() { return sendMove },
+    get stopWalk() { return stopWalk },
+    get startWalk() { return startWalk },
     get enviarMedida() { return enviarMedida },
     get armarMedidaTimer() { return armarMedidaTimer },
     get clearPeekTimer() { return clearPeekTimer },
@@ -281,7 +271,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get clearTokenAction() { return clearTokenAction },
     get clearWaitEndedTimer() { return clearWaitEndedTimer },
     get forgetSceneLocals() { return forgetSceneLocals },
-    editOwnToken,
+    get editOwnToken() { return editOwnToken },
     get comecarEnvioDePersonagem() { return comecarEnvioDePersonagem },
     get cabeNoTeto() { return cabeNoTeto },
     get envioDePersonagemNoAr() { return envioDePersonagemNoAr },
@@ -374,7 +364,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     url,
     handleMessage,
     get clearEnvioDePersonagemTimer() { return clearEnvioDePersonagemTimer },
-    walkMovedByOthers,
+    get walkMovedByOthers() { return walkMovedByOthers },
     get avisoDosCaminhosZerados() { return avisoDosCaminhosZerados },
     get passageWatchAfter() { return passageWatchAfter },
   }
@@ -835,187 +825,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     return deslocamentoS > 0 ? { ...vivo.msg, deslocamentoS } : vivo.msg
   }
 
-  /**
-   * Move otimista: aplica local e envia. Devolve o `reqId` do pedido, ou
-   * `null` se o token não existe ou o socket não está aberto.
-   */
-  function sendMove(tokenId: string, x: number, y: number, caminhada = false): string | null {
-    const map = ctx.state.map
-    const token = map?.tokens.find((t) => t.id === tokenId)
-    if (!map || !token) return null
-    const reqId = `m${ctx.nextReqId++}`
-    // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
-    // L7 (MUR): com a Muralha de pé que o host mandou, a mesma parede que ele conta.
-    const previa = ctx.state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, ctx.state.batalhaEstado?.muralhas) : null
-    const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
-    // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
-    if (!send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null
-    ctx.pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, ...previstos })
-    // Mexeu a ficha depois de mudar de lugar (chegou, foi levado ou
-    // reunido): já viu onde está, o aviso sai.
-    const phase = ctx.state.travel?.phase
-    if (phase === 'gathered' || phase === 'arrived' || phase === 'moved' || phase === 'rode') {
-      clearTravelTimer()
-      setState({ map: withTokenAt(map, tokenId, x, y), travel: undefined })
-      return reqId
-    }
-    setState({ map: withTokenAt(map, tokenId, x, y) })
-    return reqId
-  }
-
-  /** A caminhada acabou (chegou ou parou): a marca do destino sai da tela. */
-  function endWalk(): void {
-    ctx.walk = null
-    if (ctx.state.caminhada !== undefined) setState({ caminhada: undefined })
-  }
-
-  function stopWalk(): void {
-    if (ctx.walk !== null && ctx.walk.timer !== null) clearTimeout(ctx.walk.timer)
-    endWalk()
-  }
-
-  /** Manda o próximo trecho da caminhada; sem trecho, ou sem jogo, ela acaba. */
-  function stepWalk(): void {
-    const current = ctx.walk
-    if (current === null) return
-    const next = current.legs.shift()
-    if (next === undefined || ctx.state.status !== 'playing') {
-      endWalk()
-      return
-    }
-    const reqId = sendMove(current.tokenId, next.x, next.y, true)
-    if (reqId === null) {
-      endWalk()
-      return
-    }
-    current.reqId = reqId
-  }
-
-  /**
-   * Começa a caminhada pelos `legs` (fins de trecho, já validados); a marca vai
-   * no último. Chave da cena desligada: nada sai e o aviso diz por quê.
-   */
-  function startWalk(tokenId: string, legs: readonly { x: number; y: number }[]): boolean {
-    stopWalk()
-    if (ctx.state.status !== 'playing' || legs.length === 0) return false
-    if (!legs.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return false
-    const map = ctx.state.map
-    if (map === undefined || !map.tokens.some((t) => t.id === tokenId)) return false
-    if (!cliqueParaAndarLigado(map)) {
-      showMoveNotice('caminhada_desligada')
-      return false
-    }
-    const rounded = legs.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
-    const destino = rounded[rounded.length - 1]
-    if (destino === undefined) return false
-    ctx.walk = { tokenId, destino, legs: rounded, reqId: null, timer: null, at: null }
-    setState({ caminhada: { tokenId, destino } })
-    stepWalk()
-    return ctx.walk !== null
-  }
-
-  /** O host aceitou o trecho: o próximo sai depois de a ficha deslizar até a esquina. */
-  function continueWalk(reqId: string, x: number, y: number): void {
-    const current = ctx.walk
-    if (current === null || current.reqId !== reqId) return
-    current.reqId = null
-    current.at = { x, y }
-    current.timer = setTimeout(() => {
-      current.timer = null
-      if (ctx.walk === current) stepWalk()
-    }, WALK_LEG_PAUSE_MS)
-  }
-
-  /**
-   * Entre trechos, a ficha que anda saiu da última esquina aceita (ou sumiu do
-   * mapa)? Foi o mestre: seguir puxaria a ficha de volta e desfaria a ação dele.
-   * Com trecho em voo não dá para saber (o snapshot pode ser de antes do trecho).
-   */
-  function walkMovedByOthers(map: MapData): boolean {
-    if (ctx.walk === null) return false
-    const { tokenId, at } = ctx.walk
-    const token = map.tokens.find((t) => t.id === tokenId)
-    // O mestre congelou ou segurou a ficha (ou desligou a caminhada): o trecho seguinte nem sai — para no que já estava no ar.
-    if (token !== undefined && (estaCongelada(token) || token.locked === true || !cliqueParaAndarLigado(map))) return true
-    if (ctx.walk.reqId !== null || at === null) return false
-    return token === undefined || token.x !== at.x || token.y !== at.y
-  }
-
-  function hasNewerPending(reqId: string, tokenId: string): PendingMove | null {
-    let seen = false
-    for (const [id, move] of ctx.pending) {
-      if (id === reqId) seen = true
-      else if (seen && move.tokenId === tokenId) return move
-    }
-    return null
-  }
+  const { sendMove, stopWalk, startWalk, walkMovedByOthers, handleRejected, handleAccepted, editOwnToken } = criarMovimento(ctx)
 
   const { forgetSceneLocals, applySnapshot, recusarTela, applyPatch } = criarTelaDoMestre(ctx)
-
-  /** Desfaz o movimento recusado. `false` = pedido desconhecido (já resolvido, ou de antes de trocar de cena). */
-  /** LAVA: a água que barrou este passo (a primeira do trecho, entre as que ele vê) é lava? */
-  function lavaNoPasso(move: PendingMove): boolean {
-    const map = ctx.state.map
-    if (!map) return false
-    const token = map.tokens.find((t) => t.id === move.tokenId)
-    const piso = token?.piso ?? 0
-    return aguaDoRecorteQueBarra(map.aguas, map.grid, piso, { x: move.prevX, y: move.prevY }, { x: move.x, y: move.y })?.liquido === 'lava'
-  }
-
-  function handleRejected(reqId: string, reason: unknown): boolean {
-    const move = ctx.pending.get(reqId)
-    if (!move) return false
-    // Trecho recusado: a caminhada para na última esquina aceita.
-    if (ctx.walk?.reqId === reqId) stopWalk()
-    const newer = hasNewerPending(reqId, move.tokenId)
-    ctx.pending.delete(reqId)
-    // Motivo que esta versão não conhece: desfaz igual, só não inventa frase.
-    if (isMoveRejection(reason)) showMoveNotice(reason === 'agua' && lavaNoPasso(move) ? 'lava' : reason)
-    if (newer) {
-      // Um movimento mais novo do mesmo token parte desta posição: herda o "anterior".
-      newer.prevX = move.prevX
-      newer.prevY = move.prevY
-      return true
-    }
-    if (ctx.state.map) setState({ map: withTokenAt(ctx.state.map, move.tokenId, move.prevX, move.prevY) })
-    return true
-  }
-
-  function handleAccepted(reqId: string, x: number, y: number): void {
-    const move = ctx.pending.get(reqId)
-    if (!move) return
-    const newer = hasNewerPending(reqId, move.tokenId)
-    ctx.pending.delete(reqId)
-    continueWalk(reqId, x, y)
-    if (newer) {
-      newer.prevX = x
-      newer.prevY = y
-      return
-    }
-    if (ctx.state.map) setState({ map: withTokenAt(ctx.state.map, move.tokenId, x, y) })
-  }
-
-  /**
-   * Edita o próprio token: valida a posse aqui, envia e aplica LOCAL na hora.
-   *
-   * Otimista igual ao movimento (`requestMove`), e pelo mesmo motivo: a tela
-   * precisa responder ao gesto sem esperar a volta do mestre. O snapshot
-   * seguinte é a autoridade e sobrescreve — se o mestre recusar, a tela volta
-   * sozinha no próximo `rev`.
-   */
-  function editOwnToken(tokenId: string, message: PlayerMessage, patch: Partial<Token>, fichaDePersonagem = false): boolean {
-    const map = ctx.state.map
-    if (ctx.state.status !== 'playing' || !map) return false
-    if (!(ctx.state.ownTokens ?? []).includes(tokenId)) return false
-    // Ficha emprestada (ajudante contratado, com `contrato`, ou NPC emprestado,
-    // com `emprestada`) é do mestre: o host recusa, e a tela nem tenta.
-    // `fichaDePersonagem`: a peça do acervo (NPC) ligada a personagem do tipo
-    // Jogador chega `emprestada`, mas é dele para quem o host já a aceita.
-    if (!map.tokens.some((t) => t.id === tokenId && t.contrato === undefined && (fichaDePersonagem || t.emprestada !== true))) return false
-    if (!send(message)) return false
-    setState({ map: withTokenPatch(map, tokenId, patch) })
-    return true
-  }
 
   /**
    * MINHAS PISTAS. O caderno vale também aguardando (é do jogador, não da
