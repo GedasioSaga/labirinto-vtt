@@ -2,9 +2,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { itemParaDar, novoItemDoCatalogo, type ItemDoCatalogo as ItemDoAcervo } from '../../lib/acervoDeItens'
 import { escolherImagemDoItem, imagemDoItemDoBlob } from '../../lib/imagemDoItem'
-import { quantidadeDe } from '../../lib/items'
 import { ehDoAcervo, entradaDoAcervo } from '../../lib/livros/acervoNoLivro'
-import { variacoesDe } from '../../lib/livros/combate'
 import {
   abaDaEntrada,
   buscarNoCatalogo,
@@ -12,18 +10,14 @@ import {
   chaveDoNomeDaEntrada,
   DADOS_DO_TIPO,
   ehDoLivro,
-  regraDaCoisa,
-  tirarDaFicha,
   type EntradaParaFicha,
   type ItemDoCatalogo,
   type TipoDoCatalogo,
 } from '../../lib/livros/catalogo'
 import { pecasDaEntrada, TIPOS_DA_PAGINA, TOPO_DA_PAGINA, type EntradaDaBiblioteca, type PaginaDaBiblioteca } from '../../lib/livros/paginasDaBiblioteca'
-import { donosDasEntradas, GRUPOS_DA_PAGINA, GRUPOS_DE_ARMA, grupoNaBiblioteca, semARegraRepetida, imagemDaEntrada, ORDENS_DA_BIBLIOTECA, ordenarNaBiblioteca, vagaDaEntrada, type GrupoDaBiblioteca, type OrdemDaBiblioteca } from '../../lib/livros/gruposDaBiblioteca'
+import { donosDasEntradas, GRUPOS_DA_PAGINA, GRUPOS_DE_ARMA, grupoNaBiblioteca, semARegraRepetida, imagemDaEntrada, ORDENS_DA_BIBLIOTECA, ordenarNaBiblioteca, type GrupoDaBiblioteca, type OrdemDaBiblioteca } from '../../lib/livros/gruposDaBiblioteca'
 import { dadosDaLinha, type DadosDaLinha } from '../../lib/livros/linhaDaBiblioteca'
 import type { FerramentaDaBiblioteca } from '../../lib/livros/pendenciasDasFerramentas'
-import { desfazerPosto, porCoisaNaFicha, porEntradaNaFicha, type PostoNaFicha } from '../../lib/livros/coisaERegra'
-import { darNaFicha, type FichaQueRecebeu } from '../../lib/mochila/darNaFicha'
 import { cartoesDaAba, novoCartao, novoPersonagem, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { AbaDoSistema, SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { quemUsaDeTreino } from '../../lib/batalha/ensaio/ensaioDoItem'
@@ -31,14 +25,13 @@ import { linhaDoTexto } from '../batalha/editor/PapelDoCartao'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useCatalogoStore } from '../../stores/catalogoStore'
-import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { itensPorCategoria } from '../AcervoDeItensPanel'
 import { itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from '../BuscaDoAcervoDeItens'
 import { ItemDoCatalogoDialog } from '../ItemDoCatalogoDialog'
 import { rotuloDoTipoDoItem } from '../../lib/itens/editorDoItem'
 import { precoEmBerries } from '../../lib/loja'
-import { avisarComDesfazer, formatarNumero, primeiroNome, trocarFicha } from './comum'
+import { avisarComDesfazer, formatarNumero, primeiroNome } from './comum'
 import { PainelDeEnsaio } from '../ensaio/PainelDeEnsaio'
 import { avisoDaLigacao, ligarOLivroAoAcervo } from '../../stores/ligacaoDoCatalogo'
 import type { EfeitoDoItem } from '../../types/map'
@@ -51,7 +44,8 @@ import { ListaAgrupada, type GrupoNaLista } from './biblioteca/ListaDaBiblioteca
 import { MenuDeFerramentas } from './biblioteca/MenuDeFerramentas'
 import { IconeDoMundo } from './icones'
 import { ConferirCopias } from './paginaDosItens/ConferirCopias'
-import { comCartao, fraseDaRecusa, fraseDoPor, fraseDoPorNaMochila, gruposQueRecebem, mensagemDoErro, mudarComAviso, rotuloDaFicha, type Tirado } from './paginaDosItens/darETirar'
+import { gruposQueRecebem, mensagemDoErro, rotuloDaFicha } from './paginaDosItens/darETirar'
+import { darPelaBiblioteca, quantosNasMochilas, tirarPelaBiblioteca, type ContextoDoDar } from './paginaDosItens/darETirarNaFicha'
 import { comJanelaPorCima, deCampo } from './paginaDosItens/teclas'
 import { NADA_NA_PAGINA, NOME_DA_PAGINA, NOVA_DO_TIPO } from './paginaDosItens/textos'
 import './itens.css'
@@ -421,68 +415,23 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
     return coisa === undefined ? undefined : itemParaDar(coisa, doAcervo)
   }
 
-  /**
-   * "DAR", A PORTA ÚNICA (lib/livros/coisaERegra.ts): a coisa do Acervo vai
-   * para a MOCHILA (e, se o livro tem a arma ligada a ela, o cartão da regra
-   * também); a arma vira cartão (com o `itemId`) e a coisa ligada entra na
-   * mochila; o resto vira cartão. O resultado é calculado UMA vez sobre a
-   * ficha de agora e aplicado igual no disco e na cópia do editor.
-   * `quantidade` (o "Quantos" do menu) vale só para a coisa que empilha: entra
-   * de uma vez na mesma vaga, com um aviso e um Desfazer só; a que não empilha
-   * vai uma (a regra da pilha é a de `darNaFicha`).
-   */
-  const dar = async (entrada: EntradaDaBiblioteca, ficha: Personagem, quantidade = 1) => {
-    const toasts = useToastStore.getState()
-    const vagaNova = crypto.randomUUID()
-    const resultado = ehDoAcervo(entrada)
-      ? porCoisaNaFicha(ficha, itemParaDar(entrada.acervo, doAcervo), regraDaCoisa(itens, entrada.id), sistema, vagaNova)
-      : porEntradaNaFicha(ficha, entrada, sistema, coisaLigada(entrada), vagaNova)
-    if (!resultado.ok) {
-      toasts.push('info', resultado.motivo === 'cheia' ? `${ficha.nome} já carrega o máximo de ${entrada.nome}.` : fraseDaRecusa(resultado.motivo, ficha, entrada))
-      return
-    }
-    const posto = resultado.cartao
-    const cartao = posto === null ? undefined : cartoesDaAba(resultado.personagem, posto.abaId).find((atual) => atual.id === posto.cartaoId)
-    const coisa = resultado.coisa
-    const chave = `${ficha.id}:${entrada.id}`
-    // A trava do clique duplo vale para o cartão (dois cliques seriam o mesmo cartão); a coisa sozinha empilha.
-    if (cartao !== undefined && pondo.current.has(chave)) return
-    if (cartao !== undefined) pondo.current.add(chave)
-    // Objeto, não `let`: o TypeScript não vê a atribuição feita dentro da mudança e trataria o valor como sempre nulo.
-    const doDisco: { recebido: FichaQueRecebeu | null; achou: boolean } = { recebido: null, achou: false }
-    try {
-      await useMundoDoLivroStore.getState().mudar((lista) =>
-        trocarFicha(lista, ficha.id, (atual) => {
-          doDisco.achou = true
-          const comOCartao = posto === null || cartao === undefined ? atual : comCartao(atual, posto.abaId, cartao)
-          if (coisa === null) return comOCartao
-          const deu = darNaFicha(comOCartao, coisa, quantidade, vagaNova)
-          if (deu === null) return comOCartao
-          doDisco.recebido ??= deu
-          return deu.personagem
-        }),
-      )
-    } catch (erro) {
-      toasts.push('error', `Não deu para dar ${entrada.nome} a ${ficha.nome}: ${mensagemDoErro(erro)}`)
-      return
-    } finally {
-      pondo.current.delete(chave)
-    }
-    if (!doDisco.achou) {
-      toasts.push('error', `Não deu para dar ${entrada.nome}: a ficha de ${ficha.nome} não está mais nesta pasta.`)
-      return
-    }
-    ultimaFichaAntes = ficha.id
-    setRecebeu(ficha.id)
-    const recebido = doDisco.recebido
-    const desfazer: PostoNaFicha = { cartao: posto, vaga: recebido === null ? null : { vagaId: recebido.vagaId, entraram: recebido.entraram } }
-    const aba = abaDe(entrada)
-    const frases = [
-      ...(cartao !== undefined && aba !== undefined ? [fraseDoPor(entrada, ficha, aba, variacoesDe(ficha.id, personagens).length, resultado)] : []),
-      ...(recebido !== null ? [fraseDoPorNaMochila(coisa?.nome ?? entrada.nome, ficha, recebido, coisa?.empilhavel === true ? quantidade : 1)] : []),
-    ]
-    avisar(frases.join(' '), () => mudarComAviso((lista) => trocarFicha(lista, ficha.id, (atual) => desfazerPosto(atual, desfazer))))
-  }
+  /** O dar e o tirar (`paginaDosItens/darETirarNaFicha.ts`) leem os valores deste render. */
+  const contextoDoDar = (): ContextoDoDar => ({
+    sistema,
+    personagens,
+    doAcervo,
+    itens,
+    pondo: pondo.current,
+    abaDe,
+    coisaLigada,
+    aoReceber: (fichaId) => {
+      ultimaFichaAntes = fichaId
+      setRecebeu(fichaId)
+    },
+    avisar,
+  })
+  const dar = (entrada: EntradaDaBiblioteca, ficha: Personagem, quantidade = 1) => darPelaBiblioteca(contextoDoDar(), entrada, ficha, quantidade)
+  const tirar = (entrada: EntradaDaBiblioteca, ficha: Personagem) => tirarPelaBiblioteca(contextoDoDar(), entrada, ficha)
 
   const darPeloMenu = (entrada: EntradaDaBiblioteca, ficha: Personagem, quantidade: number) => {
     setDarAberto(false)
@@ -494,53 +443,6 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
     if (ehDoAcervo(entrada)) return entrada.acervo.empilhavel
     if (ehDoLivro(entrada) || entrada.tipo !== 'item') return false
     return coisaLigada(entrada)?.empilhavel === true
-  }
-
-  /**
-   * "TIRAR DA FICHA" (o "Quem tem" do papel): sai o cartão de mesmo nome da
-   * aba de destino e as vagas da coisa ligada na mochila. O Desfazer põe de
-   * volta o mesmo cartão e as mesmas vagas.
-   */
-  const tirar = async (entrada: EntradaDaBiblioteca, ficha: Personagem) => {
-    const aba = abaDe(entrada)
-    const chave = chaveDoNomeDaEntrada(entrada.nome)
-    const tirado: Tirado = { cartao: null, vagas: [] }
-    let primeira = true
-    try {
-      await useMundoDoLivroStore.getState().mudar((lista) =>
-        trocarFicha(lista, ficha.id, (atual) => {
-          let depois = atual
-          const cartao = aba === undefined ? undefined : cartoesDaAba(atual, aba.id).find((atualDaAba) => chaveDoNomeDaEntrada(atualDaAba.nome) === chave)
-          if (aba !== undefined && cartao !== undefined) depois = tirarDaFicha(depois, aba.id, cartao.id)
-          const vagas = (atual.mochila ?? []).filter((vaga) => vagaDaEntrada(entrada, vaga))
-          if (vagas.length > 0) depois = { ...depois, mochila: (depois.mochila ?? []).filter((vaga) => !vagaDaEntrada(entrada, vaga)) }
-          // A mudança roda no disco e na cópia do editor: o Desfazer guarda o que saiu do disco (a primeira).
-          if (primeira) {
-            primeira = false
-            tirado.cartao = aba !== undefined && cartao !== undefined ? { abaId: aba.id, cartao } : null
-            tirado.vagas = vagas
-          }
-          return depois
-        }),
-      )
-    } catch (erro) {
-      useToastStore.getState().push('error', `Não deu para tirar ${entrada.nome} de ${ficha.nome}: ${mensagemDoErro(erro)}`)
-      return
-    }
-    if (tirado.cartao === null && tirado.vagas.length === 0) {
-      useToastStore.getState().push('info', `${ficha.nome} não tem mais ${entrada.nome}.`)
-      return
-    }
-    avisar(`${entrada.nome} saiu da ficha de ${ficha.nome}.`, () =>
-      mudarComAviso((lista) =>
-        trocarFicha(lista, ficha.id, (atual) => {
-          const comOCartao = tirado.cartao === null ? atual : comCartao(atual, tirado.cartao.abaId, tirado.cartao.cartao)
-          const ids = new Set((comOCartao.mochila ?? []).map((vaga) => vaga.id))
-          const voltam = tirado.vagas.filter((vaga) => !ids.has(vaga.id))
-          return voltam.length === 0 ? comOCartao : { ...comOCartao, mochila: [...(comOCartao.mochila ?? []), ...voltam] }
-        }),
-      ),
-    )
   }
 
   // ---- arrastar a linha até um nome da coluna Fichas ----
@@ -801,22 +703,6 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
     alvo.focus()
   }
 
-  /** "Nas mochilas": quantos de cada ficha (as balas no pente contam à parte) e o total. */
-  const quantosNasMochilas = (itemId: string, quem: readonly Personagem[]) => {
-    const porFicha = new Map<string, { n: number; pente: number }>()
-    let total = 0
-    for (const ficha of quem) {
-      let n = 0
-      let pente = 0
-      for (const vaga of ficha.mochila ?? []) {
-        if (vaga.itemId === itemId) n += quantidadeDe(vaga)
-        if (vaga.pente?.balaId === itemId) pente += vaga.pente.n
-      }
-      porFicha.set(ficha.id, { n, pente })
-      total += n + pente
-    }
-    return { total, porFicha }
-  }
   /** O mestre conferiu um aviso "Confira": ele sai do item (o Acervo grava). */
   const conferir = async (coisa: ItemDoAcervo, indice: number) => {
     const resto = (coisa.confira ?? []).filter((_, i) => i !== indice)
