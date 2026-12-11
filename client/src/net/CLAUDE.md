@@ -1,8 +1,8 @@
 # client/src/net: a rede do lado do mestre
 
 ## O que mora aqui
-- `hostSession.ts`: monta a sessão (`createHostSession`, um closure só; abaixo de 1.000 linhas desde 11/12). Guarda os `let` (contadores e escolhas), chama os `criar*NaSessao` de `sessao/` na ordem certa, roteia a mensagem (`routeMessage`) e monta o objeto `api` com os `...metodosDo*`.
-  - Recebe cada mensagem já validada e devolve as respostas e a vista de cada jogador. Ache o roteador com `rg -n "function routeMessage"`.
+- `hostSession.ts`: monta a sessão (`createHostSession`, um closure só; abaixo de 1.000 linhas desde 11/12). Guarda os `let` (contadores e escolhas), chama os `criar*NaSessao` de `sessao/` na ordem certa e monta o objeto `api` com os `...metodosDo*`.
+  - Recebe cada mensagem já validada e devolve as respostas e a vista de cada jogador. O roteador (`routeMessage`) mora em `sessao/rotaNaSessao.ts`: mensagem nova do jogador ganha um `case` lá e o tratador entra no contexto dele.
   - É puro: só importa `lib/`, `types/` e os tipos de `minigames/`, `puzzles/` e `documentos/`. Não importa React, Pixi, store nem Tauri.
   - Reexporta tudo o que sai para `sessao/`: quem importa de `./hostSession` não muda.
 - `sessao/`: os pedaços que saíram do `hostSession.ts` (Fase 3). Mesmas regras de import do `hostSession.ts`.
@@ -28,6 +28,7 @@
   - `memoriaNaSessao.ts`: `criarMemoriaNaSessao(ctx)`, a memória por cena de cada jogador (`existingMemory`, `memoryFor`, `giftMemoryFor`, `nextPlaceId`) e de cada ficha (`recordTokenMemories`, `inheritFromTokens`), e o que se esquece (`esquecerForaDoChao`, `esquecerSalasQueAbriram`). Nasce no lugar antigo; o `ownsTokenIn` entra por uma seta.
   - `recorteNaSessao.ts`: `criarRecorteNaSessao(ctx)`, a vista de cada jogador: `snapshotFor` (com `barrasDoMapa`, `formasDoMapa`, `pastilhasDoMapa`, `aurasDoMapa`), `seedSentView`, `viewIfChanged` (o patch contra a última tela), `resendView` e `forgetSentView`. Nasce no lugar antigo, antes de todos; o que ele lê e só é declarado depois (`settleWait`, `fichasDoPersonagem`, `ocupadasPorOutros`...) entra por uma seta. `memorySeq`, `rev`, `ownershipRev` e `cegosDoMundo` entram como `ler*`/`definir*`.
   - `estadoNaSessao.ts`: `criarEstadoNaSessao(ctx)`, tudo o que a sessão guarda (os Maps e Sets por jogador e por conexão, os pedidos no ar, os limites de ritmo, o chat restaurado, os assentos, as telas mandadas e os motores dos minijogos e da batalha). Nasce primeiro, logo depois dos `let` (contadores e escolhas), que ficam no `hostSession.ts`. Map novo por jogador ou por conexão entra aqui, com `porJogador.registrar`/`porConexao.registrar`.
+  - `rotaNaSessao.ts`: `criarRotaNaSessao(ctx)`, o `routeMessage` (o switch pelo `msg.type`). O contexto lista os tratadores; nasce logo depois da entrada, antes dos métodos do mestre.
   - As contas auxiliares do closure (molde `criar*NaSessao`, nascem no lugar antigo; o que vem depois entra por uma seta):
     - `fichasRaiosETrancasNaSessao.ts`: o raio de visão (`radiusFor`, `radiusIn`, `tokenRadiusIn`, o período), a posse e o empréstimo (`loansFor`, `giveToken`, `expireDue`), os ferrolhos e as barras (`trancasDe`) e quem vê cada pino (`audienceOf`, `jogadorVePino`). Nasce logo depois do estado.
     - `vistaECadernoNaSessao.ts`: em que cena o jogador está (`sceneFor`, `tellScene`), a vista que sai (`viewFor`, `floorsFor`), o caderno (notas, pistas, peças, cartas não lidas), a cena pausada e a planta revelada. Nasce depois da memória.
@@ -62,7 +63,7 @@
 ## Plano de corte (Fase 3, item 4)
 1. Minijogos primeiro. **Feito (11/12):** os tipos do topo e os minijogos saíram para `sessao/`.
    - O ciclo de minijogo comum (no lugar das 6 cópias do convite) ainda não entrou: o corte só moveu, sem mudar comportamento.
-2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha.
+2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha. **Feito (11/12):** o `hostSession.ts` ficou abaixo de 1.000 linhas (estado, contas auxiliares, rota e métodos do mestre em `sessao/`).
 3. `hostBridge.ts` e `protocol.ts` ficam para o item 5. Os validadores de mensagem vão para um lugar só (Fase 2).
 
 O passo a passo de cada pedaço:

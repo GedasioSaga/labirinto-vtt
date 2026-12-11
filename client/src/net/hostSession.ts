@@ -7,7 +7,7 @@ import { type LoanTerms } from '../lib/tokenLoan'
 import { pisoDoJogador, type SceneAlarm } from '../lib/fogFilter'
 import { type HostDiceRoll } from '../lib/dice'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
-import { parsePlayerMessage, type PinReadMessage, type PlayerMessage } from './protocol'
+import { parsePlayerMessage, type PinReadMessage } from './protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage } from './protocol'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { parseTrocaPlayerMessage } from './protocoloDaTroca'
@@ -41,6 +41,7 @@ import { criarVistaECadernoNaSessao } from './sessao/vistaECadernoNaSessao'
 import { criarEsperasEMesaNaSessao } from './sessao/esperasEMesaNaSessao'
 import { criarChamadasEPedidosNaSessao } from './sessao/chamadasEPedidosNaSessao'
 import { criarEstadoNaSessao } from './sessao/estadoNaSessao'
+import { criarRotaNaSessao } from './sessao/rotaNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -610,222 +611,23 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
   })
 
-  /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
-  function routeMessage(clientId: string, msg: PlayerMessage, world: HostWorld): HostResult {
-    switch (msg.type) {
-      case 'join':
-        return handleJoin(clientId, msg, world)
-      case 'token.move':
-        return handleMove(clientId, msg, world)
-      case 'ping':
-        // Só quem está na sala ouve o pong: a conexão dada como caída fica
-        // sem resposta, e o cliente dela nota o silêncio e volta pelo resume.
-        return byClient.has(clientId) ? reply(clientId, { type: 'pong' }) : { outbound: [] }
-      case 'view.resync':
-        return handleResync(clientId, world)
-      case 'view.rejected':
-        return handleViewRejected(clientId, msg)
-      case 'view.patches':
-        // Antes do join (ou depois de um join recusado) morre calado: um
-        // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
-        if (byClient.has(clientId)) patchClients.add(clientId)
-        return { outbound: [] }
-      case 'signal':
-        return handleSignal(clientId, msg, world)
-      case 'destination':
-        return handleDestination(clientId, msg, world)
-      case 'door.toggle':
-        return handleDoorToggle(clientId, msg, world)
-      case 'door.request':
-        return handleDoorRequest(clientId, msg, world)
-      case 'token.hide.request':
-        return handleHideRequest(clientId, msg, world)
-      case 'door.useKey':
-        return handleDoorUseKey(clientId, msg, world)
-      case 'door.peek':
-        return handleDoorPeek(clientId, msg, world)
-      case 'door.bar':
-        return handleDoorBar(clientId, msg, world)
-      case 'pin.bar':
-        return handlePinBar(clientId, msg, world)
-      case 'token.edit':
-        return handleTokenEdit(clientId, msg, world)
-      case 'token.aura':
-        return handleTokenAura(clientId, msg, world)
-      case 'item.acender':
-        return handleItemAcender(clientId, msg, world)
-      case 'item.usar':
-        return handleItemUsar(clientId, msg, world)
-      case 'personagem.criar':
-        return handlePersonagemCriar(clientId, msg, world)
-      case 'personagem.editar':
-        return handlePersonagemEditar(clientId, msg, world)
-      case 'personagem.imagem':
-        return handlePersonagemImagem(clientId, msg, world)
-      case 'personagem.ajustar':
-        return handlePersonagemAjustar(clientId, msg, world)
-      case 'livro.pedir':
-        return handleLivroPedir(clientId, msg, world)
-      case 'pin.travel.request':
-        return handleTravelRequest(clientId, msg, world)
-      case 'pin.peek':
-        return handlePeek(clientId, msg, world)
-      case 'pin.travel.cancel':
-        return handleTravelCancel(clientId)
-      case 'cabine.call':
-        return handleCabineCall(clientId, msg, world)
-      case 'laser':
-        return handlePlayerLaser(clientId, msg, world)
-      case 'medida.compartilhar':
-        return handleMedidaDoJogador(clientId, msg, world)
-      case 'batalha.mira':
-        return handleMiraDaBatalha(clientId, msg, world)
-      case 'batalha.passar':
-      case 'batalha.desfazer':
-      case 'batalha.agir':
-      case 'batalha.reagir':
-      case 'batalha.dano':
-      case 'batalha.armas':
-      case 'batalha.zerarCarga':
-      case 'batalha.recarregar':
-      case 'batalha.passiva':
-      case 'batalha.evoluir':
-      case 'batalha.invocar':
-      case 'batalha.marcar':
-      case 'batalha.ajustar':
-      case 'batalha.contador':
-      case 'batalha.ajuda':
-      case 'batalha.companions':
-        return handleBatalha(clientId, msg, world)
-      case 'batalhaDBT.declarar':
-      case 'batalhaDBT.agir':
-      case 'batalhaDBT.responder':
-      case 'batalhaDBT.passar':
-      case 'batalhaDBT.desfazer':
-        return handleBatalhaDBT(clientId, msg, world)
-      case 'clue.read':
-        return handleClueRead(clientId, msg, world)
-      case 'clue.peers':
-        return handleCluePeers(clientId, world)
-      case 'clue.show':
-        return handleClueShow(clientId, msg, world)
-      case 'pin.take':
-        return handlePinTake(clientId, msg, world)
-      case 'pin.buy':
-        return handlePinBuy(clientId, msg, world)
-      case 'item.give':
-        return handleItemGive(clientId, msg, world)
-      case 'coins.give':
-        return handleCoinsGive(clientId, msg, world)
-      case 'trade.answer':
-        return handleTradeAnswer(clientId, msg, world)
-      case 'trade.counter':
-        return handleTradeCounter(clientId, msg, world)
-      case 'call.raise':
-        return handleCallRaise(clientId, msg)
-      case 'mynotes.set':
-        return handleMyNotesSet(clientId, msg)
-      case 'call.lower':
-        return handleCallLower(clientId)
-      case 'point.action':
-        return handlePointAction(clientId, msg, world)
-      case 'dice.roll':
-        return handleDiceRoll(clientId, msg)
-      case 'pin.lever':
-        return handlePinLever(clientId, msg, world)
-      case 'seat.claim':
-        return handleSeatClaim(clientId, msg, world)
-      case 'pin.read':
-        return handlePinRead(clientId, msg)
-      case 'cenario.lido':
-        return handleCenarioLido(clientId, msg, world)
-      case 'secret.check.answer':
-        return handleSecretCheckAnswer(clientId, msg)
-      case 'view.switch':
-        return handleViewSwitch(clientId, msg, world)
-      case 'map.share':
-        return handleMapShare(clientId, msg, world)
-      case 'pin.answer':
-        return handlePinAnswer(clientId, msg, world)
-      case 'mark.place':
-        return handleMarkPlace(clientId, msg, world)
-      case 'token.action':
-        return handleTokenAction(clientId, msg, world)
-      case 'wait.set':
-        return handleWaitSet(clientId, msg, world)
-      case 'wait.clear':
-        return handleWaitClear(clientId)
-      case 'away':
-        return handleAway(clientId, msg)
-      case 'route.show':
-        return handleRouteShow(clientId, msg, world)
-      case 'letter.peers':
-        return handleLetterPeers(clientId)
-      case 'letter.send':
-        return handleLetterSend(clientId, msg)
-      case 'token.piso':
-        return handleTokenPiso(clientId, msg, world)
-      case 'vehicle.board':
-        return handleVehicleBoard(clientId, msg, world)
-      case 'vehicle.leave':
-        return handleVehicleLeave(clientId, msg, world)
-      case 'chat.send':
-        return handleChatSend(clientId, msg, world)
-      case 'danca.pronto':
-      case 'danca.toques':
-      case 'danca.fim':
-        return handleDanca(clientId, msg)
-      case 'fogo.pedir':
-      case 'fogo.pronto':
-      case 'fogo.entradas':
-      case 'fogo.hash':
-      case 'fogo.fim':
-      case 'fogo.desistir':
-        return handleFogo(clientId, msg, world)
-      case 'bolha.pedir':
-      case 'bolha.pronto':
-      case 'bolha.fim':
-      case 'bolha.desistir':
-        return handleBolha(clientId, msg, world)
-      case 'alavanca.pedir':
-      case 'alavanca.pronto':
-      case 'alavanca.giro':
-      case 'alavanca.pausa':
-      case 'alavanca.continuar':
-      case 'alavanca.desistir':
-        return handleAlavanca(clientId, msg, world)
-      case 'pesca.pedir':
-      case 'pesca.pronto':
-      case 'pesca.vivo':
-      case 'pesca.lance':
-      case 'pesca.fim':
-        return handlePesca(clientId, msg, world)
-      case 'objeto.abrir':
-      case 'objeto.venceu':
-        return handleObjeto(clientId, msg, world)
-      case 'puzzle.entrar':
-      case 'puzzle.acao':
-      case 'puzzle.sair':
-        return handlePuzzle(clientId, msg, world)
-      case 'documento.ler':
-      case 'documento.lido':
-        return handleDocumento(clientId, msg, world)
-      case 'tiro.pedir':
-      case 'tiro.pronto':
-      case 'tiro.vivo':
-      case 'tiro.fim':
-        return handleTiro(clientId, msg, world)
-      case 'jogoDeMesa.abrir':
-      case 'jogoDeMesa.desafiar':
-      case 'jogoDeMesa.cancelar':
-      case 'jogoDeMesa.responder':
-      case 'jogoDeMesa.lance':
-      case 'jogoDeMesa.desistir':
-      case 'jogoDeMesa.assistir':
-      case 'jogoDeMesa.sair':
-        return handleJogoDeMesa(clientId, msg, world)
-    }
-  }
+  // ROTA NA SESSÃO (sessao/rotaNaSessao.ts).
+  const {
+    routeMessage,
+  } = criarRotaNaSessao({
+    handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
+    handleDoorToggle, handleDoorRequest, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
+    handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
+    handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
+    handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
+    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleItemGive, handleCoinsGive,
+    handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
+    handlePinLever, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
+    handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
+    handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
+    handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
+    handleJogoDeMesa,
+  })
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).
   const { metodosDasRespostas } = criarRespostasDoMestreNaSessao({
