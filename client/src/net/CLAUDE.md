@@ -43,7 +43,19 @@
     - `avisosDoMestreNaSessao.ts` (`metodosDosAvisos`): a cena da mesa, a cena pausada, o laser do mestre, a nota da cena e a do jogador, o alarme, o barulho, o teste secreto, o abalo e o `tokenVisionRadii`. `tableSceneChoice` e `alarm` entram como `ler*`/`definir*`.
   - Sinais, movimento, portas, trocas e ficha nascem nessa ordem, depois do correio e dos personagens (usam `masterChatSend`, `fichasDoPersonagem` e `autoriaDosItens`).
   - **O molde do corte do closure:** `criar<Assunto>NaSessao(ctx: Contexto<Assunto>)`. O contexto lista o que o trecho lê do closure, com o tipo escrito; `createHostSession` chama no lugar onde o trecho estava e desestrutura o que o resto usa. Variável `let` do closure não entra por valor: passe uma função que lê.
-- `hostBridge.ts` ⚠ (`createHostBridge`, 5.936 linhas): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts.
+- `hostBridge.ts` ⚠ (`createHostBridge`, ~4.000 linhas em 11/12, era 5.936): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts. Reexporta tudo o que sai para `ponte/`: quem importa de `./hostBridge` não muda.
+- `ponte/`: os pedaços que saíram do `hostBridge.ts` (Fase 3). Podem importar `stores/` como o `hostBridge.ts`; não importam o `hostBridge.ts` (ele é quem importa deles).
+  - `tiposDaPonte.ts`: `HostBridgeDeps` (o que a ponte recebe), `HostBridge` (o que devolve), `StartOptions`, `RoomInfo`, `TunnelState`, `InvokeFn`, `ListenFn`.
+  - `textosDaPonte.ts`: as linhas da Caixa e dos avisos (`doorRequestLine`, `tradeUpdateLine`, `accountJoinText`, `dropText`, `linhasDoDesfechoDaDanca`...). Sem estado.
+  - `limitesDaPonte.ts`: os tempos e tetos (`*_TOAST_MS`, `HOST_STALE_AFTER_MS`, `LIVENESS_SWEEP_MS`, `DROP_ANNOUNCE_DELAY_MS`, `KICK_ON_JOIN_ERROR`...).
+  - `leitoresDaPonte.ts`: o que se lê do Rust e do `join` (`parseClientId`, `parseRoomInfo`, `parseTunnelEvent`, `accountCredentialOf`, `entrouNaSala`).
+  - O molde do corte do closure é o mesmo do `sessao/`: `criar<Assunto>NaPonte(ctx)`, chamado no lugar antigo, com o `let session` entrando como `lerSessao` e o que nasce depois (`dispatch`, `broadcastNow`) por uma seta.
+    - `minijogosNaPonte.ts`: os painéis de dança, pesca, fogo, bolha, tiro, jogos de mesa e alavanca (cada aviso só quando mudou; cada comando despacha e relê), o desfecho da dança e da alavanca, os `last*Key` e o relógio da alavanca (`pararRepasseDaAlavanca`). `SEM_JOGOS_DE_MESA` mora aqui.
+    - `desafiosNaPonte.ts`: o baú aberto, o puzzle e o documento lido no mapa do mestre (grava, manda a vista, avisa com "Ver").
+    - `sonsAoVivoNaPonte.ts`: os sons ao vivo (loops, efeitos, pré-carga, mídias liberadas, teto do `som.falhou`), o registro da aba Sons (`abrirSalaDosSons`) e o `limparSons` (que também solta o registro da cutscene, por `soltarRegistroDaCutscene`).
+    - `cutsceneEmVideoNaPonte.ts`: a exibição do vídeo (uma por vez), o `preparar` a cada tela, a largada sem prazo e o painel (`cutscenesStore`).
+  - Ficam no `hostBridge.ts` por ora: `telasDaMesa`, a largada combinada e o aquecimento da abertura (o `anunciarBatalha` mexe no estado deles), o túnel, o laser, os pedidos do mestre (`ask*`/`answer*`), o `concludeMessage`, o `openRoom` e o objeto devolvido.
+  - Testes: `hostBridge.textos.test.ts` (as linhas), `hostBridge.paineisDosMinijogos.test.ts` (fogo, bolha, alavanca, tiro, sala fechada) e `ponte/desafiosNaPonte.test.ts` (o documento).
 - `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
@@ -51,7 +63,7 @@
 
 ## O que NÃO mora aqui
 - Tela React e desenho Pixi. Esses ficam em `components/` e `pixi/`.
-- Estado do editor. Ele fica em `stores/`. Hoje leem store `hostBridge.ts`, `playerChanges.ts`, `pinPassageFromRequest.ts` e os avisos (`avisoDeChegada`, `avisosDaPonte`, `chamadoDeFundo`). `hostSession.ts` e os `*NoHost.ts` não leem.
+- Estado do editor. Ele fica em `stores/`. Hoje leem store `hostBridge.ts` (e, de `ponte/`, `desafiosNaPonte.ts` e `cutsceneEmVideoNaPonte.ts`), `playerChanges.ts`, `pinPassageFromRequest.ts` e os avisos (`avisoDeChegada`, `avisosDaPonte`, `chamadoDeFundo`). `hostSession.ts` e os `*NoHost.ts` não leem.
 - Regra do jogo que o jogador também calcula (alcance, passageiro, ajudante, congelado). Ela mora em `client/src/regras/`.
 
 ## Imports
@@ -65,6 +77,7 @@
    - O ciclo de minijogo comum (no lugar das 6 cópias do convite) ainda não entrou: o corte só moveu, sem mudar comportamento.
 2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha. **Feito (11/12):** o `hostSession.ts` ficou abaixo de 1.000 linhas (estado, contas auxiliares, rota e métodos do mestre em `sessao/`).
 3. `hostBridge.ts` e `protocol.ts` ficam para o item 5. Os validadores de mensagem vão para um lugar só (Fase 2).
+   - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para ~4.000 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons e vídeo em `ponte/`). Próximos blocos: os pedidos do mestre (`ask*`/`answer*`, um arquivo por assunto: passagem, porta, item e loja, troca, chamadas), o `concludeMessage` e o objeto devolvido em grupos `metodosDa*`.
 
 O passo a passo de cada pedaço:
 1. Teste de caracterização da área.
