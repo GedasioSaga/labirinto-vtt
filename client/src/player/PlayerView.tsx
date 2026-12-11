@@ -274,6 +274,7 @@ import { createRevisitMemory, observeRevisit } from './revisitChanges'
 import { REVISIT_NOTE, REVISIT_PAD_PX, drawRevisitPulse } from './revisitPulse'
 import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL, forgetExpired, lastSeenLabel, liveGhosts, rememberSnapshot, type LastSeenGhost, type LastSeenMemory } from './lastSeen'
 import { estaCongelada } from '../regras/congelado'
+import { paredesVisiveis, planoVisivel } from '../regras/camadas'
 
 /** Pedido de "leve a câmera até este ponto" (Minhas notas e os pontos conhecidos da aba Lugares). */
 export interface FocusPointRequest {
@@ -737,16 +738,16 @@ function rasterizeMap(map: MapData): Texture | null {
   const height = Math.round(map.height * map.grid)
   if (width <= 0 || height <= 0) return null
   const style = map.floorStyle
-  const hidden = map.hiddenLayers
+  const planta = planoVisivel(map.hiddenLayers)
   const rgba = rasterizeMinimap(
     {
       originX: 0,
       originY: 0,
       width,
       height,
-      floor: !hidden.includes('salas') && map.floor.length > 0 ? compileFloor(map.floor) : null,
-      lines: hidden.includes('paredes') ? [] : map.lines,
-      markers: hidden.includes('portas') ? [] : map.markers,
+      floor: planta.salas && map.floor.length > 0 ? compileFloor(map.floor) : null,
+      lines: planta.paredes ? map.lines : [],
+      markers: planta.portas ? map.markers : [],
     },
     {
       // Mesmo fundo do mapa: com preto aqui o chão explorado lia como névoa.
@@ -771,7 +772,7 @@ function rasterizeMap(map: MapData): Texture | null {
 
 /** Paredes visíveis ao jogador, respeitando as camadas ocultas do mestre (mesma regra do raster). */
 function visibleWalls(map: MapData): Wall[] {
-  return wallsOnVisibleLayers(map.walls, map.hiddenLayers)
+  return paredesVisiveis(map.walls, map.hiddenLayers)
 }
 
 /**
@@ -788,10 +789,6 @@ function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | 'obstacu
   const segmentos = visionSegments({ ...map, walls: visibleWalls(map) })
   scene.obstaculosDasLuzes = { revisao, segmentos }
   return segmentos
-}
-
-function wallsOnVisibleLayers(walls: readonly Wall[], hidden: MapData['hiddenLayers']): Wall[] {
-  return walls.filter((w) => (w.door === null ? !hidden.includes('paredes') : !hidden.includes('portas')))
 }
 
 /** Grade inteira do mapa: o viewport é o próprio retângulo do mapa, e a máscara (silhueta do piso) corta o resto.
@@ -2103,7 +2100,7 @@ function redrawFloor(scene: Scene, map: MapData, comTerreno: boolean): void {
   const key = `${floorKey(map)}|${scene.pilha.assinaturaDa('mapLines')}|${comTerreno ? 't' : 'l'}`
   if (key === scene.lastFloorKey) return
   scene.lastFloorKey = key
-  const hidden = map.hiddenLayers
+  const planta = planoVisivel(map.hiddenLayers)
   const old = scene.raster.texture
   for (const { no } of nosDasLinhas) if (no instanceof Graphics) no.clear()
   if (isRasterMode(map)) {
@@ -2114,7 +2111,7 @@ function redrawFloor(scene: Scene, map: MapData, comTerreno: boolean): void {
     scene.raster.texture = Texture.EMPTY
     // Mesma regra do editor (PixiCanvas redrawShapes): chão na camada 'salas'.
     // Com o terreno ligado, a peça com material sai daqui (vai para o terreno, acima das texturas).
-    const chao = hidden.includes('salas') ? [] : map.floor
+    const chao = planta.salas ? map.floor : []
     scene.floorRenderer.draw(scene.floor, comTerreno ? pecasLisas(chao) : chao, map.floorStyle, mapFloorClip(map))
     // Desenhado: o mesmo contorno e as mesmas camadas de cor, com o piso tingido (igual ao editor).
     const contexto = contextoDoPiso(scene, map)
@@ -2124,8 +2121,8 @@ function redrawFloor(scene: Scene, map: MapData, comTerreno: boolean): void {
     const marcadores = distribuir(map.markers, nosDasLinhas, (m: MapData['markers'][number]) => camadas.camadaDe('marcador', m))
     nosDasLinhas.forEach(({ no }, i) => {
       if (!(no instanceof Graphics)) return
-      if (!hidden.includes('paredes')) drawMapLines(no, linhas[i].itens)
-      if (!hidden.includes('portas')) drawMapMarkers(no, marcadores[i].itens)
+      if (planta.paredes) drawMapLines(no, linhas[i].itens)
+      if (planta.portas) drawMapMarkers(no, marcadores[i].itens)
     })
   }
   if (old !== Texture.EMPTY && old !== scene.raster.texture) old.destroy(true)
@@ -2172,7 +2169,7 @@ function redrawNomesDosLugares(
 function presosNaParede(scene: Scene, map: MapData): ReadonlySet<string> {
   const memo = scene.naParede.presos
   if (memo !== null && memo.props === map.props && memo.walls === map.walls && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.ids
-  const paredes = paredesQueSeguram(wallsOnVisibleLayers(map.walls, map.hiddenLayers), map.grid)
+  const paredes = paredesQueSeguram(paredesVisiveis(map.walls, map.hiddenLayers), map.grid)
   const ids = new Set<string>()
   if (paredes.length > 0) {
     for (const prop of map.props) if (presoNaParede(prop, paredes)) ids.add(prop.id)
@@ -2191,7 +2188,7 @@ function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][], expl
   const fonte = scene.culler.cull(map, vision, explored).walls
   const memo = scene.corposDaNevoa
   if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.corpos
-  const corpos = corposComTextura(wallsOnVisibleLayers(fonte, map.hiddenLayers), map.grid)
+  const corpos = corposComTextura(paredesVisiveis(fonte, map.hiddenLayers), map.grid)
   scene.corposDaNevoa = { fonte, hidden: map.hiddenLayers, grid: map.grid, corpos }
   return corpos
 }
@@ -2289,7 +2286,7 @@ function paredesDaPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], 
   const memo = scene.paredesDaPenumbra
   if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
   const paredes: ParedeDaPenumbra[] = []
-  for (const w of wallsOnVisibleLayers(fonte, map.hiddenLayers)) {
+  for (const w of paredesVisiveis(fonte, map.hiddenLayers)) {
     if (wallLetsSightThrough(w)) continue
     paredes.push({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, espessura: paredeComMaterial(w) ? espessuraDoMaterial(w, map.grid) : 0 })
   }
@@ -3334,7 +3331,7 @@ function PlayerViewDoCanvas({
     // Só a planta perto da ficha e a já vista: o resto está debaixo do preto
     // (`playerCulling.ts`). Mesma entrada devolve o mesmo recorte: o zoom não refaz.
     const drawn = scene.culler.cull(currentMap, currentVision, currentExplored).walls
-    const walls = wallsOnVisibleLayers(drawn, currentMap.hiddenLayers)
+    const walls = paredesVisiveis(drawn, currentMap.hiddenLayers)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     // A chave NÃO leva o progresso da porta animada: o animador repinta as
@@ -3352,7 +3349,7 @@ function PlayerViewDoCanvas({
     const deParede = (w: Wall) => camadas.camadaDe('parede', w)
     // As cadeias do Desenhado saem de TODAS as paredes do nó (a sequência dos blocos é a mesma do mestre); só as de perto saem na tela.
     const nosDasParedes = scene.pilha.nosDaFaixa('walls')
-    const todasPorNo = new Map(distribuir(wallsOnVisibleLayers(currentMap.walls, currentMap.hiddenLayers), nosDasParedes, deParede).map((b) => [b.no, b.itens]))
+    const todasPorNo = new Map(distribuir(paredesVisiveis(currentMap.walls, currentMap.hiddenLayers), nosDasParedes, deParede).map((b) => [b.no, b.itens]))
     for (const { no, itens } of distribuir(walls, nosDasParedes, deParede)) {
       scene.paredesPorNo.de(no).desenhar(no, { walls: itens, todas: todasPorNo.get(no) ?? itens, selectedWallId: null, cameraScale: scale, rendererResolution: res, highlightedRegionId: null, marcarPassagem: false, grid: currentMap.grid })
     }
@@ -3393,7 +3390,7 @@ function PlayerViewDoCanvas({
   function redrawPortasNoTelhado(scene: Scene): void {
     const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
     // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
-    const walls = wallsOnVisibleLayers(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
+    const walls = paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
     const visiveis = scene.telhados.idsVisiveis()
     // O telhado que está sumindo já saiu do pacote (a ficha entrou): o polígono dele vem da olhada anterior.
     const tetos = new Map(salasComTetoDe(visibleRegions(currentMap.regions, currentMap.hiddenLayers)).map((s) => [s.id, s.points]))
@@ -3854,6 +3851,7 @@ function PlayerViewDoCanvas({
       settings: currentSettings,
     } = latestRef.current
     const hidden = currentMap.hiddenLayers
+    const planta = planoVisivel(hidden)
     // QUADRO PELA METADE (0.6.32): a camada que lançou no desenho volta a tentar a cada mudança.
     scene.quadro.liberar()
     // ESTILO DO MAPA: o da cena que o recorte trouxe (ele copia `...map`), antes de qualquer pintura.
@@ -3883,7 +3881,7 @@ function PlayerViewDoCanvas({
     naCamada('floor', () => redrawFloor(scene, { ...currentMap, floor: drawnFloor }, comTerreno))
     naCamada('terreno', () =>
       scene.terreno.atualizar(
-        comTerreno && !currentMap.hiddenLayers.includes('salas')
+        comTerreno && planta.salas
           ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: drawnFloor, importadas: currentMap.texturasImportadas }
           : null,
       ),
@@ -3898,7 +3896,7 @@ function PlayerViewDoCanvas({
       regioes: currentMap.regions,
       ocultas: hidden,
       // As peças lisas que ele recebe e o Chão desenha (`redrawFloor`): a conta da metade só com elas.
-      chao: isRasterMode(currentMap) || hidden.includes('salas') ? SEM_CHAO_DA_AGUA : comTerreno ? pecasLisas(drawnFloor) : drawnFloor,
+      chao: isRasterMode(currentMap) || !planta.salas ? SEM_CHAO_DA_AGUA : comTerreno ? pecasLisas(drawnFloor) : drawnFloor,
       passo: currentMap.floorStyle.sampleStep,
       props: currentMap.props,
     })
@@ -4017,7 +4015,7 @@ function PlayerViewDoCanvas({
       currentMap,
       !modoLeve,
       !modoLeve && efeitosDoMapaLigados(currentSettings),
-      comTerreno && !currentMap.hiddenLayers.includes('salas') ? drawnFloor : undefined,
+      comTerreno && planta.salas ? drawnFloor : undefined,
     ))
     // PARTÍCULAS DA CENA: são só movimento, então saem sem "Efeitos do mapa" e no modo leve.
     // Só aparecem onde o jogador enxerga (a camada fica acima da névoa), e quem
@@ -4065,7 +4063,7 @@ function PlayerViewDoCanvas({
     // Grade só dentro do piso (salas com parede + chão por peças): fora dele o
     // jogador não vê grade. Render fiel não tem contorno vetorial: vale o mapa.
     if (gridMaskChanged(scene, currentMap, walls, regions, raster)) naCamada('gridMask', () => {
-      const floorPolygons = raster || hidden.includes('salas') ? [] : scene.floorRenderer.polygons()
+      const floorPolygons = raster || !planta.salas ? [] : scene.floorRenderer.polygons()
       const hasFloor = raster
         ? (scene.gridMask.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: 0xffffff }), true)
         : buildFloorMask(scene.gridMask, regions, walls, floorPolygons)
