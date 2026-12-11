@@ -1,14 +1,11 @@
 
-import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
-import { baixarVideoDaCutscene } from './baixarVideoDaCutscene'
 import { isHazardKind, parsePlayerHazards } from '../lib/hazards'
 import { parsePlayerAreaTriggers } from '../lib/areaTriggers'
 import { decodeExploration, type ExploredWire } from '../lib/exploration'
 import { lerLuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
-import { PLAYER_MESSAGE_MAX_BYTES, type PlayerMessage } from '../net/protocol'
-import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
-import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
+import { PEDIDO_DA_MOCHILA_ESPERA_MS } from '../net/protocoloDaMochila'
+import type { PedidoDeTroca } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
 import { lerCaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
@@ -19,37 +16,14 @@ import {
   parseLetterMessage,
   parseMapShareMessage,
   parseSomFalhou,
-  SOM_DESLOCAMENTO_MAX_S,
-  type SomFalhouMessage,
-  type SomHostMessage,
-  type SomTocarMessage,
 } from '../net/protocol'
-import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerCutsceneCarregando,
   lerCutscenePronta,
   parseAccountHostMessage,
   parseSnapshotPlaces,
-  type CutsceneCarregandoMessage,
-  type CutsceneProntaMessage,
-  type CutsceneVideoDoJogador,
-  type CutsceneVideoPrepararMessage,
 } from '../net/protocol'
-import { parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
-import { parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
-import { parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
-import { parseAlavancaPlayerMessage, type AlavancaPlayerMessage } from '../net/protocoloDaAlavanca'
-import { parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
-import { parsePuzzlePlayerMessage, type PuzzleHostMessage, type PuzzlePlayerMessage } from '../net/protocoloDoPuzzle'
-import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
-import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
-import { paredeDoSelo } from '../lib/fechaduras/fechadura'
-import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
-import { parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
-import { parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
-import { parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
-import { parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
 import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
@@ -66,14 +40,11 @@ import {
   withClue,
 } from './conexao/chatECorreio'
 import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS } from './conexao/itensETrocas'
-import { type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
-import {
-  SOCKET_OPEN,
-  utf8,
-} from './conexao/prazos'
 import { type StorageLike, type PlayerConnectionOptions } from './conexao/opcoes'
 import { criarVariaveis } from './conexao/variaveis'
+import { criarVideoESonsVivos } from './conexao/videoESonsVivos'
+import { criarEnvios } from './conexao/envios'
 import { criarMovimento } from './conexao/movimento'
 import { criarTelaDoMestre } from './conexao/telaDoMestre'
 import { criarSocketEVoltaDeQueda } from './conexao/socketEVoltaDeQueda'
@@ -246,8 +217,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get clearLockTimer() { return clearLockTimer },
     get clearMarkTimer() { return clearMarkTimer },
     setState,
-    enviarPuzzle,
-    send,
+    get enviarPuzzle() { return enviarPuzzle },
+    get send() { return send },
     get sendMove() { return sendMove },
     get stopWalk() { return stopWalk },
     get startWalk() { return startWalk },
@@ -280,20 +251,20 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get agendarAjustes() { return agendarAjustes },
     get clearLivroTimer() { return clearLivroTimer },
     get falharLivro() { return falharLivro },
-    enviarDanca,
-    enviarObjeto,
-    enviarDocumento,
-    enviarJogoDeMesa,
-    enviarPesca,
-    enviarFogo,
-    enviarBolha,
-    enviarAlavanca,
-    enviarTiro,
+    get enviarDanca() { return enviarDanca },
+    get enviarObjeto() { return enviarObjeto },
+    get enviarDocumento() { return enviarDocumento },
+    get enviarJogoDeMesa() { return enviarJogoDeMesa },
+    get enviarPesca() { return enviarPesca },
+    get enviarFogo() { return enviarFogo },
+    get enviarBolha() { return enviarBolha },
+    get enviarAlavanca() { return enviarAlavanca },
+    get enviarTiro() { return enviarTiro },
     get sendPing() { return sendPing },
     get pedirNaBatalha() { return pedirNaBatalha },
     get pedirNaBatalhaDBT() { return pedirNaBatalhaDBT },
     get chaveDoPedido() { return chaveDoPedido },
-    receberPuzzle,
+    get receberPuzzle() { return receberPuzzle },
     receberDarDevagar,
     get answerCompra() { return answerCompra },
     get receiveTrade() { return receiveTrade },
@@ -303,8 +274,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get esquecerBatalhaDBT() { return esquecerBatalhaDBT },
     get receberEfeitosDBT() { return receberEfeitosDBT },
     get receberEfeitos() { return receberEfeitos },
-    soltarCutsceneVideo,
-    prepararCutsceneVideo,
+    get soltarCutsceneVideo() { return soltarCutsceneVideo },
+    get prepararCutsceneVideo() { return prepararCutsceneVideo },
     code,
     storage,
     clearSignalTimers,
@@ -348,7 +319,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get showNoise() { return showNoise },
     get updateLaser() { return updateLaser },
     get updatePlayerLasers() { return updatePlayerLasers },
-    guardarLoopVivo,
+    get guardarLoopVivo() { return guardarLoopVivo },
     get clearMyNotesTimer() { return clearMyNotesTimer },
     get stopPing() { return stopPing },
     get dropSocket() { return dropSocket },
@@ -595,235 +566,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   const { clearReconnectTimers, attemptNow, abandonAttempt, stopPing, sendPing, hostSilent, probeAfterWake, sessionOver, dropSocket, open, detach, restart } = criarSocketEVoltaDeQueda(ctx)
 
-  /**
-   * DANÇA: o lote e o placar passam pela MESMA conferência do host antes de
-   * sair — o que ele recusaria calado não gasta a cota de mensagens do servidor.
-   */
-  function enviarDanca(message: DancaPlayerMessage): boolean {
-    const conferida = parseDancaPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
+  const { enviarDanca, enviarObjeto, enviarDocumento, enviarPuzzle, receberPuzzle, enviarJogoDeMesa, enviarPesca, enviarFogo, enviarBolha, enviarAlavanca, enviarTiro, send } = criarEnvios(ctx)
 
-  /** PESCA: a mesma conferência do host antes de sair, como a dança. */
-  /** BAÚ, CAIXA E BARRIL: a mesma conferência do host antes de sair. */
-  function enviarObjeto(message: ObjetoPlayerMessage): boolean {
-    const conferida = parseObjetoPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** DOCUMENTOS: a mesma conferência do host antes de sair. */
-  function enviarDocumento(message: DocumentoPlayerMessage): boolean {
-    const conferida = parseDocumentoPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** PUZZLES: a mesma conferência do host antes de sair. */
-  function enviarPuzzle(message: PuzzlePlayerMessage): boolean {
-    const conferida = parsePuzzlePlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /**
-   * PUZZLES: o que o host mandou. A vista abre a tela (a primeira, ou a que o
-   * host reenviou depois do F5) ou a atualiza; recusa, castigo, desfecho e
-   * fechado só valem para o puzzle aberto. A recusa sem puzzle aberto (o
-   * "Examinar" de longe) vira aviso que some sozinho.
-   */
-  function receberPuzzle(msg: PuzzleHostMessage): void {
-    // FECHADURAS: o selo `fechadura:<wallId>` é a porta trancada, não um puzzle aberto.
-    const paredeDaFechadura = msg.type === 'puzzle.vista' ? null : paredeDoSelo(msg.desafioId)
-    if (paredeDaFechadura !== null) {
-      const resposta = respostaDaFechadura(paredeDaFechadura, msg)
-      if (resposta !== null) setState({ fechaduraResposta: { id: ctx.nextNoticeId++, ...resposta } })
-      return
-    }
-    // ESTÁTUAS NO MAPA (01/12): o selo `estatuas:<propId>` é o empurrão no mapa; a resposta vira um aviso que some sozinho.
-    if (msg.type !== 'puzzle.vista' && estatuaDoSelo(msg.desafioId) !== null) {
-      const aviso = avisoDaEstatua(msg)
-      if (aviso === null) return
-      const id = ctx.nextNoticeId++
-      setState({ estatuaAviso: { id, ...aviso } })
-      setTimeout(() => {
-        if (ctx.state.estatuaAviso?.id === id) setState({ estatuaAviso: undefined })
-      }, aviso.tipo === 'resolvido' ? PUZZLE_RECUSA_AVISO_MS * 2 : PUZZLE_RECUSA_AVISO_MS)
-      return
-    }
-    const aberto = ctx.state.puzzle
-    if (msg.type === 'puzzle.vista') {
-      const vista = msg.vista
-      if (vista.desafioId === ctx.puzzleQueSaiu) return
-      if (aberto !== undefined && aberto.desafioId === vista.desafioId && aberto.fechado === null) {
-        setState({ puzzle: { ...aberto, vista } })
-        return
-      }
-      setState({ puzzle: { desafioId: vista.desafioId, vista, recusa: null, castigo: null, resolvido: null, fechado: null }, puzzleRecusado: undefined })
-      return
-    }
-    const desteAberto = aberto !== undefined && aberto.desafioId === msg.desafioId ? aberto : undefined
-    switch (msg.type) {
-      case 'puzzle.recusado': {
-        const id = ctx.nextNoticeId++
-        if (desteAberto !== undefined && desteAberto.fechado === null) {
-          setState({ puzzle: { ...desteAberto, recusa: { id, motivo: msg.motivo } } })
-          return
-        }
-        if (aberto !== undefined) return
-        setState({ puzzleRecusado: { id, desafioId: msg.desafioId, motivo: msg.motivo } })
-        setTimeout(() => {
-          // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
-          if (ctx.state.puzzleRecusado?.id === id) setState({ puzzleRecusado: undefined })
-        }, PUZZLE_RECUSA_AVISO_MS)
-        return
-      }
-      case 'puzzle.castigo':
-        if (desteAberto !== undefined) setState({ puzzle: { ...desteAberto, castigo: { id: ctx.nextNoticeId++, erro: msg.erro, castigo: msg.castigo } } })
-        return
-      case 'puzzle.resolvido': {
-        if (desteAberto === undefined) return
-        const { por, modo, texto, premio, abriuPorta } = msg
-        setState({ puzzle: { ...desteAberto, resolvido: { por, modo, texto, premio, abriuPorta } } })
-        return
-      }
-      case 'puzzle.fechado':
-        if (desteAberto !== undefined) setState({ puzzle: { ...desteAberto, fechado: msg.motivo } })
-        return
-    }
-  }
-
-  /** JOGOS DE MESA: a mesma conferência do host antes de sair, como a pesca. */
-  function enviarJogoDeMesa(message: JogoDeMesaPlayerMessage): boolean {
-    const conferida = parseJogoDeMesaPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  function enviarPesca(message: PescaPlayerMessage): boolean {
-    const conferida = parsePescaPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** FOGO: a mesma conferência do host antes de sair, como a dança. */
-  function enviarFogo(message: FogoPlayerMessage): boolean {
-    const conferida = parseFogoPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** BOLHA: a mesma conferência do host antes de sair, como o fogo. */
-  function enviarBolha(message: BolhaPlayerMessage): boolean {
-    const conferida = parseBolhaPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** ALAVANCA: a mesma conferência do host antes de sair, como a bolha. */
-  function enviarAlavanca(message: AlavancaPlayerMessage): boolean {
-    const conferida = parseAlavancaPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  /** TIRO: a mesma conferência do host antes de sair, como a pesca. */
-  function enviarTiro(message: TiroPlayerMessage): boolean {
-    const conferida = parseTiroPlayerMessage(message)
-    return conferida !== null && send(conferida)
-  }
-
-  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage): boolean {
-    // Tela da mesa só olha: nenhum pedido sai dela, nem se o mestre errar e der uma ficha a ela.
-    // A exceção é o `som.falhou` (a TV toca os sons, decisão de 23/10): o mestre precisa saber que ela não soou.
-    // E o `cutscene.pronta` e o `cutscene.carregando` (09/11): a TV também toca a abertura, e a mesa espera por ela para largar.
-    const daTela = message.type === 'join' || message.type === 'ping' || message.type === 'som.falhou' || message.type === 'cutscene.pronta' || message.type === 'cutscene.carregando' || message.type.startsWith('cutscene.video.')
-    if (isTable && !daTela) return false
-    if (!ctx.socket || ctx.socket.readyState !== SOCKET_OPEN) return false
-    const texto = JSON.stringify(message)
-    // O servidor fecha o socket de quem manda acima do teto: melhor a mensagem
-    // não sair (quem chamou recebe `false`) do que o jogador cair da mesa.
-    // `length * 3` é teto de bytes em UTF-8; só as grandes pagam o encode.
-    if (texto.length * 3 > PLAYER_MESSAGE_MAX_BYTES && utf8.encode(texto).length > PLAYER_MESSAGE_MAX_BYTES) return false
-    ctx.socket.send(texto)
-    return true
-  }
-
-  /** CUTSCENE EM VÍDEO: para a baixa e solta o vídeo (blob) desta tela. O do disco (modo treino) não é blob: nada a soltar. */
-  function soltarCutsceneVideo(): void {
-    ctx.baixaDoVideo?.cancelar()
-    ctx.baixaDoVideo = null
-    const url = ctx.state.cutsceneVideo?.url
-    if (url !== undefined && url.startsWith('blob:')) URL.revokeObjectURL(url)
-    if (ctx.state.cutsceneVideo !== undefined) setState({ cutsceneVideo: undefined })
-  }
-
-  /** CUTSCENE EM VÍDEO: muda o vídeo desta tela só se ainda for o da `exibicao`. */
-  function mudarCutsceneVideo(exibicao: number, mudanca: Partial<CutsceneVideoNoJogador>): void {
-    const atual = ctx.state.cutsceneVideo
-    if (atual === undefined || atual.exibicao !== exibicao) return
-    setState({ cutsceneVideo: { ...atual, ...mudanca } })
-  }
-
-  /** CUTSCENE EM VÍDEO: começa a baixar o vídeo inteiro de `/media/<id>`, contando o andamento ao mestre. */
-  function prepararCutsceneVideo(pedido: CutsceneVideoPrepararMessage): void {
-    soltarCutsceneVideo()
-    const { exibicao, video, titulo } = pedido
-    const jaLargou = pedido.jaLargou === true
-    if (options.baseDoVideo !== undefined) {
-      // MODO TREINO: o vídeo já está neste computador; o `id` veio conferido (`ehIdDeVideo`), então a URL não sai da pasta.
-      setState({ cutsceneVideo: { exibicao, video, titulo, jaLargou, pct: 100, url: `${options.baseDoVideo}${video}`, ...(jaLargou ? { largouEm: performance.now() } : {}) } })
-      send({ type: 'cutscene.video.pronta', exibicao })
-      return
-    }
-    setState({ cutsceneVideo: { exibicao, video, titulo, jaLargou, pct: 0 } })
-    send({ type: 'cutscene.video.progresso', exibicao, pct: 0 })
-    ctx.baixaDoVideo = baixarVideoDaCutscene(`${URL_DA_MIDIA_NA_SALA}${video}`, video, {
-      aoAndar: (pct) => {
-        mudarCutsceneVideo(exibicao, { pct })
-        send({ type: 'cutscene.video.progresso', exibicao, pct })
-      },
-      aoTerminar: (url) => {
-        const atual = ctx.state.cutsceneVideo
-        if (atual === undefined || atual.exibicao !== exibicao) {
-          URL.revokeObjectURL(url)
-          return
-        }
-        ctx.baixaDoVideo = null
-        // Com a mesa já largada (entrou depois, ou o mestre tocou agora), assiste do início, já.
-        setState({ cutsceneVideo: { ...atual, pct: 100, url, ...(atual.jaLargou ? { largouEm: performance.now() } : {}) } })
-        send({ type: 'cutscene.video.pronta', exibicao })
-      },
-      aoFalhar: () => {
-        ctx.baixaDoVideo = null
-        mudarCutsceneVideo(exibicao, { falhou: true })
-        send({ type: 'cutscene.video.progresso', exibicao, pct: ctx.state.cutsceneVideo?.pct ?? 0, falhou: true })
-      },
-    })
-  }
-
-  /** SONS AO VIVO: o que cada `som.*` faz com os loops guardados para quem assinar depois. */
-  function guardarLoopVivo(msg: SomHostMessage): void {
-    switch (msg.type) {
-      case 'som.tocar':
-        // Tocar de novo a mesma instância troca o toque: o efeito curto que troca um loop também o tira daqui.
-        if (!msg.loop) ctx.loopsVivos.delete(msg.instancia)
-        else if (ctx.loopsVivos.has(msg.instancia) || ctx.loopsVivos.size < MAX_LOOPS) ctx.loopsVivos.set(msg.instancia, { msg, recebidoEm: Date.now() })
-        return
-      case 'som.parar':
-        ctx.loopsVivos.delete(msg.instancia)
-        return
-      case 'som.pararTudo':
-        ctx.loopsVivos.clear()
-        return
-      case 'som.volume': {
-        const vivo = ctx.loopsVivos.get(msg.instancia)
-        if (vivo !== undefined) vivo.msg = { ...vivo.msg, volume: msg.volume }
-        return
-      }
-      case 'som.precarregar':
-        return
-    }
-  }
-
-  /** O loop guardado no ponto de agora: o deslocamento do mestre mais o tempo que esperou aqui. */
-  function loopNoPontoDeAgora(vivo: { msg: SomTocarMessage; recebidoEm: number }): SomTocarMessage {
-    const esperaS = Math.max(0, Date.now() - vivo.recebidoEm) / 1000
-    const deslocamentoS = Math.min(SOM_DESLOCAMENTO_MAX_S, Math.round(((vivo.msg.deslocamentoS ?? 0) + esperaS) * 1000) / 1000)
-    return deslocamentoS > 0 ? { ...vivo.msg, deslocamentoS } : vivo.msg
-  }
+  const { soltarCutsceneVideo, prepararCutsceneVideo, guardarLoopVivo, loopNoPontoDeAgora } = criarVideoESonsVivos(ctx)
 
   const { sendMove, stopWalk, startWalk, walkMovedByOthers, handleRejected, handleAccepted, editOwnToken } = criarMovimento(ctx)
 
