@@ -13,7 +13,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 
 ## O que NÃO mora aqui
 - A decisão. Quem decide é o mestre (`net/hostSession.ts`). O jogador só pede, mostra e prevê (movimento otimista, depois confirmado).
-- Regra copiada do mestre. Hoje existem cópias (veja as pegadinhas); depois da Fase 2 elas moram em `client/src/regras/`, e daqui só se importa.
+- Regra copiada do mestre. Ela mora em `client/src/regras/`, e daqui só se importa.
 - O site do Lobby, que fica em `lobby-site/`. Ele reaproveita `components/batalha/BatalhaDoJogador.tsx`, como este `main.tsx` também faz.
 
 ## Imports
@@ -27,7 +27,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 
 ## Plano de corte (Fase 3, item 5)
 - `playerConnection.ts`: o leitor de mensagens sai por assunto, seguindo os `protocoloDo*.ts`. A validação passa a ser tolerante (Fase 2, item 2).
-- `PlayerView.tsx`: passa a usar as regras de `regras/` e o desenho do lado do mestre sempre que der. Sai a camada oculta escrita à mão.
+- `PlayerView.tsx`: usa as regras de `regras/` (a camada oculta já vem de `regras/camadas.ts`) e passa a usar o desenho do lado do mestre sempre que der.
 - `main.tsx`: os gestos e os pedidos saem por assunto.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização da área.
@@ -47,11 +47,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Em `playerConnection.ts:6178`, o caso `'snapshot'`/`'delta'` chama `recusarTela(<campo>)` para qualquer campo aditivo presente e malformado. Exemplos: `explored`, `hazards`, `andares`, `luz`, `caminhos`.
   - Um campo novo que o host mande torto apaga a tela inteira daquele jogador.
   - Campo novo: ausente deve valer como padrão, e torto deve ser ignorado e registrado (é a regra da Fase 2).
-- **A mesma regra existe no mestre e aqui.** Mexer num lado e não no outro faz o app e o site divergirem:
-  - alcance até o pino: `main.tsx:138` importa `tokenReachesPin` de `lib/doorReach.ts:94`, e o host usa a de `lib/items.ts:105`. Mesmo nome e, hoje, a mesma conta copiada (constantes `ITEM_REACH_CELLS` e `DOOR_REACH_CELLS`, ambas 1): mudar uma e não a outra faz divergir. A terceira cópia é `lib/ferrolho.ts:50 tokenAlcancaPino`;
-  - passageiro: `lib/pinTravelers.ts:135 vaiSemDirigir` (aqui, via `pinTravelChoices`, `main.tsx:152`) contra `lib/vehicle.ts:119 ridesWithoutDriving` (no host);
-  - ajudante: `lib/pinTravelers.ts:87 isHelper` contra `loansFor` (`net/hostSession.ts:2857`);
-  - congelado: `t.congelado !== true` em `lib/pinTravelers.ts:107,124` contra `lib/congelar.ts:20 estaCongelada`;
-  - camada oculta (salas, paredes, portas): escrita à mão 11 vezes entre `PlayerView.tsx` e `pixi/PixiCanvas.tsx`.
+- **A regra do mestre e daqui mora num lugar só: `client/src/regras/`** (o `CLAUDE.md` de lá diz quem chama cada uma). Importe de lá; escrever a conta à mão aqui faz o app e o site divergirem.
+  - alcance até o pino (`alcancaPino`), congelado (`estaCongelada`), ajudante (`quemPodeIrAFrente`, com o `contrato` do recorte) e passageiro (`vaiABordoSemDirigir` sobre a marca `aBordo`);
+  - camada oculta (salas, paredes, portas): `planoVisivel` e `paredesVisiveis` (`regras/camadas.ts`), só aqui. O mestre (`pixi/PixiCanvas.tsx`) lê pelo mapa v2 (`contextoDeCamadas`); trocar lá muda o minimapa dele.
 - **Componentes compartilhados.** `components/batalha/BatalhaDoJogador.tsx` é usado aqui e no site do Lobby (`lobby-site/telas/treino`). Mudança ali vale para os dois.
 - **Arquivos gigantes.** Leia os três maiores com `rg -n` e `offset`/`limit`.

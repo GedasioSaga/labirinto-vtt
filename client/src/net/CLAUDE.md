@@ -13,7 +13,7 @@
 ## O que NÃO mora aqui
 - Tela React e desenho Pixi. Esses ficam em `components/` e `pixi/`.
 - Estado do editor. Ele fica em `stores/`. Hoje leem store `hostBridge.ts`, `playerChanges.ts`, `pinPassageFromRequest.ts` e os avisos (`avisoDeChegada`, `avisosDaPonte`, `chamadoDeFundo`). `hostSession.ts` e os `*NoHost.ts` não leem.
-- Regra do jogo que o jogador também calcula (alcance, passageiro, ajudante, congelado). Depois da Fase 2 do plano, ela mora em `client/src/regras/`.
+- Regra do jogo que o jogador também calcula (alcance, passageiro, ajudante, congelado). Ela mora em `client/src/regras/`.
 
 ## Imports
 - `hostSession.ts` e os `*NoHost.ts`: importam `lib/`, `types/`, `regras/` e os tipos dos jogos. Nunca `stores/`, `pixi/`, `components/`, React nem `@tauri-apps`.
@@ -45,14 +45,12 @@ O passo a passo de cada pedaço:
 - Rust da sala: `desktop/src-tauri/tests/net_server.rs`.
 
 ## Pegadinhas reais (auditoria de 10/12/2026)
-- **Regra duplicada com o jogador.** Mude os dois lados ou nenhum:
-  - quem é ajudante: `loansFor` (`hostSession.ts:2857`) contra `isHelper` (`lib/pinTravelers.ts:87`);
-  - alcance até o pino: a mesma conta copiada em três lugares (hoje dão o mesmo resultado; o risco é mudar um só).
-    - `lib/items.ts:105 tokenReachesPin`: é a que este arquivo importa (`hostSession.ts:152`).
-    - `lib/doorReach.ts:94 tokenReachesPin`: mesmo nome, conta copiada (`DOOR_REACH_CELLS`). É a que `player/main.tsx:138` importa.
-    - `lib/ferrolho.ts:50 tokenAlcancaPino`: usada pelos dois lados.
-  - passageiro: `lib/vehicle.ts:119 ridesWithoutDriving` contra `lib/pinTravelers.ts:135 vaiSemDirigir`;
-  - congelado: `lib/congelar.ts:20 estaCongelada` contra o `t.congelado !== true` em `lib/pinTravelers.ts:107,124`.
+- **Regra que o jogador também calcula: um lugar só, `client/src/regras/`** (o `CLAUDE.md` de lá diz quem chama cada uma). Importe de lá; não copie a conta para cá.
+  - alcance até o pino: `alcancaPino` (`regras/alcance.ts`);
+  - congelado: `estaCongelada` (`regras/congelado.ts`; `lib/congelar.ts` reexporta);
+  - quem vai à frente com ajudante contratado: `quemPodeIrAFrente` (`regras/ajudante.ts`), com os empréstimos de `loansFor` injetados;
+  - passageiro que não dirige: `vaiABordoSemDirigir(marcaABordo(map, id))` (`regras/veiculo.ts`). O texto do motivo da recusa segue diferente do cartão do jogador (decisão do dono).
+  - Sobra uma cópia do passageiro no pedido de andar: a recusa `a_bordo` do `token.move` em `hostSession.ts` lê `vehicleCarrying` + `driverOf` direto.
 - **`filterMapForPlayer`** (`lib/fogFilter.ts:2724`) é chamada 34 vezes aqui, com até 14 argumentos posicionais opcionais. Cada chamada passa um pedaço diferente: umas sem `loansFor`, outras sem `seenRooms` ou `secretReveals`. Campo novo na vista tem de entrar em todas as chamadas certas, senão a vista muda conforme a mensagem.
 - **Validação de tudo ou nada.** `parsePlayerMessage` devolve `null` e descarta a mensagem inteira por um campo ruim.
 - **Rota sem proteção.** Uma rota que lança no meio pode deixar a sessão pela metade. A proteção por rota é a Fase 2.
