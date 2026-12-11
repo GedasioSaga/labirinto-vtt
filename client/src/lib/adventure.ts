@@ -10,6 +10,7 @@ import { lugaresDasFichasDoArquivo, type LugarDaFicha } from './fichasNoAcervo'
 import { personagensDoArquivo, sistemaDaAventuraDoArquivo, type Personagem } from './personagem'
 import { marcadorDaMochilaDoArquivo } from './mochila/marcador'
 import { fixadasDoArquivo } from './cenasFixadas'
+import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
 
 /**
  * AVENTURA: várias cenas (mapas) numa pasta só. Cada cena continua sendo um
@@ -22,7 +23,8 @@ import { fixadasDoArquivo } from './cenasFixadas'
  */
 
 export const ADVENTURE_FILE = 'adventure.json'
-export const ADVENTURE_VERSION = 1
+/** O formato que este app conhece; o número mora em `lib/formatoDosArquivos.ts`, com o dos outros arquivos. */
+export const ADVENTURE_VERSION = FORMATO_CONHECIDO.aventura
 
 export interface SceneEntry {
   id: string
@@ -351,7 +353,14 @@ export function comFixadas(adventure: Adventure, fixadas: readonly string[]): Ad
   return semFixadas
 }
 
+/**
+ * O texto do `adventure.json`. A aventura aberta de um app MAIS NOVO (`version`
+ * maior que o conhecido, que `parseAdventure` mantém) não vira texto: lança
+ * `GravacaoRecusada`, e nenhuma gravação passa por cima dos campos que esta
+ * versão não conhece (`lib/formatoDosArquivos.ts`).
+ */
 export function serializeAdventure(adventure: Adventure): string {
+  exigirFormatoConhecido('aventura', adventure.version)
   return JSON.stringify(adventure, null, 2)
 }
 

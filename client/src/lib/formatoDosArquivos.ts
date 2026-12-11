@@ -1,0 +1,91 @@
+import { ErroQueEnsina } from './erroQueEnsina'
+
+/**
+ * DADO SALVO COM VERSÃO DE VERDADE (docs/planos/arrumacao-2026-12/PLANO.md,
+ * Fase 2, item 3): o número de formato de cada arquivo que o app grava, num
+ * lugar só, e as duas regras que valem para todos eles.
+ *
+ * 1. Arquivo gravado por um app MAIS NOVO abre, mas não se grava por cima: a
+ *    gravação apagaria o que esta versão não conhece (o "downgrade" que apaga
+ *    dado). Quem grava lança `GravacaoRecusada` e o arquivo fica intacto.
+ * 2. Leitura que FALHOU (o disco recusou, JSON quebrado, forma que não é a do
+ *    arquivo) barra a gravação seguinte daquele arquivo: gravar o que sobrou da
+ *    leitura (uma lista vazia) apagaria o de verdade.
+ *
+ * Onde cada arquivo guarda o número:
+ * - `adventure.json`: `version` (`lib/adventure.ts`), sempre gravado;
+ * - `map.json`: `versaoDoFormato` (`lib/versaoDoFormato.ts`), gravado só quando
+ *   o mapa usa campo novo (mapa sem campo novo continua byte a byte o de antes;
+ *   ausente = formato conhecido);
+ * - `rpg.json` e `indice.json` das pastas de mapas: `versao` (`lib/pastasDeMapas.ts`);
+ * - `acervo.json` do acervo de tokens: `versao` (`lib/tokenLibrary.ts`).
+ *
+ * Puro: sem disco e sem store. O estado para a tela avisar mora em
+ * `stores/soLeituraStore.ts`.
+ */
+
+export type ArquivoComFormato = 'aventura' | 'mapa' | 'rpg' | 'indiceDePastas' | 'indiceDeFichas'
+
+/** O maior formato que ESTA versão do app sabe ler e gravar sem perder nada. */
+export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
+  aventura: 1,
+  mapa: 1,
+  rpg: 1,
+  indiceDePastas: 1,
+  /** 2 = pastas; 3 = ficha, mochila e tochas da peça; 4 = subpasta (ver `lib/tokenLibrary.ts`). */
+  indiceDeFichas: 4,
+}
+
+/** Como a frase da tela chama cada arquivo. */
+const NOME_NA_TELA: Readonly<Record<ArquivoComFormato, string>> = {
+  aventura: 'A aventura (adventure.json)',
+  mapa: 'O mapa (map.json)',
+  rpg: 'O arquivo dos personagens da pasta (rpg.json)',
+  indiceDePastas: 'O arquivo das pastas de mapas (indice.json)',
+  indiceDeFichas: 'O índice do acervo de tokens (acervo.json)',
+}
+
+export type MotivoDaRecusa = { tipo: 'formato-mais-novo'; formato: number } | { tipo: 'leitura-falhou'; detalhe: string }
+
+/** O número gravado no arquivo, quando é inteiro e positivo; ausente ou torto = `null` (vale o conhecido). */
+export function formatoGravado(bruto: unknown): number | null {
+  return typeof bruto === 'number' && Number.isSafeInteger(bruto) && bruto > 0 ? bruto : null
+}
+
+/** A frase pronta para a tela, para o aviso ao abrir e para o erro da gravação recusada. */
+export function avisoDeSoLeitura(arquivo: ArquivoComFormato, motivo: MotivoDaRecusa): string {
+  const nome = NOME_NA_TELA[arquivo]
+  if (motivo.tipo === 'formato-mais-novo') {
+    return `${nome} foi gravado por uma versão mais nova do app (formato ${motivo.formato}; esta versão conhece até o ${FORMATO_CONHECIDO[arquivo]}). Ele abre só para leitura: gravar por cima apagaria o que esta versão não conhece, então nada foi gravado nele. Atualize o app.`
+  }
+  return `${nome} não pôde ser lido (${motivo.detalhe}). Para não gravar por cima do que está no disco, nada foi gravado nele. Conserte o arquivo, ou tire-o da pasta, e abra de novo.`
+}
+
+/**
+ * A gravação que foi recusada para não apagar dado. `ErroQueEnsina`: a frase
+ * termina numa tarefa da pessoa (atualizar o app, consertar o arquivo), e o
+ * aviso espera ela dispensar.
+ */
+export class GravacaoRecusada extends ErroQueEnsina {
+  readonly arquivo: ArquivoComFormato
+  readonly motivo: MotivoDaRecusa
+
+  constructor(arquivo: ArquivoComFormato, motivo: MotivoDaRecusa) {
+    super(avisoDeSoLeitura(arquivo, motivo))
+    this.name = 'GravacaoRecusada'
+    this.arquivo = arquivo
+    this.motivo = motivo
+  }
+}
+
+/** A recusa que a gravação de um arquivo com este número levaria; `null` = pode gravar. */
+export function recusaDoFormato(arquivo: ArquivoComFormato, bruto: unknown): GravacaoRecusada | null {
+  const gravado = formatoGravado(bruto)
+  return gravado !== null && gravado > FORMATO_CONHECIDO[arquivo] ? new GravacaoRecusada(arquivo, { tipo: 'formato-mais-novo', formato: gravado }) : null
+}
+
+/** Lança `GravacaoRecusada` quando o número é de um formato mais novo que o conhecido. */
+export function exigirFormatoConhecido(arquivo: ArquivoComFormato, bruto: unknown): void {
+  const recusa = recusaDoFormato(arquivo, bruto)
+  if (recusa !== null) throw recusa
+}

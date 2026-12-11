@@ -224,6 +224,34 @@ describe('disco', () => {
     expect((await lerRpgDaPasta(pasta.id)).ok).toBe(false)
   })
 
+  it('índice fora de forma ou de versão mais nova: mudar é recusado e o arquivo fica (Fase 2, item 3)', async () => {
+    const torto = JSON.stringify({ versao: 1, pastas: 'lixo' })
+    textos.set(INDICE, torto)
+    await expect(mudarIndiceDasPastas((indice) => criarPasta(indice, 'Goa').indice)).rejects.toThrow()
+    expect(textos.get(INDICE)).toBe(torto)
+    const doFuturo = JSON.stringify({ versao: 999, pastas: [{ id: 'pasta_a', nome: 'A', cor: 'azul' }], mapas: [] })
+    textos.set(INDICE, doFuturo)
+    expect((await lerIndiceDasPastas()).indice.pastas.map((pasta) => pasta.nome)).toEqual(['A'])
+    await expect(mudarIndiceDasPastas((indice) => criarPasta(indice, 'Goa').indice)).rejects.toThrow(/versão mais nova/)
+    expect(textos.get(INDICE)).toBe(doFuturo)
+  })
+
+  it('rpg.json fora de forma ou de versão mais nova: gravar é recusado e o arquivo fica (Fase 2, item 3)', async () => {
+    const { pasta } = criarPasta(INDICE_VAZIO, 'Goa')
+    const arquivo = `${APPDATA}/pastas/${pasta.id}/rpg.json`
+    const torto = JSON.stringify({ versao: 1, personagens: 'lixo' })
+    textos.set(arquivo, torto)
+    expect((await lerRpgDaPasta(pasta.id)).ok).toBe(false)
+    await expect(gravarRpgDaPasta(pasta.id, { personagens: [luffy()] })).rejects.toThrow()
+    expect(textos.get(arquivo)).toBe(torto)
+    const doFuturo = JSON.stringify({ versao: 999, personagens: [luffy()], campoDoFuturo: 1 })
+    textos.set(arquivo, doFuturo)
+    const lido = await lerRpgDaPasta(pasta.id)
+    expect(lido.ok && lido.rpg.personagens.map((p) => p.nome)).toEqual(['Luffy'])
+    await expect(gravarRpgDaPasta(pasta.id, { personagens: [] })).rejects.toThrow(/versão mais nova/)
+    expect(textos.get(arquivo)).toBe(doFuturo)
+  })
+
   it('mídia: o retrato vai para a pasta ao gravar e volta para o app ao abrir um mapa da pasta', async () => {
     const bytes = png(7)
     const id = await idDosBytes(bytes)

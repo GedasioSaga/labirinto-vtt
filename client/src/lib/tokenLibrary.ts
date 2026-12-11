@@ -3,6 +3,7 @@ import { appDataDir, join } from '@tauri-apps/api/path'
 import type { CarriedItem, Light, Periodo, Token } from '../types/map'
 import { buildTokenSharedPhoto, importTokenImage } from './imageImport'
 import { ErroQueEnsina } from './erroQueEnsina'
+import { FORMATO_CONHECIDO, GravacaoRecusada, recusaDoFormato } from './formatoDosArquivos'
 import { readCarriedItems } from './items'
 import { ensureDir, uniqueMapName, writeTextFileSafely } from './mapFileIO'
 import { lerAcesaEm } from './periodo'
@@ -52,16 +53,8 @@ const ARQUIVO_DO_INDICE = 'acervo.json'
 const ARQUIVO_INVALIDO = 'acervo.json.invalido'
 /** Cópia do índice tirada antes de CADA gravação — ver `guardarIndiceAnterior`. */
 const ARQUIVO_ANTERIOR = 'acervo.json.anterior'
-/**
- * Versão do formato do índice; `acervo.json` de versão futura é lido como os
- * campos que conhecemos. A 2 (26/09/2026) trouxe as pastas; índice da 1 abre
- * com as pastas padrão e todo item fora de pasta. A 3 (18/11/2026) trouxe a
- * ficha, a mochila, a bolsa e as tochas da peça (`ExtrasDaPeca`); índice da 2
- * abre com as peças sem nada disso, como eram. A 4 (21/11/2026) trouxe a
- * SUBPASTA (`PastaDoAcervo.dentroDe`, um nível só): o app de antes lê a 4 pelo
- * que conhece, e a subpasta aparece lá como pasta comum — nada some.
- */
-const VERSAO_DO_INDICE = 4
+/** Formato do índice (o histórico mora em `lib/formatoDosArquivos.ts`). O de formato MAIS NOVO abre, mas não se grava por cima. */
+const VERSAO_DO_INDICE = FORMATO_CONHECIDO.indiceDeFichas
 
 /**
  * A TOCHA PRESA na peça (`Light.attachedTokenId`), guardada sem lugar e sem
@@ -164,6 +157,8 @@ export interface IndiceLido {
   pastas: PastaDoAcervo[]
   /** Itens que este código não reconhece e regrava intactos — ver `itensDoIndice`. */
   ignorados: unknown[]
+  /** O `versao` do arquivo, como veio: o de app mais novo barra a gravação (`recusaDoFormato`). */
+  versao: unknown
 }
 
 /** Item como a TELA o recebe: com a resposta de "a imagem ainda está lá?". */
@@ -183,23 +178,17 @@ export interface AcervoCarregado {
   /** Frase pronta para a tela quando a leitura deu errado; `null` = tudo certo. */
   aviso: string | null
   /**
-   * O índice foi LIDO de verdade? Esta é a diferença entre "o acervo está
-   * vazio" e "não deu para saber o que tem no acervo", e ela existe porque as
-   * duas chegavam aqui como `itens: []`.
-   *
-   * Sem ela, uma leitura que falhasse por I/O (arquivo travado por antivírus ou
-   * sincronizador, permissão negada) fazia o próximo "Salvar no acervo" gravar
-   * um índice com UM item e o próximo "Apagar" gravar um índice VAZIO — por
-   * cima de um acervo bom, sem erro nenhum na tela. Medido em 18/09/2026 com
-   * `apagarDoAcervo` contra um disco falso: 20 itens viravam 0 e as 19 imagens
-   * ficavam órfãs na pasta. Quem grava agora recusa o trabalho enquanto isto
-   * for `false`.
-   *
-   * JSON ilegível NÃO cai aqui: ali o arquivo antigo é preservado como
-   * `acervo.json.invalido` antes de o acervo recomeçar vazio, e recomeçar é o
-   * único caminho possível.
+   * O índice foi lido E pode ser regravado? `false` quando a leitura falhou
+   * por I/O (antivírus, sincronizador, permissão), quando o JSON é ilegível
+   * (uma cópia fica em `acervo.json.invalido`) e quando o formato é de um app
+   * mais novo (os itens abrem, mas regravar apagaria o que esta versão não
+   * conhece). Quem grava recusa o trabalho enquanto isto for `false`: medido
+   * em 18/09/2026, a leitura que falhava virava lista vazia e o "Apagar"
+   * seguinte gravava 0 itens por cima de 20 (Fase 2, item 3, para o ilegível).
    */
   lido: boolean
+  /** Com `lido` falso por arquivo ilegível ou de app mais novo: o erro que a gravação lança. */
+  recusa?: GravacaoRecusada
   pastas: PastaDoAcervo[]
   /** Itens do índice que este código não reconhece; voltam intactos na gravação. */
   ignorados: unknown[]
@@ -249,7 +238,7 @@ export function ehPastaPadrao(pasta: PastaDoAcervo): boolean {
 /** Começo de TODO aviso desta tela: o usuário reconhece o assunto na primeira linha. */
 const AVISO = 'Não foi possível ler o acervo de tokens'
 
-const AVISO_ILEGIVEL = `${AVISO}: o arquivo estava ilegível. O acervo começa vazio, e o arquivo antigo ficou guardado como ${ARQUIVO_INVALIDO}, na mesma pasta.`
+const AVISO_ILEGIVEL = `${AVISO}: o arquivo estava ilegível. O acervo abre vazio e não grava nada por cima dele até o arquivo ser consertado; uma cópia ficou guardada como ${ARQUIVO_INVALIDO}, na mesma pasta.`
 
 /** Nome que a pessoa vê quando salva um token sem nome nenhum. */
 const NOME_PADRAO = 'Token sem nome'
@@ -548,7 +537,7 @@ export function itensDoIndice(texto: string): IndiceLido | null {
     if (item !== null) itens.push(item)
     else ignorados.push(bruto)
   }
-  return { itens, pastas, ignorados }
+  return { itens, pastas, ignorados, versao: lido.versao }
 }
 
 /** O que vai para o disco. Campo com valor "nenhum" fica de fora, para o arquivo seguir legível à mão. */
@@ -598,7 +587,8 @@ export async function listarAcervo(): Promise<AcervoCarregado> {
   const indice = itensDoIndice(texto)
   if (indice === null) {
     await guardarIndiceInvalido(texto)
-    return { itens: [], aviso: AVISO_ILEGIVEL, lido: true, pastas: pastasPadrao(), ignorados: [] }
+    const recusa = new GravacaoRecusada('indiceDeFichas', { tipo: 'leitura-falhou', detalhe: `o arquivo estava ilegível; uma cópia está em ${ARQUIVO_INVALIDO}` })
+    return { itens: [], aviso: AVISO_ILEGIVEL, lido: false, recusa, pastas: pastasPadrao(), ignorados: [] }
   }
 
   const naTela: ItemDoAcervoNaTela[] = []
@@ -613,6 +603,8 @@ export async function listarAcervo(): Promise<AcervoCarregado> {
     }
     naTela.push({ ...item, imagemNoDisco, caminho })
   }
+  const recusa = recusaDoFormato('indiceDeFichas', indice.versao)
+  if (recusa !== null) return { itens: naTela, aviso: recusa.message, lido: false, recusa, pastas: indice.pastas, ignorados: indice.ignorados }
   return { itens: naTela, aviso: null, lido: true, pastas: indice.pastas, ignorados: indice.ignorados }
 }
 
@@ -761,7 +753,7 @@ export const ACERVO_NAO_LIDO =
  */
 function exigirLeitura(acervo: AcervoCarregado, acao: string): void {
   if (acervo.lido) return
-  throw new Error(`${acao}: ${ACERVO_NAO_LIDO}`)
+  throw acervo.recusa ?? new Error(`${acao}: ${ACERVO_NAO_LIDO}`)
 }
 
 /**

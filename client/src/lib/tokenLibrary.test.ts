@@ -217,14 +217,32 @@ describe('índice com item que este código não entende', () => {
     expect(gravados.some((item) => item.sobra === 42)).toBe(true)
   })
 
-  it('JSON totalmente ilegível guarda o arquivo antigo antes de recomeçar vazio', async () => {
+  it('JSON totalmente ilegível guarda o arquivo antigo e abre vazio, sem poder gravar por cima (Fase 2, item 3)', async () => {
     textos.set(INDICE, '{ isto não é json')
 
     const acervo = await listarAcervo()
 
     expect(acervo.itens).toEqual([])
-    expect(acervo.lido).toBe(true)
+    expect(acervo.lido).toBe(false)
     expect(textos.get(`${PASTA}/acervo.json.invalido`)).toBe('{ isto não é json')
+  })
+})
+
+describe('leitura que falha ou formato mais novo barram a gravação (Fase 2, item 3)', () => {
+  it('índice ilegível: a gravação é recusada e o índice velho continua no disco', async () => {
+    textos.set(INDICE, '{ isto não é json')
+    await listarAcervo()
+    await expect(salvarNoAcervo(tokenComFoto)).rejects.toThrow(/acervo/)
+    expect(textos.get(INDICE)).toBe('{ isto não é json')
+  })
+
+  it('acervo.json de versão mais nova: abre com os itens, e a gravação é recusada com o índice intacto', async () => {
+    const texto = JSON.stringify({ versao: 999, campoDoFuturo: true, itens: [{ id: 'bom', nome: 'Orc', tamanho: 1, arquivo: 'token_bom.webp' }] })
+    textos.set(INDICE, texto)
+    const acervo = await listarAcervo()
+    expect(acervo.itens.map((item) => item.nome)).toEqual(['Orc'])
+    await expect(renomearNoAcervo('bom', 'Chefe')).rejects.toThrow(/versão mais nova/)
+    expect(textos.get(INDICE)).toBe(texto)
   })
 })
 

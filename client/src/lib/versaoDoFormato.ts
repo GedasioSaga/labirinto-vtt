@@ -1,21 +1,25 @@
 import type { MapData } from '../types/map'
+import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
 
 /**
  * GUARDA DO FORMATO DO MAPA (08/12/2026, `docs/design/agua-niveis/PLANO.md` §1),
  * no molde do acervo de itens (`lib/acervoDeItens.ts`): o `map.json` ganha
  * `versaoDoFormato` só quando usa um campo que a 0.6.30 perderia ao gravar.
  * Mapa sem campo novo continua byte a byte o de antes. Ao abrir um número
- * maior que o conhecido, o app avisa, sem bloquear a abertura.
+ * maior que o conhecido, o app avisa, sem bloquear a abertura, e o mapa abre
+ * SÓ PARA LEITURA (Fase 2, item 3 do plano de arrumação): `serializeMap` para o
+ * arquivo lança `GravacaoRecusada`, porque gravar apagaria os campos que esta
+ * versão não conhece. A cópia de recuperação guarda o número junto.
  *
  * A guarda só protege a partir da versão que a conhece: a 0.6.30 não lê o
  * número e grava por cima sem os campos novos.
  */
 
 /** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. */
-export const VERSAO_DO_FORMATO_DO_MAPA = 1
+export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
-  'Este mapa foi gravado por uma versão mais nova do app. Ele abre, mas o que esta versão não conhece pode se perder ao salvar. Atualize o app.'
+  'Este mapa foi gravado por uma versão mais nova do app. Ele abre só para leitura: salvar fica recusado, para não apagar o que esta versão não conhece. Atualize o app.'
 
 /** O mapa usa algum campo do formato 1 (que a 0.6.30 perderia ao gravar)? */
 function usaCampoDoFormato1(map: Pick<MapData, 'aguas' | 'pins'>): boolean {
@@ -23,8 +27,18 @@ function usaCampoDoFormato1(map: Pick<MapData, 'aguas' | 'pins'>): boolean {
   return aguaNova || map.pins.some((p) => p.aguaLigada !== undefined)
 }
 
-/** O mapa como vai para o arquivo: com o número só quando há campo novo; sem ele, o mapa de antes. */
-export function comVersaoDoFormato(map: MapData): MapData {
+/** Para onde vai o texto do mapa: o `map.json` (recusa o formato mais novo) ou a cópia de recuperação (guarda o número). */
+export type DestinoDoMapa = 'arquivo' | 'copia'
+
+/**
+ * O mapa como vai para o arquivo: com o número só quando há campo novo; sem ele, o mapa de antes.
+ * Mapa de formato mais novo: para o arquivo, lança `GravacaoRecusada`; para a cópia, vai como está.
+ */
+export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arquivo'): MapData {
+  if (map.versaoDoFormato !== undefined && map.versaoDoFormato > VERSAO_DO_FORMATO_DO_MAPA) {
+    if (destino === 'copia') return map
+    exigirFormatoConhecido('mapa', map.versaoDoFormato)
+  }
   if (usaCampoDoFormato1(map)) return map.versaoDoFormato === VERSAO_DO_FORMATO_DO_MAPA ? map : { ...map, versaoDoFormato: VERSAO_DO_FORMATO_DO_MAPA }
   if (map.versaoDoFormato === undefined) return map
   const { versaoDoFormato: _fora, ...resto } = map

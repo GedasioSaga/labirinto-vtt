@@ -2,6 +2,7 @@ import { exists, mkdir, readTextFile, remove, writeTextFile } from '@tauri-apps/
 import { appDataDir, join } from '@tauri-apps/api/path'
 import type { MapData, ModeloDeCamadas } from '../types/map'
 import { parseAdventure, type Adventure } from './adventure'
+import { batalhaSalvaDoTexto, textoDaBatalhaSalva, type BatalhaSalva } from './batalha/batalhaSalva'
 import { lerModeloDeCamadas } from './camadas/arquivo'
 import { deserializeMap, serializeMap } from './mapFile'
 import { rpgDoArquivo, type RpgDaPasta } from './pastasDeMapas'
@@ -62,6 +63,14 @@ export interface RecoveryCopy {
    * tinha mudança por gravar. Ausente = fora das pastas, ou pasta igual à do disco.
    */
   pasta?: PastaNaCopia
+  /**
+   * A BATALHA EM ANDAMENTO da mesa (Fase 2, item 3 do plano de arrumação), no
+   * formato do `batalha-em-andamento.json` (`lib/batalha/batalhaSalva.ts`). O
+   * arquivo da pasta fica no último ponto SALVO, junto das fichas salvas; a
+   * cópia leva a batalha da memória, junto das fichas não salvas, e o
+   * "Recuperar" a devolve. Ausente = sem batalha (e toda cópia de antes).
+   */
+  batalha?: BatalhaSalva
 }
 
 /** A aventura dentro da cópia (`RecoveryCopy.aventura`). */
@@ -108,9 +117,12 @@ export function serializeRecoveryCopy(copy: RecoveryCopy): string {
     ...(copy.aventura === undefined ? {} : { aventura: copy.aventura }),
     ...(copy.pasta === undefined ? {} : { pasta: copy.pasta }),
   })
-  const cenas = Object.entries(copy.scenes).map(([sceneId, scene]) => `${JSON.stringify(sceneId)}:${serializeMap(scene)}`)
-  // `cabecalho` é um objeto JSON não vazio: tira o `}` do fim e emenda mapa e cenas.
-  return `${cabecalho.slice(0, -1)},"map":${serializeMap(copy.map)},"scenes":{${cenas.join(',')}}}`
+  // A cópia guarda o número do mapa de app mais novo (`'copia'`): o recuperado continua só para leitura.
+  const cenas = Object.entries(copy.scenes).map(([sceneId, scene]) => `${JSON.stringify(sceneId)}:${serializeMap(scene, 'copia')}`)
+  // A batalha vai pelo mesmo texto do arquivo dela (sem as animações, com a `versao`).
+  const batalha = copy.batalha === undefined ? '' : `,"batalha":${textoDaBatalhaSalva(copy.batalha)}`
+  // `cabecalho` é um objeto JSON não vazio: tira o `}` do fim e emenda batalha, mapa e cenas.
+  return `${cabecalho.slice(0, -1)}${batalha},"map":${serializeMap(copy.map, 'copia')},"scenes":{${cenas.join(',')}}}`
 }
 
 /** Mesma normalização de um map.json aberto do disco (campos novos com valor padrão, `id` obrigatório). */
@@ -157,6 +169,13 @@ function parseFolderInCopy(raw: unknown): PastaNaCopia | undefined {
   return { pastaId: raw.pastaId, rpg: rpgDoArquivo(raw.rpg) }
 }
 
+/** A batalha da cópia, pelo mesmo leitor do `batalha-em-andamento.json`. Torta ou de app mais novo conta como ausente. */
+function parseBattleInCopy(raw: unknown): BatalhaSalva | undefined {
+  if (!isRecord(raw)) return undefined
+  const lida = batalhaSalvaDoTexto(JSON.stringify(raw))
+  return lida.ok ? lida.salva : undefined
+}
+
 /**
  * Lê o texto do arquivo de recuperação. Qualquer coisa fora do formato —
  * JSON cortado por uma queda, versão desconhecida, mapa sem `id` — devolve
@@ -188,6 +207,7 @@ export function parseRecoveryCopy(text: string): RecoveryCopy | null {
   }
   const aventura = parseAdventureInCopy(parsed.aventura)
   const pasta = parseFolderInCopy(parsed.pasta)
+  const batalha = parseBattleInCopy(parsed.batalha)
   return {
     savedAtMs,
     mapPath,
@@ -196,6 +216,7 @@ export function parseRecoveryCopy(text: string): RecoveryCopy | null {
     ...(parsed.mochilaNaFicha === true ? { mochilaNaFicha: true } : {}),
     ...(aventura === undefined ? {} : { aventura }),
     ...(pasta === undefined ? {} : { pasta }),
+    ...(batalha === undefined ? {} : { batalha }),
   }
 }
 

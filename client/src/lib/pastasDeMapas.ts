@@ -8,6 +8,7 @@ import { personagensDoArquivo, sistemaDaAventuraDoArquivo, type Personagem } fro
 import { equipesDoArquivo, type Equipe } from './batalha/equipes'
 import { pastasDeFichasDoArquivo, type PastaDeFichas } from './pastasDeFichas'
 import { lugaresDasFichasDoArquivo, type LugarDaFicha } from './fichasNoAcervo'
+import { FORMATO_CONHECIDO, GravacaoRecusada, recusaDoFormato } from './formatoDosArquivos'
 import { useToastStore } from '../stores/toastStore'
 
 /**
@@ -33,13 +34,17 @@ import { useToastStore } from '../stores/toastStore'
  * Leitura tolerante (o que não se entende fica de fora, nunca derruba a
  * tela) e gravação por `writeTextFileSafely` com a cópia de antes em
  * `.anterior`, como o índice do acervo (`lib/tokenLibrary.ts`).
+ *
+ * DADO COM VERSÃO (Fase 2, item 3 do plano de arrumação, `lib/formatoDosArquivos.ts`):
+ * índice ou `rpg.json` de app mais novo abre, mas não se grava por cima; o
+ * danificado (JSON quebrado ou fora de forma) sem cópia anterior boa barra a
+ * gravação, em vez de virar lista vazia gravada por cima.
  */
 
 const PASTA_DAS_PASTAS = 'pastas'
 const ARQUIVO_DO_INDICE = 'indice.json'
 const ARQUIVO_DO_RPG = 'rpg.json'
 const SUFIXO_ANTERIOR = '.anterior'
-const VERSAO = 1
 
 /** Teto do nome da pasta, em caracteres: é título de linha, não texto. */
 export const NOME_DA_PASTA_MAX = 60
@@ -178,17 +183,23 @@ export function indiceDoArquivo(valor: unknown): IndiceDasPastas {
   return { pastas, mapas }
 }
 
-/** `null` = o texto não é JSON (arquivo danificado): quem chama decide se tenta a cópia anterior. */
-function indiceDoTexto(texto: string): IndiceDasPastas | null {
+/**
+ * O índice e o número do formato. `null` = arquivo danificado: não é JSON, ou
+ * não tem a forma do índice (as duas listas). Quem chama decide se tenta a cópia anterior.
+ */
+function indiceDoTexto(texto: string): { indice: IndiceDasPastas; versao: unknown } | null {
+  let valor: unknown
   try {
-    return indiceDoArquivo(JSON.parse(texto))
+    valor = JSON.parse(texto)
   } catch {
     return null
   }
+  if (!isRecord(valor) || !Array.isArray(valor.pastas) || !Array.isArray(valor.mapas)) return null
+  return { indice: indiceDoArquivo(valor), versao: valor.versao }
 }
 
 export function serializarIndice(indice: IndiceDasPastas): string {
-  return JSON.stringify({ versao: VERSAO, pastas: indice.pastas, mapas: indice.mapas }, null, 2)
+  return JSON.stringify({ versao: FORMATO_CONHECIDO.indiceDePastas, pastas: indice.pastas, mapas: indice.mapas }, null, 2)
 }
 
 export function criarPasta(indice: IndiceDasPastas, nome: string): { indice: IndiceDasPastas; pasta: PastaDeMapas } {
@@ -335,12 +346,16 @@ function comMochilaMigrada(rpg: RpgDaPasta, mochilaMigrada: number | undefined):
   return mochilaMigrada === undefined ? rpg : { ...rpg, mochilaMigrada }
 }
 
-function rpgDoTexto(texto: string): RpgDaPasta | null {
+/** O RPG e o número do formato. `null` = danificado: não é JSON, ou não tem a forma do `rpg.json` (a lista de personagens). */
+function rpgDoTexto(texto: string): { rpg: RpgDaPasta; versao: unknown } | null {
+  let valor: unknown
   try {
-    return rpgDoArquivo(JSON.parse(texto))
+    valor = JSON.parse(texto)
   } catch {
     return null
   }
+  if (!isRecord(valor) || !Array.isArray(valor.personagens)) return null
+  return { rpg: rpgDoArquivo(valor), versao: valor.versao }
 }
 
 export function serializarRpg(rpg: RpgDaPasta): string {
@@ -350,7 +365,7 @@ export function serializarRpg(rpg: RpgDaPasta): string {
   const pastasDeFichas = rpg.pastasDeFichas === undefined || rpg.pastasDeFichas.length === 0 ? {} : { pastasDeFichas: rpg.pastasDeFichas }
   const fichasNoAcervo = rpg.fichasNoAcervo === undefined ? {} : { fichasNoAcervo: rpg.fichasNoAcervo }
   return JSON.stringify(
-    { versao: VERSAO, ...(rpg.sistemaDeRpg === undefined ? {} : { sistemaDeRpg: rpg.sistemaDeRpg }), personagens: rpg.personagens, ...equipes, ...marcador, ...treino, ...pastasDeFichas, ...fichasNoAcervo },
+    { versao: FORMATO_CONHECIDO.rpg, ...(rpg.sistemaDeRpg === undefined ? {} : { sistemaDeRpg: rpg.sistemaDeRpg }), personagens: rpg.personagens, ...equipes, ...marcador, ...treino, ...pastasDeFichas, ...fichasNoAcervo },
     null,
     2,
   )
@@ -434,20 +449,28 @@ export interface IndiceLido {
   aviso: string | null
 }
 
-/** Lê o índice; `falhou` = o disco nem deixou ler — aí ninguém deve gravar por cima. */
-async function lerIndice(): Promise<IndiceLido & { falhou: boolean }> {
+/**
+ * Lê o índice. `recusa` = ninguém deve gravar por cima (Fase 2, item 3): o
+ * disco nem deixou ler, o arquivo está danificado sem cópia anterior boa, ou
+ * é de um app mais novo (este abre, só para leitura).
+ */
+async function lerIndice(): Promise<IndiceLido & { recusa: GravacaoRecusada | null }> {
   try {
     const caminho = await join(await pastaDasPastas(), ARQUIVO_DO_INDICE)
     const texto = await lerSeExiste(caminho)
-    if (texto === null) return { indice: INDICE_VAZIO, aviso: null, falhou: false }
+    if (texto === null) return { indice: INDICE_VAZIO, aviso: null, recusa: null }
     const lido = indiceDoTexto(texto)
-    if (lido !== null) return { indice: lido, aviso: null, falhou: false }
+    if (lido !== null) {
+      const recusa = recusaDoFormato('indiceDePastas', lido.versao)
+      return { indice: lido.indice, aviso: recusa?.message ?? null, recusa }
+    }
     const anterior = await lerSeExiste(`${caminho}${SUFIXO_ANTERIOR}`)
     const daCopia = anterior === null ? null : indiceDoTexto(anterior)
-    if (daCopia !== null) return { indice: daCopia, aviso: 'O arquivo das pastas estava danificado: voltou a cópia anterior.', falhou: false }
-    return { indice: INDICE_VAZIO, aviso: 'O arquivo das pastas está danificado: os mapas aparecem fora das pastas.', falhou: false }
+    if (daCopia !== null) return { indice: daCopia.indice, aviso: 'O arquivo das pastas estava danificado: voltou a cópia anterior.', recusa: recusaDoFormato('indiceDePastas', daCopia.versao) }
+    const recusa = new GravacaoRecusada('indiceDePastas', { tipo: 'leitura-falhou', detalhe: 'o arquivo está danificado e não há cópia anterior boa' })
+    return { indice: INDICE_VAZIO, aviso: 'O arquivo das pastas está danificado: os mapas aparecem fora das pastas, e mudar as pastas fica recusado até ele ser consertado.', recusa }
   } catch (erro) {
-    return { indice: INDICE_VAZIO, aviso: `Não deu para ler as pastas: ${motivo(erro)}.`, falhou: true }
+    return { indice: INDICE_VAZIO, aviso: `Não deu para ler as pastas: ${motivo(erro)}.`, recusa: new GravacaoRecusada('indiceDePastas', { tipo: 'leitura-falhou', detalhe: motivo(erro) }) }
   }
 }
 
@@ -465,7 +488,7 @@ export async function lerIndiceDasPastas(): Promise<IndiceLido> {
  */
 export async function mudarIndiceDasPastas(mudar: (indice: IndiceDasPastas) => IndiceDasPastas): Promise<IndiceDasPastas> {
   const lido = await lerIndice()
-  if (lido.falhou) throw new Error(lido.aviso ?? 'Não deu para ler as pastas.')
+  if (lido.recusa !== null) throw lido.recusa
   const novo = mudar(lido.indice)
   try {
     const pasta = await pastaDasPastas()
@@ -479,7 +502,8 @@ export async function mudarIndiceDasPastas(mudar: (indice: IndiceDasPastas) => I
   return novo
 }
 
-export type RpgLido = { ok: true; rpg: RpgDaPasta } | { ok: false; motivo: string }
+/** `recusa` presente = o `rpg.json` é de um app mais novo: abre, mas a gravação é recusada (`gravarRpgDaPasta`). */
+export type RpgLido = { ok: true; rpg: RpgDaPasta; recusa?: GravacaoRecusada } | { ok: false; motivo: string }
 
 /**
  * O RPG da pasta. Nunca lança. Sem arquivo = sem sistema e sem personagens
@@ -491,15 +515,42 @@ export async function lerRpgDaPasta(pastaId: string): Promise<RpgLido> {
     const caminho = await join(await pastaDe(pastaId), ARQUIVO_DO_RPG)
     const texto = await lerSeExiste(caminho)
     if (texto === null) return { ok: true, rpg: RPG_VAZIO }
-    const lido = rpgDoTexto(texto)
-    if (lido !== null) return { ok: true, rpg: lido }
-    const anterior = await lerSeExiste(`${caminho}${SUFIXO_ANTERIOR}`)
-    const daCopia = anterior === null ? null : rpgDoTexto(anterior)
-    if (daCopia !== null) return { ok: true, rpg: daCopia }
+    const lido = rpgDoTexto(texto) ?? rpgDaCopia(await lerSeExiste(`${caminho}${SUFIXO_ANTERIOR}`))
+    if (lido !== null) {
+      const recusa = recusaDoFormato('rpg', lido.versao)
+      return recusa === null ? { ok: true, rpg: lido.rpg } : { ok: true, rpg: lido.rpg, recusa }
+    }
     return { ok: false, motivo: 'o arquivo dos personagens da pasta está danificado' }
   } catch (erro) {
     return { ok: false, motivo: motivo(erro) }
   }
+}
+
+/** A cópia anterior do `rpg.json`, quando existe e se lê; senão `null`. */
+function rpgDaCopia(anterior: string | null): { rpg: RpgDaPasta; versao: unknown } | null {
+  return anterior === null ? null : rpgDoTexto(anterior)
+}
+
+/**
+ * LEITURA QUE FALHA BARRA A GRAVAÇÃO (Fase 2, item 3): antes de gravar, o
+ * `rpg.json` que está no disco é lido de novo, como `lerRpgDaPasta` o leria.
+ * Lança `GravacaoRecusada` quando ele é de um app mais novo, quando o disco
+ * não deixa ler, ou quando está danificado sem cópia anterior boa (quem grava
+ * não leu nada dele, e gravaria por cima do que ainda dá para consertar à mão).
+ * Danificado COM cópia boa grava: foi a cópia que a leitura entregou.
+ */
+async function exigirRpgGravavel(caminho: string): Promise<void> {
+  let lido: { rpg: RpgDaPasta; versao: unknown } | null
+  try {
+    const texto = await lerSeExiste(caminho)
+    if (texto === null) return
+    lido = rpgDoTexto(texto) ?? rpgDaCopia(await lerSeExiste(`${caminho}${SUFIXO_ANTERIOR}`))
+  } catch (erro) {
+    throw new GravacaoRecusada('rpg', { tipo: 'leitura-falhou', detalhe: motivo(erro) })
+  }
+  if (lido === null) throw new GravacaoRecusada('rpg', { tipo: 'leitura-falhou', detalhe: 'o arquivo está danificado e não há cópia anterior boa' })
+  const recusa = recusaDoFormato('rpg', lido.versao)
+  if (recusa !== null) throw recusa
 }
 
 /**
@@ -609,10 +660,16 @@ export function gravarRpgDaPasta(pastaId: string, rpg: RpgDaPasta, vez?: VezNaPa
 
 async function gravarRpgDaPastaAgora(pastaId: string, rpg: RpgDaPasta): Promise<void> {
   let pasta: string
+  let caminho: string
   try {
     pasta = await pastaDe(pastaId)
+    caminho = await join(pasta, ARQUIVO_DO_RPG)
+  } catch (erro) {
+    throw new Error(`Não deu para guardar os personagens da pasta: ${motivo(erro)}.`)
+  }
+  await exigirRpgGravavel(caminho)
+  try {
     await ensureDir(pasta)
-    const caminho = await join(pasta, ARQUIVO_DO_RPG)
     await guardarAnterior(caminho)
     await writeTextFileSafely(caminho, serializarRpg(rpg))
   } catch (erro) {

@@ -1,5 +1,6 @@
 import type { MapData } from '../types/map'
 import { cleanSceneName, sceneFileFor, type Adventure } from '../lib/adventure'
+import { exigirFormatoConhecido } from '../lib/formatoDosArquivos'
 import { gravarRpgDaPasta, rpgDe } from '../lib/pastasDeMapas'
 import { mapDirFor, outraAventuraNaPasta, saveAdventureToDisk, scenePath } from '../lib/mapFileIO'
 import { levarMidiaDaAventura } from '../lib/midiaDaPasta'
@@ -72,6 +73,10 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
     }
   }
   if (activeFile === null) throw new Error('A cena aberta não está na lista da aventura.')
+  // FORMATO MAIS NOVO (Fase 2, item 3): aventura ou cena gravada por um app mais novo abre só para leitura.
+  // A recusa vem ANTES do disco: nenhuma cena é gravada por cima antes de o `adventure.json` ser recusado.
+  exigirFormatoConhecido('aventura', adventure.version)
+  for (const write of writes) exigirFormatoConhecido('mapa', write.map.versaoDoFormato)
 
   await saveAdventureToDisk(dir, adventure, writes)
   // Retratos e imagens de item vão junto para a pasta (`lib/midiaDaPasta.ts`):

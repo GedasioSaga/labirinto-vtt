@@ -6,6 +6,7 @@ import {
   type ItemDoAcervoNaTela,
   type PastaDoAcervo,
 } from '../lib/tokenLibrary'
+import { marcarPelaRecusa } from './soLeituraStore'
 
 /**
  * O ACERVO DE TOKENS na tela.
@@ -91,6 +92,8 @@ export const useTokenLibraryStore = create<TokenLibraryState>()((set) => {
         // espera na fila a gravação que a provocou.
       } while (adiantadasAntes !== adiantadas)
       set({ itens: acervo.itens, pastas: acervo.pastas, aviso: acervo.aviso, podeOrganizar: acervo.lido })
+      // Ilegível ou de app mais novo: o índice abre só para leitura (Fase 2, item 3).
+      marcarPelaRecusa('acervo', acervo.recusa)
     },
 
     marcarRecolhida: (pastaId, recolhida) => {

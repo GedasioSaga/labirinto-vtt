@@ -137,7 +137,7 @@ import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
 import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { readPinLeverDoor } from './lever'
-import { comVersaoDoFormato, versaoDoFormatoDoArquivo } from './versaoDoFormato'
+import { comVersaoDoFormato, versaoDoFormatoDoArquivo, type DestinoDoMapa } from './versaoDoFormato'
 import { readAreaTriggers } from './areaTriggers'
 import { readArrivalText } from './arrivalText'
 import { pontosChaveDoArquivo } from './pontosChave'
@@ -170,9 +170,9 @@ export const LEGACY_FLOOR_STYLE: FloorStyle = { fillColor: '#006b00', strokeColo
  * caía de 2031 para 1442 kB, e a cópia de recuperação a cada 10 s junto). É o
  * mesmo JSON: o app de qualquer versão lê igual.
  */
-export function serializeMap(mapa: MapData): string {
-  // GUARDA DO FORMATO (08/12/2026): o número só vai quando o mapa usa campo novo (`lib/versaoDoFormato.ts`).
-  const map = comVersaoDoFormato(mapa)
+export function serializeMap(mapa: MapData, destino: DestinoDoMapa = 'arquivo'): string {
+  // GUARDA DO FORMATO (08/12/2026): o número só vai com campo novo; o de app mais novo recusa o arquivo (`lib/versaoDoFormato.ts`).
+  const map = comVersaoDoFormato(mapa, destino)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map
