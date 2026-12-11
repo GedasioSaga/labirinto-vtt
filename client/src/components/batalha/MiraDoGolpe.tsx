@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { rasgo, sementeDe } from './ListaDeTecnicas'
 import { PerguntasDosRequisitos, faltaResponder, respostasDeAgora } from './PerguntasDosRequisitos'
-import { respostasDosRequisitos } from '../../lib/batalha/requisitos/portao'
 import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import {
   ALVOS_MAX,
@@ -13,20 +12,15 @@ import {
   PERFURACAO_MAX,
   TURNOS_DO_SELO_MAX,
   type AcaoDaTecnica,
-  type PedidoDeAcao,
   type PedidoDeAlvo,
-  type SeloDoGolpe,
   type SeloPedido,
 } from '../../lib/batalha/combate'
-import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../lib/batalha/reacao'
-import { dividirDano, pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area'
+import { pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
-import { corDoAlcance, type CorDoAlcance } from '../../lib/batalha/alcance/cor'
 import { descreverAlcance, olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
 import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
-import type { AcaoDaMira } from '../../lib/batalha/golpe'
 import { ehNomeDeSelo, textoDoSelo } from '../../lib/batalha/selos'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
 import { ContaComBonus } from './ContaComBonus'
@@ -56,16 +50,19 @@ import {
   textoDaAcao,
   textoDoPerfurante,
   type AlvoNaMira,
-  type BalaNaTela,
-  type DanoNaTela,
   type GolpeNaTela,
 } from './dadosDoMenu'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
 import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, ladoQueCabeSemChao, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from './regraDaMira'
+import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, MiniaturaDoAlvo, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
+import { acaoDaMiraDoGolpe, alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido, textoDoLado, textoDosTurnos } from './daMiraDoGolpe/textosDaMira'
+import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
+import { balaAoAbrir, OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
 import './batalha.css'
 import './combate.css'
-import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, MiniaturaDoAlvo, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
 export { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira } from './daMiraDoGolpe/pecasDaMira'
+export { acaoDaMiraDoGolpe, corDoGolpe } from './daMiraDoGolpe/textosDaMira'
+export { type EscolhaDaMira, pedidoDoGolpe } from './daMiraDoGolpe/pedidoDaMira'
 
 /**
  * A MIRA DO GOLPE (o `.menu--alvo` e o `.mira` do protótipo aprovado): os
@@ -95,208 +92,6 @@ export { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira } from './daMiraDoGolp
  *
  * Esc volta à lista; Enter num campo lança.
  */
-
-/** O que a mira devolve para virar `PedidoDeAcao`. */
-export interface EscolhaDaMira {
-  alvos: PedidoDeAlvo[]
-  surpresa: boolean
-  perfurante: boolean
-  /** Com `perfurante`: quanto perfura, de 1 a 100; `null` = tudo (100%). */
-  perfuracao: number | null
-  /** O custo confirmado; `null` = o da ficha. */
-  custo: number | null
-  /** A ação escolhida; `null` = a da ficha. */
-  acao: AcaoDaTecnica | null
-  /** F3: o selo sugerido, se ficou marcado (editado ou não); `null` = sem selo. */
-  selo: SeloPedido | null
-  /** Atacar com arma de balas: o tipo de bala escolhido; ausente = "Sem bala especial" (o dano da arma). */
-  balaId?: string
-  /** Tipos de habilidade F4: a chave da opção escolhida nos chips; ausente = a técnica não tem escolha. */
-  variante?: string
-  /** F2 (fatia B): as respostas das perguntas na hora; ausente = a técnica não pergunta. */
-  respostas?: RespostasDoPedido
-  /** F2 (fatia F, Siegfried): a arma escolhida na técnica que pergunta qual; ausente = a do golpe. */
-  armaId?: string
-  /** Fase 6: o centro da área longe: a casa escolhida (a granada) ou a ficha no centro; ausente = a área sai de quem usa. */
-  ponto?: { col: number; row: number }
-  centroId?: string
-  /** Fase C do alcance: o lado da área pela grade (o host confere a mesma área virada); ausente = a forma não olha para um lado. */
-  direcao?: LadoDaMira
-  /** Fase C do alcance: quem usa confirmou o "Fora do alcance, usar mesmo assim?". */
-  foraDoAlcance?: true
-  /** L8c: para quem cada salto vai (o salto com "quem usa escolhe"); ausente = o host salta para o mais perto. */
-  saltos?: readonly string[]
-}
-
-/** F2 (fatia B): a resposta de cada pergunta ao abrir: a 1ª opção, ou o mínimo do número. */
-function respostasAoAbrir(perguntas: readonly PerguntaNaHora[] | undefined): Readonly<Record<string, string | number>> {
-  const respostas: Record<string, string | number> = {}
-  for (const pergunta of perguntas ?? []) {
-    // L4 (ACU): a opção com padrão (a pergunta da subida do acumulador) abre já marcada nele.
-    const padrao = pergunta.tipo === 'opcoes' ? (pergunta.padrao ?? pergunta.opcoes[0]?.valor) : pergunta.minimo
-    if (padrao !== undefined) respostas[pergunta.chave] = padrao
-  }
-  return respostas
-}
-
-/** F2 (fatia B): o dano e o selo que as respostas pedem (a última mudança que casa vence); `undefined` = nenhuma resposta muda aquilo. */
-function mudancaNaMira(golpe: GolpeNaTela, respostas: Readonly<Record<string, string | number>>): { dano?: DanoNaTela; selo?: SeloDoGolpe | null } {
-  const regras = golpe.respostasMudam ?? []
-  const casam = regras.filter((regra) => respostas[regra.chave] === regra.valor)
-  const mudanca: { dano?: DanoNaTela; selo?: SeloDoGolpe | null } = {}
-  for (const regra of casam) if (regra.dano !== null) mudanca.dano = regra.dano
-  // Só quando a técnica tem selo por resposta: sem a resposta que pede, o golpe sai sem selo.
-  if (regras.some((regra) => regra.selo !== null)) mudanca.selo = casam.reduce<SeloDoGolpe | null>((selo, regra) => regra.selo ?? selo, null)
-  return mudanca
-}
-
-/** O pedido de um golpe da mira (o mesmo no menu do jogador e no painel do NPC). */
-export function pedidoDoGolpe(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAcao {
-  const pedido = pedidoSemForcar(golpe, escolha)
-  // REQUISITOS G: o "Usar mesmo assim" do mestre (o host só aceita com autor mestre).
-  return golpe.forcarRequisitos === true && (pedido.tipo === 'habilidade' || pedido.tipo === 'atacar' || pedido.tipo === 'item') ? { ...pedido, forcarRequisitos: true } : pedido
-}
-
-/** As respostas da mecânica e as dos requisitos (`req.*`) num campo só; nenhuma = sem o campo. */
-function respostasDoPedido(daMecanica: RespostasDoPedido | undefined, dosRequisitos: RespostasDoPedido): { respostas?: RespostasDoPedido } {
-  if (daMecanica === undefined && Object.keys(dosRequisitos).length === 0) return {}
-  return { respostas: { ...(daMecanica ?? {}), ...dosRequisitos } }
-}
-
-function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAcao {
-  const selo = escolha.selo === null ? {} : { selo: escolha.selo }
-  // A porcentagem só vai quando é parcial: 100% é o Perfurante de sempre, o pedido sem o campo.
-  const perfuracao = escolha.perfurante && escolha.perfuracao !== null && escolha.perfuracao < PERFURACAO_MAX ? { perfuracao: escolha.perfuracao } : {}
-  // A bala só vai com a arma (o pedido sem `armaId` e com `balaId` é torto). F2 (revisão da fatia E): também na técnica
-  // que diz "Dano da Bala" (Desenhar o alvo): o host lê dela o selo da bala ("Ferido por prata").
-  const bala = golpe.armaId !== null && escolha.balaId !== undefined ? { balaId: escolha.balaId } : {}
-  // Fase C do alcance: o lado da mira e a confirmação do fora do alcance vão em todo golpe (o host confere as casas acesas).
-  const doAlcance = { ...(escolha.direcao === undefined ? {} : { direcao: escolha.direcao }), ...(escolha.foraDoAlcance === undefined ? {} : { foraDoAlcance: escolha.foraDoAlcance }) }
-  // L8c: os saltos escolhidos vão no Atacar (a arma montada), na técnica e (L8e) no item; o host confere que cada um cabe.
-  const saltos = escolha.saltos === undefined ? {} : { saltos: escolha.saltos }
-  // Fase 8: o item manda só a vaga e os alvos (e o centro da área longe); o efeito, o dano e o selo saem da cópia do host.
-  // L8h (decisão 34 (c)): na mira do mestre, o "Ajustar" vai junto (o número de cada alvo, a Surpresa e o Perfurante),
-  // e o host o ouve como na técnica montada; a do jogador (`semAjuste`) segue sem número.
-  if (golpe.vagaId !== undefined) {
-    const ajuste = golpe.semAjuste === true ? null : { surpresa: escolha.surpresa, perfurante: escolha.perfurante, ...perfuracao }
-    return {
-      tipo: 'item',
-      vagaId: golpe.vagaId,
-      alvos: escolha.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: ajuste === null ? null : alvo.dano })),
-      ...(ajuste === null ? {} : { daMira: ajuste }),
-      ...(escolha.ponto === undefined ? {} : { ponto: escolha.ponto }),
-      ...(escolha.centroId === undefined ? {} : { centroId: escolha.centroId }),
-      ...doAlcance,
-      // REQUISITOS G: só as respostas dos requisitos da vaga (a caixa, o "Um destes"); o item não tem as da mecânica.
-      ...(respostasDosRequisitos(escolha.respostas) === undefined ? {} : { respostas: respostasDosRequisitos(escolha.respostas) }),
-      // L8e: o item virado técnica com "quem usa escolhe" leva os saltos, como a técnica.
-      ...saltos,
-    }
-  }
-  if (golpe.tipo === 'atacar') {
-    // F2 (fatia C): as respostas de todo golpe do dono (o Electro da Aira) também no Atacar.
-    const respostas = escolha.respostas === undefined ? {} : { respostas: escolha.respostas }
-    return { tipo: 'atacar', armaId: golpe.armaId, alvos: escolha.alvos, surpresa: escolha.surpresa, perfurante: escolha.perfurante, ...perfuracao, ...selo, ...bala, ...respostas, ...doAlcance, ...saltos }
-  }
-  return {
-    tipo: 'habilidade',
-    cartaoId: golpe.cartaoId ?? '',
-    armaId: escolha.armaId ?? golpe.armaId,
-    alvos: escolha.alvos,
-    surpresa: escolha.surpresa,
-    perfurante: escolha.perfurante,
-    ...perfuracao,
-    custo: escolha.custo,
-    acao: escolha.acao,
-    ...selo,
-    ...(escolha.variante === undefined ? {} : { variante: escolha.variante }),
-    ...(escolha.respostas === undefined ? {} : { respostas: escolha.respostas }),
-    ...bala,
-    ...(escolha.ponto === undefined ? {} : { ponto: escolha.ponto }),
-    ...(escolha.centroId === undefined ? {} : { centroId: escolha.centroId }),
-    ...doAlcance,
-    ...saltos,
-  }
-}
-
-/** "1 turno", "2 turnos", "até tirar". */
-function textoDosTurnos(turnos: number | null): string {
-  return turnos === null ? 'até tirar' : `${turnos} ${turnos === 1 ? 'turno' : 'turnos'}`
-}
-
-const SEM_BALAS: readonly BalaNaTela[] = []
-
-/**
- * MUNIÇÃO: a bala com que a mira abre. Na arma que exige munição é a primeira que tem (não há "Sem bala
- * especial"); `null` = sem bala especial. Conserto de 27/11/2026 (Bala de Prata, 72 que chegava 55): o Dano
- * base, o Perfurante e a bala marcada abrem todos por ela; antes o Dano base abria com o da arma sem bala, e
- * clicar na bala já marcada não refazia a conta.
- */
-function balaAoAbrir(golpe: GolpeNaTela): BalaNaTela | null {
-  if (golpe.exigeMunicao !== true) return null
-  return (golpe.balas ?? SEM_BALAS).find((bala) => (bala.municao ?? 0) > 0) ?? null
-}
-
-/** "3 na mochila" (bala ligada à munição da mochila) ou "Qtd. 6" (o texto da ficha, só mostra); vazio = nada a dizer. */
-function quantidadeDaBala(bala: Pick<BalaNaTela, 'municao' | 'quantidade' | 'doPente'>): string {
-  // "0", não "nenhuma": a mira estreita cortava a frase longa, e o zero é o que o mestre procura.
-  if (bala.municao !== undefined) return `${bala.municao} ${bala.doPente === true ? 'no pente' : 'na mochila'}`
-  return bala.quantidade === '' ? '' : `Qtd. ${bala.quantidade}`
-}
-
-/**
- * Uma bala na escolha da mira: o nome, o dano como a ficha diz ("+15" soma,
- * "40" troca) e o total do ataque com ela; embaixo, o efeito numa linha (o
- * texto inteiro no `title`) e a quantidade, que só mostra.
- */
-function OpcaoDeBala({
-  nome,
-  marcada,
-  titulo,
-  danoTexto,
-  total,
-  detalhe,
-  quantidade = '',
-  onEscolher,
-  semMunicao = false,
-  aoAcertar = '',
-}: {
-  nome: string
-  marcada: boolean
-  titulo: string
-  danoTexto: string
-  total: DanoNaTela
-  detalhe: string
-  /** Conserto de 27/11/2026: a condição que a bala põe no acerto, numa linha própria (não corta, como o efeito). '' = nada. */
-  aoAcertar?: string
-  /** "3 na mochila" / "Qtd. 6": fica fora do `detalhe` porque o efeito longo corta com reticências e a contagem não pode sumir. */
-  quantidade?: string
-  onEscolher: () => void
-  /** MUNIÇÃO: a mochila não tem esta bala; a opção fica apagada e não se escolhe (o tiro seria recusado). */
-  semMunicao?: boolean
-}) {
-  const dica = [detalhe, quantidade].filter(Boolean).join(' · ')
-  const dicaInteira = [dica, aoAcertar].filter(Boolean).join(' · ')
-  return (
-    <label className={semMunicao ? 'bt-bala bt-bala--sem' : 'bt-bala'} title={dicaInteira === '' ? undefined : dicaInteira}>
-      <input type="radio" name={nome} checked={marcada} disabled={semMunicao} onChange={onEscolher} />
-      <span className="bt-bala__nome">
-        {titulo}
-        {dica !== '' && (
-          <span className="bt-bala__linha">
-            {detalhe !== '' && <small className="bt-bala__det">{detalhe}</small>}
-            {quantidade !== '' && <small className="bt-bala__qtd">{detalhe === '' ? quantidade : `· ${quantidade}`}</small>}
-          </span>
-        )}
-        {aoAcertar !== '' && <small className="bt-bala__acerto">{aoAcertar}</small>}
-      </span>
-      <span className="bt-bala__dano">
-        <span className="bt-bala__fonte">{danoTexto}</span>
-        <b>{total.valor === null ? 'à mão' : `= ${formatarNumero(total.valor)}`}</b>
-      </span>
-    </label>
-  )
-}
 
 export interface MiraDoGolpeProps {
   golpe: GolpeNaTela
@@ -336,66 +131,11 @@ export interface MiraDoGolpeProps {
    */
   oportunidade?: string | null
 }
-
-const NOTA_SEM_FERIDO_DO_LADO = 'Ninguém do lado de quem usa está ferido. Marque alguém, se quiser.'
 const ACOES_PERGUNTADAS: readonly AcaoDaTecnica[] = ['simples', 'completa', 'bonus', 'livre']
-const NOTA_DA_REACAO = 'O alvo rola 1d20 para reagir: 10+ defende (metade), 15+ esquiva, 20 contra-ataca; 1 é crítico (×1,5).'
-const NOTA_DO_BUFF = 'Buff: ninguém reage. O selo pega em todos que você marcar.'
-/** L4 (ACU 5, nº 9b): o golpe certo nos inimigos (a peça "não erra") também não tem reação, mas não é Buff. */
-const NOTA_DO_GOLPE_CERTO = 'Não erra: o alvo não reage.'
-/** L6d (h): o reviver que mira o inimigo caído (o Erguer): o caído não reage (`reacaoDasPecas`). */
-const NOTA_DO_REVIVER_NO_INIMIGO = 'Reviver: o caído não reage. O efeito pega em quem você marcar.'
-const NOTA_DO_ITEM = 'Ninguém reage com o d20: o item vale em quem você marcar (o teste, quando ele pede, é rolado ao usar).'
-const NOTA_DO_DEBUFF_SEM_DANO = 'O alvo rola 1d20 para reagir: se esquivar ou contra-atacar, o selo não pega.'
-
-/** D8: o lado do alvo em palavra ("você", "aliado", "outro lado"). */
-function textoDoLado(alvo: AlvoNaMira, doMestre: boolean): string {
-  if (alvo.lado === 'eu') return doMestre ? 'quem usa' : 'você'
-  return alvo.lado === 'aliado' ? 'aliado' : 'outro lado'
-}
 
 /** D8: a mira cabe na tela: a altura até o fundo da janela (ou do menu que a cerca), com esta folga. */
 const FOLGA_DA_MIRA = 12
 const MIRA_ALTURA_MIN = 260
-
-/** A nota do pé da mira: se o alvo reage, como `alvosDoGolpe` (golpe.ts) decide. `semDano` = o da opção escolhida. */
-function notaDaReacao(golpe: GolpeNaTela, semReacao: boolean, semDano: boolean): string {
-  // Fase 8: o item não é Buff: ninguém reage, e o efeito vale em quem foi marcado (o teste da granada é rolado ao usar).
-  if (golpe.reacao === 'nunca' && golpe.vagaId !== undefined) return NOTA_DO_ITEM
-  if (golpe.reacao === 'nunca' && golpe.contraInimigos === true && golpe.reviver === true) return NOTA_DO_REVIVER_NO_INIMIGO
-  // 'Ficou da 9b-ACU' (h): também o golpe certo em todos (`golpeCerto`).
-  if (golpe.reacao === 'nunca' && (golpe.contraInimigos === true || golpe.golpeCerto === true)) return NOTA_DO_GOLPE_CERTO
-  if (golpe.reacao === 'nunca') return NOTA_DO_BUFF
-  if (semReacao) return golpe.overload ? 'Overload: o alvo não reage.' : 'Surpresa: o alvo não reage.'
-  if (semDano) return golpe.reacao === 'sempre' ? NOTA_DO_DEBUFF_SEM_DANO : 'Sem dano: o alvo não reage.'
-  return NOTA_DA_REACAO
-}
-
-/** F2 (fatia F, Lua Incandescente): a nota do dano dividido ("71 ÷ 3 = 23 em cada"), com a mesma conta do host. */
-function textoDoDanoDividido(base: number | null, alvos: number, teto: number): string {
-  const cada = base === null ? null : dividirDano(base, alvos, teto)
-  if (base === null || alvos < 1) return `O dano se divide entre os marcados (até ${teto}).`
-  if (cada === null) return `No máximo ${teto} alvos: desmarque ${alvos - teto}.`
-  return alvos === 1 ? `Um alvo só: toma ${base} (o dano se divide entre até ${teto}).` : `O dano se divide: ${base} ÷ ${alvos} = ${cada} em cada.`
-}
-
-/** Fase E do alcance: a cor das casas pelo classificador único; o golpe que dá dano pinta como o Atacar. */
-export function corDoGolpe(golpe: GolpeNaTela, semDano: boolean): CorDoAlcance {
-  return corDoAlcance(golpe.tipo !== 'atacar' && semDano ? { tipo: 'cartao', dano: { tipo: 'semDano' } } : { tipo: 'atacar' })
-}
-
-/** Fase D do alcance: a ação que a mira manda à mesa (só o id; o host tira a forma do cartão dele), como `pedidoDoGolpe`. */
-export function acaoDaMiraDoGolpe(golpe: GolpeNaTela): AcaoDaMira | null {
-  if (golpe.vagaId !== undefined) return { tipo: 'item', vagaId: golpe.vagaId }
-  if (golpe.tipo === 'atacar') return { tipo: 'atacar', armaId: golpe.armaId }
-  return golpe.cartaoId === null ? null : { tipo: 'habilidade', cartaoId: golpe.cartaoId }
-}
-
-/** Marca ou desmarca `tokenId`; com o teto de 1 alvo, marcar outro troca (como escolher numa lista de um). */
-function alternarNaLista(antes: readonly string[], tokenId: string, tetoDeAlvos: number | undefined): readonly string[] {
-  if (antes.includes(tokenId)) return antes.filter((id) => id !== tokenId)
-  return tetoDeAlvos === 1 ? [tokenId] : [...antes, tokenId].slice(-ALVOS_MAX)
-}
 
 export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false, oportunidade = null }: MiraDoGolpeProps) {
   const idBase = useId()
