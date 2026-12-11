@@ -115,11 +115,6 @@ export function vehicleDrivenBy(map: MapData, tokenId: string): Token | null {
   return vehicle !== null && driverOf(map, vehicle.id) === tokenId ? vehicle : null
 }
 
-/** A ficha vai a bordo e NÃO é a motorista: não anda nem atravessa sozinha — desce primeiro. */
-export function ridesWithoutDriving(map: MapData, tokenId: string): boolean {
-  return vehicleCarrying(map, tokenId) !== null && vehicleDrivenBy(map, tokenId) === null
-}
-
 /**
  * ATALHO NA MESMA CENA: o veículo SALTA para (x, y) levando todos a bordo, cada
  * um no mesmo afastamento. Não confere o trajeto de ninguém: é a passagem que

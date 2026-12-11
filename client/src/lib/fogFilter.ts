@@ -36,7 +36,8 @@ import { condicaoParaOJogador } from './condicoes/paraOJogador'
 import type { PastilhasDasFichas, PastilhasDoToken } from './condicoes/pastilhas'
 import { parseHexColor, selectedTokenColor, TOKEN_COLOR_DEFAULT } from './tokenColor'
 import { carrierIdOf } from './carry'
-import { driverOf, vehicleCarrying, vehicleOf } from './vehicle'
+import { vehicleOf } from './vehicle'
+import { marcaABordo } from '../regras/veiculo'
 import { guardAlerts, tokenWatchOf } from './npcWatch'
 import { exploredCellInside, isPointExplored, type Exploration } from './exploration'
 import { pointInRing, signedArea } from './floorContour'
@@ -5006,13 +5007,9 @@ function recorteDoGrupo(
   // Ficha sem rosto (`isFaceless`) sai montada do zero por `tokenAsVulto`: nada
   // da ficha real passa, só a marca do guarda (?, !) que este recorte decidiu.
   // VEÍCULO: a conta é no mapa INTEIRO (a lista de quem vai a bordo é do
-  // mestre). Sai só a marca de cada ficha: nem lugares nem a lista.
+  // mestre). Sai só a marca de cada ficha (`marcaABordo`, `regras/veiculo.ts`): nem lugares nem a lista.
   const boardable = new Set(mapaInteiro.tokens.filter((t) => t.veiculo !== undefined && vehicleOf(t) !== null).map((t) => t.id))
-  const aboardOf = (tokenId: string): TokenAboard | undefined => {
-    if (boardable.size === 0) return undefined
-    const carrier = vehicleCarrying(mapaInteiro, tokenId)
-    return carrier === null ? undefined : { motorista: driverOf(mapaInteiro, carrier.id) === tokenId }
-  }
+  const aboardOf = (tokenId: string): TokenAboard | undefined => (boardable.size === 0 ? undefined : marcaABordo(mapaInteiro, tokenId))
   const tokens = playerTokens.map((t) => {
     const alert = alerts.get(t.id) ?? null
     if (isFaceless(t)) {

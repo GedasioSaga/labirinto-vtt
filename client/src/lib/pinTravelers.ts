@@ -3,6 +3,7 @@ import { PIN_TRAVEL_MAX_TOKENS } from '../net/protocol'
 import { alcancaPino } from '../regras/alcance'
 import { estaCongelada } from '../regras/congelado'
 import { quemPodeIrAFrente } from '../regras/ajudante'
+import { vaiABordoSemDirigir } from '../regras/veiculo'
 import type { AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { readContract } from './tokenLoan'
 import { isNear, NEAR_SQUARES } from './travelTogether'
@@ -101,12 +102,13 @@ export interface PinTravelChoice {
  * ajudantes na mão a caixa é uma só, a do mais perto, como no host.
  * CONGELAR FICHA: a congelada também não é caixa — o host recusa o pedido
  * que a escolhe, e conta o grupo sem ela (`validTravel`).
- * VEÍCULO: a passageira que não dirige (`vaiSemDirigir`) também não — o host
- * recusa com `a_bordo` o pedido que a escolhe.
+ * VEÍCULO: a passageira que não dirige também não — lida da marca de fio
+ * `aBordo`, que o host só põe na ficha do DONO (`vaiABordoSemDirigir`,
+ * `regras/veiculo.ts`); o host recusa com `a_bordo` o pedido que a escolhe.
  */
 export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly string[], pin: Point, grid: number): PinTravelChoice[] {
   const owned = new Set(ownIds)
-  const mine = tokens.filter((t) => owned.has(t.id) && !estaCongelada(t) && !vaiSemDirigir(t))
+  const mine = tokens.filter((t) => owned.has(t.id) && !estaCongelada(t) && !vaiABordoSemDirigir(t.aBordo))
   return pinTravelGroupOf(mine, ehAjudanteContratado, pin, grid).map((t) => ({ id: t.id, name: t.name }))
 }
 
@@ -129,15 +131,6 @@ export function passagemCongelada(tokens: readonly Token[], ownIds: readonly str
 export const TEXTO_A_BORDO_VIAGEM = 'A bordo: desça para viajar'
 
 /**
- * VEÍCULO: a ficha vai a bordo e NÃO dirige — não anda nem atravessa sozinha
- * (o host recusa com `a_bordo`). Lida da marca de fio `aBordo`, que o host só
- * põe na ficha do DONO: a tela não sabe em qual veículo nem quem mais vai.
- */
-export function vaiSemDirigir(token: Pick<Token, 'aBordo'>): boolean {
-  return token.aBordo !== undefined && token.aBordo.motorista !== true
-}
-
-/**
  * VEÍCULO — a passagem fica apagada no cartão com "A bordo: desça para
  * viajar": das fichas do jogador que podem ir à frente (as mesmas de
  * `passagemCongelada`), nenhuma solta pode passar porque as que sobram vão a
@@ -153,5 +146,5 @@ export function passagemABordo(tokens: readonly Token[], ownIds: readonly string
   const pool = quemPodeIrAFrente(mine, ehAjudanteContratado)
   const encostadas = pool.filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
   const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => !estaCongelada(t))
-  return soltas.length > 0 && soltas.every(vaiSemDirigir)
+  return soltas.length > 0 && soltas.every((t) => vaiABordoSemDirigir(t.aBordo))
 }
