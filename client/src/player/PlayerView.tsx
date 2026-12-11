@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PlayerMeasureLabel, writeMeasureText } from './PlayerMeasureLabel'
 import { theme } from '../theme'
-import { AlphaFilter, Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
-import type { FederatedPointerEvent, Renderer } from 'pixi.js'
-import type { CamadaId, Drawing, Light, MapData, Pin, Prop, Region, RegionPoint, Stair, Token, TokenCompanion, Wall } from '../types/map'
+import { AlphaFilter, Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
+import type { FederatedPointerEvent } from 'pixi.js'
+import type { CamadaId, Drawing, Light, MapData, Pin, Prop, Region, RegionPoint, Stair, Token, Wall } from '../types/map'
 import { FAIXAS_JOGADOR, type ParDeFaixa } from '../lib/camadas/ordem'
 import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa } from '../lib/estiloDoMapa'
 import { criarCamadaDePiso, formasDoPisoDoChao, type CamadaDePiso, type ContextoDoPiso } from '../pixi/pisoDesenhado'
@@ -15,13 +15,17 @@ import { FAIXAS_DOS_MOVEIS, criarParesDoJogador, criarPilhaDoJogador, entradaDoJ
 import { criarRecorteDosMoveis, objetoPassaDaBorda, type RecorteDosMoveis } from './recorteDosMoveis'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import { pisoDe } from '../lib/pisos'
-import { rasterizeMinimap, hexToRgb } from '../lib/minimapRaster'
-import type { Rgb } from '../lib/minimapRaster'
-import { compileFloor } from '../lib/floorSdf'
 import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '../lib/exploration'
 import type { Exploration } from '../lib/exploration'
-import { corposComTextura, espessuraDoMaterial, faixasDaParede, paredeComMaterial, paredesQueSeguram, presoNaParede, type CorpoDaParede } from '../lib/faixasDaParede'
-import { computeAlignedGridLines } from '../lib/gridAlign'
+import {
+  corposComTextura,
+  espessuraDoMaterial,
+  faixasDaParede,
+  paredeComMaterial,
+  paredesQueSeguram,
+  presoNaParede,
+  type CorpoDaParede,
+} from '../lib/faixasDaParede'
 import { roomHasRoof } from '../lib/roomOps'
 import { createTelhadosRenderer, telhadoParaDesenhar, type TelhadosRenderer } from '../pixi/telhadosRenderer'
 import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../lib/telhado/portasDeFora'
@@ -38,7 +42,7 @@ import { findStairPinAt } from '../lib/selectionHitTest'
 import { findPinAt, findPinsAt, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
 import { escolhaDoToque } from './pinChooser'
 import { visiblePins } from '../lib/layers'
-import { distanciaAoObjeto, ehEstrelaDeItem, itemNoChaoNoPonto } from '../lib/itemNoMapa'
+import { distanciaAoObjeto, itemNoChaoNoPonto } from '../lib/itemNoMapa'
 import { ehMesaDeJogo } from '../lib/mesasDeJogo'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { mapFloorClip } from '../lib/floorContour'
@@ -56,14 +60,8 @@ import { arrivalCamera as arrivalCameraForFloor } from './arrivalCamera'
 import { fireLongPress } from './playerLongPress'
 import { createPlayerCuller, type PlayerCuller } from './playerCulling'
 import { cameraGlideFrame, edgeScrollCamera, recenterTarget, startCameraGlide, type CameraGlide } from './edgeFollow'
-import { drawOwnerPulse, drawOwnerRing, ownerRingOuterPx } from './ownerMarker'
-import { companionLabelText, drawCompanionRing } from './companionMarker'
-import { drawGrid } from '../pixi/drawGrid'
+import { drawOwnerPulse, ownerRingOuterPx } from './ownerMarker'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
-import { drawHexGrid } from '../pixi/drawHexGrid'
-import { drawTriGrid } from '../pixi/drawTriGrid'
-import { computeVisibleHexCenters } from '../pixi/hexGrid'
-import { computeVisibleTriEdges } from '../pixi/triGrid'
 import { createFloorRenderer } from '../pixi/drawFloor'
 import { criarPintorDeParedes, type PintorDeParedes } from '../pixi/paredesDesenhadas'
 import { createAnimadorDePortas, type AnimadorDePortas } from '../pixi/animadorDePortas'
@@ -82,8 +80,6 @@ import { criarTerrenoDoChao, type TerrenoDoChao } from '../pixi/terrenoDoChao'
 import { criarAguaDoMapa, type AguaDoMapa } from '../pixi/aguaDoMapa'
 import { criarCachoeiraDoMapa, type CachoeiraDoMapa } from '../pixi/cachoeiraDoMapa'
 import { entornoDaAgua } from '../lib/agua/entorno'
-import type { FloorPiece } from '../types/map'
-import type { PapelNoChao } from '../documentos/tipos'
 import type { RetanguloNaTela } from './documentosDoJogador'
 import { pecasLisas } from '../lib/terrenoDoChao'
 import { createCarimbosRenderer, LADO_DA_ARTE, TEXELS_DO_PEDACO, type CarimbosRenderer } from '../pixi/drawCarimbos'
@@ -111,10 +107,18 @@ import { drawPerigos } from '../pixi/drawPerigos'
 import { createLightsRenderer } from '../pixi/drawLights'
 import { criarMapaDeLuz, criarRevisao, tintaDoJogador, type FichaComContorno, type MapaDeLuz, type Revisao } from '../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../lib/sombra'
-import { AJUSTE_DA_PENUMBRA, criarBorrao, criarMapaDePenumbra, penumbraCompila, separarOlhares, type MapaDePenumbra, type OlhosEluzes, type ParedeDaPenumbra } from '../pixi/mapaDePenumbra'
-import { multiplySemTamparOFundo } from '../pixi/multiplySemTamparOFundo'
+import {
+  AJUSTE_DA_PENUMBRA,
+  criarBorrao,
+  criarMapaDePenumbra,
+  penumbraCompila,
+  separarOlhares,
+  type MapaDePenumbra,
+  type OlhosEluzes,
+  type ParedeDaPenumbra,
+} from '../pixi/mapaDePenumbra'
 import { criarDesenhoSobPedido, type DesenhoSobPedido } from '../pixi/desenhoSobPedido'
-import { acharCamadasQueFalham, criarAvisoUnico, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../pixi/consertoDoQuadro'
+import { acharCamadasQueFalham, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../pixi/consertoDoQuadro'
 import type { LuzDoJogador } from '../lib/periodo'
 import { drawFarLights, farLightPoints } from '../pixi/drawFarLights'
 import { drawDrawings } from '../pixi/drawDrawings'
@@ -133,16 +137,8 @@ import type { JudgeNaCena } from '../lib/batalha/judge'
 import { createPropLooksRenderer, type PropLooksCount, type PropLooksRenderer } from '../pixi/drawPropLooks'
 import { criarEstatuasDeslizando, type EstatuasDeslizando } from './estatuasDeslizando'
 import { buildFloorMask } from '../pixi/floorMask'
-import { pixelGrid, snapToPhysicalPixel, type PixelGrid } from '../pixi/pixelAlign'
-import { screenLabelSizing } from '../pixi/screenLabel'
-import { descidaDosNomes, type NomeNoMapa } from '../lib/nomesEncostados'
-import { faseDoMarcador } from '../pixi/drawMarcadorDeContinente'
-import { criarVistaDoMarcador, escalarVistaDoMarcador, pintarVistaDoMarcador, posarVistaDoMarcador, type VistaDoMarcador } from '../pixi/vistaDoMarcador'
+import { pixelGrid, snapToPhysicalPixel } from '../pixi/pixelAlign'
 import {
-  TOKEN_FRAME_COLOR,
-  TOKEN_FRAME_WIDTH,
-  TOKEN_NAME_FILL_COLOR,
-  TOKEN_NAME_OUTLINE_COLOR,
   TURN_RING_BEAT_EVERY_MS,
   TURN_RING_BEAT_MIN_ALPHA,
   TURN_RING_BEAT_MS,
@@ -151,9 +147,6 @@ import {
 } from '../pixi/constants'
 import { criarGradeDaBatalha, type GradeDaBatalha } from '../pixi/gradeDaBatalha'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../pixi/drawZonas'
-import { parseHexColor } from '../lib/tokenColor'
-import { readTokenHealth } from '../lib/tokenHealth'
-import { drawTokenHealthBar, HEALTH_BAR_LABEL, tokenLabelTop } from '../pixi/drawTokenHealth'
 import { desenharAnel } from '../pixi/drawMarcasDoCampo'
 import type { CampoDaBatalha } from '../lib/batalha/marcasNoCampo'
 import { criarCampoNoJogador, type CampoNoJogador } from './campoNoJogador'
@@ -163,29 +156,11 @@ import { criarAlcanceDoGolpe, type AlcanceDoGolpe } from '../pixi/alcanceDoGolpe
 import { criarCamadaDasOndas, type CamadaDasOndas } from './camadaDasOndas'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance, type CalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
-import {
-  criarTextoDosSelos,
-  escalarTextoDosSelos,
-  fitPhotoSprite,
-  pintarTextoDosSelos,
-  textoDosSelosNaFicha,
-  texturaDaForma,
-  textureFromDataUrl,
-  type FotosDaForma,
-  type SelosNasFichas,
-} from '../pixi/tokenPhotoSprite'
-import { isTokenPhotoData, tokenPhotoRef } from '../lib/tokenPhoto'
+import { textoDosSelosNaFicha, type FotosDaForma, type SelosNasFichas } from '../pixi/tokenPhotoSprite'
 import { auraQueOJogadorLiga, lerAura } from '../lib/auras'
 import { criarAurasNoMapa, type AurasNoMapa } from '../pixi/auras/vistaDaAura'
 import { playerTokenAlpha } from '../lib/tokenHiding'
-import { tokenConditionsOf } from '../lib/tokenConditions'
-import { condicoesPropriasOf } from '../lib/condicoesProprias'
-import { CONDITION_MARKS_LABEL, drawTokenConditions } from '../pixi/drawTokenConditions'
-import { watchAlertOf } from '../lib/npcWatch'
-import { WATCH_ALERT_LABEL, drawWatchAlert } from '../pixi/drawNpcWatch'
-import { TOKEN_LOCK_LABEL, drawTokenLock } from '../pixi/drawTokenLock'
-import { TOKEN_FROST_LABEL, drawTokenFrozen } from '../pixi/drawTokenFrozen'
-import { createRoomNamesRenderer, findRoomLabelAt, tokenLabelObstacles, type LabelObstacle } from '../pixi/drawRoomNames'
+import { createRoomNamesRenderer, findRoomLabelAt } from '../pixi/drawRoomNames'
 import { hasEnterText } from '../lib/roomText'
 import { regioesComContagem } from '../lib/portasPorAtravessar'
 import { createTextLabelsRenderer } from '../pixi/drawTextLabels'
@@ -242,7 +217,7 @@ import { findTapTarget, holdBecomesSignal, type TapTarget } from './tapTarget'
 import { drawSharedRoute, sharedRouteLabel } from './drawSharedRoute'
 import type { SharedRoute } from './playerConnection'
 import { createTokenGlides, stepGlides, syncGlide, type TokenGlides } from './tokenGlide'
-import { applyTokenTouch, prepareTokenLayer } from './tokenTouch'
+import { prepareTokenLayer } from './tokenTouch'
 import { findOtherTokenAt, findTappedOtherToken } from './tokenCard'
 import {
   NO_TOUCH,
@@ -261,20 +236,86 @@ import {
   type ZoomLimits,
   type ZoomStepRequest,
 } from './playerZoom'
-import { drawFacingNib, facingLabelOffset, tokenFacing } from './facingMarker'
-import { createTokenTurns, stepTurns, syncTurn, type TokenTurns } from './tokenTurn'
+import { createTokenTurns, stepTurns, type TokenTurns } from './tokenTurn'
 import { previewTokenDrag } from './playerTokenDrag'
 import { passoMaximoDaFicha, reachOutline } from '../lib/movementRules'
 import { personalNoteAtScreen, type PersonalNote } from './personalNotes'
 import { createPersonalNotesRenderer } from './drawPersonalNotes'
 import { applyRoofCut } from './roofCut'
 import type { EspelhoDaCamera } from './espelhoDaCamera'
-import { rotuloDaFicha } from '../lib/encontroMarcado'
 import { createRevisitMemory, observeRevisit } from './revisitChanges'
 import { REVISIT_NOTE, REVISIT_PAD_PX, drawRevisitPulse } from './revisitPulse'
-import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL, forgetExpired, lastSeenLabel, liveGhosts, rememberSnapshot, type LastSeenGhost, type LastSeenMemory } from './lastSeen'
-import { estaCongelada } from '../regras/congelado'
+import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL, forgetExpired, lastSeenLabel, liveGhosts, rememberSnapshot, type LastSeenMemory } from './lastSeen'
 import { paredesVisiveis, planoVisivel } from '../regras/camadas'
+import {
+  SEM_FICHAS_DE_CIMA,
+  FIT_MARGIN,
+  MEASURE_LABEL_OFFSET_PX,
+  MAP_BACKGROUND,
+  prefersReducedMotion,
+  OUTSIDE_BACKGROUND,
+  aplicarFundoDoCanvas,
+  DOOR_HINT_COLOR,
+  DOOR_HINT_ALPHA,
+  DOOR_HINT_WIDTH_PX,
+  DOOR_TAP_TOLERANCE_PX,
+  temSilhueta,
+  NO_SIGNALS,
+  NO_DESTINATIONS,
+  NO_PERSONAL_NOTES,
+  NO_PLAYER_LASERS,
+  NO_OWN_LASER,
+  OWN_LASER_LABEL,
+  VEIL_STYLE,
+  VEIL_KEYFRAMES,
+  VEIL_TIMING,
+  NO_CONCEALED,
+  NO_HAZARDS,
+  NO_TRIGGERS,
+  NO_WAITING,
+  NO_DOORS_TO_CROSS,
+  MAX_PERDAS_DE_CONTEXTO,
+  JANELA_DAS_PERDAS_MS,
+} from './vista/constantes'
+import {
+  SEM_CHAO_DA_AGUA,
+  isRasterMode,
+  floorKey,
+  RAIO_DO_PAPEL_EM_CASAS,
+  SEM_PAPEIS,
+  type ContentKey,
+  emptyContentKey,
+  sameRefs,
+  contentChanged,
+  rasterizeMap,
+  visibleWalls,
+  drawPlayerGrid,
+} from './vista/chaoDoMapa'
+import {
+  OWN_TOKEN_CSS,
+  type TokenView,
+  tokenRadius,
+  roomLabelObstacles,
+  paintTokenView,
+  girarMarcadores,
+  syncOwnerRing,
+  placeCompanionLabel,
+  separarNomesDasFichas,
+  syncFacingNib,
+  syncFacing,
+  syncTokenPhoto,
+  syncSelosDaVista,
+  chaveDaVista,
+  createTokenView,
+  sizeTokenView,
+  sizeTokenLabel,
+  TOKEN_HELD_CURSOR,
+  syncTokenLift,
+  showCursorNow,
+} from './vista/fichas'
+import { type GhostView, createGhostView, paintGhostView } from './vista/fantasma'
+import { avisarCamadaQueFalhou, naCamada } from './vista/naCamada'
+export { OWN_TOKEN_COLOR, OWN_TOKEN_CSS, paintTokenView, girarMarcadores, syncOwnerRing, syncFacing, createTokenView, sizeTokenView, tokenViewKey } from './vista/fichas'
 
 /** Pedido de "leve a câmera até este ponto" (Minhas notas e os pontos conhecidos da aba Lugares). */
 export interface FocusPointRequest {
@@ -579,54 +620,6 @@ interface PlayerViewProps {
   fichasDeCima?: readonly Token[]
 }
 
-/** TERRENO ALTO: referência estável para "nenhuma ficha do piso de cima". */
-const SEM_FICHAS_DE_CIMA: readonly Token[] = []
-
-const RASTER_SAMPLES = 4
-const FIT_MARGIN = 24
-/** Distância do rótulo da régua até a ponta, em px de tela: não cobre o próprio dedo/cursor. */
-const MEASURE_LABEL_OFFSET_PX = 12
-/** Fundo do mapa, igual ao do canvas do editor. */
-const MAP_BACKGROUND = 0x2b2b2b
-
-/** Movimento reduzido no sistema: a ficha vai direto ao ponto novo, sem deslizar. */
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
-const MAP_BACKGROUND_RGB: Rgb = [0x2b, 0x2b, 0x2b]
-/** Fora do retângulo do mapa: mais escuro que o fundo, para a borda do mapa ler. */
-const OUTSIDE_BACKGROUND = 0x111111
-
-/**
- * TERRENO ALTO: o fundo do canvas, opaco (o de sempre) ou transparente (a tela de cima, com a vista do piso
- * de baixo por trás). Transparente é PRETO com alfa 0: o Pixi limpa com a cor sem multiplicar pelo alfa, e o
- * cinza de fora com alfa 0 somava 17 a cada canal da vista de baixo (o canvas é de alfa pré-multiplicado).
- * O multiply também passa a guardar o alfa (`multiplySemTamparOFundo`). Opaco: tudo como antes.
- */
-function aplicarFundoDoCanvas(renderer: Renderer, transparente: boolean): void {
-  renderer.background.color = transparente ? 0x000000 : OUTSIDE_BACKGROUND
-  renderer.background.alpha = transparente ? 0 : 1
-  multiplySemTamparOFundo(renderer, transparente)
-}
-export const OWN_TOKEN_COLOR = 0x3b82f6
-export const OWN_TOKEN_CSS = `#${OWN_TOKEN_COLOR.toString(16).padStart(6, '0')}`
-const OTHER_TOKEN_COLOR = 0x9ca3af
-const TOKEN_OUTLINE = 0xffffff
-const LABEL_FONT_SIZE = 12
-const DEFAULT_FLOOR: Rgb = [200, 200, 200]
-/** Destaque da porta que o token alcança: sem ele ninguém descobre que dá para tocar na porta. */
-const DOOR_HINT_COLOR = 0xe8c170
-const DOOR_HINT_ALPHA = 0.45
-const DOOR_HINT_WIDTH_PX = 10
-/** Raio do toque na porta, em px de TELA: dedo em celular erra por alguns px. */
-const DOOR_TAP_TOLERANCE_PX = 18
-const HEX_COLOR = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
-
-/** O objeto ganha a silhueta chapada: nem o item no chão com imagem, nem a estrela do item (o desenho deles é outro). */
-function temSilhueta(prop: Prop): boolean {
-  return prop.item?.imagem === undefined && !ehEstrelaDeItem(prop)
-}
-
 // `pointerId`: o dedo (ou mouse) dono do gesto. Com dois dedos na tela, o
 // passo e o soltar do OUTRO dedo não mexem neste gesto.
 type Drag =
@@ -670,111 +663,6 @@ type Drag =
   // Laser do jogador: o rastro vive em `scene.ownLaser`.
   | { kind: 'laser'; pointerId: number }
 
-function safeRgb(hex: string | null, fallback: Rgb): Rgb {
-  return hex && HEX_COLOR.test(hex) ? hexToRgb(hex) : fallback
-}
-
-/** Sem Chão Liso desenhado (modo imagem, Salas escondidas): a mesma lista vazia, para o entorno da água ficar guardado. */
-const SEM_CHAO_DA_AGUA: readonly FloorPiece[] = []
-
-function isRasterMode(map: MapData): boolean {
-  return map.floorStyle.renderMode === 'raster'
-}
-
-/** Chave do chão: snapshot novo chega como objeto novo, então a igualdade é por conteúdo. */
-function floorKey(map: MapData): string {
-  return JSON.stringify([map.width, map.height, map.grid, map.floor, map.lines, map.markers, map.floorStyle, map.hiddenLayers])
-}
-
-/**
- * Chave por conteúdo de uma camada, atrás de um portão por referência
- * (`contentChanged`). `refs`: os campos crus do mapa na última olhada; `key`:
- * o conteúdo do último desenho (`null` = nenhum ainda).
- */
-/** DOCUMENTOS: o papel no chão ocupa ~0,6 casa (`pixi/drawDocumentos.ts`); o toque vale até a borda dele. */
-const RAIO_DO_PAPEL_EM_CASAS = 0.32
-const SEM_PAPEIS: readonly PapelNoChao[] = []
-
-interface ContentKey {
-  refs: readonly unknown[] | null
-  key: string | null
-}
-
-function emptyContentKey(): ContentKey {
-  return { refs: null, key: null }
-}
-
-/** Mesmos itens, um a um, por `===`: referência para lista e objeto, valor para número e texto. */
-function sameRefs(previous: readonly unknown[] | null, next: readonly unknown[]): boolean {
-  return previous !== null && previous.length === next.length && previous.every((value, i) => value === next[i])
-}
-
-/**
- * PORTÃO POR REFERÊNCIA antes do `JSON.stringify`. O patch do mestre mantém a
- * MESMA referência em todo campo do mapa que não mudou (`applyMapPatch`, em
- * `net/viewPatch.ts`), e nada na tela do jogador muta o mapa no lugar: com os
- * campos crus iguais aos da última olhada, o conteúdo é o mesmo. Serializar a
- * planta inteira (paredes, salas, chão) a cada passo de ficha só para descobrir
- * isso era o tranco do passo numa cena grande. Campo novo (snapshot inteiro,
- * camada escondida, o mestre editando) cai na chave por conteúdo de sempre, a
- * rede de segurança: mesmo conteúdo em listas novas, nada a redesenhar.
- *
- * `refs` são os campos CRUS do mapa de que a chave depende, nunca a lista
- * filtrada (`visibleWalls` devolve uma lista nova a cada chamada) — e todos
- * eles: faltar um deixaria a camada velha na tela. `true` = o conteúdo mudou
- * desde o último desenho: redesenhe.
- */
-function contentChanged(memo: ContentKey, refs: readonly unknown[], buildKey: () => string): boolean {
-  if (sameRefs(memo.refs, refs)) return false
-  memo.refs = refs
-  const key = buildKey()
-  if (key === memo.key) return false
-  memo.key = key
-  return true
-}
-
-function rasterizeMap(map: MapData): Texture | null {
-  const width = Math.round(map.width * map.grid)
-  const height = Math.round(map.height * map.grid)
-  if (width <= 0 || height <= 0) return null
-  const style = map.floorStyle
-  const planta = planoVisivel(map.hiddenLayers)
-  const rgba = rasterizeMinimap(
-    {
-      originX: 0,
-      originY: 0,
-      width,
-      height,
-      floor: planta.salas && map.floor.length > 0 ? compileFloor(map.floor) : null,
-      lines: planta.paredes ? map.lines : [],
-      markers: planta.portas ? map.markers : [],
-    },
-    {
-      // Mesmo fundo do mapa: com preto aqui o chão explorado lia como névoa.
-      background: MAP_BACKGROUND_RGB,
-      floor: safeRgb(style.fillColor, DEFAULT_FLOOR),
-      stroke: style.strokeColor && HEX_COLOR.test(style.strokeColor) ? hexToRgb(style.strokeColor) : null,
-      strokeAlpha: style.strokeAlpha ?? 1,
-      strokeWidth: style.strokeWidth,
-      lineAlpha: style.lineAlpha ?? 1,
-      samples: RASTER_SAMPLES,
-      pattern: 'analytic',
-    },
-  )
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  ctx.putImageData(new ImageData(rgba, width, height), 0, 0)
-  return Texture.from(canvas)
-}
-
-/** Paredes visíveis ao jogador, respeitando as camadas ocultas do mestre (mesma regra do raster). */
-function visibleWalls(map: MapData): Wall[] {
-  return paredesVisiveis(map.walls, map.hiddenLayers)
-}
-
 /**
  * O que barra a luz (paredes que o jogador enxerga + borda do chão), o mesmo
  * para o halo e para o mapa de luz (Luz L4b). Memorizado pela revisão de
@@ -789,605 +677,6 @@ function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | 'obstacu
   const segmentos = visionSegments({ ...map, walls: visibleWalls(map) })
   scene.obstaculosDasLuzes = { revisao, segmentos }
   return segmentos
-}
-
-/** Grade inteira do mapa: o viewport é o próprio retângulo do mapa, e a máscara (silhueta do piso) corta o resto.
- *  Quadrada com `pixel`: traço de `lineWidth` px de tela no pixel físico inteiro. */
-function drawPlayerGrid(g: Graphics, map: MapData, pixel: PixelGrid): void {
-  g.clear()
-  const viewport = { left: 0, top: 0, right: map.width * map.grid, bottom: map.height * map.grid }
-  if (map.gridShape === 'hex') {
-    drawHexGrid(g, computeVisibleHexCenters(map.grid, viewport), map.grid, map.gridSettings)
-  } else if (map.gridShape === 'triangle') {
-    drawTriGrid(g, computeVisibleTriEdges(map.grid, viewport), map.gridSettings)
-  } else {
-    drawGrid(g, computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport), viewport, map.gridSettings, pixel)
-  }
-}
-
-interface TokenView {
-  wrapper: Container
-  body: Graphics
-  /** Foto do token, recortada no círculo por `photoMask`; invisível quando o token não tem foto. */
-  photo: Sprite
-  photoMask: Graphics
-  /** Aro de dono (ownerMarker.ts): só na ficha do próprio jogador, com espessura de TELA. */
-  ring: Graphics
-  /** Raio do disco em px de mundo e se a ficha é do jogador: o aro se refaz no zoom sem o token à mão. */
-  radius: number
-  own: boolean
-  /** Raio e zoom do aro desenhado por último; `null` = sem aro. */
-  ringKey: string | null
-  /** Cor do aro de COMPANHEIRO (ficha de outro jogador, `companionMarker.ts`); `null` = NPC ou a própria ficha. */
-  companionColor: number | null
-  /** "Caio (jogador)" embaixo do nome do personagem; vazio e escondido fora da ficha de companheiro. */
-  companionLabel: Text
-  /** Bico da frente (facingMarker.ts), acima do aro e abaixo do nome; vazio e escondido na ficha sem frente. */
-  facingNib: Graphics
-  /** Para onde a ficha olha, em radianos (`tokenFacing`); `null` = sem frente. O ângulo DESENHADO é `facingNib.rotation`. */
-  facing: number | null
-  /** Raio, dono e zoom do bico desenhado por último; `null` = sem bico. */
-  facingKey: string | null
-  /** Barra de vida sob o disco, o mesmo desenho do mestre (`pixi/drawTokenHealth.ts`).
-   *  Só chega vida que o mestre deixou os jogadores verem (`lib/fogFilter.ts`). */
-  bar: Graphics
-  /** Há barra de vida: o nome desce para baixo dela (`tokenLabelTop`), com ou sem bico. */
-  hasHealth: boolean
-  label: Text
-  /** Marcas de condição que o mestre pôs na ficha (mesmo desenho do editor, `pixi/drawTokenConditions.ts`). */
-  marks: Graphics
-  /** Balão do guarda (?, !) — só chega a marca, nunca o cone (`lib/fogFilter.ts`). */
-  alert: Graphics
-  /** Cadeado da ficha que o mestre segura (`pixi/drawTokenLock.ts`) — só na PRÓPRIA ficha. */
-  lock: Graphics
-  /** Floco da ficha que o mestre congelou (`pixi/drawTokenFrozen.ts`) — só na PRÓPRIA ficha, no canto do cadeado. */
-  frost: Graphics
-  key: string
-  /**
-   * MAPA DE CONTINENTE: a cor do pino (`Token.pino`, que só o recorte escreve);
-   * `null` = ficha de sempre. Com pino, o disco, a foto, o aro, o bico, a vida,
-   * as marcas e o nome da ficha somem: só o pino, com o nome dele embaixo.
-   */
-  pino: string | null
-  /** O pino (`pixi/vistaDoMarcador.ts`): nasce na primeira vez que a ficha vira pino e só se esconde depois. */
-  marcador: VistaDoMarcador | null
-  /** BATALHA F3: os selos ("ATORDOADO 2") acima do disco. Nasce na primeira vez que a ficha ganha selo e depois só se esvazia. */
-  selos: Text | null
-  /** Referência já carregada em `photo` (a foto ou a imagem da forma): sem isto, todo snapshot recarregaria a mesma foto. */
-  loadedPhoto: string | null
-  /** Contador do carregamento em curso — o mesmo guard de pixi/tokensRenderer.ts, para a foto antiga não vencer a nova. */
-  loadSeq: number
-}
-
-function tokenRadius(token: Pick<Token, 'size'>, grid: number): number {
-  return Math.max((grid / 2) * token.size, 4)
-}
-
-/** Altura da linha do nome da ficha, em múltiplos da fonte: as letras e o contorno escuro em volta delas. */
-const TOKEN_LABEL_LINE_PER_FONT = 1.5
-
-/**
- * O que cada ficha à vista ocupa no mapa — o disco e a faixa do nome embaixo
- * dele —, para o nome da sala sair de baixo dela (`pixi/drawRoomNames.ts`). A
- * faixa do nome vai de onde ele começa sem frente até onde termina com frente
- * (o bico empurra o nome para baixo), medida no zoom 1: é a régua sem
- * compensação de zoom que escolhe o lugar do nome, que assim não anda enquanto
- * o jogador dá zoom. Desenho e toque usam esta mesma lista.
- */
-function roomLabelObstacles(map: MapData): LabelObstacle[] {
-  return map.tokens.flatMap((token) => {
-    const radius = tokenRadius(token, map.grid)
-    // O mesmo topo do nome que `syncFacingNib` usa: abaixo da barra de vida quando ela existe.
-    const nameTop = tokenLabelTop(radius, readTokenHealth(token.health) !== null)
-    return tokenLabelObstacles({
-      x: token.x,
-      y: token.y,
-      radius,
-      name: token.name,
-      nameFontSize: LABEL_FONT_SIZE,
-      nameTop,
-      nameBottom: Math.max(facingLabelOffset(radius, 1, true), nameTop) + LABEL_FONT_SIZE * TOKEN_LABEL_LINE_PER_FONT,
-    })
-  })
-}
-
-/**
- * Atualiza no lugar: nunca destrói `Text`, que em Pixi 8.20 quebra em
- * TexturePool.returnTexture. Só a GEOMETRIA (círculo chapado ou moldura +
- * máscara da foto, e as marcas de condição); a textura chega depois e é
- * assunto de `syncTokenPhoto`. Exportada para o teste da condição na ficha.
- * `forma`: BATALHA F3 — a imagem da forma que vence a foto (e o disco); `null` = a de sempre.
- */
-export function paintTokenView(view: TokenView, token: Token, grid: number, own: boolean, waiting = false, forma: string | null = null): void {
-  const radius = tokenRadius(token, grid)
-  // MAPA DE CONTINENTE: o recorte só põe `pino` em ficha de jogador numa cena Continente.
-  const pino = typeof token.pino === 'string' ? token.pino : null
-  view.pino = pino
-  if (pino !== null) {
-    paintMarcadorView(view, token, pino, own, radius)
-    return
-  }
-  if (view.marcador !== null) view.marcador.raiz.visible = false
-  // A cor que o MESTRE deu à ficha vale aqui também: a separação entre aliado
-  // e inimigo não serve de nada se só o mestre a enxerga. Sem cor escolhida,
-  // o azul do dono e o cinza dos outros de sempre — tela idêntica à de antes.
-  const chosen = parseHexColor(token.color)
-  const color = chosen ?? (own ? OWN_TOKEN_COLOR : OTHER_TOKEN_COLOR)
-  // "Este é o seu" é o aro BRANCO de fora (`syncOwnerRing`), em qualquer cor
-  // de ficha e nos dois ramos (disco e foto): o aro azul de antes sumia numa
-  // ficha azul. A ficha dos outros segue com o contorno branco fino.
-  view.radius = radius
-  view.own = own
-  view.body.clear()
-  if (forma === null && tokenPhotoRef(token) === null) {
-    view.photo.visible = false
-    view.body.circle(0, 0, radius).fill({ color })
-    if (!own) view.body.stroke({ width: 2, color: TOKEN_OUTLINE })
-  } else {
-    // Só referência auto-contida chega aqui: lib/fogFilter.ts apaga o caminho
-    // do disco do mestre antes de o mapa sair da máquina dele.
-    const photoRadius = Math.max(1, radius - TOKEN_FRAME_WIDTH)
-    view.photoMask.clear().circle(0, 0, photoRadius).fill({ color: 0xffffff })
-    view.photo.visible = true
-    fitPhotoSprite(view.photo, photoRadius)
-    // Moldura da cor do dono: com a foto ocupando o disco, é ela que continua
-    // dizendo qual token é o seu sem depender do nome estar ligado.
-    view.body
-      .circle(0, 0, radius - TOKEN_FRAME_WIDTH / 2)
-      .stroke({ width: TOKEN_FRAME_WIDTH, color: chosen ?? (own ? TOKEN_FRAME_COLOR : OTHER_TOKEN_COLOR) })
-  }
-  // Barra de vida: a mesma do mestre, e o nome desce para baixo dela.
-  const health = readTokenHealth(token.health)
-  drawTokenHealthBar(view.bar, radius, health)
-  // A condição que o mestre marcou chega junto com a ficha (o recorte de
-  // lib/fogFilter.ts só deixa passar ficha que este jogador pode ver).
-  drawTokenConditions(view.marks, tokenConditionsOf(token), radius, grid, condicoesPropriasOf(token))
-  // OLHOS DO GUARDA: a marca que o recorte pôs no guarda que este jogador vê.
-  drawWatchAlert(view.alert, watchAlertOf(token), radius)
-  // FICHA SEGURADA PELO MESTRE: o cadeado diz por que ela não anda antes do arrasto.
-  drawTokenLock(view.lock, ownLocked(token, own), radius)
-  // CONGELAR FICHA: o floco diz o mesmo da ficha congelada (o cadeado, que segura mais, vence o canto).
-  drawTokenFrozen(view.frost, ownFrozen(token, own), radius)
-  view.hasHealth = health !== null
-  // Só o texto: onde o nome fica depende do bico, da barra e do zoom (`syncFacingNib`).
-  // ENCONTRO MARCADO: a marca "esperando" vai no próprio nome — o mapa fica o
-  // minimapa limpo de sempre, sem ícone novo por cima da ficha.
-  view.label.text = rotuloDaFicha(token.name, waiting)
-  paintCompanion(view, own ? undefined : token.companion)
-}
-
-/**
- * MAPA DE CONTINENTE: a ficha vira o pino. Os desenhos da ficha de sempre se
- * esvaziam (nunca se destroem: `Text` destruído derruba o Pixi 8.20); o aro, o
- * bico e o nome somem pelas funções de zoom, que leem `view.pino`.
- */
-function paintMarcadorView(view: TokenView, token: Token, cor: string, own: boolean, radius: number): void {
-  view.radius = radius
-  view.own = own
-  view.body.clear()
-  view.photo.visible = false
-  drawTokenHealthBar(view.bar, radius, null)
-  view.hasHealth = false
-  drawTokenConditions(view.marks, [], radius, 0)
-  drawWatchAlert(view.alert, null, radius)
-  drawTokenLock(view.lock, false, radius)
-  drawTokenFrozen(view.frost, false, radius)
-  paintCompanion(view, undefined)
-  // BATALHA F3: o pino não leva selo, como não leva vida.
-  if (view.selos !== null) pintarTextoDosSelos(view.selos, '', radius, 1)
-  view.label.text = token.name
-  let marcador = view.marcador
-  if (marcador === null) {
-    marcador = criarVistaDoMarcador(faseDoMarcador(token.id))
-    view.wrapper.addChild(marcador.raiz)
-    view.marcador = marcador
-  }
-  marcador.raiz.visible = true
-  pintarVistaDoMarcador(marcador, cor, token.name)
-  // Já na pose parada: o quadro seguinte (`girarMarcadores`) a põe para girar.
-  posarVistaDoMarcador(marcador, performance.now(), true)
-}
-
-/**
- * Um quadro do pino girando na tela do jogador. Sem pino à vista (cena Normal)
- * sai na primeira linha: nada de custo por quadro. Com "Reduzir movimento", a
- * pirâmide fica parada na pose que a pintura já desenhou. Só a pirâmide é
- * refeita (`posarVistaDoMarcador`). A ficha que sumiu ou ficou escondida sai do
- * conjunto aqui também: o laço de fichas já a tira, e isto garante que um
- * conjunto esquecido nunca anime o que não está na tela.
- */
-export function girarMarcadores(
-  views: ReadonlyMap<string, Pick<TokenView, 'wrapper' | 'marcador'>>,
-  marcadores: Set<string>,
-  now: number,
-  reduzido: boolean,
-): void {
-  if (marcadores.size === 0 || reduzido) return
-  for (const id of marcadores) {
-    const view = views.get(id)
-    if (view === undefined || view.marcador === null || !view.wrapper.visible) {
-      marcadores.delete(id)
-      continue
-    }
-    posarVistaDoMarcador(view.marcador, now, false)
-  }
-}
-
-/**
- * MARCA DE COMPANHEIRO: a ficha de outro jogador ganha o aro na cor dele e o
- * nome dele embaixo do nome do personagem. Cor fora de `#rrggbb` fica sem aro
- * (a etiqueta continua dizendo de quem é); `Text` nunca é destruído, só esvazia.
- */
-function paintCompanion(view: TokenView, companion: TokenCompanion | undefined): void {
-  view.companionColor = companion === undefined ? null : parseHexColor(companion.color)
-  view.companionLabel.text = companion === undefined ? '' : companionLabelText(companion)
-  view.companionLabel.style.fill = view.companionColor ?? TOKEN_NAME_FILL_COLOR
-}
-
-/** Aro de dono (ou de companheiro) no zoom atual; só refaz quando raio, dono, cor ou zoom mudam. */
-export function syncOwnerRing(view: TokenView, cameraScale: number): void {
-  // O pino não leva aro: a cor dele já diz de quem é.
-  const key =
-    view.pino !== null
-      ? null
-      : view.own
-        ? `${view.radius}@${cameraScale}`
-        : view.companionColor !== null
-          ? `${view.radius}@${cameraScale}@${view.companionColor}`
-          : null
-  if (key === view.ringKey) return
-  view.ringKey = key
-  if (key === null) view.ring.clear()
-  else if (view.own) drawOwnerRing(view.ring, view.radius, cameraScale)
-  else if (view.companionColor !== null) drawCompanionRing(view.ring, view.radius, cameraScale, view.companionColor)
-}
-
-/** A etiqueta do companheiro segue o nome: mesmo tamanho, mesma visibilidade, logo abaixo dele. */
-function placeCompanionLabel(view: TokenView): void {
-  const { label, companionLabel } = view
-  companionLabel.visible = label.visible && companionLabel.text !== ''
-  companionLabel.scale.copyFrom(label.scale)
-  companionLabel.position.set(label.position.x, label.position.y + (label.text === '' ? 0 : label.height))
-}
-
-/**
- * NOMES ENCOSTADOS (caça 12/11, P32): a mesma regra do editor (`lib/nomesEncostados.ts`), para o nome de uma
- * ficha não cair em cima do da vizinha. Roda depois de `syncFacingNib` pôr cada nome no lugar dele (o ponto de
- * partida, refeito a cada chamada) e leva junto o nome do companheiro. Pela posição final da ficha: o deslize em
- * curso não conta, como no editor.
- */
-function separarNomesDasFichas(tokenViews: ReadonlyMap<string, TokenView>, tokens: readonly Token[]): void {
-  const vistas: TokenView[] = []
-  const nomes: NomeNoMapa[] = []
-  for (const token of tokens) {
-    const view = tokenViews.get(token.id)
-    if (view === undefined || !view.wrapper.visible || view.pino !== null || !view.label.visible || view.label.text === '') continue
-    const comCompanheiro = view.companionLabel.visible
-    const texto = comCompanheiro && view.companionLabel.text.length > view.label.text.length ? view.companionLabel.text : view.label.text
-    vistas.push(view)
-    nomes.push({ x: token.x, topo: token.y + view.label.position.y, texto, fonte: LABEL_FONT_SIZE * view.label.scale.y, linhas: comCompanheiro ? 2 : 1, tamanho: token.size })
-  }
-  descidaDosNomes(nomes).forEach((descida, i) => {
-    if (descida === 0) return
-    vistas[i].label.position.y += descida
-    placeCompanionLabel(vistas[i])
-  })
-}
-
-/**
- * Bico da frente e posição do nome no zoom atual. O bico só se redesenha
- * quando raio, dono ou zoom mudam: virar a ficha mexe só em `rotation`.
- */
-function syncFacingNib(view: TokenView, cameraScale: number): void {
-  // O pino não tem frente: o bico some com o disco.
-  const faced = view.facing !== null && view.pino === null
-  view.facingNib.visible = faced
-  // Com frente, o nome desce para fora do alcance do bico, em qualquer direção:
-  // assim o bico virado para baixo nunca entra nas letras, e o nome não pula
-  // quando o mestre vira a ficha.
-  // Com barra de vida, o nome fica abaixo dela também (`tokenLabelTop`).
-  const belowBar = tokenLabelTop(view.radius, view.hasHealth)
-  view.label.position.set(0, faced ? Math.max(facingLabelOffset(view.radius, cameraScale, view.own), belowBar) : belowBar)
-  const key = faced ? `${view.radius}@${cameraScale}@${view.own}` : null
-  if (key === view.facingKey) return
-  view.facingKey = key
-  if (key === null) view.facingNib.clear()
-  else drawFacingNib(view.facingNib, view.radius, cameraScale, view.own)
-}
-
-interface FacingSync {
-  /** Ângulo que o bico tinha na tela antes deste snapshot; `null` = não estava na tela. */
-  shown: number | null
-  now: number
-  /** `false` = vai direto à frente nova (troca de cena, movimento reduzido). */
-  animate: boolean
-  cameraScale: number
-}
-
-/**
- * Frente da ficha vinda do mapa: o bico gira até ela (`tokenTurn.ts`), ou
- * some quando a ficha não tem frente. O recorte do mestre já tirou do pacote
- * toda ficha que este jogador não enxerga, então todo bico desenhado aqui é de
- * ficha que ele pode ver.
- */
-export function syncFacing(view: TokenView, token: Token, turns: TokenTurns, sync: FacingSync): void {
-  const facing = tokenFacing(token.rotation)
-  view.facing = facing
-  if (facing === null) turns.delete(token.id)
-  else view.facingNib.rotation = syncTurn(turns, token.id, { shown: sync.shown, target: facing, now: sync.now, animate: sync.animate })
-  syncFacingNib(view, sync.cameraScale)
-}
-
-/**
- * Carrega a foto nova, se mudou, e reencaixa no círculo quando a textura chega.
- * BATALHA F3: `forma` (a imagem da forma, já pronta) vence a foto; a da mídia
- * vem por URL da sala e vai ao `Assets.load` (`texturaDaForma`).
- */
-function syncTokenPhoto(view: TokenView, token: Token, grid: number, forma: string | null = null): void {
-  const ref = forma ?? tokenPhotoRef(token)
-  if (ref === null || (forma === null && !isTokenPhotoData(ref))) {
-    view.loadedPhoto = null
-    return
-  }
-  if (view.loadedPhoto === ref) return
-  view.loadedPhoto = ref
-  view.loadSeq += 1
-  const seq = view.loadSeq
-  const photoRadius = Math.max(1, tokenRadius(token, grid) - TOKEN_FRAME_WIDTH)
-  void (forma === null ? textureFromDataUrl(ref) : texturaDaForma(ref))
-    .then((texture) => {
-      // Trocou de foto de novo (ou a cena morreu) durante o carregamento: a antiga não vence.
-      if (view.loadSeq !== seq || view.photo.destroyed) return
-      view.photo.texture = texture
-      fitPhotoSprite(view.photo, photoRadius)
-    })
-    .catch(() => {
-      // Foto que não decodifica deixa o token com a moldura e o disco vazio —
-      // a mesa não cai por causa de uma imagem ruim. Solta o guard para uma
-      // tentativa nova no próximo snapshot.
-      if (view.loadSeq === seq) view.loadedPhoto = null
-    })
-}
-
-/**
- * BATALHA F3: os selos da ficha acima do disco. O texto nasce na primeira vez
- * que a ficha ganha selo (por cima de tudo dela) e depois só se esvazia.
- */
-function syncSelosDaVista(view: TokenView, conteudo: string, cameraScale: number): void {
-  let texto = view.selos
-  if (texto === null) {
-    if (conteudo === '') return
-    texto = criarTextoDosSelos()
-    view.wrapper.addChild(texto)
-    view.selos = texto
-  }
-  pintarTextoDosSelos(texto, conteudo, view.radius, cameraScale)
-}
-
-/** A chave da pintura com a imagem da forma: ligar ou desligar a forma troca o disco pela foto (e de volta). */
-function chaveDaVista(token: Token, grid: number, own: boolean, waiting: boolean, forma: string | null): string {
-  const chave = tokenViewKey(token, grid, own, waiting)
-  return forma === null ? chave : `${chave}|forma`
-}
-
-/** Exportada para o teste da condição na ficha (`PlayerView.condicoes.test.ts`). */
-export function createTokenView(token: Token, grid: number, own: boolean, waiting = false, forma: string | null = null): TokenView {
-  const wrapper = new Container()
-  const body = new Graphics()
-  const photo = new Sprite(Texture.EMPTY)
-  photo.anchor.set(0.5)
-  // A máscara precisa estar na árvore de exibição para o Pixi recortá-la; ela não aparece por si.
-  const photoMask = new Graphics()
-  photo.mask = photoMask
-  const ring = new Graphics()
-  // Acima do aro, para o branco do bico emendar no branco dele; abaixo do nome, que nunca some sob o bico.
-  const facingNib = new Graphics()
-  facingNib.visible = false
-  const label = new Text({ text: token.name, style: { fontSize: LABEL_FONT_SIZE, fill: TOKEN_NAME_FILL_COLOR, stroke: { color: TOKEN_NAME_OUTLINE_COLOR, width: 3 } } })
-  label.anchor.set(0.5, 0)
-  const bar = new Graphics()
-  bar.label = HEALTH_BAR_LABEL
-  // Depois do nome, de propósito: o primeiro `Text` da ficha continua sendo o nome do personagem.
-  const companionLabel = new Text({ text: '', style: { fontSize: LABEL_FONT_SIZE, fill: TOKEN_NAME_FILL_COLOR, stroke: { color: TOKEN_NAME_OUTLINE_COLOR, width: 3 } } })
-  companionLabel.anchor.set(0.5, 0)
-  companionLabel.visible = false
-  // Por último: a marca de condição fica por cima do disco e da foto.
-  const marks = new Graphics()
-  marks.label = CONDITION_MARKS_LABEL
-  const alert = new Graphics()
-  alert.label = WATCH_ALERT_LABEL
-  const lock = new Graphics()
-  lock.label = TOKEN_LOCK_LABEL
-  const frost = new Graphics()
-  frost.label = TOKEN_FROST_LABEL
-  wrapper.addChild(photoMask, photo, body, ring, bar, facingNib, label, companionLabel, marks, alert, frost, lock)
-  applyTokenTouch(wrapper, own)
-  const view: TokenView = {
-    wrapper,
-    body,
-    photo,
-    photoMask,
-    ring,
-    radius: tokenRadius(token, grid),
-    own,
-    ringKey: null,
-    companionColor: null,
-    companionLabel,
-    facingNib,
-    facing: null,
-    facingKey: null,
-    bar,
-    hasHealth: false,
-    label,
-    marks,
-    alert,
-    lock,
-    frost,
-    key: chaveDaVista(token, grid, own, waiting, forma),
-    pino: null,
-    marcador: null,
-    selos: null,
-    loadedPhoto: null,
-    loadSeq: 0,
-  }
-  paintTokenView(view, token, grid, own, waiting, forma)
-  return view
-}
-
-/**
- * Nome e tamanho da ficha no zoom atual. A que é pino esconde o nome dela e
- * mostra o do pino, de tamanho fixo na tela (com "Mostrar nomes" desligado,
- * nenhum dos dois); o pino em si continua do mesmo tamanho em qualquer zoom.
- */
-export function sizeTokenView(view: TokenView, cameraScale: number, showNames: boolean): void {
-  if (view.marcador !== null) escalarVistaDoMarcador(view.marcador, cameraScale)
-  // BATALHA F3: os selos são da batalha, não do nome: "Mostrar nomes" não os esconde.
-  if (view.selos !== null) escalarTextoDosSelos(view.selos, cameraScale)
-  if (view.pino === null) {
-    sizeTokenLabel(view.label, cameraScale, showNames)
-    return
-  }
-  view.label.visible = false
-  if (view.marcador !== null) view.marcador.rotulo.visible = showNames
-}
-
-/** Nome do token: nunca abaixo de 11 px na tela e escondido abaixo de 30% de zoom (screenLabel.ts). */
-function sizeTokenLabel(label: Text, cameraScale: number, showNames: boolean): void {
-  const sizing = screenLabelSizing(LABEL_FONT_SIZE, cameraScale)
-  label.scale.set(sizing.scale)
-  label.visible = showNames && sizing.visible
-}
-
-/**
- * O que exige repintar a view: posição muda sem repintar. A FOTO entra como
- * "tem ou não tem", não pelo conteúdo: a referência tem dezenas de milhares de
- * caracteres e entraria nesta chave a cada quadro — a troca de uma foto por
- * outra é tratada em `syncTokenPhoto`, que compara a referência uma vez só.
- */
-export function tokenViewKey(token: Token, grid: number, own: boolean, waiting = false): string {
-  // `token.color` entra na chave: sem isto, o mestre troca a cor e a tela do
-  // jogador continua com a tinta velha até o token mudar de nome ou tamanho.
-  // A vida também: a barra do jogador acompanha cada golpe que o mestre anota.
-  const health = readTokenHealth(token.health)
-  const healthKey = health === null ? null : [health.current, health.max]
-  // As condições entram pelo mesmo motivo — já limpas, para lixo no campo não
-  // mandar repintar nada.
-  // A marca do guarda também: sem ela o "!" ficaria na tela depois de ele perder o jogador de vista.
-  // `waiting` idem: a marca "esperando" (ENCONTRO MARCADO) entra e sai sem o nome mudar.
-  // A marca de companheiro também: a ficha que deixa de ser de jogador (ou passa a ser) repinta na hora.
-  // A trava da própria ficha também: sem ela o cadeado ficaria depois de o mestre soltar.
-  // O congelado idem: sem ele o floco ficaria depois de o mestre descongelar.
-  return JSON.stringify([
-    token.name,
-    token.size,
-    grid,
-    own,
-    tokenPhotoRef(token) !== null,
-    token.color ?? null,
-    healthKey,
-    tokenConditionsOf(token),
-    // As condições criadas pelo mestre também: marcar, editar (nome, cor, desenho) ou tirar repinta na hora.
-    condicoesPropriasOf(token),
-    watchAlertOf(token),
-    waiting,
-    token.companion ?? null,
-    ownLocked(token, own),
-    ownFrozen(token, own),
-    // MAPA DE CONTINENTE: virar pino (ou deixar de ser, ou trocar de cor) repinta na hora.
-    token.pino ?? null,
-  ])
-}
-
-/**
- * A ficha do próprio jogador está segura pelo mestre. Na de outro a trava não
- * conta: o recorte (`lib/fogFilter.ts`) já não a manda, e se escapasse não
- * viraria cadeado.
- */
-function ownLocked(token: Token, own: boolean): boolean {
-  return own && token.locked === true
-}
-
-/**
- * A ficha do próprio jogador está CONGELADA pelo mestre, e não travada — as
- * duas no mesmo canto, e o cadeado segura mais. Na de outro, como a trava, não conta.
- */
-function ownFrozen(token: Token, own: boolean): boolean {
-  return own && estaCongelada(token) && !ownLocked(token, own)
-}
-
-/**
- * ÚLTIMO AVISTAMENTO (`lastSeen.ts`): contorno tracejado e apagado, sem foto
- * nem cor, no ponto em que a ficha foi vista pela última vez — lê como
- * lembrança, nunca como a ficha de verdade. Traço e seta em px de TELA.
- */
-const GHOST_COLOR = 0xd1d5db
-const GHOST_ALPHA = 0.6
-const GHOST_LINE_PX = 1.5
-const GHOST_DASHES = 12
-/** Parte de cada trecho do círculo que é traço; o resto é vão. */
-const GHOST_DASH_FILL = 0.55
-/** Seta da direção em que a ficha andava: folga até o contorno, comprimento e meia largura. */
-const GHOST_ARROW_GAP_PX = 3
-const GHOST_ARROW_LENGTH_PX = 6
-const GHOST_ARROW_HALF_WIDTH_PX = 4
-const GHOST_LABEL_ALPHA = 0.8
-
-interface GhostView {
-  wrapper: Container
-  outline: Graphics
-  arrow: Graphics
-  label: Text
-  /** Raio, zoom e direção desenhados por último: igual = nada a repintar. */
-  key: string | null
-}
-
-function createGhostView(): GhostView {
-  const wrapper = new Container()
-  const outline = new Graphics()
-  const arrow = new Graphics()
-  const label = new Text({ text: '', style: { fontSize: LABEL_FONT_SIZE, fill: TOKEN_NAME_FILL_COLOR, stroke: { color: TOKEN_NAME_OUTLINE_COLOR, width: 3 } } })
-  label.anchor.set(0.5, 0)
-  label.alpha = GHOST_LABEL_ALPHA
-  wrapper.addChild(outline, arrow, label)
-  return { wrapper, outline, arrow, label, key: null }
-}
-
-function paintGhostView(view: GhostView, ghost: LastSeenGhost, grid: number, cameraScale: number): void {
-  const radius = tokenRadius(ghost, grid)
-  view.label.position.set(0, tokenLabelTop(radius, false))
-  const key = `${radius}@${cameraScale}@${ghost.heading ?? 'sem-direcao'}`
-  if (key === view.key) return
-  view.key = key
-  const px = 1 / cameraScale
-  const step = (2 * Math.PI) / GHOST_DASHES
-  view.outline.clear()
-  for (let k = 0; k < GHOST_DASHES; k += 1) {
-    const from = k * step
-    view.outline.moveTo(Math.cos(from) * radius, Math.sin(from) * radius).arc(0, 0, radius, from, from + step * GHOST_DASH_FILL)
-  }
-  view.outline.stroke({ width: GHOST_LINE_PX * px, color: GHOST_COLOR, alpha: GHOST_ALPHA })
-  view.arrow.clear()
-  view.arrow.visible = ghost.heading !== null
-  if (ghost.heading === null) return
-  const base = radius + GHOST_ARROW_GAP_PX * px
-  const half = GHOST_ARROW_HALF_WIDTH_PX * px
-  view.arrow.poly([base, -half, base + GHOST_ARROW_LENGTH_PX * px, 0, base, half]).fill({ color: GHOST_COLOR, alpha: GHOST_ALPHA })
-  view.arrow.rotation = ghost.heading
-}
-
-/** O aviso de camada que falhou, uma vez por camada e mensagem (o erro que se repete a cada mudança não enche o console). */
-const avisarCamadaQueFalhou = criarAvisoUnico()
-
-/**
- * QUADRO PELA METADE (0.6.32): uma camada que lança ao se refazer não leva as de cima junto.
- * O aviso sai uma vez; a próxima mudança tenta de novo.
- */
-function naCamada(nome: string, refazer: () => void): void {
-  try {
-    refazer()
-  } catch (erro) {
-    avisarCamadaQueFalhou(`${nome}|${mensagemDoErro(erro)}`, `[jogador] a camada "${nome}" falhou ao se refazer; as outras seguem`, erro)
-  }
 }
 
 interface Scene {
@@ -1850,15 +1139,6 @@ interface Scene {
    */
   revisit: { areas: Bounds[]; mapId: string; startedAt: number; reducedMotion: boolean } | null
 }
-
-/** Referência estável para o padrão da prop: sem sinais, nada muda entre renders. */
-const NO_SIGNALS: readonly SignalMark[] = []
-const NO_DESTINATIONS: readonly DestinationMark[] = []
-const NO_PERSONAL_NOTES: readonly PersonalNote[] = []
-const NO_PLAYER_LASERS: readonly RemoteLaser[] = []
-const NO_OWN_LASER: LaserTrail = { points: [], on: false }
-/** Rótulo da ponta do próprio laser: o nome de quem aponta é o dos outros, o seu é "Você". */
-const OWN_LASER_LABEL = 'Você'
 
 /**
  * Quando refazer o que tem tamanho em px de tela (grade, paredes, portas,
@@ -2531,36 +1811,6 @@ function snapTokenToMap(scene: Scene, token: Token): void {
   scene.tokenViews.get(token.id)?.wrapper.position.set(token.x, token.y)
 }
 
-/** Quanto a própria ficha cresce ao ser agarrada: no celular o dedo a cobre, e o sinal de "peguei" aparece em volta dele. */
-const TOKEN_LIFT_SCALE = 1.08
-/** O cursor da ficha agarrada, do aperto ao soltar: a mão fechada. */
-const TOKEN_HELD_CURSOR = 'grabbing'
-
-/**
- * PEGAR A PRÓPRIA FICHA: agarrada (`lifted`), ela cresce um pouco e o cursor
- * vira a mão fechada, na hora — é resposta ao toque, sem tween. Solta, volta
- * ao tamanho e ao toque de `applyTokenTouch` (a mão aberta). Com movimento
- * reduzido, só o cursor muda.
- */
-function syncTokenLift(wrapper: Container, own: boolean, lifted: boolean): void {
-  applyTokenTouch(wrapper, own)
-  wrapper.scale.set(lifted && !prefersReducedMotion() ? TOKEN_LIFT_SCALE : 1)
-  if (lifted) wrapper.cursor = TOKEN_HELD_CURSOR
-}
-
-/**
- * CURSOR NA HORA. A tela mostra o cursor do EventBoundary que despacha o
- * evento (`event.manager`): o Pixi o põe no canvas no fim de cada evento de
- * ponteiro, mas só o recalcula, pelo objeto sob o mouse, quando o mouse anda.
- * O `cursor` que a ficha ganha no aperto ou no soltar não aparecia com o mouse
- * parado: a mão aberta ficava até o primeiro movimento. Escrito no boundary
- * durante o evento, o cursor novo vale no fim dele mesmo.
- */
-function showCursorNow(event: FederatedPointerEvent, cursor: string | undefined): void {
-  // Sem cursor pedido (nada sob o ponteiro, ou um objeto que não pede nenhum), a seta: a mesma regra do Pixi.
-  event.manager.cursor = cursor ?? 'default'
-}
-
 /**
  * Fim do arrasto da própria ficha, com ou sem efeito: ela volta ao tamanho e à
  * mão aberta. Pelo id, e não pela ficha do mapa: a que sumiu do pacote no meio
@@ -2570,45 +1820,6 @@ function releaseTokenLift(scene: Scene, tokenId: string): void {
   const view = scene.tokenViews.get(tokenId)
   if (view) syncTokenLift(view.wrapper, view.own, false)
 }
-
-/**
- * VÉU DA CHEGADA: cobre o mapa no instante da troca e some, e o lugar novo
- * surge em vez de saltar de um quadro para o outro. Fixo como o container do
- * mapa e logo depois dele, sem z-index: fica acima do canvas e abaixo de todo
- * o HUD (z-index de 5 a 40 em player.css). Estilo aqui, como o do container,
- * porque é parte da tela do mapa.
- */
-const VEIL_STYLE: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: `var(--lb-color-stone-sunken, ${theme.color.stoneSunken})`,
-  opacity: 0,
-  pointerEvents: 'none',
-}
-/** Cobre de uma vez e some: o primeiro quadro já esconde o corte. Só opacidade, que roda no compositor. */
-const VEIL_KEYFRAMES: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }]
-/** Saída da tela: a curva de desaceleração e a duração base dos tokens de movimento. */
-const VEIL_TIMING: KeyframeAnimationOptions = { duration: Number.parseFloat(theme.motion.base), easing: theme.motion.ease }
-
-/** Referência estável: sem zonas, o redesenho não repinta a camada a cada snapshot. */
-const NO_CONCEALED: RegionPoint[][] = []
-/** Mesmo motivo, para a zona de perigo. */
-const NO_HAZARDS: readonly PlayerHazard[] = []
-/** Mesmo motivo, para o gatilho de área. */
-const NO_TRIGGERS: readonly PlayerAreaTrigger[] = []
-/** Referência estável: sem ninguém esperando, o redesenho não dispara à toa. */
-const NO_WAITING: readonly string[] = []
-/** Mesmo motivo, para as portas por atravessar. */
-const NO_DOORS_TO_CROSS: readonly string[] = []
-
-/**
- * Quantas perdas de contexto WebGL seguidas, dentro de `JANELA_DAS_PERDAS_MS`,
- * a tela aguenta remontando o mapa. Acima disso o aparelho não segura o
- * WebGL: remontar de novo só faria o mapa piscar para sempre, então a PlayerView
- * lança e o `PlayerErrorBoundary` mostra "O mapa parou de ser desenhado".
- */
-const MAX_PERDAS_DE_CONTEXTO = 3
-const JANELA_DAS_PERDAS_MS = 60_000
 
 /**
  * CONTEXTO WEBGL PERDIDO (bug de 09/10/2026): o Chrome do Android, apertado de
