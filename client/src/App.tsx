@@ -1,5 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { PixiCanvas } from './pixi/PixiCanvas'
 import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
 import { ZoomHud } from './components/ZoomHud'
@@ -24,7 +23,6 @@ import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore, type ToastKind } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
 import { usarItemForaNaMesa } from './stores/usoDoItemFora'
-import { ensinaOQueFazer } from './lib/erroQueEnsina'
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from './lib/foraDoApp'
 import { subscribeToDirtyFlag, saveOpenMap } from './stores/sessionStore'
 import { restoreRecoveryCopy, startRecoveryAutosave, type RecoveryAutosave } from './stores/recoveryAutosave'
@@ -98,7 +96,7 @@ import { playSignalSound } from './lib/signalSound'
 import { comSomDePassagem, instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import { faceRangeCellsOrNull } from './lib/tokenVulto'
 import { createSignalRouter } from './net/chamadoDeFundo'
-import { tableSceneKey, type AppliedItems, type AppliedMove, type MasterChatState, type PinClueState, type PlayerInfo, type SecretCheckState } from './net/hostSession'
+import { tableSceneKey, type AppliedItems, type MasterChatState, type PinClueState, type PlayerInfo, type SecretCheckState } from './net/hostSession'
 import { tableScreenUrl } from './lib/tableScreen'
 import { giftScenesOf, OpenRoom, RoomPanel, roomPanelTokensOf, type RoomPanelProps } from './components/RoomPanel'
 import { hostCluesProps } from './components/CluesSection'
@@ -264,10 +262,9 @@ import { mudarRaioDeVisaoDaSala, mudarVistaDeLonge } from './stores/visaoDeLonge
 import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from './lib/mapExport'
 import { levarMidiaDoMapaSolto } from './lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from './lib/pastasDeMapas'
-import { campanhaDaPasta } from './components/nuvem/ponteDoLobby'
 import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
-import { useNuvemStore, type CampanhaNoApp } from './stores/nuvemStore'
+import { useNuvemStore } from './stores/nuvemStore'
 import { migrarMochilaAoAbrir } from './net/nuvem/migracaoDaMochila'
 import { converterItensAoAbrir } from './stores/conversaoDosItens'
 import { guardarCopiaDasHabilidadesAoAbrir } from './stores/conversaoDasHabilidades'
@@ -280,7 +277,7 @@ import { Toolbar } from './components/Toolbar'
 import { PropertiesPanel } from './components/PropertiesPanel'
 import type { RevealToControlsProps } from './components/PlayerSecretControls'
 import { LivroDoMestre } from './components/livro/LivroDoMestre'
-import { chaveDaSelecao, useFichaAFrente, type AlvoDaFicha } from './components/livro/useFichaAFrente'
+import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
 import type { DrawingTool } from './types/tools'
 import { MapSettingsButton } from './components/MapSettingsDialog'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
@@ -297,9 +294,8 @@ import { bolhaNoPainel } from './components/bolhaNoPainel'
 import type { BolhaAoVivo } from './net/bolhaNoHost'
 import { alavancaNoPainel } from './components/alavancaNoPainel'
 import type { AlavancaAoVivo } from './net/alavancaNoHost'
-import { devolverPecasNoHost, mapaComMochilasDosBonecos, type PuzzleAoVivo } from './net/puzzleNoHost'
+import type { PuzzleAoVivo } from './net/puzzleNoHost'
 import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore'
-import type { PecaPosta } from './puzzles/tipos'
 import type { FogoAoVivo } from './net/fogoNoHost'
 import { portaDasContasDoApp } from './stores/contasStore'
 import { RpgDialogs } from './components/RpgDialogs'
@@ -309,7 +305,7 @@ import { ExportImageDialog } from './components/ExportImageDialog'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import { saveMapImage } from './lib/mapImageSave'
-import type { DoorKind, DoorSide, DrawingCap, DrawingDash, ExitPassage, MapData, MaterialDaParede, ParedesDoDesenho, Pin, PinBlockReason, PinPassage, Region, Token, Wall } from './types/map'
+import type { DoorKind, DoorSide, DrawingCap, DrawingDash, ExitPassage, MapData, MaterialDaParede, Pin, PinBlockReason, PinPassage, Region, Token, Wall } from './types/map'
 import { corDoPinoParaGravar, escalaDoPino, escalaDoPinoParaGravar, passageOf, pinKindChangePatch } from './lib/pins'
 import { MINIGAME_PADRAO } from './minigames/danca/tipos'
 import type { MinigameDoPino } from './minigames/tipos'
@@ -353,341 +349,29 @@ import { layoutMapFrame, MINIMAP_FRAME_STYLE } from './lib/mapFrame'
 import { fitTitleFont } from './pixi/frameTitle'
 import { curvaForTurnDegrees, stairCanCurve, stairLength, stairMaxTurnDegrees, stairTurnDegrees } from './lib/stairCurve'
 import { stairRotationOf } from './lib/stairRotation'
-
-/**
- * Onda 2, item 12 (Frente A) — empurra um toast de erro padronizado pros
- * handlers de arquivo (abrir/salvar/importar/exportar). `action` é a
- * descrição no infinitivo do que falhou ("salvar o mapa", "importar a
- * imagem") — vira `Não foi possível <action>: <mensagem>`. Módulo-escopo
- * (não precisa de hook) porque só chama `useToastStore.getState().push`,
- * mesmo padrão que o próprio CONTRATO da Frente A já usa fora de componente.
- *
- * DOIS TIPOS DE AVISO, UM CAMINHO SÓ (21/09/2026): se o erro veio marcado
- * como `ErroQueEnsina`, a mensagem pede uma AÇÃO da pessoa e o aviso fica na
- * tela até ela dispensar (`kind: 'instrucao'`); qualquer outro erro só relata
- * o que falhou e continua sumindo sozinho aos 7 s. A marca viaja no erro
- * porque só quem o lançou sabe se a frase termina numa tarefa — a fronteira
- * inteira está em `lib/erroQueEnsina.ts`.
- */
-function reportFileError(action: string, err: unknown): void {
-  // Fora do app desktop o erro é sempre a ponte do Tauri ausente, e a frase
-  // explica isso em vez de mostrar o `TypeError` cru (`lib/foraDoApp.ts`).
-  const message = motivoDaFalhaDeArquivo(err, temPonteDoApp())
-  const kind: ToastKind = ensinaOQueFazer(err) ? 'instrucao' : 'error'
-  useToastStore.getState().push(kind, `Não foi possível ${action}: ${message}`)
-}
-
-/**
- * Cancela um listener do Tauri sem poder derrubar a tela.
- *
- * `unlisten` do `@tauri-apps/api/event` fala com
- * `window.__TAURI_EVENT_PLUGIN_INTERNALS__`, uma ponte SEPARADA de
- * `__TAURI_INTERNALS__` (que é a que `isTauri()` enxerga): onde só a segunda
- * existe, a chamada estoura `TypeError: Cannot read properties of undefined`
- * dentro da limpeza de um `useEffect` — o lugar onde o React não tem quem
- * pegue o erro, e a tela inteira cai. Fechar a janela já derruba o listener de
- * qualquer jeito, então falhar aqui não custa nada e não merece aviso.
- */
-/**
- * "Destrancar e abrir" do MESTRE ao pedido da porta trancada: tira o cadeado e
- * abre, na cena da porta (de fundo quando o jogador está lá). É decisão do
- * mestre, então vira passo do Ctrl+Z dele — ao contrário dos retornos do
- * jogador, que vêm de `hostPlayerChanges` e ficam fora do desfazer.
- */
-function unlockAndOpenDoorFromRequest(wallId: string, sceneId?: string): void {
-  if (sceneId !== undefined) {
-    useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => {
-      const wall = m.walls.find((w) => w.id === wallId)
-      return wall?.door ? mapFactory.setWallDoor(m, wallId, { ...wall.door, open: true, locked: false }) : m
-    })
-    return
-  }
-  const store = useMapStore.getState()
-  const wall = store.map.walls.find((w) => w.id === wallId)
-  if (wall?.door) store.setWallDoor(wallId, { ...wall.door, open: true, locked: false })
-}
-
-/**
- * "Deixar" do MESTRE ao pedido de esconder-se: liga "Oculto para jogadores"
- * na ficha, na cena dela (de fundo quando o jogador está lá). Decisão do
- * mestre, passo do Ctrl+Z dele — o mesmo toggle que o painel da ficha liga.
- */
-function hideTokenFromRequest(tokenId: string, sceneId?: string): void {
-  if (sceneId !== undefined) {
-    useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => mapFactory.setItemSecret(m, 'token', tokenId, true))
-    return
-  }
-  useMapStore.getState().setItemSecret('token', tokenId, true)
-}
-
-/** O aviso das peças que não voltaram fica o tempo do aviso do puzzle (`hostBridge`): tem nomes para ler. */
-const DEVOLUCAO_DO_PUZZLE_TOAST_MS = 8_000
-
-/**
- * PUZZLES (P7 ligada à P6): as peças postas de um puzzle DESTA cena voltam a quem
- * as pôs, antes de o progresso recomeçar: a ficha de personagem pelo caminho de
- * sempre (`salvarPersonagem`), o boneco sem ficha pelo mapa, fora do Ctrl+Z do
- * mestre (como o progresso). A peça de quem não está mais na cena se perde, como
- * no jogo, e o mestre é avisado; recusar travaria o puzzle para sempre.
- */
-async function devolverPecasAQuemPos(_desafioId: string, pecas: readonly PecaPosta[]): Promise<void> {
-  const devolvidas = devolverPecasNoHost({
-    map: useMapStore.getState().map,
-    personagens: personagensAtivos(useAdventureStore.getState()),
-    pecas,
-    novoId: () => crypto.randomUUID(),
-  })
-  const avisos = [...devolvidas.avisos]
-  for (const personagem of devolvidas.personagens) {
-    if (!useAdventureStore.getState().salvarPersonagem(personagem)) avisos.push(`As peças de ${personagem.nome} não voltaram: a ficha não aceitou a gravação.`)
-  }
-  if (devolvidas.mochilasDosBonecos.length > 0) useMapStore.getState().applyPlayerChange((map) => mapaComMochilasDosBonecos(map, devolvidas.mochilasDosBonecos))
-  if (avisos.length > 0) useToastStore.getState().push('error', avisos.join(' '), DEVOLUCAO_DO_PUZZLE_TOAST_MS)
-}
-
-function pararDeOuvir(unlisten: (() => void) | undefined): void {
-  if (unlisten === undefined) return
-  try {
-    // O `unlisten` do Tauri é ASSÍNCRONO por dentro (`_unlisten` em
-    // `@tauri-apps/api/event`), mesmo declarado como `() => void`: o erro não
-    // chega ao `catch` abaixo, ele vira promessa rejeitada sem dono — que é
-    // exatamente como este defeito apareceu. Por isso os DOIS caminhos.
-    void Promise.resolve(unlisten() as unknown).catch(() => undefined)
-  } catch {
-    // Ponte de eventos ausente ou pela metade: nada a fazer e nada a dizer.
-  }
-}
-
-/**
- * Timeout de segurança do aviso ao fechar: se o diálogo nativo nunca resolver,
- * fecha mesmo assim — travar a janela do usuário é pior que perguntar de novo.
- */
-const CLOSE_DIALOG_MAX_WAIT_MS = 10_000
-
-/** Ao fechar o app, quanto se espera o Lobby tirar a sala do ar: sem resposta, ele a esquece sozinho em até 10 min. */
-const FECHAR_NO_LOBBY_MAX_MS = 1_500
-
-/** "X foi apagada." com o "Desfazer" (caça 12/11, E3): o dobro do `info` (4 s), como o aviso de apagar camada. */
-const AVISO_DE_CENA_APAGADA_MS = 8_000
-
-/** ENTRAR PELO LOBBY: a campanha da pasta no sincronizador ligado; `null` = ele não ligou para esta pasta. */
-function campanhaLigadaDaPasta(campanhas: Record<string, CampanhaNoApp>, pastaId: string): string | null {
-  return Object.values(campanhas).find((campanha) => campanha.pastaId === pastaId)?.campanhaId ?? null
-}
-
-/**
- * ENTRAR PELO LOBBY ("Entrar na mesa agora"): a campanha do Lobby da pasta da
- * aventura aberta, a do sincronizador ligado ou, antes de ele ligar, a da
- * lista no disco. `null` = mapa fora das pastas, pasta fora do Lobby ou fora
- * do app: a sala segue só pelo código, nome e PIN.
- */
-async function campanhaDaPastaAberta(): Promise<string | null> {
-  const pasta = useAdventureStore.getState().pasta
-  if (pasta === null) return null
-  const ligada = campanhaLigadaDaPasta(useNuvemStore.getState().campanhas, pasta.pastaId)
-  if (ligada !== null) return ligada
-  const noDisco = await campanhaDaPasta(pasta.pastaId)
-  return noDisco === null ? null : noDisco.campanhaId
-}
-
-/** Tira a sala do Lobby sem segurar o fechamento do app mais que `FECHAR_NO_LOBBY_MAX_MS`. */
-async function fecharNoLobbyComPrazo(sala: SalaNoLobby | null): Promise<void> {
-  if (sala === null) return
-  let relogio: ReturnType<typeof setTimeout> | undefined
-  try {
-    await Promise.race([
-      sala.fechar(),
-      new Promise<void>((resolve) => {
-        relogio = setTimeout(resolve, FECHAR_NO_LOBBY_MAX_MS)
-      }),
-    ])
-  } finally {
-    clearTimeout(relogio)
-  }
-}
-
-/** Aviso de sucesso de Salvar (botão, Ctrl+S) e de sair por Início. */
-const MAP_SAVED_TEXT = 'Mapa salvo'
-/** Sala sem conversa: o chat do mestre antes da primeira linha e depois de fechar a sala. */
-const NO_MASTER_CHAT: MasterChatState = { global: [], scenes: [] }
-/** Sala sem ninguém: o chat do mestre sem foto nenhuma, o mesmo mapa vazio a cada render. */
-const NO_CHAT_FACES: ReadonlyMap<string, string> = new Map()
-
-/** Entrada do aviso de trabalho não salvo: ease-out curto, nunca de escala zero. */
-const UNSAVED_DIALOG_ENTER_MS = 160
-
-interface UnsavedChangesDialogProps {
-  onSaveAndContinue: () => void
-  onDiscardAndContinue: () => void
-  onCancel: () => void
-  /** O que vem depois da resposta: abrir outro mapa (padrão) ou voltar à tela inicial. */
-  destino?: 'abrir' | 'inicio'
-}
-
-/** A pergunta de trabalho não salvo aberta pelo Voltar ao início. */
-interface SaidaParaOInicio {
-  /** Roda antes da gravação do "Salvar e sair" (as rotinas sujariam o mapa no meio dela). */
-  antesDeSalvar: () => void
-}
-
-/** Texto e rótulos da pergunta, pelo que o mestre pediu. */
-const TEXTOS_DA_PERGUNTA = {
-  abrir: { acao: 'Abrir outro mapa agora', descartar: 'Descartar e abrir', salvar: 'Salvar e abrir' },
-  inicio: { acao: 'Voltar ao início sem salvar', descartar: 'Descartar e sair', salvar: 'Salvar e sair' },
-} as const
-
-/**
- * Pergunta antes de jogar fora o que o mestre desenhou.
- *
- * É `alertdialog`, não `dialog`: a ação confirmada é destrutiva, então o foco
- * entra no botão SEGURO ("Continuar editando"), o clique no fundo não fecha
- * nada (só Esc ou o próprio botão) e o Tab circula dentro da caixa — mesma
- * regra do Alert Dialog do Radix. Mora em `App.tsx` junto com quem decide
- * QUANDO perguntar; o layout reusa as classes de `MapSettingsDialog`.
- */
-function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, onCancel, destino = 'abrir' }: UnsavedChangesDialogProps) {
-  const textos = TEXTOS_DA_PERGUNTA[destino]
-  const titleId = useId()
-  const textId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const keepEditingRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    keepEditingRef.current?.focus()
-    const box = dialogRef.current
-    // `animate` não existe em jsdom, e quem pediu menos movimento não recebe
-    // nenhum — a caixa já aparece no lugar certo sem a animação.
-    if (!box || typeof box.animate !== 'function') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    box.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], {
-      duration: UNSAVED_DIALOG_ENTER_MS,
-      easing: 'ease-out',
-    })
-  }, [])
-
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    // Caixa modal: nenhuma tecla daqui vale como atalho do editor — nem o
-    // próprio Ctrl+O que abriu a pergunta, nem Delete apagando a seleção.
-    event.stopPropagation()
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onCancel()
-      return
-    }
-    if (event.key !== 'Tab') return
-    const items = Array.from(dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])
-    if (items.length === 0) return
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
-  }
-
-  return createPortal(
-    <div className="lb-dialog-backdrop">
-      <div
-        ref={dialogRef}
-        className="lb-panel lb-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={textId}
-        onKeyDown={onKeyDown}
-      >
-        <header className="lb-dialog__head">
-          <h2 id={titleId} className="lb-dialog__title">
-            Alterações não salvas
-          </h2>
-        </header>
-        <div className="lb-dialog__body" style={{ padding: 'var(--lb-space-4)' }}>
-          <p id={textId} style={{ margin: 0, lineHeight: 'var(--lb-font-leading-normal)' }}>
-            Você tem alterações não salvas neste mapa. {textos.acao} joga fora o que você desenhou desde o último
-            Salvar.
-          </p>
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 'var(--lb-space-2)',
-            justifyContent: 'flex-end',
-            padding: 'var(--lb-space-4)',
-            paddingTop: 0,
-          }}
-        >
-          <button ref={keepEditingRef} type="button" className="lb-btn lb-btn--ghost" onClick={onCancel}>
-            Continuar editando
-          </button>
-          <button type="button" className="lb-btn lb-btn--danger" onClick={onDiscardAndContinue}>
-            {textos.descartar}
-          </button>
-          <button type="button" className="lb-btn lb-btn--primary" onClick={onSaveAndContinue}>
-            {textos.salvar}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
-/** O que os controles de "Paredes ao redor" fazem na store (lidos na hora do clique). */
-const ACOES_DAS_PAREDES_AO_REDOR = {
-  setParedesDoDesenho: (id: string, patch: Partial<ParedesDoDesenho>) => useMapStore.getState().setParedesDoDesenho(id, patch),
-  soltarParedesDoDesenho: (id: string) => useMapStore.getState().soltarParedesDoDesenho(id),
-  selecionarDesenho: (id: string) => useMapStore.getState().setSelection([{ kind: 'drawing', id }]),
-}
-
-/** Ferramentas que criam Sala (piso em `roomFillColor`); Região usa `regionFillColor`. */
-function isRoomTool(tool: string): boolean {
-  return tool === 'room' || tool === 'roomCircle' || tool === 'roomPolygon' || tool === 'roomFree'
-}
-
-/** BATALHA F3: onde o Judge fica lembrado por mapa neste aparelho; `null` quando o acesso lança (dado bloqueado). */
-function armazemDoJudge(): Storage | null {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-/** A mesa é da aventura aberta (ou do mapa solto): outra aventura não herda os donos desta. */
-function currentTableId(): string {
-  return useAdventureStore.getState().adventure?.id ?? useMapStore.getState().map.id
-}
-
-/**
- * CARAVANA: quem acompanha a caravana anda SEM desfazer. O passo é o do
- * arrasto do mestre; com histórico, o Ctrl+Z desfaria um seguidor por vez e o
- * seguidor refeito apagaria o refazer. Fora da ligação da ponte do host: lá só
- * entram os retornos do JOGADOR (`hostPlayerChanges`, `net/playerChanges.test.ts`).
- */
-function applyCaravanMoves(moves: readonly AppliedMove[]): void {
-  const open = moves.filter((move) => move.sceneId === undefined)
-  if (open.length > 0) useMapStore.getState().setTokenPositionsLive(open.map(({ tokenId, x, y }) => ({ id: tokenId, x, y })))
-  for (const { tokenId, x, y, sceneId } of moves) {
-    if (sceneId === undefined) continue
-    useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => mapFactory.setTokenPosition(m, tokenId, x, y))
-  }
-}
+import {
+  ACOES_DAS_PAREDES_AO_REDOR,
+  armazemDoJudge,
+  AVISO_DE_CENA_APAGADA_MS,
+  CLOSE_DIALOG_MAX_WAIT_MS,
+  currentTableId,
+  isRoomTool,
+  lerAlvoDaFicha,
+  MAP_SAVED_TEXT,
+  NO_CHAT_FACES,
+  NO_MASTER_CHAT,
+  pararDeOuvir,
+  reportFileError,
+} from './doApp/ajudantesDoEditor'
+import { applyCaravanMoves, devolverPecasAQuemPos, hideTokenFromRequest, unlockAndOpenDoorFromRequest } from './doApp/pedidosDoJogador'
+import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
+import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
  * componentes de interface. Nenhum layout mora aqui além do posicionamento dos
  * painéis sobre o canvas.
  */
-/** A ferramenta e a seleção de agora, lidas da store fora do render (o gesto do ponteiro). */
-function lerAlvoDaFicha(): AlvoDaFicha {
-  const estado = useMapStore.getState()
-  return { ferramenta: estado.activeTool, selecao: chaveDaSelecao(estado.selection, estado.selectedPinId, estado.selectedConcealZoneId) }
-}
-
 function App() {
   const [screen, setScreen] = useState<Screen>('menu')
   const showGrid = useMapStore((state) => state.map.showGrid)
