@@ -54,7 +54,7 @@ import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
-import { isPlayerSafePinImage, passageOf } from '../lib/pins'
+import { passageOf } from '../lib/pins'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   LASER_SEND_INTERVAL_MS,
@@ -69,11 +69,9 @@ import {
 } from '../lib/laser'
 import {
   AWAY_NOTES_MAX,
-  CALL_TEXT_MAX_LENGTH,
   NOTEBOOK_MAX_NOTES,
   ROUTE_MIN_POINTS,
   isCallReason,
-  isChatMentionList,
   isRoomName,
   parseAbalo,
   parseCallReply,
@@ -104,7 +102,6 @@ import {
   parseMyNotesHostMessage,
   parseTravelDenyText,
   parseWaitHostMessage,
-  type CallRaiseMessage,
   type NoteEntry,
   type OwnTokenElsewhere,
   type PointActionReply,
@@ -123,16 +120,14 @@ import {
   type SomTocarMessage,
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
-import { DICE_FEED_MAX, parseDiceRequest } from '../lib/dice'
+import { DICE_FEED_MAX } from '../lib/dice'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { lembrar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
-import { hasEnterText } from '../lib/roomText'
 import { POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
-import { LETTER_TEXT_MAX_LENGTH } from '../lib/correio'
-import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/chat'
+import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerBatalhaIniciada,
   lerCutsceneAquecer,
@@ -364,6 +359,8 @@ import type { PlayerConnection } from './conexao/contrato'
 import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
 import { criarPedidosDeEspiarELaser } from './conexao/pedidosDeEspiarELaser'
 import { criarPedidosDeItens } from './conexao/pedidosDeItens'
+import { criarPedidosDeNotasEPistas } from './conexao/pedidosDeNotasEPistas'
+import { criarPedidosDeConversa } from './conexao/pedidosDeConversa'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4370,6 +4367,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     showTrade,
     forgetTrade,
     ownTokensNow,
+    clearCallTimer,
   }
 
   return {
@@ -4418,172 +4416,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
     ...criarPedidosDeItens(contexto),
 
-    markPinRead(pinId) {
-      if (state.status !== 'playing') return false
-      const pins = state.map?.pins
-      if (pins === undefined || !pins.some((p) => p.id === pinId)) return false
-      return send({ type: 'pin.read', pinId })
-    },
+    ...criarPedidosDeNotasEPistas(contexto),
 
-
-    dismissNote() {
-      const open = state.note
-      if (open === undefined) return
-      setState({ note: undefined, unreadNotes: (state.unreadNotes ?? []).filter((id) => id !== open.id) })
-    },
-
-    dismissShownPin() {
-      if (state.shownPin !== undefined) setState({ shownPin: undefined })
-    },
-
-    cenarioLido(pinId) {
-      if (state.cenarioLido?.pinId === pinId) setState({ cenarioLido: undefined })
-      if (state.status !== 'playing') return false
-      return send({ type: 'cenario.lido', pinId })
-    },
-
-    dismissAwayNotes() {
-      const shown = state.awayNotes
-      if (shown === undefined) return
-      const read = new Set(shown.map((entry) => entry.id))
-      setState({ awayNotes: undefined, unreadNotes: (state.unreadNotes ?? []).filter((id) => !read.has(id)) })
-    },
-
-    markNotebookRead() {
-      if ((state.unreadNotes ?? []).length > 0) setState({ unreadNotes: undefined })
-    },
-
-    openRoomText(regionId) {
-      // Só o que JÁ chegou no mapa: o host manda o texto a quem entrou na Sala.
-      const room = state.map?.regions.find((r) => r.id === regionId)?.room
-      const text = room?.textoAoEntrar
-      if (room === undefined || text === undefined || !hasEnterText(room)) return false
-      setState({ roomText: { id: regionId, title: room.name, text } })
-      return true
-    },
-
-    dismissRoomText() {
-      if (state.roomText !== undefined) setState({ roomText: undefined })
-    },
-
-    readClue(pinId) {
-      if (state.status !== 'playing') return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      // Cartão vazio ("O mestre ainda não escreveu nada") não é pista: nem pede.
-      // "?" FALAS (P5): o "?" com entradas tem o texto nelas, e o `description` vem vazio.
-      if (pin === undefined || (pin.description.trim() === '' && !isPlayerSafePinImage(pin.image) && pin.falasVisiveis === undefined)) return false
-      return send({ type: 'clue.read', pinId })
-    },
-
-    askCluePeers() {
-      if (state.status !== 'playing' || !send({ type: 'clue.peers' })) return false
-      setState({ cluePeers: { phase: 'loading' }, clueShow: undefined })
-      return true
-    },
-
-    showClue(clueId, to) {
-      if (state.status !== 'playing' || !(state.clues ?? []).some((entry) => entry.id === clueId)) return false
-      if (!send({ type: 'clue.show', clueId, to })) return false
-      setState({ clueShow: { to, phase: 'sending' } })
-      return true
-    },
-
-    resetClueShare() {
-      if (state.cluePeers !== undefined || state.clueShow !== undefined) setState({ cluePeers: undefined, clueShow: undefined })
-    },
-
-    askMapPeers() {
-      if (state.status !== 'playing' || !send({ type: 'clue.peers' })) return false
-      setState({ mapPeers: { phase: 'loading' }, mapShare: undefined })
-      return true
-    },
-
-    shareMap(to) {
-      if (state.status !== 'playing' || !send({ type: 'map.share', to })) return false
-      setState({ mapShare: { to, phase: 'sending' } })
-      return true
-    },
-
-    resetMapShare() {
-      if (state.mapPeers !== undefined || state.mapShare !== undefined) setState({ mapPeers: undefined, mapShare: undefined })
-    },
-
-    dismissShownClue() {
-      if (state.shownClue !== undefined) setState({ shownClue: undefined })
-    },
-
-    raiseHand(reason, text) {
-      // Mão já acesa: o toque repetido não vira outro chamado.
-      if (state.status !== 'playing' || state.call?.phase === 'waiting') return false
-      const limpo = text?.trim() ?? '' // sem texto = só o motivo
-      if (limpo.length > CALL_TEXT_MAX_LENGTH) return false
-      const message: CallRaiseMessage = limpo === '' ? { type: 'call.raise', reason } : { type: 'call.raise', reason, text: limpo }
-      if (!send(message)) return false
-      clearCallTimer()
-      setState({ call: { id: nextNoticeId++, phase: 'waiting', reason } })
-      return true
-    },
-
-    lowerHand() {
-      if (state.call?.phase !== 'waiting') return false
-      if (!send({ type: 'call.lower' })) return false
-      setState({ call: undefined })
-      return true
-    },
-
-    askLetterPeers() {
-      if (state.status !== 'playing' || !send({ type: 'letter.peers' })) return false
-      setState({ letterPeers: { phase: 'loading' } })
-      return true
-    },
-
-    sendLetter(to, via, text) {
-      const limpo = text.trim()
-      if (state.status !== 'playing' || to.length === 0 || limpo.length === 0 || limpo.length > LETTER_TEXT_MAX_LENGTH) return false
-      if (!send({ type: 'letter.send', to, via, text: limpo })) return false
-      setState({ letterSend: { to, via, phase: 'sending' } })
-      return true
-    },
-
-    sendChat(channel, text, mentions) {
-      const clean = cleanChatText(text)
-      if (clean === '' || clean.length > CHAT_TEXT_MAX_LENGTH || !isChatMentionList(mentions)) return false
-      if (state.chatSend?.phase === 'sending') return false
-      // Sem ficha não há chat, em canal nenhum: o host recusaria com `not_seated`.
-      if (state.status !== 'playing') return false
-      const reqId = `c${nextReqId++}`
-      if (!send({ type: 'chat.send', reqId, channel, text: clean, mentions: [...mentions] })) return false
-      setState({ chatSend: { reqId, channel, phase: 'sending' } })
-      return true
-    },
-
-    markChatRead(channel) {
-      const unread = state.chatUnread
-      if (unread === undefined || unread[channel].length === 0) return
-      setState({ chatUnread: withUnreadChannel(unread, channel, []) })
-    },
-
-    rollDice(request) {
-      // O mesmo filtro do host: pedido fora da faixa nem sai (ele recusaria a mensagem inteira).
-      const valid = parseDiceRequest(request)
-      if (valid === null) return false
-      return send({ type: 'dice.roll', ...valid })
-    },
-
-    dismissArrival() {
-      if (state.arrival !== undefined) setState({ arrival: undefined })
-    },
-
-    claimSeat(tokenId) {
-      if (state.status !== 'waiting') return false
-      // Um pedido por vez: o mestre ainda não respondeu o anterior.
-      const phase = state.seatClaim?.phase
-      if (phase === 'sent' || phase === 'pending') return false
-      const option = (state.seatOptions ?? []).find((candidate) => candidate.tokenId === tokenId)
-      if (option === undefined || !send({ type: 'seat.claim', tokenId })) return false
-      setState({ seatClaim: { id: nextNoticeId++, phase: 'sent', tokenId, name: option.name } })
-      return true
-    },
+    ...criarPedidosDeConversa(contexto),
 
     dancaPronto(dificuldade) {
       const danca = state.danca
