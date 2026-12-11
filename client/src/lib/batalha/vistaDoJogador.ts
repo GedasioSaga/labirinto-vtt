@@ -56,7 +56,8 @@ import {
   type SeloDaBatalha,
   type SoForaDaVez,
 } from './combate'
-import { mudancaDoSelo } from './alcance/doGolpe'
+import { mudancaDoSelo } from '../../regras/batalha/alcance'
+import { selosParaACarta } from '../../regras/batalha/selosDaCarta'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from './requisitos/modelo'
 import type { ArmadilhaParaJogador, MuralhaDaZona, SubidaNaRodada } from './combate'
@@ -593,13 +594,11 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
     // Cartão sem nome não sai: o fio recusa forma vazia e derrubaria o estado inteiro.
     if (noTeto.length > 0) saida.forma = noTeto
   }
-  const selos = selosDoToken(turnos.selos, carta.tokenId)
-    // R4: o "Ajustar..." do mestre num NPC (modificador de atributo) não sai a quem não é da ficha.
-    .filter((selo) => selo.ajuste !== true || saida.lado !== 'outro')
-    .map((selo) => seloNaCarta(selo, turnos, ctx))
-    // Nome torto (vazio, quebra de linha) fica de fora pelo mesmo motivo.
-    .filter((selo) => ehNomeDeSelo(selo.nome))
-    .slice(0, SELOS_POR_TOKEN_MAX)
+  // R4: o "Ajustar..." do mestre num NPC (modificador de atributo) não sai a quem não é da ficha.
+  const doToken = selosDoToken(turnos.selos, carta.tokenId).filter((selo) => selo.ajuste !== true || saida.lado !== 'outro')
+  // Nome torto fica de fora pelo mesmo motivo. Fase 2, item 6: o selo que a tela confere (alcance, bloqueio, saída) vai
+  // antes do teto e, torto, com o nome limpo (`selosParaACarta`), para a mira e a caixa dele conferirem como o host.
+  const selos = selosParaACarta(doToken, SELOS_POR_TOKEN_MAX).map(({ selo, nome }) => seloNaCarta(selo, nome, turnos, ctx))
   if (selos.length > 0) saida.selos = selos
 }
 
@@ -608,8 +607,8 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
  * deltas, nunca o número da ficha, também de NPC), nos tetos do fio; a
  * natureza vai fora "condicao" (a ausência). O cartaoId e a origem, não.
  */
-function seloNaCarta(selo: SeloDaBatalha, turnos: TurnosDaCena, ctx: ContextoDoJogador): SeloParaJogador {
-  const saida: SeloParaJogador = { nome: selo.nome.slice(0, NOME_DO_SELO_MAX), turnos: selo.turnos === null ? null : Math.max(0, Math.min(TURNOS_DO_SELO_MAX, Math.round(selo.turnos))) }
+function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ctx: ContextoDoJogador): SeloParaJogador {
+  const saida: SeloParaJogador = { nome, turnos: selo.turnos === null ? null : Math.max(0, Math.min(TURNOS_DO_SELO_MAX, Math.round(selo.turnos))) }
   const mods = (selo.mods ?? [])
     .filter((mod) => ehAlvoDeMod(mod.alvo) && Number.isInteger(mod.delta) && mod.delta !== 0 && Math.abs(mod.delta) <= DANO_MAX)
     .slice(0, MODS_POR_SELO_MAX)

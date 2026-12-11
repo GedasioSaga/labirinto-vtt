@@ -42,8 +42,8 @@ import type { TurnosDaCena } from './turnos'
 /** Os prontos do "Pôr selo...", em botões. */
 export const SELOS_PRONTOS = ['Atordoado', 'Cego', 'Sangrando', 'Queimando', 'Envenenado', 'Paralisado', 'Lento', 'Preso', 'Confuso', 'Marcado'] as const
 
-/** O nome quando nem a palavra-chave nem a técnica dão um. */
-const NOME_DO_SELO_PADRAO = 'Selo'
+/** O nome quando nem a palavra-chave nem a técnica dão um (e o do selo de nome torto que a carta do jogador precisa levar). */
+export const NOME_DO_SELO_PADRAO = 'Selo'
 
 /** O nome sem o que está entre parênteses, normalizado e sem espaço a mais (como o nome curto do selo da passiva). */
 function nomeComparavel(nome: string): string {

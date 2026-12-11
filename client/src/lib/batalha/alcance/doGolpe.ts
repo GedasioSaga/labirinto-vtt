@@ -7,13 +7,13 @@
  * Puro: sem store, sem rede, sem Pixi.
  */
 
+import { selosDoAlcance } from '../../../regras/batalha/alcance'
 import { alcanceDaForma } from '../../ajusteDaFicha'
 import type { Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { ALCANCE_DESARMADO, alcanceDoCartao, type CartaoComAlcance } from '../alcanceDoCartao'
 import type { SeloDaBatalha } from '../combate'
-import { alcanceDaCondicao } from '../condicoes'
-import { alcanceComCondicoes, type GrupoDoAlcance, type MudancaDoAlcance, type SeloQueMudaOAlcance } from './condicoes'
+import { alcanceComCondicoes, type GrupoDoAlcance, type SeloQueMudaOAlcance } from './condicoes'
 import type { FormaDoAlcance } from './forma'
 
 /**
@@ -23,28 +23,12 @@ import type { FormaDoAlcance } from './forma'
 export const MOTIVO_FORA_DO_ALCANCE = 'Fora do alcance: confirme para usar mesmo assim'
 
 /**
- * O que o selo da batalha faz no alcance: o da peça montada e, sem ele, o da condição pelo nome. LC item 3: o "só o
- * nome" (`semRegra`, D1) não lê nada pelo nome, como as outras leituras do selo (`regrasDoSelo`).
- */
-export function mudancaDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'alcance'> & Partial<Pick<SeloDaBatalha, 'semRegra'>>): MudancaDoAlcance | null {
-  if (selo.alcance !== undefined) return selo.alcance
-  return selo.semRegra === true ? null : alcanceDaCondicao(selo.nome)
-}
-
-/** Os selos ativos de `tokenId` que mexem no alcance, na ordem da carta (a ordem dos nomes no aviso). */
-export function selosQueMudamOAlcance(selos: readonly SeloDaBatalha[] | undefined, tokenId: string): SeloQueMudaOAlcance[] {
-  return (selos ?? []).flatMap((selo) => {
-    const alcance = selo.tokenId === tokenId ? mudancaDoSelo(selo) : null
-    return alcance === null ? [] : [{ nome: selo.nome, alcance }]
-  })
-}
-
-/**
  * Transformações, item 35: o que muda o alcance de quem age, os selos dele e o Alcance das formas ligadas da ficha
- * (`alcanceDaForma`, armas e técnicas). Sem a ficha ou o sistema, só os selos.
+ * (`alcanceDaForma`, armas e técnicas). Sem a ficha ou o sistema, só os selos. Fase 2, item 6: os selos pela leitura
+ * de `regras/batalha/alcance.ts` (`selosDoAlcance`), a mesma que põe esses selos antes do teto da carta do jogador.
  */
 export function mudancasDoAlcanceDeQuemAge(selos: readonly SeloDaBatalha[] | undefined, tokenId: string, personagem: Personagem | null, sistema: SistemaDeRpg | null): SeloQueMudaOAlcance[] {
-  const dosSelos = selosQueMudamOAlcance(selos, tokenId)
+  const dosSelos = selosDoAlcance(selos, tokenId)
   return personagem === null || sistema === null ? dosSelos : [...dosSelos, ...alcanceDaForma(personagem, sistema)]
 }
 
