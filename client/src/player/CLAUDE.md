@@ -2,10 +2,18 @@
 
 ## O que mora aqui
 Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.tsx`). Na LAN, o servidor Rust da sala serve a página; fora dela, ela chega pelo túnel.
-- `playerConnection.ts` ⚠ (`createPlayerConnection`, `:2848`; 8.122 linhas): o WebSocket, a volta de queda e o estado do jogador.
-  - `handleMessage` (`:5163`) lê cada mensagem do mestre.
-  - `applySnapshot` (`:4716`) aplica a vista cheia.
-  - Não importa React nem Pixi.
+- `playerConnection.ts` ⚠ (`createPlayerConnection`, `:264`; 2.704 linhas, era 8.095): o WebSocket, a volta de queda e o estado do jogador.
+  - `handleMessage` (`:2179`) recebe cada mensagem; `despacharMensagem` (`:2200`) é o switch que manda cada assunto ao leitor dele.
+  - `applySnapshot` (`:1732`) aplica a vista cheia.
+  - Não importa React nem Pixi. Continua exportando tudo o que exportava (reexporta de `conexao/`): quem importa de `./playerConnection` não muda.
+- `conexao/` (Fase 3, 11/12/2026): os pedaços que saíram do `playerConnection.ts`. Nenhum importa `../playerConnection` (sem ciclo).
+  - Tipos e constantes: `estado.ts` (`PlayerState`), `partesDoEstado.ts`, `avisos.ts`, `chatECorreio.ts`, `itensETrocas.ts`, `contrato.ts` (`PlayerConnection`), `opcoes.ts`, `prazos.ts`, `memoriaDoAparelho.ts`, `leitoresDaVista.ts` (leitores do `snapshot`/`patch`), `ajudantesDoEstado.ts`.
+  - Os métodos do objeto devolvido, por assunto (`pedidos*.ts`): mapa, espiar e laser, itens, notas e pistas, conversa, minigames, ficha no mapa, personagem, batalha. Cada fábrica devolve um `Pick<PlayerConnection, ...>`, espalhado no `return` na mesma ordem de antes.
+  - O leitor das mensagens, por assunto (`despacho*.ts`): entrada e cena, pinos e viagem, notas e conversa, sons e avisos, itens, minigames, batalha e cutscene, fim da sessão. O switch de `despacharMensagem` guarda só os rótulos e chama o leitor.
+  - Ajudantes da closure: `avisosDoMapa.ts`, `segredoPassagemEViagem.ts`, `pedidosNoAr.ts`, `avisosDosPedidos.ts`, `notasAcoesELaser.ts`.
+  - **O contexto.** Cada fábrica recebe `ctx` tipado (`Contexto*`, só o que ela usa). Na closure há um objeto só, `contexto` (`:465`), antes da primeira fábrica: função declarada entra por atalho; variável e função que já saiu para uma fábrica entram por getter (sempre o valor de agora, nunca uma cópia), e `let` que a fábrica muda ganha setter. `let` que o resto da closure também usa fica na closure.
+  - Para mexer: o código está no `conexao/<assunto>.ts`; dependência nova da closure entra na interface `Contexto*` do módulo e no `contexto` da closure.
+  - Caracterização da Fase 3: `conexao/superficie.test.ts` (nomes e constantes exportados, funções puras), `pedidosDoMapa.test.ts`, `pedidosSemTeste.test.ts` e `minigamesEBatalha.test.ts` (pedidos que não tinham teste).
 - `PlayerView.tsx` ⚠ (6.560 linhas): desenha o mapa do jogador com Pixi (`new Application()` em cerca de `:4458`), usando os módulos de `pixi/`.
 - `main.tsx` ⚠ (3.597 linhas): monta a tela, liga a conexão (`:3507`) e trata os gestos que viram pedido ao mestre.
 - Painéis e cartões: `PlayerPanel.tsx`, `PlayerPinCard.tsx`, `PlayerFicha.tsx`, `PlayerInventory.tsx`, `PlayerChat.tsx`...
@@ -27,6 +35,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 
 ## Plano de corte (Fase 3, item 5)
 - `playerConnection.ts`: o leitor de mensagens sai por assunto, seguindo os `protocoloDo*.ts`. A validação passa a ser tolerante (Fase 2, item 2).
+  - Feito em 11/12 (rodada 1): tipos, constantes, métodos devolvidos, quase todo o switch e parte dos ajudantes (ver `conexao/`).
+  - Falta (2.704 linhas): o objeto `contexto` (~530 linhas de getters), a tela e o movimento (`applySnapshot`, `applyPatch`, `sendMove`, caminhada, `handleAccepted`/`handleRejected`), a volta de queda e o ping (`beginReconnect`... `handleSocketLost`, `open`, `detach`, `restart`), os `enviar*` e os cases `snapshot`...`token.move.rejected` do switch.
 - `PlayerView.tsx`: usa as regras de `regras/` (a camada oculta já vem de `regras/camadas.ts`) e passa a usar o desenho do lado do mestre sempre que der.
 - `main.tsx`: os gestos e os pedidos saem por assunto.
 - O passo a passo de cada pedaço:
