@@ -9,7 +9,7 @@ Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase 
 - o teste da campanha inteira travando a publicação.
 
 ## Estado atual
-- **Fases 0 e 1 FEITAS** (commits c3d9d92f1 a a3fd91a4c). A 0.6.36 está sendo publicada com a trava.
+- **Fases 0 e 1 FEITAS** (commits c3d9d92f1 a a3fd91a4c). **v0.6.36 PUBLICADA** em 11/12 01:00 com a trava (worktree de release já limpo). Fase 2 em andamento: batalha feita (5b837f294, 88128b84e); regras/ do núcleo rodando.
 - **Trava**: `node scripts/publicar-versao.cjs --so-trava` confere a pasta limpa, depois a guarda do código, depois o teste `client/src/lib/campanhaInteira.idaEVolta.test.ts`.
 - **Guarda** (`scripts/guarda-do-codigo.cjs`, com config e base no mesmo lugar):
   - 86 arquivos acima de 1000 linhas;
@@ -28,7 +28,7 @@ Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase 
   - 82 branches fora da main.
 
 ## Próximos passos
-1. Terminar a publicação da 0.6.36 (worktree `../labirinto-release`) e fazer a limpeza: junções, worktree e branch.
+1. Publicar: worktree `../labirinto-release` + bump (tmp/rel-0.6.36/bump.cjs) + `git branch --set-upstream-to` + orquestra.ps1; antes de rodar de novo, `git checkout -- desktop/src-tauri/Cargo.toml` (o build muda o fim de linha).
 2. Fase 2, na ordem do FASE-2-MAPA:
    1. alcance;
    2. congelado;
