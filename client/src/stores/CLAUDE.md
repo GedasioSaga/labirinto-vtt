@@ -2,9 +2,15 @@
 
 ## O que mora aqui
 O estado vivo do app do mestre, em stores zustand.
-- `mapStore.ts` ⚠ (4.929 linhas): o mapa aberto e todas as ações de edição, com desfazer e refazer (`past`/`future`, `undo`/`redo`).
-  - A interface `MapStoreState` vai de `:636` até perto de `:2700`.
-  - `useMapStore` é criada em `:2719`, com `subscribeWithSelector`.
+- `mapStore.ts` (510 linhas): o mapa aberto e as ações de edição, com desfazer e refazer (`past`/`future`, `undo`/`redo`).
+  - Cria `useMapStore` (com `subscribeWithSelector`) e guarda o miolo: o `set` que acerta as paredes presas aos desenhos, o `withHistory`, o estado inicial, o registro das mudanças do jogador (`applyPlayerChange`, `commitDragHistory`), `loadMap`, `undo` e `redo`.
+  - Reexporta tudo o que mora em `mapa/`: quem importa de `stores/mapStore` não muda.
+- `mapa/`: as partes da store do mapa (Fase 3, item 5).
+  - O tipo: `estado.ts` (`MapStoreState`) junta `estadoDoEditor.ts`, `acoesDosObjetos.ts` e `acoesDaCena.ts`.
+  - As ações: uma fatia por assunto (`fatia*.ts`), cada uma com o seu `criarFatiaX(ctx)`. O `ctx` é o `ContextoDaStore` (`contexto.ts`): o `set`, o `get`, o `withHistory` e os avisos de recusa da store. A store espalha as fatias no objeto (`...criarFatiaX(ctx)`).
+  - As fatias: `fatiaDaSelecao`, `fatiaDasFerramentas`, `fatiaDasParedesESalas`, `fatiaDasFichas`, `fatiaDosObjetos`, `fatiaDasPortasEEscadas`, `fatiaDasSalasEPinos`, `fatiaDosArrastos`, `fatiaDaCena`, `fatiaDoTerreno` e `fatiaDosDesenhos`.
+  - Os ajudantes puros: `historico.ts` (`pushPast` e o teto), `gesto.ts` (o sinal do arrasto), `textos.ts`, `escolhasDasFerramentas.ts`, `moverFicha.ts`, `selecao.ts`, `ajudantes.ts` e `copias.ts`. Os seletores ficam em `seletores.ts`.
+  - Ação nova entra na fatia do assunto (ou numa fatia nova), com a assinatura na parte certa do `MapStoreState`. Não ponha ação nova direto no `mapStore.ts`.
 - `adventureStore.ts` ⚠ (3.065 linhas): a aventura (várias cenas), com `AdventureState` em `:243` e `useAdventureStore` em `:1568`. A gravação fica em `persistenciaDaAventura.ts`.
 - `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`. Desde a Fase 2, item 3, ela leva também a batalha em andamento da mesa.
 - `mesaDaSala.ts` + `mesaDaSalaNoApp.ts`: a mesa da sala (donos, névoa explorada, notas) da aventura aberta, que vai ao `adventure.json` no Salvar.
@@ -33,7 +39,7 @@ O estado vivo do app do mestre, em stores zustand.
 
 ## Plano de corte (Fase 3)
 - **Item 3, `batalhaFabrica.ts`:** ela já foi partida em fatias e hoje tem 566 linhas. O peso que sobra está em `batalha/golpe.ts` (2.128), `batalha/nucleo.ts` (1.115) e `batalha/vez.ts` (1.110). Parta `batalha/golpe.ts` pela mesma linha das fatias (um `criarX` por assunto).
-- **Item 5, `mapStore.ts`:** primeiro a interface, depois as ações por assunto (paredes, portas, pinos, mobília, camadas...). Cada fatia vira um arquivo que recebe `set`/`get`, como as fatias da batalha.
+- **Item 5, `mapStore.ts`:** feito em 11/12/2026. A interface e as ações foram para `mapa/` (ver acima); o `mapStore.ts` tem 510 linhas. O teste `mapStore.fatias.test.ts` prende uma ação de cada fatia, gravado com o arquivo de antes do corte.
 - **Item 5, `adventureStore.ts`:** o mesmo caminho.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização.
@@ -59,4 +65,5 @@ O estado vivo do app do mestre, em stores zustand.
   - Migração: arquivo sem a chave traz a mesa do localStorage antigo (`lb-mesa*`) até o primeiro Salvar. O localStorage não é apagado e não é mais lido depois disso. Mapa solto sem aventura e sala aberta numa aventura que o mestre trocou seguem no localStorage.
   - A batalha em andamento já entra no Recuperar.
 - **Leitura que falha e formato mais novo.** O índice de tokens, o índice de pastas e o `rpg.json` ilegíveis ou fora de forma barram a gravação; a aventura, o mapa e esses arquivos de formato mais novo abrem e não gravam por cima (`GravacaoRecusada`, `lib/formatoDosArquivos.ts`). Número de formato novo entra em `FORMATO_CONHECIDO`, nunca solto no arquivo.
-- **Gigantes.** `mapStore.ts` e `adventureStore.ts` não cabem numa leitura. Use `rg -n` e depois `offset`/`limit`.
+- **Gigantes.** `adventureStore.ts` não cabe numa leitura. Use `rg -n` e depois `offset`/`limit`.
+- **Fatia nova da store do mapa.** O `return` da fatia leva `satisfies Partial<MapStoreState>`: é ele que dá o tipo aos parâmetros das ações. Sem ele, cada parâmetro vira `any` implícito e o `tsc` recusa.
