@@ -9,15 +9,10 @@ import { decodeExploration, type Exploration, type ExploredWire } from '../lib/e
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import {
-  DOOR_REQUEST_REJECTIONS,
   parseHostTradeMessage,
-  NAME_MAX_LENGTH,
   PLAYER_MESSAGE_MAX_BYTES,
-  TOKEN_HIDE_REJECTIONS,
   TRAVEL_REQUEST_MIN_INTERVAL_MS,
   TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
-  isDoorToggleRejection,
-  parseDoorRequestAnswer,
   type DoorToggleRejection,
   type JoinMessage,
   type PinTravelRequestMessage,
@@ -25,86 +20,45 @@ import {
   type TokenHideRejection,
 } from '../net/protocol'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
-import {
-  parsePersonagemResultado,
-  parsePersonagensMessage,
-  parseSistemaDeRpgMessage,
-  PERSONAGEM_AJUSTES_MAX,
-  type PersonagemAjustarMessage,
-} from '../net/protocoloDoPersonagem'
+import { PERSONAGEM_AJUSTES_MAX, type PersonagemAjustarMessage } from '../net/protocoloDoPersonagem'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
-import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro } from '../net/protocoloDoLivro'
-import { cleanItemName } from '../lib/items'
+import { lerPacoteDoLivro, parseLivroParte, receberParte, type ChegadaDoLivro } from '../net/protocoloDoLivro'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { passageOf } from '../lib/pins'
-import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
+import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   LASER_SEND_INTERVAL_MS,
   LASER_TRAIL_MS,
-  appendLaserPoints,
-  applyRemoteLaser,
-  pruneLaserTrail,
   pruneRemoteLasers,
   type LaserTrail,
   type RemoteLaser,
-  type RemoteLaserUpdate,
 } from '../lib/laser'
 import {
-  AWAY_NOTES_MAX,
-  NOTEBOOK_MAX_NOTES,
   isCallReason,
-  isRoomName,
-  parseAbalo,
-  parseCallReply,
   parseChatMessage,
   parseClueMessage,
-  parseColecoesMessage,
-  parseCondicoesCriadasMessage,
-  parseDestinationsMessage,
-  parseDiceRolled,
   parseElsewhere,
-  parseLaserMessage,
   parseLetterMessage,
   parseMapShareMessage,
-  parseMarkPlaceResult,
-  parseNotebook,
-  parseNotesAway,
-  parsePartyUpdate,
-  parsePinShow,
-  parseCenarioLer,
-  parsePointActionReply,
   parsePeekHostMessage,
-  parseRoomText,
   parseRouteMessage,
-  parseSceneAlarm,
-  parseSceneAlarmEnd,
-  parseSceneNote,
   parseTokenActionHostMessage,
   parseMyNotesHostMessage,
-  parseTravelDenyText,
   parseWaitHostMessage,
-  type NoteEntry,
   type OwnTokenElsewhere,
   type PointActionReply,
-  isSeatClaimState,
-  parseNoiseMessage,
-  parseSeatOptions,
-  parseSecretCheck,
-  parseSecretCheckClosed,
   parseSomFalhou,
-  parseSomHostMessage,
   SOM_DESLOCAMENTO_MAX_S,
   type SomFalhouMessage,
   type SomHostMessage,
   type SomTocarMessage,
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
-import { DICE_FEED_MAX } from '../lib/dice'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { lembrar } from './objetosLembrados'
@@ -127,7 +81,6 @@ import {
   type SnapshotPlaces,
 } from '../net/protocol'
 import { rememberPlace } from './playerPlaces'
-import { parseArrivalText } from '../lib/arrivalText'
 import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
 import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
 import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
@@ -150,7 +103,7 @@ import { parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../n
 import { parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
 import type { BatalhaAcaoPlayerMessage, BatalhaPlayerMessage } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
-import { receberCondicoesDoMestre, receberCriadasDasFichas } from '../lib/condicoes/recebidasDoMestre'
+import { receberCondicoesDoMestre } from '../lib/condicoes/recebidasDoMestre'
 import { parseBatalhaDBTPlayerMessage, type BatalhaDBTPlayerMessage } from '../net/protocoloDaBatalhaDBT'
 import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT } from '../lib/dbt/batalha/tipos'
 import { EFEITOS_POR_MENSAGEM } from '../lib/batalha/combate'
@@ -159,15 +112,13 @@ import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorT
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
-import {
-  type DoorNotice,
-  type DoorRequestPhase,
-  type TravelNotice,
-  type LockAnswerPhase,
-  type PeekState,
-  type CluePeers,
-  type OwnWait,
-  type OpenNote,
+import type {
+  DoorNotice,
+  DoorRequestPhase,
+  TravelNotice,
+  PeekState,
+  CluePeers,
+  OwnWait,
 } from './conexao/avisos'
 import {
   type ChatUnread,
@@ -232,7 +183,6 @@ import {
   TRAVEL_PACE_MARGIN_MS,
   MOVED_NOTICE_TTL_MS,
   GATHERED_NOTICE_TTL_MS,
-  travelPhaseOfSceneChange,
   MANUAL_RECONNECT_AFTER_MS,
   RECONNECT_ATTEMPT_TIMEOUT_MS,
   TOKEN_ACTION_NOTICE_TTL_MS,
@@ -246,8 +196,8 @@ import {
   reconnectDelayMs,
   WALK_LEG_PAUSE_MS,
 } from './conexao/prazos'
-import { type SocketLike, type PlayerConnectionOptions, tableJoin, FORMA_DA_CHAVE_DA_MIDIA } from './conexao/opcoes'
-import { readAparelho, writeAparelho, readResume, writeResume } from './conexao/memoriaDoAparelho'
+import { type SocketLike, type StorageLike, type PlayerConnectionOptions, tableJoin } from './conexao/opcoes'
+import { readAparelho, writeAparelho, readResume } from './conexao/memoriaDoAparelho'
 import {
   type ReceivedView,
   isVision,
@@ -265,8 +215,6 @@ import {
 import {
   type Walk,
   type PendingMove,
-  appendNotes,
-  appendIds,
   withTokenAt,
   withTokenPatch,
   ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS,
@@ -284,6 +232,11 @@ import { criarPedidosDaBatalha } from './conexao/pedidosDaBatalha'
 import { criarDespachoDosMinigames } from './conexao/despachoDosMinigames'
 import { criarDespachoDosItens } from './conexao/despachoDosItens'
 import { criarDespachoDaBatalha } from './conexao/despachoDaBatalha'
+import { criarDespachoDaEntrada } from './conexao/despachoDaEntrada'
+import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
+import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
+import { criarDespachoDosSons } from './conexao/despachoDosSons'
+import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -400,11 +353,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const isTable = options.role === 'table'
   // A tela da mesa não tem sessão de jogador para retomar: sem storage, ela
   // nunca lê o resume de quem jogava nesta aba nem grava um por cima dele.
-  const storage = isTable ? null : options.storage
+  const storage: StorageLike | null = isTable ? null : options.storage
   /** CONTAS: o PIN da primeira entrada, só até o mestre aceitar — volta de queda não o manda de novo. */
-  let pendingPin = options.conta === undefined || options.conta === 'aparelho' || 'bilhete' in options.conta ? null : options.conta
+  let pendingPin: Extract<PlayerConnectionOptions['conta'], { pin: string }> | null = options.conta === undefined || options.conta === 'aparelho' || 'bilhete' in options.conta ? null : options.conta
   /** ENTRAR PELO LOBBY: o bilhete, só até o mestre aceitar — usado uma vez, não vale na volta de queda. */
-  let pendingBilhete = typeof options.conta === 'object' && 'bilhete' in options.conta ? options.conta.bilhete : null
+  let pendingBilhete: string | null = typeof options.conta === 'object' && 'bilhete' in options.conta ? options.conta.bilhete : null
   const peloBilhete = pendingBilhete !== null
   const listeners = new Set<() => void>()
   /** SONS AO VIVO: quem ouve os `som.*` do mestre (a F5 toca). */
@@ -2933,6 +2886,131 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     receberEfeitos,
     soltarCutsceneVideo,
     prepararCutsceneVideo,
+    get code() {
+      return code
+    },
+    get storage() {
+      return storage
+    },
+    get pendingPin() {
+      return pendingPin
+    },
+    set pendingPin(valor) {
+      pendingPin = valor
+    },
+    get pendingBilhete() {
+      return pendingBilhete
+    },
+    set pendingBilhete(valor) {
+      pendingBilhete = valor
+    },
+    get received() {
+      return received
+    },
+    set received(valor) {
+      received = valor
+    },
+    get chatUnreadBeforeWelcome() {
+      return chatUnreadBeforeWelcome
+    },
+    set chatUnreadBeforeWelcome(valor) {
+      chatUnreadBeforeWelcome = valor
+    },
+    clearSignalTimers,
+    clearMapSharedTimer,
+    get arrivalFromMapId() {
+      return arrivalFromMapId
+    },
+    set arrivalFromMapId(valor) {
+      arrivalFromMapId = valor
+    },
+    get arrivalTokenId() {
+      return arrivalTokenId
+    },
+    set arrivalTokenId(valor) {
+      arrivalTokenId = valor
+    },
+    clearMoveNotice,
+    clearHazardNotice,
+    clearSecretCheckNotice,
+    dropQueuedSecretChecks,
+    clearPassageOpenedTimer,
+    get NO_PASSAGE_WATCH() {
+      return NO_PASSAGE_WATCH
+    },
+    showTravelAnswer,
+    clearItemTimer,
+    perderEnvioDePersonagem,
+    perderAjustes,
+    clearCompraTimer,
+    forgetPointActions,
+    forgetWaitingRequests,
+    clearLeverTimer,
+    clearNoiseTimer,
+    forgetMyNotes,
+    clearLaserTimer,
+    clearPlayerLasers,
+    clearReconnectTimers,
+    handlePeekMessage,
+    handleMapShareMessage,
+    handleRouteMessage,
+    responderEnvioDePersonagem,
+    responderAjuste,
+    receberParteDoLivro,
+    handleCallState,
+    handleMyNotesMessage,
+    handleTokenActionMessage,
+    handleClueMessage,
+    handleLetterMessage,
+    handleChatMessage,
+    get ouvintesDosSons() {
+      return ouvintesDosSons
+    },
+    get chaveDaMidia() {
+      return chaveDaMidia
+    },
+    set chaveDaMidia(valor) {
+      chaveDaMidia = valor
+    },
+    addSignal,
+    showDoorNotice,
+    showHideRejection,
+    get queuedSecretChecks() {
+      return queuedSecretChecks
+    },
+    set queuedSecretChecks(valor) {
+      queuedSecretChecks = valor
+    },
+    receiveSecretCheck,
+    settlePointAction,
+    showNoise,
+    updateLaser,
+    updatePlayerLasers,
+    guardarLoopVivo,
+    get loopsVivos() {
+      return loopsVivos
+    },
+    get pending() {
+      return pending
+    },
+    get chatInvalidReqId() {
+      return chatInvalidReqId
+    },
+    set chatInvalidReqId(valor) {
+      chatInvalidReqId = valor
+    },
+    get wantsBack() {
+      return wantsBack
+    },
+    set wantsBack(valor) {
+      wantsBack = valor
+    },
+    clearMyNotesTimer,
+    stopPing,
+    dropSocket,
+    handleAway,
+    hasOtherRequestInFlight,
+    handleAccountMessage,
   }
 
   const { despacharMinigames } = criarDespachoDosMinigames(contexto)
@@ -2941,504 +3019,79 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   const { despacharBatalhaECutscene } = criarDespachoDaBatalha(contexto)
 
+  const { despacharEntradaECena } = criarDespachoDaEntrada(contexto)
+
+  const { despacharPinosEViagem } = criarDespachoDosPinos(contexto)
+
+  const { despacharNotasEConversa } = criarDespachoDasNotas(contexto)
+
+  const { despacharSonsEAvisos } = criarDespachoDosSons(contexto)
+
+  const { despacharFimDaSessao } = criarDespachoDoFimDaSessao(contexto)
+
   function despacharMensagem(data: Record<string, unknown>): void {
     switch (data.type) {
       case 'welcome':
-        // Só mestre antigo (que não conhece a tela da mesa) manda `welcome` a
-        // ela: a tela não vira jogador por isso, e a espera vem logo atrás.
-        if (isTable) return
-        if (typeof data.playerId !== 'string' || typeof data.resumeToken !== 'string') return
-        writeResume(storage, { code, token: data.resumeToken })
-        // CONTAS: entrou — o PIN não vai mais; a volta de queda usa o aparelho (ou o resume).
-        pendingPin = null
-        pendingBilhete = null
-        // O mestre aceitou (de novo): fim da volta automática, se havia uma.
-        clearReconnectTimers()
-        // Outro playerId: o mestre disse "É ela" e a "Ana (2)" virou a Ana. O
-        // host esqueceu os pedidos da "Ana (2)"; a espera deles mentiria para sempre.
-        if (state.playerId !== undefined && state.playerId !== data.playerId) forgetWaitingRequests()
-        // MINHAS NOTAS: outra pessoa nesta tela não herda as notas da anterior (o host manda as dela, se houver).
-        // A mesma pessoa de volta, com a lista mudada fora do ar, manda a dela: o host só manda a guardada se tiver nota.
-        if (state.playerId !== undefined && state.playerId !== data.playerId) forgetMyNotes()
-        else if (myNotesDirty) scheduleMyNotes(0)
-        // O pedido de ficha morre no host com a queda: a espera dele mentiria para sempre.
-        // A lista de fichas livres também: o host conta o que mandou POR CONEXÃO,
-        // e a desta começa vazia; a velha mostraria como livre a ficha de outro.
-        // O chat idem: as duas listas recomeçam vazias e o host só manda a
-        // história que tem linha. As marcas esperam a história do canal delas.
-        chatUnreadBeforeWelcome = state.chatUnread ?? NO_CHAT_UNREAD
-        setState({
-          playerId: data.playerId,
-          status: state.status === 'playing' ? 'playing' : 'waiting',
-          reconnecting: undefined,
-          seatClaim: undefined,
-          seatOptions: undefined,
-          chat: EMPTY_CHAT_LOG,
-          chatUnread: undefined,
-          // CHAT: o nome da sala ("Ana (2)") é o que as menções do host usam.
-          ...(isRoomName(data.name) ? { selfName: data.name } : {}),
-        })
-        // LOJA: o "Quero" também morre no host com a queda — esperando, travaria os botões para sempre.
-        if (state.compra?.phase === 'sent') {
-          clearCompraTimer()
-          setState({ compra: undefined })
-        }
-        // TROCA: a oferta também morre no host com a queda — o cartão ofereceria o que ninguém espera.
-        forgetTrade()
-        // FICHA DE PERSONAGEM: o pedido que estava no ar não terá resposta; a tela continua com o rascunho.
-        perderEnvioDePersonagem()
-        // LINHA 6 DO LABORATÓRIO: o host conta as criadas que mandou POR CONEXÃO e só manda a lista que tem alguma.
-        receberCriadasDasFichas([])
-        // AJUSTE RÁPIDO: idem, e a ficha otimista volta ao que a mesa tem.
-        perderAjustes()
-        // LIVRO DE REGRAS: idem — as partes que faltavam morreram com a conexão.
-        falharLivro()
-        return
       case 'lobby.waiting':
-        arrivalFromMapId = null
-        arrivalTokenId = null
-        forgetTrade()
-        clearSignalTimers()
-        clearLaserTimer()
-        clearPlayerLasers()
-        resetOwnLaser()
-        clearDoorNotice()
-        clearMoveNotice()
-        clearTravelTimer()
-        clearPassageOpenedTimer()
-        clearItemTimer()
-        clearCompraTimer()
-        clearLeverTimer()
-        clearHazardNotice()
-        clearCallTimer()
-        clearHideTimer()
-        forgetPointActions()
-        clearNoiseTimer()
-        clearSecretCheckNotice()
-        dropQueuedSecretChecks()
-        clearMapSharedTimer()
-        clearLockTimer()
-        clearMarkTimer()
-        clearTokenAction()
-        clearWaitEndedTimer()
-        clearSharedRouteTimer()
-        // BATALHA F1: sem cena, sem ordem dos turnos.
-        esquecerBatalha()
-        // O teste secreto sai junto: sem mapa não há cartão; o host manda de novo, logo depois do próximo mapa, o que ele ainda não respondeu.
-        // Da espera só se sai por snapshot inteiro: patch nenhum parte dela.
-        received = null
-        setState({
-          item: undefined,
-          // Sem ficha, não há "Quero" que chegue: o host também o esqueceu com a ficha.
-          compra: undefined,
-          lever: undefined,
-          // Sem ficha, não há o que esconder: a espera e a recusa saem.
-          hide: undefined,
-          // Sem cena, nenhum alarme de cena vale; o host manda de novo se ele voltar a uma.
-          alarm: undefined,
-          // Idem o texto de chegada: é da cena que ele deixou.
-          arrival: undefined,
-          status: 'waiting',
-          map: undefined,
-          objetosLembrados: undefined,
-          vision: undefined,
-          explored: undefined,
-          ownTokens: undefined,
-          partyTokens: undefined,
-          elsewhere: undefined,
-          concealed: undefined,
-          peek: undefined,
-          glimpses: undefined,
-          // Os lugares ficam (são do jogador); só "onde estou agora" sai.
-          sceneName: undefined,
-          place: undefined,
-          destinations: undefined,
-          hazards: undefined,
-          hazardNotice: undefined,
-          gatilhos: undefined,
-          andares: undefined,
-          luz: undefined,
-          porAtravessar: undefined,
-          olhares: undefined,
-          ondas: undefined,
-          batalha: undefined,
-          caminhos: undefined,
-          batalhaIniciada: undefined,
-          signals: undefined,
-          laser: undefined,
-          doorNotice: undefined,
-          doorRequest: undefined,
-          moveNotice: undefined,
-          travel: undefined,
-          noise: undefined,
-          secretCheck: undefined,
-          secretCheckNotice: undefined,
-          playerLasers: undefined,
-          shownClue: undefined,
-          shownPin: undefined,
-          cluePeers: undefined,
-          clueShow: undefined,
-          call: undefined,
-          pointNotice: undefined,
-          mapPeers: undefined,
-          mapShare: undefined,
-          mapShared: undefined,
-          lockAnswer: undefined,
-          markPlace: undefined,
-          tokenAction: undefined,
-          actedOn: undefined,
-          doorReply: undefined,
-          wait: undefined,
-          waitEnded: undefined,
-          waitingTokens: undefined,
-          letterPeers: undefined,
-          letterSend: undefined,
-          // Sem ficha não há chat: o envio no ar sai junto (a recusa que vier
-          // depois não acha quem a espera, e não aparece quando a ficha voltar).
-          chatSend: undefined,
-          // Sem mapa, a espiada pelo pino também sai.
-          pinPeek: undefined,
-          ...NO_PASSAGE_WATCH,
-          ...NO_ROUTE,
-        })
-        clearPeekTimer()
-        return
       case 'scene.changed':
-        // O mestre deixou passar. Tudo o que era da cena de antes perde o
-        // sentido: movimento ainda sem resposta (o `x`/`y` dele é do outro
-        // mapa e seria reaplicado em cima do novo), sinais e laser. O mapa
-        // novo vem no snapshot logo atrás.
-        if (state.status !== 'playing') return
-        arrivalFromMapId = state.map?.id ?? null
-        arrivalTokenId = typeof data.tokenId === 'string' ? data.tokenId : null
-        forgetSceneLocals()
-        stopWalk()
-        // BATALHA F1: a ordem era da cena de antes; a da cena nova (ou o `null`) vem logo atrás do snapshot.
-        esquecerBatalha()
-        clearPassageOpenedTimer()
-        clearHazardNotice()
-        // O ruído era da cena de antes: a direção dele não vale no mapa novo.
-        clearNoiseTimer()
-        clearLockTimer()
-        clearMarkTimer()
-        clearSharedRouteTimer()
-        // A porta tocada ficou na cena de antes: o "Trancada" e os botões dele perdem o sentido.
-        // O ponto do toque longo era da cena de antes: a época vira.
-        // A lista de "Mostrar meu mapa a…" era de quem estava na cena de antes; a fechadura e a marca também.
-        // As marcas de "me avise" também: o id do pino era de lá. E o caminho
-        // de um colega e a lista da régua (os pontos eram do mapa de lá).
-        // O cartão que o mestre mostrou era da cena de antes: fecha junto.
-        setState({ shownPin: undefined, doorRequest: undefined, hazardNotice: undefined, noise: undefined, mapPeers: undefined, mapShare: undefined, lockAnswer: undefined, markPlace: undefined, sceneEpoch: state.sceneEpoch + 1, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
-        {
-          // TEXTO DE CHEGADA: o da cena nova, ou nenhum — o cartão da cena de
-          // antes não fica aberto por cima de outro lugar.
-          const chegada = parseArrivalText(data.chegada)
-          setState({ arrival: chegada === null ? undefined : { id: nextNoticeId++, text: chegada } })
-        }
-        // A espiada era do pino de lá: atravessou, ela perde o sentido.
-        clearPeekTimer()
-        setState({ pinPeek: undefined })
-        // Levado pelo mestre, "Você chegou" mentiria: ele não pediu para ir.
-        // Reunido pelo mestre: outro aviso, porque ele não foi levado sozinho.
-        // A bordo do veículo que outro jogador dirigiu: nem um nem outro.
-        {
-          const fase = travelPhaseOfSceneChange(data.by)
-          showTravelAnswer({ id: nextNoticeId++, phase: fase })
-          // TRANSIÇÃO ESPECIAL: só na chegada pedida pelo próprio jogador. O mapa novo vem no snapshot logo atrás.
-          if (fase === 'arrived' && transicaoDoPedido !== undefined) setState({ transicao: transicaoATocar(transicaoDoPedido) })
-          transicaoDoPedido = undefined
-        }
+        despacharEntradaECena(data)
         return
       case 'pin.peek.view':
       case 'pin.peek.rejected':
-        handlePeekMessage(data)
-        return
       case 'pin.travel.pending':
-        // A passagem livre virou pedido ao mestre (barrada do outro lado):
-        // "Passando…" mentiria. Só vale com o pedido no ar — aviso atrasado,
-        // depois da resposta, não reabre a espera.
-        if (state.status !== 'playing' || state.travel?.phase !== 'waiting') return
-        // Sem `clearTravelTimer`: a espera não tem prazo, e o único timer possível
-        // aqui seria o da batida da passagem livre, que já disparou (é ele que manda o pedido).
-        // Nem "Passando…" nem "Conferindo o passe…": o host já disse que é pedido ao
-        // mestre. `cancelling` segue o do pedido no ar (o "Desistir" já tocado continua valendo).
-        setState({ travel: { ...state.travel, id: nextNoticeId++, direct: false, passe: false } })
+      case 'pin.travel.denied':
+      case 'pin.travel.rejected':
+      case 'pin.travel.cancelled':
+      case 'pin.answer.result':
+      case 'mark.place.result':
+      case 'pin.show':
+      case 'cenario.ler':
+      case 'scene.note':
+      case 'abalo':
+        despacharPinosEViagem(data)
         return
-      case 'pin.travel.denied': {
-        if (state.status !== 'playing') return
-        // Motivo estragado não segura a recusa: ele não passou, e lê o "não deixou" de sempre.
-        const text = parseTravelDenyText(data.text)
-        showTravelAnswer(text === undefined ? { id: nextNoticeId++, phase: 'denied' } : { id: nextNoticeId++, phase: 'denied', text })
-        return
-      }
-      case 'pin.travel.rejected': {
-        if (state.status !== 'playing') return
-        const { reason } = data
-        if (reason !== 'unavailable' && reason !== 'pending' && reason !== 'too_soon' && reason !== 'far' && reason !== 'congelado' && reason !== 'a_bordo') return
-        showTravelAnswer({ id: nextNoticeId++, phase: 'rejected', reason })
-        return
-      }
-      case 'pin.travel.cancelled': {
-        if (state.status !== 'playing') return
-        const { reason } = data
-        if (reason !== 'player' && reason !== 'far') return
-        showTravelAnswer({ id: nextNoticeId++, phase: 'cancelled', reason })
-        return
-      }
-      case 'pin.answer.result': {
-        // Só a resposta da tentativa que está no ar, no pino dela: resposta
-        // atrasada de um cartão já fechado não reabre nada.
-        const waiting = state.lockAnswer
-        if (waiting?.phase !== 'sending' || data.pinId !== waiting.pinId || typeof data.ok !== 'boolean') return
-        clearLockTimer()
-        const phase: LockAnswerPhase = data.ok ? 'open' : data.reason === 'too_soon' ? 'too_soon' : 'wrong'
-        setState({ lockAnswer: { pinId: waiting.pinId, phase } })
-        return
-      }
-      case 'mark.place.result': {
-        // Só a resposta da marca que está no ar: resposta atrasada de um
-        // formulário já fechado não reabre nada.
-        if (state.markPlace?.phase !== 'sending') return
-        const result = parseMarkPlaceResult(data)
-        if (result === null) return
-        clearMarkTimer()
-        setState({ markPlace: result.ok ? { phase: 'ok' } : { phase: 'refused', reason: result.reason } })
-        return
-      }
-      case 'pin.show': {
-        // Mesma regra do recado: só quem joga tem tela de cartão.
-        if (state.status !== 'playing') return
-        const shown = parsePinShow(data)
-        if (shown === null) return
-        setState({ shownPin: { id: nextNoticeId++, pin: shown.pin } })
-        return
-      }
-      case 'cenario.ler': {
-        if (state.status !== 'playing') return
-        const lido = parseCenarioLer(data)
-        if (lido === null) return
-        setState({ cenarioLido: { id: nextNoticeId++, pinId: lido.pinId, nome: lido.nome, texto: lido.texto } })
-        return
-      }
-      case 'scene.note': {
-        // O host só manda a quem joga; fora do jogo não há tela de cartão.
-        if (state.status !== 'playing') return
-        const note = parseSceneNote(data)
-        if (note === null) return
-        const book = state.notebook ?? []
-        // CORREIO: o bilhete de um colega leva quem escreveu e por onde; recado do mestre, só id e texto.
-        const sender = note.from !== undefined && note.via !== undefined ? { from: note.from, via: note.via } : {}
-        // Recado só para ele leva a marca: a tela diz "Só para você".
-        const onlyYou = note.onlyYou === true ? { onlyYou: true as const } : {}
-        const open: OpenNote = { id: note.id, text: note.text, ...sender, ...onlyYou }
-        // Já guardado (o host reenvia o último recado da cena na volta): reabre o cartão, sem repetir nem virar "novo".
-        if (book.some((entry) => entry.id === note.id)) {
-          setState({ note: open })
-          return
-        }
-        // Mestre antigo não manda a hora: vale a da chegada.
-        const entry: NoteEntry = { id: note.id, text: note.text, at: note.at ?? Date.now(), ...sender }
-        setState({
-          note: open,
-          notebook: [...book, entry].slice(-NOTEBOOK_MAX_NOTES),
-          unreadNotes: [...(state.unreadNotes ?? []), note.id].slice(-NOTEBOOK_MAX_NOTES),
-        })
-        return
-      }
-      case 'abalo': {
-        // Mesma regra do recado: só quem joga tem tela de cartão.
-        if (state.status !== 'playing') return
-        const abalo = parseAbalo(data)
-        if (abalo === null) return
-        const card: NonNullable<PlayerState['note']> = { id: abalo.id, text: abalo.text }
-        if (abalo.seta !== undefined) card.seta = abalo.seta
-        if (abalo.forte) card.forte = true
-        const book = state.notebook ?? []
-        if (book.some((entry) => entry.id === abalo.id)) {
-          setState({ note: card })
-          return
-        }
-        setState({
-          note: card,
-          notebook: [...book, { id: abalo.id, text: abalo.text, at: abalo.at }].slice(-NOTEBOOK_MAX_NOTES),
-          unreadNotes: [...(state.unreadNotes ?? []), abalo.id].slice(-NOTEBOOK_MAX_NOTES),
-        })
-        return
-      }
-      case 'notes.book': {
-        // Vale também aguardando: o caderno é do jogador, não da cena.
-        const book = parseNotebook(data)
-        if (book === null) return
-        // Recado que o host já tinha é história, não novidade: só o que ainda estava por ler e continua na lista segue novo.
-        const kept = new Set(book.notes.map((entry) => entry.id))
-        const stillUnread = (state.unreadNotes ?? []).filter((id) => kept.has(id))
-        // CORREIO: o bilhete que chegou com o jogador fora do ar (ou aguardando) vem marcado, e acende o ponto.
-        const arrivedUnseen = (book.unread ?? []).filter((id) => !stillUnread.includes(id))
-        setState({ notebook: book.notes, unreadNotes: [...stillUnread, ...arrivedUnseen].slice(-NOTEBOOK_MAX_NOTES) })
-        return
-      }
-      case 'notes.away': {
-        // Vale também aguardando: o cartão espera o mapa, os recados já são dele.
-        const away = parseNotesAway(data)
-        if (away === null) return
-        const ids = away.notes.map((entry) => entry.id)
-        setState({
-          // Cartão ainda aberto de uma volta anterior: soma, não troca.
-          awayNotes: appendNotes(state.awayNotes ?? [], away.notes, AWAY_NOTES_MAX),
-          // O host já manda no `notes.book`; mestre que não mandasse não perde o recado.
-          notebook: appendNotes(state.notebook ?? [], away.notes, NOTEBOOK_MAX_NOTES),
-          unreadNotes: appendIds(state.unreadNotes ?? [], ids),
-        })
-        return
-      }
+      case 'notes.book':
+      case 'notes.away':
       case 'clue.added':
       case 'clues.book':
       case 'clue.shown':
       case 'clue.peers':
       case 'clue.show.result':
-        handleClueMessage(data)
-        return
       case 'letter.peers':
       case 'letter.send.result':
-        handleLetterMessage(data)
-        return
       case 'mynotes.book':
       case 'mynotes.rejected':
-        handleMyNotesMessage(data)
-        return
       case 'chat.history':
       case 'chat.msg':
       case 'chat.send.result':
       case 'chat.delete':
-        handleChatMessage(data)
-        return
-      case 'dice.rolled': {
-        // Vale também aguardando, como o caderno: a rolagem é da mesa, não da cena.
-        const rolled = parseDiceRolled(data)
-        if (rolled === null) return
-        setState({ diceRolls: [...(state.diceRolls ?? []), rolled.roll].slice(-DICE_FEED_MAX) })
-        return
-      }
-      case 'colecoes': {
-        // Vale também aguardando, como o caderno: a coleção é do jogador, não da cena.
-        const msg = parseColecoesMessage(data)
-        if (msg !== null) setState({ colecoes: msg.colecoes })
-        return
-      }
-      case 'condicoes.criadas': {
-        // LINHA 6 DO LABORATÓRIO (a (g) da LC-3c fora da batalha): as criadas que as fichas dele nomeiam, com ou sem
-        // batalha; a mochila diz o que a criada faz. Vale também aguardando: é das fichas dele, não da cena.
-        if (isTable) return
-        const msg = parseCondicoesCriadasMessage(data)
-        if (msg !== null) receberCriadasDasFichas(msg.condicoes)
-        return
-      }
-      // FICHA DE PERSONAGEM: valem também aguardando — a ficha é do jogador, não da cena.
-      case 'rpg.sistema': {
-        const msg = parseSistemaDeRpgMessage(data)
-        if (msg === null) return
-        // Sistema novo (ou o mesmo de novo, na volta da conexão): o livro de antes pode não ser mais o dele.
-        chegadaDoLivro = null
-        clearLivroTimer()
-        setState({ sistemaDeRpg: msg.sistema, resumoDoLivro: msg.livro, livroDeRegras: undefined })
-        return
-      }
+      case 'dice.rolled':
+      case 'colecoes':
+      case 'condicoes.criadas':
+      case 'rpg.sistema':
       case 'livro.parte':
-        receberParteDoLivro(data)
-        return
-      case 'livro.recusa': {
-        const msg = parseLivroRecusa(data)
-        if (msg !== null && chegadaDoLivro !== null && chegadaDoLivro.reqId === msg.reqId) falharLivro()
-        return
-      }
-      case 'personagens': {
-        const msg = parsePersonagensMessage(data)
-        if (msg !== null) setState({ personagens: { personagens: msg.personagens, tokens: msg.tokens } })
-        return
-      }
-      case 'personagem.resultado': {
-        const msg = parsePersonagemResultado(data)
-        if (msg !== null && !responderAjuste(msg.reqId, msg.ok)) responderEnvioDePersonagem(msg.reqId, msg.ok, msg.personagemId)
-        return
-      }
+      case 'livro.recusa':
+      case 'personagens':
+      case 'personagem.resultado':
       case 'map.shared':
       case 'map.share.result':
       case 'map.given':
-        handleMapShareMessage(data)
-        return
       case 'token.action.answer':
       case 'token.action.rejected':
       case 'token.action.notice':
-        // Sem mapa na tela não há pedido esperando (a espera do lobby já o apagou).
-        if (state.status === 'playing') handleTokenActionMessage(data)
-        return
       case 'route.shown':
       case 'route.show.result':
-        handleRouteMessage(data)
-        return
-      case 'room.text': {
-        // Mesma regra do recado: só quem joga tem tela de cartão.
-        if (state.status !== 'playing') return
-        const roomText = parseRoomText(data)
-        if (roomText === null) return
-        setState({ roomText: { id: roomText.id, title: roomText.title, text: roomText.text } })
-        return
-      }
-      case 'scene.alarm': {
-        // Mesma regra do recado: fora do jogo não há tela onde o alarme fique.
-        if (state.status !== 'playing') return
-        const alarm = parseSceneAlarm(data)
-        if (alarm === null) return
-        setState({ alarm: { id: alarm.id, text: alarm.text } })
-        return
-      }
-      case 'scene.alarm.end': {
-        const end = parseSceneAlarmEnd(data)
-        // Fim de OUTRO alarme (atrasado, já substituído): o aberto fica.
-        if (end === null || state.alarm?.id !== end.id) return
-        setState({ alarm: undefined })
-        return
-      }
+      case 'room.text':
+      case 'scene.alarm':
+      case 'scene.alarm.end':
       case 'scene.paused':
-        // Aceito em qualquer estado, e o `lobby.waiting` não apaga: o host só
-        // manda quando MUDA, então guardar o último é o que mantém os dois
-        // lados de acordo (voltar à cena pausada não reenvia `true`).
-        if (typeof data.paused !== 'boolean') return
-        setState({ paused: data.paused ? true : undefined })
-        return
-      case 'party.update': {
-        // Vale também na espera: é a lista que ele vê assim que ganhar ficha.
-        const party = parsePartyUpdate(data)
-        if (party === null) return
-        setState({ party: party.members })
-        return
-      }
-      case 'seat.options': {
-        // Vale na espera; jogando, fica guardada: o host compara a volta à espera com ela e reenvia se mudou (vazia também).
-        const options = parseSeatOptions(data)
-        if (options === null) return
-        setState({ seatOptions: options.tokens })
-        return
-      }
-      case 'seat.claim.state': {
-        // Só responde a um pedido que esta tela fez: sem pedido, nada a mostrar.
-        const claim = state.seatClaim
-        if (claim === undefined || state.status !== 'waiting' || !isSeatClaimState(data.state)) return
-        setState({ seatClaim: { ...claim, phase: data.state } })
-        return
-      }
+      case 'party.update':
+      case 'seat.options':
+      case 'seat.claim.state':
       case 'call.state':
-        handleCallState(data)
+      case 'call.reply':
+        despacharNotasEConversa(data)
         return
-      case 'call.reply': {
-        // A resposta do mestre ao chamado: o mesmo cartão do recado, e a mão apaga.
-        if (state.status !== 'playing') return
-        const reply = parseCallReply(data)
-        if (reply === null) return
-        clearCallTimer()
-        setState({ note: { id: reply.id, text: reply.text }, call: undefined })
-        return
-      }
       case 'danca.convite':
       case 'danca.estado':
       case 'danca.comecar':
@@ -3504,146 +3157,25 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharMinigames(data)
         return
       case 'midia.chave':
-        // SONS AO VIVO (F5): o primeiro frame do servidor da sala. Torta some calada (e a boa de antes fica).
-        if (typeof data.chave === 'string' && FORMA_DA_CHAVE_DA_MIDIA.test(data.chave)) chaveDaMidia = data.chave
-        return
       case 'som.tocar':
       case 'som.parar':
       case 'som.pararTudo':
       case 'som.volume':
-      case 'som.precarregar': {
-        // SONS AO VIVO: a TV também toca (decisão de 23/10). Malformada some calada.
-        const msg = parseSomHostMessage(data)
-        if (msg === null) return
-        guardarLoopVivo(msg)
-        for (const ouvinte of ouvintesDosSons) ouvinte(msg)
-        return
-      }
-      case 'secret.check': {
-        // Mesma regra do recado: só com o mapa na tela há onde mostrar o cartão.
-        if (state.status !== 'playing') return
-        const check = parseSecretCheck(data)
-        if (check === null) return
-        receiveSecretCheck({ id: check.id, label: check.label })
-        return
-      }
-      case 'secret.check.closed': {
-        const closed = parseSecretCheckClosed(data)
-        if (closed === null) return
-        // Só fecha o cartão DESTE teste: um encerramento atrasado não apaga um pedido novo.
-        if (state.secretCheck?.id === closed.id) {
-          closeSecretCheckCard('closed')
-          return
-        }
-        // Encerrado enquanto esperava na fila: sai sem aviso, ele nunca viu o cartão.
-        queuedSecretChecks = queuedSecretChecks.filter((queued) => queued.id !== closed.id)
-        return
-      }
-      case 'noise': {
-        // Sem mapa na tela não há de onde ouvir.
-        if (state.status !== 'playing') return
-        const noise = parseNoiseMessage(data)
-        if (noise === null) return
-        showNoise(noise.id, noise.dir)
-        return
-      }
-      case 'laser': {
-        // Laser sem mapa na tela não tem onde aparecer.
-        if (state.status !== 'playing') return
-        const laser = parseLaserMessage(data)
-        if (laser === null) return
-        const now = Date.now()
-        if ('from' in laser) {
-          // Laser de OUTRO jogador: rastro próprio, na cor da ficha dele — nunca se mistura ao do mestre.
-          // A `key` opaca separa os rastros; host antigo, sem ela, separa pelo nome.
-          const origin = { key: laser.key ?? laser.from, label: laser.from, color: laser.color }
-          const update: RemoteLaserUpdate = 'off' in laser ? { off: true } : { points: laser.points }
-          updatePlayerLasers(applyRemoteLaser(pruneRemoteLasers(state.playerLasers ?? [], now), origin, update, now))
-          return
-        }
-        const points = state.laser?.points ?? []
-        if ('off' in laser) {
-          // Não apaga na hora: o rastro que já estava na tela termina de sumir.
-          if (state.laser !== undefined) updateLaser({ points: pruneLaserTrail(points, now), on: false })
-          return
-        }
-        updateLaser({ points: appendLaserPoints(points, laser.points, now, LASER_SEND_INTERVAL_MS), on: true })
-        return
-      }
-      case 'signal': {
-        // Sinal sem mapa na tela não tem onde aparecer.
-        if (state.status !== 'playing') return
-        const { x, y, from, color } = data
-        if (!isFiniteNumber(x) || !isFiniteNumber(y)) return
-        if (typeof from !== 'string' || from.length > NAME_MAX_LENGTH) return
-        if (typeof color !== 'string' || !SIGNAL_COLOR_PATTERN.test(color)) return
-        // Só o `true` literal vale: o eco do próprio sinal que nenhum colega recebeu.
-        addSignal(x, y, from, color, data.unheard === true)
-        return
-      }
+      case 'som.precarregar':
+      case 'secret.check':
+      case 'secret.check.closed':
+      case 'noise':
+      case 'laser':
+      case 'signal':
       case 'point.action.answer':
-      case 'point.action.rejected': {
-        if (state.status !== 'playing') return
-        const reply = parsePointActionReply(data)
-        if (reply === null) return
-        settlePointAction(reply)
-        showPointNotice(
-          reply.type === 'point.action.answer'
-            ? { id: nextNoticeId++, phase: 'answered', action: reply.action, answer: reply.answer }
-            : { id: nextNoticeId++, phase: 'rejected', reason: reply.reason },
-        )
+      case 'point.action.rejected':
+      case 'destinations':
+      case 'door.toggle.rejected':
+      case 'door.request.rejected':
+      case 'token.hide.rejected':
+      case 'door.request.answer':
+        despacharSonsEAvisos(data)
         return
-      }
-      case 'destinations': {
-        // Marca sem mapa na tela não tem onde aparecer; torta não entra (a cor vai direto ao desenho).
-        if (state.status !== 'playing') return
-        const parsed = parseDestinationsMessage(data)
-        if (parsed === null) return
-        setState({ destinations: parsed.marks })
-        return
-      }
-      case 'door.toggle.rejected': {
-        // Aviso sem mapa na tela não tem onde aparecer.
-        if (state.status !== 'playing') return
-        const { reason } = data
-        // A lista do protocolo (com o `ja_trancada` do J8): motivo novo não precisa ser repetido aqui.
-        if (!isDoorToggleRejection(reason)) return
-        if (typeof data.wallId !== 'string' || data.wallId.length === 0) return
-        // A chave só vale no "Trancada" e só como texto curto: é o nome de um item da mochila.
-        const key = reason === 'locked' ? cleanItemName(typeof data.key === 'string' ? data.key : '') : ''
-        showDoorNotice(reason, data.wallId, key === '' ? undefined : key)
-        return
-      }
-      case 'door.request.rejected': {
-        if (state.status !== 'playing') return
-        const { reason } = data
-        const known = DOOR_REQUEST_REJECTIONS.find((r) => r === reason)
-        if (known === undefined) return
-        showDoorRequest(known)
-        return
-      }
-      case 'token.hide.rejected': {
-        if (state.status !== 'playing') return
-        const { reason } = data
-        const known = TOKEN_HIDE_REJECTIONS.find((r) => r === reason)
-        if (known === undefined) return
-        showHideRejection(known)
-        return
-      }
-      case 'door.request.answer': {
-        if (state.status !== 'playing') return
-        const msg = parseDoorRequestAnswer(data)
-        if (msg === null) return
-        if (msg.reply === undefined) {
-          showDoorRequest(msg.answer)
-          return
-        }
-        // Com o texto do mestre (caça J3), a resposta vira cartão e fica até ele fechar (`dismissDoorReply`).
-        // Sai a linha curta do pedido ("Pedido enviado"); um aviso de outro toque na porta, se houver, fica com o prazo dele.
-        if (state.doorRequest !== undefined) clearDoorNotice()
-        setState({ doorRequest: undefined, doorReply: { id: nextNoticeId++, answer: msg.answer, reply: msg.reply } })
-        return
-      }
       case 'pin.take.answer':
       case 'pin.take.rejected':
       case 'pin.buy.answer':
@@ -3760,119 +3292,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharBatalhaECutscene(data)
         return
       case 'vehicle.rejected':
-        // VEÍCULO: o "Subir"/"Descer" não valeu. Pausa já tem a faixa dela; motivo desconhecido não vira frase.
-        if (state.status !== 'playing') return
-        if (data.reason === 'cheio') showMoveNotice('veiculo_cheio')
-        else if (data.reason === 'longe') showMoveNotice('veiculo_longe')
-        else if (isMoveRejection(data.reason)) showMoveNotice(data.reason)
-        return
       case 'away':
-        if (typeof data.away !== 'boolean') return
-        handleAway(data.away, data.travelPending === true)
-        return
       case 'kicked':
-        writeResume(storage, null)
-        loopsVivos.clear()
-        chaveDaMidia = null
-        clearReconnectTimers()
-        setState({ status: 'kicked', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
-        return
       case 'room.closed':
-        // Sala encerrada: o resume não serve para mais nada, e sinal/laser não têm onde aparecer.
-        writeResume(storage, null)
-        soltarCutsceneVideo()
-        loopsVivos.clear()
-        chaveDaMidia = null
-        clearSignalTimers()
-        clearLaserTimer()
-        clearPlayerLasers()
-        resetOwnLaser()
-        clearDoorNotice()
-        clearMoveNotice()
-        clearTravelTimer()
-        clearItemTimer()
-        clearCompraTimer()
-        forgetTrade()
-        clearLeverTimer()
-        clearHazardNotice()
-        clearCallTimer()
-        clearReconnectTimers()
-        clearHideTimer()
-        forgetPointActions()
-        clearNoiseTimer()
-        clearSecretCheckNotice()
-        dropQueuedSecretChecks()
-        clearMapSharedTimer()
-        clearTokenAction()
-        clearMyNotesTimer()
-        clearWaitEndedTimer()
-        clearPassageOpenedTimer()
-        clearSharedRouteTimer()
-        clearPeekTimer()
-        wantsBack = false
-        setState({ status: 'closed', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, away: undefined, hide: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, item: undefined, compra: undefined, lever: undefined, hazardNotice: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, pinPeek: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
-        return
       case 'session.replaced':
-        // A sessão foi para outra aba (ou aparelho). O resume FICA: é o mesmo
-        // da aba nova, e apagar aqui tiraria a volta das duas. Sem reconexão
-        // automática — voltar sozinha tomaria a sessão de volta, e a outra aba
-        // faria o mesmo. Só o "Usar aqui" (`reconnect`) traz de volta.
-        pending.clear()
-        loopsVivos.clear()
-        chaveDaMidia = null
-        clearSignalTimers()
-        clearLaserTimer()
-        clearDoorNotice()
-        clearTravelTimer()
-        clearCallTimer()
-        clearHideTimer()
-        clearReconnectTimers()
-        stopPing()
-        clearPeekTimer()
-        setState({ status: 'replaced', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, hide: undefined, doorNotice: undefined, doorRequest: undefined, travel: undefined, call: undefined, reconnecting: undefined, pinPeek: undefined })
-        return
       case 'account.device':
       case 'account.refused':
-        handleAccountMessage(data)
+      case 'error':
+        despacharFimDaSessao(data)
         return
-      case 'error': {
-        const reason = typeof data.reason === 'string' ? data.reason : 'unknown'
-        // O transporte pode avisar a expulsão como erro: mesmo efeito de `kicked`.
-        if (reason === 'kicked') {
-          writeResume(storage, null)
-          clearReconnectTimers()
-          chaveDaMidia = null
-          setState({ status: 'kicked', danca: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
-          return
-        }
-        // CHAT: o host de hoje recusa um `chat.send` torto com `chat.send.result`
-        // recusado; o de antes, com `invalid_message`, sem dizer de qual pedido.
-        // Só com o chat sozinho no ar o erro é dele: falhou o envio, não a sessão.
-        // Com outro pedido junto, o chat espera o outro sair do ar (`failChatLeftAlone`).
-        if (reason === 'invalid_message' && state.chatSend?.phase === 'sending') {
-          if (!hasOtherRequestInFlight()) {
-            setState({ chatSend: { ...state.chatSend, phase: 'failed' } })
-            return
-          }
-          chatInvalidReqId = state.chatSend.reqId
-        }
-        // Mensagem inválida durante o jogo não derruba a sessão.
-        if (reason === 'invalid_message' && state.status === 'playing') return
-        // Já estava na sala e o host não a conhece mais: ele a deu como caída
-        // (a varredura de conexão muda) e este socket é um zumbi. Volta pelo
-        // resume, como numa queda — não é caso de tela de erro.
-        if (reason === 'not_joined' && state.playerId !== undefined) {
-          dropSocket()
-          return
-        }
-        if (reason === 'bad_code') writeResume(storage, null)
-        // Erro do mestre na volta (a sala acabou): não há para onde tentar de novo.
-        clearReconnectTimers()
-        // Fim de sessão: a chave da mídia some antes de quem ouve o estado saber do erro.
-        chaveDaMidia = null
-        setState({ status: 'error', error: reason, reconnecting: undefined })
-        return
-      }
       default:
         return
     }
