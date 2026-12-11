@@ -48,7 +48,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Um campo novo que o host mande torto apaga a tela inteira daquele jogador.
   - Campo novo: ausente deve valer como padrão, e torto deve ser ignorado e registrado (é a regra da Fase 2).
 - **A mesma regra existe no mestre e aqui.** Mexer num lado e não no outro faz o app e o site divergirem:
-  - alcance até o pino: `main.tsx:138` importa `tokenReachesPin` de `lib/doorReach.ts:94`, e o host usa a de `lib/items.ts:105`. Mesmo nome, contas diferentes. A terceira é `lib/ferrolho.ts:50 tokenAlcancaPino`;
+  - alcance até o pino: `main.tsx:138` importa `tokenReachesPin` de `lib/doorReach.ts:94`, e o host usa a de `lib/items.ts:105`. Mesmo nome e, hoje, a mesma conta copiada (constantes `ITEM_REACH_CELLS` e `DOOR_REACH_CELLS`, ambas 1): mudar uma e não a outra faz divergir. A terceira cópia é `lib/ferrolho.ts:50 tokenAlcancaPino`;
   - passageiro: `lib/pinTravelers.ts:135 vaiSemDirigir` (aqui, via `pinTravelChoices`, `main.tsx:152`) contra `lib/vehicle.ts:119 ridesWithoutDriving` (no host);
   - ajudante: `lib/pinTravelers.ts:87 isHelper` contra `loansFor` (`net/hostSession.ts:2857`);
   - congelado: `t.congelado !== true` em `lib/pinTravelers.ts:107,124` contra `lib/congelar.ts:20 estaCongelada`;

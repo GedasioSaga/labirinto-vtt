@@ -47,9 +47,9 @@ O passo a passo de cada pedaço:
 ## Pegadinhas reais (auditoria de 10/12/2026)
 - **Regra duplicada com o jogador.** Mude os dois lados ou nenhum:
   - quem é ajudante: `loansFor` (`hostSession.ts:2857`) contra `isHelper` (`lib/pinTravelers.ts:87`);
-  - alcance até o pino: três fórmulas.
+  - alcance até o pino: a mesma conta copiada em três lugares (hoje dão o mesmo resultado; o risco é mudar um só).
     - `lib/items.ts:105 tokenReachesPin`: é a que este arquivo importa (`hostSession.ts:152`).
-    - `lib/doorReach.ts:94 tokenReachesPin`: mesmo nome, outra conta. É a que `player/main.tsx:138` importa.
+    - `lib/doorReach.ts:94 tokenReachesPin`: mesmo nome, conta copiada (`DOOR_REACH_CELLS`). É a que `player/main.tsx:138` importa.
     - `lib/ferrolho.ts:50 tokenAlcancaPino`: usada pelos dois lados.
   - passageiro: `lib/vehicle.ts:119 ridesWithoutDriving` contra `lib/pinTravelers.ts:135 vaiSemDirigir`;
   - congelado: `lib/congelar.ts:20 estaCongelada` contra o `t.congelado !== true` em `lib/pinTravelers.ts:107,124`.
