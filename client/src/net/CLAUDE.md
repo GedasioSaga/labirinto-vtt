@@ -43,7 +43,7 @@
     - `avisosDoMestreNaSessao.ts` (`metodosDosAvisos`): a cena da mesa, a cena pausada, o laser do mestre, a nota da cena e a do jogador, o alarme, o barulho, o teste secreto, o abalo e o `tokenVisionRadii`. `tableSceneChoice` e `alarm` entram como `ler*`/`definir*`.
   - Sinais, movimento, portas, trocas e ficha nascem nessa ordem, depois do correio e dos personagens (usam `masterChatSend`, `fichasDoPersonagem` e `autoriaDosItens`).
   - **O molde do corte do closure:** `criar<Assunto>NaSessao(ctx: Contexto<Assunto>)`. O contexto lista o que o trecho lê do closure, com o tipo escrito; `createHostSession` chama no lugar onde o trecho estava e desestrutura o que o resto usa. Variável `let` do closure não entra por valor: passe uma função que lê.
-- `hostBridge.ts` ⚠ (`createHostBridge`, 3.937 linhas em 11/12, era 5.933): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts. Reexporta tudo o que sai para `ponte/`: quem importa de `./hostBridge` não muda.
+- `hostBridge.ts` ⚠ (`createHostBridge`, 1.581 linhas em 11/12, era 5.933): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts. Reexporta tudo o que sai para `ponte/`: quem importa de `./hostBridge` não muda.
 - `ponte/`: os pedaços que saíram do `hostBridge.ts` (Fase 3). Podem importar `stores/` como o `hostBridge.ts`; não importam o `hostBridge.ts` (ele é quem importa deles).
   - `tiposDaPonte.ts`: `HostBridgeDeps` (o que a ponte recebe), `HostBridge` (o que devolve), `StartOptions`, `RoomInfo`, `TunnelState`, `InvokeFn`, `ListenFn`.
   - `textosDaPonte.ts`: as linhas da Caixa e dos avisos (`doorRequestLine`, `tradeUpdateLine`, `accountJoinText`, `dropText`, `linhasDoDesfechoDaDanca`...). Sem estado.
@@ -55,8 +55,24 @@
     - `sonsAoVivoNaPonte.ts`: os sons ao vivo (loops, efeitos, pré-carga, mídias liberadas, teto do `som.falhou`), o registro da aba Sons (`abrirSalaDosSons`) e o `limparSons` (que também solta o registro da cutscene, por `soltarRegistroDaCutscene`).
     - `cutsceneEmVideoNaPonte.ts`: a exibição do vídeo (uma por vez), o `preparar` a cada tela, a largada sem prazo e o painel (`cutscenesStore`).
     - `gravacoesNaPonte.ts`: o explorado e as notas gravados com atraso (`schedule*`/`flush*`, com os timers pendentes) e o arquivo da mesa (`saveTableNow`). A sala de agora entra como `lerSalaAtual`.
-  - Ficam no `hostBridge.ts` por ora: `telasDaMesa`, a largada combinada e o aquecimento da abertura (o `anunciarBatalha` mexe no estado deles), o túnel, o laser, os pedidos do mestre (`ask*`/`answer*`), o `concludeMessage`, o `openRoom` e o objeto devolvido.
-  - Testes: `hostBridge.textos.test.ts` (as linhas), `hostBridge.paineisDosMinijogos.test.ts` (fogo, bolha, alavanca, tiro, sala fechada) e `ponte/desafiosNaPonte.test.ts` (o documento).
+    - `tunelELaserNaPonte.ts`: o link público (`setTunnel`, `onTunnel`, `runTunnel`, `resetTunnel`, com o estado e o `TUNNEL_IDLE`) e o laser do mestre em lotes (`sendLaser`, `resetLaser`). Devolve também os métodos prontos em `metodosDoTunelEDoLaser` (`startTunnel`, `stopTunnel`, `tunnel`, `laserMove`, `laserOff`). Nasce cedo: o `dispatch` entra por uma seta.
+    - `paineisDoMestreNaPonte.ts`: os avisos aos painéis do mestre só quando mudou (`notifyPlayersIfChanged`, `sendPartyIfChanged`, `playerList`, `notifyPinAudiencesIfChanged`, `notifyPinCluesIfChanged`, `notifySecretRevealsIfChanged`, `notifySecretChecksIfChanged`), com os `last*Key` dentro. O `dispatch`, os `reconciliar*` e o `registrarNomesVistos` entram por uma seta.
+    - `entradasEQuedasNaPonte.ts`: quem entrou (`announceJoin`, pela conta, pelo nome, as fichas postas a quem chegou sem), os nomes vistos (`registrarNomesVistos`), o assento retomado (`announceReclaim`) e as quedas juntadas num aviso (`scheduleDropAnnounce`, `announceReturn`, `resetDrops`, com a fila e o timer dentro). O `isTauri` entra pelo contexto: `ponte/` não importa `@tauri-apps`.
+    - Os pedidos do jogador que esperam o mestre (`ask*`/`answer*`, uma linha na caixa "Pedidos" cada), um arquivo por assunto:
+      - `itensETrocasNaPonte.ts`: o assento pedido, o item, o pedido ao NPC, a compra e a troca (`completeItems`, `showOpenTrade`, `announceTrade`).
+      - `portasEEsconderijosNaPonte.ts`: a porta trancada, o esconder-se, a disputa da barra, a doação, o ferrolho, a porta aplicada e o nível da água.
+      - `chamadasEAcoesNaPonte.ts`: o chamado, a ação no ponto, a ação sobre a ficha, a carta e a faxina deles (`pruneCallToasts`, `pruneActionToasts`).
+      - `passagensNaPonte.ts`: o pedido de passagem (`askTravel`, `answerTravel`, o Volto já, a passagem trancada, o "Não, porque…"), o que vai junto (`applyTransferAlong`, `completeTransfer`) e o aviso da porta (`announceDoor`). Os motivos recentes entram como `lerTravelDenyRecents`; o `rememberDenyReason` fica no `hostBridge.ts` (escreve o `let`).
+      - `voltasEAvisosNaPonte.ts`: a volta ("é ela?", `askReturn`, `restoreStoredOf`), a aba velha (`dropReplaced`), a espiada, a passagem desistida, a fechadura, a marca e a cabine.
+    - `mensagensNaPonte.ts`: o `onMessage` (o `net:message`), a entrada com conta (`conferirCredencial`, `entrarComConta`, que relê a sessão depois de cada `await`) e o `concludeMessage`. O contexto é o maior: lista cada aviso que o resultado da sessão pode pedir.
+    - Os métodos do mestre (o objeto devolvido) saem em grupos, espalhados com `...criarMetodos*NaPonte(ctx)`; cada um devolve `Pick<HostBridge, ...>`, que dá o tipo dos parâmetros:
+      - `metodosDasRevelacoesNaPonte.ts`: o raio e o fator da visão, quem vê o pino, o cenário e a fala, o segredo, a planta, a memória, a vista do grupo e os mapas dados.
+      - `metodosDasPassagensEAvisosNaPonte.ts`: mandar e trazer, desfazer a viagem, a volta, a caravana, o `answerTravel`, a nota da cena, o alarme, a cena da mesa, a pausa e a nota ao jogador.
+      - `metodosDaMesaNaPonte.ts`: a entrega do NPC, a troca proposta, o dado, o chat do mestre, o barulho e o teste secreto.
+      - `metodosDosMinijogosNaPonte.ts`: os comandos e as leituras dos minijogos e o abalo.
+      - `metodosDasFichasNaPonte.ts`: dar, tirar e emprestar a ficha, o `kick`, guardar, dispensar e passar o jogador, a lista, as telas e quem vê cada ficha.
+  - Ficam no `hostBridge.ts` por ora: o estado (os `let` e os Maps de avisos), `telasDaMesa`, a largada combinada e o aquecimento da abertura (o `anunciarBatalha` mexe no estado deles), o broadcast (`broadcastNow`, telas adiadas, `scheduleBroadcast`), as caravanas, as esperas, o prazo do empréstimo, o `pruneTravelToasts`, a conexão que cai (`dropClient`, `onPeer`, a varredura dos mudos), o `openRoom`, o `start` e os `notify*Changed` do objeto devolvido.
+  - Testes: `hostBridge.textos.test.ts` (as linhas), `hostBridge.paineisDosMinijogos.test.ts` (fogo, bolha, alavanca, tiro, sala fechada), `ponte/desafiosNaPonte.test.ts` (o documento) e os 83 `hostBridge.<assunto>.test.ts`, que passam pelo `createHostBridge` e prendem todos os módulos de `ponte/` (foram a caracterização da rodada 2).
 - `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
@@ -64,7 +80,7 @@
 
 ## O que NÃO mora aqui
 - Tela React e desenho Pixi. Esses ficam em `components/` e `pixi/`.
-- Estado do editor. Ele fica em `stores/`. Hoje leem store `hostBridge.ts` (e, de `ponte/`, `desafiosNaPonte.ts` e `cutsceneEmVideoNaPonte.ts`), `playerChanges.ts`, `pinPassageFromRequest.ts` e os avisos (`avisoDeChegada`, `avisosDaPonte`, `chamadoDeFundo`). `hostSession.ts` e os `*NoHost.ts` não leem.
+- Estado do editor. Ele fica em `stores/`. Hoje leem store `hostBridge.ts` (e, de `ponte/`, `desafiosNaPonte.ts`, `cutsceneEmVideoNaPonte.ts` e `mensagensNaPonte.ts`), `playerChanges.ts`, `pinPassageFromRequest.ts` e os avisos (`avisoDeChegada`, `avisosDaPonte`, `chamadoDeFundo`). `hostSession.ts` e os `*NoHost.ts` não leem.
 - Regra do jogo que o jogador também calcula (alcance, passageiro, ajudante, congelado). Ela mora em `client/src/regras/`.
 
 ## Imports
@@ -78,7 +94,8 @@
    - O ciclo de minijogo comum (no lugar das 6 cópias do convite) ainda não entrou: o corte só moveu, sem mudar comportamento.
 2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha. **Feito (11/12):** o `hostSession.ts` ficou abaixo de 1.000 linhas (estado, contas auxiliares, rota e métodos do mestre em `sessao/`).
 3. `hostBridge.ts` e `protocol.ts` ficam para o item 5. Os validadores de mensagem vão para um lugar só (Fase 2).
-   - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para 3.937 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons, vídeo e gravações em `ponte/`). Próximos blocos: os pedidos do mestre (`ask*`/`answer*`, um arquivo por assunto: passagem, porta, item e loja, troca, chamadas), o `concludeMessage` e o objeto devolvido em grupos `metodosDa*`.
+   - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para 3.937 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons, vídeo e gravações em `ponte/`).
+   - `hostBridge.ts`, rodada 2 (11/12): de 3.937 para 1.581 linhas (os pedidos do mestre, a mensagem do jogador, cinco grupos de métodos, as entradas e quedas, o túnel e o laser e os painéis em `ponte/`). Próximos blocos: o broadcast (`cancelPendingBroadcast` até `scheduleBroadcast`, com as telas adiadas e as esperas) num `difusaoNaPonte.ts`; as caravanas e os guardas vistos; a conexão que cai (`dropClient` até `loadSavedChat`; os `let` `livenessTimer`, `lastSweepAt`, `unlisteners` e `repasseDoFogo` são escritos lá e no `openRoom`, então vão juntos com o `openRoom` e o `start`). Os contextos das chamadas já somam ~300 linhas: juntar os Maps de avisos num objeto só encurta todos.
 
 O passo a passo de cada pedaço:
 1. Teste de caracterização da área.
