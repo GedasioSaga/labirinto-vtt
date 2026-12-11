@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MapData, Pin, Token } from '../types/map'
+import type { Drawing, MapData, Pin, Region, Token, Wall } from '../types/map'
 
 /**
  * CARACTERIZAÇÃO do App antes de partir o arquivo (Fase 3 da arrumação,
@@ -72,6 +72,8 @@ function abrirOMapa() {
 
 /** Id sorteado (a cena do "Criar mapa"): muda a cada execução, não é comportamento. */
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
+/** Id do `useId` do React: conta os ids de todos os casos anteriores, então muda quando um caso entra antes. */
+const ID_DO_REACT = /_r_[0-9a-z]+_/g
 /** Posição medida depois de um quadro (a placa da barra, a dica): depende do relógio do teste, não do App. */
 const MEDIDOS_NO_QUADRO = '.lb-toolbar__placa, .lb-hint'
 
@@ -84,7 +86,7 @@ function porLinha(elemento: Element | null | undefined): string {
     medido.removeAttribute('style')
     medido.removeAttribute('data-posta')
   }
-  return copia.outerHTML.replace(UUID, '<uuid>').split('><').join('>\n<')
+  return copia.outerHTML.replace(UUID, '<uuid>').replace(ID_DO_REACT, '<id>').split('><').join('>\n<')
 }
 
 const livroDoMestre = () => container.querySelector<HTMLElement>('aside[aria-label="Livro do mestre"]')
@@ -139,6 +141,64 @@ describe('App: caracterização antes de partir o arquivo', () => {
     expect(porLinha(container.firstElementChild)).toMatchSnapshot()
     await act(async () => botao('Criar Mapas', false).click())
     expect(porLinha(container.firstElementChild)).toMatchSnapshot()
+  })
+
+  /** Clica cada caixa de marcar do livro, uma a uma, e grava o que a store guardou depois de cada clique. */
+  function clicarCadaCaixa(ler: () => unknown): string[] {
+    const livro = livroDoMestre()
+    if (livro === null) throw new Error('sem o livro do mestre')
+    const rotulos = [...livro.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((caixa) => caixa.closest('label')?.textContent?.trim() ?? caixa.getAttribute('aria-label') ?? '?')
+    return rotulos.map((rotulo, i) => {
+      const caixa = livroDoMestre()?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[i]
+      if (caixa === undefined) return `${rotulo}: (sumiu)`
+      act(() => caixa.click())
+      return `${rotulo}: ${JSON.stringify(ler())}`
+    })
+  }
+
+  const PAREDE: Wall = { id: 'parede-c', x1: 100, y1: 100, x2: 300, y2: 100, blocksLight: true, blocksMove: true, door: null }
+  const PORTA: Wall = { ...PAREDE, id: 'porta-c', y1: 300, y2: 300, door: { open: false, locked: false, kind: 'normal' } }
+  const REGIAO: Region = { id: 'regiao-c', points: [{ x: 100, y: 400 }, { x: 300, y: 400 }, { x: 300, y: 600 }], tag: '', fillColor: '#335577', fillPattern: 'solid', data: {} }
+  const LINHA: Drawing = { id: 'linha-c', kind: 'line', x1: 400, y1: 100, x2: 600, y2: 200, color: '#aa3322', width: 3 }
+  const TEXTO: Drawing = { id: 'texto-c', kind: 'text', x: 400, y: 400, text: 'Olá', color: '#112233', fontSize: 18 }
+
+  function abrirComAsPecas() {
+    act(() => useMapStore.getState().loadMap({ ...mapaDaCaracterizacao(), walls: [PAREDE, PORTA], regions: [REGIAO], drawings: [LINHA, TEXTO] }))
+    act(() => useSessionStore.getState().markSaved())
+  }
+
+  it.each([
+    ['parede', 'wall', PAREDE.id],
+    ['porta', 'wall', PORTA.id],
+    ['regiao', 'region', REGIAO.id],
+    ['linha', 'drawing', LINHA.id],
+    ['texto', 'drawing', TEXTO.id],
+  ] as const)('o livro do mestre com a peça "%s" selecionada', async (_nome, kind, id) => {
+    await abrirOEditor()
+    abrirComAsPecas()
+    act(() => useMapStore.getState().setSelection([{ kind, id }]))
+    expect(porLinha(livroDoMestre())).toMatchSnapshot()
+  })
+
+  it.each(['wall', 'door', 'brush', 'line', 'rect', 'text', 'room', 'region', 'light', 'stair', 'floor'] as const)('o livro do mestre com a ferramenta "%s" armada', async (tool) => {
+    await abrirOEditor()
+    abrirComAsPecas()
+    act(() => useMapStore.getState().setActiveTool(tool))
+    expect(porLinha(livroDoMestre())).toMatchSnapshot()
+  })
+
+  it.each([PAREDE.id, PORTA.id])('cada caixa de marcar da parede "%s" muda a store como antes', async (id) => {
+    await abrirOEditor()
+    abrirComAsPecas()
+    act(() => useMapStore.getState().setSelection([{ kind: 'wall', id }]))
+    expect(clicarCadaCaixa(() => useMapStore.getState().map.walls)).toMatchSnapshot()
+  })
+
+  it.each([REGIAO.id, LINHA.id])('cada caixa de marcar da peça "%s" muda a store como antes', async (id) => {
+    await abrirOEditor()
+    abrirComAsPecas()
+    act(() => useMapStore.getState().setSelection([{ kind: id === REGIAO.id ? 'region' : 'drawing', id }]))
+    expect(clicarCadaCaixa(() => ({ regions: useMapStore.getState().map.regions, drawings: useMapStore.getState().map.drawings }))).toMatchSnapshot()
   })
 
   it('a configuração da cena aberta', async () => {
