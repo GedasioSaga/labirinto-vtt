@@ -25,3 +25,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `amostras.ts`: os pontos testados em parede, porta, desenho, objeto, escada, chão e borda da ficha.
 - `vislumbres.ts`: o que se vê de dentro do prédio fechado pela porta ou janela aberta.
 - `paredesDaPortaSecreta.ts`: a porta secreta como parede comum, emendada, e a borda disfarçada da sala secreta.
+- `escondidoDosJogadores.ts`: ficha, objeto, carimbo, abismo e água que camada apagada, zona oculta ou sala secreta escondem.
+- `pincelNoChao.ts`: chão, parede e desenho cortados nas células do pincel de revelar; o chão sem o nome do mestre.
+- `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
+- `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
+- `pecasParaJogador.ts`: porta, luz, região, parede e objeto como o jogador os recebe (lista do que vai).

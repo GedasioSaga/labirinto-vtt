@@ -1,0 +1,193 @@
+/**
+ * PEÇAS PARA O JOGADOR: a porta, a luz, a região, a parede e o objeto como o jogador os recebe — só a lista do que vai.
+ * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
+ * (Fase 3 do plano de arrumação).
+ */
+import type { DoorState, Light, MapData, Region, Wall } from '../../types/map'
+import { closeIfLocked } from '../doorLock'
+import { fechaduraParaOJogador } from '../fechaduras/fechadura'
+import { mobiliaParaJogador } from '../mobilia'
+import { propPlayerImage, propPlayerLabel } from '../propPlayerLook'
+import { itemDoBrilho, itemDoObjeto, itemParaJogador } from '../itemNoMapa'
+import { abrivelParaJogador } from '../conteudoDoObjeto'
+
+/**
+ * LUZ VISTA DE LONGE: o que o jogador recebe de uma luz fora da visão dele.
+ * Montada campo a campo para nada além do ponto atravessar: raio 0 (sem halo,
+ * então nada do que a luz ilumina aparece), sem a ficha que a carrega e sem
+ * as marcas de editor do mestre.
+ */
+export function farLightPoint(light: Light): Light {
+  return { id: light.id, x: light.x, y: light.y, radius: 0, color: light.color, intensity: light.intensity, vistaDeLonge: true }
+}
+
+/**
+ * Porta explorada que o jogador nunca viu: aparece fechada e destrancada, já
+ * com a cor dela (COR DA PORTA) — a cor é aparência, igual de longe e de perto.
+ */
+export function unseenDoor(door: DoorState): DoorState {
+  const unseen: DoorState = { open: false, locked: false, kind: door.kind }
+  if (door.cor !== undefined) unseen.cor = door.cor
+  return unseen
+}
+
+/**
+ * A porta como o jogador a vê: aberta ou fechada, nunca trancada — e sem o
+ * "Abre com" (CHAVE ABRE PORTA): o jogador nunca descobre que portas uma chave
+ * abre. Quem tem a chave só lê o nome dela na recusa do toque (`hostSession`).
+ * Aberta E trancada (mapa ou lembrança de antes da regra) fecha antes de o
+ * cadeado sair (`closeIfLocked`): o host já a trata como fechada
+ * (`isDoorPassable`), e sem isso o jogador a receberia aberta e destrancada.
+ */
+export function withoutLock(door: DoorState): DoorState {
+  const { abreCom: _chave, fechadura, ...semChave } = closeIfLocked(door)
+  // FECHADURA: vai só enquanto a porta está trancada, sem o segredo (é o que dá o "Tentar abrir");
+  // destrancada, some. Diz ao jogador que esta porta está trancada: o cadeado, o teclado e o disco se veem.
+  if (!door.locked || fechadura === undefined) return { ...semChave, locked: false }
+  return { ...semChave, locked: false, fechadura: fechaduraParaOJogador(fechadura) }
+}
+
+/**
+ * A porta como o jogador pode recebê-la: LISTA DO QUE VAI, como `pinForPlayer`.
+ * `porEstado` (ESTADO DO MUNDO) fica de fora: o id do estado e os valores que
+ * o mestre escreveu ("Maré", "baixa") diriam o que manda na porta e qual valor
+ * a abre. O jogador recebe só o efeito, já gravado em `open`/`locked`.
+ * `opensFrom` (PORTA DE UM LADO) também: o lado que abre é regra do mestre — o
+ * jogador descobre tentando, e quem decide é o host (`net/hostSession.ts`),
+ * com a porta do mapa do mestre. `abreCom` já sai antes, em `withoutLock`.
+ * `semEspiar` (o mestre não deixa espiar por esta porta) vai, e só como `true`:
+ * a tela do jogador esconde o "Espiar pela porta" em vez de oferecer um botão
+ * que o host vai recusar. Quem recusa continua sendo o host. A porta que o
+ * jogador nunca viu chega por `unseenDoor`, sem o campo, e a secreta sai como
+ * parede antes de chegar aqui.
+ * `animacao` (PORTA ANIMADA) vai: é só como a porta se mexe ao abrir, e a tela
+ * do jogador toca a mesma animação que a do mestre. Não diz nada do outro lado.
+ * `cor` (COR DA PORTA) vai pelo mesmo motivo: a tela dele pinta a porta como a
+ * do mestre. O cadeado e o contorno vermelho, não: a trancada chega fechada comum.
+ */
+export function doorForPlayer(door: DoorState): DoorState {
+  const forPlayer: DoorState = { open: door.open, locked: door.locked, kind: door.kind }
+  if (door.secret !== undefined) forPlayer.secret = door.secret
+  if (door.semEspiar === true) forPlayer.semEspiar = true
+  if (door.animacao !== undefined) forPlayer.animacao = door.animacao
+  if (door.cor !== undefined) forPlayer.cor = door.cor
+  // FECHADURA: `withoutLock` já a deixou só na trancada e sem o segredo (`fechaduraParaOJogador`).
+  if (door.fechadura !== undefined) forPlayer.fechadura = door.fechadura
+  return forPlayer
+}
+
+/**
+ * A luz como o jogador pode recebê-la: LISTA DO QUE VAI, como `doorForPlayer`.
+ * `porEstado` (ESTADO DO MUNDO) fica de fora: diria qual estado apaga a luz e
+ * com que valor. `locked`/`hidden` são do editor do mestre.
+ */
+export function lightForPlayer(light: Light): Light {
+  const forPlayer: Light = { id: light.id, x: light.x, y: light.y, radius: light.radius, color: light.color, intensity: light.intensity }
+  if (light.attachedTokenId !== undefined) forPlayer.attachedTokenId = light.attachedTokenId
+  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
+  if (light.camada !== undefined) forPlayer.camada = light.camada
+  // ITEM QUE ILUMINA: o "crepita como fogo" treme também na tela dele.
+  if (light.crepita === true) forPlayer.crepita = true
+  return forPlayer
+}
+
+/**
+ * A região como o jogador pode recebê-la: só o que a tela dele desenha.
+ * `data` (dado livre do mestre, ex.: o `endereco` de cada cômodo), `tag` (o
+ * rótulo que o mestre dá à região, que nomeia a área no aviso de gatilho) e
+ * `locked` (trava do editor) ficam no mestre — nada em `player/` nem em
+ * `pixi/` os lê. `tag` e `data` são obrigatórios no tipo, então saem vazios.
+ * A `room` segue para a regra dela logo em seguida no recorte.
+ */
+export function regionForPlayer(region: Region): Region {
+  const { data: _data, tag: _tag, locked: _locked, ...drawn } = region
+  return { ...drawn, tag: '', data: {} }
+}
+
+/**
+ * GRADE DE PRISÃO (`Wall.grade`, Meio-Termo): é desenho da JANELA (vê e não
+ * passa) numa parede sem porta. Fora disso a grade não tem o que desenhar e
+ * não sai — inclusive no pedaço de porta secreta, que já chega sem `janela`
+ * (`secretDoorAsWall`). Só `true` atravessa. Mesma referência quando não há o que tirar.
+ */
+export function gradeSoNaJanela(wall: Wall): Wall {
+  if (!('grade' in wall) || (wall.grade === true && wall.janela === true && wall.door === null)) return wall
+  const { grade: _grade, ...semGrade } = wall
+  return semGrade
+}
+
+export function wallWithPlayerDoor(wall: Wall): Wall {
+  return wall.door === null ? wall : { ...wall, door: doorForPlayer(wall.door) }
+}
+
+/**
+ * O objeto (cama, baú, mesa) como o jogador pode recebê-lo: a SILHUETA e mais
+ * nada. A tela dele pinta o retângulo chapado no lugar do móvel, com o tamanho
+ * e a rotação que o mestre deu (`pixi/drawPropSilhouettes.ts`).
+ *
+ * LISTA DO QUE VAI, no molde de `pinForPlayer`: a versão anterior copiava o
+ * objeto inteiro e só apagava a imagem, e com isso a trava de edição do mestre
+ * (`locked`) e qualquer campo que o arquivo trouxesse sem o app conhecer
+ * chegavam ao jogador. Ficam de fora:
+ * - `src`: caminho no disco do mestre — o jogador não tem a imagem;
+ * - `linkedMapPath`: diria que existe outro mapa ligado ao objeto;
+ * - `locked`, `hidden`, `secret`: estado de edição do mestre (o que está
+ *   oculto nem chega aqui: o filtro acima já tirou).
+ * `layer` vai porque a tela do jogador também filtra por camada (`visibleProps`).
+ */
+export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>): MapData['props'][number] {
+  const forPlayer: MapData['props'][number] = {
+    id: prop.id,
+    x: prop.x,
+    y: prop.y,
+    width: prop.width,
+    height: prop.height,
+    src: '',
+    linkedMapPath: null,
+  }
+  if (prop.rotation !== undefined) forPlayer.rotation = prop.rotation
+  if (prop.layer !== undefined) forPlayer.layer = prop.layer
+  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
+  if (prop.camada !== undefined) forPlayer.camada = prop.camada
+  // MOBÍLIA DESENHADA: o tipo é o desenho que a tela do jogador pinta por cima
+  // da silhueta. Só chega aqui o móvel que ele enxerga (o filtro acima tirou o
+  // resto), então o tipo não diz nada que a silhueta na tela já não diga. A
+  // aparência, a vista, a curva, a forma, o tecido e o desenho (Meio-Termo) vão
+  // junto, pela PORTA ÚNICA de `lib/mobilia.ts`: só o que o desenho sabe pintar.
+  Object.assign(forPlayer, mobiliaParaJogador(prop))
+  // OBJETO COM RÓTULO OU IMAGEM: só chega aqui objeto que o jogador enxerga
+  // (oculto, secreto, sob teto fechado e fora da visão já saíram acima), então
+  // o nome e a cópia pequena vão junto dele e de mais nenhum. Passam pela regra
+  // de `propPlayerLook.ts`: rótulo aparado e curto, imagem só em data URL.
+  const label = propPlayerLabel(prop.playerLabel)
+  if (label !== undefined) forPlayer.playerLabel = label
+  const image = propPlayerImage(prop.playerImage)
+  if (image !== undefined) forPlayer.playerImage = image
+  // ITEM NO CHÃO (entrega 5): a tela do jogador desenha a imagem do item e o
+  // toque abre o cartão dele. Cópia limpa e pela lista do que vai
+  // (`itemParaJogador`): imagem só por referência de mídia — o snapshot nunca
+  // carrega a imagem embutida —, sem o id do acervo nem o preço.
+  // ESTRELA DO ITEM (17/11/2026): só "algo brilha" — a marca e `itemDoBrilho`,
+  // sem nome, imagem, descrição, categoria nem quantidade. O nome chega na
+  // resposta do "Pegar"; o item inteiro, na mochila.
+  const item = itemDoObjeto(prop)
+  if (item !== null && prop.marcaDoItem === 'estrela') {
+    forPlayer.marcaDoItem = 'estrela'
+    forPlayer.item = itemDoBrilho(item)
+  } else if (item !== null) forPlayer.item = itemParaJogador(item)
+  // BARRA A PASSAGEM (`lib/obstaculosDeObjeto.ts`): a tela dele planeja o
+  // caminho com a mesma escolha do mestre. Só booleano (a travessia não confia
+  // no mapa do mestre); do objeto que ele já vê, não conta nada além disso.
+  if (typeof prop.barraPassagem === 'boolean') forPlayer.barraPassagem = prop.barraPassagem
+  // TAPA A VISÃO (construções, 12/11/2026): a luz e a "Visão" da batalha na tela dele são contadas com o recorte,
+  // com a mesma escolha do mestre. Só booleano; da construção que ele já recebe, não conta nada além disso.
+  if (typeof prop.tapaVisao === 'boolean') forPlayer.tapaVisao = prop.tapaVisao
+  // BAÚ, CAIXA E BARRIL (15/11/2026): só se abre com minigame ("fechado") ou já foi aberto. O conteúdo
+  // (itens, moedas, armadilha) nunca vai: o jogador só descobre ao vencer, pelo desfecho do host.
+  const abrivel = abrivelParaJogador(prop)
+  if (abrivel !== undefined) forPlayer.abrivel = abrivel
+  // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
+  const anda = andam.get(prop.id)
+  if (anda !== undefined) forPlayer.empurravel = anda
+  return forPlayer
+}

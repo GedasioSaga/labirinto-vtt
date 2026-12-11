@@ -1,4 +1,4 @@
-import type { Agua, CamadaId, Carimbo, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
+import type { CamadaId, Carimbo, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenContract, Wall, WatchAlert } from '../types/map'
 import { PERIODO_PADRAO, cenaNoEscuro, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
 import { TETO_DA_LUZ_EM_VISOES_DO_DIA, luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
 import { luzesDosItens } from './luzDoItem'
@@ -9,32 +9,23 @@ import { barrancoParaJogador } from './barranco'
 import { abismosParaJogador } from './abismo'
 import { abismosDoMapa } from './abismoPintado'
 import { barrancoComMaterial } from './materialDoBarranco'
-import type { Abismo } from '../types/map'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
 import { comNeblinaPintada, neblinaParaJogador, temNeblina } from './neblina'
 import { ambienteParaJogador, comAmbientePintado, temAmbiente } from './ambiente'
-import { aguasParaJogador, chaveDoEscondido, moraEm } from './agua/recorte'
-import { curvaGuardada } from './agua/forma'
+import { aguasParaJogador, chaveDoEscondido } from './agua/recorte'
 import { aguasDaVisaoDoJogador } from './agua/comoChao'
 import { foraDoChaoLivre } from './offFloor'
 import { carimbosParaJogador, importadosParaJogador as importadosDosCarimbos } from './carimbos'
 import { pegadaDoCarimbo, semCarimbosQueTapamEscondidos } from './carimbosQueBarram'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
-import { isTokenPhotoData } from './tokenPhoto'
-import { FALA_MAX_LETRAS } from './npcPatrol'
-import { tokenAsSeenByPlayer, tokenPublicNameMode } from './tokenPublicName'
+import { tokenPublicNameMode } from './tokenPublicName'
 import { barraVistaPeloJogador, type BarrasParaJogador } from './vidaDaFicha'
-import { lerAura } from './auras'
 import { cenarioParaJogador, pinoParaLeitura } from './cenarioDoPino'
 import { falasParaJogador } from './falasDoPino'
 import type { LeiturasDoJogador } from '../types/cenarioEFalas'
-import { ehImagemDaMesa } from './midia'
 import type { FormasVisiveis } from './mudarFicha'
-import { tokenConditionsOf } from './tokenConditions'
-import { condicoesPropriasOf } from './condicoesProprias'
-import { condicaoParaOJogador } from './condicoes/paraOJogador'
-import type { PastilhasDasFichas, PastilhasDoToken } from './condicoes/pastilhas'
-import { parseHexColor, selectedTokenColor, TOKEN_COLOR_DEFAULT } from './tokenColor'
+import type { PastilhasDasFichas } from './condicoes/pastilhas'
+import { selectedTokenColor, TOKEN_COLOR_DEFAULT } from './tokenColor'
 import { carrierIdOf } from './carry'
 import { vehicleOf } from './vehicle'
 import { marcaABordo } from '../regras/veiculo'
@@ -46,7 +37,7 @@ import { amostrasDoTerreno, semMaterial, temMaterial } from './terrenoDoChao'
 import { LAYER_IDS } from '../types/map'
 import { contextoDeCamadas, type ContextoDeCamadas } from './camadas/consulta'
 import { camadasDoJogadorDoMapa } from './camadas/doJogador'
-import { ehCamadaDeAntes, ehCamadaId, ehCamadaPadrao, soCamadasDeAntes } from './camadas/padrao'
+import { ehCamadaDeAntes, ehCamadaPadrao, soCamadasDeAntes } from './camadas/padrao'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { stairMidpoint } from './stairCurve'
@@ -56,7 +47,6 @@ import { recorteDoMinigame } from '../minigames/registro'
 import { desafiosDo, pinosDosDesafios } from './desafios'
 import { papeisNoChao, type PapeisDosDocumentos } from '../documentos/recorte'
 import { CLUE_TITLE_ONLY_IMAGE, clampClueText, clueTitleFrom } from './clues'
-import { propPlayerImage, propPlayerLabel } from './propPlayerLook'
 import { exitLabelsOf, exitPassageOf, isArrivalOnly, isExitPassage, travelExitsOf, unreadExitLabels, type OneWayExits } from './pinTravel'
 import { publicLockOf } from './pinLock'
 import { cabineNaParada, type CabineDeTransporte } from './cabine'
@@ -64,27 +54,21 @@ import { withoutAttachment } from './lightAttachment'
 import { parseTransicao } from '../transicoes/catalogo'
 import { parseCenario } from '../cenario/catalogo'
 import { marcaParaJogador } from './marcas'
-import { mobiliaParaJogador, vistaDosMoveisParaJogador } from './mobilia'
+import { vistaDosMoveisParaJogador } from './mobilia'
 import { amostrasAoLongoDoMuro } from './cercaCurva'
-import { itemOfPin, readCarriedItems } from './items'
+import { itemOfPin } from './items'
 import { alcancaPino } from '../regras/alcance'
-import { estaCongelada } from '../regras/congelado'
-import { semAsPecasDoEfeito } from './leituraDoItem'
-import { itemDoBrilho, itemDoObjeto, itemParaJogador } from './itemNoMapa'
-import { abrivelParaJogador } from './conteudoDoObjeto'
+import { itemParaJogador } from './itemNoMapa'
 import { estatuasQueAndam } from '../puzzles/estatuas/estatuasQueAndam'
-import { readMoedas } from './troca'
 import { lojaParaJogador } from './loja'
 import { keyForPin } from './doorKey'
-import { fechaduraParaOJogador } from './fechaduras/fechadura'
 import { computeVisibility, hasLineOfSight, visionSegments, type Segment } from './visibility'
 import { isDoorPassable } from './collision'
-import { closeIfLocked } from './doorLock'
 import { distanceToWall, tokenReachesDoor } from './doorReach'
 import { DARK_SIGHT_CELLS, darkVision, type Darkness } from './darkness'
 import { ancestorsOf, NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from './roomNesting'
 import { roomHasRoof, roomIsComodo } from './roomOps'
-import { comPiso, editandoUmPiso, ehPiso, mapaDoPiso, pisoDe } from './pisos'
+import { comPiso, editandoUmPiso, mapaDoPiso, pisoDe } from './pisos'
 import { cobertasDoPisoDeCima } from './abrigoDoAmbiente'
 import { clampRoomText, hasEnterText } from './roomText'
 import { hazardRooms, hazardsOf, obscuringRoomRings, visionRadiusAt, type PlayerHazard } from './hazards'
@@ -109,7 +93,7 @@ export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioD
 import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 import { amostrasNosAneis, type BoxedRing, type BoxedRoom, boxOf, boxRings, boxRooms, boxTouchesAny, type ClosedRoof, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto, ZONE_BUCKET, ZONE_BUCKET_MAX, zoneBucketKey } from './nevoa/caixas'
-import { activeConcealRings, activeConcealZones, type ActiveZone, isUsablePolygon, playerHiddenRings, roofRoomsOf, secretRoomsOf, strictlyInside, withoutSecretMark } from './nevoa/salaSecreta'
+import { activeConcealZones, type ActiveZone, isUsablePolygon, roofRoomsOf, secretRoomsOf, strictlyInside, withoutSecretMark } from './nevoa/salaSecreta'
 export { giftableRoomsOf, memoryBlockedRings, memoryVetoRings, playerBlockedRings, playerHiddenRings, salasSecretasPara } from './nevoa/salaSecreta'
 import { type RadiusRoom, roomVisionRadiusAt, roomVisionRadiusOf } from './nevoa/raioDaSala'
 export { raioDaFichaParaOMestre } from './nevoa/raioDaSala'
@@ -117,6 +101,14 @@ import { computeContourSamples, contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_
 export { wallLineSamples } from './nevoa/amostras'
 import { cellsWhere, type Glimpse, glimpsesThroughOpenings } from './nevoa/vislumbres'
 import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './nevoa/paredesDaPortaSecreta'
+import { comCamadaApagadaOcultaDoJogador, fichasNaCamadaDoJogador } from './nevoa/escondidoDosJogadores'
+export { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, fichasNaCamadaDoJogador, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
+import { drawingOutline, floorInCells, floorPieceForPlayer, floorWithout, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './nevoa/pincelNoChao'
+import { asShadow, companionsByToken, ondasDosOlhosCegos, shadowOfOtherPlayer, tokenForPlayer } from './nevoa/fichasParaJogador'
+export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasParaJogador'
+import { byId, keepSent, recalledList, recallItems, type RecallRules } from './nevoa/memoriaDaPlanta'
+export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
+import { doorForPlayer, farLightPoint, gradeSoNaJanela, lightForPlayer, propForPlayer, regionForPlayer, unseenDoor, wallWithPlayerDoor, withoutLock } from './nevoa/pecasParaJogador'
 
 /** Lista vazia de objetos: a visão sem construção que tape (`mapaDaVisao`). */
 const SEM_PROPS: MapData['props'] = []
@@ -218,122 +210,6 @@ function salasSecasDoRecorte(doMapa: readonly Region[], doRecorte: readonly Regi
 }
 
 /**
- * CAMADAS NO RECORTE (`lib/camadas/consulta.ts`): o que sai para o jogador
- * passa pelo olho "Jogadores veem" da camada do item — a escolhida, se existe;
- * senão a padrão do tipo. Mapa de antes sem `ocultasDoJogador` responde pela
- * lista `hiddenLayers` de sempre (Chão segue Salas, Desenhos segue Anotações).
- *
- * O host decide por aqui tudo o que é de ficha do jogador (a própria, troca e
- * oferta, trocar a vista, quem vai junto no "(N)", sinal e laser): o olho do
- * MESTRE (`visibleTokens(..., hiddenLayers)`) deixaria passar a ficha que o
- * mestre esconde só dos jogadores. `tokens` é um subconjunto de `map.tokens`
- * quando quem chama já filtrou.
- */
-export function fichasNaCamadaDoJogador(map: MapData, tokens: readonly Token[] = map.tokens): Token[] {
-  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
-  return tokens.filter((t) => camadas.jogadorVeItem('ficha', t))
-}
-
-/**
- * OBJETO QUE BARRA A PASSAGEM (`lib/obstaculosDeObjeto.ts`): o teste do objeto
- * que o host NÃO pode usar como obstáculo para o jogador, porque o recorte
- * nunca o entrega e a recusa "Objeto no caminho" contaria que ele existe:
- * - o de camada que os jogadores não veem (o olho "Jogadores veem", com a
- *   camada apagada a 0%, como em `fichasNaCamadaDoJogador`);
- * - o que tem qualquer amostra da silhueta (`propSamplePoints`, a mesma conta
- *   do recorte) em zona oculta ativa ou em sala secreta (`playerHiddenRings`).
- * `hidden` e `secret` do próprio objeto ficam com `objetoBarraPassagem`. O
- * teto fica de fora, como em `playerHiddenRings`: a sala com teto é lugar onde
- * a ficha entra andando, e o que há nela segura o passo como a parede dela.
- * As contas do mapa são feitas uma vez; o teste devolvido serve ao passo inteiro.
- */
-export function objetoEscondidoDosJogadores(map: MapData): (prop: MapData['props'][number]) => boolean {
-  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
-  const aneis = playerHiddenRings(map).filter((anel) => anel.length >= 3)
-  return (prop) => !camadas.jogadorVeItem('objeto', prop) || (aneis.length > 0 && propSamplePoints(prop).some((p) => aneis.some((anel) => pointInRing(p, anel))))
-}
-
-/**
- * CARIMBO QUE BARRA A PASSAGEM (`lib/carimbosQueBarram.ts`), no molde do objeto
- * acima (auditoria de 16/11/2026): o carimbo que o host NÃO pode usar para
- * segurar o passo do jogador, porque o recorte (`carimbosParaJogador`) nunca o
- * entrega e a recusa "Objeto no caminho" contaria que ele existe:
- * - o de camada que os jogadores não veem (com a camada apagada a 0%);
- * - o que tem o pé (`x`, `y`, o ponto que o recorte pergunta) em zona oculta
- *   ativa ou em sala secreta (`playerHiddenRings`).
- * O teto fica de fora, como no objeto: a árvore sob o teto fechado segura o
- * passo como a parede da sala. As contas do mapa são feitas uma vez.
- */
-export function carimboEscondidoDosJogadores(map: MapData): (carimbo: Carimbo) => boolean {
-  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
-  const aneis = playerHiddenRings(map).filter((anel) => anel.length >= 3)
-  return (carimbo) => !camadas.jogadorVeItem('carimbo', carimbo) || (aneis.length > 0 && aneis.some((anel) => pointInRing(carimbo, anel)))
-}
-
-/**
- * ABISMO (16/11/2026, `lib/abismo.ts`), no molde do carimbo acima: o abismo que
- * o host NÃO usa para segurar o passo do jogador, porque o recorte nunca o
- * entrega: todos, com a camada Terreno escondida dos jogadores; e o que tem a
- * boca inteira em lugar escondido dele (zona oculta, teto).
- */
-export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => boolean {
-  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return () => true
-  const aneis = playerHiddenRings(map).filter((anel) => anel.length >= 3)
-  return (abismo) => aneis.length > 0 && abismo.pontos.every((p) => aneis.some((anel) => pointInRing(p, anel)))
-}
-
-/**
- * ÁGUA QUE BARRA A PASSAGEM (`lib/agua/regra.ts`), no molde do objeto acima: o
- * ponto de uma água que o host NÃO pode usar para segurar o passo do jogador,
- * porque o recorte (`aguasParaJogador`) nunca o entrega e a recusa "A água barra
- * a passagem" contaria que ela existe:
- * - a água toda, com a camada Chão escondida dos jogadores ou apagada a 0% (a
- *   água mora em Chão: sem ela, nenhuma sai);
- * - a água toda que MORA numa sala secreta (a maioria da curva lá, `moraEm`); a
- *   que só passa por ela sai inteira (a sala fechada é chão aberto para ele) e
- *   barra também lá dentro;
- * - o ponto em zona oculta ativa.
- * A secreta fica com `aguaQueBarra`. O teto fica de fora, como no objeto: a água
- * sob o teto fechado barra, e a recusa dela é a da parede que ele não vê
- * (`TokenMoveOptions.aguaAVista`). As contas do mapa são feitas uma vez.
- */
-export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua, p: RegionPoint) => boolean {
-  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('chao')) return () => true
-  const zonas = activeConcealRings(map).filter((anel) => anel.length >= 3)
-  const salas = secretRoomsOf(map)
-    .map((r) => r.points)
-    .filter((anel) => anel.length >= 3)
-  const naSala = (p: RegionPoint): boolean => salas.some((anel) => pointInRing(p, anel))
-  const moraNaSala = new Map<string, boolean>()
-  const mora = (agua: Agua): boolean => {
-    if (salas.length === 0) return false
-    const ja = moraNaSala.get(agua.id)
-    if (ja !== undefined) return ja
-    const agora = moraEm(curvaGuardada(agua, map.grid), naSala)
-    moraNaSala.set(agua.id, agora)
-    return agora
-  }
-  return (agua, p) => mora(agua) || (zonas.length > 0 && zonas.some((anel) => pointInRing(p, anel)))
-}
-
-/**
- * OPACIDADE 0 = O JOGADOR NÃO VÊ (revisão da fatia 6, decisão do
- * orquestrador): camada a 0% com o olho dos jogadores ligado mandava
- * `{ id, alfa: 0 }` e TODOS os itens dela no pacote — invisíveis na tela,
- * mas inteiros no fio. Para o recorte, a camada apagada entra na lista das
- * escondidas dos jogadores: os itens são cortados, ela sai de
- * `camadasDoJogador` e das duas visões. O mapa do mestre não muda (é só a
- * cópia que o recorte lê); o slider avisa "0% some para todos".
- */
-function comCamadaApagadaOcultaDoJogador(map: MapData): MapData {
-  const opacidades = map.opacidadeDasCamadas
-  if (opacidades === undefined) return map
-  const ocultas = map.ocultasDoJogador ?? map.hiddenLayers
-  const apagadas = Object.entries(opacidades).flatMap(([id, alfa]) => (alfa === 0 && ehCamadaId(id) && !ocultas.includes(id) ? [id] : []))
-  return apagadas.length === 0 ? map : { ...map, ocultasDoJogador: [...ocultas, ...apagadas] }
-}
-
-/**
  * `hiddenLayers` do recorte: o olho "Jogadores veem" já resolvido, nas 9 de
  * sempre (é a lista que a tela do jogador lê). Sem `ocultasDoJogador` é a
  * própria lista do mapa, como sempre saiu.
@@ -408,529 +284,12 @@ function livresNoPacote(recorte: MapData): Set<CamadaId> {
 }
 
 /**
- * Chão sem as peças escondidas, cacheado pelo array imutável `map.floor`: o
- * contorno do chão (visão) é cacheado pela referência. Mais de uma chave por
- * chão: a visão do jogador, o cone de cada prédio e o segundo recorte de quem
- * espia pela porta aberta (com o chão do prédio espiado) pedem recortes
- * diferentes no mesmo snapshot — com uma chave só um apagava o outro
- * (contorno refeito a cada passo).
- */
-const playerFloorCache = new WeakMap<readonly unknown[], Map<string, unknown[]>>()
-/** Recortes guardados por chão; passou disso, descarta o mais antigo (chão novo a cada edição, então é raro). */
-const MAX_FLOOR_CUTS = 8
-
-function floorWithout(floor: FloorPiece[], hiddenIds: ReadonlySet<string>): FloorPiece[] {
-  return listaSemIds(floor, hiddenIds)
-}
-
-/**
- * A lista sem os ids, guardada pela referência dela como `floorWithout` (a mesma
- * cache): as Salas e os desenhos que são chão na visão enviada (`regioesDaVisao`)
- * voltam na MESMA lista a cada recorte, e o contorno do chão segue cacheado.
- */
-function listaSemIds<T extends { id: string }>(lista: T[], hiddenIds: ReadonlySet<string>): T[] {
-  if (hiddenIds.size === 0) return lista
-  const key = [...hiddenIds].sort().join('|')
-  let cuts = playerFloorCache.get(lista) as Map<string, T[]> | undefined
-  const cached = cuts?.get(key)
-  if (cached !== undefined) return cached
-  const out = lista.filter((f) => !hiddenIds.has(f.id))
-  if (cuts === undefined) {
-    cuts = new Map()
-    playerFloorCache.set(lista, cuts)
-  }
-  if (cuts.size >= MAX_FLOOR_CUTS) {
-    const oldest = cuts.keys().next()
-    if (oldest.done !== true) cuts.delete(oldest.value)
-  }
-  cuts.set(key, out)
-  return out
-}
-
-/**
- * O pedaço de uma peça de chão ESCONDIDA que cai nas células que o pincel
- * revelou, como peça de blocos na grade do pincel (`REVEAL_BRUSH_CELL`, a
- * mesma origem de `cellKeyAt`). Célula entra quando o CENTRO dela está no
- * chão da peça. Nada da forma original atravessa — nem medida, nem ruído, nem
- * giro —, só as células pintadas: o resto da peça é o que a zona esconde.
- * Sem célula nenhuma no chão, `null`.
- */
-function floorInCells(piece: FloorPiece, cells: readonly string[]): FloorPiece | null {
-  const b = pieceBounds(piece)
-  const blocos: { col: number; row: number }[] = []
-  for (const key of cells) {
-    const c = cellCenter(key)
-    if (c === null || c.x < b.minX || c.x > b.maxX || c.y < b.minY || c.y > b.maxY) continue
-    if (pieceDistance(piece, c.x, c.y) > 0) continue
-    blocos.push({ col: Math.floor(c.x / REVEAL_BRUSH_CELL), row: Math.floor(c.y / REVEAL_BRUSH_CELL) })
-  }
-  if (blocos.length === 0) return null
-  const out: FloorPiece = { id: `${piece.id}~pincel`, shape: { kind: 'blocos', cell: REVEAL_BRUSH_CELL, cells: blocos }, op: piece.op, modifiers: {} }
-  if (piece.fillColor !== undefined) out.fillColor = piece.fillColor
-  // TERRENO (CHÃO E CAMINHO, 12/11/2026): o pedaço revelado guarda o material e o
-  // "Conta como Chão" desligado — sem ele, um caminho que não limita passaria a limitar
-  // nas células reveladas. A borda decorativa fica: a forma aqui é de células.
-  if (piece.material !== undefined) out.material = piece.material
-  if (piece.soPintura === true) out.soPintura = true
-  return out
-}
-
-/**
- * A peça de chão como o jogador a recebe: sem o NOME que o mestre deu à camada
- * ("Covil do dragão" contaria o que a sala é). Cacheado pela peça — a store é
- * imutável, então a peça sem mudança volta o MESMO objeto e o "só o que mudou"
- * do pacote não reenvia o chão inteiro a cada recorte. Sem nome: a própria peça.
- */
-const floorWithoutName = new WeakMap<FloorPiece, FloorPiece>()
-function floorPieceForPlayer(piece: FloorPiece): FloorPiece {
-  if (piece.nome === undefined) return piece
-  let out = floorWithoutName.get(piece)
-  if (out === undefined) {
-    out = { ...piece }
-    delete out.nome
-    floorWithoutName.set(piece, out)
-  }
-  return out
-}
-
-/** Passo, em px de mundo, da amostragem da parede que entra no pedaço pintado: um quarto da célula do pincel. */
-const BRUSH_WALL_STEP = REVEAL_BRUSH_CELL / 4
-/** Acima disto (parede de ~50 mil px) a parede não é recortada e não sai: erra para o lado de esconder. */
-const BRUSH_WALL_MAX_STEPS = 20_000
-
-/**
- * Trechos da parede em que as amostras passam em `shown`, como paredes
- * novas (`<id>~pincel<n>`). As pontas de cada trecho são amostras que
- * passaram, então o trecho nunca avança sobre o escondido: erra até um passo
- * para DENTRO. Coordenada não-finita ou parede enorme não sai.
- */
-function wallRunsWhere(wall: Wall, shown: (p: RegionPoint) => boolean): Wall[] {
-  const steps = Math.ceil(Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / BRUSH_WALL_STEP)
-  if (!Number.isFinite(steps) || steps > BRUSH_WALL_MAX_STEPS) return []
-  const n = Math.max(1, steps)
-  const runs: Wall[] = []
-  let start: RegionPoint | null = null
-  let end: RegionPoint | null = null
-  for (let i = 0; i <= n + 1; i += 1) {
-    const t = i / n
-    const p = i <= n ? { x: wall.x1 + (wall.x2 - wall.x1) * t, y: wall.y1 + (wall.y2 - wall.y1) * t } : null
-    if (p !== null && shown(p)) {
-      if (start === null) start = p
-      end = p
-      continue
-    }
-    // Amostra escondida (ou o fim da parede) fecha o trecho aberto.
-    if (start !== null && end !== null && (start.x !== end.x || start.y !== end.y)) {
-      runs.push({ ...wall, id: `${wall.id}~pincel${runs.length}`, x1: start.x, y1: start.y, x2: end.x, y2: end.y })
-    }
-    start = null
-    end = null
-  }
-  return runs
-}
-
-/**
- * Pontos ao longo da parede a cada `BRUSH_WALL_STEP`, pontas inclusas — a
- * mesma malha de `wallRunsWhere`. `null` = coordenada não-finita ou parede
- * enorme: quem pergunta escolhe o lado de esconder.
- */
-function wallStepSamples(wall: Wall): RegionPoint[] | null {
-  const steps = Math.ceil(Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / BRUSH_WALL_STEP)
-  if (!Number.isFinite(steps) || steps > BRUSH_WALL_MAX_STEPS) return null
-  const n = Math.max(1, steps)
-  return Array.from({ length: n + 1 }, (_, i) => ({ x: wall.x1 + ((wall.x2 - wall.x1) * i) / n, y: wall.y1 + ((wall.y2 - wall.y1) * i) / n }))
-}
-
-/** Contorno de uma forma: vértices em ordem; `closed` fecha o último no primeiro e a forma tem interior. */
-interface ShapeOutline {
-  points: RegionPoint[]
-  closed: boolean
-}
-
-/**
- * Passo, em px de mundo, da amostragem densa que pergunta se a forma tem
- * trecho escondido: meia célula do pincel, então toda célula que a forma
- * cobre por dentro recebe ao menos uma amostra.
- */
-const BRUSH_SHAPE_STEP = REVEAL_BRUSH_CELL / 2
-/** Acima disto a forma não é amostrada e conta como tendo trecho escondido: erra para o lado de esconder. */
-const BRUSH_SHAPE_MAX_SAMPLES = 40_000
-/** Lados do polígono que envolve círculo e elipse no contorno de desenho. */
-const ELLIPSE_OUTLINE_SIDES = 16
-
-/**
- * Algum ponto da forma cai em `hidden`? Amostra cada aresta a cada
- * `BRUSH_SHAPE_STEP` e, com a forma fechada, uma grade no interior. Forma
- * grande demais ou coordenada não-finita responde "sim".
- */
-function hasHiddenStretch(outline: ShapeOutline, hidden: (p: RegionPoint) => boolean): boolean {
-  const pts = outline.points
-  const box = boxOf(pts)
-  if (box === null) return false
-  if (pts.length === 1) return hidden(pts[0])
-  let budget = BRUSH_SHAPE_MAX_SAMPLES
-  const edges = outline.closed && pts.length >= 3 ? pts.length : pts.length - 1
-  for (let i = 0; i < edges; i += 1) {
-    const a = pts[i]
-    const b = pts[(i + 1) % pts.length]
-    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / BRUSH_SHAPE_STEP))
-    budget -= steps + 1
-    if (!Number.isFinite(steps) || budget < 0) return true
-    for (let k = 0; k <= steps; k += 1) {
-      const t = k / steps
-      if (hidden({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) return true
-    }
-  }
-  if (!outline.closed || pts.length < 3) return false
-  const cols = Math.ceil((box.maxX - box.minX) / BRUSH_SHAPE_STEP) + 1
-  const rows = Math.ceil((box.maxY - box.minY) / BRUSH_SHAPE_STEP) + 1
-  if (!Number.isFinite(cols * rows) || cols * rows > budget) return true
-  for (let i = 0; i < cols; i += 1) {
-    for (let j = 0; j < rows; j += 1) {
-      const p = { x: box.minX + i * BRUSH_SHAPE_STEP, y: box.minY + j * BRUSH_SHAPE_STEP }
-      if (pointInRing(p, pts) && hidden(p)) return true
-    }
-  }
-  return false
-}
-
-/** Polígono que ENVOLVE a elipse (circunscrito): a amostragem nunca fica aquém da borda desenhada. */
-function ellipseOutline(cx: number, cy: number, rx: number, ry: number): RegionPoint[] {
-  const grow = 1 / Math.cos(Math.PI / ELLIPSE_OUTLINE_SIDES)
-  return Array.from({ length: ELLIPSE_OUTLINE_SIDES }, (_, i) => {
-    const a = (2 * Math.PI * i) / ELLIPSE_OUTLINE_SIDES
-    return { x: cx + Math.cos(a) * rx * grow, y: cy + Math.sin(a) * ry * grow }
-  })
-}
-
-/** O contorno de um desenho para `hasHiddenStretch`: traço aberto, forma com área fechada, texto no ponto de âncora. */
-function drawingOutline(drawing: Drawing): ShapeOutline {
-  switch (drawing.kind) {
-    case 'freehand':
-    case 'curve':
-    case 'path':
-      return { points: drawing.points, closed: false }
-    case 'line':
-      return {
-        points: [
-          { x: drawing.x1, y: drawing.y1 },
-          { x: drawing.x2, y: drawing.y2 },
-        ],
-        closed: false,
-      }
-    case 'text':
-      return { points: [{ x: drawing.x, y: drawing.y }], closed: false }
-    case 'polygon':
-      return { points: drawing.points, closed: true }
-    case 'circle':
-      return { points: ellipseOutline(drawing.cx, drawing.cy, drawing.radius, drawing.radius), closed: true }
-    case 'ellipse':
-      return { points: ellipseOutline(drawing.cx, drawing.cy, drawing.rx, drawing.ry), closed: true }
-    case 'rect':
-      return {
-        points: [
-          { x: drawing.x, y: drawing.y },
-          { x: drawing.x + drawing.w, y: drawing.y },
-          { x: drawing.x + drawing.w, y: drawing.y + drawing.h },
-          { x: drawing.x, y: drawing.y + drawing.h },
-        ],
-        closed: true,
-      }
-  }
-}
-
-/**
- * Por id de ficha, a marca do jogador dono dela — só fichas de OUTROS
- * jogadores. Ficha que o próprio jogador também tem não entra: ela é dele.
- */
-function companionsByToken(ownership: Record<string, string[]>, playerId: string, owned: ReadonlySet<string>, marks: CompanionMarks | undefined): Map<string, TokenCompanion> {
-  const byToken = new Map<string, TokenCompanion>()
-  if (marks === undefined) return byToken
-  for (const [ownerId, tokenIds] of Object.entries(ownership)) {
-    if (ownerId === playerId) continue
-    const mark = marks.get(ownerId)
-    if (mark === undefined) continue
-    for (const id of tokenIds) {
-      if (!owned.has(id) && !byToken.has(id)) byToken.set(id, { name: mark.name, color: mark.color })
-    }
-  }
-  return byToken
-}
-
-/**
- * VULTO NO ESCURO: além desta fração do raio de visão de quem olha, a ficha de
- * outro jogador fora de toda luz chega sem rótulo. Metade do raio: perto o
- * bastante para ler o rosto, longe o bastante para o rótulo não entregar o
- * disfarce do outro lado da sala (a 700 px, na rodada 10).
- */
-const SHADOW_DISTANCE_FRACTION = 0.5
-
-/**
- * Quais fichas este jogador recebe como VULTO: as de OUTRO jogador (NPC não
- * muda; a própria nunca) mais longe que `SHADOW_DISTANCE_FRACTION` do raio de
- * TODA ficha dele e fora do raio de toda luz que ele recebe.
- * `otherPlayerTokenIds` já vem sem as fichas dele; `radiusOf` é o raio de
- * cada ficha dele (RAIO POR FICHA, ver `filterMapForGroup`). `litBy` diz se a
- * luz alcança o ponto de verdade (Luz L2): a parede entre a luz e a ficha
- * conta, senão a tocha do outro lado da cerca devolvia o rótulo de quem está
- * no escuro — à noite, com o raio curto, é um canal aberto.
- */
-function shadowOfOtherPlayer(
-  otherPlayerTokenIds: ReadonlySet<string>,
-  ownTokens: readonly Token[],
-  lights: readonly Light[],
-  radiusOf: (token: Token) => number,
-  litBy: (light: Light, at: RegionPoint) => boolean,
-): (token: Token) => boolean {
-  return (token) => {
-    if (!otherPlayerTokenIds.has(token.id)) return false
-    if (ownTokens.some((own) => Math.hypot(own.x - token.x, own.y - token.y) <= radiusOf(own) * SHADOW_DISTANCE_FRACTION)) return false
-    const at = { x: token.x, y: token.y }
-    return !lights.some((l) => Math.hypot(l.x - token.x, l.y - token.y) <= l.radius && litBy(l, at))
-  }
-}
-
-/** O vulto: a peça no lugar, sem nome, sem cor (cinza da mesa), sem foto (a da forma inclusive) e sem aura. */
-function asShadow(token: Token): Token {
-  const { aura: _aura, fotoDaForma: _fotoDaForma, ...semAparencia } = token
-  return { ...semAparencia, name: '', color: null, image: null, imageData: null }
-}
-
-/**
  * O pino chega a este jogador pela lista de quem vê? Sem lista, sim. Sem
  * jogador (a tela da mesa, vista por todos), só o pino sem lista chega.
  */
 function pinReachesPlayer(audiences: PinAudiences | undefined, pinId: string, playerId: string | undefined): boolean {
   const chosen = audiences?.get(pinId)
   return chosen === undefined || (playerId !== undefined && chosen.has(playerId))
-}
-
-/** O que o recorte já decidiu sobre UMA ficha antes de montá-la (`tokenForPlayer`). */
-interface TokenCut {
-  /** A ficha é de quem recebe o recorte (própria ou emprestada): a mochila vai. */
-  isOwner: boolean
-  /** O dono lê o nome de trabalho; o resto — a emprestada inclusive — lê o "Nome para os jogadores". */
-  readsRealName: boolean
-  /** A marca do guarda que ESTE recorte decidiu; `null` = nenhuma. */
-  alert: WatchAlert | null
-  /** AJUDANTE CONTRATADO: o acordo da SESSÃO, só na emprestada que vai a quem a segura. */
-  contract: TokenContract | undefined
-  /**
-   * NPC EMPRESTADO: a ficha de NPC na posse de quem recebe, sem acordo — a tela dele não oferece nome nem foto.
-   * A peça NPC que o host conta como ficha do jogador (`PlayerOnlyView.fichasDoPersonagem`) não é emprestada.
-   */
-  lentNpc: boolean
-  /** MARCA DE COMPANHEIRO que ESTE recorte decidiu (`companionsByToken`); `undefined` = nenhuma. */
-  companion: TokenCompanion | undefined
-  /** VEÍCULO: a ficha do DONO está a bordo (e se é a motorista); `undefined` = a pé, ou ficha de outro. */
-  aBordo?: TokenAboard
-  /** VEÍCULO: a ficha é um veículo em que o jogador deste recorte pode subir. */
-  embarcavel?: boolean
-  /** MAPA DE CONTINENTE: a cor do pino que ESTE recorte decidiu (`pinoOf`); `undefined` = ficha de sempre. */
-  pino?: string
-  /** BARRA DE VIDA: a proporção que ESTE recorte decidiu (`barraVistaPeloJogador`); `undefined` = sem barra. */
-  health?: TokenHealth
-  /** MUDAR FICHA: a imagem da forma que o host achou na ficha de personagem ligada (`formas`); `undefined` = a foto de sempre. */
-  fotoDaForma?: string
-  /** CONDIÇÕES NA FICHA (E4a): as pastilhas que a ficha de personagem ligada acende (`pastilhas`); `undefined` = as do próprio token. */
-  pastilhas?: PastilhasDoToken
-}
-
-/**
- * A ficha como o jogador pode recebê-la. Quem decide SE ela vai é o filtro de
- * `filterMapForGroup`; aqui se decide O QUE vai, e sai SEMPRE numa cópia.
- *
- * LISTA DO QUE VAI, no molde de `lightForPlayer`, e não "copia tudo e apaga o
- * que não pode": campo que o arquivo trouxer e o recorte não conhece (versão
- * futura, edição à mão, a agenda de um NPC) fica na máquina do mestre por
- * padrão. Campo novo na ficha só chega ao jogador entrando aqui.
- * - `name`: quem lê o real, o real; os outros, o "Nome para os jogadores"
- *   (`tokenAsSeenByPlayer`). `publicName` em si nunca vai.
- * - `image`/`imageData`: só foto AUTO-CONTIDA (`data:image/...`); caminho no
- *   disco do mestre vira `null`. Filtro por FORMA, não por nome.
- * - `rotation`: presente (0 inclusive) é a frente da ficha — nunca vira ausente.
- * - `color`: só `#rrggbb`; texto torto no campo não sai.
- * - `conditions`: só os ids da lista (`tokenConditionsOf`).
- * - `health`: só a deste recorte (`cut.health`): a PROPORÇÃO da ficha do
- *   sistema ligada, na ficha de jogador ou na que ele controla (`lib/vidaDaFicha.ts`).
- *   A vida antiga gravada no token (`Token.health` do mapa) nunca sai.
- * - `alerta`: só a marca deste recorte; a gravada no mapa e o cone (`vigia`) ficam.
- * - `secret`: a tela do dono pinta a própria ficha secreta mais apagada.
- * - `mochila`: só a do DONO, item a item com id e nome (`readCarriedItems`).
- * - `moedas`: só a bolsa do DONO, e só inteiro positivo (`readMoedas`).
- * - `contrato`: só o da sessão (`cut.contract`); o gravado no mapa nunca.
- * - `emprestada`: só a deste recorte (`cut.lentNpc`); a gravada no mapa nunca.
- * - `locked`: só na ficha do DONO, e só travada (o cadeado da tela dele); na
- *   de outro diria quem o mestre está segurando.
- * - `congelado`: a mesma regra do `locked` — só na do DONO e só `true` (o
- *   floco e o aviso "Congelado pelo mestre"; `lib/congelar.ts`).
- * - `piso`: o da ficha (só as do piso do recorte chegam aqui, então não conta
- *   nada de outro piso); a escada da tela dele decide subir ou descer por ele.
- * - `companion`: só a marca deste recorte (`cut.companion`, nome e cor de quem
- *   está na mesa); a gravada no mapa do mestre nunca.
- * - `fala`: o que o NPC diz agora (passo "Falar" da patrulha), só texto e no teto.
- * - `aBordo`: só na ficha do DONO e só `{ motorista }` (`cut.aBordo`) — a tela
- *   dele diz "No veículo · motorista" e oferece "Descer"; quem mais vai a bordo, não.
- * - `embarcavel`: só a marca deste recorte (`cut.embarcavel`) no veículo que ele
- *   vê — o botão "Subir"; lugares e passageiros, não.
- * - `pino`: só a cor que este recorte decidiu (`cut.pino`, MAPA DE CONTINENTE),
- *   na ficha de jogador que já sai; a lista de donos fica no mestre.
- * - `aura`: o tipo da lista e o interruptor (`lerAura`), em toda ficha que ele
- *   vê: é aparência, como a cor. O vulto sai sem ela (`asShadow`).
- * - `fotoDaForma`: só a imagem deste recorte (`cut.fotoDaForma`, MUDAR FICHA),
- *   e só referência de mídia ou a embutida. O id do cartão (`formaVisivel`) fica:
- *   a ficha de personagem é do mestre.
- * Ficam de fora, entre outros: `vigia`, `patrulha` (por onde o NPC vai passar),
- * `rotina` (os postos, com a cena de cada um), `levadoPor` (aponta para ficha
- * que o recorte pode ter escondido), `veiculo` (lugares e a lista de quem vai
- * a bordo: o id entregaria ficha que a névoa ou o mestre escondem — de TODA
- * ficha, a do dono inclusive), `npc`, `playerCharacter` (diria quais
- * fichas estão sem dono), `hidden` (ficha oculta nem chega aqui) e
- * `characterId` (vínculo do mestre; o jogador recebe `null`).
- */
-function tokenForPlayer(token: Token, cut: TokenCut): Token {
-  const forPlayer: Token = {
-    id: token.id,
-    characterId: null,
-    name: tokenAsSeenByPlayer(token, cut.readsRealName).name,
-    x: token.x,
-    y: token.y,
-    size: token.size,
-    image: isTokenPhotoData(token.image) ? token.image : null,
-  }
-  if (token.imageData !== undefined) forPlayer.imageData = isTokenPhotoData(token.imageData) ? token.imageData : null
-  if (token.rotation !== undefined) forPlayer.rotation = token.rotation
-  if (parseHexColor(token.color) !== null) forPlayer.color = token.color
-  // CONDIÇÕES NA FICHA (E4a): com ficha de personagem ligada, as pastilhas vêm dela (`cut.pastilhas`,
-  // montadas pelo host com as do token juntas); sem, as do próprio token, como sempre.
-  const conditions = cut.pastilhas?.conditions ?? tokenConditionsOf(token)
-  if (conditions.length > 0) forPlayer.conditions = [...conditions]
-  // CONDIÇÃO CRIADA PELO MESTRE: já limpa campo a campo (`condicoesPropriasOf`): só texto curto, cor `#rrggbb`, id de
-  // desenho da biblioteca e símbolo de até 2 caracteres. As da ficha passam pelo mesmo leitor. Depois, a lista do que PASSA
-  // (`condicaoParaOJogador`; LC-2 (i) do laboratório, o 23 e o E6): o desenho, o tipo e as regras (as peças, o prazo e as
-  // saídas; a regra de antes já em peças), as mesmas da lista da batalha; o "Confira", a origem e a regra crua (`regra`,
-  // `n`, `gatilho`) ficam com o mestre.
-  const condicoesProprias = (cut.pastilhas?.condicoesProprias ?? condicoesPropriasOf(token)).map(condicaoParaOJogador)
-  if (condicoesProprias.length > 0) forPlayer.condicoesProprias = condicoesProprias
-  if (cut.health !== undefined) forPlayer.health = { ...cut.health }
-  if (cut.alert !== null) forPlayer.alerta = cut.alert
-  if (token.secret !== undefined) forPlayer.secret = token.secret
-  if (cut.isOwner) {
-    const mochila = readCarriedItems(token.mochila)
-    // EFEITO DO ITEM (Fase 7, decisão C8): a vaga vai com a frase do efeito, nunca com as peças; o host lê as dele.
-    if (mochila !== undefined) forPlayer.mochila = mochila.map(semAsPecasDoEfeito)
-    // BOLSA: mesma regra da mochila — só o dono lê quanto a ficha carrega.
-    const moedas = readMoedas(token.moedas)
-    if (moedas !== undefined) forPlayer.moedas = moedas
-  }
-  if (cut.contract !== undefined) forPlayer.contrato = { ...cut.contract }
-  if (cut.lentNpc) forPlayer.emprestada = true
-  // FICHA SEGURADA PELO MESTRE: a trava só atravessa na ficha do próprio
-  // jogador, onde vira o cadeado da tela dele. Na de outro (colega, NPC que o
-  // mestre segura) ela diria quem o mestre está segurando.
-  if (cut.isOwner && token.locked === true) forPlayer.locked = true
-  // CONGELAR FICHA: mesma mão da trava — só na do dono; na de outro diria quem o mestre congelou.
-  if (cut.isOwner && estaCongelada(token)) forPlayer.congelado = true
-  // PISOS NA MESMA CENA: a escada da tela dele (`escadaDaFicha`) lê o piso da
-  // ficha para saber se sobe ou desce. Só vai piso válido e fora do térreo
-  // (térreo é o campo ausente, como no arquivo — `comPiso`).
-  if (ehPiso(token.piso) && token.piso !== 0) forPlayer.piso = token.piso
-  if (cut.companion !== undefined) forPlayer.companion = { name: cut.companion.name, color: cut.companion.color }
-  // FALA DO NPC (passo "Falar" da patrulha): vai junto com a ficha que ele vê,
-  // só texto, no teto do balão. A macro que a produziu (`patrulha`) fica.
-  if (typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
-  if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista }
-  if (cut.embarcavel === true) forPlayer.embarcavel = true
-  if (cut.pino !== undefined) forPlayer.pino = cut.pino
-  // AURA DA FICHA: aparência, vai com a ficha que ele vê; só o tipo da lista e o interruptor.
-  const aura = lerAura(token.aura)
-  if (aura !== null) forPlayer.aura = aura
-  // Transformações (M4b): e a marca de que ela vem da forma ligada (o menu "Aura" dele some enquanto ela vale).
-  if (aura !== null && token.auraDaForma === true) forPlayer.auraDaForma = true
-  // MUDAR FICHA: a imagem da forma que o host achou na ficha ligada; caminho de disco ou URL de fora não sai.
-  if (ehImagemDaMesa(cut.fotoDaForma)) forPlayer.fotoDaForma = cut.fotoDaForma
-  // CAMADA: só o id (o nome fica no modelo do mestre), para a tela do jogador
-  // pôr a ficha no nó da camada; a torta sai em `recorteSemCamadaTorta`.
-  if (token.camada !== undefined) forPlayer.camada = token.camada
-  return forPlayer
-}
-
-/** Uma ficha que quem chega sem personagem pode pedir: só o id e o nome. */
-export interface ClaimableToken {
-  tokenId: string
-  name: string
-}
-
-/**
- * A LISTA DE FICHAS LIVRES de quem entra sem personagem. Vai a quem ainda não
- * tem visão nenhuma, então não passa pelo recorte da névoa: entra só o que o
- * MESTRE oferece — ficha marcada "Ficha de jogador" —, e nunca a que ele
- * esconde (secreta, oculta no editor, em camada oculta) nem a que já é de
- * alguém (`taken`: dono conectado ou não, assento guardado). Sai só id e nome:
- * nem cena, nem posição. Em ordem de nome; ficha repetida entre cenas, uma vez.
- */
-export function claimableTokensForPlayer(maps: readonly MapData[], taken: ReadonlySet<string>): ClaimableToken[] {
-  const seen = new Set<string>()
-  const out: ClaimableToken[] = []
-  for (const map of maps) {
-    for (const token of fichasNaCamadaDoJogador(map)) {
-      if (token.playerCharacter !== true || token.secret === true || token.hidden === true) continue
-      if (taken.has(token.id) || seen.has(token.id)) continue
-      seen.add(token.id)
-      out.push({ tokenId: token.id, name: token.name })
-    }
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.tokenId.localeCompare(b.tokenId))
-}
-
-/**
- * LUZ VISTA DE LONGE: o que o jogador recebe de uma luz fora da visão dele.
- * Montada campo a campo para nada além do ponto atravessar: raio 0 (sem halo,
- * então nada do que a luz ilumina aparece), sem a ficha que a carrega e sem
- * as marcas de editor do mestre.
- */
-function farLightPoint(light: Light): Light {
-  return { id: light.id, x: light.x, y: light.y, radius: 0, color: light.color, intensity: light.intensity, vistaDeLonge: true }
-}
-
-/**
- * Porta explorada que o jogador nunca viu: aparece fechada e destrancada, já
- * com a cor dela (COR DA PORTA) — a cor é aparência, igual de longe e de perto.
- */
-function unseenDoor(door: DoorState): DoorState {
-  const unseen: DoorState = { open: false, locked: false, kind: door.kind }
-  if (door.cor !== undefined) unseen.cor = door.cor
-  return unseen
-}
-
-/**
- * A porta como o jogador a vê: aberta ou fechada, nunca trancada — e sem o
- * "Abre com" (CHAVE ABRE PORTA): o jogador nunca descobre que portas uma chave
- * abre. Quem tem a chave só lê o nome dela na recusa do toque (`hostSession`).
- * Aberta E trancada (mapa ou lembrança de antes da regra) fecha antes de o
- * cadeado sair (`closeIfLocked`): o host já a trata como fechada
- * (`isDoorPassable`), e sem isso o jogador a receberia aberta e destrancada.
- */
-function withoutLock(door: DoorState): DoorState {
-  const { abreCom: _chave, fechadura, ...semChave } = closeIfLocked(door)
-  // FECHADURA: vai só enquanto a porta está trancada, sem o segredo (é o que dá o "Tentar abrir");
-  // destrancada, some. Diz ao jogador que esta porta está trancada: o cadeado, o teclado e o disco se veem.
-  if (!door.locked || fechadura === undefined) return { ...semChave, locked: false }
-  return { ...semChave, locked: false, fechadura: fechaduraParaOJogador(fechadura) }
-}
-
-export function emptyPlanMemory(): PlanMemory {
-  return { walls: new Map(), floor: new Map(), regions: new Map(), drawings: new Map(), markers: new Map(), lines: new Map(), stairs: new Map(), pins: new Map() }
-}
-
-function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
-  return new Map(items.map((item) => [item.id, item]))
-}
-
-/** Só os itens de `all` cujo id saiu em `sent`, na versão ORIGINAL (a do mapa, não a recortada). */
-function keepSent<T extends { id: string }>(all: ReadonlyMap<string, T>, sent: readonly { id: string }[]): Map<string, T> {
-  const ids = new Set(sent.map((item) => item.id))
-  return new Map([...all].filter(([id]) => ids.has(id)))
 }
 
 /**
@@ -976,128 +335,6 @@ export function planOfWholeMap(map: MapData): PlanMemory {
     pins: keepSent(everything.pins, shown.pins),
     construcoes: keepSent(everything.construcoes ?? new Map(), shown.props),
   }
-}
-
-/** De onde veio a versão que sai: a vista agora, a lembrada, ou a nunca vista (planta fora da memória). */
-type RecallSource = 'agora' | 'lembrado' | 'nunca-visto'
-
-interface RecallRules<T> {
-  /**
-   * O mestre deixa o jogador receber o item (não está oculto nem secreto).
-   * Vale para a versão atual E para a lembrada: a memória nunca devolve o que o
-   * mestre esconde. A lembrança de item escondido fica guardada SEM sair
-   * (desfeito o oculto, volta a versão que ele viu), a menos que o jogador veja o
-   * lugar enquanto está escondido: aí ele viu o lugar sem o item e esquece.
-   */
-  allowed: (item: T) => boolean
-  /**
-   * A camada do item está à mostra (`hiddenLayers`). Camada escondida não sai,
-   * mas NÃO apaga a memória: é um interruptor do mapa inteiro, e religá-lo não
-   * pode deixar o explorado de todo jogador vazio.
-   */
-  shown: (item: T) => boolean
-  /**
-   * O lugar do item permite mandá-lo (sala secreta, teto fechado, zona oculta).
-   * Lugar escondido não apaga a memória: ligar e desligar uma zona longe do
-   * jogador não pode deixar buraco sem chão nem sala no explorado dele.
-   */
-  placeOk: (item: T) => boolean
-  /** O item está na visão ATUAL do jogador. */
-  seenNow: (item: T) => boolean
-  /** Item que o jogador nunca viu (ou esqueceu) ainda sai. */
-  unseenOk: (item: T) => boolean
-}
-
-interface Recalled<T> {
-  items: { item: T; source: RecallSource }[]
-  plan: Map<string, T>
-}
-
-/**
- * Escolhe, item a item, a versão que o jogador recebe.
- *
- * `all`: a lista do mapa do mestre. Item que o mestre esconde agora
- * (`rules.allowed` ou `rules.placeOk` falso) não sai: o jogador não recebe nem
- * a versão que viu antes, mas ela fica na memória. Saem na ordem do mapa; os
- * apagados que ele lembra, no fim.
- *
- * Sem `memory` (quem não guarda memória por jogador), o explorado mostra o
- * presente: é a regra antiga, e `unseenOk` é que decide.
- */
-function recallItems<T extends { id: string }>(
-  all: readonly T[],
-  memory: ReadonlyMap<string, T> | undefined,
-  rules: RecallRules<T>,
-): Recalled<T> {
-  const items: { item: T; source: RecallSource }[] = []
-  const plan = new Map<string, T>()
-  for (const current of all) {
-    const remembered = memory?.get(current.id)
-    const allowedNow = rules.allowed(current)
-    if (allowedNow && !rules.shown(current)) {
-      if (remembered !== undefined) plan.set(current.id, remembered)
-      continue
-    }
-    if (allowedNow && rules.placeOk(current) && rules.seenNow(current)) {
-      items.push({ item: current, source: 'agora' })
-      plan.set(current.id, current)
-      continue
-    }
-    // O lugar lembrado está à vista e o item não está lá como era: ele vê que mudou e esquece.
-    if (remembered !== undefined && rules.allowed(remembered) && rules.shown(remembered) && !rules.seenNow(remembered)) {
-      if (allowedNow && rules.placeOk(remembered)) {
-        items.push({ item: remembered, source: 'lembrado' })
-        plan.set(current.id, remembered)
-        continue
-      }
-      // O mestre esconde agora o item ou o lugar lembrado (oculto, secreto, zona,
-      // sala secreta, teto): não sai, mas a lembrança fica para quando ele desfizer.
-      plan.set(current.id, remembered)
-    }
-    if (allowedNow && rules.placeOk(current) && rules.unseenOk(current)) items.push({ item: current, source: 'nunca-visto' })
-  }
-  if (memory === undefined) return { items, plan }
-  const present = new Set(all.map((item) => item.id))
-  // Apagado pelo mestre depois que o jogador viu: continua na memória até ele ver o lugar vazio.
-  for (const [id, remembered] of memory) {
-    if (present.has(id) || !rules.allowed(remembered)) continue
-    if (!rules.shown(remembered)) {
-      plan.set(id, remembered)
-      continue
-    }
-    if (rules.seenNow(remembered)) continue
-    // Lugar escondido agora (zona, sala secreta, teto): guarda sem mandar.
-    if (rules.placeOk(remembered)) items.push({ item: remembered, source: 'lembrado' })
-    plan.set(id, remembered)
-  }
-  return { items, plan }
-}
-
-/**
- * MEMÓRIA SEM SPOILER na SAÍDA. Com memória da planta (`memoryMode`), cada item
- * sai na versão que `recallItems` escolheu — a vista agora, a lembrada, ou a
- * nunca vista que `unseenOk` deixa — e NÃO sai se ela não escolheu nenhuma; o
- * apagado que ele ainda lembra entra no fim. `alsoCurrent`: item que a regra
- * do tipo manda por outro caminho (marco, escada, cômodo lembrado, chão
- * recortado pelo pincel) sai na versão de agora. Sem memória, a lista do mapa.
- */
-function recalledList<T extends { id: string }>(
-  all: readonly T[],
-  recalled: Recalled<T>,
-  memoryMode: boolean,
-  alsoCurrent: (item: T) => boolean = () => false,
-): T[] {
-  if (!memoryMode) return [...all]
-  const byId = new Map(recalled.items.map(({ item }) => [item.id, item]))
-  const present = new Set(all.map((item) => item.id))
-  return [
-    ...all.flatMap((current) => {
-      const version = byId.get(current.id)
-      if (version !== undefined) return [version]
-      return alsoCurrent(current) ? [current] : []
-    }),
-    ...recalled.items.filter(({ item }) => !present.has(item.id)).map(({ item }) => item),
-  ]
 }
 
 /**
@@ -4324,101 +3561,6 @@ function recorteDoGrupo(
 }
 
 /**
- * CEGUEIRA: as ondas que os olhos cegos sentem — o centro de cada candidata
- * até o raio normal de algum olho, de centro a centro (a parede não para a
- * onda). Só a posição arredondada, sem repetida, em ordem de posição (y, depois
- * x): a ordem das fichas no mapa não pode ir junto.
- */
-function ondasDosOlhosCegos(olhos: readonly Token[], raioNormalDe: (olho: Token) => number, candidatas: readonly Token[]): RegionPoint[] {
-  if (olhos.length === 0) return []
-  const alcances = olhos.map((olho) => ({ x: olho.x, y: olho.y, r2: raioNormalDe(olho) ** 2 }))
-  const vistas = new Set<string>()
-  const ondas: RegionPoint[] = []
-  for (const ficha of candidatas) {
-    if (!alcances.some((o) => (o.x - ficha.x) ** 2 + (o.y - ficha.y) ** 2 <= o.r2)) continue
-    const onda = { x: Math.round(ficha.x), y: Math.round(ficha.y) }
-    const chave = `${onda.x},${onda.y}`
-    if (vistas.has(chave)) continue
-    vistas.add(chave)
-    ondas.push(onda)
-  }
-  return ondas.sort((a, b) => a.y - b.y || a.x - b.x)
-}
-
-/**
- * A porta como o jogador pode recebê-la: LISTA DO QUE VAI, como `pinForPlayer`.
- * `porEstado` (ESTADO DO MUNDO) fica de fora: o id do estado e os valores que
- * o mestre escreveu ("Maré", "baixa") diriam o que manda na porta e qual valor
- * a abre. O jogador recebe só o efeito, já gravado em `open`/`locked`.
- * `opensFrom` (PORTA DE UM LADO) também: o lado que abre é regra do mestre — o
- * jogador descobre tentando, e quem decide é o host (`net/hostSession.ts`),
- * com a porta do mapa do mestre. `abreCom` já sai antes, em `withoutLock`.
- * `semEspiar` (o mestre não deixa espiar por esta porta) vai, e só como `true`:
- * a tela do jogador esconde o "Espiar pela porta" em vez de oferecer um botão
- * que o host vai recusar. Quem recusa continua sendo o host. A porta que o
- * jogador nunca viu chega por `unseenDoor`, sem o campo, e a secreta sai como
- * parede antes de chegar aqui.
- * `animacao` (PORTA ANIMADA) vai: é só como a porta se mexe ao abrir, e a tela
- * do jogador toca a mesma animação que a do mestre. Não diz nada do outro lado.
- * `cor` (COR DA PORTA) vai pelo mesmo motivo: a tela dele pinta a porta como a
- * do mestre. O cadeado e o contorno vermelho, não: a trancada chega fechada comum.
- */
-function doorForPlayer(door: DoorState): DoorState {
-  const forPlayer: DoorState = { open: door.open, locked: door.locked, kind: door.kind }
-  if (door.secret !== undefined) forPlayer.secret = door.secret
-  if (door.semEspiar === true) forPlayer.semEspiar = true
-  if (door.animacao !== undefined) forPlayer.animacao = door.animacao
-  if (door.cor !== undefined) forPlayer.cor = door.cor
-  // FECHADURA: `withoutLock` já a deixou só na trancada e sem o segredo (`fechaduraParaOJogador`).
-  if (door.fechadura !== undefined) forPlayer.fechadura = door.fechadura
-  return forPlayer
-}
-
-/**
- * A luz como o jogador pode recebê-la: LISTA DO QUE VAI, como `doorForPlayer`.
- * `porEstado` (ESTADO DO MUNDO) fica de fora: diria qual estado apaga a luz e
- * com que valor. `locked`/`hidden` são do editor do mestre.
- */
-function lightForPlayer(light: Light): Light {
-  const forPlayer: Light = { id: light.id, x: light.x, y: light.y, radius: light.radius, color: light.color, intensity: light.intensity }
-  if (light.attachedTokenId !== undefined) forPlayer.attachedTokenId = light.attachedTokenId
-  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
-  if (light.camada !== undefined) forPlayer.camada = light.camada
-  // ITEM QUE ILUMINA: o "crepita como fogo" treme também na tela dele.
-  if (light.crepita === true) forPlayer.crepita = true
-  return forPlayer
-}
-
-/**
- * A região como o jogador pode recebê-la: só o que a tela dele desenha.
- * `data` (dado livre do mestre, ex.: o `endereco` de cada cômodo), `tag` (o
- * rótulo que o mestre dá à região, que nomeia a área no aviso de gatilho) e
- * `locked` (trava do editor) ficam no mestre — nada em `player/` nem em
- * `pixi/` os lê. `tag` e `data` são obrigatórios no tipo, então saem vazios.
- * A `room` segue para a regra dela logo em seguida no recorte.
- */
-function regionForPlayer(region: Region): Region {
-  const { data: _data, tag: _tag, locked: _locked, ...drawn } = region
-  return { ...drawn, tag: '', data: {} }
-}
-
-/**
- * GRADE DE PRISÃO (`Wall.grade`, Meio-Termo): é desenho da JANELA (vê e não
- * passa) numa parede sem porta. Fora disso a grade não tem o que desenhar e
- * não sai — inclusive no pedaço de porta secreta, que já chega sem `janela`
- * (`secretDoorAsWall`). Só `true` atravessa. Mesma referência quando não há o que tirar.
- */
-function gradeSoNaJanela(wall: Wall): Wall {
-  if (!('grade' in wall) || (wall.grade === true && wall.janela === true && wall.door === null)) return wall
-  const { grade: _grade, ...semGrade } = wall
-  return semGrade
-}
-
-function wallWithPlayerDoor(wall: Wall): Wall {
-  return wall.door === null ? wall : { ...wall, door: doorForPlayer(wall.door) }
-}
-
-/**
  * CARAVANA NO MAPA-MUNDI (`lib/caravan.ts`). O grupo é UMA ficha só:
  * - a visão sai do ponto da caravana (as fichas do grupo são postas nele antes
  *   do recorte, então ficha esquecida longe dali não enxerga nada por conta própria);
@@ -5138,78 +4280,6 @@ export function abaloSetaForPlayer(map: MapData, playerId: string, ownership: Re
  */
 export function waitingTokensForPlayer(view: Pick<PlayerMapView, 'map'>, waitingTokenIds: ReadonlySet<string>): string[] {
   return view.map.tokens.filter((t) => waitingTokenIds.has(t.id)).map((t) => t.id)
-}
-
-/**
- * O objeto (cama, baú, mesa) como o jogador pode recebê-lo: a SILHUETA e mais
- * nada. A tela dele pinta o retângulo chapado no lugar do móvel, com o tamanho
- * e a rotação que o mestre deu (`pixi/drawPropSilhouettes.ts`).
- *
- * LISTA DO QUE VAI, no molde de `pinForPlayer`: a versão anterior copiava o
- * objeto inteiro e só apagava a imagem, e com isso a trava de edição do mestre
- * (`locked`) e qualquer campo que o arquivo trouxesse sem o app conhecer
- * chegavam ao jogador. Ficam de fora:
- * - `src`: caminho no disco do mestre — o jogador não tem a imagem;
- * - `linkedMapPath`: diria que existe outro mapa ligado ao objeto;
- * - `locked`, `hidden`, `secret`: estado de edição do mestre (o que está
- *   oculto nem chega aqui: o filtro acima já tirou).
- * `layer` vai porque a tela do jogador também filtra por camada (`visibleProps`).
- */
-function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>): MapData['props'][number] {
-  const forPlayer: MapData['props'][number] = {
-    id: prop.id,
-    x: prop.x,
-    y: prop.y,
-    width: prop.width,
-    height: prop.height,
-    src: '',
-    linkedMapPath: null,
-  }
-  if (prop.rotation !== undefined) forPlayer.rotation = prop.rotation
-  if (prop.layer !== undefined) forPlayer.layer = prop.layer
-  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
-  if (prop.camada !== undefined) forPlayer.camada = prop.camada
-  // MOBÍLIA DESENHADA: o tipo é o desenho que a tela do jogador pinta por cima
-  // da silhueta. Só chega aqui o móvel que ele enxerga (o filtro acima tirou o
-  // resto), então o tipo não diz nada que a silhueta na tela já não diga. A
-  // aparência, a vista, a curva, a forma, o tecido e o desenho (Meio-Termo) vão
-  // junto, pela PORTA ÚNICA de `lib/mobilia.ts`: só o que o desenho sabe pintar.
-  Object.assign(forPlayer, mobiliaParaJogador(prop))
-  // OBJETO COM RÓTULO OU IMAGEM: só chega aqui objeto que o jogador enxerga
-  // (oculto, secreto, sob teto fechado e fora da visão já saíram acima), então
-  // o nome e a cópia pequena vão junto dele e de mais nenhum. Passam pela regra
-  // de `propPlayerLook.ts`: rótulo aparado e curto, imagem só em data URL.
-  const label = propPlayerLabel(prop.playerLabel)
-  if (label !== undefined) forPlayer.playerLabel = label
-  const image = propPlayerImage(prop.playerImage)
-  if (image !== undefined) forPlayer.playerImage = image
-  // ITEM NO CHÃO (entrega 5): a tela do jogador desenha a imagem do item e o
-  // toque abre o cartão dele. Cópia limpa e pela lista do que vai
-  // (`itemParaJogador`): imagem só por referência de mídia — o snapshot nunca
-  // carrega a imagem embutida —, sem o id do acervo nem o preço.
-  // ESTRELA DO ITEM (17/11/2026): só "algo brilha" — a marca e `itemDoBrilho`,
-  // sem nome, imagem, descrição, categoria nem quantidade. O nome chega na
-  // resposta do "Pegar"; o item inteiro, na mochila.
-  const item = itemDoObjeto(prop)
-  if (item !== null && prop.marcaDoItem === 'estrela') {
-    forPlayer.marcaDoItem = 'estrela'
-    forPlayer.item = itemDoBrilho(item)
-  } else if (item !== null) forPlayer.item = itemParaJogador(item)
-  // BARRA A PASSAGEM (`lib/obstaculosDeObjeto.ts`): a tela dele planeja o
-  // caminho com a mesma escolha do mestre. Só booleano (a travessia não confia
-  // no mapa do mestre); do objeto que ele já vê, não conta nada além disso.
-  if (typeof prop.barraPassagem === 'boolean') forPlayer.barraPassagem = prop.barraPassagem
-  // TAPA A VISÃO (construções, 12/11/2026): a luz e a "Visão" da batalha na tela dele são contadas com o recorte,
-  // com a mesma escolha do mestre. Só booleano; da construção que ele já recebe, não conta nada além disso.
-  if (typeof prop.tapaVisao === 'boolean') forPlayer.tapaVisao = prop.tapaVisao
-  // BAÚ, CAIXA E BARRIL (15/11/2026): só se abre com minigame ("fechado") ou já foi aberto. O conteúdo
-  // (itens, moedas, armadilha) nunca vai: o jogador só descobre ao vencer, pelo desfecho do host.
-  const abrivel = abrivelParaJogador(prop)
-  if (abrivel !== undefined) forPlayer.abrivel = abrivel
-  // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
-  const anda = andam.get(prop.id)
-  if (anda !== undefined) forPlayer.empurravel = anda
-  return forPlayer
 }
 
 /**
