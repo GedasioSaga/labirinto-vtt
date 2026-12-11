@@ -1,9 +1,14 @@
 # client/src/lib/batalha: as regras da batalha One Piece
 
 ## O que mora aqui
-Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 138 arquivos de código.
+Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 171 arquivos de código, contando as subpastas.
 - `combate.ts` (1.791): os tipos do golpe, da reação, do contra-ataque e do estado de combate de cada personagem.
-- `golpe.ts` ⚠ (2.261): o golpe lançado (`ContextoDoGolpe`, `GolpeLancado`, `partesSeguintes`).
+- `golpe.ts` (696): o portão e o golpe lançado (`portaoDoPedido`, `podeAgir`, `lancarGolpe`, `depoisDaTecnica`, `partesSeguintes`). É fachada: reexporta os públicos de `doGolpe/` (importe de `golpe.ts`, como sempre):
+  - `tipos.ts` (`ContextoDoGolpe`, `GolpeLancado`, `ContextoDaMesa`, `SugestaoDoNpc`, `IdsDaParte`, `TecnicaPedida`);
+  - `contexto.ts`: o que o golpe lê do contexto (combate, ações da carta, arma e item do pedido, contra-ataque, custo, bônus, requisitos, aliados, nome e vida do alvo, ligadas);
+  - `tecnicaPedida.ts`, `pecas.ts` (dano e motivos das peças montadas), `motivos.ts` (as recusas que o botão apagado mostra), `mira.ts` (`alcanceDaMira`), `dano.ts` (tipos de dano), `saltos.ts`;
+  - `partesDoLancar.ts`: os selos, o dano por alvo, os custos e a bala que o `lancarGolpe` monta;
+  - `reacao.ts` (`rolarReacao`, `resolverAlvo`, `passarSemDano`, `golpePendente`), `textos.ts` (o texto do registro, nunca HP, SP nem custo), `npc.ts` (`sugestaoParaNpc`, `danoSugeridoDoAtaque`).
 - Turnos e ordem: `turnos.ts`, `ordemDosAlvos.ts`, `foraDaVez.ts`.
 - Reação e esquiva: `reacao.ts`, `reacaoComTecnica.ts`, `disputa.ts`, `disputaNoUso.ts`.
 - Área, mira e alcance: `area.ts` (`LadoDaMira`), `alcance/` (casas, forma, quem entra), `alcanceDoCartao.ts`, `alcanceNoCampo.ts`, `zona.ts`.
@@ -16,8 +21,8 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
     - `doModelo/`: `tipos.ts` (a versão, os tetos e os tipos), `versoes.ts` (`precisaDaVersaoN`), `leitor.ts`, `leituraDoAlvoEDoTeste.ts`, `leituraDoDano.ts`, `leituraDosEfeitos.ts`, `leituraDaReacaoEDoTipo.ts`. Fica em `modelo.ts`: `lerMecanica`;
     - `doResumo/`: `numerosNaFrase.ts` (`FichaDaPrevia`, a fórmula na frase), `frasesDaCondicao.ts`, `frasesDaInvocacao.ts`, `frasesDasPecas.ts` (`fraseDaPeca`);
     - `daLeitura/`: `selos.ts` (os selos das peças) e `camposDasPecas.ts` (`comAPeca`: cada peça nova vira campos da linha).
-    - **Sem ciclo:** módulo de subpasta nunca importa valor da fachada (só `import type`). Import de valor da fachada de volta faz `const` do topo ler antes da hora.
-  - `mecanicasAMao.ts`: as fichas antigas programadas à mão, uma tabela por `cartaoId`;
+    - **Sem ciclo:** módulo de subpasta nunca importa valor da fachada (só `import type`). Import de valor da fachada de volta faz `const` do topo ler antes da hora. Vale também para `aMao/` e `doGolpe/`.
+  - `mecanicasAMao.ts` (597): as fichas antigas programadas à mão, uma tabela por `cartaoId`. É fachada: reexporta tudo de `aMao/` (importe de `mecanicasAMao.ts`, como sempre): `tipos.ts` (`MecanicaAMao` e as partes da linha), `tabela.ts` (`MECANICAS_A_MAO` e as constantes das linhas), `consulta.ts` (`mecanicaDoCartao`, a cópia do "Trazer", as cópias de ficha, `chavesDoDono`), `raca.ts` (raça e corpo a corpo), `respostas.ts` (as perguntas na hora e o que as respostas mudam) e `pecasNovasNoGolpe.ts` (E3: ligadas, Imbuir, selos das regras, Marca, preço das respostas). Fica na fachada o resto das leituras por cartão;
   - `requisitos/`: os "só se" e os gastos.
 - Salvar: `batalhaSalva.ts` e `batalhaSalvaNoDisco.ts`.
 - `ensaio/`: o ensaio de item e técnica.
@@ -45,8 +50,9 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - **Fase 2:** alcance, mira, esquiva e reação vão para `client/src/regras/`, para o site do jogador e o app usarem a mesma conta. Cada regra ganha o teste "mestre e jogador dão o mesmo resultado".
   - Feito (item 6): os selos de alcance (`mudancaDoSelo`, `selosDoAlcance`), o corte dos selos da carta e a caixa REAÇÃO moram em `regras/batalha/` (veja o `CLAUDE.md` de lá). `doGolpe.ts` e `vistaDoJogador.ts` importam de lá.
 - **Fase 3:** `golpe.ts` é o primeiro, com 40 consertos em 60 dias.
-- Depois vêm os outros acima de 1.000 linhas: `mecanicasAMao.ts` (2.320), `combate.ts` (1.791), `vistaDoJogador.ts` (1.401) e `registro.ts` (1.398).
+- Depois vêm os outros acima de 1.000 linhas: `combate.ts` (1.791), `vistaDoJogador.ts` (1.401) e `registro.ts` (1.398).
   - Feito (11/12): `mecanica/pecas.ts` (2.336 → 237), `mecanica/modelo.ts` (2.335 → 150), `mecanica/resumo.ts` (1.211 → 577) e `mecanica/leitura.ts` (1.043 → 505), nas subpastas acima.
+  - Feito (11/12): `golpe.ts` (2.261 → 696, em `doGolpe/`) e `mecanicasAMao.ts` (2.320 → 597, em `aMao/`).
 - O passo a passo de cada pedaço:
   1. Teste de caracterização.
   2. Mover sem mudar o comportamento.
@@ -54,9 +60,12 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
   4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- 92 arquivos de teste aqui. Um arquivo: `cd client; npx vitest run src/lib/batalha/foraDaVez.test.ts`. A pasta: `npx vitest run src/lib/batalha/`.
+- 95 arquivos de teste aqui. Um arquivo: `cd client; npx vitest run src/lib/batalha/foraDaVez.test.ts`. A pasta: `npx vitest run src/lib/batalha/`.
 - **Teste de caracterização pronto:** `src/lib/treino/lutaAutomatica.igual.test.ts` confere o hash de 20 sementes de lutas inteiras (projeto `lento`, de 50 a 100 s). Se mover código daqui mudar o hash, mudou regra.
 - **Caracterização da mecânica montada:** `mecanica/doModelo/caracterizacao.test.ts` (cerca de 1 s) prende a digital da leitura, do gravar, das frases e da linha do motor de todos os modelos prontos e de cada família de peça, mais as recusas de milhares de mecânicas tortas. Mudou a digital = mudou regra ou texto.
+- **Caracterização dos cortes da Fase 3** (cerca de 2 s cada):
+  - `aMao/caracterizacao.test.ts`: o que `mecanicasAMao.ts` exporta e o que cada linha da tabela devolve pelas funções públicas (as chaves saem do fonte da fachada e de `aMao/`);
+  - `doGolpe/caracterizacao.test.ts`: o que `golpe.ts` exporta e o que cada técnica e o Atacar das fichas reais dão em `podeAgir`, `lancarGolpe`, mira, reação e texto (o `randomUUID` vira contador para a digital ficar fixa).
 - Fichas de teste: `fichasDaFatia{B..F}.testkit.ts` e `batalha.fixture.ts`.
 - e2e: os specs `lab-*.spec.ts` (laboratório), `b*-*.spec.ts` (balanceador), `mesa-trava-da-mira-em-janela.spec.ts` e `task-jornada-alvos-do-golpe.spec.ts`.
 
