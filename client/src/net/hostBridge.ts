@@ -1,16 +1,9 @@
 import { isTauri } from '@tauri-apps/api/core'
-import type { UnlistenFn } from '@tauri-apps/api/event'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
 import type { StoredToken } from '../lib/storedTokens'
 import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../lib/travelLog'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
 import {
-  preferredRoomCode,
-  roomCodeChangedText,
-} from '../lib/savedTable'
-import type { ChatHistory } from '../lib/chatStore'
-import {
-  createHostSession,
   singleSceneWorld,
   tableSceneKey,
   type AppliedTransfer,
@@ -26,43 +19,17 @@ import {
   type CutsceneTocarMessage,
 } from './protocol'
 import { BATIDA_DE_CARREGANDO_MS, combinarLargada, type Combinado } from '../transicoes/largada'
-import { registrarRedeDaCutscene, type LugarDaCutscene } from './redeDaCutscene'
-import { aberturaPretendida, assinarAberturaPretendida } from '../transicoes/intencao'
+import type { LugarDaCutscene } from './redeDaCutscene'
+import { aberturaPretendida } from '../transicoes/intencao'
 import { destinatarios, type TelasDaMesa } from './audienciaDosSons'
 import { createPlayerScreens } from './playerScreens'
 import { criarSaidaEmOrdem } from './pacoteComprimido'
 import { midiasDaMensagem } from './liberacaoDosSons'
-import { useDocumentosStore } from '../stores/documentosStore'
-import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
-import { ligarMirasDoMestreAoChao, miraDaTelaNoFio, useMiraNaMesa } from '../stores/batalha/miraNaMesa'
-import { muralhasDasZonas } from '../lib/batalha/zona'
-import { itemParaDar } from '../lib/acervoDeItens'
-import { precosDoAcervoMudaram } from '../lib/loja'
-import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
-import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
-import type { PecaDoAcervo } from '../puzzles/tipos'
-
-/** PUZZLES: o item do acervo do app, como vai para a mochila (a peça guardada da Troca de peso). `null` = não está lá. */
-function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
-  const { itens } = useAcervoDeItensStore.getState()
-  const item = itens.find((candidato) => candidato.id === itemId)
-  return item === undefined ? null : itemParaDar(item, itens)
-}
-import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions } from './ponte/tiposDaPonte'
-import {
-  CHAT_LOAD_FAILED_TEXT,
-  CHAT_SAVE_FAILED_TEXT,
-  errorText,
-} from './ponte/textosDaPonte'
-import {
-  DEFAULT_VISION_RADIUS,
-  PLAYER_JOINED_TOAST_MS,
-  TRAVEL_DENY_RECENTS_MAX,
-} from './ponte/limitesDaPonte'
-import {
-  entrouNaSala,
-  parseRoomInfo,
-} from './ponte/leitoresDaPonte'
+import { useMiraNaMesa } from '../stores/batalha/miraNaMesa'
+import type { HostBridge, HostBridgeDeps, RoomInfo } from './ponte/tiposDaPonte'
+import { errorText } from './ponte/textosDaPonte'
+import { PLAYER_JOINED_TOAST_MS, TRAVEL_DENY_RECENTS_MAX } from './ponte/limitesDaPonte'
+import { entrouNaSala } from './ponte/leitoresDaPonte'
 import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
 import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
@@ -80,6 +47,8 @@ import { criarPaineisDoMestreNaPonte } from './ponte/paineisDoMestreNaPonte'
 import { criarCaravanasEVigiasNaPonte } from './ponte/caravanasEVigiasNaPonte'
 import { criarDifusaoNaPonte } from './ponte/difusaoNaPonte'
 import { criarVigiaDasConexoesNaPonte } from './ponte/vigiaDasConexoesNaPonte'
+import { criarChatSalvoNaPonte } from './ponte/chatSalvoNaPonte'
+import { criarAberturaDaSalaNaPonte } from './ponte/aberturaDaSalaNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -131,7 +100,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   }
   let session: HostSession | null = null
   let currentRoom: RoomInfo | null = null
-  let unlisteners: UnlistenFn[] = []
   let pendingStart: Promise<RoomInfo> | null = null
   /** Aviso do mestre de cada pedido de passagem ainda na tela: `requestId` -> id do toast. */
   const travelToasts = new Map<string, string>()
@@ -316,31 +284,12 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     registrarNomesVistos: (nomes) => registrarNomesVistos(nomes),
   })
 
-  /** CHAT: a tela do mestre relê os canais (a sessão só avisa quando um mudou). */
-  const notifyMasterChat = () => {
-    if (session !== null) deps.onMasterChatChange?.(session.masterChat(world()))
-  }
-
-  // CHAT SALVO: a recusa do disco já virou aviso nesta sala (um só, não um por fala).
-  let chatSaveWarned = false
-  /** Grava sem nunca derrubar o chat: erro, síncrono ou não, vira o aviso curto ao mestre. */
-  const persistChat = (write: () => Promise<void> | undefined) => {
-    const warn = () => {
-      if (chatSaveWarned) return
-      chatSaveWarned = true
-      toastSink.push('error', CHAT_SAVE_FAILED_TEXT)
-    }
-    try {
-      write()?.catch(warn)
-    } catch {
-      warn()
-    }
-  }
-  /** A linha que acabou de entrar num canal vai para o fim do arquivo dele. */
-  const persistChatLine = (result: HostResult) => {
-    const appended = result.chatAppended
-    if (appended !== undefined) persistChat(() => deps.appendChat?.(appended.sceneKey, appended.entry))
-  }
+  const { notifyMasterChat, persistChat, persistChatLine, loadSavedChat, zerarAvisoDoChat } = criarChatSalvoNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    world,
+  })
 
   const {
     notifyDancaIfChanged,
@@ -912,123 +861,38 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pararRepasseDaAlavanca,
   })
 
-  const removeListeners = () => {
-    for (const unlisten of unlisteners) unlisten()
-    unlisteners = []
-  }
-
-  /**
-   * CHAT SALVO: a conversa guardada da mesa. Disco que não deixa ler não
-   * impede a sala de abrir: ela abre sem histórico, com um aviso ao mestre.
-   */
-  const loadSavedChat = async (): Promise<ChatHistory | undefined> => {
-    if (deps.loadChat === undefined) return undefined
-    try {
-      return await deps.loadChat()
-    } catch {
-      toastSink.push('error', CHAT_LOAD_FAILED_TEXT)
-      return undefined
-    }
-  }
-
-  const openRoom = async (options: StartOptions): Promise<RoomInfo> => {
-    try {
-      // Lida antes de abrir: a sala nova regrava o arquivo assim que alguém muda de dono.
-      const saved = options.resume === true ? (deps.loadTable?.() ?? null) : null
-      const restoreSeats = saved?.seats ?? []
-      // O explorado só vale com a mesa: sem assento, não há de quem ele seja.
-      const restoreExploration = saved === null ? [] : (deps.loadExploration?.()?.seats ?? [])
-      // MINHAS NOTAS: com ou sem "Retomar a mesa" — a nota é de quem a escreveu, e volta a quem entrar com o nome dele.
-      const restoreMyNotes = deps.loadMyNotes?.()?.seats ?? []
-      // A conversa guardada é lida junto com a abertura no Rust (nunca lança: falha vira aviso).
-      const chatLoading = loadSavedChat()
-      // Retomar pede o MESMO código: o link e a reconexão automática dos jogadores continuam valendo.
-      // O Rust decide se dá (a porta pode ter mudado de dono); o que vale é o código que ele devolver.
-      const preferredCode = preferredRoomCode(saved)
-      const startReply = preferredCode === null ? await deps.invoke('net_start_room') : await deps.invoke('net_start_room', { preferredCode })
-      const room = parseRoomInfo(startReply)
-      if (room === null) throw new Error('resposta inválida de net_start_room')
-      if (saved !== null && room.code !== saved.code) {
-        // Sem prazo: o mestre precisa do texto na tela enquanto repassa o código novo à mesa.
-        toastSink.push('instrucao', roomCodeChangedText(saved.code, room.code))
-      }
-      const restoreChat = deps.loadChat === undefined ? undefined : await chatLoading
-      // CONTAS: o "Só com conta" e os nomes das contas valem desde o primeiro `join`.
-      const contas = deps.contas
-      if (contas !== undefined) await contas.prontas()
-      session = createHostSession({
-        ...(contas === undefined ? {} : { contas: () => contas.naSala() }),
-        code: room.code,
-        visionRadius: deps.visionRadius ?? DEFAULT_VISION_RADIUS,
-        now: deps.now,
-        pecaDoAcervo: pecaDoAcervoDoApp,
-        documentosDaBiblioteca: () => useDocumentosStore.getState().documentos,
-        getBatalha: deps.getBatalha,
-        onBatalhaAndou: deps.onBatalhaAndou,
-        getCaminhosDaBatalha: deps.getCaminhosDaBatalha,
-        ponteDaBatalha: deps.ponteDaBatalha,
-        ponteDaBatalhaDBT: deps.ponteDaBatalhaDBT,
-        usarItemFora: deps.usarItemFora,
-        // Itens refeitos (E5b): os pedidos da mochila do jogador leem o tipo e o pente do Acervo de agora.
-        acervoDaMochila: () => acervoDaMochila(useAcervoDeItensStore.getState().itens),
-        motivoDoDarNaLuta: deps.motivoDoDarNaLuta,
-        onEsbarrouNaParede: deps.onEsbarrouNaParede,
-        getPeriodo: deps.getPeriodo,
-        jogosDeMesa: deps.jogosDeMesa,
-        restoreSeats,
-        restoreExploration,
-        restoreMyNotes,
-        restoreChat,
-      })
-      chatSaveWarned = false
-      // O diário é desta sala: os jogadores da anterior já não estão aqui para desfazer.
-      setTravelLog([])
-      unlisteners = [
-        await deps.listen('net:message', onMessage),
-        await deps.listen('net:peer', onPeer),
-        await deps.listen('net:tunnel', onTunnel),
-        // AQUECER PELA INTENÇÃO: o mestre marcou outra abertura, e a sala inteira a aquece.
-        assinarAberturaPretendida(reconciliarAquecimento),
-        // DOCUMENTOS: o título e o papel no chão moram na biblioteca; mudou lá, o recorte de todos sai de novo.
-        // A lista vazia trocada por outra vazia (o `recarregar` fora do app) não muda recorte nenhum.
-        useDocumentosStore.subscribe((agora, antes) => {
-          if (agora.documentos !== antes.documentos && (agora.documentos.length > 0 || antes.documentos.length > 0)) scheduleBroadcast()
-        }),
-        // PREÇO DA BANCA: a mercadoria sem preço próprio vai ao jogador com o preço do Acervo de agora (lib/loja.ts).
-        // Mudou um preço lá, o recorte sai de novo: senão o jogador leria o velho e a venda cobraria o novo.
-        useAcervoDeItensStore.subscribe((agora, antes) => {
-          if (agora.itens !== antes.itens && precosDoAcervoMudaram(antes.itens, agora.itens)) scheduleBroadcast()
-        }),
-        // Fase D do alcance: a mira do mestre (a store local dele) vai só como casas a quem vê a ficha;
-        // as dos jogadores chegam ao chão do mapa aberto dele.
-        useMiraNoMapa.subscribe((agora, antes) => {
-          if (agora.local !== antes.local && session !== null) void dispatch(session.miraDoMestre(miraDaTelaNoFio(agora.local), world()))
-        }),
-        // L7 (MUR): a Muralha "passagem e visão" da batalha da cena aberta tapa as miras dos jogadores no chão dele também.
-        ligarMirasDoMestreAoChao(() => muralhasDasZonas(deps.ponteDaBatalha?.cena(tableSceneKey(world().open))?.turnos.zonas)),
-      ]
-      // DOCUMENTOS: a biblioteca só era lida ao abrir a página Documentos; a sala precisa dela desde o começo (o papel no chão, a leitura).
-      const biblioteca = useDocumentosStore.getState()
-      if (!biblioteca.podeGravar && biblioteca.documentos.length === 0) void biblioteca.recarregar()
-      ligarVarredura()
-      currentRoom = room
-      // SONS AO VIVO: a aba Sons passa a mandar som por esta sala (a Visão de jogador fica de fora).
-      abrirSalaDosSons()
-      // CUTSCENE EM VÍDEO: a página Cutscenes toca por esta sala; a Visão de jogador se registra no lugar do teste.
-      if (lugarDaCutscene === 'teste' || deps.redeDosSons !== false) tirarRegistroDaCutscene = registrarRedeDaCutscene(redeDaCutsceneDestaPonte, lugarDaCutscene)
-      notifyPlayersIfChanged()
-      // A conversa guardada já está na tela do mestre ao abrir, sem contar como nova
-      // (sem ela, a tela já está vazia: fechar a sala a esvaziou).
-      if (restoreChat !== undefined && (restoreChat.global.length > 0 || restoreChat.scenes.length > 0)) notifyMasterChat()
-      return room
-    } catch (error) {
-      removeListeners()
-      stopLivenessSweep()
-      session = null
-      reportError('Não foi possível abrir a mesa online', error)
-      throw error
-    }
-  }
+  const { removeListeners, openRoom } = criarAberturaDaSalaNaPonte({
+    deps,
+    toastSink,
+    reportError,
+    lerSessao: () => session,
+    definirSessao: (sessao) => {
+      session = sessao
+    },
+    definirSalaAtual: (sala) => {
+      currentRoom = sala
+    },
+    lugarDaCutscene,
+    redeDaCutsceneDestaPonte,
+    definirTirarRegistroDaCutscene: (tirar) => {
+      tirarRegistroDaCutscene = tirar
+    },
+    world,
+    loadSavedChat,
+    zerarAvisoDoChat,
+    setTravelLog,
+    onMessage,
+    onPeer,
+    onTunnel,
+    reconciliarAquecimento,
+    scheduleBroadcast,
+    dispatch,
+    stopLivenessSweep,
+    ligarVarredura,
+    abrirSalaDosSons,
+    notifyPlayersIfChanged,
+    notifyMasterChat,
+  })
 
   return {
     ...redeDosSonsDestaPonte,
