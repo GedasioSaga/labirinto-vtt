@@ -43,6 +43,18 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Para mexer: o código está no `pagina/<assunto>`. Hook novo entra no bloco do assunto (a ordem dos hooks é a da chamada no `Session`); valor que outro bloco ou seção precisa sai no `return` do bloco e entra no `Pick` de quem usa.
   - Caracterização: os `main.*.test.tsx` (39 arquivos, montam a página com a conexão de mentira), `PlayerMarkCard.test.tsx` (lê o fonte do `main.tsx`) e `folhaSemGrimorio.test.ts`.
 - Painéis e cartões: `PlayerPanel.tsx`, `PlayerPinCard.tsx`, `PlayerFicha.tsx`, `PlayerInventory.tsx`, `PlayerChat.tsx`...
+- `PlayerPanel.tsx` (Fase 3, 11/12/2026; 885 linhas, era 1.276): o painel do jogador. Ficou o componente `PlayerPanel`, as listas vazias estáveis, as abas e as variáveis CSS (`BAR_WIDTH_VAR`, `PANEL_SPACE_VAR`).
+  - Continua exportando tudo o que exportava (reexporta de `painel/`): quem importa de `./PlayerPanel` não muda.
+- `painel/` (Fase 3): os pedaços que saíram do `PlayerPanel.tsx`. Nenhum importa `../PlayerPanel` (sem ciclo).
+  - `ajustes.ts`: `PlayerViewSettings`, o padrão, ler e guardar no aparelho (`loadPlayerSettings`, `savePlayerSettings`, a migração do brilho de 55%), `efeitosDoMapaLigados` e `followsOwnToken`.
+  - `props.ts`: `PlayerPanelProps` e os tipos que o painel recebe (`PlayerCharacter`, `PlayerPanelChat`, `PlayerHideControls`, `BotaoDosDocumentos`). Só tipos.
+  - `formaDoPainel.ts` (coluna ou gaveta pela janela, e o traço da aba ativa), `pecasPequenas.tsx` (medalha da ficha, letra do nome, ponto do chat, "Sair" com pergunta) e `acoesNoMapa.ts` (as peças de medir da batalha e a dica do modo ligado).
+  - Caracterização: `painel/caracterizacao.test.tsx` (a superfície do módulo, os ajustes guardados e o HTML do painel em 19 formas, gravado antes do corte), mais os `PlayerPanel.*.test.tsx`.
+- `PlayerPinCard.tsx` (Fase 3, 11/12/2026; 768 linhas, era 1.106): o cartão do ponto de interesse. Ficou o componente `PlayerPinCard`.
+  - Continua exportando o que exportava (`CabecaDoPino`, reexportada de `cartaoDoPino/`): quem importa de `./PlayerPinCard` não muda.
+- `cartaoDoPino/` (Fase 3): os pedaços que saíram do `PlayerPinCard.tsx`. Nenhum importa `../PlayerPinCard` (sem ciclo).
+  - `props.ts` (`PlayerPinCardProps`, `PinDoCartao`; só tipos), `textos.ts` (os textos fixos do cartão e `textosDaPassagem`/`textosDaChave`/`textosDaEscada`), `CabecaDoPino.tsx` (a cabeça do pino, também usada pelo `PlayerPinChooser.tsx`) e `PlayerLoja.tsx` (a banca com preços).
+  - Caracterização: `cartaoDoPino/caracterizacao.test.tsx` (o HTML do cartão em 51 formas do pino, as perguntas de passar e a cabeça, gravado antes do corte), mais os `PlayerPinCard.*.test.tsx`.
 - Subpastas: `fechadura/`, `puzzle/` e `visaoDeTeste/` (o lado jogador da Visão de jogador).
 
 ## O que NÃO mora aqui
@@ -69,6 +81,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 - `main.tsx`: os gestos e os pedidos saem por assunto.
   - Feito em 11/12 (rodada 1): as telas de entrada, a memória do aparelho, o convite, os tipos, os hooks do `Session` em 7 blocos e o render da mesa em seções (ver `pagina/`). O arquivo ficou abaixo de 1.000 linhas (462).
   - Falta (se for preciso): o JSX das `PlayerView` do mapa ao vivo (~170 linhas) e o `PlayerApp` (~170) ainda moram no `main.tsx`; as seções recebem `ctx` grandes (o `cartoesDaMesa` usa ~50 nomes) e podem virar menores por assunto.
+- `PlayerPanel.tsx` e `PlayerPinCard.tsx`: feitos em 11/12 (rodada 1, faixa B): tipos, ajustes, textos e peças pequenas em `painel/` e `cartaoDoPino/`. Os dois ficaram abaixo de 1.000 linhas (885 e 768).
+  - Falta (se for preciso): o corpo dos dois componentes continua inteiro (~780 e ~690 linhas). O próximo corte seria por seção do JSX (no painel: a aba Jogo, a barra de cima; no cartão: a passagem e os minigames), com as contas antes do JSX num hook ou função pura.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização da área.
   2. Mover sem mudar o comportamento.
@@ -76,7 +90,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- Grupos de teste por prefixo: `playerConnection.*.test.ts` (87), `PlayerView.*.test.tsx` (42), `main.*.test.tsx` (39), `PlayerPanel.*` (22) e `PlayerPinCard.*` (19).
+- Grupos de teste por prefixo: `playerConnection.*.test.ts` (87), `PlayerView.*.test.tsx` (42), `main.*.test.tsx` (39), `PlayerPanel.*` (22) e `PlayerPinCard.*` (19), mais `painel/` e `cartaoDoPino/` (a caracterização do corte, com snapshot em `__snapshots__/`).
 - Um arquivo: `cd client; npx vitest run src/player/playerConnection.<assunto>.test.ts`.
 - O grupo todo: `npx vitest run src/player/playerConnection.` (o filtro é por trecho do caminho).
 - e2e com mestre e jogadora: os specs que usam `e2e/helpers/lanDeMentira.ts` (a jogadora é o `player.html` inteiro). Exemplos: `alcance-no-site-ao-andar.spec.ts` e `comigo-mochila-edicao-ao-vivo.spec.ts`.
