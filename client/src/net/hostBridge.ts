@@ -18,9 +18,6 @@ import {
   preferredRoomCode,
   reclaimText,
   roomCodeChangedText,
-  SAVED_EXPLORATION_VERSION,
-  SAVED_MY_NOTES_VERSION,
-  SAVED_TABLE_VERSION,
 } from '../lib/savedTable'
 import type { ChatHistory } from '../lib/chatStore'
 import { holdAlongSeats } from '../lib/gatherParty'
@@ -153,7 +150,6 @@ import {
   BROADCAST_THROTTLE_MS,
   DEFAULT_VISION_RADIUS,
   DROP_ANNOUNCE_DELAY_MS,
-  EXPLORATION_SAVE_DELAY_MS,
   GUARD_SIGHTING_TOAST_MS,
   HOST_AWAY_STALE_AFTER_MS,
   HOST_STALE_AFTER_MS,
@@ -179,6 +175,7 @@ import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
 import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
+import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 
 export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
 export { accountDeviceFailedText, accountJoinText, CHAT_LOAD_FAILED_TEXT, CHAT_SAVE_FAILED_TEXT, doacaoLine, doorKeyLine, doorRequestLine, frozenTravelLine, hideRequestLine, itemRequestLine, linhaDoPedidoAoNpc, linhasDoDesfechoDaDanca, namedJoinText, namedTakenText, noTokenText, pinKeyLine, purchaseRequestLine, secretCheckAnswerText, tradeOfferLine, tradeUpdateLine } from './ponte/textosDaPonte'
@@ -232,8 +229,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   // BROADCAST EM PARTES (caça 12/11, O1): conexões cuja tela o passo de um colega adiou, e a tarefa que manda a próxima.
   const telasAdiadas = new Set<string>()
   let proximaTelaAdiada: ReturnType<typeof setTimeout> | null = null
-  let pendingExplorationSave: ReturnType<typeof setTimeout> | null = null
-  let pendingMyNotesSave: ReturnType<typeof setTimeout> | null = null
   /** Despertador do prazo do ajudante contratado mais próximo (`armLoanTimer`). */
   let loanTimer: ReturnType<typeof setTimeout> | null = null
   let pendingStart: Promise<RoomInfo> | null = null
@@ -542,67 +537,12 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     scheduleExplorationSave()
   }
 
-  const saveExplorationNow = () => {
-    if (session === null || currentRoom === null || deps.saveExploration === undefined) return
-    // Mesa sem assento nenhum (sala recém-aberta, "Mesa nova" antes de alguém
-    // ganhar ficha): não há de quem gravar, e gravar vazio apagaria o explorado
-    // que a mesa guardada ainda pode retomar.
-    const held = heldTokenIds()
-    if (session.savedSeats(held).length === 0) return
-    deps.saveExploration({ version: SAVED_EXPLORATION_VERSION, seats: session.savedExploration(held) })
-  }
-
-  /** Grava o explorado uma vez, `EXPLORATION_SAVE_DELAY_MS` depois da primeira mudança pendente. */
-  const scheduleExplorationSave = () => {
-    if (session === null || deps.saveExploration === undefined || pendingExplorationSave !== null) return
-    pendingExplorationSave = setTimeout(() => {
-      pendingExplorationSave = null
-      saveExplorationNow()
-    }, EXPLORATION_SAVE_DELAY_MS)
-  }
-
-  /** Fechar a sala: o último passo de cada um não pode se perder no timer. */
-  const flushExplorationSave = () => {
-    if (pendingExplorationSave === null) return
-    clearTimeout(pendingExplorationSave)
-    pendingExplorationSave = null
-    saveExplorationNow()
-  }
-
-  const saveMyNotesNow = () => {
-    if (session === null || deps.saveMyNotes === undefined) return
-    deps.saveMyNotes({ version: SAVED_MY_NOTES_VERSION, seats: session.savedMyNotes() })
-  }
-
-  /**
-   * MINHAS NOTAS: grava uma vez, `EXPLORATION_SAVE_DELAY_MS` depois da primeira
-   * mudança pendente — quem apaga cinco notas seguidas não regrava o disco cinco vezes.
-   */
-  const scheduleMyNotesSave = () => {
-    if (session === null || deps.saveMyNotes === undefined || pendingMyNotesSave !== null) return
-    pendingMyNotesSave = setTimeout(() => {
-      pendingMyNotesSave = null
-      saveMyNotesNow()
-    }, EXPLORATION_SAVE_DELAY_MS)
-  }
-
-  /** Fechar a sala: a última nota de cada um não pode se perder no timer. */
-  const flushMyNotesSave = () => {
-    if (pendingMyNotesSave === null) return
-    clearTimeout(pendingMyNotesSave)
-    pendingMyNotesSave = null
-    saveMyNotesNow()
-  }
-
-  /**
-   * O arquivo da mesa acompanha cada mudança de dono, raio ou cena (as mesmas
-   * que mudam a lista de jogadores). Com a sala fechada não grava: fechar não
-   * pode apagar a mesa que o mestre quer retomar.
-   */
-  const saveTableNow = () => {
-    if (session === null || currentRoom === null || deps.saveTable === undefined) return
-    deps.saveTable({ version: SAVED_TABLE_VERSION, code: currentRoom.code, seats: session.savedSeats(heldTokenIds()) })
-  }
+  const { scheduleExplorationSave, flushExplorationSave, scheduleMyNotesSave, flushMyNotesSave, saveTableNow } = criarGravacoesNaPonte({
+    deps,
+    lerSessao: () => session,
+    lerSalaAtual: () => currentRoom,
+    heldTokenIds,
+  })
 
   const notifyPinAudiencesIfChanged = () => {
     const audiences = session?.pinAudiences() ?? {}
