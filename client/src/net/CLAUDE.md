@@ -43,7 +43,7 @@
     - `avisosDoMestreNaSessao.ts` (`metodosDosAvisos`): a cena da mesa, a cena pausada, o laser do mestre, a nota da cena e a do jogador, o alarme, o barulho, o teste secreto, o abalo e o `tokenVisionRadii`. `tableSceneChoice` e `alarm` entram como `ler*`/`definir*`.
   - Sinais, movimento, portas, trocas e ficha nascem nessa ordem, depois do correio e dos personagens (usam `masterChatSend`, `fichasDoPersonagem` e `autoriaDosItens`).
   - **O molde do corte do closure:** `criar<Assunto>NaSessao(ctx: Contexto<Assunto>)`. O contexto lista o que o trecho lê do closure, com o tipo escrito; `createHostSession` chama no lugar onde o trecho estava e desestrutura o que o resto usa. Variável `let` do closure não entra por valor: passe uma função que lê.
-- `hostBridge.ts` ⚠ (`createHostBridge`, ~4.000 linhas em 11/12, era 5.936): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts. Reexporta tudo o que sai para `ponte/`: quem importa de `./hostBridge` não muda.
+- `hostBridge.ts` ⚠ (`createHostBridge`, 3.937 linhas em 11/12, era 5.933): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts. Reexporta tudo o que sai para `ponte/`: quem importa de `./hostBridge` não muda.
 - `ponte/`: os pedaços que saíram do `hostBridge.ts` (Fase 3). Podem importar `stores/` como o `hostBridge.ts`; não importam o `hostBridge.ts` (ele é quem importa deles).
   - `tiposDaPonte.ts`: `HostBridgeDeps` (o que a ponte recebe), `HostBridge` (o que devolve), `StartOptions`, `RoomInfo`, `TunnelState`, `InvokeFn`, `ListenFn`.
   - `textosDaPonte.ts`: as linhas da Caixa e dos avisos (`doorRequestLine`, `tradeUpdateLine`, `accountJoinText`, `dropText`, `linhasDoDesfechoDaDanca`...). Sem estado.
@@ -54,6 +54,7 @@
     - `desafiosNaPonte.ts`: o baú aberto, o puzzle e o documento lido no mapa do mestre (grava, manda a vista, avisa com "Ver").
     - `sonsAoVivoNaPonte.ts`: os sons ao vivo (loops, efeitos, pré-carga, mídias liberadas, teto do `som.falhou`), o registro da aba Sons (`abrirSalaDosSons`) e o `limparSons` (que também solta o registro da cutscene, por `soltarRegistroDaCutscene`).
     - `cutsceneEmVideoNaPonte.ts`: a exibição do vídeo (uma por vez), o `preparar` a cada tela, a largada sem prazo e o painel (`cutscenesStore`).
+    - `gravacoesNaPonte.ts`: o explorado e as notas gravados com atraso (`schedule*`/`flush*`, com os timers pendentes) e o arquivo da mesa (`saveTableNow`). A sala de agora entra como `lerSalaAtual`.
   - Ficam no `hostBridge.ts` por ora: `telasDaMesa`, a largada combinada e o aquecimento da abertura (o `anunciarBatalha` mexe no estado deles), o túnel, o laser, os pedidos do mestre (`ask*`/`answer*`), o `concludeMessage`, o `openRoom` e o objeto devolvido.
   - Testes: `hostBridge.textos.test.ts` (as linhas), `hostBridge.paineisDosMinijogos.test.ts` (fogo, bolha, alavanca, tiro, sala fechada) e `ponte/desafiosNaPonte.test.ts` (o documento).
 - `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).
@@ -77,7 +78,7 @@
    - O ciclo de minijogo comum (no lugar das 6 cópias do convite) ainda não entrou: o corte só moveu, sem mudar comportamento.
 2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha. **Feito (11/12):** o `hostSession.ts` ficou abaixo de 1.000 linhas (estado, contas auxiliares, rota e métodos do mestre em `sessao/`).
 3. `hostBridge.ts` e `protocol.ts` ficam para o item 5. Os validadores de mensagem vão para um lugar só (Fase 2).
-   - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para ~4.000 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons e vídeo em `ponte/`). Próximos blocos: os pedidos do mestre (`ask*`/`answer*`, um arquivo por assunto: passagem, porta, item e loja, troca, chamadas), o `concludeMessage` e o objeto devolvido em grupos `metodosDa*`.
+   - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para 3.937 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons, vídeo e gravações em `ponte/`). Próximos blocos: os pedidos do mestre (`ask*`/`answer*`, um arquivo por assunto: passagem, porta, item e loja, troca, chamadas), o `concludeMessage` e o objeto devolvido em grupos `metodosDa*`.
 
 O passo a passo de cada pedaço:
 1. Teste de caracterização da área.
