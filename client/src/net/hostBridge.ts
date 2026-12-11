@@ -14,9 +14,6 @@ import {
 } from './hostSession'
 import type { LugarDaCutscene } from './redeDaCutscene'
 import { createPlayerScreens } from './playerScreens'
-import { criarSaidaEmOrdem } from './pacoteComprimido'
-import { midiasDaMensagem } from './liberacaoDosSons'
-import { useMiraNaMesa } from '../stores/batalha/miraNaMesa'
 import type { HostBridge, HostBridgeDeps, RoomInfo } from './ponte/tiposDaPonte'
 import { errorText } from './ponte/textosDaPonte'
 import { PLAYER_JOINED_TOAST_MS, TRAVEL_DENY_RECENTS_MAX } from './ponte/limitesDaPonte'
@@ -41,6 +38,7 @@ import { criarChatSalvoNaPonte } from './ponte/chatSalvoNaPonte'
 import { criarAberturaDaSalaNaPonte } from './ponte/aberturaDaSalaNaPonte'
 import { criarLargadaNaPonte } from './ponte/largadaNaPonte'
 import { criarFaxinaDosPedidosNaPonte } from './ponte/faxinaDosPedidosNaPonte'
+import { criarSaidaNaPonte } from './ponte/saidaNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -302,80 +300,16 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   })
   const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 
-  /**
-   * Um `net_send` por mensagem, na ordem. Para quem aceita gzip, a mensagem
-   * grande vai comprimida (`pacoteComprimido.ts`) e as de trás esperam por
-   * ela. Nunca rejeita: falha vira toast.
-   *
-   * No app (18/11/2026), TODA mensagem espera a anterior do mesmo jogador chegar ao servidor: sem isso o
-   * `batalha.estado` passava na frente do mapa da entrada, a tela em espera o descartava e, depois do F5,
-   * o jogador ficava sem a batalha até a vez andar.
-   */
-  const sendToClient = criarSaidaEmOrdem((clientId, carga, original) => {
-    // A sessão de AGORA: a falha chega depois, talvez com a sala já fechada ou reaberta.
-    const owner = session
-    // SONS AO VIVO (F5): o áudio que ESTA mensagem entrega a ESTA conexão sai liberado no mesmo envio
-    // (o servidor só serve `/sons/<id>` ao liberado). Sem áudio, sem o campo: o Rust de antes ignora.
-    // Lido da mensagem original, não do envelope `{gz}`: o convite da dança (F5d) vai comprimido e libera a música.
-    const liberar = midiasDaMensagem(original)
-    return deps.invoke('net_send', liberar.length > 0 ? { clientId, msg: carga, liberar } : { clientId, msg: carga }).then(
-      () => undefined,
-      (error: unknown) => {
-        // Tela que não chegou: o próximo broadcast manda a inteira, e não um
-        // `patch` em cima de uma tela que o jogador não tem. O envelope gzip só
-        // leva mensagem grande (a tela, na prática): perdido, vale o mesmo.
-        const type: unknown = Reflect.get(carga, 'type')
-        if (type === 'snapshot' || type === 'patch' || Reflect.has(carga, 'gz')) session?.forgetView(clientId)
-        // A conexão segue aberta mas a mensagem se perdeu: sem isto o host
-        // contaria o recorte como entregue e a tela do jogador ficaria velha
-        // até a cena DELE mudar.
-        if (owner !== null && owner === session) owner.sendFailed(clientId)
-        // BATALHA: o recorte da ordem (ou os aliados, ou o `null` do fim) que se perdeu sai de novo no
-        // próximo broadcast. Sem isto o host o contava como entregue, e o jogador ficava sem a batalha
-        // (ou sem a caixa REAÇÃO do golpe) até ela mudar de novo.
-        const tipoDaPerdida: unknown = Reflect.get(original, 'type')
-        const eraDaBatalha = typeof tipoDaPerdida === 'string' && (tipoDaPerdida.startsWith('batalha.') || tipoDaPerdida.startsWith('batalhaDBT.'))
-        if (eraDaBatalha && owner !== null && owner === session) owner.faixaDaBatalhaPerdida(clientId, 'incerta')
-        reportError('Falha ao enviar para jogador', error)
-      },
-    )
-  }, { sempreEmFila: deps.enviosEmFila ?? isTauri() })
-
-  /** Envia tudo; a promise nunca rejeita — falha vira toast, nunca silêncio. */
-  const dispatch = (result: HostResult): Promise<void> => {
-    // O espelho anota o que SAI, na ordem em que sai: é o que o jogador recebe.
-    let screensChanged = false
-    for (const { clientId, msg } of result.outbound) {
-      if (screens.record(clientId, msg)) screensChanged = true
-      // BATALHA: a tela apaga a faixa da batalha ao ler o `scene.changed`. No atalho (pino na MESMA cena)
-      // o recorte seguinte sai igual ao de antes e não era reenviado: o jogador ficava fora da batalha.
-      if (msg.type === 'scene.changed') session?.faixaDaBatalhaPerdida(clientId, 'vazia')
-    }
-    if (screensChanged) notifyScreens()
-    // Fase D do alcance: as miras dos jogadores (a mesma lista enquanto nada muda) vão ao chão do mestre.
-    if (session !== null) useMiraNaMesa.getState().trocar(session.mirasDosJogadores())
-    // Todo recorte e toda leitura passam por aqui: o painel Pistas acompanha
-    // o que SAI (recebeu) e o que o jogador abriu (leu), sem esperar nada.
-    notifyPinCluesIfChanged()
-    const envios = result.outbound.map(({ clientId, msg }) => sendToClient(clientId, msg, gzipClients.has(clientId)))
-    // E5b dos itens: a resposta da mochila (fora do `HostMessage`) vai na mesma fila da conexão, depois do resto.
-    const daMochila = result.respostaDaMochila
-    if (daMochila !== undefined) envios.push(sendToClient(daMochila.clientId, daMochila.msg, gzipClients.has(daMochila.clientId)))
-    // N1 da troca com NPC: a resposta do pedido ao NPC (`protocoloDaTroca.ts`), no mesmo caminho.
-    const daTroca = result.respostaDaTroca
-    if (daTroca !== undefined) envios.push(sendToClient(daTroca.clientId, daTroca.msg, gzipClients.has(daTroca.clientId)))
-    // Ficou da F3 dos itens: o "Dar a…"/"Pagar a…" que chegou cedo volta a quem pediu (`protocoloDoDevagar.ts`), que reenvia.
-    const devagar = result.darDevagar
-    if (devagar !== undefined) envios.push(sendToClient(devagar.clientId, devagar.msg, gzipClients.has(devagar.clientId)))
-    // N2: "Hector 2 te entregou …" (`protocoloDaTroca.ts`), também fora do `HostMessage`.
-    for (const entrega of result.avisosDaEntrega ?? []) envios.push(sendToClient(entrega.clientId, entrega.msg, gzipClients.has(entrega.clientId)))
-    return Promise.all(envios).then(() => undefined)
-  }
-
-  /** A conexão acabou (caiu ou foi expulsa): a tela dela sai do espelho. */
-  const forgetScreen = (clientId: string) => {
-    if (screens.forget(clientId)) notifyScreens()
-  }
+  const { dispatch, forgetScreen } = criarSaidaNaPonte({
+    deps,
+    isTauri,
+    lerSessao: () => session,
+    screens,
+    notifyScreens,
+    gzipClients,
+    notifyPinCluesIfChanged,
+    reportError,
+  })
 
   const { largadasEmCurso, telasDaMesa, tirarDasLargadas, reconciliarAquecimento, cancelarLargadas, metodosDaLargada } = criarLargadaNaPonte({
     lerSessao: () => session,
