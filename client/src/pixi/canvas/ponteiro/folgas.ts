@@ -31,3 +31,36 @@ export const TRAVEL_CLICK_SLOP_PX = REGION_DRAG_THRESHOLD
 // perder de vista o que se estava fazendo. Dentro desta folga o gesto é o que
 // a pessoa quis: arrastar o token que está destacado na tela.
 export const SELECTED_TOKEN_GRAB_SLOP = 8
+
+/**
+ * Traçado ponto a ponto — quanto tempo pode passar entre SOLTAR um toque e
+ * APERTAR o seguinte para os dois ainda contarem como "duplo clique".
+ *
+ * O evento `dblclick` do navegador tem janela FIXA de ~500 ms e não consulta o
+ * sistema operacional. No Windows a velocidade do duplo clique é uma régua do
+ * usuário, de ~200 ms a ~900 ms: quem a deixou lenta — ou quem simplesmente
+ * mira com calma no último vértice antes de bater de novo — batia dois toques
+ * que o Windows chama de duplo clique, o Chromium não, e a forma não fechava
+ * (passeio de 20/09/2026; medido de novo em 21/09/2026 com 700 ms). 900 ms é o
+ * TETO dessa régua: é o gesto mais lento que o próprio sistema ainda chama de
+ * duplo clique, e nada além disso — dois cliques mais espaçados continuam
+ * sendo dois vértices, como sempre foram.
+ *
+ * A janela é medida do `pointerup` do primeiro toque ao `pointerdown` do
+ * segundo, isto é, a PAUSA entre os toques. Quanto tempo o dedo ficou no botão
+ * é outra coisa: quem mira com calma segura mais, e isso não transforma o
+ * gesto em dois cliques separados.
+ */
+export const FECHAMENTO_DOIS_TOQUES_JANELA_MS = 900
+
+/**
+ * E os dois toques precisam cair no MESMO lugar, em px de TELA. Sem isto,
+ * dois vértices cravados em sequência rápida — o gesto normal de quem desenha
+ * — fechariam a forma sozinhos. 8 px é o dobro da folga que o Windows dá ao
+ * duplo clique (`SM_CXDOUBLECLK`, 4 px por padrão) e continua muito menor que
+ * a distância entre dois cantos que alguém quis desenhar de propósito.
+ *
+ * Em px de tela, e não de mundo, de propósito: a folga é da MÃO, e a mão não
+ * fica mais firme porque o mapa está com zoom afastado.
+ */
+export const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8

@@ -14,8 +14,6 @@ import { currentRendererResolution, watchDevicePixelRatio } from './rendererReso
 import type { Drawing, Light, LugarDoDesafio, MapData, Pin, Prop, Region, Stair, Token, TokenContract, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { ligarSinalDeGesto, SEM_ESCOLHA, useMapStore } from '../stores/mapStore'
-import { useFechaduraDoMestreStore } from '../stores/fechaduraDoMestreStore'
-import { fechaduraParaOMestre } from '../net/fechaduraDoMestre'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { pontosMinimos } from '../lib/agua/dados'
@@ -23,7 +21,7 @@ import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa, versaoDoEstilo } fr
 import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pisoDesenhado'
 import { criarCaminhosDesenhados } from './caminhoDesenhado'
 import { mapaDoPiso } from '../lib/pisos'
-import { camadaTravadaNaBorrachaNoPiso, camadaTravadaNoPiso, hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
+import { camadaTravadaNaBorrachaNoPiso, hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
 import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, unlinkedTravelPinIds, useAdventureStore } from '../stores/adventureStore'
 import { useRpgStore } from '../stores/rpgStore'
 import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
@@ -70,7 +68,7 @@ import { computeVisibleTriEdges } from './triGrid'
 import { drawTriGrid } from './drawTriGrid'
 import { computeAlignedGridLines, type GridAlignResult } from '../lib/gridAlign'
 import { drawGridAlignOverlay } from './drawGridAlignOverlay'
-import { isHidden, canInteract } from '../lib/itemTransform'
+import { isHidden } from '../lib/itemTransform'
 import { criarPintorDeParedes, type PintorDeParedes } from './paredesDesenhadas'
 import { createAnimadorDePortas } from './animadorDePortas'
 import { tocarSomDePorta } from '../portas/somDePorta'
@@ -113,6 +111,9 @@ import { soltarForaDoCanvas } from './canvas/ponteiro/soltarFora'
 import { moverOPonteiro } from './canvas/ponteiro/mover'
 import type { ContextoDoPonteiro } from './canvas/ponteiro/contexto'
 import { apertarOPonteiro } from './canvas/ponteiro/apertar'
+import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX } from './canvas/ponteiro/folgas'
+import { duploCliqueNoMapa } from './canvas/ponteiro/duploClique'
+import { cliqueDireitoNoMapa } from './canvas/ponteiro/cliqueDireito'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -129,7 +130,7 @@ import { createNuvensRenderer } from './drawNuvens'
 import { nuvensLigadas } from '../lib/nuvens'
 import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, TIPOS_SO_COM_CONTORNO, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
 import { createMontadorEmFatias } from './montagemEmFatias'
-import { createRoomNamesRenderer, findRoomLabelAt, roomLabelEditorLook, roomLabelFontSize, roomLabelText, type RoomLabelEditorLook } from './drawRoomNames'
+import { createRoomNamesRenderer, roomLabelEditorLook, roomLabelFontSize, roomLabelText, type RoomLabelEditorLook } from './drawRoomNames'
 import { createFloorRenderer, drawFloorDraft } from './drawFloor'
 import { drawMapLines, drawMapMarkers } from './drawMapLines'
 import { drawMapFrame } from './drawMapFrame'
@@ -253,15 +254,15 @@ import { SECRET_ITEM_ALPHA } from './constants'
 import { createTextLabelsRenderer } from './drawTextLabels'
 import { createAngleIndicatorRenderer } from './drawAngleIndicator'
 import { subscribeToPropsRedraw } from '../stores/propsSubscription'
-import { findSelectableAt, findErasableAt, findNearestExistingVertex, findDoorAt, findConcealZoneForSelect, type SelectableHit } from '../lib/selectionHitTest'
+import { findSelectableAt, findErasableAt, findNearestExistingVertex, findConcealZoneForSelect, type SelectableHit } from '../lib/selectionHitTest'
 import type { SelectionKind } from '../types/tools'
 import { drawDrawings } from './drawDrawings'
 import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
 import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
 import { isOnPropRotateHandle, propRotateHandle } from '../lib/roomRotation'
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
-import { findBoxCornerHandleAt, findNearestVertexHandleAt, findVertexHandleAt } from '../lib/handleHitArea'
-import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../lib/pontosChave'
+import { findBoxCornerHandleAt } from '../lib/handleHitArea'
+import { type DesenhoPorPontos } from '../lib/pontosChave'
 import { isFreeMoveModifier } from '../lib/alignmentGuides'
 // Pedido de 17/11/2026 ("nunca sei quando uma parede ta alinhada"): a ponta
 // puxada gruda na reta, o traço reto fica verde e as paredes tortas, laranja.
@@ -311,8 +312,7 @@ import { placeNewRoom, subtreeIds } from '../lib/roomNesting'
 import { useToastStore } from '../stores/toastStore'
 import { CORRIDOR_DISCARDED_TEXT } from '../components/labels'
 import { WallGestureMenuHost } from '../components/WallGestureMenuHost'
-import { ligarMenuDaParede, WALL_GESTURE_HIT_TOLERANCE, type MenuDaParede } from './wallGesture'
-import { paredeDoGesto } from '../lib/abrirVao'
+import { ligarMenuDaParede, type MenuDaParede } from './wallGesture'
 import {
   visibleWalls, visibleRegions, visibleStairs, visibleLights, visibleDrawings, visibleTokens, visibleProps, visiblePins,
 } from '../lib/layers'
@@ -407,39 +407,6 @@ const VERTEX_MAGNET_SCREEN_PX = 12
 
 /** Folga de clique do pino, em px de TELA — o alvo do dedo não encolhe com o zoom. */
 const PIN_TAP_TOLERANCE_PX = 6
-
-/**
- * Traçado ponto a ponto — quanto tempo pode passar entre SOLTAR um toque e
- * APERTAR o seguinte para os dois ainda contarem como "duplo clique".
- *
- * O evento `dblclick` do navegador tem janela FIXA de ~500 ms e não consulta o
- * sistema operacional. No Windows a velocidade do duplo clique é uma régua do
- * usuário, de ~200 ms a ~900 ms: quem a deixou lenta — ou quem simplesmente
- * mira com calma no último vértice antes de bater de novo — batia dois toques
- * que o Windows chama de duplo clique, o Chromium não, e a forma não fechava
- * (passeio de 20/09/2026; medido de novo em 21/09/2026 com 700 ms). 900 ms é o
- * TETO dessa régua: é o gesto mais lento que o próprio sistema ainda chama de
- * duplo clique, e nada além disso — dois cliques mais espaçados continuam
- * sendo dois vértices, como sempre foram.
- *
- * A janela é medida do `pointerup` do primeiro toque ao `pointerdown` do
- * segundo, isto é, a PAUSA entre os toques. Quanto tempo o dedo ficou no botão
- * é outra coisa: quem mira com calma segura mais, e isso não transforma o
- * gesto em dois cliques separados.
- */
-const FECHAMENTO_DOIS_TOQUES_JANELA_MS = 900
-
-/**
- * E os dois toques precisam cair no MESMO lugar, em px de TELA. Sem isto,
- * dois vértices cravados em sequência rápida — o gesto normal de quem desenha
- * — fechariam a forma sozinhos. 8 px é o dobro da folga que o Windows dá ao
- * duplo clique (`SM_CXDOUBLECLK`, 4 px por padrão) e continua muito menor que
- * a distância entre dois cantos que alguém quis desenhar de propósito.
- *
- * Em px de tela, e não de mundo, de propósito: a folga é da MÃO, e a mão não
- * fica mais firme porque o mapa está com zoom afastado.
- */
-const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8
 
 interface PixiCanvasProps {
   /**
@@ -6904,110 +6871,7 @@ function PixiCanvasDoContexto({
 
       app.stage.on('pointermove', (event) => moverOPonteiro(contextoDoPonteiro, event))
 
-      const onDblClick = (event: MouseEvent) => {
-        const { activeTool, selection, map } = useMapStore.getState()
-        // Onda 4, item 24 — editar vértice de região/curva é sempre sobre UM
-        // item; com 2+ selecionados (grupo) não há "o" item pra editar.
-        const single = selectionSingle(selection)
-
-        if (activeTool === 'select') {
-          let editRegionId: string | null = null
-          if (single?.kind === 'region') {
-            editRegionId = single.id
-          } else if (single?.kind === 'wall') {
-            const wall = map.walls.find((w) => w.id === single.id)
-            if (wall && wall.regionId !== undefined) editRegionId = wall.regionId
-          }
-
-          if (editRegionId !== null) {
-            const region = map.regions.find((r) => r.id === editRegionId)
-            // `canInteract`: remover vértice é editar a geometria — região
-            // travada também não perde ponto por duplo clique.
-            if (region && canInteract(region)) {
-              const rect = el.getBoundingClientRect()
-              const worldPoint = toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
-              const index = findVertexHandleAt(region.points, worldPoint, camera.scale)
-              if (index !== null) {
-                useMapStore.getState().removeRegionPoint(editRegionId, index)
-                return
-              }
-            }
-          } else if (single?.kind === 'drawing') {
-            const drawing = map.drawings.find((d) => d.id === single.id)
-            // Traço do Pincel e polígono: duplo clique na alça cheia tira o
-            // ponto-chave (lib/pontosChave.ts). Recusado (mínimo de pontos,
-            // âncora) não faz nada, como a curva com 2 pontos.
-            if (drawing && editavelPorPontos(drawing)) {
-              const rect = el.getBoundingClientRect()
-              const worldPoint = toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
-              const alcas = alcasDoDesenho(drawing, camera.scale)
-              const vertice = findNearestVertexHandleAt(alcas.vertices, worldPoint, camera.scale)
-              if (vertice !== null) {
-                useMapStore.getState().removeDrawingKeyPoint(single.id, alcas.vertices[vertice].chave)
-                return
-              }
-            }
-            if (drawing && drawing.kind === 'curve') {
-              const rect = el.getBoundingClientRect()
-              const worldPoint = toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
-              const index = findVertexHandleAt(drawing.points, worldPoint, camera.scale)
-              if (index !== null) {
-                useMapStore.getState().removeCurvePoint(single.id, index)
-                return
-              }
-            }
-          }
-
-          // A3 — duplo clique no nome ou dentro da Sala (inclusive numa parede
-          // dela) abre o campo de nome sobre o canvas. Vem depois da remoção de
-          // ponto acima: duplo clique em vértice continua removendo o vértice.
-          const rect = el.getBoundingClientRect()
-          const worldPoint = toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
-          // FECHADURA (decisão do dono, 01/12/2026): dois cliques na porta TRANCADA com fechadura tentam abrir pela
-          // ficha encostada (`components/fechaduras/FechaduraDoMestre.tsx`), antes do nome da Sala da parede dela.
-          const portaNoDuplo = findDoorAt(doPisoEmEdicao(map), worldPoint)
-          if (portaNoDuplo !== null && fechaduraParaOMestre(doPisoEmEdicao(map), portaNoDuplo.id) !== null) {
-            useFechaduraDoMestreStore.getState().pedir(portaNoDuplo.id)
-            return
-          }
-          let roomRegion = findRoomLabelAt(
-            regioesSemPilula(visibleRegions(doPisoEmEdicao(map).regions, map.hiddenLayers), nomesDosLugaresLigados(map)),
-            worldPoint,
-            map.grid,
-            camera.scale,
-          )
-          // Duplo clique na pílula do lugar abre o mesmo campo de nome da sala.
-          if (!roomRegion) {
-            const naPilula = nomesDosLugares.lugarEm(event.clientX - rect.left, event.clientY - rect.top)
-            roomRegion = naPilula === null ? null : (map.regions.find((r) => r.id === naPilula && r.room !== undefined) ?? null)
-          }
-          if (!roomRegion) {
-            const hit = findSelectableAt(hitTestMap(map), worldPoint, pinosNoToque(map))
-            const regionId =
-              hit?.kind === 'region' ? hit.id : hit?.kind === 'wall' ? map.walls.find((w) => w.id === hit.id)?.regionId : undefined
-            roomRegion = map.regions.find((r) => r.id === regionId && r.room !== undefined) ?? null
-          }
-          if (roomRegion?.room) {
-            useMapStore.getState().setSelection(selectionOfItem({ kind: 'region', id: roomRegion.id }))
-            openNameEditor({ kind: 'room', regionId: roomRegion.id, value: roomRegion.room.name })
-          }
-          return
-        }
-
-        // Daqui para baixo é o fechamento do traçado ponto a ponto — e ele já
-        // foi resolvido pelo gesto de dois toques do `pointerdown`, que roda
-        // na janela do WINDOWS. A janela deste evento (~500 ms, fixa no
-        // Chromium) cabe inteira dentro dela, então todo `dblclick` que chega
-        // aqui logo depois de um fechamento é o eco do mesmo gesto: repetir
-        // descartaria o rascunho que a pessoa já começou a seguir.
-        if (performance.now() - fechadoPorDoisToquesEmMs <= FECHAMENTO_DOIS_TOQUES_JANELA_MS) return
-
-        // Rede de segurança, de propósito NÃO removida: se por qualquer razão
-        // o gesto de dois toques não tiver reconhecido o duplo clique (outro
-        // dispositivo de entrada, um toque solto fora do canvas no meio), o
-        // evento nativo continua fechando a forma como sempre fechou.
-        fecharTracadoPontoAPonto(activeTool)
-      }
+      const onDblClick = (event: MouseEvent) => duploCliqueNoMapa(contextoDoPonteiro, event)
       el.addEventListener('dblclick', onDblClick)
 
       /**
@@ -7032,78 +6896,7 @@ function PixiCanvasDoContexto({
         const alvo = findSelectableAt(clickSelectMap(state.map), ponto, pinosNoToque(state.map)) ?? floorHitAt(state.map, ponto)
         return alvo !== null && selectionHas(state.selection, { kind: alvo.kind, id: alvo.id })
       }
-      const onContextMenu = (event: MouseEvent) => {
-        portaDoCliqueDireito = null
-        tokenDoCliqueDireito = false
-        selecaoDoCliqueDireito = false
-        // Caça 12/11 (E1): no palco o menu do navegador nunca abre (no app
-        // instalado seria o do WebView, com "Atualizar" recarregando a mesa).
-        // O menu da parede, ouvinte ao lado, não olha `defaultPrevented`.
-        event.preventDefault()
-        if (direitoApagaBlocos()) return
-        const rect = el.getBoundingClientRect()
-        const local = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-        const ponto = toWorldPoint(local.x, local.y)
-        // Token com menu sob o ponteiro (o de jogador: Congelar, Enviar
-        // mensagem…), que o App monta. Ele fica por cima da porta e da parede
-        // que cobre, então ganha delas.
-        const token = tokenComMenuEm(ponto)
-        if (token !== null) {
-          event.preventDefault()
-          tokenDoCliqueDireito = true
-          menuDoTokenRef.current?.abrir(token.id, local.x, local.y)
-          return
-        }
-        // Porta sob o ponteiro, com QUALQUER ferramenta na mão: abre o menu
-        // da porta (DoorContextMenu) no lugar do menu do navegador. O
-        // `pointerdown` do mesmo botão já saiu sem deixar a ferramenta agir.
-        const porta = findDoorAt(doPisoEmEdicao(useMapStore.getState().map), ponto)
-        if (porta === null) {
-          // Em cima do que está selecionado (fatia 8 das camadas): "Mover para camada" da seleção inteira.
-          if (!cliqueNaSelecao(ponto)) {
-            // LIGAR FICHA (09/11/2026): botão direito num token fora da seleção o seleciona (o mesmo
-            // alvo do clique de selecionar) e abre o menu dele, com "Ligar ficha ›". No OBJETO
-            // (12/11/2026), o mesmo, com "Pôr por cima / por baixo": vale com a ferramenta Objeto,
-            // cujo botão direito não seleciona no `pointerdown`; o grupo vem junto, como no clique.
-            const estado = useMapStore.getState()
-            // Caça 12/11 (E1): o `pointerdown` do direito não seleciona mais nada. Com o
-            // Selecionar (e o Pino, no pino) quem escolhe o alvo é este ouvinte, o mesmo do
-            // clique esquerdo: escada, luz, desenho e o pino abrem o menu como antes, sem arrasto.
-            const comSelecionar = estado.activeTool === 'select'
-            if (comSelecionar || estado.activeTool === 'pin') {
-              const pino = pinAt(estado.map, ponto)
-              if (pino) {
-                const gesto = gestoNoPino(estado.map, pino)
-                if (gesto.tipo === 'barrado') {
-                  avisarCamadaTravada(gesto.camada)
-                  return
-                }
-                estado.setSelectedPin(pino.id)
-                selecaoDoCliqueDireito = true
-                setMenuDaSelecao({ x: local.x, y: local.y })
-                return
-              }
-            }
-            const alvo = findSelectableAt(clickSelectMap(estado.map), ponto, pinosNoToque(estado.map))
-            if (alvo === null || alvo.kind === 'wall') return
-            if (alvo.kind !== 'token' && alvo.kind !== 'prop' && !comSelecionar) return
-            // A PAREDE ganha do objeto que a cobre (armadura encostada, parede em cima de píer ou
-            // tapete): na folga do menu dela, este ouvinte sai sem selecionar e quem abre é o
-            // "Abrir vão / Desabar" de `ligarMenuDaParede`, logo abaixo. Fora da parede, o objeto.
-            if (alvo.kind !== 'token' && paredeDoGesto(estado.map, ponto, WALL_GESTURE_HIT_TOLERANCE / camera.scale) !== null) return
-            // Camada travada: o direito, como o esquerdo, não pega o que está embaixo dela.
-            if (comSelecionar && camadaTravadaNoPiso(estado.map, estado.pisoAtivo, ponto, pinosNoToque(estado.map)) !== null) return
-            estado.setSelection(alvo.kind === 'token' ? [{ kind: 'token', id: alvo.id }] : selectionOnClick(estado.map, { kind: alvo.kind, id: alvo.id }))
-          }
-          event.preventDefault()
-          selecaoDoCliqueDireito = true
-          setMenuDaSelecao({ x: local.x, y: local.y })
-          return
-        }
-        event.preventDefault()
-        portaDoCliqueDireito = porta
-        setDoorMenu({ wallId: porta.id, x: local.x, y: local.y })
-      }
+      const onContextMenu = (event: MouseEvent) => cliqueDireitoNoMapa(contextoDoPonteiro, event)
       el.addEventListener('contextmenu', onContextMenu)
       // Clique direito: no pincel de blocos ele APAGA e o menu do navegador
       // some; em cima de parede, em qualquer outra ferramenta, abre o menu

@@ -126,7 +126,8 @@ export interface ContextoDoPonteiro {
   readonly drawCorridorDraft: (cursor: Point | null) => void
   readonly drawPathPreview: (cursor: Point | null) => void
   readonly drawRegionDraftPreview: (cursor: Point | null) => void
-  readonly el: HTMLDivElement | null
+  /** O contêiner do canvas; o `useEffect` sai antes de montar nada quando ele falta. */
+  readonly el: HTMLDivElement
   ellipseDraftCenter: Point | null
   readonly encherAreaFechada: (point: Point) => void
   readonly endGuides: () => void
