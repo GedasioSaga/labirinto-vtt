@@ -24,3 +24,10 @@ export const REGION_DRAG_THRESHOLD = 5
  * pouco no clique, e esse tremor não pode virar "mover o pino 2 px".
  */
 export const TRAVEL_CLICK_SLOP_PX = REGION_DRAG_THRESHOLD
+
+// Folga (px de mundo) para pegar o token JÁ selecionado errando por pouco.
+// Passeio cego de 16/09/2026: pressionar poucos px fora do token virava
+// arrasto da VISTA e ainda limpava a seleção — o castigo por errar a mira era
+// perder de vista o que se estava fazendo. Dentro desta folga o gesto é o que
+// a pessoa quis: arrastar o token que está destacado na tela.
+export const SELECTED_TOKEN_GRAB_SLOP = 8

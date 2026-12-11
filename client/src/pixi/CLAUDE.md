@@ -1,11 +1,11 @@
 # client/src/pixi: o desenho Pixi
 
 ## O que mora aqui
-- `PixiCanvas.tsx` ⚠ (8.683 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 7.400 linhas. Dentro dele (linhas de 11/12/2026):
-  - `contextoDoPonteiro` em `:6702` (o objeto get/set que os módulos de `canvas/ponteiro/` recebem);
-  - `pointerdown` em `:6923` (cerca de 1.165 linhas, ainda dentro); o `pointerup`, o `pointerupoutside` e o `pointermove` já saíram (`:8089` a `:8093` só ligam os ouvintes);
-  - `onDblClick` em `:8095` e `onContextMenu` em `:8223` (ainda dentro, mas o contexto do ponteiro já cobre o que eles usam);
-  - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:8312`) e liga os ouvintes.
+- `PixiCanvas.tsx` ⚠ (7.495 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 6.200 linhas. Dentro dele (linhas de 11/12/2026):
+  - `contextoDoPonteiro` em `:6678` (o objeto get/set que os módulos de `canvas/ponteiro/` recebem);
+  - o ponteiro já saiu: `:6899` a `:6905` só ligam o `pointerdown`, o `pointerup`, o `pointerupoutside` e o `pointermove`;
+  - `onDblClick` em `:6907` e `onContextMenu` em `:7035` (ainda dentro, mas o contexto do ponteiro já cobre o que eles usam);
+  - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:7124`) e liga os ouvintes.
 - Módulos de desenho e de estado do render:
   - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
   - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
@@ -18,8 +18,9 @@
   - `canvas/teclado.ts`: `keydown`, `keydown` de captura (tira o último ponto do rascunho) e `keyup`. Teste: `PixiCanvas.teclado.test.tsx`.
   - `canvas/ponteiro/alcasDaSelecao.ts`: o aperto numa alça do item escolhido sozinho, inclusive as da Sala (girar, canto, vértice, meio de lado). Teste: `PixiCanvas.alcas.test.tsx` (a luz fica de fora: o halo pede canvas 2d).
   - `canvas/ponteiro/contexto.ts`: `ContextoDoPonteiro`, o que o pointerdown, o pointerup, o pointerupoutside, o pointermove, o duplo clique e o clique direito usam do `useEffect`. Campo sem `readonly` = algum módulo escreve nele. Nome novo que um ramo movido passar a usar entra aqui e no objeto `contextoDoPonteiro` do canvas.
+  - `canvas/ponteiro/apertar.ts` (`pointerdown`: pan, mira, clique direito e o aperto de cada ferramenta de desenho) e `apertarNaSelecao.ts` (a continuação: alças, arrasto do corpo e da seleção, camada travada, laço, escolha pelo clique; os locais que o começo leu chegam em `ApertoNaSelecao`).
   - `canvas/ponteiro/soltar.ts` (`pointerup`), `soltarFora.ts` (`pointerupoutside`) e `mover.ts` (`pointermove`): o corpo de antes, com os nomes do closure como `ctx.nome`. Teste: os `PixiCanvas.*.test.tsx` que arrastam e soltam; o soltar fora tem `PixiCanvas.soltarFora.test.tsx`.
-  - `canvas/ponteiro/folgas.ts` (folgas de clique: luz, região, pino de viagem) e `canvas/ponteiro/arrastoDaFicha.ts` (`segurarNoArrasto`, `andarDoMestreNaBatalha`): o que o canvas e os módulos do ponteiro dividem.
+  - `canvas/ponteiro/folgas.ts` (folgas de clique: luz, região, pino de viagem, ficha escolhida) e `canvas/ponteiro/arrastoDaFicha.ts` (`segurarNoArrasto`, `andarDoMestreNaBatalha`): o que o canvas e os módulos do ponteiro dividem.
   - `canvas/tiposDoGesto.ts`: os formatos do estado do gesto (guia do arrasto, cópia do Alt armada, campo de nome).
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
@@ -41,7 +42,7 @@
 
 ## Plano de corte (Fase 3, item 1: é o primeiro, com 58 consertos em 60 dias)
 1. ~~O teclado sai para um módulo próprio.~~ Feito em 11/12/2026: `canvas/teclado.ts`.
-2. O ponteiro sai do `useEffect`. Já saíram as alças da seleção única do `pointerdown` do Selecionar (`canvas/ponteiro/alcasDaSelecao.ts`) e, inteiros, o `pointerup`, o `pointerupoutside` e o `pointermove` (`canvas/ponteiro/`). Falta o `pointerdown` (mais de 1.000 linhas: sai em dois módulos, por ferramenta), o duplo clique e o clique direito. Depois, cada ramo dos módulos do ponteiro pode virar um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
+2. O ponteiro sai do `useEffect`. Já saíram as alças da seleção única (`canvas/ponteiro/alcasDaSelecao.ts`) e, inteiros, o `pointerup`, o `pointerupoutside` e o `pointermove` (`canvas/ponteiro/`). Saiu também o `pointerdown`, em dois módulos (`apertar.ts` e `apertarNaSelecao.ts`). Falta o duplo clique e o clique direito. Depois, cada ramo dos módulos do ponteiro pode virar um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
 3. Depois saem as camadas e o desenho.
 
 O passo a passo de cada pedaço:
