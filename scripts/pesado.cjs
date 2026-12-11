@@ -7,8 +7,10 @@
  *
  * A trava é a pasta tmp/pesado.lock (mkdir é atômico) com um dono.txt. Só
  * quem criou solta: um agente nunca apaga a trava de outro. Trava cujo
- * processo dono sumiu (morto pelo timeout da tool) ou com mais de 40 min é
- * de agente morto e sai. Espera até 8 min; sem trava nesse tempo
+ * processo dono sumiu (morto pelo timeout da tool) é de agente morto e sai.
+ * Dono vivo só perde a trava depois de 3 h: o notebook em espera (tampa
+ * fechada) faz a trava parecer velha sem o comando ter acabado, e tirar a
+ * trava de um tsc vivo põe dois de 12 GB na máquina. Espera até 8 min; sem trava nesse tempo
  * sai com 75 (rode de novo). Fora isso, sai com o código do comando.
  */
 const { spawnSync } = require('node:child_process')
@@ -20,7 +22,8 @@ const RAIZ = path.resolve(__dirname, '..')
 const TRAVA = path.join(RAIZ, 'tmp', 'pesado.lock')
 const DONO = path.join(TRAVA, 'dono.txt')
 const ESPERA_MAX_MS = 8 * 60 * 1000
-const TRAVA_VELHA_MS = 40 * 60 * 1000
+/** Só contra pid reaproveitado pelo Windows; dono morto já sai na hora. */
+const TRAVA_VELHA_MS = 3 * 60 * 60 * 1000
 const PASSO_MS = 5000
 const CODIGO_SEM_TRAVA = 75
 
@@ -59,7 +62,7 @@ function donoVivo() {
   }
 }
 
-/** Trava de agente morto: o processo dono sumiu (morto pelo timeout da tool) ou passou de 40 min. */
+/** Trava de agente morto: o processo dono sumiu (morto pelo timeout da tool) ou passou de 3 h. */
 function travaVelha() {
   try {
     if (Date.now() - fs.statSync(TRAVA).mtimeMs > TRAVA_VELHA_MS) return true
@@ -83,7 +86,7 @@ function esperarTrava() {
     const marca = pegarTrava()
     if (marca !== null) return marca
     if (travaVelha()) {
-      console.error('[pesado] trava de agente morto (processo dono sumiu ou mais de 40 min): retirada')
+      console.error('[pesado] trava de agente morto (processo dono sumiu ou mais de 3 h): retirada')
       fs.rmSync(TRAVA, { recursive: true, force: true })
       continue
     }
