@@ -23,7 +23,7 @@ import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa, versaoDoEstilo } fr
 import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pisoDesenhado'
 import { criarCaminhosDesenhados } from './caminhoDesenhado'
 import { mapaDoPiso } from '../lib/pisos'
-import { camadaTravadaNaBorrachaNoPiso, camadaTravadaNoPiso, hoverNoPiso, pecaDeChaoNoPiso, selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
+import { camadaTravadaNaBorrachaNoPiso, camadaTravadaNoPiso, hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
 import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, unlinkedTravelPinIds, useAdventureStore } from '../stores/adventureStore'
 import { useRpgStore } from '../stores/rpgStore'
 import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
@@ -43,8 +43,6 @@ import { cartaDaVez } from '../lib/batalha/turnos'
 import type { Casa } from '../lib/batalha/blocos'
 import { CAMPO_VAZIO, campoDoMestre, type CampoDaBatalha } from '../lib/batalha/marcasNoCampo'
 import { useBatalhaStore } from '../stores/batalhaStore'
-import { andarDoMestreNaBatalha as andarDoMestre, type BatalhasDoArrasto } from '../stores/batalha/arrastoDoMestre'
-import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
 import { useFollowStore, type CameraOrigin } from '../stores/followStore'
 import { subscribeToShapesRedraw } from '../stores/shapesSubscription'
@@ -108,6 +106,13 @@ import { criarGestoDoCarimbo } from './carimboNoEditor'
 import { criarEscolhaNoCanvas } from './escolhaDoEditor'
 import { criarTecladoDoCanvas, SELECT_ALL_RECT } from './canvas/teclado'
 import { pegarAlcaDaSelecaoUnica, type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
+import type { BodyGuideDrag, DraftEnd, DraftGuide, GuideKeys, GuideMover, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
+import { TRAVEL_CLICK_SLOP_PX } from './canvas/ponteiro/folgas'
+import { segurarNoArrasto } from './canvas/ponteiro/arrastoDaFicha'
+import { soltarOPonteiro } from './canvas/ponteiro/soltar'
+import { soltarForaDoCanvas } from './canvas/ponteiro/soltarFora'
+import { moverOPonteiro } from './canvas/ponteiro/mover'
+import type { ContextoDoPonteiro } from './canvas/ponteiro/contexto'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -209,57 +214,11 @@ import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { coresDosPinos, type PinosNoToque } from '../lib/marcadorDeContinente'
 import { createLaserGesture } from './laserGesture'
 import { createMeasurementIndicatorRenderer } from './drawMeasurementIndicator'
-import {
-  drawWallDraft,
-  drawStairDraft,
-  drawRegionDraft,
-  drawFreehandDraft,
-  drawLineDraft,
-  drawCircleDraft,
-  drawRectDraft,
-  drawEllipseDraft,
-  drawPolygonDraft,
-  drawPathDraft,
-  drawCurveDraft,
-  drawRoomDraft,
-  drawRegularPolygonDraft,
-  drawLightDraft,
-} from './drawDraft'
+import { drawRegionDraft, drawPolygonDraft, drawPathDraft } from './drawDraft'
 import { findTokenAt, snapPointForTarget } from './tokenInteraction'
 import { seatTokenCenter, tokenSizeInSquares } from '../lib/tokenSize'
-import { luzSolta } from '../lib/presetsDeLuz'
 import { definirPeriodoDaSombra } from '../lib/sombra'
-import {
-  isValidWallDraft,
-  buildWallFromDraft,
-  buildRegionFromPoints,
-  isValidFreehandDraft,
-  buildFreehandDrawing,
-  isValidLineDraft,
-  buildLineDrawing,
-  isValidCircleDraft,
-  buildCircleDrawing,
-  isValidRectDraft,
-  buildRectDrawing,
-  isValidEllipseDraft,
-  buildEllipseDrawing,
-  isValidPolygonDraft,
-  buildPolygonDrawing,
-  isValidPathDraft,
-  buildPathDrawing,
-  isValidCurveDraft,
-  buildCurveDrawing,
-  buildTextDrawing,
-  isValidRoomDraft,
-  buildRoomFromDraft,
-  isValidRegularPolygonDraft,
-  buildRegularPolygonRoomFromDraft,
-  normalizeDraftPolygonPoints,
-  isValidFreeRoomDraft,
-  buildFreeRoomFromPoints,
-  isValidFreeWallDraft,
-  buildFreeWallsFromPoints,
-} from '../lib/drawingFactory'
+import { buildRegionFromPoints, isValidPolygonDraft, buildPolygonDrawing, isValidPathDraft, buildPathDrawing, buildTextDrawing, normalizeDraftPolygonPoints, isValidFreeRoomDraft, buildFreeRoomFromPoints, isValidFreeWallDraft, buildFreeWallsFromPoints } from '../lib/drawingFactory'
 import { tracadoDaSalaLivre } from '../lib/tracadoDaSalaLivre'
 import { createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from './drawProps'
 import { createFogosDoMapa } from './fogosDoMapa'
@@ -292,13 +251,12 @@ import { papeisDaBiblioteca } from '../documentos/recorte'
 import type { LugarDoDocumento } from '../documentos/tipos'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
-import { findConcealZoneAt } from '../lib/concealZones'
 import { findPinAt, pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
 import { desafiosDo, patchDoOutroLugar, pinosDosDesafios, seloDoPonto } from '../lib/desafios'
 import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { findPropAt } from './propInteraction'
-import { buildConcealZoneFromDraft, buildPin, nextTokenName } from '../lib/mapFactory'
+import { buildPin, nextTokenName } from '../lib/mapFactory'
 import { SECRET_ITEM_ALPHA } from './constants'
 import { createTextLabelsRenderer } from './drawTextLabels'
 import { createAngleIndicatorRenderer } from './drawAngleIndicator'
@@ -366,7 +324,7 @@ import { cloneEntity, type CloneableEntity } from '../lib/entityClone'
 import { placeNewRoom, subtreeIds } from '../lib/roomNesting'
 import { useToastStore } from '../stores/toastStore'
 import { baldeDeTintaNoPonto } from '../lib/baldeDeTinta'
-import { CORRIDOR_DISCARDED_TEXT, STAIR_CLICK_WITHOUT_DRAG_TEXT } from '../components/labels'
+import { CORRIDOR_DISCARDED_TEXT } from '../components/labels'
 import { WallGestureMenuHost } from '../components/WallGestureMenuHost'
 import { botaoDireitoEhDaParede, ligarMenuDaParede, WALL_GESTURE_HIT_TOLERANCE, type MenuDaParede } from './wallGesture'
 import { paredeDoGesto } from '../lib/abrirVao'
@@ -374,7 +332,7 @@ import {
   visibleWalls, visibleRegions, visibleStairs, visibleLights, visibleDrawings, visibleTokens, visibleProps, visiblePins,
 } from '../lib/layers'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
-import { encostarTochaArrastadaNaParede, porMovelNoPonto, porMuroDeFogoNoTraco } from '../stores/mobiliaNoPonto'
+import { porMovelNoPonto, porMuroDeFogoNoTraco } from '../stores/mobiliaNoPonto'
 import { useFerramentaDoMuroDeFogo } from '../stores/ferramentaDoMuroDeFogo'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { cravarPinoPeloGesto } from '../stores/pinoPeloGesto'
@@ -385,45 +343,28 @@ import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
 import { MODELO_PADRAO } from '../lib/camadas/padrao'
 import { alfaDoTelhadoNoEditor, alfaProprioDaFaixaNoEditor, criarPilha, criarPorNo, distribuir, noDoItem, nosCriadosDasFaixas, nosDeTrabalho } from './pilhaDeCamadas'
 import { criarParesDoEditor } from './paresDoEditor'
-import { isValidStairDraft, buildStairFromDraft, stairStepWidthForPreset } from '../lib/stairs'
 // `eraseDecisionForRegion` saiu da lista de propósito: a borracha "Só uma
 // parte" decide Região/Sala por `circleTouchesRegionOutline` (contorno, não
 // interior — ver a docstring de `eraseAt`). A função segue exportada e testada
 // em lib/eraseGeometry.ts para quem precise da leitura "contido conta".
 import { eraseDecisionForWall, eraseDecisionForStair, eraseDecisionForToken, eraseDecisionForProp } from '../lib/eraseGeometry'
-import { isAxisAlignedRect, rectFromCorners, roomHasRoof, type RoomCorner } from '../lib/roomOps'
+import { roomHasRoof, type RoomCorner } from '../lib/roomOps'
 import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { createTelhadosRenderer, telhadoParaDesenhar } from './telhadosRenderer'
 import { createRoomRotateGesture } from './roomRotateGesture'
 import { createStairHandleGesture } from './stairHandleGesture'
-import { stairHandleLabel } from '../lib/stairHandles'
 import { createCercaCurvaGesture } from './cercaCurvaGesture'
 import { createDoorEndGesture } from './doorEndGesture'
 import { createCarimboAlcaGesture } from './carimboAlcaGesture'
-import { rotuloDaCurvaDaCerca } from '../lib/cercaCurva'
-import { measureDistance } from '../lib/measurement'
 import { rotuloDeQuadradosAndados, rotuloDoArrastoDaFicha } from '../lib/tokenDragDistance'
 import { tokenRadiusOf } from '../lib/doorReach'
 // Integrador I8 (F4): B3 "mover e redimensionar" — geometria de bounding-box
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
-import { tokenBoundingBox, resizeTokenSize, type Corner } from '../lib/objectTransform'
+import { tokenBoundingBox, type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
-import {
-  selectEntitiesInArea,
-  areaSelectionBounds,
-  boundsOfDrawing,
-  boundsOfWall,
-  classifyMarqueeGesture,
-  ctrlPressPicksToken,
-  ctrlStartsMarquee,
-  EMPTY_AREA_SELECTION,
-  MARQUEE_DRAG_THRESHOLD_SCREEN_PX,
-  type AreaBounds,
-  type AreaRect,
-  type AreaSelection,
-} from '../lib/areaSelection'
-import { drawSelectionMarquee, drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelectionMarquee'
+import { selectEntitiesInArea, areaSelectionBounds, boundsOfDrawing, boundsOfWall, ctrlPressPicksToken, ctrlStartsMarquee, EMPTY_AREA_SELECTION, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds, type AreaSelection } from '../lib/areaSelection'
+import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelectionMarquee'
 // Onda 4, item 24 — modelo canônico de seleção (lib/selectionModel.ts).
 // `useMapStore.getState().selection` agora é um SelectionSet (conjunto);
 // estes helpers convertem na borda pros consumidores que só entendem "um
@@ -431,11 +372,7 @@ import { drawSelectionMarquee, drawAreaSelectionOutline, createMarqueeHintRender
 // três fora da minha lista de arquivos) ou "grupo por campo plural"
 // (areaSelectionBounds, moveAreaSelection — de lib/areaSelection.ts, também
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
-import {
-  EMPTY_SELECTION, selectionOfItem, selectionSingle, selectionFromItems,
-  selectionToAreaSelection, selectionFromAreaSelection, selectionHas,
-  type SelectionItem, type SelectionSet,
-} from '../lib/selectionModel'
+import { EMPTY_SELECTION, selectionOfItem, selectionSingle, selectionToAreaSelection, selectionFromAreaSelection, selectionHas, type SelectionItem, type SelectionSet } from '../lib/selectionModel'
 import { expandToGroup, NO_GROUPS } from '../lib/itemGroups'
 
 // Fase 5, N1 "borracha: apagar parte" — raio do círculo de corte, como fração
@@ -448,19 +385,6 @@ const ERASE_PART_RADIUS_RATIO = 0.25
 // Largura padrão do corredor de chão, como fração do grid: meia célula lê
 // como passagem sem engolir a sala ao lado, e escala com grids diferentes.
 const FLOOR_CORRIDOR_WIDTH_RATIO = 0.5
-
-// Abaixo disso (em unidades de mundo) o pointerup da ferramenta "Luz" trata
-// como clique simples (sem arrasto de verdade) e usa o raio padrao do grid,
-// em vez do raio arrastado — evita que um micro-tremor do mouse vire luz
-// minuscula sem querer.
-const LIGHT_CLICK_THRESHOLD = 5
-
-// Ferramenta Região: abaixo disto (px de mundo, do ponto bruto do pointerdown
-// ao do pointerup) o gesto é um CLIQUE — mais um ponto do traçado ponto a
-// ponto. Acima, é um ARRASTO e vira um retângulo inteiro, como Sala e Chão.
-// Mesmo valor e mesma razão do LIGHT_CLICK_THRESHOLD acima: um micro-tremor
-// de mão não pode mudar o significado do gesto.
-const REGION_DRAG_THRESHOLD = 5
 
 // Folga (px de mundo) para pegar o token JÁ selecionado errando por pouco.
 // Passeio cego de 16/09/2026: pressionar poucos px fora do token virava
@@ -476,110 +400,11 @@ const SELECTED_TOKEN_GRAB_SLOP = 8
 const FOLGA_DO_ROTULO_DE_QUADRADOS = 12
 
 /**
- * Como a peça de um arrasto com guia anda. `anchor` é um ponto que anda junto
- * com ela, lido do mapa de AGORA: o passo de cada pointermove sai da diferença
- * entre onde ela deveria estar e onde está, e não de um passo somado. Assim o
- * passo recusado (peça travada) ou arredondado (chão de blocos, que anda em
- * células) não se acumula. `null` = a peça sumiu no meio do gesto.
- */
-interface GuideMover {
-  anchor: () => Point | null
-  move: (dx: number, dy: number) => void
-}
-
-/**
- * Pedido 3: arrasto de CORPO com guias inteligentes (`lib/smartGuides.ts`) —
- * sala (fatia 1), parede solta, escada, desenho, objeto, chão e a seleção de
- * vários (fatia 2). Montado no pointerdown, com as candidatas já filtradas
- * pela tela; o pointermove só varre a lista pronta.
- */
-interface BodyGuideDrag {
-  /** Ponteiro CRU do pointerdown: a grade do gesto vale para ele e para o de agora, a cada passo. */
-  startPointer: Point
-  /** Caixa do que anda, no pointerdown, como se vê no mapa. */
-  startBounds: AreaBounds
-  /** `mover.anchor()` no pointerdown: o deslocamento total parte dele. */
-  startAnchor: Point
-  boxes: AreaBounds[]
-  /** A grade do gesto (`snapTargets`, que o Alt inverte); `null` = o gesto nunca teve grade. */
-  gridTarget: SnapTargetKind | null
-  /**
-   * Em que ponto a grade vale. 'pointer': nos dois ponteiros, e a peça anda em
-   * células inteiras (parede, sala, escada, desenho, chão). 'anchor': no
-   * destino da âncora, que cai no vértice — o objeto, cujo CENTRO sempre caiu
-   * na grade; pelo delta dos ponteiros, o objeto fora da grade ficava fora.
-   */
-  gridOn: 'pointer' | 'anchor'
-  mover: GuideMover
-}
-
-/** As teclas que o arrasto com guia lê do evento de ponteiro: Ctrl/Cmd solta a guia, Alt inverte a grade. */
-interface GuideKeys {
-  altKey: boolean
-  ctrlKey: boolean
-  metaKey: boolean
-}
-
-/**
- * Pedido 3, fatia 4: DESENHO com guias — Sala, Retângulo, Elipse, Círculo,
- * Sala circular, Polígono regular, Parede, Linha e Escada. Montado no
- * pointerdown: o ponto de partida encaixa ali, e o pointermove só varre as
- * candidatas prontas para o ponto puxado.
- */
-interface DraftGuide {
-  /** Caixas das peças e pontas de parede do piso, perto da tela. Nada fica de fora: ao desenhar, nada anda. */
-  boxes: AreaBounds[]
-  /**
-   * As candidatas do ponto PUXADO: as de cima e, no traço e na forma de raio,
-   * o próprio ponto de partida — a ponta a poucos px da reta do começo deixa
-   * o traço deitado ou em pé, e o raio da sala redonda na reta do centro.
-   */
-  endBoxes: AreaBounds[]
-  /** As guias do ponto de partida. Ele não anda no gesto, e a guia dele fica na tela até soltar. */
-  startGuides: SmartGuide[]
-}
-
-/** A ponta puxada de um desenho, e as guias dela já na posição final. */
-interface DraftEnd {
-  end: Point
-  guides: SmartGuide[]
-}
-
-/**
- * Alt+arrastar duplica; Alt+CLIQUE não (conferência guias-4e5). O pointerdown
- * com Alt só ARMA a cópia, e ela nasce no primeiro pointermove que passa da
- * folga de clique. Clonar no pointerdown, como era, deixava o clique parado
- * com uma cópia invisível empilhada sobre a original, um passo de desfazer
- * gasto e a seleção na cópia (a sala ainda saía aninhada dentro da original),
- * e o Alt segurado para medir convida justamente a clicar com ele apertado.
- */
-interface PendingAltClone {
-  /** A peça clicada, que a cópia copia. */
-  source: CloneableEntity
-  /** Ponteiro do pointerdown em px de TELA: a folga é da mão, não do mapa. */
-  pressScreen: Point
-  /** Liga o gesto à cópia recém-nascida: o id que o pointermove arrasta e as guias dela. */
-  drag: (cloneId: string) => void
-}
-
-/**
  * Até onde o Alt+arrastar ainda é clique, em px de TELA: a mesma folga que
  * separa o clique do laço na ferramenta Selecionar
  * (`MARQUEE_DRAG_THRESHOLD_SCREEN_PX`). Dentro dela nada nasce e nada anda.
  */
 const ALT_CLONE_DRAG_SCREEN_PX = MARQUEE_DRAG_THRESHOLD_SCREEN_PX
-
-/** As duas batalhas do mapa da aventura, lidas na hora (a de sempre e a DBT). */
-const BATALHAS_DO_ARRASTO: BatalhasDoArrasto = { batalha: () => useBatalhaStore.getState(), dbt: () => useBatalhaDBTStore.getState() }
-
-/**
- * L7d (m), L7f (c) e L7h (d) do laboratório: o mestre soltou, na batalha (a de sempre ou a DBT), uma ficha da luta; o
- * caminho soma nela (`andarDoMestre` em stores/batalha/arrastoDoMestre.ts). `antes` = o mapa do começo do arrasto.
- */
-function andarDoMestreNaBatalha(antes: MapData, tokenId: string | null): void {
-  const depois = useMapStore.getState().map
-  andarDoMestre(antes, depois, useAdventureStore.getState().activeSceneId ?? depois.id, tokenId, BATALHAS_DO_ARRASTO)
-}
 
 /**
  * Abaixo disto (px de mundo) o passo é resto de ponto flutuante, não
@@ -606,14 +431,6 @@ const VERTEX_MAGNET_SCREEN_PX = 12
 
 /** Folga de clique do pino, em px de TELA — o alvo do dedo não encolhe com o zoom. */
 const PIN_TAP_TOLERANCE_PX = 6
-
-/**
- * Pino de viagem com a Selecionar: até esta distância (px de TELA) entre
- * apertar e soltar, o gesto é CLIQUE e atravessa a passagem; passou disso, é
- * arrasto e move o pino. O mesmo limiar do arrasto de Região: a mão treme um
- * pouco no clique, e esse tremor não pode virar "mover o pino 2 px".
- */
-const TRAVEL_CLICK_SLOP_PX = REGION_DRAG_THRESHOLD
 
 /**
  * Traçado ponto a ponto — quanto tempo pode passar entre SOLTAR um toque e
@@ -647,15 +464,6 @@ const FECHAMENTO_DOIS_TOQUES_JANELA_MS = 900
  * fica mais firme porque o mapa está com zoom afastado.
  */
 const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8
-
-/**
- * PATRULHA ANDANDO: as fichas que o mestre arrasta não dão passo sozinhas até o
- * gesto acabar — o passo da patrulha puxaria a ficha de debaixo do ponteiro.
- * Lista vazia solta todas (fim de qualquer gesto).
- */
-function segurarNoArrasto(itens: readonly { kind: string; id: string }[]): void {
-  usePatrulhaAndandoStore.getState().setArrastadas(new Set(itens.flatMap((item) => (item.kind === 'token' ? [item.id] : []))))
-}
 
 interface PixiCanvasProps {
   /**
@@ -823,12 +631,6 @@ interface PixiCanvasProps {
    */
   fichaDoFantasma?: Token | null
 }
-
-/**
- * Campo de nome sobre o canvas: nome de Sala (duplo clique na Sala ou no
- * rótulo, ou Sala recém-desenhada) ou nome de um token novo (ferramenta Token).
- */
-type NameEditorState = { kind: 'room'; regionId: string; value: string } | { kind: 'token'; at: Point; value: string }
 
 const MIN_ROOM_NAME_EDITOR_FONT = 12
 
@@ -6897,6 +6699,227 @@ function PixiCanvasDoContexto({
         redrawEditHandles,
       }
 
+      const contextoDoPonteiro: ContextoDoPonteiro = {
+        onTravelPinRef,
+        menuDoTokenRef,
+        aoEscolherFichaRef,
+        aoEscolherCasaRef,
+        onRoomCreatedRef,
+        setDoorMenu,
+        setMenuDaSelecao,
+        openNameEditor,
+        el,
+        app,
+        nomesDosLugares,
+        hoverGraphics,
+        draftGraphics,
+        gestoDoBarranco,
+        gestoDoAbismo,
+        gestoDaNeblina,
+        gestoDaAgua,
+        gestoDoMuroDeFogo,
+        angleIndicatorContainer,
+        areaMarqueeGraphics,
+        marqueeHint,
+        get camera() { return camera },
+        applyCamera,
+        get laserPointer() { return laserPointer }, set laserPointer(valor) { laserPointer = valor },
+        get laserKeyTimer() { return laserKeyTimer },
+        laserGesture,
+        noiseGesture,
+        judgeGesture,
+        contaGotasGesture,
+        contaGotasArmado,
+        activateLaserKey,
+        doPisoEmEdicao,
+        pinosDaCena,
+        pinosNoToque,
+        tokenComMenuEm,
+        objetoPrendeOCliqueDePor,
+        comecarMuroDeFogo,
+        tipoQueOCliquePoe,
+        sceneState,
+        computeViewport,
+        roomRotateGesture,
+        stairHandleGesture,
+        cercaCurvaGesture,
+        doorEndGesture,
+        carimboAlcaGesture,
+        papelGesture,
+        seloGesture,
+        seloEscolhidoNoPiso,
+        redrawEditHandles,
+        measurementIndicatorRenderer,
+        tokenDragDistanceRenderer,
+        tokensRenderer,
+        dimensionLabelRenderer,
+        glideDaCamera,
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get lastPoint() { return lastPoint }, set lastPoint(valor) { lastPoint = valor },
+        get draggingTokenId() { return draggingTokenId }, set draggingTokenId(valor) { draggingTokenId = valor },
+        get draggingPinId() { return draggingPinId }, set draggingPinId(valor) { draggingPinId = valor },
+        get pinDragOffset() { return pinDragOffset }, set pinDragOffset(valor) { pinDragOffset = valor },
+        get travelPress() { return travelPress }, set travelPress(valor) { travelPress = valor },
+        get wallDraftStart() { return wallDraftStart }, set wallDraftStart(valor) { wallDraftStart = valor },
+        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        usaTracadoPontoAPonto,
+        get regionDraftStart() { return regionDraftStart }, set regionDraftStart(valor) { regionDraftStart = valor },
+        get regionDraftRawStart() { return regionDraftRawStart }, set regionDraftRawStart(valor) { regionDraftRawStart = valor },
+        get freehandDraftPoints() { return freehandDraftPoints }, set freehandDraftPoints(valor) { freehandDraftPoints = valor },
+        get lineDraftStart() { return lineDraftStart }, set lineDraftStart(valor) { lineDraftStart = valor },
+        get circleDraftCenter() { return circleDraftCenter }, set circleDraftCenter(valor) { circleDraftCenter = valor },
+        get rectDraftStart() { return rectDraftStart }, set rectDraftStart(valor) { rectDraftStart = valor },
+        get ellipseDraftCenter() { return ellipseDraftCenter }, set ellipseDraftCenter(valor) { ellipseDraftCenter = valor },
+        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
+        get lightDraftCenter() { return lightDraftCenter }, set lightDraftCenter(valor) { lightDraftCenter = valor },
+        get lightDraftRawStart() { return lightDraftRawStart }, set lightDraftRawStart(valor) { lightDraftRawStart = valor },
+        get curveDraftPoints() { return curveDraftPoints }, set curveDraftPoints(valor) { curveDraftPoints = valor },
+        get draggingCurveId() { return draggingCurveId }, set draggingCurveId(valor) { draggingCurveId = valor },
+        get draggingCurvePointIndex() { return draggingCurvePointIndex },
+        get curveDragSnapshot() { return curveDragSnapshot }, set curveDragSnapshot(valor) { curveDragSnapshot = valor },
+        get draggingKeyPointDrawingId() { return draggingKeyPointDrawingId }, set draggingKeyPointDrawingId(valor) { draggingKeyPointDrawingId = valor },
+        get draggingKeyPointIndex() { return draggingKeyPointIndex },
+        get keyPointDragBase() { return keyPointDragBase }, set keyPointDragBase(valor) { keyPointDragBase = valor },
+        get keyPointDragSnapshot() { return keyPointDragSnapshot }, set keyPointDragSnapshot(valor) { keyPointDragSnapshot = valor },
+        get keyPointGrabOffset() { return keyPointGrabOffset },
+        get keyPointDragSnaps() { return keyPointDragSnaps },
+        get roomDraftStart() { return roomDraftStart }, set roomDraftStart(valor) { roomDraftStart = valor },
+        get tokenPlacementPoint() { return tokenPlacementPoint }, set tokenPlacementPoint(valor) { tokenPlacementPoint = valor },
+        get concealDraftStart() { return concealDraftStart }, set concealDraftStart(valor) { concealDraftStart = valor },
+        get concealDraftRawStart() { return concealDraftRawStart }, set concealDraftRawStart(valor) { concealDraftRawStart = valor },
+        get polygonDraftCenter() { return polygonDraftCenter }, set polygonDraftCenter(valor) { polygonDraftCenter = valor },
+        get polygonDraftSides() { return polygonDraftSides }, set polygonDraftSides(valor) { polygonDraftSides = valor },
+        get stairDraftStart() { return stairDraftStart }, set stairDraftStart(valor) { stairDraftStart = valor },
+        get floorDraftStart() { return floorDraftStart }, set floorDraftStart(valor) { floorDraftStart = valor },
+        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
+        get caminhoArrastando() { return caminhoArrastando }, set caminhoArrastando(valor) { caminhoArrastando = valor },
+        get caminhoPontosNoArrasto() { return caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { caminhoPontosNoArrasto = valor },
+        get resizingRoomId() { return resizingRoomId }, set resizingRoomId(valor) { resizingRoomId = valor },
+        get resizingCorner() { return resizingCorner }, set resizingCorner(valor) { resizingCorner = valor },
+        get roomCornerDragSnapshot() { return roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { roomCornerDragSnapshot = valor },
+        get measureDraftStart() { return measureDraftStart }, set measureDraftStart(valor) { measureDraftStart = valor },
+        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
+        get tokenDragPegada() { return tokenDragPegada }, set tokenDragPegada(valor) { tokenDragPegada = valor },
+        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
+        get tokenDragLifted() { return tokenDragLifted }, set tokenDragLifted(valor) { tokenDragLifted = valor },
+        get draggingWallPointId() { return draggingWallPointId }, set draggingWallPointId(valor) { draggingWallPointId = valor },
+        get draggingWallPointIndex() { return draggingWallPointIndex },
+        get draggingRegionId() { return draggingRegionId }, set draggingRegionId(valor) { draggingRegionId = valor },
+        get draggingRegionPointIndex() { return draggingRegionPointIndex },
+        get pointDragAnchors() { return pointDragAnchors },
+        get draggingWallBodyId() { return draggingWallBodyId }, set draggingWallBodyId(valor) { draggingWallBodyId = valor },
+        get draggingRegionBodyId() { return draggingRegionBodyId }, set draggingRegionBodyId(valor) { draggingRegionBodyId = valor },
+        get altDragRegionSource() { return altDragRegionSource }, set altDragRegionSource(valor) { altDragRegionSource = valor },
+        get pendingAltClone() { return pendingAltClone }, set pendingAltClone(valor) { pendingAltClone = valor },
+        get bodyGuideDrag() { return bodyGuideDrag }, set bodyGuideDrag(valor) { bodyGuideDrag = valor },
+        get draggingLineId() { return draggingLineId }, set draggingLineId(valor) { draggingLineId = valor },
+        get draggingLinePointIndex() { return draggingLinePointIndex },
+        get draggingLightId() { return draggingLightId }, set draggingLightId(valor) { draggingLightId = valor },
+        get lightRadiusDragSnapshot() { return lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { lightRadiusDragSnapshot = valor },
+        get resizingDrawingId() { return resizingDrawingId }, set resizingDrawingId(valor) { resizingDrawingId = valor },
+        get resizingDrawingCorner() { return resizingDrawingCorner }, set resizingDrawingCorner(valor) { resizingDrawingCorner = valor },
+        get resizingDrawingSnapshot() { return resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { resizingDrawingSnapshot = valor },
+        get resizingTokenId() { return resizingTokenId }, set resizingTokenId(valor) { resizingTokenId = valor },
+        get resizingTokenSnapshot() { return resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { resizingTokenSnapshot = valor },
+        get resizingPropId() { return resizingPropId }, set resizingPropId(valor) { resizingPropId = valor },
+        get resizingPropCorner() { return resizingPropCorner }, set resizingPropCorner(valor) { resizingPropCorner = valor },
+        get resizingPropSnapshot() { return resizingPropSnapshot }, set resizingPropSnapshot(valor) { resizingPropSnapshot = valor },
+        get areaMarqueeStart() { return areaMarqueeStart }, set areaMarqueeStart(valor) { areaMarqueeStart = valor },
+        get areaMarqueeClickItem() { return areaMarqueeClickItem }, set areaMarqueeClickItem(valor) { areaMarqueeClickItem = valor },
+        get ctrlTokenPress() { return ctrlTokenPress }, set ctrlTokenPress(valor) { ctrlTokenPress = valor },
+        get areaSelectionDragBefore() { return areaSelectionDragBefore }, set areaSelectionDragBefore(valor) { areaSelectionDragBefore = valor },
+        arrastoDoRotulo,
+        get tokenDragSnapshot() { return tokenDragSnapshot }, set tokenDragSnapshot(valor) { tokenDragSnapshot = valor },
+        get propDragSnapshot() { return propDragSnapshot }, set propDragSnapshot(valor) { propDragSnapshot = valor },
+        get bodyDragSnapshot() { return bodyDragSnapshot }, set bodyDragSnapshot(valor) { bodyDragSnapshot = valor },
+        get pinDragSnapshot() { return pinDragSnapshot }, set pinDragSnapshot(valor) { pinDragSnapshot = valor },
+        get hoverKind() { return hoverKind }, set hoverKind(valor) { hoverKind = valor },
+        get hoverCorner() { return hoverCorner }, set hoverCorner(valor) { hoverCorner = valor },
+        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
+        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        redrawHover,
+        get spaceHeld() { return spaceHeld },
+        get panPathLearned() { return panPathLearned }, set panPathLearned(valor) { panPathLearned = valor },
+        get textEditingId() { return textEditingId }, set textEditingId(valor) { textEditingId = valor },
+        get textEditingReplacesAll() { return textEditingReplacesAll }, set textEditingReplacesAll(valor) { textEditingReplacesAll = valor },
+        endTextEditing,
+        toWorldPoint,
+        direitoApagaBlocos,
+        snapLigado,
+        applySnap,
+        startPieceDrag,
+        startAltCloneOnceDragging,
+        showGuides,
+        endGuides,
+        refreshAltMeasure,
+        moveBodyWithGuides,
+        startRoomGuideDrag,
+        startWallGuideDrag,
+        startStairGuideDrag,
+        startDrawingGuideDrag,
+        startPropGuideDrag,
+        startFloorGuideDrag,
+        startSelectionGuideDrag,
+        startTokenGuides,
+        pointWithGuides,
+        pontaComGuiaEGrude,
+        mostrarPontaPuxada,
+        esconderPontaPuxada,
+        fecharArrastoDePonta,
+        passoDoArrastoDaFicha,
+        pegarFichaDoApertoComCtrl,
+        vertexMagnetTolerance,
+        startStrokeDraft,
+        startShapeDraft,
+        draftPointWithGuides,
+        strokeDraftEnd,
+        shapeDraftEnd,
+        showDraftGuides,
+        addRoomWithNesting,
+        hitTestMap,
+        seloAt,
+        papelAt,
+        marcarDesafioNoClique,
+        marcarPapelNoClique,
+        pinAt,
+        abrirETalvezArrastarPino,
+        itemDoTerrenoNoClique,
+        clickSelectMap,
+        selectionOnClick,
+        passadaDaBorracha,
+        gestoDoPincelDeRevelar,
+        gestoDoPenhasco,
+        desenharAnelDoPincel,
+        gestoDaTextura,
+        gestoDoCarimbo,
+        gestoDosBlocos,
+        floorHitAt,
+        floorDraftFromDrag,
+        encherAreaFechada,
+        drawCorridorDraft,
+        acrescentarAoCaminho,
+        commitRegion,
+        finishCorridor,
+        drawPathPreview,
+        addPathPoint,
+        showPathPreview,
+        drawRegionDraftPreview,
+        cantoDoTracado,
+        mostrarPreviaDoTracado,
+        fazTracadoPontoAPonto,
+        fecharTracadoPontoAPonto,
+        get ultimoToqueDoTracado() { return ultimoToqueDoTracado }, set ultimoToqueDoTracado(valor) { ultimoToqueDoTracado = valor },
+        get fechadoPorDoisToquesEmMs() { return fechadoPorDoisToquesEmMs }, set fechadoPorDoisToquesEmMs(valor) { fechadoPorDoisToquesEmMs = valor },
+        eSegundoToqueNoMesmoPonto,
+        updateCursor,
+        resolveHoverAtIdle,
+        alcasDaSelecao,
+        get portaDoCliqueDireito() { return portaDoCliqueDireito }, set portaDoCliqueDireito(valor) { portaDoCliqueDireito = valor },
+        get tokenDoCliqueDireito() { return tokenDoCliqueDireito }, set tokenDoCliqueDireito(valor) { tokenDoCliqueDireito = valor },
+        get selecaoDoCliqueDireito() { return selecaoDoCliqueDireito }, set selecaoDoCliqueDireito(valor) { selecaoDoCliqueDireito = valor },
+        get cliqueNaSelecao() { return cliqueNaSelecao },
+      }
+
       app.stage.on('pointerdown', (event) => {
         // Conta-gotas armado + botão esquerdo: o clique só lê a cor do mapa e
         // a entrega ao campo que pediu. Antes de TUDO, inclusive de encerrar a
@@ -8063,1521 +8086,11 @@ function PixiCanvasDoContexto({
         updateCursor()
       })
 
-      app.stage.on('pointerup', (event) => {
-        // O soltar do clique do ruído (e da pipeta) também é dele: a ferramenta não viu o apertar.
-        if (contaGotasGesture.pointerUp()) return
-        if (noiseGesture.pointerUp()) return
-        // B2 — fim do traço do laser; o App manda `laser {off}` na transição.
-        if (laserGesture.pointerUp()) return
-        // BATALHA F3: soltou o Judge (encaixa na casa).
-        if (judgeGesture.pointerUp()) return
+      app.stage.on('pointerup', (event) => soltarOPonteiro(contextoDoPonteiro, event))
 
-        // Guarda ONDE e QUANDO este toque foi solto, para o toque seguinte
-        // poder se medir contra ele e virar (ou não) um fechamento — ver
-        // `eSegundoToqueNoMesmoPonto` no pointerdown. Só com a ferramenta de
-        // traçado na mão e só com o botão esquerdo: o botão do meio pana e o
-        // direito apaga blocos, nenhum dos dois é toque de vértice.
-        if (event.button === 0 && fazTracadoPontoAPonto(useMapStore.getState().activeTool)) {
-          ultimoToqueDoTracado = { x: event.global.x, y: event.global.y, soltoEmMs: performance.now() }
-        } else {
-          ultimoToqueDoTracado = null
-        }
-        if (tokenPlacementPoint) {
-          openNameEditor({ kind: 'token', at: tokenPlacementPoint, value: nextTokenName(useMapStore.getState().map.tokens) })
-          tokenPlacementPoint = null
-        }
-        if (mode === 'drawing-wall' && wallDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { addWall } = useMapStore.getState()
-          // Ímã, trava de ângulo, grade e guia: a MESMA conta do preview em
-          // pointermove (`strokeDraftEnd`), então o que se viu é o que fica.
-          const { end } = strokeDraftEnd(wallDraftStart, worldPoint, event)
-          if (isValidWallDraft(wallDraftStart, end)) {
-            addWall(buildWallFromDraft(crypto.randomUUID(), wallDraftStart, end, useMapStore.getState().wallKind))
-          }
-          wallDraftStart = null
-          draftGraphics.clear()
-        }
+      app.stage.on('pointerupoutside', () => soltarForaDoCanvas(contextoDoPonteiro))
 
-        if (mode === 'drawing-freehand') {
-          const { addDrawing, drawColor, drawWidth, drawCap, drawTexture } = useMapStore.getState()
-          if (isValidFreehandDraft(freehandDraftPoints)) {
-            addDrawing(buildFreehandDrawing(crypto.randomUUID(), freehandDraftPoints, drawColor, drawWidth, drawCap, drawTexture))
-          }
-          freehandDraftPoints = []
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-line' && lineDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { addDrawing, drawColor, drawWidth, drawCap, drawDash } = useMapStore.getState()
-          // Mesma conta do preview — ver o bloco de Parede acima.
-          const { end } = strokeDraftEnd(lineDraftStart, worldPoint, event)
-          if (isValidLineDraft(lineDraftStart, end)) {
-            addDrawing(buildLineDrawing(crypto.randomUUID(), lineDraftStart, end, drawColor, drawWidth, drawCap, drawDash))
-          }
-          lineDraftStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-circle' && circleDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { addDrawing, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          // O ponto do raio passa pela guia, como no preview. Ele nunca teve
-          // grade (`null`): com a grade ligada a guia encaixa do mesmo jeito.
-          const { end } = draftPointWithGuides(worldPoint, null, event)
-          const radius = Math.hypot(end.x - circleDraftCenter.x, end.y - circleDraftCenter.y)
-          if (isValidCircleDraft(radius)) {
-            addDrawing(buildCircleDrawing(crypto.randomUUID(), circleDraftCenter, radius, drawColor, drawWidth, drawFilled, drawFillAlpha))
-          }
-          circleDraftCenter = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-rect' && rectDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, addDrawing, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          // Onda 2, item 14 (Frente E) — Shift trava em quadrado, depois da
-          // grade e da guia (`shapeDraftEnd`, a mesma conta do preview).
-          const { end } = shapeDraftEnd(rectDraftStart, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'rect', event)
-          if (isValidRectDraft(rectDraftStart, end)) {
-            addDrawing(buildRectDrawing(crypto.randomUUID(), rectDraftStart, end, drawColor, drawWidth, drawFilled, drawFillAlpha))
-          }
-          rectDraftStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-ellipse' && ellipseDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, addDrawing, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          // Onda 2, item 14 (Frente E) — Shift trava em círculo (rx===ry), depois da grade e da guia.
-          const { end } = shapeDraftEnd(ellipseDraftCenter, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'ellipse', event)
-          const rx = Math.abs(end.x - ellipseDraftCenter.x)
-          const ry = Math.abs(end.y - ellipseDraftCenter.y)
-          if (isValidEllipseDraft(rx, ry)) {
-            addDrawing(buildEllipseDrawing(crypto.randomUUID(), ellipseDraftCenter, rx, ry, drawColor, drawWidth, drawFilled, drawFillAlpha))
-          }
-          ellipseDraftCenter = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-light' && lightDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, addLight } = useMapStore.getState()
-          // Compara contra o ponto bruto do pointerdown (lightDraftRawStart), nao
-          // contra lightDraftCenter (que pode estar snapado) — senao, com "Travar
-          // na grade" ativo, um clique simples ja nasce com dragDistance inflado
-          // pelo proprio offset de snap e perde o raio padrao por engano.
-          // O "??" aqui é só pra TS aceitar o tipo (lightDraftRawStart é sempre
-          // setado junto com lightDraftCenter no mesmo pointerdown, nunca um sem
-          // o outro) — não é fallback pra ausência real; se algum dia divergirem,
-          // cair no centro snapado no pior caso ainda é o comportamento antigo.
-          const dragOrigin = lightDraftRawStart ?? lightDraftCenter
-          const dragDistance = Math.hypot(worldPoint.x - dragOrigin.x, worldPoint.y - dragOrigin.y)
-          // Clique simples (sem arrasto de verdade): o alcance da luz solta
-          // (4 casas, proporcional ao grid; a tocha, o lampião e a fogueira
-          // acendem pelo objeto desde a Fase 6). Arrasto real: usa a distancia
-          // arrastada como raio novo.
-          const light = dragDistance < LIGHT_CLICK_THRESHOLD
-            ? luzSolta(crypto.randomUUID(), lightDraftCenter, map.grid)
-            : luzSolta(crypto.randomUUID(), lightDraftCenter, map.grid, dragDistance)
-          addLight(light)
-          lightDraftCenter = null
-          lightDraftRawStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-curve') {
-          const { addDrawing, drawColor, drawWidth, drawCap, drawDash } = useMapStore.getState()
-          if (isValidCurveDraft(curveDraftPoints)) {
-            addDrawing(buildCurveDrawing(crypto.randomUUID(), curveDraftPoints, drawColor, drawWidth, drawCap, drawDash))
-          }
-          curveDraftPoints = []
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-room' && roomDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, roomFillColor, regionFillPattern } = useMapStore.getState()
-          // Onda 2, item 14 (Frente E) — Shift trava em quadrado, depois da grade e da guia.
-          const { end } = shapeDraftEnd(roomDraftStart, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'room', event)
-          if (isValidRoomDraft(roomDraftStart, end)) {
-            const wallIds: [string, string, string, string] = [
-              crypto.randomUUID(),
-              crypto.randomUUID(),
-              crypto.randomUUID(),
-              crypto.randomUUID(),
-            ]
-            const result = buildRoomFromDraft(crypto.randomUUID(), wallIds, roomDraftStart, end, roomFillColor, regionFillPattern)
-            addRoomWithNesting(result)
-            // A3 — a Sala nova já nasce selecionada e pede o nome sobre ela
-            // mesma (o mesmo campo do duplo clique), com o texto selecionado.
-            // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
-            onRoomCreatedRef.current?.(result.region.id)
-            if (result.region.room) openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
-          }
-          roomDraftStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-conceal-zone' && concealDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const store = useMapStore.getState()
-          const end = applySnap(worldPoint, store.map.grid, 'wall', event.altKey)
-          if (isValidRoomDraft(concealDraftStart, end)) {
-            // Retângulo sem paredes: a zona esconde conteúdo, não bloqueia a visão.
-            const zone = buildConcealZoneFromDraft(crypto.randomUUID(), concealDraftStart, end)
-            store.addConcealZone(zone)
-            // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
-          } else {
-            // Clique sem arrasto abre no painel a zona sob o cursor (ou fecha, no vazio).
-            const hit = findConcealZoneAt(doPisoEmEdicao(store.map).concealZones, concealDraftRawStart ?? worldPoint)
-            store.setSelectedConcealZone(hit?.id ?? null)
-          }
-          concealDraftStart = null
-          concealDraftRawStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'painting-reveal-brush') gestoDoPincelDeRevelar.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-penhasco') gestoDoPenhasco.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-barranco') gestoDoBarranco.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-abismo') gestoDoAbismo.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-agua') gestoDaAgua.soltar(toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
-        if (mode === 'painting-muro-de-fogo') {
-          const pontoDoMuro = toWorldPoint(event.global.x, event.global.y)
-          gestoDoMuroDeFogo.soltar(pontoDoMuro, applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
-        }
-        if (mode === 'painting-textura') gestoDaTextura.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-neblina') gestoDaNeblina.soltar(toWorldPoint(event.global.x, event.global.y))
-        if (mode === 'painting-carimbo') gestoDoCarimbo.soltar({ world: toWorldPoint(event.global.x, event.global.y), screen: { x: event.global.x, y: event.global.y } })
-
-        if (mode === 'drawing-polygon-room' && polygonDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, roomFillColor, regionFillPattern } = useMapStore.getState()
-          const { end } = shapeDraftEnd(polygonDraftCenter, applySnap(worldPoint, map.grid, 'wall', event.altKey), null, event)
-          if (isValidRegularPolygonDraft(polygonDraftCenter, end)) {
-            const wallIds = Array.from({ length: polygonDraftSides }, () => crypto.randomUUID())
-            const result = buildRegularPolygonRoomFromDraft(
-              crypto.randomUUID(),
-              wallIds,
-              polygonDraftCenter,
-              end,
-              polygonDraftSides,
-              roomFillColor,
-              regionFillPattern,
-            )
-            addRoomWithNesting(result)
-            // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
-            onRoomCreatedRef.current?.(result.region.id)
-            if (result.region.room) openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
-          }
-          polygonDraftCenter = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'drawing-stair' && stairDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, addStair, stairSizePreset } = useMapStore.getState()
-          // Mesma conta do preview — ver o bloco de Parede acima.
-          const { end } = strokeDraftEnd(stairDraftStart, worldPoint, event)
-          if (isValidStairDraft(stairDraftStart, end)) {
-            // Fase 5, N1 "escada P/M/G": stepWidth da PRÓXIMA escada vem da
-            // preferência de sessão `stairSizePreset` (default 'medium' ===
-            // 1×grid, byte a byte o `map.grid` que este call site sempre usou
-            // antes desta fase — nenhuma mudança de comportamento pra quem
-            // não mexer na setinha).
-            const stairId = crypto.randomUUID()
-            addStair(buildStairFromDraft(stairId, stairDraftStart, end, stairStepWidthForPreset(stairSizePreset, map.grid)))
-            // A escada recém-desenhada nasce SELECIONADA, como a Sala (ver o
-            // bloco 'drawing-room' acima). Sem isto ela nascia órfã: o painel
-            // não mostrava nada e não havia como trocar o sentido nem mover
-            // sem antes acertar um clique em cima dela — o passeio cego de
-            // 16/09/2026 gastou 4 tentativas e não conseguiu.
-            // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
-          } else {
-            // Rascunho recusado = clique parado (início e fim no mesmo ponto).
-            // Antes daqui a ferramenta simplesmente emudecia, e o relato de
-            // 18/09/2026 é exatamente esse: nada nasceu e nada foi dito. Mesmo
-            // caminho de fala que a Porta já usa no pointerdown deste arquivo
-            // quando o clique erra a parede.
-            useToastStore.getState().push('info', STAIR_CLICK_WITHOUT_DRAG_TEXT)
-          }
-          stairDraftStart = null
-          draftGraphics.clear()
-        }
-
-        if (mode === 'painting-floor-blocks') {
-          // Clique parado também conta: uma célula pintada é uma peça válida
-          // (ao contrário do arrasto de retângulo, que precisa de área).
-          gestoDosBlocos.soltar()
-        }
-
-        // CAMINHO arrastado: soltar termina o traço; o clique parado só deixou um ponto.
-        if (caminhoArrastando) {
-          caminhoArrastando = false
-          if (caminhoPontosNoArrasto >= 2) finishCorridor()
-        }
-
-        if (mode === 'drawing-floor' && floorDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const draft = floorDraftFromDrag(floorDraftStart, worldPoint, event.shiftKey, event.altKey)
-          // Clique sem arrasto dá `piece: null` — nada nasce. A peça leva o terreno da ferramenta (material, borda).
-          if (draft?.piece) useMapStore.getState().addFloorPiece(comTerreno({ ...draft.piece, id: crypto.randomUUID() }, useTerrenoStore.getState()))
-          floorDraftStart = null
-          draftGraphics.clear()
-        }
-
-        // Região e Sala livre — o gesto só ganha significado aqui (ver
-        // `regionDraftStart`). Não mexe em `mode` de propósito: as duas são
-        // feitas de cliques soltos, mesmo padrão da régua logo abaixo.
-        const toolDoTracado = useMapStore.getState().activeTool
-        if (usaTracadoPontoAPonto(toolDoTracado) && regionDraftStart && regionDraftRawStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          const dragged = Math.hypot(worldPoint.x - regionDraftRawStart.x, worldPoint.y - regionDraftRawStart.y)
-          const start = regionDraftStart
-          const rawStart = regionDraftRawStart
-          regionDraftStart = null
-          regionDraftRawStart = null
-
-          // Arrasto com o traçado vazio: retângulo inteiro num gesto só, do
-          // jeito que Sala, Retângulo e Chão já se comportam. Com traçado
-          // aberto, um arrasto continua valendo como mais um ponto — misturar
-          // as duas coisas no meio de um polígono não tem leitura possível.
-          //
-          // Atalho SÓ da Região: na Sala livre o retângulo de um arrasto já é
-          // a ferramenta Sala (tecla N), e um arrasto sem querer viraria uma
-          // sala retangular no lugar do primeiro canto do polígono — aqui o
-          // arrasto sempre vale como mais um canto.
-          if (toolDoTracado === 'region' && regionDraftPoints.length === 0 && dragged >= REGION_DRAG_THRESHOLD) {
-            const end = applySnap(worldPoint, map.grid, 'wall', event.altKey)
-            if (isValidRoomDraft(start, end)) commitRegion(rectFromCorners(start, end))
-            draftGraphics.clear()
-          } else {
-            // O canto gruda na reta do anterior, como a prévia mostrou (`cantoDoTracado`).
-            regionDraftPoints = [...regionDraftPoints, cantoDoTracado(start, rawStart, event)]
-            drawRegionDraftPreview(null)
-          }
-        }
-
-        if (useMapStore.getState().activeTool === 'measure' && measureDraftStart) {
-          measurementIndicatorRenderer.hide()
-          measureDraftStart = null
-        }
-
-        // Fecha o gesto de arrasto de Curva (ponto ou corpo) num Ctrl+Z só:
-        // curveDragSnapshot é o `map` de ANTES do gesto (capturado no
-        // pointerdown), e os pointermoves do meio usaram updateCurvePointLive/
-        // moveCurveLive, que não tocam `past`. Fica null quando o gesto na
-        // verdade já teve seu snapshot commitado pelo insertCurvePoint do
-        // pointerdown (midpoint) — nesse caso não commita de novo.
-        if ((mode === 'dragging-curve-point' || mode === 'dragging-curve-body') && curveDragSnapshot) {
-          useMapStore.getState().commitDragHistory(curveDragSnapshot)
-        }
-        // Alça de ponto-chave (traço do Pincel, polígono): mesmo par da Curva.
-        // Sem snapshot quando o gesto começou criando o ponto — já é um passo.
-        if (mode === 'dragging-drawing-key-point' && keyPointDragSnapshot) {
-          useMapStore.getState().commitDragHistory(keyPointDragSnapshot)
-        }
-        // Fecha o arrasto da alça de raio da Luz no mesmo padrão de Curva acima:
-        // lightRadiusDragSnapshot é o `map` de ANTES do gesto (pointerdown); os
-        // pointermoves do meio usaram updateLightRadiusLive, sem histórico.
-        if (mode === 'dragging-light-radius' && lightRadiusDragSnapshot) {
-          useMapStore.getState().commitDragHistory(lightRadiusDragSnapshot)
-        }
-        // Fecha o arrasto de canto de Sala retangular no mesmo padrão de Luz
-        // acima: roomCornerDragSnapshot é o `map` de ANTES do gesto
-        // (pointerdown); os pointermoves do meio usaram resizeRoomCornerLive,
-        // sem histórico.
-        if (mode === 'resizing-room-corner' && roomCornerDragSnapshot) {
-          // Canto arrastado pode tirar a aresta de cima da parede da mãe (ou afastar a mãe das filhas).
-          if (resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(roomCornerDragSnapshot, [resizingRoomId])
-          useMapStore.getState().commitDragHistory(roomCornerDragSnapshot)
-        }
-        fecharArrastoDePonta()
-        // Giro da sala: sala de fora + ordem dos cantos, e o arrasto vira UM
-        // Ctrl+Z. `mode` sai já aqui para a alça voltar a ser desenhada solta.
-        if (mode === 'rotating-room') {
-          roomRotateGesture.finish()
-          mode = 'idle'
-          redrawEditHandles()
-        }
-        // Alça da escada: o arrasto inteiro vira um Ctrl+Z (`stairHandleGesture.finish`).
-        if (mode === 'resizing-stair') {
-          stairHandleGesture.finish()
-          mode = 'idle'
-        }
-        // Alça de curvar da cerca: o arrasto inteiro vira um Ctrl+Z (`cercaCurvaGesture.finish`).
-        if (mode === 'curving-fence') {
-          cercaCurvaGesture.finish()
-          mode = 'idle'
-        }
-        // Alça de ponta da porta: o arrasto inteiro vira um Ctrl+Z (`doorEndGesture.finish`).
-        if (mode === 'resizing-door') {
-          doorEndGesture.finish()
-          mode = 'idle'
-        }
-        // Chip de canto do carimbo: o arrasto inteiro vira um Ctrl+Z (`carimboAlcaGesture.finish`).
-        if (mode === 'resizing-carimbo') {
-          carimboAlcaGesture.finish()
-          mode = 'idle'
-        }
-        // PAPEL NO CHÃO: o chip de canto vira um Ctrl+Z só; o corpo solto sem andar
-        // é o toque, que abre a ficha do documento; arrastado, um Ctrl+Z só e nada abre.
-        if (mode === 'resizing-papel') {
-          papelGesture.soltarAlca()
-          mode = 'idle'
-        }
-        if (mode === 'dragging-papel') {
-          const solto = papelGesture.soltar()
-          if (solto?.tipo === 'toque') {
-            useDocumentosDoMestreStore.getState().abrir(solto.docId)
-            useLivroDoMestreStore.getState().abrirPagina('documentos')
-          }
-          mode = 'idle'
-        }
-        // SELO DO DESAFIO: o mesmo do papel — o chip e o arrasto viram um Ctrl+Z só;
-        // o corpo solto sem andar é o toque, que abre a ficha na página Jogos.
-        if (mode === 'resizing-selo') {
-          seloGesture.soltarAlca()
-          mode = 'idle'
-        }
-        if (mode === 'rotating-selo') {
-          seloGesture.soltarGiro()
-          mode = 'idle'
-          redrawEditHandles()
-        }
-        if (mode === 'dragging-selo') {
-          const solto = seloGesture.soltar()
-          if (solto?.tipo === 'toque') {
-            useDesafiosStore.getState().abrir(solto.id)
-            useLivroDoMestreStore.getState().abrirPagina('jogos')
-          }
-          mode = 'idle'
-        }
-        // B3 (bug3 "mover e redimensionar") — mesmo padrão de Sala acima,
-        // pros 3 resizes novos desta fase (Drawing rect/ellipse/polygon,
-        // Token, Prop). Onda 3, item 18 — 'resizing-drawing-radius' (alça de
-        // raio do circle) reusa o MESMO par mode/snapshot do corner-resize.
-        if ((mode === 'resizing-drawing-corner' || mode === 'resizing-drawing-radius') && resizingDrawingSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingDrawingSnapshot)
-        }
-        if (mode === 'resizing-token' && resizingTokenSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingTokenSnapshot)
-        }
-        if (mode === 'resizing-prop-corner' && resizingPropSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingPropSnapshot)
-        }
-        // Fecha o gesto do vazio com a ferramenta Selecionar. Um gesto só,
-        // três significados, decididos aqui por `classifyMarqueeGesture`
-        // (lib/areaSelection.ts, puro e testado) porque só agora o gesto tem
-        // tamanho:
-        //
-        //  'click'   — quase parado: foi um clique no vazio, e clique no
-        //              vazio larga a seleção (e2e/task4-select-delete.spec.ts
-        //              #6). Com Shift, não larga nada: Shift é sempre
-        //              "construir conjunto", e um Shift+clique que erra o
-        //              alvo por 2 px não pode destruir o conjunto.
-        //  'replace' — arrasto sem Shift: a área SUBSTITUI a seleção, mesmo
-        //              quando não pega nada (arrastar no nada é o jeito
-        //              natural de dizer "nada selecionado"). Convenção de
-        //              Figma/Inkscape/Dungeon Scrawl.
-        //  'add'     — arrasto com Shift: SOMA ao conjunto já selecionado
-        //              (comportamento original desta ferramenta;
-        //              `selectionFromItems` dedupica quem já estava nos dois).
-        if (mode === 'area-marquee-drag' && areaMarqueeStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const rect: AreaRect = { x1: areaMarqueeStart.x, y1: areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
-          const gesture = classifyMarqueeGesture(rect, camera.scale, event.shiftKey)
-          const store = useMapStore.getState()
-          if (gesture === 'click' && areaMarqueeClickItem !== null) {
-            const item = areaMarqueeClickItem
-            if (event.shiftKey) store.alternarNaSelecao(item)
-            else store.setSelection(selectionOnClick(store.map, item))
-          } else if (gesture === 'click') {
-            if (!event.shiftKey && store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
-            // A zona aberta pelo Selecionar (ver `findConcealZoneForSelect` no
-            // pointerdown) fecha no clique no vazio, como fecha na ferramenta Zona.
-            if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
-          } else {
-            // Só o piso em edição: o laço não leva o que está no mesmo lugar em outro piso.
-            const encontrados = selecaoDoLacoNoPiso(store.map, store.pisoAtivo, rect, pinosNoToque(store.map))
-            if (gesture === 'add') store.somarNaSelecao(encontrados)
-            else store.setSelection(selectionFromItems(encontrados))
-          }
-          areaMarqueeGraphics.clear()
-        }
-        if (mode === 'dragging-area-selection' && areaSelectionDragBefore) {
-          useMapStore.getState().reparentAfterMoveLive(areaSelectionDragBefore)
-          useMapStore.getState().commitDragHistory(areaSelectionDragBefore)
-        }
-        // Onda 1, item 3 (Frente F) — fecha mover-corpo de Token/Prop/Wall/
-        // Region/Stair/Drawing num Ctrl+Z só, mesmo padrão dos commits acima:
-        // snapshot de ANTES do gesto (pointerdown), pointermoves do meio
-        // usaram as variantes *Live (sem histórico).
-        if (mode === 'dragging-token' && tokenDragSnapshot) {
-          useMapStore.getState().commitDragHistory(tokenDragSnapshot)
-          andarDoMestreNaBatalha(tokenDragSnapshot, draggingTokenId)
-        }
-        // Soltou a ficha: ela assenta na mesa. Sem arrasto de verdade, nada levantou e nada anima.
-        if (mode === 'dragging-token') {
-          tokensRenderer.levantar(null)
-          tokenDragLifted = false
-        }
-        if (mode === 'dragging-prop' && propDragSnapshot) {
-          // Tocha de parede solta perto de uma parede se prende nela (caça V5 b).
-          // Ao vivo e ANTES de fechar o Ctrl+Z: o encaixe entra no passo do arrasto.
-          encostarTochaArrastadaNaParede(propDragSnapshot)
-          useMapStore.getState().commitDragHistory(propDragSnapshot)
-        }
-        // Mesmo par do Token: arrastar o pino inteiro vira UM Ctrl+Z.
-        if (mode === 'dragging-pin' && pinDragSnapshot) {
-          useMapStore.getState().commitDragHistory(pinDragSnapshot)
-        }
-        if (
-          (mode === 'dragging-wall-body' || mode === 'dragging-region-body' ||
-            mode === 'dragging-stair-body' || mode === 'dragging-line-body' || mode === 'dragging-floor-body') &&
-          bodyDragSnapshot
-        ) {
-          // Sala arrastada (pelo corpo ou por uma parede dela) recalcula a sala de fora antes de fechar o Ctrl+Z.
-          if (mode === 'dragging-region-body' && draggingRegionBodyId !== null) {
-            const sources = altDragRegionSource === null ? undefined : { [draggingRegionBodyId]: altDragRegionSource }
-            useMapStore.getState().reparentAfterMoveLive(bodyDragSnapshot, [draggingRegionBodyId], sources)
-          }
-          if (mode === 'dragging-wall-body' && draggingWallBodyId !== null) {
-            const movedRegionId = useMapStore.getState().map.walls.find((w) => w.id === draggingWallBodyId)?.regionId
-            if (movedRegionId !== undefined) useMapStore.getState().reparentAfterMoveLive(bodyDragSnapshot, [movedRegionId])
-          }
-          useMapStore.getState().commitDragHistory(bodyDragSnapshot)
-        }
-        // Passada de borracha: um Ctrl+Z desfaz o gesto inteiro (ver
-        // `passadaDaBorracha.cortar`). Vale igual no pointerupoutside — soltar o
-        // botão fora do canvas encerra a passada do mesmo jeito.
-        if (mode === 'erasing') passadaDaBorracha.fechar()
-        curveDragSnapshot = null
-        keyPointDragSnapshot = null
-        keyPointDragBase = null
-        draggingKeyPointDrawingId = null
-        lightRadiusDragSnapshot = null
-        roomCornerDragSnapshot = null
-        resizingRoomId = null
-        resizingCorner = null
-        resizingDrawingId = null
-        resizingDrawingCorner = null
-        resizingDrawingSnapshot = null
-        resizingTokenId = null
-        resizingTokenSnapshot = null
-        resizingPropId = null
-        resizingPropCorner = null
-        resizingPropSnapshot = null
-        areaMarqueeStart = null
-        areaMarqueeClickItem = null
-        ctrlTokenPress = null
-        areaSelectionDragBefore = null
-        tokenDragSnapshot = null
-        propDragSnapshot = null
-        bodyDragSnapshot = null
-        pinDragSnapshot = null
-        mode = 'idle'
-        draggingTokenId = null
-        segurarNoArrasto([])
-        draggingPinId = null
-        pinDragOffset = null
-        draggingCurveId = null
-        draggingWallPointId = null
-        draggingRegionId = null
-        draggingWallBodyId = null
-        draggingRegionBodyId = null
-        // Soltou dentro da folga: o Alt+clique não deixa cópia armada para o próximo gesto.
-        pendingAltClone = null
-        draggingLineId = null
-        draggingLightId = null
-        endGuides()
-        arrastoDoRotulo.terminar()
-        esconderPontaPuxada()
-        // O número de quadrados é informação PASSAGEIRA: vive só enquanto o
-        // botão está apertado. Mesmo choke point de `angleIndicatorRenderer`,
-        // pra não precisar de um hide() por ramo de pointerup.
-        tokenDragDistanceRenderer.hide()
-        tokenDragOrigin = null
-        tokenDragLastShown = null
-        // Onda 2, item 16 (Frente C) — mesmo choke point de
-        // angleIndicatorRenderer: cobre TODOS os pointerup de forma
-        // (room/stair/polygon-room/rect/ellipse/circle) sem precisar de um
-        // hide() por bloco.
-        dimensionLabelRenderer.hide()
-        // Mesmo choke point: a dica do marquee vive só enquanto o botão está
-        // apertado. Sem isto ela ficaria "grudada" na tela depois de soltar,
-        // o mesmo bug que os dois `hide()` acima documentam.
-        marqueeHint.hide()
-        updateCursor()
-
-        // Clique num pino de viagem com a Selecionar: atravessa. Por último, com
-        // o gesto já fechado — a travessia troca o mapa inteiro do editor. A
-        // distância é medida de novo aqui porque o pino TRAVADO não entra no
-        // modo de arrasto e nenhum pointermove marca `moved`.
-        const travessia = travelPress
-        travelPress = null
-        if (
-          travessia !== null &&
-          !travessia.moved &&
-          event.button === 0 &&
-          Math.hypot(event.global.x - travessia.x, event.global.y - travessia.y) < TRAVEL_CLICK_SLOP_PX
-        ) {
-          onTravelPinRef.current?.(travessia.pinId)
-        }
-      })
-
-      app.stage.on('pointerupoutside', () => {
-        tokenPlacementPoint = null
-        // Soltou fora do canvas: não é clique no pino, não atravessa.
-        travelPress = null
-        // O toque terminou FORA do canvas: ele não é mais a primeira metade de
-        // um duplo clique, e o próximo toque dentro do mapa é um toque novo.
-        ultimoToqueDoTracado = null
-        if (contaGotasGesture.pointerUp()) return
-        if (noiseGesture.pointerUp()) return
-        if (laserGesture.pointerUp()) return
-        if (judgeGesture.pointerUp()) return
-        // Mesmo fechamento de gesto do pointerup acima — o mouse pode sair do
-        // canvas no meio de um arrasto de Curva, e o gesto ainda precisa virar
-        // uma entrada de undo só (senão as mudanças aplicadas via *Live ficam
-        // sem NENHUMA entrada de histórico, e um Ctrl+Z pula direto pra antes
-        // do gesto ainda mais anterior).
-        if ((mode === 'dragging-curve-point' || mode === 'dragging-curve-body') && curveDragSnapshot) {
-          useMapStore.getState().commitDragHistory(curveDragSnapshot)
-        }
-        if (mode === 'dragging-drawing-key-point' && keyPointDragSnapshot) {
-          useMapStore.getState().commitDragHistory(keyPointDragSnapshot)
-        }
-        if (mode === 'dragging-light-radius' && lightRadiusDragSnapshot) {
-          useMapStore.getState().commitDragHistory(lightRadiusDragSnapshot)
-        }
-        if (mode === 'resizing-room-corner' && roomCornerDragSnapshot) {
-          // Canto arrastado pode tirar a aresta de cima da parede da mãe (ou afastar a mãe das filhas).
-          if (resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(roomCornerDragSnapshot, [resizingRoomId])
-          useMapStore.getState().commitDragHistory(roomCornerDragSnapshot)
-        }
-        fecharArrastoDePonta()
-        // Giro da sala solto fora do canvas: fecha igual ao pointerup.
-        if (mode === 'rotating-room') {
-          roomRotateGesture.finish()
-          mode = 'idle'
-          redrawEditHandles()
-        }
-        // Alça da escada: o arrasto inteiro vira um Ctrl+Z (`stairHandleGesture.finish`).
-        if (mode === 'resizing-stair') {
-          stairHandleGesture.finish()
-          mode = 'idle'
-        }
-        // Alça de curvar da cerca: o arrasto inteiro vira um Ctrl+Z (`cercaCurvaGesture.finish`).
-        if (mode === 'curving-fence') {
-          cercaCurvaGesture.finish()
-          mode = 'idle'
-        }
-        // Alça de ponta da porta solta fora do canvas: fecha igual ao pointerup.
-        if (mode === 'resizing-door') {
-          doorEndGesture.finish()
-          mode = 'idle'
-        }
-        // Chip de canto do carimbo solto fora do canvas: fecha igual ao pointerup.
-        if (mode === 'resizing-carimbo') {
-          carimboAlcaGesture.finish()
-          mode = 'idle'
-        }
-        // Papel no chão solto fora do canvas: o arrasto fecha igual; o toque fora não abre nada.
-        if (mode === 'resizing-papel') {
-          papelGesture.soltarAlca()
-          mode = 'idle'
-        }
-        if (mode === 'dragging-papel') {
-          papelGesture.soltar()
-          mode = 'idle'
-        }
-        // Selo do desafio solto fora do canvas: o arrasto fecha igual; o toque fora não abre nada.
-        if (mode === 'resizing-selo') {
-          seloGesture.soltarAlca()
-          mode = 'idle'
-        }
-        if (mode === 'rotating-selo') {
-          seloGesture.soltarGiro()
-          mode = 'idle'
-          redrawEditHandles()
-        }
-        if (mode === 'dragging-selo') {
-          seloGesture.soltar()
-          mode = 'idle'
-        }
-        // B3/N3 — mesmo padrão de commit acima, ver comentário no pointerup.
-        if ((mode === 'resizing-drawing-corner' || mode === 'resizing-drawing-radius') && resizingDrawingSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingDrawingSnapshot)
-        }
-        if (mode === 'resizing-token' && resizingTokenSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingTokenSnapshot)
-        }
-        if (mode === 'resizing-prop-corner' && resizingPropSnapshot) {
-          useMapStore.getState().commitDragHistory(resizingPropSnapshot)
-        }
-        if (mode === 'dragging-area-selection' && areaSelectionDragBefore) {
-          useMapStore.getState().reparentAfterMoveLive(areaSelectionDragBefore)
-          useMapStore.getState().commitDragHistory(areaSelectionDragBefore)
-        }
-        // Soltar o botão fora do canvas no meio de um traço do pincel: o que já
-        // foi pintado vira peça, em vez de sumir sem explicação. Precisa vir
-        // ANTES do `mode = 'idle'` lá embaixo, como os commits vizinhos.
-        if (mode === 'painting-floor-blocks') gestoDosBlocos.soltar()
-        // CAMINHO arrastado e solto fora do canvas: o que já foi traçado vira caminho.
-        if (caminhoArrastando) {
-          caminhoArrastando = false
-          if (caminhoPontosNoArrasto >= 2) finishCorridor()
-        }
-        // Pincel de revelar solto fora do canvas: o que já foi pintado vale,
-        // como no pincel de blocos acima (o ponto de fora não entra no traço).
-        if (mode === 'painting-reveal-brush') gestoDoPincelDeRevelar.soltar(null)
-        if (mode === 'painting-penhasco') gestoDoPenhasco.soltar(null)
-        if (mode === 'painting-barranco') gestoDoBarranco.soltar(null)
-        if (mode === 'painting-abismo') gestoDoAbismo.soltar(null)
-        if (mode === 'painting-agua') gestoDaAgua.soltar(null)
-        if (mode === 'painting-muro-de-fogo') gestoDoMuroDeFogo.soltar(null, null)
-        if (mode === 'painting-textura') gestoDaTextura.soltar(null)
-        if (mode === 'painting-neblina') gestoDaNeblina.soltar(null)
-        // Carimbos soltos fora do canvas: o que o spray já espalhou vale.
-        if (mode === 'painting-carimbo') gestoDoCarimbo.soltar(null)
-        // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver
-        // comentário completo no pointerup.
-        if (mode === 'dragging-token' && tokenDragSnapshot) {
-          useMapStore.getState().commitDragHistory(tokenDragSnapshot)
-          andarDoMestreNaBatalha(tokenDragSnapshot, draggingTokenId)
-        }
-        // Mesmo assentar do pointerup: soltar fora do canvas também larga a ficha.
-        if (mode === 'dragging-token') {
-          tokensRenderer.levantar(null)
-          tokenDragLifted = false
-        }
-        if (mode === 'dragging-prop' && propDragSnapshot) {
-          // O mesmo encaixe da tocha de parede do pointerup (caça V5 b): soltar fora do canvas também é soltar.
-          encostarTochaArrastadaNaParede(propDragSnapshot)
-          useMapStore.getState().commitDragHistory(propDragSnapshot)
-        }
-        // Mesmo par do Token: arrastar o pino inteiro vira UM Ctrl+Z.
-        if (mode === 'dragging-pin' && pinDragSnapshot) {
-          useMapStore.getState().commitDragHistory(pinDragSnapshot)
-        }
-        if (
-          (mode === 'dragging-wall-body' || mode === 'dragging-region-body' ||
-            mode === 'dragging-stair-body' || mode === 'dragging-line-body' || mode === 'dragging-floor-body') &&
-          bodyDragSnapshot
-        ) {
-          // Sala arrastada (pelo corpo ou por uma parede dela) recalcula a sala de fora antes de fechar o Ctrl+Z.
-          if (mode === 'dragging-region-body' && draggingRegionBodyId !== null) {
-            const sources = altDragRegionSource === null ? undefined : { [draggingRegionBodyId]: altDragRegionSource }
-            useMapStore.getState().reparentAfterMoveLive(bodyDragSnapshot, [draggingRegionBodyId], sources)
-          }
-          if (mode === 'dragging-wall-body' && draggingWallBodyId !== null) {
-            const movedRegionId = useMapStore.getState().map.walls.find((w) => w.id === draggingWallBodyId)?.regionId
-            if (movedRegionId !== undefined) useMapStore.getState().reparentAfterMoveLive(bodyDragSnapshot, [movedRegionId])
-          }
-          useMapStore.getState().commitDragHistory(bodyDragSnapshot)
-        }
-        // Passada de borracha: um Ctrl+Z desfaz o gesto inteiro (ver
-        // `passadaDaBorracha.cortar`). Vale igual no pointerupoutside — soltar o
-        // botão fora do canvas encerra a passada do mesmo jeito.
-        if (mode === 'erasing') passadaDaBorracha.fechar()
-        curveDragSnapshot = null
-        keyPointDragSnapshot = null
-        keyPointDragBase = null
-        draggingKeyPointDrawingId = null
-        lightRadiusDragSnapshot = null
-        roomCornerDragSnapshot = null
-        resizingRoomId = null
-        resizingCorner = null
-        resizingDrawingId = null
-        resizingDrawingCorner = null
-        resizingDrawingSnapshot = null
-        resizingTokenId = null
-        resizingTokenSnapshot = null
-        resizingPropId = null
-        resizingPropCorner = null
-        resizingPropSnapshot = null
-        areaSelectionDragBefore = null
-        tokenDragSnapshot = null
-        propDragSnapshot = null
-        bodyDragSnapshot = null
-        pinDragSnapshot = null
-        mode = 'idle'
-        draggingTokenId = null
-        segurarNoArrasto([])
-        draggingPinId = null
-        pinDragOffset = null
-        draggingCurveId = null
-        draggingWallPointId = null
-        draggingRegionId = null
-        draggingWallBodyId = null
-        draggingRegionBodyId = null
-        // Soltou dentro da folga: o Alt+clique não deixa cópia armada para o próximo gesto.
-        pendingAltClone = null
-        draggingLineId = null
-        draggingLightId = null
-        endGuides()
-        arrastoDoRotulo.terminar()
-        updateCursor()
-        // N3: o mouse saiu do canvas no meio de um marquee ainda ABERTO —
-        // cancela sem fechar a seleção (mesmo padrão de wallDraftStart/
-        // roomDraftStart abaixo: um draft "solto fora do canvas" descarta, não
-        // commita com o último ponto conhecido).
-        ctrlTokenPress = null
-        if (areaMarqueeStart) {
-          areaMarqueeStart = null
-          areaMarqueeGraphics.clear()
-          marqueeHint.hide()
-        }
-        if (wallDraftStart) {
-          wallDraftStart = null
-          draftGraphics.clear()
-        }
-        if (stairDraftStart) {
-          stairDraftStart = null
-          draftGraphics.clear()
-        }
-        // Arrasto de Região que terminou fora do canvas: descarta o retângulo
-        // em curso e NÃO deixa o ponto virar vértice — mesma regra dos drafts
-        // vizinhos. O traçado ponto a ponto já fechado (regionDraftPoints)
-        // continua vivo de propósito: ele não é um gesto em curso.
-        if (regionDraftStart) {
-          regionDraftStart = null
-          regionDraftRawStart = null
-          if (regionDraftPoints.length === 0) draftGraphics.clear()
-        }
-        if (measureDraftStart) {
-          measurementIndicatorRenderer.hide()
-          measureDraftStart = null
-        }
-        if (roomDraftStart) {
-          roomDraftStart = null
-          draftGraphics.clear()
-        }
-        if (concealDraftStart) {
-          concealDraftStart = null
-          concealDraftRawStart = null
-          draftGraphics.clear()
-        }
-        if (polygonDraftCenter) {
-          polygonDraftCenter = null
-          draftGraphics.clear()
-        }
-        if (rectDraftStart) {
-          rectDraftStart = null
-          draftGraphics.clear()
-        }
-        if (ellipseDraftCenter) {
-          ellipseDraftCenter = null
-          draftGraphics.clear()
-        }
-        if (floorDraftStart) {
-          floorDraftStart = null
-          draftGraphics.clear()
-        }
-        if (
-          freehandDraftPoints.length > 0 ||
-          lineDraftStart ||
-          circleDraftCenter ||
-          lightDraftCenter ||
-          curveDraftPoints.length > 0 ||
-          polygonDraftPoints.length > 0
-        ) {
-          draftGraphics.clear()
-        }
-        freehandDraftPoints = []
-        lineDraftStart = null
-        circleDraftCenter = null
-        lightDraftCenter = null
-        lightDraftRawStart = null
-        curveDraftPoints = []
-        polygonDraftPoints = []
-        esconderPontaPuxada()
-        // Soltar a ficha fora do canvas encerra o arrasto do mesmo jeito: o
-        // número não pode ficar grudado na tela.
-        tokenDragDistanceRenderer.hide()
-        tokenDragOrigin = null
-        tokenDragLastShown = null
-        // Onda 2, item 16 (Frente C) — mesmo choke point acima: o mouse saiu
-        // do canvas no meio de um arrasto de forma, o rótulo não pode ficar
-        // "grudado" na tela.
-        dimensionLabelRenderer.hide()
-      })
-
-      app.stage.on('pointermove', (event) => {
-        // B2 — antes de qualquer gesto: guarda o ponteiro (L só arma sobre o canvas).
-        laserPointer = toWorldPoint(event.global.x, event.global.y)
-        // Fase E do alcance: com golpe na mira, o mouse diz a casa em foco e o lado da forma (a store só muda quando eles mudam).
-        // Sobre um painel por cima do mapa (a própria mira, indo ao Lançar), a forma não vira (conserto de 27/11/2026).
-        if (useMiraNoMapa.getState().local !== null) useMiraNoMapa.getState().apontar(laserPointer.x, laserPointer.y, event.nativeEvent.target === app.canvas)
-        // Mexer o mouse com L apertado já arma o laser, sem esperar o tempo do toque.
-        if (laserKeyTimer !== null) activateLaserKey()
-        // Traço do laser em curso (botão esquerdo pressionado): consome o move.
-        if (laserGesture.pointerMove(laserPointer)) return
-        // BATALHA F3: o Judge arrastado segue o ponteiro (só nesta tela).
-        if (judgeGesture.pointerMove(laserPointer)) return
-        // Armado e ocioso: sem hover nem prévia da ferramenta, só a mira.
-        if (mode === 'idle' && (isLaserArmed(useLaserStore.getState()) || useNoiseStore.getState().armed || contaGotasArmado())) return
-
-        if (mode === 'panning') {
-          const dx = event.global.x - lastPoint.x
-          const dy = event.global.y - lastPoint.y
-          lastPoint = { x: event.global.x, y: event.global.y }
-          applyCamera(panBy(camera, dx, dy), 'gesto')
-          return
-        }
-
-        // Onda 1, item 1 (cursor vivo) — só em `mode === 'idle'` existe
-        // "hover" pra recalcular; todo outro `mode` já está no meio de um
-        // gesto (o cursor dele é fixo, decidido por `resolveCursor` a partir
-        // só do `mode`, ver docstring do módulo). Roda a cada pointermove
-        // ocioso — 1 evento de atraso perceptível é imperceptível a 60fps.
-        if (mode === 'idle') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          // BARRANCO: a prévia da rampa segue o ponteiro ocioso.
-          if (useMapStore.getState().activeTool === 'barranco') gestoDoBarranco.pairar(worldPoint)
-          // ÁGUA: a prévia do ponto a ponto vai até o ponteiro ocioso.
-          if (useMapStore.getState().activeTool === 'agua') gestoDaAgua.pairar(worldPoint)
-          // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
-          if (gestoDoMuroDeFogo.pontosDoTracado() > 0) gestoDoMuroDeFogo.pairar(applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
-          const hover = resolveHoverAtIdle(worldPoint)
-          hoverKind = hover.kind
-          hoverCorner = hover.corner
-          hoverTarget = hover.target
-          hoverGroupPoint = hover.kind === 'area-selection' ? worldPoint : null
-          updateCursor()
-          // Onda 2, item 15 (Frente B) — anel de hover, mesmo custo marginal
-          // ~0 do resolveHoverHit (ver docstring do módulo).
-          redrawHover()
-          // Pedido 3, fatia 5: com o Alt segurado, a medida segue a peça sob o mouse.
-          refreshAltMeasure(event.timeStamp)
-          // Texturas: o anel do pincel acompanha o ponteiro ocioso (só nesta ferramenta).
-          desenharAnelDoPincel(worldPoint)
-          // Corredor em construção não tem `mode` (cliques soltos), então a
-          // prévia até o cursor mora aqui, no pointermove ocioso.
-          if (corridorDraftPoints.length > 0 && useMapStore.getState().activeTool === 'floor') {
-            if (caminhoArrastando) acrescentarAoCaminho(worldPoint)
-            else if (useMapStore.getState().floorShapeKind === 'caminho') drawCorridorDraft(worldPoint)
-            else drawCorridorDraft(applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey))
-          }
-          // Região e Sala livre também são feitas de cliques soltos (`mode`
-          // nunca sai de 'idle'), e por isso a prévia delas precisa morar aqui:
-          // enquanto estava lá embaixo, depois do `return` deste bloco, NUNCA
-          // era desenhada — nem o retângulo do arrasto, nem a linha até o
-          // cursor no traçado ponto a ponto. Era a queixa "não aparece nada".
-          const toolDaPrevia = useMapStore.getState().activeTool
-          if (usaTracadoPontoAPonto(toolDaPrevia)) {
-            // Prévia de retângulo é do atalho de arrasto, que só a Região tem.
-            if (toolDaPrevia === 'region' && regionDraftStart && regionDraftPoints.length === 0) {
-              const rect = rectFromCorners(regionDraftStart, applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey))
-              // `cursor` = primeiro vértice: fecha o retângulo na prévia (a
-              // prévia de polígono liga ponto a ponto, sem fechar sozinha).
-              drawRegionDraft(draftGraphics, rect, rect[0])
-            } else if (regionDraftPoints.length > 0) {
-              mostrarPreviaDoTracado(worldPoint, event)
-            }
-          }
-          // O Caminho é feito de cliques soltos como a Região: a prévia até o
-          // cursor também mora aqui. Lá embaixo, depois do `return` deste bloco,
-          // ela nunca rodava. O segmento em curso ganha o rótulo de comprimento
-          // e ângulo da Linha (pedido 3, fatia 4) e a guia dela (conferência
-          // guias-4e5); grade, de propósito, não (ver o pointerdown dele).
-          if (useMapStore.getState().activeTool === 'path') showPathPreview(worldPoint, event)
-          // A régua também não muda `mode` (pointerdown da ferramenta Medir),
-          // então a prévia dela precisa morar aqui: depois deste `return` o
-          // arrasto de medição nunca chegava a desenhar. Lê o mapa da store a
-          // cada move para o modo de medição trocado na janela valer na hora.
-          if (useMapStore.getState().activeTool === 'measure' && measureDraftStart) {
-            const { map } = useMapStore.getState()
-            const end = applySnap(worldPoint, map.grid, 'wall', event.altKey)
-            const result = measureDistance(measureDraftStart, end, map.grid, map.gridShape, map.measurementMode, map.scale)
-            measurementIndicatorRenderer.show(angleIndicatorContainer, measureDraftStart, end, result.label)
-          }
-          return
-        }
-
-        // Alt+arrastar com a cópia ainda armada: dentro da folga de clique é
-        // Alt+CLIQUE, e nada nasce nem anda (`startPieceDrag`).
-        if (!startAltCloneOnceDragging(event.global)) return
-
-        if (mode === 'dragging-token' && draggingTokenId) {
-          passoDoArrastoDaFicha(draggingTokenId, toWorldPoint(event.global.x, event.global.y), event)
-          return
-        }
-
-        if (mode === 'dragging-pin' && draggingPinId && pinDragOffset) {
-          // Pino de viagem: dentro da folga o gesto ainda é o clique que
-          // atravessa, e o pino fica onde está.
-          if (travelPress !== null && !travelPress.moved) {
-            if (Math.hypot(event.global.x - travelPress.x, event.global.y - travelPress.y) < TRAVEL_CLICK_SLOP_PX) return
-            travelPress.moved = true
-          }
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          // Sem snap e sem guias de alinhamento, de propósito: o pino nasce
-          // ONDE o mestre clica (ver o pointerdown da ferramenta Pino), e mover
-          // não pode obedecer a uma regra diferente de criar.
-          useMapStore.getState().movePinLive(draggingPinId, worldPoint.x + pinDragOffset.x, worldPoint.y + pinDragOffset.y)
-          return
-        }
-
-        // PAPEL NO CHÃO: dentro da folga ainda é o toque que abre a ficha; depois
-        // dela o papel segue o ponteiro, sem encaixe na grade (como o pino e o
-        // "Marcar no mapa": o papel fica onde o mestre solta).
-        if (mode === 'dragging-papel') {
-          papelGesture.mover(toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y }, useMapStore.getState().pisoAtivo)
-          return
-        }
-        // SELO DO DESAFIO: o mesmo do papel — sem encaixe na grade, o selo fica onde o mestre solta, no piso em edição.
-        if (mode === 'dragging-selo') {
-          seloGesture.mover(toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y }, useMapStore.getState().pisoAtivo)
-          return
-        }
-
-        // Pedido 3: TODO arrasto de corpo — objeto, parede, sala, escada,
-        // chão, desenho, curva e a seleção de vários — anda pelo deslocamento
-        // TOTAL do gesto e encaixa pela caixa do que anda (`moveBodyWithGuides`;
-        // o "como anda" de cada um é o `mover` montado no pointerdown). Antes
-        // cada modo alinhava um ponto só (a ponta, o centro, `points[0]`), pelo
-        // passo somado, com candidatas diferentes e em px de mundo.
-        if (
-          mode === 'dragging-prop' ||
-          mode === 'dragging-wall-body' ||
-          mode === 'dragging-region-body' ||
-          mode === 'dragging-stair-body' ||
-          mode === 'dragging-floor-body' ||
-          mode === 'dragging-line-body' ||
-          mode === 'dragging-curve-body' ||
-          mode === 'dragging-area-selection'
-        ) {
-          if (bodyGuideDrag !== null) moveBodyWithGuides(bodyGuideDrag, toWorldPoint(event.global.x, event.global.y), event)
-          return
-        }
-
-        if (mode === 'erasing') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          passadaDaBorracha.cortar(worldPoint)
-          return
-        }
-
-        if (mode === 'dragging-curve-point' && draggingCurveId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          const p = applySnap(worldPoint, map.grid, 'wall', event.altKey)
-          useMapStore.getState().updateCurvePointLive(draggingCurveId, draggingCurvePointIndex, p.x, p.y)
-          return
-        }
-
-        if (mode === 'dragging-drawing-key-point' && draggingKeyPointDrawingId !== null && keyPointDragBase !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const alvo = { x: worldPoint.x + keyPointGrabOffset.x, y: worldPoint.y + keyPointGrabOffset.y }
-          const { map } = useMapStore.getState()
-          const ponto = keyPointDragSnaps ? pointWithGuides(applySnap(alvo, map.grid, 'wall', event.altKey), 'wall', event) : alvo
-          useMapStore.getState().updateDrawingKeyPointLive(keyPointDragBase, draggingKeyPointDrawingId, draggingKeyPointIndex, ponto.x, ponto.y)
-          return
-        }
-
-        if (mode === 'dragging-wall-point' && draggingWallPointId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          // Ímã primeiro — mesma prioridade que já vale ao DESENHAR uma parede
-          // nova (ver 'drawing-wall' acima), até aqui ausente neste modo
-          // (arrastar a ponta de uma parede JÁ desenhada). Era essa ausência
-          // que causava "não consigo fechar as paredes externas quando
-          // aproximo": sem ímã, só `computeAlignment` (guia de alinhamento)
-          // testava X e Y de forma INDEPENDENTE, então um ponto a poucos px de
-          // distância num só eixo ficava com folga visível mesmo "colado"
-          // visualmente (Dossiê F4, "bug1 canto-aberto"/"não-fecha").
-          // `excludeWallId` (selectionHitTest.ts) evita que a própria parede em
-          // arrasto (inclusive a OUTRA ponta dela) vire candidata espúria.
-          // Ctrl solta o ímã junto com as guias: a ponta anda livre.
-          const livre = isFreeMoveModifier(event)
-          const magnet = livre ? null : findNearestExistingVertex(doPisoEmEdicao(map), worldPoint, vertexMagnetTolerance(), draggingWallPointId)
-          // Os passos do meio são `...Live` (sem histórico): o gesto inteiro
-          // fecha UM Ctrl+Z no pointerup (`pointDragSnapshot`). Até 17/11/2026
-          // cada pointermove gravava um passo, e desfazer um arrasto pedia
-          // dezenas de Ctrl+Z.
-          if (magnet) {
-            showGuides({ guides: [], gaps: [] })
-            useMapStore.getState().updateWallPointLive(draggingWallPointId, draggingWallPointIndex, magnet.x, magnet.y)
-            mostrarPontaPuxada(pointDragAnchors, magnet)
-            return
-          }
-          // Sem ímã, a grade e a guia (borda e centro das caixas vizinhas e as
-          // pontas das outras paredes, pedido 3, fatia 2) e, por último, o
-          // grude de ângulo na outra ponta (`pontoComGrude`).
-          const ponta = pontaComGuiaEGrude(applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
-          useMapStore.getState().updateWallPointLive(draggingWallPointId, draggingWallPointIndex, ponta.x, ponta.y)
-          mostrarPontaPuxada(pointDragAnchors, ponta)
-          return
-        }
-
-        if (mode === 'dragging-region-point' && draggingRegionId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          // Grade, guia e o grude de ângulo nos DOIS vizinhos: o vértice vai
-          // para o canto reto quando os dois lados dele estão quase retos. As
-          // paredes vinculadas seguem no mesmo passo (`updateRegionPoint`).
-          const vertice = pontaComGuiaEGrude(applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
-          useMapStore.getState().updateRegionPointLive(draggingRegionId, draggingRegionPointIndex, vertice.x, vertice.y)
-          mostrarPontaPuxada(pointDragAnchors, vertice)
-          return
-        }
-
-        if (mode === 'resizing-room-corner' && resizingRoomId !== null && resizingCorner !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, resizeRoomCornerLive } = useMapStore.getState()
-          const region = map.regions.find((r) => r.id === resizingRoomId)
-          if (region !== undefined && !isAxisAlignedRect(region.points)) {
-            // Girada: o encaixe (a mesma chave e o mesmo Alt da reta) vale no eixo DELA — largura e
-            // altura em casas inteiras. O canto na grade do mapa a deixaria em 6,83 x 4,55 casas.
-            const passo = snapLigado('wall', event.altKey) && map.gridShape === 'square' ? map.grid : undefined
-            resizeRoomCornerLive(resizingRoomId, resizingCorner, worldPoint.x, worldPoint.y, passo)
-            return
-          }
-          const snapped = applySnap(worldPoint, map.grid, 'wall', event.altKey)
-          resizeRoomCornerLive(resizingRoomId, resizingCorner, snapped.x, snapped.y)
-          return
-        }
-
-        // Giro da sala ao vivo, com o ângulo numa etiqueta junto ao ponteiro
-        // (o mesmo rótulo de número do arrasto de forma; some no pointerup).
-        if (mode === 'rotating-room') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          // A Sala gruda no quarto de volta (0°, 90°, 180°, −90°); o Ctrl solta.
-          const giro = roomRotateGesture.move(worldPoint, event.shiftKey, isFreeMoveModifier(event))
-          if (giro) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, giro.label, computeViewport())
-          return
-        }
-
-        // Alça da escada ao vivo: a grade de parede (Alt inverte, como nas
-        // outras alças) e o número junto ao ponteiro — comprimento, largura
-        // ou volta. O rótulo some no pointerup, no mesmo ponto dos outros.
-        if (mode === 'resizing-stair') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, snapTargets } = useMapStore.getState()
-          const feedback = stairHandleGesture.move(worldPoint, event.altKey ? !snapTargets.wall : snapTargets.wall)
-          if (feedback) {
-            const label = stairHandleLabel(feedback.stair, feedback.handle, map.grid, map.gridShape, map.scale)
-            dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, label, computeViewport())
-          }
-          return
-        }
-
-        // Alça de ponta da porta ao vivo: a ponta anda ao longo da parede, com o
-        // encaixe de parede (Alt inverte), como as outras alças.
-        if (mode === 'resizing-door') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          doorEndGesture.move(worldPoint, snapLigado('wall', event.altKey) && map.gridShape === 'square' ? map.grid : null)
-          return
-        }
-
-        // Alça de curvar da cerca ao vivo: a grade de parede (Alt inverte) encaixa
-        // de 15 em 15°, e a volta aparece junto ao ponteiro, como na escada.
-        if (mode === 'curving-fence') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { snapTargets } = useMapStore.getState()
-          const cerca = cercaCurvaGesture.move(worldPoint, event.altKey ? !snapTargets.wall : snapTargets.wall)
-          if (cerca) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, rotuloDaCurvaDaCerca(cerca), computeViewport())
-          return
-        }
-
-        if (mode === 'dragging-room-label' && arrastoDoRotulo.emCurso()) {
-          arrastoDoRotulo.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-floor-blocks' && gestoDosBlocos.emCurso()) {
-          gestoDosBlocos.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'drawing-floor' && floorDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const draft = floorDraftFromDrag(floorDraftStart, worldPoint, event.shiftKey, event.altKey)
-          const { map } = useMapStore.getState()
-          if (!draft?.piece) {
-            draftGraphics.clear()
-            dimensionLabelRenderer.hide()
-            return
-          }
-          drawFloorDraft(draftGraphics, draft.piece, map.floorStyle.fillColor)
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            draft.end,
-            dimensionLabel(draft.dimension, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'dragging-line-point' && draggingLineId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          // A ponta da linha encaixa como a da parede: as duas desenham corredor (pedido 3, fatia 2).
-          const ponta = pointWithGuides(applySnap(worldPoint, map.grid, 'wall', event.altKey), 'wall', event)
-          useMapStore.getState().updateLinePoint(draggingLineId, draggingLinePointIndex, ponta.x, ponta.y)
-          return
-        }
-
-        if (mode === 'dragging-light-radius' && draggingLightId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, updateLightRadiusLive } = useMapStore.getState()
-          const light = map.lights.find((l) => l.id === draggingLightId)
-          if (light) {
-            const radius = Math.hypot(worldPoint.x - light.x, worldPoint.y - light.y)
-            updateLightRadiusLive(draggingLightId, radius)
-          }
-          return
-        }
-
-        // B3 (bug3 "mover e redimensionar") — resize por canto de Drawing
-        // rect/ellipse/polygon, Token e Prop. Mesmo padrão *Live (sem
-        // histórico) de resizing-room-corner acima. Onda 3, item 17 (Frente
-        // B) — `modifiers`: Shift preserva a proporção original, Alt
-        // redimensiona a partir do centro (ver `lib/objectTransform.ts`).
-        if (mode === 'resizing-drawing-corner' && resizingDrawingId !== null && resizingDrawingCorner !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          useMapStore.getState().resizeDrawingCornerLive(resizingDrawingId, resizingDrawingCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
-          return
-        }
-
-        // Onda 3, item 18 (Frente B) — alça de raio do Drawing 'circle'.
-        // Mesmo padrão *Live (sem histórico) do resize de canto acima.
-        if (mode === 'resizing-drawing-radius' && resizingDrawingId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          useMapStore.getState().resizeCircleDrawingRadiusLive(resizingDrawingId, worldPoint.x, worldPoint.y)
-          return
-        }
-
-        if (mode === 'resizing-token' && resizingTokenId !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          const token = map.tokens.find((t) => t.id === resizingTokenId)
-          if (token) {
-            const size = resizeTokenSize(token, map.grid, worldPoint.x, worldPoint.y)
-            useMapStore.getState().updateTokenLive(resizingTokenId, { size })
-          }
-          return
-        }
-
-        // Onda 3, item 17 — `modifiers`, mesma regra do Drawing acima.
-        if (mode === 'resizing-prop-corner' && resizingPropId !== null && resizingPropCorner !== null) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          useMapStore.getState().resizePropCornerLive(resizingPropId, resizingPropCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
-          return
-        }
-
-        // Chip de canto do carimbo ao vivo, com o "%" da ficha junto ao ponteiro (some no pointerup, com os outros rótulos).
-        if (mode === 'resizing-carimbo') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const feedback = carimboAlcaGesture.move(worldPoint)
-          if (feedback) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, feedback.label, computeViewport())
-          return
-        }
-
-        // Chip de canto do papel no chão ao vivo, com o "%" do "Tamanho" da ficha junto ao ponteiro.
-        if (mode === 'resizing-papel') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const etiqueta = papelGesture.moverAlca(worldPoint, useMapStore.getState().map.grid)
-          if (etiqueta !== null) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, etiqueta, computeViewport())
-          return
-        }
-        // Chip de canto do selo do desafio ao vivo, com o "%" do "Tamanho" da ficha junto ao ponteiro.
-        // A alça de girar do selo ao vivo, com o ângulo junto ao ponteiro (Shift encaixa de 15 em 15°).
-        if (mode === 'rotating-selo') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const etiqueta = seloGesture.moverGiro(worldPoint, event.shiftKey)
-          if (etiqueta !== null) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, etiqueta, computeViewport())
-          return
-        }
-        if (mode === 'resizing-selo') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const etiqueta = seloGesture.moverAlca(worldPoint)
-          if (etiqueta !== null) dimensionLabelRenderer.show(angleIndicatorContainer, worldPoint, etiqueta, computeViewport())
-          return
-        }
-
-        // N3 "ferramenta de seleção de área". Só geometria por pointermove:
-        // quem está dentro do retângulo é calculado UMA vez, ao soltar — o
-        // gesto precisa ficar liso com mapa grande, e `selectEntitiesInArea`
-        // varre todas as entidades do mapa.
-        if (mode === 'area-marquee-drag' && areaMarqueeStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          // Ctrl apertou em cima de uma ficha: dentro da folga ainda é clique
-          // (nada desenha), além dela o gesto vira o arrasto da ficha.
-          if (ctrlTokenPress !== null) {
-            if (Math.hypot(event.global.x - ctrlTokenPress.pressScreen.x, event.global.y - ctrlTokenPress.pressScreen.y) < MARQUEE_DRAG_THRESHOLD_SCREEN_PX) return
-            if (pegarFichaDoApertoComCtrl(ctrlTokenPress)) {
-              passoDoArrastoDaFicha(ctrlTokenPress.tokenId, worldPoint, event)
-              ctrlTokenPress = null
-              return
-            }
-            ctrlTokenPress = null
-          }
-          const rect: AreaRect = { x1: areaMarqueeStart.x, y1: areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
-          drawSelectionMarquee(areaMarqueeGraphics, rect)
-          // A dica de "e a vista, como move?" só enquanto a pessoa ainda não
-          // achou o caminho nesta sessão — ver `panPathLearned`.
-          if (panPathLearned) marqueeHint.hide()
-          else marqueeHint.show(rect, camera.scale)
-          return
-        }
-
-        if (mode === 'drawing-wall' && wallDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          // Ímã primeiro: perto de um vértice já existente, o preview gruda nele
-          // direto — ignora grade, guia e o grude de ângulo, pois o vértice já É
-          // a posição final desejada. Preview e commit (pointerup acima) usam a
-          // MESMA conta (`strokeDraftEnd`), então o que se vê arrastando é
-          // exatamente o que fica ao soltar.
-          //
-          // GRUDA SOZINHO (17/11/2026): a menos de 5° da reta a ponta vai para
-          // ela, o traço fica verde e o rótulo mostra o ângulo inteiro; o Ctrl
-          // solta. O grude vem DEPOIS da grade, então numa grade hexagonal (que
-          // quase nunca tem vértice a 45° de outro) a ponta sai do hexágono para
-          // ficar na reta: a parede reta vale mais que o ponto no vértice.
-          const { end, guides } = strokeDraftEnd(wallDraftStart, worldPoint, event)
-          drawWallDraft(draftGraphics, wallDraftStart, end)
-          showDraftGuides(guides, event)
-          // O ângulo e o comprimento num rótulo só, do traço que fica (já com
-          // grade, guia e grude), e o verde quando ele está reto.
-          mostrarPontaPuxada([wallDraftStart], end)
-          return
-        }
-
-        if (mode === 'drawing-room' && roomDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, roomFillColor } = useMapStore.getState()
-          // Grade, guia (fatia 4) e, por último, o Shift que trava em quadrado
-          // (Onda 2, item 14) — a mesma conta do commit no pointerup.
-          const { end, guides } = shapeDraftEnd(roomDraftStart, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'room', event)
-          drawRoomDraft(draftGraphics, roomDraftStart, end, roomFillColor)
-          showDraftGuides(guides, event)
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel({ tool: 'room', start: roomDraftStart, end }, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-conceal-zone' && concealDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map } = useMapStore.getState()
-          drawRoomDraft(draftGraphics, concealDraftStart, applySnap(worldPoint, map.grid, 'wall', event.altKey), '#000000')
-          return
-        }
-
-        if (mode === 'painting-reveal-brush') {
-          gestoDoPincelDeRevelar.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-agua') {
-          const pontoDaAgua = toWorldPoint(event.global.x, event.global.y)
-          desenharAnelDoPincel(pontoDaAgua)
-          // Shift: o círculo do lago sai redondo. Ctrl: o traço à mão sai reto (pedido de 08/12/2026).
-          gestoDaAgua.mover(pontoDaAgua, { shift: event.shiftKey, ctrl: event.ctrlKey })
-          return
-        }
-
-        if (mode === 'painting-muro-de-fogo') {
-          const pontoDoMuro = toWorldPoint(event.global.x, event.global.y)
-          gestoDoMuroDeFogo.mover(pontoDoMuro, applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
-          return
-        }
-
-        if (mode === 'painting-barranco') {
-          gestoDoBarranco.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-abismo') {
-          const pontoDoAbismo = toWorldPoint(event.global.x, event.global.y)
-          // O anel do pincel segue a mão durante o traço (no Contornar não há anel).
-          desenharAnelDoPincel(pontoDoAbismo)
-          gestoDoAbismo.mover(pontoDoAbismo)
-          return
-        }
-
-        if (mode === 'painting-penhasco') {
-          gestoDoPenhasco.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-textura') {
-          gestoDaTextura.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-neblina') {
-          gestoDaNeblina.mover(toWorldPoint(event.global.x, event.global.y))
-          return
-        }
-
-        if (mode === 'painting-carimbo') {
-          gestoDoCarimbo.mover(toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y })
-          return
-        }
-
-        if (mode === 'drawing-stair' && stairDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, stairSizePreset } = useMapStore.getState()
-          // Ímã, trava de ângulo, grade e guia — mesma conta do preview de
-          // Parede acima e do commit (pointerup), ver `strokeDraftEnd`.
-          const { end, guides } = strokeDraftEnd(stairDraftStart, worldPoint, event)
-          showDraftGuides(guides, event)
-          // Mesmo stepWidth que o pointerup vai gravar (stairSizePreset) — o
-          // preview do arrasto já mostra o tamanho real do preset escolhido.
-          // Câmera e resolução iguais às de paintStairs: traço fino igual ao da gravada.
-          drawStairDraft(
-            draftGraphics,
-            stairDraftStart,
-            end,
-            stairStepWidthForPreset(stairSizePreset, map.grid),
-            camera.scale,
-            app.renderer.resolution,
-          )
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel({ tool: 'stair', start: stairDraftStart, end }, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-polygon-room' && polygonDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, roomFillColor } = useMapStore.getState()
-          // O ponto do raio é o primeiro vértice: na reta do centro, a sala fica em pé.
-          const { end, guides } = shapeDraftEnd(polygonDraftCenter, applySnap(worldPoint, map.grid, 'wall', event.altKey), null, event)
-          drawRegularPolygonDraft(draftGraphics, polygonDraftCenter, end, polygonDraftSides, roomFillColor)
-          showDraftGuides(guides, event)
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel(
-              { tool: 'polygon-room', center: polygonDraftCenter, end, sides: polygonDraftSides },
-              map.grid,
-              map.gridShape,
-              map.scale,
-            ),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-rect' && rectDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          // Grade, guia e o Shift que trava em quadrado (Onda 2, item 14).
-          const { end, guides } = shapeDraftEnd(rectDraftStart, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'rect', event)
-          drawRectDraft(draftGraphics, rectDraftStart, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
-          showDraftGuides(guides, event)
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel({ tool: 'rect', start: rectDraftStart, end }, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-ellipse' && ellipseDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          // Grade, guia no canto da caixa e o Shift que trava em círculo (Onda 2, item 14).
-          const { end, guides } = shapeDraftEnd(ellipseDraftCenter, applySnap(worldPoint, map.grid, 'wall', event.altKey), 'ellipse', event)
-          drawEllipseDraft(draftGraphics, ellipseDraftCenter, end, drawColor, drawWidth, drawFilled, drawFillAlpha)
-          showDraftGuides(guides, event)
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel({ tool: 'ellipse', center: ellipseDraftCenter, end }, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-freehand') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          freehandDraftPoints = [...freehandDraftPoints, worldPoint]
-          const { drawColor, drawWidth, drawCap, drawTexture } = useMapStore.getState()
-          drawFreehandDraft(draftGraphics, freehandDraftPoints, drawColor, drawWidth, drawCap, drawTexture)
-          return
-        }
-
-        if (mode === 'drawing-line' && lineDraftStart) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { drawColor, drawWidth, drawDash } = useMapStore.getState()
-          // Ímã, grade, guia e grude de ângulo — mesma conta do preview de
-          // Parede acima e do commit (pointerup), ver `strokeDraftEnd`.
-          const { end, guides } = strokeDraftEnd(lineDraftStart, worldPoint, event)
-          // `cap` fica no default 'round' do draft, como sempre foi — quem
-          // muda aqui é só o estilo do traço, para o preview já mostrar o
-          // pontilhado em vez de prometer uma linha cheia.
-          drawLineDraft(draftGraphics, lineDraftStart, end, drawColor, drawWidth, 'round', drawDash)
-          showDraftGuides(guides, event)
-          mostrarPontaPuxada([lineDraftStart], end)
-          return
-        }
-
-        if (mode === 'drawing-circle' && circleDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, drawColor, drawWidth, drawFilled } = useMapStore.getState()
-          // O ponto do raio passa pela guia. Ele nunca teve grade (`null`): a
-          // regra da grade não vale para ele, e a guia encaixa com a grade ligada.
-          const { end, guides } = draftPointWithGuides(worldPoint, null, event)
-          const radius = Math.hypot(end.x - circleDraftCenter.x, end.y - circleDraftCenter.y)
-          drawCircleDraft(draftGraphics, circleDraftCenter, radius, drawColor, drawWidth, drawFilled)
-          showDraftGuides(guides, event)
-          // Onda 2, item 16 (Frente C) — número ao vivo.
-          dimensionLabelRenderer.show(
-            angleIndicatorContainer,
-            end,
-            dimensionLabel({ tool: 'circle', center: circleDraftCenter, end }, map.grid, map.gridShape, map.scale),
-            computeViewport(),
-          )
-          return
-        }
-
-        if (mode === 'drawing-light' && lightDraftCenter) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const radius = Math.hypot(worldPoint.x - lightDraftCenter.x, worldPoint.y - lightDraftCenter.y)
-          drawLightDraft(draftGraphics, lightDraftCenter, radius)
-          return
-        }
-
-        if (mode === 'drawing-curve') {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          curveDraftPoints = [...curveDraftPoints, worldPoint]
-          const { drawColor, drawWidth, drawDash } = useMapStore.getState()
-          drawCurveDraft(draftGraphics, curveDraftPoints, drawColor, drawWidth, 'round', drawDash)
-          return
-        }
-
-        if (usaTracadoPontoAPonto(useMapStore.getState().activeTool) && regionDraftPoints.length > 0) {
-          mostrarPreviaDoTracado(toWorldPoint(event.global.x, event.global.y), event)
-        }
-
-        if (useMapStore.getState().activeTool === 'polygon' && polygonDraftPoints.length > 0) {
-          const worldPoint = toWorldPoint(event.global.x, event.global.y)
-          const { map, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-          const cursor = applySnap(worldPoint, map.grid, 'wall', event.altKey)
-          drawPolygonDraft(draftGraphics, polygonDraftPoints, cursor, drawColor, drawWidth, drawFilled, drawFillAlpha)
-        }
-      })
+      app.stage.on('pointermove', (event) => moverOPonteiro(contextoDoPonteiro, event))
 
       const onDblClick = (event: MouseEvent) => {
         const { activeTool, selection, map } = useMapStore.getState()

@@ -1,9 +1,11 @@
 # client/src/pixi: o desenho Pixi
 
 ## O que mora aqui
-- `PixiCanvas.tsx` ⚠ (10.170 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 8.900 linhas. Dentro dele (linhas de 11/12/2026):
-  - `pointerdown` em `:6901` (cerca de 1.165 linhas), `pointerup` em `:8067`, `pointerupoutside` em `:8633` e `pointermove` em `:8911`;
-  - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:9800`) e liga os ouvintes.
+- `PixiCanvas.tsx` ⚠ (8.683 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 7.400 linhas. Dentro dele (linhas de 11/12/2026):
+  - `contextoDoPonteiro` em `:6702` (o objeto get/set que os módulos de `canvas/ponteiro/` recebem);
+  - `pointerdown` em `:6923` (cerca de 1.165 linhas, ainda dentro); o `pointerup`, o `pointerupoutside` e o `pointermove` já saíram (`:8089` a `:8093` só ligam os ouvintes);
+  - `onDblClick` em `:8095` e `onContextMenu` em `:8223` (ainda dentro, mas o contexto do ponteiro já cobre o que eles usam);
+  - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:8312`) e liga os ouvintes.
 - Módulos de desenho e de estado do render:
   - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
   - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
@@ -15,6 +17,10 @@
 - `canvas/`: o que saiu do `useEffect` do `PixiCanvas.tsx` (Fase 3). Cada módulo recebe um contexto tipado, montado uma vez no `useEffect`; o estado vivo do gesto (`mode`, `spaceHeld`, os `dragging*`...) continua morando lá e chega por get/set, então o canvas e o módulo leem sempre o mesmo valor.
   - `canvas/teclado.ts`: `keydown`, `keydown` de captura (tira o último ponto do rascunho) e `keyup`. Teste: `PixiCanvas.teclado.test.tsx`.
   - `canvas/ponteiro/alcasDaSelecao.ts`: o aperto numa alça do item escolhido sozinho, inclusive as da Sala (girar, canto, vértice, meio de lado). Teste: `PixiCanvas.alcas.test.tsx` (a luz fica de fora: o halo pede canvas 2d).
+  - `canvas/ponteiro/contexto.ts`: `ContextoDoPonteiro`, o que o pointerdown, o pointerup, o pointerupoutside, o pointermove, o duplo clique e o clique direito usam do `useEffect`. Campo sem `readonly` = algum módulo escreve nele. Nome novo que um ramo movido passar a usar entra aqui e no objeto `contextoDoPonteiro` do canvas.
+  - `canvas/ponteiro/soltar.ts` (`pointerup`), `soltarFora.ts` (`pointerupoutside`) e `mover.ts` (`pointermove`): o corpo de antes, com os nomes do closure como `ctx.nome`. Teste: os `PixiCanvas.*.test.tsx` que arrastam e soltam; o soltar fora tem `PixiCanvas.soltarFora.test.tsx`.
+  - `canvas/ponteiro/folgas.ts` (folgas de clique: luz, região, pino de viagem) e `canvas/ponteiro/arrastoDaFicha.ts` (`segurarNoArrasto`, `andarDoMestreNaBatalha`): o que o canvas e os módulos do ponteiro dividem.
+  - `canvas/tiposDoGesto.ts`: os formatos do estado do gesto (guia do arrasto, cópia do Alt armada, campo de nome).
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui
@@ -35,7 +41,7 @@
 
 ## Plano de corte (Fase 3, item 1: é o primeiro, com 58 consertos em 60 dias)
 1. ~~O teclado sai para um módulo próprio.~~ Feito em 11/12/2026: `canvas/teclado.ts`.
-2. O ponteiro sai por ferramenta. Já saíram as alças da seleção única do `pointerdown` do Selecionar (`canvas/ponteiro/alcasDaSelecao.ts`). Cada ramo do `pointerdown`, `pointermove` e `pointerup` vira um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
+2. O ponteiro sai do `useEffect`. Já saíram as alças da seleção única do `pointerdown` do Selecionar (`canvas/ponteiro/alcasDaSelecao.ts`) e, inteiros, o `pointerup`, o `pointerupoutside` e o `pointermove` (`canvas/ponteiro/`). Falta o `pointerdown` (mais de 1.000 linhas: sai em dois módulos, por ferramenta), o duplo clique e o clique direito. Depois, cada ramo dos módulos do ponteiro pode virar um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
 3. Depois saem as camadas e o desenho.
 
 O passo a passo de cada pedaço:
@@ -45,7 +51,7 @@ O passo a passo de cada pedaço:
 4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- `PixiCanvas.*.test.tsx` (15). Os maiores: `guias`, `fantasmaDeTeste`, `objetos`, `movimento`, `texturas`.
+- `PixiCanvas.*.test.tsx` (18). Os maiores: `guias`, `fantasmaDeTeste`, `objetos`, `movimento`, `texturas`.
   `cd client; npx vitest run src/pixi/PixiCanvas.movimento.test.tsx`
 - `rasterDosMoveis.sementes*.test.ts` está no projeto `lento` (minutos). Não rode à toa.
 - e2e:
