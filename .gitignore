@@ -42,3 +42,17 @@ scratchpad/
 *.tsbuildinfo
 # Provas e prints de trabalho: podem mostrar o mapa e fichas reais do mestre. Nunca vão ao repositório público.
 /tmp/
+
+# Arquivo de patches de worktrees velhos (fora do git, só no disco)
+docs/arquivo/worktrees/
+
+# Pasta de trabalho do dono, fora do git (decisão de 11/12)
+Minigames/
+
+# Rascunhos de IA do logo (107 MB), ficam só no disco (DECISÃO DO CLAUDE 11/12)
+docs/design/logo-mascara-caveira/ia/
+
+# Estado local do Claude Code
+.claude/worktrees/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
