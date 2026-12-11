@@ -177,29 +177,12 @@ import { PESCA_RECUSA_AVISO_MS, receberPesca } from './estadoDaPesca'
 import { parseTiroHostMessage, parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
 import { receberTiro, TIRO_RECUSA_AVISO_MS } from './estadoDoTiro'
 import {
-  parseBatalhaAgir,
   parseBatalhaAliados,
-  parseBatalhaArmas,
-  parseBatalhaDano,
   parseBatalhaEfeitos,
-  parseBatalhaMira,
   parseBatalhaMiraNaMesa,
   parseBatalhaEstado,
-  parseBatalhaEvoluir,
-  parseBatalhaAjustar,
-  parseBatalhaContador,
-  parseBatalhaCompanions,
-  parseBatalhaAjuda,
-  parseBatalhaInvocar,
-  parseBatalhaMarcar,
-  parseBatalhaPassiva,
-  parseBatalhaReagir,
   parseBatalhaResultado,
-  parseBatalhaRecarregar,
-  parseBatalhaZerarCarga,
   type BatalhaAcaoPlayerMessage,
-  type BatalhaDesfazerMessage,
-  type BatalhaPassarMessage,
   type BatalhaPlayerMessage,
 } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
@@ -342,6 +325,7 @@ import { criarPedidosDeConversa } from './conexao/pedidosDeConversa'
 import { criarPedidosDaFichaNoMapa } from './conexao/pedidosDaFichaNoMapa'
 import { criarPedidosDoPersonagem } from './conexao/pedidosDoPersonagem'
 import { criarPedidosDosMinigames } from './conexao/pedidosDosMinigames'
+import { criarPedidosDaBatalha } from './conexao/pedidosDaBatalha'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4432,6 +4416,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     enviarAlavanca,
     enviarTiro,
     sendPing,
+    pedirNaBatalha,
+    pedirNaBatalhaDBT,
+    chaveDoPedido,
   }
 
   return {
@@ -4489,187 +4476,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...criarPedidosDaFichaNoMapa(contexto),
 
     ...criarPedidosDoPersonagem(contexto),
-    passarVezNaBatalha(cartaId, rodada) {
-      const estado = state.batalhaEstado
-      // A mesma conferência do host, antes de sair: o botão que ficou na tela depois da vez andar não manda nada.
-      // G1 (L2): a vez do bando que ele comanda também é dele para passar.
-      const dele = estado !== undefined && (estado.minhaVez || estado.comando?.cartaId === cartaId)
-      if (state.status !== 'playing' || estado === undefined || !dele || estado.vez !== cartaId || estado.rodada !== rodada) return false
-      const mensagem: BatalhaPassarMessage = { type: 'batalha.passar', reqId: `b${nextReqId++}`, cartaId, rodada }
-      return pedirNaBatalha(`passar|${cartaId}|${rodada}`, mensagem)
-    },
-    desfazerNaBatalha(linhaId) {
-      const linha = state.batalhaEstado?.registro.find((candidata) => candidata.id === linhaId)
-      if (state.status !== 'playing' || linha === undefined || !linha.podeDesfazer || linha.desfeita !== undefined) return false
-      const mensagem: BatalhaDesfazerMessage = { type: 'batalha.desfazer', reqId: `b${nextReqId++}`, linhaId }
-      return pedirNaBatalha(`desfazer|${linhaId}`, mensagem)
-    },
-    // BATALHA F2: cada pedido passa pelo MESMO parser do host antes de sair (pedido torto não sai) e
-    // pela conferência que o recorte deixa fazer aqui; posse, vez e regra o host e a store conferem de novo.
-    agirNaBatalha(vez, pedido) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined) return false
-      if (vez === null) {
-        // Fora da vez, só o contra-ataque que ele ganhou (Q6) e ainda não usou.
-        const contraDe = pedido.tipo === 'concentrar' ? undefined : pedido.contraDe
-        if (contraDe === undefined || !(estado.contras ?? []).some((contra) => contra.golpeId === contraDe)) return false
-      } else if (!estado.minhaVez || estado.vez !== vez.cartaId || estado.rodada !== vez.rodada) return false
-      const mensagem = parseBatalhaAgir({ type: 'batalha.agir', reqId: `b${nextReqId++}`, vez, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('agir', [mensagem.vez, mensagem.pedido]), mensagem)
-    },
-    // G1 (L2): o invocado que ele comanda age na vez do bando (o mesmo `batalha.agir`, com `invocado`); o host confere de novo.
-    agirComInvocadoNaBatalha(vez, tokenId, pedido) {
-      const estado = state.batalhaEstado
-      const comando = estado?.comando
-      if (state.status !== 'playing' || estado === undefined || comando === undefined) return false
-      if (estado.vez !== vez.cartaId || comando.cartaId !== vez.cartaId || estado.rodada !== vez.rodada || !comando.membros.some((membro) => membro.tokenId === tokenId)) return false
-      const mensagem = parseBatalhaAgir({ type: 'batalha.agir', reqId: `b${nextReqId++}`, vez, pedido, invocado: tokenId })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('agir', [mensagem.vez, tokenId, mensagem.pedido]), mensagem)
-    },
-    reagirNaBatalha(pedido) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined) return false
-      // Golpe esperando: só a caixa REAÇÃO dele (esse golpe nessa ficha). Reação livre (`rolar` sem golpe): só ficha dele.
-      if (pedido.golpeId === null) {
-        if (!(state.ownTokens ?? []).includes(pedido.tokenId)) return false
-      } else if (!(estado.reacoes ?? []).some((reacao) => reacao.golpeId === pedido.golpeId && reacao.tokenId === pedido.tokenId)) return false
-      const mensagem = parseBatalhaReagir({ type: 'batalha.reagir', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('reagir', mensagem.pedido), mensagem)
-    },
-    darDanoEmMim(tokenId, valor) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined || !(state.ownTokens ?? []).includes(tokenId)) return false
-      const mensagem = parseBatalhaDano({ type: 'batalha.dano', reqId: `b${nextReqId++}`, tokenId, valor })
-      if (mensagem === null) return false
-      return pedirNaBatalha(`dano|${tokenId}|${valor}`, mensagem)
-    },
-    escolherArmasNaBatalha(personagemId, armas) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !(estado.meus ?? []).some((meu) => meu.personagemId === personagemId)) return false
-      const mensagem = parseBatalhaArmas({ type: 'batalha.armas', reqId: `b${nextReqId++}`, personagemId, armas })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('armas', [personagemId, mensagem.armas]), mensagem)
-    },
-    mirarNaBatalha(msg) {
-      // Fechar sai sempre que há conexão (a mira presa na tela dos outros seria pior); abrir, só com a faixa na tela.
-      if (!('off' in msg) && (state.status !== 'playing' || state.batalhaEstado === undefined)) return false
-      const mensagem = parseBatalhaMira(msg)
-      return mensagem !== null && send(mensagem)
-    },
-    zerarCargaNaBatalha(personagemId) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !(estado.meus ?? []).some((meu) => meu.personagemId === personagemId && meu.carga > 0)) return false
-      const mensagem = parseBatalhaZerarCarga({ type: 'batalha.zerarCarga', reqId: `b${nextReqId++}`, personagemId })
-      if (mensagem === null) return false
-      return pedirNaBatalha(`zerarCarga|${personagemId}`, mensagem)
-    },
-    recarregarNaBatalha(vez, armaId, balaId) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !estado.minhaVez || estado.vez !== vez.cartaId || estado.rodada !== vez.rodada) return false
-      const mensagem = parseBatalhaRecarregar({ type: 'batalha.recarregar', reqId: `b${nextReqId++}`, vez, armaId, balaId })
-      if (mensagem === null) return false
-      return pedirNaBatalha(`recarregar|${vez.cartaId}|${vez.rodada}|${armaId}|${balaId}`, mensagem)
-    },
-    passivaNaBatalha(pedido) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !(state.ownTokens ?? []).includes(pedido.tokenId)) return false
-      // Responder ao lembrete só com ele esperando (o host confere de novo).
-      if (pedido.tipo === 'lembrete' && !(estado.meus ?? []).some((meu) => (meu.lembretes ?? []).some((lembrete) => lembrete.cartaoId === pedido.cartaoId))) return false
-      const mensagem = parseBatalhaPassiva({ type: 'batalha.passiva', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('passiva', mensagem.pedido), mensagem)
-    },
-    evoluirNaBatalha(pedido) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !(state.ownTokens ?? []).includes(pedido.tokenId)) return false
-      // Já evoluída nesta batalha não sai de novo (o host confere de novo).
-      if ((estado.meus ?? []).some((meu) => (meu.evoluidas ?? []).includes(pedido.cartaoId))) return false
-      const mensagem = parseBatalhaEvoluir({ type: 'batalha.evoluir', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('evoluir', mensagem.pedido), mensagem)
-    },
-    invocarNaBatalha(pedido) {
-      const estado = state.batalhaEstado
-      if (state.status !== 'playing' || estado === undefined || !(state.ownTokens ?? []).includes(pedido.tokenId)) return false
-      const mensagem = parseBatalhaInvocar({ type: 'batalha.invocar', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('invocar', mensagem.pedido), mensagem)
-    },
-    marcarNaBatalha(pedido) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined) return false
-      const mensagem = parseBatalhaMarcar({ type: 'batalha.marcar', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('marcar', mensagem.pedido), mensagem)
-    },
-    ajustarNaBatalha(pedido) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined || !(state.ownTokens ?? []).includes(pedido.tokenId)) return false
-      const mensagem = parseBatalhaAjustar({ type: 'batalha.ajustar', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('ajustar', mensagem.pedido), mensagem)
-    },
-    ajudaNaBatalha(pedido) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined) return false
-      const mensagem = parseBatalhaAjuda({ type: 'batalha.ajuda', reqId: `b${nextReqId++}`, pedido })
-      if (mensagem === null) return false
-      return pedirNaBatalha(`ajuda:${mensagem.pedido.tipo}:${mensagem.pedido.ajudaId}`, mensagem)
-    },
-    escolherCompanionsNaBatalha(donoPersonagemId, escolhidos) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined) return false
-      const mensagem = parseBatalhaCompanions({ type: 'batalha.companions', reqId: `b${nextReqId++}`, donoPersonagemId, escolhidos: [...escolhidos] })
-      if (mensagem === null) return false
-      return pedirNaBatalha(`companions:${donoPersonagemId}`, mensagem)
-    },
-    ganharContadorNaBatalha(tokenId, cartaoId) {
-      if (state.status !== 'playing' || state.batalhaEstado === undefined || !(state.ownTokens ?? []).includes(tokenId)) return false
-      const mensagem = parseBatalhaContador({ type: 'batalha.contador', reqId: `b${nextReqId++}`, pedido: { tipo: 'ganhar', tokenId, cartaoId } })
-      if (mensagem === null) return false
-      return pedirNaBatalha(chaveDoPedido('contador', mensagem.pedido), mensagem)
-    },
-    // BATALHA DBT: a mesma conferência que a vista deixa fazer aqui; posse, vez e regra o host confere de novo.
-    declararNaBatalhaDBT(combatenteId, transformacaoId) {
-      const estado = state.batalhaDBTEstado
-      const declaracao = estado?.declaracoes.find((candidata) => candidata.combatenteId === combatenteId)
-      if (state.status !== 'playing' || declaracao === undefined) return false
-      if (transformacaoId !== null && !declaracao.formas.some((forma) => forma.id === transformacaoId)) return false
-      return pedirNaBatalhaDBT(`declarar|${combatenteId}`, { type: 'batalhaDBT.declarar', reqId: `d${nextReqId++}`, combatenteId, transformacaoId })
-    },
-    agirNaBatalhaDBT(combatenteId, opcao, alvos, extras) {
-      const meu = state.batalhaDBTEstado?.meus.find((candidato) => candidato.tokenId === combatenteId)
-      const vez = meu?.vez ?? null
-      if (state.status !== 'playing' || meu === undefined || vez === null) return false
-      const escolhida = meu.acoes.find((candidata) => candidata.chave === opcao)
-      if (escolhida === undefined || escolhida.bloqueio !== null) return false
-      const pedido = { type: 'batalhaDBT.agir', reqId: `d${nextReqId++}`, combatenteId, vez, opcao, alvos: [...alvos], ...(extras === undefined ? {} : { extras }) }
-      return pedirNaBatalhaDBT(chaveDoPedido('agir', [combatenteId, vez, opcao, alvos, extras ?? null]), pedido)
-    },
-    responderNaBatalhaDBT(pendenciaId, combatenteId, opcao, extra) {
-      const pendencia = state.batalhaDBTEstado?.pendencias.find((candidata) => candidata.id === pendenciaId && candidata.combatenteId === combatenteId)
-      if (state.status !== 'playing' || pendencia === undefined || !pendencia.ativa) return false
-      const escolhida = pendencia.opcoes.find((candidata) => candidata.chave === opcao)
-      if (escolhida === undefined || escolhida.bloqueio !== null) return false
-      const pedido = {
-        type: 'batalhaDBT.responder',
-        reqId: `d${nextReqId++}`,
-        pendenciaId,
-        combatenteId,
-        opcao,
-        ...(extra?.aposta === undefined || escolhida.pede !== 'aposta' ? {} : { aposta: extra.aposta }),
-        ...(extra?.atributo === undefined || escolhida.pede !== 'atributo' ? {} : { atributo: extra.atributo }),
-      }
-      return pedirNaBatalhaDBT(chaveDoPedido('responder', [pendenciaId, combatenteId]), pedido)
-    },
-    passarVezNaBatalhaDBT(combatenteId) {
-      const vez = state.batalhaDBTEstado?.meus.find((candidato) => candidato.tokenId === combatenteId)?.vez ?? null
-      if (state.status !== 'playing' || vez === null) return false
-      return pedirNaBatalhaDBT(`passar|${combatenteId}|${vez.rodada}|${vez.turno}`, { type: 'batalhaDBT.passar', reqId: `d${nextReqId++}`, vez: { combatenteId, ...vez } })
-    },
-    desfazerNaBatalhaDBT(linhaId) {
-      const linha = state.batalhaDBTEstado?.registro.find((candidata) => candidata.id === linhaId)
-      if (state.status !== 'playing' || linha === undefined || !linha.podeDesfazer || linha.desfeita) return false
-      return pedirNaBatalhaDBT(`desfazer|${linhaId}`, { type: 'batalhaDBT.desfazer', reqId: `d${nextReqId++}`, linhaId })
-    },
+    ...criarPedidosDaBatalha(contexto),
     reconnect: restart,
     wake() {
       if (state.reconnecting !== undefined) {
