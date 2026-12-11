@@ -144,17 +144,6 @@ export function rotateStair(map: MapData, stairId: string, degrees: number): Map
   return next === stair ? map : setStairGeometry(map, stairId, next)
 }
 
-// ─────────────────────────────────────────────────────────────
-// SALA: identidade + resize (F2) — contrato do agente B3. `resizeRoomDimensions`
-// e `resizeRoomCornerLive` sincronizam as paredes vinculadas via `regionId`
-// (ferramenta Sala cria as 4 paredes do contorno já vinculadas, ver
-// buildRoomFromDraft/drawingFactory.ts), reusando `syncLinkedWallsToPoints`
-// (lib/roomLink.ts) — mesma função que `updateRegionPoint` já usa; porta e
-// pedaços da aresta ficam na mesma posição relativa. Sem essa
-// sincronização a Sala "redimensiona" visualmente mas as paredes ficam para
-// trás, desalinhadas do contorno novo.
-// ─────────────────────────────────────────────────────────────
-
 /**
  * TRANSIÇÃO ESPECIAL da escada. `undefined` tira. Escada inexistente ou a
  * mesma escolha devolve o mesmo `map` (nada vai para o histórico).

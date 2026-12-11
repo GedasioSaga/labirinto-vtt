@@ -468,6 +468,17 @@ export function setScenarioLink(map: MapData, scenarioLink: string | null): MapD
   return { ...map, scenarioLink }
 }
 
+// ─────────────────────────────────────────────────────────────
+// SALA: identidade + resize (F2) — contrato do agente B3. `resizeRoomDimensions`
+// e `resizeRoomCornerLive` sincronizam as paredes vinculadas via `regionId`
+// (ferramenta Sala cria as 4 paredes do contorno já vinculadas, ver
+// buildRoomFromDraft/drawingFactory.ts), reusando `syncLinkedWallsToPoints`
+// (lib/roomLink.ts) — mesma função que `updateRegionPoint` já usa; porta e
+// pedaços da aresta ficam na mesma posição relativa. Sem essa
+// sincronização a Sala "redimensiona" visualmente mas as paredes ficam para
+// trás, desalinhadas do contorno novo.
+// ─────────────────────────────────────────────────────────────
+
 /** Renomeia a Sala (`region.room.name`). Sem efeito se a região não existir
  *  ou não for uma Sala (`room` ausente) — devolve `map` pela mesma referência. */
 export function setRoomName(map: MapData, id: string, name: string): MapData {
