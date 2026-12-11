@@ -1,11 +1,9 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
 import type { StoredToken } from '../lib/storedTokens'
-import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../lib/travelLog'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
 import {
   singleSceneWorld,
-  type AppliedTransfer,
   type HeldTokens,
   type HostResult,
   type HostSession,
@@ -39,6 +37,7 @@ import { criarAberturaDaSalaNaPonte } from './ponte/aberturaDaSalaNaPonte'
 import { criarLargadaNaPonte } from './ponte/largadaNaPonte'
 import { criarFaxinaDosPedidosNaPonte } from './ponte/faxinaDosPedidosNaPonte'
 import { criarSaidaNaPonte } from './ponte/saidaNaPonte'
+import { criarDiarioDeViagensNaPonte } from './ponte/diarioDeViagensNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -147,9 +146,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const pointActionToasts = new Map<string, string>()
   /** Linha da Caixa de cada pedido de ficha de quem chegou: `requestId` -> id do toast. */
   const seatClaimToasts = new Map<string, string>()
-  /** Diário de viagens desta sala, a mais nova em cima. Nunca sai pelo `net_send`. */
-  let travelLog: TravelLogEntry[] = []
-  let travelSeq = 0
   /** Hora (relógio do mestre) da última mensagem de cada conexão: `clientId` -> ms. Nunca sai pela rede. */
   const lastHeard = new Map<string, number>()
   /** Conexões cuja aba está em segundo plano (último ping com `away: true`). Nunca sai pela rede. */
@@ -180,47 +176,18 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   /** O mesmo relógio da sessão (que ganha `deps.now` também): a idade do pedido é a diferença entre os dois. */
   const clock = deps.now ?? Date.now
 
-  const setTravelLog = (next: TravelLogEntry[]) => {
-    if (next === travelLog || (next.length === 0 && travelLog.length === 0)) return
-    travelLog = next
-    deps.onTravelLogChange?.(travelLog)
-  }
-
-  /**
-   * Move a ficha pela store e, se moveu, anota a viagem. A linha é lida do
-   * mundo ANTES de mover: depois, a casa de partida já não está lá.
-   */
-  const moveAndLog = (transfer: AppliedTransfer): boolean => {
-    travelSeq += 1
-    const entry = travelLogEntry(transfer, world(), now(), `viagem-${travelSeq}`)
-    const moved = applyTransferAlong(transfer)
-    if (moved && entry !== null) setTravelLog(addTravel(travelLog, entry))
-    return moved
-  }
-
-  /**
-   * Devolve a ficha `tokenId` do jogador à casa `back` (`hostSession.returnPlayer`)
-   * e tira a linha `entryId` do diário (`null` = nenhuma). A volta é a
-   * correção de um engano, não viagem nova: não entra no diário.
-   */
-  const returnAlong = (playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number }, entryId: string | null): boolean => {
-    if (session === null) return false
-    const result = session.returnPlayer(playerId, tokenId, back, world())
-    const transfer = result.applyTransfer
-    const moved = transfer !== undefined && applyTransferAlong(transfer)
-    // O pedido de passagem que ele tinha morreu na sessão: o aviso do mestre sai junto.
-    pruneTravelToasts()
-    if (!moved) {
-      notifyPlayersIfChanged()
-      return false
-    }
-    if (entryId !== null) setTravelLog(withoutTravel(travelLog, entryId))
-    // Mesma ordem do "Mandar para…": ficha movida, `scene.changed`, e o snapshot da cena de volta.
-    void dispatch(result)
-    broadcastNow()
-    notifyPlayersIfChanged()
-    return true
-  }
+  const { setTravelLog, moveAndLog, returnAlong, lerTravelLog } = criarDiarioDeViagensNaPonte({
+    deps,
+    now,
+    lerSessao: () => session,
+    world,
+    // A passagem, a faxina, os painéis, o envio e o broadcast nascem depois no `createHostBridge`: entram por uma seta.
+    applyTransferAlong: (transfer) => applyTransferAlong(transfer),
+    pruneTravelToasts: () => pruneTravelToasts(),
+    notifyPlayersIfChanged: () => notifyPlayersIfChanged(),
+    dispatch: (result) => dispatch(result),
+    broadcastNow: (partes) => broadcastNow(partes),
+  })
 
   const { onTunnel, resetLaser, resetTunnel, metodosDoTunelEDoLaser } = criarTunelELaserNaPonte({
     deps,
@@ -827,7 +794,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     ...criarMetodosDasPassagensEAvisosNaPonte({
       deps,
       lerSessao: () => session,
-      lerTravelLog: () => travelLog,
+      lerTravelLog,
       world,
       moveAndLog,
       returnAlong,

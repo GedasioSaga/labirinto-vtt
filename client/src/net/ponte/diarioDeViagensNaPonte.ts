@@ -1,0 +1,81 @@
+/**
+ * O diário de viagens da sala na ponte: cada ficha que a store moveu por uma
+ * passagem vira uma linha (`moveAndLog`), e a volta de um engano devolve a
+ * ficha e tira a linha (`returnAlong`). O diário vive só no mestre: nunca sai
+ * pelo `net_send`. Saiu do `createHostBridge` (Fase 3).
+ */
+import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../../lib/travelLog'
+import type { AppliedTransfer, HostResult, HostSession, HostWorld, PartesDoBroadcast } from '../hostSession'
+import type { HostBridgeDeps } from './tiposDaPonte'
+
+/**
+ * O que o diário lê da ponte. A sessão (`let` do `createHostBridge`) entra
+ * como `lerSessao`; o que nasce depois (a passagem, a faxina, os painéis, o
+ * envio e o broadcast) entra por uma seta. O diário e o contador moram aqui.
+ */
+export interface ContextoDoDiarioDeViagens {
+  deps: HostBridgeDeps
+  now: () => number
+  lerSessao: () => HostSession | null
+  world: () => HostWorld
+  applyTransferAlong: (transfer: AppliedTransfer) => boolean
+  pruneTravelToasts: () => void
+  notifyPlayersIfChanged: () => void
+  dispatch: (result: HostResult) => Promise<void>
+  broadcastNow: (partes?: PartesDoBroadcast) => void
+}
+
+export function criarDiarioDeViagensNaPonte(ctx: ContextoDoDiarioDeViagens) {
+  const { deps, now, lerSessao, world, applyTransferAlong, pruneTravelToasts, notifyPlayersIfChanged, dispatch, broadcastNow } = ctx
+  /** Diário de viagens desta sala, a mais nova em cima. Nunca sai pelo `net_send`. */
+  let travelLog: TravelLogEntry[] = []
+  let travelSeq = 0
+
+  const setTravelLog = (next: TravelLogEntry[]) => {
+    if (next === travelLog || (next.length === 0 && travelLog.length === 0)) return
+    travelLog = next
+    deps.onTravelLogChange?.(travelLog)
+  }
+
+  /**
+   * Move a ficha pela store e, se moveu, anota a viagem. A linha é lida do
+   * mundo ANTES de mover: depois, a casa de partida já não está lá.
+   */
+  const moveAndLog = (transfer: AppliedTransfer): boolean => {
+    travelSeq += 1
+    const entry = travelLogEntry(transfer, world(), now(), `viagem-${travelSeq}`)
+    const moved = applyTransferAlong(transfer)
+    if (moved && entry !== null) setTravelLog(addTravel(travelLog, entry))
+    return moved
+  }
+
+  /**
+   * Devolve a ficha `tokenId` do jogador à casa `back` (`hostSession.returnPlayer`)
+   * e tira a linha `entryId` do diário (`null` = nenhuma). A volta é a
+   * correção de um engano, não viagem nova: não entra no diário.
+   */
+  const returnAlong = (playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number }, entryId: string | null): boolean => {
+    const session = lerSessao()
+    if (session === null) return false
+    const result = session.returnPlayer(playerId, tokenId, back, world())
+    const transfer = result.applyTransfer
+    const moved = transfer !== undefined && applyTransferAlong(transfer)
+    // O pedido de passagem que ele tinha morreu na sessão: o aviso do mestre sai junto.
+    pruneTravelToasts()
+    if (!moved) {
+      notifyPlayersIfChanged()
+      return false
+    }
+    if (entryId !== null) setTravelLog(withoutTravel(travelLog, entryId))
+    // Mesma ordem do "Mandar para…": ficha movida, `scene.changed`, e o snapshot da cena de volta.
+    void dispatch(result)
+    broadcastNow()
+    notifyPlayersIfChanged()
+    return true
+  }
+
+  /** O diário de agora (o "Desfazer" do mestre lê a linha dele daqui). */
+  const lerTravelLog = () => travelLog
+
+  return { setTravelLog, moveAndLog, returnAlong, lerTravelLog }
+}
