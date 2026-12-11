@@ -13,6 +13,7 @@
   - `registrosDaSessao.ts`: o que só o host guarda (`PlayerRecord`, `PendingTravel`, `PendingDoor`...).
   - `utilidadesDaSessao.ts`: contas sem estado (`normalizeName`, `pistaDaFala`, `roomLeavesMark`...).
   - `minijogosNaSessao.ts`: `criarMinijogosNaSessao(ctx)`, o pedido e as jogadas de dança, fogo, bolha, alavanca, pesca, jogo de mesa e tiro, e os métodos de convite do mestre (`metodosDosConvites`, `metodosDoTiro`, espalhados no objeto da sessão).
+  - `puzzlesNaSessao.ts`: `criarPuzzlesNaSessao(ctx)`, o `objeto.*`, o `puzzle.*` (fechadura, estátua) e o `documento.*` do jogador, mais o `puzzlesAoVivo` do mestre (`metodosDosPuzzles`).
   - **O molde do corte do closure:** `criar<Assunto>NaSessao(ctx: Contexto<Assunto>)`. O contexto lista o que o trecho lê do closure, com o tipo escrito; `createHostSession` chama no lugar onde o trecho estava e desestrutura o que o resto usa. Variável `let` do closure não entra por valor: passe uma função que lê.
 - `hostBridge.ts` ⚠ (`createHostBridge`, 5.936 linhas): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts.
 - `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).

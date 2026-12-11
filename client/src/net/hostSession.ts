@@ -120,7 +120,6 @@ import { fichaDoLadoAlcanca, ladoDaPorta, type LadoDaPorta } from '../lib/ferrol
 import { keyForDoor, keyForPin } from '../lib/doorKey'
 import { DESTINATION_MIN_INTERVAL_MS, SIGNAL_MIN_INTERVAL_MS, signalColor, type DestinationMark } from '../lib/signals'
 import { cleanPinName, passageOf, pinSummary } from '../lib/pins'
-import { pinoDeMinigameDoMapa, pontoDoDesafio, seloDoPonto } from '../lib/desafios'
 import { criarDancaNoHost, type EfeitosDaDanca } from './dancaNoHost'
 import { criarFogoNoHost } from './fogoNoHost'
 import { criarBolhaNoHost } from './bolhaNoHost'
@@ -161,33 +160,12 @@ import { tokenSizeInSquares } from '../lib/tokenSize'
 import { aguaLigadaDe, linkedDoorOf, nivelAoPuxar } from '../lib/lever'
 import { carriedBy, carrierIdOf } from '../lib/carry'
 import { congeladaPresaA, estaCongelada, podeAcompanhar, semAsCongeladas } from '../lib/congelar'
-import { abrivelParaJogador, jogoDoObjetoFechado } from '../lib/conteudoDoObjeto'
-import { jogoDeObjetoDoMovel } from '../minigames/registro'
-import { abrirObjeto, fichaAlcancaObjeto, nomeDoJogoDoObjeto, sementeDoObjeto, type ObjetoEmJogo } from './objetoNoHost'
-import type { ObjetoMotivoDaRecusa, ObjetoPlayerMessage } from './protocoloDoObjeto'
+import { type ObjetoEmJogo } from './objetoNoHost'
 import {
-  agirNoHost,
-  empurrarNoMapaNoHost,
-  assinaturaDoPuzzle,
-  desafioDePuzzleDoMapa,
-  progressoDoDesafio,
-  vistaParaABoneco,
-  type AppliedPuzzle,
   type PuzzleAberto,
-  type PuzzleAoVivo,
 } from './puzzleNoHost'
-import type { PuzzleFechadoMotivo, PuzzleMotivoDaRecusa, PuzzlePlayerMessage } from './protocoloDoPuzzle'
-import { agirNaFechadura } from './fechaduraNoHost'
-import { paredeDoSelo } from '../lib/fechaduras/fechadura'
-import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
-import { estatuasDoPuzzle } from '../puzzles/estatuas/estatuas'
-import { acaoDeControle } from '../puzzles/combinacao'
-import type { VistaDoPuzzle } from '../puzzles/tipos'
-import { fichaComODocumento, lerDaLista, lerNoMapa, semNovo } from './documentoNoHost'
-import type { DocumentoMotivoDaRecusa, DocumentoPlayerMessage } from './protocoloDoDocumento'
 import { paraOAliado } from './fichaDoAliado'
-import { documentosDoMapa } from '../documentos/noMapa'
-import { papeisDaBiblioteca, sumiuDoMapa, type PapeisDosDocumentos } from '../documentos/recorte'
+import { papeisDaBiblioteca, type PapeisDosDocumentos } from '../documentos/recorte'
 import type { Documento } from '../documentos/tipos'
 import { companionArrivals } from '../lib/carryArrival'
 import { VISION_FACTOR_DEFAULT, clampVisionFactor, playerVisionRadius, readSceneVisionCells } from '../lib/sceneVision'
@@ -332,6 +310,7 @@ import { type HostResult, type TradeUpdate, type TradeProposeRefusal, type LoanR
 import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 import { isSecretCheckSettled, type OpenCall, type SecretCheckRecord, type PlayerWait, type PendingLetter, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingTokenAction, type PendingPurchase, type Ferrolho, type Barra, type PendingBarDispute, type PendingTrade, type ValidTravel, type TravelCheck, type PlayerRecord } from './sessao/registrosDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
+import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -357,8 +336,6 @@ const NO_SEAT_OPTIONS_KEY = '[]'
  * num mapa solto — continua vendo a cena aberta, como sempre.
  */
 
-/** DOCUMENTOS: entre duas leituras no mapa do mesmo jogador. Cada uma refaz o recorte dele; o toque repetido nesse meio cai calado. */
-const LEITURA_NO_MAPA_MIN_MS = 250
 export type { LoanTerms }
 export type { HostDiceRoll }
 
@@ -7844,471 +7821,47 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     inRoomOrder,
   })
 
-  /**
-   * BAÚ, CAIXA E BARRIL (15/11/2026): `objeto.abrir` passa pelas regras do
-   * "Pegar" do item no chão (jogando, cena sem pausa, objeto no recorte DELE,
-   * uma ficha dele encostada e solta) e abre o minigame do tipo só na tela
-   * dele; `objeto.venceu` casa a sessão e devolve o desfecho. O conteúdo só
-   * sai aqui, depois da vitória. Falhar não manda nada.
-   */
-  function handleObjeto(clientId: string, msg: ObjetoPlayerMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    const recusa = (motivo: ObjetoMotivoDaRecusa): HostResult => reply(clientId, { type: 'objeto.recusado', propId: msg.propId, motivo })
-    const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
-    const map = scene.map
-    const prop = map.props.find((p) => p.id === msg.propId)
-    if (prop === undefined) return recusa('indisponivel')
-    const jogo = jogoDoObjetoFechado(prop)
-    if (jogo === null) return recusa(abrivelParaJogador(prop) === 'aberto' ? 'aberto' : 'indisponivel')
-    // O jogo do móvel tem de estar no app (`minigames/registro.ts`): sem ele, o objeto não abre.
-    if (jogoDeObjetoDoMovel(jogo) === null) return recusa('indisponivel')
-    if (msg.type === 'objeto.venceu') {
-      const emJogo = objetosEmJogo.get(playerId)
-      if (emJogo === undefined || emJogo.sessao !== msg.sessao || emJogo.propId !== msg.propId || emJogo.cena !== sceneKey(scene)) return { outbound: [] }
-      objetosEmJogo.delete(playerId)
-      const token = map.tokens.find((t) => t.id === emJogo.tokenId)
-      if (token === undefined) return recusa('indisponivel')
-      const personagem = token.characterId === null ? null : (world.rpg?.personagens.find((p) => p.id === token.characterId) ?? null)
-      const { desfecho, aplicado } = abrirObjeto({
-        prop,
-        jogo,
-        token,
-        personagem,
-        sistema: world.rpg?.sistema ?? null,
-        nomeDoJogador: record.name,
-        em: now(),
-        semJumpscare: map.semJumpscare === true,
-        novoId: randomId,
-        documentoDaBiblioteca,
-      })
-      return {
-        outbound: [{ clientId, msg: { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: prop.id, desfecho } }],
-        applyObjetoAberto: { ...backgroundSceneId(scene, world), ...aplicado },
-      }
-    }
-    const memory = memoryFor(playerId, map, world)
-    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
-    if (!view.map.props.some((p) => p.id === prop.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
-    const pelosObjetos = alcancePeloObjeto(view.map)
-    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
-    if (encostadas.length === 0) return recusa('longe')
-    // A ficha que recebe é a do MAPA DO MESTRE, a primeira encostada que não está parada.
-    const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
-    const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
-    if (token === undefined) return recusa('congelado')
-    const sessao = randomId()
-    objetosEmJogo.set(playerId, { sessao, propId: prop.id, cena: sceneKey(scene), tokenId: token.id })
-    return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal' })
-  }
-
-  /** PUZZLES: as fichas de personagem da aventura; mapa solto não tem (a mochila é a do boneco). */
-  const personagensDoMundo = (world: HostWorld): readonly Personagem[] => world.rpg?.personagens ?? []
-
-  /**
-   * PUZZLES: a ficha DELE que alcança o selo do puzzle agora, no mapa do mestre:
-   * o selo no recorte dele (névoa, "Quem vê", segredo), a ficha dele encostada
-   * (`alcancaPino`, a mesma do pino e da pesca) e solta. `tokenId` presente:
-   * só essa ficha vale. Senão, por que não.
-   */
-  function fichaNoPuzzle(playerId: string, scene: HostScene, world: HostWorld, desafioId: string, tokenId: string | undefined): Token | PuzzleMotivoDaRecusa {
-    const map = scene.map
-    const pin = pinoDeMinigameDoMapa(map, desafioId)
-    if (pin === undefined) return 'indisponivel'
-    const memory = memoryFor(playerId, map, world)
-    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
-    if (!view.map.pins.some((p) => p.id === pin.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
-    const pelosObjetos = alcancePeloObjeto(view.map)
-    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && alcancaPino(t, pin, map.grid, pelosObjetos))
-    if (encostadas.length === 0) return 'longe'
-    // A ficha que mexe é a do MAPA DO MESTRE, a primeira encostada que não está parada.
-    const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
-    const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
-    return token ?? 'congelado'
-  }
-
-  /** PUZZLES: a vista para a conexão. `sempre` = manda mesmo igual à última (entrar, `velho`); senão, só a que mudou. */
-  function vistaDoPuzzlePara(clientId: string, vista: VistaDoPuzzle, sempre: boolean): Outbound[] {
-    const texto = JSON.stringify(vista)
-    if (!sempre && vistasDoPuzzleEnviadas.get(clientId) === texto) return []
-    vistasDoPuzzleEnviadas.set(clientId, texto)
-    return [{ clientId, msg: { type: 'puzzle.vista', vista } }]
-  }
-
-  /** PUZZLES: ele sai do puzzle pelo lado do host; com a tela no ar, ela lê `puzzle.fechado`. */
-  function fecharPuzzleDe(playerId: string, clientId: string | null, motivo: PuzzleFechadoMotivo): Outbound[] {
-    const aberto = puzzlesAbertos.get(playerId)
-    puzzlesAbertos.delete(playerId)
-    if (clientId === null || aberto === undefined) return []
-    vistasDoPuzzleEnviadas.delete(clientId)
-    return [{ clientId, msg: { type: 'puzzle.fechado', desafioId: aberto.desafioId, motivo } }]
-  }
-
-  /**
-   * PUZZLES: a tela de quem está dentro acompanha o mapa de agora. O mestre
-   * mudou a cópia (`assinaturaDoPuzzle`) = `puzzle.fechado` com `mudou`; o
-   * puzzle saiu do lugar (apagado, virou outro jogo, ele mudou de cena, perdeu
-   * a ficha) = `sumiu`. Senão, a vista nova, só se mudou: o progresso de todos
-   * (o colega pôs, o mestre zerou) e a mochila dele.
-   */
-  function syncDoPuzzle(playerId: string, clientId: string, world: HostWorld): Outbound[] {
-    const aberto = puzzlesAbertos.get(playerId)
-    if (aberto === undefined) return []
-    const scene = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null
-    if (scene === null || sceneKey(scene) !== aberto.cena) return fecharPuzzleDe(playerId, clientId, 'sumiu')
-    const desafio = desafioDePuzzleDoMapa(scene.map, aberto.desafioId)
-    if (desafio === null) return fecharPuzzleDe(playerId, clientId, 'sumiu')
-    if (assinaturaDoPuzzle(desafio.minigame) !== aberto.assinatura) return fecharPuzzleDe(playerId, clientId, 'mudou')
-    const token = scene.map.tokens.find((t) => t.id === aberto.tokenId)
-    if (token === undefined || !(ownership[playerId] ?? []).includes(token.id)) return fecharPuzzleDe(playerId, clientId, 'sumiu')
-    // O selo pelo qual ele entrou (na cooperação, o ponto dele) e a hora: o que está aceso nos outros pontos.
-    return vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, token, personagensDoMundo(world), documentoDaBiblioteca, { selo: aberto.desafioId, agora: now() }), false)
-  }
-
-  /** PUZZLES: `syncDoPuzzle` de todos que estão dentro e na sala (no broadcast, depois das fichas). */
-  const syncPuzzles = (world: HostWorld): Outbound[] => {
-    const outbound: Outbound[] = []
-    for (const playerId of [...puzzlesAbertos.keys()]) {
-      const clientId = players.get(playerId)?.clientId ?? null
-      if (clientId !== null) outbound.push(...syncDoPuzzle(playerId, clientId, world))
-    }
-    return outbound
-  }
-
-  /**
-   * PUZZLES (plano dos puzzles, §2.2 a §2.4): o jogador só PEDE; o host confere
-   * tudo de novo a cada mensagem contra o mapa de agora (a cópia pode ter
-   * mudado com ele dentro): jogando, cena sem pausa, o selo no recorte dele, a
-   * ficha dele encostada e solta, ele dentro deste puzzle, o `rev` de agora. A
-   * ação em si (peça certa, encaixe ocupado, a vaga é da mochila dele) é do
-   * motor, por `puzzleNoHost.agirNoHost`. A resposta certa nunca sai daqui: a
-   * vista é o recorte por lista branca, e o desfecho e o castigo só saem quando
-   * acontecem, só a quem cabem.
-   */
-  function handlePuzzle(clientId: string, msg: PuzzlePlayerMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    // FECHADURAS: o selo `fechadura:<wallId>` é a porta trancada, não um desafio do mapa.
-    const paredeDaFechadura = paredeDoSelo(msg.desafioId)
-    if (paredeDaFechadura !== null) return handleFechadura(clientId, playerId, record.name, paredeDaFechadura, msg, world)
-    // ESTÁTUAS NO MAPA (01/12): o selo `estatuas:<propId>` é o empurrão no mapa, não a tela de um puzzle.
-    const estatuaDoPedido = estatuaDoSelo(msg.desafioId)
-    if (estatuaDoPedido !== null) return handleEstatuaNoMapa(clientId, playerId, record.name, estatuaDoPedido, msg, world)
-    if (msg.type === 'puzzle.sair') {
-      if (puzzlesAbertos.get(playerId)?.desafioId === msg.desafioId) puzzlesAbertos.delete(playerId)
-      vistasDoPuzzleEnviadas.delete(clientId)
-      return { outbound: [] }
-    }
-    const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId: msg.desafioId, motivo })
-    const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
-    const desafio = desafioDePuzzleDoMapa(scene.map, msg.desafioId)
-    const personagens = personagensDoMundo(world)
-    if (msg.type === 'puzzle.entrar') {
-      if (desafio === null) return recusa('indisponivel')
-      // A galeria no mapa não tem tela: o selo dela (se o mestre deixou um) só ensina a empurrar.
-      if (estatuasDoPuzzle(desafio.minigame.puzzle)?.noMapa !== undefined) return recusa('estatuas_no_mapa')
-      // O selo pedido: o do desafio, ou (na cooperação) o de um dos outros pontos. É ele que a ficha precisa alcançar.
-      const ficha = fichaNoPuzzle(playerId, scene, world, msg.desafioId, msg.tokenId)
-      if (typeof ficha === 'string') return recusa(ficha)
-      // Um puzzle por vez: entrar noutro troca. Guarda o selo: é o id que a tela dele conhece, e o ponto dele.
-      puzzlesAbertos.set(playerId, { desafioId: msg.desafioId, cena: sceneKey(scene), tokenId: ficha.id, assinatura: assinaturaDoPuzzle(desafio.minigame) })
-      return { outbound: vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, ficha, personagens, documentoDaBiblioteca, { selo: msg.desafioId, agora: now() }), true) }
-    }
-    const aberto = puzzlesAbertos.get(playerId)
-    if (aberto === undefined || aberto.desafioId !== msg.desafioId || aberto.cena !== sceneKey(scene)) return recusa('indisponivel')
-    if (desafio === null) return { outbound: fecharPuzzleDe(playerId, clientId, 'sumiu') }
-    if (assinaturaDoPuzzle(desafio.minigame) !== aberto.assinatura) return { outbound: fecharPuzzleDe(playerId, clientId, 'mudou') }
-    // A ficha ainda alcança o selo pelo qual entrou (na cooperação, o ponto dela).
-    const ficha = fichaNoPuzzle(playerId, scene, world, aberto.desafioId, aberto.tokenId)
-    if (typeof ficha === 'string') return recusa(ficha)
-    // A tela velha: a recusa e a vista de agora, para ele tentar de novo sobre o que existe.
-    // Girar, mexer o ponteiro e apertar valem sobre o progresso de agora (vários cliques seguidos não esperam a vista).
-    if (msg.rev !== progressoDoDesafio(desafio).rev && !acaoDeControle(msg.acao)) {
-      return { outbound: [...recusa('velho').outbound, ...vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, ficha, personagens, documentoDaBiblioteca, { selo: aberto.desafioId, agora: now() }), true)] }
-    }
-    const resultado = agirNoHost({
-      desafio,
-      map: scene.map,
-      token: ficha,
-      personagens,
-      sistema: world.rpg?.sistema ?? null,
-      acao: msg.acao,
-      nomeDoJogador: record.name,
-      agora: now(),
-      novoId: randomId,
-      pecaDoAcervo,
-      documentoDaBiblioteca,
-      ponto: seloDoPonto(aberto.desafioId).ponto,
-    })
-    if (!resultado.ok) return recusa(resultado.motivo)
-    const outbound: Outbound[] = []
-    if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId: msg.desafioId, ...resultado.castigo } })
-    const resolvido = resultado.resolvido
-    if (resolvido !== null) {
-      // Todos os que estão dentro leem o desfecho (na cooperação, em qualquer ponto, cada um pelo selo dele); o que se ganha é só de quem resolveu.
-      for (const [outroId, outro] of puzzlesAbertos) {
-        const outroCliente = players.get(outroId)?.clientId ?? null
-        if (seloDoPonto(outro.desafioId).desafioId !== desafio.id || outro.cena !== aberto.cena || outroCliente === null) continue
-        const premio = outroId === playerId ? resolvido.premio : { itens: [], moedas: 0, documentos: [] }
-        const { por, modo, texto, abriuPorta } = resolvido
-        outbound.push({ clientId: outroCliente, msg: { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta } })
-      }
-    }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
-  }
-
-  /**
-   * G5 das fechaduras: o id que o host dá à batalha de cada cena ao vê-la ligada. Vista desligada (o envio, que sai na
-   * hora em que a cena entra ou sai da batalha, olha toda cena: `verAsBatalhasDe`), o id some, e a próxima batalha ganha
-   * outro: a trava da Senha por rodadas grava o id e outra batalha não a herda. Mora na sessão: reabrir a sala no meio
-   * da batalha dá outro id (a trava de antes solta).
-   */
-  const idsDasBatalhas = new Map<string, string>()
-
-  /** G4/G5 das fechaduras: a rodada e o id da batalha na cena (a do One Piece ou a do Dragon Ball); `undefined` = fora de batalha. */
-  function batalhaDaCena(scene: HostScene): { rodada: number; id: string } | undefined {
-    const chave = tableSceneKey(scene)
-    const rodada = options.ponteDaBatalha?.cena(chave)?.turnos.rodada ?? options.ponteDaBatalhaDBT?.cena(chave)?.ordem.rodada
-    if (rodada === undefined) {
-      idsDasBatalhas.delete(chave)
-      return undefined
-    }
-    const id = idsDasBatalhas.get(chave) ?? randomId()
-    idsDasBatalhas.set(chave, id)
-    return { rodada, id }
-  }
-
-  /** G5: a batalha que acaba entre duas tentativas na porta não passa o id à próxima. */
-  function verAsBatalhasDe(world: HostWorld): void {
-    for (const scene of allScenes(world)) batalhaDaCena(scene)
-  }
-
-  /**
-   * ESTÁTUAS NO MAPA (01/12, docs/design/puzzles/PLANO.md): a jogadora empurra
-   * (ou puxa) a estátua `propId` com a ficha dela, pelo fio do puzzle. A regra e
-   * a colisão são de `puzzleNoHost.empurrarNoMapaNoHost`; aqui só o que é da
-   * sessão: jogando, cena sem pausa, a estátua no recorte dele, o piso da ficha,
-   * as fichas e a Muralha de pé. O empurrão vai ao mapa do mestre pelo `applyPuzzle`.
-   */
-  function handleEstatuaNoMapa(clientId: string, playerId: string, nomeDoJogador: string, propId: string, msg: PuzzlePlayerMessage, world: HostWorld): HostResult {
-    const desafioId = msg.desafioId
-    const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId, motivo })
-    if (msg.type !== 'puzzle.acao' || msg.acao.tipo !== 'empurrarNoMapa') return msg.type === 'puzzle.sair' ? { outbound: [] } : recusa('indisponivel')
-    const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene) || isWorldMap(scene.map) || awayPlayers.has(playerId)) return recusa('indisponivel')
-    // A estátua que ele não está vendo não anda por ele (a recusa não conta que ela existe).
-    if (!objetoNaTela(playerId, scene.map.id)({ id: propId } as Prop)) return recusa('indisponivel')
-    const tokenId = msg.acao.tokenId
-    if (congeladaPresaA(scene.map, [tokenId]) !== null) return recusa('congelado')
-    const floorMap = mapaDoPiso(scene.map, tokenPisoOf(tokenId, scene.map))
-    const muralha = emBatalha(scene) ? casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas) : []
-    const resultado = empurrarNoMapaNoHost({
-      map: scene.map,
-      mapaDoPiso: floorMap,
-      propId,
-      acao: msg.acao,
-      playerId,
-      ownership,
-      casasBarradas: new Set(muralha.map((casa) => `${casa.col},${casa.row}`)),
-      objetoAVista: objetoNaTela(playerId, scene.map.id),
-      personagens: personagensDoMundo(world),
-      sistema: world.rpg?.sistema ?? null,
-      nomeDoJogador,
-      agora: now(),
-      novoId: randomId,
-      pecaDoAcervo,
-      documentoDaBiblioteca,
-    })
-    if (!resultado.ok) return recusa(resultado.motivo)
-    const outbound: Outbound[] = []
-    if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId, ...resultado.castigo } })
-    if (resultado.resolvido !== null) {
-      const { por, modo, texto, premio, abriuPorta } = resultado.resolvido
-      outbound.push({ clientId, msg: { type: 'puzzle.resolvido', desafioId, por, modo, texto, premio, abriuPorta } })
-    }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
-  }
-
-  /**
-   * FECHADURAS (docs/design/fechaduras/PLANO.md): o jogador tenta abrir uma
-   * porta trancada com fechadura, pelo fio do puzzle. `puzzle.entrar` = abriu o
-   * minigame (recusa cedo o que já se sabe); `puzzle.acao` com a jogada = o fim
-   * ou uma tentativa de senha; `puzzle.sair` não guarda nada. A porta e o
-   * alcance são os do toque na porta (`doorSeenBy`); a regra é de
-   * `fechaduraNoHost.agirNaFechadura`. Abrir destranca e abre a porta pelo
-   * `applyPuzzle`, com o aviso ao mestre.
-   */
-  function handleFechadura(clientId: string, playerId: string, nomeDoJogador: string, wallId: string, msg: PuzzlePlayerMessage, world: HostWorld): HostResult {
-    if (msg.type === 'puzzle.sair') return { outbound: [] }
-    const desafioId = msg.desafioId
-    const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId, motivo })
-    const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
-    const seen = doorSeenBy(playerId, scene.map, wallId, world)
-    if (seen === null) return recusa('indisponivel')
-    const jogada = msg.type === 'puzzle.acao' ? (msg.acao.tipo === 'fechadura' ? msg.acao.jogada : undefined) : null
-    if (jogada === undefined) return recusa('indisponivel')
-    const fichas = seen.nearTokens.filter((t) => congeladaPresaA(scene.map, [t.id]) === null)
-    const folego = semFolegoNasPortas.get(playerId)
-    const batalha = batalhaDaCena(scene)
-    const resposta = agirNaFechadura({
-      wallId,
-      door: seen.door,
-      fichas,
-      paradas: seen.nearTokens.length > 0 && fichas.length === 0,
-      personagens: personagensDoMundo(world),
-      // A ausência de sistema é caso do domínio (aventura sem sistema): aí nenhum atributo ajuda.
-      atributosDoSistema: world.rpg?.sistema?.atributos ?? [],
-      jogada,
-      nomeDoJogador,
-      agora: now(),
-      rodada: batalha?.rodada,
-      batalha: batalha?.id,
-      semFolegoAte: folego?.get(wallId),
-      sorteio: Math.random(),
-    })
-    if (!resposta.ok) return recusa(resposta.motivo)
-    if (resposta.tipo === 'entrou') return { outbound: [] }
-    const aplicar = (aplicado: Omit<AppliedPuzzle, 'sceneId'> | null): Partial<HostResult> => (aplicado === null ? {} : { applyPuzzle: { ...backgroundSceneId(scene, world), ...aplicado } })
-    // O registro da página Jogos: toda tentativa conferida, também a que não dá aviso.
-    const fechadura = seen.door.fechadura
-    const registrada: Partial<HostResult> =
-      fechadura === undefined
-        ? {}
-        : { tentativaNaFechadura: { quando: now(), jogador: nomeDoJogador, cena: scene.map.name, wallId, tipo: fechadura.tipo, dificuldade: fechadura.dificuldade, ...resposta.registro } }
-    if (resposta.tipo === 'abriu') {
-      const premio = { itens: [], moedas: 0, documentos: [] }
-      return { outbound: [{ clientId, msg: { type: 'puzzle.resolvido', desafioId, por: resposta.por, modo: 'texto', texto: resposta.texto, premio, abriuPorta: true } }], ...aplicar(resposta.aplicado), ...registrada }
-    }
-    if (resposta.semFolegoAte !== undefined) semFolegoNasPortas.set(playerId, new Map(folego ?? []).set(wallId, resposta.semFolegoAte))
-    return {
-      outbound: [{ clientId, msg: { type: 'puzzle.castigo', desafioId, erro: { em: 'fechadura' }, castigo: { tipo: resposta.barulho ? 'barulho' : 'nada', texto: resposta.texto, pv: 0 } } }],
-      ...aplicar(resposta.aplicado),
-      ...registrada,
-    }
-  }
-
-  /** PUZZLES: quem volta (resume, F5) e estava dentro de um puzzle recebe a vista de novo, se ele ainda vale. */
-  function puzzleNaVolta(clientId: string, playerId: string, world: HostWorld): Outbound[] {
-    vistasDoPuzzleEnviadas.delete(clientId)
-    return syncDoPuzzle(playerId, clientId, world)
-  }
-
-  /** DOCUMENTOS: os personagens das fichas que são DELE de verdade (`fichasDoPersonagem`: sem as emprestadas), na ordem da aventura. */
-  function personagensDele(playerId: string, world: HostWorld): Personagem[] {
-    const ids = new Set(fichasDoPersonagem(playerId, world).flatMap(({ token }) => (token.characterId === null ? [] : [token.characterId])))
-    return personagensDoMundo(world).filter((personagem) => ids.has(personagem.id))
-  }
-
-  /**
-   * DOCUMENTOS: a ficha DELE que alcança o papel `papelId` agora, no mapa do
-   * mestre: o papel no recorte dele (névoa, piso, objeto que ele vê, "some"
-   * ainda não pego), a ficha dele no mesmo piso, encostada (`alcancaPino`,
-   * a régua do item no chão, pelo objeto também) e solta. `tokenId` presente:
-   * só essa ficha vale. Senão, por que não.
-   */
-  function fichaNoPapel(playerId: string, scene: HostScene, world: HostWorld, papelId: string, tokenId: string | undefined): Token | DocumentoMotivoDaRecusa {
-    const map = scene.map
-    const papel = documentosDoMapa(map).find((documento) => documento.id === papelId)
-    if (papel === undefined) return 'indisponivel'
-    if (sumiuDoMapa(papel)) return 'pego'
-    const ponto = pontoDoDesafio(papel, map.props)
-    if (ponto === null) return 'indisponivel'
-    const memory = memoryFor(playerId, map, world)
-    // O recorte de agora, com a biblioteca: o papel que ele não recebe (longe da vista, outro piso, objeto que não chega) não se lê.
-    const view = filterMapForPlayer(
-      map,
-      playerId,
-      ownership,
-      tokenRadiusIn(playerId, map),
-      memory.exp,
-      memory.doors,
-      pinAudiences,
-      undefined,
-      loansFor(playerId),
-      memory.seenRooms,
-      secretReveals,
-      memory.secretRooms,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      papeisDaSessao(),
-    )
-    if (!(view.map.papeisNoChao ?? []).some((noChao) => noChao.id === papel.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
-    const pelosObjetos = alcancePeloObjeto(view.map)
-    const pisoDoPapel = ponto.piso ?? 0
-    const encostadas = view.map.tokens.filter(
-      (t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && (t.piso ?? 0) === pisoDoPapel && alcancaPino(t, ponto, map.grid, pelosObjetos),
-    )
-    if (encostadas.length === 0) return 'longe'
-    // A ficha que lê é a do MAPA DO MESTRE, a primeira encostada que não está parada.
-    const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
-    const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
-    return token ?? 'congelado'
-  }
-
-  /**
-   * DOCUMENTOS (plano dos puzzles, §2.2 a §2.4): o jogador só PEDE; o host
-   * confere tudo de novo contra o mapa e as fichas de agora. O texto sai só
-   * pelo resolver (`documentoNoHost`, `documentos/resolver.ts`), montado na
-   * hora com os itens da ficha de quem lê: o claro de um trecho protegido
-   * nunca vai a quem não tem o item, e o documento de outra ficha nunca vai
-   * a ninguém (a lista confere a ficha DELE).
-   */
-  function handleDocumento(clientId: string, msg: DocumentoPlayerMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    if (msg.type === 'documento.lido') {
-      const lidas = personagensDele(playerId, world).flatMap((personagem) => {
-        const lida = semNovo(personagem, msg.docId)
-        return lida === personagem ? [] : [lida]
-      })
-      return lidas.length === 0 ? { outbound: [] } : { outbound: [], applyDocumento: { personagens: lidas } }
-    }
-    if ('daLista' in msg) {
-      const recusaDaLista = (motivo: DocumentoMotivoDaRecusa): HostResult => reply(clientId, { type: 'documento.recusado', motivo, docId: msg.docId })
-      const ficha = fichaComODocumento(personagensDele(playerId, world), msg.docId)
-      if (ficha === null) return recusaDaLista('nao_tem')
-      const documento = documentoDaBiblioteca(msg.docId)
-      if (documento === null) return recusaDaLista('apagado')
-      return reply(clientId, { type: 'documento.conteudo', documento: lerDaLista(documento, ficha), guardado: 'antes' })
-    }
-    const recusa = (motivo: DocumentoMotivoDaRecusa): HostResult => reply(clientId, { type: 'documento.recusado', motivo, noMapaId: msg.noMapaId })
-    const agora = now()
-    const ultima = ultimaLeituraEm.get(playerId)
-    if (ultima !== undefined && agora - ultima < LEITURA_NO_MAPA_MIN_MS) return { outbound: [] }
-    ultimaLeituraEm.set(playerId, agora)
-    const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
-    const ficha = fichaNoPapel(playerId, scene, world, msg.noMapaId, msg.tokenId)
-    if (typeof ficha === 'string') return recusa(ficha)
-    const papel = documentosDoMapa(scene.map).find((documento) => documento.id === msg.noMapaId)
-    const documento = papel === undefined ? null : documentoDaBiblioteca(papel.docId)
-    if (papel === undefined || documento === null) return recusa('apagado')
-    // A lista só entra numa ficha de personagem DELE (a emprestada e o NPC do mestre ficam de fora: lê, mas não guarda).
-    const leitura = lerNoMapa({ papel, documento, token: ficha, personagens: personagensDele(playerId, world), temAventura: world.rpg !== undefined, nomeDoJogador: record.name, agora })
-    const { outbound } = reply(clientId, { type: 'documento.conteudo', documento: leitura.noFio, guardado: leitura.guardado, noMapaId: papel.id })
-    return leitura.aplicado === null ? { outbound } : { outbound, applyDocumento: { ...backgroundSceneId(scene, world), ...leitura.aplicado } }
-  }
+  // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
+  const {
+    handleObjeto,
+    syncPuzzles,
+    handlePuzzle,
+    verAsBatalhasDe,
+    puzzleNaVolta,
+    handleDocumento,
+    metodosDosPuzzles,
+  } = criarPuzzlesNaSessao({
+    options,
+    now,
+    randomId,
+    players,
+    byClient,
+    ownership,
+    awayPlayers,
+    objetosEmJogo,
+    puzzlesAbertos,
+    vistasDoPuzzleEnviadas,
+    semFolegoNasPortas,
+    pecaDoAcervo,
+    papeisDaSessao,
+    documentoDaBiblioteca,
+    ultimaLeituraEm,
+    pinAudiences,
+    secretReveals,
+    loansFor,
+    emBatalha,
+    tokenRadiusIn,
+    statusOf,
+    tokenPisoOf,
+    memoryFor,
+    sceneFor,
+    inPausedScene,
+    backgroundSceneId,
+    reply,
+    objetoNaTela,
+    doorSeenBy,
+    fichasDoPersonagem,
+  })
 
   /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
   function routeMessage(clientId: string, msg: PlayerMessage, world: HostWorld): HostResult {
@@ -10364,19 +9917,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
 
     ...metodosDosConvites,
-
-    puzzlesAoVivo() {
-      const porPuzzle = new Map<string, PuzzleAoVivo>()
-      for (const [playerId, aberto] of puzzlesAbertos) {
-        const record = players.get(playerId)
-        if (record === undefined || record.clientId === null) continue
-        const chave = `${aberto.cena}|${aberto.desafioId}`
-        const linha = porPuzzle.get(chave) ?? { mapaId: aberto.cena, desafioId: aberto.desafioId, dentro: [] }
-        linha.dentro.push({ playerId, nome: record.name })
-        porPuzzle.set(chave, linha)
-      }
-      return [...porPuzzle.values()]
-    },
+    ...metodosDosPuzzles,
 
     ...metodosDoTiro,
 
