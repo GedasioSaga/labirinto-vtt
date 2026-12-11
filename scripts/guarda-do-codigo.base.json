@@ -53,7 +53,7 @@
     "client/src/net/nuvem/mochilaPendente.ts": 1170,
     "client/src/net/protocol.ts": 4278,
     "client/src/net/protocoloDaBatalha.ts": 2131,
-    "client/src/pixi/PixiCanvas.tsx": 10795,
+    "client/src/pixi/PixiCanvas.tsx": 10415,
     "client/src/pixi/aguaDoMapa.ts": 1287,
     "client/src/pixi/drawAmbiente.ts": 1146,
     "client/src/pixi/rasterDosMoveis.ts": 1268,

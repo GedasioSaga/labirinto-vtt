@@ -1,7 +1,6 @@
 import { criarPisoDeBaixoNoEditor } from './pisoDeBaixoNoEditor'
 import { alturaDoPiso } from '../lib/pisos'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { ATRIBUTO_COLA_IMAGEM } from '../components/PinImageDrop'
 import { DoorContextMenu } from '../components/DoorContextMenu'
 import { MenuDaSelecao } from '../components/MenuDaSelecao'
 import { ComSaida } from '../components/grimorio/ComSaida'
@@ -25,7 +24,6 @@ import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pi
 import { criarCaminhosDesenhados } from './caminhoDesenhado'
 import { mapaDoPiso } from '../lib/pisos'
 import { camadaTravadaNaBorrachaNoPiso, camadaTravadaNoPiso, hoverNoPiso, pecaDeChaoNoPiso, selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
-import { runClipboardShortcut } from '../stores/mapClipboard'
 import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, unlinkedTravelPinIds, useAdventureStore } from '../stores/adventureStore'
 import { useRpgStore } from '../stores/rpgStore'
 import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
@@ -51,13 +49,12 @@ import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './
 import { useFollowStore, type CameraOrigin } from '../stores/followStore'
 import { subscribeToShapesRedraw } from '../stores/shapesSubscription'
 import { subscribeToTokensRedraw } from '../stores/tokensSubscription'
-import { alternarPausaDosNpcs } from '../stores/npcsAndando'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { subscribeToBackgroundRedraw } from '../stores/backgroundSubscription'
 import { panBy, zoomAt, angleDegrees, contentBounds, fitCamera, freeArea, freeAreaCenter, revealScale, type Bounds, type Camera, type Point } from './world'
 import { resolveCursor, type HoverKind, type ResizeCorner } from './cursorPolicy'
 import { resolveMapWheel } from './wheelGesture'
-import { resolveShortcut, type ShortcutEvent } from '../lib/keymap'
+import { resolveShortcut } from '../lib/keymap'
 import { ROOM_CIRCLE_SIDES } from '../lib/roomCircle'
 // Onda 2, item 15 (Frente B) — hit-test + desenho do anel de hover.
 import type { HoverHit, HoverTarget } from '../lib/hoverHitTest'
@@ -109,6 +106,7 @@ import { gestoMexeNoMapa, type ModoDoGesto } from './modoDoGesto'
 import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from './pinceisNoEditor'
 import { criarGestoDoCarimbo } from './carimboNoEditor'
 import { criarEscolhaNoCanvas } from './escolhaDoEditor'
+import { criarTecladoDoCanvas, SELECT_ALL_RECT } from './canvas/teclado'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -209,7 +207,6 @@ import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { coresDosPinos, type PinosNoToque } from '../lib/marcadorDeContinente'
 import { createLaserGesture } from './laserGesture'
-import { LASER_KEY_TAP_MS, isLaserKey } from '../lib/laser'
 import { createMeasurementIndicatorRenderer } from './drawMeasurementIndicator'
 import {
   drawWallDraft,
@@ -269,7 +266,6 @@ import { createEstrelasDosItens } from './estrelasDosItens'
 import { createJudgeDoMapa } from './judgeDoMapa'
 import { createJudgeGesture } from './judgeGesture'
 import type { JudgeNaCena } from '../lib/batalha/judge'
-import { ehSoRealceNoMapa } from '../lib/batalha/realceNoMapa'
 import { createConcealZonesRenderer } from './drawConcealZones'
 import { drawHazardAreas } from './drawHazards'
 import { drawFaccoes } from './drawFaccoes'
@@ -296,7 +292,7 @@ import type { LugarDoDocumento } from '../documentos/tipos'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
 import { findConcealZoneAt } from '../lib/concealZones'
-import { findPinAt, pinKindAfterShortcut, pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
+import { findPinAt, pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
 import { desafiosDo, patchDoOutroLugar, pinosDosDesafios, seloDoPonto } from '../lib/desafios'
 import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
@@ -437,7 +433,7 @@ import { drawSelectionMarquee, drawAreaSelectionOutline, createMarqueeHintRender
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
 import {
   EMPTY_SELECTION, selectionOfItem, selectionSingle, selectionFromItems,
-  selectionToAreaSelection, selectionFromAreaSelection, isSelectionEmpty, selectionHas,
+  selectionToAreaSelection, selectionFromAreaSelection, selectionHas,
   type SelectionItem, type SelectionSet,
 } from '../lib/selectionModel'
 import { expandToGroup, NO_GROUPS } from '../lib/itemGroups'
@@ -651,24 +647,6 @@ const FECHAMENTO_DOIS_TOQUES_JANELA_MS = 900
  * fica mais firme porque o mapa está com zoom afastado.
  */
 const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8
-
-/**
- * O que `resolveShortcut` precisa saber de ONDE a tecla caiu: a tag e, num
- * INPUT, o tipo — interruptor e rádio não recebem texto, então a letra
- * continua sendo atalho com o foco neles (achado 10 do passeio de 20/09/2026).
- * `instanceof` em vez de cast: o alvo de um `keydown` de `window` pode ser o
- * próprio `document` ou a janela, que não têm tag.
- */
-function alvoDoAtalho(target: EventTarget | null): Pick<ShortcutEvent, 'targetTagName' | 'targetInputType' | 'targetContentEditable'> {
-  if (!(target instanceof HTMLElement)) return { targetTagName: '' }
-  return {
-    targetTagName: target.tagName,
-    targetInputType: target instanceof HTMLInputElement ? target.type : undefined,
-    // A área de imagem do pino recebe o Ctrl+V como um campo de texto: lá a
-    // tecla cola a imagem copiada, não os itens do mapa.
-    targetContentEditable: target.isContentEditable || target.closest(`[${ATRIBUTO_COLA_IMAGEM}]`) !== null,
-  }
-}
 
 /**
  * PATRULHA ANDANDO: as fichas que o mestre arrasta não dão passo sozinhas até o
@@ -893,9 +871,6 @@ function roomPlateInputStyle(look: RoomLabelEditorLook, cameraScale: number): CS
 
 /** Fundo do canvas do editor; é também o fundo da imagem exportada (fora do chão). */
 const EDITOR_BACKGROUND_COLOR = 0x2b2b2b
-
-/** Retângulo que cobre qualquer mapa: Ctrl+A reusa o filtro da seleção por área. */
-const SELECT_ALL_RECT: AreaRect = { x1: -1e9, y1: -1e9, x2: 1e9, y2: 1e9 }
 
 /**
  * Quantas perdas de contexto WebGL seguidas, dentro de `JANELA_DAS_PERDAS_MS`,
@@ -10064,429 +10039,74 @@ function PixiCanvasDoContexto({
         },
       })
 
-      /**
-       * Onda 1, item 7 (nudge por seta) — move TODO o conjunto selecionado
-       * (Onda 4, item 24: "operações passam a valer para o conjunto
-       * inteiro") por `dx`/`dy` já na unidade certa (célula de grade sem
-       * modificador, 10 células com Shift, px cru com Alt — `lib/keymap.ts`
-       * já resolveu essa conta; aqui só falta multiplicar célula→px quando
-       * `fine` é falso). Cada tecla é UM Ctrl+Z (não é gesto contínuo de
-       * arrasto) — `moveSelectionBy` (mapStore.ts) reusa `moveAreaSelection`
-       * (lib/areaSelection.ts), que já resolve os 7 kinds e respeita
-       * `canInteract` item a item; luz agora move por nudge também (antes
-       * declarado "sem capacidade" só porque o switch aqui não a cobria —
-       * `moveAreaSelection` sempre soube mover luz, ver CONTRATO N3).
-       */
-      const nudgeSelected = (dx: number, dy: number, fine: boolean) => {
-        const { selection, map } = useMapStore.getState()
-        if (isSelectionEmpty(selection)) return
-        const scale = fine ? 1 : map.grid
-        useMapStore.getState().moveSelectionBy(dx * scale, dy * scale)
-      }
-
-      /**
-       * O pino que o `?` alterna AGORA: o selecionado, se ainda existe no mapa
-       * (o `undo` deixa o id velho para trás, ver `deleteSelected` abaixo) e se
-       * o tipo dele tem troca (o de viagem não tem, `pinKindAfterShortcut`).
-       * Sem ele o `?` abre a tela de atalhos em vez de sumir sem efeito.
-       */
-      const pinoDoAtalho = () => {
-        const { map: mapaAtual, selectedPinId: pinoId } = useMapStore.getState()
-        const pino = pinoId === null ? undefined : mapaAtual.pins.find((p) => p.id === pinoId)
-        if (pino === undefined) return null
-        const proximo = pinKindAfterShortcut(pino.kind)
-        return proximo === null ? null : { id: pino.id, proximo }
-      }
-
-      /** Ctrl ou Shift no meio do traço da água (09/12/2026): a reta do rio e o círculo redondo mudam sem esperar o mouse andar. */
-      const refazerAguaPeloTeclado = (event: KeyboardEvent) => {
-        if (mode !== 'painting-agua' || (event.key !== 'Control' && event.key !== 'Shift')) return
-        gestoDaAgua.teclas({ shift: event.shiftKey, ctrl: event.ctrlKey })
-      }
-      const onKeyDown = (event: KeyboardEvent) => {
-        // Ctrl apertado no meio do arrasto da ficha: o atravessar liga já, sem esperar o mouse andar.
-        refazerPassoDaFichaPeloTeclado(event)
-        refazerAguaPeloTeclado(event)
-        // BATALHA F3: Esc no meio do arrasto do Judge o devolve para onde estava, e só isso.
-        if (event.key === 'Escape' && judgeGesture.arrastando()) {
-          event.preventDefault()
-          judgeGesture.cancel()
-          return
-        }
-        // No meio do giro da sala, Esc devolve a sala ao ângulo do começo — e
-        // só isso: o botão ainda está apertado, então largar a seleção aqui
-        // (o que o Esc faz fora do gesto) tiraria a sala da mão da pessoa.
-        // Shift apertado agora já trava de 15 em 15°, sem esperar o mouse andar.
-        // No meio do arrasto da alça da escada, Esc devolve a escada como
-        // estava — e só isso, pelo mesmo motivo do giro da sala abaixo.
-        if (mode === 'resizing-door' && event.key === 'Escape') {
-          event.preventDefault()
-          doorEndGesture.cancel()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        if (mode === 'curving-fence' && event.key === 'Escape') {
-          event.preventDefault()
-          cercaCurvaGesture.cancel()
-          dimensionLabelRenderer.hide()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        if (mode === 'resizing-stair' && event.key === 'Escape') {
-          event.preventDefault()
-          stairHandleGesture.cancel()
-          dimensionLabelRenderer.hide()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        // Papel no chão seguro ou no chip: Esc o devolve como estava — e só isso, como no carimbo.
-        if ((mode === 'dragging-papel' || mode === 'resizing-papel') && event.key === 'Escape') {
-          event.preventDefault()
-          papelGesture.cancelar()
-          dimensionLabelRenderer.hide()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        // Selo do desafio seguro ou no chip: Esc o devolve como estava, igual ao papel.
-        if ((mode === 'dragging-selo' || mode === 'resizing-selo' || mode === 'rotating-selo') && event.key === 'Escape') {
-          event.preventDefault()
-          seloGesture.cancelar()
-          dimensionLabelRenderer.hide()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        // Chip de canto do carimbo: Esc devolve o tamanho do começo — e só isso, como na escada.
-        if (mode === 'resizing-carimbo' && event.key === 'Escape') {
-          event.preventDefault()
-          carimboAlcaGesture.cancel()
-          dimensionLabelRenderer.hide()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        // No meio de MOVER um objeto, Esc o devolve ao lugar de antes (a cópia do Alt some) e
-        // nada vai para o histórico — e só isso, como no giro. Sem isto o Esc só largava a
-        // seleção, o arrasto seguia e o soltar gravava o objeto fora do lugar (prova de 11/11/2026).
-        if (mode === 'dragging-prop' && event.key === 'Escape' && propDragSnapshot !== null) {
-          event.preventDefault()
-          useMapStore.getState().cancelPropDragLive(propDragSnapshot)
-          propDragSnapshot = null
+      // O teclado do editor mora em `canvas/teclado.ts` (Fase 3 da arrumação). O estado vivo do
+      // closure vai por get/set: o ponteiro e o teclado leem e trocam sempre o mesmo valor.
+      const { onKeyDown, onDraftKeyDown, onKeyUp, runShortcut } = criarTecladoDoCanvas({
+        get mode() { return mode },
+        set mode(valor) { mode = valor },
+        get spaceHeld() { return spaceHeld },
+        set spaceHeld(valor) { spaceHeld = valor },
+        get propDragSnapshot() { return propDragSnapshot },
+        set propDragSnapshot(valor) { propDragSnapshot = valor },
+        get laserKeyTimer() { return laserKeyTimer },
+        set laserKeyTimer(valor) { laserKeyTimer = valor },
+        get laserKeyTap() { return laserKeyTap },
+        set laserKeyTap(valor) { laserKeyTap = valor },
+        get laserPointer() { return laserPointer },
+        get textEditingId() { return textEditingId },
+        get corridorDraftPoints() { return corridorDraftPoints },
+        get polygonDraftPoints() { return polygonDraftPoints },
+        get pathDraftPoints() { return pathDraftPoints },
+        soltarGuiaECopiaDoArrasto: () => {
           bodyGuideDrag = null
           pendingAltClone = null
-          endGuides()
-          mode = 'idle'
-          updateCursor()
-          return
-        }
-        if (mode === 'rotating-room') {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            roomRotateGesture.cancel()
-            dimensionLabelRenderer.hide()
-            mode = 'idle'
-            redrawEditHandles()
-            updateCursor()
-            return
-          }
-          if (event.key === 'Shift') {
-            const giro = roomRotateGesture.setShift(true)
-            if (giro && laserPointer) dimensionLabelRenderer.show(angleIndicatorContainer, laserPointer, giro.label, computeViewport())
-            return
-          }
-          // Ctrl (ou Cmd) apertado com o ponteiro parado: o grude do quarto de volta solta na hora.
-          if (event.key === 'Control' || event.key === 'Meta') {
-            const giro = roomRotateGesture.setLivre(true)
-            if (giro && laserPointer) dimensionLabelRenderer.show(angleIndicatorContainer, laserPointer, giro.label, computeViewport())
-            return
-          }
-        }
-
-        // Rótulo recém-criado em edição: enquanto ele recebe o teclado, letra
-        // é letra e não atalho de ferramenta. Vem ANTES de tudo — inclusive do
-        // laser (L) e do Espaço=pan — porque esses também são teclas que
-        // alguém pode querer escrever dentro do rótulo.
-        //
-        // Com o foco DENTRO de um campo do DOM quem manda é o campo: digitar
-        // no painel lateral fecha a edição no mapa em vez de escrever duas
-        // vezes no mesmo rótulo.
-        if (textEditingId !== null) {
-          const alvo = event.target as HTMLElement | null
-          const tag = alvo?.tagName ?? ''
-          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') endTextEditing()
-          else if (handleTextEditingKey(event)) return
-        }
-
-        // B2 — L com o ponteiro sobre o canvas: segurar liga o laser; o toque
-        // curto vira o atalho da Linha só no keyup (releaseLaserKey). Fora do
-        // canvas, L segue direto para `resolveShortcut` como antes.
-        const laserKey = {
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          shiftKey: event.shiftKey,
-          altKey: event.altKey,
-          targetTagName: event.target instanceof HTMLElement ? event.target.tagName : '',
-        }
-        if (isLaserKey(laserKey) && (laserPointer !== null || laserKeyTimer !== null || useLaserStore.getState().held)) {
-          event.preventDefault()
-          if (event.repeat || laserKeyTimer !== null || useLaserStore.getState().held) return
-          laserKeyTap = laserKey
-          laserKeyTimer = setTimeout(activateLaserKey, LASER_KEY_TAP_MS)
-          return
-        }
-
-        // Item #8 (pan universal) — Espaço arma o pan; tratado à parte de
-        // `resolveShortcut` porque não é uma "ação" de conteúdo do mapa, é um
-        // MODIFICADOR contínuo (segurar/soltar), na mesma classe de Ctrl/Alt/
-        // Shift que os outros gestos já leem direto de `event.*Key`. Mesmo
-        // guard de campo editável que `resolveShortcut` aplica às letras —
-        // sem isso, digitar espaço num campo de texto (nome de token, rótulo)
-        // armaria pan por engano.
-        if (event.key === ' ') {
-          const target = event.target as HTMLElement | null
-          const editable = target !== null && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
-          if (editable) return
-          if (!spaceHeld) {
-            spaceHeld = true
-            if (mode === 'idle') updateCursor()
-          }
-          event.preventDefault()
-          return
-        }
-
-        // Enter fecha o traçado ponto a ponto em construção — corredor de Chão,
-        // Região/Sala livre ou Polígono do Desenho (mesma saída do duplo
-        // clique). preventDefault: o foco pode estar no botão da barra, e o
-        // Enter "clicaria" nele de novo.
-        //
-        // O Polígono entrou aqui em 18/09/2026: `hasPointDraft()` já contava os
-        // TRÊS rascunhos, mas esta condição só olhava dois, então o Polígono era
-        // a única ferramenta de clique-a-clique sem fim — e o rascunho que não
-        // vira mapa morre no `clearDrafts()` da próxima troca de ferramenta.
-        if (event.key === 'Enter' && hasPointDraft()) {
-          const target = event.target as HTMLElement | null
-          const editable = target !== null && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
-          if (!editable) {
-            event.preventDefault()
-            if (corridorDraftPoints.length > 0) finishCorridor()
-            // Água: com menos de 3 cantos o Enter avisa e deixa o traçado aberto, como o do Polígono.
-            else if (gestoDaAgua.cantosDoTracado() > 0) gestoDaAgua.fecharPontoAPonto()
-            // Muro de fogo: pela saída única do traçado (com 1 canto só, avisa o que faltou e descarta).
-            else if (gestoDoMuroDeFogo.pontosDoTracado() > 0) fecharTracadoPontoAPonto('mobilia')
-            else if (polygonDraftPoints.length > 0) finishPolygon()
-            else if (pathDraftPoints.length > 0) finishPath()
-            else finishRegion()
-            return
-          }
-        }
-
-        // BATALHA F2 (S4): mirando, o teclado é da mira (setas trocam o alvo, Espaço marca):
-        // nenhum atalho do editor roda por baixo — a seta não empurra a ficha selecionada.
-        if (aoEscolherFichaRef.current !== undefined) return
-
-        const action = resolveShortcut({
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          shiftKey: event.shiftKey,
-          altKey: event.altKey,
-          ...alvoDoAtalho(event.target),
-          canTogglePinType: pinoDoAtalho() !== null,
-        })
-        if (action === null) return
-        // Segunda auditoria da batalha (09/11/2026, achado 3): a seleção posta só para ACENDER uma ficha (o mouse
-        // parado numa carta da faixa da ordem ou numa linha de lista) não é escolha do mestre: apagar e recortar não agem nela.
-        if ((action.kind === 'deleteSelected' || action.kind === 'cut') && ehSoRealceNoMapa(useMapStore.getState().selection)) return
-        // Sem isto o navegador também seleciona o texto da interface (laranja).
-        if (action.kind === 'selectAll') event.preventDefault()
-        // Ctrl+C/X/V: cola perto do ponteiro (ou no meio da vista, com ele
-        // fora do mapa). No meio de um arrasto a tecla não faz nada — recortar
-        // o item que está na mão deixaria o gesto segurando um id que sumiu.
-        // Tratado pelo app, o copiar/colar do navegador não roda junto.
-        if (action.kind === 'copy' || action.kind === 'cut' || action.kind === 'paste') {
-          if (mode !== 'idle') return
-          const vista = computeViewport()
-          const alvo = { cursor: laserPointer, fallback: { x: (vista.left + vista.right) / 2, y: (vista.top + vista.bottom) / 2 } }
-          if (runClipboardShortcut(action.kind, alvo)) event.preventDefault()
-          return
-        }
-        // Ctrl+G / Ctrl+Shift+G são "achar próximo/anterior" do navegador.
-        if (action.kind === 'group' || action.kind === 'ungroup') event.preventDefault()
-        runShortcut(action)
-      }
-
-      const runShortcut = (action: NonNullable<ReturnType<typeof resolveShortcut>>) => {
-        switch (action.kind) {
-          case 'cancel': {
-            // Convenção dos editores (Figma, Excalidraw): o primeiro Esc
-            // cancela o gesto, a escolha ou o rascunho; o Esc sem nada disso
-            // larga a ferramenta. Sem isto, com o Objeto na mão o próximo
-            // clique continuava pondo móvel. Medido ANTES de limpar.
-            const estadoNoEsc = useMapStore.getState()
-            const nadaParaCancelar =
-              estadoNoEsc.activeTool !== 'select' &&
-              mode === 'idle' &&
-              !hasPointDraft() &&
-              estadoNoEsc.selection.length === 0 &&
-              estadoNoEsc.selectedPinId === null &&
-              estadoNoEsc.barrancoEscolhido === null
-            clearDrafts()
-            // O risco do Barranco e a água escolhidos soltam.
-            escolhaNoCanvas.soltarTerrenoNoEsc()
-            // Onda 4, item 24 — Esc cancela um marquee aberto e limpa a
-            // seleção, de QUALQUER tamanho (o porquê mora em `escolhaDoEditor.ts`).
-            if (mode === 'area-marquee-drag') {
-              areaMarqueeStart = null
-              ctrlTokenPress = null
-              areaMarqueeGraphics.clear()
-              marqueeHint.hide()
-              mode = 'idle'
-            }
-            // O conjunto e o pino aberto soltam; a zona aberta fica.
-            escolhaNoCanvas.soltarPainelNoEsc()
-            if (nadaParaCancelar) estadoNoEsc.setActiveTool('select')
-            break
-          }
-          // Apagar é o gesto mais barato de fazer e o mais caro de errar:
-          // Ctrl+A seguido de Delete varria o mapa inteiro em silêncio, sem
-          // dizer o que sumiu nem que dá para voltar (passeio cego de
-          // 16/09/2026). O aviso NOMEIA o que foi apagado e mostra a saída —
-          // mesma função do toast de desfazer da referência do nicho.
-          case 'deleteSelected': {
-            // A ordem (risco, abismo, água, pino, zona, conjunto) e os avisos moram em `escolhaDoEditor.ts`.
-            escolhaNoCanvas.apagar()
-            break
-          }
-          case 'selectTool':
-            useMapStore.getState().setActiveTool(action.tool)
-            break
-          // `?` (achado 11 do passeio de 20/09/2026): alterna "!"/"?" do pino
-          // SELECIONADO — o mapa de teclas só manda isto quando `pinoDoAtalho`
-          // achou um, e é ele de novo que diz qual pino e para que tipo. O
-          // `destino: null` é o mesmo do painel (`App.tsx`, `onKindChange`):
-          // tipo que não é viagem não leva destino.
-          case 'togglePinType': {
-            const pino = pinoDoAtalho()
-            if (pino !== null) useMapStore.getState().updatePin(pino.id, { kind: pino.proximo, destino: null })
-            break
-          }
-          // `?` sem pino para alternar: a tela de atalhos, que mora no App.
-          case 'showShortcuts':
-            onShowShortcutsRef.current?.()
-            break
-          // Shift+P — o mesmo "Pausar NPCs" da barra de cima: congela (ou
-          // retoma) toda rotina e patrulha andando. Sem ninguém andando, nada.
-          case 'pauseNpcs':
-            alternarPausaDosNpcs()
-            break
-          case 'nudge':
-            nudgeSelected(action.dx, action.dy, action.fine)
-            break
-          case 'fitAll':
-            // Barranco: com um risco escolhido na ferramenta, F vira o lado alto na hora; sem risco, F enquadra como sempre.
-            if (useMapStore.getState().activeTool === 'barranco' && gestoDoBarranco.virarEscolhido()) break
-            fitToContent('gesto')
-            break
-          case 'zoomReset':
-            resetZoom()
-            break
-          // Onda 3, item 13 — Ctrl+D duplica a entidade selecionada
-          // (duplicateSelected já clona+insere+seleciona a cópia, com
-          // histórico — ver mapStore.ts).
-          case 'duplicate':
-            // Token de NPC duplicado ganha ficha própria no mesmo passo do Ctrl+Z (`comFichaPropriaNasCopias`).
-            comFichaPropriaNasCopias(() => useMapStore.getState().duplicateSelected())
-            break
-          // Ctrl+A: tudo das camadas visíveis e destravadas, pelas mesmas
-          // regras da seleção por área (item travado e token oculto ficam de fora).
-          case 'selectAll': {
-            const { map, setSelection, pisoAtivo } = useMapStore.getState()
-            // `pisoAtivo`: os riscos do Barranco do piso em edição (o mapa do piso não os recorta).
-            setSelection(selectionFromAreaSelection(selectEntitiesInArea(hitTestMap(map), SELECT_ALL_RECT, undefined, pisoAtivo)))
-            break
-          }
-          // Agrupar objetos: o store guarda o grupo e avisa o que fez; o clique
-          // que pega o grupo inteiro fica no pointerdown (`selectionOnClick`).
-          case 'group':
-            useMapStore.getState().groupSelected()
-            break
-          case 'ungroup':
-            useMapStore.getState().ungroupSelected()
-            break
-          // save/open/undo/redo têm handler próprio em App.tsx, com o MESMO
-          // mapeamento de tecla — tratar aqui de novo disparava a ação DUAS
-          // vezes por tecla.
-          case 'save':
-          case 'open':
-          case 'undo':
-          case 'redo':
-            break
-          // Ctrl+C/X/V precisam do evento (preventDefault) e do ponteiro:
-          // tratados em `onKeyDown`, antes de chegar aqui.
-          case 'copy':
-          case 'cut':
-          case 'paste':
-            break
-        }
-      }
+        },
+        soltarComecoDoMarquee: () => {
+          areaMarqueeStart = null
+          ctrlTokenPress = null
+        },
+        aoEscolherFichaRef,
+        onShowShortcutsRef,
+        judgeGesture,
+        doorEndGesture,
+        cercaCurvaGesture,
+        stairHandleGesture,
+        carimboAlcaGesture,
+        papelGesture,
+        seloGesture,
+        roomRotateGesture,
+        gestoDaAgua,
+        gestoDoMuroDeFogo,
+        gestoDoBarranco,
+        escolhaNoCanvas,
+        dimensionLabelRenderer,
+        marqueeHint,
+        areaMarqueeGraphics,
+        angleIndicatorContainer,
+        refazerPassoDaFichaPeloTeclado,
+        updateCursor,
+        redrawEditHandles,
+        computeViewport,
+        endGuides,
+        endTextEditing,
+        handleTextEditingKey,
+        activateLaserKey,
+        releaseLaserKey,
+        hasPointDraft,
+        clearDrafts,
+        undoDraftPoint,
+        finishCorridor,
+        finishPolygon,
+        finishPath,
+        finishRegion,
+        fecharTracadoPontoAPonto,
+        fitToContent,
+        resetZoom,
+        hitTestMap,
+      })
       window.addEventListener('keydown', onKeyDown)
-
-      // Fase de CAPTURA: roda antes do Ctrl+Z global de App.tsx e do
-      // Backspace=apagar seleção de `onKeyDown` (os dois na bolha do window).
-      // Sem isto o Ctrl+Z com rascunho aberto desfazia a última Sala e o
-      // rascunho continuava na tela.
-      const onDraftKeyDown = (event: KeyboardEvent) => {
-        if (!hasPointDraft()) return
-        // Janela modal aberta por cima (a tela de atalhos abre com `?` no meio
-        // de um traço, justo quando a pessoa quer saber como fechá-lo): a tecla
-        // é da janela. Sem isto, Backspace lá dentro tirava um ponto do traço
-        // atrás dela, sem ninguém ver.
-        if (event.target instanceof Element && event.target.closest('[aria-modal="true"]') !== null) return
-        const action = resolveShortcut({
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          shiftKey: event.shiftKey,
-          altKey: event.altKey,
-          ...alvoDoAtalho(event.target),
-          hasPointDraft: true,
-        })
-        if (action?.kind !== 'undoDraftPoint') return
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        undoDraftPoint()
-      }
+      // Fase de CAPTURA: roda antes do Ctrl+Z global de App.tsx e do Backspace=apagar seleção de `onKeyDown`.
       window.addEventListener('keydown', onDraftKeyDown, true)
-
-      const onKeyUp =(event: KeyboardEvent) => {
-        // Soltou o Ctrl no meio do arrasto da ficha: a parede volta a barrar dali em diante, sem puxar a ficha de volta.
-        refazerPassoDaFichaPeloTeclado(event)
-        refazerAguaPeloTeclado(event)
-        if (event.key === 'l' || event.key === 'L') {
-          releaseLaserKey(true)
-          return
-        }
-        // Soltou o Shift no meio do giro: volta ao grau solto na hora.
-        if (event.key === 'Shift' && mode === 'rotating-room') {
-          const giro = roomRotateGesture.setShift(false)
-          if (giro && laserPointer) dimensionLabelRenderer.show(angleIndicatorContainer, laserPointer, giro.label, computeViewport())
-          return
-        }
-        // Soltou o Ctrl (ou Cmd) no meio do giro: a sala volta a grudar no quarto de volta.
-        if ((event.key === 'Control' || event.key === 'Meta') && mode === 'rotating-room') {
-          const giro = roomRotateGesture.setLivre(false)
-          if (giro && laserPointer) dimensionLabelRenderer.show(angleIndicatorContainer, laserPointer, giro.label, computeViewport())
-          return
-        }
-        if (event.key !== ' ') return
-        spaceHeld = false
-        if (mode === 'idle') updateCursor()
-      }
       window.addEventListener('keyup', onKeyUp)
 
       const onWheel = (event: WheelEvent) => {
