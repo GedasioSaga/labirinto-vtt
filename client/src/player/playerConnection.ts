@@ -162,7 +162,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   // nunca lê o resume de quem jogava nesta aba nem grava um por cima dele.
   const storage: StorageLike | null = isTable ? null : options.storage
 
-  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
+  /**
+   * O objeto que as fábricas de `conexao/` recebem. As variáveis da conexão são campos dele
+   * (`conexao/variaveis.ts`): a closure e as fábricas leem e escrevem `ctx.<campo>`. As funções
+   * entram por atalho (declaração, içada) ou por getter de uma linha (a que sai de uma fábrica
+   * criada mais abaixo: o getter devolve a de agora, sem cair no TDZ).
+   */
   const ctx = {
     ...criarVariaveis(options),
     isTable,

@@ -2,18 +2,24 @@
 
 ## O que mora aqui
 Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.tsx`). Na LAN, o servidor Rust da sala serve a página; fora dela, ela chega pelo túnel.
-- `playerConnection.ts` ⚠ (`createPlayerConnection`, `:264`; 2.704 linhas, era 8.095): o WebSocket, a volta de queda e o estado do jogador.
-  - `handleMessage` (`:2179`) recebe cada mensagem; `despacharMensagem` (`:2200`) é o switch que manda cada assunto ao leitor dele.
-  - `applySnapshot` (`:1732`) aplica a vista cheia.
+- `playerConnection.ts` (`createPlayerConnection`, `:158`; 781 linhas, era 8.095): só a costura. Cria o `ctx`, chama as fábricas de `conexao/`, guarda `setState`, `handleMessage` e o switch `despacharMensagem` (`:471`, só rótulos), chama `open()` e devolve o objeto (`return`, `:682`).
   - Não importa React nem Pixi. Continua exportando tudo o que exportava (reexporta de `conexao/`): quem importa de `./playerConnection` não muda.
 - `conexao/` (Fase 3, 11/12/2026): os pedaços que saíram do `playerConnection.ts`. Nenhum importa `../playerConnection` (sem ciclo).
   - Tipos e constantes: `estado.ts` (`PlayerState`), `partesDoEstado.ts`, `avisos.ts`, `chatECorreio.ts`, `itensETrocas.ts`, `contrato.ts` (`PlayerConnection`), `opcoes.ts`, `prazos.ts`, `memoriaDoAparelho.ts`, `leitoresDaVista.ts` (leitores do `snapshot`/`patch`), `ajudantesDoEstado.ts`.
+  - **As variáveis da conexão**: `variaveis.ts` (`VariaveisDaConexao`, `criarVariaveis`). Cada `let`/`Map`/`Set` que era solto na closure é um campo do `ctx`, com o comentário de antes.
   - Os métodos do objeto devolvido, por assunto (`pedidos*.ts`): mapa, espiar e laser, itens, notas e pistas, conversa, minigames, ficha no mapa, personagem, batalha. Cada fábrica devolve um `Pick<PlayerConnection, ...>`, espalhado no `return` na mesma ordem de antes.
-  - O leitor das mensagens, por assunto (`despacho*.ts`): entrada e cena, pinos e viagem, notas e conversa, sons e avisos, itens, minigames, batalha e cutscene, fim da sessão. O switch de `despacharMensagem` guarda só os rótulos e chama o leitor.
+  - O leitor das mensagens, por assunto (`despacho*.ts`): entrada e cena, tela e movimento (`despachoDaTela.ts`: `snapshot`/`delta`, `patch`, `token.move.*`), pinos e viagem, notas e conversa, sons e avisos, itens, minigames, batalha e cutscene, fim da sessão. O switch de `despacharMensagem` guarda só os rótulos e chama o leitor.
+  - O motor da conexão (rodada 2):
+    - `socketEVoltaDeQueda.ts`: `open`, `playerJoin`, o ping, o silêncio do host, a queda, a volta sozinha, `detach` e `restart`;
+    - `telaDoMestre.ts`: `applySnapshot`, `applyPatch`, `recusarTela`, `askResync`;
+    - `movimento.ts`: `sendMove`, a caminhada, `handleAccepted`/`handleRejected`, `editOwnToken`;
+    - `envios.ts`: `send`, os `enviar*` dos minigames e `receberPuzzle`;
+    - `videoESonsVivos.ts`: a cutscene em vídeo e os loops de som guardados;
+    - `conversa.ts` (chat, pistas, cartas), `sinaisMapaETrocas.ts` (sinais, mapa passado, `dar.devagar`, troca com NPC) e `ausenciaEConta.ts` (`away`, `account.*`).
   - Ajudantes da closure: `avisosDoMapa.ts`, `segredoPassagemEViagem.ts`, `pedidosNoAr.ts`, `avisosDosPedidos.ts`, `notasAcoesELaser.ts`.
-  - **O contexto.** Cada fábrica recebe `ctx` tipado (`Contexto*`, só o que ela usa). Na closure há um objeto só, `contexto` (`:465`), antes da primeira fábrica: função declarada entra por atalho; variável e função que já saiu para uma fábrica entram por getter (sempre o valor de agora, nunca uma cópia), e `let` que a fábrica muda ganha setter. `let` que o resto da closure também usa fica na closure.
-  - Para mexer: o código está no `conexao/<assunto>.ts`; dependência nova da closure entra na interface `Contexto*` do módulo e no `contexto` da closure.
-  - Caracterização da Fase 3: `conexao/superficie.test.ts` (nomes e constantes exportados, funções puras), `pedidosDoMapa.test.ts`, `pedidosSemTeste.test.ts` e `minigamesEBatalha.test.ts` (pedidos que não tinham teste).
+  - **O contexto.** Cada fábrica recebe `ctx` tipado (`Contexto*`, só o que ela usa; as variáveis por `Pick<VariaveisDaConexao, ...>`, as funções de outra fábrica por `ReturnType<typeof criarX>['nome']`). Na closure há um objeto só, `ctx` (`:171`), criado antes de toda fábrica: `...criarVariaveis(options)` primeiro; função declarada entra por atalho; função que sai de uma fábrica entra por getter de uma linha (`get x() { return x }`), que devolve a de agora e não cai no TDZ.
+  - Para mexer: o código está no `conexao/<assunto>.ts`. Variável nova entra em `variaveis.ts`; dependência nova de outra fábrica entra na interface `Contexto*` do módulo e, se faltar, no `ctx` da closure.
+  - Caracterização da Fase 3: `conexao/superficie.test.ts` (nomes e constantes exportados, funções puras), `pedidosDoMapa.test.ts`, `pedidosSemTeste.test.ts`, `minigamesEBatalha.test.ts` e `puzzleEVideo.test.ts` (recusa do puzzle e cutscene em vídeo), mais os `playerConnection.*.test.ts`.
 - `PlayerView.tsx` ⚠ (6.560 linhas): desenha o mapa do jogador com Pixi (`new Application()` em cerca de `:4458`), usando os módulos de `pixi/`.
 - `main.tsx` ⚠ (3.597 linhas): monta a tela, liga a conexão (`:3507`) e trata os gestos que viram pedido ao mestre.
 - Painéis e cartões: `PlayerPanel.tsx`, `PlayerPinCard.tsx`, `PlayerFicha.tsx`, `PlayerInventory.tsx`, `PlayerChat.tsx`...
@@ -36,7 +42,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 ## Plano de corte (Fase 3, item 5)
 - `playerConnection.ts`: o leitor de mensagens sai por assunto, seguindo os `protocoloDo*.ts`. A validação passa a ser tolerante (Fase 2, item 2).
   - Feito em 11/12 (rodada 1): tipos, constantes, métodos devolvidos, quase todo o switch e parte dos ajudantes (ver `conexao/`).
-  - Falta (2.704 linhas): o objeto `contexto` (~530 linhas de getters), a tela e o movimento (`applySnapshot`, `applyPatch`, `sendMove`, caminhada, `handleAccepted`/`handleRejected`), a volta de queda e o ping (`beginReconnect`... `handleSocketLost`, `open`, `detach`, `restart`), os `enviar*` e os cases `snapshot`...`token.move.rejected` do switch.
+  - Feito em 11/12 (rodada 2): as variáveis no `ctx` (`variaveis.ts`), o socket e a volta de queda, a tela, o movimento, os envios, o vídeo e os sons, a conversa e o resto do switch. O arquivo ficou abaixo de 1.000 linhas (781).
 - `PlayerView.tsx`: usa as regras de `regras/` (a camada oculta já vem de `regras/camadas.ts`) e passa a usar o desenho do lado do mestre sempre que der.
 - `main.tsx`: os gestos e os pedidos saem por assunto.
 - O passo a passo de cada pedaço:
@@ -54,7 +60,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 
 ## Pegadinhas reais (auditoria de 10/12/2026)
 - **Leitor tolerante (Fase 2, 11/12/2026).**
-  - No `'snapshot'`/`'delta'` de `playerConnection.ts`, só `rev`, `map` e `vision` são obrigatórios: tortos, recusam aquela tela e mandam `view.rejected`. Os aditivos (`explored`, `hazards`, `andares`, `luz`, `caminhos`...) passam por `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com `console.warn` (rota e nome do campo, nunca o valor) e o resto da tela vale, sem `view.rejected`.
+  - No `'snapshot'`/`'delta'` (`conexao/despachoDaTela.ts`), só `rev`, `map` e `vision` são obrigatórios: tortos, recusam aquela tela e mandam `view.rejected`. Os aditivos (`explored`, `hazards`, `andares`, `luz`, `caminhos`...) passam por `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com `console.warn` (rota e nome do campo, nunca o valor) e o resto da tela vale, sem `view.rejected`.
   - A caixa de reação (`lerReacao` em `net/protocoloDaBatalha.ts`) segue a mesma regra: opcional torto sai, e a reação chega.
   - Campo novo: ausente vale o padrão; torto, ignorado e registrado. Use `leitorTolerante`, não `return null`.
   - Desde 11/12 a mesma regra vale no recorte inteiro da batalha (`lerEstadoParaJogador`, cartas, registro, golpes, contras) e em `batalha.efeitos`, nos leitores do mestre dos `protocoloDo*.ts` (fogo, documento, objeto, tiro, jogo de mesa, a vista do puzzle por sub-vista e os pedidos da janela da Visão de jogador) e no `applyPatch` do `view.patch`.
