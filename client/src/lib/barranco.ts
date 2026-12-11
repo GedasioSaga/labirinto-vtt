@@ -1,6 +1,34 @@
 import type { AlturaDoBarranco, BarrancoDoMapa, MapData, MaterialDoBarranco, QuadradoAlto, RampaDeBarranco, RegionPoint, RiscoDeBarranco, Wall } from '../types/map'
 import { caminhoMoraEm, caminhosParaJogador, maioriaEm } from './penhasco'
-import { pisoDe, pisoLido } from './pisos'
+import { pisoDe } from './pisos'
+import { chaikin, dist, limitar, maisPerto, reamostrar, suave, type Pt } from './doBarranco/curvas'
+import { barrancoEstaVazio } from './doBarranco/leitura'
+import {
+  alturaDoRisco,
+  chaveDoQuadrado,
+  ESPESSURA_DO_PROTOTIPO,
+  escalaDoBarranco,
+  NIVEL_MAXIMO,
+  QUADRADO_DO_PROTOTIPO,
+  RAMPA_EM_QUADRADOS,
+  RISCO_MINIMO,
+  ROLO_DA_PONTA,
+  VISTA_MIN,
+} from './doBarranco/medidas'
+
+export {
+  ALTURAS_DO_BARRANCO,
+  alturaDoRisco,
+  ESPESSURA_DO_PROTOTIPO,
+  escalaDoBarranco,
+  NIVEL_MAXIMO,
+  QUADRADO_DO_PROTOTIPO,
+  RAIO_DO_PINCEL_DA_AREA,
+  RAMPA_EM_QUADRADOS,
+  VIRAR_MS,
+} from './doBarranco/medidas'
+export type { AreaDoBarranco, ModoDoBarranco, PincelDaArea } from './doBarranco/medidas'
+export { barrancoEstaVazio, barrancoOuVazio, barrancoVazio, comBarranco, lerBarranco } from './doBarranco/leitura'
 
 // MATERIAL PELO CHÃO (17/11/2026): `material` é campo NOVO e OPCIONAL do risco e do quadrado alto
 // (`types/map.ts`). Ausente = Automático (o material sai do chão pintado no lado alto,
@@ -29,247 +57,7 @@ import { pisoDe, pisoLido } from './pisos'
  */
 
 // ---------------------------------------------------------------------------
-// Medidas (as do protótipo, num quadrado de 32 px; o app escala pela grade)
-
-/** O quadrado do protótipo, em px: as medidas abaixo são nele. */
-export const QUADRADO_DO_PROTOTIPO = 32
-/** Espessura da parede a 100%, em px do protótipo. */
-export const ESPESSURA_DO_PROTOTIPO: Readonly<Record<AlturaDoBarranco, number>> = { baixo: 10, medio: 16, alto: 24 }
-export const ALTURAS_DO_BARRANCO: readonly AlturaDoBarranco[] = ['baixo', 'medio', 'alto']
-/** No máximo 3 degraus acima do chão (decisão 5 de 28/10). */
-export const NIVEL_MAXIMO = 3
-/** A rampa abre 2 quadrados ao longo do barranco. */
-export const RAMPA_EM_QUADRADOS = 2
-/** Virar pela alça: a parede recolhe e cresce do outro lado neste tempo. */
-export const VIRAR_MS = 220
-/** Os três modos da ferramenta (teclas 1, 2 e 3 com a ferramenta aberta). */
-export type ModoDoBarranco = 'risco' | 'area' | 'rampa'
-/** O que o próximo traço da área faz (Alt troca Subir por Descer). */
-export type AreaDoBarranco = 'subir' | 'descer'
-/** Raio do pincel da área, em quadrados. */
-export type PincelDaArea = 'fino' | 'medio' | 'largo'
-export const RAIO_DO_PINCEL_DA_AREA: Readonly<Record<PincelDaArea, number>> = { fino: 0.55, medio: 1.3, largo: 2.3 }
-/** Comprimento em que a ponta do risco afina até sumir, em px do protótipo. */
-const ROLO_DA_PONTA = 44
-/** Risco mais curto que isto (px do protótipo) é um clique, não um risco. */
-const RISCO_MINIMO = 30
-/**
- * Quanto da parede aparece pela direção para onde ela olha: o mapa é visto de
- * cima e um pouco do sul. A virada para o sul aparece inteira; a do norte e as
- * dos lados ficam com 36% da espessura.
- */
-const VISTA_MIN = 0.36
-
-/** px de mundo por px do protótipo, pela grade do mapa. */
-export function escalaDoBarranco(grid: number): number {
-  return grid > 0 ? grid / QUADRADO_DO_PROTOTIPO : 2
-}
-
-/** A altura de um risco (ausente = Médio). */
-export function alturaDoRisco(risco: Pick<RiscoDeBarranco, 'altura'>): AlturaDoBarranco {
-  return risco.altura ?? 'medio'
-}
-
-// ---------------------------------------------------------------------------
-// Leitura do disco
-
-function ehAltura(valor: unknown): valor is AlturaDoBarranco {
-  return valor === 'baixo' || valor === 'medio' || valor === 'alto'
-}
-
-function numeroFinito(valor: unknown): valor is number {
-  return typeof valor === 'number' && Number.isFinite(valor)
-}
-
-function lerPonto(valor: unknown): RegionPoint | null {
-  if (typeof valor !== 'object' || valor === null || !('x' in valor) || !('y' in valor)) return null
-  const { x, y } = valor
-  return numeroFinito(x) && numeroFinito(y) ? { x, y } : null
-}
-
-const MATERIAIS: readonly MaterialDoBarranco[] = ['terra', 'pedra', 'areia', 'neve', 'grama']
-
-/** O material forçado de um item do arquivo; desconhecido (de uma versão mais nova) ou ausente = Automático. */
-function materialLido(valor: object): { material?: MaterialDoBarranco } {
-  const lido = 'material' in valor ? valor.material : undefined
-  const material = MATERIAIS.find((m) => m === lido)
-  return material === undefined ? {} : { material }
-}
-
-function lerRisco(valor: unknown): RiscoDeBarranco | null {
-  if (typeof valor !== 'object' || valor === null || !('id' in valor) || !('pontos' in valor) || !('lado' in valor)) return null
-  const { id, pontos, lado } = valor
-  if (typeof id !== 'string' || id === '' || !Array.isArray(pontos) || (lado !== 1 && lado !== -1)) return null
-  const lidos: RegionPoint[] = []
-  for (const p of pontos) {
-    const ponto = lerPonto(p)
-    // Um ponto quebrado mudaria o risco inteiro: o risco sai todo.
-    if (ponto === null) return null
-    lidos.push(ponto)
-  }
-  if (lidos.length < 2) return null
-  const altura = 'altura' in valor ? valor.altura : undefined
-  return { id, pontos: lidos, lado, ...(altura === 'baixo' || altura === 'alto' ? { altura } : {}), ...materialLido(valor), ...pisoLido(valor) }
-}
-
-function lerQuadrado(valor: unknown): QuadradoAlto | null {
-  if (typeof valor !== 'object' || valor === null || !('x' in valor) || !('y' in valor) || !('alturas' in valor)) return null
-  const { x, y, alturas } = valor
-  if (typeof x !== 'number' || typeof y !== 'number' || !Number.isInteger(x) || !Number.isInteger(y) || !Array.isArray(alturas)) return null
-  const lidas = alturas.filter(ehAltura).slice(0, NIVEL_MAXIMO)
-  if (lidas.length === 0 || lidas.length !== alturas.length) return null
-  return { x, y, alturas: lidas, ...materialLido(valor), ...pisoLido(valor) }
-}
-
-function lerRampa(valor: unknown): RampaDeBarranco | null {
-  if (typeof valor !== 'object' || valor === null || !('id' in valor) || !('x' in valor) || !('y' in valor)) return null
-  const { id, x, y } = valor
-  if (typeof id !== 'string' || id === '' || !numeroFinito(x) || !numeroFinito(y)) return null
-  return { id, x, y, ...pisoLido(valor) }
-}
-
-function lerLista<T>(valor: unknown, ler: (item: unknown) => T | null): T[] {
-  if (!Array.isArray(valor)) return []
-  const lista: T[] = []
-  for (const item of valor) {
-    const lido = ler(item)
-    if (lido !== null) lista.push(lido)
-  }
-  return lista
-}
-
-/** Quadrado repetido (mesmo x, y e piso): fica o último, como o pincel faria. */
-function semRepetidos(quadrados: QuadradoAlto[]): QuadradoAlto[] {
-  const porChave = new Map<string, QuadradoAlto>()
-  for (const q of quadrados) porChave.set(chaveDoQuadrado(q.x, q.y, pisoDe(q)), q)
-  return porChave.size === quadrados.length ? quadrados : [...porChave.values()]
-}
-
-/**
- * O barranco do arquivo, ou `undefined` (sem o campo, ou sem nada válido). O
- * arquivo não é confiável: item torto sai, e o resto fica.
- */
-export function lerBarranco(valor: unknown): BarrancoDoMapa | undefined {
-  if (typeof valor !== 'object' || valor === null) return undefined
-  const quadrado = 'quadrado' in valor ? valor.quadrado : undefined
-  const origem = 'origem' in valor ? lerPonto(valor.origem) : null
-  const riscos = lerLista('riscos' in valor ? valor.riscos : undefined, lerRisco)
-  const quadrados = semRepetidos(lerLista('quadrados' in valor ? valor.quadrados : undefined, lerQuadrado))
-  const rampas = lerLista('rampas' in valor ? valor.rampas : undefined, lerRampa)
-  if (riscos.length === 0 && quadrados.length === 0 && rampas.length === 0) return undefined
-  // Quadrado sem medida válida não tem onde ficar: os quadrados saem, o resto fica.
-  const medida = numeroFinito(quadrado) && quadrado > 0 ? quadrado : null
-  if (medida === null && riscos.length === 0 && rampas.length === 0) return undefined
-  return { quadrado: medida ?? QUADRADO_DO_PROTOTIPO, origem: origem ?? { x: 0, y: 0 }, riscos, quadrados: medida === null ? [] : quadrados, rampas }
-}
-
-/** Um barranco vazio, com o quadrado na grade de agora do mapa. */
-export function barrancoVazio(map: Pick<MapData, 'grid' | 'gridOffset'>): BarrancoDoMapa {
-  return { quadrado: map.grid > 0 ? map.grid : 64, origem: map.gridOffset ?? { x: 0, y: 0 }, riscos: [], quadrados: [], rampas: [] }
-}
-
-/** O barranco do mapa, ou um vazio na grade dele para começar a desenhar. */
-export function barrancoOuVazio(map: Pick<MapData, 'grid' | 'gridOffset' | 'barranco'>): BarrancoDoMapa {
-  return map.barranco ?? barrancoVazio(map)
-}
-
-/** Não tem risco, quadrado nem rampa? */
-export function barrancoEstaVazio(b: BarrancoDoMapa | undefined): boolean {
-  return b === undefined || (b.riscos.length === 0 && b.quadrados.length === 0 && b.rampas.length === 0)
-}
-
-/** O mapa com este barranco. Vazio tira o campo (o mapa volta a ser o de antes do barranco). */
-export function comBarranco(map: MapData, b: BarrancoDoMapa): MapData {
-  if (!barrancoEstaVazio(b)) return { ...map, barranco: b }
-  if (map.barranco === undefined) return map
-  const { barranco: _semBarranco, ...resto } = map
-  return resto
-}
-
-// ---------------------------------------------------------------------------
 // Geometria (porte de `prototipo/index.html`; pontos como [x, y] ou [x, y, t])
-
-type Pt = number[]
-
-function limitar(v: number, a: number, b: number): number {
-  return v < a ? a : v > b ? b : v
-}
-
-function suave(t: number): number {
-  const x = limitar(t, 0, 1)
-  return x * x * (3 - 2 * x)
-}
-
-function dist(a: Pt, b: Pt): number {
-  return Math.hypot(b[0] - a[0], b[1] - a[1])
-}
-
-function lerpP(a: Pt, b: Pt, u: number): Pt {
-  const o: Pt = new Array<number>(a.length)
-  for (let i = 0; i < a.length; i += 1) o[i] = a[i] + (b[i] - a[i]) * u
-  return o
-}
-
-/** Corta os cantos (Chaikin): a forma fica calma sem perder o desenho. Leva junto o 3º valor. */
-function chaikin(pts: Pt[], vezes: number, fechado: boolean): Pt[] {
-  let p = pts
-  for (let k = 0; k < vezes; k += 1) {
-    const n = p.length
-    if (n < 3) return p
-    const q: Pt[] = []
-    if (!fechado) q.push(p[0])
-    const lim = fechado ? n : n - 1
-    for (let i = 0; i < lim; i += 1) {
-      const a = p[i]
-      const b = p[(i + 1) % n]
-      q.push(lerpP(a, b, 0.25), lerpP(a, b, 0.75))
-    }
-    if (!fechado) q.push(p[n - 1])
-    p = q
-  }
-  return p
-}
-
-/** Pontos a cada `passo` px ao longo do traço aberto. */
-function reamostrar(pts: Pt[], passo: number): Pt[] {
-  const n = pts.length
-  if (n < 2) return pts.map((p) => p.slice())
-  const out: Pt[] = [pts[0].slice()]
-  let resto = passo
-  for (let i = 0; i < n - 1; i += 1) {
-    const a = pts[i]
-    const b = pts[i + 1]
-    const l = dist(a, b)
-    let pos = 0
-    while (l - pos >= resto) {
-      pos += resto
-      out.push(lerpP(a, b, pos / l))
-      resto = passo
-    }
-    resto -= l - pos
-  }
-  const ult = pts[n - 1]
-  if (dist(out[out.length - 1], ult) > passo * 0.35) out.push(ult.slice())
-  else out[out.length - 1] = ult.slice()
-  return out
-}
-
-interface MaisPerto {
-  u: number
-  x: number
-  y: number
-  d: number
-}
-
-function maisPerto(px: number, py: number, ax: number, ay: number, bx: number, by: number): MaisPerto {
-  const dx = bx - ax
-  const dy = by - ay
-  const l2 = dx * dx + dy * dy || 1
-  const u = limitar(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1)
-  const x = ax + dx * u
-  const y = ay + dy * u
-  return { u, x, y, d: Math.hypot(px - x, py - y) }
-}
 
 /** Um vão de rampa no barranco: centro a `s` px do começo da beira, `w` px de largura. */
 export interface VaoDoBarranco {
@@ -485,10 +273,6 @@ export function ladoInicial(pontos: readonly RegionPoint[]): 1 | -1 {
   const l = Math.hypot(nx, ny) || 1
   if (Math.abs(ny / l) > 0.2) return ny > 0 ? 1 : -1
   return nx > 0 ? 1 : -1
-}
-
-function chaveDoQuadrado(x: number, y: number, piso: number): string {
-  return `${x},${y},${piso}`
 }
 
 /** Uma aresta de quadrado na beira de uma região de quadrados (cantos em quadrados), com a espessura `t` dali. */
