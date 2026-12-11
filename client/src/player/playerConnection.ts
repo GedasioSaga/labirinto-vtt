@@ -7,8 +7,7 @@ import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTrig
 import { decodeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
-import { PLAYER_MESSAGE_MAX_BYTES, type JoinMessage, type PlayerMessage } from '../net/protocol'
-import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
+import { PLAYER_MESSAGE_MAX_BYTES, type PlayerMessage } from '../net/protocol'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
@@ -85,23 +84,15 @@ import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS } from './conexao/itensETro
 import { type PlayerFloors, type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
-  PING_INTERVAL_MS,
-  SILENCE_DEAD_AFTER_MS,
-  WAKE_PROBE_MS,
-  PING_ATRASADO_MS,
   isMoveRejection,
-  MANUAL_RECONNECT_AFTER_MS,
-  RECONNECT_ATTEMPT_TIMEOUT_MS,
-  NO_ROUTE,
   SOCKET_OPEN,
   utf8,
-  CONNECTION_LOST,
-  reconnectDelayMs,
   WALK_LEG_PAUSE_MS,
 } from './conexao/prazos'
-import { type StorageLike, type PlayerConnectionOptions, tableJoin } from './conexao/opcoes'
+import { type StorageLike, type PlayerConnectionOptions } from './conexao/opcoes'
 import { criarVariaveis } from './conexao/variaveis'
-import { readAparelho, writeAparelho, readResume } from './conexao/memoriaDoAparelho'
+import { criarSocketEVoltaDeQueda } from './conexao/socketEVoltaDeQueda'
+import { writeAparelho } from './conexao/memoriaDoAparelho'
 import {
   isVision,
   lerTerrenoAlto,
@@ -264,130 +255,54 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
   const ctx = {
     ...criarVariaveis(options),
-    get isTable() {
-      return isTable
-    },
-    get clearDoorNotice() {
-      return clearDoorNotice
-    },
-    get showMoveNotice() {
-      return showMoveNotice
-    },
-    get clearHideTimer() {
-      return clearHideTimer
-    },
-    get showDoorRequest() {
-      return showDoorRequest
-    },
-    get transicaoATocar() {
-      return transicaoATocar
-    },
-    get clearTravelTimer() {
-      return clearTravelTimer
-    },
-    get travelPaceDelay() {
-      return travelPaceDelay
-    },
-    get sendTravel() {
-      return sendTravel
-    },
-    get waitingPointNotice() {
-      return waitingPointNotice
-    },
-    get showPointNotice() {
-      return showPointNotice
-    },
-    get clearLockTimer() {
-      return clearLockTimer
-    },
-    get clearMarkTimer() {
-      return clearMarkTimer
-    },
+    isTable,
+    get clearDoorNotice() { return clearDoorNotice },
+    get showMoveNotice() { return showMoveNotice },
+    get clearHideTimer() { return clearHideTimer },
+    get showDoorRequest() { return showDoorRequest },
+    get transicaoATocar() { return transicaoATocar },
+    get clearTravelTimer() { return clearTravelTimer },
+    get travelPaceDelay() { return travelPaceDelay },
+    get sendTravel() { return sendTravel },
+    get waitingPointNotice() { return waitingPointNotice },
+    get showPointNotice() { return showPointNotice },
+    get clearLockTimer() { return clearLockTimer },
+    get clearMarkTimer() { return clearMarkTimer },
     setState,
     enviarPuzzle,
     send,
     sendMove,
     stopWalk,
     startWalk,
-    get enviarMedida() {
-      return enviarMedida
-    },
-    get armarMedidaTimer() {
-      return armarMedidaTimer
-    },
-    get clearPeekTimer() {
-      return clearPeekTimer
-    },
-    get failPeek() {
-      return failPeek
-    },
-    get armOwnLaserTimer() {
-      return armOwnLaserTimer
-    },
-    get resetOwnLaser() {
-      return resetOwnLaser
-    },
+    get enviarMedida() { return enviarMedida },
+    get armarMedidaTimer() { return armarMedidaTimer },
+    get clearPeekTimer() { return clearPeekTimer },
+    get failPeek() { return failPeek },
+    get armOwnLaserTimer() { return armOwnLaserTimer },
+    get resetOwnLaser() { return resetOwnLaser },
     ehNpcNaTela,
     pedirAoNpc,
-    get showItemNotice() {
-      return showItemNotice
-    },
-    get showCompra() {
-      return showCompra
-    },
-    get showTrade() {
-      return showTrade
-    },
-    get forgetTrade() {
-      return forgetTrade
-    },
-    get ownTokensNow() {
-      return ownTokensNow
-    },
-    get clearCallTimer() {
-      return clearCallTimer
-    },
-    get closeSecretCheckCard() {
-      return closeSecretCheckCard
-    },
-    get clearSharedRouteTimer() {
-      return clearSharedRouteTimer
-    },
-    get scheduleMyNotes() {
-      return scheduleMyNotes
-    },
-    get clearTokenAction() {
-      return clearTokenAction
-    },
-    get clearWaitEndedTimer() {
-      return clearWaitEndedTimer
-    },
+    get showItemNotice() { return showItemNotice },
+    get showCompra() { return showCompra },
+    get showTrade() { return showTrade },
+    get forgetTrade() { return forgetTrade },
+    get ownTokensNow() { return ownTokensNow },
+    get clearCallTimer() { return clearCallTimer },
+    get closeSecretCheckCard() { return closeSecretCheckCard },
+    get clearSharedRouteTimer() { return clearSharedRouteTimer },
+    get scheduleMyNotes() { return scheduleMyNotes },
+    get clearTokenAction() { return clearTokenAction },
+    get clearWaitEndedTimer() { return clearWaitEndedTimer },
     forgetSceneLocals,
     editOwnToken,
-    get comecarEnvioDePersonagem() {
-      return comecarEnvioDePersonagem
-    },
-    get cabeNoTeto() {
-      return cabeNoTeto
-    },
-    get envioDePersonagemNoAr() {
-      return envioDePersonagemNoAr
-    },
-    get filaDeAjustes() {
-      return filaDeAjustes
-    },
-    get publicarAjustes() {
-      return publicarAjustes
-    },
-    get agendarAjustes() {
-      return agendarAjustes
-    },
-    get clearLivroTimer() {
-      return clearLivroTimer
-    },
-    get falharLivro() {
-      return falharLivro
-    },
+    get comecarEnvioDePersonagem() { return comecarEnvioDePersonagem },
+    get cabeNoTeto() { return cabeNoTeto },
+    get envioDePersonagemNoAr() { return envioDePersonagemNoAr },
+    get filaDeAjustes() { return filaDeAjustes },
+    get publicarAjustes() { return publicarAjustes },
+    get agendarAjustes() { return agendarAjustes },
+    get clearLivroTimer() { return clearLivroTimer },
+    get falharLivro() { return falharLivro },
     enviarDanca,
     enviarObjeto,
     enviarDocumento,
@@ -397,171 +312,83 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     enviarBolha,
     enviarAlavanca,
     enviarTiro,
-    sendPing,
-    get pedirNaBatalha() {
-      return pedirNaBatalha
-    },
-    get pedirNaBatalhaDBT() {
-      return pedirNaBatalhaDBT
-    },
-    get chaveDoPedido() {
-      return chaveDoPedido
-    },
+    get sendPing() { return sendPing },
+    get pedirNaBatalha() { return pedirNaBatalha },
+    get pedirNaBatalhaDBT() { return pedirNaBatalhaDBT },
+    get chaveDoPedido() { return chaveDoPedido },
     receberPuzzle,
     receberDarDevagar,
-    get answerCompra() {
-      return answerCompra
-    },
-    get receiveTrade() {
-      return receiveTrade
-    },
-    get showLeverNotice() {
-      return showLeverNotice
-    },
-    get responderPedidoDeBatalha() {
-      return responderPedidoDeBatalha
-    },
-    get esquecerBatalha() {
-      return esquecerBatalha
-    },
-    get esquecerBatalhaDBT() {
-      return esquecerBatalhaDBT
-    },
-    get receberEfeitosDBT() {
-      return receberEfeitosDBT
-    },
-    get receberEfeitos() {
-      return receberEfeitos
-    },
+    get answerCompra() { return answerCompra },
+    get receiveTrade() { return receiveTrade },
+    get showLeverNotice() { return showLeverNotice },
+    get responderPedidoDeBatalha() { return responderPedidoDeBatalha },
+    get esquecerBatalha() { return esquecerBatalha },
+    get esquecerBatalhaDBT() { return esquecerBatalhaDBT },
+    get receberEfeitosDBT() { return receberEfeitosDBT },
+    get receberEfeitos() { return receberEfeitos },
     soltarCutsceneVideo,
     prepararCutsceneVideo,
-    get code() {
-      return code
-    },
-    get storage() {
-      return storage
-    },
+    code,
+    storage,
     clearSignalTimers,
     clearMapSharedTimer,
-    get clearMoveNotice() {
-      return clearMoveNotice
-    },
-    get clearHazardNotice() {
-      return clearHazardNotice
-    },
-    get clearSecretCheckNotice() {
-      return clearSecretCheckNotice
-    },
-    get dropQueuedSecretChecks() {
-      return dropQueuedSecretChecks
-    },
-    get clearPassageOpenedTimer() {
-      return clearPassageOpenedTimer
-    },
-    get NO_PASSAGE_WATCH() {
-      return NO_PASSAGE_WATCH
-    },
-    get showTravelAnswer() {
-      return showTravelAnswer
-    },
-    get clearItemTimer() {
-      return clearItemTimer
-    },
-    get perderEnvioDePersonagem() {
-      return perderEnvioDePersonagem
-    },
-    get perderAjustes() {
-      return perderAjustes
-    },
-    get clearCompraTimer() {
-      return clearCompraTimer
-    },
-    get forgetPointActions() {
-      return forgetPointActions
-    },
-    get forgetWaitingRequests() {
-      return forgetWaitingRequests
-    },
-    get clearLeverTimer() {
-      return clearLeverTimer
-    },
-    get clearNoiseTimer() {
-      return clearNoiseTimer
-    },
-    get forgetMyNotes() {
-      return forgetMyNotes
-    },
-    get clearLaserTimer() {
-      return clearLaserTimer
-    },
-    get clearPlayerLasers() {
-      return clearPlayerLasers
-    },
-    clearReconnectTimers,
-    get handlePeekMessage() {
-      return handlePeekMessage
-    },
+    get clearMoveNotice() { return clearMoveNotice },
+    get clearHazardNotice() { return clearHazardNotice },
+    get clearSecretCheckNotice() { return clearSecretCheckNotice },
+    get dropQueuedSecretChecks() { return dropQueuedSecretChecks },
+    get clearPassageOpenedTimer() { return clearPassageOpenedTimer },
+    get NO_PASSAGE_WATCH() { return NO_PASSAGE_WATCH },
+    get showTravelAnswer() { return showTravelAnswer },
+    get clearItemTimer() { return clearItemTimer },
+    get perderEnvioDePersonagem() { return perderEnvioDePersonagem },
+    get perderAjustes() { return perderAjustes },
+    get clearCompraTimer() { return clearCompraTimer },
+    get forgetPointActions() { return forgetPointActions },
+    get forgetWaitingRequests() { return forgetWaitingRequests },
+    get clearLeverTimer() { return clearLeverTimer },
+    get clearNoiseTimer() { return clearNoiseTimer },
+    get forgetMyNotes() { return forgetMyNotes },
+    get clearLaserTimer() { return clearLaserTimer },
+    get clearPlayerLasers() { return clearPlayerLasers },
+    get clearReconnectTimers() { return clearReconnectTimers },
+    get handlePeekMessage() { return handlePeekMessage },
     handleMapShareMessage,
-    get handleRouteMessage() {
-      return handleRouteMessage
-    },
-    get responderEnvioDePersonagem() {
-      return responderEnvioDePersonagem
-    },
-    get responderAjuste() {
-      return responderAjuste
-    },
-    get receberParteDoLivro() {
-      return receberParteDoLivro
-    },
-    get handleCallState() {
-      return handleCallState
-    },
-    get handleMyNotesMessage() {
-      return handleMyNotesMessage
-    },
-    get handleTokenActionMessage() {
-      return handleTokenActionMessage
-    },
+    get handleRouteMessage() { return handleRouteMessage },
+    get responderEnvioDePersonagem() { return responderEnvioDePersonagem },
+    get responderAjuste() { return responderAjuste },
+    get receberParteDoLivro() { return receberParteDoLivro },
+    get handleCallState() { return handleCallState },
+    get handleMyNotesMessage() { return handleMyNotesMessage },
+    get handleTokenActionMessage() { return handleTokenActionMessage },
     handleClueMessage,
     handleLetterMessage,
     handleChatMessage,
     addSignal,
-    get showDoorNotice() {
-      return showDoorNotice
-    },
-    get showHideRejection() {
-      return showHideRejection
-    },
-    get receiveSecretCheck() {
-      return receiveSecretCheck
-    },
-    get settlePointAction() {
-      return settlePointAction
-    },
-    get showNoise() {
-      return showNoise
-    },
-    get updateLaser() {
-      return updateLaser
-    },
-    get updatePlayerLasers() {
-      return updatePlayerLasers
-    },
+    get showDoorNotice() { return showDoorNotice },
+    get showHideRejection() { return showHideRejection },
+    get receiveSecretCheck() { return receiveSecretCheck },
+    get settlePointAction() { return settlePointAction },
+    get showNoise() { return showNoise },
+    get updateLaser() { return updateLaser },
+    get updatePlayerLasers() { return updatePlayerLasers },
     guardarLoopVivo,
-    get clearMyNotesTimer() {
-      return clearMyNotesTimer
-    },
-    stopPing,
-    dropSocket,
+    get clearMyNotesTimer() { return clearMyNotesTimer },
+    get stopPing() { return stopPing },
+    get dropSocket() { return dropSocket },
     handleAway,
     hasOtherRequestInFlight,
     handleAccountMessage,
-    get forgetHideWaiting() {
-      return forgetHideWaiting
-    },
+    get forgetHideWaiting() { return forgetHideWaiting },
+    get isHidden() { return isHidden },
+    name,
+    options,
+    get peloBilhete() { return peloBilhete },
+    createSocket,
+    url,
+    handleMessage,
+    get clearEnvioDePersonagemTimer() { return clearEnvioDePersonagemTimer },
   }
-  const peloBilhete = ctx.pendingBilhete !== null
+  const peloBilhete: boolean = ctx.pendingBilhete !== null
   const isHidden = options.isHidden ?? (() => false)
 
   function clearSignalTimers(): void {
@@ -786,76 +613,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ctx.chatInvalidReqId = null
   }
 
-  function clearAttemptTimer(): void {
-    if (ctx.attemptTimer !== null) clearTimeout(ctx.attemptTimer)
-    ctx.attemptTimer = null
-  }
-
-  function clearReconnectTimers(): void {
-    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
-    if (ctx.manualTimer !== null) clearTimeout(ctx.manualTimer)
-    ctx.retryTimer = null
-    ctx.manualTimer = null
-    clearAttemptTimer()
-  }
-
-  /**
-   * Caiu depois de entrar: o mapa fica, a tela esmaece, e o cliente tenta
-   * voltar sozinho. `rev` volta a -1 porque o host responde a volta com o
-   * snapshot do rev ATUAL dele — igual ao último que chegou, se ninguém mexeu
-   * em nada — e esse snapshot precisa valer.
-   */
-  function beginReconnect(): void {
-    ctx.pending.clear()
-    // O host esquece o pedido de passagem de quem cai: "Aguardando o mestre…" mentiria.
-    const travelWaiting = ctx.state.travel?.phase === 'waiting'
-    if (travelWaiting) clearTravelTimer()
-    // Mesmo para o esconder-se: o disconnect apaga o pedido no host.
-    setState({ rev: -1, reconnecting: { since: Date.now(), attempt: 0, manual: false }, ...(travelWaiting ? { travel: undefined } : {}), ...forgetHideWaiting() })
-    ctx.manualTimer = setTimeout(() => {
-      ctx.manualTimer = null
-      const info = ctx.state.reconnecting
-      if (info !== undefined) setState({ reconnecting: { ...info, manual: true } })
-    }, MANUAL_RECONNECT_AFTER_MS)
-    scheduleAttempt()
-  }
-
-  function scheduleAttempt(): void {
-    const info = ctx.state.reconnecting
-    if (info === undefined) return
-    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
-    ctx.retryTimer = setTimeout(() => {
-      ctx.retryTimer = null
-      attemptNow()
-    }, reconnectDelayMs(info.attempt + 1))
-  }
-
-  function attemptNow(): void {
-    const info = ctx.state.reconnecting
-    if (info === undefined) return
-    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
-    ctx.retryTimer = null
-    setState({ reconnecting: { ...info, attempt: info.attempt + 1 } })
-    open()
-    const current = ctx.socket
-    clearAttemptTimer()
-    // O prazo vale até o `welcome`: socket que abre e ninguém responde também prende.
-    ctx.attemptTimer = setTimeout(() => {
-      ctx.attemptTimer = null
-      if (ctx.socket !== current) return
-      abandonAttempt()
-      scheduleAttempt()
-    }, RECONNECT_ATTEMPT_TIMEOUT_MS)
-  }
-
-  /** Larga a tentativa no ar sem que o `close` dela conte como queda nova. */
-  function abandonAttempt(): void {
-    clearAttemptTimer()
-    stopPing()
-    const current = ctx.socket
-    ctx.socket = null
-    current?.close()
-  }
+  const { clearReconnectTimers, attemptNow, abandonAttempt, stopPing, sendPing, hostSilent, probeAfterWake, sessionOver, dropSocket, open, detach, restart } = criarSocketEVoltaDeQueda(ctx)
 
   /**
    * DANÇA: o lote e o placar passam pela MESMA conferência do host antes de
@@ -1056,76 +814,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     })
   }
 
-  function clearWakeProbe(): void {
-    if (ctx.wakeProbeTimer !== null) clearTimeout(ctx.wakeProbeTimer)
-    ctx.wakeProbeTimer = null
-  }
-
-  function stopPing(): void {
-    if (ctx.pingTimer !== null) clearInterval(ctx.pingTimer)
-    ctx.pingTimer = null
-    clearWakeProbe()
-  }
-
-  /**
-   * O ping diz ao host se a aba está em segundo plano, para ele esperar mais.
-   * Com o MOTOR de um minigame ligando (`motorCarregando`), também: a thread
-   * vai travar por segundos e nenhum ping sai nesse meio.
-   */
-  function sendPing(): void {
-    send(isHidden() || ctx.motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
-  }
-
-  /**
-   * O host sumiu sem fechar? Só conta depois de entrar na sala: antes do
-   * `welcome` quem decide quanto esperar é a tela (o prazo do aperto de mão).
-   */
-  function hostSilent(): boolean {
-    const since = Math.max(ctx.lastHeardAt, ctx.watchingSince)
-    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= SILENCE_DEAD_AFTER_MS
-  }
-
-  function pingOrGiveUp(): void {
-    const agora = Date.now()
-    // A PÁGINA TRAVOU, não o host: o timer chegou muito depois da hora (o motor
-    // Godot de um minigame ligando prende a thread por segundos — 5,9 s medidos
-    // com a Bolha d'Água, 10/11/2026). O pong que o host mandou nesse meio está
-    // na fila, atrás deste timer: derrubar agora perderia o socket vivo (e o
-    // "Começar" clicado em seguida não sairia). Confirma como na volta da aba.
-    const travou = ctx.ultimoTiqueDoPing !== 0 && agora - ctx.ultimoTiqueDoPing >= PING_ATRASADO_MS
-    ctx.ultimoTiqueDoPing = agora
-    // Aba oculta: o timer pode estar rodando de minuto em minuto, e o silêncio
-    // medido assim é do timer, não do host. Quem decide é o `wake`, à vista.
-    if (!isHidden() && hostSilent()) {
-      if (travou) {
-        if (ctx.wakeProbeTimer === null) probeAfterWake()
-        return
-      }
-      dropSocket()
-      return
-    }
-    sendPing()
-  }
-
-  /** A tela acendeu com o host mudo: ping agora e, sem resposta em `WAKE_PROBE_MS`, volta já. */
-  function probeAfterWake(): void {
-    ctx.watchingSince = Date.now()
-    sendPing()
-    clearWakeProbe()
-    const probed = ctx.socket
-    ctx.wakeProbeTimer = setTimeout(() => {
-      ctx.wakeProbeTimer = null
-      if (ctx.socket !== probed || ctx.lastHeardAt >= ctx.watchingSince) return
-      dropSocket()
-      attemptNow()
-    }, WAKE_PROBE_MS)
-  }
-
-  /** Depois de kicked/closed/error a queda é esperada: o mestre derrubou de propósito. */
-  function sessionOver(): boolean {
-    return ctx.state.status === 'kicked' || ctx.state.status === 'closed' || ctx.state.status === 'error' || ctx.state.status === 'replaced'
-  }
-
   /** SONS AO VIVO: o que cada `som.*` faz com os loops guardados para quem assinar depois. */
   function guardarLoopVivo(msg: SomHostMessage): void {
     switch (msg.type) {
@@ -1155,52 +843,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     const esperaS = Math.max(0, Date.now() - vivo.recebidoEm) / 1000
     const deslocamentoS = Math.min(SOM_DESLOCAMENTO_MAX_S, Math.round(((vivo.msg.deslocamentoS ?? 0) + esperaS) * 1000) / 1000)
     return deslocamentoS > 0 ? { ...vivo.msg, deslocamentoS } : vivo.msg
-  }
-
-  /** O socket atual morreu (com ou sem `close`): volta sozinho, ou explica na tela. */
-  function handleSocketLost(): void {
-    // COMPARTILHAR COM O MESTRE: a queda apagou a marca no host; a volta manda a medida de novo.
-    ctx.medidaEnviada = null
-    // SONS AO VIVO: na volta o mestre manda os loops de novo, no ponto de agora; o parado durante a queda não volta.
-    ctx.loopsVivos.clear()
-    // A chave era deste socket: a volta recebe outra.
-    ctx.chaveDaMidia = null
-    // CHAT: a resposta do envio no ar morreu com o socket; "Enviando…" mentiria para sempre.
-    if (ctx.state.chatSend !== undefined) setState({ chatSend: undefined })
-    // AJUSTE RÁPIDO: idem — a ficha otimista volta já ao que a mesa tem, em vez de esperar o prazo.
-    perderAjustes()
-    // BATALHA F1: a faixa sai; a volta recebe o recorte de agora (o host recomeça a conexão nova do zero).
-    esquecerBatalha()
-    if (sessionOver()) return
-    if (ctx.state.reconnecting !== undefined) {
-      // A tentativa falhou (a rede ainda não voltou): a próxima espera mais.
-      clearAttemptTimer()
-      scheduleAttempt()
-      return
-    }
-    // VOLTO JÁ: o jogador saiu de propósito (celular no bolso, aba de lado).
-    // A queda não vira aviso nem volta sozinha; o "Voltar" religa.
-    if (ctx.state.away === true) return
-    // Já estava na sala: Wi-Fi que pisca ou tela bloqueada. Volta sozinho.
-    if (ctx.state.playerId !== undefined) {
-      beginReconnect()
-      return
-    }
-    // Nunca entrou (endereço errado, sala que não existe): a tela explica.
-    setState({ status: 'error', error: CONNECTION_LOST })
-  }
-
-  /**
-   * Larga o socket que o navegador ainda acha aberto (Wi-Fi que sumiu sem FIN,
-   * host que já nos deu como caídos) e segue como se o `close` tivesse chegado.
-   * O `close` real, se vier, acha outro socket no lugar e é ignorado.
-   */
-  function dropSocket(): void {
-    const current = ctx.socket
-    ctx.socket = null
-    stopPing()
-    current?.close()
-    handleSocketLost()
   }
 
   /**
@@ -2079,132 +1721,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       default:
         return
     }
-  }
-
-  /**
-   * O `join` do jogador. Com conta: o PIN só até o primeiro `welcome`; depois
-   * (e nas voltas de queda) o aparelho lembrado, que é a conta de novo — de
-   * outro aparelho também. Sem ele, o resume desta sessão. `null` = a entrada
-   * com conta não tem com o que entrar. Sem conta: o resume ou o nome, como sempre.
-   */
-  function playerJoin(): JoinMessage | null {
-    // ENTRAR PELO LOBBY: o bilhete vai sozinho — o host derruba o `join` que o traga com PIN, aparelho ou resume.
-    if (ctx.pendingBilhete !== null) return { type: 'join', code, name, ticket: ctx.pendingBilhete }
-    if (ctx.pendingPin !== null) {
-      const label = ctx.pendingPin.rotulo.length > 0 ? { deviceLabel: ctx.pendingPin.rotulo } : {}
-      return { type: 'join', code, name, pin: ctx.pendingPin.pin, ...label }
-    }
-    const device = options.conta === undefined || peloBilhete ? null : readAparelho(storage)
-    if (device !== null) return { type: 'join', code, name: device.nome, device: device.token }
-    const resume = readResume(storage, code)
-    if (resume) return { type: 'join', code, name, resume }
-    return options.conta === undefined ? { type: 'join', code, name } : null
-  }
-
-  function open(): void {
-    ctx.pending.clear()
-    // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
-    ctx.chaveDaMidia = null
-    const current = createSocket(url)
-    ctx.socket = current
-    current.onopen = () => {
-      if (ctx.socket !== current) return
-      const join = isTable ? tableJoin(code, name, options.tableKey) : playerJoin()
-      if (join === null) {
-        // Entrar com a conta sem PIN, sem aparelho lembrado e sem sessão para retomar: só o PIN de novo resolve.
-        setState({ status: 'error', error: 'account_device', reconnecting: undefined })
-        current.close()
-        return
-      }
-      // O prazo do silêncio conta a partir de agora, não da conexão anterior.
-      ctx.lastHeardAt = Date.now()
-      send(options.aceitaGzip === true ? { ...join, accept: [ACEITA_GZIP] } : join)
-      // Este jogador aplica só o que mudou (`net/viewPatch.ts`). Vai depois do
-      // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
-      send({ type: 'view.patches' })
-      stopPing()
-      ctx.ultimoTiqueDoPing = Date.now()
-      ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)
-    }
-    // Pacote comprimido abre fora de ordem (assíncrono): a entrada o põe de volta na fila.
-    // Aberto depois de a conexão trocar de socket, não vale mais nada.
-    const receive = criarEntradaEmOrdem((data) => {
-      if (ctx.socket === current) handleMessage(data)
-    })
-    current.onmessage = (event) => {
-      if (ctx.socket !== current) return
-      // Qualquer mensagem do host é prova de vida, não só o pong.
-      ctx.lastHeardAt = Date.now()
-      clearWakeProbe()
-      receive(event.data)
-    }
-    current.onerror = () => {
-      // O browser sempre dispara `close` depois; o tratamento fica lá.
-    }
-    current.onclose = () => {
-      if (ctx.socket !== current) return
-      // Ninguém mais escuta este socket: o ping para já.
-      stopPing()
-      // A queda só é tratada depois do que chegou antes dela: o `kicked` ou o
-      // `session.replaced` atrás de um pacote ainda abrindo decide que não há volta.
-      receive.quandoEsvaziar(() => {
-        if (ctx.socket !== current) return
-        ctx.socket = null
-        handleSocketLost()
-      })
-    }
-  }
-
-  function detach(): void {
-    ctx.loopsVivos.clear()
-    ctx.chaveDaMidia = null
-    clearReconnectTimers()
-    stopWalk()
-    stopPing()
-    clearSignalTimers()
-    clearLaserTimer()
-    clearPlayerLasers()
-    resetOwnLaser()
-    clearDoorNotice()
-    clearMoveNotice()
-    clearTravelTimer()
-    clearItemTimer()
-    clearCompraTimer()
-    clearLeverTimer()
-    clearHazardNotice()
-    clearCallTimer()
-    clearHideTimer()
-    forgetPointActions()
-    clearNoiseTimer()
-    clearSecretCheckNotice()
-    clearMapSharedTimer()
-    clearTokenAction()
-    clearWaitEndedTimer()
-    clearPassageOpenedTimer()
-    clearSharedRouteTimer()
-    clearPeekTimer()
-    clearEnvioDePersonagemTimer()
-    perderAjustes()
-    clearLivroTimer()
-    esquecerBatalha()
-    const current = ctx.socket
-    ctx.socket = null
-    current?.close()
-  }
-
-  /** Socket novo (reconectar), reaproveitando o resumeToken guardado. */
-  function restart(): void {
-    detach()
-    // `places` fica: o host não reenvia o desenho dos lugares de antes, e o
-    // primeiro snapshot da volta solta o que ele não lembrar mais.
-    dropQueuedSecretChecks()
-    ctx.received = null
-    // As marcas de "me avise" saem: a volta pode cair em outra cena. O Volto
-    // já também: quem diz se ele segue fora é o host, na retomada.
-    // O chat fica, como na volta automática: o `welcome` zera as listas e as
-    // menções não lidas voltam com a história do canal delas.
-    setState({ status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, destinations: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, alarm: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, paused: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
-    open()
   }
 
   open()

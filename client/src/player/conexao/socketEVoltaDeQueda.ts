@@ -1,0 +1,378 @@
+/** O socket do jogador: abrir, entrar (`join`), o ping, o silêncio do host, a queda e a volta sozinha, largar e recomeçar. Saiu da closure de `createPlayerConnection`. */
+import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
+import type { JoinMessage, PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
+import { readAparelho, readResume } from './memoriaDoAparelho'
+import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
+import { ACEITA_GZIP, criarEntradaEmOrdem } from '../../net/pacoteComprimido'
+import type { PlayerState } from './estado'
+import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
+import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
+import type { criarSegredoPassagemEViagem } from './segredoPassagemEViagem'
+import type { criarAvisosDoMapa } from './avisosDoMapa'
+import type { criarPedidosNoAr } from './pedidosNoAr'
+import type { criarNotasAcoesELaser } from './notasAcoesELaser'
+import type { criarAvisosDosPedidos } from './avisosDosPedidos'
+import type { VariaveisDaConexao } from './variaveis'
+
+/** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
+export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received'> {
+  readonly clearTravelTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearTravelTimer']
+  readonly setState: (patch: Partial<PlayerState>) => void
+  readonly forgetHideWaiting: ReturnType<typeof criarAvisosDoMapa>['forgetHideWaiting']
+  readonly send: (message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage) => boolean
+  readonly isHidden: () => boolean
+  readonly perderAjustes: ReturnType<typeof criarPedidosNoAr>['perderAjustes']
+  readonly esquecerBatalha: ReturnType<typeof criarPedidosNoAr>['esquecerBatalha']
+  readonly code: PlayerConnectionOptions['code']
+  readonly name: PlayerConnectionOptions['name']
+  readonly options: PlayerConnectionOptions
+  readonly peloBilhete: boolean
+  readonly storage: StorageLike | null
+  readonly createSocket: PlayerConnectionOptions['createSocket']
+  readonly url: PlayerConnectionOptions['url']
+  readonly isTable: boolean
+  readonly handleMessage: (raw: unknown) => void
+  readonly stopWalk: () => void
+  readonly clearSignalTimers: () => void
+  readonly clearLaserTimer: ReturnType<typeof criarNotasAcoesELaser>['clearLaserTimer']
+  readonly clearPlayerLasers: ReturnType<typeof criarNotasAcoesELaser>['clearPlayerLasers']
+  readonly resetOwnLaser: ReturnType<typeof criarNotasAcoesELaser>['resetOwnLaser']
+  readonly clearDoorNotice: ReturnType<typeof criarAvisosDoMapa>['clearDoorNotice']
+  readonly clearMoveNotice: ReturnType<typeof criarAvisosDoMapa>['clearMoveNotice']
+  readonly clearItemTimer: ReturnType<typeof criarPedidosNoAr>['clearItemTimer']
+  readonly clearCompraTimer: ReturnType<typeof criarAvisosDosPedidos>['clearCompraTimer']
+  readonly clearLeverTimer: ReturnType<typeof criarAvisosDosPedidos>['clearLeverTimer']
+  readonly clearHazardNotice: ReturnType<typeof criarAvisosDoMapa>['clearHazardNotice']
+  readonly clearCallTimer: ReturnType<typeof criarAvisosDosPedidos>['clearCallTimer']
+  readonly clearHideTimer: ReturnType<typeof criarAvisosDoMapa>['clearHideTimer']
+  readonly forgetPointActions: ReturnType<typeof criarAvisosDosPedidos>['forgetPointActions']
+  readonly clearNoiseTimer: ReturnType<typeof criarAvisosDosPedidos>['clearNoiseTimer']
+  readonly clearSecretCheckNotice: ReturnType<typeof criarSegredoPassagemEViagem>['clearSecretCheckNotice']
+  readonly clearMapSharedTimer: () => void
+  readonly clearTokenAction: ReturnType<typeof criarNotasAcoesELaser>['clearTokenAction']
+  readonly clearWaitEndedTimer: ReturnType<typeof criarNotasAcoesELaser>['clearWaitEndedTimer']
+  readonly clearPassageOpenedTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearPassageOpenedTimer']
+  readonly clearSharedRouteTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearSharedRouteTimer']
+  readonly clearPeekTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearPeekTimer']
+  readonly clearEnvioDePersonagemTimer: ReturnType<typeof criarPedidosNoAr>['clearEnvioDePersonagemTimer']
+  readonly clearLivroTimer: ReturnType<typeof criarAvisosDosPedidos>['clearLivroTimer']
+  readonly dropQueuedSecretChecks: ReturnType<typeof criarSegredoPassagemEViagem>['dropQueuedSecretChecks']
+  readonly NO_PASSAGE_WATCH: ReturnType<typeof criarSegredoPassagemEViagem>['NO_PASSAGE_WATCH']
+}
+
+export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
+  function clearAttemptTimer(): void {
+    if (ctx.attemptTimer !== null) clearTimeout(ctx.attemptTimer)
+    ctx.attemptTimer = null
+  }
+
+  function clearReconnectTimers(): void {
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    if (ctx.manualTimer !== null) clearTimeout(ctx.manualTimer)
+    ctx.retryTimer = null
+    ctx.manualTimer = null
+    clearAttemptTimer()
+  }
+
+  /**
+   * Caiu depois de entrar: o mapa fica, a tela esmaece, e o cliente tenta
+   * voltar sozinho. `rev` volta a -1 porque o host responde a volta com o
+   * snapshot do rev ATUAL dele — igual ao último que chegou, se ninguém mexeu
+   * em nada — e esse snapshot precisa valer.
+   */
+  function beginReconnect(): void {
+    ctx.pending.clear()
+    // O host esquece o pedido de passagem de quem cai: "Aguardando o mestre…" mentiria.
+    const travelWaiting = ctx.state.travel?.phase === 'waiting'
+    if (travelWaiting) ctx.clearTravelTimer()
+    // Mesmo para o esconder-se: o disconnect apaga o pedido no host.
+    ctx.setState({ rev: -1, reconnecting: { since: Date.now(), attempt: 0, manual: false }, ...(travelWaiting ? { travel: undefined } : {}), ...ctx.forgetHideWaiting() })
+    ctx.manualTimer = setTimeout(() => {
+      ctx.manualTimer = null
+      const info = ctx.state.reconnecting
+      if (info !== undefined) ctx.setState({ reconnecting: { ...info, manual: true } })
+    }, MANUAL_RECONNECT_AFTER_MS)
+    scheduleAttempt()
+  }
+
+  function scheduleAttempt(): void {
+    const info = ctx.state.reconnecting
+    if (info === undefined) return
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    ctx.retryTimer = setTimeout(() => {
+      ctx.retryTimer = null
+      attemptNow()
+    }, reconnectDelayMs(info.attempt + 1))
+  }
+
+  function attemptNow(): void {
+    const info = ctx.state.reconnecting
+    if (info === undefined) return
+    if (ctx.retryTimer !== null) clearTimeout(ctx.retryTimer)
+    ctx.retryTimer = null
+    ctx.setState({ reconnecting: { ...info, attempt: info.attempt + 1 } })
+    open()
+    const current = ctx.socket
+    clearAttemptTimer()
+    // O prazo vale até o `welcome`: socket que abre e ninguém responde também prende.
+    ctx.attemptTimer = setTimeout(() => {
+      ctx.attemptTimer = null
+      if (ctx.socket !== current) return
+      abandonAttempt()
+      scheduleAttempt()
+    }, RECONNECT_ATTEMPT_TIMEOUT_MS)
+  }
+
+  /** Larga a tentativa no ar sem que o `close` dela conte como queda nova. */
+  function abandonAttempt(): void {
+    clearAttemptTimer()
+    stopPing()
+    const current = ctx.socket
+    ctx.socket = null
+    current?.close()
+  }
+
+  function clearWakeProbe(): void {
+    if (ctx.wakeProbeTimer !== null) clearTimeout(ctx.wakeProbeTimer)
+    ctx.wakeProbeTimer = null
+  }
+
+  function stopPing(): void {
+    if (ctx.pingTimer !== null) clearInterval(ctx.pingTimer)
+    ctx.pingTimer = null
+    clearWakeProbe()
+  }
+
+  /**
+   * O ping diz ao host se a aba está em segundo plano, para ele esperar mais.
+   * Com o MOTOR de um minigame ligando (`motorCarregando`), também: a thread
+   * vai travar por segundos e nenhum ping sai nesse meio.
+   */
+  function sendPing(): void {
+    ctx.send(ctx.isHidden() || ctx.motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
+  }
+
+  /**
+   * O host sumiu sem fechar? Só conta depois de entrar na sala: antes do
+   * `welcome` quem decide quanto esperar é a tela (o prazo do aperto de mão).
+   */
+  function hostSilent(): boolean {
+    const since = Math.max(ctx.lastHeardAt, ctx.watchingSince)
+    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= SILENCE_DEAD_AFTER_MS
+  }
+
+  function pingOrGiveUp(): void {
+    const agora = Date.now()
+    // A PÁGINA TRAVOU, não o host: o timer chegou muito depois da hora (o motor
+    // Godot de um minigame ligando prende a thread por segundos — 5,9 s medidos
+    // com a Bolha d'Água, 10/11/2026). O pong que o host mandou nesse meio está
+    // na fila, atrás deste timer: derrubar agora perderia o socket vivo (e o
+    // "Começar" clicado em seguida não sairia). Confirma como na volta da aba.
+    const travou = ctx.ultimoTiqueDoPing !== 0 && agora - ctx.ultimoTiqueDoPing >= PING_ATRASADO_MS
+    ctx.ultimoTiqueDoPing = agora
+    // Aba oculta: o timer pode estar rodando de minuto em minuto, e o silêncio
+    // medido assim é do timer, não do host. Quem decide é o `wake`, à vista.
+    if (!ctx.isHidden() && hostSilent()) {
+      if (travou) {
+        if (ctx.wakeProbeTimer === null) probeAfterWake()
+        return
+      }
+      dropSocket()
+      return
+    }
+    sendPing()
+  }
+
+  /** A tela acendeu com o host mudo: ping agora e, sem resposta em `WAKE_PROBE_MS`, volta já. */
+  function probeAfterWake(): void {
+    ctx.watchingSince = Date.now()
+    sendPing()
+    clearWakeProbe()
+    const probed = ctx.socket
+    ctx.wakeProbeTimer = setTimeout(() => {
+      ctx.wakeProbeTimer = null
+      if (ctx.socket !== probed || ctx.lastHeardAt >= ctx.watchingSince) return
+      dropSocket()
+      attemptNow()
+    }, WAKE_PROBE_MS)
+  }
+
+  /** Depois de kicked/closed/error a queda é esperada: o mestre derrubou de propósito. */
+  function sessionOver(): boolean {
+    return ctx.state.status === 'kicked' || ctx.state.status === 'closed' || ctx.state.status === 'error' || ctx.state.status === 'replaced'
+  }
+
+  /** O socket atual morreu (com ou sem `close`): volta sozinho, ou explica na tela. */
+  function handleSocketLost(): void {
+    // COMPARTILHAR COM O MESTRE: a queda apagou a marca no host; a volta manda a medida de novo.
+    ctx.medidaEnviada = null
+    // SONS AO VIVO: na volta o mestre manda os loops de novo, no ponto de agora; o parado durante a queda não volta.
+    ctx.loopsVivos.clear()
+    // A chave era deste socket: a volta recebe outra.
+    ctx.chaveDaMidia = null
+    // CHAT: a resposta do envio no ar morreu com o socket; "Enviando…" mentiria para sempre.
+    if (ctx.state.chatSend !== undefined) ctx.setState({ chatSend: undefined })
+    // AJUSTE RÁPIDO: idem — a ficha otimista volta já ao que a mesa tem, em vez de esperar o prazo.
+    ctx.perderAjustes()
+    // BATALHA F1: a faixa sai; a volta recebe o recorte de agora (o host recomeça a conexão nova do zero).
+    ctx.esquecerBatalha()
+    if (sessionOver()) return
+    if (ctx.state.reconnecting !== undefined) {
+      // A tentativa falhou (a rede ainda não voltou): a próxima espera mais.
+      clearAttemptTimer()
+      scheduleAttempt()
+      return
+    }
+    // VOLTO JÁ: o jogador saiu de propósito (celular no bolso, aba de lado).
+    // A queda não vira aviso nem volta sozinha; o "Voltar" religa.
+    if (ctx.state.away === true) return
+    // Já estava na sala: Wi-Fi que pisca ou tela bloqueada. Volta sozinho.
+    if (ctx.state.playerId !== undefined) {
+      beginReconnect()
+      return
+    }
+    // Nunca entrou (endereço errado, sala que não existe): a tela explica.
+    ctx.setState({ status: 'error', error: CONNECTION_LOST })
+  }
+
+  /**
+   * Larga o socket que o navegador ainda acha aberto (Wi-Fi que sumiu sem FIN,
+   * host que já nos deu como caídos) e segue como se o `close` tivesse chegado.
+   * O `close` real, se vier, acha outro socket no lugar e é ignorado.
+   */
+  function dropSocket(): void {
+    const current = ctx.socket
+    ctx.socket = null
+    stopPing()
+    current?.close()
+    handleSocketLost()
+  }
+
+  /**
+   * O `join` do jogador. Com conta: o PIN só até o primeiro `welcome`; depois
+   * (e nas voltas de queda) o aparelho lembrado, que é a conta de novo — de
+   * outro aparelho também. Sem ele, o resume desta sessão. `null` = a entrada
+   * com conta não tem com o que entrar. Sem conta: o resume ou o nome, como sempre.
+   */
+  function playerJoin(): JoinMessage | null {
+    // ENTRAR PELO LOBBY: o bilhete vai sozinho — o host derruba o `join` que o traga com PIN, aparelho ou resume.
+    if (ctx.pendingBilhete !== null) return { type: 'join', code: ctx.code, name: ctx.name, ticket: ctx.pendingBilhete }
+    if (ctx.pendingPin !== null) {
+      const label = ctx.pendingPin.rotulo.length > 0 ? { deviceLabel: ctx.pendingPin.rotulo } : {}
+      return { type: 'join', code: ctx.code, name: ctx.name, pin: ctx.pendingPin.pin, ...label }
+    }
+    const device = ctx.options.conta === undefined || ctx.peloBilhete ? null : readAparelho(ctx.storage)
+    if (device !== null) return { type: 'join', code: ctx.code, name: device.nome, device: device.token }
+    const resume = readResume(ctx.storage, ctx.code)
+    if (resume) return { type: 'join', code: ctx.code, name: ctx.name, resume }
+    return ctx.options.conta === undefined ? { type: 'join', code: ctx.code, name: ctx.name } : null
+  }
+
+  function open(): void {
+    ctx.pending.clear()
+    // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
+    ctx.chaveDaMidia = null
+    const current = ctx.createSocket(ctx.url)
+    ctx.socket = current
+    current.onopen = () => {
+      if (ctx.socket !== current) return
+      const join = ctx.isTable ? tableJoin(ctx.code, ctx.name, ctx.options.tableKey) : playerJoin()
+      if (join === null) {
+        // Entrar com a conta sem PIN, sem aparelho lembrado e sem sessão para retomar: só o PIN de novo resolve.
+        ctx.setState({ status: 'error', error: 'account_device', reconnecting: undefined })
+        current.close()
+        return
+      }
+      // O prazo do silêncio conta a partir de agora, não da conexão anterior.
+      ctx.lastHeardAt = Date.now()
+      ctx.send(ctx.options.aceitaGzip === true ? { ...join, accept: [ACEITA_GZIP] } : join)
+      // Este jogador aplica só o que mudou (`net/viewPatch.ts`). Vai depois do
+      // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
+      ctx.send({ type: 'view.patches' })
+      stopPing()
+      ctx.ultimoTiqueDoPing = Date.now()
+      ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)
+    }
+    // Pacote comprimido abre fora de ordem (assíncrono): a entrada o põe de volta na fila.
+    // Aberto depois de a conexão trocar de socket, não vale mais nada.
+    const receive = criarEntradaEmOrdem((data) => {
+      if (ctx.socket === current) ctx.handleMessage(data)
+    })
+    current.onmessage = (event) => {
+      if (ctx.socket !== current) return
+      // Qualquer mensagem do host é prova de vida, não só o pong.
+      ctx.lastHeardAt = Date.now()
+      clearWakeProbe()
+      receive(event.data)
+    }
+    current.onerror = () => {
+      // O browser sempre dispara `close` depois; o tratamento fica lá.
+    }
+    current.onclose = () => {
+      if (ctx.socket !== current) return
+      // Ninguém mais escuta este socket: o ping para já.
+      stopPing()
+      // A queda só é tratada depois do que chegou antes dela: o `kicked` ou o
+      // `session.replaced` atrás de um pacote ainda abrindo decide que não há volta.
+      receive.quandoEsvaziar(() => {
+        if (ctx.socket !== current) return
+        ctx.socket = null
+        handleSocketLost()
+      })
+    }
+  }
+
+  function detach(): void {
+    ctx.loopsVivos.clear()
+    ctx.chaveDaMidia = null
+    clearReconnectTimers()
+    ctx.stopWalk()
+    stopPing()
+    ctx.clearSignalTimers()
+    ctx.clearLaserTimer()
+    ctx.clearPlayerLasers()
+    ctx.resetOwnLaser()
+    ctx.clearDoorNotice()
+    ctx.clearMoveNotice()
+    ctx.clearTravelTimer()
+    ctx.clearItemTimer()
+    ctx.clearCompraTimer()
+    ctx.clearLeverTimer()
+    ctx.clearHazardNotice()
+    ctx.clearCallTimer()
+    ctx.clearHideTimer()
+    ctx.forgetPointActions()
+    ctx.clearNoiseTimer()
+    ctx.clearSecretCheckNotice()
+    ctx.clearMapSharedTimer()
+    ctx.clearTokenAction()
+    ctx.clearWaitEndedTimer()
+    ctx.clearPassageOpenedTimer()
+    ctx.clearSharedRouteTimer()
+    ctx.clearPeekTimer()
+    ctx.clearEnvioDePersonagemTimer()
+    ctx.perderAjustes()
+    ctx.clearLivroTimer()
+    ctx.esquecerBatalha()
+    const current = ctx.socket
+    ctx.socket = null
+    current?.close()
+  }
+
+  /** Socket novo (reconectar), reaproveitando o resumeToken guardado. */
+  function restart(): void {
+    detach()
+    // `places` fica: o host não reenvia o desenho dos lugares de antes, e o
+    // primeiro snapshot da volta solta o que ele não lembrar mais.
+    ctx.dropQueuedSecretChecks()
+    ctx.received = null
+    // As marcas de "me avise" saem: a volta pode cair em outra cena. O Volto
+    // já também: quem diz se ele segue fora é o host, na retomada.
+    // O chat fica, como na volta automática: o `welcome` zera as listas e as
+    // menções não lidas voltam com a história do canal delas.
+    ctx.setState({ status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, destinations: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, alarm: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, paused: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
+    open()
+  }
+
+  return { clearAttemptTimer, clearReconnectTimers, beginReconnect, scheduleAttempt, attemptNow, abandonAttempt, clearWakeProbe, stopPing, sendPing, hostSilent, pingOrGiveUp, probeAfterWake, sessionOver, handleSocketLost, dropSocket, playerJoin, open, detach, restart }
+}
