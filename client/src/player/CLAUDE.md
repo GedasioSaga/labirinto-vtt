@@ -30,14 +30,24 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - `let` do efeito não sai: quem precisa dele recebe função (`destruido()`, `definirConsertarQuadro`).
   - Para mexer: o código está no `vista/<assunto>.ts`. Ref nova entra em `ContextoDaVista` e no `ctx` do componente; prop nova entra em `UltimasDaVista` (`PropsComPadrao` se tem padrão na desestruturação, `PropsSemPadrao` se não).
   - Caracterização: os `PlayerView.*.test.tsx` (42 arquivos, montam a tela de verdade com um `Application` sem GPU).
-- `main.tsx` ⚠ (3.597 linhas): monta a tela, liga a conexão (`:3507`) e trata os gestos que viram pedido ao mestre.
+- `main.tsx` (Fase 3, 11/12/2026; 461 linhas, era 3.594): a página. Ficou só a costura: o tema, o `Session` (`:52`) e o `PlayerApp` (`:290`, liga a conexão em `:371`).
+  - Continua exportando o que exportava (`Session`, `PlayerApp`, `welcomeName`, este reexportado de `pagina/`): quem importa de `./main` não muda.
+  - O `Session` chama os hooks de `pagina/` na ordem de antes e guarda no meio só o que o `PlayerMarkCard.test.tsx` lê no fonte (`openMarkId`, `closeMark`, o `onMarkOpen` da `PlayerView` e o `<PlayerMarkCard>`). Por isso o mapa ao vivo (as `PlayerView`) e o cartão do bilhete continuam no JSX do `main.tsx`.
+- `pagina/` (Fase 3): os pedaços que saíram do `main.tsx`. Nenhum importa `../main` (sem ciclo).
+  - Entrada na mesa: `memoriaDaEntrada.ts` (resume, última entrada, socket espelhado, `welcomeName`, `REASON_TEXT`), `convite.tsx` (ENTRAR PELO LOBBY) e `telasDeEntrada.tsx` (`Screen`, `JoinForm`, `WaitingScreen`, `AwayScreen`).
+  - Tipos e constantes: `tipos.ts` (`SessionProps`, `Notice`, os pedidos de câmera e de menu, e `EstadoNaMesa` com a guarda `estaNaMesa`), `constantes.ts` (listas vazias estáveis, textos fixos, `HANDSHAKE_DEADLINE_MS`) e `recusaDaBatalhaDBT.ts`.
+  - **Os hooks do `Session`**, em blocos na ordem de antes: `usarEstadoEFerramentas`, `usarMenusNotasECaminho`, `usarFichasEInventario`, `usarPinoAbertoEPuzzle`, `usarDocumentos`, `usarRevelacaoECartoes` e `usarMedidaEConversa`. Cada um recebe um `ctx` tipado (`Pick<SessionProps, ...>` e `Pick<ReturnType<typeof usarX>, ...>` dos blocos de antes) e devolve o que o resto usa. No `Session`: `const x = usarX({ ...props, ...blocoAnterior })` e a desestruturação do que o próprio `main.tsx` usa.
+  - **A tela da mesa** (dentro de `if (estaNaMesa(state))`): `calcularTelaDaMesa.ts` (os valores antes do JSX) e as seções, funções que recebem `ctx` e devolvem JSX, chamadas no lugar dos filhos de antes: `batalhaNoMapa`, `painelDoJogador`, `faixasECantos`, `cartoesDaMesa`, `recadosERespostas`, (o cartão do bilhete fica no `main.tsx`), `avisosERecusas` e `telasPorCima`. Não são componentes: não têm hook e não mudam a árvore do React (só um fragmento em volta de cada grupo).
+  - Fora da mesa: `telaForaDaMesa.tsx` (espera, conectando, removido, encerrada, erro).
+  - Para mexer: o código está no `pagina/<assunto>`. Hook novo entra no bloco do assunto (a ordem dos hooks é a da chamada no `Session`); valor que outro bloco ou seção precisa sai no `return` do bloco e entra no `Pick` de quem usa.
+  - Caracterização: os `main.*.test.tsx` (39 arquivos, montam a página com a conexão de mentira), `PlayerMarkCard.test.tsx` (lê o fonte do `main.tsx`) e `folhaSemGrimorio.test.ts`.
 - Painéis e cartões: `PlayerPanel.tsx`, `PlayerPinCard.tsx`, `PlayerFicha.tsx`, `PlayerInventory.tsx`, `PlayerChat.tsx`...
 - Subpastas: `fechadura/`, `puzzle/` e `visaoDeTeste/` (o lado jogador da Visão de jogador).
 
 ## O que NÃO mora aqui
 - A decisão. Quem decide é o mestre (`net/hostSession.ts`). O jogador só pede, mostra e prevê (movimento otimista, depois confirmado).
 - Regra copiada do mestre. Ela mora em `client/src/regras/`, e daqui só se importa.
-- O site do Lobby, que fica em `lobby-site/`. Ele reaproveita `components/batalha/BatalhaDoJogador.tsx`, como este `main.tsx` também faz.
+- O site do Lobby, que fica em `lobby-site/`. Ele reaproveita `components/batalha/BatalhaDoJogador.tsx`, como a página do jogador também faz (`pagina/batalhaNoMapa.tsx`).
 
 ## Imports
 - Pode importar:
@@ -56,6 +66,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Feito em 11/12 (rodada 1): tipos, props, desenho por assunto, as funções da closure em fábricas com `ctx` e os blocos do efeito de montagem (cena, relógios, gestos) em `vista/`. O arquivo ficou abaixo de 1.000 linhas (era 6.560).
   - Falta: o `setup`/desmontagem do efeito e o `redraw` (`vista/redesenho.ts`, ~570 linhas) ainda são os maiores pedaços; `vista/montarCena.ts` está perto de 1.000 linhas e não deve crescer (camada nova vai num módulo ao lado).
 - `main.tsx`: os gestos e os pedidos saem por assunto.
+  - Feito em 11/12 (rodada 1): as telas de entrada, a memória do aparelho, o convite, os tipos, os hooks do `Session` em 7 blocos e o render da mesa em seções (ver `pagina/`). O arquivo ficou abaixo de 1.000 linhas (461).
+  - Falta (se for preciso): o JSX das `PlayerView` do mapa ao vivo (~170 linhas) e o `PlayerApp` (~170) ainda moram no `main.tsx`; as seções recebem `ctx` grandes (o `cartoesDaMesa` usa ~50 nomes) e podem virar menores por assunto.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização da área.
   2. Mover sem mudar o comportamento.
