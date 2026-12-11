@@ -1,42 +1,54 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 11/12/2026 00:10.
+Atualizado em 11/12/2026 00:32.
 
 ## Objetivo
-Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase por fase, partindo da 0.6.35 (aceita). Deixar o programa legível para o Claude: regra num lugar só, arquivos de lógica até 1.000 linhas, teste da campanha inteira travando a publicação.
+Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase por fase, partindo da 0.6.35 (aceita). O programa tem de ficar legível para o Claude:
+- regra num lugar só;
+- arquivos de lógica com até 1.000 linhas;
+- o teste da campanha inteira travando a publicação.
 
 ## Estado atual
-- Fase 0 em andamento.
-- Disco: 26 GB livres. Apagados `C:/dev/Jogo Magic/target` e o Temp antigo, ambos com ok do dono.
-- 20 worktrees velhos removidos, com patches fora do git em `docs/arquivo/worktrees/`. Ficaram 3 com trabalho fora da main: `agent-aad5854a2ce6d4548`, `wf_78f14e41-17a-2` e `wf_d613a259-429-22`.
-- 20 branches apagadas, com a lista em `docs/arquivo/branches-apagadas-2026-12-11.txt`. Os 9 stashes viraram patch em `docs/arquivo/stashes/`.
-- Pasta principal limpa. Commits: b601b4840, 370abc564, 4f544f7a7, 9ecdceae7, 50f1858b0.
-- `docs/REGRAS-DE-TRABALHO.md` virou a fonte única das regras.
-- Rodando agora, com 3 agentes em arquivos separados:
-  - teste da campanha inteira + trava no `scripts/publicar-versao.cjs`;
-  - `scripts/guarda-do-codigo.cjs`;
-  - `ARCHITECTURE.md` e os `CLAUDE.md` da raiz e de cada pasta.
-- `tsc` passa (exit 0) só com `NODE_OPTIONS=--max-old-space-size=12288`.
-- Ainda soltas, para o dono decidir: as pastas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`, e `.claude/worktrees/agent-ac34e3a0d5a4beb5b` e `wf_319c925b-2b1-3`. Nenhuma é worktree registrado. Mais 83 branches fora da main.
+- **Fases 0 e 1 FEITAS** (commits c3d9d92f1 a a3fd91a4c). A 0.6.36 está sendo publicada com a trava.
+- **Trava**: `node scripts/publicar-versao.cjs --so-trava` confere a pasta limpa, depois a guarda do código, depois o teste `client/src/lib/campanhaInteira.idaEVolta.test.ts`.
+- **Guarda** (`scripts/guarda-do-codigo.cjs`, com config e base no mesmo lugar):
+  - 86 arquivos acima de 1000 linhas;
+  - 90 imports proibidos, todos de tela importando `net/`;
+  - a linha de base só desce.
+- **Docs**:
+  - `ARCHITECTURE.md`;
+  - `CLAUDE.md` na raiz e em net, player, pixi, stores, lib/batalha e components/batalha;
+  - `docs/REGRAS-DE-TRABALHO.md`;
+  - PEDIDOS virou uma fila de cerca de 200 linhas.
+- **Mapa da Fase 2**: `docs/planos/arrumacao-2026-12/FASE-2-MAPA.md`. Diz onde cada regra está copiada, os riscos e a ordem.
+- **Para o dono decidir**:
+  - pastas soltas `../labirinto-backup`, `-f6`, `-mesas`, `-mt8`;
+  - 2 pastas em `.claude/worktrees` que não estão registradas;
+  - 3 worktrees com trabalho fora da main;
+  - 82 branches fora da main.
 
 ## Próximos passos
-1. Fechar a Fase 0:
-   - PEDIDOS.md vira só a fila aberta, com o histórico em `docs/arquivo/PEDIDOS-2026.md`;
-   - receber o teste da campanha e a trava;
-   - publicar com a trava.
-2. Fase 1: ligar a guarda no publicar; conferir o `ARCHITECTURE.md` e os `CLAUDE.md`.
-3. Fase 2: criar a pasta `client/src/regras/` e unificar as cópias listadas no plano; rede tolerante; versão no arquivo salvo.
-4. Fase 3: partir os gigantes na ordem do plano.
+1. Terminar a publicação da 0.6.36 (worktree `../labirinto-release`) e fazer a limpeza: junções, worktree e branch.
+2. Fase 2, na ordem do FASE-2-MAPA:
+   1. alcance;
+   2. congelado;
+   3. camada oculta (só PlayerView);
+   4. ajudante;
+   5. veículo;
+   6. batalha (selos e reação `por`).
+
+   Depois: rede tolerante, versão no salvo e o que está no localStorage passando para arquivo.
+3. Fase 3: partir os gigantes e zerar os 90 imports tela->net.
 
 ## Critério de pronto
-São os 5 itens do fim do `PLANO.md`. A prova é a saída na conversa de:
-- `node scripts/guarda-do-codigo.cjs` (0 e 0);
-- o teste da campanha e a trava recusando quando ele falha;
-- o `rg` das regras duplicadas;
+São os 5 itens do fim do `PLANO.md`, mostrados na conversa:
+- guarda com 0 e 0;
+- teste da campanha passando e a trava recusando quando ele falha (já mostrado em 11/12 00:31);
+- `rg` das regras duplicadas só dentro de `regras/`;
 - `tsc` com exit 0 e a suíte;
-- `git status` limpo e a versão publicada.
+- `git status` limpo e a versão final publicada.
 
 ## Evidência
-- `tsc` com 12 GB de memória: exit 0 em 11/12. Sem o limite, exit 134 (falta de memória).
-- `df` em 11/12 00:00: C: com 26 GB livres.
-- `git worktree list`: main mais os 3 que ficaram. `git stash list`: vazio.
+- `node scripts/publicar-versao.cjs --so-trava` em 11/12 00:31: GUARDA OK, 1 teste passou, "trava: passou", exit=0.
+- `TRAVA_SIMULAR_FALHA=1 node scripts/publicar-versao.cjs --so-trava`: "TRAVA: teste da campanha inteira falhou; nada foi publicado.", exit=1.
+- `tsc` com `NODE_OPTIONS=--max-old-space-size=12288`: exit 0, rodado pelo agente da trava depois dos commits.

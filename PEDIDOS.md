@@ -10,6 +10,20 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - Plano de arrumação `docs/planos/arrumacao-2026-12/PLANO.md`, pelo /goal de 10/12 (fases 0 a 3, partindo da 0.6.35). Entradas mais novas do histórico, literais:
 - **11/12 00:04** /goal do dono (literal, texto inteiro em docs/planos/arrumacao-2026-12/PLANO.md + mensagem): "Cumprir o plano docs/planos/arrumacao-2026-12/PLANO.md do Labirinto, fase por fase (0, 1, 2, 3), partindo da 0.6.35 [...] Ou pare depois de 300 turnos." Antes: retrospectiva com conselho + 5 auditorias (10/12); escolhas do dono: teste fixo da campanha obrigatório antes de publicar; publicar sozinho com trava; gigantes já; 0.6.35 aceita como base.
 - **11/12 00:04** Fase 0 (respostas do dono): apagar C:/dev/Jogo Magic/target (sim, disco 5,4 -> 24,5 GB); 20 worktrees velhos já na main removidos com patch em docs/arquivo/worktrees/ (fora do git; 3 com trabalho fora da main ficaram); 20 branches já na main apagadas (lista em docs/arquivo/branches-apagadas-2026-12-11.txt; feat/menu-inicial ficou, está em uso); 9 stashes viraram patch em docs/arquivo/stashes/ e saíram; Minigames/ no .gitignore. DECISÃO DO CLAUDE: protocol.ts (só troca de ordem de 2 cases, sem efeito), ajusteDaFicha.ts e batalha/ordem.ts (só fim de linha) restaurados; docs/design/logo-mascara-caveira/ia/ (107 MB de rascunho de IA) fora do git; pastas soltas ../labirinto-backup, -f6, -mesas, -mt8 e .claude/worktrees/agent-ac34e3a0d5a4beb5b e wf_319c925b-2b1-3 NÃO são worktrees registrados: intocadas, para o dono decidir.
+- **11/12 00:32** Fases 0 e 1 FEITAS. Fase 0:
+  - teste da campanha inteira (c3d9d92f1);
+  - trava no publicar-versao.cjs (297b04c8d, a3fd91a4c), que recusa com a pasta suja, com a guarda reprovando ou com o teste falhando. Prova: `--so-trava` deu exit 0, e com `TRAVA_SIMULAR_FALHA=1` deu exit 1;
+  - PEDIDOS virou fila (21b0bc4f2), HANDOFF curto, REGRAS-DE-TRABALHO.
+
+  Fase 1:
+  - ARCHITECTURE.md e os CLAUDE.md da raiz e de 6 pastas (092234b95);
+  - guarda do código (bafafc57b): hoje 86 arquivos acima de 1000 linhas e 90 imports proibidos, todos de tela importando net/;
+  - mapa da Fase 2 em docs/planos/arrumacao-2026-12/FASE-2-MAPA.md.
+
+  DECISÃO DO CLAUDE:
+  - as Fases 0 e 1 saem juntas na 0.6.36, porque nenhuma muda o app;
+  - entraram na exceção de tamanho da guarda 4 tabelas e artes puras: gruposDoObjeto.ts, materiais.ts, carimbos/embutidos.ts e texturas/embutidas.ts;
+  - os 90 imports tela->net entram na linha de base e somem na Fase 3.
 
 ## Fila aberta
 
