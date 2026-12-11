@@ -60,7 +60,6 @@ import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { isPlayerSafePinImage, passageOf } from '../lib/pins'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
-  LASER_MAX_POINTS_PER_MESSAGE,
   LASER_SEND_INTERVAL_MS,
   LASER_TRAIL_MS,
   appendLaserPoints,
@@ -128,7 +127,6 @@ import {
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
 import { DICE_FEED_MAX, parseDiceRequest } from '../lib/dice'
-import { isDaVista } from '../lib/espiar'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { lembrar } from './objetosLembrados'
@@ -335,7 +333,6 @@ import {
   SHARED_ROUTE_TTL_MS,
   NO_ROUTE,
   PEEK_NOTICE_TTL_MS,
-  PEEK_WAIT_TIMEOUT_MS,
   SOCKET_OPEN,
   utf8,
   CONNECTION_LOST,
@@ -369,6 +366,7 @@ import {
 } from './conexao/ajudantesDoEstado'
 import type { PlayerConnection } from './conexao/contrato'
 import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
+import { criarPedidosDeEspiarELaser } from './conexao/pedidosDeEspiarELaser'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4323,6 +4321,39 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     sendMove,
     stopWalk,
     startWalk,
+    get medidaEsperando() {
+      return medidaEsperando
+    },
+    set medidaEsperando(valor) {
+      medidaEsperando = valor
+    },
+    get medidaTimer() {
+      return medidaTimer
+    },
+    enviarMedida,
+    armarMedidaTimer,
+    get peekTimer() {
+      return peekTimer
+    },
+    set peekTimer(valor) {
+      peekTimer = valor
+    },
+    clearPeekTimer,
+    failPeek,
+    get ownLaserBuffer() {
+      return ownLaserBuffer
+    },
+    get ownLaserTimer() {
+      return ownLaserTimer
+    },
+    get ownLaserSent() {
+      return ownLaserSent
+    },
+    set ownLaserSent(valor) {
+      ownLaserSent = valor
+    },
+    armOwnLaserTimer,
+    resetOwnLaser,
   }
 
   return {
@@ -4367,65 +4398,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     ...criarPedidosDoMapa(contexto),
 
-    peek(pinId) {
-      if (state.status !== 'playing') return false
-      // Uma espiada por vez: esperando, ou com o recorte ainda na tela.
-      if (state.pinPeek !== undefined && state.pinPeek.phase !== 'rejected') return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin === undefined || pin.kind !== 'viagem' || !isDaVista(pin.daVista)) return false
-      if (!send({ type: 'pin.peek', pinId })) return false
-      clearPeekTimer()
-      const id = nextNoticeId++
-      setState({ pinPeek: { id, phase: 'waiting', pinId } })
-      // Sem resposta a tempo (o pedido ou a resposta se perdeu): o botão volta.
-      peekTimer = setTimeout(() => {
-        peekTimer = null
-        if (state.pinPeek?.id === id && state.pinPeek.phase === 'waiting') failPeek(pinId)
-      }, PEEK_WAIT_TIMEOUT_MS)
-      return true
-    },
-
-    dismissPeek() {
-      clearPeekTimer()
-      if (state.pinPeek !== undefined) setState({ pinPeek: undefined })
-    },
-
-    laserMove(x, y) {
-      if (state.status !== 'playing' || !Number.isFinite(x) || !Number.isFinite(y)) return false
-      if (socket === null || socket.readyState !== SOCKET_OPEN) return false
-      // Inteiro basta para o rastro e encurta o payload que sai 20 vezes por segundo.
-      const point = { x: Math.round(x), y: Math.round(y) }
-      if (ownLaserTimer === null) {
-        ownLaserSent = send({ type: 'laser', points: [point] }) || ownLaserSent
-        armOwnLaserTimer()
-        return true
-      }
-      // Acima do teto sai o ponto mais antigo: o host descartaria o lote inteiro.
-      if (ownLaserBuffer.length >= LASER_MAX_POINTS_PER_MESSAGE) ownLaserBuffer.shift()
-      ownLaserBuffer.push(point)
-      ownLaserSent = true
-      return true
-    },
-
-    laserOff() {
-      if (!ownLaserSent) return
-      // O que ainda esperava a janela sai antes do `off`: é a ponta onde o dedo parou.
-      const rest = ownLaserBuffer
-      resetOwnLaser()
-      if (rest.length > 0) send({ type: 'laser', points: rest })
-      send({ type: 'laser', off: true })
-    },
-
-    compartilharMedida(medida) {
-      // Apagar sai na hora: a marca no mestre não pode ficar depois que o jogador desligou.
-      if (medida === null || medidaTimer === null) {
-        medidaEsperando = null
-        enviarMedida(medida)
-        if (medidaTimer === null) armarMedidaTimer()
-        return
-      }
-      medidaEsperando = { medida }
-    },
+    ...criarPedidosDeEspiarELaser(contexto),
 
     takePin(pinId) {
       if (state.status !== 'playing' || pinId.length === 0 || state.map === undefined) return false
