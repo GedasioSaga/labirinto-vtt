@@ -174,6 +174,7 @@ import type { PecaDoAcervo } from '../puzzles/tipos'
 import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useTentativasNasFechadurasStore } from '../stores/tentativasNasFechadurasStore'
+import { isRecord } from '../lib/fio/validar'
 
 /** O aviso da abertura de baú, caixa ou barril fica mais que o comum: tem o que levou e a armadilha. */
 const OBJETO_ABERTO_TOAST_MS = 8000
@@ -1250,10 +1251,6 @@ const DEFAULT_VISION_RADIUS = 700
 export const TRAVEL_DENY_RECENTS_MAX = 3
 /** Id de conexão do Rust (hoje um contador decimal); o padrão aceita folga sem abrir para lixo. */
 const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** A conexão já entrou na sala: tela da mesa aceita ou jogador com assento. */
 function entrouNaSala(room: HostSession, clientId: string): boolean {

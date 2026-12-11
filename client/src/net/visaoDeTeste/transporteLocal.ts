@@ -1,6 +1,7 @@
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { InvokeFn, ListenFn } from '../hostBridge'
 import type { MensagemDaJanela, MensagemDoHost } from './protocoloDoCanal'
+import { isRecord } from '../../lib/fio/validar'
 
 /**
  * O "Rust" da ponte de teste: os comandos `net_*` e os eventos `net:*` que a
@@ -64,10 +65,6 @@ export const FILA_DE_SAIDA = 256
 export const CARACTERES_POR_MS_DO_IPC = 64 * 1024
 
 type Ouvinte = (event: { payload: unknown }) => void
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /**
  * O texto do jogador como o Rust o entrega no `net:message`: o objeto JSON já

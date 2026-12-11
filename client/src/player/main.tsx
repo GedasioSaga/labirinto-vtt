@@ -170,6 +170,7 @@ import type { RegionPoint } from '../types/map'
 import { textoDoFimDaEspera } from '../lib/encontroMarcado'
 import { usePilhaDoPe } from './pilhaDoPe'
 import './player.css'
+import { isRecord } from '../lib/fio/validar'
 
 // Página do jogador: entra com código + nome, espera o mestre e mostra o mapa.
 // Quem monta a página é `boot.tsx`: importar este módulo não desenha nada, e a
@@ -308,10 +309,6 @@ function resumeStorageOrNull(): StorageLike | null {
 function socketUrl(): string {
   const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
   return `${protocol}://${location.host}/ws`
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**

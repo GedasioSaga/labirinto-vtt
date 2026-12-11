@@ -15,6 +15,7 @@ import { moedasDe, readMoedas } from '../../lib/troca'
 import { useToastStore } from '../../stores/toastStore'
 import type { MapData } from '../../types/map'
 import { prepararEmissao } from './emissor'
+import { isRecord } from '../../lib/fio/validar'
 
 /**
  * MOCHILA NA FICHA — a MIGRAÇÃO AO ABRIR (docs/planos/lobby-jogadores-2026-11-05.md
@@ -95,10 +96,6 @@ export const ARQUIVO_DO_MAPA = 'map.json'
 const SUFIXO_ANTERIOR = '.anterior'
 
 export type Bruto = Record<string, unknown>
-
-function isRecord(value: unknown): value is Bruto {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** O JSON do texto se for um objeto; `null` = texto torto. */
 export function objetoDoTexto(texto: string): Bruto | null {

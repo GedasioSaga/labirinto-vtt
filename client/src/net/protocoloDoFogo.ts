@@ -8,6 +8,7 @@ import {
   type FerramentaFogo,
   type ModoFogo,
 } from '../minigames/fogo/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * MINIGAME FOGO NA FLORESTA AO VIVO — as mensagens do fogo entre o mestre e
@@ -290,10 +291,6 @@ export interface FogoDesistirMessage {
 }
 
 export type FogoPlayerMessage = FogoPedirMessage | FogoProntoMessage | FogoEntradasMessage | FogoHashMessage | FogoFimMessage | FogoDesistirMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

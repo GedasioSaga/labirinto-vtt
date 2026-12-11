@@ -27,6 +27,7 @@ import {
   type CenasLidas,
   type DiscoDaMigracao,
 } from './migracaoDaMochila'
+import { isRecord } from '../../lib/fio/validar'
 
 /**
  * MOCHILA NA FICHA — o MAPA QUE ENTRA numa pasta já convertida, no disco
@@ -111,10 +112,6 @@ export interface OpcoesDosPendentes {
   agora?: () => number
   /** A vaga nova do item que entra na ficha, e o id do pendente. */
   novoId?: () => string
-}
-
-function isRecord(value: unknown): value is Bruto {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 let fila: Promise<unknown> = Promise.resolve()

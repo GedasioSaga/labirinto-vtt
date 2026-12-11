@@ -1,4 +1,5 @@
 import { catalogosDoArquivo, livroDoArquivo, type CapituloDoLivro, type CatalogosDoSistema, type SistemaDeRpg } from '../lib/sistemaDeRpg'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * LIVRO DE REGRAS NA MESA (entrega 3 dos sistemas de RPG): como o livro do
@@ -54,10 +55,6 @@ export interface LivroRecusaMessage {
 
 export type LivroPlayerMessage = LivroPedirMessage
 export type LivroHostMessage = LivroParteMessage | LivroRecusaMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

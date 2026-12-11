@@ -12,6 +12,7 @@ import {
   type MedalhaTiro,
   type MinigameTiro,
 } from '../minigames/tiro/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * MINIGAME DE TIRO AO VIVO — as mensagens da barraca de tiro entre o mestre e
@@ -180,10 +181,6 @@ export interface TiroFimMessage extends TiroNumeros {
 }
 
 export type TiroPlayerMessage = TiroPedirMessage | TiroProntoMessage | TiroVivoMessage | TiroFimMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

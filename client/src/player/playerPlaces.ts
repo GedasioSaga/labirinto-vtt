@@ -5,6 +5,7 @@ import { pinSummary } from '../lib/pins'
 import { normalizarCorDaPorta } from '../lib/corDaPorta'
 import { NAME_MAX_LENGTH } from '../net/protocol'
 import type { StorageLike } from './playerConnection'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * LUGARES — a parte pura da aba do painel do jogador: o desenho que a tela
@@ -144,10 +145,6 @@ function cleanPlaceName(name: string): string {
   const cut = trimmed.slice(0, NAME_MAX_LENGTH)
   const last = cut.charCodeAt(cut.length - 1)
   return (last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut).trimEnd()
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** O armazenamento inteiro: por jogador, os nomes por lugar. Torto ou bloqueado vale vazio. */

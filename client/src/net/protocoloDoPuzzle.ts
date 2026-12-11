@@ -155,6 +155,7 @@ import type {
   VisualDoPuzzle,
   VistaDoPuzzle,
 } from '../puzzles/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 // ------------------------------------------------------------------ tetos do fio (só barram lixo)
 
@@ -263,10 +264,6 @@ export type PuzzleHostMessage =
   | { type: 'puzzle.fechado'; desafioId: string; motivo: PuzzleFechadoMotivo }
 
 // ------------------------------------------------------------------ peças pequenas
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoAte(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max

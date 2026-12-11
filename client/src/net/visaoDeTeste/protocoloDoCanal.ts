@@ -1,5 +1,6 @@
 import { ehBaseDeMidiaLocal } from '../../lib/midia'
 import type { CampoDoPedido, FichaParaTeste, ModoDoTeste, PedidoDoTeste } from './tipos'
+import { isRecord } from '../../lib/fio/validar'
 
 /**
  * O que passa entre a janela principal (o host de teste, `visaoDeTeste.ts`) e
@@ -75,10 +76,6 @@ export type MensagemDaJanela =
   | { de: 'janela'; tipo: 'visibilidade'; sessao: string; oculta: boolean }
   /** O mestre respondeu um pedido na janela de teste: `botao` = posição em `botoes`; `null` = o campo `responder`. */
   | { de: 'janela'; tipo: 'responder-pedido'; sessao: string; id: string; botao: number | null; texto: string }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** Número de conexão ou de geração: inteiro positivo (o contador de quem o criou). */
 function contador(value: unknown): number | null {

@@ -2,6 +2,7 @@ import type { Point } from '../pixi/world'
 import type { Casa } from '../lib/batalha/blocos'
 import { DIRECOES_EM_ORDEM, type Direcao8 } from '../lib/batalha/medicao'
 import { CONE_MAXIMO, RAIO_MAXIMO, type MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * COMPARTILHAR COM O MESTRE (B6, pedido de 28/10/2026): a medida ao vivo do
@@ -25,10 +26,6 @@ export interface MedidaCompartilharMessage {
 
 /** Intervalo mínimo entre dois envios do jogador: no máximo ~10 por segundo. */
 export const MEDIDA_ENVIO_INTERVALO_MS = 100
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function lerPonto(value: unknown): Point | null {
   if (!isRecord(value)) return null

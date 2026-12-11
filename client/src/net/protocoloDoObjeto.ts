@@ -18,6 +18,7 @@
  */
 
 import { ehRefDeMidia } from '../lib/midia'
+import { isRecord } from '../lib/fio/validar'
 
 export type JogoDoObjetoNoFio = 'bau' | 'caixa' | 'barril'
 const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'caixa', 'barril']
@@ -69,10 +70,6 @@ export type ObjetoHostMessage =
   | { type: 'objeto.jogo'; sessao: string; propId: string; jogo: JogoDoObjetoNoFio; nome: string; semente: number; dificuldade: DificuldadeDoObjeto }
   | { type: 'objeto.desfecho'; sessao: string; propId: string; desfecho: DesfechoDoObjetoNoFio }
   | { type: 'objeto.recusado'; propId: string; motivo: ObjetoMotivoDaRecusa }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoAte(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max

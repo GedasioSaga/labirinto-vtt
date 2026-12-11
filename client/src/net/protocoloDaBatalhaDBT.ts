@@ -47,6 +47,7 @@ import {
   type RecursoNaVistaDBT,
   type VistaDBT,
 } from '../lib/dbt/batalha/vista'
+import { ehTextoAte as textoAte, isRecord } from '../lib/fio/validar'
 
 /**
  * BATALHA DRAGON BALL TALES — o fio (docs/planos/dbt-batalha.md, seção 17).
@@ -172,14 +173,6 @@ export interface BatalhaDBTAliadosMessage {
 export type BatalhaDBTHostMessage = BatalhaDBTEstadoMessage | BatalhaDBTResultadoMessage | BatalhaDBTEfeitosMessage | BatalhaDBTAliadosMessage
 
 // ---- leitores genéricos ----
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function textoAte(value: unknown, minimo: number, maximo: number): value is string {
-  return typeof value === 'string' && value.length >= minimo && value.length <= maximo
-}
 
 function inteiroAte(value: unknown, minimo: number, maximo: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimo && value <= maximo

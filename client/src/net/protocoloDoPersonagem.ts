@@ -4,6 +4,7 @@ import { MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN } from '../lib/batalha
 import { CATALOGOS_DO_LIVRO, type ChaveDoCatalogo, type ResumoDoLivro } from '../lib/livroDeRegras'
 import { idValido, lerSistemaDeRpg, LIVRO_CAPITULOS_MAX, type SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { fitsTokenPhotoSend } from '../lib/tokenPhoto'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * FICHA DE PERSONAGEM NA MESA (entrega 2 dos sistemas de RPG): as mensagens com
@@ -212,10 +213,6 @@ export type PersonagemHostMessage = PersonagensMessage | SistemaDeRpgMessage | P
 // ───────────────────────────────────────────────────────────────────────────
 // Validação do que o jogador manda: toda forma torta recusa a mensagem inteira
 // ───────────────────────────────────────────────────────────────────────────
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

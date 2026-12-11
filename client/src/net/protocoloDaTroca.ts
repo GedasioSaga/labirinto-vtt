@@ -1,5 +1,6 @@
 import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
 import { ehRefDeMidia } from '../lib/midia'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * TROCA COM NPC (pedido do dono de 02/12/2026; docs/design/itens-rework/PLANO.md, "Troca com NPC e fim do
@@ -67,10 +68,6 @@ const MOEDAS_MAX = 1_000_000_000
 
 const ID_MAX = 200
 const ESTADOS: readonly EstadoDaTroca[] = ['aguarda', 'aceito', 'recusado', 'invalido']
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function ehId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX

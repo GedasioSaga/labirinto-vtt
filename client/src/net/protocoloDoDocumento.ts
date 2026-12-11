@@ -32,6 +32,7 @@ import {
   TRECHOS_MAX,
 } from '../documentos/tipos'
 import type { BlocoNoFio, DocumentoNoFio, ExtrasDoDocumento, MostraDoTrecho, PaginaNoFio, PapelDoDocumento } from '../documentos/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 // ------------------------------------------------------------------ tetos do fio (só barram lixo)
 
@@ -104,10 +105,6 @@ export type DocumentoHostMessage =
   | { type: 'documento.recusado'; motivo: DocumentoMotivoDaRecusa; noMapaId?: string; docId?: string }
 
 // ------------------------------------------------------------------ peças pequenas
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoAte(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max

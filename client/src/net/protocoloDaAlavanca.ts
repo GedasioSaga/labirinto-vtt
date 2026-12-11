@@ -1,4 +1,5 @@
 import { ALAVANCA_JOGADORES_MAX, ALAVANCA_TEMPO_MAX_S, ALAVANCA_TEMPO_MIN_S, cenaDaAlavanca, DIFICULDADES_ALAVANCA, type CenaAlavanca, type DificuldadeAlavanca } from '../minigames/alavanca/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * MINIGAME ALAVANCA DA PONTE AO VIVO — as mensagens entre o mestre e quem
@@ -172,10 +173,6 @@ export interface AlavancaDesistirMessage {
 }
 
 export type AlavancaPlayerMessage = AlavancaPedirMessage | AlavancaProntoMessage | AlavancaGiroMessage | AlavancaPausaMessage | AlavancaDesistirMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

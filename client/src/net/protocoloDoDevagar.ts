@@ -1,5 +1,6 @@
 import { isCoinAmount } from '../lib/troca'
 import type { CoinsGiveMessage, ItemGiveMessage } from './protocol'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * O "DAR A…" E O "PAGAR A…" QUE CHEGAM DEPRESSA DEMAIS (Ficou da F3 dos itens, 03/12/2026;
@@ -31,10 +32,6 @@ export interface DarDevagarMessage {
 const ID_MAX = 200
 /** Teto da espera que a conexão aceita: o host nunca pede mais que a janela da porta; mais que isso é mensagem torta. */
 export const DEVAGAR_ESPERA_MAX_MS = 5_000
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function ehId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX

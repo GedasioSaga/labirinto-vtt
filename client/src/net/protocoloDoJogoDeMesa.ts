@@ -1,4 +1,5 @@
 import type { IdDoJogo, Resultado } from '../lib/jogosDeMesa/contrato'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * JOGOS DE MESA (09/12/2026, docs/design/jogos-de-mesa/PLANO.md §4) — as
@@ -183,10 +184,6 @@ export type JogoDeMesaHostMessage =
   | JogoDeMesaConviteFechadoMessage
   | JogoDeMesaEstadoMessage
   | JogoDeMesaFimMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

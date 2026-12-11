@@ -10,6 +10,7 @@ import {
   type NotaDaDanca,
   type TrilhaDanca,
 } from '../minigames/danca/tipos'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * MINIGAME DE DANÇA AO VIVO — as mensagens da dança entre o mestre e os
@@ -194,10 +195,6 @@ export interface DancaFimMessage {
 }
 
 export type DancaPlayerMessage = DancaProntoMessage | DancaToquesMessage | DancaFimMessage
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max

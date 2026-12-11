@@ -1,4 +1,5 @@
 import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
+import { isRecord } from '../lib/fio/validar'
 
 /**
  * A MOCHILA DO JOGADOR NA LAN (sistema de itens refeito, docs/design/itens-rework/PLANO.md, etapa E5):
@@ -116,10 +117,6 @@ const CASA_MAX = 100_000
 
 /** Teto dos ids que o jogador manda (vaga, ficha, pedido). */
 const ID_MAX = 200
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function ehId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX
