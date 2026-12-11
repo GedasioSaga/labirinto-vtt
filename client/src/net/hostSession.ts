@@ -176,8 +176,6 @@ import {
   type AwayMessage,
   type CabineCallMessage,
   type ChatEntry,
-  type ChatSendMessage,
-  type ChatSendRefusal,
   type ClueEntry,
   type ClueReadMessage,
   type ClueShowMessage,
@@ -213,7 +211,6 @@ import {
   type PartyMember,
   type PartyWhere,
   type PinTravelCancelReason,
-  type LetterSendMessage,
   type PlayerMessage,
   type PinPeekRejection,
   type PinPeekRequestMessage,
@@ -271,8 +268,7 @@ import {
 } from './protocol'
 import { clampTokenActionReply, distanceInCells, type TokenActionRejection } from '../lib/tokenActions'
 import { diffView, isEmptyViewPatch, reuseUnchanged, type PlayerViewContent } from './viewPatch'
-import { LETTER_PENDING_MAX_PER_PLAYER, LETTER_SEND_MIN_INTERVAL_MS } from '../lib/correio'
-import { CHAT_HISTORY_MAX, CHAT_MASTER_MENTION, CHAT_MASTER_NAME, CHAT_TEXT_MAX_LENGTH, cleanChatText, findMentions, takeChatTurn, type ChatChannel } from '../lib/chat'
+import { CHAT_HISTORY_MAX } from '../lib/chat'
 import { caravanCity, caravanMembers, caravanRegroup, caravanSize, caravanStep, isWorldMap, landingSpots, type CaravanMemory } from '../lib/caravan'
 import { personagensDoNome } from '../lib/livros/jogadores'
 import { fichasCegasDoMapa, personagensCegos } from '../lib/cegueira/fichasCegas'
@@ -303,14 +299,15 @@ import type { PersonagemAjustarMessage, PersonagemCriarMessage, PersonagemEditar
 import { alcancaPino } from '../regras/alcance'
 import { quemPodeIrAFrente } from '../regras/ajudante'
 import { marcaABordo, vaiABordoSemDirigir } from '../regras/veiculo'
-import { toWorld, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, noLadoDeChegada, travelLookup, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld, type RpgDoMundo, type HostMapSource } from './sessao/mundoDaSessao'
+import { toWorld, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, noLadoDeChegada, travelLookup, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld, type RpgDoMundo } from './sessao/mundoDaSessao'
 import { vagaApagada, pilhaCom, valorDoFio, nomeOuAlguem, signalAsToken, nearestTokenTo, tokensTheTableSees, addToSet, normalizeName, inAnyRing, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
-import { PEEK_DURATION_MS, type PlayerStatus, type Outbound, type AppliedMove, type DoorRequest, type HideRequest, type DoorKeyUse, type PinKeyUse, type ItemRequest, type PedidoAoNpc, type EntregaDoNpc, type AlvoDaEntrega, type PurchaseRequest, type AppliedItems, type AppliedPersonagem, type TravelRequest, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TrancaAviso, type Doacao, type BarDispute, type TokenActionRequest, type AppliedTransfer, type TransferCompanion, type CaravanStop, type CaravanArrival, type EntourageSeat, type LockAttempt, type HostSignal, type MasterCall, type CallTarget, type PointActionRequest, type LetterRequest, type MasterChatState } from './sessao/tiposDosPedidos'
+import { PEEK_DURATION_MS, type PlayerStatus, type Outbound, type AppliedMove, type DoorRequest, type HideRequest, type DoorKeyUse, type PinKeyUse, type ItemRequest, type PedidoAoNpc, type EntregaDoNpc, type AlvoDaEntrega, type PurchaseRequest, type AppliedItems, type AppliedPersonagem, type TravelRequest, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TrancaAviso, type Doacao, type BarDispute, type TokenActionRequest, type AppliedTransfer, type TransferCompanion, type CaravanStop, type CaravanArrival, type EntourageSeat, type LockAttempt, type HostSignal, type MasterCall, type CallTarget, type PointActionRequest } from './sessao/tiposDosPedidos'
 import { type HostResult, type TradeUpdate, type TradeProposeRefusal, type LoanReturn, type ReclaimedSeat, type CharacterTokensGiven, type FichasPeloNome, type EntradaComConta, type AreaTriggerEntryNotice, type HazardEntryNotice, type HeldTokens, type PlayerInfo, type PinClueState } from './sessao/resultadoDaSessao'
 import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 import { isSecretCheckSettled, type OpenCall, type SecretCheckRecord, type PlayerWait, type PendingLetter, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingTokenAction, type PendingPurchase, type Ferrolho, type Barra, type PendingBarDispute, type PendingTrade, type ValidTravel, type TravelCheck, type PlayerRecord } from './sessao/registrosDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
+import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -7347,217 +7344,42 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     }
   }
 
-  /**
-   * CORREIO — a quem posso escrever: todo mundo na sala menos ele, só pelo
-   * nome (quem joga em outra cena, quem aguarda e quem caiu também: o bilhete
-   * espera no caderno). Quem aguarda sem ficha não tem personagem que escreva.
-   */
-  function handleLetterPeers(clientId: string): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const names = statusOf(playerId) === 'playing' ? [...players.values()].filter((other) => other.playerId !== playerId).map((other) => other.name) : []
-    return reply(clientId, { type: 'letter.peers', names: names.sort((a, b) => a.localeCompare(b)) })
-  }
-
-  /**
-   * CORREIO — o bilhete vai ao MESTRE, não ao colega: sai daqui como
-   * `letter` do resultado, e o remetente só lê que saiu. Recusa (para si,
-   * nome que não está na sala, remetente sem ficha) volta como `ok: false`
-   * sem motivo; os tetos de intervalo e de pendentes dizem o motivo, que não
-   * conta nada de ninguém.
-   */
-  function handleLetterSend(clientId: string, msg: LetterSendMessage): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const sender = players.get(playerId)
-    const target = [...players.values()].find((other) => other.name === msg.to && other.playerId !== playerId)
-    if (sender === undefined || target === undefined || statusOf(playerId) !== 'playing') {
-      return reply(clientId, { type: 'letter.send.result', to: msg.to, ok: false })
-    }
-    const at = now()
-    const last = lastLetterAt.get(playerId)
-    if (last !== undefined && at - last < LETTER_SEND_MIN_INTERVAL_MS) {
-      return reply(clientId, { type: 'letter.send.result', to: msg.to, ok: false, reason: 'too_soon' })
-    }
-    const waiting = [...pendingLetters.values()].filter((letter) => letter.fromPlayerId === playerId).length
-    if (waiting >= LETTER_PENDING_MAX_PER_PLAYER) {
-      return reply(clientId, { type: 'letter.send.result', to: msg.to, ok: false, reason: 'full' })
-    }
-    lastLetterAt.set(playerId, at)
-    const letter: LetterRequest = { letterId: randomId(), fromName: sender.name, toName: target.name, via: msg.via, text: msg.text }
-    pendingLetters.set(letter.letterId, { ...letter, fromPlayerId: playerId, toPlayerId: target.playerId })
-    return { ...reply(clientId, { type: 'letter.send.result', to: msg.to, ok: true }), letter }
-  }
-
-  /** A chave da cena em que o chat de `playerId` fala: `null` = sem cena (aguardando, ou sem ficha em cena nenhuma). */
-  const chatSceneOf = (playerId: string, world: HostWorld): string | null => {
-    if (statusOf(playerId) !== 'playing') return null
-    const scene = sceneFor(playerId, world)
-    return scene === null ? null : sceneKey(scene)
-  }
-
-  /**
-   * A cópia da linha que vai para `playerId`: a guardada nunca é o objeto que
-   * sai, e cada um só fica sabendo da própria menção (quem mais foi marcado, e
-   * o `@mestre`, não chega a jogador). Um jogador chamado "mestre" não é
-   * marcado pelo `@mestre`: no empate o nome é do mestre (`findMentions`).
-   */
-  const chatEntryFor = (entry: ChatEntry, playerId: string): ChatEntry => {
-    const name = players.get(playerId)?.name
-    if (name === undefined || name.toLowerCase() === CHAT_MASTER_MENTION || !entry.mentions.includes(name)) return { ...entry, mentions: [] }
-    return { ...entry, mentions: [name] }
-  }
-
-  const sceneChat = (key: string): ChatEntry[] => {
-    const existing = sceneChats.get(key)
-    if (existing !== undefined) return existing
-    const created: ChatEntry[] = []
-    sceneChats.set(key, created)
-    return created
-  }
-
-  const keepChatEntry = (list: ChatEntry[], entry: ChatEntry): void => {
-    list.push(entry)
-    if (list.length > CHAT_HISTORY_MAX) list.splice(0, list.length - CHAT_HISTORY_MAX)
-  }
-
-  /**
-   * A história de 'cena' da conexão, se a cena dela mudou desde a última que
-   * recebeu (entrou, trocou de cena, "Olhar por…", perdeu a ficha) e se isso
-   * muda o que ele vê: a lista nova tem linha, ou a dele tinha (a nova, vazia,
-   * a apaga). Sem cena, a lista vem vazia. A chave da cena fica aqui: sai só 'cena'.
-   */
-  const chatSceneUpdate = (clientId: string, playerId: string, world: HostWorld): Outbound[] => {
-    const key = chatSceneOf(playerId, world)
-    // `undefined` = conexão nova, que o `welcome` começou vazia: nunca é igual à cena de agora.
-    const sent = chatSceneSent.get(clientId)
-    if (sent === key) return []
-    chatSceneSent.set(clientId, key)
-    const messages = key === null ? [] : (sceneChats.get(key) ?? [])
-    // A lista guardada nunca esvazia: a cena de antes sem linha é a lista dele vazia.
-    const previous = sent === undefined || sent === null ? undefined : sceneChats.get(sent)
-    const shown = previous === undefined ? 0 : previous.length
-    if (messages.length === 0 && shown === 0) return []
-    return [{ clientId, msg: { type: 'chat.history', channel: 'cena', messages: messages.map((entry) => chatEntryFor(entry, playerId)) } }]
-  }
-
-  const syncChatScenes = (world: HostWorld): Outbound[] =>
-    [...byClient].flatMap(([clientId, playerId]) => chatSceneUpdate(clientId, playerId, world))
-
-  /**
-   * A história do global da conexão, quando muda quem pode lê-la: ganhou a
-   * ficha, a história inteira (uma vez); perdeu, a lista vazia. Quem aguarda
-   * sem ficha não tem chat, e o global não chega a ele.
-   */
-  const chatGlobalUpdate = (clientId: string, playerId: string): Outbound[] => {
-    const seated = statusOf(playerId) === 'playing'
-    if (seated === chatGlobalSent.has(clientId)) return []
-    if (seated) chatGlobalSent.add(clientId)
-    else chatGlobalSent.delete(clientId)
-    // A lista guardada nunca esvazia: 0 linhas = ele nunca viu nenhuma.
-    if (globalChat.length === 0) return []
-    return [{ clientId, msg: { type: 'chat.history', channel: 'global', messages: seated ? globalChat.map((entry) => chatEntryFor(entry, playerId)) : [] } }]
-  }
-
-  const syncChatGlobal = (): Outbound[] =>
-    [...byClient].flatMap(([clientId, playerId]) => chatGlobalUpdate(clientId, playerId))
-
-  /**
-   * CHAT DOS JOGADORES. 'cena' chega a quem tem a ficha na mesma cena que
-   * quem fala; 'global', a quem joga com ficha, em qualquer cena. Quem
-   * aguarda sem ficha não tem chat: o que ele manda volta `not_seated`. O
-   * texto já vem limpo do `parsePlayerMessage`. As menções são refeitas aqui:
-   * só vale o `@Nome` que está no texto, foi declarado pelo cliente e é de um
-   * jogador que ouve o canal (ou o mestre), e cada um recebe só a sua. A
-   * rajada é por jogador.
-   */
-  function handleChatSend(clientId: string, msg: ChatSendMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    const sender = playerId === undefined ? undefined : players.get(playerId)
-    if (playerId === undefined || sender === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const refuse = (reason: ChatSendRefusal): HostResult =>
-      reply(clientId, { type: 'chat.send.result', reqId: msg.reqId, ok: false, reason })
-    // Sem ficha não há chat, em canal nenhum (nem gasta a vez do ritmo).
-    if (statusOf(playerId) !== 'playing') return refuse('not_seated')
-    // `null` = o canal é o global.
-    const scene = msg.channel === 'global' ? null : chatSceneOf(playerId, world)
-    if (msg.channel === 'cena' && scene === null) return refuse('no_scene')
-    const at = now()
-    const pace = takeChatTurn(chatPace.get(playerId), at)
-    if (pace === null) return refuse('too_soon')
-    chatPace.set(playerId, pace)
-    const hears = (otherId: string): boolean => (scene === null ? statusOf(otherId) === 'playing' : chatSceneOf(otherId, world) === scene)
-    const names = [...players.values()].filter((other) => other.playerId !== playerId && hears(other.playerId)).map((other) => other.name)
-    const declared = new Set(msg.mentions.map((name) => name.toLowerCase()))
-    const mentions = findMentions(msg.text, [...names, CHAT_MASTER_MENTION]).filter((name) => declared.has(name.toLowerCase()))
-    // O mundo pode já ter mudado sem o broadcast ter saído (a ponte o agenda):
-    // quem ganhou a ficha recebe a história do global, e quem trocou de cena
-    // a da nova, ANTES da linha nova.
-    const outbound: Outbound[] = [...syncChatGlobal(), ...syncChatScenes(world)]
-    const entry: ChatEntry = { id: randomId(), at, from: sender.name, text: msg.text, mentions }
-    keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
-    for (const [otherClient, otherId] of byClient) {
-      if (hears(otherId)) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel: msg.channel, msg: chatEntryFor(entry, otherId) } })
-    }
-    outbound.push({ clientId, msg: { type: 'chat.send.result', reqId: msg.reqId, ok: true } })
-    return { outbound, chatChanged: true, chatAppended: { sceneKey: scene, entry: copyChatEntry(entry) } }
-  }
-
-  /**
-   * CHAT, a fala do mestre (fatia D): só no Global, a todo jogador com ficha,
-   * com `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
-   * jogador; as menções são achadas aqui, entre quem joga. Sem ritmo: quem
-   * escreve é a pessoa no próprio app, não uma conexão da rede.
-   */
-  function masterChatSend(raw: string): HostResult & { sent: boolean } {
-    const text = cleanChatText(raw)
-    if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
-    const names = [...players.values()].filter((other) => statusOf(other.playerId) === 'playing').map((other) => other.name)
-    const mentions = findMentions(text, names)
-    // Quem ganhou a ficha desde o último broadcast recebe a história ANTES da linha nova.
-    const outbound: Outbound[] = [...syncChatGlobal()]
-    const entry: ChatEntry = { id: randomId(), at: now(), from: CHAT_MASTER_NAME, text, mentions, fromMaster: true }
-    keepChatEntry(globalChat, entry)
-    for (const [otherClient, otherId] of byClient) {
-      if (statusOf(otherId) === 'playing') outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel: 'global', msg: chatEntryFor(entry, otherId) } })
-    }
-    return { outbound, chatChanged: true, chatAppended: { sceneKey: null, entry: copyChatEntry(entry) }, sent: true }
-  }
-
-  /**
-   * CHAT: o mestre apaga a linha `id` do Global (`sceneKey` `null`) ou da cena
-   * `sceneKey`. Ela sai da história (quem chega depois não a recebe) e da tela
-   * de quem tem aquela lista agora (`chat.delete`): no Global, quem recebeu a
-   * história dele; na cena, quem tem a história DESSA cena — a conexão que
-   * trocou de cena e ainda não recebeu a nova continua com a velha na tela.
-   * Linha que não existe (já apagada, caiu pelo teto): nada.
-   */
-  function masterChatDelete(key: string | null, id: string): HostResult & { deleted: boolean } {
-    const list = key === null ? globalChat : sceneChats.get(key)
-    const index = list === undefined ? -1 : list.findIndex((entry) => entry.id === id)
-    if (list === undefined || index < 0) return { outbound: [], deleted: false }
-    list.splice(index, 1)
-    const channel: ChatChannel = key === null ? 'global' : 'cena'
-    const outbound: Outbound[] = []
-    for (const clientId of byClient.keys()) {
-      const shows = key === null ? chatGlobalSent.has(clientId) : chatSceneSent.get(clientId) === key
-      if (shows) outbound.push({ clientId, msg: { type: 'chat.delete', channel, id } })
-    }
-    return { outbound, chatChanged: true, deleted: true }
-  }
-
-  /** O que o mestre lê: cópias, para a tela dele nunca segurar a lista viva da sessão. */
-  function masterChat(source: HostMapSource): MasterChatState {
-    const scenes = allScenes(toWorld(source))
-    const copy = (list: readonly ChatEntry[]): ChatEntry[] => list.map(copyChatEntry)
-    return {
-      global: copy(globalChat),
-      scenes: [...sceneChats]
-        .filter(([, list]) => list.length > 0)
-        .map(([key, list]) => ({ key, name: scenes.find((scene) => sceneKey(scene) === key)?.name ?? null, messages: copy(list) })),
-      ...(chatRestoredIds.size > 0 ? { restoredIds: chatRestoredIds } : {}),
-    }
-  }
+  // CORREIO E CHAT (sessao/correioEChatNaSessao.ts).
+  const {
+    handleLetterPeers,
+    handleLetterSend,
+    chatSceneUpdate,
+    syncChatScenes,
+    chatGlobalUpdate,
+    syncChatGlobal,
+    handleChatSend,
+    masterChatSend,
+    masterChatDelete,
+    masterChat,
+    metodosDoCorreio,
+  } = criarCorreioEChatNaSessao({
+    now,
+    randomId,
+    players,
+    byClient,
+    notebooks,
+    pendingLetters,
+    lastLetterAt,
+    copyChatEntry,
+    globalChat,
+    sceneChats,
+    chatRestoredIds,
+    chatPace,
+    chatSceneSent,
+    chatGlobalSent,
+    statusOf,
+    sceneFor,
+    noteMessage,
+    notebookMessage,
+    markUnseenLetter,
+    rememberNote,
+    reply,
+  })
 
   const findPendingTravel = (requestId: string): PendingTravel | undefined =>
     [...pendingTravels.values()].find((pending) => pending.requestId === requestId)
@@ -8705,36 +8527,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     isHidePending(requestId) {
       return findPendingHide(requestId) !== undefined
     },
-
-    deliverLetter(letterId) {
-      const letter = pendingLetters.get(letterId)
-      if (letter === undefined) return { outbound: [] }
-      pendingLetters.delete(letterId)
-      const record = players.get(letter.toPlayerId)
-      if (record === undefined) return { outbound: [] }
-      // Só o que o destinatário pode ler: nome de quem escreveu, meio, texto e hora. Nada de cena.
-      const note: NoteEntry = { id: randomId(), text: letter.text, at: now(), from: letter.fromName, via: letter.via }
-      rememberNote(letter.toPlayerId, note)
-      if (record.clientId === null) {
-        // Fora do ar: o caderno da volta marca o bilhete como não lido.
-        markUnseenLetter(letter.toPlayerId, note.id)
-        return { outbound: [] }
-      }
-      if (statusOf(letter.toPlayerId) === 'playing') return reply(record.clientId, noteMessage(note))
-      // Aguardando não tem cartão na tela; o caderno vale também aguardando, e acende o não lido.
-      // A tela de espera não mostra o Caderno: se a página recarregar antes da ficha, a volta marca de novo.
-      markUnseenLetter(letter.toPlayerId, note.id)
-      return reply(record.clientId, notebookMessage(notebooks.get(letter.toPlayerId) ?? [], [note.id]))
-    },
-
-    interceptLetter(letterId) {
-      pendingLetters.delete(letterId)
-      return { outbound: [] }
-    },
-
-    isLetterPending(letterId) {
-      return pendingLetters.has(letterId)
-    },
+    ...metodosDoCorreio,
 
     sendPlayer(playerId, toSceneId, pinId, source, gatherAt, tokenId) {
       const record = players.get(playerId)
