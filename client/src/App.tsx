@@ -267,7 +267,7 @@ import { ExportImageDialog } from './components/ExportImageDialog'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import { saveMapImage } from './lib/mapImageSave'
-import type { DrawingCap, DrawingDash, MapData, Token } from './types/map'
+import type { MapData, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
 import type { PescaAoVivo } from './net/pescaNoHost'
@@ -317,6 +317,7 @@ import { estadoDoPinoNoPainel } from './doApp/estadoDoPinoNoPainel'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
 import { propsDaParedeNoPainel } from './doApp/propsDaParede'
 import { propsDaRegiaoNoPainel } from './doApp/propsDaRegiao'
+import { propsDoDesenhoNoPainel } from './doApp/propsDoDesenho'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -354,21 +355,13 @@ function App() {
   const undo = useMapStore((state) => state.undo)
   const redo = useMapStore((state) => state.redo)
   const drawColor = useMapStore((state) => state.drawColor)
-  const setDrawColor = useMapStore((state) => state.setDrawColor)
   const drawWidth = useMapStore((state) => state.drawWidth)
-  const setDrawWidth = useMapStore((state) => state.setDrawWidth)
   const drawFilled = useMapStore((state) => state.drawFilled)
-  const setDrawFilled = useMapStore((state) => state.setDrawFilled)
   const drawFillAlpha = useMapStore((state) => state.drawFillAlpha)
-  const setDrawFillAlpha = useMapStore((state) => state.setDrawFillAlpha)
   const drawFontSize = useMapStore((state) => state.drawFontSize)
-  const setDrawFontSize = useMapStore((state) => state.setDrawFontSize)
   const drawFontFamily = useMapStore((state) => state.drawFontFamily)
-  const setDrawFontFamily = useMapStore((state) => state.setDrawFontFamily)
   const pathColor = useMapStore((state) => state.pathColor)
-  const setPathColor = useMapStore((state) => state.setPathColor)
   const pathWidthCells = useMapStore((state) => state.pathWidthCells)
-  const setPathWidthCells = useMapStore((state) => state.setPathWidthCells)
   const polygonSides = useMapStore((state) => state.polygonSides)
   const setPolygonSides = useMapStore((state) => state.setPolygonSides)
   const regionFillColor = useMapStore((state) => state.regionFillColor)
@@ -450,8 +443,6 @@ function App() {
   const setNuvens = useMapStore((state) => state.setNuvens)
   const setFaceRangeCells = useMapStore((state) => state.setFaceRangeCells)
   const setScenarioLink = useMapStore((state) => state.setScenarioLink)
-  const updateTextLabel = useMapStore((state) => state.updateTextLabel)
-  const setTextFontFamily = useMapStore((state) => state.setTextFontFamily)
   // Onda 4, item 24 (Frente C + integrador) — `areaSelection` como campo
   // separado do store sumiu: o grupo (N3, "ferramenta de seleção de área")
   // e o item único agora são o MESMO `selection` (SelectionSet). O resumo
@@ -460,16 +451,10 @@ function App() {
   // Fase 4 — N2/B2 "ponta da linha" (preferência da PRÓXIMA forma com traço)
   // e "dobrar a linha" (converter uma line selecionada em curve).
   const drawCap = useMapStore((state) => state.drawCap)
-  const setDrawCap = useMapStore((state) => state.setDrawCap)
-  const setDrawingCap = useMapStore((state) => state.setDrawingCap)
   // "Estilo do traço" (contínuo/tracejado/pontilhado) — passagem secreta e
   // limite sugerido deixam de sair iguais a uma parede. Mesma dupla de
   // drawCap: preferência da PRÓXIMA linha/curva + edição da já selecionada.
   const drawDash = useMapStore((state) => state.drawDash)
-  const setDrawDash = useMapStore((state) => state.setDrawDash)
-  const setDrawingDash = useMapStore((state) => state.setDrawingDash)
-  const convertDrawingToCurve = useMapStore((state) => state.convertDrawingToCurve)
-  const convertDrawingToLine = useMapStore((state) => state.convertDrawingToLine)
   // Fase 5 — N1 "setinha de variantes": os 3 eixos que faltavam
   // (pincel/borracha/escada), mesma classe de drawCap/wallKind/doorKind acima.
   const drawTexture = useMapStore((state) => state.drawTexture)
@@ -511,9 +496,6 @@ function App() {
   // uma forma preenchível JÁ SELECIONADA (as actions já existiam órfãs, sem
   // nenhuma UI usando — ver dossiê F4).
   const regionFillEnabled = useMapStore((state) => state.regionFillEnabled)
-  const setRegionFillEnabled = useMapStore((state) => state.setRegionFillEnabled)
-  const setRegionFilled = useMapStore((state) => state.setRegionFilled)
-  const setDrawingFilled = useMapStore((state) => state.setDrawingFilled)
   // Onda 2, item 12 (Frente A) — pilha de avisos (erro/info).
   const toasts = useToastStore((state) => state.toasts)
 
@@ -2468,26 +2450,6 @@ function App() {
     }
   }
 
-  const handleTextChange = (text: string) => {
-    if (!selectedTextLabel) return
-    updateTextLabel(selectedTextLabel.id, { text })
-  }
-
-  const handleTextColorChange = (color: string) => {
-    if (!selectedTextLabel) return
-    updateTextLabel(selectedTextLabel.id, { color })
-  }
-
-  const handleTextFontSizeChange = (fontSize: number) => {
-    if (!selectedTextLabel) return
-    updateTextLabel(selectedTextLabel.id, { fontSize })
-  }
-
-  const handleTextFontFamilyChange = (fontFamily: string) => {
-    if (!selectedTextLabel) return
-    setTextFontFamily(selectedTextLabel.id, fontFamily)
-  }
-
   /**
    * Salva o mapa em edição de volta na origem (`currentMapPath`) quando ela
    * existe; um mapa novo (`currentMapPath === null`) ainda não tem origem,
@@ -3470,60 +3432,11 @@ function App() {
             }}
             activeTool={activeTool}
             groups={propertyGroups}
-            lineCap={
-              activeTool === 'brush' || activeTool === 'line' || activeTool === 'curve'
-                ? {
-                    cap: drawCap,
-                    onCapChange: setDrawCap,
-                    // Pincel não entra: a aparência do traço livre já é a
-                    // textura (caneta/lápis/marcador) — ver LineCapControls.
-                    dash: activeTool === 'brush' ? null : { dash: drawDash, onDashChange: setDrawDash },
-                  }
-                : selectedDrawing && 'cap' in selectedDrawing
-                  ? {
-                      cap: selectedDrawing.cap ?? 'round',
-                      onCapChange: (cap: DrawingCap) => setDrawingCap(selectedDrawing.id, cap),
-                      dash:
-                        selectedDrawing.kind === 'line' || selectedDrawing.kind === 'curve'
-                          ? {
-                              dash: selectedDrawing.dash ?? 'solid',
-                              onDashChange: (dash: DrawingDash) => setDrawingDash(selectedDrawing.id, dash),
-                            }
-                          : null,
-                    }
-                  : null
-            }
+            {...propsDoDesenhoNoPainel({ activeTool, selectedDrawing, selectedTextLabel, selectedRegion, liveSliderChange, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize, drawFontFamily, pathColor, pathWidthCells })}
             // PAREDES AO REDOR: as do desenho selecionado e, se uma parede
             // presa ficar selecionada, o aviso no lugar dos controles dela.
             paredesAoRedor={paredesAoRedorDoPainel(map, selectedDrawing, ACOES_DAS_PAREDES_AO_REDOR)}
             paredePresa={avisoDaParedePresa(map, selectedWall, ACOES_DAS_PAREDES_AO_REDOR)}
-            lineShape={
-              selectedDrawing?.kind === 'line'
-                ? { kind: 'line', onConvertToCurve: () => convertDrawingToCurve(selectedDrawing.id), onConvertToLine: null }
-                : selectedDrawing?.kind === 'curve'
-                  ? {
-                      kind: 'curve',
-                      onConvertToCurve: () => convertDrawingToCurve(selectedDrawing.id),
-                      onConvertToLine: selectedDrawing.points.length === 2 ? () => convertDrawingToLine(selectedDrawing.id) : null,
-                    }
-                  : null
-            }
-            fill={
-              selectedRegion
-                ? { filled: selectedRegion.filled ?? true, onFilledChange: (f: boolean) => setRegionFilled(selectedRegion.id, f) }
-                : selectedDrawing && 'filled' in selectedDrawing
-                  ? {
-                      filled: selectedDrawing.filled,
-                      onFilledChange: (f: boolean) => setDrawingFilled(selectedDrawing.id, f),
-                      fillAlpha: selectedDrawing.fillAlpha,
-                      // Onda 1, item 4 — ver liveSliderChange acima.
-                      onFillAlphaChange: (a: number) =>
-                        liveSliderChange(`drawing-fillalpha-${selectedDrawing.id}`, () =>
-                          useMapStore.getState().setDrawingFillAlphaLive(selectedDrawing.id, a),
-                        ),
-                    }
-                  : { filled: regionFillEnabled, onFilledChange: setRegionFillEnabled }
-            }
             // Onda 4, item 24 — resumo de grupo só aparece com 2+ itens: com
             // exatamente 1, o painel de propriedade do item já cobre (ver
             // singleSelection acima); mostrar os dois ao mesmo tempo pra 1
@@ -3539,53 +3452,6 @@ function App() {
               count: alignableCount,
               onAlign: (edge) => useMapStore.getState().alignSelection(edge),
               onDistribute: (axis) => useMapStore.getState().distributeSelection(axis),
-            }}
-            drawingStyle={selectedDrawing && selectedDrawing.kind !== 'text' ? {
-              // Desenho já selecionado: o painel edita ELE, não a preferência do próximo.
-              target: 'selected',
-              color: selectedDrawing.color,
-              onColorChange: (c: string) =>
-                liveSliderChange(`drawing-color-${selectedDrawing.id}`, () =>
-                  useMapStore.getState().setDrawingColorLive(selectedDrawing.id, c),
-                ),
-              width: selectedDrawing.width,
-              onWidthChange: (w: number) =>
-                liveSliderChange(`drawing-width-${selectedDrawing.id}`, () =>
-                  useMapStore.getState().setDrawingWidthLive(selectedDrawing.id, w),
-                ),
-              filled: drawFilled,
-              onFilledChange: setDrawFilled,
-              fillAlpha: drawFillAlpha,
-              onFillAlphaChange: setDrawFillAlpha,
-              showFilled: false,
-              showWidth: true,
-              fontSize: drawFontSize,
-              onFontSizeChange: setDrawFontSize,
-              fontFamily: drawFontFamily,
-              onFontFamilyChange: setDrawFontFamily,
-              showFontSize: false,
-            } : {
-              color: drawColor,
-              onColorChange: setDrawColor,
-              width: drawWidth,
-              onWidthChange: setDrawWidth,
-              filled: drawFilled,
-              onFilledChange: setDrawFilled,
-              fillAlpha: drawFillAlpha,
-              onFillAlphaChange: setDrawFillAlpha,
-              showFilled: activeTool === 'circle' || activeTool === 'ellipse' || activeTool === 'rect' || activeTool === 'polygon',
-              showWidth: activeTool !== 'text',
-              fontSize: drawFontSize,
-              onFontSizeChange: setDrawFontSize,
-              fontFamily: drawFontFamily,
-              onFontFamilyChange: setDrawFontFamily,
-              showFontSize: activeTool === 'text',
-            }}
-            pathStyle={{
-              color: pathColor,
-              onColorChange: setPathColor,
-              widthCells: pathWidthCells,
-              onWidthCellsChange: setPathWidthCells,
             }}
             grid={gridControls}
             layers={{
@@ -3678,13 +3544,6 @@ function App() {
               temRpg,
               personagensEmUso,
             })}
-            selectedTextLabel={selectedTextLabel}
-            textLabel={{
-              onTextChange: handleTextChange,
-              onColorChange: handleTextColorChange,
-              onFontSizeChange: handleTextFontSizeChange,
-              onFontFamilyChange: handleTextFontFamilyChange,
-            }}
             {...propsDaRegiaoNoPainel({ map, selectedRegion, activeTool, roomFillColor, regionFillColor, regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, legendaFaccoes, liveSliderChange, avancarEsteiras })}
             playerSecret={
               secretTarget && {
