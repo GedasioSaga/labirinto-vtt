@@ -419,3 +419,18 @@ export function propsDoPino(ctx: ContextoDoPainelDoPino): PropsDoPainel['pin'] {
         : null,
   }
 }
+
+/** O `pinIcon` do painel: o ícone do pino aberto (ou a preferência do próximo, sem nenhum). */
+export function propsDoIconeDoPino(selectedPin: Pin | null, pinIcon: MapStoreState['pinIcon']): PropsDoPainel['pinIcon'] {
+  return {
+    // Mesma ligação dupla do tipo logo acima: com um pino aberto, o
+    // controle edita ESSE pino; sem nenhum, guarda a preferência do
+    // próximo. `?? null` porque `icon` é opcional no schema — pino
+    // salvo antes deste campo chega sem ele.
+    icon: selectedPin ? selectedPin.icon ?? null : pinIcon,
+    onIconChange: (icon) =>
+      selectedPin
+        ? useMapStore.getState().updatePin(selectedPin.id, { icon: icon ?? undefined })
+        : useMapStore.getState().setPinIcon(icon),
+  }
+}

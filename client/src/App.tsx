@@ -168,10 +168,7 @@ import {
 } from './stores/adventureStore'
 import { AgendaSection } from './components/AgendaSection'
 import { WorldStateSection } from './components/WorldStateSection'
-import { EstadoDaLuz, EstadoDaPorta, EstadoDaZona, EstadoDoPino } from './components/DependeDoEstadoControls'
-import { PinCabineControls } from './components/PinCabineControls'
-import { ocupantesDasCabines } from './lib/cabine'
-import { UNNAMED_SCENE } from './lib/adventure'
+import { EstadoDaLuz, EstadoDaPorta, EstadoDaZona } from './components/DependeDoEstadoControls'
 import { PerigoDaSalaControls } from './components/PerigoDaSalaControls'
 import { RotinaDaFichaControls } from './components/RotinaDaFichaControls'
 import { amarradosPorEstado, type AmarraDeEstado } from './lib/estadoDoMundo'
@@ -323,7 +320,8 @@ import { applyCaravanMoves, devolverPecasAQuemPos, hideTokenFromRequest, unlockA
 import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
 import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
-import { painelDoMinigame, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
+import { painelDoMinigame, propsDoIconeDoPino, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
+import { estadoDoPinoNoPainel } from './doApp/estadoDoPinoNoPainel'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
@@ -3559,36 +3557,7 @@ function App() {
             }
             // Só o pino de VIAGEM tem passagem para o estado mudar — e só ele
             // pode ser parada de cabine (elevador, cesto), que mora na aventura.
-            estadoDoPino={
-              adventure === null || selectedPin?.kind !== 'viagem' ? undefined : (
-                <>
-                  <EstadoDoPino pin={selectedPin} estados={adventure.estados ?? []} onAmarrar={amarrarAoEstado} />
-                  {activeSceneId !== null && (
-                    <PinCabineControls
-                      cabines={adventure.cabines ?? []}
-                      parada={{ sceneId: activeSceneId, pinId: selectedPin.id }}
-                      nomeDaCena={(sceneId) => adventure.scenes.find((entry) => entry.id === sceneId)?.name ?? UNNAMED_SCENE}
-                      onCriar={(nome) => {
-                        useAdventureStore.getState().criarCabine(nome, selectedPin.id)
-                      }}
-                      onEscolher={(cabineId) => {
-                        useAdventureStore.getState().definirParadaDeCabine(selectedPin.id, cabineId)
-                      }}
-                      onTrazer={(cabineId) => {
-                        useAdventureStore.getState().moverCabine(cabineId, { sceneId: activeSceneId, pinId: selectedPin.id })
-                      }}
-                      onAtender={(cabineId) => {
-                        useAdventureStore.getState().atenderChamada(cabineId)
-                      }}
-                      onLimparFila={(cabineId) => {
-                        useAdventureStore.getState().limparFilaDaCabine(cabineId)
-                      }}
-                      ocupantes={ocupantesDasCabines(roomPlayers)}
-                    />
-                  )}
-                </>
-              )
-            }
+            estadoDoPino={estadoDoPinoNoPainel({ adventure, activeSceneId, selectedPin, roomPlayers, amarrarAoEstado })}
             estadoDaZona={
               adventure === null || selectedConcealZone === null ? undefined : (
                 <EstadoDaZona zone={selectedConcealZone} estados={adventure.estados ?? []} onAmarrar={amarrarAoEstado} />
@@ -4116,17 +4085,7 @@ function App() {
               avancarEsteiras,
               minigamePanel,
             })}
-            pinIcon={{
-              // Mesma ligação dupla do tipo logo acima: com um pino aberto, o
-              // controle edita ESSE pino; sem nenhum, guarda a preferência do
-              // próximo. `?? null` porque `icon` é opcional no schema — pino
-              // salvo antes deste campo chega sem ele.
-              icon: selectedPin ? selectedPin.icon ?? null : pinIcon,
-              onIconChange: (icon) =>
-                selectedPin
-                  ? useMapStore.getState().updatePin(selectedPin.id, { icon: icon ?? undefined })
-                  : useMapStore.getState().setPinIcon(icon),
-            }}
+            pinIcon={propsDoIconeDoPino(selectedPin, pinIcon)}
             pinSelected={selectedPin !== null}
             tokenLibrary={{
               itens: acervoItens,
