@@ -1,5 +1,4 @@
 import type { HazardKind, MapData, RegionPoint, Token } from '../types/map'
-import { moveTokenCarryingLights } from '../lib/lightAttachment'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
 import { parseTransicao, type TransicaoEscolhida } from '../transicoes/catalogo'
 import { ehRefDeMidia, URL_DA_MIDIA_NA_SALA } from '../lib/midia'
@@ -7,7 +6,6 @@ import { baixarVideoDaCutscene, type BaixaDoVideo } from './baixarVideoDaCutscen
 import { HAZARD_NOTICE_TTL_MS, isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
 import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTriggers'
 import { decodeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
-import { cleanFloorLabel } from '../lib/buildingFloors'
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import {
@@ -30,12 +28,10 @@ import {
   DOOR_REQUEST_TEXT_MAX_LENGTH,
   parseDoorRequestAnswer,
   parseItemGivenMessage,
-  type DoorRequestHow,
   type DoorToggleRejection,
   type JoinMessage,
   type PinTravelRequestMessage,
   type PlayerMessage,
-  type SignalAudience,
   type TokenHideRejection,
 } from '../net/protocol'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
@@ -48,12 +44,10 @@ import {
   type PersonagemCriarMessage,
 } from '../net/protocoloDoPersonagem'
 import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
-import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage, type PedidoDaMochila } from '../net/protocoloDaMochila'
+import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
-import type { Ajuste } from '../lib/ajusteDaFicha'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
-import type { Personagem } from '../lib/personagem'
 import { carriedItemsOf, cleanItemName, quantidadeDe } from '../lib/items'
 import { acharItemNoMapa } from '../lib/itemNoMapa'
 import { canPay, isCoinAmount, ownTradeToken, purseToward, TRADE_ITEMS_MAX } from '../lib/troca'
@@ -118,7 +112,6 @@ import {
   parseTravelDenyText,
   parseWaitHostMessage,
   type CallRaiseMessage,
-  type CallReason,
   type NoteEntry,
   type OwnTokenElsewhere,
   type PointActionReply,
@@ -132,25 +125,23 @@ import {
   parseSomFalhou,
   parseSomHostMessage,
   SOM_DESLOCAMENTO_MAX_S,
-  type MotivoDaFalhaDoSom,
   type SomFalhouMessage,
   type SomHostMessage,
   type SomTocarMessage,
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
-import { DICE_FEED_MAX, parseDiceRequest, type DiceRequest } from '../lib/dice'
+import { DICE_FEED_MAX, parseDiceRequest } from '../lib/dice'
 import { MARCA_TEXTO_MAX, normalizarTextoDaMarca } from '../lib/marcas'
 import { isDaVista } from '../lib/espiar'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado, planejarCaminhada } from '../lib/cliqueParaAndar'
 import { lembrar, mapaParaPlanejar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
-import { ehAlturaDoPiso, type TerrenoAlto } from '../lib/terrenoAlto'
+import type { TerrenoAlto } from '../lib/terrenoAlto'
 import { hasEnterText } from '../lib/roomText'
 import { isPointInsideMap, POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
-import { LETTER_TEXT_MAX_LENGTH, type LetterVia } from '../lib/correio'
-import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText, type ChatChannel } from '../lib/chat'
-import { SCENE_PUBLIC_NAME_MAX_LENGTH } from '../lib/adventure'
+import { LETTER_TEXT_MAX_LENGTH } from '../lib/correio'
+import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/chat'
 import {
   lerBatalhaIniciada,
   lerCutsceneAquecer,
@@ -170,24 +161,20 @@ import {
   lerCutsceneVideoPreparar,
   type SnapshotPlaces,
 } from '../net/protocol'
-import { APARELHO_TOKEN_PADRAO } from '../lib/contasDosJogadores'
 import { rememberPlace } from './playerPlaces'
 import { parseArrivalText } from '../lib/arrivalText'
 import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
-import { applyAltoPatch, applyExploredEdits, applyMapPatch, type ExploredEdits, type ItemListPatch, type MapPatch, type PatchDoAlto, type TokenChange, type TokenListPatch } from '../net/viewPatch'
+import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
 import { LOCK_ANSWER_MAX_LENGTH } from '../lib/pinLock'
-import { TOKEN_ACTION_TEXT_MAX_LENGTH, type TokenAction } from '../lib/tokenActions'
-import { MY_NOTES_SEND_INTERVAL_MS, type PersonalNote } from '../lib/minhasNotas'
+import { TOKEN_ACTION_TEXT_MAX_LENGTH } from '../lib/tokenActions'
+import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
 import { ESPERA_ONDE_MAX_LENGTH, isWaitMinutes, type FimDaEspera } from '../lib/encontroMarcado'
-import type { DificuldadeDanca } from '../minigames/danca/tipos'
-import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaEvento, type DancaPlacarAoVivo, type DancaPlacarFinal, type DancaPlayerMessage } from '../net/protocoloDaDanca'
+import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { dancaAceitaPronto, dancaNaPista, receberDanca } from './estadoDaDanca'
-import type { DificuldadeFogo, FerramentaFogo } from '../minigames/fogo/tipos'
-import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoEntrada, type FogoPlacar, type FogoPlayerMessage } from '../net/protocoloDoFogo'
+import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
 import { FOGO_RECUSA_AVISO_MS, fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, receberFogo, type FogoParaOJogo } from './estadoDoFogo'
-import type { DificuldadeBolha } from '../minigames/bolha/tipos'
-import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaPlacar, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
+import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
 import {
   parseAlavancaHostMessage,
   parseAlavancaPlayerMessage,
@@ -196,7 +183,6 @@ import {
 } from '../net/protocoloDaAlavanca'
 import { ALAVANCA_RECUSA_AVISO_MS, alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada, receberAlavanca } from './estadoDaAlavanca'
 import { BOLHA_RECUSA_AVISO_MS, bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo, receberBolha } from './estadoDaBolha'
-import type { DificuldadePesca } from '../minigames/pesca/tipos'
 import { parseObjetoHostMessage, parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
 import {
   parsePuzzleHostMessage,
@@ -204,35 +190,26 @@ import {
   type PuzzleHostMessage,
   type PuzzlePlayerMessage,
 } from '../net/protocoloDoPuzzle'
-import type { AcaoNoPuzzle, DirecaoDaBolinha } from '../puzzles/tipos'
 import { estatuaDoSelo, seloDaEstatua } from '../puzzles/estatuas/estatuasQueAndam'
 import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
 import { paredeDoSelo, seloDaFechadura } from '../lib/fechaduras/fechadura'
-import type { JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
 import { parseDocumentoHostMessage, parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
 import {
   parsePescaHostMessage,
   parsePescaPlayerMessage,
   PESCA_VIVO_INTERVALO_MS,
-  type PescaDesfechoDoLance,
   type PescaPlayerMessage,
-  type PescaVivo,
 } from '../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../lib/mesasDeJogo'
 import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
-import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
 import { fecharPartidaDeMesa, receberJogoDeMesa } from './estadoDoJogoDeMesa'
 import { PESCA_RECUSA_AVISO_MS, pescaAceitaPronto, pescaNaAgua, receberPesca, registrarLance } from './estadoDaPesca'
-import type { DificuldadeTiro } from '../minigames/tiro/tipos'
 import {
   parseTiroHostMessage,
   parseTiroPlayerMessage,
   TIRO_VIVO_INTERVALO_MS,
-  type TiroDesfecho,
-  type TiroNumeros,
   type TiroPlayerMessage,
-  type TiroVivo,
 } from '../net/protocoloDoTiro'
 import { receberTiro, TIRO_RECUSA_AVISO_MS, tiroAceitaPronto, tiroAtirando } from './estadoDoTiro'
 import {
@@ -260,7 +237,6 @@ import {
   type BatalhaDesfazerMessage,
   type BatalhaPassarMessage,
   type BatalhaPlayerMessage,
-  type BatalhaMiraMessage,
 } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { receberCondicoesDoMestre, receberCriadasDasFichas } from '../lib/condicoes/recebidasDoMestre'
@@ -272,19 +248,8 @@ import {
   parseBatalhaDBTResultado,
   type BatalhaDBTPlayerMessage,
 } from '../net/protocoloDaBatalhaDBT'
-import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT, type ExtrasDaAcao } from '../lib/dbt/batalha/tipos'
-import {
-  EFEITOS_POR_MENSAGEM,
-  type PedidoDeAcao,
-  type PedidoDeAjusteNaBatalha,
-  type PedidoDeEvolucao,
-  type PedidoDeInvocacao,
-  type PedidoDeMarca,
-  type PedidoDePassiva,
-  type PedidoDeReacao,
-} from '../lib/batalha/combate'
-import type { VezEsperada } from '../lib/batalha/ponte'
-import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../lib/batalha/requisitos/modelo'
+import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT } from '../lib/dbt/batalha/tipos'
+import { EFEITOS_POR_MENSAGEM } from '../lib/batalha/combate'
 import { estaCongelada } from '../regras/congelado'
 import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
@@ -296,7 +261,6 @@ import {
   type TravelNotice,
   type LockAnswerPhase,
   LOCK_ANSWER_TIMEOUT_MS,
-  type MarkPlaceIntent,
   MARK_PLACE_TIMEOUT_MS,
   type PeekState,
   type CluePeers,
@@ -304,7 +268,6 @@ import {
   type OpenNote,
 } from './conexao/avisos'
 import {
-  type ChatLog,
   type ChatUnread,
   EMPTY_CHAT_LOG,
   NO_CHAT_UNREAD,
@@ -325,10 +288,8 @@ import {
   type LeverPhase,
 } from './conexao/itensETrocas'
 import {
-  type PlayerFloorMemory,
   type PlayerFloors,
   type EnvioDePersonagem,
-  type SalvarPersonagem,
   ENVIO_DE_PERSONAGEM_PRAZO_MS,
   type AjustePendente,
   AJUSTE_JUNTAR_MS,
@@ -345,7 +306,6 @@ import {
 } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
-  RESUME_STORAGE_KEY,
   PING_INTERVAL_MS,
   SILENCE_DEAD_AFTER_MS,
   WAKE_PROBE_MS,
@@ -390,6 +350,37 @@ import {
   reconnectDelayMs,
   WALK_LEG_PAUSE_MS,
 } from './conexao/prazos'
+import { type SocketLike, type PlayerConnectionOptions, tableJoin, FORMA_DA_CHAVE_DA_MIDIA } from './conexao/opcoes'
+import { readAparelho, writeAparelho, readResume, writeResume } from './conexao/memoriaDoAparelho'
+import {
+  type ReceivedView,
+  isVision,
+  lerTerrenoAlto,
+  lerOlhares,
+  lerOndas,
+  isSceneName,
+  isRoofPeek,
+  isMapShape,
+  parseFloors,
+  isExploredEdits,
+  isMapPatchShape,
+  aplicarPatchDoAlto,
+} from './conexao/leitoresDaVista'
+import {
+  type Walk,
+  type PendingMove,
+  appendNotes,
+  appendIds,
+  withTokenAt,
+  withTokenPatch,
+  ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS,
+} from './conexao/ajudantesDoEstado'
+import type { PlayerConnection } from './conexao/contrato'
+export { TABLE_SCREEN_NAME } from './conexao/opcoes'
+export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
+export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
+export { hasUnreadNotes, hasChatMention, chatOf, ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS } from './conexao/ajudantesDoEstado'
+export type { PlayerConnection } from './conexao/contrato'
 export {
   ENVIO_DE_PERSONAGEM_PRAZO_MS,
   AJUSTE_JUNTAR_MS,
@@ -495,1243 +486,6 @@ export type {
  * injetáveis para teste. O estado é imutável — cada mudança gera um objeto novo
  * e avisa os ouvintes (encaixa em `useSyncExternalStore`).
  */
-
-/** Subconjunto do WebSocket do browser que este cliente usa. */
-export interface SocketLike {
-  readonly readyState: number
-  send(data: string): void
-  close(): void
-  onopen: ((event: Event) => void) | null
-  onmessage: ((event: MessageEvent) => void) | null
-  onclose: ((event: CloseEvent) => void) | null
-  onerror: ((event: Event) => void) | null
-}
-
-export interface StorageLike {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
-}
-
-export interface PlayerConnectionOptions {
-  url: string
-  code: string
-  name: string
-  createSocket: (url: string) => SocketLike
-  storage: StorageLike | null
-  /**
-   * `table` = TELA DA MESA (TV, projetor): entra com `role: 'table'`, sem
-   * resume, e só olha — o cliente nunca manda nada além do `join` e do `ping`.
-   * Ausente = jogador, como sempre.
-   */
-  role?: 'table'
-  /** TELA DA MESA: a chave do link da TV (`?chave=`), que vai no `join` junto com o código. */
-  tableKey?: string
-  /**
-   * A aba está em segundo plano agora? (No navegador, `document.visibilityState
-   * === 'hidden'`.) Ausente = sempre à vista.
-   */
-  isHidden?: () => boolean
-  /**
-   * PACOTE COMPRIMIDO: este navegador abre gzip (`sabeAbrirGzip()`)? Com
-   * `true`, o `join` declara `accept: ['gzip']` e o mestre manda o mapa grande
-   * comprimido. Ausente = texto, como sempre.
-   */
-  aceitaGzip?: boolean
-  /**
-   * CONTAS DOS JOGADORES: entrar com a conta. `{ pin, rotulo }` = a primeira vez
-   * neste aparelho (o nome da conta vai em `name`; `rotulo` é como o mestre lê
-   * o aparelho); `'aparelho'` = o aparelho já lembrado (`CONTA_STORAGE_KEY`).
-   * Ausente = só pelo nome, como sempre — e o aparelho lembrado não é usado.
-   * `{ bilhete }` = ENTRAR PELO LOBBY: o bilhete do `#entrar=` vai no `join`
-   * no lugar de PIN e aparelho, só até o primeiro `welcome` (é de uso único);
-   * a volta de queda usa o resume. O aparelho lembrado não entra: ele pode ser
-   * de outra conta, e o bilhete não gera segredo de aparelho.
-   */
-  conta?: { pin: string; rotulo: string } | 'aparelho' | { bilhete: string }
-  /**
-   * CUTSCENE EM VÍDEO, MODO TREINO (18/11/2026): a janela da Visão de jogador
-   * não tem sala nem a rota `/media/`; o vídeo está no disco deste mesmo
-   * computador. Com a base (a mídia do mestre pela ponte de arquivos do Tauri,
-   * `baseDaMidiaNoMestre`), o `<video>` toca `<base><id>` direto do disco (em
-   * pedaços, com Range) e a tela avisa "pronta" na hora, sem baixar num blob.
-   * Ausente = baixa inteiro da sala, como sempre.
-   */
-  baseDoVideo?: string
-}
-
-/**
- * CONTAS: o aparelho lembrado — o nome da conta e o segredo que o mestre deu
- * (`account.device`). Só o mestre que o deu o reconhece: o storage é da origem
- * da página, que é o computador do mestre.
- */
-export const CONTA_STORAGE_KEY = 'labirinto.conta'
-
-interface AparelhoLembrado {
-  nome: string
-  token: string
-}
-
-function readAparelho(storage: StorageLike | null): AparelhoLembrado | null {
-  if (!storage) return null
-  try {
-    const raw = storage.getItem(CONTA_STORAGE_KEY)
-    if (!raw) return null
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed) || typeof parsed.nome !== 'string' || typeof parsed.token !== 'string') return null
-    const nome = parsed.nome.slice(0, NAME_MAX_LENGTH).trim()
-    return nome.length > 0 && APARELHO_TOKEN_PADRAO.test(parsed.token) ? { nome, token: parsed.token } : null
-  } catch {
-    // Storage bloqueado ou conteúdo corrompido: o aparelho entra com nome e PIN.
-    return null
-  }
-}
-
-function writeAparelho(storage: StorageLike | null, value: AparelhoLembrado | null): void {
-  if (!storage) return
-  try {
-    if (value) storage.setItem(CONTA_STORAGE_KEY, JSON.stringify(value))
-    else storage.removeItem(CONTA_STORAGE_KEY)
-  } catch {
-    // Storage indisponível: da próxima vez, nome e PIN de novo.
-  }
-}
-
-/** O nome da conta lembrada neste aparelho, sem o segredo (é o que a tela de entrada mostra); `null` = nenhuma. */
-export function contaLembrada(storage: StorageLike | null): string | null {
-  const lembrado = readAparelho(storage)
-  return lembrado === null ? null : lembrado.nome
-}
-
-/** "Sair": este aparelho deixa de entrar sozinho. A conta continua no mestre. */
-export function esquecerContaLembrada(storage: StorageLike | null): void {
-  writeAparelho(storage, null)
-}
-
-/** O `join` da tela da mesa: sem chave, a mensagem vai sem o campo e a sala responde `bad_table_key`. */
-function tableJoin(code: string, name: string, tableKey: string | undefined): JoinMessage {
-  return tableKey === undefined || tableKey.length === 0 ? { type: 'join', code, name, role: 'table' } : { type: 'join', code, name, role: 'table', tableKey }
-}
-
-/** Nome que a tela da mesa manda no `join`: o servidor do app exige um nome, e o mestre nunca o lista. */
-export const TABLE_SCREEN_NAME = 'Tela da mesa'
-
-/** SONS AO VIVO (F5): a chave da mídia são 32 bytes em hex MINÚSCULO, a única forma que o servidor da sala aceita no cabeçalho. */
-const FORMA_DA_CHAVE_DA_MIDIA = /^[0-9a-f]{64}$/
-
-export interface PlayerConnection {
-  getState(): PlayerState
-  subscribe(listener: () => void): () => void
-  /**
-   * SONS AO VIVO (fatia F4): cada `som.*` do mestre, já conferido pelo parser,
-   * chega aqui — também na tela da mesa. Quem toca é a F5
-   * (`player/sonsAoVivoDoJogador.ts`). Devolve a função que para de ouvir.
-   */
-  ouvirSons(listener: (msg: SomHostMessage) => void): () => void
-  /**
-   * SONS AO VIVO: conta ao mestre que o toque `instancia` não soou aqui (o
-   * "não tocou para N" do botão dele). Única mensagem que a tela da mesa manda
-   * além do `join` e do `ping`. `false` = não saiu (forma errada ou sem socket).
-   */
-  informarSomFalhou(instancia: string, motivo: MotivoDaFalhaDoSom): boolean
-  /**
-   * LARGADA COMBINADA: conta ao mestre que a abertura do `preparo` está
-   * carregada nesta tela (ou que ela desistiu: pulou, saiu). A tela da mesa
-   * também manda. `false` = não saiu (sem socket).
-   */
-  informarCutscenePronta(preparo: number): boolean
-  /**
-   * LARGADA COMBINADA: a batida de quem ainda carrega a abertura do `preparo`
-   * ("estou viva"): a mesa espera a tela viva até o teto maior. Só para o
-   * mestre que pediu a batida (`batalhaIniciada.batidaMs`). `false` = não saiu.
-   */
-  informarCutsceneCarregando(preparo: number): boolean
-  /** CUTSCENE EM VÍDEO: o vídeo chegou ao fim nesta tela: avisa o mestre e solta o vídeo. */
-  terminarCutsceneVideo(exibicao: number): void
-  /** CUTSCENE EM VÍDEO: o vídeo não toca nesta tela (formato, arquivo torto): avisa o mestre ("não chegou") e solta o vídeo. */
-  falharCutsceneVideo(exibicao: number): void
-  /**
-   * SONS AO VIVO (F5): a chave que o servidor da sala deu ao socket de agora
-   * (`midia.chave`, 64 hex), para o cabeçalho de `/sons/<id>`. `null` antes
-   * dela chegar, depois da queda e nos fins de sessão. Não vai para log.
-   */
-  chaveDaMidia(): string | null
-  /**
-   * Move otimista: aplica local e envia. `false` se o token não existe ou o
-   * socket não está aberto. Para a caminhada do "Andar até aqui", se houver.
-   */
-  requestMove(tokenId: string, x: number, y: number): boolean
-  /**
-   * ANDAR ATÉ AQUI: `legs` são os fins de cada trecho reto (o último é o
-   * destino). Sai o primeiro trecho; cada seguinte sai depois que o host
-   * aceitou o anterior e a ficha deslizou até a esquina
-   * (`WALK_LEG_PAUSE_MS`). Recusa do host, arrasto da ficha ou troca de cena
-   * param a caminhada. `false` (e nada sai) sem trecho, com ponto inválido,
-   * token fora do mapa, fora de jogo ou socket fechado.
-   */
-  requestWalk(tokenId: string, legs: readonly { x: number; y: number }[]): boolean
-  /**
-   * CLICAR PARA ANDAR: o clique no chão em (`x`, `y`) de mundo. Calcula o
-   * caminho só com o que esta tela conhece (destino ocupado: a casa livre mais
-   * próxima) e anda como o `requestWalk`, com a marca no destino
-   * (`state.caminhada`). `false` e nada sai quando não anda; o aviso do rodapé
-   * diz por quê (chave da cena desligada, caminho desconhecido, cercado).
-   */
-  walkTo(tokenId: string, x: number, y: number): boolean
-  /**
-   * Sinal no ponto (px de mundo). `audience: 'master'` só o mestre vê (o do
-   * toque longo). `false` se não está jogando ou o socket não está aberto.
-   */
-  sendSignal(x: number, y: number, audience?: SignalAudience): boolean
-  /** Põe (ou move) a marca "vamos para cá" no ponto (px de mundo). `false` se não está jogando ou o socket não está aberto. */
-  markDestination(x: number, y: number): boolean
-  /** "Tirar marca". `false` se não está jogando ou o socket não está aberto. */
-  clearDestination(): boolean
-  /** Pede ao mestre para abrir/fechar a porta. `false` se não está jogando ou o socket não está aberto. */
-  toggleDoor(wallId: string): boolean
-  /** "Espiar" pela porta fechada (`door.peek`). `false` se não está jogando, sem porta ou com o socket fechado. */
-  peekDoor(wallId: string): boolean
-  /**
-   * FECHADURAS: o fio da tentativa de abrir a porta trancada `wallId`. `null` =
-   * ele abriu o minigame (o host recusa cedo o que já se sabe); a jogada = o fim
-   * ou uma tentativa de senha. `false` se não está jogando ou o socket fechou.
-   */
-  jogarNaFechadura(wallId: string, tokenId: string | undefined, jogada: JogadaNaFechadura | null): boolean
-  /** ESTÁTUAS NO MAPA (01/12): a ficha `tokenId` empurra (ou puxa) a estátua `propId` para `direcao`. `false` se não está jogando ou o socket fechou. */
-  empurrarEstatua(propId: string, tokenId: string, direcao: DirecaoDaBolinha, puxar: boolean): boolean
-  /** FECHADURAS: ele fechou a moldura (desistiu ou leu o fim). */
-  sairDaFechadura(wallId: string): boolean
-  /**
-   * Pede ao mestre para abrir a porta trancada `wallId` ("Pedir ao mestre",
-   * decisão 1). `texto`: o "o que você faz?" (opcional; "Bater" e "Forçar" o
-   * preenchem); vazio não vai, e o mestre lê "<ficha> quer abrir a porta".
-   * Troca o "Trancada" por "Pedido enviado". `false` se não está jogando, o
-   * pedido é malformado ou o socket não está aberto.
-   */
-  requestDoor(wallId: string, how: DoorRequestHow, texto?: string): boolean
-  /**
-   * "Esconder": pede ao mestre para a PRÓPRIA ficha `tokenId` sumir dos outros
-   * jogadores. `false` se não está jogando, se a ficha não é dele (ou já está
-   * escondida), se já há um pedido esperando ou se o socket não está aberto.
-   */
-  requestHide(tokenId: string): boolean
-  /**
-   * CHAVE ABRE PORTA: "Usar <chave>" na porta trancada `wallId`. Manda só a
-   * porta (o host acha a chave) e fecha o aviso. `false` se não está jogando
-   * ou o socket não está aberto.
-   */
-  useDoorKey(wallId: string): boolean
-  /** Fecha o aviso da porta (o × do "Trancada"). */
-  dismissDoorNotice(): void
-  /** Fecha o cartão da resposta escrita do mestre ao pedido da porta. */
-  dismissDoorReply(): void
-  /**
-   * PISOS NA MESMA CENA: pede para subir/descer pela escada `stairId` com a
-   * ficha `tokenId`. Só os ids — o piso de destino quem decide é o host. `false`
-   * se não está jogando ou o socket não está aberto.
-   */
-  changeFloor(tokenId: string, stairId: string): boolean
-  /**
-   * VEÍCULO: "Subir" com a ficha `tokenId` no veículo `vehicleId`, ou "Descer"
-   * com ela. Só os ids — o host decide (perto, lugar, travas) e a resposta
-   * vem no snapshot (`aBordo`) ou em `vehicle.rejected`. `false` se não está
-   * jogando ou o socket não está aberto.
-   */
-  boardVehicle(tokenId: string, vehicleId: string): boolean
-  leaveVehicle(tokenId: string): boolean
-  /**
-   * Corre (`on`) ou tira o ferrolho da porta, do lado da ficha dele. O host
-   * decide; a marca volta no recorte. `false` se não está jogando ou o socket não está aberto.
-   */
-  barDoor(wallId: string, on: boolean): boolean
-  /** Barra (`on`) ou desbarra o pino de viagem onde a ficha dele está encostada. Mesmas recusas de `barDoor`. */
-  barPin(pinId: string, on: boolean): boolean
-  /**
-   * Nome novo do PRÓPRIO token: aplica na hora e envia. `false` quando o token
-   * não é dele, não está no mapa, o nome não cabe ou o socket não está aberto.
-   */
-  setOwnTokenName(tokenId: string, name: string): boolean
-  /**
-   * Foto nova do PRÓPRIO token (referência auto-contida). Mesmas recusas de
-   * `setOwnTokenName`, mais a forma da foto e o tamanho acima do teto de envio
-   * (`TOKEN_PHOTO_SEND_MAX_CHARS`) — foto que derrubaria o jogador nem sai.
-   */
-  setOwnTokenPhoto(tokenId: string, image: string): boolean
-  /**
-   * AURA DA FICHA: liga ou desliga a aura do PRÓPRIO token (qual aura é, só o
-   * mestre escolhe). Aplica na hora e envia. Mesmas recusas de
-   * `setOwnTokenName`, mais a ficha sem aura: o jogador não cria uma.
-   */
-  setOwnTokenAura(tokenId: string, ligada: boolean): boolean
-  /**
-   * ITEM QUE ILUMINA: acende ou apaga o item `itemId` da mochila do PRÓPRIO
-   * token. Troca o interruptor na hora (a luz chega no recorte seguinte) e
-   * envia. Mesmas recusas da aura, mais a vaga que não está lá ou não ilumina.
-   */
-  acenderItem(tokenId: string, itemId: string, acesa: boolean): boolean
-  /**
-   * FICHA DE PERSONAGEM — "Criar minha ficha" para a ficha (token) `tokenId`.
-   * O host cria pelo sistema da aventura e responde em `envioDePersonagem`
-   * (com o personagem que nasceu). `false` se não está jogando, se outro envio
-   * da ficha ainda espera resposta ou se o socket não está aberto.
-   */
-  criarPersonagem(tokenId: string): boolean
-  /**
-   * FICHA DE PERSONAGEM — "Salvar": manda só o que o `rascunho` mudou desde a
-   * `base` (a ficha quando a edição abriu), em mensagens que cabem no teto do
-   * servidor. Recusa antes de sair, com o motivo, o que o host recusaria
-   * (texto longo, aba grande, imagem pesada). A resposta chega em `envioDePersonagem`.
-   */
-  salvarPersonagem(base: Personagem, rascunho: Personagem): SalvarPersonagem
-  /**
-   * FICHA DE PERSONAGEM — ajuste rápido (−/+, "-50", a transformação que
-   * liga), sem Editar/Salvar: entra já em `ajustesPendentes` e vai à mesa
-   * junto com os do mesmo instante (`AJUSTE_JUNTAR_MS` sem clique novo,
-   * nunca dois envios a menos de `AJUSTE_INTERVALO_MS`). Da mesma parte vale
-   * o último valor. `false` fora da mesa.
-   */
-  ajustarPersonagem(personagemId: string, ajuste: Ajuste): boolean
-  /**
-   * LIVRO DE REGRAS — pede ao mestre o livro do sistema da aventura (o "Livro"
-   * da ficha, ou o "Escolher do livro"). Já chegando ou pronto, não pede de
-   * novo. A resposta chega em `livroDeRegras`. `false` se o sistema não tem
-   * livro ou o pedido não saiu (sem conexão).
-   */
-  pedirLivro(): boolean
-  /**
-   * BATALHA F1 — "Passar a vez" da carta `cartaId` na `rodada` que a faixa
-   * mostra (`batalhaEstado`). O host só passa se a vez ainda é essa carta nessa
-   * rodada: clique duplo e reenvio não passam duas vezes (e o mesmo pedido no
-   * ar nem sai de novo). A vez nova chega no `batalhaEstado`. `false` = não
-   * saiu: não é a vez dele, a carta ou a rodada não são as da faixa, fora da
-   * batalha ou sem conexão.
-   */
-  passarVezNaBatalha(cartaId: string, rodada: number): boolean
-  /**
-   * BATALHA F1 — Desfazer a linha `linhaId` do registro: só a que veio com
-   * `podeDesfazer` (a dele, na vez dele). A linha riscada chega no
-   * `batalhaEstado`. `false` = não saiu (linha que ele não pode desfazer, fora
-   * da batalha, sem conexão).
-   */
-  desfazerNaBatalha(linhaId: string): boolean
-  /**
-   * BATALHA F2 — Atacar, Habilidade, Concentrar ou o contra-ataque gasto em
-   * Mover. `vez` = a carta e a rodada da faixa (`batalhaEstado`); `null` só no
-   * contra-ataque (`pedido.contraDe` de um `contras` dele, Q6). O resultado
-   * (golpe, reação esperada, ações gastas) chega no `batalhaEstado`. `false` =
-   * não saiu: não é a vez dele, contra-ataque que ele não tem, pedido torto,
-   * fora da batalha ou sem conexão. O mesmo pedido no ar não sai de novo.
-   */
-  agirNaBatalha(vez: VezEsperada | null, pedido: PedidoDeAcao): boolean
-  /**
-   * G1 (L2, "quem comanda: o dono"): o invocado `tokenId` que ele comanda age na vez do bando (`batalhaEstado.comando`).
-   * `false` = não saiu: não é a vez do bando dele, membro que ele não comanda, pedido torto, fora da batalha ou sem conexão.
-   */
-  agirComInvocadoNaBatalha(vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao): boolean
-  /**
-   * BATALHA F2 — rolar (o d20 é rolado no host), rerolar, escolher a saída ou
-   * Não reagir. Com `golpeId`, só para um golpe em `batalhaEstado.reacoes`
-   * com essa ficha. `false` = não saiu.
-   */
-  reagirNaBatalha(pedido: PedidoDeReacao): boolean
-  /** BATALHA F2 — dano livre (1 a `DANO_MAX`) numa ficha dele. `false` = não saiu. */
-  darDanoEmMim(tokenId: string, valor: number): boolean
-  /**
-   * BATALHA F2 — as armas da aba Armas que o personagem leva (troca quando
-   * quiser, Q8; a store confere o limite). Só personagem dele com carta na
-   * ordem (`batalhaEstado.meus`). `false` = não saiu.
-   */
-  escolherArmasNaBatalha(personagemId: string, armas: readonly string[]): boolean
-  /**
-   * BATALHA — "Zerar" a concentração do personagem dele, a qualquer hora (não
-   * só na vez: ele a perde ao tomar o golpe). A ação gasta não volta; vira
-   * linha do registro com Desfazer. Só com carga (`batalhaEstado.meus`).
-   * `false` = não saiu.
-   */
-  zerarCargaNaBatalha(personagemId: string): boolean
-  /**
-   * Itens refeitos, E6a: Recarregar / Trocar bala na vez dele (`vez`): a arma `armaId` da carta da vez com a
-   * bala `balaId` da mochila. Gasta a ação da recarga da arma; vira linha do registro com Desfazer. A recusa do
-   * host chega com o motivo, como a do Atacar. `false` = não saiu (fora da vez, pedido torto, sem conexão).
-   */
-  recarregarNaBatalha(vez: VezEsperada, armaId: string, balaId: string): boolean
-  /**
-   * Fase D do alcance: a mira aberta desta tela (ou o fechar) vai ao host, que a repassa só como casas a
-   * quem vê a ficha. Sem resposta, como o laser. `false` = não saiu (fora da batalha, mensagem torta).
-   */
-  mirarNaBatalha(msg: BatalhaMiraMessage): boolean
-  /**
-   * BATALHA, tipos de habilidade F3 — a passiva da ficha dele, fora da vez:
-   * Ativar/Desligar (`tipo` "passiva") ou a resposta ao lembrete (`tipo`
-   * "lembrete": Aplicar o "a cada turno" ou "Agora não"). Só ficha dele com
-   * personagem no recorte (`batalhaEstado.meus`); o Aplicar e o "Agora não",
-   * só com o lembrete esperando. `false` = não saiu.
-   */
-  passivaNaBatalha(pedido: PedidoDePassiva): boolean
-  /**
-   * BATALHA, tipos de habilidade F4 — Evoluir a técnica da ficha dele nesta
-   * batalha (ação livre, na vez dele; o host confere a vez e a regra). Só
-   * ficha dele com personagem no recorte (`batalhaEstado.meus`), ainda não
-   * evoluída. `false` = não saiu.
-   */
-  evoluirNaBatalha(pedido: PedidoDeEvolucao): boolean
-  /**
-   * BATALHA, invocação — pedir a técnica de Tipo Invocação da ficha dele (na
-   * vez dele; o host confere a ficha, a vez e a regra). Nasce a pendência; o
-   * mestre põe o invocado no mapa. Só ficha dele. `false` = não saiu.
-   */
-  invocarNaBatalha(pedido: PedidoDeInvocacao): boolean
-  /**
-   * R1 (lote de 01/11): responder ao lembrete da marca ("Marcar o alvo?":
-   * Pagar SP, Teste, rolei fora Passou/Falhou, Agora não). O host confere que
-   * o lembrete é de token dele. `false` = não saiu.
-   */
-  marcarNaBatalha(pedido: PedidoDeMarca): boolean
-  /** R4 (lote de 01/11): o "Ajustar..." da ficha dele (atual/máximo, modificador de atributo). `false` = não saiu. */
-  ajustarNaBatalha(pedido: PedidoDeAjusteNaBatalha): boolean
-  /** R5 (lote de 01/11): ganhar 1 nível do contador (a polaridade) gastando a reação. `false` = não saiu. */
-  ganharContadorNaBatalha(tokenId: string, cartaoId: string): boolean
-  /** COMPANION: quem vai com o personagem dele (`[]` = sozinho). O host confere grupo, limite e vida. */
-  escolherCompanionsNaBatalha(donoPersonagemId: string, escolhidos: readonly string[]): boolean
-  /** REQUISITOS E: responder ao pedido de ajuda (Aceitar/Recusar) ou cancelar o dele. Quem pode, o host confere. `false` = não saiu. */
-  ajudaNaBatalha(pedido: RespostaDaAjuda | CancelamentoDaAjuda): boolean
-  /**
-   * BATALHA DBT — "transformar antes do 1º turno?" de um combatente dele
-   * (`batalhaDBTEstado.declaracoes`); `null` = não se transforma. `false` = não saiu.
-   */
-  declararNaBatalhaDBT(combatenteId: string, transformacaoId: string | null): boolean
-  /**
-   * BATALHA DBT — uma ação do turno: a `chave` de uma opção de
-   * `batalhaDBTEstado.meus[].acoes` e os alvos (tokens da tela dele). A vez
-   * (rodada e turno) sai da própria vista. Nenhum dado vai no pedido: o host
-   * rola. `false` = não saiu (fora da vez, opção que a vista não tem, pedido torto).
-   */
-  agirNaBatalhaDBT(combatenteId: string, opcao: string, alvos: readonly string[], extras?: ExtrasDaAcao): boolean
-  /**
-   * BATALHA DBT — responder a uma pendência de `batalhaDBTEstado.pendencias`
-   * (a ativa) pelo combatente dele: a `chave` da opção e, se a opção pede, a
-   * aposta do Choque ou o atributo (DES ou FOR). `false` = não saiu.
-   */
-  responderNaBatalhaDBT(pendenciaId: string, combatenteId: string, opcao: string, extra?: { aposta?: number; atributo?: 'des' | 'for' }): boolean
-  /** BATALHA DBT — "Passar a vez" do combatente dele que tem a vez (`meus[].vez`). `false` = não saiu. */
-  passarVezNaBatalhaDBT(combatenteId: string): boolean
-  /** BATALHA DBT — Desfazer a linha `linhaId` (só com `podeDesfazer` no registro da vista). `false` = não saiu. */
-  desfazerNaBatalhaDBT(linhaId: string): boolean
-  /**
-   * Pede ao mestre para passar pelo pino de viagem `pinId` — ou, no pino
-   * livre, passa (o pedido sai depois de `FREE_PASSAGE_BEAT_MS`; no pino de
-   * passe também, e o host decide se vai direto ou vira "sem passe"). `false` se
-   * não está jogando, se já há um pedido esperando ou se o socket não está aberto.
-   * `exitId` é a saída escolhida numa encruzilhada (um id de `Pin.escolhas`);
-   * ausente, o pedido sai sem ele e vale a saída principal, como sempre.
-   * `tokenIds` são as fichas escolhidas no "Quem passa?" do cartão; ausente
-   * ou vazio, o pedido sai sem o campo e o host leva o grupo de sempre.
-   */
-  requestTravel(pinId: string, exitId?: string, tokenIds?: readonly string[]): boolean
-  /**
-   * CABINE DE TRANSPORTE: "Chamar a cabine" pela parada `pinId`. Sem resposta:
-   * a parada diz "chamada" no próximo recorte. `false` se não está jogando ou
-   * o socket não está aberto.
-   */
-  callCabine(pinId: string): boolean
-  /**
-   * "Desistir": retira o pedido que espera o mestre. O aviso fica em
-   * "desistindo" até o host confirmar (`pin.travel.cancelled`). `false` sem
-   * pedido esperando o mestre (pino livre não espera ninguém), com a
-   * desistência já no ar, ou com o socket fechado.
-   */
-  cancelTravel(): boolean
-  /**
-   * FECHADURA COM SEGREDO: manda a tentativa no pino `pinId` (sem os espaços
-   * das pontas). `false` (e nada sai) quando não joga, o pino não chegou com
-   * fechadura, a tentativa é vazia ou passa do teto, ou o socket caiu.
-   */
-  answerLock(pinId: string, tentativa: string): boolean
-  /** O cartão fechou: a resposta da fechadura perde o sentido. */
-  resetLockAnswer(): void
-  /**
-   * BILHETE NO LUGAR: crava a marca onde está a PRIMEIRA ficha dele no mapa.
-   * `false` (e nada sai) quando não joga, não tem ficha no mapa, o bilhete é
-   * vazio ou passa do teto, ou o socket caiu. Quem confere o lugar é o host.
-   */
-  placeMark(intent: MarkPlaceIntent): boolean
-  /** Fechou o "Deixar marca aqui…": o resultado perde o sentido. */
-  resetMarkPlace(): void
-  /**
-   * "Me avise quando der": liga (`on`) ou desliga o aviso de quando o pino de
-   * viagem `pinId`, hoje trancado, abrir. Nada sai pela rede. `false` quando
-   * não joga ou quando ligar não faz sentido (pino fora do mapa ou aberto).
-   */
-  watchPassage(pinId: string, on: boolean): boolean
-  /**
-   * Ponteiro do LASER do jogador em px de mundo. Sai em lotes: o primeiro
-   * ponto na hora, os seguintes juntos a cada `LASER_SEND_INTERVAL_MS`.
-   * `false` se não está jogando ou o socket não está aberto.
-   */
-  laserMove(x: number, y: number): boolean
-  /** Soltou o laser: manda o que faltava e o `off`, só se algo saiu desde o último. */
-  laserOff(): void
-  /**
-   * COMPARTILHAR COM O MESTRE (B6): a medida ao vivo vai ao host, que a
-   * repassa só à tela do mestre. No máximo uma a cada
-   * `MEDIDA_ENVIO_INTERVALO_MS` (a última sempre sai); `null` apaga a marca
-   * lá. Repetir a mesma medida não manda nada.
-   */
-  compartilharMedida(medida: MedidaCompartilhada | null): void
-  /**
-   * "Pegar" o item do pino `pinId` — ou da imagem de item no chão com esse
-   * id (ITEM NO MAPA). `false` se não está jogando, o item não está no mapa
-   * dele ou não é pegável, ou o socket não está aberto.
-   */
-  takePin(pinId: string): boolean
-  /**
-   * LOJA COM PREÇOS: "Quero" a mercadoria `itemId` da banca `pinId`. `false`
-   * (e nada sai) quando não joga, a mercadoria não chegou no recorte ou
-   * acabou, já há um "Quero" esperando o mestre, ou o socket caiu. Quem
-   * confere de verdade é o host.
-   */
-  buy(pinId: string, itemId: string): boolean
-  /**
-   * "Dar a…": o item `itemId` da mochila de uma ficha dele vai à ficha
-   * `toTokenId`. `false` se o item não está com ele ou o socket não está aberto.
-   */
-  giveItem(itemId: string, toTokenId: string): boolean
-  /**
-   * Fase 8 (o "Usar" fora da batalha): usa o item da vaga `vagaId` da ficha
-   * `tokenId` (dele) na ficha `alvoTokenId`. Resolve com `null` (o mestre usou)
-   * ou o motivo da recusa; sem resposta em `USAR_ITEM_ESPERA_MS`, o motivo do teto.
-   */
-  usarItemFora(tokenId: string, vagaId: string, alvoTokenId: string): Promise<string | null>
-  /**
-   * SISTEMA DE ITENS REFEITO (E5a): equipar, guardar, recarregar, dar com a quantidade ou largar uma
-   * vaga da mochila da ficha DELE (`net/protocoloDaMochila.ts`). Resolve com `null` (o host fez; a
-   * mochila nova vem no recorte seguinte) ou o motivo da recusa; sem resposta no teto, o motivo do teto.
-   */
-  pedirNaMochila(pedido: PedidoDaMochila): Promise<string | null>
-  /**
-   * MOEDAS E TROCA — "Pagar a…": `moedas` à ficha `toTokenId`. `false` (e nada
-   * sai) quando não joga, o valor não é inteiro positivo, as fichas dele não
-   * somam tanto, ou o socket caiu. Quem confere de verdade é o host.
-   */
-  giveCoins(toTokenId: string, moedas: number): boolean
-  /** Aceita (`true`) ou recusa a oferta aberta. `false` sem oferta esperando resposta. */
-  answerTrade(accept: boolean): boolean
-  /**
-   * Contrapropõe à oferta aberta: em vez do pedido, os itens `itemIds` e
-   * `moedas` da ficha da oferta. `false` (e nada sai) sem oferta aberta,
-   * contraproposta vazia, ou com o que ele não tem.
-   */
-  counterTrade(itemIds: readonly string[], moedas: number): boolean
-  /** Fecha o cartão da troca que já acabou. */
-  dismissTrade(): void
-  /**
-   * AÇÃO NO PONTO (px de mundo): chama o mestre ali ("Chamar o mestre
-   * aqui"). `false` se não está jogando, o ponto não é finito,
-   * cai fora do mapa ou o socket não está aberto.
-   */
-  sendPointAction(action: PointActionKind, x: number, y: number): boolean
-  /**
-   * ALAVANCA: puxa a alavanca `pinId`. `false` se não está jogando, o pino não
-   * está no mapa dele ou não é alavanca, ou o socket não está aberto.
-   */
-  pullLever(pinId: string): boolean
-  /**
-   * Avisa o mestre que o jogador leu o cartão do pino `pinId` (painel Pistas).
-   * `false` se não está jogando, se o pino não está no mapa dele ou se o
-   * socket não está aberto.
-   */
-  markPinRead(pinId: string): boolean
-  /** Fecha o recado aberto (botão "Fechar" ou Escape do cartão). Quem fechou leu: aquele recado deixa de ser novo. */
-  dismissNote(): void
-  /** Fecha o cartão que o mestre mostrou ("Fechar", Escape ou toque fora). */
-  dismissShownPin(): void
-  /** "!" CENÁRIO (P4): o jogador fechou a revelação do pino `pinId` (leu ou pulou). Avisa o host e tira o pedido do mestre da tela. */
-  cenarioLido(pinId: string): boolean
-  /** Fecha o cartão "Enquanto você esteve fora". Os recados continuam no Caderno e deixam de ser novos. */
-  dismissAwayNotes(): void
-  /** O jogador abriu o Caderno: nenhum recado é novo mais. */
-  markNotebookRead(): void
-  /**
-   * Reabre o texto da Sala `regionId` (toque no rótulo). Só abre texto que já
-   * chegou no mapa do jogador; `false` quando a Sala não tem texto para ele.
-   */
-  openRoomText(regionId: string): boolean
-  /** Fecha o texto da Sala aberto. */
-  dismissRoomText(): void
-  /**
-   * MINHAS PISTAS: o jogador abriu o cartão do pino `pinId` — pede ao host
-   * para guardar. `false` (e nada sai) quando não joga, o pino não está no
-   * mapa dele ou o cartão não tem texto nem foto.
-   */
-  readClue(pinId: string): boolean
-  /** "Mostrar para…": pede ao host quem está na mesma cena. */
-  askCluePeers(): boolean
-  /** Mostra a pista `clueId` (do caderno dele) ao colega `to`. `false` se a pista não é dele ou o socket caiu. */
-  showClue(clueId: string, to: string): boolean
-  /** O cartão da pista fechou: a lista de colegas e o resultado do envio perdem o sentido. */
-  resetClueShare(): void
-  /** "Mostrar meu mapa a…": pede ao host quem está na mesma cena (a mesma pergunta das pistas). */
-  askMapPeers(): boolean
-  /** Mostra o que o jogador explorou nesta cena ao colega `to`. `false` se não joga ou o socket caiu. */
-  shareMap(to: string): boolean
-  /** Fechou o "Mostrar meu mapa a…": a lista e o resultado perdem o sentido. */
-  resetMapShare(): void
-  /** Fecha o cartão da pista que um colega mostrou (a pista continua no caderno). */
-  dismissShownClue(): void
-  /**
-   * Levanta a mão: chama o mestre com o motivo e, opcional, um texto curto
-   * (aparado; em branco não viaja). `false` se não está jogando, se a mão já
-   * está levantada, se o texto passa de `CALL_TEXT_MAX_LENGTH` ou se o socket
-   * não está aberto.
-   */
-  raiseHand(reason: CallReason, text?: string): boolean
-  /** Baixa a mão antes de o mestre ver. `false` se ela não estava levantada ou o socket não está aberto. */
-  lowerHand(): boolean
-  /** CORREIO: pede ao host a quem escrever. `false` se não está jogando ou o socket caiu. */
-  askLetterPeers(): boolean
-  /**
-   * CORREIO: manda o bilhete (texto aparado) ao colega `to` pelo meio `via`.
-   * Vai ao mestre, que entrega ou não. `false` (e nada sai) fora do jogo, com
-   * texto vazio ou acima de `LETTER_TEXT_MAX_LENGTH`, ou com o socket caído.
-   */
-  sendLetter(to: string, via: LetterVia, text: string): boolean
-  /**
-   * CHAT: manda `text`, limpo como o host limpa, ao canal, com os nomes que ele
-   * menciona (o host confere com o texto). Um envio por vez: o próximo espera a
-   * resposta em `chatSend`. `false` (e nada sai) com texto vazio depois de
-   * limpo ou acima de `CHAT_TEXT_MAX_LENGTH`, menção torta, fora de 'playing'
-   * (sem ficha não há chat, em canal nenhum) ou com o socket caído.
-   */
-  sendChat(channel: ChatChannel, text: string, mentions: readonly string[]): boolean
-  /** CHAT: o jogador viu o canal; as menções novas dele apagam. Sem menção nova, não avisa ninguém. */
-  markChatRead(channel: ChatChannel): void
-  /**
-   * DADO ROLADO NA SALA: pede a rolagem ao host (quem rola é ele; o resultado
-   * volta em `diceRolls`, igual para a mesa). `false` (e nada sai) com pedido
-   * fora da faixa ou socket fechado.
-   */
-  rollDice(request: DiceRequest): boolean
-  /** Fecha o cartão do texto de chegada. */
-  dismissArrival(): void
-  /**
-   * Sem personagem: pede ao mestre a ficha `tokenId` da lista `seatOptions`.
-   * `false` (nada sai) jogando, fora da lista, com um pedido já esperando ou
-   * com o socket fechado.
-   */
-  claimSeat(tokenId: string): boolean
-  /**
-   * Manda ao mestre o resultado do teste secreto aberto e fecha o cartão.
-   * `false` (e o cartão fica) sem teste aberto, com resultado fora da faixa ou
-   * com o socket fechado.
-   */
-  answerSecretCheck(result: number): boolean
-  /**
-   * DANÇA: "Pronto" com a dificuldade escolhida. `false` (nada sai) sem
-   * convite aberto, com a dificuldade que o mestre não permitiu ou com o
-   * socket fechado. Mandar de novo troca a escolha enquanto o convite está aberto.
-   */
-  dancaPronto(dificuldade: DificuldadeDanca): boolean
-  /**
-   * DANÇA: um lote de toques julgados e o placar ao vivo (a tela chama a cada
-   * `DANCA_TOQUES_INTERVALO_MS`). `false` fora da música, depois do fim, com
-   * lote torto (mais de `DANCA_EVENTOS_MAX`, número fora da faixa) ou socket fechado.
-   */
-  dancaToques(lote: { eventos: DancaEvento[]; placar: DancaPlacarAoVivo }): boolean
-  /** DANÇA: o placar final. Uma vez só por dança; depois dele nenhum lote sai. */
-  dancaFim(placar: DancaPlacarFinal): boolean
-  /** DANÇA: a tela fechou o resultado (ou o aviso de encerrada): o estado da dança sai. */
-  fecharDanca(): void
-  /**
-   * FOGO: "Pronto" com a ferramenta escolhida. `false` sem convite aberto ou
-   * com o socket fechado. Mandar de novo troca a ferramenta. No convite
-   * `sozinho` (o "Apagar o fogo" do pino) leva a dificuldade e já começa:
-   * `false` também com a dificuldade que o mestre não deixou.
-   */
-  prontoFogo(ferramenta: FerramentaFogo, dificuldade?: DificuldadeFogo): boolean
-  /**
-   * FOGO "Apagar o fogo": pede um incêndio só deste jogador no pino `pinId`.
-   * O convite volta do mestre se a ficha estiver encostada. `false` (nada
-   * sai) fora do jogo, com pino que não é de fogo no mapa dele, com um fogo
-   * aberto na tela ou com o socket fechado.
-   */
-  pedirFogo(pinId: string): boolean
-  /** FOGO: as MINHAS entradas dos tiques `de`, `de + 1`, ... (a tela junta a cada `FOGO_REPASSE_MS`). */
-  entradasFogo(de: number, lista: FogoEntrada[]): boolean
-  /** FOGO: a impressão digital do estado num tique (a cada 5 s de jogo), para o mestre comparar. */
-  hashFogo(tique: number, hash: number): boolean
-  /** FOGO: o placar do fim. Uma vez só; depois dele nada sai. */
-  fimFogo(tique: number, hash: number, placar: FogoPlacar): boolean
-  /**
-   * FOGO: a tela fechou ("Agora não", o resultado, o aviso de encerrado): o
-   * estado do fogo sai. Antes do fim, o mestre fica sabendo (`fogo.desistir`),
-   * para a equipe não esperar as entradas deste aparelho.
-   */
-  fecharFogo(): void
-  /**
-   * FOGO: o jogo não carregou ou parou neste aparelho. Avisa o mestre (sai
-   * do Pronto no convite, sai da partida no jogo) e tira o Pronto daqui; a
-   * tela continua aberta para mostrar o aviso. `false` = nada a avisar.
-   */
-  falhouFogo(): boolean
-  /**
-   * FOGO: o canal das entradas dos colegas e do `fogo.sair`, direto ao jogo
-   * (sem estado: 10 por segundo não redesenham a tela). Devolve o desligar.
-   */
-  ouvirFogo(ouvinte: (msg: FogoParaOJogo) => void): () => void
-  /**
-   * BOLHA: "Pronto". `false` sem convite aberto, com o Pronto já mandado ou
-   * com o socket fechado. No convite `sozinho` (o "Apagar com bolhas" do
-   * pino) leva a dificuldade e já começa: `false` também com a dificuldade
-   * que o mestre não deixou.
-   */
-  prontoBolha(dificuldade?: DificuldadeBolha): boolean
-  /**
-   * BOLHA "Apagar com bolhas": pede uma partida só deste jogador no pino
-   * `pinId`. O convite volta do mestre se a ficha estiver encostada. `false`
-   * (nada sai) fora do jogo, com pino que não é de bolha "pino" no mapa dele,
-   * com uma bolha aberta na tela ou com o socket fechado.
-   */
-  pedirBolha(pinId: string): boolean
-  /** BOLHA: o placar do fim deste aparelho. Uma vez só; depois dele nada sai. */
-  fimBolha(placar: BolhaPlacar): boolean
-  /**
-   * BOLHA: a tela fechou ("Agora não", o resultado, o aviso de encerrado): o
-   * estado da bolha sai. Antes do fim, o mestre fica sabendo (`bolha.desistir`).
-   */
-  fecharBolha(): void
-  /**
-   * BOLHA: o jogo não carregou ou parou neste aparelho. Avisa o mestre e tira
-   * o Pronto daqui; a tela continua aberta para mostrar o aviso. `false` = nada a avisar.
-   */
-  falhouBolha(): boolean
-  /** ALAVANCA: "Começar" no convite. `false` sem convite aberto, já pronto ou com o socket fechado. */
-  prontoAlavanca(): boolean
-  /**
-   * ALAVANCA "Girar a alavanca" no pino: pede uma rodada só deste jogador.
-   * `false` (nada sai) fora do jogo, com pino que não é alavanca "pino", com
-   * uma alavanca aberta na tela ou com o socket fechado.
-   */
-  pedirAlavanca(pinId: string): boolean
-  /** ALAVANCA: um aperto do X (ou do botão Girar). Só na rodada; a hora que vale é a da chegada no host. */
-  giroAlavanca(): boolean
-  /** ALAVANCA: pausa a rodada (para todos) ou continua a que este jogador pausou. */
-  pausarAlavanca(): boolean
-  continuarAlavanca(): boolean
-  /** ALAVANCA: a tela fechou. Antes do fim, o mestre fica sabendo (`alavanca.desistir`). */
-  fecharAlavanca(): void
-  /** ALAVANCA: a ponte de cada instante (`alavanca.vivo`) da sessão na tela. Devolve como parar de ouvir. */
-  ouvirAlavanca(ouvinte: (msg: AlavancaVivoMessage) => void): () => void
-  /**
-   * Um minigame Godot (iframe) está ligando o motor nesta página: a thread
-   * trava por segundos (5,9 s medidos na Bolha d'Água sem cache de shader,
-   * 10/11/2026) e nenhum ping sai. Enquanto `true`, o ping vai como `away` e o
-   * host espera o prazo da aba de lado, em vez de dar o jogador como caído no
-   * meio da carga (o que perdia o Pronto e travava o convite).
-   */
-  motorCarregando(sim: boolean): void
-  /**
-   * PESCA ("Jogador toca no pino"): pede para pescar no pino `pinId`. O
-   * convite volta do mestre se a ficha estiver encostada. `false` (nada sai)
-   * fora do jogo, com pino que não é de pesca "Jogador toca no pino" no mapa
-   * dele, com uma pesca aberta na tela ou com o socket fechado.
-   */
-  pedirPesca(pinId: string): boolean
-  /**
-   * PESCA: "Ir pescar" com a dificuldade escolhida — daí em diante ele está
-   * pescando. `false` sem convite aberto, com a dificuldade que o mestre não
-   * permitiu, com Pronto já mandado ou com o socket fechado.
-   */
-  prontoPesca(dificuldade: DificuldadePesca): boolean
-  /**
-   * PESCA: o que a tela mostra agora (fase, lance k de N, medidor), para o
-   * placar do mestre. No máximo um a cada `PESCA_VIVO_INTERVALO_MS`: o de
-   * antes do prazo não sai (`false`), e o próximo leva o valor novo.
-   */
-  vivoPesca(vivo: Omit<PescaVivo, 'de'>): boolean
-  /** PESCA: o desfecho de um lance; o peixe do `pegou` entra no cesto. Uma vez por lance. */
-  lancePesca(lance: { lance: number } & PescaDesfechoDoLance): boolean
-  /** PESCA: acabaram os lances — o cesto vai ao mestre. Uma vez só; depois dele nada sai. */
-  fimPesca(): boolean
-  /**
-   * PESCA: a tela fechou. No meio da pesca, o cesto que já tem vai ao mestre
-   * (ele desistiu dos lances que faltavam); depois o estado da pesca sai.
-   */
-  fecharPesca(): void
-  /**
-   * BAÚ, CAIXA E BARRIL: pede ao mestre o minigame do objeto `propId` (que o
-   * recorte deu como `abrivel: 'fechado'`). `false` (nada sai) fora do jogo,
-   * com outro objeto em jogo na tela ou com o socket fechado.
-   */
-  abrirObjeto(propId: string): boolean
-  /** JOGOS DE MESA: tocou numa mesa do mapa (`ehMesaDeJogo`); o host responde a oferta ou recusa. */
-  abrirMesaDeJogo(propId: string): boolean
-  /** JOGOS DE MESA: assistir a partida que já está na mesa. */
-  assistirMesaDeJogo(propId: string): boolean
-  /** JOGOS DE MESA: manda o desafio escolhido (convidados na ordem dos lugares depois deste jogador). */
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[]): boolean
-  cancelarConviteDeMesa(convite: string): boolean
-  responderConviteDeMesa(convite: string, aceito: boolean): boolean
-  /** JOGOS DE MESA: o lance pelo índice, com a versão do estado que estava na tela. */
-  jogarNaMesa(lance: { partida: string; versao: number; indice: number }): boolean
-  desistirNaMesa(partida: string): boolean
-  /** JOGOS DE MESA: fecha a janela; quem assistia sai da lista do host. */
-  fecharPartidaDeMesa(): void
-  /** JOGOS DE MESA: fecha a escolha "Jogar nesta mesa" sem desafiar. */
-  fecharEscolhaDeMesa(): void
-  /** O minigame do objeto venceu: o host confere e manda o desfecho. Uma vez por jogo. */
-  venceuObjeto(): boolean
-  /** Fecha o minigame do objeto (antes de vencer = desiste, sem consequência e sem mensagem). */
-  fecharObjeto(): void
-  /**
-   * PUZZLES: "Examinar" — pede ao mestre para entrar no puzzle `desafioId` (o
-   * selo do recorte). `tokenId` = a ficha que entra; ausente, o host usa a
-   * primeira dele encostada. A vista volta em `puzzle`; a recusa, em
-   * `puzzleRecusado`. `false` (nada sai) fora do jogo, com um puzzle já aberto
-   * na tela ou com o socket fechado.
-   */
-  entrarNoPuzzle(desafioId: string, tokenId?: string): boolean
-  /**
-   * PUZZLES: pede uma ação no puzzle aberto, sobre a vista que a tela mostra
-   * (o `rev` dela). O host confere e responde com a vista nova (a todos que
-   * estão dentro), a recusa, o castigo ou o desfecho. `false` sem puzzle
-   * aberto, com ele fechado pelo mestre ou com o socket fechado.
-   */
-  acaoNoPuzzle(acao: AcaoNoPuzzle): boolean
-  /** PUZZLES: sai do puzzle. O progresso fica no mapa, de todos. */
-  sairDoPuzzle(): void
-  /**
-   * DOCUMENTOS: encostou no papel `noMapaId` (`PapelNoChao.id`) e tocou. `tokenId`
-   * = a ficha que lê; ausente, o host usa a primeira dele encostada. O texto
-   * volta em `documento`; a recusa, em `documentoRecusado`. `false` (nada sai)
-   * fora do jogo ou com o socket fechado.
-   */
-  lerDocumentoNoMapa(noMapaId: string, tokenId?: string): boolean
-  /** DOCUMENTOS: reabre pela lista "Documentos" (o host confere que está na lista DELE). */
-  lerDocumentoDaLista(docId: string): boolean
-  /** DOCUMENTOS: ele leu: o "novo" sai da linha dele (o host grava na ficha). */
-  documentoLido(docId: string): boolean
-  /** DOCUMENTOS: fecha a leitura (nada sai: ler não prende nada no host). */
-  fecharDocumento(): void
-  /**
-   * TIRO ("Jogador toca no pino"): pede para entrar na barraca do pino. O
-   * convite volta do mestre se a ficha estiver encostada. `false` (nada sai)
-   * fora do jogo, com pino que não é de tiro "Jogador toca no pino", com uma
-   * rodada na tela ou com o socket fechado.
-   */
-  pedirTiro(pinId: string): boolean
-  /**
-   * TIRO: "Começar a rodada" com a dificuldade escolhida — o host conta a
-   * tentativa e manda o início com a semente. `false` sem convite aberto, sem
-   * tentativa, com a dificuldade que o mestre não permitiu ou com a barraca
-   * pausada ou encerrada.
-   */
-  prontoTiro(dificuldade: DificuldadeTiro): boolean
-  /** TIRO: pontos, tiros e balas de agora, para o placar do mestre. No máximo um a cada `TIRO_VIVO_INTERVALO_MS`. */
-  vivoTiro(vivo: Omit<TiroVivo, 'rodada'>): boolean
-  /** TIRO: a rodada acabou (o sino, ou desistiu pela pausa). Uma vez por rodada. */
-  fimTiro(fim: TiroNumeros & { desfecho: TiroDesfecho }): boolean
-  /** TIRO: a tela fechou e o estado do tiro sai (a rodada aberta a tela já mandou como desistida, pelo `fimTiro`). */
-  fecharTiro(): void
-  /**
-   * MINHAS FICHAS EM OUTRAS CENAS — "Olhar por…": pede ao mestre para ver a
-   * cena da ficha `tokenId`. O mapa novo vem no snapshot da resposta. `false`
-   * (e nada sai) quando a ficha não está na lista de fora ou o socket caiu.
-   */
-  switchView(tokenId: string): boolean
-  /**
-   * AGIR SOBRE UMA FICHA: pede ao mestre `action` sobre a ficha ALHEIA
-   * `tokenId`, com o texto do que ele diz ou faz (aparado). `false` (e nada
-   * sai) quando não joga, a ficha não está no mapa dele ou é dele, o texto
-   * está vazio ou passa do teto, já há um pedido esperando ou o socket não
-   * está aberto.
-   */
-  requestTokenAction(tokenId: string, action: TokenAction, text: string): boolean
-  /**
-   * Fecha a resposta do mestre ao pedido de ação (o cartão com o texto dele).
-   * O pedido que ainda espera o mestre não se fecha: ele some com a resposta.
-   */
-  dismissTokenAction(): void
-  /** Fecha o aviso do que um colega fez com a ficha dele (`actedOn`). */
-  dismissActedOn(): void
-  /**
-   * MINHAS NOTAS: a lista nova, inteira. Vale na tela na hora; vai ao host no
-   * máximo uma vez por `MY_NOTES_SEND_INTERVAL_MS` (a última sempre vai). Fora
-   * do ar, espera a volta: a lista da tela vence a guardada.
-   */
-  setMyNotes(notes: readonly PersonalNote[]): void
-  /**
-   * ENCONTRO MARCADO: "Esperar aqui" por `minutes`, esperando `who` (o nome do
-   * colega; vazio = qualquer um) em `where` (texto livre). Tudo aparado; vazio
-   * não vai. `false` (e nada sai) quando não joga, o prazo não vale, algum
-   * texto passa do teto ou o socket não está aberto. A espera só aparece na
-   * tela quando o mestre confirma (`wait.state`).
-   */
-  startWait(minutes: number, who?: string, where?: string): boolean
-  /** "Parar de esperar": sai na hora da tela e avisa o mestre. `false` se o socket não está aberto. */
-  stopWait(): boolean
-  /** Fecha o aviso do fim da espera antes do tempo. */
-  dismissWaitEnded(): void
-  /**
-   * VOLTO JÁ. `true`: avisa o mestre que saiu da mesa (`false` se não está
-   * jogando ou o socket caiu). `false` ("Voltar"): com o socket de pé, só
-   * avisa; com ele caído durante a ausência, religa, retoma a sessão e pede a
-   * volta assim que o mestre responder. `false` também quando não estava fora.
-   */
-  setAway(away: boolean): boolean
-  /** Caminho da régua, "Mostrar a…": pede ao host quem está na mesma cena (a mesma lista das pistas). */
-  askRoutePeers(): boolean
-  /** Manda o traço medido (px de mundo) ao colega `to`. `false` com menos de 2 pontos, fora do jogo ou com o socket caído. */
-  showRoute(to: string, points: readonly RegionPoint[]): boolean
-  /** A medida mudou ou saiu: a lista de colegas e o resultado do envio perdem o sentido. */
-  resetRouteShare(): void
-  /** Apaga o caminho que um colega mostrou. */
-  dismissSharedRoute(): void
-  /**
-   * ESPIAR PELA PASSAGEM pelo pino `pinId`. `false` (e nada sai) quando não
-   * joga, o pino não está no mapa dele, não é de viagem ou não dá vista, já há
-   * uma espiada em curso ou o socket não está aberto. Quem decide se a ficha
-   * está encostada é o host.
-   */
-  peek(pinId: string): boolean
-  /** Fecha o recorte (ou a recusa) antes do tempo. */
-  dismissPeek(): void
-  /** Abre um socket novo (reconectar), reaproveitando o resumeToken guardado. */
-  reconnect(): void
-  /**
-   * A tela acendeu ou a rede voltou: se está reconectando e nenhuma tentativa
-   * está no ar, tenta AGORA em vez de esperar a espera crescente.
-   */
-  wake(): void
-  /** "Reconectar" da tela de queda: tenta agora, largando a tentativa no ar se houver. */
-  retryNow(): void
-  close(): void
-}
-
-/** Caminhada em curso: os trechos que faltam e o pedido que espera o host. */
-interface Walk {
-  tokenId: string
-  /** Onde ela termina (a marca na tela): o fim do último trecho. */
-  destino: { x: number; y: number }
-  legs: { x: number; y: number }[]
-  /** Trecho enviado e ainda sem resposta; `null` entre trechos. */
-  reqId: string | null
-  timer: ReturnType<typeof setTimeout> | null
-  /** Última esquina que o host aceitou; `null` até o primeiro aceite. */
-  at: { x: number; y: number } | null
-}
-
-interface PendingMove {
-  tokenId: string
-  x: number
-  y: number
-  prevX: number
-  prevY: number
-  /** MODO BATALHA: os blocos que a prévia contou com as paredes que ele conhece; o host pode parar antes. */
-  previstos?: number
-}
-
-/**
- * A última tela que o MESTRE mandou, sem nada otimista por cima (movimento
- * pendente, nome ou foto ainda sem resposta). É a base do próximo `patch`, e
- * é para ela que a tela volta quando o mestre não confirma.
- */
-interface ReceivedView {
-  rev: number
-  map: MapData
-  vision: RegionPoint[][]
-  explored: Exploration | undefined
-  /** O explorado como veio no fio: base dos trechos do próximo `patch` (`exploredEdits`). */
-  exploredWire: ExploredWire | undefined
-  ownTokens: string[]
-  concealed: RegionPoint[][]
-  /** TERRENO ALTO como chegou (já lido): base do `alto` do próximo `patch`. */
-  alto: TerrenoAlto | undefined
-}
-
-interface StoredResume {
-  code: string
-  token: string
-}
-
-function isPointList(value: unknown): value is RegionPoint[] {
-  return Array.isArray(value) && value.every((p) => isRecord(p) && isFiniteNumber(p.x) && isFiniteNumber(p.y))
-}
-
-function isVision(value: unknown): value is RegionPoint[][] {
-  return Array.isArray(value) && value.every(isPointList)
-}
-
-/** Ficha no formato que a tela desenha: id e posição (a mesma conferência de `isMapShape`). */
-function ehListaDeFichas(value: unknown): value is Token[] {
-  return Array.isArray(value) && value.every((t) => isRecord(t) && typeof t.id === 'string' && isFiniteNumber(t.x) && isFiniteNumber(t.y))
-}
-
-/**
- * TERRENO ALTO (`snapshot.alto`): o piso de baixo (mapa, visão, zonas e
- * altura) e as fichas do piso de cima. Cada parte ausente é tolerada; parte
- * presente e torta devolve `null` (a mensagem cai, como a de qualquer campo).
- */
-function lerTerrenoAlto(value: unknown): TerrenoAlto | null {
-  if (!isRecord(value)) return null
-  const { abaixo, acima } = value
-  if (acima !== undefined && !ehListaDeFichas(acima)) return null
-  if (abaixo === undefined) return acima === undefined ? {} : { acima }
-  if (!isRecord(abaixo) || !isMapShape(abaixo.map) || !isVision(abaixo.vision) || !isVision(abaixo.concealed) || !ehAlturaDoPiso(abaixo.altura)) return null
-  // TEMA DO AMBIENTE: a tinta do piso de baixo, só quando é outra que a dele. Presente e torta: a mensagem cai.
-  const luz = abaixo.luz === undefined ? undefined : lerLuzDoJogador(abaixo.luz)
-  if (luz === null) return null
-  const vistaDeBaixo = { map: comCamadasDoJogadorLidas(abaixo.map), vision: abaixo.vision, concealed: abaixo.concealed, altura: abaixo.altura, ...(luz === undefined ? {} : { luz }) }
-  return acima === undefined ? { abaixo: vistaDeBaixo } : { abaixo: vistaDeBaixo, acima }
-}
-
-/** Teto da lista de olhares aceita do host: um por ficha dele, muito acima de qualquer mesa. */
-const OLHARES_MAX = 64
-
-/**
- * QUEDA DO ALCANCE (peça D das sombras): os olhares das fichas dele
- * (`snapshot.olhares`), conferidos contra a visão que veio junto. Ausente,
- * vazio ou torto = `undefined`: a tela fica sem a queda, como era antes, e
- * nada pede a tela de novo (o resto da mensagem vale).
- */
-function lerOlhares(valor: unknown, aneisNaVisao: number): OlharDaVisao[] | undefined {
-  if (!Array.isArray(valor) || valor.length === 0 || valor.length > OLHARES_MAX) return undefined
-  const olhares: OlharDaVisao[] = []
-  for (const item of valor) {
-    if (!isRecord(item)) return undefined
-    const { x, y, raio, aneis } = item
-    if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(raio) || raio <= 0 || !Array.isArray(aneis)) return undefined
-    const indices: number[] = []
-    for (const i of aneis) {
-      if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= aneisNaVisao) return undefined
-      indices.push(i)
-    }
-    olhares.push({ x, y, raio, aneis: indices })
-  }
-  return olhares
-}
-
-/** Teto das ondas aceitas do host: muito acima de qualquer mesa. */
-const ONDAS_MAX = 200
-
-/**
- * CEGUEIRA: as ondas do recorte (`snapshot.ondas`), só x/y. Ausente, vazio ou
- * torto = `undefined`: a tela fica sem onda e o resto da mensagem vale.
- */
-function lerOndas(valor: unknown): RegionPoint[] | undefined {
-  if (!Array.isArray(valor) || valor.length === 0 || valor.length > ONDAS_MAX) return undefined
-  const ondas: RegionPoint[] = []
-  for (const item of valor) {
-    if (!isRecord(item) || !isFiniteNumber(item.x) || !isFiniteNumber(item.y)) return undefined
-    ondas.push({ x: item.x, y: item.y })
-  }
-  return ondas
-}
-
-/** Nome de cena que o selo pode mostrar: texto não vazio, no teto do mestre. */
-function isSceneName(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= SCENE_PUBLIC_NAME_MAX_LENGTH
-}
-
-function isRoofPeek(value: unknown): value is RoofPeek {
-  return isRecord(value) && isStringList(value.roofIds) && isVision(value.vision)
-}
-
-/**
- * Checagem estrutural rasa do mapa: vem do mestre (fonte confiável), então só
- * garante os campos que o render e o move otimista tocam — não revalida o
- * MapData inteiro.
- */
-function isMapShape(value: unknown): value is MapData {
-  if (!isRecord(value)) return false
-  const { width, height, grid, tokens, floor, lines, markers, floorStyle, hiddenLayers } = value
-  return (
-    isFiniteNumber(width) &&
-    isFiniteNumber(height) &&
-    isFiniteNumber(grid) &&
-    Array.isArray(tokens) &&
-    tokens.every((t) => isRecord(t) && typeof t.id === 'string' && isFiniteNumber(t.x) && isFiniteNumber(t.y)) &&
-    Array.isArray(floor) &&
-    Array.isArray(lines) &&
-    Array.isArray(markers) &&
-    isRecord(floorStyle) &&
-    Array.isArray(hiddenLayers)
-  )
-}
-
-/**
- * Quantos outros andares um snapshot pode trazer. O host guarda memória de
- * poucas cenas por jogador (`MAX_SCENE_MEMORIES_PER_PLAYER`); o teto aqui é
- * folga, não regra de jogo.
- */
-const MAX_FLOORS = 16
-
-/** Rótulo como o host manda: já limpo (`cleanFloorLabel` devolve ele mesmo). */
-function isFloorLabel(value: unknown): value is string {
-  return typeof value === 'string' && cleanFloorLabel(value) === value
-}
-
-function parseFloorMemory(value: unknown): PlayerFloorMemory | null {
-  if (!isRecord(value)) return null
-  const { rotulo, map, explored, concealed } = value
-  if (!isFloorLabel(rotulo) || !isMapShape(map) || !isVision(concealed)) return null
-  const decoded = decodeExploration(explored)
-  // CAMADAS: o andar vira um `PlayerView` inteiro (`player/main.tsx`), então o
-  // campo passa pela mesma leitura tolerante do snapshot (torto = padrão).
-  return decoded === null ? null : { rotulo, map: comCamadasDoJogadorLidas(map), explored: decoded, concealed }
-}
-
-/**
- * MAPA POR ANDARES: `snapshot.andares` validado. `null` = malformado (a
- * mensagem inteira cai, como nos outros campos aditivos): rótulo que não é
- * rótulo de andar, andar repetido ou igual ao atual, mapa ou memória tortos.
- */
-function parseFloors(value: unknown): PlayerFloors | null {
-  if (!isRecord(value)) return null
-  const { atual, outros } = value
-  if (!isFloorLabel(atual) || !Array.isArray(outros) || outros.length > MAX_FLOORS) return null
-  const parsed: PlayerFloorMemory[] = []
-  for (const raw of outros) {
-    const floor = parseFloorMemory(raw)
-    if (floor === null || floor.rotulo === atual || parsed.some((f) => f.rotulo === floor.rotulo)) return null
-    parsed.push(floor)
-  }
-  return { atual, outros: parsed }
-}
-
-function isTokenChange(value: unknown): value is TokenChange {
-  if (!isRecord(value) || typeof value.id !== 'string') return false
-  if ('token' in value) return isRecord(value.token) && value.token.id === value.id && isFiniteNumber(value.token.x) && isFiniteNumber(value.token.y)
-  return isRecord(value.set)
-}
-
-/**
- * Checagem estrutural rasa do `patch` do mapa, no mesmo critério de
- * `isMapShape`: o mestre é a fonte. O mapa que sai da aplicação passa por
- * `isMapShape` de novo antes de ir para a tela.
- */
-function isItemListPatch(value: unknown): value is ItemListPatch {
-  if (!isRecord(value) || !Array.isArray(value.change) || !value.change.every((item) => isRecord(item) && typeof item.id === 'string')) return false
-  return isStringList(value.remove) && (value.order === undefined || isStringList(value.order))
-}
-
-function isStringEditList(value: unknown): boolean {
-  return Array.isArray(value) && value.every((e) => Array.isArray(e) && e.length === 3 && isFiniteNumber(e[0]) && isFiniteNumber(e[1]) && typeof e[2] === 'string')
-}
-
-function isExploredEdits(value: unknown): value is ExploredEdits {
-  return isRecord(value) && isStringEditList(value.bits) && isStringEditList(value.rings) && (value.ringsFar === undefined || isStringEditList(value.ringsFar))
-}
-
-function isTokenListPatch(value: unknown): value is TokenListPatch {
-  if (!isRecord(value) || !Array.isArray(value.change) || !value.change.every(isTokenChange)) return false
-  return isStringList(value.remove) && (value.order === undefined || isStringList(value.order))
-}
-
-function isMapPatchShape(value: unknown): value is MapPatch {
-  if (!isRecord(value) || !isRecord(value.set)) return false
-  const { tokens, items } = value
-  if (items !== undefined && (!isRecord(items) || !Object.values(items).every(isItemListPatch))) return false
-  return tokens === undefined || isTokenListPatch(tokens)
-}
-
-/**
- * TERRENO ALTO no `patch` (`PatchDoAlto`): conferido no mesmo critério raso do
- * patch do mapa e aplicado em cima do que chegou antes. O mapa de baixo que
- * sai da aplicação passa por `isMapShape` e pela leitura das camadas, como o
- * do snapshot (`lerTerrenoAlto`). `null` = torto ou de outra tela.
- */
-function aplicarPatchDoAlto(antes: TerrenoAlto | undefined, value: unknown): TerrenoAlto | undefined | null {
-  if (!isRecord(value)) return null
-  const { inteiro, mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima } = value
-  if (inteiro !== undefined) {
-    const lido = lerTerrenoAlto(inteiro)
-    return lido === null ? null : applyAltoPatch(antes, { inteiro: lido })
-  }
-  if (mapaDeBaixo !== undefined && !isMapPatchShape(mapaDeBaixo)) return null
-  if ((visaoDeBaixo !== undefined && !isVision(visaoDeBaixo)) || (ocultoDeBaixo !== undefined && !isVision(ocultoDeBaixo))) return null
-  if ((altura !== undefined && !ehAlturaDoPiso(altura)) || (acima !== undefined && !isTokenListPatch(acima))) return null
-  const patch: PatchDoAlto = { mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima }
-  const depois = applyAltoPatch(antes, patch)
-  if (depois === null || depois === undefined) return depois
-  if (depois.acima !== undefined && !ehListaDeFichas(depois.acima)) return null
-  if (depois.abaixo === undefined || mapaDeBaixo === undefined) return depois
-  if (!isMapShape(depois.abaixo.map)) return null
-  const map = comCamadasDoJogadorLidas(depois.abaixo.map)
-  return map === depois.abaixo.map ? depois : { ...depois, abaixo: { ...depois.abaixo, map } }
-}
-
-function readResume(storage: StorageLike | null, code: string): string | undefined {
-  if (!storage) return undefined
-  try {
-    const raw = storage.getItem(RESUME_STORAGE_KEY)
-    if (!raw) return undefined
-    const parsed: unknown = JSON.parse(raw)
-    if (isRecord(parsed) && parsed.code === code && typeof parsed.token === 'string') return parsed.token
-  } catch {
-    // Storage bloqueado ou conteúdo corrompido: entra sem resume.
-  }
-  return undefined
-}
-
-function writeResume(storage: StorageLike | null, value: StoredResume | null): void {
-  if (!storage) return
-  try {
-    if (value) storage.setItem(RESUME_STORAGE_KEY, JSON.stringify(value))
-    else storage.removeItem(RESUME_STORAGE_KEY)
-  } catch {
-    // Storage indisponível: resume só não sobrevive ao reload.
-  }
-}
-
-/**
- * Há recado que o jogador não viu? O que está num cartão aberto (o do recado
- * ou o "Enquanto você esteve fora") não conta: ele está lendo. É o que acende
- * o ponto no Painel e na aba Caderno.
- */
-export function hasUnreadNotes(state: PlayerState): boolean {
-  const onCard = new Set((state.awayNotes ?? []).map((entry) => entry.id))
-  if (state.note !== undefined) onCard.add(state.note.id)
-  return (state.unreadNotes ?? []).some((id) => !onCard.has(id))
-}
-
-/** Há menção a ele no chat que ainda não viu? Acende o ponto na aba Chat e no Painel. */
-export function hasChatMention(state: PlayerState): boolean {
-  const unread = state.chatUnread
-  return unread !== undefined && (unread.cena.length > 0 || unread.global.length > 0)
-}
-
-/** CHAT: as conversas, só para quem joga (com ficha). Quem aguarda o mestre não tem chat: a aba nem aparece. */
-export function chatOf(state: PlayerState): ChatLog | undefined {
-  return state.status === 'playing' ? state.chat : undefined
-}
-
-/** `extra` no fim de `list`, sem repetir id; passou de `max`, saem os mais antigos. */
-function appendNotes(list: NoteEntry[], extra: NoteEntry[], max: number): NoteEntry[] {
-  const known = new Set(list.map((entry) => entry.id))
-  return [...list, ...extra.filter((entry) => !known.has(entry.id))].slice(-max)
-}
-
-/** Os ids de recado novo, sem repetir, no mesmo teto do caderno. */
-function appendIds(list: string[], extra: string[]): string[] {
-  const known = new Set(list)
-  return [...list, ...extra.filter((id) => !known.has(id))].slice(-NOTEBOOK_MAX_NOTES)
-}
-
-/** Mesma regra do mestre: a tocha presa na ficha anda junto (`lib/lightAttachment.ts`). */
-function withTokenAt(map: MapData, tokenId: string, x: number, y: number): MapData {
-  return moveTokenCarryingLights(map, tokenId, x, y)
-}
-
-function withTokenPatch(map: MapData, tokenId: string, patch: Partial<Token>): MapData {
-  return { ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? { ...t, ...patch } : t)) }
-}
-
-/**
- * TRANSIÇÃO ESPECIAL: o mais que a cena da travessia espera pelo snapshot do
- * mapa novo antes de tocar. Rede que não entrega o mapa nesse tempo não segura
- * a cena: ela toca, e o mapa monta quando chegar.
- */
-export const ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS = 2500
 
 export function createPlayerConnection(options: PlayerConnectionOptions): PlayerConnection {
   const { url, code, name, createSocket } = options
