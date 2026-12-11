@@ -75,19 +75,20 @@ async function gravarNaPasta(id: string, bytes: Uint8Array): Promise<string> {
   const caminho = await join(pasta, id)
   // Mesmo conteúdo = mesmo nome: o arquivo que já existe INTEIRO é este mesmo. O cortado (gravação que caiu
   // no meio) tem o nome certo e menos bytes: é regravado (Fase 2, item 3 do plano de arrumação).
-  if ((await tamanhoNoDisco(caminho)) !== bytes.length) {
+  if (await precisaGravar(caminho, bytes.length)) {
     await ensureDir(pasta)
     await writeFile(caminho, bytes)
   }
   return refDoId(id)
 }
 
-/** Os bytes do arquivo no disco; `null` = não existe, ou o disco não disse (aí regravar é o seguro: o conteúdo é o mesmo). */
-async function tamanhoNoDisco(caminho: string): Promise<number | null> {
+/** Não existe, ou existe com outro tamanho (cortado). O disco que não diz o tamanho vale como antes: o nome é o conteúdo. */
+async function precisaGravar(caminho: string, tamanho: number): Promise<boolean> {
+  if (!(await exists(caminho))) return true
   try {
-    return (await exists(caminho)) ? (await stat(caminho)).size : null
+    return (await stat(caminho)).size !== tamanho
   } catch {
-    return null
+    return false
   }
 }
 
