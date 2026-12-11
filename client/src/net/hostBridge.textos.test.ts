@@ -47,7 +47,7 @@ describe('textos da ponte do mestre', () => {
   it('pedidos de item, NPC, esconder e porta', () => {
     expect(itemRequestLine({ requestId: 'r1', playerId: 'p1', playerName: 'Diego', itemName: 'Chave do Escudo' })).toMatchInlineSnapshot(`"Diego quer pegar Chave do Escudo"`)
     expect(itemRequestLine({ requestId: 'r1', playerId: 'p1', playerName: 'Diego', itemName: 'Flecha', quantidade: 20, sceneName: 'Mansão' })).toMatchInlineSnapshot(`"Diego quer pegar Flecha (20) em Mansão"`)
-    const pedido = { requestId: 'r2', playerName: 'Bia', deNome: 'Lara', paraNome: 'Hector 2', verbo: 'dar' as const, oQue: 'Barra de Ouro ×2' }
+    const pedido = { requestId: 'r2', playerName: 'Bia', deNome: 'Lara', paraNome: 'Hector 2', verbo: 'dar' as const, oQue: 'Barra de Ouro ×2' } // as const: só fixa o literal 'dar' do tipo, sem cast
     expect(linhaDoPedidoAoNpc(pedido)).toMatchInlineSnapshot(`"Bia (Lara) quer dar Barra de Ouro ×2 a Hector 2"`)
     expect(linhaDoPedidoAoNpc({ ...pedido, deNome: 'Bia', verbo: 'pagar', oQue: '3 moedas', sceneName: 'Porto' })).toMatchInlineSnapshot(`"Bia quer pagar 3 moedas a Hector 2 em Porto"`)
     expect(hideRequestLine({ requestId: 'r3', playerId: 'p1', playerName: 'Duda', tokenName: '' })).toMatchInlineSnapshot(`"Duda quer se esconder"`)
