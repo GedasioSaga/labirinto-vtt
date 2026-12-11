@@ -25,6 +25,7 @@
   - `canvas/tiposDoGesto.ts`: os formatos do estado do gesto (guia do arrasto, cópia do Alt armada, campo de nome).
   - Grupos de funções de apoio do gesto, no molde de fábrica: `criarX(ctx)` recebe um contexto próprio (get/set sobre os `let` do canvas) e devolve as funções; o canvas faz `const { a, b } = criarX(contextoX)` no mesmo lugar onde elas moravam, então a ordem de criação não muda.
     - `canvas/ponteiro/guiasDoArrasto.ts` (`criarGuiasDoArrasto`): guias inteligentes, cotas de vão, medidor do Alt, começo do arrasto com guia de cada peça, grude do ponto, ponta puxada. Teste: `PixiCanvas.guias.test.tsx`.
+    - `canvas/ponteiro/rascunhosDoTracado.ts` (`criarRascunhosDoTracado`): limpar os rascunhos, chão e corredor arrastados, caminho ponto a ponto, fechamento da Região, da parede livre, da Sala livre, do polígono e do caminho, prévia do traçado. Teste: os `PixiCanvas.*.test.tsx` que desenham e `PixiCanvas.soltarFora.test.tsx`.
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui

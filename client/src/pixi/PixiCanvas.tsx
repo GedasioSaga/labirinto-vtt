@@ -15,8 +15,6 @@ import type { Drawing, Light, LugarDoDesafio, MapData, Pin, Prop, Region, Stair,
 import type { DrawingTool } from '../types/tools'
 import { ligarSinalDeGesto, SEM_ESCOLHA, useMapStore } from '../stores/mapStore'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
-import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
-import { pontosMinimos } from '../lib/agua/dados'
 import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa, versaoDoEstilo } from '../lib/estiloDoMapa'
 import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pisoDesenhado'
 import { criarCaminhosDesenhados } from './caminhoDesenhado'
@@ -56,7 +54,6 @@ import { ROOM_CIRCLE_SIDES } from '../lib/roomCircle'
 import type { HoverHit, HoverTarget } from '../lib/hoverHitTest'
 import { drawHover } from './drawHover'
 // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
-import { type DimensionDraft } from '../lib/dimensionText'
 import { createDimensionLabelRenderer } from './drawDimensionLabel'
 // Onda 2, item 14 (Frente E) — Shift trava proporção em rect/room/ellipse.
 import { constrainDraft } from '../lib/shapeConstraint'
@@ -115,6 +112,7 @@ import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX 
 import { duploCliqueNoMapa } from './canvas/ponteiro/duploClique'
 import { cliqueDireitoNoMapa } from './canvas/ponteiro/cliqueDireito'
 import { criarGuiasDoArrasto, type ContextoDasGuias } from './canvas/ponteiro/guiasDoArrasto'
+import { criarRascunhosDoTracado, type ContextoDosRascunhos } from './canvas/ponteiro/rascunhosDoTracado'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -132,7 +130,7 @@ import { nuvensLigadas } from '../lib/nuvens'
 import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, TIPOS_SO_COM_CONTORNO, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
 import { createMontadorEmFatias } from './montagemEmFatias'
 import { createRoomNamesRenderer, roomLabelEditorLook, roomLabelFontSize, roomLabelText, type RoomLabelEditorLook } from './drawRoomNames'
-import { createFloorRenderer, drawFloorDraft } from './drawFloor'
+import { createFloorRenderer } from './drawFloor'
 import { drawMapLines, drawMapMarkers } from './drawMapLines'
 import { drawMapFrame } from './drawMapFrame'
 import { createDebouncedTask, syncWorldTextResolution } from './textResolution'
@@ -145,7 +143,7 @@ import { pixelGrid, snapToPhysicalPixel } from './pixelAlign'
 import { buildFloorMask } from './floorMask'
 import { layoutMapFrame } from '../lib/mapFrame'
 import { hexToRgb, rasterizeMinimap } from '../lib/minimapRaster'
-import { compileFloor, pontosDoCorredor } from '../lib/floorSdf'
+import { compileFloor } from '../lib/floorSdf'
 
 /** Subamostras por eixo do render fiel: 4×4 é o que reproduz o antisserrilhado dos mapas de referência. */
 const MINIMAP_RASTER_SAMPLES = 4
@@ -153,14 +151,11 @@ const MINIMAP_RASTER_SAMPLES = 4
 const FOLGA_DA_PLANTA_MS = 200
 /** O traçado ponto a ponto que ficou aberto quando o mestre trocou de cena ou de piso. */
 const TRACADO_DE_OUTRO_LUGAR_TEXT = 'Traçado descartado: ele era da cena ou do piso de antes'
-import type { FloorPiece, FloorShape, MapFrame, TipoMobilia } from '../types/map'
-import { buildCorridorShape, buildFloorPiece, buildFloorShapeFromDrag, clampFloorPolygonSides, corridorDraftOnShapeChange, isFloorDragShape } from '../lib/floorTool'
-import type { FloorShapeKind } from '../lib/floorTool'
+import type { FloorPiece, MapFrame, TipoMobilia } from '../types/map'
+import { corridorDraftOnShapeChange } from '../lib/floorTool'
 import { mapFloorClip } from '../lib/floorContour'
-import { buildCaminhoShape, comTerreno, PASSO_DO_TRACO_EM_CASAS, pecasLisas } from '../lib/terrenoDoChao'
-import { useTerrenoStore } from '../stores/terrenoStore'
+import { pecasLisas } from '../lib/terrenoDoChao'
 import { criarTerrenoDoChao } from './terrenoDoChao'
-import { pecaNaCamada } from '../lib/camadasDoChao'
 
 /** Referência estável: camada oculta não força recalcular o contorno a cada redraw. */
 const EMPTY_FLOOR: FloorPiece[] = []
@@ -208,12 +203,10 @@ import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { coresDosPinos, type PinosNoToque } from '../lib/marcadorDeContinente'
 import { createLaserGesture } from './laserGesture'
 import { createMeasurementIndicatorRenderer } from './drawMeasurementIndicator'
-import { drawRegionDraft, drawPolygonDraft, drawPathDraft } from './drawDraft'
+import { drawPolygonDraft } from './drawDraft'
 import { findTokenAt, snapPointForTarget } from './tokenInteraction'
 import { seatTokenCenter, tokenSizeInSquares } from '../lib/tokenSize'
 import { definirPeriodoDaSombra } from '../lib/sombra'
-import { buildRegionFromPoints, isValidPolygonDraft, buildPolygonDrawing, isValidPathDraft, buildPathDrawing, normalizeDraftPolygonPoints, isValidFreeRoomDraft, buildFreeRoomFromPoints, isValidFreeWallDraft, buildFreeWallsFromPoints } from '../lib/drawingFactory'
-import { tracadoDaSalaLivre } from '../lib/tracadoDaSalaLivre'
 import { createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from './drawProps'
 import { createFogosDoMapa } from './fogosDoMapa'
 import { createEstrelasDosItens } from './estrelasDosItens'
@@ -293,7 +286,6 @@ import {
 } from '../lib/layers'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { porMuroDeFogoNoTraco } from '../stores/mobiliaNoPonto'
-import { useFerramentaDoMuroDeFogo } from '../stores/ferramentaDoMuroDeFogo'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { gestoNoPino } from '../lib/camadas/trava'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
@@ -339,10 +331,6 @@ import { expandToGroup, NO_GROUPS } from '../lib/itemGroups'
 // do integrador — a geometria pura (lib/eraseGeometry.ts) recebe qualquer
 // raio, não tem opinião sobre o valor.
 const ERASE_PART_RADIUS_RATIO = 0.25
-
-// Largura padrão do corredor de chão, como fração do grid: meia célula lê
-// como passagem sem engolir a sala ao lado, e escala com grids diferentes.
-const FLOOR_CORRIDOR_WIDTH_RATIO = 0.5
 
 // Respiro (px de mundo) entre a borda do disco e o número de quadrados do
 // arrasto. Medido na tela: com menos que isso o texto encosta no anel de
@@ -5343,596 +5331,74 @@ function PixiCanvasDoContexto({
         const piece = pecaDeChaoNoPiso(map, pisoAtivo, point)
         return piece ? { kind: 'floor', id: piece.id, draggable: true } : null
       }
-
-      const clearDrafts = () => {
-        wallDraftStart = null
-        regionDraftPoints = []
-        regionDraftStart = null
-        regionDraftRawStart = null
-        freehandDraftPoints = []
-        lineDraftStart = null
-        circleDraftCenter = null
-        rectDraftStart = null
-        ellipseDraftCenter = null
-        polygonDraftPoints = []
-        pathDraftPoints = []
-        lightDraftCenter = null
-        lightDraftRawStart = null
-        curveDraftPoints = []
-        roomDraftStart = null
-        concealDraftStart = null
-        concealDraftRawStart = null
-        gestoDoPincelDeRevelar.descartar()
-        // Penhasco: Esc ou troca de ferramenta com o botão ainda apertado
-        // encerra o GESTO, não só o rascunho. Sem isso o próximo movimento
-        // recomeçava o risco e o soltar o gravava no mapa (com passo no
-        // desfazer) depois de cancelado, ou já com outra ferramenta na mão.
-        gestoDoPenhasco.descartar()
-        if (mode === 'painting-penhasco') mode = 'idle'
-        // Barranco: idem — o traço da área cancelado não vira passo, e o risco cancelado não entra.
-        gestoDoBarranco.cancelar()
-        if (mode === 'painting-barranco') mode = 'idle'
-        // Abismo: idem — a boca cancelada não nasce; sem traço, solta o escolhido.
-        gestoDoAbismo.cancelar()
-        if (mode === 'painting-abismo') mode = 'idle'
-        // Água: idem — o traço cancelado não vira água.
-        gestoDaAgua.cancelar()
-        if (mode === 'painting-agua') mode = 'idle'
-        // Muro de fogo: idem — o traço cancelado não vira muro.
-        gestoDoMuroDeFogo.cancelar()
-        if (mode === 'painting-muro-de-fogo') mode = 'idle'
-        // Texturas: idem — a pincelada cancelada não vira passo no mapa.
-        gestoDaTextura.descartar()
-        if (mode === 'painting-textura') mode = 'idle'
-        // Neblina: idem.
-        gestoDaNeblina.cancelar()
-        if (mode === 'painting-neblina') mode = 'idle'
-        // Carimbos: idem — o spray (ou a borracha) cancelado não vira passo no mapa.
-        gestoDoCarimbo.descartar()
-        if (mode === 'painting-carimbo') mode = 'idle'
-        anelDoPincelGraphics.clear()
-        polygonDraftCenter = null
-        stairDraftStart = null
-        measureDraftStart = null
-        floorDraftStart = null
-        corridorDraftPoints = []
-        gestoDosBlocos.descartar()
-        draftGraphics.clear()
-        esconderPontaPuxada()
-        measurementIndicatorRenderer.hide()
-        tokenDragDistanceRenderer.hide()
-        tokenDragOrigin = null
-        tokenDragLastShown = null
-        dimensionLabelRenderer.hide()
-        hoverGraphics.clear()
-        hoverTarget = null
-        hoverGroupPoint = null
-        // Rascunho cancelado (Esc, troca de ferramenta) no meio do arrasto: a
-        // guia do desenho some junto, sem esperar o botão subir. Só com desenho
-        // em curso: no meio de um arrasto de peça a guia é dele. O Caminho,
-        // feito de cliques soltos, tem a guia própria entre um clique e outro.
-        const comGuiaDeDesenho = draftGuide !== null || pathGuide !== null
-        pathGuide = null
-        if (comGuiaDeDesenho) endGuides()
-        // Água: o rascunho limpo acima levava junto o contorno da escolhida (e as bolinhas); a ferramenta Água o põe de volta.
-        gestoDaAgua.redesenhar()
+      const contextoDosRascunhos: ContextoDosRascunhos = {
+        onRoomCreatedRef,
+        openNameEditor,
+        hoverGraphics,
+        draftGraphics,
+        gestoDoBarranco,
+        gestoDoAbismo,
+        gestoDaNeblina,
+        gestoDaAgua,
+        gestoDoMuroDeFogo,
+        anelDoPincelGraphics,
+        angleIndicatorContainer,
+        get camera() { return camera },
+        computeViewport,
+        angleIndicatorRenderer,
+        measurementIndicatorRenderer,
+        tokenDragDistanceRenderer,
+        dimensionLabelRenderer,
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get wallDraftStart() { return wallDraftStart }, set wallDraftStart(valor) { wallDraftStart = valor },
+        get regionDraftPoints() { return regionDraftPoints }, set regionDraftPoints(valor) { regionDraftPoints = valor },
+        usaTracadoPontoAPonto,
+        get regionDraftStart() { return regionDraftStart }, set regionDraftStart(valor) { regionDraftStart = valor },
+        get regionDraftRawStart() { return regionDraftRawStart }, set regionDraftRawStart(valor) { regionDraftRawStart = valor },
+        get freehandDraftPoints() { return freehandDraftPoints }, set freehandDraftPoints(valor) { freehandDraftPoints = valor },
+        get lineDraftStart() { return lineDraftStart }, set lineDraftStart(valor) { lineDraftStart = valor },
+        get circleDraftCenter() { return circleDraftCenter }, set circleDraftCenter(valor) { circleDraftCenter = valor },
+        get rectDraftStart() { return rectDraftStart }, set rectDraftStart(valor) { rectDraftStart = valor },
+        get ellipseDraftCenter() { return ellipseDraftCenter }, set ellipseDraftCenter(valor) { ellipseDraftCenter = valor },
+        get polygonDraftPoints() { return polygonDraftPoints }, set polygonDraftPoints(valor) { polygonDraftPoints = valor },
+        get pathDraftPoints() { return pathDraftPoints }, set pathDraftPoints(valor) { pathDraftPoints = valor },
+        get pathGuide() { return pathGuide }, set pathGuide(valor) { pathGuide = valor },
+        get lightDraftCenter() { return lightDraftCenter }, set lightDraftCenter(valor) { lightDraftCenter = valor },
+        get lightDraftRawStart() { return lightDraftRawStart }, set lightDraftRawStart(valor) { lightDraftRawStart = valor },
+        get curveDraftPoints() { return curveDraftPoints }, set curveDraftPoints(valor) { curveDraftPoints = valor },
+        get roomDraftStart() { return roomDraftStart }, set roomDraftStart(valor) { roomDraftStart = valor },
+        get concealDraftStart() { return concealDraftStart }, set concealDraftStart(valor) { concealDraftStart = valor },
+        get concealDraftRawStart() { return concealDraftRawStart }, set concealDraftRawStart(valor) { concealDraftRawStart = valor },
+        get polygonDraftCenter() { return polygonDraftCenter }, set polygonDraftCenter(valor) { polygonDraftCenter = valor },
+        get stairDraftStart() { return stairDraftStart }, set stairDraftStart(valor) { stairDraftStart = valor },
+        get floorDraftStart() { return floorDraftStart }, set floorDraftStart(valor) { floorDraftStart = valor },
+        get corridorDraftPoints() { return corridorDraftPoints }, set corridorDraftPoints(valor) { corridorDraftPoints = valor },
+        get caminhoArrastando() { return caminhoArrastando }, set caminhoArrastando(valor) { caminhoArrastando = valor },
+        get caminhoPontosNoArrasto() { return caminhoPontosNoArrasto }, set caminhoPontosNoArrasto(valor) { caminhoPontosNoArrasto = valor },
+        get measureDraftStart() { return measureDraftStart }, set measureDraftStart(valor) { measureDraftStart = valor },
+        get tokenDragOrigin() { return tokenDragOrigin }, set tokenDragOrigin(valor) { tokenDragOrigin = valor },
+        get tokenDragLastShown() { return tokenDragLastShown }, set tokenDragLastShown(valor) { tokenDragLastShown = valor },
+        get draftGuide() { return draftGuide },
+        get hoverTarget() { return hoverTarget }, set hoverTarget(valor) { hoverTarget = valor },
+        get hoverGroupPoint() { return hoverGroupPoint }, set hoverGroupPoint(valor) { hoverGroupPoint = valor },
+        applySnap,
+        showGuides,
+        endGuides,
+        pontoComGrude,
+        strokeLabel,
+        mostrarPontaPuxada,
+        esconderPontaPuxada,
+        vertexMagnetTolerance,
+        draftGuideMode,
+        drawingGuideBoxes,
+        addRoomWithNesting,
+        gestoDoPincelDeRevelar,
+        gestoDoPenhasco,
+        gestoDaTextura,
+        gestoDoCarimbo,
+        gestoDosBlocos,
       }
-
-      /**
-       * Peça-rascunho do arrasto da ferramenta Chão, com o MESMO snap/Shift do
-       * preview e do commit (Shift = quadrado/círculo, igual Retângulo/Elipse).
-       * `piece: null` = arrasto ainda pequeno demais para virar peça.
-       */
-      const floorDraftFromDrag = (start: Point, rawEnd: Point, shiftKey: boolean, altKey: boolean) => {
-        const { map, floorShapeKind, floorOp, floorPolygonSides, floorCamada } = useMapStore.getState()
-        // Corredor, pincel e balde não nascem de um arrasto de dois pontos — o
-        // tipo (`isFloorDragShape`) é quem garante que eles não chegam abaixo.
-        if (!isFloorDragShape(floorShapeKind)) return null
-        const snapped = applySnap(rawEnd, map.grid, 'wall', altKey)
-        const end = floorShapeKind === 'polygon' ? snapped : constrainDraft(start, snapped, floorShapeKind, { shift: shiftKey, alt: altKey })
-        const result = buildFloorShapeFromDrag(floorShapeKind, start, end, floorPolygonSides)
-        const piece = result ? pecaNaCamada(buildFloorPiece('draft', result.shape, floorOp, result.rotation), floorCamada) : null
-        const dimension: DimensionDraft =
-          floorShapeKind === 'rect'
-            ? { tool: 'rect', start, end }
-            : floorShapeKind === 'ellipse'
-              ? { tool: 'ellipse', center: start, end }
-              : { tool: 'polygon-room', center: start, end, sides: clampFloorPolygonSides(floorPolygonSides) }
-        return { end, piece, dimension }
-      }
-
-
-      /**
-       * Balde: enche a camada ativa na área em volta do clique, até as
-       * paredes, as portas, as linhas do mapa, a borda das salas, a borda do
-       * mapa e a tinta da própria camada — a das outras camadas não segura
-       * (`encherNaCamada`). Sem nada para encher, calar seria repetir o
-       * defeito da porta sem parede, então a tela responde.
-       */
-      const encherAreaFechada = (point: Point) => {
-        if (useMapStore.getState().fillFloorArea(point) !== 'vazio') return
-        useToastStore.getState().push('info', 'Nada para encher aqui: o clique caiu em cima da camada ativa ou fora do mapa.')
-      }
-
-      /** Prévia do corredor: pontos já clicados + cursor; com 1 ponto só marca o ponto. */
-      const drawCorridorDraft = (cursor: Point | null) => {
-        const { map, floorOp, floorCamada, floorShapeKind } = useMapStore.getState()
-        const points = cursor ? [...corridorDraftPoints, cursor] : corridorDraftPoints
-        const shape = formaDoTraco(points)
-        if (!shape) {
-          drawRegionDraft(draftGraphics, corridorDraftPoints, null)
-          return
-        }
-        // CAMINHO: a prévia é a faixa da curva, sem contorno (barata a cada movimento da mão).
-        if (floorShapeKind === 'caminho' && shape.kind === 'corridor') {
-          const curva = pontosDoCorredor(shape)
-          draftGraphics.clear()
-          draftGraphics.moveTo(curva[0].x, curva[0].y)
-          for (let i = 1; i < curva.length; i += 1) draftGraphics.lineTo(curva[i].x, curva[i].y)
-          draftGraphics.stroke({ width: shape.points[0].width, color: map.floorStyle.fillColor, alpha: 0.45, cap: 'round', join: 'round' })
-          return
-        }
-        drawFloorDraft(draftGraphics, pecaNaCamada(buildFloorPiece('draft', shape, floorOp), floorCamada), map.floorStyle.fillColor)
-      }
-
-      /** A forma do traço ponto a ponto: o Caminho (curva, largura e terreno da ferramenta) ou o Corredor de sempre. */
-      const formaDoTraco = (points: readonly Point[], forma: FloorShapeKind = useMapStore.getState().floorShapeKind): FloorShape | null => {
-        const { map } = useMapStore.getState()
-        return forma === 'caminho'
-          ? buildCaminhoShape(points, useTerrenoStore.getState().larguraEmCasas * map.grid, map.grid)
-          : buildCorridorShape(points, map.grid * FLOOR_CORRIDOR_WIDTH_RATIO)
-      }
-
-      /** Mão arrastando no Caminho: o ponto entra se andou o bastante desde o último. */
-      const acrescentarAoCaminho = (ponto: Point) => {
-        const { map } = useMapStore.getState()
-        const ultimo = corridorDraftPoints[corridorDraftPoints.length - 1]
-        if (ultimo !== undefined && Math.hypot(ponto.x - ultimo.x, ponto.y - ultimo.y) < PASSO_DO_TRACO_EM_CASAS * map.grid) return
-        corridorDraftPoints = [...corridorDraftPoints, ponto]
-        caminhoPontosNoArrasto += 1
-        drawCorridorDraft(null)
-      }
-
-      /**
-       * Fecha o traçado ponto a ponto — duplo clique OU Enter. Enter existe
-       * porque é o que a mão faz depois do último ponto: o passeio cego de
-       * 16/09/2026 bateu Enter, nada aconteceu, e o traçado ficou preso na tela
-       * sem saída visível. Mesma dupla de saídas que o Chão corredor já tinha
-       * (`finishCorridor`). Menos de 3 pontos não é polígono: descarta.
-       *
-       * O MESMO traçado serve a duas ferramentas (`usaTracadoPontoAPonto`), e é
-       * só aqui que elas se separam: Região vira uma Region pelada, Sala livre
-       * vira Sala com parede em toda aresta. A Sala livre no modo Parede
-       * (`roomFreeKind`) sai por `finishFreeWall`: só paredes, sem sala, e a
-       * linha pode ficar aberta — por isso lá o mínimo é 2 pontos, não 3.
-       *
-       * "Arredondar" (`roomFreeRounded`) só vale para a Sala livre: os cantos
-       * clicados viram curva ANTES de a sala nascer, então as paredes e os
-       * vértices dela já saem com a curva. A Região continua reta. O contorno
-       * gravado sai de `tracadoDaSalaLivre`, a mesma função que a prévia
-       * (`drawRegionDraftPreview`) desenha durante o traço.
-       */
-      const finishRegion = () => {
-        const { activeTool, roomFreeKind, roomFreeRounded } = useMapStore.getState()
-        if (activeTool === 'roomFree' && roomFreeKind === 'parede') {
-          finishFreeWall()
-          return
-        }
-
-        const points = normalizeDraftPolygonPoints(regionDraftPoints)
-
-        if (points.length < 3) {
-          clearDrafts()
-          return
-        }
-
-        if (activeTool === 'roomFree') commitFreeRoom(tracadoDaSalaLivre(regionDraftPoints, 'sala', roomFreeRounded).pontos)
-        else commitRegion(points)
-        regionDraftPoints = []
-        draftGraphics.clear()
-        // O rótulo e o verde do lado em curso saem junto: o Enter fecha sem pointerup, que é quem os esconde.
-        esconderPontaPuxada()
-      }
-
-      /**
-       * Fim do traçado da Sala livre no modo Parede: as paredes soltas, uma por
-       * trecho, iguais às da ferramenta Parede (mesmo `wallKind`, bloqueiam luz
-       * e movimento). Terminar no primeiro ponto fecha o contorno; terminar em
-       * qualquer outro deixa a linha aberta.
-       *
-       * Todas entram num `addWalls` só, então o desenho inteiro é UM passo de
-       * desfazer. A ferramenta continua na mão, como na Parede: quem traça
-       * parede costuma traçar a próxima logo em seguida, e aqui não há nome de
-       * sala para editar nem sala recém-nascida para arrastar.
-       */
-      const finishFreeWall = () => {
-        const { roomFreeRounded, wallKind, addWalls } = useMapStore.getState()
-        const { pontos, fechado } = tracadoDaSalaLivre(regionDraftPoints, 'parede', roomFreeRounded)
-        if (!isValidFreeWallDraft(pontos)) {
-          clearDrafts()
-          return
-        }
-
-        addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind))
-        regionDraftPoints = []
-        draftGraphics.clear()
-        esconderPontaPuxada()
-      }
-
-      /**
-       * Põe a região no mapa — ponto a ponto (duplo clique/Enter) ou retângulo
-       * de um arrasto só, os dois caminhos passam por aqui para não existir
-       * duas receitas de "como nasce uma Região".
-       *
-       * A região NÃO nasce selecionada, ao contrário da Sala e da Escada. Não é
-       * esquecimento: `task4-selection-pixel-diff.spec.ts` prova, em pixel, que
-       * SELECIONAR uma região muda o que está desenhado (o preenchimento de
-       * destaque). Com a região já selecionada ao nascer, o "antes" daquele
-       * teste já viria destacado e o clique de seleção não mudaria pixel nenhum
-       * — a prova do destaque morreria em silêncio. Quem acabou de desenhar
-       * seleciona com um clique; a dor medida no passeio cego era a região não
-       * aparecer, não a de ter que clicar nela.
-       */
-      const commitRegion = (points: Point[]) => {
-        const { addRegion, regionFillColor, regionFillPattern } = useMapStore.getState()
-        addRegion(buildRegionFromPoints(crypto.randomUUID(), points, 'region', regionFillColor, regionFillPattern))
-      }
-
-      /**
-       * Põe a Sala de formato livre no mapa — o fim do traçado ponto a ponto
-       * quando a ferramenta é `roomFree`. Daqui pra frente ela é uma Sala igual
-       * às outras três: passa pelo MESMO `addRoomWithNesting` (sub-sala dentro
-       * de sala mãe), nasce selecionada e pede o nome no campo sobre ela mesma,
-       * exatamente como a Sala retangular e a Circular — é isso que faz o
-       * painel abrir em "Sala" em vez de "Região".
-       *
-       * Ao contrário da Região, aqui a sala NASCE SELECIONADA de propósito: é a
-       * regra das outras Salas (o nome é a primeira coisa que o mestre quer
-       * mexer), e o motivo que mantém a Região sem seleção
-       * (`task4-selection-pixel-diff.spec.ts` mede o destaque de uma região
-       * recém-criada) não alcança Sala nenhuma.
-       *
-       * `pontos.length` paredes: uma por aresta, inclusive as inclinadas.
-       */
-      const commitFreeRoom = (points: Point[]) => {
-        const { roomFillColor, regionFillPattern } = useMapStore.getState()
-        if (!isValidFreeRoomDraft(points)) return
-        const wallIds = points.map(() => crypto.randomUUID())
-        const result = buildFreeRoomFromPoints(crypto.randomUUID(), wallIds, points, roomFillColor, regionFillPattern)
-        addRoomWithNesting(result)
-        // Traçado fechado = gesto terminado, volta para Selecionar. As outras
-        // Salas são um arrasto só (soltar o botão já termina, e o próximo
-        // arrasto é outra sala); esta tem um FIM explícito — Enter ou duplo
-        // clique — e depois dele todo clique no mapa viraria canto de um
-        // polígono novo: nem dá pra tirar a seleção clicando no vazio, nem dá
-        // pra arrastar o que acabou de nascer. `setActiveTool('select')`
-        // preserva a seleção (mapStore: "Selecionar mantém"), então o painel
-        // continua no que a pessoa acabou de desenhar.
-        useMapStore.getState().setActiveTool('select')
-        // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
-        onRoomCreatedRef.current?.(result.region.id)
-        if (result.region.room) openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
-      }
-
-      /** Duplo clique ou Enter: vira peça se houver 2+ pontos distintos; sempre limpa o rascunho. */
-      const finishCorridor = (forma?: FloorShapeKind) => {
-        const { floorOp, floorCamada, addFloorPiece } = useMapStore.getState()
-        // Na troca de forma com o traço aberto, vale a forma em que ele foi feito.
-        const shape = formaDoTraco(corridorDraftPoints, forma)
-        if (shape) addFloorPiece(comTerreno(pecaNaCamada(buildFloorPiece(crypto.randomUUID(), shape, floorOp), floorCamada), useTerrenoStore.getState()))
-        corridorDraftPoints = []
-        caminhoArrastando = false
-        caminhoPontosNoArrasto = 0
-        draftGraphics.clear()
-      }
-
-      /**
-       * Fecha o Polígono do Desenho e o põe no mapa — duplo clique OU Enter, as
-       * mesmas duas saídas que a Região, a Sala livre e o Chão corredor já
-       * tinham. Sem uma saída por Enter o traçado só existia como rascunho, e
-       * `clearDrafts()` (trocar de ferramenta, Esc) o apagava sem aviso: o
-       * desenho sumia da tela e nunca chegou a ser mapa.
-       *
-       * `normalizeDraftPolygonPoints` é a MESMA normalização da Sala livre, e
-       * cobre as duas repetições que nascem do gesto: o duplo clique, que já
-       * mandou dois `pointerdown` no mesmo ponto, e o fechamento manual, em que
-       * a pessoa clica de volta no primeiro vértice para "amarrar" a figura.
-       *
-       * Devolve `false` quando ainda não é polígono (menos de 3 cantos), porque
-       * as duas saídas discordam do que fazer com traçado curto: o duplo clique
-       * descarta (comportamento antigo, preservado), o Enter deixa o rascunho
-       * de pé para a pessoa continuar clicando — teclar Enter cedo demais não
-       * pode custar o que já foi desenhado.
-       */
-      const finishPolygon = (): boolean => {
-        const points = normalizeDraftPolygonPoints(polygonDraftPoints)
-        if (!isValidPolygonDraft(points)) return false
-
-        const { addDrawing, drawColor, drawWidth, drawFilled, drawFillAlpha } = useMapStore.getState()
-        addDrawing(buildPolygonDrawing(crypto.randomUUID(), points, drawColor, drawWidth, drawFilled, drawFillAlpha))
-        polygonDraftPoints = []
-        draftGraphics.clear()
-        return true
-      }
-
-      /**
-       * Fecha o Caminho e o põe no mapa — duplo clique OU Enter, as mesmas
-       * duas saídas do Polígono, da Região e do Chão corredor.
-       *
-       * A cor e a largura são lidas AQUI, de `pathColor`/`pathWidthCells`, e
-       * gravadas no próprio desenho: daí em diante aquele caminho é dono da
-       * cor dele, e escolher outra cor para o caminho seguinte não o repinta.
-       * `map.grid` converte a largura de células para px de mundo uma única
-       * vez, no nascimento (ver `buildPathDrawing`).
-       *
-       * Devolve `false` quando ainda não há dois pontos, pela mesma razão do
-       * Polígono: o duplo clique descarta o traçado curto, o Enter deixa o
-       * rascunho de pé para a pessoa continuar clicando.
-       */
-      const finishPath = (): boolean => {
-        const points = normalizeDraftPolygonPoints(pathDraftPoints)
-        if (!isValidPathDraft(points)) return false
-
-        const { addDrawing, pathColor, pathWidthCells, map } = useMapStore.getState()
-        addDrawing(buildPathDrawing(crypto.randomUUID(), points, pathColor, pathWidthCells, map.grid))
-        pathDraftPoints = []
-        draftGraphics.clear()
-        // O rótulo e a guia do segmento em curso saem junto: o Enter fecha sem pointerup, que é quem os esconde.
-        angleIndicatorRenderer.hide()
-        endPathGuides()
-        return true
-      }
-
-      /** Prévia do caminho em construção: pontos já clicados + cursor. */
-      const drawPathPreview = (cursor: Point | null) => {
-        const { pathColor, pathWidthCells, map } = useMapStore.getState()
-        drawPathDraft(draftGraphics, pathDraftPoints, cursor, pathColor, pathWidthCells * map.grid)
-      }
-
-      /**
-       * O ponto do Caminho com guia (conferência guias-4e5: o Caminho só
-       * mostrava a medida). O clique e a prévia passam os dois por aqui, com as
-       * MESMAS candidatas: o que a prévia mostra é o que o clique grava. Sem
-       * grade nenhuma (ver o pointerdown do Caminho), então o Alt não muda
-       * nada; o Ctrl solta a guia, como em todo desenho.
-       */
-      const pathPointWithGuides = (point: Point, others: readonly AreaBounds[], event: GuideKeys): DraftEnd => {
-        const result = dragPointWithGuides({
-          point,
-          others,
-          tolerance: screenPxToWorld(SMART_GUIDE_SCREEN_PX, camera.scale),
-          mode: draftGuideMode(event, null),
-        })
-        return { end: result.point, guides: result.guides }
-      }
-
-      /**
-       * Põe o ponto clicado no Caminho. Ele encaixa nas candidatas da prévia que
-       * a pessoa viu; o primeiro, que não teve prévia, nas da tela de agora, como
-       * o começo da Linha. Depois as candidatas são refeitas para o próximo
-       * segmento: a vista pode ter andado entre um clique e outro, e os pontos
-       * do próprio caminho entram — o segmento a poucos px da reta do ponto
-       * anterior fica deitado ou em pé.
-       *
-       * Só a guia do PRIMEIRO ponto fica na tela durante o segmento seguinte,
-       * como a do começo da Linha: ele encaixou sem prévia, e é ali que a pessoa
-       * vê onde ele foi parar. A dos outros ela já viu na prévia antes de
-       * clicar, e repetida por cima do traço pronto seria só ruído.
-       */
-      const addPathPoint = (worldPoint: Point, event: GuideKeys): void => {
-        const boxes = drawingGuideBoxes()
-        const isFirst = pathGuide === null
-        const placed = pathPointWithGuides(worldPoint, pathGuide === null ? boxes : pathGuide.endBoxes, event)
-        pathDraftPoints = [...pathDraftPoints, placed.end]
-        pathGuide = { boxes, endBoxes: [...boxes, ...pathDraftPoints.map(pointBox)], startGuides: isFirst ? placed.guides : [] }
-      }
-
-      /**
-       * A prévia do segmento em curso, até o cursor: o traço, as guias e o
-       * rótulo. No primeiro segmento a guia do ponto de partida fica junto da
-       * guia da ponta, como na Linha (`addPathPoint`); com o Ctrl, nenhuma.
-       */
-      const showPathPreview = (worldPoint: Point, event: GuideKeys): void => {
-        const last = pathDraftPoints.at(-1)
-        if (last === undefined || pathGuide === null) {
-          // Sem ponto (Ctrl+Z tirou o último): o rótulo do segmento não tem de onde medir.
-          angleIndicatorRenderer.hide()
-          return
-        }
-        const preview = pathPointWithGuides(worldPoint, pathGuide.endBoxes, event)
-        drawPathPreview(preview.end)
-        const startGuides = draftGuideMode(event, null) === 'free' ? [] : pathGuide.startGuides
-        showGuides({ guides: [...startGuides, ...preview.guides], gaps: [] })
-        angleIndicatorRenderer.show(angleIndicatorContainer, last, preview.end, strokeLabel(last, preview.end), computeViewport())
-      }
-
-      /** O Caminho acabou (fechado ou cancelado): a guia dele sai da tela. */
-      const endPathGuides = (): void => {
-        if (pathGuide === null) return
-        pathGuide = null
-        endGuides()
-      }
-
-      /**
-       * Ctrl+Z tirou o último ponto do Caminho: ele sai das candidatas, e a guia
-       * na tela, que era dele, some até o próximo passo do mouse.
-       */
-      const forgetLastPathPoint = (): void => {
-        if (pathGuide === null) return
-        if (pathDraftPoints.length === 0) {
-          endPathGuides()
-          return
-        }
-        pathGuide = { ...pathGuide, endBoxes: [...pathGuide.boxes, ...pathDraftPoints.map(pointBox)], startGuides: [] }
-        endGuides()
-      }
-
-      /**
-       * Prévia do traçado ponto a ponto (Região e Sala livre): pontos já
-       * clicados + cursor. Com "Arredondar" ligado na Sala livre, a prévia
-       * desenha o contorno de `tracadoDaSalaLivre` — a MESMA função que
-       * `finishRegion` e `finishFreeWall` gravam no fim —, para a prévia não
-       * prometer uma forma e o mapa receber outra. A Região não arredonda.
-       */
-      const drawRegionDraftPreview = (cursor: Point | null) => {
-        const { activeTool, roomFreeKind, roomFreeRounded } = useMapStore.getState()
-        const salaLivre = activeTool === 'roomFree' ? { modo: roomFreeKind, arredondar: roomFreeRounded } : null
-        drawRegionDraft(draftGraphics, regionDraftPoints, cursor, salaLivre)
-      }
-
-      /**
-       * O canto do traçado ponto a ponto (Região e Sala livre, nos dois modos).
-       * O clique (pointerup) e a prévia (pointermove) passam os dois por aqui:
-       * o que a prévia mostra é o que o clique grava. `naGrade` já vem com a
-       * grade de parede do gesto; `bruto` é onde o ponteiro caiu, para o ímã
-       * medir em px de tela.
-       *  1. Ímã do PRIMEIRO canto: perto dele o clique cai exato nele — é a
-       *     igualdade exata que fecha o contorno (`normalizeFreeWallDraft`) —,
-       *     e nenhum grude o tira dali. Vale com o Ctrl, como o ímã da Parede.
-       *  2. Senão o GRUDE DE ÂNGULO (`pontoComGrude`), com o canto anterior de
-       *     âncora: a menos de 5° de 0°, 45° ou 90° o lado vai para a reta. O
-       *     Ctrl solta; a grade continua sendo do interruptor e do Alt.
-       * Até 17/11/2026 só a grade valia aqui, e a sala desenhada clique a
-       * clique saía com lados a 3° (auditoria 2026-11-17b).
-       */
-      const cantoDoTracado = (naGrade: Point, bruto: Point, event: GuideKeys): Point => {
-        const primeiro = regionDraftPoints[0]
-        const anterior = regionDraftPoints.at(-1)
-        if (primeiro === undefined || anterior === undefined) return naGrade
-        const noPrimeiro = (naGrade.x === primeiro.x && naGrade.y === primeiro.y) || Math.hypot(bruto.x - primeiro.x, bruto.y - primeiro.y) <= vertexMagnetTolerance()
-        if (noPrimeiro) return primeiro
-        return pontoComGrude({ point: naGrade, guides: [] }, [anterior], [], event).point
-      }
-
-      /**
-       * A prévia do traçado até o cursor, já no canto que o clique gravaria ali
-       * (`cantoDoTracado`), com o rótulo "90° · 4,2 m" e o verde do lado em
-       * curso — o mesmo par da Parede (`mostrarPontaPuxada`).
-       */
-      const mostrarPreviaDoTracado = (worldPoint: Point, event: GuideKeys): void => {
-        const cursor = cantoDoTracado(applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey), worldPoint, event)
-        drawRegionDraftPreview(cursor)
-        const anterior = regionDraftPoints.at(-1)
-        if (anterior !== undefined) mostrarPontaPuxada([anterior], cursor)
-      }
-
-      /** Rascunho feito clique a clique aberto: Região, Área poligonal, Caminho ou Chão corredor. */
-      const hasPointDraft = () =>
-        regionDraftPoints.length > 0 ||
-        polygonDraftPoints.length > 0 ||
-        pathDraftPoints.length > 0 ||
-        corridorDraftPoints.length > 0 ||
-        gestoDaAgua.cantosDoTracado() > 0 ||
-        gestoDoMuroDeFogo.pontosDoTracado() > 0
-
-      /** O Muro de fogo ponto a ponto está na mão (a ferramenta Objeto com ele escolhido e a forma "Ponto a ponto")? */
-      const tracaMuroDeFogoPontoAPonto = (): boolean =>
-        useMapStore.getState().mobiliaTipo === 'muroDeFogo' && useFerramentaDoMuroDeFogo.getState().forma === 'pontos'
-
-      /**
-       * Quantos cantos o traçado ABERTO desta ferramenta ainda tem, e quantos
-       * ela precisa. `null` quando a ferramenta não faz traçado ponto a ponto,
-       * ou quando não há rascunho aberto nela.
-       *
-       * Os mínimos não são inventados aqui: são os mesmos de `finishRegion`
-       * (3), `isValidFreeWallDraft` (2, a Sala livre no modo Parede),
-       * `isValidPolygonDraft` (3), `isValidPathDraft` (2) e do corredor, que
-       * precisa de dois pontos para ter comprimento.
-       */
-      /**
-       * A ferramenta termina por duplo clique/Enter? É a lista das que
-       * desenham clicando ponto a ponto — `floor` entra porque uma das formas
-       * dela (o Corredor) é ponto a ponto; as outras formas do Chão nascem de
-       * um arrasto e simplesmente não têm traçado aberto para fechar.
-       */
-      const fazTracadoPontoAPonto = (tool: DrawingTool): boolean =>
-        tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
-
-      const contagemDoTracado = (tool: DrawingTool): { tem: number; minimo: number; oQue: string } | null => {
-        if (tool === 'mobilia') {
-          // Muro de fogo ponto a ponto (`muroDeFogoNoEditor.ts`): dois cantos já dão um muro.
-          const tem = gestoDoMuroDeFogo.pontosDoTracado()
-          return tem > 0 ? { tem, minimo: 2, oQue: 'O muro de fogo' } : null
-        }
-        if (tool === 'path') {
-          const tem = normalizeDraftPolygonPoints(pathDraftPoints).length
-          return tem > 0 ? { tem, minimo: 2, oQue: 'O caminho' } : null
-        }
-        if (tool === 'polygon') {
-          const tem = normalizeDraftPolygonPoints(polygonDraftPoints).length
-          return tem > 0 ? { tem, minimo: 3, oQue: 'O polígono' } : null
-        }
-        if (tool === 'floor') {
-          const tem = normalizeDraftPolygonPoints(corridorDraftPoints).length
-          return tem > 0 ? { tem, minimo: 2, oQue: 'O corredor' } : null
-        }
-        if (tool === 'agua') {
-          // Água ponto a ponto (`aguaNoEditor.ts`): o lago e o mar fecham com 3 cantos, o rio termina com 2 pontos.
-          const tem = gestoDaAgua.cantosDoTracado()
-          const tipo = useFerramentaDaAgua.getState().tipo
-          return tem > 0 ? { tem, minimo: pontosMinimos(tipo), oQue: tipo === 'rio' ? 'O rio' : tipo === 'mar' ? 'O mar' : 'O lago' } : null
-        }
-        if (usaTracadoPontoAPonto(tool)) {
-          const tem = normalizeDraftPolygonPoints(regionDraftPoints).length
-          if (tem === 0) return null
-          if (tool === 'roomFree' && useMapStore.getState().roomFreeKind === 'parede') return { tem, minimo: 2, oQue: 'A parede' }
-          return { tem, minimo: 3, oQue: tool === 'roomFree' ? 'A sala' : 'A região' }
-        }
-        return null
-      }
-
-      /**
-       * A pessoa pediu para fechar e a forma não tinha pontos suficientes. Até
-       * 21/09/2026 isso era MUDO: o rascunho curto sumia da tela no `dblclick`
-       * e nada explicava por quê — a mesma queixa do passeio que originou o
-       * toast da Escada e o da Porta que erra a parede. O rascunho continua
-       * sendo descartado (é o comportamento de sempre do duplo clique, e
-       * `task-rascunho-desfazer` depende dele para o Ctrl+Z seguinte voltar a
-       * desfazer o MAPA); o que muda é que agora a tela diz o que faltou.
-       */
-      const explicarTracadoCurto = (contagem: { tem: number; minimo: number; oQue: string }) => {
-        const faltam = contagem.minimo - contagem.tem
-        useToastStore
-          .getState()
-          .push(
-            'info',
-            `${contagem.oQue} precisa de ${contagem.minimo} pontos para fechar — ${
-              faltam === 1 ? 'faltou 1' : `faltaram ${faltam}`
-            }. Clique os pontos e feche de novo.`,
-          )
-      }
-
-      /**
-       * A saída ÚNICA do traçado ponto a ponto. O `dblclick` do navegador e o
-       * gesto de dois toques deste arquivo (janela do Windows, não a fixa do
-       * Chromium) passam os dois por aqui — duas receitas de "o que é fechar a
-       * forma" divergiriam na primeira correção.
-       *
-       * Devolve `true` quando havia um traçado desta ferramenta e ele foi
-       * resolvido (fechado ou descartado com explicação); `false` quando não
-       * havia nada para fechar, e quem chamou deve seguir em frente.
-       */
-      const fecharTracadoPontoAPonto = (tool: DrawingTool): boolean => {
-        const contagem = contagemDoTracado(tool)
-        if (contagem === null) return false
-
-        // Curto demais: explica o que faltou e descarta — as três ferramentas
-        // no mesmo lugar, porque a pergunta ("dá para fechar?") é a mesma e a
-        // resposta muda só no número.
-        if (contagem.tem < contagem.minimo) {
-          explicarTracadoCurto(contagem)
-          clearDrafts()
-          return true
-        }
-
-        if (tool === 'path') finishPath()
-        else if (tool === 'polygon') finishPolygon()
-        else if (tool === 'floor') finishCorridor()
-        else if (tool === 'agua') gestoDaAgua.fecharPontoAPonto()
-        else if (tool === 'mobilia') gestoDoMuroDeFogo.fechar()
-        else finishRegion()
-        return true
-      }
+      const { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto } = criarRascunhosDoTracado(contextoDosRascunhos)
 
       /**
        * O último toque SOLTO sobre o canvas com uma ferramenta de traçado
