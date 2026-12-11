@@ -1,7 +1,7 @@
 import type { HazardKind, MapData, RegionPoint, Token } from '../types/map'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
 import type { TransicaoEscolhida } from '../transicoes/catalogo'
-import { ehRefDeMidia, URL_DA_MIDIA_NA_SALA } from '../lib/midia'
+import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
 import { baixarVideoDaCutscene, type BaixaDoVideo } from './baixarVideoDaCutscene'
 import { HAZARD_NOTICE_TTL_MS, isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
 import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTriggers'
@@ -9,22 +9,15 @@ import { decodeExploration, type Exploration, type ExploredWire } from '../lib/e
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import {
-  COINS_GIVE_REJECTIONS,
   DOOR_REQUEST_REJECTIONS,
-  ITEM_GIVE_REJECTIONS,
-  ITEM_USAR_MOTIVO_MAX,
   parseHostTradeMessage,
   NAME_MAX_LENGTH,
   PLAYER_MESSAGE_MAX_BYTES,
-  PIN_LEVER_REJECTIONS,
-  PIN_TAKE_REJECTIONS,
-  PIN_BUY_REJECTIONS,
   TOKEN_HIDE_REJECTIONS,
   TRAVEL_REQUEST_MIN_INTERVAL_MS,
   TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
   isDoorToggleRejection,
   parseDoorRequestAnswer,
-  parseItemGivenMessage,
   type DoorToggleRejection,
   type JoinMessage,
   type PinTravelRequestMessage,
@@ -39,9 +32,9 @@ import {
   PERSONAGEM_AJUSTES_MAX,
   type PersonagemAjustarMessage,
 } from '../net/protocoloDoPersonagem'
-import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
-import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
-import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
+import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
+import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
+import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro } from '../net/protocoloDoLivro'
 import { cleanItemName } from '../lib/items'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
@@ -120,11 +113,8 @@ import type { TerrenoAlto } from '../lib/terrenoAlto'
 import { POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
-  lerBatalhaIniciada,
-  lerCutsceneAquecer,
   lerCutsceneCarregando,
   lerCutscenePronta,
-  lerCutsceneTocar,
   parseAccountHostMessage,
   parseSnapshotPlaces,
   VIEW_RESYNC_MIN_INTERVAL_MS,
@@ -134,8 +124,6 @@ import {
   type CutsceneProntaMessage,
   type CutsceneVideoDoJogador,
   type CutsceneVideoPrepararMessage,
-  lerCutsceneVideoOrdem,
-  lerCutsceneVideoPreparar,
   type SnapshotPlaces,
 } from '../net/protocol'
 import { rememberPlace } from './playerPlaces'
@@ -145,56 +133,25 @@ import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
 import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
 import type { FimDaEspera } from '../lib/encontroMarcado'
-import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
-import { receberDanca } from './estadoDaDanca'
-import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
-import { FOGO_RECUSA_AVISO_MS, receberFogo, type FogoParaOJogo } from './estadoDoFogo'
-import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
-import {
-  parseAlavancaHostMessage,
-  parseAlavancaPlayerMessage,
-  type AlavancaPlayerMessage,
-  type AlavancaVivoMessage,
-} from '../net/protocoloDaAlavanca'
-import { ALAVANCA_RECUSA_AVISO_MS, receberAlavanca } from './estadoDaAlavanca'
-import { BOLHA_RECUSA_AVISO_MS, receberBolha } from './estadoDaBolha'
-import { parseObjetoHostMessage, parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
-import {
-  parsePuzzleHostMessage,
-  parsePuzzlePlayerMessage,
-  type PuzzleHostMessage,
-  type PuzzlePlayerMessage,
-} from '../net/protocoloDoPuzzle'
+import { parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
+import { parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
+import type { FogoParaOJogo } from './estadoDoFogo'
+import { parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
+import { parseAlavancaPlayerMessage, type AlavancaPlayerMessage, type AlavancaVivoMessage } from '../net/protocoloDaAlavanca'
+import { parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
+import { parsePuzzlePlayerMessage, type PuzzleHostMessage, type PuzzlePlayerMessage } from '../net/protocoloDoPuzzle'
 import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
 import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
 import { paredeDoSelo } from '../lib/fechaduras/fechadura'
 import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
-import { parseDocumentoHostMessage, parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
-import { parsePescaHostMessage, parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
-import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
-import { receberJogoDeMesa } from './estadoDoJogoDeMesa'
-import { PESCA_RECUSA_AVISO_MS, receberPesca } from './estadoDaPesca'
-import { parseTiroHostMessage, parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
-import { receberTiro, TIRO_RECUSA_AVISO_MS } from './estadoDoTiro'
-import {
-  parseBatalhaAliados,
-  parseBatalhaEfeitos,
-  parseBatalhaMiraNaMesa,
-  parseBatalhaEstado,
-  parseBatalhaResultado,
-  type BatalhaAcaoPlayerMessage,
-  type BatalhaPlayerMessage,
-} from '../net/protocoloDaBatalha'
+import { parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
+import { parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
+import { parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
+import { parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
+import type { BatalhaAcaoPlayerMessage, BatalhaPlayerMessage } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { receberCondicoesDoMestre, receberCriadasDasFichas } from '../lib/condicoes/recebidasDoMestre'
-import {
-  parseBatalhaDBTAliados,
-  parseBatalhaDBTEfeitos,
-  parseBatalhaDBTEstado,
-  parseBatalhaDBTPlayerMessage,
-  parseBatalhaDBTResultado,
-  type BatalhaDBTPlayerMessage,
-} from '../net/protocoloDaBatalhaDBT'
+import { parseBatalhaDBTPlayerMessage, type BatalhaDBTPlayerMessage } from '../net/protocoloDaBatalhaDBT'
 import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT } from '../lib/dbt/batalha/tipos'
 import { EFEITOS_POR_MENSAGEM } from '../lib/batalha/combate'
 import { estaCongelada } from '../regras/congelado'
@@ -244,9 +201,7 @@ import {
   textoDaRecusaDaBatalha,
   PREFIXO_DO_PEDIDO_DBT,
   type CutsceneVideoNoJogador,
-  OBJETO_RECUSA_AVISO_MS,
   PUZZLE_RECUSA_AVISO_MS,
-  DOCUMENTO_RECUSA_AVISO_MS,
 } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
@@ -326,6 +281,9 @@ import { criarPedidosDaFichaNoMapa } from './conexao/pedidosDaFichaNoMapa'
 import { criarPedidosDoPersonagem } from './conexao/pedidosDoPersonagem'
 import { criarPedidosDosMinigames } from './conexao/pedidosDosMinigames'
 import { criarPedidosDaBatalha } from './conexao/pedidosDaBatalha'
+import { criarDespachoDosMinigames } from './conexao/despachoDosMinigames'
+import { criarDespachoDosItens } from './conexao/despachoDosItens'
+import { criarDespachoDaBatalha } from './conexao/despachoDaBatalha'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -2756,6 +2714,233 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (data !== null) rodarRotaProtegida('jogador', nomeDaRota(data.type), () => despacharMensagem(data), () => undefined)
   }
 
+  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
+  const contexto = {
+    get isTable() {
+      return isTable
+    },
+    get state() {
+      return state
+    },
+    get socket() {
+      return socket
+    },
+    get nextNoticeId() {
+      return nextNoticeId
+    },
+    set nextNoticeId(valor) {
+      nextNoticeId = valor
+    },
+    clearDoorNotice,
+    showMoveNotice,
+    clearHideTimer,
+    showDoorRequest,
+    get travelTimer() {
+      return travelTimer
+    },
+    set travelTimer(valor) {
+      travelTimer = valor
+    },
+    get transicaoDoPedido() {
+      return transicaoDoPedido
+    },
+    set transicaoDoPedido(valor) {
+      transicaoDoPedido = valor
+    },
+    transicaoATocar,
+    clearTravelTimer,
+    travelPaceDelay,
+    sendTravel,
+    get waitingPointActions() {
+      return waitingPointActions
+    },
+    set waitingPointActions(valor) {
+      waitingPointActions = valor
+    },
+    waitingPointNotice,
+    showPointNotice,
+    get lockTimer() {
+      return lockTimer
+    },
+    set lockTimer(valor) {
+      lockTimer = valor
+    },
+    clearLockTimer,
+    get markTimer() {
+      return markTimer
+    },
+    set markTimer(valor) {
+      markTimer = valor
+    },
+    clearMarkTimer,
+    setState,
+    enviarPuzzle,
+    send,
+    sendMove,
+    stopWalk,
+    startWalk,
+    get medidaEsperando() {
+      return medidaEsperando
+    },
+    set medidaEsperando(valor) {
+      medidaEsperando = valor
+    },
+    get medidaTimer() {
+      return medidaTimer
+    },
+    enviarMedida,
+    armarMedidaTimer,
+    get peekTimer() {
+      return peekTimer
+    },
+    set peekTimer(valor) {
+      peekTimer = valor
+    },
+    clearPeekTimer,
+    failPeek,
+    get ownLaserBuffer() {
+      return ownLaserBuffer
+    },
+    get ownLaserTimer() {
+      return ownLaserTimer
+    },
+    get ownLaserSent() {
+      return ownLaserSent
+    },
+    set ownLaserSent(valor) {
+      ownLaserSent = valor
+    },
+    armOwnLaserTimer,
+    resetOwnLaser,
+    get nextReqId() {
+      return nextReqId
+    },
+    set nextReqId(valor) {
+      nextReqId = valor
+    },
+    get usosPendentes() {
+      return usosPendentes
+    },
+    get pedidosDaMochila() {
+      return pedidosDaMochila
+    },
+    ehNpcNaTela,
+    pedirAoNpc,
+    showItemNotice,
+    showCompra,
+    showTrade,
+    forgetTrade,
+    ownTokensNow,
+    clearCallTimer,
+    closeSecretCheckCard,
+    clearSharedRouteTimer,
+    get myNotesDirty() {
+      return myNotesDirty
+    },
+    set myNotesDirty(valor) {
+      myNotesDirty = valor
+    },
+    scheduleMyNotes,
+    get pendingActionReqId() {
+      return pendingActionReqId
+    },
+    set pendingActionReqId(valor) {
+      pendingActionReqId = valor
+    },
+    clearTokenAction,
+    clearWaitEndedTimer,
+    forgetSceneLocals,
+    editOwnToken,
+    comecarEnvioDePersonagem,
+    cabeNoTeto,
+    get envioDePersonagemNoAr() {
+      return envioDePersonagemNoAr
+    },
+    get filaDeAjustes() {
+      return filaDeAjustes
+    },
+    publicarAjustes,
+    agendarAjustes,
+    get chegadaDoLivro() {
+      return chegadaDoLivro
+    },
+    set chegadaDoLivro(valor) {
+      chegadaDoLivro = valor
+    },
+    get livroTimer() {
+      return livroTimer
+    },
+    set livroTimer(valor) {
+      livroTimer = valor
+    },
+    clearLivroTimer,
+    falharLivro,
+    get motorLigando() {
+      return motorLigando
+    },
+    set motorLigando(valor) {
+      motorLigando = valor
+    },
+    get puzzleQueSaiu() {
+      return puzzleQueSaiu
+    },
+    set puzzleQueSaiu(valor) {
+      puzzleQueSaiu = valor
+    },
+    get ultimoVivoDaPesca() {
+      return ultimoVivoDaPesca
+    },
+    set ultimoVivoDaPesca(valor) {
+      ultimoVivoDaPesca = valor
+    },
+    get ultimoVivoDoTiro() {
+      return ultimoVivoDoTiro
+    },
+    set ultimoVivoDoTiro(valor) {
+      ultimoVivoDoTiro = valor
+    },
+    get ouvintesDoFogo() {
+      return ouvintesDoFogo
+    },
+    get ouvintesDaAlavanca() {
+      return ouvintesDaAlavanca
+    },
+    enviarDanca,
+    enviarObjeto,
+    enviarDocumento,
+    enviarJogoDeMesa,
+    enviarPesca,
+    enviarFogo,
+    enviarBolha,
+    enviarAlavanca,
+    enviarTiro,
+    sendPing,
+    pedirNaBatalha,
+    pedirNaBatalhaDBT,
+    chaveDoPedido,
+    receberPuzzle,
+    get pedidosDaTroca() {
+      return pedidosDaTroca
+    },
+    receberDarDevagar,
+    answerCompra,
+    receiveTrade,
+    showLeverNotice,
+    responderPedidoDeBatalha,
+    esquecerBatalha,
+    esquecerBatalhaDBT,
+    receberEfeitosDBT,
+    receberEfeitos,
+    soltarCutsceneVideo,
+    prepararCutsceneVideo,
+  }
+
+  const { despacharMinigames } = criarDespachoDosMinigames(contexto)
+
+  const { despacharItensETrocas } = criarDespachoDosItens(contexto)
+
+  const { despacharBatalhaECutscene } = criarDespachoDaBatalha(contexto)
+
   function despacharMensagem(data: Record<string, unknown>): void {
     switch (data.type) {
       case 'welcome':
@@ -3261,15 +3446,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'danca.retoma':
       case 'danca.encerra':
       case 'danca.colegas':
-      case 'danca.desfecho': {
-        // A tela da mesa só olha: a dança é de quem o mestre chamou.
-        if (isTable) return
-        const msg = parseDancaHostMessage(data)
-        if (msg === null) return
-        const danca = receberDanca(state.danca, msg, performance.now())
-        if (danca !== state.danca) setState({ danca })
-        return
-      }
+      case 'danca.desfecho':
       case 'fogo.convite':
       case 'fogo.estado':
       case 'fogo.comecar':
@@ -3279,30 +3456,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'fogo.retoma':
       case 'fogo.encerra':
       case 'fogo.desfecho':
-      case 'fogo.recusado': {
-        // A tela da mesa só olha: o fogo é de quem o mestre chamou.
-        if (isTable) return
-        const msg = parseFogoHostMessage(data)
-        if (msg === null) return
-        if (msg.type === 'fogo.recusado') {
-          if (state.status !== 'playing') return
-          const id = nextNoticeId++
-          setState({ fogoRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.fogoRecusado?.id === id) setState({ fogoRecusado: undefined })
-          }, FOGO_RECUSA_AVISO_MS)
-          return
-        }
-        if (msg.type === 'fogo.entradas' || msg.type === 'fogo.sair') {
-          // Só a sessão que está na tela: a de antes é atrasada e cai.
-          if (state.fogo?.sessao !== msg.sessao) return
-          for (const ouvinte of ouvintesDoFogo) ouvinte(msg)
-          return
-        }
-        const fogo = receberFogo(state.fogo, msg)
-        if (fogo !== state.fogo) setState({ fogo })
-        return
-      }
+      case 'fogo.recusado':
       case 'bolha.convite':
       case 'bolha.estado':
       case 'bolha.comecar':
@@ -3310,185 +3464,45 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'bolha.retoma':
       case 'bolha.encerra':
       case 'bolha.desfecho':
-      case 'bolha.recusado': {
-        // A tela da mesa só olha: a bolha é de quem o mestre chamou.
-        if (isTable) return
-        const msg = parseBolhaHostMessage(data)
-        if (msg === null) return
-        if (msg.type === 'bolha.recusado') {
-          if (state.status !== 'playing') return
-          const id = nextNoticeId++
-          setState({ bolhaRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.bolhaRecusado?.id === id) setState({ bolhaRecusado: undefined })
-          }, BOLHA_RECUSA_AVISO_MS)
-          return
-        }
-        const bolha = receberBolha(state.bolha, msg)
-        if (bolha !== state.bolha) setState({ bolha })
-        return
-      }
+      case 'bolha.recusado':
       case 'alavanca.convite':
       case 'alavanca.estado':
       case 'alavanca.comecar':
       case 'alavanca.vivo':
       case 'alavanca.fim':
       case 'alavanca.encerra':
-      case 'alavanca.recusado': {
-        // A tela da mesa só olha: a alavanca é de quem o mestre chamou.
-        if (isTable) return
-        const msg = parseAlavancaHostMessage(data)
-        if (msg === null) return
-        if (msg.type === 'alavanca.recusado') {
-          if (state.status !== 'playing') return
-          const id = nextNoticeId++
-          setState({ alavancaRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.alavancaRecusado?.id === id) setState({ alavancaRecusado: undefined })
-          }, ALAVANCA_RECUSA_AVISO_MS)
-          return
-        }
-        if (msg.type === 'alavanca.vivo') {
-          // Só a sessão que está na tela: a de antes é atrasada e cai.
-          if (state.alavanca?.sessao !== msg.sessao) return
-          for (const ouvinte of ouvintesDaAlavanca) ouvinte(msg)
-          return
-        }
-        const alavanca = receberAlavanca(state.alavanca, msg)
-        if (alavanca !== state.alavanca) setState({ alavanca })
-        return
-      }
+      case 'alavanca.recusado':
       case 'jogoDeMesa.mesa':
       case 'jogoDeMesa.recusado':
       case 'jogoDeMesa.convite':
       case 'jogoDeMesa.conviteFechado':
       case 'jogoDeMesa.estado':
-      case 'jogoDeMesa.fim': {
-        // A tela da mesa (TV) fica de fora na primeira entrega (PLANO.md, P5).
-        if (isTable) return
-        const msg = parseJogoDeMesaHostMessage(data)
-        if (msg === null || state.status !== 'playing') return
-        if (msg.type === 'jogoDeMesa.recusado') {
-          const id = nextNoticeId++
-          setState({ jogoDeMesaRecusada: { id, propId: msg.propId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.jogoDeMesaRecusada?.id === id) setState({ jogoDeMesaRecusada: undefined })
-          }, PESCA_RECUSA_AVISO_MS)
-          return
-        }
-        setState({ jogoDeMesa: receberJogoDeMesa(state.jogoDeMesa, msg) })
-        return
-      }
+      case 'jogoDeMesa.fim':
       case 'pesca.convite':
       case 'pesca.estado':
       case 'pesca.pausa':
       case 'pesca.retoma':
       case 'pesca.encerra':
-      case 'pesca.recusado': {
-        // A tela da mesa só olha: a pesca é de quem entrou nela.
-        if (isTable) return
-        const msg = parsePescaHostMessage(data)
-        if (msg === null) return
-        if (msg.type === 'pesca.recusado') {
-          if (state.status !== 'playing') return
-          const id = nextNoticeId++
-          setState({ pescaRecusada: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
-            if (state.pescaRecusada?.id === id) setState({ pescaRecusada: undefined })
-          }, PESCA_RECUSA_AVISO_MS)
-          return
-        }
-        const pesca = receberPesca(state.pesca, msg, performance.now())
-        if (pesca !== state.pesca) setState({ pesca })
-        return
-      }
+      case 'pesca.recusado':
       case 'objeto.jogo':
       case 'objeto.desfecho':
-      case 'objeto.recusado': {
-        // A tela da mesa só olha: o objeto é de quem encostou.
-        if (isTable) return
-        const msg = parseObjetoHostMessage(data)
-        if (msg === null || state.status !== 'playing') return
-        if (msg.type === 'objeto.recusado') {
-          const objetoAberto = state.objeto
-          // Recusa da vitória (alguém abriu antes): a tela do jogo mostra; a do pedido vira aviso.
-          if (objetoAberto !== undefined && objetoAberto.propId === msg.propId && objetoAberto.venceuEnviado) {
-            setState({ objeto: { ...objetoAberto, recusa: msg.motivo } })
-            return
-          }
-          const id = nextNoticeId++
-          setState({ objetoRecusado: { id, propId: msg.propId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.objetoRecusado?.id === id) setState({ objetoRecusado: undefined })
-          }, OBJETO_RECUSA_AVISO_MS)
-          return
-        }
-        if (msg.type === 'objeto.jogo') {
-          const { sessao, propId, jogo, nome, semente, dificuldade } = msg
-          setState({ objeto: { sessao, propId, jogo, nome, semente, dificuldade, venceuEnviado: false, desfecho: null, recusa: null }, objetoRecusado: undefined })
-          return
-        }
-        const emJogo = state.objeto
-        if (emJogo === undefined || emJogo.sessao !== msg.sessao) return
-        setState({ objeto: { ...emJogo, desfecho: msg.desfecho } })
-        return
-      }
+      case 'objeto.recusado':
       case 'documento.conteudo':
-      case 'documento.recusado': {
-        // A tela da mesa só olha: quem lê é quem encostou.
-        if (isTable) return
-        const msg = parseDocumentoHostMessage(data)
-        if (msg === null || state.status !== 'playing') return
-        const id = nextNoticeId++
-        if (msg.type === 'documento.conteudo') {
-          const { documento, guardado, noMapaId } = msg
-          setState({ documento: noMapaId === undefined ? { id, documento, guardado } : { id, documento, guardado, noMapaId }, documentoRecusado: undefined })
-          return
-        }
-        setState({ documentoRecusado: { id, motivo: msg.motivo } })
-        setTimeout(() => {
-          // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
-          if (state.documentoRecusado?.id === id) setState({ documentoRecusado: undefined })
-        }, DOCUMENTO_RECUSA_AVISO_MS)
-        return
-      }
+      case 'documento.recusado':
       case 'puzzle.vista':
       case 'puzzle.recusado':
       case 'puzzle.castigo':
       case 'puzzle.resolvido':
-      case 'puzzle.fechado': {
-        // A tela da mesa só olha: o puzzle é de quem encostou.
-        if (isTable) return
-        const msg = parsePuzzleHostMessage(data)
-        if (msg === null || state.status !== 'playing') return
-        receberPuzzle(msg)
-        return
-      }
+      case 'puzzle.fechado':
       case 'tiro.convite':
       case 'tiro.estado':
       case 'tiro.inicio':
       case 'tiro.pausa':
       case 'tiro.retoma':
       case 'tiro.encerra':
-      case 'tiro.recusado': {
-        // A tela da mesa só olha: a barraca é de quem entrou nela.
-        if (isTable) return
-        const msg = parseTiroHostMessage(data)
-        if (msg === null) return
-        if (msg.type === 'tiro.recusado') {
-          if (state.status !== 'playing') return
-          const id = nextNoticeId++
-          setState({ tiroRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (state.tiroRecusado?.id === id) setState({ tiroRecusado: undefined })
-          }, TIRO_RECUSA_AVISO_MS)
-          return
-        }
-        const tiro = receberTiro(state.tiro, msg, performance.now())
-        if (tiro !== state.tiro) setState({ tiro })
+      case 'tiro.recusado':
+        despacharMinigames(data)
         return
-      }
       case 'midia.chave':
         // SONS AO VIVO (F5): o primeiro frame do servidor da sala. Torta some calada (e a boa de antes fica).
         if (typeof data.chave === 'string' && FORMA_DA_CHAVE_DA_MIDIA.test(data.chave)) chaveDaMidia = data.chave
@@ -3630,139 +3644,24 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         setState({ doorRequest: undefined, doorReply: { id: nextNoticeId++, answer: msg.answer, reply: msg.reply } })
         return
       }
-      case 'pin.take.answer': {
-        if (state.status !== 'playing') return
-        if (data.answer === 'denied') {
-          showItemNotice({ id: nextNoticeId++, phase: 'denied' })
-          return
-        }
-        // O nome vai para a tela: só texto, aparado e no teto.
-        if (data.answer !== 'taken' || typeof data.nome !== 'string') return
-        const nome = cleanItemName(data.nome)
-        if (nome === '') return
-        // A miniatura só pela referência de mídia (a rota da sala serve só a pasta da mídia); o resto é ignorado.
-        showItemNotice(ehRefDeMidia(data.imagem) ? { id: nextNoticeId++, phase: 'taken', nome, imagem: data.imagem } : { id: nextNoticeId++, phase: 'taken', nome })
-        return
-      }
-      case 'pin.take.rejected': {
-        if (state.status !== 'playing') return
-        const reason = PIN_TAKE_REJECTIONS.find((r) => r === data.reason)
-        if (reason === undefined) return
-        showItemNotice({ id: nextNoticeId++, phase: 'rejected', reason })
-        return
-      }
-      case 'pin.buy.answer': {
-        if (state.status !== 'playing') return
-        if (data.answer === 'denied') {
-          answerCompra('denied')
-          return
-        }
-        // O nome vai para a tela: só texto, aparado e no teto.
-        if (data.answer !== 'sold' || typeof data.nome !== 'string') return
-        const nome = cleanItemName(data.nome)
-        if (nome === '') return
-        answerCompra('sold', nome)
-        return
-      }
-      case 'pin.buy.rejected': {
-        if (state.status !== 'playing') return
-        const reason = PIN_BUY_REJECTIONS.find((r) => r === data.reason)
-        if (reason === undefined) return
-        answerCompra(reason)
-        return
-      }
-      case 'item.usar.result': {
-        const responder = typeof data.reqId === 'string' ? usosPendentes.get(data.reqId) : undefined
-        if (responder === undefined || typeof data.reqId !== 'string') return
-        usosPendentes.delete(data.reqId)
-        responder(data.ok === true ? null : typeof data.motivo === 'string' ? data.motivo.slice(0, ITEM_USAR_MOTIVO_MAX) : 'O mestre recusou')
-        return
-      }
-      case 'mochila.resultado': {
-        const resultado = parseMochilaResultado(data)
-        const responder = resultado === null ? undefined : pedidosDaMochila.get(resultado.reqId)
-        if (resultado === null || responder === undefined) return
-        pedidosDaMochila.delete(resultado.reqId)
-        responder(resultado.ok ? null : (resultado.motivo ?? 'O mestre recusou'))
-        return
-      }
-      case 'troca.resultado': {
-        // N1 da troca com NPC: a primeira resposta acaba a espera do pedido; a do mestre vem depois, no aviso.
-        const resultado = parseTrocaResultado(data)
-        if (resultado === null || state.status !== 'playing') return
-        const oQue = resultado.oQue ?? 'o item'
-        const quem = resultado.quem ?? 'o NPC'
-        const motivo = resultado.motivo ?? MOTIVO_PADRAO_DA_RECUSA
-        const notice: ItemNotice =
-          resultado.estado === 'aguarda'
-            ? { id: nextNoticeId++, phase: 'npc_pedido', oQue, quem }
-            : resultado.estado === 'aceito'
-              ? { id: nextNoticeId++, phase: 'npc_aceito', oQue, quem }
-              : resultado.estado === 'recusado'
-                ? { id: nextNoticeId++, phase: 'npc_recusado', motivo }
-                : { id: nextNoticeId++, phase: 'npc_invalido', motivo }
-        showItemNotice(notice)
-        const responder = pedidosDaTroca.get(resultado.reqId)
-        if (responder !== undefined && (resultado.estado === 'aguarda' || resultado.estado === 'invalido')) {
-          pedidosDaTroca.delete(resultado.reqId)
-          responder(resultado.estado === 'aguarda' ? null : motivo)
-        }
-        return
-      }
-      case 'troca.entregue': {
-        // N2: "Hector 2 te entregou …", no lugar do aviso do item pego (com a miniatura).
-        const entregue = parseTrocaEntregue(data)
-        if (entregue === null || state.status !== 'playing') return
-        const espera = state.item?.phase === 'sent' || state.item?.phase === 'npc_pedido' ? state.item : undefined
-        const { type: _tipo, ...aviso } = entregue
-        showItemNotice({ id: nextNoticeId++, phase: 'npc_entregou', ...aviso }, espera)
-        return
-      }
-      case 'dar.devagar': {
-        const devagar = parseDarDevagar(data)
-        if (devagar !== null && state.status === 'playing') receberDarDevagar(devagar)
-        return
-      }
-      case 'item.give.rejected': {
-        if (state.status !== 'playing') return
-        const reason = ITEM_GIVE_REJECTIONS.find((r) => r === data.reason)
-        if (reason === undefined) return
-        showItemNotice({ id: nextNoticeId++, phase: 'give_rejected', reason })
-        return
-      }
-      case 'coins.give.rejected': {
-        if (state.status !== 'playing') return
-        const reason = COINS_GIVE_REJECTIONS.find((r) => r === data.reason)
-        if (reason === undefined) return
-        showItemNotice({ id: nextNoticeId++, phase: 'coins_rejected', reason })
-        return
-      }
-      case 'item.given': {
-        // DAR ITEM (decisão 8): "Você deu Faca a Bruno" a quem deu, "Ana deu Faca a você" a quem recebeu.
-        if (state.status !== 'playing') return
-        const msg = parseItemGivenMessage(data)
-        if (msg === null) return
-        // Um "Pegar" esperando o mestre volta à tela quando o aviso some: a espera continua no host.
-        const espera = state.item?.phase === 'sent' ? state.item : undefined
-        showItemNotice({ id: nextNoticeId++, phase: 'given', papel: msg.papel, verbo: msg.verbo, oQue: msg.oQue, quem: msg.quem }, espera)
-        return
-      }
+      case 'pin.take.answer':
+      case 'pin.take.rejected':
+      case 'pin.buy.answer':
+      case 'pin.buy.rejected':
+      case 'item.usar.result':
+      case 'mochila.resultado':
+      case 'troca.resultado':
+      case 'troca.entregue':
+      case 'dar.devagar':
+      case 'item.give.rejected':
+      case 'coins.give.rejected':
+      case 'item.given':
       case 'trade.offer':
       case 'trade.closed':
-        receiveTrade(data)
+      case 'pin.lever.answer':
+      case 'pin.lever.rejected':
+        despacharItensETrocas(data)
         return
-      case 'pin.lever.answer': {
-        if (state.status !== 'playing' || data.answer !== 'pulled') return
-        showLeverNotice('pulled')
-        return
-      }
-      case 'pin.lever.rejected': {
-        if (state.status !== 'playing') return
-        const reason = PIN_LEVER_REJECTIONS.find((r) => r === data.reason)
-        if (reason === undefined) return
-        showLeverNotice(reason)
-        return
-      }
       case 'snapshot':
       case 'delta': {
         if (!isFiniteNumber(data.rev)) return recusarTela('rev')
@@ -3843,131 +3742,23 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         // desconhecido ou ausente ainda desfaz o movimento; só não vira aviso.
         handleRejected(data.reqId, data.reason)
         return
-      case 'batalha.iniciada': {
-        // MODO BATALHA: o pedido de tocar a abertura; campo torto derruba o aviso inteiro.
-        const aviso = lerBatalhaIniciada(data)
-        if (aviso === null) return
-        const abertura = {
-          ...(aviso.transicao === undefined ? {} : { transicao: aviso.transicao }),
-          ...(aviso.texto === undefined ? {} : { texto: aviso.texto }),
-          ...(aviso.preparo === undefined ? {} : { preparo: aviso.preparo }),
-          ...(aviso.batidaMs === undefined ? {} : { batidaMs: aviso.batidaMs }),
-        }
-        // LARGADA COMBINADA: a primeira batida sai daqui, antes de a tela montar: o mestre já sabe
-        // que esta tela está viva e carregando, e não a trata como muda. As seguintes saem da tela.
-        if (aviso.preparo !== undefined && aviso.batidaMs !== undefined) send({ type: 'cutscene.carregando', preparo: aviso.preparo })
-        setState({ batalhaIniciada: { id: nextNoticeId++, ...abertura } })
-        return
-      }
-      case 'cutscene.aquecer': {
-        // AQUECER PELA INTENÇÃO: a abertura que o mestre marcou. Só o pedido fica aqui; quem aquece é a tela.
-        const pedido = lerCutsceneAquecer(data)
-        if (pedido === null || pedido.abertura === state.aberturaParaAquecer) return
-        setState({ aberturaParaAquecer: pedido.abertura })
-        return
-      }
-      case 'cutscene.video.preparar': {
-        // CUTSCENE EM VÍDEO: baixar o vídeo inteiro e avisar o andamento; toca na ordem do mestre (ou já, se ele largou).
-        const pedido = lerCutsceneVideoPreparar(data)
-        if (pedido !== null) prepararCutsceneVideo(pedido)
-        return
-      }
+      case 'batalha.iniciada':
+      case 'cutscene.aquecer':
+      case 'cutscene.video.preparar':
       case 'cutscene.video.tocar':
-      case 'cutscene.video.parar': {
-        const ordem = lerCutsceneVideoOrdem(data)
-        const atual = state.cutsceneVideo
-        if (ordem === null || atual === undefined || atual.exibicao !== ordem.exibicao) return
-        if (ordem.type === 'cutscene.video.parar') {
-          soltarCutsceneVideo()
-          return
-        }
-        if (atual.jaLargou) return
-        // Ainda baixando (o mestre largou antes): toca do início quando terminar de baixar.
-        setState({ cutsceneVideo: { ...atual, jaLargou: true, ...(atual.url === undefined ? {} : { largouEm: performance.now() }) } })
+      case 'cutscene.video.parar':
+      case 'cutscene.tocar':
+      case 'batalha.estado':
+      case 'batalha.aliados':
+      case 'batalha.resultado':
+      case 'batalha.efeitos':
+      case 'batalha.miraNaMesa':
+      case 'batalhaDBT.estado':
+      case 'batalhaDBT.aliados':
+      case 'batalhaDBT.resultado':
+      case 'batalhaDBT.efeitos':
+        despacharBatalhaECutscene(data)
         return
-      }
-      case 'cutscene.tocar': {
-        // LARGADA COMBINADA: a mesa largou. Só vale para a abertura que esta tela prepara agora, uma vez.
-        const ordem = lerCutsceneTocar(data)
-        const abertura = state.batalhaIniciada
-        if (ordem === null || abertura === undefined || abertura.preparo !== ordem.preparo || abertura.largouEm !== undefined) return
-        setState({ batalhaIniciada: { ...abertura, largouEm: performance.now() } })
-        return
-      }
-      case 'batalha.estado': {
-        // BATALHA F1: a tela da mesa fica sem faixa na F1 (R6 do plano). Campo torto derruba o recorte inteiro.
-        if (isTable) return
-        const msg = parseBatalhaEstado(data)
-        if (msg === null) return
-        // `null`: a batalha acabou (ou ele saiu da cena dela) — a faixa e os perfis dos aliados saem juntos.
-        if (msg.estado === null) esquecerBatalha()
-        // Só com mapa na tela: o recorte fala de fichas que ele tem de ver (o host o manda depois do snapshot).
-        else if (state.status === 'playing') setState({ batalhaEstado: msg.estado })
-        // LC-2 (i) do laboratório (o E6): as criadas do mestre à vista dele vão para o seletor do editor (vazia ao sair).
-        receberCondicoesDoMestre(msg.estado?.condicoesCriadas ?? [])
-        return
-      }
-      case 'batalha.aliados': {
-        if (isTable) return
-        const msg = parseBatalhaAliados(data)
-        if (msg !== null && state.status === 'playing') setState({ aliados: msg.personagens })
-        return
-      }
-      case 'batalha.resultado': {
-        const msg = parseBatalhaResultado(data)
-        if (msg !== null) responderPedidoDeBatalha(msg.reqId, msg.ok, msg.motivo)
-        return
-      }
-      case 'batalha.efeitos': {
-        // BATALHA F2: só com a faixa na tela (a mesa fica sem, como na F1). Campo torto derruba a mensagem inteira.
-        if (isTable) return
-        const msg = parseBatalhaEfeitos(data)
-        if (msg !== null && state.status === 'playing' && state.batalhaEstado !== undefined) receberEfeitos(msg.efeitos)
-        return
-      }
-      case 'batalha.miraNaMesa': {
-        // Fase D do alcance: a mira de outro na mesa. Só com o mapa na tela; torta derruba a mensagem.
-        if (isTable || state.status !== 'playing') return
-        const msg = parseBatalhaMiraNaMesa(data)
-        if (msg === null) return
-        const outras = (state.mirasDaMesa ?? []).filter((mira) => mira.tokenId !== msg.tokenId)
-        if ('off' in msg) {
-          if (outras.length !== (state.mirasDaMesa ?? []).length) setState({ mirasDaMesa: outras.length === 0 ? undefined : outras })
-          return
-        }
-        const { type: _tipo, ...mira } = msg
-        setState({ mirasDaMesa: [...outras, mira] })
-        return
-      }
-      case 'batalhaDBT.estado': {
-        // BATALHA DBT: a tela da mesa fica sem faixa, como no One Piece. Campo torto derruba o recorte inteiro.
-        if (isTable) return
-        const msg = parseBatalhaDBTEstado(data)
-        if (msg === null) return
-        if (msg.estado === null) esquecerBatalhaDBT()
-        else if (state.status === 'playing') setState({ batalhaDBTEstado: msg.estado })
-        return
-      }
-      case 'batalhaDBT.aliados': {
-        // Antes do recorte: a carta do aliado já acha o personagem dele. Um personagem torto derruba a lista inteira.
-        if (isTable) return
-        const msg = parseBatalhaDBTAliados(data)
-        if (msg !== null && state.status === 'playing') setState({ batalhaDBTAliados: msg.personagens })
-        return
-      }
-      case 'batalhaDBT.resultado': {
-        const msg = parseBatalhaDBTResultado(data)
-        if (msg === null) return
-        responderPedidoDeBatalha(msg.reqId)
-        if (!msg.ok && state.status === 'playing') setState({ batalhaDBTRecusa: { id: (state.batalhaDBTRecusa?.id ?? 0) + 1, motivo: msg.motivo ?? null } })
-        return
-      }
-      case 'batalhaDBT.efeitos': {
-        if (isTable) return
-        const msg = parseBatalhaDBTEfeitos(data)
-        if (msg !== null && state.status === 'playing' && state.batalhaDBTEstado !== undefined) receberEfeitosDBT(msg.efeitos)
-        return
-      }
       case 'vehicle.rejected':
         // VEÍCULO: o "Subir"/"Descer" não valeu. Pausa já tem a faixa dela; motivo desconhecido não vira frase.
         if (state.status !== 'playing') return
@@ -4214,212 +4005,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   }
 
   open()
-
-  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
-  const contexto = {
-    get isTable() {
-      return isTable
-    },
-    get state() {
-      return state
-    },
-    get socket() {
-      return socket
-    },
-    get nextNoticeId() {
-      return nextNoticeId
-    },
-    set nextNoticeId(valor) {
-      nextNoticeId = valor
-    },
-    clearDoorNotice,
-    showMoveNotice,
-    clearHideTimer,
-    showDoorRequest,
-    get travelTimer() {
-      return travelTimer
-    },
-    set travelTimer(valor) {
-      travelTimer = valor
-    },
-    get transicaoDoPedido() {
-      return transicaoDoPedido
-    },
-    set transicaoDoPedido(valor) {
-      transicaoDoPedido = valor
-    },
-    transicaoATocar,
-    clearTravelTimer,
-    travelPaceDelay,
-    sendTravel,
-    get waitingPointActions() {
-      return waitingPointActions
-    },
-    set waitingPointActions(valor) {
-      waitingPointActions = valor
-    },
-    waitingPointNotice,
-    showPointNotice,
-    get lockTimer() {
-      return lockTimer
-    },
-    set lockTimer(valor) {
-      lockTimer = valor
-    },
-    clearLockTimer,
-    get markTimer() {
-      return markTimer
-    },
-    set markTimer(valor) {
-      markTimer = valor
-    },
-    clearMarkTimer,
-    setState,
-    enviarPuzzle,
-    send,
-    sendMove,
-    stopWalk,
-    startWalk,
-    get medidaEsperando() {
-      return medidaEsperando
-    },
-    set medidaEsperando(valor) {
-      medidaEsperando = valor
-    },
-    get medidaTimer() {
-      return medidaTimer
-    },
-    enviarMedida,
-    armarMedidaTimer,
-    get peekTimer() {
-      return peekTimer
-    },
-    set peekTimer(valor) {
-      peekTimer = valor
-    },
-    clearPeekTimer,
-    failPeek,
-    get ownLaserBuffer() {
-      return ownLaserBuffer
-    },
-    get ownLaserTimer() {
-      return ownLaserTimer
-    },
-    get ownLaserSent() {
-      return ownLaserSent
-    },
-    set ownLaserSent(valor) {
-      ownLaserSent = valor
-    },
-    armOwnLaserTimer,
-    resetOwnLaser,
-    get nextReqId() {
-      return nextReqId
-    },
-    set nextReqId(valor) {
-      nextReqId = valor
-    },
-    get usosPendentes() {
-      return usosPendentes
-    },
-    get pedidosDaMochila() {
-      return pedidosDaMochila
-    },
-    ehNpcNaTela,
-    pedirAoNpc,
-    showItemNotice,
-    showCompra,
-    showTrade,
-    forgetTrade,
-    ownTokensNow,
-    clearCallTimer,
-    closeSecretCheckCard,
-    clearSharedRouteTimer,
-    get myNotesDirty() {
-      return myNotesDirty
-    },
-    set myNotesDirty(valor) {
-      myNotesDirty = valor
-    },
-    scheduleMyNotes,
-    get pendingActionReqId() {
-      return pendingActionReqId
-    },
-    set pendingActionReqId(valor) {
-      pendingActionReqId = valor
-    },
-    clearTokenAction,
-    clearWaitEndedTimer,
-    forgetSceneLocals,
-    editOwnToken,
-    comecarEnvioDePersonagem,
-    cabeNoTeto,
-    get envioDePersonagemNoAr() {
-      return envioDePersonagemNoAr
-    },
-    get filaDeAjustes() {
-      return filaDeAjustes
-    },
-    publicarAjustes,
-    agendarAjustes,
-    get chegadaDoLivro() {
-      return chegadaDoLivro
-    },
-    set chegadaDoLivro(valor) {
-      chegadaDoLivro = valor
-    },
-    get livroTimer() {
-      return livroTimer
-    },
-    set livroTimer(valor) {
-      livroTimer = valor
-    },
-    clearLivroTimer,
-    falharLivro,
-    get motorLigando() {
-      return motorLigando
-    },
-    set motorLigando(valor) {
-      motorLigando = valor
-    },
-    get puzzleQueSaiu() {
-      return puzzleQueSaiu
-    },
-    set puzzleQueSaiu(valor) {
-      puzzleQueSaiu = valor
-    },
-    get ultimoVivoDaPesca() {
-      return ultimoVivoDaPesca
-    },
-    set ultimoVivoDaPesca(valor) {
-      ultimoVivoDaPesca = valor
-    },
-    get ultimoVivoDoTiro() {
-      return ultimoVivoDoTiro
-    },
-    set ultimoVivoDoTiro(valor) {
-      ultimoVivoDoTiro = valor
-    },
-    get ouvintesDoFogo() {
-      return ouvintesDoFogo
-    },
-    get ouvintesDaAlavanca() {
-      return ouvintesDaAlavanca
-    },
-    enviarDanca,
-    enviarObjeto,
-    enviarDocumento,
-    enviarJogoDeMesa,
-    enviarPesca,
-    enviarFogo,
-    enviarBolha,
-    enviarAlavanca,
-    enviarTiro,
-    sendPing,
-    pedirNaBatalha,
-    pedirNaBatalhaDBT,
-    chaveDoPedido,
-  }
 
   return {
     getState: () => state,

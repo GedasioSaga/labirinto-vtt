@@ -1,0 +1,276 @@
+/** O leitor das mensagens do mestre sobre os minigames, o jogo de mesa, o objeto, o documento e o puzzle. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
+import { parseDancaHostMessage } from '../../net/protocoloDaDanca'
+import { receberDanca } from '../estadoDaDanca'
+import { parseFogoHostMessage } from '../../net/protocoloDoFogo'
+import { FOGO_RECUSA_AVISO_MS, receberFogo, type FogoParaOJogo } from '../estadoDoFogo'
+import { parseBolhaHostMessage } from '../../net/protocoloDaBolha'
+import { parseAlavancaHostMessage, type AlavancaVivoMessage } from '../../net/protocoloDaAlavanca'
+import { ALAVANCA_RECUSA_AVISO_MS, receberAlavanca } from '../estadoDaAlavanca'
+import { BOLHA_RECUSA_AVISO_MS, receberBolha } from '../estadoDaBolha'
+import { parseObjetoHostMessage } from '../../net/protocoloDoObjeto'
+import { parsePuzzleHostMessage, type PuzzleHostMessage } from '../../net/protocoloDoPuzzle'
+import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
+import { parsePescaHostMessage } from '../../net/protocoloDaPesca'
+import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
+import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
+import { PESCA_RECUSA_AVISO_MS, receberPesca } from '../estadoDaPesca'
+import { parseTiroHostMessage } from '../../net/protocoloDoTiro'
+import { receberTiro, TIRO_RECUSA_AVISO_MS } from '../estadoDoTiro'
+import { OBJETO_RECUSA_AVISO_MS, DOCUMENTO_RECUSA_AVISO_MS } from './partesDoEstado'
+import type { PlayerState } from './estado'
+
+/** O que criarDespachoDosMinigames usa da conexão do jogador (a closure de `createPlayerConnection`). */
+export interface ContextoDoDespachoDosMinigames {
+  readonly isTable: boolean
+  readonly state: PlayerState
+  nextNoticeId: number
+  readonly ouvintesDoFogo: Set<(msg: FogoParaOJogo) => void>
+  readonly ouvintesDaAlavanca: Set<(msg: AlavancaVivoMessage) => void>
+  readonly setState: (patch: Partial<PlayerState>) => void
+  readonly receberPuzzle: (msg: PuzzleHostMessage) => void
+}
+
+export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
+  /** As mensagens do mestre sobre os minigames, o jogo de mesa, o objeto, o documento e o puzzle. */
+  function despacharMinigames(data: Record<string, unknown>): void {
+    switch (data.type) {
+      case 'danca.convite':
+      case 'danca.estado':
+      case 'danca.comecar':
+      case 'danca.pausa':
+      case 'danca.retoma':
+      case 'danca.encerra':
+      case 'danca.colegas':
+      case 'danca.desfecho': {
+        // A tela da mesa só olha: a dança é de quem o mestre chamou.
+        if (ctx.isTable) return
+        const msg = parseDancaHostMessage(data)
+        if (msg === null) return
+        const danca = receberDanca(ctx.state.danca, msg, performance.now())
+        if (danca !== ctx.state.danca) ctx.setState({ danca })
+        return
+      }
+      case 'fogo.convite':
+      case 'fogo.estado':
+      case 'fogo.comecar':
+      case 'fogo.entradas':
+      case 'fogo.sair':
+      case 'fogo.pausa':
+      case 'fogo.retoma':
+      case 'fogo.encerra':
+      case 'fogo.desfecho':
+      case 'fogo.recusado': {
+        // A tela da mesa só olha: o fogo é de quem o mestre chamou.
+        if (ctx.isTable) return
+        const msg = parseFogoHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'fogo.recusado') {
+          if (ctx.state.status !== 'playing') return
+          const id = ctx.nextNoticeId++
+          ctx.setState({ fogoRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.fogoRecusado?.id === id) ctx.setState({ fogoRecusado: undefined })
+          }, FOGO_RECUSA_AVISO_MS)
+          return
+        }
+        if (msg.type === 'fogo.entradas' || msg.type === 'fogo.sair') {
+          // Só a sessão que está na tela: a de antes é atrasada e cai.
+          if (ctx.state.fogo?.sessao !== msg.sessao) return
+          for (const ouvinte of ctx.ouvintesDoFogo) ouvinte(msg)
+          return
+        }
+        const fogo = receberFogo(ctx.state.fogo, msg)
+        if (fogo !== ctx.state.fogo) ctx.setState({ fogo })
+        return
+      }
+      case 'bolha.convite':
+      case 'bolha.estado':
+      case 'bolha.comecar':
+      case 'bolha.pausa':
+      case 'bolha.retoma':
+      case 'bolha.encerra':
+      case 'bolha.desfecho':
+      case 'bolha.recusado': {
+        // A tela da mesa só olha: a bolha é de quem o mestre chamou.
+        if (ctx.isTable) return
+        const msg = parseBolhaHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'bolha.recusado') {
+          if (ctx.state.status !== 'playing') return
+          const id = ctx.nextNoticeId++
+          ctx.setState({ bolhaRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.bolhaRecusado?.id === id) ctx.setState({ bolhaRecusado: undefined })
+          }, BOLHA_RECUSA_AVISO_MS)
+          return
+        }
+        const bolha = receberBolha(ctx.state.bolha, msg)
+        if (bolha !== ctx.state.bolha) ctx.setState({ bolha })
+        return
+      }
+      case 'alavanca.convite':
+      case 'alavanca.estado':
+      case 'alavanca.comecar':
+      case 'alavanca.vivo':
+      case 'alavanca.fim':
+      case 'alavanca.encerra':
+      case 'alavanca.recusado': {
+        // A tela da mesa só olha: a alavanca é de quem o mestre chamou.
+        if (ctx.isTable) return
+        const msg = parseAlavancaHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'alavanca.recusado') {
+          if (ctx.state.status !== 'playing') return
+          const id = ctx.nextNoticeId++
+          ctx.setState({ alavancaRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.alavancaRecusado?.id === id) ctx.setState({ alavancaRecusado: undefined })
+          }, ALAVANCA_RECUSA_AVISO_MS)
+          return
+        }
+        if (msg.type === 'alavanca.vivo') {
+          // Só a sessão que está na tela: a de antes é atrasada e cai.
+          if (ctx.state.alavanca?.sessao !== msg.sessao) return
+          for (const ouvinte of ctx.ouvintesDaAlavanca) ouvinte(msg)
+          return
+        }
+        const alavanca = receberAlavanca(ctx.state.alavanca, msg)
+        if (alavanca !== ctx.state.alavanca) ctx.setState({ alavanca })
+        return
+      }
+      case 'jogoDeMesa.mesa':
+      case 'jogoDeMesa.recusado':
+      case 'jogoDeMesa.convite':
+      case 'jogoDeMesa.conviteFechado':
+      case 'jogoDeMesa.estado':
+      case 'jogoDeMesa.fim': {
+        // A tela da mesa (TV) fica de fora na primeira entrega (PLANO.md, P5).
+        if (ctx.isTable) return
+        const msg = parseJogoDeMesaHostMessage(data)
+        if (msg === null || ctx.state.status !== 'playing') return
+        if (msg.type === 'jogoDeMesa.recusado') {
+          const id = ctx.nextNoticeId++
+          ctx.setState({ jogoDeMesaRecusada: { id, propId: msg.propId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.jogoDeMesaRecusada?.id === id) ctx.setState({ jogoDeMesaRecusada: undefined })
+          }, PESCA_RECUSA_AVISO_MS)
+          return
+        }
+        ctx.setState({ jogoDeMesa: receberJogoDeMesa(ctx.state.jogoDeMesa, msg) })
+        return
+      }
+      case 'pesca.convite':
+      case 'pesca.estado':
+      case 'pesca.pausa':
+      case 'pesca.retoma':
+      case 'pesca.encerra':
+      case 'pesca.recusado': {
+        // A tela da mesa só olha: a pesca é de quem entrou nela.
+        if (ctx.isTable) return
+        const msg = parsePescaHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'pesca.recusado') {
+          if (ctx.state.status !== 'playing') return
+          const id = ctx.nextNoticeId++
+          ctx.setState({ pescaRecusada: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
+            if (ctx.state.pescaRecusada?.id === id) ctx.setState({ pescaRecusada: undefined })
+          }, PESCA_RECUSA_AVISO_MS)
+          return
+        }
+        const pesca = receberPesca(ctx.state.pesca, msg, performance.now())
+        if (pesca !== ctx.state.pesca) ctx.setState({ pesca })
+        return
+      }
+      case 'objeto.jogo':
+      case 'objeto.desfecho':
+      case 'objeto.recusado': {
+        // A tela da mesa só olha: o objeto é de quem encostou.
+        if (ctx.isTable) return
+        const msg = parseObjetoHostMessage(data)
+        if (msg === null || ctx.state.status !== 'playing') return
+        if (msg.type === 'objeto.recusado') {
+          const objetoAberto = ctx.state.objeto
+          // Recusa da vitória (alguém abriu antes): a tela do jogo mostra; a do pedido vira aviso.
+          if (objetoAberto !== undefined && objetoAberto.propId === msg.propId && objetoAberto.venceuEnviado) {
+            ctx.setState({ objeto: { ...objetoAberto, recusa: msg.motivo } })
+            return
+          }
+          const id = ctx.nextNoticeId++
+          ctx.setState({ objetoRecusado: { id, propId: msg.propId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.objetoRecusado?.id === id) ctx.setState({ objetoRecusado: undefined })
+          }, OBJETO_RECUSA_AVISO_MS)
+          return
+        }
+        if (msg.type === 'objeto.jogo') {
+          const { sessao, propId, jogo, nome, semente, dificuldade } = msg
+          ctx.setState({ objeto: { sessao, propId, jogo, nome, semente, dificuldade, venceuEnviado: false, desfecho: null, recusa: null }, objetoRecusado: undefined })
+          return
+        }
+        const emJogo = ctx.state.objeto
+        if (emJogo === undefined || emJogo.sessao !== msg.sessao) return
+        ctx.setState({ objeto: { ...emJogo, desfecho: msg.desfecho } })
+        return
+      }
+      case 'documento.conteudo':
+      case 'documento.recusado': {
+        // A tela da mesa só olha: quem lê é quem encostou.
+        if (ctx.isTable) return
+        const msg = parseDocumentoHostMessage(data)
+        if (msg === null || ctx.state.status !== 'playing') return
+        const id = ctx.nextNoticeId++
+        if (msg.type === 'documento.conteudo') {
+          const { documento, guardado, noMapaId } = msg
+          ctx.setState({ documento: noMapaId === undefined ? { id, documento, guardado } : { id, documento, guardado, noMapaId }, documentoRecusado: undefined })
+          return
+        }
+        ctx.setState({ documentoRecusado: { id, motivo: msg.motivo } })
+        setTimeout(() => {
+          // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
+          if (ctx.state.documentoRecusado?.id === id) ctx.setState({ documentoRecusado: undefined })
+        }, DOCUMENTO_RECUSA_AVISO_MS)
+        return
+      }
+      case 'puzzle.vista':
+      case 'puzzle.recusado':
+      case 'puzzle.castigo':
+      case 'puzzle.resolvido':
+      case 'puzzle.fechado': {
+        // A tela da mesa só olha: o puzzle é de quem encostou.
+        if (ctx.isTable) return
+        const msg = parsePuzzleHostMessage(data)
+        if (msg === null || ctx.state.status !== 'playing') return
+        ctx.receberPuzzle(msg)
+        return
+      }
+      case 'tiro.convite':
+      case 'tiro.estado':
+      case 'tiro.inicio':
+      case 'tiro.pausa':
+      case 'tiro.retoma':
+      case 'tiro.encerra':
+      case 'tiro.recusado': {
+        // A tela da mesa só olha: a barraca é de quem entrou nela.
+        if (ctx.isTable) return
+        const msg = parseTiroHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'tiro.recusado') {
+          if (ctx.state.status !== 'playing') return
+          const id = ctx.nextNoticeId++
+          ctx.setState({ tiroRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.tiroRecusado?.id === id) ctx.setState({ tiroRecusado: undefined })
+          }, TIRO_RECUSA_AVISO_MS)
+          return
+        }
+        const tiro = receberTiro(ctx.state.tiro, msg, performance.now())
+        if (tiro !== ctx.state.tiro) ctx.setState({ tiro })
+        return
+      }
+    }
+  }
+
+  return { despacharMinigames }
+}
