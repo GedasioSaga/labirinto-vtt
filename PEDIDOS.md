@@ -28,6 +28,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 ## Fila aberta
 
 ### Batalha
+- 11/12 sobras da Fase 2 (commits 5b837f294 e 88128b84e, regras/batalha):
+  - a tela do mestre: o "por" em BatalhaDoMestre.tsx:689 não tira as saídas tiradas, e o host recusa por elas;
+  - selo "só o nome" e variação: a tela do jogador lê pelo nome; precisa de um campo novo em net/protocoloDaBatalha.ts;
+  - mais de 8 selos conferidos na mesma ficha continuam cortados no teto do fio;
+  - notas nos diagramas alcance-da-mira e requisitos.
 - 27/10 B5: botão de iniciar batalha, Shift+B, grade por cima e escolha da animação de batalha na tela (conferir) (hist. L1852)
 - 31/10 "Corrigir em lote" dentro do app, com perguntas por grupo (passo 4 do plano) (conferir) (hist. L2011)
 - 31/10 Lotes de fichas: Melodia evoluída com os dois efeitos juntos (futuro); armas de fogo do Vincent com Percepção (conferir) (hist. L2017, L2019)
