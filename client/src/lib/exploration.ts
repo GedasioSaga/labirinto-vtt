@@ -2,6 +2,11 @@ import type { MapData, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { simplifyRing } from './refineFloor'
 import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder } from './roomNesting'
+import { boxOf, byteLength, MAX_EXPLORED_CELLS, MAX_MEMORY_VERTICES, MEMORY_QUANTUM, type Exploration, type MemoryRing } from './daExploracao/formaDaMemoria'
+
+export { MAX_EXPLORED_CELLS, MAX_MEMORY_VERTICES } from './daExploracao/formaDaMemoria'
+export type { Exploration, ExploredWire, MemoryRing } from './daExploracao/formaDaMemoria'
+export { decodeExploration, encodeExploration } from './daExploracao/fio'
 
 /**
  * Memória do que um jogador já viu, em duas camadas que valem juntas:
@@ -23,30 +28,13 @@ import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder } from
  * névoa escurecida.
  */
 
-/** Teto de células: 1.000.000 bits = 125 KB antes do base64, por mensagem. */
-export const MAX_EXPLORED_CELLS = 1_000_000
 /** Célula mínima em px de mundo: abaixo disso o bitset cresce sem ganho visível. */
 export const MIN_EXPLORED_CELL = 8
 /** Uma célula por quarto de quadrado da grade: segue a borda da visão sem serrilhado grosseiro. */
 const CELLS_PER_GRID = 4
 
-const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/
-/** `String.fromCharCode(...bytes)` estoura a pilha com array grande: converte em pedaços. */
-const BASE64_CHUNK = 0x8000
-
 /** Desvio máximo da simplificação do contorno lembrado, em px de mundo. */
 const MEMORY_SIMPLIFY_TOLERANCE = 0.5
-/** Passo da quantização do contorno lembrado, em px de mundo: é a unidade do inteiro que vai no fio. */
-const MEMORY_QUANTUM = 0.5
-/**
- * Teto de vértices guardados em `rings`, somando todos os anéis: ~16 KB antes
- * do base64. Cheio, anel novo não entra e só o bitset conservador cresce —
- * a borda volta a ser a da célula naquele pedaço, em vez de o fio inchar sem
- * limite numa sessão longa.
- */
-export const MAX_MEMORY_VERTICES = 4000
-/** Coordenada máxima em px de mundo que cabe no inteiro de meio pixel do campo `rings` (Int16). */
-const MEMORY_COORD_LIMIT = 16_383
 /**
  * Coordenada máxima em px de mundo do campo `ringsFar`: a origem do anel vai
  * como inteiro de meio pixel de 32 bits. Nenhum mapa chega perto; o teto só
@@ -60,51 +48,6 @@ const MEMORY_FAR_COORD_LIMIT = 1_000_000_000
  * isso não é guardado — fica só o bitset, como antes.
  */
 const MEMORY_FAR_SPAN_LIMIT = 32_767
-/** Bytes do maior `rings` possível: cada anel tem 1 inteiro de cabeçalho e no mínimo 3 vértices. */
-const MAX_MEMORY_BYTES = (MAX_MEMORY_VERTICES * 2 + Math.ceil(MAX_MEMORY_VERTICES / 3)) * 2
-/** Cabeçalho de um anel em `ringsFar`: nVértices (Int16) + origem x, y (Int32 cada). */
-const FAR_RING_HEADER_BYTES = 10
-/** Bytes do maior `ringsFar` possível: 4 bytes por vértice e um cabeçalho a cada 3 vértices, no mínimo. */
-const MAX_FAR_MEMORY_BYTES = MAX_MEMORY_VERTICES * 4 + Math.floor(MAX_MEMORY_VERTICES / 3) * FAR_RING_HEADER_BYTES
-
-export interface ExploredWire {
-  cell: number
-  cols: number
-  rows: number
-  bits: string
-  /** Contornos lembrados que cabem no Int16, em base64 (ver `encodeRings`). Ausente = fio antigo, só bitset. */
-  rings: string
-  /**
-   * Contornos lembrados além de 16.383 px (mapa muito grande), em base64 (ver
-   * `encodeFarRings`). Ausente = nenhum anel longe — é o fio de sempre, byte a
-   * byte, para todo mapa até 16.383 px.
-   */
-  ringsFar?: string
-}
-
-/** Contorno lembrado com a caixa envolvente pronta: o teste de ponto descarta a maioria sem varrer os vértices. */
-export interface MemoryRing {
-  points: RegionPoint[]
-  minX: number
-  minY: number
-  maxX: number
-  maxY: number
-}
-
-export interface Exploration {
-  cell: number
-  cols: number
-  rows: number
-  bits: Uint8Array
-  /** Contornos dos anéis de visão já vistos; a borda da memória sai daqui. */
-  rings: MemoryRing[]
-  /** Soma dos vértices de `rings`: o teto é conferido sem recontar a cada anel. */
-  ringVertices: number
-}
-
-function byteLength(cols: number, rows: number): number {
-  return Math.ceil((cols * rows) / 8)
-}
 
 export function createExploration(map: Pick<MapData, 'width' | 'height' | 'grid'>): Exploration {
   const grid = Number.isFinite(map.grid) && map.grid > 0 ? map.grid : 0
@@ -266,27 +209,6 @@ function zoneBoxes(zones: readonly RegionPoint[][]): ZoneBox[] {
     const box = boxOf(ring)
     return box === null ? [] : [{ ring, ...box }]
   })
-}
-
-/** Caixa envolvente, ou `null` se algum ponto não for finito. */
-function boxOf(points: readonly RegionPoint[]): { minX: number; minY: number; maxX: number; maxY: number } | null {
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const p of points) {
-    if (p.x < minX) minX = p.x
-    if (p.x > maxX) maxX = p.x
-    if (p.y < minY) minY = p.y
-    if (p.y > maxY) maxY = p.y
-  }
-  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return null
-  return { minX, minY, maxX, maxY }
-}
-
-/** O anel inteiro cabe no Int16 de meio pixel do campo antigo `rings`. */
-function fitsNearField(ring: MemoryRing): boolean {
-  return Math.max(Math.abs(ring.minX), Math.abs(ring.maxX), Math.abs(ring.minY), Math.abs(ring.maxY)) <= MEMORY_COORD_LIMIT
 }
 
 /** O anel cabe no campo `ringsFar`: origem no Int32 e caixa no deslocamento de 16 bits. */
@@ -780,177 +702,6 @@ export function exploredCellInside(exp: Exploration, ring: readonly RegionPoint[
     }
   }
   return false
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += BASE64_CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + BASE64_CHUNK))
-  }
-  return btoa(binary)
-}
-
-function base64ToBytes(value: string, maxBytes: number): Uint8Array | null {
-  // Confere o tamanho antes do atob: string gigante não chega a ser decodificada.
-  if (value.length % 4 !== 0 || value.length > Math.ceil(maxBytes / 3) * 4 || !BASE64_PATTERN.test(value)) return null
-  let binary: string
-  try {
-    binary = atob(value)
-  } catch {
-    return null
-  }
-  if (binary.length > maxBytes) return null
-  const out = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i)
-  return out
-}
-
-/**
- * Contornos lembrados que cabem no Int16 (até 16.383 px), em base64 — o campo
- * `rings`, no formato de sempre. Cada anel é `[nVértices, x0, y0, x1, y1, ...]`
- * em inteiros de 16 bits little-endian, na unidade de meio pixel de mundo
- * (`MEMORY_QUANTUM`) — little-endian explícito porque as duas pontas podem ser
- * máquinas diferentes.
- */
-function encodeRings(rings: readonly MemoryRing[]): string {
-  let total = 0
-  for (const ring of rings) total += 1 + ring.points.length * 2
-  const bytes = new Uint8Array(total * 2)
-  const view = new DataView(bytes.buffer)
-  let at = 0
-  for (const ring of rings) {
-    view.setInt16(at, ring.points.length, true)
-    at += 2
-    for (const p of ring.points) {
-      view.setInt16(at, Math.round(p.x / MEMORY_QUANTUM), true)
-      view.setInt16(at + 2, Math.round(p.y / MEMORY_QUANTUM), true)
-      at += 4
-    }
-  }
-  return bytesToBase64(bytes)
-}
-
-/**
- * Contornos lembrados além de 16.383 px, em base64. Cada anel é
- * `[nVértices Int16][origem x Int32][origem y Int32][dx0 dy0 dx1 dy1 ... Uint16]`,
- * little-endian, na unidade de meio pixel de mundo: a origem é o canto
- * mínimo da caixa do anel e cada vértice é o deslocamento a partir dele. Custa
- * os mesmos 4 bytes por vértice do campo antigo.
- */
-function encodeFarRings(rings: readonly MemoryRing[]): string {
-  let total = 0
-  for (const ring of rings) total += FAR_RING_HEADER_BYTES + ring.points.length * 4
-  const bytes = new Uint8Array(total)
-  const view = new DataView(bytes.buffer)
-  let at = 0
-  for (const ring of rings) {
-    const ox = Math.round(ring.minX / MEMORY_QUANTUM)
-    const oy = Math.round(ring.minY / MEMORY_QUANTUM)
-    view.setInt16(at, ring.points.length, true)
-    view.setInt32(at + 2, ox, true)
-    view.setInt32(at + 6, oy, true)
-    at += FAR_RING_HEADER_BYTES
-    for (const p of ring.points) {
-      view.setUint16(at, Math.round(p.x / MEMORY_QUANTUM) - ox, true)
-      view.setUint16(at + 2, Math.round(p.y / MEMORY_QUANTUM) - oy, true)
-      at += 4
-    }
-  }
-  return bytesToBase64(bytes)
-}
-
-/** Anéis lidos do fio e a soma dos vértices, que vale para os DOIS campos juntos. */
-interface DecodedRings {
-  rings: MemoryRing[]
-  vertices: number
-}
-
-/** Campo ausente = fio antigo, que só tinha bitset: memória sem contorno, nunca erro. */
-function decodeRings(value: unknown, into: DecodedRings): boolean {
-  if (value === undefined) return true
-  if (typeof value !== 'string') return false
-  const bytes = base64ToBytes(value, MAX_MEMORY_BYTES)
-  if (bytes === null || bytes.length % 2 !== 0) return false
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  let at = 0
-  while (at < bytes.length) {
-    const count = view.getInt16(at, true)
-    at += 2
-    if (count < 3 || at + count * 4 > bytes.length) return false
-    into.vertices += count
-    if (into.vertices > MAX_MEMORY_VERTICES) return false
-    const points: RegionPoint[] = []
-    for (let i = 0; i < count; i += 1) {
-      points.push({ x: view.getInt16(at, true) * MEMORY_QUANTUM, y: view.getInt16(at + 2, true) * MEMORY_QUANTUM })
-      at += 4
-    }
-    const box = boxOf(points)
-    if (box === null) return false
-    into.rings.push({ points, ...box })
-  }
-  return true
-}
-
-/** Lê `ringsFar` (ver `encodeFarRings`). Ausente = nenhum anel longe. */
-function decodeFarRings(value: unknown, into: DecodedRings): boolean {
-  if (value === undefined) return true
-  if (typeof value !== 'string') return false
-  const bytes = base64ToBytes(value, MAX_FAR_MEMORY_BYTES)
-  if (bytes === null) return false
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  let at = 0
-  while (at < bytes.length) {
-    if (at + FAR_RING_HEADER_BYTES > bytes.length) return false
-    const count = view.getInt16(at, true)
-    const ox = view.getInt32(at + 2, true)
-    const oy = view.getInt32(at + 6, true)
-    at += FAR_RING_HEADER_BYTES
-    if (count < 3 || at + count * 4 > bytes.length) return false
-    into.vertices += count
-    if (into.vertices > MAX_MEMORY_VERTICES) return false
-    const points: RegionPoint[] = []
-    for (let i = 0; i < count; i += 1) {
-      points.push({ x: (ox + view.getUint16(at, true)) * MEMORY_QUANTUM, y: (oy + view.getUint16(at + 2, true)) * MEMORY_QUANTUM })
-      at += 4
-    }
-    const box = boxOf(points)
-    if (box === null) return false
-    into.rings.push({ points, ...box })
-  }
-  return true
-}
-
-/**
- * Anel que cabe no Int16 vai no campo antigo `rings`, idêntico ao de sempre;
- * só o que passa de 16.383 px vai em `ringsFar`, que nem aparece quando vazio.
- */
-export function encodeExploration(exp: Exploration): ExploredWire {
-  const near = exp.rings.filter(fitsNearField)
-  const far = exp.rings.filter((ring) => !fitsNearField(ring))
-  const wire: ExploredWire = { cell: exp.cell, cols: exp.cols, rows: exp.rows, bits: bytesToBase64(exp.bits), rings: encodeRings(near) }
-  if (far.length > 0) wire.ringsFar = encodeFarRings(far)
-  return wire
-}
-
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0
-}
-
-/** Vem pela rede: qualquer campo fora do formato devolve `null`, nunca lança. */
-export function decodeExploration(wire: unknown): Exploration | null {
-  if (typeof wire !== 'object' || wire === null || Array.isArray(wire)) return null
-  const { cell, cols, rows, bits, rings, ringsFar } = wire as Record<string, unknown>
-  if (typeof cell !== 'number' || !Number.isFinite(cell) || cell <= 0) return null
-  if (!isPositiveInteger(cols) || !isPositiveInteger(rows)) return null
-  if (cols * rows > MAX_EXPLORED_CELLS) return null
-  if (typeof bits !== 'string') return null
-  const bytes = byteLength(cols, rows)
-  if (bits.length !== Math.ceil(bytes / 3) * 4) return null
-  const out = base64ToBytes(bits, bytes)
-  if (out === null || out.length !== bytes) return null
-  const memory: DecodedRings = { rings: [], vertices: 0 }
-  if (!decodeRings(rings, memory) || !decodeFarRings(ringsFar, memory)) return null
-  return { cell, cols, rows, bits: out, rings: memory.rings, ringVertices: memory.vertices }
 }
 
 /**
