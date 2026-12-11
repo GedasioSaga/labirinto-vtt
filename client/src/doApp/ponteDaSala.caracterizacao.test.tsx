@@ -42,6 +42,9 @@ const { createEmptyMap } = await import('../lib/mapFactory')
 const { useMapStore } = await import('../stores/mapStore')
 const { useSessionStore } = await import('../stores/sessionStore')
 const { useToastStore } = await import('../stores/toastStore')
+const { useLivroDaMesaStore } = await import('../stores/livroDaMesaStore')
+const { useNoiseStore } = await import('../stores/noiseStore')
+const { useLaserStore } = await import('../stores/laserStore')
 
 let container: HTMLDivElement
 let root: Root
@@ -108,5 +111,35 @@ describe('App: a ponte da sala', () => {
     expect(textos).toContain('Bia esbarrou numa parede que ainda estava na névoa')
     act(() => deps.removeToken?.(FICHA.id))
     expect(useMapStore.getState().map.tokens.some((t) => t.id === FICHA.id)).toBe(false)
+  })
+
+  it('o chat sem sala convida a abrir; abrir pelo convite vai ao Grupo; fechar a sala limpa o que a sessão deixou', async () => {
+    await act(async () => root.render(<App />))
+    await act(async () => botao('Criar Mapas', false)?.click())
+    await act(async () => botao('Criar mapa', true)?.click())
+    tauri.ligado = true
+    await act(async () => root.render(<App />))
+    act(() => useLivroDaMesaStore.getState().abrirPagina('chat'))
+    const convite = container.querySelector<HTMLElement>('section[aria-label="Chat dos jogadores"]')
+    expect(convite?.textContent).toMatchSnapshot()
+    const abrir = convite === null ? undefined : botao('Abrir mesa online', false, convite)
+    if (abrir === undefined) throw new Error('sem o convite para abrir a mesa')
+    await act(async () => abrir.click())
+    expect(useLivroDaMesaStore.getState().pagina).toBe('grupo')
+    const livroDaMesa = () => container.querySelector<HTMLElement>('aside[aria-label="Livro da mesa"]')
+    expect(livroDaMesa()?.textContent).toContain(SALA.code)
+    act(() => {
+      useNoiseStore.getState().setArmed(true)
+      useLaserStore.getState().setToggled(true)
+    })
+    act(() => livroDaMesa()?.querySelector<HTMLButtonElement>('button[aria-label="Mais da mesa online"]')?.click())
+    await act(async () => botao('Fechar mesa online…', true, document.body)?.click())
+    const confirmar = botao('Fechar mesa online', true, document.querySelector('[role="alertdialog"]') ?? container)
+    await act(async () => confirmar?.click())
+    expect({ ruido: useNoiseStore.getState().armed, laser: useLaserStore.getState().toggled, codigo: livroDaMesa()?.textContent?.includes(SALA.code) }).toEqual({
+      ruido: false,
+      laser: false,
+      codigo: false,
+    })
   })
 })

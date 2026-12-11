@@ -79,3 +79,5 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "onMasterChatChange",
 ]
 `;
+
+exports[`App: a ponte da sala > o chat sem sala convida a abrir; abrir pelo convite vai ao Grupo; fechar a sala limpa o que a sessão deixou 1`] = `"O chat abre junto com a mesa onlineQuando os jogadores entrarem, a conversa de cada cena aparece aqui.Abrir mesa online"`;

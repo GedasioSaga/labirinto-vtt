@@ -5,7 +5,7 @@ import { ZoomHud } from './components/ZoomHud'
 import { DiceDock } from './components/DiceDock'
 import { CamadaDeRolagens } from './components/dados3d/CamadaDeRolagens'
 import { DesempateDoMestre } from './components/dados3d/DesempateDoMestre'
-import { MasterChatPanel, NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
+import { NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
 import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
@@ -51,15 +51,10 @@ import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
 import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { hostPlayerChanges } from './net/playerChanges'
-import { useSignalStore } from './stores/signalStore'
-import { useAwayTokensStore } from './stores/awayTokensStore'
-import { useDonosDasFichasStore } from './stores/donosDasFichasStore'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
 import { BotaoDaVisaoDosJogadores } from './components/BotaoDaVisaoDosJogadores'
 import { isContinente } from './lib/marcadorDeContinente'
 import { laserStrokeEnded, useLaserStore } from './stores/laserStore'
-import { usePlayerLaserStore } from './stores/playerLaserStore'
-import { useMedidasDosJogadoresStore } from './stores/medidasDosJogadoresStore'
 import { useNoiseStore } from './stores/noiseStore'
 import { noiseFeedbackText } from './lib/noise'
 import { focoDeixaDesfazerGlobal, isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
@@ -84,8 +79,8 @@ import { subscribeToPlayerWorldChanges } from './stores/playerWorldSubscription'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import { faceRangeCellsOrNull } from './lib/tokenVulto'
 import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
-import { OpenRoom, RoomPanel, type RoomPanelProps } from './components/RoomPanel'
-import { masterDestinationMarks, partyMembers, peopleByScene } from './lib/party'
+import { RoomPanel, type RoomPanelProps } from './components/RoomPanel'
+import { masterDestinationMarks, partyMembers } from './lib/party'
 import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
 import { estaCongelada } from './lib/congelar'
@@ -96,11 +91,9 @@ import { usePatrulhaAndandoStore } from './stores/patrulhaAndandoStore'
 import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
 import type { TravelLogEntry } from './lib/travelLog'
-import { savedTableSummary } from './lib/savedTable'
 import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
-import { chatFacesByName } from './lib/chat'
-import { applyGatherPlan, gatherCandidates, planGather, sendCandidates } from './lib/gatherParty'
+import { applyGatherPlan, planGather, sendCandidates } from './lib/gatherParty'
 import { showPinNowWithNotice } from './components/ShowPinNowControls'
 import { AvisoDosNpcs, LivroDaMesa, useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { TurnoForaDaBatalha } from './components/TurnoForaDaBatalha'
@@ -108,7 +101,6 @@ import { PaginaDaBatalha } from './components/livro/PaginaDaBatalha'
 import { AvisoDaRotina } from './components/AvisoDaRotina'
 import { PaginaMesa } from './components/livro/PaginaMesa'
 import { TopoDaSala } from './components/livro/TopoDaSala'
-import { Acoes } from './components/grimorio/Botao'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import { contarPedindo } from './lib/grupoPorCena'
 import { ask } from '@tauri-apps/plugin-dialog'
@@ -186,7 +178,6 @@ import { useNuvemStore } from './stores/nuvemStore'
 import { avisarJogadoresDosBonecosSeparados } from './net/mochilaNaSala'
 import { Toolbar } from './components/Toolbar'
 import { PropertiesPanel } from './components/PropertiesPanel'
-import type { RevealToControlsProps } from './components/PlayerSecretControls'
 import { LivroDoMestre } from './components/livro/LivroDoMestre'
 import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
 import type { DrawingTool } from './types/tools'
@@ -233,7 +224,6 @@ import {
   CLOSE_DIALOG_MAX_WAIT_MS,
   currentTableId,
   lerAlvoDaFicha,
-  NO_CHAT_FACES,
   NO_MASTER_CHAT,
   pararDeOuvir,
   reportFileError,
@@ -263,6 +253,7 @@ import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import type { SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
 import { acoesDoArquivo } from './doApp/arquivoDoEditor'
+import { acoesDaSala } from './doApp/salaDoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -808,127 +799,12 @@ function App() {
       pararDeOuvirNuvem()
     }
   }, [])
-  const handleStartRoom = async (resume: boolean) => {
-    roomTableIdRef.current = currentTableId()
-    try {
-      const bridge = hostBridge()
-      const aberta = await bridge.start({ resume })
-      setRoom(aberta)
-      setTableKey(bridge.tableKey())
-      // ENTRAR PELO LOBBY: com a pasta aberta publicada, o site mostra "Entrar na mesa agora" (nunca rejeita).
-      void salaNoLobby().abrir(aberta.code, aberta.urls)
-    } catch {
-      // A ponte já mostrou o toast com o motivo; o painel continua com a sala fechada.
-    }
-  }
-  /** "Abrir sala" do livro da mesa (topo e Chat): a sala que abre mostra o Grupo, onde os jogadores vão aparecendo. */
-  const abrirSalaPeloLivro = (resume: boolean) => {
-    useLivroDaMesaStore.getState().abrirPagina('grupo')
-    void handleStartRoom(resume)
-  }
-  const handleStopRoom = async () => {
-    // Antes da ponte: o bilhete deixa de valer na hora, e o site tira o botão.
-    void salaNoLobby().fechar()
-    await hostBridgeRef.current?.stop()
-    setRoom(null)
-    setRoomPlayers([])
-    // Sala nova nasce sem cena na TV: a sessão de agora morreu com a escolha.
-    setTableScene(null)
-    setTableKey(null)
-    // O alarme morreu com a sessão: sala nova começa sem alarme.
-    setSceneAlarm(null)
-    setPausedScenes(new Set())
-    useAwayTokensStore.getState().clear()
-    useDonosDasFichasStore.getState().clear()
-    useVisaoDosJogadoresStore.getState().clear()
-    useSignalStore.getState().clear()
-    usePlayerLaserStore.getState().clear()
-    useMedidasDosJogadoresStore.getState().clear()
-    useLaserStore.getState().setToggled(false)
-    useDiceStore.getState().clear()
-    // Sala fechada: o painel esvazia; a conversa guardada volta do disco quando a sala reabrir.
-    setMasterChat(NO_MASTER_CHAT)
-    useNoiseStore.getState().setArmed(false)
-  }
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem
    * viajou. Só é montado com a aba Jogo existindo (Tauri).
    */
   const roomPanelWorld = () => hostWorldOf({ adventure, activeSceneId, cache: sceneCache }, map)
-  /** CHAT: a foto da ficha de cada jogador da sala (a primeira dele com foto, em qualquer cena), pelo nome. */
-  const chatFaces = (): ReadonlyMap<string, string> => {
-    if (roomPlayers.length === 0) return NO_CHAT_FACES
-    const world = roomPanelWorld()
-    return chatFacesByName(roomPlayers, [world.open, ...world.background].flatMap((scene) => scene.map.tokens))
-  }
-  /** A lista do "Reunir o grupo aqui" do pino aberto: agrupada por cena, com quem já está em volta dele à parte. */
-  const gatherListFor = (pin: { x: number; y: number }) => {
-    const world = roomPanelWorld()
-    return gatherCandidates(partyMembers(roomPlayers, world), world, pin)
-  }
-  /** Com a sala fechada, quem tem ficha na mesa guardada: é o que faz o "Abrir sala" perguntar "Retomar a mesa?". */
-  const savedTableNames = (): string | null => {
-    if (room !== null) return null
-    const table = lerDonosDaMesa(currentTableId())
-    return table === null ? null : savedTableSummary(table)
-  }
-  /** A lista Cenas: as mesmas linhas do Grupo, com a Sala de cada um para o recado a escolhidos. */
-  const scenePeople = () => {
-    if (roomPlayers.length === 0) return undefined
-    const world = roomPanelWorld()
-    return peopleByScene(partyMembers(roomPlayers, world), world)
-  }
-  /** "Desfazer" do diário: a ponte devolve a ficha; o aviso confirma para onde, já que a linha some. */
-  const undoTravel = (entryId: string): boolean => {
-    const entry = travelLog.find((e) => e.id === entryId)
-    const bridge = hostBridgeRef.current
-    if (entry === undefined || bridge === null || !bridge.undoTravel(entryId)) return false
-    useToastStore.getState().push('info', `Viagem desfeita: ${entry.tokenName} voltou para ${entry.fromSceneName}`)
-    return true
-  }
-  /**
-   * "Revelar para…" de ficha secreta, escada secreta ou zona oculta `itemId`.
-   * Só com a sala aberta: a lista vive na sessão do host (`setSecretReveal`).
-   */
-  const secretRevealFor = (itemId: string): RevealToControlsProps | null =>
-    room === null
-      ? null
-      : {
-          players: partyMembers(roomPlayers, roomPanelWorld()).map((member) => ({
-            playerId: member.playerId,
-            name: member.name,
-            color: member.token?.color ?? null,
-          })),
-          chosen: secretReveals[itemId] ?? [],
-          onChange: (chosen) => hostBridgeRef.current?.setSecretReveal(itemId, chosen),
-        }
-  /** A página Chat do livro da mesa: a conversa vive na sessão; sem sala, o convite para abri-la. */
-  const chatDaMesa = (): ReactNode =>
-    room === null ? (
-      <section className="lb-mchat-vazio" aria-label="Chat dos jogadores">
-        <div className="gr-vazio">
-          <p className="gr-vazio__tit">O chat abre junto com a mesa online</p>
-          <p>Quando os jogadores entrarem, a conversa de cada cena aparece aqui.</p>
-          <Acoes>
-            <OpenRoom
-              convite
-              savedTableNames={savedTableNames()}
-              onStart={abrirSalaPeloLivro}
-            />
-          </Acoes>
-        </div>
-      </section>
-    ) : (
-      <MasterChatPanel
-        chat={masterChat}
-        faces={chatFaces()}
-        active={rightOpen && paginaDaMesa === 'chat'}
-        onUnreadChange={setChatUnread}
-        onSend={(text) => hostBridgeRef.current?.masterChatSend(text) ?? false}
-        onDelete={(sceneKey, id) => hostBridgeRef.current?.masterChatDelete(sceneKey, id)}
-      />
-    )
   /** O que o livro da mesa sabe da sala (só no Tauri): doApp/propsDaSala.tsx, lido na hora da chamada, como antes. */
   const salaProps = (): RoomPanelProps =>
     propsDaSala({
@@ -1893,6 +1769,31 @@ function App() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [screen])
+
+  // A MESA ONLINE no editor (abrir, fechar, o chat e o que o painel lê dela): `doApp/salaDoEditor.tsx`.
+  // Depois de tudo o que ela lê estar declarado; quem a usa é o livro da mesa e o painel, abaixo.
+  const { abrirSalaPeloLivro, handleStopRoom, gatherListFor, savedTableNames, scenePeople, undoTravel, secretRevealFor, chatDaMesa } = acoesDaSala({
+    roomTableIdRef,
+    hostBridge,
+    hostBridgeRef,
+    salaNoLobby,
+    roomPanelWorld,
+    room,
+    setRoom,
+    roomPlayers,
+    setRoomPlayers,
+    setTableKey,
+    setTableScene,
+    setSceneAlarm,
+    setPausedScenes,
+    travelLog,
+    secretReveals,
+    masterChat,
+    setMasterChat,
+    rightOpen,
+    paginaDaMesa,
+    setChatUnread,
+  })
 
   // Avisos e erros valem em toda tela, não só no editor: "Mapa salvo" ao sair
   // por Início e um erro ao abrir um mapa da lista aparecem no menu. A
