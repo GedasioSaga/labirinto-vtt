@@ -1,4 +1,3 @@
-import type { DrawingTool } from '../types/tools'
 import { DrawingStyleControls } from './DrawingStyleControls'
 import { PathStyleControls } from './PathStyleControls'
 import { TerrenoControls } from './TerrenoControls'
@@ -39,8 +38,7 @@ import { FichaDaEscada } from './livro/FichaDaEscada'
 import { FichaDoPino } from './livro/FichaDoPino'
 import { Essencial } from './grimorio/Cartoes'
 import { NadaSelecionado } from './NadaSelecionado'
-import { FichaDaFerramenta } from './livro/FichaDaFerramenta'
-import type { ToolVariantBindings } from './ToolVariantMenu'
+import { MolduraDaFicha } from './painelDePropriedades/MolduraDaFicha'
 import { BOTAO_NOVO_TOKEN_ID, NovoTokenForm } from './NovoTokenForm'
 import { selectEndireitarMudaria, useMapStore } from '../stores/mapStore'
 import { portaComFechadura } from '../lib/fechaduras/fechadura'
@@ -74,7 +72,7 @@ import { RegionAguaControls } from './RegionAguaControls'
 import { FEATURES } from '../lib/features'
 import { AreaSelectionControls } from './AreaSelectionControls'
 import { AlignDistributeControls } from './AlignDistributeControls'
-import { FloorLayersList, type FloorLayersListProps } from './FloorLayersList'
+import { FloorLayersList } from './FloorLayersList'
 import { PlayerSecretControls } from './PlayerSecretControls'
 import { AreaTriggerControls } from './AreaTriggerControls'
 import { ConcealZoneControls } from './ConcealZoneControls'
@@ -96,7 +94,7 @@ import { roomLabelStyleOf } from '../lib/roomLabelStyle'
 import { pinKindShowsIcon } from '../lib/pins'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
 import { panelHeadingTool } from '../lib/toolProperties'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { FolhaDoLivro } from './livro/FolhaDoLivro'
 import { PaginaAcervo } from './livro/PaginaAcervo'
@@ -105,37 +103,6 @@ import { PaginaCena } from './livro/PaginaCena'
 import './PropertiesPanel.css'
 import type { PropertiesPanelProps } from './painelDePropriedades/tipos'
 export type { PisosWiring } from './painelDePropriedades/tipos'
-
-/**
- * Ferramenta armada e nada selecionado: as seções da ferramenta dentro da
- * ficha dela (fatia 7), com "Camadas do chão" no fim do cartão do Chão — é nela
- * que se vê onde a primeira pincelada cai. Sem ferramenta a nomear (Selecionar
- * na mão, ou algo selecionado): as seções soltas, como sempre.
- */
-function MolduraDaFicha({
-  ferramenta,
-  variantes,
-  camadasDoChao,
-  children,
-}: {
-  ferramenta: DrawingTool | null
-  variantes?: ToolVariantBindings
-  camadasDoChao?: FloorLayersListProps
-  children: ReactNode
-}) {
-  if (ferramenta === null) return <>{children}</>
-  return (
-    <FichaDaFerramenta ferramenta={ferramenta} variantes={variantes}>
-      {children}
-      {camadasDoChao !== undefined && (
-        <div className="lb-ficha-ferramenta__camadas">
-          <h3 className="gr-campo__rot">Camadas do chão</h3>
-          <FloorLayersList {...camadasDoChao} />
-        </div>
-      )}
-    </FichaDaFerramenta>
-  )
-}
 
 /**
  * O recheio do livro do mestre (components/livro/LivroDoMestre.tsx): a página
