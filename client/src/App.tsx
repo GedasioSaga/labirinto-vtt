@@ -92,9 +92,8 @@ import { faceRangeCellsOrNull } from './lib/tokenVulto'
 import { createSignalRouter } from './net/chamadoDeFundo'
 import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
 import { OpenRoom, RoomPanel, type RoomPanelProps } from './components/RoomPanel'
-import { alvosDoAcervo, darDoAcervo, masterDestinationMarks, partyMembers, peopleByScene } from './lib/party'
-import { itemParaDar } from './lib/acervoDeItens'
-import { lerOAcervoSeFaltar, useAcervoDeItensStore } from './stores/acervoDeItensStore'
+import { masterDestinationMarks, partyMembers, peopleByScene } from './lib/party'
+import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
 import { estaCongelada } from './lib/congelar'
 import { useDestinationStore } from './stores/destinationStore'
@@ -288,6 +287,7 @@ import { acoesDoAcervo } from './doApp/acervoNoEditor'
 import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { propsDaSala } from './doApp/propsDaSala'
 import { propsDosEstadosNoPainel } from './doApp/estadosNoPainel'
+import { propsDoAcervoNoPainel } from './doApp/propsDoAcervoNoPainel'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -1832,8 +1832,7 @@ function App() {
   // Trocar a imagem do token e do pino, e o acervo de tokens e de itens: doApp/imagensNoEditor.ts e doApp/acervoNoEditor.ts.
   const { handleChangeTokenImage, handleTokenImageBlob, handleChoosePinImage, handlePinImageBlob } = acoesDasImagens({ map })
   const acervo = acoesDoAcervo({ map, canvasHostRef, vistaDoCanvas })
-  const { handleSaveTokenToLibrary, handlePlaceFromLibrary, handleDropFromLibrary, handleSoltarItemNoMapa, handlePorItemNoCentro } = acervo
-  const { handleDeleteFromLibrary, handleCriarPasta, handleMoverNoAcervo, handleRecolherPasta, handleCriarSubpasta, handleApagarPasta } = acervo
+  const { handleSaveTokenToLibrary } = acervo
 
   /**
    * Salva o mapa em edição de volta na origem (`currentMapPath`) quando ela
@@ -2875,43 +2874,7 @@ function App() {
             })}
             pinIcon={propsDoIconeDoPino(selectedPin, pinIcon)}
             pinSelected={selectedPin !== null}
-            tokenLibrary={{
-              itens: acervoItens,
-              pastas: acervoPastas,
-              aviso: acervoAviso,
-              podeOrganizar: acervoPodeOrganizar,
-              onPlace: (item) => {
-                marcarSelecaoDoAcervo()
-                void handlePlaceFromLibrary(item)
-              },
-              onDropOnMap: (item, clientX, clientY) => {
-                marcarSelecaoDoAcervo()
-                return handleDropFromLibrary(item, clientX, clientY)
-              },
-              onDelete: (item) => void handleDeleteFromLibrary(item),
-              onCriarPasta: (nome) => void handleCriarPasta(nome),
-              onMover: (item, pasta) => void handleMoverNoAcervo(item, pasta),
-              onRecolherPasta: (pasta, recolhida) => void handleRecolherPasta(pasta, recolhida),
-              onApagarPasta: (pasta) => void handleApagarPasta(pasta),
-              onCriarSubpasta: (nome, dentroDe) => void handleCriarSubpasta(nome, dentroDe),
-              fichas: fichasDoAcervo,
-            }}
-            acervoDeItens={{
-              alvos: alvosDoAcervo(roomPanelWorld(), personagensEmUso),
-              onDar: (item, alvo, quantidade) => {
-                const change = darDoAcervo(roomPanelWorld(), alvo, itemParaDar(item, useAcervoDeItensStore.getState().itens), quantidade, crypto.randomUUID())
-                return change !== null && aplicarItensDoMestre(change)
-              },
-              onErro: (mensagem) => useToastStore.getState().push('error', mensagem),
-              onSoltarNoMapa: (item, clientX, clientY, comoPino) => {
-                marcarSelecaoDoAcervo()
-                return handleSoltarItemNoMapa(item, clientX, clientY, comoPino)
-              },
-              onPorNoCentro: (item) => {
-                marcarSelecaoDoAcervo()
-                handlePorItemNoCentro(item)
-              },
-            }}
+            {...propsDoAcervoNoPainel({ acervoItens, acervoPastas, acervoAviso, acervoPodeOrganizar, fichasDoAcervo, marcarSelecaoDoAcervo, acervo, roomPanelWorld, personagensEmUso, aplicarItensDoMestre })}
             territorio={{
               filtroLigado: filtroFaccoes,
               onFiltroChange: (ligado) => useTerritorioStore.getState().setFiltroLigado(ligado),
