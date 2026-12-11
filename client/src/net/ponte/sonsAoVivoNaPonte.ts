@@ -1,0 +1,325 @@
+/**
+ * SONS AO VIVO na ponte do mestre (fatia F4; `docs/planos/sons-ao-vivo-2026-10-23.md`, seção 2):
+ * tocar, parar, volume e pré-carga a quem o seletor escolheu, o loop que segue quem entra e sai,
+ * as mídias liberadas a cada conexão e o teto do `som.falhou`. Saiu do `createHostBridge` (Fase 3).
+ */
+import type { HostResult, HostSession, HostWorld } from '../hostSession'
+import { parseSomHostMessage, SOM_DESLOCAMENTO_MAX_S, type FonteDeSomNaRede, type SomFalhouMessage, type SomHostMessage } from '../protocol'
+import { destinatarios, type TelasDaMesa } from '../audienciaDosSons'
+import { avisarFalhaDeSom, registrarRedeDosSons, type PedidoDeSomAoVivo, type RedeDosSons, type ResultadoDoSomNaRede } from '../ponteDosSons'
+import type { AlvoDosSons } from '../../lib/sons/biblioteca'
+import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
+import type { HostBridgeDeps } from './tiposDaPonte'
+
+/** SONS AO VIVO: um loop tocando na mesa e quem o ouve agora (a reconciliação mantém). */
+interface LoopAoVivo {
+  fonte: FonteDeSomNaRede
+  volume: number
+  alvo: AlvoDosSons
+  /** Relógio do mestre quando começou: o `deslocamentoS` de quem chega depois. */
+  inicioEmMs: number
+  ouvintes: Set<string>
+}
+
+/**
+ * SONS AO VIVO: a pré-carga de agora. Segue a audiência do seletor (como o
+ * toque): quem está fora dela não recebe nem o id do áudio, que é o hash do
+ * conteúdo e, com um pacote público de sons, diria qual é o som antes da hora.
+ */
+interface PreCargaAoVivo {
+  midias: string[]
+  alvo: AlvoDosSons
+  /** Quem já recebeu: a reconciliação manda só a quem passou a ser da audiência. */
+  recebedores: Set<string>
+}
+
+/** Efeitos curtos lembrados (a quem foram), para o Parar e o volume irem só a eles. */
+const EFEITOS_AO_VIVO_LEMBRADOS = 32
+/** Teto do `som.falhou` por conexão e janela: a rajada além dele é ignorada. */
+const FALHAS_DE_SOM_POR_JANELA = 10
+const JANELA_DAS_FALHAS_DE_SOM_MS = 10_000
+
+/** O que os sons leem da ponte. `telasDaMesa` e `dispatch` moram no `createHostBridge`. */
+export interface ContextoDosSonsAoVivo {
+  deps: HostBridgeDeps
+  lerSessao: () => HostSession | null
+  world: () => HostWorld
+  now: () => number
+  telasDaMesa: () => TelasDaMesa
+  dispatch: (result: HostResult) => Promise<void>
+  reportError: (context: string, error: unknown) => void
+  /** A cutscene em vídeo se registra junto com os sons: fechar a sala tira os dois registros, nesta ordem. */
+  soltarRegistroDaCutscene: () => void
+}
+
+export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
+  const { deps, lerSessao, world, now, telasDaMesa, dispatch, reportError, soltarRegistroDaCutscene } = ctx
+  /** SONS AO VIVO: os loops tocando, por instância. O loop é estado: quem entra, volta ou chega à cena recebe. */
+  const loopsAoVivo = new Map<string, LoopAoVivo>()
+  /** SONS AO VIVO: efeitos curtos recentes, por instância, e a quem foram (no máximo `EFEITOS_AO_VIVO_LEMBRADOS`). */
+  const efeitosAoVivo = new Map<string, Set<string>>()
+  /** SONS AO VIVO: por instância, as conexões que contaram (`som.falhou`) que o toque não soou. */
+  const falhasDosSons = new Map<string, Set<string>>()
+  /** SONS AO VIVO: a janela do teto de `som.falhou` de cada conexão. Sai ao cair. */
+  const janelasDeFalhaDeSom = new Map<string, { inicio: number; contagem: number }>()
+
+  /**
+   * SONS AO VIVO: por conexão, os áudios que esta sala mandou a ELA (tocar ou
+   * pré-carregar): o que a F5 pode servir por `/sons/<id>` a quem pedir. Sai ao cair.
+   */
+  const midiasLiberadas = new Map<string, Set<string>>()
+  /** SONS AO VIVO: a pré-carga de agora; `null` = nenhuma (a F5 chama com a audiência do seletor). */
+  let preCargaAoVivo: PreCargaAoVivo | null = null
+  /** Tira o registro desta ponte da aba Sons; `null` = não registrada (sala fechada ou Visão de jogador). */
+  let tirarRegistroDosSons: (() => void) | null = null
+  /**
+   * SONS AO VIVO: a sala manda som. Cai ANTES de o `stop()` esperar o
+   * `room.closed` sair: nessa espera a sessão ainda vive, e um loop mandado
+   * ali chegaria depois do aviso de sala fechada, eterno no jogador.
+   */
+  let salaDosSonsAberta = false
+
+  // ─── SONS AO VIVO (fatia F4; `docs/planos/sons-ao-vivo-2026-10-23.md`, seção 2) ───
+  // Só mestre → jogador e TV. Toda mensagem passa pelo MESMO parser do jogador
+  // antes de sair: o que ele recusaria não gasta socket. Nada do efeito além do
+  // que soa (instância opaca, id do áudio, volume, loop) atravessa.
+
+  /** Sem sala aberta para som (fechada, fechando, ou ainda abrindo): nada sai. */
+  const somSemSala = (): boolean => lerSessao() === null || !salaDosSonsAberta
+
+  const ouvintesDoAlvo = (alvo: AlvoDosSons): string[] => {
+    const session = lerSessao()
+    return session === null ? [] : destinatarios(alvo, session.listPlayers(world()), telasDaMesa())
+  }
+
+  /** Só a quem ainda está conectado: mandar a conexão que caiu viraria o toast de falha de envio. */
+  const enviarSom = (clientIds: Iterable<string>, msg: SomHostMessage): number => {
+    const conectados = new Set(ouvintesDoAlvo({ tipo: 'todos' }))
+    const outbound = [...clientIds].filter((clientId) => conectados.has(clientId)).map((clientId) => ({ clientId, msg }))
+    if (outbound.length > 0) void dispatch({ outbound })
+    return outbound.length
+  }
+
+  /** Quem chega com o loop tocando entra no ponto de agora (o jogador dá a volta pela duração). */
+  const deslocamentoDoLoop = (loop: LoopAoVivo): number => Math.min(SOM_DESLOCAMENTO_MAX_S, Math.max(0, Math.round(now() - loop.inicioEmMs)) / 1000)
+
+  const esquecerSom = (instancia: string) => {
+    loopsAoVivo.delete(instancia)
+    efeitosAoVivo.delete(instancia)
+    falhasDosSons.delete(instancia)
+  }
+
+  const lembrarEfeitoCurto = (instancia: string, ouvintes: Set<string>) => {
+    efeitosAoVivo.set(instancia, ouvintes)
+    for (const antigo of efeitosAoVivo.keys()) {
+      if (efeitosAoVivo.size <= EFEITOS_AO_VIVO_LEMBRADOS) break
+      efeitosAoVivo.delete(antigo)
+      falhasDosSons.delete(antigo)
+    }
+  }
+
+  /** A cópia do alvo: a lista de escolhidos de quem chamou pode mudar depois, o loop não. */
+  const copiaDoAlvo = (alvo: AlvoDosSons): AlvoDosSons => (alvo.tipo === 'escolhidos' ? { tipo: 'escolhidos', playerIds: [...alvo.playerIds] } : { ...alvo })
+
+  /** Anota, por conexão, os áudios que saíram para ela. */
+  /** O que a sala serve por `/sons/<id>` para esta fonte: o arquivo. O YouTube não passa pelo servidor (cada aparelho abre o player dele). */
+  const midiasDaFonte = (fonte: FonteDeSomNaRede): string[] => (fonte.tipo === 'arquivo' ? [fonte.midia] : [])
+
+  const liberarMidias = (clientIds: Iterable<string>, midias: readonly string[]) => {
+    for (const clientId of clientIds) {
+      const liberadas = midiasLiberadas.get(clientId) ?? new Set<string>()
+      for (const midia of midias) liberadas.add(midia)
+      midiasLiberadas.set(clientId, liberadas)
+    }
+  }
+
+  /** A conexão acabou (caiu, ou a aba velha foi trocada pela nova): o que era dela nos sons sai junto. */
+  const esquecerConexaoDosSons = (clientId: string) => {
+    janelasDeFalhaDeSom.delete(clientId)
+    midiasLiberadas.delete(clientId)
+  }
+
+
+  /**
+   * O LOOP É ESTADO: quem passou a ser do alvo (entrou, voltou, chegou à cena;
+   * a TV que passou a mostrar a cena) recebe `som.tocar` com o deslocamento, e
+   * quem deixou de ser (saiu da cena) recebe `som.parar`. Chamada a cada evento
+   * que pode mudar quem está onde; sem loop, não custa nada, e sem mudança não
+   * manda nada. Efeito curto é evento: nunca é reenviado.
+   */
+  const reconciliarSons = () => {
+    const session = lerSessao()
+    const preCarga = preCargaAoVivo
+    if (session === null || (loopsAoVivo.size === 0 && preCarga === null)) return
+    const jogadores = session.listPlayers(world())
+    const telas = telasDaMesa()
+    const conectados = new Set(destinatarios({ tipo: 'todos' }, jogadores, telas))
+    const outbound: { clientId: string; msg: SomHostMessage }[] = []
+    let falhaPodada = false
+    if (preCarga !== null) {
+      // A pré-carga também é estado da audiência: quem passou a ser dela recebe; quem saiu fica com o que já tinha.
+      const agora = new Set(destinatarios(preCarga.alvo, jogadores, telas))
+      const novos = [...agora].filter((clientId) => !preCarga.recebedores.has(clientId))
+      const msg: SomHostMessage = { type: 'som.precarregar', midias: preCarga.midias }
+      for (const clientId of novos) outbound.push({ clientId, msg })
+      liberarMidias(novos, preCarga.midias)
+      preCarga.recebedores = agora
+    }
+    for (const [instancia, loop] of loopsAoVivo) {
+      const agora = new Set(destinatarios(loop.alvo, jogadores, telas))
+      const deslocamentoS = deslocamentoDoLoop(loop)
+      for (const clientId of agora) {
+        if (loop.ouvintes.has(clientId)) continue
+        outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: loop.volume, loop: true, deslocamentoS } })
+        liberarMidias([clientId], midiasDaFonte(loop.fonte))
+      }
+      const falhas = falhasDosSons.get(instancia)
+      for (const clientId of loop.ouvintes) {
+        if (agora.has(clientId)) continue
+        // O "não tocou para N" conta quem ouve o loop AGORA: quem caiu (a conexão nova conta de novo, se falhar) ou saiu da cena sai.
+        if (falhas?.delete(clientId) === true) falhaPodada = true
+        if (conectados.has(clientId)) outbound.push({ clientId, msg: { type: 'som.parar', instancia } })
+      }
+      loop.ouvintes = agora
+    }
+    if (outbound.length > 0) void dispatch({ outbound })
+    if (falhaPodada) avisarFalhaDeSom()
+  }
+
+  const tocarSomAoVivo = (pedido: PedidoDeSomAoVivo, alvo: AlvoDosSons): ResultadoDoSomNaRede => {
+    if (somSemSala()) return { ok: false, motivo: 'sem-sala' }
+    const msg = parseSomHostMessage({ type: 'som.tocar', instancia: pedido.instancia, fonte: pedido.fonte, volume: pedido.volume, loop: pedido.loop })
+    if (msg === null || msg.type !== 'som.tocar') return { ok: false, motivo: 'pedido-invalido' }
+    const { instancia } = msg
+    const loopAntigo = loopsAoVivo.get(instancia)
+    // Trocar um loop que já toca não é loop a mais; o motor do jogador recusaria o 4º do mesmo jeito.
+    if (msg.loop && loopAntigo === undefined && loopsAoVivo.size >= MAX_LOOPS) return { ok: false, motivo: 'limite-de-loops' }
+    const ouvintes = ouvintesDoAlvo(alvo)
+    const conectados = new Set(ouvintesDoAlvo({ tipo: 'todos' }))
+    // A mesma instância tocando antes é trocada (como no motor): quem a ouvia e não está no alvo novo para.
+    const antes = loopAntigo?.ouvintes ?? efeitosAoVivo.get(instancia) ?? new Set<string>()
+    const parar: SomHostMessage = { type: 'som.parar', instancia }
+    const outbound: { clientId: string; msg: SomHostMessage }[] = [...antes]
+      .filter((clientId) => !ouvintes.includes(clientId) && conectados.has(clientId))
+      .map((clientId) => ({ clientId, msg: parar }))
+    outbound.push(...ouvintes.map((clientId) => ({ clientId, msg })))
+    esquecerSom(instancia)
+    if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
+    else lembrarEfeitoCurto(instancia, new Set(ouvintes))
+    liberarMidias(ouvintes, midiasDaFonte(msg.fonte))
+    if (outbound.length > 0) void dispatch({ outbound })
+    return { ok: true, enviados: ouvintes.length }
+  }
+
+  const pararSomAoVivo = (instancia: string, fadeMs?: number): number => {
+    if (somSemSala()) return 0
+    const msg = parseSomHostMessage(fadeMs === undefined ? { type: 'som.parar', instancia } : { type: 'som.parar', instancia, fadeMs })
+    if (msg === null) return 0
+    const ouvintes = loopsAoVivo.get(instancia)?.ouvintes ?? efeitosAoVivo.get(instancia)
+    esquecerSom(instancia)
+    return ouvintes === undefined ? 0 : enviarSom(ouvintes, msg)
+  }
+
+  const pararTodosOsSons = (): number => {
+    if (somSemSala()) return 0
+    loopsAoVivo.clear()
+    efeitosAoVivo.clear()
+    falhasDosSons.clear()
+    // A todos os conectados, mesmo quem nunca recebeu: é o botão de pânico, e Parar tudo no jogador sem som não faz nada.
+    return enviarSom(ouvintesDoAlvo({ tipo: 'todos' }), { type: 'som.pararTudo' })
+  }
+
+  const volumeDoSom = (instancia: string, volume: number): number => {
+    if (somSemSala()) return 0
+    const msg = parseSomHostMessage({ type: 'som.volume', instancia, volume })
+    if (msg === null || msg.type !== 'som.volume') return 0
+    const loop = loopsAoVivo.get(instancia)
+    // Quem chegar depois ao loop recebe o volume novo no `som.tocar`.
+    if (loop !== undefined) loop.volume = msg.volume
+    const ouvintes = loop?.ouvintes ?? efeitosAoVivo.get(instancia)
+    return ouvintes === undefined ? 0 : enviarSom(ouvintes, msg)
+  }
+
+  /** Só à audiência (o seletor); a pré-carga nova troca a anterior, e quem passar a ser dela recebe na reconciliação. */
+  const precarregarSonsAoVivo = (midias: readonly string[], alvo: AlvoDosSons = { tipo: 'todos' }): number => {
+    if (somSemSala()) return 0
+    const msg = parseSomHostMessage({ type: 'som.precarregar', midias: [...midias] })
+    if (msg === null || msg.type !== 'som.precarregar') return 0
+    const destinos = ouvintesDoAlvo(alvo)
+    preCargaAoVivo = { midias: msg.midias, alvo: copiaDoAlvo(alvo), recebedores: new Set(destinos) }
+    liberarMidias(destinos, msg.midias)
+    return enviarSom(destinos, msg)
+  }
+
+  /** Sem `clientId`: a união (o que a sala liberou a alguém); a F5 confere por conexão. */
+  const midiasDeSomLiberadas = (clientId?: string): string[] => {
+    if (clientId !== undefined) return [...(midiasLiberadas.get(clientId) ?? [])]
+    const todas = new Set<string>()
+    for (const liberadas of midiasLiberadas.values()) for (const midia of liberadas) todas.add(midia)
+    return [...todas]
+  }
+
+  /** `true` enquanto a conexão não passou do teto de `som.falhou` da janela de agora. */
+  const dentroDoTetoDeFalhas = (clientId: string): boolean => {
+    const agora = now()
+    const janela = janelasDeFalhaDeSom.get(clientId)
+    if (janela === undefined || agora - janela.inicio >= JANELA_DAS_FALHAS_DE_SOM_MS) {
+      janelasDeFalhaDeSom.set(clientId, { inicio: agora, contagem: 1 })
+      return true
+    }
+    if (janela.contagem >= FALHAS_DE_SOM_POR_JANELA) return false
+    janela.contagem += 1
+    return true
+  }
+
+  /**
+   * `som.falhou`: só conta para um toque que foi mesmo para esta conexão (quem
+   * inventa instância ou não recebeu não conta), uma vez por conexão e dentro
+   * do teto da janela. Não vira mensagem para ninguém: só o número do mestre.
+   */
+  const receberFalhaDeSom = (clientId: string, falha: SomFalhouMessage) => {
+    const ouvintes = loopsAoVivo.get(falha.instancia)?.ouvintes ?? efeitosAoVivo.get(falha.instancia)
+    if (ouvintes === undefined || !ouvintes.has(clientId) || !dentroDoTetoDeFalhas(clientId)) return
+    const contaram = falhasDosSons.get(falha.instancia) ?? new Set<string>()
+    if (contaram.has(clientId)) return
+    contaram.add(clientId)
+    falhasDosSons.set(falha.instancia, contaram)
+    avisarFalhaDeSom()
+  }
+
+  const redeDosSonsDestaPonte: RedeDosSons = {
+    tocarSomAoVivo,
+    pararSomAoVivo,
+    pararTodosOsSons,
+    volumeDoSom,
+    precarregarSonsAoVivo,
+    falhasDoSom: (instancia) => falhasDosSons.get(instancia)?.size ?? 0,
+    midiasDeSomLiberadas,
+    // F5: o servidor da sala só serve áudio de dentro desta pasta. Sem sala não há a quem contar (a próxima recebe ao registrar).
+    mudarPastaDosSons: (pasta) => {
+      if (!salaDosSonsAberta) return
+      deps.invoke('net_sons_aventura', { pasta }).catch((error: unknown) => reportError('Os sons não vão tocar na mesa', error))
+    },
+  }
+
+  const limparSons = () => {
+    salaDosSonsAberta = false
+    tirarRegistroDosSons?.()
+    tirarRegistroDosSons = null
+    soltarRegistroDaCutscene()
+    loopsAoVivo.clear()
+    efeitosAoVivo.clear()
+    falhasDosSons.clear()
+    janelasDeFalhaDeSom.clear()
+    midiasLiberadas.clear()
+    preCargaAoVivo = null
+  }
+
+  /** A sala abriu: a aba Sons passa a mandar som por ela (a Visão de jogador fica de fora). */
+  const abrirSalaDosSons = () => {
+    salaDosSonsAberta = true
+    if (deps.redeDosSons !== false) tirarRegistroDosSons = registrarRedeDosSons(redeDosSonsDestaPonte)
+  }
+
+  return { esquecerConexaoDosSons, reconciliarSons, receberFalhaDeSom, redeDosSonsDestaPonte, limparSons, abrirSalaDosSons }
+}
