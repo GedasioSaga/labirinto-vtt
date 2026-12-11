@@ -1,0 +1,370 @@
+import { type MapData, type Token, type Wall, type RegionPoint, type Prop, type Agua } from '../../types/map'
+import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
+import { type TokenMoveMessage, type HostMessage, type PinTravelCancelReason } from '../protocol'
+import { validateTokenMove, type TokenMoveOptions, type TokenMoveRejection } from '../../lib/moveValidation'
+import { type ParedeDoPasso } from '../../lib/batalha/blocos'
+import { paredesQueBarramOCaminho } from '../../lib/batalha/movimentoEmBatalha'
+import { paredesParaAndarDoJogador, alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
+import { mapaDoPiso, pisoDe } from '../../lib/pisos'
+import { type HostScene, tableSceneKey, type HostWorld, allScenes } from './mundoDaSessao'
+import { paredesDaMuralha, casasDaMuralha } from '../../lib/batalha/zona'
+import { type HostResult } from './resultadoDaSessao'
+import { isWorldMap } from '../../lib/caravan'
+import { carriedBy } from '../../lib/carry'
+import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, withRiders } from '../../lib/vehicle'
+import { paredesParaAndar } from '../../lib/barranco'
+import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
+import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
+import { type Outbound, type AppliedMove, type TravelCancelled, type FrozenTravel } from './tiposDosPedidos'
+import { objetoEscondidoDosJogadores, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
+import { alcancaPino } from '../../regras/alcance'
+import { type HostSessionOptions } from '../contratoDaSessao'
+import { type PlayerRecord, type PendingTravel, type TravelCheck } from './registrosDaSessao'
+import { type PlayerMemory } from '../memoriaNoHost'
+
+// MOVIMENTO NA SESSÃO: o token.move do jogador (a caminhada pelo que ele conhece, as paredes
+// do esbarrão, o veículo dirigido), quem fica para trás no pedido de passagem, as viagens
+// congeladas e o desistir do pedido. Saiu de hostSession.ts (Fase 3).
+
+export interface ContextoDoMovimento {
+  options: HostSessionOptions
+  players: Map<string, PlayerRecord>
+  byClient: Map<string, string>
+  ownership: Record<string, string[]>
+  pendingTravels: Map<string, PendingTravel>
+  awayPlayers: Set<string>
+  telaDoJogador: Map<string, MapData>
+  emBatalha: (scene: HostScene) => boolean
+  tokenPisoOf: (tokenId: string, map: MapData) => number
+  existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
+  sceneFor: (playerId: string, world: HostWorld) => HostScene | null
+  inPausedScene: (scene: HostScene | null) => boolean
+  backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
+  reply: (clientId: string, msg: HostMessage) => HostResult
+  occupantsSeenBy: (playerId: string, map: MapData) => readonly Token[] | undefined
+  validTravel: (playerId: string, pinId: string, exitId: string, world: HostWorld, withKey?: boolean, passaCadeado?: boolean, tokenIds?: readonly string[], chosenReach?: number) => TravelCheck
+}
+
+export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
+  const {
+    options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
+    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
+  } = ctx
+
+  /**
+   * CLICAR PARA ANDAR: o trecho da ficha até (`to.x`, `to.y`) fica todo no que
+   * o jogador conhece — a visão e a memória do último snapshot dele, fora das
+   * zonas ocultas que ele recebeu. Sem snapshot ainda, ele não conhece nada.
+   */
+  function caminhadaNoConhecido(playerId: string, map: MapData, tokenId: string, to: { x: number; y: number }): boolean {
+    const memory = existingMemory(playerId, map)
+    const token = map.tokens.find((t) => t.id === tokenId)
+    if (memory === undefined || token === undefined) return false
+    return trechoNoConhecido(map, token, to, { explored: memory.exp, vision: memory.vision, concealed: memory.ocultas ?? memory.covered })
+  }
+
+  /**
+   * MODO BATALHA (regra de 27/10, esbarrar REVELA E AVISA): o passo andou
+   * menos do que andaria só com as paredes que o jogador conhece (a mesma
+   * conta da prévia dele, `previaDoPasso.ts`)? Então devolve as paredes fora
+   * do recorte que barraram a ficha (vazio quando não foi parede).
+   */
+  function paredesDoEsbarrao(
+    floorMap: MapData,
+    playerId: string,
+    msg: TokenMoveMessage,
+    ownership: Parameters<typeof validateTokenMove>[2],
+    occupants: readonly Token[] | undefined,
+    paredesDoJogador: readonly Wall[],
+    blocosNoHost: number,
+    muralha: readonly ParedeDoPasso[],
+  ): Wall[] {
+    // L7 (MUR): a Muralha é parede que ele conhece: entra na conta "só com o que ele conhece" também.
+    const soConhecidas = validateTokenMove({ ...floorMap, walls: [...paredesDoJogador] }, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, {
+      occupants,
+      batalha: { paredesDoJogador, comCaminho: true, muralha },
+    })
+    if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
+    const conhecidas = new Set(paredesDoJogador.map((w) => w.id))
+    return paredesQueBarramOCaminho(soConhecidas.caminho, floorMap.walls, conhecidas, floorMap.grid, floorMap.width, floorMap.height)
+  }
+
+  /**
+   * MODO BATALHA: as paredes que o jogador conhece no piso `piso` da cena
+   * `mapId` — as da última tela que saiu para ele (`telaDoJogador`: a da
+   * entrada também conta). `null` sem tela dessa cena (aí ele não conhece nada
+   * a mais nem a menos que o mestre).
+   */
+  function paredesDoRecorte(playerId: string, mapId: string, piso: number, de: RegionPoint | null): Wall[] | null {
+    const recorte = telaDoJogador.get(playerId)
+    // BARRANCO: o que ele vê do barranco (o do recorte) também segura a conta dele.
+    // OBJETO QUE BARRA: e o objeto grande que ele vê (os do recorte), menos o que contém a ficha (`de`).
+    return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDoJogador(mapaDoPiso(recorte, piso).walls, recorte, piso, de)
+  }
+
+  /**
+   * L7 (MUR): as paredes da Muralha de pé na batalha da cena (`casasDaMuralha`, a mesma conta da Arena e do treino),
+   * em px de mundo do mapa (`grade`). Sem batalha nesta ponte, ou sem Muralha, nenhuma. A Muralha da batalha é de
+   * todos na luta (o mestre a vê desenhada e o jogador a recebe no estado da batalha): conta como parede que ele conhece.
+   */
+  function paredesDaMuralhaDaCena(scene: HostScene, grade: number): ParedeDoPasso[] {
+    return paredesDaMuralha(casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas), grade)
+  }
+
+  /**
+   * OBJETO QUE BARRA: o objeto está na última tela que saiu para o jogador da
+   * cena `mapId` (`telaDoJogador`: ele o está vendo)? Sem tela dessa cena,
+   * nenhum está. É o que decide se a recusa do passo pode dizer "objeto"
+   * (`objetoAVista` em `lib/moveValidation.ts`). A lista de ids só é montada se
+   * alguém perguntar: no passo recusado por um objeto.
+   */
+  function objetoNaTela(playerId: string, mapId: string): (prop: Prop) => boolean {
+    const recorte = telaDoJogador.get(playerId)
+    if (recorte === undefined || recorte.id !== mapId) return () => false
+    let ids: Set<string> | null = null
+    return (prop) => (ids ??= new Set(recorte.props.map((p) => p.id))).has(prop.id)
+  }
+
+  /**
+   * ÁGUA QUE BARRA: o par de `objetoNaTela` — a água está na última tela que saiu para o jogador da cena
+   * `mapId`? Se não está (névoa, escuro, teto fechado), a recusa do passo é a da parede que ele não vê
+   * (`aguaAVista` em `lib/moveValidation.ts`): "A água barra a passagem" contaria que ali há água.
+   */
+  function aguaNaTela(playerId: string, mapId: string): (agua: Agua) => boolean {
+    const recorte = telaDoJogador.get(playerId)
+    if (recorte === undefined || recorte.id !== mapId) return () => false
+    let ids: Set<string> | null = null
+    return (agua) => (ids ??= new Set((recorte.aguas ?? []).map((a) => a.id))).has(agua.id)
+  }
+
+  function handleMove(clientId: string, msg: TokenMoveMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    // O movimento vale na cena DELE: token de outra cena é `unknown_token` aqui.
+    const scene = sceneFor(playerId, world)
+    // Sem cena (aventura aberta, ficha em lugar nenhum): não há onde mover.
+    if (scene === null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'unknown_token' })
+    // Cena pausada: a mesma recusa de sempre, e a ficha volta ao lugar na tela dele.
+    if (inPausedScene(scene)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'paused' })
+    // MAPA-MUNDI: a caravana é do mestre. O jogador nem recebe a própria ficha
+    // aqui; um pedido com o id dela (guardado da cena de antes) é travado.
+    if (isWorldMap(scene.map)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
+    // VOLTO JÁ: a ficha de quem saiu da mesa fica travada, como a que o mestre trava.
+    if (awayPlayers.has(playerId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
+    // CLICAR PARA ANDAR: o mestre desligou a caminhada nesta cena; o arrasto (sem a marca) segue.
+    if (msg.caminhada === true && !cliqueParaAndarLigado(scene.map)) {
+      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'caminhada_desligada' })
+    }
+    // LEVAR FICHA JUNTO: o ferido que ela leva sai do caminho junto com ela, então
+    // não ocupa a casa para onde ela vai. O vínculo vem do mapa do MESTRE: o
+    // recorte do jogador não o carrega.
+    const carriedIds = new Set(carriedBy(scene.map, msg.tokenId).map((t) => t.id))
+    // VEÍCULO: a ficha do jogador a bordo. Passageiro que não é o motorista não
+    // anda (andar sozinho o derrubaria do veículo, e quem dirige é o primeiro a
+    // bordo): a recusa diz "desça para andar". Só para a ficha DELE — a de
+    // outro lê `not_owner` no `validateTokenMove`, sem saber que vai a bordo.
+    const carrier = vehicleCarrying(scene.map, msg.tokenId)
+    if (carrier !== null && (ownership[playerId] ?? []).includes(msg.tokenId) && driverOf(scene.map, carrier.id) !== msg.tokenId) {
+      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'a_bordo' })
+    }
+    // O MOTORISTA leva o veículo e todos a bordo: nenhum deles ocupa a casa para onde o grupo vai.
+    if (carrier !== null) for (const id of [carrier.id, ...passengerIdsOf(scene.map, carrier.id)]) carriedIds.add(id)
+    const occupants = occupantsSeenBy(playerId, scene.map)?.filter((t) => !carriedIds.has(t.id))
+    // PISOS: só as paredes (e as fichas) do piso da ficha seguram o passo — o piso de cima não é teto aqui.
+    const piso = tokenPisoOf(msg.tokenId, scene.map)
+    const floorMap = mapaDoPiso(scene.map, piso)
+    // B6: o host pede as casas andadas (`comCaminho`) para o caminho andado; a resposta ao jogador não as leva.
+    // OBJETO QUE BARRA: sem tela dessa cena ele não está vendo objeto nenhum, e as paredes dele são só as do
+    // mapa e do barranco: o objeto barra no host (`validateTokenMove`) sem entrar no que ele "conhece".
+    const deOndeSai = floorMap.tokens.find((t) => t.id === msg.tokenId) ?? null
+    // L7 (MUR): a Muralha de pé na batalha da cena é parede para o passo dele (a mesma regra da Arena e do treino).
+    const batalha = emBatalha(scene)
+      ? {
+          paredesDoJogador: paredesDoRecorte(playerId, scene.map.id, piso, deOndeSai) ?? paredesParaAndar(floorMap.walls, floorMap, piso),
+          comCaminho: true,
+          muralha: paredesDaMuralhaDaCena(scene, floorMap.grid),
+        }
+      : undefined
+    // "Objeto no caminho" só do objeto que está na tela DELE; o que ele não vê barra igual e responde como parede.
+    const objetoAVista = objetoNaTela(playerId, scene.map.id)
+    // A água também: a que ele não está vendo barra igual, sem dizer que é água.
+    const aguaAVista = aguaNaTela(playerId, scene.map.id)
+    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista })
+    if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
+    // CLICAR PARA ANDAR: o trecho marcado anda só no que ele conhece (a conta da
+    // tela dele, aqui no host). Depois de todas as recusas de sempre: a marca só acrescenta.
+    if (msg.caminhada === true && !caminhadaNoConhecido(playerId, scene.map, msg.tokenId, result)) {
+      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'nevoa' })
+    }
+    // CONGELAR FICHA: a própria ficha congelada já voltou pela trava do passo
+    // (`travaDaFichaDoJogador`). Quem iria PRESO a ela — a bordo do veículo,
+    // levado — anda junto no mapa do mestre (`setTokenPosition`): congelado
+    // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
+    if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
+    // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`).
+    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, objetoAVista, aguaAVista)
+    if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
+    // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre) e vão na resposta.
+    const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
+    if (result.blocos !== undefined && result.blocos > 0) {
+      const jogador = { playerId, nome: nomeDoJogadorNoHistorico(players.get(playerId)?.name ?? '') }
+      options.onBatalhaAndou?.(tableSceneKey(scene), msg.tokenId, result.blocos, result.caminho ?? [], jogador)
+    }
+    // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
+    // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
+    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha)
+    if (esbarrao.length > 0) {
+      const memoria = existingMemory(playerId, scene.map)
+      const invisiveis = esbarrao.filter((w) => w.hidden === true)
+      if (memoria !== undefined && invisiveis.length > 0) {
+        memoria.paredesReveladas ??= new Set()
+        for (const w of invisiveis) memoria.paredesReveladas.add(w.id)
+      }
+      options.onEsbarrouNaParede?.(players.get(playerId)?.name ?? playerId, invisiveis.length > 0)
+    }
+    // `landing` só leva o motivo; o ponto já passou pelo recorte em `validateTokenMove`
+    // (chão em zona oculta ou sala secreta nunca vira destino; sala com teto vira,
+    // como no movimento normal, e o teto abre porque a ficha entrou).
+    const landing = result.landing === undefined ? {} : { landing: result.landing }
+    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos }
+    const outbound: Outbound[] = [{ clientId, msg: accepted }]
+    // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
+    // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
+    const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
+    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world) }
+    // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
+    // passagem conta cada ficha dele no lugar novo, não só a motorista.
+    const cancelled = travelLeftBehind(playerId, scene, drive === null ? new Map([[msg.tokenId, { x: result.x, y: result.y }]]) : drivenTo(scene.map, drive))
+    if (cancelled === null) return { outbound, applyMove }
+    // Depois do aceite: o jogador vê a ficha no lugar novo e, logo em seguida, que o pedido caiu.
+    outbound.push({ clientId, msg: { type: 'pin.travel.cancelled', reason: 'far' } })
+    return { outbound, applyMove, travelCancelled: cancelled }
+  }
+
+  /**
+   * VEÍCULO — o passo do MOTORISTA, já aceito para a ficha dele em (x, y),
+   * levado ao veículo: o veículo vai o mesmo deslocamento (`driveTarget`). O
+   * trajeto do VEÍCULO passa pela regra do passo do mestre (parede, chão, borda
+   * do mapa — `validateTokenMove` com `isHost`, a mesma de `followStep`), na
+   * planta do piso dele; barrado, o passo inteiro não vale. O veículo segurado
+   * ou congelado pelo mestre, ou uma ficha congelada a bordo, também seguram.
+   * Quem vai a bordo e a parede barra fica e desce, como no arrasto do veículo
+   * (`moveTokenWithVehicle`). `null` = a ficha não é motorista.
+   * CONSTRUÇÕES (12/11/2026, decisão do mestre): o objeto que barra a ficha do
+   * jogador barra também o veículo que ele dirige (`objetosBarram`); a recusa
+   * "Objeto no caminho" só do objeto que está na tela dele (`objetoAVista`); a água que barra, também
+   * (`aguaAVista`).
+   */
+  function driveVehicleStep(
+    map: MapData,
+    driverId: string,
+    x: number,
+    y: number,
+    objetoAVista: TokenMoveOptions['objetoAVista'],
+    aguaAVista: TokenMoveOptions['aguaAVista'],
+  ): { ok: true; vehicleId: string; x: number; y: number } | { ok: false; reason: TokenMoveRejection } | null {
+    const target = driveTarget(map, driverId, x, y)
+    const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
+    if (target === null || vehicle === undefined) return null
+    if (vehicle.locked === true) return { ok: false, reason: 'locked' }
+    if (estaCongelada(vehicle) || congeladaPresaA(map, [vehicle.id]) !== null) return { ok: false, reason: 'congelado' }
+    const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, objetoAVista, aguaAVista })
+    if (!step.ok) return { ok: false, reason: step.reason }
+    return { ok: true, ...target }
+  }
+
+  /**
+   * VEÍCULO — onde fica cada ficha que o passo do veículo leva (`withRiders`,
+   * a mesma conta de `moveTokenWithVehicle`): o veículo e quem a parede não
+   * barra, todos pelo mesmo deslocamento.
+   */
+  function drivenTo(map: MapData, drive: { vehicleId: string; x: number; y: number }): Map<string, { x: number; y: number }> {
+    const vehicle = map.tokens.find((t) => t.id === drive.vehicleId)
+    if (vehicle === undefined) return new Map()
+    const dx = drive.x - vehicle.x
+    const dy = drive.y - vehicle.y
+    const moving = withRiders(map, new Set([vehicle.id]), dx, dy)
+    return new Map(map.tokens.filter((t) => moving.has(t.id)).map((t) => [t.id, { x: t.x + dx, y: t.y + dy }]))
+  }
+
+  /**
+   * DESISTIR DO PEDIDO — o pedido cai sozinho quando nenhuma ficha dele (a que
+   * andou, já no lugar novo) alcança mais o pino (`alcancaPino`, a mesma
+   * conta do pedido e do "Deixar ir"): esperar o mestre seria esperar uma
+   * recusa. Andar em volta do pino sem sair do alcance não derruba. Pino que
+   * não está nesta cena (ou sumiu) não conta aqui: é a revalidação do
+   * "Deixar ir" que recusa.
+   */
+  function travelLeftBehind(playerId: string, scene: HostScene, movedTo: ReadonlyMap<string, { x: number; y: number }>): TravelCancelled | null {
+    const pending = pendingTravels.get(playerId)
+    if (pending === undefined) return null
+    const pin = scene.map.pins.find((p) => p.id === pending.pinId)
+    if (pin === undefined) return null
+    const owned = new Set(ownership[playerId] ?? [])
+    // Só as fichas que o jogador enxerga, igual ao pedido e ao "Deixar ir"
+    // (filterMapForPlayer): ficha escondida pelo mestre não segura o pedido
+    // nem vaza, por andar, que está perto do pino.
+    // ALCANCE PELO OBJETO (J9): sem recorte aqui (a conta corre a cada passo), os objetos do mestre
+    // menos os que nenhum jogador recebe (`objetoEscondidoDosJogadores`; `hidden`/`secret` já não barram).
+    const escondido = objetoEscondidoDosJogadores(scene.map)
+    // A escada do pino (a inteira é o alcance) vem do mapa do mestre: a secreta já foi recusada no pedido.
+    const pelosObjetos = alcancePeloObjeto({ grid: scene.map.grid, props: scene.map.props.filter((p) => !escondido(p)), stairs: scene.map.stairs })
+    const stillReaches = fichasNaCamadaDoJogador(scene.map).some((t) => {
+      if (!owned.has(t.id) || t.hidden === true) return false
+      const novo = movedTo.get(t.id)
+      return alcancaPino(novo === undefined ? t : { ...t, ...novo }, pin, scene.map.grid, pelosObjetos)
+    })
+    if (stillReaches) return null
+    return dropPendingTravel(playerId, 'far')
+  }
+
+  /** Tira o pedido de `playerId` da espera e diz ao integrador de quem era. Sem pedido: `null`. */
+  function dropPendingTravel(playerId: string, reason: PinTravelCancelReason): TravelCancelled | null {
+    const pending = pendingTravels.get(playerId)
+    const record = players.get(playerId)
+    if (pending === undefined || record === undefined) return null
+    pendingTravels.delete(playerId)
+    return { requestId: pending.requestId, playerId, playerName: record.name, reason }
+  }
+
+  /**
+   * CONGELAR FICHA — os pedidos que o mestre congelou no meio da espera: a
+   * conta é a do "Deixar ir" (`validTravel`, com os mesmos argumentos de
+   * `approveTravel`), e só o motivo `congelado` solta — o resto continua
+   * esperando o mestre, como sempre. O jogador lê a recusa agora, em vez de
+   * esperar um clique que não o levaria. Sem ficha congelada em cena nenhuma
+   * não confere nada: é o caso de quase todo broadcast.
+   */
+  function dropFrozenTravels(world: HostWorld): { outbound: Outbound[]; frozen: FrozenTravel[] } {
+    const outbound: Outbound[] = []
+    const frozen: FrozenTravel[] = []
+    if (pendingTravels.size === 0 || !allScenes(world).some((scene) => scene.map.tokens.some(estaCongelada))) return { outbound, frozen }
+    for (const pending of [...pendingTravels.values()]) {
+      const check = validTravel(pending.playerId, pending.pinId, pending.exitId, world, false, pending.trancada === true, pending.tokenIds, pending.chosenReach)
+      if (check.ok || check.reason !== 'congelado') continue
+      pendingTravels.delete(pending.playerId)
+      const record = players.get(pending.playerId)
+      if (record === undefined) continue
+      frozen.push({ requestId: pending.requestId, playerId: pending.playerId, playerName: record.name })
+      if (record.clientId !== null) outbound.push({ clientId: record.clientId, msg: { type: 'pin.travel.rejected', reason: 'congelado' } })
+    }
+    return { outbound, frozen }
+  }
+
+  /**
+   * "Desistir": o jogador retira o pedido que espera o mestre. Se o mestre já
+   * respondeu (a resposta chegou ao host antes), não há o que retirar e nada
+   * sai — o jogador lê a resposta do mestre, que é o que valeu.
+   */
+  function handleTravelCancel(clientId: string): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    const cancelled = dropPendingTravel(playerId, 'player')
+    if (cancelled === null) return { outbound: [] }
+    return { outbound: [{ clientId, msg: { type: 'pin.travel.cancelled', reason: 'player' } }], travelCancelled: cancelled }
+  }
+
+  return {
+    dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
+  }
+}

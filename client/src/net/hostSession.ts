@@ -36,19 +36,16 @@ import {
   type ViewInputs,
 } from './telaEnviadaNoHost'
 import type { CenarioLidoMessage } from './protocol'
-import { medidaCabeNoMapa } from '../lib/batalha/ferramentasDoJogador'
 import { centroDaCasa } from '../lib/batalha/blocos'
 import { caminhosParaJogador } from '../lib/batalha/caminhoAndado'
-import { paredesQueBarramOCaminho } from '../lib/batalha/movimentoEmBatalha'
 import { aliadosDe } from '../lib/batalha/equipes'
-import type { MedidaCompartilharMessage } from './protocoloDaMedida'
-import type { Agua, CondicaoPropria, DoorState, HazardKind, MapData, Pin, Prop, RegionPoint, Token, TokenContract, Wall } from '../types/map'
-import { hazardPresence, hazardsOf, newHazardEntries, type HazardEntry } from '../lib/hazards'
+import type { CondicaoPropria, DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
+import { hazardPresence, newHazardEntries, type HazardEntry } from '../lib/hazards'
 import { areaTriggerPresence, newAreaTriggerEntries, regionAreaName, type AreaTriggerPresence } from '../lib/areaTriggers'
 import { contractFromTerms, isContractDue, type LoanTerms } from '../lib/tokenLoan'
 import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
-import { createExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, isPointExplored, markAll, markRings, mergeExploration, mergeExplored, resizeExploration, type Exploration } from '../lib/exploration'
-import { buildFloorOutline, pointInRing } from '../lib/floorContour'
+import { createExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markAll, markRings, mergeExploration, mergeExplored, resizeExploration, type Exploration } from '../lib/exploration'
+import { buildFloorOutline } from '../lib/floorContour'
 import { chaoQueLimita, foraDoChaoLivre } from '../lib/offFloor'
 import { comAsAguasDoJogador } from '../lib/agua/comoChao'
 import {
@@ -57,7 +54,6 @@ import {
   allPlayerTokens,
   claimableTokensForPlayer,
   comCabineParaJogador,
-  diceRollForPlayer,
   emptyPlanMemory,
   fichasNaCamadaDoJogador,
   filterFloorMemory,
@@ -68,12 +64,10 @@ import {
   memoryBlockedRings,
   memoryVetoRings,
   noiseCueForPlayer,
-  objetoEscondidoDosJogadores,
   ownTokensInView,
   pinCardForPlayer,
   pinClueForPlayer,
   planOfWholeMap,
-  playerBlockedRings,
   pisoDoGrupo,
   pisoDoJogador,
   playerEyeTokens,
@@ -92,25 +86,18 @@ import {
   type TrancasDaCena,
 } from '../lib/fogFilter'
 import { faixaDoAbalo, type AbaloContagem, type AbaloFaixa } from '../lib/abalo'
-import { MASTER_ROLLER_NAME, rollDice, secureRollDie, type DiceRequest, type HostDiceRoll } from '../lib/dice'
+import { MASTER_ROLLER_NAME, secureRollDie, type HostDiceRoll } from '../lib/dice'
 import { MS_POR_MINUTO, type FimDaEspera, type MinhaEspera } from '../lib/encontroMarcado'
 import { CLUEBOOK_MAX_CLUES } from '../lib/clues'
 import { luzDoPisoDeBaixo, luzParaJogador, periodoDaCena, raioNoPeriodo, type PeriodoLido } from '../lib/periodo'
 import { sameBuilding, sortFloorLabels } from '../lib/buildingFloors'
 import { clampNoiseRangeCells } from '../lib/noise'
 import { guardarPeca, pecaDoPino, progressoDasColecoes, type ColecoesDoJogador, type PecaDeColecao } from '../lib/colecao'
-import { validateTokenMove, type TokenMoveOptions, type TokenMoveRejection } from '../lib/moveValidation'
-import { cliqueParaAndarLigado, trechoNoConhecido } from '../lib/cliqueParaAndar'
 import { tokensOccupy } from '../lib/movementRules'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
-import type { ParedeDoPasso } from '../lib/batalha/blocos'
-import { casasDaMuralha, paredesDaMuralha } from '../lib/batalha/zona'
 import { terrenoAltoDoJogador } from '../lib/terrenoAlto'
-import { paredesParaAndar } from '../lib/barranco'
-import { alcancePeloObjeto, paredesParaAndarDoJogador } from '../lib/obstaculosDeObjeto'
-import { tokenReachesDoor } from '../lib/doorReach'
 import { type LadoDaPorta } from '../lib/ferrolho'
-import { DESTINATION_MIN_INTERVAL_MS, SIGNAL_MIN_INTERVAL_MS, signalColor, type DestinationMark } from '../lib/signals'
+import { signalColor } from '../lib/signals'
 import { cleanPinName } from '../lib/pins'
 import { criarDancaNoHost, type EfeitosDaDanca } from './dancaNoHost'
 import { criarFogoNoHost } from './fogoNoHost'
@@ -127,22 +114,16 @@ import { carriedItemsOf, cleanItemName } from '../lib/items'
 import { acharItemNoMapa } from '../lib/itemNoMapa'
 import { itemAVenda } from '../lib/loja'
 import { vendaNaFicha } from '../lib/vendaDaLoja'
-import { selectedTokenColor } from '../lib/tokenColor'
 import { arrivalSpot, arrivalSpotWithoutPin, freeSeatNear, isExitPassage, oneWayExitsOf, SAIDA_PRINCIPAL, sameDestination } from '../lib/pinTravel'
-import { driveTarget, driverOf, passengerIdsOf, vehicleCarrying, vehicleDrivenBy, withRiders } from '../lib/vehicle'
+import { vehicleCarrying, vehicleDrivenBy } from '../lib/vehicle'
 import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import { MY_NOTES_MAX, MY_NOTES_MIN_INTERVAL_MS, type PersonalNote } from '../lib/minhasNotas'
 import { companionSpots, companionsNear, entourageSeats, type Companion, type Seat } from '../lib/travelTogether'
 import {
-  MAX_PENDING_POINT_ACTIONS_PER_PLAYER,
-  POINT_ACTION_MIN_INTERVAL_MS,
-  hiddenCluesAt,
-  isPointInsideMap,
-  roomNameAt,
   type PointActionKind,
 } from '../lib/pointActions'
 import { carriedBy, carrierIdOf } from '../lib/carry'
-import { congeladaPresaA, estaCongelada, podeAcompanhar } from '../lib/congelar'
+import { podeAcompanhar } from '../lib/congelar'
 import { type ObjetoEmJogo } from './objetoNoHost'
 import {
   type PuzzleAberto,
@@ -158,9 +139,6 @@ import {
   type ChatEntry,
   type ClueEntry,
   type CallRaiseMessage,
-  type DoorPeekMessage,
-  type DestinationMessage,
-  type DiceRollMessage,
   type FloorMemoryWire,
   type FloorsWire,
   type HostMessage,
@@ -169,17 +147,12 @@ import {
   type PinReadMessage,
   type PartyMember,
   type PartyWhere,
-  type PinTravelCancelReason,
   type PlayerMessage,
-  type PlayerLaserMessage,
-  type PointActionMessage,
   type SeatClaimMessage,
   type SeatClaimState,
   type SeatOption,
   type SecretCheckAnswerMessage,
-  type SignalMessage,
   type TokenActionRequestMessage,
-  type TokenMoveMessage,
   type WaitSetMessage,
 } from './protocol'
 import { canPay, cleanTradeTerms, moedasDe, tradeTooBig } from '../lib/troca'
@@ -216,15 +189,13 @@ import { aurasDasFormasDoMapa } from '../lib/batalha/transformacao'
 import type { ContaNaSala } from '../lib/contasDosJogadores'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { type MarcaDaBase } from './nuvem/emissor'
-import { nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaPlayerMessage, type TrocaPlayerMessage } from './protocoloDaTroca'
-import { alcancaPino } from '../regras/alcance'
 import { toWorld, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, noLadoDeChegada, travelLookup, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
-import { valorDoFio, nomeOuAlguem, signalAsToken, nearestTokenTo, tokensTheTableSees, addToSet, normalizeName, inAnyRing, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
-import { PEEK_DURATION_MS, type PlayerStatus, type Outbound, type AppliedMove, type TravelRequest, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TokenActionRequest, type AppliedTransfer, type CaravanStop, type CaravanArrival, type HostSignal, type MasterCall, type CallTarget, type PointActionRequest } from './sessao/tiposDosPedidos'
+import { valorDoFio, nomeOuAlguem, addToSet, normalizeName, inAnyRing, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
+import { type PlayerStatus, type Outbound, type AppliedMove, type TravelRequest, type AppliedPinPassage, type TokenActionRequest, type AppliedTransfer, type CaravanStop, type CaravanArrival, type MasterCall, type CallTarget } from './sessao/tiposDosPedidos'
 import { type HostResult, type TradeProposeRefusal, type LoanReturn, type ReclaimedSeat, type CharacterTokensGiven, type FichasPeloNome, type EntradaComConta, type AreaTriggerEntryNotice, type HazardEntryNotice, type HeldTokens, type PlayerInfo, type PinClueState } from './sessao/resultadoDaSessao'
-import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
+import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 import { isSecretCheckSettled, type OpenCall, type SecretCheckRecord, type PlayerWait, type PendingLetter, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingTokenAction, type PendingPurchase, type Ferrolho, type Barra, type PendingBarDispute, type PendingTrade, type ValidTravel, type PlayerRecord } from './sessao/registrosDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
@@ -236,6 +207,8 @@ import { criarPersonagensNaSessao } from './sessao/personagensNaSessao'
 import { criarTrocasNaSessao } from './sessao/trocasNaSessao'
 import { criarFichaNaSessao } from './sessao/fichaNaSessao'
 import { criarPortasEPinosNaSessao } from './sessao/portasEPinosNaSessao'
+import { criarSinaisNaSessao } from './sessao/sinaisNaSessao'
+import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -365,8 +338,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // por conexão que recebeu ponto, o nome e a cor da ficha COMO AQUELE jogador
   // a vê (`signalOriginFor`). O `off` repete o mesmo; some quando o gesto acaba.
   const laserTableOrigins = new Map<string, { key: string; byClient: Map<string, { from: string; color: string }> }>()
-  // Contador das chaves de rastro: nova a cada gesto, nunca derivada do jogador.
-  let laserGestureCount = 0
   // Por playerId: o pedido da porta trancada que espera o mestre (no máximo um).
   const pendingDoors = porJogador.registrar('conexao', new Map<string, PendingDoor>())
   // Por playerId: o mesmo limite do toque, para o pedido da porta trancada.
@@ -3284,857 +3255,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     return { ...result, waitsChanged: true }
   }
 
-  /**
-   * CLICAR PARA ANDAR: o trecho da ficha até (`to.x`, `to.y`) fica todo no que
-   * o jogador conhece — a visão e a memória do último snapshot dele, fora das
-   * zonas ocultas que ele recebeu. Sem snapshot ainda, ele não conhece nada.
-   */
-  function caminhadaNoConhecido(playerId: string, map: MapData, tokenId: string, to: { x: number; y: number }): boolean {
-    const memory = existingMemory(playerId, map)
-    const token = map.tokens.find((t) => t.id === tokenId)
-    if (memory === undefined || token === undefined) return false
-    return trechoNoConhecido(map, token, to, { explored: memory.exp, vision: memory.vision, concealed: memory.ocultas ?? memory.covered })
-  }
-
-  /**
-   * MODO BATALHA (regra de 27/10, esbarrar REVELA E AVISA): o passo andou
-   * menos do que andaria só com as paredes que o jogador conhece (a mesma
-   * conta da prévia dele, `previaDoPasso.ts`)? Então devolve as paredes fora
-   * do recorte que barraram a ficha (vazio quando não foi parede).
-   */
-  function paredesDoEsbarrao(
-    floorMap: MapData,
-    playerId: string,
-    msg: TokenMoveMessage,
-    ownership: Parameters<typeof validateTokenMove>[2],
-    occupants: readonly Token[] | undefined,
-    paredesDoJogador: readonly Wall[],
-    blocosNoHost: number,
-    muralha: readonly ParedeDoPasso[],
-  ): Wall[] {
-    // L7 (MUR): a Muralha é parede que ele conhece: entra na conta "só com o que ele conhece" também.
-    const soConhecidas = validateTokenMove({ ...floorMap, walls: [...paredesDoJogador] }, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, {
-      occupants,
-      batalha: { paredesDoJogador, comCaminho: true, muralha },
-    })
-    if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
-    const conhecidas = new Set(paredesDoJogador.map((w) => w.id))
-    return paredesQueBarramOCaminho(soConhecidas.caminho, floorMap.walls, conhecidas, floorMap.grid, floorMap.width, floorMap.height)
-  }
-
-  /**
-   * MODO BATALHA: as paredes que o jogador conhece no piso `piso` da cena
-   * `mapId` — as da última tela que saiu para ele (`telaDoJogador`: a da
-   * entrada também conta). `null` sem tela dessa cena (aí ele não conhece nada
-   * a mais nem a menos que o mestre).
-   */
-  function paredesDoRecorte(playerId: string, mapId: string, piso: number, de: RegionPoint | null): Wall[] | null {
-    const recorte = telaDoJogador.get(playerId)
-    // BARRANCO: o que ele vê do barranco (o do recorte) também segura a conta dele.
-    // OBJETO QUE BARRA: e o objeto grande que ele vê (os do recorte), menos o que contém a ficha (`de`).
-    return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDoJogador(mapaDoPiso(recorte, piso).walls, recorte, piso, de)
-  }
-
-  /**
-   * L7 (MUR): as paredes da Muralha de pé na batalha da cena (`casasDaMuralha`, a mesma conta da Arena e do treino),
-   * em px de mundo do mapa (`grade`). Sem batalha nesta ponte, ou sem Muralha, nenhuma. A Muralha da batalha é de
-   * todos na luta (o mestre a vê desenhada e o jogador a recebe no estado da batalha): conta como parede que ele conhece.
-   */
-  function paredesDaMuralhaDaCena(scene: HostScene, grade: number): ParedeDoPasso[] {
-    return paredesDaMuralha(casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas), grade)
-  }
-
-  /**
-   * OBJETO QUE BARRA: o objeto está na última tela que saiu para o jogador da
-   * cena `mapId` (`telaDoJogador`: ele o está vendo)? Sem tela dessa cena,
-   * nenhum está. É o que decide se a recusa do passo pode dizer "objeto"
-   * (`objetoAVista` em `lib/moveValidation.ts`). A lista de ids só é montada se
-   * alguém perguntar: no passo recusado por um objeto.
-   */
-  function objetoNaTela(playerId: string, mapId: string): (prop: Prop) => boolean {
-    const recorte = telaDoJogador.get(playerId)
-    if (recorte === undefined || recorte.id !== mapId) return () => false
-    let ids: Set<string> | null = null
-    return (prop) => (ids ??= new Set(recorte.props.map((p) => p.id))).has(prop.id)
-  }
-
-  /**
-   * ÁGUA QUE BARRA: o par de `objetoNaTela` — a água está na última tela que saiu para o jogador da cena
-   * `mapId`? Se não está (névoa, escuro, teto fechado), a recusa do passo é a da parede que ele não vê
-   * (`aguaAVista` em `lib/moveValidation.ts`): "A água barra a passagem" contaria que ali há água.
-   */
-  function aguaNaTela(playerId: string, mapId: string): (agua: Agua) => boolean {
-    const recorte = telaDoJogador.get(playerId)
-    if (recorte === undefined || recorte.id !== mapId) return () => false
-    let ids: Set<string> | null = null
-    return (agua) => (ids ??= new Set((recorte.aguas ?? []).map((a) => a.id))).has(agua.id)
-  }
-
-  function handleMove(clientId: string, msg: TokenMoveMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    // O movimento vale na cena DELE: token de outra cena é `unknown_token` aqui.
-    const scene = sceneFor(playerId, world)
-    // Sem cena (aventura aberta, ficha em lugar nenhum): não há onde mover.
-    if (scene === null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'unknown_token' })
-    // Cena pausada: a mesma recusa de sempre, e a ficha volta ao lugar na tela dele.
-    if (inPausedScene(scene)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'paused' })
-    // MAPA-MUNDI: a caravana é do mestre. O jogador nem recebe a própria ficha
-    // aqui; um pedido com o id dela (guardado da cena de antes) é travado.
-    if (isWorldMap(scene.map)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
-    // VOLTO JÁ: a ficha de quem saiu da mesa fica travada, como a que o mestre trava.
-    if (awayPlayers.has(playerId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
-    // CLICAR PARA ANDAR: o mestre desligou a caminhada nesta cena; o arrasto (sem a marca) segue.
-    if (msg.caminhada === true && !cliqueParaAndarLigado(scene.map)) {
-      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'caminhada_desligada' })
-    }
-    // LEVAR FICHA JUNTO: o ferido que ela leva sai do caminho junto com ela, então
-    // não ocupa a casa para onde ela vai. O vínculo vem do mapa do MESTRE: o
-    // recorte do jogador não o carrega.
-    const carriedIds = new Set(carriedBy(scene.map, msg.tokenId).map((t) => t.id))
-    // VEÍCULO: a ficha do jogador a bordo. Passageiro que não é o motorista não
-    // anda (andar sozinho o derrubaria do veículo, e quem dirige é o primeiro a
-    // bordo): a recusa diz "desça para andar". Só para a ficha DELE — a de
-    // outro lê `not_owner` no `validateTokenMove`, sem saber que vai a bordo.
-    const carrier = vehicleCarrying(scene.map, msg.tokenId)
-    if (carrier !== null && (ownership[playerId] ?? []).includes(msg.tokenId) && driverOf(scene.map, carrier.id) !== msg.tokenId) {
-      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'a_bordo' })
-    }
-    // O MOTORISTA leva o veículo e todos a bordo: nenhum deles ocupa a casa para onde o grupo vai.
-    if (carrier !== null) for (const id of [carrier.id, ...passengerIdsOf(scene.map, carrier.id)]) carriedIds.add(id)
-    const occupants = occupantsSeenBy(playerId, scene.map)?.filter((t) => !carriedIds.has(t.id))
-    // PISOS: só as paredes (e as fichas) do piso da ficha seguram o passo — o piso de cima não é teto aqui.
-    const piso = tokenPisoOf(msg.tokenId, scene.map)
-    const floorMap = mapaDoPiso(scene.map, piso)
-    // B6: o host pede as casas andadas (`comCaminho`) para o caminho andado; a resposta ao jogador não as leva.
-    // OBJETO QUE BARRA: sem tela dessa cena ele não está vendo objeto nenhum, e as paredes dele são só as do
-    // mapa e do barranco: o objeto barra no host (`validateTokenMove`) sem entrar no que ele "conhece".
-    const deOndeSai = floorMap.tokens.find((t) => t.id === msg.tokenId) ?? null
-    // L7 (MUR): a Muralha de pé na batalha da cena é parede para o passo dele (a mesma regra da Arena e do treino).
-    const batalha = emBatalha(scene)
-      ? {
-          paredesDoJogador: paredesDoRecorte(playerId, scene.map.id, piso, deOndeSai) ?? paredesParaAndar(floorMap.walls, floorMap, piso),
-          comCaminho: true,
-          muralha: paredesDaMuralhaDaCena(scene, floorMap.grid),
-        }
-      : undefined
-    // "Objeto no caminho" só do objeto que está na tela DELE; o que ele não vê barra igual e responde como parede.
-    const objetoAVista = objetoNaTela(playerId, scene.map.id)
-    // A água também: a que ele não está vendo barra igual, sem dizer que é água.
-    const aguaAVista = aguaNaTela(playerId, scene.map.id)
-    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista })
-    if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
-    // CLICAR PARA ANDAR: o trecho marcado anda só no que ele conhece (a conta da
-    // tela dele, aqui no host). Depois de todas as recusas de sempre: a marca só acrescenta.
-    if (msg.caminhada === true && !caminhadaNoConhecido(playerId, scene.map, msg.tokenId, result)) {
-      return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'nevoa' })
-    }
-    // CONGELAR FICHA: a própria ficha congelada já voltou pela trava do passo
-    // (`travaDaFichaDoJogador`). Quem iria PRESO a ela — a bordo do veículo,
-    // levado — anda junto no mapa do mestre (`setTokenPosition`): congelado
-    // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
-    if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
-    // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`).
-    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, objetoAVista, aguaAVista)
-    if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
-    // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre) e vão na resposta.
-    const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
-    if (result.blocos !== undefined && result.blocos > 0) {
-      const jogador = { playerId, nome: nomeDoJogadorNoHistorico(players.get(playerId)?.name ?? '') }
-      options.onBatalhaAndou?.(tableSceneKey(scene), msg.tokenId, result.blocos, result.caminho ?? [], jogador)
-    }
-    // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
-    // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
-    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha)
-    if (esbarrao.length > 0) {
-      const memoria = existingMemory(playerId, scene.map)
-      const invisiveis = esbarrao.filter((w) => w.hidden === true)
-      if (memoria !== undefined && invisiveis.length > 0) {
-        memoria.paredesReveladas ??= new Set()
-        for (const w of invisiveis) memoria.paredesReveladas.add(w.id)
-      }
-      options.onEsbarrouNaParede?.(players.get(playerId)?.name ?? playerId, invisiveis.length > 0)
-    }
-    // `landing` só leva o motivo; o ponto já passou pelo recorte em `validateTokenMove`
-    // (chão em zona oculta ou sala secreta nunca vira destino; sala com teto vira,
-    // como no movimento normal, e o teto abre porque a ficha entrou).
-    const landing = result.landing === undefined ? {} : { landing: result.landing }
-    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos }
-    const outbound: Outbound[] = [{ clientId, msg: accepted }]
-    // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
-    // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
-    const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
-    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world) }
-    // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
-    // passagem conta cada ficha dele no lugar novo, não só a motorista.
-    const cancelled = travelLeftBehind(playerId, scene, drive === null ? new Map([[msg.tokenId, { x: result.x, y: result.y }]]) : drivenTo(scene.map, drive))
-    if (cancelled === null) return { outbound, applyMove }
-    // Depois do aceite: o jogador vê a ficha no lugar novo e, logo em seguida, que o pedido caiu.
-    outbound.push({ clientId, msg: { type: 'pin.travel.cancelled', reason: 'far' } })
-    return { outbound, applyMove, travelCancelled: cancelled }
-  }
-
-  /**
-   * VEÍCULO — o passo do MOTORISTA, já aceito para a ficha dele em (x, y),
-   * levado ao veículo: o veículo vai o mesmo deslocamento (`driveTarget`). O
-   * trajeto do VEÍCULO passa pela regra do passo do mestre (parede, chão, borda
-   * do mapa — `validateTokenMove` com `isHost`, a mesma de `followStep`), na
-   * planta do piso dele; barrado, o passo inteiro não vale. O veículo segurado
-   * ou congelado pelo mestre, ou uma ficha congelada a bordo, também seguram.
-   * Quem vai a bordo e a parede barra fica e desce, como no arrasto do veículo
-   * (`moveTokenWithVehicle`). `null` = a ficha não é motorista.
-   * CONSTRUÇÕES (12/11/2026, decisão do mestre): o objeto que barra a ficha do
-   * jogador barra também o veículo que ele dirige (`objetosBarram`); a recusa
-   * "Objeto no caminho" só do objeto que está na tela dele (`objetoAVista`); a água que barra, também
-   * (`aguaAVista`).
-   */
-  function driveVehicleStep(
-    map: MapData,
-    driverId: string,
-    x: number,
-    y: number,
-    objetoAVista: TokenMoveOptions['objetoAVista'],
-    aguaAVista: TokenMoveOptions['aguaAVista'],
-  ): { ok: true; vehicleId: string; x: number; y: number } | { ok: false; reason: TokenMoveRejection } | null {
-    const target = driveTarget(map, driverId, x, y)
-    const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
-    if (target === null || vehicle === undefined) return null
-    if (vehicle.locked === true) return { ok: false, reason: 'locked' }
-    if (estaCongelada(vehicle) || congeladaPresaA(map, [vehicle.id]) !== null) return { ok: false, reason: 'congelado' }
-    const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, objetoAVista, aguaAVista })
-    if (!step.ok) return { ok: false, reason: step.reason }
-    return { ok: true, ...target }
-  }
-
-  /**
-   * VEÍCULO — onde fica cada ficha que o passo do veículo leva (`withRiders`,
-   * a mesma conta de `moveTokenWithVehicle`): o veículo e quem a parede não
-   * barra, todos pelo mesmo deslocamento.
-   */
-  function drivenTo(map: MapData, drive: { vehicleId: string; x: number; y: number }): Map<string, { x: number; y: number }> {
-    const vehicle = map.tokens.find((t) => t.id === drive.vehicleId)
-    if (vehicle === undefined) return new Map()
-    const dx = drive.x - vehicle.x
-    const dy = drive.y - vehicle.y
-    const moving = withRiders(map, new Set([vehicle.id]), dx, dy)
-    return new Map(map.tokens.filter((t) => moving.has(t.id)).map((t) => [t.id, { x: t.x + dx, y: t.y + dy }]))
-  }
-
-  /**
-   * DESISTIR DO PEDIDO — o pedido cai sozinho quando nenhuma ficha dele (a que
-   * andou, já no lugar novo) alcança mais o pino (`alcancaPino`, a mesma
-   * conta do pedido e do "Deixar ir"): esperar o mestre seria esperar uma
-   * recusa. Andar em volta do pino sem sair do alcance não derruba. Pino que
-   * não está nesta cena (ou sumiu) não conta aqui: é a revalidação do
-   * "Deixar ir" que recusa.
-   */
-  function travelLeftBehind(playerId: string, scene: HostScene, movedTo: ReadonlyMap<string, { x: number; y: number }>): TravelCancelled | null {
-    const pending = pendingTravels.get(playerId)
-    if (pending === undefined) return null
-    const pin = scene.map.pins.find((p) => p.id === pending.pinId)
-    if (pin === undefined) return null
-    const owned = new Set(ownership[playerId] ?? [])
-    // Só as fichas que o jogador enxerga, igual ao pedido e ao "Deixar ir"
-    // (filterMapForPlayer): ficha escondida pelo mestre não segura o pedido
-    // nem vaza, por andar, que está perto do pino.
-    // ALCANCE PELO OBJETO (J9): sem recorte aqui (a conta corre a cada passo), os objetos do mestre
-    // menos os que nenhum jogador recebe (`objetoEscondidoDosJogadores`; `hidden`/`secret` já não barram).
-    const escondido = objetoEscondidoDosJogadores(scene.map)
-    // A escada do pino (a inteira é o alcance) vem do mapa do mestre: a secreta já foi recusada no pedido.
-    const pelosObjetos = alcancePeloObjeto({ grid: scene.map.grid, props: scene.map.props.filter((p) => !escondido(p)), stairs: scene.map.stairs })
-    const stillReaches = fichasNaCamadaDoJogador(scene.map).some((t) => {
-      if (!owned.has(t.id) || t.hidden === true) return false
-      const novo = movedTo.get(t.id)
-      return alcancaPino(novo === undefined ? t : { ...t, ...novo }, pin, scene.map.grid, pelosObjetos)
-    })
-    if (stillReaches) return null
-    return dropPendingTravel(playerId, 'far')
-  }
-
-  /** Tira o pedido de `playerId` da espera e diz ao integrador de quem era. Sem pedido: `null`. */
-  function dropPendingTravel(playerId: string, reason: PinTravelCancelReason): TravelCancelled | null {
-    const pending = pendingTravels.get(playerId)
-    const record = players.get(playerId)
-    if (pending === undefined || record === undefined) return null
-    pendingTravels.delete(playerId)
-    return { requestId: pending.requestId, playerId, playerName: record.name, reason }
-  }
-
-  /**
-   * CONGELAR FICHA — os pedidos que o mestre congelou no meio da espera: a
-   * conta é a do "Deixar ir" (`validTravel`, com os mesmos argumentos de
-   * `approveTravel`), e só o motivo `congelado` solta — o resto continua
-   * esperando o mestre, como sempre. O jogador lê a recusa agora, em vez de
-   * esperar um clique que não o levaria. Sem ficha congelada em cena nenhuma
-   * não confere nada: é o caso de quase todo broadcast.
-   */
-  function dropFrozenTravels(world: HostWorld): { outbound: Outbound[]; frozen: FrozenTravel[] } {
-    const outbound: Outbound[] = []
-    const frozen: FrozenTravel[] = []
-    if (pendingTravels.size === 0 || !allScenes(world).some((scene) => scene.map.tokens.some(estaCongelada))) return { outbound, frozen }
-    for (const pending of [...pendingTravels.values()]) {
-      const check = validTravel(pending.playerId, pending.pinId, pending.exitId, world, false, pending.trancada === true, pending.tokenIds, pending.chosenReach)
-      if (check.ok || check.reason !== 'congelado') continue
-      pendingTravels.delete(pending.playerId)
-      const record = players.get(pending.playerId)
-      if (record === undefined) continue
-      frozen.push({ requestId: pending.requestId, playerId: pending.playerId, playerName: record.name })
-      if (record.clientId !== null) outbound.push({ clientId: record.clientId, msg: { type: 'pin.travel.rejected', reason: 'congelado' } })
-    }
-    return { outbound, frozen }
-  }
-
-  /**
-   * "Desistir": o jogador retira o pedido que espera o mestre. Se o mestre já
-   * respondeu (a resposta chegou ao host antes), não há o que retirar e nada
-   * sai — o jogador lê a resposta do mestre, que é o que valeu.
-   */
-  function handleTravelCancel(clientId: string): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const cancelled = dropPendingTravel(playerId, 'player')
-    if (cancelled === null) return { outbound: [] }
-    return { outbound: [{ clientId, msg: { type: 'pin.travel.cancelled', reason: 'player' } }], travelCancelled: cancelled }
-  }
-
-  /** O jogador já conhece o ponto: está na visão do último snapshot ou numa célula explorada deste mapa. */
-  const knowsPoint = (playerId: string, map: MapData, point: RegionPoint): boolean => {
-    const memory = existingMemory(playerId, map)
-    if (memory === undefined) return false
-    return memory.vision.some((ring) => ring.length >= 3 && pointInRing(point, ring)) || isPointExplored(memory.exp, point)
-  }
-
-  /**
-   * Como a ficha de quem sinaliza ou aponta chega a OUTRO jogador
-   * (`receiverId`): a mais perto do ponto entre as que a mesa pode ver
-   * (`tableTokens`) E que saíram no último recorte dele, com o nome e a cor da
-   * cópia que ele recebeu — vulto sai sem nome, no cinza neutro. Nenhuma, sem
-   * nome: escolher entre todas diria o nome da ficha que a zona oculta, a sala
-   * secreta, o teto fechado ou a névoa escondem dele.
-   */
-  const signalOriginFor = (receiverId: string, tableTokens: readonly Token[], map: MapData, point: RegionPoint): { from: string; color: string } => {
-    const tableIds = new Set(tableTokens.map((t) => t.id))
-    // Sem memória desta cena ele não recebeu ficha nenhuma dela.
-    const received = (existingMemory(receiverId, map)?.tokens ?? []).filter((t) => tableIds.has(t.id))
-    return signalAsToken(nearestTokenTo(received, point), false)
-  }
-
-  /**
-   * O repasse do sinal aos colegas: só quem joga na mesma cena e já conhece o
-   * ponto, e nunca ponto em zona oculta ativa ou sala secreta — senão o sinal
-   * diria que existe algo naquele lugar. Cada colega lê a ficha como ela
-   * chegou a ele (`signalOriginFor`), nunca o nome da jogadora.
-   */
-  function relaySignalToColleagues(playerId: string, scene: HostScene, point: RegionPoint, tableTokens: readonly Token[], world: HostWorld): Outbound[] {
-    const map = scene.map
-    // Sala secreta vale como zona oculta: repassar o sinal diria aos outros que ali existe algo.
-    if (playerBlockedRings(floorMapOf(playerId, map)).some((ring) => ring.length >= 3 && pointInRing(point, ring))) return []
-    const outbound: Outbound[] = []
-    const piso = pisoOf(playerId, map)
-    for (const [otherClient, otherId] of byClient) {
-      if (otherId === playerId || statusOf(otherId) !== 'playing') continue
-      // Quem está em outra cena não recebe: o ponto é deste mapa, e a
-      // memória antiga dele desta cena diria que o sinal é para lá.
-      if (sceneFor(otherId, world) !== scene) continue
-      // PISOS: nem quem está em outro piso — o sinal diria que alguém anda lá.
-      if (pisoOf(otherId, map) !== piso) continue
-      if (!knowsPoint(otherId, map, point)) continue
-      outbound.push({ clientId: otherClient, msg: { type: 'signal', x: point.x, y: point.y, ...signalOriginFor(otherId, tableTokens, map, point) } })
-    }
-    return outbound
-  }
-
-  /**
-   * ECO DO SINAL — o eco sai cheio (sem `unheard`) só quando o ponto está na
-   * visão ATUAL de quem sinalizou, fora do que ele já sabe que está escondido
-   * (zona oculta e teto fechado do recorte dele), e na visão ATUAL de um colega
-   * desta cena cuja ficha ele está vendo agora.
-   *
-   * ZONA DE PERIGO: a visão do colega que conta aqui é a de raio SEM perigo.
-   * A enviada ao colega já vem encolhida pela fumaça (`visionRadiusAt`),
-   * inclusive a que o mestre esconde de quem sinaliza (sala que encosta em zona
-   * oculta, camada escondida, teto fechado); usá-la faria a forma do eco contar
-   * que existe fumaça escondida onde está o colega. O preço: colega numa fumaça
-   * à vista pode não ver o ponto e o eco sair cheio mesmo assim.
-   *
-   * Por que não perguntar "alguém recebeu?" (`toOthers`): a resposta diria
-   * - o formato da sala secreta: dentro dela ninguém recebe, logo ao lado sim;
-   * - o que um colega explorou dentro da névoa de quem sinaliza (a planta);
-   * - que há colega na cena mesmo sem a ficha dele à vista.
-   * As visões usadas aqui são as enviadas, montadas SEM as paredes da sala
-   * secreta; então dentro e ao lado da sala o eco é o mesmo, e dentro da sala
-   * ele sai cheio embora ninguém receba (o preço de não desenhar a sala).
-   * Colega que só lembra o ponto (explorado, fora da visão) recebe o sinal,
-   * mas não conta aqui: a exploração dele não passa na borda da sala secreta.
-   *
-   * DIVERGE DO PEDIDO def-sinal-some-calado ("tracejado quando ninguém
-   * recebe"): nos dois casos acima o tracejado não bate com a entrega, e não
-   * há regra exata sem vazar. Decisão pendente do dono do pedido.
-   */
-  const echoHeard = (playerId: string, scene: HostScene, world: HostWorld, point: RegionPoint): boolean => {
-    const map = scene.map
-    const mine = existingMemory(playerId, map)
-    if (mine === undefined || !inAnyRing(mine.vision, point) || inAnyRing(mine.covered, point)) return false
-    const inSight = new Set(mine.party)
-    // Sem perigo no mapa, a visão enviada já é a de raio cheio: não recalcula.
-    const withoutHazards: MapData | null = hazardsOf(map).length === 0 ? null : { ...map, hazards: [] }
-    for (const otherId of byClient.values()) {
-      if (otherId === playerId || statusOf(otherId) !== 'playing' || sceneFor(otherId, world) !== scene) continue
-      if (!(ownership[otherId] ?? []).some((id) => inSight.has(id))) continue
-      const theirs = existingMemory(otherId, map)
-      if (theirs === undefined) continue
-      // Mesmo raio do snapshot do colega (`tokenRadiusIn`), só sem o perigo.
-      const vision = withoutHazards === null ? theirs.vision : filterMapForPlayer(withoutHazards, otherId, ownership, tokenRadiusIn(otherId, map)).vision
-      if (inAnyRing(vision, point)) return true
-    }
-    return false
-  }
-
-  /**
-   * O mestre sempre recebe o sinal (campo `signal`) e quem sinalizou recebe o
-   * eco (ver `echoHeard`). Os colegas recebem pela regra de
-   * `relaySignalToColleagues` (só quem já conhece o ponto, fora de zona oculta
-   * ativa), menos no sinal `audience: 'master'` (o do toque longo, antes do menu).
-   *
-   * "Sinalizar" no menu depois do toque longo repete o MESMO ponto: a qualquer
-   * tempo (dentro ou fora do intervalo mínimo), estende o sinal discreto aos
-   * colegas, uma vez, sem novo ping nem bipe no mestre (ele já recebeu).
-   *
-   * Sinal fora do mapa, de quem não joga ou antes do intervalo mínimo é
-   * descartado em silêncio (não é mensagem malformada).
-   */
-  function handleSignal(clientId: string, msg: SignalMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    if (msg.x < 0 || msg.y < 0 || msg.x > map.width * map.grid || msg.y > map.height * map.grid) return { outbound: [] }
-    const point = { x: msg.x, y: msg.y }
-    const ownTokens = tokensTheOwnerSees(playerId, map)
-    // Quem sinaliza lê a ficha dele como ele a vê (nome real); cada outro, como
-    // ela chegou a ele (`signalOriginFor`).
-    const echoToken = nearestTokenTo(ownTokens, point)
-    const tableTokens = tokensTheTableSees(ownTokens, map)
-    const message: HostMessage = { type: 'signal', x: msg.x, y: msg.y, ...signalAsToken(echoToken, true) }
-    const toColleagues = msg.audience !== 'master'
-    const at = now()
-    const last = lastSignal.get(playerId)
-    // Estender não depende do relógio: o menu fica aberto o quanto a pessoa
-    // leva para ler, e o ponto idêntico ao do gesto (px de mundo exato) é o
-    // Sinalizar desse menu. Fora da janela, virar sinal novo pingaria o
-    // mestre de novo pelo mesmo ponto.
-    if (last !== undefined && toColleagues && !last.relayed && last.x === msg.x && last.y === msg.y) {
-      last.relayed = true
-      // O repasse conta no limite de 1 por segundo, para os colegas não receberem em rajada.
-      last.at = at
-      return { outbound: relaySignalToColleagues(playerId, scene, point, tableTokens, world) }
-    }
-    if (last !== undefined && at - last.at < SIGNAL_MIN_INTERVAL_MS) return { outbound: [] }
-    lastSignal.set(playerId, { at, x: msg.x, y: msg.y, relayed: toColleagues })
-
-    // Eco de quem sinalizou: `unheard` quando nenhum colega À VISTA vê o ponto —
-    // não quando ninguém recebeu (os dois divergem; ver `echoHeard`).
-    // NÃO é "nenhum repasse saiu": isso viraria oráculo (ver `echoHeard`).
-    const echo: HostMessage = echoHeard(playerId, scene, world, point) ? message : { ...message, unheard: true }
-    const outbound: Outbound[] = [{ clientId, msg: echo }]
-    if (toColleagues) outbound.push(...relaySignalToColleagues(playerId, scene, point, tableTokens, world))
-    // O mestre vê a jogadora real, na cor da FICHA dela (a do laser e da marca;
-    // sem cor, a fixa dela), e o nome real da ficha junto.
-    const signal: HostSignal = { playerId, name: record.name, color: laserColorOf(playerId, map), x: msg.x, y: msg.y }
-    if (echoToken !== null) signal.tokenName = echoToken.name
-    // Mesma regra de `backgroundSceneId`: a cena aberta e o mapa solto não levam o campo.
-    if (scene !== world.open && scene.sceneId !== null) signal.background = { sceneId: scene.sceneId, name: scene.name }
-    return { outbound, signal }
-  }
-
-  /**
-   * DADO ROLADO NA SALA: quem recebe a rolagem é a MESA INTEIRA — todo jogador
-   * conectado, em qualquer cena, jogando ou aguardando a ficha. A rolagem não
-   * diz nada de onde ninguém está (`diceRollForPlayer` só deixa passar quem
-   * rolou, o dado e o resultado), então não há o que recortar por cena. A
-   * escondida do mestre o recorte devolve `null`, e ela não sai para ninguém.
-   */
-  const diceOutbound = (roll: HostDiceRoll): Outbound[] => {
-    const forPlayers = diceRollForPlayer(roll)
-    if (forPlayers === null) return []
-    // Um objeto por destinatário: quem despacha pode mexer num sem tocar o dos outros.
-    return [...byClient.keys()].map((clientId): Outbound => ({ clientId, msg: { type: 'dice.rolled', roll: { ...forPlayers, results: [...forPlayers.results] } } }))
-  }
-
-  /**
-   * "Espiar" pela porta FECHADA encostada no token do jogador. Mesma autoridade
-   * do `door.toggle` (e o mesmo limite por jogador): porta visível para ele
-   * agora e token perto. Trancada NÃO recusa — espiar pela fechadura é
-   * justamente o que se faz numa porta trancada. Porta aberta não tem o que
-   * espiar e não faz nada. Porta que o mestre marcou sem espiar
-   * (`DoorState.semEspiar`) recusa com `no_peek`, que só diz "não dá para
-   * espiar aqui" — nada do outro lado, nem do cadeado; o jogador já recebe a
-   * marca na porta que vê. Aceito, a visão DELE atravessa a porta por
-   * `PEEK_DURATION_MS` (`peekingFor`); a porta do mestre não muda.
-   */
-  function handleDoorPeek(clientId: string, msg: DoorPeekMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    const at = now()
-    const last = lastDoorToggleAt.get(playerId)
-    if (last !== undefined && at - last < DOOR_TOGGLE_MIN_INTERVAL_MS) return { outbound: [] }
-    lastDoorToggleAt.set(playerId, at)
-
-    const reject = (reason: 'far' | 'not_visible' | 'no_peek'): HostResult => reply(clientId, { type: 'door.toggle.rejected', wallId: msg.wallId, reason })
-    const wall = map.walls.find((w) => w.id === msg.wallId)
-    if (wall === undefined || wall.door === null) return reject('not_visible')
-    const memory = memoryFor(playerId, map, world)
-    // Sem o espiar de antes: a porta tem de estar à vista pela visão de sempre,
-    // no período da cena (Luz L3: à noite, a visão curta e o claro das luzes).
-    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), undefined, secretReveals)
-    // Porta secreta nunca entra aqui: para o jogador ela é parede (`lib/fogFilter.ts`).
-    if (!view.visibleDoorIds.includes(wall.id)) return reject('not_visible')
-    // Aberta, trancada ou não, responde igual: o jogador a recebe aberta e sem cadeado, e o pedido não pode contar o resto.
-    if (wall.door.open) return { outbound: [] }
-    // Depois da visibilidade: porta que ele não vê recusa como qualquer parede, sem dizer que é porta.
-    if (wall.door.semEspiar === true) return reject('no_peek')
-    const owned = new Set(ownership[playerId] ?? [])
-    const near = view.map.tokens.some((t) => owned.has(t.id) && tokenReachesDoor(t, wall, map.grid))
-    if (!near) return reject('far')
-    peeks.set(playerId, { sceneKey: sceneKey(scene), wallId: wall.id, until: at + PEEK_DURATION_MS })
-    return { outbound: [], peek: { playerId, playerName: record.name, wallId: wall.id } }
-  }
-
-  const newDiceRoll = (request: DiceRequest, from: string): HostDiceRoll => {
-    const { results, total } = rollDice(request, rollDie)
-    return { id: randomId(), from, count: request.count, sides: request.sides, modifier: request.modifier, results, total, at: now() }
-  }
-
-  /**
-   * O jogador PEDE a rolagem; quem rola é o host. Rolagem de quem não entrou
-   * recusa; a de dentro do intervalo mínimo morre em silêncio (não é mensagem
-   * malformada, é dedo apressado ou laço).
-   */
-  function handleDiceRoll(clientId: string, msg: DiceRollMessage): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    if (record === undefined) return { outbound: [] }
-    const at = now()
-    const last = lastDiceRollAt.get(playerId)
-    if (last !== undefined && at - last < DICE_ROLL_MIN_INTERVAL_MS) return { outbound: [] }
-    lastDiceRollAt.set(playerId, at)
-    const roll = newDiceRoll(msg, record.name)
-    return { outbound: diceOutbound(roll), diceRoll: roll }
-  }
-
-  /**
-   * As fichas DELE que o recorte manda ao próprio dono (`ownTokens` de
-   * `filterMapForPlayer`): fora da camada Fichas escondida e não ocultas. A
-   * ficha que o mestre guarda (hidden) não dá nome nem cor nem ao dono.
-   */
-  const tokensTheOwnerSees = (playerId: string, map: MapData): Token[] => {
-    const owned = ownership[playerId] ?? []
-    return fichasNaCamadaDoJogador(map).filter((t) => owned.includes(t.id) && !t.hidden)
-  }
-
-  /** A cor do laser do jogador NA TELA DO MESTRE: a da ficha DELE nesta cena; sem cor, a fixa dele (`signalColor`). O sinal e o laser da mesa leem a ficha (`signalAsToken`). */
-  const laserColorOf = (playerId: string, map: MapData): string => {
-    const owned = ownership[playerId] ?? []
-    for (const t of map.tokens) {
-      if (!owned.includes(t.id)) continue
-      const chosen = selectedTokenColor(t)
-      if (chosen !== null) return chosen
-    }
-    return signalColor(playerId)
-  }
-
-  /**
-   * Tira a marca de quem não está mais onde a pôs: perdeu a última ficha, ou
-   * a ficha dele está em outra cena ou em outro piso. Uma marca "vamos para
-   * cá" de quem já foi embora mandaria o grupo a lugar nenhum — e diria onde
-   * ele esteve.
-   */
-  const pruneDestinations = (world: HostWorld): void => {
-    for (const [ownerId, mark] of destinations) {
-      const scene = statusOf(ownerId) === 'playing' ? sceneFor(ownerId, world) : null
-      if (scene === null || sceneKey(scene) !== mark.scene || pisoOf(ownerId, scene.map) !== mark.piso) destinations.delete(ownerId)
-    }
-  }
-
-  /**
-   * As marcas que `playerId` pode ver agora: só as da cena DELE; a própria
-   * sempre; a dos outros só em ponto que ele já conhece (visão do último
-   * snapshot ou explorado) e fora de zona oculta ativa e de sala secreta — a
-   * mesma regra do sinal, porque a marca diria que ali existe algo. Quem
-   * aguarda, ou não está em cena nenhuma, vê lista vazia.
-   */
-  const destinationsFor = (playerId: string, world: HostWorld): DestinationMark[] => {
-    if (statusOf(playerId) !== 'playing') return []
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return []
-    const key = sceneKey(scene)
-    const blocked = playerBlockedRings(floorMapOf(playerId, scene.map))
-    const piso = pisoOf(playerId, scene.map)
-    const marks: DestinationMark[] = []
-    for (const [ownerId, mark] of destinations) {
-      // PISOS: a marca de quem está em outro piso diria onde ele quer ir lá — e apontaria o lugar errado aqui.
-      if (mark.scene !== key || mark.piso !== piso) continue
-      const owner = players.get(ownerId)
-      if (owner === undefined) continue
-      const mine = ownerId === playerId
-      if (!mine) {
-        const point = { x: mark.x, y: mark.y }
-        if (blocked.some((ring) => ring.length >= 3 && pointInRing(point, ring))) continue
-        if (!knowsPoint(playerId, scene.map, point)) continue
-      }
-      marks.push({ x: mark.x, y: mark.y, from: owner.name, color: laserColorOf(ownerId, scene.map), mine })
-    }
-    return marks
-  }
-
-  /**
-   * A lista de marcas de cada jogador conectado, SÓ para quem a lista mudou
-   * desde a última mandada. Chamada depois dos snapshots: é a visão nova que
-   * decide o que cada um já conhece.
-   */
-  const destinationUpdates = (world: HostWorld): Outbound[] => {
-    pruneDestinations(world)
-    return [...byClient].flatMap(([clientId, playerId]) => destinationUpdateFor(clientId, playerId, world))
-  }
-
-  /** A lista de um jogador só, se mudou. Quem chama já passou por `pruneDestinations`. */
-  const destinationUpdateFor = (clientId: string, playerId: string, world: HostWorld): Outbound[] => {
-    const marks = destinationsFor(playerId, world)
-    const key = JSON.stringify(marks)
-    if (key === (sentDestinations.get(playerId) ?? '[]')) return []
-    sentDestinations.set(playerId, key)
-    return [{ clientId, msg: { type: 'destinations', marks } }]
-  }
-
-  /**
-   * MARCA "VAMOS PARA CÁ": põe, move ou tira a marca de quem manda, e devolve
-   * a lista nova a cada um cuja lista mudou. O mestre lê pelo `listPlayers`.
-   * Ponto fora do mapa, de quem não joga ou antes do intervalo mínimo morre
-   * em silêncio, como o sinal.
-   */
-  function handleDestination(clientId: string, msg: DestinationMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    if ('clear' in msg) {
-      if (!destinations.delete(playerId)) return { outbound: [] }
-      return { outbound: destinationUpdates(world) }
-    }
-    if (statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    if (msg.x < 0 || msg.y < 0 || msg.x > map.width * map.grid || msg.y > map.height * map.grid) return { outbound: [] }
-    const at = now()
-    const last = lastDestinationAt.get(playerId)
-    if (last !== undefined && at - last < DESTINATION_MIN_INTERVAL_MS) return { outbound: [] }
-    lastDestinationAt.set(playerId, at)
-    destinations.set(playerId, { scene: sceneKey(scene), piso: pisoOf(playerId, map), x: msg.x, y: msg.y })
-    return { outbound: destinationUpdates(world) }
-  }
-
-  /**
-   * Fim do gesto: `off` só a quem recebeu algum ponto dele E ainda joga na
-   * mesma cena de quem aponta, e o mestre sempre. Quem trocou de cena no meio
-   * do gesto (ou quem aponta viajou) não recebe: o `off` leva nome e cor, e
-   * quem está em outra cena não recebe nada pelo socket. A ponta que ficou na
-   * tela dele se apaga sozinha (REMOTE_LASER_IDLE_MS).
-   */
-  function endPlayerLaser(playerId: string, record: PlayerRecord, world: HostWorld): HostResult {
-    const scene = sceneFor(playerId, world)
-    const color = scene === null ? signalColor(playerId) : laserColorOf(playerId, scene.map)
-    const outbound: Outbound[] = []
-    const gesture = laserRecipients.get(playerId)
-    // Quem recebeu ponto do gesto recebeu também a origem dele (o lote grava as duas juntas).
-    const origins = laserTableOrigins.get(playerId)
-    if (scene !== null && gesture !== undefined && origins !== undefined && gesture.scene === sceneKey(scene)) {
-      for (const otherClient of gesture.clients) {
-        // Quem caiu no meio do gesto não tem mais socket para o aviso.
-        const otherId = byClient.get(otherClient)
-        if (otherId === undefined || statusOf(otherId) !== 'playing') continue
-        if (sceneFor(otherId, world) !== scene) continue
-        // Quem recebeu ponto recebeu a origem junto (o lote grava as duas); sem ela, nada a repetir.
-        const origin = origins.byClient.get(otherClient)
-        if (origin === undefined) continue
-        outbound.push({ clientId: otherClient, msg: { type: 'laser', off: true, key: origins.key, ...origin } })
-      }
-    }
-    laserRecipients.delete(playerId)
-    laserTableOrigins.delete(playerId)
-    return { outbound, playerLaser: { playerId, name: record.name, color, update: { off: true }, onOpenScene: scene === world.open } }
-  }
-
-  /**
-   * LASER DO JOGADOR. Vai ao mestre (inteiro) e a quem joga NA MESMA CENA — e,
-   * de cada lote, cada um recebe só os pontos que já conhece (visão do último
-   * snapshot ou explorado) e que estão fora de zona oculta ativa e de sala
-   * secreta: a mesma regra do sinal, ponto a ponto, porque o rastro que
-   * atravessa o escuro desenharia o formato do que o outro nunca viu. Lote de
-   * quem aguarda, fora do mapa ou acima do teto por segundo morre em silêncio.
-   * Quem aponta não recebe eco: a tela dele desenha o próprio rastro na hora.
-   */
-  /** A marca do jogador some da tela do mestre (só quando havia uma: a queda de quem nunca mediu não manda nada). */
-  function apagarMedidaNoMestre(playerId: string): Pick<HostResult, 'medidaDoJogador'> {
-    medidaWindows.delete(playerId)
-    if (!medidasNoMestre.delete(playerId)) return {}
-    return { medidaDoJogador: { playerId, apagar: true } }
-  }
-
-  /**
-   * COMPARTILHAR COM O MESTRE (B6). A medida vai só ao integrador (a tela do
-   * mestre): `outbound` fica vazio, nenhum jogador recebe nada. Inválida (fora
-   * do mapa da cena dele, Círculo/Cone/Visão fora da batalha), de quem aguarda
-   * ou acima do teto por segundo: descartada em silêncio.
-   */
-  function handleMedidaDoJogador(clientId: string, msg: MedidaCompartilharMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return { outbound: [] }
-    const record = players.get(playerId)
-    if (record === undefined) return { outbound: [] }
-    const at = now()
-    const quota = medidaWindows.get(playerId)
-    if (quota === undefined || at - quota.start >= MEDIDA_JANELA_MS) medidaWindows.set(playerId, { start: at, count: 1 })
-    else if (quota.count >= MEDIDA_MAX_POR_JANELA) return { outbound: [] }
-    else quota.count += 1
-    if (msg.medida === null) {
-      if (!medidasNoMestre.delete(playerId)) return { outbound: [] }
-      return { outbound: [], medidaDoJogador: { playerId, apagar: true } }
-    }
-    if (statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    const batalha = emBatalha(scene)
-    if (!medidaCabeNoMapa(msg.medida, { colunas: map.width, linhas: map.height, grid: map.grid }, batalha)) return { outbound: [] }
-    medidasNoMestre.add(playerId)
-    return {
-      outbound: [],
-      medidaDoJogador: { playerId, name: record.name, color: laserColorOf(playerId, map), mapId: map.id, emBatalha: batalha, medida: msg.medida },
-    }
-  }
-
-  function handlePlayerLaser(clientId: string, msg: PlayerLaserMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    if (record === undefined) return { outbound: [] }
-    if ('off' in msg) return endPlayerLaser(playerId, record, world)
-    if (statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    const inside = msg.points.filter((p) => p.x >= 0 && p.y >= 0 && p.x <= map.width * map.grid && p.y <= map.grid * map.height)
-    const firstInside = inside[0]
-    if (firstInside === undefined) return { outbound: [] }
-    const at = now()
-    const quota = laserWindows.get(playerId)
-    if (quota === undefined || at - quota.start >= PLAYER_LASER_WINDOW_MS) laserWindows.set(playerId, { start: at, count: 1 })
-    else if (quota.count >= PLAYER_LASER_MAX_PER_WINDOW) return { outbound: [] }
-    else quota.count += 1
-
-    // O mestre vê a jogadora na cor dela; cada outro lê a ficha mais perto do
-    // começo do lote, como ela chegou a ele (mesma regra do sinal).
-    const color = laserColorOf(playerId, map)
-    const tableTokens = tokensTheTableSees(tokensTheOwnerSees(playerId, map), map)
-    const origins = laserTableOrigins.get(playerId) ?? { key: `laser-${(laserGestureCount += 1)}`, byClient: new Map() }
-    laserTableOrigins.set(playerId, origins)
-    // PISOS: o veto é o do piso de quem aponta.
-    const blocked = playerBlockedRings(floorMapOf(playerId, map))
-    const shareable = inside.filter((p) => !blocked.some((ring) => ring.length >= 3 && pointInRing(p, ring)))
-    const piso = pisoOf(playerId, map)
-    const outbound: Outbound[] = []
-    const here = sceneKey(scene)
-    let recipients = laserRecipients.get(playerId)
-    // Lista de outra cena = gesto antigo cujo `off` se perdeu: não vale aqui.
-    if (recipients !== undefined && recipients.scene !== here) {
-      laserRecipients.delete(playerId)
-      recipients = undefined
-    }
-    for (const [otherClient, otherId] of byClient) {
-      if (otherId === playerId || statusOf(otherId) !== 'playing') continue
-      // Outra cena: o ponto é deste mapa, e nem o nome de quem aponta vai para lá.
-      if (sceneFor(otherId, world) !== scene) continue
-      // PISOS: outro piso também não — o rastro diria onde alguém anda lá.
-      if (pisoOf(otherId, map) !== piso) continue
-      const visible = shareable.filter((p) => knowsPoint(otherId, map, p))
-      if (visible.length === 0) continue
-      const origin = signalOriginFor(otherId, tableTokens, map, firstInside)
-      origins.byClient.set(otherClient, origin)
-      outbound.push({ clientId: otherClient, msg: { type: 'laser', points: visible, key: origins.key, ...origin } })
-      if (recipients === undefined) {
-        recipients = { scene: here, clients: new Set() }
-        laserRecipients.set(playerId, recipients)
-      }
-      recipients.clients.add(otherClient)
-    }
-    return { outbound, playerLaser: { playerId, name: record.name, color, update: { points: inside }, onOpenScene: scene === world.open } }
-  }
-
-  /**
-   * AÇÃO NO PONTO: o pedido vai SÓ ao mestre (campo `pointAction`). Nenhum
-   * jogador recebe nada — nem quem está na mesma cena, nem quem pediu: o ponto
-   * pode estar numa sala secreta, e o nome dela é leitura do mestre. De quem
-   * não joga ou sem cena: descartado em silêncio, como o sinal. Fora do mapa
-   * e os dois limites respondem ao jogador, para a tela dele não ficar
-   * esperando um pedido que nunca chegou ao mestre.
-   */
-  function handlePointAction(clientId: string, msg: PointActionMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const record = players.get(playerId)
-    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
-    const map = scene.map
-    // Fora do mapa responde: calado, a tela do jogador ficaria "esperando o
-    // mestre" para sempre (a câmera dele arrasta além da borda).
-    if (!isPointInsideMap(map, msg.x, msg.y)) return reply(clientId, { type: 'point.action.rejected', reason: 'out_of_map' })
-    const at = now()
-    const last = lastPointActionAt.get(playerId)
-    if (last !== undefined && at - last < POINT_ACTION_MIN_INTERVAL_MS) return reply(clientId, { type: 'point.action.rejected', reason: 'too_soon' })
-    const waiting = [...pendingPointActions.values()].filter((pending) => pending.playerId === playerId).length
-    if (waiting >= MAX_PENDING_POINT_ACTIONS_PER_PLAYER) return reply(clientId, { type: 'point.action.rejected', reason: 'pending' })
-    lastPointActionAt.set(playerId, at)
-
-    const requestId = randomId()
-    pendingPointActions.set(requestId, { playerId, action: msg.action })
-    const point = { x: msg.x, y: msg.y }
-    // PISOS: a sala do piso de quem pediu; o mapa inteiro daria a menor sala de outro piso no mesmo x/y.
-    const floorMap = floorMapOf(playerId, map)
-    const request: PointActionRequest = {
-      requestId,
-      playerId,
-      playerName: record.name,
-      color: signalColor(playerId),
-      action: msg.action,
-      x: point.x,
-      y: point.y,
-      roomName: roomNameAt(floorMap, point),
-      sceneId: scene.sceneId,
-      sceneName: scene.name,
-      background: scene !== world.open && scene.sceneId !== null,
-    }
-    // O que o mestre escondeu na sala do chamado vira "Entregar: …" na linha dele.
-    const pistas = hiddenCluesAt(floorMap, point)
-    if (pistas.length > 0) request.pistas = pistas
-    return { outbound: [], pointAction: request }
-  }
-
-  const forgetPointActionsOf = (playerId: string): void => {
-    lastPointActionAt.delete(playerId)
-    for (const [requestId, pending] of [...pendingPointActions]) {
-      if (pending.playerId === playerId) pendingPointActions.delete(requestId)
-    }
-  }
-
   // PERSONAGENS E BATALHA: a ficha de personagem do jogador (criar, editar, ajustar, imagem), (sessao/personagensNaSessao.ts).
   const {
     meusPersonagensDe, fichasDoPersonagem, personagensUpdate, criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT,
@@ -4271,6 +3391,26 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     markUnseenLetter,
     rememberNote,
     reply,
+  })
+
+  // SINAIS: o sinal, a espiada pela porta, o dado, o destino, o laser, a medida e a ação no ponto (sessao/sinaisNaSessao.ts).
+  const {
+    pruneDestinations, destinationUpdateFor, forgetPointActionsOf, laserColorOf, handleSignal, handleDestination,
+    handleDoorPeek, handlePlayerLaser, handleMedidaDoJogador, handlePointAction, handleDiceRoll, newDiceRoll,
+    diceOutbound, apagarMedidaNoMestre, destinationUpdates,
+  } = criarSinaisNaSessao({
+    now, randomId, players, byClient, ownership, lastSignal, lastDoorToggleAt, lastDiceRollAt, rollDie, laserWindows,
+    medidaWindows, medidasNoMestre, laserRecipients, laserTableOrigins, peeks, pinAudiences,
+    pendingPointActions, lastPointActionAt, destinations, lastDestinationAt, sentDestinations, secretReveals,
+    loansFor, emBatalha, tokenRadiusIn, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, reply,
+  })
+
+  // MOVIMENTO: o token.move, o veículo dirigido, quem fica para trás e o desistir do pedido (sessao/movimentoNaSessao.ts).
+  const {
+    dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
+  } = criarMovimentoNaSessao({
+    options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
+    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
   })
 
   // PORTAS E PINOS: a porta, a chave, o ferrolho, a barra, esconder-se, pegar, comprar e a alavanca (sessao/portasEPinosNaSessao.ts).
