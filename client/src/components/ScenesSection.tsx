@@ -1,16 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { CollapsibleSection } from './CollapsibleSection'
-import { SceneOverviewDialog } from './SceneOverview'
-import { CorteDaTorreDialog } from './CorteDaTorre'
 import type { CorteJogador } from '../lib/corteDaTorre'
-import { ChevronDownIcon, CloseIcon, SearchIcon, SettingsIcon } from './icons'
+import { ChevronDownIcon } from './icons'
 import { useSceneDrag, type SceneDrag } from './sceneDrag'
 import { SceneAlarmControls } from './SceneAlarmControls'
-import { NOTE_MAX_LENGTH } from '../net/protocol'
-import { sceneTree, SCENE_PUBLIC_NAME_MAX_LENGTH, SCENE_TRAIL_SEPARATOR, type SceneTreeRow } from '../lib/adventure'
+import { sceneTree, SCENE_TRAIL_SEPARATOR, type SceneTreeRow } from '../lib/adventure'
 import { matchesSceneSearch, SCENE_FILTER_MIN, sceneSearchWords } from '../lib/sceneSearch'
-import type { ScenePerson, SceneRoom } from '../lib/party'
 import { RetratosDaCena, type PessoaNaLinha } from './RetratosDaCena'
 import { HojeNaSessao } from './HojeNaSessao'
 import { MiniaturaDaCena, useMiniaturasLigadas } from './MiniaturaDaCena'
@@ -19,14 +15,22 @@ import type { SceneListItem } from '../stores/adventureStore'
 import { cenasVizinhas, origensDaCena, type AbaloOrigem, type AbaloTextos } from '../lib/abalo'
 import { AbaloForm } from './AbaloForm'
 import { ComSaida } from './grimorio/ComSaida'
-import { RevisorAventuraDialog } from './RevisorAventura'
 import type { ScenesSectionProps } from './secaoDasCenas/props'
 import { planRevealFeedbackText, PlanPanel } from './secaoDasCenas/PainelDaPlanta'
 import { useWaitingMinutes, useCollapsedScenes, useRecentScenes } from './secaoDasCenas/memoriaDaLista'
 import { noteFeedbackText, abaloFeedbackText, nameTitle, insideCountLabel } from './secaoDasCenas/textos'
 import { type SceneMenuItem, type MenuPoint, SceneMenu } from './secaoDasCenas/MenuDaCena'
 import { type MoveOption, DeleteConfirm, MoveForm } from './secaoDasCenas/FormulariosDaLinha'
-import { levelStyle, placeRowStrip, resetRowStrip, SceneEspera, SceneTokens } from './secaoDasCenas/PecasDaLinha'
+import { levelStyle, placeRowStrip, resetRowStrip } from './secaoDasCenas/PecasDaLinha'
+import { RodapeDasCenas } from './secaoDasCenas/RodapeDasCenas'
+import { FormularioDoNome } from './secaoDasCenas/FormularioDoNome'
+import { TopoDaLista } from './secaoDasCenas/TopoDaLista'
+import { ExtrasDaLinha } from './secaoDasCenas/ExtrasDaLinha'
+import { teclaNaLista, teclaNoFiltro } from './secaoDasCenas/tecladoDaLista'
+import { FormularioDoRecado, NO_PEOPLE, type NoteFormProps } from './secaoDasCenas/FormularioDoRecado'
+import { NOTE_MAX_LENGTH } from '../net/protocol'
+export { roomShortcuts } from './secaoDasCenas/FormularioDoRecado'
+export type { NoteFormProps } from './secaoDasCenas/FormularioDoRecado'
 export type { ScenesSectionProps } from './secaoDasCenas/props'
 export { planRevealFeedbackText, PLAN_KNOWN_HINT } from './secaoDasCenas/PainelDaPlanta'
 export type { PlanPlayer } from './secaoDasCenas/PainelDaPlanta'
@@ -40,172 +44,16 @@ const NO_TOWER_PLAYERS: readonly CorteJogador[] = []
 /** Quanto tempo o aviso "Recado enviado…" fica na linha da cena. */
 export const NOTE_FEEDBACK_MS = 4000
 
+/**
+ * O recado de uma cena (ou de um jogador, no Grupo): `secaoDasCenas/FormularioDoRecado.tsx`.
+ * O teto do texto vem do protocolo, que só este arquivo importa (a tela nova não importa a rede).
+ */
+export function NoteForm(props: NoteFormProps) {
+  return <FormularioDoRecado {...props} max={NOTE_MAX_LENGTH} />
+}
+
 /** Recuo desenhado até este nível; mais fundo a cena continua na árvore, só não anda mais para a direita (o painel é estreito). */
 const MAX_VISUAL_DEPTH = 5
-
-/** Sem ninguém para marcar (lista estável: o estado inicial do formulário lê dela). */
-const NO_PEOPLE: readonly ScenePerson[] = []
-
-export interface NoteFormProps {
-  /** O rótulo do campo: diz para quem vai o recado. */
-  label: string
-  /**
-   * Quem está na cena agora. Vazio ou ausente = ninguém para escolher: vai para
-   * a cena inteira (no Grupo, para o jogador da linha).
-   */
-  people?: readonly ScenePerson[]
-  /** `playerIds` só quando o mestre escolheu entre os presentes. */
-  onSend(text: string, playerIds?: string[]): void
-  onCancel(): void
-}
-
-/** Os atalhos "Quem está em: <sala>": cada Sala onde há alguém, sem repetir, na ordem das bolinhas. */
-export function roomShortcuts(people: readonly ScenePerson[]): SceneRoom[] {
-  const seen = new Map<string, SceneRoom>()
-  for (const person of people) {
-    for (const room of person.rooms ?? []) if (!seen.has(room.id)) seen.set(room.id, room)
-  }
-  return [...seen.values()]
-}
-
-/**
- * "Quem recebe": uma marca por jogador presente (a bolinha na cor da ficha e o
- * nome), "Todos" com estado misto e os atalhos por sala. Caixa de marcar
- * nativa: clique no nome, no quadrado e Espaço alternam igual.
- */
-function RecipientPicker({ people, chosen, onChange }: { people: readonly ScenePerson[]; chosen: ReadonlySet<string>; onChange(next: Set<string>): void }) {
-  const allRef = useRef<HTMLInputElement | null>(null)
-  const count = people.filter((p) => chosen.has(p.playerId)).length
-  const all = count === people.length
-  const some = count > 0 && !all
-
-  useEffect(() => {
-    if (allRef.current !== null) allRef.current.indeterminate = some
-  }, [some])
-
-  return (
-    <fieldset className="lb-cenas__quem">
-      <legend className="lb-label">Quem recebe</legend>
-      <label className="lb-cenas__escolha">
-        <input ref={allRef} type="checkbox" checked={all} onChange={() => onChange(all ? new Set() : new Set(people.map((p) => p.playerId)))} />
-        Todos
-      </label>
-      {people.map((person) => (
-        <label key={person.playerId} className="lb-cenas__escolha">
-          <input
-            type="checkbox"
-            checked={chosen.has(person.playerId)}
-            onChange={() => {
-              const next = new Set(chosen)
-              if (!next.delete(person.playerId)) next.add(person.playerId)
-              onChange(next)
-            }}
-          />
-          <span className="lb-cenas__pessoa" aria-hidden="true" style={{ background: person.color }} />
-          {person.name}
-        </label>
-      ))}
-      {roomShortcuts(people).map((room) => (
-        <button
-          key={room.id}
-          type="button"
-          className="lb-cenas__atalho"
-          onClick={() => onChange(new Set(people.filter((p) => p.rooms?.some((r) => r.id === room.id) === true).map((p) => p.playerId)))}
-        >
-          Quem está em: {room.name}
-        </button>
-      ))}
-    </fieldset>
-  )
-}
-
-/**
- * O recado de uma cena (ou de um jogador, no Grupo), dentro da linha dela: um campo de texto curto e
- * "Enviar"/"Cancelar", no molde do "Mandar para…" do Grupo. Enter comum quebra
- * linha (é um recado, pode ter duas frases); Ctrl+Enter envia; Esc cancela.
- * Com gente na cena, o mestre escolhe quem recebe e o botão diz quantos.
- */
-export function NoteForm({ label, people = NO_PEOPLE, onSend, onCancel }: NoteFormProps) {
-  const fieldId = useId()
-  const emptyHintId = useId()
-  const [text, setText] = useState('')
-  // Abre com todos marcados: o recado da cena inteira continua a um Enviar de distância.
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(people.map((p) => p.playerId)))
-  const fieldRef = useRef<HTMLTextAreaElement | null>(null)
-  const empty = text.trim().length === 0
-  const choosing = people.length > 0
-  // Filtra pelos presentes de AGORA: quem saiu da cena com o campo aberto não conta.
-  const recipients = people.filter((p) => chosen.has(p.playerId)).map((p) => p.playerId)
-  const noOneChosen = choosing && recipients.length === 0
-  // Todos os presentes marcados = o recado da cena inteira (botão "Enviar", sem lista):
-  // vira o recado da cena e chega também a quem entrar depois, como antes da escolha existir.
-  const wholeScene = !choosing || recipients.length === people.length
-  const canSend = !empty && !noOneChosen
-
-  useEffect(() => {
-    fieldRef.current?.focus()
-  }, [])
-
-  const send = () => {
-    if (!canSend) return
-    if (wholeScene) onSend(text)
-    else onSend(text, recipients)
-  }
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    send()
-  }
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Escape') {
-      // Esc fecha sem enviar; não pode chegar ao canvas (Esc lá troca a ferramenta).
-      event.preventDefault()
-      event.stopPropagation()
-      onCancel()
-      return
-    }
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      send()
-    }
-  }
-
-  return (
-    <form className="lb-cenas__recado" onSubmit={submit}>
-      <label className="lb-label" htmlFor={fieldId}>
-        {label}
-      </label>
-      <textarea
-        id={fieldId}
-        ref={fieldRef}
-        className="lb-input lb-cenas__recado-campo"
-        rows={3}
-        value={text}
-        maxLength={NOTE_MAX_LENGTH}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
-      />
-      {choosing && <RecipientPicker people={people} chosen={chosen} onChange={setChosen} />}
-      {noOneChosen && (
-        <p id={emptyHintId} className="lb-cenas__recado-vazio">
-          Marque quem recebe o recado
-        </p>
-      )}
-      <div className="lb-cenas__acoes">
-        <span className="lb-cenas__recado-conta" aria-hidden="true">
-          {text.length}/{NOTE_MAX_LENGTH}
-        </span>
-        <button type="button" className="lb-btn lb-btn--ghost" onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="submit" className="lb-btn lb-btn--primary" disabled={!canSend} aria-describedby={noOneChosen ? emptyHintId : undefined}>
-          {wholeScene ? 'Enviar' : `Enviar para ${recipients.length}`}
-        </button>
-      </div>
-    </form>
-  )
-}
 
 /** Campo aberto na seção: nome da cena nova, ou novo nome da cena aberta. */
 type Editing = { kind: 'create' } | { kind: 'rename'; sceneId: string } | null
@@ -311,23 +159,11 @@ export function ScenesSection({
     onMove !== undefined ||
     scenes.some((scene) => scene.renamable)
   const [draft, setDraft] = useState('')
-  /** Janela "Visão geral das cenas" aberta. */
-  const [overviewOpen, setOverviewOpen] = useState(false)
-  /** O botão "Visão geral": é para ele que o foco volta quando a janela fecha. */
-  const overviewButtonRef = useRef<HTMLButtonElement | null>(null)
   // Com uma cena só (mapa solto) não há o que comparar: a vista dela já é o editor.
   const canOverview = maps !== undefined && scenes.length > 1
   /** MINIATURA DO MAPA em cada linha (o desenho da Visão geral): o interruptor no topo da lista liga e desliga, e lembra. */
   const [miniaturasLigadas, setMiniaturasLigadas] = useMiniaturasLigadas()
   const showThumbs = canOverview && miniaturasLigadas
-  /** Janela "Corte da torre" aberta. */
-  const [towerOpen, setTowerOpen] = useState(false)
-  const towerButtonRef = useRef<HTMLButtonElement | null>(null)
-  const canTower = canOverview && onGoToPoint !== undefined
-  /** Janela "Revisar aventura" aberta. */
-  const [reviewOpen, setReviewOpen] = useState(false)
-  const reviewButtonRef = useRef<HTMLButtonElement | null>(null)
-  const canReview = maps !== undefined && onGoToPoint !== undefined && onFix !== undefined
   /** Nome para os jogadores no renomear; o criar não pergunta (a cena nasce sem). */
   const [publicDraft, setPublicDraft] = useState('')
   /** Cena com o recado aberto; `null` = nenhum. */
@@ -738,35 +574,6 @@ export function ScenesSection({
     ]
   }
 
-  const closeOverview = () => {
-    setOverviewOpen(false)
-    overviewButtonRef.current?.focus()
-  }
-
-  /** Miniatura clicada: abre aquela cena. A que já está aberta só fecha a janela — trocar para ela não faria nada. */
-  const pickFromOverview = (sceneId: string) => {
-    const picked = scenes.find((scene) => scene.id === sceneId)
-    closeOverview()
-    if (picked !== undefined && !picked.active) onSelect(sceneId)
-  }
-
-  const closeTower = () => {
-    setTowerOpen(false)
-    towerButtonRef.current?.focus()
-  }
-
-  const closeReview = () => {
-    setReviewOpen(false)
-    reviewButtonRef.current?.focus()
-  }
-
-  /** Nome de cena no corte: a mesma regra da miniatura — a já aberta só fecha. */
-  const pickSceneFromTower = (sceneId: string) => {
-    const picked = scenes.find((scene) => scene.id === sceneId)
-    closeTower()
-    if (picked !== undefined && !picked.active) onSelect(sceneId)
-  }
-
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (editing === null) return
@@ -795,72 +602,11 @@ export function ScenesSection({
     Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-cena-nome]') ?? []).filter((button) => !button.disabled)
   const nameButtonOf = (sceneId: string) => nameButtons().find((button) => button.dataset.cenaNome === sceneId)
 
-  const onFilterKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      const first = nameButtons()[0]
-      if (first === undefined) return
-      consume(event)
-      first.focus()
-      return
-    }
-    if (event.key === 'Enter') {
-      // Sem nada digitado o Enter não escolhe por ninguém.
-      if (event.nativeEvent.isComposing || enterTarget === null) return
-      consume(event)
-      onSelect(enterTarget.entry.id)
-      return
-    }
-    if (event.key === 'Escape') {
-      consume(event)
-      // Primeiro Esc apaga o filtro; o segundo, com o campo vazio, sai dele.
-      if (query !== '') setQuery('')
-      else event.currentTarget.blur()
-    }
-  }
+  const onFilterKeyDown = (event: KeyboardEvent<HTMLInputElement>) =>
+    teclaNoFiltro(event, { nameButtons, consume, enterTarget, onSelect, query, setQuery })
 
-  /**
-   * Setas no nome (ou na seta) de uma cena, como numa árvore de pastas: para
-   * cima e para baixo andam pelas linhas à vista; direita abre a pasta e,
-   * aberta, entra nela; esquerda fecha a pasta aberta e, fechada, volta à de
-   * fora. Letra não é atalho aqui: com o foco no painel ela continua sendo a
-   * ferramenta do mapa.
-   */
-  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (!(event.target instanceof HTMLElement)) return
-    const sceneId = event.target.dataset.cenaNome ?? event.target.dataset.cenaPasta
-    if (sceneId === undefined) return
-    const buttons = nameButtons()
-    const index = buttons.findIndex((button) => button.dataset.cenaNome === sceneId)
-    const row = rowOf(sceneId)
-    const isFolder = !filtering && row !== undefined && row.childIds.length > 0
-    let next: HTMLElement | null | undefined
-    switch (event.key) {
-      case 'ArrowDown':
-        next = buttons[Math.min(index + 1, buttons.length - 1)]
-        break
-      case 'ArrowUp':
-        next = index > 0 ? buttons[index - 1] : filterRef.current
-        break
-      case 'Home':
-        next = buttons[0]
-        break
-      case 'End':
-        next = buttons[buttons.length - 1]
-        break
-      case 'ArrowRight':
-        if (isFolder && collapsed.has(sceneId)) toggleFolder(sceneId)
-        else if (isFolder) next = nameButtonOf(row.childIds[0])
-        break
-      case 'ArrowLeft':
-        if (isFolder && !collapsed.has(sceneId)) toggleFolder(sceneId)
-        else if (!filtering && row !== undefined && row.parentId !== null) next = nameButtonOf(row.parentId)
-        break
-      default:
-        return
-    }
-    consume(event)
-    next?.focus()
-  }
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) =>
+    teclaNaLista(event, { nameButtons, nameButtonOf, consume, rowOf, filtering, collapsed, toggleFolder, filterRef })
 
   /** Só o nome e o corpo da linha pegam a cena: os outros botões, o recado e o "Mover para…" são de quem está neles. */
   const onRowPointerDown = (sceneId: string, event: ReactPointerEvent<HTMLLIElement>) => {
@@ -939,118 +685,35 @@ export function ScenesSection({
    */
   const editForm = (label: string) =>
     editing === null ? null : (
-      <form className="lb-cenas__form" onSubmit={submit}>
-        <div className="lb-field">
-          <label className="lb-label" htmlFor="lb-cena-nome">
-            {label}
-          </label>
-          <input
-            id="lb-cena-nome"
-            ref={inputRef}
-            className="lb-input"
-            value={draft}
-            maxLength={80}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={onInputKeyDown}
-          />
-        </div>
-        {editing.kind === 'rename' && (
-          <div className="lb-field">
-            <label className="lb-label" htmlFor="lb-cena-publico">
-              Nome para os jogadores (opcional)
-            </label>
-            <input
-              id="lb-cena-publico"
-              className="lb-input"
-              value={publicDraft}
-              maxLength={SCENE_PUBLIC_NAME_MAX_LENGTH}
-              placeholder="Ex.: 1º andar"
-              aria-describedby="lb-cena-publico-dica"
-              onChange={(event) => setPublicDraft(event.target.value)}
-              onKeyDown={onInputKeyDown}
-            />
-            <p id="lb-cena-publico-dica" className="lb-cenas__dica">
-              Aparece no canto da tela de quem está nesta cena. Vazio: os jogadores não veem nome nenhum.
-            </p>
-          </div>
-        )}
-        <div className="lb-cenas__acoes">
-          <button type="button" className="lb-btn lb-btn--ghost" onClick={close}>
-            Cancelar
-          </button>
-          <button type="submit" className="lb-btn">
-            {editing.kind === 'create' ? 'Criar' : 'Renomear'}
-          </button>
-        </div>
-      </form>
+      <FormularioDoNome
+        label={label}
+        editing={editing}
+        submit={submit}
+        inputRef={inputRef}
+        draft={draft}
+        setDraft={setDraft}
+        publicDraft={publicDraft}
+        setPublicDraft={setPublicDraft}
+        onInputKeyDown={onInputKeyDown}
+        close={close}
+      />
     )
-
-  // Interruptor (role switch), não botão: no topo da lista, ele não passa à
-  // frente das cenas para quem procura o primeiro botão da seção.
-  const thumbsSwitch = canOverview ? (
-    <label className="lb-switch lb-cenas__miniaturas" title="O desenho do mapa ao lado do nome de cada cena">
-      <span>Miniaturas</span>
-      <span className="lb-switch__track">
-        <input
-          className="lb-switch__input"
-          type="checkbox"
-          role="switch"
-          checked={miniaturasLigadas}
-          onChange={(event) => setMiniaturasLigadas(event.target.checked)}
-        />
-      </span>
-    </label>
-  ) : null
 
   return (
     <CollapsibleSection id="scenes" title="Cenas" defaultOpen={defaultOpen} contagem={scenes.length} onOpenChange={onOpenChange}>
-      {!showFilter && thumbsSwitch !== null && <div className="lb-cenas__topo lb-cenas__topo--so">{thumbsSwitch}</div>}
-      {showFilter && (
-        <div className="lb-cenas__filtro">
-          {/* O interruptor das miniaturas mora na linha do rótulo: não custa altura. */}
-          <div className="lb-cenas__topo">
-            <label className="lb-label" htmlFor={filterId}>
-              Filtrar cenas
-            </label>
-            {thumbsSwitch}
-          </div>
-          <div className="lb-objetos__campo">
-            <span className="lb-objetos__lupa" aria-hidden="true">
-              <SearchIcon size={16} />
-            </span>
-            <input
-              id={filterId}
-              ref={filterRef}
-              type="search"
-              className="lb-input lb-objetos__busca"
-              placeholder="Parte do nome, como “tav”"
-              value={query}
-              autoComplete="off"
-              spellCheck={false}
-              aria-controls={listId}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={onFilterKeyDown}
-            />
-            {query !== '' && (
-              <button
-                type="button"
-                className="lb-iconbtn lb-iconbtn--sm lb-objetos__limpar"
-                aria-label="Limpar filtro"
-                title="Limpar filtro"
-                onClick={() => {
-                  setQuery('')
-                  filterRef.current?.focus()
-                }}
-              >
-                <CloseIcon size={14} />
-              </button>
-            )}
-          </div>
-          <p className="lb-cenas__resumo" role="status">
-            {filterSummary}
-          </p>
-        </div>
-      )}
+      <TopoDaLista
+        canOverview={canOverview}
+        miniaturasLigadas={miniaturasLigadas}
+        setMiniaturasLigadas={setMiniaturasLigadas}
+        showFilter={showFilter}
+        filterId={filterId}
+        filterRef={filterRef}
+        query={query}
+        setQuery={setQuery}
+        listId={listId}
+        onFilterKeyDown={onFilterKeyDown}
+        filterSummary={filterSummary}
+      />
       {showToday && !filtering && (
         <>
           <HojeNaSessao
@@ -1158,99 +821,25 @@ export function ScenesSection({
                   {/* Quebra em quantas linhas precisar: o nome nunca corta. */}
                   <span className="lb-cenas__nome-texto">{scene.name}</span>
                 </button>
-                {/* O que se lê de relance, à direita do nome: selos do estado, a espera e a contagem. */}
-                <span className="lb-cenas__info">
-                  {/* CENA INICIAL: fica à vista também na cena aberta — nenhum botão da linha mostra esse estado. */}
-                  {scene.start === true && (
-                    <span className="lb-cenas__inicio" role="img" aria-label="Cena inicial" title="Cena inicial: a aventura abre aqui">
-                      ⌂
-                    </span>
-                  )}
-                  {isPaused && scene.id !== '' && <span className="lb-cenas__selo lb-cenas__selo--pausa" aria-hidden="true">⏸</span>}
-                  {onTogglePlanKnown !== undefined && scene.id !== '' && scene.planKnownByAll === true && (
-                    <span className="lb-cenas__selo lb-cenas__selo--planta" aria-hidden="true">
-                      ▦
-                    </span>
-                  )}
-                  {minutesWaiting !== undefined && <SceneEspera minutes={minutesWaiting} />}
-                  <SceneTokens scene={scene} />
-                </span>
-                {/* As ações aparecem no hover e no foco do teclado (main.css), também na
-                    cena aberta, numa faixa que pousa ACIMA da linha do nome: nunca cobre o
-                    nome. No máximo quatro botões (Recado, Pausar, Configurar e "…"); Abalo,
-                    Planta, Fixar, Renomear e Mover para… moram no menu "…", que o botão
-                    direito na linha também abre. */}
-                <span className="lb-cenas__controles">
-                  {/* Montado também com o campo aberto: é para ele que o foco volta. */}
-                  {onNote !== undefined && scene.id !== '' && (
-                    <button
-                      type="button"
-                      className="lb-cenas__recado-btn"
-                      aria-label={`Recado para ${scene.name}`}
-                      aria-expanded={noting === scene.id}
-                      title="Recado: só quem está nesta cena lê"
-                      disabled={!scene.available}
-                      onClick={() => (noting === scene.id ? closeNote() : startNote(scene.id))}
-                    >
-                      {/* Glifo, como o ✎ do renomear: sete linhas repetindo "Recado"
-                          poluem a lista. O nome vai no rótulo acessível e no título. */}
-                      <span aria-hidden="true">✉</span>
-                    </button>
-                  )}
-                  {/* Mapa solto (`id` vazio) não tem cena para pausar. O nome
-                      acessível é o mesmo ligado ou desligado; o estado vai em
-                      `aria-pressed`, como pede um botão alternável. */}
-                  {onTogglePause !== undefined && scene.id !== '' && (
-                    <button
-                      type="button"
-                      className="lb-cenas__pausar"
-                      aria-label={`Pausar ${scene.name}`}
-                      aria-pressed={isPaused}
-                      title={isPaused ? 'Pausada: quem está aqui espera. Clique para soltar' : 'Pausar: quem está nesta cena espera você'}
-                      disabled={!scene.available}
-                      onClick={() => onTogglePause(scene.id, !isPaused)}
-                    >
-                      <span aria-hidden="true">⏸</span>
-                    </button>
-                  )}
-                  {onConfigure !== undefined && (
-                    <button
-                      type="button"
-                      className="lb-cenas__recado-btn"
-                      aria-label={`Configurar ${scene.name}`}
-                      title="Configurar esta cena"
-                      disabled={!scene.available}
-                      onClick={() => onConfigure(scene.id)}
-                    >
-                      <SettingsIcon size={13} />
-                    </button>
-                  )}
-                  {hasSceneMenu && scene.id !== '' && (
-                    <button
-                      ref={(node) => {
-                        if (node === null) menuTriggers.current.delete(scene.id)
-                        else menuTriggers.current.set(scene.id, node)
-                      }}
-                      type="button"
-                      className="lb-cenas__mais"
-                      aria-label={`Mais ações de ${scene.name}`}
-                      title="Mais ações da cena (também no botão direito da linha)"
-                      aria-haspopup="menu"
-                      // Aberto numa fixada ou numa recente, o menu não saiu deste "…".
-                      aria-expanded={menuOpen && menuLinha === null}
-                      aria-controls={menuOpen && menuLinha === null ? menuId : undefined}
-                      onClick={() => {
-                        if (menuOpen) {
-                          setMenuFor(null)
-                          return
-                        }
-                        openMenu(scene.id, null, null)
-                      }}
-                    >
-                      <span aria-hidden="true">…</span>
-                    </button>
-                  )}
-                </span>
+                <ExtrasDaLinha
+                  scene={scene}
+                  isPaused={isPaused}
+                  onTogglePlanKnown={onTogglePlanKnown}
+                  minutesWaiting={minutesWaiting}
+                  onNote={onNote}
+                  noting={noting}
+                  closeNote={closeNote}
+                  startNote={startNote}
+                  onTogglePause={onTogglePause}
+                  onConfigure={onConfigure}
+                  hasSceneMenu={hasSceneMenu}
+                  menuTriggers={menuTriggers}
+                  menuOpen={menuOpen}
+                  menuLinha={menuLinha}
+                  menuId={menuId}
+                  setMenuFor={setMenuFor}
+                  openMenu={openMenu}
+                />
               </div>
               {/* Fechado, o menu ainda sai em 120 ms com os itens de quando fechou (`ComSaida`). */}
               <ComSaida>
@@ -1340,79 +929,19 @@ export function ScenesSection({
           Soltar aqui: primeiro nível
         </div>
       )}
-      <div className="lb-cenas__rodape">
-        {/* Sempre montado: é para ele que o foco volta depois de criar ou cancelar. */}
-        <button ref={createButtonRef} type="button" className="lb-btn" onClick={() => startEditing({ kind: 'create' }, `Cena ${scenes.length + 1}`)}>
-          + Nova cena
-        </button>
-        {canOverview && (
-          <button
-            ref={overviewButtonRef}
-            type="button"
-            className="lb-btn"
-            aria-haspopup="dialog"
-            aria-expanded={overviewOpen}
-            title="Todas as cenas lado a lado, com as fichas"
-            onClick={() => setOverviewOpen(true)}
-          >
-            Visão geral
-          </button>
-        )}
-        {canTower && (
-          <button
-            ref={towerButtonRef}
-            type="button"
-            className="lb-btn"
-            aria-haspopup="dialog"
-            aria-expanded={towerOpen}
-            title="Os andares empilhados, com os poços e quem está em cada um"
-            onClick={() => setTowerOpen(true)}
-          >
-            Corte da torre
-          </button>
-        )}
-      </div>
-      {canReview && (
-        <button
-          ref={reviewButtonRef}
-          type="button"
-          className="lb-btn lb-btn--block lb-cenas__revisar"
-          aria-haspopup="dialog"
-          aria-expanded={reviewOpen}
-          title="Texto do mestre à vista, pino sem par e outros problemas das cenas, com Ir lá e conserto"
-          onClick={() => setReviewOpen(true)}
-        >
-          Revisar aventura
-        </button>
-      )}
-      {reviewOpen && maps !== undefined && onGoToPoint !== undefined && onFix !== undefined && (
-        <RevisorAventuraDialog
-          scenes={scenes}
-          maps={maps}
-          onGoTo={(sceneId, x, y) => {
-            closeReview()
-            onGoToPoint(sceneId, x, y)
-          }}
-          onFix={onFix}
-          onClose={closeReview}
-        />
-      )}
-      {overviewOpen && canOverview && maps !== undefined && (
-        <SceneOverviewDialog scenes={tree.map((row) => row.entry)} maps={maps} pisoAberto={pisoAberto} onPick={pickFromOverview} onClose={closeOverview} />
-      )}
-      {towerOpen && maps !== undefined && onGoToPoint !== undefined && canTower && (
-        <CorteDaTorreDialog
-          scenes={scenes}
-          maps={maps}
-          players={towerPlayers}
-          onPickScene={pickSceneFromTower}
-          onPickPoint={(ponto) => {
-            closeTower()
-            onGoToPoint(ponto.sceneId, ponto.x, ponto.y)
-          }}
-          onClose={closeTower}
-        />
-      )}
+      <RodapeDasCenas
+        scenes={scenes}
+        tree={tree}
+        maps={maps}
+        pisoAberto={pisoAberto}
+        onGoToPoint={onGoToPoint}
+        onFix={onFix}
+        onSelect={onSelect}
+        towerPlayers={towerPlayers}
+        canOverview={canOverview}
+        createButtonRef={createButtonRef}
+        startEditing={startEditing}
+      />
       {editing?.kind === 'create' && editForm('Nome da nova cena')}
       {/* A cena do renomear sumiu da vista (filtro, pasta recolhida): o campo fica aqui, com o nome dela no rótulo. */}
       {editing?.kind === 'rename' && !visibleRows.some((row) => row.entry.id === editing.sceneId) && editForm(renameLabel(editing.sceneId))}
