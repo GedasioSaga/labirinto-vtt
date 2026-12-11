@@ -1,9 +1,19 @@
 # client/src/net: a rede do lado do mestre
 
 ## O que mora aqui
-- `hostSession.ts` ⚠: as regras da sessão (`createHostSession`, um closure só de 13.189 linhas).
-  - Recebe cada mensagem já validada e devolve as respostas e a vista de cada jogador. O roteador `routeMessage` fica em cerca de `:10654`.
+- `hostSession.ts` ⚠: as regras da sessão (`createHostSession`, um closure só, em corte na Fase 3).
+  - Recebe cada mensagem já validada e devolve as respostas e a vista de cada jogador. Ache o roteador com `rg -n "function routeMessage"`.
   - É puro: só importa `lib/`, `types/` e os tipos de `minigames/`, `puzzles/` e `documentos/`. Não importa React, Pixi, store nem Tauri.
+  - Reexporta tudo o que sai para `sessao/`: quem importa de `./hostSession` não muda.
+- `sessao/`: os pedaços que saíram do `hostSession.ts` (Fase 3). Mesmas regras de import do `hostSession.ts`.
+  - `mundoDaSessao.ts`: `HostScene`, `HostWorld`, `singleSceneWorld`, `sceneKey`, `toWorld` e as contas pequenas sobre cenas.
+  - `tiposDosPedidos.ts`: os pedidos que esperam o mestre (`DoorRequest`, `TravelRequest`...) e as mudanças a aplicar (`AppliedMove`, `AppliedTransfer`...).
+  - `resultadoDaSessao.ts`: `HostResult`, `PlayerInfo` e o que o mestre lê dos jogadores.
+  - `limitesDaSessao.ts`: os tetos e os intervalos mínimos (`*_MIN_INTERVAL_MS`, `VISION_RADIUS_*`).
+  - `registrosDaSessao.ts`: o que só o host guarda (`PlayerRecord`, `PendingTravel`, `PendingDoor`...).
+  - `utilidadesDaSessao.ts`: contas sem estado (`normalizeName`, `pistaDaFala`, `roomLeavesMark`...).
+  - `minijogosNaSessao.ts`: `criarMinijogosNaSessao(ctx)`, o pedido e as jogadas de dança, fogo, bolha, alavanca, pesca, jogo de mesa e tiro, e os métodos de convite do mestre (`metodosDosConvites`, `metodosDoTiro`, espalhados no objeto da sessão).
+  - **O molde do corte do closure:** `criar<Assunto>NaSessao(ctx: Contexto<Assunto>)`. O contexto lista o que o trecho lê do closure, com o tipo escrito; `createHostSession` chama no lugar onde o trecho estava e desestrutura o que o resto usa. Variável `let` do closure não entra por valor: passe uma função que lê.
 - `hostBridge.ts` ⚠ (`createHostBridge`, 5.936 linhas): a costura. Fala com o Rust (`invoke('net_send' | 'net_start_room' | 'net_kick'...)`, `listen('net:message')`), com as stores e com os toasts.
 - `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
@@ -22,10 +32,9 @@
 - Tela não deve importar rede direto (muro da guarda). Hoje 49 arquivos de `components/` importam `net/`. Essa é a linha de base: não aumente.
 
 ## Plano de corte (Fase 3, item 4)
-1. Minijogos primeiro.
-   - Trechos: `hostSession.ts:9831-10654` (os `handle*` dos jogos) e `:12706-13016` (os `convidarPara*`), cerca de 1.100 linhas.
-   - No lugar das 6 cópias do ciclo de convite, entra um ciclo de minijogo comum.
-2. Depois, um arquivo por assunto: portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha.
+1. Minijogos primeiro. **Feito (11/12):** os tipos do topo e os minijogos saíram para `sessao/`.
+   - O ciclo de minijogo comum (no lugar das 6 cópias do convite) ainda não entrou: o corte só moveu, sem mudar comportamento.
+2. Depois, um arquivo por assunto: puzzles, objeto e documento; portas e ferrolho; ficha e mochila; viagem; chat e pistas; assentos; batalha.
 3. `hostBridge.ts` e `protocol.ts` ficam para o item 5. Os validadores de mensagem vão para um lugar só (Fase 2).
 
 O passo a passo de cada pedaço:
