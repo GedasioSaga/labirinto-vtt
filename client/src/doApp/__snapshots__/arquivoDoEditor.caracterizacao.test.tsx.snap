@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: abrir, salvar e exportar fora do app > Ctrl+S salva (e avisa a falha); Ctrl+O com trabalho pendente pergunta, e Salvar que falha deixa a pergunta aberta 1`] = `
+{
+  "doCtrlS": [
+    "error: Não foi possível salvar o mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "doDescartar": [
+    "error: Não foi possível abrir o mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "doSalvarEContinuar": [
+    "error: Não foi possível salvar o mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "perguntaDepois": false,
+  "seguiuAberta": true,
+}
+`;
+
+exports[`App: abrir, salvar e exportar fora do app > Exportar imagem sem o canvas pronto: o erro fica dentro da janela 1`] = `"Exportar imagemSalva a cena atual como PNG, para imprimir ou mandar no grupo.Incluir a gradeIncluir objetos só do mestreDesligado, o que está oculto para jogadores, as zonas ocultas e as salas secretas ficam fora da imagem.O mapa ainda está carregando. Tente de novo em instantes.CancelarExportar PNG"`;
+
+exports[`App: abrir, salvar e exportar fora do app > Voltar ao início: sem trabalho vai direto; com trabalho pergunta, e Descartar vai ao menu 1`] = `
+{
+  "avisos": [],
+  "foiDireto": true,
+  "noMenu": true,
+  "perguntou": "Alterações não salvasVocê tem alterações não salvas neste mapa. Voltar ao início sem salvar joga fora o que você desenhou desde o último Salvar.Continuar editandoDescartar e sairSalvar e sair",
+}
+`;
+
+exports[`App: abrir, salvar e exportar fora do app > cada item do menu Arquivo avisa o que aconteceu 1`] = `
+{
+  "Abrir…": [
+    "error: Não foi possível abrir o mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "Exportar mapa (pasta)…": [
+    "error: Não foi possível exportar o mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "Importar imagem de fundo…": [
+    "error: Não foi possível importar a imagem de fundo: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+  "Importar mapa (pasta)…": [
+    "error: Não foi possível importar a pasta do mapa: salvar e abrir arquivos só funciona no aplicativo instalado do Labirinto — no navegador a página não tem acesso aos arquivos do computador",
+  ],
+}
+`;

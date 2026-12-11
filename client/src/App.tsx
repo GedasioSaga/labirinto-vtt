@@ -19,11 +19,10 @@ import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
 import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
 import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
 import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
-import { useToastStore, type ToastKind } from './stores/toastStore'
+import { useToastStore } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
-import { motivoDaFalhaDeArquivo, temPonteDoApp } from './lib/foraDoApp'
-import { subscribeToDirtyFlag, saveOpenMap } from './stores/sessionStore'
-import { restoreRecoveryCopy, startRecoveryAutosave, type RecoveryAutosave } from './stores/recoveryAutosave'
+import { subscribeToDirtyFlag } from './stores/sessionStore'
+import { startRecoveryAutosave, type RecoveryAutosave } from './stores/recoveryAutosave'
 import {
   clearRecoveryCopy,
   clearSetAsideRecoveryCopy,
@@ -97,7 +96,6 @@ import { usePatrulhaAndandoStore } from './stores/patrulhaAndandoStore'
 import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
 import type { TravelLogEntry } from './lib/travelLog'
-import { withStoredTokens } from './lib/storedTokens'
 import { savedTableSummary } from './lib/savedTable'
 import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
@@ -123,12 +121,10 @@ import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { RoteiroNoLivro, usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
 import { PAGINA_DOS_JOGOS, PaginaJogos, sessoesAoVivo } from './components/livro/PaginaJogos'
-import type { LigaCena } from './lib/preparo/tipos'
 import { preludioDeixaFechar } from './preludio/aoFechar'
 import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
-import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, defaultMapsDir, type OpenedMapFile } from './lib/mapFileIO'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
@@ -181,26 +177,13 @@ import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 
 /** Caça 12/11 (O6): a seção dos pinos só se refaz quando a lista ou o "ir" mudam, não a cada mapa novo. */
 const PinsSectionSemRefazer = memo(PinsSection)
-import {
-  pickBackgroundImage,
-  importBackgroundImage,
-} from './lib/imageImport'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
-import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from './lib/mapExport'
-import { levarMidiaDoMapaSolto } from './lib/midiaDaPasta'
-import { pastaAbertaDoArquivo, type PastaAberta } from './lib/pastasDeMapas'
+import type { PastaAberta } from './lib/pastasDeMapas'
 import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
 import { useNuvemStore } from './stores/nuvemStore'
-import { migrarMochilaAoAbrir } from './net/nuvem/migracaoDaMochila'
-import { converterItensAoAbrir } from './stores/conversaoDosItens'
-import { guardarCopiaDasHabilidadesAoAbrir } from './stores/conversaoDasHabilidades'
-import { guardarCopiaDasCondicoesAoAbrir } from './stores/conversaoDasCondicoes'
-import { conferirMochilaAoAbrir, marcarMapaImportado } from './net/nuvem/mochilaPendenteNoApp'
 import { avisarJogadoresDosBonecosSeparados } from './net/mochilaNaSala'
-import { gravarPastaDoMapa } from './stores/rpgDaPasta'
-import { join } from '@tauri-apps/api/path'
 import { Toolbar } from './components/Toolbar'
 import { PropertiesPanel } from './components/PropertiesPanel'
 import type { RevealToControlsProps } from './components/PlayerSecretControls'
@@ -221,9 +204,8 @@ import { RpgDialogs } from './components/RpgDialogs'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
 import { sistemaPorId, useRpgStore } from './stores/rpgStore'
 import { ExportImageDialog } from './components/ExportImageDialog'
-import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
+import type { MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
-import { saveMapImage } from './lib/mapImageSave'
 import type { MapData, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
@@ -251,7 +233,6 @@ import {
   CLOSE_DIALOG_MAX_WAIT_MS,
   currentTableId,
   lerAlvoDaFicha,
-  MAP_SAVED_TEXT,
   NO_CHAT_FACES,
   NO_MASTER_CHAT,
   pararDeOuvir,
@@ -279,8 +260,9 @@ import { propsDosEstadosNoPainel } from './doApp/estadosNoPainel'
 import { propsDoAcervoNoPainel } from './doApp/propsDoAcervoNoPainel'
 import { propsDaCenaNoPainel } from './doApp/propsDaCenaNoPainel'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
-import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
+import type { SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
+import { acoesDoArquivo } from './doApp/arquivoDoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -1683,51 +1665,38 @@ function App() {
   const acervo = acoesDoAcervo({ map, canvasHostRef, vistaDoCanvas })
   const { handleSaveTokenToLibrary } = acervo
 
-  /**
-   * Salva o mapa em edição de volta na origem (`currentMapPath`) quando ela
-   * existe; um mapa novo (`currentMapPath === null`) ainda não tem origem,
-   * então cai em `saveMapToAppData` e passa a ter uma a partir daqui. Numa
-   * aventura grava todas as cenas pendentes e o `adventure.json`
-   * (`useAdventureStore.flush`). Compartilhado por `handleSave`,
-   * `handleGoHome` e `saveAndOpen` — só o que acontece depois muda.
-   *
-   * Já marca como salvo SÓ o que foi gravado (`saveOpenMap` e `flush`): a
-   * edição feita enquanto o disco grava continua não salva. Quem chama não
-   * deve chamar `markSaved()` depois — isso marcaria o mapa de agora.
-   */
-  const persistMap = async (): Promise<string> => {
-    // "Guardar ficha" tira a ficha do mapa, não do arquivo: gravar sem ela e
-    // fechar a janela a apagaria para sempre (a cópia só vive na ponte da sala).
-    const stored = hostBridgeRef.current?.storedTokens() ?? []
-    const adventureState = useAdventureStore.getState()
-    if (adventureState.adventure !== null) {
-      const path = await adventureState.flush(stored)
-      setCurrentMapPath(path)
-      // A ficha da PASTA DE MAPAS grava junto (`rpg.json` da pasta); a falha dela vira aviso próprio.
-      await gravarPastaDoMapa()
-      return path
-    }
-    // A mídia das mochilas vai para a pasta irmã do arquivo (`levarMidiaDoMapaSolto`),
-    // depois do `map.json`: o mapa levado a outro computador abre com as imagens de item.
-    if (currentMapPath) {
-      const path = currentMapPath
-      const saved = await saveOpenMap(async (saving) => {
-        const forDisk = withStoredTokens(saving, stored)
-        await saveMapToPath(forDisk, path)
-        return forDisk
-      })
-      await levarMidiaDoMapaSolto(path, saved)
-      await gravarPastaDoMapa()
-      return path
-    }
-    const { path, saved } = await saveOpenMap(async (saving) => {
-      const forDisk = withStoredTokens(saving, stored)
-      return { path: await saveMapToAppData(forDisk), saved: forDisk }
-    })
-    setCurrentMapPath(path)
-    await levarMidiaDoMapaSolto(path, saved)
-    return path
-  }
+  // ABRIR, SALVAR E EXPORTAR (menu Arquivo, Ctrl+S, Início e o menu inicial), com a pergunta de trabalho não salvo: `doApp/arquivoDoEditor.tsx`.
+  const {
+    handleSave,
+    handleGoHome,
+    abrirNaMesaPeloRoteiro,
+    handleOpen,
+    handleOpenSavedPath,
+    unsavedDialog,
+    handleCreate,
+    handleRecover,
+    handleDiscardRecovery,
+    handleImportBackground,
+    handleExportFolder,
+    handleExportImage,
+    handleImportFolder,
+  } = acoesDoArquivo({
+    map,
+    setBackground,
+    setScreen,
+    hostBridgeRef,
+    currentMapPath,
+    setCurrentMapPath,
+    currentMapPathRef,
+    pendingOpen,
+    setPendingOpen,
+    unsavedOpenerRef,
+    recoveryAutosaveRef,
+    setRecoveryCopy,
+    imageExporterRef,
+    esperasDoMapaRef,
+    setExportImageState,
+  })
 
   /** Um clique na lista "Cenas". O que foi feito na cena de onde se sai fica no cache, esperando o Salvar. */
   // Trocar de cena à mão (lista, nova cena, Voltar, pino de viagem) é o mestre escolhendo a vista: desliga o "Seguir".
@@ -1846,187 +1815,10 @@ function App() {
   const handleAddToken = (name: string, at?: { x: number; y: number }) => {
     criarToken(name, { at }, vistaDoCanvas())
   }
-
-  const handleSave = async () => {
-    try {
-      await persistMap()
-      useToastStore.getState().push('info', MAP_SAVED_TEXT)
-    } catch (err) {
-      reportFileError('salvar o mapa', err)
-    }
-  }
-
-  /**
-   * Sair para o menu encerra a sessão de jogo: as rotinas e patrulhas param,
-   * senão os jogadores seguiam vendo o NPC andar.
-   */
-  const pararAndancasDaSessao = () => {
-    useRotinaAndandoStore.getState().reset()
-    usePatrulhaAndandoStore.getState().reset()
-  }
-
-  /**
-   * Voltar ao início passa pela mesma pergunta do "Abrir": sem trabalho
-   * pendente sai direto; com trabalho, Salvar e continuar / Descartar /
-   * Cancelar. Antes salvava calado e, se salvar falhava (sempre, no
-   * navegador), prendia o mestre no mapa. As rotinas só param depois que o
-   * mestre decide sair; no "Salvar e continuar" param ANTES de gravar, senão
-   * um passo depois da gravação sujava o mapa e o "Abrir" do menu avisava
-   * trabalho não salvo.
-   */
-  const handleGoHome = () => {
-    askBeforeReplacingMap(
-      async () => {
-        pararAndancasDaSessao()
-        setScreen('menu')
-        // Fechar a aventura: a tentativa que a espera de 1 s segurava vai ao disco já.
-        await gravarTentativasAgora()
-      },
-      { antesDeSalvar: pararAndancasDaSessao },
-    )
-  }
-
-  /**
-   * Põe no editor o que `openMapFileFirst` leu: o mapa pedido na hora e, se
-   * ele é cena de uma aventura, as outras cenas na lista, "carregando" até
-   * chegarem do disco. O store marca o ponto de sincronia com o disco
-   * (`markSaved`) — portal antigo convertido ao abrir continua pendente,
-   * porque a conversão ainda não foi gravada.
-   */
-  const openInEditor = (opened: OpenedMapFile, pasta: PastaAberta | null) => {
-    // Não espera as cenas de fundo: a promessa nunca rejeita (a cena que não
-    // abre vira "indisponível" dentro do store).
-    void useAdventureStore.getState().open(opened, pasta)
-    setCurrentMapPath(opened.path)
-  }
-
-  /**
-   * Lê o arquivo e a PASTA DE MAPAS dele antes de pôr no editor: a ficha que
-   * herda da pasta já abre com os personagens dela, sem piscar os do mapa.
-   * A aventura abre na CENA INICIAL (`startSceneId`), não na cena do arquivo
-   * — o card da lista aponta para o arquivo da cena salva por último.
-   */
-  const openMapFileWithFolder = async (path: string) => {
-    // REWORK DAS HABILIDADES (E2): a cópia das fichas como estavam, UMA vez, antes de qualquer gravação; a conversão é só na leitura (nunca lança).
-    await guardarCopiaDasHabilidadesAoAbrir(path)
-    // REWORK DAS CONDIÇÕES (E2): a cópia das fichas que tocam em condição, UMA vez, antes de qualquer gravação; a condição de antes ganha as peças só na leitura (nunca lança).
-    await guardarCopiaDasCondicoesAoAbrir(path)
-    // MOCHILA NA FICHA: a migração grava nas fichas ANTES de o editor lê-las (nunca lança).
-    await migrarMochilaAoAbrir(path)
-    // SISTEMA DE ITENS REFEITO (E1): os cartões das abas Armas e Itens passam para a mochila, antes de o editor ler as fichas (nunca lança).
-    await converterItensAoAbrir(path)
-    // O mapa que entrou numa pasta convertida: o que só os bonecos dele têm vira pendente antes do espelho (nunca lança).
-    await conferirMochilaAoAbrir(path)
-    const opened = await openMapFileFirst(path, true)
-    openInEditor(opened, await pastaAbertaDoArquivo(opened.path))
-  }
-
-  /** Abre pelo seletor de arquivo. Não checa trabalho não salvo — quem checa é `askBeforeReplacingMap`. */
-  const openMapFromPicker = async () => {
-    try {
-      const path = await pickMapJsonToOpen()
-      if (!path) return
-      await openMapFileWithFolder(path)
-      setScreen('editor')
-    } catch (err) {
-      reportFileError('abrir o mapa', err)
-    }
-  }
-
-  /** Abre um caminho já escolhido (lista "Carregar Mapa"). Mesma regra de checagem acima. */
-  const openMapFromPath = async (path: string) => {
-    try {
-      await openMapFileWithFolder(path)
-      setScreen('editor')
-    } catch (err) {
-      reportFileError('abrir o mapa', err)
-    }
-  }
-
-  /**
-   * Porta única de toda troca de mapa: com trabalho não salvo, PERGUNTA antes
-   * e o seletor de arquivo só abre depois da resposta; sem trabalho pendente,
-   * abre direto — abrir um mapa logo depois de salvar não pergunta nada.
-   */
-  const askBeforeReplacingMap = (run: () => Promise<void>, saida?: SaidaParaOInicio): void => {
-    if (!hasUnsavedWork()) {
-      void run()
-      return
-    }
-    unsavedOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setPendingOpen({ run, saida })
-  }
-
-  /**
-   * PRELÚDIO (F4): o link de cena ou pino do roteiro abre o mapa dele, na cena
-   * e no pino. Trocar de mapa passa pela mesma pergunta de trabalho não salvo.
-   */
-  const abrirNaMesaPeloRoteiro = (alvo: LigaCena) => {
-    const avisar = (texto: string, tipo: ToastKind) => useToastStore.getState().push(tipo, texto)
-    void import('./preludio/mesa/irParaAMesa').then(
-      ({ abrirNaMesa }) =>
-        abrirNaMesa(alvo, {
-          caminhoAberto: () => currentMapPathRef.current,
-          abrirArquivo: openMapFileWithFolder,
-          // O canvas descarta o pedido de câmera que chega antes de montar: o link espera o mapa ficar pronto.
-          irAoEditor: () => {
-            setScreen('editor')
-            return imageExporterRef.current !== null ? Promise.resolve() : new Promise<void>((pronto) => esperasDoMapaRef.current.push(pronto))
-          },
-          antesDeTrocar: askBeforeReplacingMap,
-          avisar,
-        }),
-      () => avisar('Não deu para abrir o mapa do link. Feche e abra o Labirinto de novo.', 'error'),
-    )
-  }
   // P3: o "Abrir no Prelúdio" da ficha do pino ligado abre a janela sem receber isto por propriedade (sempre a função mais nova).
   useEffect(() => {
     registrarDepsDaMesa({ abrirNaMesa: abrirNaMesaPeloRoteiro, avisar: (texto) => useToastStore.getState().push('error', texto) })
   })
-
-  const handleOpen = () => askBeforeReplacingMap(openMapFromPicker)
-
-  const handleOpenSavedPath = (path: string) => askBeforeReplacingMap(() => openMapFromPath(path))
-
-  const closeUnsavedDialog = () => {
-    setPendingOpen(null)
-    unsavedOpenerRef.current?.focus()
-    unsavedOpenerRef.current = null
-  }
-
-  const discardAndOpen = () => {
-    const pending = pendingOpen
-    setPendingOpen(null)
-    unsavedOpenerRef.current = null
-    if (pending) void pending.run()
-  }
-
-  const saveAndOpen = async () => {
-    const pending = pendingOpen
-    // Quem pediu (Voltar ao início) para o que sujaria o mapa durante a gravação.
-    if (pending?.saida) pending.saida.antesDeSalvar()
-    try {
-      await persistMap()
-      useToastStore.getState().push('info', MAP_SAVED_TEXT)
-    } catch (err) {
-      // Falhou salvar: a pergunta CONTINUA aberta. Fechar aqui descartaria o
-      // desenho exatamente no caso em que ele não chegou ao disco.
-      reportFileError('salvar o mapa', err)
-      return
-    }
-    setPendingOpen(null)
-    unsavedOpenerRef.current = null
-    if (pending) void pending.run()
-  }
-
-  const unsavedDialog = pendingOpen ? (
-    <UnsavedChangesDialog
-      onSaveAndContinue={() => void saveAndOpen()}
-      onDiscardAndContinue={discardAndOpen}
-      onCancel={closeUnsavedDialog}
-      destino={pendingOpen.saida ? 'inicio' : 'abrir'}
-    />
-  ) : null
 
   /**
    * Onda 2, item 11 (Frente D) — Ctrl+S salva sem diálogo, só no editor; Ctrl+O
@@ -2101,131 +1893,6 @@ function App() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [screen])
-
-  /**
-   * "Criar" do Novo mapa, pela mesma porta do "Abrir" (`askBeforeReplacingMap`):
-   * com trabalho não salvo (ficha mexida fora do editor, salvamento que falhou
-   * ao sair para o Início), pergunta antes de trocar o mapa.
-   */
-  const handleCreate = (newMap: MapData) =>
-    askBeforeReplacingMap(async () => {
-      // MAPA JÁ É AVENTURA: o mapa novo já nasce aventura de uma cena (o primeiro Salvar grava o
-      // `adventure.json` na pasta do id dele). Onda 2, item 11 (Frente D) — mapa recém-criado, sem edição
-      // nenhuma ainda: não conta como "trabalho não salvo" (`abrirMapaNovo` marca salvo; decisão de
-      // produto documentada no CONTRATO da frente). A pasta sai já aqui (a batalha guardada e o Prelúdio
-      // acham a mesa por ela); fora do app instalado não há pasta, e o Salvar a acha depois.
-      const pasta = await mapDirFor(newMap.id).catch(() => null)
-      useAdventureStore.getState().abrirMapaNovo(newMap, pasta)
-      setCurrentMapPath(null)
-      setScreen('editor')
-    })
-
-  /**
-   * "Recuperar" do menu (`restoreRecoveryCopy`): o trabalho não salvo volta
-   * ao editor como NÃO salvo, apontado para o arquivo de onde veio, e a cópia
-   * passa a ser desta abertura — Salvar a apaga. Como toda troca de mapa,
-   * pergunta antes se há trabalho não salvo no editor. Falhou: a oferta fica.
-   */
-  const handleRecover = (pending: PendingRecoveryCopy) =>
-    askBeforeReplacingMap(async () => {
-      const { copy } = pending
-      try {
-        // MOCHILA NA FICHA: o trabalho recuperado entra na migração com a hora da cópia.
-        if (copy.mapPath !== null) {
-          await guardarCopiaDasHabilidadesAoAbrir(copy.mapPath)
-          await guardarCopiaDasCondicoesAoAbrir(copy.mapPath)
-          await migrarMochilaAoAbrir(copy.mapPath, copy)
-          await converterItensAoAbrir(copy.mapPath)
-          await conferirMochilaAoAbrir(copy.mapPath, copy)
-        }
-        // Com a pasta do mapa, como na abertura normal: o mapa que herda volta com as fichas (e a mochila) da pasta.
-        setCurrentMapPath(await restoreRecoveryCopy(copy, openMapFile, pastaAbertaDoArquivo))
-      } catch (err) {
-        reportFileError('recuperar o trabalho não salvo', err)
-        return
-      }
-      recoveryAutosaveRef.current?.adoptExistingCopy(pending)
-      setRecoveryCopy(null)
-      setScreen('editor')
-    })
-
-  /** "Descartar cópia" do menu: apaga a cópia de vez, depois de o mestre confirmar (não tem volta). */
-  const handleDiscardRecovery = async (pending: PendingRecoveryCopy) => {
-    const texto = `Descartar a cópia de recuperação de "${pending.copy.map.name}"? O trabalho não salvo dela se perde de vez.`
-    const confirmou = isTauri() ? await ask(texto, { title: 'Labirinto', kind: 'warning', okLabel: 'Descartar', cancelLabel: 'Cancelar' }) : window.confirm(texto)
-    if (!confirmou) return
-    recoveryAutosaveRef.current?.discardPreviousCopy(pending)
-    setRecoveryCopy(null)
-  }
-
-  const handleImportBackground = async () => {
-    try {
-      const sourcePath = await pickBackgroundImage()
-      if (!sourcePath) return
-      const mapDir = await mapDirFor(map.id)
-      const destPath = await importBackgroundImage(sourcePath, mapDir)
-      setBackground({ type: 'image', src: destPath })
-    } catch (err) {
-      reportFileError('importar a imagem de fundo', err)
-    }
-  }
-
-  const handleExportFolder = async () => {
-    try {
-      const destDir = await pickExportFolder()
-      if (!destDir) return
-      const sourceMapDir = await mapDirFor(map.id)
-      await exportMapFolder(map, sourceMapDir, destDir)
-      // O mestre precisa ver que deu certo e onde a pasta foi parar, como no "Exportar imagem".
-      useToastStore.getState().push('info', `Mapa exportado em ${destDir}`)
-    } catch (err) {
-      reportFileError('exportar o mapa', err)
-    }
-  }
-
-  /**
-   * "Exportar imagem" confirmado: gera o PNG da cena pelo canvas e grava onde
-   * o mestre escolher. Falha fica DENTRO da janela, perto do botão, com as
-   * opções como estavam; cancelar a janela de salvar só volta ao diálogo.
-   */
-  const handleExportImage = async (options: ImageExportOptions) => {
-    const exporter = imageExporterRef.current
-    if (exporter === null) {
-      setExportImageState({ busy: false, error: 'O mapa ainda está carregando. Tente de novo em instantes.' })
-      return
-    }
-    setExportImageState({ busy: true, error: null })
-    try {
-      const bytes = await exporter(options)
-      const saved = await saveMapImage(bytes, imageExportFileName(useMapStore.getState().map.name))
-      if (saved === null) {
-        setExportImageState({ busy: false, error: null })
-        return
-      }
-      setExportImageState(null)
-      useToastStore.getState().push('info', `Imagem exportada: ${saved}`)
-    } catch (err) {
-      setExportImageState({ busy: false, error: `Não foi possível exportar a imagem: ${motivoDaFalhaDeArquivo(err, temPonteDoApp())}` })
-    }
-  }
-
-  const handleImportFolder = async () => {
-    try {
-      const sourceDir = await pickImportFolder()
-      if (!sourceDir) return
-      const mapsDir = await defaultMapsDir()
-      const importedMapId = await importMapFolder(sourceDir, mapsDir)
-      // Importar por cima de um mapa que já está numa pasta convertida: anota para a abertura conferir os bonecos.
-      await marcarMapaImportado(importedMapId)
-      const importedPath = await join(await mapDirFor(importedMapId), 'map.json')
-      // O mapa importado já ganha pasta própria em mapsDir/importedMapId — mesma
-      // lógica de "sincronizar currentMapPath com a origem" de handleOpen, senão
-      // o próximo Salvar/Início gravaria por engano no caminho do mapa anterior.
-      await openMapFileWithFolder(importedPath)
-    } catch (err) {
-      reportFileError('importar a pasta do mapa', err)
-    }
-  }
 
   // Avisos e erros valem em toda tela, não só no editor: "Mapa salvo" ao sair
   // por Início e um erro ao abrir um mapa da lista aparecem no menu. A
