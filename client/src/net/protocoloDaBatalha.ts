@@ -132,7 +132,7 @@ import { lerCatalogoDeCondicoes } from '../lib/condicoesProprias'
 import { condicaoParaOJogador } from '../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../lib/batalha/requisitos/modelo'
-import { leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
+import { leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../lib/fio/validar'
 
 /**
@@ -1069,71 +1069,43 @@ function lerDuracao(value: unknown): DuracaoDaExtra | null {
 
 function lerCarta(value: unknown): CartaParaJogador | null {
   if (!isRecord(value)) return null
-  const { id, tokenId, nome, lado, equipe, personagemId, extra, caiu } = value
+  const { id, tokenId, nome, lado } = value
   const ladoLido = lerLado(lado)
   if (!textoAte(id, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_NA_CARTA_MAX) || ladoLido === null) return null
   const carta: CartaParaJogador = { id, tokenId, nome, lado: ladoLido }
-  if (equipe !== undefined) {
-    if (!isRecord(equipe) || !textoAte(equipe.nome, 1, NOME_DA_EQUIPE_MAX) || typeof equipe.cor !== 'string' || !COR_HEX.test(equipe.cor)) return null
-    carta.equipe = { nome: equipe.nome, cor: equipe.cor }
-  }
-  // Perfil e queda só nas cartas dele e dos aliados: na de "outro", é mensagem forjada.
-  if (personagemId !== undefined) {
-    if (ladoLido === 'outro' || !textoAte(personagemId, 1, PERSONAGEM_ID_MAX)) return null
-    carta.personagemId = personagemId
-  }
-  if (extra !== undefined) {
-    const duracao = lerDuracao(extra)
-    if (duracao === null) return null
-    carta.extra = duracao
-  }
-  if (caiu !== undefined) {
-    if (caiu !== true || ladoLido === 'outro') return null
-    carta.caiu = true
-  }
-  // C10: o Escudo só nas cartas dele e dos aliados: na de "outro" (NPC), é mensagem forjada.
-  if (value.escudo !== undefined) {
-    if (ladoLido === 'outro' || !inteiroAte(value.escudo, 1, DANO_MAX)) return null
-    carta.escudo = value.escudo
-  }
+  // Fase 2 da arrumação: cada opcional abaixo, torto (ou no lado errado), sai sozinho com aviso e a carta chega sem ele.
+  const opcional = leitorTolerante('jogador:batalha.estado.cartas')
+  // Perfil, queda e Escudo (C10) só nas cartas dele e dos aliados: na de "outro" (NPC), é forjado.
+  const doLado = ladoLido !== 'outro'
+  const equipe = opcional('equipe', value.equipe, (item) => (isRecord(item) && textoAte(item.nome, 1, NOME_DA_EQUIPE_MAX) && typeof item.cor === 'string' && COR_HEX.test(item.cor) ? { nome: item.nome, cor: item.cor } : null))
+  if (equipe !== undefined) carta.equipe = equipe
+  const personagemId = opcional('personagemId', value.personagemId, (item) => (doLado ? lerTexto(1, PERSONAGEM_ID_MAX)(item) : null))
+  if (personagemId !== undefined) carta.personagemId = personagemId
+  const extra = opcional('extra', value.extra, lerDuracao)
+  if (extra !== undefined) carta.extra = extra
+  if (opcional('caiu', value.caiu, (item) => (doLado ? lerSoVerdadeiro(item) : null))) carta.caiu = true
+  const escudo = opcional('escudo', value.escudo, (item) => (doLado ? lerInteiro(1, DANO_MAX)(item) : null))
+  if (escudo !== undefined) carta.escudo = escudo
   // C10: o cheio da barra só junto do Escudo e acima dele.
-  if (value.escudoMax !== undefined) {
-    if (carta.escudo === undefined || !inteiroAte(value.escudoMax, carta.escudo + 1, DANO_MAX)) return null
-    carta.escudoMax = value.escudoMax
-  }
+  const escudoMax = opcional('escudoMax', value.escudoMax, (item) => (escudo === undefined ? null : lerInteiro(escudo + 1, DANO_MAX)(item)))
+  if (escudoMax !== undefined) carta.escudoMax = escudoMax
   // F3 (fatia T): o nome da forma e os selos vão a quem vê a carta, de qualquer lado (Q5).
-  if (value.forma !== undefined) {
-    if (!textoAte(value.forma, 1, NOME_DA_FORMA_MAX)) return null
-    carta.forma = value.forma
-  }
-  if (value.selos !== undefined) {
-    const selos = lerLista(value.selos, SELOS_POR_TOKEN_MAX, lerSeloVisto)
-    if (selos === null || selos.length === 0) return null
-    carta.selos = selos
-  }
-  if (value.bando !== undefined) {
-    const bando = lerBando(value.bando, ladoLido)
-    if (bando === null) return null
-    carta.bando = bando
-  }
-  // Unificação do combate (10/11/2026): os dois campos são opcionais. O host de antes não os manda (a mira cai na
-  // equipe) e a página de antes não os lê (segue como estava): nenhum dos dois lados quebra.
-  if (value.ladoNaLuta !== undefined) {
-    if (!inteiroAte(value.ladoNaLuta, 1, CARTAS_PARA_JOGADOR_MAX)) return null
-    carta.ladoNaLuta = value.ladoNaLuta
-  }
+  const forma = opcional('forma', value.forma, lerTexto(1, NOME_DA_FORMA_MAX))
+  if (forma !== undefined) carta.forma = forma
+  const selos = opcional('selos', value.selos, (item) => cheia(lerLista(item, SELOS_POR_TOKEN_MAX, lerSeloVisto)))
+  if (selos !== undefined) carta.selos = selos
+  const bando = opcional('bando', value.bando, (item) => lerBando(item, ladoLido))
+  if (bando !== undefined) carta.bando = bando
+  // Unificação do combate (10/11/2026): o host de antes não manda (a mira cai na equipe) e a página de antes não lê.
+  const ladoNaLuta = opcional('ladoNaLuta', value.ladoNaLuta, lerInteiro(1, CARTAS_PARA_JOGADOR_MAX))
+  if (ladoNaLuta !== undefined) carta.ladoNaLuta = ladoNaLuta
   // A vida na carta é só a do NPC que luta do lado dele: o da equipe (sai como "outro") e o que ele controla (sai como
   // "eu", e fora da vez do NPC a página não tem a ficha). A do aliado ele lê da ficha que já tem.
-  if (value.vida !== undefined) {
-    const vida = lerVidaNaCarta(value.vida)
-    if (ladoLido === 'aliado' || carta.bando !== undefined || vida === null) return null
-    carta.vida = vida
-  }
+  const vida = opcional('vida', value.vida, (item) => (ladoLido === 'aliado' || carta.bando !== undefined ? null : lerVidaNaCarta(item)))
+  if (vida !== undefined) carta.vida = vida
   // COMPANION: o nome do dono; o host de antes não manda, e a página de antes não lê.
-  if (value.companionDe !== undefined) {
-    if (!textoAte(value.companionDe, 1, NOME_DO_DONO_MAX)) return null
-    carta.companionDe = value.companionDe
-  }
+  const companionDe = opcional('companionDe', value.companionDe, lerTexto(1, NOME_DO_DONO_MAX))
+  if (companionDe !== undefined) carta.companionDe = companionDe
   return carta
 }
 
@@ -1246,10 +1218,9 @@ function lerLinha(value: unknown): LinhaParaJogador | null {
   if (!textoAte(id, 1, ID_DA_BATALHA_MAX) || !inteiroAte(rodada, 1, RODADA_MAX)) return null
   if (!textoAte(autor, 1, AUTOR_NO_REGISTRO_MAX) || !textoAte(texto, 0, REGISTRO_TEXTO_MAX) || typeof podeDesfazer !== 'boolean') return null
   const linha: LinhaParaJogador = { id, rodada, autor, texto, podeDesfazer }
-  if (desfeita !== undefined) {
-    if (!isRecord(desfeita) || !textoAte(desfeita.por, 1, AUTOR_NO_REGISTRO_MAX)) return null
-    linha.desfeita = { por: desfeita.por }
-  }
+  // Fase 2 da arrumação: o "desfeita" torto sai sozinho com aviso e a linha chega sem ele.
+  const lida = leitorTolerante('jogador:batalha.estado.registro')('desfeita', desfeita, (item) => (isRecord(item) && textoAte(item.por, 1, AUTOR_NO_REGISTRO_MAX) ? { por: item.por } : null))
+  if (lida !== undefined) linha.desfeita = lida
   return linha
 }
 
@@ -1263,6 +1234,20 @@ function lerLista<T>(value: unknown, maximo: number, ler: (item: unknown) => T |
     lidos.push(lido)
   }
   return lidos
+}
+
+/** A lista vazia como torta (campo que, quando vem, traz ao menos um item). */
+function cheia<T>(lista: T[] | null): T[] | null {
+  return lista === null || lista.length === 0 ? null : lista
+}
+
+/** Leitores curtos para o `leitorTolerante`: texto e inteiro nos tetos do fio (`null` = torto). */
+function lerTexto(minimo: number, maximo: number): (item: unknown) => string | null {
+  return (item) => (textoAte(item, minimo, maximo) ? item : null)
+}
+
+function lerInteiro(minimo: number, maximo: number): (item: unknown) => number | null {
+  return (item) => (inteiroAte(item, minimo, maximo) ? item : null)
 }
 
 // ---- F2: os campos novos do recorte ----
@@ -1622,73 +1607,50 @@ function lerReacao(value: unknown): ReacaoParaJogador | null {
 
 function lerAlvoVisto(value: unknown): AlvoParaJogador | null {
   if (!isRecord(value)) return null
-  const { tokenId, d20, total, saida } = value
+  const { tokenId, d20, total } = value
   if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX)) return null
   const alvo: AlvoParaJogador = { tokenId }
-  // O dado e o total andam juntos.
-  if ((d20 === undefined) !== (total === undefined)) return null
-  if (d20 !== undefined) {
-    if (!lerD20(d20) || !inteiroAte(total, d20 - MODIFICADOR_DA_REACAO_MAX, d20 + MODIFICADOR_DA_REACAO_MAX)) return null
-    alvo.d20 = d20
-    alvo.total = total
-  }
-  if (saida !== undefined) {
-    const lida = lerSaida(saida)
-    if (lida === null) return null
-    alvo.saida = lida
-  }
+  // Fase 2 da arrumação: o opcional torto sai sozinho com aviso e o alvo (e o golpe) chega sem ele.
+  const opcional = leitorTolerante('jogador:batalha.estado.golpes')
+  // O dado e o total andam juntos: um sem o outro, ou o total fora do alcance do dado, tira os dois.
+  const dado = d20 === undefined && total === undefined ? undefined : opcional('d20', { d20, total }, () => (lerD20(d20) && inteiroAte(total, d20 - MODIFICADOR_DA_REACAO_MAX, d20 + MODIFICADOR_DA_REACAO_MAX) ? { d20, total } : null))
+  if (dado !== undefined) Object.assign(alvo, dado)
+  const saida = opcional('saida', value.saida, lerSaida)
+  if (saida !== undefined) alvo.saida = saida
   return alvo
 }
 
 function lerGolpeVisto(value: unknown): GolpeParaJogador | null {
   if (!isRecord(value)) return null
   const { golpeId, atacanteTokenId, nome } = value
-  const alvos = lerLista(value.alvos, ALVOS_MAX, lerAlvoVisto)
-  if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(atacanteTokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_DO_GOLPE_MAX)) return null
-  if (alvos === null || alvos.length === 0) return null
-  // Tipos de habilidade F4: a opção escolhida, opcional; presente e torta recusa o golpe.
-  const { variante } = value
-  if (variante !== undefined && !textoAte(variante, 1, NOME_DO_GOLPE_MAX)) return null
+  const alvos = cheia(lerLista(value.alvos, ALVOS_MAX, lerAlvoVisto))
+  if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(atacanteTokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_DO_GOLPE_MAX) || alvos === null) return null
+  // Tipos de habilidade F4: a opção escolhida, opcional; torta sai sozinha com aviso (Fase 2 da arrumação).
+  const variante = leitorTolerante('jogador:batalha.estado.golpes')('variante', value.variante, lerTexto(1, NOME_DO_GOLPE_MAX))
   return variante === undefined ? { golpeId, atacanteTokenId, nome, alvos } : { golpeId, atacanteTokenId, nome, alvos, variante }
 }
 
 function lerContra(value: unknown): ContraParaJogador | null {
   if (!isRecord(value)) return null
-  const { golpeId, tokenId, atacanteTokenId, origem, so, deGraca, seguraAVez, oportunidade } = value
+  const { golpeId, tokenId, atacanteTokenId } = value
   if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !idOuNulo(atacanteTokenId)) return null
   const contra: ContraParaJogador = { golpeId, tokenId, atacanteTokenId }
-  // L3 (FORA): a técnica que deu a ação, o "só isto" e o "de graça"; torto = recusa (ausente = o contra-ataque de hoje).
-  if (origem !== undefined) {
-    if (!textoAte(origem, 1, NOME_DO_GOLPE_MAX)) return null
-    contra.origem = origem
-  }
-  if (so !== undefined) {
-    if (so === 'atacar') contra.so = so
-    else if (isRecord(so) && Object.keys(so).length === 1 && textoAte(so.tecnica, 1, NOME_DO_GOLPE_MAX)) contra.so = { tecnica: so.tecnica }
-    else return null
-  }
-  if (deGraca !== undefined) {
-    if (deGraca !== true) return null
-    contra.deGraca = true
-  }
-  if (seguraAVez !== undefined) {
-    if (seguraAVez !== true) return null
-    contra.seguraAVez = true
-  }
-  // L7d (p): quem fugiu de perto no ataque de oportunidade (o menu o marca na mira); torto = recusa.
-  if (oportunidade !== undefined) {
-    if (!textoAte(oportunidade, 1, ID_DA_BATALHA_MAX)) return null
-    contra.oportunidade = oportunidade
-  }
+  // L3 (FORA): a técnica que deu a ação, o "só isto" e o "de graça" (ausente = o contra-ataque de hoje). Fase 2 da
+  // arrumação: cada um, torto, sai sozinho com aviso e o contra chega sem ele.
+  const opcional = leitorTolerante('jogador:batalha.estado.contras')
+  const origem = opcional('origem', value.origem, lerTexto(1, NOME_DO_GOLPE_MAX))
+  if (origem !== undefined) contra.origem = origem
+  const so = opcional('so', value.so, (item) => (item === 'atacar' ? item : isRecord(item) && Object.keys(item).length === 1 && textoAte(item.tecnica, 1, NOME_DO_GOLPE_MAX) ? { tecnica: item.tecnica } : null))
+  if (so !== undefined) contra.so = so
+  if (opcional('deGraca', value.deGraca, lerSoVerdadeiro)) contra.deGraca = true
+  if (opcional('seguraAVez', value.seguraAVez, lerSoVerdadeiro)) contra.seguraAVez = true
+  // L7d (p): quem fugiu de perto no ataque de oportunidade (o menu o marca na mira).
+  const oportunidade = opcional('oportunidade', value.oportunidade, lerTexto(1, ID_DA_BATALHA_MAX))
+  if (oportunidade !== undefined) contra.oportunidade = oportunidade
   return contra
 }
 
-/** Campo opcional do recorte: ausente = `undefined`; presente e torto = `null` (recusa o estado). */
-function opcional<T>(value: unknown, ler: (item: unknown) => T | null): T | undefined | null {
-  return value === undefined ? undefined : ler(value)
-}
-
-/** Os campos da F2 já lidos; `null` = algum torto. */
+/** Os campos da F2 já lidos (cada um torto saiu sozinho, com aviso). */
 interface CamposDaF2 {
   acoes?: AcoesParaJogador
   meus?: CombateParaJogador[]
@@ -1697,15 +1659,13 @@ interface CamposDaF2 {
   contras?: ContraParaJogador[]
 }
 
-function lerCamposDaF2(value: Record<string, unknown>, minhaVez: boolean): CamposDaF2 | null {
-  const acoes = opcional(value.acoes, lerAcoes)
-  const meus = opcional(value.meus, (item) => lerLista(item, MEUS_NO_COMBATE_MAX, lerCombate))
-  const reacoes = opcional(value.reacoes, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerReacao))
-  const golpes = opcional(value.golpes, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerGolpeVisto))
-  const contras = opcional(value.contras, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerContra))
-  if (acoes === null || meus === null || reacoes === null || golpes === null || contras === null) return null
-  // As ações só vêm na vez dele: fora dela é mensagem forjada.
-  if (acoes !== undefined && !minhaVez) return null
+function lerCamposDaF2(value: Record<string, unknown>, minhaVez: boolean, opcional: LerOpcional): CamposDaF2 {
+  // As ações só vêm na vez dele: fora dela é forjado (sai o campo).
+  const acoes = opcional('acoes', value.acoes, (item) => (minhaVez ? lerAcoes(item) : null))
+  const meus = opcional('meus', value.meus, (item) => lerLista(item, MEUS_NO_COMBATE_MAX, lerCombate))
+  const reacoes = opcional('reacoes', value.reacoes, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerReacao))
+  const golpes = opcional('golpes', value.golpes, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerGolpeVisto))
+  const contras = opcional('contras', value.contras, (item) => lerLista(item, GOLPES_PENDENTES_MAX, lerContra))
   const campos: CamposDaF2 = {}
   if (acoes !== undefined) campos.acoes = acoes
   if (meus !== undefined) campos.meus = meus
@@ -1733,27 +1693,23 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
     regrasLidas = lerRegrasDaBatalha(regras)
     if (regrasLidas === null) return null
   }
-  const daF2 = lerCamposDaF2(value, minhaVez)
-  if (daF2 === null) return null
-  // F3 (fatia J): o Judge, só `{ x, y }` finitos no teto; torto recusa o estado.
-  const judge = opcional(value.judge, lerJudgeNaCena)
-  if (judge === null) return null
+  // Fase 2 da arrumação: daqui para baixo, cada opcional torto (ou fora da vez certa) sai sozinho com aviso e o
+  // recorte chega sem ele. Antes, um só recusava o estado inteiro e a batalha sumia da tela do jogador.
+  const opcional = leitorTolerante('jogador:batalha.estado')
+  const daF2 = lerCamposDaF2(value, minhaVez, opcional)
+  // F3 (fatia J): o Judge, só `{ x, y }` finitos no teto.
+  const judge = opcional('judge', value.judge, lerJudgeNaCena)
   // F3 (fatia T): as imagens de forma, só de fichas com carta na lista.
   const tokensDasCartas = new Set(cartasLidas.map((carta) => carta.tokenId))
-  const aparencias = opcional(value.aparencias, (item) => lerAparencias(item, tokensDasCartas))
-  if (aparencias === null) return null
+  const aparencias = opcional('aparencias', value.aparencias, (item) => lerAparencias(item, tokensDasCartas))
   // C8/C9: os retratos dos colegas, só referência de mídia (curta), de fichas com carta na lista.
-  const retratos = opcional(value.retratos, (item) => lerAparencias(item, tokensDasCartas, ehRefDeMidia))
-  if (retratos === null) return null
+  const retratos = opcional('retratos', value.retratos, (item) => lerAparencias(item, tokensDasCartas, ehRefDeMidia))
   // Conserto de 19/11: a vez dele espera o contra-ataque de outra ficha (só na vez dele; quem contra-ataca, carta da lista ou fora da vista).
-  const esperaContra = opcional(value.esperaContra, (item) => lerEsperaDoContra(item, tokensDasCartas))
-  if (esperaContra === null || (esperaContra !== undefined && !minhaVez)) return null
-  // G1 (L2): o comando do bando, só na vez da carta de bando que saiu, com membros dela; torto recusa o estado.
-  const comando = opcional(value.comando, (item) => lerComandoDoBando(item, vez, cartasLidas))
-  if (comando === null) return null
+  const esperaContra = opcional('esperaContra', value.esperaContra, (item) => (minhaVez ? lerEsperaDoContra(item, tokensDasCartas) : null))
+  // G1 (L2): o comando do bando, só na vez da carta de bando que saiu, com membros dela.
+  const comando = opcional('comando', value.comando, (item) => lerComandoDoBando(item, vez, cartasLidas))
   // L6e (g2): a vez da ficha dele que o mestre comanda (encantada por outro): só `true`, com a vez na lista e sem `minhaVez`.
-  const { vezDoMestre } = value
-  if (vezDoMestre !== undefined && (vezDoMestre !== true || vez === null || minhaVez)) return null
+  const vezDoMestre = opcional('vezDoMestre', value.vezDoMestre, (item) => (vez === null || minhaVez ? null : lerSoVerdadeiro(item)))
   // LC-2 (i) (o 23 e o E6): as criadas do mestre nos selos à vista, aditivas e tolerantes (a torta sai calada) e de novo no
   // recorte do jogador; cada selo marcado ganha aqui, na tela dele, a regra dela (o menu e a mira a leem). Nunca do fio.
   const condicoesCriadas = lerCatalogoDeCondicoes(value.condicoesCriadas).map(condicaoParaOJogador)
@@ -1765,16 +1721,13 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   if (esperaContra !== undefined) estado.esperaContra = esperaContra
   if (comando !== undefined) estado.comando = comando
   // COMPANION: as escolhas de quem vai que esperam este jogador.
-  const companions = opcional(value.companions, (item) => lerLista(item, GRUPOS_NA_ESCOLHA_MAX, lerEscolhaDeCompanions))
-  if (companions === null) return null
+  const companions = opcional('companions', value.companions, (item) => lerLista(item, GRUPOS_NA_ESCOLHA_MAX, lerEscolhaDeCompanions))
   if (companions !== undefined && companions.length > 0) estado.companions = companions
-  // L7 (MUR): as Muralhas de pé (casas na grade e se barram a visão); torto recusa o estado, como o resto.
-  const muralhas = opcional(value.muralhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerMuralha))
-  if (muralhas === null) return null
+  // L7 (MUR): as Muralhas de pé (casas na grade e se barram a visão).
+  const muralhas = opcional('muralhas', value.muralhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerMuralha))
   if (muralhas !== undefined && muralhas.length > 0) estado.muralhas = muralhas
   // L8 (ARM): as armadilhas que ele vê, com os tetos da Muralha.
-  const armadilhas = opcional(value.armadilhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerArmadilha))
-  if (armadilhas === null) return null
+  const armadilhas = opcional('armadilhas', value.armadilhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerArmadilha))
   if (armadilhas !== undefined && armadilhas.length > 0) estado.armadilhas = armadilhas
   if (condicoesCriadas.length > 0) estado.condicoesCriadas = condicoesCriadas
   return estado
@@ -1866,6 +1819,8 @@ export function parseBatalhaAliados(value: unknown): BatalhaAliadosMessage | nul
  * Um efeito do fio. Dados 3D, E0 (D-4): `'desconhecido'` = `seq` válido e um `tipo` texto curto que este leitor não conhece
  * (host de versão mais nova): o lote o pula. `null` = tipo CONHECIDO com campo torto (forjado): recusa a mensagem, como antes.
  */
+const opcionalNosEfeitos = leitorTolerante('jogador:batalha.efeitos')
+
 function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
   if (!isRecord(value) || !inteiroAte(value.seq, 1, SEQ_MAX)) return null
   const { seq } = value
@@ -1896,11 +1851,9 @@ function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
       const { tokenId, forma, imagem } = value
       if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(forma, 0, NOME_DA_FORMA_MAX) || (imagem !== null && !ehImagemDaMesa(imagem))) return null
       const efeito: EfeitoParaJogador = { seq, tipo: 'transformacao', tokenId, forma, imagem }
-      if (value.numeros !== undefined) {
-        const numeros = lerLista(value.numeros, NUMEROS_DA_FORMA_MAX, lerNumeroDaForma)
-        if (numeros === null || numeros.length === 0) return null
-        efeito.numeros = numeros
-      }
+      // Fase 2 da arrumação: a prévia torta sai sozinha com aviso e a forma liga sem ela.
+      const numeros = opcionalNosEfeitos('numeros', value.numeros, (item) => cheia(lerLista(item, NUMEROS_DA_FORMA_MAX, lerNumeroDaForma)))
+      if (numeros !== undefined) efeito.numeros = numeros
       return efeito
     }
     case 'forma': {
@@ -1952,10 +1905,11 @@ function lerOrigemDoTeste(value: unknown): OrigemDoTeste | null {
 
 /** Dados 3D, E2: um d20 do teste; o total bate com o dado e o modificador; `outro` (o d20 descartado da vantagem) é um d20. */
 function lerRolagemDoTeste(value: Record<string, unknown>): RolagemDoTeste | null {
-  const { d20, modificador, total, outro } = value
+  const { d20, modificador, total } = value
   if (!lerD20(d20) || !lerModificador(modificador) || total !== d20 + modificador) return null
-  if (outro === undefined) return { d20, modificador, total }
-  return lerD20(outro) ? { d20, modificador, total, outro } : null
+  // Fase 2 da arrumação: o `outro` torto sai sozinho com aviso e o teste chega sem ele.
+  const outro = opcionalNosEfeitos('outro', value.outro, (item) => (lerD20(item) ? item : null))
+  return outro === undefined ? { d20, modificador, total } : { d20, modificador, total, outro }
 }
 
 /** Dados 3D, E2: contra a CD, ou contra o d20 de quem resiste (`tokenId` null = fora da tela do jogador). */
@@ -1969,7 +1923,7 @@ function lerContraDoTeste(value: unknown): ContraDoTeste | null {
   return { tipo: 'rolagem', tokenId, atributo, ...rolagem }
 }
 
-/** Dados 3D, E2: um teste do efeito 'teste'. Campo torto = forjado (recusa a mensagem, como o resto dos tipos conhecidos). */
+/** Dados 3D, E2: um teste do efeito 'teste'. Obrigatório torto = forjado (recusa a mensagem, como o resto dos tipos conhecidos). */
 function lerTesteNaTela(value: unknown): TesteNaTela | null {
   if (!isRecord(value)) return null
   const { tokenId, lado, atributo, passou } = value
@@ -1986,10 +1940,8 @@ function lerNumeroDaForma(value: unknown): NumeroDaForma | null {
   const { rotulo, de, para, nota } = value
   if (!textoAte(rotulo, 0, ROTULO_DO_NUMERO_MAX) || !inteiroAte(de, -NUMERO_DA_FORMA_MAX, NUMERO_DA_FORMA_MAX) || !inteiroAte(para, -NUMERO_DA_FORMA_MAX, NUMERO_DA_FORMA_MAX)) return null
   const numero: NumeroDaForma = { rotulo, de, para }
-  if (nota !== undefined) {
-    if (!textoAte(nota, 0, ROTULO_DO_NUMERO_MAX)) return null
-    numero.nota = nota
-  }
+  const notaLida = opcionalNosEfeitos('nota', nota, lerTexto(0, ROTULO_DO_NUMERO_MAX))
+  if (notaLida !== undefined) numero.nota = notaLida
   return numero
 }
 

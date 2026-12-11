@@ -4,7 +4,7 @@
  * por outro, o recorte que o jogador recebe pela LAN diz que é a vez da ficha dele, mas que o mestre a comanda
  * (`vezDoMestre`), e o leitor do fio (`lerEstadoParaJogador`) deixa o campo passar. Sem o selo, a vez volta a ser dele.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SeloDaBatalha } from './combate'
 import { turnosVazios } from './turnos'
 import { traduzirCondicao } from '../condicoes/traducao'
@@ -58,8 +58,13 @@ describe('L6e (g2): o "mestre comanda" no recorte do PJ encantado', () => {
     expect(lido?.cartas.find((carta) => carta.tokenId === `tok_${ROSA}`)?.selos?.[0]?.soMira).toEqual(soMira)
   })
 
-  it('o fio recusa o "mestre comanda" junto da vez dele (estado forjado)', () => {
-    const forjado = { ...JSON.parse(JSON.stringify(naVezDaRosa([]))), vezDoMestre: true }
-    expect(lerEstadoParaJogador(forjado)).toBeNull()
+  it('o fio tira o "mestre comanda" junto da vez dele (forjado), com aviso, e o recorte chega (Fase 2 da arrumação)', () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const valido = JSON.parse(JSON.stringify(naVezDaRosa([])))
+    const lido = lerEstadoParaJogador({ ...valido, vezDoMestre: true })
+    expect(lido).toEqual(lerEstadoParaJogador(valido))
+    expect(lido?.vezDoMestre).toBeUndefined()
+    expect(aviso.mock.calls.some((chamada) => String(chamada[0]).includes('"vezDoMestre"'))).toBe(true)
+    aviso.mockRestore()
   })
 })
