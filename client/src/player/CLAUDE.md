@@ -20,7 +20,16 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - **O contexto.** Cada fábrica recebe `ctx` tipado (`Contexto*`, só o que ela usa; as variáveis por `Pick<VariaveisDaConexao, ...>`, as funções de outra fábrica por `ReturnType<typeof criarX>['nome']`). Na closure há um objeto só, `ctx` (`:171`), criado antes de toda fábrica: `...criarVariaveis(options)` primeiro; função declarada entra por atalho; função que sai de uma fábrica entra por getter de uma linha (`get x() { return x }`), que devolve a de agora e não cai no TDZ.
   - Para mexer: o código está no `conexao/<assunto>.ts`. Variável nova entra em `variaveis.ts`; dependência nova de outra fábrica entra na interface `Contexto*` do módulo e, se faltar, no `ctx` da closure.
   - Caracterização da Fase 3: `conexao/superficie.test.ts` (nomes e constantes exportados, funções puras), `pedidosDoMapa.test.ts`, `pedidosSemTeste.test.ts`, `minigamesEBatalha.test.ts` e `puzzleEVideo.test.ts` (recusa do puzzle e cutscene em vídeo), mais os `playerConnection.*.test.ts`.
-- `PlayerView.tsx` ⚠ (6.560 linhas): desenha o mapa do jogador com Pixi (`new Application()` em cerca de `:4458`), usando os módulos de `pixi/`.
+- `PlayerView.tsx` (Fase 3, 11/12/2026): desenha o mapa do jogador com Pixi, usando os módulos de `pixi/`. Ficou só a costura: as props, o `latest`, o `ctx`, as chamadas das fábricas de `vista/`, o efeito que monta o Pixi (`new Application()`, o `setup` e a desmontagem), os efeitos pequenos e o JSX.
+  - Continua exportando tudo o que exportava (reexporta de `vista/`): quem importa de `./PlayerView` não muda.
+- `vista/` (Fase 3): os pedaços que saíram do `PlayerView.tsx`. Nenhum importa `../PlayerView` (sem ciclo).
+  - Tipos e constantes: `props.ts` (`PlayerViewProps`, `FichaNaTela`), `cena.ts` (`Scene`, `Drag`), `constantes.ts`, `contexto.ts` (`ContextoDaVista`, `UltimasDaVista`).
+  - Desenho por assunto, funções que recebem a `scene`: `fichas.ts`, `fantasma.ts`, `chaoDoMapa.ts`, `chaoNaCena.ts`, `nevoaNaCena.ts`, `telhadosNaCena.ts`, `batalhaNaCena.ts`, `cameraDaCena.ts`, `naCamada.ts`.
+  - **O contexto.** As funções que eram da closure do `PlayerViewDoCanvas` viraram fábricas: cada uma recebe `ctx: Pick<ContextoDaVista, ...>` (as refs, o `latestRef` e o `modoLeve`) e, se usa função de outra fábrica, `deps: Pick<ReturnType<typeof criarX>, ...>`. O componente cria o `ctx` e chama as fábricas a cada render, na ordem: `criarMedidaERotulos` (`medidaERotulos.ts`: régua, rótulos, revisita, véu), `criarCamadasDoMapa` (`camadasDoMapa.ts`: grade, escadas, objetos, paredes, portas, luzes, pinos, último avistamento, muralhas, zoom), `criarToquesNaTela` (`toquesNaTela.ts`: o que há sob o ponto), `criarGestos` (`gestos.ts`: laser, recentrar, agarrar a ficha) e `criarRedesenho` (`redesenho.ts`: o `redraw`).
+  - **O efeito de montagem.** Os blocos do `setup` viraram funções que recebem `ctx`, `deps` e um `palco` tipado (`Palco*`: o que usam do `setup`, como `app`, `el`, `desenho`, `scene`), chamadas no mesmo lugar e na mesma ordem: `montarCena` (`montarCena.ts`: as camadas e o objeto `Scene`), `ligarRelogiosDaCena` (`relogiosDaCena.ts`: os `app.ticker.add`) e `ligarGestosNoPalco` (`gestosNoPalco.ts`: os ouvintes do palco e do canvas). Cada uma devolve o que a desmontagem solta, e a desmontagem continua no efeito, na ordem de antes.
+  - `let` do efeito não sai: quem precisa dele recebe função (`destruido()`, `definirConsertarQuadro`).
+  - Para mexer: o código está no `vista/<assunto>.ts`. Ref nova entra em `ContextoDaVista` e no `ctx` do componente; prop nova entra em `UltimasDaVista` (`PropsComPadrao` se tem padrão na desestruturação, `PropsSemPadrao` se não).
+  - Caracterização: os `PlayerView.*.test.tsx` (42 arquivos, montam a tela de verdade com um `Application` sem GPU).
 - `main.tsx` ⚠ (3.597 linhas): monta a tela, liga a conexão (`:3507`) e trata os gestos que viram pedido ao mestre.
 - Painéis e cartões: `PlayerPanel.tsx`, `PlayerPinCard.tsx`, `PlayerFicha.tsx`, `PlayerInventory.tsx`, `PlayerChat.tsx`...
 - Subpastas: `fechadura/`, `puzzle/` e `visaoDeTeste/` (o lado jogador da Visão de jogador).
@@ -44,6 +53,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Feito em 11/12 (rodada 1): tipos, constantes, métodos devolvidos, quase todo o switch e parte dos ajudantes (ver `conexao/`).
   - Feito em 11/12 (rodada 2): as variáveis no `ctx` (`variaveis.ts`), o socket e a volta de queda, a tela, o movimento, os envios, o vídeo e os sons, a conversa e o resto do switch. O arquivo ficou abaixo de 1.000 linhas (781).
 - `PlayerView.tsx`: usa as regras de `regras/` (a camada oculta já vem de `regras/camadas.ts`) e passa a usar o desenho do lado do mestre sempre que der.
+  - Feito em 11/12 (rodada 1): tipos, props, desenho por assunto, as funções da closure em fábricas com `ctx` e os blocos do efeito de montagem (cena, relógios, gestos) em `vista/`. O arquivo ficou abaixo de 1.000 linhas (era 6.560).
+  - Falta: o `setup`/desmontagem do efeito e o `redraw` (`vista/redesenho.ts`, ~570 linhas) ainda são os maiores pedaços; `vista/montarCena.ts` está perto de 1.000 linhas e não deve crescer (camada nova vai num módulo ao lado).
 - `main.tsx`: os gestos e os pedidos saem por assunto.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização da área.
