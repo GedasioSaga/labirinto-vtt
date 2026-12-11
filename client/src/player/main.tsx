@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { flushSync } from 'react-dom'
-import { JOIN_CODE_LENGTH, NAME_MAX_LENGTH, type ClueEntry, type NoteEntry } from '../net/protocol'
+import type { ReactNode } from 'react'
 import { latestActionNotice } from './moveNotice'
 import { textoDaRecusaDaPesca } from './estadoDaPesca'
 import { textoDaRecusaDoTiro } from './estadoDoTiro'
@@ -10,18 +8,15 @@ import { textoDaRecusaDaBolha } from './estadoDaBolha'
 import { textoDaRecusaDaAlavanca } from './estadoDaAlavanca'
 import { chamadoDaBatalha } from './chamadoDaBatalha'
 import { themeCss } from '../theme'
-import { chatOf, contaLembrada, createPlayerConnection, esquecerContaLembrada, PUZZLE_RECUSA_AVISO_MS, RESUME_STORAGE_KEY } from './playerConnection'
+import { chatOf, contaLembrada, createPlayerConnection, esquecerContaLembrada, PUZZLE_RECUSA_AVISO_MS } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
-import { PIN_MAX_DIGITOS, PIN_MIN_DIGITOS } from '../lib/contasDosJogadores'
 import { rotuloDoNavegador } from './rotuloDoAparelho'
 import { instalarSonsDoJogador } from './sonsDoJogador'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { pedeGzip } from '../net/pacoteComprimido'
 import { carregarPacoteDaPagina } from '../lib/pacoteDeAnimacoes'
-import type { PlayerConnection, PlayerState, SeatClaimNotice, SocketLike, StorageLike } from './playerConnection'
-import type { SeatOption } from '../net/protocol'
-import { SeatPicker } from './SeatPicker'
+import type { PlayerConnection, PlayerState } from './playerConnection'
 import { travelNoticeText } from './travelNoticeText'
 import { OWN_TOKEN_CSS, PlayerView } from './PlayerView'
 import { PlayerPanel, loadPlayerSettings, savePlayerSettings } from './PlayerPanel'
@@ -35,7 +30,7 @@ import { PlayerMarkCard } from './PlayerMarkCard'
 import { PlayerPeek } from './PlayerPeek'
 import { PlayerFerrolho } from './PlayerFerrolho'
 import { acaoDeFerrolho } from '../lib/ferrolho'
-import { PlayerTokenCard, type TokenCardGive } from './PlayerTokenCard'
+import { PlayerTokenCard } from './PlayerTokenCard'
 import { PlayerInventory } from './PlayerInventory'
 import { BotaoLerPapel, botaoDosDocumentos, GavetaDeDocumentos, LeituraDoDocumento } from './PlayerDocumentos'
 import { AquecimentoDoPapel } from '../documentos/Papel'
@@ -46,7 +41,7 @@ import { PlayerFicha, type InventarioDoJogador } from './PlayerFicha'
 import { escolherImagemNoAparelho } from './imagemDoAparelho'
 import { inventoryCharacters, rememberItemTexts, stableSlotOrder, type ItemTexts } from './inventario'
 import { isEditableTarget } from '../lib/keymap'
-import { actedOnTitle, giveChoiceFor, tokenActionNoticeText, tokenActionReply, type GiveChoice } from './tokenCard'
+import { actedOnTitle, giveChoiceFor, tokenActionNoticeText, tokenActionReply } from './tokenCard'
 import { PlayerClueCard } from './PlayerClues'
 import { mapSharedNoticeText } from './PlayerMapShare'
 import { PlayerRouteShare, PlayerSharedRouteNotice } from './PlayerRouteShare'
@@ -78,9 +73,6 @@ import type { FerramentaDeMedida, MedidaCompartilhada } from '../lib/batalha/fer
 import { blocosQueEleAndou } from '../lib/batalha/caminhoAndado'
 import type { PlayerCharacter, PlayerViewSettings } from './PlayerPanel'
 import { PlayerErrorBoundary } from './ErrorBoundary'
-import { ChevronDownIcon, LabyrinthMark } from '../components/icons'
-import { ENDERECO_DO_LOBBY } from '../components/nuvem/textosDoLobby'
-import { lerBilheteSemConferir } from '../lib/nuvem/bilhete'
 import { ControleDeSom } from '../components/ControleDeSom'
 import { TransicaoOverlay } from '../transicoes/TransicaoOverlay'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
@@ -104,16 +96,16 @@ import { campoDoJogador } from '../lib/batalha/marcasNoCampo'
 import { formasDoRecorte, fotosComAFormaVisivel, fotosDaFormaDBT, fotosDaFormaDoJogador, selosNasFichasDoJogador, useFotosEstaveis, useSelosEstaveis } from '../components/batalha/marcasNoMapa'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
-import { DancaOverlay, type AjustesDaTelaDaDanca } from '../minigames/danca/tela/DancaOverlay'
+import { DancaOverlay } from '../minigames/danca/tela/DancaOverlay'
 import { fontesDaSala } from '../minigames/danca/tela/musicaImportada'
-import { PescaOverlay, type AjustesDaTelaDaPesca } from '../minigames/pesca/tela/PescaOverlay'
+import { PescaOverlay } from '../minigames/pesca/tela/PescaOverlay'
 import { JogoDeMesaNaTela, textoDaRecusaDaMesa } from './JogoDeMesaNaTela'
 import { aquecerJogoDoFogo } from '../minigames/fogo/aquecer'
 import { FogoOverlay } from '../minigames/fogo/tela/FogoOverlay'
 import { aquecerJogoDaBolha } from '../minigames/bolha/aquecer'
 import { BolhaOverlay } from '../minigames/bolha/tela/BolhaOverlay'
 import { AlavancaOverlay } from '../minigames/alavanca/tela/AlavancaOverlay'
-import { TiroOverlay, type AjustesDaTelaDoTiro } from '../minigames/tiro/tela/TiroOverlay'
+import { TiroOverlay } from '../minigames/tiro/tela/TiroOverlay'
 import { JogoDeAbrirOverlay } from '../minigames/abrir/tela/JogoDeAbrirOverlay'
 import { textoDaRecusaDoObjeto } from '../net/protocoloDoObjeto'
 import { textoDaRecusaDoPuzzle, type PuzzleFechadoMotivo } from '../net/protocoloDoPuzzle'
@@ -122,7 +114,6 @@ import { nomeNoPuzzle, textoDoFechado } from './puzzle/naRede'
 import { PorCimaDoPuzzle, PuzzleNaRede } from './puzzle/PuzzleNaRede'
 import type { PvNaTela } from './puzzle/tipos'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
-import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
 import { CenarioOverlay } from '../cenario/CenarioOverlay'
 import { deveTocarCenario, marcarCenarioVisto } from '../cenario/jaVisto'
 import { revelacaoDoPino } from '../cenario/revelacao/doPino'
@@ -131,14 +122,10 @@ import { isPlayerSafePinImage } from '../lib/pins'
 import { PERIODO_PADRAO } from '../lib/periodo'
 import { RolagensDoCanto } from './RolagensDoCanto'
 import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
-import type { DiceRollEntry } from '../lib/dice'
-import type { DestinationMark, SignalMark } from '../lib/signals'
-import type { RemoteLaser } from '../lib/laser'
 import { selectedTokenColor } from '../lib/tokenColor'
 import { alcancaPino } from '../regras/alcance'
 import { buildTokenPhotoData } from '../lib/tokenPhoto'
-import { carriedItemsOf, giveTargets, itemOfPin } from '../lib/items'
-import { lojaParaJogador } from '../lib/loja'
+import { carriedItemsOf, giveTargets } from '../lib/items'
 import { fichasComAMochilaDasLigacoes } from '../lib/batalha/municaoDaFicha'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { moedasDe, ownTradeToken, purseToward } from '../lib/troca'
@@ -149,7 +136,7 @@ import { HIDE_NOTICE_TEXT } from './hideNotice'
 import { leverNoticeText } from './leverNotice'
 import { hazardNoticeText } from '../lib/hazards'
 import { readContract } from '../lib/tokenLoan'
-import { passagemABordo, passagemCongelada, pinTravelChoices, type PinTravelChoice } from '../lib/pinTravelers'
+import { passagemABordo, passagemCongelada, pinTravelChoices } from '../lib/pinTravelers'
 import { avisoDeCongelado } from './congeladoNotice'
 import { letterTitle } from '../lib/correio'
 import { chatFacesByName, type ChatChannel } from '../lib/chat'
@@ -158,10 +145,9 @@ import { alcancePeloObjeto, mapaParaAndarDoJogador } from '../lib/obstaculosDeOb
 import { mapaParaPlanejar } from './objetosLembrados'
 import { pisoDe } from '../lib/pisos'
 import { criarPreparoDoCaminho, type PreparoDoCaminho } from '../lib/preparoDoCaminho'
-import type { AlturaDoPiso, Pin, Stair, Token } from '../types/map'
-import { EFEITO_DA_ALTURA } from '../lib/terrenoAlto'
+import type { Token } from '../types/map'
 import { criarEspelhoDaCamera } from './espelhoDaCamera'
-import { loadPlaceNames, savePlaceName, withPlaceName, type VisitedPlace } from './playerPlaces'
+import { loadPlaceNames, savePlaceName, withPlaceName } from './playerPlaces'
 import { PersonalNoteDraft } from './PlayerPersonalNotes'
 import { addPersonalNote, newPersonalNoteId, notesOnMap, removePersonalNote, type PersonalNote } from './personalNotes'
 import type { FocusPointRequest } from './PlayerView'
@@ -169,8 +155,14 @@ import { floorShown, PlayerFloorTabs } from './PlayerFloorTabs'
 import type { RegionPoint } from '../types/map'
 import { textoDoFimDaEspera } from '../lib/encontroMarcado'
 import { usePilhaDoPe } from './pilhaDoPe'
+import { type SessionProps, type FocusRequest, NO_FOCUS, type PointMenuState, type Notice, type ScreenAction } from './pagina/tipos'
+import { localStorageOrNull, REASON_TEXT, type LastJoin, readLastJoin, resumeStorageOrNull, JOIN_NOTICE, hasResumeFor, rememberLastJoin, socketUrl, observeSocket, welcomeName, forgetResume } from './pagina/memoriaDaEntrada'
+import { PEDIDO_DBT_NAO_SAIU, useRecusaDaBatalhaDBT } from './pagina/recusaDaBatalhaDBT'
+import { NO_PERSONAL_NOTES, HANDSHAKE_DEADLINE_MS, NO_TOKENS, filtroDaVistaDeBaixo, SEM_FICHAS_DE_CIMA, NO_TRAVELERS, NO_NOTES, cartaoTemOQueFazer, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, RECARGA_NA_VEZ_NAO_SAIU, NO_PINS, NO_PLACES, NO_CLUES, NO_DICE_ROLLS, SEM_ATRIBUTOS, NO_STAIRS, withGive, RECARGA_SEM_A_FICHA, RECARGA_NA_BATALHA, PADRAO_SEM_A_FICHA, PASSAGE_OPENED_TEXT } from './pagina/constantes'
+import { AwayScreen, WaitingScreen, NO_SEAT_OPTIONS, Screen, JoinForm } from './pagina/telasDeEntrada'
+import { type ConviteNaUrl, conviteDoFragmento, type Convite, CONVITE_VENCEU, apagarConviteDaUrl, CONVITE_SEM_RESPOSTA, conviteSemResposta, CONVITE_SEM_CONEXAO, EntrandoComo, EntradaPeloConvite } from './pagina/convite'
 import './player.css'
-import { isRecord } from '../lib/fio/validar'
+export { welcomeName } from './pagina/memoriaDaEntrada'
 
 // Página do jogador: entra com código + nome, espera o mestre e mostra o mapa.
 // Quem monta a página é `boot.tsx`: importar este módulo não desenha nada, e a
@@ -181,866 +173,6 @@ const themeStyle = document.createElement('style')
 themeStyle.id = 'lb-theme'
 themeStyle.textContent = themeCss()
 document.head.prepend(themeStyle)
-
-/** Referência estável: um `[]` novo a cada render redesenharia o canvas sem motivo. */
-const NO_TOKENS: string[] = []
-/** Mesa sem sistema de RPG: nenhum atributo ajuda nas fechaduras (a mesma lista sempre, para não refazer a moldura). */
-const SEM_ATRIBUTOS: readonly AtributoDoSistema[] = []
-const NO_SIGNALS: SignalMark[] = []
-const NO_DESTINATIONS: DestinationMark[] = []
-const NO_PLAYER_LASERS: RemoteLaser[] = []
-const NO_NOTES: NoteEntry[] = []
-const NO_CLUES: ClueEntry[] = []
-const NO_DICE_ROLLS: DiceRollEntry[] = []
-const NO_PINS: Pin[] = []
-const NO_PLACES: VisitedPlace[] = []
-const NO_PERSONAL_NOTES: readonly PersonalNote[] = []
-const NO_TRAVELERS: PinTravelChoice[] = []
-/** O cartão mostrado pelo mestre nunca é de escada: vem só "!" ou "?". */
-const NO_STAIRS: Stair[] = []
-/** MAPA POR ANDARES: outro andar não tem visão agora — só a memória. */
-const NO_VISION: RegionPoint[][] = []
-/** Outro andar é só para olhar: arrastar ficha lá não pede nada ao mestre. */
-const IGNORE_MOVE = (): void => {}
-/** TERRENO ALTO: sem fichas do piso de cima (referência estável). */
-const SEM_FICHAS_DE_CIMA: readonly Token[] = []
-
-/** O cartão do pino tem o que a revelação do local não tem: o "Pegar" do item ou a banca da loja. */
-function cartaoTemOQueFazer(pino: Pin): boolean {
-  return itemOfPin(pino) !== null || lojaParaJogador(pino) !== null
-}
-
-/** TERRENO ALTO: o filtro CSS da vista do piso de baixo — mais alto, mais borrado, mais escuro e com menos cor. */
-function filtroDaVistaDeBaixo(altura: AlturaDoPiso): string {
-  const efeito = EFEITO_DA_ALTURA[altura]
-  return `blur(${efeito.borraoPx}px) brightness(${efeito.brilho}) saturate(${efeito.saturacao})`
-}
-/** O aviso do "Me avise quando der". */
-const PASSAGE_OPENED_TEXT = 'A passagem que você marcou abriu: já dá para passar.'
-/** O Recarregar da arma equipada na ficha: na batalha a recarga é pela vez (a mesma frase da recusa do host). */
-const RECARGA_NA_BATALHA = 'Na batalha, recarregue pela sua vez.'
-/** O Recarregar / Trocar bala da vez que não saiu daqui (a recusa do host chega pelo aviso da batalha). */
-const RECARGA_NA_VEZ_NAO_SAIU = 'Não saiu: sem conexão com o mestre, ou a vez já passou.'
-/** O Recarregar da ficha cujo boneco não está neste mapa (a mochila não veio). */
-const RECARGA_SEM_A_FICHA = 'A ficha não está neste mapa: recarregue quando ela estiver.'
-const PADRAO_SEM_A_FICHA = 'A ficha não está neste mapa: marque a arma padrão quando ela estiver.'
-
-const REASON_TEXT: Record<string, string> = {
-  bad_code: 'Código da mesa online incorreto. Confira com o mestre e tente de novo.',
-  not_joined: 'O mestre não reconheceu a entrada. Tente entrar de novo.',
-  already_joined: 'Esta conexão já entrou na mesa online.',
-  // CONTAS DOS JOGADORES: nome errado e PIN errado são a mesma frase (o mestre não diz qual).
-  account_required: 'Esta mesa online só aceita jogadores com conta. Peça ao mestre o seu nome e PIN.',
-  account_invalid: 'Nome ou PIN incorretos. Confira com o mestre e tente de novo.',
-  account_locked: 'Muitas tentativas com esse nome. Espere um pouco e tente de novo.',
-  account_device: 'Este aparelho não está mais lembrado. Entre com o seu nome e PIN.',
-  account_unavailable: 'Esta mesa online não aceita entrar com conta. Entre só com o nome.',
-  invalid_message: 'O mestre recusou uma mensagem inválida.',
-  connection_lost: 'A conexão com o mestre caiu.',
-}
-
-/**
- * Recado no alto do formulário. `error` é o que o mestre (ou a rede) recusou e
- * pinta de ember; `info` é instrução, e fica no tom de dica — errar o código
- * não pode ter a mesma cara que "escolha outro nome".
- */
-interface Notice {
-  text: string
-  tone: 'info' | 'error'
-  /**
-   * O código que o mestre mandou na recusa (`account_required`...). O texto é
-   * para gente; o código é para o formulário decidir sozinho o que abrir: sem
-   * ele, "Esta sala só aceita jogadores com conta" voltava com o PIN escondido.
-   */
-  reason?: string
-}
-
-const JOIN_NOTICE: Notice = { text: 'O código da mesa online vem do mestre.', tone: 'info' }
-
-/** A escolha pura do "Dar item" (`giveChoiceFor`) com o envio de verdade. */
-function withGive(choice: GiveChoice, onGive: (itemId: string) => void): TokenCardGive {
-  return choice.kind === 'ready' ? { kind: 'ready', items: choice.items, onGive } : choice
-}
-
-function sessionStorageOrNull(): StorageLike | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
-
-/** Ajustes do painel sobrevivem a fechar a aba; o acesso pode lançar (site bloqueado). */
-function localStorageOrNull(): StorageLike | null {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-/**
- * Onde mora o resume do mestre: no APARELHO (`localStorage`), e não na aba.
- * Na aba, reabrir o QR numa aba nova (o celular descartou a velha, o link veio
- * de novo pelo grupo) não achava o resume e a Ana virava "Ana (2)", sem ficha
- * e sem o explorado. Lê também o da aba (`sessionStorage`), onde a versão
- * anterior guardava: quem atualiza o app no meio da mesa não perde a volta.
- * Gravar leva para o aparelho; apagar apaga dos dois. Qualquer acesso pode
- * lançar (site bloqueado) — quem chama já trata.
- */
-function resumeStorageOrNull(): StorageLike | null {
-  const device = localStorageOrNull()
-  const tab = sessionStorageOrNull()
-  if (device === null) return tab
-  return {
-    // Aba sem storage de sessão é caso legítimo (bloqueado): só não há o que ler lá.
-    getItem: (key) => device.getItem(key) ?? tab?.getItem(key) ?? null,
-    setItem: (key, value) => {
-      device.setItem(key, value)
-      tab?.removeItem(key)
-    },
-    removeItem: (key) => {
-      device.removeItem(key)
-      tab?.removeItem(key)
-    },
-  }
-}
-
-function socketUrl(): string {
-  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${protocol}://${location.host}/ws`
-}
-
-/**
- * O código chega colado do chat: com espaço na frente, quebra de linha no fim,
- * minúsculo ou partido no meio (" GATDFB", "gat dfb"). Só sobrevive [A-Z0-9],
- * no comprimento do código — sem isto o campo parava em 6 caracteres CONTANDO
- * o espaço e engolia a última letra, e a culpa caía no mestre.
- */
-function normalizeJoinCode(raw: string): string {
-  return raw
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, JOIN_CODE_LENGTH)
-}
-
-/** Nome do host = o que o jogador digitou + sufixo de desempate (" (12)"). */
-const HOST_NAME_MAX_LENGTH = NAME_MAX_LENGTH + 8
-
-/**
- * Nome EFETIVO na sala, lido do `welcome`. O mestre renomeia nome repetido
- * ("Ana" -> "Ana (2)") e é o único que sabe disso; sem ler aqui, o jogador
- * acharia a vida toda que os outros o veem como "Ana".
- */
-export function welcomeName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  let data: unknown
-  try {
-    data = JSON.parse(raw)
-  } catch {
-    return null
-  }
-  if (!isRecord(data) || data.type !== 'welcome') return null
-  const { name } = data
-  if (typeof name !== 'string') return null
-  const trimmed = name.trim()
-  return trimmed.length > 0 && trimmed.length <= HOST_NAME_MAX_LENGTH ? trimmed : null
-}
-
-/**
- * Espelha o WebSocket real para o `playerConnection` e entrega uma cópia de
- * cada mensagem recebida ao observador. Usa o ponto de injeção que o próprio
- * cliente expõe (`createSocket`): a página precisa do nome com que o mestre
- * registrou o jogador, e o estado do cliente não guarda esse campo.
- */
-function observeSocket(real: WebSocket, observe: (data: unknown) => void): SocketLike {
-  const mirror: SocketLike = {
-    get readyState() {
-      return real.readyState
-    },
-    send: (data) => real.send(data),
-    close: () => real.close(),
-    onopen: null,
-    onmessage: null,
-    onclose: null,
-    onerror: null,
-  }
-  real.onopen = (event) => mirror.onopen?.(event)
-  real.onmessage = (event) => {
-    observe(event.data)
-    mirror.onmessage?.(event)
-  }
-  real.onclose = (event) => mirror.onclose?.(event)
-  real.onerror = (event) => mirror.onerror?.(event)
-  return mirror
-}
-
-interface LastJoin {
-  code: string
-  name: string
-  /** O último jogo foi com conta (PIN ou aparelho lembrado): o formulário já abre o PIN. */
-  conta: boolean
-}
-
-const LAST_JOIN_KEY = 'labirinto.ultima-entrada'
-const EMPTY_JOIN: LastJoin = { code: '', name: '', conta: false }
-
-/** `#c=ABC123`, `?c=abc123`, `&c=…`: o código dentro de um link, ou o pedaço `#c=` sozinho. */
-const CODIGO_NO_LINK = /(?:^|[#?&])c=([a-z0-9]+)/i
-/** Tem cara de endereço: esquema (`http://`), `www.` ou o caminho da página do jogador. */
-const PARECE_LINK = /:\/\/|^www\.|\/player/i
-
-/**
- * O que vai para o campo de código, venha digitado, colado do chat ou colado
- * como o link inteiro. Link com `c=` entrega só o código; link SEM código
- * devolve `null` e o campo fica como estava — normalizar
- * "http://192.168.0.5:7777/player" dava "HTTP19", um código que não existe e
- * que o mestre recusaria sem o jogador entender por quê.
- */
-function codigoDoTexto(texto: string): string | null {
-  const noLink = CODIGO_NO_LINK.exec(texto)?.[1]
-  if (noLink !== undefined) return normalizeJoinCode(noLink)
-  if (PARECE_LINK.test(texto)) return null
-  return normalizeJoinCode(texto)
-}
-
-/** Recarregar a página no meio da mesa não pode apagar código e nome já digitados. */
-function readLastJoin(): LastJoin {
-  const storage = localStorageOrNull()
-  if (!storage) return EMPTY_JOIN
-  try {
-    const raw = storage.getItem(LAST_JOIN_KEY)
-    if (!raw) return EMPTY_JOIN
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed)) return EMPTY_JOIN
-    const { code, name, conta } = parsed
-    return {
-      code: typeof code === 'string' ? normalizeJoinCode(code) : '',
-      name: typeof name === 'string' ? name.slice(0, NAME_MAX_LENGTH) : '',
-      // Gravado antes de existir o campo = entrou só com o nome.
-      conta: conta === true,
-    }
-  } catch {
-    // Storage bloqueado ou conteúdo corrompido: o formulário só começa vazio.
-    return EMPTY_JOIN
-  }
-}
-
-function rememberLastJoin(value: LastJoin): void {
-  const storage = localStorageOrNull()
-  if (!storage) return
-  try {
-    storage.setItem(LAST_JOIN_KEY, JSON.stringify(value))
-  } catch {
-    // Storage indisponível: só não lembra na próxima abertura.
-  }
-}
-
-/**
- * Este APARELHO tem uma sessão viva nesta sala para retomar?
- *
- * O `playerConnection` guarda o resume do mestre ao entrar
- * (`RESUME_STORAGE_KEY`, em `resumeStorageOrNull`) e o apaga sozinho quando a
- * sala acaba (expulso, sala encerrada, código recusado). Ele sobrevive a
- * recarregar a página e a abrir o QR numa aba nova — que é exatamente o caso
- * desta volta: o celular descarta a aba ao trocar de app, o dedo esbarra em
- * Atualizar, e o amigo caía no formulário para digitar código e nome outra
- * vez no meio da mesa (e, pior, entrava como "Ana (2)").
- *
- * Só lê o formato que `playerConnection.writeResume` escreve; qualquer outra
- * coisa (storage bloqueado, JSON de outra versão, sala diferente) vale como
- * "não dá para retomar" e o formulário aparece como antes.
- */
-function hasResumeFor(code: string): boolean {
-  if (code.length !== JOIN_CODE_LENGTH) return false
-  const storage = resumeStorageOrNull()
-  if (!storage) return false
-  try {
-    const raw = storage.getItem(RESUME_STORAGE_KEY)
-    if (!raw) return false
-    const parsed: unknown = JSON.parse(raw)
-    return isRecord(parsed) && parsed.code === code && typeof parsed.token === 'string' && parsed.token.length > 0
-  } catch {
-    return false
-  }
-}
-
-/**
- * "Sair da sala" é decisão, não acidente: sem apagar o resume, a próxima
- * abertura voltaria sozinha para a sala de onde ele acabou de sair.
- * Sair não desfaz o `lastJoin` — o formulário continua preenchido para entrar
- * de novo com um toque.
- */
-function forgetResume(): void {
-  const storage = resumeStorageOrNull()
-  if (!storage) return
-  try {
-    storage.removeItem(RESUME_STORAGE_KEY)
-  } catch {
-    // Storage indisponível: não havia resume guardado para esquecer.
-  }
-}
-
-/**
- * ENTRAR PELO LOBBY ("Entrar na mesa agora", 06/11/2026): o bilhete que o site
- * assinou chega no fragmento `#entrar=`, e dele saem o código da sala e o nome
- * para a tela. Quem decide se entra é o mestre; aqui é só leitura.
- */
-interface Convite {
-  bilhete: string
-  code: string
-  nome: string
-}
-
-/** `nenhum` = página aberta sem `#entrar=`; `torto` = veio, mas não tem a forma de um bilhete v1. */
-type ConviteNaUrl = { tipo: 'nenhum' } | { tipo: 'torto' } | { tipo: 'convite'; convite: Convite }
-
-const CONVITE_VENCEU: Notice = { text: 'O convite venceu: volte ao Lobby e clique de novo.', tone: 'error' }
-/** Antes do `welcome` a queda não é recusa: o convite pode valer ainda, mas só o Lobby dá outro. */
-const CONVITE_SEM_CONEXAO: Notice = { text: 'A conexão com o mestre caiu: volte ao Lobby e clique de novo.', tone: 'error' }
-/** O motivo que `EntradaPeloConvite` dá quando o mestre não responde no prazo do "Conectando…" da sessão. */
-const CONVITE_SEM_RESPOSTA = 'sem_resposta'
-
-/** O mesmo aviso da sessão ("A sala … não respondeu."), com o caminho de volta do convite. */
-function conviteSemResposta(code: string): Notice {
-  return {
-    text: `A mesa online ${code} não respondeu. O Labirinto precisa estar aberto no computador do mestre, com a mesa online no ar: volte ao Lobby e clique de novo.`,
-    tone: 'error',
-  }
-}
-
-/** O nome do bilhete conta letras (até 32); o `join` conta unidades UTF-16. Corta sem partir emoji ao meio. */
-function nomeQueCabeNoJoin(nome: string): string {
-  let cabe = ''
-  for (const letra of Array.from(nome.trim())) {
-    if (cabe.length + letra.length > NAME_MAX_LENGTH) break
-    cabe += letra
-  }
-  return cabe
-}
-
-/** Puro: lê o `#entrar=<bilhete>` do fragmento, sem conferir assinatura (o jogador não tem a chave). */
-function conviteDoFragmento(fragmento: string): ConviteNaUrl {
-  const bilhete = new URLSearchParams(fragmento.replace(/^#/, '')).get('entrar')
-  if (bilhete === null) return { tipo: 'nenhum' }
-  const dados = lerBilheteSemConferir(bilhete)
-  if (dados === null) return { tipo: 'torto' }
-  const code = normalizeJoinCode(dados.sala)
-  const nome = nomeQueCabeNoJoin(dados.nome)
-  if (code.length !== JOIN_CODE_LENGTH || nome.length === 0) return { tipo: 'torto' }
-  return { tipo: 'convite', convite: { bilhete, code, nome } }
-}
-
-/**
- * O bilhete sai do endereço assim que é lido: não fica no histórico, no
- * "copiar link" nem no Voltar. `replaceState` não recarrega a página. Nunca vai
- * para storage — vale uma vez e por 2 minutos, e quem o guarda é a conexão.
- */
-function apagarConviteDaUrl(): void {
-  try {
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
-  } catch {
-    // Navegador que recusa `replaceState` (página em sandbox): o bilhete, de uso único, vence em 2 min.
-  }
-}
-
-/**
- * ENTRAR PELO LOBBY: enquanto o mestre não aceita o bilhete, a tela só diz
- * quem está entrando. Recusado antes do `welcome`, avisa `onRecusa` — o
- * formulário volta sem passar pela tela de erro da sessão. Depois do `welcome`
- * é a sessão de sempre (quedas e erros incluídos).
- */
-function EntradaPeloConvite({ connection, nome, onRecusa, onCancel, children }: { connection: PlayerConnection; nome: string; onRecusa: (reason: string) => void; onCancel: () => void; children: ReactNode }) {
-  const state: PlayerState = useSyncExternalStore(connection.subscribe, connection.getState)
-  const entrou = state.playerId !== undefined
-  const recusa = !entrou && state.status === 'error' ? (state.error ?? 'unknown') : null
-  const esperando = !entrou && state.status === 'connecting'
-  useEffect(() => {
-    if (recusa !== null) onRecusa(recusa)
-  }, [recusa, onRecusa])
-  // O `onRecusa` de agora, sem reiniciar o prazo a cada render de quem o passa.
-  const recusarAgora = useRef(onRecusa)
-  useEffect(() => {
-    recusarAgora.current = onRecusa
-  })
-  // O mesmo prazo do "Conectando…" da sessão: sem resposta do mestre, "Entrando como…" não fica parado na tela.
-  useEffect(() => {
-    if (!esperando) return
-    const relogio = setTimeout(() => recusarAgora.current(CONVITE_SEM_RESPOSTA), HANDSHAKE_DEADLINE_MS)
-    return () => clearTimeout(relogio)
-  }, [esperando])
-  if (entrou || (state.status !== 'connecting' && recusa === null)) return <>{children}</>
-  return <EntrandoComo nome={nome} onCancel={onCancel} />
-}
-
-/** "Entrando como Fulano…". Sem `onCancel` (o primeiro quadro, antes de a conexão existir), sem botão. */
-function EntrandoComo({ nome, onCancel }: { nome: string; onCancel?: () => void }) {
-  return (
-    <Screen>
-      <p role="status" aria-live="polite" className="pe-notice">
-        Entrando como {nome}…
-      </p>
-      {onCancel !== undefined && (
-        <div className="pe-actions">
-          <button type="button" className="pe-btn pe-btn--quieto" onClick={onCancel}>
-            Cancelar
-          </button>
-        </div>
-      )}
-    </Screen>
-  )
-}
-
-/**
- * Casca de toda tela de texto do jogador. O fundo — pedra, halo de lampião,
- * grade do mapa e a ficha acesa — é inteiro do CSS de `.pe-page`, sem markup
- * nenhum. É isso que deixa `ErrorBoundary.tsx` ter a MESMA tela sem importar
- * nada daqui: importar criaria ciclo, porque é este módulo que importa a
- * boundary.
- */
-function Screen({ children }: { children: ReactNode }) {
-  return (
-    <main className="pe-page">
-      <div className="pe-card">
-        <header className="pe-brand">
-          <span className="pe-brand__mark" aria-hidden="true">
-            <LabyrinthMark size={20} />
-          </span>
-          <h1 className="pe-title">Labirinto</h1>
-        </header>
-        {children}
-      </div>
-    </main>
-  )
-}
-
-/**
- * Dica do campo de código. Campo vazio é convite (diz o formato e que dá para
- * colar); campo pela metade é contagem, porque o botão Entrar só acende com o
- * código fechado e sem dizer quanto falta a desabilitação vira mistério.
- * Não é região viva de propósito: o leitor de tela lê esta frase pelo
- * `aria-describedby` quando o campo recebe foco, e reler a cada tecla seria
- * tagarelice.
- */
-function codeHint(typed: number): string {
-  if (typed === 0) return `${JOIN_CODE_LENGTH} letras e números. Pode colar o código ou o link que o mestre mandou.`
-  if (typed < JOIN_CODE_LENGTH) return `Faltam ${JOIN_CODE_LENGTH - typed} de ${JOIN_CODE_LENGTH} caracteres.`
-  return `Código completo, ${JOIN_CODE_LENGTH} de ${JOIN_CODE_LENGTH} caracteres.`
-}
-
-interface JoinFormProps {
-  initial: LastJoin
-  notice: Notice
-  /** CONTAS: o nome da conta lembrada neste aparelho; `null` = nenhuma (nome, e PIN se tiver conta). */
-  remembered: string | null
-  /** `pin` vazio = entrar só com o nome, como sempre. */
-  onJoin: (code: string, name: string, pin: string) => void
-  onJoinRemembered: (code: string) => void
-  /** "Não é você?": este aparelho esquece a conta e volta a pedir nome (e PIN). */
-  onForgetAccount: () => void
-}
-
-/** Só dígitos, até o teto: o PIN é o que se digita no teclado numérico. */
-function pinDigits(text: string): string {
-  return text.replace(/\D/g, '').slice(0, PIN_MAX_DIGITOS)
-}
-
-/** Recusas do mestre em que o PIN é o próximo passo: o formulário volta com ele aberto e o cursor nele. */
-const RECUSAS_QUE_PEDEM_PIN: ReadonlySet<string> = new Set(['account_required', 'account_invalid', 'account_device', 'account_locked'])
-/** A sala recusa conta: o PIN volta recolhido, e o Entrar entra só pelo nome. */
-const SALA_SEM_CONTA = 'account_unavailable'
-const LINK_SEM_CODIGO = 'Esse link abre esta página, mas não traz o código da mesa online. Peça o código ao mestre.'
-
-function JoinForm({ initial, notice, remembered, onJoin, onJoinRemembered, onForgetAccount }: JoinFormProps) {
-  const [code, setCode] = useState(initial.code)
-  const [name, setName] = useState(initial.name)
-  const [pin, setPin] = useState('')
-  /** Colou um link sem código: um aviso diz o que fazer, em vez de virar um código inventado. */
-  const [linkSemCodigo, setLinkSemCodigo] = useState(false)
-  /**
-   * Conta os links sem código colados. Vira a `key` do aviso: colar o MESMO link
-   * de novo monta um aviso novo, e o leitor de tela fala outra vez — com o texto
-   * igual, a região viva não teria o que anunciar.
-   */
-  const [linksSemCodigo, setLinksSemCodigo] = useState(0)
-  const recusa = notice.tone === 'error' ? (notice.reason ?? '') : ''
-  const pedePin = RECUSAS_QUE_PEDEM_PIN.has(recusa)
-  // O PIN mora recolhido: quem não tem conta nem o vê. Abre sozinho quando ele
-  // é o próximo passo — o último jogo foi com conta, o mestre pediu conta, o
-  // PIN não bateu — e nunca quando a sala recusa conta.
-  const [pinAberto, setPinAberto] = useState(() => remembered === null && recusa !== SALA_SEM_CONTA && (initial.conta || pedePin))
-  const codeRef = useRef<HTMLInputElement>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
-  const pinRef = useRef<HTMLInputElement>(null)
-  const entrarRef = useRef<HTMLButtonElement>(null)
-
-  // Só na montagem (deps vazias de propósito): o cursor cai no próximo passo,
-  // e o que já foi lembrado do último jogo não pede nada — um Enter entra.
-  useEffect(() => {
-    const alvo = alvoInicial()
-    alvo?.focus()
-    if (alvo instanceof HTMLInputElement) alvo.select()
-  }, [])
-
-  function alvoInicial(): HTMLInputElement | HTMLButtonElement | null {
-    if (pinAberto && pedePin) return pinRef.current
-    // Erro que não é de conta = código errado: o campo vem selecionado, e a letra trocada não apaga o resto.
-    if ((notice.tone === 'error' && !recusa.startsWith('account_')) || code.length !== JOIN_CODE_LENGTH) return codeRef.current
-    if (remembered !== null) return entrarRef.current
-    // Sem nome, ou o mestre pediu outro ("Escolha outro nome"): o nome, já selecionado.
-    if (name.trim().length === 0 || (notice !== JOIN_NOTICE && recusa === '')) return nameRef.current
-    if (pinAberto && pin.length === 0) return pinRef.current
-    return entrarRef.current
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (remembered !== null) onJoinRemembered(normalizeJoinCode(code))
-    // PIN recolhido não vai: fechar é dizer "hoje entro só com o nome".
-    else onJoin(normalizeJoinCode(code), name.trim(), pinAberto ? pin : '')
-  }
-
-  function alternarPin() {
-    if (pinAberto) {
-      setPinAberto(false)
-      return
-    }
-    // Quem abriu quer digitar: o cursor vai direto ao PIN. `flushSync` porque o
-    // campo só deixa de ser `inert` quando a abertura chega ao DOM.
-    flushSync(() => setPinAberto(true))
-    pinRef.current?.focus()
-  }
-
-  function mudarCodigo(texto: string) {
-    const novo = codigoDoTexto(texto)
-    setLinkSemCodigo(novo === null)
-    if (novo === null) setLinksSemCodigo((n) => n + 1)
-    else setCode(novo)
-  }
-
-  const nameAtLimit = name.length >= NAME_MAX_LENGTH
-  const pinIncomplete = pinAberto && pin.length > 0 && pin.length < PIN_MIN_DIGITOS
-  const canJoin = code.length === JOIN_CODE_LENGTH && (remembered !== null || (name.trim().length > 0 && !pinIncomplete))
-
-  return (
-    <Screen>
-      <div className="pe-intro">
-        <h2 className="pe-heading">Entrar na mesa</h2>
-        <p className={notice.tone === 'error' ? 'pe-notice pe-notice--error' : 'pe-lead'} role="status" aria-live="polite">
-          {notice.text}
-        </p>
-      </div>
-      <form onSubmit={submit} className="pe-form">
-        <div className="pe-field">
-          <label className="pe-label" htmlFor="lb-join-code">
-            Código da mesa online
-          </label>
-          <input
-            id="lb-join-code"
-            className="pe-input pe-input--code"
-            ref={codeRef}
-            value={code}
-            // Sem `maxLength`: o corte é da normalização, que tira o espaço ANTES de
-            // contar, e o link colado inteiro precisa chegar todo para achar o `c=`.
-            onChange={(e) => mudarCodigo(e.target.value)}
-            aria-describedby={linkSemCodigo ? 'lb-join-code-erro' : 'lb-join-code-hint'}
-            aria-invalid={linkSemCodigo || undefined}
-            autoCapitalize="characters"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="next"
-            required
-          />
-          {/* O tropeço ocupa a linha da dica, mas é outro parágrafo: `role="alert"`
-              é anunciado ao entrar, com o cursor ainda no campo; a dica comum
-              continua sem região viva. */}
-          {linkSemCodigo ? (
-            <p key={linksSemCodigo} id="lb-join-code-erro" className="pe-hint pe-hint--alerta" role="alert">
-              {LINK_SEM_CODIGO}
-            </p>
-          ) : (
-            <p id="lb-join-code-hint" className="pe-hint">
-              {codeHint(code.length)}
-            </p>
-          )}
-        </div>
-        {remembered !== null ? (
-          <div className="pe-field">
-            <p className="pe-lead">
-              Você entra como <strong>{remembered}</strong>: este aparelho está lembrado.
-            </p>
-            <button type="button" className="pe-btn pe-btn--quieto" onClick={onForgetAccount}>
-              Não é você? Sair desta conta
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="pe-field">
-              <label className="pe-label" htmlFor="lb-join-name">
-                Seu nome
-              </label>
-              <input
-                id="lb-join-name"
-                className="pe-input"
-                ref={nameRef}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={NAME_MAX_LENGTH}
-                aria-describedby="lb-join-name-hint"
-                autoComplete="nickname"
-                enterKeyHint="next"
-                required
-              />
-              <p id="lb-join-name-hint" className="pe-hint">
-                {nameAtLimit ? `Limite de ${NAME_MAX_LENGTH} caracteres: o resto não entra.` : 'É assim que o mestre e os outros jogadores vão te ver.'}
-              </p>
-            </div>
-            <div className="pe-conta">
-              <button type="button" className="pe-disclosure" aria-expanded={pinAberto} aria-controls="lb-join-pin-area" onClick={alternarPin}>
-                Tenho conta (PIN)
-                <span className="pe-disclosure__chevron">
-                  <ChevronDownIcon size={18} />
-                </span>
-              </button>
-              {/* Recolhido fica `inert`: fora do Tab e do leitor de tela, mas no DOM para a gaveta abrir deslizando. */}
-              <div id="lb-join-pin-area" className="pe-collapse" data-open={pinAberto} inert={!pinAberto}>
-                <div className="pe-collapse__inner">
-                  <div className="pe-field">
-                    <label className="pe-label" htmlFor="lb-join-pin">
-                      Seu PIN
-                    </label>
-                    <input
-                      id="lb-join-pin"
-                      className="pe-input"
-                      ref={pinRef}
-                      type="password"
-                      value={pin}
-                      onChange={(e) => setPin(pinDigits(e.target.value))}
-                      inputMode="numeric"
-                      aria-describedby="lb-join-pin-hint"
-                      autoComplete="off"
-                      enterKeyHint="go"
-                    />
-                    <p id="lb-join-pin-hint" className="pe-hint">
-                      {pinIncomplete ? `O PIN tem pelo menos ${PIN_MIN_DIGITOS} números.` : 'O PIN que o mestre te passou. Com ele, este aparelho fica lembrado.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-        <button ref={entrarRef} type="submit" className="pe-btn pe-btn--primary pe-btn--entrar" disabled={!canJoin}>
-          Entrar
-        </button>
-      </form>
-      {/* O aparelho lembrado já entra com um toque: a dica do Lobby só serve a quem digita. */}
-      {remembered === null && (
-        <p className="pe-lobby">
-          Tem conta no Lobby?{' '}
-          <a href={`https://${ENDERECO_DO_LOBBY}`} target="_blank" rel="noopener noreferrer">
-            Entre por lá
-          </a>{' '}
-          com um clique.
-        </p>
-      )}
-    </Screen>
-  )
-}
-
-/** Quanto tempo esta tela está no ar, em segundos. Tela parada sem contador parece travada. */
-function useElapsedSeconds(): number {
-  const [startedAt] = useState(() => Date.now())
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [startedAt])
-  return seconds
-}
-
-function elapsedLabel(seconds: number): string {
-  if (seconds < 60) return `Esperando há ${seconds} s.`
-  const minutes = Math.floor(seconds / 60)
-  return `Esperando há ${minutes} min.`
-}
-
-/**
- * Depois disto a tela diz o que pedir ao mestre. Meio minuto é o ponto em que
- * "já vai abrir" vira "será que esqueceram de mim?" — os dois passeios cegos
- * ficaram 2 min 45 s e mais de 15 min sem nunca saber o que faltava.
- */
-const NUDGE_AFTER_SECONDS = 30
-
-interface WaitingScreenProps {
-  code: string
-  typedName: string
-  hostName: string | null
-  /** Fichas livres que o mestre oferece (vazio = nenhuma) e o pedido de uma delas. */
-  seatOptions: readonly SeatOption[]
-  seatClaim: SeatClaimNotice | undefined
-  onClaimSeat: (tokenId: string) => void
-  onRename: () => void
-  onLeave: () => void
-}
-
-const NO_SEAT_OPTIONS: readonly SeatOption[] = []
-
-/**
- * Tela de espera. Dois passeios cegos travaram aqui por 2 min 45 s e 15 min
- * diante de uma frase solta: nada dizia quem ele era, em que sala estava, se a
- * conexão vivia, nem dava o que fazer. Agora diz as três coisas e tem saída.
- */
-function WaitingScreen({ code, typedName, hostName, seatOptions, seatClaim, onClaimSeat, onRename, onLeave }: WaitingScreenProps) {
-  const shownName = hostName ?? typedName
-  const renamed = hostName !== null && hostName !== typedName
-  const seconds = useElapsedSeconds()
-
-  return (
-    <Screen>
-      <dl className="pe-id">
-        <dt>Você é</dt>
-        <dd>{shownName}</dd>
-        <dt>Mesa online</dt>
-        <dd className="pe-code">{code}</dd>
-      </dl>
-      {renamed && (
-        <p role="alert" className="pe-notice">
-          Já havia um “{typedName}” nesta mesa online. Para o mestre e os outros jogadores você é <strong>{shownName}</strong>.
-        </p>
-      )}
-      {/* O ponto que pulsa é a única prova de vida numa tela que não muda: sem
-          ele, "aguardando" e "travado" têm exatamente a mesma aparência. */}
-      <p className="pe-live">
-        <span className="pe-dot" aria-hidden="true" />
-        <span>Conectado à mesa online do mestre.</span>
-      </p>
-      <p role="status" aria-live="polite" className="pe-waiting">
-        Aguardando o mestre atribuir um personagem.
-      </p>
-      <p className="pe-hint">O mapa abre sozinho aqui assim que ele atribuir. {elapsedLabel(seconds)}</p>
-      {seconds >= NUDGE_AFTER_SECONDS && (
-        // Frase pronta para mandar no grupo: diz ONDE o mestre clica, porque
-        // "avisa lá" sem endereço devolve o jogador para a mesma espera.
-        <p className="pe-hint">Demorou? Peça ao mestre para abrir o Grupo e escolher um personagem para {shownName}.</p>
-      )}
-      <SeatPicker options={seatOptions} claim={seatClaim} onClaim={onClaimSeat} />
-      <div className="pe-actions">
-        <button type="button" className="pe-btn" onClick={onRename}>
-          Trocar de nome
-        </button>
-        <button type="button" className="pe-btn" onClick={onLeave}>
-          Sair da mesa online
-        </button>
-      </div>
-    </Screen>
-  )
-}
-
-interface SessionProps {
-  connection: PlayerConnection
-  code: string
-  typedName: string
-  hostName: string | null
-  onLeave: (notice?: Notice) => void
-  /** Sair de vez: volta ao formulário E esquece o resume, para a página não retomar sozinha. */
-  onQuit: () => void
-  /**
-   * CONTAS: o "Sair" do painel — sai da sala e este aparelho esquece a conta
-   * (troca de conta). Ausente = sem o botão (a Visão de jogador do mestre).
-   */
-  onSignOut?: () => void
-  /**
-   * Onde a tela guarda ajustes do painel, anotações pessoais e nomes de
-   * lugares. Ausente = o aparelho (`localStorage`). A Visão de jogador passa
-   * um em memória: o que se escreve no teste some ao fechar a janela.
-   */
-  storage?: StorageLike
-  /**
-   * MODO OLHAR da Visão de jogador: a câmera continua livre, mas nenhum toque
-   * no mapa vira ação do jogador; cada tentativa chama isto (o recado). Ausente
-   * = o jogador de sempre.
-   */
-  onAcaoNoOlhar?: () => void
-  /**
-   * MINIGAME DE DANÇA na Visão de jogador: de onde a tela da dança baixa a
-   * música importada (a pasta de mídia do mestre, não a rota `/sons/` da
-   * sala, que aquela janela não tem) e onde ela entra (a caixa embaixo da
-   * barra do teste). Ausente = o jogador de sempre.
-   */
-  ajustesDaDanca?: AjustesDaTelaDaDanca
-  /** O mesmo para a pesca (onde a tela entra). A Visão de jogador passa na fase 5 do plano da pesca. */
-  ajustesDaPesca?: AjustesDaTelaDaPesca
-  /** O mesmo para a barraca de tiro. */
-  ajustesDoTiro?: AjustesDaTelaDoTiro
-}
-
-/** Ação de uma tela de texto. `primary` é o botão de latão, no máximo um por tela. */
-interface ScreenAction {
-  label: string
-  primary?: boolean
-  run: () => void
-}
-
-/**
- * Menu do toque longo aberto (AÇÕES NO PONTO, com o ANDAR ATÉ AQUI dentro):
- * o ponto (`x`/`y`, px de mundo), onde o dedo estava (`screenX`/`screenY`,
- * px da janela), a época da cena em que abriu (`sceneEpoch`) e quem anda
- * (`tokenId`, a primeira ficha dele na cena; `null` = nenhuma, e o menu vem
- * sem "Andar até aqui"). O caminho NÃO fica guardado aqui: sai de onde a
- * ficha está a cada momento (`pointMenuLegs`).
- */
-interface PointMenuState {
-  x: number
-  y: number
-  screenX: number
-  screenY: number
-  sceneEpoch: number
-  tokenId: string | null
-}
-
-/**
- * Pedido de câmera na ficha, para a `PlayerView`. `seq` cresce a cada pedido
- * (o mesmo token de novo é outro pedido). `animate`: veio do dedo ou do mouse,
- * e a câmera desliza; do teclado, salta. `snap`: é a chegada pelo atalho na
- * mesma cena, e a ficha vai direto ao outro lado.
- */
-interface FocusRequest {
-  tokenId: string | null
-  seq: number
-  animate: boolean
-  snap: boolean
-}
-
-const NO_FOCUS: FocusRequest = { tokenId: null, seq: 0, animate: false, snap: false }
-
-/**
- * Prazo do aperto de mão. Passado ele, "Conectando…" vira explicação.
- *
- * Oito segundos: o handshake de uma sala na mesma rede fecha em milissegundos,
- * e perto de dez a atenção da pessoa já foi embora (Nielsen, limites de tempo
- * de resposta). Generoso o bastante para um Wi-Fi ruim, curto o bastante para
- * a tela não parecer travada.
- */
-const HANDSHAKE_DEADLINE_MS = 8_000
-
-/** BATALHA DBT: o host recusou sem dizer por quê (a conferência dele não ensina ids nem vezes). */
-const RECUSA_DBT_SEM_MOTIVO = 'O mestre recusou o pedido.'
-/** BATALHA DBT: o pedido nem saiu daqui (fora da vez que a tela mostra, conexão fechada, pedido torto). */
-const PEDIDO_DBT_NAO_SAIU = 'O pedido não saiu. Confira a conexão e tente de novo.'
-
-/**
- * BATALHA DBT: a última recusa do host (`batalhaDBT.resultado` com `ok: false`)
- * até o próximo recorte. Pedido aceito muda o recorte e a recusa velha sai;
- * recusado, o recorte não muda e o aviso fica. Os dois no mesmo quadro: fica a recusa.
- */
-function useRecusaDaBatalhaDBT(recusa: PlayerState['batalhaDBTRecusa'], vista: PlayerState['batalhaDBTEstado']): string | null {
-  const [mostrada, setMostrada] = useState<PlayerState['batalhaDBTRecusa']>(undefined)
-  useEffect(() => setMostrada(undefined), [vista])
-  useEffect(() => setMostrada(recusa), [recusa])
-  return mostrada === undefined ? null : (mostrada.motivo ?? RECUSA_DBT_SEM_MOTIVO)
-}
 
 // Exportada só para o teste montar a sessão sem o formulário de entrada.
 export function Session({ connection, code, typedName, hostName, onLeave, onQuit, onSignOut, storage, onAcaoNoOlhar, ajustesDaDanca, ajustesDaPesca, ajustesDoTiro }: SessionProps) {
@@ -3388,26 +2520,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
           ))}
         </div>
       )}
-    </Screen>
-  )
-}
-
-/**
- * VOLTO JÁ: a ficha está travada e o pedido espera no mestre. Um botão só,
- * com o foco nele: quem volta ao celular aperta sem procurar.
- */
-function AwayScreen({ onBack }: { onBack: () => void }) {
-  return (
-    <Screen>
-      <p role="status" aria-live="polite" className="pe-lead">
-        Você está fora da mesa
-      </p>
-      <p className="pe-hint">Sua ficha fica parada, e o seu pedido espera o mestre até você voltar.</p>
-      <div className="pe-actions">
-        <button type="button" className="pe-btn pe-btn--primary" autoFocus onClick={onBack}>
-          Voltar
-        </button>
-      </div>
     </Screen>
   )
 }
