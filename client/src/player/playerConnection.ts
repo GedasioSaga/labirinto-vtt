@@ -9,7 +9,6 @@ import { decodeExploration, type Exploration, type ExploredWire } from '../lib/e
 import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import {
-  parseHostTradeMessage,
   PLAYER_MESSAGE_MAX_BYTES,
   TRAVEL_REQUEST_MIN_INTERVAL_MS,
   TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
@@ -24,7 +23,7 @@ import { PERSONAGEM_AJUSTES_MAX, type PersonagemAjustarMessage } from '../net/pr
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
-import { lerPacoteDoLivro, parseLivroParte, receberParte, type ChegadaDoLivro } from '../net/protocoloDoLivro'
+import type { ChegadaDoLivro } from '../net/protocoloDoLivro'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
@@ -32,14 +31,6 @@ import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { passageOf } from '../lib/pins'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
-  LASER_SEND_INTERVAL_MS,
-  LASER_TRAIL_MS,
-  pruneRemoteLasers,
-  type LaserTrail,
-  type RemoteLaser,
-} from '../lib/laser'
-import {
-  isCallReason,
   parseChatMessage,
   parseClueMessage,
   parseElsewhere,
@@ -47,11 +38,7 @@ import {
   parseMapShareMessage,
   parsePeekHostMessage,
   parseRouteMessage,
-  parseTokenActionHostMessage,
-  parseMyNotesHostMessage,
-  parseWaitHostMessage,
   type OwnTokenElsewhere,
-  type PointActionReply,
   parseSomFalhou,
   SOM_DESLOCAMENTO_MAX_S,
   type SomFalhouMessage,
@@ -64,7 +51,7 @@ import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
 import { lembrar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
-import { POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
+import type { PointActionKind } from '../lib/pointActions'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerCutsceneCarregando,
@@ -81,11 +68,7 @@ import {
   type SnapshotPlaces,
 } from '../net/protocol'
 import { rememberPlace } from './playerPlaces'
-import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
 import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
-import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
-import { tokenCardName, type TokenActionNotice } from './tokenCard'
-import type { FimDaEspera } from '../lib/encontroMarcado'
 import { parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
 import type { FogoParaOJogo } from './estadoDoFogo'
@@ -118,7 +101,6 @@ import type {
   TravelNotice,
   PeekState,
   CluePeers,
-  OwnWait,
 } from './conexao/avisos'
 import {
   type ChatUnread,
@@ -131,15 +113,7 @@ import {
   MAP_SHARED_NOTICE_TTL_MS,
   withClue,
 } from './conexao/chatECorreio'
-import {
-  FOLGA_DO_REENVIO_MS,
-  REENVIO_DO_DAR_VALE_MS,
-  type ItemNotice,
-  type TradeOfferState,
-  type CompraPhase,
-  type CompraNotice,
-  type LeverPhase,
-} from './conexao/itensETrocas'
+import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS, type ItemNotice } from './conexao/itensETrocas'
 import {
   type PlayerFloors,
   type EnvioDePersonagem,
@@ -170,14 +144,10 @@ import {
   DOOR_REQUEST_NOTICE_TTL_MS,
   HIDE_NOTICE_TTL_MS,
   ITEM_NOTICE_TTL_MS,
-  COMPRA_NOTICE_TTL_MS,
-  TRADE_CLOSED_TTL_MS,
-  LEVER_NOTICE_TTL_MS,
   SECRET_CHECK_NOTICE_TTL_MS,
   type SecretCheckNoticeKind,
   TRAVEL_NOTICE_TTL_MS,
   TRAVEL_DENIED_WITH_REASON_TTL_MS,
-  CALL_NOTICE_TTL_MS,
   PASSAGE_OPENED_NOTICE_TTL_MS,
   ARRIVAL_NOTICE_TTL_MS,
   TRAVEL_PACE_MARGIN_MS,
@@ -185,8 +155,6 @@ import {
   GATHERED_NOTICE_TTL_MS,
   MANUAL_RECONNECT_AFTER_MS,
   RECONNECT_ATTEMPT_TIMEOUT_MS,
-  TOKEN_ACTION_NOTICE_TTL_MS,
-  WAIT_ENDED_NOTICE_TTL_MS,
   SHARED_ROUTE_TTL_MS,
   NO_ROUTE,
   PEEK_NOTICE_TTL_MS,
@@ -237,6 +205,8 @@ import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
+import { criarAvisosDosPedidos } from './conexao/avisosDosPedidos'
+import { criarNotasAcoesELaser } from './conexao/notasAcoesELaser'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -1170,144 +1140,454 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   let chegadaDoLivro: ChegadaDoLivro | null = null
   let livroTimer: ReturnType<typeof setTimeout> | null = null
 
-  function clearLivroTimer(): void {
-    if (livroTimer !== null) clearTimeout(livroTimer)
-    livroTimer = null
+  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
+  const contexto = {
+    get isTable() {
+      return isTable
+    },
+    get state() {
+      return state
+    },
+    get socket() {
+      return socket
+    },
+    get nextNoticeId() {
+      return nextNoticeId
+    },
+    set nextNoticeId(valor) {
+      nextNoticeId = valor
+    },
+    clearDoorNotice,
+    showMoveNotice,
+    clearHideTimer,
+    showDoorRequest,
+    get travelTimer() {
+      return travelTimer
+    },
+    set travelTimer(valor) {
+      travelTimer = valor
+    },
+    get transicaoDoPedido() {
+      return transicaoDoPedido
+    },
+    set transicaoDoPedido(valor) {
+      transicaoDoPedido = valor
+    },
+    transicaoATocar,
+    clearTravelTimer,
+    travelPaceDelay,
+    sendTravel,
+    get waitingPointActions() {
+      return waitingPointActions
+    },
+    set waitingPointActions(valor) {
+      waitingPointActions = valor
+    },
+    get waitingPointNotice() {
+      return waitingPointNotice
+    },
+    get showPointNotice() {
+      return showPointNotice
+    },
+    get lockTimer() {
+      return lockTimer
+    },
+    set lockTimer(valor) {
+      lockTimer = valor
+    },
+    get clearLockTimer() {
+      return clearLockTimer
+    },
+    get markTimer() {
+      return markTimer
+    },
+    set markTimer(valor) {
+      markTimer = valor
+    },
+    get clearMarkTimer() {
+      return clearMarkTimer
+    },
+    setState,
+    enviarPuzzle,
+    send,
+    sendMove,
+    stopWalk,
+    startWalk,
+    get medidaEsperando() {
+      return medidaEsperando
+    },
+    set medidaEsperando(valor) {
+      medidaEsperando = valor
+    },
+    get medidaTimer() {
+      return medidaTimer
+    },
+    enviarMedida,
+    armarMedidaTimer,
+    get peekTimer() {
+      return peekTimer
+    },
+    set peekTimer(valor) {
+      peekTimer = valor
+    },
+    clearPeekTimer,
+    failPeek,
+    get ownLaserBuffer() {
+      return ownLaserBuffer
+    },
+    get ownLaserTimer() {
+      return ownLaserTimer
+    },
+    get ownLaserSent() {
+      return ownLaserSent
+    },
+    set ownLaserSent(valor) {
+      ownLaserSent = valor
+    },
+    get armOwnLaserTimer() {
+      return armOwnLaserTimer
+    },
+    get resetOwnLaser() {
+      return resetOwnLaser
+    },
+    get nextReqId() {
+      return nextReqId
+    },
+    set nextReqId(valor) {
+      nextReqId = valor
+    },
+    get usosPendentes() {
+      return usosPendentes
+    },
+    get pedidosDaMochila() {
+      return pedidosDaMochila
+    },
+    ehNpcNaTela,
+    pedirAoNpc,
+    showItemNotice,
+    get showCompra() {
+      return showCompra
+    },
+    get showTrade() {
+      return showTrade
+    },
+    get forgetTrade() {
+      return forgetTrade
+    },
+    get ownTokensNow() {
+      return ownTokensNow
+    },
+    get clearCallTimer() {
+      return clearCallTimer
+    },
+    closeSecretCheckCard,
+    clearSharedRouteTimer,
+    get myNotesDirty() {
+      return myNotesDirty
+    },
+    set myNotesDirty(valor) {
+      myNotesDirty = valor
+    },
+    get scheduleMyNotes() {
+      return scheduleMyNotes
+    },
+    get pendingActionReqId() {
+      return pendingActionReqId
+    },
+    set pendingActionReqId(valor) {
+      pendingActionReqId = valor
+    },
+    get clearTokenAction() {
+      return clearTokenAction
+    },
+    get clearWaitEndedTimer() {
+      return clearWaitEndedTimer
+    },
+    forgetSceneLocals,
+    editOwnToken,
+    comecarEnvioDePersonagem,
+    cabeNoTeto,
+    get envioDePersonagemNoAr() {
+      return envioDePersonagemNoAr
+    },
+    get filaDeAjustes() {
+      return filaDeAjustes
+    },
+    publicarAjustes,
+    agendarAjustes,
+    get chegadaDoLivro() {
+      return chegadaDoLivro
+    },
+    set chegadaDoLivro(valor) {
+      chegadaDoLivro = valor
+    },
+    get livroTimer() {
+      return livroTimer
+    },
+    set livroTimer(valor) {
+      livroTimer = valor
+    },
+    get clearLivroTimer() {
+      return clearLivroTimer
+    },
+    get falharLivro() {
+      return falharLivro
+    },
+    get motorLigando() {
+      return motorLigando
+    },
+    set motorLigando(valor) {
+      motorLigando = valor
+    },
+    get puzzleQueSaiu() {
+      return puzzleQueSaiu
+    },
+    set puzzleQueSaiu(valor) {
+      puzzleQueSaiu = valor
+    },
+    get ultimoVivoDaPesca() {
+      return ultimoVivoDaPesca
+    },
+    set ultimoVivoDaPesca(valor) {
+      ultimoVivoDaPesca = valor
+    },
+    get ultimoVivoDoTiro() {
+      return ultimoVivoDoTiro
+    },
+    set ultimoVivoDoTiro(valor) {
+      ultimoVivoDoTiro = valor
+    },
+    get ouvintesDoFogo() {
+      return ouvintesDoFogo
+    },
+    get ouvintesDaAlavanca() {
+      return ouvintesDaAlavanca
+    },
+    enviarDanca,
+    enviarObjeto,
+    enviarDocumento,
+    enviarJogoDeMesa,
+    enviarPesca,
+    enviarFogo,
+    enviarBolha,
+    enviarAlavanca,
+    enviarTiro,
+    sendPing,
+    pedirNaBatalha,
+    pedirNaBatalhaDBT,
+    chaveDoPedido,
+    receberPuzzle,
+    get pedidosDaTroca() {
+      return pedidosDaTroca
+    },
+    receberDarDevagar,
+    get answerCompra() {
+      return answerCompra
+    },
+    get receiveTrade() {
+      return receiveTrade
+    },
+    get showLeverNotice() {
+      return showLeverNotice
+    },
+    responderPedidoDeBatalha,
+    esquecerBatalha,
+    esquecerBatalhaDBT,
+    receberEfeitosDBT,
+    receberEfeitos,
+    soltarCutsceneVideo,
+    prepararCutsceneVideo,
+    get code() {
+      return code
+    },
+    get storage() {
+      return storage
+    },
+    get pendingPin() {
+      return pendingPin
+    },
+    set pendingPin(valor) {
+      pendingPin = valor
+    },
+    get pendingBilhete() {
+      return pendingBilhete
+    },
+    set pendingBilhete(valor) {
+      pendingBilhete = valor
+    },
+    get received() {
+      return received
+    },
+    set received(valor) {
+      received = valor
+    },
+    get chatUnreadBeforeWelcome() {
+      return chatUnreadBeforeWelcome
+    },
+    set chatUnreadBeforeWelcome(valor) {
+      chatUnreadBeforeWelcome = valor
+    },
+    clearSignalTimers,
+    clearMapSharedTimer,
+    get arrivalFromMapId() {
+      return arrivalFromMapId
+    },
+    set arrivalFromMapId(valor) {
+      arrivalFromMapId = valor
+    },
+    get arrivalTokenId() {
+      return arrivalTokenId
+    },
+    set arrivalTokenId(valor) {
+      arrivalTokenId = valor
+    },
+    clearMoveNotice,
+    clearHazardNotice,
+    clearSecretCheckNotice,
+    dropQueuedSecretChecks,
+    clearPassageOpenedTimer,
+    get NO_PASSAGE_WATCH() {
+      return NO_PASSAGE_WATCH
+    },
+    showTravelAnswer,
+    clearItemTimer,
+    perderEnvioDePersonagem,
+    perderAjustes,
+    get clearCompraTimer() {
+      return clearCompraTimer
+    },
+    get forgetPointActions() {
+      return forgetPointActions
+    },
+    get forgetWaitingRequests() {
+      return forgetWaitingRequests
+    },
+    get clearLeverTimer() {
+      return clearLeverTimer
+    },
+    get clearNoiseTimer() {
+      return clearNoiseTimer
+    },
+    get forgetMyNotes() {
+      return forgetMyNotes
+    },
+    get clearLaserTimer() {
+      return clearLaserTimer
+    },
+    get clearPlayerLasers() {
+      return clearPlayerLasers
+    },
+    clearReconnectTimers,
+    handlePeekMessage,
+    handleMapShareMessage,
+    handleRouteMessage,
+    responderEnvioDePersonagem,
+    responderAjuste,
+    get receberParteDoLivro() {
+      return receberParteDoLivro
+    },
+    get handleCallState() {
+      return handleCallState
+    },
+    get handleMyNotesMessage() {
+      return handleMyNotesMessage
+    },
+    get handleTokenActionMessage() {
+      return handleTokenActionMessage
+    },
+    handleClueMessage,
+    handleLetterMessage,
+    handleChatMessage,
+    get ouvintesDosSons() {
+      return ouvintesDosSons
+    },
+    get chaveDaMidia() {
+      return chaveDaMidia
+    },
+    set chaveDaMidia(valor) {
+      chaveDaMidia = valor
+    },
+    addSignal,
+    showDoorNotice,
+    showHideRejection,
+    get queuedSecretChecks() {
+      return queuedSecretChecks
+    },
+    set queuedSecretChecks(valor) {
+      queuedSecretChecks = valor
+    },
+    receiveSecretCheck,
+    get settlePointAction() {
+      return settlePointAction
+    },
+    get showNoise() {
+      return showNoise
+    },
+    get updateLaser() {
+      return updateLaser
+    },
+    get updatePlayerLasers() {
+      return updatePlayerLasers
+    },
+    guardarLoopVivo,
+    get loopsVivos() {
+      return loopsVivos
+    },
+    get pending() {
+      return pending
+    },
+    get chatInvalidReqId() {
+      return chatInvalidReqId
+    },
+    set chatInvalidReqId(valor) {
+      chatInvalidReqId = valor
+    },
+    get wantsBack() {
+      return wantsBack
+    },
+    set wantsBack(valor) {
+      wantsBack = valor
+    },
+    get clearMyNotesTimer() {
+      return clearMyNotesTimer
+    },
+    stopPing,
+    dropSocket,
+    handleAway,
+    hasOtherRequestInFlight,
+    handleAccountMessage,
+    forgetHideWaiting,
+    set ownLaserBuffer(valor) {
+      ownLaserBuffer = valor
+    },
+    set ownLaserTimer(valor) {
+      ownLaserTimer = valor
+    },
   }
 
-  /** O pedido no ar acabou sem livro. Sem pedido no ar, nada muda (o livro pronto continua). */
-  function falharLivro(): void {
-    if (chegadaDoLivro === null) return
-    chegadaDoLivro = null
-    clearLivroTimer()
-    setState({ livroDeRegras: { estado: 'falhou' } })
-  }
-
-  /** `livro.parte`: mais uma parte do pedido no ar; com todas, o livro lido pelos leitores do arquivo de sistema. */
-  function receberParteDoLivro(data: unknown): void {
-    const msg = parseLivroParte(data)
-    if (msg === null || chegadaDoLivro === null) return
-    const passo = receberParte(chegadaDoLivro, msg)
-    if (passo.tipo === 'alheia') return
-    if (passo.tipo === 'faltando') {
-      chegadaDoLivro = passo.chegada
-      return
-    }
-    if (passo.tipo === 'torto') {
-      falharLivro()
-      return
-    }
-    chegadaDoLivro = null
-    clearLivroTimer()
-    const sistema = state.sistemaDeRpg
-    const lido = sistema === undefined || sistema === null ? null : lerPacoteDoLivro(passo.texto, sistema)
-    setState({ livroDeRegras: lido === null || sistema === undefined || sistema === null ? { estado: 'falhou' } : { estado: 'pronto', sistemaId: sistema.id, ...lido } })
-  }
-
-  let compraTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearCompraTimer(): void {
-    if (compraTimer !== null) clearTimeout(compraTimer)
-    compraTimer = null
-  }
-
-  /** LOJA: aviso do "Quero". O enviado espera o mestre; a resposta e a recusa somem sozinhas. */
-  function showCompra(compra: CompraNotice): void {
-    clearCompraTimer()
-    setState({ compra })
-    if (compra.phase === 'sent') return
-    compraTimer = setTimeout(() => {
-      compraTimer = null
-      setState({ compra: undefined })
-    }, COMPRA_NOTICE_TTL_MS)
-  }
-
-  /** A resposta do host ou do mestre ao "Quero" que está no ar; sem pedido no ar, nada muda. */
-  function answerCompra(phase: Exclude<CompraPhase, 'sent'>, nome?: string): void {
-    const atual = state.compra
-    if (atual === undefined || atual.phase !== 'sent') return
-    showCompra({ ...atual, id: nextNoticeId++, phase, nome: nome ?? atual.nome })
-  }
-
-  let tradeTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearTradeTimer(): void {
-    if (tradeTimer !== null) clearTimeout(tradeTimer)
-    tradeTimer = null
-  }
-
-  /** MOEDAS E TROCA: o cartão na fase nova. Troca que acabou some sozinha; a aberta espera. */
-  function showTrade(troca: TradeOfferState): void {
-    clearTradeTimer()
-    setState({ troca })
-    if (troca.phase === 'open' || troca.phase === 'answered' || troca.phase === 'countered') return
-    tradeTimer = setTimeout(() => {
-      tradeTimer = null
-      setState({ troca: undefined })
-    }, TRADE_CLOSED_TTL_MS)
-  }
-
-  /** O cartão fora da tela (queda, sem ficha, sala fechada): a oferta morreu no host junto. */
-  function forgetTrade(): void {
-    clearTradeTimer()
-    if (state.troca !== undefined) setState({ troca: undefined })
-  }
-
-  /** A mensagem da troca que chegou do host, já validada. Fim de OUTRA oferta não mexe no cartão. */
-  function receiveTrade(data: unknown): void {
-    if (state.status !== 'playing') return
-    const msg = parseHostTradeMessage(data)
-    if (msg === null) return
-    if (msg.type === 'trade.offer') {
-      const { type: _type, ...offer } = msg
-      showTrade({ ...offer, id: nextNoticeId++, phase: 'open' })
-      return
-    }
-    const atual = state.troca
-    if (atual === undefined || atual.offerId !== msg.offerId) return
-    showTrade({ ...atual, id: nextNoticeId++, phase: msg.result })
-  }
-
-  /** As fichas dele no mapa que ele tem agora. */
-  function ownTokensNow(): Token[] {
-    const own = state.ownTokens ?? []
-    return (state.map?.tokens ?? []).filter((t) => own.includes(t.id))
-  }
-
-  let callTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearCallTimer(): void {
-    if (callTimer !== null) clearTimeout(callTimer)
-    callTimer = null
-  }
-
-  /** "O mestre viu" / "Espere um instante": ficam no lugar da mão e somem sozinhos. */
-  function showCallAnswer(phase: 'seen' | 'too_soon'): void {
-    clearCallTimer()
-    setState({ call: { id: nextNoticeId++, phase } })
-    callTimer = setTimeout(() => {
-      callTimer = null
-      setState({ call: undefined })
-    }, CALL_NOTICE_TTL_MS)
-  }
-
-  /** `call.state` do mestre. Fora do jogo não há mão na tela. */
-  function handleCallState(data: Record<string, unknown>): void {
-    if (state.status !== 'playing') return
-    if (data.state === 'waiting' && isCallReason(data.reason)) {
-      // O "waiting" só confirma a mão acesa aqui; mesmo `id`, nada reanima na tela.
-      // Mão já baixada: é a confirmação atrasada de um chamado que o mestre
-      // apagou no `call.lower` — reacender deixaria "Esperando o mestre" para
-      // sempre, sem linha nenhuma na fila do mestre.
-      if (state.call?.phase !== 'waiting') return
-      clearCallTimer()
-      setState({ call: { id: state.call.id, phase: 'waiting', reason: data.reason } })
-      return
-    }
-    if (data.state === 'seen' || data.state === 'too_soon') showCallAnswer(data.state)
-  }
-
-  let pointNoticeTimer: ReturnType<typeof setTimeout> | null = null
+  const {
+    clearLivroTimer,
+    falharLivro,
+    receberParteDoLivro,
+    clearCompraTimer,
+    showCompra,
+    answerCompra,
+    showTrade,
+    forgetTrade,
+    receiveTrade,
+    ownTokensNow,
+    clearCallTimer,
+    handleCallState,
+    forgetPointActions,
+    forgetWaitingRequests,
+    waitingPointNotice,
+    showPointNotice,
+    settlePointAction,
+    clearLeverTimer,
+    showLeverNotice,
+    clearNoiseTimer,
+    showNoise,
+  } = criarAvisosDosPedidos(contexto)
   /**
    * Ações enviadas que o host ainda não respondeu nem recusou, da mais antiga
    * à mais nova. O host deixa várias esperando o mestre ao mesmo tempo
@@ -1316,322 +1596,39 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    */
   let waitingPointActions: PointActionKind[] = []
 
-  function clearPointNoticeTimer(): void {
-    if (pointNoticeTimer !== null) clearTimeout(pointNoticeTimer)
-    pointNoticeTimer = null
-  }
-
-  /** Esquece os pedidos junto com o aviso (lobby, sala fechada, reconexão). */
-  function forgetPointActions(): void {
-    clearPointNoticeTimer()
-    waitingPointActions = []
-  }
-
-  /**
-   * Tira da tela a espera de todo pedido ainda sem resposta (passagem, porta,
-   * ação no ponto, mão). Respostas já na tela ficam: elas somem sozinhas.
-   */
-  function forgetWaitingRequests(): void {
-    const travelWaiting = state.travel?.phase === 'waiting'
-    if (travelWaiting) clearTravelTimer()
-    const doorSent = state.doorRequest?.phase === 'sent'
-    if (doorSent) clearDoorNotice()
-    const callWaiting = state.call?.phase === 'waiting'
-    if (callWaiting) clearCallTimer()
-    const pointWaiting = state.pointNotice?.phase === 'waiting'
-    waitingPointActions = []
-    setState({
-      ...forgetHideWaiting(),
-      ...(travelWaiting ? { travel: undefined } : {}),
-      ...(doorSent ? { doorRequest: undefined } : {}),
-      ...(callWaiting ? { call: undefined } : {}),
-      ...(pointWaiting ? { pointNotice: undefined } : {}),
-    })
-  }
-
-  /** A espera de tudo o que sobrou, ou nada quando não sobrou pedido. */
-  function waitingPointNotice(): PointNotice | undefined {
-    const [first, ...rest] = waitingPointActions
-    return first === undefined ? undefined : { id: nextNoticeId++, phase: 'waiting', actions: [first, ...rest] }
-  }
-
-  /** A espera fica até a resposta; resposta e recusa somem sozinhas e devolvem a espera do que sobrou. */
-  function showPointNotice(notice: PointNotice | undefined): void {
-    clearPointNoticeTimer()
-    setState({ pointNotice: notice })
-    if (notice === undefined || notice.phase === 'waiting') return
-    pointNoticeTimer = setTimeout(() => {
-      pointNoticeTimer = null
-      setState({ pointNotice: waitingPointNotice() })
-    }, POINT_NOTICE_TTL_MS)
-  }
-
-  /**
-   * Tira da espera o pedido que a mensagem do host fechou. A resposta diz a
-   * ação: sai a mais antiga dela (duas iguais não se distinguem na tela). A
-   * recusa não diz, mas o host recusa na hora e na ordem em que recebe — é o
-   * pedido mais novo ainda sem destino.
-   */
-  function settlePointAction(reply: PointActionReply): void {
-    if (reply.type === 'point.action.rejected') {
-      waitingPointActions = waitingPointActions.slice(0, -1)
-      return
-    }
-    const index = waitingPointActions.indexOf(reply.action)
-    if (index !== -1) waitingPointActions = waitingPointActions.filter((_, i) => i !== index)
-  }
-
-  let leverTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearLeverTimer(): void {
-    if (leverTimer !== null) clearTimeout(leverTimer)
-    leverTimer = null
-  }
-
-  /** Aviso da alavanca: aparece e some sozinho. */
-  function showLeverNotice(phase: LeverPhase): void {
-    clearLeverTimer()
-    setState({ lever: { id: nextNoticeId++, phase } })
-    leverTimer = setTimeout(() => {
-      leverTimer = null
-      setState({ lever: undefined })
-    }, LEVER_NOTICE_TTL_MS)
-  }
-
-  let noiseTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearNoiseTimer(): void {
-    if (noiseTimer !== null) clearTimeout(noiseTimer)
-    noiseTimer = null
-  }
-
-  /** Mostra o ruído e agenda a saída. O prazo é do ruído mais novo: o de antes não apaga este. */
-  function showNoise(id: string, dir: NoiseDirection): void {
-    clearNoiseTimer()
-    setState({ noise: { id, dir } })
-    noiseTimer = setTimeout(() => {
-      noiseTimer = null
-      setState({ noise: undefined })
-    }, NOISE_CUE_TTL_MS)
-  }
-
   let lockTimer: ReturnType<typeof setTimeout> | null = null
 
-  function clearLockTimer(): void {
-    if (lockTimer !== null) clearTimeout(lockTimer)
-    lockTimer = null
-  }
+  const {
+    clearLockTimer,
+    clearMarkTimer,
+    scheduleMyNotes,
+    forgetMyNotes,
+    clearMyNotesTimer,
+    handleMyNotesMessage,
+    clearTokenAction,
+    handleTokenActionMessage,
+    clearWaitEndedTimer,
+    handleWaitMessage,
+    clearLaserTimer,
+    updateLaser,
+    clearPlayerLasers,
+    updatePlayerLasers,
+    armOwnLaserTimer,
+    resetOwnLaser,
+  } = criarNotasAcoesELaser(contexto)
 
   let markTimer: ReturnType<typeof setTimeout> | null = null
 
-  function clearMarkTimer(): void {
-    if (markTimer !== null) clearTimeout(markTimer)
-    markTimer = null
-  }
-
   // MINHAS NOTAS: a lista da tela mudou e o host ainda não a guardou; o relógio do próximo envio.
   let myNotesDirty = false
-  let myNotesTimer: ReturnType<typeof setTimeout> | null = null
-  let lastMyNotesSentAt = -Infinity
-
-  /** Agenda o envio: nunca antes do intervalo desde o último, nem antes de `atLeastMs`. */
-  function scheduleMyNotes(atLeastMs: number): void {
-    if (myNotesTimer !== null) return
-    myNotesTimer = setTimeout(sendMyNotes, Math.max(atLeastMs, lastMyNotesSentAt + MY_NOTES_SEND_INTERVAL_MS - Date.now()))
-  }
-
-  /** Outra pessoa nesta tela ("É ela", sessão nova): a lista da anterior sai da tela e nada dela vai ao host. */
-  function forgetMyNotes(): void {
-    clearMyNotesTimer()
-    myNotesDirty = false
-    setState({ myNotes: undefined })
-  }
-
-  /** Sala fechada: nada mais sai. A lista suja fica suja (a tela ainda a mostra). */
-  function clearMyNotesTimer(): void {
-    if (myNotesTimer !== null) clearTimeout(myNotesTimer)
-    myNotesTimer = null
-  }
-
-  /** Manda a lista de AGORA. Socket fechado: fica suja, e a volta (`mynotes.book`) manda de novo. */
-  function sendMyNotes(): void {
-    myNotesTimer = null
-    if (!myNotesDirty) return
-    if (!send({ type: 'mynotes.set', notes: [...(state.myNotes ?? [])] })) return
-    myNotesDirty = false
-    lastMyNotesSentAt = Date.now()
-  }
-
-  /**
-   * `mynotes.book`: a lista guardada vale — menos quando a tela mudou a dela
-   * fora do ar, e aí é a da tela que vai ao host. `too_soon`: o host não
-   * guardou; a lista de agora vai de novo depois do intervalo.
-   */
-  function handleMyNotesMessage(data: unknown): void {
-    const msg = parseMyNotesHostMessage(data)
-    if (msg === null) return
-    if (msg.type === 'mynotes.rejected') {
-      myNotesDirty = true
-      scheduleMyNotes(MY_NOTES_SEND_INTERVAL_MS)
-      return
-    }
-    if (myNotesDirty) {
-      scheduleMyNotes(0)
-      return
-    }
-    setState({ myNotes: msg.notes })
-  }
-
-  let tokenActionTimer: ReturnType<typeof setTimeout> | null = null
   /** `reqId` do pedido de ação que espera o mestre; `null` = nenhum. Só a resposta com ele vale. */
   let pendingActionReqId: string | null = null
-
-  function clearTokenAction(): void {
-    if (tokenActionTimer !== null) clearTimeout(tokenActionTimer)
-    tokenActionTimer = null
-    pendingActionReqId = null
-  }
-
-  /**
-   * A volta do pedido de ação. Só a do pedido que ESTÁ esperando: resposta
-   * atrasada de um pedido antigo, ou de outro `reqId`, não mexe na tela.
-   */
-  function handleTokenActionMessage(data: unknown): void {
-    const msg = parseTokenActionHostMessage(data)
-    if (msg === null) return
-    if (msg.type === 'token.action.notice') {
-      // Só sobre ficha DELE: aviso sobre outra ficha (host antigo, mensagem trocada) não tem o que dizer.
-      if (!(state.ownTokens ?? []).includes(msg.tokenId)) return
-      const token = state.map?.tokens.find((t) => t.id === msg.tokenId)
-      setState({ actedOn: { id: nextNoticeId++, from: msg.from, action: msg.action, tokenName: token === undefined ? 'você' : tokenCardName(token), text: msg.text } })
-      return
-    }
-    const waiting = state.tokenAction
-    if (waiting === undefined || waiting.phase !== 'waiting' || msg.reqId !== pendingActionReqId) return
-    clearTokenAction()
-    const base = { id: nextNoticeId++, action: waiting.action, targetName: waiting.targetName }
-    if (msg.type === 'token.action.answer' && msg.reply !== undefined) {
-      // Com o texto do mestre, a resposta se lê no tempo de quem lê: fica até ele fechar (`dismissTokenAction`).
-      setState({ tokenAction: { ...base, phase: msg.accepted ? 'accepted' : 'refused', reply: msg.reply } })
-      return
-    }
-    const notice: TokenActionNotice =
-      msg.type === 'token.action.answer' ? { ...base, phase: msg.accepted ? 'accepted' : 'refused' } : { ...base, phase: 'rejected', reason: msg.reason }
-    setState({ tokenAction: notice })
-    tokenActionTimer = setTimeout(() => {
-      tokenActionTimer = null
-      setState({ tokenAction: undefined })
-    }, TOKEN_ACTION_NOTICE_TTL_MS)
-  }
-
-  let waitEndedTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearWaitEndedTimer(): void {
-    if (waitEndedTimer !== null) clearTimeout(waitEndedTimer)
-    waitEndedTimer = null
-  }
-
-  /**
-   * ENCONTRO MARCADO, na volta. `wait.state` troca a espera (o prazo passa
-   * para o relógio desta tela); `wait.ended` tira a espera e mostra o aviso,
-   * que some sozinho. Mensagem malformada não mexe em nada.
-   */
-  function handleWaitMessage(data: unknown): void {
-    const msg = parseWaitHostMessage(data)
-    if (msg === null) return
-    if (msg.type === 'wait.state') {
-      if (msg.wait === null) {
-        setState({ wait: undefined })
-        return
-      }
-      const own: OwnWait = { until: Date.now() + msg.wait.remainingMs }
-      if (msg.wait.who !== undefined) own.who = msg.wait.who
-      if (msg.wait.where !== undefined) own.where = msg.wait.where
-      setState({ wait: own })
-      return
-    }
-    const end: FimDaEspera =
-      msg.reason === 'met' ? { reason: 'met', who: msg.who } : msg.who === undefined ? { reason: msg.reason } : { reason: msg.reason, who: msg.who }
-    clearWaitEndedTimer()
-    setState({ wait: undefined, waitEnded: { id: nextNoticeId++, end } })
-    waitEndedTimer = setTimeout(() => {
-      waitEndedTimer = null
-      setState({ waitEnded: undefined })
-    }, WAIT_ENDED_NOTICE_TTL_MS)
-  }
-
-  let laserTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearLaserTimer(): void {
-    if (laserTimer !== null) clearTimeout(laserTimer)
-    laserTimer = null
-  }
-
-  /**
-   * Atualiza o rastro e agenda a limpeza. Ligado, a limpeza guarda só a ponta
-   * (o mestre pode estar parado apontando); desligado, some tudo.
-   */
-  function updateLaser(next: LaserTrail): void {
-    setState({ laser: next })
-    clearLaserTimer()
-    laserTimer = setTimeout(() => {
-      laserTimer = null
-      const current = state.laser
-      if (current === undefined) return
-      const last = current.points.at(-1)
-      setState({ laser: current.on && last !== undefined ? { points: [last], on: true } : undefined })
-    }, LASER_TRAIL_MS)
-  }
-
-  let playerLasersTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearPlayerLasers(): void {
-    if (playerLasersTimer !== null) clearTimeout(playerLasersTimer)
-    playerLasersTimer = null
-  }
-
-  /**
-   * Lasers dos outros jogadores: guarda e agenda a faxina. A cada
-   * `LASER_TRAIL_MS` tira quem já sumiu (soltou, ou calou por
-   * `REMOTE_LASER_IDLE_MS`), até não sobrar ninguém.
-   */
-  function updatePlayerLasers(next: RemoteLaser[]): void {
-    setState({ playerLasers: next.length === 0 ? undefined : next })
-    if (playerLasersTimer !== null || next.length === 0) return
-    const sweep = () => {
-      playerLasersTimer = null
-      const current = state.playerLasers
-      if (current === undefined) return
-      const kept = pruneRemoteLasers(current, Date.now())
-      if (kept.length !== current.length) setState({ playerLasers: kept.length === 0 ? undefined : kept })
-      if (kept.length > 0) playerLasersTimer = setTimeout(sweep, LASER_TRAIL_MS)
-    }
-    playerLasersTimer = setTimeout(sweep, LASER_TRAIL_MS)
-  }
 
   /** Pontos do PRÓPRIO laser à espera da janela de envio (mesmo throttle do laser do mestre, `hostBridge`). */
   let ownLaserBuffer: RegionPoint[] = []
   let ownLaserTimer: ReturnType<typeof setTimeout> | null = null
   /** Saiu algum ponto desde o último `off`: sem isso cada toque solto viraria um `off` à toa. */
   let ownLaserSent = false
-
-  function armOwnLaserTimer(): void {
-    ownLaserTimer = setTimeout(() => {
-      ownLaserTimer = null
-      if (ownLaserBuffer.length === 0) return
-      const points = ownLaserBuffer
-      ownLaserBuffer = []
-      send({ type: 'laser', points })
-      armOwnLaserTimer()
-    }, LASER_SEND_INTERVAL_MS)
-  }
-
-  function resetOwnLaser(): void {
-    if (ownLaserTimer !== null) clearTimeout(ownLaserTimer)
-    ownLaserTimer = null
-    ownLaserBuffer = []
-    ownLaserSent = false
-  }
 
   function setState(patch: Partial<PlayerState>): void {
     // Sair do jogo por qualquer caminho encerra a época da cena (ver `sceneEpoch`).
@@ -2665,352 +2662,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   function handleMessage(raw: unknown): void {
     const data = lerObjetoDoFio(raw)
     if (data !== null) rodarRotaProtegida('jogador', nomeDaRota(data.type), () => despacharMensagem(data), () => undefined)
-  }
-
-  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
-  const contexto = {
-    get isTable() {
-      return isTable
-    },
-    get state() {
-      return state
-    },
-    get socket() {
-      return socket
-    },
-    get nextNoticeId() {
-      return nextNoticeId
-    },
-    set nextNoticeId(valor) {
-      nextNoticeId = valor
-    },
-    clearDoorNotice,
-    showMoveNotice,
-    clearHideTimer,
-    showDoorRequest,
-    get travelTimer() {
-      return travelTimer
-    },
-    set travelTimer(valor) {
-      travelTimer = valor
-    },
-    get transicaoDoPedido() {
-      return transicaoDoPedido
-    },
-    set transicaoDoPedido(valor) {
-      transicaoDoPedido = valor
-    },
-    transicaoATocar,
-    clearTravelTimer,
-    travelPaceDelay,
-    sendTravel,
-    get waitingPointActions() {
-      return waitingPointActions
-    },
-    set waitingPointActions(valor) {
-      waitingPointActions = valor
-    },
-    waitingPointNotice,
-    showPointNotice,
-    get lockTimer() {
-      return lockTimer
-    },
-    set lockTimer(valor) {
-      lockTimer = valor
-    },
-    clearLockTimer,
-    get markTimer() {
-      return markTimer
-    },
-    set markTimer(valor) {
-      markTimer = valor
-    },
-    clearMarkTimer,
-    setState,
-    enviarPuzzle,
-    send,
-    sendMove,
-    stopWalk,
-    startWalk,
-    get medidaEsperando() {
-      return medidaEsperando
-    },
-    set medidaEsperando(valor) {
-      medidaEsperando = valor
-    },
-    get medidaTimer() {
-      return medidaTimer
-    },
-    enviarMedida,
-    armarMedidaTimer,
-    get peekTimer() {
-      return peekTimer
-    },
-    set peekTimer(valor) {
-      peekTimer = valor
-    },
-    clearPeekTimer,
-    failPeek,
-    get ownLaserBuffer() {
-      return ownLaserBuffer
-    },
-    get ownLaserTimer() {
-      return ownLaserTimer
-    },
-    get ownLaserSent() {
-      return ownLaserSent
-    },
-    set ownLaserSent(valor) {
-      ownLaserSent = valor
-    },
-    armOwnLaserTimer,
-    resetOwnLaser,
-    get nextReqId() {
-      return nextReqId
-    },
-    set nextReqId(valor) {
-      nextReqId = valor
-    },
-    get usosPendentes() {
-      return usosPendentes
-    },
-    get pedidosDaMochila() {
-      return pedidosDaMochila
-    },
-    ehNpcNaTela,
-    pedirAoNpc,
-    showItemNotice,
-    showCompra,
-    showTrade,
-    forgetTrade,
-    ownTokensNow,
-    clearCallTimer,
-    closeSecretCheckCard,
-    clearSharedRouteTimer,
-    get myNotesDirty() {
-      return myNotesDirty
-    },
-    set myNotesDirty(valor) {
-      myNotesDirty = valor
-    },
-    scheduleMyNotes,
-    get pendingActionReqId() {
-      return pendingActionReqId
-    },
-    set pendingActionReqId(valor) {
-      pendingActionReqId = valor
-    },
-    clearTokenAction,
-    clearWaitEndedTimer,
-    forgetSceneLocals,
-    editOwnToken,
-    comecarEnvioDePersonagem,
-    cabeNoTeto,
-    get envioDePersonagemNoAr() {
-      return envioDePersonagemNoAr
-    },
-    get filaDeAjustes() {
-      return filaDeAjustes
-    },
-    publicarAjustes,
-    agendarAjustes,
-    get chegadaDoLivro() {
-      return chegadaDoLivro
-    },
-    set chegadaDoLivro(valor) {
-      chegadaDoLivro = valor
-    },
-    get livroTimer() {
-      return livroTimer
-    },
-    set livroTimer(valor) {
-      livroTimer = valor
-    },
-    clearLivroTimer,
-    falharLivro,
-    get motorLigando() {
-      return motorLigando
-    },
-    set motorLigando(valor) {
-      motorLigando = valor
-    },
-    get puzzleQueSaiu() {
-      return puzzleQueSaiu
-    },
-    set puzzleQueSaiu(valor) {
-      puzzleQueSaiu = valor
-    },
-    get ultimoVivoDaPesca() {
-      return ultimoVivoDaPesca
-    },
-    set ultimoVivoDaPesca(valor) {
-      ultimoVivoDaPesca = valor
-    },
-    get ultimoVivoDoTiro() {
-      return ultimoVivoDoTiro
-    },
-    set ultimoVivoDoTiro(valor) {
-      ultimoVivoDoTiro = valor
-    },
-    get ouvintesDoFogo() {
-      return ouvintesDoFogo
-    },
-    get ouvintesDaAlavanca() {
-      return ouvintesDaAlavanca
-    },
-    enviarDanca,
-    enviarObjeto,
-    enviarDocumento,
-    enviarJogoDeMesa,
-    enviarPesca,
-    enviarFogo,
-    enviarBolha,
-    enviarAlavanca,
-    enviarTiro,
-    sendPing,
-    pedirNaBatalha,
-    pedirNaBatalhaDBT,
-    chaveDoPedido,
-    receberPuzzle,
-    get pedidosDaTroca() {
-      return pedidosDaTroca
-    },
-    receberDarDevagar,
-    answerCompra,
-    receiveTrade,
-    showLeverNotice,
-    responderPedidoDeBatalha,
-    esquecerBatalha,
-    esquecerBatalhaDBT,
-    receberEfeitosDBT,
-    receberEfeitos,
-    soltarCutsceneVideo,
-    prepararCutsceneVideo,
-    get code() {
-      return code
-    },
-    get storage() {
-      return storage
-    },
-    get pendingPin() {
-      return pendingPin
-    },
-    set pendingPin(valor) {
-      pendingPin = valor
-    },
-    get pendingBilhete() {
-      return pendingBilhete
-    },
-    set pendingBilhete(valor) {
-      pendingBilhete = valor
-    },
-    get received() {
-      return received
-    },
-    set received(valor) {
-      received = valor
-    },
-    get chatUnreadBeforeWelcome() {
-      return chatUnreadBeforeWelcome
-    },
-    set chatUnreadBeforeWelcome(valor) {
-      chatUnreadBeforeWelcome = valor
-    },
-    clearSignalTimers,
-    clearMapSharedTimer,
-    get arrivalFromMapId() {
-      return arrivalFromMapId
-    },
-    set arrivalFromMapId(valor) {
-      arrivalFromMapId = valor
-    },
-    get arrivalTokenId() {
-      return arrivalTokenId
-    },
-    set arrivalTokenId(valor) {
-      arrivalTokenId = valor
-    },
-    clearMoveNotice,
-    clearHazardNotice,
-    clearSecretCheckNotice,
-    dropQueuedSecretChecks,
-    clearPassageOpenedTimer,
-    get NO_PASSAGE_WATCH() {
-      return NO_PASSAGE_WATCH
-    },
-    showTravelAnswer,
-    clearItemTimer,
-    perderEnvioDePersonagem,
-    perderAjustes,
-    clearCompraTimer,
-    forgetPointActions,
-    forgetWaitingRequests,
-    clearLeverTimer,
-    clearNoiseTimer,
-    forgetMyNotes,
-    clearLaserTimer,
-    clearPlayerLasers,
-    clearReconnectTimers,
-    handlePeekMessage,
-    handleMapShareMessage,
-    handleRouteMessage,
-    responderEnvioDePersonagem,
-    responderAjuste,
-    receberParteDoLivro,
-    handleCallState,
-    handleMyNotesMessage,
-    handleTokenActionMessage,
-    handleClueMessage,
-    handleLetterMessage,
-    handleChatMessage,
-    get ouvintesDosSons() {
-      return ouvintesDosSons
-    },
-    get chaveDaMidia() {
-      return chaveDaMidia
-    },
-    set chaveDaMidia(valor) {
-      chaveDaMidia = valor
-    },
-    addSignal,
-    showDoorNotice,
-    showHideRejection,
-    get queuedSecretChecks() {
-      return queuedSecretChecks
-    },
-    set queuedSecretChecks(valor) {
-      queuedSecretChecks = valor
-    },
-    receiveSecretCheck,
-    settlePointAction,
-    showNoise,
-    updateLaser,
-    updatePlayerLasers,
-    guardarLoopVivo,
-    get loopsVivos() {
-      return loopsVivos
-    },
-    get pending() {
-      return pending
-    },
-    get chatInvalidReqId() {
-      return chatInvalidReqId
-    },
-    set chatInvalidReqId(valor) {
-      chatInvalidReqId = valor
-    },
-    get wantsBack() {
-      return wantsBack
-    },
-    set wantsBack(valor) {
-      wantsBack = valor
-    },
-    clearMyNotesTimer,
-    stopPing,
-    dropSocket,
-    handleAway,
-    hasOtherRequestInFlight,
-    handleAccountMessage,
   }
 
   const { despacharMinigames } = criarDespachoDosMinigames(contexto)
