@@ -4,109 +4,44 @@ import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personage
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { motivoForaDoPermitido } from './foraDaVez'
-import {
-  acaoComOverload,
-  acaoDoConcentrar,
-  acaoDoGolpe,
-  acoesDaVez,
-  armaNaVez,
-  gastarAcao,
-  MOTIVO_DO_OVERLOAD_USADO,
-  motivoDaArmaNaVez,
-  motivoDaTecnica,
-  motivoDoAtacar,
-  motivoDoConcentrar,
-  rankDeAgilidade,
-  tecnicasNoMenu,
-  usaOAtaqueExtra,
-  type AcoesDaVez,
-} from './acoes'
-import { ALVOS_MAX, type BonusDaBatalha, chaveDaVez, combateVazio, DANO_MAX, NOME_DO_GOLPE_MAX, PERFURACAO_MAX, type AlvoDoGolpe, type BalaDoGolpe, type CombateDoPersonagem, type ContraAtaque, type GolpeDaBatalha, type PedidoDeAcao, type PedidoDeAlvo, type SaidaDaReacao, type SeloDoGolpe, type SeloPedido } from './combate'
-import { idDoCartaoDoItem, usoDoItem, vagaQueNarra, type PedidoDoItem, type UsoDoItem } from './itemNaBatalha'
-import type { CartaoComAlcance } from './alcanceDoCartao'
-import type { GrupoDoAlcance } from './alcance/condicoes'
-import { corDoAlcance, type CorDoAlcance } from './alcance/cor'
-import { alcanceDoGolpe, MOTIVO_FORA_DO_ALCANCE, mudancasDoAlcanceDeQuemAge } from './alcance/doGolpe'
-import type { FormaDoAlcance } from './alcance/forma'
-import { foraDasCasas, MAPA_SEM_PAREDES } from './alcance/quemEntra'
+import { acaoComOverload, acaoDoConcentrar, acaoDoGolpe, armaNaVez, gastarAcao, MOTIVO_DO_OVERLOAD_USADO, motivoDaArmaNaVez, motivoDaTecnica, motivoDoAtacar, motivoDoConcentrar, usaOAtaqueExtra, type AcoesDaVez } from './acoes'
+import { ALVOS_MAX, chaveDaVez, DANO_MAX, NOME_DO_GOLPE_MAX, PERFURACAO_MAX, type AlvoDoGolpe, type BalaDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type PedidoDeAcao, type PedidoDeAlvo, type SaidaDaReacao, type SeloDoGolpe, type SeloPedido } from './combate'
+import { idDoCartaoDoItem, vagaQueNarra } from './itemNaBatalha'
 import { comAMantida } from './custoPorTurno'
 import { debuffsDoToken, selosQueALimpezaTira } from './debuffs'
-import { ladoNaBatalha, quemLutaPeloDono } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
-import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
-import { armasDe, balaDaArma, balaDoPedido, categoriaAtira, motivoDaArmaNaMao, motivoSemMunicao, recursoDoCusto, recursoDoEscudo, tecnicaPorId, tecnicasDe, RECARGA_A_MAIS, type ArmaDaFicha, type BalaDaArma, type LeituraDoCusto } from './leituraDaFicha'
+import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, formulaUsaBala, normalizar, type ContextoDaFormula } from './formula'
+import { balaDaArma, balaDoPedido, categoriaAtira, motivoDaArmaNaMao, motivoSemMunicao, recursoDoCusto, recursoDoEscudo, tecnicaPorId, tecnicasDe, RECARGA_A_MAIS, type ArmaDaFicha, type BalaDaArma, type LeituraDoCusto } from './leituraDaFicha'
 import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
-import { comOBonusDoGasto, comOBonusDosAcumuladores, motivoDasRespostasDasSubidas, respostasDasSubidas, type GastoDoAcumulador } from './acumuladorNaBatalha'
-import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
+import { motivoDasRespostasDasSubidas, respostasDasSubidas, type GastoDoAcumulador } from './acumuladorNaBatalha'
+import { atacarCorpoACorpo, golpeDoBonus } from './bonusDoGolpe'
 import { ETIQUETA_DO_METAL, etiquetasDaFicha, POLARIZADO } from './etiquetas'
-import type { ContextoDosRequisitos } from './requisitos/contexto'
-import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from './requisitos/montar'
-import { comOBonusDasPassivas } from './passivaEnquanto'
+import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
 import { motivoDoPortao, portaoDosRequisitos, spPagoPeloAliado, type ResultadoDoPortao } from './requisitos/portao'
 import { blocoDoCartao, motivoDoSoLigaPor } from './requisitos/partes'
-import {
-  ataqueComOSelo,
-  bateDasRespostas,
-  bateDoCartao,
-  chavesDoDono,
-  contaQuemOViuLutar,
-  custoDaMarca,
-  BALAS_DO_TIRO,
-  balasParaAResposta,
-  custoDaPergunta,
-  motivoDoPrecoDaResposta,
-  extraDeTodoGolpe,
-  cartoesLigados,
-  golpesSaoOverload,
-  ligadasDoDono,
-  marcaDoCartao,
-  marcaVaiNoGolpe,
-  perfuracaoDasRespostas,
-  selosDasRespostas,
-  somaNosFisicos,
-  type ChaveDaMecanica,
-  type LigadasDoDono,
-  somaCorpoACorpo,
-  somaDasRespostas,
-  formulaDaCura,
-  gastaACarga,
-  limpezaDe,
-  mantidaDe,
-  alvoTemOPedido,
-  mecanicaDoCartao,
-  motivoDaRespostaVetada,
-  motivoDasRespostasDoGolpe,
-  motivoDoSeloPedido,
-  motivoDoTetoDeDano,
-  perfuranteDaMecanica,
-  rotulosDasRespostas,
-  seloDaBala,
-  seloDaMecanica,
-  semSeloPelaResposta,
-  somaContraOSelo,
-  moverDoGolpe,
-  ladoVale,
-  type MecanicaAMao,
-} from './mecanicasAMao'
+import { ataqueComOSelo, bateDasRespostas, bateDoCartao, contaQuemOViuLutar, custoDaMarca, BALAS_DO_TIRO, balasParaAResposta, custoDaPergunta, motivoDoPrecoDaResposta, extraDeTodoGolpe, cartoesLigados, golpesSaoOverload, marcaDoCartao, marcaVaiNoGolpe, perfuracaoDasRespostas, selosDasRespostas, somaNosFisicos, type ChaveDaMecanica, somaCorpoACorpo, somaDasRespostas, gastaACarga, limpezaDe, mantidaDe, alvoTemOPedido, mecanicaDoCartao, motivoDaRespostaVetada, motivoDasRespostasDoGolpe, motivoDoSeloPedido, motivoDoTetoDeDano, perfuranteDaMecanica, rotulosDasRespostas, seloDaBala, seloDaMecanica, semSeloPelaResposta, somaContraOSelo, moverDoGolpe, ladoVale, type MecanicaAMao } from './mecanicasAMao'
 import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa } from './area'
-import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, somaInteiraNaDivisao, type MultiplicadoresDasPecas } from './mecanica/leitura'
-import { soSeVale } from './requisitos/soSe'
-import { armaPadraoEntre } from './mecanica/arma'
-import { danoUsaArma, type LadoDoEfeito } from './mecanica/modelo'
+import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, selosDasPecas, selosDasPecasDoItem, somaInteiraNaDivisao } from './mecanica/leitura'
+import type { LadoDoEfeito } from './mecanica/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import { lerMarca } from './marca'
-import type { BatalhaEmTurnos } from './ponte'
 import { danoFinal, danoQueChega, perfuracaoValida } from './reacao'
-import { BLOCOS_POR_RANK_PADRAO } from './regrasDoCampo'
-import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
+import { nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo } from './tiposDaHabilidade'
-import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
-import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte, motivoDoDescontrole } from './transformacao'
-import { cartaDaVez, type GastoDaVez } from './turnos'
-import type { GolpeLancado, ContextoDoGolpe, TecnicaPedida, IdsDaParte, ContextoDaMesa, SugestaoDoNpc } from './doGolpe/tipos'
+import { curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, travaDoToken } from './condicoes'
+import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte, motivoDoDescontrole } from './transformacao'
+import type { GastoDaVez } from './turnos'
+import type { GolpeLancado, ContextoDoGolpe, TecnicaPedida, IdsDaParte } from './doGolpe/tipos'
 import { tiposDoGolpe } from './doGolpe/dano'
 import { motivoDosSaltos, comOsSaltos } from './doGolpe/saltos'
+import { bonusDeQuemAge, contextoDosRequisitosDoGolpe, custoEmSp, combateDe, armaDoPedido, ctxDoItem, contraDoPedido, nomeDaTecnicaDoPedido, acoesDaCarta, semCustoSeDeGraca, fichaDoToken, mestreComNpc, aliadoDeQuemAge, motivoDeForaDaAjuda, vidaDoToken, nomeDoAlvo, cartoesDoDono, ligadasDoGolpe, valorNaFichaDe } from './doGolpe/contexto'
+import { motivoDoDanoDasPecas, motivoDaCuraSemConta, motivoDoAlvoDasPecas, type MultiplicadoresNoGolpe, reageSemDanoNoAtacar, comODanoDasPecas, multiplicadoresNoGolpe, furtivoNoAtacar, danoDaArmadilha } from './doGolpe/pecas'
+import { motivoDoAlcance, cartaoDeAjuda, grupoDoCartao, golpeForaDasCasas } from './doGolpe/mira'
+export { alcanceDaMira } from './doGolpe/mira'
+export type { AcaoDaMira, AlcanceDaMira } from './doGolpe/mira'
+export { sugestaoParaNpc, danoSugeridoDoAtaque } from './doGolpe/npc'
+export { acoesDaCarta, bonusDeQuemAge, contextoDosRequisitosDoGolpe, ctxDoItem, custoEmSp } from './doGolpe/contexto'
 export { tiposDaCausaDoCartao } from './doGolpe/dano'
 export { rolarReacao, resolverAlvo, passarSemDano, golpePendente } from './doGolpe/reacao'
 export { textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe } from './doGolpe/textos'
@@ -137,51 +72,6 @@ export function partesSeguintes(lancado: GolpeLancado): { golpe: GolpeDaBatalha;
 export const NOME_DO_ATAQUE = 'Mão nua'
 /** O efeito da bala no registro: a linha inteira tem `REGISTRO_TEXTO_MAX`, e o efeito vem por último. */
 export const EFEITO_DA_BALA_NO_REGISTRO_MAX = 80
-
-/** O contra-ataque (Q6) que o pedido usa, ou `null` (pedido da vez). `undefined` = pediu um que não existe. */
-function contraDoPedido(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): ContraAtaque | null | undefined {
-  const contraDe = pedido.tipo === 'concentrar' ? undefined : pedido.contraDe
-  if (contraDe === undefined) return null
-  return (ctx.turnos.contras ?? []).find((contra) => contra.golpeId === contraDe && contra.tokenId === ctx.carta.tokenId)
-}
-
-/** L3 (FORA): o nome da técnica que o pedido usa (o "só a técnica X" confere por ele); `null` = não é Habilidade, ou ela não está na ficha. */
-function nomeDaTecnicaDoPedido(ctx: Pick<ContextoDoGolpe, 'personagem' | 'sistema'>, pedido: PedidoDeAcao): string | null {
-  if (pedido.tipo !== 'habilidade' || ctx.personagem === null || ctx.sistema === null) return null
-  return tecnicaPorId(ctx.personagem, ctx.sistema, pedido.cartaoId)?.cartao.nome ?? null
-}
-
-/** L3 (FORA): a técnica da ação fora da vez "de graça" não cobra o custo (o SP, o HP); a recarga e os usos continuam. */
-function semCustoSeDeGraca<T extends { custo: LeituraDoCusto }>(tecnica: T, contra: ContraAtaque | null): T {
-  return contra?.deGraca === true ? { ...tecnica, custo: { ...tecnica.custo, valor: 0 } } : tecnica
-}
-
-/** As ações da carta na vez (com as extras e o "Mov" da regra do campo). */
-export function acoesDaCarta(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem' | 'sistema' | 'regras'>): AcoesDaVez {
-  const rank = ctx.personagem === null || ctx.sistema === null ? null : rankDeAgilidade(ctx.personagem, ctx.sistema)
-  // R6: o deslocamento das formas ligadas (Ignição +2, Resiliente no máximo 6 na vez) e o ataque adicional da Ignição.
-  const combate = ctx.carta.personagemId === null ? undefined : ctx.turnos.combate?.[ctx.carta.personagemId]
-  const forma = ctx.personagem === null || ctx.sistema === null ? undefined : formaNaVez(ctx.personagem, ctx.sistema, combate, ctx.turnos.rodada)
-  // Kit magnético (E4): o Deslocamento em % das condições dela (a armadura Metálico no Campo de Arrasto: metade).
-  const porcento = porcentoDoDeslocamento(ctx.turnos.selos, ctx.carta.tokenId, () => etiquetasDaFicha(ctx.personagem))
-  // L6 (ACO): as Ações na vez das condições dela (a Pressa: +1 Simples; a Lentidão: −1 Bônus).
-  return acoesDaVez(ctx.turnos.gastos[ctx.carta.id], ctx.turnos.extras[ctx.carta.id], rank, ctx.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento, acoesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
-}
-
-function combateDe(ctx: ContextoDoGolpe): CombateDoPersonagem {
-  const id = ctx.carta.personagemId
-  return (id === null ? undefined : ctx.turnos.combate?.[id]) ?? combateVazio()
-}
-
-/**
- * A arma pedida, entre as EQUIPADAS da mochila de agora (itens refeitos, E6a: a escolha das levadas
- * saiu; o `combate.armas` de uma batalha salva antes não vale mais). `undefined` = arma que não vale.
- */
-function armaDoPedido(ctx: ContextoDoGolpe, armaId: string | null): ArmaDaFicha | null | undefined {
-  if (armaId === null) return null
-  if (ctx.personagem === null) return undefined
-  return armasDe(ctx.personagem).find((arma) => arma.id === armaId)
-}
 
 /**
  * Rodada 3 (28/11/2026): o Atacar com a arma do item marca até o "Alvos" do ataque dela (1 = um só), a mesma
@@ -302,47 +192,9 @@ function motivoDoAtacarComArmaMontada(ctx: ContextoDoGolpe, pedido: Extract<Pedi
   )
 }
 
-/**
- * REQUISITOS C: o bônus da batalha de quem age (os selos) com o ganho dos acumuladores dele no nível
- * de AGORA: o golpe que gasta o acumulador conta o dano pelo nível de antes do gasto (decisão de 23/11).
- * O "Vale em" (28/11/2026): só as partes do dano que valem NESTE golpe (`bonusParaOGolpe`), como na tela.
- */
-export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem' | 'sistema'>, golpe: GolpeDoBonus, gastos: readonly GastoDoAcumulador[] = []): BonusDaBatalha | undefined {
-  const personagemId = ctx.carta.personagemId
-  const combate = personagemId === null ? undefined : ctx.turnos.combate?.[personagemId]
-  // L4 (SOS 1): o Muda atributo das passivas com "Enquanto", conferido nesta leitura (o Limiar Sangrento).
-  const comAsPassivas = comOBonusDasPassivas(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, ctx.sistema, combate, nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId), ctx.turnos)
-  // Kit magnético (E2): o dano do acumulador "pelo que gastou" entra só no golpe que gasta, pelo gasto do portão.
-  return bonusParaOGolpe(comOBonusDoGasto(comOBonusDosAcumuladores(comAsPassivas, ctx.personagem, combate), ctx.personagem, gastos), golpe)
-}
-
 /** Kit magnético (E2): o que o portão do pedido gasta dos acumuladores (com a escolha na hora); não passa = nada. */
 export function gastosDeAcumuladorDoPortao(resultado: ResultadoDoPortao): GastoDoAcumulador[] {
   return resultado.tipo === 'passa' ? resultado.gastos.flatMap((gasto) => (gasto.recurso === 'acumulador' ? [{ acumulador: gasto.acumulador, n: gasto.n }] : [])) : []
-}
-
-/** REQUISITOS C: o retrato dos requisitos de quem age, pelo host (tudo), com os alvos do pedido (ausente = o menu). */
-export function contextoDosRequisitosDoGolpe(ctx: ContextoDoGolpe, alvos: readonly string[] | undefined, custoEmSp?: number): ContextoDosRequisitos | null {
-  const { personagem, sistema } = ctx
-  if (personagem === null || sistema === null) return null
-  return contextoDosRequisitos({
-    personagem,
-    sistema,
-    tokenId: ctx.carta.tokenId,
-    cartaId: ctx.carta.id,
-    turnos: ctx.turnos,
-    personagens: ctx.personagens,
-    personagemDoToken: ctx.personagemDoToken,
-    ...(ctx.aliados === undefined ? {} : { aliados: ctx.aliados }),
-    ...(ctx.pegadaDoToken === undefined ? {} : { pegadaDoToken: ctx.pegadaDoToken }),
-    ...(ctx.frenteDoToken === undefined ? {} : { frenteDoToken: ctx.frenteDoToken }),
-    visao: 'tudo',
-    ...(alvos === undefined ? {} : { alvos }),
-    ...(custoEmSp === undefined ? {} : { custoEmSp }),
-    autorEhMestre: ctx.autor.tipo === 'mestre',
-    ...(ctx.noTreino === true ? { noTreino: true } : {}),
-    ...(ctx.naLuz === undefined ? {} : { naLuz: ctx.naLuz }),
-  })
 }
 
 /**
@@ -582,20 +434,6 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
 }
 
 /**
- * Fase 8: o contexto com a ficha de quem usa já com o cartão do item (só na
- * conta) e o pedido da técnica do item; ou o motivo da recusa. O mesmo no
- * `podeAgir`, no `lancarGolpe` e na store.
- */
-export function ctxDoItem(ctx: ContextoDoGolpe, pedido: PedidoDoItem): { ctx: ContextoDoGolpe; uso: UsoDoItem } | string {
-  // Bloco 19 (linha 9 da fila do laboratório): o dano do item com o bônus de quem age, o mesmo da técnica (as passivas
-  // com "Enquanto" e os acumuladores); antes só os selos, e o número do mestre passa como veio (`comODanoDasPecas`).
-  const uso = usoDoItem(ctx.personagem, ctx.sistema, pedido, (quemUsa, cartao) => bonusDeQuemAge({ ...ctx, personagem: quemUsa }, golpeDoBonus(cartao, null, null)), ctx.autor.tipo === 'mestre')
-  if (typeof uso === 'string') return uso
-  const { quemUsa } = uso
-  return { ctx: { ...ctx, personagem: quemUsa, personagens: ctx.personagens.map((candidato) => (candidato.id === quemUsa.id ? quemUsa : candidato)) }, uso }
-}
-
-/**
  * O combate depois de usar a técnica: recarga, usos, Overload. O mesmo no
  * golpe e na reação com técnica. `custo` (o pago): SP acima de 0 marca
  * `gastouSp` (sem o +10 SP no começo da próxima vez).
@@ -618,11 +456,6 @@ export function depoisDaTecnica(combate: CombateDoPersonagem, tecnica: Pick<Tecn
 
 // O motivo mora em `acoes.ts` (a tira Transformação também o usa); segue exportado daqui.
 export { MOTIVO_DO_OVERLOAD_USADO }
-
-/** Conserto das fichas F1 (+10 SP por vez): o custo pago gasta SP. */
-export function custoEmSp(custo: LeituraDoCusto): boolean {
-  return custo.tipo === 'valor' && custo.recurso === 'sp' && custo.valor > 0
-}
 
 /** Os ajustes do custo pago. O mesmo no golpe e na reação com técnica. */
 export function ajustesDoCusto(personagem: Personagem, sistema: SistemaDeRpg, custo: LeituraDoCusto): Ajuste[] {
@@ -665,184 +498,6 @@ function alvosDoGolpe(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], carg
 }
 
 /**
- * O golpe lançado. Só depois de `podeAgir` devolver `null` (aqui não se
- * confere de novo). Concentrar: gasta a Simples (ou a Bônus), carga + 1; a
- * 3ª carga não gasta ação (C1). Atacar e Habilidade: gastam a ação da ficha
- * (a carga não a troca mais, C1), zeram a carga, cobram o custo, marcam
- * recarga, usos e Overload. O contra-ataque
- * (Q6) não gasta ação da vez e sai da lista.
- */
-/** Construtor C1: os multiplicadores da técnica montada mais a divisão entre os marcados (`dividirPor`, ausente = cada um toma inteiro). */
-interface MultiplicadoresNoGolpe extends MultiplicadoresDasPecas {
-  dividirPor?: number
-  /** Laboratório L4 (SOS): os extras com "só se" que este alvo cumpre (ausente = nenhum "só se"). */
-  noAlvo?: (tokenId: string) => { extras: number[]; soma: number }
-}
-
-/**
- * Etapa Armas (migração das habilidades): o golpe furtivo da arma do item, ×N em cada alvo com Surpresa, depois do ×1,5 dela
- * (a ordem de `danoQueChega`). `undefined` = a arma não tem (ou não é o Atacar com a arma do item).
- */
-function furtivoNoAtacar(arma: Pick<ArmaDaFicha, 'furtivo'> | null, surpresaEm: (tokenId: string) => boolean): MultiplicadoresNoGolpe | undefined {
-  const vezes = arma?.furtivo
-  if (vezes === undefined) return undefined
-  return { surpresa: true, extras: [], noAlvo: (tokenId) => (surpresaEm(tokenId) ? { extras: [vezes], soma: 0 } : { extras: [], soma: 0 }) }
-}
-
-/**
- * Migração das habilidades (rodada 3): o Atacar com a arma do item que tem "o alvo reage mesmo sem dano" (o ataque do item,
- * não a arma montada, que segue as peças dela, `daArma`): o golpe de dano 0 deixa o alvo reagir como o que tem dano.
- */
-function reageSemDanoNoAtacar(pedido: Pick<PedidoDeAcao, 'tipo'>, daArma: unknown, arma: Pick<ArmaDaFicha, 'reageSemDano'> | null): boolean {
-  return pedido.tipo === 'atacar' && daArma === null && arma?.reageSemDano === true
-}
-
-/**
- * Construtor C1: os multiplicadores da técnica montada para estes alvos; `undefined` = técnica de texto (como sempre).
- * L4 (SOS): o "só se" de cada extra confere o retrato dos requisitos com aquele alvo só (`contextoDosRequisitosDoGolpe`).
- */
-function multiplicadoresNoGolpe(ctx: ContextoDoGolpe, pecas: ReturnType<typeof pecasDoCartao>, alvos: number): MultiplicadoresNoGolpe | undefined {
-  if (pecas === null) return undefined
-  const teto = divisaoDasPecas(pecas)
-  const lidos: MultiplicadoresNoGolpe = teto === null ? multiplicadoresDasPecas(pecas) : { ...multiplicadoresDasPecas(pecas), dividirPor: Math.max(1, alvos) }
-  const condicionais = lidos.soSe
-  if (condicionais === undefined) return lidos
-  return {
-    ...lidos,
-    noAlvo: (tokenId) => {
-      const retrato = contextoDosRequisitosDoGolpe(ctx, [tokenId])
-      return extrasNoAlvo(condicionais, (extra) => retrato !== null && soSeVale(extra.soSe, retrato))
-    },
-  }
-}
-
-/**
- * Construtor C1 (decisão 2 do mestre): no cartão montado, o app do mestre
- * recalcula a base pelas peças e o número da tela não vale; só o mestre pode
- * mudá-lo (o pedido dele passa como veio). Sem peça de dano = sem dano. A
- * fórmula que pede a vida do alvo segue para `comDanoPelaVida`. A conta que
- * não fecha (fórmula fora da gramática, arma que falta, mecânica torta) nem
- * chega aqui: `podeAgir` já recusou o golpe do jogador (`motivoDoDanoDasPecas`).
- */
-function comODanoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvos: readonly PedidoDeAlvo[], respostas: RespostasDoPedido | undefined): readonly PedidoDeAlvo[] {
-  if (ctx.autor.tipo === 'mestre') {
-    // Fase 5 (bug da Barreira do mestre com 100 digitado): peças válidas SEM a peça de dano = sem dano, também no pedido do
-    // mestre. A montada torta ou de app mais novo segue à mão (o número dele vale), e a técnica de texto ou de tabela nem chega aqui.
-    const pecas = pecasDoCartao(cartao)
-    return pecas !== null && pecas.dano === undefined ? alvos.map((alvo) => ({ ...alvo, dano: null })) : alvos
-  }
-  // Migração das habilidades (P1): com a resposta que troca a fórmula do dano (a peça Pergunta).
-  const lido = danoDaTecnica(cartao, formula, respostas)
-  if (lido.tipo === 'semDano') return alvos.map((alvo) => ({ ...alvo, dano: null }))
-  if (lido.tipo !== 'valor') return alvos
-  const base = Math.min(DANO_MAX, lido.valor)
-  return alvos.map((alvo) => ({ ...alvo, dano: base }))
-}
-
-/**
- * L8 (ARM): o dano da armadilha: a base das peças com a ficha de quem pôs (a mesma conta do golpe, `danoDaTecnica`),
- * no teto do dano. A conta que não fecha sem alvo (a fórmula pela vida do alvo) ou sem ficha cai no número do 1º alvo
- * do pedido (o do mestre); sem nada disso, 0 (a armadilha só põe as pegas).
- */
-function danoDaArmadilha(cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'> | null, alvos: readonly PedidoDeAlvo[]): number {
-  const lido = formula === null ? null : danoDaTecnica(cartao, formula)
-  if (lido !== null && lido.tipo === 'valor') return Math.max(0, Math.min(DANO_MAX, Math.floor(lido.valor)))
-  return Math.max(0, Math.min(DANO_MAX, alvos[0]?.dano ?? 0))
-}
-
-/**
- * Construtor C1 (decisão 2 do mestre, revisão): no cartão montado o jogador
- * não muda o número. Quando o app não fecha a conta pelas peças (fórmula fora
- * da gramática, "Dano da Arma" sem arma, mecânica torta ou de app mais novo),
- * o golpe do jogador não sai, porque o número da tela nunca vale nele. O
- * mestre segue livre. A conta pela vida do alvo (`precisaAlvo`) fecha depois,
- * alvo a alvo (`comDanoPelaVida`).
- */
-function motivoDoDanoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>): string | null {
-  if (ctx.autor.tipo === 'mestre' || !cartaoMontado(cartao)) return null
-  const lido = danoDaTecnica(cartao, formula)
-  if (lido.tipo === 'valor' || lido.tipo === 'semDano' || lido.tipo === 'precisaAlvo') return null
-  const pecas = pecasDoCartao(cartao)
-  if (pecas === null) return 'O mestre precisa conferir a mecânica desta técnica'
-  if (lido.tipo === 'precisaArma' && danoUsaArma(pecas.dano) && formula.arma === null) return 'Escolha a arma da técnica'
-  return 'O mestre precisa conferir a fórmula do dano desta técnica'
-}
-
-/**
- * U6 (plano de 10/11): a cura cuja fórmula não fecha (atributo que a ficha não
- * tem, texto fora da gramática) virava cura 0 na store: cobrava o custo e o
- * uso, e não avisava. Recusa ANTES de cobrar, com o motivo. A conta é a que a
- * store faz ao curar: a fórmula da carga que o golpe gasta (`formulaDaCura`),
- * lida na ficha de quem usa. "0" e "-" (a técnica que só tira selos) fecham.
- */
-function motivoDaCuraSemConta(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, carga: number): string | null {
-  const limpeza = limpezaDe(cartao)
-  if (limpeza === null) return null
-  // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome; o "do alvo" (`precisaAlvo`) fecha depois, alvo a alvo, na store.
-  const contexto = { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), acumuladores: combateDe(ctx).acumuladores }
-  const fecha = (lida: LeituraDoDano): boolean => lida.tipo === 'valor' || lida.tipo === 'semDano' || lida.tipo === 'precisaAlvo'
-  // Fase 7 (o Elixir): a segunda cura também precisa fechar a conta (a pela parte do máximo é "0" aqui e fecha).
-  const outra = limpeza.tambem
-  const lidaOutra = outra === undefined ? null : lerCura(outra.formula, contexto)
-  const outraNaoFecha = outra !== undefined && lidaOutra !== null && !fecha(lidaOutra)
-  const formula = outraNaoFecha ? outra.formula : formulaDaCura(limpeza, carga)
-  const lida = lerCura(formula, contexto)
-  if (!outraNaoFecha && fecha(lida)) return null
-  const nome = cartao.nome.trim() || 'A técnica'
-  // O jogador não conserta a fórmula; o mestre lê qual é (cortada: o motivo tem teto no fio).
-  if (ctx.autor.tipo !== 'mestre') return `${nome}: o mestre precisa conferir a fórmula da cura desta técnica`
-  return `${nome} não saiu: a fórmula da cura ("${formula.trim().slice(0, FORMULA_NO_MOTIVO_MAX)}") não fecha a conta. Nada foi cobrado.`
-}
-
-/** U6: quanto da fórmula da cura cabe no motivo da recusa. */
-const FORMULA_NO_MOTIVO_MAX = 40
-
-/**
- * Construtor C1 (revisão): a peça "em si" ou "nos aliados" não pede reação
- * (`reacaoDasPecas`). Por isso só vale em quem usa ("em si") ou nele e nos
- * aliados dele, com a regra da limpeza (`motivoDaLimpeza`); lançada num
- * inimigo, ele levaria o selo ou o dano sem reagir.
- */
-function motivoDoAlvoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvos: readonly PedidoDeAlvo[]): string | null {
-  const quem = pecasDoCartao(cartao)?.alvo.quem
-  if (quem !== 'si' && quem !== 'aliados') return null
-  const deQuemUsa = ctx.carta.personagemId
-  const juiz = quem === 'aliados' && mestreComNpc(ctx)
-  const vale = (id: string | null | undefined): boolean => typeof id === 'string' && (juiz || id === deQuemUsa || (quem === 'aliados' && aliadoDeQuemAge(ctx, id)))
-  const fora = alvos.find((alvo) => !vale(ctx.personagemDoToken(alvo.tokenId)))
-  if (fora === undefined) return null
-  const nome = cartao.nome.trim() || 'A técnica'
-  if (quem === 'si') return ctx.autor.tipo === 'mestre' ? `${nome} só vale em quem usa` : `${nome} só vale em você`
-  return motivoDeForaDaAjuda(ctx, nome, fora.tokenId)
-}
-
-/**
- * Conserto de 09/11/2026 (a Bolha do Tree "não curou nada"): o mestre é o juiz.
- * A técnica de ajuda (cura, limpeza, a peça "nos aliados") que ELE lança com um
- * NPC vale em qualquer ficha com personagem, jogador inclusive: o NPC que luta
- * ao lado dos jogadores era inimigo deles para o app, e a regra recusava
- * calada. A tela do mestre pede a confirmação do alvo do outro lado; o
- * jogador (e o mestre jogando pela ficha de um jogador) segue na regra de
- * sempre.
- */
-function mestreComNpc(ctx: ContextoDoGolpe): boolean {
-  return ctx.autor.tipo === 'mestre' && ctx.personagem?.tipo === 'npc'
-}
-
-/**
- * A recusa da ajuda fora do lado. O mestre lê quem está do outro lado, pelo
- * nome da carta. O jogador lê a frase de sempre: o nome da carta é o do
- * mestre e pode não ser o que o jogador vê no mapa.
- */
-function motivoDeForaDaAjuda(ctx: ContextoDoGolpe, nome: string, tokenId: string): string {
-  if (ctx.autor.tipo !== 'mestre') return `${nome} só vale em você ou num aliado`
-  const personagemId = ctx.personagemDoToken(tokenId)
-  if (typeof personagemId !== 'string') return `${nome} só vale em ficha com personagem`
-  const doAlvo = ctx.turnos.cartas.find((carta) => carta.tokenId === tokenId)?.nome?.trim() || ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome.trim() || 'O alvo'
-  return `${nome} só vale em quem usa ou num aliado. ${doAlvo} está do outro lado.`
-}
-
-/**
  * Conserto de 09/11/2026 (achado 5): a cura lançada só em quem está de vida
  * cheia gastava o custo e o uso sem curar ninguém. Recusa antes de cobrar,
  * quando a técnica não faria mais nada: sem selo no pedido, sem dano, e sem
@@ -880,20 +535,6 @@ function motivoDaCuraSemFerido(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, alvo
     if (comEscudoGasto === null && dele !== undefined && escudoGasto(ctx, dele)) comEscudoGasto = { tokenId: alvo.tokenId, personagem: dele }
   }
   return comEscudoGasto === null ? MOTIVO_SEM_FERIDO : motivoDoEscudoQueSegurou(ctx, cartao, comEscudoGasto)
-}
-
-/** Fase 6: a vida de agora da ficha do token; `null` = sem personagem ou sistema sem vida. */
-function vidaDoToken(ctx: ContextoDoGolpe, tokenId: string): { atual: number; maximo: number } | null {
-  const recurso = recursoDeVida(ctx.sistema)
-  const personagemId = ctx.personagemDoToken(tokenId)
-  const dele = typeof personagemId === 'string' ? ctx.personagens.find((candidato) => candidato.id === personagemId) : undefined
-  return dele === undefined || recurso === null ? null : vidaDoPersonagem(dele, recurso)
-}
-
-/** O nome do alvo na frase da recusa: o da carta, ou o da ficha. */
-function nomeDoAlvo(ctx: ContextoDoGolpe, tokenId: string): string {
-  const personagemId = ctx.personagemDoToken(tokenId)
-  return ctx.turnos.cartas.find((carta) => carta.tokenId === tokenId)?.nome?.trim() || ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome.trim() || 'O alvo'
 }
 
 /** Fase 6 (H14): a recusa do reviver em quem está de pé; a mira diz a mesma frase. */
@@ -950,100 +591,6 @@ function motivoDoMetal(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ponto: 
     return alvoTemOPedido(metal, selos, etiquetasDaFicha(fichaDoToken(ctx, carta.tokenId)))
   })
   return temMetal ? null : MOTIVO_SEM_METAL
-}
-
-/** O pedido como a conferência do alcance o lê (Atacar, a técnica e a técnica do item). */
-type PedidoNoAlcance = Pick<Extract<PedidoDeAcao, { tipo: 'habilidade' }>, 'alvos' | 'ponto' | 'centroId' | 'direcao' | 'foraDoAlcance' | 'contraDe'>
-
-/** Fase C do alcance: de onde vem o golpe, para as condições que valem só em armas, habilidades ou itens. */
-function grupoDoCartao(cartaoId: string): GrupoDoAlcance {
-  return cartaoId.startsWith(idDoCartaoDoItem('')) ? 'itens' : 'habilidades'
-}
-
-/**
- * Fase C do alcance (ALCANCE.md §5): o golpe sai das casas acesas de quem usa (a distância e a
- * parede, com as condições dele)? `null` = sem conta: sem mapa, quem usa fora da grade, ou o
- * cartão sem alcance definido.
- */
-function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo: GrupoDoAlcance, pedido: PedidoNoAlcance): boolean | null {
-  const pegadaDe = ctx.pegadaDoToken
-  if (pegadaDe === undefined) return null
-  const quemUsa = pegadaDe(ctx.carta.tokenId)
-  const alcance = quemUsa === null ? null : alcanceDoGolpe(cartao, grupo, mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
-  if (quemUsa === null || alcance === null) return null
-  const centro = pedido.ponto !== undefined ? pegadaDaCasa(pedido.ponto) : pedido.centroId !== undefined ? pegadaDe(pedido.centroId) : null
-  // L7d (p): no ataque de oportunidade, quem fugiu (ou chegou) de perto é alcançado da casa de onde saiu (decisão (b) da
-  // L7c): fica fora da conta das casas acesas. Os outros alvos do mesmo golpe seguem conferidos.
-  const oportunidade = pedido.contraDe === undefined ? undefined : (ctx.turnos.contras ?? []).find((contra) => contra.golpeId === pedido.contraDe && contra.tokenId === ctx.carta.tokenId)?.oportunidade
-  const alvos = pedido.alvos.flatMap((alvo) => {
-    if (alvo.tokenId === oportunidade) return []
-    const ficha = pegadaDe(alvo.tokenId)
-    return ficha === null ? [] : [{ tokenId: alvo.tokenId, ficha }]
-  })
-  const mapa = ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES
-  return foraDasCasas({ forma: alcance.forma, quemUsa, quemUsaTokenId: ctx.carta.tokenId, direcao: pedido.direcao ?? null, mapa, centro, alvos }) !== null
-}
-
-/** Fase C do alcance: fora das casas acesas sem a confirmação do "usar mesmo assim" é recusado (a mira abre a confirmação). */
-function motivoDoAlcance(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo: GrupoDoAlcance, pedido: PedidoNoAlcance): string | null {
-  if (pedido.foraDoAlcance === true) return null
-  return golpeForaDasCasas(ctx, cartao, grupo, pedido) === true ? MOTIVO_FORA_DO_ALCANCE : null
-}
-
-/**
- * Fase D do alcance (ALCANCE.md §6): o que a mira aberta usa, como o jogador o manda à mesa. Só o
- * id (da arma, da técnica, da vaga): a forma e a cor quem resolve é o host, pelo cartão dele.
- */
-export type AcaoDaMira = { tipo: 'atacar'; armaId: string | null } | { tipo: 'habilidade'; cartaoId: string } | { tipo: 'item'; vagaId: string }
-
-/** A mira como a mesa a vê: a forma que vale agora (com as condições de quem usa), a cor e se as casas de quem usa acendem. */
-export interface AlcanceDaMira {
-  forma: FormaDoAlcance
-  cor: CorDoAlcance
-  acendeQuemUsa: boolean
-}
-
-/** A técnica ajuda (as casas de quem usa acendem): pelas peças ("em si", "nos aliados") ou, de texto, pelo Tipo Buff, como `tecnicaDeAjuda`. */
-function cartaoDeAjuda(cartao: CartaoDaFicha): boolean {
-  const pecas = pecasDoCartao(cartao)
-  if (pecas !== null) return pecas.alvo.quem === 'si' || pecas.alvo.quem === 'aliados'
-  return lerTipo(cartao).tipo === 'buff'
-}
-
-/** A forma, a cor e a ajuda de um cartão de técnica (ou do item virado técnica) na mão de `personagem`. */
-function alcanceDoCartaoNaMira(ctx: ContextoDoGolpe, personagem: Personagem, sistema: SistemaDeRpg, cartao: CartaoDaFicha, grupo: GrupoDoAlcance): AlcanceDaMira | null {
-  const alcance = alcanceDoGolpe(cartao, grupo, mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
-  if (alcance === null) return null
-  const cor = corDoAlcance({ tipo: 'cartao', dano: danoDaTecnica(cartao, { personagem, sistema, arma: null }) })
-  return { forma: alcance.forma, cor, acendeQuemUsa: cartaoDeAjuda(cartao) }
-}
-
-/**
- * Fase D do alcance: a mira de quem age como as outras telas a desenham, pelo cartão DESTA ficha (o
- * pedido nunca traz a forma). A mesma leitura do `podeAgir` (`alcanceDoGolpe` com as condições de
- * quem usa); `null` = nada acende (sem alcance definido, a Mão nua, ação que a ficha não tem).
- */
-export function alcanceDaMira(ctx: ContextoDoGolpe, acao: AcaoDaMira): AlcanceDaMira | null {
-  const { personagem, sistema } = ctx
-  switch (acao.tipo) {
-    case 'atacar': {
-      const arma = armaDoPedido(ctx, acao.armaId)
-      // A Mão nua não acende na mira de quem usa (`dadosDoMenu`): na mesa também não.
-      if (arma === null || arma === undefined) return null
-      const alcance = alcanceDoGolpe(arma, 'armas', mudancasDoAlcanceDeQuemAge(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagem, ctx.sistema))
-      return alcance === null ? null : { forma: alcance.forma, cor: corDoAlcance({ tipo: 'atacar' }), acendeQuemUsa: false }
-    }
-    case 'habilidade': {
-      if (personagem === null || sistema === null) return null
-      const tecnica = tecnicaPorId(personagem, sistema, acao.cartaoId)
-      return tecnica === null ? null : alcanceDoCartaoNaMira(ctx, personagem, sistema, tecnica.cartao, grupoDoCartao(tecnica.cartao.id))
-    }
-    case 'item': {
-      const uso = ctxDoItem(ctx, { tipo: 'item', vagaId: acao.vagaId, alvos: [] })
-      if (typeof uso === 'string' || sistema === null) return null
-      return alcanceDoCartaoNaMira(uso.ctx, uso.uso.quemUsa, sistema, uso.uso.cartao, 'itens')
-    }
-  }
 }
 
 /** A recusa da cura sem ninguém para curar; a mira diz a mesma frase antes de mandar. */
@@ -1425,23 +972,6 @@ function comDanoDividido(alvos: readonly PedidoDeAlvo[], teto: number): readonly
   return alvos.map((alvo) => (alvo.dano === null ? alvo : { ...alvo, dano: dividirDano(alvo.dano, alvos.length, teto) ?? alvo.dano }))
 }
 
-/** F2 (fatia C): os ids dos cartões da ficha (todas as abas), e (fatia E) as chaves da raça e da ficha; sem ficha, nenhum. */
-function cartoesDoDono(personagem: Personagem | null): ChaveDaMecanica[] {
-  return personagem === null ? [] : chavesDoDono(personagem)
-}
-
-/** Rework das habilidades (D7): as técnicas "Ligar e manter" ligadas de quem age (o selo `ligada` dele) e as formas ligadas dele. */
-/** A ficha do token (para as etiquetas do alvo); `null` = sem ficha ou fora da cena. */
-function fichaDoToken(ctx: Pick<ContextoDoGolpe, 'personagens' | 'personagemDoToken'>, tokenId: string): Personagem | null {
-  const id = ctx.personagemDoToken(tokenId)
-  return id === null || id === undefined ? null : (ctx.personagens.find((personagem) => personagem.id === id) ?? null)
-}
-
-function ligadasDoGolpe(ctx: ContextoDoGolpe, fatos?: FatosDoGolpe): LigadasDoDono {
-  const ligadas = ligadasDoDono(ctx.turnos.selos, ctx.carta.personagemId, ctx.personagem?.cartoesAtivos ?? [])
-  return fatos === undefined ? ligadas : { ...ligadas, fatos }
-}
-
 /**
  * D10 (o Diminui atributo): o selo da peça pronto para o golpe. O "de uma vez" fixo (só os mods) vira
  * a queda de um passo só no acerto, para o golpe novo no mesmo alvo só recomeçar o prazo (decisão 12),
@@ -1525,16 +1055,6 @@ function motivoDaLimpeza(ctx: ContextoDoGolpe, cartao: Pick<CartaoDaFicha, 'id' 
 }
 
 /**
- * U3 (plano de 10/11): o personagem é aliado de quem age, para TODA técnica
- * (a montada, a de texto e a à mão): o lado na luta (`ctx.aliados`). Antes só
- * a montada lia o lado; a Revigorar e a Medicina da ficha de jogador não
- * valiam no NPC aliado, e a recusa dizia "outro lado".
- */
-function aliadoDeQuemAge(ctx: ContextoDoGolpe, personagemId: string): boolean {
-  return ctx.aliados?.has(personagemId) ?? false
-}
-
-/**
  * F2 (fatia D, Explosão): a técnica de dano "% da vida do alvo" (`precisaAlvo`)
  * tem o dano calculado AQUI, com a vida atual de cada alvo: o jogador não vê
  * a vida de ninguém, só o dano no registro. Alvo sem ficha com vida: vale o
@@ -1608,14 +1128,6 @@ function semDanoNosAliados(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[])
   })
 }
 
-/** F2 (fatia C): uma fórmula ("Espírito * 0,2") lida na ficha de quem usa, sem arma, sem alvo e sem os selos; `null` = sem número. */
-function valorNaFichaDe(personagem: Personagem, sistema: SistemaDeRpg): (formula: string) => number | null {
-  return (formula) => {
-    const lido = lerDano(formula, { personagem, sistema, arma: null, vidaDoAlvo: null })
-    return lido.tipo === 'valor' ? lido.valor : null
-  }
-}
-
 /** F2 (fatia B): o HP que a técnica custa sempre (Sai Dai Rin: 200), pelo mesmo ajuste do custo. Sem mecânica: nada. */
 function ajustesDoHpQueCusta(personagem: Personagem, sistema: SistemaDeRpg, mecanica: MecanicaAMao | null, daPergunta = 0): Ajuste[] {
   // L10 (PCU): o HP da resposta da Pergunta soma no da técnica num ajuste só (dois ajustes do mesmo recurso, o 2º apagaria o 1º).
@@ -1638,74 +1150,4 @@ function seloDaPecaNoGolpe(selo: SeloDoGolpe, tecnica: TecnicaPedida): SeloDoGol
 function seloDaTecnicaNoGolpe(selo: SeloPedido, tecnica: TecnicaPedida): SeloDoGolpe {
   const natureza = naturezaDoTipo(tecnica.tipo)
   return natureza === undefined ? { ...selo, cartaoId: tecnica.cartao.id } : { ...selo, natureza, cartaoId: tecnica.cartao.id }
-}
-
-/** A proporção da vida (0 a 1); sem vida conhecida, 1 (no fim da fila). */
-function proporcaoDaVida(personagem: Personagem, sistema: SistemaDeRpg | null): number {
-  const recurso = recursoDeVida(sistema)
-  const vida = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-  return vida === null ? 1 : vida.atual / vida.maximo
-}
-
-/**
- * O alvo da sugestão: combatente de OUTRA equipe (NPC sem equipe: os de tipo jogador), de pé, com a menor proporção de vida.
- * L6 do laboratório (PRO): o NPC provocado ("Só mira quem pôs") sugere quem o provocou, se ele está de pé na ordem.
- */
-function alvoSugerido(npc: Personagem, cena: BatalhaEmTurnos, ctx: ContextoDaMesa): string | null {
-  const daCarta = cena.turnos.cartas.find((carta) => carta.personagemId === npc.id && carta.bando === undefined)
-  const provocacao = daCarta === undefined ? null : provocacaoDe(cena.turnos.selos, daCarta.tokenId)
-  const provocador = provocacao === null ? undefined : cena.turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined && !ctx.caidos.has(carta.tokenId))
-  if (provocador !== undefined) return provocador.tokenId
-  const porId = new Map(ctx.personagens.map((personagem) => [personagem.id, personagem]))
-  // L6 (LAD) e L6c: o lado de cada um é o de agora, pela regra única do host (`ladoNaBatalha`): o encantado mira os inimigos de
-  // quem o encantou, e os outros miram o encantado pelo lado em que ele luta agora (o Brakka mira a Rosa encantada pela Yume).
-  const lados = { equipes: ctx.equipes, personagens: ctx.personagens, invocados: quemLutaPeloDono(cena.turnos) }
-  const meuLado = ladoNaBatalha(npc.id, lados)
-  let melhor: { tokenId: string; proporcao: number } | null = null
-  for (const carta of cena.turnos.cartas) {
-    if (carta.personagemId === null || carta.personagemId === npc.id || ctx.caidos.has(carta.tokenId)) continue
-    const outro = porId.get(carta.personagemId)
-    if (outro === undefined) continue
-    const inimigo = meuLado === null || ladoNaBatalha(outro.id, lados) !== meuLado
-    if (!inimigo) continue
-    const proporcao = proporcaoDaVida(outro, ctx.sistema)
-    if (melhor === null || proporcao < melhor.proporcao) melhor = { tokenId: carta.tokenId, proporcao }
-  }
-  return melhor?.tokenId ?? null
-}
-
-/**
- * A técnica, a arma e o alvo que o painel do NPC já marca (decisão 17): a
- * técnica DISPONÍVEL de maior dano calculável que ele paga (nenhuma
- * calculável: a primeira disponível; nenhuma: Atacar com a primeira arma).
- * Ex.: Vera (SP 80) com Névoa (custo 50, dano 300) e Prisão (custo 120,
- * dano 450) = Névoa; alvos Lia 240/450 e Bruno 900/1200 = Lia.
- */
-export function sugestaoParaNpc(npc: Personagem, cena: BatalhaEmTurnos, ctx: ContextoDaMesa): SugestaoDoNpc {
-  const alvoTokenId = alvoSugerido(npc, cena, ctx)
-  const { sistema } = ctx
-  const combate = cena.turnos.combate?.[npc.id]
-  const armas = armasDe(npc)
-  // Construtor C8: a arma padrão, como o painel do mestre (sem marca, a primeira, como antes).
-  const arma = armaPadraoEntre(armas)
-  const armaId = arma?.id ?? null
-  if (sistema === null) return { cartaoId: null, armaId, alvoTokenId }
-  const daVez = cartaDaVez(cena.turnos)
-  const acoes = daVez !== null && daVez.personagemId === npc.id ? acoesDaCarta({ turnos: cena.turnos, carta: daVez, personagem: npc, sistema, regras: cena.regras }) : null
-  // Tipos de habilidade F2: os selos do NPC da vez entram no dano de cada técnica (a mesma conta do painel).
-  const bonus = daVez !== null && daVez.personagemId === npc.id ? bonusDaBatalha(cena.turnos.selos, daVez.tokenId) : undefined
-  const disponiveis = tecnicasNoMenu(npc, sistema, combate, acoes, arma, bonus).filter((tecnica) => tecnica.motivo === null && tecnica.custo.tipo !== 'pergunta')
-  let escolhida: { cartaoId: string; dano: number } | null = null
-  for (const tecnica of disponiveis) {
-    if (tecnica.dano.tipo !== 'valor') continue
-    if (escolhida === null || tecnica.dano.valor > escolhida.dano) escolhida = { cartaoId: tecnica.cartao.id, dano: tecnica.dano.valor }
-  }
-  const cartaoId = escolhida?.cartaoId ?? disponiveis[0]?.cartao.id ?? null
-  return { cartaoId, armaId, alvoTokenId }
-}
-
-/** Q2: o dano do Atacar com a arma (e a bala) escolhida, para a tela já preencher (editável). `null` = a ficha não diz. */
-export function danoSugeridoDoAtaque(personagem: Personagem, sistema: SistemaDeRpg, arma: CartaoDaFicha | null, bala?: BalaDaArma | null): number | null {
-  const lido = danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null }, bala)
-  return lido.tipo === 'valor' ? lido.valor : null
 }
