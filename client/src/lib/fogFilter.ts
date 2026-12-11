@@ -1,5 +1,5 @@
-import type { Agua, CamadaId, Carimbo, ConcealZone, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapLine, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
-import { PERIODO_PADRAO, cenaNoEscuro, lerPeriodo, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
+import type { Agua, CamadaId, Carimbo, ConcealZone, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
+import { PERIODO_PADRAO, cenaNoEscuro, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
 import { TETO_DA_LUZ_EM_VISOES_DO_DIA, luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
 import { luzesDosItens } from './luzDoItem'
 import { cenaTemFogo, temParticulas } from './particulasDaCena'
@@ -105,6 +105,10 @@ import { fichaDoLadoAlcanca, type LadoDaPorta } from './ferrolho'
 import { espessuraDoMaterial, ladosDoObjetoNaParede, paredeComMaterial, paredesQueSeguram, presoNaParede, type ParedeQueSegura } from './faixasDaParede'
 import { alcancePeloObjeto, construcoesQueContem, contornoDaConstrucao, objetoTapaVisao, type AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { ehConstrucao } from './mobilia/construcoes'
+import { cegasDoRaio, ehRaioDaNoite, periodoDoRaio, raioPelaFichaDeVerdade, type VisionRadius } from './nevoa/raio'
+export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioDoPeriodo, type RaioDoPeriodo, type VisionRadius } from './nevoa/raio'
+import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
+export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 
 /** Lista vazia de objetos: a visão sem construção que tape (`mapaDaVisao`). */
 const SEM_PROPS: MapData['props'] = []
@@ -123,81 +127,6 @@ const SEM_TEXTURAS: PinceladaDeTextura[] = []
 
 /** Folga da caixa envolvente do anel de visão, em px de mundo; muito acima do erro de arredondamento. */
 const BBOX_SLACK = 1e-3
-
-/**
- * Raio de visão do jogador: um número vale para todas as fichas dele; a
- * função dá o raio de CADA ficha (a emprestada enxerga com o raio do dono,
- * não com o de quem a joga).
- */
-export type VisionRadius = number | ((tokenId: string) => number)
-
-/**
- * NOITE NA CENA (Luz L2): o raio de cada ficha numa cena que está à noite
- * (`periodoDaCena`). Além do raio do período, o claro das luzes na linha de
- * visão chega, como numa cena escura (`darkVision`). Viaja junto do raio
- * porque é ele que todo recorte do host recebe (`tokenRadiusIn`): snapshot,
- * porta, item, tela da mesa — nenhum esquece a noite.
- */
-export interface RaioDaNoite extends RaioDoPeriodo {
-  readonly noite: true
-  readonly periodo: 'noite'
-}
-
-/**
- * O PERÍODO DA CENA (Luz L3) também viaja no raio, pelo mesmo motivo: a luz
- * que acende sozinha (`Light.acesaEm`) só conta no período da cena, e todo
- * recorte do host já recebe o raio. Raio sem marca = período de
- * `periodoDaCena` sem sessão (o fixo da cena, ou dia).
- */
-export interface RaioDoPeriodo {
-  (tokenId: string): number
-  readonly periodo: Periodo
-}
-
-/** Marca o raio de cada ficha como o de uma cena à noite. */
-export function raioDaNoite(raio: (tokenId: string) => number): RaioDaNoite {
-  return Object.assign((tokenId: string) => raio(tokenId), { noite: true as const, periodo: 'noite' as const })
-}
-
-/** Marca o raio de cada ficha com o período da cena (`periodoDaCena`); a noite liga o escuro (`raioDaNoite`). */
-export function raioDoPeriodo(raio: (tokenId: string) => number, periodo: Periodo): RaioDoPeriodo {
-  if (periodo === 'noite') return raioDaNoite(raio)
-  return Object.assign((tokenId: string) => raio(tokenId), { periodo })
-}
-
-function ehRaioDaNoite(raio: VisionRadius): boolean {
-  return typeof raio === 'function' && 'noite' in raio && raio.noite === true
-}
-
-/** O período marcado no raio; sem marca (ou marca torta), `undefined`. */
-function periodoDoRaio(raio: VisionRadius): Periodo | undefined {
-  return typeof raio === 'function' && 'periodo' in raio ? lerPeriodo(raio.periodo) : undefined
-}
-
-/**
- * CEGUEIRA (característica da ficha, protótipo aprovado em 23/11/2026): as
- * fichas cegas viajam no raio, como o período, porque todo recorte do host já
- * o recebe (`tokenRadiusIn`). O recorte divide o raio delas por 2 (`radiusOf`)
- * e manda como onda quem está até o raio normal e não saiu (`PlayerMapView.ondas`).
- */
-export interface MarcaDaCegueira {
-  readonly cegas: ReadonlySet<string>
-}
-
-/** Marca no raio as fichas cegas. Muda e devolve a própria função: só para o raio recém-montado. */
-export function comCegueira<F extends (tokenId: string) => number>(raio: F, cegas: ReadonlySet<string>): F & MarcaDaCegueira {
-  return Object.assign(raio, { cegas })
-}
-
-/** As fichas cegas marcadas no raio; sem marca (ou marca torta), nenhuma. */
-const NENHUMA_CEGA: ReadonlySet<string> = new Set()
-
-function cegasDoRaio(raio: VisionRadius): ReadonlySet<string> {
-  if (typeof raio !== 'function' || !('cegas' in raio) || !(raio.cegas instanceof Set)) return NENHUMA_CEGA
-  const cegas = new Set<string>()
-  for (const id of raio.cegas.values()) if (typeof id === 'string') cegas.add(id)
-  return cegas
-}
 
 /**
  * LUZ QUE ACENDE SOZINHA (Luz L3): o mapa só com as luzes acesas no período
@@ -225,205 +154,6 @@ function soLuzesAcesas(map: MapData, viewers: readonly GroupViewer[]): MapData {
  * depois pela identidade do mapa (`mapaDoPiso`) refariam tudo a cada jogador.
  */
 const comLuzesDosItens = new WeakMap<MapData, { periodo: Periodo | undefined; mapa: MapData }>()
-
-export interface PlayerMapView {
-  map: MapData
-  vision: RegionPoint[][]
-  /** Portas dentro da visão atual: saíram com o estado real e o chamador deve lembrá-lo. */
-  visibleDoorIds: string[]
-  /**
-   * Pinos do recorte dentro da visão ATUAL. O resto do recorte saiu só por
-   * explorado (névoa): estado vivo dele (a barra do jogador) não pode chegar,
-   * senão denuncia quem está lá. O chamador lembra o estado dos que estão aqui.
-   */
-  visiblePinIds: string[]
-  /**
-   * Polígonos das zonas ocultas ativas (`revealed === false`). O jogador pinta
-   * preto por cima e o chamador não marca explorado em célula que toque neles.
-   * Só a geometria sai: nome e id da zona ficam no mestre. Zona com pedaço
-   * revelado pelo pincel sai em várias peças, sem o pedaço que o jogador vê
-   * (`lib/concealBrush.ts`).
-   */
-  concealed: RegionPoint[][]
-  /**
-   * Zonas ocultas ativas: o chamador não marca explorado em célula que toque
-   * nelas, e NÃO guarda o contorno do anel de visão que encosta nelas. A sala
-   * secreta fechada NÃO entra (caça de 12/11/2026, N3): ao vivo ela é chão
-   * vazio para o jogador, e fora daqui a memória a lembra igual — antes ela
-   * virava um buraco preto com o formato exato dela. Quem a protege é o
-   * recorte (nada de dentro dela sai, nem pelo explorado) e
-   * `closedSecretRooms`. NÃO sai pela rede.
-   */
-  blocked: RegionPoint[][]
-  /**
-   * TETO DE CONSTRUÇÃO — polígonos das salas de teto FECHADO para este jogador.
-   *
-   * Separado de `blocked` DE PROPÓSITO, e a separação é a feature: o contorno
-   * de um prédio não é segredo (ele já sai desenhado em `map.regions`), então
-   * ele não pode entrar no balde que faz `rememberRing` jogar fora o anel de
-   * visão inteiro. O que o teto veta é só a GRADE de células: o chamador apaga
-   * as células cobertas por estes polígonos depois de marcar
-   * (`forgetInside`, `lib/exploration.ts`), e é isso que apaga da memória do
-   * jogador o interior que ele percorreu enquanto o teto estava aberto.
-   */
-  roofs: RegionPoint[][]
-  /**
-   * ZONA DE PERIGO — só o que este jogador ENXERGA agora: tipo e polígono de
-   * cada sala tomada que está na visão dele. Perigo é coisa que se move, então
-   * vale a regra das entidades dinâmicas (visão atual, nunca o explorado).
-   * Nunca o id da zona nem o da sala; `map.hazards` do recorte não existe.
-   */
-  hazards: PlayerHazard[]
-  /**
-   * ZONA DE PERIGO — perigos das salas onde está uma ficha deste recorte, se
-   * o mestre não esconde a sala (secreta, zona oculta, teto). Visível ou não.
-   * NÃO sai pela rede: é o que o host consulta para mandar "Você entrou no
-   * fogo" sem contar o tipo de um perigo escondido.
-   */
-  hazardsHere: { tokenId: string; kind: HazardKind }[]
-  /**
-   * GATILHO DE ÁREA — só o que o mestre REVELOU, e só na área que o jogador
-   * já conhece (a região saiu neste recorte): tipo e polígono. Anotação
-   * estática, então vale o explorado, como a própria região. Nunca o id do
-   * gatilho nem o da região; `map.gatilhos` do recorte não existe.
-   */
-  gatilhos: PlayerAreaTrigger[]
-  /**
-   * TEXTO DA SALA — ids das Salas COM texto de entrada em que uma ficha do
-   * jogador está agora, estritamente dentro, e que ele pode ler (a Sala saiu
-   * no recorte, fora de teto fechado e de zona oculta, e a ficha não está em
-   * zona oculta nem em sala secreta). O chamador compara com as que ele já
-   * visitou para mandar o cartão só na primeira entrada. Não sai pela rede.
-   */
-  occupiedRooms: string[]
-  /**
-   * DENTRO DA SALA SECRETA — ids das salas secretas que uma ficha do jogador
-   * ocupa agora, estritamente dentro, e que por isso abriram para ELE. O
-   * chamador as guarda como descobertas por este jogador e as devolve em
-   * `discoveredSecretRooms`: a sala continua no mapa lembrado dele depois que
-   * ele sai. Não sai pela rede.
-   */
-  occupiedSecretRooms: string[]
-  /**
-   * SALA SECRETA NA MEMÓRIA (caça de 12/11/2026, N3) — as salas secretas
-   * FECHADAS para este jogador neste recorte (id e polígono) e as ABERTAS
-   * para ele (ficha dentro ou já descoberta). A memória marca por cima da
-   * fechada como chão vazio (é o que a visão mostra dela), e o recorte
-   * responde "não explorado" lá dentro. O chamador guarda as fechadas e, no
-   * recorte em que uma deixa de estar fechada (abriu, deixou de ser secreta ou
-   * sumiu), apaga da memória o lugar dela antes de marcar: o interior nasce
-   * PRETO, nunca lembrado. NÃO saem pela rede (o polígono é o formato dela).
-   */
-  closedSecretRooms: SalaSecreta[]
-  openSecretRooms: SalaSecreta[]
-  /**
-   * VER PELA PORTA ABERTA — a espiada deste jogador, ou `null` quando ninguém
-   * dele está no vão de uma porta aberta de prédio de teto fechado. Sai pela
-   * rede (`snapshot.peek`): a tela recorta o telhado desses prédios pela visão
-   * de quem espia. Não traz nada novo — as ids são de prédios que já saíram em
-   * `map.regions`, e a visão é a mesma que já vai em `vision`.
-   */
-  peek: RoofPeek | null
-  /**
-   * MEMÓRIA POR FICHA — a visão de CADA ficha que é olho do jogador (a mesma
-   * enviada, sem o pedaço do pincel) e as portas que o anel dela vê. O host
-   * grava isso na memória da ficha (`net/hostSession.ts`). Não sai pela rede:
-   * juntas, elas dizem qual ficha viu o quê.
-   */
-  eyes: PlayerEye[]
-  /**
-   * CÔMODO LEMBRADO — os cômodos (`RoomMeta.comodo`) que este jogador CONHECE
-   * neste recorte: vistos agora (ficha dentro, ou olhando para dentro pela
-   * porta), já lembrados (`seenRooms`) ou com o interior já explorado. O
-   * chamador guarda os ids para devolvê-los em `seenRooms` e marca o polígono
-   * INTEIRO no explorado — é isso que levanta a névoa do cômodo todo, e não só
-   * do pedaço que a linha de visão alcançou. Não sai pela rede.
-   *
-   * `roomsInside`: polígonos das Salas DENTRO do cômodo que a lembrança dele
-   * não cobre — prédios de teto (abertos OU fechados) que encostam no cômodo
-   * e não o contêm, e Salas sem teto aninhadas nele (o quarto dentro da
-   * casa). O chamador os bloqueia ao marcar o cômodo: senão o contorno
-   * lembrado cobriria a Sala de dentro, e a memória entregaria o interior dela
-   * (o quarto atrás da porta trancada, a casa quando o teto abrisse).
-   */
-  rememberedRooms: { id: string; points: RegionPoint[]; roomsInside: RegionPoint[][] }[]
-  /**
-   * Cômodos ainda NÃO vistos que ficam DENTRO de um cômodo lembrado (a
-   * despensa no canto da sala). O chamador não marca explorado em célula que
-   * toque neles ao marcar os lembrados: sem isso o polígono da sala levantaria
-   * a névoa da despensa junto. O vizinho de parede não entra: a marcação só
-   * pega célula inteira dentro do lembrado, e bloqueá-lo deixaria escura a
-   * faixa colada na parede comum. Não sai pela rede.
-   */
-  unseenInsideRemembered: RegionPoint[][]
-  /**
-   * CONE PELO VÃO — retângulos de célula que o cone abre no chão do prédio de
-   * teto fechado (janela, grade, "Espiar"), para o chamador desenhar como
-   * vista sem virar memória: `forgetInside` apaga o que fica dentro do
-   * prédio depois de marcar. Vazio sem prédio de teto fechado nem cone.
-   */
-  glimpses: RegionPoint[][]
-  /**
-   * A memória da planta DEPOIS deste recorte: o que está na visão agora entra
-   * (versão atual), o que o jogador viu mudar ou sumir sai, o que o mestre
-   * esconde item a item (oculto, secreto) sai; camada escondida fica guardada,
-   * sem sair. O chamador guarda para o próximo recorte. Sem `remembered` na
-   * entrada, volta só com o que está à vista agora.
-   */
-  plan: PlanMemory
-  /**
-   * PORTAS POR ATRAVESSAR — ids das portas que SAÍRAM neste recorte (como
-   * porta) com um dos lados ainda na névoa para este jogador: nem visto agora,
-   * nem explorado, nem dentro de cômodo lembrado. Lugar que o mestre esconde
-   * (sala secreta, zona oculta, teto fechado, cômodo não visto) conta como
-   * névoa, então a marca só repete o que a tela dele já mostra. SAI pela rede
-   * (`snapshot.porAtravessar`, `net/hostSession.ts`).
-   */
-  portasPorAtravessar: string[]
-  /**
-   * QUEDA DO ALCANCE (peça D das sombras): o olhar de cada ficha dele e quais
-   * anéis de `vision` são desse olhar (`olharesDaVisao`). Ausente = nenhuma
-   * ficha dele com anel de olho. SAI pela rede (`snapshot.olhares`).
-   */
-  olhares?: OlharDaVisao[]
-  /**
-   * CEGUEIRA (característica da ficha): o centro de cada ficha que um olho
-   * cego dele SENTE e não vê — até o raio normal do olho, de centro a centro,
-   * atrás de parede inclusive. Só a posição, arredondada, em ordem de posição
-   * e sem repetida: nunca id, nome, retrato, tamanho ou cor. Ausente = nenhum
-   * olho cego, ou ninguém na faixa. SAI pela rede (`snapshot.ondas`).
-   */
-  ondas?: RegionPoint[]
-  /**
-   * QUEM PODE OUVIR (auditoria de 16/11/2026): ids dos "?" com lista própria
-   * que passaram por TODA regra do pino ("Quem vê", oculto, secreto, camada,
-   * zona oculta, sala secreta, teto, névoa) e saíram vazios porque nenhuma
-   * entrada é dele ainda (desde 16/11/2026 o marcador sai). É o que o "Dizer
-   * agora" a todos alcança. NÃO SAI pela rede. Ausente = nenhum.
-   */
-  perguntasCaladas?: string[]
-}
-
-/**
- * QUEDA DO ALCANCE (peça D das sombras da caça de 12/11/2026, S4b; protótipo
- * aprovado em `docs/design/sombras/prototipo-sombras.html`): a tela do jogador
- * escurece os últimos 30% do alcance de cada olhar, e só os anéis do OLHO. Os
- * anéis de luz (lampião, fogo, sala escura acesa), as frestas e os vislumbres
- * não caem: o claro de uma luz além do raio continua aceso.
- *
- * Não revela nada: o centro é o da ficha DELE (que ele já tem no recorte), o
- * raio é o do anel que ele já recebe, e os índices só dizem quais anéis que
- * ele já tem são do olho.
- */
-export interface OlharDaVisao {
-  /** O centro da ficha, em px de mundo. */
-  x: number
-  y: number
-  /** O alcance do olho, em px de mundo: o raio da ficha; na cena escura, o do anel de perto. */
-  raio: number
-  /** Índices, em `vision`, dos anéis deste olho. */
-  aneis: number[]
-}
 
 /** Folga, em px de mundo, para o anel do olho caber no alcance (o contorno sai arredondado). */
 const FOLGA_DO_ANEL_DO_OLHO_PX = 1
@@ -460,24 +190,6 @@ export function olharesDaVisao(fichas: readonly Token[], aneisPorFicha: readonly
     inicio += aneis.length
   })
   return olhares
-}
-
-/**
- * VER PELA PORTA ABERTA DE PRÉDIO FECHADO. O teto continua fechado; só o cone
- * que passa pela porta aberta, visto por quem está no vão, fica à vista.
- */
-export interface RoofPeek {
-  /** Prédios de teto fechado espiados agora, todos presentes em `map.regions`. */
-  roofIds: string[]
-  /** A visão enviada de cada ficha que está no vão: é o recorte do telhado. */
-  vision: RegionPoint[][]
-}
-
-/** O que uma ficha vê agora: anel de visão e portas dentro dele. */
-export interface PlayerEye {
-  tokenId: string
-  vision: RegionPoint[]
-  doorIds: string[]
 }
 
 /**
@@ -849,12 +561,6 @@ export function memoryVetoRings(map: MapData, olhos: readonly Token[], descobert
     ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
     ...salasSecretasPara(map, olhos, descobertas).abertas.map((r) => r.points),
   ]
-}
-
-/** Uma sala secreta pelo id e pelo polígono (o que o host guarda dela). */
-export interface SalaSecreta {
-  id: string
-  points: RegionPoint[]
 }
 
 /**
@@ -1872,12 +1578,6 @@ function drawingOutline(drawing: Drawing): ShapeOutline {
 }
 
 /**
- * MARCA DE COMPANHEIRO, por id de JOGADOR: nome e cor de sinal de quem está na
- * mesa. Montada pelo host (`net/hostSession.ts`), que é quem conhece os nomes.
- */
-export type CompanionMarks = ReadonlyMap<string, TokenCompanion>
-
-/**
  * Por id de ficha, a marca do jogador dono dela — só fichas de OUTROS
  * jogadores. Ficha que o próprio jogador também tem não entra: ela é dele.
  */
@@ -1933,15 +1633,6 @@ function asShadow(token: Token): Token {
   const { aura: _aura, fotoDaForma: _fotoDaForma, ...semAparencia } = token
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
-
-/**
- * "QUEM VÊ" de cada pino, por id: os jogadores escolhidos pelo mestre. Pino
- * AUSENTE do mapa = "Todos" (o pino de sempre); presente com o conjunto vazio =
- * "Só estes" sem ninguém marcado, e ninguém recebe. A lista vive na sessão do
- * host (`net/hostSession.ts`), não no arquivo do mapa: id de jogador só existe
- * enquanto a sala está aberta.
- */
-export type PinAudiences = ReadonlyMap<string, ReadonlySet<string>>
 
 /**
  * O pino chega a este jogador pela lista de quem vê? Sem lista, sim. Sem
@@ -2130,16 +1821,6 @@ export function claimableTokensForPlayer(maps: readonly MapData[], taken: Readon
   return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.tokenId.localeCompare(b.tokenId))
 }
 
-/**
- * "REVELAR PARA…" de ficha secreta, escada secreta e zona oculta, por id do
- * item: os jogadores que DESCOBRIRAM. O contrário de `PinAudiences`: item
- * AUSENTE (ou com o conjunto vazio) = escondido de todos, como sempre; quem
- * está no conjunto recebe o item como se ele não fosse secreto — a ficha ainda
- * exige visão, e a zona deixa de esconder só para ele. Vive na sessão do host,
- * pelo mesmo motivo do "Quem vê": id de jogador só existe com a sala aberta.
- */
-export type SecretReveals = ReadonlyMap<string, ReadonlySet<string>>
-
 /** O marcador de "Oculta para jogadores" é do editor do mestre: a sala aberta sai sem ele. */
 function withoutSecretMark(region: Region): Region {
   if (region.secret !== true) return region
@@ -2237,30 +1918,6 @@ function withoutLock(door: DoorState): DoorState {
   // destrancada, some. Diz ao jogador que esta porta está trancada: o cadeado, o teclado e o disco se veem.
   if (!door.locked || fechadura === undefined) return { ...semChave, locked: false }
   return { ...semChave, locked: false, fechadura: fechaduraParaOJogador(fechadura) }
-}
-
-/**
- * MEMÓRIA DA PLANTA — a última versão de cada item estático que o jogador VIU,
- * por id. É o que o explorado mostra fora da visão atual: o lugar como ele o
- * deixou, e não como o mestre o deixou depois. Parede nova, desabamento,
- * bilhete reescrito ou pino novo longe dele só chegam quando ele volta a ver o
- * lugar. Vive no mestre (`net/hostSession.ts`), uma por jogador e por cena;
- * nunca sai pela rede inteira — só o que o recorte escolhe dela.
- */
-export interface PlanMemory {
-  walls: ReadonlyMap<string, Wall>
-  floor: ReadonlyMap<string, FloorPiece>
-  regions: ReadonlyMap<string, Region>
-  drawings: ReadonlyMap<string, Drawing>
-  markers: ReadonlyMap<string, MapMarker>
-  lines: ReadonlyMap<string, MapLine>
-  stairs: ReadonlyMap<string, Stair>
-  pins: ReadonlyMap<string, Pin>
-  /**
-   * CONSTRUÇÕES (12/11/2026): a torre que o jogador viu fica lembrada, como o telhado da casa. Opcional: a memória
-   * de antes (mesa retomada, `lib/savedTable.ts`) abre sem ela, e a torre volta à memória na próxima vez que ele a vê.
-   */
-  construcoes?: ReadonlyMap<string, MapData['props'][number]>
 }
 
 export function emptyPlanMemory(): PlanMemory {
@@ -2778,98 +2435,9 @@ export function filterMapForPlayer(
   })
 }
 
-/**
- * O que é de UM jogador no recorte, e não do grupo: quem vê cada pino e as
- * Salas em que ele já entrou. Sem `playerId` (a tela da mesa), pino com lista
- * de "Quem vê" não sai — a TV é de todos na mesa, e o pino escolhido para
- * alguns não pode aparecer para os outros por ela.
- */
-export interface PlayerOnlyView {
-  pinAudiences?: PinAudiences
-  enteredRooms?: ReadonlySet<string>
-  playerId?: string
-  /**
-   * AJUDANTE CONTRATADO: acordo de cada ficha emprestada (id → acordo). Ficha
-   * com `visao: false` não é olho do recorte, e a emprestada sai com o nome
-   * público do NPC. O `contrato` em si só sai com `playerId` (quem segura a
-   * ficha); a tela da mesa nunca o recebe.
-   */
-  loans?: ReadonlyMap<string, TokenContract>
-  /** CÔMODOS LEMBRADOS deste jogador (`filterMapForPlayer`). A tela da mesa não passa: lá vale só o visto e o explorado. */
-  seenRooms?: ReadonlySet<string>
-  /** A quem o mestre revelou cada ficha secreta, escada secreta e zona oculta; ausente = segredo de todos. */
-  secretReveals?: SecretReveals
-  /** Salas secretas deste mapa que ESTE jogador já descobriu (`filterMapForPlayer`). A tela da mesa não passa. */
-  discoveredSecretRooms?: ReadonlySet<string>
-  /** Portas que ESTE jogador está espiando agora ("Espiar"): a visão dele atravessa como se estivessem abertas. */
-  peekDoorIds?: ReadonlySet<string>
-  /** Memória da planta DESTE jogador (`PlanMemory`), ver `filterMapForPlayer`. A tela da mesa não passa. */
-  remembered?: PlanMemory
-  /** Marcas de jogador (bilhete no lugar) que ESTE jogador já viu (`filterMapForPlayer`). A tela da mesa não passa: lá vale só a visão atual. */
-  seenMarks?: ReadonlySet<string>
-  /** SÓ IDA: por pino, as saídas marcadas pelo host (`filterMapForPlayer`). Ausente = nenhuma sai marcada. */
-  oneWayExits?: OneWayExits
-  /** MARCA DE COMPANHEIRO por id de ficha (`companionsByToken`, via `filterMapForPlayer`). A tela da mesa não passa: nenhuma ficha sai marcada. */
-  companionOf?: ReadonlyMap<string, TokenCompanion>
-  /**
-   * MAPA DE CONTINENTE: a cor do pino de cada ficha de jogador (`coresDosPinos`).
-   * Ausente = nenhuma sai como pino. A tela da mesa passa a sua, sem a cor de
-   * cada jogador (a neutra no lugar, `corDoDono: false`).
-   */
-  pinoOf?: ReadonlyMap<string, string>
-  /**
-   * BARRA DE VIDA: a proporção de cada token com ficha (`barrasParaJogador`).
-   * Sai na ficha de jogador e na que este recorte controla; a de NPC alheio,
-   * não (decisão 4.3). Ausente = nenhuma ficha sai com barra.
-   */
-  barras?: BarrasParaJogador
-  /**
-   * MUDAR FICHA: a imagem da forma de cada token que mostra uma
-   * (`formasVisiveisDoMapa`). Sai em toda ficha que o recorte manda com rosto
-   * (o vulto e a sem rosto, não). Ausente = a foto de sempre.
-   */
-  formas?: FormasVisiveis
-  /**
-   * CONDIÇÕES NA FICHA (E4a): as pastilhas de cada token com ficha de
-   * personagem que tem condição (`pastilhasDasFichasDoMapa`). Sai em toda ficha
-   * que o recorte manda, como as do token. Ausente = as do próprio token.
-   */
-  pastilhas?: PastilhasDasFichas
-  /**
-   * "!" CENÁRIO e "?" FALAS (P4/P5): o que a mesa já leu ou disse a ESTE
-   * jogador (`filterMapForPlayer`). Ausente = nada: o "!" "só quando eu
-   * mandar" sai sem texto e o "?" só com as entradas livres (falha fechada).
-   */
-  leituras?: LeiturasDoJogador
-  /**
-   * DOCUMENTOS NO CHÃO (plano dos puzzles, §2.3): o título e o papel de cada
-   * documento da biblioteca do app (`papeisDaBiblioteca`, montado pelo host,
-   * que tem a biblioteca). Ausente = nenhum papel sai (falha fechada).
-   */
-  papeis?: PapeisDosDocumentos
-  /**
-   * PEÇA DO ACERVO LIGADA AO JOGADOR: as fichas que o host conta como DESTE
-   * jogador de verdade (`fichasDoPersonagem` do host: sem empréstimo, e a peça
-   * `npc` só quando ligada a personagem do tipo Jogador). A peça `npc` que está
-   * aqui não sai `emprestada`. Ausente = nenhuma exceção (toda ficha `npc` na
-   * posse dele, sem acordo, sai emprestada, como antes).
-   */
-  fichasDoPersonagem?: ReadonlySet<string>
-}
-
 /** OLHOS DO GUARDA: as fichas de todos os jogadores da sala — quem a marca do guarda considera. */
 export function allPlayerTokens(ownership: Readonly<Record<string, readonly string[]>>): ReadonlySet<string> {
   return new Set(Object.values(ownership).flat())
-}
-
-/**
- * Um membro do grupo que a tela da mesa acompanha: as fichas dele e o raio de
- * visão DELE. RAIO POR FICHA: como função, cada ficha enxerga com o raio que
- * ela devolve (a emprestada, com o do dono).
- */
-export interface GroupViewer {
-  tokenIds: readonly string[]
-  visionRadius: VisionRadius
 }
 
 /**
@@ -5977,13 +5545,6 @@ function filterWorldMapForGroup(
   return { ...view, map: camadasDoJogador === undefined ? trocado : { ...trocado, camadasDoJogador } }
 }
 
-/** MAPA POR ANDARES: o que o jogador guarda de um andar onde NÃO está agora. */
-export interface FloorMemoryView {
-  map: MapData
-  /** Zonas ocultas ativas do andar (só a geometria), para pintar preto por cima. */
-  concealed: RegionPoint[][]
-}
-
 /**
  * MAPA POR ANDARES — o recorte de um andar onde o jogador já esteve e não está
  * agora: o mesmo recorte de sempre com um grupo VAZIO. Sem ninguém olhando, não
@@ -6008,43 +5569,10 @@ export function filterFloorMemory(
   return { map: view.map, concealed: view.concealed }
 }
 
-/**
- * TERRENO ALTO — como olham os olhos de OUTRO piso (`vistaDeOutroPiso`):
- * `obstaculos` são as paredes que seguram o olhar (de cima para baixo, as do
- * piso de quem olha; de baixo para cima, as do piso de cima), e `cobre` diz o
- * que o chão do piso de quem olha esconde por cima.
- */
-export interface OlharDeCima {
-  readonly obstaculos: Segment[]
-  readonly cobre: ((p: RegionPoint) => boolean) | null
-}
-
-/** TERRENO ALTO: o recorte de um piso visto de outro — o que vai ao jogador. */
-export interface VistaDeOutroPiso {
-  map: MapData
-  vision: RegionPoint[][]
-  concealed: RegionPoint[][]
-}
-
-/** O que é DESTE jogador e vale no recorte de outro piso. Memória não entra: de lá, só o que ele vê agora. */
-export type SoDoJogadorNoOutroPiso = Pick<PlayerOnlyView, 'pinAudiences' | 'playerId' | 'secretReveals' | 'discoveredSecretRooms' | 'oneWayExits' | 'barras' | 'formas' | 'pastilhas'> & {
-  /** A posse da mesa: com `playerId`, a ficha de colega sai com a marca dele e, no Continente, com a cor do pino (como em `filterMapForPlayer`). */
-  ownership?: Record<string, string[]>
-  companions?: CompanionMarks
-}
-
 /** Prefixo do olho de mentira (`vistaDeOutroPiso`): nenhum id do mapa começa com NUL. */
 const OLHO_DE_OUTRO_PISO = '\u0000olho-de-outro-piso:'
 /** O guarda não reage a olho de outro piso: ninguém vigiado. */
 const NINGUEM_VIGIADO: ReadonlySet<string> = new Set()
-
-/** O raio de cada olho de mentira é o da ficha de verdade dele, com a marca do período (a noite) preservada. */
-function raioPelaFichaDeVerdade(raio: VisionRadius, deVerdade: ReadonlyMap<string, string>): VisionRadius {
-  if (typeof raio === 'number') return raio
-  const porFicha = (tokenId: string): number => raio(deVerdade.get(tokenId) ?? tokenId)
-  const periodo = periodoDoRaio(raio)
-  return periodo === undefined ? porFicha : raioDoPeriodo(porFicha, periodo)
-}
 
 /**
  * TERRENO ALTO — o piso `piso` como o veem as fichas `olhos`, que estão em
