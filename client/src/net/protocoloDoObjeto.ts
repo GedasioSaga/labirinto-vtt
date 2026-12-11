@@ -19,6 +19,7 @@
 
 import { ehRefDeMidia } from '../lib/midia'
 import { isRecord } from '../lib/fio/validar'
+import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
 export type JogoDoObjetoNoFio = 'bau' | 'caixa' | 'barril'
 const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'caixa', 'barril']
@@ -104,16 +105,15 @@ function lerDesfecho(value: unknown): DesfechoDoObjetoNoFio | null {
   if (!inteiroAte(value.moedas, NUMERO_MAX) || !inteiroAte(value.dano, NUMERO_MAX) || !inteiroAte(value.turnos, NUMERO_MAX)) return null
   const efeito = value.efeito === null ? null : textoAte(value.efeito, OBJETO_NOME_MAX) ? value.efeito : undefined
   if (efeito === undefined) return null
-  const documentos = lerTitulosDosDocumentos(value.documentos)
-  if (documentos === null) return null
+  // Fase 2 da arrumação: a lista de documentos torta sai sozinha com aviso e o desfecho chega sem ela.
+  const documentos = leitorTolerante('jogador:objeto.desfecho')('documentos', value.documentos, lerTitulosDosDocumentos)
   const desfecho: DesfechoDoObjetoNoFio = { armadilha, jumpscare: value.jumpscare, itens, moedas: value.moedas, dano: value.dano, efeito, turnos: value.turnos }
-  if (documentos.length > 0) desfecho.documentos = documentos
+  if (documentos !== undefined && documentos.length > 0) desfecho.documentos = documentos
   return desfecho
 }
 
-/** Ausente = nenhum; torto = a mensagem inteira cai. */
+/** Os títulos dos documentos achados (`null` = torto). */
 function lerTitulosDosDocumentos(value: unknown): string[] | null {
-  if (value === undefined) return []
   if (!Array.isArray(value) || value.length > OBJETO_DOCUMENTOS_MAX) return null
   const titulos: string[] = []
   for (const titulo of value) {

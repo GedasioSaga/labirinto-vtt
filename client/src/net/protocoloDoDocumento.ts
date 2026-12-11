@@ -33,6 +33,8 @@ import {
 } from '../documentos/tipos'
 import type { BlocoNoFio, DocumentoNoFio, ExtrasDoDocumento, MostraDoTrecho, PaginaNoFio, PapelDoDocumento } from '../documentos/tipos'
 import { isRecord } from '../lib/fio/validar'
+import { comoLeitor, leitorTolerante } from '../lib/fio/leitorTolerante'
+import { nomeDaRota } from '../lib/fio/rotaProtegida'
 
 // ------------------------------------------------------------------ tetos do fio (só barram lixo)
 
@@ -200,8 +202,9 @@ export function lerDocumentoNoFio(value: unknown): DocumentoNoFio | null {
 /** Do mestre, no jogador. O host é de confiança, mas a mensagem torta cai inteira em vez de virar meia leitura. */
 export function parseDocumentoHostMessage(value: unknown): DocumentoHostMessage | null {
   if (!isRecord(value)) return null
-  const noMapaId = value.noMapaId === undefined ? undefined : ehIdDeDocumento(value.noMapaId) ? value.noMapaId : null
-  if (noMapaId === null) return null
+  // Fase 2 da arrumação: os ids opcionais tortos saem sozinhos com aviso, e a mensagem chega sem eles.
+  const opcional = leitorTolerante(`jogador:${nomeDaRota(value.type)}`)
+  const noMapaId = opcional('noMapaId', value.noMapaId, comoLeitor(ehIdDeDocumento))
   switch (value.type) {
     case 'documento.conteudo': {
       const documento = lerDocumentoNoFio(value.documento)
@@ -211,8 +214,8 @@ export function parseDocumentoHostMessage(value: unknown): DocumentoHostMessage 
     }
     case 'documento.recusado': {
       const motivo = umDaLista(MOTIVOS_DA_RECUSA, value.motivo)
-      const docId = value.docId === undefined ? undefined : ehIdDeDocumento(value.docId) ? value.docId : null
-      if (motivo === undefined || docId === null) return null
+      const docId = opcional('docId', value.docId, comoLeitor(ehIdDeDocumento))
+      if (motivo === undefined) return null
       return { type: 'documento.recusado', motivo, ...(noMapaId === undefined ? {} : { noMapaId }), ...(docId === undefined ? {} : { docId }) }
     }
     default:

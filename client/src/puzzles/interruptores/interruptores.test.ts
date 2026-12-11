@@ -160,7 +160,10 @@ describe('o castigo a cada N e o controle do painel (29/11)', () => {
     delete vista.interruptores.controle
     expect(lerVistaDoPuzzle(vista)?.interruptores?.controle).toBe('alavanca')
     vista.interruptores.controle = 'manivela'
-    expect(lerVistaDoPuzzle(vista)).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle(vista)
+    expect(semATorta?.interruptores).toBeUndefined()
+    expect(semATorta?.desafioId).toBe('d1')
     // O controle torto no disco volta à alavanca (e some do arquivo).
     expect(lerInterruptores({ ...painel().futuro, controle: 'manivela' })).not.toHaveProperty('controle')
   })

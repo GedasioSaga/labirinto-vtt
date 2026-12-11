@@ -143,7 +143,10 @@ describe('fios e conexões', () => {
     expect(vistaDosPares.fios?.caminhos[0]).toEqual(primeiro)
     const torta = JSON.parse(JSON.stringify(vistaDosPares)) as { fios: { caminhos: number[][] } }
     torta.fios.caminhos[1] = [primeiro[1] ?? 0]
-    expect(lerVistaDoPuzzle(torta)).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle(torta)
+    expect(semATorta?.fios).toBeUndefined()
+    expect(semATorta?.rev).toBe(vistaDosPares.rev)
 
     expect(lerAcaoNoPuzzle({ tipo: 'girarFio', peca: 3, giro: 2 })).toEqual({ tipo: 'girarFio', peca: 3, giro: 2 })
     expect(lerAcaoNoPuzzle({ tipo: 'girarFio', peca: 3, giro: 4 })).toBeNull()

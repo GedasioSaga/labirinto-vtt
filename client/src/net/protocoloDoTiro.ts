@@ -13,6 +13,7 @@ import {
   type MinigameTiro,
 } from '../minigames/tiro/tipos'
 import { isRecord } from '../lib/fio/validar'
+import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
 /**
  * MINIGAME DE TIRO AO VIVO — as mensagens da barraca de tiro entre o mestre e
@@ -289,9 +290,9 @@ export function parseTiroHostMessage(value: unknown): TiroHostMessage | null {
         if (base === null || !isRecord(item)) return null
         const status = umDaLista(TIRO_STATUS, item.status)
         if (status === undefined) return null
-        if (item.ultima === undefined) return { ...base, status }
-        const ultima = umDaLista(ULTIMAS_RODADAS, item.ultima)
-        return ultima === undefined ? null : { ...base, status, ultima }
+        // Fase 2 da arrumação: a "última" torta sai sozinha com aviso e o participante chega sem ela.
+        const ultima = leitorTolerante('jogador:tiro.estado')('ultima', item.ultima, (texto) => umDaLista(ULTIMAS_RODADAS, texto) ?? null)
+        return ultima === undefined ? { ...base, status } : { ...base, status, ultima }
       })
       return fase === undefined || participantes === null ? null : { type: 'tiro.estado', sessao, fase, participantes }
     }

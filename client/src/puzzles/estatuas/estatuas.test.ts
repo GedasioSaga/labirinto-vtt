@@ -108,7 +108,10 @@ describe('empurrar estátuas', () => {
     expect(JSON.stringify(vista.estatuas)).not.toMatch(/semente|comeco/)
     const torta = JSON.parse(JSON.stringify(vista)) as { estatuas: { casas: number[] } }
     torta.estatuas.casas = [3, 3]
-    expect(lerVistaDoPuzzle(torta)).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle(torta)
+    expect(semATorta?.estatuas).toBeUndefined()
+    expect(semATorta?.rev).toBe(vista.rev)
   })
 
   it('a sala montada à mão vale quando tem solução; contas diferentes, já resolvida ou sem solução caem na sorteada, e os encaixes não se gravam (4ª leva)', () => {

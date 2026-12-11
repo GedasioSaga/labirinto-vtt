@@ -53,7 +53,7 @@ describe('jogoDeMesa: do jogador para o host', () => {
 })
 
 describe('jogoDeMesa: do host para o jogador', () => {
-  it('o estado do lugar da vez passa inteiro; visão ou lances acima do teto, ou lugar fora dos nomes, derrubam a mensagem', () => {
+  it('o estado do lugar da vez passa inteiro; visão acima do teto ou lugar fora dos nomes derrubam a mensagem; lances acima do teto saem sozinhos', () => {
     const estado = {
       type: 'jogoDeMesa.estado',
       partida: 'pt1',
@@ -71,7 +71,8 @@ describe('jogoDeMesa: do host para o jogador', () => {
 
     const visaoGrande = { casas: Array.from({ length: JOGO_DE_MESA_VISAO_NOS_MAX }, () => null) }
     expect(parseJogoDeMesaHostMessage({ ...estado, visao: visaoGrande })).toBeNull()
-    expect(parseJogoDeMesaHostMessage({ ...estado, lances: Array.from({ length: JOGO_DE_MESA_LANCES_MAX + 1 }, () => ({ caminho: [] })) })).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): os lances são opcionais; acima do teto saem com aviso e o estado chega.
+    expect(parseJogoDeMesaHostMessage({ ...estado, lances: Array.from({ length: JOGO_DE_MESA_LANCES_MAX + 1 }, () => ({ caminho: [] })) })).toEqual({ ...estado, lances: undefined })
     expect(parseJogoDeMesaHostMessage({ ...estado, lugar: 2 })).toBeNull()
   })
 })

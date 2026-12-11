@@ -1,6 +1,7 @@
 import { ehBaseDeMidiaLocal } from '../../lib/midia'
 import type { CampoDoPedido, FichaParaTeste, ModoDoTeste, PedidoDoTeste } from './tipos'
 import { isRecord } from '../../lib/fio/validar'
+import { leitorTolerante } from '../../lib/fio/leitorTolerante'
 
 /**
  * O que passa entre a janela principal (o host de teste, `visaoDeTeste.ts`) e
@@ -121,9 +122,8 @@ function textoCurto(value: unknown): value is string {
   return typeof value === 'string' && value.length <= TEXTO_DO_PEDIDO_MAX
 }
 
-/** Campo de um pedido: `undefined` = ausente, `null` = torto. */
-function lerCampoDoPedido(value: unknown): CampoDoPedido | null | undefined {
-  if (value === undefined) return undefined
+/** Campo de um pedido (`null` = torto). */
+function lerCampoDoPedido(value: unknown): CampoDoPedido | null {
   if (!isRecord(value)) return null
   const { rotulo, maxLength } = value
   const tamanho = contador(maxLength)
@@ -135,9 +135,10 @@ function lerPedido(value: unknown): PedidoDoTeste | null {
   if (!isRecord(value)) return null
   const { id, texto, botoes } = value
   if (!textoCurto(id) || !textoCurto(texto) || !Array.isArray(botoes) || !botoes.every(textoCurto)) return null
-  const campo = lerCampoDoPedido(value.campo)
-  const responder = lerCampoDoPedido(value.responder)
-  if (campo === null || responder === null) return null
+  // Fase 2 da arrumação: o campo de texto torto sai sozinho com aviso e o pedido chega só com os botões.
+  const opcional = leitorTolerante('janela:pedidos')
+  const campo = opcional('campo', value.campo, lerCampoDoPedido)
+  const responder = opcional('responder', value.responder, lerCampoDoPedido)
   const pedido: PedidoDoTeste = { id, texto, botoes: [...botoes] }
   if (campo !== undefined) pedido.campo = campo
   if (responder !== undefined) pedido.responder = responder

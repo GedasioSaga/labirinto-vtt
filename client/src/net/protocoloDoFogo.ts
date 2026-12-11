@@ -9,6 +9,7 @@ import {
   type ModoFogo,
 } from '../minigames/fogo/tipos'
 import { isRecord } from '../lib/fio/validar'
+import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
 /**
  * MINIGAME FOGO NA FLORESTA AO VIVO — as mensagens do fogo entre o mestre e
@@ -477,6 +478,12 @@ function lerTexto(value: unknown): { texto: string } | null {
   return isRecord(value) && textoEntre(value.texto, 0, TEXTO_CURTO_MAX) ? { texto: value.texto } : null
 }
 
+function lerSozinho(value: unknown): NonNullable<FogoConviteMessage['sozinho']> | null {
+  if (!isRecord(value)) return null
+  const permitida = value.permitida === 'escolha' ? 'escolha' : umDaLista(DIFICULDADES_FOGO, value.permitida)
+  return permitida === undefined ? null : { permitida }
+}
+
 function lerLote(value: unknown): FogoLote | null {
   if (!isRecord(value) || !idValido(value.id) || !inteiroEntre(value.de, 1, FOGO_TIQUE_MAX)) return null
   const lista = listaDe(value.lista, FOGO_LOTE_MAX, lerEntradaDoFogo, 1)
@@ -496,16 +503,13 @@ function lerDesfecho(value: Record<string, unknown>, sessao: string): FogoDesfec
   const { seu } = value
   if (modo === undefined || mesa === null || !isRecord(seu) || typeof seu.passou !== 'boolean') return null
   const lido: FogoDesfechoMessage = { type: 'fogo.desfecho', sessao, modo, mesa, seu: { passou: seu.passou } }
-  if (value.placar !== undefined) {
-    const placar = lerResumoDoPlacar(value.placar)
-    if (placar === null) return null
-    lido.placar = placar
-  }
+  // Fase 2 da arrumação: o placar, o prêmio e a consequência tortos saem sozinhos com aviso, e o desfecho chega sem eles.
+  const opcional = leitorTolerante('jogador:fogo.desfecho')
+  const placar = opcional('placar', value.placar, lerResumoDoPlacar)
+  if (placar !== undefined) lido.placar = placar
   for (const campo of ['premio', 'consequencia'] as const) {
-    if (seu[campo] === undefined) continue
-    const texto = lerTexto(seu[campo])
-    if (texto === null) return null
-    lido.seu[campo] = texto
+    const texto = opcional(campo, seu[campo], lerTexto)
+    if (texto !== undefined) lido.seu[campo] = texto
   }
   return lido
 }
@@ -530,11 +534,9 @@ export function parseFogoHostMessage(value: unknown): FogoHostMessage | null {
       if (!idValido(pinId) || !textoEntre(npc, 0, TEXTO_CURTO_MAX) || !textoEntre(fala, 0, TEXTO_CURTO_MAX) || !textoEntre(floresta, 0, TEXTO_CURTO_MAX)) return null
       if (modo === undefined || premio === null || consequencia === null || participantes === null) return null
       const convite: FogoConviteMessage = { type: 'fogo.convite', sessao, pinId, npc, fala, floresta, modo, premio, consequencia, participantes }
-      if (value.sozinho !== undefined) {
-        const permitida = isRecord(value.sozinho) ? (value.sozinho.permitida === 'escolha' ? 'escolha' : umDaLista(DIFICULDADES_FOGO, value.sozinho.permitida)) : undefined
-        if (permitida === undefined) return null
-        convite.sozinho = { permitida }
-      }
+      // Fase 2 da arrumação: o "sozinho" torto sai com aviso e o convite chega sem ele (só em grupo).
+      const sozinho = leitorTolerante('jogador:fogo.convite')('sozinho', value.sozinho, lerSozinho)
+      if (sozinho !== undefined) convite.sozinho = sozinho
       return convite
     }
     case 'fogo.estado': {

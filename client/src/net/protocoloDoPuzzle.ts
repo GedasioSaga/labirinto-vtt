@@ -156,6 +156,7 @@ import type {
   VistaDoPuzzle,
 } from '../puzzles/tipos'
 import { isRecord } from '../lib/fio/validar'
+import { avisarCampoIgnorado, leitorTolerante } from '../lib/fio/leitorTolerante'
 
 // ------------------------------------------------------------------ tetos do fio (só barram lixo)
 
@@ -347,11 +348,12 @@ function lerEncaixe(value: unknown): EncaixeNaVista | null {
   const posta = lerPosta(value.posta)
   if (forma === undefined || jeito === undefined || posta === undefined) return null
   const encaixe: EncaixeNaVista = { id: value.id, x: value.x, y: value.y, t: value.t, forma, jeito, posta }
-  if (value.metadesPostas === 0 || value.metadesPostas === 1 || value.metadesPostas === 2) encaixe.metadesPostas = value.metadesPostas
-  else if (value.metadesPostas !== undefined) return null
+  // Fase 2 da arrumação: as metades e a placa tortas saem sozinhas com aviso, e o encaixe chega sem elas.
+  const metades = opcionalNaVista('metadesPostas', value.metadesPostas, (item) => (item === 0 || item === 1 || item === 2 ? item : null))
+  if (metades !== undefined) encaixe.metadesPostas = metades
   // A placa do painel em relevo (o desenho do vão).
-  if (inteiroAte(value.placa, PLACAS_DO_RELEVO - 1)) encaixe.placa = value.placa
-  else if (value.placa !== undefined) return null
+  const placa = opcionalNaVista('placa', value.placa, (item) => (inteiroAte(item, PLACAS_DO_RELEVO - 1) ? item : null))
+  if (placa !== undefined) encaixe.placa = placa
   return encaixe
 }
 
@@ -840,7 +842,17 @@ function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | unde
   return deslizantes
 }
 
-/** A vista inteira, campo a campo; um campo torto derruba a mensagem. */
+const ROTA_DA_VISTA = 'jogador:puzzle.vista'
+const opcionalNaVista = leitorTolerante(ROTA_DA_VISTA)
+
+/** Fase 2 da arrumação: a sub-vista torta (`null` do leitor dela) sai sozinha com aviso; ausente segue `undefined`. */
+function semATorta<T>(campo: string, lida: T | null | undefined): T | undefined {
+  if (lida !== null) return lida
+  avisarCampoIgnorado(ROTA_DA_VISTA, campo)
+  return undefined
+}
+
+/** A vista inteira, campo a campo; obrigatório torto derruba a mensagem, a sub-vista torta sai sozinha (`semATorta`). */
 export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (!isRecord(value) || !idAte(value.desafioId) || !inteiroAte(value.rev, Number.MAX_SAFE_INTEGER) || !textoAte(value.titulo, NOME_DO_PUZZLE_MAX)) return null
   if (typeof value.resolvido !== 'boolean' || !isRecord(value.contagem)) return null
@@ -851,27 +863,21 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   const troca = lerTroca(value.troca)
   const dica = lerDica(value.dica)
   const mochila = lerLista(value.mochila, VAGAS_NA_VISTA_MAX, lerVaga)
-  const combinacao = lerCombinacaoNaVista(value.combinacao)
-  const giratorias = lerGiratoriasNaVista(value.giratorias)
-  const interruptores = lerInterruptoresNaVista(value.interruptores)
-  const cooperacao = lerCooperacaoNaVista(value.cooperacao)
-  const mistura = lerMisturaNaVista(value.mistura)
-  const camadas = lerCamadasNaVista(value.camadas)
-  const deslizantes = lerDeslizantesNaVista(value.deslizantes)
-  const sombra = lerSombraNaVista(value.sombra)
-  const bolinha = lerBolinhaNaVista(value.bolinha)
-  if (bolinha === null) return null
-  const espelhos = lerEspelhosNaVista(value.espelhos)
-  if (espelhos === null) return null
-  const fios = lerFiosNaVista(value.fios)
-  if (fios === null) return null
-  const caixaDeMusica = lerCaixaDeMusicaNaVista(value.caixaDeMusica)
-  if (caixaDeMusica === null) return null
-  const estatuas = lerEstatuasNaVista(value.estatuas)
-  if (estatuas === null) return null
-  const xadrez = lerXadrezNaVista(value.xadrez)
-  if (xadrez === null) return null
-  if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
+  if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null) return null
+  const combinacao = semATorta('combinacao', lerCombinacaoNaVista(value.combinacao))
+  const giratorias = semATorta('giratorias', lerGiratoriasNaVista(value.giratorias))
+  const interruptores = semATorta('interruptores', lerInterruptoresNaVista(value.interruptores))
+  const cooperacao = semATorta('cooperacao', lerCooperacaoNaVista(value.cooperacao))
+  const mistura = semATorta('mistura', lerMisturaNaVista(value.mistura))
+  const camadas = semATorta('camadas', lerCamadasNaVista(value.camadas))
+  const deslizantes = semATorta('deslizantes', lerDeslizantesNaVista(value.deslizantes))
+  const sombra = semATorta('sombra', lerSombraNaVista(value.sombra))
+  const bolinha = semATorta('bolinha', lerBolinhaNaVista(value.bolinha))
+  const espelhos = semATorta('espelhos', lerEspelhosNaVista(value.espelhos))
+  const fios = semATorta('fios', lerFiosNaVista(value.fios))
+  const caixaDeMusica = semATorta('caixaDeMusica', lerCaixaDeMusicaNaVista(value.caixaDeMusica))
+  const estatuas = semATorta('estatuas', lerEstatuasNaVista(value.estatuas))
+  const xadrez = semATorta('xadrez', lerXadrezNaVista(value.xadrez))
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
   if (giratorias !== undefined) vista.giratorias = giratorias

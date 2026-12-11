@@ -205,8 +205,10 @@ describe('labirinto da bolinha', () => {
     expect(lida?.bolinha).toEqual(vista.bolinha)
     expect(lida?.bolinha?.ultima?.por).toBe('Bento')
     expect(lida?.bolinha?.restaMs).toBe(59_000)
-    // Uma vista torta (a bolinha fora da caixa) cai inteira.
-    expect(lerVistaDoPuzzle({ ...JSON.parse(fio), bolinha: { ...vista.bolinha, casa: 81 } })).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle({ ...JSON.parse(fio), bolinha: { ...vista.bolinha, casa: 81 } })
+    expect(semATorta?.bolinha).toBeUndefined()
+    expect(semATorta?.rev).toBe(vista.rev)
     // O pedido leva só o lado: nunca uma casa.
     expect(lerAcaoNoPuzzle({ tipo: 'inclinar', direcao: 'esquerda', casa: 3 })).toEqual({ tipo: 'inclinar', direcao: 'esquerda' })
     expect(lerAcaoNoPuzzle({ tipo: 'inclinar', direcao: 'norte' })).toBeNull()

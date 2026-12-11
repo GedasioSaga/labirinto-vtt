@@ -118,11 +118,14 @@ describe('espelhos e feixe de luz', () => {
     const certas = tabuleiroDosEspelhos(puzzle.futuro as EspelhosDoPuzzle).pecas.filter((p) => !p.fixa).map((p) => p.casa)
     const agora = (vista.espelhos?.pecas ?? []).filter((p) => p.movel !== null).map((p) => p.casa)
     expect(agora).not.toEqual(certas)
-    // Uma peça fora da grade derruba a vista inteira.
+    // Uma peça fora da grade.
     const torta = JSON.parse(JSON.stringify(vista)) as { espelhos: { pecas: { casa: number }[] } }
     const primeira = torta.espelhos.pecas[0]
     if (primeira !== undefined) primeira.casa = 81
-    expect(lerVistaDoPuzzle(torta)).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle(torta)
+    expect(semATorta?.espelhos).toBeUndefined()
+    expect(semATorta?.rev).toBe(vista.rev)
 
     expect(lerAcaoNoPuzzle({ tipo: 'mexerEspelho', peca: 3, giro: 2 })).toEqual({ tipo: 'mexerEspelho', peca: 3, giro: 2 })
     expect(lerAcaoNoPuzzle({ tipo: 'mexerEspelho', peca: 1, casa: 40 })).toEqual({ tipo: 'mexerEspelho', peca: 1, casa: 40 })

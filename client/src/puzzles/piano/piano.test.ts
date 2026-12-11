@@ -67,7 +67,10 @@ describe('o piano', () => {
     expect(lerVistaDoPuzzle(JSON.parse(noFio) as unknown)?.combinacao).toEqual(vista.combinacao)
     const torta = JSON.parse(noFio) as { combinacao: Record<string, unknown> }
     torta.combinacao.ultima = 13
-    expect(lerVistaDoPuzzle(torta)).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle(torta)
+    expect(semATorta?.combinacao).toBeUndefined()
+    expect(semATorta?.rev).toBe(JSON.parse(noFio).rev)
     // O disco: o puzzle e o progresso salvos leem igual; a melodia torta perde só as notas tortas.
     expect(lerPuzzle(JSON.parse(JSON.stringify(piano))).futuro).toEqual(piano.futuro)
     expect(lerProgressoDoPuzzle(JSON.parse(JSON.stringify(progresso)))?.controles).toEqual(progresso.controles)

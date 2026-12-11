@@ -103,9 +103,12 @@ describe('sombra projetada', () => {
     expect(Object.keys(fio.sombra as object).sort()).toEqual(['figura', 'imagem', 'luz', 'luzMove', 'material', 'movimentos', 'pecas', 'ultimas'])
     expect(JSON.stringify(fio)).not.toMatch(/embaralho|casasCertas|luzCerta/)
 
-    // Uma bancada torta (recorte com giro 9) derruba a vista inteira.
+    // Uma bancada torta (recorte com giro 9).
     const torta = { ...(fio.sombra as Record<string, unknown>), pecas: [{ fileira: 0, casa: 1, giro: 9, desvio: 0 }] }
-    expect(lerVistaDoPuzzle({ ...fio, sombra: torta })).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle({ ...fio, sombra: torta })
+    expect(semATorta?.sombra).toBeUndefined()
+    expect(semATorta?.rev).toBe(fio.rev)
 
     // O progresso guardado no mapa volta igual, e a Lara continua de onde o Bento parou.
     const relido = lerProgressoDoPuzzle(JSON.parse(JSON.stringify(doBento.progresso)))

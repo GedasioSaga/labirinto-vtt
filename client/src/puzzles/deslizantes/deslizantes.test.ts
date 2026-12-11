@@ -98,9 +98,12 @@ describe('peças deslizantes', () => {
     expect(Object.keys(fio.deslizantes as object).sort()).toEqual(['alvo', 'casas', 'chave', 'figura', 'imagem', 'lado', 'lances', 'material', 'modo', 'ultimas'])
     expect(JSON.stringify(fio)).not.toMatch(/embaralho/)
 
-    // Um tabuleiro torto (peça repetida) derruba a vista inteira, em vez de virar meia tela.
+    // Um tabuleiro torto (peça repetida).
     const torto = { ...(fio.deslizantes as Record<string, unknown>), casas: [0, 0, ...vista.deslizantes!.casas.slice(2)] }
-    expect(lerVistaDoPuzzle({ ...fio, deslizantes: torto })).toBeNull()
+    // Fase 2 da arrumação (leitor tolerante): a sub-vista torta sai sozinha, com aviso, e o resto da vista chega.
+    const semATorta = lerVistaDoPuzzle({ ...fio, deslizantes: torto })
+    expect(semATorta?.deslizantes).toBeUndefined()
+    expect(semATorta?.rev).toBe(vista.rev)
 
     expect(lerAcaoNoPuzzle({ tipo: 'deslizar', peca: 3 })).toEqual({ tipo: 'deslizar', peca: 3 })
     expect(lerAcaoNoPuzzle({ tipo: 'deslizar', peca: -1 })).toBeNull()

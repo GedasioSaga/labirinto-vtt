@@ -1,5 +1,6 @@
 import type { IdDoJogo, Resultado } from '../lib/jogosDeMesa/contrato'
 import { isRecord } from '../lib/fio/validar'
+import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
 /**
  * JOGOS DE MESA (09/12/2026, docs/design/jogos-de-mesa/PLANO.md §4) — as
@@ -299,9 +300,9 @@ function lerMesa(value: Record<string, unknown>): JogoDeMesaMesaMessage | null {
   const { propId, mestre } = value
   if (!idValido(propId) || jogos === null || convidaveis === null || typeof mestre !== 'boolean') return null
   const mesa: JogoDeMesaMesaMessage = { type: 'jogoDeMesa.mesa', propId, jogos, convidaveis, mestre }
-  if (value.emAndamento === undefined) return mesa
-  const emAndamento = lerPartidaNaMesa(value.emAndamento)
-  return emAndamento === null ? null : { ...mesa, emAndamento }
+  // Fase 2 da arrumação: a partida em andamento torta sai sozinha com aviso e a mesa chega sem ela.
+  const emAndamento = leitorTolerante('jogador:jogoDeMesa.mesa')('emAndamento', value.emAndamento, lerPartidaNaMesa)
+  return emAndamento === undefined ? mesa : { ...mesa, emAndamento }
 }
 
 function lerResultado(value: unknown): Resultado | null {
@@ -310,10 +311,10 @@ function lerResultado(value: unknown): Resultado | null {
   const vencedores = listaDe(value.vencedores, JOGO_DE_MESA_LUGARES_MAX, lerLugar)
   if (vencedores === null) return null
   const resultado: Resultado = { vencedores, empate: value.empate, motivo: value.motivo }
-  if (value.pontos === undefined) return resultado
+  // Fase 2 da arrumação: os pontos tortos saem sozinhos com aviso e o resultado chega sem eles.
   const lerPonto = (item: unknown): number | null => (typeof item === 'number' && Number.isFinite(item) ? item : null)
-  const pontos = listaDe(value.pontos, JOGO_DE_MESA_LUGARES_MAX, lerPonto)
-  return pontos === null ? null : { ...resultado, pontos }
+  const pontos = leitorTolerante('jogador:jogoDeMesa.resultado')('pontos', value.pontos, (item) => listaDe(item, JOGO_DE_MESA_LUGARES_MAX, lerPonto))
+  return pontos === undefined ? resultado : { ...resultado, pontos }
 }
 
 /** Lugar desta conexão ou da vez: `null`, ou um dos lugares da partida. */
@@ -329,21 +330,17 @@ function lerEstado(value: Record<string, unknown>): JogoDeMesaEstadoMessage | nu
   if (!lugarOuNulo(lugar, nomes.length) || !lugarOuNulo(vez, nomes.length)) return null
   if (!ehJsonLimitado(visao, JOGO_DE_MESA_VISAO_NOS_MAX)) return null
   const estado: JogoDeMesaEstadoMessage = { type: 'jogoDeMesa.estado', partida, jogo, versao, lugar, nomes, vez, visao }
-  if (value.conectados !== undefined) {
-    const conectados = listaDe(value.conectados, JOGO_DE_MESA_LUGARES_MAX, (item) => (typeof item === 'boolean' ? item : null))
-    if (conectados === null || conectados.length !== nomes.length) return null
-    estado.conectados = conectados
-  }
-  if (value.lances !== undefined) {
-    const lances = listaDe(value.lances, JOGO_DE_MESA_LANCES_MAX, (item) => (item !== null && ehJsonLimitado(item, LANCE_NOS_MAX) ? item : null))
-    if (lances === null) return null
-    estado.lances = lances
-  }
-  if (value.resultado !== undefined) {
-    const resultado = lerResultado(value.resultado)
-    if (resultado === null) return null
-    estado.resultado = resultado
-  }
+  // Fase 2 da arrumação: cada opcional torto sai sozinho com aviso e o estado chega sem ele.
+  const opcional = leitorTolerante('jogador:jogoDeMesa.estado')
+  const conectados = opcional('conectados', value.conectados, (item) => {
+    const lidos = listaDe(item, JOGO_DE_MESA_LUGARES_MAX, (cada) => (typeof cada === 'boolean' ? cada : null))
+    return lidos !== null && lidos.length === nomes.length ? lidos : null
+  })
+  if (conectados !== undefined) estado.conectados = conectados
+  const lances = opcional('lances', value.lances, (item) => listaDe(item, JOGO_DE_MESA_LANCES_MAX, (cada) => (cada !== null && ehJsonLimitado(cada, LANCE_NOS_MAX) ? cada : null)))
+  if (lances !== undefined) estado.lances = lances
+  const resultado = opcional('resultado', value.resultado, lerResultado)
+  if (resultado !== undefined) estado.resultado = resultado
   return estado
 }
 
