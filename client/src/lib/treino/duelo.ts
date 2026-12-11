@@ -1,30 +1,15 @@
-import { ID_DA_BATALHA_MAX, lerPedidoDeAcao, lerPedidoDeEvolucao, lerPedidoDePassiva, lerPedidoDeReacao, motivoNoFio, parseBatalhaArmas, RODADA_MAX } from '../../net/protocoloDaBatalha'
+import { ID_DA_BATALHA_MAX, lerPedidoDeAcao, lerPedidoDeEvolucao, lerPedidoDePassiva, lerPedidoDeReacao, parseBatalhaArmas, RODADA_MAX } from '../../net/protocoloDaBatalha'
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 import { CASA_DA_ARENA, centroDaCasaNaArena, type GradeDaArena } from '../arena/grade'
-import { tecnicasNoMenu } from '../batalha/acoes'
-import { casaNaArea, DIRECOES } from '../batalha/area'
 import type { ParedeDoPasso } from '../batalha/blocos'
-import type { AcaoDaTecnica, EfeitoDaBatalha, LembreteDaMarca, PedidoDeAcao, PedidoDeAlvo, PedidoDeEvolucao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../batalha/combate'
+import type { LembreteDaMarca, PedidoDeAcao, PedidoDeMarca, PedidoDePassiva } from '../batalha/combate'
 import { ehLembreteDoSangramento } from '../batalha/condicoes'
-import { preenchimentoDaVariante, varianteDoPedido } from '../batalha/escolhaEEvolucao'
-import { acoesDaCarta, danoSugeridoDoAtaque } from '../batalha/golpe'
-import { armaSoDeEfeito } from '../batalha/formula'
-import { armasDe, balaDaArma, ehPerfurante, perfuracaoDe, recursoDoCusto, tecnicaPorId, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
-import { danoDaTecnica } from '../batalha/leituraDaTecnica'
-import { cartaoMontado } from '../batalha/mecanica/leitura'
-import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca, pedidoDaPassivaDeMarca } from '../batalha/marca'
-import { chavesDoDono, ligadasDoDono, mecanicaDoCartao, motivoDasRespostasDoGolpe, reacaoAMaoDe, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
-import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
+import { recursoDoCusto } from '../batalha/leituraDaFicha'
+import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca } from '../batalha/marca'
 import { passoEmBatalha } from '../batalha/movimentoEmBatalha'
-import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
 import { motivoDaPassiva } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
-import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
-import { registroParaJogador, type LinhaParaJogador } from '../batalha/registro'
-import { nomesDosSelos } from '../batalha/requisitos/montar'
-import { bonusDaBatalha, bonusDaReacao, seloPedidoValido } from '../batalha/selos'
-import { modoDaReacao, seloDaReacao } from '../batalha/tiposDaHabilidade'
-import { acaoDaForma, formaDaFicha } from '../batalha/transformacao'
+import { registroParaJogador } from '../batalha/registro'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { bytesDoTexto, ehRegistro, lerJsonSeguro } from '../nuvem/json'
 import { LIMITES } from '../nuvem/limites'
@@ -45,12 +30,15 @@ import {
   type LadoDaLuta,
   type LadoDoTreino,
   type LutadoresDaLuta,
-  type LutadoresDoTreino,
   type MesaDaLuta,
   type MesaEmMemoria,
   type VagaDaLuta,
 } from './mesaEmMemoria'
-import { danoNoTeto, seloDaMira } from './robo'
+import { VERSAO_DO_MOTOR_DO_DUELO, type MotorDoDuelo, type PedidoDeDuelo, type JogadorDoDuelo, type FimDoDuelo, type DueloGravado, type JogadaDoDuelo, type RegraDoAndar, type RecusaDaJogada, type ResultadoDaJogada, type CriacaoDoDuelo, type LeituraDaJogada, type DueloNoFio } from './doDuelo/tipos'
+import { recusa, acaoRecalculada, reacaoRecalculada, marcaSemCusto, marcaRecalculada } from './doDuelo/recalculo'
+export { marcaSemCusto, marcaRoladaFora } from './doDuelo/recalculo'
+export { VERSAO_DO_MOTOR_DO_DUELO } from './doDuelo/tipos'
+export type { MotorDoDuelo, LadoDoDuelo, PedidoDeDuelo, JogadorDoDuelo, FimDoDuelo, DueloGravado, JogadaDoDuelo, RegraDoAndar, MotivoDaRecusa, RecusaDaJogada, ResultadoDaJogada, CriacaoDoDuelo, LeituraDaJogada, DueloNoFio } from './doDuelo/tipos'
 
 /**
  * A REGRA PURA DO DUELO (LOBBY v2, fatia T5 de
@@ -118,171 +106,11 @@ import { danoNoTeto, seloDaMira } from './robo'
  * Sem Tauri, sem DOM.
  */
 
-/**
- * A versão do motor (coluna `versaoDoMotor` da tabela `duelos`): estado de
- * outra versão não continua. 2 = as posições na grade e a jogada `andar` (M1);
- * 3 = a fase de montagem (`montagem`) e a jogada `montar`.
- */
-export const VERSAO_DO_MOTOR_DO_DUELO = 3
-
 /** A chave da cena da batalha do duelo (a store do duelo só tem esta). */
 export const CENA_DO_DUELO = 'duelo'
 
 /** Resposta 12.15: quanto tempo quem caiu tem para voltar antes de perder o duelo. */
 export const VOLTA_DO_AUSENTE_MS = 3 * 60_000
-
-/**
- * A ação que a técnica gasta quando a ficha não diz. Na mesa a tela pergunta;
- * no duelo o cliente não escolhe (a "Livre" não gasta nada e daria golpes sem
- * fim na vez): vale a Simples, o padrão do Atacar (`dadosDoMenu`).
- */
-const ACAO_SEM_A_FICHA = 'simples' satisfies AcaoDaTecnica
-
-/** O que o motor recebe de fora: o sistema do livro (One Piece) e o d20 (no DO, o do crypto; no teste, o da semente). */
-export interface MotorDoDuelo {
-  sistema: SistemaDeRpg
-  rolarD20: () => number
-}
-
-/** Um lado como o servidor o monta: a conta e as fichas dela, cada uma o DOC COMPLETO guardado (com o `dono`). */
-export interface LadoDoDuelo {
-  contaId: string
-  nome: string
-  fichas: readonly Personagem[]
-}
-
-export interface PedidoDeDuelo {
-  id: string
-  a: LadoDoDuelo
-  b: LadoDoDuelo
-}
-
-/** Um jogador no duelo. `ausenteDesde` = quando a conta ficou sem nenhum socket (ms); `null` = está aqui. */
-export interface JogadorDoDuelo {
-  contaId: string
-  nome: string
-  ausenteDesde: number | null
-}
-
-/**
- * Como o duelo acabou: o fim da luta; a ausência (`vencedor` null = os dois
- * passaram do prazo); ou a desistência (o `vencedor` é o lado de quem NÃO desistiu).
- */
-export type FimDoDuelo = FimDaLuta | { tipo: 'ausencia'; vencedor: LadoDoTreino | null } | { tipo: 'desistencia'; vencedor: LadoDoTreino }
-
-/** O duelo guardado no servidor (coluna `estadoJson`), só dados: vai a JSON e volta igual. */
-export interface DueloGravado {
-  versao: typeof VERSAO_DO_MOTOR_DO_DUELO
-  id: string
-  jogadores: Readonly<Record<LadoDoTreino, JogadorDoDuelo>>
-  lutadores: LutadoresDoTreino
-  /** Onde cada ficha está na grade (`GRADE_DO_TREINO`), pelo id do token; nasce nas casas de `TokenDaVaga`. */
-  posicoes: Readonly<Record<string, CasaDoTreino>>
-  /** A fase de montagem: `true` até a primeira jogada aceita que não é `montar` (enquanto ninguém agiu, cada um escolhe a casa de largada). */
-  montagem: boolean
-  cena: BatalhaDaCena
-  /** Quantas jogadas foram aceitas. A jogada leva o `seq` do estado que viu. */
-  seq: number
-  /** Os passos do relógio da luta (`fimDaLuta`): uma jogada aceita, um passo; andar e montar não contam (não são golpe nem vez). */
-  passos: number
-  fim: FimDoDuelo | null
-}
-
-export type JogadaDoDuelo =
-  /** `vez` null só com o contra-ataque (`contraDe`), como na batalha da mesa. */
-  | { tipo: 'agir'; seq: number; vez: VezEsperada | null; pedido: PedidoDeAcao }
-  | { tipo: 'reagir'; seq: number; pedido: PedidoDeReacao }
-  | { tipo: 'passar'; seq: number; vez: VezEsperada }
-  /**
-   * A ficha `tokenId` anda para a casa `col`/`row` da grade. Como o `agir`:
-   * `vez` null só com o contra-ataque (`contraDe`, gasto em se mover).
-   */
-  | { tipo: 'andar'; seq: number; vez: VezEsperada | null; tokenId: string; col: number; row: number; contraDe?: string }
-  /** Na montagem, a ficha `tokenId` (do lado de quem pede) vai para a casa `col`/`row` da metade dele: a casa de largada escolhida. */
-  | { tipo: 'montar'; seq: number; tokenId: string; col: number; row: number }
-  /**
-   * A resposta ao lembrete "Marcar o alvo?" (a passiva de marca, o Olhar
-   * Artístico do Vincent) de uma ficha de quem pede: pagar o SP, o teste (o
-   * servidor rola o d20 com o modificador da ficha) ou "Agora não". O "rolei
-   * fora" (`passou`/`falhou`) é só da mesa (`foraDoDuelo`). Não conta passo:
-   * não é golpe nem vez.
-   */
-  | { tipo: 'marcar'; seq: number; pedido: PedidoDeMarca }
-  /**
-   * R4 (unificação do combate, 10/11/2026): Ativar ou Desligar a passiva de
-   * uma ficha de quem pede, ou a resposta ao lembrete dela (a manutenção da
-   * forma, a Preparação). O custo e o selo são os da ficha. Não conta passo.
-   */
-  | { tipo: 'passiva'; seq: number; pedido: PedidoDePassiva }
-  /** R4: Evoluir a técnica nesta batalha, na vez da ficha (a batalha confere). Só no treino local; entre contas é recusado (`foraDoDuelo`). Não conta passo. */
-  | { tipo: 'evoluir'; seq: number; pedido: PedidoDeEvolucao }
-  /** R4: as armas da batalha da cópia `personagemId` de quem pede, até o limite da ficha (a batalha confere). Não conta passo. */
-  | { tipo: 'armas'; seq: number; personagemId: string; armas: readonly string[] }
-
-/**
- * Quem anda e quando. `naVez` (o duelo: o servidor decide): só a ficha da vez,
- * ou a do contra-ataque que ela ganhou. `livre` (o treino local, como a Arena
- * do app): qualquer ficha do lado de quem joga, a qualquer hora. Nas duas, a
- * casa tem de estar dentro da grade e livre. `naVez` também diz que a luta é
- * entre contas: o Evoluir (custo digitado, condição em texto) é recusado nela.
- */
-export type RegraDoAndar = 'naVez' | 'livre'
-
-export type MotivoDaRecusa =
-  /** O estado é de outra versão do motor. */
-  | 'versao'
-  | 'acabou'
-  /** A conta não é de nenhum dos dois lados. */
-  | 'naoJoga'
-  /** A jogada não traz o `seq` do último estado (reenvio, ou feita sobre um estado velho). */
-  | 'seqVelho'
-  /** A ficha que age ou reage é do outro lado. */
-  | 'naoEDaConta'
-  | 'surpresa'
-  /** Dano que a ficha não calcula (À mão, "1d6", "Dano da arma" sem arma): no duelo ninguém digita dano. O "% da vida do alvo" passa: a batalha calcula (R3). */
-  | 'danoAMao'
-  /** Fora do duelo: o `agir` de mover pelo contra-ataque (vai pelo `andar`), reação livre, rerolar, passar sem dano e o "rolei fora" da marca (decisões do mestre na mesa). */
-  | 'foraDoDuelo'
-  /** A batalha recusou: não é a vez, ação gasta, técnica em recarga, alvo que não reage, casa ocupada ou fora da grade, montar fora da montagem ou na metade do outro... */
-  | 'regra'
-
-/**
- * A recusa de uma jogada: o código (o site de antes só lê este) e, quando a
- * regra falou, o `texto` dela em português simples: o mesmo motivo que o app
- * mostra ao jogador na mesa (`motivoDoAgir` da store), no teto do fio (`motivoNoFio`).
- * Ausente = fica a frase do código (`textoDaRecusa` do site).
- */
-export type RecusaDaJogada = { ok: false; motivo: MotivoDaRecusa; texto?: string }
-
-export type ResultadoDaJogada = { ok: true; duelo: DueloGravado } | RecusaDaJogada
-
-export type CriacaoDoDuelo =
-  | { ok: true; duelo: DueloGravado }
-  | { ok: false; motivo: 'mesmaConta' }
-  /** `naoEDono` = alguma ficha do lado não é da conta dele; `vazio`/`cheio` como em `montarLutadores`. */
-  | { ok: false; motivo: 'naoEDono' | 'vazio' | 'cheio'; lado: LadoDoTreino }
-  /** F2 (fatia A): a ficha `nome` do lado tem HP máximo 0 (`fichaSemHpNaEscolha`): fica de fora, e a tela diz "ficha sem HP". */
-  | { ok: false; motivo: 'semHp'; lado: LadoDoTreino; nome: string }
-
-export type LeituraDaJogada = { ok: true; jogada: JogadaDoDuelo } | { ok: false; motivo: 'grandeDemais' | 'formato' }
-
-/** O duelo como os dois o recebem: as fichas projetadas e só a cauda do registro (`REGISTRO_PARA_JOGADOR_MAX`). */
-export interface DueloNoFio {
-  versao: number
-  id: string
-  seq: number
-  fim: FimDoDuelo | null
-  jogadores: Readonly<Record<LadoDoTreino, JogadorDoDuelo>>
-  lutadores: LutadoresDoTreino
-  /** Onde cada ficha está na grade, pelo id do token (`DueloGravado.posicoes`). */
-  posicoes: Readonly<Record<string, CasaDoTreino>>
-  /** Ainda dá para montar (`DueloGravado.montagem`): a tela manda as casas escolhidas só enquanto é `true`. */
-  montagem: boolean
-  turnos: TurnosDaCena
-  regras: RegrasDaBatalha | null
-  efeitos: readonly EfeitoDaBatalha[]
-  registro: readonly LinhaParaJogador[]
-}
 
 function lojaDoDuelo(mesa: MesaDaBatalha, motor: MotorDoDuelo): LojaDaBatalha {
   // REQUISITOS E: no treino do Lobby o pedido ao aliado e o "o mestre decide" ficam "Só na mesa".
@@ -350,26 +178,11 @@ export function criarDuelo(pedido: PedidoDeDuelo, motor: MotorDoDuelo): CriacaoD
 // O servidor preenche os números (a regra é a da batalha)
 // ───────────────────────────────────────────────────────────────────────────
 
-type Recalculo<T> = { ok: true; pedido: T } | RecusaDaJogada
-
-/** A recusa com o texto da regra no teto do fio (`motivoNoFio`: o mesmo corte do host da mesa, no fim de uma palavra). */
-function recusa(motivo: MotivoDaRecusa, texto?: string | null): RecusaDaJogada {
-  const dito = texto?.trim() ?? ''
-  return dito === '' ? { ok: false, motivo } : { ok: false, motivo, texto: motivoNoFio(dito) }
-}
-
 /** As frases do host da mesa para a vez que andou e o golpe já fechado (`net/batalhaNoHost.ts`): a mesma palavra no app e no site. */
 const TEXTO_DA_VEZ_QUE_PASSOU = 'A vez já passou'
 const TEXTO_DO_GOLPE_RESOLVIDO = 'Esse golpe já foi resolvido'
 const TEXTO_DO_ALVO_DE_FORA = 'Esse alvo não está na luta'
 const TEXTO_DO_ALVO_JA_MARCADO = 'Esse alvo já está marcado'
-/**
- * A frase da regra para a passiva pedida como técnica (`motivoDaTecnica` em
- * `lib/batalha/acoes.ts`). Dita daqui porque `podeAgir` confere o custo antes
- * de `motivoDaTecnica`, e a passiva de custo em texto (o Olhar artístico:
- * "Teste de Percepção Cd 15 ou Gastar 30 de SP") voltava "Confirme o custo".
- */
-const TEXTO_DA_PASSIVA_COMO_TECNICA = 'Passiva: use a tira Passivas'
 const TEXTO_DO_EVOLUIR_ENTRE_CONTAS = 'Evoluir é só no treino: o custo e a condição da evolução estão no texto da ficha, e na luta entre contas ninguém confere'
 
 /** As recusas da grade do site (andar e montar não passam pela regra da batalha: o texto é daqui). */
@@ -377,287 +190,6 @@ const TEXTO_DA_CASA = 'Essa casa está ocupada ou fica fora da grade'
 const TEXTO_DO_ANDAR_FORA_DA_VEZ = 'Só dá para andar na vez desta ficha'
 const TEXTO_DA_MONTAGEM_FECHADA = 'A luta já começou: a casa de largada não muda mais'
 const TEXTO_DA_METADE = 'Na montagem, cada um larga na própria área da grade'
-
-/** Quem age: a carta (da vez, ou a do contra-ataque) e a cópia dela. */
-interface QuemAge {
-  carta: CartaDaOrdem
-  personagem: Personagem
-}
-
-/** Os alvos do pedido com o dano do servidor (o mesmo em todos, como a mira preenche). */
-function comODano(alvos: readonly PedidoDeAlvo[], dano: number | null): PedidoDeAlvo[] {
-  return alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano }))
-}
-
-/** F2 (fatia C): os ids dos cartões da cópia (todas as abas), e (fatia E) as chaves da raça e da ficha, para as perguntas de todo golpe do dono (o Electro da Aira). */
-function idsDosCartoes(personagem: Personagem): ChaveDaMecanica[] {
-  return chavesDoDono(personagem)
-}
-
-/**
- * O Atacar com os números da ficha: o dano da arma (e da bala) pela cópia, o
- * que a mira do app sugere; Perfurante só se a arma diz; o Atacar não leva
- * selo (a mira só o sugere na técnica). Arma, bala e respostas (F2, fatia C:
- * o Electro da Aira) que a cópia não tem NÃO são recusadas aqui: seguem para
- * a regra da batalha, que recusa com o motivo dela (R3).
- */
-function ataqueRecalculado(pedido: Extract<PedidoDeAcao, { tipo: 'atacar' }>, personagem: Personagem, sistema: SistemaDeRpg): Recalculo<PedidoDeAcao> {
-  // De propósito: no site não há mestre para conceder a Surpresa.
-  if (pedido.surpresa) return recusa('surpresa')
-  const { respostas } = pedido
-  const arma = pedido.armaId === null ? null : (armasDe(personagem).find((candidata) => candidata.id === pedido.armaId) ?? null)
-  // De propósito: no site ninguém digita dano (arma marcada "à mão", ou dano que a ficha não lê).
-  if (arma !== null && arma.aMao === true) return recusa('danoAMao')
-  const bala = arma === null || pedido.balaId === undefined ? null : balaDaArma(arma, pedido.balaId)
-  const valor = danoDoAtacarNoDuelo(personagem, sistema, arma, bala)
-  if (valor === undefined) return recusa('danoAMao')
-  const perfurante = pedido.perfurante && arma !== null && ehPerfurante(arma)
-  const perfuracao = perfurante && arma !== null ? perfuracaoDe(arma) : null
-  const novo: PedidoDeAcao = { tipo: 'atacar', armaId: pedido.armaId, alvos: comODano(pedido.alvos, valor === null ? null : danoNoTeto(valor)), surpresa: false, perfurante }
-  if (perfuracao !== null) novo.perfuracao = perfuracao
-  if (pedido.contraDe !== undefined) novo.contraDe = pedido.contraDe
-  if (pedido.balaId !== undefined) novo.balaId = pedido.balaId
-  if (respostas !== undefined) novo.respostas = respostas
-  // Construtor C8: a arma de texto só de efeito leva o selo do Efeito dela (o mesmo que a mira sugere); é o golpe inteiro.
-  // A montada não precisa: o host tira o selo das peças.
-  if (pedido.selo !== undefined && arma !== null && !cartaoMontado(arma) && armaSoDeEfeito(arma)) {
-    const sugerido = seloDaMira(arma, sistema)
-    if (sugerido !== null) novo.selo = sugerido
-  }
-  return { ok: true, pedido: novo }
-}
-
-/**
- * Construtor C8: o dano do Atacar pela cópia. A arma montada pelas peças (o
- * host recalcula igual); a só de efeito ("Nada" no Soma no ataque) e a montada
- * sem dano dão `null` (golpe sem número); `undefined` = a conta não lê.
- */
-function danoDoAtacarNoDuelo(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, bala: BalaDaArma | null): number | null | undefined {
-  if (arma !== null && cartaoMontado(arma)) {
-    const lido = danoDaTecnica(arma, { personagem, sistema, arma })
-    return lido.tipo === 'valor' ? lido.valor : lido.tipo === 'semDano' ? null : undefined
-  }
-  if (arma !== null && armaSoDeEfeito(arma)) return null
-  return danoSugeridoDoAtaque(personagem, sistema, arma, bala) ?? undefined
-}
-
-/**
- * A Habilidade com os números da ficha: o dano lido da técnica (ou da opção
- * escolhida) pela cópia, com o bônus dos selos de quem age, como a mira e o
- * robô; o custo da ficha (`custo: null`); a ação da ficha (`ACAO_SEM_A_FICHA`
- * quando ela não diz); Perfurante só se a técnica diz; o selo só o sugerido.
- * O dano "% da vida do alvo" (`precisaAlvo`, a Explosão) vai vazio: a batalha
- * o calcula alvo a alvo. Técnica, arma, opção e resposta que a cópia não tem
- * NÃO são recusadas aqui: o pedido segue sem número (`semNumero`) e a regra
- * da batalha recusa com o motivo dela (R3).
- */
-function tecnicaRecalculada(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, quem: QuemAge, cena: BatalhaDaCena, sistema: SistemaDeRpg): Recalculo<PedidoDeAcao> {
-  // De propósito: no site não há mestre para conceder a Surpresa.
-  if (pedido.surpresa) return recusa('surpresa')
-  const { carta, personagem } = quem
-  const { turnos } = cena
-  const { respostas } = pedido
-  // Nada do que o cliente digitaria: sem dano, o custo e a ação da ficha, sem Perfurante nem selo.
-  const semNumero: PedidoDeAcao = { tipo: 'habilidade', cartaoId: pedido.cartaoId, armaId: pedido.armaId, alvos: comODano(pedido.alvos, null), surpresa: false, perfurante: false, custo: null, acao: ACAO_SEM_A_FICHA }
-  if (pedido.contraDe !== undefined) semNumero.contraDe = pedido.contraDe
-  if (pedido.variante !== undefined) semNumero.variante = pedido.variante
-  if (respostas !== undefined) semNumero.respostas = respostas
-  const arma = pedido.armaId === null ? null : (armasDe(personagem).find((candidata) => candidata.id === pedido.armaId) ?? null)
-  // Bloco 18 (linhas 9 e 9b (e) do laboratório): o Muda atributo das passivas com o "Enquanto" que vale agora, com a ordem
-  // (o "Enquanto a técnica X ligada"), como o motor (`bonusDeQuemAge`): o dano da técnica antiga sai daqui.
-  const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, turnos.combate?.[personagem.id], nomesDosSelos(turnos.selos, carta.tokenId), turnos)
-  const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: cena.regras })
-  const tecnica = tecnicasNoMenu(personagem, sistema, turnos.combate?.[personagem.id], acoes, arma, bonus).find((candidata) => candidata.cartao.id === pedido.cartaoId)
-  if (tecnica === undefined) return { ok: true, pedido: semNumero }
-  // A passiva não é golpe. Vem antes do "dano à mão": ela não tem dano que a ficha leia, e a tela dizia "pede dano digitado à mão".
-  if (tecnica.acao === 'passiva' || tecnica.tipo.tipo === 'passiva') return recusa('regra', TEXTO_DA_PASSIVA_COMO_TECNICA)
-  // De propósito: no site ninguém digita dano (técnica marcada "à mão").
-  if (tecnica.cartao.aMao === true) return recusa('danoAMao')
-  const variante = pedido.variante === undefined ? null : varianteDoPedido(tecnica.cartao, pedido.variante)
-  if (pedido.variante !== undefined && variante === null) return { ok: true, pedido: semNumero }
-  // A opção que não é a principal pode trazer o dano e o selo dela (`preenchimentoDaVariante`, como a mira).
-  const daOpcao = variante === null || variante.principal ? null : preenchimentoDaVariante(tecnica.cartao, variante, { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus })
-  // F2 (fatias B e C): as respostas da mira (ponto vital, quadrados empurrados, o Electro da Aira) mudam o dano; a resposta torta não entra na conta e a batalha a recusa.
-  if (respostas !== undefined && motivoDasRespostasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), respostas, ligadasDoDono(turnos.selos, personagem.id, personagem.cartoesAtivos)) !== null) return { ok: true, pedido: semNumero }
-  const leitura = daOpcao?.dano ?? (respostas === undefined ? tecnica.dano : danoDaTecnica(tecnica.cartao, { personagem, sistema, arma, bonusDaBatalha: bonus }, respostas))
-  // De propósito: no site ninguém digita dano (o que a ficha não lê). O `precisaAlvo` passa: a batalha fecha a conta pela vida de cada alvo.
-  if (leitura.tipo !== 'valor' && leitura.tipo !== 'semDano' && leitura.tipo !== 'precisaAlvo') return recusa('danoAMao')
-  const perfurante = pedido.perfurante && tecnica.perfurante
-  const novo: PedidoDeAcao = {
-    ...semNumero,
-    alvos: comODano(pedido.alvos, leitura.tipo === 'valor' ? danoNoTeto(leitura.valor) : null),
-    perfurante,
-    // A ação do pedido é ignorada: `null` = a da ficha (a store lê); a ficha que não diz gasta a Simples.
-    acao: tecnica.acao === null ? ACAO_SEM_A_FICHA : null,
-  }
-  if (perfurante && tecnica.perfuracao !== undefined) novo.perfuracao = tecnica.perfuracao
-  if (pedido.selo !== undefined) {
-    const sugerido = daOpcao === null ? seloDaMira(tecnica.cartao, sistema) : daOpcao.selo === null ? null : seloPedidoValido(daOpcao.selo, sistema)
-    if (sugerido !== null) novo.selo = sugerido
-  }
-  return { ok: true, pedido: novo }
-}
-
-/**
- * Ativar a forma refeito: a ação é a do campo Ação da cópia (`acaoDaForma`:
- * vazio ou ilegível = Completa; a forma Livre não gasta, a store confere); a
- * do pedido é ignorada. Senão a forma de Ação Completa ligaria pedida como
- * Simples ou Bônus e sobraria ação na vez. A forma que não é da cópia segue
- * para a regra da batalha, que recusa com o motivo dela (R3).
- */
-function formaRecalculada(pedido: Extract<PedidoDeAcao, { tipo: 'transformar' }>, personagem: Personagem, sistema: SistemaDeRpg): Recalculo<PedidoDeAcao> {
-  const cartao = formaDaFicha(personagem, sistema, pedido.cartaoId)
-  return { ok: true, pedido: { tipo: 'transformar', cartaoId: pedido.cartaoId, acao: cartao === null ? ACAO_SEM_A_FICHA : acaoDaForma(cartao), trocarImagem: pedido.trocarImagem } }
-}
-
-/** Onde cada ficha está na grade (o `posicoes` do duelo e da luta v4). */
-type PosicoesNaGrade = Readonly<Record<string, CasaDoTreino>>
-
-/**
- * A ÁREA DA TÉCNICA VALE NO SITE (fechamento de 10/11/2026). Na mesa a mira
- * marca quem está na área e quem usa pode pôr e tirar ficha à mão, porque o
- * mestre vê. No site ninguém vê, e a regra da batalha não confere distância:
- * o pedido com um alvo do outro lado da grade passava. A área é a da ficha
- * (`mecanicaDoCartao`: a peça de alvo "linha", "quadrado" ou "raio", ou a
- * linha da tabela à mão), medida pelas casas da grade (cada ficha ocupa 1). A
- * que aponta para um lado (linha, quadrado à frente) vale virada para qualquer
- * dos 4, desde que todos os alvos caibam no MESMO lado. Quem usa não fica
- * "fora" da própria técnica (se ela vale nele, quem diz é a regra da
- * batalha); ficha sem casa na grade não é medida. `null` = sem área, ou todos
- * dentro. O teto de alvos ("um", "vários até N") a regra da batalha já recusa.
- */
-function motivoDoAlvoForaDaArea(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, quem: QuemAge, posicoes: PosicoesNaGrade, sistema: SistemaDeRpg): string | null {
-  const cartao = tecnicaPorId(quem.personagem, sistema, pedido.cartaoId)?.cartao
-  const area = cartao === undefined ? undefined : mecanicaDoCartao(cartao)?.area
-  const origem = posicoes[quem.carta.tokenId]
-  if (cartao === undefined || area === undefined || origem === undefined) return null
-  const casas = pedido.alvos.flatMap((alvo) => {
-    const casa = alvo.tokenId === quem.carta.tokenId ? undefined : posicoes[alvo.tokenId]
-    return casa === undefined ? [] : [casa]
-  })
-  const cabem = DIRECOES.some((direcao) => casas.every((casa) => casaNaArea(area.forma, origem, direcao, casa)))
-  return cabem ? null : `${cartao.nome.trim() || 'A técnica'} só acerta quem está na área dela`
-}
-
-function acaoRecalculada(pedido: PedidoDeAcao, quem: QuemAge, cena: BatalhaDaCena, posicoes: PosicoesNaGrade, sistema: SistemaDeRpg): Recalculo<PedidoDeAcao> {
-  switch (pedido.tipo) {
-    // Sem dano, custo nem ação vindos do cliente: a regra da batalha confere o resto.
-    case 'concentrar':
-    case 'destransformar':
-      return { ok: true, pedido }
-    case 'transformar':
-      return formaRecalculada(pedido, quem.personagem, sistema)
-    case 'mover':
-      return recusa('foraDoDuelo')
-    case 'atacar':
-      return ataqueRecalculado(pedido, quem.personagem, sistema)
-    case 'habilidade': {
-      const refeito = tecnicaRecalculada(pedido, quem, cena, sistema)
-      if (!refeito.ok) return refeito
-      // Nenhum pedido aceito aqui (nem o que segue sem número) leva alvo de fora da área da ficha.
-      const foraDaArea = motivoDoAlvoForaDaArea(pedido, quem, posicoes, sistema)
-      return foraDaArea === null ? refeito : recusa('regra', foraDaArea)
-    }
-    // Fase 8: o item só traz a vaga e os alvos; o dano e o efeito saem da cópia do servidor (a regra da batalha confere a posse).
-    case 'item': {
-      const limpo: PedidoDeAcao = { tipo: 'item', vagaId: pedido.vagaId, alvos: pedido.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: null })) }
-      if (pedido.ponto !== undefined) limpo.ponto = pedido.ponto
-      if (pedido.centroId !== undefined) limpo.centroId = pedido.centroId
-      return { ok: true, pedido: limpo }
-    }
-  }
-}
-
-/** O bônus de reação dos selos da ficha (o mesmo do robô, `reacaoDoBoneco`): o modificador do pedido é ignorado. */
-function modificadorDaReacao(turnos: TurnosDaCena, tokenId: string): number {
-  return bonusDaReacao(bonusDaBatalha(turnos.selos, tokenId))
-}
-
-/**
- * O d20 da reação como o servidor o pede. A Vantagem que o cliente marca não
- * vale: na mesa é o mestre quem a concede e ele vê o pedido; aqui ninguém vê,
- * e o pedido com "vantagem" rolaria 2 dados em toda reação. A Desvantagem
- * pedida fica (só piora o dado de quem pede); a que a regra impõe (selo, golpe)
- * a batalha aplica sozinha (`vantagemDaReacao`).
- */
-function rolarSemVantagemPedida(pedido: Extract<PedidoDeReacao, { tipo: 'rolar' }>, modificador: number): PedidoDeReacao {
-  const limpo: PedidoDeReacao = { tipo: 'rolar', golpeId: pedido.golpeId, tokenId: pedido.tokenId, modificador }
-  if (pedido.vantagem === 'desvantagem') limpo.vantagem = 'desvantagem'
-  return limpo
-}
-
-/**
- * A reação com os números da ficha: o modificador é o dos selos; a técnica
- * leva o custo da ficha e o selo sugerido. Quem valida e resolve é a `reagir`
- * da batalha (a mesma do jogador por LAN): a técnica que a cópia não tem, em
- * recarga ou sem SP é recusada por ela, com o motivo dela (R3).
- */
-function reacaoRecalculada(pedido: PedidoDeReacao, turnos: TurnosDaCena, personagem: Personagem | null, sistema: SistemaDeRpg): Recalculo<PedidoDeReacao> {
-  switch (pedido.tipo) {
-    case 'rolar':
-      // De propósito: a reação livre (sem golpe) é o teste que o mestre pede na mesa; no site contaria passo do relógio da luta.
-      if (pedido.golpeId === null) return recusa('foraDoDuelo')
-      return { ok: true, pedido: rolarSemVantagemPedida(pedido, modificadorDaReacao(turnos, pedido.tokenId)) }
-    // De propósito: rerolar com Ponto Saga e passar sem dano são decisões do mestre.
-    case 'rerolar':
-    case 'semDano':
-      return recusa('foraDoDuelo')
-    case 'escolher':
-    case 'naoReagir':
-    case 'passar':
-      return { ok: true, pedido }
-    case 'tecnica': {
-      const achada = personagem === null ? null : tecnicaPorId(personagem, sistema, pedido.cartaoId)
-      // A técnica que a cópia não tem segue sem escolha nem número: a batalha recusa com o motivo dela.
-      if (achada === null) return { ok: true, pedido: { tipo: 'tecnica', golpeId: pedido.golpeId, tokenId: pedido.tokenId, cartaoId: pedido.cartaoId, saida: 'rolar', custo: null, modificador: modificadorDaReacao(turnos, pedido.tokenId) } }
-      // De propósito: o texto que não diz a saída (modo "escolher") rola o d20; sem mestre, ninguém escolhe a esquiva.
-      // F2 (fatia D): a técnica da tabela com saídas próprias (Armadura Humana: Defender ou Atacar) aceita a escolha de quem reage.
-      const daTecnica = saidasDaTecnica(achada.cartao, modoDaReacao(achada.cartao))
-      const saida = reacaoAMaoDe(achada.cartao)?.saidas !== undefined && daTecnica.saidas.includes(pedido.saida) ? pedido.saida : (daTecnica.sugerida ?? 'rolar')
-      const novo: PedidoDeReacao = { tipo: 'tecnica', golpeId: pedido.golpeId, tokenId: pedido.tokenId, cartaoId: pedido.cartaoId, saida, custo: null }
-      if (saida === 'rolar') novo.modificador = modificadorDaReacao(turnos, pedido.tokenId)
-      const selo = pedido.seloNoAtacante === undefined ? null : seloDaReacao(achada.cartao)
-      if (selo !== null) novo.seloNoAtacante = selo
-      return { ok: true, pedido: novo }
-    }
-  }
-}
-
-/**
- * A passiva de marca da ficha do lembrete (`personagemId`) é a dele
- * (`cartaoId`) e não pede nada, nem SP nem teste (`pedidoDaPassivaDeMarca`
- * 'nada'): o "Passou" dela é o botão "Marcar" do lembrete
- * (`LembretesDaMarca`), não um teste rolado fora. A ficha que saiu, ou a
- * passiva que mudou = não (a store confere o resto).
- */
-export function marcaSemCusto(lembrete: Pick<LembreteDaMarca, 'cartaoId' | 'personagemId'>, personagens: readonly Personagem[], sistema: SistemaDeRpg | null): boolean {
-  const personagem = personagens.find((candidato) => candidato.id === lembrete.personagemId)
-  const achada = personagem === undefined || sistema === null ? null : passivaDaMarca(personagem, sistema)
-  return achada !== null && achada.cartao.id === lembrete.cartaoId && pedidoDaPassivaDeMarca(achada.leitura) === 'nada'
-}
-
-/**
- * O "rolei fora" da marca (`passou`/`falhou`): só na mesa, com o mestre. O
- * duelo e a luta do site recusam (`foraDoDuelo`); o robô do Judge na luta
- * (`luta.ts`) pula o mesmo, para jogar como a regra deixa as pessoas. A
- * passiva sem custo (`semCusto`, de `marcaSemCusto`) fica de fora: o "Passou"
- * dela é o "Marcar", que vale no site também.
- */
-export function marcaRoladaFora(pedido: Pick<PedidoDeMarca, 'como'>, semCusto: boolean): boolean {
-  if (pedido.como === 'passou') return !semCusto
-  return pedido.como === 'falhou'
-}
-
-/**
- * A resposta à marca refeita: o "rolei fora" é da mesa (o "Marcar" da passiva
- * sem custo, não); o teste rola com o modificador da ficha (o rank do
- * atributo com os selos, `modificadorDoTeste` na store), nunca o digitado,
- * como o bônus da reação.
- */
-function marcaRecalculada(pedido: PedidoDeMarca, semCusto: boolean): Recalculo<PedidoDeMarca> {
-  if (marcaRoladaFora(pedido, semCusto)) return recusa('foraDoDuelo')
-  return { ok: true, pedido: { tipo: 'marcar', lembreteId: pedido.lembreteId, como: pedido.como } }
-}
 
 // ───────────────────────────────────────────────────────────────────────────
 // Jogar
