@@ -46,10 +46,7 @@ import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerM
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
-import { carriedItemsOf, cleanItemName, quantidadeDe } from '../lib/items'
-import { acharItemNoMapa } from '../lib/itemNoMapa'
-import { canPay, isCoinAmount, ownTradeToken, purseToward, TRADE_ITEMS_MAX } from '../lib/troca'
-import { lojaParaJogador } from '../lib/loja'
+import { carriedItemsOf, cleanItemName } from '../lib/items'
 import { fitsTokenPhotoSend } from '../lib/tokenPhoto'
 import { lerAura } from '../lib/auras'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
@@ -325,7 +322,6 @@ import {
   MOVED_NOTICE_TTL_MS,
   GATHERED_NOTICE_TTL_MS,
   travelPhaseOfSceneChange,
-  USAR_ITEM_ESPERA_MS,
   MANUAL_RECONNECT_AFTER_MS,
   RECONNECT_ATTEMPT_TIMEOUT_MS,
   TOKEN_ACTION_NOTICE_TTL_MS,
@@ -367,6 +363,7 @@ import {
 import type { PlayerConnection } from './conexao/contrato'
 import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
 import { criarPedidosDeEspiarELaser } from './conexao/pedidosDeEspiarELaser'
+import { criarPedidosDeItens } from './conexao/pedidosDeItens'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4354,6 +4351,25 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     armOwnLaserTimer,
     resetOwnLaser,
+    get nextReqId() {
+      return nextReqId
+    },
+    set nextReqId(valor) {
+      nextReqId = valor
+    },
+    get usosPendentes() {
+      return usosPendentes
+    },
+    get pedidosDaMochila() {
+      return pedidosDaMochila
+    },
+    ehNpcNaTela,
+    pedirAoNpc,
+    showItemNotice,
+    showCompra,
+    showTrade,
+    forgetTrade,
+    ownTokensNow,
   }
 
   return {
@@ -4400,121 +4416,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
     ...criarPedidosDeEspiarELaser(contexto),
 
-    takePin(pinId) {
-      if (state.status !== 'playing' || pinId.length === 0 || state.map === undefined) return false
-      // ITEM NO MAPA: o id é de um pino de item ou de uma imagem de item no chão — o mesmo `pin.take`.
-      const alvo = acharItemNoMapa(state.map, pinId)
-      if (alvo === null) return false
-      if (!send({ type: 'pin.take', pinId })) return false
-      showItemNotice({ id: nextNoticeId++, phase: 'sent', direct: alvo.item.livre === true })
-      return true
-    },
-
-    buy(pinId, itemId) {
-      if (state.status !== 'playing' || state.compra?.phase === 'sent') return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      // A mesma leitura do cartão: o mapa da rede não é conferido campo a campo.
-      const item = pin === undefined ? undefined : (lojaParaJogador(pin) ?? []).find((i) => i.id === itemId)
-      if (item === undefined || item.estoque === 0) return false
-      if (!send({ type: 'pin.buy', pinId, itemId })) return false
-      showCompra({ id: nextNoticeId++, pinId, itemId, nome: item.nome, phase: 'sent' })
-      return true
-    },
-
-    usarItemFora(tokenId, vagaId, alvoTokenId) {
-      if (state.status !== 'playing') return Promise.resolve('Você ainda não está na mesa')
-      const reqId = `u${nextReqId++}`
-      if (!send({ type: 'item.usar', reqId, tokenId, vagaId, alvoTokenId })) return Promise.resolve('Sem conexão com o mestre')
-      return new Promise((resolve) => {
-        usosPendentes.set(reqId, resolve)
-        setTimeout(() => {
-          if (usosPendentes.delete(reqId)) resolve('O mestre não respondeu: tente de novo')
-        }, USAR_ITEM_ESPERA_MS)
-      })
-    },
-
-    pedirNaMochila(pedido) {
-      if (state.status !== 'playing') return Promise.resolve('Você ainda não está na mesa')
-      // Só a ficha DELE: o host confere de novo, mas a tela não pede pelo que não é dele.
-      if (!(state.ownTokens ?? []).includes(pedido.tokenId)) return Promise.resolve('Essa ficha não é sua')
-      // N1 da troca com NPC: dar a um NPC vira pedido ao mestre (`troca.dar`); a espera acaba no `aguarda`.
-      if (pedido.type === 'mochila.dar' && ehNpcNaTela(pedido.paraTokenId)) {
-        return pedirAoNpc({ type: 'troca.dar', tokenId: pedido.tokenId, vagaId: pedido.vagaId, quantidade: pedido.quantidade, paraTokenId: pedido.paraTokenId })
-      }
-      const reqId = `m${nextReqId++}`
-      if (!send({ ...pedido, reqId })) return Promise.resolve('Sem conexão com o mestre')
-      return new Promise((resolve) => {
-        pedidosDaMochila.set(reqId, resolve)
-        setTimeout(() => {
-          if (pedidosDaMochila.delete(reqId)) resolve('O mestre não respondeu: tente de novo')
-        }, PEDIDO_DA_MOCHILA_ESPERA_MS)
-      })
-    },
-
-    giveItem(itemId, toTokenId) {
-      if (state.status !== 'playing' || toTokenId.length === 0) return false
-      const own = state.ownTokens ?? []
-      const dono = (state.map?.tokens ?? []).find((t) => own.includes(t.id) && carriedItemsOf(t).some((item) => item.id === itemId))
-      if (dono === undefined) return false
-      // N1 da troca com NPC: ao NPC, a vaga inteira vira pedido ao mestre; o aviso diz "Pedido enviado ao mestre".
-      if (ehNpcNaTela(toTokenId)) {
-        const vaga = carriedItemsOf(dono).find((item) => item.id === itemId)
-        if (vaga === undefined) return false
-        const reqId = `t${nextReqId++}`
-        return send({ type: 'troca.dar', reqId, tokenId: dono.id, vagaId: itemId, quantidade: quantidadeDe(vaga), paraTokenId: toTokenId })
-      }
-      return send({ type: 'item.give', itemId, toTokenId })
-    },
-
-    giveCoins(toTokenId, moedas) {
-      if (state.status !== 'playing' || toTokenId.length === 0 || !isCoinAmount(moedas) || moedas === 0) return false
-      // Uma ficha só paga, e a ENCOSTADA no colega: o host não junta bolsas nem cobra da ficha longe.
-      const map = state.map
-      if (map === undefined) return false
-      const alvo = map.tokens.find((t) => t.id === toTokenId)
-      if (purseToward(ownTokensNow(), alvo, map.grid) < moedas) return false
-      // N1 da troca com NPC: pagar a um NPC também espera o "Aceitar" do mestre.
-      if (ehNpcNaTela(toTokenId)) return send({ type: 'troca.pagar', reqId: `t${nextReqId++}`, paraTokenId: toTokenId, moedas })
-      return send({ type: 'coins.give', toTokenId, moedas })
-    },
-
-    answerTrade(accept) {
-      const troca = state.troca
-      if (state.status !== 'playing' || troca?.phase !== 'open') return false
-      if (!send({ type: 'trade.answer', offerId: troca.offerId, answer: accept ? 'accept' : 'refuse' })) return false
-      showTrade({ ...troca, id: nextNoticeId++, phase: 'answered' })
-      return true
-    },
-
-    counterTrade(itemIds, moedas) {
-      const troca = state.troca
-      if (state.status !== 'playing' || troca?.phase !== 'open' || !isCoinAmount(moedas)) return false
-      const ask = { itemIds: [...new Set(itemIds)], moedas }
-      if (ask.itemIds.length === 0 && moedas === 0) return false
-      // O host recusa (invalid_message) acima do teto, e esse erro some em jogo:
-      // o cartão ficaria em 'countered' para sempre. Barra aqui, antes do envio.
-      if (ask.itemIds.length > TRADE_ITEMS_MAX) return false
-      // Só a ficha da oferta paga: o host não junta mochilas de fichas diferentes.
-      const ficha = ownTradeToken(state.map?.tokens ?? [], state.ownTokens ?? [], troca.tokenId)
-      if (ficha === undefined || !canPay(ficha, ask)) return false
-      if (!send({ type: 'trade.counter', offerId: troca.offerId, itemIds: ask.itemIds, moedas })) return false
-      showTrade({ ...troca, id: nextNoticeId++, phase: 'countered' })
-      return true
-    },
-
-    dismissTrade() {
-      const phase = state.troca?.phase
-      // A aberta não se fecha sem resposta: o mestre ficaria esperando para sempre.
-      if (phase === undefined || phase === 'open' || phase === 'answered' || phase === 'countered') return
-      forgetTrade()
-    },
-
-    pullLever(pinId) {
-      if (state.status !== 'playing' || pinId.length === 0) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'alavanca') return false
-      return send({ type: 'pin.lever', pinId })
-    },
+    ...criarPedidosDeItens(contexto),
 
     markPinRead(pinId) {
       if (state.status !== 'playing') return false
