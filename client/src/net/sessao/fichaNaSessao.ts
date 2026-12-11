@@ -1,0 +1,355 @@
+import { type TokenPisoMessage, type VehicleRejection, type VehicleBoardMessage, type VehicleLeaveMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, ITEM_USAR_MOTIVO_MAX, type HostMessage } from '../protocol'
+import { type HostWorld, type HostScene, allScenes, type RpgDoMundo } from './mundoDaSessao'
+import { type HostResult } from './resultadoDaSessao'
+import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
+import { filterMapForPlayer } from '../../lib/fogFilter'
+import { travaDaFichaDoJogador } from '../../lib/moveValidation'
+import { congeladaPresaA } from '../../lib/congelar'
+import { escadaDaFicha, mapaDoPiso, pisoDe } from '../../lib/pisos'
+import { type Token, type MapData, type TokenContract } from '../../types/map'
+import { isWorldMap } from '../../lib/caravan'
+import { boardVehicle, vehicleCarrying } from '../../lib/vehicle'
+import { disembarkSpot } from '../../lib/gatherParty'
+import { type Personagem } from '../../lib/personagem'
+import { retratoNoToken } from '../../lib/mudarFicha'
+import { lerAura } from '../../lib/auras'
+import { carriedItemsOf } from '../../lib/items'
+import { mochilaComAVagaAcesa } from '../../lib/luzDoItem'
+import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
+import { type HostSessionOptions } from '../contratoDaSessao'
+import { type PlayerRecord } from './registrosDaSessao'
+import { type ViewInputs } from '../telaEnviadaNoHost'
+import { type AppliedItems, type PlayerStatus } from './tiposDosPedidos'
+import { type PlayerMemory } from '../memoriaNoHost'
+
+// FICHA NA SESSÃO: o que o jogador muda na própria ficha (o piso pela escada, subir e
+// descer do veículo, editar, a aura, acender e usar item).
+// Saiu de hostSession.ts (Fase 3).
+
+export interface ContextoDaFicha {
+  options: HostSessionOptions
+  now: () => number
+  players: Map<string, PlayerRecord>
+  byClient: Map<string, string>
+  ownership: Record<string, string[]>
+  awayPlayers: Set<string>
+  lastPisoChangeAt: Map<string, number>
+  lastVehicleActionAt: Map<string, number>
+  lastTokenPhotoAt: Map<string, number>
+  pinAudiences: Map<string, Set<string>>
+  loans: Map<string, { ownerId: string; borrowerId: string }>
+  helperLoans: Map<string, { playerId: string; contrato: TokenContract }>
+  lastViews: Map<string, ViewInputs>
+  loansFor: (playerId: string) => Map<string, TokenContract>
+  tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
+  statusOf: (playerId: string) => PlayerStatus
+  memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
+  sceneFor: (playerId: string, world: HostWorld) => HostScene | null
+  inPausedScene: (scene: HostScene | null) => boolean
+  backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
+  resendView: (clientId: string, playerId: string, world: HostWorld) => HostResult
+  reply: (clientId: string, msg: HostMessage) => HostResult
+  fichasDoPersonagem: (playerId: string, world: HostWorld) => { token: Token; scene: HostScene }[]
+  personagensDeJogador: (world: HostWorld) => ReadonlySet<string>
+  npcDoMestre: (token: Token, deJogador: ReadonlySet<string>) => boolean
+  autoriaDosItens: (playerId: string) => Pick<AppliedItems, 'autoria'>
+  masterChatSend: (raw: string) => HostResult & { sent: boolean }
+}
+
+export function criarFichaNaSessao(ctx: ContextoDaFicha) {
+  const {
+    options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt,
+    pinAudiences, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
+    inPausedScene, backgroundSceneId, resendView, reply, fichasDoPersonagem, personagensDeJogador, npcDoMestre,
+    autoriaDosItens, masterChatSend,
+  } = ctx
+
+  /**
+   * PISOS NA MESMA CENA — o jogador toca "Subir"/"Descer" com a ficha na
+   * escada. A autoridade é aqui, no molde da porta: a ficha é DELE e está no
+   * recorte que ele tem agora, a escada também (secreta, no escuro ou de outro
+   * piso não está) e a ficha está encostada nela (`escadaDaFicha`). O piso de
+   * destino sai da ESCADA, nunca do jogador: a mensagem só traz os dois ids.
+   * Pedido que não vale morre em silêncio, como o `token.edit` de quem não é
+   * dono: responder "recusado" ensinaria quais escadas existem.
+   */
+  function handleTokenPiso(clientId: string, msg: TokenPisoMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return { outbound: [] }
+    if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return { outbound: [] }
+    const scene = sceneFor(playerId, world)
+    // Cena pausada: nada anda, nem de piso (mesma regra da porta).
+    if (scene === null || inPausedScene(scene)) return { outbound: [] }
+    // O limite vem ANTES do recorte, que é a parte cara (mesma ordem da porta).
+    const at = now()
+    const last = lastPisoChangeAt.get(playerId)
+    if (last !== undefined && at - last < PISO_CHANGE_MIN_INTERVAL_MS) return { outbound: [] }
+    lastPisoChangeAt.set(playerId, at)
+
+    const map = scene.map
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
+    if (!view.map.tokens.some((t) => t.id === msg.tokenId) || !view.map.stairs.some((s) => s.id === msg.stairId)) return { outbound: [] }
+    // Posição, piso e escada do mapa do MESTRE: o recorte só disse que o jogador pode vê-los.
+    const token = map.tokens.find((t) => t.id === msg.tokenId)
+    const stair = map.stairs.find((s) => s.id === msg.stairId)
+    if (token === undefined || stair === undefined) return { outbound: [] }
+    // As travas do passo seguram a escada também: cadeado e ficha congelada pelo mestre.
+    if (travaDaFichaDoJogador(token) !== null) return { outbound: [] }
+    // CONGELAR FICHA: nem levando ficha congelada — ela subiria junto (`comFichaNoPiso`).
+    if (congeladaPresaA(map, [token.id]) !== null) return { outbound: [] }
+    const escada = escadaDaFicha({ stairs: [stair], grid: map.grid }, token)
+    if (escada === null) return { outbound: [] }
+    return { outbound: [], applyPiso: { tokenId: token.id, piso: escada.destino, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
+   * VEÍCULO — o que o "Subir" e o "Descer" conferem antes de olhar o veículo:
+   * a ficha é DELE e está na cena dele, fora do mapa-mundi (a caravana é do
+   * mestre), com limite de frequência (o recorte é a parte cara). Pedido que
+   * não vale aqui morre em silêncio (`null`), como o da escada; a cena
+   * pausada, o "Volto já" e as travas do passo voltam com motivo.
+   */
+  function vehicleRequestScene(
+    clientId: string,
+    tokenId: string,
+    world: HostWorld,
+  ): { playerId: string; scene: HostScene; token: Token } | { refuse: HostResult } | null {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return { refuse: reply(clientId, { type: 'error', reason: 'not_joined' }) }
+    if (statusOf(playerId) !== 'playing') return null
+    if (!(ownership[playerId] ?? []).includes(tokenId)) return null
+    const scene = sceneFor(playerId, world)
+    if (scene === null || isWorldMap(scene.map)) return null
+    const token = scene.map.tokens.find((t) => t.id === tokenId)
+    if (token === undefined) return null
+    const at = now()
+    const last = lastVehicleActionAt.get(playerId)
+    if (last !== undefined && at - last < VEHICLE_ACTION_MIN_INTERVAL_MS) return null
+    lastVehicleActionAt.set(playerId, at)
+    const refuse = (reason: VehicleRejection) => ({ refuse: reply(clientId, { type: 'vehicle.rejected', reason }) })
+    if (inPausedScene(scene)) return refuse('paused')
+    if (awayPlayers.has(playerId)) return refuse('locked')
+    const trava = travaDaFichaDoJogador(token)
+    if (trava !== null) return refuse(trava)
+    return { playerId, scene, token }
+  }
+
+  /** O recorte de AGORA do jogador nesta cena: o que ele vê (veículo marcado com `embarcavel`). */
+  function viewNow(playerId: string, scene: HostScene, world: HostWorld): MapData {
+    const map = scene.map
+    const memory = memoryFor(playerId, map, world)
+    return filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms).map
+  }
+
+  /**
+   * VEÍCULO — "Subir": sobe na hora, sem o mestre. O veículo precisa estar no
+   * recorte dele marcado como `embarcavel` (veículo que a névoa, o mestre ou o
+   * piso escondem não existe para ele: silêncio), e `boardVehicle` decide no
+   * mapa do MESTRE: perto (`isNearVehicle`) e com lugar. `cheio` e `longe` voltam
+   * como aviso curto; o resto dos motivos de `boardVehicle` não acontece com o
+   * veículo à vista e morre calado. Quem já está a bordo: nada muda, nada volta.
+   */
+  function handleVehicleBoard(clientId: string, msg: VehicleBoardMessage, world: HostWorld): HostResult {
+    const checked = vehicleRequestScene(clientId, msg.tokenId, world)
+    if (checked === null) return { outbound: [] }
+    if ('refuse' in checked) return checked.refuse
+    const { playerId, scene, token } = checked
+    const view = viewNow(playerId, scene, world)
+    if (view.tokens.find((t) => t.id === msg.vehicleId)?.embarcavel !== true || !view.tokens.some((t) => t.id === token.id)) return { outbound: [] }
+    // CONGELAR FICHA: a ficha congelada a bordo seguraria o veículo; quem LEVA uma congelada também não sobe.
+    if (congeladaPresaA(scene.map, [token.id]) !== null) return reply(clientId, { type: 'vehicle.rejected', reason: 'congelado' })
+    const result = boardVehicle(scene.map, msg.vehicleId, token.id)
+    if (!result.ok) {
+      if (result.motivo === 'cheio' || result.motivo === 'longe') return reply(clientId, { type: 'vehicle.rejected', reason: result.motivo })
+      return { outbound: [] }
+    }
+    if (result.map === scene.map) return { outbound: [] }
+    return { outbound: [], applyVehicle: { op: 'board', vehicleId: msg.vehicleId, tokenId: token.id, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
+   * VEÍCULO — "Descer": a ficha sai da lista e fica onde está; em cima do
+   * veículo, vai para a casa livre ao lado (`disembarkSpot`), contando só as
+   * fichas que ele vê — desviar de uma escondida diria que há algo ali. Fora de
+   * veículo: nada (a tela dele estava atrasada; o snapshot corrige). Se ela era
+   * a motorista, o próximo a bordo vira motorista (`driverOf`).
+   */
+  function handleVehicleLeave(clientId: string, msg: VehicleLeaveMessage, world: HostWorld): HostResult {
+    const checked = vehicleRequestScene(clientId, msg.tokenId, world)
+    if (checked === null) return { outbound: [] }
+    if ('refuse' in checked) return checked.refuse
+    const { playerId, scene, token } = checked
+    const vehicle = vehicleCarrying(scene.map, token.id)
+    if (vehicle === null) return { outbound: [] }
+    const seen = new Set(viewNow(playerId, scene, world).tokens.map((t) => t.id))
+    // O próprio veículo sempre conta: ela não desce em cima dele.
+    const unseen = new Set(scene.map.tokens.filter((t) => !seen.has(t.id) && t.id !== vehicle.id).map((t) => t.id))
+    const spot = disembarkSpot(mapaDoPiso(scene.map, pisoDe(token)), vehicle, token, unseen)
+    return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
+   * Jogador troca o nome e a foto do PRÓPRIO token. A autoridade é aqui: o
+   * token precisa existir no mapa do mestre E estar na posse DELE
+   * (`ownership`) — sem essa checagem qualquer jogador renomearia o dragão do
+   * mestre ou trocaria a cara do personagem do colega.
+   *
+   * Pedido de quem não é dono morre em silêncio, como o sinal fora do
+   * intervalo: não é mensagem malformada (a forma é válida), é pedido que não
+   * vale — responder "recusado" só ensinaria quais ids existem no mapa.
+   */
+  function handleTokenEdit(clientId: string, msg: TokenEditMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return { outbound: [] }
+    // A tela dele já pôs a edição (otimista) e só volta pelo snapshot seguinte:
+    // recusado, o recorte dele precisa sair de novo mesmo sem a cena mudar. Sem
+    // broadcast nenhum (a recusa não muda o mundo), só o `resendView` o manda
+    // (análise 18/11, 2.2). Sai em toda recusa, com id que existe ou não: não ensina nada.
+    const refuse = (): HostResult => {
+      lastViews.delete(playerId)
+      return resendView(clientId, playerId, world)
+    }
+    if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return refuse()
+    // Ficha EMPRESTADA (ajudante contratado) é do mestre: o jogador anda com ela, não a renomeia.
+    // Ficha emprestada (dono fora): quem a joga move, mas o nome e a cara são do dono.
+    if (helperLoans.has(msg.tokenId) || loans.get(msg.tokenId)?.borrowerId === playerId) return refuse()
+    // O token pode estar em qualquer cena: a ficha é do jogador, não do mapa aberto.
+    const scene = allScenes(world).find((s) => s.map.tokens.some((t) => t.id === msg.tokenId))
+    if (scene === undefined) return refuse()
+    // NPC EMPRESTADO: NPC do mestre dado pelo "Atribuir" anda e vê, mas o nome e a foto são do mestre.
+    // A peça do acervo ligada a personagem Jogador é a ficha dele (`npcDoMestre`): essa ele edita.
+    const deJogador = personagensDeJogador(world)
+    if (scene.map.tokens.some((t) => t.id === msg.tokenId && npcDoMestre(t, deJogador))) return refuse()
+    if (msg.image !== undefined) {
+      const at = now()
+      const last = lastTokenPhotoAt.get(playerId)
+      // Descartada: a tela do jogador já mostra a foto nova (edição otimista) e
+      // nenhum broadcast a desfaria — para o host a tela dele não mudou. Volta
+      // a tela recebida por último, com a foto que vale.
+      if (last !== undefined && at - last < TOKEN_PHOTO_MIN_INTERVAL_MS) return resendView(clientId, playerId, world)
+      lastTokenPhotoAt.set(playerId, at)
+    }
+    const fichaComAFoto = typeof msg.image === 'string' ? fichaComAFotoNoRetrato(scene.map.tokens.find((t) => t.id === msg.tokenId), msg.image, world.rpg) : undefined
+    return {
+      outbound: [],
+      applyTokenEdit: { tokenId: msg.tokenId, name: msg.name, image: msg.image, ...backgroundSceneId(scene, world), ...(fichaComAFoto === undefined ? {} : { fichaComAFoto }) },
+    }
+  }
+
+  /**
+   * A FOTO SEGUE A FICHA, do lado do host: a ficha de personagem ligada ao
+   * token, com a foto nova no retrato, quando o retrato dela venceria a foto
+   * no mapa (`retratoNoToken` do token já com a foto). É o host que grava, e
+   * não o Salvar da ficha pelo jogador: o envio dele podia ficar para trás (a
+   * ficha ainda salvando, a lista dele sem a ficha) e, com a pasta no Lobby, a
+   * mesa recusava o retrato embutido — o retrato velho voltava por cima da foto.
+   */
+  function fichaComAFotoNoRetrato(token: Token | undefined, foto: string, rpg: RpgDoMundo | undefined): Personagem | undefined {
+    const personagemId = token?.characterId ?? null
+    if (personagemId === null) return undefined
+    const personagem = rpg?.personagens.find((candidato) => candidato.id === personagemId)
+    if (personagem === undefined || retratoNoToken({ image: null, imageData: foto }, personagem) === null) return undefined
+    return { ...personagem, retrato: foto }
+  }
+
+  /**
+   * AURA DA FICHA: o jogador liga ou desliga a aura da PRÓPRIA ficha (o mestre
+   * é quem escolhe qual). Mesma autoridade do `token.edit`: só o dono, nunca a
+   * emprestada nem o NPC do mestre dado pelo "Atribuir". Ficha sem aura (o
+   * mestre não deu, ou tirou nesse meio-tempo) recusa: o jogador não cria aura.
+   * Recusa em silêncio, com o recorte dele saindo de novo (a tela dele já
+   * trocou o interruptor, otimista).
+   */
+  function handleTokenAura(clientId: string, msg: TokenAuraMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return { outbound: [] }
+    // A tela dele já trocou (otimista): a recusa reenvia o recorte (`resendView`), senão ficava até outra mudança.
+    const refuse = (): HostResult => {
+      lastViews.delete(playerId)
+      return resendView(clientId, playerId, world)
+    }
+    if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return refuse()
+    if (helperLoans.has(msg.tokenId) || loans.get(msg.tokenId)?.borrowerId === playerId) return refuse()
+    const scene = allScenes(world).find((s) => s.map.tokens.some((t) => t.id === msg.tokenId))
+    const token = scene?.map.tokens.find((t) => t.id === msg.tokenId)
+    if (scene === undefined || token === undefined || npcDoMestre(token, personagensDeJogador(world))) return refuse()
+    const aura = lerAura(token.aura)
+    if (aura === null) return refuse()
+    // Já está como ele pediu: nada a gravar, nada a mandar.
+    if (aura.ligada === msg.ligada) return { outbound: [] }
+    return { outbound: [], applyTokenEdit: { tokenId: msg.tokenId, auraLigada: msg.ligada, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
+   * ITEM QUE ILUMINA: o jogador acende ou apaga um item da mochila da PRÓPRIA
+   * ficha. Mesma autoridade do `token.aura` (só o dono; nunca a emprestada nem
+   * o NPC do "Atribuir"); a vaga tem de estar na mochila do mapa do mestre e o
+   * item, iluminar (`mochilaComAVagaAcesa`). Grava pelo caminho dos itens (o
+   * do "Dar a…"), que leva à ficha e espelha nas outras cenas. Recusa em
+   * silêncio, com o recorte dele saindo de novo (a tela já trocou, otimista).
+   */
+  function handleItemAcender(clientId: string, msg: ItemAcenderMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return { outbound: [] }
+    // A tela dele já trocou (otimista): a recusa reenvia o recorte (`resendView`), senão ficava até outra mudança.
+    const refuse = (): HostResult => {
+      lastViews.delete(playerId)
+      return resendView(clientId, playerId, world)
+    }
+    // A ficha DELE de verdade (`fichasDoPersonagem`): dono, sem empréstimo, e NPC só a
+    // peça do acervo ligada a personagem do tipo Jogador — toda peça do acervo nasce NPC.
+    const ficha = fichasDoPersonagem(playerId, world).find(({ token: t }) => t.id === msg.tokenId)
+    if (ficha === undefined) return refuse()
+    const { scene, token } = ficha
+    const vaga = carriedItemsOf(token).find((item) => item.id === msg.itemId)
+    if (vaga === undefined || vaga.luz === undefined) return refuse()
+    const mochila = mochilaComAVagaAcesa(carriedItemsOf(token), msg.itemId, msg.acesa)
+    // Já está como ele pediu: nada a gravar, nada a mandar.
+    if (mochila === null) return { outbound: [] }
+    return { outbound: [], applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...autoriaDosItens(playerId) } }
+  }
+
+  /**
+   * "USAR" FORA DA BATALHA (Fase 8, SISTEMA.md §5.2): a ficha `tokenId` tem de
+   * ser DELE de verdade (`fichasDoPersonagem`: sem empréstimo, sem NPC do
+   * mestre) e ligada a um personagem; o alvo, uma ficha da MESMA cena. A vaga,
+   * o efeito e o gasto a mesa do mestre confere na cópia dela
+   * (`options.usarItemFora`): o pedido traz só ids. Valeu: a linha vai ao chat
+   * Global (como o aviso do mestre) e a ficha nova chega pelo recorte de sempre.
+   */
+  function handleItemUsar(clientId: string, msg: ItemUsarMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    const jogador = playerId === undefined ? undefined : players.get(playerId)
+    if (playerId === undefined || jogador === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    const recusa = (motivo: string): HostResult => reply(clientId, { type: 'item.usar.result', reqId: msg.reqId, ok: false, motivo: motivo.slice(0, ITEM_USAR_MOTIVO_MAX) })
+    if (statusOf(playerId) !== 'playing') return recusa('Você ainda não está na mesa')
+    const usar = options.usarItemFora
+    if (usar === undefined) return recusa('O mestre não usa item pela rede nesta versão')
+    const ficha = fichasDoPersonagem(playerId, world).find(({ token: candidato }) => candidato.id === msg.tokenId)
+    // Segurança (aceite 3 da Fase 8): a ficha de outro (ou emprestada) cai aqui, antes de qualquer leitura da mochila.
+    if (ficha === undefined || ficha.token.characterId === null) return recusa('Esta ficha não é sua')
+    const alvo = ficha.scene.map.tokens.find((candidato) => candidato.id === msg.alvoTokenId)
+    if (alvo === undefined || alvo.characterId === null) return recusa('Quem recebe precisa ser você ou uma ficha de jogador nesta cena')
+    const feito = usar({
+      sceneKey: ficha.scene.sceneId ?? ficha.scene.map.id,
+      tokenId: ficha.token.id,
+      personagemId: ficha.token.characterId,
+      vagaId: msg.vagaId,
+      alvoPersonagemId: alvo.characterId,
+      quem: nomeDoJogadorNoHistorico(jogador.name),
+    })
+    if (!feito.ok) return recusa(feito.motivo)
+    const { sent: _saiu, ...doChat } = masterChatSend(feito.texto)
+    return { ...doChat, outbound: [...doChat.outbound, { clientId, msg: { type: 'item.usar.result', reqId: msg.reqId, ok: true } }] }
+  }
+
+  return {
+    handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handleTokenPiso, handleVehicleBoard,
+    handleVehicleLeave,
+  }
+}
