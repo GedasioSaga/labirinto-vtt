@@ -16,6 +16,11 @@
   - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
   - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
   - `world.ts`, com o tipo `Point`, que é importado no app inteiro.
+- Pedaços que saíram dos gigantes de desenho (Fase 3, 11/12/2026). O arquivo de origem continua exportando tudo o que exportava (reexporta daqui), então quem chama não muda:
+  - `agua/shaderDaAgua.ts`: o vértice e o pixel da água e da lava, e `PONTES_NA_AGUA` (o shader a usa). O programa e o resto ficam em `aguaDoMapa.ts`. Teste: `aguaDoMapa.shader.test.ts` (hash do texto).
+  - `ambiente/shaderDasParticulas.ts`: o vértice e o pixel das partículas do Ambiente. O véu do relâmpago fica em `drawAmbiente.ts`, junto de quem o usa. Teste: `drawAmbiente.shader.test.ts`.
+  - `moveis/chaveDoMovel.ts` (a chave da imagem do Meio-Termo: nível, pegada, curva da cerca, texto, semente, e as contas pequenas da silhueta) e `moveis/chaveDesenhada.ts` (a chave do móvel e da planta no Desenhado). O cache e a fila ficam em `rasterDosMoveis.ts`. Teste: `rasterDosMoveis.chaves.test.ts` (hash das chaves de todo tipo).
+  - `fichas/`, do `tokensRenderer.ts`: `desenhoDaFicha.ts` (fantasma, selo do Volto já, tracejado do segredo, levantar, poses do anel da vez), `tiposDoRenderer.ts` (`TokensMotion`, `TokenGlideContext`, `TokensRenderer`), `entradaDaFicha.ts` (`TokenEntry`, `TokenPaint`, os vazios do `draw`, tempos e curvas) e `pecasDaFicha.ts` (balão do guarda, sprite com máscara, barra de vida, círculo, textura do arquivo: só leem a entrada). O closure `createTokensRenderer` fica em `tokensRenderer.ts`. Teste: os `tokensRenderer.*.test.ts` (o anel da vez: `tokensRenderer.vez.test.ts`).
 - Gestos por ferramenta, **o molde para partir o `pointerdown`**:
   - `*Gesture.ts`, 13 arquivos: `wallGesture.ts`, `wheelGesture.ts`, `laserGesture.ts`...
   - `*NoEditor.ts`, 10 arquivos: `aguaNoEditor.ts`, `carimboNoEditor.ts`, `neblinaNoEditor.ts`...
