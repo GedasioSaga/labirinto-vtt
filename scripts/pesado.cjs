@@ -6,8 +6,9 @@
  *   ex.: cd client; NODE_OPTIONS=--max-old-space-size=12288 node ../scripts/pesado.cjs -- rtk proxy npx tsc --noEmit
  *
  * A trava é a pasta tmp/pesado.lock (mkdir é atômico) com um dono.txt. Só
- * quem criou solta: um agente nunca apaga a trava de outro. Trava com mais
- * de 40 min é de agente morto e sai. Espera até 8 min; sem trava nesse tempo
+ * quem criou solta: um agente nunca apaga a trava de outro. Trava cujo
+ * processo dono sumiu (morto pelo timeout da tool) ou com mais de 40 min é
+ * de agente morto e sai. Espera até 8 min; sem trava nesse tempo
  * sai com 75 (rode de novo). Fora isso, sai com o código do comando.
  */
 const { spawnSync } = require('node:child_process')
@@ -41,12 +42,31 @@ function pegarTrava() {
   return marca
 }
 
+/** O processo dono ainda existe? (kill com sinal 0 só pergunta.) */
+function donoVivo() {
+  let pid
+  try {
+    pid = Number(fs.readFileSync(DONO, 'utf8').split(' ')[0])
+  } catch {
+    return true // dono.txt ainda sendo escrito: conta como vivo
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (erro) {
+    return erro.code === 'EPERM'
+  }
+}
+
+/** Trava de agente morto: o processo dono sumiu (morto pelo timeout da tool) ou passou de 40 min. */
 function travaVelha() {
   try {
-    return Date.now() - fs.statSync(TRAVA).mtimeMs > TRAVA_VELHA_MS
+    if (Date.now() - fs.statSync(TRAVA).mtimeMs > TRAVA_VELHA_MS) return true
   } catch {
     return false
   }
+  return !donoVivo()
 }
 
 function soltarTrava(marca) {
@@ -63,7 +83,7 @@ function esperarTrava() {
     const marca = pegarTrava()
     if (marca !== null) return marca
     if (travaVelha()) {
-      console.error('[pesado] trava com mais de 40 min (agente morto): retirada')
+      console.error('[pesado] trava de agente morto (processo dono sumiu ou mais de 40 min): retirada')
       fs.rmSync(TRAVA, { recursive: true, force: true })
       continue
     }
