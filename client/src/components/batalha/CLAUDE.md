@@ -4,7 +4,7 @@
 As telas React da batalha, do mestre e do jogador. São 162 arquivos de código.
 - Telas do mestre: `BatalhaDoMestre.tsx` (1.027), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`.
 - Tela do jogador: `BatalhaDoJogador.tsx` (832). Ela lê só o recorte do host (`batalhaEstado`, `batalhaEfeitos`) e manda pedidos. A caixa REAÇÃO sai de `reacoesDaCaixa`, com as técnicas de `tecnicasDaReacao` (`regras/batalha/reacao.ts`, a mesma leitura do portão do host).
-- Peças que a janela da batalha ou o site também importam: `MiraDoGolpe.tsx` ⚠ (1.564), `PassivasDaBatalha.tsx` ⚠ (1.447), `EfeitosDaBatalha.tsx`, `MenuDaCarta`, `regraDaMira`, `ladosDaMira`.
+- Peças que a janela da batalha ou o site também importam: `MiraDoGolpe.tsx` (979), `PassivasDaBatalha.tsx` ⚠ (1.447), `EfeitosDaBatalha.tsx`, `MenuDaCarta`, `regraDaMira`, `ladosDaMira`.
 - `dadosDoMenu.ts` (971): a fachada que monta os dados do menu da carta. Ficaram nela os golpes (`golpesDeHabilidade` `:461`, `golpesDeAtaque` `:726`, os de item), as armas, as recargas, a conta do golpe e a leitura do cartão (`leituraDoCartao` `:140`). O resto mora em `doMenu/` e a fachada reexporta tudo, então quem está fora da pasta importa de `dadosDoMenu`, como sempre:
   - `doMenu/tipos.ts`: os tipos que o menu entrega às telas (`GolpeNaTela`, `DanoNaTela`, `BalaNaTela`, `OpcaoNaTela`, `CuraNaMira`).
   - `doMenu/tiposDaMira.ts`: os tipos da mira (`AlvoNaMira`, `GradeDaMira`, `MiraDoRecorte`, `AberturaDaMira`).
@@ -14,10 +14,12 @@ As telas React da batalha, do mestre e do jogador. São 162 arquivos de código.
   - `doMenu/textos.ts`: `formatarNumero`, a ação, o custo, o tempo e `danoNaTela`.
   - `doMenu/reacaoEEfeitos.ts`: as saídas da reação, os efeitos tocáveis e o texto dos testes.
   - `doMenu/caracterizacao.test.ts`: prende a lista de exports da fachada e os textos puros. Rode-o antes e depois de mexer na pasta.
-- `MiraDoGolpe.tsx` ⚠ (1.025): o componente da mira e o estado dela. As partes moram em `daMiraDoGolpe/` e a mira reexporta o que exportava (`pedidoDoGolpe`, `corDoGolpe`, `ChipsDaOpcao`, `MarcasDaMira`):
+- `MiraDoGolpe.tsx` (979): o componente da mira e o estado dela. As partes moram em `daMiraDoGolpe/` e a mira reexporta o que exportava (`pedidoDoGolpe`, `corDoGolpe`, `ChipsDaOpcao`, `MarcasDaMira`):
   - `pedidoDaMira.ts` (`EscolhaDaMira`, `pedidoDoGolpe`), `textosDaMira.ts` (as notas, o lado, a cor do golpe), `OpcaoDeBala.tsx` e `pecasDaMira.tsx` (chips, pergunta, miniatura, marcas no mapa);
   - `LinhaDoAlvo.tsx` (uma linha da lista de alvos), `ChavesDosAjustes.tsx` (Surpresa e Perfurante) e `SeloDaMira.tsx`: só desenham; o estado fica na mira, que passa os valores e ouve as mudanças;
-  - `caracterizacao.test.tsx`: a digital do HTML, os pedidos e as recusas da mira. Rode-o antes e depois de mexer na mira.
+  - `alturaDaMira.ts` (`useAlturaDaMira`): mede o `max-height` da mira ao abrir e a cada `resize` (o teto do menu que a cerca, a caixa fixa, o mínimo de 260 px);
+  - `miraNoChao.ts` (`miraParaOChao`): monta a `MiraNoMapa` que vai ao chão e o `fio` da mesa; mostrar e apagar continuam no efeito da mira;
+  - `caracterizacao.test.tsx`: a digital do HTML, os pedidos e as recusas da mira, a altura medida e a mira no chão (linha virada, centro na casa e na ficha, sem grade, ao fechar). Rode-o antes e depois de mexer na mira.
 - Subpastas: `editor/` (as peças do construtor de mecânicas, como `editor/pecas/PecaTransformacao.tsx`), `alcance/`, `acumulador/`, `blocos/`, `doMenu/` e `daMiraDoGolpe/` (acima).
 - `contratoDoCombate.testkit.ts` + `contratoDoCombate.test.ts`: o contrato do combate. Ele monta host (`criarBatalhaNoHost`) e jogador de verdade.
 
@@ -38,7 +40,7 @@ As telas React da batalha, do mestre e do jogador. São 162 arquivos de código.
 - `BatalhaDoJogador.tsx` importa `stores/batalha/miraNaMesa`, e essa store vai junto para o site. Não ponha store só do mestre em arquivo que o jogador ou o site usam.
 
 ## Plano de corte (Fase 3, item 5)
-- Os acima de 1.000 linhas: `MiraDoGolpe.tsx` (1.025), `PassivasDaBatalha.tsx` (1.447) e `BatalhaDoMestre.tsx` (1.027). A guarda os mantém na catraca: só podem diminuir. `dadosDoMenu.ts` já desceu para 971 (Fase 3, faixa C, rodada 1).
+- Os acima de 1.000 linhas: `PassivasDaBatalha.tsx` (1.447) e `BatalhaDoMestre.tsx` (1.027). A guarda os mantém na catraca: só podem diminuir. `dadosDoMenu.ts` já desceu para 971 (Fase 3, faixa C, rodada 1) e `MiraDoGolpe.tsx` para 979 (rodada 2).
 - Antes de partir, as contas que estão em `dadosDoMenu.ts` e `MiraDoGolpe.tsx` vão para `lib/batalha/` ou `regras/` (Fase 2). Depois a tela se divide por parte visível: menu, mira, faixa, reação.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização.

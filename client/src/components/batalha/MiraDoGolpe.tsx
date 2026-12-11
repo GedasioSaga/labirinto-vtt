@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { rasgo, sementeDe } from './ListaDeTecnicas'
 import { PerguntasDosRequisitos, faltaResponder, respostasDeAgora } from './PerguntasDosRequisitos'
@@ -17,7 +17,7 @@ import {
 import { pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
-import { descreverAlcance, olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
+import { descreverAlcance, olhaNaDiagonal } from '../../lib/batalha/alcance/forma'
 import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
@@ -46,12 +46,14 @@ import {
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
 import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, ladoQueCabeSemChao, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from './regraDaMira'
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
-import { acaoDaMiraDoGolpe, alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
+import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
 import { balaAoAbrir, OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
 import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
 import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
 import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
+import { useAlturaDaMira } from './daMiraDoGolpe/alturaDaMira'
+import { miraParaOChao } from './daMiraDoGolpe/miraNoChao'
 import './batalha.css'
 import './combate.css'
 export { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira } from './daMiraDoGolpe/pecasDaMira'
@@ -126,10 +128,6 @@ export interface MiraDoGolpeProps {
   oportunidade?: string | null
 }
 const ACOES_PERGUNTADAS: readonly AcaoDaTecnica[] = ['simples', 'completa', 'bonus', 'livre']
-
-/** D8: a mira cabe na tela: a altura até o fundo da janela (ou do menu que a cerca), com esta folga. */
-const FOLGA_DA_MIRA = 12
-const MIRA_ALTURA_MIN = 260
 
 export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false, oportunidade = null }: MiraDoGolpeProps) {
   const idBase = useId()
@@ -225,26 +223,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const [mostrarTodos, setMostrarTodos] = useState(false)
   // D8: a mira cabe na tela: o corpo rola por dentro e o pé (Lançar, Voltar) fica sempre à vista.
   const forma = useRef<HTMLFormElement>(null)
-  useLayoutEffect(() => {
-    const el = forma.current
-    if (el === null) return
-    const medir = () => {
-      const topo = el.getBoundingClientRect().top
-      let fundo = window.innerHeight
-      // O menu que cerca a mira tem teto de altura (em px) ou é uma caixa fixa com fundo (a coluna do menu na
-      // Arena): a mira não passa dele. Um teto em % ("100%") não é medida em px e fica de fora.
-      for (let pai = el.parentElement; pai !== null; pai = pai.parentElement) {
-        const estilo = window.getComputedStyle(pai)
-        const caixa = pai.getBoundingClientRect()
-        if (estilo.maxHeight.endsWith('px')) fundo = Math.min(fundo, caixa.top + Number.parseFloat(estilo.maxHeight))
-        if (estilo.position === 'fixed' && estilo.bottom !== 'auto') fundo = Math.min(fundo, caixa.bottom)
-      }
-      el.style.maxHeight = `${Math.max(MIRA_ALTURA_MIN, Math.floor(fundo - topo - FOLGA_DA_MIRA))}px`
-    }
-    medir()
-    window.addEventListener('resize', medir)
-    return () => window.removeEventListener('resize', medir)
-  }, [])
+  useAlturaDaMira(forma)
   const estiloDoRasgo = useMemo(() => {
     const semente = sementeDe(golpe.chave)
     return { '--rasgo': rasgo(semente, 6), '--rasgo2': rasgo(semente + 7, 7) } as CSSProperties
@@ -612,32 +591,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
       publicada.current = null
       return
     }
-    const fichaDe = (tokenId: string) => alvos.find((alvo) => alvo.tokenId === tokenId)?.naGrade?.ficha ?? null
-    const centro = golpe.area?.centro === 'ponto' && ponto !== null ? pegadaDaCasa(ponto) : golpe.area?.centro === 'alvo' && centroId !== null ? fichaDe(centroId) : null
-    const mira: MiraNoMapa = {
-      tokenId: quemUsaId,
-      forma,
-      cor,
-      quemUsa: gradeDeQuemAge.deQuemAge,
-      direcao: usaDirecao(forma) ? direcao : null,
-      acendeQuemUsa,
-      mapa: mapaDaConta,
-      centro,
-      alvos: marcados.flatMap((tokenId) => {
-        const ficha = tokenId === quemUsaId ? null : fichaDe(tokenId)
-        return ficha === null ? [] : [ficha]
-      }),
-      fichas: alvos.flatMap((alvo) => (alvo.naGrade === undefined ? [] : [alvo.naGrade.ficha])),
-    }
-    // Fase D: o que vai à mesa (o host resolve a forma pelo cartão dele; os outros veem só as casas).
-    const acao = acaoDaMiraDoGolpe(golpe)
-    if (acao !== null) {
-      mira.fio = {
-        acao,
-        ...(golpe.area?.centro === 'ponto' && ponto !== null ? { ponto } : {}),
-        ...(golpe.area?.centro === 'alvo' && centroId !== null ? { centroId } : {}),
-      }
-    }
+    const mira = miraParaOChao({ golpe, alvos, marcados, quemUsaId, forma, cor, quemUsa: gradeDeQuemAge.deQuemAge, direcao, acendeQuemUsa, mapa: mapaDaConta, ponto, centroId })
     publicada.current = mira
     mostrar(mira)
   }, [alcanceAgora, gradeDeQuemAge, quemUsaId, cor, direcao, acendeQuemUsa, ponto, centroId, marcados, alvos, golpe])

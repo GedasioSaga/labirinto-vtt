@@ -38,6 +38,21 @@ function linhaDeTeste(): GolpeNaTela {
   return { ...achado, chave: 'tecnica:linha-de-teste' }
 }
 
+/** A área longe (o raio em volta de uma casa ou de uma ficha escolhida): o centro vai ao chão e ao fio. */
+function areaLongeDeTeste(centro: 'ponto' | 'alvo'): GolpeNaTela {
+  const nome = `Área Longe de Teste (${centro})`
+  const ficha = comAs(presa.ficha, [tecnica(nome, presa.ficha, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1, centro }, alcance: 6 }, dano: comDano(golpe, 10) }))])
+  const achado = golpesDeHabilidade(ficha, SISTEMA_DO_LABORATORIO, undefined, null, null).find((golpe) => golpe.nome === nome)
+  if (achado === undefined) throw new Error(`o menu não trouxe ${nome}`)
+  return { ...achado, chave: `tecnica:area-longe-${centro}` }
+}
+
+/** A mira que a tela pôs no chão; o id do cartão sai de `randomUUID` e vira um nome fixo. */
+function noChao(): unknown {
+  const local = useMiraNoMapa.getState().local
+  return local === null ? null : JSON.parse(JSON.stringify(local).replace(/"cartaoId":"[^"]+"/g, '"cartaoId":"cartao"'))
+}
+
 const naGrade = (ficha: PegadaNaGrade) => ({ ficha, deQuemAge: QUEM_USA, frente: null, mapa: { ...MAPA_SEM_PAREDES, grade: GRADE } })
 const ALVOS: readonly AlvoNaMira[] = [
   { tokenId: 'tok_presa', nome: 'Presa', lado: 'eu', caiu: false, naGrade: naGrade(QUEM_USA) },
@@ -250,6 +265,315 @@ describe('a mira do golpe, antes do corte', () => {
           "Escolha ao menos um alvo (clique na ficha no mapa ou marque na lista).",
           "A ficha não diz a ação: escolha Simples, Completa, Bônus ou Livre.",
         ],
+      }
+    `)
+  })
+
+  it('a altura da mira: a janela, o teto do menu que a cerca, o teto em %, a caixa fixa e o mínimo', () => {
+    const altura = (): string => raiz.querySelector<HTMLFormElement>('form.bt-mira')?.style.maxHeight ?? 'sem mira'
+    const medirDeNovo = (estilo: Partial<Record<'maxHeight' | 'position' | 'bottom', string>>): string => {
+      raiz.style.maxHeight = estilo.maxHeight ?? ''
+      raiz.style.position = estilo.position ?? ''
+      raiz.style.bottom = estilo.bottom ?? ''
+      act(() => window.dispatchEvent(new Event('resize')))
+      return altura()
+    }
+    abrir(linhaDeTeste(), ALVOS)
+    const solta = altura()
+    expect({
+      solta,
+      comTeto: medirDeNovo({ maxHeight: '400px' }),
+      noMinimo: medirDeNovo({ maxHeight: '100px' }),
+      emPorcento: medirDeNovo({ maxHeight: '100%' }),
+      caixaFixa: medirDeNovo({ position: 'fixed', bottom: '0px' }),
+      fixaSemFundo: medirDeNovo({ position: 'fixed', bottom: 'auto' }),
+    }).toMatchInlineSnapshot(`
+      {
+        "caixaFixa": "260px",
+        "comTeto": "388px",
+        "emPorcento": "756px",
+        "fixaSemFundo": "756px",
+        "noMinimo": "260px",
+        "solta": "756px",
+      }
+    `)
+  })
+
+  it('a mira no chão: a linha que vira, o centro escolhido (casa e ficha), sem grade e ao fechar', () => {
+    /** Fecha a mira de antes (o chão apaga) e abre outra do zero. */
+    const fecharEAbrir = (golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): void => {
+      act(() => root.unmount())
+      root = createRoot(raiz)
+      abrir(golpe, alvos)
+    }
+    abrir(linhaDeTeste(), ALVOS)
+    const linha = noChao()
+    act(() => [...raiz.querySelectorAll('label.bt-mira__lado')].find((label) => label.querySelector('span.bt-sr')?.textContent === 'Cima e esquerda')?.querySelector('input')?.click())
+    const virada = noChao()
+    fecharEAbrir(areaLongeDeTeste('ponto'), ALVOS)
+    const pontoAoAbrir = noChao()
+    act(() => raiz.querySelector<HTMLElement>('[role="gridcell"][aria-label^="Judge"]')?.click())
+    const pontoEscolhido = noChao()
+    act(() => root.unmount())
+    root = createRoot(raiz)
+    const aoFechar = noChao()
+    const emVoltaDaFicha = areaLongeDeTeste('alvo')
+    abrir(emVoltaDaFicha, ALVOS)
+    const seletor = raiz.querySelector<HTMLSelectElement>('.bt-mira__centro select')
+    act(() => {
+      if (seletor === null) throw new Error('sem o seletor do centro')
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(seletor, 'tok_judge')
+      seletor.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const fichaEscolhida = noChao()
+    // A mesma mira aberta perde a grade (as fichas saíram do mapa): o chão apaga.
+    abrir(emVoltaDaFicha, [{ tokenId: 'tok_judge', nome: 'Judge', lado: 'outro', caiu: false }])
+    const semGrade = noChao()
+    expect({ linha, virada, pontoAoAbrir, pontoEscolhido, aoFechar, fichaEscolhida, semGrade }).toMatchInlineSnapshot(`
+      {
+        "aoFechar": null,
+        "fichaEscolhida": {
+          "acendeQuemUsa": false,
+          "alvos": [
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "centro": {
+            "col": 6,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "cor": "azul",
+          "direcao": null,
+          "fichas": [
+            {
+              "col": 5,
+              "row": 5,
+              "tamanho": 1,
+            },
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "fio": {
+            "acao": {
+              "cartaoId": "cartao",
+              "tipo": "habilidade",
+            },
+            "centroId": "tok_judge",
+          },
+          "forma": {
+            "ate": 6,
+            "raio": 1,
+            "tipo": "ficha",
+          },
+          "mapa": {
+            "colunas": 9007199254740991,
+            "grade": 50,
+            "linhas": 9007199254740991,
+            "segmentos": [],
+          },
+          "quemUsa": {
+            "col": 5,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "tokenId": "tok_presa",
+        },
+        "linha": {
+          "acendeQuemUsa": false,
+          "alvos": [
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "centro": null,
+          "cor": "azul",
+          "direcao": "leste",
+          "fichas": [
+            {
+              "col": 5,
+              "row": 5,
+              "tamanho": 1,
+            },
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "fio": {
+            "acao": {
+              "cartaoId": "cartao",
+              "tipo": "habilidade",
+            },
+          },
+          "forma": {
+            "ate": 1,
+            "diagonal": true,
+            "tipo": "linha",
+          },
+          "mapa": {
+            "colunas": 9007199254740991,
+            "grade": 50,
+            "linhas": 9007199254740991,
+            "segmentos": [],
+          },
+          "quemUsa": {
+            "col": 5,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "tokenId": "tok_presa",
+        },
+        "pontoAoAbrir": {
+          "acendeQuemUsa": false,
+          "alvos": [],
+          "centro": null,
+          "cor": "azul",
+          "direcao": null,
+          "fichas": [
+            {
+              "col": 5,
+              "row": 5,
+              "tamanho": 1,
+            },
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "fio": {
+            "acao": {
+              "cartaoId": "cartao",
+              "tipo": "habilidade",
+            },
+          },
+          "forma": {
+            "ate": 6,
+            "raio": 1,
+            "tipo": "ponto",
+          },
+          "mapa": {
+            "colunas": 9007199254740991,
+            "grade": 50,
+            "linhas": 9007199254740991,
+            "segmentos": [],
+          },
+          "quemUsa": {
+            "col": 5,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "tokenId": "tok_presa",
+        },
+        "pontoEscolhido": {
+          "acendeQuemUsa": false,
+          "alvos": [
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "centro": {
+            "col": 6,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "cor": "azul",
+          "direcao": null,
+          "fichas": [
+            {
+              "col": 5,
+              "row": 5,
+              "tamanho": 1,
+            },
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "fio": {
+            "acao": {
+              "cartaoId": "cartao",
+              "tipo": "habilidade",
+            },
+            "ponto": {
+              "col": 6,
+              "row": 5,
+            },
+          },
+          "forma": {
+            "ate": 6,
+            "raio": 1,
+            "tipo": "ponto",
+          },
+          "mapa": {
+            "colunas": 9007199254740991,
+            "grade": 50,
+            "linhas": 9007199254740991,
+            "segmentos": [],
+          },
+          "quemUsa": {
+            "col": 5,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "tokenId": "tok_presa",
+        },
+        "semGrade": null,
+        "virada": {
+          "acendeQuemUsa": false,
+          "alvos": [],
+          "centro": null,
+          "cor": "azul",
+          "direcao": "noroeste",
+          "fichas": [
+            {
+              "col": 5,
+              "row": 5,
+              "tamanho": 1,
+            },
+            {
+              "col": 6,
+              "row": 5,
+              "tamanho": 1,
+            },
+          ],
+          "fio": {
+            "acao": {
+              "cartaoId": "cartao",
+              "tipo": "habilidade",
+            },
+          },
+          "forma": {
+            "ate": 1,
+            "diagonal": true,
+            "tipo": "linha",
+          },
+          "mapa": {
+            "colunas": 9007199254740991,
+            "grade": 50,
+            "linhas": 9007199254740991,
+            "segmentos": [],
+          },
+          "quemUsa": {
+            "col": 5,
+            "row": 5,
+            "tamanho": 1,
+          },
+          "tokenId": "tok_presa",
+        },
       }
     `)
   })
