@@ -11,7 +11,12 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - `registro.ts` (1.398): as linhas do registro e o que o jogador pode desfazer.
 - `vistaDoJogador.ts` (1.401): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha.
 - O construtor de mecânicas:
-  - `mecanica/`: a técnica montada por peças, gravada no cartão (`CartaoDaFicha.mecanica`, com `versao`). Arquivos: `pecas.ts`, `modelo.ts`, `resumo.ts`, `conversao/`;
+  - `mecanica/`: a técnica montada por peças, gravada no cartão (`CartaoDaFicha.mecanica`, com `versao`). Arquivos: `pecas.ts`, `modelo.ts`, `resumo.ts`, `leitura.ts`, `conversao/`. Os quatro primeiros são fachadas: reexportam tudo dos módulos das subpastas (importe da fachada, como sempre):
+    - `dasPecas/`: `tipos.ts` (tetos e tipos da Pergunta à Marca), `tiposDaInvocacaoEDoDevolve.ts` (do Valor ao Reage como sempre e a união `PecaDaMecanica`), `padroes.ts` (`PECA_DE_PARTIDA`, `pecaNova`), `leitor.ts` (primitivas e a condição), `leituraDaPerguntaEDoGatilho.ts`, `leituraDaForma.ts`, `leituraDaInvocacao.ts`, `leituraDoDevolveEDaLigada.ts`. Fica em `pecas.ts`: `lerPecas`, o uso e o gravar;
+    - `doModelo/`: `tipos.ts` (a versão, os tetos e os tipos), `versoes.ts` (`precisaDaVersaoN`), `leitor.ts`, `leituraDoAlvoEDoTeste.ts`, `leituraDoDano.ts`, `leituraDosEfeitos.ts`, `leituraDaReacaoEDoTipo.ts`. Fica em `modelo.ts`: `lerMecanica`;
+    - `doResumo/`: `numerosNaFrase.ts` (`FichaDaPrevia`, a fórmula na frase), `frasesDaCondicao.ts`, `frasesDaInvocacao.ts`, `frasesDasPecas.ts` (`fraseDaPeca`);
+    - `daLeitura/`: `selos.ts` (os selos das peças) e `camposDasPecas.ts` (`comAPeca`: cada peça nova vira campos da linha).
+    - **Sem ciclo:** módulo de subpasta nunca importa valor da fachada (só `import type`). Import de valor da fachada de volta faz `const` do topo ler antes da hora.
   - `mecanicasAMao.ts`: as fichas antigas programadas à mão, uma tabela por `cartaoId`;
   - `requisitos/`: os "só se" e os gastos.
 - Salvar: `batalhaSalva.ts` e `batalhaSalvaNoDisco.ts`.
@@ -40,7 +45,8 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - **Fase 2:** alcance, mira, esquiva e reação vão para `client/src/regras/`, para o site do jogador e o app usarem a mesma conta. Cada regra ganha o teste "mestre e jogador dão o mesmo resultado".
   - Feito (item 6): os selos de alcance (`mudancaDoSelo`, `selosDoAlcance`), o corte dos selos da carta e a caixa REAÇÃO moram em `regras/batalha/` (veja o `CLAUDE.md` de lá). `doGolpe.ts` e `vistaDoJogador.ts` importam de lá.
 - **Fase 3:** `golpe.ts` é o primeiro, com 40 consertos em 60 dias.
-- Depois vêm os outros acima de 1.000 linhas: `mecanica/pecas.ts` (2.336), `mecanica/modelo.ts` (2.335), `mecanicasAMao.ts` (2.320), `combate.ts` (1.791), `vistaDoJogador.ts` (1.401), `registro.ts` (1.398) e `mecanica/resumo.ts` (1.211).
+- Depois vêm os outros acima de 1.000 linhas: `mecanicasAMao.ts` (2.320), `combate.ts` (1.791), `vistaDoJogador.ts` (1.401) e `registro.ts` (1.398).
+  - Feito (11/12): `mecanica/pecas.ts` (2.336 → 237), `mecanica/modelo.ts` (2.335 → 150), `mecanica/resumo.ts` (1.211 → 577) e `mecanica/leitura.ts` (1.043 → 505), nas subpastas acima.
 - O passo a passo de cada pedaço:
   1. Teste de caracterização.
   2. Mover sem mudar o comportamento.
@@ -50,6 +56,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 ## Como testar a área
 - 92 arquivos de teste aqui. Um arquivo: `cd client; npx vitest run src/lib/batalha/foraDaVez.test.ts`. A pasta: `npx vitest run src/lib/batalha/`.
 - **Teste de caracterização pronto:** `src/lib/treino/lutaAutomatica.igual.test.ts` confere o hash de 20 sementes de lutas inteiras (projeto `lento`, de 50 a 100 s). Se mover código daqui mudar o hash, mudou regra.
+- **Caracterização da mecânica montada:** `mecanica/doModelo/caracterizacao.test.ts` (cerca de 1 s) prende a digital da leitura, do gravar, das frases e da linha do motor de todos os modelos prontos e de cada família de peça, mais as recusas de milhares de mecânicas tortas. Mudou a digital = mudou regra ou texto.
 - Fichas de teste: `fichasDaFatia{B..F}.testkit.ts` e `batalha.fixture.ts`.
 - e2e: os specs `lab-*.spec.ts` (laboratório), `b*-*.spec.ts` (balanceador), `mesa-trava-da-mira-em-janela.spec.ts` e `task-jornada-alvos-do-golpe.spec.ts`.
 
