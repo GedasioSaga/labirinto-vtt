@@ -1,0 +1,440 @@
+/** AS CÓPIAS: clonar a seleção (Ctrl+D, Ctrl+V, Alt+arrastar) com nome, cor, grupo, tocha e camada certos, e o que ficou de fora. */
+import type { MapData, Wall, Light, Region } from '../../types/map'
+import type { Selection } from '../../types/tools'
+import * as mapFactory from '../../lib/mapFactory'
+import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneRoomDescendants, type CloneableEntity, type Offset } from '../../lib/entityClone'
+import { descendantsOf } from '../../lib/roomNesting'
+import { chaveDoItem, comGrupos, gruposDasCopias, gruposDoMapa } from '../../lib/gruposSalvos'
+import { existeNoMapa } from '../../lib/tiposDoEditor'
+import { linkBack, travelDestinationOf } from '../../lib/pinTravel'
+import { contextoDeCamadas, type ContextoDeCamadas } from '../../lib/camadas/consulta'
+import type { CamadaId } from '../../types/map'
+import { CAMADA_DO_ABISMO, comAbismos } from '../../lib/abismo'
+import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
+import { comAguas } from '../../lib/agua/dados'
+import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
+import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
+import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS } from '../../lib/carimbos'
+import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
+import { movedRoomIds } from './selecao'
+import { reparentRooms } from './ajudantes'
+
+/**
+ * Onda 3, item 13 — localiza a entidade hoje selecionada e devolve o CLONE
+ * pronto (id novo, deslocado por `offset`), tipado de forma que `kind` e
+ * `entity` sempre casam entre si. `Selection.id` que não existe mais no mapa
+ * (janela de corrida) devolve `null`, sem clonar nada.
+ *
+ * Switch explícito sobre `selection.kind` (em vez de um `Record` genérico
+ * indexado por `selection.kind`) de propósito: um `Record<SelectionKind,
+ * () => Entity>` faz o TypeScript perder a correlação entre o `kind` e o tipo
+ * do `entity` devolvido — a única saída sem `as`/`!` seria estreitar caso a
+ * caso, que é exatamente o que este switch já faz.
+ */
+export function cloneSelectedEntity(map: MapData, selection: Selection, offset: Offset): CloneableEntity | null {
+  switch (selection.kind) {
+    case 'wall': {
+      const entity = map.walls.find((w) => w.id === selection.id)
+      return entity ? cloneEntity({ kind: 'wall', entity }, offset) : null
+    }
+    case 'light': {
+      const entity = map.lights.find((l) => l.id === selection.id)
+      return entity ? cloneEntity({ kind: 'light', entity }, offset) : null
+    }
+    case 'region': {
+      const entity = map.regions.find((r) => r.id === selection.id)
+      return entity ? cloneEntity({ kind: 'region', entity }, offset) : null
+    }
+    case 'token': {
+      const entity = map.tokens.find((t) => t.id === selection.id)
+      return entity ? cloneEntity({ kind: 'token', entity }, offset) : null
+    }
+    case 'prop': {
+      const entity = map.props.find((p) => p.id === selection.id)
+      return entity ? cloneEntity({ kind: 'prop', entity }, offset) : null
+    }
+    case 'stair': {
+      const entity = map.stairs.find((s) => s.id === selection.id)
+      return entity ? cloneEntity({ kind: 'stair', entity }, offset) : null
+    }
+    case 'drawing': {
+      const entity = map.drawings.find((d) => d.id === selection.id)
+      return entity ? cloneEntity({ kind: 'drawing', entity }, offset) : null
+    }
+    case 'floor': {
+      const entity = map.floor.find((p) => p.id === selection.id)
+      return entity ? cloneEntity({ kind: 'floor', entity }, offset) : null
+    }
+    case 'carimbo': {
+      const entity = map.carimbos?.find((c) => c.id === selection.id)
+      return entity ? cloneEntity({ kind: 'carimbo', entity }, offset) : null
+    }
+    case 'pin': {
+      // O pino da escada anda com a escada: não se copia sozinho.
+      const entity = map.pins.find((p) => p.id === selection.id)
+      return entity && !isStairPin(entity) ? cloneEntity({ kind: 'pin', entity }, offset) : null
+    }
+    case 'zone': {
+      const entity = map.concealZones.find((z) => z.id === selection.id)
+      return entity ? cloneEntity({ kind: 'zone', entity }, offset) : null
+    }
+    case 'agua': {
+      const entity = map.aguas?.find((a) => a.id === selection.id)
+      return entity ? cloneEntity({ kind: 'agua', entity }, offset) : null
+    }
+    case 'barranco': {
+      const entity = map.barranco?.riscos.find((r) => r.id === selection.id)
+      return entity ? cloneEntity({ kind: 'barranco', entity }, offset) : null
+    }
+    case 'abismo': {
+      const entity = map.abismos?.find((a) => a.id === selection.id)
+      return entity ? cloneEntity({ kind: 'abismo', entity }, offset) : null
+    }
+  }
+}
+
+/**
+ * Insere uma entidade já clonada (`cloneSelectedEntity`/`cloneEntity`) no
+ * array certo do `map` — despacho puro por `cloned.kind`, reusando os
+ * `mapFactory.addXxx` que já existem (mesmos usados por `addWall`/`addToken`/
+ * etc. abaixo), então a entidade clonada passa pela MESMA função de inserção
+ * que uma entidade nova desenhada na mão passaria.
+ */
+export function addClonedEntity(map: MapData, cloned: CloneableEntity): MapData {
+  switch (cloned.kind) {
+    case 'wall': return mapFactory.addWall(map, cloned.entity)
+    case 'light': return mapFactory.addLight(map, cloned.entity)
+    case 'region': return mapFactory.addRegion(map, cloned.entity)
+    case 'token': return mapFactory.addToken(map, cloned.entity)
+    case 'prop': return mapFactory.addProp(map, cloned.entity)
+    case 'stair': return mapFactory.addStair(map, cloned.entity)
+    case 'drawing': return mapFactory.addDrawing(map, cloned.entity)
+    case 'floor': return mapFactory.addFloorPiece(map, cloned.entity)
+    // Carimbo: a cena cheia (`TETO_DE_CARIMBOS`) não ganha a cópia.
+    case 'carimbo': return (map.carimbos?.length ?? 0) >= TETO_DE_CARIMBOS ? map : comCarimbos(map, [...(map.carimbos ?? []), cloned.entity])
+    case 'pin': return mapFactory.addPin(map, cloned.entity)
+    case 'zone': return mapFactory.addConcealZone(map, cloned.entity)
+    case 'agua': return comAguas(map, [...(map.aguas ?? []), cloned.entity])
+    case 'barranco': {
+      const barranco = barrancoOuVazio(map)
+      return comBarranco(map, { ...barranco, riscos: [...barranco.riscos, cloned.entity] })
+    }
+    case 'abismo': return comAbismos(map, [...(map.abismos ?? []), cloned.entity])
+  }
+}
+
+export const COPIA_NO_TETO_DE_CARIMBOS_TEXT = 'A cena chegou ao limite de objetos: parte da cópia ficou de fora'
+
+export const ESCADA_COLADA_SEM_LIGACAO_TEXT = 'A escada colada não leva mais ao outro andar. Ligue de novo em "Leva a…"'
+
+/**
+ * A camada em que a cópia cairia no mapa de destino. `null`: o tipo não mora
+ * em camada (a zona oculta). A água, o risco do Barranco e o abismo moram
+ * presos na camada deles, sem camada por item.
+ */
+export function camadaDoClone(camadas: ContextoDeCamadas, cloned: CloneableEntity): CamadaId | null {
+  switch (cloned.kind) {
+    case 'wall': return camadas.camadaDe('parede', cloned.entity)
+    case 'light': return camadas.camadaDe('luz', cloned.entity)
+    case 'region': return camadas.camadaDe('regiao', cloned.entity)
+    case 'token': return camadas.camadaDe('ficha', cloned.entity)
+    case 'prop': return camadas.camadaDe('objeto', cloned.entity)
+    case 'stair': return camadas.camadaDe('escada', cloned.entity)
+    case 'drawing': return camadas.camadaDe('desenho', cloned.entity)
+    case 'floor': return camadas.camadaDe('peca', cloned.entity)
+    case 'carimbo': return camadas.camadaDe('carimbo', cloned.entity)
+    case 'pin': return camadas.camadaDe('pino', cloned.entity)
+    case 'zone': return null
+    case 'agua': return CAMADA_DA_AGUA
+    case 'barranco': return CAMADA_DO_BARRANCO
+    case 'abismo': return CAMADA_DO_ABISMO
+  }
+}
+
+/**
+ * CARIMBO IMPORTADO colado em OUTRA cena leva a imagem dele: sem a entrada em
+ * `carimbosImportados` do destino, o objeto nascia invisível e ainda barrava a
+ * passagem (análise de 18/11/2026). A imagem é um `data:` inteiro, então copiar
+ * a entrada basta. Tipo da biblioteca, ou entrada que o destino já tem: o mesmo mapa.
+ */
+export function comImagemDoCarimbo(target: MapData, source: MapData, tipo: string): MapData {
+  if (!ehTipoImportado(tipo)) return target
+  const doDestino = target.carimbosImportados ?? []
+  if (doDestino.some((importado) => importado.id === tipo)) return target
+  const importado = source.carimbosImportados?.find((candidato) => candidato.id === tipo)
+  return importado === undefined ? target : comCarimbosImportados(target, [...doDestino, importado])
+}
+
+/**
+ * Liga cada parede e cada sub-sala da Sala copiada à cópia dela, para o grupo
+ * acompanhar a cópia (`comGruposDoLote`). Pela ORDEM: `cloneLinkedWalls` e
+ * `cloneRoomDescendants` (lib/entityClone.ts) devolvem as cópias na ordem das
+ * listas de origem. Contagem que não bate (a regra de lá mudou): não anota
+ * nada, e o grupo daquela Sala só não acompanha.
+ */
+export function anotarCopiasDaSala(
+  copiaDe: Map<string, SelectionItem>,
+  source: MapData,
+  salaId: string,
+  paredes: readonly Wall[],
+  dentro: { regions: Region[]; walls: Wall[] },
+): void {
+  const paredesDe = (regionId: string): Wall[] => source.walls.filter((w) => w.regionId === regionId)
+  const anotar = (kind: 'wall' | 'region', originais: readonly { id: string }[], copias: readonly { id: string }[]): void => {
+    if (originais.length !== copias.length) return
+    originais.forEach((original, i) => copiaDe.set(chaveDoItem({ kind, id: original.id }), { kind, id: copias[i].id }))
+  }
+  anotar('wall', paredesDe(salaId), paredes)
+  const idsDeDentro = new Set(descendantsOf(source.regions, salaId).map((r) => r.id))
+  const subSalas = source.regions.filter((r) => idsDeDentro.has(r.id))
+  anotar('region', subSalas, dentro.regions)
+  anotar('wall', subSalas.flatMap((sub) => paredesDe(sub.id)), dentro.walls)
+}
+
+/**
+ * TOCHA DO LOTE (análise de 18/11/2026). A luz copiada junto com a ficha dela
+ * fica presa à CÓPIA da ficha, e a ficha copiada traz a tocha que não estava
+ * na seleção — antes a cópia da ficha saía sem luz. `fichaDaLuz`: id da luz
+ * copiada → id da ficha ORIGINAL a que a luz de origem estava presa.
+ * `luzesNoLote`: ids das luzes de origem que a seleção já copiou.
+ */
+export function comTochasDoLote(
+  map: MapData,
+  source: MapData,
+  offset: Offset,
+  copiaDaFicha: ReadonlyMap<string, string>,
+  fichaDaLuz: ReadonlyMap<string, string>,
+  luzesNoLote: ReadonlySet<string>,
+): MapData {
+  if (copiaDaFicha.size === 0) return map
+  const novaFicha = (luz: Light): string | undefined => {
+    const original = fichaDaLuz.get(luz.id)
+    return original === undefined ? undefined : copiaDaFicha.get(original)
+  }
+  const trazidas = source.lights
+    .filter((luz) => luz.attachedTokenId !== undefined && copiaDaFicha.has(luz.attachedTokenId) && !luzesNoLote.has(luz.id))
+    .map((luz) => cloneLightComAFicha(luz, offset, copiaDaFicha))
+  if (trazidas.length === 0 && !map.lights.some((luz) => novaFicha(luz) !== undefined)) return map
+  const presas = map.lights.map((luz) => {
+    const ficha = novaFicha(luz)
+    return ficha === undefined ? luz : { ...luz, attachedTokenId: ficha }
+  })
+  return { ...map, lights: [...presas, ...trazidas] }
+}
+
+/** Os grupos das cópias do lote entram no mapa de destino, no mesmo passo do desfazer (`gruposDasCopias`). */
+export function comGruposDoLote(map: MapData, source: MapData, copiaDe: ReadonlyMap<string, SelectionItem>): MapData {
+  const daOrigem = gruposDoMapa(source)
+  if (daOrigem.length === 0 || copiaDe.size < 2) return map
+  const novos = gruposDasCopias(daOrigem, copiaDe, (membro) => existeNoMapa(source, membro.kind, membro.id), () => `grupo_${crypto.randomUUID()}`)
+  return novos.length === 0 ? map : comGrupos(map, [...gruposDoMapa(map), ...novos])
+}
+
+/** O que o lote de cópias deixou de fora, para quem chamou avisar o mestre. */
+export interface FicouDeFora {
+  /** Camadas travadas que seguraram algum item (o aviso traz o "Destravar"). */
+  readonly travadas: readonly CamadaId[]
+  /** Camadas ocultas do mestre que seguraram algum item (o aviso traz o "Mostrar"). */
+  readonly ocultas: readonly CamadaId[]
+  /** A cena cheia (`TETO_DE_CARIMBOS`) recusou algum carimbo. */
+  readonly tetoDeCarimbos: boolean
+  /** Escadas recortadas que tinham ligação com outro andar e voltaram sem ela (coladas em outra cena). */
+  readonly escadasSemLigacao: number
+}
+
+export interface LoteDeCopias extends FicouDeFora {
+  map: MapData
+  items: SelectionItem[]
+}
+
+/** Deslocamento em múltiplos da grade: a cópia colada fica alinhada como o original. */
+export function snapOffsetToGrid(delta: number, grid: number): number {
+  return grid > 0 ? Math.round(delta / grid) * grid : delta
+}
+
+/**
+ * Clona os itens `selection` de `source` para dentro de `target`, deslocados
+ * por `offset`. Mesma regra do Ctrl+D: Sala leva paredes e sub-salas; parede
+ * de Sala também selecionada e sub-sala de Sala selecionada não se copiam de
+ * novo; cópia que caiu dentro de outra Sala vira filha dela. `source` e
+ * `target` são o MESMO mapa no Ctrl+D e podem ser mapas diferentes no Ctrl+V
+ * (outra cena, outro mapa). `recorte`: o lote é a volta do que foi recortado
+ * (Ctrl+X e a primeira colagem), não uma cópia — a Sala mantém o nome do
+ * original e a escada ligada a outro andar volta ligada.
+ *
+ * O LOTE É UM SÓ (análise de 18/11/2026): os ids trocam DENTRO dele. A tocha
+ * copiada com a ficha fica presa à cópia da ficha (`comTochasDoLote`), o grupo
+ * copiado inteiro vira grupo das cópias (`comGruposDoLote`), o carimbo
+ * importado leva a imagem (`comImagemDoCarimbo`). E a cópia respeita o
+ * destino: camada travada ou oculta do mestre não recebe item (ele nasceria
+ * num lugar que o clique não alcança, já selecionado), e a cena cheia de
+ * carimbos não ganha id fantasma na seleção. O que ficou de fora volta em
+ * `FicouDeFora`, para quem chamou avisar.
+ */
+export function cloneSelectionInto(
+  target: MapData,
+  source: MapData,
+  selection: SelectionSet,
+  offset: Offset,
+  recorte: boolean,
+): LoteDeCopias {
+  const items: SelectionItem[] = []
+  // Cópia de Sala → Sala original, para a cópia herdar as arestas que estavam sobre a mãe.
+  const sources: Record<string, string> = {}
+  const selectedRegionIds = new Set(selection.filter((item) => item.kind === 'region').map((item) => item.id))
+  // Sala selecionada leva as sub-salas: elas e as paredes delas não se copiam de novo.
+  const coveredRegionIds = new Set<string>()
+  for (const id of selectedRegionIds) {
+    for (const d of descendantsOf(source.regions, id)) coveredRegionIds.add(d.id)
+  }
+  const camadas = contextoDeCamadas(target)
+  const travadas = new Set<CamadaId>()
+  const ocultas = new Set<CamadaId>()
+  let tetoDeCarimbos = false
+  let escadasSemLigacao = 0
+  // Original → cópia de tudo o que o lote copiou, as paredes e as sub-salas que vêm com a Sala inclusive.
+  const copiaDe = new Map<string, SelectionItem>()
+  const copiaDaFicha = new Map<string, string>()
+  const fichaDaLuz = new Map<string, string>()
+  const luzesNoLote = new Set<string>()
+  let next = target
+  for (const item of selection) {
+    if (item.kind === 'region' && coveredRegionIds.has(item.id)) continue
+    // Parede de uma Sala que também está selecionada já vem junto com a Sala.
+    const wallRegionId = item.kind === 'wall' ? source.walls.find((w) => w.id === item.id)?.regionId ?? '' : ''
+    if (item.kind === 'wall' && (selectedRegionIds.has(wallRegionId) || coveredRegionIds.has(wallRegionId))) continue
+    const cloned = cloneSelectedEntity(source, item, offset)
+    if (!cloned) continue
+    // CADEADO E OLHO DA CAMADA DE DESTINO: o que cairia em camada travada ou oculta fica de fora.
+    const camada = camadaDoClone(camadas, cloned)
+    if (camada !== null && camadas.travada(camada)) {
+      travadas.add(camadas.camadaQueManda(camada))
+      continue
+    }
+    if (camada !== null && !camadas.mestreVe(camada)) {
+      ocultas.add(camadas.camadaQueManda(camada))
+      continue
+    }
+    if (cloned.kind === 'carimbo') {
+      // A cena cheia não ganha a cópia — e o id que não entrou não vai para a seleção.
+      if ((next.carimbos?.length ?? 0) >= TETO_DE_CARIMBOS) {
+        tetoDeCarimbos = true
+        continue
+      }
+      next = comImagemDoCarimbo(next, source, cloned.entity.tipo)
+    }
+    const named = recorte ? withSourceRoomName(cloned, source, item.id) : comNomeNumerado(cloned, next)
+    next = addClonedEntity(next, withoutMissingParent(withSourceFloorColor(named, source, next), next))
+    copiaDe.set(chaveDoItem(item), { kind: cloned.kind, id: cloned.entity.id })
+    if (cloned.kind === 'region') {
+      sources[cloned.entity.id] = item.id
+      const inner = cloneRoomDescendants(source.regions, source.walls, item.id, cloned.entity.id, offset)
+      const paredes = cloneLinkedWalls(source.walls, item.id, cloned.entity.id, offset)
+      anotarCopiasDaSala(copiaDe, source, item.id, paredes, inner)
+      next = {
+        ...next,
+        regions: [...next.regions, ...inner.regions],
+        walls: [...next.walls, ...paredes, ...inner.walls],
+      }
+    }
+    if (cloned.kind === 'token') copiaDaFicha.set(item.id, cloned.entity.id)
+    if (cloned.kind === 'light') {
+      luzesNoLote.add(item.id)
+      const fichaOriginal = source.lights.find((l) => l.id === item.id)?.attachedTokenId
+      if (fichaOriginal !== undefined) fichaDaLuz.set(cloned.entity.id, fichaOriginal)
+    }
+    if (cloned.kind === 'stair' && recorte) {
+      // ESCADA QUE LEVA A OUTRO ANDAR: recortar apaga o pino invisível dela e o
+      // guardião da mão dupla desliga o par (`removeStair`). A escada que volta
+      // à MESMA cena volta com o pino (id novo, na boca dela, o mesmo destino),
+      // e o guardião religa o par do outro andar. Em outra cena, ou com a
+      // original já de volta pelo Ctrl+Z, ela chega sem ligação — e o mestre ouve.
+      const pino = stairPinOf(source, item.id)
+      const destino = pino === undefined ? null : travelDestinationOf(pino)
+      if (pino !== undefined && destino !== null) {
+        const boca = stairMouth(cloned.entity)
+        if (boca !== null && source.id === target.id && !target.stairs.some((s) => s.id === item.id)) {
+          const novoPino = crypto.randomUUID()
+          next = mapFactory.addPin(next, { ...pino, id: novoPino, escadaId: cloned.entity.id, x: boca.x, y: boca.y })
+          // Par NESTA MESMA cena: o guardião só religa par de outra cena
+          // (`syncTravelLinks`), e o recorte já desligou este. A volta é gravada
+          // aqui, no mesmo passo do desfazer. Par de outra cena: `linkBack` não acha o id e não muda nada.
+          // Par que já foi religado a outro pino (`displaced`) fica com a ligação nova.
+          const religado = linkBack(next, destino.pinId, { sceneId: destino.sceneId, pinId: novoPino })
+          if (religado.displaced === null) next = religado.map
+        } else {
+          escadasSemLigacao += 1
+        }
+      }
+    }
+    items.push({ kind: cloned.kind, id: cloned.entity.id })
+  }
+  next = comTochasDoLote(next, source, offset, copiaDaFicha, fichaDaLuz, luzesNoLote)
+  next = comGruposDoLote(next, source, copiaDe)
+  // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).
+  return {
+    map: reparentRooms(next, movedRoomIds(next, items), source, sources),
+    items,
+    travadas: [...travadas],
+    ocultas: [...ocultas],
+    tetoDeCarimbos,
+    escadasSemLigacao,
+  }
+}
+
+/** O número no fim do nome do token ("Marinheiro 3"), que a cópia troca pelo próximo livre. */
+export const NUMERO_NO_FIM_DO_NOME = /\s+\d+$/
+
+/**
+ * A cópia do token ganha número: "Marinheiro" vira "Marinheiro 2", depois
+ * "Marinheiro 3" (o primeiro que nenhum token de `next` usa). Antes todas as
+ * cópias saíam com o mesmo nome, e na lista não dava para saber qual era qual.
+ */
+export function comNomeNumerado(cloned: CloneableEntity, next: MapData): CloneableEntity {
+  if (cloned.kind !== 'token') return cloned
+  const base = cloned.entity.name.replace(NUMERO_NO_FIM_DO_NOME, '').trim()
+  if (base === '') return cloned
+  const usados = new Set(next.tokens.map((token) => token.name.trim()))
+  let numero = 2
+  while (usados.has(`${base} ${numero}`)) numero += 1
+  return { kind: 'token', entity: { ...cloned.entity, name: `${base} ${numero}` } }
+}
+
+/** A Sala clonada volta ao nome do original (sem o "(cópia)" de `cloneRegion`). */
+export function withSourceRoomName(cloned: CloneableEntity, source: MapData, sourceId: string): CloneableEntity {
+  if (cloned.kind !== 'region' || cloned.entity.room === undefined) return cloned
+  const original = source.regions.find((r) => r.id === sourceId)?.room
+  if (original === undefined) return cloned
+  return { kind: 'region', entity: { ...cloned.entity, room: { ...cloned.entity.room, name: original.name } } }
+}
+
+/**
+ * Pedaço de chão sem cor própria pinta com a cor do chão do MAPA
+ * (`floorStyle.fillColor`, ver drawFloor). Colado numa cena de chão de outra
+ * cor, ele trocaria de cor sozinho — então leva a cor de onde veio. Buraco
+ * (`subtract`) não pinta nada e fica como está. No MESMO mapa não fixa nada:
+ * `source` é o mapa da hora do Ctrl+C, e a cor do chão trocada depois vale
+ * para o pedaço colado como vale para o resto do chão.
+ */
+export function withSourceFloorColor(cloned: CloneableEntity, source: MapData, target: MapData): CloneableEntity {
+  if (source.id === target.id) return cloned
+  if (cloned.kind !== 'floor' || cloned.entity.op !== 'add' || cloned.entity.fillColor !== undefined) return cloned
+  const color = source.floorStyle.fillColor
+  if (color === target.floorStyle.fillColor) return cloned
+  return { kind: 'floor', entity: { ...cloned.entity, fillColor: color } }
+}
+
+/**
+ * Sub-sala colada em outro mapa: a mãe ficou no mapa de origem, e o
+ * `parentId` apontaria para um id que não existe aqui (`reparentRoom` só
+ * troca a mãe quando acha outra; sem mãe nova, o id órfão ficava).
+ */
+export function withoutMissingParent(cloned: CloneableEntity, target: MapData): CloneableEntity {
+  if (cloned.kind !== 'region' || cloned.entity.parentId === undefined) return cloned
+  const parentId = cloned.entity.parentId
+  if (target.regions.some((r) => r.id === parentId)) return cloned
+  const { parentId: _orphan, ...entity } = cloned.entity
+  return { kind: 'region', entity }
+}
+
+

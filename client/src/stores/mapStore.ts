@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { MapData, Wall, Light, Region, Token, Prop, FeitioDaParede, DoorKind, PinceladaDeTextura, Carimbo } from '../types/map'
+import type { MapData, Prop, PinceladaDeTextura, Carimbo } from '../types/map'
 import { aplicarParedesDoDesenho, sincronizarParedesDosDesenhos, soltarParedesDoDesenho as soltarParedesNoMapa } from '../lib/paredesPresas'
 import * as perigo from '../lib/perigo'
 import { adicionarDesafio, atualizarDesafio, removerDesafio } from '../lib/desafios'
@@ -8,18 +8,16 @@ import { comCliqueParaAndar } from '../lib/cliqueParaAndar'
 import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../lib/tamanhoAoEntrar'
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../lib/obstaculosDeObjeto'
 import { comMetalicoNoMapa } from '../lib/metalDoMapa'
-import type { Selection } from '../types/tools'
 import { clampFloorPolygonSides } from '../lib/floorTool'
 import { clampTamanhoDePincel } from '../lib/floorBlocks'
 import { corDaCamada } from '../lib/camadasDoChao'
 import { paintRevealBrush as paintRevealBrushOnMap } from '../lib/concealBrush'
 import * as mapFactory from '../lib/mapFactory'
 import { mudarMaterialDaEscada } from '../lib/materialDaEscada'
-import { estiloDoMapa } from '../lib/estiloDoMapa'
 import { MATERIAL_PADRAO } from '../texturas/paredes/catalogo'
 import { areaFechadaPorParedes, inserirPinturaDeBalde } from '../lib/baldeDeTinta'
 import { abrirVaoDosDoisLados, desabarParede as desabarParedeNoMapa, type CorteNaParede } from '../lib/abrirVao'
-import { abrirSalaParaCorredores as abrirSalaParaCorredoresNoMapa, bloqueioDaSala, corredoresDaSala, motivoSemCorredor, type MotivoSemCorredor } from '../lib/abrirCorredor'
+import { abrirSalaParaCorredores as abrirSalaParaCorredoresNoMapa, bloqueioDaSala } from '../lib/abrirCorredor'
 import { comAlturaDoPiso, comEscadaNosPisos, comFichaNoPiso, comListaDoPiso, comPiso, comSelecaoNoPiso, ehPiso, mapaDoPiso, nascemNoPiso, pisoDe, type ItemParaPiso } from '../lib/pisos'
 import { pinoNoPiso, selecaoNoPiso } from '../lib/pisoEmEdicao'
 import { trocarFormaDoItem as trocarForma } from '../lib/itemNoMapa'
@@ -31,21 +29,19 @@ import { chaveDeArrastoDeCor } from '../lib/historicoDeCor'
 // Onda 3, item 13 (Frente A) — clonagem pura por tipo de entidade, usada por
 // `duplicateSelected` (Ctrl+D) e `insertClonedEntityLive` (Alt+arrastar, ver
 // pixi/PixiCanvas.tsx).
-import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneRoomDescendants, type CloneableEntity, type Offset } from '../lib/entityClone'
-import { ancestorsOf, descendantsOf, subtreeIds } from '../lib/roomNesting'
+import { cloneLinkedWalls, cloneRoomDescendants } from '../lib/entityClone'
 import { roomRotationOf, rotationDelta } from '../lib/roomRotation'
 import { canInteract } from '../lib/itemTransform'
 import { pullLever } from '../lib/lever'
 import { comAcesaEm, comAmbienteDoPeriodo, comAtalhoDaNoite, comCenaExterna, comPeriodoFixo, comVisaoDoPeriodo, semAjusteDoPeriodo } from '../lib/periodo'
 import { applyPatrolOp, setPassosDoPonto, setPatrolConfig } from '../lib/npcPatrol'
-import { nomesDosLugaresLigados, temPilula } from '../lib/nomesDosLugares'
 import { toggleTokenCondition as toggleConditionOnMap } from '../lib/tokenConditions'
 import { alternarCondicaoPropria, tirarCondicaoPropriaDasFichas, trocarCondicaoPropriaNasFichas } from '../lib/condicoesProprias'
 import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import { mapaComAsLigacoes } from '../lib/ligarFicha'
 import { mapaComAura } from '../lib/auras'
 import { mapaComFormaVisivel } from '../lib/formaVisivel'
-import { attachCarried, carrierIdOf, releaseCarried } from '../lib/carry'
+import { attachCarried, releaseCarried } from '../lib/carry'
 import { boardVehicle, leaveVehicle, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../lib/vehicle'
 import { advanceHazard as advanceHazardOnMap, setRoomHazard as setRoomHazardOnMap } from '../lib/hazards'
 import { setSelectionSecret as setSelectionSecretOnMap } from '../lib/batchSecret'
@@ -56,1062 +52,130 @@ import { setPinCabin as setPinCabinOnMap } from '../lib/cabins'
 
 /** Ferramentas que criam Sala: mantêm o "Criar sala dentro" armado. */
 const ROOM_TOOLS: ReadonlySet<string> = new Set(['room', 'roomCircle', 'roomPolygon', 'roomFree'])
-// P10 ("não consigo entrar na casa"): `describeBlockedMove` no lugar de
-// `resolveTokenMove` — as duas decidem passar/não passar pelo mesmo
-// `findTokenPath`, mas esta diz QUEM barrou e se era porta, que é o que a
-// tela precisa para explicar a recusa em vez de devolver o token em silêncio.
-import { describeBlockedMove } from '../lib/moveValidation'
 import { DEFAULT_PATH_WIDTH_CELLS, DEFAULT_TEXT_FONT_FAMILY, clampPathWidthCells, convertLineToCurve, convertCurveToLine } from '../lib/drawingFactory'
-import { moveAreaSelection, areaSelectionBounds, type AreaBounds } from '../lib/areaSelection'
+import { moveAreaSelection, areaSelectionBounds } from '../lib/areaSelection'
 import { groupItems, NO_GROUPS, ungroupItems, type ItemGroups } from '../lib/itemGroups'
-import { chaveDoItem, comGrupos, gruposDasCopias, gruposDoMapa } from '../lib/gruposSalvos'
-import { existeNoMapa } from '../lib/tiposDoEditor'
-import { linkBack, travelDestinationOf } from '../lib/pinTravel'
-import { alignableUnitCount, alignSelectionItems, distributeSelectionItems } from '../lib/alignDistribute'
-import {
-  BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT, PAREDE_TRAVADA_SEGURA_O_VAO_TEXT, SALA_SECRETA_SEGURA_O_VAO_TEXT, TOOL_CLUSTERS,
-  avisoDaSalaQueNaoAbriu, avisoDoCorredorAberto, avisoDoEndireitar,
-} from '../components/labels'
-import { endireitarMudariaAlgo, endireitarNoMapa } from '../lib/endireitar'
-import { endireitarSalaMudariaAlgo, planoDeEndireitarSala, regioesDaSelecao } from '../lib/alinhamento'
-import { useToastStore, type ToastAction } from './toastStore'
+import { comGrupos } from '../lib/gruposSalvos'
+import { alignSelectionItems, distributeSelectionItems } from '../lib/alignDistribute'
+import { PAREDE_TRAVADA_SEGURA_O_VAO_TEXT, SALA_SECRETA_SEGURA_O_VAO_TEXT, TOOL_CLUSTERS, avisoDaSalaQueNaoAbriu, avisoDoCorredorAberto, avisoDoEndireitar } from '../components/labels'
+import { endireitarNoMapa } from '../lib/endireitar'
+import { useToastStore } from './toastStore'
 import { avisoDoFormato } from '../lib/versaoDoFormato'
-import { useFechaduraDoMestreStore } from './fechaduraDoMestreStore'
-import { fechaduraParaOMestre } from '../net/fechaduraDoMestre'
 import { mapaComPapel, mapaComPapelMudado, mapaSemPapel } from '../documentos/noMapa'
 import { caminhosComMaterial } from '../lib/terrenoDoChao'
 import { avisarCamadaOculta, avisarCamadaTravada } from '../lib/avisoCamadaTravada'
-import { camadaTravada, camadaTravadaDoItem, camadasTravadasDosItens, gestoNoPino } from '../lib/camadas/trava'
-import { contextoDeCamadas, type ContextoDeCamadas } from '../lib/camadas/consulta'
+import { camadaTravada, camadaTravadaDoItem, camadasTravadasDosItens } from '../lib/camadas/trava'
+import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { alternarOlhoDosJogadores, definirOpacidade } from '../lib/camadas/estado'
 import * as modeloDeCamadas from '../lib/camadas/modelo'
 import { avisoDoMover, moverParaCamada as moverItensParaCamada, MOTIVO_CAMADA_PADRAO, nomeDaCamada } from '../lib/camadas/mover'
 import { avisarViradaParaV2 } from '../lib/camadas/avisoDaVirada'
-import type { ItemPorTipo, TipoDeObjeto } from '../lib/camadas/padrao'
 import type { Agua, CamadaId } from '../types/map'
-import { CAMADA_DO_ABISMO, comAbismos } from '../lib/abismo'
+import { comAbismos } from '../lib/abismo'
 import { abismoPintadoOuVazio, comAbismoPintado } from '../lib/abismoPintado'
 import { eraseFromDrawing } from '../lib/eraseGeometry'
 import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoChave, trocarDesenhoPorPontos } from '../lib/pontosChave'
 import { visibleRegions, visibleDrawings, visibleWalls } from '../lib/layers'
 import { comPenhascos, riscarPenhasco as riscarPenhascoNaLista } from '../lib/penhasco'
-import { barrancoOuVazio, comBarranco, ehParedeDoBarranco, paredesParaAndar } from '../lib/barranco'
-import type { Casa } from '../lib/batalha/area'
-import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../lib/batalha/zona'
+import { barrancoOuVazio, comBarranco } from '../lib/barranco'
 import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../lib/temasDoAmbiente'
 import { comTexturas, comTexturasImportadas, FORCA_MAX, FORCA_MIN, FORCA_PADRAO, limitar, nomeDaTextura, PONTOS_DA_AREA_MAX, PREFIXO_IMPORTADA, salasPorCimaDasTexturas, semTexturaImportada, somarPincelada, TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN, TAMANHO_DO_PINCEL_PADRAO } from '../lib/texturas'
 import { comNeblina, comNeblinaPintada, somarPinceladaDeNeblina } from '../lib/neblina'
 import { comAguas, semCamposVazios } from '../lib/agua/dados'
-import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO, semItensDoTerreno } from '../lib/terrenoNaSelecao'
-import { isStairPin, stairMouth, stairPinOf } from '../lib/stairTravel'
+import { CAMADA_DA_AGUA, semItensDoTerreno } from '../lib/terrenoNaSelecao'
 import { INTENSIDADE_DA_QUANTIDADE, comAmbiente, comAmbientePintado, somarPinceladaDeAmbiente, temPincelDoEfeito, type MudancaDoAmbiente } from '../lib/ambiente'
 import { alvoComParedes, caixaDoAlvo } from '../lib/baldeDeTextura'
-import { texturaDoCatalogo } from '../texturas/catalogo'
-import { comCarimbos, comCarimbosImportados, ehTipoImportado, DENSIDADE_MAX, DENSIDADE_MIN, DENSIDADE_PADRAO, ESPACO_DO_TRACO_MAX, ESPACO_DO_TRACO_MIN, idsDebaixoDaBorracha, LARGURA_DO_SPRAY_MAX, LARGURA_DO_SPRAY_MIN, LARGURA_DO_SPRAY_PADRAO, limitar as limitarCarimbo, nomeDoCarimbo, PREFIXO_IMPORTADO, semCarimboImportado, semCarimbos, carimboPorId, carimboDestravado, comMudancaDoCarimbo, soAsChaves, TAMANHO_DO_CARIMBO_MAX, TAMANHO_DO_CARIMBO_MIN, TAMANHO_DO_CARIMBO_PADRAO, TETO_DE_CARIMBOS, type ModoDoCarimbo } from '../lib/carimbos'
-import { carimboDoCatalogo, tracoDoCarimbo } from '../carimbos/catalogo'
+import { comCarimbos, comCarimbosImportados, DENSIDADE_MAX, DENSIDADE_MIN, DENSIDADE_PADRAO, idsDebaixoDaBorracha, LARGURA_DO_SPRAY_MAX, LARGURA_DO_SPRAY_MIN, LARGURA_DO_SPRAY_PADRAO, limitar as limitarCarimbo, nomeDoCarimbo, PREFIXO_IMPORTADO, semCarimboImportado, semCarimbos, carimboPorId, carimboDestravado, comMudancaDoCarimbo, soAsChaves, TAMANHO_DO_CARIMBO_MAX, TAMANHO_DO_CARIMBO_MIN, TAMANHO_DO_CARIMBO_PADRAO, TETO_DE_CARIMBOS } from '../lib/carimbos'
 import { consultaDaTerra, regioesDaTerra } from '../lib/relevo'
 // Onda 4, item 24 (Frente C) — modelo canônico de seleção. `selection` do
 // store deixa de ser `Selection | null` (um item) + `areaSelection` (campo
 // paralelo) e vira UM `SelectionSet` só — ver CONTRATO no topo de
 // selectionModel.ts.
-import {
-  EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem,
-  type SelectionSet, type SelectionItem,
-} from '../lib/selectionModel'
+import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem } from '../lib/selectionModel'
 import type { MapStoreState } from './mapa/estado'
-import { type AndadoNoArrasto } from './mapa/acoesDaCena'
+import { chaveDoArrastoDoPino, pushPast } from './mapa/historico'
+import { barradoPeloGesto } from './mapa/gesto'
+import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT, DOOR_LENGTH_BY_KIND } from './mapa/textos'
+import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, comFeitioDaFerramenta, comMaterialDaFerramenta, CARIMBO_ESCOLHIDO_PADRAO, espacoDoTraco, espacoDoTracoDe, escolhaDoCarimbo, carimboNaCena, isValidDrawingWidth } from './mapa/escolhasDasFerramentas'
+import { emOrdemDeQuemLeva, SEM_MURALHA, moveTokenExplaining } from './mapa/moverFicha'
+import { selecaoDepoisDoHistorico, selecaoQueSobra, SEM_ESCOLHA, escolhaNoPainel, selecaoNoPainel, conjuntoDoShift, movedRoomIds, selectionBounds } from './mapa/selecao'
+import { comGruposEspelhados, moverSelecaoNoArrasto, reparentRooms, settleRoomRotation, comEncaixeDe, endireitarSalas, semCampoAgua } from './mapa/ajudantes'
+import { addClonedEntity, COPIA_NO_TETO_DE_CARIMBOS_TEXT, ESCADA_COLADA_SEM_LIGACAO_TEXT, type FicouDeFora, snapOffsetToGrid, cloneSelectionInto } from './mapa/copias'
+export { selectAlignableUnitCount, selectEndireitarMudaria, selectCorredoresParaAbrir, selectBloqueioParaAbrir, selectMotivoSemCorredor, selectNomeNaPilula, mapChangeCause } from './mapa/seletores'
+export { COPIA_NO_TETO_DE_CARIMBOS_TEXT, ESCADA_COLADA_SEM_LIGACAO_TEXT } from './mapa/copias'
+export { SEM_ESCOLHA } from './mapa/selecao'
+export { DOOR_COM_FECHADURA_TEXT } from './mapa/moverFicha'
+export { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT, DOOR_LENGTH_BY_KIND } from './mapa/textos'
+export { ligarSinalDeGesto, GESTO_EM_CURSO_TEXT, barradoPeloGesto } from './mapa/gesto'
+export { pushPast } from './mapa/historico'
 export type { AndadoNoArrasto } from './mapa/acoesDaCena'
 export type { MapClipboard } from './mapa/estadoDoEditor'
 
-/**
- * Quanto tempo o aviso de movimento barrado fica na tela. O dobro do `info`
- * padrão (4 s, toastStore.ts) de propósito: este texto não relata um fato
- * consumado, ENSINA um caminho ("escolha a ferramenta Porta e clique…") — 4 s
- * dá para ler ou para agir, não para os dois.
- */
-const BLOCKED_MOVE_TOAST_MS = 8000
 
-/** A textura que a ferramenta Texturas escolhe quando a escolhida some (a mais usada no continente). */
-const TEXTURA_ESCOLHIDA_PADRAO = 'floresta'
 
-/**
- * Chave de agrupamento do desfazer para o patch do pino que vem de um ARRASTO:
- * o deslizante "Tamanho" e o seletor nativo de "Outra cor…" mudam o valor a
- * cada passo, e cada passo viraria um Ctrl+Z. Patch só de escala (ou só de
- * cor) do mesmo pino, em sequência, é um passo só; qualquer outro, um por mudança.
- */
-function chaveDoArrastoDoPino(id: string, patch: object): string | undefined {
-  const campos = Object.keys(patch)
-  if (campos.length !== 1) return undefined
-  if (campos[0] === 'escala') return `pin-escala:${id}`
-  if (campos[0] === 'cor') return `pin-cor:${id}`
-  return undefined
-}
 
-/** A textura existe para ESTA cena: da biblioteca (ou do pacote que este aparelho tem) ou importada nela. */
-function texturaNaCena(map: MapData, id: string): boolean {
-  return texturaDoCatalogo(id) !== null || (map.texturasImportadas ?? []).some((t) => t.id === id)
-}
 
-/**
- * A parede que nasce por ferramenta com o Desenho escolhido nela (`wallFeitio`):
- * Linha grava `feitio: 'linha'`, e só com o mapa no Desenhado (fora dele o grupo
- * da ferramenta fica esmaecido e não vale); Pedra deixa a parede sem o campo.
- */
-function comFeitioDaFerramenta(map: MapData, feitio: FeitioDaParede, wall: Wall): Wall {
-  return feitio === 'linha' && estiloDoMapa(map) === 'desenhado' ? { ...wall, feitio: 'linha' } : wall
-}
 
-/**
- * A parede que a FERRAMENTA PAREDE risca com "Com textura" (`wallAcabamento`)
- * leva o material escolhido (`wallMaterial`, gravado em `Wall.material`); "Só
- * linhas" deixa a parede sem o campo, o desenho de hoje. Só o `addWall` (o traço
- * da ferramenta Parede) passa por aqui: as Salas, a Sala livre e o "Criar
- * paredes" da região nascem Só linhas (regra do usuário de 07/11/2026: "a padrão
- * seja a linha atual, só paredes específicas").
- */
-function comMaterialDaFerramenta(s: Pick<MapStoreState, 'wallAcabamento' | 'wallMaterial'>, wall: Wall): Wall {
-  return s.wallAcabamento === 'textura' ? { ...wall, material: s.wallMaterial } : wall
-}
 
-/** O carimbo que a ferramenta Carimbos escolhe quando o escolhido some (o mais usado no continente). */
-const CARIMBO_ESCOLHIDO_PADRAO = 'pinheiro'
 
-/** O Espaço do traço guardado: na faixa do controle, com duas casas (o controle anda de 2 em 2%). */
-function espacoDoTraco(espaco: number): number {
-  return limitarCarimbo(Math.round(espaco * 100) / 100, ESPACO_DO_TRACO_MIN, ESPACO_DO_TRACO_MAX)
-}
 
-/** O Espaço com que o traço deste carimbo começa. */
-function espacoDoTracoDe(id: string): number {
-  return espacoDoTraco(tracoDoCarimbo(id).espaco)
-}
 
-/**
- * Escolher um carimbo: o Espaço do traço volta ao dele, e o que prefere o
- * Traço (a sebe, `TracoDoCarimbo.preferido`) o liga. O próximo escolhido sem
- * essa preferência volta ao Carimbo, se o Traço estava ligado pelo anterior:
- * a árvore depois da sebe espalha, como sempre espalhou.
- */
-function escolhaDoCarimbo(
-  s: Pick<MapStoreState, 'carimboEscolhido' | 'carimboModo'>,
-  id: string,
-): Pick<MapStoreState, 'carimboEscolhido' | 'carimboModo' | 'carimboEspaco'> {
-  const prefereOTraco = (tipo: string) => tracoDoCarimbo(tipo).preferido === true
-  const modo: ModoDoCarimbo = prefereOTraco(id) ? 'traco' : s.carimboModo === 'traco' && prefereOTraco(s.carimboEscolhido) ? 'carimbo' : s.carimboModo
-  return { carimboEscolhido: id, carimboModo: modo, carimboEspaco: espacoDoTracoDe(id) }
-}
 
-/** O carimbo existe para ESTA cena: da biblioteca (ou do pacote que este aparelho tem) ou importado nela. */
-function carimboNaCena(map: MapData, id: string): boolean {
-  return carimboDoCatalogo(id) !== null || (map.carimbosImportados ?? []).some((c) => c.id === id)
-}
 
-/**
- * Último aviso de movimento mostrado (motivo+parede, e quando). Um arrasto
- * barrado chama `moveTokenLive` a CADA pointermove: dezenas de recusas com o
- * mesmo motivo, e sem esta memória a pilha de avisos enche de cópias do mesmo
- * texto. Fora do state de propósito, igual aos timers de toastStore.ts: não é
- * dado de UI e não deve disparar render.
- */
-let lastMoveNotice: { key: string; at: number } | null = null
 
-/** Avisa uma vez por motivo: repete só depois do aviso anterior ter sumido. */
-function noticeMoveOnce(key: string, text: string, actions?: ToastAction[]): void {
-  const now = Date.now()
-  if (lastMoveNotice !== null && lastMoveNotice.key === key && now - lastMoveNotice.at < BLOCKED_MOVE_TOAST_MS) return
-  lastMoveNotice = { key, at: now }
-  if (actions === undefined) useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS)
-  else useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS, { actions })
-}
 
-/** A ficha barrada por uma porta trancada COM fechadura (o aviso leva "Tentar abrir"). */
-export const DOOR_COM_FECHADURA_TEXT = 'A porta está trancada e tem fechadura: tente abrir com esta ficha.'
 
-/**
- * Move o token e, quando alguma coisa barra, EXPLICA — em vez de devolver o
- * token para a origem em silêncio, que era a dor P10: o mestre arrastava para
- * dentro da casa, o token parava encostado e a tela não ganhava uma letra.
- *
- * Três saídas:
- *  - caminho livre: token no destino, nada dito;
- *  - porta fechada e destrancada que, aberta, libera o traço inteiro: a porta
- *    ABRE e o token passa. O gesto de arrastar para dentro do vão é o gesto de
- *    empurrar a porta; cabe no mesmo Ctrl+Z do arrasto (o snapshot do
- *    pointerdown em PixiCanvas cobre mapa inteiro) e o aviso diz que abriu.
- *    Trancada nunca abre assim — é a regra combinada, só o mestre destranca,
- *    e destrancar é decisão por botão, não por arrasto;
- *  - qualquer outra recusa: o token fica onde está e o aviso diz o motivo e o
- *    que fazer. Devolve o MESMO mapa (mesma referência), que é como o chamador
- *    sabe que não houve movimento.
- *
- * REALCE DA PAREDE QUE BARROU — POR QUE NÃO ESTÁ AQUI (medido em 17/09/2026):
- * a tentação é `set({ selection: parede })`, e funciona visualmente. Mas o
- * único realce por entidade do canvas é o do item ÚNICO selecionado
- * (`pixi/PixiCanvas.tsx`, `redrawShapes`: `selectionSingle(selection)`; com 2+
- * itens sai só o contorno do grupo), e selecionar uma parede de Sala repinta o
- * contorno da Sala INTEIRA (`pixi/drawRegions.ts`, `resolveHighlightedRegionId`).
- * Duas consequências medidas: o token perde o próprio realce e a borda oposta
- * da Sala (320 px à direita) passa a mudar de cor. Quem procura o token na
- * tela pelo que mudou passa a achá-lo 50 px à direita, DENTRO da Sala —
- * arrastar dali pega a Sala, não o token. Realçar sem esse efeito colateral
- * exige mexer nos renderers (`drawWalls.ts` e os outros), que não são desta
- * peça; enquanto isso o aviso explica, e a parede continua onde o mestre a vê.
- */
-/**
- * As casas de `positions` que são de fichas do mapa, na ordem de assentar.
- * LEVAR FICHA JUNTO: quem leva anda primeiro (e arrasta quem vai junto);
- * ficha levada que TEM casa na lista assenta depois, na casa dela — senão o
- * arrasto de quem leva a tiraria do lugar escolhido.
- */
-function emOrdemDeQuemLeva<T extends { id: string }>(map: MapData, positions: readonly T[]): T[] {
-  const present = positions.filter((p) => map.tokens.some((t) => t.id === p.id))
-  const isCarried = (id: string): boolean => {
-    const token = map.tokens.find((t) => t.id === id)
-    return token !== undefined && carrierIdOf(token) !== null
-  }
-  return [...present.filter((p) => !isCarried(p.id)), ...present.filter((p) => isCarried(p.id))]
-}
 
-/** L7 (MUR): sem Muralha de pé (fora da batalha, ou nenhuma zona com parede). */
-const SEM_MURALHA: readonly Casa[] = []
 
-function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number, muralha: readonly Casa[] = SEM_MURALHA): MapData {
-  const from = { x: token.x, y: token.y }
-  const to = { x: targetX, y: targetY }
-  // PISOS NA MESMA CENA: só a parede do piso da ficha barra — a do piso de cima não existe aqui.
-  // BARRANCO: a linha do barranco do piso segura o arrasto do mestre como parede (a visão passa por cima).
-  const doPiso = paredesParaAndar(mapaDoPiso(map, pisoDe(token)).walls, map, pisoDe(token))
-  // L7 (MUR): as casas da Muralha viram parede só enquanto ela dura (`paredesDaMuralhaNoMapa`; nunca vão ao arquivo).
-  const paredes = muralha.length === 0 ? doPiso : [...doPiso, ...paredesDaMuralhaNoMapa(muralha, map.grid)]
-  const blocked = describeBlockedMove(from, to, paredes, map.grid)
-  if (blocked === null) return mapFactory.setTokenPosition(map, token.id, targetX, targetY)
 
-  const door = map.walls.find((w) => w.id === blocked.wallId)?.door ?? null
-  if (blocked.reason === 'door_closed' && blocked.opensPath && door !== null) {
-    noticeMoveOnce(`opened:${blocked.wallId}`, DOOR_OPENED_BY_MOVE_TEXT)
-    const opened = mapFactory.setWallDoor(map, blocked.wallId, { ...door, open: true })
-    return mapFactory.setTokenPosition(opened, token.id, targetX, targetY)
-  }
 
-  // FECHADURA (decisão do dono, 01/12/2026): a ficha barrada pela porta trancada com fechadura não manda desligar
-  // "Trancada" (era o caminho de abrir direto); o aviso oferece tentar abrir com ELA, no minigame.
-  if (blocked.reason === 'door_locked' && fechaduraParaOMestre(map, blocked.wallId) !== null) {
-    noticeMoveOnce(`fechadura:${blocked.wallId}`, DOOR_COM_FECHADURA_TEXT, [{ label: 'Tentar abrir', run: () => useFechaduraDoMestreStore.getState().pedir(blocked.wallId, [token.id]) }])
-    return map
-  }
 
-  noticeMoveOnce(
-    `${blocked.reason}:${blocked.wallId}`,
-    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
-  )
-  return map
-}
 
-/**
- * A camada (a que guarda olho e cadeado: `camadaQueManda`) da entidade
- * selecionada, pelo ponto único (`lib/camadas/consulta.ts`): a escolhida do
- * item ou a padrão do tipo, com Chão respondendo por Salas no mapa de antes.
- * `null` quando o tipo não mora em camada ou a entidade sumiu. Usada pelo
- * olho e pelo cadeado para tirar da seleção o que deixou de ser mexível.
- */
-function camadaDaSelecao(map: MapData, selection: Selection): CamadaId | null {
-  const camadas = contextoDeCamadas(map)
-  const daCamada = <K extends TipoDeObjeto>(tipo: K, item: ItemPorTipo[K] | undefined): CamadaId | null =>
-    item === undefined ? null : camadas.camadaQueManda(camadas.camadaDe(tipo, item))
-  switch (selection.kind) {
-    case 'wall':
-      return daCamada('parede', map.walls.find((w) => w.id === selection.id))
-    case 'region':
-      return daCamada('regiao', map.regions.find((r) => r.id === selection.id))
-    case 'light':
-      return daCamada('luz', map.lights.find((l) => l.id === selection.id))
-    case 'token':
-      return daCamada('ficha', map.tokens.find((t) => t.id === selection.id))
-    case 'prop':
-      return daCamada('objeto', map.props.find((p) => p.id === selection.id))
-    case 'stair':
-      return daCamada('escada', map.stairs.find((s) => s.id === selection.id))
-    case 'drawing':
-      return daCamada('desenho', map.drawings.find((d) => d.id === selection.id))
-    case 'floor':
-      return daCamada('peca', map.floor.find((p) => p.id === selection.id))
-    case 'carimbo':
-      // Pelo índice: depois do Ctrl+Z de um laço de milhares, um `find` por item pesaria.
-      return daCamada('carimbo', carimboPorId(map.carimbos, selection.id))
-    // Fase 4: a água mora em Chão e o risco do Barranco em Terreno (sem camada por item).
-    case 'pin':
-      return daCamada('pino', map.pins.find((p) => p.id === selection.id))
-    case 'agua':
-      return (map.aguas ?? []).some((a) => a.id === selection.id) ? camadas.camadaQueManda(CAMADA_DA_AGUA) : null
-    case 'barranco':
-      return (map.barranco?.riscos ?? []).some((r) => r.id === selection.id) ? camadas.camadaQueManda(CAMADA_DO_BARRANCO) : null
-    case 'abismo':
-      return (map.abismos ?? []).some((a) => a.id === selection.id) ? camadas.camadaQueManda(CAMADA_DO_ABISMO) : null
-    default:
-      return null
-  }
-}
 
-/**
- * O item da seleção ainda está no mapa e o mestre pode mexer nele? A zona
- * oculta (Fase 4) não mora em camada: vale existir. O resto, pela camada.
- */
-function itemDaSelecaoFica(map: MapData, item: Selection, sai: (camada: CamadaId) => boolean): boolean {
-  if (item.kind === 'zone') return map.concealZones.some((zona) => zona.id === item.id)
-  const camada = camadaDaSelecao(map, item)
-  return camada !== null && !sai(camada)
-}
 
-/**
- * Caça de 12/11/2026 (E4): depois de Ctrl+Z ou Ctrl+Y o painel só mostra o
- * que existe no mapa NOVO e pode ser mexido. Sai da seleção o item que sumiu
- * ou cuja camada ficou oculta ou travada; o pino e a zona abertos que sumiram
- * fecham. O item que continua (o Ctrl+Z de um MOVIMENTO) fica selecionado.
- * Devolve só o que muda, para entrar no mesmo `set` da troca de mapa.
- */
-function selecaoDepoisDoHistorico(
-  map: MapData,
-  state: Pick<MapStoreState, 'selection' | 'selectedPinId' | 'selectedConcealZoneId'>,
-): Partial<Pick<MapStoreState, 'selection' | 'selectedPinId' | 'selectedConcealZoneId'>> {
-  const camadas = contextoDeCamadas(map)
-  const selection = state.selection.filter((item) => itemDaSelecaoFica(map, item, (camada) => !camadas.mestreVe(camada) || camadas.travada(camada)))
-  const patch: Partial<Pick<MapStoreState, 'selection' | 'selectedPinId' | 'selectedConcealZoneId'>> = {}
-  if (state.selectedPinId !== null && !map.pins.some((pin) => pin.id === state.selectedPinId)) patch.selectedPinId = null
-  if (state.selectedConcealZoneId !== null && !map.concealZones.some((zone) => zone.id === state.selectedConcealZoneId)) patch.selectedConcealZoneId = null
-  if (selection.length !== state.selection.length) {
-    patch.selection = selection.length === 0 ? EMPTY_SELECTION : selection
-    // O conjunto que encolheu até sobrar um pino ou uma zona abre no painel deles.
-    if (selection.length === 1) Object.assign(patch, selecaoNoPainel(selection))
-  }
-  return patch
-}
 
-/** O que sobra da seleção depois do olho ou do cadeado: sai o item cuja camada, no mapa NOVO, o mestre não vê ou travou. */
-function selecaoQueSobra(map: MapData, selection: SelectionSet, sai: (camada: CamadaId) => boolean): SelectionSet {
-  return selection.filter((item) => {
-    const camada = camadaDaSelecao(map, item)
-    return camada === null || !sai(camada)
-  })
-}
 
-/**
- * A ESCOLHA DO PAINEL: os três campos que dizem o que o painel mostra. São um
- * estado só com três gavetas exclusivas entre si — o conjunto (`selection`),
- * o pino aberto (`selectedPinId`) ou a zona oculta aberta
- * (`selectedConcealZoneId`) —, e quem os escreve passa por `escolhaNoPainel`
- * (abrir um fecha os outros) ou por `SEM_ESCOLHA` (fechar tudo). As escolhas
- * das ferramentas de terreno (risco do Barranco, água, abismo) moram nas
- * ferramentas; `pixi/escolhaDoEditor.ts` lê as seis de uma vez.
- */
-type CamposDaSelecao = Pick<MapStoreState, 'selection' | 'selectedPinId' | 'selectedConcealZoneId'>
 
-/** Nada escolhido: o conjunto vazio, e o pino e a zona fechados. */
-export const SEM_ESCOLHA: Readonly<CamposDaSelecao> = { selection: EMPTY_SELECTION, selectedPinId: null, selectedConcealZoneId: null }
 
-/** O que abre no painel: um conjunto (o vazio inclusive), um pino ou uma zona oculta. */
-type EscolhaNoPainel = { kind: 'conjunto'; itens: SelectionSet } | { kind: 'pino'; id: string } | { kind: 'zona'; id: string }
 
-/** A regra única da escolha do painel: abrir uma gaveta fecha as outras duas. */
-function escolhaNoPainel(escolha: EscolhaNoPainel): CamposDaSelecao {
-  switch (escolha.kind) {
-    case 'pino':
-      return { selection: EMPTY_SELECTION, selectedPinId: escolha.id, selectedConcealZoneId: null }
-    case 'zona':
-      return { selection: EMPTY_SELECTION, selectedPinId: null, selectedConcealZoneId: escolha.id }
-    case 'conjunto':
-      return { selection: escolha.itens, selectedPinId: null, selectedConcealZoneId: null }
-  }
-}
 
-/**
- * FASE 4, UMA SELEÇÃO SÓ: o pino ou a zona oculta SOZINHOS no conjunto abrem
- * no painel deles (a cabeça com o ícone e o nome próprios, a ficha do pino ou
- * da zona), como no clique simples; o conjunto fica vazio. Com outro item
- * junto, ficam no conjunto e o que estava aberto fecha. Conjunto vazio só
- * limpa a seleção: o pino e a zona abertos continuam (fechar é do chamador).
- */
-function selecaoNoPainel(selection: SelectionSet): Partial<CamposDaSelecao> {
-  if (selection.length === 0) return { selection }
-  const sozinho = selection.length === 1 ? selection[0] : undefined
-  if (sozinho?.kind === 'pin') return escolhaNoPainel({ kind: 'pino', id: sozinho.id })
-  if (sozinho?.kind === 'zone') return escolhaNoPainel({ kind: 'zona', id: sozinho.id })
-  return escolhaNoPainel({ kind: 'conjunto', itens: selection })
-}
-
-/**
- * O conjunto que o Shift soma: a seleção comum MAIS o pino e a zona abertos no
- * painel (um pino sozinho mora lá, e o Shift seguinte o leva junto). Ficam de
- * fora o pino da escada (anda com a escada) e o de camada travada, as mesmas
- * barreiras do Shift+clique no próprio pino.
- */
-function conjuntoDoShift(state: CamposDaSelecao & Pick<MapStoreState, 'map'>): SelectionSet {
-  const abertos: SelectionItem[] = []
-  const pino = state.selectedPinId === null ? undefined : state.map.pins.find((p) => p.id === state.selectedPinId)
-  if (pino !== undefined && !isStairPin(pino) && gestoNoPino(state.map, pino).tipo !== 'barrado') abertos.push({ kind: 'pin', id: pino.id })
-  const zonaId = state.selectedConcealZoneId
-  if (zonaId !== null && state.map.concealZones.some((zona) => zona.id === zonaId)) abertos.push({ kind: 'zone', id: zonaId })
-  return abertos.length === 0 ? state.selection : selectionFromItems([...abertos, ...state.selection])
-}
-
-/**
- * Onda 3, item 13 — localiza a entidade hoje selecionada e devolve o CLONE
- * pronto (id novo, deslocado por `offset`), tipado de forma que `kind` e
- * `entity` sempre casam entre si. `Selection.id` que não existe mais no mapa
- * (janela de corrida) devolve `null`, sem clonar nada.
- *
- * Switch explícito sobre `selection.kind` (em vez de um `Record` genérico
- * indexado por `selection.kind`) de propósito: um `Record<SelectionKind,
- * () => Entity>` faz o TypeScript perder a correlação entre o `kind` e o tipo
- * do `entity` devolvido — a única saída sem `as`/`!` seria estreitar caso a
- * caso, que é exatamente o que este switch já faz.
- */
-function cloneSelectedEntity(map: MapData, selection: Selection, offset: Offset): CloneableEntity | null {
-  switch (selection.kind) {
-    case 'wall': {
-      const entity = map.walls.find((w) => w.id === selection.id)
-      return entity ? cloneEntity({ kind: 'wall', entity }, offset) : null
-    }
-    case 'light': {
-      const entity = map.lights.find((l) => l.id === selection.id)
-      return entity ? cloneEntity({ kind: 'light', entity }, offset) : null
-    }
-    case 'region': {
-      const entity = map.regions.find((r) => r.id === selection.id)
-      return entity ? cloneEntity({ kind: 'region', entity }, offset) : null
-    }
-    case 'token': {
-      const entity = map.tokens.find((t) => t.id === selection.id)
-      return entity ? cloneEntity({ kind: 'token', entity }, offset) : null
-    }
-    case 'prop': {
-      const entity = map.props.find((p) => p.id === selection.id)
-      return entity ? cloneEntity({ kind: 'prop', entity }, offset) : null
-    }
-    case 'stair': {
-      const entity = map.stairs.find((s) => s.id === selection.id)
-      return entity ? cloneEntity({ kind: 'stair', entity }, offset) : null
-    }
-    case 'drawing': {
-      const entity = map.drawings.find((d) => d.id === selection.id)
-      return entity ? cloneEntity({ kind: 'drawing', entity }, offset) : null
-    }
-    case 'floor': {
-      const entity = map.floor.find((p) => p.id === selection.id)
-      return entity ? cloneEntity({ kind: 'floor', entity }, offset) : null
-    }
-    case 'carimbo': {
-      const entity = map.carimbos?.find((c) => c.id === selection.id)
-      return entity ? cloneEntity({ kind: 'carimbo', entity }, offset) : null
-    }
-    case 'pin': {
-      // O pino da escada anda com a escada: não se copia sozinho.
-      const entity = map.pins.find((p) => p.id === selection.id)
-      return entity && !isStairPin(entity) ? cloneEntity({ kind: 'pin', entity }, offset) : null
-    }
-    case 'zone': {
-      const entity = map.concealZones.find((z) => z.id === selection.id)
-      return entity ? cloneEntity({ kind: 'zone', entity }, offset) : null
-    }
-    case 'agua': {
-      const entity = map.aguas?.find((a) => a.id === selection.id)
-      return entity ? cloneEntity({ kind: 'agua', entity }, offset) : null
-    }
-    case 'barranco': {
-      const entity = map.barranco?.riscos.find((r) => r.id === selection.id)
-      return entity ? cloneEntity({ kind: 'barranco', entity }, offset) : null
-    }
-    case 'abismo': {
-      const entity = map.abismos?.find((a) => a.id === selection.id)
-      return entity ? cloneEntity({ kind: 'abismo', entity }, offset) : null
-    }
-  }
-}
-
-/**
- * Insere uma entidade já clonada (`cloneSelectedEntity`/`cloneEntity`) no
- * array certo do `map` — despacho puro por `cloned.kind`, reusando os
- * `mapFactory.addXxx` que já existem (mesmos usados por `addWall`/`addToken`/
- * etc. abaixo), então a entidade clonada passa pela MESMA função de inserção
- * que uma entidade nova desenhada na mão passaria.
- */
-function addClonedEntity(map: MapData, cloned: CloneableEntity): MapData {
-  switch (cloned.kind) {
-    case 'wall': return mapFactory.addWall(map, cloned.entity)
-    case 'light': return mapFactory.addLight(map, cloned.entity)
-    case 'region': return mapFactory.addRegion(map, cloned.entity)
-    case 'token': return mapFactory.addToken(map, cloned.entity)
-    case 'prop': return mapFactory.addProp(map, cloned.entity)
-    case 'stair': return mapFactory.addStair(map, cloned.entity)
-    case 'drawing': return mapFactory.addDrawing(map, cloned.entity)
-    case 'floor': return mapFactory.addFloorPiece(map, cloned.entity)
-    // Carimbo: a cena cheia (`TETO_DE_CARIMBOS`) não ganha a cópia.
-    case 'carimbo': return (map.carimbos?.length ?? 0) >= TETO_DE_CARIMBOS ? map : comCarimbos(map, [...(map.carimbos ?? []), cloned.entity])
-    case 'pin': return mapFactory.addPin(map, cloned.entity)
-    case 'zone': return mapFactory.addConcealZone(map, cloned.entity)
-    case 'agua': return comAguas(map, [...(map.aguas ?? []), cloned.entity])
-    case 'barranco': {
-      const barranco = barrancoOuVazio(map)
-      return comBarranco(map, { ...barranco, riscos: [...barranco.riscos, cloned.entity] })
-    }
-    case 'abismo': return comAbismos(map, [...(map.abismos ?? []), cloned.entity])
-  }
-}
 
 const initialMap = mapFactory.createEmptyMap('map_local', 'Mapa sem título', 30, 20, 64)
 
-export const GROUP_CREATED_TEXT = 'Grupo criado: um clique em qualquer parte pega tudo. Ctrl+Shift+G desfaz'
-export const GROUP_NEEDS_TWO_TEXT = 'Selecione 2 ou mais itens para agrupar'
-export const GROUP_UNDONE_TEXT = 'Grupo desfeito'
-/** O aviso de tirar a porta sozinha (`removeSelected`), o mesmo para o teclado e o botão "Tirar porta". */
-export const PORTA_TIRADA_TEXT = 'Porta tirada; a parede ficou inteira — Ctrl+Z desfaz'
-export const UNGROUP_NOTHING_TEXT = 'Nada do que está selecionado faz parte de um grupo'
-
-/**
- * Comprimento padrão (px de mundo) do vão que a ferramenta "Porta" abre ao
- * clicar em cima de uma parede, por `DoorKind` — antes desta fase era um
- * único literal (`DOOR_LENGTH = 32`, hoje só o caso `normal`). `double`/`gate`
- * pedem vão mais largo pra ler como porta dupla/portão na escala usual do
- * grid (64px, ver createEmptyMap acima). Usado tanto por `addDoorOnWall`
- * (porta nova) quanto por `setWallDoorKind` (porta existente trocando de
- * tipo) — ambos calculam o comprimento aqui e passam o número pronto pra
- * mapFactory, que não conhece esta tabela (mesma separação de
- * responsabilidade de `wallKind`/`buildWallFromDraft`).
- */
-export const DOOR_LENGTH_BY_KIND: Record<DoorKind, number> = { normal: 32, double: 64, gate: 96 }
-
-/**
- * Onda 3, item 20 (Frente D) — cap do histórico de undo/redo. `past` guarda a
- * REFERÊNCIA do `map` anterior a cada ação (nunca `structuredClone`), sem
- * limite algum antes desta mudança: numa sessão longa (app desktop Tauri,
- * fica aberto por horas) isso é vazamento de memória de verdade, não
- * estética. Justificativa completa do número 50 (medição sobre
- * `lib/__fixtures__/legacy-map.json`, um mapa real, e projeção pra "mapa
- * grande") em `stores/historyCap.test.ts:1-38` — não repetida aqui pra não
- * ter duas fontes de verdade sobre a mesma conta.
- */
-const HISTORY_CAP = 50
-
-/**
- * Empurra `entry` no topo de `past`, descartando a entrada MAIS ANTIGA
- * quando o cap estoura — nunca a mais recente. Compartilhada pelos dois
- * pontos de push (`withHistory` e `commitDragHistory`) pra não divergir —
- * `stores/historyCap.test.ts` cobre os dois. Exportada para o passo de
- * desfazer guardado numa cena de FUNDO ("Aplicar às fichas desta cena",
- * `adventureStore.aplicarTamanhoAsFichasDaCena`), com o mesmo teto.
- */
-export function pushPast(past: MapData[], entry: MapData): MapData[] {
-  const next = [...past, entry]
-  return next.length > HISTORY_CAP ? next.slice(next.length - HISTORY_CAP) : next
-}
-
-/** Salas movidas por uma seleção: as selecionadas e as donas das paredes selecionadas. */
-function movedRoomIds(map: MapData, selection: readonly SelectionItem[]): string[] {
-  const ids = new Set<string>()
-  for (const item of selection) {
-    if (item.kind === 'region') ids.add(item.id)
-    if (item.kind === 'wall') {
-      const regionId = map.walls.find((w) => w.id === item.id)?.regionId
-      if (regionId !== undefined) ids.add(regionId)
-    }
-  }
-  return [...ids]
-}
 
 
-/** Retângulo que envolve os itens da seleção, a peça de chão inclusive: todos
- *  os tipos passam por `areaSelectionBounds`, pela tabela (`lib/tiposDoEditor.ts`). */
-function selectionBounds(map: MapData, selection: SelectionSet): AreaBounds | null {
-  return areaSelectionBounds(map, selectionToAreaSelection(selection))
-}
-
-/**
- * SINAL DE GESTO EM CURSO (análise de 18/11/2026). O canvas diz se há um
- * arrasto com o botão apertado (`ligarSinalDeGesto`, em `pixi/PixiCanvas.tsx`);
- * com ele ligado, a store barra o que mexeria no mapa por baixo do arrasto:
- * Ctrl+Z, Ctrl+Y, Delete, Ctrl+D, Ctrl+X, Ctrl+V, Ctrl+G e as setas. O
- * desfazer no meio do arrasto tirava a ação ANTERIOR e, ao soltar, o arrasto
- * empilhava o mapa de antes e zerava o refazer. Mora aqui, e não em quem
- * chama: o atalho, o botão e o menu passam todos pelas mesmas ações.
- *
- * Um conjunto, e não um sinal só: com dois canvas montados, o segundo não
- * apaga o sinal do primeiro, e qualquer um com o botão apertado barra.
- */
-const sinaisDeGesto = new Set<() => boolean>()
-
-function gestoEmCurso(): boolean {
-  for (const sinal of sinaisDeGesto) if (sinal()) return true
-  return false
-}
-
-/** Liga o sinal de um canvas. Devolve o desligar, que tira só este sinal. */
-export function ligarSinalDeGesto(sinal: () => boolean): () => void {
-  sinaisDeGesto.add(sinal)
-  return () => {
-    sinaisDeGesto.delete(sinal)
-  }
-}
-
-export const GESTO_EM_CURSO_TEXT = 'Solte o arrasto primeiro'
-export const COPIA_NO_TETO_DE_CARIMBOS_TEXT = 'A cena chegou ao limite de objetos: parte da cópia ficou de fora'
-export const ESCADA_COLADA_SEM_LIGACAO_TEXT = 'A escada colada não leva mais ao outro andar. Ligue de novo em "Leva a…"'
-
-/**
- * O gesto em curso segura a ação, e o mestre ouve por quê (um aviso só, por
- * mais teclas que venham). Exportado para o atalho que faz mais que chamar a
- * store (o Delete do canvas também apaga o pino e a zona abertos, e avisa o
- * que sumiu): ele pergunta antes, e não promete o que não aconteceu.
- */
-export function barradoPeloGesto(): boolean {
-  if (!gestoEmCurso()) return false
-  useToastStore.getState().push('info', GESTO_EM_CURSO_TEXT, undefined, { chave: 'gesto-em-curso' })
-  return true
-}
-
-/**
- * GRUPOS SALVOS: `itemGroups[map.id]` é o espelho de `MapData.grupos`, que é
- * quem vai ao arquivo e ao desfazer (`lib/gruposSalvos.ts`). Todo mapa novo
- * passa pelo `set` da store, e é lá que o espelho se acerta: no MESMO mapa,
- * quando a lista mudou (agrupar, colar, Ctrl+Z); em OUTRO mapa, sempre. Todo
- * grupo nasce no próprio mapa (`gravarGrupos`), então o mapa que chega sem o
- * campo não tem grupo — o espelho velho daquele id (a aventura descartada e
- * reaberta na mesma sessão) não ressuscita grupo que não foi salvo.
- */
-function comGruposEspelhados(state: MapStoreState, pedido: Partial<MapStoreState>, map: MapData): Partial<MapStoreState> {
-  if (pedido.itemGroups !== undefined) return pedido
-  const nadaMudou = map.id === state.map.id
-    ? map.grupos === state.map.grupos
-    : map.grupos === undefined && state.itemGroups[map.id] === undefined
-  if (nadaMudou) return pedido
-  return { ...pedido, itemGroups: { ...state.itemGroups, [map.id]: gruposDoMapa(map) } }
-}
-
-/**
- * A camada em que a cópia cairia no mapa de destino. `null`: o tipo não mora
- * em camada (a zona oculta). A água, o risco do Barranco e o abismo moram
- * presos na camada deles, sem camada por item.
- */
-function camadaDoClone(camadas: ContextoDeCamadas, cloned: CloneableEntity): CamadaId | null {
-  switch (cloned.kind) {
-    case 'wall': return camadas.camadaDe('parede', cloned.entity)
-    case 'light': return camadas.camadaDe('luz', cloned.entity)
-    case 'region': return camadas.camadaDe('regiao', cloned.entity)
-    case 'token': return camadas.camadaDe('ficha', cloned.entity)
-    case 'prop': return camadas.camadaDe('objeto', cloned.entity)
-    case 'stair': return camadas.camadaDe('escada', cloned.entity)
-    case 'drawing': return camadas.camadaDe('desenho', cloned.entity)
-    case 'floor': return camadas.camadaDe('peca', cloned.entity)
-    case 'carimbo': return camadas.camadaDe('carimbo', cloned.entity)
-    case 'pin': return camadas.camadaDe('pino', cloned.entity)
-    case 'zone': return null
-    case 'agua': return CAMADA_DA_AGUA
-    case 'barranco': return CAMADA_DO_BARRANCO
-    case 'abismo': return CAMADA_DO_ABISMO
-  }
-}
-
-/**
- * CARIMBO IMPORTADO colado em OUTRA cena leva a imagem dele: sem a entrada em
- * `carimbosImportados` do destino, o objeto nascia invisível e ainda barrava a
- * passagem (análise de 18/11/2026). A imagem é um `data:` inteiro, então copiar
- * a entrada basta. Tipo da biblioteca, ou entrada que o destino já tem: o mesmo mapa.
- */
-function comImagemDoCarimbo(target: MapData, source: MapData, tipo: string): MapData {
-  if (!ehTipoImportado(tipo)) return target
-  const doDestino = target.carimbosImportados ?? []
-  if (doDestino.some((importado) => importado.id === tipo)) return target
-  const importado = source.carimbosImportados?.find((candidato) => candidato.id === tipo)
-  return importado === undefined ? target : comCarimbosImportados(target, [...doDestino, importado])
-}
-
-/**
- * Liga cada parede e cada sub-sala da Sala copiada à cópia dela, para o grupo
- * acompanhar a cópia (`comGruposDoLote`). Pela ORDEM: `cloneLinkedWalls` e
- * `cloneRoomDescendants` (lib/entityClone.ts) devolvem as cópias na ordem das
- * listas de origem. Contagem que não bate (a regra de lá mudou): não anota
- * nada, e o grupo daquela Sala só não acompanha.
- */
-function anotarCopiasDaSala(
-  copiaDe: Map<string, SelectionItem>,
-  source: MapData,
-  salaId: string,
-  paredes: readonly Wall[],
-  dentro: { regions: Region[]; walls: Wall[] },
-): void {
-  const paredesDe = (regionId: string): Wall[] => source.walls.filter((w) => w.regionId === regionId)
-  const anotar = (kind: 'wall' | 'region', originais: readonly { id: string }[], copias: readonly { id: string }[]): void => {
-    if (originais.length !== copias.length) return
-    originais.forEach((original, i) => copiaDe.set(chaveDoItem({ kind, id: original.id }), { kind, id: copias[i].id }))
-  }
-  anotar('wall', paredesDe(salaId), paredes)
-  const idsDeDentro = new Set(descendantsOf(source.regions, salaId).map((r) => r.id))
-  const subSalas = source.regions.filter((r) => idsDeDentro.has(r.id))
-  anotar('region', subSalas, dentro.regions)
-  anotar('wall', subSalas.flatMap((sub) => paredesDe(sub.id)), dentro.walls)
-}
-
-/**
- * TOCHA DO LOTE (análise de 18/11/2026). A luz copiada junto com a ficha dela
- * fica presa à CÓPIA da ficha, e a ficha copiada traz a tocha que não estava
- * na seleção — antes a cópia da ficha saía sem luz. `fichaDaLuz`: id da luz
- * copiada → id da ficha ORIGINAL a que a luz de origem estava presa.
- * `luzesNoLote`: ids das luzes de origem que a seleção já copiou.
- */
-function comTochasDoLote(
-  map: MapData,
-  source: MapData,
-  offset: Offset,
-  copiaDaFicha: ReadonlyMap<string, string>,
-  fichaDaLuz: ReadonlyMap<string, string>,
-  luzesNoLote: ReadonlySet<string>,
-): MapData {
-  if (copiaDaFicha.size === 0) return map
-  const novaFicha = (luz: Light): string | undefined => {
-    const original = fichaDaLuz.get(luz.id)
-    return original === undefined ? undefined : copiaDaFicha.get(original)
-  }
-  const trazidas = source.lights
-    .filter((luz) => luz.attachedTokenId !== undefined && copiaDaFicha.has(luz.attachedTokenId) && !luzesNoLote.has(luz.id))
-    .map((luz) => cloneLightComAFicha(luz, offset, copiaDaFicha))
-  if (trazidas.length === 0 && !map.lights.some((luz) => novaFicha(luz) !== undefined)) return map
-  const presas = map.lights.map((luz) => {
-    const ficha = novaFicha(luz)
-    return ficha === undefined ? luz : { ...luz, attachedTokenId: ficha }
-  })
-  return { ...map, lights: [...presas, ...trazidas] }
-}
-
-/** Os grupos das cópias do lote entram no mapa de destino, no mesmo passo do desfazer (`gruposDasCopias`). */
-function comGruposDoLote(map: MapData, source: MapData, copiaDe: ReadonlyMap<string, SelectionItem>): MapData {
-  const daOrigem = gruposDoMapa(source)
-  if (daOrigem.length === 0 || copiaDe.size < 2) return map
-  const novos = gruposDasCopias(daOrigem, copiaDe, (membro) => existeNoMapa(source, membro.kind, membro.id), () => `grupo_${crypto.randomUUID()}`)
-  return novos.length === 0 ? map : comGrupos(map, [...gruposDoMapa(map), ...novos])
-}
 
 
-/**
- * O passo de um ARRASTO do conjunto (`moveSelectionLive`). A peça de chão de
- * BLOCOS anda em célula inteira (`moveBlocos`), e o passo de um quadro do
- * arrasto quase nunca chega a meia célula: somado quadro a quadro, ela nunca
- * sairia do lugar. Com `andado`, ela anda pela diferença do TOTAL do arrasto
- * arredondado à célula dela — acompanha o conjunto e continua na grade.
- * Sem `andado`, ou sem peça de blocos na seleção: o `moveAreaSelection` de sempre.
- */
-function moverSelecaoNoArrasto(map: MapData, selection: SelectionSet, dx: number, dy: number, andado: AndadoNoArrasto | undefined): MapData {
-  const area = selectionToAreaSelection(selection)
-  const pecas = area.pecasDeChao
-  if (andado === undefined || pecas === undefined) return moveAreaSelection(map, area, dx, dy)
-  const ehDeBlocos = (id: string): boolean => map.floor.find((p) => p.id === id)?.shape.kind === 'blocos'
-  const deBlocos = pecas.filter(ehDeBlocos)
-  if (deBlocos.length === 0) return moveAreaSelection(map, area, dx, dy)
-  let next = moveAreaSelection(map, { ...area, pecasDeChao: pecas.filter((id) => !ehDeBlocos(id)) }, dx, dy)
-  for (const id of deBlocos) {
-    const peca = next.floor.find((p) => p.id === id)
-    if (peca === undefined || peca.shape.kind !== 'blocos') continue
-    const celula = peca.shape.cell
-    const passo = (antes: number, depois: number): number => (Math.round(depois / celula) - Math.round(antes / celula)) * celula
-    next = mapFactory.moveFloorPiece(next, id, passo(andado.antes.x, andado.depois.x), passo(andado.antes.y, andado.depois.y))
-  }
-  return next
-}
 
-/** O que o lote de cópias deixou de fora, para quem chamou avisar o mestre. */
-interface FicouDeFora {
-  /** Camadas travadas que seguraram algum item (o aviso traz o "Destravar"). */
-  readonly travadas: readonly CamadaId[]
-  /** Camadas ocultas do mestre que seguraram algum item (o aviso traz o "Mostrar"). */
-  readonly ocultas: readonly CamadaId[]
-  /** A cena cheia (`TETO_DE_CARIMBOS`) recusou algum carimbo. */
-  readonly tetoDeCarimbos: boolean
-  /** Escadas recortadas que tinham ligação com outro andar e voltaram sem ela (coladas em outra cena). */
-  readonly escadasSemLigacao: number
-}
 
-interface LoteDeCopias extends FicouDeFora {
-  map: MapData
-  items: SelectionItem[]
-}
 
-/** Deslocamento em múltiplos da grade: a cópia colada fica alinhada como o original. */
-function snapOffsetToGrid(delta: number, grid: number): number {
-  return grid > 0 ? Math.round(delta / grid) * grid : delta
-}
 
-/**
- * Clona os itens `selection` de `source` para dentro de `target`, deslocados
- * por `offset`. Mesma regra do Ctrl+D: Sala leva paredes e sub-salas; parede
- * de Sala também selecionada e sub-sala de Sala selecionada não se copiam de
- * novo; cópia que caiu dentro de outra Sala vira filha dela. `source` e
- * `target` são o MESMO mapa no Ctrl+D e podem ser mapas diferentes no Ctrl+V
- * (outra cena, outro mapa). `recorte`: o lote é a volta do que foi recortado
- * (Ctrl+X e a primeira colagem), não uma cópia — a Sala mantém o nome do
- * original e a escada ligada a outro andar volta ligada.
- *
- * O LOTE É UM SÓ (análise de 18/11/2026): os ids trocam DENTRO dele. A tocha
- * copiada com a ficha fica presa à cópia da ficha (`comTochasDoLote`), o grupo
- * copiado inteiro vira grupo das cópias (`comGruposDoLote`), o carimbo
- * importado leva a imagem (`comImagemDoCarimbo`). E a cópia respeita o
- * destino: camada travada ou oculta do mestre não recebe item (ele nasceria
- * num lugar que o clique não alcança, já selecionado), e a cena cheia de
- * carimbos não ganha id fantasma na seleção. O que ficou de fora volta em
- * `FicouDeFora`, para quem chamou avisar.
- */
-function cloneSelectionInto(
-  target: MapData,
-  source: MapData,
-  selection: SelectionSet,
-  offset: Offset,
-  recorte: boolean,
-): LoteDeCopias {
-  const items: SelectionItem[] = []
-  // Cópia de Sala → Sala original, para a cópia herdar as arestas que estavam sobre a mãe.
-  const sources: Record<string, string> = {}
-  const selectedRegionIds = new Set(selection.filter((item) => item.kind === 'region').map((item) => item.id))
-  // Sala selecionada leva as sub-salas: elas e as paredes delas não se copiam de novo.
-  const coveredRegionIds = new Set<string>()
-  for (const id of selectedRegionIds) {
-    for (const d of descendantsOf(source.regions, id)) coveredRegionIds.add(d.id)
-  }
-  const camadas = contextoDeCamadas(target)
-  const travadas = new Set<CamadaId>()
-  const ocultas = new Set<CamadaId>()
-  let tetoDeCarimbos = false
-  let escadasSemLigacao = 0
-  // Original → cópia de tudo o que o lote copiou, as paredes e as sub-salas que vêm com a Sala inclusive.
-  const copiaDe = new Map<string, SelectionItem>()
-  const copiaDaFicha = new Map<string, string>()
-  const fichaDaLuz = new Map<string, string>()
-  const luzesNoLote = new Set<string>()
-  let next = target
-  for (const item of selection) {
-    if (item.kind === 'region' && coveredRegionIds.has(item.id)) continue
-    // Parede de uma Sala que também está selecionada já vem junto com a Sala.
-    const wallRegionId = item.kind === 'wall' ? source.walls.find((w) => w.id === item.id)?.regionId ?? '' : ''
-    if (item.kind === 'wall' && (selectedRegionIds.has(wallRegionId) || coveredRegionIds.has(wallRegionId))) continue
-    const cloned = cloneSelectedEntity(source, item, offset)
-    if (!cloned) continue
-    // CADEADO E OLHO DA CAMADA DE DESTINO: o que cairia em camada travada ou oculta fica de fora.
-    const camada = camadaDoClone(camadas, cloned)
-    if (camada !== null && camadas.travada(camada)) {
-      travadas.add(camadas.camadaQueManda(camada))
-      continue
-    }
-    if (camada !== null && !camadas.mestreVe(camada)) {
-      ocultas.add(camadas.camadaQueManda(camada))
-      continue
-    }
-    if (cloned.kind === 'carimbo') {
-      // A cena cheia não ganha a cópia — e o id que não entrou não vai para a seleção.
-      if ((next.carimbos?.length ?? 0) >= TETO_DE_CARIMBOS) {
-        tetoDeCarimbos = true
-        continue
-      }
-      next = comImagemDoCarimbo(next, source, cloned.entity.tipo)
-    }
-    const named = recorte ? withSourceRoomName(cloned, source, item.id) : comNomeNumerado(cloned, next)
-    next = addClonedEntity(next, withoutMissingParent(withSourceFloorColor(named, source, next), next))
-    copiaDe.set(chaveDoItem(item), { kind: cloned.kind, id: cloned.entity.id })
-    if (cloned.kind === 'region') {
-      sources[cloned.entity.id] = item.id
-      const inner = cloneRoomDescendants(source.regions, source.walls, item.id, cloned.entity.id, offset)
-      const paredes = cloneLinkedWalls(source.walls, item.id, cloned.entity.id, offset)
-      anotarCopiasDaSala(copiaDe, source, item.id, paredes, inner)
-      next = {
-        ...next,
-        regions: [...next.regions, ...inner.regions],
-        walls: [...next.walls, ...paredes, ...inner.walls],
-      }
-    }
-    if (cloned.kind === 'token') copiaDaFicha.set(item.id, cloned.entity.id)
-    if (cloned.kind === 'light') {
-      luzesNoLote.add(item.id)
-      const fichaOriginal = source.lights.find((l) => l.id === item.id)?.attachedTokenId
-      if (fichaOriginal !== undefined) fichaDaLuz.set(cloned.entity.id, fichaOriginal)
-    }
-    if (cloned.kind === 'stair' && recorte) {
-      // ESCADA QUE LEVA A OUTRO ANDAR: recortar apaga o pino invisível dela e o
-      // guardião da mão dupla desliga o par (`removeStair`). A escada que volta
-      // à MESMA cena volta com o pino (id novo, na boca dela, o mesmo destino),
-      // e o guardião religa o par do outro andar. Em outra cena, ou com a
-      // original já de volta pelo Ctrl+Z, ela chega sem ligação — e o mestre ouve.
-      const pino = stairPinOf(source, item.id)
-      const destino = pino === undefined ? null : travelDestinationOf(pino)
-      if (pino !== undefined && destino !== null) {
-        const boca = stairMouth(cloned.entity)
-        if (boca !== null && source.id === target.id && !target.stairs.some((s) => s.id === item.id)) {
-          const novoPino = crypto.randomUUID()
-          next = mapFactory.addPin(next, { ...pino, id: novoPino, escadaId: cloned.entity.id, x: boca.x, y: boca.y })
-          // Par NESTA MESMA cena: o guardião só religa par de outra cena
-          // (`syncTravelLinks`), e o recorte já desligou este. A volta é gravada
-          // aqui, no mesmo passo do desfazer. Par de outra cena: `linkBack` não acha o id e não muda nada.
-          // Par que já foi religado a outro pino (`displaced`) fica com a ligação nova.
-          const religado = linkBack(next, destino.pinId, { sceneId: destino.sceneId, pinId: novoPino })
-          if (religado.displaced === null) next = religado.map
-        } else {
-          escadasSemLigacao += 1
-        }
-      }
-    }
-    items.push({ kind: cloned.kind, id: cloned.entity.id })
-  }
-  next = comTochasDoLote(next, source, offset, copiaDaFicha, fichaDaLuz, luzesNoLote)
-  next = comGruposDoLote(next, source, copiaDe)
-  // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).
-  return {
-    map: reparentRooms(next, movedRoomIds(next, items), source, sources),
-    items,
-    travadas: [...travadas],
-    ocultas: [...ocultas],
-    tetoDeCarimbos,
-    escadasSemLigacao,
-  }
-}
 
-/** O número no fim do nome do token ("Marinheiro 3"), que a cópia troca pelo próximo livre. */
-const NUMERO_NO_FIM_DO_NOME = /\s+\d+$/
 
-/**
- * A cópia do token ganha número: "Marinheiro" vira "Marinheiro 2", depois
- * "Marinheiro 3" (o primeiro que nenhum token de `next` usa). Antes todas as
- * cópias saíam com o mesmo nome, e na lista não dava para saber qual era qual.
- */
-function comNomeNumerado(cloned: CloneableEntity, next: MapData): CloneableEntity {
-  if (cloned.kind !== 'token') return cloned
-  const base = cloned.entity.name.replace(NUMERO_NO_FIM_DO_NOME, '').trim()
-  if (base === '') return cloned
-  const usados = new Set(next.tokens.map((token) => token.name.trim()))
-  let numero = 2
-  while (usados.has(`${base} ${numero}`)) numero += 1
-  return { kind: 'token', entity: { ...cloned.entity, name: `${base} ${numero}` } }
-}
 
-/** A Sala clonada volta ao nome do original (sem o "(cópia)" de `cloneRegion`). */
-function withSourceRoomName(cloned: CloneableEntity, source: MapData, sourceId: string): CloneableEntity {
-  if (cloned.kind !== 'region' || cloned.entity.room === undefined) return cloned
-  const original = source.regions.find((r) => r.id === sourceId)?.room
-  if (original === undefined) return cloned
-  return { kind: 'region', entity: { ...cloned.entity, room: { ...cloned.entity.room, name: original.name } } }
-}
 
-/**
- * Pedaço de chão sem cor própria pinta com a cor do chão do MAPA
- * (`floorStyle.fillColor`, ver drawFloor). Colado numa cena de chão de outra
- * cor, ele trocaria de cor sozinho — então leva a cor de onde veio. Buraco
- * (`subtract`) não pinta nada e fica como está. No MESMO mapa não fixa nada:
- * `source` é o mapa da hora do Ctrl+C, e a cor do chão trocada depois vale
- * para o pedaço colado como vale para o resto do chão.
- */
-function withSourceFloorColor(cloned: CloneableEntity, source: MapData, target: MapData): CloneableEntity {
-  if (source.id === target.id) return cloned
-  if (cloned.kind !== 'floor' || cloned.entity.op !== 'add' || cloned.entity.fillColor !== undefined) return cloned
-  const color = source.floorStyle.fillColor
-  if (color === target.floorStyle.fillColor) return cloned
-  return { kind: 'floor', entity: { ...cloned.entity, fillColor: color } }
-}
 
-/**
- * Sub-sala colada em outro mapa: a mãe ficou no mapa de origem, e o
- * `parentId` apontaria para um id que não existe aqui (`reparentRoom` só
- * troca a mãe quando acha outra; sem mãe nova, o id órfão ficava).
- */
-function withoutMissingParent(cloned: CloneableEntity, target: MapData): CloneableEntity {
-  if (cloned.kind !== 'region' || cloned.entity.parentId === undefined) return cloned
-  const parentId = cloned.entity.parentId
-  if (target.regions.some((r) => r.id === parentId)) return cloned
-  const { parentId: _orphan, ...entity } = cloned.entity
-  return { kind: 'region', entity }
-}
 
-/**
- * Recalcula a mãe (e as arestas que saíram de cima da parede da mãe) de cada
- * Sala movida, redimensionada ou duplicada. `before` é o mapa de antes do
- * gesto; `sources` liga cópia → sala original (Ctrl+D, Alt+arrastar). Sub-sala
- * que andou junto com a mãe da mesma lista fica como está; filhas diretas
- * também passam, porque a mãe redimensionada pode ter se afastado delas.
- */
-function reparentRooms(map: MapData, regionIds: readonly string[], before?: MapData, sources: Readonly<Record<string, string>> = {}): MapData {
-  const ids = new Set(regionIds)
-  let next = map
-  for (const id of ids) {
-    if (ancestorsOf(next.regions, id).some((a) => ids.has(a.id))) continue
-    next = mapFactory.reparentRoom(next, id, before, sources[id] ?? id)
-  }
-  for (const child of next.regions.filter((r) => r.parentId !== undefined && ids.has(r.parentId) && !ids.has(r.id))) {
-    next = mapFactory.reparentRoom(next, child.id, before)
-  }
-  return next
-}
 
-/**
- * Fecha um giro de Sala. Primeiro a sala de fora — a girada pode ter saído da
- * mãe, ou tirado uma aresta de cima da parede dela, e essa aresta ganha
- * parede. Depois a ordem dos cantos das salas retangulares que ficaram retas:
- * nesta ordem, porque `reparentRoom` compara as arestas de antes e de depois
- * pelo índice, e a reordenação muda o índice. `before` é o mapa de antes do gesto.
- */
-function settleRoomRotation(map: MapData, id: string, before: MapData): MapData {
-  const reparented = reparentRooms(map, [id], before)
-  return mapFactory.normalizeRectRoomOrder(reparented, subtreeIds(before.regions, id))
-}
 
-/**
- * GRADE LEMBRA A ESCOLHA: o mapa que volta pelo Ctrl+Z (ou pelo refazer) fica
- * com os interruptores de grade do mapa de AGORA. A escolha não entra no
- * histórico (`setSnapTarget`), então sem isto desfazer uma parede de antes de
- * ligar a grade a desligaria no arquivo, sem o mestre ter pedido. Mesma escolha
- * (a referência de sempre, ou nenhuma): o MESMO mapa.
- */
-function comEncaixeDe(alvo: MapData, agora: MapData): MapData {
-  if (alvo.encaixeNaGrade === agora.encaixeNaGrade) return alvo
-  if (agora.encaixeNaGrade !== undefined) return { ...alvo, encaixeNaGrade: agora.encaixeNaGrade }
-  const { encaixeNaGrade: _deAntes, ...semEncaixe } = alvo
-  return semEncaixe
-}
 
-/**
- * ENDIREITAR SALA (17/11/2026, `lib/alinhamento.ts` → `planoDeEndireitarSala`):
- * as salas que a seleção alcança, cada uma pelo plano dela. A retangular gira
- * de volta à reta pelo caminho do campo "Rotação" (`rotateRegion` +
- * `settleRoomRotation`: sub-salas, grade, sala de fora e ordem dos cantos). O
- * polígono troca os cantos um a um por `updateRegionPoint`, que leva junto as
- * paredes presas a cada lado, a porta inclusive. Sala travada fica e é contada.
- * Nada a mudar devolve o MESMO `map`.
- */
-function endireitarSalas(map: MapData, selection: SelectionSet): { map: MapData; alteradas: number; travadas: number } {
-  let atual = map
-  let alteradas = 0
-  let travadas = 0
-  for (const { id } of regioesDaSelecao(map, selection)) {
-    const regiao = atual.regions.find((r) => r.id === id)
-    if (regiao === undefined) continue
-    const plano = planoDeEndireitarSala(regiao, atual.grid)
-    if (plano === null) continue
-    if (!canInteract(regiao)) {
-      travadas += 1
-      continue
-    }
-    const antes = atual
-    if (plano.tipo === 'giro') {
-      const girado = mapFactory.rotateRegion(antes, id, plano.graus)
-      atual = girado === antes ? antes : settleRoomRotation(girado, id, antes)
-    } else {
-      plano.pontos.forEach((ponto, i) => {
-        const de = regiao.points[i]
-        if (de.x !== ponto.x || de.y !== ponto.y) atual = mapFactory.updateRegionPoint(atual, id, i, ponto.x, ponto.y)
-      })
-    }
-    if (atual !== antes) alteradas += 1
-  }
-  return { map: atual, alteradas, travadas }
-}
 
-/** Espessura mínima de desenho — mesmo `min` do slider de DrawingStyleControls. */
-const MIN_DRAWING_WIDTH = 1
 
-function isValidDrawingWidth(width: number): boolean {
-  return Number.isFinite(width) && width >= MIN_DRAWING_WIDTH
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 type MapTransform = (map: MapData) => MapData
 
@@ -1156,11 +220,6 @@ interface TypingEdit {
   map: MapData
 }
 
-/** A região sem a chave "É água": o mesmo formato de antes da chave existir. */
-function semCampoAgua(regiao: Region): Region {
-  const { agua: _agua, ...resto } = regiao
-  return resto
-}
 
 export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaStore, get, api) => {
   /**
@@ -3230,146 +2289,15 @@ useMapStore.subscribe((state) => state.map.carimbosImportados, () => {
   if (!carimboNaCena(map, carimboEscolhido)) useMapStore.setState(escolhaDoCarimbo(useMapStore.getState(), CARIMBO_ESCOLHIDO_PADRAO))
 })
 
-/** Última contagem de `selectAlignableUnitCount` e as referências de onde ela saiu. */
-let lastAlignableCount: { map: MapData; selection: SelectionSet; count: number } | null = null
 
-/**
- * Quantos blocos o painel "Alinhar e distribuir" deve contar: blocos que andam
- * inteiros, não entradas da seleção. O laço numa Sala sozinha põe 5 entradas
- * (a região e as 4 paredes), mas é 1 bloco — com `selection.length` o painel
- * mostraria botões clicáveis que não fazem nada. Seletor de número: o
- * componente só re-renderiza quando a contagem muda.
- *
- * O zustand reavalia o seletor a cada `set()` da store, inclusive o
- * `setCamera` de cada pointermove de pan e de cada evento de roda, e a conta
- * custa ~3 a 11 ms com 40 Salas selecionadas num mapa grande (a09-blocos).
- * Ela só depende de `map` e `selection`, que nunca mudam no lugar (toda ação
- * monta um objeto novo), então com as duas referências iguais vale a última.
- */
-export function selectAlignableUnitCount(state: Pick<MapStoreState, 'map' | 'selection'>): number {
-  const last = lastAlignableCount
-  if (last !== null && last.map === state.map && last.selection === state.selection) return last.count
-  const count = alignableUnitCount(state.map, state.selection)
-  lastAlignableCount = { map: state.map, selection: state.selection, count }
-  return count
-}
 
-/** Última resposta de `selectEndireitarMudaria` e as referências de onde ela saiu. */
-let ultimoEndireitarMudaria: { map: MapData; selection: SelectionSet; mudaria: boolean } | null = null
 
-/**
- * O botão "Endireitar" do painel aparece (`components/EndireitarControl.tsx`):
- * o clique mudaria alguma coisa na seleção (`lib/endireitar.ts` →
- * `endireitarMudariaAlgo`). Mesmo cuidado de `selectAlignableUnitCount`: o
- * zustand reavalia o seletor a cada `set()`, o `setCamera` do pan inclusive, e
- * a conta procura encostos no piso inteiro (~3,7 ms com uma linha torta num
- * mapa de 14 mil paredes). Ela só depende de `map` e `selection`, então com
- * as duas referências iguais vale a última resposta.
- */
-export function selectEndireitarMudaria(state: Pick<MapStoreState, 'map' | 'selection'>): boolean {
-  const ultimo = ultimoEndireitarMudaria
-  if (ultimo !== null && ultimo.map === state.map && ultimo.selection === state.selection) return ultimo.mudaria
-  // A sala torta da seleção (17/11/2026) também põe o botão no menu.
-  const mudaria = endireitarMudariaAlgo(state.map, state.selection) || endireitarSalaMudariaAlgo(state.map, state.selection)
-  ultimoEndireitarMudaria = { map: state.map, selection: state.selection, mudaria }
-  return mudaria
-}
 
-/** O que a linha "Abrir para o corredor" do painel da Sala mostra, e de qual mapa e Sala saiu. */
-interface AberturaNoPainel {
-  map: MapData
-  salaId: string
-  corredores: number
-  bloqueio: ReturnType<typeof bloqueioDaSala>
-  /** Sem corredor nenhum e com parede encostando: o que acertar no desenho. */
-  semCorredor: MotivoSemCorredor | null
-}
 
-/** Última resposta de `selectCorredoresParaAbrir` / `selectBloqueioParaAbrir` / `selectMotivoSemCorredor`. */
-let ultimaAberturaNoPainel: AberturaNoPainel | null = null
 
-/**
- * A conta e o motivo da linha "Abrir para o corredor" numa passada só, com a
- * última resposta guardada. Mesmo cuidado de `selectEndireitarMudaria`: o
- * zustand reavalia o seletor a cada `set()`, o `setCamera` do pan inclusive,
- * e a conta passa por toda parede do piso (`lib/abrirCorredor.ts`). Ela só
- * depende do mapa e da Sala, então com os dois iguais vale a última resposta;
- * quando o mapa muda a cada quadro (a Sala arrastada), o que segura o custo é
- * a lib medir contra a borda só as paredes perto dela.
- */
-function aberturaNoPainel(map: MapData, salaId: string): AberturaNoPainel {
-  const ultima = ultimaAberturaNoPainel
-  if (ultima !== null && ultima.map === map && ultima.salaId === salaId) return ultima
-  const sala = map.regions.find((r) => r.id === salaId)
-  const corredores = corredoresDaSala(map, salaId).length
-  const nova: AberturaNoPainel = {
-    map,
-    salaId,
-    corredores,
-    bloqueio: sala === undefined ? null : bloqueioDaSala(map, sala),
-    // Com corredor a abrir o motivo seria `null` de qualquer jeito: a segunda
-    // leitura da borda só acontece na Sala sem nada a abrir.
-    semCorredor: corredores > 0 ? null : motivoSemCorredor(map, salaId),
-  }
-  ultimaAberturaNoPainel = nova
-  return nova
-}
 
-/**
- * Quantos corredores o "Abrir para o corredor" ainda abre na Sala
- * (`components/RoomControls.tsx`): CORREDORES, par de linhas, e não paredes, e
- * só os que têm o que fazer — 0 faz a linha sumir. Conta também os que a Sala
- * travada ou secreta recusaria: aí a linha aparece desabilitada, com o motivo
- * (`selectBloqueioParaAbrir`). Seletor de número: o painel só re-renderiza
- * quando a conta muda.
- */
-export function selectCorredoresParaAbrir(state: Pick<MapStoreState, 'map'>, salaId: string): number {
-  return aberturaNoPainel(state.map, salaId).corredores
-}
 
-/** Por que a Sala não abriria para o corredor ('secreta' ou 'travada', `lib/abrirCorredor.bloqueioDaSala`), ou `null`. */
-export function selectBloqueioParaAbrir(state: Pick<MapStoreState, 'map'>, salaId: string): ReturnType<typeof bloqueioDaSala> {
-  return aberturaNoPainel(state.map, salaId).bloqueio
-}
 
-/**
- * Por que a Sala, com parede solta encostando, não tem corredor nenhum
- * (`lib/abrirCorredor.motivoSemCorredor`), ou `null`: com motivo, a linha
- * "Abrir para o corredor" aparece desabilitada e diz o que acertar no desenho;
- * sem motivo e sem conta, some.
- */
-export function selectMotivoSemCorredor(state: Pick<MapStoreState, 'map'>, salaId: string): MotivoSemCorredor | null {
-  return aberturaNoPainel(state.map, salaId).semCorredor
-}
 
-/**
- * O nome desta Sala sai na PÍLULA de "Nomes dos lugares", não na plaquinha:
- * a chave da cena está ligada e a Sala tem nome e polígono. A pílula não usa o
- * estilo do título (tamanho, cor, fundo, orientação), então o painel troca
- * esses controles por uma dica — senão eles mexeriam em nada na tela.
- */
-export function selectNomeNaPilula(state: Pick<MapStoreState, 'map'>, salaId: string): boolean {
-  if (!nomesDosLugaresLigados(state.map)) return false
-  const sala = state.map.regions.find((r) => r.id === salaId)
-  return sala !== undefined && temPilula(sala)
-}
 
-/** O pedaço da store que diz de onde veio o `map` atual. */
-interface MapHistoryView {
-  map: MapData
-  past: readonly MapData[]
-  future: readonly MapData[]
-}
 
-/**
- * Por que o `map` mudou entre `previous` e `state`: `'history'` quando ele é
- * o retrato do topo do desfazer (`undo`) ou do refazer (`redo`) de antes, e
- * `'edit'` para toda outra mudança (as ações nunca reaproveitam um retrato
- * guardado: sempre montam um mapa novo). `null` = o mapa não mudou.
- */
-export function mapChangeCause(state: MapHistoryView, previous: MapHistoryView): 'edit' | 'history' | null {
-  if (state.map === previous.map) return null
-  const undone = previous.past[previous.past.length - 1]
-  const redone = previous.future[previous.future.length - 1]
-  return state.map === undone || state.map === redone ? 'history' : 'edit'
-}
