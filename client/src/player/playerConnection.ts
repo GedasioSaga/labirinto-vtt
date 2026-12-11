@@ -10,11 +10,8 @@ import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import {
   PLAYER_MESSAGE_MAX_BYTES,
-  TRAVEL_REQUEST_MIN_INTERVAL_MS,
-  TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
   type DoorToggleRejection,
   type JoinMessage,
-  type PinTravelRequestMessage,
   type PlayerMessage,
   type TokenHideRejection,
 } from '../net/protocol'
@@ -27,7 +24,6 @@ import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
 import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
-import { passageOf } from '../lib/pins'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   parseChatMessage,
@@ -35,8 +31,6 @@ import {
   parseElsewhere,
   parseLetterMessage,
   parseMapShareMessage,
-  parsePeekHostMessage,
-  parseRouteMessage,
   type OwnTokenElsewhere,
   parseSomFalhou,
   SOM_DESLOCAMENTO_MAX_S,
@@ -88,13 +82,7 @@ import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorT
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
-import type {
-  DoorNotice,
-  DoorRequestPhase,
-  TravelNotice,
-  PeekState,
-  CluePeers,
-} from './conexao/avisos'
+import type { DoorNotice, DoorRequestPhase, CluePeers } from './conexao/avisos'
 import {
   type ChatUnread,
   EMPTY_CHAT_LOG,
@@ -123,20 +111,9 @@ import {
   isMoveRejection,
   DOOR_REQUEST_NOTICE_TTL_MS,
   HIDE_NOTICE_TTL_MS,
-  SECRET_CHECK_NOTICE_TTL_MS,
-  type SecretCheckNoticeKind,
-  TRAVEL_NOTICE_TTL_MS,
-  TRAVEL_DENIED_WITH_REASON_TTL_MS,
-  PASSAGE_OPENED_NOTICE_TTL_MS,
-  ARRIVAL_NOTICE_TTL_MS,
-  TRAVEL_PACE_MARGIN_MS,
-  MOVED_NOTICE_TTL_MS,
-  GATHERED_NOTICE_TTL_MS,
   MANUAL_RECONNECT_AFTER_MS,
   RECONNECT_ATTEMPT_TIMEOUT_MS,
-  SHARED_ROUTE_TTL_MS,
   NO_ROUTE,
-  PEEK_NOTICE_TTL_MS,
   SOCKET_OPEN,
   utf8,
   CONNECTION_LOST,
@@ -164,7 +141,6 @@ import {
   type PendingMove,
   withTokenAt,
   withTokenPatch,
-  ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS,
 } from './conexao/ajudantesDoEstado'
 import type { PlayerConnection } from './conexao/contrato'
 import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
@@ -187,6 +163,7 @@ import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
 import { criarAvisosDosPedidos } from './conexao/avisosDosPedidos'
 import { criarNotasAcoesELaser } from './conexao/notasAcoesELaser'
 import { criarPedidosNoAr } from './conexao/pedidosNoAr'
+import { criarSegredoPassagemEViagem } from './conexao/segredoPassagemEViagem'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -630,241 +607,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     }, DOOR_REQUEST_NOTICE_TTL_MS)
   }
 
-  let secretCheckNoticeTimer: ReturnType<typeof setTimeout> | null = null
-  /**
-   * Pedidos de teste secreto que chegaram com outro cartão aberto. O host
-   * espera a resposta de cada um, então nenhum pode sumir: o próximo entra
-   * quando o da tela fecha. O host já limita quantos testes existem.
-   */
-  let queuedSecretChecks: Array<{ id: string; label: string }> = []
-
-  function clearSecretCheckNotice(): void {
-    if (secretCheckNoticeTimer !== null) clearTimeout(secretCheckNoticeTimer)
-    secretCheckNoticeTimer = null
-  }
-
-  /** Sem mapa na tela os pedidos em espera saem; o host reenvia o que falta depois do próximo mapa. */
-  function dropQueuedSecretChecks(): void {
-    queuedSecretChecks = []
-  }
-
-  function receiveSecretCheck(check: { id: string; label: string }): void {
-    const current = state.secretCheck
-    // Reenvio de um pedido que ele já tem (na tela ou na fila) não duplica.
-    if (current?.id === check.id || queuedSecretChecks.some((queued) => queued.id === check.id)) return
-    if (current === undefined) {
-      setState({ secretCheck: check })
-      return
-    }
-    queuedSecretChecks.push(check)
-  }
-
-  /** Fecha o cartão do teste secreto e diz por quê; o aviso some sozinho. O próximo da fila, se houver, abre no lugar. */
-  function closeSecretCheckCard(kind: SecretCheckNoticeKind): void {
-    clearSecretCheckNotice()
-    setState({ secretCheck: queuedSecretChecks.shift(), secretCheckNotice: { id: nextNoticeId++, kind } })
-    secretCheckNoticeTimer = setTimeout(() => {
-      secretCheckNoticeTimer = null
-      setState({ secretCheckNotice: undefined })
-    }, SECRET_CHECK_NOTICE_TTL_MS)
-  }
-
-  let passageOpenedTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearPassageOpenedTimer(): void {
-    if (passageOpenedTimer !== null) clearTimeout(passageOpenedTimer)
-    passageOpenedTimer = null
-  }
-
-  /** O que era da cena de antes: as marcas de "me avise" e o aviso na tela. */
-  const NO_PASSAGE_WATCH: Pick<PlayerState, 'passageWatch' | 'passageOpened'> = { passageWatch: undefined, passageOpened: undefined }
-
-  /**
-   * Das passagens marcadas, as que o mapa novo traz ABERTAS: essas viram
-   * aviso e saem da lista. Pino que não veio (névoa, o mestre escondeu) fica
-   * marcado — ausência no recorte não diz que a porta abriu.
-   */
-  function passageWatchAfter(map: MapData): Partial<PlayerState> {
-    const watched = state.passageWatch ?? []
-    if (watched.length === 0) return {}
-    const opened = watched.filter((pinId) => {
-      const pin = map.pins.find((p) => p.id === pinId)
-      return pin !== undefined && passageOf(pin) !== 'trancada'
-    })
-    if (opened.length === 0) return {}
-    clearPassageOpenedTimer()
-    passageOpenedTimer = setTimeout(() => {
-      passageOpenedTimer = null
-      setState({ passageOpened: undefined })
-    }, PASSAGE_OPENED_NOTICE_TTL_MS)
-    const still = watched.filter((pinId) => !opened.includes(pinId))
-    return { passageWatch: still.length === 0 ? undefined : still, passageOpened: { id: nextNoticeId++ } }
-  }
-
-  let sharedRouteTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearSharedRouteTimer(): void {
-    if (sharedRouteTimer !== null) clearTimeout(sharedRouteTimer)
-    sharedRouteTimer = null
-  }
-
-  /**
-   * CAMINHO DA RÉGUA. O traço de um colega só aparece com o mapa na tela, e
-   * some sozinho depois de `SHARED_ROUTE_TTL_MS`; o resultado do envio só vale
-   * para o envio que ainda espera, ao mesmo colega.
-   */
-  function handleRouteMessage(data: unknown): void {
-    if (state.status !== 'playing') return
-    const msg = parseRouteMessage(data)
-    if (msg === null) return
-    if (msg.type === 'route.shown') {
-      clearSharedRouteTimer()
-      const id = nextNoticeId++
-      setState({ sharedRoute: { id, from: msg.from, color: msg.color, points: msg.points } })
-      sharedRouteTimer = setTimeout(() => {
-        sharedRouteTimer = null
-        if (state.sharedRoute?.id === id) setState({ sharedRoute: undefined })
-      }, SHARED_ROUTE_TTL_MS)
-      return
-    }
-    if (state.routeShow?.phase !== 'sending' || state.routeShow.to !== msg.to) return
-    setState({ routeShow: { to: msg.to, phase: msg.ok ? 'ok' : msg.reason === 'too_soon' ? 'too_soon' : 'failed' } })
-  }
-
-  let peekTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearPeekTimer(): void {
-    if (peekTimer !== null) clearTimeout(peekTimer)
-    peekTimer = null
-  }
-
-  /** Põe `next` na tela e agenda a saída dele em `ms`. */
-  function showPeek(next: PeekState, ms: number): void {
-    clearPeekTimer()
-    setState({ pinPeek: next })
-    peekTimer = setTimeout(() => {
-      peekTimer = null
-      if (state.pinPeek?.id === next.id) setState({ pinPeek: undefined })
-    }, ms)
-  }
-
-  /** O "Olhando…" não termina bem: aviso curto e o botão de volta. */
-  function failPeek(pinId: string): void {
-    showPeek({ id: nextNoticeId++, phase: 'rejected', pinId, reason: 'failed' }, PEEK_NOTICE_TTL_MS)
-  }
-
-  /** Mostra o recorte ou a recusa e agenda a saída. Só a espiada que ESTE jogador pediu, pelo mesmo pino. */
-  function handlePeekMessage(data: Record<string, unknown>): void {
-    const waiting = state.pinPeek
-    if (state.status !== 'playing' || waiting?.phase !== 'waiting') return
-    const msg = parsePeekHostMessage(data)
-    if (msg === null) {
-      // Resposta ao pedido em curso, mas ilegível (recorte acima dos tetos,
-      // forma errada): não fica "Olhando…" para sempre.
-      if (data.pinId === waiting.pinId) failPeek(waiting.pinId)
-      return
-    }
-    if (waiting.pinId !== msg.pinId) return
-    const id = nextNoticeId++
-    if (msg.type === 'pin.peek.view') {
-      showPeek({ id, phase: 'showing', pinId: msg.pinId, view: msg.view, durationMs: msg.durationMs }, msg.durationMs)
-      return
-    }
-    showPeek({ id, phase: 'rejected', pinId: msg.pinId, reason: msg.reason }, PEEK_NOTICE_TTL_MS)
-  }
-
-  let travelTimer: ReturnType<typeof setTimeout> | null = null
-  /** TRANSIÇÃO ESPECIAL do pino do último pedido de passagem; toca se a chegada for dele. */
-  let transicaoDoPedido: TransicaoEscolhida | undefined
-  /**
-   * TRANSIÇÃO ESPECIAL: solta quem espera o mapa da travessia em curso
-   * (`esperarMapaDaTransicao`); `true` = o mapa chegou e já está no estado.
-   */
-  let soltarMapaDaTransicao: ((mapaChegou: boolean) => void) | null = null
-  /**
-   * A promessa que a cena da travessia espera antes de tocar: o snapshot do
-   * mapa novo (ou do piso novo) aplicado, para ele montar por baixo da cortina
-   * preta e não em cima da cena. O teto solta a cena se o snapshot não vier.
-   * Resolve `true` quando o mapa chegou; `false` no teto ou quando outra
-   * travessia passou por cima.
-   */
-  function esperarMapaDaTransicao(): Promise<boolean> {
-    // Outra travessia por cima: a cena de antes já saiu da tela, e a espera dela acaba aqui.
-    soltarMapaDaTransicao?.(false)
-    return new Promise<boolean>((chegou) => {
-      const soltar = (mapaChegou: boolean): void => {
-        clearTimeout(teto)
-        if (soltarMapaDaTransicao === soltar) soltarMapaDaTransicao = null
-        chegou(mapaChegou)
-      }
-      const teto = setTimeout(() => soltar(false), ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS)
-      soltarMapaDaTransicao = soltar
-    })
-  }
-  /**
-   * A TRANSIÇÃO ESPECIAL a tocar, com o nome do destino que a cena mostra no
-   * fim: o do selo "Onde estou" (`sceneName`, só o nome público da cena), lido
-   * quando o mapa da travessia chega. Sem mapa no teto, sem nome: o `sceneName`
-   * ainda seria o do lugar de onde ele saiu.
-   */
-  function transicaoATocar(escolha: TransicaoEscolhida): NonNullable<PlayerState['transicao']> {
-    const mapaNovo = esperarMapaDaTransicao()
-    const nome = mapaNovo.then((chegou) => (chegou ? state.sceneName : undefined))
-    return { nonce: nextNoticeId++, escolha, mapaNovo, nome }
-  }
-  /** Quando saiu o último pedido de passagem (qualquer pino) e o de cada pino: o espelho dos limites do host. */
-  let lastTravelSentAt: number | null = null
-  const lastTravelSentAtByPin = new Map<string, number>()
-
-  function clearTravelTimer(): void {
-    if (travelTimer !== null) clearTimeout(travelTimer)
-    travelTimer = null
-  }
-
-  /**
-   * Quanto falta para o host aceitar um pedido por `pinId` (0 = já aceita).
-   * O host mede na chegada; a folga cobre o primeiro pedido ter chegado mais
-   * atrasado que o próximo.
-   */
-  function travelPaceDelay(pinId: string): number {
-    const now = Date.now()
-    const byPlayer = lastTravelSentAt === null ? 0 : lastTravelSentAt + TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS - now
-    const pinAt = lastTravelSentAtByPin.get(pinId)
-    const byPin = pinAt === undefined ? 0 : pinAt + TRAVEL_REQUEST_MIN_INTERVAL_MS - now
-    const remaining = Math.max(byPlayer, byPin)
-    return remaining > 0 ? remaining + TRAVEL_PACE_MARGIN_MS : 0
-  }
-
-  /** Envia o pedido de passagem e anota a hora (o que já passou do intervalo sai da conta). */
-  function sendTravel(pedido: PinTravelRequestMessage): boolean {
-    if (!send(pedido)) return false
-    const now = Date.now()
-    for (const [id, at] of lastTravelSentAtByPin) if (now - at >= TRAVEL_REQUEST_MIN_INTERVAL_MS) lastTravelSentAtByPin.delete(id)
-    lastTravelSentAt = now
-    lastTravelSentAtByPin.set(pedido.pinId, now)
-    return true
-  }
-
-  /** Resposta do mestre (ou do host): aparece e some sozinha. */
-  function showTravelAnswer(notice: TravelNotice): void {
-    clearTravelTimer()
-    setState({ travel: notice })
-    travelTimer = setTimeout(
-      () => {
-        travelTimer = null
-        setState({ travel: undefined })
-      },
-      travelNoticeTtl(notice),
-    )
-  }
-
-  function travelNoticeTtl(notice: TravelNotice): number {
-    if (notice.phase === 'gathered') return GATHERED_NOTICE_TTL_MS
-    if (notice.phase === 'moved' || notice.phase === 'rode') return MOVED_NOTICE_TTL_MS
-    if (notice.phase === 'denied' && notice.text !== undefined) return TRAVEL_DENIED_WITH_REASON_TTL_MS
-    return notice.phase === 'arrived' ? ARRIVAL_NOTICE_TTL_MS : TRAVEL_NOTICE_TTL_MS
-  }
-
   /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
   const contexto = {
     get isTable() {
@@ -898,10 +640,18 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set transicaoDoPedido(valor) {
       transicaoDoPedido = valor
     },
-    transicaoATocar,
-    clearTravelTimer,
-    travelPaceDelay,
-    sendTravel,
+    get transicaoATocar() {
+      return transicaoATocar
+    },
+    get clearTravelTimer() {
+      return clearTravelTimer
+    },
+    get travelPaceDelay() {
+      return travelPaceDelay
+    },
+    get sendTravel() {
+      return sendTravel
+    },
     get waitingPointActions() {
       return waitingPointActions
     },
@@ -955,8 +705,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set peekTimer(valor) {
       peekTimer = valor
     },
-    clearPeekTimer,
-    failPeek,
+    get clearPeekTimer() {
+      return clearPeekTimer
+    },
+    get failPeek() {
+      return failPeek
+    },
     get ownLaserBuffer() {
       return ownLaserBuffer
     },
@@ -1007,8 +761,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get clearCallTimer() {
       return clearCallTimer
     },
-    closeSecretCheckCard,
-    clearSharedRouteTimer,
+    get closeSecretCheckCard() {
+      return closeSecretCheckCard
+    },
+    get clearSharedRouteTimer() {
+      return clearSharedRouteTimer
+    },
     get myNotesDirty() {
       return myNotesDirty
     },
@@ -1194,13 +952,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     clearMoveNotice,
     clearHazardNotice,
-    clearSecretCheckNotice,
-    dropQueuedSecretChecks,
-    clearPassageOpenedTimer,
+    get clearSecretCheckNotice() {
+      return clearSecretCheckNotice
+    },
+    get dropQueuedSecretChecks() {
+      return dropQueuedSecretChecks
+    },
+    get clearPassageOpenedTimer() {
+      return clearPassageOpenedTimer
+    },
     get NO_PASSAGE_WATCH() {
       return NO_PASSAGE_WATCH
     },
-    showTravelAnswer,
+    get showTravelAnswer() {
+      return showTravelAnswer
+    },
     get clearItemTimer() {
       return clearItemTimer
     },
@@ -1235,9 +1001,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       return clearPlayerLasers
     },
     clearReconnectTimers,
-    handlePeekMessage,
+    get handlePeekMessage() {
+      return handlePeekMessage
+    },
     handleMapShareMessage,
-    handleRouteMessage,
+    get handleRouteMessage() {
+      return handleRouteMessage
+    },
     get responderEnvioDePersonagem() {
       return responderEnvioDePersonagem
     },
@@ -1277,7 +1047,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set queuedSecretChecks(valor) {
       queuedSecretChecks = valor
     },
-    receiveSecretCheck,
+    get receiveSecretCheck() {
+      return receiveSecretCheck
+    },
     get settlePointAction() {
       return settlePointAction
     },
@@ -1324,7 +1096,50 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     set ownLaserTimer(valor) {
       ownLaserTimer = valor
     },
+    get soltarMapaDaTransicao() {
+      return soltarMapaDaTransicao
+    },
+    set soltarMapaDaTransicao(valor) {
+      soltarMapaDaTransicao = valor
+    },
   }
+
+  const {
+    clearSecretCheckNotice,
+    dropQueuedSecretChecks,
+    receiveSecretCheck,
+    closeSecretCheckCard,
+    clearPassageOpenedTimer,
+    NO_PASSAGE_WATCH,
+    passageWatchAfter,
+    clearSharedRouteTimer,
+    handleRouteMessage,
+    clearPeekTimer,
+    failPeek,
+    handlePeekMessage,
+    transicaoATocar,
+    clearTravelTimer,
+    travelPaceDelay,
+    sendTravel,
+    showTravelAnswer,
+  } = criarSegredoPassagemEViagem(contexto)
+  /**
+   * Pedidos de teste secreto que chegaram com outro cartão aberto. O host
+   * espera a resposta de cada um, então nenhum pode sumir: o próximo entra
+   * quando o da tela fecha. O host já limita quantos testes existem.
+   */
+  let queuedSecretChecks: Array<{ id: string; label: string }> = []
+
+  let peekTimer: ReturnType<typeof setTimeout> | null = null
+
+  let travelTimer: ReturnType<typeof setTimeout> | null = null
+  /** TRANSIÇÃO ESPECIAL do pino do último pedido de passagem; toca se a chegada for dele. */
+  let transicaoDoPedido: TransicaoEscolhida | undefined
+  /**
+   * TRANSIÇÃO ESPECIAL: solta quem espera o mapa da travessia em curso
+   * (`esperarMapaDaTransicao`); `true` = o mapa chegou e já está no estado.
+   */
+  let soltarMapaDaTransicao: ((mapaChegou: boolean) => void) | null = null
 
   const {
     clearItemTimer,
