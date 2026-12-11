@@ -4,59 +4,28 @@
  * transporte (`InvokeFn`, `ListenFn`, `RoomInfo`, `TunnelState`).
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
-import { type InvokeArgs } from '@tauri-apps/api/core'
+import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
 import type { UnlistenFn } from '@tauri-apps/api/event'
-import { type ToastSink } from '../avisosDaPonte'
+import type { ToastSink } from '../avisosDaPonte'
 import type { MapData, PinPassage, Token } from '../../types/map'
-import { type OwnerVisionRadii } from '../../lib/imposedOccupancy'
+import type { OwnerVisionRadii } from '../../lib/imposedOccupancy'
 import type { StoredToken } from '../../lib/storedTokens'
-import { type TravelLogEntry } from '../../lib/travelLog'
-import { type SavedExploration, type SavedMyNotes, type SavedTable } from '../../lib/savedTable'
+import type { TravelLogEntry } from '../../lib/travelLog'
+import type { SavedExploration, SavedMyNotes, SavedTable } from '../../lib/savedTable'
 import type { ChatHistory } from '../../lib/chatStore'
 import type { ChamadaAceita, MovimentoDeCabine } from '../../lib/cabine'
-import { type SeatHold } from '../../lib/gatherParty'
-import {
-  type AppliedItems,
-  type AppliedMove,
-  type AppliedPiso,
-  type AppliedVehicle,
-  type AppliedTokenEdit,
-  type AppliedPersonagem,
-  type AlvoDaEntrega,
-  type AvisoDaFichaQueDeu,
-  type EntregaDoNpc,
-  type AppliedLock,
-  type AppliedMark,
-  type TradeProposeResult,
-  type AppliedTransfer,
-  type GiveMapOutcome,
-  type GatherArrival,
-  type HostDiceRoll,
-  type HostPlayerLaser,
-  type HostMedidaDoJogador,
-  type HostSignal,
-  type HostWorld,
-  type MasterCall,
-  type MasterChatState,
-  type LoanTerms,
-  type MapChangeCause,
-  type PinClueState,
-  type PlayerInfo,
-  type PlayerNoteDelivery,
-  type PointActionRequest,
-  type SecretCheckState,
-  type HostSessionOptions,
-} from '../hostSession'
-import { type TradeProposal } from '../../lib/troca'
-import { type ChatEntry } from '../protocol'
-import { type LugarDaCutscene } from '../redeDaCutscene'
-import { type RedeDosSons } from '../ponteDosSons'
+import type { SeatHold } from '../../lib/gatherParty'
+import type { AppliedItems, AppliedMove, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, AlvoDaEntrega, AvisoDaFichaQueDeu, EntregaDoNpc, AppliedLock, AppliedMark, TradeProposeResult, AppliedTransfer, GiveMapOutcome, GatherArrival, HostDiceRoll, HostPlayerLaser, HostMedidaDoJogador, HostSignal, HostWorld, MasterCall, MasterChatState, LoanTerms, MapChangeCause, PinClueState, PlayerInfo, PlayerNoteDelivery, PointActionRequest, SecretCheckState, HostSessionOptions } from '../hostSession'
+import type { TradeProposal } from '../../lib/troca'
+import type { ChatEntry } from '../protocol'
+import type { LugarDaCutscene } from '../redeDaCutscene'
+import type { RedeDosSons } from '../ponteDosSons'
 import type { PortaDasContas } from '../entradaComConta'
 import type { RegrasDoBilhete } from '../../lib/nuvem/bilhete'
 import type { AbaloContagem, AbaloOrigem, AbaloTextos } from '../../lib/abalo'
-import { type PlayerScreen } from '../playerScreens'
-import { type SementeDoDono } from '../visaoDeTeste/semente'
+import type { PlayerScreen } from '../playerScreens'
+import type { SementeDoDono } from '../visaoDeTeste/semente'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { DiceRequest } from '../../lib/dice'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
@@ -70,7 +39,7 @@ import type { JogoDeMesaMesaMessage } from '../protocoloDoJogoDeMesa'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/contrato'
 import type { FogoAoVivo, FogoConviteResultado } from '../fogoNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaVivoNoMestre } from '../alavancaNoHost'
-import { type BolhaAoVivo, type BolhaConviteResultado } from '../bolhaNoHost'
+import type { BolhaAoVivo, BolhaConviteResultado } from '../bolhaNoHost'
 import type { DificuldadeBolha, ModoBolha } from '../../minigames/bolha/tipos'
 import type { DificuldadeFogo, FerramentaFogo, ModoFogo } from '../../minigames/fogo/tipos'
 

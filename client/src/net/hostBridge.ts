@@ -36,7 +36,6 @@ import {
   type AppliedMove,
   type AppliedDoor,
   type AppliedNivelDaAgua,
-  type DoorKeyUse,
   type DoorRequest,
   type HideRequest,
   type ItemRequest,
@@ -59,7 +58,6 @@ import {
   type HostWorld,
   type MasterCall,
   type LetterRequest,
-  type PinKeyUse,
   type MapChangeCause,
   type Outbound,
   type PlayerInfo,
@@ -72,7 +70,6 @@ import {
   type SeatClaim,
   type TokenActionRequest,
   type TravelCancelled,
-  type FrozenTravel,
   type TrancaAviso,
   type TravelRequest,
   type PartesDoBroadcast,
@@ -99,10 +96,7 @@ import {
   SOM_DESLOCAMENTO_MAX_S,
   TRAVEL_DENY_TEXT_MAX_LENGTH,
   type CutsceneTocarMessage,
-  type DoorRequestHow,
   type FonteDeSomNaRede,
-  type HostErrorReason,
-  type JoinMessage,
   type LaserMessage,
   type SomFalhouMessage,
   type SomHostMessage,
@@ -145,13 +139,6 @@ import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useTentativasNasFechadurasStore } from '../stores/tentativasNasFechadurasStore'
 import { isRecord } from '../lib/fio/validar'
 
-/** O aviso da abertura de baú, caixa ou barril fica mais que o comum: tem o que levou e a armadilha. */
-const OBJETO_ABERTO_TOAST_MS = 8000
-/** O aviso do puzzle (resolveu, errou, trocou) fica o mesmo tempo: tem o que levou e o castigo. */
-const PUZZLE_TOAST_MS = 8000
-/** O aviso do documento (leu, o papel saiu do mapa, a lista não guardou): o mesmo tempo, tem o nome e o título. */
-const DOCUMENTO_TOAST_MS = 8000
-
 /** PUZZLES: o item do acervo do app, como vai para a mochila (a peça guardada da Troca de peso). `null` = não está lá. */
 function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
   const { itens } = useAcervoDeItensStore.getState()
@@ -165,6 +152,64 @@ import { ALAVANCA_REPASSE_MS } from './protocoloDaAlavanca'
 import type { AlavancaDesfechoSinal } from './alavancaNoHost'
 import { textoDoDesfechoDaBolha } from './bolhaNoHost'
 import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
+import {
+  accountDeviceFailedText,
+  accountJoinText,
+  CHAT_LOAD_FAILED_TEXT,
+  CHAT_SAVE_FAILED_TEXT,
+  doacaoLine,
+  doorKeyLine,
+  doorRequestLine,
+  dropText,
+  errorText,
+  frozenTravelLine,
+  hideRequestLine,
+  itemRequestLine,
+  linhaDoPedidoAoNpc,
+  linhasDoDesfechoDaDanca,
+  namedJoinText,
+  namedTakenText,
+  noTokenText,
+  pinKeyLine,
+  purchaseRequestLine,
+  secretCheckAnswerText,
+  tradeOfferLine,
+  tradeUpdateLine,
+  travelWithText,
+} from './ponte/textosDaPonte'
+import {
+  BROADCAST_THROTTLE_MS,
+  DEFAULT_VISION_RADIUS,
+  DOCUMENTO_TOAST_MS,
+  DROP_ANNOUNCE_DELAY_MS,
+  EXPLORATION_SAVE_DELAY_MS,
+  GUARD_SIGHTING_TOAST_MS,
+  HOST_AWAY_STALE_AFTER_MS,
+  HOST_STALE_AFTER_MS,
+  HOST_STALL_MS,
+  KICK_ON_JOIN_ERROR,
+  LIVENESS_SWEEP_MS,
+  MARK_NOTICE_MS,
+  OBJETO_ABERTO_TOAST_MS,
+  PEEK_CLOSE_SLACK_MS,
+  PLAYER_JOINED_TOAST_MS,
+  PUZZLE_TOAST_MS,
+  TRAVEL_DENY_RECENTS_MAX,
+  VISTOS_DEBOUNCE_MS,
+} from './ponte/limitesDaPonte'
+import {
+  accountCredentialOf,
+  entrouNaSala,
+  parseClientId,
+  parseRoomInfo,
+  parseTunnelEvent,
+  parseTunnelLink,
+  type AccountCredential,
+} from './ponte/leitoresDaPonte'
+
+export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
+export { accountDeviceFailedText, accountJoinText, CHAT_LOAD_FAILED_TEXT, CHAT_SAVE_FAILED_TEXT, doacaoLine, doorKeyLine, doorRequestLine, frozenTravelLine, hideRequestLine, itemRequestLine, linhaDoPedidoAoNpc, linhasDoDesfechoDaDanca, namedJoinText, namedTakenText, noTokenText, pinKeyLine, purchaseRequestLine, secretCheckAnswerText, tradeOfferLine, tradeUpdateLine } from './ponte/textosDaPonte'
+export { BROADCAST_THROTTLE_MS, DROP_ANNOUNCE_DELAY_MS, EXPLORATION_SAVE_DELAY_MS, GUARD_SIGHTING_TOAST_MS, HOST_AWAY_STALE_AFTER_MS, HOST_STALE_AFTER_MS, HOST_STALL_MS, LIVENESS_SWEEP_MS, MARK_NOTICE_MS, PLAYER_JOINED_TOAST_MS, TRAVEL_DENY_RECENTS_MAX, VISTOS_DEBOUNCE_MS } from './ponte/limitesDaPonte'
 
 /**
  * Costura entre a sessão pura (`hostSession`) e o transporte Rust (comandos
@@ -176,18 +221,10 @@ import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions, TunnelState } 
  * `net_kick({clientId})`.
  */
 
-/** Quanto o aviso "Ana deixou um bilhete…" fica na tela: dá para ler o texto e decidir "Apagar". */
-export const MARK_NOTICE_MS = 12_000
-
-export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
-
-
 const TUNNEL_IDLE: TunnelState = { kind: 'idle' }
-
 
 /** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
 const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [], avisos: [] }
-
 
 /** SONS AO VIVO: um loop tocando na mesa e quem o ouve agora (a reconciliação mantém). */
 interface LoopAoVivo {
@@ -216,354 +253,6 @@ const EFEITOS_AO_VIVO_LEMBRADOS = 32
 /** Teto do `som.falhou` por conexão e janela: a rajada além dele é ignorada. */
 const FALHAS_DE_SOM_POR_JANELA = 10
 const JANELA_DAS_FALHAS_DE_SOM_MS = 10_000
-
-
-
-export const BROADCAST_THROTTLE_MS = 50
-
-/**
- * Erros no `join` que derrubam a conexão depois de responder. O Rust só solta
- * a vaga de jogador (`MAX_PLAYERS`) quando o socket fecha: a TV recusada por
- * `table_full` ou sem a chave certa seguraria a vaga enquanto a página ficasse
- * aberta, mandando ping. `bad_code` também: o código errado de verdade o Rust
- * já barra antes; esta recusa é a defesa da sessão, e a vaga volta.
- */
-const KICK_ON_JOIN_ERROR: ReadonlySet<HostErrorReason> = new Set<HostErrorReason>(['invalid_message', 'bad_code', 'table_full', 'bad_table_key', 'account_required'])
-
-/**
- * CONTAS: com o que o `join` pede para entrar — o aparelho lembrado, o PIN (e
- * o rótulo do aparelho novo) ou o bilhete do Lobby ("Entrar na mesa agora").
- */
-type AccountCredential = { kind: 'device'; device: string } | { kind: 'pin'; pin: string; deviceLabel: string } | { kind: 'ticket'; ticket: string }
-
-/** `null` = `join` só pelo nome (ou resume), sem conta. */
-function accountCredentialOf(msg: JoinMessage): AccountCredential | null {
-  if (msg.ticket !== undefined) return { kind: 'ticket', ticket: msg.ticket }
-  if (msg.device !== undefined) return { kind: 'device', device: msg.device }
-  if (msg.pin === undefined) return null
-  // Sem rótulo é caso de verdade (jogador antigo): a lista do mestre mostra "Aparelho".
-  return { kind: 'pin', pin: msg.pin, deviceLabel: msg.deviceLabel ?? '' }
-}
-
-/** O segredo do aparelho não foi gravado: a pessoa entrou, só vai digitar o PIN de novo da próxima vez. */
-export function accountDeviceFailedText(nome: string): string {
-  return `${nome} entrou, mas não deu para lembrar o aparelho: da próxima vez, o PIN de novo.`
-}
-
-/** CONTAS: "Ana entrou com a conta", e as fichas que ela recebeu (dos personagens dados à conta). */
-export function accountJoinText(nome: string, tokenNames: readonly string[]): string {
-  return tokenNames.length === 0 ? `${nome} entrou com a conta.` : `${nome} entrou com a conta e recebeu ${tokenNames.join(', ')}.`
-}
-
-/** MUNDO DO LIVRO: "beto entrou com Bruno Ferrolho" — os tokens das fichas ligadas ao nome que ele digitou. */
-export function namedJoinText(nome: string, tokenNames: readonly string[]): string {
-  return `${nome} entrou com ${tokenNames.join(', ')}.`
-}
-
-/** MUNDO DO LIVRO: o nome repetido — "Outro beto já está com a ficha de Bruno Ferrolho". */
-export function namedTakenText(nome: string, tokenNames: readonly string[]): string {
-  return `Outro ${nome} já está com a ficha de ${tokenNames.join(', ')}.`
-}
-
-/** D2: "Bruno entrou sem token neste mapa" — nada é criado sozinho; o mestre põe com "Pôr token". */
-export function noTokenText(personagens: readonly PersonagemSemToken[]): string {
-  return `${personagens.map((personagem) => personagem.nome).join(', ')} entrou sem token neste mapa.`
-}
-
-/** Espera depois da última mudança na lista da sala antes de juntar os nomes vistos (e talvez gravar). */
-export const VISTOS_DEBOUNCE_MS = 2000
-
-/**
- * O mapa explorado muda a cada passo de cada jogador, e gravá-lo é codificar
- * todas as memórias da mesa: grava uma vez, este tempo depois da primeira
- * mudança, e não a cada snapshot. Fechar a sala grava o que estiver pendente.
- */
-export const EXPLORATION_SAVE_DELAY_MS = 1500
-
-/** Folga do timer que fecha o cone do "Espiar": o prazo da sessão já venceu quando ele dispara. */
-const PEEK_CLOSE_SLACK_MS = 50
-/**
- * O aviso de jogador novo fica mais tempo que um info comum (4 s): o mestre
- * costuma estar desenhando no mapa, de olho no canvas e não no rail, e perder
- * este aviso é o jogador esperando sozinho numa tela parada.
- */
-export const PLAYER_JOINED_TOAST_MS = 10_000
-/**
- * "Guarda viu Ana" fica o dobro de um info comum: é o gancho da cena
- * furtiva, e o mestre precisa de tempo para largar o que desenha e narrar.
- */
-export const GUARD_SIGHTING_TOAST_MS = 8_000
-/**
- * A linha dos pedidos de porta da página de jogador de versão antiga (os três
- * botões de antes): o que o jogador tenta, depois do nome dele. O de hoje é o
- * `ask`, com o texto dele (`doorRequestLine`).
- */
-const DOOR_REQUEST_VERB: Record<Exclude<DoorRequestHow, 'ask'>, string> = {
-  knock: 'bate na porta',
-  force: 'tenta forçar a porta',
-  key: 'tenta usar uma chave na porta',
-}
-
-/** DAR ITEM: "Ana deu Faca a Bruno", "Ana pagou 3 moedas a Bruno", mais " em Mansão" quando a cena é de fundo. */
-export function doacaoLine(doacao: Pick<Doacao, 'de' | 'para' | 'verbo' | 'oQue' | 'sceneName'>): string {
-  const where = doacao.sceneName === undefined ? '' : ` em ${doacao.sceneName}`
-  return `${doacao.de} ${doacao.verbo} ${doacao.oQue} a ${doacao.para}${where}`
-}
-
-/**
- * LOJA: "Ana quer Xarope (50 berries) em Botica" ou "(Grátis)", mais
- * ", Mercado" quando a banca está numa cena de fundo. Sem preço, sem parênteses.
- */
-export function purchaseRequestLine(request: PurchaseRequest): string {
-  const preco = request.preco.trim() === '' ? '' : ` (${request.preco.trim()})`
-  const where = request.sceneName === undefined ? '' : `, ${request.sceneName}`
-  return `${request.playerName} quer ${request.itemName}${preco} em ${request.pinLabel}${where}`
-}
-
-/**
- * MOEDAS E TROCA — a linha da Caixa do mestre sobre o que o jogador fez:
- * "Bruno aceitou a troca com Zulmira: deu Faca e 3 moedas por Xarope",
- * "Bruno contrapropõe a Zulmira: Vela e 1 moeda por Xarope".
- */
-export function tradeUpdateLine(update: TradeUpdate): string {
-  switch (update.kind) {
-    case 'accepted':
-      return `${update.playerName} aceitou a troca com ${update.de}: deu ${update.pedido} por ${update.oferta}`
-    case 'refused':
-      return `${update.playerName} recusou a troca com ${update.de}`
-    case 'countered':
-      return `${update.playerName} contrapropõe a ${update.de}: ${update.pedido} por ${update.oferta}`
-    case 'failed':
-      return `A troca de ${update.playerName} com ${update.de} não deu: faltou o que pagar`
-  }
-}
-
-/** A linha da oferta aberta: "Oferta a Bruno (Zulmira): Xarope por Faca e 3 moedas". */
-export function tradeOfferLine(playerName: string, de: string, oferta: string, pedido: string): string {
-  return `Oferta a ${playerName} (${de}): ${oferta} por ${pedido}`
-}
-
-/** "Diego quer pegar Chave do Escudo", "Flecha (20)" na pilha, mais " em Mansão" quando o item está numa cena de fundo. */
-export function itemRequestLine(request: ItemRequest): string {
-  const where = request.sceneName === undefined ? '' : ` em ${request.sceneName}`
-  const pilha = request.quantidade === undefined ? '' : ` (${request.quantidade})`
-  return `${request.playerName} quer pegar ${request.itemName}${pilha}${where}`
-}
-
-/**
- * TROCA COM NPC (N1, 02/12): "Bia (Lara) quer dar Barra de Ouro ×2 a Hector 2", "… quer pagar 3 moedas a …",
- * mais " em Porto" quando é numa cena de fundo. Os nomes de verdade do mapa do mestre: quem joga, a ficha que dá
- * e o NPC (a cópia, "Hector 2").
- */
-export function linhaDoPedidoAoNpc(pedido: PedidoAoNpc): string {
-  const where = pedido.sceneName === undefined ? '' : ` em ${pedido.sceneName}`
-  const quem = pedido.deNome === pedido.playerName ? pedido.playerName : `${pedido.playerName} (${pedido.deNome})`
-  return `${quem} quer ${pedido.verbo} ${pedido.oQue} a ${pedido.paraNome}${where}`
-}
-
-/**
- * "Duda quer se esconder", mais " em Porto" quando a ficha está numa cena de
- * fundo. Ficha com outro nome (a segunda dela, o cavalo) diz qual: "Duda quer
- * esconder Cavalo".
- */
-export function hideRequestLine(request: HideRequest): string {
-  const where = request.sceneName === undefined ? '' : ` em ${request.sceneName}`
-  const what = request.tokenName === '' || request.tokenName === request.playerName ? 'se esconder' : `esconder ${request.tokenName}`
-  return `${request.playerName} quer ${what}${where}`
-}
-
-/**
- * A linha do pedido da porta trancada na caixa do mestre, mais " em Mansão"
- * quando a porta está numa cena de fundo. "Pedir ao mestre" (caça J3): sem
- * texto, "Ryoko quer abrir a porta"; com texto, "Ryoko, na porta trancada:
- * "bato três vezes"". Página antiga: "Ana tenta forçar a porta".
- */
-export function doorRequestLine(request: DoorRequest): string {
-  const where = request.sceneName === undefined ? '' : ` em ${request.sceneName}`
-  if (request.how !== 'ask') return `${request.playerName} ${DOOR_REQUEST_VERB[request.how]}${where}`
-  const quem = request.tokenName ?? request.playerName
-  const texto = request.texto ?? ''
-  return texto === '' ? `${quem} quer abrir a porta${where}` : `${quem}, na porta trancada${where}: "${texto}"`
-}
-
-/**
- * "Gina caiu" espera isto antes de sair. Wi-Fi que pisca volta antes (o
- * celular reconecta sozinho em ~1 s) e não vira aviso nenhum; quedas dentro
- * da mesma janela — o roteador que reinicia leva a mesa inteira — viram UM
- * aviso só.
- */
-export const DROP_ANNOUNCE_DELAY_MS = 3_000
-/**
- * Conexão sem NENHUMA mensagem há isto conta como caída. O Wi-Fi do celular
- * que some sem FIN deixa o socket "aberto" para o Rust por minutos; o cliente
- * manda `ping` a cada 2 s (`PING_INTERVAL_MS` do jogador), então seis segundos
- * são três pings perdidos — Wi-Fi ruim não vira queda falsa. Somado à
- * varredura e a `DROP_ANNOUNCE_DELAY_MS`, "Gina caiu" sai em até 10 s.
- */
-export const HOST_STALE_AFTER_MS = 6_000
-/**
- * O mesmo prazo para a conexão cuja aba avisou que está em segundo plano
- * (`ping` com `away: true`). Com a aba oculta há mais de 5 min o Chrome e o
- * Edge alinham os timers a 1 minuto: o ping de 2 s vira um por minuto, e com
- * 6 s de prazo o jogador que foi ler a ficha num PDF cairia e voltaria em
- * ciclo. Dois minutos e meio cobrem um despertar de minuto perdido; a aba
- * congelada de vez (economia de energia) ainda é dada como caída, uma vez só.
- */
-export const HOST_AWAY_STALE_AFTER_MS = 150_000
-/** De quanto em quanto tempo o host confere quem ficou mudo. */
-export const LIVENESS_SWEEP_MS = 1_000
-/**
- * EU É QUE TRAVEI (análise 18/11/2026, 2.2): a varredura que chega mais que
- * isto depois da anterior diz que o app do MESTRE ficou parado (disco, um
- * recorte pesado, o sistema segurando a janela). Bem abaixo de
- * `HOST_STALE_AFTER_MS`, para a guarda pegar a trava antes de alguém cair por ela.
- */
-export const HOST_STALL_MS = 3 * LIVENESS_SWEEP_MS
-/** "Diego abriu uma porta com Chave do Escudo", mais " em Mansão" quando a porta está numa cena de fundo. */
-export function doorKeyLine(used: DoorKeyUse): string {
-  const where = used.sceneName === undefined ? '' : ` em ${used.sceneName}`
-  return `${used.playerName} abriu uma porta com ${used.itemName}${where}`
-}
-
-/** "Diego abriu Portão do cemitério com Chave do Escudo", mais " em Mansão" quando o pino está numa cena de fundo. */
-export function pinKeyLine(used: PinKeyUse): string {
-  const where = used.sceneName === undefined ? '' : ` em ${used.sceneName}`
-  return `${used.playerName} abriu ${used.pinLabel} com ${used.itemName}${where}`
-}
-
-/** CONGELAR FICHA: "Pedido de Ana retirado: ficha congelada" — no lugar da linha que saiu da Caixa. */
-export function frozenTravelLine(frozen: FrozenTravel): string {
-  return `Pedido de ${frozen.playerName} retirado: ficha congelada`
-}
-
-const DEFAULT_VISION_RADIUS = 700
-/** Quantos motivos do "Não, porque…" voltam prontos no próximo pedido. */
-export const TRAVEL_DENY_RECENTS_MAX = 3
-/** Id de conexão do Rust (hoje um contador decimal); o padrão aceita folga sem abrir para lixo. */
-const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
-
-/** A conexão já entrou na sala: tela da mesa aceita ou jogador com assento. */
-function entrouNaSala(room: HostSession, clientId: string): boolean {
-  return room.isTable(clientId) || room.listPlayers().some((p) => p.clientId === clientId)
-}
-
-function parseClientId(value: unknown): string | null {
-  return typeof value === 'string' && CLIENT_ID_PATTERN.test(value) ? value : null
-}
-
-function parseRoomInfo(value: unknown): RoomInfo | null {
-  if (!isRecord(value)) return null
-  const { code, urls, qrSvg } = value
-  if (typeof code !== 'string' || typeof qrSvg !== 'string') return null
-  if (!Array.isArray(urls) || !urls.every((u): u is string => typeof u === 'string')) return null
-  return { code, urls, qrSvg }
-}
-
-/** Só `https://`: o link vai para a tela e para o QR; qualquer outra coisa é lixo. */
-function parseTunnelLink(value: unknown): { url: string; qrSvg: string } | null {
-  if (!isRecord(value)) return null
-  const { url, qrSvg } = value
-  if (typeof url !== 'string' || !url.startsWith('https://') || typeof qrSvg !== 'string') return null
-  return { url, qrSvg }
-}
-
-type TunnelEvent =
-  | { state: 'downloading'; progress: number }
-  | { state: 'connecting' }
-  | { state: 'ready'; url: string; qrSvg: string }
-  | { state: 'closed'; reason: 'stopped' | 'exited' }
-  | { state: 'error'; message: string }
-
-function parseTunnelEvent(value: unknown): TunnelEvent | null {
-  if (!isRecord(value)) return null
-  switch (value.state) {
-    case 'downloading': {
-      const { progress } = value
-      if (typeof progress !== 'number' || !Number.isFinite(progress)) return null
-      return { state: 'downloading', progress: Math.min(1, Math.max(0, progress)) }
-    }
-    case 'connecting':
-      return { state: 'connecting' }
-    case 'ready': {
-      const link = parseTunnelLink(value)
-      return link === null ? null : { state: 'ready', ...link }
-    }
-    case 'closed':
-      return value.reason === 'stopped' || value.reason === 'exited' ? { state: 'closed', reason: value.reason } : null
-    case 'error':
-      return typeof value.message === 'string' ? { state: 'error', message: value.message } : null
-    default:
-      return null
-  }
-}
-
-/** "Gina caiu" / "Gina e Bruno caíram" / "Gina, Bruno e Ana caíram". */
-function dropText(names: string[]): string {
-  const last = names.at(-1)
-  if (last === undefined) return ''
-  if (names.length === 1) return `${last} caiu`
-  return `${names.slice(0, -1).join(', ')} e ${last} caíram`
-}
-
-/** "Ana" / "Ana e Bruno" / "Ana, Bruno e Caio". */
-function listaDeNomes(names: readonly string[]): string {
-  const last = names.at(-1)
-  if (last === undefined) return ''
-  return names.length === 1 ? last : `${names.slice(0, -1).join(', ')} e ${last}`
-}
-
-/**
- * MINIGAME DE DANÇA: os avisos do mestre no desfecho. Bônus e consequência
- * "no próximo teste" o app não aplica sozinho (a rolagem não sabe de
- * atributo): o aviso diz para aplicar à mão. `semFicha`: quem ficou sem o
- * item porque a ficha dele não está numa cena aberta.
- */
-export function linhasDoDesfechoDaDanca(sinal: DancaDesfechoSinal, semFicha: readonly string[] = []): string[] {
-  const npc = sinal.npc.trim()
-  const quem = npc === '' ? 'Dança' : `Dança de ${npc}`
-  const todos = sinal.mesa.map((linha) => linha.nome)
-  const naoPassaram = sinal.mesa.filter((linha) => !linha.passou).map((linha) => linha.nome)
-  const linhas: string[] = []
-  if (sinal.todosPassaram) {
-    const onde = sinal.porta?.sceneName === undefined ? '' : ` em ${sinal.porta.sceneName}`
-    linhas.push(`${quem}: todos passaram${sinal.porta === undefined ? '' : ` — a porta abriu${onde}`}`)
-    if (sinal.premio.tipo === 'bonus') linhas.push(`Bônus para ${listaDeNomes(todos)}: ${sinal.premio.texto}. Aplique à mão no próximo teste.`)
-  } else {
-    linhas.push(`${quem}: ${listaDeNomes(naoPassaram)} não ${naoPassaram.length === 1 ? 'passou' : 'passaram'}`)
-    if (sinal.consequencia.tipo === 'teste') linhas.push(`Consequência para ${listaDeNomes(naoPassaram)}: ${sinal.consequencia.texto}. Aplique à mão.`)
-    if (sinal.consequencia.tipo === 'barulho') linhas.push('O barulho chamou atenção.')
-  }
-  if (semFicha.length > 0) linhas.push(`Não deu para entregar "${sinal.premio.texto}" a ${listaDeNomes(semFicha)}: a ficha não está numa cena aberta.`)
-  return linhas
-}
-
-/** O aviso do mestre quando alguém responde ao teste secreto: quem, qual teste e o resultado. */
-export function secretCheckAnswerText(playerName: string, label: string, result: number): string {
-  return `${playerName} — ${label}: ${result}`
-}
-
-/**
- * ESCOLHER FICHAS NO PINO: " com Rufo" / " com Enzo e Rufo" quando o jogador
- * escolheu quais fichas passam — o mestre lê quem vai. Sem escolha, nada: a
- * linha do pedido fica a de sempre.
- */
-function travelWithText(request: TravelRequest): string {
-  const names = request.tokenNames ?? []
-  const last = names.at(-1)
-  if (last === undefined) return ''
-  if (names.length === 1) return ` com ${last}`
-  return ` com ${names.slice(0, -1).join(', ')} e ${last}`
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
-/** CHAT SALVO: o disco recusou gravar (cheio, sem permissão). Uma vez por sala: o chat segue em memória. */
-export const CHAT_SAVE_FAILED_TEXT = 'O chat não está sendo salvo no disco. A conversa continua, mas não volta quando a mesa online reabrir.'
-
-/** CHAT SALVO: o histórico guardado não abriu. */
-export const CHAT_LOAD_FAILED_TEXT = 'Não deu para ler o chat salvo desta mesa. A mesa online abriu sem o histórico.'
 
 export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const now = deps.now ?? Date.now
