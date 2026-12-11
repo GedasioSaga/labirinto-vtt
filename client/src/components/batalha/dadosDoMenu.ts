@@ -35,8 +35,7 @@ import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, l
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao, formulaDaCura, ladoVale } from '../../lib/batalha/mecanicasAMao'
-import type { CategoriaDoTeste } from '../../lib/batalha/mecanica/pecas'
-import { categoriasQueOGolpeTesta, notaDaResistenciaNaMira, type ResistenciaNoTeste } from '../../lib/batalha/resiste'
+import { categoriasQueOGolpeTesta, notaDaResistenciaNaMira } from '../../lib/batalha/resiste'
 import { resistenciasDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -87,6 +86,8 @@ import { acaoDaRecarga, balasParaRecarregar, type BalaParaRecarregar } from '../
 import type { CondicaoPropria } from '../../types/map'
 import type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, LinhaDaLeitura, OpcaoNaTela } from './doMenu/tipos'
 export type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, LinhaDaLeitura, OpcaoNaTela, RespostaNaTela } from './doMenu/tipos'
+import type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
+export type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
 
 /**
  * O ADAPTADOR DO MENU DA VEZ (F2 da batalha One Piece, seção 5.2 do plano):
@@ -181,64 +182,6 @@ export function leituraDoCartao(cartao: CartaoDaFicha | null, sistema: SistemaDe
   return linhas
 }
 
-/**
- * Uma ficha que pode ser alvo, como a mira a lista. Unificação do combate U1
- * (10/11/2026): a mesma forma em toda entrada (o mestre no mapa, o jogador
- * por LAN, a Arena e o site), montada por `alvoDaMira`.
- */
-export interface AlvoNaMira {
-  tokenId: string
-  nome: string
-  /** O lado NA LUTA em relação a quem age: 'eu' = a ficha que age (só ela); 'aliado' = luta do lado dela, jogador ou NPC; 'outro' = o outro lado. */
-  lado: 'eu' | 'aliado' | 'outro'
-  /** A vida chegou a 0. Sem a vida na mão (a ficha do outro lado na tela do jogador), só o que o recorte diz. */
-  caiu: boolean
-  /** U1: a vida não está cheia (o caído também conta). Só vem junto da `vida`: ausente = quem olha não vê a vida deste alvo. */
-  ferido?: boolean
-  /** Presente = não pode ser alvo (ficha sem personagem), com a frase. */
-  motivo?: string | null
-  /**
-   * Rework das condições (D10): os selos do alvo com o bloqueio "Não pode ser alvo" (o Invisível). Vale no golpe de alvo
-   * escolhido; a área e a ajuda pegam, a não ser que a condição as desligue (`alvoMas`, LC item 1; `motivoDoAlvoNaTecnica`).
-   * Ausente = pode, ou quem monta não sabe os selos dele.
-   */
-  selosDoNaoAlvo?: readonly SeloComARegra[]
-  /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
-  nomesDosSelos?: readonly string[]
-  /**
-   * L6 do laboratório (PRO): quem age está provocado por outra ficha ("Provocado: só mira Bastião"): o golpe de alvo
-   * escolhido que não é de ajuda não marca este alvo (`motivoDoAlvoNaTecnica`). Ausente = a mira livre.
-   */
-  provocado?: string
-  /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo (com os itens equipados). Ausente = quem olha não vê a ficha. */
-  etiquetas?: readonly string[]
-  /** L4 (ACU 2, nº 9b): a Resiste que vale agora no alvo, por categoria (a Âncora com Carga 1 ou mais). Ausente = quem olha não vê a ficha. */
-  resistencias?: Partial<Record<CategoriaDoTeste, ResistenciaNoTeste>>
-  /** A miniatura: a imagem da forma, a foto do token ou o retrato (referência ou embutida, como na faixa); ausente = as iniciais. */
-  imagem?: string | null
-  /** A cor da equipe, no anel da miniatura; ausente = o anel neutro. */
-  cor?: string | null
-  /** F2 (fatia F): a casa do alvo em relação a quem age (colunas e linhas); ausente = sem posição ou sem o tamanho da casa. */
-  deslocamento?: Casa
-  /** Construtor C3: a ficha do alvo e a de quem age na grade, inteiras (token grande), e para onde quem age olha; ausente = sem posição. */
-  naGrade?: GradeDaMira
-  /**
-   * Pedido de 09/11 (a Bolha): a vida do alvo, para a mira da cura marcar os feridos e mostrar quanto falta.
-   * U1: vem sempre que quem olha pode ver: o mestre e a Arena veem todos; o jogador, a dele e a dos aliados
-   * jogadores (a regra do recorte: número de NPC não sai). Ausente = quem olha não vê.
-   */
-  vida?: VidaNaMira
-}
-
-/** A vida de um alvo na mira, nos pontos da ficha. */
-export interface VidaNaMira {
-  atual: number
-  maximo: number
-}
-
-/** A cura num alvo da mira: o número, o "sem cura" do lado, ou `null` (quem olha não vê a vida, ou a conta não fecha). */
-export type CuraNoAlvoDaMira = { tipo: 'cura'; valor: number } | { tipo: 'foraDoLado'; texto: string } | null
-
 export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
   const lado = cura.limpeza.ladoDaCura
   if (!ladoVale(lado, alvo.lado !== 'outro')) return { tipo: 'foraDoLado', texto: `sem cura: só nos ${lado === 'inimigos' ? 'inimigos' : 'aliados'}` }
@@ -263,28 +206,6 @@ export function vidaNaMira(personagem: Personagem | null | undefined, sistema: S
   if (personagem === null || personagem === undefined || recurso === null) return undefined
   const vida = vidaDoPersonagem(personagem, recurso)
   return vida === null ? undefined : { atual: vida.atual, maximo: vida.maximo }
-}
-
-/** U1: o que cada entrada sabe de uma ficha antes de ela virar alvo da mira. */
-export interface DadosDoAlvo {
-  tokenId: string
-  nome: string
-  lado: AlvoNaMira['lado']
-  /** Quem monta já sabe que caiu (a carta do recorte, `tokensCaidos`). Com a vida na mão, a vida em 0 também vale. */
-  caiu?: boolean
-  motivo?: string | null
-  imagem?: string | null
-  cor?: string | null
-  /** Só quando quem olha pode ver. */
-  vida?: VidaNaMira
-  /** Rework das condições (D10): os selos do alvo (o nome basta: vale a de fábrica), para o "Não pode ser alvo". Ausente = não sei. */
-  selos?: readonly SeloComARegra[]
-  /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo, com os itens equipados (`etiquetasDaFicha`). Ausente = não sei. */
-  etiquetas?: readonly string[]
-  /** L6 (PRO): o motivo do Provocar de quem age, quando este alvo não é quem provocou. */
-  provocado?: string
-  /** L4 (ACU 2): a Resiste que vale agora no alvo (`resistenciasDaFicha`). Ausente = não sei. */
-  resistencias?: Partial<Record<CategoriaDoTeste, ResistenciaNoTeste>>
 }
 
 /**
@@ -357,28 +278,6 @@ export function ladoDaCartaNaMira(carta: Pick<CartaParaJogador, 'tokenId' | 'lad
   if (carta.equipe !== undefined && quemAge.equipe !== undefined) return mesmaEquipeNaCarta(carta.equipe, quemAge.equipe) ? 'aliado' : 'outro'
   if (!npcQueAge) return carta.lado === 'outro' ? 'outro' : 'aliado'
   return carta.lado === 'outro' && carta.equipe === undefined && quemAge.equipe === undefined ? 'aliado' : 'outro'
-}
-
-/** U1: o que a mira do recorte precisa para listar os alvos. */
-export interface MiraDoRecorte {
-  cartas: readonly CartaParaJogador[]
-  /** A carta de quem age (a da vez, a do contra-ataque guardado, o dono do lembrete); `null` = ninguém age: o lado fica o do recorte. */
-  quemAge: CartaParaJogador | null
-  /** As fichas que quem olha tem inteiras: as dele e as dos aliados (na Arena, todas as cópias). É daqui que sai a vida. */
-  personagens: readonly Personagem[]
-  sistema: SistemaDeRpg | null
-  nomeDe: (tokenId: string) => string
-  imagemDe: (tokenId: string) => string | null
-  /**
-   * A vida que TODOS podem ver, por ficha (o site, onde a ficha é pública): entra só onde a ficha inteira e a carta não
-   * trazem a vida. Não muda o lado de ninguém. Ausente = sem vida pública (a mesa por LAN).
-   */
-  vidaPublica?: (tokenId: string) => VidaNaMira | null
-  /**
-   * L4 (ACU 2, nº 9b): o combate das fichas de quem olha (`estado.meus`: na Arena, todas as cópias; na LAN, só as dele),
-   * para a Resiste que vale agora no alvo (a Âncora com Carga 1 ou mais). Ausente = não sei.
-   */
-  combates?: readonly CombateParaJogador[]
 }
 
 /** L4 (ACU 2, nº 9b): a Resiste que vale agora na ficha do recorte, pelo combate dela em `combates`; sem o combate, nada. */
@@ -530,16 +429,6 @@ export function alvoServeAoAbrir(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'c
   return golpe.cura !== true || alvo.vida === undefined || vidaQueFalta(alvo) > 0
 }
 
-/** U1: o que a mira sabe a mais ao abrir. */
-export interface AberturaDaMira {
-  /** A sugestão do app (a vez do NPC): `undefined` = sem sugestão (vale a regra); `null` = a sugestão é não marcar ninguém. */
-  sugerido?: string | null
-  /** Quem está na área, quando quem monta já calculou; ausente = a conta daqui (a grade, ou a casa de cada alvo). */
-  daArea?: readonly string[]
-  /** Para onde a área montada aponta; ausente = a frente de quem age (`direcaoDaAreaAoAbrir`). */
-  direcao?: LadoDaMira
-}
-
 /**
  * U1 (decisão 3): QUEM A MIRA MARCA AO ABRIR, a regra única para toda entrada.
  * Nunca abre marcada num alvo que a regra vai recusar:
@@ -580,24 +469,6 @@ export function marcadosAoAbrirAMira(golpe: GolpeNaTela, alvos: readonly AlvoNaM
   return primeiro === undefined || golpeDeAjuda(golpe) ? [] : [primeiro.tokenId]
 }
 
-/** Construtor C3: onde o alvo e quem age estão na grade (a ficha inteira de cada um). */
-export interface GradeDaMira {
-  ficha: PegadaNaGrade
-  deQuemAge: PegadaNaGrade
-  /** Para onde quem age olha (a rotação do token); `null` = o mestre nunca deu frente. */
-  frente: Direcao | null
-  /**
-   * Fase C do alcance: as paredes e a grade da conta das casas (`mapaDoAlcance`, do mapa que a tela
-   * tem: o mestre, o inteiro; o jogador, o recorte). Ausente = sem parede (a Arena), só a distância.
-   */
-  mapa?: MapaDoAlcance
-  /**
-   * Fase E do alcance: os selos de quem age que mudam o alcance (Ofuscado, Mira Firme), na ordem da
-   * carta, para a mira contar como o host (`alcanceComCondicoes`). Ausente = nenhum.
-   */
-  condicoes?: readonly SeloQueMudaOAlcance[]
-}
-
 /** A ficha sem personagem não é alvo (a store recusa): fica na lista, apagada. */
 export const MOTIVO_SEM_PERSONAGEM = 'sem ficha ligada'
 
@@ -607,17 +478,6 @@ export const MOTIVO_SEM_PERSONAGEM = 'sem ficha ligada'
  * é do jogador na LAN.
  */
 export const RECUSA_SEM_MOTIVO = 'A regra recusou: confira a ação, o custo, a recarga e o alvo.'
-
-/** Uma ficha do mapa como a ordem da mira a lê: a posição (px do mundo); sem posição, vai para o fim do lado dela. */
-export interface FichaComPosicao {
-  id: string
-  x?: number
-  y?: number
-  /** Construtor C3: casas por lado (o token grande ocupa várias); ausente = 1. */
-  size?: number
-  /** Construtor C3: a rotação do token (graus, 0 = para cima), para a frente de quem age. */
-  rotation?: number
-}
 
 /**
  * C4 (lote de 01/11): os alvos na ordem da mira, do ponto de vista de `deTokenId`:
@@ -657,13 +517,6 @@ export function alvosNaOrdemDaMira<T extends AlvoNaMira>(alvos: readonly T[], fi
   })
 }
 
-/** Onde cada ficha está na grade e para onde olha, como a tela as tem. */
-export interface PosicoesDaTela {
-  pegadaDoToken: (tokenId: string) => PegadaNaGrade | null
-  /** `null` = a ficha nunca ganhou frente (sem `rotation`) ou não está na tela. */
-  frenteDoToken: (tokenId: string) => Direcao | null
-}
-
 /**
  * L4 (9b-SOS (a) e (b)): a pegada e a frente de cada ficha pelo que a tela tem (x, y, size e rotation, a mesma conta da
  * ordem da mira), para o "pelas costas" da prévia. Sem o lado da casa (a mesa sem grade) = `undefined`: não sei.
@@ -679,9 +532,6 @@ export function posicoesDaTela(fichas: readonly FichaComPosicao[], tamanhoDaCasa
     frenteDoToken: (tokenId) => direcaoDaRotacao(porId.get(tokenId)?.rotation),
   }
 }
-
-/** O que a tela de quem joga sabe de um alvo para o "Só se" (o nome, os selos e, só com a barra à vista, a vida). */
-export type AlvoDoSoSeNaTela = Pick<AlvoNoContexto, 'nome' | 'barraVisivel' | 'vida' | 'selos' | 'tipo'>
 
 /**
  * L4 (9b-SOS (b)): o "Só se" de um alvo na mira de quem joga pela tela do jogador (o menu da vez, o bando e, na Arena,
@@ -1298,14 +1148,6 @@ export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area
   if (proibido !== null) return proibido
   // L6 (PRO): provocado, quem age só marca quem provocou no golpe de alvo escolhido; a área e a ajuda seguem livres (o host).
   return alvo.provocado !== undefined && golpe.area === undefined && !golpeDeAjuda(golpe) ? alvo.provocado : null
-}
-
-/** O que a mira escolheu, para a conferência do alcance. `direcao` `null` = a forma não olha para um lado escolhido. */
-export interface EscolhaNoAlcance {
-  marcados: readonly string[]
-  direcao: LadoDaMira | null
-  ponto: Casa | null
-  centroId: string | null
 }
 
 /**
