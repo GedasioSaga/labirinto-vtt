@@ -71,3 +71,6 @@ export const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8
  * pointermove, e cada um refaria o desenho do mapa à toa.
  */
 export const GUIDE_MOVE_EPSILON = 1e-6
+
+/** Folga de clique do pino, em px de TELA — o alvo do dedo não encolhe com o zoom. */
+export const PIN_TAP_TOLERANCE_PX = 6

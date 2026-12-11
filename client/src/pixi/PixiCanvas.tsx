@@ -11,7 +11,7 @@ import { registrarNaSonda } from '../lib/sondaDeDesempenho'
 import { criarDesenhoSobPedido, type DesenhoSobPedido } from './desenhoSobPedido'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { currentRendererResolution, watchDevicePixelRatio } from './rendererResolution'
-import type { Drawing, Light, LugarDoDesafio, MapData, Pin, Prop, Region, Stair, Token, TokenContract, Wall } from '../types/map'
+import type { Drawing, Light, MapData, Pin, Prop, Region, Stair, Token, TokenContract, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { ligarSinalDeGesto, SEM_ESCOLHA, useMapStore } from '../stores/mapStore'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
@@ -19,7 +19,7 @@ import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa, versaoDoEstilo } fr
 import { criarCamadaDePiso, formasDoPisoDoChao, type ContextoDoPiso } from './pisoDesenhado'
 import { criarCaminhosDesenhados } from './caminhoDesenhado'
 import { mapaDoPiso } from '../lib/pisos'
-import { camadaTravadaNaBorrachaNoPiso, hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
+import { hoverNoPiso, pecaDeChaoNoPiso } from '../lib/pisoEmEdicao'
 import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, unlinkedTravelPinIds, useAdventureStore } from '../stores/adventureStore'
 import { useRpgStore } from '../stores/rpgStore'
 import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
@@ -82,7 +82,6 @@ import { createTexturasRenderer, soltarPintura, vistaDaCamera, type EntradaDasTe
 import { raioDoPincelDeTextura } from '../lib/texturas'
 import { createCarimbosRenderer } from './drawCarimbos'
 import { raioDoSpray } from '../lib/carimbos'
-import { terrenoNoPonto } from '../lib/terrenoNaSelecao'
 import { regioesDaTerra, relevoLigado, unidadeDoRelevo } from '../lib/relevo'
 import { criarDesenhoDoBarranco } from './drawBarranco'
 import { criarDesenhoDoAbismo } from './drawAbismo'
@@ -98,7 +97,7 @@ import { gestoMexeNoMapa, type ModoDoGesto } from './modoDoGesto'
 import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from './pinceisNoEditor'
 import { criarGestoDoCarimbo } from './carimboNoEditor'
 import { criarEscolhaNoCanvas } from './escolhaDoEditor'
-import { criarTecladoDoCanvas, SELECT_ALL_RECT } from './canvas/teclado'
+import { criarTecladoDoCanvas } from './canvas/teclado'
 import { type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
 import type { BodyGuideDrag, DraftEnd, DraftGuide, GuideKeys, NameEditorState, PendingAltClone } from './canvas/tiposDoGesto'
 import { TRAVEL_CLICK_SLOP_PX } from './canvas/ponteiro/folgas'
@@ -113,6 +112,8 @@ import { duploCliqueNoMapa } from './canvas/ponteiro/duploClique'
 import { cliqueDireitoNoMapa } from './canvas/ponteiro/cliqueDireito'
 import { criarGuiasDoArrasto, type ContextoDasGuias } from './canvas/ponteiro/guiasDoArrasto'
 import { criarRascunhosDoTracado, type ContextoDosRascunhos } from './canvas/ponteiro/rascunhosDoTracado'
+import { criarBorracha, type ContextoDaBorracha } from './canvas/ponteiro/borracha'
+import { criarAlvoDoClique, type ContextoDoAlvoDoClique } from './canvas/ponteiro/alvoDoClique'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -127,7 +128,7 @@ import { createNomesDosLugaresRenderer } from './drawNomesDosLugares'
 import { lugaresComNome, nomesDosLugaresLigados, regioesSemPilula } from '../lib/nomesDosLugares'
 import { createNuvensRenderer } from './drawNuvens'
 import { nuvensLigadas } from '../lib/nuvens'
-import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, TIPOS_SO_COM_CONTORNO, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
+import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
 import { createMontadorEmFatias } from './montagemEmFatias'
 import { createRoomNamesRenderer, roomLabelEditorLook, roomLabelFontSize, roomLabelText, type RoomLabelEditorLook } from './drawRoomNames'
 import { createFloorRenderer } from './drawFloor'
@@ -228,28 +229,25 @@ import { drawPerigos } from './drawPerigos'
 import { drawPatrolRoutes } from './drawNpcPatrol'
 import { caixaDoSelo, createPinsRenderer, drawSeloSelecionado, seloParaGirar, type MiniaturasDosPinos } from './drawPins'
 import { drawMarcas } from './drawMarcas'
-import { caixaDoPapel, drawDocumentos, drawPapelSelecionado, raioDoToqueNoPapel } from './drawDocumentos'
+import { caixaDoPapel, drawDocumentos, drawPapelSelecionado } from './drawDocumentos'
 import { createPapelNoMapaGesture } from './papelNoMapaGesture'
 import { createSeloNoMapaGesture } from './seloNoMapaGesture'
 import { criarSelosDosObjetos, selosAcimaDosObjetos } from './selosDosObjetos'
 import { abrivelParaJogador } from '../lib/conteudoDoObjeto'
-import { documentosDoMapa, novoIdDoPapel, novoPapelNoMapa, papeisDoMestre, papelNoLugar, papelNoPonto } from '../documentos/noMapa'
+import { papeisDoMestre } from '../documentos/noMapa'
 import { papeisDaBiblioteca } from '../documentos/recorte'
-import type { LugarDoDocumento } from '../documentos/tipos'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
-import { findPinAt, pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
-import { desafiosDo, patchDoOutroLugar, pinosDosDesafios } from '../lib/desafios'
+import { pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale } from '../lib/pins'
+import { pinosDosDesafios } from '../lib/desafios'
 import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
-import { findPropAt } from './propInteraction'
 import { nextTokenName } from '../lib/mapFactory'
 import { SECRET_ITEM_ALPHA } from './constants'
 import { createTextLabelsRenderer } from './drawTextLabels'
 import { createAngleIndicatorRenderer } from './drawAngleIndicator'
 import { subscribeToPropsRedraw } from '../stores/propsSubscription'
-import { findSelectableAt, findErasableAt, findNearestExistingVertex, findConcealZoneForSelect, type SelectableHit } from '../lib/selectionHitTest'
-import type { SelectionKind } from '../types/tools'
+import { findSelectableAt, findNearestExistingVertex, type SelectableHit } from '../lib/selectionHitTest'
 import { drawDrawings } from './drawDrawings'
 import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
 import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
@@ -284,10 +282,8 @@ import { ligarMenuDaParede, type MenuDaParede } from './wallGesture'
 import {
   visibleWalls, visibleRegions, visibleStairs, visibleLights, visibleDrawings, visibleTokens, visibleProps, visiblePins,
 } from '../lib/layers'
-import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { porMuroDeFogoNoTraco } from '../stores/mobiliaNoPonto'
 import { ehMovelDoChao } from '../lib/mobilia'
-import { gestoNoPino } from '../lib/camadas/trava'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
 import { MODELO_PADRAO } from '../lib/camadas/padrao'
@@ -297,7 +293,6 @@ import { criarParesDoEditor } from './paresDoEditor'
 // parte" decide Região/Sala por `circleTouchesRegionOutline` (contorno, não
 // interior — ver a docstring de `eraseAt`). A função segue exportada e testada
 // em lib/eraseGeometry.ts para quem precise da leitura "contido conta".
-import { eraseDecisionForWall, eraseDecisionForStair, eraseDecisionForToken, eraseDecisionForProp } from '../lib/eraseGeometry'
 import { roomHasRoof, type RoomCorner } from '../lib/roomOps'
 import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
@@ -313,7 +308,7 @@ import { tokenRadiusOf } from '../lib/doorReach'
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
 import { type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
-import { selectEntitiesInArea, areaSelectionBounds, EMPTY_AREA_SELECTION, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds } from '../lib/areaSelection'
+import { areaSelectionBounds, EMPTY_AREA_SELECTION, MARQUEE_DRAG_THRESHOLD_SCREEN_PX, type AreaBounds } from '../lib/areaSelection'
 import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelectionMarquee'
 // Onda 4, item 24 — modelo canônico de seleção (lib/selectionModel.ts).
 // `useMapStore.getState().selection` agora é um SelectionSet (conjunto);
@@ -322,15 +317,7 @@ import { drawAreaSelectionOutline, createMarqueeHintRenderer } from './drawSelec
 // três fora da minha lista de arquivos) ou "grupo por campo plural"
 // (areaSelectionBounds, moveAreaSelection — de lib/areaSelection.ts, também
 // fora da minha lista, CONTRATO diz "nenhuma mudança de assinatura").
-import { selectionOfItem, selectionSingle, selectionToAreaSelection, selectionFromAreaSelection, selectionHas, type SelectionItem, type SelectionSet } from '../lib/selectionModel'
-import { expandToGroup, NO_GROUPS } from '../lib/itemGroups'
-
-// Fase 5, N1 "borracha: apagar parte" — raio do círculo de corte, como fração
-// do grid do mapa (não px fixo: assim escala com mapas de grid diferente,
-// mesma filosofia de STAIR_SIZE_PRESET_RATIO em lib/stairs.ts). Decisão de UX
-// do integrador — a geometria pura (lib/eraseGeometry.ts) recebe qualquer
-// raio, não tem opinião sobre o valor.
-const ERASE_PART_RADIUS_RATIO = 0.25
+import { selectionOfItem, selectionSingle, selectionToAreaSelection, selectionHas, type SelectionItem } from '../lib/selectionModel'
 
 // Respiro (px de mundo) entre a borda do disco e o número de quadrados do
 // arrasto. Medido na tela: com menos que isso o texto encosta no anel de
@@ -345,12 +332,6 @@ const FOLGA_DO_ROTULO_DE_QUADRADOS = 12
  */
 const ALT_CLONE_DRAG_SCREEN_PX = MARQUEE_DRAG_THRESHOLD_SCREEN_PX
 
-/** Os tipos que a cadeia da Borracha geral (`findErasableAt`) não devolve: o Terreno, o pino e a zona têm caminho próprio. */
-type TipoDoTerrenoNaBorracha = 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo'
-function ehTipoDoTerrenoNaBorracha(kind: SelectionKind): kind is TipoDoTerrenoNaBorracha {
-  return TIPOS_SO_COM_CONTORNO.has(kind)
-}
-
 // Tolerância (em px de TELA) do "ímã" de vértice ao desenhar Parede, Linha e
 // Escada e ao arrastar a ponta de uma parede: se o ponto cai dentro deste raio
 // de um vértice já existente (ponta de outra parede, vértice de região, ponta
@@ -360,9 +341,6 @@ function ehTipoDoTerrenoNaBorracha(kind: SelectionKind): kind is TipoDoTerrenoNa
 // zoom afastado e sumia com o zoom próximo. O canvas converte pelo zoom de
 // agora (`vertexMagnetTolerance`).
 const VERTEX_MAGNET_SCREEN_PX = 12
-
-/** Folga de clique do pino, em px de TELA — o alvo do dedo não encolhe com o zoom. */
-const PIN_TAP_TOLERANCE_PX = 6
 
 interface PixiCanvasProps {
   /**
@@ -4836,422 +4814,25 @@ function PixiCanvasDoContexto({
           useToastStore.getState().push('info', name === '' ? 'A sala ficou fora da sala' : `A sala ficou fora de ${name}`)
         }
       }
-
-      /**
-       * `findSelectableAt` (lib/selectionHitTest.ts) já filtra por CAMADA
-       * OCULTA (`map.hiddenLayers`, o toggle do LayersPanel) — mas não pelo
-       * campo `hidden` POR ITEM (Token/Prop, F3, agente C4, outro eixo:
-       * "oculto no editor" sem estar numa camada escondida) nem por CAMADA
-       * TRAVADA (`map.lockedLayers`, Onda 4, Frente D — CONTRATO: "item numa
-       * camada travada continua VISÍVEL mas não pode ser selecionado nem
-       * movido"). `lib/selectionHitTest.ts` é de outro agente (fora da minha
-       * lista de escrita) — filtrar ANTES de entrar nele, em vez de editá-lo,
-       * mantém a mudança inteira dentro deste arquivo. Os 7 `kind` passam
-       * pelo mesmo `podeMexer` (`lib/camadas/consulta.ts`) que
-       * `lib/areaSelection.ts` usa pro marquee — mesma regra, dois caminhos.
-       */
-      // UM PONTO SÓ (fase 3, fatia 5): a camada de cada item e o cadeado vêm de
-      // `contextoDeCamadas` — a camada escolhida do item conta, e no mapa v2
-      // Desenhos e Chão deixam de seguir Anotações e Salas. `podeMexer` = item
-      // não travado E camada dele destravada (desenho não tem `locked`).
-      const interagiveis = (map: MapData): MapData => {
-        const camadas = contextoDeCamadas(map)
-        return {
-          ...map,
-          walls: map.walls.filter((wall) => camadas.podeMexer('parede', wall)),
-          lights: map.lights.filter((light) => camadas.podeMexer('luz', light)),
-          regions: map.regions.filter((region) => camadas.podeMexer('regiao', region)),
-          stairs: map.stairs.filter((stair) => camadas.podeMexer('escada', stair)),
-          drawings: map.drawings.filter((drawing) => camadas.podeMexer('desenho', drawing)),
-          tokens: map.tokens.filter((token) => !isHidden(token) && camadas.podeMexer('ficha', token)),
-          props: map.props.filter((prop) => !isHidden(prop) && camadas.podeMexer('objeto', prop)),
-        }
+      const contextoDoAlvoDoClique: ContextoDoAlvoDoClique = {
+        get camera() { return camera },
+        doPisoEmEdicao,
+        pinosNoToque,
+        selosDoPiso,
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get draggingPinId() { return draggingPinId }, set draggingPinId(valor) { draggingPinId = valor },
+        get pinDragOffset() { return pinDragOffset }, set pinDragOffset(valor) { pinDragOffset = valor },
+        get pinDragSnapshot() { return pinDragSnapshot }, set pinDragSnapshot(valor) { pinDragSnapshot = valor },
       }
-      /** O mesmo filtro, só no piso em edição: o que está em outro piso não se vê e não se pega. */
-      const hitTestMap = (map: MapData): MapData => interagiveis(doPisoEmEdicao(map))
-
-      /**
-       * Clique de seleção: igual a `hitTestMap`, mas token TRAVADO e token
-       * OCULTO NO EDITOR continuam clicáveis — é o único jeito de chegar aos
-       * toggles do painel para destravar ou mostrar. Travado não se move (o
-       * arrasto abaixo já checa `canInteract`); oculto aparece como fantasma
-       * (`tokensRenderer.ts`). Só a camada travada tira o token do clique.
-       * Objeto oculto no editor também fica clicável (fantasma em drawProps.ts),
-       * e objeto TRAVADO também (bug de 15/11/2026: a geladeira travada saía
-       * do clique, o clique pegava a sala de baixo e não sobrava caminho para
-       * o cadeado). Travado abre a ficha mas não se move: arrasto, alças e
-       * giro já checam `canInteract`. Só a camada travada tira o objeto.
-       */
-      /**
-       * Pino sob o ponto do mundo, respeitando camada oculta e o "oculto no
-       * editor" do próprio pino. Camada TRAVADA não tira o pino daqui: o
-       * pino travado é barreira (`gestoNoPino` em `abrirETalvezArrastarPino`),
-       * senão o clique atravessava e pegava a sala de baixo. A folga é em px
-       * de TELA dividida pelo zoom: longe o pino fica pequeno, mas o alvo do
-       * dedo não encolhe junto. Mesma ideia do `DOOR_TAP_TOLERANCE_PX` do
-       * lado do jogador.
-       */
-      /** O selo de desafio sob o clique, com o mesmo alvo do pino (`findPinAt`). */
-      const seloAt = (map: MapData, point: Point): Pin | null => {
-        const selos = visiblePins(selosDoPiso(map), map).filter((pin) => !pin.hidden)
-        return findPinAt(selos, point, pinTapTolerance(PIN_TAP_TOLERANCE_PX, camera.scale), pinSizeScale(camera.scale), pinSizeFloor(camera.scale))
+      const { hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick } = criarAlvoDoClique(contextoDoAlvoDoClique)
+      const contextoDaBorracha: ContextoDaBorracha = {
+        doPisoEmEdicao,
+        pinosNoToque,
+        hitTestMap,
+        get passadaDaBorracha() { return passadaDaBorracha },
+        get floorHitAt() { return floorHitAt },
       }
-
-      /** DOCUMENTOS: o papel no chão sob o clique, entre os que o canvas desenha agora (o piso em edição, o pego também). */
-      const papelAt = (map: MapData, point: Point) => {
-        const desenhados = papeisDoMestre(map, papeisDaBiblioteca(useDocumentosStore.getState().documentos), useMapStore.getState().pisoAtivo, null)
-        const tocado = papelNoPonto(desenhados, point, raioDoToqueNoPapel(map.grid))
-        return tocado === null ? undefined : documentosDoMapa(map).find((papel) => papel.id === tocado.id)
-      }
-
-      /**
-       * DESAFIOS: o clique do "Marcar no mapa" (um ponto) ou do "Escolher no
-       * mapa" (um objeto) da página Jogos. Sem marcação em curso, `false`: o
-       * gesto segue o de sempre. No modo objeto, clicar fora de um objeto não
-       * marca nada e o modo continua (o Esc da página cancela).
-       */
-      const marcarDesafioNoClique = (map: MapData, ponto: Point): boolean => {
-        const marcando = useDesafiosStore.getState().marcando
-        if (marcando === null) return false
-        const { pisoAtivo, updateDesafio } = useMapStore.getState()
-        // O ponto 2 ou 3 da cooperação: o lugar vai para `outrosLugares`, e o do desafio fica.
-        const outro = marcando.ponto
-        const desafio = outro === undefined ? undefined : desafiosDo(map).find((d) => d.id === marcando.id)
-        const marcarLugar = (lugar: LugarDoDesafio, piso: number | undefined) => {
-          if (outro === undefined) updateDesafio(marcando.id, { lugar, piso })
-          else if (desafio !== undefined) updateDesafio(marcando.id, patchDoOutroLugar(desafio, outro, piso === undefined ? { lugar } : { lugar, piso }))
-        }
-        if (marcando.modo === 'ponto') {
-          marcarLugar({ tipo: 'ponto', x: Math.round(ponto.x), y: Math.round(ponto.y) }, pisoAtivo === 0 ? undefined : pisoAtivo)
-        } else {
-          const prop = findPropAt(doPisoEmEdicao(map).props, ponto, map)
-          // Fora de um objeto: o modo continua, e a ficha diz por que nada marcou (B25 das NOTAS do editor).
-          if (prop === null) {
-            useDesafiosStore.getState().avisarCliqueForaDoObjeto()
-            return true
-          }
-          // O piso do ponto de antes sai: o selo segue o objeto (e o piso dele, `pontoDoDesafio`). B30.
-          marcarLugar({ tipo: 'objeto', propId: prop.id }, undefined)
-        }
-        useDesafiosStore.getState().pararDeMarcar()
-        return true
-      }
-
-      /**
-       * DOCUMENTOS: o "Marcar no mapa" da página Documentos (o papel novo, ou o
-       * "Mudar de lugar" de um que já está no chão). Mesmas regras do desafio:
-       * sem marcação, `false`; no modo objeto, clicar fora de um objeto não marca
-       * e o modo continua (o Esc da página cancela).
-       */
-      const marcarPapelNoClique = (map: MapData, ponto: Point): boolean => {
-        const marcando = useDocumentosDoMestreStore.getState().marcando
-        if (marcando === null) return false
-        const { pisoAtivo, addPapelNoMapa, mudarPapelNoMapa } = useMapStore.getState()
-        let lugar: LugarDoDocumento
-        if (marcando.modo === 'ponto') {
-          lugar = { tipo: 'ponto', x: Math.round(ponto.x), y: Math.round(ponto.y) }
-        } else {
-          const prop = findPropAt(doPisoEmEdicao(map).props, ponto, map)
-          if (prop === null) return true
-          lugar = { tipo: 'objeto', propId: prop.id }
-        }
-        const { papelId } = marcando
-        if (papelId === null) addPapelNoMapa(novoPapelNoMapa(novoIdDoPapel(), marcando.docId, lugar, pisoAtivo))
-        else mudarPapelNoMapa(papelId, (papel) => papelNoLugar(papel, lugar, pisoAtivo))
-        useDocumentosDoMestreStore.getState().pararDeMarcar()
-        return true
-      }
-
-      const pinAt = (map: MapData, point: Point) => {
-        // Com o mapa (não só `hiddenLayers`): o olho do mestre na camada do PINO, a escolhida ou Anotações.
-        const clickable = visiblePins(doPisoEmEdicao(map).pins, map).filter((pin) => !pin.hidden)
-        // O alvo é o pino como aparece: crescido no zoom afastado, com a folga limitada ao tamanho dele.
-        return findPinAt(clickable, point, pinTapTolerance(PIN_TAP_TOLERANCE_PX, camera.scale), pinSizeScale(camera.scale), pinSizeFloor(camera.scale))
-      }
-
-      /**
-       * Abre o pino no painel e, se ele não estiver travado, começa o arrasto
-       * que o leva para outro lugar (pedido do usuário em 18/09/2026: "poder
-       * mover ele depois de colocado").
-       *
-       * Seleciona SEMPRE, mesmo travado — é como a pessoa alcança o
-       * interruptor "Travado" do painel para destravar; só o MODO de arrasto é
-       * condicionado a `canInteract`, exatamente como o Token faz mais abaixo.
-       * Pino travado fica com `mode` parado em 'idle' e nenhum branch de
-       * pointermove reage: ele não se move, mas continua clicável.
-       *
-       * Camada travada é outra coisa: nada abre, nada se move, o gesto para
-       * aqui com o aviso de qual camada segurou. Devolve `false` nesse caso.
-       */
-      const abrirETalvezArrastarPino = (map: MapData, pin: Pin, worldPoint: Point): boolean => {
-        const gesto = gestoNoPino(map, pin)
-        if (gesto.tipo === 'barrado') {
-          mode = 'idle'
-          avisarCamadaTravada(gesto.camada)
-          return false
-        }
-        useMapStore.getState().setSelectedPin(pin.id)
-        if (gesto.tipo === 'abrir') {
-          mode = 'idle'
-          return true
-        }
-        mode = 'dragging-pin'
-        // Snapshot de ANTES do gesto: fecha o arrasto inteiro (dezenas de
-        // pointermove via `movePinLive`, que não empurra histórico) num
-        // Ctrl+Z só no pointerup/pointerupoutside.
-        pinDragSnapshot = map
-        draggingPinId = pin.id
-        pinDragOffset = { x: pin.x - worldPoint.x, y: pin.y - worldPoint.y }
-        return true
-      }
-
-      /**
-       * FASE 4: o item do Terreno que o clique no "vazio" do Selecionar pega —
-       * a zona oculta (só com Shift: sem ele, a zona já abriu no painel), o
-       * risco do Barranco ou a água. Camada travada não entrega nada (o laço
-       * segue, como no vazio).
-       */
-      const itemDoTerrenoNoClique = (map: MapData, worldPoint: Point, comShift: boolean): SelectionItem | null => {
-        const doPiso = doPisoEmEdicao(map)
-        if (comShift) {
-          const zona = findConcealZoneForSelect(doPiso, worldPoint, pinosNoToque(map))
-          if (zona !== null) return { kind: 'zone', id: zona.id }
-        }
-        const achado = terrenoNoPonto(doPiso, useMapStore.getState().pisoAtivo, worldPoint, true)
-        if (achado === null || achado.travada !== null || achado.acerto.kind === 'carimbo') return null
-        return achado.acerto
-      }
-
-      const clickSelectMap = (inteiro: MapData): MapData => clickSelectDoPiso(doPisoEmEdicao(inteiro))
-      const clickSelectDoPiso = (map: MapData): MapData => {
-        const camadas = contextoDeCamadas(map)
-        return {
-          ...interagiveis(map),
-          tokens: map.tokens.filter((token) => !camadas.travada(camadas.camadaDe('ficha', token))),
-          props: map.props.filter((prop) => !camadas.travada(camadas.camadaDe('objeto', prop))),
-          // Região/Sala TRAVADA continua clicável, pelo mesmo motivo do token
-          // travado acima — e por um que só aparece aqui: Região é o kind mais
-          // EMBAIXO da cadeia de prioridade (selectionHitTest.ts), então tirá-la
-          // do array não deixa o clique sem alvo, deixa o clique pegar o que
-          // está por baixo. Pedido de 18/09/2026: o mestre tinha uma Sala-ilha
-          // sobre o chão-mar; clicar na ilha travada selecionava o mar e o
-          // arrasto levava o MAR junto, sem caminho de volta pra destravar.
-          // Continua não se movendo — quem cobra isso é `canInteract` em cada
-          // branch de arrasto/edição de vértice abaixo.
-          regions: map.regions.filter((region) => !camadas.travada(camadas.camadaDe('regiao', region))),
-          // Desenho TRAVADO (caça 12/11, E2) também: o gramado travado segue clicável para chegar
-          // ao interruptor, e o clique nele não pega o que está por baixo. Quem segura o arrasto é
-          // `canInteract` no ramo do desenho; a borracha usa `hitTestMap`, que o tira.
-          drawings: map.drawings.filter((drawing) => !camadas.travada(camadas.camadaDe('desenho', drawing))),
-        }
-      }
-
-      /**
-       * Agrupar objetos (Ctrl+G): o que um clique em `item` seleciona — o grupo
-       * inteiro ou só ele. Membro alcançável é o que o Ctrl+A pegaria (camada
-       * visível e destravada, item não travado, token não oculto): membro
-       * apagado ou travado fica onde está, como fica no laço. Sem grupo no
-       * mapa, nem varre o mapa.
-       */
-      const selectionOnClick = (map: MapData, item: SelectionItem): SelectionSet => {
-        const groups = useMapStore.getState().itemGroups[map.id] ?? NO_GROUPS
-        if (groups.length === 0) return selectionOfItem(item)
-        const reachable = selectionFromAreaSelection(selectEntitiesInArea(hitTestMap(map), SELECT_ALL_RECT, undefined, useMapStore.getState().pisoAtivo))
-        return expandToGroup(groups, item, (member) => selectionHas(reachable, member))
-      }
-
-      /**
-       * "O círculo da borracha encostou no CONTORNO desta Região/Sala?" — as
-       * `n` arestas de `region.points`, cada uma testada como o segmento que
-       * é. Diferente de `eraseDecisionForRegion` (lib/eraseGeometry.ts), que
-       * responde `remove` também com o círculo inteiramente DENTRO do
-       * polígono; ver a docstring de `eraseAt` logo abaixo para o porquê de a
-       * borracha "Só uma parte" precisar da leitura estrita.
-       *
-       * Reusa `eraseDecisionForWall` com uma parede-sonda em vez de repetir a
-       * conta círculo↔segmento aqui: é a MESMA tolerância que o ramo `wall` do
-       * `eraseAt` usa duas linhas adiante, e manter uma implementação só evita
-       * que borda de Sala e parede de Sala passem a responder diferente. Os
-       * campos da sonda fora da geometria (`id`, `blocksLight`, `blocksMove`,
-       * `door`) não são lidos por `eraseDecisionForWall` — ela só olha
-       * `x1,y1,x2,y2` — e a sonda nunca entra no `map`.
-       *
-       * Região com menos de 3 pontos (não deveria existir; defensivo, igual ao
-       * guard de `eraseDecisionForRegion`) não tem contorno fechado: nunca some
-       * por toque.
-       */
-      const circleTouchesRegionOutline = (region: Region, center: Point, radius: number): boolean => {
-        const n = region.points.length
-        if (n < 3) return false
-        return region.points.some((from, index) => {
-          const to = region.points[(index + 1) % n]
-          const probe: Wall = {
-            id: 'erase-outline-probe',
-            x1: from.x,
-            y1: from.y,
-            x2: to.x,
-            y2: to.y,
-            blocksLight: false,
-            blocksMove: false,
-            door: null,
-          }
-          return eraseDecisionForWall(probe, center, radius) === 'remove'
-        })
-      }
-
-      /**
-       * Hit-test da borracha: reaproveita a mesma cadeia de prioridade da
-       * ferramenta "Selecionar" (token > prop > light > drawing > wall >
-       * region — drawing já cobre texto/linha/círculo/curva/pincel) e decide
-       * o que fazer com o que estiver mais "por cima" sob o cursor, se houver
-       * algo.
-       *
-       * Fase 5, N1 "apagar parte ou objeto todo": `eraseMode === 'objeto'`
-       * (default, comportamento IDÊNTICO ao de antes desta fase) remove a
-       * entidade inteira, como sempre. `eraseMode === 'parte'` recorta
-       * freehand/curve/line pelo círculo (`eraseFromDrawing`,
-       * lib/eraseGeometry.ts) e, pros kinds sem recorte possível
-       * (wall/region/stair/token/prop — formas fechadas/segmento único),
-       * decide remove/mantém pelo mesmo círculo em vez de remover
-       * incondicionalmente. Light fica de fora da tabela de decisão do
-       * agente D (não documentada no contrato); cai no comportamento
-       * "objeto inteiro" mesmo em modo "parte" — mais seguro que não fazer
-       * nada com o clique.
-       *
-       * CONTORNO, NÃO INTERIOR (correção do gesto "apaguei um risco dentro do
-       * saguão e a sala inteira sumiu"): `eraseDecisionForRegion` responde por
-       * `circleOverlapsPolygon`, que trata "círculo CONTIDO no polígono" como
-       * toque. Numa Sala isso significa que qualquer pincelada no MEIO do
-       * cômodo — justamente onde estão os riscos que a borracha "Só uma parte"
-       * existe para recortar — decidia `remove`, e `mapFactory.removeRegion`
-       * apaga em cascata a subárvore inteira de Salas MAIS todas as paredes
-       * com `regionId` nelas (mapFactory.ts:144-151) — ou seja, o cômodo, as
-       * paredes dele e as portas cravadas nessas paredes, de uma vez. O menu
-       * da ferramenta promete outra coisa: "formas fechadas somem só se o
-       * círculo TOCAR". Tocar é encostar no contorno. `circleTouchesRegionOutline`
-       * abaixo implementa exatamente essa leitura, e só ela, no modo "parte" —
-       * e, para SALA (`region.room`), nem isso: ver o comentário no ramo
-       * `region` do `eraseAt`. Arrastar sobre a borda continua apagando a
-       * PAREDE encostada, que ganha o hit-test antes da região (wall > region
-       * em `findErasableAt`); Região solta, sem parede, segue sumindo ao
-       * encostar no próprio contorno. O modo "objeto" (default) não muda em
-       * nada — lá o clique é deliberado e removedor por definição.
-       *
-       * `findErasableAt`, não `findSelectableAt`: no clique a parede passou na
-       * frente do desenho (pedido de 08/10/2026), mas a borracha segue achando
-       * o desenho primeiro — passar a borracha na tinta rente à parede tem de
-       * tirar a tinta, não a parede.
-       */
-      const eraseAt = (point: Point) => {
-        const { map, eraseMode, pisoAtivo } = useMapStore.getState()
-        // Camada travada é BARREIRA, como no clique de seleção: `hitTestMap`
-        // tira o item travado da lista e a borracha seguiria até o item de
-        // baixo, apagando-o sem aviso. Quem está por cima no mapa CRU decide.
-        const travada = camadaTravadaNaBorrachaNoPiso(map, pisoAtivo, point, pinosNoToque(map))
-        if (travada !== null) {
-          avisarCamadaTravada(travada)
-          return
-        }
-        const hit = findErasableAt(hitTestMap(map), point, pinosNoToque(map))
-        // FASE 4 — A BORRACHA GERAL NO TERRENO: o carimbo e o risco do Barranco
-        // estão por cima da sala na tela, então ganham dela; a água (área
-        // grande, por baixo) só onde não há sala nem nada apagável. Camada
-        // travada é barreira, como no resto. No modo "Só uma parte" só o
-        // carimbo sai (pequeno, inteiro): a água e o risco esperam o modo
-        // "Objeto inteiro", ou a borracha da ferramenta deles.
-        if (hit === null || hit.kind === 'region') {
-          const terreno = terrenoNoPonto(doPisoEmEdicao(map), pisoAtivo, point, hit === null)
-          if (terreno !== null && terreno.travada !== null) {
-            avisarCamadaTravada(terreno.travada)
-            return
-          }
-          if (terreno !== null && (eraseMode !== 'parte' || terreno.acerto.kind === 'carimbo')) {
-            useMapStore.getState().apagarItemDoTerreno(terreno.acerto)
-            return
-          }
-        }
-        if (!hit) {
-          // Nada apagável aqui, mas pode haver CHÃO: `findErasableAt` nunca
-          // devolve peça de chão, que só vira alvo por `floorHitAt`. A
-          // borracha não apaga chão por decisão (22/09/2026) — só que calar
-          // fazia a pessoa achar que errou o alvo. Vale nos dois modos: nenhum
-          // deles alcança chão.
-          if (floorHitAt(map, point)) passadaDaBorracha.avisarQueNaoApagaChao()
-          return
-        }
-
-        if (eraseMode === 'parte') {
-          const radius = map.grid * ERASE_PART_RADIUS_RATIO
-          if (hit.kind === 'drawing') {
-            useMapStore.getState().erasePartOfDrawing(hit.id, point, radius)
-            return
-          }
-          if (hit.kind === 'wall') {
-            const wall = map.walls.find((w) => w.id === hit.id)
-            if (wall && eraseDecisionForWall(wall, point, radius) === 'remove') useMapStore.getState().removeWall(hit.id)
-            return
-          }
-          if (hit.kind === 'region') {
-            const region = map.regions.find((r) => r.id === hit.id)
-            // SALA NUNCA MORRE AQUI (`region.room`): apagar uma Sala é apagar o
-            // chão, as paredes dela, as portas cravadas nessas paredes e a
-            // subárvore de sub-salas (`mapFactory.removeRegion`) — o oposto de
-            // "só uma parte", em qualquer leitura. Passada de borracha que
-            // encosta na borda continua apagando a PAREDE encostada (o ramo
-            // `wall` acima ganha o hit-test antes deste), que é de fato uma
-            // parte da sala; o cômodo inteiro sai pelo modo "Objeto inteiro" ou
-            // por selecionar e apagar, onde o gesto é deliberado. Região SOLTA
-            // (sem `room`) segue a regra de forma fechada prometida no menu:
-            // some ao tocar o contorno.
-            if (region && !region.room && circleTouchesRegionOutline(region, point, radius)) {
-              useMapStore.getState().removeRegion(hit.id)
-            }
-            return
-          }
-          if (hit.kind === 'stair') {
-            const stair = map.stairs.find((s) => s.id === hit.id)
-            if (stair && eraseDecisionForStair(stair, point, radius) === 'remove') useMapStore.getState().removeStair(hit.id)
-            return
-          }
-          if (hit.kind === 'token') {
-            const token = map.tokens.find((t) => t.id === hit.id)
-            if (token && eraseDecisionForToken(token, point, radius) === 'remove') useMapStore.getState().removeToken(hit.id)
-            return
-          }
-          if (hit.kind === 'prop') {
-            const prop = map.props.find((p) => p.id === hit.id)
-            if (prop && eraseDecisionForProp(prop, point, radius) === 'remove') useMapStore.getState().removeProp(hit.id)
-            return
-          }
-          // Sobrou `light` — sem função de decisão dedicada, ver docstring
-          // acima. O `if` explícito (em vez de cair direto no removeLight) é
-          // para que um `kind` novo em `SelectionKind`, ou um `floor` vindo de
-          // `findSelectableAt`, não seja apagado como se fosse uma luz: id de
-          // outra entidade passado para `removeLight` apagaria a coisa errada
-          // em silêncio. Kind desconhecido não apaga nada.
-          if (hit.kind === 'light') useMapStore.getState().removeLight(hit.id)
-          return
-        }
-
-        // Sem `floor` na tabela: `findSelectableAt` nunca devolve chão, então a
-        // entrada `removeFloorPiece` que existia aqui nunca rodava — e se um
-        // dia rodasse, contradiria a decisão de a borracha não apagar chão. O
-        // `if` abaixo mantém a tabela exaustiva no tipo sem fingir que o caso
-        // existe; chão é respondido pelo aviso no topo desta função.
-        // Sem o Terreno também: a cadeia da borracha (`findErasableAt`) não o
-        // acha — o carimbo, a água e o risco saem pelo ramo do Terreno, acima.
-        const removers: Record<Exclude<SelectionKind, 'floor' | TipoDoTerrenoNaBorracha>, (id: string) => void> = {
-          token: useMapStore.getState().removeToken,
-          wall: useMapStore.getState().removeWall,
-          light: useMapStore.getState().removeLight,
-          region: useMapStore.getState().removeRegion,
-          stair: useMapStore.getState().removeStair,
-          prop: useMapStore.getState().removeProp,
-          drawing: useMapStore.getState().removeDrawing,
-        }
-        if (hit.kind === 'floor' || ehTipoDoTerrenoNaBorracha(hit.kind)) return
-        removers[hit.kind](hit.id)
-      }
+      const { eraseAt } = criarBorracha(contextoDaBorracha)
 
       // BORRACHA (`passadaDaBorracha.ts`): uma passada = um Ctrl+Z; o corte no ponto é o `eraseAt` acima.
       const passadaDaBorracha = criarPassadaDaBorracha({ apagar: (ponto) => eraseAt(ponto) })
