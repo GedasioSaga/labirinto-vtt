@@ -1,4 +1,4 @@
-import { Container, Sprite, Graphics, Text, Assets, Texture } from 'pixi.js'
+import { Container, Graphics, Text, Texture } from 'pixi.js'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { createTokenGlides, stepGlides, syncGlide, type GlidePoint } from '../player/tokenGlide'
 import { curvaDePeso } from '../puzzles/estatuas/deslizeDaEstatua'
@@ -14,8 +14,7 @@ import {
   TURN_RING_BEAT_MS,
 } from './constants'
 import { drawTokenCircle, tokenCircleRadius } from './drawTokens'
-import { drawTokenHealthBar, HEALTH_BAR_LABEL, tokenLabelTop } from './drawTokenHealth'
-import type { HealthAmount } from '../lib/tokenHealth'
+import { tokenLabelTop } from './drawTokenHealth'
 import { mesmaVida, type VidasDaCena } from '../lib/vidaDaFicha'
 import { parseHexColor, tokenFillColor } from '../lib/tokenColor'
 import { isHidden, rotationToRadians } from '../lib/itemTransform'
@@ -36,7 +35,6 @@ import { screenLabelSizing } from './screenLabel'
 import { tokenConditionsOf } from '../lib/tokenConditions'
 import { condicoesPropriasOf } from '../lib/condicoesProprias'
 import { CONDITION_MARKS_LABEL, drawTokenConditions } from './drawTokenConditions'
-import { WATCH_ALERT_LABEL, drawWatchAlert } from './drawNpcWatch'
 import { estaCongelada } from '../lib/congelar'
 import { drawFrostBadge } from './drawTokenFrozen'
 import { faseDoMarcador } from './drawMarcadorDeContinente'
@@ -46,6 +44,7 @@ import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
 import { AWAY_TOKEN_ALPHA, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
+import { ensureGraphics, ensureSprite, syncAlerta, syncHealthBar, textureDoArquivo } from './fichas/pecasDaFicha'
 import { DEGRAU_DO_PULSO_MS, easeOutCubic, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY, NO_PINS, NO_REMOTE_MOVES, paintIsCurrent, progressOf, SEM_ALERTAS, SEM_CAMPO, SEM_FORMAS, SEM_SELOS, SEM_VIDAS, SINAL_RAIO, SINAL_VAO, VIDA_NA_HORA_MS, type ScaleTween, type TokenEntry, type TokenPaint } from './fichas/entradaDaFicha'
 
 // O desenho miúdo da ficha, o contrato do renderer e a entrada do cache moram em `fichas/` (Fase 3, 11/12/2026);
@@ -454,29 +453,6 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     return mudou && conteudo !== ''
   }
 
-  /**
-   * OLHOS DO GUARDA: o balão do guarda, logo acima das marcas de condição. Sem
-   * animação de propósito: a marca troca a cada passo do arrasto de uma ficha,
-   * e é o mesmo balão parado que o jogador vê (`player/PlayerView.tsx`).
-   */
-  function syncAlerta(entry: TokenEntry, alerta: WatchAlert | null, outlineRadius: number): void {
-    if (alerta === null) {
-      if (entry.alerta) {
-        entry.wrapper.removeChild(entry.alerta)
-        entry.alerta.destroy()
-        entry.alerta = null
-      }
-      return
-    }
-    if (!entry.alerta) {
-      const balao = new Graphics()
-      balao.label = WATCH_ALERT_LABEL
-      entry.wrapper.addChildAt(balao, entry.wrapper.getChildIndex(entry.marks) + 1)
-      entry.alerta = balao
-    }
-    drawWatchAlert(entry.alerta, alerta, outlineRadius)
-  }
-
   function setCameraScale(cameraScale: number): void {
     lastCameraScale = cameraScale
     for (const entry of cache.values()) applyLabelSizing(entry)
@@ -547,111 +523,6 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     pintarVistaDoMarcador(marcador, cor, token.name)
     escalarVistaDoMarcador(marcador, lastCameraScale)
     return mudouNome
-  }
-
-  function ensureSprite(entry: TokenEntry): Sprite {
-    if (entry.graphics) {
-      entry.wrapper.removeChild(entry.graphics)
-      entry.graphics.destroy()
-      entry.graphics = null
-    }
-    if (!entry.sprite) {
-      const sprite = new Sprite(Texture.EMPTY)
-      sprite.anchor.set(0.5)
-      // A máscara precisa estar na árvore de exibição para o Pixi renderizá-la
-      // como máscara; ela não aparece por si, só recorta o sprite.
-      const photoMask = new Graphics()
-      sprite.mask = photoMask
-      entry.sprite = sprite
-      entry.photoMask = photoMask
-      entry.wrapper.addChildAt(sprite, 0)
-      // A máscara entra no FIM, e não no começo: o índice 0 do wrapper é o
-      // visual do token (Sprite ou Graphics do círculo) e o 1 é o anel, tanto
-      // aqui quanto em ensureGraphics. Máscara não é desenhada, então a
-      // posição dela na lista não muda nada na tela — e mudar os índices
-      // mudaria o significado de "o visual é o filho 0".
-      entry.wrapper.addChild(photoMask)
-    }
-    return entry.sprite
-  }
-
-  /**
-   * Barra de vida da ficha: cria na primeira vida, redesenha a MESMA quando a
-   * vida muda e destrói quando a vida sai. Entra logo antes do nome, para o
-   * nome continuar por cima de tudo que é da ficha. Destruir Graphics é seguro
-   * aqui — o cuidado de nunca destruir no meio da sessão é do `Text`.
-   */
-  function syncHealthBar(entry: TokenEntry, health: HealthAmount | null, radius: number): void {
-    if (health === null) {
-      if (entry.bar) {
-        entry.wrapper.removeChild(entry.bar)
-        entry.bar.destroy()
-        entry.bar = null
-      }
-      return
-    }
-    if (!entry.bar) {
-      const bar = new Graphics()
-      bar.label = HEALTH_BAR_LABEL
-      entry.wrapper.addChildAt(bar, entry.wrapper.getChildIndex(entry.label))
-      entry.bar = bar
-    }
-    drawTokenHealthBar(entry.bar, radius, health)
-  }
-
-  function ensureGraphics(entry: TokenEntry): Graphics {
-    if (entry.sprite) {
-      entry.wrapper.removeChild(entry.sprite)
-      entry.sprite.destroy()
-      entry.sprite = null
-      if (entry.photoMask) {
-        entry.wrapper.removeChild(entry.photoMask)
-        entry.photoMask.destroy()
-        entry.photoMask = null
-      }
-      // Imagem removida do token (voltou a ser círculo): esquece a imagem
-      // carregada, senão reatribuir a MESMA imagem depois não dispara reload
-      // (o guard de loadedSrc abaixo compara contra este campo).
-      entry.loadedSrc = null
-      entry.loadedData = null
-      entry.loadedUrl = null
-    }
-    if (!entry.graphics) {
-      const graphics = new Graphics()
-      entry.graphics = graphics
-      entry.wrapper.addChildAt(graphics, 0)
-    }
-    return entry.graphics
-  }
-
-  /**
-   * Textura de um arquivo do disco do mestre, ignorando a cópia que o Pixi
-   * guardou para aquela URL quando o ARQUIVO mudou embaixo dela.
-   *
-   * `Assets.load` é um cache por URL, e a URL de uma foto de token não muda
-   * quando a pessoa troca a foto: `lib/imageImport.ts` grava sempre por cima
-   * de `token_<id>_original.<ext>`. Sem descarregar, o `load` devolveria a
-   * textura velha sem chegar a tocar no disco — a pessoa escolhe uma cara nova
-   * e continua vendo a antiga.
-   *
-   * Descarrega SÓ quando esta mesma URL já tinha sido carregada por ESTE token:
-   * quem chama já só entra aqui quando o conteúdo mudou (nunca por quadro), e
-   * descarregar uma URL que este token nunca carregou destruiria a textura de
-   * outro dono (o fundo do mapa, uma peça) sem motivo. `Assets.unload` de uma
-   * URL fora do cache é operação nula, então o caminho comum não paga nada.
-   *
-   * O sprite volta para `Texture.EMPTY` ANTES do `unload`: `unload` destrói a
-   * textura, e deixar o sprite apontando para textura destruída é erro de
-   * render até a foto nova chegar.
-   */
-  async function textureDoArquivo(entry: TokenEntry, url: string): Promise<Texture> {
-    if (entry.loadedUrl === url) {
-      if (entry.sprite) entry.sprite.texture = Texture.EMPTY
-      entry.loadedUrl = null
-      await Assets.unload(url)
-    }
-    entry.loadedUrl = url
-    return Assets.load<Texture>(url)
   }
 
   function draw(
