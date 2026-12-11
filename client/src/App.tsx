@@ -70,7 +70,7 @@ import { noiseFeedbackText } from './lib/noise'
 import { focoDeixaDesfazerGlobal, isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
-import { alertaDaCena, coresDasFaccoes, corCss } from './lib/faccoes'
+import { coresDasFaccoes } from './lib/faccoes'
 import { deveAvisarJogadores, efeitosDaCena, esperandoOMestre, judgeDaCena, ponteDaBatalha, useBatalhaStore, vezTokenIdDaCena } from './stores/batalhaStore'
 import { deveAvisarJogadoresDBT, esperandoOMestreDBT, ponteDaBatalhaDBT, useBatalhaDBTStore, vezTokenIdDaCenaDBT } from './stores/batalhaDBTStore'
 import { PaginaDaBatalhaDBT } from './components/dbt/batalha/PaginaDaBatalhaDBT'
@@ -162,8 +162,6 @@ import { PerigoDaSalaControls } from './components/PerigoDaSalaControls'
 import { amarradosPorEstado, type AmarraDeEstado } from './lib/estadoDoMundo'
 import { MapObjectsSection } from './components/MapObjectsSection'
 import { useLivroDoMestreStore } from './stores/livroDoMestreStore'
-import { SECAO_MAPA_VIVO } from './components/SceneSettingsDialog'
-import { mapaVivoLigado } from './components/SceneMapTypeControls'
 import { ComSaida } from './components/grimorio/ComSaida'
 import { SceneOverviewDialog } from './components/SceneOverview'
 import { ChipDaCena } from './components/livro/ChipDaCena'
@@ -288,6 +286,7 @@ import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { propsDaSala } from './doApp/propsDaSala'
 import { propsDosEstadosNoPainel } from './doApp/estadosNoPainel'
 import { propsDoAcervoNoPainel } from './doApp/propsDoAcervoNoPainel'
+import { propsDaCenaNoPainel } from './doApp/propsDaCenaNoPainel'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -2760,24 +2759,7 @@ function App() {
             mapWidth={map.width}
             mapHeight={map.height}
             mapGrid={map.grid}
-            mapaVivo={{
-              ligado: mapaVivoLigado(map),
-              onAbrir: () => {
-                setConfiguringSecao(SECAO_MAPA_VIVO)
-                setConfiguringSceneId(activeSceneId ?? '')
-              },
-            }}
-            // AMBIENTE DA CENA (Luz L4c): cada mudança entra no Ctrl+Z; a força anda ao vivo e vira um passo no fim do arrasto.
-            ambiente={{
-              periodoDaSessao: periodoAtual,
-              cena: map,
-              onPeriodoFixoChange: (periodo) => useMapStore.getState().setPeriodoFixo(periodo),
-              onCorChange: (periodo, cor) => useMapStore.getState().setAmbienteDaCena(periodo, { cor }, `ambiente:${periodo}:cor`),
-              onForcaChange: (periodo, forca) => liveSliderChange(`ambiente-forca-${periodo}`, () => useMapStore.getState().setAmbienteDaCenaLive(periodo, { forca })),
-              onVisaoChange: (periodo, casas) => useMapStore.getState().setVisaoDoPeriodo(periodo, casas),
-              onAtalho: (id) => useMapStore.getState().aplicarAtalhoDaNoite(id),
-              onPadrao: (periodo) => useMapStore.getState().voltarAoPadraoDoPeriodo(periodo),
-            }}
+            {...propsDaCenaNoPainel({ map, activeSceneId, periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes })}
             activeTool={activeTool}
             groups={propertyGroups}
             {...propsDoDesenhoNoPainel({ activeTool, selectedDrawing, selectedTextLabel, selectedRegion, liveSliderChange, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize, drawFontFamily, pathColor, pathWidthCells })}
@@ -2875,13 +2857,6 @@ function App() {
             pinIcon={propsDoIconeDoPino(selectedPin, pinIcon)}
             pinSelected={selectedPin !== null}
             {...propsDoAcervoNoPainel({ acervoItens, acervoPastas, acervoAviso, acervoPodeOrganizar, fichasDoAcervo, marcarSelecaoDoAcervo, acervo, roomPanelWorld, personagensEmUso, aplicarItensDoMestre })}
-            territorio={{
-              filtroLigado: filtroFaccoes,
-              onFiltroChange: (ligado) => useTerritorioStore.getState().setFiltroLigado(ligado),
-              legenda: legendaFaccoes.map((item) => ({ faccao: item.faccao, cor: corCss(item.cor), salas: item.salas })),
-              alerta: alertaDaCena(map),
-              onAlertaChange: (nivel) => useMapStore.getState().setSceneAlerta(nivel),
-            }}
             {...propsDaLuzNoPainel({ map, selectedLight, activeTool, liveSliderChange })}
             {...propsDaEscadaNoPainel({ map, selectedStair, liveSliderChange, cena: { adventure, activeSceneId, cache: sceneCache }, pisoAtivo })}
             {...propsDoChaoNoPainel({ map, polygonSides, selectedFloorPiece, selectedFloorIndex, pincelNasCamadas })}
