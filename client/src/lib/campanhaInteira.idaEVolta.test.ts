@@ -1,0 +1,493 @@
+/**
+ * A CAMPANHA INTEIRA, IDA E VOLTA (docs/planos/arrumacao-2026-12/PLANO.md, Fase 0, item 2).
+ *
+ * Monta uma campanha completa, joga um pouco, grava pelo caminho do Salvar do
+ * app, "fecha" (zera as stores e o estado em memória; o disco falso e o
+ * localStorage ficam), "reabre" pelo caminho de abrir do app e compara campo a
+ * campo com o que foi gravado. Fica dentro do `scripts/publicar-versao.cjs`
+ * como trava: vermelho = não publica.
+ *
+ * Nada da gravação é refeito aqui: o Salvar é o `flush` da aventura mais o
+ * `gravarPastaDoMapa` (o `persistMap` do App.tsx); a abertura é a do
+ * `openMapFileWithFolder` (as conversões de abertura, `openMapFileFirst`,
+ * `pastaAbertaDoArquivo` e `useAdventureStore.open`); a batalha salva é ligada
+ * com as mesmas peças do App; as cutscenes e a mesa (donos, explorado, notas)
+ * passam pelas funções de gravar e ler delas.
+ *
+ * `TRAVA_SIMULAR_FALHA=1` faz o teste falhar de propósito: é como o script de
+ * publicação prova que a trava recusa.
+ */
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { CarriedItem, MapData, Token } from '../types/map'
+import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from './adventure'
+import { saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
+import { createEmptyMap } from './mapFactory'
+import { novoPersonagem, type Personagem } from './personagem'
+import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
+import { criarPasta, gravarRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
+import { createExploration, decodeExploration, encodeExploration, isPointExplored, markRings } from './exploration'
+import {
+  loadSavedExploration,
+  loadSavedMyNotes,
+  loadSavedTable,
+  SAVED_EXPLORATION_VERSION,
+  SAVED_MY_NOTES_VERSION,
+  SAVED_TABLE_VERSION,
+  storeSavedExploration,
+  storeSavedMyNotes,
+  storeSavedTable,
+  type SavedExploration,
+  type SavedMyNotes,
+  type SavedTable,
+} from './savedTable'
+import { combatentesIniciais } from './batalha/turnos'
+import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
+import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
+import { hasUnsavedWork, personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { useMapStore } from '../stores/mapStore'
+import { subscribeToDirtyFlag, useSessionStore } from '../stores/sessionStore'
+import { gravarPastaDoMapa } from '../stores/rpgDaPasta'
+import { useCutscenesStore, type Cutscene } from '../stores/cutscenesStore'
+import { useBatalhaStore } from '../stores/batalhaStore'
+import { mesaDaAventura } from '../stores/mesaDaAventura'
+import {
+  assinarLugarDaAventura,
+  assinarTudoSalvo,
+  iniciarBatalhaSalva,
+  lugarDaAventura,
+  tudoSalvoNoApp,
+  type BatalhaSalvaNaMesa,
+  type OfertaDaBatalhaSalva,
+} from '../stores/batalhaSalvaNaMesa'
+import { migrarMochilaAoAbrir } from '../net/nuvem/migracaoDaMochila'
+import { conferirMochilaAoAbrir } from '../net/nuvem/mochilaPendenteNoApp'
+import { converterItensAoAbrir } from '../stores/conversaoDosItens'
+import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilidades'
+import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
+
+/**
+ * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
+ * pastas, com o que o app usa de cada operação. "Fechar o app" não o apaga.
+ */
+const disco = vi.hoisted(() => {
+  const textos = new Map<string, string>()
+  const binarios = new Map<string, Uint8Array<ArrayBuffer>>()
+  const pastas = new Set<string>()
+  const chaves = (): string[] => [...textos.keys(), ...binarios.keys(), ...pastas]
+  const existe = (caminho: string): boolean => textos.has(caminho) || binarios.has(caminho) || pastas.has(caminho) || chaves().some((chave) => chave.startsWith(`${caminho}/`))
+  const naoExiste = (caminho: string): Error => new Error(`arquivo não existe: ${caminho}`)
+  /** Os filhos diretos de `caminho`, como o `readDir` do plugin devolve. */
+  const filhos = (caminho: string): { name: string; isDirectory: boolean; isFile: boolean; isSymlink: boolean }[] => {
+    const prefixo = `${caminho}/`
+    const nomes = new Map<string, boolean>()
+    for (const chave of chaves()) {
+      if (!chave.startsWith(prefixo)) continue
+      const resto = chave.slice(prefixo.length)
+      const [nome, ...mais] = resto.split('/')
+      const pasta = mais.length > 0 || pastas.has(chave)
+      nomes.set(nome, (nomes.get(nome) ?? false) || pasta)
+    }
+    return [...nomes].map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }))
+  }
+  const apagar = (caminho: string): void => {
+    textos.delete(caminho)
+    binarios.delete(caminho)
+    pastas.delete(caminho)
+    for (const chave of chaves()) {
+      if (!chave.startsWith(`${caminho}/`)) continue
+      textos.delete(chave)
+      binarios.delete(chave)
+      pastas.delete(chave)
+    }
+  }
+  return { textos, binarios, pastas, existe, naoExiste, filhos, apagar }
+})
+
+vi.mock('@tauri-apps/api/path', () => ({
+  appDataDir: async () => 'C:/appdata',
+  join: async (...partes: string[]) => partes.join('/'),
+  dirname: async (caminho: string) => caminho.slice(0, caminho.lastIndexOf('/')),
+  sep: () => '/',
+}))
+
+// As cutscenes só leem e gravam o disco dentro do app (`isTauri`).
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
+  isTauri: () => true,
+  invoke: async () => undefined,
+}))
+
+vi.mock('@tauri-apps/plugin-dialog', () => ({ save: async () => null, open: async () => null }))
+
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  exists: async (caminho: string) => disco.existe(caminho),
+  mkdir: async (caminho: string) => {
+    disco.pastas.add(caminho)
+  },
+  readTextFile: async (caminho: string) => {
+    const texto = disco.textos.get(caminho)
+    if (texto === undefined) throw disco.naoExiste(caminho)
+    return texto
+  },
+  writeTextFile: async (caminho: string, texto: string) => {
+    disco.textos.set(caminho, texto)
+  },
+  readFile: async (caminho: string) => {
+    const dados = disco.binarios.get(caminho)
+    if (dados !== undefined) return dados
+    const texto = disco.textos.get(caminho)
+    if (texto === undefined) throw disco.naoExiste(caminho)
+    return new TextEncoder().encode(texto)
+  },
+  writeFile: async (caminho: string, dados: Uint8Array) => {
+    disco.binarios.set(caminho, new Uint8Array(dados))
+  },
+  rename: async (de: string, para: string) => {
+    const texto = disco.textos.get(de)
+    if (texto === undefined) throw disco.naoExiste(de)
+    disco.textos.set(para, texto)
+    disco.textos.delete(de)
+  },
+  copyFile: async (de: string, para: string) => {
+    const texto = disco.textos.get(de)
+    const dados = disco.binarios.get(de)
+    if (texto !== undefined) disco.textos.set(para, texto)
+    else if (dados !== undefined) disco.binarios.set(para, dados)
+    else throw disco.naoExiste(de)
+  },
+  remove: async (caminho: string) => {
+    disco.apagar(caminho)
+  },
+  readDir: async (caminho: string) => {
+    if (!disco.existe(caminho)) throw disco.naoExiste(caminho)
+    return disco.filhos(caminho)
+  },
+  stat: async (caminho: string) => {
+    if (!disco.existe(caminho)) throw disco.naoExiste(caminho)
+    const texto = disco.textos.get(caminho)
+    const dados = disco.binarios.get(caminho)
+    const arquivo = texto !== undefined || dados !== undefined
+    return { size: texto?.length ?? dados?.length ?? 0, isFile: arquivo, isDirectory: !arquivo, isSymlink: false, mtime: null, atime: null, birthtime: null }
+  },
+}))
+
+const MAPAS = 'C:/appdata/maps'
+const PASTA_DA_AVENTURA = `${MAPAS}/adv_reino`
+/** O `map.json` da cena inicial: é o que o mestre abre na lista de mapas. */
+const CAMINHO_DA_VILA = `${PASTA_DA_AVENTURA}/map.json`
+const ARQUIVO_DAS_CUTSCENES = 'C:/appdata/cutscenes.json'
+const ARQUIVO_DA_BATALHA = `${PASTA_DA_AVENTURA}/${ARQUIVO_DA_BATALHA_SALVA}`
+const VILA = 's_vila'
+const MASMORRA = 's_masmorra'
+/** O vitest põe o ambiente do processo em `import.meta.env` (como em `carimbos/folhaDeCarimbosNovos.test.ts`). */
+const SIMULAR_FALHA: unknown = import.meta.env.TRAVA_SIMULAR_FALHA
+/** O tempo que a batalha salva leva para ir ao disco (1 s no app) com folga para máquina ocupada. */
+const ESPERA_DO_DISCO = { timeout: 10_000, interval: 50 }
+
+function ficha(id: string, nome: string, hp: number, hpMaximo: number): Personagem {
+  const base = novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', nome)
+  return {
+    ...base,
+    id,
+    recursos: { ...base.recursos, hp, sp: 40 },
+    maximos: { ...base.maximos, hp: hpMaximo, sp: 60 },
+    atributos: { ...base.atributos, agilidade: 50 },
+  }
+}
+
+// Vagas como o app dá hoje (do Acervo: com `itemId` e `tipo`). Vaga só com o nome é a mochila de antes, que a
+// conversão da abertura liga ao Acervo (`converterItensAoAbrir`): mudança de formato, não perda.
+const CORDA: CarriedItem = { id: 'item_corda', nome: 'Corda', descricao: 'Dez metros de corda de cânhamo', itemId: 'acervo_corda', tipo: 'outros' }
+const LANTERNA: CarriedItem = { id: 'item_lanterna', nome: 'Lanterna', categoria: 'Ferramenta', itemId: 'acervo_lanterna', tipo: 'outros' }
+const MAPA_DO_TESOURO: CarriedItem = { id: 'item_mapa', nome: 'Mapa do tesouro', itemId: 'acervo_mapa', tipo: 'outros' }
+
+/** Das fichas da PASTA (o `rpg.json` que os mapas dela herdam). */
+const LUFFY = ficha('p_luffy', 'Luffy', 300, 300)
+const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO], moedas: 1200 }
+/** Da AVENTURA (o `adventure.json`): fica guardada mesmo com o mapa herdando a pasta. */
+const ZORO = { ...ficha('p_zoro', 'Zoro', 410, 500), mochila: [LANTERNA], moedas: 30, dono: 'conta_zoro' }
+
+function boneco(id: string, nome: string, characterId: string | null, x: number, y: number, extra: Partial<Token> = {}): Token {
+  return { id, characterId, name: nome, x, y, size: 1, image: null, ...extra }
+}
+
+function cenaDaVila(): MapData {
+  // Largura e altura em px (20 x 16 casas de 64).
+  const mapa = createEmptyMap('map_vila', 'Vila Foosha', 1280, 1024, 64)
+  return { ...mapa, tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+}
+
+function cenaDaMasmorra(): MapData {
+  const mapa = createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64)
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false } })] }
+}
+
+const AVENTURA: Adventure = {
+  version: ADVENTURE_VERSION,
+  id: 'adv_reino',
+  name: 'Reino de Goa',
+  startSceneId: VILA,
+  scenes: [
+    { id: VILA, name: 'Vila Foosha', file: 'map.json' },
+    { id: MASMORRA, name: 'Masmorra', file: sceneFileFor(MASMORRA), publicName: 'Subsolo' },
+  ],
+  sistemaDeRpg: SISTEMA_ONE_PIECE.id,
+  personagens: [ZORO],
+  mochilaMigrada: 1,
+}
+
+const VIDEO_A = `${'a'.repeat(64)}.mp4`
+const VIDEO_B = `${'b'.repeat(64)}.webm`
+const CUTSCENES: Cutscene[] = [
+  { id: 'cut_abertura', titulo: 'Abertura do Reino', video: VIDEO_A, tamanho: 12_345_678, naGaleria: true, exibida: true, galeria: { estado: 'enviado', campanhaId: 'camp_1' } },
+  { id: 'cut_chefe', titulo: 'O chefe da masmorra', video: VIDEO_B, tamanho: 2_000_000, naGaleria: false, exibida: false },
+]
+
+/** A campanha como estava antes desta sessão: índice e `rpg.json` da pasta, cenas e `adventure.json`, pelos gravadores do app. */
+async function montarACampanhaNoDisco(): Promise<void> {
+  const indice = await mudarIndiceDasPastas((atual) => {
+    const { indice: comPasta, pasta } = criarPasta(atual, 'Campanha do East Blue')
+    return moverMapa(comPasta, 'adv_reino', pasta.id)
+  })
+  const pastaId = indice.pastas[0]?.id
+  if (pastaId === undefined) throw new Error('a pasta da campanha não foi criada')
+  await gravarRpgDaPasta(pastaId, { sistemaDeRpg: SISTEMA_ONE_PIECE.id, personagens: [LUFFY, NAMI], mochilaMigrada: 1 })
+  await saveAdventureToDisk(PASTA_DA_AVENTURA, AVENTURA, [
+    { file: 'map.json', map: cenaDaVila() },
+    { file: sceneFileFor(MASMORRA), map: cenaDaMasmorra() },
+  ])
+}
+
+/** O `openMapFileWithFolder` do App.tsx: as conversões de abertura, o arquivo, a pasta dele e o editor. */
+async function abrirComoOApp(caminho: string): Promise<void> {
+  await guardarCopiaDasHabilidadesAoAbrir(caminho)
+  await guardarCopiaDasCondicoesAoAbrir(caminho)
+  await migrarMochilaAoAbrir(caminho)
+  await converterItensAoAbrir(caminho)
+  await conferirMochilaAoAbrir(caminho)
+  const aberto = await openMapFileFirst(caminho, true)
+  await useAdventureStore.getState().open(aberto, await pastaAbertaDoArquivo(aberto.path))
+}
+
+/** O `persistMap` do App.tsx numa aventura: o `flush` (cenas + `adventure.json`) e o `rpg.json` da pasta. */
+async function salvarComoOApp(): Promise<void> {
+  await useAdventureStore.getState().flush([])
+  await gravarPastaDoMapa()
+}
+
+interface BatalhaLigada {
+  salva: BatalhaSalvaNaMesa
+  ofertas: (OfertaDaBatalhaSalva | null)[]
+  falhas: string[]
+}
+
+/** A batalha salva com as mesmas peças do App.tsx: a store de verdade, a mesa da aventura e o disco da pasta. */
+function ligarBatalhaSalva(): BatalhaLigada {
+  const ofertas: (OfertaDaBatalhaSalva | null)[] = []
+  const falhas: string[] = []
+  const salva = iniciarBatalhaSalva({
+    loja: useBatalhaStore,
+    mesa: mesaDaAventura,
+    disco: { ler: lerBatalhaSalva, gravar: gravarBatalhaSalva, apagar: apagarBatalhaSalva },
+    lugar: lugarDaAventura,
+    assinarLugar: assinarLugarDaAventura,
+    tudoSalvo: tudoSalvoNoApp,
+    assinarSalvo: assinarTudoSalvo,
+    aoOfertar: (oferta) => ofertas.push(oferta),
+    aoAvisar: (texto) => falhas.push(`aviso: ${texto}`),
+    aoFalhar: (acao, erro) => falhas.push(`${acao}: ${String(erro)}`),
+  })
+  return { salva, ofertas, falhas }
+}
+
+/** O app fecha: some tudo o que mora na memória. O disco falso e o localStorage ficam. */
+function fecharOApp(batalha: BatalhaLigada): void {
+  batalha.salva.parar()
+  useAdventureStore.getState().reset()
+  useMapStore.getState().loadMap(createEmptyMap('map_em_branco', 'Em branco', 640, 640, 64))
+  useSessionStore.getState().markSaved()
+  useBatalhaStore.setState({ cenas: {} })
+  useCutscenesStore.setState({ lista: [], carregada: false, podeGravar: false, aviso: null, exibicao: null, exibicaoDoTeste: null })
+}
+
+function mapaDaCenaDeFundo(sceneId: string): MapData {
+  const slot = useAdventureStore.getState().cache[sceneId]
+  if (slot === undefined || slot.status !== 'ok') throw new Error(`a cena ${sceneId} não está aberta (${slot?.status ?? 'ausente'})`)
+  return slot.map
+}
+
+function pastaAberta(): NonNullable<ReturnType<typeof useAdventureStore.getState>['pasta']> {
+  const pasta = useAdventureStore.getState().pasta
+  if (pasta === null) throw new Error('o mapa abriu fora da pasta da campanha')
+  return pasta
+}
+
+/** Cada campo de `reaberto` contra o de `gravado`, um `expect` por campo: a falha diz QUAL campo se perdeu. */
+function compararCampoACampo(nome: string, gravado: object, reaberto: object): void {
+  const campos = new Set([...Object.keys(gravado), ...Object.keys(reaberto)])
+  for (const campo of campos) {
+    const volta: unknown = Reflect.get(reaberto, campo)
+    const foi: unknown = Reflect.get(gravado, campo)
+    expect(volta, `${nome}.${campo}`).toEqual(foi)
+  }
+}
+
+function porId<T extends { id: string }>(lista: readonly T[]): Map<string, T> {
+  return new Map(lista.map((item) => [item.id, item]))
+}
+
+function compararListaPorId<T extends { id: string }>(nome: string, gravada: readonly T[], reaberta: readonly T[]): void {
+  expect(reaberta.map((item) => item.id), `${nome} (ids e ordem)`).toEqual(gravada.map((item) => item.id))
+  const reabertos = porId(reaberta)
+  for (const item of gravada) {
+    const volta = reabertos.get(item.id)
+    expect(volta, `${nome}[${item.id}]`).toBeDefined()
+    if (volta !== undefined) compararCampoACampo(`${nome}[${item.id}]`, item, volta)
+  }
+}
+
+describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
+  beforeAll(() => {
+    // O App liga a marca de "por salvar" uma vez, na montagem.
+    subscribeToDirtyFlag()
+    window.localStorage.clear()
+  })
+
+  it('fichas, vida, mochila, donos, névoa explorada, notas, mapas, cenas, cutscenes e a batalha em andamento voltam iguais', async () => {
+    await montarACampanhaNoDisco()
+
+    // ── A sessão: o app abre, o mestre joga e salva ──────────────────────────
+    const primeira = ligarBatalhaSalva()
+    await useCutscenesStore.getState().carregar()
+    await abrirComoOApp(CAMINHO_DA_VILA)
+    await primeira.salva.ocioso()
+    expect(useAdventureStore.getState().adventure?.id).toBe('adv_reino')
+    expect(personagensAtivos(useAdventureStore.getState()).map((p) => p.id)).toEqual(['p_luffy', 'p_nami'])
+
+    // Vida, mochila, bolsa e dono da ficha da pasta.
+    const aventura = useAdventureStore.getState()
+    expect(aventura.ajustarPersonagem('p_luffy', (atual) => ({ ...atual, recursos: { ...atual.recursos, hp: 180 }, mochila: [CORDA, LANTERNA], moedas: 75, dono: 'conta_luffy' }))).toBe(true)
+    // O mapa aberto: a Nami anda.
+    useMapStore.getState().applyPlayerChange((mapa) => ({ ...mapa, tokens: mapa.tokens.map((t) => (t.id === 't_nami' ? { ...t, x: 352, y: 160 } : t)) }))
+    // A cena de fundo: o goblin apanhou.
+    useAdventureStore.getState().updateBackgroundScene(MASMORRA, (mapa) => ({ ...mapa, tokens: mapa.tokens.map((t) => (t.id === 't_goblin' ? { ...t, health: { current: 3, max: 10, shownToPlayers: false } } : t)) }))
+
+    // Cutscenes da mesa.
+    for (const cutscene of CUTSCENES) useCutscenesStore.getState().adicionar(cutscene)
+    await vi.waitFor(() => expect(disco.textos.get(ARQUIVO_DAS_CUTSCENES)).toContain('cut_chefe'), ESPERA_DO_DISCO)
+
+    // A batalha começa na vila e anda uma vez.
+    const tokens = useMapStore.getState().map.tokens
+    const combatentes = combatentesIniciais(tokens, mesaDaAventura.personagens(), mesaDaAventura.sistema(), new Set(tokens.map((token) => token.id)))
+    expect(combatentes.map((carta) => carta.personagemId).sort()).toEqual(['p_luffy', 'p_nami'])
+    useBatalhaStore.getState().ligar(VILA, {}, { combatentes, regras: null, desempate: 'd20' })
+    expect(useBatalhaStore.getState().passarVez(VILA)).toBe(true)
+
+    // A mesa da sala (dado do mestre no localStorage): donos das fichas, explorado e notas.
+    const tableId = 'adv_reino'
+    const mesa: SavedTable = {
+      version: SAVED_TABLE_VERSION,
+      code: 'SALA42',
+      seats: [
+        { name: 'Ana', tokenIds: ['t_luffy'], visionRadius: 6, sceneKey: 'map_vila' },
+        { name: 'Bia', tokenIds: ['t_nami'], visionRadius: null, sceneKey: null },
+      ],
+    }
+    const vila = useMapStore.getState().map
+    const exploracao = createExploration(vila)
+    markRings(exploracao, [[{ x: 0, y: 0 }, { x: 320, y: 0 }, { x: 320, y: 320 }, { x: 0, y: 320 }]])
+    const explorado: SavedExploration = {
+      version: SAVED_EXPLORATION_VERSION,
+      seats: [
+        {
+          name: 'Ana',
+          scenes: [{ mapId: vila.id, width: vila.width, height: vila.height, grid: vila.grid, explored: encodeExploration(exploracao), doors: [{ wallId: 'w_porta', open: true, locked: false, kind: 'normal' }] }],
+        },
+      ],
+    }
+    const notas: SavedMyNotes = { version: SAVED_MY_NOTES_VERSION, seats: [{ name: 'Ana', notes: [{ id: 'nota_1', mapId: vila.id, x: 128, y: 64, text: 'O baú tem fundo falso' }] }] }
+    storeSavedTable(window.localStorage, tableId, mesa)
+    storeSavedExploration(window.localStorage, tableId, explorado)
+    storeSavedMyNotes(window.localStorage, tableId, notas)
+
+    expect(hasUnsavedWork()).toBe(true)
+    await salvarComoOApp()
+    expect(hasUnsavedWork()).toBe(false)
+    // Com as fichas salvas, a batalha vai ao arquivo da pasta da aventura.
+    await vi.waitFor(() => expect(disco.textos.has(ARQUIVO_DA_BATALHA)).toBe(true), ESPERA_DO_DISCO)
+    await primeira.salva.ocioso()
+    expect(primeira.falhas).toEqual([])
+
+    // O que foi gravado, como estava na memória no fim da sessão.
+    const gravado = {
+      personagensDaPasta: personagensAtivos(useAdventureStore.getState()),
+      rpgDaPasta: rpgDe(pastaAberta()),
+      aventura: useAdventureStore.getState().adventure,
+      mapaAberto: useMapStore.getState().map,
+      cenaDeFundo: mapaDaCenaDeFundo(MASMORRA),
+      cutscenes: useCutscenesStore.getState().lista,
+      batalha: useBatalhaStore.getState().cenas[VILA],
+    }
+    expect(gravado.batalha).toBeDefined()
+
+    // ── Fecha e reabre ──────────────────────────────────────────────────────
+    fecharOApp(primeira)
+    expect(useAdventureStore.getState().adventure).toBeNull()
+    expect(useCutscenesStore.getState().lista).toEqual([])
+    expect(useBatalhaStore.getState().cenas).toEqual({})
+
+    const segunda = ligarBatalhaSalva()
+    await useCutscenesStore.getState().carregar()
+    await abrirComoOApp(CAMINHO_DA_VILA)
+    await vi.waitFor(() => expect(segunda.ofertas.at(-1)).not.toBeNull(), ESPERA_DO_DISCO)
+    await segunda.salva.ocioso()
+    expect(segunda.ofertas.at(-1)?.cenas).toEqual([{ nome: 'Vila Foosha', rodada: gravado.batalha?.turnos.rodada }])
+    segunda.salva.retomar()
+
+    // ── Campo a campo ───────────────────────────────────────────────────────
+    const reaberta = useAdventureStore.getState()
+    compararListaPorId('fichas da pasta', gravado.personagensDaPasta, personagensAtivos(reaberta))
+    compararCampoACampo('rpg.json da pasta', gravado.rpgDaPasta, rpgDe(pastaAberta()))
+    const aventuraReaberta = reaberta.adventure
+    expect(aventuraReaberta).not.toBeNull()
+    if (gravado.aventura !== null && aventuraReaberta !== null) {
+      compararCampoACampo('adventure.json', { ...gravado.aventura, personagens: undefined }, { ...aventuraReaberta, personagens: undefined })
+      compararListaPorId('fichas da aventura', gravado.aventura.personagens ?? [], aventuraReaberta.personagens ?? [])
+    }
+    expect(reaberta.activeSceneId).toBe(VILA)
+    compararCampoACampo('mapa aberto (Vila)', gravado.mapaAberto, useMapStore.getState().map)
+    compararListaPorId('fichas no mapa da Vila', gravado.mapaAberto.tokens, useMapStore.getState().map.tokens)
+    compararCampoACampo('cena de fundo (Masmorra)', gravado.cenaDeFundo, mapaDaCenaDeFundo(MASMORRA))
+    compararListaPorId('cutscenes', gravado.cutscenes, useCutscenesStore.getState().lista)
+    const batalhaReaberta = useBatalhaStore.getState().cenas[VILA]
+    expect(batalhaReaberta?.turnos, 'batalha: turnos').toEqual(gravado.batalha?.turnos)
+    expect(batalhaReaberta?.registro, 'batalha: registro').toEqual(gravado.batalha?.registro)
+
+    // O que o mestre mexeu está no que voltou (não só "igual ao gravado").
+    const luffy = personagensAtivos(reaberta).find((p) => p.id === 'p_luffy')
+    expect([luffy?.recursos.hp, luffy?.maximos.hp, luffy?.mochila?.map((item) => item.nome), luffy?.moedas, luffy?.dono]).toEqual([180, 300, ['Corda', 'Lanterna'], 75, 'conta_luffy'])
+    expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
+    expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
+
+    // A mesa da sala volta pela chave da aventura reaberta (`currentTableId` do App).
+    const idDaMesa = reaberta.adventure?.id ?? ''
+    expect(loadSavedTable(window.localStorage, idDaMesa)).toEqual(mesa)
+    const exploradoLido = loadSavedExploration(window.localStorage, idDaMesa)
+    expect(exploradoLido).toEqual(explorado)
+    const memoria = decodeExploration(exploradoLido?.seats[0]?.scenes[0]?.explored)
+    expect(memoria).not.toBeNull()
+    if (memoria !== null) {
+      expect(isPointExplored(memoria, { x: 160, y: 160 }), 'névoa: dentro do explorado').toBe(true)
+      expect(isPointExplored(memoria, { x: 1200, y: 960 }), 'névoa: fora do explorado').toBe(false)
+    }
+    expect(loadSavedMyNotes(window.localStorage, idDaMesa)).toEqual(notas)
+
+    // Reabrir não deixa nada "por salvar", e a batalha retomada não reclamou de nada.
+    expect(hasUnsavedWork()).toBe(false)
+    expect(segunda.falhas).toEqual([])
+    segunda.salva.parar()
+
+    // A prova de que a trava do publicar-versao.cjs recusa: falha de propósito.
+    expect(SIMULAR_FALHA, 'TRAVA_SIMULAR_FALHA=1: falha simulada pela trava da publicação').not.toBe('1')
+  })
+})
