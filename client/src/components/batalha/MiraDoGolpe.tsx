@@ -7,7 +7,6 @@ import {
   ALVOS_MAX,
   CUSTO_MAX,
   DANO_MAX,
-  MULTIPLICADOR_DA_SURPRESA,
   NOME_DO_SELO_MAX,
   PERFURACAO_MAX,
   TURNOS_DO_SELO_MAX,
@@ -15,18 +14,17 @@ import {
   type PedidoDeAlvo,
   type SeloPedido,
 } from '../../lib/batalha/combate'
-import { divisaoDoDano } from '../../lib/batalha/reacao'
 import { pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { descreverAlcance, olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
 import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
-import { ehNomeDeSelo, textoDoSelo } from '../../lib/batalha/selos'
+import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
 import { ContaComBonus } from './ContaComBonus'
 import { EscolhaDoPonto } from './EscolhaDoPonto'
 import { escolhaDoSalto, saltosNaMira, SaltosDaMira } from './SaltosDaMira'
-import { LinhasDeMods, linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
+import { linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
 import {
   alvoServeAoAbrir,
   caidoQueOReviverServe,
@@ -39,25 +37,21 @@ import {
   semFeridoDoLado,
   alvosNaAreaPelaGrade,
   areaComFrente,
-  contaDoGolpe,
-  curaNoAlvoDaMira,
-  danoForaDoLado,
-  resistenciaNoAlvoDaMira,
-  extrasNoAlvo,
-  formatarNumero,
   lerInteiro,
   lerPerfuracao,
   textoDaAcao,
-  textoDoPerfurante,
   type AlvoNaMira,
   type GolpeNaTela,
 } from './dadosDoMenu'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
 import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, ladoQueCabeSemChao, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from './regraDaMira'
-import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, MiniaturaDoAlvo, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
-import { acaoDaMiraDoGolpe, alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido, textoDoLado, textoDosTurnos } from './daMiraDoGolpe/textosDaMira'
+import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
+import { acaoDaMiraDoGolpe, alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
 import { balaAoAbrir, OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
+import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
+import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
+import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
 import './batalha.css'
 import './combate.css'
 export { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira } from './daMiraDoGolpe/pecasDaMira'
@@ -676,6 +670,20 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   // O Dano base que não fecha (fórmula, campo vazio) abre os ajustes: é ali que se digita.
   // L8h: o item na mira do jogador não se ajusta (o host lê o dano das peças).
   const ajustesAbertos = !semDano && golpe.semAjuste !== true && (ajustando || base === null)
+  /** A caixa de cada alvo, para as setas e o foco ao abrir. */
+  const registrarCaixa = (tokenId: string, caixa: HTMLInputElement | null) => {
+    if (caixa === null) caixas.current.delete(tokenId)
+    else caixas.current.set(tokenId, caixa)
+  }
+  const editarDanoDoAlvo = (tokenId: string, texto: string) => {
+    setErro(null)
+    setEditados((antes) => ({ ...antes, [tokenId]: texto }))
+  }
+  const voltarAConta = (tokenId: string) =>
+    setEditados((antes) => {
+      const { [tokenId]: _fora, ...resto } = antes
+      return resto
+    })
 
   return (
     <>
@@ -853,129 +861,32 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
           )}
           {visiveis.map((alvo) => {
             const marcado = marcadosSet.has(alvo.tokenId)
-            const baseDoAlvo = marcado ? baseDe(alvo.tokenId) : null
-            // L4 (SOS 3): o x2 do "só se" só no alvo que cumpre agora, e o "+N" na conta.
-            const editado = editados[alvo.tokenId] !== undefined
-            // L4 (ACU 1, nº 9b): o +N por Carga gasta pela resposta de "Quanto gastar…?" (o dano editado à mão fica como está).
-            const extras = extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo, editado ? undefined : respostasDosRequisitos)
-            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extras)
-            // A conta com "+N nome" (o Peso, a Carga gasta) é longa: desce para a linha de baixo e o nome do alvo fica inteiro.
-            const contaLonga = extras.some((extra) => extra.soma !== undefined && extra.soma > 0)
-            // L4 (ACU 2, nº 9b): a Resiste do alvo no teste do golpe ("Âncora Magnética: vantagem"), como o host a aplica.
-            const resistenciaAqui = resistenciaNoAlvoDaMira(golpe, alvo)
-            // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
-            const danoFora = danoForaDoLado(golpe, alvo)
-            const curaAqui = golpe.curaNaMira === undefined ? null : curaNoAlvoDaMira(golpe.curaNaMira, alvo, carga)
-            // Perfurante parcial: quanto do que chega vai direto no HP ("· 123 direto no HP").
-            const direto = conta === null || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(conta.valor, perfuracao).direto)} direto no HP`
             return (
-              <div key={alvo.tokenId} className="bt-alvo" data-apagado={alvo.motivo ? 'sim' : undefined}>
-                <input
-                  ref={(elemento) => {
-                    if (elemento === null) caixas.current.delete(alvo.tokenId)
-                    else caixas.current.set(alvo.tokenId, elemento)
-                  }}
-                  id={`${idBase}-${alvo.tokenId}`}
-                  type="checkbox"
-                  data-alvo={alvo.tokenId}
-                  checked={marcado}
-                  disabled={Boolean(alvo.motivo)}
-                  onChange={() => alternar(alvo.tokenId)}
-                  onFocus={() => setFoco(alvo.tokenId)}
-                />
-                <label className="bt-alvo__nome" htmlFor={`${idBase}-${alvo.tokenId}`}>
-                  <MiniaturaDoAlvo imagem={alvo.imagem} nome={alvo.nome} cor={alvo.cor} caiu={alvo.caiu} />
-                  {/* D8: o cartaz do alvo: o nome, o lado e a vida (quando quem olha vê). */}
-                  <span className="bt-alvo__texto">
-                    <span className="bt-alvo__quem">{alvo.nome}</span>
-                    <span className="bt-alvo__tags">
-                      <small className="bt-alvo__lado" data-lado={alvo.lado}>
-                        {textoDoLado(alvo, confirmaOutroLado)}
-                      </small>
-                      {alvo.caiu && <small className="bt-alvo__caiu">caído</small>}
-                      {alvo.motivo && <small>{alvo.motivo}</small>}
-                      {/* T3: a cura recusada diz o motivo na linha de quem não pega (antes, só o rodapé dizia "ninguém marcado está ferido"). */}
-                      {golpe.cura === true && marcado && !alvo.motivo && alvo.vida !== undefined && alvo.vida.maximo > 0 && alvo.vida.atual >= alvo.vida.maximo && (
-                        <small className="bt-alvo__caiu">vida cheia</small>
-                      )}
-                      {alvo.vida !== undefined && (
-                        <small className="bt-alvo__vida-texto">
-                          vida {formatarNumero(alvo.vida.atual)}/{formatarNumero(alvo.vida.maximo)}
-                        </small>
-                      )}
-                    </span>
-                    {alvo.vida !== undefined && alvo.vida.maximo > 0 && (
-                      <span className="bt-alvo__vida" aria-hidden="true">
-                        <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, alvo.vida.atual / alvo.vida.maximo)).toFixed(3)})` }} />
-                      </span>
-                    )}
-                  </span>
-                </label>
-                {marcado && !semDano && ajustesAbertos ? (
-                  <span className="bt-alvo__dano">
-                    <input
-                      className="bt-num"
-                      inputMode="numeric"
-                      aria-label={`Dano base em ${alvo.nome}`}
-                      value={editados[alvo.tokenId] ?? baseTexto}
-                      aria-invalid={baseDoAlvo === null ? true : undefined}
-                      onChange={(evento) => {
-                        setErro(null)
-                        const texto = evento.target.value
-                        setEditados((antes) => ({ ...antes, [alvo.tokenId]: texto }))
-                      }}
-                    />
-                  </span>
-                ) : (
-                  <span />
-                )}
-                {pedindo === alvo.tokenId && !marcado && (
-                  <span className="bt-alvo__conta bt-alvo__confirma" role="alert">
-                    <em>{alvo.nome} está do outro lado.</em>{' '}
-                    <button type="button" className="bt-botao bt-botao--p" onClick={() => alternar(alvo.tokenId)}>
-                      Marcar mesmo assim
-                    </button>
-                  </span>
-                )}
-                {marcado && !semDano && (
-                  <span className="bt-alvo__conta" data-longa={contaLonga ? '' : undefined}>
-                    {editado ? (
-                      <>
-                        <em>editado</em>
-                        {conta !== null && ` · chega ${conta.conta}${direto}`}{' '}
-                        <button
-                          type="button"
-                          className="bt-botao bt-botao--fantasma bt-botao--p"
-                          onClick={() =>
-                            setEditados((antes) => {
-                              const { [alvo.tokenId]: _fora, ...resto } = antes
-                              return resto
-                            })
-                          }
-                        >
-                          Voltar à conta
-                        </button>
-                      </>
-                    ) : danoFora !== null ? (
-                      danoFora
-                    ) : conta === null ? (
-                      'Digite o dano base'
-                    ) : (
-                      `chega ${conta.conta}${direto}`
-                    )}
-                  </span>
-                )}
-                {marcado && resistenciaAqui !== null && (
-                  <span className="bt-alvo__conta" data-resiste-no-alvo={alvo.tokenId}>
-                    {resistenciaAqui}
-                  </span>
-                )}
-                {marcado && curaAqui !== null && (
-                  <span className="bt-alvo__conta" data-cura-no-alvo={alvo.tokenId}>
-                    {curaAqui.tipo === 'cura' ? `cura ${formatarNumero(curaAqui.valor)}` : curaAqui.texto}
-                  </span>
-                )}
-              </div>
+              <LinhaDoAlvo
+                key={alvo.tokenId}
+                idBase={idBase}
+                alvo={alvo}
+                golpe={golpe}
+                marcado={marcado}
+                baseDoAlvo={marcado ? baseDe(alvo.tokenId) : null}
+                editadoTexto={editados[alvo.tokenId]}
+                baseTexto={baseTexto}
+                soSeNoAlvo={soSeNoAlvo}
+                respostasDosRequisitos={respostasDosRequisitos}
+                carga={carga}
+                comSurpresa={comSurpresa}
+                comPerfurante={comPerfurante}
+                perfuracao={perfuracao}
+                semDano={semDano}
+                ajustesAbertos={ajustesAbertos}
+                pedindo={pedindo === alvo.tokenId}
+                confirmaOutroLado={confirmaOutroLado}
+                registrarCaixa={registrarCaixa}
+                onAlternar={alternar}
+                onFoco={setFoco}
+                onEditar={editarDanoDoAlvo}
+                onVoltarAConta={voltarAConta}
+              />
             )
           })}
           {(escondidos > 0 || mostrarTodos) && (
@@ -1015,108 +926,49 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
           </fieldset>
         )}
         {ajustesAbertos && (
-          <div className="bt-npc__chaves">
-            {!contra && (
-              <label className="bt-chave">
-                <input type="checkbox" role="switch" checked={surpresa} onChange={(evento) => setSurpresa(evento.target.checked)} />
-                <span className="bt-chave__trilho" aria-hidden="true" />
-                Surpresa <small>×{formatarNumero(MULTIPLICADOR_DA_SURPRESA)}, sem reação</small>
-              </label>
-            )}
-            <span className="bt-perfura">
-              <label className="bt-chave">
-                <input type="checkbox" role="switch" checked={perfurante} aria-describedby={`${idBase}-perfura`} onChange={(evento) => setPerfurante(evento.target.checked)} />
-                <span className="bt-chave__trilho" aria-hidden="true" />
-                Perfurante
-              </label>
-              {perfurante && (
-                <label className="bt-perfura__quanto">
-                  <span className="bt-sr">Quanto perfura, em %</span>
-                  <input
-                    className="bt-num"
-                    inputMode="numeric"
-                    maxLength={3}
-                    value={perfuracaoTexto}
-                    aria-invalid={perfuracao === null ? true : undefined}
-                    aria-describedby={`${idBase}-perfura`}
-                    onFocus={(evento) => evento.target.select()}
-                    onChange={(evento) => {
-                      setErro(null)
-                      setPerfuracaoTexto(evento.target.value)
-                    }}
-                  />
-                  <span aria-hidden="true">%</span>
-                </label>
-              )}
-              <small id={`${idBase}-perfura`} className="bt-perfura__texto">
-                {!perfurante ? textoDoPerfurante(PERFURACAO_MAX) : perfuracao === null ? 'de 1 a 100%: quanto vai direto no HP' : textoDoPerfurante(perfuracao)}
-              </small>
-            </span>
-          </div>
+          <ChavesDosAjustes
+            idBase={idBase}
+            contra={contra}
+            surpresa={surpresa}
+            perfurante={perfurante}
+            perfuracaoTexto={perfuracaoTexto}
+            perfuracao={perfuracao}
+            onSurpresa={setSurpresa}
+            onPerfurante={setPerfurante}
+            onPerfuracaoTexto={(texto) => {
+              setErro(null)
+              setPerfuracaoTexto(texto)
+            }}
+          />
         )}
         {sugerido !== null && (
-          <div className="bt-mira__selo" data-marcado={comSelo ? 'sim' : 'nao'} data-natureza={sugerido.natureza}>
-            <label className="bt-chave">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={comSelo}
-                onChange={(evento) => {
-                  setErro(null)
-                  setComSelo(evento.target.checked)
-                }}
-              />
-              <span className="bt-chave__trilho" aria-hidden="true" />
-              Selo: {seloNome.trim() || sugerido.nome} · {textoDosTurnos(seloTurnos.trim() === '' ? null : lerInteiro(seloTurnos, TURNOS_DO_SELO_MAX))}
-              {resumoDoSelo !== '' && <span className="bt-mira__selo-mods">{resumoDoSelo}</span>}
-              {/* L6d (h): o reviver no inimigo caído também não tem reação: o selo pega em quem foi marcado. */}
-              <small>{buff || (golpe.reacao === 'nunca' && golpe.reviver === true) ? 'sugerido pela técnica; pega em quem você marcar' : 'sugerido pela técnica; pega só se o golpe acertar'}</small>
-            </label>
-            {comSelo && (
-              <div className="bt-mira__selo-campos">
-                <label className="bt-linha-campo">
-                  <span>Nome</span>
-                  <input
-                    className="bt-num bt-num--texto"
-                    maxLength={NOME_DO_SELO_MAX}
-                    value={seloNome}
-                    aria-invalid={ehNomeDeSelo(seloNome.trim()) ? undefined : true}
-                    onChange={(evento) => {
-                      setErro(null)
-                      setSeloNome(evento.target.value)
-                    }}
-                  />
-                </label>
-                <label className="bt-linha-campo">
-                  <span>Turnos</span>
-                  <input
-                    className="bt-num"
-                    inputMode="numeric"
-                    value={seloTurnos}
-                    placeholder="até tirar"
-                    onChange={(evento) => {
-                      setErro(null)
-                      setSeloTurnos(evento.target.value)
-                    }}
-                  />
-                  <small className="bt-mira__nota">vazio = até o mestre tirar</small>
-                </label>
-                {alvosDeMod !== undefined && (
-                  <LinhasDeMods
-                    idBase={`${idBase}-selo`}
-                    linhas={linhasDoSelo}
-                    alvos={alvosDeMod}
-                    dica="lidas do Efeito; confira e ajuste"
-                    onMudar={(linhas) => {
-                      setErro(null)
-                      setLinhasDoSelo(linhas)
-                    }}
-                  />
-                )}
-              </div>
-            )}
-            {!comSelo && <span className="bt-sr">{`Selo ${textoDoSelo(sugerido)} desmarcado: o golpe não põe selo.`}</span>}
-          </div>
+          <SeloDaMira
+            idBase={idBase}
+            golpe={golpe}
+            sugerido={sugerido}
+            buff={buff}
+            comSelo={comSelo}
+            seloNome={seloNome}
+            seloTurnos={seloTurnos}
+            resumoDoSelo={resumoDoSelo}
+            linhasDoSelo={linhasDoSelo}
+            onComSelo={(marcado) => {
+              setErro(null)
+              setComSelo(marcado)
+            }}
+            onNome={(texto) => {
+              setErro(null)
+              setSeloNome(texto)
+            }}
+            onTurnos={(texto) => {
+              setErro(null)
+              setSeloTurnos(texto)
+            }}
+            onLinhas={(linhas) => {
+              setErro(null)
+              setLinhasDoSelo(linhas)
+            }}
+          />
         )}
         <p className="bt-mira__nota">{notaDaReacao(golpe, semReacao, semDano)}</p>
         </div>
