@@ -146,9 +146,9 @@ import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
 import type { FimDaEspera } from '../lib/encontroMarcado'
 import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
-import { dancaAceitaPronto, dancaNaPista, receberDanca } from './estadoDaDanca'
+import { receberDanca } from './estadoDaDanca'
 import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
-import { FOGO_RECUSA_AVISO_MS, fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, receberFogo, type FogoParaOJogo } from './estadoDoFogo'
+import { FOGO_RECUSA_AVISO_MS, receberFogo, type FogoParaOJogo } from './estadoDoFogo'
 import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
 import {
   parseAlavancaHostMessage,
@@ -156,8 +156,8 @@ import {
   type AlavancaPlayerMessage,
   type AlavancaVivoMessage,
 } from '../net/protocoloDaAlavanca'
-import { ALAVANCA_RECUSA_AVISO_MS, alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada, receberAlavanca } from './estadoDaAlavanca'
-import { BOLHA_RECUSA_AVISO_MS, bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo, receberBolha } from './estadoDaBolha'
+import { ALAVANCA_RECUSA_AVISO_MS, receberAlavanca } from './estadoDaAlavanca'
+import { BOLHA_RECUSA_AVISO_MS, receberBolha } from './estadoDaBolha'
 import { parseObjetoHostMessage, parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
 import {
   parsePuzzleHostMessage,
@@ -170,23 +170,12 @@ import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
 import { paredeDoSelo } from '../lib/fechaduras/fechadura'
 import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
 import { parseDocumentoHostMessage, parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
-import {
-  parsePescaHostMessage,
-  parsePescaPlayerMessage,
-  PESCA_VIVO_INTERVALO_MS,
-  type PescaPlayerMessage,
-} from '../net/protocoloDaPesca'
-import { ehMesaDeJogo } from '../lib/mesasDeJogo'
+import { parsePescaHostMessage, parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
 import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
-import { fecharPartidaDeMesa, receberJogoDeMesa } from './estadoDoJogoDeMesa'
-import { PESCA_RECUSA_AVISO_MS, pescaAceitaPronto, pescaNaAgua, receberPesca, registrarLance } from './estadoDaPesca'
-import {
-  parseTiroHostMessage,
-  parseTiroPlayerMessage,
-  TIRO_VIVO_INTERVALO_MS,
-  type TiroPlayerMessage,
-} from '../net/protocoloDoTiro'
-import { receberTiro, TIRO_RECUSA_AVISO_MS, tiroAceitaPronto, tiroAtirando } from './estadoDoTiro'
+import { receberJogoDeMesa } from './estadoDoJogoDeMesa'
+import { PESCA_RECUSA_AVISO_MS, receberPesca } from './estadoDaPesca'
+import { parseTiroHostMessage, parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
+import { receberTiro, TIRO_RECUSA_AVISO_MS } from './estadoDoTiro'
 import {
   parseBatalhaAgir,
   parseBatalhaAliados,
@@ -352,6 +341,7 @@ import { criarPedidosDeNotasEPistas } from './conexao/pedidosDeNotasEPistas'
 import { criarPedidosDeConversa } from './conexao/pedidosDeConversa'
 import { criarPedidosDaFichaNoMapa } from './conexao/pedidosDaFichaNoMapa'
 import { criarPedidosDoPersonagem } from './conexao/pedidosDoPersonagem'
+import { criarPedidosDosMinigames } from './conexao/pedidosDosMinigames'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4402,6 +4392,46 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     clearLivroTimer,
     falharLivro,
+    get motorLigando() {
+      return motorLigando
+    },
+    set motorLigando(valor) {
+      motorLigando = valor
+    },
+    get puzzleQueSaiu() {
+      return puzzleQueSaiu
+    },
+    set puzzleQueSaiu(valor) {
+      puzzleQueSaiu = valor
+    },
+    get ultimoVivoDaPesca() {
+      return ultimoVivoDaPesca
+    },
+    set ultimoVivoDaPesca(valor) {
+      ultimoVivoDaPesca = valor
+    },
+    get ultimoVivoDoTiro() {
+      return ultimoVivoDoTiro
+    },
+    set ultimoVivoDoTiro(valor) {
+      ultimoVivoDoTiro = valor
+    },
+    get ouvintesDoFogo() {
+      return ouvintesDoFogo
+    },
+    get ouvintesDaAlavanca() {
+      return ouvintesDaAlavanca
+    },
+    enviarDanca,
+    enviarObjeto,
+    enviarDocumento,
+    enviarJogoDeMesa,
+    enviarPesca,
+    enviarFogo,
+    enviarBolha,
+    enviarAlavanca,
+    enviarTiro,
+    sendPing,
   }
 
   return {
@@ -4454,406 +4484,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
     ...criarPedidosDeConversa(contexto),
 
-    dancaPronto(dificuldade) {
-      const danca = state.danca
-      if (!dancaAceitaPronto(danca)) return false
-      // "Só Expert" do mestre: o host recusaria calado, e a tela ficaria esperando um Pronto que não valeu.
-      const permitida = danca.convite.permitida
-      if (permitida !== 'escolha' && permitida !== dificuldade) return false
-      if (!send({ type: 'danca.pronto', sessao: danca.sessao, dificuldade })) return false
-      setState({ danca: { ...danca, pronto: dificuldade } })
-      return true
-    },
-
-    dancaToques(lote) {
-      const danca = state.danca
-      if (!dancaNaPista(danca)) return false
-      return enviarDanca({ type: 'danca.toques', sessao: danca.sessao, eventos: lote.eventos, placar: lote.placar })
-    },
-
-    dancaFim(placar) {
-      const danca = state.danca
-      if (!dancaNaPista(danca) || !enviarDanca({ type: 'danca.fim', sessao: danca.sessao, placar })) return false
-      setState({ danca: { ...danca, fimEnviado: true } })
-      return true
-    },
-
-    fecharDanca() {
-      if (state.danca !== undefined) setState({ danca: undefined })
-    },
-
-    prontoFogo(ferramenta, dificuldade) {
-      const fogo = state.fogo
-      if (!fogoAceitaPronto(fogo)) return false
-      const sozinho = fogo.convite.sozinho
-      if (sozinho === undefined) {
-        if (!enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta })) return false
-      } else {
-        // Sozinho no pino: a dificuldade que o mestre deixou (o host recusaria calado a outra).
-        const escolhida = sozinho.permitida === 'escolha' ? dificuldade : sozinho.permitida
-        if (escolhida === undefined || (dificuldade !== undefined && dificuldade !== escolhida)) return false
-        if (!enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta, dificuldade: escolhida })) return false
-      }
-      setState({ fogo: { ...fogo, pronto: ferramenta } })
-      return true
-    },
-
-    pedirFogo(pinId) {
-      if (state.status !== 'playing') return false
-      // Um fogo por vez na tela: o aberto fecha antes de pedir outro.
-      const aberto = state.fogo
-      if (aberto !== undefined && aberto.encerrada === undefined && aberto.desfecho === undefined) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'fogo' || pin.minigameVisivel.entrada !== 'pino') return false
-      return enviarFogo({ type: 'fogo.pedir', pinId })
-    },
-
-    entradasFogo(de, lista) {
-      const fogo = state.fogo
-      return fogoEmJogo(fogo) && enviarFogo({ type: 'fogo.entradas', sessao: fogo.sessao, de, lista })
-    },
-
-    hashFogo(tique, hash) {
-      const fogo = state.fogo
-      return fogoEmJogo(fogo) && enviarFogo({ type: 'fogo.hash', sessao: fogo.sessao, tique, hash })
-    },
-
-    fimFogo(tique, hash, placar) {
-      const fogo = state.fogo
-      if (!fogoEmJogo(fogo) || !enviarFogo({ type: 'fogo.fim', sessao: fogo.sessao, tique, hash, placar })) return false
-      setState({ fogo: { ...fogo, fimEnviado: true } })
-      return true
-    },
-
-    fecharFogo() {
-      const fogo = state.fogo
-      if (fogo === undefined) return
-      if (fogoAceitaDesistir(fogo)) enviarFogo({ type: 'fogo.desistir', sessao: fogo.sessao, motivo: 'recusou' })
-      setState({ fogo: undefined })
-    },
-
-    falhouFogo() {
-      const fogo = state.fogo
-      if (!fogoAceitaDesistir(fogo) || !enviarFogo({ type: 'fogo.desistir', sessao: fogo.sessao, motivo: 'erro' })) return false
-      // O mestre voltou este jogador a Convidado: se o jogo carregar depois, o Pronto é pedido de novo.
-      if (fogo.pronto !== undefined) setState({ fogo: { ...fogo, pronto: undefined } })
-      return true
-    },
-
-    ouvirFogo(ouvinte) {
-      ouvintesDoFogo.add(ouvinte)
-      return () => {
-        ouvintesDoFogo.delete(ouvinte)
-      }
-    },
-
-    prontoBolha(dificuldade) {
-      const bolha = state.bolha
-      if (!bolhaAceitaPronto(bolha)) return false
-      const sozinho = bolha.convite.sozinho
-      if (sozinho === undefined) {
-        if (!enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao })) return false
-      } else {
-        // Sozinho no pino: a dificuldade que o mestre deixou (o host recusaria calado a outra).
-        const escolhida = sozinho.permitida === 'escolha' ? dificuldade : sozinho.permitida
-        if (escolhida === undefined || (dificuldade !== undefined && dificuldade !== escolhida)) return false
-        if (!enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao, dificuldade: escolhida })) return false
-      }
-      setState({ bolha: { ...bolha, pronto: true } })
-      return true
-    },
-
-    pedirBolha(pinId) {
-      if (state.status !== 'playing') return false
-      // Uma bolha por vez na tela: a aberta fecha antes de pedir outra.
-      const aberta = state.bolha
-      if (aberta !== undefined && aberta.encerrada === undefined && aberta.desfecho === undefined) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'bolha' || pin.minigameVisivel.entrada !== 'pino') return false
-      return enviarBolha({ type: 'bolha.pedir', pinId })
-    },
-
-    fimBolha(placar) {
-      const bolha = state.bolha
-      if (!bolhaEmJogo(bolha) || !enviarBolha({ type: 'bolha.fim', sessao: bolha.sessao, placar })) return false
-      setState({ bolha: { ...bolha, fimEnviado: true } })
-      return true
-    },
-
-    fecharBolha() {
-      const bolha = state.bolha
-      if (bolha === undefined) return
-      if (bolhaAceitaDesistir(bolha)) enviarBolha({ type: 'bolha.desistir', sessao: bolha.sessao, motivo: 'recusou' })
-      setState({ bolha: undefined })
-    },
-
-    prontoAlavanca() {
-      const alavanca = state.alavanca
-      if (!alavancaAceitaPronto(alavanca) || !enviarAlavanca({ type: 'alavanca.pronto', sessao: alavanca.sessao })) return false
-      setState({ alavanca: { ...alavanca, pronto: true } })
-      return true
-    },
-
-    pedirAlavanca(pinId) {
-      if (state.status !== 'playing') return false
-      // Uma alavanca por vez na tela: a de antes só sai se já acabou (o "Tentar de novo" pede sobre o resultado).
-      const aberta = state.alavanca
-      if (aberta !== undefined && aberta.encerrada === undefined && aberta.fim === undefined) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'alavanca' || pin.minigameVisivel.entrada !== 'pino') return false
-      return enviarAlavanca({ type: 'alavanca.pedir', pinId })
-    },
-
-    giroAlavanca() {
-      const alavanca = state.alavanca
-      return alavancaEmRodada(alavanca) && enviarAlavanca({ type: 'alavanca.giro', sessao: alavanca.sessao })
-    },
-
-    pausarAlavanca() {
-      const alavanca = state.alavanca
-      return alavancaEmRodada(alavanca) && enviarAlavanca({ type: 'alavanca.pausa', sessao: alavanca.sessao })
-    },
-
-    continuarAlavanca() {
-      const alavanca = state.alavanca
-      return alavancaEmRodada(alavanca) && enviarAlavanca({ type: 'alavanca.continuar', sessao: alavanca.sessao })
-    },
-
-    fecharAlavanca() {
-      const alavanca = state.alavanca
-      if (alavanca === undefined) return
-      if (alavancaAceitaDesistir(alavanca)) enviarAlavanca({ type: 'alavanca.desistir', sessao: alavanca.sessao })
-      setState({ alavanca: undefined })
-    },
-
-    ouvirAlavanca(ouvinte) {
-      ouvintesDaAlavanca.add(ouvinte)
-      return () => {
-        ouvintesDaAlavanca.delete(ouvinte)
-      }
-    },
-
-    motorCarregando(sim) {
-      if (motorLigando === sim) return
-      motorLigando = sim
-      // Já: o motor trava a thread logo depois, e o host precisa da marca antes do silêncio.
-      if (sim && state.status === 'playing') sendPing()
-    },
-
-    falhouBolha() {
-      const bolha = state.bolha
-      if (!bolhaAceitaDesistir(bolha) || !enviarBolha({ type: 'bolha.desistir', sessao: bolha.sessao, motivo: 'erro' })) return false
-      // O mestre voltou este jogador a Convidado: se o jogo carregar depois, o Pronto é pedido de novo.
-      if (bolha.pronto) setState({ bolha: { ...bolha, pronto: false } })
-      return true
-    },
-
-    pedirPesca(pinId) {
-      if (state.status !== 'playing') return false
-      // Uma pesca por vez na tela: a aberta fecha antes de pedir outra.
-      if (state.pesca !== undefined && state.pesca.encerrada === undefined && !state.pesca.fimEnviado) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'pesca' || pin.minigameVisivel.entrada !== 'pino') return false
-      return enviarPesca({ type: 'pesca.pedir', pinId })
-    },
-
-    prontoPesca(dificuldade) {
-      const pesca = state.pesca
-      if (!pescaAceitaPronto(pesca)) return false
-      // "Só Extremo" do mestre: o host recusaria calado, e a tela ficaria pescando sem placar.
-      const permitida = pesca.convite.permitida
-      if (permitida !== 'escolha' && permitida !== dificuldade) return false
-      if (!enviarPesca({ type: 'pesca.pronto', sessao: pesca.sessao, dificuldade })) return false
-      setState({ pesca: { ...pesca, pronto: dificuldade } })
-      return true
-    },
-
-    vivoPesca(vivo) {
-      const pesca = state.pesca
-      if (!pescaNaAgua(pesca)) return false
-      const agora = performance.now()
-      if (agora - ultimoVivoDaPesca < PESCA_VIVO_INTERVALO_MS) return false
-      if (!enviarPesca({ type: 'pesca.vivo', sessao: pesca.sessao, ...vivo, de: pesca.convite.lances })) return false
-      ultimoVivoDaPesca = agora
-      return true
-    },
-
-    lancePesca(lance) {
-      const pesca = state.pesca
-      if (!pescaNaAgua(pesca)) return false
-      const registrada = registrarLance(pesca, lance)
-      if (registrada === null || !enviarPesca({ type: 'pesca.lance', sessao: pesca.sessao, ...lance })) return false
-      setState({ pesca: registrada })
-      return true
-    },
-
-    fimPesca() {
-      const pesca = state.pesca
-      if (!pescaNaAgua(pesca) || !enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })) return false
-      setState({ pesca: { ...pesca, fimEnviado: true } })
-      return true
-    },
-
-    abrirMesaDeJogo(propId) {
-      if (state.status !== 'playing') return false
-      const prop = state.map?.props.find((p) => p.id === propId)
-      if (prop === undefined || !ehMesaDeJogo(prop)) return false
-      return enviarJogoDeMesa({ type: 'jogoDeMesa.abrir', propId })
-    },
-
-    assistirMesaDeJogo(propId) {
-      if (state.status !== 'playing') return false
-      return enviarJogoDeMesa({ type: 'jogoDeMesa.assistir', propId })
-    },
-
-    desafiarNaMesa(propId, jogo, convidados) {
-      if (state.status !== 'playing') return false
-      return enviarJogoDeMesa({ type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId: `r${nextNoticeId++}` })
-    },
-
-    cancelarConviteDeMesa(convite) {
-      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.cancelar', convite })
-    },
-
-    responderConviteDeMesa(convite, aceito) {
-      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.responder', convite, aceito })
-    },
-
-    jogarNaMesa({ partida, versao, indice }) {
-      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.lance', partida, versao, indice })
-    },
-
-    desistirNaMesa(partida) {
-      return state.status === 'playing' && enviarJogoDeMesa({ type: 'jogoDeMesa.desistir', partida })
-    },
-
-    fecharPartidaDeMesa() {
-      const j = state.jogoDeMesa
-      if (j?.partida === undefined) return
-      // Quem assiste sai da lista do host; quem jogou e a partida acabou, só fecha a tela.
-      if (j.partida.lugar === null) enviarJogoDeMesa({ type: 'jogoDeMesa.sair', partida: j.partida.partida })
-      setState({ jogoDeMesa: fecharPartidaDeMesa(j) })
-    },
-
-    fecharEscolhaDeMesa() {
-      const j = state.jogoDeMesa
-      if (j?.mesa !== undefined) setState({ jogoDeMesa: { ...j, mesa: undefined } })
-    },
-
-    abrirObjeto(propId) {
-      if (state.status !== 'playing') return false
-      // Um objeto por vez: o que está aberto na tela fecha antes (ou termina).
-      if (state.objeto !== undefined) return false
-      const prop = state.map?.props.find((p) => p.id === propId)
-      if (prop?.abrivel !== 'fechado') return false
-      return enviarObjeto({ type: 'objeto.abrir', propId })
-    },
-
-    venceuObjeto() {
-      const objeto = state.objeto
-      if (objeto === undefined || objeto.venceuEnviado) return false
-      if (!enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })) return false
-      setState({ objeto: { ...objeto, venceuEnviado: true } })
-      return true
-    },
-
-    fecharObjeto() {
-      if (state.objeto !== undefined) setState({ objeto: undefined })
-    },
-
-    entrarNoPuzzle(desafioId, tokenId) {
-      // Um puzzle por vez: o aberto sai antes (`sairDoPuzzle`).
-      if (state.status !== 'playing' || state.puzzle !== undefined) return false
-      if (puzzleQueSaiu === desafioId) puzzleQueSaiu = null
-      return enviarPuzzle(tokenId === undefined ? { type: 'puzzle.entrar', desafioId } : { type: 'puzzle.entrar', desafioId, tokenId })
-    },
-
-    acaoNoPuzzle(acao) {
-      const aberto = state.puzzle
-      if (state.status !== 'playing' || aberto === undefined || aberto.fechado !== null) return false
-      return enviarPuzzle({ type: 'puzzle.acao', desafioId: aberto.desafioId, rev: aberto.vista.rev, acao })
-    },
-
-    sairDoPuzzle() {
-      const aberto = state.puzzle
-      if (aberto === undefined) return
-      // Uma vista que já estava a caminho não reabre a tela que ele fechou.
-      puzzleQueSaiu = aberto.desafioId
-      // Fechado pelo mestre: o host já o tirou de dentro.
-      if (aberto.fechado === null) enviarPuzzle({ type: 'puzzle.sair', desafioId: aberto.desafioId })
-      setState({ puzzle: undefined })
-    },
-
-    lerDocumentoNoMapa(noMapaId, tokenId) {
-      if (state.status !== 'playing') return false
-      return enviarDocumento(tokenId === undefined ? { type: 'documento.ler', noMapaId } : { type: 'documento.ler', noMapaId, tokenId })
-    },
-
-    lerDocumentoDaLista(docId) {
-      if (state.status !== 'playing') return false
-      return enviarDocumento({ type: 'documento.ler', docId, daLista: true })
-    },
-
-    documentoLido(docId) {
-      if (state.status !== 'playing') return false
-      return enviarDocumento({ type: 'documento.lido', docId })
-    },
-
-    fecharDocumento() {
-      if (state.documento !== undefined) setState({ documento: undefined })
-    },
-
-    fecharPesca() {
-      const pesca = state.pesca
-      if (pesca === undefined) return
-      // Desistiu no meio: o mestre fica sabendo do cesto que ele tem, em vez de vê-lo pescando para sempre.
-      if (pescaNaAgua(pesca)) enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })
-      setState({ pesca: undefined })
-    },
-
-    pedirTiro(pinId) {
-      if (state.status !== 'playing') return false
-      // Uma rodada por vez na tela: no meio dela não se pede outra barraca.
-      if (tiroAtirando(state.tiro)) return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'tiro' || pin.minigameVisivel.entrada !== 'pino') return false
-      return enviarTiro({ type: 'tiro.pedir', pinId })
-    },
-
-    prontoTiro(dificuldade) {
-      const tiro = state.tiro
-      if (!tiroAceitaPronto(tiro)) return false
-      // "Só Extremo" do mestre: o host recusaria calado, e a tela ficaria esperando o início.
-      const permitida = tiro.convite.permitida
-      if (permitida !== 'escolha' && permitida !== dificuldade) return false
-      if (!enviarTiro({ type: 'tiro.pronto', sessao: tiro.sessao, dificuldade })) return false
-      setState({ tiro: { ...tiro, pedindo: dificuldade } })
-      return true
-    },
-
-    vivoTiro(vivo) {
-      const tiro = state.tiro
-      if (!tiroAtirando(tiro)) return false
-      const agora = performance.now()
-      if (agora - ultimoVivoDoTiro < TIRO_VIVO_INTERVALO_MS) return false
-      if (!enviarTiro({ type: 'tiro.vivo', sessao: tiro.sessao, rodada: tiro.rodada.n, ...vivo })) return false
-      ultimoVivoDoTiro = agora
-      return true
-    },
-
-    fimTiro(fim) {
-      const tiro = state.tiro
-      if (!tiroAtirando(tiro)) return false
-      const enviado = enviarTiro({ type: 'tiro.fim', sessao: tiro.sessao, rodada: tiro.rodada.n, ...fim })
-      // Com ou sem rede, a rodada acabou nesta tela: o host conta a tentativa de qualquer jeito.
-      setState({ tiro: { ...tiro, rodada: undefined } })
-      return enviado
-    },
-
-    fecharTiro() {
-      if (state.tiro === undefined) return
-      setState({ tiro: undefined })
-    },
+    ...criarPedidosDosMinigames(contexto),
 
     ...criarPedidosDaFichaNoMapa(contexto),
 
