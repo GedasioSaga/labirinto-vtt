@@ -1,4 +1,4 @@
-import type { HazardKind, MapData, PinCard, RegionPoint, Token } from '../types/map'
+import type { HazardKind, MapData, RegionPoint, Token } from '../types/map'
 import { moveTokenCarryingLights } from '../lib/lightAttachment'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
 import { parseTransicao, type TransicaoEscolhida } from '../transicoes/catalogo'
@@ -46,7 +46,6 @@ import {
   PERSONAGEM_AJUSTES_MAX,
   type PersonagemAjustarMessage,
   type PersonagemCriarMessage,
-  type TokenDoPersonagem,
 } from '../net/protocoloDoPersonagem'
 import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
 import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage, type PedidoDaMochila } from '../net/protocoloDaMochila'
@@ -54,9 +53,7 @@ import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type 
 import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
 import type { Ajuste } from '../lib/ajusteDaFicha'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
-import type { ResumoDoLivro } from '../lib/livroDeRegras'
 import type { Personagem } from '../lib/personagem'
-import type { CapituloDoLivro, CatalogosDoSistema, SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { carriedItemsOf, cleanItemName, quantidadeDe } from '../lib/items'
 import { acharItemNoMapa } from '../lib/itemNoMapa'
 import { canPay, isCoinAmount, ownTradeToken, purseToward, TRADE_ITEMS_MAX } from '../lib/troca'
@@ -65,12 +62,12 @@ import { fitsTokenPhotoSend } from '../lib/tokenPhoto'
 import { lerAura } from '../lib/auras'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
-import { textoBlocos, type MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
+import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { isPlayerSafePinImage, passageOf } from '../lib/pins'
 import { playerExitPassageOf } from '../lib/pinTravel'
-import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type DestinationMark, type SignalMark } from '../lib/signals'
+import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   LASER_MAX_POINTS_PER_MESSAGE,
   LASER_SEND_INTERVAL_MS,
@@ -122,10 +119,8 @@ import {
   parseWaitHostMessage,
   type CallRaiseMessage,
   type CallReason,
-  type ClueEntry,
   type NoteEntry,
   type OwnTokenElsewhere,
-  type PartyMember,
   type PointActionReply,
   type WaitSetMessage,
   isSeatClaimState,
@@ -138,20 +133,17 @@ import {
   parseSomHostMessage,
   SOM_DESLOCAMENTO_MAX_S,
   type MotivoDaFalhaDoSom,
-  type SeatOption,
   type SomFalhouMessage,
   type SomHostMessage,
   type SomTocarMessage,
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
-import { DICE_FEED_MAX, parseDiceRequest, type DiceRequest, type DiceRollEntry } from '../lib/dice'
+import { DICE_FEED_MAX, parseDiceRequest, type DiceRequest } from '../lib/dice'
 import { MARCA_TEXTO_MAX, normalizarTextoDaMarca } from '../lib/marcas'
-import type { ColecaoProgresso } from '../lib/colecao'
 import { isDaVista } from '../lib/espiar'
-import type { TokenMoveLanding, TokenMoveRejection } from '../lib/moveValidation'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
-import { cliqueParaAndarLigado, planejarCaminhada, type AvisoDoClique, type MotivoDaCaminhada } from '../lib/cliqueParaAndar'
-import { lembrar, mapaParaPlanejar, type ObjetosLembrados } from './objetosLembrados'
+import { cliqueParaAndarLigado, planejarCaminhada } from '../lib/cliqueParaAndar'
+import { lembrar, mapaParaPlanejar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import { ehAlturaDoPiso, type TerrenoAlto } from '../lib/terrenoAlto'
 import { hasEnterText } from '../lib/roomText'
@@ -159,7 +151,6 @@ import { isPointInsideMap, POINT_NOTICE_TTL_MS, type PointActionKind, type Point
 import { LETTER_TEXT_MAX_LENGTH, type LetterVia } from '../lib/correio'
 import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText, type ChatChannel } from '../lib/chat'
 import { SCENE_PUBLIC_NAME_MAX_LENGTH } from '../lib/adventure'
-import { TOKEN_GLIDE_MS } from './tokenGlide'
 import {
   lerBatalhaIniciada,
   lerCutsceneAquecer,
@@ -180,7 +171,7 @@ import {
   type SnapshotPlaces,
 } from '../net/protocol'
 import { APARELHO_TOKEN_PADRAO } from '../lib/contasDosJogadores'
-import { rememberPlace, type VisitedPlace } from './playerPlaces'
+import { rememberPlace } from './playerPlaces'
 import { parseArrivalText } from '../lib/arrivalText'
 import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
 import { applyAltoPatch, applyExploredEdits, applyMapPatch, type ExploredEdits, type ItemListPatch, type MapPatch, type PatchDoAlto, type TokenChange, type TokenListPatch } from '../net/viewPatch'
@@ -191,42 +182,35 @@ import { tokenCardName, type TokenActionNotice } from './tokenCard'
 import { ESPERA_ONDE_MAX_LENGTH, isWaitMinutes, type FimDaEspera } from '../lib/encontroMarcado'
 import type { DificuldadeDanca } from '../minigames/danca/tipos'
 import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaEvento, type DancaPlacarAoVivo, type DancaPlacarFinal, type DancaPlayerMessage } from '../net/protocoloDaDanca'
-import { dancaAceitaPronto, dancaNaPista, receberDanca, type DancaDoJogador } from './estadoDaDanca'
+import { dancaAceitaPronto, dancaNaPista, receberDanca } from './estadoDaDanca'
 import type { DificuldadeFogo, FerramentaFogo } from '../minigames/fogo/tipos'
-import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoEntrada, type FogoMotivoDaRecusa, type FogoPlacar, type FogoPlayerMessage } from '../net/protocoloDoFogo'
-import { FOGO_RECUSA_AVISO_MS, fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, receberFogo, type FogoDoJogador, type FogoParaOJogo } from './estadoDoFogo'
+import { parseFogoHostMessage, parseFogoPlayerMessage, type FogoEntrada, type FogoPlacar, type FogoPlayerMessage } from '../net/protocoloDoFogo'
+import { FOGO_RECUSA_AVISO_MS, fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, receberFogo, type FogoParaOJogo } from './estadoDoFogo'
 import type { DificuldadeBolha } from '../minigames/bolha/tipos'
-import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaMotivoDaRecusa, type BolhaPlacar, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
-import { parseAlavancaHostMessage, parseAlavancaPlayerMessage, type AlavancaMotivoDaRecusa, type AlavancaPlayerMessage, type AlavancaVivoMessage } from '../net/protocoloDaAlavanca'
-import { ALAVANCA_RECUSA_AVISO_MS, alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada, receberAlavanca, type AlavancaDoJogador } from './estadoDaAlavanca'
-import { BOLHA_RECUSA_AVISO_MS, bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo, receberBolha, type BolhaDoJogador } from './estadoDaBolha'
+import { parseBolhaHostMessage, parseBolhaPlayerMessage, type BolhaPlacar, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
+import {
+  parseAlavancaHostMessage,
+  parseAlavancaPlayerMessage,
+  type AlavancaPlayerMessage,
+  type AlavancaVivoMessage,
+} from '../net/protocoloDaAlavanca'
+import { ALAVANCA_RECUSA_AVISO_MS, alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada, receberAlavanca } from './estadoDaAlavanca'
+import { BOLHA_RECUSA_AVISO_MS, bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo, receberBolha } from './estadoDaBolha'
 import type { DificuldadePesca } from '../minigames/pesca/tipos'
-import { parseObjetoHostMessage, parseObjetoPlayerMessage, type DesfechoDoObjetoNoFio, type DificuldadeDoObjeto, type JogoDoObjetoNoFio, type ObjetoMotivoDaRecusa, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
+import { parseObjetoHostMessage, parseObjetoPlayerMessage, type ObjetoPlayerMessage } from '../net/protocoloDoObjeto'
 import {
   parsePuzzleHostMessage,
   parsePuzzlePlayerMessage,
-  type CastigoDoPuzzleNoFio,
-  type DesfechoDoPuzzleNoFio,
-  type ErroDoPuzzleNoFio,
-  type PuzzleFechadoMotivo,
   type PuzzleHostMessage,
-  type PuzzleMotivoDaRecusa,
   type PuzzlePlayerMessage,
 } from '../net/protocoloDoPuzzle'
-import type { AcaoNoPuzzle, DirecaoDaBolinha, VistaDoPuzzle } from '../puzzles/tipos'
+import type { AcaoNoPuzzle, DirecaoDaBolinha } from '../puzzles/tipos'
 import { estatuaDoSelo, seloDaEstatua } from '../puzzles/estatuas/estatuasQueAndam'
 import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
 import { paredeDoSelo, seloDaFechadura } from '../lib/fechaduras/fechadura'
 import type { JogadaNaFechadura } from '../lib/fechaduras/tipos'
-import { respostaDaFechadura, type RespostaDaFechaduraNoJogador } from './fechadura/respostaDaFechadura'
-import {
-  parseDocumentoHostMessage,
-  parseDocumentoPlayerMessage,
-  type DocumentoMotivoDaRecusa,
-  type DocumentoPlayerMessage,
-  type GuardadoDoDocumento,
-} from '../net/protocoloDoDocumento'
-import type { DocumentoNoFio } from '../documentos/tipos'
+import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
+import { parseDocumentoHostMessage, parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
 import {
   parsePescaHostMessage,
   parsePescaPlayerMessage,
@@ -234,25 +218,23 @@ import {
   type PescaDesfechoDoLance,
   type PescaPlayerMessage,
   type PescaVivo,
-  type PescaMotivoDaRecusa,
 } from '../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../lib/mesasDeJogo'
-import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
+import { parseJogoDeMesaHostMessage, parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
 import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
-import { fecharPartidaDeMesa, receberJogoDeMesa, type JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
-import { PESCA_RECUSA_AVISO_MS, pescaAceitaPronto, pescaNaAgua, receberPesca, registrarLance, type PescaDoJogador } from './estadoDaPesca'
+import { fecharPartidaDeMesa, receberJogoDeMesa } from './estadoDoJogoDeMesa'
+import { PESCA_RECUSA_AVISO_MS, pescaAceitaPronto, pescaNaAgua, receberPesca, registrarLance } from './estadoDaPesca'
 import type { DificuldadeTiro } from '../minigames/tiro/tipos'
 import {
   parseTiroHostMessage,
   parseTiroPlayerMessage,
   TIRO_VIVO_INTERVALO_MS,
   type TiroDesfecho,
-  type TiroMotivoDaRecusa,
   type TiroNumeros,
   type TiroPlayerMessage,
   type TiroVivo,
 } from '../net/protocoloDoTiro'
-import { receberTiro, TIRO_RECUSA_AVISO_MS, tiroAceitaPronto, tiroAtirando, type TiroDoJogador } from './estadoDoTiro'
+import { receberTiro, TIRO_RECUSA_AVISO_MS, tiroAceitaPronto, tiroAtirando } from './estadoDoTiro'
 import {
   parseBatalhaAgir,
   parseBatalhaAliados,
@@ -279,9 +261,8 @@ import {
   type BatalhaPassarMessage,
   type BatalhaPlayerMessage,
   type BatalhaMiraMessage,
-  type MiraNaMesaNoFio,
 } from '../net/protocoloDaBatalha'
-import type { EfeitoParaJogador, EstadoParaJogador } from '../lib/batalha/vistaDoJogador'
+import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { receberCondicoesDoMestre, receberCriadasDasFichas } from '../lib/condicoes/recebidasDoMestre'
 import {
   parseBatalhaDBTAliados,
@@ -291,7 +272,6 @@ import {
   parseBatalhaDBTResultado,
   type BatalhaDBTPlayerMessage,
 } from '../net/protocoloDaBatalhaDBT'
-import type { VistaDBT } from '../lib/dbt/batalha/vista'
 import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT, type ExtrasDaAcao } from '../lib/dbt/batalha/tipos'
 import {
   EFEITOS_POR_MENSAGEM,
@@ -311,37 +291,27 @@ import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
 import {
-  type ReconnectInfo,
   type DoorNotice,
   type DoorRequestPhase,
-  type DoorReplyNotice,
-  type HideNotice,
   type TravelNotice,
   type LockAnswerPhase,
   LOCK_ANSWER_TIMEOUT_MS,
-  type MarkPlace,
   type MarkPlaceIntent,
   MARK_PLACE_TIMEOUT_MS,
   type PeekState,
   type CluePeers,
   type OwnWait,
-  type SharedRoute,
   type OpenNote,
 } from './conexao/avisos'
 import {
-  type LetterPeers,
-  type LetterSend,
   type ChatLog,
   type ChatUnread,
-  type ChatSend,
   EMPTY_CHAT_LOG,
   NO_CHAT_UNREAD,
   withChatChannel,
   withUnreadChannel,
   unreadKeptIn,
   unreadAfterHistory,
-  type ClueShow,
-  type MapShare,
   MAP_SHARED_NOTICE_TTL_MS,
   withClue,
 } from './conexao/chatECorreio'
@@ -352,10 +322,142 @@ import {
   type TradeOfferState,
   type CompraPhase,
   type CompraNotice,
-  type CallNotice,
   type LeverPhase,
-  type SeatClaimNotice,
 } from './conexao/itensETrocas'
+import {
+  type PlayerFloorMemory,
+  type PlayerFloors,
+  type EnvioDePersonagem,
+  type SalvarPersonagem,
+  ENVIO_DE_PERSONAGEM_PRAZO_MS,
+  type AjustePendente,
+  AJUSTE_JUNTAR_MS,
+  AJUSTE_INTERVALO_MS,
+  LIVRO_PRAZO_MS,
+  PEDIDO_DE_BATALHA_PRAZO_MS,
+  SEM_RESPOSTA_DA_MESA,
+  textoDaRecusaDaBatalha,
+  PREFIXO_DO_PEDIDO_DBT,
+  type CutsceneVideoNoJogador,
+  OBJETO_RECUSA_AVISO_MS,
+  PUZZLE_RECUSA_AVISO_MS,
+  DOCUMENTO_RECUSA_AVISO_MS,
+} from './conexao/partesDoEstado'
+import type { PlayerState } from './conexao/estado'
+import {
+  RESUME_STORAGE_KEY,
+  PING_INTERVAL_MS,
+  SILENCE_DEAD_AFTER_MS,
+  WAKE_PROBE_MS,
+  PING_ATRASADO_MS,
+  DOOR_NOTICE_TTL_MS,
+  MOVE_NOTICE_TTL_MS,
+  ESBARROU_TTL_MS,
+  CAMINHOS_ZERADOS_TTL_MS,
+  textoDoEsbarrao,
+  type MoveNoticeReason,
+  isMoveRejection,
+  DOOR_REQUEST_NOTICE_TTL_MS,
+  HIDE_NOTICE_TTL_MS,
+  ITEM_NOTICE_TTL_MS,
+  COMPRA_NOTICE_TTL_MS,
+  TRADE_CLOSED_TTL_MS,
+  LEVER_NOTICE_TTL_MS,
+  SECRET_CHECK_NOTICE_TTL_MS,
+  type SecretCheckNoticeKind,
+  TRAVEL_NOTICE_TTL_MS,
+  TRAVEL_DENIED_WITH_REASON_TTL_MS,
+  CALL_NOTICE_TTL_MS,
+  PASSAGE_OPENED_NOTICE_TTL_MS,
+  ARRIVAL_NOTICE_TTL_MS,
+  FREE_PASSAGE_BEAT_MS,
+  TRAVEL_PACE_MARGIN_MS,
+  MOVED_NOTICE_TTL_MS,
+  GATHERED_NOTICE_TTL_MS,
+  travelPhaseOfSceneChange,
+  USAR_ITEM_ESPERA_MS,
+  MANUAL_RECONNECT_AFTER_MS,
+  RECONNECT_ATTEMPT_TIMEOUT_MS,
+  TOKEN_ACTION_NOTICE_TTL_MS,
+  WAIT_ENDED_NOTICE_TTL_MS,
+  SHARED_ROUTE_TTL_MS,
+  NO_ROUTE,
+  PEEK_NOTICE_TTL_MS,
+  PEEK_WAIT_TIMEOUT_MS,
+  SOCKET_OPEN,
+  utf8,
+  CONNECTION_LOST,
+  reconnectDelayMs,
+  WALK_LEG_PAUSE_MS,
+} from './conexao/prazos'
+export {
+  ENVIO_DE_PERSONAGEM_PRAZO_MS,
+  AJUSTE_JUNTAR_MS,
+  AJUSTE_INTERVALO_MS,
+  LIVRO_PRAZO_MS,
+  PEDIDO_DE_BATALHA_PRAZO_MS,
+  SEM_RESPOSTA_DA_MESA,
+  textoDaRecusaDaBatalha,
+  OBJETO_RECUSA_AVISO_MS,
+  PUZZLE_RECUSA_AVISO_MS,
+  DOCUMENTO_RECUSA_AVISO_MS,
+} from './conexao/partesDoEstado'
+export type {
+  PlayerStatus,
+  PlayerFloorMemory,
+  PlayerFloors,
+  EnvioDePersonagem,
+  SalvarPersonagem,
+  AjustePendente,
+  LivroDoJogador,
+  CutsceneVideoNoJogador,
+  DocumentoAberto,
+  PuzzleDoJogador,
+  ObjetoDoJogador,
+} from './conexao/partesDoEstado'
+export type { PlayerState } from './conexao/estado'
+export {
+  RESUME_STORAGE_KEY,
+  PING_INTERVAL_MS,
+  SILENCE_DEAD_AFTER_MS,
+  WAKE_PROBE_MS,
+  PING_ATRASADO_MS,
+  DOOR_NOTICE_TTL_MS,
+  MOVE_NOTICE_TTL_MS,
+  ESBARROU_TTL_MS,
+  CAMINHOS_ZERADOS_TTL_MS,
+  textoDoEsbarrao,
+  MOVE_NOTICE_TEXT,
+  VEHICLE_NOTICE_TEXT,
+  DOOR_REQUEST_NOTICE_TTL_MS,
+  HIDE_NOTICE_TTL_MS,
+  ITEM_NOTICE_TTL_MS,
+  COMPRA_NOTICE_TTL_MS,
+  TRADE_CLOSED_TTL_MS,
+  LEVER_NOTICE_TTL_MS,
+  SECRET_CHECK_NOTICE_TTL_MS,
+  TRAVEL_NOTICE_TTL_MS,
+  TRAVEL_DENIED_WITH_REASON_TTL_MS,
+  CALL_NOTICE_TTL_MS,
+  PASSAGE_OPENED_NOTICE_TTL_MS,
+  ARRIVAL_NOTICE_TTL_MS,
+  FREE_PASSAGE_BEAT_MS,
+  TRAVEL_PACE_MARGIN_MS,
+  MOVED_NOTICE_TTL_MS,
+  GATHERED_NOTICE_TTL_MS,
+  travelPhaseOfSceneChange,
+  RECONNECT_MAX_DELAY_MS,
+  MANUAL_RECONNECT_AFTER_MS,
+  RECONNECT_ATTEMPT_TIMEOUT_MS,
+  TOKEN_ACTION_NOTICE_TTL_MS,
+  WAIT_ENDED_NOTICE_TTL_MS,
+  SHARED_ROUTE_TTL_MS,
+  PEEK_NOTICE_TTL_MS,
+  PEEK_WAIT_TIMEOUT_MS,
+  reconnectDelayMs,
+  WALK_LEG_PAUSE_MS,
+} from './conexao/prazos'
+export type { VehicleNotice, MoveNoticeReason, AvisoDaLava, SecretCheckNoticeKind } from './conexao/prazos'
 export { LOCK_ANSWER_TIMEOUT_MS, MARK_PLACE_TIMEOUT_MS } from './conexao/avisos'
 export type {
   ReconnectInfo,
@@ -393,753 +495,6 @@ export type {
  * injetáveis para teste. O estado é imutável — cada mudança gera um objeto novo
  * e avisa os ouvintes (encaixa em `useSyncExternalStore`).
  */
-
-/**
- * `closed`: o mestre avisou que encerrou a sala (`room.closed`) — fim de sessão, não falha de rede.
- * `replaced`: a mesma pessoa entrou por outra aba ou aparelho (`session.replaced`) — esta aba para.
- */
-export type PlayerStatus = 'connecting' | 'waiting' | 'playing' | 'kicked' | 'closed' | 'error' | 'replaced'
-
-/** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra (já decodificado). */
-export interface PlayerFloorMemory {
-  rotulo: string
-  map: MapData
-  explored: Exploration
-  concealed: RegionPoint[][]
-}
-
-/** MAPA POR ANDARES: o rótulo do andar onde ele está e os outros andares conhecidos. */
-export interface PlayerFloors {
-  atual: string
-  outros: PlayerFloorMemory[]
-}
-
-/**
- * FICHA DE PERSONAGEM: o último envio ("Criar minha ficha" ou "Salvar") e o
- * que o host respondeu. Um "Salvar" pode ser várias mensagens (as partes e
- * uma por imagem): ele só termina quando todas têm resposta.
- */
-export interface EnvioDePersonagem {
-  /** Muda a cada envio: a tela sabe que a resposta é do envio dela. */
-  id: number
-  tipo: 'criar' | 'salvar'
-  /** O personagem salvo; no criar, `null` até o host dizer qual nasceu. */
-  personagemId: string | null
-  /** Pedidos ainda sem resposta. Vazio = terminou. */
-  pendentes: string[]
-  /** Algum pedido foi recusado, a conexão caiu antes da resposta, ou o host não respondeu no prazo. */
-  falhou: boolean
-}
-
-/** FICHA DE PERSONAGEM: o "Salvar" do jogador, antes de sair. `nada`: a ficha não mudou, nada saiu. */
-export type SalvarPersonagem = { ok: true; nada: boolean } | { ok: false; erro: string }
-
-/** Sem resposta do host neste prazo, o envio da ficha é dado como perdido (a mensagem pode ter morrido no caminho). */
-export const ENVIO_DE_PERSONAGEM_PRAZO_MS = 15_000
-
-/** Um ajuste rápido ainda sem confirmação da mesa, com o personagem dele. */
-export interface AjustePendente extends Ajuste {
-  personagemId: string
-}
-
-/** Ajuste rápido: sem clique novo por este tempo, os ajustes juntados vão à mesa num pedido só. */
-export const AJUSTE_JUNTAR_MS = 400
-/**
- * E nunca dois envios a menos disto: no máximo ~17 pedidos em 10 s, abaixo
- * do teto da mesa (`PERSONAGEM_PEDIDOS_POR_JANELA`, 20 por 10 s), mesmo com
- * clique espaçado de meio em meio segundo.
- */
-export const AJUSTE_INTERVALO_MS = 600
-
-/**
- * LIVRO DE REGRAS na tela do jogador, depois que ele pediu: chegando (as
- * partes ainda vêm), pronto, ou falhou (recusa, parte torta, conexão caiu,
- * prazo) — a tela oferece tentar de novo.
- */
-export type LivroDoJogador =
-  | { estado: 'chegando' }
-  | { estado: 'pronto'; sistemaId: string; livro: CapituloDoLivro[]; catalogos: CatalogosDoSistema | undefined }
-  | { estado: 'falhou' }
-
-/** Sem o livro inteiro neste prazo, o pedido falha (3 partes num LAN chegam em milissegundos; o túnel é mais lento). */
-export const LIVRO_PRAZO_MS = 20_000
-
-/**
- * BATALHA F1: o "Passar a vez" (ou o Desfazer) no ar segura o mesmo pedido de
- * novo até a resposta ou este prazo. O host responde na hora; sem resposta, o
- * pedido morreu no caminho e o clique seguinte tem de sair.
- */
-export const PEDIDO_DE_BATALHA_PRAZO_MS = 8_000
-
-/** Conserto das fichas F1 (bug 1): o aviso do pedido da batalha que passou do prazo sem resposta. */
-export const SEM_RESPOSTA_DA_MESA = 'A mesa não respondeu. Tente de novo.'
-
-/** Conserto das fichas F1 (bug 1): o aviso da recusa ("A mesa não aceitou: a vez já passou."). Sem motivo, o genérico. */
-export function textoDaRecusaDaBatalha(motivo: string | undefined): string {
-  const limpo = motivo?.trim().replace(/[.!]+$/, '') ?? ''
-  if (limpo === '') return 'A mesa não aceitou o pedido.'
-  return `A mesa não aceitou: ${limpo.charAt(0).toLocaleLowerCase('pt-BR')}${limpo.slice(1)}.`
-}
-/** BATALHA DBT: a chave dos pedidos DBT no mapa de pedidos no ar (o recorte DBT que some leva só os dele). */
-const PREFIXO_DO_PEDIDO_DBT = 'dbt|'
-
-/**
- * CUTSCENE EM VÍDEO (14/11/2026): o vídeo do mestre nesta tela. Baixa inteiro
- * (`pct`), avisa "pronta" e só toca com `largouEm` (a ordem do mestre chegou
- * com o vídeo já aqui, ou o vídeo chegou com a mesa já largada).
- */
-export interface CutsceneVideoNoJogador {
-  exibicao: number
-  /** `<sha256>.<mp4|webm>`, servido em `/media/<id>`. */
-  video: string
-  titulo: string
-  /** A mesa já largou: toca assim que o vídeo chegar, do início. */
-  jaLargou: boolean
-  pct: number
-  /** O vídeo inteiro, num `blob:` desta página. */
-  url?: string
-  falhou?: boolean
-  /** `performance.now()` de quando começou a tocar aqui. */
-  largouEm?: number
-}
-
-/** O aviso "Chegue mais perto para abrir" (e as outras recusas do objeto) some sozinho. */
-export const OBJETO_RECUSA_AVISO_MS = 4000
-
-/** O aviso "Você está longe demais" (e as outras recusas de entrar no puzzle) some sozinho. */
-export const PUZZLE_RECUSA_AVISO_MS = 4000
-
-/** O aviso "Encoste a ficha no papel" (e as outras recusas de ler) some sozinho. */
-export const DOCUMENTO_RECUSA_AVISO_MS = 4000
-
-/**
- * DOCUMENTOS: o documento aberto na leitura, do `documento.conteudo` ao
- * "Fechar". O texto veio montado pelo host para ELE (os trechos protegidos
- * já resolvidos pelos itens da ficha dele); a tela só desenha.
- */
-export interface DocumentoAberto {
-  /** Sobe a cada leitura: a mesma leitura de novo (reler) abre a tela de novo. */
-  id: number
-  documento: DocumentoNoFio
-  guardado: GuardadoDoDocumento
-  /** Veio do papel no chão (o toque que ele fez); ausente = da lista "Documentos". */
-  noMapaId?: string
-}
-
-/**
- * PUZZLES: o puzzle aberto nesta tela, da primeira `puzzle.vista` ao "Sair".
- * Tudo vem do host: a tela só desenha a vista e pede (`acaoNoPuzzle`).
- */
-export interface PuzzleDoJogador {
-  desafioId: string
-  /** O puzzle como ele vê agora (o recorte do host, por lista branca), com a mochila dele. */
-  vista: VistaDoPuzzle
-  /** A última recusa de uma ação; o `id` muda a cada uma (a tela anima de novo). `null` = nenhuma. */
-  recusa: { id: number; motivo: PuzzleMotivoDaRecusa } | null
-  /** O último erro dele e o castigo, que só chega agora; o `id` muda a cada um. `null` = nenhum. */
-  castigo: { id: number; erro: ErroDoPuzzleNoFio; castigo: CastigoDoPuzzleNoFio } | null
-  /** O desfecho, com o que ELE ganhou; `null` até alguém resolver com ele dentro. */
-  resolvido: DesfechoDoPuzzleNoFio | null
-  /** O mestre mudou ou tirou o puzzle: a tela avisa e sai (`sairDoPuzzle`). `null` = aberto. */
-  fechado: PuzzleFechadoMotivo | null
-}
-
-/** BAÚ, CAIXA E BARRIL: o minigame do objeto nesta tela, do `objeto.jogo` ao desfecho. */
-export interface ObjetoDoJogador {
-  sessao: string
-  propId: string
-  jogo: JogoDoObjetoNoFio
-  nome: string
-  semente: number
-  dificuldade: DificuldadeDoObjeto
-  /** O `objeto.venceu` já saiu: a tela espera o desfecho. */
-  venceuEnviado: boolean
-  /** O que havia dentro e a armadilha; `null` até o host mandar. */
-  desfecho: DesfechoDoObjetoNoFio | null
-  /** O host recusou a vitória (alguém abriu antes); `null` = não. */
-  recusa: ObjetoMotivoDaRecusa | null
-}
-
-export interface PlayerState {
-  status: PlayerStatus
-  map?: MapData
-  /**
-   * OBJETOS LEMBRADOS (J5): a pegada dos objetos que barram e que o recorte
-   * desta cena já trouxe, só para PLANEJAR caminho (`mapaParaPlanejar`), nunca
-   * para desenhar. Ausente = nada lembrado (sem cena, ou recém-conectado).
-   */
-  objetosLembrados?: ObjetosLembrados
-  vision?: RegionPoint[][]
-  /** O que o jogador já viu neste mapa (autoridade do mestre). */
-  explored?: Exploration
-  /** Ids dos tokens do próprio jogador presentes no mapa recebido. */
-  ownTokens?: string[]
-  /** Ids dos tokens de COLEGAS (outros jogadores) no mapa recebido: o "Dar a…" só oferece estes. */
-  partyTokens?: string[]
-  /**
-   * MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com
-   * nome e Sala ('' = sem nome que ele possa ler). Nunca a cena. Cada
-   * snapshot substitui a lista; sem o campo, ela fica vazia.
-   */
-  elsewhere?: OwnTokenElsewhere[]
-  /** Polígonos das zonas ocultas ativas: o jogador pinta preto por cima. */
-  concealed?: RegionPoint[][]
-  /** ZONA DE PERIGO: tipo e polígono de cada sala tomada que o jogador enxerga agora. */
-  hazards?: PlayerHazard[]
-  /** ZONA DE PERIGO: a ficha dele acabou de entrar num perigo. Some sozinho; `id` novo repete o aviso. */
-  hazardNotice?: { id: number; kind: HazardKind }
-  /** GATILHO DE ÁREA: tipo e polígono de cada armadilha/alarme que o mestre revelou. */
-  gatilhos?: PlayerAreaTrigger[]
-  /** MAPA POR ANDARES: o andar dele e os outros que ele já conhece. Ausente = sem abas. */
-  andares?: PlayerFloors
-  /** DIA/TARDE/NOITE: o período da cena dele e a tinta desse período. Ausente = dia (ou mestre sem período). */
-  luz?: LuzDoJogador
-  /**
-   * PORTAS POR ATRAVESSAR: ids das portas do mapa recebido cujo outro lado ainda
-   * está na névoa para ele (a tela desenha um ponto claro nelas). Só id de porta
-   * de `map.walls`: o que não for porta do mapa recebido é descartado.
-   */
-  porAtravessar?: string[]
-  /**
-   * QUEDA DO ALCANCE (peça D das sombras): o centro e o alcance de cada olhar
-   * das fichas dele e quais anéis de `vision` são do olho. Ausente = sem a
-   * queda (host antigo, nenhuma ficha com olho, pacote torto).
-   */
-  olhares?: OlharDaVisao[]
-  /**
-   * CEGUEIRA (`snapshot.ondas`): o centro de quem um olho cego dele sente e não
-   * vê — só x/y. Ausente = nenhuma onda (host antigo, ninguém cego, pacote torto).
-   */
-  ondas?: RegionPoint[]
-  /**
-   * TERRENO ALTO (`snapshot.alto`, `lib/terrenoAlto.ts`): o piso de baixo visto
-   * de cima (borrado pela altura do piso dele) e as fichas do piso de cima que
-   * ele vê daqui. Cada snapshot substitui, e o patch muda só o que mudou
-   * (`PatchDoAlto`); ausente = nada de outro piso.
-   */
-  alto?: TerrenoAlto
-  /** MODO BATALHA (B4): a cena dele está em batalha. Cada snapshot substitui; sem o campo, fora da batalha. */
-  batalha?: true
-  /**
-   * MODO BATALHA (B6): o caminho andado que o host deixou ele ver — o das
-   * fichas dele inteiro, com a conta, e o dos colegas só nas casas à vista.
-   * Cada snapshot substitui; sem o campo, nenhum caminho.
-   */
-  caminhos?: CaminhosDaBatalha
-  /** MODO BATALHA (decisão 3): o mestre zerou os caminhos desta batalha. `id` novo a cada vez; some sozinho. */
-  caminhosZerados?: { id: number }
-  /**
-   * MODO BATALHA: o mestre acabou de ligar a batalha nesta cena, com a
-   * abertura escolhida (`transicao`, `texto`; os dois opcionais). `id` novo a
-   * cada aviso. Quem toca a animação é a B5; aqui só fica o pedido.
-   * LARGADA COMBINADA: `preparo` é o número que o mestre deu a esta abertura
-   * (ausente = mestre antigo, toca ao ficar pronta), `largouEm` o instante
-   * (`performance.now()`) em que a ordem de tocar chegou aqui, e `batidaMs`
-   * de quanto em quanto a tela que ainda carrega avisa o mestre (ausente =
-   * mestre que não ouve a batida).
-   */
-  batalhaIniciada?: { id: number; transicao?: string; texto?: string; preparo?: number; largouEm?: number; batidaMs?: number }
-  /** CUTSCENE EM VÍDEO: o vídeo que o mestre disparou, baixando ou tocando nesta tela (ver `CutsceneVideoNoJogador`). */
-  cutsceneVideo?: CutsceneVideoNoJogador
-  /**
-   * BATALHA F1: a ordem dos turnos como o host deixa ele ver (`batalha.estado`,
-   * `vistaParaJogador`): cartas, vez, rodada, o registro dele e as regras do
-   * campo. Ausente = a cena dele não está em batalha (ou ainda não chegou).
-   */
-  batalhaEstado?: EstadoParaJogador
-  /**
-   * BATALHA F1: os personagens dos aliados da equipe que estão na ordem
-   * (`batalha.aliados`), para o perfil e a vida da carta. Nunca NPC nem
-   * jogador de outra equipe — o host recorta. Ausente = fora da batalha.
-   */
-  aliados?: Personagem[]
-  /**
-   * BATALHA F2: as animações novas da cena dele (`batalha.efeitos`: corte do
-   * golpe, d20 da reação, número do dano), só com fichas que a tela dele tem.
-   * Fila com `seq` crescente, as `EFEITOS_POR_MENSAGEM` mais novas; quem toca
-   * guarda o último `seq` tocado. Zera com a faixa (cena nova, fim da batalha,
-   * queda): numa batalha nova o `seq` pode recomeçar. Ausente = nenhum.
-   */
-  batalhaEfeitos?: EfeitoParaJogador[]
-  /**
-   * Conserto das fichas F1 (bug 1): a última recusa de um pedido da batalha
-   * One Piece ("A mesa não aceitou: a vez já passou"), ou o pedido que ficou
-   * sem resposta no prazo. `id` sobe a cada aviso (o mesmo texto de novo
-   * também aparece). Ausente = nenhum aviso.
-   */
-  recusaDaBatalha?: { id: number; texto: string }
-  /**
-   * BATALHA DRAGON BALL TALES: o recorte da batalha DBT da cena dele
-   * (`batalhaDBT.estado`, `vistaParaJogadorDBT`): ordem, os combatentes dele
-   * com as ações da vez, as pendências que ele responde, a janela de reação e
-   * o registro público. Ausente = a cena dele não está numa batalha DBT.
-   */
-  batalhaDBTEstado?: VistaDBT
-  /**
-   * BATALHA DBT: os personagens dos aliados da equipe que estão na ordem
-   * (`batalhaDBT.aliados`), para o perfil só leitura da carta. Nunca NPC nem
-   * jogador de outra equipe — o host recorta. Ausente = fora da batalha DBT.
-   */
-  batalhaDBTAliados?: Personagem[]
-  /** BATALHA DBT: as animações novas (`batalhaDBT.efeitos`), `seq` crescente, as mais novas. Zera com o recorte. */
-  batalhaDBTEfeitos?: EfeitoDBT[]
-  /** BATALHA DBT: o último pedido recusado pelo host (`id` sobe a cada recusa, para a tela avisar uma vez). */
-  batalhaDBTRecusa?: { id: number; motivo: string | null }
-  /** Cone pelo vão de prédio com teto: a tela abre o telhado só nestes retângulos. */
-  glimpses?: RegionPoint[][]
-  /**
-   * VER PELA PORTA ABERTA: prédios de teto fechado que uma ficha dele espia do
-   * vão da porta, e a visão de quem espia (o recorte do telhado). Cada
-   * snapshot substitui; sem o campo, não há espiada.
-   */
-  peek?: RoofPeek
-  /** Sinais recebidos ainda vivos (somem sozinhos depois de `SIGNAL_TTL_MS`). */
-  signals?: SignalMark[]
-  /**
-   * Marcas "vamos para cá" que o host deixou este jogador ver (a própria vem
-   * com `mine`). Sem prazo: cada `destinations` do host troca a lista inteira.
-   */
-  destinations?: DestinationMark[]
-  /** Rastro do laser do mestre; some sozinho `LASER_TRAIL_MS` depois da última mensagem com o laser desligado. */
-  laser?: LaserTrail
-  /** Lasers dos OUTROS jogadores da mesma cena, um por jogador, na cor da ficha dele. */
-  playerLasers?: RemoteLaser[]
-  /**
-   * Fase D do alcance: as miras abertas dos outros na mesa (só a forma, a cor e o lado), uma por ficha,
-   * só das fichas que esta tela tem. Ausente = nenhuma. Sai junto com a faixa da batalha.
-   */
-  mirasDaMesa?: readonly MiraNaMesaNoFio[]
-  /**
-   * Recusa do mestre ao movimento (parede, fora do chão, ficha alheia, lugar
-   * ocupado); a ficha já voltou sozinha. Some sozinha; `id` novo repete o aviso.
-   * Mesmo contador de `id` da porta.
-   * Também cobre o pouso em outro lugar quando o mestre ACEITOU o arrasto
-   * (ficha sem chão => chão mais próximo, `TokenMoveLanding`).
-   *
-   * VEÍCULO: a recusa do "Subir" (`VehicleNotice`) sai no mesmo lugar.
-   */
-  moveNotice?: { id: number; reason: MoveNoticeReason }
-  /**
-   * MODO BATALHA (B6): o host parou a ficha antes do que a prévia dele
-   * contava — uma parede que ele não via barrou o caminho. O texto traz o
-   * número real ("andou 2 blocos, não 5"): vale o host, nunca em silêncio.
-   */
-  esbarrou?: { id: number; texto: string }
-  /**
-   * CLICAR PARA ANDAR: a caminhada em curso (clique no chão ou "Andar até
-   * aqui") e o ponto onde ela termina — a marca no destino. Some ao chegar, ao
-   * parar (recusa, arrasto, novo clique, ficha congelada) e na troca de cena.
-   */
-  caminhada?: { tokenId: string; destino: { x: number; y: number } }
-  /**
-   * Recusa do mestre ao pedido de porta (trancada, longe, não visível). `id`
-   * novo repete o aviso. Longe e não visível somem sozinhos; "Trancada" fica
-   * até o jogador pedir ao mestre (ou usar a chave que tem) ou fechar, e guarda
-   * `wallId` para o pedido saber de que porta é.
-   */
-  doorNotice?: DoorNotice
-  /** O pedido da porta trancada: enviado, a resposta do mestre ou a recusa do host. Some sozinho. */
-  doorRequest?: { id: number; phase: DoorRequestPhase }
-  /**
-   * PORTA TRANCADA (caça J3): a resposta do mestre que veio com texto ("Resposta
-   * só para <jogador>"). Vira cartão no lugar da linha curta e fica até o
-   * jogador fechar (`dismissDoorReply`), como a resposta escrita da ação de ficha.
-   */
-  doorReply?: DoorReplyNotice
-  /**
-   * ESCONDER-SE: `waiting` até o mestre decidir; a recusa some sozinha.
-   * Aceito não tem aviso: a própria ficha chega com `secret` e a espera acaba.
-   */
-  hide?: HideNotice
-  /** Pedido de passagem: esperando o mestre, ou a resposta dele. */
-  travel?: TravelNotice
-  /**
-   * TRANSIÇÃO ESPECIAL a tocar agora: o jogador atravessou um pino (ou subiu
-   * uma escada) que tem uma. `nonce` muda a cada travessia — a tela toca uma
-   * vez por valor. Levado, reunido ou a bordo: nunca (não foi ele que passou).
-   * `mapaNovo` resolve quando o snapshot da travessia foi aplicado (`true`) ou
-   * no teto `ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS` (`false`): a cena espera por
-   * ele antes de tocar. `nome` resolve junto, com o nome do destino que a cena
-   * mostra no fim (o `sceneName` do mapa novo); `undefined` = sem nome.
-   */
-  transicao?: { nonce: number; escolha: TransicaoEscolhida; mapaNovo?: Promise<boolean>; nome?: Promise<string | undefined> }
-  /**
-   * AQUECER PELA INTENÇÃO: a abertura de batalha que o mestre marcou e ainda
-   * não confirmou (`cutscene.aquecer`). A tela baixa e pré-compila a cena; não
-   * toca nada.
-   */
-  aberturaParaAquecer?: string
-  /** ITEM PEGÁVEL: "Pegar" ou "Dar a…" — enviado, a resposta do mestre ou a recusa do host. Some sozinho. */
-  item?: ItemNotice
-  /** LOJA COM PREÇOS: o último "Quero" — esperando o mestre, a resposta dele ou a recusa do host. A resposta some sozinha. */
-  compra?: CompraNotice
-  /**
-   * MOEDAS E TROCA: a oferta do mestre aberta, e onde ela está. Fica até o
-   * jogador responder e a troca acabar; o fim (`done`, `refused`...) some
-   * sozinho depois de `TRADE_CLOSED_TTL_MS`.
-   */
-  troca?: TradeOfferState
-  /** ALAVANCA: a resposta ao "Puxar a alavanca". Some sozinha; `id` novo repete o aviso. */
-  lever?: { id: number; phase: LeverPhase }
-  /** FECHADURA COM SEGREDO: a última tentativa, no pino `pinId`, e a resposta do host. */
-  lockAnswer?: { pinId: string; phase: LockAnswerPhase }
-  /**
-   * ATALHO NA MESMA CENA: um objeto novo a cada chegada em que o mapa NÃO
-   * mudou de id (`scene.changed` e, logo atrás, um snapshot do mesmo mapa).
-   * `seq` sobe a cada chegada; `tokenId` é a ficha que atravessou (a que o
-   * host disse), que a tela centra — mapa novo não precisa, porque já chega
-   * enquadrado. `tokenId: null` = nenhuma ficha dele no mapa. Ausente =
-   * nenhuma chegada assim ainda.
-   */
-  arrivalFocus?: { seq: number; tokenId: string | null }
-  /**
-   * "Me avise quando der": ids dos pinos de viagem TRANCADOS desta cena que o
-   * jogador marcou. Mora só aqui (o host não sabe): é o snapshot que ele já
-   * recebe que diz quando a passagem abriu. Trocar de cena apaga a lista.
-   */
-  passageWatch?: string[]
-  /** Uma passagem marcada abriu; some sozinho. `id` novo repete o aviso. */
-  passageOpened?: { id: number }
-  /**
-   * Recado do mestre para a cena do jogador. Fica até ele fechar
-   * (`dismissNote`); um recado novo toma o lugar do aberto. É texto puro: a
-   * tela o mostra como texto, nunca como HTML. `onlyYou`: o mestre mandou só
-   * para este jogador (a tela diz "Só para você").
-   *
-   * ABALO: o mesmo cartão. `seta` = de que lado veio (só na cena da origem);
-   * `forte` = o jogador está na cena da origem, e o aparelho vibra ao abrir.
-   */
-  note?: OpenNote
-  /**
-   * "Mostrar agora a…": o cartão que o mestre abriu nesta tela. Fica até o
-   * jogador fechar (`dismissShownPin`); outro toma o lugar. `id` novo a cada
-   * `pin.show`, inclusive do mesmo pino: mostrado de novo, abre de novo. Chega
-   * sem posição (`PinCard`): o cartão nunca diz onde o pino está.
-   */
-  shownPin?: { id: number; pin: PinCard }
-  /**
-   * "LER AGORA" (P4): o cenário que o mestre leu para esta tela. A revelação
-   * datilografada abre por cima de tudo; `id` novo a cada `cenario.ler`.
-   */
-  cenarioLido?: { id: number; pinId: string; nome: string; texto: string }
-  /**
-   * PAUSA POR CENA: o mestre pausou a cena deste jogador (está com outro
-   * grupo). Enquanto `true`, a tela mostra o aviso fixo; quem manda é o host,
-   * que recusa o movimento — o aviso só explica por que a ficha volta.
-   */
-  paused?: true
-  /**
-   * Os OUTROS jogadores da mesa e onde estão para ele (aqui, longe, fora).
-   * Ausente até o primeiro `party.update`. Sobrevive à espera no lobby: o host
-   * só reenvia quando muda, então apagar aqui deixaria a lista vazia na volta.
-   */
-  party?: PartyMember[]
-  /** A mão do jogador (chamar o mestre): acesa esperando, ou a resposta curta do mestre. */
-  call?: CallNotice
-  /** Ação no ponto: esperando o mestre, a resposta dele ou a recusa do host. */
-  pointNotice?: PointNotice
-  /**
-   * QUEM CHEGA ESCOLHE A FICHA: as fichas livres que o mestre oferece a quem
-   * está sem personagem (só id e nome). Ausente = nenhuma lista chegou nesta
-   * conexão (o `welcome` a apaga). O host só reenvia quando muda ou quando o
-   * jogador volta à espera, então o `lobby.waiting` não a apaga.
-   */
-  seatOptions?: SeatOption[]
-  /** O pedido de ficha: enviado, esperando o mestre, ou a resposta. O mapa com a ficha o encerra. */
-  seatClaim?: SeatClaimNotice
-  /**
-   * Sobe toda vez que o mapa em tela deixa de ser o da cena em que o jogador
-   * estava: troca de cena (`scene.changed`) ou saída do jogo (lobby,
-   * reconexão, queda, expulsão, sala fechada). O que a tela abriu sobre um
-   * ponto do mapa (o menu do toque longo) só vale na época em que abriu: o
-   * mesmo x/y noutra cena é outro lugar.
-   */
-  sceneEpoch: number
-  /**
-   * TEXTO DA SALA aberto: chega na primeira entrada (`room.text`) ou quando o
-   * jogador toca o rótulo (`openRoomText`). `id` é o da Sala; `title`, o nome
-   * que ele pode ver ('' quando oculto). Texto puro, como o recado.
-   */
-  roomText?: { id: string; title: string; text: string }
-  /**
-   * CADERNO: todo recado que chegou, do mais antigo ao mais novo (até
-   * `NOTEBOOK_MAX_NOTES`). Fechar o cartão não tira daqui; o `notes.book` do
-   * host, na entrada ou na volta, substitui a lista inteira.
-   */
-  notebook?: NoteEntry[]
-  /** Ids de recados que chegaram e o jogador ainda não viu (nem no cartão fechado, nem no Caderno). */
-  unreadNotes?: string[]
-  /**
-   * ENQUANTO VOCÊ ESTEVE FORA: os recados que o host guardou para a volta
-   * (`notes.away`), do mais antigo ao mais novo. Fica até ele fechar o cartão
-   * (`dismissAwayNotes`) e sobrevive a reconectar: o host só manda a fila uma vez.
-   */
-  awayNotes?: NoteEntry[]
-  /**
-   * MINHAS PISTAS: os cartões lidos e os que colegas mostraram, da mais antiga
-   * à mais nova (até `CLUEBOOK_MAX_CLUES`). Só entra o que o HOST confirmou
-   * (`clue.added`, `clue.shown`); o `clues.book` da entrada substitui tudo.
-   */
-  clues?: ClueEntry[]
-  /**
-   * MINHAS NOTAS: as anotações pessoais dele, de TODOS os mapas, da mais
-   * antiga à mais nova. O host guarda e devolve na entrada (`mynotes.book`);
-   * a tela muda na hora (`setMyNotes`) e manda a lista inteira logo depois.
-   * `undefined` = o host ainda não mandou.
-   */
-  myNotes?: PersonalNote[]
-  /**
-   * COLEÇÃO DE PISTAS: as coleções deste jogador ("Letreiro 5 de 12"), como o
-   * host mandou por último — a lista inteira, a cada peça nova e na entrada.
-   */
-  colecoes?: ColecaoProgresso[]
-  /**
-   * FICHA DE PERSONAGEM: o sistema de RPG da aventura, como o host mandou.
-   * `null` = a aventura não tem sistema (ou ele não está no computador do
-   * mestre); ausente = o host não serve ficha (mapa solto, mestre antigo).
-   */
-  sistemaDeRpg?: SistemaDeRpg | null
-  /** FICHA DE PERSONAGEM: os personagens das fichas dele e as fichas (tokens) dele, com ou sem personagem. Ausente = o host não mandou. */
-  personagens?: { personagens: Personagem[]; tokens: TokenDoPersonagem[] }
-  /** FICHA DE PERSONAGEM: o último "Salvar" ou "Criar minha ficha" e o que o host respondeu. */
-  envioDePersonagem?: EnvioDePersonagem
-  /**
-   * AJUSTE RÁPIDO da ficha: os ajustes que a mesa ainda não confirmou (na
-   * fila do envio juntado, ou no ar), em ordem. A ficha os desenha por cima da
-   * que o host mandou, para o "−" responder na hora. Ausente/vazio = nenhum.
-   */
-  ajustesPendentes?: readonly AjustePendente[]
-  /** O último ajuste rápido não foi confirmado (recusa, queda, prazo): a ficha voltou ao que a mesa tem. */
-  ajusteFalhou?: boolean
-  /** LIVRO DE REGRAS: o resumo que veio com o sistema. Ausente = o sistema não tem livro. */
-  resumoDoLivro?: ResumoDoLivro
-  /** LIVRO DE REGRAS: o livro que ele pediu (`pedirLivro`). Ausente = não pediu desde que o sistema chegou. */
-  livroDeRegras?: LivroDoJogador
-  /** Pista que um colega acabou de mostrar: o cartão "Gabi mostrou: Bilhete". `id` novo reabre. */
-  shownClue?: { id: number; from: string; clue: ClueEntry }
-  /** "Mostrar para…": esperando a lista, ou os colegas da mesma cena. */
-  cluePeers?: CluePeers
-  /** "Mostrar para…": o último envio e a resposta do host. */
-  clueShow?: ClueShow
-  /**
-   * TEXTO DE CHEGADA da cena onde o jogador acabou de chegar: vem uma vez, no
-   * `scene.changed`, e fica até ele fechar (`dismissArrival`). Chegar noutra
-   * cena (com ou sem texto) tira o da cena de antes. Texto puro, como o recado.
-   */
-  arrival?: { id: number; text: string }
-  /**
-   * ALARME do mestre para a cena do jogador (e outras junto). Diferente do
-   * recado, o jogador NÃO fecha: some só com `scene.alarm.end` do mesmo id,
-   * com a volta à espera ou ao reconectar (o host manda de novo se ainda valer).
-   * Texto puro, como o recado.
-   */
-  alarm?: { id: string; text: string }
-  /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
-  letterPeers?: LetterPeers
-  /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */
-  letterSend?: LetterSend
-  /**
-   * CHAT: o nome dele na sala, como o host o deu no `welcome` (com o sufixo de
-   * nome repetido: "Ana (2)"). É o nome que as menções do host usam.
-   */
-  selfName?: string
-  /** CHAT: as conversas da cena e do Global. Ausente até o `welcome`, que começa as duas vazias. */
-  chat?: ChatLog
-  /** CHAT: as menções a ele que ainda não viu, por canal. Acendem o ponto na aba Chat e no Painel. */
-  chatUnread?: ChatUnread
-  /** CHAT: a última mensagem mandada e a resposta do host. */
-  chatSend?: ChatSend
-  /**
-   * "ONDE ESTOU": o nome para os jogadores da cena onde ele está, do último
-   * snapshot. Ausente = a cena não tem nome público, e o selo não aparece.
-   */
-  sceneName?: string
-  /**
-   * DADO ROLADO NA SALA: as rolagens da mesa que chegaram (a dele também só
-   * aparece quando o host devolve), da mais antiga à mais nova, até
-   * `DICE_FEED_MAX`. É do jogador, não da cena: trocar de cena não apaga.
-   */
-  diceRolls?: DiceRollEntry[]
-  /**
-   * LUGARES: os lugares por onde o jogador passou, na ordem da primeira visita,
-   * cada um com o desenho do último recorte que ele recebeu lá. É do jogador,
-   * não da cena: aguardar o mestre ou reconectar não apaga; só o que o host
-   * deixou de lembrar (`snapshot.places`) sai.
-   */
-  places?: VisitedPlace[]
-  /** Id do lugar onde ele está agora (`snapshot.place`); ausente fora de cena ou com mestre antigo. */
-  place?: string
-  /**
-   * Ruído que o jogador ouviu: só a direção, vista da ficha dele. Some sozinho
-   * depois de `NOISE_CUE_TTL_MS`; um ruído novo toma o lugar e renova o prazo.
-   */
-  noise?: { id: string; dir: NoiseDirection }
-  /**
-   * Teste secreto que o mestre pediu a ESTE jogador, esperando a resposta.
-   * Sai quando ele responde (`answerSecretCheck`) ou o mestre encerra. Um
-   * pedido novo com outro aberto espera na fila e aparece depois, na ordem
-   * em que chegou. `label` é texto puro, como o recado.
-   */
-  secretCheck?: { id: string; label: string }
-  /**
-   * MINIGAME DE DANÇA: o convite que o mestre mandou a ESTE jogador e tudo o
-   * que chegou depois (estado, começar, pausa, colegas, desfecho), como estado
-   * puro (`player/estadoDaDanca.ts`). Sai com `fecharDanca`, ou com a sala.
-   */
-  danca?: DancaDoJogador
-  /**
-   * FOGO NA FLORESTA: o convite que o mestre mandou a ESTE jogador e o que
-   * chegou depois (estado, começar, pausa, desfecho), como estado puro
-   * (`player/estadoDoFogo.ts`). As entradas dos colegas não entram aqui (vão
-   * por `ouvirFogo`). Sai com `fecharFogo`, ou com a sala.
-   */
-  fogo?: FogoDoJogador
-  /** FOGO "Apagar o fogo" no pino: o host não deixou (`fogo.recusado`); some sozinho em `FOGO_RECUSA_AVISO_MS`. */
-  fogoRecusado?: { id: number; pinId: string; motivo: FogoMotivoDaRecusa }
-  /**
-   * BOLHA D'ÁGUA: o convite (do mestre, ou a volta do "Apagar com bolhas"
-   * deste jogador) e o que chegou depois (estado, começar, pausa, desfecho),
-   * como estado puro (`player/estadoDaBolha.ts`). Sai com `fecharBolha`, ou com a sala.
-   */
-  bolha?: BolhaDoJogador
-  /** BOLHA "Apagar com bolhas" no pino: o host não deixou (`bolha.recusado`); some sozinho em `BOLHA_RECUSA_AVISO_MS`. */
-  bolhaRecusado?: { id: number; pinId: string; motivo: BolhaMotivoDaRecusa }
-  /**
-   * ALAVANCA DA PONTE: o convite (do mestre, ou a volta do "Girar a alavanca"
-   * do pino), quem está pronto, a rodada e o fim, como estado puro
-   * (`player/estadoDaAlavanca.ts`). A ponte de cada instante (`alavanca.vivo`,
-   * 20 por segundo) não passa por aqui: vai a quem ouve (`ouvirAlavanca`).
-   */
-  alavanca?: AlavancaDoJogador
-  /** ALAVANCA "Girar a alavanca" no pino: o host não deixou (`alavanca.recusado`); some sozinho em `ALAVANCA_RECUSA_AVISO_MS`. */
-  alavancaRecusado?: { id: number; pinId: string; motivo: AlavancaMotivoDaRecusa }
-  /**
-   * MINIGAME DE PESCA: o convite (do mestre, ou a volta do "Pescar" deste
-   * jogador), o que chegou depois (estado, pausa, encerramento) e os lances
-   * que ele já mandou, como estado puro (`player/estadoDaPesca.ts`). Sai com
-   * `fecharPesca`, ou com a sala.
-   */
-  pesca?: PescaDoJogador
-  /**
-   * JOGOS DE MESA (F6): a escolha "Jogar nesta mesa", os convites e a partida
-   * na tela, como estado puro (`player/estadoDoJogoDeMesa.ts`). Sai com a sala.
-   */
-  jogoDeMesa?: JogoDeMesaDoJogador
-  /** JOGOS DE MESA: o host não deixou (`jogoDeMesa.recusado`); some sozinho em `PESCA_RECUSA_AVISO_MS`. */
-  jogoDeMesaRecusada?: { id: number; propId: string; motivo: MotivoDaRecusaDeMesa }
-  /** PESCA "Jogador toca no pino": o host não deixou (`pesca.recusado`); some sozinho em `PESCA_RECUSA_AVISO_MS`. */
-  pescaRecusada?: { id: number; pinId: string; motivo: PescaMotivoDaRecusa }
-  /**
-   * BAÚ, CAIXA E BARRIL (15/11/2026): o minigame do objeto que o host abriu
-   * nesta tela (`objeto.jogo`) e, depois da vitória, o desfecho dele. Sai com
-   * `fecharObjeto`, ou com a sala.
-   */
-  objeto?: ObjetoDoJogador
-  /** O host não abriu o objeto (`objeto.recusado`); some sozinho em `OBJETO_RECUSA_AVISO_MS`. */
-  objetoRecusado?: { id: number; propId: string; motivo: ObjetoMotivoDaRecusa }
-  /**
-   * PUZZLES (plano dos puzzles, §2.2): o puzzle em que ele está dentro, do
-   * `puzzle.vista` ao "Sair" (`sairDoPuzzle`), ou com a sala. Recarregar a
-   * página dentro dele volta para dentro: o host manda a vista de novo.
-   */
-  puzzle?: PuzzleDoJogador
-  /** O host não deixou entrar (`puzzle.recusado` sem puzzle aberto); some sozinho em `PUZZLE_RECUSA_AVISO_MS`. */
-  puzzleRecusado?: { id: number; desafioId: string; motivo: PuzzleMotivoDaRecusa }
-  /**
-   * FECHADURAS (docs/design/fechaduras/PLANO.md): a última resposta do host a
-   * uma tentativa de abrir a porta `wallId` (pelo fio do puzzle, selo
-   * `fechadura:<wallId>`). A moldura do jogador (`player/fechadura`) lê o `id`
-   * novo. Ausente = nenhuma.
-   */
-  fechaduraResposta?: RespostaDaFechaduraNoJogador
-  /**
-   * ESTÁTUAS NO MAPA (01/12): a resposta do host ao último empurrão (selo
-   * `estatuas:<propId>`): a recusa, o castigo ou a galeria resolvida, em texto
-   * pronto. Some sozinha. Ausente = nenhuma. O empurrão aceito chega pelo mapa.
-   */
-  estatuaAviso?: { id: number; tipo: 'recusa' | 'castigo' | 'resolvido'; texto: string }
-  /** DOCUMENTOS (plano dos puzzles, §2.2): o documento que ele está lendo; ausente = nenhum. */
-  documento?: DocumentoAberto
-  /** O host não deixou ler (`documento.recusado`); some sozinho em `DOCUMENTO_RECUSA_AVISO_MS`. */
-  documentoRecusado?: { id: number; motivo: DocumentoMotivoDaRecusa }
-  /**
-   * MINIGAME DE TIRO: o convite (do mestre, ou a volta do "Atirar" deste
-   * jogador), as tentativas que o host contou, a rodada liberada e o que
-   * chegou depois (estado, pausa, encerramento), como estado puro
-   * (`player/estadoDoTiro.ts`). Sai com `fecharTiro`, ou com a sala.
-   */
-  tiro?: TiroDoJogador
-  /** TIRO "Jogador toca no pino": o host não deixou (`tiro.recusado`); some sozinho em `TIRO_RECUSA_AVISO_MS`. */
-  tiroRecusado?: { id: number; pinId: string; motivo: TiroMotivoDaRecusa }
-  /**
-   * O que houve com o cartão do teste secreto que acabou de fechar: `sent` (a
-   * resposta saiu para o mestre) ou `closed` (o mestre encerrou antes). Some
-   * sozinho depois de `SECRET_CHECK_NOTICE_TTL_MS`; nunca leva o resultado.
-   */
-  secretCheckNotice?: { id: number; kind: SecretCheckNoticeKind }
-  /** "Mostrar meu mapa a…": esperando a lista, ou os colegas da mesma cena. */
-  mapPeers?: CluePeers
-  /** "Mostrar meu mapa a…": o último envio e a resposta do host. */
-  mapShare?: MapShare
-  /**
-   * Um colega (ou o mestre por ele) acabou de passar o mapa. `id` novo repete o
-   * aviso. `from: null` = MAPA DE PAPEL: o próprio mestre deu Salas a ele.
-   */
-  mapShared?: { id: number; from: string | null }
-  /** BILHETE NO LUGAR: a última marca que ele tentou deixar e o que o host respondeu. */
-  markPlace?: MarkPlace
-  /** AGIR SOBRE UMA FICHA: o pedido esperando o mestre, ou a resposta dele. */
-  tokenAction?: TokenActionNotice
-  /**
-   * AGIR SOBRE UMA FICHA, do outro lado: o mestre deixou um colega fazer algo
-   * com a ficha DESTE jogador ("Bruno: te dá um abraço"). Fica até ele fechar.
-   * `id` novo repete o aviso; `tokenName` é o nome da ficha dele, como ele a vê.
-   */
-  actedOn?: { id: number; from: string; action: TokenAction; tokenName: string; text: string }
-  /**
-   * ENCONTRO MARCADO: a espera do jogador, como o mestre a confirmou. `until`
-   * é o prazo no relógio DESTA tela (a chegada do `wait.state` mais o que
-   * faltava): o relógio do mestre é outro.
-   */
-  wait?: OwnWait
-  /** ENCONTRO MARCADO: o aviso de que a espera acabou ("Bia chegou"); `id` novo repete o aviso. */
-  waitEnded?: { id: number; end: FimDaEspera }
-  /** ENCONTRO MARCADO: ids das fichas do mapa recebido com a marca "esperando". */
-  waitingTokens?: string[]
-  /**
-   * VOLTO JÁ: o jogador saiu da mesa por um instante. A tela mostra "Você está
-   * fora da mesa · Voltar" no lugar do mapa, e a queda da conexão nesse
-   * meio-tempo não vira aviso de queda. Ausente no resto do tempo.
-   */
-  away?: true
-  /** Caminho da régua, "Mostrar a…": esperando a lista, ou os colegas da mesma cena. */
-  routePeers?: CluePeers
-  /** Caminho da régua: o último envio e a resposta do host. */
-  routeShow?: ClueShow
-  /**
-   * O caminho que um colega da cena mostrou com a régua. Fica até o jogador
-   * dispensar (`dismissSharedRoute`), até `SHARED_ROUTE_TTL_MS` ou até trocar
-   * de cena; um caminho novo toma o lugar do que estava.
-   */
-  sharedRoute?: SharedRoute
-  /**
-   * ESPIAR PELA PASSAGEM: esperando o host, o recorte do outro lado na tela
-   * (some sozinho em `durationMs`), ou a recusa. O recorte NUNCA entra em
-   * `map`, `vision` nem `explored`: é olhar, não lembrar. (`peek` é o olhar
-   * pela porta, que chega no snapshot; este é o do pino que dá vista.)
-   */
-  pinPeek?: PeekState
-  rev: number
-  playerId?: string
-  /** Motivo quando `status === 'error'`: razão do mestre ou 'connection_lost'. */
-  error?: string
-  /**
-   * A conexão caiu depois de entrar na sala e o cliente está tentando voltar
-   * sozinho. O `status` e o mapa ficam como estavam (a tela esmaece); some
-   * quando o mestre aceita a volta (`welcome`).
-   */
-  reconnecting?: ReconnectInfo
-}
 
 /** Subconjunto do WebSocket do browser que este cliente usa. */
 export interface SocketLike {
@@ -2051,216 +1406,6 @@ export interface PlayerConnection {
   retryNow(): void
   close(): void
 }
-
-export const RESUME_STORAGE_KEY = 'labirinto.resume'
-/**
- * O `ping` sai a cada 2 s e o host responde `pong`. Era 15 s, só para manter o
- * túnel acordado; agora é também a prova de vida dos dois lados, e precisa
- * caber no aceite "Grupo mostra 'Gina caiu' em 0:10" (ver `HOST_STALE_AFTER_MS`
- * do hostBridge). Numa mesa de 7 são 3,5 mensagens minúsculas por segundo.
- */
-export const PING_INTERVAL_MS = 2_000
-/**
- * Sem NADA do host há isto (nem pong, nem snapshot), o socket conta como morto
- * mesmo sem `close`: o Wi-Fi que some sem FIN deixa o navegador achando que
- * está tudo aberto por minutos. Dois pings e meio de folga; e abaixo do prazo
- * do host (6 s), para o jogador já estar voltando quando o mestre souber.
- */
-export const SILENCE_DEAD_AFTER_MS = 5_000
-/**
- * A tela acendeu e o host está mudo há mais que `SILENCE_DEAD_AFTER_MS`: um
- * ping sai na hora e, sem resposta nisto, a volta começa sem esperar a espera
- * crescente. Não derruba direto porque o silêncio pode ser só do timer da aba
- * oculta (Chrome e Edge rodam o ping 1 vez por minuto depois de 5 min em
- * segundo plano) com a conexão viva; na LAN o pong volta em milissegundos.
- */
-export const WAKE_PROBE_MS = 800
-/**
- * O tique do ping que chega isto depois do anterior (o dobro do intervalo)
- * veio de uma PÁGINA PRESA (o motor de um minigame ligando), não de um host
- * mudo: com a página livre, os tiques chegam de 2 em 2 s e o pong logo atrás.
- * Aí o silêncio é confirmado com o ping curto do `wake`, sem derrubar direto.
- */
-export const PING_ATRASADO_MS = 2 * PING_INTERVAL_MS
-/** Quanto tempo o aviso da porta ("Chegue mais perto") fica na tela. O "Trancada" fica até o jogador escolher. */
-export const DOOR_NOTICE_TTL_MS = 2500
-/** Quanto tempo a recusa do movimento ("Parede no caminho") fica na tela: 2-3 s, como a da porta. */
-export const MOVE_NOTICE_TTL_MS = 2500
-/** O aviso do esbarrão (B6) fica mais: ele traz um número que o jogador precisa ler. */
-export const ESBARROU_TTL_MS = 8000
-/** "O mestre zerou os caminhos." (B6): curto, como no protótipo aprovado. */
-export const CAMINHOS_ZERADOS_TTL_MS = 3500
-
-/** O aviso quando o host parou a ficha antes da prévia: a regra do usuário de 27/10, texto aprovado em 28/10. */
-export function textoDoEsbarrao(andou: number, pediu: number): string {
-  return andou === 0
-    ? 'Uma parede que você não via barrou o caminho. A ficha não saiu do lugar.'
-    : `Uma parede que você não via barrou o caminho. A ficha andou ${textoBlocos(andou)}, não ${pediu}.`
-}
-/** Por que a ficha parou em outro lugar que não o pedido, em uma linha curta (pouso aceito, não recusa). */
-export const MOVE_NOTICE_TEXT: Record<TokenMoveLanding, string> = {
-  nearest_floor: 'O chão sumiu debaixo da ficha: ela foi para o chão mais perto',
-}
-/** VEÍCULO: por que o "Subir" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
-export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe'
-export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
-  veiculo_cheio: 'Veículo cheio',
-  veiculo_longe: 'Chegue mais perto do veículo',
-}
-/**
- * O que o aviso do rodapé (`moveNotice`) pode dizer. CLICAR PARA ANDAR: as
- * recusas do trecho marcado (`MotivoDaCaminhada`) e o clique que nem saiu
- * (`AvisoDoClique`: chave desligada, caminho desconhecido, cercado, destino fora do Chão ou dentro de um objeto).
- */
-export type MoveNoticeReason = TokenMoveRejection | TokenMoveLanding | VehicleNotice | MotivoDaCaminhada | AvisoDoClique | AvisoDaLava
-/**
- * LAVA (15/11/2026): a recusa `agua` do host quando a água do caminho, entre as
- * que ele vê, é lava (`aguaDoRecorteQueBarra`). Só desta tela: o protocolo não
- * mudou, o host segue mandando `agua`.
- */
-export type AvisoDaLava = 'lava'
-const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
-  'unknown_token',
-  'not_owner',
-  'locked',
-  'congelado',
-  'outside_map',
-  'wall',
-  'outside_floor',
-  'occupied',
-  'a_bordo',
-  'objeto',
-  'agua',
-  'abismo',
-  'caminhada_desligada',
-  'nevoa',
-]
-
-function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada {
-  return MOVE_REJECTIONS.some((reason) => reason === value)
-}
-/** Quanto tempo o aviso do pedido da porta ("Pedido enviado", "O mestre abriu") fica na tela. */
-export const DOOR_REQUEST_NOTICE_TTL_MS = 4000
-/** Quanto tempo a recusa do pedido de esconder-se fica na tela: o mesmo do pedido da porta. */
-export const HIDE_NOTICE_TTL_MS = DOOR_REQUEST_NOTICE_TTL_MS
-/** Quanto tempo o aviso do item ("está com você", "O mestre disse não") fica na tela. */
-export const ITEM_NOTICE_TTL_MS = 4000
-/** LOJA: quanto a resposta ao "Quero" ("está com você", "O mestre não vendeu") fica na tela. O enviado fica até a resposta. */
-export const COMPRA_NOTICE_TTL_MS = ITEM_NOTICE_TTL_MS
-/** MOEDAS E TROCA: quanto o "Troca feita" (ou recusada, desfeita) fica no cartão antes de sumir. */
-export const TRADE_CLOSED_TTL_MS = 5000
-/** Quanto tempo o aviso da alavanca ("Você puxou a alavanca") fica na tela: recado curto, como o da porta. */
-export const LEVER_NOTICE_TTL_MS = DOOR_NOTICE_TTL_MS
-/** Quanto tempo o aviso do teste secreto ("Resultado enviado ao mestre") fica na tela. Curto como o da porta. */
-export const SECRET_CHECK_NOTICE_TTL_MS = 2500
-export type SecretCheckNoticeKind = 'sent' | 'closed'
-/** Quanto tempo a recusa do mestre ("não deixou passar agora") fica na tela. Mais que a porta. */
-export const TRAVEL_NOTICE_TTL_MS = 4000
-/** A recusa com motivo ("O mestre não deixou: o portão fecha à noite") é uma frase para ler: fica mais. */
-export const TRAVEL_DENIED_WITH_REASON_TTL_MS = 8000
-/** Quanto tempo "O mestre viu" e "Espere um instante" ficam no lugar da mão. */
-export const CALL_NOTICE_TTL_MS = 4000
-/**
- * "A passagem que você marcou abriu" espera mais que uma recusa: quem pediu o
- * aviso estava fazendo outra coisa, e o aviso existe para chamar a atenção dele.
- */
-export const PASSAGE_OPENED_NOTICE_TTL_MS = 12_000
-/**
- * "Você chegou" é mudança de lugar: sai quando o jogador mexe a própria ficha
- * (aí já viu onde está, mesma regra da reunião) ou depois deste teto. Era
- * 4 s, igual à recusa, e não bastava com a mesa cheia: no "Deixar todos" da
- * caixa de pedidos vários chegam juntos, e medido na jornada da caixa o aviso
- * de Carla sumia antes de alguém olhar a tela dela — com 8 s e com 20 s
- * também. O teto é o mesmo da reunião: quem sai é o gesto do jogador.
- */
-export const ARRIVAL_NOTICE_TTL_MS = 60_000
-/**
- * Pausa entre confirmar a passagem LIVRE e o pedido sair: o tempo de o cartão
- * fechar e o "Passando…" aparecer antes de a cena trocar. Curta de propósito —
- * é uma batida, não uma espera.
- */
-export const FREE_PASSAGE_BEAT_MS = 450
-/** Folga sobre o que falta dos limites do pedido de passagem: o host mede na chegada, não no envio. */
-export const TRAVEL_PACE_MARGIN_MS = 250
-/**
- * "O mestre levou você para outro lugar": quem foi LEVADO não esperava nada e
- * pode estar olhando a mesa quando o mapa troca. Mesmo teto e mesma saída
- * (mexer a ficha) do "Você chegou" e da reunião.
- */
-export const MOVED_NOTICE_TTL_MS = 60_000
-/**
- * "O mestre reuniu o grupo" espera o jogador: a reunião costuma vir depois de
- * uma pausa da mesa, com o jogador olhando para longe da tela. Some quando
- * ele mexe a própria ficha (aí já viu onde está) ou depois de um minuto.
- */
-export const GATHERED_NOTICE_TTL_MS = 60_000
-
-/**
- * O aviso da troca de cena pelo `by` que o host mandou: pediu e passou
- * ("Você chegou"), o mestre levou, o mestre reuniu o grupo, ou foi a bordo do
- * veículo que outro jogador dirigiu. Valor que ele não conhece (host de versão
- * futura) é a chegada de sempre.
- */
-export function travelPhaseOfSceneChange(by: unknown): 'arrived' | 'moved' | 'gathered' | 'rode' {
-  if (by === 'gather') return 'gathered'
-  if (by === 'master') return 'moved'
-  if (by === 'veiculo') return 'rode'
-  return 'arrived'
-}
-/**
- * Espera da reconexão automática: dobra a cada tentativa que falha, de 1 s
- * até este teto. Trinta segundos é o mais longo que um celular esperaria sem
- * a pessoa achar que o app desistiu — e a rede que volta (`online`) ou a tela
- * que acende (`visibilitychange`) cortam a espera pelo `wake`.
- */
-export const RECONNECT_MAX_DELAY_MS = 30_000
-const RECONNECT_FIRST_DELAY_MS = 1_000
-/** Fase 8: quanto o "Usar" fora da batalha espera o `item.usar.result` antes de desistir. */
-const USAR_ITEM_ESPERA_MS = 8_000
-/** Depois disto fora, a tela oferece "Reconectar" (as tentativas sozinhas continuam). */
-export const MANUAL_RECONNECT_AFTER_MS = 30_000
-/**
- * Tentativa que nem abre nem fecha (Wi-Fi trocando de rede, rota que some)
- * é abandonada depois disto: sem o prazo, ela prenderia a reconexão para sempre.
- */
-export const RECONNECT_ATTEMPT_TIMEOUT_MS = 8_000
-/** Quanto tempo a resposta do mestre ao pedido de ação ("O mestre aceitou: Empurrar Severa") fica na tela. */
-export const TOKEN_ACTION_NOTICE_TTL_MS = 5000
-/**
- * "Bia chegou" / "O prazo acabou": quem espera costuma estar olhando a mesa, e
- * não a tela — mesmo teto do "Você chegou". Some antes se ele fechar.
- */
-export const WAIT_ENDED_NOTICE_TTL_MS = 60_000
-/**
- * Quanto tempo o caminho que um colega mostrou fica no mapa sem ser
- * dispensado: o bastante para ir andando por ele, e não para sempre.
- */
-export const SHARED_ROUTE_TTL_MS = 120_000
-/** O que o caminho da régua deixa na tela: lista de colegas, resultado do envio e o caminho recebido. */
-const NO_ROUTE: Pick<PlayerState, 'routePeers' | 'routeShow' | 'sharedRoute'> = { routePeers: undefined, routeShow: undefined, sharedRoute: undefined }
-/** Quanto tempo a recusa do espiar ("Não dá para espiar daqui") fica na tela: curta, como a da porta. */
-export const PEEK_NOTICE_TTL_MS = 2500
-/**
- * Quanto o "Olhando…" espera a resposta do host. Na LAN ela vem em milissegundos;
- * passado isto, o pedido se perdeu e o botão volta, em vez de travar até trocar de cena.
- */
-export const PEEK_WAIT_TIMEOUT_MS = 8000
-const SOCKET_OPEN = 1
-/** Mede o tamanho em bytes do que vai pelo socket (o servidor conta bytes, não caracteres). */
-const utf8 = new TextEncoder()
-const CONNECTION_LOST = 'connection_lost'
-
-/** Espera antes da tentativa `attempt` (1 = a primeira depois da queda). */
-export function reconnectDelayMs(attempt: number): number {
-  const exponent = Math.max(0, attempt - 1)
-  return Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_FIRST_DELAY_MS * 2 ** exponent)
-}
-
-/**
- * Pausa entre um trecho aceito e o próximo do "Andar até aqui": o tempo do
- * deslize da ficha, para a esquina aparecer na tela antes da curva.
- */
-export const WALK_LEG_PAUSE_MS = TOKEN_GLIDE_MS
 
 /** Caminhada em curso: os trechos que faltam e o pedido que espera o host. */
 interface Walk {
