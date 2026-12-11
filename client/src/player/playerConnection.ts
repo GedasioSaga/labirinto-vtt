@@ -1,18 +1,17 @@
-import type { MapData, RegionPoint, Token } from '../types/map'
-import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
+import type { MapData, Token } from '../types/map'
 import { URL_DA_MIDIA_NA_SALA } from '../lib/midia'
 import { baixarVideoDaCutscene } from './baixarVideoDaCutscene'
-import { isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
-import { parsePlayerAreaTriggers, type PlayerAreaTrigger } from '../lib/areaTriggers'
-import { decodeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
-import { lerLuzDoJogador, type LuzDoJogador } from '../lib/periodo'
+import { isHazardKind, parsePlayerHazards } from '../lib/hazards'
+import { parsePlayerAreaTriggers } from '../lib/areaTriggers'
+import { decodeExploration, type ExploredWire } from '../lib/exploration'
+import { lerLuzDoJogador } from '../lib/periodo'
 import { lerPortasPorAtravessar } from '../lib/portasPorAtravessar'
 import { PLAYER_MESSAGE_MAX_BYTES, type PlayerMessage } from '../net/protocol'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
-import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
+import { lerCaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   parseChatMessage,
@@ -20,7 +19,6 @@ import {
   parseElsewhere,
   parseLetterMessage,
   parseMapShareMessage,
-  type OwnTokenElsewhere,
   parseSomFalhou,
   SOM_DESLOCAMENTO_MAX_S,
   type SomFalhouMessage,
@@ -30,26 +28,17 @@ import {
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
-import { lembrar } from './objetosLembrados'
-import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
-import type { TerrenoAlto } from '../lib/terrenoAlto'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import {
   lerCutsceneCarregando,
   lerCutscenePronta,
   parseAccountHostMessage,
   parseSnapshotPlaces,
-  VIEW_RESYNC_MIN_INTERVAL_MS,
-  VIEW_REJECTED_MIN_INTERVAL_MS,
-  type CampoDaTela,
   type CutsceneCarregandoMessage,
   type CutsceneProntaMessage,
   type CutsceneVideoDoJogador,
   type CutsceneVideoPrepararMessage,
-  type SnapshotPlaces,
 } from '../net/protocol'
-import { rememberPlace } from './playerPlaces'
-import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
 import { parseDancaPlayerMessage, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { parseFogoPlayerMessage, type FogoPlayerMessage } from '../net/protocoloDoFogo'
 import { parseBolhaPlayerMessage, type BolhaPlayerMessage } from '../net/protocoloDaBolha'
@@ -68,7 +57,7 @@ import { estaCongelada } from '../regras/congelado'
 import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
-import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
+import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, lerObjetoDoFio } from '../lib/fio/validar'
 import type { CluePeers } from './conexao/avisos'
 import {
   EMPTY_CHAT_LOG,
@@ -81,7 +70,7 @@ import {
   withClue,
 } from './conexao/chatECorreio'
 import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS } from './conexao/itensETrocas'
-import { type PlayerFloors, type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
+import { type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
   isMoveRejection,
@@ -91,6 +80,7 @@ import {
 } from './conexao/prazos'
 import { type StorageLike, type PlayerConnectionOptions } from './conexao/opcoes'
 import { criarVariaveis } from './conexao/variaveis'
+import { criarTelaDoMestre } from './conexao/telaDoMestre'
 import { criarSocketEVoltaDeQueda } from './conexao/socketEVoltaDeQueda'
 import { writeAparelho } from './conexao/memoriaDoAparelho'
 import {
@@ -102,9 +92,6 @@ import {
   isRoofPeek,
   isMapShape,
   parseFloors,
-  isExploredEdits,
-  isMapPatchShape,
-  aplicarPatchDoAlto,
 } from './conexao/leitoresDaVista'
 import {
   type PendingMove,
@@ -293,7 +280,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get scheduleMyNotes() { return scheduleMyNotes },
     get clearTokenAction() { return clearTokenAction },
     get clearWaitEndedTimer() { return clearWaitEndedTimer },
-    forgetSceneLocals,
+    get forgetSceneLocals() { return forgetSceneLocals },
     editOwnToken,
     get comecarEnvioDePersonagem() { return comecarEnvioDePersonagem },
     get cabeNoTeto() { return cabeNoTeto },
@@ -387,6 +374,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     url,
     handleMessage,
     get clearEnvioDePersonagemTimer() { return clearEnvioDePersonagemTimer },
+    walkMovedByOthers,
+    get avisoDosCaminhosZerados() { return avisoDosCaminhosZerados },
+    get passageWatchAfter() { return passageWatchAfter },
   }
   const peloBilhete: boolean = ctx.pendingBilhete !== null
   const isHidden = options.isHidden ?? (() => false)
@@ -960,244 +950,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     return null
   }
 
-  /**
-   * A cena na tela vai trocar (o mestre deixou passar, ou o jogador vai olhar
-   * por outra ficha): tudo o que era dela perde o sentido — movimento ainda sem
-   * resposta (o `x`/`y` dele é do outro mapa e seria reaplicado em cima do
-   * novo), sinais, laser, avisos e a lista de "Mostrar para…", que era de quem
-   * estava na cena de antes.
-   */
-  function forgetSceneLocals(): void {
-    ctx.pending.clear()
-    clearSignalTimers()
-    clearLaserTimer()
-    clearPlayerLasers()
-    resetOwnLaser()
-    clearDoorNotice()
-    clearMoveNotice()
-    setState({ signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, moveNotice: undefined, cluePeers: undefined, clueShow: undefined })
-  }
-
-  function applySnapshot(
-    rev: number,
-    mapaRecebido: MapData,
-    vision: RegionPoint[][],
-    explored: Exploration | undefined,
-    ownTokens: string[],
-    concealed: RegionPoint[][],
-    batalha: boolean,
-    caminhos: CaminhosDaBatalha | undefined,
-    partyTokens: string[],
-    hazards: PlayerHazard[],
-    sceneName: string | undefined,
-    where: SnapshotPlaces,
-    gatilhos: PlayerAreaTrigger[],
-    andares: PlayerFloors | undefined,
-    luz: LuzDoJogador | undefined,
-    glimpses: RegionPoint[][],
-    elsewhere: OwnTokenElsewhere[],
-    peek: RoofPeek | undefined,
-    waitingTokens: string[],
-    porAtravessar: readonly string[],
-    olhares: OlharDaVisao[] | undefined,
-    alto: TerrenoAlto | undefined,
-    ondas: RegionPoint[] | undefined,
-    exploredWire?: ExploredWire,
-  ): void {
-    if (rev <= ctx.state.rev) return
-    // CAMADAS (aditivo, `isMapShape` não muda): `camadasDoJogador` torto vira
-    // ausente, a ordem padrão; ausente é tolerado (mapa antigo, host antigo).
-    const map = comCamadasDoJogadorLidas(mapaRecebido)
-    // Outra cena: o resto do caminho era do mapa de antes.
-    if (ctx.state.map !== undefined && ctx.state.map.id !== map.id) stopWalk()
-    else if (walkMovedByOthers(map)) stopWalk()
-    // Base para o próximo `patch` (view.patch): sempre a última tela CHEIA do mestre.
-    ctx.received = { rev, map, vision, explored, exploredWire, ownTokens, concealed, alto }
-    let next = map
-    // Reaplica, em ordem, só os movimentos ainda não confirmados pelo mestre.
-    for (const [reqId, move] of ctx.pending) {
-      const token = next.tokens.find((t) => t.id === move.tokenId)
-      if (!token) {
-        ctx.pending.delete(reqId)
-        continue
-      }
-      move.prevX = token.x
-      move.prevY = token.y
-      next = withTokenAt(next, move.tokenId, move.x, move.y)
-    }
-    // LUGARES: o desenho sai do recorte do MESTRE (`map`), não do `next` com os
-    // movimentos otimistas — e nem leva ficha nenhuma (`placeSketch`).
-    const { place, places: remembered } = where
-    const places = place === undefined ? ctx.state.places : rememberPlace(ctx.state.places ?? [], place, map, explored, concealed, remembered)
-    // Chegada pelo atalho na MESMA cena: o mapa é o mesmo, então a câmera não
-    // reenquadra sozinha — a tela centra a ficha quando chega um pedido novo.
-    const atalho = ctx.arrivalFromMapId !== null && ctx.arrivalFromMapId === map.id
-    ctx.arrivalFromMapId = null
-    const arrivalFocus = atalho ? { seq: (ctx.state.arrivalFocus?.seq ?? 0) + 1, tokenId: arrivedToken(next, ownTokens) } : ctx.state.arrivalFocus
-    ctx.arrivalTokenId = null
-    // `sceneName` entra SEMPRE, inclusive `undefined`: snapshot sem nome apaga o selo da cena anterior.
-    // ESCONDER-SE: o mestre deixou — a ficha PEDIDA chega oculta para jogadores, e a espera acaba.
-    // Só ela conta: outra ficha própria que o mestre já ocultou chega com `secret` em todo snapshot.
-    const hide = ctx.state.hide
-    const hideDone =
-      hide?.phase === 'waiting' && ownTokens.includes(hide.tokenId) && next.tokens.some((t) => t.id === hide.tokenId && t.secret === true)
-    // A ficha pedida mudou de dono: o pedido não tem mais a quem valer, e a espera travaria o botão.
-    const hideLost = hide?.phase === 'waiting' && !ownTokens.includes(hide.tokenId)
-    if (hideDone || hideLost) clearHideTimer()
-    // PORTAS POR ATRAVESSAR: só id de porta do mapa que chegou (mestre com bug ou mensagem forjada não marca parede).
-    // `isMapShape` não confere `walls`: recorte sem o campo chega aqui sem ele, e aí não há porta a marcar.
-    const walls: readonly unknown[] = Array.isArray(map.walls) ? map.walls : []
-    const doorIds = new Set(walls.flatMap((w) => (isRecord(w) && w.door !== null && w.door !== undefined && typeof w.id === 'string' ? [w.id] : [])))
-    const doorsToCross = porAtravessar.filter((id) => doorIds.has(id))
-    // OBJETOS LEMBRADOS (J5): do recorte do MESTRE (`map`); outra cena zera, e o
-    // lembrado cujo centro ele vê agora sem o objeto vir no recorte é esquecido.
-    const objetosLembrados = lembrar(ctx.state.objetosLembrados, map, vision)
-    // O mapa chegou: quem pedia ficha já tem uma, e o pedido termina aqui.
-    setState({
-      status: 'playing',
-      rev,
-      map: next,
-      objetosLembrados,
-      vision,
-      explored,
-      ownTokens,
-      partyTokens,
-      concealed,
-      glimpses,
-      hazards,
-      gatilhos,
-      andares,
-      luz,
-      porAtravessar: doorsToCross,
-      olhares,
-      ondas,
-      alto,
-      batalha: batalha ? true : undefined,
-      // MODO BATALHA (B6): fora da batalha não há caminho; o aviso do zerar só dentro da mesma batalha.
-      caminhos: batalha ? caminhos : undefined,
-      caminhosZerados: avisoDosCaminhosZerados(ctx.state.caminhos, batalha ? caminhos : undefined),
-      sceneName,
-      place,
-      places,
-      elsewhere,
-      peek,
-      waitingTokens,
-      error: undefined,
-      seatClaim: undefined,
-      arrivalFocus,
-      ...passageWatchAfter(next),
-      ...(hideDone || hideLost ? { hide: undefined } : {}),
-    })
-  }
-
-  /**
-   * A ficha que atravessou o atalho: a que o host disse, se for dele e estiver
-   * no mapa; senão (host antigo, sem `tokenId`) a primeira dele no mapa.
-   */
-  function arrivedToken(map: MapData, ownTokens: readonly string[]): string | null {
-    const noMapa = (id: string) => ownTokens.includes(id) && map.tokens.some((t) => t.id === id)
-    if (ctx.arrivalTokenId !== null && noMapa(ctx.arrivalTokenId)) return ctx.arrivalTokenId
-    return ownTokens.find(noMapa) ?? null
-  }
-
-  /**
-   * TELA RECUSADA (análise 18/11/2026, 2.2): o snapshot veio com `campo` torto e
-   * foi descartado inteiro; a tela fica na de antes. Diz ao mestre QUAL campo
-   * (só o nome), no máximo uma vez por `VIEW_REJECTED_MIN_INTERVAL_MS`. Não
-   * pede a tela de novo: o mesmo host mandaria o mesmo campo torto, em laço.
-   */
-  function recusarTela(campo: CampoDaTela): void {
-    const at = Date.now()
-    if (at - ctx.lastViewRejectedAt < VIEW_REJECTED_MIN_INTERVAL_MS) return
-    if (send({ type: 'view.rejected', campo })) ctx.lastViewRejectedAt = at
-  }
-
-  /** Pede a tela inteira ao mestre, no máximo uma vez por `VIEW_RESYNC_MIN_INTERVAL_MS` (o limite dele). */
-  function askResync(): void {
-    const at = Date.now()
-    if (at - ctx.lastResyncAt < VIEW_RESYNC_MIN_INTERVAL_MS) return
-    if (send({ type: 'view.resync' })) ctx.lastResyncAt = at
-  }
-
-  /**
-   * Só o que mudou, em cima da última tela do mestre (`received`). Base que
-   * não é a nossa (mensagem perdida no caminho) ou patch que não encaixa: a
-   * tela fica como está e pede a inteira. O patch só cobre mapa/visão/memória/
-   * fichas próprias/oculto: o resto (vez, festa, perigo, nome da cena, lugares,
-   * gatilhos, andares, relógio, vãos) segue com o que já está em `state`.
-   */
-  function applyPatch(data: Record<string, unknown>): void {
-    const { rev, base } = data
-    if (!isFiniteNumber(rev) || !isFiniteNumber(base) || rev <= ctx.state.rev) return
-    if (ctx.received === null || ctx.received.rev !== base) {
-      askResync()
-      return
-    }
-    const map = data.map === undefined ? ctx.received.map : isMapPatchShape(data.map) ? applyMapPatch(ctx.received.map, data.map) : null
-    if (map === null || !isMapShape(map)) {
-      askResync()
-      return
-    }
-    // Fase 2 da arrumação: opcional torto sai sozinho com aviso e vale o de antes (como ausente); só obrigatório torto
-    // (`map`, `vision`) ou o que não encaixa na base pede a inteira.
-    const opcional = leitorTolerante('jogador:view.patch')
-    let explored = ctx.received.explored
-    let exploredWire = ctx.received.exploredWire
-    const decoded = opcional('explored', data.explored, decodeExploration)
-    const edits = data.explored === undefined ? opcional('exploredEdits', data.exploredEdits, comoLeitor(isExploredEdits)) : undefined
-    if (decoded !== undefined) {
-      explored = decoded
-      exploredWire = data.explored as ExploredWire // as: `decodeExploration` acabou de validar o formato inteiro
-    } else if (edits !== undefined) {
-      // Só os trechos que mudaram, em cima do último explorado que veio no fio; sem base, ou sem encaixe, pede a inteira.
-      const wire = exploredWire === undefined ? null : applyExploredEdits(exploredWire, edits)
-      const editado = wire === null ? null : decodeExploration(wire)
-      if (wire === null || editado === null) return askResync()
-      explored = editado
-      exploredWire = wire
-    }
-    const vision = data.vision === undefined ? ctx.received.vision : isVision(data.vision) ? data.vision : null
-    if (vision === null) return askResync()
-    const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? ctx.received.ownTokens
-    const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? ctx.received.concealed
-    // PORTAS POR ATRAVESSAR no patch (caça 12/11, O2): ausente (ou torta) = as mesmas de antes; `[]` = nenhuma.
-    const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? ctx.state.porAtravessar ?? []
-    // QUEDA DO ALCANCE no patch: ausente = os mesmos de antes (conferidos de novo contra a visão nova); `[]` = nenhum.
-    const olhares = lerOlhares(data.olhares === undefined ? ctx.state.olhares : data.olhares, vision.length)
-    // CEGUEIRA no patch: ausente = as mesmas de antes; `[]` = nenhuma.
-    const ondas = lerOndas(data.ondas === undefined ? ctx.state.ondas : data.ondas)
-    // TERRENO ALTO no patch: ausente = o mesmo de antes; torto ou de outra tela = pede a inteira.
-    const alto = data.alto === undefined ? ctx.received.alto : aplicarPatchDoAlto(ctx.received.alto, data.alto)
-    if (alto === null) return askResync()
-    // MODO BATALHA no patch (análise 18/11, 2.2): ausente (ou torto) = o mesmo de antes; `null` = nenhum.
-    const caminhos = data.caminhos === null ? undefined : (opcional('caminhos', data.caminhos, lerCaminhosDaBatalha) ?? ctx.state.caminhos)
-    applySnapshot(
-      rev,
-      map,
-      vision,
-      explored,
-      ownTokens,
-      concealed,
-      ctx.state.batalha === true,
-      caminhos,
-      ctx.state.partyTokens ?? [],
-      ctx.state.hazards ?? [],
-      ctx.state.sceneName,
-      {},
-      ctx.state.gatilhos ?? [],
-      ctx.state.andares,
-      ctx.state.luz,
-      ctx.state.glimpses ?? [],
-      ctx.state.elsewhere ?? [],
-      ctx.state.peek,
-      ctx.state.waitingTokens ?? [],
-      porAtravessar,
-      olhares,
-      alto,
-      ondas,
-      exploredWire,
-    )
-  }
+  const { forgetSceneLocals, applySnapshot, recusarTela, applyPatch } = criarTelaDoMestre(ctx)
 
   /** Desfaz o movimento recusado. `false` = pedido desconhecido (já resolvido, ou de antes de trocar de cena). */
   /** LAVA: a água que barrou este passo (a primeira do trecho, entre as que ele vê) é lava? */
