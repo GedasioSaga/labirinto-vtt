@@ -52,7 +52,7 @@ import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
 import { abrirCanalDoNavegador } from './net/visaoDeTeste/canal'
 import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
-import { criarControladorDaVisao, donosDasFichas, fichaDoMundo, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
+import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { hostPlayerChanges } from './net/playerChanges'
 import { setPinPassageFromRequest } from './net/pinPassageFromRequest'
 import { useSignalStore } from './stores/signalStore'
@@ -90,15 +90,13 @@ import { playSignalSound } from './lib/signalSound'
 import { comSomDePassagem, instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import { faceRangeCellsOrNull } from './lib/tokenVulto'
 import { createSignalRouter } from './net/chamadoDeFundo'
-import { tableSceneKey, type AppliedItems, type MasterChatState, type PinClueState, type PlayerInfo, type SecretCheckState } from './net/hostSession'
-import { tableScreenUrl } from './lib/tableScreen'
-import { giftScenesOf, OpenRoom, RoomPanel, roomPanelTokensOf, type RoomPanelProps } from './components/RoomPanel'
-import { hostCluesProps } from './components/CluesSection'
-import { alvosDoAcervo, darDoAcervo, masterDestinationMarks, partyDestinations, partyItemChange, partyMembers, peopleByScene } from './lib/party'
+import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
+import { OpenRoom, RoomPanel, type RoomPanelProps } from './components/RoomPanel'
+import { alvosDoAcervo, darDoAcervo, masterDestinationMarks, partyMembers, peopleByScene } from './lib/party'
 import { itemParaDar } from './lib/acervoDeItens'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from './stores/acervoDeItensStore'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
-import { congelamentoDaMesa, estaCongelada } from './lib/congelar'
+import { estaCongelada } from './lib/congelar'
 import { useDestinationStore } from './stores/destinationStore'
 import { useCenaQueEspera } from './stores/useCenaQueEspera'
 import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
@@ -120,7 +118,6 @@ import { AvisoDaRotina } from './components/AvisoDaRotina'
 import { PaginaMesa } from './components/livro/PaginaMesa'
 import { TopoDaSala } from './components/livro/TopoDaSala'
 import { Acoes } from './components/grimorio/Botao'
-import { Fichas } from './components/grimorio/Ficha'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import { contarPedindo } from './lib/grupoPorCena'
 import { ask } from '@tauri-apps/plugin-dialog'
@@ -225,10 +222,9 @@ import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFre
 import type { DrawingTool } from './types/tools'
 import { MapSettingsButton } from './components/MapSettingsDialog'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
-import { BotaoDoLivroDeRegras, PersonagensDaAventura } from './components/PersonagensSection'
+import { BotaoDoLivroDeRegras } from './components/PersonagensSection'
 import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/useFichasDoAcervo'
 import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
-import { ContasDosJogadoresDoApp } from './components/ContasDosJogadores'
 import type { BolhaAoVivo } from './net/bolhaNoHost'
 import type { AlavancaAoVivo } from './net/alavancaNoHost'
 import type { PuzzleAoVivo } from './net/puzzleNoHost'
@@ -293,6 +289,7 @@ import { propsDoSegredoNoPainel } from './doApp/propsDoSegredo'
 import { acoesDasImagens } from './doApp/imagensNoEditor'
 import { acoesDoAcervo } from './doApp/acervoNoEditor'
 import { acoesDoFundo } from './doApp/fundoDoMapa'
+import { propsDaSala } from './doApp/propsDaSala'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -382,7 +379,6 @@ function App() {
   const setMovementRules = useMapStore((state) => state.setMovementRules)
   const setWorldMap = useMapStore((state) => state.setWorldMap)
   const arrivalTextSettings = useArrivalTextSettings()
-  const setOutdoor = useMapStore((state) => state.setOutdoor)
   const setSceneFloor = useMapStore((state) => state.setSceneFloor)
   const setSceneVisionCells = useMapStore((state) => state.setSceneVisionCells)
   const setSceneDark = useMapStore((state) => state.setSceneDark)
@@ -1104,176 +1100,15 @@ function App() {
         onDelete={(sceneKey, id) => hostBridgeRef.current?.masterChatDelete(sceneKey, id)}
       />
     )
-  /** O que o livro da mesa sabe da sala (só no Tauri): o topo da Sala, a página Grupo e a página Mesa leem daqui. */
-  const salaProps = (): RoomPanelProps => {
-    const world = roomPanelWorld()
-    const members = partyMembers(roomPlayers, world)
-    // CONGELAR FICHA: toda ficha na mão de um jogador — a própria, a emprestada, o ajudante.
-    const fichasDeJogador = roomPlayers.flatMap((player) => player.tokenIds)
-    return {
-        room: room,
-        players: roomPlayers,
-        tokens: roomPanelTokensOf(world),
-        party: {
-          members,
-          destinations: partyDestinations(world, adventure?.scenes),
-          onGoTo: (member) => {
-            // "Ir lá" em OUTRO jogador é o mestre escolhendo a vista: desliga o seguir.
-            useFollowStore.getState().irAteJogador(member.playerId)
-            // PISOS: e o editor no piso da ficha (ausente = térreo).
-            if (member.token !== null) useAdventureStore.getState().goToPointNoPiso(member.sceneId, { x: member.token.x, y: member.token.y }, member.token.piso ?? 0)
-          },
-          onSend: (playerId, sceneId, pinId) => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId) ?? false,
-          // ITEM PEGÁVEL: tirar, devolver ao chão ou dar, gravado na cena
-          // da ficha (fora do desfazer, em todo passo dele). A cena de
-          // fundo não passa pelo `useMapStore`: o snapshot sai por aqui.
-          onItem: (action) => {
-            const change = partyItemChange(world, action, crypto.randomUUID())
-            if (change === null || !applyItemsInScene(change)) return false
-            notificarPontes((ponte) => ponte.notifyMapChanged())
-            return true
-          },
-          followingId,
-          onToggleFollow: (member) => useFollowStore.getState().toggle(member.playerId),
-          // "Ver tela": atalho da Visão de jogador, no Olhar, na ficha do jogador na cena dele
-          // e com a memória dele. Uma janela só: com ela aberta, troca para esta ficha.
-          onViewScreen: (member) => {
-            const ficha = member.token === null ? null : fichaDoMundo(world, member.token.id, member.name)
-            if (ficha !== null) visaoDeTeste.verTela(ficha)
-          },
-          // Recado para um jogador só: sem sala não há quem leia.
-          onNote: room === null ? undefined : (playerId, text) => hostBridgeRef.current?.playerNote(playerId, text) ?? null,
-          // MOEDAS E TROCA: a oferta vai pela sessão, só ao jogador da linha; sem sala não há quem responda.
-          onTrade:
-            room === null
-              ? undefined
-              : (member, proposta) => (member.token === null ? 'unavailable' : (hostBridgeRef.current?.proposeTrade(member.playerId, member.token.id, proposta) ?? 'unavailable')),
-          // "Ver" da marca "vamos para cá": a mesma ida do "Ir lá", até a marca e não até a ficha.
-          onViewDestination: (member) => {
-            if (member.playerId !== followingId) useFollowStore.getState().stop()
-            if (member.destination !== undefined) useAdventureStore.getState().goToPoint(member.sceneId, member.destination)
-          },
-          // "Trazer" a ficha que ficou em outra cena: sem sala não há sessão que saiba do dono.
-          onBring: room === null ? undefined : (playerId, tokenId) => hostBridgeRef.current?.bringToken(playerId, tokenId) ?? false,
-          // CONGELAR FICHA: mudança de MESA em toda cena carregada (fora do
-          // Ctrl+Z). A cena de fundo não passa pelo `useMapStore`: o recorte
-          // novo sai por aqui, como no `onItem`.
-          congelar: {
-            ...congelamentoDaMesa(fichasDeJogador, world),
-            onChange: (congelar) => {
-              if (congelar) useAdventureStore.getState().congelarFichas(new Set(fichasDeJogador), true)
-              else useAdventureStore.getState().descongelarTodas()
-              notificarPontes((ponte) => ponte.notifyMapChanged())
-            },
-          },
-        },
-        // Mapa solto não tem para onde viajar: o diário só aparece com aventura aberta.
-        travelLog: adventure === null ? undefined : { entries: travelLog, onUndo: undoTravel },
-        periodo: {
-          periodo: periodoAtual,
-          externa: map.externa === true,
-          ...(map.periodoFixo === undefined ? {} : { periodoFixo: map.periodoFixo }),
-          onPeriodoChange: (periodo) => useAdventureStore.getState().setPeriodo(periodo),
-          onExternaChange: setOutdoor,
-        },
-        clues: hostCluesProps({
-          world,
-          members,
-          clues: pinClues,
-          audiences: pinAudiences,
-          stopFollow: () => useFollowStore.getState().stop(),
-          goToPoint: (sceneId, point) => useAdventureStore.getState().goToPoint(sceneId, point),
-          setPinAudience: (pinId, playerIds) => hostBridgeRef.current?.setPinAudience(pinId, playerIds),
-        }),
-        secretCheck: {
-          players: roomPlayers.map((player) => ({ playerId: player.playerId, name: player.name, playing: player.status === 'playing' })),
-          checks: secretChecks,
-          onAsk: (label, playerIds) => hostBridgeRef.current?.secretCheck(label, playerIds) ?? null,
-          onClose: (checkId) => hostBridgeRef.current?.closeSecretCheck(checkId),
-        },
-        // GRUPO POR CENA: a cena aberta primeiro, depois a ordem da lista Cenas; no mapa solto, um grupo com o nome do mapa.
-        cenaAberta: adventure === null ? null : activeSceneId,
-        ordemDasCenas: adventure === null ? [] : scenesPanel.map((scene) => ({ id: scene.id, name: scene.name })),
-        mapName: map.name,
-        onIrACena: handleSelectScene,
-        // Congelar a cena: mudança de MESA, como o "Congelar todos" (fora do Ctrl+Z).
-        onCongelarCena: (tokenIds, congelar) => {
-          useAdventureStore.getState().congelarFichas(new Set(tokenIds), congelar)
-          notificarPontes((ponte) => ponte.notifyMapChanged())
-        },
-        pausedScenes: pausedScenes,
-        onPausarCena: room === null ? undefined : handleToggleScenePause,
-        onAnswerTravel: (requestId, allow) => hostBridgeRef.current?.answerTravel(requestId, allow),
-        tunnel: tunnel,
-        savedTableNames: savedTableNames(),
-        onStart: abrirSalaPeloLivro,
-        onStop: () => void handleStopRoom(),
-        onStartTunnel: () => void hostBridgeRef.current?.startTunnel(),
-        onStopTunnel: () => void hostBridgeRef.current?.stopTunnel(),
-        onAssign: (playerId, tokenId) => hostBridgeRef.current?.assignToken(playerId, tokenId),
-        onUnassign: (playerId, tokenId) => hostBridgeRef.current?.unassignToken(playerId, tokenId),
-        onLend: (playerId, tokenId, terms) => hostBridgeRef.current?.lendToken(playerId, tokenId, terms),
-        onKick: (clientId) => void hostBridgeRef.current?.kick(clientId),
-        onStoreTokens: (playerId) => hostBridgeRef.current?.storeTokens(playerId),
-        onDismiss: (playerId) => hostBridgeRef.current?.dismissPlayer(playerId),
-        onHandOver: (playerId, heirId) => hostBridgeRef.current?.handOverPlayer(playerId, heirId),
-        onLendTokens: (ownerId, borrowerId) => hostBridgeRef.current?.lendTokens(ownerId, borrowerId),
-        onEndLoans: (ownerId) => hostBridgeRef.current?.endLoans(ownerId),
-        onVisionRadiusChange: (playerId, radius) => hostBridgeRef.current?.setVisionRadius(playerId, radius),
-        onVisionFactorChange: (playerId, factor) => hostBridgeRef.current?.setVisionFactor(playerId, factor),
-        onRevealPlan: (playerId) => hostBridgeRef.current?.revealPlan(playerId),
-        onHidePlan: (playerId) => hostBridgeRef.current?.hidePlan(playerId),
-        onGiveGroupView: (playerId) => hostBridgeRef.current?.giveGroupView(playerId) ?? null,
-        onShareMap: (fromPlayerId, toPlayerId) => hostBridgeRef.current?.shareMap(fromPlayerId, toPlayerId) ?? false,
-        giftScenes: giftScenesOf(world),
-        onGiveMap: (playerId, sceneId, roomIds) => hostBridgeRef.current?.giveRoomsMap(playerId, sceneId, roomIds) ?? 0,
-        laserOn: laserToggled,
-        onToggleLaser: () => {
-          // Laser e Ruído disputam o mesmo clique no mapa: ligar um desliga o outro.
-          useNoiseStore.getState().setArmed(false)
-          useLaserStore.getState().setToggled(!useLaserStore.getState().toggled)
-        },
-        table: {
-          url: room === null || room.urls[0] === undefined || tableKey === null ? null : tableScreenUrl(room.urls[0], room.code, tableKey),
-          scenes: [world.open, ...world.background].map((scene) => ({ key: tableSceneKey(scene), name: scene.name })),
-          sceneKey: tableScene,
-          screens: tableScreens,
-          onSceneChange: (key) => {
-            setTableScene(key)
-            hostBridgeRef.current?.setTableScene(key)
-          },
-        },
-        noise: {
-          armed: noiseArmed,
-          rangeCells: noiseRangeCells,
-          onToggle: () => {
-            useLaserStore.getState().setToggled(false)
-            useNoiseStore.getState().setArmed(!useNoiseStore.getState().armed)
-          },
-          onRangeChange: (cells) => useNoiseStore.getState().setRangeCells(cells),
-        },
-        // VISÃO DE JOGADOR: com ou sem sala, o teste é à parte da mesa.
-        visaoDeJogador: {
-          aberta: estadoDaVisao.aberta,
-          fichaAberta: estadoDaVisao.ficha?.nome ?? null,
-          fichas: fichasDaVisao,
-          fichaSelecionadaId,
-          onAbrir: (tokenId) => visaoDeTeste.abrir(tokenId),
-          onMostrar: () => visaoDeTeste.mostrar(),
-          onFechar: () => visaoDeTeste.fechar(),
-        },
-        // PERSONAGENS e CONTAS no fim da página Grupo, também no mapa solto (pergunta antes de virar aventura).
-        // O Livro de regras vem junto só com a sala fechada: aberta, ele mora na página Mesa.
-        rpg: (
-          <div className="lb-grupo-fichas">
-            <Fichas>
-              <PersonagensDaAventura garantirAventura={garantirAventuraDoMapa} comLivro={room === null} mapa={{ host: () => canvasHostRef.current, vista: vistaDoCanvas }} />
-              <ContasDosJogadoresDoApp />
-            </Fichas>
-          </div>
-        ),
-    }
-  }
+  /** O que o livro da mesa sabe da sala (só no Tauri): doApp/propsDaSala.tsx, lido na hora da chamada, como antes. */
+  const salaProps = (): RoomPanelProps =>
+    propsDaSala({
+      map, room, roomPlayers, roomPanelWorld, adventure, activeSceneId, hostBridgeRef, notificarPontes, followingId,
+      visaoDeTeste, estadoDaVisao, fichasDaVisao, fichaSelecionadaId, travelLog, undoTravel, periodoAtual, pinClues, pinAudiences,
+      secretChecks, scenesPanel, handleSelectScene, pausedScenes, handleToggleScenePause, tunnel, savedTableNames, abrirSalaPeloLivro,
+      handleStopRoom, laserToggled, tableKey, tableScene, tableScreens, setTableScene, noiseArmed, noiseRangeCells,
+      garantirAventuraDoMapa, canvasHostRef, vistaDoCanvas,
+    })
   const dismissToast = useToastStore((state) => state.dismiss)
   // ABERTO SÓ PARA LEITURA (Fase 2, item 3): as marcas de `useSoLeituraStore` entram na pilha de avisos.
   const pilhaDeAvisos = useAvisosDeSoLeitura(toasts, dismissToast)
