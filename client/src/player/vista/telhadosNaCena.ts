@@ -1,0 +1,123 @@
+/** Os telhados na cena do jogador e a foto do telhado que fecha (saíram do `PlayerView.tsx`, Fase 3). */
+import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
+import type { MapData, Region, RegionPoint } from '../../types/map'
+import { desenhadoLigado } from '../../lib/estiloDoMapa'
+import type { RoofPeek } from '../../lib/fogFilter'
+import { roomHasRoof } from '../../lib/roomOps'
+import { telhadoParaDesenhar } from '../../pixi/telhadosRenderer'
+import { visibleRegions } from '../../lib/layers'
+import type { Scene } from './cena'
+
+/**
+ * TETO DE CONSTRUÇÃO — o telhado do prédio, desenhado (telha ou madeira, na
+ * cor da Sala) acima da névoa por `pixi/telhadosRenderer.ts`.
+ *
+ * Sala com `room.roof` só chega aqui quando o teto está FECHADO para este
+ * jogador: o recorte do mestre (`lib/fogFilter.ts`) manda o polígono, o modelo
+ * e a cor, e mais nada de dentro — prop, desenho, escada, pino, luz, token
+ * alheio e o chão do interior nem entram no pacote. Então o telhado não está
+ * ESCONDENDO nada: debaixo dele não existe nada para esconder. Ele fica acima
+ * da névoa de propósito, porque um prédio não some quando a lanterna não
+ * alcança o telhado: quem está na rua vê a construção inteira.
+ *
+ * Teto que sai do pacote (a ficha entrou) desbota; o que volta aparece, com a
+ * foto da sala por baixo (`fotografarTelhadosQueFecham`).
+ */
+export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number): void {
+  const roofs = regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
+  const peekedIds = new Set(peek?.roofIds ?? [])
+  const peekVision = (peek?.vision ?? []).filter((poly) => poly.length >= 3)
+  // Sem visão de quem espia não há o que recortar: o telhado sai inteiro.
+  const peeked = peekVision.length === 0 ? [] : roofs.filter((r) => peekedIds.has(r.id))
+  const whole = peeked.length === 0 ? roofs : roofs.filter((r) => !peekedIds.has(r.id))
+  // A chaminé (Meio-Termo) entra na chave: ligar ou desligar repinta o telhado.
+  const estilo = (r: Region) => [r.room?.modeloDoTeto ?? null, r.room?.corDoTeto ?? null, r.room?.chamine ?? null]
+  // O Desenhado (e a grade, a escala da arte dele) também: virar Desenhado repinta os telhados.
+  const key = JSON.stringify([mapaId, desenhadoLigado(), grid, whole.map((r) => [r.id, r.points, estilo(r)]), peeked.map((r) => [r.id, r.points, estilo(r)]), peeked.length === 0 ? [] : peekVision])
+  if (key === scene.lastRoofsKey) return
+  scene.lastRoofsKey = key
+  const peekedSet = new Set(peeked.map((r) => r.id))
+  scene.telhados.desenhar(
+    roofs.map((r) => telhadoParaDesenhar(r, peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)),
+    mapaId,
+    grid,
+  )
+  // VER PELA PORTA ABERTA: o telhado do prédio espiado continua lá, com um
+  // buraco no formato da visão de quem está no vão — máscara INVERSA pelo
+  // mesmo motivo da névoa (`redrawFog`): `cut` falha com buraco saindo da forma.
+  scene.peekMask.clear()
+  for (const poly of peeked.length === 0 ? [] : peekVision) scene.peekMask.poly(poly, true).fill({ color: 0xffffff })
+  if (peeked.length > 0) scene.peekedRoofs.setMask({ mask: scene.peekMask, inverse: true })
+  else scene.peekedRoofs.mask = null
+  scene.peekMask.visible = peeked.length > 0
+  scene.roofsCount = roofs.length
+  scene.peekedRoofsCount = peeked.length
+}
+
+/** Folga da foto em volta do polígono: o beiral e a sombra do telhado (px do mapa). */
+export const FOLGA_DA_FOTO = 24
+/** Lado máximo da foto da sala, em pixels da textura. */
+export const LADO_MAXIMO_DA_FOTO = 2048
+
+/**
+ * FOTO DA SALA. Quando a ficha sai, o host para de mandar o interior no mesmo
+ * pacote que fecha o teto: sem nada por baixo, o telhado apareceria sobre a
+ * névoa preta. Antes de qualquer camada mudar, fotografa-se o que está na tela
+ * na área de cada teto que vai fechar (as fichas ficam de fora: elas já estão
+ * em outro lugar), recortada pelo polígono, e o renderer a deixa debaixo do
+ * telhado até ele terminar de aparecer.
+ */
+export function fotografarTelhadosQueFecham(scene: Scene, map: MapData): void {
+  const roofs = visibleRegions(map.regions, map.hiddenLayers).filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
+  const fechando = scene.telhados.vaoAparecer(
+    roofs.map((r) => r.id),
+    map.id,
+  )
+  for (const id of fechando) {
+    const region = roofs.find((r) => r.id === id)
+    const foto = region === undefined ? null : fotografarArea(scene, region.points)
+    if (foto !== null) scene.telhados.guardarFoto(id, foto)
+  }
+}
+
+export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Container | null {
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const x = Math.floor(Math.min(...xs) - FOLGA_DA_FOTO)
+  const y = Math.floor(Math.min(...ys) - FOLGA_DA_FOTO)
+  const w = Math.ceil(Math.max(...xs) + FOLGA_DA_FOTO) - x
+  const h = Math.ceil(Math.max(...ys) + FOLGA_DA_FOTO) - y
+  if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) return null
+  const resolution = Math.min(scene.app.renderer.resolution * scene.camera.scale, LADO_MAXIMO_DA_FOTO / Math.max(w, h))
+  const { world, tokens, lastSeen } = scene
+  const posicao = { x: world.position.x, y: world.position.y }
+  const escala = { x: world.scale.x, y: world.scale.y }
+  const fichasVisiveis = tokens.visible
+  const lembrancaVisivel = lastSeen.visible
+  let textura: Texture | null = null
+  try {
+    // O mundo sem a câmera: o recorte é em px do mapa, seja qual for o zoom.
+    world.position.set(0, 0)
+    world.scale.set(1)
+    tokens.visible = false
+    lastSeen.visible = false
+    textura = scene.app.renderer.generateTexture({ target: world, frame: new Rectangle(x, y, w, h), resolution })
+  } catch {
+    // Sem GPU (contexto perdido) não há foto: o telhado aparece mesmo assim, só que sobre a névoa.
+    textura = null
+  } finally {
+    world.position.set(posicao.x, posicao.y)
+    world.scale.set(escala.x, escala.y)
+    tokens.visible = fichasVisiveis
+    lastSeen.visible = lembrancaVisivel
+  }
+  if (textura === null) return null
+  const foto = new Container()
+  const imagem = new Sprite(textura)
+  imagem.position.set(x, y)
+  imagem.scale.set(w / textura.width, h / textura.height)
+  const recorte = new Graphics().poly(points.map((p) => ({ x: p.x, y: p.y })), true).fill({ color: 0xffffff })
+  foto.addChild(imagem, recorte)
+  imagem.mask = recorte
+  return foto
+}

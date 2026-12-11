@@ -1,0 +1,197 @@
+/** A névoa na cena do jogador: névoa, penumbra, perigos, gatilhos e áreas ocultas (saíram do `PlayerView.tsx`, Fase 3). */
+import type { MapData, RegionPoint } from '../../types/map'
+import type { OlharDaVisao } from '../../lib/fogFilter'
+import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '../../lib/exploration'
+import type { Exploration } from '../../lib/exploration'
+import { corposComTextura, espessuraDoMaterial, faixasDaParede, paredeComMaterial, type CorpoDaParede } from '../../lib/faixasDaParede'
+import type { PlayerHazard } from '../../lib/hazards'
+import { drawHazardAreas } from '../../pixi/drawHazards'
+import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
+import { drawAreaTriggers } from '../../pixi/drawAreaTriggers'
+import { wallLetsSightThrough } from '../../lib/visibility'
+import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
+import { paredesVisiveis } from '../../regras/camadas'
+import type { Scene } from './cena'
+
+/**
+ * As PAREDES COM TEXTURA que a névoa mostra inteiras (achado N1 da caça de
+ * 12/11/2026): as mesmas do desenho (o recorte de `playerCulling.ts`, nas
+ * camadas visíveis), como corpo. Memorizadas pela lista do recorte, pelas
+ * camadas e pela grade: o zoom e o slider de brilho não refazem nada.
+ */
+export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined): CorpoDaParede[] {
+  const fonte = scene.culler.cull(map, vision, explored).walls
+  const memo = scene.corposDaNevoa
+  if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.corpos
+  const corpos = corposComTextura(paredesVisiveis(fonte, map.hiddenLayers), map.grid)
+  scene.corposDaNevoa = { fonte, hidden: map.hiddenLayers, grid: map.grid, corpos }
+  return corpos
+}
+
+/**
+ * `corpos`: as paredes com textura do desenho (`corposDaNevoa`). A névoa corta
+ * no EIXO da parede que barra a vista; sem as faixas do corpo, a metade de lá
+ * da parede com textura ficava sob o preto (o print 21 do mestre). As faixas
+ * da visão entram nas duas máscaras; as do contorno lembrado, só na do conhecido.
+ */
+export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[]): void {
+  const width = map.width * map.grid
+  const height = map.height * map.grid
+  const penumbra = scene.penumbra
+  // Com a penumbra, o nunca visto fica quase preto e frio, e o véu preto do
+  // lembrado dá lugar à tinta fria dela (que mora debaixo desta camada).
+  scene.fogUnknown.clear().rect(0, 0, width, height).fill({ color: penumbra === null ? 0x000000 : AJUSTE_DA_PENUMBRA.nuncaVisto, alpha: 1 })
+  scene.fogDim.clear().rect(0, 0, width, height).fill({ color: 0x000000, alpha: 1 - brightness })
+  scene.fogDim.visible = penumbra === null
+  penumbra?.definirBrilho(brightness)
+
+  // As máscaras só mudam com snapshot novo (ou paredes novas); o slider de brilho só repinta a camada acima.
+  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos) return
+  // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
+  penumbra?.guardarAntes(map.id, map.grid)
+  scene.lastVision = vision
+  scene.lastExplored = explored
+  scene.lastFogCorpos = corpos
+  scene.revisaoDaNevoa += 1
+
+  const polygons = vision.filter((poly) => poly.length >= 3)
+  scene.visionMask.clear()
+  scene.knownMask.clear()
+  for (const poly of polygons) {
+    scene.visionMask.poly(poly, true).fill({ color: 0xffffff })
+    scene.knownMask.poly(poly, true).fill({ color: 0xffffff })
+  }
+  // O CORPO INTEIRO da parede com textura que encosta no que ele vê (`lib/faixasDaParede.ts`).
+  for (const faixa of faixasDaParede(polygons, corpos)) {
+    scene.visionMask.poly(faixa, true).fill({ color: 0xffffff })
+    scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
+  }
+  let runs = 0
+  let memoryRings = 0
+  if (explored) {
+    // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
+    // ele a memória sairia recortada em degrau de célula, faltando a faixa que
+    // o bitset perde por só marcar célula inteira (lib/exploration.ts).
+    for (const ring of explored.rings) {
+      scene.knownMask.poly(ring.points, true).fill({ color: 0xffffff })
+      memoryRings += 1
+    }
+    // A parede com textura na borda do lembrado também sai inteira (escurecida, como o resto do lembrado).
+    for (const faixa of faixasDaParede(explored.rings.map((ring) => ring.points), corpos)) {
+      scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
+      memoryRings += 1
+    }
+    const cell = explored.cell
+    // colEnd exclusivo (lib/exploration.ts): largura = (colEnd - colStart) * cell.
+    // Continua valendo: é a memória de "Revelar planta" e a de perto de área
+    // proibida, que não tem contorno guardado.
+    forEachExploredRun(explored, (row, colStart, colEnd) => {
+      scene.knownMask.rect(colStart * cell, row * cell, (colEnd - colStart) * cell, cell)
+      runs += 1
+    })
+    // Sem contorno guardado (teto de vértices, área proibida, gravação antiga)
+    // os retângulos saem em escadinha longe do jogador: tapa os dentes da
+    // borda diagonal até as pontas das células vistas.
+    forEachExploredNotch(explored, (ax, ay, bx, by, cx, cy) => {
+      scene.knownMask.poly([ax, ay, bx, by, cx, cy], true)
+      runs += 1
+    })
+    if (runs > 0) scene.knownMask.fill({ color: 0xffffff })
+  }
+  scene.exploredCells = explored ? countExploredCells(explored) : 0
+
+  if (polygons.length > 0) scene.fogDim.setMask({ mask: scene.visionMask, inverse: true })
+  else scene.fogDim.mask = null
+  scene.visionMask.visible = polygons.length > 0
+
+  const hasKnown = polygons.length > 0 || runs > 0 || memoryRings > 0
+  if (hasKnown) scene.fogUnknown.setMask({ mask: scene.knownMask, inverse: true })
+  else scene.fogUnknown.mask = null
+  scene.knownMask.visible = hasKnown
+}
+
+/**
+ * As PAREDES DO PACOTE que barram a vista, para os traços brancos da penumbra
+ * (sem eles a borda macia escurece o pé de toda parede). As mesmas do desenho
+ * (o recorte de `playerCulling.ts`, nas camadas visíveis); a espessura é a do
+ * corpo da parede com textura, 0 na de linha. Memorizadas como `corposDaNevoa`.
+ */
+export function paredesDaPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined): ParedeDaPenumbra[] {
+  const fonte = scene.culler.cull(map, vision, explored).walls
+  const memo = scene.paredesDaPenumbra
+  if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
+  const paredes: ParedeDaPenumbra[] = []
+  for (const w of paredesVisiveis(fonte, map.hiddenLayers)) {
+    if (wallLetsSightThrough(w)) continue
+    paredes.push({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, espessura: paredeComMaterial(w) ? espessuraDoMaterial(w, map.grid) : 0 })
+  }
+  scene.paredesDaPenumbra = { fonte, hidden: map.hiddenLayers, grid: map.grid, paredes }
+  return paredes
+}
+
+/** Depois de `redrawFog`: a penumbra refaz os campos quando as máscaras (ou as paredes) mudaram. */
+export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, olhares: readonly OlharDaVisao[] | undefined): void {
+  const penumbra = scene.penumbra
+  if (penumbra === null) return
+  const memo = scene.olharesDaPenumbra
+  const separados = memo !== null && memo.vision === vision && memo.olhares === olhares ? memo.separados : separarOlhares(vision, olhares)
+  scene.olharesDaPenumbra = { vision, olhares, separados }
+  penumbra.atualizar({
+    mapaId: map.id,
+    grid: map.grid,
+    largura: map.width * map.grid,
+    altura: map.height * map.grid,
+    revisao: scene.revisaoDaNevoa,
+    paredes: paredesDaPenumbra(scene, map, vision, explored),
+    temVisao: vision.some((poly) => poly.length >= 3),
+    olhos: separados.olhos,
+    luzes: separados.luzes,
+  })
+}
+
+/**
+ * ZONA DE PERIGO na tela do jogador. O host só manda a sala tomada que ele
+ * enxerga agora; a máscara da visão ainda corta o desenho na borda do anel,
+ * para o perigo aparecer SÓ onde ele enxerga — a parte da sala fora do alcance
+ * da lanterna continua sem nada pintado.
+ */
+export function redrawHazards(scene: Scene, hazards: readonly PlayerHazard[], vision: RegionPoint[][]): void {
+  if (hazards === scene.lastHazards && vision === scene.lastHazardsVision) return
+  scene.lastHazards = hazards
+  scene.lastHazardsVision = vision
+  drawHazardAreas(scene.hazards, hazards)
+  scene.hazardsMask.clear()
+  const rings = vision.filter((poly) => poly.length >= 3)
+  for (const ring of rings) scene.hazardsMask.poly(ring, true).fill({ color: 0xffffff })
+  scene.hazards.visible = hazards.length > 0 && rings.length > 0
+  scene.hazardsCount = scene.hazards.visible ? hazards.length : 0
+}
+
+/**
+ * GATILHO DE ÁREA na tela do jogador: só chega o que o mestre revelou numa
+ * área que o jogador já conhece. É anotação da planta (como a própria sala),
+ * então não é recortada pela visão — a névoa por cima escurece o que está
+ * fora do alcance da lanterna, igual ao chão.
+ */
+export function redrawTriggers(scene: Scene, triggers: readonly PlayerAreaTrigger[]): void {
+  if (triggers === scene.lastTriggers) return
+  scene.lastTriggers = triggers
+  drawAreaTriggers(scene.triggers, triggers)
+  scene.triggersCount = triggers.filter((t) => t.points.length >= 3).length
+}
+
+/**
+ * Preto opaco sobre cada zona oculta ativa. A visão continua passando por ela
+ * (a zona esconde conteúdo, não bloqueia), então o recorte do mestre já veio
+ * sem nada lá dentro; o preto só tira a planta de fundo (chão, parede de
+ * sala meio escondida) do olho do jogador.
+ */
+export function redrawConcealed(scene: Scene, concealed: RegionPoint[][]): void {
+  if (concealed === scene.lastConcealed) return
+  scene.lastConcealed = concealed
+  const polygons = concealed.filter((poly) => poly.length >= 3)
+  scene.concealed.clear()
+  for (const poly of polygons) scene.concealed.poly(poly, true)
+  if (polygons.length > 0) scene.concealed.fill({ color: 0x000000, alpha: 1 })
+  scene.concealedCount = polygons.length
+}
