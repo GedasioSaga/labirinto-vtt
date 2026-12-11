@@ -9,7 +9,7 @@ import { MasterChatPanel, NO_CHAT_UNREAD, type ChatUnread } from './components/M
 import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
 import { PisoHud } from './components/PisoHud'
-import { pisoDe, temPisos } from './lib/pisos'
+import { temPisos } from './lib/pisos'
 import { andarDoNome } from './lib/stairTravel'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
@@ -99,8 +99,6 @@ import { itemParaDar, type ItemDoCatalogo } from './lib/acervoDeItens'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from './stores/acervoDeItensStore'
 import { estrelaDeItem, formaAoSoltar, itemDoAcervoNoMapa, ladoNoChao, objetoDeItem, pinoDeItem } from './lib/itemNoMapa'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
-import { prepararMusicaDaDancaNaMesa } from './lib/musicaDaDancaNaAventura'
-import { useBibliotecaDeSonsStore } from './stores/bibliotecaDeSonsStore'
 import { congelamentoDaMesa, estaCongelada } from './lib/congelar'
 import { jogadoresDoCorte } from './lib/corteDaTorre'
 import { useDestinationStore } from './stores/destinationStore'
@@ -116,7 +114,7 @@ import { lerDonosDaMesa, lerExploradoDaMesa, portasDaMesaGuardada } from './stor
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { chatFacesByName } from './lib/chat'
 import { applyGatherPlan, gatherCandidates, planGather, sendCandidates } from './lib/gatherParty'
-import { canShowPinNow, showPinNowCandidates, showPinNowWithNotice } from './components/ShowPinNowControls'
+import { showPinNowWithNotice } from './components/ShowPinNowControls'
 import { AvisoDosNpcs, LivroDaMesa, useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { TurnoForaDaBatalha } from './components/TurnoForaDaBatalha'
 import { PaginaDaBatalha } from './components/livro/PaginaDaBatalha'
@@ -141,14 +139,12 @@ import type { LigaCena } from './lib/preparo/tipos'
 import { preludioDeixaFechar } from './preludio/aoFechar'
 import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
-import type { TransicaoEscolhida } from './transicoes/catalogo'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
-import { apagarPinoPeloGesto, cravarPinoPeloGesto } from './stores/pinoPeloGesto'
+import { cravarPinoPeloGesto } from './stores/pinoPeloGesto'
 import { roomHazardState } from './lib/hazards'
 import { areaTriggerOfRegion } from './lib/areaTriggers'
 import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, defaultMapsDir, type OpenedMapFile } from './lib/mapFileIO'
-import { canAdvanceImposed, roomConveyorState } from './lib/conveyors'
-import { cabinOf, cabinTargets, cabinTargetsOfPar } from './lib/cabins'
+import { roomConveyorState } from './lib/conveyors'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
@@ -161,10 +157,8 @@ import {
   ouvirBonecosSeparados,
   personagensAtivos,
   temRpgNoMapa,
-  pinExitsTravelOf,
   pinScenesOf,
   periodoDaSessao,
-  pinTravelOptions,
   sceneDeletionInfo,
   sceneList,
   sceneMaps,
@@ -172,7 +166,6 @@ import {
   stairTravelPanel,
   subscribeToServedScenes,
   subscribeToTravelLinks,
-  travelDestinationOptions,
   useAdventureStore,
 } from './stores/adventureStore'
 import { ScenesSection } from './components/ScenesSection'
@@ -271,13 +264,7 @@ import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/us
 import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
 import { levarFichasDaPastaApagada } from './stores/fichasNoAcervo'
 import { ContasDosJogadoresDoApp } from './components/ContasDosJogadores'
-import { dancaNoPainel } from './components/dancaNoPainel'
-import { pescaNoPainel } from './components/pescaNoPainel'
-import { tiroNoPainel } from './components/tiroNoPainel'
-import { fogoNoPainel } from './components/fogoNoPainel'
-import { bolhaNoPainel } from './components/bolhaNoPainel'
 import type { BolhaAoVivo } from './net/bolhaNoHost'
-import { alavancaNoPainel } from './components/alavancaNoPainel'
 import type { AlavancaAoVivo } from './net/alavancaNoHost'
 import type { PuzzleAoVivo } from './net/puzzleNoHost'
 import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore'
@@ -290,25 +277,16 @@ import { ExportImageDialog } from './components/ExportImageDialog'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import { saveMapImage } from './lib/mapImageSave'
-import type { DoorKind, DoorSide, DrawingCap, DrawingDash, ExitPassage, MapData, MaterialDaParede, Pin, PinBlockReason, PinPassage, Region, Token, Wall } from './types/map'
-import { corDoPinoParaGravar, escalaDoPino, escalaDoPinoParaGravar, passageOf, pinKindChangePatch } from './lib/pins'
-import { MINIGAME_PADRAO } from './minigames/danca/tipos'
+import type { DoorKind, DoorSide, DrawingCap, DrawingDash, MapData, MaterialDaParede, Region, Token, Wall } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
 import type { PescaAoVivo } from './net/pescaNoHost'
 import type { TiroAoVivo } from './net/tiroNoHost'
-import { passItemOf, passTokenOptions, withPassItem, withPassToken } from './lib/pinPass'
-import { isArrivalOnly, setExitPassage } from './lib/pinTravel'
-import { pinAttachOptions } from './lib/pinAttach'
-import { leverDoorOptions, leverWaterOptions, ligacaoDaAlavanca, ligarAlavanca, linkedDoorOf } from './lib/lever'
-import { lockDoorOptions } from './lib/pinLock'
-import { pinColecaoPanel } from './components/pinColecaoPanel'
 import { vehicleSeatOptions } from './lib/vehicle'
-import { isDaVista } from './lib/espiar'
 import type { Screen } from './types/screen'
 import * as mapFactory from './lib/mapFactory'
 import { estiloDoMapa } from './lib/estiloDoMapa'
-import { readDoorKey, setDoorKey } from './lib/doorKey'
+import { setDoorKey } from './lib/doorKey'
 import { portaComAnimacao } from './portas/animacoesDePorta'
 import { chaveDaCorDaPorta, portaComCor } from './lib/corDaPorta'
 import { contarItensPorCamada } from './lib/camadas/estado'
@@ -351,6 +329,7 @@ import { applyCaravanMoves, devolverPecasAQuemPos, hideTokenFromRequest, unlockA
 import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
 import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
+import { painelDoMinigame, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
 /**
@@ -2820,179 +2799,9 @@ function App() {
     useAdventureStore.getState().travelThroughPin(pinId, exitId)
   }
 
-  /**
-   * ALAVANCA aberta no painel: a porta ligada, as portas desta cena e o
-   * "Acionar agora". Acionar entra no desfazer (é o mestre mexendo), e porta
-   * trancada não se move — o painel diz por quê em vez de um clique mudo.
-   */
-  const leverPanel = (pin: Pin) => {
-    const door = linkedDoorOf(map, pin)
-    return {
-      // "Liga a" (08/12/2026): a porta ou a água; escolher uma solta a outra (`ligarAlavanca`).
-      value: ligacaoDaAlavanca(pin),
-      options: leverDoorOptions(map),
-      aguas: leverWaterOptions(map, pisoDe(pin)),
-      onChange: (valor: string | null) => useMapStore.getState().updatePin(pin.id, ligarAlavanca(valor)),
-      onPull: () => useMapStore.getState().pullLever(pin.id),
-      pullBlocked: door !== null && door.door.locked ? 'A porta ligada está trancada: a alavanca não a move.' : null,
-    }
-  }
-
-  /**
-   * MINIGAME aberto no painel: o desafio (gravado inteiro no pino, com
-   * desfazer), a porta que a dança abre (a mesma lista da alavanca) e, com a
-   * sala aberta, o jogo ao vivo. O painel escolhe pelo jogo do pino
-   * (`MinigameControls`): a pesca ao vivo sai de `pescaNoPainel`, e o
-   * `dancaNoPainel` só chama para dançar o pino de dança
-   * (`hostSession.convidarParaDanca`). Chama só quem está jogando e com a
-   * página aberta: a sessão recusaria o resto. Com a VISÃO DE JOGADOR aberta,
-   * a dança, a pesca e o tiro ao vivo são os do teste, mesmo com a sala aberta ao lado.
-   */
-  // DESAFIOS: serve ao desafio da página Jogos e ao pino ▷ antigo; as sessões ao vivo usam o id dele como `pinId`.
-  const minigamePanel = (
-    alvo: { id: string; minigame?: MinigameDoPino; portaLigada?: string },
-    gravar: (patch: { minigame?: MinigameDoPino; portaLigada?: string }) => void,
-  ) => ({
-    pinId: alvo.id,
-    // Pino de minigame sem desafio gravado joga o do protótipo, como a sessão e o disco já fazem.
-    minigame: alvo.minigame ?? MINIGAME_PADRAO,
-    onChange: (minigame: MinigameDoPino) => gravar({ minigame }),
-    porta: {
-      value: alvo.portaLigada ?? null,
-      options: leverDoorOptions(map),
-      onChange: (wallId: string | null) => gravar({ portaLigada: wallId ?? undefined }),
-    },
-    aoVivo: dancaNoPainel(
-      alvo.id,
-      // A ponte de teste é recriada a cada geração: lida na hora de cada comando.
-      { estado: estadoDaVisao, ponte: () => visaoDeTeste.ponte() },
-      {
-        aberta: room !== null,
-        players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-        danca,
-        ponte: () => hostBridgeRef.current,
-        // SONS F5d: a música importada sai para a mesa só da pasta da aventura (`/sons`); sem pasta, o convite não sai.
-        prepararMusica: () => {
-          const minigame = alvo.minigame ?? MINIGAME_PADRAO
-          return minigame.jogo !== 'danca' || prepararMusicaDaDancaNaMesa(minigame.musica, useBibliotecaDeSonsStore.getState().pasta)
-        },
-      },
-    ),
-    aoVivoDaPesca: pescaNoPainel(alvo.id, { estado: estadoDaVisao, ponte: () => visaoDeTeste.ponte() }, {
-      aberta: room !== null,
-      players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-      pescas,
-      ponte: () => hostBridgeRef.current,
-    }),
-    aoVivoDoTiro: tiroNoPainel(alvo.id, { estado: estadoDaVisao, ponte: () => visaoDeTeste.ponte() }, {
-      aberta: room !== null,
-      players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-      tiros,
-      ponte: () => hostBridgeRef.current,
-    }),
-    aoVivoDoFogo: fogoNoPainel(alvo.id, {
-      aberta: room !== null,
-      players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-      fogo,
-      ponte: () => hostBridgeRef.current,
-    }),
-    aoVivoDaBolha: bolhaNoPainel(alvo.id, {
-      aberta: room !== null,
-      players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-      bolha,
-      ponte: () => hostBridgeRef.current,
-    }),
-    aoVivoDaAlavanca: alavancaNoPainel(alvo.id, {
-      aberta: room !== null,
-      players: roomPlayers.filter((player) => player.connected && player.status === 'playing').map(({ playerId, name }) => ({ playerId, name })),
-      alavanca,
-      ponte: () => hostBridgeRef.current,
-    }),
-  })
-
-  /**
-   * O destino do pino de viagem aberto no painel: o que ele diz ("Leva a
-   * Cripta", "Sem destino") e o que o "Leva a…" oferece. A ligação vive no
-   * `adventureStore` — o painel só lê e pede.
-   */
-  const pinTravelPanel = (pin: Pin) => {
-    const scenes = { adventure, activeSceneId, cache: sceneCache }
-    return {
-      pinId: pin.id,
-      // Encruzilhada: uma linha por saída, a principal primeiro.
-      exits: pinExitsTravelOf(scenes, map, pin),
-      // "Esta cena" primeiro: o atalho para outro ponto do mesmo mapa.
-      scenes: travelDestinationOptions(scenes),
-      pinsIn: (sceneId: string) => pinTravelOptions(scenes, map, sceneId, pin.id),
-      onLinkNew: (sceneId: string, exitId: string | null) => {
-        useAdventureStore.getState().linkPinToNewArrival(pin.id, sceneId, exitId)
-      },
-      onLinkExisting: (sceneId: string, partnerId: string, exitId: string | null) => {
-        useAdventureStore.getState().linkPinToExisting(pin.id, sceneId, partnerId, exitId)
-      },
-      // "+ Cena nova…": a cena nasce já ligada e o mestre continua nesta — sem
-      // troca de vista, o "Seguir" fica como está. No mapa solto, a aventura
-      // nasce aqui, como no "+ Nova cena" de Cenas.
-      onCreateScene: (nome: string, exitId: string | null) => {
-        if (useAdventureStore.getState().createSceneForPin(pin.id, nome, currentMapPath, exitId) === null) {
-          useToastStore.getState().push('error', 'Não deu para criar a cena: o pino não está mais aqui.')
-        }
-      },
-      onUnlink: (exitId: string) => useAdventureStore.getState().unlinkPin(pin.id, exitId),
-      onRename: (exitId: string, rotulo: string) => useAdventureStore.getState().renamePinExit(pin.id, exitId, rotulo),
-      // Pelo mesmo caminho do clique no pino: ir por uma saída é mexer na
-      // vista, e desliga o "Seguir" (G7).
-      onGo: (exitId: string) => handleTravelPin(pin.id, exitId),
-      // O modo é do pino desta cena, com desfazer como o resto do painel; o
-      // par da outra cena fica como está.
-      passage: passageOf(pin),
-      onPassageChange: (passagem: PinPassage) => useMapStore.getState().updatePin(pin.id, { passagem }),
-      // MODO POR SAÍDA: o modo de uma saída extra, com desfazer. Lido de novo
-      // na store na hora da troca: o painel pode estar atrás de um desfazer.
-      onExitPassageChange: (exitId: string, passagem: ExitPassage | undefined) => {
-        const atual = useMapStore.getState().map.pins.find((p) => p.id === pin.id)
-        if (atual !== undefined) useMapStore.getState().updatePin(pin.id, setExitPassage(atual, exitId, passagem))
-      },
-      // CHAVE ABRE PORTA: "Abre com" do pino trancado, com desfazer; "" tira a chave.
-      keyName: pin.abreCom ?? '',
-      onKeyChange: (nome: string) => useMapStore.getState().updatePin(pin.id, { abreCom: readDoorKey(nome) }),
-      // "Aceita tentativas" do trancado: desligar grava `mudo`; ligar tira a marca.
-      acceptsAttempts: pin.mudo !== true,
-      onAcceptsAttemptsChange: (on: boolean) => useMapStore.getState().updatePin(pin.id, { mudo: on ? undefined : true }),
-      // Motivo do bloqueio: do pino desta cena, com desfazer, como o modo.
-      motivo: pin.motivo,
-      onMotivoChange: (motivo: PinBlockReason | undefined) => useMapStore.getState().updatePin(pin.id, { motivo }),
-      // PASSE: item e marcas vivem no pino desta cena, com desfazer. Lidos de
-      // novo na store na hora do clique: o painel pode estar atrás de um desfazer.
-      passItem: passItemOf(pin.passe),
-      onPassItemChange: (item: string) => {
-        const atual = useMapStore.getState().map.pins.find((p) => p.id === pin.id)
-        if (atual !== undefined) useMapStore.getState().updatePin(pin.id, { passe: withPassItem(atual.passe, item) })
-      },
-      passTokens: passTokenOptions(map.tokens, pin.passe),
-      onPassTokenToggle: (tokenId: string, on: boolean) => {
-        const atual = useMapStore.getState().map.pins.find((p) => p.id === pin.id)
-        if (atual !== undefined) useMapStore.getState().updatePin(pin.id, { passe: withPassToken(atual.passe, tokenId, on) })
-      },
-      // Mão única mora no PAR (cena de fundo): marcar e desmarcar vão pela
-      // aventura, fora do desfazer desta cena.
-      onOneWayChange: (exitId: string, on: boolean) => {
-        useAdventureStore.getState().setPinOneWay(pin.id, exitId, on)
-      },
-      // "Trancar os dois lados": este pino (com desfazer) e os pares (cenas de
-      // fundo, fora do desfazer), sem sair da cena aberta.
-      onBothSidesChange: (trancar: boolean) => {
-        useAdventureStore.getState().setPassageBothSides(pin.id, trancar)
-      },
-      arrivalOnly: isArrivalOnly(pin),
-      // ESPIAR: "Dá vista" é do pino desta cena, com desfazer como o modo de passagem.
-      daVista: isDaVista(pin.daVista) ? pin.daVista : null,
-      onDaVistaChange: (casas: number | null) => useMapStore.getState().updatePin(pin.id, { daVista: casas ?? undefined }),
-      // TRANSIÇÃO ESPECIAL: deste pino, com desfazer.
-      transicao: pin.transicao,
-      onTransicaoChange: (transicao: TransicaoEscolhida | undefined) => useMapStore.getState().updatePin(pin.id, { transicao }),
-    }
-  }
+  // DESAFIOS: serve ao desafio da página Jogos e ao pino ▷ antigo (`doApp/painelDoPino.ts`).
+  const minigamePanel = (alvo: AlvoDoMinigame, gravar: (patch: { minigame?: MinigameDoPino; portaLigada?: string }) => void) =>
+    painelDoMinigame({ map, estadoDaVisao, visaoDeTeste, room, roomPlayers, danca, pescas, tiros, fogo, bolha, alavanca, hostBridgeRef }, alvo, gravar)
 
   /**
    * "Reunir o grupo aqui" confirmado no painel do pino `pinId`. Lê tudo de
@@ -4382,144 +4191,28 @@ function App() {
               width: revealBrushWidth,
               onWidthChange: setRevealBrushWidth,
             }}
-            pin={{
-              pinId: selectedPin?.id,
-              kind: selectedPin?.kind ?? pinKind,
-              // Com um pino aberto, o controle edita ESSE pino; sem nenhum, ele
-              // guarda a preferência do próximo — mesmo padrão de DoorKindControls.
-              // Pino que deixa de ser de viagem perde o destino no MESMO passo
-              // do desfazer; o par da outra cena é desligado pelo adventureStore.
-              onKindChange: (kind) =>
-                selectedPin
-                  ? useMapStore
-                      .getState()
-                      // Deixar de ser de viagem também solta o pino da ficha: só a passagem anda com o navio.
-                      // Deixar de ser alavanca ou minigame solta a porta ligada no mesmo passo do
-                      // desfazer; entrar no minigame dá o desafio padrão, sair dele o apaga (`pinKindChangePatch`).
-                      .updatePin(selectedPin.id, pinKindChangePatch(selectedPin, kind))
-                  : useMapStore.getState().setPinKind(kind),
-              travel: selectedPin?.kind === 'viagem' ? pinTravelPanel(selectedPin) : null,
-              // Só com a sala aberta: sem sala não há jogador para reunir.
-              gather:
-                selectedPin && room !== null
-                  ? {
-                      pinId: selectedPin.id,
-                      candidates: gatherListFor(selectedPin),
-                      onGather: (playerIds) => handleGather(selectedPin.id, playerIds),
-                    }
-                  : null,
-              // "Mostrar agora a…": regra de quando aparece em `canShowPinNow`.
-              showNow:
-                selectedPin && canShowPinNow(selectedPin, room !== null)
-                  ? {
-                      pinId: selectedPin.id,
-                      candidates: showPinNowCandidates(partyMembers(roomPlayers, roomPanelWorld()), roomPanelWorld().open.sceneId),
-                      onShow: (playerId) => handleShowPinNow(selectedPin.id, playerId),
-                    }
-                  : null,
-              description: selectedPin?.description ?? null,
-              onDescriptionChange: (description) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { description }),
-              // Nome do local (o jogador lê no painel da revelação): apagar grava AUSENTE, nunca `''`.
-              nome: selectedPin?.nome ?? '',
-              onNomeChange: (nome) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { nome: nome === '' ? undefined : nome }),
-              // Veracidade, nunca `=== true`: `locked` é opcional no schema e
-              // pino de mapa salvo antes desta fase chega sem o campo.
-              locked: !!selectedPin?.locked,
-              onLockedChange: (locked) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { locked }),
-              // Opcionais no schema: ausente = pino de sempre. Desligar grava
-              // AUSENTE (`undefined`), nunca `false`, que o disco não guarda.
-              marco: selectedPin?.marco === true,
-              onMarcoChange: (marco) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { marco: marco ? true : undefined }),
-              lerDePerto: selectedPin?.lerDePerto ?? null,
-              onLerDePertoChange: (casas) =>
-                selectedPin && useMapStore.getState().updatePin(selectedPin.id, { lerDePerto: casas ?? undefined }),
-              // "Só o círculo, sem haste": a mesma regra do marco — ligar grava
-              // `true`, desligar grava AUSENTE (o pino de sempre, com haste).
-              semHaste: selectedPin?.semHaste === true,
-              onSemHasteChange: (semHaste) =>
-                selectedPin && useMapStore.getState().updatePin(selectedPin.id, { semHaste: semHaste ? true : undefined }),
-              // COR E TAMANHO (fatia 14): o padrão (latão, tamanho 1) grava
-              // AUSENTE, para o arquivo de um mapa antigo sair igual.
-              cor: selectedPin?.cor ?? null,
-              onCorChange: (cor) =>
-                selectedPin && useMapStore.getState().updatePin(selectedPin.id, { cor: corDoPinoParaGravar(cor) }),
-              escala: selectedPin ? escalaDoPino(selectedPin) : 1,
-              onEscalaChange: (escala) =>
-                selectedPin && useMapStore.getState().updatePin(selectedPin.id, { escala: escalaDoPinoParaGravar(escala) }),
-              // FECHADURA COM SEGREDO: a combinação fica neste mapa; o host confere a tentativa.
-              lock: selectedPin
-                ? {
-                    lock: selectedPin.segredo ?? null,
-                    onChange: (segredo) => useMapStore.getState().updatePin(selectedPin.id, { segredo }),
-                    doors: lockDoorOptions(map, selectedPin),
-                    // FECHADURAS G3b: a dica "a própria porta pode ter a fechadura" seleciona a porta ligada.
-                    onSelecionarPorta: (doorId: string) => setSelection(selectionOfItem({ kind: 'wall', id: doorId })),
-                  }
-                : null,
-              // COLEÇÃO DE PISTAS: a peça e a frase inteira ficam neste mapa; o host manda ao jogador só o progresso dele.
-              colecao: selectedPin ? pinColecaoPanel(selectedPin, map.pins) : null,
-              image: selectedPin?.image ?? null,
-              onChooseImage: () => selectedPin && void handleChoosePinImage(selectedPin.id),
-              onImageBlob: (blob) => selectedPin && void handlePinImageBlob(selectedPin.id, blob),
-              onClearImage: () => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { image: null }),
-              // ANIMAÇÃO DO CENÁRIO: só no pino "!", com desfazer.
-              cenario:
-                selectedPin?.kind === 'exclamacao'
-                  ? { valor: selectedPin.cenario, onChange: (cenario) => useMapStore.getState().updatePin(selectedPin.id, { cenario }) }
-                  : undefined,
-              onDelete: () => selectedPin && apagarPinoPeloGesto(selectedPin.id),
-              // ITEM PEGÁVEL: só com um pino "!"/"?" aberto (a passagem não vai para a mochila).
-              item:
-                selectedPin && (selectedPin.kind === 'exclamacao' || selectedPin.kind === 'interrogacao')
-                  ? {
-                      value: selectedPin.item ?? null,
-                      onChange: (item) => useMapStore.getState().updatePin(selectedPin.id, { item: item ?? undefined }),
-                      // ITEM NO MAPA: o pino de item vira estrela ou imagem no chão, no mesmo lugar.
-                      onTrocarForma: (forma) => useMapStore.getState().trocarFormaDoItem(selectedPin.id, forma),
-                    }
-                  : null,
-              // LOJA COM PREÇOS: só com um pino "!"/"?" aberto. O "Quero" do jogador chega na caixa Pedidos.
-              loja:
-                selectedPin && (selectedPin.kind === 'exclamacao' || selectedPin.kind === 'interrogacao')
-                  ? {
-                      pinId: selectedPin.id,
-                      loja: selectedPin.loja ?? null,
-                      onChange: (loja) => useMapStore.getState().updatePin(selectedPin.id, { loja }),
-                    }
-                  : null,
-              // PRESO À FICHA: só o pino de viagem (a prancha do navio, a porta da carroça).
-              attachment:
-                selectedPin && selectedPin.kind === 'viagem'
-                  ? {
-                      value: selectedPin.presoA ?? null,
-                      options: pinAttachOptions(map.tokens),
-                      onChange: (tokenId) => useMapStore.getState().updatePin(selectedPin.id, { presoA: tokenId ?? undefined }),
-                    }
-                  : null,
-              // ALAVANCA: a porta que ela abre (desta cena, de qualquer sala) e o "Acionar agora" do mestre.
-              lever: selectedPin && selectedPin.kind === 'alavanca' ? leverPanel(selectedPin) : null,
-              // MINIGAME: o desafio de dança, a porta que ele abre e, com a sala aberta, a dança ao vivo.
-              desafio:
-                selectedPin && selectedPin.kind === 'minigame'
-                  ? minigamePanel(selectedPin, (patch) => useMapStore.getState().updatePin(selectedPin.id, patch))
-                  : null,
-              // CABINE CONTÍNUA: o "!"/"?" leva ao próximo pino da cena; o de
-              // viagem leva ao PAR (outra cena). A chegada oculta não leva de volta; alavanca e minigame não são parada.
-              cabin:
-                selectedPin && selectedPin.soChegada !== true && selectedPin.kind !== 'alavanca' && selectedPin.kind !== 'minigame'
-                  ? {
-                      target: cabinOf(map, selectedPin.id),
-                      targets:
-                        selectedPin.kind === 'viagem'
-                          ? cabinTargetsOfPar(pinExitsTravelOf({ adventure, activeSceneId, cache: sceneCache }, map, selectedPin))
-                          : cabinTargets(map, selectedPin.id),
-                      emptyHint: selectedPin.kind === 'viagem' ? 'Ligue este pino a um par em outra cena para a cabine levar até lá.' : undefined,
-                      canAdvance: canAdvanceImposed(map, conveyorRadii),
-                      onChange: (targetId) => useMapStore.getState().setPinCabin(selectedPin.id, targetId),
-                      onAdvance: avancarEsteiras,
-                    }
-                  : null,
-            }}
+            pin={propsDoPino({
+              selectedPin,
+              pinKind,
+              room,
+              roomPlayers,
+              gatherListFor,
+              handleGather,
+              roomPanelWorld,
+              handleShowPinNow,
+              setSelection,
+              map,
+              adventure,
+              activeSceneId,
+              sceneCache,
+              currentMapPath,
+              handleTravelPin,
+              handleChoosePinImage,
+              handlePinImageBlob,
+              conveyorRadii,
+              avancarEsteiras,
+              minigamePanel,
+            })}
             pinIcon={{
               // Mesma ligação dupla do tipo logo acima: com um pino aberto, o
               // controle edita ESSE pino; sem nenhum, guarda a preferência do
