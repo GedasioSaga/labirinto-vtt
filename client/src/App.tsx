@@ -100,7 +100,6 @@ import { lerOAcervoSeFaltar, useAcervoDeItensStore } from './stores/acervoDeIten
 import { estrelaDeItem, formaAoSoltar, itemDoAcervoNoMapa, ladoNoChao, objetoDeItem, pinoDeItem } from './lib/itemNoMapa'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
 import { congelamentoDaMesa, estaCongelada } from './lib/congelar'
-import { jogadoresDoCorte } from './lib/corteDaTorre'
 import { useDestinationStore } from './stores/destinationStore'
 import { useCenaQueEspera } from './stores/useCenaQueEspera'
 import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
@@ -159,7 +158,6 @@ import {
   temRpgNoMapa,
   pinScenesOf,
   periodoDaSessao,
-  sceneDeletionInfo,
   sceneList,
   sceneMaps,
   sistemaAtivo,
@@ -168,7 +166,6 @@ import {
   subscribeToTravelLinks,
   useAdventureStore,
 } from './stores/adventureStore'
-import { ScenesSection } from './components/ScenesSection'
 import { AgendaSection } from './components/AgendaSection'
 import { WorldStateSection } from './components/WorldStateSection'
 import { EstadoDaLuz, EstadoDaPorta, EstadoDaZona, EstadoDoPino } from './components/DependeDoEstadoControls'
@@ -328,6 +325,7 @@ import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
+import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
 /**
@@ -4317,74 +4315,31 @@ function App() {
         // BATALHA F2 (S9, Q7): vez de NPC ou reação de NPC esperando acende o contador do marcador Batalha.
         esperandoNaBatalha={esperandoNaBatalha}
         cenas={
-          <ScenesSection
-            scenes={scenesPanel}
-            onSelect={handleSelectScene}
-            onCreate={handleCreateScene}
-            onRename={(sceneId, name, publicName) => {
-              const adventureStore = useAdventureStore.getState()
-              adventureStore.renameScene(sceneId, name)
-              adventureStore.setScenePublicName(sceneId, publicName)
-            }}
-            // Visão geral: a cena aberta pelo mapa vivo, as de fundo pelo cache (fichas de jogador que andam aparecem na hora).
-            maps={sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map)}
-            // A miniatura da cena aberta mostra o andar que o editor mostra.
-            pisoAberto={pisoAtivo}
-            // Mesmas linhas do painel Grupo: quem está em cada cena e os pedidos que esperam.
-            people={scenePeople()}
-            // Há quanto tempo cada cena com gente espera o mestre ('há N min').
-            waitingSince={waitingSince}
-            // Recado por cena só com a sala aberta: sem sala não há quem leia.
-            onNote={room === null ? undefined : (sceneId, text, playerIds) => hostBridgeRef.current?.sceneNote(sceneId, text, playerIds) ?? null}
-            // A flag grava com a aventura; o snapshot sai pelo throttle do mapa para quem já está lá.
-            onTogglePlanKnown={(sceneId, known) => {
-              useAdventureStore.getState().setScenePlanKnown(sceneId, known)
-              notificarPontes((ponte) => ponte.notifyMapChanged())
-            }}
-            players={roomPlayers.map((p) => ({ playerId: p.playerId, name: p.name }))}
-            // "Revelar planta para…" só com a sala aberta: sem sala não há para quem.
-            onRevealPlanFor={room === null ? undefined : (sceneId, playerIds) => hostBridgeRef.current?.revealPlanFor(sceneId, playerIds) ?? null}
-            // Menu "…" da cena: só com aventura (o mapa solto não tem lista de cenas para mexer).
-            onDuplicate={adventure === null ? undefined : handleDuplicateScene}
-            onSetStart={adventure === null ? undefined : (sceneId) => useAdventureStore.getState().definirCenaInicial(sceneId)}
-            onShift={adventure === null ? undefined : (sceneId, delta) => useAdventureStore.getState().shiftScene(sceneId, delta)}
-            onDelete={adventure === null ? undefined : handleDeleteScene}
-            deletionInfo={
-              adventure === null ? undefined : (sceneId) => sceneDeletionInfo({ adventure, activeSceneId, cache: sceneCache }, map, sceneId, roomPlayers)
-            }
-            // Cenas em pastas: só a lista do mestre muda (pede Salvar); o jogador não recebe nada.
-            onMove={adventure === null ? undefined : (sceneId, parentId) => useAdventureStore.getState().moveScene(sceneId, parentId)}
-            adventureId={adventure?.id ?? null}
-            // Hoje na sessão: as fixadas gravam com a aventura (pede Salvar, como mover); o jogador não recebe nada.
-            pinned={adventure?.fixadas}
-            onTogglePin={adventure === null ? undefined : (sceneId) => useAdventureStore.getState().alternarFixada(sceneId)}
-            // Alarme para várias cenas, também só com a sala aberta.
-            alarm={room === null ? null : sceneAlarm}
-            onAlarm={soarAlarme}
-            onEndAlarm={
-              room === null
-                ? undefined
-                : () => {
-                    hostBridgeRef.current?.endAlarm()
-                    setSceneAlarm(null)
-                  }
-            }
-            // Pausa por cena também só com a sala aberta: sem sala não há grupo esperando.
-            paused={pausedScenes}
-            onTogglePause={room === null ? undefined : handleToggleScenePause}
-            // Abalo por distância: mesma regra do recado, um envio para a aventura inteira.
-            onQuake={room === null ? undefined : (origem, textos, vizinhas) => hostBridgeRef.current?.abalo(origem, textos, vizinhas) ?? null}
-            // Corte da torre: clicar numa ficha é o mestre escolhendo a vista (como o "Ir lá" do Grupo), então desliga o seguir.
-            // O revisor também vale no mapa solto, cujo id na lista é '': ali "a cena" é a aberta.
-            onGoToPoint={(sceneId, x, y) => {
-              useFollowStore.getState().stop()
-              useAdventureStore.getState().goToPoint(sceneId === '' ? null : sceneId, { x, y })
-            }}
-            towerPlayers={roomPlayers.length === 0 ? undefined : jogadoresDoCorte(roomPlayers)}
-            // Revisor da aventura: o conserto entra no desfazer da cena aberta, ou marca a de fundo para salvar.
-            onFix={consertarNaAventura}
-            onConfigure={setConfiguringSceneId}
-          />
+          secaoDasCenas({
+            map,
+            adventure,
+            activeSceneId,
+            sceneCache,
+            pisoAtivo,
+            scenesPanel,
+            handleSelectScene,
+            handleCreateScene,
+            scenePeople,
+            waitingSince,
+            room,
+            roomPlayers,
+            hostBridgeRef,
+            notificarPontes,
+            handleDuplicateScene,
+            handleDeleteScene,
+            sceneAlarm,
+            setSceneAlarm,
+            soarAlarme,
+            pausedScenes,
+            handleToggleScenePause,
+            consertarNaAventura,
+            setConfiguringSceneId,
+          })
         }
       />
       {configuringSceneId !== null &&
