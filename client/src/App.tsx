@@ -117,16 +117,8 @@ import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
 import type { TravelLogEntry } from './lib/travelLog'
 import { withStoredTokens } from './lib/storedTokens'
-import {
-  loadSavedExploration,
-  loadSavedMyNotes,
-  loadSavedTable,
-  savedTableSummary,
-  storeSavedExploration,
-  storeSavedMyNotes,
-  storeSavedTable,
-  type TableStorage,
-} from './lib/savedTable'
+import { savedTableSummary } from './lib/savedTable'
+import { lerDonosDaMesa, lerExploradoDaMesa, portasDaMesaGuardada } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { chatFacesByName } from './lib/chat'
 import { applyGatherPlan, gatherCandidates, planGather, sendCandidates } from './lib/gatherParty'
@@ -663,15 +655,6 @@ function armazemDoJudge(): Storage | null {
   }
 }
 
-/** Retomar a mesa: o storage do app do mestre, ou `null` quando o acesso lança (dado bloqueado). */
-function tableStorage(): TableStorage | null {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
 /** A mesa é da aventura aberta (ou do mapa solto): outra aventura não herda os donos desta. */
 function currentTableId(): string {
   return useAdventureStore.getState().adventure?.id ?? useMapStore.getState().map.id
@@ -1070,12 +1053,8 @@ function App() {
       hostBridgeRef.current = createHostBridge({
         invoke,
         listen,
-        loadTable: () => loadSavedTable(tableStorage(), roomTableIdRef.current ?? currentTableId()),
-        saveTable: (table) => storeSavedTable(tableStorage(), roomTableIdRef.current ?? currentTableId(), table),
-        loadExploration: () => loadSavedExploration(tableStorage(), roomTableIdRef.current ?? currentTableId()),
-        saveExploration: (exploration) => storeSavedExploration(tableStorage(), roomTableIdRef.current ?? currentTableId(), exploration),
-        loadMyNotes: () => loadSavedMyNotes(tableStorage(), roomTableIdRef.current ?? currentTableId()),
-        saveMyNotes: (notes) => storeSavedMyNotes(tableStorage(), roomTableIdRef.current ?? currentTableId(), notes),
+        // A MESA DA SALA (donos, explorado, notas): no arquivo da aventura, gravada pelo Salvar (`stores/mesaDaSalaNoApp.ts`).
+        ...portasDaMesaGuardada(() => roomTableIdRef.current ?? currentTableId()),
         // CONTAS DOS JOGADORES: nome + PIN e o aparelho lembrado (`net/entradaComConta.ts`). Só a sala de verdade as tem.
         contas: portaDasContasDoApp(),
         // ENTRAR PELO LOBBY: o bilhete confere com a chave, o código e o relógio da sala publicada agora.
@@ -1261,8 +1240,8 @@ function App() {
       // A memória do dono, só lida: a ponte da sala (aberta) ou a mesa e o explorado
       // gravados desta aventura (os mesmos do "Retomar a mesa" e da lista de donos).
       ponteDaSala: () => hostBridgeRef.current,
-      mesaGuardada: () => loadSavedTable(tableStorage(), currentTableId()),
-      exploradoGuardado: () => loadSavedExploration(tableStorage(), currentTableId()),
+      mesaGuardada: () => lerDonosDaMesa(currentTableId()),
+      exploradoGuardado: () => lerExploradoDaMesa(currentTableId()),
     }),
   )
   const estadoDaVisao = useSyncExternalStore(visaoDeTeste.assinar, visaoDeTeste.estado)
@@ -1531,7 +1510,7 @@ function App() {
   /** Com a sala fechada, quem tem ficha na mesa guardada: é o que faz o "Abrir sala" perguntar "Retomar a mesa?". */
   const savedTableNames = (): string | null => {
     if (room !== null) return null
-    const table = loadSavedTable(tableStorage(), currentTableId())
+    const table = lerDonosDaMesa(currentTableId())
     return table === null ? null : savedTableSummary(table)
   }
   /** A lista Cenas: as mesmas linhas do Grupo, com a Sala de cada um para o recado a escolhidos. */
@@ -2366,7 +2345,7 @@ function App() {
   // (os jogadores da sala aberta; com ela fechada, a mesa guardada desta aventura).
   const adventureId = adventure?.id ?? null
   const donosDaVisao = useMemo(
-    () => donosDasFichas(room !== null ? roomPlayers : (loadSavedTable(tableStorage(), currentTableId())?.seats ?? [])),
+    () => donosDasFichas(room !== null ? roomPlayers : (lerDonosDaMesa(currentTableId())?.seats ?? [])),
     [room, roomPlayers, adventureId, map.id],
   )
   const fichasDaVisaoNovas = useMemo(() => fichasParaTeste(map.tokens, donosDaVisao), [map.tokens, donosDaVisao])

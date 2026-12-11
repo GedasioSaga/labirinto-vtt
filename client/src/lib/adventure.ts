@@ -11,6 +11,7 @@ import { personagensDoArquivo, sistemaDaAventuraDoArquivo, type Personagem } fro
 import { marcadorDaMochilaDoArquivo } from './mochila/marcador'
 import { fixadasDoArquivo } from './cenasFixadas'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
+import { lerMesaDoArquivo, type MesaDaAventura } from './mesaNoArquivo'
 
 /**
  * AVENTURA: várias cenas (mapas) numa pasta só. Cada cena continua sendo um
@@ -134,6 +135,15 @@ export interface Adventure {
    * Aditivo: `ADVENTURE_VERSION` não muda.
    */
   fixadas?: string[]
+  /**
+   * A MESA DA SALA (`lib/mesaNoArquivo.ts`): donos das fichas, névoa explorada
+   * e notas de cada jogador, por nome. Na store, é a mesa como o arquivo a
+   * trouxe NESTA abertura; a que a sessão mexe mora em `stores/mesaDaSala.ts`
+   * e entra aqui na hora de gravar (`aventuraComMesa`). Ausente = aventura de
+   * antes da Fase 2, item 3 (a mesa vem do localStorage antigo uma vez).
+   * Só do mestre: a aventura nunca vai pela rede. Aditivo: a versão não muda.
+   */
+  mesa?: MesaDaAventura
 }
 
 /** Nome de cena vazio vira este, em vez de uma entrada sem nome na lista. */
@@ -307,6 +317,8 @@ export function parseAdventure(json: string): Adventure {
   const mochilaMigrada = marcadorDaMochilaDoArquivo(parsed.mochilaMigrada)
   // HOJE NA SESSÃO: só ids de cenas que existem; lista vazia ou torta grava sem a chave.
   const fixadas = fixadasDoArquivo(parsed.fixadas, seen)
+  // MESA DA SALA: sem a chave, a aventura abre sem ela (e a mesa vem do localStorage antigo).
+  const mesa = lerMesaDoArquivo(parsed.mesa)
   const adventure: Adventure = {
     version: typeof parsed.version === 'number' ? parsed.version : ADVENTURE_VERSION,
     id: typeof parsed.id === 'string' && parsed.id.length > 0 ? parsed.id : `adv_${crypto.randomUUID()}`,
@@ -324,6 +336,7 @@ export function parseAdventure(json: string): Adventure {
     ...(periodo === undefined ? {} : { periodo }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
+    ...(mesa === undefined ? {} : { mesa }),
   }
   // Agenda ausente ou ilegível: a aventura abre sem o campo, igual a uma antiga.
   const agenda = lerAgenda(parsed.agenda)

@@ -11,8 +11,9 @@
  * `gravarPastaDoMapa` (o `persistMap` do App.tsx); a abertura é a do
  * `openMapFileWithFolder` (as conversões de abertura, `openMapFileFirst`,
  * `pastaAbertaDoArquivo` e `useAdventureStore.open`); a batalha salva é ligada
- * com as mesmas peças do App; as cutscenes e a mesa (donos, explorado, notas)
- * passam pelas funções de gravar e ler delas.
+ * com as mesmas peças do App; as cutscenes passam pelas funções de gravar e
+ * ler delas; a mesa (donos, explorado, notas) pelas que a ponte da sala chama
+ * (`stores/mesaDaSalaNoApp.ts`), e volta pelo `adventure.json` (Fase 2, item 3).
  *
  * `TRAVA_SIMULAR_FALHA=1` faz o teste falhar de propósito: é como o script de
  * publicação prova que a trava recusa.
@@ -27,19 +28,17 @@ import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
 import { criarPasta, gravarRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
 import { createExploration, decodeExploration, encodeExploration, isPointExplored, markRings } from './exploration'
 import {
-  loadSavedExploration,
-  loadSavedMyNotes,
-  loadSavedTable,
   SAVED_EXPLORATION_VERSION,
   SAVED_MY_NOTES_VERSION,
   SAVED_TABLE_VERSION,
-  storeSavedExploration,
-  storeSavedMyNotes,
-  storeSavedTable,
+  savedExplorationKey,
+  savedMyNotesKey,
+  savedTableKey,
   type SavedExploration,
   type SavedMyNotes,
   type SavedTable,
 } from './savedTable'
+import { gravarDonosDaMesa, gravarExploradoDaMesa, gravarNotasDaMesa, lerDonosDaMesa, lerExploradoDaMesa, lerNotasDaMesa } from '../stores/mesaDaSalaNoApp'
 import { combatentesIniciais } from './batalha/turnos'
 import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
@@ -385,7 +384,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     useBatalhaStore.getState().ligar(VILA, {}, { combatentes, regras: null, desempate: 'd20' })
     expect(useBatalhaStore.getState().passarVez(VILA)).toBe(true)
 
-    // A mesa da sala (dado do mestre no localStorage): donos das fichas, explorado e notas.
+    // A mesa da sala (dado do mestre, gravado com a aventura): donos das fichas, explorado e notas.
     const tableId = 'adv_reino'
     const mesa: SavedTable = {
       version: SAVED_TABLE_VERSION,
@@ -408,9 +407,10 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       ],
     }
     const notas: SavedMyNotes = { version: SAVED_MY_NOTES_VERSION, seats: [{ name: 'Ana', notes: [{ id: 'nota_1', mapId: vila.id, x: 128, y: 64, text: 'O baú tem fundo falso' }] }] }
-    storeSavedTable(window.localStorage, tableId, mesa)
-    storeSavedExploration(window.localStorage, tableId, explorado)
-    storeSavedMyNotes(window.localStorage, tableId, notas)
+    // Pelo mesmo caminho da ponte da sala (`loadTable`/`saveTable`... do App).
+    gravarDonosDaMesa(tableId, mesa)
+    gravarExploradoDaMesa(tableId, explorado)
+    gravarNotasDaMesa(tableId, notas)
 
     expect(hasUnsavedWork()).toBe(true)
     await salvarComoOApp()
@@ -432,8 +432,15 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     }
     expect(gravado.batalha).toBeDefined()
 
+    // A mesa foi ao `adventure.json` pelo Salvar, e não ao localStorage.
+    const aventuraNoDisco: unknown = JSON.parse(disco.textos.get(`${PASTA_DA_AVENTURA}/adventure.json`) ?? 'null')
+    expect(aventuraNoDisco, 'adventure.json: a mesa da sala').toMatchObject({ mesa: { donos: mesa, explorado, notas } })
+    expect([savedTableKey(tableId), savedExplorationKey(tableId), savedMyNotesKey(tableId)].map((chave) => window.localStorage.getItem(chave)), 'localStorage').toEqual([null, null, null])
+
     // ── Fecha e reabre ──────────────────────────────────────────────────────
     fecharOApp(primeira)
+    // Sem nada no localStorage: o que voltar da mesa veio do arquivo.
+    window.localStorage.clear()
     expect(useAdventureStore.getState().adventure).toBeNull()
     expect(useCutscenesStore.getState().lista).toEqual([])
     expect(useBatalhaStore.getState().cenas).toEqual({})
@@ -453,7 +460,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const aventuraReaberta = reaberta.adventure
     expect(aventuraReaberta).not.toBeNull()
     if (gravado.aventura !== null && aventuraReaberta !== null) {
-      compararCampoACampo('adventure.json', { ...gravado.aventura, personagens: undefined }, { ...aventuraReaberta, personagens: undefined })
+      // As fichas e a mesa da sala têm conferência própria (a mesa, abaixo, pela porta do App: a store guarda a do arquivo na abertura).
+      compararCampoACampo('adventure.json', { ...gravado.aventura, personagens: undefined, mesa: undefined }, { ...aventuraReaberta, personagens: undefined, mesa: undefined })
       compararListaPorId('fichas da aventura', gravado.aventura.personagens ?? [], aventuraReaberta.personagens ?? [])
     }
     expect(reaberta.activeSceneId).toBe(VILA)
@@ -471,18 +479,20 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
 
-    // A mesa da sala volta pela chave da aventura reaberta (`currentTableId` do App).
+    // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''
-    expect(loadSavedTable(window.localStorage, idDaMesa)).toEqual(mesa)
-    const exploradoLido = loadSavedExploration(window.localStorage, idDaMesa)
-    expect(exploradoLido).toEqual(explorado)
+    expect(lerDonosDaMesa(idDaMesa), 'mesa: donos').toEqual(mesa)
+    const exploradoLido = lerExploradoDaMesa(idDaMesa)
+    expect(exploradoLido, 'mesa: explorado').toEqual(explorado)
     const memoria = decodeExploration(exploradoLido?.seats[0]?.scenes[0]?.explored)
     expect(memoria).not.toBeNull()
     if (memoria !== null) {
       expect(isPointExplored(memoria, { x: 160, y: 160 }), 'névoa: dentro do explorado').toBe(true)
       expect(isPointExplored(memoria, { x: 1200, y: 960 }), 'névoa: fora do explorado').toBe(false)
     }
-    expect(loadSavedMyNotes(window.localStorage, idDaMesa)).toEqual(notas)
+    expect(lerNotasDaMesa(idDaMesa), 'mesa: notas').toEqual(notas)
+    // Ler não escreve de volta no localStorage antigo.
+    expect([savedTableKey(idDaMesa), savedExplorationKey(idDaMesa), savedMyNotesKey(idDaMesa)].map((chave) => window.localStorage.getItem(chave)), 'localStorage depois de reabrir').toEqual([null, null, null])
 
     // Reabrir não deixa nada "por salvar", e a batalha retomada não reclamou de nada.
     expect(hasUnsavedWork()).toBe(false)

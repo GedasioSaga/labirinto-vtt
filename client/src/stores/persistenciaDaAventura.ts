@@ -8,6 +8,7 @@ import { storedTokensOfScene, withStoredTokens, type StoredToken } from '../lib/
 import { dirname } from '@tauri-apps/api/path'
 import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
+import { aventuraComMesa, mesaDaAventura } from './mesaDaSala'
 import type { AdventureState, SceneSlot } from './adventureStore'
 
 /**
@@ -78,7 +79,9 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   exigirFormatoConhecido('aventura', adventure.version)
   for (const write of writes) exigirFormatoConhecido('mapa', write.map.versaoDoFormato)
 
-  await saveAdventureToDisk(dir, adventure, writes)
+  // A MESA DA SALA (donos, explorado, notas) vai junto no `adventure.json` (Fase 2, item 3).
+  const mesaGravada = mesaDaAventura(adventure)
+  await saveAdventureToDisk(dir, aventuraComMesa(adventure), writes)
   // Retratos e imagens de item vão junto para a pasta (`lib/midiaDaPasta.ts`):
   // a aventura copiada para outro computador abre com eles. Nunca lança — o
   // que não foi vira aviso, e a gravação acima já valeu.
@@ -109,9 +112,10 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
     // durante a gravação entra em `dirty` só agora, e por isso continua pendente.
     if (sent === undefined ? state.dirty[sceneId] !== true : nowOf(sceneId) !== sent) dirty[sceneId] = true
   }
-  // A lista gravada é a de antes do `await`: se ela mudou, a nova ainda não foi.
+  // A lista gravada é a de antes do `await`: se ela mudou, a nova ainda não foi. A mesa idem.
   // O "Desfazer" de cena apagada vale até gravar (caça 12/11, E3, decisão 13).
-  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: after.structureDirty && after.adventure !== adventure, cenaApagada: null })
+  const mesaMudou = mesaDaAventura(after.adventure) !== mesaGravada
+  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null })
   const activeSent = after.activeSceneId === null ? undefined : written.get(after.activeSceneId)
   if (activeSent !== undefined) useSessionStore.getState().markSaved(activeSent)
   return scenePath(dir, activeFile)

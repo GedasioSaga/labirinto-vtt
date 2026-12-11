@@ -7,6 +7,7 @@ O estado vivo do app do mestre, em stores zustand.
   - `useMapStore` é criada em `:2719`, com `subscribeWithSelector`.
 - `adventureStore.ts` ⚠ (3.065 linhas): a aventura (várias cenas), com `AdventureState` em `:243` e `useAdventureStore` em `:1568`. A gravação fica em `persistenciaDaAventura.ts`.
 - `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`. Desde a Fase 2, item 3, ela leva também a batalha em andamento da mesa.
+- `mesaDaSala.ts` + `mesaDaSalaNoApp.ts`: a mesa da sala (donos, névoa explorada, notas) da aventura aberta, que vai ao `adventure.json` no Salvar.
 - `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos.
 - Batalha One Piece:
   - `batalhaFabrica.ts` (`criarBatalhaStore`, 566 linhas) junta as fatias de `batalha/`. Cada fatia tem o seu `criarX`: `nucleo`, `golpe`, `vez`, `ordem`, `formas`, `selos`, `passivas`, `invocacao`, `companions`, `ajuda`...
@@ -52,6 +53,10 @@ O estado vivo do app do mestre, em stores zustand.
 
 ## Pegadinhas reais
 - **O desfazer guarda o mapa inteiro.** Cada passo é uma cópia do mapa (`pushPast`, com teto `HISTORY_CAP`). Uma ação que muda o mapa sem passar pelo caminho que empilha `past` não se desfaz. Uma ação que empilha sem mudar nada gasta um passo do desfazer.
-- **Dado fora do arquivo.** A névoa explorada, os donos das fichas e as notas ainda moram no localStorage, não no arquivo da aventura (Fase 2, item 3). Não suponha que "salvou" quer dizer "está no arquivo". A batalha em andamento já entra no Recuperar.
+- **A mesa da sala mora no arquivo da aventura (Fase 2, item 3).** Névoa explorada, donos das fichas e notas vão no `adventure.json`, chave `mesa` (`lib/mesaNoArquivo.ts`), pelo Salvar.
+  - A mesa VIVA (a que a sessão mexe) fica em `mesaDaSala.ts`, fora do `adventure` da store: o explorado muda a cada passo e trocaria o `adventure` toda hora. `Adventure.mesa` na store é a do arquivo NA ABERTURA; quem grava usa `aventuraComMesa` (o `flush` e a cópia de recuperação).
+  - Ler e gravar a mesa: só por `mesaDaSalaNoApp.ts` (a ponte da sala, o "Retomar a mesa?", a lista de donos). Gravar deixa a aventura por salvar (`structureDirty`).
+  - Migração: arquivo sem a chave traz a mesa do localStorage antigo (`lb-mesa*`) até o primeiro Salvar. O localStorage não é apagado e não é mais lido depois disso. Mapa solto sem aventura e sala aberta numa aventura que o mestre trocou seguem no localStorage.
+  - A batalha em andamento já entra no Recuperar.
 - **Leitura que falha e formato mais novo.** O índice de tokens, o índice de pastas e o `rpg.json` ilegíveis ou fora de forma barram a gravação; a aventura, o mapa e esses arquivos de formato mais novo abrem e não gravam por cima (`GravacaoRecusada`, `lib/formatoDosArquivos.ts`). Número de formato novo entra em `FORMATO_CONHECIDO`, nunca solto no arquivo.
 - **Gigantes.** `mapStore.ts` e `adventureStore.ts` não cabem numa leitura. Use `rg -n` e depois `offset`/`limit`.

@@ -3,6 +3,7 @@ import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
 import { useBatalhaStore } from './batalhaStore'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
+import { aventuraComMesa } from './mesaDaSala'
 import { acertarMochilasRecuperadas, hasUnsavedWork, mochilaMoraNaFicha, semAcertoDosBonecos, useAdventureStore } from './adventureStore'
 import { scenePath, type OpenedMapFile, type SceneLoad } from '../lib/mapFileIO'
 import { rpgDe, type PastaAberta } from '../lib/pastasDeMapas'
@@ -109,8 +110,9 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   const entry = adventure.scenes.find((scene) => scene.id === activeSceneId)
   // Aventura nunca gravada (`dir === null`): não há arquivo onde reabrir a cena.
   const mapPath = dir !== null && entry !== undefined ? await scenePath(dir, entry.file) : null
+  // A mesa da sala (donos, explorado, notas) vai como a sessão deixou, e não como o arquivo a trouxe.
   const daAventura: Pick<RecoveryCopy, 'aventura'> =
-    structureDirty || nuncaGravada ? { aventura: { dados: adventure, activeSceneId, dir, rootPath, rootMapId } } : {}
+    structureDirty || nuncaGravada ? { aventura: { dados: aventuraComMesa(adventure), activeSceneId, dir, rootPath, rootMapId } } : {}
   return { savedAtMs, mapPath, map, scenes, ...daFicha, ...daAventura, ...daPasta, ...daBatalha }
 }
 

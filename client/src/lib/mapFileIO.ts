@@ -649,7 +649,7 @@ export async function duplicateMap(id: string): Promise<SavedMapEntry> {
  * nome "<nome> (cópia)" POR ÚLTIMO, como `saveAdventureToDisk`. Os `id` das
  * cenas e dos mapas ficam: são relativos à aventura, e a cópia é outra pasta.
  * Cena ilegível (ou com caminho recusado por `scenePath`) fica como a cópia
- * crua trouxe, sem derrubar a duplicação.
+ * crua trouxe, sem derrubar a duplicação. A mesa da sala (donos, névoa, notas) não vai junto: a cópia começa sem ela, como antes.
  */
 async function duplicateAdventure(sourceDir: string, adventurePath: string): Promise<SavedMapEntry> {
   const adventure = parseAdventure(await readTextFile(adventurePath))
@@ -662,7 +662,7 @@ async function duplicateAdventure(sourceDir: string, adventurePath: string): Pro
 
   const finalName = uniqueMapName(sanitizeMapName(`${adventure.name} (cópia)`), existingNames)
   const destAdventurePath = await join(destDir, ADVENTURE_FILE)
-  await writeTextFileSafely(destAdventurePath, serializeAdventure({ ...adventure, id: newId, name: finalName }))
+  await writeTextFileSafely(destAdventurePath, serializeAdventure({ ...adventure, id: newId, name: finalName, mesa: undefined }))
 
   // A entrada da cópia sai do mesmo lugar que a lista usa: cena inicial que
   // não abre volta marcada, como voltaria no card da origem.
