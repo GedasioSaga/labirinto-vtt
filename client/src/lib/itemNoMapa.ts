@@ -9,12 +9,12 @@ import {
   quantidadeDe,
   readPinItem,
   removeItemChange,
-  tokenReachesPin,
   type ItemChange,
   type ItemParaDar,
 } from './items'
 import { comPiso, pisoDe } from './pisos'
 import type { AlcancePeloObjeto } from './tipoDoAlcancePeloObjeto'
+import { alcancaPino } from '../regras/alcance'
 
 /**
  * ITEM NO MAPA (entrega 5 dos sistemas de RPG) — regras puras do item que o
@@ -117,7 +117,7 @@ export function itemNoChaoNoPonto(props: readonly Prop[], ponto: { x: number; y:
  * encostando no objeto (`alcancePeloObjeto` do recorte do jogador).
  */
 export function fichaAlcancaItem(token: Pick<Token, 'x' | 'y' | 'size' | 'piso'>, alvo: ItemNoMapa, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
-  if (alvo.forma === 'pino') return tokenReachesPin(token, alvo.pin, grid, pelosObjetos)
+  if (alvo.forma === 'pino') return alcancaPino(token, alvo.pin, grid, pelosObjetos)
   const alcance = tokenRadiusOf(token, grid) + grid * ITEM_REACH_CELLS
   if (distanciaAoObjeto(alvo.prop, token) <= alcance) return true
   return pelosObjetos !== undefined && pelosObjetos(token, { x: alvo.prop.x, y: alvo.prop.y }, alcance)

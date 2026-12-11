@@ -118,7 +118,7 @@ import { terrenoAltoDoJogador } from '../lib/terrenoAlto'
 import { paredesParaAndar } from '../lib/barranco'
 import { alcancePeloObjeto, paredesParaAndarDoJogador } from '../lib/obstaculosDeObjeto'
 import { distanceToWall, doorOpensFrom, tokenInDoorway, tokenReachesDoor } from '../lib/doorReach'
-import { fichaDoLadoAlcanca, ladoDaPorta, tokenAlcancaPino, type LadoDaPorta } from '../lib/ferrolho'
+import { fichaDoLadoAlcanca, ladoDaPorta, type LadoDaPorta } from '../lib/ferrolho'
 import { keyForDoor, keyForPin } from '../lib/doorKey'
 import { DESTINATION_MIN_INTERVAL_MS, SIGNAL_MIN_INTERVAL_MS, SIGNAL_NEUTRAL_COLOR, signalColor, type DestinationMark } from '../lib/signals'
 import { cleanPinName, copiarMinigame, passageOf, pinSummary } from '../lib/pins'
@@ -149,7 +149,7 @@ import type { BatalhaDBTPlayerMessage } from './protocoloDaBatalhaDBT'
 import { metrosPorCasa } from '../lib/dbt/batalha/contas'
 import { MOTOR_DRAGON_BALL, motorDoSistema } from '../lib/motores'
 import { tokenHasPass } from '../lib/pinPass'
-import { carriedItemsOf, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, tokenReachesPin, tokensTouch, type ItemChange, type ItemParaDar } from '../lib/items'
+import { carriedItemsOf, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, tokensTouch, type ItemChange, type ItemParaDar } from '../lib/items'
 import { acharItemNoMapa, dropItemChange, fichaAlcancaItem, pegarItemChange, type ItemNoMapa } from '../lib/itemNoMapa'
 import { ehRefDeMidia } from '../lib/midia'
 import { itemAVenda, precoEmMoedas, textoDoPrecoDaBanca } from '../lib/loja'
@@ -343,6 +343,7 @@ import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
 import type { PersonagemAjustarMessage, PersonagemCriarMessage, PersonagemEditarMessage, PersonagemImagemMessage, TokenDoPersonagem } from './protocoloDoPersonagem'
+import { alcancaPino } from '../regras/alcance'
 
 /** Como a ficha livre de nome em branco aparece na lista de quem chega. */
 const SEAT_OPTION_UNNAMED = 'Ficha sem nome'
@@ -5631,7 +5632,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   /**
    * DESISTIR DO PEDIDO — o pedido cai sozinho quando nenhuma ficha dele (a que
-   * andou, já no lugar novo) alcança mais o pino (`tokenReachesPin`, a mesma
+   * andou, já no lugar novo) alcança mais o pino (`alcancaPino`, a mesma
    * conta do pedido e do "Deixar ir"): esperar o mestre seria esperar uma
    * recusa. Andar em volta do pino sem sair do alcance não derruba. Pino que
    * não está nesta cena (ou sumiu) não conta aqui: é a revalidação do
@@ -5654,7 +5655,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const stillReaches = fichasNaCamadaDoJogador(scene.map).some((t) => {
       if (!owned.has(t.id) || t.hidden === true) return false
       const novo = movedTo.get(t.id)
-      return tokenReachesPin(novo === undefined ? t : { ...t, ...novo }, pin, scene.map.grid, pelosObjetos)
+      return alcancaPino(novo === undefined ? t : { ...t, ...novo }, pin, scene.map.grid, pelosObjetos)
     })
     if (stillReaches) return null
     return dropPendingTravel(playerId, 'far')
@@ -6467,7 +6468,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /**
    * JOGADOR BARRA (OU DESBARRA) A PASSAGEM. O pino é de viagem, está NA CENA
    * DELE e no recorte que ele vê agora, não está trancado pelo mestre, e uma
-   * ficha dele está encostada nele (`tokenAlcancaPino`). Qualquer falha morre
+   * ficha dele está encostada nele (`alcancaPino`). Qualquer falha morre
    * em silêncio: o cartão só oferece o botão quando tudo isso vale, e um id
    * adivinhado não descobre nada. Só com aventura: mapa solto não tem viagem.
    */
@@ -6487,7 +6488,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (!view.map.pins.some((p) => p.id === pin.id)) return { outbound: [] }
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta do botão na tela.
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenAlcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return { outbound: [] }
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return { outbound: [] }
     const barrada = barraAtiva(map, pin.id) !== undefined
     if (msg.on === barrada) return { outbound: [] }
     mudarBarra(sceneKey(scene), pin.id, msg.on ? { playerId, playerName: record.name } : null)
@@ -6715,7 +6716,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, pelo recorte dele.
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, pelosObjetos))
+    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, pelosObjetos))
     // A ficha do MAPA DO MESTRE, não a do recorte: é a mochila dela que cresce.
     const token = reaching.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
     if (token === undefined) return 'far'
@@ -6779,7 +6780,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (!view.map.pins.some((p) => p.id === pin.id)) return reject('unavailable')
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta da tela.
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return reject('far')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return reject('far')
     // A água ligada (08/12/2026): troca o nível, sem precisar estar à vista (a válvula mexe na água de outra sala).
     const agua = aguaLigadaDe(map, pin)
     if (agua !== null) {
@@ -8199,7 +8200,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * genérico para todas — inclusive `exitId` que não é saída DESTE pino
    * (inventado, ou de outro pino): o jogador não descobre que ela existe.
    *
-   * SÓ DE PERTO: a ficha precisa encostar no pino (`tokenReachesPin`, a mesma
+   * SÓ DE PERTO: a ficha precisa encostar no pino (`alcancaPino`, a mesma
    * folga da porta). A distância é conferida logo depois do recorte e ANTES de
    * olhar modo, saída ou destino: o `far` só sai para pino que o jogador já
    * vê, e de longe todo pino responde igual — ligado, sem par ou trancado.
@@ -8273,12 +8274,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // VEÍCULO: passageira que não dirige não atravessa sozinha (sairia do
     // veículo sem descer). A motorista, sim: quem passa é o veículo inteiro
     // (`transferResult`). O alcance é o da FICHA dela, como o cartão do jogador
-    // conta (`tokenReachesPin` nas fichas dele) — o veículo não é dele.
+    // conta (`alcancaPino` nas fichas dele) — o veículo não é dele.
     const semDirigir = (id: string): boolean => ridesWithoutDriving(from.map, id)
     // ALCANCE PELO OBJETO (J9): a passagem ou a escada no meio do objeto que barra, pelo recorte dele
     // (a mesma conta do cartão: botão aceso e "Deixar ir" batem).
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const alcancam = travelCandidates(playerId, mine).filter((t) => tokenReachesPin(t, pin, from.map.grid, pelosObjetos))
+    const alcancam = travelCandidates(playerId, mine).filter((t) => alcancaPino(t, pin, from.map.grid, pelosObjetos))
     const near = alcancam.filter((t) => !congelada(t.id) && !semDirigir(t.id))
     let token: Token | null = null
     for (const t of near) {
@@ -8313,7 +8314,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         // Com escolha, só uma das escolhidas abre: a chave de quem fica não leva ninguém.
         // CONGELAR FICHA: nem a congelada, que não passa.
         const nearIds = new Set(
-          mine.filter((t) => !congelada(t.id) && !semDirigir(t.id) && (chosen === undefined || chosenIds.has(t.id)) && tokenReachesPin(t, pin, from.map.grid, pelosObjetos)).map((t) => t.id),
+          mine.filter((t) => !congelada(t.id) && !semDirigir(t.id) && (chosen === undefined || chosenIds.has(t.id)) && alcancaPino(t, pin, from.map.grid, pelosObjetos)).map((t) => t.id),
         )
         const found = keyForPin(pin, from.map.tokens.filter((t) => nearIds.has(t.id)))
         if (found !== null) keyHolder = { token: found.token, nome: found.item.nome }
@@ -9057,7 +9058,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * (`validTravel`): o pino existe na cena do jogador e está no RECORTE dele
    * agora (névoa, "quem vê", secreto), é de viagem, dá vista, não é chegada
    * oculta e a saída principal está ligada; e uma ficha dele, do recorte, está
-   * ENCOSTADA no pino (`tokenReachesPin`, a regra de sempre). Trancada
+   * ENCOSTADA no pino (`alcancaPino`, a regra de sempre). Trancada
    * deixa espiar: é olhar pela grade, não passar.
    *
    * O recorte do outro lado sai de `espiadaPeloPino` (a mesma névoa de
@@ -9111,10 +9112,10 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // Espiar é VER: só ficha que é olho do jogador serve. Ajudante emprestado
     // "sem visão" anda, mas não enxerga (a regra de `playerEyeTokens`).
     const loans = loansFor(playerId)
-    // "Encostado" é a regra de sempre do pino (`tokenReachesPin`), a mesma do
+    // "Encostado" é a regra de sempre do pino (`alcancaPino`), a mesma do
     // pedido de passagem e do cartão ("Chegue mais perto"), com o alcance pelo objeto (J9).
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const olhoEncostado = view.map.tokens.some((t) => owned.has(t.id) && loans.get(t.id)?.visao !== false && tokenReachesPin(t, pin, from.map.grid, pelosObjetos))
+    const olhoEncostado = view.map.tokens.some((t) => owned.has(t.id) && loans.get(t.id)?.visao !== false && alcancaPino(t, pin, from.map.grid, pelosObjetos))
     if (!olhoEncostado) return reject('unavailable')
     const scenes = allScenes(world)
     const travel = resolvePinTravel(pin, from.sceneId, travelLookup(scenes), SAIDA_PRINCIPAL)
@@ -9879,7 +9880,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
     const owned = new Set(ownership[playerId] ?? [])
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = fogoNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     return resultado.ok ? { outbound } : recusa('ocupado')
   }
@@ -9922,7 +9923,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
     const owned = new Set(ownership[playerId] ?? [])
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = bolhaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     return resultado.ok ? { outbound } : recusa('ocupado')
   }
@@ -9969,7 +9970,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
     const owned = new Set(ownership[playerId] ?? [])
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const door = linkedDoorOf(map, pin)
     const porta = door === null ? undefined : { wallId: door.id, ...backgroundSceneId(scene, world) }
     const { outbound, resultado } = alavancaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame), ...(porta === undefined ? {} : { porta }) }, { playerId, nome: record.name })
@@ -10045,7 +10046,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /**
    * PUZZLES: a ficha DELE que alcança o selo do puzzle agora, no mapa do mestre:
    * o selo no recorte dele (névoa, "Quem vê", segredo), a ficha dele encostada
-   * (`tokenReachesPin`, a mesma do pino e da pesca) e solta. `tokenId` presente:
+   * (`alcancaPino`, a mesma do pino e da pesca) e solta. `tokenId` presente:
    * só essa ficha vale. Senão, por que não.
    */
   function fichaNoPuzzle(playerId: string, scene: HostScene, world: HostWorld, desafioId: string, tokenId: string | undefined): Token | PuzzleMotivoDaRecusa {
@@ -10057,7 +10058,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (!view.map.pins.some((p) => p.id === pin.id)) return 'indisponivel'
     const owned = new Set(ownership[playerId] ?? [])
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && tokenReachesPin(t, pin, map.grid, pelosObjetos))
+    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && alcancaPino(t, pin, map.grid, pelosObjetos))
     if (encostadas.length === 0) return 'longe'
     // A ficha que mexe é a do MAPA DO MESTRE, a primeira encostada que não está parada.
     const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
@@ -10345,7 +10346,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /**
    * DOCUMENTOS: a ficha DELE que alcança o papel `papelId` agora, no mapa do
    * mestre: o papel no recorte dele (névoa, piso, objeto que ele vê, "some"
-   * ainda não pego), a ficha dele no mesmo piso, encostada (`tokenReachesPin`,
+   * ainda não pego), a ficha dele no mesmo piso, encostada (`alcancaPino`,
    * a régua do item no chão, pelo objeto também) e solta. `tokenId` presente:
    * só essa ficha vale. Senão, por que não.
    */
@@ -10386,7 +10387,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const pelosObjetos = alcancePeloObjeto(view.map)
     const pisoDoPapel = ponto.piso ?? 0
     const encostadas = view.map.tokens.filter(
-      (t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && (t.piso ?? 0) === pisoDoPapel && tokenReachesPin(t, ponto, map.grid, pelosObjetos),
+      (t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && (t.piso ?? 0) === pisoDoPapel && alcancaPino(t, ponto, map.grid, pelosObjetos),
     )
     if (encostadas.length === 0) return 'longe'
     // A ficha que lê é a do MAPA DO MESTRE, a primeira encostada que não está parada.
@@ -10446,7 +10447,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * PESCA: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo, cada
    * lance e o cesto. O pedido passa aqui pelas regras do pino: jogando, cena
    * sem pausa, pino de pesca que chega ao recorte DELE e uma ficha dele
-   * encostada (`tokenReachesPin`, a mesma da alavanca e do item no chão). O
+   * encostada (`alcancaPino`, a mesma da alavanca e do item no chão). O
    * resto (sessão, fase, participante) é de `pescaNoHost`; o que não vale
    * morre calado.
    */
@@ -10483,7 +10484,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
     const owned = new Set(ownership[playerId] ?? [])
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = pescaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     if (!resultado.ok) return recusa(resultado.motivo === 'ocupado' ? 'ocupado' : 'indisponivel')
     return { outbound }
@@ -10637,7 +10638,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
     const owned = new Set(ownership[playerId] ?? [])
-    if (!view.map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
+    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = tiroNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     if (!resultado.ok) return recusa(resultado.motivo === 'ocupado' ? 'ocupado' : 'indisponivel')
     return { outbound }

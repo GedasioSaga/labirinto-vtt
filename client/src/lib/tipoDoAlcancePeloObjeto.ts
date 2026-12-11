@@ -2,7 +2,7 @@ import type { Token } from '../types/map'
 
 /**
  * O alcance pelo objeto já preso a um recorte: o que as contas de alcance
- * recebem (`tokenReachesPin`, `tokenAlcancaPino`, `fichaAlcancaItem`). A conta
+ * recebem (`alcancaPino` de `regras/alcance.ts`, `fichaAlcancaItem`). A conta
  * mora em `lib/obstaculosDeObjeto.ts` (`alcancaPeloObjeto`, caça de 12/11/2026,
  * J9); as contas de alcance pedem a FUNÇÃO e não importam aquele arquivo:
  * `doorReach`, `items` e `ferrolho` já estão no fecho de imports dele, e o

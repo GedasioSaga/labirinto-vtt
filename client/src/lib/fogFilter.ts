@@ -65,7 +65,8 @@ import { parseCenario } from '../cenario/catalogo'
 import { marcaParaJogador } from './marcas'
 import { mobiliaParaJogador, vistaDosMoveisParaJogador } from './mobilia'
 import { amostrasAoLongoDoMuro, amostrasDaCercaCurva } from './cercaCurva'
-import { itemOfPin, readCarriedItems, tokenReachesPin } from './items'
+import { itemOfPin, readCarriedItems } from './items'
+import { alcancaPino } from '../regras/alcance'
 import { semAsPecasDoEfeito } from './leituraDoItem'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from './itemNoMapa'
 import { abrivelParaJogador } from './conteudoDoObjeto'
@@ -6532,7 +6533,7 @@ function pinForPlayer(
   // ALCANCE PELO OBJETO (J9): a ficha que encosta no objeto grande alcança a
   // passagem trancada no meio dele, como no host. `pelosObjetos` lê só os
   // objetos que este recorte entrega (o escondido dele não conta).
-  const key = keyForPin(pin, ownTokens.filter((t) => tokenReachesPin(t, pin, grid, pelosObjetos)))
+  const key = keyForPin(pin, ownTokens.filter((t) => alcancaPino(t, pin, grid, pelosObjetos)))
   if (key !== null) forPlayer.chave = key.item.nome
   // FECHADURA COM SEGREDO: `segredo` (resposta e porta ligada) nunca vai. O
   // jogador recebe `segredoPublico`, montado AQUI a partir do segredo — só a forma e

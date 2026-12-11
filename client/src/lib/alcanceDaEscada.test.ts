@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap, setStairShape } from './mapFactory'
-import { tokenReachesPin } from './doorReach'
-import { tokenReachesPin as tokenReachesPinDoHost } from './items'
+import { alcancaPino } from '../regras/alcance'
 import { alcancePeloObjeto } from './obstaculosDeObjeto'
 import type { MapData, Pin, Stair, Token } from '../types/map'
 
@@ -9,8 +8,8 @@ import type { MapData, Pin, Stair, Token } from '../types/map'
  * ESCADA INTEIRA É O ALCANCE (pedido do mestre, 15/11/2026: "não importa o
  * lugar da escada se eu clicar é para dar para subir"). O pino da escada mora
  * na boca dela; a ficha em cima da outra ponta de um lance comprido ouvia
- * "Chegue mais perto para passar". A tela (`doorReach`) e o host (`items`)
- * têm de dar a mesma resposta.
+ * "Chegue mais perto para passar". A tela e o host usam a mesma conta
+ * (`alcancaPino`, `regras/alcance.ts`).
  */
 
 const GRID = 50
@@ -30,19 +29,17 @@ describe('alcance do pino da escada: a escada inteira conta', () => {
   it('a ficha em cima da ponta de cima de um lance comprido alcança o pino da boca, na tela e no host', () => {
     const { map, pin } = mapaComEscadaComprida()
     const naPonta = token(BOCA.x, 80)
-    expect(tokenReachesPin(naPonta, pin, GRID, alcancePeloObjeto(map))).toBe(true)
-    expect(tokenReachesPinDoHost(naPonta, pin, GRID, alcancePeloObjeto(map))).toBe(true)
+    expect(alcancaPino(naPonta, pin, GRID, alcancePeloObjeto(map))).toBe(true)
     // Encostada do lado do lance, no meio dele, também.
-    expect(tokenReachesPin(token(BOCA.x + 60, 250), pin, GRID, alcancePeloObjeto(map))).toBe(true)
+    expect(alcancaPino(token(BOCA.x + 60, 250), pin, GRID, alcancePeloObjeto(map))).toBe(true)
   })
 
   it('longe da escada continua longe; e pino que não é de escada não ganha o alcance dela', () => {
     const { map, pin } = mapaComEscadaComprida()
     const longe = token(BOCA.x + 200, 80)
-    expect(tokenReachesPin(longe, pin, GRID, alcancePeloObjeto(map))).toBe(false)
-    expect(tokenReachesPinDoHost(longe, pin, GRID, alcancePeloObjeto(map))).toBe(false)
+    expect(alcancaPino(longe, pin, GRID, alcancePeloObjeto(map))).toBe(false)
     const { escadaId: _semEscada, ...pinoComum } = pin
-    expect(tokenReachesPin(token(BOCA.x, 80), pinoComum, GRID, alcancePeloObjeto(map))).toBe(false)
+    expect(alcancaPino(token(BOCA.x, 80), pinoComum, GRID, alcancePeloObjeto(map))).toBe(false)
   })
 
   /**
@@ -61,10 +58,8 @@ describe('alcance do pino da escada: a escada inteira conta', () => {
     for (const ponto of [noOutroLance, noPatamar]) {
       // Sem a escada inteira contar, o ponto ficaria longe do pino (mais de três casas da boca).
       expect(Math.hypot(ponto.x - BOCA.x, ponto.y - BOCA.y)).toBeGreaterThan(3 * GRID)
-      expect(tokenReachesPin(token(ponto.x, ponto.y), pin, GRID, alcance)).toBe(true)
-      expect(tokenReachesPinDoHost(token(ponto.x, ponto.y), pin, GRID, alcance)).toBe(true)
+      expect(alcancaPino(token(ponto.x, ponto.y), pin, GRID, alcance)).toBe(true)
     }
-    expect(tokenReachesPin(token(longe.x, longe.y), pin, GRID, alcance)).toBe(false)
-    expect(tokenReachesPinDoHost(token(longe.x, longe.y), pin, GRID, alcance)).toBe(false)
+    expect(alcancaPino(token(longe.x, longe.y), pin, GRID, alcance)).toBe(false)
   })
 })

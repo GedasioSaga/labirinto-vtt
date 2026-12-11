@@ -102,7 +102,7 @@ interface PlayerPinCardProps {
    */
   onWatch?: (on: boolean) => void
   /**
-   * Nenhuma ficha do jogador encosta no pino (`tokenReachesPin`, a regra do
+   * Nenhuma ficha do jogador encosta no pino (`alcancaPino`, a regra do
    * host). O cartão abre para leitura, mas a passagem fica apagada com
    * "Chegue mais perto para passar" até a ficha chegar.
    */

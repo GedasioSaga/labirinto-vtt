@@ -1,5 +1,5 @@
 import type { DoorSide, Token, Wall } from '../types/map'
-import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
+import { ALCANCE_DE_TOQUE_CASAS, raioDaFicha } from '../regras/alcance'
 
 /**
  * Alcance e acerto de porta — compartilhado pelo host (validar o pedido do
@@ -8,8 +8,8 @@ import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjet
  * lados: o que a tela destaca é o que o host aceita.
  */
 
-/** Folga além da borda do token, em células: "porta encostada no token". */
-export const DOOR_REACH_CELLS = 1
+/** Folga além da borda do token, em células: "porta encostada no token" (a régua única, `regras/alcance.ts`). */
+export const DOOR_REACH_CELLS = ALCANCE_DE_TOQUE_CASAS
 
 export interface ReachPoint {
   x: number
@@ -26,10 +26,8 @@ export function distanceToWall(point: ReachPoint, wall: Pick<Wall, 'x1' | 'y1' |
   return Math.hypot(point.x - (wall.x1 + dx * t), point.y - (wall.y1 + dy * t))
 }
 
-/** Raio do token em px de mundo (mesma conta do desenho em PlayerView). */
-export function tokenRadiusOf(token: Pick<Token, 'size'>, grid: number): number {
-  return (grid / 2) * token.size
-}
+/** Raio do token em px de mundo (mesma conta do desenho em PlayerView): mora em `regras/alcance.ts`. */
+export const tokenRadiusOf = raioDaFicha
 
 /** A porta está encostada no token: até `DOOR_REACH_CELLS` célula da borda dele. */
 export function tokenReachesDoor(token: Pick<Token, 'x' | 'y' | 'size'>, wall: Wall, grid: number): boolean {
@@ -74,28 +72,7 @@ export function tokenInDoorway(token: Pick<Token, 'x' | 'y' | 'size'>, wall: Wal
   return distanceToWall({ x: token.x, y: token.y }, wall) < tokenRadiusOf(token, grid) - DOORWAY_EDGE_PX
 }
 
-/**
- * Folga além da borda do token, em células, para pedir ou passar por um pino
- * de viagem: a mesma da porta — a passagem é atravessada de perto, não de
- * onde se avista o pino.
- */
-export const PIN_REACH_CELLS = DOOR_REACH_CELLS
-
-/**
- * A ficha está encostada no pino: a ponta dele (`x`, `y`) até
- * `PIN_REACH_CELLS` célula da borda do token. Usado pelo host (pedido e
- * "Deixar ir") e pelo cartão do jogador (botão aceso ou "Chegue mais perto").
- *
- * `pelosObjetos` (J9, `alcancePeloObjeto` do recorte do jogador): o pino no
- * meio de um objeto que barra se alcança encostando no objeto, com a mesma
- * folga. Ausente = só a distância até o ponto, como antes. Pino de escada
- * (`escadaId`): encostar em qualquer parte da escada alcança o pino da boca.
- */
-export function tokenReachesPin(token: Pick<Token, 'x' | 'y' | 'size' | 'piso'>, pin: PontoDoAlcance, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
-  const reach = tokenRadiusOf(token, grid) + grid * PIN_REACH_CELLS
-  if (Math.hypot(token.x - pin.x, token.y - pin.y) <= reach) return true
-  return pelosObjetos !== undefined && pelosObjetos(token, pin, reach)
-}
+// O alcance até o pino (a mesma folga da porta) mora em `regras/alcance.ts` (`alcancaPino`).
 
 /** Porta mais próxima do ponto dentro de `tolerance` (px de mundo), ou `null`. */
 export function findDoorAt(walls: readonly Wall[], point: ReachPoint, tolerance: number): Wall | null {

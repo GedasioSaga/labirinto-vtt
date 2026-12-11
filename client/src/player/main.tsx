@@ -34,7 +34,7 @@ import { formatNoteTime } from './PlayerNotebook'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { PlayerPeek } from './PlayerPeek'
 import { PlayerFerrolho } from './PlayerFerrolho'
-import { acaoDeFerrolho, tokenAlcancaPino } from '../lib/ferrolho'
+import { acaoDeFerrolho } from '../lib/ferrolho'
 import { PlayerTokenCard, type TokenCardGive } from './PlayerTokenCard'
 import { PlayerInventory } from './PlayerInventory'
 import { BotaoLerPapel, botaoDosDocumentos, GavetaDeDocumentos, LeituraDoDocumento } from './PlayerDocumentos'
@@ -135,7 +135,7 @@ import type { DiceRollEntry } from '../lib/dice'
 import type { DestinationMark, SignalMark } from '../lib/signals'
 import type { RemoteLaser } from '../lib/laser'
 import { selectedTokenColor } from '../lib/tokenColor'
-import { tokenReachesPin } from '../lib/doorReach'
+import { alcancaPino } from '../regras/alcance'
 import { buildTokenPhotoData } from '../lib/tokenPhoto'
 import { carriedItemsOf, giveTargets, itemOfPin } from '../lib/items'
 import { lojaParaJogador } from '../lib/loja'
@@ -1637,12 +1637,12 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   // A mesma régua do host (`fichaAlcancaItem`): chegando perto, o "Pegar" do cartão aberto acende sozinho.
   const itemAbertoLonge =
     map !== undefined && itemAberto !== null && !map.tokens.some((t) => ownTokens.includes(t.id) && fichaAlcancaItem(t, itemAberto, map.grid, pelosObjetos))
-  // SÓ DE PERTO: a mesma conta do host (`tokenReachesPin`). Recalculada a cada
+  // SÓ DE PERTO: a mesma conta do host (`alcancaPino`). Recalculada a cada
   // snapshot: quando a ficha encosta, o botão do cartão aberto acende sozinho.
   const openPinFar = useMemo(() => {
     if (!map || openPin === null) return false
     const owned = new Set(ownTokens)
-    return !map.tokens.some((t) => owned.has(t.id) && tokenReachesPin(t, openPin, map.grid, pelosObjetos))
+    return !map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
   }, [map, openPin, ownTokens, pelosObjetos])
   // ESCOLHER FICHAS NO PINO: as caixas do "Quem passa?", pela mesma conta que o host confere.
   const pinTravelers = useMemo(
@@ -1665,14 +1665,14 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   const avisoCongelado = useMemo(() => (map === undefined ? null : avisoDeCongelado(map.tokens, ownTokens)), [map, ownTokens])
   // BARRAR A PASSAGEM: só com uma ficha dele encostada no pino aberto — a mesma conta do host.
   const alcancaPinoAberto =
-    openPin !== null && map !== undefined && map.tokens.some((t) => ownTokens.includes(t.id) && tokenAlcancaPino(t, openPin, map.grid, pelosObjetos))
-  // PUZZLE: a primeira ficha dele encostada no selo, a mesma régua do host (`fichaNoPuzzle`: `tokenReachesPin`, pelo objeto também).
+    openPin !== null && map !== undefined && map.tokens.some((t) => ownTokens.includes(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
+  // PUZZLE: a primeira ficha dele encostada no selo, a mesma régua do host (`fichaNoPuzzle`: `alcancaPino`, pelo objeto também).
   const fichaQueAlcancaOSelo = useCallback(
     (seloId: string): Token | null => {
       if (map === undefined) return null
       const selo = map.pins.find((p) => p.id === seloId)
       if (selo === undefined) return null
-      return map.tokens.find((t) => ownTokens.includes(t.id) && tokenReachesPin(t, selo, map.grid, pelosObjetos)) ?? null
+      return map.tokens.find((t) => ownTokens.includes(t.id) && alcancaPino(t, selo, map.grid, pelosObjetos)) ?? null
     },
     [map, ownTokens, pelosObjetos],
   )
@@ -1748,7 +1748,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
     let melhor: { papel: (typeof papeis)[number]; tokenId: string; distancia: number } | null = null
     for (const papel of papeis) {
       for (const ficha of minhas) {
-        if ((ficha.piso ?? 0) !== (papel.piso ?? 0) || !tokenReachesPin(ficha, papel, map.grid, pelosObjetos)) continue
+        if ((ficha.piso ?? 0) !== (papel.piso ?? 0) || !alcancaPino(ficha, papel, map.grid, pelosObjetos)) continue
         const distancia = Math.hypot(ficha.x - papel.x, ficha.y - papel.y)
         if (melhor === null || distancia < melhor.distancia) melhor = { papel, tokenId: ficha.id, distancia }
       }

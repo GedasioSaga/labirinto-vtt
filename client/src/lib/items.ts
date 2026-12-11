@@ -3,7 +3,7 @@ import { tokenRadiusOf } from './doorReach'
 import { cleanItemName, dadosDoItemLidos, ITEM_QUANTIDADE_MAX } from './leituraDoItem'
 import { penteDaVagaLido } from './itens/leitura'
 import { venderItem } from './loja'
-import type { AlcancePeloObjeto } from './tipoDoAlcancePeloObjeto'
+import { ALCANCE_DE_TOQUE_CASAS } from '../regras/alcance'
 
 // A leitura do item mora em `lib/leituraDoItem.ts` (a loja lê por lá sem ciclo); daqui ela segue exportada como antes.
 export {
@@ -25,8 +25,8 @@ export {
  * e pelas telas. Sem DOM, sem store.
  */
 
-/** Folga além da borda da ficha, em células: "o item está ao alcance da mão" (mesma régua da porta). */
-export const ITEM_REACH_CELLS = 1
+/** Folga além da borda da ficha, em células: "o item está ao alcance da mão" (a régua única, `regras/alcance.ts`). */
+export const ITEM_REACH_CELLS = ALCANCE_DE_TOQUE_CASAS
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -94,18 +94,6 @@ export function readCarriedItems(value: unknown): CarriedItem[] | undefined {
 /** A mochila da ficha; ausente é vazia. */
 export function carriedItemsOf(token: Token): CarriedItem[] {
   return token.mochila ?? []
-}
-
-/**
- * O pino está ao alcance da ficha: até `ITEM_REACH_CELLS` célula além da borda
- * dela. `pelosObjetos` (J9, `alcancePeloObjeto` do recorte do jogador): o pino
- * no meio de um objeto que barra se alcança encostando no objeto, com a mesma
- * folga. Ausente = só a distância até o ponto, como antes.
- */
-export function tokenReachesPin(token: Pick<Token, 'x' | 'y' | 'size' | 'piso'>, pin: Pick<Pin, 'x' | 'y' | 'escadaId'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
-  const reach = tokenRadiusOf(token, grid) + grid * ITEM_REACH_CELLS
-  if (Math.hypot(token.x - pin.x, token.y - pin.y) <= reach) return true
-  return pelosObjetos !== undefined && pelosObjetos(token, pin, reach)
 }
 
 /** Duas fichas encostadas: entre as bordas cabe no máximo `ITEM_REACH_CELLS` célula. */

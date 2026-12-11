@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from './mapFactory'
 import type { DoorState, MapData, Pin, Token, Wall } from '../types/map'
-import { acaoDeFerrolho, ladoDaPorta, tokenAlcancaPino } from './ferrolho'
+import { acaoDeFerrolho, ladoDaPorta } from './ferrolho'
+import { alcancaPino } from '../regras/alcance'
 
 /**
  * FERROLHO DO JOGADOR, a conta pura: de que lado da porta está uma ficha, se
@@ -40,11 +41,11 @@ describe('ladoDaPorta', () => {
   })
 })
 
-describe('tokenAlcancaPino', () => {
+describe('alcancaPino no ferrolho', () => {
   it('alcança o pino encostado (até uma casa além da borda da ficha) e não o de longe', () => {
     const pino: Pick<Pin, 'x' | 'y'> = { x: 400, y: 200 }
-    expect(tokenAlcancaPino(ficha('ana', 330, 200), pino, 50)).toBe(true)
-    expect(tokenAlcancaPino(ficha('ana', 200, 200), pino, 50)).toBe(false)
+    expect(alcancaPino(ficha('ana', 330, 200), pino, 50)).toBe(true)
+    expect(alcancaPino(ficha('ana', 200, 200), pino, 50)).toBe(false)
   })
 })
 

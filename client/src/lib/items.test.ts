@@ -10,10 +10,10 @@ import {
   itemOfPin,
   readCarriedItems,
   readPinItem,
-  tokenReachesPin,
   tokensTouch,
 } from './items'
 import type { MapData, Pin, Token } from '../types/map'
+import { alcancaPino } from '../regras/alcance'
 
 /**
  * ITEM PEGÁVEL — as regras puras: o que é um pino pegável, o que a mochila
@@ -87,8 +87,8 @@ describe('leitura do disco', () => {
 
 describe('alcance da mão', () => {
   it('a ficha pega o pino encostado (até uma casa além da borda), não o do outro lado da sala', () => {
-    expect(tokenReachesPin(token('d', 180, 200), chave(), GRID)).toBe(true)
-    expect(tokenReachesPin(token('d', 100, 200), chave(), GRID)).toBe(false)
+    expect(alcancaPino(token('d', 180, 200), chave(), GRID)).toBe(true)
+    expect(alcancaPino(token('d', 100, 200), chave(), GRID)).toBe(false)
   })
 
   it('duas fichas se tocam até uma casa de folga entre as bordas', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { idDoSeloDoPonto, pinoDeMinigameDoMapa, pinosDosDesafios } from '../../lib/desafios'
-import { tokenReachesPin } from '../../lib/items'
+import { alcancaPino } from '../../regras/alcance'
 import { lerVistaDoPuzzle } from '../../net/protocoloDoPuzzle'
 import { desafioDePuzzleDoMapa } from '../../net/puzzleNoHost'
 import type { Desafio } from '../../types/map'
@@ -81,8 +81,8 @@ describe('cooperação em dois lugares', () => {
     if (pinoA === undefined || pinoB === undefined) throw new Error('os selos dos dois pontos precisam existir')
     // A ficha de Lara está na sala do ponto 1: alcança o selo dela e não o do ponto 2 (a mesma conta do host).
     const fichaDaLara = { x: 130, y: 110, size: 1 }
-    expect(tokenReachesPin(fichaDaLara, pinoA, grade)).toBe(true)
-    expect(tokenReachesPin(fichaDaLara, pinoB, grade)).toBe(false)
+    expect(alcancaPino(fichaDaLara, pinoA, grade)).toBe(true)
+    expect(alcancaPino(fichaDaLara, pinoB, grade)).toBe(false)
     // Um ponto que o puzzle não tem não vira selo.
     expect(pinoDeMinigameDoMapa(map, idDoSeloDoPonto(desafio.id, 2))).toBeUndefined()
 

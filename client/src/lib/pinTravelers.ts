@@ -1,6 +1,6 @@
 import type { Pin, Token } from '../types/map'
 import { PIN_TRAVEL_MAX_TOKENS } from '../net/protocol'
-import { tokenReachesPin } from './items'
+import { alcancaPino } from '../regras/alcance'
 import type { AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { readContract } from './tokenLoan'
 import { isNear, NEAR_SQUARES } from './travelTogether'
@@ -120,7 +120,7 @@ export function passagemCongelada(tokens: readonly Token[], ownIds: readonly str
   const owned = new Set(ownIds)
   const mine = tokens.filter((t) => owned.has(t.id))
   const proprias = mine.filter((t) => !isHelper(t))
-  const encostadas = (proprias.length > 0 ? proprias : mine).filter((t) => tokenReachesPin(t, pin, grid, pelosObjetos))
+  const encostadas = (proprias.length > 0 ? proprias : mine).filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
   return encostadas.length > 0 && encostadas.every((t) => t.congelado === true)
 }
 
@@ -151,7 +151,7 @@ export function passagemABordo(tokens: readonly Token[], ownIds: readonly string
   const mine = tokens.filter((t) => owned.has(t.id))
   const proprias = mine.filter((t) => !isHelper(t))
   const pool = proprias.length > 0 ? proprias : mine
-  const encostadas = pool.filter((t) => tokenReachesPin(t, pin, grid, pelosObjetos))
+  const encostadas = pool.filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
   const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => t.congelado !== true)
   return soltas.length > 0 && soltas.every(vaiSemDirigir)
 }
