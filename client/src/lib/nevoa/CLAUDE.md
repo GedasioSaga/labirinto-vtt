@@ -50,6 +50,12 @@ usam. O corpo é o código de antes, sem mudança.
 - `faseDasParedesTetosEVisao.ts`: paredes conhecidas, tetos, vislumbres, pincel, escuridão, visão,
   espiar pela porta e as paredes que saem. Uma fase só porque `inRoomHiddenFromPlayer` (no começo)
   chama `roofHides` (no fim): partir ali poria as duas em escopos diferentes.
+- `faseDosComodos.ts`: o que está à vista agora, cômodos conhecidos e lembrados, conhecido fora do escondido.
+- `faseDaMemoria.ts`: marcadores, linhas, escadas, desenhos, Salas, paredes, portas e chão (vistos ou lembrados).
+  Termina em `wallForPlayer` porque `doorWallForPlayer` o chama.
+- `faseDasFichasELuzes.ts`: fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), escadas e luzes.
+- `faseDosObjetosEPinos.ts`: objetos, construções, papéis e pinos que saem; o que o mestre guarda.
+- `faseDoPacote.ts`: o objeto `filtered`, o mapa que vai para o jogador.
 
 Antes de cortar uma fase nova, procure referência adiante (um fecho que chama
 um nome declarado mais abaixo): as duas pontas têm de ficar na mesma fase.
@@ -58,6 +64,7 @@ um nome declarado mais abaixo): as duas pontas têm de ficar na mesma fase.
 
 `filterMapForPlayer`, `filterMapForGroup`, `filterWorldMapForGroup`,
 `vistaDeOutroPiso`, `filterFloorMemory`, `planOfWholeMap`, `espiadaPeloPino`,
-`filterMapForHost` e `recorteDoGrupo` (a função de ~2.900 linhas que monta o
-recorte). Próximo corte: `recorteDoGrupo` em fases (`faseX(ctx)`, cada fase
-num módulo daqui, com o contexto tipado pelo `ReturnType` da fase anterior).
+`filterMapForHost` e `recorteDoGrupo`, que agora chama as fases acima e faz o
+fim do recorte (perigos, texturas, neblina, camadas, visão enviada, plano).
+Os contextos das fases são largos (até ~70 nomes): uma melhora possível é
+agrupar o que cada fase devolve num objeto com nome, em vez de nomes soltos.
