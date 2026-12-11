@@ -12,6 +12,9 @@
   - `*Gesture.ts`, 13 arquivos: `wallGesture.ts`, `wheelGesture.ts`, `laserGesture.ts`...
   - `*NoEditor.ts`, 10 arquivos: `aguaNoEditor.ts`, `carimboNoEditor.ts`, `neblinaNoEditor.ts`...
 - `auras/`: o estado e o desenho das auras.
+- `canvas/`: o que saiu do `useEffect` do `PixiCanvas.tsx` (Fase 3). Cada módulo recebe um contexto tipado, montado uma vez no `useEffect`; o estado vivo do gesto (`mode`, `spaceHeld`, os `dragging*`...) continua morando lá e chega por get/set, então o canvas e o módulo leem sempre o mesmo valor.
+  - `canvas/teclado.ts`: `keydown`, `keydown` de captura (tira o último ponto do rascunho) e `keyup`. Teste: `PixiCanvas.teclado.test.tsx`.
+  - `canvas/ponteiro/alcasDaSelecao.ts`: o aperto numa alça do item escolhido sozinho. Teste: `PixiCanvas.alcas.test.tsx`.
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui
@@ -31,8 +34,8 @@
 - Daqui para `net/` e `player/` só existem os de hoje: `net/fechaduraDoMestre`, `player/tokenGlide` e `player/edgeFollow`. Não crie novos.
 
 ## Plano de corte (Fase 3, item 1: é o primeiro, com 58 consertos em 60 dias)
-1. O teclado (`:10106-10490`) sai para um módulo próprio.
-2. O ponteiro sai por ferramenta. Cada ramo do `pointerdown`, `pointermove` e `pointerup` vira um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
+1. ~~O teclado sai para um módulo próprio.~~ Feito em 11/12/2026: `canvas/teclado.ts`.
+2. O ponteiro sai por ferramenta. Já saíram as alças da seleção única do `pointerdown` do Selecionar (`canvas/ponteiro/alcasDaSelecao.ts`). Cada ramo do `pointerdown`, `pointermove` e `pointerup` vira um `<ferramenta>Gesture.ts` ou `<ferramenta>NoEditor.ts`, como os que já existem.
 3. Depois saem as camadas e o desenho.
 
 O passo a passo de cada pedaço:

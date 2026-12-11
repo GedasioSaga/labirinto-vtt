@@ -107,6 +107,7 @@ import { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar 
 import { criarGestoDoCarimbo } from './carimboNoEditor'
 import { criarEscolhaNoCanvas } from './escolhaDoEditor'
 import { criarTecladoDoCanvas, SELECT_ALL_RECT } from './canvas/teclado'
+import { pegarAlcaDaSelecaoUnica, type ContextoDasAlcas } from './canvas/ponteiro/alcasDaSelecao'
 import { criarGestoDosBlocos } from './blocosNoEditor'
 import { criarArrastoDoRotulo } from './rotuloDaSalaNoEditor'
 import { criarPassadaDaBorracha } from './passadaDaBorracha'
@@ -312,10 +313,10 @@ import {
 import type { SelectionKind } from '../types/tools'
 import { drawDrawings } from './drawDrawings'
 import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
-import { drawEditHandles, circleDrawingRadiusHandle, drawRotateHandle } from './drawEditHandles'
+import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
 import { isOnPropRotateHandle, propRotateHandle } from '../lib/roomRotation'
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
-import { findBoxCornerHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../lib/handleHitArea'
+import { findBoxCornerHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findVertexHandleAt } from '../lib/handleHitArea'
 import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../lib/pontosChave'
 import { regionEdgeMidpoints } from '../lib/roomLink'
 import { isFreeMoveModifier } from '../lib/alignmentGuides'
@@ -407,7 +408,7 @@ import { rotuloDeQuadradosAndados, rotuloDoArrastoDaFicha } from '../lib/tokenDr
 import { tokenRadiusOf } from '../lib/doorReach'
 // Integrador I8 (F4): B3 "mover e redimensionar" — geometria de bounding-box
 // pra resize por canto de Drawing rect/ellipse/polygon, Token e Prop.
-import { drawingBoundingBox, tokenBoundingBox, resizeTokenSize, type Corner } from '../lib/objectTransform'
+import { tokenBoundingBox, resizeTokenSize, type Corner } from '../lib/objectTransform'
 // N3 "ferramenta de seleção de área" — geometria pura de marquee + mover grupo.
 import {
   selectEntitiesInArea,
@@ -6859,6 +6860,39 @@ function PixiCanvasDoContexto({
       const unsubscribeCenaDoRascunho = useMapStore.subscribe((state) => state.map.id, descartarRascunhoDeOutroLugar)
       const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
 
+      // As alças da seleção única moram em `canvas/ponteiro/alcasDaSelecao.ts` (Fase 3 da arrumação).
+      // O estado do gesto que elas armam continua aqui; o contexto o expõe por get/set.
+      const alcasDaSelecao: ContextoDasAlcas = {
+        get mode() { return mode }, set mode(valor) { mode = valor },
+        get resizingDrawingId() { return resizingDrawingId }, set resizingDrawingId(valor) { resizingDrawingId = valor },
+        get resizingDrawingCorner() { return resizingDrawingCorner }, set resizingDrawingCorner(valor) { resizingDrawingCorner = valor },
+        get resizingDrawingSnapshot() { return resizingDrawingSnapshot }, set resizingDrawingSnapshot(valor) { resizingDrawingSnapshot = valor },
+        get draggingCurveId() { return draggingCurveId }, set draggingCurveId(valor) { draggingCurveId = valor },
+        get draggingCurvePointIndex() { return draggingCurvePointIndex }, set draggingCurvePointIndex(valor) { draggingCurvePointIndex = valor },
+        get curveDragSnapshot() { return curveDragSnapshot }, set curveDragSnapshot(valor) { curveDragSnapshot = valor },
+        get draggingLineId() { return draggingLineId }, set draggingLineId(valor) { draggingLineId = valor },
+        get draggingLinePointIndex() { return draggingLinePointIndex }, set draggingLinePointIndex(valor) { draggingLinePointIndex = valor },
+        get pointGuideBoxes() { return pointGuideBoxes }, set pointGuideBoxes(valor) { pointGuideBoxes = valor },
+        get draggingLightId() { return draggingLightId }, set draggingLightId(valor) { draggingLightId = valor },
+        get lightRadiusDragSnapshot() { return lightRadiusDragSnapshot }, set lightRadiusDragSnapshot(valor) { lightRadiusDragSnapshot = valor },
+        get draggingWallPointId() { return draggingWallPointId }, set draggingWallPointId(valor) { draggingWallPointId = valor },
+        get draggingWallPointIndex() { return draggingWallPointIndex }, set draggingWallPointIndex(valor) { draggingWallPointIndex = valor },
+        get pointDragSnapshot() { return pointDragSnapshot }, set pointDragSnapshot(valor) { pointDragSnapshot = valor },
+        get pointDragAnchors() { return pointDragAnchors }, set pointDragAnchors(valor) { pointDragAnchors = valor },
+        get resizingTokenId() { return resizingTokenId }, set resizingTokenId(valor) { resizingTokenId = valor },
+        get resizingTokenSnapshot() { return resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { resizingTokenSnapshot = valor },
+        get escala() { return camera.scale },
+        stairHandleGesture,
+        roomRotateGesture,
+        doorEndGesture,
+        carimboAlcaGesture,
+        startKeyPointDrag,
+        startPointGuides,
+        pinosDaCena,
+        updateCursor,
+        redrawEditHandles,
+      }
+
       app.stage.on('pointerdown', (event) => {
         // Conta-gotas armado + botão esquerdo: o clique só lê a cor do mapa e
         // a entrega ao campo que pediu. Antes de TUDO, inclusive de encerrar a
@@ -7496,215 +7530,9 @@ function PixiCanvasDoContexto({
           return
         }
 
-        if (activeTool === 'select' && single?.kind === 'drawing') {
-          // Travado (E2): nenhuma alça pega o desenho.
-          const drawing = map.drawings.find((d) => d.id === single.id && canInteract(d))
-
-          // B3 (bug3 "mover e redimensionar"): alça de canto de rect/ellipse,
-          // ANTES de curve/line abaixo — um clique numa alça tem prioridade
-          // sobre qualquer outro gesto dessa seleção. O polígono saiu daqui em
-          // 08/10/2026: tem alça de vértice, logo abaixo.
-          if (drawing && (drawing.kind === 'rect' || drawing.kind === 'ellipse')) {
-            const box = drawingBoundingBox(drawing)
-            const corner = box ? findBoxCornerHandleAt(box, worldPoint, camera.scale) : null
-            if (corner !== null) {
-              mode = 'resizing-drawing-corner'
-              resizingDrawingId = single.id
-              resizingDrawingCorner = corner
-              resizingDrawingSnapshot = map
-              return
-            }
-          }
-
-          // Traço do Pincel e polígono (forma Polígono e pintura do balde):
-          // alças de ponto-chave, como a sala livre (lib/pontosChave.ts). A
-          // cheia arrasta o ponto e o trecho em volta acompanha; a vazada cria
-          // um ponto-chave no meio do trecho e já sai arrastando, num Ctrl+Z só.
-          if (drawing && editavelPorPontos(drawing)) {
-            const alcas = alcasDoDesenho(drawing, camera.scale)
-            const vertice = findNearestVertexHandleAt(alcas.vertices, worldPoint, camera.scale)
-            if (vertice !== null) {
-              const alca = alcas.vertices[vertice]
-              startKeyPointDrag(drawing, alca.chave, alca, worldPoint, map)
-              return
-            }
-            const meio = findNearestVertexHandleAt(alcas.meios, worldPoint, camera.scale)
-            if (meio !== null) {
-              const alca = alcas.meios[meio]
-              const chave = useMapStore.getState().insertDrawingKeyPoint(single.id, alca.depoisDaChave)
-              if (chave !== null) {
-                startKeyPointDrag(drawing, chave, alca, worldPoint, null)
-                return
-              }
-            }
-          }
-
-          // Onda 3, item 18 (Frente B) — círculo era o único Drawing sem
-          // alça NENHUMA. Mesma alça de raio da Luz (drawLightRadiusHandle,
-          // generalizada em drawEditHandles.ts), adaptando cx/cy pra x/y via
-          // `circleDrawingRadiusHandle`.
-          if (drawing && drawing.kind === 'circle' && isOnRadiusHandle(circleDrawingRadiusHandle(drawing), worldPoint, camera.scale)) {
-            mode = 'resizing-drawing-radius'
-            resizingDrawingId = single.id
-            resizingDrawingSnapshot = map
-            return
-          }
-
-          if (drawing && drawing.kind === 'curve') {
-            const index = findVertexHandleAt(drawing.points, worldPoint, camera.scale)
-            if (index !== null) {
-              mode = 'dragging-curve-point'
-              draggingCurveId = single.id
-              draggingCurvePointIndex = index
-              curveDragSnapshot = map
-              return
-            }
-
-            // Ponto médio de cada trecho consecutivo (i, i+1) — Curva NÃO fecha
-            // como polígono, então são length-1 midpoints, não length. Achou um
-            // perto do clique: insere o ponto ali (mapFactory.insertCurvePoint)
-            // e já entra arrastando ele, mesmo padrão "insere e já arrasta" do
-            // midpoint de aresta de Região logo abaixo.
-            const midpoints: Point[] = []
-            for (let i = 0; i < drawing.points.length - 1; i += 1) {
-              const a = drawing.points[i]
-              const b = drawing.points[i + 1]
-              midpoints.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
-            }
-            const midpointIndex = findVertexHandleAt(midpoints, worldPoint, camera.scale)
-            if (midpointIndex !== null) {
-              const midpoint = midpoints[midpointIndex]
-              useMapStore.getState().insertCurvePoint(single.id, midpointIndex, midpoint.x, midpoint.y)
-              mode = 'dragging-curve-point'
-              draggingCurveId = single.id
-              draggingCurvePointIndex = midpointIndex + 1
-              // insertCurvePoint acima já empurrou seu próprio snapshot (o `map`
-              // de antes da inserção) pro `past` — o drag do ponto recém-criado
-              // que começa agora não deve commitar um segundo, senão um Ctrl+Z
-              // só desfaria o arrasto e deixaria o ponto inserido (sem forma) pra
-              // trás, exigindo um segundo Ctrl+Z pra remover a inserção em si.
-              curveDragSnapshot = null
-              return
-            }
-          }
-
-          if (drawing && drawing.kind === 'line') {
-            const index = findVertexHandleAt(
-              [{ x: drawing.x1, y: drawing.y1 }, { x: drawing.x2, y: drawing.y2 }],
-              worldPoint,
-              camera.scale,
-            )
-            if (index !== null) {
-              mode = 'dragging-line-point'
-              draggingLineId = single.id
-              // findVertexHandleAt é genérico sobre number; o array de entrada
-              // tem exatamente 2 pontos (x1,y1 e x2,y2), então o índice retornado
-              // só pode ser 0 ou 1 — o mesmo par que updateLinePoint espera.
-              draggingLinePointIndex = index as 0 | 1
-              pointGuideBoxes = startPointGuides({ drawings: [single.id] }, 'wall-ends')
-              return
-            }
-          }
-        }
-
-        // Alças da escada selecionada: antes do arrasto do corpo (o hit-test
-        // genérico lá embaixo pegaria a escada e a moveria inteira). Escada
-        // travada, ou na camada travada, não começa nada aqui.
-        if (activeTool === 'select' && single?.kind === 'stair' && event.button === 0 && stairHandleGesture.begin(single.id, worldPoint, camera.scale)) {
-          mode = 'resizing-stair'
-          updateCursor()
-          return
-        }
-        // Alça de girar da escada (a bolinha da sala e do objeto, acima da caixa dela):
-        // depois das alças de tamanho e curva, que seguem como eram.
-        if (activeTool === 'select' && single?.kind === 'stair' && event.button === 0 && roomRotateGesture.beginStair(single.id, worldPoint, camera.scale)) {
-          mode = 'rotating-room'
-          redrawEditHandles()
-          updateCursor()
-          return
-        }
-
-        if (activeTool === 'select' && single?.kind === 'light') {
-          const light = map.lights.find((l) => l.id === single.id)
-          if (light && isOnRadiusHandle(light, worldPoint, camera.scale)) {
-            mode = 'dragging-light-radius'
-            draggingLightId = light.id
-            lightRadiusDragSnapshot = map
-            return
-          }
-        }
-
-        // Alça de ponta da PORTA selecionada (pixi/doorEndGesture.ts): antes das
-        // bolinhas da parede solta e das alças da sala dona — o chip da ponta é
-        // o que está por cima ali.
-        if (activeTool === 'select' && single?.kind === 'wall' && event.button === 0 && doorEndGesture.begin(single.id, worldPoint, camera.scale)) {
-          mode = 'resizing-door'
-          updateCursor()
-          return
-        }
-
-        if (activeTool === 'select' && single?.kind === 'wall') {
-          const wall = map.walls.find((w) => w.id === single.id)
-          // A porta não tem bolinha de ponta: a ponta dela anda pela alça da porta, ao longo da parede.
-          if (wall && wall.regionId === undefined && wall.door === null) {
-            const index = findVertexHandleAt(
-              [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }],
-              worldPoint,
-              camera.scale,
-            )
-            if (index !== null) {
-              mode = 'dragging-wall-point'
-              draggingWallPointId = wall.id
-              // findVertexHandleAt é genérico sobre number; o array de entrada
-              // tem exatamente 2 pontos (x1,y1 e x2,y2), então o índice retornado
-              // só pode ser 0 ou 1 — o mesmo par que updateWallPoint espera.
-              draggingWallPointIndex = index as 0 | 1
-              // A outra ponta fica parada o gesto inteiro: é a âncora do grude
-              // de ângulo e entra nas candidatas da guia, como o ponto de partida
-              // ao desenhar (`DraftGuide.endBoxes`) — a guia magenta acende
-              // quando a ponta puxada cai na reta dela.
-              const outraPonta = index === 0 ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 }
-              pointDragSnapshot = map
-              pointDragAnchors = [outraPonta]
-              pointGuideBoxes = [...startPointGuides({ walls: [wall.id] }, 'wall-ends'), pointBox(outraPonta)]
-              return
-            }
-          }
-        }
-
-        // B3 (bug3 "mover e redimensionar"): alça de canto de Token/Prop.
-        // Respeita `canInteract` (item travado não ganha alça de resize),
-        // mesmo padrão de dragging-token/dragging-prop mais abaixo.
-        if (activeTool === 'select' && single?.kind === 'token') {
-          const token = map.tokens.find((t) => t.id === single.id)
-          // Ficha-pino (MAPA DE CONTINENTE) não tem alça de canto (`drawEditHandles`): o aperto ali arrasta o pino.
-          if (token && canInteract(token) && !pinosDaCena(map).has(token.id)) {
-            const corner = findBoxCornerHandleAt(tokenBoundingBox(token, map.grid), worldPoint, camera.scale)
-            if (corner !== null) {
-              mode = 'resizing-token'
-              resizingTokenId = token.id
-              resizingTokenSnapshot = map
-              return
-            }
-          }
-        }
-
-        // ALÇAS DO CARIMBO (16/11/2026): o chip de canto muda o tamanho e a bolinha gira,
-        // como no objeto — antes do arrasto do corpo, que pegaria o carimbo e o moveria.
-        // Travado, ou na camada travada, não começa nada aqui (os dois `begin` conferem).
-        if (activeTool === 'select' && single?.kind === 'carimbo' && event.button === 0) {
-          if (carimboAlcaGesture.begin(single.id, worldPoint, camera.scale)) {
-            mode = 'resizing-carimbo'
-            updateCursor()
-            return
-          }
-          if (roomRotateGesture.beginCarimbo(single.id, worldPoint, camera.scale)) {
-            mode = 'rotating-room'
-            redrawEditHandles()
-            updateCursor()
-            return
-          }
-        }
+        // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar):
+        // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
+        if (pegarAlcaDaSelecaoUnica(alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
 
         if (activeTool === 'select') {
           let editRegionId: string | null = null
