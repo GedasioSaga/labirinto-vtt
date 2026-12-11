@@ -45,7 +45,7 @@ import { ligarOConjuntoDeEtiquetas, seguirAPastaDasEtiquetas } from './stores/et
 import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
 import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
 import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
@@ -262,12 +262,6 @@ import { fichaComMochila } from './lib/mochila/juncao'
 import type { Personagem } from './lib/personagem'
 import { moedasDe } from './lib/troca'
 import { mochilaComAVagaAcesa } from './lib/luzDoItem'
-import { traceFloorPieces } from './lib/traceImage'
-import { loadImagePixels } from './lib/imagePixels'
-import { traceMapDetails } from './lib/traceDetails'
-import { buildMinimapFromImage, MINIMAP_IMAGE_DEFAULTS } from './lib/minimapFromImage'
-import { layoutMapFrame, MINIMAP_FRAME_STYLE } from './lib/mapFrame'
-import { fitTitleFont } from './pixi/frameTitle'
 import {
   ACOES_DAS_PAREDES_AO_REDOR,
   armazemDoJudge,
@@ -298,6 +292,7 @@ import { propsDoObjetoNoPainel } from './doApp/propsDoObjeto'
 import { propsDoSegredoNoPainel } from './doApp/propsDoSegredo'
 import { acoesDasImagens } from './doApp/imagensNoEditor'
 import { acoesDoAcervo } from './doApp/acervoNoEditor'
+import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -441,10 +436,6 @@ function App() {
   const setMobiliaTipo = useMapStore((state) => state.setMobiliaTipo)
   const construcaoTipo = useMapStore((state) => state.construcaoTipo)
   const setConstrucaoTipo = useMapStore((state) => state.setConstrucaoTipo)
-  const addFloorPieces = useMapStore((state) => state.addFloorPieces)
-  const addMapDetails = useMapStore((state) => state.addMapDetails)
-  const setMapFrame = useMapStore((state) => state.setMapFrame)
-  const applyMinimapTrace = useMapStore((state) => state.applyMinimapTrace)
   // Fase 4 — N2 "tirar o fundo" (Região/Sala) e edição de fillAlpha/filled de
   // uma forma preenchível JÁ SELECIONADA (as actions já existiam órfãs, sem
   // nenhuma UI usando — ver dossiê F4).
@@ -2002,94 +1993,8 @@ function App() {
     { roomFreeKind },
   )
 
-  /**
-   * "Chão a partir da imagem de fundo": lê os pixels da MESMA imagem que
-   * `redrawBackground` (PixiCanvas.tsx) desenha em (0,0) sem escala — então
-   * pixel da imagem === px de mundo, sem conversão. Todas as peças entram
-   * numa entrada de histórico só (`addFloorPieces`). Falha de carga vira
-   * toast, nunca silêncio.
-   */
-  const handleFloorFromBackground = async () => {
-    if (map.background.type !== 'image' || !map.background.src) return
-    try {
-      const pixels = await loadImagePixels(convertFileSrc(map.background.src))
-      const pieces = traceFloorPieces(pixels.data, pixels.width, pixels.height, {}, () => crypto.randomUUID())
-      if (pieces.length === 0) {
-        useToastStore.getState().push('info', 'Nenhum chão encontrado na imagem de fundo.')
-        return
-      }
-      addFloorPieces(pieces)
-      useToastStore.getState().push('info', `Chão criado a partir da imagem: ${pieces.length} peças.`)
-    } catch (err) {
-      reportFileError('criar o chão a partir da imagem de fundo', err)
-    }
-  }
-
-  /** "Linhas e portas a partir da imagem de fundo" — mesmo contrato de `handleFloorFromBackground`, 1 undo. */
-  const handleDetailsFromBackground = async () => {
-    if (map.background.type !== 'image' || !map.background.src) return
-    try {
-      const pixels = await loadImagePixels(convertFileSrc(map.background.src))
-      const { lines, markers } = traceMapDetails(pixels.data, pixels.width, pixels.height, {}, () => crypto.randomUUID())
-      if (lines.length === 0 && markers.length === 0) {
-        useToastStore.getState().push('info', 'Nenhuma linha ou porta encontrada na imagem de fundo.')
-        return
-      }
-      addMapDetails(lines, markers)
-      useToastStore.getState().push('info', `Criadas ${lines.length} linhas e ${markers.length} portas a partir da imagem.`)
-    } catch (err) {
-      reportFileError('criar linhas e portas a partir da imagem de fundo', err)
-    }
-  }
-
-  /**
-   * "Recriar minimapa a partir da imagem de fundo": pipeline completo
-   * (lib/minimapFromImage.ts) — chão, linhas, portas, pontilhado, detalhes
-   * escuros e calibração do contorno — aplicado em 1 undo, já com o render
-   * fiel ligado. Roda no thread principal e leva alguns segundos.
-   */
-  const handleMinimapFromBackground = async () => {
-    if (map.background.type !== 'image' || !map.background.src) return
-    try {
-      useToastStore.getState().push('info', 'Recriando o minimapa a partir da imagem — pode levar alguns segundos.')
-      const pixels = await loadImagePixels(convertFileSrc(map.background.src))
-      // Deixa o aviso aparecer antes do cálculo pesado travar o thread.
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      const options = { ...MINIMAP_IMAGE_DEFAULTS, rect: { x: 0, y: 0, w: pixels.width, h: pixels.height } }
-      const result = buildMinimapFromImage(pixels.data, pixels.width, pixels.height, options, () => crypto.randomUUID())
-      if (result.pieces.length === 0) {
-        useToastStore.getState().push('info', 'Nenhum chão encontrado na imagem de fundo.')
-        return
-      }
-      applyMinimapTrace(result.pieces, result.lines, result.markers, {
-        fillColor: options.floorColor,
-        strokeColor: options.strokeColor,
-        strokeWidth: result.strokeWidth,
-        strokeAlpha: options.strokeAlpha,
-        lineAlpha: options.lineAlpha,
-        renderMode: 'raster',
-      })
-      // Com moldura: escolhe a fonte do título comparando com a própria imagem (pixi/frameTitle.ts).
-      if (map.frame) {
-        const layout = layoutMapFrame(map.frame.w, map.frame.h, map.frame.title)
-        const titleFont = fitTitleFont(
-          pixels.data,
-          pixels.width,
-          pixels.height,
-          layout,
-          map.frame.x - layout.content.x,
-          map.frame.y - layout.content.y,
-          MINIMAP_FRAME_STYLE.titleBarFill,
-        )
-        if (titleFont) setMapFrame({ ...map.frame, titleFont })
-      }
-      useToastStore
-        .getState()
-        .push('info', `Minimapa recriado: ${result.pieces.length} peças, ${result.lines.length} linhas, ${result.markers.length} marcadores.`)
-    } catch (err) {
-      reportFileError('recriar o minimapa a partir da imagem de fundo', err)
-    }
-  }
+  // Chão, linhas e portas e minimapa a partir da imagem de fundo: doApp/fundoDoMapa.ts.
+  const { handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground } = acoesDoFundo(map)
 
   // Trocar a imagem do token e do pino, e o acervo de tokens e de itens: doApp/imagensNoEditor.ts e doApp/acervoNoEditor.ts.
   const { handleChangeTokenImage, handleTokenImageBlob, handleChoosePinImage, handlePinImageBlob } = acoesDasImagens({ map })
