@@ -1,0 +1,48 @@
+{
+  "sobre": "Regras da guarda do código (scripts/guarda-do-codigo.cjs). Caminhos relativos à raiz do repositório, com barra normal. Globs: '*' casa dentro de uma pasta, '**' casa qualquer profundidade; 'pasta/**' casa a própria pasta e tudo dentro dela.",
+  "limiteDeLinhas": 1000,
+  "tamanho": {
+    "pastas": [
+      { "pasta": "client/src", "extensoes": [".ts", ".tsx"] },
+      { "pasta": "desktop/src-tauri/src", "extensoes": [".rs"] }
+    ],
+    "foraSempre": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/*.d.ts",
+      "client/e2e/**"
+    ],
+    "excecoes": [
+      "client/src/lib/dbt/dados/**",
+      "client/src/lib/mobilia/pecasNovas.ts",
+      "client/src/components/icons.tsx",
+      "client/src/animacoes/**"
+    ]
+  },
+  "aliases": {
+    "/src/": "client/src/"
+  },
+  "muros": [
+    {
+      "id": "regras-puras",
+      "descricao": "regras/ não importa React, Pixi, Tauri, rede, store nem tela",
+      "de": ["client/src/regras/**"],
+      "pacotesProibidos": ["react", "react-dom", "pixi.js", "@tauri-apps/*"],
+      "caminhosProibidos": [
+        "client/src/net/**",
+        "client/src/stores/**",
+        "client/src/components/**",
+        "client/src/pixi/**",
+        "client/src/player/**",
+        "client/src/screens/**"
+      ]
+    },
+    {
+      "id": "tela-sem-rede",
+      "descricao": "tela não importa a rede direto",
+      "de": ["client/src/components/**", "client/src/screens/**"],
+      "pacotesProibidos": [],
+      "caminhosProibidos": ["client/src/net/**"]
+    }
+  ]
+}
