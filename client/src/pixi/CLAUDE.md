@@ -1,7 +1,7 @@
 # client/src/pixi: o desenho Pixi
 
 ## O que mora aqui
-- `PixiCanvas.tsx` ⚠ (7.288 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 6.000 linhas. Dentro dele (linhas de 11/12/2026):
+- `PixiCanvas.tsx` ⚠ (6.823 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 5.600 linhas. Dentro dele (linhas de 11/12/2026, antes de as guias saírem; procure pelo nome):
   - `contextoDoPonteiro` em `:6645` (o objeto get/set que os módulos de `canvas/ponteiro/` recebem);
   - o ponteiro já saiu: `:6866` a `:6899` só ligam o `pointerdown`, o `pointerup`, o `pointerupoutside`, o `pointermove`, o duplo clique e o clique direito;
   - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:6917`) e liga os ouvintes;
@@ -23,6 +23,8 @@
   - `canvas/ponteiro/duploClique.ts` (`dblclick`: vértice, nome da Sala, fechar o traçado) e `cliqueDireito.ts` (`contextmenu`: menu da ficha, da seleção e da porta). Teste: `PixiCanvas.movimento`, `menuDaParede` e `objetos`.
   - `canvas/ponteiro/folgas.ts` (folgas de clique: luz, região, pino de viagem, ficha escolhida, os dois toques do traçado) e `canvas/ponteiro/arrastoDaFicha.ts` (`segurarNoArrasto`, `andarDoMestreNaBatalha`): o que o canvas e os módulos do ponteiro dividem.
   - `canvas/tiposDoGesto.ts`: os formatos do estado do gesto (guia do arrasto, cópia do Alt armada, campo de nome).
+  - Grupos de funções de apoio do gesto, no molde de fábrica: `criarX(ctx)` recebe um contexto próprio (get/set sobre os `let` do canvas) e devolve as funções; o canvas faz `const { a, b } = criarX(contextoX)` no mesmo lugar onde elas moravam, então a ordem de criação não muda.
+    - `canvas/ponteiro/guiasDoArrasto.ts` (`criarGuiasDoArrasto`): guias inteligentes, cotas de vão, medidor do Alt, começo do arrasto com guia de cada peça, grude do ponto, ponta puxada. Teste: `PixiCanvas.guias.test.tsx`.
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui

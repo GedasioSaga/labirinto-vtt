@@ -64,3 +64,10 @@ export const FECHAMENTO_DOIS_TOQUES_JANELA_MS = 900
  * fica mais firme porque o mapa está com zoom afastado.
  */
 export const FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX = 8
+
+/**
+ * Abaixo disto (px de mundo) o passo é resto de ponto flutuante, não
+ * movimento: presa no encaixe, a peça receberia um passo de 1e-13 a cada
+ * pointermove, e cada um refaria o desenho do mapa à toa.
+ */
+export const GUIDE_MOVE_EPSILON = 1e-6
