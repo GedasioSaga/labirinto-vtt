@@ -159,9 +159,7 @@ import {
 } from './stores/adventureStore'
 import { AgendaSection } from './components/AgendaSection'
 import { WorldStateSection } from './components/WorldStateSection'
-import { EstadoDaLuz, EstadoDaPorta, EstadoDaZona } from './components/DependeDoEstadoControls'
 import { PerigoDaSalaControls } from './components/PerigoDaSalaControls'
-import { RotinaDaFichaControls } from './components/RotinaDaFichaControls'
 import { amarradosPorEstado, type AmarraDeEstado } from './lib/estadoDoMundo'
 import { MapObjectsSection } from './components/MapObjectsSection'
 import { useLivroDoMestreStore } from './stores/livroDoMestreStore'
@@ -276,7 +274,6 @@ import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } f
 import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, propsDoIconeDoPino, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
-import { estadoDoPinoNoPainel } from './doApp/estadoDoPinoNoPainel'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
 import { propsDaParedeNoPainel } from './doApp/propsDaParede'
 import { propsDaRegiaoNoPainel } from './doApp/propsDaRegiao'
@@ -290,6 +287,7 @@ import { acoesDasImagens } from './doApp/imagensNoEditor'
 import { acoesDoAcervo } from './doApp/acervoNoEditor'
 import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { propsDaSala } from './doApp/propsDaSala'
+import { propsDosEstadosNoPainel } from './doApp/estadosNoPainel'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -2712,19 +2710,7 @@ function App() {
             }
             // ESTADO DO MUNDO: "Depende do estado" do elemento aberto no painel —
             // é daqui que a regra `porEstado` nasce, sem editar o map.json à mão.
-            estadoDaPorta={
-              adventure === null || selectedWall === null ? undefined : (
-                <EstadoDaPorta wall={selectedWall} estados={adventure.estados ?? []} onAmarrar={amarrarAoEstado} />
-              )
-            }
-            // Só o pino de VIAGEM tem passagem para o estado mudar — e só ele
-            // pode ser parada de cabine (elevador, cesto), que mora na aventura.
-            estadoDoPino={estadoDoPinoNoPainel({ adventure, activeSceneId, selectedPin, roomPlayers, amarrarAoEstado })}
-            estadoDaZona={
-              adventure === null || selectedConcealZone === null ? undefined : (
-                <EstadoDaZona zone={selectedConcealZone} estados={adventure.estados ?? []} onAmarrar={amarrarAoEstado} />
-              )
-            }
+            {...propsDosEstadosNoPainel({ adventure, activeSceneId, selectedPin, roomPlayers, amarrarAoEstado, selectedWall, selectedConcealZone, selectedLight, selectedToken, rotinasAndando })}
             regionSplit={
               selectedRegion?.room === undefined
                 ? undefined
@@ -2744,30 +2730,6 @@ function App() {
                   onPor={(tipo) => useMapStore.getState().porPerigoNaSala(selectedRegion.id, tipo)}
                   onAvancar={(perigoId) => useMapStore.getState().avancarPerigo(perigoId)}
                   onApagar={(perigoId) => useMapStore.getState().apagarPerigo(perigoId)}
-                />
-              )
-            }
-            estadoDaLuz={
-              adventure === null || selectedLight === null ? undefined : (
-                <EstadoDaLuz light={selectedLight} estados={adventure.estados ?? []} onAmarrar={amarrarAoEstado} />
-              )
-            }
-            // ROTINA DO NPC: o posto da ficha em cada valor do estado; gravar entra no Ctrl+Z.
-            rotinaDaFicha={
-              adventure === null || activeSceneId === null || selectedToken === null ? undefined : (
-                <RotinaDaFichaControls
-                  token={selectedToken}
-                  estados={adventure.estados ?? []}
-                  cenas={adventure.scenes}
-                  cenaAberta={activeSceneId}
-                  onChange={(rotina) => useMapStore.getState().setTokenRotina(selectedToken.id, rotina)}
-                  // ROTINA ANDANDO: a ficha anda sozinha de posto em posto até o mestre parar.
-                  andando={rotinasAndando.has(selectedToken.id)}
-                  onAndar={(ligar) => {
-                    const rotinas = useRotinaAndandoStore.getState()
-                    if (ligar) rotinas.ligar(selectedToken.id)
-                    else rotinas.desligar(selectedToken.id)
-                  }}
                 />
               )
             }
