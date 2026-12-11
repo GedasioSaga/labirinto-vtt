@@ -581,4 +581,3 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
     </li>
   )
 }
-
