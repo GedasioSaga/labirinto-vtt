@@ -1,7 +1,18 @@
-import type { CamadaId, Carimbo, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenContract, Wall, WatchAlert } from '../types/map'
-import { PERIODO_PADRAO, cenaNoEscuro, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
+/**
+ * Recorte do mapa que um jogador pode receber. Tudo que sai daqui vai pela
+ * rede: item fora da visão precisa estar AUSENTE, não só escondido no render.
+ * A planta (chão, estilo, moldura, fundo, paredes sem porta) vai inteira por
+ * decisão do usuário; entidades dinâmicas só aparecem dentro da visão de pelo
+ * menos um token do jogador. Camada oculta pelo mestre (`hiddenLayers`) não
+ * sai, e caminho de arquivo local (fundo, imagem de token e de prop) também
+ * não: o jogador não abre caminho do disco do mestre.
+ *
+ * As peças deste recorte moram em `lib/nevoa/` (veja o CLAUDE.md de lá); este
+ * arquivo reexporta tudo o que exportava antes da Fase 3.
+ */
+import type { Carimbo, DoorState, Drawing, FloorPiece, HazardKind, Light, MapData, MapMarker, Pin, PinceladaDeTextura, Region, RegionPoint, Stair, Token, TokenAboard, TokenContract, Wall, WatchAlert } from '../types/map'
+import { PERIODO_PADRAO, cenaNoEscuro, salaEscura, visaoCheiaDoDia } from './periodo'
 import { TETO_DA_LUZ_EM_VISOES_DO_DIA, luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
-import { luzesDosItens } from './luzDoItem'
 import { cenaTemFogo, temParticulas } from './particulasDaCena'
 import { cellCenter, cellKeyAt, cellRunRects, concealedPieces, unveiledCellsOf } from './concealBrush'
 import { penhascosParaJogador } from './penhasco'
@@ -15,7 +26,6 @@ import { ambienteParaJogador, comAmbientePintado, temAmbiente } from './ambiente
 import { aguasParaJogador, chaveDoEscondido } from './agua/recorte'
 import { aguasDaVisaoDoJogador } from './agua/comoChao'
 import { foraDoChaoLivre } from './offFloor'
-import { carimbosParaJogador, importadosParaJogador as importadosDosCarimbos } from './carimbos'
 import { pegadaDoCarimbo, semCarimbosQueTapamEscondidos } from './carimbosQueBarram'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
 import { tokenPublicNameMode } from './tokenPublicName'
@@ -34,38 +44,23 @@ import { exploredCellInside, isPointExplored, type Exploration } from './explora
 import { pointInRing, signedArea } from './floorContour'
 import { pieceBounds, pieceDistance } from './floorSdf'
 import { amostrasDoTerreno, semMaterial, temMaterial } from './terrenoDoChao'
-import { LAYER_IDS } from '../types/map'
-import { contextoDeCamadas, type ContextoDeCamadas } from './camadas/consulta'
+import { contextoDeCamadas } from './camadas/consulta'
 import { camadasDoJogadorDoMapa } from './camadas/doJogador'
-import { ehCamadaDeAntes, ehCamadaPadrao, soCamadasDeAntes } from './camadas/padrao'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { stairMidpoint } from './stairCurve'
-import { blockReasonOf, isPinEscala, isPinIcon, isPinReadDistance, isPlayerSafePinImage, normalizarCorDoPino, passageOf } from './pins'
-import type { MinigameVisivel } from '../minigames/tipos'
-import { recorteDoMinigame } from '../minigames/registro'
 import { desafiosDo, pinosDosDesafios } from './desafios'
 import { papeisNoChao, type PapeisDosDocumentos } from '../documentos/recorte'
-import { CLUE_TITLE_ONLY_IMAGE, clampClueText, clueTitleFrom } from './clues'
-import { exitLabelsOf, exitPassageOf, isArrivalOnly, isExitPassage, travelExitsOf, unreadExitLabels, type OneWayExits } from './pinTravel'
-import { publicLockOf } from './pinLock'
-import { cabineNaParada, type CabineDeTransporte } from './cabine'
+import { isArrivalOnly, travelExitsOf, type OneWayExits } from './pinTravel'
 import { withoutAttachment } from './lightAttachment'
-import { parseTransicao } from '../transicoes/catalogo'
-import { parseCenario } from '../cenario/catalogo'
 import { marcaParaJogador } from './marcas'
 import { vistaDosMoveisParaJogador } from './mobilia'
 import { amostrasAoLongoDoMuro } from './cercaCurva'
-import { itemOfPin } from './items'
-import { alcancaPino } from '../regras/alcance'
-import { itemParaJogador } from './itemNoMapa'
 import { estatuasQueAndam } from '../puzzles/estatuas/estatuasQueAndam'
-import { lojaParaJogador } from './loja'
-import { keyForPin } from './doorKey'
 import { computeVisibility, hasLineOfSight, visionSegments, type Segment } from './visibility'
 import { isDoorPassable } from './collision'
 import { distanceToWall, tokenReachesDoor } from './doorReach'
-import { DARK_SIGHT_CELLS, darkVision, type Darkness } from './darkness'
+import { darkVision, type Darkness } from './darkness'
 import { ancestorsOf, NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from './roomNesting'
 import { roomHasRoof, roomIsComodo } from './roomOps'
 import { comPiso, editandoUmPiso, mapaDoPiso, pisoDe } from './pisos'
@@ -73,24 +68,18 @@ import { cobertasDoPisoDeCima } from './abrigoDoAmbiente'
 import { clampRoomText, hasEnterText } from './roomText'
 import { hazardRooms, hazardsOf, obscuringRoomRings, visionRadiusAt, type PlayerHazard } from './hazards'
 import { perigosParaJogador } from './perigo'
-import { cleanPublicSceneName } from './adventure'
-import type { DiceRollEntry, HostDiceRoll } from './dice'
 import { caravanMembers, caravanPoint, caravanTokenFor, isWorldMap } from './caravan'
 import { coresDosPinos } from './marcadorDeContinente'
-import { ceuDasNuvensDoRecorte } from './nuvens'
 import { SIGNAL_NEUTRAL_COLOR } from './signals'
 import { triggersWithRegions, type PlayerAreaTrigger } from './areaTriggers'
-import { noiseDirection, type NoiseDirection } from './noise'
-import { setaDoAbalo, type AbaloSeta } from './abalo'
 import { faceRangeCellsOrNull, isFaceInReach, tokenAsVulto } from './tokenVulto'
-import { clampDaVista, clipRingToCircle, clipSegmentToCircle, isDaVista, type Espiada, type EspiadaParede } from './espiar'
-import { fichaDoLadoAlcanca, type LadoDaPorta } from './ferrolho'
+import { clampDaVista, clipRingToCircle, clipSegmentToCircle, type Espiada, type EspiadaParede } from './espiar'
 import { ladosDoObjetoNaParede, paredesQueSeguram, presoNaParede, type ParedeQueSegura } from './faixasDaParede'
-import { alcancePeloObjeto, construcoesQueContem, contornoDaConstrucao, objetoTapaVisao, type AlcancePeloObjeto } from './obstaculosDeObjeto'
+import { alcancePeloObjeto, construcoesQueContem, contornoDaConstrucao, objetoTapaVisao } from './obstaculosDeObjeto'
 import { ehConstrucao } from './mobilia/construcoes'
 import { cegasDoRaio, ehRaioDaNoite, periodoDoRaio, raioPelaFichaDeVerdade, type VisionRadius } from './nevoa/raio'
 export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioDoPeriodo, type RaioDoPeriodo, type VisionRadius } from './nevoa/raio'
-import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
+import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 import { amostrasNosAneis, type BoxedRing, type BoxedRoom, boxOf, boxRings, boxRooms, boxTouchesAny, type ClosedRoof, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto, ZONE_BUCKET, ZONE_BUCKET_MAX, zoneBucketKey } from './nevoa/caixas'
 import { activeConcealZones, type ActiveZone, isUsablePolygon, roofRoomsOf, secretRoomsOf, strictlyInside, withoutSecretMark } from './nevoa/salaSecreta'
@@ -101,7 +90,7 @@ import { computeContourSamples, contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_
 export { wallLineSamples } from './nevoa/amostras'
 import { cellsWhere, type Glimpse, glimpsesThroughOpenings } from './nevoa/vislumbres'
 import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './nevoa/paredesDaPortaSecreta'
-import { comCamadaApagadaOcultaDoJogador, fichasNaCamadaDoJogador } from './nevoa/escondidoDosJogadores'
+import { comCamadaApagadaOcultaDoJogador } from './nevoa/escondidoDosJogadores'
 export { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, fichasNaCamadaDoJogador, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { drawingOutline, floorInCells, floorPieceForPlayer, floorWithout, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './nevoa/pincelNoChao'
 import { asShadow, companionsByToken, ondasDosOlhosCegos, shadowOfOtherPlayer, tokenForPlayer } from './nevoa/fichasParaJogador'
@@ -109,188 +98,18 @@ export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasPar
 import { byId, keepSent, recalledList, recallItems, type RecallRules } from './nevoa/memoriaDaPlanta'
 export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
 import { doorForPlayer, farLightPoint, gradeSoNaJanela, lightForPlayer, propForPlayer, regionForPlayer, unseenDoor, wallWithPlayerDoor, withoutLock } from './nevoa/pecasParaJogador'
+import { canReadPin, pinForPlayer, pinReachesPlayer, type PinReader } from './nevoa/pinosParaJogador'
+export { comCabineParaJogador, marcarTrancasParaJogador, pinCardForPlayer, pinClueForPlayer, type PlayerClueContent, roomClueForPlayer, type TrancasDaCena } from './nevoa/pinosParaJogador'
+export { abaloSetaForPlayer, alarmForPlayer, diceRollForPlayer, noiseCueForPlayer, type SceneAlarm, sceneNameForPlayer, waitingTokensForPlayer } from './nevoa/avisosParaJogador'
+import { carimbosDoRecorte, ceuDoRecorte, livresNoPacote, ocultasNoRecorte, recorteSemCamadaTorta, salasSecasDoRecorte, soChavesDoRecorte } from './nevoa/pacoteDoRecorte'
+export { soChavesDoRecorte } from './nevoa/pacoteDoRecorte'
+import { inOrOnRing, olharesDaVisao, pisoDoGrupo, raioDoOlho, soLuzesAcesas } from './nevoa/olhos'
+export { fichasNaVisaoDeBaixo, olharesDaVisao, type OwnTokenElsewhere, ownTokensInView, pisoDoGrupo, pisoDoJogador, playerEyeTokens, raioDoOlho } from './nevoa/olhos'
 
 /** Lista vazia de objetos: a visão sem construção que tape (`mapaDaVisao`). */
 const SEM_PROPS: MapData['props'] = []
 /** Nenhuma tinta: a visão de quem tem a camada Terreno escondida (`texturasDaVisao`). */
 const SEM_TEXTURAS: PinceladaDeTextura[] = []
-
-/**
- * Recorte do mapa que um jogador pode receber. Tudo que sai daqui vai pela
- * rede: item fora da visão precisa estar AUSENTE, não só escondido no render.
- * A planta (chão, estilo, moldura, fundo, paredes sem porta) vai inteira por
- * decisão do usuário; entidades dinâmicas só aparecem dentro da visão de pelo
- * menos um token do jogador. Camada oculta pelo mestre (`hiddenLayers`) não
- * sai, e caminho de arquivo local (fundo, imagem de token e de prop) também
- * não: o jogador não abre caminho do disco do mestre.
- */
-
-/**
- * LUZ QUE ACENDE SOZINHA (Luz L3): o mapa só com as luzes acesas no período
- * da cena do grupo (`luzAcesaNoPeriodo`). Vai ANTES de toda regra: a luz
- * apagada no período não ilumina, não revela ficha, não sai nem como ponto
- * de longe — como se não existisse. Nada apagado: o MESMO mapa (cache).
- */
-function soLuzesAcesas(map: MapData, viewers: readonly GroupViewer[]): MapData {
-  const periodo = viewers.map((viewer) => periodoDoRaio(viewer.visionRadius)).find((p) => p !== undefined)
-  const lembrado = comLuzesDosItens.get(map)
-  if (lembrado !== undefined && lembrado.periodo === periodo) return lembrado.mapa
-  const acesas = map.lights.filter((l) => luzAcesaNoPeriodo(l, map, periodo))
-  // ITEM QUE ILUMINA (`lib/luzDoItem.ts`): a luz do item no chão e da vaga acesa entra aqui, antes do
-  // piso e de toda regra de baixo — a "Cena escura", o teto, a zona e a ficha que leva valem para ela.
-  const dosItens = luzesDosItens(map, { doJogador: true })
-  if (dosItens.length === 0) return acesas.length === map.lights.length ? map : { ...map, lights: acesas }
-  const mapa = { ...map, lights: [...acesas, ...dosItens] }
-  comLuzesDosItens.set(map, { periodo, mapa })
-  return mapa
-}
-
-/**
- * ITEM QUE ILUMINA: o mapa com as luzes dos itens, lembrado pelo mapa do mestre
- * (e o período). Sem isto cada recorte seria um mapa novo, e as caches que vêm
- * depois pela identidade do mapa (`mapaDoPiso`) refariam tudo a cada jogador.
- */
-const comLuzesDosItens = new WeakMap<MapData, { periodo: Periodo | undefined; mapa: MapData }>()
-
-/** Folga, em px de mundo, para o anel do olho caber no alcance (o contorno sai arredondado). */
-const FOLGA_DO_ANEL_DO_OLHO_PX = 1
-
-/** O alcance do olho de uma ficha: o raio dela; na cena escura, o do anel de perto (`darkVision`). */
-export function raioDoOlho(raio: number, darkness: Darkness | null): number {
-  return darkness !== null && darkness.sceneDark ? Math.min(raio, darkness.cell * DARK_SIGHT_CELLS) : raio
-}
-
-/**
- * Os olhares das fichas dele. `aneisPorFicha` tem o mesmo índice de `fichas`
- * e, achatado, é o começo de `vision` (o que vem depois, frestas e vislumbres,
- * é luz). De cada ficha, só o PRIMEIRO anel pode ser do olho: sem escuro é o
- * único; com escuro (`darkVision`) é o de perto ou a visão de sempre, e os de
- * luz vêm depois. Ele só conta se couber inteiro no alcance: é o que separa o
- * olho de um anel de luz quando o de perto não saiu.
- *
- * Fica de fora, como luz (sem queda, como era): o claro de fora das salas
- * escuras numa cena clara (`fillFromSeeds`), que `darkVision` devolve misturado
- * aos anéis de luz. Separar esse precisa de `lib/darkness.ts` dizer quantos
- * anéis são do olho.
- */
-export function olharesDaVisao(fichas: readonly Token[], aneisPorFicha: readonly (readonly RegionPoint[][])[], alcanceDe: (ficha: Token) => number): OlharDaVisao[] {
-  const olhares: OlharDaVisao[] = []
-  let inicio = 0
-  fichas.forEach((ficha, i) => {
-    const aneis = aneisPorFicha[i]
-    const primeiro = aneis[0]
-    const raio = alcanceDe(ficha)
-    const cabe = (p: RegionPoint): boolean => Math.hypot(p.x - ficha.x, p.y - ficha.y) <= raio + FOLGA_DO_ANEL_DO_OLHO_PX
-    if (primeiro !== undefined && primeiro.length >= 3 && Number.isFinite(raio) && raio > 0 && primeiro.every(cabe)) {
-      olhares.push({ x: ficha.x, y: ficha.y, raio, aneis: [inicio] })
-    }
-    inicio += aneis.length
-  })
-  return olhares
-}
-
-/**
- * AMBIENTE (`lib/abrigoDoAmbiente.ts`): os ids das salas do recorte que são
- * secas para este jogador — teto de construção ABERTO para ele (fechado vai
- * como silhueta, e a chuva bate no telhado) ou cômodo que ele já recebeu.
- * Decide pelo mapa do mestre (o recorte não leva o `comodo`), mas só entre as
- * salas que o recorte manda. `undefined` = nenhuma.
- */
-function salasSecasDoRecorte(doMapa: readonly Region[], doRecorte: readonly Region[], tetosFechados: ReadonlySet<string>): string[] | undefined {
-  const doMestre = new Map(doMapa.map((r) => [r.id, r]))
-  const ids = doRecorte
-    .filter((r) => {
-      const original = doMestre.get(r.id)
-      if (original === undefined || r.points.length < 3) return false
-      if (roomIsComodo(original.room)) return true
-      return roomHasRoof(original.room) && !tetosFechados.has(r.id)
-    })
-    .map((r) => r.id)
-  return ids.length > 0 ? ids : undefined
-}
-
-/**
- * `hiddenLayers` do recorte: o olho "Jogadores veem" já resolvido, nas 9 de
- * sempre (é a lista que a tela do jogador lê). Sem `ocultasDoJogador` é a
- * própria lista do mapa, como sempre saiu.
- *
- * Mapa v2: lista VAZIA até a fatia 4. O recorte não leva a versão e a tela de
- * hoje lê a lista no sentido antigo (chão some com 'salas', desenho com
- * 'anotacoes', parede sem olhar `camada`): esconderia o que o jogador vê. O
- * host já cortou tudo o que ele não vê, então nada falta esconder lá.
- */
-function ocultasNoRecorte(map: MapData): LayerId[] {
-  if (map.versaoDasCamadas === 2) return []
-  // Mapa de antes só guarda as 9 (`lib/mapFile.ts`); id novo que escapasse não vai à tela do jogador, que lê a lista no sentido antigo.
-  if (map.ocultasDoJogador === undefined) return soCamadasDeAntes(map.hiddenLayers) ? map.hiddenLayers : map.hiddenLayers.filter(ehCamadaDeAntes)
-  const camadas = contextoDeCamadas(map)
-  return LAYER_IDS.filter((id) => !camadas.jogadorVe(id))
-}
-
-/** O céu das nuvens só do chão que o recorte manda; com Terreno escondida dos jogadores, nuvem nenhuma. */
-function ceuDoRecorte(map: MapData, floor: FloorPiece[]): MapData['ceuDasNuvens'] {
-  return contextoDeCamadas(map).jogadorVe('terreno') ? ceuDasNuvensDoRecorte({ ...map, floor }) : undefined
-}
-
-/** Tira `camada` do item quando ela não vale neste mapa (lixo, ou livre que o modelo não tem): o item vale na padrão. */
-function semCamadaTortaNoPacote<T extends { camada?: CamadaId }>(itens: T[], camadaDe: (item: T) => CamadaId): T[] {
-  const torta = (item: T): boolean => item.camada !== undefined && camadaDe(item) !== item.camada
-  return itens.some(torta) ? itens.map((item) => (torta(item) ? { ...item, camada: undefined } : item)) : itens
-}
-
-/**
- * CAMADA TORTA NÃO ATRAVESSA: a leitura do `map.json` já a descarta, mas
- * colar, importar do acervo e a cópia de recuperação não passam por ela. O
- * pacote do jogador sai só com camada que existe — senão a tela dele
- * receberia um id que ninguém sabe desenhar.
- */
-function recorteSemCamadaTorta(recorte: MapData, camadas: ContextoDeCamadas): MapData {
-  const regioes = semCamadaTortaNoPacote(recorte.regions, (r) => camadas.camadaDe('regiao', r)).map((r) => {
-    const doTelhado = r.room?.camadaDoTelhado
-    if (r.room === undefined || doTelhado === undefined || camadas.camadaDe('telhado', r) === doTelhado) return r
-    return { ...r, room: { ...r.room, camadaDoTelhado: undefined } }
-  })
-  return {
-    ...recorte,
-    walls: semCamadaTortaNoPacote(recorte.walls, (w) => camadas.camadaDe('parede', w)),
-    floor: semCamadaTortaNoPacote(recorte.floor, (f) => camadas.camadaDe('peca', f)),
-    regions: regioes,
-    stairs: semCamadaTortaNoPacote(recorte.stairs, (s) => camadas.camadaDe('escada', s)),
-    lights: semCamadaTortaNoPacote(recorte.lights, (l) => camadas.camadaDe('luz', l)),
-    tokens: semCamadaTortaNoPacote(recorte.tokens, (t) => camadas.camadaDe('ficha', t)),
-    props: semCamadaTortaNoPacote(recorte.props, (p) => camadas.camadaDe('objeto', p)),
-    lines: semCamadaTortaNoPacote(recorte.lines, (l) => camadas.camadaDe('linha', l)),
-    markers: semCamadaTortaNoPacote(recorte.markers, (m) => camadas.camadaDe('marcador', m)),
-    drawings: semCamadaTortaNoPacote(recorte.drawings, (d) => camadas.camadaDe('desenho', d)),
-    ...(recorte.pins === undefined ? {} : { pins: semCamadaTortaNoPacote(recorte.pins, (p) => camadas.camadaDe('pino', p)) }),
-    ...(recorte.carimbos === undefined ? {} : { carimbos: semCamadaTortaNoPacote(recorte.carimbos, (c: Carimbo) => camadas.camadaDe('carimbo', c)) }),
-  }
-}
-
-/**
- * As camadas LIVRES com algum item no pacote. Livre vazia não vai em
- * `camadasDoJogador`: o jogador não tem o que ordenar nela, e o id dela só
- * diria que a camada existe.
- */
-function livresNoPacote(recorte: MapData): Set<CamadaId> {
-  const livres = new Set<CamadaId>()
-  const ver = (camada: CamadaId | undefined): void => {
-    if (camada !== undefined && !ehCamadaPadrao(camada)) livres.add(camada)
-  }
-  const listas = [recorte.walls, recorte.floor, recorte.regions, recorte.stairs, recorte.lights, recorte.tokens, recorte.props, recorte.lines, recorte.markers, recorte.drawings, recorte.pins ?? [], recorte.carimbos ?? []]
-  for (const lista of listas) for (const item of lista) ver(item.camada)
-  for (const regiao of recorte.regions) ver(regiao.room?.camadaDoTelhado)
-  return livres
-}
-
-/**
- * O pino chega a este jogador pela lista de quem vê? Sem lista, sim. Sem
- * jogador (a tela da mesa, vista por todos), só o pino sem lista chega.
- */
-function pinReachesPlayer(audiences: PinAudiences | undefined, pinId: string, playerId: string | undefined): boolean {
-  const chosen = audiences?.get(pinId)
-  return chosen === undefined || (playerId !== undefined && chosen.has(playerId))
-}
 
 /**
  * "Revelar planta" do mestre: o jogador passa a lembrar a planta como ela está
@@ -335,237 +154,6 @@ export function planOfWholeMap(map: MapData): PlanMemory {
     pins: keepSent(everything.pins, shown.pins),
     construcoes: keepSent(everything.construcoes ?? new Map(), shown.props),
   }
-}
-
-/**
- * As fichas que são OLHOS do jogador neste mapa: dele, na camada visível, não
- * escondidas pelo mestre e sem acordo de ajudante "sem visão". É daqui que sai
- * a visão do recorte e é também quem pode entregar memória ao jogador
- * (MEMÓRIA POR FICHA, `net/hostSession.ts`): ficha que não é olho não herda
- * nem grava mapa.
- */
-export function playerEyeTokens(
-  map: MapData,
-  playerId: string,
-  ownership: Record<string, string[]>,
-  loans?: ReadonlyMap<string, TokenContract>,
-): Token[] {
-  const owned = new Set(ownership[playerId] ?? [])
-  return fichasNaCamadaDoJogador(map).filter((t) => owned.has(t.id) && !t.hidden && loans?.get(t.id)?.visao !== false)
-}
-
-/**
- * PISOS NA MESMA CENA — o piso que o jogador vê nesta cena: o da primeira
- * ficha que é OLHO dele; sem olho (só ajudante sem visão), o da primeira ficha
- * dele; sem ficha nenhuma, o térreo. O recorte e a memória do host usam este
- * mesmo número (`net/hostSession.ts`), então nunca discordam.
- */
-export function pisoDoJogador(
-  map: MapData,
-  playerId: string,
-  ownership: Record<string, string[]>,
-  loans?: ReadonlyMap<string, TokenContract>,
-): number {
-  return pisoDoGrupo(map, [{ tokenIds: ownership[playerId] ?? [] }], loans)
-}
-
-/**
- * TELA DA MESA com pisos: o piso do grupo é o do PRIMEIRO membro que tem
- * ficha (na ordem dos membros e, dentro dele, na ordem da posse), pela mesma
- * regra de `pisoDoJogador`. Um piso só por recorte: a TV nunca mistura dois
- * pisos, então nada de um piso vaza pelo recorte do outro.
- */
-export function pisoDoGrupo(
-  map: MapData,
-  viewers: readonly Pick<GroupViewer, 'tokenIds'>[],
-  loans?: ReadonlyMap<string, TokenContract>,
-): number {
-  // "Primeira" na ordem da posse (a ordem em que o mestre deu as fichas), não na do mapa.
-  const ids = viewers.flatMap((viewer) => viewer.tokenIds)
-  const olhos = new Map(
-    fichasNaCamadaDoJogador(map)
-      .filter((t) => !t.hidden && loans?.get(t.id)?.visao !== false)
-      .map((t) => [t.id, t]),
-  )
-  const fichas = new Map(map.tokens.map((t) => [t.id, t]))
-  for (const porOrdem of [olhos, fichas]) {
-    for (const id of ids) {
-      const ficha = porOrdem.get(id)
-      if (ficha !== undefined) return pisoDe(ficha)
-    }
-  }
-  return 0
-}
-
-/**
- * `explored`: memória do jogador ANTES desta visão (quem marca é o chamador).
- * Só a planta estática (regiões, desenhos e textos, escadas, portas, linhas,
- * marcadores) entra por estar explorada; token, prop e luz mudam de lugar e
- * continuam exigindo visão atual, senão a memória viraria espionagem.
- * `seenDoors`: último estado visto de cada porta (somente leitura). Porta
- * explorada fora da visão sai com esse estado, nunca com o atual: senão o
- * jogador longe veria o mestre abrir ou destrancar a porta.
- * `pinAudiences`: quem vê cada pino (`PinAudiences`); ausente = todo pino é de todos.
- * `enteredRooms`: Salas deste mapa em que o jogador JÁ entrou (texto da sala).
- * O texto de entrada dela continua no recorte depois que ele sai, para tocar
- * no rótulo e reler; de Sala onde ele nunca entrou o texto não sai.
- * `loans`: AJUDANTE CONTRATADO — acordo de cada ficha EMPRESTADA a este
- * jogador (id da ficha → acordo). Ficha emprestada sem `visao` anda com ele,
- * mas não é olho dele: não gera visão, não abre teto nem cartão de Sala. Ela
- * sai com o nome público do NPC (nunca o de trabalho) e com o `contrato`; o
- * `contrato` que vier do mapa do mestre é apagado de toda ficha.
- * `seenRooms`: CÔMODOS LEMBRADOS (`RoomMeta.comodo`) deste mapa que o jogador
- * já viu — o que o chamador guardou de `rememberedRooms` nos recortes de antes.
- * `secretReveals`: a quem o mestre revelou cada ficha secreta, escada secreta
- * e zona oculta (`SecretReveals`); ausente = segredo de todos.
- * `discoveredSecretRooms`: salas secretas deste mapa que ESTE jogador já
- * descobriu (esteve com a ficha dentro, `occupiedSecretRooms`). Abrem só para
- * ele, como se a ficha ainda estivesse lá; o resto da regra (névoa, explorado)
- * continua valendo.
- * `peekDoorIds`: portas que ESTE jogador está espiando agora ("Espiar", o host
- * decide e marca o prazo). A visão dele atravessa essas portas como se
- * estivessem abertas; o estado da porta no pacote continua o real.
- * `remembered`: memória da planta do jogador (`PlanMemory`). Com ela, o
- * explorado fora da visão mostra a versão LEMBRADA de cada item e nada do que o
- * jogador nunca viu (a parede que o mestre ergueu longe dele não aparece). Sem
- * ela, o explorado mostra o presente — só para quem não guarda memória por
- * jogador; o host sempre passa.
- * `seenMarks`: ids das marcas de jogador (bilhete no lugar) que ESTE jogador já
- * viu. No explorado só sai marca daqui; marca nova sai só pela visão atual —
- * senão o bilhete cravado no escuro lembrado entregaria onde o colega está agora.
- * `oneWayExits`: por pino, as saídas cujo par é a chegada oculta
- * (`oneWayExitsOf`, montado pelo host, que enxerga a outra cena). Ausente =
- * nenhuma passagem sai marcada "Só ida".
- * `companions`: nome e cor de cada jogador da mesa (`CompanionMarks`). A ficha
- * de outro jogador que SAI no recorte leva a marca dele; ausente = nenhuma
- * ficha sai marcada.
- * `barras`: BARRA DE VIDA — por token, a proporção da ficha do sistema ligada
- * (`barrasParaJogador`, montado pelo host, que tem os personagens). Ausente =
- * nenhuma ficha sai com barra.
- * `formas`: MUDAR FICHA — por token, a imagem da forma que ele mostra
- * (`formasVisiveisDoMapa`, montado pelo host, que tem os personagens). Ausente =
- * toda ficha sai com a foto de sempre.
- * `pastilhas`: CONDIÇÕES NA FICHA (E4a) — por token, as pastilhas que a ficha de
- * personagem ligada acende (`pastilhasDasFichasDoMapa`, montado pelo host, que
- * tem os personagens). Ausente = cada ficha sai com as do próprio token.
- */
-/**
- * O QUE O RECORTE DO JOGADOR PODE LEVAR, chave a chave (análise 18/11/2026,
- * 2.2). O recorte nasce de `...map` e tira campo a campo: campo novo do mapa
- * atravessava sozinho (a moldura atravessou assim). Esta tabela é a lista
- * branca no fim do recorte. `Record<keyof MapData, ...>` obriga quem cria um
- * campo no mapa a decidir aqui: o tsc acusa a chave que falta.
- * - `vai`: sai, já recortado pelas regras de `filterMapForPlayer`;
- * - `fica`: nunca sai, mesmo que alguma regra esqueça de tirar.
- * Chave que nem é do mapa (arquivo antigo com campo solto) também não sai.
- * Toda chave obrigatória do `MapData` é `vai` (o recorte a leva vazia quando é do mestre).
- */
-const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
-  id: 'vai',
-  name: 'vai',
-  width: 'vai',
-  height: 'vai',
-  grid: 'vai',
-  desafios: 'fica',
-  documentos: 'fica',
-  papeisNoChao: 'vai',
-  semJumpscare: 'fica',
-  gridOffset: 'vai',
-  encaixeNaGrade: 'fica',
-  grupos: 'fica',
-  gridShape: 'vai',
-  showGrid: 'vai',
-  gridSettings: 'vai',
-  background: 'vai',
-  walls: 'vai',
-  lights: 'vai',
-  regions: 'vai',
-  tokens: 'vai',
-  props: 'vai',
-  stairs: 'vai',
-  drawings: 'vai',
-  floor: 'vai',
-  floorStyle: 'vai',
-  lines: 'vai',
-  markers: 'vai',
-  concealZones: 'vai',
-  pins: 'vai',
-  marcas: 'vai',
-  frame: 'vai',
-  fog: 'vai',
-  hiddenLayers: 'vai',
-  lockedLayers: 'vai',
-  ocultasDoJogador: 'fica',
-  opacidadeDasCamadas: 'fica',
-  versaoDasCamadas: 'fica',
-  modeloCamadas: 'fica',
-  camadasDoJogador: 'vai',
-  scale: 'vai',
-  measurementMode: 'vai',
-  visionCells: 'fica',
-  dark: 'fica',
-  offFloor: 'vai',
-  faceRangeCells: 'vai',
-  tamanhoDaFichaAoEntrar: 'fica',
-  ownerId: 'vai',
-  scenarioLink: 'vai',
-  movement: 'vai',
-  hazards: 'fica',
-  perigos: 'vai',
-  gatilhos: 'fica',
-  worldMap: 'vai',
-  continente: 'vai',
-  relevo: 'vai',
-  nomesDosLugares: 'vai',
-  nuvens: 'vai',
-  neblina: 'vai',
-  neblinaPintada: 'vai',
-  particulas: 'vai',
-  particulasSemFogo: 'vai',
-  ambiente: 'vai',
-  ambientePintado: 'vai',
-  aguas: 'vai',
-  // GUARDA DO FORMATO (08/12/2026): é do arquivo do mestre (`lib/versaoDoFormato.ts`).
-  versaoDoFormato: 'fica',
-  ambienteSeco: 'vai',
-  ambienteCoberto: 'vai',
-  cliqueParaAndar: 'vai',
-  alturaDosPisos: 'fica',
-  ceuDasNuvens: 'vai',
-  penhascos: 'vai',
-  barranco: 'vai',
-  abismos: 'vai',
-  abismoPintado: 'fica',
-  texturas: 'vai',
-  texturasImportadas: 'vai',
-  carimbos: 'vai',
-  carimbosImportados: 'vai',
-  textoChegada: 'fica',
-  externa: 'fica',
-  periodoFixo: 'fica',
-  ambientePorPeriodo: 'fica',
-  tema: 'fica',
-  temasDosPisos: 'fica',
-  visaoPorPeriodo: 'fica',
-  vistaDosMoveis: 'vai',
-  manchasDoChao: 'vai',
-  estiloVisual: 'vai',
-  andar: 'fica',
-  alerta: 'fica',
-  conveyors: 'fica',
-}
-
-function ehChaveDoRecorte(chave: string): chave is keyof MapData {
-  return Object.hasOwn(CHAVES_DO_RECORTE, chave)
-}
-
-/** O recorte só com as chaves `vai` de `CHAVES_DO_RECORTE` (cópia rasa: cada campo segue a mesma referência). */
-export function soChavesDoRecorte(map: MapData): MapData {
-  const out: MapData = { ...map }
-  for (const chave of Object.keys(out)) {
-    if (!ehChaveDoRecorte(chave) || CHAVES_DO_RECORTE[chave] === 'fica') Reflect.deleteProperty(out, chave)
-  }
-  return out
 }
 
 export function filterMapForPlayer(
@@ -625,19 +213,6 @@ export function filterMapForPlayer(
 /** OLHOS DO GUARDA: as fichas de todos os jogadores da sala — quem a marca do guarda considera. */
 export function allPlayerTokens(ownership: Readonly<Record<string, readonly string[]>>): ReadonlySet<string> {
   return new Set(Object.values(ownership).flat())
-}
-
-/**
- * CARIMBOS do recorte: os campos SEMPRE presentes (`undefined` quando nada
- * sai), para o objeto do mestre nunca escapar pelo `...map` do recorte.
- */
-function carimbosDoRecorte(
-  doMestre: MapData['carimbos'],
-  importados: MapData['carimbosImportados'],
-  mostra: (c: Carimbo) => boolean,
-): Pick<MapData, 'carimbos' | 'carimbosImportados'> {
-  const carimbos = carimbosParaJogador(doMestre, mostra)
-  return { carimbos, carimbosImportados: importadosDosCarimbos(importados, carimbos) }
 }
 
 /**
@@ -3672,134 +3247,9 @@ export function vistaDeOutroPiso(
   return { map: { ...view.map, tokens: view.map.tokens.filter((t) => !deVerdade.has(t.id)) }, vision: view.vision, concealed: view.concealed }
 }
 
-/**
- * Folga, em casas, de "a ficha lá em cima está na visão de quem está
- * embaixo": a visão dele para na face da muralha, e quem está em cima pisa
- * no meio dela, até uma casa além da face.
- */
-const FOLGA_DE_CIMA_CASAS = 1
-
-/**
- * TERRENO ALTO: as fichas do recorte do piso de cima (`vistaDeOutroPiso` com
- * as paredes do piso de cima segurando o olhar) que a visão `visao` do
- * jogador, no piso dele, alcança — com a folga de uma casa além do raio da ficha.
- */
-export function fichasNaVisaoDeBaixo(tokens: readonly Token[], visao: readonly RegionPoint[][], grid: number): Token[] {
-  return tokens.filter((t) => {
-    const folga = (Math.max(0, t.size) * grid) / 2 + FOLGA_DE_CIMA_CASAS * grid
-    return visao.some((ring) => inOrOnRing({ x: t.x, y: t.y }, ring, folga))
-  })
-}
-
-/**
- * MINHAS FICHAS EM OUTRAS CENAS — uma ficha do jogador numa cena que ele não
- * está vendo agora. Vai pela rede: só o id, o nome que o DONO lê e o nome da
- * Sala onde ela está ('' = sem Sala, ou Sala cujo nome o jogador não pode
- * ler). Nunca a cena (nome ou id) nem a posição.
- */
-export interface OwnTokenElsewhere {
-  tokenId: string
-  name: string
-  room: string
-}
-
-/**
- * As fichas do jogador no RECORTE `view` de uma cena, com a Sala de cada uma.
- * Lê só o que já saiu de `filterMapForPlayer`: ficha que o mestre escondeu
- * (oculta, camada Fichas escondida) não está no recorte e não entra; Sala
- * secreta, oculta, sob teto fechado ou ainda desconhecida não saiu nas regiões,
- * e nome escondido chega vazio — então nada aqui diz mais do que o jogador
- * veria se olhasse por esta ficha. Sala dentro de Sala: vale a menor.
- */
-export function ownTokensInView(view: PlayerMapView, ownedIds: readonly string[]): OwnTokenElsewhere[] {
-  const owned = new Set(ownedIds)
-  const namedRooms = view.map.regions.flatMap((r) => (r.room !== undefined && r.room.name !== '' && isUsablePolygon(r.points) ? [{ points: r.points, name: r.room.name }] : []))
-  return view.map.tokens
-    .filter((t) => owned.has(t.id))
-    .map((t) => {
-      const point = { x: t.x, y: t.y }
-      let room = ''
-      let roomArea = Number.POSITIVE_INFINITY
-      for (const r of namedRooms) {
-        if (!pointInPolygonInclusive(point, r.points) || pointOnPolygonBorder(point, r.points)) continue
-        const area = Math.abs(signedArea(r.points))
-        if (area >= roomArea) continue
-        roomArea = area
-        room = r.name
-      }
-      return { tokenId: t.id, name: t.name, room }
-    })
-}
-
 /** O host vê o mapa inteiro, inclusive itens ocultos. */
 export function filterMapForHost(map: MapData): MapData {
   return map
-}
-
-/** ALARME PARA VÁRIAS CENAS como o host o guarda: o texto e as cenas escolhidas pelo mestre. */
-export interface SceneAlarm {
-  id: string
-  text: string
-  sceneIds: readonly string[]
-}
-
-/**
- * O alarme como o jogador pode recebê-lo: só quem está AGORA numa das cenas
- * escolhidas (`sceneId` é a cena da ficha dele), e só `id` e `text` — nunca a
- * lista de cenas, que diria ao jogador que as outras existem. Sem cena
- * (`null`), outra cena ou sem alarme: `null`, e nada sai.
- */
-export function alarmForPlayer(alarm: SceneAlarm | null, sceneId: string | null): { id: string; text: string } | null {
-  if (alarm === null || sceneId === null || !alarm.sceneIds.includes(sceneId)) return null
-  return { id: alarm.id, text: alarm.text }
-}
-
-/**
- * Folga de meia casa no alcance de "ler a N casas": a ficha na casa vizinha em
- * DIAGONAL (√2 ≈ 1,41 casa do pino) lê a 1 casa; a duas casas em linha reta, não.
- */
-const PIN_READ_SLACK_CELLS = 0.5
-
-/** Uma ficha do jogador com o anel de visão DELA (da autoridade, não o enviado). */
-interface PinReader {
-  readonly x: number
-  readonly y: number
-  /** O piso da ficha: o alcance pelo objeto só conta objeto do mesmo piso. */
-  readonly piso?: number
-  readonly sight: readonly BoxedRing[]
-}
-
-/**
- * O jogador pode ler este pino agora? Pino sem `lerDePerto` (inclusive valor
- * fora da forma) lê de onde vier, como sempre. Com ele, precisa de UMA ficha
- * própria que esteja a até N casas do pino E o enxergue agora pelo próprio
- * anel (fora de zona oculta) — explorado não basta
- * (o "Revelar planta" marca tudo) e parede no meio não deixa ler. Grade
- * inválida nunca libera: na dúvida, o texto fica no host.
- *
- * ALCANCE PELO OBJETO (caça de 12/11/2026, J9, nota do escritor B): o pino no
- * meio de um objeto grande que barra a passagem (a torre) se lê de quem encosta
- * no objeto, com a mesma régua de N casas medida até o contorno dele.
- * `pelosObjetos` lê os MESMOS objetos que o recorte entrega: objeto escondido
- * do jogador não conta. Enxergar o pino pelo anel continua obrigatório.
- */
-function canReadPin(
-  pin: Pin,
-  readers: readonly PinReader[],
-  grid: number,
-  hiddenByZone: (point: RegionPoint) => boolean,
-  pelosObjetos?: AlcancePeloObjeto,
-): boolean {
-  if (!isPinReadDistance(pin.lerDePerto)) return true
-  if (!Number.isFinite(grid) || grid <= 0) return false
-  const point = { x: pin.x, y: pin.y }
-  if (hiddenByZone(point)) return false
-  const reach = (pin.lerDePerto + PIN_READ_SLACK_CELLS) * grid
-  const perto = (r: PinReader): boolean => Math.hypot(r.x - pin.x, r.y - pin.y) <= reach || (pelosObjetos !== undefined && pelosObjetos(r, point, reach))
-  // A MESMA ficha: perto E enxergando pelo anel dela. Com o anel somado de
-  // todas, a ficha colada atrás da parede "leria" pelo olho do cão a 5 casas.
-  // O pincel da zona não conta: ele mostra a casa, não põe o olho da ficha lá.
-  return readers.some((r) => perto(r) && inAnyRing(r.sight, point))
 }
 
 /**
@@ -3813,25 +3263,6 @@ const OLHO_DONO = '\u0000espiar'
 const ESPIADA_BORDA_PX = 2
 /** Passo das amostras ao longo da parede, em frações de casa. */
 const ESPIADA_PASSOS_POR_CASA = 10
-
-/** Distância do ponto ao segmento. */
-function distanceToSegment(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const len2 = dx * dx + dy * dy
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
-}
-
-/** Dentro do anel, ou colado na borda dele. */
-function inOrOnRing(p: RegionPoint, ring: RegionPoint[], tolerance: number): boolean {
-  if (ring.length < 3) return false
-  if (pointInRing(p, ring)) return true
-  return ring.some((a, i) => {
-    const b = ring[(i + 1) % ring.length]
-    return b !== undefined && distanceToSegment(p, a, b) <= tolerance
-  })
-}
 
 /**
  * Os trechos da parede (já relativa ao olho e cortada no raio) que tocam o que
@@ -3953,462 +3384,4 @@ export function espiadaPeloPino(map: MapData, par: Pin, casas: number, limites: 
     // para este olho) — a mesma regra que pinta o teto em `player/PlayerView.tsx`.
     roofs: cutRings(view.map.regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => r.points)),
   }
-}
-
-/**
- * O pino como o jogador pode recebê-lo. Sai SEMPRE numa cópia:
- * - `image` só em data URL (`isPlayerSafePinImage`) — nunca um caminho do
- *   disco do mestre;
- * - `destino` (pino de viagem) NUNCA: o id da cena de destino e o do pino par
- *   diriam ao jogador que a outra cena existe, antes de o mestre deixar passar.
- * - `passagem` VAI, de propósito: o cartão do jogador precisa saber se oferece
- *   "Passar", "Pedir para passar" ou "Está trancada". O modo diz como a porta
- *   se comporta, não para onde ela leva. O `mudo` do trancado vai pelo mesmo
- *   motivo (oferecer ou não "Pedir ao mestre").
- * - `motivo` VAI só com a passagem trancada (`blockReasonOf`): "Desabou" diz
- *   o que a porta é agora, e nada da outra cena.
- * - `semVolta` (pino de uma saída) e `escolhas[].soIda` (encruzilhada) VÃO
- *   só quando o host marcou a saída em `oneWay`: dizem que não há volta por
- *   ali, nunca para onde se vai.
- * - `escolhas[].passagem` (MODO POR SAÍDA) VAI só quando o modo da saída
- *   difere do pino: diz se aquela porta abre, pede ou está trancada — nada
- *   da outra cena. `mudo` vai também quando alguma saída é trancada.
- * - `abreCom` NUNCA (CHAVE ABRE PORTA): o jogador não descobre que pinos uma
- *   chave abre. Em troca, `chave` — o nome do item que ELE já carrega — sai só
- *   no pino trancado que uma ficha dele, encostada, abre (`ownTokens`: as
- *   fichas dele, com a mochila do mapa do mestre).
- * - `presoA` NUNCA: o id da ficha que o pino acompanha é do mestre. O jogador
- *   vê o pino andar (x/y já chegam no lugar novo), não a ligação.
- * - `portaLigada` (alavanca) NUNCA: a porta ligada pode estar em outra sala,
- *   atrás da névoa, e o id dela diria que ela existe. O jogador recebe o tipo
- *   `alavanca` (o cartão oferece "Puxar") e vê a porta mexer só se ela estiver
- *   no recorte dele.
- * - `minigame` NUNCA, nem a `portaLigada` dele: o tipo `minigame` vai (o
- *   cartão avisa que há um desafio), mas NPC, fala, lago, música, prêmio e
- *   consequência são do mestre — chegam só no convite, aos jogadores chamados.
- *   Em troca vai `minigameVisivel`, montado AQUI: só o jogo e como ele começa
- *   (o cartão oferece "Pescar" ou avisa que o mestre chama) e, só no fogo,
- *   quem pede ajuda e a fala do pedido (o cartão a mostra).
- * - `soMarco` quando `known` é falso: o pino só chegou por ser marco, e a
- *   passagem por ele não vale daqui.
- * - `nome` (o "Nome do local", título do painel da revelação) VAI só junto
- *   com a descrição: pino longe chega sem texto e, portanto, sem nome.
- * - `passe` (o item e as fichas que abrem a catraca) NUNCA: diria o que abre
- *   a passagem e quem já pode passar. Quem confere é o host, na ficha do
- *   mapa do mestre (`net/hostSession.ts`).
- * - `semHaste` ("só o círculo") VAI, e só `true`: é a forma do pino, e o
- *   jogador desenha e toca o pino com o mesmo renderer e o mesmo `findPinAt`
- *   do mestre. Não diz nada da cena.
- * - `cor` e `escala` (fatia 14) VÃO, só hex válido e só escala na faixa: o
- *   mesmo motivo do `semHaste`.
- */
-function pinForPlayer(
-  pin: Pin,
-  ownTokens: readonly Token[],
-  grid: number,
-  readable: boolean,
-  known: boolean,
-  oneWay?: ReadonlySet<string>,
-  pelosObjetos?: AlcancePeloObjeto,
-): Pin {
-  // LISTA DO QUE VAI, e não "copia tudo e apaga o que não pode": campo que o
-  // arquivo trouxer e o app não conhece (versão futura, edição à mão) não
-  // chega ao jogador por descuido (revisão de segurança, 22/09). `destino`,
-  // `rotulo` e `saidas` ficam de fora — o destino de cada saída diria que a
-  // outra cena existe —, e `passe` também (a lista de quem tem passe).
-  // `marco` e `lerDePerto` também: são regra do host.
-  // `nome` vai pela mesma porta da descrição (`readable`): o jogador lê o
-  // título do local só quando lê o texto (teste em `fogFilter.pinoNome.test.ts`).
-  // `colecao` também: a frase inteira é do mestre; o jogador recebe o
-  // progresso DELE pela mensagem `colecoes` do host.
-  // Pino "só de perto" com a ficha longe sai vazio e marcado `longe`.
-  const forPlayer: Pin = {
-    id: pin.id,
-    x: pin.x,
-    y: pin.y,
-    kind: pin.kind,
-    description: readable ? pin.description : '',
-    image: readable && isPlayerSafePinImage(pin.image) ? pin.image : null,
-  }
-  // Só texto não vazio atravessa: valor torto de arquivo editado à mão fica no host.
-  if (readable && typeof pin.nome === 'string' && pin.nome.trim() !== '') forPlayer.nome = pin.nome
-  if (!readable) forPlayer.longe = true
-  if (!known) forPlayer.soMarco = true
-  // Ícone: o cartão e o mapa do jogador desenham o símbolo, então ele vai —
-  // mas só um dos nomes conhecidos (texto livre de arquivo editado à mão não
-  // atravessa) e nunca no pino de viagem, que desenha a passagem.
-  if (pin.kind !== 'viagem' && isPinIcon(pin.icon)) forPlayer.icon = pin.icon
-  // Só o círculo: o mapa do jogador tira a haste igual ao do mestre. Só `true`
-  // atravessa — valor torto de arquivo editado à mão fica no host.
-  if (pin.semHaste === true) forPlayer.semHaste = true
-  // Cor e tamanho (fatia 14): forma do pino, como o "só o círculo". Só valor
-  // válido atravessa; o renderer do jogador ainda limita o que chega.
-  const cor = normalizarCorDoPino(pin.cor)
-  if (cor !== undefined) forPlayer.cor = cor
-  if (isPinEscala(pin.escala) && pin.escala !== 1) forPlayer.escala = pin.escala
-  // O giro do selo do desafio (21/11/2026): forma, como a escala. Só número finito e só no selo.
-  if (pin.kind === 'minigame' && typeof pin.anguloDoSelo === 'number' && Number.isFinite(pin.anguloDoSelo) && pin.anguloDoSelo !== 0) forPlayer.anguloDoSelo = pin.anguloDoSelo
-  if (pin.locked !== undefined) forPlayer.locked = pin.locked
-  if (pin.hidden !== undefined) forPlayer.hidden = pin.hidden
-  if (pin.secret !== undefined) forPlayer.secret = pin.secret
-  if (pin.passagem !== undefined) forPlayer.passagem = pin.passagem
-  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
-  if (pin.camada !== undefined) forPlayer.camada = pin.camada
-  // TRANSIÇÃO ESPECIAL: só do pino de viagem e só com id na forma certa (a do
-  // pacote de animações também passa). Diz qual animação toca, nada da outra cena.
-  if (pin.kind === 'viagem') {
-    const transicao = parseTransicao(pin.transicao)
-    if (transicao !== undefined) forPlayer.transicao = transicao
-  }
-  // ANIMAÇÃO DO CENÁRIO: só do pino "!" que o jogador lê e cuja imagem foi junto
-  // (longe ou com imagem barrada, não há o que animar).
-  if (pin.kind === 'exclamacao' && forPlayer.image !== null) {
-    const cenario = parseCenario(pin.cenario)
-    if (cenario !== undefined) forPlayer.cenario = cenario
-  }
-  // Escada: o id da ESCADA desta cena, que o jogador já recebe — é por ele que
-  // o toque na escada acha o pino. Só chega aqui pino de escada que saiu.
-  if (pin.escadaId !== undefined) forPlayer.escadaId = pin.escadaId
-  // Pino trancado MUDO: a marca vai, para o cartão não oferecer "Pedir ao
-  // mestre" que o host recusaria. Em qualquer outro modo ela não diz nada e
-  // fica de fora (sobra de quando o pino era trancado).
-  // MODO POR SAÍDA: a saída trancada numa encruzilhada que não é trancada
-  // também precisa da marca — o cartão desliga só o botão dela.
-  const escolhas = exitLabelsOf(pin)
-  const encruzilhada = escolhas.length > 1
-  const algumaSaidaTrancada = encruzilhada && escolhas.some((saida) => exitPassageOf(pin, saida.id) === 'trancada')
-  if (pin.mudo === true && (passageOf(pin) === 'trancada' || algumaSaidaTrancada)) forPlayer.mudo = true
-  // MOTIVO DO BLOQUEIO: só do pino de viagem trancado, e só um valor da lista.
-  // Motivo guardado num pino reaberto é plano do mestre para depois — não sai.
-  const motivo = blockReasonOf(pin)
-  if (motivo !== null) forPlayer.motivo = motivo
-  // ESPIAR: "Dá vista" vai, como `passagem` — o cartão precisa oferecer
-  // "Espiar", e o número de casas não diz nada do outro lado. Só do pino de
-  // viagem e só na forma certa: pino "!" com o campo vindo do disco não espia.
-  if (pin.kind === 'viagem' && isDaVista(pin.daVista)) forPlayer.daVista = pin.daVista
-  // ENCRUZILHADA: o jogador recebe `escolhas`, montado AQUI (nunca copiado do
-  // mestre): por saída, só o id e o rótulo. Pino de uma saída não ganha o
-  // campo: o cartão dele é o de sempre, e o recorte também. Placa "só de
-  // perto" com a ficha longe: o rótulo é texto da placa e não sai — cada saída
-  // vai só com o id e "Saída N", e o jogador ainda consegue pedir a passagem.
-  // SÓ IDA: um booleano por saída, e só com o que o HOST mandou marcar
-  // (`oneWay`, de `oneWayExitsOf`). `semVolta` gravado no pino do mestre
-  // (arquivo editado à mão) não é lido: o recorte é lista do que vai.
-  // MODO POR SAÍDA: o modo vai por saída só quando difere do pino — o
-  // pacote da encruzilhada de um modo só fica o de sempre. O modo diz se a
-  // porta abre, nunca para onde ela leva; vai também de longe da placa, como
-  // o `passagem` do pino.
-  const soIda = (exitId: string): boolean => oneWay !== undefined && oneWay.has(exitId)
-  const modoDoPino = passageOf(pin)
-  if (encruzilhada) {
-    const visiveis = readable ? escolhas : unreadExitLabels(escolhas)
-    forPlayer.escolhas = visiveis.map((saida) => {
-      const paraJogador: PinExitLabel = soIda(saida.id) ? { ...saida, soIda: true } : saida
-      const modo = exitPassageOf(pin, saida.id)
-      return modo !== modoDoPino && isExitPassage(modo) ? { ...paraJogador, passagem: modo } : paraJogador
-    })
-  }
-  if (escolhas.length === 1 && soIda(escolhas[0].id)) forPlayer.semVolta = true
-  // ITEM PEGÁVEL: o cartão precisa do nome e de saber se pede ao mestre; o
-  // pino de item (entrega 5), também da imagem (referência de mídia, nunca
-  // embutida), da descrição, da categoria e da quantidade. Cópia limpa
-  // (`itemOfPin`) e pela lista do que vai (`itemParaJogador`): o id do acervo
-  // e o preço ficam no host.
-  const item = itemOfPin(pin)
-  if (item !== null) forPlayer.item = itemParaJogador(item)
-  // ALCANCE PELO OBJETO (J9): a ficha que encosta no objeto grande alcança a
-  // passagem trancada no meio dele, como no host. `pelosObjetos` lê só os
-  // objetos que este recorte entrega (o escondido dele não conta).
-  const key = keyForPin(pin, ownTokens.filter((t) => alcancaPino(t, pin, grid, pelosObjetos)))
-  if (key !== null) forPlayer.chave = key.item.nome
-  // FECHADURA COM SEGREDO: `segredo` (resposta e porta ligada) nunca vai. O
-  // jogador recebe `segredoPublico`, montado AQUI a partir do segredo — só a forma e
-  // (nos volantes) as casas, e só enquanto ela está fechada. Um `segredoPublico` que viesse no
-  // mapa do mestre não é copiado.
-  const segredoPublico = publicLockOf(pin)
-  if (segredoPublico !== null) forPlayer.segredoPublico = segredoPublico
-  // LOJA COM PREÇOS: cada mercadoria sai pela lista do que vai (id, nome,
-  // preço, estoque) — campo que o mestre guardar no item não viaja. Pino que
-  // não passou pela névoa, zona oculta ou "Quem vê" nem chega aqui. Pino "só
-  // de perto" com a ficha longe sai vazio: a banca também não vai.
-  const loja = readable ? lojaParaJogador(pin) : null
-  if (loja !== null) forPlayer.loja = loja
-  // MINIGAME: do desafio sai só o jogo e como ele começa, montados aqui — um
-  // `minigameVisivel` gravado no mapa do mestre não é copiado.
-  if (pin.kind === 'minigame') forPlayer.minigameVisivel = minigameVisivelDe(pin, readable)
-  return forPlayer
-}
-
-/**
- * O jogo e a entrada do pino de minigame, pela lista do que vai. Pino sem
- * desafio gravado joga a dança (como o host e o disco já fazem), e a dança
- * sempre começa pelo mestre. Valor torto (mapa montado sem passar pelo disco)
- * cai na dança e no mestre: o cartão nunca oferece começar sozinho por engano.
- */
-function minigameVisivelDe(pin: Pin, readable: boolean): MinigameVisivel {
-  // O recorte de cada jogo mora no registro (`minigames/registro.ts`): o fogo
-  // começa sozinho no selo e leva o pedido de ajuda; a bolha leva a fala e só
-  // começa sozinha quando o mestre deixou; selo "só de perto" visto de longe
-  // não leva a fala, como não leva a descrição.
-  return recorteDoMinigame(pin.minigame, readable)
-}
-
-/**
- * CABINE DE TRANSPORTE — a parada diz ao jogador se a cabine está nela.
- * Recebe os pinos que o recorte JÁ mandou (`filterMapForPlayer`): parada que a
- * névoa, a zona oculta, o "Quem vê" ou o segredo esconderam não está na lista,
- * e não ganha nada. Do que a cabine é, sai só `cabine` (`aqui`, `ocupada`,
- * `chamada`, `longe`) — nunca o id, o nome, as outras paradas, onde ela está
- * (a cena de lá diria que a outra cena existe), quem chamou nem quem está
- * dentro. `sceneId` é a cena do jogador na aventura (`null` no mapa solto, que
- * não tem cabine). `ocupadas`: as cabines em que OUTRO jogador embarcou.
- */
-export function comCabineParaJogador(
-  pins: readonly Pin[],
-  sceneId: string | null,
-  cabines: readonly CabineDeTransporte[] | undefined,
-  ocupadas: ReadonlySet<string> = new Set(),
-): Pin[] {
-  if (cabines === undefined || cabines.length === 0 || sceneId === null) return [...pins]
-  return pins.map((pin) => {
-    if (pin.kind !== 'viagem') return pin
-    const cabine = cabineNaParada(cabines, sceneId, pin.id, ocupadas)
-    return cabine === null ? pin : { ...pin, cabine }
-  })
-}
-
-/**
- * MINHAS PISTAS — o que do cartão vai para o caderno do jogador: título, texto
- * e foto. LISTA DO QUE VAI, como `pinForPlayer`: nada de posição (a pista
- * sobrevive a sair da sala, e a posição diria onde o pino está depois que a
- * névoa o esconde), nada de id do pino, de cena ou de destino.
- */
-export interface PlayerClueContent {
-  title: string
-  text: string
-  image: string | null
-}
-
-/**
- * A pista de um pino. Passa SEMPRE por `pinForPlayer` antes, mesmo que quem
- * chama já tenha o recorte: foto em caminho de disco vira `null` aqui também.
- * Cartão sem texto nem foto não é pista (`null`).
- *
- * Quem chama responde por o jogador PODER ver o pino agora: o host só aceita
- * pino que saiu no último recorte da cena onde o jogador está.
- */
-export function pinClueForPlayer(pin: Pin): PlayerClueContent | null {
-  // A pista não leva chave: sem fichas, `pinForPlayer` não calcula o `chave`.
-  const safe = pinForPlayer(pin, [], 0, true, true)
-  const text = clampClueText(safe.description.trim())
-  if (text === '' && safe.image === null) return null
-  return { title: clueTitleFrom(text, CLUE_TITLE_ONLY_IMAGE), text, image: safe.image }
-}
-
-/**
- * "ONDE ESTOU": o nome da cena como o jogador pode recebê-lo. Só o nome
- * PÚBLICO que o mestre escreveu para os jogadores, limpo e no teto; sem ele,
- * `undefined` e o snapshot sai sem o campo. Recebe só o `publicName` de
- * propósito: o nome interno da cena (`name`) nem entra aqui, então não tem
- * como sair.
- *
- * Quem chama responde por ser a cena ONDE O JOGADOR ESTÁ (`sceneFor` do host).
- */
-export function sceneNameForPlayer(scene: { readonly publicName?: string }): string | undefined {
-  return scene.publicName === undefined ? undefined : cleanPublicSceneName(scene.publicName)
-}
-
-/**
- * DADO ROLADO NA SALA: o que da rolagem o jogador recebe. A rolagem ESCONDIDA
- * do mestre não existe para ele (`null`). A aberta vai inteira, mas só com os
- * campos que a mesa lê: montada campo a campo, e não por cópia, para que nada
- * que o host viesse a pendurar nela (cena, id de jogador) vá junto ao fio.
- */
-export function diceRollForPlayer(roll: HostDiceRoll): DiceRollEntry | null {
-  if (roll.hidden === true) return null
-  const entry: DiceRollEntry = {
-    id: roll.id,
-    from: roll.from,
-    count: roll.count,
-    sides: roll.sides,
-    modifier: roll.modifier,
-    results: [...roll.results],
-    total: roll.total,
-    at: roll.at,
-  }
-  return roll.master === true ? { ...entry, master: true } : entry
-}
-
-/**
- * A pista de um texto de Sala. `title` é o nome da Sala COMO O JOGADOR O VÊ
- * (vazio quando oculto; aí a primeira linha do texto nomeia a pista). A nota
- * do mestre nunca passa por aqui: quem chama lê a Sala do recorte.
- */
-export function roomClueForPlayer(title: string, text: string): PlayerClueContent | null {
-  const clamped = clampClueText(text.trim())
-  if (clamped === '') return null
-  return { title: clueTitleFrom(title, clueTitleFrom(clamped, CLUE_TITLE_ONLY_IMAGE)), text: clamped, image: null }
-}
-
-/**
- * ABALO POR DISTÂNCIA — o que do ponto de origem vai ao jogador que está na
- * cena dele: só o RUMO de 8 pontas (`lib/abalo.ts`), nunca o ponto. É visto da
- * PRÓPRIA ficha do jogador, e só da ficha que o recorte dele leva (mesma
- * camada e mesmo "escondido" de `filterMapForPlayer`): ficha que o mestre
- * escondeu não dá seta, e a ficha de outro jogador nunca serve de referência.
- * Até uma casa de distância, `aqui`. Sem ficha no recorte: `null` (sem seta).
- *
- * Quem chama responde por o jogador ESTAR na cena de `map` e por o mestre ter
- * escolhido a origem: o abalo é um som que ele decidiu fazer ouvir, então a
- * seta vale mesmo com a origem no escuro — é o rumo, e não o lugar.
- */
-export function abaloSetaForPlayer(map: MapData, playerId: string, ownership: Record<string, string[]>, origem: RegionPoint): AbaloSeta | null {
-  const owned = new Set(ownership[playerId] ?? [])
-  const ficha = fichasNaCamadaDoJogador(map).find((t) => owned.has(t.id) && !t.hidden)
-  if (ficha === undefined) return null
-  return setaDoAbalo({ x: ficha.x, y: ficha.y }, origem, map.grid)
-}
-
-/**
- * ENCONTRO MARCADO — a marca "esperando" que este jogador pode receber: só as
- * fichas que JÁ saíram no recorte dele (`view.map.tokens`, depois de névoa,
- * zona oculta, ficha secreta ou escondida e outra cena). Ficha que espera no
- * escuro não ganha marca: a marca diria que ela existe e onde.
- *
- * Só o id vai. Quem ela espera e onde combinou ficam no host: são do dono da
- * ficha e do mestre, não da mesa.
- */
-export function waitingTokensForPlayer(view: Pick<PlayerMapView, 'map'>, waitingTokenIds: ReadonlySet<string>): string[] {
-  return view.map.tokens.filter((t) => waitingTokenIds.has(t.id)).map((t) => t.id)
-}
-
-/**
- * RUÍDO NO MAPA, o recorte do jogador: o que ele ouve de um ruído em `point`.
- * Só a DIREÇÃO (`lib/noise.ts`), a partir da ficha DELE mais perto do ruído,
- * e só se ela estiver a até `rangePx`. Nunca a posição nem o que o fez — isso
- * nem entra no valor devolvido. As fichas que ouvem são as mesmas que dão
- * visão em `filterMapForPlayer`: dele, não escondidas, com a camada de fichas
- * à mostra. `null` = não ouve (sem ficha, longe, ou ponto/alcance inválido).
- */
-export function noiseCueForPlayer(
-  map: MapData,
-  playerId: string,
-  ownership: Record<string, string[]>,
-  point: RegionPoint,
-  rangePx: number,
-): NoiseDirection | null {
-  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null
-  if (!Number.isFinite(rangePx) || rangePx <= 0) return null
-  const owned = new Set(ownership[playerId] ?? [])
-  let nearest: Token | null = null
-  let nearestDistance = Number.POSITIVE_INFINITY
-  for (const token of fichasNaCamadaDoJogador(map)) {
-    if (!owned.has(token.id) || token.hidden) continue
-    const distance = Math.hypot(token.x - point.x, token.y - point.y)
-    if (distance > rangePx || distance >= nearestDistance) continue
-    nearest = token
-    nearestDistance = distance
-  }
-  return nearest === null ? null : noiseDirection(nearest, point, map.grid)
-}
-
-/**
- * TRANCAS DO JOGADOR numa cena, como a sessão do host as guarda: o lado de
- * cada ferrolho (por id da parede com porta) e os pinos de viagem barrados.
- * Nome de quem trancou não entra aqui: nunca vai a jogador nenhum.
- */
-export interface TrancasDaCena {
-  ferrolhos: ReadonlyMap<string, LadoDaPorta>
-  pinosBarrados: ReadonlySet<string>
-}
-
-/**
- * Põe no RECORTE a marca das trancas que ESTE jogador pode saber, depois do
- * `filterMapForPlayer` (e depois de o host lembrar as portas: a marca não
- * entra na memória de portas vistas).
- *
- * - Porta: `ferrolhoDoMeuLado` só se a porta está na visão AGORA, fechada, e
- *   uma ficha dele (do recorte: camada oculta e ficha escondida já saíram)
- *   ALCANÇA a porta do lado do ferrolho — o mesmo critério com que o host
- *   aceita tirá-lo ou abrir. A porta trancada pelo mestre não se distingue
- *   aqui: o recorte nunca traz cadeado (`withoutLock`: a trancada sai fechada
- *   e destrancada). Quem a filtra é o host, que não põe em `trancas` o
- *   ferrolho de porta trancada (`ferrolhoAtivo`, em `net/hostSession.ts`).
- *   Do outro lado a porta sai como sempre — a tentativa de abrir é que conta
- *   a ele que está trancada.
- * - Pino: `barradaDaqui` em pino que já saiu no recorte, e como a porta: o
- *   pino na visão AGORA (`visiblePinIds`) leva a barra de agora; o que saiu só
- *   por explorado (névoa) leva a barra LEMBRADA (`barrasLembradas`, a última
- *   vista por este jogador). Ao vivo na névoa, a marca surgindo ou sumindo
- *   contava a quem está longe que alguém barrou ou chegou por ali. A barra é
- *   desta cena; quem está na cena do outro lado recebe outro mapa e nunca a vê.
- *
- * Sem nenhuma marca a pôr, devolve o MESMO `view.map`.
- */
-export function marcarTrancasParaJogador(
-  view: PlayerMapView,
-  ownTokenIds: ReadonlySet<string>,
-  trancas: TrancasDaCena,
-  barrasLembradas: ReadonlySet<string>,
-): MapData {
-  const map = view.map
-  if (trancas.ferrolhos.size === 0 && trancas.pinosBarrados.size === 0 && barrasLembradas.size === 0) return map
-  const visiveis = new Set(view.visibleDoorIds)
-  const fichas = map.tokens.filter((t) => ownTokenIds.has(t.id))
-  let mudouParede = false
-  const walls = map.walls.map((wall) => {
-    const lado = trancas.ferrolhos.get(wall.id)
-    const door = wall.door
-    if (lado === undefined || door === null || door.open || !visiveis.has(wall.id)) return wall
-    // O mesmo critério do host (`fichaDoLadoAlcanca`): só ficha que ALCANÇA a porta conta.
-    if (!fichaDoLadoAlcanca(fichas, wall, lado, map.grid)) return wall
-    mudouParede = true
-    const marcada: DoorState = { ...door, ferrolhoDoMeuLado: true }
-    return { ...wall, door: marcada }
-  })
-  let mudouPino = false
-  const pinosAVista = new Set(view.visiblePinIds)
-  const pins = map.pins.map((pin) => {
-    const barrado = pinosAVista.has(pin.id) ? trancas.pinosBarrados.has(pin.id) : barrasLembradas.has(pin.id)
-    if (!barrado) return pin
-    mudouPino = true
-    const marcado: Pin = { ...pin, barradaDaqui: true }
-    return marcado
-  })
-  if (!mudouParede && !mudouPino) return map
-  return { ...map, walls: mudouParede ? walls : map.walls, pins: mudouPino ? pins : map.pins }
-}
-
-/**
- * "MOSTRAR AGORA A…": o cartão que o mestre abre na tela de um jogador. É o
- * recorte do cartão, não do mapa: vai o texto INTEIRO e a imagem mesmo com o
- * pino na névoa ou "só de perto" e a ficha longe — mostrar é o mestre
- * entregando a pista de propósito. Por isso mesmo não vai a POSIÇÃO: o pino
- * pode estar numa sala que o jogador nunca viu, e o cartão não diz onde.
- *
- * O pino OCULTO PARA JOGADORES sai também: é a carta escondida na gaveta que
- * o mestre entrega a quem revistou ("Entregar pista…"). Quem decide é sempre
- * o mestre — jogador nenhum consegue pedir um cartão por id.
- *
- * `null` (nada sai):
- * - pino de viagem (e a chegada oculta): o cartão de passagem é do mapa, e
- *   mostrá-lo longe ofereceria passar por onde o jogador não está;
- * - alavanca: o cartão dela é o botão de puxar, que só vale de perto.
- * - minigame: quem chama para o desafio é o mestre, pelo convite.
- *
- * LISTA DO QUE VAI, como em `pinForPlayer`: campo desconhecido não atravessa —
- * nem item, loja, fechadura ou coleção. O nome do local também não: o cartão
- * mostrado não abre a revelação, e o `PinCard` não tem onde levá-lo.
- */
-export function pinCardForPlayer(pin: Pin): PinCard | null {
-  if (isArrivalOnly(pin)) return null
-  if (pin.kind !== 'exclamacao' && pin.kind !== 'interrogacao') return null
-  const card: PinCard = {
-    id: pin.id,
-    kind: pin.kind,
-    description: pin.description,
-    image: isPlayerSafePinImage(pin.image) ? pin.image : null,
-  }
-  if (isPinIcon(pin.icon)) card.icon = pin.icon
-  return card
 }

@@ -30,3 +30,15 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
 - `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
 - `pecasParaJogador.ts`: porta, luz, região, parede e objeto como o jogador os recebe (lista do que vai).
+- `pinosParaJogador.ts`: o pino como o jogador o recebe, quem pode ler, pista, carta, cabine e trancas da cena.
+- `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
+- `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.
+- `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
+
+## O que ainda mora no fogFilter.ts
+
+`filterMapForPlayer`, `filterMapForGroup`, `filterWorldMapForGroup`,
+`vistaDeOutroPiso`, `filterFloorMemory`, `planOfWholeMap`, `espiadaPeloPino`,
+`filterMapForHost` e `recorteDoGrupo` (a função de ~2.900 linhas que monta o
+recorte). Próximo corte: `recorteDoGrupo` em fases (`faseX(ctx)`, cada fase
+num módulo daqui, com o contexto tipado pelo `ReturnType` da fase anterior).
