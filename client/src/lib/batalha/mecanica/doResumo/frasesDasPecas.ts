@@ -343,5 +343,3 @@ function fraseDoSeloPelasRespostas(peca: PecaSeloPelasRespostas, ficha?: FichaDa
   const golpes = reforco.golpes === 1 ? 'ganha' : `vira ${reforco.golpes} golpes, cada um com`
   return `${pergunta} Enquanto ${peca.nome} estiver num aliado, o Atacar do dono ${golpes} + ${reforco.formula} de dano e ${condicaoNaFrase(reforco.condicao, ficha)} no acerto.`
 }
-
-/** Versão 5 (PLANO.md decisão 2): as frases das peças novas, na ordem do cartão (o cartão se escreve sozinho). */

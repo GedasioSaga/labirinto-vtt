@@ -505,6 +505,8 @@ export function etiquetaDaMecanica(mecanica: MecanicaV1): string {
 // ─── Versão 5: as frases das peças novas (o `frasePeca` do protótipo, sem o HTML) ───
 
 export { fraseDaPeca } from './doResumo/frasesDasPecas'
+
+/** Versão 5 (PLANO.md decisão 2): as frases das peças novas, na ordem do cartão (o cartão se escreve sozinho). */
 export function frasesDasPecas(mecanica: MecanicaV1, ficha?: FichaDaPrevia): string[] {
   return (mecanica.pecas ?? []).map((peca) => {
     const frase = fraseDaPeca(peca, mecanica, ficha)

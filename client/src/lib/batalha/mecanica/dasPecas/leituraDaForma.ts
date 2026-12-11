@@ -277,5 +277,3 @@ export function lerMarca(peca: Cru, onde: string): PecaMarca {
     ...desviaDaMarca(peca, onde),
   }
 }
-
-/** L2: um número simples da invocação (fixo ou fórmula), como o `numeroSimples` de modelo.ts. */

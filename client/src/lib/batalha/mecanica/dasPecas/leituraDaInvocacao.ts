@@ -6,6 +6,7 @@ import { PECA_DE_PARTIDA } from './padroes'
 
 /** A leitura da peça Invocação (a da versão 7 e as opções da versão 8). */
 
+/** L2: um número simples da invocação (fixo ou fórmula), como o `numeroSimples` de modelo.ts. */
 function numeroSimplesDaInvocacao(valor: unknown, minimo: number, maximo: number, onde: string): NumeroSimples {
   const peca = registro(valor, onde)
   if ('fixo' in peca) {
