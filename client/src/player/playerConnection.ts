@@ -19,7 +19,6 @@ import {
   type TokenHideRejection,
 } from '../net/protocol'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../net/pacoteComprimido'
-import { PERSONAGEM_AJUSTES_MAX, type PersonagemAjustarMessage } from '../net/protocoloDoPersonagem'
 import { PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage } from '../net/protocoloDaMochila'
 import type { PedidoDeTroca, TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { DarDevagarMessage } from '../net/protocoloDoDevagar'
@@ -84,12 +83,6 @@ import { parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net
 import { parsePescaPlayerMessage, type PescaPlayerMessage } from '../net/protocoloDaPesca'
 import { parseJogoDeMesaPlayerMessage, type JogoDeMesaPlayerMessage } from '../net/protocoloDoJogoDeMesa'
 import { parseTiroPlayerMessage, type TiroPlayerMessage } from '../net/protocoloDoTiro'
-import type { BatalhaAcaoPlayerMessage, BatalhaPlayerMessage } from '../net/protocoloDaBatalha'
-import type { EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
-import { receberCondicoesDoMestre } from '../lib/condicoes/recebidasDoMestre'
-import { parseBatalhaDBTPlayerMessage, type BatalhaDBTPlayerMessage } from '../net/protocoloDaBatalhaDBT'
-import { EFEITOS_DBT_GUARDADOS, type EfeitoDBT } from '../lib/dbt/batalha/tipos'
-import { EFEITOS_POR_MENSAGEM } from '../lib/batalha/combate'
 import { estaCongelada } from '../regras/congelado'
 import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
@@ -113,21 +106,8 @@ import {
   MAP_SHARED_NOTICE_TTL_MS,
   withClue,
 } from './conexao/chatECorreio'
-import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS, type ItemNotice } from './conexao/itensETrocas'
-import {
-  type PlayerFloors,
-  type EnvioDePersonagem,
-  ENVIO_DE_PERSONAGEM_PRAZO_MS,
-  type AjustePendente,
-  AJUSTE_JUNTAR_MS,
-  AJUSTE_INTERVALO_MS,
-  PEDIDO_DE_BATALHA_PRAZO_MS,
-  SEM_RESPOSTA_DA_MESA,
-  textoDaRecusaDaBatalha,
-  PREFIXO_DO_PEDIDO_DBT,
-  type CutsceneVideoNoJogador,
-  PUZZLE_RECUSA_AVISO_MS,
-} from './conexao/partesDoEstado'
+import { FOLGA_DO_REENVIO_MS, REENVIO_DO_DAR_VALE_MS } from './conexao/itensETrocas'
+import { type PlayerFloors, type CutsceneVideoNoJogador, PUZZLE_RECUSA_AVISO_MS } from './conexao/partesDoEstado'
 import type { PlayerState } from './conexao/estado'
 import {
   PING_INTERVAL_MS,
@@ -143,7 +123,6 @@ import {
   isMoveRejection,
   DOOR_REQUEST_NOTICE_TTL_MS,
   HIDE_NOTICE_TTL_MS,
-  ITEM_NOTICE_TTL_MS,
   SECRET_CHECK_NOTICE_TTL_MS,
   type SecretCheckNoticeKind,
   TRAVEL_NOTICE_TTL_MS,
@@ -207,6 +186,7 @@ import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
 import { criarAvisosDosPedidos } from './conexao/avisosDosPedidos'
 import { criarNotasAcoesELaser } from './conexao/notasAcoesELaser'
+import { criarPedidosNoAr } from './conexao/pedidosNoAr'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -885,261 +865,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     return notice.phase === 'arrived' ? ARRIVAL_NOTICE_TTL_MS : TRAVEL_NOTICE_TTL_MS
   }
 
-  let itemTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearItemTimer(): void {
-    if (itemTimer !== null) clearTimeout(itemTimer)
-    itemTimer = null
-  }
-
-  /**
-   * Aviso do item. "Enviado" espera a resposta; o resto some sozinho e deixa
-   * na tela o `depois` (a espera que ele cobriu), ou nada.
-   */
-  function showItemNotice(notice: ItemNotice, depois?: ItemNotice): void {
-    clearItemTimer()
-    setState({ item: notice })
-    // O pedido ao NPC espera o mestre sem prazo, como o "Pegar": a resposta dele troca o aviso.
-    if (notice.phase === 'sent' || notice.phase === 'npc_pedido') return
-    itemTimer = setTimeout(() => {
-      itemTimer = null
-      setState({ item: depois })
-    }, ITEM_NOTICE_TTL_MS)
-  }
-
-  // FICHA DE PERSONAGEM: o prazo do envio no ar (ENVIO_DE_PERSONAGEM_PRAZO_MS).
-  let envioDePersonagemTimer: ReturnType<typeof setTimeout> | null = null
-  let proximoEnvioDePersonagem = 1
-
-  function clearEnvioDePersonagemTimer(): void {
-    if (envioDePersonagemTimer !== null) clearTimeout(envioDePersonagemTimer)
-    envioDePersonagemTimer = null
-  }
-
-  /** Um envio da ficha no ar: a tela espera; sem resposta no prazo, ele falha (a tela deixa tentar de novo). */
-  function comecarEnvioDePersonagem(tipo: EnvioDePersonagem['tipo'], personagemId: string | null, pendentes: string[]): void {
-    clearEnvioDePersonagemTimer()
-    const id = proximoEnvioDePersonagem++
-    setState({ envioDePersonagem: { id, tipo, personagemId, pendentes, falhou: false } })
-    envioDePersonagemTimer = setTimeout(() => {
-      envioDePersonagemTimer = null
-      const atual = state.envioDePersonagem
-      if (atual !== undefined && atual.id === id && atual.pendentes.length > 0) setState({ envioDePersonagem: { ...atual, pendentes: [], falhou: true } })
-    }, ENVIO_DE_PERSONAGEM_PRAZO_MS)
-  }
-
-  /** O envio no ar não vai ter resposta (a conexão caiu: o host esquece o que estava pela metade). */
-  function perderEnvioDePersonagem(): void {
-    const atual = state.envioDePersonagem
-    if (atual === undefined || atual.pendentes.length === 0) return
-    clearEnvioDePersonagemTimer()
-    setState({ envioDePersonagem: { ...atual, pendentes: [], falhou: true } })
-  }
-
-  /** `personagem.resultado`: um pedido do envio no ar respondeu. Resposta de envio que já acabou (ou de outro) não muda nada. */
-  function responderEnvioDePersonagem(reqId: string, ok: boolean, criado: string | undefined): void {
-    const atual = state.envioDePersonagem
-    if (atual === undefined || !atual.pendentes.includes(reqId)) return
-    const pendentes = atual.pendentes.filter((pendente) => pendente !== reqId)
-    if (pendentes.length === 0) clearEnvioDePersonagemTimer()
-    const personagemId = atual.tipo === 'criar' && criado !== undefined ? criado : atual.personagemId
-    setState({ envioDePersonagem: { ...atual, pendentes, personagemId, falhou: atual.falhou || !ok } })
-  }
-
-  /** A mensagem cabe no teto do servidor? A mesma conta do `send`, para o "Salvar" partir antes de o `send` recusar. */
-  function cabeNoTeto(mensagem: PlayerMessage): boolean {
-    const texto = JSON.stringify(mensagem)
-    return texto.length * 3 <= PLAYER_MESSAGE_MAX_BYTES || utf8.encode(texto).length <= PLAYER_MESSAGE_MAX_BYTES
-  }
-
-  const envioDePersonagemNoAr = (): boolean => (state.envioDePersonagem?.pendentes.length ?? 0) > 0
-
-  // AJUSTE RÁPIDO: a fila juntada (uma entrada por parte mexida: vale o último
-  // valor), os pedidos no ar com o prazo de cada um, e o relógio do envio.
-  const filaDeAjustes = new Map<string, AjustePendente>()
-  const ajustesNoAr = new Map<string, { ajustes: AjustePendente[]; prazo: ReturnType<typeof setTimeout> }>()
-  let ajusteTimer: ReturnType<typeof setTimeout> | null = null
-  let ultimoEnvioDeAjuste = -Infinity
-
-  /** A ficha otimista: os no ar primeiro (saíram antes), depois a fila. `falhou` ausente = o aviso fica como está. */
-  function publicarAjustes(falhou?: boolean): void {
-    // Conserto das fichas F1 (bug 5): o que já saiu pode ter chegado à mesa (a ficha nova vem antes da resposta); por
-    // cima dela vale o valor como saiu, senão a diferença contaria duas vezes até a resposta. Só a fila, que a mesa
-    // ainda não viu, vai pela diferença (o golpe que entrou no meio aparece na hora).
-    const noAr = [...ajustesNoAr.values()].flatMap((enviado) => enviado.ajustes).map(({ de: _de, ...comoSaiu }) => comoSaiu)
-    const ajustesPendentes = [...noAr, ...filaDeAjustes.values()]
-    setState(falhou === undefined ? { ajustesPendentes } : { ajustesPendentes, ajusteFalhou: falhou })
-  }
-
-  function agendarAjustes(): void {
-    if (ajusteTimer !== null) clearTimeout(ajusteTimer)
-    ajusteTimer = setTimeout(enviarAjustes, Math.max(AJUSTE_JUNTAR_MS, ultimoEnvioDeAjuste + AJUSTE_INTERVALO_MS - Date.now()))
-  }
-
-  /** A fila vai à mesa: um pedido por personagem (fatiado no teto do pedido), cada um com o prazo dele. */
-  function enviarAjustes(): void {
-    ajusteTimer = null
-    const porPersonagem = new Map<string, AjustePendente[]>()
-    for (const ajuste of filaDeAjustes.values()) porPersonagem.set(ajuste.personagemId, [...(porPersonagem.get(ajuste.personagemId) ?? []), ajuste])
-    filaDeAjustes.clear()
-    let falhou = false
-    for (const [personagemId, todos] of porPersonagem) {
-      for (let inicio = 0; inicio < todos.length; inicio += PERSONAGEM_AJUSTES_MAX) {
-        const ajustes = todos.slice(inicio, inicio + PERSONAGEM_AJUSTES_MAX)
-        const mensagem: PersonagemAjustarMessage = {
-          type: 'personagem.ajustar',
-          reqId: `a${nextReqId++}`,
-          personagemId,
-          ajustes: ajustes.map(({ parte, chave, valor, de }) => (de === undefined ? { parte, chave, valor } : { parte, chave, valor, de })),
-        }
-        if (!send(mensagem)) {
-          falhou = true
-          continue
-        }
-        const prazo = setTimeout(() => {
-          if (ajustesNoAr.delete(mensagem.reqId)) publicarAjustes(true)
-        }, ENVIO_DE_PERSONAGEM_PRAZO_MS)
-        ajustesNoAr.set(mensagem.reqId, { ajustes, prazo })
-      }
-    }
-    ultimoEnvioDeAjuste = Date.now()
-    // O que não saiu sai da ficha otimista: ela volta ao que a mesa tem, e o aviso diz.
-    publicarAjustes(falhou ? true : undefined)
-  }
-
-  /** `personagem.resultado` de um ajuste: a ficha que a mesa mandou (antes da resposta) já tem o valor; o otimista sai. */
-  function responderAjuste(reqId: string, ok: boolean): boolean {
-    const noAr = ajustesNoAr.get(reqId)
-    if (noAr === undefined) return false
-    clearTimeout(noAr.prazo)
-    ajustesNoAr.delete(reqId)
-    publicarAjustes(!ok)
-    return true
-  }
-
-  /** A conexão caiu (ou fechou): nada da fila nem do ar vai ter resposta. */
-  function perderAjustes(): void {
-    if (ajusteTimer !== null) clearTimeout(ajusteTimer)
-    ajusteTimer = null
-    for (const { prazo } of ajustesNoAr.values()) clearTimeout(prazo)
-    const havia = filaDeAjustes.size + ajustesNoAr.size > 0
-    filaDeAjustes.clear()
-    ajustesNoAr.clear()
-    if (havia) publicarAjustes(true)
-  }
-
-  // BATALHA F1: os pedidos no ar, pelo reqId, com a chave do que pedem
-  // (`passar|carta|rodada` ou `desfazer|linha`) e o prazo de cada um.
-  const pedidosDeBatalha = new Map<string, { chave: string; prazo: ReturnType<typeof setTimeout> }>()
-
-  /** O pedido sai, a menos que o MESMO já esteja no ar: aí conta como saído (o host responderia `ok: false` ao segundo). */
-  function pedirNaBatalha(chave: string, mensagem: BatalhaPlayerMessage | BatalhaAcaoPlayerMessage): boolean {
-    for (const noAr of pedidosDeBatalha.values()) if (noAr.chave === chave) return true
-    if (!send(mensagem)) return false
-    const prazo = setTimeout(() => {
-      pedidosDeBatalha.delete(mensagem.reqId)
-      // Conserto das fichas F1 (bug 1): sem resposta no prazo, o jogador sabe que o clique não valeu (o DBT tem a tela dele).
-      if (!chave.startsWith(PREFIXO_DO_PEDIDO_DBT)) avisarRecusaDaBatalha(SEM_RESPOSTA_DA_MESA)
-    }, PEDIDO_DE_BATALHA_PRAZO_MS)
-    pedidosDeBatalha.set(mensagem.reqId, { chave, prazo })
-    return true
-  }
-
-  // Conserto das fichas F1 (bug 1): cada aviso novo tem id novo, para a tela mostrar de novo o mesmo texto.
-  let avisosDaBatalha = 0
-  function avisarRecusaDaBatalha(texto: string): void {
-    avisosDaBatalha += 1
-    setState({ recusaDaBatalha: { id: avisosDaBatalha, texto } })
-  }
-
-  /**
-   * `batalha.resultado`: o pedido sai do ar. O efeito (a vez que andou, a linha riscada) chega no `batalha.estado`.
-   * Conserto das fichas F1 (bug 1): a recusa de um pedido dele vira aviso na tela, com o motivo do host.
-   */
-  function responderPedidoDeBatalha(reqId: string, ok = true, motivo?: string): void {
-    const noAr = pedidosDeBatalha.get(reqId)
-    if (noAr === undefined) return
-    clearTimeout(noAr.prazo)
-    pedidosDeBatalha.delete(reqId)
-    // O DBT mostra a recusa dele (`batalhaDBTRecusa`).
-    if (!ok && !noAr.chave.startsWith(PREFIXO_DO_PEDIDO_DBT)) avisarRecusaDaBatalha(textoDaRecusaDaBatalha(motivo))
-  }
-
-  /**
-   * A cena de antes, a espera ou a queda: nada no ar terá resposta, e a faixa
-   * de antes mentiria (a vez anda sem ele ver). O host manda o recorte de novo
-   * quando ele voltar a uma cena em batalha.
-   */
-  function esquecerBatalha(): void {
-    for (const { prazo } of pedidosDeBatalha.values()) clearTimeout(prazo)
-    pedidosDeBatalha.clear()
-    if (state.batalhaEstado !== undefined || state.aliados !== undefined || state.batalhaEfeitos !== undefined || state.recusaDaBatalha !== undefined || state.mirasDaMesa !== undefined) {
-      setState({ batalhaEstado: undefined, aliados: undefined, batalhaEfeitos: undefined, recusaDaBatalha: undefined, mirasDaMesa: undefined })
-    }
-    // LC-2 (i): as criadas do mestre saem do seletor junto com o recorte.
-    receberCondicoesDoMestre([])
-    // BATALHA DBT: a faixa Dragon Ball também mentiria na cena nova.
-    esquecerBatalhaDBT()
-  }
-
-  /** BATALHA DBT: os pedidos DBT no ar (chave `dbt|...`) e o recorte saem; os do One Piece ficam. */
-  function esquecerBatalhaDBT(): void {
-    for (const [reqId, noAr] of pedidosDeBatalha) {
-      if (!noAr.chave.startsWith(PREFIXO_DO_PEDIDO_DBT)) continue
-      clearTimeout(noAr.prazo)
-      pedidosDeBatalha.delete(reqId)
-    }
-    if (state.batalhaDBTEstado !== undefined || state.batalhaDBTAliados !== undefined || state.batalhaDBTEfeitos !== undefined || state.batalhaDBTRecusa !== undefined) {
-      setState({ batalhaDBTEstado: undefined, batalhaDBTAliados: undefined, batalhaDBTEfeitos: undefined, batalhaDBTRecusa: undefined })
-    }
-  }
-
-  /** BATALHA DBT: o pedido passa pelo MESMO parser do host antes de sair (torto não sai) e pelo mesmo mapa de pedidos no ar. */
-  function pedirNaBatalhaDBT(chave: string, valor: unknown): boolean {
-    const mensagem: BatalhaDBTPlayerMessage | null = parseBatalhaDBTPlayerMessage(valor)
-    if (mensagem === null) return false
-    const comPrefixo = `${PREFIXO_DO_PEDIDO_DBT}${chave}`
-    for (const noAr of pedidosDeBatalha.values()) if (noAr.chave === comPrefixo) return true
-    if (!send(mensagem)) return false
-    const prazo = setTimeout(() => {
-      pedidosDeBatalha.delete(mensagem.reqId)
-      // Sem resposta no prazo, o jogador sabe que o clique não valeu (como no One Piece): antes o pedido
-      // expirava calado e, nesse meio tempo, o clique repetido nem saía (a mesma chave já estava no ar).
-      if (state.status === 'playing' && state.batalhaDBTEstado !== undefined) setState({ batalhaDBTRecusa: { id: (state.batalhaDBTRecusa?.id ?? 0) + 1, motivo: SEM_RESPOSTA_DA_MESA } })
-    }, PEDIDO_DE_BATALHA_PRAZO_MS)
-    pedidosDeBatalha.set(mensagem.reqId, { chave: comPrefixo, prazo })
-    return true
-  }
-
-  /** BATALHA DBT: os efeitos novos no fim da fila (o que tinha `seq` igual ou maior que o primeiro novo sai). */
-  function receberEfeitosDBT(novos: readonly EfeitoDBT[]): void {
-    const primeiro = novos[0]
-    if (primeiro === undefined) return
-    const antes = (state.batalhaDBTEfeitos ?? []).filter((efeito) => efeito.seq < primeiro.seq)
-    setState({ batalhaDBTEfeitos: [...antes, ...novos].slice(-EFEITOS_DBT_GUARDADOS) })
-  }
-
-  /**
-   * BATALHA F2: os efeitos novos entram no fim da fila. O que já estava com
-   * `seq` igual ou maior que o primeiro novo sai (reenvio, ou uma batalha nova
-   * que recomeçou o `seq`); a fila guarda as `EFEITOS_POR_MENSAGEM` mais novas.
-   */
-  function receberEfeitos(novos: readonly EfeitoParaJogador[]): void {
-    const primeiro = novos[0]
-    if (primeiro === undefined) return
-    const antes = (state.batalhaEfeitos ?? []).filter((efeito) => efeito.seq < primeiro.seq)
-    setState({ batalhaEfeitos: [...antes, ...novos].slice(-EFEITOS_POR_MENSAGEM) })
-  }
-
-  /** A chave de um pedido de ação/reação no ar: o mesmo pedido (clique duplo) não sai duas vezes. */
-  function chaveDoPedido(prefixo: string, pedido: unknown): string {
-    return `${prefixo}|${JSON.stringify(pedido)}`
-  }
-
-  // LIVRO DE REGRAS: as partes do pedido no ar (`null` = nenhum) e o prazo dele (LIVRO_PRAZO_MS).
-  let chegadaDoLivro: ChegadaDoLivro | null = null
-  let livroTimer: ReturnType<typeof setTimeout> | null = null
-
   /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
   const contexto = {
     get isTable() {
@@ -1264,7 +989,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     ehNpcNaTela,
     pedirAoNpc,
-    showItemNotice,
+    get showItemNotice() {
+      return showItemNotice
+    },
     get showCompra() {
       return showCompra
     },
@@ -1305,16 +1032,24 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     },
     forgetSceneLocals,
     editOwnToken,
-    comecarEnvioDePersonagem,
-    cabeNoTeto,
+    get comecarEnvioDePersonagem() {
+      return comecarEnvioDePersonagem
+    },
+    get cabeNoTeto() {
+      return cabeNoTeto
+    },
     get envioDePersonagemNoAr() {
       return envioDePersonagemNoAr
     },
     get filaDeAjustes() {
       return filaDeAjustes
     },
-    publicarAjustes,
-    agendarAjustes,
+    get publicarAjustes() {
+      return publicarAjustes
+    },
+    get agendarAjustes() {
+      return agendarAjustes
+    },
     get chegadaDoLivro() {
       return chegadaDoLivro
     },
@@ -1373,9 +1108,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     enviarAlavanca,
     enviarTiro,
     sendPing,
-    pedirNaBatalha,
-    pedirNaBatalhaDBT,
-    chaveDoPedido,
+    get pedirNaBatalha() {
+      return pedirNaBatalha
+    },
+    get pedirNaBatalhaDBT() {
+      return pedirNaBatalhaDBT
+    },
+    get chaveDoPedido() {
+      return chaveDoPedido
+    },
     receberPuzzle,
     get pedidosDaTroca() {
       return pedidosDaTroca
@@ -1390,11 +1131,21 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get showLeverNotice() {
       return showLeverNotice
     },
-    responderPedidoDeBatalha,
-    esquecerBatalha,
-    esquecerBatalhaDBT,
-    receberEfeitosDBT,
-    receberEfeitos,
+    get responderPedidoDeBatalha() {
+      return responderPedidoDeBatalha
+    },
+    get esquecerBatalha() {
+      return esquecerBatalha
+    },
+    get esquecerBatalhaDBT() {
+      return esquecerBatalhaDBT
+    },
+    get receberEfeitosDBT() {
+      return receberEfeitosDBT
+    },
+    get receberEfeitos() {
+      return receberEfeitos
+    },
     soltarCutsceneVideo,
     prepararCutsceneVideo,
     get code() {
@@ -1450,9 +1201,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       return NO_PASSAGE_WATCH
     },
     showTravelAnswer,
-    clearItemTimer,
-    perderEnvioDePersonagem,
-    perderAjustes,
+    get clearItemTimer() {
+      return clearItemTimer
+    },
+    get perderEnvioDePersonagem() {
+      return perderEnvioDePersonagem
+    },
+    get perderAjustes() {
+      return perderAjustes
+    },
     get clearCompraTimer() {
       return clearCompraTimer
     },
@@ -1481,8 +1238,12 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     handlePeekMessage,
     handleMapShareMessage,
     handleRouteMessage,
-    responderEnvioDePersonagem,
-    responderAjuste,
+    get responderEnvioDePersonagem() {
+      return responderEnvioDePersonagem
+    },
+    get responderAjuste() {
+      return responderAjuste
+    },
     get receberParteDoLivro() {
       return receberParteDoLivro
     },
@@ -1564,6 +1325,34 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       ownLaserTimer = valor
     },
   }
+
+  const {
+    clearItemTimer,
+    showItemNotice,
+    clearEnvioDePersonagemTimer,
+    comecarEnvioDePersonagem,
+    perderEnvioDePersonagem,
+    responderEnvioDePersonagem,
+    cabeNoTeto,
+    envioDePersonagemNoAr,
+    filaDeAjustes,
+    publicarAjustes,
+    agendarAjustes,
+    responderAjuste,
+    perderAjustes,
+    pedirNaBatalha,
+    responderPedidoDeBatalha,
+    esquecerBatalha,
+    esquecerBatalhaDBT,
+    pedirNaBatalhaDBT,
+    receberEfeitosDBT,
+    receberEfeitos,
+    chaveDoPedido,
+  } = criarPedidosNoAr(contexto)
+
+  // LIVRO DE REGRAS: as partes do pedido no ar (`null` = nenhum) e o prazo dele (LIVRO_PRAZO_MS).
+  let chegadaDoLivro: ChegadaDoLivro | null = null
+  let livroTimer: ReturnType<typeof setTimeout> | null = null
 
   const {
     clearLivroTimer,
