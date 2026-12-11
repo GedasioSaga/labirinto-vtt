@@ -44,13 +44,7 @@ import { selectEndireitarMudaria, useMapStore } from '../stores/mapStore'
 import { portaComFechadura } from '../lib/fechaduras/fechadura'
 import { DoorKindControls } from './DoorKindControls'
 import { DoorModeControls } from './DoorModeControls'
-import {
-  RegionJoinField,
-  RegionLinkWallsButton,
-  RegionSmoothButton,
-  RegionStrokeWidthFields,
-  RegionStyleControls,
-} from './RegionStyleControls'
+import { RegionStyleControls } from './RegionStyleControls'
 import { AdvancedField, AdvancedSection } from './AdvancedSection'
 import { PolygonSidesControls } from './PolygonSidesControls'
 import { LightControls } from './LightControls'
@@ -60,15 +54,19 @@ import { WallLineStyleField, WallStyleControls } from './WallStyleControls'
 import { LEVAR_AO_PISO_HINT, PisoControls } from './PisoControls'
 import { TransicaoSection } from '../transicoes/TransicaoSection'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
-import { RoomControls } from './RoomControls'
-import { ItemTransformControls, type ItemTransformControlsProps } from './ItemTransformControls'
+import {
+  montarAparenciaDaRegiao,
+  montarAvancadoDaRegiao,
+  montarSecaoDaSala,
+  montarTravaDaRegiao,
+  montarTravaDaSala,
+  type ContextoDaRegiao,
+} from './painelDePropriedades/regiao'
 import { ToolPropertiesSection } from './ToolPropertiesSection'
 import { LineCapControls } from './LineCapControls'
 import { AvisoParedePresa, ParedesAoRedorControls } from './ParedesAoRedorControls'
 import { LineShapeControls } from './LineShapeControls'
 import { FillControls } from './FillControls'
-import { RegionSplitControls } from './RegionSplitControls'
-import { RegionAguaControls } from './RegionAguaControls'
 import { FEATURES } from '../lib/features'
 import { AreaSelectionControls } from './AreaSelectionControls'
 import { AlignDistributeControls } from './AlignDistributeControls'
@@ -88,9 +86,6 @@ import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
 import { TokenLibraryPanel } from './TokenLibraryPanel'
 import { AcervoDeItensPanel } from './AcervoDeItensPanel'
-import { isAxisAlignedRect, roomDimensions } from '../lib/roomOps'
-import { roomRotationOf } from '../lib/roomRotation'
-import { roomLabelStyleOf } from '../lib/roomLabelStyle'
 import { pinKindShowsIcon } from '../lib/pins'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
 import { panelHeadingTool } from '../lib/toolProperties'
@@ -212,8 +207,6 @@ export function PropertiesPanel({
   // PINO SELECIONADO (fatia 12): a cabeça com o tipo, o nome e o Excluir, e a ficha própria.
   const pinoAberto = pinSelected && pin.pinId !== undefined && pin.description !== null ? { pinId: pin.pinId, description: pin.description } : null
   const ferramentaDaFicha = panelHeadingTool(activeTool, algoSelecionado)
-  // Campos da região que moram no Avançado (fatia 3), em consts para o TS estreitar dentro do render prop.
-  const { strokeJoin, onStrokeJoinChange, onSmoothRegion, strokeWidth, onStrokeWidthChange, onLinkWalls } = regionStyle
   // A faixa da seleção remonta quando o item muda (o menu aberto não passa de um item para o outro).
   // CARIMBO (Fase 2): lido da store aqui, sem passar por App.tsx.
   const carimboSelecionado = useCarimboSelecionado()
@@ -221,8 +214,6 @@ export function PropertiesPanel({
   const nomeDoCarimboSelecionado = carimboSelecionado === null ? null : nomeDoTipoDeCarimbo(carimboSelecionado.tipo, carimbosImportados)
   const selectedItem = selectedRegion ?? selectedToken ?? selectedWall ?? selectedProp ?? selectedLight ?? selectedStair ?? selectedTextLabel ?? selectedFloorPiece ?? carimboSelecionado
   const selectionKey = selection.selection === null ? '' : `${selection.selection.kind}:${selection.selection.count}:${selectedItem?.id ?? ''}`
-  // "Oculto para jogadores" da região selecionada: vai para o bloco do Travado.
-  const regionSecret = selectedRegion !== null && groups.has('playerVisibility') ? playerSecret : null
   // A seção "Parede" muda de lugar conforme o item (ordem por tarefa): montada uma vez só.
   const doorSelected = selectedWall !== null && selectedWall.door !== null
   // A porta selecionada (fatia 11): a ficha própria, a medalha e o "Mais ações" leem dela.
@@ -268,61 +259,12 @@ export function PropertiesPanel({
   // FICHAS DA SALA (fatia 15) E DA REGIÃO (16b): os blocos que a região usa
   // entram, sem título próprio, nas fichas Aparência e Trava da Sala e no
   // essencial e na ficha Trava da região que não é Sala. As ferramentas Sala
-  // e Região continuam com eles soltos, mais abaixo.
-  // `key` pelo id: outra região selecionada faz o Avançado nascer fechado.
-  // `naSala` (na ficha, Sala ou não): o Avançado é o subgrupo do protótipo e
-  // leva também a Espessura do contorno e o "Criar parede na borda" (que saem
-  // do `RegionStyleControls` com `contornoNoAvancado`). Na ferramenta, como sempre.
-  const avancadoDaRegiao = (naSala: boolean) => (
-    <AdvancedSection key={selectedRegion?.id ?? 'region-tool'} variante={naSala ? 'subgrupo' : undefined}>
-      {naSala && strokeWidth !== undefined && onStrokeWidthChange && (
-        <RegionStrokeWidthFields strokeWidth={strokeWidth} onStrokeWidthChange={onStrokeWidthChange} />
-      )}
-      {strokeJoin !== undefined && onStrokeJoinChange && (
-        <AdvancedField hint="Define se os vértices do contorno ficam arredondados ou em quina.">
-          {(hintId) => <RegionJoinField strokeJoin={strokeJoin} onStrokeJoinChange={onStrokeJoinChange} describedBy={hintId} />}
-        </AdvancedField>
-      )}
-      {onSmoothRegion && (
-        <AdvancedField hint="Simplifica e arredonda o contorno inteiro de uma vez; Ctrl+Z desfaz.">
-          {(hintId) => <RegionSmoothButton onSmoothRegion={onSmoothRegion} describedBy={hintId} />}
-        </AdvancedField>
-      )}
-      {naSala && onLinkWalls && <RegionLinkWallsButton onLinkWalls={onLinkWalls} />}
-    </AdvancedSection>
-  )
-  const aparenciaDaRegiao =
-    selectedRegion === null || (!groups.has('regionStyle') && !groups.has('fill')) ? undefined : (
-      <>
-        <ToolPropertiesSection group="regionStyle" groups={groups}>
-          <RegionStyleControls {...regionStyle} semTitulo contornoNoAvancado />
-        </ToolPropertiesSection>
-        <ToolPropertiesSection group="fill" groups={groups}>
-          <FillControls {...fill} semTitulo />
-          {/* "Pintar parte da sala de outra cor" é só da Sala, como antes. */}
-          {regionSplit && salaSelecionada !== null && <RegionSplitControls key={salaSelecionada.id} {...regionSplit} semTitulo />}
-          {regionAgua && <RegionAguaControls {...regionAgua} />}
-        </ToolPropertiesSection>
-        <ToolPropertiesSection group="regionStyle" groups={groups}>
-          {avancadoDaRegiao(true)}
-        </ToolPropertiesSection>
-      </>
-    )
+  // e Região continuam com eles soltos, mais abaixo (`painelDePropriedades/regiao.tsx`).
+  const daRegiao: ContextoDaRegiao = { selectedRegion, salaSelecionada, groups, regionStyle, fill, regionSplit, regionAgua, regionTransform, playerSecret, room }
+  const aparenciaDaRegiao = montarAparenciaDaRegiao(daRegiao)
   const aparenciaDaSala = salaSelecionada === null ? undefined : aparenciaDaRegiao
-  // O Oculto da região (grupo `playerVisibility`) mora ao lado do Travado: na
-  // região ele não traz mais nada (a lista "Quem vê" é só do pino, e o
-  // "Revelar para…", só da escada).
-  const travaDaRegiao: ItemTransformControlsProps | undefined =
-    selectedRegion === null || !groups.has('itemTransform')
-      ? undefined
-      : {
-          title: salaSelecionada === null ? 'Região' : 'Sala',
-          locked: !!selectedRegion.locked,
-          secret: regionSecret?.secret,
-          onSecretChange: regionSecret?.onSecretChange,
-          ...regionTransform,
-        }
-  const travaDaSala = salaSelecionada === null || travaDaRegiao === undefined ? undefined : <ItemTransformControls {...travaDaRegiao} semTitulo />
+  const travaDaRegiao = montarTravaDaRegiao(daRegiao)
+  const travaDaSala = montarTravaDaSala(salaSelecionada, travaDaRegiao)
   // VÁRIOS ITENS na gramática da ficha (decisão 4.1): o que vale para todos —
   // seleção de área, alinhar e o "Oculto para jogadores" em lote — num bloco
   // essencial logo abaixo da cabeça. Com um item só, as mesmas seções no fim.
@@ -526,43 +468,8 @@ export function PropertiesPanel({
             cartão da ficha da ferramenta, embaixo da cabeça (fatia 7). Com
             algo selecionado, as seções do item, como antes. */}
         <MolduraDaFicha ferramenta={ferramentaDaFicha} variantes={variantes} camadasDoChao={camadasDoChaoNaFicha ? floorLayers : undefined}>
-        {/* Sala no topo: o nome é o que o usuário quer mexer logo depois de
-            desenhar, e no fim do painel ele precisava rolar para achar. */}
-        {selectedRegion?.room && (
-          <ToolPropertiesSection group="room" groups={groups}>
-            <RoomControls
-              // Um painel por sala: número digitado e não confirmado no campo
-              // Rotação vai para a sala DELE, não para a que o clique no mapa
-              // acabou de escolher (ver `RoomRotationField`).
-              key={selectedRegion.id}
-              salaId={selectedRegion.id}
-              name={selectedRegion.room.name}
-              shape={selectedRegion.room.shape}
-              axisAligned={isAxisAlignedRect(selectedRegion.points)}
-              width={roomDimensions(selectedRegion.points).width}
-              height={roomDimensions(selectedRegion.points).height}
-              rotation={roomRotationOf(selectedRegion.room)}
-              locked={!!selectedRegion.locked}
-              nameHiddenFromPlayers={!!selectedRegion.room.nameHiddenFromPlayers}
-              labelStyle={roomLabelStyleOf(selectedRegion.room)}
-              roof={!!selectedRegion.room.roof}
-              modeloDoTeto={selectedRegion.room.modeloDoTeto}
-              corDoTeto={selectedRegion.room.corDoTeto}
-              comodo={selectedRegion.room.comodo === true}
-              textoAoEntrar={selectedRegion.room.textoAoEntrar ?? ''}
-              notaDoMestre={selectedRegion.room.notaDoMestre ?? ''}
-              dark={selectedRegion.room.dark === true}
-              dentroVeFora={selectedRegion.room.dentroVeFora === true}
-              foraVeDentro={selectedRegion.room.foraVeDentro === true}
-              faccao={selectedRegion.room.faccao ?? ''}
-              raioDeVisao={selectedRegion.room.raioDeVisao ?? null}
-              aparencia={aparenciaDaSala}
-              resumoDaAparencia={regionStyle.pattern === 'hatch' ? 'Hachurado' : 'Sólido'}
-              trava={travaDaSala}
-              {...room}
-            />
-          </ToolPropertiesSection>
-        )}
+        {/* Sala no topo (o bloco Sala de `painelDePropriedades/regiao.tsx`). */}
+        {montarSecaoDaSala(daRegiao, aparenciaDaSala, travaDaSala)}
         {/* REGIÃO QUE NÃO É SALA (fatia 16b): a ficha própria — no essencial a
             aparência que a Sala tem na ficha Aparência (Cor, Hachurado,
             Preenchido, Opacidade e o Avançado com o contorno); "Trava" aberta
@@ -715,7 +622,7 @@ export function PropertiesPanel({
             selecionada o têm na ficha, no fim da aparência). */}
         {selectedRegion === null && (
           <ToolPropertiesSection group="regionStyle" groups={groups}>
-            {avancadoDaRegiao(false)}
+            {montarAvancadoDaRegiao(daRegiao, false)}
           </ToolPropertiesSection>
         )}
         <ToolPropertiesSection group="polygonSides" groups={groups}>
