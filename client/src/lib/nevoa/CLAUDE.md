@@ -19,3 +19,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 
 - `raio.ts`: o raio de visão (número ou por ficha) e as marcas que viajam nele (noite, período, cegas).
 - `tiposDaVista.ts`: os tipos do que o recorte recebe e devolve (`PlayerMapView`, `PlayerOnlyView`, `GroupViewer`...).
+- `caixas.ts`: caixa envolvente de anel, sala e zona; o índice de zonas por bloco; amostras dentro de anéis.
+- `salaSecreta.ts`: zona oculta ativa, sala secreta, teto; os anéis que o jogador não vê nem lembra; Salas que podem ser dadas.
+- `raioDaSala.ts`: o raio de visão que a Sala impõe a quem está dentro.
+- `amostras.ts`: os pontos testados em parede, porta, desenho, objeto, escada, chão e borda da ficha.
+- `vislumbres.ts`: o que se vê de dentro do prédio fechado pela porta ou janela aberta.
+- `paredesDaPortaSecreta.ts`: a porta secreta como parede comum, emendada, e a borda disfarçada da sala secreta.
