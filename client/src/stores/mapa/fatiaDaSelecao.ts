@@ -1,0 +1,189 @@
+/** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
+import * as mapFactory from '../../lib/mapFactory'
+import { cloneLinkedWalls, cloneRoomDescendants } from '../../lib/entityClone'
+import { areaSelectionBounds } from '../../lib/areaSelection'
+import { groupItems, NO_GROUPS, ungroupItems } from '../../lib/itemGroups'
+import { useToastStore } from '../toastStore'
+import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
+import { semCarimbos } from '../../lib/carimbos'
+import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem } from '../../lib/selectionModel'
+import { type MapStoreState } from './estado'
+import { type ContextoDaStore } from './contexto'
+import { barradoPeloGesto } from './gesto'
+import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
+import { SEM_ESCOLHA, selecaoNoPainel, conjuntoDoShift, selectionBounds } from './selecao'
+import { addClonedEntity, snapOffsetToGrid, cloneSelectionInto } from './copias'
+
+export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
+  const { set, get, withHistory, avisarOQueFicouDeFora, gravarGrupos, encerrarDigitacao } = ctx
+  return {
+    setCamera: (camera) => set({ camera }),
+    // Selecionar algo no mapa fecha a zona oculta do painel; limpar a seleção não.
+    // O pino ou a zona sozinhos abrem no painel deles (`selecaoNoPainel`).
+    setSelection: (selection) => {
+      // Outro alvo selecionado: a próxima letra já é outra edição, outro passo.
+      encerrarDigitacao()
+      set(selecaoNoPainel(selection))
+    },
+    alternarNaSelecao: (item) => {
+      encerrarDigitacao()
+      const depois = toggleSelectionItem(conjuntoDoShift(get()), item)
+      // Saiu o último (o pino ou a zona abertos inclusive): nada fica aberto.
+      set(isSelectionEmpty(depois) ? SEM_ESCOLHA : selecaoNoPainel(depois))
+    },
+    somarNaSelecao: (itens) => {
+      encerrarDigitacao()
+      set(selecaoNoPainel(selectionFromItems([...conjuntoDoShift(get()), ...itens])))
+    },
+    itemGroups: {},
+    groupSelected: () => {
+      // O grupo mora no mapa e ocupa um passo do desfazer: no meio do arrasto, o passo cairia por baixo dele.
+      if (barradoPeloGesto()) return false
+      const { map, selection, itemGroups } = get()
+      const antes = itemGroups[map.id] ?? NO_GROUPS
+      const depois = groupItems(antes, selection, `grupo_${crypto.randomUUID()}`)
+      // Os avisos não dizem "N itens": o painel já conta, e repetir a contagem
+      // num aviso que fica 4 s na tela a faria sobreviver à seleção que descreve.
+      if (depois === antes) {
+        useToastStore.getState().push('info', GROUP_NEEDS_TWO_TEXT)
+        return false
+      }
+      gravarGrupos(map.id, depois)
+      useToastStore.getState().push('info', GROUP_CREATED_TEXT)
+      return true
+    },
+    ungroupSelected: () => {
+      if (barradoPeloGesto()) return false
+      const { map, selection, itemGroups } = get()
+      const antes = itemGroups[map.id] ?? NO_GROUPS
+      const depois = ungroupItems(antes, selection)
+      if (depois === antes) {
+        useToastStore.getState().push('info', UNGROUP_NOTHING_TEXT)
+        return false
+      }
+      gravarGrupos(map.id, depois)
+      useToastStore.getState().push('info', GROUP_UNDONE_TEXT)
+      return true
+    },
+    removeSelected: () => {
+      const { selection } = get()
+      if (isSelectionEmpty(selection) || barradoPeloGesto()) return
+      // A PORTA SOZINHA sai e a parede fica inteira, um pedaço só (`tirarPorta`),
+      // num passo de Ctrl+Z — apagar o pedaço deixava um buraco.
+      const porta = mapFactory.portaSozinhaNaSelecao(get().map, selection)
+      if (porta !== null) {
+        withHistory((map) => mapFactory.tirarPorta(map, porta.id))
+        set({ selection: EMPTY_SELECTION })
+        // Daqui, e não de quem chama: Delete, Backspace e o botão "Tirar porta" passam todos por aqui.
+        useToastStore.getState().push('info', PORTA_TIRADA_TEXT)
+        return
+      }
+      // Um `withHistory` só para o conjunto inteiro (1 entrada de undo pro
+      // Delete todo, não N) — despacho por `item.kind` reusa mapFactory
+      // direto (mesmas funções que os removers de 1 item já chamam por
+      // baixo), sem passar pelas actions com histórico próprio.
+      withHistory((map) => {
+        let next = map
+        // Carimbos aos milhares: juntos, um filtro só no fim (não um por item).
+        // Fase 4: águas e riscos do Barranco também, no mesmo passo.
+        const carimbos = new Set<string>()
+        const aguas = new Set<string>()
+        const riscos = new Set<string>()
+        const abismos = new Set<string>()
+        for (const item of selection) {
+          switch (item.kind) {
+            case 'token': next = mapFactory.removeToken(next, item.id); break
+            case 'wall': next = mapFactory.removeWall(next, item.id); break
+            case 'light': next = mapFactory.removeLight(next, item.id); break
+            case 'region': next = mapFactory.removeRegion(next, item.id); break
+            case 'stair': next = mapFactory.removeStair(next, item.id); break
+            case 'prop': next = mapFactory.removeProp(next, item.id); break
+            case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
+            case 'floor': next = mapFactory.removeFloorPiece(next, item.id); break
+            case 'carimbo': carimbos.add(item.id); break
+            case 'pin': next = mapFactory.removePin(next, item.id); break
+            case 'zone': next = mapFactory.removeConcealZone(next, item.id); break
+            case 'agua': aguas.add(item.id); break
+            case 'barranco': riscos.add(item.id); break
+            case 'abismo': abismos.add(item.id); break
+            default: {
+              // Exaustivo pelo compilador: tipo novo em `SelectionKind` sem regra de apagar não compila.
+              const semRegra: never = item.kind
+              throw new Error(`removeSelected: tipo sem regra de apagar: ${String(semRegra)}`)
+            }
+          }
+        }
+        return semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos)
+      })
+      // O pino e a zona abertos no painel que saíram com o conjunto fecham.
+      const { selectedPinId, selectedConcealZoneId } = get()
+      const saiuOPino = selectedPinId !== null && selection.some((item) => item.kind === 'pin' && item.id === selectedPinId)
+      const saiuAZona = selectedConcealZoneId !== null && selection.some((item) => item.kind === 'zone' && item.id === selectedConcealZoneId)
+      set({ selection: EMPTY_SELECTION, ...(saiuOPino ? { selectedPinId: null } : {}), ...(saiuAZona ? { selectedConcealZoneId: null } : {}) })
+    },
+    duplicateSelected: () => {
+      const { map, selection } = get()
+      if (isSelectionEmpty(selection) || barradoPeloGesto()) return
+      // Com Sala na seleção, a cópia nasce ao lado (largura do conjunto + 1
+      // célula), sem cobrir o original nem sobrepor os nomes.
+      const hasRoom = selection.some((item) => item.kind === 'region' && map.regions.find((r) => r.id === item.id)?.room !== undefined)
+      const bounds = hasRoom ? areaSelectionBounds(map, selectionToAreaSelection(selection)) : null
+      const offset = bounds ? { dx: bounds.maxX - bounds.minX + map.grid, dy: 0 } : { dx: map.grid, dy: map.grid }
+      const lote = cloneSelectionInto(map, map, selection, offset, false)
+      avisarOQueFicouDeFora(lote)
+      // Nenhum item entrou (não existia mais no mapa, ou a camada e o teto
+      // seguraram tudo): sem passo vazio no desfazer, e a seleção antiga fica.
+      if (lote.items.length === 0) return
+      withHistory(() => lote.map)
+      set(selecaoNoPainel(lote.items))
+    },
+    clipboard: null,
+    copySelected: () => {
+      const { map, selection } = get()
+      const bounds = selectionBounds(map, selection)
+      if (bounds === null) return false
+      const center = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
+      set({ clipboard: { source: map, items: selection, center, cut: false } })
+      return true
+    },
+    cutSelected: () => {
+      if (barradoPeloGesto() || !get().copySelected()) return false
+      const { clipboard } = get()
+      if (clipboard !== null) set({ clipboard: { ...clipboard, cut: true } })
+      get().removeSelected()
+      return true
+    },
+    pasteClipboardAt: (point) => {
+      const { clipboard, map } = get()
+      if (clipboard === null || barradoPeloGesto()) return false
+      const offset = {
+        dx: snapOffsetToGrid(point.x - clipboard.center.x, map.grid),
+        dy: snapOffsetToGrid(point.y - clipboard.center.y, map.grid),
+      }
+      const result = cloneSelectionInto(map, clipboard.source, clipboard.items, offset, clipboard.cut)
+      // Camada travada ou oculta, cena cheia de carimbos, escada que perdeu a ligação: o mestre ouve.
+      avisarOQueFicouDeFora(result)
+      if (result.items.length === 0) return false
+      withHistory(() => result.map)
+      // Depois da primeira colagem, o que foi recortado já voltou: as próximas são cópias.
+      // Um pino ou uma zona colados sozinhos abrem no painel deles (`selecaoNoPainel`).
+      set({ ...selecaoNoPainel(result.items), ...(clipboard.cut ? { clipboard: { ...clipboard, cut: false } } : {}) })
+      return true
+    },
+    insertClonedEntityLive: (cloned, sourceRegionId) => set((state) => {
+      const withEntity = addClonedEntity(state.map, cloned)
+      const zero = { dx: 0, dy: 0 }
+      const inner = cloned.kind === 'region' && sourceRegionId !== undefined
+        ? cloneRoomDescendants(state.map.regions, state.map.walls, sourceRegionId, cloned.entity.id, zero)
+        : null
+      const map = cloned.kind === 'region' && sourceRegionId !== undefined && inner
+        ? {
+            ...withEntity,
+            regions: [...withEntity.regions, ...inner.regions],
+            walls: [...withEntity.walls, ...cloneLinkedWalls(state.map.walls, sourceRegionId, cloned.entity.id, zero), ...inner.walls],
+          }
+        : withEntity
+      return { map, selection: selectionOfItem({ kind: cloned.kind, id: cloned.entity.id }) }
+    }),
+  } satisfies Partial<MapStoreState>
+}
