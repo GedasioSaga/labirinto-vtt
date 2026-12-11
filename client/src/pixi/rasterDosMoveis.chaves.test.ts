@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import type { TipoMobilia } from '../types/map'
+import { LUGARES_DE_MATERIAL } from '../texturas/meioTermo/materiais'
+import {
+  chaveDaPlanta,
+  chaveDesenhada,
+  chaveDoMovel,
+  desvioDaSombraDaPeca,
+  giroDaImagem,
+  LADO_MAXIMO_DA_IMAGEM,
+  NIVEL_MAXIMO,
+  nivelDeResolucao,
+  parteParadaDoMovel,
+  PASSO_DA_CURVA,
+  PASSO_DA_FLECHA,
+  PASSO_DAS_CASAS,
+  PIXELS_MAXIMOS_EM_LADRILHOS,
+  SEMENTES,
+  subidaDoVaporNaTresQuartos,
+  textoDaChave,
+  type MovelParaImagem,
+} from './rasterDosMoveis'
+
+/**
+ * Caracterização (Fase 3, 11/12/2026): as chaves das imagens dos móveis, para
+ * todo tipo com desenho, nas duas vistas e em dois níveis, gravadas no código
+ * de antes do corte (o hash do resultado inteiro). As chaves saíram para
+ * `moveis/chaveDoMovel.ts` e `moveis/chaveDesenhada.ts`.
+ */
+
+async function hash(texto: string): Promise<string> {
+  const resumo = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+  return [...new Uint8Array(resumo)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** O resultado, ou a mensagem do erro (o erro também é comportamento). */
+function tentar<T>(conta: () => T): T | string {
+  try {
+    return conta()
+  } catch (e) {
+    return `erro: ${e instanceof Error ? e.message : String(e)}`
+  }
+}
+
+const TIPOS = Object.keys(LUGARES_DE_MATERIAL).filter((t): t is TipoMobilia => t in LUGARES_DE_MATERIAL)
+
+function moveisDoTipo(tipo: TipoMobilia): MovelParaImagem[] {
+  return [
+    { width: 50, height: 50, mobilia: tipo },
+    { id: 'p1', width: 120, height: 45, rotation: 90, mobilia: tipo, mobiliaCurva: 30, mobiliaCor: '#5f4532' },
+    { id: 'p2', width: 37, height: 260, rotation: 200, mobilia: tipo, mobiliaCurva: -2, mobiliaVista: 'lado' },
+  ]
+}
+
+describe('rasterDosMoveis: as chaves de antes do corte', () => {
+  it('as constantes da chave não mudam', () => {
+    expect([NIVEL_MAXIMO, PASSO_DAS_CASAS, PASSO_DA_CURVA, PASSO_DA_FLECHA, SEMENTES, LADO_MAXIMO_DA_IMAGEM, PIXELS_MAXIMOS_EM_LADRILHOS]).toEqual([3, 0.1, 5, 0.02, 1000, 1024, 1048576])
+  })
+
+  it('a chave de cada tipo, nas duas vistas e em dois níveis, é a mesma de antes', async () => {
+    expect(TIPOS.length).toBeGreaterThan(20)
+    const linhas: string[] = []
+    const contagem = { chaves: 0, erros: 0 }
+    for (const tipo of TIPOS) {
+      for (const [i, movel] of moveisDoTipo(tipo).entries()) {
+        for (const vista of [undefined, 'tres-quartos'] as const) {
+          for (const [escala, densidade] of [[1, 1], [2, 1.5]]) {
+            const chave = tentar(() => chaveDoMovel(movel, escala, densidade, vista))
+            const texto = chave === null || typeof chave === 'string' ? chave : textoDaChave(chave)
+            if (typeof texto === 'string') contagem[texto.startsWith('erro') ? 'erros' : 'chaves'] += 1
+            linhas.push(JSON.stringify([tipo, i, vista ?? 'de-cima', escala, texto, tentar(() => chaveDesenhada(movel, escala, densidade, vista)), tentar(() => chaveDaPlanta(movel, escala, densidade, vista))]))
+          }
+        }
+        linhas.push(JSON.stringify([tipo, i, tentar(() => giroDaImagem(movel)), tentar(() => desvioDaSombraDaPeca(movel, 0)), tentar(() => desvioDaSombraDaPeca(movel, 1)), tentar(() => subidaDoVaporNaTresQuartos(movel)), tentar(() => parteParadaDoMovel(movel) ?? 'nada'), tentar(() => parteParadaDoMovel(movel, 'tres-quartos') ?? 'nada')]))
+      }
+    }
+    linhas.push(JSON.stringify([0.3, 1, 1.2, 2.5, 4].map((e) => nivelDeResolucao(e, 1.25))))
+    expect(linhas.length).toBe(TIPOS.length * 3 * 5 + 1)
+    expect(contagem).toEqual({ chaves: 5748, erros: 0 })
+    expect(await hash(linhas.join('\n'))).toBe('494b9b6c9e7862b490f6fa5b143e1ea5a80c79fe2fedf198022f766a918852e6')
+  })
+})
