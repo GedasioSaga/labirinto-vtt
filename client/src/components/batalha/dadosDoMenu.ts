@@ -29,7 +29,7 @@ import { palavraDoTeste } from '../../lib/batalha/palavraDoTeste'
 import { alvosDeMod, seloDaTecnica } from '../../lib/batalha/selos'
 import { motivoDoBloqueioNosSelos, type SeloComARegra } from '../../lib/batalha/condicoes'
 import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preenchimentoDaVariante, usoEvoluido, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
-import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
+import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta } from '../../lib/batalha/mecanicasAMao'
@@ -58,9 +58,6 @@ import {
   tecnicasDe,
   type ArmaDaFicha,
   type BalaDaArma,
-  type LeituraDoCusto,
-  type LeituraDoTempo,
-  vezesDeRecarga,
 } from '../../lib/batalha/leituraDaFicha'
 import { danoFinal, danoQueChega, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
@@ -78,6 +75,8 @@ export { combateDoJogador, economiaEmTexto, type PipDaVez, pipsDaVez } from './d
 import { ateDoAlvoOuDoCentro, comAlcance } from './doMenu/alvosDaMira'
 export { alvoDaMira, alvosDoRecorte, alvosEmVoltaDoCentro, alvoServeAoAbrir, alvosNaAreaDaMira, alvosNaAreaPelaGrade, alvosNaOrdemDaAjuda, areaComFrente, caidoQueOReviverServe, curaNoAlvoDaMira, danoForaDoLado, direcaoDaAreaAoAbrir, distanciaNaMira, feridosParaACura, foraDoAlcanceNaMira, golpeDeAjuda, ladoDaCartaNaMira, marcadosAoAbrirAMira, miraComGrade, MOTIVO_SEM_PERSONAGEM, motivoDoAlvoNaTecnica, quemSaiDoAlcanceNaMira, resistenciaNoAlvoDaMira, semFeridoDoLado, vidaNaMira } from './doMenu/alvosDaMira'
 export { alvoDoSoSeNoRecorte, alvosNaOrdemDaMira, posicoesDaTela, soSeNoAlvoDaTela } from './doMenu/ordemDaMira'
+import { danoNaTela, formatarNumero, textoDaAcao, textoDoCusto, textoDoTempo, textoDoTempoDaArma } from './doMenu/textos'
+export { danoNaTela, formatarNumero, textoDaAcao, textoDoCusto, textoDoTempo, textoDoTempoDaArma } from './doMenu/textos'
 
 /**
  * O ADAPTADOR DO MENU DA VEZ (F2 da batalha One Piece, seção 5.2 do plano):
@@ -178,82 +177,6 @@ export function leituraDoCartao(cartao: CartaoDaFicha | null, sistema: SistemaDe
  * é do jogador na LAN.
  */
 export const RECUSA_SEM_MOTIVO = 'A regra recusou: confira a ação, o custo, a recarga e o alvo.'
-
-const ROTULO_DA_ACAO: Record<AcaoDaTecnica | 'passiva', string> = {
-  simples: 'Simples',
-  completa: 'Completa',
-  bonus: 'Bônus',
-  livre: 'Livre',
-  // Kit magnético (lacuna 7): a técnica de Ação de Movimento.
-  movimento: 'Movimento',
-  passiva: 'Passiva',
-}
-
-const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
-
-export function formatarNumero(valor: number): string {
-  return numero.format(valor)
-}
-
-export function textoDaAcao(acao: AcaoDaTecnica | 'passiva' | null): string {
-  return acao === null ? 'Ação ?' : ROTULO_DA_ACAO[acao]
-}
-
-/** "45 SP", "? SP", "15 SP por turno"; `null` = não custa. */
-export function textoDoCusto(custo: LeituraDoCusto): string | null {
-  switch (custo.tipo) {
-    case 'nada':
-      return null
-    case 'valor':
-      return `${formatarNumero(custo.valor)} ${custo.recurso.toUpperCase()}${custo.porTurno ? ' por turno' : ''}`
-    case 'pergunta':
-      return `? ${custo.recurso.toUpperCase()}`
-  }
-}
-
-/** "Recarga 1" (o que falta, se está recarregando), "1/2 usos", "Overload"; `null` = livre. */
-export function textoDoTempo(tempo: LeituraDoTempo, combate: CombateDoPersonagem | undefined, cartaoId: string): string | null {
-  switch (tempo.tipo) {
-    case 'livre':
-      return null
-    case 'recarga': {
-      // P1: a recarga guarda o "+1" da vez do uso; a tela mostra as vezes que ainda ficam bloqueadas.
-      const falta = vezesDeRecarga(combate?.recargas[cartaoId] ?? 0, tempo)
-      return falta > 0 ? `Recarga ${falta}/${tempo.turnos}` : `Recarga ${tempo.turnos}`
-    }
-    case 'usos':
-      return `${combate?.usos[cartaoId] ?? 0}/${tempo.vezes} usos`
-    case 'overload':
-      return 'Overload'
-    case 'texto':
-      return tempo.texto.trim() || null
-  }
-}
-
-/**
- * ARMAS-FONTE-UNICA §7: na arma montada, os usos dizem o que sobra ("Restam 2 de 3"); a técnica segue
- * "1/3 usos" (gastos). O resto do tempo (recarga, Overload) é o mesmo da técnica.
- */
-export function textoDoTempoDaArma(tempo: LeituraDoTempo, combate: CombateDoPersonagem | undefined, cartaoId: string): string | null {
-  if (tempo.tipo !== 'usos') return textoDoTempo(tempo, combate, cartaoId)
-  return `Restam ${Math.max(0, tempo.vezes - (combate?.usos[cartaoId] ?? 0))} de ${tempo.vezes}`
-}
-
-/** A leitura do dano em texto de tela. */
-export function danoNaTela(leitura: LeituraDoDano): DanoNaTela {
-  switch (leitura.tipo) {
-    case 'semDano':
-      return { valor: null, conta: 'Sem dano', semDano: true }
-    case 'valor':
-      return { valor: leitura.valor, conta: leitura.conta, semDano: false }
-    case 'precisaArma':
-      return { valor: null, conta: `Precisa de uma arma: ${leitura.conta}`, semDano: false }
-    case 'precisaAlvo':
-      return { valor: null, conta: 'Depende da vida do alvo: o app calcula ao lançar', semDano: false, pelaVida: true }
-    case 'naoEntende':
-      return { valor: null, conta: leitura.texto.trim() === '' ? 'A ficha não diz: digite o dano' : `"${leitura.texto.trim()}": digite o dano`, semDano: false }
-  }
-}
 
 /** A aba das técnicas (a das transformações também guarda técnicas desta aba). */
 const ABA_DAS_TECNICAS = 'habilidades'
