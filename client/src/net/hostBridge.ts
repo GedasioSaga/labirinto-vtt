@@ -13,18 +13,12 @@ import {
   createHostSession,
   singleSceneWorld,
   tableSceneKey,
-  type AppliedMove,
   type AppliedTransfer,
-  type CaravanStop,
-  type HazardEntryNotice,
   type HeldTokens,
-  type AreaTriggerEntryNotice,
   type HostResult,
   type HostSession,
   type HostWorld,
-  type MapChangeCause,
   type PlayerInfo,
-  type PartesDoBroadcast,
 } from './hostSession'
 import {
   lerBatalhaIniciada,
@@ -38,9 +32,6 @@ import { destinatarios, type TelasDaMesa } from './audienciaDosSons'
 import { createPlayerScreens } from './playerScreens'
 import { criarSaidaEmOrdem } from './pacoteComprimido'
 import { midiasDaMensagem } from './liberacaoDosSons'
-import { guardSightingNotices } from './guardNotices'
-import { hazardEntryLine } from '../lib/hazards'
-import { areaTriggerEntryLine } from '../lib/areaTriggers'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { ligarMirasDoMestreAoChao, miraDaTelaNoFio, useMiraNaMesa } from '../stores/batalha/miraNaMesa'
@@ -64,12 +55,9 @@ import {
   CHAT_LOAD_FAILED_TEXT,
   CHAT_SAVE_FAILED_TEXT,
   errorText,
-  frozenTravelLine,
 } from './ponte/textosDaPonte'
 import {
-  BROADCAST_THROTTLE_MS,
   DEFAULT_VISION_RADIUS,
-  GUARD_SIGHTING_TOAST_MS,
   HOST_AWAY_STALE_AFTER_MS,
   HOST_STALE_AFTER_MS,
   HOST_STALL_MS,
@@ -96,6 +84,8 @@ import { criarMensagensNaPonte } from './ponte/mensagensNaPonte'
 import { criarEntradasEQuedasNaPonte } from './ponte/entradasEQuedasNaPonte'
 import { criarTunelELaserNaPonte } from './ponte/tunelELaserNaPonte'
 import { criarPaineisDoMestreNaPonte } from './ponte/paineisDoMestreNaPonte'
+import { criarCaravanasEVigiasNaPonte } from './ponte/caravanasEVigiasNaPonte'
+import { criarDifusaoNaPonte } from './ponte/difusaoNaPonte'
 import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
@@ -148,12 +138,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   let session: HostSession | null = null
   let currentRoom: RoomInfo | null = null
   let unlisteners: UnlistenFn[] = []
-  let pendingBroadcast: ReturnType<typeof setTimeout> | null = null
-  // BROADCAST EM PARTES (caça 12/11, O1): conexões cuja tela o passo de um colega adiou, e a tarefa que manda a próxima.
-  const telasAdiadas = new Set<string>()
-  let proximaTelaAdiada: ReturnType<typeof setTimeout> | null = null
-  /** Despertador do prazo do ajudante contratado mais próximo (`armLoanTimer`). */
-  let loanTimer: ReturnType<typeof setTimeout> | null = null
   let pendingStart: Promise<RoomInfo> | null = null
   /** FOGO: o repasse das entradas a cada `FOGO_REPASSE_MS`, com a sala aberta. */
   let repasseDoFogo: ReturnType<typeof setInterval> | null = null
@@ -207,10 +191,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const notifyScreens = () => {
     for (const watcher of screenWatchers) watcher()
   }
-  /** CARAVANA: oferta "Desembarcar" na tela, por cena de mapa-mundi: o pino onde ela parou e o id do toast. */
-  const caravanToasts = new Map<string, { pinId: string; toastId: string }>()
-  /** OLHOS DO GUARDA: pares (cena, guarda, ficha) no olhar no último snapshot — aviso só na entrada. */
-  let guardSeen: ReadonlySet<string> = new Set()
   /** Linha de cada chamado aberto na caixa "Chamados": `callId` -> id do toast. */
   const callToasts = new Map<string, string>()
   /** Linha da Caixa de cada ação no ponto ainda sem resposta: `requestId` -> id do toast. */
@@ -583,237 +563,46 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     }
   }
 
-  /**
-   * OLHOS DO GUARDA: a ficha de um jogador ENTROU no olhar de um guarda desde
-   * o último snapshot — "Guarda viu Ana". Só o mestre lê; o jogador recebe a
-   * marca (?, !) pelo recorte (`lib/fogFilter.ts`). Grupo próprio: vários
-   * guardas de uma vez viram uma caixa, sem soterrar os pedidos.
-   */
-  const announceGuardSightings = (current: HostWorld) => {
-    if (session === null) return
-    const notices = guardSightingNotices(current, session.listPlayers(current), guardSeen)
-    guardSeen = notices.seen
-    for (const line of notices.lines) toastSink.push('info', line, GUARD_SIGHTING_TOAST_MS, { grupo: 'Vigias' })
-  }
+  const { announceGuardSightings, followCaravans, syncCaravanToasts, disembark, esquecerVigiasVistos } = criarCaravanasEVigiasNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    world,
+    // `applyTransferAlong` e `broadcastNow` nascem depois no `createHostBridge`: entram por uma seta.
+    applyTransferAlong: (transfer) => applyTransferAlong(transfer),
+    announceArrival,
+    notifyPlayersIfChanged,
+    dispatch,
+    broadcastNow: (partes) => broadcastNow(partes),
+  })
 
-  /**
-   * CARAVANA NO MAPA-MUNDI: antes de cada snapshot, as fichas do grupo seguem a
-   * que o mestre arrastou (pela store, como o movimento do jogador), e a
-   * caravana parada numa cidade vira a oferta "Desembarcar". Mover pela store
-   * agenda outro broadcast, que já não acha nada a mover.
-   */
-  const followCaravans = (cause: MapChangeCause = 'edit') => {
-    if (session === null) return
-    const follow = session.followCaravans(world(), cause)
-    if (follow.moves.length > 0) applyCaravanMoves(follow.moves)
-    syncCaravanToasts(follow.stops)
-  }
-
-  const applyCaravanMoves = (moves: readonly AppliedMove[]) => {
-    if (deps.applyCaravanMoves !== undefined) {
-      deps.applyCaravanMoves(moves)
-      return
-    }
-    for (const { tokenId, x, y, sceneId } of moves) {
-      if (sceneId === undefined) deps.applyMove(tokenId, x, y)
-      else deps.applyMove(tokenId, x, y, sceneId)
-    }
-  }
-
-  /** Uma oferta por mapa-mundi: some quando a caravana sai da cidade, troca quando para em outra. */
-  const syncCaravanToasts = (stops: readonly CaravanStop[]) => {
-    const toasts = toastSink
-    for (const [sceneId, shown] of [...caravanToasts]) {
-      if (stops.some((stop) => stop.sceneId === sceneId && stop.pinId === shown.pinId)) continue
-      toasts.dismiss(shown.toastId)
-      caravanToasts.delete(sceneId)
-    }
-    for (const stop of stops) {
-      if (caravanToasts.has(stop.sceneId)) continue
-      const toastId = toasts.push('instrucao', `A caravana chegou a ${stop.toSceneName}`, null, {
-        actions: [{ label: 'Desembarcar', run: () => disembark(stop.sceneId) }],
-      })
-      caravanToasts.set(stop.sceneId, { pinId: stop.pinId, toastId })
-    }
-  }
-
-  /** "Desembarcar": cada ficha vai para a cidade pela store, e só quem chegou recebe o `scene.changed`. */
-  const disembark = (sceneId: string): boolean => {
-    if (session === null) return false
-    const arrivals = session.disembarkCaravan(sceneId, world())
-    const shown = caravanToasts.get(sceneId)
-    if (shown !== undefined) toastSink.dismiss(shown.toastId)
-    caravanToasts.delete(sceneId)
-    const arrived = new Set<string>()
-    for (const arrival of arrivals) {
-      // Pela mesma porta da travessia: quem ela leva (`transfer.junto`) desce junto.
-      if (!applyTransferAlong(arrival.transfer)) continue
-      arrived.add(arrival.transfer.playerId)
-      announceArrival(arrival.transfer)
-    }
-    // Primeiro `scene.changed`, depois o snapshot da cidade (mesma ordem do "Deixar ir").
-    void dispatch({ outbound: arrivals.filter((a) => arrived.has(a.transfer.playerId)).flatMap((a) => a.outbound) })
-    broadcastNow()
-    notifyPlayersIfChanged()
-    return arrived.size > 0
-  }
-
-  const cancelPendingBroadcast = () => {
-    if (pendingBroadcast === null) return
-    clearTimeout(pendingBroadcast)
-    pendingBroadcast = null
-  }
-
-  /** O envio para todos refaz toda tela: nenhuma adiada fica para depois. */
-  function esquecerTelasAdiadas() {
-    telasAdiadas.clear()
-    if (proximaTelaAdiada !== null) clearTimeout(proximaTelaAdiada)
-    proximaTelaAdiada = null
-  }
-
-  /**
-   * BROADCAST EM PARTES (caça 12/11, O1 passo 1): uma tela adiada por tarefa, com o mundo de AGORA. Entre uma e
-   * outra o navegador desenha e atende o clique do mestre; com 4 na mesa o passo era uma tarefa só de 318 ms.
-   */
-  function mandarTelaAdiada() {
-    proximaTelaAdiada = null
-    const [clientId] = telasAdiadas
-    // Sala fechada: as telas adiadas eram dela.
-    if (session === null) telasAdiadas.clear()
-    if (clientId === undefined || session === null) return
-    telasAdiadas.delete(clientId)
-    // `broadcastNow` arma a próxima tarefa se ainda sobrar tela adiada.
-    broadcastNow({ so: clientId, ultima: telasAdiadas.size === 0 })
-  }
-
-  /**
-   * O envio imediato leva o mundo de AGORA, que já contém toda mudança que
-   * agendou o broadcast pendente: o agendado seria a mesma cena de novo. Sem
-   * cancelar, cada passo de jogador (applyMove → assinatura do mapa →
-   * `notifyMapChanged`) saía duas vezes — com 7 na mesa, 14 recortes da névoa
-   * e 14 envios por passo na thread do mestre.
-   */
-  const broadcastNow = (partes?: PartesDoBroadcast) => {
-    if (session === null) return
-    followCaravans()
-    // A tela de uma conexão só (adiada) não cobre o agendado, que é para todos: ele segue de pé.
-    if (partes?.so === undefined) cancelPendingBroadcast()
-    if (partes === undefined) esquecerTelasAdiadas()
-    else if (partes.primeiro !== undefined) telasAdiadas.delete(partes.primeiro)
-    const current = world()
-    const result = session.broadcast(current, partes)
-    void dispatch(result)
-    for (const clientId of result.recortesAdiados ?? []) telasAdiadas.add(clientId)
-    if (telasAdiadas.size > 0 && proximaTelaAdiada === null) proximaTelaAdiada = setTimeout(mandarTelaAdiada, 0)
-    // SONS AO VIVO: o mestre pode ter levado uma ficha de cena pelo editor (ou trocado a cena da TV):
-    // quem saiu ou chegou à cena de um loop só aparece aqui. Sem loop, não custa nada.
-    reconciliarSons()
-    // No broadcast, `scene.changed` só sai para quem foi levado a bordo ou
-    // pelo "Levar para…": o pedido de passagem dele morreu na sessão, e o
-    // aviso do mestre e o selo da lista vão junto.
-    if (result.outbound.some((o) => o.msg.type === 'scene.changed')) {
-      pruneTravelToasts()
-      notifyPlayersIfChanged()
-    }
-    // CONGELAR FICHA: o mestre congelou quem iria — o pedido saiu da espera na
-    // sessão (a recusa já foi em `outbound`). A linha sai da Caixa, nenhum
-    // "Deixar ir" fica oferecendo o que seria recusado, e o mestre lê por quê.
-    if (result.frozenTravels !== undefined) {
-      pruneTravelToasts()
-      for (const frozen of result.frozenTravels) toastSink.push('info', frozenTravelLine(frozen))
-      notifyPlayersIfChanged()
-    }
-    announceHazardEntries(result.hazardEntries ?? [])
-    announceTriggerEntries(result.triggerEntries ?? [])
-    announceGuardSightings(current)
-    // O mestre pode ter apagado ou trocado uma ficha de cena pelo editor: é
-    // mudança de mapa, que só passa por aqui.
-    sendPartyIfChanged()
-    // Cada snapshot marca o que cada jogador viu: o explorado da mesa muda.
-    scheduleExplorationSave()
-    // ENCONTRO MARCADO: uma espera acabou no meio deste broadcast (o colega
-    // chegou): quem recebeu antes ainda vê a marca, então vai mais um.
-    if (result.waitsChanged === true) onWaitsChanged()
-    // PUZZLES: o mestre mudou ou apagou um puzzle com alguém dentro (a tela dele fechou).
-    notifyPuzzlesIfChanged()
-    // JOGOS DE MESA: a mesa saiu do mapa, ou alguém foi dispensado, passado a outro ou juntado ("É ela").
-    notifyJogosDeMesaIfChanged()
-  }
-
-  /**
-   * GATILHO DE ÁREA: "Armadilha: Ana entrou em Corredor". Grupo próprio, como
-   * o do guarda: várias entradas de uma vez viram uma caixa, sem soterrar os
-   * pedidos. Fica o tempo do aviso do guarda — é gancho de narração.
-   */
-  const announceTriggerEntries = (entries: readonly AreaTriggerEntryNotice[]) => {
-    for (const entry of entries) {
-      toastSink.push('info', areaTriggerEntryLine(entry.playerName, entry.kind, entry.areaName, entry.sceneName), GUARD_SIGHTING_TOAST_MS, { grupo: 'Gatilhos' })
-    }
-  }
-
-  /**
-   * ZONA DE PERIGO: "Ana entrou no fogo". O mestre está olhando o canvas e
-   * não a ficha dela — sem o aviso, o fogo avança e ninguém narra. Some
-   * sozinho: é informação, não pergunta.
-   */
-  const announceHazardEntries = (entries: readonly HazardEntryNotice[]) => {
-    for (const entry of entries) {
-      toastSink.push('info', hazardEntryLine(entry.playerName, entry.kind, entry.sceneName), PLAYER_JOINED_TOAST_MS)
-    }
-  }
-
-  /** ENCONTRO MARCADO: o relógio do próximo prazo. `null` = ninguém espera. */
-  let waitTimer: ReturnType<typeof setTimeout> | null = null
-
-  const clearWaitTimer = () => {
-    if (waitTimer !== null) clearTimeout(waitTimer)
-    waitTimer = null
-  }
-
-  /**
-   * Acorda na hora do prazo mais próximo. É daqui que sai o "o prazo acabou":
-   * a mesa pode estar parada, sem movimento nem broadcast para descobrir.
-   */
-  const armWaitTimer = () => {
-    clearWaitTimer()
-    const deadline = session === null ? null : session.nextWaitDeadline()
-    if (deadline === null) return
-    waitTimer = setTimeout(expireWaitsNow, Math.max(0, deadline - clock()))
-  }
-
-  function expireWaitsNow() {
-    waitTimer = null
-    if (session === null) return
-    const result = session.expireWaits()
-    void dispatch(result)
-    if (result.waitsChanged === true) {
-      // A marca sai da ficha agora, e não no próximo movimento de alguém.
-      broadcastNow()
-      notifyPlayersIfChanged()
-    }
-    armWaitTimer()
-  }
-
-  /** Uma espera começou ou acabou: os colegas veem a marca mudar, o painel Grupo relê, o relógio se refaz. */
-  function onWaitsChanged() {
-    scheduleBroadcast()
-    notifyPlayersIfChanged()
-    armWaitTimer()
-  }
-
-  const scheduleBroadcast = () => {
-    if (session === null || pendingBroadcast !== null) return
-    // Ninguém olhando: o broadcast que viria agora sai quando a tela voltar (`broadcastPaused`).
-    if (deps.broadcastPaused?.() === true) return
-    pendingBroadcast = setTimeout(() => {
-      pendingBroadcast = null
-      broadcastNow()
-      // O mundo mudou: a lista do mestre recalcula o que depende dele — o
-      // "Visão nesta cena" (quantos quadrados cada um enxerga ali) e o ocupante
-      // da cabine que saiu da parada. Sem mudança, a lista não sai (chave JSON).
-      notifyPlayersIfChanged()
-    }, deps.broadcastThrottleMs ?? BROADCAST_THROTTLE_MS)
-  }
+  const {
+    cancelPendingBroadcast,
+    broadcastNow,
+    onWaitsChanged,
+    clearWaitTimer,
+    scheduleBroadcast,
+    clearLoanTimer,
+    armLoanTimer,
+    lerPendingBroadcast,
+  } = criarDifusaoNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    world,
+    clock,
+    dispatch,
+    followCaravans,
+    announceGuardSightings,
+    reconciliarSons,
+    // `pruneTravelToasts` nasce depois no `createHostBridge`: entra por uma seta.
+    pruneTravelToasts: () => pruneTravelToasts(),
+    notifyPlayersIfChanged,
+    sendPartyIfChanged,
+    scheduleExplorationSave,
+    notifyPuzzlesIfChanged,
+    notifyJogosDeMesaIfChanged,
+  })
 
   /** A TV entrou: sem cena escolhida ela fica esperando, e o aviso diz onde escolher. */
   const announceTable = () => {
@@ -822,30 +611,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
         ? 'A tela da mesa conectou. Escolha a cena dela na página Mesa, em Tela da mesa.'
         : 'A tela da mesa conectou.'
     pushJoinToast(text)
-  }
-
-  const clearLoanTimer = () => {
-    if (loanTimer === null) return
-    clearTimeout(loanTimer)
-    loanTimer = null
-  }
-
-  /**
-   * AJUDANTE CONTRATADO: despertador no fim de acordo mais próximo. O
-   * broadcast devolve ao mestre o que venceu (`expireDue` da sessão) e manda
-   * o recado; sem isto a ficha só voltaria quando alguém mexesse na mesa.
-   */
-  const armLoanTimer = () => {
-    clearLoanTimer()
-    const next = session?.nextLoanDeadline() ?? null
-    if (next === null) return
-    const clock = deps.now ?? Date.now
-    loanTimer = setTimeout(() => {
-      loanTimer = null
-      broadcastNow()
-      notifyPlayersIfChanged()
-      armLoanTimer()
-    }, Math.max(0, next - clock()))
   }
 
   const {
@@ -1393,7 +1158,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // Quem aguardava sem tela não recebe `room.closed` com mapa: some junto.
       if (screens.clear()) notifyScreens()
       // Sala nova começa sem ninguém no olhar: quem já estava lá avisa de novo.
-      guardSeen = new Set()
+      esquecerVigiasVistos()
       pruneTravelToasts()
       pruneCallToasts()
       pruneReturnToasts()
@@ -1484,7 +1249,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
     ...criarMetodosDasRevelacoesNaPonte({
       lerSessao: () => session,
-      lerPendingBroadcast: () => pendingBroadcast,
+      lerPendingBroadcast,
       heldTokenIds,
       world,
       notifyPlayersIfChanged,
