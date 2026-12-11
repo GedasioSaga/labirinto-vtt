@@ -1,6 +1,6 @@
 import type { HazardKind, MapData, RegionPoint, Token } from '../types/map'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
-import { parseTransicao, type TransicaoEscolhida } from '../transicoes/catalogo'
+import type { TransicaoEscolhida } from '../transicoes/catalogo'
 import { ehRefDeMidia, URL_DA_MIDIA_NA_SALA } from '../lib/midia'
 import { baixarVideoDaCutscene, type BaixaDoVideo } from './baixarVideoDaCutscene'
 import { HAZARD_NOTICE_TTL_MS, isHazardKind, parsePlayerHazards, type PlayerHazard } from '../lib/hazards'
@@ -23,9 +23,7 @@ import {
   TOKEN_HIDE_REJECTIONS,
   TRAVEL_REQUEST_MIN_INTERVAL_MS,
   TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
-  isDoorRequestHow,
   isDoorToggleRejection,
-  DOOR_REQUEST_TEXT_MAX_LENGTH,
   parseDoorRequestAnswer,
   parseItemGivenMessage,
   type DoorToggleRejection,
@@ -60,7 +58,6 @@ import type { MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
 import { lerCaminhosDaBatalha, type CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { MEDIDA_ENVIO_INTERVALO_MS } from '../net/protocoloDaMedida'
 import { isPlayerSafePinImage, passageOf } from '../lib/pins'
-import { playerExitPassageOf } from '../lib/pinTravel'
 import { MAX_ACTIVE_SIGNALS, SIGNAL_COLOR_PATTERN, SIGNAL_TTL_MS, type SignalMark } from '../lib/signals'
 import {
   LASER_MAX_POINTS_PER_MESSAGE,
@@ -131,15 +128,14 @@ import {
 } from '../net/protocol'
 import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
 import { DICE_FEED_MAX, parseDiceRequest } from '../lib/dice'
-import { MARCA_TEXTO_MAX, normalizarTextoDaMarca } from '../lib/marcas'
 import { isDaVista } from '../lib/espiar'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
-import { cliqueParaAndarLigado, planejarCaminhada } from '../lib/cliqueParaAndar'
-import { lembrar, mapaParaPlanejar } from './objetosLembrados'
+import { cliqueParaAndarLigado } from '../lib/cliqueParaAndar'
+import { lembrar } from './objetosLembrados'
 import type { OlharDaVisao, RoofPeek } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
 import { hasEnterText } from '../lib/roomText'
-import { isPointInsideMap, POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
+import { POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../lib/pointActions'
 import { LETTER_TEXT_MAX_LENGTH } from '../lib/correio'
 import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/chat'
 import {
@@ -165,7 +161,6 @@ import { rememberPlace } from './playerPlaces'
 import { parseArrivalText } from '../lib/arrivalText'
 import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../lib/noise'
 import { applyExploredEdits, applyMapPatch } from '../net/viewPatch'
-import { LOCK_ANSWER_MAX_LENGTH } from '../lib/pinLock'
 import { TOKEN_ACTION_TEXT_MAX_LENGTH } from '../lib/tokenActions'
 import { MY_NOTES_SEND_INTERVAL_MS } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
@@ -190,9 +185,9 @@ import {
   type PuzzleHostMessage,
   type PuzzlePlayerMessage,
 } from '../net/protocoloDoPuzzle'
-import { estatuaDoSelo, seloDaEstatua } from '../puzzles/estatuas/estatuasQueAndam'
+import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
 import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
-import { paredeDoSelo, seloDaFechadura } from '../lib/fechaduras/fechadura'
+import { paredeDoSelo } from '../lib/fechaduras/fechadura'
 import { respostaDaFechadura } from './fechadura/respostaDaFechadura'
 import { parseDocumentoHostMessage, parseDocumentoPlayerMessage, type DocumentoPlayerMessage } from '../net/protocoloDoDocumento'
 import {
@@ -260,8 +255,6 @@ import {
   type DoorRequestPhase,
   type TravelNotice,
   type LockAnswerPhase,
-  LOCK_ANSWER_TIMEOUT_MS,
-  MARK_PLACE_TIMEOUT_MS,
   type PeekState,
   type CluePeers,
   type OwnWait,
@@ -330,7 +323,6 @@ import {
   CALL_NOTICE_TTL_MS,
   PASSAGE_OPENED_NOTICE_TTL_MS,
   ARRIVAL_NOTICE_TTL_MS,
-  FREE_PASSAGE_BEAT_MS,
   TRAVEL_PACE_MARGIN_MS,
   MOVED_NOTICE_TTL_MS,
   GATHERED_NOTICE_TTL_MS,
@@ -376,6 +368,7 @@ import {
   ESPERA_DO_MAPA_DA_TRANSICAO_MAX_MS,
 } from './conexao/ajudantesDoEstado'
 import type { PlayerConnection } from './conexao/contrato'
+import { criarPedidosDoMapa } from './conexao/pedidosDoMapa'
 export { TABLE_SCREEN_NAME } from './conexao/opcoes'
 export type { SocketLike, StorageLike, PlayerConnectionOptions } from './conexao/opcoes'
 export { CONTA_STORAGE_KEY, contaLembrada, esquecerContaLembrada } from './conexao/memoriaDoAparelho'
@@ -4265,6 +4258,73 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   open()
 
+  /** O que as fábricas de `conexao/` leem e chamam desta closure (getters: sempre o valor de agora). */
+  const contexto = {
+    get isTable() {
+      return isTable
+    },
+    get state() {
+      return state
+    },
+    get socket() {
+      return socket
+    },
+    get nextNoticeId() {
+      return nextNoticeId
+    },
+    set nextNoticeId(valor) {
+      nextNoticeId = valor
+    },
+    clearDoorNotice,
+    showMoveNotice,
+    clearHideTimer,
+    showDoorRequest,
+    get travelTimer() {
+      return travelTimer
+    },
+    set travelTimer(valor) {
+      travelTimer = valor
+    },
+    get transicaoDoPedido() {
+      return transicaoDoPedido
+    },
+    set transicaoDoPedido(valor) {
+      transicaoDoPedido = valor
+    },
+    transicaoATocar,
+    clearTravelTimer,
+    travelPaceDelay,
+    sendTravel,
+    get waitingPointActions() {
+      return waitingPointActions
+    },
+    set waitingPointActions(valor) {
+      waitingPointActions = valor
+    },
+    waitingPointNotice,
+    showPointNotice,
+    get lockTimer() {
+      return lockTimer
+    },
+    set lockTimer(valor) {
+      lockTimer = valor
+    },
+    clearLockTimer,
+    get markTimer() {
+      return markTimer
+    },
+    set markTimer(valor) {
+      markTimer = valor
+    },
+    clearMarkTimer,
+    setState,
+    enviarPuzzle,
+    send,
+    sendMove,
+    stopWalk,
+    startWalk,
+  }
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -4305,272 +4365,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const conferida = lerCutsceneCarregando({ type: 'cutscene.carregando', preparo })
       return conferida !== null && send(conferida)
     },
-    requestMove(tokenId, x, y) {
-      // O dedo manda mais que o "Andar até aqui": arrastar a ficha para a caminhada.
-      stopWalk()
-      return sendMove(tokenId, x, y) !== null
-    },
-    requestWalk(tokenId, legs) {
-      return startWalk(tokenId, legs)
-    },
-    walkTo(tokenId, x, y) {
-      const map = state.map
-      const token = map?.tokens.find((t) => t.id === tokenId)
-      if (state.status !== 'playing' || map === undefined || token === undefined || state.vision === undefined) return false
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return false
-      // O recorte mais os objetos que barram já vistos e fora da visão (J5): o plano contorna o moinho que saiu da tela.
-      const mapaDoPlano = mapaParaPlanejar(map, state.objetosLembrados)
-      const plano = planejarCaminhada(mapaDoPlano, token, { x, y }, { explored: state.explored, vision: state.vision, concealed: state.concealed ?? [] })
-      if (plano.tipo === 'aviso') {
-        // Nada sai: a caminhada de antes para (o clique novo manda nela) e o aviso diz por quê.
-        stopWalk()
-        showMoveNotice(plano.motivo)
-        return false
-      }
-      return startWalk(tokenId, plano.trechos)
-    },
-    sendSignal(x, y, audience) {
-      if (state.status !== 'playing' || !Number.isFinite(x) || !Number.isFinite(y)) return false
-      const point = { x: Math.round(x), y: Math.round(y) }
-      return send(audience === undefined ? { type: 'signal', ...point } : { type: 'signal', ...point, audience })
-    },
-    markDestination(x, y) {
-      if (state.status !== 'playing' || !Number.isFinite(x) || !Number.isFinite(y)) return false
-      return send({ type: 'destination', x: Math.round(x), y: Math.round(y) })
-    },
-    clearDestination() {
-      if (state.status !== 'playing') return false
-      return send({ type: 'destination', clear: true })
-    },
-    toggleDoor(wallId) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      return send({ type: 'door.toggle', wallId })
-    },
-    peekDoor(wallId) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      return send({ type: 'door.peek', wallId })
-    },
-
-    jogarNaFechadura(wallId, tokenId, jogada) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      const desafioId = seloDaFechadura(wallId)
-      if (jogada !== null) return enviarPuzzle({ type: 'puzzle.acao', desafioId, rev: 0, acao: { tipo: 'fechadura', jogada } })
-      return enviarPuzzle(tokenId === undefined ? { type: 'puzzle.entrar', desafioId } : { type: 'puzzle.entrar', desafioId, tokenId })
-    },
-
-    empurrarEstatua(propId, tokenId, direcao, puxar) {
-      if (state.status !== 'playing' || propId.length === 0) return false
-      return enviarPuzzle({ type: 'puzzle.acao', desafioId: seloDaEstatua(propId), rev: 0, acao: { tipo: 'empurrarNoMapa', tokenId, direcao, ...(puxar ? { puxar: true } : {}) } })
-    },
-
-    sairDaFechadura(wallId) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      return enviarPuzzle({ type: 'puzzle.sair', desafioId: seloDaFechadura(wallId) })
-    },
-
-    sendPointAction(action, x, y) {
-      if (state.status !== 'playing' || state.map === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return false
-      const point = { x: Math.round(x), y: Math.round(y) }
-      // Fora do mapa o host recusa: nem sai, para não mostrar "esperando o mestre".
-      if (!isPointInsideMap(state.map, point.x, point.y)) return false
-      if (!send({ type: 'point.action', action, x: point.x, y: point.y })) return false
-      waitingPointActions = [...waitingPointActions, action]
-      showPointNotice(waitingPointNotice())
-      return true
-    },
-
-    requestDoor(wallId, how, texto) {
-      if (state.status !== 'playing' || wallId.length === 0 || !isDoorRequestHow(how)) return false
-      // O "o que você faz?", aparado e no teto do protocolo; vazio não vai (o host lê ausente como vazio).
-      const oQueFaz = (texto ?? '').trim().slice(0, DOOR_REQUEST_TEXT_MAX_LENGTH)
-      if (!send({ type: 'door.request', wallId, how, ...(oQueFaz !== '' ? { texto: oQueFaz } : {}) })) return false
-      showDoorRequest('sent')
-      return true
-    },
-
-    requestHide(tokenId) {
-      if (state.status !== 'playing' || state.hide?.phase === 'waiting') return false
-      if (!(state.ownTokens ?? []).includes(tokenId)) return false
-      const token = state.map?.tokens.find((t) => t.id === tokenId)
-      // Já escondida: não há o que pedir (só o mestre revela).
-      if (token === undefined || token.secret === true) return false
-      if (!send({ type: 'token.hide.request', tokenId })) return false
-      clearHideTimer()
-      setState({ hide: { id: nextNoticeId++, phase: 'waiting', tokenId } })
-      return true
-    },
-
-    useDoorKey(wallId) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      if (!send({ type: 'door.useKey', wallId })) return false
-      // A porta aberta chega no snapshot; se não valer, a recusa do host reabre o aviso.
-      clearDoorNotice()
-      setState({ doorNotice: undefined })
-      return true
-    },
-
-    dismissDoorNotice() {
-      if (state.doorNotice === undefined) return
-      clearDoorNotice()
-      setState({ doorNotice: undefined })
-    },
-
-    dismissDoorReply() {
-      if (state.doorReply !== undefined) setState({ doorReply: undefined })
-    },
-
-    watchPassage(pinId, on) {
-      if (state.status !== 'playing') return false
-      const watched = state.passageWatch ?? []
-      if (!on) {
-        const kept = watched.filter((id) => id !== pinId)
-        setState({ passageWatch: kept.length === 0 ? undefined : kept })
-        return true
-      }
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      if (pin === undefined || pin.kind !== 'viagem' || passageOf(pin) !== 'trancada') return false
-      if (!watched.includes(pinId)) setState({ passageWatch: [...watched, pinId] })
-      return true
-    },
-
-    callCabine(pinId) {
-      if (state.status !== 'playing' || pinId.length === 0) return false
-      return send({ type: 'cabine.call', pinId })
-    },
-
-    changeFloor(tokenId, stairId) {
-      if (state.status !== 'playing' || tokenId.length === 0 || stairId.length === 0) return false
-      if (!send({ type: 'token.piso', tokenId, stairId })) return false
-      // TRANSIÇÃO ESPECIAL da escada: toca no toque — a troca de piso é na
-      // mesma cena e o host responde na hora, a animação cobre a virada.
-      const escolha = parseTransicao(state.map?.stairs.find((s) => s.id === stairId)?.transicao)
-      if (escolha !== undefined) setState({ transicao: transicaoATocar(escolha) })
-      return true
-    },
-    boardVehicle(tokenId, vehicleId) {
-      if (state.status !== 'playing' || tokenId.length === 0 || vehicleId.length === 0) return false
-      return send({ type: 'vehicle.board', tokenId, vehicleId })
-    },
-    leaveVehicle(tokenId) {
-      if (state.status !== 'playing' || tokenId.length === 0) return false
-      return send({ type: 'vehicle.leave', tokenId })
-    },
-    barDoor(wallId, on) {
-      if (state.status !== 'playing' || wallId.length === 0) return false
-      return send({ type: 'door.bar', wallId, on })
-    },
-    barPin(pinId, on) {
-      if (state.status !== 'playing' || pinId.length === 0) return false
-      return send({ type: 'pin.bar', pinId, on })
-    },
-
-    requestTravel(pinId, exitId, tokenIds) {
-      // O pino livre agenda o envio (e o aviso "Passando…") antes de chamar `send`: a tela da mesa sai aqui.
-      if (isTable || state.status !== 'playing' || pinId.length === 0 || state.travel?.phase === 'waiting') return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      // MODO POR SAÍDA: numa encruzilhada vale o modo da saída escolhida.
-      const passagem = pin === undefined ? 'pede' : playerExitPassageOf(pin, exitId)
-      // Livre, ou trancado que a chave da mochila abre (CHAVE ABRE PORTA): ninguém decide, a passagem é direta.
-      const direct = pin !== undefined && (passagem === 'livre' || (passagem === 'trancada' && typeof pin.chave === 'string' && pin.chave !== ''))
-      // Passe: quem tem o passe vai direto, como no livre. O cliente não sabe
-      // quem tem, então trata todos igual: com a batida e com o aviso
-      // "Conferindo o passe…", o mesmo do cartão.
-      const passe = passagem === 'passe'
-      // Sem saída escolhida, a mensagem sai idêntica à de antes: o mestre
-      // antigo, que não conhece `exitId`, continua entendendo o pedido.
-      const pedido: PinTravelRequestMessage = exitId === undefined ? { type: 'pin.travel.request', pinId } : { type: 'pin.travel.request', pinId, exitId }
-      // ESCOLHER FICHAS NO PINO: a lista só vai quando o cartão ofereceu a escolha.
-      if (tokenIds !== undefined && tokenIds.length > 0) pedido.tokenIds = [...tokenIds]
-      // TRANSIÇÃO ESPECIAL: a deste pino, lida de novo (o recorte já validou;
-      // aqui só confere a forma). Pino invisível de escada: vale a da escada,
-      // que é onde o mestre escolhe.
-      const escadaDoPino = pin?.escadaId === undefined ? undefined : state.map?.stairs.find((s) => s.id === pin.escadaId)
-      transicaoDoPedido = parseTransicao(escadaDoPino?.transicao ?? pin?.transicao)
-      // Pino livre não espera ninguém: o aviso diz "Passando…", não "Aguardando
-      // o mestre". E o pedido sai depois de um instante, não no mesmo toque: a
-      // resposta do host é quase imediata, e sem a pausa a tela trocava de cena
-      // no mesmo quadro em que o cartão fechava — o jogador não via a passagem
-      // acontecer, só um salto. Vale para quem tem o passe, que também passa na hora.
-      // Pedir de novo logo depois do "Não" também espera: o que falta dos
-      // limites do host, em vez de voltar "too_soon".
-      const wait = Math.max(direct || passe ? FREE_PASSAGE_BEAT_MS : 0, travelPaceDelay(pinId))
-      if (wait === 0) {
-        if (!sendTravel(pedido)) return false
-        clearTravelTimer()
-        setState({ travel: { id: nextNoticeId++, phase: 'waiting', direct: false, passe: false } })
-        return true
-      }
-      if (socket === null || socket.readyState !== SOCKET_OPEN) return false
-      clearTravelTimer()
-      setState({ travel: { id: nextNoticeId++, phase: 'waiting', direct, passe } })
-      travelTimer = setTimeout(() => {
-        travelTimer = null
-        if (state.status !== 'playing') return
-        // O socket caiu na pausa: sem pedido no ar, o aviso não pode ficar.
-        if (!sendTravel(pedido)) setState({ travel: undefined })
-      }, wait)
-      return true
-    },
-
-    cancelTravel() {
-      const travel = state.travel
-      if (state.status !== 'playing' || travel?.phase !== 'waiting' || travel.direct || travel.cancelling === true) return false
-      if (!send({ type: 'pin.travel.cancel' })) return false
-      setState({ travel: { ...travel, cancelling: true } })
-      return true
-    },
-
-    answerLock(pinId, tentativa) {
-      if (state.status !== 'playing') return false
-      const pin = state.map?.pins.find((p) => p.id === pinId)
-      const texto = tentativa.trim()
-      if (pin?.segredoPublico === undefined || texto.length === 0 || texto.length > LOCK_ANSWER_MAX_LENGTH) return false
-      if (!send({ type: 'pin.answer', pinId, tentativa: texto })) return false
-      clearLockTimer()
-      setState({ lockAnswer: { pinId, phase: 'sending' } })
-      lockTimer = setTimeout(() => {
-        lockTimer = null
-        // Ninguém respondeu (mestre antigo, rede lenta): libera o "Tentar".
-        if (state.lockAnswer?.phase === 'sending') setState({ lockAnswer: undefined })
-      }, LOCK_ANSWER_TIMEOUT_MS)
-      return true
-    },
-
-    resetLockAnswer() {
-      clearLockTimer()
-      if (state.lockAnswer !== undefined) setState({ lockAnswer: undefined })
-    },
-
-    placeMark(intent) {
-      if (state.status !== 'playing') return false
-      const owned = new Set(state.ownTokens ?? [])
-      const ficha = state.map?.tokens.find((t) => owned.has(t.id))
-      if (ficha === undefined) return false
-      const x = Math.round(ficha.x)
-      const y = Math.round(ficha.y)
-      let message: PlayerMessage
-      if (intent.tipo === 'seta') {
-        message = { type: 'mark.place', x, y, tipo: 'seta', rumo: intent.rumo }
-      } else {
-        const texto = normalizarTextoDaMarca(intent.texto)
-        if (texto.length === 0 || texto.length > MARCA_TEXTO_MAX) return false
-        message = { type: 'mark.place', x, y, tipo: 'bilhete', texto }
-      }
-      if (!send(message)) return false
-      clearMarkTimer()
-      setState({ markPlace: { phase: 'sending' } })
-      markTimer = setTimeout(() => {
-        markTimer = null
-        // Ninguém respondeu (mestre antigo, rede lenta): libera o "Deixar".
-        if (state.markPlace?.phase === 'sending') setState({ markPlace: undefined })
-      }, MARK_PLACE_TIMEOUT_MS)
-      return true
-    },
-
-    resetMarkPlace() {
-      clearMarkTimer()
-      if (state.markPlace !== undefined) setState({ markPlace: undefined })
-    },
+    ...criarPedidosDoMapa(contexto),
 
     peek(pinId) {
       if (state.status !== 'playing') return false
