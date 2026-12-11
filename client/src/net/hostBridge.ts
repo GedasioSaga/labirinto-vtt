@@ -3,15 +3,11 @@ import { gravarJogadoresVistos, lerJogadoresVistos, registrarVistos, type Jogado
 import { findTokenSpawn, tokenRadiusFor } from '../lib/tokenPlacement'
 import { tamanhoPadraoDaCena } from '../lib/tamanhoAoEntrar'
 import type { UnlistenFn } from '@tauri-apps/api/event'
-import type { ToastAction, ToastResposta } from '../stores/toastStore'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
 import type { RegionPoint, Token } from '../types/map'
-import { NO_OWNER_RADII } from '../lib/imposedOccupancy'
 import { LASER_MAX_POINTS_PER_MESSAGE, LASER_SEND_INTERVAL_MS } from '../lib/laser'
-import { pointActionMasterText, type PointActionAnswer } from '../lib/pointActions'
 import type { StoredToken } from '../lib/storedTokens'
-import { linhasDoAviso } from '../lib/ajusteDaFicha'
-import { addTravel, travelLogEntry, undoableTravelIds, withoutTravel, type TravelLogEntry } from '../lib/travelLog'
+import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../lib/travelLog'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
 import {
   preferredRoomCode,
@@ -19,66 +15,30 @@ import {
   roomCodeChangedText,
 } from '../lib/savedTable'
 import type { ChatHistory } from '../lib/chatStore'
-import { holdAlongSeats } from '../lib/gatherParty'
-import { passengerIdsOf } from '../lib/vehicle'
 import {
   createHostSession,
-  ownTokenIdsOf,
-  PEEK_DURATION_MS,
-  peekNoticeText,
   singleSceneWorld,
   tableSceneKey,
   type AppliedMove,
-  type AppliedDoor,
-  type AppliedNivelDaAgua,
-  type DoorRequest,
-  type HideRequest,
-  type AppliedMark,
-  type LockAttempt,
-  type BarDispute,
-  type Doacao,
   type AppliedTransfer,
   type CaravanStop,
   type HazardEntryNotice,
   type HeldTokens,
-  type ChamadaParaMestre,
   type AreaTriggerEntryNotice,
-  type HostPeek,
   type HostResult,
   type HostSession,
   type HostWorld,
-  type MasterCall,
-  type LetterRequest,
   type MapChangeCause,
-  type Outbound,
   type PlayerInfo,
-  type PointActionRequest,
   type ReclaimedSeat,
   type ContaEntrou,
   type FichasPeloNome,
   type PersonagemSemToken,
-  type ReturnCandidate,
-  type TokenActionRequest,
-  type TravelCancelled,
-  type TrancaAviso,
-  type TravelRequest,
   type PartesDoBroadcast,
 } from './hostSession'
-import { distanceLabel, TOKEN_ACTION_LABELS, TOKEN_ACTION_REPLY_MAX_LENGTH } from '../lib/tokenActions'
-import { linhaDoPedidoVivo } from '../lib/pedidoVivo'
-import { tradeSideText } from '../lib/troca'
 import {
-  CALL_REASON_LABELS,
-  clampTravelDenyText,
   lerBatalhaIniciada,
   lerCutsceneAquecer,
-  lerCutsceneCarregando,
-  lerCutscenePronta,
-  lerCutsceneVideoDoJogador,
-  NOTE_MAX_LENGTH,
-  parsePlayerMessage,
-  parseSomFalhou,
-  TRAVEL_DENY_TEXT_MAX_LENGTH,
   type CutsceneTocarMessage,
   type LaserMessage,
 } from './protocol'
@@ -86,10 +46,7 @@ import { BATIDA_DE_CARREGANDO_MS, combinarLargada, type Combinado } from '../tra
 import { registrarRedeDaCutscene, type LugarDaCutscene } from './redeDaCutscene'
 import { aberturaPretendida, assinarAberturaPretendida } from '../transicoes/intencao'
 import { destinatarios, type TelasDaMesa } from './audienciaDosSons'
-import type { PortaDasContas, VeredictoDaConta } from './entradaComConta'
-import { letterViaPhrase } from '../lib/correio'
 import { createPlayerScreens } from './playerScreens'
-import { sementeDosAssentos } from './visaoDeTeste/semente'
 import { criarSaidaEmOrdem } from './pacoteComprimido'
 import { midiasDaMensagem } from './liberacaoDosSons'
 import { guardSightingNotices } from './guardNotices'
@@ -104,7 +61,6 @@ import { precosDoAcervoMudaram } from '../lib/loja'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import type { PecaDoAcervo } from '../puzzles/tipos'
-import { useTentativasNasFechadurasStore } from '../stores/tentativasNasFechadurasStore'
 import { isRecord } from '../lib/fio/validar'
 
 /** PUZZLES: o item do acervo do app, como vai para a mochila (a peça guardada da Troca de peso). `null` = não está lá. */
@@ -116,24 +72,15 @@ function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
 import { FOGO_REPASSE_MS } from './protocoloDoFogo'
 import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
 import {
-  accountDeviceFailedText,
   accountJoinText,
   CHAT_LOAD_FAILED_TEXT,
   CHAT_SAVE_FAILED_TEXT,
-  doacaoLine,
-  doorKeyLine,
-  doorRequestLine,
   dropText,
   errorText,
   frozenTravelLine,
-  hideRequestLine,
   namedJoinText,
   namedTakenText,
   noTokenText,
-  pinKeyLine,
-  secretCheckAnswerText,
-  tradeOfferLine,
-  travelWithText,
 } from './ponte/textosDaPonte'
 import {
   BROADCAST_THROTTLE_MS,
@@ -143,22 +90,17 @@ import {
   HOST_AWAY_STALE_AFTER_MS,
   HOST_STALE_AFTER_MS,
   HOST_STALL_MS,
-  KICK_ON_JOIN_ERROR,
   LIVENESS_SWEEP_MS,
-  MARK_NOTICE_MS,
-  PEEK_CLOSE_SLACK_MS,
   PLAYER_JOINED_TOAST_MS,
   TRAVEL_DENY_RECENTS_MAX,
   VISTOS_DEBOUNCE_MS,
 } from './ponte/limitesDaPonte'
 import {
-  accountCredentialOf,
   entrouNaSala,
   parseClientId,
   parseRoomInfo,
   parseTunnelEvent,
   parseTunnelLink,
-  type AccountCredential,
 } from './ponte/leitoresDaPonte'
 import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
 import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
@@ -166,6 +108,16 @@ import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
 import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
+import { criarPortasEEsconderijosNaPonte } from './ponte/portasEEsconderijosNaPonte'
+import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
+import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
+import { criarVoltasEAvisosNaPonte } from './ponte/voltasEAvisosNaPonte'
+import { criarMensagensNaPonte } from './ponte/mensagensNaPonte'
+import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNaPonte'
+import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
+import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
+import { criarMetodosDosMinijogosNaPonte } from './ponte/metodosDosMinijogosNaPonte'
+import { criarMetodosDasFichasNaPonte } from './ponte/metodosDasFichasNaPonte'
 
 export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
 export { accountDeviceFailedText, accountJoinText, CHAT_LOAD_FAILED_TEXT, CHAT_SAVE_FAILED_TEXT, doacaoLine, doorKeyLine, doorRequestLine, frozenTravelLine, hideRequestLine, itemRequestLine, linhaDoPedidoAoNpc, linhasDoDesfechoDaDanca, namedJoinText, namedTakenText, noTokenText, pinKeyLine, purchaseRequestLine, secretCheckAnswerText, tradeOfferLine, tradeUpdateLine } from './ponte/textosDaPonte'
@@ -1341,1220 +1293,176 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       pruneTravelToasts,
     })
 
-  /**
-   * Resposta ao pedido da porta trancada. "Destrancar e abrir" tira o cadeado
-   * e abre pela store (a cena de fundo quando a porta está lá), manda "O
-   * mestre abriu" e o snapshot na hora: a porta abre para quem a vê.
-   */
-  const answerDoor = (requestId: string, allow: boolean, resposta = '') => {
-    const toastId = doorRequestToasts.get(requestId)
-    doorRequestToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    if (!allow) {
-      void dispatch(session.denyDoorRequest(requestId, resposta))
-      return
-    }
-    const result = session.approveDoorRequest(requestId, world(), resposta)
-    if (result.applyDoor !== undefined) deps.unlockAndOpenDoor?.(result.applyDoor.wallId, result.applyDoor.sceneId)
-    void dispatch(result)
-    broadcastNow()
-  }
-
-  /**
-   * Pedido da porta trancada: uma linha no grupo "Pedidos", a mesma caixa dos
-   * pedidos de passagem. Espera o mestre como eles (o × vale "Não"), e o
-   * "Deixar todos" da caixa responde "Destrancar e abrir" (`emLote`). O campo
-   * "Resposta só para <jogador>" (caça J3, molde do pedido de ação) leva o
-   * que o mestre escreve, junto com o botão, só a quem pediu.
-   */
-  const askDoor = (request: DoorRequest) => {
-    const toastId = toastSink.push('instrucao', doorRequestLine(request), null, {
-      actions: [
-        { label: 'Destrancar e abrir', run: (resposta) => answerDoor(request.requestId, true, resposta), emLote: true },
-        { label: 'Não', run: (resposta) => answerDoor(request.requestId, false, resposta) },
-      ],
-      onDismiss: () => answerDoor(request.requestId, false),
-      grupo: 'Pedidos',
-      // Sozinho já abre a caixa "Pedidos (1)": o mestre, noutra cena, lê que
-      // alguém espera — o pedido de passagem sozinho segue o aviso de hoje.
-      sempreEmCaixa: true,
-      resposta: { rotulo: `Resposta só para ${request.playerName} (opcional)`, maxLength: TOKEN_ACTION_REPLY_MAX_LENGTH },
-    })
-    doorRequestToasts.set(request.requestId, toastId)
-  }
-
-  /**
-   * Resposta ao pedido de esconder-se. "Deixar" liga "Oculto para jogadores"
-   * na ficha (passo do Ctrl+Z do mestre) e manda o snapshot na hora: os
-   * outros deixam de receber a ficha, e o dono a recebe marcada (a tela dele
-   * esmaece). "Não" só avisa quem pediu.
-   */
-  const answerHide = (requestId: string, allow: boolean) => {
-    const toastId = hideToasts.get(requestId)
-    hideToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    if (!allow) {
-      void dispatch(session.denyHide(requestId))
-      return
-    }
-    const result = session.approveHide(requestId, world())
-    if (result.applyHide !== undefined) deps.hideToken?.(result.applyHide.tokenId, result.applyHide.sceneId)
-    void dispatch(result)
-    if (result.applyHide !== undefined) broadcastNow()
-  }
-
-  /**
-   * Pedido de esconder-se: uma linha no grupo "Pedidos", a mesma caixa da
-   * porta e da passagem. Espera o mestre como eles (o × vale "Não"; o jogador
-   * está vendo "Aguardando o mestre…").
-   */
-  const askHide = (request: HideRequest) => {
-    const toastId = toastSink.push('instrucao', hideRequestLine(request), null, {
-      actions: [
-        { label: 'Deixar', run: () => answerHide(request.requestId, true), emLote: true },
-        { label: 'Não', run: () => answerHide(request.requestId, false) },
-      ],
-      onDismiss: () => answerHide(request.requestId, false),
-      grupo: 'Pedidos',
-      sempreEmCaixa: true,
-    })
-    hideToasts.set(request.requestId, toastId)
-  }
-
-  const answerBarDispute = (requestId: string, force: boolean) => {
-    const toastId = disputeToasts.get(requestId)
-    disputeToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    const result = session.answerBarDispute(requestId, force, world())
-    void dispatch(result)
-    if (result.applyDoor !== undefined) applyDoorAndBroadcast(result.applyDoor)
-  }
-
-  /**
-   * DISPUTA NA PORTA: alguém força, do outro lado, a porta que um jogador
-   * trancou com o ferrolho. Espera o mestre na Caixa de Pedidos, como o pedido
-   * de ação: "Arrombar" abre a porta (o ferrolho sai), "Aguenta" deixa como
-   * está. O × vale "Aguenta": a porta nunca abre sem o mestre dizer.
-   */
-  const askBarDispute = (dispute: BarDispute) => {
-    const where = dispute.sceneName === undefined ? '' : ` em ${dispute.sceneName}`
-    // Pedido com o "o que você faz?" do jogador (caça J3): o texto vai junto, como no pedido da porta do mestre.
-    const dito = dispute.texto === undefined ? '' : `: "${dispute.texto}"`
-    const toastId = toastSink.push('instrucao', `${dispute.playerName} tenta abrir a porta que ${dispute.barrerName} trancou com o ferrolho${where}${dito}`, null, {
-      actions: [
-        { label: 'Arrombar', run: () => answerBarDispute(dispute.requestId, true) },
-        { label: 'Aguenta', run: () => answerBarDispute(dispute.requestId, false) },
-      ],
-      onDismiss: () => answerBarDispute(dispute.requestId, false),
-      grupo: 'Pedidos',
-    })
-    disputeToasts.set(dispute.requestId, toastId)
-  }
-
-  /**
-   * DAR ITEM (decisão 8 do mestre): "Ana deu Faca a Bruno" ao mestre (só
-   * informa, some sozinho) e o aviso a quem deu e a quem recebeu.
-   */
-  const announceDoacao = (doacao: Doacao) => {
-    void dispatch({ outbound: doacao.avisos })
-    toastSink.push('info', doacaoLine(doacao))
-  }
-
-  /** "Ana passou o ferrolho numa porta", "Ana barrou Fundo do poço em Cripta": só informa, some sozinho. */
-  const announceTranca = (aviso: TrancaAviso) => {
-    const where = aviso.sceneName === undefined ? '' : ` em ${aviso.sceneName}`
-    const oQue =
-      aviso.alvo === 'porta'
-        ? aviso.acao === 'trancou'
-          ? 'passou o ferrolho numa porta'
-          : 'tirou o ferrolho de uma porta'
-        : `${aviso.acao === 'trancou' ? 'barrou' : 'tirou a barra de'} ${aviso.rotulo ?? 'uma passagem'}`
-    toastSink.push('info', `${aviso.playerName} ${oQue}${where}`)
-  }
-
-  /** Porta que a sessão mandou abrir ou fechar: o mestre vê pela store, os jogadores pelo snapshot imediato. */
-  const applyDoorAndBroadcast = (door: AppliedDoor) => {
-    // CHAVE ABRE PORTA: a chave da mochila tira o cadeado antes de abrir,
-    // pelo mesmo caminho do "Destrancar e abrir" do mestre.
-    if (door.unlock === true) deps.unlockAndOpenDoor?.(door.wallId, door.sceneId)
-    else if (door.sceneId === undefined) deps.applyDoor(door.wallId, door.open)
-    else deps.applyDoor(door.wallId, door.open, door.sceneId)
-    broadcastNow()
-  }
-
-  /**
-   * ALAVANCA LIGADA A UMA ÁGUA: o mestre vê pela store e os jogadores pelo
-   * snapshot imediato, como a porta; o aviso diz quem puxou e o que a água fez.
-   */
-  const applyNivelDaAguaAndBroadcast = (agua: AppliedNivelDaAgua) => {
-    if (agua.sceneId === undefined) deps.applyNivelDaAgua?.(agua.aguaId, agua.nivel)
-    else deps.applyNivelDaAgua?.(agua.aguaId, agua.nivel, agua.sceneId)
-    broadcastNow()
-    const where = agua.sceneName === undefined ? '' : ` em ${agua.sceneName}`
-    toastSink.push('info', `${agua.playerName} puxou a alavanca: a água ${agua.nivel === 'alta' ? 'subiu' : 'baixou'}${where}`)
-  }
-
-  /** Mesma faxina de `pruneTravelToasts`, para os chamados: baixou a mão, caiu, foi expulso, a sala fechou. */
-  const pruneCallToasts = () => {
-    for (const [callId, toastId] of callToasts) {
-      if (session !== null && session.isCallOpen(callId)) continue
-      callToasts.delete(callId)
-      toastSink.dismiss(toastId)
-    }
-  }
-
-  /** Mesma faxina de `pruneTravelToasts`, para os pedidos de ação sobre ficha e as disputas na porta. */
-  const pruneActionToasts = () => {
-    for (const [requestId, toastId] of actionToasts) {
-      if (session !== null && session.isTokenActionPending(requestId)) continue
-      actionToasts.delete(requestId)
-      toastSink.dismiss(toastId)
-    }
-    for (const [requestId, toastId] of disputeToasts) {
-      if (session !== null && session.isBarDisputePending(requestId)) continue
-      disputeToasts.delete(requestId)
-      toastSink.dismiss(toastId)
-    }
-  }
-
-  /** "Visto" ou "Responder": a linha sai e a resposta vai só a quem chamou. */
-  const answerCall = (callId: string, answer: (s: HostSession) => HostResult) => {
-    const toastId = callToasts.get(callId)
-    callToasts.delete(callId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session !== null) void dispatch(answer(session))
-  }
-
-  /**
-   * Chamado novo: uma linha no grupo "Chamados", em ordem de chegada (o
-   * Urgente sobe ao topo da caixa). Espera o mestre, como o pedido de
-   * passagem: o × vale "Visto" — a mão do jogador não pode ficar acesa para
-   * sempre por um aviso fechado sem resposta.
-   */
-  const announceCall = (call: MasterCall) => {
-    const label = CALL_REASON_LABELS[call.reason]
-    const text = call.text === undefined ? `${call.playerName}: ${label}` : `${call.playerName}: ${label} — ${call.text}`
-    const goTo = deps.onGoToPoint
-    const irLa =
-      goTo === undefined
-        ? []
-        : [
-            {
-              label: 'Ir lá',
-              mantem: true,
-              run: () => {
-                const target = session?.callTarget(call.callId, world()) ?? null // null = sala fechada ou ficha fora de cena
-                if (target !== null) goTo(target.sceneId, target.x, target.y)
-              },
-            },
-          ]
-    const see = () => answerCall(call.callId, (s) => s.seeCall(call.callId))
-    const toastId = toastSink.push('instrucao', text, null, {
-      actions: [...irLa, { label: 'Visto', run: see }],
-      onDismiss: see,
-      grupo: 'Chamados',
-      urgente: call.reason === 'urgente',
-      resposta: {
-        rotulo: 'Responder',
-        maxLength: NOTE_MAX_LENGTH,
-        enviar: (texto) => answerCall(call.callId, (s) => s.replyCall(call.callId, texto)),
-      },
-    })
-    callToasts.set(call.callId, toastId)
-    deps.onCall?.(call)
-  }
-
-  /** "Nada aqui" ou "Visto": a linha sai e a resposta vai só a quem chamou. */
-  const answerPointAction = (requestId: string, answer: PointActionAnswer) => {
-    const toastId = pointActionToasts.get(requestId)
-    pointActionToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    void dispatch(session.answerPointAction(requestId, answer))
-  }
-
-  /**
-   * "ENTREGAR PISTA…" do chamado no ponto: o cartão do pino oculto abre só em
-   * quem chamou (o mesmo `showPin` do "Mostrar agora a…"), e o pedido dele
-   * fica respondido ("Visto"). O mestre lê no aviso se saiu — ou por que não: a
-   * linha pode ter esperado enquanto o jogador saía da cena ou caía.
-   */
-  const deliverClue = (request: PointActionRequest, pinId: string) => {
-    if (session === null) return
-    const shown = session.showPin(request.playerId, pinId, world())
-    answerPointAction(request.requestId, 'seen')
-    if (shown.outbound.length === 0) {
-      toastSink.push('error', `Não deu para entregar a pista a ${request.playerName}: saiu desta cena ou perdeu a conexão.`)
-      return
-    }
-    broadcastNow()
-    void dispatch(shown)
-    notifyPinAudiencesIfChanged()
-    toastSink.push('info', `Cartão aberto na tela de ${request.playerName}.`)
-  }
-
-  /**
-   * CHAMAR O MESTRE AQUI: "Fabi chama o mestre aqui — Ferreiro" na Caixa,
-   * junto dos outros chamados (grupo "Chamados"), esperando o mestre. "Ir
-   * lá" centra o editor no ponto e deixa a linha; "Nada aqui" e "Visto"
-   * respondem só a quem chamou. O × vale "Visto": o chamado nunca some sem
-   * resposta. Sem `emLote`: o "Deixar todos" é dos pedidos de passagem.
-   */
-  const askPointAction = (request: PointActionRequest) => {
-    const goTo = deps.onPointActionGo
-    const irLa = goTo === undefined ? [] : [{ label: 'Ir lá', mantem: true, run: () => goTo(request) }]
-    // Um "Entregar: Carta" por pista oculta da sala do ponto (`hiddenCluesAt`).
-    const entregar = (request.pistas ?? []).map((pista) => ({
-      label: `Entregar: ${pista.label}`,
-      run: () => deliverClue(request, pista.pinId),
-    }))
-    const toastId = toastSink.push('instrucao', pointActionMasterText(request), null, {
-      actions: [
-        ...irLa,
-        ...entregar,
-        { label: 'Nada aqui', run: () => answerPointAction(request.requestId, 'nothing') },
-        { label: 'Visto', run: () => answerPointAction(request.requestId, 'seen') },
-      ],
-      onDismiss: () => answerPointAction(request.requestId, 'seen'),
-      grupo: 'Chamados',
-    })
-    pointActionToasts.set(request.requestId, toastId)
-  }
+  const {
+    applyDoorAndBroadcast,
+    applyNivelDaAguaAndBroadcast,
+    announceTranca,
+    announceDoacao,
+    askBarDispute,
+    askDoor,
+    askHide,
+  } = criarPortasEEsconderijosNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    doorRequestToasts,
+    hideToasts,
+    disputeToasts,
+    world,
+    dispatch,
+    broadcastNow,
+  })
 
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {
     travelDenyRecents = [motivo, ...travelDenyRecents.filter((texto) => texto !== motivo)].slice(0, TRAVEL_DENY_RECENTS_MAX)
   }
 
-  const answerAction = (requestId: string, accepted: boolean, reply = '') => {
-    const toastId = actionToasts.get(requestId)
-    actionToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    void dispatch(session.answerTokenAction(requestId, accepted, reply))
-  }
-
-  /**
-   * AGIR SOBRE UMA FICHA: o pedido entra na Caixa de Pedidos ("Pedidos"), e
-   * espera o mestre como o pedido de passagem — o jogador olha "Aguardando…".
-   * "Deixar" e "Não", como os outros pedidos; o × vale "Não". Sem "emLote": o
-   * "Deixar todos" da caixa é da passagem, e deixar de uma vez um beijo e uma
-   * briga não é uma decisão só. O campo "Resposta só para Ana" leva junto o
-   * que o NPC responde: o texto vai só a quem pediu, e não à cena (o recado de
-   * cena chega a todos). No "Deixar", o dono da ficha-alvo (se for jogador)
-   * recebe o aviso do que o colega fez — a sessão decide quem é.
-   */
-  const askAction = (request: TokenActionRequest) => {
-    const where = request.sceneName === undefined ? '' : ` em ${request.sceneName}`
-    const text = `${request.playerName} → ${request.targetName}${where}: ${TOKEN_ACTION_LABELS[request.action]} (${distanceLabel(request.distanceCells)}) — "${request.text}"`
-    const toastId = toastSink.push('instrucao', text, null, {
-      actions: [
-        { label: 'Deixar', run: (resposta) => answerAction(request.requestId, true, resposta) },
-        { label: 'Não', run: (resposta) => answerAction(request.requestId, false, resposta) },
-      ],
-      onDismiss: () => answerAction(request.requestId, false),
-      grupo: 'Pedidos',
-      // No Falar, o que o mestre escreve é a fala do NPC (caça J14): o campo diz isso. O texto continua indo só a quem pediu.
-      resposta: {
-        rotulo: request.action === 'falar' ? `O que ${request.targetName} responde (opcional)` : `Resposta só para ${request.playerName} (opcional)`,
-        maxLength: TOKEN_ACTION_REPLY_MAX_LENGTH,
-      },
+  const { pruneCallToasts, pruneActionToasts, announceCall, askPointAction, askAction, askLetter } =
+    criarChamadasEAcoesNaPonte({
+      deps,
+      toastSink,
+      lerSessao: () => session,
+      letterToasts,
+      actionToasts,
+      disputeToasts,
+      callToasts,
+      pointActionToasts,
+      world,
+      notifyPinAudiencesIfChanged,
+      dispatch,
+      broadcastNow,
     })
-    actionToasts.set(request.requestId, toastId)
-  }
 
-  /** CORREIO: "Entregar" leva o bilhete a quem ia receber; "Interceptar" (e o ×) some com ele. */
-  const answerLetter = (letterId: string, deliver: boolean) => {
-    const toastId = letterToasts.get(letterId)
-    letterToasts.delete(letterId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    void dispatch(deliver ? session.deliverLetter(letterId) : session.interceptLetter(letterId))
-  }
-
-  /**
-   * CORREIO: o bilhete vira um aviso que ESPERA o mestre, com o texto inteiro
-   * (ler é só olhar). Atrasar é não responder ainda: o aviso fica. O × vale
-   * "Interceptar", como o "Não" do pedido de passagem: o aviso nunca some
-   * deixando o bilhete preso no correio. Grupo próprio, fora de "Pedidos": o
-   * "Deixar todos" de lá não pode entregar bilhete. O da caixa "Bilhetes (N)"
-   * entrega todos: "Entregar" é a resposta em lote (sem ela o botão não fazia nada).
-   */
-  const askLetter = (letter: LetterRequest) => {
-    const text = `${letter.fromName} → ${letter.toName}, ${letterViaPhrase(letter.via)}: "${letter.text}"`
-    const toastId = toastSink.push('instrucao', text, null, {
-      actions: [
-        { label: 'Entregar', run: () => answerLetter(letter.letterId, true), emLote: true },
-        { label: 'Interceptar', run: () => answerLetter(letter.letterId, false) },
-      ],
-      onDismiss: () => answerLetter(letter.letterId, false),
-      grupo: 'Bilhetes',
-    })
-    letterToasts.set(letter.letterId, toastId)
-  }
-
-  /**
-   * "há 3 min · agora a 20 casas do pino", lido do mundo de AGORA a cada
-   * chamada (a tela relê sozinha). `''` quando o pedido já não espera: a
-   * linha não inventa idade para pergunta respondida. Não envia nada.
-   */
-  const travelDetail = (requestId: string): string => {
-    const status = session === null ? null : session.travelRequestStatus(requestId, world())
-    if (status === null) return ''
-    return linhaDoPedidoVivo(clock() - status.requestedAt, status.distanceCells)
-  }
-
-  /** Tira o aviso de espera do Volto já: a pergunta voltou ou o pedido morreu. */
-  const dismissHeld = (requestId: string) => {
-    const toastId = heldToasts.get(requestId)
-    if (toastId === undefined) return
-    heldToasts.delete(requestId)
-    toastSink.dismiss(toastId)
-  }
-
-  /**
-   * VOLTO JÁ: o "Deixar ir" não levou ninguém porque o jogador está fora da
-   * mesa. O mestre precisa LER isso — sem o aviso, ele acha que liberou, e a
-   * pergunta que volta na volta do jogador parece repetida à toa. Fica até a
-   * pergunta voltar (ou o pedido morrer): é o estado do pedido, não um fato
-   * que passa.
-   */
-  const announceHeld = (request: TravelRequest) => {
-    dismissHeld(request.requestId)
-    const toastId = toastSink.push('info', `${request.playerName} está no Volto já: o "Deixar ir" para ${request.toSceneName} espera a volta, e a pergunta volta aqui.`, null)
-    heldToasts.set(request.requestId, toastId)
-  }
-
-  /**
-   * Resposta ao pedido de passagem. `allow`: "Deixar ir" (ou "Liberar uma
-   * vez", no pino trancado); `'pede'`: "Passar para pede" — o jogador passa e
-   * o pino trancado vira "pede" na cena dele. `motivo`: o texto do "Não,
-   * porque…" (só com `allow` falso).
-   */
-  const answerTravel = (requestId: string, allow: boolean | 'pede', motivo?: string) => {
-    const toastId = travelToasts.get(requestId)
-    travelToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    // Qualquer resposta tira o ocupante da cabine: "Não" e recusa a deixam na
-    // parada, livre; "Deixar ir" a leva (e o broadcast da chegada já sai).
-    releaseCabine(requestId)
-    if (session === null) return
-    if (allow === false) {
-      const pendente = session.isTravelPending(requestId)
-      void dispatch(session.denyTravel(requestId, motivo))
-      // Só o motivo que chegou a ser dito entra nos recentes: pedido que já tinha morrido não conta.
-      if (pendente && motivo !== undefined && motivo.trim().length > 0) rememberDenyReason(clampTravelDenyText(motivo.trim()))
-      // O pedido saiu da sessão: o selo "pedido" da lista Cenas sai junto.
-      notifyPlayersIfChanged()
-      return
-    }
-    const result = allow === 'pede' ? session.approveLockedTravelAsAsk(requestId, world()) : session.approveTravel(requestId, world())
-    if (result.travelHeld !== undefined) {
-      announceHeld(result.travelHeld)
-      notifyPlayersIfChanged()
-      return
-    }
-    if (result.applyPinPassage !== undefined) {
-      const { pinId, passagem, sceneId, exitId } = result.applyPinPassage
-      // Pelo pino (a principal), a chamada de sempre; `exitId` só vai quando é uma saída extra.
-      if (exitId === undefined) deps.setPinPassage?.(pinId, passagem, sceneId)
-      else deps.setPinPassage?.(pinId, passagem, sceneId, exitId)
-    }
-    if (result.applyTransfer === undefined) {
-      // Recusa da revalidação (o token andou, o pino sumiu, a porta foi
-      // trancada) ou pedido que já morreu.
-      void dispatch(result)
-      // Barrada do outro lado depois do aviso: o pedido volta como disputa,
-      // e o mestre decide lendo quem barrou.
-      if (result.travelRequest !== undefined) askTravel(result.travelRequest)
-      notifyPlayersIfChanged()
-      return
-    }
-    completeTransfer(result, result.applyTransfer)
-  }
-
-  /**
-   * "Deixar ir com quem está perto": a sessão revalida tudo no clique (quem
-   * pediu e quem ainda está perto) e devolve quem pediu primeiro. Cada um
-   * passa pela mesma conclusão do "Deixar ir" — a ficha muda de cena pela
-   * store (`transferToken`, fora do desfazer), depois o "Você chegou".
-   */
-  const answerTravelTogether = (requestId: string) => {
-    const toastId = travelToasts.get(requestId)
-    travelToasts.delete(requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    const [lead, ...companions] = session.approveTravelTogether(requestId, world())
-    if (lead === undefined || lead.applyTransfer === undefined) {
-      // Pedido que já morreu, ou recusa da revalidação: ninguém foi.
-      if (lead !== undefined) void dispatch(lead)
-      // Barrada do outro lado depois do aviso: como no "Deixar ir"
-      // (`answerTravel`), o pedido volta à Caixa como disputa. Sem isso o
-      // jogador seguia "Aguardando o mestre…" e o mestre não tinha onde responder.
-      if (lead?.travelRequest !== undefined) askTravel(lead.travelRequest)
-      notifyPlayersIfChanged()
-      return
-    }
-    completeTransfer(lead, lead.applyTransfer)
-    for (const companion of companions) {
-      if (companion.applyTransfer !== undefined) completeTransfer(companion, companion.applyTransfer)
-    }
-    // Quem foi junto e também tinha pedido: o aviso dele não pergunta mais nada.
-    pruneTravelToasts()
-  }
-
-  /**
-   * Move a ficha de quem viaja e, SÓ se ela passou, cada ficha que atravessa
-   * junto pela mesma travessia da store:
-   *
-   * AJUDANTE CONTRATADO: as fichas emprestadas a este jogador que estavam na
-   * mesma cena de partida (`transfer.companions`). O ajudante que não der para
-   * mover (sumiu da cena) fica onde estava: a viagem do dono não desanda por
-   * causa dele.
-   *
-   * LEVAR FICHA JUNTO: as fichas que `tokenId` leva (`transfer.junto`). Ficha
-   * levada que não passou (sumiu entre a validação e aqui) não desfaz a de
-   * quem leva: ela chegou, e é isso que o aviso diz.
-   *
-   * MONTARIA E FAMILIAR: o séquito (`transfer.entourage`), cada um na casa que
-   * a sessão escolheu. O diário e o "Você chegou" são da ficha principal: o
-   * pônei não é viagem à parte.
-   *
-   * Devolve se a ficha PRINCIPAL mudou de cena.
-   */
-  const applyTransferAlong = (transfer: AppliedTransfer): boolean => {
-    // ATALHO NA MESMA CENA (`fromSceneId === toSceneId`): cada ficha só anda
-    // (`moveWithinScene`); a troca de cena da store recusaria origem e destino iguais.
-    const apply = transfer.fromSceneId === transfer.toSceneId ? moveWithinScene : deps.applyTransfer
-    if (apply === undefined) return false
-    // `tamanho` (Desfazer) é só da ficha da frente: quem vai junto chega como entra lá.
-    const { companions = [], junto, entourage, tamanho, ...alone } = transfer
-    // VEÍCULO: quem vem a bordo da principal (`adventureStore.transferToken`)
-    // não senta na casa já dada a quem atravessa depois dela, logo abaixo.
-    const current = world()
-    const from = [current.open, ...current.background].find((scene) => scene.sceneId === transfer.fromSceneId)
-    // As casas guardadas no tamanho com que cada uma CHEGA (padrão da cena de chegada); no atalho, o de agora.
-    const to =
-      transfer.fromSceneId === transfer.toSceneId ? undefined : [current.open, ...current.background].find((scene) => scene.sceneId === transfer.toSceneId)
-    const hold = from === undefined ? alone.hold : holdAlongSeats(alone.hold, [...companions, ...(junto ?? []), ...(entourage ?? [])], from.map, to?.map)
-    const frente = hold === undefined ? alone : { ...alone, hold }
-    if (!apply(tamanho === undefined ? frente : { ...frente, tamanho })) return false
-    // Ausente é o caso comum (ninguém acompanha), não falha.
-    for (const companion of companions) apply({ ...alone, tokenId: companion.tokenId, x: companion.x, y: companion.y })
-    for (const carried of junto ?? []) apply({ ...alone, tokenId: carried.tokenId, x: carried.x, y: carried.y })
-    for (const seat of entourage ?? []) apply({ ...alone, tokenId: seat.tokenId, x: seat.x, y: seat.y })
-    return true
-  }
-
-  /**
-   * ATALHO NA MESMA CENA: a ficha só anda dentro do mapa, pelo mesmo caminho
-   * do movimento do jogador (fora do desfazer do mestre). A troca de cena da
-   * store recusa origem e destino iguais, e está certa: não há o que trocar.
-   * A cena aberta vai sem `sceneId`, como o movimento de sempre.
-   */
-  const moveWithinScene = (transfer: AppliedTransfer): boolean => {
-    const { tokenId, x, y, toSceneId, hold } = transfer
-    const current = world()
-    const scene = [current.open, ...current.background].find((s) => s.sceneId === toSceneId)
-    const aberta = current.open.sceneId === toSceneId
-    // VEÍCULO: quem atravessa é o veículo da motorista, com gente a bordo — salta com todos.
-    if (scene !== undefined && passengerIdsOf(scene.map, tokenId).length > 0 && deps.applyVehicleHop !== undefined) {
-      deps.applyVehicleHop(tokenId, x, y, aberta ? undefined : toSceneId, hold)
-    } else if (aberta) deps.applyMove(tokenId, x, y)
-    else deps.applyMove(tokenId, x, y, toSceneId)
-    return true
-  }
-
-  /**
-   * ATALHO NA MESMA CENA: "Ana atravessou para outro ponto de Torre". Não
-   * entra no cartão "entrou em" da cena (`announceArrival`): ela não chegou,
-   * só andou dentro dela. Some sozinho como o cartão de chegada.
-   */
-  const announceShortcut = (transfer: AppliedTransfer) => {
-    const goTo = deps.onGoToScene
-    toastSink.push(
-      'info',
-      `${transfer.playerName} atravessou para outro ponto de ${transfer.toSceneName}`,
-      CHEGADA_TOAST_MS,
-      goTo === undefined ? {} : { actions: [{ label: 'Ir lá', run: () => goTo(transfer.toSceneId, transfer.x, transfer.y, transfer.piso ?? 0) }] },
-    )
-  }
-
-  /**
-   * A ficha troca de cena: "Deixar ir" do mestre ou pino livre. Move pela
-   * store ANTES de mandar o `scene.changed`, e só avisa a chegada se moveu.
-   * No atalho na mesma cena ela só anda (`moveWithinScene`).
-   */
-  const completeTransfer = (result: HostResult, transfer: AppliedTransfer) => {
-    // `moveAndLog` passa por `applyTransferAlong`: quem ela leva vai junto, e
-    // no atalho na mesma cena ela só anda (`moveWithinScene`).
-    const moved = moveAndLog(transfer)
-    // LEVAR FICHA JUNTO: o pedido de passagem de quem foi levado morreu na
-    // sessão (`carriedAlong`); o aviso "Fulano quer passar por…" sai junto,
-    // senão o "Deixar ir" dele ficaria na tela sem fazer nada.
-    pruneTravelToasts()
-    if (!moved) {
-      // O "Você chegou" não pode sair: a ficha não saiu do lugar.
-      // Só a quem PEDIU: o dono de uma ficha levada junto (`by: 'master'`) não pediu nada.
-      const askers = result.outbound.filter(({ msg }) => !(msg.type === 'scene.changed' && msg.by !== undefined))
-      // Quem foi levado e perdeu o pedido que esperava o mestre lê a recusa dele (`lostTravels`).
-      void dispatch({
-        outbound: [...askers.map(({ clientId }) => ({ clientId, msg: { type: 'pin.travel.rejected', reason: 'unavailable' } }) satisfies Outbound), ...(result.lostTravels ?? [])],
-      })
-      // O pedido já saiu da sessão ao ser aprovado: o selo da lista Cenas não pode ficar.
-      notifyPlayersIfChanged()
-      return
-    }
-    // A cabine anda ANTES do broadcast: quem ficou na parada de partida já
-    // recebe "longe" no mesmo envio em que o viajante chega.
-    if (result.applyCabine !== undefined) deps.applyCabine?.(result.applyCabine)
-    // Primeiro `scene.changed`, depois o snapshot da cena nova: a ordem dos
-    // `net_send` é a ordem em que o jogador recebe.
-    void dispatch(result)
-    broadcastNow()
-    notifyPlayersIfChanged()
-    if (transfer.fromSceneId === transfer.toSceneId) announceShortcut(transfer)
-    else announceArrival(transfer)
-    // CHAVE ABRE PORTA no pino trancado: só depois de a ficha mudar de cena —
-    // se não moveu, ninguém abriu nada.
-    if (result.pinKeyUsed !== undefined) toastSink.push('info', pinKeyLine(result.pinKeyUsed))
-  }
-
-  /**
-   * "Ana abriu a porta" / "Ana fechou a porta" (com "em Cripta" quando é numa
-   * cena de fundo). Aviso comum, some sozinho; o novo do mesmo jogador
-   * substitui o anterior dele para o abre-e-fecha não empilhar.
-   */
-  const announceDoor = (door: AppliedDoor) => {
-    const previous = doorToasts.get(door.playerId)
-    if (previous !== undefined) toastSink.dismiss(previous)
-    const where = door.sceneName === undefined ? '' : ` em ${door.sceneName}`
-    const text = `${door.playerName} ${door.open ? 'abriu' : 'fechou'} a porta${where}`
-    doorToasts.set(door.playerId, toastSink.push('info', text))
-  }
-
-  /**
-   * Pedido de passagem válido: vira um aviso que ESPERA o mestre (não some
-   * sozinho — o jogador está parado olhando "Aguardando o mestre…"). O × vale
-   * "Não": a pergunta nunca some sem resposta. Grupo "Pedidos": com dois ou
-   * mais esperando, viram uma caixa só, e o "Deixar todos" dela roda o
-   * "Deixar ir" (`emLote`) de cada um — a mesma revalidação, pedido a pedido.
-   *
-   * Embaixo da frase, a linha viva "há 3 min · agora a 20 casas do pino"
-   * (`travelDetail`): o mestre vê quem espera há mais tempo e se a ficha
-   * ainda está no pino antes de deixar ir.
-   */
-  const askTravel = (request: TravelRequest) => {
-    dismissHeld(request.requestId)
-    if (request.trancada === true) {
-      askLockedTravel(request)
-      return
-    }
-    // BARRADA do outro lado: é uma disputa, e o botão diz o que ele faz com a
-    // barra. Fora do "Deixar todos" e do "com quem está perto": quebrar a barra
-    // de um colega não vai em lote.
-    const barrada = request.barradaPor
-    // Quem está perto AGORA, só para oferecer o botão e dizer quantos; o
-    // clique conta de novo (`answerTravelTogether`), porque o grupo anda.
-    const nearby = session === null || barrada !== undefined ? 0 : session.travelCompanions(request.requestId, world()).length
-    const together = nearby === 0 ? [] : [{ label: `Deixar ir com quem está perto (${nearby})`, run: () => answerTravelTogether(request.requestId) }]
-    // Pino com passe: o mestre lê que o pedido veio porque a ficha não tem o passe.
-    const semPasse = request.motivo === 'sem-passe' ? ' (sem passe)' : ''
-    // CABINE DE TRANSPORTE: quem pede com a cabine ali embarcou — o aviso diz
-    // em qual cabine ele está, e a parada passa a dizer "ocupada" aos outros.
-    const naCabine = request.cabine === undefined ? '' : ` (na cabine ${request.cabine})`
-    if (request.cabine !== undefined) {
-      travelsComCabine.add(request.requestId)
-      scheduleBroadcast()
-    }
-    const destino = `${travelWithText(request)} por ${request.pinLabel} → ${request.toSceneName}${semPasse}${naCabine}`
-    // Na volta do Volto já é a MESMA pergunta: o texto diz por que ela reaparece.
-    const pergunta =
-      request.heldWhileAway === true
-        ? `${request.playerName} voltou do Volto já e ainda quer passar${destino}. O "Deixar ir" esperou a volta.`
-        : `${request.playerName} quer passar${destino}`
-    const text = barrada === undefined ? pergunta : `${pergunta} (barrada do outro lado por ${barrada})`
-    const toastId = toastSink.push('instrucao', text, null, {
-      actions:
-        barrada === undefined
-          ? [
-              { label: 'Deixar ir', run: () => answerTravel(request.requestId, true), emLote: true },
-              ...together,
-              ...travelVerAction(request.requestId),
-              { label: 'Não', run: () => answerTravel(request.requestId, false) },
-            ]
-          : [
-              { label: 'Passa (quebra a barra)', run: () => answerTravel(request.requestId, true) },
-              ...travelVerAction(request.requestId),
-              { label: 'A barra aguenta', run: () => answerTravel(request.requestId, false) },
-            ],
-      onDismiss: () => answerTravel(request.requestId, false),
-      grupo: 'Pedidos',
-      resposta: travelDenyResposta(request.requestId),
-      detalhe: () => travelDetail(request.requestId),
-    })
-    travelToasts.set(request.requestId, toastId)
-  }
-
-  /**
-   * "Ver" de uma linha de pedido de passagem (comum ou pelo pino trancado): o
-   * editor vai à ficha de quem pediu, e a linha fica (`mantem`) — olhar não
-   * responde. A ficha é lida no clique: ela pode ter andado. Sem quem leve o
-   * editor, nenhum "Ver".
-   */
-  const travelVerAction = (requestId: string): ToastAction[] => {
-    const goTo = deps.onGoToPoint
-    if (goTo === undefined) return []
-    return [
-      {
-        label: 'Ver',
-        mantem: true,
-        run: () => {
-          const target = session?.travelTarget(requestId, world()) ?? null // null = sala fechada, pedido decidido ou ficha fora de cena
-          if (target !== null) goTo(target.sceneId, target.x, target.y)
-        },
-      },
-    ]
-  }
-
-  /** "Não, porque…" de uma linha de pedido de passagem: o motivo curto chega só a quem pediu. */
-  const travelDenyResposta = (requestId: string): ToastResposta => ({
-    rotulo: 'Não, porque…',
-    maxLength: TRAVEL_DENY_TEXT_MAX_LENGTH,
-    enviar: (texto) => answerTravel(requestId, false, texto),
-    recentes: () => travelDenyRecents,
+  const { applyTransferAlong, completeTransfer, announceDoor, askTravel, answerTravel } = criarPassagensNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    lerTravelDenyRecents: () => travelDenyRecents,
+    travelToasts,
+    travelsComCabine,
+    releaseCabine,
+    announceArrival,
+    heldToasts,
+    doorToasts,
+    world,
+    clock,
+    moveAndLog,
+    notifyPlayersIfChanged,
+    dispatch,
+    broadcastNow,
+    scheduleBroadcast,
+    pruneTravelToasts,
+    rememberDenyReason,
   })
 
-  /**
-   * Pedido pelo pino TRANCADO que aceita tentativas: a mesma linha em
-   * "Pedidos", com as respostas do cadeado. "Liberar uma vez" leva o jogador e
-   * deixa o pino trancado (é ela que o "Deixar todos" roda, `emLote`); "Passar
-   * para pede" leva e troca o modo, para a próxima passagem perguntar; "Não"
-   * (e o ×) recusa, e "Não, porque…" recusa com o motivo, como na linha comum.
-   * "Ver" leva o editor à ficha de quem pediu sem responder. Sem quem troque o
-   * modo, a linha fica sem "Passar para pede".
-   */
-  const askLockedTravel = (request: TravelRequest) => {
-    const paraPede = deps.setPinPassage === undefined ? [] : [{ label: 'Passar para pede', run: () => answerTravel(request.requestId, 'pede') }]
-    const toastId = toastSink.push('instrucao', `${request.playerName} quer passar${travelWithText(request)} por ${request.pinLabel} (trancada) → ${request.toSceneName}`, null, {
-      actions: [
-        { label: 'Liberar uma vez', run: () => answerTravel(request.requestId, true), emLote: true },
-        ...paraPede,
-        ...travelVerAction(request.requestId),
-        { label: 'Não', run: () => answerTravel(request.requestId, false) },
-      ],
-      onDismiss: () => answerTravel(request.requestId, false),
-      grupo: 'Pedidos',
-      resposta: travelDenyResposta(request.requestId),
-    })
-    travelToasts.set(request.requestId, toastId)
-  }
+  const {
+    dropReplaced,
+    askReturn,
+    restoreStoredOf,
+    pruneReturnToasts,
+    announcePeek,
+    dropTravelToast,
+    announceCabineCall,
+    tellLockAttempt,
+    tellMarkPlaced,
+  } = criarVoltasEAvisosNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    travelToasts,
+    peekTimers,
+    lastHeard,
+    awayClients,
+    gzipClients,
+    returnToasts,
+    storedTokens,
+    world,
+    notifyPlayersIfChanged,
+    dispatch,
+    esquecerConexaoDosSons,
+    tirarDasLargadas,
+    broadcastNow,
+    scheduleBroadcast,
+    announceReturn,
+    pruneTravelToasts,
+    pruneCallToasts,
+  })
 
-  /** A pergunta "voltou?" que já não espera o mestre (a Ana voltou pelo resume, quem entrou caiu, a sala fechou) sai da Caixa. */
-  const pruneReturnToasts = () => {
-    for (const [playerId, toastId] of returnToasts) {
-      if (session !== null && session.isReturnPending(playerId)) continue
-      returnToasts.delete(playerId)
-      toastSink.dismiss(toastId)
-    }
-  }
-
-  /**
-   * Devolve ao mapa as fichas que o mestre guardou de `playerId`, cada uma na
-   * cena de onde saiu (sumida a cena, na aberta). `newOwner`: de quem ficam —
-   * dele de novo (ele voltou) ou de quem recebeu as fichas dele ("Passar
-   * fichas e mapa a…"); `null`, sem dono (Dispensar, sala fechando). Devolve
-   * os nomes, para o aviso.
-   */
-  const restoreStoredOf = (playerId: string, newOwner: string | null): string[] => {
-    const stored = storedTokens.get(playerId)
-    if (stored === undefined) return []
-    storedTokens.delete(playerId)
-    const current = world()
-    const backgroundIds = new Set(current.background.map((scene) => scene.sceneId))
-    for (const { token, sceneId } of stored) {
-      // Ausente = a cena aberta: a de onde saiu, se é ela agora, ou a cena que sumiu.
-      const where = sceneId !== null && sceneId !== current.open.sceneId && backgroundIds.has(sceneId) ? sceneId : undefined
-      deps.restoreToken?.(token, where)
-      if (newOwner !== null && session !== null) void dispatch(session.assignToken(newOwner, token.id))
-    }
-    return stored.map(({ token }) => token.name)
-  }
-
-  /** "É ela" ou "Outra pessoa". Só o "É ela" muda algo: a conexão nova vira a Ana, e a ficha guardada dela volta. */
-  const answerReturn = (candidate: ReturnCandidate, same: boolean) => {
-    const toastId = returnToasts.get(candidate.playerId)
-    returnToasts.delete(candidate.playerId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    if (session === null) return
-    if (!same) {
-      session.denyReturn(candidate.playerId)
-      return
-    }
-    const result = session.confirmReturn(candidate.playerId, candidate.previousId, world())
-    if (result.outbound.length === 0) {
-      // A pergunta já não valia: nada mudou.
-      notifyPlayersIfChanged()
-      return
-    }
-    void dispatch(result)
-    restoreStoredOf(candidate.previousId, candidate.previousId)
-    // Voltou: o "Ana caiu" dela sai da tela, como na volta pelo resume.
-    announceReturn(candidate.previousId, candidate.name)
-    // Uma segunda "ana" que esperava a mesma pergunta: a Ana já voltou, e a pergunta dela sai.
-    pruneReturnToasts()
-    // A "Ana (2)" deixou de existir, e a sessão esqueceu os pedidos dela (pino,
-    // porta, ação no ponto, mão): o "Deixar ir" ou o "Visto" que sobrasse na
-    // Caixa não chegaria a ninguém.
-    pruneTravelToasts()
-    pruneCallToasts()
-    broadcastNow()
-    notifyPlayersIfChanged()
-  }
-
-  /**
-   * Alguém entrou com o nome de quem está fora: "Ana voltou?" na Caixa. O ×
-   * vale "Outra pessoa" — juntar duas pessoas é o que não pode acontecer sem
-   * o mestre dizer. Fica até a resposta: quem entrou está esperando personagem.
-   */
-  const askReturn = (candidate: ReturnCandidate) => {
-    const toastId = toastSink.push('instrucao', `${candidate.name} voltou?`, null, {
-      actions: [
-        { label: 'É ela', run: () => answerReturn(candidate, true) },
-        { label: 'Outra pessoa', run: () => answerReturn(candidate, false) },
-      ],
-      onDismiss: () => answerReturn(candidate, false),
-      grupo: 'Pedidos',
-      sempreEmCaixa: true,
-    })
-    returnToasts.set(candidate.playerId, toastId)
-  }
-
-  /** A aba velha de quem voltou por outra aba já leu `session.replaced`: derruba a conexão dela. */
-  const dropReplaced = (clientId: string) => {
-    lastHeard.delete(clientId)
-    awayClients.delete(clientId)
-    gzipClients.delete(clientId)
-    // O `close` do Rust também passa por `dropClient`, mas só depois do kick: o liberado dela sai já.
-    esquecerConexaoDosSons(clientId)
-    tirarDasLargadas(clientId)
-    deps.invoke('net_kick', { clientId }).catch(() => {
-      // Já fechada no Rust (a aba foi fechada antes): era o que se queria.
-    })
-  }
-
-  /**
-   * "Espiar" aceito: o mestre lê quem espiou, quem espiou recebe o cone agora,
-   * e no fim do prazo sai o snapshot que o fecha — a sessão já não conta a
-   * porta espiada depois de `PEEK_DURATION_MS` (a folga cobre o relógio do timer).
-   */
-  const announcePeek = (peek: HostPeek) => {
-    toastSink.push('info', peekNoticeText(peek), PLAYER_JOINED_TOAST_MS)
-    broadcastNow()
-    const timer = setTimeout(() => {
-      peekTimers.delete(timer)
-      broadcastNow()
-    }, PEEK_DURATION_MS + PEEK_CLOSE_SLACK_MS)
-    peekTimers.add(timer)
-  }
-
-  /**
-   * DESISTIR DO PEDIDO: o pedido saiu da espera sem o mestre responder. A
-   * linha dele some da Caixa de Pedidos (um "Deixar ir" ali não levaria
-   * ninguém), e no lugar fica um aviso curto que some sozinho — não pede
-   * resposta, só explica por que a linha sumiu.
-   */
-  const dropTravelToast = (cancelled: TravelCancelled) => {
-    const toastId = travelToasts.get(cancelled.requestId)
-    travelToasts.delete(cancelled.requestId)
-    if (toastId !== undefined) toastSink.dismiss(toastId)
-    const text = cancelled.reason === 'far' ? `${cancelled.playerName} se afastou da passagem` : `${cancelled.playerName} desistiu de passar`
-    toastSink.push('info', text)
-  }
-
-  /**
-   * FECHADURA COM SEGREDO: o mestre lê cada tentativa conferida (quem, onde, o
-   * que tentou), sem que ela vire pedido — a combinação já respondeu sozinha.
-   */
-  const tellLockAttempt = (attempt: LockAttempt) => {
-    const text = attempt.ok
-      ? `${attempt.playerName} abriu a fechadura de ${attempt.pinLabel} com “${attempt.tentativa}”`
-      : `${attempt.playerName} tentou “${attempt.tentativa}” em ${attempt.pinLabel}: não abriu`
-    toastSink.push('info', text)
-  }
-
-  /**
-   * BILHETE NO LUGAR: o mestre lê na hora quem deixou o quê e em que cena, com
-   * "Apagar" (o bilhete que não cabe na mesa). O aviso fica mais que um "info"
-   * comum — é uma oferta de ação —, mas some sozinho: marca não é pedido, e
-   * ninguém fica esperando resposta do outro lado.
-   */
-  const tellMarkPlaced = (mark: AppliedMark) => {
-    const { marca, playerName, sceneName } = mark
-    const text =
-      marca.tipo === 'bilhete'
-        ? `${playerName} deixou um bilhete em ${sceneName}: “${marca.texto ?? ''}”`
-        : `${playerName} riscou uma seta de giz em ${sceneName}`
-    const removeMark = deps.removeMark
-    const actions =
-      removeMark === undefined
-        ? []
-        : [
-            {
-              label: 'Apagar',
-              // A cena é a que tem a marca no clique, não a de quando ela chegou.
-              run: () => {
-                if (removeMark(marca.id)) broadcastNow()
-                else toastSink.push('info', marca.tipo === 'bilhete' ? 'Esse bilhete já não está no mapa' : 'Essa seta de giz já não está no mapa')
-              },
-            },
-          ]
-    toastSink.push('info', text, MARK_NOTICE_MS, { actions })
-  }
-
-  /**
-   * CABINE DE TRANSPORTE: "Chamar a cabine" que valeu. A chamada entra na fila
-   * pelo integrador; só se entrou, o mestre lê o aviso, que fica até ele
-   * dispensar (alguém está parado esperando), com "Mandar a cabine", que a
-   * leva até a parada — o mesmo caminho do "Trazer a cabine para cá" do
-   * painel, que atende a chamada. O recorte do "aqui" depois de mandar sai
-   * pela aventura que mudou (`notifyMapChanged` do App).
-   */
-  const announceCabineCall = (chamada: ChamadaParaMestre) => {
-    const { cabineId, chamada: pedido } = chamada
-    if (deps.applyChamadaDeCabine === undefined || !deps.applyChamadaDeCabine({ cabineId, chamada: pedido })) return
-    // Quem chamou lê "chamada" logo, mesmo com um integrador que não avisa a mudança.
-    scheduleBroadcast()
-    const mandar = deps.applyCabine
-    toastSink.push(
-      'instrucao',
-      `${chamada.jogador} chamou a cabine ${chamada.cabine} em ${chamada.cena}`,
-      null,
-      mandar === undefined ? {} : { actions: [{ label: 'Mandar a cabine', run: () => mandar({ cabineId, parada: pedido.parada }) }] },
-    )
-  }
-
-  const onMessage = (event: { payload: unknown }) => {
-    if (session === null || !isRecord(event.payload)) return
-    const clientId = parseClientId(event.payload.clientId)
-    if (clientId === null) return
-    // Qualquer mensagem é prova de vida, não só o ping.
-    lastHeard.set(clientId, now())
-    // SONS AO VIVO: o canal é só mestre → jogador. Do jogador (ou da TV) que ENTROU vale só o
-    // `som.falhou`, e nada de som passa pela sessão: ninguém faz o host tocar ou parar. Antes da
-    // marca de "aba de lado": o `som.falhou` sai da F5 sozinho, não prova que alguém olha a aba.
-    // Quem não entrou segue para a sessão, que recusa e derruba (`concludeMessage`), como todo lixo.
-    const crua: unknown = event.payload.msg
-    if (isRecord(crua) && typeof crua.type === 'string' && crua.type.startsWith('som.') && entrouNaSala(session, clientId)) {
-      const falha = parseSomFalhou(crua)
-      if (falha !== null) receberFalhaDeSom(clientId, falha)
-      return
-    }
-    // CUTSCENE EM VÍDEO: andamento, pronta e fim do vídeo de quem ENTROU ficam fora da sessão, como o `som.falhou`.
-    if (isRecord(crua) && typeof crua.type === 'string' && crua.type.startsWith('cutscene.video.') && entrouNaSala(session, clientId)) {
-      const doVideo = lerCutsceneVideoDoJogador(crua)
-      if (doVideo !== null) receberDoVideo(clientId, doVideo)
-      return
-    }
-    // LARGADA COMBINADA: o "pronta" de quem ENTROU também fica fora da sessão, como o `som.falhou`.
-    // Só vale para um preparo em curso que espera por esta conexão; o resto (repetido, atrasado, inventado) some.
-    if (isRecord(crua) && crua.type === 'cutscene.pronta' && entrouNaSala(session, clientId)) {
-      const pronta = lerCutscenePronta(crua)
-      if (pronta !== null) largadasEmCurso.get(pronta.preparo)?.pronta(clientId)
-      return
-    }
-    // E a batida de quem ainda carrega ("estou viva"): a mesa espera por ela até o teto maior.
-    if (isRecord(crua) && crua.type === 'cutscene.carregando' && entrouNaSala(session, clientId)) {
-      const carregando = lerCutsceneCarregando(crua)
-      if (carregando !== null) largadasEmCurso.get(carregando.preparo)?.carregando(clientId)
-      return
-    }
-    // Só o ping diz em que plano está a aba; qualquer outra mensagem vem de quem está olhando.
-    const parsed = parsePlayerMessage(event.payload.msg)
-    if (parsed?.type === 'ping' && parsed.away === true) awayClients.add(clientId)
-    else awayClients.delete(clientId)
-    // Antes de a sessão responder: o `welcome` e o mapa que saem deste join já vão comprimidos.
-    if (parsed?.type === 'join') {
-      if (parsed.accept?.includes('gzip') === true) gzipClients.add(clientId)
-      else gzipClients.delete(clientId)
-    }
-    const before = session.listPlayers()
-    // Tela da mesa conta como "já entrou": o lixo que ela mandasse depois não a derruba como join recusado.
-    const wasTable = session.isTable(clientId)
-    const wasJoined = wasTable || before.some((p) => p.clientId === clientId)
-    // CONTAS: o PIN (ou o aparelho) é conferido aqui, fora da sessão, que é síncrona; ela só recebe quem passou.
-    // Sem `deps.contas` (a Visão de jogador), o `join` com PIN segue para a sessão, que o recusa.
-    const credential = parsed?.type === 'join' && !wasJoined ? accountCredentialOf(parsed) : null
-    if (parsed?.type === 'join' && credential !== null && deps.contas !== undefined) {
-      void entrarComConta(deps.contas, clientId, parsed.code, parsed.name, credential)
-      return
-    }
-    // O bilhete só vale conferido aqui: na sessão, ele viraria uma entrada só pelo nome.
-    if (credential?.kind === 'ticket') {
-      void sendThenKick({ outbound: [{ clientId, msg: { type: 'account.refused', reason: 'unavailable' } }] }, clientId)
-      return
-    }
-    concludeMessage(clientId, session.handleMessage(clientId, event.payload.msg, world()), before, wasJoined)
-  }
-
-  /**
-   * CONTAS DOS JOGADORES — a entrada com nome + PIN ou com o aparelho
-   * lembrado (`net/entradaComConta.ts`). Uma por conexão; a recusa responde e
-   * derruba a conexão, como o código errado: cada nova tentativa paga um
-   * socket novo. Na entrada com PIN, o aparelho ganha o segredo que o deixa
-   * entrar sozinho da próxima vez — mandado UMA vez, depois do `welcome`.
-   * O bilhete do Lobby confere com as regras da sala publicada agora
-   * (`deps.regrasDoBilhete`) e não dá segredo de aparelho.
-   */
-  const conferirCredencial = (contas: PortaDasContas, name: string, credential: AccountCredential): Promise<VeredictoDaConta> => {
-    switch (credential.kind) {
-      case 'device':
-        return contas.entrarComAparelho(credential.device)
-      case 'pin':
-        return contas.entrarComPin(name, credential.pin)
-      case 'ticket':
-        // Sem a sala no Lobby (sem internet, pasta sem campanha, Visão de jogador): `null`, e o bilhete é recusado.
-        return contas.entrarComBilhete(credential.ticket, deps.regrasDoBilhete === undefined ? null : deps.regrasDoBilhete())
-    }
-  }
-
-  const entrarComConta = async (contas: PortaDasContas, clientId: string, code: string, name: string, credential: AccountCredential) => {
-    const room = session
-    if (room === null || accountJoinsInFlight.has(clientId)) return
-    // Código errado não chega a gastar conferência: recusa (e derruba) como a sessão faria.
-    if (code !== currentRoom?.code) {
-      void sendThenKick({ outbound: [{ clientId, msg: { type: 'error', reason: 'bad_code' } }] }, clientId)
-      return
-    }
-    accountJoinsInFlight.add(clientId)
-    try {
-      const verdict = await conferirCredencial(contas, name, credential)
-      // A conexão caiu (ou a sala fechou) enquanto conferia: não há a quem responder.
-      if (session !== room || !accountJoinsInFlight.has(clientId)) return
-      if (!verdict.ok) {
-        const retry = verdict.esperarS === undefined ? {} : { retryInS: verdict.esperarS }
-        void sendThenKick({ outbound: [{ clientId, msg: { type: 'account.refused', reason: verdict.motivo, ...retry } }] }, clientId)
-        return
-      }
-      const before = room.listPlayers()
-      const result = room.joinWithAccount(clientId, { code, conta: verdict.conta }, world())
-      concludeMessage(clientId, result, before, false)
-      if (credential.kind !== 'pin' || result.contaEntrou === undefined) return
-      const token = await contas.lembrarAparelho(verdict.conta.id, credential.deviceLabel)
-      if (session !== room || !accountJoinsInFlight.has(clientId)) return
-      if (token === null) toastSink.push('error', accountDeviceFailedText(verdict.conta.nome))
-      else void dispatch({ outbound: [{ clientId, msg: { type: 'account.device', token } }] })
-    } finally {
-      accountJoinsInFlight.delete(clientId)
-    }
-  }
-
-  /** O que vem depois da resposta da sessão: despachar, avisar o mestre, gravar, refazer o mapa de todos. */
-  const concludeMessage = (clientId: string, result: HostResult, before: PlayerInfo[], wasJoined: boolean) => {
-    if (session === null) return
-    const rejectedJoin =
-      !wasJoined && result.outbound.some((o) => (o.msg.type === 'error' && KICK_ON_JOIN_ERROR.has(o.msg.reason)) || o.msg.type === 'account.refused')
-    if (rejectedJoin) {
-      // Conexão que nem entrou manda lixo, código que a sessão recusa ou é TV recusada: responde
-      // e libera a vaga no Rust. O código errado de verdade o Rust já barra antes
-      // de chegar aqui; esta recusa é a defesa da sessão, não o caminho comum.
-      void sendThenKick(result, clientId)
-      return
-    }
-    // Pino livre: a passagem já vem decidida. O `scene.changed` do resultado
-    // só pode sair DEPOIS de a ficha mudar de cena, então quem despacha é a
-    // mesma conclusão do "Deixar ir".
-    if (result.applyTransfer !== undefined) completeTransfer(result, result.applyTransfer)
-    // Item livre ou "Dar a…": grava antes de responder, pelo mesmo motivo.
-    else if (result.applyItems !== undefined) completeItems(result, result.applyItems)
-    else {
-      const sent = dispatch(result)
-      // Aba nova da mesma pessoa: a velha lê "session.replaced" e só depois cai.
-      const replaced = result.replacedClientId
-      if (replaced !== undefined) void sent.then(() => dropReplaced(replaced))
-    }
-    if (result.returnCandidate !== undefined) askReturn(result.returnCandidate)
-    if (!wasJoined) {
-      // Voltou (resume) quem teve a ficha guardada: ela volta ao mapa, de novo dele.
-      const joined = session.listPlayers().find((p) => p.clientId === clientId)
-      const restored = joined !== undefined && restoreStoredOf(joined.playerId, joined.playerId).length > 0
-      // Voltou quem teve a ficha emprestada: quem a jogava precisa do mapa sem ela.
-      // CONTAS: quem entrou com a conta ganhou ficha — os colegas veem o dono novo no mapa de agora.
-      const accountTokens = result.contaEntrou !== undefined && result.contaEntrou.tokenIds.length > 0
-      // MUNDO DO LIVRO: idem para quem entrou pelo nome ligado a fichas.
-      const namedTokens = result.fichasPeloNome !== undefined && result.fichasPeloNome.tokenIds.length > 0
-      if (restored || accountTokens || namedTokens || result.loansReturned !== undefined) broadcastNow()
-    }
-    // A Ana voltou pelo resume: a pergunta "Ana voltou?" que outro aparelho provocou já não vale.
-    pruneReturnToasts()
-    if (result.signal !== undefined) deps.onSignal?.(result.signal)
-    if (result.playerLaser !== undefined) deps.onPlayerLaser?.(result.playerLaser)
-    if (result.medidaDoJogador !== undefined) deps.onMedidaDoJogador?.(result.medidaDoJogador)
-    if (result.call !== undefined) announceCall(result.call)
-    // Mão baixada: a linha do chamado sai da caixa.
-    pruneCallToasts()
-    if (result.pointAction !== undefined) askPointAction(result.pointAction)
-    if (result.diceRoll !== undefined) deps.onDiceRoll?.(result.diceRoll)
-    persistChatLine(result)
-    if (result.chatChanged === true) notifyMasterChat()
-    if (result.seatClaim !== undefined) askSeatClaim(result.seatClaim)
-    if (result.applyMove !== undefined) {
-      const { tokenId, x, y, sceneId } = result.applyMove
-      // Cena aberta: a mesma chamada de sempre, sem o quarto argumento.
-      if (sceneId === undefined) deps.applyMove(tokenId, x, y)
-      else deps.applyMove(tokenId, x, y, sceneId)
-      // Caça 12/11 (O1): a tela de quem andou sai já; a dos colegas da cena dele, uma por tarefa logo em seguida.
-      broadcastNow({ primeiro: clientId })
-    }
-    if (result.applyDoor !== undefined) {
-      // Todos veem a porta nova: o mestre pela store, os jogadores pelo snapshot imediato.
-      applyDoorAndBroadcast(result.applyDoor)
-      // Com a chave, o aviso é o `doorKeyLine` logo abaixo (e sem quem destranque a porta nem abriu).
-      // Com o ferrolho, é o da tranca: "passou o ferrolho" já diz que fechou.
-      if (result.applyDoor.unlock !== true && result.trancaAviso === undefined) announceDoor(result.applyDoor)
-    }
-    if (result.applyNivelDaAgua !== undefined) applyNivelDaAguaAndBroadcast(result.applyNivelDaAgua)
-    if (result.trancaAviso !== undefined) {
-      announceTranca(result.trancaAviso)
-      // Ferrolho sem porta a mexer, ou barra de pino: só a sessão mudou, e a
-      // marca de quem está do lado da tranca sai no recorte novo.
-      if (result.applyDoor === undefined) broadcastNow()
-    }
-    // TELA RECUSADA (análise 18/11/2026, 2.2): a tela do jogador ficou parada; o mestre fica sabendo qual campo.
-    if (result.telaRecusada !== undefined) {
-      const quem = result.telaRecusada.playerName === '' ? 'um jogador' : result.telaRecusada.playerName
-      toastSink.push('error', `A tela de ${quem} recusou o mapa (campo "${result.telaRecusada.campo}") e ficou parada na anterior. Peça para ele recarregar a página; se voltar, avise o Claude.`)
-    }
-    // Sem quem destranque, a porta não abriu: o aviso não pode dizer que abriu.
-    if (result.doorKeyUsed !== undefined && deps.unlockAndOpenDoor !== undefined) toastSink.push('info', doorKeyLine(result.doorKeyUsed))
-    if (result.peek !== undefined) announcePeek(result.peek)
-    // DAR ITEM: só depois de gravar (o `completeItems` acima); sem quem grave, nada mudou de mão e ninguém é avisado.
-    if (result.doacao !== undefined && deps.applyItems !== undefined) announceDoacao(result.doacao)
-    if (result.barDispute !== undefined) askBarDispute(result.barDispute)
-    if (result.travelRequest !== undefined) {
-      if (deps.applyTransfer === undefined) {
-        // Integrador sem transferência: ninguém do lado do mestre saberia atender.
-        void dispatch(session.denyTravel(result.travelRequest.requestId))
-      } else askTravel(result.travelRequest)
-    }
-    if (result.travelCancelled !== undefined) dropTravelToast(result.travelCancelled)
-    if (result.doorRequest !== undefined) {
-      // Integrador sem quem destranque: a pergunta não teria resposta que abrisse a porta.
-      if (deps.unlockAndOpenDoor === undefined) void dispatch(session.denyDoorRequest(result.doorRequest.requestId))
-      else askDoor(result.doorRequest)
-    }
-    if (result.hideRequest !== undefined) {
-      // Integrador sem quem esconda a ficha: "Deixar" não teria o que fazer.
-      if (deps.hideToken === undefined) void dispatch(session.denyHide(result.hideRequest.requestId))
-      else askHide(result.hideRequest)
-    }
-    if (result.itemRequest !== undefined) {
-      // Integrador sem quem grave a mochila: "Deixar" não teria como entregar.
-      if (deps.applyItems === undefined) void dispatch(session.denyItemRequest(result.itemRequest.requestId))
-      else askItem(result.itemRequest)
-    }
-    if (result.pedidoAoNpc !== undefined) {
-      // Integrador sem quem grave a mochila: "Aceitar" não teria como entregar.
-      if (deps.applyItems === undefined) void dispatch(session.recusarPedidoAoNpc(result.pedidoAoNpc.requestId, ''))
-      else askPedidoAoNpc(result.pedidoAoNpc)
-    }
-    // "Mostrar meu mapa a…" aceito: o colega recebe o trecho no snapshot de agora.
-    if (result.mapShared !== undefined) broadcastNow()
-    if (result.actionRequest !== undefined) askAction(result.actionRequest)
-    if (result.myNotesChanged === true) scheduleMyNotesSave()
-    if (result.purchaseRequest !== undefined) {
-      // Integrador sem quem grave a mochila: "Vender" não teria como entregar.
-      if (deps.applyItems === undefined) void dispatch(session.denyPurchase(result.purchaseRequest.requestId))
-      else askPurchase(result.purchaseRequest)
-    }
-    if (result.tradeUpdate !== undefined) announceTrade(result.tradeUpdate)
-    if (result.chamadaDeCabine !== undefined) announceCabineCall(result.chamadaDeCabine)
-    if (result.letter !== undefined) askLetter(result.letter)
-    // ESPIAR PELA PASSAGEM: o mestre lê quem olhou e para onde, e decide se alguém de lá percebe.
-    if (result.pinPeek !== undefined) {
-      const { playerName, pinLabel, toSceneName } = result.pinPeek
-      toastSink.push('info', `${playerName} espiou por ${pinLabel} → ${toSceneName}`)
-    }
-    if (result.applyTokenEdit !== undefined && deps.applyTokenEdit !== undefined) {
-      // Mesma regra da porta: o mestre vê pela store, os outros jogadores pelo snapshot imediato.
-      deps.applyTokenEdit(result.applyTokenEdit)
-      broadcastNow()
-    }
-    if (result.applyPersonagem !== undefined && deps.applyPersonagem !== undefined) {
-      // O mestre vê pela aventura (a janela da ficha aberta acompanha); quem
-      // pediu já recebeu a ficha nova na resposta, e o broadcast não a repete.
-      deps.applyPersonagem(result.applyPersonagem)
-      broadcastNow()
-      const { criadoPor, ajustadoPor, personagem } = result.applyPersonagem
-      if (criadoPor !== undefined) toastSink.push('info', `${criadoPor} criou a ficha de personagem ${personagem.nome}.`)
-      // AJUSTE RÁPIDO do jogador: UM aviso por jogador e ficha, trocado no
-      // lugar a cada pedido (a chave), com o que ele mudou na última janela
-      // já juntado — dez cliques no "−" são "HP 600 → 590", não dez avisos.
-      const linhas = ajustadoPor === undefined ? [] : linhasDoAviso(personagem.historico, ajustadoPor)
-      if (ajustadoPor !== undefined && linhas.length > 0) {
-        toastSink.push('info', `${ajustadoPor} ajustou ${personagem.nome}: ${linhas.join(' · ')}`, undefined, { chave: `ajuste-da-ficha:${personagem.id}:${ajustadoPor}` })
-      }
-    }
-    if (result.applyLock !== undefined && deps.applyLock !== undefined) {
-      // Mesma regra da porta: o cartão do jogador perde a fechadura no snapshot de agora.
-      deps.applyLock(result.applyLock)
-      broadcastNow()
-    }
-    if (result.lockAttempt !== undefined) tellLockAttempt(result.lockAttempt)
-    if (result.applyMark !== undefined && deps.applyMark !== undefined) {
-      // Mesma regra da porta: o mestre vê pela store, quem conhece o ponto pelo snapshot de agora.
-      deps.applyMark(result.applyMark)
-      broadcastNow()
-      tellMarkPlaced(result.applyMark)
-    }
-    if (result.secretCheckAnswer !== undefined) {
-      // Só na tela do mestre: o painel e o aviso. Não há `net_send` com o resultado.
-      const answer = result.secretCheckAnswer
-      toastSink.push('info', secretCheckAnswerText(answer.playerName, answer.label, answer.result), PLAYER_JOINED_TOAST_MS)
-      notifySecretChecksIfChanged()
-    }
-    if (result.dancaDesfecho !== undefined) aplicarDesfechoDaDanca(result.dancaDesfecho)
-    if (result.applyObjetoAberto !== undefined) aplicarObjetoAberto(result.applyObjetoAberto)
-    if (result.applyPuzzle !== undefined) aplicarPuzzle(result.applyPuzzle)
-    if (result.tentativaNaFechadura !== undefined) useTentativasNasFechadurasStore.getState().registrar(result.tentativaNaFechadura)
-    if (result.applyDocumento !== undefined) aplicarDocumento(result.applyDocumento)
-    if (result.waitsChanged === true) onWaitsChanged()
-    if (result.applyPiso !== undefined && deps.applyPiso !== undefined) {
-      // O jogador que subiu recebe o piso novo, e quem ficou deixa de vê-lo, no snapshot imediato.
-      deps.applyPiso(result.applyPiso)
-      broadcastNow()
-    }
-    if (result.applyVehicle !== undefined && deps.applyVehicle !== undefined) {
-      // Quem subiu (ou desceu) lê "No veículo" — e o motorista novo, o dele — no snapshot imediato.
-      deps.applyVehicle(result.applyVehicle)
-      broadcastNow()
-    }
-    notifyPlayersIfChanged()
-    notifyDancaIfChanged()
-    notifyFogoIfChanged()
-    notifyBolhaIfChanged()
-    notifyAlavancaIfChanged()
-    notifyPescaIfChanged()
-    notifyTiroIfChanged()
-    notifyJogosDeMesaIfChanged()
-    notifyPuzzlesIfChanged()
-    if (wasJoined) return
-    if (session.isTable(clientId)) announceTable()
-    else if (result.reclaimed !== undefined) announceReclaim(result.reclaimed)
-    else if (result.contaEntrou !== undefined && result.contaEntrou.tokenIds.length > 0) announceAccountJoin(result.contaEntrou)
-    else if (result.fichasPeloNome !== undefined && result.fichasPeloNome.tokenIds.length > 0) announceNamedJoin(result.fichasPeloNome)
-    // Troca de aba da mesma pessoa não é chegada; e quem provocou "Ana voltou?" já tem o aviso dele na Caixa.
-    else if (result.replacedClientId === undefined && result.returnCandidate === undefined) {
-      announceJoin(clientId, new Set(before.filter((p) => !p.connected).map((p) => p.playerId)))
-    }
-    // MUNDO DO LIVRO: o que não deu para entregar (D2 sem token; ficha com outro do mesmo nome).
-    const { contaEntrou, fichasPeloNome } = result
-    if (contaEntrou?.semToken !== undefined) announceUndelivered(contaEntrou.playerId, contaEntrou.nome, contaEntrou.semToken, [])
-    if (fichasPeloNome !== undefined) announceUndelivered(fichasPeloNome.playerId, fichasPeloNome.nome, fichasPeloNome.semToken, fichasPeloNome.jaComOutro)
-  }
+  const {
+    onMessage,
+  } = criarMensagensNaPonte({
+    deps,
+    now,
+    toastSink,
+    lerSessao: () => session,
+    lerSalaAtual: () => currentRoom,
+    lastHeard,
+    awayClients,
+    gzipClients,
+    largadasEmCurso,
+    accountJoinsInFlight,
+    world,
+    notifyPlayersIfChanged,
+    scheduleMyNotesSave,
+    notifyMasterChat,
+    persistChatLine,
+    notifyDancaIfChanged,
+    notifyPuzzlesIfChanged,
+    notifyPescaIfChanged,
+    notifyFogoIfChanged,
+    notifyBolhaIfChanged,
+    notifyTiroIfChanged,
+    notifyJogosDeMesaIfChanged,
+    aplicarDesfechoDaDanca,
+    notifyAlavancaIfChanged,
+    aplicarObjetoAberto,
+    aplicarPuzzle,
+    aplicarDocumento,
+    notifySecretChecksIfChanged,
+    dispatch,
+    receberFalhaDeSom,
+    receberDoVideo,
+    sendThenKick,
+    broadcastNow,
+    onWaitsChanged,
+    announceTable,
+    announceJoin,
+    announceAccountJoin,
+    announceNamedJoin,
+    announceUndelivered,
+    announceReclaim,
+    completeItems,
+    askSeatClaim,
+    askItem,
+    askPedidoAoNpc,
+    askPurchase,
+    announceTrade,
+    applyDoorAndBroadcast,
+    applyNivelDaAguaAndBroadcast,
+    announceTranca,
+    announceDoacao,
+    askBarDispute,
+    askDoor,
+    askHide,
+    announceCall,
+    pruneCallToasts,
+    askPointAction,
+    askAction,
+    askLetter,
+    completeTransfer,
+    announceDoor,
+    askTravel,
+    dropReplaced,
+    askReturn,
+    restoreStoredOf,
+    pruneReturnToasts,
+    announcePeek,
+    dropTravelToast,
+    announceCabineCall,
+    tellLockAttempt,
+    tellMarkPlaced,
+  })
 
   /**
    * A conexão `clientId` caiu — pelo `close` do Rust ou pela varredura de quem
@@ -2911,729 +1819,95 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       broadcastNow()
     },
 
-    setVisionRadius(playerId, radius) {
-      if (session === null) return
-      session.setVisionRadius(playerId, radius)
-      // Arrastar o slider dispara dezenas de onChange: um snapshot por janela basta.
-      scheduleBroadcast()
-      notifyPlayersIfChanged()
-    },
-
-    setVisionFactor(playerId, factor) {
-      if (session === null) return
-      session.setVisionFactor(playerId, factor)
-      scheduleBroadcast()
-      notifyPlayersIfChanged()
-    },
-
-    setPinAudience(pinId, playerIds) {
-      if (session === null) return
-      session.setPinAudience(pinId, playerIds)
-      broadcastNow()
-      notifyPinAudiencesIfChanged()
-    },
-
-    lerCenario(pinId, playerIds) {
-      if (session === null) return null
-      // A todos = a quem VÊ o pino no último recorte: o broadcast pendente (zona revelada, "Quem vê" mudado agora) sai antes.
-      if (pendingBroadcast !== null) broadcastNow()
-      const { result, para } = session.lerCenario(pinId, playerIds, world())
-      if (para.length === 0) return []
-      // O mapa sai antes da revelação: o "!" "só quando eu mandar" já chega com o texto.
-      broadcastNow()
-      void dispatch(result)
-      // "Escolher" pôs no "Quem vê" quem não estava: a ficha do pino relê.
-      notifyPinAudiencesIfChanged()
-      return para
-    },
-
-    dizerFala(pinId, falaId, playerIds) {
-      if (session === null) return null
-      if (pendingBroadcast !== null) broadcastNow()
-      const { result, para } = session.dizerFala(pinId, falaId, playerIds, world())
-      if (para.length === 0) return []
-      // O mapa sai antes: a entrada já está no "?" dele quando a pista chega ao caderno.
-      broadcastNow()
-      void dispatch(result)
-      notifyPinCluesIfChanged()
-      notifyPinAudiencesIfChanged()
-      return para
-    },
-
-    showPin(playerId, pinId) {
-      if (session === null) return null
-      const result = session.showPin(playerId, pinId, world())
-      if (result.outbound.length === 0) return false
-      // O mapa com a lista nova sai antes do cartão: o pino (se à vista) já
-      // está no mapa dela quando o cartão abre.
-      broadcastNow()
-      void dispatch(result)
-      notifyPinAudiencesIfChanged()
-      return true
-    },
-
-    setSecretReveal(itemId, playerIds) {
-      if (session === null) return
-      session.setSecretReveal(itemId, playerIds)
-      broadcastNow()
-      notifySecretRevealsIfChanged()
-    },
-
-    revealPlan(playerId) {
-      if (session === null) return
-      session.revealPlan(playerId, world())
-      broadcastNow()
-    },
-
-    hidePlan(playerId) {
-      if (session === null) return
-      session.hidePlan(playerId, world())
-      broadcastNow()
-    },
-
-    forgetPlayerMemory(playerId) {
-      if (session === null) return
-      // Sem a cena: a sessão esquece todas (e as memórias das fichas dele), não só a de agora.
-      session.hidePlan(playerId)
-      broadcastNow()
-    },
-
-    seatSeedFor(tokenId) {
-      if (session === null) return null
-      // Os mesmos assentos e o mesmo explorado que `saveTableNow`/`saveExplorationNow` gravariam, sem gravar.
-      const held = heldTokenIds()
-      // O fator não vai na mesa: só quem está na sala tem um (a lista sem mundo não mexe em nada).
-      const dono = session.listPlayers().find((player) => player.tokenIds.includes(tokenId))
-      return sementeDosAssentos(session.savedSeats(held), session.savedExploration(held), tokenId, dono === undefined ? null : dono.visionFactor)
-    },
-
-    revealPlanFor(sceneId, playerIds) {
-      if (session === null) return null
-      const granted = session.revealPlanFor(sceneId, playerIds, world())
-      if (granted > 0) broadcastNow()
-      return granted
-    },
-
-    giveGroupView(playerId) {
-      if (session === null) return null
-      const colleagues = session.giveGroupView(playerId, world())
-      if (colleagues > 0) broadcastNow()
-      return colleagues
-    },
-
-    shareMap(fromPlayerId, toPlayerId) {
-      if (session === null) return false
-      const result = session.shareMap(fromPlayerId, toPlayerId, world())
-      if (result.mapShared === undefined) return false
-      // O aviso primeiro, o trecho novo no snapshot logo atrás.
-      void dispatch(result)
-      broadcastNow()
-      return true
-    },
-
-    giveRoomsMap(playerId, sceneId, roomIds) {
-      if (session === null) return 0
-      const result = session.giveRoomsMap(playerId, sceneId, roomIds, world())
-      if (result.mapRefused !== undefined) return result.mapRefused.reason
-      if (result.mapGiven === undefined) return 0
-      // O aviso primeiro, as Salas novas no snapshot logo atrás.
-      void dispatch(result)
-      broadcastNow()
-      return result.mapGiven.roomIds.length
-    },
-
-    sendPlayer(playerId, toSceneId, pinId, gatherAt, tokenId) {
-      if (session === null) return false
-      const result = session.sendPlayer(playerId, toSceneId, pinId, world(), gatherAt, tokenId)
-      const transfer = result.applyTransfer
-      // Mesmo caminho do "Deixar ir" (`answerTravel`): a ficha muda de cena
-      // antes do `scene.changed` sair, e o snapshot da cena nova vem atrás.
-      const moved = transfer !== undefined && moveAndLog(transfer)
-      // O pedido de passagem que ele tinha morreu na sessão: o aviso do mestre sai junto.
-      pruneTravelToasts()
-      if (!moved) {
-        // Quem seria levado junto e perdeu o pedido que esperava o mestre lê a recusa dele.
-        if (result.lostTravels !== undefined) void dispatch({ outbound: result.lostTravels })
-        // Mesmo sem mover, o pedido que ele tinha pode ter morrido: o selo acompanha.
-        notifyPlayersIfChanged()
-        return false
-      }
-      void dispatch(result)
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    bringToken(playerId, tokenId) {
-      if (session === null) return false
-      const transfer = session.bringToken(playerId, tokenId, world()).applyTransfer
-      // Não é viagem: nem diário nem "Você chegou". A ficha muda de cena pela
-      // store, e o próximo snapshot a mostra ao dono.
-      const moved = transfer !== undefined && (deps.applyTransfer?.(transfer) ?? false)
-      if (!moved) return false
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    undoTravel(entryId) {
-      if (session === null) return false
-      const entry = travelLog.find((e) => e.id === entryId)
-      if (entry === undefined || !undoableTravelIds(travelLog).has(entryId)) return false
-      // O "Desfazer" do diário devolve também o tamanho que ela tinha na partida.
-      const back = { sceneId: entry.fromSceneId, x: entry.fromX, y: entry.fromY, size: entry.fromSize }
-      return returnAlong(entry.playerId, entry.tokenId, back, entryId)
-    },
-
-    returnPlayer(playerId, tokenId, back) {
-      // A última viagem dele, se foi ESTA ida: a volta a tira do diário, como o "Desfazer" de lá.
-      const last = travelLog.find((e) => e.playerId === playerId)
-      const sameTrip = last !== undefined && last.tokenId === tokenId && last.fromSceneId === back.sceneId
-      return returnAlong(playerId, tokenId, back, sameTrip ? last.id : null)
-    },
-
-    disembarkCaravan(sceneId) {
-      return disembark(sceneId)
-    },
-
-    answerTravel(requestId, allow) {
-      answerTravel(requestId, allow)
-    },
-
-    sceneNote(sceneId, text, playerIds) {
-      if (session === null) return null
-      const result = session.sceneNote(sceneId, text, world(), playerIds)
-      void dispatch(result)
-      return result.outbound.length
-    },
-
-    sceneAlarm(sceneIds, text) {
-      if (session === null) return null
-      const before = session.activeAlarm()?.id
-      const result = session.sceneAlarm(sceneIds, text, world())
-      // Recusado (texto vazio, nenhuma cena que exista): o alarme não mudou.
-      if (session.activeAlarm()?.id === before) return null
-      void dispatch(result)
-      // O resultado também leva o fim do alarme antigo a quem ficou fora: conta só quem recebeu o novo.
-      return result.outbound.filter((out) => out.msg.type === 'scene.alarm').length
-    },
-
-    endAlarm() {
-      if (session === null) return
-      void dispatch(session.endAlarm(world()))
-    },
-
-    activeAlarm() {
-      return session?.activeAlarm() ?? null
-    },
-
-    setTableScene(key) {
-      if (session === null) return
-      session.setTableScene(key)
-      broadcastNow()
-    },
-
-    tableKey() {
-      return session?.tableKey() ?? null
-    },
-
-    setScenePaused(sceneId, paused) {
-      if (session === null) return false
-      void dispatch(session.setScenePaused(sceneId, paused, world()))
-      return true
-    },
-
-    playerNote(playerId, text) {
-      if (session === null) return null
-      const result = session.playerNote(playerId, text, world())
-      void dispatch(result)
-      return result.delivery
-    },
-
-    alvosDaEntregaDoNpc(npcTokenId) {
-      return session === null ? [] : session.alvosDaEntregaDoNpc(npcTokenId, world())
-    },
-
-    entregarDoNpc(entrega) {
-      if (session === null) return 'Abra a sala: a entrega vai a uma ficha de jogador.'
-      if (deps.applyItems === undefined) return 'Esta mesa não grava itens.'
-      const result = session.entregarDoNpc(entrega, world())
-      if (result.recusa !== undefined) return result.recusa
-      if (result.applyItems === undefined) return 'Não deu para entregar.'
-      deps.applyItems(result.applyItems)
-      // O recorte novo (com o item e a imagem dele) sai antes do aviso: o aviso nunca chega antes do item.
-      broadcastNow()
-      void dispatch(result)
-      return null
-    },
-
-    avisarEntregaDaFicha(aviso) {
-      if (session === null) return
-      const result = session.avisarEntregaDaFicha(aviso, world())
-      if ((result.avisosDaEntrega ?? []).length === 0) return
-      // A ficha já gravou (o funil da aventura): o recorte com o item sai antes do aviso, como no "Entregar item".
-      broadcastNow()
-      void dispatch(result)
-    },
-
-    proposeTrade(playerId, tokenId, proposta) {
-      // Sem quem grave a mochila, "Aceitar" não teria como entregar: a oferta nem sai.
-      if (session === null || deps.applyItems === undefined) return 'unavailable'
-      const result = session.proposeTrade(playerId, tokenId, proposta, world())
-      if (result.offerId === null) return result.refusal ?? 'unavailable'
-      void dispatch(result)
-      const offer = result.outbound[0]?.msg
-      const name = session.listPlayers().find((p) => p.playerId === playerId)?.name ?? ''
-      if (offer?.type === 'trade.offer') {
-        const oferta = tradeSideText(offer.dou.itens, offer.dou.moedas)
-        const pedido = tradeSideText(
-          offer.peco.itens.map((item) => item.nome),
-          offer.peco.moedas,
-        )
-        showOpenTrade(result.offerId, tradeOfferLine(name, offer.de, oferta, pedido))
-      }
-      return 'sent'
-    },
-
-    rollDice(request, hidden) {
-      if (session === null) return null
-      const result = session.masterRoll(request, hidden)
-      void dispatch(result)
-      // A tela do mestre mostra pelo mesmo caminho da rolagem de um jogador.
-      if (result.diceRoll !== undefined) deps.onDiceRoll?.(result.diceRoll)
-      return result.diceRoll ?? null
-    },
-
-    masterChatSend(text) {
-      if (session === null) return false
-      const result = session.masterChatSend(text)
-      if (!result.sent) return false
-      void dispatch(result)
-      persistChatLine(result)
-      notifyMasterChat()
-      return true
-    },
-
-    masterChatDelete(sceneKey, id) {
-      if (session === null) return false
-      const result = session.masterChatDelete(sceneKey, id)
-      if (!result.deleted) return false
-      void dispatch(result)
-      // Some para todos E sai do disco: o arquivo do canal é reescrito sem a linha.
-      persistChat(() => deps.deleteChat?.(sceneKey, id))
-      notifyMasterChat()
-      return true
-    },
-
-    noise(x, y, rangeCells) {
-      if (session === null) return null
-      const result = session.noise(x, y, rangeCells, world())
-      void dispatch(result)
-      return result.outbound.length
-    },
-
-    secretCheck(label, playerIds) {
-      if (session === null) return null
-      const result = session.secretCheck(label, playerIds)
-      void dispatch(result)
-      notifySecretChecksIfChanged()
-      const id = result.secretCheckId
-      // Pedidos, não envios: quem caiu entra na conta e recebe ao voltar.
-      return id === undefined ? 0 : (session.secretChecks().find((check) => check.id === id)?.asked.length ?? 0)
-    },
-
-    closeSecretCheck(checkId) {
-      if (session === null) return
-      void dispatch(session.closeSecretCheck(checkId))
-      notifySecretChecksIfChanged()
-    },
-
-    convidarParaDanca(pinId, playerIds) {
-      const result = comandoDaDanca((room) => room.convidarParaDanca(pinId, playerIds, world()))
-      return result === null ? null : result.convite
-    },
-
-    comecarDanca() {
-      return comandoDaDanca((room) => room.comecarDanca())?.comecou === true
-    },
-
-    pausarDanca() {
-      return comandoDaDanca((room) => room.pausarDanca())?.ok === true
-    },
-
-    retomarDanca() {
-      return comandoDaDanca((room) => room.retomarDanca())?.ok === true
-    },
-
-    encerrarDanca() {
-      return comandoDaDanca((room) => room.encerrarDanca())?.ok === true
-    },
-
-    danca() {
-      return session === null ? null : session.danca()
-    },
-
-    convidarParaFogo(pinId, convidados, modo) {
-      const result = comandoDoFogo((room) => room.convidarParaFogo(pinId, convidados, modo, world()))
-      return result === null ? null : result.convite
-    },
-
-    mudarFerramentaNoFogo(playerId, ferramenta) {
-      return comandoDoFogo((room) => room.mudarFerramentaNoFogo(playerId, ferramenta))?.ok === true
-    },
-
-    convidarParaBolha(pinId, playerIds, modo) {
-      const result = comandoDaBolha((room) => room.convidarParaBolha(pinId, playerIds, modo, world()))
-      return result === null ? null : result.convite
-    },
-
-    comecarBolha(dificuldade) {
-      return comandoDaBolha((room) => room.comecarBolha(dificuldade))?.comecou === true
-    },
-
-    pausarBolha() {
-      return comandoDaBolha((room) => room.pausarBolha())?.ok === true
-    },
-
-    retomarBolha() {
-      return comandoDaBolha((room) => room.retomarBolha())?.ok === true
-    },
-
-    encerrarBolha() {
-      return comandoDaBolha((room) => room.encerrarBolha())?.ok === true
-    },
-
-    bolha() {
-      return session === null ? null : session.bolha()
-    },
-
-    convidarParaAlavanca(pinId, playerIds) {
-      const result = comandoDaAlavanca((room) => room.convidarParaAlavanca(pinId, playerIds, world()))
-      return result === null ? null : result.convite
-    },
-
-    comecarAlavanca() {
-      return comandoDaAlavanca((room) => room.comecarAlavanca())?.comecou === true
-    },
-
-    pausarAlavanca() {
-      return comandoDaAlavanca((room) => room.pausarAlavanca())?.ok === true
-    },
-
-    retomarAlavanca() {
-      return comandoDaAlavanca((room) => room.retomarAlavanca())?.ok === true
-    },
-
-    encerrarAlavanca() {
-      return comandoDaAlavanca((room) => room.encerrarAlavanca())?.ok === true
-    },
-
-    alavanca() {
-      return session === null ? null : session.alavanca()
-    },
-
-    vivoDaAlavanca() {
-      return session === null ? null : session.vivoDaAlavanca()
-    },
-
-    comecarFogo(dificuldade) {
-      return comandoDoFogo((room) => room.comecarFogo(dificuldade))?.comecou === true
-    },
-
-    pausarFogo() {
-      return comandoDoFogo((room) => room.pausarFogo())?.ok === true
-    },
-
-    retomarFogo() {
-      return comandoDoFogo((room) => room.retomarFogo())?.ok === true
-    },
-
-    encerrarFogo() {
-      return comandoDoFogo((room) => room.encerrarFogo())?.ok === true
-    },
-
-    fogo() {
-      return session === null ? null : session.fogo()
-    },
-
-    convidarParaPesca(pinId, playerIds) {
-      const result = comandoDaPesca((room) => room.convidarParaPesca(pinId, playerIds, world()))
-      return result === null ? null : result.convite
-    },
-
-    pausarPesca(pinId) {
-      return comandoDaPesca((room) => room.pausarPesca(pinId))?.ok === true
-    },
-
-    retomarPesca(pinId) {
-      return comandoDaPesca((room) => room.retomarPesca(pinId))?.ok === true
-    },
-
-    encerrarPesca(pinId) {
-      return comandoDaPesca((room) => room.encerrarPesca(pinId))?.ok === true
-    },
-
-    pesca() {
-      return session === null ? [] : session.pesca()
-    },
-
-    ofertaDaMesa(propId) {
-      return session === null ? null : session.ofertaDaMesa(propId, world())
-    },
-
-    desafiarNaMesa(propId, jogo, convidados) {
-      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world()))?.desafio ?? null
-    },
-
-    responderConviteDeMesa(convite, aceito) {
-      comandoDaMesaDeJogo((room) => room.responderConviteDeMesa(convite, aceito))
-    },
-
-    jogarNaMesa(partida, versao, indice) {
-      comandoDaMesaDeJogo((room) => room.jogarNaMesa(partida, versao, indice))
-    },
-
-    desistirNaMesa(partida) {
-      comandoDaMesaDeJogo((room) => room.desistirNaMesa(partida))
-    },
-
-    encerrarPartidaDeMesa(id) {
-      return comandoDaMesaDeJogo((room) => room.encerrarPartidaDeMesa(id))?.ok === true
-    },
-
-    jogosDeMesa() {
-      return session === null ? null : session.jogosDeMesa()
-    },
-
-    convidarParaTiro(pinId, playerIds) {
-      const result = comandoDoTiro((room) => room.convidarParaTiro(pinId, playerIds, world()))
-      return result === null ? null : result.convite
-    },
-
-    pausarTiro(pinId) {
-      return comandoDoTiro((room) => room.pausarTiro(pinId))?.ok === true
-    },
-
-    retomarTiro(pinId) {
-      return comandoDoTiro((room) => room.retomarTiro(pinId))?.ok === true
-    },
-
-    encerrarTiro(pinId) {
-      return comandoDoTiro((room) => room.encerrarTiro(pinId))?.ok === true
-    },
-
-    reabrirTiro(pinId) {
-      return comandoDoTiro((room) => room.reabrirTiro(pinId, world()))?.ok === true
-    },
-
-    tiro() {
-      return session === null ? [] : session.tiro()
-    },
-
-    abalo(origem, textos, vizinhas) {
-      if (session === null) return null
-      const result = session.abalo(origem, textos, vizinhas, world())
-      void dispatch(result)
-      return result.porFaixa
-    },
-
-    assignToken(playerId, tokenId) {
-      if (session === null) return
-      void dispatch(session.assignToken(playerId, tokenId))
-      broadcastNow()
-      notifyPlayersIfChanged()
-      // Atribuir por cima de um empréstimo desfaz o acordo: o despertador muda junto.
-      armLoanTimer()
-      // Ficha dada pelo painel: o pedido de ficha de quem a ganhou (ou de quem pedia esta) sai da caixa.
-      pruneTravelToasts()
-    },
-
-    unassignToken(playerId, tokenId) {
-      if (session === null) return
-      void dispatch(session.unassignToken(playerId, tokenId))
-      broadcastNow()
-      notifyPlayersIfChanged()
-      armLoanTimer()
-    },
-
-    lendToken(playerId, tokenId, terms) {
-      if (session === null) return
-      void dispatch(session.lendToken(playerId, tokenId, terms))
-      broadcastNow()
-      notifyPlayersIfChanged()
-      armLoanTimer()
-    },
-
-    async kick(clientId) {
-      if (session === null) return
-      const result = session.kick(clientId)
-      if (result.medidaDoJogador !== undefined) deps.onMedidaDoJogador?.(result.medidaDoJogador)
-      if (result.dancaDesfecho !== undefined) aplicarDesfechoDaDanca(result.dancaDesfecho)
-      notifyDancaIfChanged()
-      notifyFogoIfChanged()
-      notifyBolhaIfChanged()
-      notifyAlavancaIfChanged()
-      notifyPescaIfChanged()
-      notifyTiroIfChanged()
-      notifyJogosDeMesaIfChanged()
-      notifyPuzzlesIfChanged()
-      // O expulso devolve o ajudante: o prazo dele não acorda mais ninguém.
-      armLoanTimer()
-      pruneTravelToasts()
-      pruneCallToasts()
-      pruneReturnToasts()
-      pruneActionToasts()
-      notifyPlayersIfChanged()
-      notifyPinAudiencesIfChanged()
-      notifyPinCluesIfChanged()
-      notifySecretRevealsIfChanged()
-      notifySecretChecksIfChanged()
-      await sendThenKick(result, clientId)
-      // O `kicked` já apagou a tela; sem ele (jogador já fora da sessão) apaga aqui.
-      forgetScreen(clientId)
-    },
-
-    storeTokens(playerId) {
-      if (session === null || deps.removeToken === undefined || deps.restoreToken === undefined) return false
-      const player = session.listPlayers().find((p) => p.playerId === playerId)
-      // Emprestada, a ficha está em jogo com outro: guardar a tiraria do mapa debaixo dele.
-      if (player === undefined || player.connected || player.lentTo !== undefined) return false
-      // A emprestada fica: é do dono, e guardá-la no nome de quem a joga a tiraria do dono para sempre.
-      const own = ownTokenIdsOf(player)
-      if (own.length === 0) return false
-      const current = world()
-      const stored = [...(storedTokens.get(playerId) ?? [])]
-      for (const scene of [current.open, ...current.background]) {
-        // Ausente = a cena aberta (convenção de `applyMove`); cena de fundo sempre tem id.
-        const where = scene === current.open ? undefined : scene.sceneId
-        if (where === null) continue
-        for (const token of scene.map.tokens) {
-          if (!own.includes(token.id)) continue
-          stored.push({ token, sceneId: scene.sceneId })
-          // Sem dono enquanto guardada: a ficha não está em mapa nenhum. Ele está fora: não há a quem avisar.
-          session.unassignToken(playerId, token.id)
-          deps.removeToken(token.id, where)
-        }
-      }
-      if (stored.length === 0) return false
-      storedTokens.set(playerId, stored)
-      const names = stored.map(({ token }) => token.name).join(', ')
-      toastSink.push('info', `Ficha guardada: ${names}. Volta ao mapa quando ${player.name} voltar.`)
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    lendTokens(ownerId, borrowerId) {
-      if (session === null) return false
-      const result = session.lendTokens(ownerId, borrowerId, world())
-      if (result.lent.length === 0) {
-        toastSink.push('error', 'Não deu para emprestar: só a ficha de quem está fora, para quem está conectado e na mesma cena dela.')
-        return false
-      }
-      void dispatch(result)
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    endLoans(ownerId) {
-      if (session === null) return false
-      const result = session.endLoans(ownerId)
-      if (result.loansReturned === undefined) return false
-      void dispatch(result)
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    storedTokens() {
-      return [...storedTokens.values()].flatMap((stored) => stored.map((entry) => ({ ...entry })))
-    },
-
-    dismissPlayer(playerId) {
-      if (session === null) return false
-      const player = session.listPlayers().find((p) => p.playerId === playerId)
-      if (player === undefined || player.connected) return false
-      // Guardar nunca apaga ficha: quem é dispensado deixa a ficha no mapa, sem dono.
-      const restored = restoreStoredOf(playerId, null)
-      session.dismissPlayer(playerId)
-      if (restored.length > 0) toastSink.push('info', `De volta ao mapa, sem dono: ${restored.join(', ')}.`)
-      // A sessão esqueceu tudo dele, pedidos incluídos (a ação no ponto sobrevive à
-      // queda): a linha que sobrasse na Caixa seria um "Nada aqui" que não chega a ninguém.
-      pruneTravelToasts()
-      pruneCallToasts()
-      pruneReturnToasts()
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    handOverPlayer(playerId, heirId) {
-      if (session === null) return false
-      const list = session.listPlayers()
-      const player = list.find((p) => p.playerId === playerId)
-      const heir = list.find((p) => p.playerId === heirId)
-      if (player === undefined || heir === undefined || player.connected) return false
-      const result = session.handOverPlayer(playerId, heirId)
-      if (result === null) return false
-      void dispatch(result)
-      // A ficha guardada volta ao mapa já de quem recebeu: guardar nunca apaga ficha.
-      const restored = restoreStoredOf(playerId, heirId)
-      const current = world()
-      const tokensById = new Map([current.open, ...current.background].flatMap((scene) => scene.map.tokens).map((token) => [token.id, token.name]))
-      const names = [...result.handedTokens.flatMap((tokenId) => tokensById.get(tokenId) ?? []), ...restored]
-      const text = names.length > 0 ? `Fichas e mapa de ${player.name} passaram a ${heir.name}: ${names.join(', ')}.` : `O mapa de ${player.name} passou a ${heir.name}.`
-      toastSink.push('info', text)
-      // Como no Dispensar: o que sobrasse dele na Caixa não chegaria a ninguém.
-      pruneTravelToasts()
-      pruneCallToasts()
-      pruneReturnToasts()
-      broadcastNow()
-      notifyPlayersIfChanged()
-      return true
-    },
-
-    players() {
-      return playerList()
-    },
-
-    tokenVisionRadii(map) {
-      return session === null ? NO_OWNER_RADII : session.tokenVisionRadii(map)
-    },
-
-    connectedPlayerCount() {
-      if (session === null) return 0
-      return session.listPlayers(world()).filter((player) => player.connected).length
-    },
-
-    playerScreen(playerId) {
-      if (session === null) return null
-      // Sem mundo: só o `clientId` interessa, e isto roda a cada tela nova que sai.
-      const clientId = session.listPlayers().find((player) => player.playerId === playerId)?.clientId ?? null
-      return clientId === null ? null : screens.get(clientId)
-    },
-
-    watchPlayerScreens(listener) {
-      screenWatchers.add(listener)
-      return () => {
-        screenWatchers.delete(listener)
-      }
-    },
-
-    tokenSeenBy(tokenId) {
-      if (session === null) return null
-      // Sem mundo, como `playerScreen`: roda a cada recorte novo enquanto o painel está aberto.
-      const players = session.listPlayers()
-      if (players.some((player) => player.tokenIds.includes(tokenId))) return null
-      // A tela precisa ser do MAPA ABERTO: tela de outra cena não diz nada sobre esta ficha.
-      const openMapId = deps.getMap().id
-      return players.flatMap((player) => {
-        const screen = player.clientId === null ? null : screens.get(player.clientId)
-        if (screen === null || screen.kind !== 'map' || screen.map.id !== openMapId) return []
-        return screen.map.tokens.some((token) => token.id === tokenId) ? [player.name] : []
-      })
-    },
+    ...criarMetodosDasRevelacoesNaPonte({
+      lerSessao: () => session,
+      lerPendingBroadcast: () => pendingBroadcast,
+      heldTokenIds,
+      world,
+      notifyPlayersIfChanged,
+      notifyPinAudiencesIfChanged,
+      notifyPinCluesIfChanged,
+      notifySecretRevealsIfChanged,
+      dispatch,
+      broadcastNow,
+      scheduleBroadcast,
+    }),
+
+    ...criarMetodosDasPassagensEAvisosNaPonte({
+      deps,
+      lerSessao: () => session,
+      lerTravelLog: () => travelLog,
+      world,
+      moveAndLog,
+      returnAlong,
+      notifyPlayersIfChanged,
+      dispatch,
+      disembark,
+      broadcastNow,
+      pruneTravelToasts,
+      answerTravel,
+    }),
+
+    ...criarMetodosDaMesaNaPonte({
+      deps,
+      lerSessao: () => session,
+      world,
+      notifyMasterChat,
+      persistChat,
+      persistChatLine,
+      notifySecretChecksIfChanged,
+      dispatch,
+      broadcastNow,
+      showOpenTrade,
+    }),
+
+    ...criarMetodosDosMinijogosNaPonte({
+      lerSessao: () => session,
+      world,
+      comandoDoFogo,
+      comandoDaBolha,
+      comandoDoTiro,
+      comandoDaMesaDeJogo,
+      comandoDaPesca,
+      comandoDaAlavanca,
+      comandoDaDanca,
+      dispatch,
+    }),
+
+    ...criarMetodosDasFichasNaPonte({
+      deps,
+      toastSink,
+      lerSessao: () => session,
+      screens,
+      screenWatchers,
+      storedTokens,
+      world,
+      playerList,
+      notifyPlayersIfChanged,
+      notifyPinAudiencesIfChanged,
+      notifyPinCluesIfChanged,
+      notifySecretRevealsIfChanged,
+      notifyDancaIfChanged,
+      notifyPuzzlesIfChanged,
+      notifyPescaIfChanged,
+      notifyFogoIfChanged,
+      notifyBolhaIfChanged,
+      notifyTiroIfChanged,
+      notifyJogosDeMesaIfChanged,
+      aplicarDesfechoDaDanca,
+      notifyAlavancaIfChanged,
+      notifySecretChecksIfChanged,
+      dispatch,
+      forgetScreen,
+      sendThenKick,
+      broadcastNow,
+      armLoanTimer,
+      pruneTravelToasts,
+      pruneCallToasts,
+      pruneActionToasts,
+      restoreStoredOf,
+      pruneReturnToasts,
+    }),
 
     room() {
       return currentRoom
