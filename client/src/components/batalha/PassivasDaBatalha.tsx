@@ -5,22 +5,24 @@ import { aplicarPassaPeloEscudo, ehLembreteDaSaida, ehSaidaSemOSelo, motivoDaEsc
 import { alvoNoMotor } from '../../lib/condicoes/traducao'
 import { ehLembreteDoCustoDaForma, type CustoDaFormaNaTela } from '../../lib/batalha/custoPorTurno'
 import { BONUS_DA_PREPARACAO, NOME_DA_PREPARACAO, ehLembreteDaPreparacao } from '../../lib/batalha/preparacao'
-import { temEscolha, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
-import { CAMPO_DO_EFEITO, type LeituraDoCusto } from '../../lib/batalha/leituraDaFicha'
-import { gatilhosDaPassiva, passivasDe, passivasLigadas, seloDaOpcaoDaPassiva, textoDoPorTurno, type EstadoDaPassiva, type PassivaNaTira } from '../../lib/batalha/passivas'
+import { variantesDe } from '../../lib/batalha/escolhaEEvolucao'
+import { passivasDe, passivasLigadas, seloDaOpcaoDaPassiva, textoDoPorTurno, type PassivaNaTira } from '../../lib/batalha/passivas'
 import { numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { alvosDeMod, ehNomeDeSelo, selosDoToken } from '../../lib/batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { CombateParaJogador, SaidaParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { lerInteiro, textoDoCusto, type AlvoNaMira, type OpcaoNaTela, type PipDaVez } from './dadosDoMenu'
+import { lerInteiro, type PipDaVez } from './dadosDoMenu'
 import { LinhasDeMods, linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
 import { CabecaDaVez, Tira, andarComSetas, rasgo, semRolarDeLado, sementeDe } from './ListaDeTecnicas'
 import { ChipsDaOpcao } from './MiraDoGolpe'
 import './batalha.css'
 import './combate.css'
 import './passiva.css'
+import type { AlvoDaPassiva, PedirPassiva } from './daPassivasDaBatalha/tipos'
+import { ROTULO_DO_ESTADO, textoDosTurnos, detalheDaPassiva, semTexto, textoDaPassiva, resumoDaPassiva, detalheNaTira, quandoDispara, custoNaTira, gastoDoAtivar, nomeCurto, precisaPerguntar, opcoesDaPassiva, alvosOrdenados } from './daPassivasDaBatalha/textosDaPassiva'
+export type { AlvoDaPassiva, PedirPassiva } from './daPassivasDaBatalha/tipos'
 
 /**
  * AS PASSIVAS NA BATALHA (tipos de habilidade F3, seções 4b e 6 do plano
@@ -51,19 +53,7 @@ import './passiva.css'
  * jogador, pela conexão (o host confere a posse da ficha).
  */
 
-/** Uma ficha que pode receber o selo da passiva (a mesma lista da mira). */
-export type AlvoDaPassiva = Pick<AlvoNaMira, 'tokenId' | 'nome' | 'lado'>
 
-/** O pedido saiu? (`false` = sem conexão, ou a regra recusou na hora.) */
-export type PedirPassiva = (pedido: PedidoDePassiva) => boolean
-
-const ROTULO_DO_ESTADO: Record<EstadoDaPassiva, string> = { ativa: 'Ativa', pronta: 'Pronta', espera: 'Espera', sempre: 'Sempre' }
-
-/** A ordem dos alvos na escolha: oponentes primeiro, depois aliados, o dono por último. */
-const ORDEM_DO_LADO: Record<AlvoDaPassiva['lado'], number> = { outro: 0, aliado: 1, eu: 2 }
-
-/** C5: o corte do que a passiva faz na tira (duas linhas na largura do menu). */
-const RESUMO_NA_TIRA_MAX = 110
 
 // ───────────────────────────────────────────────────────────────────────────
 // De onde a tela tira as passivas
@@ -108,77 +98,6 @@ export function alvosDaOrdemParaPassiva(
   return alvos
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Textos
-// ───────────────────────────────────────────────────────────────────────────
-
-/** "Até desligar", "2 turnos". */
-function textoDosTurnos(turnos: number | null): string {
-  return turnos === null ? 'até desligar' : `${turnos} ${turnos === 1 ? 'turno' : 'turnos'}`
-}
-
-/** A linha de baixo da passiva: o estado e o porquê ("Pronta · Rodada 3", "Espera · ao acertar dois disparos"). */
-function detalheDaPassiva(passiva: PassivaNaTira): string {
-  switch (passiva.estado) {
-    case 'ativa':
-      return passiva.porTurno === null ? 'Ativa · desligue quando quiser' : 'Ativa · o efeito a cada turno lembra no começo da vez'
-    case 'sempre':
-      // E5 (D6): a passiva montada com gatilho dispara sozinha (ou pergunta antes) quando ele acontece.
-      return gatilhosDaPassiva(passiva.cartao).length > 0 ? `Dispara sozinha · ${passiva.textoDoGatilho}` : 'Vale sempre · não lembra'
-    case 'pronta':
-    case 'espera':
-      return `${ROTULO_DO_ESTADO[passiva.estado]} · ${passiva.textoDoGatilho}`
-  }
-}
-
-/** O campo que não diz nada: vazio, "-" ou só "Passiva". */
-function semTexto(texto: string): boolean {
-  return texto === '' || texto === '-' || texto.toLowerCase() === 'passiva'
-}
-
-/**
- * C5: o que a passiva faz: o Efeito da ficha; quando ele só diz "Passiva"
- * (a Fortaleza da May), os extras ("Regeneração de Juggernaut: ...") e, sem
- * eles, a Descrição (as Mecânicas gerais da fruta do Vagn). Nada = ''.
- */
-function textoDaPassiva(passiva: PassivaNaTira): string {
-  const { campos, extras } = passiva.cartao
-  const efeito = (campos[CAMPO_DO_EFEITO] ?? '').trim()
-  if (!semTexto(efeito)) return efeito
-  const dosExtras = extras
-    .filter((extra) => !semTexto(extra.valor.trim()))
-    .map((extra) => (extra.nome.trim() === '' ? extra.valor.trim() : `${extra.nome.trim()}: ${extra.valor.trim()}`))
-    .join(' · ')
-  if (dosExtras !== '') return dosExtras
-  const descricao = (campos.descricao ?? '').trim()
-  return semTexto(descricao) ? '' : descricao
-}
-
-/** C5: o que a passiva faz, para a tira (a tira corta em duas linhas; o papel tem o texto inteiro). Sem texto na ficha = `null`. */
-function resumoDaPassiva(passiva: PassivaNaTira): string | null {
-  const texto = textoDaPassiva(passiva)
-  if (texto === '') return null
-  return texto.length <= RESUMO_NA_TIRA_MAX ? texto : `${texto.slice(0, RESUMO_NA_TIRA_MAX).trimEnd()}…`
-}
-
-/** Quantas letras do começo bastam para dizer que dois textos são o mesmo. */
-const COMECO_COMPARADO = 32
-
-function mesmoComeco(a: string, b: string): boolean {
-  const corte = (texto: string) => texto.replace(/\s+/g, ' ').trim().slice(0, COMECO_COMPARADO).toLowerCase()
-  return corte(a) !== '' && corte(a) === corte(b)
-}
-
-/**
- * C5: na tira, o gatilho que é o próprio efeito não se repete: o estado já
- * está no canto ("ESPERA") e o resumo, logo abaixo, mostra o efeito.
- */
-function detalheNaTira(passiva: PassivaNaTira, resumo: string | null): string {
-  const esperaOuPronta = passiva.estado === 'pronta' || passiva.estado === 'espera'
-  const repete = esperaOuPronta && resumo !== null && mesmoComeco(passiva.textoDoGatilho, resumo)
-  const motivo = passiva.motivo !== null && passiva.estado !== 'ativa' ? passiva.motivo : null
-  return [repete ? null : detalheDaPassiva(passiva), motivo].filter(Boolean).join(' · ')
-}
 
 /**
  * C5: o que a passiva faz, no papel: o texto da ficha, uma vez só. Recolhido,
@@ -217,41 +136,6 @@ function TextoDaFicha({ texto }: { texto: string }) {
   )
 }
 
-/**
- * Quando a passiva dispara, em português simples, e a ressalva ao lado. O
- * requisito costuma ser o próprio Efeito ("Ao atingir inimigos..."): com o
- * texto já na carta (`naTela`), ele não se repete.
- */
-function quandoDispara(passiva: PassivaNaTira, naTela: string): { texto: string; nota: string | null } {
-  const jaAconteceu = passiva.estado === 'pronta' ? 'já aconteceu' : null
-  switch (passiva.gatilho.tipo) {
-    case 'inicio':
-      return { texto: 'No início do combate', nota: jaAconteceu }
-    case 'rodada':
-      return { texto: `A partir da rodada ${passiva.gatilho.rodada}`, nota: jaAconteceu }
-    case 'vida':
-      return { texto: `Com a vida abaixo de ${passiva.gatilho.abaixoDe}%`, nota: jaAconteceu }
-    case 'requisito':
-      return { texto: mesmoComeco(passiva.gatilho.texto, naTela) ? 'Na condição do texto' : passiva.gatilho.texto, nota: 'o app não confere: veja na mesa' }
-    case 'sempre':
-      // E5 (D6): a montada com gatilho diz quando dispara; o disparo sai no registro, com Desfazer.
-      if (gatilhosDaPassiva(passiva.cartao).length > 0) return { texto: passiva.textoDoGatilho, nota: 'sai no registro, com Desfazer' }
-      return { texto: 'Vale sempre', nota: passiva.estado === 'ativa' ? null : 'sem lembrete: ative quando quiser' }
-  }
-}
-
-/** O custo da passiva na tira e no papel: o da marca ("30 SP ou teste de Percepção (CD 15)", conserto de 27/11/2026) ou o lido do campo Custo. */
-function custoNaTira(passiva: Pick<PassivaNaTira, 'custo' | 'marca'>): string | null {
-  return passiva.marca ?? textoDoCusto(passiva.custo)
-}
-
-/** O que o Ativar cobra, com o que já foi digitado: "30 SP", "? SP" (falta dizer quanto); `null` = não gasta nada. */
-function gastoDoAtivar(custo: LeituraDoCusto, digitado: number | null): string | null {
-  if (custo.tipo === 'nada') return null
-  if (custo.tipo === 'valor') return custo.valor > 0 ? textoDoCusto(custo) : null
-  if (digitado === null) return `? ${custo.recurso.toUpperCase()}`
-  return digitado > 0 ? textoDoCusto({ tipo: 'valor', recurso: custo.recurso, valor: digitado, porTurno: false }) : null
-}
 
 /** A folga entre o campo e a borda do corpo que rola. */
 const FOLGA_NO_CORPO = 8
@@ -275,22 +159,6 @@ function mostrarNoCorpo(corpo: HTMLElement | null, el: HTMLElement | null, aColu
   else if (alvo.bottom > caixa.bottom) corpo.scrollTop += Math.min(alvo.bottom - caixa.bottom + FOLGA_NO_CORPO, alvo.top - caixa.top)
 }
 
-/** O nome no lembrete, sem o "(Passiva)" que a ficha costuma pôr: a faixa é de uma linha. */
-function nomeCurto(passiva: PassivaNaTira): string {
-  return passiva.nome.replace(/\s*\([^)]*\)/g, '').trim() || passiva.nome
-}
-
-/** Ativar pergunta algo antes (oponente, custo que a ficha não fecha, a opção "um ou outro")? Senão o lembrete ativa num clique. */
-function precisaPerguntar(passiva: PassivaNaTira): boolean {
-  return passiva.alvo === 'oponente' || passiva.custo.tipo === 'pergunta' || temEscolha(passiva.cartao)
-}
-
-/** Tipos de habilidade F4: as opções da passiva para os chips (o selo de cada uma o painel lê na hora); uma só = `null`. */
-function opcoesDaPassiva(passiva: PassivaNaTira): OpcaoNaTela[] | null {
-  const variantes = variantesDe(passiva.cartao)
-  if (variantes.length < 2) return null
-  return variantes.map((variante) => ({ chave: variante.chave, rotulo: variante.rotulo, texto: variante.texto, principal: variante.principal, dano: null, selo: null }))
-}
 
 /** Tipos de habilidade F4: "2 opções" na linha e na tira da passiva com escolha. */
 function MarcaDasOpcoesDaPassiva({ passiva }: { passiva: PassivaNaTira }) {
@@ -299,9 +167,6 @@ function MarcaDasOpcoesDaPassiva({ passiva }: { passiva: PassivaNaTira }) {
   return <span className="bt-etq bt-etq--opcoes">{total} opções</span>
 }
 
-function alvosOrdenados(alvos: readonly AlvoDaPassiva[]): AlvoDaPassiva[] {
-  return [...alvos].sort((a, b) => ORDEM_DO_LADO[a.lado] - ORDEM_DO_LADO[b.lado])
-}
 
 // ───────────────────────────────────────────────────────────────────────────
 // O papel de uma passiva
