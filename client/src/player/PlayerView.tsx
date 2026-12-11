@@ -1,107 +1,68 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PlayerMeasureLabel, writeMeasureText } from './PlayerMeasureLabel'
+import { PlayerMeasureLabel } from './PlayerMeasureLabel'
 import { AlphaFilter, Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import type { FederatedPointerEvent } from 'pixi.js'
-import type { Drawing, Light, Pin, Prop, Stair, Token, Wall } from '../types/map'
 import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
-import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa } from '../lib/estiloDoMapa'
 import { criarCamadaDePiso, type ContextoDoPiso } from '../pixi/pisoDesenhado'
 import { criarCaminhosDesenhados } from '../pixi/caminhoDesenhado'
 import { registrarNaSonda } from '../lib/sondaDeDesempenho'
-import { contextoDoJogador } from '../lib/camadas/doJogador'
-import { criarPorNo, distribuir, noDoItem } from '../pixi/pilhaDeCamadas'
-import { FAIXAS_DOS_MOVEIS, criarParesDoJogador, criarPilhaDoJogador, entradaDoJogador, nosEmPar } from './pilhaDoJogador'
-import { criarRecorteDosMoveis, objetoPassaDaBorda } from './recorteDosMoveis'
-import { pisoDe } from '../lib/pisos'
-import { roomHasRoof } from '../lib/roomOps'
+import { criarPorNo } from '../pixi/pilhaDeCamadas'
+import { criarParesDoJogador, criarPilhaDoJogador } from './pilhaDoJogador'
+import { criarRecorteDosMoveis } from './recorteDosMoveis'
 import { createTelhadosRenderer } from '../pixi/telhadosRenderer'
-import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../lib/telhado/portasDeFora'
-import { drawSelosDasPortas, fechaduraDoSelo } from '../pixi/drawDoors'
-import { visibleDrawings, visibleLights, visibleProps, visibleRegions, visibleStairs } from '../lib/layers'
+import { visibleLights } from '../lib/layers'
 import { chaoQueLimita } from '../lib/offFloor'
-import { tokenReachesDoor } from '../lib/doorReach'
-import { findStairPinAt } from '../lib/selectionHitTest'
-import { findPinAt, findPinsAt, pinSizeFloor, pinSizeFloorFor, pinSizeScale, pinTapTolerance } from '../lib/pins'
 import { escolhaDoToque } from './pinChooser'
-import { visiblePins } from '../lib/layers'
-import { distanciaAoObjeto, itemNoChaoNoPonto } from '../lib/itemNoMapa'
-import { ehMesaDeJogo } from '../lib/mesasDeJogo'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { createPinsRenderer } from '../pixi/drawPins'
-import { criarSelosDosObjetos, selosDosObjetos } from '../pixi/selosDosObjetos'
-import { drawMarcas } from '../pixi/drawMarcas'
-import { drawDocumentos } from '../pixi/drawDocumentos'
-import { acharBilheteEm } from '../lib/marcas'
+import { criarSelosDosObjetos } from '../pixi/selosDosObjetos'
 import { panBy, zoomAt } from '../pixi/world'
 import { resolveMapWheel } from '../pixi/wheelGesture'
 import { createDebouncedTask, syncWorldTextResolution } from '../pixi/textResolution'
-import type { Bounds, Point } from '../pixi/world'
-import { arrivalCamera, cameraOnResize, centeredCamera, firstOwnToken, type OwnDisc } from './playerCamera'
-import { arrivalCamera as arrivalCameraForFloor } from './arrivalCamera'
+import { centeredCamera } from './playerCamera'
 import { fireLongPress } from './playerLongPress'
 import { createPlayerCuller } from './playerCulling'
-import { cameraGlideFrame, edgeScrollCamera, recenterTarget, startCameraGlide } from './edgeFollow'
+import { cameraGlideFrame, edgeScrollCamera, startCameraGlide } from './edgeFollow'
 import { drawOwnerPulse, ownerRingOuterPx } from './ownerMarker'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
 import { createFloorRenderer } from '../pixi/drawFloor'
 import { criarPintorDeParedes, type PintorDeParedes } from '../pixi/paredesDesenhadas'
 import { createAnimadorDePortas, type AnimadorDePortas } from '../pixi/animadorDePortas'
 import { tocarSomDePorta } from '../portas/somDePorta'
-import { portaAVistaAntesEDepois } from './quandoTocarSom'
 import { createRegionsRenderer } from '../pixi/drawRegions'
 import { createRelevoRenderer } from '../pixi/drawRelevo'
 import { criarDesenhoDoBarranco } from '../pixi/drawBarranco'
-import { pisoDoRecorte } from '../lib/barranco'
 import { carimbosComOsAbismos } from '../lib/abismo'
-import { chaoPintadoDoPiso } from '../lib/materialDoBarranco'
 import { criarDesenhoDoAbismo } from '../pixi/drawAbismo'
 import { createTexturasRenderer, vistaDaCamera } from '../pixi/drawTexturas'
 import { criarTerrenoDoChao } from '../pixi/terrenoDoChao'
 import { criarAguaDoMapa } from '../pixi/aguaDoMapa'
 import { criarCachoeiraDoMapa } from '../pixi/cachoeiraDoMapa'
-import { entornoDaAgua } from '../lib/agua/entorno'
-import type { RetanguloNaTela } from './documentosDoJogador'
-import { pecasLisas } from '../lib/terrenoDoChao'
 import { createCarimbosRenderer, LADO_DA_ARTE, TEXELS_DO_PEDACO } from '../pixi/drawCarimbos'
-import { regioesDaTerra, relevoLigado } from '../lib/relevo'
 import { createNomesDosLugaresRenderer } from '../pixi/drawNomesDosLugares'
-import { nomesDosLugaresLigados, regioesSemPilula } from '../lib/nomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../pixi/drawNuvens'
-import { nuvensLigadas } from '../lib/nuvens'
 import { createNeblinaRenderer } from '../pixi/drawNeblina'
 import { aquecerAmbiente, createAmbienteRenderer } from '../pixi/drawAmbiente'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
-import { atualizarAmbienteDoJogador, juntarNeblinaEAmbiente } from '../pixi/ambienteDoJogador'
-import { densidadeDoMapaInteiro, intensidadeDoMapaInteiro, temNeblina } from '../lib/neblina'
-import { atualizarParticulasDoJogador, criarParticulasDoMapa } from '../pixi/particulasDoMapa'
-import { particulasDoJogador } from '../lib/particulasDaCena'
-import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
-import { drawPerigos } from '../pixi/drawPerigos'
+import { juntarNeblinaEAmbiente } from '../pixi/ambienteDoJogador'
+import { criarParticulasDoMapa } from '../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../pixi/drawLights'
 import { criarMapaDeLuz, criarRevisao, tintaDoJogador, type FichaComContorno } from '../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../lib/sombra'
 import { criarBorrao, criarMapaDePenumbra, penumbraCompila } from '../pixi/mapaDePenumbra'
 import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
 import { acharCamadasQueFalham, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../pixi/consertoDoQuadro'
-import { drawFarLights, farLightPoints } from '../pixi/drawFarLights'
-import { drawDrawings } from '../pixi/drawDrawings'
-import { drawStairs } from '../pixi/drawStairs'
-import { drawPropSilhouettes } from '../pixi/drawPropSilhouettes'
-import { ehConstrucao } from '../lib/mobilia/construcoes'
-import { ALFA_DA_CONSTRUCAO_COM_FICHA_ATRAS, construcoesComFichaAtras } from '../lib/mobilia/construcaoComFichaAtras'
-import { createChamasDasFogueiras, sincronizarChamas, type ChamasDasFogueiras } from '../pixi/chamasDasFogueiras'
+import { ALFA_DA_CONSTRUCAO_COM_FICHA_ATRAS } from '../lib/mobilia/construcaoComFichaAtras'
+import { createChamasDasFogueiras, type ChamasDasFogueiras } from '../pixi/chamasDasFogueiras'
 import { createFogosDoMapa } from '../pixi/fogosDoMapa'
 import { createEstrelasDosItens } from '../pixi/estrelasDosItens'
 import { createJudgeDoMapa } from '../pixi/judgeDoMapa'
 import { livreNaTela, registrarCameraDaBatalha } from '../pixi/cameraDaBatalha'
 import { centrarNoLivre } from '../pixi/cameraDaMira'
 import { registrarFichasDoImpacto } from '../pixi/impactoNasFichas'
-import { createPropLooksRenderer, type PropLooksCount, type PropLooksRenderer } from '../pixi/drawPropLooks'
+import { createPropLooksRenderer, type PropLooksRenderer } from '../pixi/drawPropLooks'
 import { criarEstatuasDeslizando } from './estatuasDeslizando'
-import { buildFloorMask } from '../pixi/floorMask'
-import { pixelGrid } from '../pixi/pixelAlign'
 import { criarGradeDaBatalha } from '../pixi/gradeDaBatalha'
-import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../pixi/drawZonas'
 import { criarCampoNoJogador } from './campoNoJogador'
 import { criarFiosDaBatalha } from '../pixi/fiosDaBatalha'
 import { criarAlcanceDaBatalha } from '../pixi/alcanceDaBatalha'
@@ -109,89 +70,34 @@ import { criarAlcanceDoGolpe } from '../pixi/alcanceDoGolpe'
 import { criarCamadaDasOndas } from './camadaDasOndas'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
-import { textoDosSelosNaFicha } from '../pixi/tokenPhotoSprite'
-import { auraQueOJogadorLiga, lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from '../pixi/auras/vistaDaAura'
-import { playerTokenAlpha } from '../lib/tokenHiding'
-import { createRoomNamesRenderer, findRoomLabelAt } from '../pixi/drawRoomNames'
-import { hasEnterText } from '../lib/roomText'
-import { regioesComContagem } from '../lib/portasPorAtravessar'
+import { createRoomNamesRenderer } from '../pixi/drawRoomNames'
 import { createTextLabelsRenderer } from '../pixi/drawTextLabels'
-import { isDegenerateRegion } from '../pixi/shapes'
 import { createDestinationsRenderer, createSignalsRenderer } from '../pixi/drawSignals'
 import { desenharMarcaDaCaminhada } from '../pixi/drawMarcaDaCaminhada'
 import { SIGNAL_LONG_PRESS_MS, SIGNAL_LONG_PRESS_TOLERANCE_PX } from '../lib/signals'
 import { createLaserPool, createLaserRenderer } from '../pixi/drawLaser'
 import { appendLaserPoints, pruneLaserTrail } from '../lib/laser'
-import { efeitosDoMapaLigados, followsOwnToken } from './PlayerPanel'
-import {
-  MEASURE_OFF,
-  measurePointFromScreen,
-  measureWorldToScreen,
-  playerMeasureLabel,
-  playerMeasureReducer,
-  withMeasureArmed,
-  foraDeCampoDeTexto,
-  teclaDaMedida,
-  type PlayerMeasure,
-  type PlayerMeasureEvent,
-} from './playerMeasure'
-import {
-  criarNumerosDasCasas,
-  drawCaminhosAndados,
-  drawMedidaEmBatalha,
-  drawPlayerMeasure,
-  drawPlayerTokenDrag,
-  drawPlayerTokenDragCaminho,
-  LADO_MINIMO_DO_NUMERO_PX,
-  type CasasNaTela,
-  type TrilhaNaTela,
-} from './drawPlayerMeasure'
-import { numerosDaTrilha, trechosDaTrilha } from '../lib/batalha/caminhoAndado'
-import { tokenFillColor } from '../lib/tokenColor'
-import {
-  ajustarTamanho,
-  fimQueDesenha,
-  girarCone,
-  lerMedida,
-  medidaDoGesto,
-  medidaVazia,
-  textoBlocos,
-  type GradeDoMapa,
-  type MedidaCompartilhada,
-} from '../lib/batalha/ferramentasDoJogador'
-import { centroDaCasa, type Casa } from '../lib/batalha/blocos'
-import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
+import { followsOwnToken } from './PlayerPanel'
+import { MEASURE_OFF, measurePointFromScreen, withMeasureArmed, foraDeCampoDeTexto, teclaDaMedida } from './playerMeasure'
+import { criarNumerosDasCasas } from './drawPlayerMeasure'
+import { ajustarTamanho, fimQueDesenha, girarCone, medidaDoGesto } from '../lib/batalha/ferramentasDoJogador'
 import { resolveTokenRelease } from './tokenRelease'
-import { findTapTarget, holdBecomesSignal, type TapTarget } from './tapTarget'
-import { drawSharedRoute, sharedRouteLabel } from './drawSharedRoute'
-import { createTokenGlides, stepGlides, syncGlide } from './tokenGlide'
+import { holdBecomesSignal } from './tapTarget'
+import { createTokenGlides, stepGlides } from './tokenGlide'
 import { prepareTokenLayer } from './tokenTouch'
-import { findOtherTokenAt, findTappedOtherToken } from './tokenCard'
-import { NO_TOUCH, NO_ZOOM_STEP, fingerDown, fingerMove, fingerUp, zoomAnimationFrame, zoomLimits, type ZoomLimits } from './playerZoom'
+import { NO_TOUCH, NO_ZOOM_STEP, fingerDown, fingerMove, fingerUp, zoomAnimationFrame, type ZoomLimits } from './playerZoom'
 import { createTokenTurns, stepTurns } from './tokenTurn'
-import { previewTokenDrag } from './playerTokenDrag'
-import { passoMaximoDaFicha, reachOutline } from '../lib/movementRules'
 import { personalNoteAtScreen } from './personalNotes'
 import { createPersonalNotesRenderer } from './drawPersonalNotes'
-import { applyRoofCut } from './roofCut'
-import { createRevisitMemory, observeRevisit } from './revisitChanges'
-import { REVISIT_NOTE, REVISIT_PAD_PX, drawRevisitPulse } from './revisitPulse'
-import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL, forgetExpired, lastSeenLabel, liveGhosts, rememberSnapshot } from './lastSeen'
-import { paredesVisiveis, planoVisivel } from '../regras/camadas'
+import { createRevisitMemory } from './revisitChanges'
+import { drawRevisitPulse } from './revisitPulse'
+import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL } from './lastSeen'
 import {
   SEM_FICHAS_DE_CIMA,
-  FIT_MARGIN,
-  MEASURE_LABEL_OFFSET_PX,
-  MAP_BACKGROUND,
   prefersReducedMotion,
   OUTSIDE_BACKGROUND,
   aplicarFundoDoCanvas,
-  DOOR_HINT_COLOR,
-  DOOR_HINT_ALPHA,
-  DOOR_HINT_WIDTH_PX,
-  DOOR_TAP_TOLERANCE_PX,
-  temSilhueta,
   NO_SIGNALS,
   NO_DESTINATIONS,
   NO_PERSONAL_NOTES,
@@ -199,8 +105,6 @@ import {
   NO_OWN_LASER,
   OWN_LASER_LABEL,
   VEIL_STYLE,
-  VEIL_KEYFRAMES,
-  VEIL_TIMING,
   NO_CONCEALED,
   NO_HAZARDS,
   NO_TRIGGERS,
@@ -209,41 +113,16 @@ import {
   MAX_PERDAS_DE_CONTEXTO,
   JANELA_DAS_PERDAS_MS,
 } from './vista/constantes'
-import {
-  SEM_CHAO_DA_AGUA,
-  isRasterMode,
-  RAIO_DO_PAPEL_EM_CASAS,
-  SEM_PAPEIS,
-  emptyContentKey,
-  sameRefs,
-  contentChanged,
-  visibleWalls,
-  drawPlayerGrid,
-} from './vista/chaoDoMapa'
+import { emptyContentKey } from './vista/chaoDoMapa'
 import {
   OWN_TOKEN_CSS,
   tokenRadius,
-  roomLabelObstacles,
-  paintTokenView,
   girarMarcadores,
-  syncOwnerRing,
-  placeCompanionLabel,
-  separarNomesDasFichas,
-  syncFacingNib,
-  syncFacing,
-  syncTokenPhoto,
-  syncSelosDaVista,
-  chaveDaVista,
-  createTokenView,
-  sizeTokenView,
-  sizeTokenLabel,
   TOKEN_HELD_CURSOR,
-  syncTokenLift,
   showCursorNow,
 } from './vista/fichas'
-import { createGhostView, paintGhostView } from './vista/fantasma'
-import { avisarCamadaQueFalhou, naCamada } from './vista/naCamada'
-import { type FichaNaTela, NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
+import { avisarCamadaQueFalhou } from './vista/naCamada'
+import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Drag, Scene } from './vista/cena'
 import {
   desenharChaoDaBatalha,
@@ -255,17 +134,14 @@ import {
   passoDoAnelDaVez,
 } from './vista/batalhaNaCena'
 import { applyCamera, syncZoomLayers, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap, releaseTokenLift } from './vista/cameraDaCena'
-import {
-  obstaculosDasLuzes,
-  gridMaskChanged,
-  contextoDoPiso,
-  esquecerChavesDoEstilo,
-  redrawFloor,
-  redrawNomesDosLugares,
-  presosNaParede,
-} from './vista/chaoNaCena'
-import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './vista/nevoaNaCena'
-import { redrawRoofs, fotografarTelhadosQueFecham } from './vista/telhadosNaCena'
+import { obstaculosDasLuzes } from './vista/chaoNaCena'
+import type { ContextoDaVista, UltimasDaVista } from './vista/contexto'
+import { criarMedidaERotulos } from './vista/medidaERotulos'
+import { criarCamadasDoMapa } from './vista/camadasDoMapa'
+import { criarToquesNaTela } from './vista/toquesNaTela'
+import { criarGestos } from './vista/gestos'
+import { criarRedesenho } from './vista/redesenho'
+
 export type { FocusPointRequest, FichaNaTela, ConsultaDaFichaNaTela } from './vista/props'
 export { ANEL_DA_VEZ_LABEL } from './vista/batalhaNaCena'
 export { OWN_TOKEN_COLOR, OWN_TOKEN_CSS, paintTokenView, girarMarcadores, syncOwnerRing, syncFacing, createTokenView, sizeTokenView, tokenViewKey } from './vista/fichas'
@@ -397,7 +273,7 @@ function PlayerViewDoCanvas({
   const sceneRef = useRef<Scene | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
-  const latest = {
+  const latest: UltimasDaVista = {
     map,
     vision,
     explored,
@@ -479,1635 +355,47 @@ function PlayerViewDoCanvas({
   /** Pedido dos botões já atendido: remontar com o mesmo `seq` não repete o degrau. */
   const handledZoomSeqRef = useRef(zoomStep.seq)
 
-  /** Avisa os botões só quando o limite muda — a pinça chama isto a cada passo do dedo, e re-render por passo não se paga. */
-  function reportZoomLimits(scale: number): void {
-    const next = zoomLimits(scale)
-    const last = reportedZoomLimitsRef.current
-    if (last !== null && last.canZoomIn === next.canZoomIn && last.canZoomOut === next.canZoomOut) return
-    reportedZoomLimitsRef.current = next
-    latestRef.current.onZoomLimitsChange?.(next)
-  }
-
-  /** O que cobre o mapa agora, em px do CANVAS (a prop fala em px da janela). */
-  function readObstacles(): Bounds[] {
-    const read = latestRef.current.focusObstacles
-    const el = containerRef.current
-    if (!read || !el) return []
-    const base = el.getBoundingClientRect()
-    return read().map((b) => ({ minX: b.minX - base.left, minY: b.minY - base.top, maxX: b.maxX - base.left, maxY: b.maxY - base.top }))
-  }
-
-  /**
-   * Pinta a régua (linha no canvas + rótulo no DOM) a partir de `scene.measure`.
-   * Chamada no gesto e no ticker — este por causa do zoom e do arrasto de
-   * câmera, que mudam a posição de tela sem mudar a medida. A chave evita
-   * repintar e tocar no DOM quando nada mudou.
-   *
-   * O rótulo é TEXTO do DOM, não letra do Pixi: leitor de tela e busca por
-   * texto o encontram, e ele fica nítido em qualquer zoom.
-   */
-  function syncMeasure(scene: Scene): void {
-    reportSettledMeasure(scene)
-    reportarMedida(scene)
-    const measure = scene.measure.measure
-    const label = measureLabelRef.current
-    const announcer = measureAnnouncerRef.current
-    if (measure === null) {
-      if (scene.lastMeasureKey === null) return
-      scene.lastMeasureKey = null
-      scene.measureLayer.clear()
-      scene.numerosDaMedida.mostrar([])
-      if (label && announcer) writeMeasureText({ label, announcer }, null)
-      return
-    }
-    if (latestRef.current.batalha) {
-      syncMedidaEmBatalha(scene, measure, label, announcer)
-      return
-    }
-    const start = measureWorldToScreen(scene.camera, measure.start)
-    const end = measureWorldToScreen(scene.camera, measure.end)
-    const text = playerMeasureLabel(latestRef.current.map, measure)
-    const key = JSON.stringify([start, end, text])
-    if (key === scene.lastMeasureKey) return
-    scene.lastMeasureKey = key
-    scene.numerosDaMedida.mostrar([])
-    drawPlayerMeasure(scene.measureLayer, start, end)
-    if (label && announcer) writeMeasureText({ label, announcer }, text)
-    if (label) showScreenLabel(scene, label, text, end)
-  }
-
-  /**
-   * MODO BATALHA (B6): Medir em blocos (casa a casa, numerada), Círculo
-   * quadrado, Cone em 8 direções e Visão contra as paredes que ELE conhece (o
-   * recorte: parede invisível não corta a medição). Mesma chave da régua: só
-   * repinta quando a medida ou a câmera mudam.
-   */
-  function syncMedidaEmBatalha(scene: Scene, measure: PlayerMeasure, label: HTMLDivElement | null, announcer: HTMLDivElement | null): void {
-    const { map, ferramenta: peca } = latestRef.current
-    const grade: GradeDoMapa = { colunas: map.width, linhas: map.height, grid: map.grid }
-    const medida = medidaDoGesto(peca ?? 'regua', measure.start, measure.end, grade)
-    const key = JSON.stringify([medida, scene.camera.x, scene.camera.y, scene.camera.scale])
-    if (key === scene.lastMeasureKey) return
-    scene.lastMeasureKey = key
-    const leitura = lerMedida(medida, grade, medida.ferramenta === 'visao' ? obstaculosDasLuzes(scene, map) : [])
-    const ponto = (p: Point): Point => measureWorldToScreen(scene.camera, p)
-    const lado = map.grid * scene.camera.scale
-    const tela: CasasNaTela = {
-      canto: (casa) => ponto({ x: casa.col * map.grid, y: casa.row * map.grid }),
-      centro: (casa) => ponto(centroDaCasa(casa, map.grid)),
-      lado,
-    }
-    drawMedidaEmBatalha(scene.measureLayer, medida, leitura, tela, ponto)
-    scene.numerosDaMedida.mostrar(
-      leitura.numerada && lado >= LADO_MINIMO_DO_NUMERO_PX ? leitura.casas.map((casa, i) => ({ centro: tela.centro(casa), numero: i + 1 })) : [],
-    )
-    if (label && announcer) writeMeasureText({ label, announcer }, leitura.texto)
-    if (label) showScreenLabel(scene, label, leitura.texto, ponto(leitura.ancora))
-  }
-
-  /**
-   * COMPARTILHAR COM O MESTRE (B6): a medida de agora, na forma que vai ao
-   * mestre, avisada só quando muda. Medida vazia (um toque sem arrastar) é
-   * "nenhuma". Fora da batalha, a régua de sempre, com as pontas presas no mapa
-   * (ponta fora dele o host descartaria, e a marca velha ficaria no mestre).
-   */
-  function reportarMedida(scene: Scene): void {
-    const { map, ferramenta: peca, batalha: emBatalha } = latestRef.current
-    const measure = scene.measure.measure
-    let medida: MedidaCompartilhada | null = null
-    if (measure !== null && emBatalha) {
-      const grade = { colunas: map.width, linhas: map.height, grid: map.grid }
-      const candidata = medidaDoGesto(peca ?? 'regua', measure.start, measure.end, grade)
-      medida = medidaVazia(candidata, map.grid) ? null : candidata
-      // VISÃO: vai junto a leitura que o jogador vê na tela dele (só as paredes que ele conhece).
-      if (medida !== null && medida.ferramenta === 'visao') {
-        const visao = lerMedida(medida, grade, obstaculosDasLuzes(scene, map)).visao
-        medida = { ...medida, ve: visao === null || visao.livre }
-      }
-    } else if (measure !== null && (measure.start.x !== measure.end.x || measure.start.y !== measure.end.y)) {
-      const largura = map.width * map.grid
-      const altura = map.height * map.grid
-      const preso = (p: Point): Point => ({ x: Math.min(largura, Math.max(0, p.x)), y: Math.min(altura, Math.max(0, p.y)) })
-      medida = { ferramenta: 'regua', de: preso(measure.start), ate: preso(measure.end) }
-    }
-    const key = JSON.stringify(medida)
-    if (key === scene.lastMedidaKey) return
-    scene.lastMedidaKey = key
-    latestRef.current.onMedidaMudou?.(medida)
-  }
-
-  /** Escreve o rótulo acima e à direita de `end` (pontos de tela), como o do mestre, preso dentro da tela. */
-  function showScreenLabel(scene: Scene, label: HTMLDivElement, text: string, end: Point): void {
-    if (label.textContent !== text) label.textContent = text
-    label.hidden = false
-    const x = Math.min(Math.max(0, end.x + MEASURE_LABEL_OFFSET_PX), scene.app.screen.width - label.offsetWidth)
-    const y = Math.min(Math.max(0, end.y - MEASURE_LABEL_OFFSET_PX - label.offsetHeight), scene.app.screen.height - label.offsetHeight)
-    label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
-  }
-
-  /** Área de mundo em px de TELA, pela câmera de agora. */
-  function revisitAreaOnScreen(scene: Scene, area: Bounds): Bounds {
-    const min = scene.world.toGlobal({ x: area.minX, y: area.minY })
-    const max = scene.world.toGlobal({ x: area.maxX, y: area.maxY })
-    return { minX: min.x, minY: min.y, maxX: max.x, maxY: max.y }
-  }
-
-  /** Aviso centrado acima da primeira área que pisca (px de tela), preso dentro da tela. */
-  function placeRevisitNote(scene: Scene, label: HTMLDivElement, area: Bounds): void {
-    const centerX = (area.minX + area.maxX) / 2
-    const x = Math.min(Math.max(0, centerX - label.offsetWidth / 2), scene.app.screen.width - label.offsetWidth)
-    const y = Math.min(Math.max(0, area.minY - REVISIT_PAD_PX - MEASURE_LABEL_OFFSET_PX - label.offsetHeight), scene.app.screen.height - label.offsetHeight)
-    label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
-  }
-
-  /**
-   * MAPA LEMBRADO: o que mudou desde a última visita começa a piscar. O aviso
-   * é TEXTO do DOM (como o rótulo da régua), para o leitor de tela anunciar.
-   */
-  function startRevisitPulse(scene: Scene, areas: Bounds[], mapId: string): void {
-    scene.revisit = { areas, mapId, startedAt: performance.now(), reducedMotion: prefersReducedMotion() }
-    const label = revisitNoteRef.current
-    if (!label) return
-    label.textContent = REVISIT_NOTE
-    label.hidden = false
-    placeRevisitNote(scene, label, revisitAreaOnScreen(scene, areas[0]))
-  }
-
-  /**
-   * VÉU DA CHEGADA (`VEIL_STYLE`): cobre o mapa de uma vez e some, e o lugar
-   * novo surge do escuro. Movimento reduzido: a troca fica seca, como antes.
-   * Uma chegada no meio do véu anterior o recomeça coberto, sobre o lugar mais novo.
-   */
-  function playArrivalVeil(): void {
-    const veil = veilRef.current
-    // jsdom e WebView antiga não têm Web Animations: sem véu, fica o corte de antes.
-    if (veil === null || typeof veil.animate !== 'function' || prefersReducedMotion()) return
-    veil.animate(VEIL_KEYFRAMES, VEIL_TIMING)
-  }
-
-  function stopRevisitPulse(scene: Scene): void {
-    scene.revisit = null
-    scene.revisitLayer.clear()
-    const label = revisitNoteRef.current
-    if (label) {
-      // Texto vazio, e não só escondido: o aviso que acabou não fica legível para ninguém.
-      label.textContent = ''
-      label.hidden = true
-    }
-    const el = containerRef.current
-    if (el) el.dataset.revisitPulses = '0'
-  }
-
-  /**
-   * Pinta o arrasto da própria ficha: trajeto desde onde ela saiu, contorno do
-   * alcance (cena com passo máximo) e "N quadrados" junto ao dedo — o mesmo
-   * rótulo e o mesmo traço da régua Medir. Sem arrasto de ficha, apaga tudo.
-   * Chamada no gesto e no ticker (zoom pela roda no meio do arrasto).
-   */
-  function syncTokenDrag(scene: Scene): void {
-    const drag = scene.drag
-    const label = tokenDragLabelRef.current
-    if (drag?.kind !== 'token' || drag.label === null) {
-      if (scene.lastTokenDragKey === null) return
-      scene.lastTokenDragKey = null
-      scene.tokenDragLayer.clear()
-      if (label) {
-        label.textContent = ''
-        label.hidden = true
-      }
-      return
-    }
-    const start = measureWorldToScreen(scene.camera, drag.origin)
-    const end = measureWorldToScreen(scene.camera, { x: drag.x, y: drag.y })
-    // A câmera entra na chave: o contorno é refeito só quando a tela muda.
-    const key = JSON.stringify([start, end, drag.label, scene.camera.scale, drag.reach === null, drag.caminho?.length ?? 0])
-    if (key === scene.lastTokenDragKey) return
-    scene.lastTokenDragKey = key
-    // MODO BATALHA (B6): o caminho da prévia, casa a casa, no lugar da reta (e sem o contorno do alcance: o passo máximo já corta o caminho).
-    if (drag.caminho !== null) drawPlayerTokenDragCaminho(scene.tokenDragLayer, drag.caminho.map((p) => measureWorldToScreen(scene.camera, p)))
-    else drawPlayerTokenDrag(scene.tokenDragLayer, start, end, drag.reach?.map((p) => measureWorldToScreen(scene.camera, p)) ?? null)
-    if (label) showScreenLabel(scene, label, drag.label, end)
-  }
-
-  /**
-   * Avisa a tela de cima quando a medida fica solta (o dedo saiu, com início e
-   * fim diferentes) ou deixa de existir: é ela que oferece "Mostrar a…". Só
-   * chama quando os pontos de mundo mudam — o ticker passa aqui a cada quadro.
-   */
-  function reportSettledMeasure(scene: Scene): void {
-    const measure = scene.measure.measure
-    const settled = measure !== null && !measure.dragging && (measure.start.x !== measure.end.x || measure.start.y !== measure.end.y) ? measure : null
-    const key = settled === null ? null : JSON.stringify([settled.start, settled.end])
-    if (key === scene.lastSettledKey) return
-    scene.lastSettledKey = key
-    latestRef.current.onMeasureSettle?.(settled === null ? null : [{ x: settled.start.x, y: settled.start.y }, { x: settled.end.x, y: settled.end.y }])
-  }
-
-  /**
-   * MODO BATALHA (B6): o caminho andado — o das fichas dele em latão, com o
-   * número de cada bloco; o dos colegas na cor da ficha, mais apagado e sem
-   * número (decisão 4). O host já recortou o do colega às casas à vista. No
-   * ticker, como a régua: só repinta quando os caminhos ou a câmera mudam.
-   */
-  function syncCaminhosAndados(scene: Scene): void {
-    const { caminhos, map, campo } = latestRef.current
-    // CAMPO DE BATALHA: na batalha a trilha andada só aparece na hora de andar, a da ficha que tem a vez.
-    const soDaVez = campo !== null && campo !== undefined && campo.fichas.size > 0 ? campo.quemAge : undefined
-    const camera = `${scene.camera.x}|${scene.camera.y}|${scene.camera.scale}|${map.grid}|${soDaVez === undefined ? '*' : (soDaVez ?? '-')}`
-    const ultimo = scene.lastCaminhos
-    if (ultimo !== null && ultimo.caminhos === caminhos && (caminhos === undefined || ultimo.camera === camera)) return
-    scene.lastCaminhos = { caminhos, camera }
-    const ponto = (casa: Casa): Point => measureWorldToScreen(scene.camera, centroDaCasa(casa, map.grid))
-    const comNumero = map.grid * scene.camera.scale >= LADO_MINIMO_DO_NUMERO_PX
-    const trilhas: TrilhaNaTela[] = []
-    const numeros: { centro: Point; numero: number }[] = []
-    for (const ficha of caminhos?.fichas ?? []) {
-      if (soDaVez !== undefined && ficha.tokenId !== soDaVez) continue
-      const trechos = trechosDaTrilha(ficha.casas)
-      if (trechos.length === 0) continue
-      // Só a ficha DELE vem com a conta (`caminhosParaJogador`): latão e numerada.
-      if (ficha.blocos !== undefined) {
-        trilhas.push({ trechos: trechos.map((trecho) => trecho.map(ponto)), cor: null })
-        if (comNumero) for (const n of numerosDaTrilha(trechos, ficha.blocos)) numeros.push({ centro: ponto(n.casa), numero: n.numero })
-        continue
-      }
-      const token = map.tokens.find((t) => t.id === ficha.tokenId)
-      if (token !== undefined) trilhas.push({ trechos: trechos.map((trecho) => trecho.map(ponto)), cor: tokenFillColor(token) })
-    }
-    drawCaminhosAndados(scene.caminhosLayer, trilhas)
-    scene.numerosDoCaminho.mostrar(numeros)
-  }
-
-  /**
-   * Pinta o caminho que um colega mostrou (tracejado no canvas + etiqueta no
-   * DOM, perto da chegada). Chamada no ticker, como a régua: zoom e arrasto de
-   * câmera mudam a posição de tela sem mudar o caminho. A chave evita repintar.
-   */
-  function syncSharedRoute(scene: Scene): void {
-    const route = latestRef.current.sharedRoute
-    const label = routeLabelRef.current
-    if (route === undefined) {
-      if (scene.lastRouteKey === null) return
-      scene.lastRouteKey = null
-      scene.routeLayer.clear()
-      if (label) {
-        label.textContent = ''
-        label.hidden = true
-      }
-      return
-    }
-    const points = route.points.map((p) => measureWorldToScreen(scene.camera, p))
-    const key = JSON.stringify([route.id, points])
-    if (key === scene.lastRouteKey) return
-    scene.lastRouteKey = key
-    drawSharedRoute(scene.routeLayer, points, route.color)
-    const end = points[points.length - 1]
-    if (!label || end === undefined) return
-    const text = sharedRouteLabel(route.from)
-    if (label.textContent !== text) label.textContent = text
-    // A cor já passou pelo `#rrggbb` do parser: vai direto para a borda.
-    label.style.borderColor = route.color
-    label.hidden = false
-    const x = Math.min(Math.max(0, end.x + MEASURE_LABEL_OFFSET_PX), scene.app.screen.width - label.offsetWidth)
-    const y = Math.min(Math.max(0, end.y + MEASURE_LABEL_OFFSET_PX), scene.app.screen.height - label.offsetHeight)
-    label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
-  }
-
-  /**
-   * Onde a ficha arrastada fica e o que o rótulo diz. MODO BATALHA (B6): a
-   * prévia faz a conta do host sobre o recorte (`previaDoPassoEmBatalha`): a
-   * ficha encaixa na casa onde o host vai parar, o caminho dá a volta nas
-   * paredes que ele conhece e o rótulo diz "N blocos" ou por que não dá. A
-   * conta só refaz quando o dedo muda de casa.
-   */
-  function preverArrasto(drag: Extract<Drag, { kind: 'token' }>, wanted: Point): void {
-    const { map, batalha: emBatalha } = latestRef.current
-    if (!emBatalha) {
-      // LENTO (Fase 3): a ficha lenta anda metade do passo; a prévia mostra o mesmo corte que o host faz ao soltar.
-      const preview = previewTokenDrag(map, drag.origin, wanted, map.tokens.find((t) => t.id === drag.tokenId))
-      drag.x = preview.at.x
-      drag.y = preview.at.y
-      drag.label = preview.label
-      drag.caminho = null
-      return
-    }
-    const chave = `${Math.floor(wanted.x / map.grid)},${Math.floor(wanted.y / map.grid)}`
-    if (chave === drag.previaChave) return
-    drag.previaChave = chave
-    const previa = previaDoPassoEmBatalha(map, drag.tokenId, wanted, latestRef.current.muralhas)
-    if (!previa.ok) {
-      drag.x = wanted.x
-      drag.y = wanted.y
-      drag.label = previa.reason === 'occupied' ? 'Casa ocupada' : previa.reason === 'outside_floor' ? 'Fora do chão' : previa.reason === 'wall' ? 'Sem caminho' : previa.reason === 'objeto' ? 'Objeto no caminho' : null
-      drag.caminho = null
-      return
-    }
-    drag.x = previa.x
-    drag.y = previa.y
-    const blocos = previa.blocos ?? 0
-    drag.label = blocos === 0 ? null : textoBlocos(blocos)
-    const casas = previa.caminho ?? []
-    drag.caminho = casas.length > 1 ? casas.map((casa) => centroDaCasa(casa, map.grid)) : null
-  }
-
-  function applyMeasureEvent(scene: Scene, event: PlayerMeasureEvent): void {
-    scene.measure = playerMeasureReducer(scene.measure, event)
-    syncMeasure(scene)
-  }
-
-  function redrawGridLayer(scene: Scene): void {
-    const { map: currentMap, settings: currentSettings } = latestRef.current
-    const worldWidth = currentMap.width * currentMap.grid
-    const worldHeight = currentMap.height * currentMap.grid
-    const showGrid = currentMap.showGrid && currentSettings.showGrid
-    const pixel = pixelGrid(scene.camera.scale, scene.app.renderer.resolution, currentMap.gridSettings.lineWidth)
-    const gridKey = JSON.stringify([worldWidth, worldHeight, currentMap.grid, currentMap.gridOffset, currentMap.gridShape, currentMap.gridSettings, showGrid, pixel])
-    if (gridKey === scene.lastGridKey) return
-    scene.lastGridKey = gridKey
-    // TERRENO ALTO: no alto, o fundo do mapa é a vista do piso de baixo (a outra tela, por trás): nada aqui.
-    if (latestRef.current.fundoTransparente) scene.mapBackground.clear()
-    else scene.mapBackground.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: MAP_BACKGROUND })
-    if (showGrid) drawPlayerGrid(scene.grid, currentMap, pixel)
-    else scene.grid.clear()
-    // DESEMPENHO (F8): grade desligada fora do desenho; vazia, ainda pagava a máscara de stencil do piso a cada quadro.
-    scene.grid.renderable = showGrid
-  }
-
-  function redrawStairsLayer(scene: Scene): void {
-    const currentMap = latestRef.current.map
-    const stairs = visibleStairs(currentMap.stairs, currentMap.hiddenLayers)
-    const { scale } = scene.camera
-    const res = scene.app.renderer.resolution
-    // A assinatura da faixa entra na chave: escada que ganhou ou perdeu nó (camada com opacidade própria) repinta.
-    const key = JSON.stringify([stairs, scale, res, scene.pilha.assinaturaDa('stairs')])
-    if (key === scene.lastStairsKey) return
-    scene.lastStairsKey = key
-    const camadas = contextoDoJogador(currentMap)
-    // Cada nó da faixa com as escadas da camada dele; mapa de hoje = um nó, a mesma lista.
-    for (const { no, itens } of distribuir(stairs, scene.pilha.nosDaFaixa('stairs'), (s: Stair) => camadas.camadaDe('escada', s))) {
-      if (no instanceof Graphics) drawStairs(no, itens, null, scale, res)
-    }
-  }
-
-  /** Cada objeto na visão vira um retângulo chapado com o tamanho e a rotação do mestre. */
-  function redrawPropsLayer(scene: Scene): void {
-    const currentMap = latestRef.current.map
-    const todos = visibleProps(currentMap.props, currentMap.hiddenLayers)
-    // ESTÁTUAS NO MAPA: a que andou uma casa desliza num nó próprio e sai do desenho de todos enquanto anda.
-    const deslizando = scene.estatuasDeslizando.acompanhar(todos, currentMap.id, currentMap.grid, !prefersReducedMotion())
-    const props = deslizando.size === 0 ? todos : todos.filter((p) => !deslizando.has(p.id))
-    const { scale } = scene.camera
-    const res = scene.app.renderer.resolution
-    const nos = FAIXAS_DOS_MOVEIS.map((faixa) => scene.pilha.assinaturaDa(faixa)).join(';')
-    // VISTA DOS MÓVEIS (Meio-Termo): a da cena, como no editor; trocar repinta.
-    const vistaDosMoveis = currentMap.vistaDosMoveis
-    const presos = presosNaParede(scene, currentMap)
-    // FICHA ATRÁS DA CONSTRUÇÃO (3/4): só os ids entram na chave; a ficha andando sem mudar quem está atrás não repinta.
-    const comFichaAtras = construcoesComFichaAtras(props, currentMap.tokens, currentMap.grid, vistaDosMoveis)
-    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])
-    if (key === scene.lastPropsKey) return
-    scene.lastPropsKey = key
-    if (deslizando.size > 0) {
-      const camadasDoDeslize = contextoDoJogador(currentMap)
-      const nosDasImagens = scene.pilha.nosDaFaixa('propImages')
-      // Mapa de hoje = um nó só; com camadas, o nó da camada do objeto (a opacidade dela vale no deslize).
-      const noDaCamada = noDoItem(nosDasImagens, (o: Prop) => camadasDoDeslize.camadaDe('objeto', o))
-      const unico = nosDasImagens[0]?.no
-      const paiDaEstatua = (p: Prop): Container => noDaCamada?.(p) ?? unico ?? scene.propImages
-      scene.estatuasDeslizando.desenhar(
-        todos.filter((p) => deslizando.has(p.id)),
-        paiDaEstatua,
-        { escala: scale, resolucao: res, vistaDosMoveis, grade: currentMap.grid, imagemDaMesa: latestRef.current.imagemDaMesa },
-      )
-    }
-    // A casa de cada estátua que a tela desenha parada (coluna e linha contadas de 1, como na ficha do mestre): a jornada confere o passo.
-    const el = containerRef.current
-    if (el) {
-      const casas = props.filter((p) => scene.estatuasDeslizando.rastro.posicoes.has(p.id)).map((p) => `${p.id}@${Math.floor(p.x / currentMap.grid) + 1},${Math.floor(p.y / currentMap.grid) + 1}`).join(' ')
-      if ((el.dataset.casasDasEstatuas ?? '') !== casas) el.dataset.casasDasEstatuas = casas
-    }
-    const camadas = contextoDoJogador(currentMap)
-    const deObjeto = (p: Prop) => camadas.camadaDe('objeto', p)
-    // OBJETO PRESO NA PAREDE (N4): sai do container de cima das paredes; o resto segue pelas camadas.
-    // CONSTRUÇÕES (12/11/2026): saem do container de cima da névoa, como o telhado (`scene.construcoes`).
-    const construcoes = props.filter((p) => ehConstrucao(p.mobilia))
-    const semConstrucoes = construcoes.length === 0 ? props : props.filter((p) => !ehConstrucao(p.mobilia))
-    const naParede = presos.size === 0 ? [] : semConstrucoes.filter((p) => presos.has(p.id))
-    const doChao = presos.size === 0 ? semConstrucoes : semConstrucoes.filter((p) => !presos.has(p.id))
-    // ITEM NO CHÃO com imagem: a imagem do item é o desenho — a silhueta chapada
-    // por baixo faria a poção virar um caixote escuro. A ESTRELA DO ITEM também
-    // não tem silhueta: ela mesma é o desenho (`drawPropLooks.ts`).
-    const silhuetas = doChao.filter(temSilhueta)
-    // Cada nó das quatro faixas com os móveis da camada dele (Decoração com
-    // opacidade própria separa dos de Objetos); mapa de hoje = um nó por faixa.
-    let desenhadas = 0
-    for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('props'), deObjeto)) {
-      if (no instanceof Graphics) desenhadas += drawPropSilhouettes(no, itens, scale, res, vistaDosMoveis, currentMap.grid)
-    }
-    // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
-    for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto)) {
-      sincronizarChamas(scene.chamasPorNo.de(no), no, itens, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
-    }
-    // O objeto Fogo que sai da visão (e do telhado à vista) some junto: fogo na névoa nem é criado.
-    scene.fogos.sincronizar(props, { cameraScale: scale, grade: currentMap.grid })
-    const pares = nosEmPar(scene.pilha.nosDaFaixa('propImages'), scene.pilha.nosDaFaixa('propLabels'))
-    const contagem: PropLooksCount = { images: 0, labels: 0 }
-    distribuir(doChao, pares.map((par) => par.imagem), deObjeto).forEach(({ itens }, i) => {
-      const { imagem, rotulo } = pares[i]
-      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa)
-      contagem.images += feito.images
-      contagem.labels += feito.labels
-    })
-    // Os presos na parede: a mesma silhueta, chama, imagem e rótulo, no container de cima das paredes.
-    // Lista vazia também passa: limpa o que saiu.
-    const { naParede: noDaParede } = scene
-    const silhuetasNaParede = naParede.filter(temSilhueta)
-    desenhadas += drawPropSilhouettes(noDaParede.silhuetas, silhuetasNaParede, scale, res, vistaDosMoveis, currentMap.grid)
-    sincronizarChamas(noDaParede.chamas, noDaParede.chamasNo, silhuetasNaParede, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
-    const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa)
-    contagem.images += feitoNaParede.images
-    contagem.labels += feitoNaParede.labels
-    // As construções, inteiras, acima da névoa. Lista vazia também passa: limpa o que saiu.
-    // As de ficha atrás saem no container meio transparente, por cima das outras.
-    const { construcoes: noDasConstrucoes } = scene
-    const naFrente = comFichaAtras.size === 0 ? construcoes : construcoes.filter((p) => !comFichaAtras.has(p.id))
-    const atras = comFichaAtras.size === 0 ? [] : construcoes.filter((p) => comFichaAtras.has(p.id))
-    for (const [no, lista] of [[noDasConstrucoes, naFrente], [noDasConstrucoes.atras, atras]] as const) {
-      desenhadas += drawPropSilhouettes(no.silhuetas, lista.filter(temSilhueta), scale, res, vistaDosMoveis, currentMap.grid)
-      const feito = no.looks.draw(no.imagens, no.rotulos, lista, currentMap.grid, scale, latestRef.current.imagemDaMesa)
-      contagem.images += feito.images
-      contagem.labels += feito.labels
-    }
-    // Sem ficha atrás, o filtro nem roda.
-    const containerDasDeTras = noDasConstrucoes.atras.silhuetas.parent
-    if (containerDasDeTras !== null) containerDasDeTras.visible = atras.length > 0
-    // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026): a névoa só cobre o retângulo do mapa, então o pedaço de fora
-    // (o cano que entra na sala pela parede da borda) se recorta nele. A construção sai inteira, acima da névoa.
-    const largura = currentMap.width * currentMap.grid
-    const altura = currentMap.height * currentMap.grid
-    const passaDaBorda = todos.some((p) => !ehConstrucao(p.mobilia) && objetoPassaDaBorda(p, largura, altura))
-    const nosDosMoveis = FAIXAS_DOS_MOVEIS.flatMap((faixa) => scene.pilha.nosDaFaixa(faixa).map(({ no }) => no))
-    const conteinerDaParede = noDaParede.silhuetas.parent
-    scene.recorteDosMoveis.aplicar(conteinerDaParede === null ? nosDosMoveis : [...nosDosMoveis, conteinerDaParede], largura, altura, passaDaBorda)
-    scene.propsCount = desenhadas
-    scene.propLooksCount = contagem
-  }
-
-  /**
-   * A PILHA DE CAMADAS segue `camadasDoJogador` (`pilhaDoJogador.ts`). Roda no
-   * começo de cada `redraw`: mesmo mapa (zoom, pan), ou mesma lista e mesmos
-   * pares (o passo da ficha), não planeja nada. Mover camada só troca
-   * containers de lugar dentro da zona; opacidade só mexe no `alpha` do nó.
-   * Par que ganhou ou perdeu nó repinta pela assinatura da faixa, nas chaves.
-   */
-  function atualizarPilha(scene: Scene): void {
-    const map = latestRef.current.map
-    const anterior = scene.entradaDaPilha
-    if (anterior !== null && anterior.map === map) return
-    const pares = scene.paresDoMapa(map)
-    const chave = pares.map((par) => `${par.faixa}|${par.camada}`).join(',')
-    if (anterior !== null && anterior.camadas === map.camadasDoJogador && anterior.pares === chave) {
-      scene.entradaDaPilha = { ...anterior, map }
-      return
-    }
-    scene.entradaDaPilha = { map, camadas: map.camadasDoJogador, pares: chave }
-    scene.pilha.atualizar(entradaDoJogador(map, pares))
-    const el = containerRef.current
-    if (el) {
-      el.dataset.nosDaPilha = String(scene.world.children.length)
-      el.dataset.ordemDosNos = scene.pilha.ordemDosNos()
-      // A opacidade de cada nó, em %: o teste prova que o alfa da camada CHEGA ao nó (não só que um quadro mudou).
-      el.dataset.alfasDaPilha = scene.world.children.map((no) => String(Math.round(no.alpha * 100))).join(',')
-    }
-  }
-
-  /** Mesmo desenho do editor (linha clara fina, porta retângulo), em px de tela. */
-  function redrawWallsLayer(scene: Scene): void {
-    const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
-    // Guardada a cada chamada, antes do portão da chave: o recorte vem a cada
-    // visão nova (o efeito do `redraw`), então esta é a visão logo antes da troca.
-    const visaoAntes = scene.visaoDasPortas
-    scene.visaoDasPortas = currentVision
-    // Só a planta perto da ficha e a já vista: o resto está debaixo do preto
-    // (`playerCulling.ts`). Mesma entrada devolve o mesmo recorte: o zoom não refaz.
-    const drawn = scene.culler.cull(currentMap, currentVision, currentExplored).walls
-    const walls = paredesVisiveis(drawn, currentMap.hiddenLayers)
-    const { scale } = scene.camera
-    const res = scene.app.renderer.resolution
-    // A chave NÃO leva o progresso da porta animada: o animador repinta as
-    // portas sozinho a cada quadro enquanto alguma anda, com os argumentos do
-    // último desenho. Aqui só entra o que muda o desenho: a porta que troca
-    // `open` muda `walls`, a chave muda, e é isso que dispara a animação.
-    // O estilo e o grid: no Desenhado a parede tem a espessura do mundo e a alvenaria do pacote.
-    const key = JSON.stringify([walls, scale, res, toCross, scene.pilha.assinaturaDa('walls'), scene.pilha.assinaturaDa('doors'), desenhadoLigado(), currentMap.grid])
-    if (key === scene.lastWallsKey) return
-    scene.lastWallsKey = key
-    scene.wallsDrawn = walls.length
-    // Cada nó da faixa com as paredes da camada dele (Paredes movida na lista
-    // separa das de Portas); mapa de hoje = um nó, a mesma lista.
-    const camadas = contextoDoJogador(currentMap)
-    const deParede = (w: Wall) => camadas.camadaDe('parede', w)
-    // As cadeias do Desenhado saem de TODAS as paredes do nó (a sequência dos blocos é a mesma do mestre); só as de perto saem na tela.
-    const nosDasParedes = scene.pilha.nosDaFaixa('walls')
-    const todasPorNo = new Map(distribuir(paredesVisiveis(currentMap.walls, currentMap.hiddenLayers), nosDasParedes, deParede).map((b) => [b.no, b.itens]))
-    for (const { no, itens } of distribuir(walls, nosDasParedes, deParede)) {
-      scene.paredesPorNo.de(no).desenhar(no, { walls: itens, todas: todasPorNo.get(no) ?? itens, selectedWallId: null, cameraScale: scale, rendererResolution: res, highlightedRegionId: null, marcarPassagem: false, grid: currentMap.grid })
-    }
-    // SOM DA PORTA: só a que estava à vista antes e está agora. A que volta à
-    // vista troca o estado lembrado pelo de agora sem ninguém ter mexido nela.
-    const podeSoar = (antes: Wall, agora: Wall) => portaAVistaAntesEDepois(antes, visaoAntes, agora, currentVision)
-    // PORTAS POR ATRAVESSAR: o ponto claro na porta com o outro lado na névoa.
-    for (const { no, itens } of distribuir(walls, scene.pilha.nosDaFaixa('doors'), deParede)) {
-      if (no instanceof Graphics) scene.portasPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross), podeSoar)
-    }
-  }
-
-  /**
-   * PORTA POR CIMA DO TELHADO (pedido de 20/10/2026): de fora, o telhado cobria
-   * a porta e o jogador não achava por onde entrar. As portas de fora dos
-   * telhados à vista sobem para `portasNoTelhado`, com o mesmo desenho e a mesma
-   * animação da camada `doors` — o retângulo é chapado, sem alfa, então a cópia
-   * em cima da porta de verdade não muda o desenho. Só a porta que o jogador vê
-   * ou já viu (`lib/telhado/portasDeFora.ts`). Barata: roda a cada quadro
-   * enquanto um telhado desbota (`tickPortasNoTelhado`).
-   */
-  /**
-   * FECHADURAS G3b: o selo de cada porta trancada com fechadura, acima da névoa e das fichas. As paredes são as da
-   * camada `doors` (já nas camadas visíveis); a debaixo de um telhado à vista fica só com o selo de baixo, e a de fora
-   * dele sobe junto com a cópia da porta. O elemento conta quantos saem (`data-selos-das-portas`), para a jornada.
-   */
-  function redrawSelosDasPortas(scene: Scene, walls: readonly Wall[], tetosAVista: readonly SalaComTeto[], deFora: readonly Wall[], scale: number, res: number): void {
-    const comSelo = walls.filter((w) => w.door !== null && fechaduraDoSelo(w.door) !== undefined)
-    const selos = comSelo.length === 0 ? comSelo : portasSemTelhadoPorCima(comSelo, tetosAVista, new Set(deFora.map((w) => w.id)))
-    const key = JSON.stringify([selos.map((w) => [w.id, w.x1, w.y1, w.x2, w.y2, w.door?.fechadura?.tipo]), scale, res])
-    if (key === scene.lastSelosDasPortasKey) return
-    scene.lastSelosDasPortasKey = key
-    drawSelosDasPortas(scene.selosDasPortas, selos, scale, res)
-    const el = containerRef.current
-    if (el) el.dataset.selosDasPortas = String(selos.length)
-  }
-
-  function redrawPortasNoTelhado(scene: Scene): void {
-    const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
-    // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
-    const walls = paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
-    const visiveis = scene.telhados.idsVisiveis()
-    // O telhado que está sumindo já saiu do pacote (a ficha entrou): o polígono dele vem da olhada anterior.
-    const tetos = new Map(salasComTetoDe(visibleRegions(currentMap.regions, currentMap.hiddenLayers)).map((s) => [s.id, s.points]))
-    for (const [id, pontos] of scene.tetosDasPortas) if (visiveis.has(id) && !tetos.has(id)) tetos.set(id, pontos)
-    scene.tetosDasPortas = tetos
-    const salas = [...tetos].map(([id, points]) => ({ id, points }))
-    const portas = portasNoTelhado(portasDeFora(walls, salas, currentMap.grid), visiveis, currentVision, currentExplored)
-    const { scale } = scene.camera
-    const res = scene.app.renderer.resolution
-    redrawSelosDasPortas(scene, walls, salas.filter((sala) => visiveis.has(sala.id)), portas, scale, res)
-    // Mesma receita de chave de `redrawWallsLayer`: a porta que troca `open` muda a chave e anima.
-    const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado')])
-    if (key === scene.lastPortasNoTelhadoKey) return
-    scene.lastPortasNoTelhadoKey = key
-    const camadas = contextoDoJogador(currentMap)
-    for (const { no, itens } of distribuir(portas, scene.pilha.nosDaFaixa('portasNoTelhado'), (w: Wall) => camadas.camadaDe('parede', w))) {
-      if (no instanceof Graphics) scene.portasNoTelhadoPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross))
-    }
-    const el = containerRef.current
-    if (el) el.dataset.portasNoTelhado = String(portas.length)
-  }
-
-  /**
-   * Luz do mestre na tela do jogador: o halo para na parede em vez de
-   * atravessar. O recorte é o MESMO raycast da visão (`visionSegments` +
-   * `computeVisibility`, dentro de `drawLights`), sobre as paredes que o
-   * jogador enxerga — parede de camada oculta não projeta sombra inexplicável.
-   * Sem marcador: o ponto da origem é ferramenta de edição do mestre.
-   *
-   * Nada aqui depende do zoom (o gradiente acompanha o círculo em coordenadas
-   * de mundo), então fica fora de `redrawZoomLayers`.
-   */
-  function redrawLights(scene: Scene): void {
-    const currentMap = latestRef.current.map
-    const lights = visibleLights(currentMap.lights, currentMap.hiddenLayers)
-    // CHAVE DE REVISÃO (Luz L4b): mesmas referências = mesma revisão, e lista
-    // nova com o mesmo conteúdo também (comparação por valor, sem serializar
-    // luzes, paredes e chão a cada snapshot). A sombra usa o chão INTEIRO, não
-    // o recortado da tela (`lastFloorKey` muda a cada pedaço explorado e
-    // refaria o contorno da cena toda a cada passo).
-    const revisao = scene.revisaoDasLuzes.de([currentMap.lights, currentMap.walls, chaoQueLimita(currentMap), currentMap.hiddenLayers, scene.pilha.assinaturaDa('lights')])
-    // Tarde e noite com tinta: quem acende é o mapa de luz, e o halo de sempre some.
-    const semHalo = tintaDoJogador(latestRef.current.luz) !== null
-    if (revisao === scene.lightsRev && semHalo === scene.lightsSemHalo) return
-    scene.lightsRev = revisao
-    scene.lightsSemHalo = semHalo
-    // Sem luz não há sombra a recortar: nada de contornar o chão da cena
-    // inteira (numa cidade de milhares de salas, isso travava o celular).
-    const opcoes = lights.length === 0 || semHalo ? { occluders: [], showMarkers: false, semHalo } : { occluders: obstaculosDasLuzes(scene, currentMap), showMarkers: false }
-    // CAMADAS (fatia 4b): a luz de camada escolhida desenha no nó dela, com renderer (e gradientes) próprio.
-    const camadas = contextoDoJogador(currentMap)
-    for (const { no, itens } of distribuir(lights, scene.pilha.nosDaFaixa('lights'), (l: Light) => camadas.camadaDe('luz', l))) {
-      scene.luzesPorNo.de(no).draw(no, itens, opcoes)
-    }
-  }
-
-  /** Pontos acesos das luzes vistas de longe; depende do zoom (tamanho em px de tela). */
-  function redrawFarLights(scene: Scene): void {
-    const currentMap = latestRef.current.map
-    const luzes = visibleLights(currentMap.lights, currentMap.hiddenLayers)
-    const points = farLightPoints(luzes)
-    const key = JSON.stringify([points, scene.camera.scale, scene.pilha.assinaturaDa('farLights')])
-    if (key === scene.lastFarLightsKey) return
-    scene.lastFarLightsKey = key
-    const nos = scene.pilha.nosDaFaixa('farLights')
-    if (nos.length === 1) {
-      drawFarLights(scene.farLights, points, scene.camera.scale)
-      return
-    }
-    // CAMADAS (fatia 4b): o ponto aceso de longe da luz de camada escolhida vai ao nó dela.
-    const camadas = contextoDoJogador(currentMap)
-    for (const { no, itens } of distribuir(luzes, nos, (l: Light) => camadas.camadaDe('luz', l))) {
-      if (no instanceof Graphics) drawFarLights(no, farLightPoints(itens), scene.camera.scale)
-    }
-  }
-
-  /**
-   * Halo nas portas que o token do jogador alcança (mesmo alcance que o mestre
-   * valida, `lib/doorReach.ts`). Trancada não ganha halo: ela não abre com
-   * toque — o toque nela responde "Trancada".
-   */
-  function redrawDoorHints(scene: Scene): void {
-    const { map: currentMap, ownTokens: own } = latestRef.current
-    const ownSet = new Set(own)
-    const tokens = currentMap.tokens.filter((t) => ownSet.has(t.id))
-    const doors = visibleWalls(currentMap).filter(
-      (w) => w.door !== null && !w.door.locked && tokens.some((t) => tokenReachesDoor(t, w, currentMap.grid)),
-    )
-    const { scale } = scene.camera
-    const key = JSON.stringify([doors.map((w) => [w.id, w.x1, w.y1, w.x2, w.y2, w.door?.open]), scale, scene.pilha.assinaturaDa('doorHints')])
-    if (key === scene.lastDoorHintsKey) return
-    scene.lastDoorHintsKey = key
-    // CAMADAS (fatia 4b): o halo da porta de camada escolhida vai ao nó dela.
-    const camadas = contextoDoJogador(currentMap)
-    for (const { no, itens } of distribuir(doors, scene.pilha.nosDaFaixa('doorHints'), (w: Wall) => camadas.camadaDe('parede', w))) {
-      if (!(no instanceof Graphics)) continue
-      no.clear()
-      for (const door of itens) {
-        no.moveTo(door.x1, door.y1)
-          .lineTo(door.x2, door.y2)
-          .stroke({ width: DOOR_HINT_WIDTH_PX / scale, color: DOOR_HINT_COLOR, alpha: DOOR_HINT_ALPHA, cap: 'round' })
-      }
-    }
-    scene.doorHintsCount = doors.length
-    // Para o e2e: canvas WebGL não é legível pelo DOM.
-    const el = containerRef.current
-    if (el) el.dataset.doorHints = String(doors.length)
-  }
-
-  /** Pino ou porta sob o ponto da TELA, dentro da folga do dedo; `map` se é chão. Só o que o jogador vê. */
-  function tapTargetAtScreen(scene: Scene, screenX: number, screenY: number): TapTarget {
-    const map = latestRef.current.map
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    return findTapTarget(visiblePins(map.pins ?? [], map.hiddenLayers), visibleWalls(map), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
-  }
-
-  /**
-   * Pino sob o ponto da TELA: o pino como está desenhado (crescido no zoom
-   * afastado, `pinSizeScale`), com a folga de dedo da porta limitada ao
-   * tamanho dele — de longe, um toque ao lado não abre pino que não aparece.
-   */
-  function pinAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const map = latestRef.current.map
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const scale = scene.camera.scale
-    // O pino à vista (no tamanho desenhado) ou, no lance de uma escada que leva a outro
-    // andar, o pino invisível dela ("Subir"/"Descer"). Escada sem ligação não tem pino no recorte.
-    const pin =
-      findPinAt(visiblePins(map.pins ?? [], map.hiddenLayers), point, pinTapTolerance(DOOR_TAP_TOLERANCE_PX, scale), pinSizeScale(scale), pinSizeFloor(scale)) ??
-      findStairPinAt({ stairs: map.stairs, pins: map.pins ?? [], hiddenLayers: map.hiddenLayers }, point, DOOR_TAP_TOLERANCE_PX / scale)
-    return pin === null ? null : pin.id
-  }
-
-  /** BILHETE NO LUGAR: bilhete sob o ponto da TELA, com a mesma folga de dedo do pino. A seta não abre nada. */
-  function markAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const marca = acharBilheteEm(latestRef.current.map.marcas ?? [], point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
-    return marca === null ? null : marca.id
-  }
-
-  /** DOCUMENTOS: o papel no chão sob o ponto da TELA (o de cima vence), com a folga de dedo do pino. Só quando alguém ouve o toque. */
-  function papelAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, onPapelTocar: tocar } = latestRef.current
-    if (tocar === undefined) return null
-    const papeis = map.papeisNoChao ?? SEM_PAPEIS
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const folga = DOOR_TAP_TOLERANCE_PX / scene.camera.scale
-    for (let i = papeis.length - 1; i >= 0; i--) {
-      const papel = papeis[i]
-      // O tamanho que o mestre deu ao papel (ausente = 1) cresce o alvo junto com o desenho.
-      const alcance = map.grid * RAIO_DO_PAPEL_EM_CASAS * (papel.tamanho ?? 1) + folga
-      if (Math.hypot(papel.x - point.x, papel.y - point.y) <= alcance) return papel.id
-    }
-    return null
-  }
-
-  /** DOCUMENTOS: o retângulo do papel `papelId` na janela (a leitura abre dele); `null` = não está no recorte de agora. */
-  function papelNaTela(scene: Scene, papelId: string): RetanguloNaTela | null {
-    const { map } = latestRef.current
-    const papel = (map.papeisNoChao ?? SEM_PAPEIS).find((candidato) => candidato.id === papelId)
-    if (papel === undefined) return null
-    const centro = scene.world.toGlobal({ x: papel.x, y: papel.y })
-    const caixa = scene.app.canvas.getBoundingClientRect()
-    const lado = map.grid * RAIO_DO_PAPEL_EM_CASAS * (papel.tamanho ?? 1) * 2 * scene.camera.scale
-    return { left: caixa.left + centro.x - lado / 2, top: caixa.top + centro.y - lado / 2, width: lado, height: lado }
-  }
-
-  /**
-   * Ficha ALHEIA sob o ponto da TELA, com a mesma folga de dedo do pino. Só
-   * quando alguém ouve o toque: sem quem abra o cartão, a ficha não pode
-   * virar alvo de cursor à toa. Porta sob o mesmo
-   * dedo: a ficha só ganha no miolo dela (`findTappedOtherToken`) — senão a
-   * porta ao lado de um NPC nunca mais abria pelo toque.
-   */
-  function otherTokenAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, ownTokens: own, onTokenOpen: open } = latestRef.current
-    if (open === undefined) return null
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const token = findTappedOtherToken(map.tokens, own, visibleWalls(map), point, map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
-    return token === null ? null : token.id
-  }
-
-  /**
-   * BATALHA F2 (S4): com a mira armada, a ficha sob o ponto da TELA — qualquer
-   * uma desenhada agora, a dele inclusive —, a de cima primeiro, com a folga
-   * de dedo do pino. A porta não disputa: mirando, o toque não abre porta.
-   */
-  function fichaDaMiraAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map } = latestRef.current
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const desenhadas = map.tokens.filter((token) => scene.tokenViews.get(token.id)?.wrapper.visible === true)
-    // Sem "fichas próprias" a pular: na mira, a dele também é alvo.
-    const token = findOtherTokenAt(desenhadas, [], point, map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
-    return token === null ? null : token.id
-  }
-
-  /** BATALHA F2 (S4): a posição de tela de uma ficha desenhada agora (`ConsultaDaFichaNaTela`), em px da janela. */
-  function fichaNaTela(tokenId: string): FichaNaTela | null {
-    const scene = sceneRef.current
-    const view = scene?.tokenViews.get(tokenId)
-    if (scene === null || view === undefined || !view.wrapper.visible) return null
-    const naTela = scene.world.toGlobal(view.wrapper.position)
-    const caixa = scene.app.canvas.getBoundingClientRect()
-    return { x: caixa.left + naTela.x, y: caixa.top + naTela.y, raio: view.radius * scene.camera.scale }
-  }
-
-  /**
-   * ITEM NO MAPA: a imagem de item no chão sob o ponto da TELA, a de cima
-   * primeiro, com a folga de dedo do pino. Só quando alguém ouve o toque (como
-   * a ficha alheia), e só o que veio no recorte e nas camadas à mostra.
-   */
-  function itemNoChaoAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, onItemNoChaoOpen: open } = latestRef.current
-    if (open === undefined) return null
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const prop = itemNoChaoNoPonto(visibleProps(map.props, map.hiddenLayers), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
-    return prop === null ? null : prop.id
-  }
-
-  /** BAÚ, CAIXA E BARRIL: o objeto fechado sob o dedo (o de cima vence), com a folga do toque na porta. */
-  function objetoAbrivelAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, onObjetoAbrir: abrir } = latestRef.current
-    if (abrir === undefined) return null
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const props = visibleProps(map.props, map.hiddenLayers)
-    for (let i = props.length - 1; i >= 0; i--) {
-      const prop = props[i]
-      if (prop.abrivel === 'fechado' && distanciaAoObjeto(prop, point) <= DOOR_TAP_TOLERANCE_PX / scene.camera.scale) return prop.id
-    }
-    return null
-  }
-
-  /**
-   * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
-   * DENTRO do tampo, para o toque perto da porta continuar sendo da porta.
-   */
-  function mesaDeJogoAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, onMesaTocar: tocar } = latestRef.current
-    if (tocar === undefined) return null
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const props = visibleProps(map.props, map.hiddenLayers)
-    for (let i = props.length - 1; i >= 0; i--) {
-      const prop = props[i]
-      if (ehMesaDeJogo(prop) && distanciaAoObjeto(prop, point) === 0) return prop.id
-    }
-    return null
-  }
-
-  /**
-   * Pinta os pinos no tamanho deste zoom. `pins` já vem do recorte do mestre
-   * (lib/fogFilter.ts) e das camadas ocultas: o que chega é o que se toca.
-   */
-  function paintPins(scene: Scene, pins: Pin[]): void {
-    const sizeScale = pinSizeScale(scene.camera.scale)
-    const sizeFloor = pinSizeFloorFor(pins, scene.camera.scale)
-    scene.pinsSizeScale = sizeScale
-    scene.pinsSizeFloor = sizeFloor
-    // CAMADAS (fatia 4b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
-    const camadas = contextoDoJogador(latestRef.current.map)
-    for (const { no, itens } of distribuir(pins, scene.pilha.nosDaFaixa('pins'), (p: Pin) => camadas.camadaDe('pino', p))) {
-      scene.pinosPorNo.de(no).draw(no, itens, null, undefined, sizeScale, sizeFloor)
-    }
-  }
-
-  /**
-   * Os pinos pintados já não servem a este zoom: mudou o fator de tamanho
-   * mínimo (de perto ele é sempre 1) ou o piso do pino reduzido (sem pino
-   * reduzido ele é sempre 0; de perto, sempre `PIN_ESCALA_MIN`).
-   */
-  function pinsForaDoZoom(scene: Scene, pins: readonly Pin[]): boolean {
-    const scale = scene.camera.scale
-    return pinSizeScale(scale) !== scene.pinsSizeScale || pinSizeFloorFor(pins, scale) !== scene.pinsSizeFloor
-  }
-
-  /** Zoom: os pinos só repintam quando o tamanho deles na tela muda (`pinsForaDoZoom`). */
-  function redrawPinsForZoom(scene: Scene): void {
-    const map = latestRef.current.map
-    const pins = visiblePins(map.pins ?? [], map.hiddenLayers)
-    redrawSelosDosObjetos(scene)
-    if (!pinsForaDoZoom(scene, pins)) return
-    paintPins(scene, pins)
-  }
-
-  /**
-   * BAÚ, CAIXA E BARRIL (16/11/2026): o selo nos objetos que o recorte deu como `'fechado'` (o minigame
-   * ligado pelo mestre), nas camadas visíveis e com o meio na visão de agora. Mesmo fator de tela dos pinos;
-   * o renderer só repinta quando a lista ou o tamanho mudam.
-   */
-  function redrawSelosDosObjetos(scene: Scene): void {
-    const { map, vision } = latestRef.current
-    const k = pinSizeScale(scene.camera.scale)
-    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(visibleProps(map.props, map.hiddenLayers), vision, k), k)
-    const el = containerRef.current
-    const contagem = String(scene.selosDosObjetosCount)
-    if (el && el.dataset.selosDosObjetos !== contagem) el.dataset.selosDosObjetos = contagem
-  }
-
-  /**
-   * TODOS os pinos sob o ponto da TELA, do mais perto ao mais longe, com a
-   * mesma folga de dedo de `pinAtScreen` (o pino como está desenhado, crescido
-   * no zoom afastado). Só o toque curto pergunta por eles: com dois pinos no
-   * mesmo ponto, o de baixo deixa de ser inalcançável.
-   */
-  function pinsAtScreen(scene: Scene, screenX: number, screenY: number): string[] {
-    const map = latestRef.current.map
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const scale = scene.camera.scale
-    const ids = findPinsAt(
-      visiblePins(map.pins ?? [], map.hiddenLayers),
-      point,
-      pinTapTolerance(DOOR_TAP_TOLERANCE_PX, scale),
-      pinSizeScale(scale),
-      pinSizeFloor(scale),
-    ).map(
-      (pin) => pin.id,
-    )
-    // O pino invisível da escada que leva a outro andar entra por último, como em `pinAtScreen`.
-    const stairPin = findStairPinAt({ stairs: map.stairs, pins: map.pins ?? [], hiddenLayers: map.hiddenLayers }, point, DOOR_TAP_TOLERANCE_PX / scale)
-    return stairPin === null || ids.includes(stairPin.id) ? ids : [...ids, stairPin.id]
-  }
-
-  /**
-   * TEXTO DA SALA: Sala cujo NOME está sob o ponto da tela e cujo texto já
-   * chegou ao jogador. A caixa do rótulo é medida com todas as Salas (o rótulo
-   * desvia das filhas) e com as fichas (o rótulo sai de baixo delas), como no
-   * desenho; só depois se pergunta se aquela tem texto.
-   */
-  function roomTextAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const map = latestRef.current.map
-    const point = scene.world.toLocal({ x: screenX, y: screenY })
-    // Mesmos rótulos do desenho (o prédio com a contagem de cômodos): a caixa do toque é a do nome desenhado.
-    // NOMES DOS LUGARES: o toque na pílula é o toque no nome.
-    const naPilula = scene.nomesDosLugares.lugarEm(screenX, screenY)
-    if (naPilula !== null) {
-      const lugar = map.regions.find((r) => r.id === naPilula)
-      if (lugar !== undefined && hasEnterText(lugar.room)) return lugar.id
-    }
-    const rotulos = regioesSemPilula(regioesComContagem(visibleRegions(map.regions, map.hiddenLayers)), nomesDosLugaresLigados(map))
-    const region = findRoomLabelAt(rotulos, point, map.grid, scene.camera.scale, roomLabelObstacles(map))
-    return region !== null && hasEnterText(region.room) ? region.id : null
-  }
-
-  /**
-   * MODO OLHAR: o toque curto em (`screenX`, `screenY`) acionaria algo do
-   * jogador (pino, bilhete, ficha alheia, porta, nome de Sala)? A mesma busca
-   * do toque de verdade, só que sem agir: no chão vazio não há recado.
-   */
-  function toqueAcionaria(scene: Scene, screenX: number, screenY: number): boolean {
-    return (
-      pinsAtScreen(scene, screenX, screenY).length > 0 ||
-      markAtScreen(scene, screenX, screenY) !== null ||
-      papelAtScreen(scene, screenX, screenY) !== null ||
-      otherTokenAtScreen(scene, screenX, screenY) !== null ||
-      itemNoChaoAtScreen(scene, screenX, screenY) !== null ||
-      objetoAbrivelAtScreen(scene, screenX, screenY) !== null ||
-      mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
-      tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
-      roomTextAtScreen(scene, screenX, screenY) !== null
-    )
-  }
-
-  /**
-   * Contornos do último avistamento neste instante: cria ou reusa a view de
-   * cada um, atualiza o "há N s", esconde os que venceram e publica quantos
-   * estão na tela em `data-last-seen-count`.
-   */
-  function syncLastSeen(scene: Scene, now: number): void {
-    const { map: currentMap, settings: currentSettings } = latestRef.current
-    scene.lastSeenMemory = forgetExpired(scene.lastSeenMemory, now)
-    const live = liveGhosts(scene.lastSeenMemory, now)
-    const liveIds = new Set(live.map((ghost) => ghost.tokenId))
-    for (const [id, view] of scene.ghostViews) {
-      if (!liveIds.has(id)) view.wrapper.visible = false
-    }
-    for (const ghost of live) {
-      let view = scene.ghostViews.get(ghost.tokenId)
-      if (view === undefined) {
-        view = createGhostView()
-        scene.lastSeen.addChild(view.wrapper)
-        scene.ghostViews.set(ghost.tokenId, view)
-      }
-      paintGhostView(view, ghost, currentMap.grid, scene.camera.scale)
-      const text = lastSeenLabel(ghost, now, currentSettings.showNames)
-      if (view.label.text !== text) view.label.text = text
-      // O "há N s" é a razão do contorno: aparece mesmo com os nomes desligados.
-      sizeTokenLabel(view.label, scene.camera.scale, true)
-      view.wrapper.position.set(ghost.x, ghost.y)
-      view.wrapper.visible = true
-    }
-    scene.lastSeenCount = live.length
-    // Contagem para o e2e escrita aqui, por todo caminho que sincroniza (pacote,
-    // ticker e zoom): senão um zoom que vence o contorno deixa o DOM atrasado.
-    const el = containerRef.current
-    const count = String(live.length)
-    if (el && el.dataset.lastSeenCount !== count) el.dataset.lastSeenCount = count
-  }
-
-  /** Só o zoom (ou a resolução) mudou: nada de chão ou névoa. */
-  function redrawZoomLayers(scene: Scene): void {
-    redrawGridLayer(scene)
-    redrawPropsLayer(scene)
-    redrawStairsLayer(scene)
-    redrawWallsLayer(scene)
-    redrawPortasNoTelhado(scene)
-    redrawDoorHints(scene)
-    redrawPinsForZoom(scene)
-    redrawFarLights(scene)
-    scene.roomNamesRenderer.setCameraScale(scene.camera.scale)
-    scene.nomesDosLugares.setCameraScale(scene.camera.scale)
-    // De perto, o corpo da nuvem esmaece (a sombra não): só opacidade.
-    scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)
-    const { showNames } = latestRef.current.settings
-    for (const view of scene.tokenViews.values()) {
-      sizeTokenView(view, scene.camera.scale, showNames)
-      syncOwnerRing(view, scene.camera.scale)
-      syncFacingNib(view, scene.camera.scale)
-      placeCompanionLabel(view)
-    }
-    // O nome tem tamanho fixo na tela: o zoom muda a caixa dele no mundo, e quem se cruza.
-    separarNomesDasFichas(scene.tokenViews, latestRef.current.map.tokens)
-    syncLastSeen(scene, Date.now())
-    // A borda da Muralha tem largura em px de tela.
-    redrawMuralhas(scene)
-  }
-
-  /**
-   * L7 (MUR): as Muralhas de pé na batalha (`muralhas`, do estado que o host manda), com a cara de pedra da Muralha do
-   * mestre e da Arena (`pixi/drawZonas.ts`): o véu, a borda por fora, a nova entrando em 200 ms; a que acaba some junto
-   * com o estado. Sob a névoa, como as paredes do mapa. Só desenha quando as Muralhas, a grade ou o zoom mudam; o
-   * elemento conta as casas pintadas (`data-muralhas`), para a jornada. Hexagonal, nenhuma (como no mestre).
-   */
-  function redrawMuralhas(scene: Scene): void {
-    const { muralhas: atuais, armadilhas: armadilhasAgora, map: atual } = latestRef.current
-    const chave = [atuais, armadilhasAgora, atual.grid, atual.gridShape, scene.camera.scale]
-    if (sameRefs(scene.ultimasMuralhas, chave)) return
-    scene.ultimasMuralhas = chave
-    const zonas = atual.gridShape === 'hex' ? [] : muralhasNoMapa(atuais, atual.grid)
-    // L8 (ARM): as armadilhas que ele vê, na mesma camada (sob a névoa), com o véu de perigo.
-    const armadilhas = atual.gridShape === 'hex' ? [] : armadilhasNoMapa(armadilhasAgora, atual.grid)
-    desenharZonasNaCamada(scene.muralhasDaBatalha, [...armadilhas, ...zonas], scene.camera.scale, { ticker: scene.app.ticker, reducedMotion: prefersReducedMotion })
-    const el = containerRef.current
-    if (el) el.dataset.muralhas = String(zonas.reduce((casas, zona) => casas + zona.casas.length, 0))
-    if (el) el.dataset.armadilhas = String(armadilhas.reduce((casas, zona) => casas + zona.casas.length, 0))
-  }
-
-  function redraw(scene: Scene): void {
-    const {
-      map: currentMap,
-      vision: currentVision,
-      explored: currentExplored,
-      concealed: currentConcealed,
-      hazards: currentHazards,
-      gatilhos: currentTriggers,
-      glimpses: currentGlimpses,
-      peek: currentPeek,
-      ownTokens: own,
-      waitingTokens: waiting,
-      settings: currentSettings,
-    } = latestRef.current
-    const hidden = currentMap.hiddenLayers
-    const planta = planoVisivel(hidden)
-    // QUADRO PELA METADE (0.6.32): a camada que lançou no desenho volta a tentar a cada mudança.
-    scene.quadro.liberar()
-    // ESTILO DO MAPA: o da cena que o recorte trouxe (ele copia `...map`), antes de qualquer pintura.
-    if (definirEstiloDaCena(estiloDoMapa(currentMap))) esquecerChavesDoEstilo(scene)
-    // A pilha antes de qualquer pintura: os nós da lista de camadas do jogador.
-    atualizarPilha(scene)
-    // Antes de qualquer camada mudar: a foto da sala cujo teto vai fechar.
-    naCamada('telhados (foto)', () => fotografarTelhadosQueFecham(scene, currentMap))
-    const worldWidth = currentMap.width * currentMap.grid
-    const worldHeight = currentMap.height * currentMap.grid
-
-    naCamada('grade', () => redrawGridLayer(scene))
-    // MODO BATALHA (B5): barato sem mudança (`definir` compara batalha e grade do mapa).
-    naCamada('gradeDaBatalha', () => scene.gradeDaBatalha.definir(latestRef.current.batalha, currentMap))
-    // Chão só da vizinhança conhecida: o contorno (caro) sai de dezenas de
-    // peças, não das milhares da cena. Ordem preservada (peça que apaga).
-    // Render fiel fica com o chão INTEIRO: ele rasteriza o mapa todo de uma
-    // vez, e recortar faria a chave do chão mudar a cada pedaço explorado —
-    // o mapa inteiro rasterizado de novo a cada passo.
-    const drawnFloor = isRasterMode(currentMap)
-      ? currentMap.floor
-      : scene.culler.cull(currentMap, currentVision, currentExplored).floor
-    scene.floorDrawn = drawnFloor.length
-    // TERRENO DO CHÃO: com os efeitos do mapa, a peça com material vai para o terreno (acima das
-    // texturas, só no conhecido); no modo leve e no render fiel ela volta à cor lisa, no chão de baixo.
-    const comTerreno = efeitosDoMapaLigados(currentSettings) && !modoLeve && !isRasterMode(currentMap)
-    naCamada('floor', () => redrawFloor(scene, { ...currentMap, floor: drawnFloor }, comTerreno))
-    naCamada('terreno', () =>
-      scene.terreno.atualizar(
-        comTerreno && planta.salas
-          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: drawnFloor, importadas: currentMap.texturasImportadas }
-          : null,
-      ),
-    )
-    // ÁGUA: só a do recorte (a camada Chão escondida dos jogadores já não manda nenhuma). Sem os
-    // efeitos do mapa ela fica parada, como a fumaça; o campo só se refaz quando a lista muda.
-    // O entorno sai SÓ do que o jogador recebe (as salas, o Chão Liso desenhado e as construções do recorte):
-    // a sala secreta que não chega a ele não abre buraco na água nem tira a margem da beira.
-    const entornoDaAguaDoJogador = entornoDaAgua({
-      largura: currentMap.width * currentMap.grid,
-      altura: currentMap.height * currentMap.grid,
-      regioes: currentMap.regions,
-      ocultas: hidden,
-      // As peças lisas que ele recebe e o Chão desenha (`redrawFloor`): a conta da metade só com elas.
-      chao: isRasterMode(currentMap) || !planta.salas ? SEM_CHAO_DA_AGUA : comTerreno ? pecasLisas(drawnFloor) : drawnFloor,
-      passo: currentMap.floorStyle.sampleStep,
-      props: currentMap.props,
-    })
-    naCamada('agua', () => {
-      scene.agua.atualizar({ cena: currentMap.id, aguas: currentMap.aguas ?? [], grid: currentMap.grid, entorno: entornoDaAguaDoJogador })
-      // As pontes do recorte que a água cobre na Alta (sem a camada Objetos, nenhuma).
-      scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
-      scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
-      scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
-    })
-
-    const regions = visibleRegions(currentMap.regions, hidden)
-    scene.pisoDaCena.contexto = contextoDoPiso(scene, currentMap)
-    naCamada('regions', () => scene.regionsRenderer.draw(scene.regionLayers, regions))
-    const drawings = visibleDrawings(currentMap.drawings, hidden)
-    // RELEVO: só das regiões e dos desenhos que chegaram no recorte. Modo leve
-    // (o jogador desligou "Efeitos do mapa", ou o WebGL deste aparelho já caiu
-    // uma vez): nada.
-    const comRelevo = relevoLigado(currentMap) && efeitosDoMapaLigados(currentSettings) && !modoLeve
-    // A origem de cada efeito sai só do conhecido (visão e explorado): a região
-    // e o desenho chegam inteiros no recorte, e a sombra de uma costa (ou de
-    // uma divisa) ainda na névoa cairia no que ele já viu (`ConhecidoDoRelevo`).
-    naCamada('relevo', () => scene.relevo.atualizar(
-      comRelevo
-        ? {
-            cena: currentMap.id,
-            mapa: currentMap,
-            // ÁGUA: fora do continente, região de água não é terra (`regioesDaTerra`).
-            regioes: regioesDaTerra(currentMap, regions),
-            desenhos: drawings,
-            // PENHASCO: só os riscos que o recorte trouxe (junto do conhecido).
-            penhascos: currentMap.penhascos,
-            conhecido: { visao: currentVision, explorado: currentExplored },
-            // TEXTURAS do recorte: o chão do alto da borda do penhasco Desenhado.
-            texturas: currentMap.texturas,
-          }
-        : null,
-    ))
-    // BARRANCO: só o que o recorte trouxe (o que ele já viu). Vale até no modo leve:
-    // o barranco segura a ficha, e a tela tem de mostrar por quê.
-    const barrancoDoRecorte = currentMap.barranco
-    // ABISMO: o mesmo molde; todos os do recorte são do piso do grupo.
-    const abismosDoRecorte = currentMap.abismos
-    scene.barrancoContainer.visible = barrancoDoRecorte !== undefined || abismosDoRecorte !== undefined
-    // O material de cada barranco já vem escrito pelo mestre (`barrancoComMaterial`); o chão pintado
-    // do recorte só escolhe a linha da borda no estilo Desenhado.
-    naCamada('barranco', () => scene.barranco.atualizar(
-      barrancoDoRecorte === undefined
-        ? null
-        : { barranco: barrancoDoRecorte, piso: pisoDoRecorte(barrancoDoRecorte), grid: currentMap.grid, chao: chaoPintadoDoPiso(currentMap, pisoDoRecorte(barrancoDoRecorte)) },
-    ))
-    naCamada('abismo', () => scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls }))
-    // A CACHOEIRA: a água do recorte nos abismos do recorte (os dois só com o que ele conhece).
-    naCamada('cachoeira', () => scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid }))
-    // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
-    // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
-    naCamada('texturas', () => scene.texturas.atualizar(
-      currentMap.texturas !== undefined && efeitosDoMapaLigados(currentSettings) && !modoLeve
-        ? {
-            // PISOS: o recorte só traz os passos do piso da ficha (todos com o mesmo
-            // `piso`). A ficha que troca de piso cai em "cena nova": a pintura do piso
-            // anterior sai NA HORA, em vez de ficar ~250 ms por cima da planta nova.
-            cena: `${currentMap.id}|${pisoDe(currentMap.texturas[0] ?? {})}`,
-            mapa: currentMap,
-            passos: currentMap.texturas,
-            importadas: currentMap.texturasImportadas,
-            regioes: regions,
-            desenhos: drawings,
-          }
-        : null,
-    ))
-    // CARIMBOS: só os objetos que o recorte trouxe. Ficam também no modo leve
-    // (são o que o mestre pôs no mapa: a mata, o oásis, as pedras), só sem a
-    // camada de sombras — a parte que pesa na memória do celular fraco.
-    naCamada('carimbos', () => scene.carimbos.atualizar(
-      currentMap.carimbos !== undefined
-        ? {
-            cena: currentMap.id,
-            mapa: currentMap,
-            carimbos: currentMap.carimbos,
-            importados: currentMap.carimbosImportados,
-            sombras: efeitosDoMapaLigados(currentSettings) && !modoLeve,
-          }
-        : null,
-    ))
-    // NUVENS: as mesmas do mestre (só o tamanho do mapa e o relógio). Modo leve
-    // (sem "Efeitos do mapa", ou o WebGL já caiu uma vez): nenhuma, e nada roda por quadro.
-    naCamada('nuvens', () => {
-      scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)
-      scene.nuvens.atualizar(
-        nuvensLigadas(currentMap) && efeitosDoMapaLigados(currentSettings) && !modoLeve ? { cena: currentMap.id, mapa: currentMap } : null,
-      )
-    })
-    // NEBLINA: é o mestre quem a põe, então fica à vista mesmo sem "Efeitos do
-    // mapa" (aí parada); só o modo leve (o WebGL já caiu uma vez) a tira.
-    naCamada('neblina', () => scene.neblina.atualizar(
-      modoLeve || !temNeblina(currentMap)
-        ? null
-        : {
-            largura: currentMap.width * currentMap.grid,
-            altura: currentMap.height * currentMap.grid,
-            grid: currentMap.grid,
-            inteira: intensidadeDoMapaInteiro(currentMap),
-            densidade: densidadeDoMapaInteiro(currentMap),
-            pintada: currentMap.neblinaPintada,
-            animar: efeitosDoMapaLigados(currentSettings),
-          },
-    ))
-    // AMBIENTE: as partículas são movimento (saem no modo leve e sem "Efeitos do mapa"); o
-    // abrigo vale também para a neblina. O seco vem SÓ das salas que o host pôs no recorte.
-    // As poças do terreno saem só das peças já cortadas ao conhecido, e só quando o terreno se
-    // desenha (a mesma lista e a mesma condição do `scene.terreno` acima: camada escondida, nada).
-    naCamada('ambiente', () => atualizarAmbienteDoJogador(
-      scene.ambiente,
-      scene.neblina,
-      currentMap,
-      !modoLeve,
-      !modoLeve && efeitosDoMapaLigados(currentSettings),
-      comTerreno && planta.salas ? drawnFloor : undefined,
-    ))
-    // PARTÍCULAS DA CENA: são só movimento, então saem sem "Efeitos do mapa" e no modo leve.
-    // Só aparecem onde o jogador enxerga (a camada fica acima da névoa), e quem
-    // diz se a cena não tem fogo é o host (`particulasDoJogador`). Ligar e
-    // recortar são um passo só (`atualizarParticulasDoJogador`).
-    naCamada('particulas', () => atualizarParticulasDoJogador(
-      scene.particulas,
-      currentMap.id,
-      modoLeve || !efeitosDoMapaLigados(currentSettings) ? null : particulasDoJogador(currentMap),
-      { ver: currentVision, esconder: currentConcealed },
-    ))
-    // Portão por referência (`contentChanged`): o passo da ficha não serializa as salas.
-    // Sem perigo à vista a chave é vazia: não serializa as salas à toa.
-    const perigosChanged = contentChanged(scene.perigosKey, [currentMap.perigos, currentMap.regions, hidden], () =>
-      currentMap.perigos === undefined ? '' : JSON.stringify([currentMap.perigos, regions.map((r) => [r.id, r.points])]),
-    )
-    if (perigosChanged) naCamada('perigos', () => drawPerigos(scene.perigos, regions, currentMap.perigos ?? []))
-
-    const nosDosDesenhos = scene.pilha.assinaturaDa('drawings')
-    const nosDosCaminhos = scene.pilha.assinaturaDa('paths')
-    // O estilo entra: virar Desenhado põe a trilha do pacote nos caminhos sem eles mudarem.
-    if (contentChanged(scene.drawingsKey, [currentMap.drawings, hidden, nosDosDesenhos, nosDosCaminhos, desenhadoLigado()], () => JSON.stringify(drawings))) naCamada('drawings', () => {
-      // Os do botão Desenho por baixo da borda da sala; o Caminho por cima (o
-      // Texto tem renderer próprio e `drawDrawings` o pula). Cada nó da faixa
-      // com os da camada dele; mapa de hoje = um nó, a mesma lista.
-      const camadasDosDesenhos = contextoDoJogador(currentMap)
-      const deDesenho = (d: Drawing) => camadasDosDesenhos.camadaDe('desenho', d)
-      for (const { no, itens } of distribuir(drawings.filter(desenhoFicaSobAsSalas), scene.pilha.nosDaFaixa('drawings'), deDesenho)) {
-        if (no instanceof Graphics) drawDrawings(no, itens)
-      }
-      const contextoDosCaminhos = contextoDoPiso(scene, currentMap)
-      for (const { no, itens } of distribuir(drawings.filter((d) => !desenhoFicaSobAsSalas(d)), scene.pilha.nosDaFaixa('paths'), deDesenho)) {
-        scene.caminhos.pintar(no, itens, (traco) => drawDrawings(traco, itens), contextoDosCaminhos)
-      }
-    })
-    naCamada('props', () => redrawPropsLayer(scene))
-    naCamada('stairs', () => redrawStairsLayer(scene))
-
-    naCamada('walls', () => redrawWallsLayer(scene))
-    naCamada('doorHints', () => redrawDoorHints(scene))
-    const walls = visibleWalls(currentMap)
-    scene.wallsCount = walls.length
-    const raster = isRasterMode(currentMap)
-
-    // Grade só dentro do piso (salas com parede + chão por peças): fora dele o
-    // jogador não vê grade. Render fiel não tem contorno vetorial: vale o mapa.
-    if (gridMaskChanged(scene, currentMap, walls, regions, raster)) naCamada('gridMask', () => {
-      const floorPolygons = raster || !planta.salas ? [] : scene.floorRenderer.polygons()
-      const hasFloor = raster
-        ? (scene.gridMask.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: 0xffffff }), true)
-        : buildFloorMask(scene.gridMask, regions, walls, floorPolygons)
-      scene.grid.visible = hasFloor
-    })
-
-    // PORTAS POR ATRAVESSAR: o prédio mostra quantos cômodos dele o jogador já viu (contados do próprio recorte).
-    // NOMES DOS LUGARES: com a chave ligada, o nome com pílula não sai também na plaquinha.
-    const comNomesDosLugares = nomesDosLugaresLigados(currentMap)
-    const rotulos = regioesComContagem(regions)
-    naCamada('roomNames', () => scene.roomNamesRenderer.draw(
-      scene.roomNames,
-      regioesSemPilula(rotulos, comNomesDosLugares),
-      currentMap.grid,
-      scene.camera.scale,
-      roomLabelObstacles(currentMap),
-    ))
-    naCamada('nomesDosLugares', () => redrawNomesDosLugares(scene, currentMap, comNomesDosLugares ? rotulos : null, drawings, hidden, {
-      conhecido: { visao: currentVision, explorado: currentExplored },
-      // A camada das pílulas fica ACIMA do preto da zona oculta: lugar com o ponto da haste lá dentro não ganha pílula.
-      ocultos: currentConcealed,
-      // Modo leve (sem "Efeitos do mapa", ou o WebGL já caiu): o nome aparece já assentado.
-      animar: efeitosDoMapaLigados(currentSettings) && !modoLeve,
-    }))
-    scene.nomesDosLugares.camada.visible = currentSettings.showNames
-    naCamada('textLabels', () => scene.textLabelsRenderer.draw(scene.textLabels, drawings))
-    scene.roomNames.visible = currentSettings.showNames
-    scene.textLabels.visible = currentSettings.showNames
-    // O rótulo de um nó criado (camada com opacidade própria) segue o mesmo "Mostrar nomes".
-    for (const { no } of scene.pilha.nosDaFaixa('propLabels')) no.visible = currentSettings.showNames
-    scene.naParede.rotulos.visible = currentSettings.showNames
-    scene.construcoes.rotulos.visible = currentSettings.showNames
-    scene.construcoes.atras.rotulos.visible = currentSettings.showNames
-
-    naCamada('lights', () => redrawLights(scene))
-    naCamada('hazards', () => redrawHazards(scene, currentHazards, currentVision))
-    naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored)))
-    naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares))
-    naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
-    naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid))
-    // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
-    // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
-    // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
-    naCamada('fogos', () => scene.fogos.recortar({
-      ver: [...currentVision, ...regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => r.points)],
-      esconder: currentConcealed,
-    }))
-    if (currentGlimpses !== scene.lastRoofCut) {
-      scene.lastRoofCut = currentGlimpses
-      naCamada('roofCut', () => applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses))
-    }
-    // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
-    naCamada('portasNoTelhado', () => redrawPortasNoTelhado(scene))
-
-    // O recorte do mestre já tirou daqui todo pino que este jogador não pode
-    // ver (lib/fogFilter.ts): o que chegou é o que ele pode tocar.
-    const marcas = currentMap.marcas ?? []
-    if (contentChanged(scene.marksKey, [currentMap.marcas], () => JSON.stringify(marcas))) naCamada('marks', () => drawMarcas(scene.marks, marcas))
-    const papeisNoChao = currentMap.papeisNoChao ?? SEM_PAPEIS
-    if (contentChanged(scene.papeisKey, [currentMap.papeisNoChao, currentMap.grid], () => JSON.stringify([currentMap.grid, papeisNoChao]))) {
-      naCamada('papeis', () => drawDocumentos(scene.papeis, papeisNoChao, currentMap.grid))
-    }
-
-    const pins = visiblePins(currentMap.pins ?? [], hidden)
-    // Antes do `||`: o portão dos pinos guarda o que viu mesmo quando o zoom já pede a repintura.
-    const pinsChanged = contentChanged(scene.pinsKey, [currentMap.pins, hidden, scene.pilha.assinaturaDa('pins')], () => JSON.stringify(pins))
-    if (pinsChanged || pinsForaDoZoom(scene, pins)) naCamada('pins', () => paintPins(scene, pins))
-    naCamada('selosDosObjetos', () => redrawSelosDosObjetos(scene))
-
-    // Reaproveita a view por id e NUNCA destrói `Text` durante a sessão: Text
-    // destruído antes de ser renderizado (3 redraws por movimento: otimista,
-    // accepted, snapshot; ou token saindo da visão) derruba o Pixi 8.20 em
-    // TexturePool.returnTexture — exceção no efeito desmonta o React. Token que
-    // sai da visão só fica invisível; se voltar, a mesma view é reusada. A
-    // memória fica limitada ao número de tokens já vistos; tudo morre no app.destroy.
-    const ownSet = new Set(own)
-    const waitingSet = new Set(waiting)
-    // TERRENO ALTO: as fichas do piso de cima que ele vê daqui entram só no desenho (o arrasto e a prévia leem `map`).
-    const { fichasDeCima: deCimaAgora } = latestRef.current
-    const fichasNaTela = deCimaAgora.length === 0 ? currentMap.tokens : [...currentMap.tokens, ...deCimaAgora]
-    const currentIds = new Set(fichasNaTela.map((t) => t.id))
-    for (const [id, view] of scene.tokenViews) {
-      if (currentIds.has(id)) continue
-      view.wrapper.visible = false
-      scene.tokenGlides.delete(id)
-      scene.tokenTurns.delete(id)
-      scene.marcadores.delete(id)
-      // AURA DA FICHA: a ficha que saiu da visão leva a aura junto; voltando, ela acende de novo.
-      scene.auras.esquecer(id)
-    }
-    // Deslize só dentro da MESMA cena: a ficha que chega a outra cena (ou a
-    // primeira desenhada) aparece no lugar, sem atravessar a tela.
-    const sameScene = scene.fittedMapId === currentMap.id
-    const reducedMotion = prefersReducedMotion()
-    const draggedId = scene.drag?.kind === 'token' ? scene.drag.tokenId : null
-    const now = performance.now()
-    let facingCount = 0
-    let companionsCount = 0
-    // CAMADAS (fatia 4b): a ficha de camada escolhida desenha no nó dela; as vistas seguem por id e só mudam de nó.
-    const camadasDasFichas = contextoDoJogador(currentMap)
-    const noDaFicha = noDoItem(scene.pilha.nosDaFaixa('tokens'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
-    // BATALHA F3 (fatia T): a imagem da forma e os selos que o recorte da batalha mandou (só de fichas que ele vê).
-    const { fotoDaForma, selosNasFichas } = latestRef.current
-    // Uma ficha que lança não leva as outras: cada uma se refaz à parte.
-    for (const token of fichasNaTela) naCamada('tokens', () => {
-      const isOwn = ownSet.has(token.id)
-      const isWaiting = waitingSet.has(token.id)
-      // O pino do continente não leva a forma (nem o selo, abaixo), como não leva a vida.
-      const forma = typeof token.pino === 'string' ? null : (fotoDaForma?.get(token.id) ?? null)
-      const key = chaveDaVista(token, currentMap.grid, isOwn, isWaiting, forma)
-      let view = scene.tokenViews.get(token.id)
-      // Onde a ficha está desenhada agora; `null` = não estava na tela (nova, ou
-      // voltando para a visão): aparece no lugar, sem vir de onde estava escondida.
-      const shown = view?.wrapper.visible === true ? { x: view.wrapper.x, y: view.wrapper.y } : null
-      // Idem para a frente: a ficha que volta à visão já chega virada, sem girar na frente do jogador.
-      const shownFacing = view?.wrapper.visible === true && view.facing !== null ? view.facingNib.rotation : null
-      if (!view) {
-        const tokenId = token.id
-        view = createTokenView(token, currentMap.grid, isOwn, isWaiting, forma)
-        view.wrapper.on('pointerdown', (event: FederatedPointerEvent) => startTokenDrag(scene, tokenId, event))
-        scene.tokens.addChild(view.wrapper)
-        scene.tokenViews.set(tokenId, view)
-      } else if (view.key !== key) {
-        view.key = key
-        paintTokenView(view, token, currentMap.grid, isOwn, isWaiting, forma)
-      }
-      const noDela = noDaFicha === undefined ? scene.tokens : noDaFicha(token)
-      if (view.wrapper.parent !== noDela) noDela.addChild(view.wrapper)
-      // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
-      syncTokenPhoto(view, token, currentMap.grid, forma)
-      syncSelosDaVista(view, view.pino === null ? textoDosSelosNaFicha(selosNasFichas?.get(token.id)) : '', scene.camera.scale)
-      // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
-      // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
-      syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
-      sizeTokenView(view, scene.camera.scale, currentSettings.showNames)
-      syncOwnerRing(view, scene.camera.scale)
-      syncFacing(view, token, scene.tokenTurns, { shown: shownFacing, now, animate: sameScene && !reducedMotion, cameraScale: scene.camera.scale })
-      placeCompanionLabel(view)
-      if (view.pino !== null) scene.marcadores.add(token.id)
-      else scene.marcadores.delete(token.id)
-      if (view.facing !== null) facingCount += 1
-      if (view.companionColor !== null || view.companionLabel.text !== '') companionsCount += 1
-      // Esconder-se: a própria ficha escondida sai esmaecida (`lib/tokenHiding.ts`).
-      view.wrapper.alpha = playerTokenAlpha(token, isOwn)
-      view.wrapper.visible = true
-      // AURA DA FICHA: a mesma do mestre, atrás do disco e, o raio e a faísca, logo acima da moldura
-      // e do aro de dono (por baixo da barra e do nome). O pino do continente não leva aura.
-      scene.auras.sincronizar(token.id, view.wrapper, view.pino === null ? lerAura(token.aura) : null, view.radius, view.ring, 1)
-      // A ficha sob o dedo é do arrasto (abaixo): não desliza atrás dele.
-      const animate = sameScene && !reducedMotion && token.id !== draggedId
-      // QUEM EMPURRA ACOMPANHA: a ficha que empurra ou puxa uma estátua anda na curva e no relógio da pedra.
-      const curva = animate ? scene.estatuasDeslizando.curvaDaFicha(shown, { x: token.x, y: token.y }, currentMap.grid) : undefined
-      const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }) })
-      view.wrapper.position.set(at.x, at.y)
-    })
-    // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
-    naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
-    // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
-    for (const { no } of scene.pilha.nosDaFaixa('tokens')) no.sortChildren()
-    // Snapshot chegou no meio do arrasto: o token arrastado fica sob o dedo.
-    const drag = scene.drag
-    if (drag?.kind === 'token') scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(drag.x, drag.y)
-    // CAMPO DE BATALHA: as marcas do campo antes do anel da vez (que se põe por fora do anel do lado).
-    naCamada('campo', () => scene.campo.sincronizar(latestRef.current.campo, scene.tokenViews, currentMap.grid, prefersReducedMotion()))
-    naCamada('chaoDaBatalha', () => sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas))
-    // BATALHA F1: o anel da vez segue a ficha (que pode ter acabado de entrar ou sair da visão).
-    naCamada('anelDaVez', () => syncAnelDaVez(scene, currentMap, latestRef.current.vezTokenId, now))
-    // BATALHA F3: o Judge acompanha a ficha da vez (que pode ter acabado de andar, entrar ou sair da visão).
-    naCamada('judge', () => syncJudge(scene, currentMap, latestRef.current.judge, latestRef.current.vezTokenId))
-
-    // MAPA LEMBRADO: a volta a um trecho que mudou desde a última visita pisca.
-    // Só com o que chegou no pacote: nada que a névoa ou o mestre escondem entra na conta.
-    if (scene.revisit !== null && scene.revisit.mapId !== currentMap.id) stopRevisitPulse(scene)
-    const changed = observeRevisit(revisitMemoryRef.current, {
-      map: currentMap,
-      vision: currentVision,
-      explored: currentExplored,
-      concealed: currentConcealed,
-    })
-    if (changed.length > 0) startRevisitPulse(scene, changed, currentMap.id)
-
-    // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera.
-    const wallNow = Date.now()
-    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow)
-    naCamada('lastSeen', () => syncLastSeen(scene, wallNow))
-
-    // Contagens para o e2e: canvas WebGL não é legível pelo DOM.
-    const el = containerRef.current
-    if (el) {
-      el.dataset.revisitPulses = String(scene.revisit?.areas.length ?? 0)
-      el.dataset.wallsCount = String(scene.wallsCount)
-      el.dataset.wallsDrawn = String(scene.wallsDrawn)
-      el.dataset.floorDrawn = String(scene.floorDrawn)
-      el.dataset.tokensCount = String(currentMap.tokens.length)
-      el.dataset.facingCount = String(facingCount)
-      el.dataset.companionsCount = String(companionsCount)
-      el.dataset.regionsCount = String(regions.filter((r) => !isDegenerateRegion(r.points)).length)
-      el.dataset.labelsCount = String(drawings.filter((d) => d.kind === 'text').length)
-      el.dataset.exploredCells = String(scene.exploredCells)
-      el.dataset.concealedCount = String(scene.concealedCount)
-      el.dataset.hazardsCount = String(scene.hazardsCount)
-      el.dataset.triggersCount = String(scene.triggersCount)
-      el.dataset.peekedRoofsCount = String(scene.peekedRoofsCount)
-      el.dataset.pinsCount = String(pins.length)
-      el.dataset.propsCount = String(scene.propsCount)
-      el.dataset.propLabelsCount = String(scene.propLooksCount.labels)
-      el.dataset.propImagesCount = String(scene.propLooksCount.images)
-      el.dataset.ownTokens = own.join(',')
-      // L7 (MUR): a casa de cada ficha dele, como o host a gravou ("id:col,row"): a jornada vê se a ficha passou da Muralha.
-      el.dataset.casasDasProprias = currentMap.tokens.filter((t) => own.includes(t.id)).map((t) => `${t.id}:${Math.floor(t.x / currentMap.grid)},${Math.floor(t.y / currentMap.grid)}`).join(';')
-      el.dataset.waitingTokens = currentMap.tokens.filter((t) => waitingSet.has(t.id)).map((t) => t.id).join(',')
-    }
-
-    // VÉU DA CHEGADA: chegar é a chave (`arrivalKey`) mudar. Registrada a cada
-    // desenho, troque o mapa ou não: a chegada ao andar cuja memória já estava
-    // na tela não troca o mapa (o id é o mesmo), e a chave velha guardada faria
-    // a próxima troca de aba, pelas setas, tocar o véu de uma chegada antiga.
-    const arrivedAt = latestRef.current.arrivalKey ?? currentMap.id
-    const arrived = scene.arrivalKey !== null && arrivedAt !== scene.arrivalKey
-    scene.arrivalKey = arrivedAt
-    if (scene.fittedMapId !== currentMap.id) {
-      scene.fittedMapId = currentMap.id
-      // Mapa novo (viagem): a medida era em pontos do mapa de antes e mentiria aqui. O modo continua ligado.
-      scene.measure = withMeasureArmed(MEASURE_OFF, scene.measure.armed)
-      syncMeasure(scene)
-      // O próprio rastro também era do mapa de antes.
-      scene.ownLaser = { points: [], on: scene.ownLaser.on }
-      const viewport = { width: scene.app.screen.width, height: scene.app.screen.height }
-      // Enquadra o andar, mas nunca deixa a própria ficha fora da tela (andar enorme travava em 10%)
-      // — e, sobre esse enquadramento, nunca deixa a ficha debaixo do painel flutuante.
-      const fitted = arrivalCameraForFloor(currentMap, own, viewport, FIT_MARGIN)
-      const mine = firstOwnToken(currentMap.tokens, own)
-      const disc = mine === null ? null : { x: mine.x, y: mine.y, radius: tokenRadius(mine, currentMap.grid) }
-      const arrival = arrivalCamera(fitted, disc, viewport, readObstacles())
-      // Pelo caminho do app: o degrau do + do mapa de antes para aqui, e a pinça recomeça da câmera nova.
-      setCameraFromApp(scene, arrival)
-      // Pulso só quando a câmera foi atrás da ficha: é a resposta a "onde estou?".
-      if (mine !== null && arrival !== fitted) startOwnerPulse(scene, mine.id)
-      // O véu, depois do enquadramento: o primeiro quadro coberto já é o do lugar
-      // novo. A primeira cena (entrar no jogo) não é chegada, e olhar outro andar
-      // pelas abas troca o mapa sem mudar a chave.
-      if (arrived) playArrivalVeil()
-    }
-    // Nomes e rótulos novos nascem na resolução do renderer: ajusta ao zoom atual.
-    scene.textResolution.flush()
-  }
-
-  /** Fim do gesto do laser (soltou, ou desligou o modo no meio): a ponta apaga e o rastro esmaece sozinho. */
-  function endOwnLaser(scene: Scene): void {
-    if (scene.drag?.kind === 'laser') scene.drag = null
-    scene.ownLaser = { points: pruneLaserTrail(scene.ownLaser.points, Date.now()), on: false }
-    latestRef.current.onLaserEnd?.()
-  }
-
-  /**
-   * Soltou a própria ficha perto da borda, ou debaixo do painel, com "Câmera
-   * segue minha ficha" ligado (ver `followsOwnToken`): a câmera vai
-   * até ela em `RECENTER_MS`, e de uma vez para quem pediu ao sistema menos
-   * movimento. No miolo da tela a câmera fica onde está.
-   */
-  function recenterOnDrop(scene: Scene, own: OwnDisc): void {
-    const viewport = { width: scene.app.screen.width, height: scene.app.screen.height }
-    const target = recenterTarget(scene.camera, own, viewport, readObstacles())
-    if (target === null) return
-    if (prefersReducedMotion()) {
-      setCameraFromApp(scene, target)
-      return
-    }
-    // O recentrar assume a câmera: o degrau do + que andava para onde está.
-    scene.zoomAnimation = null
-    scene.cameraGlide = startCameraGlide(scene.camera, target, performance.now())
-  }
-
-  /**
-   * A tela mudou de tamanho: o meio dela continua mostrando o mesmo ponto do
-   * mapa, e a própria ficha à vista não sai da tela (`cameraOnResize`). Antes
-   * do primeiro enquadramento não há câmera do jogador a guardar.
-   */
-  function reframeOnResize(scene: Scene): void {
-    const before = scene.screenSize
-    const after = { width: scene.app.screen.width, height: scene.app.screen.height }
-    scene.screenSize = after
-    if (scene.fittedMapId === null || (before.width === after.width && before.height === after.height)) return
-    const { map: currentMap, ownTokens: own } = latestRef.current
-    const mine = firstOwnToken(currentMap.tokens, own)
-    const disc = mine === null ? null : { x: mine.x, y: mine.y, radius: tokenRadius(mine, currentMap.grid) }
-    setCameraFromApp(scene, cameraOnResize(scene.camera, before, after, disc, readObstacles()))
-  }
-
   /** AURA DA FICHA: o botão direito que desceu na própria ficha com aura; o `contextmenu` do mesmo clique abre o menu dela. */
   const direitoNaFichaRef = useRef<{ tokenId: string; x: number; y: number } | null>(null)
   /** AURA DA FICHA: o relógio do toque longo na própria ficha com aura. */
   const segurarNaFichaRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  function pararDeSegurarAFicha(): void {
-    if (segurarNaFichaRef.current === null) return
-    clearTimeout(segurarNaFichaRef.current)
-    segurarNaFichaRef.current = null
-  }
 
-  function startTokenDrag(scene: Scene, tokenId: string, event: FederatedPointerEvent): void {
-    // Toque novo: o botão direito de antes, que não virou menu, não vale mais.
-    direitoNaFichaRef.current = null
-    // Alt+clique ou modo Sinalizar sobre um token: deixa o evento subir para o palco sinalizar.
-    // Modo Medir também: medir a partir da própria ficha é o caso mais comum, e ela não pode andar.
-    // Modo Laser também: apontar a partir da própria ficha não pode arrastá-la.
-    // "Marcar destino" também: marcar onde a própria ficha está é marcar, não andar. "Anotar", idem.
-    const current = latestRef.current
-    // MODO OLHAR: pegar a própria ficha é o começo de andar — o recado no lugar, e a ficha fica onde está.
-    if (current.onAcaoNoOlhar !== undefined) {
-      event.stopPropagation()
-      current.onAcaoNoOlhar()
-      return
-    }
-    // BATALHA F2 (S4): a mira também — a própria ficha vira alvo pelo toque no palco, e não anda.
-    if (event.altKey || current.signalArmed || current.measureArmed || current.laserArmed || current.destinationArmed || current.noteArmed || current.aoEscolherFicha !== undefined) return
-    event.stopPropagation()
-    // Outro gesto já em curso (o segundo dedo nem chega aqui: a captura do palco o fez pinça).
-    if (scene.drag !== null) return
-    const view = scene.tokenViews.get(tokenId)?.wrapper
-    if (!view) return
-    // AURA DA FICHA: a própria ficha com aura tem menu (ligar e desligar); a emprestada e a sem aura, não.
-    const temMenu = current.onMenuDaFicha !== undefined && current.ownTokens.includes(tokenId) && auraQueOJogadorLiga(current.map.tokens.find((t) => t.id === tokenId)) !== null
-    // Botão direito nela: quem abre o menu é o `contextmenu` deste clique, e a ficha não anda.
-    if (temMenu && event.button === 2) {
-      direitoNaFichaRef.current = { tokenId, x: event.global.x, y: event.global.y }
-      return
-    }
-    const world = scene.world.toLocal(event.global)
-    // Pegou a ficha no meio de um deslize: ela para onde está e passa a seguir o dedo.
-    scene.tokenGlides.delete(tokenId)
-    // Pegou a ficha no meio do recentrar: a câmera para onde está, e a borda passa a mandar nela.
-    scene.cameraGlide = null
-    const origin = { x: view.x, y: view.y }
-    const screen = { x: event.global.x, y: event.global.y }
-    scene.drag = {
-      kind: 'token',
-      pointerId: event.pointerId,
-      tokenId,
-      offsetX: view.x - world.x,
-      offsetY: view.y - world.y,
-      x: view.x,
-      y: view.y,
-      origin,
-      // O contorno do alcance também encolhe com o Lento (`passoMaximoDaFicha`).
-      reach: reachOutline(latestRef.current.map, origin, passoMaximoDaFicha(latestRef.current.map, latestRef.current.map.tokens.find((t) => t.id === tokenId) ?? {})),
-      label: null,
-      caminho: null,
-      previaChave: null,
-      screenStart: screen,
-      screenLast: screen,
-      startX: screen.x,
-      startY: screen.y,
-      screenX: screen.x,
-      screenY: screen.y,
-      edgeArmed: false,
-      edgeAt: null,
-    }
-    // Pegou: a ficha cresce e o cursor fecha a mão já no toque, antes de andar.
-    // Ela é do jogador: só a própria ficha recebe o toque (`applyTokenTouch`).
-    syncTokenLift(view, true, true)
-    // Na tela também, com o mouse parado: o Pixi só trocaria o cursor no primeiro movimento.
-    showCursorNow(event, TOKEN_HELD_CURSOR)
-    // AURA DA FICHA: dedo (ou caneta) parado na ficha pelo tempo do toque longo abre o menu dela; o mouse tem o botão direito.
-    pararDeSegurarAFicha()
-    if (!temMenu || event.pointerType === 'mouse') return
-    segurarNaFichaRef.current = setTimeout(() => {
-      segurarNaFichaRef.current = null
-      const arrasto = scene.drag
-      // Soltou, virou pinça, ou andou mais que a tremida de um toque: não é segurar parado.
-      if (arrasto === null || arrasto.kind !== 'token' || arrasto.screenStart !== screen || arrasto.edgeArmed) return
-      const caixa = containerRef.current
-      if (caixa === null) return
-      // O gesto acaba aqui, sem andar: a ficha volta ao tamanho e ao lugar do mapa.
-      scene.drag = null
-      releaseTokenLift(scene, tokenId)
-      const token = latestRef.current.map.tokens.find((t) => t.id === tokenId)
-      if (token) view.position.set(token.x, token.y)
-      syncTokenDrag(scene)
-      const rect = caixa.getBoundingClientRect()
-      latestRef.current.onMenuDaFicha?.(tokenId, rect.left + screen.x, rect.top + screen.y)
-    }, SIGNAL_LONG_PRESS_MS)
+  // As funções da cena moram em `vista/` (Fase 3): cada fábrica recebe as refs e o `latest` por este `ctx`.
+  const ctx: ContextoDaVista = {
+    latestRef,
+    containerRef,
+    measureLabelRef,
+    tokenDragLabelRef,
+    measureAnnouncerRef,
+    revisitNoteRef,
+    revisitMemoryRef,
+    routeLabelRef,
+    veilRef,
+    sceneRef,
+    reportedZoomLimitsRef,
+    direitoNaFichaRef,
+    segurarNaFichaRef,
+    modoLeve,
   }
+  const {
+    reportZoomLimits, readObstacles, syncMeasure, revisitAreaOnScreen, placeRevisitNote, startRevisitPulse, playArrivalVeil,
+    stopRevisitPulse, syncTokenDrag, syncCaminhosAndados, syncSharedRoute, preverArrasto, applyMeasureEvent,
+  } = criarMedidaERotulos(ctx)
+  const {
+    redrawGridLayer, redrawStairsLayer, redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights,
+    redrawFarLights, redrawDoorHints, paintPins, pinsForaDoZoom, redrawSelosDosObjetos, syncLastSeen, redrawZoomLayers,
+    redrawMuralhas,
+  } = criarCamadasDoMapa(ctx)
+  const {
+    tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+  } = criarToquesNaTela(ctx)
+  const { endOwnLaser, recenterOnDrop, reframeOnResize, pararDeSegurarAFicha, startTokenDrag } = criarGestos(ctx, { readObstacles, syncTokenDrag })
+  const { redraw } = criarRedesenho(ctx, {
+    readObstacles, syncMeasure, startRevisitPulse, playArrivalVeil, stopRevisitPulse, redrawGridLayer, redrawStairsLayer,
+    redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints,
+    paintPins, pinsForaDoZoom, redrawSelosDosObjetos, syncLastSeen, startTokenDrag,
+  })
 
   useEffect(() => {
     const el = containerRef.current
