@@ -21,7 +21,6 @@ import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
 import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore, type ToastKind } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
-import { usarItemForaNaMesa } from './stores/usoDoItemFora'
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from './lib/foraDoApp'
 import { subscribeToDirtyFlag, saveOpenMap } from './stores/sessionStore'
 import { restoreRecoveryCopy, startRecoveryAutosave, type RecoveryAutosave } from './stores/recoveryAutosave'
@@ -45,8 +44,7 @@ import { ligarOConjuntoDeEtiquetas, seguirAPastaDasEtiquetas } from './stores/et
 import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
 import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { invoke, isTauri } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
 import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
 import { abrirCanalDoNavegador } from './net/visaoDeTeste/canal'
@@ -54,9 +52,7 @@ import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
 import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { hostPlayerChanges } from './net/playerChanges'
-import { setPinPassageFromRequest } from './net/pinPassageFromRequest'
 import { useSignalStore } from './stores/signalStore'
-import { goToPointAction } from './stores/pointActionGo'
 import { useAwayTokensStore } from './stores/awayTokensStore'
 import { useDonosDasFichasStore } from './stores/donosDasFichasStore'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
@@ -71,8 +67,8 @@ import { focoDeixaDesfazerGlobal, isEditableTarget, PAUSE_NPCS_SHORTCUT } from '
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
-import { deveAvisarJogadores, efeitosDaCena, esperandoOMestre, judgeDaCena, ponteDaBatalha, useBatalhaStore, vezTokenIdDaCena } from './stores/batalhaStore'
-import { deveAvisarJogadoresDBT, esperandoOMestreDBT, ponteDaBatalhaDBT, useBatalhaDBTStore, vezTokenIdDaCenaDBT } from './stores/batalhaDBTStore'
+import { deveAvisarJogadores, efeitosDaCena, esperandoOMestre, judgeDaCena, useBatalhaStore, vezTokenIdDaCena } from './stores/batalhaStore'
+import { deveAvisarJogadoresDBT, esperandoOMestreDBT, useBatalhaDBTStore, vezTokenIdDaCenaDBT } from './stores/batalhaDBTStore'
 import { PaginaDaBatalhaDBT } from './components/dbt/batalha/PaginaDaBatalhaDBT'
 import { escolherFichaDoMestreDBT, useMiraDBT } from './components/dbt/batalha/miraDBT'
 import { FaixaDoMestreDBT } from './components/dbt/batalha/FaixaDoMestreDBT'
@@ -86,10 +82,8 @@ import { consertarNaAventura } from './stores/revisaoAventura'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { useArrivalTextSettings } from './stores/useArrivalTextSettings'
 import { subscribeToPlayerWorldChanges } from './stores/playerWorldSubscription'
-import { playSignalSound } from './lib/signalSound'
-import { comSomDePassagem, instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
+import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import { faceRangeCellsOrNull } from './lib/tokenVulto'
-import { createSignalRouter } from './net/chamadoDeFundo'
 import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
 import { OpenRoom, RoomPanel, type RoomPanelProps } from './components/RoomPanel'
 import { masterDestinationMarks, partyMembers, peopleByScene } from './lib/party'
@@ -105,7 +99,7 @@ import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
 import type { TravelLogEntry } from './lib/travelLog'
 import { withStoredTokens } from './lib/storedTokens'
 import { savedTableSummary } from './lib/savedTable'
-import { lerDonosDaMesa, lerExploradoDaMesa, portasDaMesaGuardada } from './stores/mesaDaSalaNoApp'
+import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { chatFacesByName } from './lib/chat'
 import { applyGatherPlan, gatherCandidates, planGather, sendCandidates } from './lib/gatherParty'
@@ -139,8 +133,6 @@ import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovim
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
   applyItemsInScene,
-  bonecoQueVoltaDaGuarda,
-  bonecoVaiSerGuardado,
   hasUnsavedWork,
   hostWorldOf,
   mochilaMoraNaFicha,
@@ -225,7 +217,6 @@ import type { AlavancaAoVivo } from './net/alavancaNoHost'
 import type { PuzzleAoVivo } from './net/puzzleNoHost'
 import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore'
 import type { FogoAoVivo } from './net/fogoNoHost'
-import { portaDasContasDoApp } from './stores/contasStore'
 import { RpgDialogs } from './components/RpgDialogs'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
 import { sistemaPorId, useRpgStore } from './stores/rpgStore'
@@ -266,7 +257,7 @@ import {
   pararDeOuvir,
   reportFileError,
 } from './doApp/ajudantesDoEditor'
-import { applyCaravanMoves, devolverPecasAQuemPos, hideTokenFromRequest, unlockAndOpenDoorFromRequest } from './doApp/pedidosDoJogador'
+import { devolverPecasAQuemPos } from './doApp/pedidosDoJogador'
 import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
 import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
@@ -289,6 +280,7 @@ import { propsDoAcervoNoPainel } from './doApp/propsDoAcervoNoPainel'
 import { propsDaCenaNoPainel } from './doApp/propsDaCenaNoPainel'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
+import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -578,171 +570,29 @@ function App() {
   }
   const hostBridge = (): HostBridge => {
     if (!hostBridgeRef.current) {
-      hostBridgeRef.current = createHostBridge({
-        invoke,
-        listen,
-        // A MESA DA SALA (donos, explorado, notas): no arquivo da aventura, gravada pelo Salvar (`stores/mesaDaSalaNoApp.ts`).
-        ...portasDaMesaGuardada(() => roomTableIdRef.current ?? currentTableId()),
-        // CONTAS DOS JOGADORES: nome + PIN e o aparelho lembrado (`net/entradaComConta.ts`). Só a sala de verdade as tem.
-        contas: portaDasContasDoApp(),
-        // ENTRAR PELO LOBBY: o bilhete confere com a chave, o código e o relógio da sala publicada agora.
-        regrasDoBilhete: () => salaNoLobby().regrasDoBilhete(),
-        loadChat: () => roomChatStore().load(),
-        appendChat: (sceneKey, entry) => roomChatStore().append(sceneKey, entry),
-        deleteChat: (sceneKey, id) => roomChatStore().remove(sceneKey, id),
-        getMap: () => useMapStore.getState().map,
-        // Cada jogador vê a cena do token dele: a sessão precisa da aventura inteira, não só da cena aberta.
-        // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).
-        getWorld: () => mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)),
-        // Movimento, porta e nome/foto da ficha que o JOGADOR mudou, já validados
-        // pela sessão: entram no mapa sem virar passo do Ctrl+Z do mestre (ver
-        // `net/playerChanges.ts`), na cena aberta ou numa de fundo.
-        ...hostPlayerChanges,
-        // CARAVANA: os seguidores andam sem desfazer (`applyCaravanMoves`, acima do App).
-        applyCaravanMoves,
-        // "Destrancar e abrir" do mestre ao pedido da porta trancada (passo do Ctrl+Z dele).
-        unlockAndOpenDoor: unlockAndOpenDoorFromRequest,
-        // "Deixar" do mestre ao pedido de esconder-se (passo do Ctrl+Z dele).
-        hideToken: hideTokenFromRequest,
-        // "Passar para pede" do pedido pelo pino trancado: o pino muda de modo
-        // na cena dele (de fundo quando o jogador estava lá), como o painel faria.
-        // MODO POR SAÍDA: com `exitId`, só aquela saída extra passa a pedir
-        // (`net/pinPassageFromRequest.ts`, provado em `hostBridge.modoPorSaida.test.ts`).
-        setPinPassage: setPinPassageFromRequest,
-        // ITEM PEGÁVEL: o pino pego sai e as mochilas mudam, já validados pela
-        // sessão. Vale para TODO passo do desfazer da cena, aberta ou de fundo
-        // (`applyItemsInScene`): um Ctrl+Z do mestre não devolve a chave ao
-        // chão com ela ainda na mochila de alguém.
-        applyItems: (change) => {
-          applyItemsInScene(change)
-          // ITENS REFEITOS, E6b (decisão 9): o "Dar" do jogador na batalha recarrega o pente vazio de quem recebeu munição.
-          useBatalhaStore.getState().recebeuNaLuta({ tokenIds: change.mochilas.map((mudanca) => mudanca.tokenId) }, { tipo: 'mestre' }, null)
-        },
-        // "Deixar ir": o token troca de cena fora do desfazer das duas (ver `transferToken`).
-        // `tamanho`: o Desfazer de uma viagem devolve a ficha com o lado de antes.
-        applyTransfer: ({ tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho }) =>
-          useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho),
-        // CABINE DE TRANSPORTE: quem passou pela parada levou a cabine junto.
-        applyCabine: ({ cabineId, parada }) => {
-          useAdventureStore.getState().moverCabine(cabineId, parada)
-        },
-        // CABINE DE TRANSPORTE: um jogador chamou a cabine — a chamada entra na fila da aventura.
-        applyChamadaDeCabine: (chamada) => useAdventureStore.getState().chamarCabine(chamada),
-        // "Ir lá" do aviso de chegada: o editor vai à cena, com a ficha no centro
-        // (mesmo caminho do "Ir lá" do painel Grupo, que também serve à cena já aberta).
-        // PISOS: no piso onde ela chegou (o do pino par).
-        onGoToScene: (sceneId, x, y, piso) => {
-          useAdventureStore.getState().goToPointNoPiso(sceneId, { x, y }, piso)
-        },
-        // "Ir lá" da ação no ponto: centra no ponto e o marca com o anel do jogador.
-        onPointActionGo: goToPointAction,
-        onPlayersChange: (players) => {
-          setRoomPlayers(players)
-          // VOLTO JÁ: o canvas põe o selo de ausente nas fichas de quem saiu da mesa.
-          useAwayTokensStore.getState().setFromPlayers(players)
-          // MAPA DE CONTINENTE: o canvas desenha a ficha de jogador como pino, na cor do dono.
-          useDonosDasFichasStore.getState().setFromPlayers(players)
-          // VISÃO DOS JOGADORES: o ajudante "sem visão" não ganha anel no editor.
-          useVisaoDosJogadoresStore.getState().setFromPlayers(players)
-        },
-        onPinAudiencesChange: setPinAudiences,
-        // SONS: linha nova no diário é ficha que trocou de cena na sessão, e toca a passagem.
-        // O pino de viagem do editor (`handleTravelPin`) só move a vista do mestre: não entra aqui.
-        onTravelLogChange: comSomDePassagem(setTravelLog),
-        onPinCluesChange: setPinClues,
-        onLeiturasDosCenariosChange: (leituras) => useMesaDoPino.setState({ leituras }),
-      onFalasDitasChange: (ditas) => useMesaDoPino.setState({ ditas }),
-        onSecretRevealsChange: setSecretReveals,
-        onSecretChecksChange: setSecretChecks,
-        onDancaChange: setDanca,
-        onPescaChange: setPescas,
-        onTiroChange: setTiros,
-        onJogosDeMesaChange: (jogos) => useJogoDeMesaDoMestreStore.getState().trocar(jogos),
-        onFogoChange: setFogo,
-        onBolhaChange: setBolha,
-        onAlavancaChange: setAlavanca,
-        onPuzzlesChange: setPuzzles,
-        // ENTRAR PELO LOBBY: o link público pronto (ou caído) muda os endereços que o site oferece.
-        onTunnelChange: (estado) => {
-          setTunnel(estado)
-          void salaNoLobby().trocarTunel(estado.kind === 'ready' ? estado.url : null)
-        },
-        // MODO BATALHA: só a sessão do mestre sabe quais cenas estão em batalha; o jogador recebe `batalha: true`.
-        // BATALHA DBT: a cena em batalha Dragon Ball também conta (o caminho andado é infra das duas).
-        getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
-        // O passo vai à store que tem a cena (a mesma cena nunca está nas duas).
-        // Na DBT a linha leva o jogador que andou, para o Desfazer dele valer.
-        onBatalhaAndou: (sceneKey, tokenId, blocos, casas, jogador) => {
-          if (!useBatalhaStore.getState().ligada(sceneKey)) {
-            useBatalhaDBTStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas, { tipo: 'jogador', ...jogador })
-            return
-          }
-          useBatalhaStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas)
-          // L7d (m): o agarrado vai junto. A sessão chama aqui ANTES de a ponte pôr a ficha no lugar novo (o `applyMove`, na
-          // mesma tarefa); a vez seguinte da fila já a lê no lugar novo, e o arrastado anda até colar nela.
-          queueMicrotask(() => useBatalhaStore.getState().arrastarOsAgarrados(sceneKey, tokenId, casas.length, { tipo: 'jogador', ...jogador }))
-        },
-        // B6: o caminho andado vai a cada jogador recortado pelo host (o dele inteiro, o do colega só à vista).
-        getCaminhosDaBatalha: (sceneKey) => useBatalhaStore.getState().cenas[sceneKey] ?? useBatalhaDBTStore.getState().cenas[sceneKey] ?? null,
-        // BATALHA F1 (S1): a ordem dos turnos, o registro e as regras; o host recorta para cada jogador.
-        ponteDaBatalha,
-        // BATALHA DBT: a mesma coisa para a batalha Dragon Ball (`batalhaDBT.*`); cada cena está numa store só.
-        ponteDaBatalhaDBT,
-        // Fase 8: o "Usar" fora da batalha do jogador, na mesa do mestre; o mestre vê o aviso com Desfazer (o chat o host manda).
-        usarItemFora: (pedido) => {
-          const feito = usarItemForaNaMesa(pedido)
-          if (!feito.ok) return feito
-          useToastStore.getState().push('info', feito.texto, undefined, { actions: [{ label: 'Desfazer', run: () => void feito.desfazer() }] })
-          return { ok: true, texto: feito.texto }
-        },
-        // Itens refeitos (decisão 9): o "Dar a…" do jogador pela LAN, na batalha, só vai para aliado (a mesma conferência do mestre).
-        motivoDoDarNaLuta: (deId, paraId) => useBatalhaStore.getState().motivoDoDarNaLuta(deId, paraId),
-        // Regra de 27/10: esbarrar em parede invisível REVELA (só para ele) e AVISA o mestre (o nome vem do registro do host, não do jogador).
-        onEsbarrouNaParede: (nome, invisivel) =>
-          useToastStore.getState().push('info', invisivel ? `${nome} esbarrou na parede invisível` : `${nome} esbarrou numa parede que ainda estava na névoa`),
-        // O período vai no snapshot recortado (`luzParaJogador`): só o da cena de cada jogador, nunca hora.
-        getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
-        onTableScreensChange: setTableScreens,
-        // B1 — sinal do jogador: o canvas desenha pela store e o bipe avisa quem não está olhando.
-        // G6 — sinal de cena de FUNDO não vira ping aqui (as coordenadas são de
-        // outro mapa): vira o aviso "chamou em", com "Ir lá" (`net/chamadoDeFundo.ts`).
-        onSignal: createSignalRouter({
-          drawPing: (signal) => useSignalStore.getState().push(signal),
-          beep: playSignalSound,
-          goTo: (sceneId, x, y) => {
-            useAdventureStore.getState().goToPoint(sceneId, { x, y })
-          },
+      hostBridgeRef.current = createHostBridge(
+        depsDaPonteDaSala({
+          roomTableIdRef,
+          salaNoLobby,
+          roomChatStore,
+          setRoomPlayers,
+          setPinAudiences,
+          setTravelLog,
+          setPinClues,
+          setSecretReveals,
+          setSecretChecks,
+          setDanca,
+          setPescas,
+          setTiros,
+          setFogo,
+          setBolha,
+          setAlavanca,
+          setPuzzles,
+          setTunnel,
+          setTableScreens,
+          setMasterChat,
         }),
-        // Laser do jogador: o canvas desenha pela store, só o da cena aberta.
-        onPlayerLaser: (laser) => usePlayerLaserStore.getState().receive(laser),
-        onMedidaDoJogador: (medida) => useMedidasDosJogadoresStore.getState().receive(medida),
-        // Chamar o mestre: a linha na caixa "Chamados" a ponte já põe; aqui só o bipe.
-        onCall: () => playSignalSound(),
-        // "Ir lá" do chamado: a cena de quem chamou (ou a aberta, no mapa solto) com a ficha no centro.
-        onGoToPoint: (sceneId, x, y) => {
-          useAdventureStore.getState().goToPoint(sceneId, { x, y })
-        },
-        // "Guardar ficha" de quem foi embora: a ficha sai do mapa (na cena aberta, pelo desfazer de sempre).
-        removeToken: (tokenId, sceneId) => {
-          // MOCHILA NA FICHA: o boneco que mostrava a ficha volta sem a cópia de agora (`bonecoQueVoltaDaGuarda`).
-          bonecoVaiSerGuardado(tokenId, sceneId)
-          if (sceneId === undefined) useMapStore.getState().removeToken(tokenId)
-          else useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => mapFactory.removeToken(m, tokenId))
-        },
-        // A ficha guardada volta. Já no mapa (o mestre desfez a retirada): não entra de novo, com o mesmo id.
-        restoreToken: (guardado, sceneId) => {
-          const token = bonecoQueVoltaDaGuarda(guardado)
-          if (sceneId === undefined) {
-            const store = useMapStore.getState()
-            if (!store.map.tokens.some((t) => t.id === token.id)) store.addToken(token)
-            return
-          }
-          useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => (m.tokens.some((t) => t.id === token.id) ? m : mapFactory.addToken(m, token)))
-        },
-        // Dado rolado na sala: toda rolagem da mesa (e a do mestre, escondida ou não) entra na lista dele.
-        onDiceRoll: (roll) => useDiceStore.getState().push(roll),
-        onMasterChatChange: setMasterChat,
-      })
+      )
     }
     return hostBridgeRef.current
   }
