@@ -177,8 +177,6 @@ import {
   type CabineCallMessage,
   type ChatEntry,
   type ClueEntry,
-  type ClueReadMessage,
-  type ClueShowMessage,
   type CallRaiseMessage,
   type DoorPeekMessage,
   type DoorRequestAnswer,
@@ -196,7 +194,6 @@ import {
   type ItemGiveMessage,
   type ItemGiveRejection,
   type JoinMessage,
-  type MapShareMessage,
   type MarkPlaceMessage,
   type MarkPlaceRefusal,
   type MyNotesSetMessage,
@@ -219,7 +216,6 @@ import {
   type PinTravelRequestMessage,
   type PlayerLaserMessage,
   type PointActionMessage,
-  type RouteShowMessage,
   type SeatClaimMessage,
   type SeatClaimState,
   type SeatOption,
@@ -238,7 +234,6 @@ import {
   type VehicleRejection,
   type TokenMoveMessage,
   type TokenPisoMessage,
-  type ViewSwitchMessage,
   type WaitSetMessage,
   type CoinsGiveMessage,
   type CoinsGiveRejection,
@@ -257,7 +252,6 @@ import {
   NOTEBOOK_MAX_NOTES,
   PARTY_TOKEN_IDS_MAX,
   REQ_ID_MAX_LENGTH,
-  ROUTE_MIN_POINTS,
   SEAT_OPTIONS_MAX,
   TRAVEL_REQUEST_MIN_INTERVAL_MS,
   TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS,
@@ -303,11 +297,12 @@ import { toWorld, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, noL
 import { vagaApagada, pilhaCom, valorDoFio, nomeOuAlguem, signalAsToken, nearestTokenTo, tokensTheTableSees, addToSet, normalizeName, inAnyRing, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
 import { PEEK_DURATION_MS, type PlayerStatus, type Outbound, type AppliedMove, type DoorRequest, type HideRequest, type DoorKeyUse, type PinKeyUse, type ItemRequest, type PedidoAoNpc, type EntregaDoNpc, type AlvoDaEntrega, type PurchaseRequest, type AppliedItems, type AppliedPersonagem, type TravelRequest, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TrancaAviso, type Doacao, type BarDispute, type TokenActionRequest, type AppliedTransfer, type TransferCompanion, type CaravanStop, type CaravanArrival, type EntourageSeat, type LockAttempt, type HostSignal, type MasterCall, type CallTarget, type PointActionRequest } from './sessao/tiposDosPedidos'
 import { type HostResult, type TradeUpdate, type TradeProposeRefusal, type LoanReturn, type ReclaimedSeat, type CharacterTokensGiven, type FichasPeloNome, type EntradaComConta, type AreaTriggerEntryNotice, type HazardEntryNotice, type HeldTokens, type PlayerInfo, type PinClueState } from './sessao/resultadoDaSessao'
-import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
+import { VISION_RADIUS_MIN, VISION_RADIUS_MAX, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 import { isSecretCheckSettled, type OpenCall, type SecretCheckRecord, type PlayerWait, type PendingLetter, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingTokenAction, type PendingPurchase, type Ferrolho, type Barra, type PendingBarDispute, type PendingTrade, type ValidTravel, type TravelCheck, type PlayerRecord } from './sessao/registrosDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
+import { criarPistasEMapasNaSessao } from './sessao/pistasEMapasNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -7104,245 +7099,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     }
   }
 
-  /**
-   * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
-   * recorte mandado a ele, da cena onde ele está AGORA, e que o mestre não
-   * escondeu desde então: pino secreto, oculto, no escuro, em zona oculta ou de
-   * outra cena não está nesse recorte e morre em silêncio (responder "não
-   * existe" diria que o id existe em algum lugar). A pista sai do recorte,
-   * nunca do mapa do mestre.
-   */
-  function handleClueRead(clientId: string, msg: ClueReadMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    if (statusOf(playerId) !== 'playing') return { outbound: [] }
-    const scene = sceneFor(playerId, world)
-    const seen = seenPins.get(playerId)
-    if (scene === null || seen === undefined || seen.mapId !== scene.map.id) return { outbound: [] }
-    const pin = seen.pins.find((p) => p.id === msg.pinId)
-    const masterPin = scene.map.pins.find((p) => p.id === msg.pinId)
-    const stillThere = masterPin !== undefined && masterPin.hidden !== true && masterPin.secret !== true
-    if (pin === undefined || !stillThere) return { outbound: [] }
-    // "?" FALAS E PISTAS (P5): cada entrada que ele tem no recorte (livre ou
-    // dita a ele) entra no caderno uma vez; a que já está fica como foi dita.
-    if (pin.falasVisiveis !== undefined) {
-      const book = cluebooks.get(playerId) ?? []
-      const outbound: Outbound[] = []
-      for (const fala of pin.falasVisiveis) {
-        const pista = pistaDaFala(scene.map.id, pin, fala)
-        if (book.some((item) => item.source === pista.source)) continue
-        // O "?" antigo: a peça de coleção vem com a pista do pino, como vinha antes da 1ª mexida.
-        const peca = pista.de === 'pino' ? pecaDoPino(masterPin) : null
-        const clue = rememberClue(playerId, pista.source, pista.content, undefined, peca, pista.tipo, pista.quem)
-        outbound.push({ clientId, msg: { type: 'clue.added', clue } })
-        const colecoes = rememberPiece(playerId, peca, clue.id)
-        if (colecoes !== null) outbound.push({ clientId, msg: colecoes })
-      }
-      return { outbound }
-    }
-    const content = pinClueForPlayer(pin)
-    if (content === null) return { outbound: [] }
-    // COLEÇÃO DE PISTAS: a peça sai do pino do MESTRE (o recorte não a leva),
-    // e só depois de o pino ter passado pelas mesmas barreiras da pista.
-    const peca = pecaDoPino(masterPin)
-    const clue = rememberClue(playerId, `pino|${scene.map.id}|${pin.id}`, content, undefined, peca, pin.kind === 'exclamacao' ? 'cenario' : undefined)
-    const colecoes = rememberPiece(playerId, peca, clue.id)
-    const outbound: Outbound[] = [{ clientId, msg: { type: 'clue.added', clue } }]
-    if (colecoes !== null) outbound.push({ clientId, msg: colecoes })
-    return { outbound }
-  }
-
-  /** Quem joga, está conectado e na MESMA cena que `playerId` agora. Ele mesmo fica de fora. */
-  const peersOf = (playerId: string, world: HostWorld): PlayerRecord[] => {
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return []
-    return [...players.values()].filter(
-      (other) => other.playerId !== playerId && other.clientId !== null && statusOf(other.playerId) === 'playing' && sceneFor(other.playerId, world) === scene,
-    )
-  }
-
-  /** "Mostrar para…": os nomes de quem está na cena com ele. Quem está em outra cena não entra, nem pelo nome. */
-  function handleCluePeers(clientId: string, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const names = statusOf(playerId) === 'playing' ? peersOf(playerId, world).map((other) => other.name) : []
-    return reply(clientId, { type: 'clue.peers', names: names.sort((a, b) => a.localeCompare(b)) })
-  }
-
-  /**
-   * Mostra a pista `clueId` (do caderno de quem pede) ao colega `to`, que tem de
-   * estar na mesma cena agora. A pista entra no caderno dele com `from`, pela
-   * mesma `source` (se ele mesmo ler o pino depois, não duplica). Qualquer
-   * recusa volta como `ok: false`, sem dizer onde o colega está.
-   */
-  function handleClueShow(clientId: string, msg: ClueShowMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const refused = reply(clientId, { type: 'clue.show.result', to: msg.to, ok: false })
-    const sender = players.get(playerId)
-    const shown = (cluebooks.get(playerId) ?? []).find((item) => item.entry.id === msg.clueId)
-    if (sender === undefined || shown === undefined || statusOf(playerId) !== 'playing') return refused
-    const target = peersOf(playerId, world).find((other) => other.name === msg.to)
-    if (target === undefined || target.clientId === null) return refused
-    const at = now()
-    const last = lastClueShowAt.get(playerId)
-    // Só chega aqui quem está na cena: o "espere" não conta nada que a lista de colegas já não conte.
-    if (last !== undefined && at - last < CLUE_SHOW_MIN_INTERVAL_MS) {
-      return reply(clientId, { type: 'clue.show.result', to: msg.to, ok: false, reason: 'too_soon' })
-    }
-    lastClueShowAt.set(playerId, at)
-    const { title, text, image } = shown.entry
-    const clue = rememberClue(target.playerId, shown.source, { title, text, image }, sender.name, shown.peca)
-    // COLEÇÃO DE PISTAS: peça mostrada é peça juntada — soma na coleção do colega.
-    const colecoes = rememberPiece(target.playerId, shown.peca, clue.id)
-    const outbound: Outbound[] = [{ clientId: target.clientId, msg: { type: 'clue.shown', from: sender.name, clue } }]
-    if (colecoes !== null) outbound.push({ clientId: target.clientId, msg: colecoes })
-    outbound.push({ clientId, msg: { type: 'clue.show.result', to: msg.to, ok: true } })
-    return { outbound }
-  }
-
-  /**
-   * MINHAS FICHAS EM OUTRAS CENAS — "Olhar por…": a cena vista passa a ser a
-   * da ficha `tokenId`, e só ele recebe o snapshot de lá (com `rev` novo, senão
-   * o cliente o descartaria como velho). Ficha que não é dele, que o mestre
-   * escondeu, que não existe ou que já está na tela: nada sai — a resposta é a
-   * mesma para todas, então o jogador não descobre se o id existe em algum lugar.
-   */
-  function handleViewSwitch(clientId: string, msg: ViewSwitchMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const nothing: HostResult = { outbound: [] }
-    if (statusOf(playerId) !== 'playing') return nothing
-    const here = sceneFor(playerId, world)
-    const target = sceneOfOwnToken(playerId, msg.tokenId, world)
-    if (here === null || target === null || sceneKey(target) === sceneKey(here)) return nothing
-    const at = now()
-    const last = lastViewSwitchAt.get(playerId)
-    if (last !== undefined && at - last < VIEW_SWITCH_MIN_INTERVAL_MS) return nothing
-    lastViewSwitchAt.set(playerId, at)
-    // O pedido de passagem era da cena de antes: largá-la é desistir dele.
-    // Sem isso ele travaria todo pedido novo ('pending') e o "Deixar ir"
-    // procuraria o pino na cena nova. O aviso vem antes do snapshot novo.
-    const cancelled = dropPendingTravel(playerId, 'player')
-    currentScene.set(playerId, sceneKey(target))
-    rev += 1
-    const outbound: Outbound[] = cancelled === null ? [] : [{ clientId, msg: { type: 'pin.travel.cancelled', reason: 'player' } }]
-    for (const view of viewFor(playerId, world, 'on_change')) outbound.push({ clientId, msg: view })
-    // O chat da cena é o da cena que ele passou a olhar.
-    outbound.push(...chatSceneUpdate(clientId, playerId, world))
-    return cancelled === null ? { outbound } : { outbound, travelCancelled: cancelled }
-  }
-
-  /**
-   * PASSAR O MAPA: soma na memória de `toPlayerId` o que `fromPlayerId` guarda
-   * de `map`. Zona oculta ativa e sala secreta de AGORA barram (a memória do
-   * doador pode ser de antes de o mestre esconder). Portas: só as que quem
-   * recebe ainda não viu, no estado que o doador viu — nunca o atual do mapa.
-   * `false` quando o doador não guarda nada deste mapa.
-   * Passa só o que a VISÃO do doador marcou (`seen`): a planta que o mestre
-   * revelou só a ele não vaza para o colega por aqui.
-   */
-  const giveMap = (fromPlayerId: string, toPlayerId: string, map: MapData, world: HostWorld): boolean => {
-    // PISOS: cada piso tem a sua memória; o mapa de um piso não cai no outro, que ocupa o mesmo lugar.
-    const piso = pisoOf(toPlayerId, map)
-    if (pisoOf(fromPlayerId, map) !== piso) return false
-    const given = existingMemory(fromPlayerId, map, piso)
-    if (given === undefined) return false
-    const memory = memoryFor(toPlayerId, map, world)
-    // SALA SECRETA (N3): a fechada para quem recebe passa como chão vazio; a que já abriu para ele, não.
-    const pisoDele = floorMapOf(toPlayerId, map)
-    if (!mergeExploration(memory.exp, given.seen, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, toPlayerId, ownership, loansFor(toPlayerId)), memory.secretRooms))) return false
-    // FORA DO CHÃO (N6): o doador pode lembrar o lado de fora de quando a cena era "Livre"; o próximo recorte confere de novo.
-    memory.chaoLimitava = undefined
-    for (const [wallId, door] of given.doors) {
-      if (!memory.doors.has(wallId)) rememberDoor(memory, wallId, door, given.doorSeen.get(wallId) ?? 0)
-    }
-    // Marcas: as que o doador viu, como ele as lembra (o recorte ainda pede o explorado e a regra de agora).
-    for (const marcaId of given.marcas) memory.marcas.add(marcaId)
-    // A memória mudou no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
-    lastViews.delete(toPlayerId)
-    forgetSentView(toPlayerId)
-    return true
-  }
-
-  /**
-   * "Mostrar meu mapa a…": o que o jogador explorou na cena onde está passa ao
-   * colega `to`, que tem de estar na MESMA cena agora. Qualquer recusa volta
-   * como `ok: false`, sem dizer onde o colega está (mesma regra da pista).
-   */
-  function handleMapShare(clientId: string, msg: MapShareMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const refused = reply(clientId, { type: 'map.share.result', to: msg.to, ok: false })
-    const sender = players.get(playerId)
-    if (sender === undefined || statusOf(playerId) !== 'playing') return refused
-    const scene = sceneFor(playerId, world)
-    const target = peersOf(playerId, world).find((other) => other.name === msg.to)
-    if (scene === null || target === undefined || target.clientId === null) return refused
-    const at = now()
-    const last = lastMapShareAt.get(playerId)
-    if (last !== undefined && at - last < MAP_SHARE_MIN_INTERVAL_MS) {
-      return reply(clientId, { type: 'map.share.result', to: msg.to, ok: false, reason: 'too_soon' })
-    }
-    if (!giveMap(playerId, target.playerId, scene.map, world)) return refused
-    lastMapShareAt.set(playerId, at)
-    return {
-      outbound: [
-        { clientId: target.clientId, msg: { type: 'map.shared', from: sender.name } },
-        { clientId, msg: { type: 'map.share.result', to: msg.to, ok: true } },
-      ],
-      mapShared: { fromPlayerId: playerId, toPlayerId: target.playerId },
-    }
-  }
-
-  /**
-   * CAMINHO DA RÉGUA: o traço medido vai ao colega `to`, que tem de estar na
-   * mesma cena agora. O traço PODE atravessar o que ele ainda não viu: é o
-   * caso do pedido (apontar a saída que ele nunca viu), e a névoa dele continua
-   * cobrindo a planta embaixo — a linha dá a direção, não a sala. Saem só os
-   * pontos fora do mapa e os de zona oculta ativa e de sala secreta, que nem
-   * quem mede enxerga. Sem 2 pontos que sobrem, nada chega ao colega.
-   *
-   * A resposta a quem mede NÃO depende do filtro: com colega válido e fora do
-   * intervalo, é sempre `ok: true`. Se dependesse, cada envio seria uma sonda
-   * (do que o colega conhece, ou de onde há zona escondida). `ok: false` fica
-   * só para colega que não está na cena, sem dizer onde ele está.
-   */
-  function handleRouteShow(clientId: string, msg: RouteShowMessage, world: HostWorld): HostResult {
-    const playerId = byClient.get(clientId)
-    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-    const refused = reply(clientId, { type: 'route.show.result', to: msg.to, ok: false })
-    const sender = players.get(playerId)
-    if (sender === undefined || statusOf(playerId) !== 'playing') return refused
-    const scene = sceneFor(playerId, world)
-    const target = peersOf(playerId, world).find((other) => other.name === msg.to)
-    if (scene === null || target === undefined || target.clientId === null) return refused
-    const at = now()
-    const last = lastRouteShowAt.get(playerId)
-    // Só chega aqui quem está na cena: o "espere" não conta nada que a lista de colegas já não conte.
-    if (last !== undefined && at - last < ROUTE_SHOW_MIN_INTERVAL_MS) {
-      return reply(clientId, { type: 'route.show.result', to: msg.to, ok: false, reason: 'too_soon' })
-    }
-    lastRouteShowAt.set(playerId, at)
-    const map = scene.map
-    const blocked = playerBlockedRings(map)
-    const shareable = msg.points.filter(
-      (p) =>
-        p.x >= 0 &&
-        p.y >= 0 &&
-        p.x <= map.width * map.grid &&
-        p.y <= map.height * map.grid &&
-        !blocked.some((ring) => ring.length >= 3 && pointInRing(p, ring)),
-    )
-    const shown = reply(clientId, { type: 'route.show.result', to: msg.to, ok: true })
-    if (shareable.length < ROUTE_MIN_POINTS) return shown
-    return {
-      outbound: [
-        { clientId: target.clientId, msg: { type: 'route.shown', from: sender.name, color: laserColorOf(playerId, map), points: shareable } },
-        ...shown.outbound,
-      ],
-    }
-  }
 
   // CORREIO E CHAT (sessao/correioEChatNaSessao.ts).
   const {
@@ -7379,6 +7135,49 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     markUnseenLetter,
     rememberNote,
     reply,
+  })
+
+  // PISTAS, MAPAS E VISTA (sessao/pistasEMapasNaSessao.ts). Depois do correio: usa o chatSceneUpdate.
+  const {
+    handleClueRead,
+    handleCluePeers,
+    handleClueShow,
+    handleViewSwitch,
+    giveMap,
+    handleMapShare,
+    handleRouteShow,
+  } = criarPistasEMapasNaSessao({
+    now,
+    players,
+    byClient,
+    ownership,
+    currentScene,
+    lastViewSwitchAt,
+    cluebooks,
+    seenPins,
+    lastClueShowAt,
+    lastMapShareAt,
+    lastRouteShowAt,
+    lastViews,
+    avancarRev: () => {
+      rev += 1
+    },
+    loansFor,
+    statusOf,
+    pisoOf,
+    floorMapOf,
+    existingMemory,
+    memoryFor,
+    sceneFor,
+    sceneOfOwnToken,
+    viewFor,
+    rememberClue,
+    rememberPiece,
+    forgetSentView,
+    reply,
+    dropPendingTravel,
+    laserColorOf,
+    chatSceneUpdate,
   })
 
   const findPendingTravel = (requestId: string): PendingTravel | undefined =>
