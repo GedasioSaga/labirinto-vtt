@@ -70,7 +70,7 @@ import { noiseFeedbackText } from './lib/noise'
 import { focoDeixaDesfazerGlobal, isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
-import { alertaDaCena, coresDasFaccoes, corCss, faccaoHerdada } from './lib/faccoes'
+import { alertaDaCena, coresDasFaccoes, corCss } from './lib/faccoes'
 import { deveAvisarJogadores, efeitosDaCena, esperandoOMestre, judgeDaCena, ponteDaBatalha, useBatalhaStore, vezTokenIdDaCena } from './stores/batalhaStore'
 import { deveAvisarJogadoresDBT, esperandoOMestreDBT, ponteDaBatalhaDBT, useBatalhaDBTStore, vezTokenIdDaCenaDBT } from './stores/batalhaDBTStore'
 import { PaginaDaBatalhaDBT } from './components/dbt/batalha/PaginaDaBatalhaDBT'
@@ -140,10 +140,7 @@ import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
 import { cravarPinoPeloGesto } from './stores/pinoPeloGesto'
-import { roomHazardState } from './lib/hazards'
-import { areaTriggerOfRegion } from './lib/areaTriggers'
 import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, defaultMapsDir, type OpenedMapFile } from './lib/mapFileIO'
-import { roomConveyorState } from './lib/conveyors'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
@@ -229,7 +226,7 @@ import {
 } from './lib/tokenLibrary'
 import { colocarPecaDoAcervo, criarToken, extrasDoTokenParaOAcervo, type TamanhoDaVista } from './stores/criarToken'
 import { setPropImageShownToPlayers, setPropLabelForPlayers } from './stores/propPlayerLook'
-import { mudarRaioDeVisaoDaSala, mudarVistaDeLonge } from './stores/visaoDeLonge'
+import { mudarVistaDeLonge } from './stores/visaoDeLonge'
 import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from './lib/mapExport'
 import { levarMidiaDoMapaSolto } from './lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from './lib/pastasDeMapas'
@@ -270,7 +267,7 @@ import { ExportImageDialog } from './components/ExportImageDialog'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import { saveMapImage } from './lib/mapImageSave'
-import type { DrawingCap, DrawingDash, MapData, Region, Token } from './types/map'
+import type { DrawingCap, DrawingDash, MapData, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
 import type { PescaAoVivo } from './net/pescaNoHost'
@@ -279,7 +276,6 @@ import type { Screen } from './types/screen'
 import * as mapFactory from './lib/mapFactory'
 import { estiloDoMapa } from './lib/estiloDoMapa'
 import { contarItensPorCamada } from './lib/camadas/estado'
-import { roomDimensions } from './lib/roomOps'
 import type { GridAlignResult } from './lib/gridAlign'
 import { relevantPropertyGroups } from './lib/toolProperties'
 import { avisoDaParedePresa, paredesAoRedorDoPainel } from './components/paredesAoRedorNoPainel'
@@ -305,7 +301,6 @@ import {
   AVISO_DE_CENA_APAGADA_MS,
   CLOSE_DIALOG_MAX_WAIT_MS,
   currentTableId,
-  isRoomTool,
   lerAlvoDaFicha,
   MAP_SAVED_TEXT,
   NO_CHAT_FACES,
@@ -321,6 +316,7 @@ import { painelDoMinigame, propsDoIconeDoPino, propsDoPino, type AlvoDoMinigame 
 import { estadoDoPinoNoPainel } from './doApp/estadoDoPinoNoPainel'
 import { propsDaFichaNoPainel } from './doApp/propsDaFicha'
 import { propsDaParedeNoPainel } from './doApp/propsDaParede'
+import { propsDaRegiaoNoPainel } from './doApp/propsDaRegiao'
 import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import { UnsavedChangesDialog, type SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 
@@ -376,13 +372,9 @@ function App() {
   const polygonSides = useMapStore((state) => state.polygonSides)
   const setPolygonSides = useMapStore((state) => state.setPolygonSides)
   const regionFillColor = useMapStore((state) => state.regionFillColor)
-  const setRegionFillColor = useMapStore((state) => state.setRegionFillColor)
   const roomFillColor = useMapStore((state) => state.roomFillColor)
-  const setRoomFillColor = useMapStore((state) => state.setRoomFillColor)
-  const setRegionColor = useMapStore((state) => state.setRegionColor)
   const regionFillPattern = useMapStore((state) => state.regionFillPattern)
   const setRegionFillPattern = useMapStore((state) => state.setRegionFillPattern)
-  const setRegionPattern = useMapStore((state) => state.setRegionPattern)
   const doorKind = useMapStore((state) => state.doorKind)
   const setDoorKind = useMapStore((state) => state.setDoorKind)
   const doorMode = useMapStore((state) => state.doorMode)
@@ -405,10 +397,7 @@ function App() {
   const wallMaterial = useMapStore((state) => state.wallMaterial)
   const setWallMaterial = useMapStore((state) => state.setWallMaterial)
   const regionStrokeWidth = useMapStore((state) => state.regionStrokeWidth)
-  const setRegionStrokeWidth = useMapStore((state) => state.setRegionStrokeWidth)
   const regionStrokeJoin = useMapStore((state) => state.regionStrokeJoin)
-  const setRegionStrokeJoin = useMapStore((state) => state.setRegionStrokeJoin)
-  const setRegionStrokeJoinForRegion = useMapStore((state) => state.setRegionStrokeJoinForRegion)
   const toggleLayerVisibility = useMapStore((state) => state.toggleLayerVisibility)
   // Onda 4, Frente D (camadas) — trava de camada. A camada do item selecionado
   // é o `SeletorDeCamada` da ficha, que fala direto com a store (fatia 8).
@@ -443,8 +432,6 @@ function App() {
   const setMapSize = useMapStore((state) => state.setMapSize)
   const setStairDirection = useMapStore((state) => state.setStairDirection)
   const setStairShape = useMapStore((state) => state.setStairShape)
-  const setRoomName = useMapStore((state) => state.setRoomName)
-  const resizeRoomDimensions = useMapStore((state) => state.resizeRoomDimensions)
   const setMapScale = useMapStore((state) => state.setMapScale)
   const setMeasurementMode = useMapStore((state) => state.setMeasurementMode)
   const setMovementRules = useMapStore((state) => state.setMovementRules)
@@ -526,7 +513,6 @@ function App() {
   const regionFillEnabled = useMapStore((state) => state.regionFillEnabled)
   const setRegionFillEnabled = useMapStore((state) => state.setRegionFillEnabled)
   const setRegionFilled = useMapStore((state) => state.setRegionFilled)
-  const setRegionLocked = useMapStore((state) => state.setRegionLocked)
   const setDrawingFilled = useMapStore((state) => state.setDrawingFilled)
   // Onda 2, item 12 (Frente A) — pilha de avisos (erro/info).
   const toasts = useToastStore((state) => state.toasts)
@@ -1992,12 +1978,6 @@ function App() {
   const selectedDrawing = singleSelection?.kind === 'drawing' ? map.drawings.find((d) => d.id === singleSelection.id) ?? null : null
   const selectedTextLabel = selectedDrawing && selectedDrawing.kind === 'text' ? selectedDrawing : null
   const selectedRegion = singleSelection?.kind === 'region' ? map.regions.find((r) => r.id === singleSelection.id) ?? null : null
-  // Sub-sala: a sala de fora (parentId órfão = sala de topo, sem linha "Dentro de").
-  const selectedRegionParent = selectedRegion?.parentId !== undefined ? map.regions.find((r) => r.id === selectedRegion.parentId) ?? null : null
-  // ZONA DE PERIGO da Sala selecionada: o perigo dela e se "Avançar um passo" muda algo.
-  const selectedRoomHazard = selectedRegion?.room ? roomHazardState(map, selectedRegion.id) : null
-  // GATILHO DE ÁREA da Região/Sala selecionada (`null` = sem gatilho).
-  const selectedRegionTrigger = selectedRegion ? areaTriggerOfRegion(map, selectedRegion.id) : null
   // ESTEIRA e CABINE: com "Fichas ocupam espaço", só segura a ficha quem o
   // dono dela enxerga com o raio que o host APLICA a ela neste mapa ("Visão
   // nesta cena", fator, hora do relógio: `tokenVisionRadii`), nunca o de base.
@@ -2014,8 +1994,6 @@ function App() {
       sendPlayer: (playerId, sceneId, pinId, tokenId) => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId, undefined, tokenId) ?? false,
     })
   }
-  // ESTEIRA da Sala selecionada: direção, passo e se "Avançar esteiras" move alguém.
-  const selectedRoomConveyor = selectedRegion?.room ? roomConveyorState(map, selectedRegion.id, conveyorRadii) : null
   const selectedLight = singleSelection?.kind === 'light' ? map.lights.find((l) => l.id === singleSelection.id) ?? null : null
   const selectedStair = singleSelection?.kind === 'stair' ? map.stairs.find((s) => s.id === singleSelection.id) ?? null : null
   const selectedFloorIndex = singleSelection?.kind === 'floor' ? map.floor.findIndex((p) => p.id === singleSelection.id) : -1
@@ -2188,45 +2166,6 @@ function App() {
     } catch (err) {
       reportFileError('recriar o minimapa a partir da imagem de fundo', err)
     }
-  }
-
-  const handleRegionColorChange = (color: string) => {
-    if (selectedRegion) {
-      setRegionColor(selectedRegion.id, color)
-      return
-    }
-    if (isRoomTool(activeTool)) {
-      setRoomFillColor(color)
-      return
-    }
-    setRegionFillColor(color)
-  }
-
-  const handleRegionPatternChange = (pattern: Region['fillPattern']) => {
-    if (selectedRegion) {
-      setRegionPattern(selectedRegion.id, pattern)
-      return
-    }
-    setRegionFillPattern(pattern)
-  }
-
-  const handleRegionStrokeWidthChange = (strokeWidth: number) => {
-    if (selectedRegion) {
-      // Onda 1, item 4 — ver liveSliderChange acima.
-      liveSliderChange(`region-stroke-${selectedRegion.id}`, () =>
-        useMapStore.getState().setRegionStrokeWidthForRegionLive(selectedRegion.id, strokeWidth),
-      )
-      return
-    }
-    setRegionStrokeWidth(strokeWidth)
-  }
-
-  const handleRegionStrokeJoinChange = (strokeJoin: 'round' | 'miter') => {
-    if (selectedRegion) {
-      setRegionStrokeJoinForRegion(selectedRegion.id, strokeJoin)
-      return
-    }
-    setRegionStrokeJoin(strokeJoin)
   }
 
   const handleChangeTokenImage = async (tokenId: string) => {
@@ -3746,82 +3685,7 @@ function App() {
               onFontSizeChange: handleTextFontSizeChange,
               onFontFamilyChange: handleTextFontFamilyChange,
             }}
-            selectedRegion={selectedRegion}
-            regionStyle={{
-              color: selectedRegion ? selectedRegion.fillColor : isRoomTool(activeTool) ? roomFillColor : regionFillColor,
-              onColorChange: handleRegionColorChange,
-              pattern: selectedRegion ? selectedRegion.fillPattern : regionFillPattern,
-              onPatternChange: handleRegionPatternChange,
-              strokeWidth: selectedRegion ? selectedRegion.strokeWidth ?? 2 : regionStrokeWidth,
-              onStrokeWidthChange: handleRegionStrokeWidthChange,
-              strokeJoin: selectedRegion ? selectedRegion.strokeJoin ?? 'miter' : regionStrokeJoin,
-              onStrokeJoinChange: handleRegionStrokeJoinChange,
-              onLinkWalls: selectedRegion
-                ? () => useMapStore.getState().linkRegionWalls(selectedRegion.id)
-                : undefined,
-              onSmoothRegion: selectedRegion
-                ? () => useMapStore.getState().smoothRegion(selectedRegion.id)
-                : undefined,
-            }}
-            regionTransform={{
-              onLockedChange: (locked) => selectedRegion && setRegionLocked(selectedRegion.id, locked),
-            }}
-            room={{
-              onNameChange: (name) => selectedRegion && setRoomName(selectedRegion.id, name),
-              onNameHiddenFromPlayersChange: (hidden) =>
-                selectedRegion && useMapStore.getState().setRoomNameHiddenFromPlayers(selectedRegion.id, hidden),
-              onLabelStyleChange: (patch) => selectedRegion && useMapStore.getState().setRoomLabelStyle(selectedRegion.id, patch),
-              onRoofChange: (roof) => selectedRegion && useMapStore.getState().setRoomRoof(selectedRegion.id, roof),
-              onRoofStyleChange: (patch) => selectedRegion && useMapStore.getState().setRoomRoofStyle(selectedRegion.id, patch),
-              onComodoChange: (comodo) => selectedRegion && useMapStore.getState().setRoomComodo(selectedRegion.id, comodo),
-              onTextoAoEntrarChange: (textoAoEntrar) => selectedRegion && useMapStore.getState().setRoomTexts(selectedRegion.id, { textoAoEntrar }),
-              onNotaDoMestreChange: (notaDoMestre) => selectedRegion && useMapStore.getState().setRoomTexts(selectedRegion.id, { notaDoMestre }),
-              onDarkChange: (dark) => selectedRegion && useMapStore.getState().setRoomDark(selectedRegion.id, dark),
-              onDentroVeForaChange: (ligado) => selectedRegion && useMapStore.getState().setRoomSeeThrough(selectedRegion.id, 'dentroVeFora', ligado),
-              onForaVeDentroChange: (ligado) => selectedRegion && useMapStore.getState().setRoomSeeThrough(selectedRegion.id, 'foraVeDentro', ligado),
-              onFaccaoChange: (faccao) => selectedRegion && useMapStore.getState().setRoomFaccao(selectedRegion.id, faccao),
-              // Só a herdada vira dica: com facção própria o campo já diz quem manda.
-              faccaoHerdada: selectedRegion ? faccaoHerdada(map.regions, selectedRegion.id) : undefined,
-              faccoesConhecidas: legendaFaccoes.map((item) => item.faccao),
-              onRaioDeVisaoChange: (raio) => selectedRegion && mudarRaioDeVisaoDaSala(selectedRegion.id, raio),
-              onWidthChange: (width) =>
-                selectedRegion && resizeRoomDimensions(selectedRegion.id, width, roomDimensions(selectedRegion.points).height),
-              onHeightChange: (height) =>
-                selectedRegion && resizeRoomDimensions(selectedRegion.id, roomDimensions(selectedRegion.points).width, height),
-              onRotationChange: (degrees) => selectedRegion && useMapStore.getState().setRoomRotation(selectedRegion.id, degrees),
-              onRotateBy: (degrees) => selectedRegion && useMapStore.getState().rotateRoom(selectedRegion.id, degrees),
-              parentName: selectedRegionParent ? selectedRegionParent.room?.name.trim() || 'Sala sem nome' : undefined,
-              onCreateRoomInside: selectedRegion?.room
-                ? () => {
-                    const store = useMapStore.getState()
-                    store.setActiveTool('room')
-                    store.setPendingParentRoom(selectedRegion.id)
-                  }
-                : undefined,
-              hazard:
-                selectedRegion && selectedRoomHazard
-                  ? {
-                      kind: selectedRoomHazard.kind,
-                      roomCount: selectedRoomHazard.roomCount,
-                      canAdvance: selectedRoomHazard.canAdvance,
-                      onKindChange: (kind) => useMapStore.getState().setRoomHazard(selectedRegion.id, kind),
-                      onAdvance: () => {
-                        const hazardId = selectedRoomHazard.hazardId
-                        if (hazardId !== null) useMapStore.getState().advanceHazard(hazardId)
-                      },
-                    }
-                  : undefined,
-              conveyor:
-                selectedRegion && selectedRoomConveyor
-                  ? {
-                      direction: selectedRoomConveyor.direction,
-                      stepCells: selectedRoomConveyor.stepCells,
-                      canAdvance: selectedRoomConveyor.canAdvance,
-                      onChange: (setting) => useMapStore.getState().setRoomConveyor(selectedRegion.id, setting),
-                      onAdvance: avancarEsteiras,
-                    }
-                  : undefined,
-            }}
+            {...propsDaRegiaoNoPainel({ map, selectedRegion, activeTool, roomFillColor, regionFillColor, regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, legendaFaccoes, liveSliderChange, avancarEsteiras })}
             playerSecret={
               secretTarget && {
                 secret: secretTarget.secret,
@@ -3841,15 +3705,6 @@ function App() {
                     : null,
                 // "Revelar para…" só na escada: é o outro item que o recorte sabe revelar a um só.
                 reveal: secretTarget.kind === 'stair' ? secretRevealFor(secretTarget.id) : null,
-              }
-            }
-            areaTrigger={
-              selectedRegion && {
-                kind: selectedRegionTrigger?.kind ?? null,
-                revealed: selectedRegionTrigger?.revealed ?? false,
-                // Cada escolha é um Ctrl+Z (`mapStore.setRegionTrigger`).
-                onKindChange: (kind) => useMapStore.getState().setRegionTrigger(selectedRegion.id, kind),
-                onRevealedChange: (revealed) => useMapStore.getState().setRegionTriggerRevealed(selectedRegion.id, revealed),
               }
             }
             concealZone={
