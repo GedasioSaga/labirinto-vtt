@@ -35,6 +35,25 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
+- `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
+
+## As fases de `recorteDoGrupo`
+
+`recorteDoGrupo` (no fogFilter.ts) chama as fases em ordem. Cada fase é uma
+`export function faseX(ctx: { ... })`: o `ctx` traz só o que ela usa, tipado
+por `ReturnType<typeof faseAnterior>['nome']`, e ela devolve o que as próximas
+usam. O corpo é o código de antes, sem mudança.
+
+- `faseDasCamadasEDosOlhos.ts`: camada de cada item, raio por ficha, cegas, noite, fichas que são olhos.
+- `faseDasZonasOcultas.ts`: zonas ativas para este jogador e o índice por bloco.
+- `faseDasSalasSecretas.ts`: salas secretas abertas e fechadas, sub-salas, raio de cada ficha.
+- `faseDasParedesTetosEVisao.ts`: paredes conhecidas, tetos, vislumbres, pincel, escuridão, visão,
+  espiar pela porta e as paredes que saem. Uma fase só porque `inRoomHiddenFromPlayer` (no começo)
+  chama `roofHides` (no fim): partir ali poria as duas em escopos diferentes.
+
+Antes de cortar uma fase nova, procure referência adiante (um fecho que chama
+um nome declarado mais abaixo): as duas pontas têm de ficar na mesma fase.
+
 ## O que ainda mora no fogFilter.ts
 
 `filterMapForPlayer`, `filterMapForGroup`, `filterWorldMapForGroup`,
