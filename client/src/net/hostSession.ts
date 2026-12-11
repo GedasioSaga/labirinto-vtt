@@ -20,24 +20,12 @@ import {
   type SceneMemory,
 } from './memoriaNoHost'
 import {
-  comParedesReveladas,
-  contentOf,
-  doorsKey,
-  encodeExplorationKept,
-  explorationGrewSince,
-  extrasOf,
-  planOfSent,
   sameExploration,
-  samePlan,
   sameViewInputs,
   type SentView,
-  type SnapshotMessage,
   type ViewInputs,
 } from './telaEnviadaNoHost'
 import type { CenarioLidoMessage } from './protocol'
-import { centroDaCasa } from '../lib/batalha/blocos'
-import { caminhosParaJogador } from '../lib/batalha/caminhoAndado'
-import { aliadosDe } from '../lib/batalha/equipes'
 import type { CondicaoPropria, DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
 import { hazardPresence, newHazardEntries, type HazardEntry } from '../lib/hazards'
 import { areaTriggerPresence, newAreaTriggerEntries, regionAreaName, type AreaTriggerPresence } from '../lib/areaTriggers'
@@ -51,14 +39,12 @@ import {
   abaloSetaForPlayer,
   alarmForPlayer,
   allPlayerTokens,
-  comCabineParaJogador,
   emptyPlanMemory,
   fichasNaCamadaDoJogador,
   filterFloorMemory,
   filterMapForGroup,
   filterMapForPlayer,
   giftableRoomsOf,
-  marcarTrancasParaJogador,
   memoryBlockedRings,
   memoryVetoRings,
   noiseCueForPlayer,
@@ -74,8 +60,6 @@ import {
   roomClueForPlayer,
   salasSecretasPara,
   sceneNameForPlayer,
-  waitingTokensForPlayer,
-  type CompanionMarks,
   type GroupViewer,
   type OwnTokenElsewhere,
   type PlayerClueContent,
@@ -87,15 +71,13 @@ import { faixaDoAbalo, type AbaloContagem, type AbaloFaixa } from '../lib/abalo'
 import { MASTER_ROLLER_NAME, secureRollDie, type HostDiceRoll } from '../lib/dice'
 import { MS_POR_MINUTO, type FimDaEspera, type MinhaEspera } from '../lib/encontroMarcado'
 import { CLUEBOOK_MAX_CLUES } from '../lib/clues'
-import { luzDoPisoDeBaixo, luzParaJogador, periodoDaCena, raioNoPeriodo, type PeriodoLido } from '../lib/periodo'
+import { periodoDaCena, raioNoPeriodo, type PeriodoLido } from '../lib/periodo'
 import { sameBuilding, sortFloorLabels } from '../lib/buildingFloors'
 import { clampNoiseRangeCells } from '../lib/noise'
 import { guardarPeca, pecaDoPino, progressoDasColecoes, type ColecoesDoJogador, type PecaDeColecao } from '../lib/colecao'
 import { tokensOccupy } from '../lib/movementRules'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
-import { terrenoAltoDoJogador } from '../lib/terrenoAlto'
 import { type LadoDaPorta } from '../lib/ferrolho'
-import { signalColor } from '../lib/signals'
 import { cleanPinName } from '../lib/pins'
 import { criarDancaNoHost, type EfeitosDaDanca } from './dancaNoHost'
 import { criarFogoNoHost } from './fogoNoHost'
@@ -112,7 +94,7 @@ import { carriedItemsOf, cleanItemName } from '../lib/items'
 import { acharItemNoMapa } from '../lib/itemNoMapa'
 import { itemAVenda } from '../lib/loja'
 import { vendaNaFicha } from '../lib/vendaDaLoja'
-import { arrivalSpot, arrivalSpotWithoutPin, freeSeatNear, isExitPassage, oneWayExitsOf, SAIDA_PRINCIPAL, sameDestination } from '../lib/pinTravel'
+import { arrivalSpot, arrivalSpotWithoutPin, freeSeatNear, isExitPassage, SAIDA_PRINCIPAL, sameDestination } from '../lib/pinTravel'
 import { vehicleCarrying, vehicleDrivenBy } from '../lib/vehicle'
 import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import { type PersonalNote } from '../lib/minhasNotas'
@@ -167,22 +149,17 @@ import {
   type NoteEntry,
 } from './protocol'
 import { clampTokenActionReply, distanceInCells, type TokenActionRejection } from '../lib/tokenActions'
-import { diffView, isEmptyViewPatch, reuseUnchanged, type PlayerViewContent } from './viewPatch'
 import { CHAT_HISTORY_MAX } from '../lib/chat'
 import { caravanCity, caravanMembers, caravanRegroup, caravanSize, caravanStep, isWorldMap, landingSpots, type CaravanMemory } from '../lib/caravan'
-import { fichasCegasDoMapa, personagensCegos } from '../lib/cegueira/fichasCegas'
+import { fichasCegasDoMapa } from '../lib/cegueira/fichasCegas'
 import { type Personagem } from '../lib/personagem'
-import { barrasParaJogador, type BarrasParaJogador } from '../lib/vidaDaFicha'
-import { formasVisiveisDoMapa, type FormasVisiveis } from '../lib/mudarFicha'
-import { pastilhasDasFichasDoMapa, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
-import { mapaComAsAurasDasFormas, type TipoDeAura } from '../lib/auras'
-import { aurasDasFormasDoMapa } from '../lib/batalha/transformacao'
+import { mapaComAsAurasDasFormas } from '../lib/auras'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { type MarcaDaBase } from './nuvem/emissor'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaPlayerMessage, type TrocaPlayerMessage } from './protocoloDaTroca'
 import { toWorld, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, noLadoDeChegada, travelLookup, tableSceneKey, MAX_TABLE_SCREENS, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
-import { valorDoFio, nomeOuAlguem, addToSet, normalizeName, inAnyRing, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
+import { valorDoFio, nomeOuAlguem, addToSet, normalizeName, porAtravessarNoFio, pistaDaFala, roomLeavesMark } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus, type Outbound, type AppliedMove, type TravelRequest, type AppliedPinPassage, type TokenActionRequest, type AppliedTransfer, type CaravanStop, type CaravanArrival, type MasterCall, type CallTarget } from './sessao/tiposDosPedidos'
 import { type HostResult, type TradeProposeRefusal, type AreaTriggerEntryNotice, type HazardEntryNotice, type PlayerInfo, type PinClueState } from './sessao/resultadoDaSessao'
 import { TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
@@ -200,6 +177,7 @@ import { criarPortasEPinosNaSessao } from './sessao/portasEPinosNaSessao'
 import { criarSinaisNaSessao } from './sessao/sinaisNaSessao'
 import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
 import { criarEntradaNaSessao } from './sessao/entradaNaSessao'
+import { criarRecorteNaSessao } from './sessao/recorteNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, LOCK_ANSWER_MIN_INTERVAL_MS, PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, PERSONAGEM_JANELA_MS, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_TOKEN, MAX_SCENE_NOTES, DICE_ROLL_MIN_INTERVAL_MS, SEAT_CLAIM_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, PlayerWaitInfo, MapGiftRefusal, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, LoanReturn, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, SecretCheckAnswer, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -1592,521 +1570,36 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const backgroundSceneId = (scene: HostScene, world: HostWorld): { sceneId?: string } =>
     scene === world.open || scene.sceneId === null ? {} : { sceneId: scene.sceneId }
 
-  /**
-   * MARCA DE COMPANHEIRO: nome e cor de sinal de cada jogador da mesa (a mesma
-   * cor do sinal dele). O recorte só a pendura em ficha que o jogador já recebe.
-   */
-  const companionMarks = (): CompanionMarks => new Map([...players.values()].map((p) => [p.playerId, { name: p.name, color: signalColor(p.playerId) }]))
-
-  /**
-   * BARRA DE VIDA: por token deste mapa, a proporção da ficha do sistema ligada
-   * (`lib/vidaDaFicha.ts`). Só a proporção chega ao recorte; quem a vê (ficha de
-   * jogador, ou a que ele controla) o recorte decide. Sem ficha no mundo, nenhuma.
-   */
-  const barrasDoMapa = (map: MapData, world: HostWorld, playerId?: string): BarrasParaJogador | undefined =>
-    world.rpg === undefined
-      ? undefined
-      : barrasParaJogador(map.tokens, world.rpg.personagens, world.rpg.sistema, playerId === undefined ? undefined : (personagensDaEquipe(playerId, world) ?? undefined))
-
-  /**
-   * MUDAR FICHA: por token deste mapa, a imagem da forma que ele mostra fora da
-   * batalha (`Token.formaVisivel`, pela ficha de personagem ligada). O recorte
-   * a pendura só em ficha que o jogador já recebe. Sem ficha no mundo, ou sem
-   * token mostrando forma: nada.
-   */
-  const formasDoMapa = (map: MapData, world: HostWorld): FormasVisiveis | undefined =>
-    world.rpg === undefined ? undefined : formasVisiveisDoMapa(map.tokens, world.rpg.personagens, world.rpg.sistema)
-
-  /**
-   * CONDIÇÕES NA FICHA (E4a): por token deste mapa, as pastilhas que a ficha de
-   * personagem ligada acende (`lib/condicoes/pastilhas.ts`); a do NPC é a da
-   * cópia daquele token. O recorte as pendura só em ficha que o jogador já
-   * recebe. Sem ficha no mundo, ou sem ficha com condição: nada.
-   */
-  const pastilhasDoMapa = (map: MapData, world: HostWorld): PastilhasDasFichas | undefined =>
-    world.rpg === undefined ? undefined : pastilhasDasFichasDoMapa(map.tokens, world.rpg.personagens, world.rpg.condicoesCriadas ?? [])
-
-  /**
-   * Transformações (M4, D8): por token deste mapa, a aura da forma ligada na ficha de personagem (`aurasDasFormasDoMapa`).
-   * Vai no `token.aura` do recorte (`mapaComAsAurasDasFormas`), o campo que já atravessa; nada é gravado no token, e a de
-   * antes volta quando a forma acaba. Sem ficha no mundo, ou sem forma de aura ligada: nada.
-   */
-  const aurasDoMapa = (map: MapData, world: HostWorld): ReadonlyMap<string, TipoDeAura> | undefined =>
-    world.rpg === undefined ? undefined : aurasDasFormasDoMapa(map.tokens, world.rpg.personagens, world.rpg.sistema)
-
-  /**
-   * BATALHA F1 (seção 3.2): os personagens cuja barra este jogador vê em
-   * qualquer ficha — os dele e os dos aliados da equipe (`aliadosDe`). `null` =
-   * a mesa não tem equipe: vale a regra de antes (toda ficha de jogador), e
-   * nada muda para quem não usa equipes. A tela da mesa não passa por aqui.
-   */
-  const personagensDaEquipe = (playerId: string, world: HostWorld): ReadonlySet<string> | null => {
-    const rpg = world.rpg
-    if (rpg === undefined || rpg.equipes === undefined || rpg.equipes.length === 0) return null
-    const meus = meusPersonagensDe(playerId, world)
-    return new Set([...meus, ...aliadosDe(meus, rpg.equipes, rpg.personagens)])
-  }
-
-  /**
-   * Nunca manda o mapa do host: sempre o recorte de `filterMapForPlayer`. O
-   * filtro usa o explorado e as portas lembradas de antes desta visão (a visão
-   * atual já entra por si); a marcação vem depois e segue junto para o jogador
-   * desenhar a névoa.
-   *
-   * Devolve o snapshot e, DEPOIS dele, o cartão de texto de cada Sala em que o
-   * jogador acabou de entrar pela primeira vez: o mapa dele já tem a Sala
-   * quando o cartão abre.
-   *
-   * `sceneName`: o nome público da cena DELE, já recortado por
-   * `sceneNameForPlayer`; `undefined` = o snapshot sai sem o campo.
-   *
-   * `settled`: a marcação não mudou o explorado desde o snapshot anterior desta
-   * cena. Só assim refazer o recorte com o mesmo mapa sairia igual — com chão
-   * novo explorado, o filtro seguinte já parte dele.
-   */
-  const snapshotFor = (
-    playerId: string,
-    map: MapData,
-    world: HostWorld,
-    sceneName: string | undefined,
-    andares: FloorsWire | undefined,
-    elsewhere: OwnTokenElsewhere[],
-  ): { messages: HostMessage[]; settled: boolean } => {
-    // A cena dona deste mapa (para "Revelar planta para…", o espiar de porta e a
-    // cabine); sem cena correspondente no mundo (não deveria acontecer), uma sem segredos.
-    const scene = allScenes(world).find((s) => s.map.id === map.id) ?? { sceneId: null, name: map.name, map }
-    // CEGUEIRA: quem é cego vem da ficha DESTE mundo, antes de qualquer recorte (`tokenRadiusIn`).
-    cegosDoMundo = personagensCegos(world.rpg?.personagens ?? [])
-    const memory = memoryFor(playerId, map, world)
-    const exp = memory.exp
-    // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte.
-    esquecerForaDoChao(memory, floorMapOf(playerId, map), memory.seen)
-    // MEMÓRIA POR FICHA: o que as fichas que são olho dele já viram entra antes do recorte.
-    inheritFromTokens(playerId, map, memory)
-    // Planta revelada (cena conhecida por todos, ou "Revelar planta para…"):
-    // marcada ANTES do recorte, para a planta sair já neste snapshot. Uma vez
-    // por memória: `markAll` varre o mapa inteiro e o snapshot sai a cada passo.
-    // PISOS: o veto é o do piso que ele vê (a memória é deste piso).
-    if (!memory.planMarked && planRevealedFor(playerId, scene)) {
-      const pisoDele = floorMapOf(playerId, map)
-      // SALA SECRETA (N3): a fechada entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
-      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
-      memory.planMarked = true
-    }
-    // MEMÓRIA DA PLANTA (`memory.plan`): sem ela o explorado mostra o PRESENTE —
-    // a parede e o texto que o mestre mudou longe do jogador. Explorado que
-    // cresceu fora da visão (ver `explorationGrewSince`) ainda não tem planta
-    // lembrada: esse recorte sai sem ela (o presente) e guarda o que saiu.
-    const fromExplored = explorationGrewSince(exp, bitsAtLastCut.get(memory))
-    const entered = enteredRooms.get(playerId)?.get(map.id)
-    // SÓ IDA: o host enxerga a outra cena e diz, por saída, se o par é a
-    // chegada oculta. Ao jogador vai só o booleano (`pinForPlayer`).
-    const oneWay = oneWayExitsOf(map, scene.sceneId, travelLookup(allScenes(world)))
-    // MODO BATALHA: a parede invisível em que ele esbarrou é parede comum PARA ELE (regra de 27/10).
-    // Transformações (M4, D8): a aura da forma ligada vai no token do recorte (a do mestre não muda).
-    const mapaDoRecorte = comParedesReveladas(mapaComAsAurasDasFormas(map, aurasDoMapa(map, world)), memory.paredesReveladas)
-    const barras = barrasDoMapa(map, world, playerId)
-    const formas = formasDoMapa(map, world)
-    const pastilhas = pastilhasDoMapa(map, world)
-    // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
-    const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
-    const recortar = (): PlayerMapView =>
-      filterMapForPlayer(
-        mapaDoRecorte,
-        playerId,
-        ownership,
-        tokenRadiusIn(playerId, map),
-        exp,
-        memory.doors,
-        pinAudiences,
-        entered,
-        loansFor(playerId),
-        memory.seenRooms,
-        secretReveals,
-        memory.secretRooms,
-        peekingFor(playerId, scene),
-        fromExplored ? undefined : memory.plan,
-        memory.marcas,
-        oneWay,
-        companionMarks(),
-        barras,
-        formas,
-        cenarios.doJogador(playerId),
-        papeisDaSessao(),
-        pastilhas,
-        fichasDele,
-      )
-    let cut = recortar()
-    // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.
-    // O recorte acima já leu o explorado velho; se a memória mudou, refaz.
-    if (esquecerSalasQueAbriram(playerId, map, memory, cut)) cut = recortar()
-    memory.secretasFechadas = new Map(cut.closedSecretRooms.map((r) => [r.id, r.points]))
-    // CABINE DE TRANSPORTE: só as paradas que o recorte JÁ mandou ganham o
-    // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world)) } }
-    // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
-    // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
-    // desta cena, deste jogador.
-    const discoveredBefore = memory.secretRooms.size
-    for (const id of view.occupiedSecretRooms) memory.secretRooms.add(id)
-    // Zona oculta ativa: célula que toca nela não vira explorada (senão o
-    // jogador guardaria a planta escondida e o formato dela). A sala secreta
-    // fechada vira chão vazio na memória, como na visão (N3): quem a protege é
-    // o recorte, que responde "não explorado" lá dentro.
-    markRings(exp, view.vision, view.blocked)
-    // CÔMODO LEMBRADO: o cômodo conhecido levanta a névoa INTEIRO (é o que o
-    // jogador vê mais apagado depois de sair), menos o que toca cômodo ainda
-    // não visto — a despensa dentro da sala lembrada continua escura. Remarca
-    // a cada snapshot, antes do `forgetInside` abaixo: o prédio de teto que
-    // fecha apaga o de dentro, e quem volta a entrar recebe os cômodos de volta.
-    // Sala dentro do cômodo também bloqueia (`roomsInside`): o prédio de teto
-    // (aberto ou fechado) — o contorno do pátio guardado cobriria a casa no
-    // meio dele, e o `forgetInside` abaixo só apaga célula — e a Sala comum
-    // aninhada (o quarto de porta trancada), que só vira explorada pela visão.
-    for (const room of view.rememberedRooms) {
-      memory.seenRooms.add(room.id)
-      markRings(exp, [room.points], [...view.blocked, ...view.unseenInsideRemembered, ...room.roomsInside])
-    }
-    // O que ele VIU, à parte: é o que "Dar o que o grupo viu" repassa.
-    markRings(memory.seen, view.vision, view.blocked)
-    forgetInside(memory.seen, view.roofs)
-    // TETO DE CONSTRUÇÃO: o teto não entra em `view.blocked` (o contorno do
-    // prédio não é segredo, e o veto de lá joga fora o anel de visão inteiro,
-    // apagando a memória do jogador longe do prédio). O veto do teto é só a
-    // grade de células, e é aqui: apaga o que está DENTRO do prédio, inclusive
-    // o que o jogador percorreu enquanto o teto estava aberto. Sem esta linha o
-    // `explored` que viaja abaixo continuaria desenhando o caminho dele lá
-    // dentro depois que ele sai.
-    forgetInside(exp, view.roofs)
-    memory.vision = view.vision
-    memory.plan = fromExplored ? planOfSent(mapaDoRecorte, view.map) : view.plan
-    bitsAtLastCut.set(memory, exp.bits.slice())
-    memory.tokens = view.map.tokens
-    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })
-    const seenNow = new Set(view.visibleDoorIds)
-    const seq = (memorySeq += 1)
-    const doorsSeen = new Map<string, DoorState>()
-    for (const w of view.map.walls) {
-      if (w.door === null || !seenNow.has(w.id)) continue
-      doorsSeen.set(w.id, w.door)
-      rememberDoor(memory, w.id, w.door, seq)
-    }
-    recordTokenMemories(map, view, doorsSeen, seq)
-    // PAINEL PISTAS: o pino que sai aqui com o texto foi RECEBIDO. O "só de
-    // perto" visto de longe (`longe`) chega vazio: ainda não conta.
-    for (const pin of view.map.pins) {
-      if (pin.longe !== true) addToSet(pinReceived, pin.id, playerId)
-    }
-    // Marca que saiu agora foi vista agora (ou já estava lembrada): passa a valer no explorado.
-    for (const m of view.map.marcas ?? []) memory.marcas.add(m.id)
-    const sent = new Set(view.map.tokens.map((t) => t.id))
-    const ownTokens = (ownership[playerId] ?? []).filter((id) => sent.has(id))
-    // JOGADOR TRANCA: a marca do ferrolho e da barra entra DEPOIS de lembrar as
-    // portas (não vira memória) e só para quem está do lado da tranca.
-    const trancas = trancasDe(map)
-    // A barra do pino à vista vira lembrança; o pino na névoa sai com a lembrada.
-    for (const pinId of view.visiblePinIds) {
-      if (trancas.pinosBarrados.has(pinId)) memory.pinosBarrados.add(pinId)
-      else memory.pinosBarrados.delete(pinId)
-    }
-    const recorte = marcarTrancasParaJogador(view, new Set(ownTokens), trancas, memory.pinosBarrados)
-    // BATALHA F1: as fichas que este recorte leva são as cartas que a ordem dos turnos pode mostrar a ele.
-    fichasDaTela.set(playerId, { mapId: map.id, fichas: recorte.tokens })
-    // O PASSO E A TELA DELE: este recorte é o que ele passa a ver, saia pela entrada, pela troca de ficha ou pelo broadcast.
-    telaDoJogador.set(playerId, recorte)
-    // ENCONTRO MARCADO: a espera DESTE jogador se resolve antes da marca: a que acabou agora não sai marcada.
-    const waitEnded = settleWait(playerId, map.id, view)
-    const waiting = waitingTokensForPlayer(view, waitingTokenIds())
-    // Só fichas que ele JÁ recebe: a lista não conta quem está no escuro.
-    const partyTokens = view.map.tokens.filter((t) => isOtherPlayersToken(playerId, t.id)).map((t) => t.id)
-    memory.party = partyTokens
-    memory.covered = [...view.concealed, ...view.roofs]
-    memory.ocultas = view.concealed
-    // Sem nome público o campo nem existe: `sceneName: undefined` no JSON sumiria, mas no objeto não.
-    const where = sceneName === undefined ? {} : { sceneName }
-    const explored = encodeExplorationKept(exp)
-    const previous = memory.sentExplored
-    // Sala secreta descoberta agora também muda o recorte seguinte.
-    const settled = previous !== null && previous.bits === explored.bits && previous.rings === explored.rings && memory.secretRooms.size === discoveredBefore
-    memory.sentExplored = { bits: explored.bits, rings: explored.rings }
-    // LUGARES: o id desta memória e a lista das que ele ainda tem. Nada da cena
-    // vai junto — nem id, nem nome —, só o contador dele.
-    // VER PELA PORTA ABERTA: sem ficha no vão o campo nem sai.
-    const base: Extract<HostMessage, { type: 'snapshot' }> = {
-      type: 'snapshot',
-      rev,
-      map: recorte,
-      vision: view.vision,
-      explored,
-      ownTokens,
-      concealed: view.concealed,
-      ...(view.peek === null ? {} : { peek: view.peek }),
-      partyTokens,
-      ...where,
-      place: memory.place,
-      places: rememberedPlaces(playerId),
-    }
-    // MODO BATALHA: o "está em batalha" da cena DELE e o caminho andado que ele pode ver
-    // (o dele inteiro; o do colega só de ficha do recorte e nas casas à vista agora).
-    if (emBatalha(scene)) {
-      base.batalha = true
-      const noMestre = options.getCaminhosDaBatalha?.(tableSceneKey(scene)) ?? null
-      if (noMestre !== null) {
-        base.caminhos = caminhosParaJogador(noMestre, {
-          minhas: new Set(ownership[playerId] ?? []),
-          visiveis: new Set(recorte.tokens.map((t) => t.id)),
-          aVista: (casa) => inAnyRing(view.vision, centroDaCasa(casa, map.grid)),
-        })
-      }
-    }
-    // ZONA DE PERIGO: só o que ele enxerga, e o campo só existe quando há algum.
-    if (view.hazards.length > 0) base.hazards = view.hazards
-    // GATILHO DE ÁREA: só o que o mestre revelou, mesma regra do campo.
-    if (view.gatilhos.length > 0) base.gatilhos = view.gatilhos
-    // PORTAS POR ATRAVESSAR: só porta que já foi no recorte dele; o campo só existe quando há alguma.
-    const porAtravessar = porAtravessarNoFio(view)
-    if (porAtravessar.length > 0) base.porAtravessar = porAtravessar
-    // MAPA POR ANDARES: o campo só existe quando há outro andar conhecido.
-    if (andares !== undefined) base.andares = andares
-    // TERRENO ALTO: o piso de baixo visto de cima e as fichas do piso de cima vistas daqui (`lib/terrenoAlto.ts`).
-    // Cena sem pisos, ou nada a mostrar: o campo nem sai, e o snapshot fica igual ao de antes.
-    const alto = terrenoAltoDoJogador({
-      mapaInteiro: mapaDoRecorte,
-      playerId,
-      ownership,
-      raio: tokenRadiusIn(playerId, map),
-      loans: loansFor(playerId),
-      recorte: view,
-      only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
-    })
-    // DIA/TARDE/NOITE: o período DESTA cena e a tinta dele. De dia (ou sem período no mestre) o campo nem sai.
-    // TEMA DO AMBIENTE: a tinta é a do PISO dele (o tema do piso, senão o do mapa), até de dia.
-    const sessao = sessionPeriod()
-    const pisoDele = pisoOf(playerId, map)
-    const luz = luzParaJogador(map, sessao, pisoDele)
-    if (luz !== null) base.luz = luz
-    // A vista do piso de baixo leva a tinta DELE quando é outra (cada piso no seu tema); igual, nada a mais sai.
-    const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele)
-    if (alto !== null) base.alto = alto.abaixo === undefined || luzDeBaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, luz: luzDeBaixo } }
-    // CONE PELO VÃO: campo aditivo, só vai quando há cone.
-    if (view.glimpses.length > 0) base.glimpses = view.glimpses
-    // QUEDA DO ALCANCE (peça D das sombras): o olhar das fichas DELE; sem ficha com anel de olho, o campo nem sai.
-    if (view.olhares !== undefined) base.olhares = view.olhares
-    // CEGUEIRA: só a posição de quem o olho cego sente; sem onda, o campo nem sai.
-    if (view.ondas !== undefined) base.ondas = view.ondas
-    // ENCONTRO MARCADO: sem ficha esperando, o campo nem vai: o snapshot sai idêntico ao de antes da feature.
-    if (waiting.length > 0) base.waiting = waiting
-    // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.
-    const snapshot: HostMessage = elsewhere.length > 0 ? { ...base, elsewhere } : base
-    return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view)], settled }
-  }
-
-  /**
-   * A porta que o jogador espia AGORA nesta cena, ou nada. Prazo vencido apaga
-   * o registro. Porta que o mestre marcou sem espiar (`DoorState.semEspiar`) no
-   * meio da espiada também: o cone fecha no próximo recorte, e desmarcar não o
-   * traz de volta — o jogador pede de novo.
-   */
-  const peekingFor = (playerId: string, scene: HostScene): ReadonlySet<string> | undefined => {
-    const peek = peeks.get(playerId)
-    if (peek === undefined) return undefined
-    if (now() >= peek.until) {
-      peeks.delete(playerId)
-      return undefined
-    }
-    if (peek.sceneKey !== sceneKey(scene)) return undefined
-    const wall = scene.map.walls.find((w) => w.id === peek.wallId)
-    if (wall !== undefined && wall.door !== null && wall.door.semEspiar === true) {
-      peeks.delete(playerId)
-      return undefined
-    }
-    return new Set([peek.wallId])
-  }
-
-  /** As entradas da tela que não mudam o mapa (`SentView.session`), em JSON. */
-  const sessionKeyFor = (playerId: string, world: HostWorld, scene: HostScene | null): string => {
-    const map = scene === null ? null : scene.map
-    // DIA/TARDE/NOITE: entra o período DA CENA dele, não o da sessão — a troca não mexe em quem está numa cena interior ou fixa.
-    const periodoAqui = sessionPeriod()
-    // MODO BATALHA: o `rev` do caminho andado entra — "Zerar caminhos" refaz o recorte de quem está na cena.
-    const batalhaAqui = scene !== null && emBatalha(scene)
-    const caminhosRev = batalhaAqui ? (options.getCaminhosDaBatalha?.(tableSceneKey(scene))?.rev ?? 0) : null
-    // BATALHA F1: quem é da equipe dele entra — a troca de lado refaz as barras de vida sem o mapa mudar.
-    const equipe = personagensDaEquipe(playerId, world)
-    return JSON.stringify([
-      batalhaAqui,
-      caminhosRev,
-      map === null || periodoAqui === null ? null : periodoDaCena(map, periodoAqui),
-      factorFor(playerId),
-      equipe === null ? null : [...equipe].sort(),
-    ])
-  }
-
-  /**
-   * A TELA DA ENTRADA vira a última tela da conexão (análise 18/11, 2.2): sem
-   * isto, a primeira mudança depois de cada entrada (F5, volta, "É ela")
-   * mandava outra tela inteira, com as fotos. `stable: false`: o próximo
-   * broadcast recorta de novo, só que já pode mandar `patch`. A medida da tela
-   * sai para toda conexão: o `view.patches` chega DEPOIS do `join`.
-   */
-  const seedSentView = (clientId: string, playerId: string, world: HostWorld, snapshot: SnapshotMessage): void => {
-    const scene = sceneFor(playerId, world)
-    if (scene === null) return
-    sentViews.set(clientId, {
-      playerId,
-      map: scene.map,
-      radius: radiusFor(playerId),
-      ownershipRev,
-      memory: existingMemory(playerId, scene.map),
-      cabines: world.cabines,
-      ocupadas: ocupadasKey(playerId, world),
-      view: contentOf(snapshot),
-      extras: extrasOf(snapshot),
-      rev: snapshot.rev,
-      snapshotLength: JSON.stringify(snapshot).length,
-      stable: false,
-      inputs: viewInputsFor(playerId, world, scene),
-      session: sessionKeyFor(playerId, world, scene),
-    })
-  }
-
-  /**
-   * A tela deste jogador para esta conexão, lembrando o que foi. `null` = a
-   * conexão já tem exatamente esta tela: nada a mandar. Entradas iguais às do
-   * último recálculo estável nem recortam de novo — é o jogador parado numa
-   * cena onde nada mudou enquanto o mestre arrasta um NPC em outra.
-   *
-   * O que NÃO sai também protege a névoa: um snapshot de `rev` novo e tela
-   * igual diria ao jogador que algo se mexeu onde ele não vê.
-   *
-   * Quem sabe aplicar (`patchClients`) e já tem uma tela grande
-   * (`PATCH_MIN_SNAPSHOT_LENGTH`) recebe só o que mudou nela (`patch`): o
-   * passo de um jogador vira as coordenadas de uma ficha, e não o mapa com a
-   * foto de todas. Quem não sabe, está saindo da espera ou tem tela pequena
-   * recebe o snapshot inteiro.
-   *
-   * `force`: manda mesmo com a tela igual — a do jogador pode não ser a que o
-   * host mandou (ele aplicou algo otimista que o host recusou calado). O
-   * `patch` vazio basta: o jogador volta para a última tela recebida.
-   */
-  const viewIfChanged = (clientId: string, playerId: string, world: HostWorld, force = false): HostMessage[] => {
-    const scene = sceneFor(playerId, world)
-    const map = scene === null ? null : scene.map
-    const radius = radiusFor(playerId)
-    const before = map === null ? undefined : existingMemory(playerId, map)
-    const last = sentViews.get(clientId)
-    const cabines = world.cabines
-    const ocupadas = ocupadasKey(playerId, world)
-    const inputs = scene === null ? null : viewInputsFor(playerId, world, scene)
-    const session = sessionKeyFor(playerId, world, scene)
-    const sameInputs =
-      last !== undefined &&
-      last.playerId === playerId &&
-      last.map === map &&
-      last.radius === radius &&
-      last.ownershipRev === ownershipRev &&
-      last.memory === before &&
-      last.cabines === cabines &&
-      last.ocupadas === ocupadas &&
-      (last.inputs === null || inputs === null ? last.inputs === inputs : sameViewInputs(last.inputs, inputs)) &&
-      last.session === session
-    if (!force && sameInputs && last.stable) return []
-    const planBefore = before === undefined ? null : before.plan
-    const doorsBefore = before === undefined ? null : doorsKey(before.doors)
-    const snapshotMsgs =
-      scene === null
-        ? null
-        : snapshotFor(playerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(playerId, scene, world), elsewhereFor(playerId, world, scene)).messages
-    // `snapshotFor` sempre devolve o snapshot como primeiro item (`[snapshot, ...cards]`).
-    const snapshot = snapshotMsgs === null ? null : (snapshotMsgs[0] as SnapshotMessage)
-    const cards = snapshotMsgs === null ? [] : snapshotMsgs.slice(1)
-    const after = map === null ? undefined : existingMemory(playerId, map)
-    // O campo do mapa com os mesmos itens volta como o array da tela anterior: o patch o resolve por identidade.
-    const fresh = snapshot === null ? null : contentOf(snapshot)
-    const view = fresh === null || last === undefined || last.view === null ? fresh : reuseUnchanged(last.view, fresh)
-    const extras = snapshot === null ? null : extrasOf(snapshot)
-    const out = messageFor(clientId, last, snapshot, view, extras, force)
-    const memorySettled =
-      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore))
-    // Nada saiu: a conexão continua com a tela (e o `rev`) de antes.
-    const sentRev = out === null && last !== undefined ? last.rev : rev
-    const snapshotLength = snapshotLengthAfter(clientId, last, out)
-    sentViews.set(clientId, {
-      playerId,
-      map,
-      radius,
-      ownershipRev,
-      memory: after,
-      cabines,
-      ocupadas,
-      view,
-      extras,
-      rev: sentRev,
-      snapshotLength,
-      stable: sameInputs && out === null && memorySettled,
-      inputs,
-      session,
-    })
-    // O PASSO E A TELA DELE: a mesma tela, com os arrays que não mudaram reaproveitados (as contas do
-    // passo guardam cache por eles). Sem cena, a tela é a espera.
-    if (view === null) telaDoJogador.delete(playerId)
-    else telaDoJogador.set(playerId, view.map)
-    return out === null ? cards : [out, ...cards]
-  }
-
-  /**
-   * Tamanho da tela inteira que a conexão tem depois de `out`. Só o snapshot
-   * mede (e só para quem aplica `patch`, o único que usa a medida); patch e
-   * nada mantêm a medida da tela inteira de onde partiram.
-   */
-  const snapshotLengthAfter = (clientId: string, last: SentView | undefined, out: HostMessage | null): number => {
-    if (out === null || out.type === 'patch') return last === undefined ? 0 : last.snapshotLength
-    if (out.type !== 'snapshot' || !patchClients.has(clientId)) return 0
-    return JSON.stringify(out).length
-  }
-
-  /** O que sai para a conexão, dada a última tela dela (`last`) e a de agora. `null` = nada. */
-  const messageFor = (
-    clientId: string,
-    last: SentView | undefined,
-    snapshot: SnapshotMessage | null,
-    view: PlayerViewContent | null,
-    extras: string | null,
-    force: boolean,
-  ): HostMessage | null => {
-    const had = last === undefined ? undefined : last.view
-    if (snapshot === null || view === null) return had === null ? null : { type: 'lobby.waiting' }
-    // Sem tela anterior (primeira vez, ou saindo da espera): só o snapshot serve.
-    if (last === undefined || had === undefined || had === null) return snapshot
-    // O que o `patch` não leva mudou (batalha, portas por atravessar…): vai inteiro.
-    if (last.extras !== extras) return snapshot
-    const patch = diffView(had, view)
-    // Campo que sumiu do mapa não cabe num patch: vai inteiro.
-    if (patch === null) return snapshot
-    if (isEmptyViewPatch(patch) && !force) return null
-    // Tela pequena vai inteira mesmo para quem aplica patch (PATCH_MIN_SNAPSHOT_LENGTH).
-    const wantsPatch = patchClients.has(clientId) && last.snapshotLength >= patchMinSnapshotLength
-    return wantsPatch ? { type: 'patch', rev, base: last.rev, ...patch } : snapshot
-  }
-
-  /**
-   * Manda de novo a tela desta conexão, com `rev` novo: a do jogador não é a
-   * que o host acha que ela é. Sem tela guardada sai o snapshot inteiro.
-   */
-  const resendView = (clientId: string, playerId: string, world: HostWorld): HostResult => {
-    rev += 1
-    const msgs = viewIfChanged(clientId, playerId, world, true)
-    return { outbound: msgs.map((msg) => ({ clientId, msg })) }
-  }
-
-  /**
-   * A conexão deste jogador recebeu (ou vai receber) algo que muda a tela fora
-   * do broadcast — espera, troca de cena, planta apagada — ou a memória dele
-   * mudou por fora do recorte. O próximo broadcast manda a tela inteira.
-   */
-  const forgetSentView = (playerId: string): void => {
-    for (const [clientId, sent] of sentViews) if (sent.playerId === playerId) sentViews.delete(clientId)
-  }
+  // RECORTE: o snapshot de cada jogador, o patch contra a última tela e o cache do que já saiu (sessao/recorteNaSessao.ts).
+  const {
+    formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
+    viewIfChanged,
+  } = criarRecorteNaSessao({
+    options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
+    secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, sentViews, patchClients,
+    patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
+    pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
+    inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
+    floorsFor, planRevealedFor, isOtherPlayersToken,
+    // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
+    waitingTokenIds: (...args) => waitingTokenIds(...args),
+    settleWait: (...args) => settleWait(...args),
+    meusPersonagensDe: (...args) => meusPersonagensDe(...args),
+    fichasDoPersonagem: (...args) => fichasDoPersonagem(...args),
+    ocupadasPorOutros: (...args) => ocupadasPorOutros(...args),
+    lerMemorySeq: () => memorySeq,
+    definirMemorySeq: (valor) => {
+      memorySeq = valor
+    },
+    lerOwnershipRev: () => ownershipRev,
+    lerRev: () => rev,
+    definirRev: (valor) => {
+      rev = valor
+    },
+    definirCegosDoMundo: (valor) => {
+      cegosDoMundo = valor
+    },
+  })
 
   /** O dono da ficha, se ela é de algum jogador da sala (NPC não tem). */
   const ownerOf = (tokenId: string): string | undefined => Object.keys(ownership).find((playerId) => (ownership[playerId] ?? []).includes(tokenId))
