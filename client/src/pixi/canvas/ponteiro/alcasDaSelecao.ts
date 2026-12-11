@@ -1,9 +1,12 @@
 import type { AreaBounds, AreaSelection } from '../../../lib/areaSelection'
 import type { GuidePointKind } from '../../../lib/guideBoxes'
-import { findBoxCornerHandleAt, findNearestVertexHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../../../lib/handleHitArea'
+import { vizinhosDoVertice } from '../../../lib/alinhamento'
+import { findBoxCornerHandleAt, findNearestVertexHandleAt, findRoomCornerHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../../../lib/handleHitArea'
 import { canInteract } from '../../../lib/itemTransform'
 import { drawingBoundingBox, tokenBoundingBox, type Corner } from '../../../lib/objectTransform'
 import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../../../lib/pontosChave'
+import { regionEdgeMidpoints } from '../../../lib/roomLink'
+import { hasRoomCornerHandles, type RoomCorner } from '../../../lib/roomOps'
 import type { SelectionItem } from '../../../lib/selectionModel'
 import { pointBox } from '../../../lib/smartGuides'
 import { useMapStore } from '../../../stores/mapStore'
@@ -19,9 +22,10 @@ import type { Point } from '../../world'
 
 /**
  * AS ALÇAS DA SELEÇÃO ÚNICA no pointerdown do Selecionar (`PixiCanvas.tsx`,
- * Fase 3 da arrumação, pedaço 2): com UM item escolhido, o aperto numa alça
- * dele (canto, raio, ponto, ponta, chip, bolinha de girar) começa o gesto da
- * alça em vez do arrasto do corpo. Saiu do `useEffect` gigante sem mudar o
+ * Fase 3 da arrumação, pedaços 2 e 3): com UM item escolhido, o aperto numa
+ * alça dele (canto, raio, ponto, ponta, chip, bolinha de girar; na Sala também
+ * o vértice e o meio de lado) começa o gesto da alça em vez do arrasto do
+ * corpo. Saiu do `useEffect` gigante sem mudar o
  * comportamento: a ordem dos ramos é a de antes, e o estado do gesto que cada
  * ramo arma continua morando no canvas, exposto por get/set no contexto.
  */
@@ -46,11 +50,16 @@ export interface ContextoDasAlcas {
   pointDragAnchors: Point[]
   resizingTokenId: string | null
   resizingTokenSnapshot: MapData | null
+  resizingRoomId: string | null
+  resizingCorner: RoomCorner | null
+  roomCornerDragSnapshot: MapData | null
+  draggingRegionId: string | null
+  draggingRegionPointIndex: number
   /** A escala da câmera agora: o alcance da alça é em px de tela. */
   readonly escala: number
 
   readonly stairHandleGesture: Pick<ReturnType<typeof createStairHandleGesture>, 'begin'>
-  readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'beginStair' | 'beginCarimbo'>
+  readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'begin' | 'beginStair' | 'beginCarimbo'>
   readonly doorEndGesture: Pick<ReturnType<typeof createDoorEndGesture>, 'begin'>
   readonly carimboAlcaGesture: Pick<ReturnType<typeof createCarimboAlcaGesture>, 'begin'>
   readonly startKeyPointDrag: (drawing: DesenhoPorPontos, chave: number, alca: Point, pegouEm: Point, snapshot: MapData | null) => void
@@ -216,6 +225,83 @@ function alcaDaParede(ctx: ContextoDasAlcas, id: string, worldPoint: Point, map:
 }
 
 /**
+ * Alças da Sala ou da região escolhida (ou da parede de uma sala, que edita a
+ * sala dona): girar, canto da sala retangular, vértice e meio de lado.
+ */
+function alcaDaSala(ctx: ContextoDasAlcas, single: SelectionItem, worldPoint: Point, map: MapData): boolean {
+  let editRegionId: string | null = null
+  if (single.kind === 'region') {
+    editRegionId = single.id
+  } else if (single.kind === 'wall') {
+    const wall = map.walls.find((w) => w.id === single.id)
+    if (wall && wall.regionId !== undefined) editRegionId = wall.regionId
+  }
+  if (editRegionId === null) return false
+
+  const region = map.regions.find((r) => r.id === editRegionId)
+  // `canInteract`: travada agora fica SELECIONADA, então as alças de
+  // canto/vértice/midpoint passariam a ser alcançáveis. Travado vale
+  // pra geometria também, não só pro corpo.
+  if (!region || !canInteract(region)) return false
+  // Alça de girar (bolinha acima da Sala): antes do canto — ela
+  // fica FORA da sala, e é o que está por cima nesse ponto.
+  if (region.room && ctx.roomRotateGesture.begin(editRegionId, worldPoint, ctx.escala)) {
+    ctx.mode = 'rotating-room'
+    ctx.redrawEditHandles()
+    ctx.updateCursor()
+    return true
+  }
+  // Sala retangular (Region.room?.shape === 'rect'): resize SÓ
+  // pelos 4 cantos (findRoomCornerHandleAt, lib/handleHitArea.ts) — nunca cai
+  // no arrasto de vértice/midpoint genérico abaixo, que deixaria a
+  // sala virar um quadrilátero torto e dessincronizaria as 4
+  // paredes vinculadas (resizeRoomCornerLive já cuida da sync,
+  // ver mapFactory.ts). Girada torta, o canto estica no eixo
+  // dela (`hasRoomCornerHandles`, pedido de 11/11/2026).
+  if (region.room?.shape === 'rect') {
+    const corner = hasRoomCornerHandles(region.points) ? findRoomCornerHandleAt(region.points, worldPoint, ctx.escala) : null
+    if (corner === null) return false
+    ctx.mode = 'resizing-room-corner'
+    ctx.resizingRoomId = editRegionId
+    ctx.resizingCorner = corner
+    ctx.roomCornerDragSnapshot = map
+    return true
+  }
+
+  const vertexIndex = findVertexHandleAt(region.points, worldPoint, ctx.escala)
+  if (vertexIndex !== null) {
+    ctx.mode = 'dragging-region-point'
+    ctx.draggingRegionId = editRegionId
+    ctx.draggingRegionPointIndex = vertexIndex
+    ctx.pointDragSnapshot = map
+    ctx.pointDragAnchors = vizinhosDoVertice(region.points, vertexIndex)
+    ctx.pointGuideBoxes = [...ctx.startPointGuides({ regions: [editRegionId] }, 'room-vertices'), ...ctx.pointDragAnchors.map(pointBox)]
+    return true
+  }
+
+  const midpoints = regionEdgeMidpoints(region.points)
+  const midpointIndex = findVertexHandleAt(midpoints, worldPoint, ctx.escala)
+  if (midpointIndex === null) return false
+  const midpoint = midpoints[midpointIndex]
+  useMapStore.getState().insertRegionPoint(editRegionId, midpointIndex, midpoint.x, midpoint.y, crypto.randomUUID())
+  ctx.mode = 'dragging-region-point'
+  ctx.draggingRegionId = editRegionId
+  ctx.draggingRegionPointIndex = midpointIndex + 1
+  // Sem `pointDragSnapshot`: o `insertRegionPoint` acima já é o
+  // passo de desfazer deste gesto (um Ctrl+Z tira o vértice
+  // novo, onde quer que ele tenha parado). Os vizinhos do
+  // vértice novo são as duas pontas do lado em que ele nasceu.
+  ctx.pointDragSnapshot = null
+  const depoisDoLado = region.points[(midpointIndex + 1) % region.points.length]
+  ctx.pointDragAnchors = [
+    { x: region.points[midpointIndex].x, y: region.points[midpointIndex].y },
+    { x: depoisDoLado.x, y: depoisDoLado.y },
+  ]
+  ctx.pointGuideBoxes = [...ctx.startPointGuides({ regions: [editRegionId] }, 'room-vertices'), ...ctx.pointDragAnchors.map(pointBox)]
+  return true
+}
+
+/**
  * O aperto do Selecionar numa alça do item escolhido sozinho. Devolve `true`
  * quando pegou uma (o gesto da alça já está armado); `false` deixa o
  * pointerdown seguir para o arrasto do corpo e a seleção por clique.
@@ -297,5 +383,6 @@ export function pegarAlcaDaSelecaoUnica(ctx: ContextoDasAlcas, aperto: ApertoNaA
       return true
     }
   }
-  return false
+
+  return alcaDaSala(ctx, single, worldPoint, map)
 }

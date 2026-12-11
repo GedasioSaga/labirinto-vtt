@@ -316,13 +316,12 @@ import { desenhoFicaSobAsSalas } from '../lib/desenhoSobAsSalas'
 import { drawEditHandles, drawRotateHandle } from './drawEditHandles'
 import { isOnPropRotateHandle, propRotateHandle } from '../lib/roomRotation'
 // Área de clique das alças no mesmo tamanho de TELA do desenho, em qualquer zoom.
-import { findBoxCornerHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findVertexHandleAt } from '../lib/handleHitArea'
+import { findBoxCornerHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findVertexHandleAt } from '../lib/handleHitArea'
 import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../lib/pontosChave'
-import { regionEdgeMidpoints } from '../lib/roomLink'
 import { isFreeMoveModifier } from '../lib/alignmentGuides'
 // Pedido de 17/11/2026 ("nunca sei quando uma parede ta alinhada"): a ponta
 // puxada gruda na reta, o traço reto fica verde e as paredes tortas, laranja.
-import { GRUDA_COMPRIMENTO_MINIMO_TELA_PX, grudarPonto, paredesTortasDoPiso, segmentoReto, vizinhosDoVertice } from '../lib/alinhamento'
+import { GRUDA_COMPRIMENTO_MINIMO_TELA_PX, grudarPonto, paredesTortasDoPiso, segmentoReto } from '../lib/alinhamento'
 import { drawParedesTortas, drawTracosRetos, type Traco } from './drawAlinhamento'
 import { useParedesTortas } from '../stores/paredesTortas'
 // Pedido 3 (guias estilo Figma): o que anda encaixa pela CAIXA (borda e
@@ -392,7 +391,7 @@ import { isValidStairDraft, buildStairFromDraft, stairStepWidthForPreset } from 
 // interior — ver a docstring de `eraseAt`). A função segue exportada e testada
 // em lib/eraseGeometry.ts para quem precise da leitura "contido conta".
 import { eraseDecisionForWall, eraseDecisionForStair, eraseDecisionForToken, eraseDecisionForProp } from '../lib/eraseGeometry'
-import { hasRoomCornerHandles, isAxisAlignedRect, rectFromCorners, roomHasRoof, type RoomCorner } from '../lib/roomOps'
+import { isAxisAlignedRect, rectFromCorners, roomHasRoof, type RoomCorner } from '../lib/roomOps'
 import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { createTelhadosRenderer, telhadoParaDesenhar } from './telhadosRenderer'
@@ -6881,6 +6880,11 @@ function PixiCanvasDoContexto({
         get pointDragAnchors() { return pointDragAnchors }, set pointDragAnchors(valor) { pointDragAnchors = valor },
         get resizingTokenId() { return resizingTokenId }, set resizingTokenId(valor) { resizingTokenId = valor },
         get resizingTokenSnapshot() { return resizingTokenSnapshot }, set resizingTokenSnapshot(valor) { resizingTokenSnapshot = valor },
+        get resizingRoomId() { return resizingRoomId }, set resizingRoomId(valor) { resizingRoomId = valor },
+        get resizingCorner() { return resizingCorner }, set resizingCorner(valor) { resizingCorner = valor },
+        get roomCornerDragSnapshot() { return roomCornerDragSnapshot }, set roomCornerDragSnapshot(valor) { roomCornerDragSnapshot = valor },
+        get draggingRegionId() { return draggingRegionId }, set draggingRegionId(valor) { draggingRegionId = valor },
+        get draggingRegionPointIndex() { return draggingRegionPointIndex }, set draggingRegionPointIndex(valor) { draggingRegionPointIndex = valor },
         get escala() { return camera.scale },
         stairHandleGesture,
         roomRotateGesture,
@@ -7530,86 +7534,9 @@ function PixiCanvasDoContexto({
           return
         }
 
-        // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar):
+        // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar, alças da Sala):
         // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
         if (pegarAlcaDaSelecaoUnica(alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
-
-        if (activeTool === 'select') {
-          let editRegionId: string | null = null
-          if (single?.kind === 'region') {
-            editRegionId = single.id
-          } else if (single?.kind === 'wall') {
-            const wall = map.walls.find((w) => w.id === single.id)
-            if (wall && wall.regionId !== undefined) editRegionId = wall.regionId
-          }
-
-          if (editRegionId !== null) {
-            const region = map.regions.find((r) => r.id === editRegionId)
-            // `canInteract`: travada agora fica SELECIONADA, então as alças de
-            // canto/vértice/midpoint passariam a ser alcançáveis. Travado vale
-            // pra geometria também, não só pro corpo.
-            if (region && canInteract(region)) {
-              // Alça de girar (bolinha acima da Sala): antes do canto — ela
-              // fica FORA da sala, e é o que está por cima nesse ponto.
-              if (region.room && roomRotateGesture.begin(editRegionId, worldPoint, camera.scale)) {
-                mode = 'rotating-room'
-                redrawEditHandles()
-                updateCursor()
-                return
-              }
-              // Sala retangular (Region.room?.shape === 'rect'): resize SÓ
-              // pelos 4 cantos (findRoomCornerHandleAt, lib/handleHitArea.ts) — nunca cai
-              // no arrasto de vértice/midpoint genérico abaixo, que deixaria a
-              // sala virar um quadrilátero torto e dessincronizaria as 4
-              // paredes vinculadas (resizeRoomCornerLive já cuida da sync,
-              // ver mapFactory.ts). Girada torta, o canto estica no eixo
-              // dela (`hasRoomCornerHandles`, pedido de 11/11/2026).
-              if (region.room?.shape === 'rect') {
-                const corner = hasRoomCornerHandles(region.points) ? findRoomCornerHandleAt(region.points, worldPoint, camera.scale) : null
-                if (corner !== null) {
-                  mode = 'resizing-room-corner'
-                  resizingRoomId = editRegionId
-                  resizingCorner = corner
-                  roomCornerDragSnapshot = map
-                  return
-                }
-              } else {
-                const vertexIndex = findVertexHandleAt(region.points, worldPoint, camera.scale)
-                if (vertexIndex !== null) {
-                  mode = 'dragging-region-point'
-                  draggingRegionId = editRegionId
-                  draggingRegionPointIndex = vertexIndex
-                  pointDragSnapshot = map
-                  pointDragAnchors = vizinhosDoVertice(region.points, vertexIndex)
-                  pointGuideBoxes = [...startPointGuides({ regions: [editRegionId] }, 'room-vertices'), ...pointDragAnchors.map(pointBox)]
-                  return
-                }
-
-                const midpoints = regionEdgeMidpoints(region.points)
-                const midpointIndex = findVertexHandleAt(midpoints, worldPoint, camera.scale)
-                if (midpointIndex !== null) {
-                  const midpoint = midpoints[midpointIndex]
-                  useMapStore.getState().insertRegionPoint(editRegionId, midpointIndex, midpoint.x, midpoint.y, crypto.randomUUID())
-                  mode = 'dragging-region-point'
-                  draggingRegionId = editRegionId
-                  draggingRegionPointIndex = midpointIndex + 1
-                  // Sem `pointDragSnapshot`: o `insertRegionPoint` acima já é o
-                  // passo de desfazer deste gesto (um Ctrl+Z tira o vértice
-                  // novo, onde quer que ele tenha parado). Os vizinhos do
-                  // vértice novo são as duas pontas do lado em que ele nasceu.
-                  pointDragSnapshot = null
-                  const depoisDoLado = region.points[(midpointIndex + 1) % region.points.length]
-                  pointDragAnchors = [
-                    { x: region.points[midpointIndex].x, y: region.points[midpointIndex].y },
-                    { x: depoisDoLado.x, y: depoisDoLado.y },
-                  ]
-                  pointGuideBoxes = [...startPointGuides({ regions: [editRegionId] }, 'room-vertices'), ...pointDragAnchors.map(pointBox)]
-                  return
-                }
-              }
-            }
-          }
-        }
 
         // A4 — arrastar o nome da Sala move só o rótulo, e só quando a Sala
         // JÁ ESTÁ SELECIONADA. Vem antes do hit-test de corpo: o nome fica

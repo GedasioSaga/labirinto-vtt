@@ -1,9 +1,9 @@
 # client/src/pixi: o desenho Pixi
 
 ## O que mora aqui
-- `PixiCanvas.tsx` ⚠ (10.795 linhas): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 9.500 linhas (`:1185` até perto de `:10685`). Dentro dele:
-  - `pointerdown` em `:6887` (cerca de 1.449 linhas), `pointerup` em `:8336`, `pointerupoutside` em `:8902` e `pointermove` em `:9180`;
-  - teclado: `:10106-10490`.
+- `PixiCanvas.tsx` ⚠ (10.170 linhas em 11/12/2026, eram 10.795): o mapa do editor do mestre. Concentra quase tudo num `useEffect` de cerca de 8.900 linhas. Dentro dele (linhas de 11/12/2026):
+  - `pointerdown` em `:6901` (cerca de 1.165 linhas), `pointerup` em `:8067`, `pointerupoutside` em `:8633` e `pointermove` em `:8911`;
+  - o teclado já saiu: o canvas só monta o contexto (`criarTecladoDoCanvas`, `:9800`) e liga os ouvintes.
 - Módulos de desenho e de estado do render:
   - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
   - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
@@ -14,7 +14,7 @@
 - `auras/`: o estado e o desenho das auras.
 - `canvas/`: o que saiu do `useEffect` do `PixiCanvas.tsx` (Fase 3). Cada módulo recebe um contexto tipado, montado uma vez no `useEffect`; o estado vivo do gesto (`mode`, `spaceHeld`, os `dragging*`...) continua morando lá e chega por get/set, então o canvas e o módulo leem sempre o mesmo valor.
   - `canvas/teclado.ts`: `keydown`, `keydown` de captura (tira o último ponto do rascunho) e `keyup`. Teste: `PixiCanvas.teclado.test.tsx`.
-  - `canvas/ponteiro/alcasDaSelecao.ts`: o aperto numa alça do item escolhido sozinho. Teste: `PixiCanvas.alcas.test.tsx`.
+  - `canvas/ponteiro/alcasDaSelecao.ts`: o aperto numa alça do item escolhido sozinho, inclusive as da Sala (girar, canto, vértice, meio de lado). Teste: `PixiCanvas.alcas.test.tsx` (a luz fica de fora: o halo pede canvas 2d).
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui
