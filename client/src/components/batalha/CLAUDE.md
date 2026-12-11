@@ -3,7 +3,7 @@
 ## O que mora aqui
 As telas React da batalha, do mestre e do jogador. São 162 arquivos de código.
 - Telas do mestre: `BatalhaDoMestre.tsx` (1.027), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`.
-- Tela do jogador: `BatalhaDoJogador.tsx` (813). Ela lê só o recorte do host (`batalhaEstado`, `batalhaEfeitos`) e manda pedidos.
+- Tela do jogador: `BatalhaDoJogador.tsx` (832). Ela lê só o recorte do host (`batalhaEstado`, `batalhaEfeitos`) e manda pedidos. A caixa REAÇÃO sai de `reacoesDaCaixa`, com as técnicas de `tecnicasDaReacao` (`regras/batalha/reacao.ts`, a mesma leitura do portão do host).
 - Peças que a janela da batalha ou o site também importam: `MiraDoGolpe.tsx` ⚠ (1.564), `PassivasDaBatalha.tsx` ⚠ (1.447), `EfeitosDaBatalha.tsx`, `MenuDaCarta`, `regraDaMira`, `ladosDaMira`.
 - `dadosDoMenu.ts` ⚠ (2.206): monta os dados do menu da carta. Exemplos: `leituraDoCartao` (`:396`) e `curaNoAlvoDaMira` (`:495`).
 - Subpastas: `editor/` (as peças do construtor de mecânicas, como `editor/pecas/PecaTransformacao.tsx`), `alcance/`, `acumulador/` e `blocos/`.

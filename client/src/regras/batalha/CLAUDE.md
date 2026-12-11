@@ -1,0 +1,24 @@
+# client/src/regras/batalha: a regra da batalha que o host e a tela do jogador fazem igual
+
+## O que mora aqui
+A conta que o host confere e que a tela do jogador (o app pela LAN e o site do Lobby) faz sozinha para acender os botões. Fase 2, item 6 do plano (`docs/planos/arrumacao-2026-12/FASE-2-MAPA.md` §6).
+- `alcance.ts`:
+  - `mudancaDoSelo(selo)`: o que o selo faz no alcance (a peça montada; sem ela, a condição pelo nome; o "só o nome" não lê nada);
+  - `selosDoAlcance(selos, tokenId)`: os selos de quem age que mudam o alcance, sem corte. Quem chama: `lib/batalha/alcance/doGolpe.ts` (`mudancasDoAlcanceDeQuemAge`, a porta do host e do mestre) e `lib/batalha/vistaDoJogador.ts` (o `alcance` de cada selo da carta).
+- `selosDaCarta.ts`: `selosParaACarta(selos, teto)`, o corte dos selos da carta no fio. O selo que a tela confere (alcance, bloqueio, saída da reação) entra antes do teto de 8 e, com nome torto, vai com o nome limpo. Quem chama: `vistaDoJogador.ts` (`formaESelosDaCarta`).
+- `reacao.ts`:
+  - `tecnicasDaReacao(quem)`: as técnicas que a caixa REAÇÃO oferece ao alvo e a quem rebate de perto (`por`), acesas ou cinza com o motivo do host. Quem chama: `components/batalha/BatalhaDoJogador.tsx` (`reacoesDaCaixa`);
+  - `motivoDeQuemReage(selos)` e `saidasTiradasDeQuemReage(selos, peloAtacante)`: o "Não pode reagir/usar técnica" e as saídas tiradas. Quem chama: a caixa e o portão do host (`stores/batalha/golpe.ts`, `portaDaReacaoComTecnica` e `motivoDaSaidaTiradaNaReacao`);
+  - `reacoesComOBloqueio` e `reacoesComOsRequisitos`: `components/batalha/requisitosNoMenu.ts` reexporta para a tela do mestre.
+
+## Imports
+- Como `regras/`: só `lib/` puro e `types/`. Nunca `stores/`, `net/`, `components/`, `pixi/`, `player/`. A guarda confere (`node scripts/guarda-do-codigo.cjs`).
+- Os testes (`*.test.ts`) ficam fora do muro: eles montam o host de verdade e a tela de verdade.
+
+## Pegadinhas
+- O jogador só recebe a carta pelo fio: nome do selo, `alcance` já lido, `criada` (a regra da criada volta na tela por `cartasComAsCriadas`). O "só o nome" (`semRegra`) e a variação não vão: a tela lê esses pelo nome. Mudar isso é mexer em `net/protocoloDaBatalha.ts`.
+- Mais de 8 selos que a tela confere na mesma ficha ainda passam do teto do fio.
+- O host confere o custo que a tela confirma (`motivoDaReacaoComTecnica`); a caixa usa o custo da ficha. Por isso o portão não usa a lista da caixa.
+
+## Como testar
+- `cd client; npx vitest run src/regras/batalha/`: cada teste compara a tela (pelo fio) com o host.

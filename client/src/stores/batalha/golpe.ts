@@ -29,12 +29,13 @@ import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } f
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { NOME_DA_MARCA, acertoNaMarca, criarMarca, golpeComOAlvo, marcaDoToken, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../lib/batalha/marca'
 import { comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
+import { motivoDeQuemReage, saidasTiradasDeQuemReage } from '../../regras/batalha/reacao'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
-import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, vantagemDaReacao, criticoDaReacao } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, vantagemDaReacao, criticoDaReacao } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDoDanoNaCena, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -587,12 +588,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (daRegra !== null) return { tipo: 'recusa', motivo: daRegra }
     // Sem personagem ou sistema a regra acima já recusou com o motivo dela; aqui é só para o tipo.
     if (personagem === null || sistema === null) return { tipo: 'recusa', motivo: MOTIVO_FICHA_SEM_PERSONAGEM }
-    // S4: Atordoado ou Paralisado não reage, nem com técnica. Rework das condições (D3): o bloqueio "Não pode reagir".
-    const naoReage = naoReageDoToken(turnos.selos, reageTokenId)
-    if (naoReage !== null) return { tipo: 'recusa', motivo: naoReage }
-    // Rework das condições (D10): "Não pode usar técnica" (o Silenciado) vale também na reação com técnica.
-    const semTecnica = motivoDoBloqueio(turnos.selos, reageTokenId, 'naoTecnica')
-    if (semTecnica !== null) return { tipo: 'recusa', motivo: semTecnica }
+    // S4 e rework das condições (D3, D10): "Não pode reagir" (Atordoado, Paralisado) e "Não pode usar técnica" (Silenciado), na
+    // mesma leitura da caixa REAÇÃO do jogador, a do alvo e a de quem rebate (`motivoDeQuemReage`, regras/batalha/reacao.ts).
+    const deQuemReage = motivoDeQuemReage(selosDoToken(turnos.selos, reageTokenId))
+    if (deQuemReage !== null) return { tipo: 'recusa', motivo: deQuemReage }
     return { tipo: 'passa', reageTokenId, personagemId, personagem, sistema, combateAntes, doPortao }
   }
 
@@ -606,7 +605,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (saida === undefined) return null
     const doAtacante = mesaDoRpg().personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId), turnos))
-    const tiradas = [...tiradasPorQuemAtacou, ...saidasTiradas(selosDoToken(turnos.selos, reageTokenId))]
+    const tiradas = saidasTiradasDeQuemReage(selosDoToken(turnos.selos, reageTokenId), tiradasPorQuemAtacou)
     if (!tiradas.includes(saida)) return null
     const comVerbo = SAIDAS_COM_VERBO.filter((candidata) => candidata === saida)
     return comVerbo.length === 0 ? MOTIVO_DA_SAIDA_TIRADA : motivoDasSaidasTiradas(comVerbo)

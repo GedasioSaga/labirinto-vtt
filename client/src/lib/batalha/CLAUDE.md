@@ -38,6 +38,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 
 ## Plano de corte (Fase 2, item 1, e Fase 3, item 3)
 - **Fase 2:** alcance, mira, esquiva e reação vão para `client/src/regras/`, para o site do jogador e o app usarem a mesma conta. Cada regra ganha o teste "mestre e jogador dão o mesmo resultado".
+  - Feito (item 6): os selos de alcance (`mudancaDoSelo`, `selosDoAlcance`), o corte dos selos da carta e a caixa REAÇÃO moram em `regras/batalha/` (veja o `CLAUDE.md` de lá). `doGolpe.ts` e `vistaDoJogador.ts` importam de lá.
 - **Fase 3:** `golpe.ts` é o primeiro, com 40 consertos em 60 dias.
 - Depois vêm os outros acima de 1.000 linhas: `mecanica/pecas.ts` (2.336), `mecanica/modelo.ts` (2.335), `mecanicasAMao.ts` (2.320), `combate.ts` (1.791), `vistaDoJogador.ts` (1.401), `registro.ts` (1.398) e `mecanica/resumo.ts` (1.211).
 - O passo a passo de cada pedaço:

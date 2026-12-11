@@ -265,10 +265,10 @@ const SAIDAS_DO_REBATE: readonly SaidaDaTecnica[] = ['contra']
  * F2 (fatia B, o "perto" do Aplauso): as técnicas que a ficha usa no lugar
  * de um alvo perto dela, no golpe Overload: só as Overload que rebatem de
  * perto (mecânica à mão), e só rebatendo. Ex.: a May com o Aplauso, pelo
- * aliado no 6x6 à frente dela.
+ * aliado no 6x6 à frente dela. `contraSurpresa` (Fase 2, item 6): o golpe é Surpresa, como o host confere quem rebate.
  */
-export function reacoesPorPerto(alvo: AlvoQueReage, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined): ReacaoComTecnica[] {
-  return reacoesParaOAlvo(alvo, personagem, sistema, combate, true)
+export function reacoesPorPerto(alvo: AlvoQueReage, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, contraSurpresa = false): ReacaoComTecnica[] {
+  return reacoesParaOAlvo(alvo, personagem, sistema, combate, true, contraSurpresa)
     .filter((reacao) => rebatePertoDe(reacao.cartao) !== null)
     .map((reacao) => ({ ...reacao, saidas: SAIDAS_DO_REBATE, sugerida: 'contra' }))
 }

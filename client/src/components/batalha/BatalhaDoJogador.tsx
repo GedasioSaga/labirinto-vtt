@@ -4,10 +4,10 @@ import { motivoDoConcentrar } from '../../lib/batalha/acoes'
 import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type PedidoDeAcao } from '../../lib/batalha/combate'
 import { motivoDoEvoluirNaFicha } from '../../lib/batalha/escolhaEEvolucao'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
-import { motivoDoBloqueio, saidasTiradas, travaDosSelos } from '../../lib/batalha/condicoes'
+import { travaDosSelos } from '../../lib/batalha/condicoes'
 import { avisoDasReducoes } from '../../lib/batalha/reducaoDoDano'
 import { reducoesNoRecorte } from './dadosDaFaixa'
-import { reacoesDoJogador, reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
+import { saidasTiradasDeQuemReage, tecnicasDaReacao } from '../../regras/batalha/reacao'
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import { bonusDaBatalha, bonusDaReacao, type SeloQueSoma } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
@@ -15,7 +15,7 @@ import { cartaoDoPedido, contextoDoMenuDoJogador, nomesDosSelos, vizinhosDaTela,
 import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
 import { formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
-import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador, type SeloParaJogador } from '../../lib/batalha/vistaDoJogador'
+import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador, type ReacaoParaJogador, type SeloParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { CombateDoPersonagem } from '../../lib/batalha/combate'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -35,7 +35,7 @@ import { EscolhaDoAliado, PedidosDeAjuda } from './PedidosDeAjuda'
 import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisitos/ajuda'
 import { motivoDosRequisitosNoMenu } from '../../lib/batalha/requisitos/portao'
 import type { RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
-import { medidoresDaFicha, nivelNosSelos, perguntasDosRequisitos, reacoesComOBloqueio, reacoesComOsRequisitos } from './requisitosNoMenu'
+import { medidoresDaFicha, nivelNosSelos, perguntasDosRequisitos } from './requisitosNoMenu'
 import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, recursosParaSair, type LembreteNaTela } from './PassivasDaBatalha'
 import type { ConexaoDaBatalha } from './pedidosDaVez'
 import './batalha.css'
@@ -202,6 +202,79 @@ function bonusDaReacaoDe(selos: readonly SeloQueSoma[], tokenId: string): BonusD
   const bonus = bonusDaBatalha(selos, tokenId)
   const partes = partesDoBonus(bonus, ALVO_DA_REACAO)
   return partes.length === 0 ? undefined : { total: bonusDaReacao(bonus), partes }
+}
+
+/** O que a caixa REAÇÃO lê do recorte do host. */
+export type RecorteDaReacao = Pick<EstadoParaJogador, 'reacoes' | 'cartas' | 'meus'>
+
+/**
+ * A caixa REAÇÃO desta tela: uma por golpe esperando ficha dele, como alvo ou como quem rebate de perto (`por`), com
+ * as técnicas de reação de quem reage. `nomeDe` = o nome de cada ficha nesta tela.
+ */
+export function reacoesDaCaixa(recorte: RecorteDaReacao, meus: readonly Personagem[], sistema: SistemaDeRpg | null, nomeDe: (tokenId: string) => string): ReacaoNaCaixa[] {
+  const selosQueSomam = selosParaOBonus(recorte.cartas)
+  const variasFichas = new Set((recorte.reacoes ?? []).map((reacao) => reacao.tokenId)).size > 1
+  // A ficha dele no token (a carta "eu") e os selos da carta COM a regra da criada (`cartasComAsCriadas`; o
+  // `selosParaOBonus` só leva o nome): o "Não desvia" e o "Não pode usar técnica" de uma criada contam aqui como no host.
+  const fichaDe = (tokenId: string): Personagem | undefined => {
+    const personagemId = recorte.cartas.find((carta) => carta.tokenId === tokenId && carta.lado === 'eu')?.personagemId
+    return personagemId === undefined ? undefined : meus.find((candidato) => candidato.id === personagemId)
+  }
+  const selosDaCarta = (tokenId: string) => recorte.cartas.find((carta) => carta.tokenId === tokenId)?.selos
+  // Fase 2, item 6: as técnicas de quem reage, o alvo ou quem rebate de perto, pela regra do portão do host
+  // (`tecnicasDaReacao`): Overload e Surpresa, a que só o mestre usa, os requisitos na reação, as saídas tiradas (os
+  // selos dele e a raça de quem atacou) e o "Não pode reagir" ou "Não pode usar técnica" dele, cinza com o motivo do host.
+  const tecnicasDe = (reacao: ReacaoParaJogador, quemReage: string, ficha: Personagem, sistemaDaMesa: SistemaDeRpg) => {
+    const combate = combateDoJogador(recorte.meus?.find((meu) => meu.personagemId === ficha.id), null)
+    return tecnicasDaReacao({
+      alvo: { podeReagir: true, rolagem: reacao.rolagem },
+      personagem: ficha,
+      sistema: sistemaDaMesa,
+      combate,
+      overload: reacao.overload === true,
+      surpresa: reacao.surpresa === true,
+      dePerto: reacao.por !== undefined,
+      quemPede: 'jogador',
+      selos: selosDaCarta(quemReage),
+      tiradasPeloAtacante: reacao.semSaidas ?? [],
+      requisitos: contextoDoMenuDoJogador(ficha, sistemaDaMesa, quemReage, combate),
+    })
+  }
+  return (recorte.reacoes ?? []).map((reacao) => {
+    const item: ReacaoNaCaixa = { golpeId: reacao.golpeId, tokenId: reacao.tokenId, atacante: reacao.atacante === ATACANTE_FORA_DA_VISTA ? 'Alguém fora da sua vista' : reacao.atacante, nome: reacao.nome, dano: reacao.dano }
+    // F2 (fatia B, o "perto" do Aplauso): a ficha dele rebate no lugar do alvo, só com a técnica que rebate.
+    const por = reacao.por
+    if (por !== undefined) {
+      item.alvo = nomeDe(reacao.tokenId)
+      item.por = { tokenId: por, nome: nomeDe(por) }
+      if (reacao.overload === true) item.overload = true
+      const quemRebate = fichaDe(por)
+      if (quemRebate !== undefined && sistema !== null) item.tecnicas = tecnicasDe(reacao, por, quemRebate, sistema)
+      return item
+    }
+    if (variasFichas) item.alvo = nomeDe(reacao.tokenId)
+    if (reacao.perfurante) item.perfurante = true
+    if (reacao.perfurante && reacao.perfuracao !== undefined) item.perfuracao = reacao.perfuracao
+    if (reacao.overload === true) item.overload = true
+    if (reacao.surpresa === true) item.surpresa = true
+    if (reacao.rolagem !== undefined) item.rolagem = reacao.rolagem
+    const bonus = bonusDaReacaoDe(selosQueSomam, reacao.tokenId)
+    if (bonus !== undefined) item.bonus = bonus
+    // F2 (fatia A): Aéreo tira a Esquiva e o Contra-ataque dos botões. Rework (D3): e a raça de quem atacou
+    // que não deixa desviar (o host manda em `semSaidas`; o de antes não manda, e recusa a Esquiva igual).
+    const semSaidas = saidasTiradasDeQuemReage(selosDaCarta(reacao.tokenId), reacao.semSaidas ?? [])
+    if (semSaidas.length > 0) item.semSaidas = semSaidas
+    // Tipos de habilidade F1: as técnicas de reação da ficha dele que reage (o recorte só traz alvo que reage).
+    const dele = fichaDe(reacao.tokenId)
+    if (dele !== undefined && sistema !== null) {
+      item.tecnicas = tecnicasDe(reacao, reacao.tokenId, dele, sistema)
+      // Conserto das fichas F1 (S4): Resiliente, Determinação (HP abaixo da metade): o aviso do que sai do dano.
+      // L4 (9b-SOS (e)): com o combate dele e os selos da carta no recorte (o "Enquanto" da raça), como o "Me dar dano".
+      const reducao = avisoDasReducoes(reducoesNoRecorte(dele, sistema, { cartas: recorte.cartas, meus: recorte.meus }, reacao.tokenId))
+      if (reducao !== '') item.reducao = reducao
+    }
+    return item
+  })
 }
 
 export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM, aliados = NINGUEM, noTreino = false, fichas, sistema, conexao, consulta, alvoDoMapa, onMirando, onTremor, textoDaVez = 'suaVez', tamanhoDaCasa, mapa, gradeSemMapa, recusa, motivoDaRecusa, avisoDaRecusa, vidaPublica, mirasDaMesa, onEquiparArma }: BatalhaDoJogadorProps) {
@@ -508,61 +581,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const formasEsperando = useMemo(() => (estado.meus ?? []).flatMap((meu) => meu.formasEsperando ?? []), [estado.meus])
 
   // ---- a reação
-  const reacoes = useMemo<ReacaoNaCaixa[]>(() => {
-    const variasFichas = new Set((estado.reacoes ?? []).map((reacao) => reacao.tokenId)).size > 1
-    return (estado.reacoes ?? []).map((reacao) => {
-      const item: ReacaoNaCaixa = { golpeId: reacao.golpeId, tokenId: reacao.tokenId, atacante: reacao.atacante === ATACANTE_FORA_DA_VISTA ? 'Alguém fora da sua vista' : reacao.atacante, nome: reacao.nome, dano: reacao.dano }
-      // F2 (fatia B, o "perto" do Aplauso): a ficha dele rebate no lugar do alvo, só com a técnica que rebate.
-      const por = reacao.por
-      if (por !== undefined) {
-        item.alvo = nomeDe(reacao.tokenId)
-        item.por = { tokenId: por, nome: nomeDe(por) }
-        if (reacao.overload === true) item.overload = true
-        const personagemDoPor = estado.cartas.find((carta) => carta.tokenId === por && carta.lado === 'eu')?.personagemId
-        const quemRebate = personagemDoPor === undefined ? undefined : meus.find((candidato) => candidato.id === personagemDoPor)
-        if (quemRebate !== undefined && sistema !== null) {
-          const combateDoPor = combateDoJogador(estado.meus?.find((meu) => meu.personagemId === quemRebate.id), null)
-          // REQUISITOS G: a técnica cujo requisito não vale na reação fica cinza com o motivo (o host recusaria igual).
-          item.tecnicas = reacoesComOsRequisitos(reacoesPorPerto({ podeReagir: true, rolagem: reacao.rolagem }, quemRebate, sistema, combateDoPor), contextoDoMenuDoJogador(quemRebate, sistema, por, combateDoPor))
-        }
-        return item
-      }
-      if (variasFichas) item.alvo = nomeDe(reacao.tokenId)
-      if (reacao.perfurante) item.perfurante = true
-      if (reacao.perfurante && reacao.perfuracao !== undefined) item.perfuracao = reacao.perfuracao
-      if (reacao.overload === true) item.overload = true
-      if (reacao.surpresa === true) item.surpresa = true
-      if (reacao.rolagem !== undefined) item.rolagem = reacao.rolagem
-      const bonus = bonusDaReacaoDe(selosQueSomam, reacao.tokenId)
-      if (bonus !== undefined) item.bonus = bonus
-      // F2 (fatia A): Aéreo tira a Esquiva e o Contra-ataque dos botões. Rework (D3): e a raça de quem atacou
-      // que não deixa desviar (o host manda em `semSaidas`; o de antes não manda, e recusa a Esquiva igual).
-      const semSaidas = [...new Set([...saidasTiradas(selosQueSomam.filter((selo) => selo.tokenId === reacao.tokenId)), ...(reacao.semSaidas ?? [])])]
-      if (semSaidas.length > 0) item.semSaidas = semSaidas
-      // Tipos de habilidade F1: as técnicas de reação da ficha dele que reage (o recorte só traz alvo que reage).
-      const personagemDoAlvo = estado.cartas.find((carta) => carta.tokenId === reacao.tokenId && carta.lado === 'eu')?.personagemId
-      const dele = personagemDoAlvo === undefined ? undefined : meus.find((candidato) => candidato.id === personagemDoAlvo)
-      if (dele !== undefined && sistema !== null) {
-        const combateDele = combateDoJogador(estado.meus?.find((meu) => meu.personagemId === dele.id), null)
-        // F2 (revisão da fatia E): contra Surpresa só a técnica que vale contra ela; a que o mestre confirma vem apagada com o motivo.
-        // REQUISITOS G: e a que o requisito não deixa na reação (o pedido ao aliado, a caixa), cinza com o motivo.
-        // Rework das condições (PENDENCIAS nº 12): e, com "Não pode usar técnica" (pelos selos que a carta dele traz), cinza com o motivo do host.
-        // L5g (achado 1 da L5f): e sem as saídas tiradas (os selos dele e a raça de quem atacou, o `semSaidas` acima), como o host recusa.
-        item.tecnicas = reacoesComOBloqueio(
-          reacoesSemAsSaidasTiradas(
-            reacoesComOsRequisitos(reacoesDoJogador(reacoesParaOAlvo({ podeReagir: true, rolagem: reacao.rolagem }, dele, sistema, combateDele, reacao.overload === true, reacao.surpresa === true)), contextoDoMenuDoJogador(dele, sistema, reacao.tokenId, combateDele)),
-            semSaidas,
-          ),
-          motivoDoBloqueio(selosQueSomam, reacao.tokenId, 'naoTecnica'),
-        )
-        // Conserto das fichas F1 (S4): Resiliente, Determinação (HP abaixo da metade): o aviso do que sai do dano.
-        // L4 (9b-SOS (e)): com o combate dele e os selos da carta no recorte (o "Enquanto" da raça), como o "Me dar dano".
-        const reducao = avisoDasReducoes(reducoesNoRecorte(dele, sistema, { cartas: estado.cartas, meus: estado.meus }, reacao.tokenId))
-        if (reducao !== '') item.reducao = reducao
-      }
-      return item
-    })
-  }, [estado.reacoes, estado.cartas, estado.meus, meus, sistema, nomeDe, selosQueSomam])
+  const reacoes = useMemo(() => reacoesDaCaixa({ reacoes: estado.reacoes, cartas: estado.cartas, meus: estado.meus }, meus, sistema, nomeDe), [estado.reacoes, estado.cartas, estado.meus, meus, sistema, nomeDe])
 
   // Golpe novo esperando: a caixa abre sozinha (uma vez por golpe).
   const vistosGolpes = useRef(new Set<string>())
