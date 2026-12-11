@@ -1,6 +1,6 @@
 // Tipos da página do jogador (`main.tsx`): o recado do formulário, as props da sessão e os pedidos de câmera e de menu.
 
-import type { PlayerConnection, StorageLike } from '../playerConnection'
+import type { PlayerConnection, PlayerState, StorageLike } from '../playerConnection'
 import type { AjustesDaTelaDaDanca } from '../../minigames/danca/tela/DancaOverlay'
 import type { AjustesDaTelaDaPesca } from '../../minigames/pesca/tela/PescaOverlay'
 import type { AjustesDaTelaDoTiro } from '../../minigames/tiro/tela/TiroOverlay'
@@ -97,3 +97,11 @@ export interface FocusRequest {
 }
 
 export const NO_FOCUS: FocusRequest = { tokenId: null, seq: 0, animate: false, snap: false }
+
+/** A sessão na mesa: o mapa e a visão já chegaram (o `if` do `Session` que desenha a mesa e as seções de `pagina/`). */
+export type EstadoNaMesa = PlayerState & { map: NonNullable<PlayerState['map']>; vision: NonNullable<PlayerState['vision']> }
+
+/** O mesmo teste de antes (`status === 'playing' && state.map && state.vision`), com o tipo estreitado para as seções da mesa. */
+export function estaNaMesa(state: PlayerState): state is EstadoNaMesa {
+  return state.status === 'playing' && Boolean(state.map) && Boolean(state.vision)
+}
