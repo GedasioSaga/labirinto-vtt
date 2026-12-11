@@ -2,10 +2,9 @@ import { isTauri } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { itemParaDar, novoItemDoCatalogo, type ItemDoCatalogo as ItemDoAcervo } from '../../lib/acervoDeItens'
 import { escolherImagemDoItem, imagemDoItemDoBlob } from '../../lib/imagemDoItem'
-import { armasDosCartoes, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
-import { ITEM_QUANTIDADE_MAX, quantidadeDe } from '../../lib/items'
+import { quantidadeDe } from '../../lib/items'
 import { ehDoAcervo, entradaDoAcervo } from '../../lib/livros/acervoNoLivro'
-import { entraNaBatalha, variacoesDe } from '../../lib/livros/combate'
+import { variacoesDe } from '../../lib/livros/combate'
 import {
   abaDaEntrada,
   buscarNoCatalogo,
@@ -13,7 +12,6 @@ import {
   chaveDoNomeDaEntrada,
   DADOS_DO_TIPO,
   ehDoLivro,
-  podeReceber,
   regraDaCoisa,
   tirarDaFicha,
   type EntradaParaFicha,
@@ -21,10 +19,10 @@ import {
   type TipoDoCatalogo,
 } from '../../lib/livros/catalogo'
 import { pecasDaEntrada, TIPOS_DA_PAGINA, TOPO_DA_PAGINA, type EntradaDaBiblioteca, type PaginaDaBiblioteca } from '../../lib/livros/paginasDaBiblioteca'
-import { donosDasEntradas, GRUPOS_DA_PAGINA, GRUPOS_DE_ARMA, grupoNaBiblioteca, semARegraRepetida, imagemDaEntrada, ORDENS_DA_BIBLIOTECA, ordenarNaBiblioteca, vagaDaEntrada, type GrupoDaBiblioteca, type GrupoDeFichas, type OrdemDaBiblioteca } from '../../lib/livros/gruposDaBiblioteca'
+import { donosDasEntradas, GRUPOS_DA_PAGINA, GRUPOS_DE_ARMA, grupoNaBiblioteca, semARegraRepetida, imagemDaEntrada, ORDENS_DA_BIBLIOTECA, ordenarNaBiblioteca, vagaDaEntrada, type GrupoDaBiblioteca, type OrdemDaBiblioteca } from '../../lib/livros/gruposDaBiblioteca'
 import { dadosDaLinha, type DadosDaLinha } from '../../lib/livros/linhaDaBiblioteca'
 import type { FerramentaDaBiblioteca } from '../../lib/livros/pendenciasDasFerramentas'
-import { desfazerPosto, porCoisaNaFicha, porEntradaNaFicha, type PostoNaFicha, type ResultadoDoPor } from '../../lib/livros/coisaERegra'
+import { desfazerPosto, porCoisaNaFicha, porEntradaNaFicha, type PostoNaFicha } from '../../lib/livros/coisaERegra'
 import { darNaFicha, type FichaQueRecebeu } from '../../lib/mochila/darNaFicha'
 import { cartoesDaAba, novoCartao, novoPersonagem, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { AbaDoSistema, SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -42,8 +40,6 @@ import { rotuloDoTipoDoItem } from '../../lib/itens/editorDoItem'
 import { precoEmBerries } from '../../lib/loja'
 import { avisarComDesfazer, formatarNumero, primeiroNome, trocarFicha } from './comum'
 import { PainelDeEnsaio } from '../ensaio/PainelDeEnsaio'
-import { ensaiarCopias, type EscolhaDaCopia } from '../../lib/mochila/efeitoNasCopias'
-import { decidirCopias } from '../../stores/itensNaFonte'
 import { avisoDaLigacao, ligarOLivroAoAcervo } from '../../stores/ligacaoDoCatalogo'
 import type { EfeitoDoItem } from '../../types/map'
 import { EntradaDoCatalogoDialog, type ModoDaEntrada } from './EntradaDoCatalogoDialog'
@@ -54,6 +50,10 @@ import { LadoDaEscolhida, type EstadoParaDar } from './biblioteca/LadoDaEscolhid
 import { ListaAgrupada, type GrupoNaLista } from './biblioteca/ListaDaBiblioteca'
 import { MenuDeFerramentas } from './biblioteca/MenuDeFerramentas'
 import { IconeDoMundo } from './icones'
+import { ConferirCopias } from './paginaDosItens/ConferirCopias'
+import { comCartao, fraseDaRecusa, fraseDoPor, fraseDoPorNaMochila, gruposQueRecebem, mensagemDoErro, mudarComAviso, rotuloDaFicha, type Tirado } from './paginaDosItens/darETirar'
+import { comJanelaPorCima, deCampo } from './paginaDosItens/teclas'
+import { NADA_NA_PAGINA, NOME_DA_PAGINA, NOVA_DO_TIPO } from './paginaDosItens/textos'
 import './itens.css'
 import './biblioteca/biblioteca.css'
 
@@ -77,16 +77,6 @@ const DESTAQUE_MS = 1600
 const LINHAS_NO_PRIMEIRO_QUADRO = 14
 const LINHAS_POR_QUADRO = 30
 
-const NADA_NA_PAGINA: Readonly<Record<PaginaDaBiblioteca, { titulo: string; frase: string }>> = {
-  itens: { titulo: 'O livro desta pasta ainda não tem itens', frase: 'Junte o que as fichas da pasta já têm, crie um item, ou ponha coisas no Acervo.' },
-  habilidades: { titulo: 'O livro desta pasta ainda não tem habilidades', frase: 'Traga as que já estão nas fichas dos jogadores, ou crie a primeira do zero.' },
-}
-const NOVA_DO_TIPO: Readonly<Record<TipoDoCatalogo, string>> = { arma: 'Nova arma', habilidade: 'Nova habilidade', item: 'Novo item' }
-const NOME_DA_PAGINA: Readonly<Record<PaginaDaBiblioteca, { um: string; varios: string; todas: string }>> = {
-  habilidades: { um: 'habilidade', varios: 'habilidades', todas: 'Todas' },
-  itens: { um: 'item', varios: 'itens', todas: 'Todos' },
-}
-
 /** A última ficha que recebeu pelo "Dar a…" sobrevive à troca de marcador: dar várias coisas à mesma pessoa é D e Enter (estado da sessão, nada em disco). */
 let ultimaFichaAntes: string | null = null
 /** A escolhida de cada página também (voltar a Habilidades volta à mesma linha). */
@@ -99,150 +89,6 @@ const rolarAteAEscolhida: Record<PaginaDaBiblioteca, boolean> = { habilidades: f
 export function escolherNaBiblioteca(pagina: PaginaDaBiblioteca, entradaId: string): void {
   escolhidaAntes[pagina] = entradaId
   rolarAteAEscolhida[pagina] = true
-}
-
-function mensagemDoErro(erro: unknown): string {
-  return erro instanceof Error ? erro.message : String(erro)
-}
-
-/** Quem pode receber: jogadores, NPCs de combate (modelos e únicos) e os de cenário; as variações herdam do modelo. */
-function gruposQueRecebem(personagens: readonly Personagem[]): GrupoDeFichas[] {
-  const npcs = personagens.filter((personagem) => personagem.tipo === 'npc' && podeReceber(personagem))
-  return [
-    { rotulo: 'Jogadores', fichas: personagens.filter((personagem) => personagem.tipo === 'jogador') },
-    { rotulo: 'NPCs de combate', fichas: npcs.filter(entraNaBatalha) },
-    { rotulo: 'Só no cenário', fichas: npcs.filter((personagem) => !entraNaBatalha(personagem)) },
-  ].filter((grupo) => grupo.fichas.length > 0)
-}
-
-/** "Recruta da Marinha (modelo de 3 variações)": dar ao modelo dá a todas. */
-function rotuloDaFicha(personagem: Personagem, personagens: readonly Personagem[]): string {
-  if (personagem.tipo !== 'npc') return personagem.nome
-  const n = variacoesDe(personagem.id, personagens).length
-  return n === 0 ? personagem.nome : `${personagem.nome} (modelo de ${n} ${n === 1 ? 'variação' : 'variações'})`
-}
-
-/**
- * O cartão no fim da aba, se ela ainda não tem um com o mesmo nome. A MESMA
- * mudança vale para o disco e para a cópia aberta do editor
- * (`editarRpgDaPasta` a aplica duas vezes), então o cartão chega pronto, com
- * id fixo: as duas cópias ficam com o mesmo cartão e o Desfazer acha nas duas.
- */
-function comCartao(personagem: Personagem, abaId: string, cartao: CartaoDaFicha): Personagem {
-  const atuais = cartoesDaAba(personagem, abaId)
-  const chave = chaveDoNomeDaEntrada(cartao.nome)
-  if (atuais.some((atual) => atual.id === cartao.id || chaveDoNomeDaEntrada(atual.nome) === chave)) return personagem
-  return { ...personagem, abas: { ...personagem.abas, [abaId]: [...atuais, cartao] } }
-}
-
-function fraseDaRecusa(motivo: 'semAba' | 'jaTem' | 'variacao', ficha: Personagem, entrada: EntradaDaBiblioteca): string {
-  if (motivo === 'jaTem') return `${ficha.nome} já tem ${entrada.nome}.`
-  if (motivo === 'semAba') return `A ficha deste sistema não tem a aba ${DADOS_DO_TIPO[entrada.tipo].nome}.`
-  return `${ficha.nome} é variação: ponha no modelo para dar a todas.`
-}
-
-/** "Sabre entrou em Armas de Aira. Agora são 2 armas: na batalha Aira escolhe 1." */
-function fraseDoPor(entrada: EntradaDaBiblioteca, ficha: Personagem, aba: AbaDoSistema, variacoes: number, resultado: Extract<ResultadoDoPor, { ok: true }>): string {
-  const nas = variacoes === 0 ? '' : variacoes === 1 ? ' e na variação' : ` e nas ${variacoes} variações`
-  let frase = `${entrada.nome} entrou em ${aba.nome} de ${ficha.nome}${nas}.`
-  const limite = limiteDeArmas(resultado.personagem)
-  if (resultado.passaDoLimiteDeArmas && limite !== null) {
-    frase += ` Agora são ${armasDosCartoes(resultado.personagem).length} armas: na batalha ${primeiroNome(ficha.nome)} escolhe ${limite}.`
-  }
-  return frase
-}
-
-/**
- * "Garrucha entrou na mochila de Aira.", "40 Bala de Prata entraram na mochila
- * de Aira." ou, na pilha, "Mais 40 Bala de Prata na mochila de Aira: agora são
- * 52." Pedido maior que o que coube (a pilha para no teto) diz quantos couberam.
- */
-function fraseDoPorNaMochila(nome: string, ficha: Personagem, recebido: FichaQueRecebeu, pedidos: number): string {
-  const vaga = (recebido.personagem.mochila ?? []).find((item) => item.id === recebido.vagaId)
-  const total = vaga === undefined ? recebido.entraram : quantidadeDe(vaga)
-  const noTeto = recebido.entraram < pedidos ? ` Só couberam ${formatarNumero(recebido.entraram)} dos ${formatarNumero(pedidos)}: a pilha vai até ${formatarNumero(ITEM_QUANTIDADE_MAX)}.` : ''
-  if (total > recebido.entraram) return `Mais ${formatarNumero(recebido.entraram)} ${nome} na mochila de ${ficha.nome}: agora são ${formatarNumero(total)}.${noTeto}`
-  if (recebido.entraram > 1) return `${formatarNumero(recebido.entraram)} ${nome} entraram na mochila de ${ficha.nome}.${noTeto}`
-  return `${nome} entrou na mochila de ${ficha.nome}.`
-}
-
-/** Grava pelo funil do mundo e conta o resultado do Desfazer num aviso. */
-function mudarComAviso(mudanca: (lista: Personagem[]) => Personagem[]): void {
-  useMundoDoLivroStore
-    .getState()
-    .mudar(mudanca)
-    .then(
-      () => useToastStore.getState().push('info', 'Desfeito.'),
-      (erro: unknown) => useToastStore.getState().push('error', `Não deu para desfazer: ${mensagemDoErro(erro)}`),
-    )
-}
-
-type VagaDaMochila = NonNullable<Personagem['mochila']>[number]
-
-/** O que "Tirar da ficha" tirou: o cartão (com a aba) e as vagas da mochila, para o Desfazer pôr de volta. */
-interface Tirado {
-  cartao: { abaId: string; cartao: CartaoDaFicha } | null
-  vagas: VagaDaMochila[]
-}
-
-/**
- * F6 (itens numa fonte só, ARMAS-FONTE-UNICA §9): a cópia que já segue o Acervo
- * segue sozinha (ao salvar a coisa e ao abrir a pasta). Aqui só o conflito, que
- * nunca é decidido sem o mestre: a vaga dada antes de o item ter este efeito, ou
- * a que tem um efeito que o item não tem mais. A lista vem antes de gravar.
- */
-function ConferirCopias({ acervo, personagens }: { acervo: Extract<EntradaDaBiblioteca, { acervo: unknown }>['acervo']; personagens: readonly Personagem[] }) {
-  const [conferindo, setConferindo] = useState(false)
-  const [feito, setFeito] = useState<string | null>(null)
-  const conflitos = useMemo(() => ensaiarCopias(personagens, [acervo]).filter((copia) => copia.caso !== 'segue'), [personagens, acervo])
-  if (conflitos.length === 0) return feito === null ? null : <p className="mu-item__efeito" role="status">{feito}</p>
-  const porFicha = new Map<string, number>()
-  for (const copia of conflitos) porFicha.set(copia.personagemNome, (porFicha.get(copia.personagemNome) ?? 0) + 1)
-  const quem = [...porFicha].map(([nome, vagas]) => (vagas > 1 ? `${nome} (${vagas} vagas)` : nome)).join(', ')
-  const frase = acervo.efeito === undefined ? `Têm um efeito que este item não tem mais: ${quem}.` : `Dadas antes de o item ter este efeito: ${quem}.`
-  const decidir = async (escolha: EscolhaDaCopia) => {
-    setConferindo(false)
-    try {
-      const vagas = await decidirCopias(acervo, escolha)
-      if (escolha === 'acervo') setFeito(`${vagas} ${vagas === 1 ? 'cópia segue' : 'cópias seguem'} o Acervo.`)
-      else setFeito(`${vagas} ${vagas === 1 ? 'vaga separada: não é mais cópia' : 'vagas separadas: não são mais cópias'} deste item.`)
-    } catch (erro) {
-      setFeito(`Não deu para gravar: ${mensagemDoErro(erro)}`)
-    }
-  }
-  if (!conferindo) {
-    return (
-      <button type="button" className="mu-bt mu-bt--p mu-bt--fantasma" onClick={() => setConferindo(true)}>
-        Conferir as cópias diferentes ({conflitos.length})
-      </button>
-    )
-  }
-  return (
-    <div className="mu-item__copias" role="group" aria-label="Conferir as cópias diferentes do Acervo">
-      <p className="mu-item__efeito">{frase}</p>
-      <span className="mu-item__acoes">
-        <button type="button" className="mu-bt mu-bt--p mu-bt--fantasma" onClick={() => setConferindo(false)}>
-          Depois
-        </button>
-        <button type="button" className="mu-bt mu-bt--p mu-bt--fantasma" title="A vaga fica como está e deixa de ser cópia deste item" onClick={() => void decidir('separar')}>
-          Separar
-        </button>
-        <button type="button" className="mu-bt mu-bt--p" onClick={() => void decidir('acervo')}>
-          Seguir o Acervo
-        </button>
-      </span>
-    </div>
-  )
-}
-
-/** Tecla vinda de um campo de texto (a busca, uma janela): os atalhos de letra não valem ali. */
-function deCampo(alvo: EventTarget | null): boolean {
-  return alvo instanceof HTMLElement && (alvo.isContentEditable || alvo.closest('input, textarea, select') !== null)
-}
-
-/** Uma janela por cima (a do editor, a do Acervo) ou a ficha aberta: a página não responde às teclas. */
-function comJanelaPorCima(): boolean {
-  return useMundoDoLivroStore.getState().fichaAberta !== null || document.querySelector('.mu-modal-fundo, dialog[open]') !== null
 }
 
 export interface PaginaItensProps {
