@@ -10,7 +10,8 @@
  *
  * TRAVA (docs/planos/arrumacao-2026-12/PLANO.md, Fase 0, item 2): antes de
  * tudo, com --publicar (e no --so-trava), a pasta precisa estar limpa
- * (`git status --porcelain` vazio: o que sobe é o commit) e o teste da
+ * (`git status --porcelain` vazio: o que sobe é o commit), a guarda do código
+ * (scripts/guarda-do-codigo.cjs, Fase 1) precisa passar e o teste da
  * campanha inteira (client/src/lib/campanhaInteira.idaEVolta.test.ts: grava,
  * fecha, reabre e compara) precisa passar. Recusou = sai com código 1 e nada
  * é buildado nem enviado. TRAVA_SIMULAR_FALHA=1 faz o teste falhar de
@@ -68,6 +69,9 @@ const PASTA_DO_CLIENTE = path.join(RAIZ, 'client')
 const TESTE_DA_CAMPANHA = 'src/lib/campanhaInteira.idaEVolta.test.ts'
 const TRAVA_DO_TESTE = 'TRAVA: teste da campanha inteira falhou; nada foi publicado.'
 const TRAVA_DA_PASTA = 'TRAVA: pasta suja; nada foi publicado.'
+/** Catraca de 1.000 linhas e muros de import (Fase 1 do plano): arquivo novo grande ou import proibido novo recusa. */
+const GUARDA_DO_CODIGO = path.join(__dirname, 'guarda-do-codigo.cjs')
+const TRAVA_DA_GUARDA = 'TRAVA: guarda do código reprovou; nada foi publicado.'
 
 function falhar(mensagem) {
   console.error(`\n[publicar-versao] ERRO: ${mensagem}`)
@@ -106,6 +110,9 @@ function rodarATrava() {
     console.error(status.stdout.trimEnd())
     recusarPelaTrava(TRAVA_DA_PASTA)
   }
+  console.log('[publicar-versao] trava: guarda do código (node scripts/guarda-do-codigo.cjs)')
+  const guarda = spawnSync(process.execPath, [GUARDA_DO_CODIGO], { cwd: RAIZ, stdio: 'inherit' })
+  if (guarda.error || guarda.status !== 0) recusarPelaTrava(TRAVA_DA_GUARDA)
   console.log(`[publicar-versao] trava: teste da campanha inteira (cd client; npx vitest run ${TESTE_DA_CAMPANHA})`)
   // O ambiente passa inteiro: TRAVA_SIMULAR_FALHA=1 chega ao teste.
   const teste = spawnSync('npx', ['vitest', 'run', TESTE_DA_CAMPANHA], { cwd: PASTA_DO_CLIENTE, stdio: 'inherit', shell: process.platform === 'win32' })
