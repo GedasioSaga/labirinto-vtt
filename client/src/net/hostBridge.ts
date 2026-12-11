@@ -118,24 +118,15 @@ import { midiasDaMensagem } from './liberacaoDosSons'
 import { guardSightingNotices } from './guardNotices'
 import { hazardEntryLine } from '../lib/hazards'
 import { areaTriggerEntryLine } from '../lib/areaTriggers'
-import { giveNewItemChange } from '../lib/items'
-import { aplicarDesfecho, type AplicadoresDeDesfecho } from '../minigames/desfecho'
-import type { AppliedObjetoAberto } from './objetoNoHost'
-import type { AppliedPuzzle } from './puzzleNoHost'
-import { paredeDoSelo } from '../lib/fechaduras/fechadura'
-import type { AppliedDocumento } from './documentoNoHost'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { ligarMirasDoMestreAoChao, miraDaTelaNoFio, useMiraNaMesa } from '../stores/batalha/miraNaMesa'
 import { muralhasDasZonas } from '../lib/batalha/zona'
-import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
 import { itemParaDar } from '../lib/acervoDeItens'
 import { precosDoAcervoMudaram } from '../lib/loja'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import type { PecaDoAcervo } from '../puzzles/tipos'
-import { useDesafiosStore } from '../stores/desafiosStore'
-import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useTentativasNasFechadurasStore } from '../stores/tentativasNasFechadurasStore'
 import { isRecord } from '../lib/fio/validar'
 
@@ -145,12 +136,7 @@ function pecaDoAcervoDoApp(itemId: string): PecaDoAcervo | null {
   const item = itens.find((candidato) => candidato.id === itemId)
   return item === undefined ? null : itemParaDar(item, itens)
 }
-import type { DancaDesfechoSinal } from './dancaNoHost'
-import type { JogosDeMesaNoMestre } from './jogoDeMesaNoHost'
 import { FOGO_REPASSE_MS } from './protocoloDoFogo'
-import { ALAVANCA_REPASSE_MS } from './protocoloDaAlavanca'
-import type { AlavancaDesfechoSinal } from './alavancaNoHost'
-import { textoDoDesfechoDaBolha } from './bolhaNoHost'
 import type { HostBridge, HostBridgeDeps, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
 import {
   accountDeviceFailedText,
@@ -166,7 +152,6 @@ import {
   hideRequestLine,
   itemRequestLine,
   linhaDoPedidoAoNpc,
-  linhasDoDesfechoDaDanca,
   namedJoinText,
   namedTakenText,
   noTokenText,
@@ -180,7 +165,6 @@ import {
 import {
   BROADCAST_THROTTLE_MS,
   DEFAULT_VISION_RADIUS,
-  DOCUMENTO_TOAST_MS,
   DROP_ANNOUNCE_DELAY_MS,
   EXPLORATION_SAVE_DELAY_MS,
   GUARD_SIGHTING_TOAST_MS,
@@ -190,10 +174,8 @@ import {
   KICK_ON_JOIN_ERROR,
   LIVENESS_SWEEP_MS,
   MARK_NOTICE_MS,
-  OBJETO_ABERTO_TOAST_MS,
   PEEK_CLOSE_SLACK_MS,
   PLAYER_JOINED_TOAST_MS,
-  PUZZLE_TOAST_MS,
   TRAVEL_DENY_RECENTS_MAX,
   VISTOS_DEBOUNCE_MS,
 } from './ponte/limitesDaPonte'
@@ -206,6 +188,8 @@ import {
   parseTunnelLink,
   type AccountCredential,
 } from './ponte/leitoresDaPonte'
+import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
+import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 
 export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
 export { accountDeviceFailedText, accountJoinText, CHAT_LOAD_FAILED_TEXT, CHAT_SAVE_FAILED_TEXT, doacaoLine, doorKeyLine, doorRequestLine, frozenTravelLine, hideRequestLine, itemRequestLine, linhaDoPedidoAoNpc, linhasDoDesfechoDaDanca, namedJoinText, namedTakenText, noTokenText, pinKeyLine, purchaseRequestLine, secretCheckAnswerText, tradeOfferLine, tradeUpdateLine } from './ponte/textosDaPonte'
@@ -222,9 +206,6 @@ export { BROADCAST_THROTTLE_MS, DROP_ANNOUNCE_DELAY_MS, EXPLORATION_SAVE_DELAY_M
  */
 
 const TUNNEL_IDLE: TunnelState = { kind: 'idle' }
-
-/** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
-const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [], avisos: [] }
 
 /** SONS AO VIVO: um loop tocando na mesa e quem o ouve agora (a reconciliação mantém). */
 interface LoopAoVivo {
@@ -301,23 +282,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   let lastPinCluesKey = '{}'
   let lastSecretRevealsKey = '{}'
   let lastSecretChecksKey = '[]'
-  let lastDancaKey = 'null'
-  let lastFogoKey = 'null'
-  let lastBolhaKey = 'null'
   /** FOGO: o repasse das entradas a cada `FOGO_REPASSE_MS`, com a sala aberta. */
   let repasseDoFogo: ReturnType<typeof setInterval> | null = null
-  let lastAlavancaKey = 'null'
-  /**
-   * ALAVANCA: o relógio da rodada a cada `ALAVANCA_REPASSE_MS`, SÓ enquanto
-   * uma rodada corre (contagem ou girando): parado, não custa nada à sala (um
-   * relógio de 50 ms sempre ligado triplicava o custo de um dia de relógio falso
-   * nos testes da ponte, medido em 20/11/2026).
-   */
-  let repasseDaAlavanca: ReturnType<typeof setInterval> | null = null
-  let lastPescaKey = '[]'
-  let lastPuzzlesKey = '[]'
-  let lastTiroKey = '[]'
-  let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
   let tunnelState: TunnelState = TUNNEL_IDLE
   let lastTunnelKey = JSON.stringify(TUNNEL_IDLE)
   let pendingTunnel: Promise<void> | null = null
@@ -778,355 +744,34 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     if (appended !== undefined) persistChat(() => deps.appendChat?.(appended.sceneKey, appended.entry))
   }
 
-  /** DANÇA: o painel do mestre só ouve quando algo mudou (o placar ao vivo muda a cada lote). */
-  const notifyDancaIfChanged = () => {
-    const danca = session === null ? null : session.danca()
-    const key = JSON.stringify(danca)
-    if (key === lastDancaKey) return
-    lastDancaKey = key
-    deps.onDancaChange?.(danca)
-  }
-
-  /** PESCA: o painel do mestre só ouve quando algo mudou (o medidor muda a cada `pesca.vivo`). */
-  /** PUZZLES: quem está dentro de cada puzzle, só quando mudou (entrou, saiu, caiu, a tela fechou). */
-  const notifyPuzzlesIfChanged = () => {
-    const puzzles = session === null ? [] : session.puzzlesAoVivo()
-    const key = JSON.stringify(puzzles)
-    if (key === lastPuzzlesKey) return
-    lastPuzzlesKey = key
-    deps.onPuzzlesChange?.(puzzles)
-  }
-
-  const notifyPescaIfChanged = () => {
-    const pescas = session === null ? [] : session.pesca()
-    const key = JSON.stringify(pescas)
-    if (key === lastPescaKey) return
-    lastPescaKey = key
-    deps.onPescaChange?.(pescas)
-  }
-
-  /**
-   * FOGO: o painel do mestre só ouve quando algo mudou (as entradas não entram
-   * no `aoVivo`: 10 por segundo não redesenham o painel). A primeira
-   * divergência de hash e o desfecho viram aviso na tela do mestre.
-   */
-  const notifyFogoIfChanged = () => {
-    const fogo = session === null ? null : session.fogo()
-    const key = JSON.stringify(fogo)
-    if (key === lastFogoKey) return
-    const antes: unknown = JSON.parse(lastFogoKey)
-    lastFogoKey = key
-    const tinha = (campo: 'divergencia' | 'desfecho'): boolean => typeof antes === 'object' && antes !== null && Reflect.get(antes, campo) !== undefined && Reflect.get(antes, 'sessao') === fogo?.sessao
-    if (fogo?.divergencia !== undefined && !tinha('divergencia')) {
-      // Achada só no fim (os placares não bateram), o jogo já fechou sozinho: não há o que encerrar.
-      const depois = fogo.fase === 'encerrada' ? 'O jogo foi encerrado sem prêmio.' : 'Encerre e chame de novo.'
-      toastSink.push('error', `Fogo na Floresta: as partidas de ${fogo.divergencia.nomes.join(' e ')} ficaram diferentes (tique ${fogo.divergencia.tique}). ${depois}`)
-    }
-    if (fogo?.fase === 'fim' && !tinha('desfecho')) {
-      const time = fogo.desfecho
-      toastSink.push('info', time === undefined ? 'Fogo na Floresta: todos terminaram.' : time.vitoria ? `Fogo na Floresta: a equipe salvou a vila (${time.placar?.pontos ?? 0} pontos).` : 'Fogo na Floresta: a equipe não salvou a vila.')
-    }
-    deps.onFogoChange?.(fogo)
-  }
-
-  /** FOGO: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDoFogo = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyFogoIfChanged()
-    return result
-  }
-
-  /**
-   * BOLHA: o painel do mestre só ouve quando algo mudou. O desfecho vira
-   * aviso na tela do mestre: quantos apagaram e os pontos da mesa.
-   */
-  const notifyBolhaIfChanged = () => {
-    const bolha = session === null ? null : session.bolha()
-    const key = JSON.stringify(bolha)
-    if (key === lastBolhaKey) return
-    const antes: unknown = JSON.parse(lastBolhaKey)
-    lastBolhaKey = key
-    const jaTinhaDesfecho = typeof antes === 'object' && antes !== null && Reflect.get(antes, 'desfecho') !== undefined && Reflect.get(antes, 'sessao') === bolha?.sessao
-    if (bolha?.fase === 'fim' && bolha.desfecho !== undefined && !jaTinhaDesfecho) {
-      toastSink.push('info', textoDoDesfechoDaBolha(bolha))
-    }
-    deps.onBolhaChange?.(bolha)
-  }
-
-  /** BOLHA: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDaBolha = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyBolhaIfChanged()
-    notifyAlavancaIfChanged()
-    return result
-  }
-
-  /** FOGO: o repasse do lockstep; sem nada na fila não sai mensagem nenhuma. */
-  const repassarFogo = () => {
-    if (session === null) return
-    const result = session.repassarFogo()
-    if (result.outbound.length > 0) void dispatch(result)
-  }
-
-  /** TIRO: o painel do mestre só ouve quando algo mudou (os pontos mudam a cada `tiro.vivo`). */
-  const notifyTiroIfChanged = () => {
-    const tiros = session === null ? [] : session.tiro()
-    const key = JSON.stringify(tiros)
-    if (key === lastTiroKey) return
-    lastTiroKey = key
-    deps.onTiroChange?.(tiros)
-  }
-
-  /** TIRO: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDoTiro = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyTiroIfChanged()
-    return result
-  }
-
-  /** JOGOS DE MESA: a janela do mestre só ouve quando algo mudou (convite, aceite, lance, fim, queda). */
-  const notifyJogosDeMesaIfChanged = () => {
-    const jogos = session === null ? SEM_JOGOS_DE_MESA : session.jogosDeMesa()
-    const key = JSON.stringify(jogos)
-    if (key === lastJogosDeMesaKey) return
-    lastJogosDeMesaKey = key
-    deps.onJogosDeMesaChange?.(jogos)
-  }
-
-  /** JOGOS DE MESA: um comando do mestre — despacha, e a janela relê. `null` = sala fechada. */
-  const comandoDaMesaDeJogo = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyJogosDeMesaIfChanged()
-    return result
-  }
-
-  /** PESCA: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDaPesca = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyPescaIfChanged()
-    notifyTiroIfChanged()
-    return result
-  }
-
-  /** DANÇA: a ficha do jogador que recebe o item do prêmio — a primeira DELE (não emprestada) numa cena aberta. */
-  const fichaDoPremio = (playerId: string): { token: Token; sceneId?: string } | null => {
-    const player = session === null ? undefined : session.listPlayers().find((p) => p.playerId === playerId)
-    if (player === undefined) return null
-    const w = world()
-    for (const tokenId of ownTokenIdsOf(player)) {
-      for (const scene of [w.open, ...w.background]) {
-        const token = scene.map.tokens.find((t) => t.id === tokenId)
-        if (token === undefined) continue
-        return scene === w.open || scene.sceneId === null ? { token } : { token, sceneId: scene.sceneId }
-      }
-    }
-    return null
-  }
-
-  /**
-   * DESFECHOS (desafios, 15/11/2026): o canal único do resultado de um jogo no
-   * mapa do mestre (`minigames/desfecho.ts`). Só a porta tem aplicador hoje;
-   * itens, dano e efeito ganham o seu na Fase C (baús e armadilhas) — até lá,
-   * o prêmio da dança segue pela mochila logo abaixo.
-   */
-  const aplicadoresDeDesfecho: AplicadoresDeDesfecho = {
-    'abrir porta': ({ wallId, sceneId }) => {
-      if (deps.unlockAndOpenDoor !== undefined) deps.unlockAndOpenDoor(wallId, sceneId)
-      else if (sceneId === undefined) deps.applyDoor(wallId, true)
-      else deps.applyDoor(wallId, true, sceneId)
-      return true
-    },
-    'dar itens': null,
-    dano: null,
-    efeito: null,
-  }
-
-  /**
-   * BAÚ, CAIXA E BARRIL: a vitória no mapa do mestre. O jogador já recebeu o
-   * desfecho no `outbound`; aqui o objeto abre (ou vira destroços), a ficha
-   * ganha a pastilha e a mochila, a ficha de personagem a picada, e o mestre
-   * lê o resultado ao vivo na página Jogos, com "Ver" no aviso.
-   */
-  const aplicarObjetoAberto = (aplicado: AppliedObjetoAberto) => {
-    if (deps.applyObjetoAberto === undefined) return
-    deps.applyObjetoAberto(aplicado)
-    broadcastNow()
-    const { registro } = aplicado
-    useDesafiosStore.getState().registrarAbertura(registro)
-    const detalhe = [registro.levou, registro.armadilha, ...registro.avisos].join(' ')
-    toastSink.push('info', `${registro.titulo}. ${detalhe}`, OBJETO_ABERTO_TOAST_MS, {
-      actions: [
-        {
-          label: 'Ver',
-          run: () => {
-            useDesafiosStore.getState().destacar(registro.propId)
-            useDesafiosStore.getState().abrir(null)
-            useLivroDoMestreStore.getState().abrirPagina('jogos')
-          },
-        },
-      ],
-    })
-  }
-
-  /**
-   * PUZZLES: a ação no mapa do mestre, numa gravação só (progresso, porta,
-   * mochilas, fichas). O broadcast logo atrás leva a todos a mochila nova e,
-   * a quem está dentro, a vista nova (`syncPuzzles` da sessão). O mestre vê o
-   * progresso ao vivo no painel do desafio; o aviso sai só no que pede
-   * atenção (resolveu, errou, trocou, ou a peça que não voltou), com "Ver".
-   */
-  const aplicarPuzzle = (aplicado: AppliedPuzzle) => {
-    if (deps.applyPuzzle === undefined) return
-    deps.applyPuzzle(aplicado)
-    broadcastNow()
-    const aviso = aplicado.aviso
-    if (aviso === undefined) return
-    const tom = aviso.tipo === 'errou' || aviso.tipo === 'perdeu' ? 'error' : 'info'
-    // FECHADURAS: o selo da porta não é desafio; o "Ver" abre a página Jogos na lista, onde fica o registro das tentativas.
-    if (paredeDoSelo(aviso.desafioId) !== null) {
-      toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS, {
-        actions: [
-          {
-            label: 'Ver',
-            run: () => {
-              useDesafiosStore.getState().abrir(null)
-              useLivroDoMestreStore.getState().abrirPagina('jogos')
-            },
-          },
-        ],
-      })
-      return
-    }
-    toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS, {
-      actions: [
-        {
-          label: 'Ver',
-          run: () => {
-            useDesafiosStore.getState().abrir(aviso.desafioId)
-            useLivroDoMestreStore.getState().abrirPagina('jogos')
-          },
-        },
-      ],
-    })
-  }
-
-  /**
-   * DOCUMENTOS: a leitura no mapa e nas fichas do mestre, numa gravação só. O
-   * broadcast logo atrás leva a lista nova a quem leu e tira o papel pego do
-   * mapa de todos. O mestre é avisado da primeira leitura de cada um, do papel
-   * que saiu do mapa e da lista que não guardou, com "Ver" (página Documentos).
-   */
-  const aplicarDocumento = (aplicado: AppliedDocumento) => {
-    if (deps.applyDocumento === undefined) return
-    deps.applyDocumento(aplicado)
-    broadcastNow()
-    const aviso = aplicado.aviso
-    if (aviso === undefined) return
-    toastSink.push(aviso.tom, aviso.texto, DOCUMENTO_TOAST_MS, {
-      actions: [
-        {
-          label: 'Ver',
-          run: () => {
-            useDocumentosDoMestreStore.getState().abrir(aviso.docId)
-            useLivroDoMestreStore.getState().abrirPagina('documentos')
-          },
-        },
-      ],
-    })
-  }
-
-  /**
-   * DANÇA: o desfecho no mapa do mestre. A dança é a chave: com todos
-   * passando, a porta ligada é destrancada e aberta (a alavanca, ao contrário,
-   * não mexe em trancada). O item vai para a mochila de cada um, fora do
-   * desfazer como o "Pegar" — foi a mesa, não o mestre. Os jogadores já
-   * receberam o resultado no `outbound`; o snapshot com a porta aberta vem atrás.
-   */
-  const aplicarDesfechoDaDanca = (sinal: DancaDesfechoSinal) => {
-    const porta = sinal.porta
-    if (porta !== undefined) aplicarDesfecho(aplicadoresDeDesfecho, { tipo: 'abrir porta', wallId: porta.wallId, sceneId: porta.sceneId })
-    const semFicha: string[] = []
-    for (const item of sinal.itens) {
-      const alvo = fichaDoPremio(item.playerId)
-      const change = alvo === null ? null : giveNewItemChange(alvo.token, item.texto, item.itemId)
-      if (alvo === null || change === null || deps.applyItems === undefined) {
-        semFicha.push(item.nome)
-        continue
-      }
-      deps.applyItems(alvo.sceneId === undefined ? change : { ...change, sceneId: alvo.sceneId })
-    }
-    if (porta !== undefined || sinal.itens.length > semFicha.length) broadcastNow()
-    for (const linha of linhasDoDesfechoDaDanca(sinal, semFicha)) toastSink.push('info', linha)
-  }
-
-  /**
-   * ALAVANCA DA PONTE: o desfecho no mapa do mestre. Com a ponte baixada, a
-   * porta ligada (congelada no convite) é destrancada e aberta, como na dança.
-   * Os jogadores já receberam o `alavanca.fim`; o snapshot com a porta vem atrás.
-   */
-  const aplicarDesfechoDaAlavanca = (sinal: AlavancaDesfechoSinal) => {
-    const porta = sinal.tipo === 'baixou' ? sinal.porta : undefined
-    if (porta !== undefined) {
-      aplicarDesfecho(aplicadoresDeDesfecho, { tipo: 'abrir porta', wallId: porta.wallId, sceneId: porta.sceneId })
-      broadcastNow()
-    }
-    toastSink.push('info', sinal.texto)
-  }
-
-  /** ALAVANCA: o painel do mestre só ouve quando algo estrutural mudou (fase, quem gira); os números vêm de `vivoDaAlavanca`. */
-  const notifyAlavancaIfChanged = () => {
-    const alavanca = session === null ? null : session.alavanca()
-    const correndo = alavanca?.fase === 'contagem' || alavanca?.fase === 'rodada'
-    if (correndo && repasseDaAlavanca === null) repasseDaAlavanca = setInterval(repassarAlavanca, ALAVANCA_REPASSE_MS)
-    else if (!correndo && repasseDaAlavanca !== null) {
-      clearInterval(repasseDaAlavanca)
-      repasseDaAlavanca = null
-    }
-    const key = JSON.stringify(alavanca)
-    if (key === lastAlavancaKey) return
-    lastAlavancaKey = key
-    deps.onAlavancaChange?.(alavanca)
-  }
-
-  /** ALAVANCA: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDaAlavanca = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyAlavancaIfChanged()
-    return result
-  }
-
-  /** ALAVANCA: o relógio da rodada (a cada `ALAVANCA_REPASSE_MS`); sem rodada não sai mensagem nenhuma. */
-  const repassarAlavanca = () => {
-    if (session === null) return
-    const result = session.repassarAlavanca()
-    if (result.outbound.length > 0) void dispatch(result)
-    if (result.alavancaDesfecho !== undefined) aplicarDesfechoDaAlavanca(result.alavancaDesfecho)
-    notifyAlavancaIfChanged()
-  }
-
-  /** DANÇA: um comando do painel do mestre — despacha, e o painel relê. `null` = sala fechada. */
-  const comandoDaDanca = <T extends HostResult>(run: (room: HostSession) => T): T | null => {
-    if (session === null) return null
-    const result = run(session)
-    void dispatch(result)
-    notifyDancaIfChanged()
-    notifyFogoIfChanged()
-    notifyBolhaIfChanged()
-    notifyAlavancaIfChanged()
-    return result
-  }
+  const {
+    notifyDancaIfChanged,
+    notifyPuzzlesIfChanged,
+    notifyPescaIfChanged,
+    notifyFogoIfChanged,
+    comandoDoFogo,
+    notifyBolhaIfChanged,
+    comandoDaBolha,
+    repassarFogo,
+    notifyTiroIfChanged,
+    comandoDoTiro,
+    notifyJogosDeMesaIfChanged,
+    comandoDaMesaDeJogo,
+    comandoDaPesca,
+    aplicarDesfechoDaDanca,
+    notifyAlavancaIfChanged,
+    comandoDaAlavanca,
+    comandoDaDanca,
+    pararRepasseDaAlavanca,
+  } = criarMinijogosNaPonte({
+    deps,
+    toastSink,
+    lerSessao: () => session,
+    world,
+    dispatch: (result) => dispatch(result),
+    broadcastNow: () => broadcastNow(),
+  })
+  const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 
   const notifySecretChecksIfChanged = () => {
     const checks = session?.secretChecks() ?? []
@@ -3754,8 +3399,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     livenessTimer = null
     if (repasseDoFogo !== null) clearInterval(repasseDoFogo)
     repasseDoFogo = null
-    if (repasseDaAlavanca !== null) clearInterval(repasseDaAlavanca)
-    repasseDaAlavanca = null
+    pararRepasseDaAlavanca()
     lastHeard.clear()
     awayClients.clear()
     lastSweepAt = null
