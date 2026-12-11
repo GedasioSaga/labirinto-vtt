@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import type { TipoMobilia } from '../../../../types/map'
+import { criarMovel } from '../../../../lib/mobilia'
+import { TIPOS_MOBILIA } from '../../../../lib/mobilia/tipos'
+import { chaveDoMovel } from '../../../../pixi/rasterDosMoveis'
+import { escalaDoNivel, GRADE_DE_REFERENCIA, pintarMovel } from '../index'
+import { digitalDosPixels } from '../medidas.testkit'
+
+/**
+ * CARACTERIZAÇÃO do motor (Fase 3 da arrumação, 11/12/2026): a digital dos pixels de todo tipo do catálogo, de cima
+ * e na 3/4, gravada antes de partir `motor.ts`. As texturas de cada classe, a luz, as sombras, o levantamento do
+ * preto e o recorte da imagem passam por aqui; mover um pedaço do motor sem mudar nada deixa a digital igual.
+ */
+
+const FNV_BASE = 0x811c9dc5
+const FNV_PRIMO = 0x01000193
+
+function digitalDoTexto(texto: string): number {
+  let h = FNV_BASE
+  for (let i = 0; i < texto.length; i += 1) h = Math.imul(h ^ texto.charCodeAt(i), FNV_PRIMO)
+  return h >>> 0
+}
+
+function linhaDoTipo(tipo: TipoMobilia, vista: 'tres-quartos' | undefined): string {
+  const chave = chaveDoMovel(criarMovel(tipo, { x: 0, y: 0 }, GRADE_DE_REFERENCIA, `m-${tipo}`), 1, 1, vista)
+  if (chave === null) return `${tipo}:-`
+  const { limites, pixels } = pintarMovel(chave.desenho, escalaDoNivel(1))
+  return `${tipo}:${limites.W}x${limites.H}@${limites.x0},${limites.y0}=${digitalDosPixels(pixels)}`
+}
+
+describe('caracterização do motor dos móveis', () => {
+  it('os pixels de todo tipo do catálogo, de cima e na 3/4, ficam iguais', () => {
+    const deCima = TIPOS_MOBILIA.map((t) => linhaDoTipo(t, undefined))
+    const tresQuartos = TIPOS_MOBILIA.map((t) => linhaDoTipo(t, 'tres-quartos'))
+    expect({
+      tipos: deCima.length,
+      deCima: digitalDoTexto(deCima.join(';')),
+      tresQuartos: digitalDoTexto(tresQuartos.join(';')),
+    }).toMatchInlineSnapshot(`
+      {
+        "deCima": 2822427577,
+        "tipos": 479,
+        "tresQuartos": 3552151518,
+      }
+    `)
+  }, 600_000)
+})
