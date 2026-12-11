@@ -1,4 +1,4 @@
-import type { HazardKind, MapData, MarcaRumo, PinCard, RegionPoint, Token } from '../types/map'
+import type { HazardKind, MapData, PinCard, RegionPoint, Token } from '../types/map'
 import { moveTokenCarryingLights } from '../lib/lightAttachment'
 import { comCamadasDoJogadorLidas } from '../lib/camadas/doJogador'
 import { parseTransicao, type TransicaoEscolhida } from '../transicoes/catalogo'
@@ -16,9 +16,6 @@ import {
   ITEM_GIVE_REJECTIONS,
   ITEM_USAR_MOTIVO_MAX,
   parseHostTradeMessage,
-  type CoinsGiveRejection,
-  type TradeClosedResult,
-  type TradeOfferMessage,
   NAME_MAX_LENGTH,
   NAME_MIN_LENGTH,
   PLAYER_MESSAGE_MAX_BYTES,
@@ -33,17 +30,9 @@ import {
   DOOR_REQUEST_TEXT_MAX_LENGTH,
   parseDoorRequestAnswer,
   parseItemGivenMessage,
-  type DoorRequestAnswer,
   type DoorRequestHow,
-  type DoorRequestRejection,
   type DoorToggleRejection,
-  type ItemGiveRejection,
   type JoinMessage,
-  type PinLeverRejection,
-  type PinTakeRejection,
-  type PinBuyRejection,
-  type PinTravelCancelReason,
-  type PinTravelRejection,
   type PinTravelRequestMessage,
   type PlayerMessage,
   type SignalAudience,
@@ -133,14 +122,11 @@ import {
   parseWaitHostMessage,
   type CallRaiseMessage,
   type CallReason,
-  type ChatEntry,
   type ClueEntry,
-  type MarkPlaceRefusal,
   type NoteEntry,
   type OwnTokenElsewhere,
   type PartyMember,
   type PointActionReply,
-  type PinPeekRejection,
   type WaitSetMessage,
   isSeatClaimState,
   isSecretCheckResult,
@@ -152,7 +138,6 @@ import {
   parseSomHostMessage,
   SOM_DESLOCAMENTO_MAX_S,
   type MotivoDaFalhaDoSom,
-  type SeatClaimState,
   type SeatOption,
   type SomFalhouMessage,
   type SomHostMessage,
@@ -162,9 +147,7 @@ import { MAX_LOOPS } from '../lib/sons/aoVivo/motor'
 import { DICE_FEED_MAX, parseDiceRequest, type DiceRequest, type DiceRollEntry } from '../lib/dice'
 import { MARCA_TEXTO_MAX, normalizarTextoDaMarca } from '../lib/marcas'
 import type { ColecaoProgresso } from '../lib/colecao'
-import type { AbaloSeta } from '../lib/abalo'
-import { isDaVista, type Espiada } from '../lib/espiar'
-import { CLUEBOOK_MAX_CLUES } from '../lib/clues'
+import { isDaVista } from '../lib/espiar'
 import type { TokenMoveLanding, TokenMoveRejection } from '../lib/moveValidation'
 import { aguaDoRecorteQueBarra } from '../lib/agua/regra'
 import { cliqueParaAndarLigado, planejarCaminhada, type AvisoDoClique, type MotivoDaCaminhada } from '../lib/cliqueParaAndar'
@@ -327,6 +310,83 @@ import { comoLeitor, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorT
 import { nomeDaRota, rodarRotaProtegida } from '../lib/fio/rotaProtegida'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos do `net/protocol.ts`; os nomes de antes ficam por apelido.
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord, lerObjetoDoFio } from '../lib/fio/validar'
+import {
+  type ReconnectInfo,
+  type DoorNotice,
+  type DoorRequestPhase,
+  type DoorReplyNotice,
+  type HideNotice,
+  type TravelNotice,
+  type LockAnswerPhase,
+  LOCK_ANSWER_TIMEOUT_MS,
+  type MarkPlace,
+  type MarkPlaceIntent,
+  MARK_PLACE_TIMEOUT_MS,
+  type PeekState,
+  type CluePeers,
+  type OwnWait,
+  type SharedRoute,
+  type OpenNote,
+} from './conexao/avisos'
+import {
+  type LetterPeers,
+  type LetterSend,
+  type ChatLog,
+  type ChatUnread,
+  type ChatSend,
+  EMPTY_CHAT_LOG,
+  NO_CHAT_UNREAD,
+  withChatChannel,
+  withUnreadChannel,
+  unreadKeptIn,
+  unreadAfterHistory,
+  type ClueShow,
+  type MapShare,
+  MAP_SHARED_NOTICE_TTL_MS,
+  withClue,
+} from './conexao/chatECorreio'
+import {
+  FOLGA_DO_REENVIO_MS,
+  REENVIO_DO_DAR_VALE_MS,
+  type ItemNotice,
+  type TradeOfferState,
+  type CompraPhase,
+  type CompraNotice,
+  type CallNotice,
+  type LeverPhase,
+  type SeatClaimNotice,
+} from './conexao/itensETrocas'
+export { LOCK_ANSWER_TIMEOUT_MS, MARK_PLACE_TIMEOUT_MS } from './conexao/avisos'
+export type {
+  ReconnectInfo,
+  DoorNotice,
+  DoorRequestPhase,
+  DoorReplyNotice,
+  HideNotice,
+  TravelNotice,
+  LockAnswerPhase,
+  MarkPlace,
+  MarkPlaceIntent,
+  PeekState,
+  PeekFailure,
+  CluePeers,
+  OwnWait,
+  SharedRoute,
+  OpenNote,
+} from './conexao/avisos'
+export { MAP_SHARED_NOTICE_TTL_MS } from './conexao/chatECorreio'
+export type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './conexao/chatECorreio'
+export type {
+  RecusaDoDar,
+  ItemNotice,
+  TradePhase,
+  TradeOfferState,
+  CompraPhase,
+  CompraNotice,
+  CallNotice,
+  LeverPhase,
+  SeatClaimNotice,
+} from './conexao/itensETrocas'
 
 /**
  * Cliente WebSocket do jogador, sem React e sem DOM: o socket e o storage são
@@ -1079,316 +1139,6 @@ export interface PlayerState {
    * quando o mestre aceita a volta (`welcome`).
    */
   reconnecting?: ReconnectInfo
-}
-
-/** Como vai a volta automática depois de uma queda. */
-export interface ReconnectInfo {
-  /** Quando a conexão caiu (relógio do aparelho, ms). */
-  since: number
-  /** Tentativas feitas desde a queda. */
-  attempt: number
-  /** Já passou `MANUAL_RECONNECT_AFTER_MS`: a tela oferece "Reconectar". */
-  manual: boolean
-}
-
-/** O aviso da recusa do toque na porta; `wallId` é a porta tocada. */
-export interface DoorNotice {
-  id: number
-  reason: DoorToggleRejection
-  wallId: string
-  /** CHAVE ABRE PORTA: nome do item da mochila que abre esta porta trancada. Só no `locked`, só de quem o carrega. */
-  key?: string
-}
-
-/** `sent`: saiu para o mestre; `opened`/`denied`: a resposta dele; o resto: o host nem levou ao mestre. */
-export type DoorRequestPhase = 'sent' | DoorRequestAnswer | DoorRequestRejection
-
-/** A resposta do mestre ao pedido da porta com o que ele escreveu só para este jogador. `id` novo remonta o cartão. */
-export interface DoorReplyNotice {
-  id: number
-  answer: DoorRequestAnswer
-  reply: string
-}
-
-/** Onde está o pedido de esconder-se. `id` novo repete o aviso; `tokenId` é a ficha pedida — só ela encerra a espera. */
-export type HideNotice = { id: number; phase: 'waiting'; tokenId: string } | { id: number; phase: 'rejected'; reason: TokenHideRejection }
-
-/**
- * Onde está o pedido de passagem pelo pino de viagem. `waiting` fica até o
- * mestre responder; os outros três somem sozinhos. `id` novo repete o aviso.
- * Nenhum deles sabe para onde o pino leva: o host nunca conta.
- */
-export type TravelNotice =
-  /**
-   * `direct`: o pino é livre, ninguém decide — só falta a resposta do host.
-   * Vira `false` com `pin.travel.pending`: a passagem estava barrada e o pedido espera o mestre.
-   * `passe`: pino no modo passe; o host confere se a ficha tem o passe. O
-   * cliente não sabe (o que abre a catraca nunca chega ao recorte).
-   * `cancelling`: o jogador tocou "Desistir" e a confirmação do host ainda
-   * não chegou (o mestre pode ter respondido antes: vale o que chegar).
-   */
-  | { id: number; phase: 'waiting'; direct: boolean; passe: boolean; cancelling?: true }
-  /** O pedido saiu da espera sem o mestre responder: o jogador desistiu, ou a ficha se afastou do pino. */
-  | { id: number; phase: 'cancelled'; reason: PinTravelCancelReason }
-  | { id: number; phase: 'arrived' }
-  /** O mestre levou o jogador para outra cena sem ele pedir. */
-  | { id: number; phase: 'moved' }
-  /** VEÍCULO: a ficha dele foi a bordo do veículo que outro jogador dirigiu pelo pino. */
-  | { id: number; phase: 'rode' }
-  /** O mestre reuniu o grupo num pino e trouxe o jogador de outra cena. */
-  | { id: number; phase: 'gathered' }
-  /** `text`: o motivo do "Não, porque…" do mestre. Ausente = o "não deixou" sem motivo. */
-  | { id: number; phase: 'denied'; text?: string }
-  | { id: number; phase: 'rejected'; reason: PinTravelRejection }
-
-/**
- * Onde está a tentativa na fechadura: conferindo no host, `wrong` ("Não
- * abre"), `too_soon` (tentou rápido demais; nem foi conferida) ou `open`.
- */
-export type LockAnswerPhase = 'sending' | 'wrong' | 'too_soon' | 'open'
-
-/**
- * Quanto a tentativa espera a resposta do host. Mestre antigo não conhece
- * `pin.answer` e nunca responde: sem o teto, o "Conferindo…" ficaria para sempre.
- */
-export const LOCK_ANSWER_TIMEOUT_MS = 5000
-
-/**
- * BILHETE NO LUGAR: onde está a última marca. `sending` espera o host;
- * `refused` traz o motivo que ele deu (`MarkPlaceRefusal`).
- */
-export type MarkPlace = { phase: 'sending' } | { phase: 'ok' } | { phase: 'refused'; reason: MarkPlaceRefusal }
-
-/** O que o jogador quer cravar: um bilhete com texto ou uma seta com rumo. */
-export type MarkPlaceIntent = { tipo: 'bilhete'; texto: string } | { tipo: 'seta'; rumo: MarcaRumo }
-
-/** Quanto a marca espera a resposta do host. Mestre antigo nunca responde: sem o teto, o "Deixando…" ficaria para sempre. */
-export const MARK_PLACE_TIMEOUT_MS = 5000
-/** Onde está a espiada. `id` novo = outra espiada (a tela reinicia a contagem). */
-export type PeekState =
-  | { id: number; phase: 'waiting'; pinId: string }
-  | { id: number; phase: 'showing'; pinId: string; view: Espiada; durationMs: number }
-  | { id: number; phase: 'rejected'; pinId: string; reason: PeekFailure }
-
-/**
- * Por que a espiada não apareceu: a recusa do host, ou `failed` — a resposta
- * chegou ilegível ou não chegou a tempo (`PEEK_WAIT_TIMEOUT_MS`).
- */
-export type PeekFailure = PinPeekRejection | 'failed'
-
-export type CluePeers = { phase: 'loading' } | { phase: 'ready'; names: string[] }
-
-/** A espera do próprio jogador: quem ele espera, onde, e o prazo no relógio desta tela (ms). */
-export interface OwnWait {
-  who?: string
-  where?: string
-  until: number
-}
-
-/** Caminho de um colega: `points` em px de mundo, já sem zona oculta e sala secreta (o host tira). `id` novo = outro caminho. */
-export interface SharedRoute {
-  id: number
-  from: string
-  color: string
-  points: RegionPoint[]
-}
-
-/**
- * Recado aberto no cartão. `from` e `via` só no bilhete de um colega (CORREIO):
- * o cartão diz de quem é. Ausentes = recado do mestre. `onlyYou`: o mestre
- * mandou só para este jogador (a tela diz "Só para você").
- *
- * ABALO: o mesmo cartão. `seta` = de que lado veio (só na cena da origem);
- * `forte` = o jogador está na cena da origem, e o aparelho vibra ao abrir.
- */
-export interface OpenNote {
-  id: string
-  text: string
-  from?: string
-  via?: LetterVia
-  onlyYou?: true
-  seta?: AbaloSeta
-  forte?: true
-}
-
-/** CORREIO: a quem o jogador pode escrever. Mesma forma da lista de "Mostrar para…". */
-export type LetterPeers = CluePeers
-
-export interface LetterSend {
-  to: string
-  via: LetterVia
-  /** `ok` = chegou ao MESTRE (entregar é com ele); `too_soon` e `full`, os motivos que o host conta. */
-  phase: 'sending' | 'ok' | 'failed' | 'too_soon' | 'full'
-}
-
-/**
- * CHAT: as mensagens de cada canal, da mais antiga à mais nova, no máximo
- * `CHAT_HISTORY_MAX` em cada. 'cena' é a da ficha dele agora (o host troca a
- * lista inteira quando ela muda); 'global', a mesa inteira.
- */
-export interface ChatLog {
-  readonly cena: readonly ChatEntry[]
-  readonly global: readonly ChatEntry[]
-}
-
-/** CHAT: ids das mensagens novas de cada canal que o mencionam e ele ainda não viu. */
-export interface ChatUnread {
-  readonly cena: readonly string[]
-  readonly global: readonly string[]
-}
-
-/** CHAT: a mensagem que saiu por último. `too_soon`, `no_scene` e `not_seated` são os motivos de recusa que a tela explica. */
-export interface ChatSend {
-  reqId: string
-  channel: ChatChannel
-  phase: 'sending' | 'ok' | 'too_soon' | 'no_scene' | 'not_seated' | 'failed'
-}
-
-const EMPTY_CHAT_LOG: ChatLog = { cena: [], global: [] }
-const NO_CHAT_UNREAD: ChatUnread = { cena: [], global: [] }
-
-/** O registro do chat com a lista de `channel` trocada por `list`. */
-function withChatChannel(log: ChatLog, channel: ChatChannel, list: readonly ChatEntry[]): ChatLog {
-  return channel === 'cena' ? { ...log, cena: list } : { ...log, global: list }
-}
-
-/** As marcas do chat com as de `channel` trocadas por `ids`. */
-function withUnreadChannel(unread: ChatUnread, channel: ChatChannel, ids: readonly string[]): ChatUnread {
-  return channel === 'cena' ? { ...unread, cena: ids } : { ...unread, global: ids }
-}
-
-/**
- * As marcas depois que a lista de `channel` virou `list`: só fica a das
- * mensagens que continuam nela (a que saiu pelo teto ou com a troca de cena
- * não tem mais o que mostrar). Nada saiu = o mesmo objeto.
- */
-function unreadKeptIn(unread: ChatUnread | undefined, channel: ChatChannel, list: readonly ChatEntry[]): ChatUnread | undefined {
-  if (unread === undefined || unread[channel].length === 0) return unread
-  const present = new Set(list.map((entry) => entry.id))
-  const ids = unread[channel].filter((id) => present.has(id))
-  return ids.length === unread[channel].length ? unread : withUnreadChannel(unread, channel, ids)
-}
-
-/**
- * As marcas depois do `chat.history` de `channel`: fica a das mensagens que
- * continuam na lista e volta a de `before` (as de antes do último `welcome`)
- * cuja mensagem voltou nela. A história em si nunca acende marca nova.
- */
-function unreadAfterHistory(unread: ChatUnread | undefined, before: readonly string[], channel: ChatChannel, list: readonly ChatEntry[]): ChatUnread | undefined {
-  const kept = unreadKeptIn(unread, channel, list)
-  const base = kept ?? NO_CHAT_UNREAD
-  const present = new Set(list.map((entry) => entry.id))
-  const back = before.filter((id) => present.has(id) && !base[channel].includes(id))
-  return back.length === 0 ? kept : withUnreadChannel(base, channel, [...base[channel], ...back])
-}
-
-export interface ClueShow {
-  to: string
-  /** `too_soon`: o mestre pediu um instante entre duas pistas mostradas; o colega segue na cena. */
-  phase: 'sending' | 'ok' | 'failed' | 'too_soon'
-}
-
-/** "Mostrar meu mapa a…": as mesmas fases do "Mostrar para…" da pista. */
-export type MapShare = ClueShow
-
-/** Quanto tempo o aviso "Ana mostrou o próprio mapa a você" fica na tela. */
-export const MAP_SHARED_NOTICE_TTL_MS = 5000
-
-/** Põe a pista no fim do caderno; a mesma (mesmo id) sai de onde estava. Passou do teto, sai a mais antiga. */
-function withClue(book: readonly ClueEntry[], clue: ClueEntry): ClueEntry[] {
-  return [...book.filter((entry) => entry.id !== clue.id), clue].slice(-CLUEBOOK_MAX_CLUES)
-}
-
-/** `devagar`: o host leu o "Dar a…"/"Pagar a…" cedo demais duas vezes (`dar.devagar`, protocoloDoDevagar.ts); não é motivo do `protocol.ts`. */
-export type RecusaDoDar<Motivo> = Motivo | 'devagar'
-/** O reenvio sai um pouco depois do que o host pediu: o relógio dele e o setTimeout daqui não batem ao milissegundo. */
-const FOLGA_DO_REENVIO_MS = 20
-/** Um 2º `dar.devagar` do mesmo pedido só conta como "o reenvio também voltou" até esta idade do reenvio. */
-const REENVIO_DO_DAR_VALE_MS = 5_000
-
-/**
- * Onde está o "Pegar" (ou o "Dar a…"). `sent` espera o mestre (`direct`: o
- * pino é livre, ninguém decide); `taken` leva o nome do que agora está com o
- * jogador. `id` novo repete o aviso.
- */
-export type ItemNotice =
-  | { id: number; phase: 'sent'; direct: boolean }
-  /** `imagem`: a referência de mídia do item pego, para a miniatura do aviso (21/11/2026); ausente = as iniciais. */
-  | { id: number; phase: 'taken'; nome: string; imagem?: string }
-  | { id: number; phase: 'denied' }
-  | { id: number; phase: 'rejected'; reason: PinTakeRejection }
-  | { id: number; phase: 'give_rejected'; reason: RecusaDoDar<ItemGiveRejection> }
-  | { id: number; phase: 'coins_rejected'; reason: RecusaDoDar<CoinsGiveRejection> }
-  /** DAR ITEM (decisão 8): o item ou as moedas mudaram de mão; `papel` diz se ele deu ou recebeu (`item.given`). */
-  | { id: number; phase: 'given'; papel: 'deu' | 'recebeu'; verbo: 'deu' | 'pagou'; oQue: string; quem: string }
-  /**
-   * TROCA COM NPC (N1, 02/12; `net/protocoloDaTroca.ts`): o pedido ao NPC está na Caixa do mestre (`npc_pedido`,
-   * fica até a resposta), o mestre aceitou (`npc_aceito`) ou recusou (`npc_recusado`, com o motivo), ou o host
-   * recusou antes do mestre (`npc_invalido`: longe, sumiu, a batalha).
-   */
-  | { id: number; phase: 'npc_pedido'; oQue: string; quem: string }
-  | { id: number; phase: 'npc_aceito'; oQue: string; quem: string }
-  | { id: number; phase: 'npc_recusado'; motivo: string }
-  | { id: number; phase: 'npc_invalido'; motivo: string }
-  /**
-   * O NPC ENTREGA (N2, 02/12; `troca.entregue`): o mestre entregou, pelo NPC `quem`, um item ou moedas a uma ficha
-   * dele: "Hector 2 te entregou Barra de Ouro". `imagem`: a referência de mídia do item, para a miniatura (como o
-   * `taken`); ausente = as iniciais.
-   */
-  | { id: number; phase: 'npc_entregou'; quem: string; verbo: 'entregou' | 'pagou'; oQue: string; imagem?: string }
-
-/**
- * MOEDAS E TROCA: `open` espera a resposta dele; `answered` e `countered`
- * esperam o host ou o mestre; o resto é como a troca acabou.
- */
-export type TradePhase = 'open' | 'answered' | 'countered' | TradeClosedResult
-
-/** A oferta do mestre como a tela a mostra. `id` novo remonta o cartão. */
-export interface TradeOfferState extends Omit<TradeOfferMessage, 'type'> {
-  id: number
-  phase: TradePhase
-}
-
-/**
- * LOJA COM PREÇOS: onde está o "Quero". `sent` espera o mestre (sem prazo:
- * o host guarda o pedido até ele responder ou o jogador cair); `sold` e
- * `denied` são a resposta do mestre; o resto é a recusa do host.
- */
-export type CompraPhase = 'sent' | 'sold' | 'denied' | PinBuyRejection
-
-/**
- * O último "Quero": a mercadoria `itemId` da banca `pinId`, com o `nome` que
- * o jogador leu na hora (a banca pode sair do recorte antes da resposta).
- * `id` novo repete o aviso.
- */
-export interface CompraNotice {
-  id: number
-  pinId: string
-  itemId: string
-  nome: string
-  phase: CompraPhase
-}
-
-/**
- * Onde está a mão do jogador. `waiting` fica até o mestre responder (ou ele
- * baixar); `seen` ("O mestre viu") e `too_soon` ("espere um instante") somem
- * sozinhos depois de `CALL_NOTICE_TTL_MS`. A resposta escrita do mestre não
- * mora aqui: vira `note`, o mesmo cartão do recado.
- */
-export type CallNotice = { id: number; phase: 'waiting'; reason: CallReason } | { id: number; phase: 'seen' } | { id: number; phase: 'too_soon' }
-
-/** A resposta do host ao "Puxar a alavanca": puxou, ou por que nada se moveu. */
-export type LeverPhase = 'pulled' | PinLeverRejection
-/**
- * Onde está o pedido de ficha: `sent` (saiu, o host ainda não respondeu) ou o
- * estado que o host mandou. `name` é o nome da ficha na hora do pedido: a
- * lista pode mudar (ela sai quando outro a leva) e a tela ainda precisa dizer qual.
- */
-export interface SeatClaimNotice {
-  id: number
-  phase: 'sent' | SeatClaimState
-  tokenId: string
-  name: string
 }
 
 /** Subconjunto do WebSocket do browser que este cliente usa. */
