@@ -23,10 +23,11 @@
 // player, decodificada no próprio navegador, e conta de pixel aceso dentro do
 // retângulo de cada sala. `mapStore`, `PlayerMemory` e `data-explored-cells`
 // não são lidos em lugar nenhum: são números que o app escreve sobre si mesmo,
-// não o que o olho do jogador vê. Até a régua de mundo→tela sai da foto: a
-// moldura do mapa (fora do mapa o fundo é 0x111111, dentro a névoa fechada é
-// preto puro) dá origem e escala, então pan ou enquadramento diferente não
-// desloca a medição em silêncio.
+// não o que o olho do jogador vê. A régua de mundo→tela é a câmera que o
+// próprio canvas publica (`data-camera`), e a foto a confere a cada passo: o
+// token azul tem de aparecer onde ela diz (`andarAte`), senão o teste para. O
+// jogador desliga "Câmera segue minha ficha" e afasta o mapa antes de andar:
+// com a câmera parada, as três fotos medem o mesmo retângulo da tela.
 //
 // POR QUE A COMPARAÇÃO É JUSTA. O raio de visão é encolhido para 250 px pelo
 // próprio controle do mestre ("Raio de visão", RoomPanel.tsx), então de fora
@@ -63,57 +64,57 @@ import { installTauriFsStub } from './helpers/tauriFsStub'
 test.use({ trace: 'off', video: 'off' })
 
 const CODE = 'SALAS1'
-/** Mapa do formulário "Criar mapa" com os valores padrão (screens/NewDungeonMap.tsx:15-17). */
-const MUNDO = { w: 30 * 64, h: 20 * 64 } // 1920 x 1280
 /** Viewport do playwright.config.ts. */
 const VIEW = { width: 1280, height: 800 }
 /** Raio que o mestre escolhe no painel Jogo (VISION_RADIUS_MIN 50 + 4 passos de 50). */
 const RAIO = 250
 
 /**
- * Geometria, em px do canvas do EDITOR — que, com a câmera 1:1 do mapa recém
- * criado, é px de mundo. As duas salas têm exatamente 360 x 210, uma de cada
- * lado do corredor. Nada é desenhado antes de x=460 nem acima de y=90: o painel
- * do editor cobre o canvas dele até x~280, a barra de ferramentas flutua até
- * y~70, e o painel do jogador flutua sobre o canvas dele até x~260 de tela
- * (o controle positivo (d) confere).
+ * Geometria, em px do canvas do EDITOR — que, com a câmera 1:1 do Ctrl+0, é px
+ * de mundo. As duas salas têm exatamente 320 x 256 (cantos em múltiplos de 64: o
+ * encaixe não mexe), uma de cada lado do corredor. Tudo cabe entre o livro do
+ * mestre (até x~330) e a lombada do livro da mesa (x~1216), abaixo do nome do
+ * mapa (y~58) e acima da barra de ferramentas (y~690). Na tela do jogador, o
+ * painel flutua sobre o canvas (o controle positivo (d) confere).
  */
-const SALA_E = { x0: 460, y0: 90, x1: 820, y1: 300 }
-const SALA_D = { x0: 880, y0: 90, x1: 1240, y1: 300 }
+const SALA_E = { x0: 384, y0: 64, x1: 704, y1: 320 }
+const SALA_D = { x0: 832, y0: 64, x1: 1152, y1: 320 }
+/** Onde o token novo nasce: o centro da área livre do editor a 100%. */
+const BERCO = { x: 672, y: 416 }
+/** Para onde o mestre leva o token antes de abrir a mesa: a mais de 250 px das duas salas. */
+const PARTIDA = { x: 800, y: 608 }
 /**
- * Aproximação máxima de cada sala: é daqui que sai a foto "ao vivo" dela. Fica
- * mais perto da parede do que o ponto onde o token nasce (o centro da área
- * visível do editor, App.tsx:926-929, y=400 no corredor), então nenhum quadro
- * anterior mostrou mais da sala do que estas fotos.
+ * Aproximação máxima de cada sala: é daqui que sai a foto "ao vivo" dela. O
+ * jogador só entra com o token na PARTIDA, então nenhum quadro anterior mostrou
+ * mais da sala do que estas fotos.
  */
-const PERTO_E = { x: (SALA_E.x0 + SALA_E.x1) / 2, y: 370 }
-const PERTO_D = { x: (SALA_D.x0 + SALA_D.x1) / 2, y: 370 }
+const PERTO_E = { x: (SALA_E.x0 + SALA_E.x1) / 2, y: 416 }
+const PERTO_D = { x: (SALA_D.x0 + SALA_D.x1) / 2, y: 416 }
 /** Fundo do corredor: a mais de 250 px das duas salas, então as duas viram memória pura. */
-const LONGE_E = { x: PERTO_E.x, y: 700 }
-const LONGE_D = { x: PERTO_D.x, y: 700 }
+const LONGE_E = { x: PERTO_E.x, y: 736 }
+const LONGE_D = { x: PERTO_D.x, y: 736 }
 /** Canto do mapa onde o token nunca chegou perto. */
-const NUNCA_VISTO = { x0: 1500, y0: 1000, x1: 1750, y1: 1150 }
+const NUNCA_VISTO = { x0: 640, y0: 1010, x1: 760, y1: 1160 }
+/** Escala máxima da tela do jogador para as duas salas e o canto escuro caberem juntos, fora do painel. */
+const ESCALA_AFASTADA = 0.6
+/** Distância entre o painel do jogador e a sala da esquerda, em px de CSS. */
+const FOLGA_DO_PAINEL = 30
 
 /** Margem para dentro das paredes, para o recorte não medir a própria linha da parede. */
 const RECUO = 10
 /** Luminância mínima para o pixel contar como "conhecido". Névoa fechada é preto puro (alfa 1). */
 const LIMIAR_DE_LUZ = 10
-/** Luminância que separa o lado de FORA do mapa (0x111111 ≈ 17) da névoa fechada (0). */
-const LIMIAR_DA_MOLDURA = 8
 /** Salto de borda, em px de CSS, que já é degrau de célula e não curva de visão. */
 const SALTO_DE_DEGRAU = 4
 /** O Pixi pinta no rAF seguinte; o snapshot ainda faz a volta pela rede falsa. */
 const PINTURA_MS = 400
 /** Um humano não solta o botão no mesmo quadro do último movimento. */
 const PAUSA_ANTES_DE_SOLTAR_MS = 120
-/** Linha e coluna da foto usadas para achar a moldura do mapa: longe do painel e da visão. */
-const LINHA_DA_MOLDURA = 700
-const COLUNA_DA_MOLDURA = 1100
 
 type Retangulo = { x0: number; y0: number; x1: number; y1: number }
 type Ponto = { x: number; y: number }
 
-/** Régua mundo→tela, tirada da própria foto. */
+/** Régua mundo→tela: a câmera publicada pelo canvas. */
 interface Regua {
   origem: Ponto
   escala: number
@@ -131,14 +132,19 @@ interface Medida {
 /** O que `locator.screenshot()` devolve — sem @types/node no tsconfig dos e2e. */
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
 
+/** O canvas do MAPA: o dado 3D tem canvas só dele. */
+function canvasDoMapa(page: Page) {
+  return page.locator('canvas[data-camera]').first()
+}
+
 async function caixaDoCanvas(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }
 
 async function fotografar(page: Page): Promise<string> {
-  const foto: Foto = await page.locator('canvas').screenshot()
+  const foto: Foto = await canvasDoMapa(page).screenshot()
   return foto.toString('base64')
 }
 
@@ -160,20 +166,15 @@ function cruza(a: Retangulo, b: Retangulo): boolean {
 }
 
 /**
- * Lê da foto a moldura do mapa e o token azul do próprio jogador.
- *
- * Moldura: fora do retângulo do mapa o fundo é 0x111111 (player/PlayerView.tsx:70)
- * e dentro, onde o jogador nada conhece, a névoa é preto puro. A borda entre os
- * dois dá origem e escala da câmera sem perguntar nada ao app — se ele
- * enquadrar diferente, a régua acompanha em vez de medir o lugar errado.
+ * Lê da foto o centro do token azul do próprio jogador.
  *
  * Token: 0x3b82f6 (`OWN_TOKEN_COLOR`). Pixel dentro da caixa do painel é
  * ignorado: o rádio "Heroi" do painel é do mesmo azul e puxaria o centro.
  */
-async function lerTela(page: Page, b64: string, painel: Retangulo) {
+async function lerToken(page: Page, b64: string, painel: Retangulo): Promise<Ponto | null> {
   const box = await caixaDoCanvas(page)
   return page.evaluate(
-    async ({ foto, painel: semPainel, larguraCss, limiarMoldura, linha, coluna }) => {
+    async ({ foto, painel: semPainel, larguraCss }) => {
       const blob = await (await fetch(`data:image/png;base64,${foto}`)).blob()
       const bmp = await createImageBitmap(blob)
       const canvas2d = document.createElement('canvas')
@@ -184,27 +185,6 @@ async function lerTela(page: Page, b64: string, painel: Retangulo) {
       ctx.drawImage(bmp, 0, 0)
       const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height)
       const escalaFoto = bmp.width / larguraCss
-      const luz = (px: number, py: number): number => {
-        const i = (py * width + px) * 4
-        return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-      }
-
-      const py = Math.round(linha * escalaFoto)
-      let esquerda = -1
-      let direita = -1
-      for (let px = 0; px < width; px += 1) {
-        if (luz(px, py) >= limiarMoldura) continue
-        if (esquerda < 0) esquerda = px
-        direita = px
-      }
-      const px = Math.round(coluna * escalaFoto)
-      let topo = -1
-      for (let y = 0; y < height; y += 1) {
-        if (luz(px, y) < limiarMoldura) {
-          topo = y
-          break
-        }
-      }
 
       let somaX = 0
       let somaY = 0
@@ -226,21 +206,46 @@ async function lerTela(page: Page, b64: string, painel: Retangulo) {
         }
       }
 
-      return {
-        moldura: { esquerda: esquerda / escalaFoto, direita: direita / escalaFoto, topo: topo / escalaFoto },
-        token: n === 0 ? null : { x: somaX / n / escalaFoto, y: somaY / n / escalaFoto },
-      }
+      return n === 0 ? null : { x: somaX / n / escalaFoto, y: somaY / n / escalaFoto }
     },
-    { foto: b64, painel, larguraCss: box.width, limiarMoldura: LIMIAR_DA_MOLDURA, linha: LINHA_DA_MOLDURA, coluna: COLUNA_DA_MOLDURA },
+    { foto: b64, painel, larguraCss: box.width },
   )
 }
 
-function reguaDe(moldura: { esquerda: number; direita: number; topo: number }): Regua {
-  const escala = (moldura.direita - moldura.esquerda + 1) / MUNDO.w
-  if (!(escala > 0.5 && escala < 0.7)) {
-    throw new Error(`a moldura do mapa não foi reconhecida na foto (escala ${escala.toFixed(3)}): a régua mundo→tela não vale`)
+/** A régua de agora: espera a câmera parar (o zoom é animado) e lê origem e escala dela. */
+async function reguaDe(page: Page): Promise<Regua> {
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvasDoMapa(page).getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  return { origem: { x, y }, escala }
+}
+
+/** O jogador afasta o mapa no botão "−" até as duas salas e o canto escuro caberem na tela. */
+async function afastarOMapa(page: Page): Promise<void> {
+  for (let toque = 0; toque < 6 && (await reguaDe(page)).escala > ESCALA_AFASTADA; toque += 1) {
+    await page.getByRole('button', { name: 'Afastar', exact: true }).click()
   }
-  return { origem: { x: moldura.esquerda, y: moldura.topo }, escala }
+  expect((await reguaDe(page)).escala, 'o botão "Afastar" deveria diminuir o mapa do jogador').toBeLessThanOrEqual(ESCALA_AFASTADA)
+}
+
+/** O jogador puxa o mapa para a direita, pelo chão escuro, até a sala da esquerda sair de trás do painel. */
+async function puxarOMapaParaForaDoPainel(page: Page, painel: Retangulo): Promise<void> {
+  const box = await caixaDoCanvas(page)
+  const regua = await reguaDe(page)
+  const falta = painel.x1 + FOLGA_DO_PAINEL - paraTela(regua, { x: SALA_E.x0, y: SALA_E.y0 }).x
+  if (falta <= 0) return
+  const pega = paraTela(regua, { x: (NUNCA_VISTO.x0 + NUNCA_VISTO.x1) / 2, y: (NUNCA_VISTO.y0 + NUNCA_VISTO.y1) / 2 })
+  await arrastar(page, { x: box.x + pega.x, y: box.y + pega.y }, { x: box.x + pega.x + falta, y: box.y + pega.y })
 }
 
 function paraTela(regua: Regua, p: Ponto): Ponto {
@@ -325,11 +330,12 @@ async function arrastar(page: Page, de: Ponto, ate: Ponto, passos = 14): Promise
   await page.waitForTimeout(PINTURA_MS)
 }
 
-/** Onde está o token do jogador e qual é a régua mundo→tela, tudo lido da foto. */
+/** Onde a foto mostra o token do jogador e qual é a régua mundo→tela. */
 async function olhar(page: Page, painel: Retangulo): Promise<{ regua: Regua; token: Ponto }> {
-  const lido = await lerTela(page, await fotografar(page), painel)
-  if (lido.token === null) throw new Error('o token azul do jogador não está desenhado na tela dele')
-  return { regua: reguaDe(lido.moldura), token: { x: lido.token.x, y: lido.token.y } }
+  const regua = await reguaDe(page)
+  const token = await lerToken(page, await fotografar(page), painel)
+  if (token === null) throw new Error('o token azul do jogador não está desenhado na tela dele')
+  return { regua, token }
 }
 
 /** O jogador arrasta o PRÓPRIO token até o destino; a tela dele confirma que o token chegou. */
@@ -439,6 +445,9 @@ test('duas salas olhadas do mesmo jeito: o que o jogador viu tem de ficar lembra
     if (socket !== null) socket.send(JSON.stringify(msg))
   })
   await enterEditor(page)
+  // O editor abre com o mapa inteiro encaixado: Ctrl+0 volta à câmera 1:1 desta geometria.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   const box = await caixaDoCanvas(page)
   const noCanvas = (p: Ponto): Ponto => ({ x: box.x + p.x, y: box.y + p.y })
   const fotos = `${test.info().project.outputDir}/visao-sala-inteira`
@@ -463,7 +472,7 @@ test('duas salas olhadas do mesmo jeito: o que o jogador viu tem de ficar lembra
   }
   await page.screenshot({ path: `${fotos}/0-mapa-do-mestre.png` })
 
-  // 3. O token do jogador, criado pelo painel Seleção, nasce no centro da área visível — o corredor.
+  // 3. O token do jogador, criado pelo painel Seleção, nasce no centro da área visível; o mestre o leva para o corredor.
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   await page.getByLabel('Nome do novo token').fill('Heroi')
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
@@ -471,11 +480,16 @@ test('duas salas olhadas do mesmo jeito: o que o jogador viu tem de ficar lembra
   // Que o Heroi nasceu, prova a escolha do personagem mais abaixo.
   await expect(page.getByRole('button', { name: 'Adicionar token' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
+  await page.waitForTimeout(PINTURA_MS)
+  await arrastar(page, noCanvas(BERCO), noCanvas(PARTIDA))
+  // Solta a ficha: com ela escolhida, as setas do "Raio de visão" (passo 6) também a empurram uma casa por toque.
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Nada selecionado', { exact: true }), 'Esc deveria soltar a ficha do jogador').toBeVisible()
 
   // 4. O mestre abre a sala.
   await page.getByRole('tab', { name: 'Grupo' }).click()
   await page.getByRole('button', { name: 'Abrir mesa online' }).click()
-  await expect(page.getByText(CODE)).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^Código da mesa online ${CODE}`) })).toBeVisible()
 
   // 5. O jogador entra pela página dele, em outra aba.
   const playerPage = await context.newPage()
@@ -514,14 +528,23 @@ test('duas salas olhadas do mesmo jeito: o que o jogador viu tem de ficar lembra
   await raio.press('Home')
   for (let passo = 0; passo < 4; passo += 1) await raio.press('ArrowRight')
   await expect(page.getByText(`${RAIO} px`), 'o mestre não conseguiu deixar a lanterna do jogador em 250 px').toBeVisible()
-  await page.getByRole('button', { name: /Heroi/ }).click({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Atribuir Heroi' }).click({ timeout: 10_000 })
 
-  await expect(playerPage.locator('canvas')).toBeVisible({ timeout: 15_000 })
+  await expect(canvasDoMapa(playerPage)).toBeVisible({ timeout: 15_000 })
   // O jogador desliga os nomes no painel dele: rótulo branco dentro da sala
-  // mancharia a conta de pixel aceso.
-  await playerPage.getByLabel('Nomes').uncheck()
-  await playerPage.waitForTimeout(PINTURA_MS)
+  // mancharia a conta de pixel aceso. E solta a câmera da ficha, para o mapa ficar parado.
+  await playerPage.getByLabel('Nomes', { exact: true }).uncheck()
+  await playerPage.getByLabel('Câmera segue minha ficha').uncheck()
+  await afastarOMapa(playerPage)
   const painel = await caixaDoPainel(playerPage)
+  await puxarOMapaParaForaDoPainel(playerPage, painel)
+  await playerPage.waitForTimeout(PINTURA_MS)
+  const naPartida = await olhar(playerPage, painel)
+  const partida = paraTela(naPartida.regua, PARTIDA)
+  expect(
+    Math.round(Math.hypot(naPartida.token.x - partida.x, naPartida.token.y - partida.y)),
+    'o jogador deveria entrar com o token no corredor, longe das duas salas: outro ponto de partida já teria mostrado uma delas',
+  ).toBeLessThan(12)
 
   // 7. Ele desce o corredor, atravessa e sobe encostando na sala da DIREITA:
   //    aqui está a aproximação máxima dela, e é esta a foto do que ele viu.
