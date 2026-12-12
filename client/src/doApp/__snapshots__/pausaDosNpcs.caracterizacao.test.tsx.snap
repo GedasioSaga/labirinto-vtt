@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: o botão "Pausar NPCs" da barra de cima > aparece com NPC andando e mostra a pausa da store 1`] = `"<button type="button" class="lb-btn lb-npcs-pausa" aria-pressed="false" aria-keyshortcuts="Shift+P" title="Pausar os NPCs que andam sozinhos (Shift+P)">Pausar NPCs</button>"`;
+
+exports[`App: o botão "Pausar NPCs" da barra de cima > aparece com NPC andando e mostra a pausa da store 2`] = `"<button type="button" class="lb-btn lb-npcs-pausa" aria-pressed="true" aria-keyshortcuts="Shift+P" title="Retomar os NPCs que andam sozinhos (Shift+P)">Retomar NPCs</button>"`;

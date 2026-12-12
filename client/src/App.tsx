@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
 import { NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
 import { useDiceStore } from './stores/diceStore'
@@ -6,18 +6,14 @@ import { andarDoNome } from './lib/stairTravel'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
-import { Toast } from './components/Toast'
 import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
 import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
-import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
-import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
 import { subscribeToDirtyFlag } from './stores/sessionStore'
 import type { RecoveryAutosave } from './stores/recoveryAutosave'
 import type { PendingRecoveryCopy } from './lib/recoveryCopy'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
-import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
 import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge } from './net/hostBridge'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
@@ -25,7 +21,6 @@ import { donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTest
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
 import { useLaserStore } from './stores/laserStore'
 import { useNoiseStore } from './stores/noiseStore'
-import { PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
@@ -40,7 +35,7 @@ import { useCenaQueEspera } from './stores/useCenaQueEspera'
 import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
 import { usePatrulhaAndandoStore } from './stores/patrulhaAndandoStore'
 import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
-import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
+import { useAlgumNpcAndando } from './stores/npcsAndando'
 import { lerDonosDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { applyGatherPlan, planGather } from './lib/gatherParty'
@@ -49,8 +44,6 @@ import { useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import type { Bounds } from './pixi/world'
 import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
-import { FaixaDaColocacao } from './components/FaixaDaColocacao'
-import { LerJuntoDoMestre } from './components/LerJuntoDoMestre'
 import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
@@ -112,6 +105,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { pilhaDeAvisosDoApp } from './doApp/pilhaDeAvisosDoApp'
 import { gruposDoPainel, pecasSelecionadas } from './doApp/selecaoNoPainel'
 import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
 import { acoesDaMochila } from './doApp/mochilaNoEditor'
@@ -375,25 +369,6 @@ function App() {
   // PAUSA GERAL DOS NPCS: o botão da barra de cima só existe com alguém andando sozinho.
   const algumNpcAndando = useAlgumNpcAndando()
   const npcsPausados = usePausaDosNpcsStore((state) => state.pausadaDesde !== null)
-  /**
-   * "Pausar NPCs": congela rotina e patrulha andando para o mestre narrar. Na
-   * barra de cima (fora do fluxo dela, para não pular de lugar quando aparece)
-   * com o livro da mesa recolhido; aberto, ele mora no alto da página Grupo
-   * (`AvisoDosNpcs`) e no "Mais da sala".
-   */
-  const npcsPauseButton = (): ReactNode =>
-    algumNpcAndando && (
-      <button
-        type="button"
-        className="lb-btn lb-npcs-pausa"
-        aria-pressed={npcsPausados}
-        aria-keyshortcuts={PAUSE_NPCS_SHORTCUT}
-        title={`${npcsPausados ? 'Retomar' : 'Pausar'} os NPCs que andam sozinhos (${PAUSE_NPCS_SHORTCUT})`}
-        onClick={alternarPausaDosNpcs}
-      >
-        {npcsPausados ? 'Retomar NPCs' : 'Pausar NPCs'}
-      </button>
-    )
   useFollowPlayer(roomPlayers, () => hostWorldOf({ adventure, activeSceneId, cache: sceneCache }, map))
   // FACÇÃO E ALERTA: o filtro "Quem manda aqui" é da vista do mestre; a legenda sai das salas da cena aberta.
   const filtroFaccoes = useTerritorioStore((state) => state.filtroLigado)
@@ -789,27 +764,7 @@ function App() {
   // por Início e um erro ao abrir um mapa da lista aparecem no menu. A
   // pergunta de trabalho não salvo anda junto pelo mesmo motivo — ela também
   // dispara da lista "Carregar Mapa", fora do editor.
-  const toastStack = (
-    <>
-      <Toast toasts={pilhaDeAvisos.toasts} onDismiss={pilhaDeAvisos.onDismiss} onPausar={pausarAvisos} onRetomar={retomarAvisos} />
-      {unsavedDialog}
-      {screen === 'editor' && <FaixaDaColocacao />}
-      {/* FECHADURA (01/12/2026): o mestre tenta abrir a porta trancada com fechadura pela ficha encostada. */}
-      {screen === 'editor' && <FechaduraDoMestre />}
-      {/* JOGOS DE MESA (09/12/2026): o convite, a escolha do jogo e a janela da partida do mestre. */}
-      {screen === 'editor' && <JogoDeMesaDoMestre />}
-      <LerJuntoDoMestre />
-      {screen === 'editor' && ofertaDaBatalha !== null && (
-        <RetomarBatalhaDialog
-          oferta={ofertaDaBatalha}
-          onRetomar={() => batalhaSalvaRef.current?.retomar()}
-          onEncerrar={() => {
-            for (const linha of batalhaSalvaRef.current?.encerrar() ?? []) useToastStore.getState().push('info', linha)
-          }}
-        />
-      )}
-    </>
-  )
+  const toastStack = pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
 
   const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath })
   if (telaDeFora !== null) return telaDeFora
@@ -890,7 +845,7 @@ function App() {
     mesaAVista, editorRootRef, toastStack, colocandoInvocado, canvasHostRef, apertarNoMapa, gridAlignPreview, batalhaNaCenaAberta, batalhaDBTNaCenaAberta, vezTokenId,
     judgeNaCenaAberta, batalhaDBTNaTela, judgeDBT, gestoDoJudge, soltarJudge, fotoDaForma, selosNasFichas, setBackgroundImageSize, resetZoomRequest, sceneCameraRequest,
     canvasObstacles, setTokenMenu, imageExporterRef, esperasDoMapaRef, fantasmaDaVisao, fichaDoFantasma, miraDoMestreLigada, miraDBTLigada, chaveDaCenaAberta, tokenMenu,
-    tokenDoMenu, jogadoresDoMenu, closeTokenMenu, editorTopRef, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala, npcsPauseButton,
+    tokenDoMenu, jogadoresDoMenu, closeTokenMenu, editorTopRef, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala,
     editorBaseRef, armarPelaBarra, lastDrawingTool, mestreEmBatalha, setRightOpen, rightColumnRef, chatUnread, algumNpcAndando, npcsPausados, chatDaMesa,
     paginaDaBatalhaDBT, esperandoNaBatalha, handleCreateScene, scenePeople, waitingSince, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm,
     setSceneAlarm, pausedScenes, handleToggleScenePause, configuringSceneId, andarDaCena, configuringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor,

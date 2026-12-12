@@ -126,7 +126,6 @@ export type ContextoDaTelaDoEditor = ContextoDoLivroDoMestre &
     cenasExpandidas: boolean
     setCenasExpandidas: Dispatch<SetStateAction<boolean>>
     sala: RoomPanelProps | undefined
-    npcsPauseButton: () => ReactNode
     armarPelaBarra: (tool: DrawingTool) => void
     chatUnread: ChatUnread
     algumNpcAndando: boolean
@@ -151,7 +150,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
     batalhaDBTNaCenaAberta, vezTokenId, judgeNaCenaAberta, batalhaDBTNaTela, judgeDBT, gestoDoJudge, soltarJudge, fotoDaForma, selosNasFichas, setBackgroundImageSize,
     resetZoomRequest, sceneCameraRequest, canvasObstacles, handleTravelPin, roomPlayers, setTokenMenu, hostBridgeRef, handleAddToken, setShortcutsOpen, imageExporterRef,
     esperasDoMapaRef, fantasmaDaVisao, fichaDoFantasma, miraDoMestreLigada, miraDBTLigada, chaveDaCenaAberta, tokenMenu, tokenDoMenu, jogadoresDoMenu, updateToken, room,
-    closeTokenMenu, editorTopRef, scenesPanel, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala, npcsPauseButton, editorBaseRef, activeTool,
+    closeTokenMenu, editorTopRef, scenesPanel, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala, editorBaseRef, activeTool,
     armarPelaBarra, lastDrawingTool, variantBindings, mestreEmBatalha, setRightOpen, rightColumnRef, chatUnread, algumNpcAndando, npcsPausados, chatDaMesa,
     paginaDaBatalhaDBT, map, adventure, esperandoNaBatalha, activeSceneId, sceneCache, pisoAtivo, handleCreateScene, scenePeople, waitingSince, notificarPontes,
     handleDuplicateScene, handleDeleteScene, sceneAlarm, setSceneAlarm, soarAlarme, pausedScenes, handleToggleScenePause, setConfiguringSceneId, configuringSceneId,
@@ -159,6 +158,25 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
     setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos, shortcutsOpen, mundoNoEditor,
     aplicarItensDoMestre, garantirAventuraDoMapa, exportImageState, handleExportImage, setExportImageState, diceRolls,
   } = ctx
+  /**
+   * "Pausar NPCs": congela rotina e patrulha andando para o mestre narrar. Na
+   * barra de cima (fora do fluxo dela, para não pular de lugar quando aparece)
+   * com o livro da mesa recolhido; aberto, ele mora no alto da página Grupo
+   * (`AvisoDosNpcs`) e no "Mais da sala".
+   */
+  const npcsPauseButton = (): ReactNode =>
+    algumNpcAndando && (
+      <button
+        type="button"
+        className="lb-btn lb-npcs-pausa"
+        aria-pressed={npcsPausados}
+        aria-keyshortcuts={PAUSE_NPCS_SHORTCUT}
+        title={`${npcsPausados ? 'Retomar' : 'Pausar'} os NPCs que andam sozinhos (${PAUSE_NPCS_SHORTCUT})`}
+        onClick={alternarPausaDosNpcs}
+      >
+        {npcsPausados ? 'Retomar NPCs' : 'Pausar NPCs'}
+      </button>
+    )
   return (
     <div
       className="lb-editor"
