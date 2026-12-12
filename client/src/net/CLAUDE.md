@@ -94,6 +94,13 @@
   - `somNaRede.ts`: os sons ao vivo (`parseSomHostMessage`, `parseSomFalhou`). `cortesDeTexto.ts`: os `clamp*` (corte no teto sem meia letra).
   - `leitorDoJogador.ts`: o `parsePlayerMessage` (o switch pelo `type`) e as partes dele (`parseJoin`, `parseTokenMove`...). Mensagem nova do jogador: a interface e a entrada na união em `mensagensDoJogador.ts`, o `case` aqui.
   - Os leitores do que o jogador recebe: `leitoresDosRecados.ts` (recado, alarme, abalo, caderno, teste secreto, grupo, assentos, `isRoomName`, a tela), `leitoresDoChatEDasPistas.ts` (chat, pistas, coleções, mapa passado, correio) e `leitoresDasAcoesEDoMapa.ts` (ação na ficha, encontro marcado, laser, destinos, dado, marca, rota, troca, chamado).
+- `batalha/`: os pedaços que saíram do `protocoloDaBatalha.ts` (Fase 3, 12/12). O `protocoloDaBatalha.ts` só reexporta, em listas com nome; quem importa dele não muda. Export novo daqui que alguém lê por `./protocoloDaBatalha` entra também na lista de reexport dele. Os módulos nunca importam `../protocoloDaBatalha`. Sem ciclo, nesta ordem:
+  - `mensagensDaBatalha.ts`: os tetos (`ID_DA_BATALHA_MAX`, `RODADA_MAX`...), uma interface por mensagem, as uniões (`BatalhaPlayerMessage`, `BatalhaHostMessage`), a mira no fio e o `motivoNoFio`.
+  - `leitoresComunsDaBatalha.ts`: `inteiroAte`, `idOuNulo`, `lerLista`, `cheia`, `lerTexto`, `lerInteiro` (só entre os módulos de `batalha/`).
+  - `pedidosDaBatalha.ts`: os `parseBatalha*` e `lerPedidoDe*` do jogador ao host.
+  - `estadoDaBatalhaNoFio.ts`: o `lerEstadoParaJogador` (o recorte `batalha.estado`), o `parseBatalhaEstado` e o `parseBatalhaAliados`.
+  - `efeitosEMiraDaBatalha.ts`: `parseBatalhaEfeitos`, `parseBatalhaResultado`, `parseBatalhaMira`, `parseBatalhaMiraNaMesa`.
+  - Teste: `protocoloDaBatalha.caracterizacao.test.ts` prende a lista do que o `protocoloDaBatalha.ts` exporta em runtime, os tetos e a recusa da entrada torta.
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
 - `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/` (a ponte da Visão de jogador).
