@@ -37,11 +37,6 @@ export function listarCarimbos(): readonly CarimboDoCatalogo[] {
   return lista
 }
 
-/** Muda a cada troca do registro: quem assou um desenho do pacote sabe que precisa assar de novo. */
-export function versaoDoCatalogoDeCarimbos(): number {
-  return versao
-}
-
 export function assinarCarimbos(ouvinte: () => void): () => void {
   ouvintes.add(ouvinte)
   return () => {

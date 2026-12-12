@@ -64,16 +64,6 @@ function avisar(): void {
   for (const o of [...ouvintes]) o()
 }
 
-/** O que os traços prontos pesam na placa, por palco (o portão de memória da integração lê este número). */
-export function bytesDosTracosDesenhados(): number {
-  let soma = 0
-  for (const e of estados.values()) {
-    if (e.tipo !== 'pronto') continue
-    soma += e.pronto.tipo === 'face' ? e.pronto.face.bytes : e.pronto.borda.bytes
-  }
-  return soma
-}
-
 function bytesNaPlaca(largura: number, altura: number): number {
   return Math.ceil(largura * altura * 4 * FATOR_DOS_MIPS)
 }

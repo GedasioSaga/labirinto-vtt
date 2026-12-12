@@ -630,10 +630,3 @@ export function pintarLinhasDesenhado(chao: ChaoDesenhado, pedaco: Pedaco, p: Pi
   }
   p.linha = fim
 }
-
-/** O pedaço inteiro de uma vez (a comparação com o Godot e a folha). */
-export function pintarPedacoDesenhado(chao: ChaoDesenhado, pedaco: Pedaco): Uint8ClampedArray {
-  const p = comecarPedacoDesenhado(chao, pedaco)
-  pintarLinhasDesenhado(chao, pedaco, p, LADO_DO_PEDACO)
-  return p.pixels
-}

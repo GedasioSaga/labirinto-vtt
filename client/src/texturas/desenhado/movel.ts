@@ -22,10 +22,8 @@
 
 import { PX_POR_CASA, type Camada, type FormaDoMovel, type GeometriaDaCercaEmCasas, type MovelCarregado, type ParamsDoMovel, type PecasDaCerca, type Pedido, type Rampa, type Rgb, type SombraDoMovel, type Vista } from './doMovel/tipos'
 
-export { PX_POR_CASA } from './doMovel/tipos'
 export type {
-  Camada, Esticar, FormaDoMovel, GeometriaDaCercaEmCasas, ImagemDoPacote, MovelCarregado, ParamsDoMovel, PecasDaCerca, Pedido, Rampa, Rgb, SombraDoMovel,
-  VarianteDoMovel, Vista, VistaDoMovel,
+  Camada, GeometriaDaCercaEmCasas, ImagemDoPacote, MovelCarregado, ParamsDoMovel, Pedido, Rampa, Rgb, SombraDoMovel, Vista,
 } from './doMovel/tipos'
 export { lerParamsDoMovel, rgbDoHex } from './doMovel/leitura'
 

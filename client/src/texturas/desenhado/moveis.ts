@@ -99,13 +99,6 @@ function bytesDe(e: Entrada): number {
   return e.estado.tipo === 'pronto' || e.estado.tipo === 'carregando' ? e.estado.bytes : 0
 }
 
-/** Memória comum dos móveis do Desenhado agora: as imagens decodificadas mais as formas tingidas. */
-export function bytesDosMoveisDesenhados(): number {
-  let soma = tingidos.bytes
-  for (const e of entradas.values()) soma += bytesDe(e)
-  return soma
-}
-
 /** Avisado quando um móvel fica pronto (quem pintou o Atual no lugar dele repinta). */
 export function assinarMoveisDesenhados(ouvinte: () => void): () => void {
   ouvintes.add(ouvinte)

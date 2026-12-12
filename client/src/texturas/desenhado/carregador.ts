@@ -105,11 +105,6 @@ function avisar(): void {
   for (const o of [...ouvintes]) o()
 }
 
-/** O item já está decodificado? */
-export function desenhadoPronto(id: IdDoDesenhado): boolean {
-  return entradas.get(id)?.estado.tipo === 'pronto'
-}
-
 /** Abre espaço para `bytes` soltando os itens de outras cenas; `false` = nem assim cabe neste mapa. */
 function abrirEspaco(bytes: number): boolean {
   let total = bytesDoDesenhado()

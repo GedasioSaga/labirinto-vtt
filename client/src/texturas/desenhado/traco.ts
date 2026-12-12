@@ -299,11 +299,6 @@ export function alturaDaVista(tPx: number, teto: AlturaDoTraco, limites: readonl
 
 // ---------- a luz (11.5) e a borda (11.11) ----------
 
-/** A parte da luz que vem da normal do trecho (o resto é do relevo, por pixel, no shader). */
-export function luzDaFace(face: Pick<FaceDoTraco, 'luz'>, baixo: Pt): number {
-  return face.luz.face * (baixo[0] * LUZ_DO_TRACO[0] + baixo[1] * LUZ_DO_TRACO[1])
-}
-
 /** Onde a borda começa no período (px do traço), pelo id do traço: duas beiras vizinhas não batem o mesmo desenho. */
 export function desvioDaBorda(borda: Pick<BordaDoTraco, 'comprimentoPx'>, id: string): number {
   return hash(0, 2, hashDoId(id)) * borda.comprimentoPx
@@ -318,12 +313,6 @@ export function linhaDaBorda(borda: Pick<BordaDoTraco, 'linhas'>, ancora: 'beira
   const candidatas = borda.linhas.filter((l) => l.ancora === ancora)
   if (ancora === 'pe') return chao === 'agua' ? (candidatas[0] ?? null) : null
   return (chao === null ? undefined : candidatas.find((l) => l.chao.includes(chao))) ?? candidatas[0] ?? null
-}
-
-/** A rampa suave de 0 a 1 entre `a` e `b` (o alfa da borda onde a beira afina). */
-export function suave(a: number, b: number, x: number): number {
-  const u = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return u * u * (3 - 2 * u)
 }
 
 // ---------- a malha (os números de cada vértice; o shader faz a conta por pixel) ----------
