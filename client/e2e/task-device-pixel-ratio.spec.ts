@@ -17,7 +17,8 @@ type CanvasDensity = { dpr: number; cssWidth: number; cssHeight: number; width: 
 
 async function canvasDensity(page: Page): Promise<CanvasDensity> {
   return page.evaluate(() => {
-    const canvas = document.querySelector('canvas')
+    // O jogador tem outro canvas (o dado da bandeja): o do mapa é o que publica a câmera.
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
     if (!canvas) throw new Error('canvas ausente')
     const rect = canvas.getBoundingClientRect()
     return { dpr: window.devicePixelRatio, cssWidth: rect.width, cssHeight: rect.height, width: canvas.width, height: canvas.height }
@@ -107,12 +108,26 @@ const CODE = 'ABC123'
 const GRID = 50
 const WORLD_W = 1000
 const WORLD_H = 600
-const FIT_MARGIN = 24 // igual a PlayerView.tsx
-const VIEWPORT = { width: 1280, height: 800 } // playwright.config.ts
 
-function worldToScreen(x: number, y: number): { x: number; y: number } {
-  const scale = Math.min((VIEWPORT.width - FIT_MARGIN * 2) / WORLD_W, (VIEWPORT.height - FIT_MARGIN * 2) / WORLD_H)
-  return { x: VIEWPORT.width / 2 + (x - WORLD_W / 2) * scale, y: VIEWPORT.height / 2 + (y - WORLD_H / 2) * scale }
+/** Mundo → tela pela câmera que o canvas do mapa publica (`data-camera`), depois que ela para de seguir a ficha. */
+async function cameraDoJogador(page: Page): Promise<(x: number, y: number) => { x: number; y: number }> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do jogador não parou' },
+    )
+    .toBe(true)
+  const [camX, camY, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (!caixa) throw new Error('canvas sem bounding box')
+  return (x, y) => ({ x: caixa.x + x * escala + camX, y: caixa.y + y * escala + camY })
 }
 
 function buildPlayerMap(): MapData {
@@ -161,16 +176,17 @@ test('3. jogador: backbuffer em pixels físicos e arrasto leva o token ao ponto 
   await page.getByLabel('Código da mesa online').fill(CODE)
   await page.getByLabel('Seu nome').fill('Ana')
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/)
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible()
   expect(playerId).not.toBeNull()
   session.assignToken(playerId!, 'tok-a')
   dispatch(session.broadcast(map).outbound)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas[data-camera]').first()).toBeVisible()
   await expect(page.locator('[data-tokens-count]')).toHaveAttribute('data-tokens-count', '1')
   await page.waitForTimeout(300)
 
   expectPhysicalBackbuffer(await canvasDensity(page), DPR)
 
+  const worldToScreen = await cameraDoJogador(page)
   const a = worldToScreen(250, 300)
   const b = worldToScreen(350, 300)
   await page.mouse.move(a.x, a.y)
