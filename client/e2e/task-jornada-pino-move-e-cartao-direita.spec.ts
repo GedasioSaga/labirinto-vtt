@@ -40,8 +40,6 @@ const PINTURA_MS = 400
  * tela do jogador vira SINAL de mapa, não toque no pino.
  */
 const TOQUE_MS = 120
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 const DESCRICAO = 'Porta de ferro enferrujada com uma marca de garra funda'
 
 /** Nome de pino: a barra pode chamar de "Pino" ou "Ponto de interesse"; os dois servem. */
@@ -198,16 +196,28 @@ function acharObjetoComTexto(valor: unknown, texto: string): PontoDoMundo | null
   return null
 }
 
-/** Ponto de mundo → ponto de tela do jogador, pela MESMA conta de câmera do PlayerView. */
-async function pontoNaTelaDoJogador(jogador: Page, mundo: PontoDoMundo, largura: number, altura: number): Promise<Ponto> {
-  return jogador.evaluate(
-    async ({ mundo, largura, altura, margem }) => {
-      const mod = await import('/src/pixi/world.ts')
-      const camera = mod.fitCamera({ minX: 0, minY: 0, maxX: largura, maxY: altura }, { width: window.innerWidth, height: window.innerHeight }, margem)
-      return { x: Math.round(mundo.x * camera.scale + camera.x), y: Math.round(mundo.y * camera.scale + camera.y) }
-    },
-    { mundo, largura, altura, margem: FIT_MARGIN },
-  )
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** Crava um pino com a ferramenta da barra, no ponto de tela pedido. */
@@ -342,12 +352,15 @@ test('3. na tela do jogador o cartão do pino abre à direita, sem tapar o centr
   await nomeDoToken.click()
   await nomeDoToken.pressSequentially('Heroi', { delay: 15 })
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' }), 'o token do jogador não foi criado').toBeVisible()
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): a prova de que o token nasceu é a
+  // página Ficha, que sem seleção lista o que há no mapa.
+  await expect(page.getByRole('button', { name: /^Heroi\s*Token$/ }), 'o token do jogador não foi criado').toBeVisible()
 
   const caixa = await caixaDoCanvas(page)
-  // À ESQUERDA do centro de propósito: o cartão vai nascer à direita, e o teste
-  // mede que ele não cobre o ponto que o jogador acabou de tocar.
-  const alvo = { x: caixa.x + 470, y: caixa.y + 300 }
+  // À ESQUERDA da ficha, que nasce no meio do mapa e centra a tela do jogador: o
+  // cartão vai nascer à direita, e o teste mede que ele não cobre o ponto que o
+  // jogador acabou de tocar.
+  const alvo = { x: caixa.x + 700, y: caixa.y + 300 }
   await mestreCravaPino(page, alvo)
   await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
   await tocarComoPessoa(page, alvo.x, alvo.y)
@@ -414,9 +427,19 @@ test('3. na tela do jogador o cartão do pino abre à direita, sem tapar o centr
   await expect(vista, 'o mapa do mestre não chegou na tela do jogador').toHaveAttribute('data-tokens-count', '1', { timeout: 10_000 })
   await jogador.waitForTimeout(PINTURA_MS)
 
-  const noPino = await pontoNaTelaDoJogador(jogador, pinoNoMundo, mapa.width * mapa.grid, mapa.height * mapa.grid)
-  expect(noPino.x, 'o pino caiu embaixo do painel da esquerda do jogador: o toque não chegaria no canvas').toBeGreaterThan(300)
+  const noPino = await naTela(jogador, pinoNoMundo)
+  const painel = await jogador.getByRole('complementary', { name: 'Painel do jogador' }).boundingBox()
+  if (painel === null) throw new Error('o painel do jogador não tem caixa')
+  expect(noPino.x, 'o pino caiu embaixo do painel da esquerda do jogador: o toque não chegaria no canvas').toBeGreaterThan(painel.x + painel.width)
 
+  await tocarComoPessoa(jogador, noPino.x, noPino.y)
+  // Da primeira vez, o ponto com texto se apresenta na revelação do local (decisão de 09/10/2026),
+  // com a descrição inteira; já vista, o toque seguinte abre o cartão.
+  const revelacao = jogador.getByRole('dialog', { name: 'Local revelado' })
+  await expect(revelacao, 'tocar o pino pela primeira vez não abriu a revelação do local').toBeVisible({ timeout: 8000 })
+  await expect(revelacao.getByText(DESCRICAO).first(), 'a revelação do local abriu sem a descrição do pino').toBeVisible({ timeout: 10_000 })
+  await revelacao.getByRole('button', { name: 'Fechar', exact: true }).click({ timeout: 10_000 })
+  await expect(revelacao, 'a revelação do local não fechou').toHaveCount(0)
   await tocarComoPessoa(jogador, noPino.x, noPino.y)
   const cartao = jogador.getByRole('dialog')
   await expect(cartao, 'tocar o pino não abriu cartão nenhum na tela do jogador').toBeVisible({ timeout: 8000 })
