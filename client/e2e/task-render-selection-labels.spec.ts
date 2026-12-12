@@ -57,8 +57,9 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('grade redesenha na hora ao mudar a cor em gridSettings', async ({ page }) => {
-  // Linha vertical da grade em x = 5 células; faixa horizontal curta atravessando-a.
-  const at = await worldToPage(page, 64 * 5, 64 * 6 + 32)
+  // Linha vertical da grade em x = 8 células; faixa horizontal curta atravessando-a.
+  // Não 5: o livro do mestre (coluna da esquerda) cobre o mapa até x 326 da janela.
+  const at = await worldToPage(page, 64 * 8, 64 * 6 + 32)
   const clip = { x: at.x - 4, y: at.y, width: 9, height: 1 }
   const isRed = ([r, g, b]: Rgb) => r > 150 && g < 90 && b < 90
   // Mapa novo nasce sem grade (minimapa RE): liga antes de testar o redesenho da cor.
@@ -117,7 +118,8 @@ test('parede fina, média e grossa ficam visivelmente diferentes a 100%', async 
   // que cruza a parede (grade desligada, nada claro em volta).
   const LIGHT_LUMA = 120
   const wallRun = async (y: number) => {
-    const at = await worldToPage(page, 320, y)
+    // x 448, não 320: o livro do mestre (coluna da esquerda) cobre o mapa até x 326 da janela.
+    const at = await worldToPage(page, 448, y)
     const column = await clipPixels(page, { x: at.x, y: at.y - 16, width: 1, height: 32 })
     let longest = 0
     let current = 0
