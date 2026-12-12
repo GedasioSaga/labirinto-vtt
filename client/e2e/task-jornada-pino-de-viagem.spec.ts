@@ -65,6 +65,8 @@ const PINO_DE_A_FRACAO: Ponto = { x: 0.3, y: 0.3 }
 const JANELA_CENTRAL = 0.15
 /** Pixels de cor nova mínimos para contar como "um pino desenhado ali". */
 const PIXELS_DE_UM_PINO = 40
+/** O mesmo para o pino de viagem SEM destino, que o app desenha apagado (meia opacidade): com a cena encaixada em 42%, só 19 pixels dele se destacam do fundo. */
+const PIXELS_DE_UM_PINO_APAGADO = 12
 /** Pixels de cor nova máximos numa cena vazia parada: acima disso a régua enxerga fantasma. */
 const RUIDO_MAXIMO = 8
 /** Distância máxima (px de tela) entre o ponto clicado e o centro do desenho do pino (a cabeça fica acima da ponta). */
@@ -396,7 +398,7 @@ async function paletaDaCenaVazia(page: Page, qualCena: string): Promise<Paleta> 
 }
 
 /** O que foi desenhado sobre a cena vazia (poll até aparecer `minimo` pixels onde se espera). */
-async function esperarDesenho(page: Page, paleta: Paleta, onde: 'em qualquer lugar' | 'perto do centro', mensagem: string): Promise<DesenhoNovo> {
+async function esperarDesenho(page: Page, paleta: Paleta, onde: 'em qualquer lugar' | 'perto do centro', mensagem: string, minimo = PIXELS_DE_UM_PINO): Promise<DesenhoNovo> {
   let ultimo: DesenhoNovo = { pixels: 0, noCentro: 0, centro: null }
   await expect
     .poll(
@@ -407,7 +409,7 @@ async function esperarDesenho(page: Page, paleta: Paleta, onde: 'em qualquer lug
       },
       { timeout: 10_000, message: mensagem },
     )
-    .toBeGreaterThanOrEqual(PIXELS_DE_UM_PINO)
+    .toBeGreaterThanOrEqual(minimo)
   return ultimo
 }
 
@@ -551,10 +553,16 @@ function frase(painel: Locator, page: Page, texto: RegExp): Locator {
     .first()
 }
 
-/** Abre o painel de um pino que já existe: ferramenta Pino na mão e clique nele. */
+/**
+ * Abre o painel de um pino que já existe: ferramenta Pino na mão e clique nele. Cravar não seleciona mais
+ * (decisão 15 de 12/11/2026), então é assim que se abre também o pino que acabou de nascer.
+ */
 async function abrirPainelDoPino(page: Page, ondeEsta: Ponto, oQue: string): Promise<Locator> {
   await page.getByRole('button', { name: FERRAMENTA_PINO, exact: true }).click()
   await tocarComoPessoa(page, ondeEsta)
+  // A ficha da FERRAMENTA também se chama "Pino"; só a de um pino aberto tem como apagá-lo.
+  const livro = page.getByRole('complementary', { name: 'Livro do mestre' })
+  await expect(livro.getByRole('button', { name: APAGAR_PINO }).first(), `${oQue}: o painel do pino deveria estar aberto no livro`).toBeVisible({ timeout: 5000 })
   return painelDoPino(page, oQue)
 }
 
@@ -619,7 +627,7 @@ async function cravarPinoNaCenaA(page: Page, paletaA: Paleta): Promise<Ponto> {
 /** Caso 2 inteiro: pino em A, tipo viagem, "Leva a…" Cripta, criar a chegada. Devolve onde o pino de A está. */
 async function ligarPinoDeAaCripta(page: Page, m: Montagem): Promise<Ponto> {
   const pinoDeA = await cravarPinoNaCenaA(page, m.paletaA)
-  let painel = await painelDoPino(page, 'logo depois de cravar o pino')
+  let painel = await abrirPainelDoPino(page, pinoDeA, 'abrir o pino que acabou de ser cravado')
 
   const viagem = await controlePorNome(painel, page, TIPO_VIAGEM, 'tipo "viagem" no painel do pino')
   await viagem.click()
@@ -657,7 +665,7 @@ test('1. controle: o marcador de hoje aparece onde foi posto e o painel dele abr
   const distancia = Math.hypot(desenhado.x - ondePos.x, desenhado.y - ondePos.y)
   expect(distancia, `o pino deveria aparecer onde o mestre clicou; apareceu a ${Math.round(distancia)} px de lá`).toBeLessThanOrEqual(DESENHO_PERTO_DO_CLIQUE)
 
-  const painel = await painelDoPino(page, 'logo depois de cravar o pino')
+  const painel = await abrirPainelDoPino(page, desenhado, 'abrir o pino que acabou de ser cravado')
   await expect(painel.getByLabel(/descri/i), 'o painel do pino recém-criado deveria mostrar o campo de descrição').toBeVisible()
 
   // O mesmo pino, reaberto pelo clique com a ferramenta Pino (o gesto que os casos seguintes usam).
@@ -711,7 +719,7 @@ test('4. apagar o pino de chegada deixa o pino da cena A sem destino, dito no pa
     .toBeLessThan(PIXELS_DE_UM_PINO)
 
   await irParaCenaA(page)
-  const pino = await esperarDesenho(page, m.paletaA, 'em qualquer lugar', 'de volta à cena A, o pino dela deveria continuar desenhado')
+  const pino = await esperarDesenho(page, m.paletaA, 'em qualquer lugar', 'de volta à cena A, o pino dela deveria continuar desenhado', PIXELS_DE_UM_PINO_APAGADO)
   if (pino.centro === null) throw new Error('pino de A sem centro')
   const painel = await abrirPainelDoPino(page, pino.centro, 'abrir o pino da cena A depois de apagar a chegada')
   await expect(frase(painel, page, SEM_DESTINO), 'com o pino de chegada apagado, o painel do pino da cena A deveria dizer em texto que ele está sem destino').toBeVisible({ timeout: 5000 })
