@@ -101,6 +101,7 @@
   - `estadoDaBatalhaNoFio.ts`: o `lerEstadoParaJogador` (o recorte `batalha.estado`), o `parseBatalhaEstado` e o `parseBatalhaAliados`.
   - `efeitosEMiraDaBatalha.ts`: `parseBatalhaEfeitos`, `parseBatalhaResultado`, `parseBatalhaMira`, `parseBatalhaMiraNaMesa`.
   - Teste: `protocoloDaBatalha.caracterizacao.test.ts` prende a lista do que o `protocoloDaBatalha.ts` exporta em runtime, os tetos e a recusa da entrada torta.
+  - `tiposDaBatalhaNoHost.ts`: os tipos do `batalhaNoHost.ts` (`ConexaoNaBatalha`, `LugarNaBatalha`, `FichasDaMesa`, `DepsDaBatalhaNoHost`, `RespostaDaBatalha`, o contrato `BatalhaNoHost`); o `batalhaNoHost.ts` reexporta e guarda o `criarBatalhaNoHost`.
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
 - `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/` (a ponte da Visão de jogador).
