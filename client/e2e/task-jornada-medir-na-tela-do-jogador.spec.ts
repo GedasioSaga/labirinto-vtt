@@ -54,7 +54,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
 
@@ -75,21 +74,19 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO = '#1e8c8c'
 const COR_DA_FICHA = '#3cff00'
 
 type Ponto = { x: number; y: number }
 
-/** A ficha da jogadora: longe do corredor da medida e do ponto do sinal (e fora do painel da esquerda). */
+/** A ficha da jogadora: longe do corredor da medida e do ponto do sinal. Tudo fica fora do painel da esquerda, que cobre até 441 px da janela. */
 const POS_FICHA: Ponto = { x: 700, y: 300 }
 /** Três quadrados na horizontal, de vértice a vértice da grade (a régua do mestre gruda em vértice). */
-const MEDIR_DE: Ponto = { x: 300, y: 300 }
-const MEDIR_ATE: Ponto = { x: 450, y: 300 }
+const MEDIR_DE: Ponto = { x: 500, y: 450 }
+const MEDIR_ATE: Ponto = { x: 650, y: 450 }
 /** Onde o sinal é feito: fora do corredor da medida. */
-const SINAL_EM: Ponto = { x: 300, y: 450 }
+const SINAL_EM: Ponto = { x: 850, y: 450 }
 
 /** Rótulo do mestre para 3 quadrados neste mapa: "4,5 m" (ver o cabeçalho). */
 const ROTULO = /4,5\s*m\b/
@@ -293,7 +290,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -346,14 +343,14 @@ async function jogadoraEntra(browser: Browser, baseURL: string, rede: Rede): Pro
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(JOGADORA, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return page
 }
 
@@ -375,11 +372,28 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 // Gestos
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-/** Ponto do mundo → ponto da tela da jogadora, com a câmera de "encaixar a cena". */
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** Tocar e segurar parado: o sinal de hoje. */
@@ -419,7 +433,7 @@ async function ligarMedir(page: Page): Promise<void> {
 
 /** Os três quadrados, medidos pela jogadora, com o botão ainda apertado. */
 async function medirSemSoltar(page: Page): Promise<void> {
-  await arrastarSemSoltar(page, naTela(MEDIR_DE), naTela(MEDIR_ATE))
+  await arrastarSemSoltar(page, await naTela(page, MEDIR_DE), await naTela(page, MEDIR_ATE))
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -468,9 +482,9 @@ function caixaEm(p: Ponto, meia: number): Caixa {
 }
 
 /** O MEIO do corredor da medida (20% a 80%): longe do rótulo, que costuma nascer perto da ponta. */
-function corredor(): { x0: number; x1: number; y: number } {
-  const de = naTela(MEDIR_DE)
-  const ate = naTela(MEDIR_ATE)
+async function corredor(page: Page): Promise<{ x0: number; x1: number; y: number }> {
+  const de = await naTela(page, MEDIR_DE)
+  const ate = await naTela(page, MEDIR_ATE)
   return { x0: Math.round(de.x + (ate.x - de.x) * 0.2), x1: Math.round(de.x + (ate.x - de.x) * 0.8), y: de.y }
 }
 
@@ -479,7 +493,7 @@ function corredor(): { x0: number; x1: number; y: number } {
  * CANVAS por cima: painel, cartão e botão não contam.
  */
 async function ler(page: Page, antes: string | null, depois: string, caixa?: Caixa): Promise<Leitura> {
-  const faixa = corredor()
+  const faixa = await corredor(page)
   return page.evaluate(
     async ({ a, d, cx, fx, limiar, meia }) => {
       const decodificar = async (b64: string) => {
@@ -578,7 +592,7 @@ function mandadasDesde(rede: Rede, desde: number): string[] {
 
 /** Toca e segura em `SINAL_EM` e espera o sinal aparecer em volta do ponto. */
 async function sinalAparece(ana: Page, oQue: string): Promise<void> {
-  const ponto = naTela(SINAL_EM)
+  const ponto = await naTela(ana, SINAL_EM)
   const antes = await fotoParada(ana)
   await segurarParado(ana, ponto)
   // O sinal vive 3 s (`SIGNAL_TTL_MS`): a primeira leitura já pega ele vivo.
@@ -602,10 +616,10 @@ test('1. controle: Ana entra, vê o mapa e a própria ficha, e tocar e segurar n
   const tela = await ler(ana, null, await fotoParada(ana))
   expect(tela.chao, 'Ana deveria ver o chão do pátio').toBeGreaterThan(PIXELS_DE_CENA)
   expect(tela.ficha, 'Ana deveria ver a própria ficha (verde-limão)').toBeGreaterThan(PIXELS_DE_FICHA)
-  const esperado = naTela(POS_FICHA)
+  const esperado = await naTela(ana, POS_FICHA)
   expect(tela.centroDaFicha, 'ficha sem centro').not.toBeNull()
   if (tela.centroDaFicha) {
-    expect(Math.hypot(tela.centroDaFicha.x - esperado.x, tela.centroDaFicha.y - esperado.y), 'a ficha não está onde a câmera de encaixe diz: a conta de tela desta régua estaria errada').toBeLessThan(20)
+    expect(Math.hypot(tela.centroDaFicha.x - esperado.x, tela.centroDaFicha.y - esperado.y), 'a ficha não está onde a câmera do mapa diz: a conta de tela desta régua estaria errada').toBeLessThan(20)
   }
 
   await sinalAparece(ana, 'controle')
@@ -634,7 +648,7 @@ test('3. arrastar 3 quadrados com o modo ligado mostra "4,5 m" e uma linha entre
     })
     .toBeGreaterThanOrEqual(FRACAO_DE_LINHA)
   // Medir não arrasta a câmera nem a ficha: em volta da ficha nada mudou.
-  const perto = await ler(ana, antes, await foto(ana), caixaEm(naTela(POS_FICHA), MEIA_CAIXA))
+  const perto = await ler(ana, antes, await foto(ana), caixaEm(await naTela(ana, POS_FICHA), MEIA_CAIXA))
   expect(perto.ficha, 'a ficha deveria continuar no lugar durante a medida').toBeGreaterThan(PIXELS_DE_FICHA)
   expect(perto.mudados, 'medir moveu a câmera ou a ficha').toBeLessThanOrEqual(RESIDUO)
 
@@ -663,7 +677,7 @@ test('4. ao soltar a medida fica na tela; Escape apaga a medida e desliga o modo
     .toBeLessThanOrEqual(FRACAO_SEM_LINHA)
 })
 
-test('5. a medida não vaza: a página da jogadora não manda nada de medida e a tela do mestre não mostra a linha', async ({ browser, page, baseURL }) => {
+test('5. com "Compartilhar com o mestre" desligado a medida não vaza: a página da jogadora não manda nada de medida e a tela do mestre não mostra a linha', async ({ browser, page, baseURL }) => {
   test.setTimeout(150_000)
   const { rede, ana } = await mesaMontada(browser, page, baseURL ?? '')
   const mestre = page
@@ -675,6 +689,11 @@ test('5. a medida não vaza: a página da jogadora não manda nada de medida e a
   expect(mestreParado.mudados, 'a tela do mestre muda sozinha parada: a comparação abaixo não provaria nada').toBeLessThanOrEqual(RESIDUO)
 
   await ligarMedir(ana)
+  // Desde 28/10/2026 a medida é compartilhada por padrão; a chave aparece no painel com o Medir ligado.
+  const compartilhar = ana.getByRole('switch', { name: /^Compartilhar com o mestre/ })
+  await expect(compartilhar, 'a medida deveria nascer compartilhada com o mestre').toBeChecked({ timeout: ESPERA })
+  await compartilhar.click()
+  await expect(compartilhar, 'a chave "Compartilhar com o mestre" deveria desligar').not.toBeChecked({ timeout: ESPERA })
   const desde = rede.doJogador.length
   await medirSemSoltar(ana)
   await expect(ana.getByText(ROTULO).first(), 'a jogadora deveria estar vendo a própria medida').toBeVisible({ timeout: ESPERA })
