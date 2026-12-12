@@ -1,10 +1,10 @@
 import type { DocumentoNoMapa, PapelNoChao } from '../documentos/tipos'
 import type { SelectionKind } from './tools'
-import type { CamadaDoJogador, CamadaId, ModeloDeCamadas, NaCamada } from './mapa/camadas'
+import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { Light } from './mapa/luzes'
 import type { RegionPoint } from './mapa/salas'
-import type { AlturaDeUmPiso, EscolhaDoTema, NoPiso, TemaDeUmPiso } from './mapa/pisos'
+import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
 import type { AreaTrigger, ConcealZone, Conveyor, Hazard, Region } from './mapa/regioesEAreas'
 import type { Token } from './mapa/fichas'
@@ -15,6 +15,9 @@ import type { Agua, FloorPiece, FloorStyle } from './mapa/chaoEAgua'
 import type { MapFrame, MapLine, MapMarker, MarcaNoLugar } from './mapa/linhasEMarcas'
 import type { EncaixeNaGrade, GridSettings, GridShape, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 import type { Desafio } from './mapa/desafios'
+import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
+import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
+import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
@@ -35,6 +38,9 @@ export type { FloorShape, FloorNoise, FloorModifiers, FloorPiece, TipoDeAgua, Co
 export type { MapLine, MapMarker, MarcaRumo, MarcaNoLugar, MapFrame } from './mapa/linhasEMarcas'
 export type { GridShape, EncaixeNaGrade, GridSettings, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 export type { LugarDoDesafio, TipoDoLugarDoDesafio, OutroLugarDoDesafio, QuemChamaODesafio, Desafio } from './mapa/desafios'
+export type { ModoDoPenhasco, AlturaDoPenhasco, TracoDePenhasco, AlturaDoBarranco, MaterialDoBarranco, RiscoDeBarranco, QuadradoAlto, RampaDeBarranco, BrilhoDoAbismo, Abismo, QuadradoDoAbismo, AbismoPintado, BarrancoDoMapa } from './mapa/terreno'
+export type { Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, ParticulasDaCena, PinceladaDeNeblina, EfeitoDoAmbiente, EfeitoNoMapa, TipoDeFolhas, DirecaoDoVento, VentoDaCena, FrequenciaDoRelampago, AmbienteDoMapa, PinceladaDeAmbiente } from './mapa/ambiente'
+export type { PinceladaDeTextura, AlvoDoBalde, AlvoDoBaldePorId, TexturaImportada, Carimbo, CarimboImportado } from './mapa/texturasECarimbos'
 
 /**
  * Todas as coordenadas e distâncias (x, y, x1/y1/x2/y2, radius) estão em pixels
@@ -50,20 +56,6 @@ export interface FogState {
 export interface MapBackground {
   type: 'image' | 'color'
   src: string
-}
-
-/**
- * DIA/TARDE/NOITE: o período da sessão (`Adventure.periodo`) e o de uma cena
- * (`MapData.periodoFixo`). Quem diz o período de uma cena é `lib/periodo.ts`
- * (`periodoDaCena`). O 'manha' do relógio antigo é lido como 'dia' e nunca é
- * gravado (`lerPeriodo`).
- */
-export type Periodo = 'dia' | 'tarde' | 'noite'
-
-/** Tinta de ambiente de um período numa cena: `cor` em `#rrggbb`, `forca` de 0 a 1. Campo ausente = o padrão. */
-export interface AmbienteDoPeriodo {
-  cor?: string
-  forca?: number
 }
 
 export interface MapData {
@@ -545,301 +537,6 @@ export interface MapData {
    * recorte do jogador.
    */
   conveyors?: Conveyor[]
-}
-
-/** O que um risco do pincel de penhasco faz: `riscar` põe penhasco na costa debaixo dele, `apagar` tira. */
-export type ModoDoPenhasco = 'riscar' | 'apagar'
-
-/** Quanto a parede de um risco de penhasco desce para o mar (`AJUSTE_DO_PENHASCO.fator` em `lib/relevo.ts`). */
-export type AlturaDoPenhasco = 'baixo' | 'medio' | 'alto'
-
-/**
- * Um risco do pincel de penhasco (`lib/penhasco.ts`). `piso` (`NoPiso`): o
- * piso em que foi riscado; ausente = térreo, mapa de antes abre igual.
- */
-export interface TracoDePenhasco extends NoPiso {
-  id: string
-  modo: ModoDoPenhasco
-  /** Raio do pincel, em px de mundo. */
-  raio: number
-  /** O caminho do pincel, em px de mundo. Um ponto só é um toque (um disco). */
-  pontos: RegionPoint[]
-  /**
-   * A altura da parede deste risco. Ausente = Médio, a parede de antes da
-   * altura existir: o mapa antigo abre igual, sem linha de migração, e o risco
-   * Médio nem escreve o campo. Só o risco que põe penhasco tem altura (a
-   * borracha tira de todas).
-   */
-  altura?: AlturaDoPenhasco
-}
-
-/** Espessura da parede de um barranco: 10, 16 ou 24 px num quadrado de 32 (`lib/barranco.ts`). */
-export type AlturaDoBarranco = 'baixo' | 'medio' | 'alto'
-
-/**
- * O material da face de um barranco (17/11/2026; os tons de cada um em
- * `texturas/meioTermo/barrancoPorChao.ts`). No risco e no quadrado alto,
- * ausente = Automático: o material sai do chão pintado no lado alto
- * (`lib/materialDoBarranco.ts`).
- */
-export type MaterialDoBarranco = 'terra' | 'pedra' | 'areia' | 'neve' | 'grama'
-
-/**
- * Um risco de barranco: a beira de cima, cortada livre (não segue a grade).
- * `lado` é para onde a parede cai (o lado BAIXO): 1 ou -1 em relação ao
- * sentido do risco. Altura ausente = Médio. Material ausente = Automático: o
- * mapa de antes abre igual.
- */
-export interface RiscoDeBarranco extends NoPiso {
-  id: string
-  pontos: RegionPoint[]
-  lado: 1 | -1
-  altura?: AlturaDoBarranco
-  material?: MaterialDoBarranco
-}
-
-/**
- * Um quadrado alto da área (platô). `alturas[k - 1]` é a espessura da parede
- * do degrau `k`; o nível do quadrado é `alturas.length` (1 a 3). Material
- * ausente = Automático.
- */
-export interface QuadradoAlto extends NoPiso {
-  x: number
-  y: number
-  alturas: AlturaDoBarranco[]
-  material?: MaterialDoBarranco
-}
-
-/** Uma rampa: o vão de terra no barranco mais perto deste ponto (px de mundo). */
-export interface RampaDeBarranco extends NoPiso {
-  id: string
-  x: number
-  y: number
-}
-
-/** O brilho no fundo de um abismo (`lib/abismo.ts`): brasa vermelha ou verde. Ausente = sem brilho. */
-export type BrilhoDoAbismo = 'brasa' | 'verde'
-
-/**
- * Um abismo (`MapData.abismos`): a boca do buraco, um contorno fechado em px
- * de mundo. `piso` (`NoPiso`): ausente = térreo. `ilhas` (17/11/2026, o abismo
- * por pincel): chão de pé dentro do buraco, cada uma um contorno fechado
- * dentro da boca; o abismo contornado à mão não tem.
- */
-export interface Abismo extends NoPiso {
-  id: string
-  pontos: RegionPoint[]
-  brilho?: BrilhoDoAbismo
-  ilhas?: RegionPoint[][]
-}
-
-/** Um quadrado cavado do abismo por pincel. `brilho`: o do buraco dele (ausente = sem brilho). `piso` (`NoPiso`): ausente = térreo. */
-export interface QuadradoDoAbismo extends NoPiso {
-  x: number
-  y: number
-  brilho?: BrilhoDoAbismo
-}
-
-/** O abismo pintado do mapa (`MapData.abismoPintado`, `lib/abismoPintado.ts`). */
-export interface AbismoPintado {
-  /** Lado do quadrado, em px de mundo (a grade de quando o primeiro traço nasceu). */
-  quadrado: number
-  /** Onde fica o canto do quadrado (0, 0), em px de mundo. */
-  origem: RegionPoint
-  quadrados: QuadradoDoAbismo[]
-}
-
-/** O barranco do mapa (`MapData.barranco`). */
-export interface BarrancoDoMapa {
-  /** Lado do quadrado da área alta, em px de mundo (a grade de quando a área nasceu). */
-  quadrado: number
-  /** Onde fica o canto do quadrado (0, 0), em px de mundo. */
-  origem: RegionPoint
-  riscos: RiscoDeBarranco[]
-  quadrados: QuadradoAlto[]
-  rampas: RampaDeBarranco[]
-}
-
-/**
- * Um passo da ferramenta Texturas (`lib/texturas.ts`), na ordem do mapa:
- * - `pincel`: pinta a `textura` debaixo do caminho;
- * - `borracha`: tira a textura (qualquer uma) debaixo do caminho;
- * - `balde`: enche a parte À VISTA de uma região ou de um desenho pintado (a
- *   forma menos o que está desenhado por cima dela), lida na hora de pintar;
- * - `sala`: a sala `regiao` nasceu aqui, depois dos passos de antes — tira a
- *   textura deles de dentro dela (o chão da sala fica por cima); o que vem
- *   depois cobre a sala de novo (`salasPorCimaDasTexturas`, pedido de 12/10/2026);
- * - `esvaziar`: o Alt + clique do Balde — tira a textura (qualquer uma) da
- *   forma inteira do `alvo`, com força cheia (pedido de 12/11/2026).
- * `forca` (0 a 1) é o quanto o passo cobre o que veio antes: 1 cobre tudo.
- * `piso` (`NoPiso`): o piso em que o passo foi feito; ausente = térreo, mapa
- * de antes abre igual. Cada piso pinta só os passos dele (`mapaDoPiso`).
- * Passo de tipo desconhecido (de uma versão mais nova do app) sai na leitura
- * (`lib/texturas.ts`, `lerTexturas`), e o resto da lista fica.
- */
-export type PinceladaDeTextura = NoPiso & (
-  | { id: string; tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: RegionPoint[] }
-  | { id: string; tipo: 'borracha'; forca: number; raio: number; pontos: RegionPoint[] }
-  | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde }
-  | { id: string; tipo: 'sala'; regiao: string }
-  | { id: string; tipo: 'esvaziar'; alvo: AlvoDoBalde }
-)
-
-/**
- * A neblina do mapa inteiro (`lib/neblina.ts`): a chave, a intensidade (0 a
- * 100, a opacidade) e a densidade (0 a 100, quanto da área a bruma cobre:
- * tufos esparsos embaixo, quase sem buraco em cima). Densidade ausente = 50, o
- * visual de antes dela existir.
- */
-export interface NeblinaDoMapa {
-  ligada: boolean
-  intensidade: number
-  densidade?: number
-}
-
-/** Quanto de um efeito de partícula a cena mostra (`lib/particulasDaCena.ts`). */
-export type QuantidadeDeParticulas = 'pouca' | 'media' | 'muita'
-
-/**
- * As partículas da cena (`lib/particulasDaCena.ts`): cada efeito na sua
- * quantidade; efeito ausente = desligado.
- */
-export interface ParticulasDaCena {
-  fumaca?: QuantidadeDeParticulas
-  brasas?: QuantidadeDeParticulas
-}
-
-/**
- * Um passo do pincel de Neblina (`lib/neblina.ts`): o `pincel` deixa a
- * neblina na `forca` (0 a 1) e na `densidade` (0 a 1; ausente = 0,5, o visual
- * de antes dela) debaixo do caminho, por cima do que havia ali; a `borracha`
- * tira `forca` dela (e não tem densidade). `piso` (`NoPiso`): o piso em que o
- * passo foi feito; ausente = térreo.
- */
-export type PinceladaDeNeblina = NoPiso & { id: string; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: RegionPoint[]; densidade?: number }
-
-/**
- * Os efeitos de partícula da ferramenta Ambiente (`lib/ambiente.ts`). A
- * neblina é o sexto efeito do painel, mas mora nos campos dela.
- */
-export type EfeitoDoAmbiente = 'chuva' | 'brasas' | 'neve' | 'folhas' | 'fumaca'
-
-/** A chave do mapa inteiro de um efeito: ligada e a intensidade (0 a 100). */
-export interface EfeitoNoMapa {
-  ligada: boolean
-  intensidade: number
-}
-
-/** O que cai no efeito "Folhas e cinzas". Ausente = folhas. */
-export type TipoDeFolhas = 'folhas' | 'cinzas' | 'duas'
-
-/** As 8 direções do vento, para onde ele sopra (N = para cima na tela). */
-export type DirecaoDoVento = 'NO' | 'N' | 'NE' | 'O' | 'L' | 'SO' | 'S' | 'SE'
-
-/** O vento da cena: um só para todos os efeitos. `forca` de 0 (calmo) a 100 (ventania). */
-export interface VentoDaCena {
-  direcao: DirecaoDoVento
-  forca: number
-}
-
-/** Relâmpago na chuva forte. Ausente = raro (decisão do mestre de 12/11/2026). */
-export type FrequenciaDoRelampago = 'nao' | 'raro' | 'frequente'
-
-/**
- * O ambiente da cena (`lib/ambiente.ts`). Efeito ausente = desligado; as
- * opções ausentes valem o padrão aprovado (relâmpago raro, som da chuva
- * ligado, chão que molha e junta neve).
- */
-export interface AmbienteDoMapa {
-  vento?: VentoDaCena
-  chuva?: EfeitoNoMapa
-  brasas?: EfeitoNoMapa
-  neve?: EfeitoNoMapa
-  folhas?: EfeitoNoMapa & { tipo?: TipoDeFolhas }
-  fumaca?: EfeitoNoMapa
-  relampago?: FrequenciaDoRelampago
-  /** `false` = sem o som da chuva. */
-  somDaChuva?: boolean
-  /** `false` = o chão não molha nem junta neve. */
-  chaoMolha?: boolean
-}
-
-/** Um passo do pincel do Ambiente: o passo da neblina com o efeito dele. */
-export type PinceladaDeAmbiente = PinceladaDeNeblina & { efeito: EfeitoDoAmbiente }
-
-/**
- * A forma que o balde enche: uma região (pelo id) ou um desenho pintado (pelo
- * id), relidos a cada pintura; ou uma ÁREA FECHADA POR PAREDES (pedido de
- * 12/11/2026: "dar para colocar textura em lugar só com apertar sendo o limite
- * as paredes"), guardada pelos `pontos` do contorno no momento do clique —
- * mexer nas paredes depois não muda a textura. Alvo de tipo desconhecido (de
- * uma versão mais nova) tira o passo na leitura.
- */
-export type AlvoDoBalde = AlvoDoBaldePorId | { tipo: 'area'; pontos: RegionPoint[] }
-
-/** O alvo de balde que aponta para uma forma do mapa pelo id. */
-export interface AlvoDoBaldePorId {
-  tipo: 'regiao' | 'desenho'
-  id: string
-}
-
-/** Uma textura que o mestre trouxe de uma imagem dele (`lib/texturaImportada.ts`). */
-export interface TexturaImportada {
-  /** `importada:<uuid>`: o dois-pontos não cabe num id do pacote nem da biblioteca. */
-  id: string
-  nome: string
-  /** O ladrilho já reduzido, embutido (`data:image/webp;base64,...`). */
-  imagem: string
-}
-
-/**
- * Um objeto da ferramenta Carimbos (`lib/carimbos.ts`), parado onde foi posto.
- * `x`/`y`: a BASE do objeto (onde ele toca o chão), em px de mundo.
- * `tamanho`: o lado natural dele no mundo, em px, já com a escolha do mestre
- * e a variação do spray — guardado pronto, para o objeto não mudar de tamanho
- * se o mapa crescer. `giro`: graus de 0 a 359; a tela escolhe o desenho que
- * gira com a luz parada (de cima à esquerda), não a imagem inteira.
- * `piso` (`NoPiso`): ausente = térreo, mapa de antes abre igual.
- */
-export interface Carimbo extends NoPiso, NaCamada {
-  id: string
-  /** Id da biblioteca/pacote (`a-z0-9-`) ou de um importado (`importado:...`). */
-  tipo: string
-  x: number
-  y: number
-  tamanho: number
-  giro: number
-  /**
-   * CARIMBO EDITÁVEL (Fase 2, 15/11/2026): o cadeado do item, como o de
-   * `Lockable`. Só existe ligado (`true`); ausente = destravado, e o mapa de
-   * antes salva igual.
-   */
-  locked?: true
-  /**
-   * "Barra a passagem" (Fase 2): a ficha do jogador não atravessa a pegada do
-   * carimbo (`lib/carimbosQueBarram.ts`). Só existe ligado; ausente = não
-   * barra, então o mapa de antes joga igual.
-   */
-  barra?: true
-  /** "Tapa a visão" (Fase 2): a pegada do carimbo segura o olhar como parede. Só existe ligado. */
-  tapaVisao?: true
-  /**
-   * GIRO LIVRE do importado (alças de 16/11/2026): a imagem gira de verdade
-   * pelo `giro`. Só existe ligado, e só no importado: a bolinha de girar e os
-   * botões de giro da ficha o ligam. Ausente = o jeito de antes, a imagem só
-   * inclina uns graus com o giro sorteado (`radianosDoImportado`), então o
-   * mapa de antes abre com a mesma cara.
-   */
-  giroLivre?: true
-}
-
-/** Um carimbo que o mestre trouxe de uma imagem dele (`lib/carimboImportado.ts`). */
-export interface CarimboImportado {
-  /** `importado:<id>`: o dois-pontos não cabe num id do pacote nem da biblioteca. */
-  id: string
-  nome: string
-  /** A imagem já reduzida, com o fundo transparente preservado (`data:image/webp;base64,...`). */
-  imagem: string
 }
 
 export type TipoDePerigo = 'fogo' | 'agua'

@@ -1,9 +1,9 @@
 /** A luz do mapa (saiu do `types/map.ts`, Fase 3). */
 
+import type { Periodo } from './ambiente'
 import type { NaCamada } from './camadas'
 import type { EfeitoNaLuz, RegraDeEstado } from './estadoDoMundo'
 import type { NoPiso } from './pisos'
-import type { Periodo } from '../map'
 
 export interface Light extends NoPiso, NaCamada {
   id: string

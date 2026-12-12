@@ -4,11 +4,11 @@ import type { AuraDaFicha } from '../../lib/auras'
 import type { GatilhoDaCondicao } from '../../lib/itens/modelo'
 import type { PecaDaCondicao, PrazoDaCondicao, SaidaDaCondicao, TipoDaCondicao } from '../../lib/condicoes/modelo'
 import type { DesenhoNovoDeCondicao } from '../../lib/condicoesProprias'
+import type { Periodo } from './ambiente'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { CarriedItem } from './itens'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
-import type { Periodo } from '../map'
 
 /**
  * Vida no token — a barra fina SOB ele no mapa ("ninguém sabe quanto falta
