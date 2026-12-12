@@ -1,0 +1,212 @@
+/** O chão (peças, ruído, estilo) e a água com o recorte e a areia (saíram do `types/map.ts`, Fase 3). */
+
+import type { NaCamada, PlayerSecret } from './camadas'
+import type { NoPiso } from './pisos'
+import type { RegionPoint } from './salas'
+
+/**
+ * Chão construído por peças geométricas (etapa 1 do plano "chão por peças").
+ * Todas as coordenadas em px de mundo. `rect`/`ellipse`/`polygon` giram em
+ * torno do próprio centro; `corridor` é um caminho em que cada ponto tem a
+ * sua largura, interpolada ao longo do segmento.
+ */
+export type FloorShape =
+  | { kind: 'rect'; cx: number; cy: number; w: number; h: number }
+  | { kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
+  | { kind: 'polygon'; cx: number; cy: number; radius: number; sides: number }
+  /**
+   * `suave` (CHÃO E CAMINHO, 12/11/2026): o traço passa por uma curva suave
+   * (Catmull-Rom) pelos pontos, em vez das retas entre eles
+   * (`pontosDoCorredor`, `lib/floorSdf.ts`). Ausente = retas, como todo mapa
+   * de antes; o app antigo abre a peça nova em retas.
+   */
+  | { kind: 'corridor'; points: { x: number; y: number; width: number }[]; suave?: true }
+  /**
+   * Blocos presos à grade (pincel de blocos e balde). Cada célula é um quadrado
+   * de `cell` px alinhado à origem do mundo, e o que fica guardado é COLUNA e
+   * LINHA, não px: assim a peça não sai da grade por arredondamento, nem quando
+   * é movida. A borda externa da união das células é o contorno do chão — é ela
+   * que vira parede (`lib/visibility.ts`) e limite de movimento
+   * (`lib/moveValidation.ts`), sem nenhuma costura entre células vizinhas.
+   */
+  | { kind: 'blocos'; cell: number; cells: { col: number; row: number }[] }
+  /** Polígono livre: vértices em px de mundo, gira em torno do centro do retângulo que o envolve. */
+  | { kind: 'poly'; points: { x: number; y: number }[] }
+
+/** Borda irregular determinística: mesma `seed` reabre idêntica. */
+export interface FloorNoise {
+  /** Desvio máximo da borda, em px de mundo. */
+  amplitude: number
+  /** Comprimento de onda do "dente", em px de mundo. */
+  scale: number
+  seed: number
+}
+
+export interface FloorModifiers {
+  /** Raio de arredondamento dos cantos, em px de mundo. */
+  rounding?: number
+  noise?: FloorNoise
+  /**
+   * Engordar (positivo) ou emagrecer (negativo) a peça inteira, em px de
+   * mundo — desloca a borda na direção da normal. `undefined` === 0.
+   */
+  grow?: number
+}
+
+/**
+ * Uma peça do chão. A ordem em `MapData.floor` importa: cada peça se aplica
+ * sobre o resultado das anteriores — 'add' soma chão, 'subtract' abre buraco.
+ */
+export interface FloorPiece extends NoPiso, NaCamada {
+  id: string
+  shape: FloorShape
+  op: 'add' | 'subtract'
+  /** Graus, sentido horário, em torno do centro. `undefined` === 0. */
+  rotation?: number
+  /**
+   * Cor só desta peça — é o que faz um caminho ter cor diferente do chão em
+   * volta. `undefined` === usa `MapData.floorStyle.fillColor`, a cor do chão do
+   * mapa inteiro, que é como todo mapa salvo antes deste campo abre.
+   */
+  fillColor?: string
+  modifiers: FloorModifiers
+  locked?: boolean
+  /** Escondida: some da tela do mestre E da do jogador (`lib/fogFilter.ts`). */
+  hidden?: boolean
+  /**
+   * CAMADAS DO PINCEL (pedido de 03/10/2026) — nome que o mestre deu à peça
+   * ("Água", "Camada 2"). Só do mestre: o recorte do jogador tira o campo.
+   * `undefined` === nome automático (`lib/camadasDoChao.ts`), que é como todo
+   * mapa salvo antes deste campo abre — a folha de pincel de hoje vira
+   * "Camada 1".
+   */
+  nome?: string
+  /**
+   * TERRENO (pedido CHÃO E CAMINHO de 12/11/2026, `lib/terrenoDoChao.ts`): o
+   * id da textura da biblioteca que a peça mostra (calçamento, terra,
+   * cascalho, areia, tábuas, grama). Com material, a peça sai da cor lisa e é
+   * desenhada ACIMA das Texturas; ausente = Liso, a cor de sempre, embaixo
+   * delas (todo mapa de antes). O app antigo abre a peça nova lisa.
+   */
+  material?: string
+  /** Borda irregular SÓ DE APARÊNCIA do terreno, 0 a 1 (pedras soltas, beira ondulada). Ausente = 0. Não muda o limite. */
+  borda?: number
+  /**
+   * "Conta como Chão" desligado: a peça é só pintura, não limita a visão nem
+   * o passo do jogador ("Fora do Chão", `chaoQueLimita`). Ausente = limita,
+   * como toda peça de antes.
+   */
+  soPintura?: true
+}
+
+/** ÁGUA (`lib/agua/`): o rio é um traço; o lago e o mar, áreas fechadas. */
+export type TipoDeAgua = 'rio' | 'lago' | 'mar'
+
+/** As cores prontas da Água (`CORES_DA_AGUA` em `lib/agua/dados.ts`). */
+export type CorProntaDaAgua = 'rio' | 'mar' | 'verde' | 'turquesa' | 'pantano' | 'esgoto' | 'barrenta'
+
+/**
+ * SÓ NO RECORTE DO JOGADOR (`lib/agua/recorte.ts`), nunca no arquivo: a água
+ * cortada ao que ele conhece. Os `pontos` da água vão vazios; a forma de
+ * verdade nunca sai.
+ */
+export interface RecorteDaAgua {
+  /** Lado da célula do corte (px de mundo). */
+  celula: number
+  /** Lago e mar: as células conhecidas com água ("col,lin"). */
+  celulas?: string[]
+  /** Lago e mar: os trechos da margem que ele conhece (x, y, x, y...), com a água à esquerda de quem anda neles. */
+  margens?: number[][]
+  /** Rio: os trechos do traço perto do que ele conhece (x, y, x, y...) e a distância, ao longo do rio, do primeiro ponto. */
+  trechos?: { s0: number; pontos: number[] }[]
+}
+
+/**
+ * Um traço do pincel "Tirar areia / Pôr areia" do mar (MAR MAIS FÁCIL,
+ * 13/11/2026). Os traços valem na ordem da lista: o último que passa por um
+ * trecho do contorno manda.
+ */
+export interface TracoDeAreia {
+  modo: 'tirar' | 'por'
+  /** Raio do pincel (px de mundo). */
+  raio: number
+  /** O traço (px de mundo). */
+  pontos: RegionPoint[]
+}
+
+/**
+ * ÁGUA (pedido de 12/11/2026, protótipo `docs/design/agua/`): um rio, um lago
+ * ou um mar da ferramenta Água. A forma são os pontos de controle; a curva
+ * suave sai deles (`lib/agua/forma.ts`). Campo novo e opcional: o app antigo
+ * (0.5.61) ignora a lista e, se salvar, a perde.
+ */
+export interface Agua extends PlayerSecret, NoPiso {
+  id: string
+  tipo: TipoDeAgua
+  /** Pontos de controle (px de mundo). Rio: o traço, no sentido da correnteza; lago e mar: o contorno. */
+  pontos: RegionPoint[]
+  /** Base da cor (#rrggbb): o meio da profundidade; o raso e o fundo saem dela. */
+  cor: string
+  /** A cor pronta escolhida; ausente = cor livre. */
+  corPronta?: CorProntaDaAgua
+  /** Só rio: largura em casas (0,5 a 6). Ausente = 2. */
+  largura?: number
+  /** "Barra a passagem": a ficha do jogador não entra (a visão passa). Ausente = desligada; a lava nasce ligada. */
+  barra?: true
+  /** LAVA (pedido de 15/11/2026): o líquido do rio, lago ou mar. Ausente = água. */
+  liquido?: 'lava'
+  /** Correnteza do rio, 0 a 100. Ausente = 45. */
+  velocidade?: number
+  /** Tamanho das ondas, 0 a 100. Ausente = 50. */
+  ondas?: number
+  /** Espuma, 0 a 100. Ausente = 60. */
+  espuma?: number
+  /** Nome que o mestre deu ("Rio Grande"). Só do mestre: o recorte do jogador tira. */
+  nome?: string
+  /** Lago e mar: os traços do pincel de areia (13/11/2026). Ausente = a areia automática. Teto: 200 traços, 2000 pontos cada. */
+  areia?: TracoDeAreia[]
+  /** Lago e mar: o contorno liga os pontos por linhas retas (retângulo, ponto a ponto). Ausente = curva suave. */
+  reto?: true
+  /**
+   * NÍVEL (pedido de 08/12/2026, `docs/design/agua-niveis/PLANO.md`): na Alta a
+   * água cobre a ponte e os degraus, e com "Barra a passagem" o jogador não
+   * passa por cima deles (`lib/agua/regra.ts`). Ausente = Baixa. A 0.6.30
+   * ignora o campo (mostra Baixa) e o perde se gravar.
+   */
+  nivel?: 'alta'
+  /** Só rio: a margem do canal. Ausente = Natural. */
+  beira?: 'pedra'
+  /** Só lago: a água parada (não ondula). Ausente = correndo. */
+  parada?: true
+  /**
+   * Só rio: o ANEL (pedido de 08/12/2026, "fazer um círculo com água"). O traço
+   * fecha em volta: o último ponto repete o primeiro, para o app que não
+   * conhece o campo (e a regra, o recorte e o campo de hoje) ver o anel
+   * inteiro; com ele, a correnteza dá a volta sem nascente nem foz.
+   */
+  anel?: true
+  /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */
+  recorte?: RecorteDaAgua
+}
+
+export interface FloorStyle {
+  fillColor: string
+  /** `null` = sem contorno. */
+  strokeColor: string | null
+  strokeWidth: number
+  /**
+   * Precisão do contorno: distância entre amostras do campo, em px de mundo.
+   * `undefined` === 2. Menor = detalhe de 1 px sobrevive, cálculo mais lento.
+   */
+  sampleStep?: number
+  /**
+   * 'raster' = render fiel de minimapa: chão, contorno, linhas e portas
+   * rasterizados por software com antisserrilhado por cobertura
+   * (lib/minimapRaster.ts). `undefined` === 'vector' (renderers do Pixi).
+   */
+  renderMode?: 'vector' | 'raster'
+  /** Opacidade do contorno no render fiel. `undefined` === 1. */
+  strokeAlpha?: number
+  /** Opacidade das linhas no render fiel. `undefined` === 1. */
+  lineAlpha?: number
+}
