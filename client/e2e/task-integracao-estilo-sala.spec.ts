@@ -196,7 +196,8 @@ test('porta trancada e escada selecionadas: contorno amarelo por fora, cor real 
   })
   const door = await worldToPage(page, 448, 384)
   const doorColumn = { x: Math.round(door.x) - 4, y: Math.round(door.y) - 10, width: 8, height: 20 }
-  const isLockedRed = ([r, g, b]: Rgb) => r > 150 && g < 90 && b < 90
+  // A trancada é o vermelho #e2645a desde 22/10/2026 (a destrancada é creme): longe do creme e do amarelo do contorno.
+  const isLockedRed = ([r, g, b]: Rgb) => r > 150 && g < 130 && b < 120
   await expect.poll(async () => (await clipPixels(page, doorColumn)).some(isYellow)).toBe(true)
   expect((await clipPixels(page, doorColumn)).some(isLockedRed)).toBe(true)
 
@@ -209,7 +210,8 @@ test('porta trancada e escada selecionadas: contorno amarelo por fora, cor real 
   const a = await worldToPage(page, 704, 600)
   const b = await worldToPage(page, 960, 680)
   const stairClip = { x: Math.round(a.x), y: Math.round(a.y), width: Math.round(b.x - a.x), height: Math.round(b.y - a.y) }
-  const isStairColor = ([r, g, b]: Rgb) => Math.abs(r - 0xc9) <= 14 && Math.abs(g - 0xb8) <= 14 && Math.abs(b - 0x96) <= 14
+  // 0xc9b896 a 85% (STAIR_RAIL_ALPHA) sobre a placa do chão escuro = ~0xb0a285: a escada já não é opaca.
+  const isStairColor = ([r, g, b]: Rgb) => Math.abs(r - 0xb0) <= 14 && Math.abs(g - 0xa2) <= 14 && Math.abs(b - 0x85) <= 14
   await expect.poll(async () => (await clipPixels(page, stairClip)).some(isYellow)).toBe(true)
   expect((await clipPixels(page, stairClip)).filter(isStairColor).length).toBeGreaterThan(10)
 })
