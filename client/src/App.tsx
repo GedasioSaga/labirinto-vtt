@@ -92,8 +92,6 @@ import type { MinigameDoPino } from './minigames/tipos'
 import type { Screen } from './types/screen'
 import { estiloDoMapa } from './lib/estiloDoMapa'
 import type { GridAlignResult } from './lib/gridAlign'
-import { relevantPropertyGroups } from './lib/toolProperties'
-import { selectionSingle } from './lib/selectionModel'
 import { selectionSecretState } from './lib/batchSecret'
 import { currentTableId, lerAlvoDaFicha } from './doApp/ajudantesDoEditor'
 import { campanhaDaPastaAberta } from './doApp/salaNoLobbyDoApp'
@@ -114,6 +112,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { gruposDoPainel, pecasSelecionadas } from './doApp/selecaoNoPainel'
 import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
 import { acoesDaMochila } from './doApp/mochilaNoEditor'
 import { useEstadoDaSalaNoEditor } from './doApp/useEstadoDaSalaNoEditor'
@@ -560,17 +559,9 @@ function App() {
   /** CAMADAS (fatia 7): criar e ordenar mudam a lista da aventura; garante a aventura antes, sem pergunta. */
   const acoesDoModeloDeCamadas = acoesDoModeloDeCamadasCom(() => garantirAventuraParaCamadas({ caminhoDoMapaSolto: () => currentMapPathRef.current }))
 
-  // Onda 4, item 24 — `selection` virou SelectionSet (conjunto). Os painéis
-  // de propriedade abaixo são todos de UM item (editar propriedade de vários
-  // objetos heterogêneos ao mesmo tempo não é o escopo deste item do plano),
-  // então `selectionSingle` é a borda: `null` tanto pra "nada selecionado"
-  // quanto pra "vários selecionados" — mesmo contrato de antes pro caso de
-  // 1 item, novo estado (painel de propriedade De 1 item some) só quando há
-  // 2+ selecionados.
-  const singleSelection = selectionSingle(selection)
-  const selectedWall = singleSelection?.kind === 'wall' ? map.walls.find((w) => w.id === singleSelection.id) ?? null : null
-  const selectedProp = singleSelection?.kind === 'prop' ? map.props.find((p) => p.id === singleSelection.id) ?? null : null
-  const selectedToken = singleSelection?.kind === 'token' ? map.tokens.find((t) => t.id === singleSelection.id) ?? null : null
+  // A PEÇA SELECIONADA de cada tipo (um item só; com 2+ selecionados, nenhuma): `doApp/selecaoNoPainel.ts`.
+  const { selectedWall, selectedProp, selectedToken, selectedDrawing, selectedTextLabel, selectedRegion, selectedLight, selectedStair, selectedFloorIndex, selectedFloorPiece } =
+    pecasSelecionadas(map, selection)
   // LEVAR FICHA JUNTO: quem leva a ficha selecionada, quem ela leva e a quem pode ser presa (a mais perto primeiro).
   // `carryRefsOf` só lê `map.tokens`: parede, sala ou desenho que mudam não refazem a
   // lista. No arrasto da ficha o memo não segura nada (as fichas mudam a cada pointermove).
@@ -598,9 +589,6 @@ function App() {
     const aberto = usePatrulhaAndandoStore.getState().pontoAberto
     if (aberto !== null && aberto.tokenId !== fichaSelecionadaId) usePatrulhaAndandoStore.getState().abrirPonto(null)
   }, [fichaSelecionadaId])
-  const selectedDrawing = singleSelection?.kind === 'drawing' ? map.drawings.find((d) => d.id === singleSelection.id) ?? null : null
-  const selectedTextLabel = selectedDrawing && selectedDrawing.kind === 'text' ? selectedDrawing : null
-  const selectedRegion = singleSelection?.kind === 'region' ? map.regions.find((r) => r.id === singleSelection.id) ?? null : null
   // ESTEIRA e CABINE: com "Fichas ocupam espaço", só segura a ficha quem o
   // dono dela enxerga com o raio que o host APLICA a ela neste mapa ("Visão
   // nesta cena", fator, hora do relógio: `tokenVisionRadii`), nunca o de base.
@@ -617,10 +605,6 @@ function App() {
       sendPlayer: (playerId, sceneId, pinId, tokenId) => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId, undefined, tokenId) ?? false,
     })
   }
-  const selectedLight = singleSelection?.kind === 'light' ? map.lights.find((l) => l.id === singleSelection.id) ?? null : null
-  const selectedStair = singleSelection?.kind === 'stair' ? map.stairs.find((s) => s.id === singleSelection.id) ?? null : null
-  const selectedFloorIndex = singleSelection?.kind === 'floor' ? map.floor.findIndex((p) => p.id === singleSelection.id) : -1
-  const selectedFloorPiece = selectedFloorIndex >= 0 ? map.floor[selectedFloorIndex] : null
   // CAMADAS DO PINCEL: com o Chão em Pincel de blocos ou Balde, a lista
   // "Camadas do chão" marca onde a tinta cai e oferece "Nova camada".
   const alvoDaTinta = alvoDoPincel(map.floor, pisoAtivo, camadaDoPincelId)
@@ -664,31 +648,11 @@ function App() {
   const selectionSecret = selection.length > 1 ? selectionSecretState(map, selection) : null
   const setSelectionSecret = useMapStore((state) => state.setSelectionSecret)
 
-  // Fase 4 (integrador I8) — N2 "painel contextual": quais seções do painel
-  // esquerdo são relevantes agora, dado a ferramenta ativa e o que está
-  // selecionado. Substitui os `show*` booleanos espalhados que existiam antes
-  // desta fase (dossiê F4: Grade/Medição/Alinhar grade/Camadas/Cenário
-  // renderizavam SEMPRE, empurrando Medição pra fora da viewport).
-  const propertyGroups = relevantPropertyGroups(
-    activeTool,
-    {
-      wall: selectedWall !== null,
-      wallHasDoor: selectedWall?.door != null,
-      wallPresa: selectedWall?.desenhoId !== undefined,
-      prop: selectedProp !== null,
-      token: selectedToken !== null,
-      textLabel: selectedTextLabel !== null,
-      region: selectedRegion !== null,
-      regionIsRoom: selectedRegion?.room !== undefined,
-      light: selectedLight !== null,
-      stair: selectedStair !== null,
-      drawingKind: selectedDrawing && selectedDrawing.kind !== 'text' ? selectedDrawing.kind : null,
-      floorPiece: selectedFloorPiece !== null,
-      concealZone: selectedConcealZone !== null,
-      pin: selectedPin !== null,
-    },
-    { roomFreeKind },
-  )
+  // O PAINEL CONTEXTUAL (Fase 4, N2): as seções do painel que valem para a ferramenta e o que está selecionado: `doApp/selecaoNoPainel.ts`.
+  const propertyGroups = gruposDoPainel({
+    activeTool, selectedWall, selectedProp, selectedToken, selectedTextLabel, selectedRegion, selectedLight, selectedStair, selectedDrawing, selectedFloorPiece,
+    selectedConcealZone, selectedPin, roomFreeKind,
+  })
 
   // Chão, linhas e portas e minimapa a partir da imagem de fundo: doApp/fundoDoMapa.ts.
   const { handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground } = acoesDoFundo(map)
