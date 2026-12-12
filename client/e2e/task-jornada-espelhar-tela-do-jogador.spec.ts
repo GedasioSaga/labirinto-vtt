@@ -76,7 +76,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { ConcealZone, MapData, Pin, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -101,15 +100,12 @@ const ID_CENA_A = 'scene_salao'
 const ID_CENA_B = 'scene_cripta'
 const PASTA = 'C:/appdata/maps/map_vale'
 
-// As duas cenas têm o MESMO tamanho: "encaixar a cena na tela" dá a mesma câmera nas duas.
 const GRADE = 50
 const COLUNAS = 40
 const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -124,9 +120,10 @@ const ZONA_TOPO = 10
 const ZONA_BASE = 290
 const POS_J1: Ponto = { x: 700, y: 450 }
 const POS_J2: Ponto = { x: 820, y: 450 }
-/** Dentro da zona e a ~420 px de Ana e ~350 px de Bruno: dentro do raio de visão (700). */
-const POS_ESPIAO: Ponto = { x: 1000, y: 150 }
-const POS_ESCADA_A: Ponto = { x: 1300, y: 450 }
+/** Dentro da zona e a ~5 casas de Ana e de Bruno: dentro do raio de visão (7 casas), quem o esconde é a zona. */
+const POS_ESPIAO: Ponto = { x: 760, y: 200 }
+/** A uma casa de Bruno: só passa quem está encostado no pino. */
+const POS_ESCADA_A: Ponto = { x: 870, y: 450 }
 /** Pino par da Cripta, longe do meio. */
 const POS_ESCADA_B: Ponto = { x: 1700, y: 450 }
 
@@ -157,13 +154,12 @@ const PIXELS_DE_CENA_NO_ESPELHO = 600
 const RESIDUO = 25
 
 const GRUPO = 'Grupo'
-const IR_LA = 'Ir lá'
+/** O botão diz o nome do jogador para quem ouve a tela: "Ir lá: Ana". */
+const IR_LA = /^Ir lá/
 /** Nome do botão de espelhar na linha do jogador. Não casa "Ir lá", "Seguir" nem "Mandar para…". */
 const BOTAO_ESPELHAR = /(espelh|ver (a )?tela|ver como|tela d[aeo]|o que .* vê)/i
 const PALAVRAS_DO_ESPELHO = '(tela|vê|visão|vista|espelh)'
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
-const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
-const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
 const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
 const VOCE_CHEGOU = /Você chegou/
 
@@ -388,7 +384,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await expect(entradaDaCena(lista, CENA_B), `a lista de Cenas deveria ter "${CENA_B}"`).toBeVisible()
 
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -455,10 +451,21 @@ async function secaoGrupo(mestre: Page): Promise<Locator> {
   return secao
 }
 
-/** A linha de um jogador na seção "Grupo". */
+/**
+ * "Seguir" e "Ver tela" moram na parte Ações da ficha que a linha do jogador abre. Só uma linha fica
+ * aberta por vez, e quem acabou de ganhar ficha já chega aberto na parte Ficha.
+ */
+async function abrirAcoesDaLinha(linha: Locator, jogador: string): Promise<void> {
+  const abrir = linha.locator('button[aria-expanded]').first()
+  if ((await abrir.getAttribute('aria-expanded')) !== 'true') await abrir.click()
+  await expect(abrir, `a linha de ${jogador} deveria abrir`).toHaveAttribute('aria-expanded', 'true', { timeout: ESPERA })
+  await linha.getByRole('radio', { name: 'Ações', exact: true }).click()
+}
+
+/** A linha de um jogador na seção "Grupo": a que tem o NOME dele (a ficha aberta de um lista os outros). */
 async function linhaDoGrupo(mestre: Page, jogador: string): Promise<Locator> {
   const secao = await secaoGrupo(mestre)
-  const linha = secao.getByRole('listitem').or(secao.getByRole('row')).filter({ hasText: jogador })
+  const linha = secao.getByRole('listitem').or(secao.getByRole('row')).filter({ has: mestre.locator('.lb-grupo__nome', { hasText: jogador }) })
   await expect(linha, `a seção "${GRUPO}" deveria ter UMA linha de ${jogador}`).toHaveCount(1, { timeout: ESPERA })
   return linha
 }
@@ -490,6 +497,7 @@ function painelDoEspelho(mestre: Page, jogador: string): Locator {
 /** Clique de ponteiro no botão de espelhar da linha do jogador; devolve o espelho aberto. */
 async function abrirEspelho(mestre: Page, jogador: string): Promise<Espelho> {
   const linha = await linhaDoGrupo(mestre, jogador)
+  await abrirAcoesDaLinha(linha, jogador)
   const botao = linha.getByRole('button', { name: BOTAO_ESPELHAR })
   await expect(botao, `a linha de ${jogador} no "${GRUPO}" deveria ter um botão de espelhar a tela dele ("Ver tela", "Espelhar"…)`).toBeVisible({ timeout: ESPERA })
 
@@ -558,14 +566,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, nome }
 }
 
@@ -582,6 +590,10 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
   const bruno = await jogadorEntra(browser, baseURL, rede, 'c2', J2)
   await mestreAtribui(mestre, J1, TOKEN_J1)
   await mestreAtribui(mestre, J2, TOKEN_J2)
+  // Os anéis da visão nascem ligados, na cor de cada ficha: contariam como a própria ficha na leitura de pixel.
+  const aneis = mestre.getByRole('button', { name: 'Visão dos jogadores', exact: true })
+  await aneis.click()
+  await expect(aneis, 'o botão "Visão dos jogadores" não desligou').toHaveAttribute('aria-pressed', 'false')
   for (const j of [ana, bruno]) await esperaFichaPropria(j)
   return { rede, ana, bruno }
 }
@@ -593,7 +605,11 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 interface Pixels {
   limao: number
   laranja: number
-  /** Espião. Classificador por matiz: pega o violeta também escurecido pela zona no editor (45% de preto). */
+  /**
+   * Espião (#b000ff, sem verde nenhum). Classificador por matiz: pega o violeta também escurecido pela zona
+   * no editor (45% de preto). O teto de verde separa do chão da Cripta, que na penumbra da visão fica arroxeado
+   * mas guarda um pouco de verde (72,17,91).
+   */
   violeta: number
   chaoA: number
   chaoB: number
@@ -663,7 +679,7 @@ async function contarCores(page: Page, foto: Foto, soCanvas: boolean): Promise<P
           const B = data[i + 2]
           const limao = G > 200 && R > 20 && R < 120 && B < 60
           const laranja = R > 200 && G > 50 && G < 140 && B < 60
-          const violeta = B > 90 && R > 60 && G < 40 && B > R * 1.25 && B < R * 2.2
+          const violeta = B > 90 && R > 60 && G < 12 && B > R * 1.25 && B < R * 2.2
           const verdeAgua = G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30 && G >= 35
           const magenta = R > G * 1.8 + 8 && B > G * 1.8 + 8 && Math.abs(R - B) < 30
           if (!limao && !laranja && !violeta && !verdeAgua && !magenta) continue
@@ -708,10 +724,28 @@ async function esperaFichaPropria(j: Jogador): Promise<void> {
 // A viagem aprovada de hoje (gestos da régua da viagem do jogador)
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-function cabecaDoPino(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round((p.y - CABECA_DO_PINO) * CAMERA.scale + CAMERA.y) }
+/**
+ * Onde a cabeça de um pino está na tela, pela câmera que o próprio canvas publica (`data-camera`:
+ * "x y escala"). Ela segue a ficha, então a régua espera ela parar.
+ */
+async function cabecaDoPino(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + (p.y - CABECA_DO_PINO) * escala + y) }
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -721,14 +755,12 @@ async function tocar(page: Page, p: Ponto): Promise<void> {
   await page.mouse.up()
 }
 
-/** Pino de viagem → "Pedir para passar" → confirmar → o mestre "Deixar ir" → o jogador chega à Cripta. */
+/** Pino de viagem → "Pedir para passar" (num toque só, decisão 5 de 12/11/2026) → o mestre "Deixar ir" → o jogador chega à Cripta. */
 async function viagemAprovada(mestre: Page, j: Jogador): Promise<void> {
-  await tocar(j.page, cabecaDoPino(POS_ESCADA_A))
+  await tocar(j.page, await cabecaDoPino(j.page, POS_ESCADA_A))
   await expect(j.page.getByRole('dialog').filter({ hasText: ESCADA_A }), `${j.nome}: tocar o pino deveria abrir o cartão "${ESCADA_A}"`).toBeVisible({ timeout: ESPERA })
   await j.page.getByRole('button', { name: PEDIR_PARA_PASSAR }).click()
-  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${j.nome}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
-  await j.page.getByRole('button', { name: CONFIRMAR_PEDIDO }).filter({ hasNotText: PEDIR_PARA_PASSAR }).first().click()
-  await expect(j.page.getByText(AGUARDANDO).first(), `${j.nome}: depois de confirmar deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
+  await expect(j.page.getByText(AGUARDANDO).first(), `${j.nome}: depois de pedir deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
   const aviso = new RegExp(`${j.nome}[^]*quer passar[^]*${escapar(ESCADA_A)}[^]*${escapar(CENA_B)}`)
   await expect(mestre.getByText(aviso).first(), `o mestre deveria ler "${j.nome} quer passar por ${ESCADA_A} → ${CENA_B}"`).toBeVisible({ timeout: ESPERA })
   await mestre.getByRole('button', { name: 'Deixar ir', exact: true }).click()
