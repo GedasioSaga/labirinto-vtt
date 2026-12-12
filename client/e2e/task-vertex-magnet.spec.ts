@@ -23,16 +23,17 @@ async function getDrawings(page: Page): Promise<Drawing[]> {
   })
 }
 
-// Região quadrada com vértice conhecido em (700,700) — mundo coincide com tela porque
-// a câmera nasce em { x: 0, y: 0, scale: 1 } (ver mapStore.ts), então box.x+700/box.y+700
-// aponta exatamente nesse vértice.
+// Região quadrada com vértice conhecido em (700,500) — mundo coincide com tela porque o
+// beforeEach põe a câmera em { x: 0, y: 0, scale: 1 } (Ctrl+0), então box.x+700/box.y+500
+// aponta exatamente nesse vértice. Tudo fica à direita do livro do mestre (x > 330) e acima
+// da barra de ferramentas (y < 690).
 const region: Region = {
   id: 'r_magnet',
   points: [
-    { x: 500, y: 500 },
+    { x: 500, y: 300 },
+    { x: 700, y: 300 },
     { x: 700, y: 500 },
-    { x: 700, y: 700 },
-    { x: 500, y: 700 },
+    { x: 500, y: 500 },
   ],
   tag: '',
   fillColor: '#3a7ad0',
@@ -59,9 +60,19 @@ async function selectTool(page: Page, label: 'Parede' | 'Linha') {
   await pickTool(page, label)
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMapWithRegion(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. parede terminando perto (nao exatamente em cima) de um vertice de regiao existente gruda EXATAMENTE nele', async ({ page }) => {
@@ -71,15 +82,15 @@ test('1. parede terminando perto (nao exatamente em cima) de um vertice de regia
 
   await page.mouse.move(box.x + 400, box.y + 400)
   await page.mouse.down()
-  // Solta a 8px do vértice (700,700) da região — perto o bastante pro ímã (tolerância
+  // Solta a 8px do vértice (700,500) da região — perto o bastante pro ímã (tolerância
   // 12px), mas NÃO exatamente em cima, reproduzindo o gesto real do usuário.
-  await page.mouse.move(box.x + 706, box.y + 705, { steps: 5 })
+  await page.mouse.move(box.x + 706, box.y + 505, { steps: 5 })
   await page.mouse.up()
 
   const walls = await getWalls(page)
   expect(walls).toHaveLength(1)
   expect(walls[0].x2).toBe(700)
-  expect(walls[0].y2).toBe(700)
+  expect(walls[0].y2).toBe(500)
 })
 
 test('2. linha terminando perto de um vertice de regiao existente gruda EXATAMENTE nele', async ({ page }) => {
@@ -87,9 +98,9 @@ test('2. linha terminando perto de um vertice de regiao existente gruda EXATAMEN
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Linha')
 
-  await page.mouse.move(box.x + 300, box.y + 300)
+  await page.mouse.move(box.x + 400, box.y + 200)
   await page.mouse.down()
-  await page.mouse.move(box.x + 695, box.y + 703, { steps: 5 })
+  await page.mouse.move(box.x + 695, box.y + 503, { steps: 5 })
   await page.mouse.up()
 
   const drawings = await getDrawings(page)
@@ -97,7 +108,7 @@ test('2. linha terminando perto de um vertice de regiao existente gruda EXATAMEN
   const line = drawings[0]
   if (line.kind !== 'line') throw new Error('esperava kind "line"')
   expect(line.x2).toBe(700)
-  expect(line.y2).toBe(700)
+  expect(line.y2).toBe(500)
 })
 
 test('3. parede COMECANDO perto de um vertice de regiao existente gruda o ponto inicial EXATAMENTE nele', async ({ page }) => {
@@ -105,21 +116,21 @@ test('3. parede COMECANDO perto de um vertice de regiao existente gruda o ponto 
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
-  // pointerdown a 7px do vértice (500,500) — o ímã do início do arrasto. Ponto
+  // pointerdown a 7px do vértice (500,300) — o ímã do início do arrasto. Ponto
   // final bem longe de qualquer vértice, mas dentro do viewport (800px de
   // altura, ver playwright.config.ts) pra não sair da janela e virar
   // 'pointerupoutside' em vez de 'pointerup'.
-  await page.mouse.move(box.x + 507, box.y + 494)
+  await page.mouse.move(box.x + 507, box.y + 294)
   await page.mouse.down()
-  await page.mouse.move(box.x + 900, box.y + 300, { steps: 5 })
+  await page.mouse.move(box.x + 900, box.y + 100, { steps: 5 })
   await page.mouse.up()
 
   const walls = await getWalls(page)
   expect(walls).toHaveLength(1)
   expect(walls[0].x1).toBe(500)
-  expect(walls[0].y1).toBe(500)
+  expect(walls[0].y1).toBe(300)
   expect(walls[0].x2).toBe(900)
-  expect(walls[0].y2).toBe(300)
+  expect(walls[0].y2).toBe(100)
 })
 
 test('4. parede terminando longe de qualquer vertice (fora da tolerancia) NAO gruda — mantem o ponto bruto', async ({ page }) => {
@@ -129,12 +140,12 @@ test('4. parede terminando longe de qualquer vertice (fora da tolerancia) NAO gr
 
   await page.mouse.move(box.x + 400, box.y + 400)
   await page.mouse.down()
-  // 40px do vértice (700,700) — bem fora da tolerância de 12px do ímã.
-  await page.mouse.move(box.x + 740, box.y + 740, { steps: 5 })
+  // 40px do vértice (700,500) — bem fora da tolerância de 12px do ímã.
+  await page.mouse.move(box.x + 740, box.y + 540, { steps: 5 })
   await page.mouse.up()
 
   const walls = await getWalls(page)
   expect(walls).toHaveLength(1)
   expect(walls[0].x2).toBe(740)
-  expect(walls[0].y2).toBe(740)
+  expect(walls[0].y2).toBe(540)
 })
