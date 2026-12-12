@@ -16,25 +16,6 @@ export function pix(g: CanvasRenderingContext2D, cor: string, x: number, y: numb
   g.fillRect(Math.round(x), Math.round(y), w, h)
 }
 
-/**
- * Sprite em texto: cada caractere é uma chave da paleta; '.' e ' ' são vazios.
- * `s` amplia cada pixel do sprite em s x s.
- */
-export function mapa(
-  g: CanvasRenderingContext2D, linhas: readonly string[], pal: Readonly<Record<string, string>>,
-  x: number, y: number, s = 1,
-): void {
-  for (let j = 0; j < linhas.length; j++) {
-    const l = linhas[j]
-    for (let i = 0; i < l.length; i++) {
-      const c = l[i]
-      if (c === '.' || c === ' ') continue
-      const cor = pal[c]
-      if (cor !== undefined) pix(g, cor, x + i * s, y + j * s, s, s)
-    }
-  }
-}
-
 /** Paleta: tokens do Meio-Termo, acentos de jogo da pesca e o porão. */
 export const COR = {
   // Madeira e metal do Meio-Termo (materiais da Textura, mais claros e quentes).
@@ -74,8 +55,6 @@ export const COR = {
   pisoFresta: '#271c14',
   sombra: '#1f1915',
 } as const
-
-export type NomeDaCor = keyof typeof COR
 
 function canais(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)

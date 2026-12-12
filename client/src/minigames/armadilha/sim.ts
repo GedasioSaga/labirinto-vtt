@@ -18,8 +18,6 @@ import { DT, type Evento } from '../abrir/tipos'
 
 export type Armadilha = 'nenhuma' | 'cobra' | 'aranha'
 export type Bicho = Exclude<Armadilha, 'nenhuma'>
-export const ARMADILHAS: readonly Armadilha[] = ['nenhuma', 'cobra', 'aranha']
-export const NOME_DA_ARMADILHA: Readonly<Record<Armadilha, string>> = { nenhuma: 'Nenhuma', cobra: 'Cobra', aranha: 'Aranha' }
 
 /** Onde o bicho fica no meio do susto: o centro da tela lógica, um pouco acima. */
 export const CENTRO_DO_SUSTO: readonly [number, number] = [120, 66]

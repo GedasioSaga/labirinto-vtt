@@ -65,8 +65,6 @@ export interface MinigameFogo {
   consequencia: { texto: string }
 }
 
-/** Quem pede e a fala têm os tetos da dança: é o mesmo campo do painel do mestre. */
-export { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../danca/tipos'
 export const FLORESTA_MAX_LENGTH = 40
 /** Teto do texto do prêmio e da consequência (frase do convite e do resultado). */
 export const FOGO_TEXTO_MAX_LENGTH = 140

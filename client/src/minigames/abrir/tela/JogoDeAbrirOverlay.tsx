@@ -13,8 +13,6 @@ import { FRASE_DO_SUSTO, linhaDaArmadilha, resumoDoAchado, textoDasMoedas } from
 import { MiniaturaDoItem } from '../../../components/MiniaturaDoItem'
 import './abrir.css'
 
-export type { JogoDoObjeto } from '../objeto'
-
 /** O que o host decidiu ao abrir (chega depois do `aoVencer`). */
 export interface DesfechoDoObjetoNoJogador {
   armadilha: 'cobra' | 'aranha' | null

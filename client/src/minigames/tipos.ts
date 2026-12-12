@@ -15,7 +15,6 @@ import type { MinigamePuzzle } from '../puzzles/tipos'
 export type MinigameDoPino = MinigameDanca | MinigamePesca | MinigameTiro | MinigameFogo | MinigameBolha | MinigameAlavanca | MinigamePuzzle
 
 export type JogoDoMinigame = MinigameDoPino['jogo']
-export const JOGOS_DO_MINIGAME: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'puzzle']
 
 /**
  * O pouco do desafio que vai no recorte do JOGADOR (`Pin.minigameVisivel`):

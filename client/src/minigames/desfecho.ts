@@ -4,9 +4,9 @@
  * desfecho pelo aplicador do tipo dele (`net/hostBridge.ts`).
  *
  * Hoje só a dança age por aqui: 'abrir porta' (a porta ligada abre quando
- * todos passam). O baú, a caixa e o barril (Fase C, 15/11/2026) declaram
- * 'dar itens', 'dano' e 'efeito' no registro (`REGISTRO_DE_JOGOS_DE_OBJETO`),
- * mas gravam os três numa vez só (`net/objetoNoHost.ts`, `applyObjetoAberto`):
+ * todos passam). O baú, a caixa e o barril (Fase C, 15/11/2026) têm
+ * 'dar itens', 'dano' e 'efeito', mas gravam os três numa vez só
+ * (`net/objetoNoHost.ts`, `applyObjetoAberto`):
  * a ficha de personagem é trocada inteira, e três aplicadores seguidos
  * perderiam as duas primeiras mudanças. O aplicador de cada um segue `null`
  * até um jogo precisar deles separados. Nada finge aplicar: sem aplicador, `aplicarDesfecho` devolve

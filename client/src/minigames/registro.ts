@@ -263,7 +263,7 @@ function puzzlePadrao(): MinigamePuzzle {
   return { jogo: 'puzzle', versao: VERSAO_DO_PUZZLE, npc: '', modeloId: null, puzzle: puzzleDoModelo('fonte') }
 }
 
-/** A ordem dos jogos na escolha do mestre (a mesma de `JOGOS_DO_MINIGAME`). */
+/** A ordem dos jogos na escolha do mestre. */
 export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'puzzle']
 
 /** O jogo é um que este app conhece? (arquivo de versão futura pode trazer outro). */
@@ -319,6 +319,8 @@ export function recorteDoMinigame(minigame: MinigameDoPino | undefined, legivel:
 }
 
 /**
+ * O jogo de objeto deste móvel, se está no app; `null` = o móvel não abre (ainda).
+ *
  * JOGOS DE OBJETO (Fases C e D, 15/11/2026): abrir o baú, arrombar a caixa e
  * quebrar o barril. Não moram em desafio nem em pino: a ENTRADA é o objeto (o
  * jogador encosta no móvel e toca), o jogo vem do tipo do móvel e o conteúdo
@@ -331,22 +333,6 @@ export function recorteDoMinigame(minigame: MinigameDoPino | undefined, legivel:
  * `applyObjetoAberto`): três aplicadores separados escreveriam a mesma ficha
  * três vezes, e a última apagaria as outras.
  */
-export interface DefinicaoDoJogoDeObjeto {
-  id: JogoDoObjeto
-  nome: string
-  /** O móvel do catálogo que abre com este jogo. */
-  objeto: JogoDoObjeto
-  entrada: 'objeto'
-  desfechos: readonly TipoDeDesfecho[]
-}
-
-export const REGISTRO_DE_JOGOS_DE_OBJETO: { readonly [J in JogoDoObjeto]: DefinicaoDoJogoDeObjeto & { id: J } } = {
-  bau: { id: 'bau', nome: 'Abrir o baú', objeto: 'bau', entrada: 'objeto', desfechos: ['dar itens', 'dano', 'efeito'] },
-  caixa: { id: 'caixa', nome: 'Arrombar a caixa', objeto: 'caixa', entrada: 'objeto', desfechos: ['dar itens', 'dano', 'efeito'] },
-  barril: { id: 'barril', nome: 'Quebrar o barril', objeto: 'barril', entrada: 'objeto', desfechos: ['dar itens', 'dano', 'efeito'] },
-}
-
-/** O jogo de objeto deste móvel, se está no app; `null` = o móvel não abre (ainda). */
 export function jogoDeObjetoDoMovel(tipo: string | undefined): JogoDoObjeto | null {
   return JOGOS_PORTADOS.find((jogo) => jogo === tipo) ?? null
 }

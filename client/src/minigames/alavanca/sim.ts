@@ -248,21 +248,6 @@ export function criarHumano(semente: string): Robo {
   }
 }
 
-/** Robô metrônomo: gira exatamente `hz` vezes por segundo depois de `atraso`. */
-export function criarMetronomo(hz: number, atraso = 0.25): Robo {
-  let prox = atraso
-  return {
-    tipo: 'metronomo',
-    ritmo: hz,
-    reacoes: [],
-    decidir(t) {
-      if (t + 1e-9 < prox) return false
-      prox += 1 / hz
-      return true
-    },
-  }
-}
-
 export interface ResultadoDaSimulacao {
   venceu: boolean
   fase: FaseDaPartida

@@ -16,16 +16,6 @@ export const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12)
 const ruidos = new WeakMap<BaseAudioContext, AudioBuffer>()
 let giro = 0
 
-/**
- * Volta o giro do ruído ao começo. Ao vivo o giro segue (cada ataque lê um
- * trecho diferente); nas provas cada renderização começa do zero, para a
- * medida de um som não depender de quantos sons foram renderizados antes
- * (dava ~1 dB de diferença no pico, 15/11/2026).
- */
-export function reiniciarRuido(): void {
-  giro = 0
-}
-
 /** 1 s de ruído branco determinístico (xorshift), um por contexto. */
 export function ruido(ctx: BaseAudioContext): AudioBuffer {
   const pronto = ruidos.get(ctx)

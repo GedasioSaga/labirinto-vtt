@@ -50,8 +50,6 @@ export interface MinigameBolha {
   consequencia: { texto: string }
 }
 
-/** Quem pede e a fala têm os tetos da dança: é o mesmo campo do painel do mestre. */
-export { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../danca/tipos'
 /** Teto do texto do prêmio e da consequência (frase do convite e do resultado). */
 export const BOLHA_TEXTO_MAX_LENGTH = 140
 
