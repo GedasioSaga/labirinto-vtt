@@ -24,18 +24,18 @@
 // pode cair numa SEGUNDA store (o vite serve o módulo carimbado por HMR para o
 // app e o sem carimbo para o spec), o que já produziu vermelho e verde falsos.
 //
-// Geometria (camera nasce {x:0,y:0,scale:1} em mapStore.ts:747 e nada dá fit,
-// então px de mundo = px de CSS dentro do canvas; mapa novo é 30x20 de grade
-// 64, ver screens/NewDungeonMap.tsx):
-//   casa  (896,256)-(1216,448)  — cantos em múltiplos de 64, o snap não mexe
-//   FORA  (352,352)             — centro de célula, à esquerda da casa
+// Geometria (o editor abre com o mapa inteiro encaixado; a jornada aperta
+// Ctrl+0, que põe a câmera em {x:0,y:0,scale:1}: daí px de mundo = px de CSS
+// dentro do canvas; mapa novo é 30x20 de grade 64, ver screens/NewDungeonMap.tsx):
+//   casa  (896,256)-(1152,448)  — cantos em múltiplos de 64, o snap não mexe
+//   FORA  (416,352)             — centro de célula, à esquerda da casa
 //   DENTRO(992,352)             — centro de célula, dentro da casa
 //   BARRA (896,352)             — onde a horizontal FORA→DENTRO cruza a parede
 //
 // Tudo isso vive na FAIXA LIVRE do canvas. `canvas.screenshot()` fotografa a
-// região da página ocupada pelo canvas, overlays de DOM incluídos: o painel da
-// esquerda vai até x~280, a barra de ferramentas e a dica ocupam y<150 e o HUD
-// de zoom mora no canto inferior direito. Ponto de amostra fora da faixa livre
+// região da página ocupada pelo canvas, overlays de DOM incluídos: o livro do
+// mestre vai até x~330, a lombada do livro da mesa começa em x~1216, o nome do
+// mapa ocupa y<60 e a barra de ferramentas (com a dica dela em cima) y>610. Ponto de amostra fora da faixa livre
 // mede mudança de PAINEL, não de mapa — foi o que derrubou a primeira versão
 // desta jornada (o centro da mudança caiu em x=219, dentro do painel).
 import { test, expect, type Page } from '@playwright/test'
@@ -45,8 +45,8 @@ import { enterEditor } from './helpers/enterEditor'
 // vídeo. O screenshot de falha (poucos KB, dentro de test-results/) fica.
 test.use({ trace: 'off', video: 'off' })
 
-const CASA = { x1: 896, y1: 256, x2: 1216, y2: 448 }
-const FORA = { x: 352, y: 352 }
+const CASA = { x1: 896, y1: 256, x2: 1152, y2: 448 }
+const FORA = { x: 416, y: 352 }
 const DENTRO = { x: 992, y: 352 }
 const BARRA = { x: 896, y: 352 }
 /**
@@ -58,9 +58,9 @@ const BARRA = { x: 896, y: 352 }
  */
 const OLHO_NA_PAREDE = { x: 896, y: 288 }
 /** Canto vazio do canvas, longe da casa e do token: clique que tira a seleção. */
-const VAZIO = { x: 600, y: 700 }
+const VAZIO = { x: 600, y: 560 }
 /** Faixa do canvas que nenhum overlay de DOM cobre — ver comentário do cabeçalho. */
-const FAIXA_LIVRE = { x1: 300, y1: 160, x2: 1270, y2: 730 }
+const FAIXA_LIVRE = { x1: 340, y1: 160, x2: 1200, y2: 600 }
 
 /**
  * Distância de cor (máximo por canal) que conta como "mudou na tela".
@@ -309,6 +309,8 @@ async function mestreNovoComCasaFechada(page: Page): Promise<Cenario> {
   const canvas = await page.locator('canvas').boundingBox()
   if (!canvas) throw new Error('canvas sem bounding box')
   const box = { x: canvas.x, y: canvas.y }
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 
   const texto = monitorDeTexto()
   await texto.absorver(page)
