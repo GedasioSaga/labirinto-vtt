@@ -152,11 +152,6 @@ export function comCompanionsNaVista(
   return escolhas.length === 0 ? { ...estado, cartas } : { ...estado, cartas, companions: escolhas }
 }
 
-/** O companion de um token na batalha; `null` = não é companion. */
-export function companionDoToken(turnos: Pick<TurnosDaCena, 'companions'>, tokenId: string): CompanionNaBatalha | null {
-  return turnos.companions?.find((companion) => companion.tokenId === tokenId) ?? null
-}
-
 /** Os tokens dos companions de qualquer um destes donos (o host soma às fichas do jogador, só na batalha). */
 export function tokensDosCompanionsDe(turnos: Pick<TurnosDaCena, 'companions'> | null | undefined, donos: ReadonlySet<string>): string[] {
   return (turnos?.companions ?? []).filter((companion) => donos.has(companion.donoPersonagemId)).map((companion) => companion.tokenId)

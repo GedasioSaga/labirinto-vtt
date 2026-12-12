@@ -97,8 +97,6 @@ export interface CaracteristicaRecuperacao {
 
 export type Caracteristica = CaracteristicaCompanion | CaracteristicaCegueira | CaracteristicaRecuperacao
 
-export type TipoDeCaracteristica = Caracteristica['tipo']
-
 /**
  * Um companion NA BATALHA (`TurnosDaCena.companions`): a ficha ligada que o
  * dono levou. Tem carta própria na ordem e o jogador dono joga a vez dele.
