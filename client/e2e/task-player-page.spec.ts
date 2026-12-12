@@ -107,9 +107,10 @@ test('página do jogador: espera, mapa com névoa, movimento aceito e bloqueado 
   // 2. Mestre atribui token A e transmite -> canvas, sem mensagem
   session.assignToken(playerId!, 'tok-a')
   dispatch(session.broadcast(map).outbound)
-  const canvas = page.locator('canvas')
+  // O mapa é o primeiro canvas: a bandeja dos dados 3D (`.dados3d-mesa__tela`) tem o dela, escondido.
+  const canvas = page.locator('canvas').first()
   await expect(canvas).toBeVisible()
-  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ })).toHaveCount(0)
   const snapshot = [...sent].reverse().find((m) => m.type === 'snapshot')
   expect(snapshot).toBeDefined()
   if (snapshot?.type !== 'snapshot') throw new Error('sem snapshot')
@@ -134,7 +135,7 @@ test('página do jogador: espera, mapa com névoa, movimento aceito e bloqueado 
   expect(map.tokens.find((t) => t.id === 'tok-a')).toMatchObject({ x: 350, y: 300 })
   expect(sent.some((m) => m.type === 'token.move.rejected' || m.type === 'error')).toBe(false)
   await expect(canvas).toBeVisible()
-  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ })).toHaveCount(0)
   await page.waitForTimeout(200)
   await page.screenshot({ path: shot('depois-mover') })
 
@@ -143,9 +144,11 @@ test('página do jogador: espera, mapa com névoa, movimento aceito e bloqueado 
   await expect.poll(() => sent.find((m) => m.type === 'token.move.rejected')).toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
   expect(map.tokens.find((t) => t.id === 'tok-a')).toMatchObject({ x: 350, y: 300 })
   await expect(canvas).toBeVisible()
-  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ })).toHaveCount(0)
 
   // 5. Depois da rejeição a página voltou o token: um novo arrasto a partir de 350,300 ainda pega o token.
+  // A ficha anda suave na tela do jogador (também na volta da recusa): espera ela assentar antes de pegar.
+  await page.waitForTimeout(1000)
   await drag(page, { x: 350, y: 300 }, { x: 350, y: 400 })
   await expect.poll(() => sent.filter((m) => m.type === 'token.move.accepted').length).toBe(2)
   expect(map.tokens.find((t) => t.id === 'tok-a')).toMatchObject({ x: 350, y: 400 })
