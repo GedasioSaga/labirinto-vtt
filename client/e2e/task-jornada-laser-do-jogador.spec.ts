@@ -71,7 +71,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -101,8 +100,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -113,12 +110,19 @@ const COR_J3 = '#2850ff'
 
 type Ponto = { x: number; y: number }
 const casa = (coluna: number, linha: number): Ponto => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
-const POS_J1 = casa(14, 4)
+/**
+ * Caio a 5 casas de Ana: além de metade do raio de visão (7 casas) e fora de
+ * toda luz, a ficha de outro jogador chega sem cor (`SHADOW_DISTANCE_FRACTION`).
+ */
+const POS_J1 = casa(16, 4)
 const POS_J2 = casa(20, 4)
-const POS_J3 = casa(24, 4)
-/** Caminho do laser de Ana, em px de mundo: chão livre três casas abaixo das fichas. */
-const LASER_DE = casa(12, 7)
-const LASER_ATE = casa(26, 7)
+const POS_J3 = casa(21, 4)
+/**
+ * Caminho do laser de Ana, em px de mundo: chão livre três casas abaixo das
+ * fichas e à direita do painel do jogador, que cobre até 441 px da janela.
+ */
+const LASER_DE = casa(15, 7)
+const LASER_ATE = casa(25, 7)
 
 /** Folga para o Pixi pintar antes da foto. */
 const PINTURA_MS = 400
@@ -651,11 +655,28 @@ async function mestreVoltaAoZoom100(mestre: Page): Promise<void> {
   await mestre.waitForTimeout(PINTURA_MS)
 }
 
-const CAMERA_DO_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-/** Ponto do mundo → ponto da tela do jogador, com a câmera de "encaixar a cena". */
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_DO_JOGADOR.scale + CAMERA_DO_JOGADOR.x), y: Math.round(p.y * CAMERA_DO_JOGADOR.scale + CAMERA_DO_JOGADOR.y) }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** O botão "Laser" na tela do jogador. */
@@ -702,7 +723,7 @@ async function acenar(page: Page, de: Ponto, ate: Ponto, enquanto: () => Promise
 /** Ana liga o Laser e acena sobre o chão do Salão enquanto `enquanto` roda. */
 async function anaApontaComLaser(ana: Jogador, enquanto: () => Promise<void>): Promise<void> {
   await jogadorLigaLaser(ana)
-  await acenar(ana.page, naTelaDoJogador(LASER_DE), naTelaDoJogador(LASER_ATE), enquanto)
+  await acenar(ana.page, await naTela(ana.page, LASER_DE), await naTela(ana.page, LASER_ATE), enquanto)
 }
 
 /**
@@ -737,7 +758,8 @@ test('1. controle: a mesa monta, o caminho de Ana é chão, Caio vê a ficha ver
   const { ana, bruno, caio } = await mesaMontada(browser, page, baseURL ?? '')
 
   // O caminho do gesto na tela de Ana é chão do Salão, com o canvas por cima (sem painel).
-  const caminho = [LASER_DE, casa(19, 7), LASER_ATE].map(naTelaDoJogador)
+  const caminho: Ponto[] = []
+  for (const p of [LASER_DE, casa(20, 7), LASER_ATE]) caminho.push(await naTela(ana.page, p))
   expect(await saoChaoDoSalao(ana.page, caminho), `o caminho do laser na tela de ${J1} deveria ser chão do ${CENA_A}, sem painel por cima`).toEqual([true, true, true])
 
   // O classificador acha a cor da ficha de Ana na tela de OUTRO jogador da cena.
