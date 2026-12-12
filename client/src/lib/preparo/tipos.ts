@@ -473,7 +473,6 @@ export const VINDOS_DO_GRIMORIO = objeto({
 
 // ─── Os tipos ────────────────────────────────────────────────────────────────
 
-export type ArquivoComoVeio = Valor<typeof ARQUIVO_COMO_VEIO>
 export type Chats = Valor<typeof CHATS>
 export type Teia = Valor<typeof TEIA>
 export type EntradaDaLixeiraNoPreludio = Valor<typeof ENTRADA_DA_LIXEIRA>
@@ -488,8 +487,6 @@ export type ItemDoAcervo = Valor<typeof ITEM_DO_ACERVO>
 export type Forma = Valor<typeof FORMA>
 export type LigaFicha = Valor<typeof LIGA_FICHA>
 export type LigaCena = Valor<typeof LIGA_CENA>
-export type Recompensa = Valor<typeof RECOMPENSA>
-export type Cartaz = Valor<typeof CARTAZ>
 export type ParaRevelar = Valor<typeof PARA_REVELAR>
 export type Acontecimento = Valor<typeof ACONTECIMENTO>
 export type DadosDaSessao = Valor<typeof DADOS_DA_SESSAO>
@@ -498,12 +495,10 @@ export type Verbete = Valor<typeof VERBETE>
 export type Ligacao = Valor<typeof LIGACAO>
 export type Ligacoes = Valor<typeof LIGACOES>
 export type Era = Valor<typeof ERA>
-export type Faixa = Valor<typeof FAIXA>
 export type Quando = Valor<typeof QUANDO>
 export type Evento = Valor<typeof EVENTO>
 export type Tempo = Valor<typeof TEMPO>
 export type Quadro = Valor<typeof QUADRO>
-export type Marcador = Valor<typeof MARCADOR>
 export type Atlas = Valor<typeof ATLAS>
 export type AlvoDaRevelacao = Valor<typeof ALVO_DA_REVELACAO>
 export type Revelacao = Valor<typeof REVELACAO>
