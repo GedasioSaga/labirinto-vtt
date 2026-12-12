@@ -94,9 +94,6 @@ export const EQUIPE_DA_LUTA: Readonly<Record<LadoDaLuta, EquipeVirtual>> = {
   l: { id: 'treino-l', nome: 'Lado L', cor: '#7a7a7a' },
 }
 
-/** As duas equipes virtuais do treino e do duelo. */
-export const EQUIPE_DO_LADO: Readonly<Record<LadoDoTreino, EquipeVirtual>> = { a: EQUIPE_DA_LUTA.a, b: EQUIPE_DA_LUTA.b }
-
 /** Uma ficha escolhida para um lado (a mesma ficha pode vir mais de uma vez). */
 export interface EscolhaDaVaga<L extends LadoDaLuta = LadoDoTreino> {
   ficha: Personagem

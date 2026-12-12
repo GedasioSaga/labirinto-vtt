@@ -133,12 +133,6 @@ export function dePeNosLados<L extends LadoDaLuta>(mesa: MesaParaOFim<L>): Map<L
   return dePe
 }
 
-/** Quantas cópias de cada lado estão de pé agora (o treino e o duelo: os dois lados, 0 no lado sem vaga). */
-export function dePePorLado(mesa: MesaParaOFim): Record<LadoDoTreino, number> {
-  const dePe = dePeNosLados(mesa)
-  return { a: dePe.get('a') ?? 0, b: dePe.get('b') ?? 0 }
-}
-
 /**
  * Como a luta acabou, ou `null` se ela continua. Teto que não é inteiro de 1
  * em diante = `RangeError`: com ele a luta automática nunca pararia. Relógio

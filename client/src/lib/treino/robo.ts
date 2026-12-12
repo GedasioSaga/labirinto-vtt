@@ -38,7 +38,7 @@ export { GOLPES_POR_VEZ_MAX } from './doRobo/vez'
 export { decisoesDasFormasDoMestre } from './doRobo/apoio'
 export { seloDaMira } from './doRobo/pedidos'
 export { danoNoTeto } from './doRobo/leituraDaTecnica'
-export type { VistaDoRobo, MapaDaVista, AndarDoRobo, VistaDasPassivas, JogadaDoRobo } from './doRobo/tipos'
+export type { VistaDoRobo, MapaDaVista, AndarDoRobo, JogadaDoRobo } from './doRobo/tipos'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de

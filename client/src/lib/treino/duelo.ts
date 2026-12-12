@@ -38,7 +38,7 @@ import { VERSAO_DO_MOTOR_DO_DUELO, type MotorDoDuelo, type PedidoDeDuelo, type J
 import { recusa, acaoRecalculada, reacaoRecalculada, marcaSemCusto, marcaRecalculada } from './doDuelo/recalculo'
 export { marcaSemCusto, marcaRoladaFora } from './doDuelo/recalculo'
 export { VERSAO_DO_MOTOR_DO_DUELO } from './doDuelo/tipos'
-export type { MotorDoDuelo, LadoDoDuelo, PedidoDeDuelo, JogadorDoDuelo, FimDoDuelo, DueloGravado, JogadaDoDuelo, RegraDoAndar, MotivoDaRecusa, RecusaDaJogada, ResultadoDaJogada, CriacaoDoDuelo, LeituraDaJogada, DueloNoFio } from './doDuelo/tipos'
+export type { MotorDoDuelo, JogadorDoDuelo, FimDoDuelo, DueloGravado, JogadaDoDuelo, RegraDoAndar, MotivoDaRecusa, RecusaDaJogada, ResultadoDaJogada, DueloNoFio } from './doDuelo/tipos'
 
 /**
  * A REGRA PURA DO DUELO (LOBBY v2, fatia T5 de
