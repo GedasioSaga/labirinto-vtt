@@ -87,7 +87,7 @@ import { tirarNoFimDaBatalhaNaMesa } from './batalha/condicoesNaFicha'
  * esta store com o `useStore`. A guarda é o `lib/nuvem/pureza.test.ts`.
  */
 
-export type { DependenciasDaBatalha, AberturaDaBatalha, InicioDaBatalha, BatalhaDaCena, AnuncioDaBatalha, BatalhaState, OndeNasceOInvocado, AjusteDaColocacao } from './batalha/tipos'
+export type { DependenciasDaBatalha, AberturaDaBatalha, BatalhaDaCena, BatalhaState, AjusteDaColocacao } from './batalha/tipos'
 
 /**
  * O corpo da store (o que era o inicializador do `create`), preso à `mesa`:

@@ -34,12 +34,7 @@ export {
 export type {
   AberturaDaBatalha,
   AjusteDaColocacao,
-  AnuncioDaBatalha,
   BatalhaDaCena,
-  BatalhaState,
-  DependenciasDaBatalha,
-  InicioDaBatalha,
-  OndeNasceOInvocado,
 } from './batalhaFabrica'
 
 /** Uma store de batalha COM o hook do React: a da mesa de verdade e a da arena (a do treino é a `LojaDaBatalha` da fábrica, sem hook). */

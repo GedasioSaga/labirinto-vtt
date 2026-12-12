@@ -21,7 +21,6 @@ interface NuvemState {
   /** O Lobby que nem ligou (disco, base danificada): a razão, para a tela. */
   falhaAoLigar: string | null
   atualizar: (campanha: CampanhaNoApp) => void
-  remover: (campanhaId: string) => void
   definirFalhaAoLigar: (falha: string | null) => void
 }
 
@@ -29,15 +28,5 @@ export const useNuvemStore = create<NuvemState>((set) => ({
   campanhas: {},
   falhaAoLigar: null,
   atualizar: (campanha) => set((estado) => ({ campanhas: { ...estado.campanhas, [campanha.campanhaId]: campanha } })),
-  remover: (campanhaId) =>
-    set((estado) => {
-      const { [campanhaId]: _saiu, ...resto } = estado.campanhas
-      return { campanhas: resto }
-    }),
   definirFalhaAoLigar: (falhaAoLigar) => set({ falhaAoLigar }),
 }))
-
-/** Quantas mudanças esperam o servidor em todas as campanhas (o "N esperando rede"). */
-export function totalEsperando(campanhas: Record<string, CampanhaNoApp>): number {
-  return Object.values(campanhas).reduce((soma, campanha) => soma + campanha.esperando, 0)
-}

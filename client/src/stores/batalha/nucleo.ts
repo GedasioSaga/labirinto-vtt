@@ -63,9 +63,6 @@ export type EstouroDasPilhasNoNucleo = (
  */
 export type TecnicaForaDaVezNoNucleo = (sceneKey: string, pedido: { contraDe: string; cartaoId: string; tokenId: string }) => boolean
 
-// Fase 3: o tipo do golpe da linha no rastro mudou para `doNucleo/rastro.ts`; segue exportado daqui.
-export type { GolpeNaLinha } from './doNucleo/rastro'
-
 /**
  * Transformações (M2b, D1 "também o máximo de HP e SP"): leva às fichas da mesa o que mudou na queda dos máximos entre
  * `antes` e `depois` (`undefined` = sem batalha). O selo entrou: o máximo cai e o atual acima é cortado; saiu (por

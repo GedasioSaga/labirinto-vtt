@@ -2,15 +2,6 @@ import type { AcoesDoModelo } from '../components/LayersPanel'
 import { temRpgNoMapa, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 
-/**
- * @deprecated MAPA JÁ É AVENTURA (leva 18/11): o app não pergunta mais. Fica só porque testes antigos
- * ainda importam o texto; sai quando a fase final reescrever esses testes.
- */
-export const PERGUNTA_VIRAR_AVENTURA = 'Para guardar sistema e fichas, este mapa vira uma aventura e passa a ter lista de cenas (o mapa continua igual). Transformar?'
-
-/** @deprecated Como `PERGUNTA_VIRAR_AVENTURA`: o app não pergunta mais. */
-export const PERGUNTA_VIRAR_AVENTURA_CAMADAS = 'A lista de camadas fica guardada na aventura: este mapa vira uma aventura e passa a ter lista de cenas (o mapa continua igual). Transformar?'
-
 export interface GarantirAventuraOpcoes {
   /** O arquivo do mapa no editor (`null` = nunca salvo): é ele que vira a primeira cena. */
   caminhoDoMapaSolto: () => string | null

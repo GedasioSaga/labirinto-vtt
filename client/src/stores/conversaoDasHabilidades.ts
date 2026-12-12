@@ -1,16 +1,14 @@
 import { isTauri } from '@tauri-apps/api/core'
-import { converterFicha, type FichaConvertida } from '../lib/batalha/mecanica/conversao/ficha'
 import type { Personagem } from '../lib/personagem'
-import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { arquivoDasFichasDoMapa, discoDoApp, type DiscoDaMigracao } from '../net/nuvem/migracaoDaMochila'
 import { useToastStore } from './toastStore'
 
 /**
  * REWORK DO EDITOR DE HABILIDADES, E2 (docs/design/habilidades-rework/PLANO.md D11): a CÓPIA DE
- * SEGURANÇA ao abrir e a conversão na leitura para a tela.
+ * SEGURANÇA ao abrir.
  *
  * A conversão das habilidades antigas NÃO grava ao abrir: roda na leitura (a lista e o editor chamam
- * `fichaConvertida`) e só vai ao disco quando o mestre salva (ou o dono, como proposta). Ao abrir o
+ * `converterFicha`, `lib/batalha/mecanica/conversao/ficha.ts`) e só vai ao disco quando o mestre salva (ou o dono, como proposta). Ao abrir o
  * mapa, só a cópia do arquivo das fichas como era (`rpg.json.antes-habilidades-v2`, ou a do
  * `adventure.json`), UMA vez e nunca regravada, antes de qualquer gravação desta versão (a abertura
  * chama antes da migração da mochila e da conversão dos itens). A do catálogo do livro mora na
@@ -50,22 +48,4 @@ export async function guardarCopiaDasHabilidadesAoAbrir(caminhoDoMapa: string): 
   } catch (erro) {
     useToastStore.getState().push('error', `Não deu para guardar a cópia das fichas de antes das habilidades novas (${erro instanceof Error ? erro.message : String(erro)}). O mapa abre como antes; salve só depois de conferir.`)
   }
-}
-
-/** A conversão já feita, por ficha e sistema: a mesma ficha dá sempre o MESMO objeto (a tela não redesenha à toa). */
-const convertidas = new WeakMap<Personagem, WeakMap<SistemaDeRpg, FichaConvertida>>()
-
-/**
- * A ficha como a lista e o editor a mostram: as habilidades antigas convertidas (`converterFicha`,
- * pura), com o relatório do que converteu e do que pede "Confira". Lembrada por ficha: chamar de novo
- * com a mesma ficha devolve o mesmo resultado, e a ficha convertida devolve ela mesma.
- */
-export function fichaConvertida(personagem: Personagem, sistema: SistemaDeRpg): FichaConvertida {
-  const porSistema = convertidas.get(personagem) ?? new WeakMap<SistemaDeRpg, FichaConvertida>()
-  convertidas.set(personagem, porSistema)
-  const ja = porSistema.get(sistema)
-  if (ja !== undefined) return ja
-  const feita = converterFicha(personagem, sistema)
-  porSistema.set(sistema, feita)
-  return feita
 }

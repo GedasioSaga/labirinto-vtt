@@ -1,17 +1,15 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { ARQUIVO_DAS_CONDICOES } from '../lib/condicoesNoDisco'
-import { montadaDaAntiga } from '../lib/condicoes/montadaDaAntiga'
 import { fichaTocaEmCondicao } from '../lib/condicoes/usos'
-import type { CondicaoPropria } from '../types/map'
 import { arquivoDasFichasDoMapa, discoDoApp, type DiscoDaMigracao } from '../net/nuvem/migracaoDaMochila'
 import { useToastStore } from './toastStore'
 
 /**
  * REWORK DAS CONDIÇÕES, E2 (docs/design/condicoes-rework/PLANO.md §7 risco 2, molde
- * `stores/conversaoDasHabilidades.ts`): a CÓPIA DE SEGURANÇA e a conversão na leitura.
+ * `stores/conversaoDasHabilidades.ts`): a CÓPIA DE SEGURANÇA de antes da conversão.
  *
  * A condição de antes NÃO é regravada ao abrir: as peças dela saem da `regra`, do `n` e do `gatilho`
- * na leitura (`montadaDaAntiga`, pura e idempotente; aqui lembrada por condição) e só vão ao disco
+ * na leitura (`montarCondicao`, `lib/condicoes/montadaDaAntiga.ts`, pura) e só vão ao disco
  * quando o mestre salva. O que se grava ao abrir é só a cópia, UMA vez, nunca regravada, ao lado de cada
  * arquivo, antes da 1ª gravação desta versão (`.antes-condicoes-v2`):
  *  - o arquivo das fichas (`rpg.json`, ou o `adventure.json`), ao abrir o mapa (`App.tsx`), quando
@@ -69,35 +67,4 @@ export async function guardarCopiaDaListaDeCondicoes(pasta: string, disco: Disco
   const arquivo = await disco.juntar(pasta, ARQUIVO_DAS_CONDICOES)
   const texto = await disco.ler(arquivo)
   return texto === null ? null : copiarUmaVez(arquivo, texto, disco)
-}
-
-/** A conversão já feita, por condição: a mesma condição dá sempre o MESMO objeto (a tela não redesenha à toa). */
-const convertidas = new WeakMap<CondicaoPropria, CondicaoPropria>()
-
-/**
- * A criada como a lista e o editor a mostram: com as peças (a de antes ganha as da `regra`, do `n` e do
- * `gatilho`, `montadaDaAntiga`). Lembrada por condição: a mesma condição devolve o mesmo resultado, e a
- * convertida (ou a que já tinha peças) devolve ela mesma. Nada grava.
- */
-export function condicaoConvertida(propria: CondicaoPropria): CondicaoPropria {
-  const ja = convertidas.get(propria)
-  if (ja !== undefined) return ja
-  const feita = montadaDaAntiga(propria)
-  convertidas.set(propria, feita)
-  if (feita !== propria) convertidas.set(feita, feita)
-  return feita
-}
-
-/** As listas já convertidas: a mesma lista dá sempre a MESMA lista convertida (e a sem nada de antes volta ela mesma). */
-const listasConvertidas = new WeakMap<readonly CondicaoPropria[], readonly CondicaoPropria[]>()
-
-/** A lista das criadas com as peças, para a tela (`condicaoConvertida` em cada uma). */
-export function listaConvertida(lista: readonly CondicaoPropria[]): readonly CondicaoPropria[] {
-  const ja = listasConvertidas.get(lista)
-  if (ja !== undefined) return ja
-  const feita = lista.map(condicaoConvertida)
-  const mesma = feita.every((condicao, indice) => condicao === lista[indice]) ? lista : feita
-  listasConvertidas.set(lista, mesma)
-  if (mesma !== lista) listasConvertidas.set(mesma, mesma)
-  return mesma
 }
