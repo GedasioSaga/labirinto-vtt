@@ -1,0 +1,385 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterização: extras da peça do acervo > a leitura do acervo.json com extras bons e tortos 1`] = `
+{
+  "ignorados": [],
+  "itens": [
+    {
+      "arquivo": "token_a1.webp",
+      "ficha": {
+        "personagem": {
+          "abas": {
+            "armas": [],
+            "balas": [],
+            "desvantagens": [],
+            "habilidades": [],
+            "itens": [],
+            "pericias": [],
+            "transformacoes": [],
+            "vantagens": [],
+          },
+          "atributos": {
+            "agilidade": 0,
+            "carisma": 0,
+            "determinacao": 0,
+            "espirito": 0,
+            "forca": 0,
+            "intuicao": 0,
+            "percepcao": 0,
+            "resistencia": 0,
+          },
+          "cartoesAtivos": [],
+          "descricao": "",
+          "escolhas": {},
+          "etiquetas": [],
+          "historico": [],
+          "id": "p1",
+          "maximos": {},
+          "modificadoresDosAtributos": {},
+          "modificadoresDosRecursos": {},
+          "nome": "Aira",
+          "recursos": {
+            "escudo": 0,
+            "hp": 0,
+            "sp": 0,
+          },
+          "retrato": null,
+          "tipo": "npc",
+        },
+        "sistemaId": "one-piece",
+      },
+      "id": "a1",
+      "luzes": [
+        {
+          "alcanceEmCasas": 200,
+          "apagada": true,
+          "cor": "#ABCDEF",
+          "crepita": true,
+          "intensidade": 1,
+        },
+      ],
+      "mochila": [
+        {
+          "id": "v1",
+          "nome": "Faca",
+        },
+      ],
+      "moedas": 7,
+      "nome": "Goblin",
+      "pasta": null,
+      "tamanho": 1,
+    },
+    {
+      "arquivo": "token_a2.png",
+      "id": "a2",
+      "nome": "Sem nada",
+      "pasta": null,
+      "tamanho": 1,
+    },
+    {
+      "arquivo": "token_a3.png",
+      "id": "a3",
+      "nome": "Ficha ilegível",
+      "pasta": null,
+      "tamanho": 2,
+    },
+  ],
+  "pastas": [
+    {
+      "id": "npcs",
+      "nome": "NPCs",
+      "recolhida": false,
+    },
+    {
+      "id": "veiculos",
+      "nome": "Veículos",
+      "recolhida": false,
+    },
+    {
+      "id": "jogadores",
+      "nome": "Jogadores",
+      "recolhida": false,
+    },
+  ],
+  "versao": 1,
+}
+`;
+
+exports[`caracterização: extras da peça do acervo > extrasDaPeca: a ficha dona da mochila, o boneco dono, sem sistema e grade torta 1`] = `
+[
+  {
+    "ficha": {
+      "personagem": {
+        "abas": {
+          "armas": [],
+          "balas": [],
+          "desvantagens": [],
+          "habilidades": [],
+          "itens": [],
+          "pericias": [],
+          "transformacoes": [],
+          "vantagens": [],
+        },
+        "atributos": {
+          "agilidade": 0,
+          "carisma": 0,
+          "determinacao": 0,
+          "espirito": 0,
+          "forca": 0,
+          "intuicao": 0,
+          "percepcao": 0,
+          "resistencia": 0,
+        },
+        "cartoesAtivos": [],
+        "descricao": "",
+        "escolhas": {},
+        "etiquetas": [],
+        "historico": [],
+        "id": "p1",
+        "maximos": {},
+        "modificadoresDosAtributos": {},
+        "modificadoresDosRecursos": {},
+        "nome": "Aira",
+        "recursos": {
+          "escudo": 0,
+          "hp": 0,
+          "sp": 0,
+        },
+        "retrato": null,
+        "tipo": "npc",
+      },
+      "sistemaId": "one-piece",
+    },
+    "luzes": [
+      {
+        "acesaEm": [
+          "noite",
+        ],
+        "alcanceEmCasas": 4,
+        "apagada": true,
+        "cor": "#ffaa00",
+        "crepita": true,
+        "intensidade": 1,
+      },
+      {
+        "alcanceEmCasas": 0.1,
+        "cor": "#fff",
+        "intensidade": 0,
+        "vistaDeLonge": true,
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "nome": "Corda",
+        "quantidade": 1,
+      },
+    ],
+    "moedas": 12,
+  },
+  {
+    "luzes": [
+      {
+        "acesaEm": [
+          "noite",
+        ],
+        "alcanceEmCasas": 200,
+        "apagada": true,
+        "cor": "#ffaa00",
+        "crepita": true,
+        "intensidade": 1,
+      },
+      {
+        "alcanceEmCasas": 3,
+        "cor": "#fff",
+        "intensidade": 0,
+        "vistaDeLonge": true,
+      },
+    ],
+    "mochila": [
+      {
+        "id": "b1",
+        "nome": "Pão",
+        "quantidade": 2,
+      },
+    ],
+    "moedas": 3,
+  },
+  {
+    "mochila": [
+      {
+        "id": "b1",
+        "nome": "Pão",
+        "quantidade": 2,
+      },
+    ],
+    "moedas": 3,
+  },
+  {
+    "ficha": {
+      "personagem": {
+        "abas": {
+          "armas": [],
+          "balas": [],
+          "desvantagens": [],
+          "habilidades": [],
+          "itens": [],
+          "pericias": [],
+          "transformacoes": [],
+          "vantagens": [],
+        },
+        "atributos": {
+          "agilidade": 0,
+          "carisma": 0,
+          "determinacao": 0,
+          "espirito": 0,
+          "forca": 0,
+          "intuicao": 0,
+          "percepcao": 0,
+          "resistencia": 0,
+        },
+        "cartoesAtivos": [],
+        "descricao": "",
+        "escolhas": {},
+        "etiquetas": [],
+        "historico": [],
+        "id": "p1",
+        "maximos": {},
+        "modificadoresDosAtributos": {},
+        "modificadoresDosRecursos": {},
+        "nome": "Aira",
+        "recursos": {
+          "escudo": 0,
+          "hp": 0,
+          "sp": 0,
+        },
+        "retrato": null,
+        "tipo": "npc",
+      },
+      "sistemaId": "one-piece",
+    },
+  },
+  {},
+]
+`;
+
+exports[`caracterização: extras da peça do acervo > fichaQueEntra, luzesDaPecaNoMapa, mochilaComVagasNovas e resumoDosExtras 1`] = `
+{
+  "fichaDeOutroSistema": null,
+  "fichaQueEntra": {
+    "abas": {
+      "armas": [],
+      "balas": [],
+      "desvantagens": [],
+      "habilidades": [],
+      "itens": [],
+      "pericias": [],
+      "transformacoes": [],
+      "vantagens": [],
+    },
+    "atributos": {
+      "agilidade": 0,
+      "carisma": 0,
+      "determinacao": 0,
+      "espirito": 0,
+      "forca": 0,
+      "intuicao": 0,
+      "percepcao": 0,
+      "resistencia": 0,
+    },
+    "cartoesAtivos": [],
+    "descricao": "",
+    "escolhas": {},
+    "etiquetas": [],
+    "historico": [],
+    "id": "sorteado",
+    "maximos": {},
+    "mochila": [
+      {
+        "id": "z",
+        "nome": "Lanterna",
+        "quantidade": 1,
+      },
+    ],
+    "modificadoresDosAtributos": {},
+    "modificadoresDosRecursos": {},
+    "moedas": 4,
+    "nome": "Aira",
+    "recursos": {
+      "escudo": 0,
+      "hp": 0,
+      "sp": 0,
+    },
+    "retrato": null,
+    "tipo": "npc",
+  },
+  "fichaSemBolso": "ficha",
+  "fichaSemSistema": null,
+  "luzesNoMapa": [
+    {
+      "acesaEm": [
+        "noite",
+      ],
+      "apagada": true,
+      "attachedTokenId": "t1",
+      "color": "#ffaa00",
+      "crepita": true,
+      "intensity": 1,
+      "piso": 2,
+      "radius": 128,
+      "x": 10,
+      "y": 20,
+    },
+    {
+      "attachedTokenId": "t1",
+      "color": "#fff",
+      "intensity": 0,
+      "piso": 2,
+      "radius": 3.2,
+      "vistaDeLonge": true,
+      "x": 10,
+      "y": 20,
+    },
+  ],
+  "luzesNoTerreo": [
+    {
+      "acesaEm": [
+        "noite",
+      ],
+      "apagada": true,
+      "attachedTokenId": "t1",
+      "color": "#ffaa00",
+      "crepita": true,
+      "intensity": 1,
+      "radius": 256,
+      "x": 1,
+      "y": 2,
+    },
+    {
+      "attachedTokenId": "t1",
+      "color": "#fff",
+      "intensity": 0,
+      "radius": 6.4,
+      "vistaDeLonge": true,
+      "x": 1,
+      "y": 2,
+    },
+  ],
+  "resumos": [
+    "ficha · 1 item · 12 moedas · 2 luzes",
+    "",
+    "1 item · 1 moeda · luz",
+  ],
+  "vagas": [
+    {
+      "nome": "Corda",
+      "quantidade": 1,
+    },
+    {
+      "nome": "Pão",
+      "quantidade": 3,
+    },
+  ],
+  "vagasComPrefixo": true,
+}
+`;
