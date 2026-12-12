@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App no app instalado: o disco ao montar e ao desmontar > liga a cópia, a batalha guardada, as pastas e o aviso ao fechar; lembra a cópia no editor; desliga tudo ao sair 1`] = `
+{
+  "aoDesmontar": [
+    "copia.parar",
+    "batalha.parar",
+    "condicoes.parar",
+    "etiquetas.parar",
+    "tentativas.parar",
+    "janela.parouDeOuvir",
+  ],
+  "aoMontar": [
+    "copia.ler",
+    "copia.comecar",
+    "batalha.iniciar",
+    "batalha.mapaSolto null",
+    "condicoes.seguir",
+    "etiquetas.seguir",
+    "tentativas.seguir",
+    "janela.onCloseRequested",
+  ],
+  "caminhoDaCopia": null,
+  "lembrete": [
+    "A cópia de recuperação de "Mapa da queda" continua guardada: ela está no Início, em "Recuperar mapa".",
+  ],
+  "ofertaNoMenu": true,
+}
+`;

@@ -22,27 +22,14 @@ import { JogoDeMesaDoMestre } from './components/jogosDeMesa/JogoDeMesaDoMestre'
 import { useToastStore } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
 import { subscribeToDirtyFlag } from './stores/sessionStore'
-import { startRecoveryAutosave, type RecoveryAutosave } from './stores/recoveryAutosave'
-import {
-  clearRecoveryCopy,
-  clearSetAsideRecoveryCopy,
-  readPendingRecoveryCopy,
-  setAsideRecoveryCopy,
-  writeRecoveryCopy,
-  type PendingRecoveryCopy,
-} from './lib/recoveryCopy'
-import { assinarLugarDaAventura, assinarTudoSalvo, iniciarBatalhaSalva, lugarDaAventura, tudoSalvoNoApp, type BatalhaSalvaNaMesa, type OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
-import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './lib/batalha/batalhaSalvaNoDisco'
+import type { RecoveryAutosave } from './stores/recoveryAutosave'
+import type { PendingRecoveryCopy } from './lib/recoveryCopy'
+import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
 import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
 import { AbrirAMesaDaBatalha, MenuDaVezSobPedido, TelaDaBatalhaNoApp, useLugarDaMesa } from './batalhaJanela/TelaDaBatalhaNoApp'
 import { useTelaDaMesa } from './batalhaJanela/telaDaMesa'
 import { iniciarMesaDaBatalha } from './batalhaJanela/controleDaJanela'
-import { mesaDaAventura } from './stores/mesaDaAventura'
-import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes, useCondicoesPropriasStore } from './stores/condicoesPropriasStore'
-import { ligarOConjuntoDeEtiquetas, seguirAPastaDasEtiquetas } from './stores/etiquetasCriadasStore'
-import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
-import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import { mundoComAsCondicoesCriadas, useCondicoesPropriasStore } from './stores/condicoesPropriasStore'
 import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
 import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
@@ -103,8 +90,6 @@ import { PaginaMesa } from './components/livro/PaginaMesa'
 import { TopoDaSala } from './components/livro/TopoDaSala'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import { contarPedindo } from './lib/grupoPorCena'
-import { ask } from '@tauri-apps/plugin-dialog'
-import { criarPedidoDeFechar } from './lib/avisoAoFechar'
 import type { Bounds } from './pixi/world'
 import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
 import { FaixaDaColocacao } from './components/FaixaDaColocacao'
@@ -113,7 +98,6 @@ import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { RoteiroNoLivro, usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
 import { PAGINA_DOS_JOGOS, PaginaJogos, sessoesAoVivo } from './components/livro/PaginaJogos'
-import { preludioDeixaFechar } from './preludio/aoFechar'
 import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
@@ -121,7 +105,6 @@ import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovim
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
   applyItemsInScene,
-  hasUnsavedWork,
   hostWorldOf,
   mochilaMoraNaFicha,
   ouvirBonecosSeparados,
@@ -221,15 +204,12 @@ import {
   ACOES_DAS_PAREDES_AO_REDOR,
   armazemDoJudge,
   AVISO_DE_CENA_APAGADA_MS,
-  CLOSE_DIALOG_MAX_WAIT_MS,
   currentTableId,
   lerAlvoDaFicha,
   NO_MASTER_CHAT,
-  pararDeOuvir,
-  reportFileError,
 } from './doApp/ajudantesDoEditor'
 import { devolverPecasAQuemPos } from './doApp/pedidosDoJogador'
-import { campanhaDaPastaAberta, campanhaLigadaDaPasta, fecharNoLobbyComPrazo } from './doApp/salaNoLobbyDoApp'
+import { campanhaDaPastaAberta, campanhaLigadaDaPasta } from './doApp/salaNoLobbyDoApp'
 import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, propsDoIconeDoPino, propsDoPino, type AlvoDoMinigame } from './doApp/painelDoPino'
@@ -255,6 +235,7 @@ import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
 import { acoesDoArquivo } from './doApp/arquivoDoEditor'
 import { acoesDaSala } from './doApp/salaDoEditor'
 import { useDeslizantesEDesfazer } from './doApp/useDeslizantesEDesfazer'
+import { useDiscoDoEditor } from './doApp/useDiscoDoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -1161,11 +1142,21 @@ function App() {
     return () => useMesaDoPino.setState({ acoes: null, lerJunto: null })
   }, [])
 
-  useEffect(() => {
-    currentMapPathRef.current = currentMapPath
-    // S5: a batalha do mapa solto mora na pasta dele. Fora do app (sem Tauri) não há batalha guardada.
-    batalhaSalvaRef.current?.definirMapaSolto(currentMapPath, useMapStore.getState().map.id)
-  }, [currentMapPath])
+  // O DISCO DO EDITOR no app instalado (cópia de recuperação, batalha guardada, pastas seguidas e o aviso ao fechar),
+  // com os efeitos na mesma ordem de antes: `doApp/useDiscoDoEditor.ts`.
+  useDiscoDoEditor({
+    screen,
+    currentMapPath,
+    currentMapPathRef,
+    recoveryCopy,
+    setRecoveryCopy,
+    recoveryReminderShownRef,
+    recoveryAutosaveRef,
+    setOfertaDaBatalha,
+    batalhaSalvaRef,
+    hostBridgeRef,
+    salaNoLobbyRef,
+  })
 
   /**
    * SISTEMA DE RPG e PERSONAGENS: todo mapa já é aventura (abrir e "Novo mapa"); o que ainda não for vira
@@ -1174,151 +1165,6 @@ function App() {
   const garantirAventuraDoMapa = () => garantirAventura({ caminhoDoMapaSolto: () => currentMapPathRef.current })
   /** CAMADAS (fatia 7): criar e ordenar mudam a lista da aventura; garante a aventura antes, sem pergunta. */
   const acoesDoModeloDeCamadas = acoesDoModeloDeCamadasCom(() => garantirAventuraParaCamadas({ caminhoDoMapaSolto: () => currentMapPathRef.current }))
-
-  /**
-   * Salvamento automático com recuperação: ao abrir, procura a cópia de
-   * recuperação de uma abertura anterior (oferta no menu); enquanto o mestre
-   * edita, guarda a cópia sozinho. Só no app (Tauri) — no `vite` puro dos
-   * testes e2e sem a ponte não existe disco, mesmo guard do efeito abaixo.
-   * Ler a cópia é melhor esforço: sem cópia legível não há o que oferecer, e
-   * um erro ali não pode virar aviso na tela inicial.
-   */
-  useEffect(() => {
-    if (!isTauri()) return
-    let cancelled = false
-    readPendingRecoveryCopy()
-      .then((pending) => {
-        if (!cancelled) setRecoveryCopy(pending)
-      })
-      .catch(() => undefined)
-    const autosave = startRecoveryAutosave({
-      // `setAside`: a cópia de uma abertura anterior que o mestre ainda não recuperou não é sobrescrita pela desta.
-      storage: { write: writeRecoveryCopy, clear: clearRecoveryCopy, setAside: setAsideRecoveryCopy, clearSetAside: clearSetAsideRecoveryCopy },
-      getLooseMapPath: () => currentMapPathRef.current,
-      onError: (err) => reportFileError('guardar a cópia de recuperação', err),
-    })
-    recoveryAutosaveRef.current = autosave
-    return () => {
-      cancelled = true
-      autosave.stop()
-      recoveryAutosaveRef.current = null
-    }
-  }, [])
-
-  /**
-   * Conserto das fichas F1, fatia S5 (P8): a batalha em andamento vai para a
-   * pasta da aventura a cada mudança feita com tudo salvo (ou junto com o
-   * Salvar, se havia ficha por salvar) e, ao abrir uma mesa com batalha
-   * guardada, vira a pergunta "Retomar a batalha" / "Encerrar". Só no app
-   * (Tauri), como a cópia de recuperação.
-   */
-  useEffect(() => {
-    if (!isTauri()) return
-    const batalhaSalva = iniciarBatalhaSalva({
-      loja: useBatalhaStore,
-      mesa: mesaDaAventura,
-      disco: { ler: lerBatalhaSalva, gravar: gravarBatalhaSalva, apagar: apagarBatalhaSalva },
-      lugar: lugarDaAventura,
-      assinarLugar: assinarLugarDaAventura,
-      tudoSalvo: tudoSalvoNoApp,
-      assinarSalvo: assinarTudoSalvo,
-      aoOfertar: setOfertaDaBatalha,
-      aoAvisar: (texto) => useToastStore.getState().push('info', texto),
-      aoFalhar: reportFileError,
-    })
-    batalhaSalvaRef.current = batalhaSalva
-    // O caminho do mapa solto já aberto (o efeito do caminho rodou antes deste).
-    batalhaSalva.definirMapaSolto(currentMapPathRef.current, useMapStore.getState().map.id)
-    return () => {
-      batalhaSalva.parar()
-      batalhaSalvaRef.current = null
-    }
-  }, [])
-
-  // A lista de condições criadas mora na pasta aberta (`condicoes.json`): segue a pasta a cada abertura.
-  // Só no app (Tauri): no navegador não há disco, e a lista fica neste computador.
-  useEffect(() => (isTauri() ? seguirAPastaDasCondicoes() : undefined), [])
-
-  // O seletor de etiquetas (pedido de 04/12/2026): as técnicas, as condições, as fichas, o Acervo e o catálogo de
-  // etiquetas do mestre. O catálogo mora na pasta aberta (`etiquetas.json`), como a lista de condições; sem Tauri, neste computador.
-  useEffect(() => ligarOConjuntoDeEtiquetas(), [])
-  useEffect(() => (isTauri() ? seguirAPastaDasEtiquetas() : undefined), [])
-
-  // Fechaduras (G3): as tentativas da página Jogos moram na pasta da aventura; fechar o app não as apaga. Só no app (Tauri).
-  useEffect(() => (isTauri() ? seguirAPastaDasTentativas(reportFileError) : undefined), [])
-
-  // Entrou no editor por outro caminho (mapa novo ou aberto) com a oferta de
-  // "Recuperar" ainda sem resposta: ela NÃO some mais — a cópia fica guardada
-  // (`setAsideRecoveryCopy`) e continua no Início. O mestre é avisado uma vez
-  // por abertura, para não achar que o trabalho da queda se perdeu.
-  useEffect(() => {
-    if (screen !== 'editor' || recoveryCopy === null || recoveryReminderShownRef.current) return
-    recoveryReminderShownRef.current = true
-    useToastStore.getState().push('info', `A cópia de recuperação de "${recoveryCopy.copy.map.name}" continua guardada: ela está no Início, em "Recuperar mapa".`)
-    // Só a troca de tela dispara: a oferta que chega ou sai com o editor já aberto não é motivo de aviso.
-  }, [screen])
-
-  /**
-   * Avisa antes de fechar a janela (X, Alt+F4, taskbar) se houver edição não
-   * salva ou jogador conectado na sala (`lib/avisoAoFechar.ts`) — item 11
-   * (Frente D), com UM desvio deliberado do CONTRATO da
-   * frente (ver relatório do integrador): `getCurrentWindow()` lê
-   * `window.__TAURI_INTERNALS__.metadata` de forma SÍNCRONA e lança
-   * `TypeError` fora do webview real — e este app roda a suíte inteira de
-   * e2e (111 specs) contra um `vite` puro no browser, sem essa ponte (ver
-   * `pixi/tokensRenderer.ts:142`, mesma condição já documentada para
-   * `convertFileSrc`). Sem o guard `isTauri()`, TODO teste que monta a tela
-   * 'editor' quebraria neste efeito — exatamente a "janela travada" que a
-   * regra de segurança deste item pede pra evitar, só que na CI em vez do
-   * usuário. Fora do Tauri real, o efeito não faz nada (sem aviso, sem
-   * risco) — dentro dele, o comportamento é o do CONTRATO original.
-   */
-  useEffect(() => {
-    if (!isTauri()) return
-    let unlisten: (() => void) | undefined
-    let cancelled = false
-    // Pergunta com edição não salva OU com jogador conectado: fechar o app
-    // derruba a sala, e com o mapa salvo o X levava os 7 sem perguntar.
-    // Sem ponte (sala nunca aberta), ninguém está na sala.
-    const perguntarAoFechar = criarPedidoDeFechar({
-      estado: () => ({
-        alteracoesNaoSalvas: hasUnsavedWork(),
-        jogadoresNaSala: hostBridgeRef.current?.connectedPlayerCount() ?? 0,
-      }),
-      perguntar: (texto) => ask(texto, { title: 'Labirinto', kind: 'warning' }),
-      // ENTRAR PELO LOBBY: a sala sai do Lobby antes de a janela sumir.
-      // Fechaduras (G3): a tentativa que a espera de 1 s segurava vai ao disco antes.
-      fechar: async () => {
-        await gravarTentativasAgora()
-        await fecharNoLobbyComPrazo(salaNoLobbyRef.current)
-        await getCurrentWindow().destroy()
-      },
-      esperaMaximaMs: CLOSE_DIALOG_MAX_WAIT_MS,
-    })
-    getCurrentWindow()
-      .onCloseRequested(async (pedido) => {
-        // O Prelúdio grava o que a digitação ainda segura e, se algo não gravou, pergunta antes (preludio/aoFechar.ts).
-        if (!(await preludioDeixaFechar({ esperaMaximaMs: CLOSE_DIALOG_MAX_WAIT_MS }))) return pedido.preventDefault()
-        await perguntarAoFechar(pedido)
-        // Sem pergunta, o Tauri fecha a janela logo depois deste handler: as tentativas nas fechaduras vão ao disco e a sala sai do Lobby antes.
-        if (!pedido.isPreventDefault()) {
-          await gravarTentativasAgora()
-          await fecharNoLobbyComPrazo(salaNoLobbyRef.current)
-        }
-      })
-      .then((fn) => {
-        if (cancelled) pararDeOuvir(fn)
-        else unlisten = fn
-      })
-      // Registrar o aviso é melhor esforço: sem ele o app fecha sem perguntar,
-      // que é ruim — mas uma promessa rejeitada sem dono derruba a tela, que é
-      // pior, e foi assim que este efeito quebrou a jornada do acervo.
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-      pararDeOuvir(unlisten)
-    }
-  }, [])
 
   // Onda 4, item 24 — `selection` virou SelectionSet (conjunto). Os painéis
   // de propriedade abaixo são todos de UM item (editar propriedade de vários
