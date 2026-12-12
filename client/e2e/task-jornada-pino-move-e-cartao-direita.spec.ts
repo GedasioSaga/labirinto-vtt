@@ -397,7 +397,7 @@ test('3. na tela do jogador o cartão do pino abre à direita, sem tapar o centr
   )
 
   await jogador.goto('/player.html')
-  const codigo = jogador.getByLabel('Código da sala')
+  const codigo = jogador.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODE, { delay: 20 })
   const nome = jogador.getByLabel('Seu nome')
