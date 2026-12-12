@@ -66,7 +66,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token } from '../src/types/map'
 
 // Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
@@ -89,15 +88,12 @@ const ID_CENA_A = 'scene_salao'
 const ID_CENA_B = 'scene_cripta'
 const PASTA = 'C:/appdata/maps/map_vale'
 
-// As duas cenas têm o MESMO tamanho: "encaixar a cena na tela" dá a mesma câmera nas duas.
 const GRADE = 50
 const COLUNAS = 40
 const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -106,9 +102,10 @@ const COR_J2 = '#ff5a00'
 
 type Ponto = { x: number; y: number }
 
-const POS_J1: Ponto = { x: 700, y: 300 }
-const POS_J2: Ponto = { x: 820, y: 300 }
-/** Pino do Salão LONGE da casa de Ana: devolver a ficha "ao pino" em vez de "à casa" não passa. */
+/** Só passa quem está a até uma casa do pino: Ana de um lado, Bruno do outro. */
+const POS_J1: Ponto = { x: 850, y: 440 }
+const POS_J2: Ponto = { x: 950, y: 440 }
+/** Pino do Salão a UMA casa da de Ana: devolver a ficha "ao pino" em vez de "à casa" fica fora da folga de meia casa. */
 const POS_ESCADA_A: Ponto = { x: 900, y: 440 }
 const POS_ESCADA_B: Ponto = { x: 1700, y: 450 }
 
@@ -130,13 +127,15 @@ const PIXELS_DE_CENA = 2000
 const RESIDUO = 25
 
 const DIARIO = /^Diário( de viagens)?$/i
+/** O cabeçalho da seção diz também quantas viagens há: "Diário de viagens 1 viagem". */
+const CABECALHO_DO_DIARIO = /^Diário de viagens\b/i
 const SETA = '\\s*(→|->|⟶|➜|➔)\\s*'
 const DESFAZER = /^Desfazer\b/i
 const CONFIRMAR_DESFAZER = /^(desfazer|confirmar|sim|ok)$/i
 const HORA = /\d{1,2}:\d{2}/
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
-const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
-const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
+/** Meia casa, em px de mundo: "a mesma casa". */
+const MEIA_CASA = GRADE / 2
 const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
 
 const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -327,7 +326,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -349,9 +348,15 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
   await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
 }
 
-/** A linha do jogador na seção "Grupo" (G1, que já existe): a cena que ele está, em texto. */
-function linhaDoGrupo(mestre: Page, jogador: string): Locator {
-  return painelJogo(mestre).getByRole('region', { name: 'Grupo', exact: true }).getByRole('listitem').filter({ hasText: jogador })
+/**
+ * A linha do jogador na seção "Grupo", dentro do grupo de UMA cena: desde 10/2026 a mesa vem
+ * agrupada por cena, e a linha mora na região com o nome da cena em que o jogador está.
+ */
+async function linhasNaCena(mestre: Page, jogador: string, cena: string): Promise<Locator> {
+  await mestre.getByRole('tab', { name: 'Grupo' }).click()
+  const grupo = painelJogo(mestre).getByRole('region', { name: 'Grupo', exact: true })
+  await expect(grupo.getByRole('listitem').filter({ hasText: jogador }), `o Grupo deveria ter UMA linha de ${jogador}`).toHaveCount(1, { timeout: ESPERA })
+  return grupo.getByRole('region', { name: cena, exact: true }).getByRole('listitem').filter({ hasText: jogador })
 }
 
 /**
@@ -364,9 +369,10 @@ async function secaoDiario(mestre: Page): Promise<Locator> {
   await mestre.getByRole('tab', { name: 'Mesa' }).click()
   const painel = painelJogo(mestre)
   await expect(painel.getByText(CODIGO).first(), 'a aba Jogo deveria estar aberta, com a sala').toBeVisible({ timeout: ESPERA })
-  const cabecalho = painel.getByRole('button', { name: DIARIO })
+  const cabecalho = painel.getByRole('button', { name: CABECALHO_DO_DIARIO })
   if ((await cabecalho.count()) > 0) {
     if ((await cabecalho.first().getAttribute('aria-expanded')) === 'false') await cabecalho.first().click()
+    await expect(cabecalho.first(), 'a seção "Diário de viagens" deveria abrir').toHaveAttribute('aria-expanded', 'true')
     const corpo = await cabecalho.first().getAttribute('aria-controls')
     if (corpo) return mestre.locator(`[id="${corpo}"]`)
   }
@@ -463,14 +469,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, nome, frames }
 }
 
@@ -603,16 +609,41 @@ async function esperaFichaPropria(j: Jogador): Promise<void> {
 // A viagem aprovada de hoje (gestos da régua da viagem do jogador)
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-/** Meia casa, em px de tela do jogador: "a mesma casa". */
-const MEIA_CASA = (GRADE * CAMERA.scale) / 2
-
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+interface CameraDaTela {
+  paraTela: (p: Ponto) => Ponto
+  paraMundo: (p: Ponto) => Ponto
 }
 
-function cabecaDoPino(p: Ponto): Ponto {
-  return naTela({ x: p.x, y: p.y - CABECA_DO_PINO })
+/**
+ * A câmera do mapa, lida do atributo `data-camera` ("x y escala") que o próprio canvas publica.
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function cameraDaTela(page: Page): Promise<CameraDaTela> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return {
+    paraTela: (p) => ({ x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }),
+    paraMundo: (p) => ({ x: (p.x - caixa.x - x) / escala, y: (p.y - caixa.y - y) / escala }),
+  }
+}
+
+/** Onde a cabeça de um pino está na tela, agora. */
+async function cabecaDoPino(page: Page, p: Ponto): Promise<Ponto> {
+  return (await cameraDaTela(page)).paraTela({ x: p.x, y: p.y - CABECA_DO_PINO })
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -623,8 +654,8 @@ async function tocar(page: Page, p: Ponto): Promise<void> {
 }
 
 /**
- * Toca os pontos até o cartão do pino abrir, pede para passar, e o mestre
- * "Deixar ir". Termina quando a tela do jogador mostra o chão do destino.
+ * Toca os pontos até o cartão do pino abrir, pede para passar (num toque só, decisão 5 de
+ * 12/11/2026), e o mestre "Deixar ir". Termina quando a tela do jogador mostra o chão do destino.
  */
 async function viagemAprovada(mestre: Page, j: Jogador, pontos: Ponto[], pinoDoPedido: string, destino: string): Promise<void> {
   const cartao = j.page.getByRole('dialog').filter({ hasText: pinoDoPedido })
@@ -641,9 +672,7 @@ async function viagemAprovada(mestre: Page, j: Jogador, pontos: Ponto[], pinoDoP
   }
   expect(achou, `${j.nome}: tocar o pino deveria abrir o cartão "${pinoDoPedido}"`).toBe(true)
   await j.page.getByRole('button', { name: PEDIR_PARA_PASSAR }).click()
-  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${j.nome}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
-  await j.page.getByRole('button', { name: CONFIRMAR_PEDIDO }).filter({ hasNotText: PEDIR_PARA_PASSAR }).first().click()
-  await expect(j.page.getByText(AGUARDANDO).first(), `${j.nome}: depois de confirmar deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
+  await expect(j.page.getByText(AGUARDANDO).first(), `${j.nome}: depois de pedir deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
   const aviso = new RegExp(`${j.nome}[^]*quer passar[^]*${escapar(pinoDoPedido)}[^]*${escapar(destino)}`)
   await expect(mestre.getByText(aviso).first(), `o mestre deveria ler "${j.nome} quer passar por ${pinoDoPedido} → ${destino}"`).toBeVisible({ timeout: ESPERA })
   await mestre.getByRole('button', { name: 'Deixar ir', exact: true }).click()
@@ -655,29 +684,33 @@ async function viagemAprovada(mestre: Page, j: Jogador, pontos: Ponto[], pinoDoP
 
 /** Ida pelo pino do Salão. */
 async function vaiACripta(mestre: Page, j: Jogador): Promise<void> {
-  await viagemAprovada(mestre, j, [cabecaDoPino(POS_ESCADA_A)], ESCADA_A, CENA_B)
+  await viagemAprovada(mestre, j, [await cabecaDoPino(j.page, POS_ESCADA_A)], ESCADA_A, CENA_B)
 }
 
 /** Volta pelo pino par: a ficha chega em cima dele (ou a uma casa); toca a cabeça do pino e as casas em volta da ficha. */
 async function voltaAoSalao(mestre: Page, j: Jogador): Promise<void> {
-  const tela = await lerTela(j.page)
-  const pontos: Ponto[] = [cabecaDoPino(POS_ESCADA_B)]
-  const ficha = tela.centroLimao
-  if (ficha !== null) {
-    const s = CAMERA.scale
-    for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) pontos.push({ x: ficha.x - dx * GRADE * s, y: ficha.y - dy * GRADE * s - CABECA_DO_PINO * s })
+  const { paraTela, paraMundo } = await cameraDaTela(j.page)
+  const pontos: Ponto[] = [await cabecaDoPino(j.page, POS_ESCADA_B)]
+  const naTelaDela = (await lerTela(j.page)).centroLimao
+  if (naTelaDela !== null) {
+    const ficha = paraMundo(naTelaDela)
+    for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) pontos.push(paraTela({ x: ficha.x - dx * GRADE, y: ficha.y - dy * GRADE - CABECA_DO_PINO }))
   }
   await viagemAprovada(mestre, j, pontos, ESCADA_B, CENA_A)
 }
 
-/** Centro da ficha de Ana na tela dela, esperando a pintura assentar. */
+/**
+ * Centro da ficha de Ana no MAPA (px de mundo), lido na tela dela depois que a pintura assenta.
+ * Em mundo de propósito: a câmera dela segue a ficha, e na tela a ficha fica sempre no mesmo lugar.
+ */
 async function centroDaFichaDeAna(ana: Jogador): Promise<Ponto> {
   await expect
     .poll(async () => (await lerTela(ana.page)).limao, { timeout: ESPERA_TELA, message: `${J1} deveria ver a própria ficha` })
     .toBeGreaterThan(PIXELS_DE_TOKEN)
+  const { paraMundo } = await cameraDaTela(ana.page)
   const c = (await lerTela(ana.page)).centroLimao
   if (c === null) throw new Error(`${J1} sem ficha na tela`)
-  return c
+  return paraMundo(c)
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -690,7 +723,7 @@ test('1. controle: Ana e Bruno viajam à Cripta pelo pino com "Deixar ir", a lin
 
   // A conta de câmera que o teste 4 usa acha a ficha de Ana na casa de partida.
   const antes = await centroDaFichaDeAna(ana)
-  const esperado = naTela(POS_J1)
+  const esperado = POS_J1
   expect(Math.hypot(antes.x - esperado.x, antes.y - esperado.y), `a ficha de ${J1} deveria estar na casa de partida (${esperado.x},${esperado.y})`).toBeLessThan(MEIA_CASA)
 
   // Cada um confere a própria ficha logo depois da PRÓPRIA viagem: os dois
@@ -701,7 +734,7 @@ test('1. controle: Ana e Bruno viajam à Cripta pelo pino com "Deixar ir", a lin
     const tela = await lerTela(j.page)
     expect(fichaDe(tela, j.nome), `${j.nome} deveria ver a própria ficha na ${CENA_B}`).toBeGreaterThan(PIXELS_DE_TOKEN)
     expect(tela.chaoA, `${j.nome} foi à ${CENA_B} e continua vendo o ${CENA_A}`).toBeLessThanOrEqual(RESIDUO)
-    await expect(linhaDoGrupo(page, j.nome), `a linha de ${j.nome} no Grupo deveria dizer "${CENA_B}"`).toContainText(CENA_B, { timeout: ESPERA })
+    await expect(await linhasNaCena(page, j.nome, CENA_B), `a linha de ${j.nome} no Grupo deveria estar na "${CENA_B}"`).toHaveCount(1, { timeout: ESPERA })
   }
 })
 
@@ -769,14 +802,14 @@ test('4. "Desfazer" na viagem de Ana devolve a ficha ao Salão, na casa de onde 
   const agora = await centroDaFichaDeAna(ana)
   expect(
     Math.hypot(agora.x - casaDePartida.x, agora.y - casaDePartida.y),
-    `a ficha de ${J1} deveria voltar à casa de onde saiu (${Math.round(casaDePartida.x)},${Math.round(casaDePartida.y)} na tela dela), não ao pino nem ao centro`,
+    `a ficha de ${J1} deveria voltar à casa de onde saiu (${Math.round(casaDePartida.x)},${Math.round(casaDePartida.y)} no mapa), não ao pino nem ao centro; está em (${Math.round(agora.x)},${Math.round(agora.y)})`,
   ).toBeLessThan(MEIA_CASA)
 
   await expect
     .poll(async () => (await lerTela(bruno.page)).limao, { timeout: ESPERA_TELA, message: `${J2}, no ${CENA_A}, deveria voltar a ver a ficha de ${J1}` })
     .toBeGreaterThan(PIXELS_DE_TOKEN)
-  await expect(linhaDoGrupo(page, J1), `depois do "Desfazer", a linha de ${J1} no Grupo deveria dizer "${CENA_A}"`).toContainText(CENA_A, { timeout: ESPERA })
-  await expect(linhaDoGrupo(page, J1)).not.toContainText(CENA_B)
+  await expect(await linhasNaCena(page, J1, CENA_A), `depois do "Desfazer", a linha de ${J1} no Grupo deveria estar no "${CENA_A}"`).toHaveCount(1, { timeout: ESPERA })
+  await expect(await linhasNaCena(page, J1, CENA_B), `depois do "Desfazer", a linha de ${J1} não deveria continuar na "${CENA_B}"`).toHaveCount(0)
 })
 
 test('5. só a ÚLTIMA viagem de cada jogador tem Desfazer: Ana vai à Cripta e volta; a volta (em cima) tem, a ida (embaixo) não', async ({ browser, page, baseURL }) => {
