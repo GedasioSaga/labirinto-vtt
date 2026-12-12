@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { PartyMember } from '../lib/party'
-import type { HostBridge } from '../net/hostBridge'
+import type { HostBridge } from '../tipos/rede'
 import type { ToastKind } from '../stores/toastStore'
 import type { Pin } from '../types/map'
 

@@ -27,7 +27,7 @@ import { ehRecusa, mochilaComBalasDeVolta, mochilaComOPenteDevolvido, mochilaDes
 import { passarAoAliado } from '../lib/mochila/darAVarias'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { partyItemChange, tokenDoPersonagem } from '../lib/party'
-import type { AppliedItems, HostWorld } from '../net/hostSession'
+import type { AppliedItems, HostWorld } from '../tipos/rede'
 import type { CarriedItem } from '../types/map'
 import { InventarioDaFicha } from './InventarioDaFicha'
 import { comLimiteDeArmas } from './EquipamentoDaFicha'

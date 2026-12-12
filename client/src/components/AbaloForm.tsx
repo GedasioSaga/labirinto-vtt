@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { NOTE_MAX_LENGTH } from '../net/protocol'
+import { NOTE_MAX_LENGTH } from '../servicos/sessao'
 import type { AbaloFaixa, AbaloOrigem, AbaloTextos, OrigemDoAbalo } from '../lib/abalo'
 
 /** Valor do "De onde veio" que quer dizer "sem ponto": ninguém ganha seta. */

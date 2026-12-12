@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ALARM_MAX_LENGTH } from '../net/protocol'
+import { ALARM_MAX_LENGTH } from '../servicos/sessao'
 import type { SceneListItem } from '../stores/adventureStore'
 
 /** O alarme soando, como o painel precisa: o texto e as cenas escolhidas. */

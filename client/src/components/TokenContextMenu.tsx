@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { PlayerNoteDelivery } from '../net/hostSession'
+import type { PlayerNoteDelivery } from '../tipos/rede'
 import { opcoesDoEnvio } from '../lib/enviarParaCena'
 import { useAdventureStore } from '../stores/adventureStore'
 import { enviarParaCena } from '../stores/enviarParaCena'

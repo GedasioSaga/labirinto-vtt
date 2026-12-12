@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { clueDotLabel, clueRows, cluesHeading, toggledAudience, type ClueDot, type ClueRow } from '../lib/clues'
 import type { PartyMember } from '../lib/party'
-import type { HostWorld, PinClueState } from '../net/hostSession'
+import type { HostWorld, PinClueState } from '../tipos/rede'
 
 export interface CluesSectionProps {
   /** `lib/clues.ts` `clueRows`: uma linha por pino "!"/"?" das cenas abertas. */

@@ -12,7 +12,7 @@ import {
   type GrupoDeCena,
   type LinhaDoGrupo,
 } from '../lib/grupoPorCena'
-import type { PassagemNoPainel, PlayerInfo } from '../net/hostSession'
+import type { PassagemNoPainel, PlayerInfo } from '../tipos/rede'
 import {
   CONGELADO_TAG,
   CONGELAR_TODOS_LABEL,

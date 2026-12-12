@@ -22,7 +22,7 @@ import {
   type EventoDaAgenda,
   type MomentoDaMesa,
 } from '../lib/agendaDaCampanha'
-import { ALARM_MAX_LENGTH } from '../net/protocol'
+import { ALARM_MAX_LENGTH } from '../servicos/sessao'
 import type { SceneListItem } from '../stores/adventureStore'
 import { useToastStore } from '../stores/toastStore'
 import { FichaDaPagina } from './livro/FichaDaPagina'

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { GRUPO_DO_TESTE } from '../net/visaoDeTeste/avisosDeTeste'
+import { GRUPO_DO_TESTE } from '../servicos/visaoDeTeste'
 import type { ToastMessage, ToastResposta } from '../stores/toastStore'
 import { agruparAvisos, deixarTodos, temRespostaEmLote, tituloDaCaixa, type ItemDaPilha } from './caixaDeAvisos'
 import { Torrada } from './grimorio/Torrada'

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
-import type { FichaParaTeste } from '../net/visaoDeTeste/tipos'
+import type { FichaParaTeste } from '../tipos/rede'
 import { EnterIcon, SearchIcon, TokenIcon } from './icons'
 import './EscolherFichaDeTeste.css'
 

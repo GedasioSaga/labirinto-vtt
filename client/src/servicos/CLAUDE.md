@@ -1,0 +1,12 @@
+# client/src/servicos: as fachadas da rede para as telas
+
+## O que mora aqui
+- Uma fachada fina por assunto. Cada uma só reexporta, de `net/`, os valores que as telas (`components/`, `screens/`) usam: funções, tetos e constantes. Nada de regra nova aqui; a regra continua em `net/`.
+- Os tipos não passam por aqui: vêm de `tipos/rede.ts` (só `export type`).
+- Nasceu na Fase 3 da arrumação (12/12) para zerar o muro `tela-sem-rede` da guarda (`scripts/guarda-do-codigo.cjs`).
+
+## Regras
+- Tela importa daqui (valor) e de `tipos/rede.ts` (tipo), nunca de `net/` direto. A guarda reprova import novo de `net/` em `components/` ou `screens/`.
+- Agrupe por assunto. Sem fachada-lixeira: valor de outro assunto ganha fachada própria.
+- Fachada carrega, em tempo de execução, todos os módulos de `net/` que ela reexporta. Uma fachada usada por tela que entra em outra página (`player.html`, `sons.html`, `preludio.html`, a visão de jogador, o site do Lobby) só pode reexportar módulos que essa página já carregava. Por isso `visaoDeTeste.ts` (o `Toast` vai para a janela dos Sons) fica separada da `sessao.ts`.
+- Valor novo que a tela precisa: some o nome na fachada do assunto, no `export { ... } from` do módulo de `net/` que já é dele.

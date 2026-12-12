@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { ITEM_QUANTIDADE_MAX, quantidadeDe, type ItemParaDar } from '../lib/items'
 import { moedasLabel } from '../lib/troca'
-import type { EntregaDoNpc } from '../net/hostSession'
+import type { EntregaDoNpc } from '../tipos/rede'
 import { ponteDaEntrega } from '../stores/entregaDoNpc'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'

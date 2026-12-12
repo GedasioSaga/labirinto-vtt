@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { normalizeForSearch } from '../lib/mapObjects'
-import type { PlayerInfo } from '../net/hostSession'
+import type { PlayerInfo } from '../tipos/rede'
 import {
   medirLugar,
   mesmoLugar,

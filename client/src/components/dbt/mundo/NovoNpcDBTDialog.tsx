@@ -8,7 +8,7 @@ import { nomeNormalizado, type TabelaDeRanksDBT } from '../../../lib/dbt/regras/
 import { modelosDeNpc, novaVariacao } from '../../../lib/livros/combate'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
-import { PERSONAGEM_NOME_MAX } from '../../../net/protocoloDoPersonagem'
+import { PERSONAGEM_NOME_MAX } from '../../../servicos/sessao'
 import { gravarNoMundo, movimentoReduzido } from '../../livros/comum'
 import { EP_MAXIMA, ND_MAXIMO, ND_SUGERIDO, notacaoDoNpc, personagemDeNpcEmBranco, personagemDoNpcPronto, variacaoInteira } from './contasDoMundo'
 import { ResumoDoNpcDBT } from './ResumoDoNpcDBT'

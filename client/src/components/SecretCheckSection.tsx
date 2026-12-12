@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { SECRET_CHECK_LABEL_MAX_LENGTH } from '../net/protocol'
-import type { SecretCheckState } from '../net/hostSession'
+import { SECRET_CHECK_LABEL_MAX_LENGTH } from '../servicos/sessao'
+import type { SecretCheckState } from '../tipos/rede'
 
 export interface SecretCheckPlayer {
   playerId: string

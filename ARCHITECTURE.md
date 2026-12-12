@@ -51,10 +51,12 @@ Arquivos soltos na raiz:
 | `preludio/` | Janela do Prelúdio (preparação da sessão). Os dados ficam em `lib/preparo/`. |
 | `puzzles/` | Puzzles. `motor.ts` é puro: recebe o progresso, a mochila e a ação e devolve o progresso novo e os efeitos. Também moram aqui `tipos.ts` e `leitor.ts`. O lado do host fica em `net/puzzleNoHost.ts`. |
 | `screens/` | Menus: `MainMenu`, `LoadMapScreen`, `NewDungeonMap`, `LivrosScreen`, `OptionsScreen`, `RoleplayScreen`. |
+| `servicos/` | Fachadas finas da rede para as telas, uma por assunto (`sessao`, `visaoDeTeste`...): só reexportam de `net/` os valores que `components/` e `screens/` usam. Detalhe em `servicos/CLAUDE.md`. |
 | `sonsJanela/` | Janela destacada dos Sons. Mostra o espelho da `main` (`protocolo.ts`, `controleDaJanela.ts`). |
 | `stores/` | Estado zustand do mestre: `mapStore.ts`, `adventureStore.ts`, a batalha (`batalhaFabrica.ts`, `batalha/`) e dezenas de stores pequenas. Detalhe em `stores/CLAUDE.md`. |
 | `texturas/` | Texturas de chão, parede e telhado desenhadas por código (`embutidas.ts`, `catalogo.ts`). |
 | `transicoes/` | Transições de viagem em 3D (three), abertura de batalha e cutscene de vídeo (`motor.ts`, `catalogo.ts`). |
+| `tipos/` | `rede.ts`: os tipos de `net/` que as telas usam, só `export type` (some no build). Os valores ficam em `servicos/`. Não confundir com `types/`. |
 | `types/` | Tipos do arquivo do mapa. `map.ts` ⚠ (3.855 linhas) tem `MapData`, `Token`, `Wall`, `Pin` e `DoorState`. `tools.ts` tem as ferramentas. |
 
 Subpastas com `CLAUDE.md` próprio: `lib/batalha/` (regras da batalha One Piece) e `components/batalha/` (telas da batalha do mestre e do jogador).

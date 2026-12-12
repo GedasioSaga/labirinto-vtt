@@ -5,14 +5,19 @@ import {
   VISION_RADIUS_MAX,
   VISION_RADIUS_MIN,
   VISION_RADIUS_STEP,
-  type GiveMapOutcome,
-  type HostWorld,
-  type LoanTerms,
-  type PlayerInfo,
-} from '../net/hostSession'
+} from '../servicos/sessao'
+import type {
+  GiveMapOutcome,
+  HostWorld,
+  LoanTerms,
+  PlayerInfo,
+  RoomInfo,
+  TunnelState,
+  FichaParaTeste,
+  VisaoDeJogadorNoPainel,
+} from '../tipos/rede'
 import { normalizeForSearch } from '../lib/mapObjects'
 import { VISION_FACTOR_MAX, VISION_FACTOR_MIN, VISION_FACTOR_STEP, formatVisionFactor } from '../lib/sceneVision'
-import type { RoomInfo, TunnelState } from '../net/hostBridge'
 import { CluesSection, type CluesSectionProps } from './CluesSection'
 import type { SecretCheckSectionProps } from './SecretCheckSection'
 import type { PartySectionProps } from './PartySection'
@@ -22,7 +27,6 @@ import { PeriodoDaSessaoSection, type PeriodoDaSessaoSectionProps } from './Peri
 import type { TableScreenSectionProps } from './TableScreenSection'
 import type { TravelLogSectionProps } from './TravelLogSection'
 import { FEATURES, type FeatureFlags } from '../lib/features'
-import type { FichaParaTeste, VisaoDeJogadorNoPainel } from '../net/visaoDeTeste/tipos'
 import { EscolherFichaDeTeste, RetratoDaFicha, type AberturaDaEscolha } from './EscolherFichaDeTeste'
 import { tokenFillColor } from '../lib/tokenColor'
 import { CloseIcon, EyeIcon } from './icons'

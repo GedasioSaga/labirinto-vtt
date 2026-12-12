@@ -4,7 +4,7 @@ import { chaveDoNome } from '../../lib/contasDosJogadores'
 import { ATALHOS_DA_FORCA, fichaPeloComeco, modelosDeNpc, trocarForca } from '../../lib/livros/combate'
 import { FORCA_PADRAO, forcaDe, RECURSO_QUE_A_FORCA_MULTIPLICA, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { PERSONAGEM_NOME_MAX } from '../../net/protocoloDoPersonagem'
+import { PERSONAGEM_NOME_MAX } from '../../servicos/sessao'
 import { formatarForca, gravarNoMundo, movimentoReduzido, semCenario, trocarFicha } from './comum'
 import './mundo.css'
 
