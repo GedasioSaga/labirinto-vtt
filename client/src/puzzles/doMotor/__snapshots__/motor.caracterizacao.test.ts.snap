@@ -1,0 +1,1896 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`motor de encaixe: o comportamento de antes da partição > a peça de outra pessoa: pôr por cima é recusado e tirar a devolve por efeito; a própria volta à mochila 1`] = `
+[
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Bento",
+            "personagemId": "p-bento",
+            "tokenId": "t-bento",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "ocupado",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Bento",
+            "personagemId": "p-bento",
+            "tokenId": "t-bento",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "para": {
+          "nome": "Bento",
+          "personagemId": "p-bento",
+          "tokenId": "t-bento",
+        },
+        "tipo": "devolver",
+        "vaga": {
+          "id": "v1",
+          "itemId": "garca",
+          "nome": "Garça",
+        },
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "vazio",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v2",
+            "itemId": "sapo",
+            "nome": "Sapo",
+          },
+        },
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 3,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+        "e3": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 4,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > as leituras do progresso 1`] = `
+{
+  "cheios": [
+    true,
+    false,
+  ],
+  "constructor": false,
+  "contagem": {
+    "postos": 1,
+    "total": 2,
+  },
+  "inicial": {
+    "bandeja": [],
+    "encaixes": {
+      "e1": null,
+      "m": null,
+    },
+    "erros": 0,
+    "resolvido": null,
+    "rev": 0,
+    "trocaFeita": false,
+  },
+  "mesma": [
+    true,
+    false,
+    true,
+  ],
+  "pesos": [
+    1,
+    null,
+    null,
+    null,
+  ],
+  "postas": [
+    {
+      "por": {
+        "nome": "Lara",
+        "personagemId": "p-lara",
+        "tokenId": "t-lara",
+      },
+      "vaga": {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+    },
+    {
+      "por": {
+        "nome": "Bento",
+        "personagemId": "p-bento",
+        "tokenId": "t-bento",
+      },
+      "vaga": {
+        "id": "v2",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+    },
+    {
+      "por": {
+        "nome": "Lara",
+        "personagemId": "p-lara",
+        "tokenId": "t-lara",
+      },
+      "vaga": {
+        "id": "v3",
+        "itemId": "p3",
+        "nome": "Pedra",
+      },
+    },
+    {
+      "por": {
+        "nome": "Lara",
+        "personagemId": "p-lara",
+        "tokenId": "t-lara",
+      },
+      "vaga": {
+        "id": "v4",
+        "itemId": "sumiu",
+        "nome": "Pedra velha",
+      },
+    },
+  ],
+  "soma": 3,
+}
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > lugar certo: sem peça escolhida e peça errada 1`] = `
+[
+  {
+    "efeitos": [
+      {
+        "motivo": "sem_peca_certa",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "errada",
+        "nome": "Errada",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "nao_encaixa",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "errada",
+        "nome": "Errada",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "vazio",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "errada",
+        "nome": "Errada",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > metades: o lado pedido, a metade repetida, o juntar e o tirar das duas 1`] = `
+[
+  {
+    "efeitos": [
+      {
+        "motivo": "ocupado",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+        "quantidade": 2,
+      },
+      {
+        "id": "v2",
+        "itemId": "mb",
+        "nome": "Metade B",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "nao_encaixa",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+        "quantidade": 2,
+      },
+      {
+        "id": "v2",
+        "itemId": "mb",
+        "nome": "Metade B",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+      {
+        "id": "v2",
+        "itemId": "mb",
+        "nome": "Metade B",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": {
+          "a": {
+            "por": {
+              "nome": "Lara",
+              "personagemId": "p-lara",
+              "tokenId": "t-lara",
+            },
+            "vaga": {
+              "id": "v1",
+              "itemId": "ma",
+              "nome": "Metade A",
+            },
+          },
+          "b": null,
+        },
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "ocupado",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+      {
+        "id": "v2",
+        "itemId": "mb",
+        "nome": "Metade B",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": {
+          "a": {
+            "por": {
+              "nome": "Lara",
+              "personagemId": "p-lara",
+              "tokenId": "t-lara",
+            },
+            "vaga": {
+              "id": "v1",
+              "itemId": "ma",
+              "nome": "Metade A",
+            },
+          },
+          "b": null,
+        },
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "encaixeId": "m",
+        "tipo": "juntou",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": {
+          "a": {
+            "por": {
+              "nome": "Lara",
+              "personagemId": "p-lara",
+              "tokenId": "t-lara",
+            },
+            "vaga": {
+              "id": "v1",
+              "itemId": "ma",
+              "nome": "Metade A",
+            },
+          },
+          "b": {
+            "por": {
+              "nome": "Bento",
+              "personagemId": "p-bento",
+              "tokenId": "t-bento",
+            },
+            "vaga": {
+              "id": "v2",
+              "itemId": "mb",
+              "nome": "Metade B",
+            },
+          },
+        },
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "para": {
+          "nome": "Bento",
+          "personagemId": "p-bento",
+          "tokenId": "t-bento",
+        },
+        "tipo": "devolver",
+        "vaga": {
+          "id": "v2",
+          "itemId": "mb",
+          "nome": "Metade B",
+        },
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+      {
+        "id": "v3",
+        "itemId": "outra",
+        "nome": "Outra",
+      },
+      {
+        "id": "novo-1",
+        "itemId": "ma",
+        "nome": "Metade A",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e2": null,
+        "m": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 3,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > ordem certa: tudo cheio na ordem errada castiga; trocar a própria peça a devolve 1`] = `
+[
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "va",
+        "itemId": "a",
+        "nome": "A",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "vb",
+            "itemId": "b",
+            "nome": "B",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "em": "ordem",
+        "tipo": "errou",
+      },
+      {
+        "castigo": {
+          "pv": 3,
+          "texto": "Ai",
+          "tipo": "dano",
+        },
+        "para": {
+          "nome": "Lara",
+          "personagemId": "p-lara",
+          "tokenId": "t-lara",
+        },
+        "tipo": "castigar",
+      },
+    ],
+    "mochila": [],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "vb",
+            "itemId": "b",
+            "nome": "B",
+          },
+        },
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "va",
+            "itemId": "a",
+            "nome": "A",
+          },
+        },
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "vb",
+        "itemId": "b",
+        "nome": "B",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "va",
+            "itemId": "a",
+            "nome": "A",
+          },
+        },
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 3,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "vb",
+        "itemId": "b",
+        "nome": "B",
+      },
+      {
+        "id": "va",
+        "itemId": "a",
+        "nome": "A",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 4,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "vb",
+        "itemId": "b",
+        "nome": "B",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "va",
+            "itemId": "a",
+            "nome": "A",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 5,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "tipo": "resolveu",
+      },
+    ],
+    "mochila": [],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "va",
+            "itemId": "a",
+            "nome": "A",
+          },
+        },
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "vb",
+            "itemId": "b",
+            "nome": "B",
+          },
+        },
+      },
+      "erros": 1,
+      "resolvido": {
+        "em": 1700000000000,
+        "por": "Lara",
+      },
+      "rev": 6,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > qualquer lugar: vaga sem item, cópia a mais, o fecho e o pedido depois de resolvido 1`] = `
+[
+  {
+    "efeitos": [
+      {
+        "motivo": "nao_encaixa",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+        "quantidade": 2,
+      },
+      {
+        "acesa": true,
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "acesa": true,
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "nao_encaixa",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "acesa": true,
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "mudou",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "acesa": true,
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "sem_vaga",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "acesa": true,
+        "id": "v2",
+        "itemId": "sapo",
+        "nome": "Sapo",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "tipo": "resolveu",
+      },
+      {
+        "desfecho": {
+          "abrePorta": false,
+          "documentos": [],
+          "itens": [],
+          "modo": "cena",
+          "moedas": 0,
+          "texto": "Algo cede com um estalo.",
+        },
+        "para": {
+          "nome": "Lara",
+          "personagemId": "p-lara",
+          "tokenId": "t-lara",
+        },
+        "tipo": "entregar",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v2",
+            "itemId": "sapo",
+            "nome": "Sapo",
+          },
+        },
+      },
+      "erros": 0,
+      "resolvido": {
+        "em": 1700000000000,
+        "por": "Lara",
+      },
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "resolvido",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "garca",
+        "nome": "Garça",
+      },
+      {
+        "id": "v3",
+        "nome": "Pedra solta",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "garca",
+            "nome": "Garça",
+          },
+        },
+        "e2": {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v2",
+            "itemId": "sapo",
+            "nome": "Sapo",
+          },
+        },
+      },
+      "erros": 0,
+      "resolvido": {
+        "em": 1700000000000,
+        "por": "Lara",
+      },
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > troca de peso com a peça guardada apagada do acervo e bandeja vazia 1`] = `
+[
+  {
+    "efeitos": [
+      {
+        "em": "peso",
+        "pedido": 1,
+        "soma": 0,
+        "tipo": "errou",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {},
+      "erros": 1,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra",
+          },
+        },
+      ],
+      "encaixes": {},
+      "erros": 1,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "mudou",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra",
+          },
+        },
+      ],
+      "encaixes": {},
+      "erros": 1,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+]
+`;
+
+exports[`motor de encaixe: o comportamento de antes da partição > troca de peso: sem peso, bandeja, peso errado, a troca, a joia na mochila e o pedido depois 1`] = `
+[
+  {
+    "efeitos": [
+      {
+        "motivo": "vazio",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+      {
+        "id": "v3",
+        "itemId": "p3",
+        "nome": "Pedra pesada",
+      },
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "sem_peso",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+      {
+        "id": "v3",
+        "itemId": "p3",
+        "nome": "Pedra pesada",
+      },
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "sem_vaga",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+      {
+        "id": "v3",
+        "itemId": "p3",
+        "nome": "Pedra pesada",
+      },
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 0,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 0,
+      "resolvido": null,
+      "rev": 1,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "em": "peso",
+        "pedido": 4,
+        "soma": 3,
+        "tipo": "errou",
+      },
+      {
+        "castigo": {
+          "texto": "Estrondo",
+          "tipo": "barulho",
+        },
+        "para": {
+          "nome": "Lara",
+          "personagemId": "p-lara",
+          "tokenId": "t-lara",
+        },
+        "tipo": "castigar",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 2,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 3,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+      {
+        "id": "v1",
+        "itemId": "p1",
+        "nome": "Pedra leve",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 4,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 5,
+      "trocaFeita": false,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "guarda": "joia",
+        "tipo": "trocou",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+      {
+        "id": "novo-2",
+        "itemId": "joia",
+        "nome": "Joia do pedestal",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 6,
+      "trocaFeita": true,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "troca_feita",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+      {
+        "id": "novo-2",
+        "itemId": "joia",
+        "nome": "Joia do pedestal",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 6,
+      "trocaFeita": true,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "troca_feita",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+      {
+        "id": "novo-2",
+        "itemId": "joia",
+        "nome": "Joia do pedestal",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 6,
+      "trocaFeita": true,
+    },
+  },
+  {
+    "efeitos": [
+      {
+        "motivo": "troca_feita",
+        "tipo": "recusado",
+      },
+    ],
+    "mochila": [
+      {
+        "id": "v9",
+        "itemId": "x",
+        "nome": "Sem peso",
+      },
+      {
+        "id": "novo-1",
+        "nome": "Ocupa o id novo",
+      },
+      {
+        "id": "novo-2",
+        "itemId": "joia",
+        "nome": "Joia do pedestal",
+      },
+    ],
+    "progresso": {
+      "bandeja": [
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v3",
+            "itemId": "p3",
+            "nome": "Pedra pesada",
+          },
+        },
+        {
+          "por": {
+            "nome": "Lara",
+            "personagemId": "p-lara",
+            "tokenId": "t-lara",
+          },
+          "vaga": {
+            "id": "v1",
+            "itemId": "p1",
+            "nome": "Pedra leve",
+          },
+        },
+      ],
+      "encaixes": {
+        "e1": null,
+      },
+      "erros": 1,
+      "resolvido": null,
+      "rev": 6,
+      "trocaFeita": true,
+    },
+  },
+]
+`;
