@@ -19,7 +19,7 @@ import type { RecoveryAutosave } from './stores/recoveryAutosave'
 import type { PendingRecoveryCopy } from './lib/recoveryCopy'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
 import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
-import { mundoComAsCondicoesCriadas, useCondicoesPropriasStore } from './stores/condicoesPropriasStore'
+import { mundoComAsCondicoesCriadas } from './stores/condicoesPropriasStore'
 import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
 import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
@@ -28,18 +28,17 @@ import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
 import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
-import { laserStrokeEnded, useLaserStore } from './stores/laserStore'
+import { useLaserStore } from './stores/laserStore'
 import { useNoiseStore } from './stores/noiseStore'
-import { isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
+import { PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
-import { deveAvisarJogadores, useBatalhaStore } from './stores/batalhaStore'
-import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from './stores/batalhaDBTStore'
+import { useBatalhaStore } from './stores/batalhaStore'
+import { useBatalhaDBTStore } from './stores/batalhaDBTStore'
 import { carryRefsOf } from './lib/carry'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { useArrivalTextSettings } from './stores/useArrivalTextSettings'
-import { subscribeToPlayerWorldChanges } from './stores/playerWorldSubscription'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
 import type { RoomPanelProps } from './components/RoomPanel'
@@ -68,20 +67,18 @@ import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
 import { PAGINA_DOS_JOGOS } from './components/livro/PaginaJogos'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
-import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
+import { selectAlignableUnitCount, useMapStore } from './stores/mapStore'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
   applyItemsInScene,
   hostWorldOf,
   mochilaMoraNaFicha,
-  ouvirBonecosSeparados,
   personagensAtivos,
   temRpgNoMapa,
   pinScenesOf,
   periodoDaSessao,
   sceneList,
-  subscribeToServedScenes,
   subscribeToTravelLinks,
   useAdventureStore,
 } from './stores/adventureStore'
@@ -97,11 +94,8 @@ import type { ActiveAlarmView } from './components/SceneAlarmControls'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
-import type { PastaAberta } from './lib/pastasDeMapas'
 import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
-import { useNuvemStore } from './stores/nuvemStore'
-import { avisarJogadoresDosBonecosSeparados } from './net/mochilaNaSala'
 import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
 import type { DrawingTool } from './types/tools'
 import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/useFichasDoAcervo'
@@ -133,7 +127,7 @@ import { moedasDe } from './lib/troca'
 import { mochilaComAVagaAcesa } from './lib/luzDoItem'
 import { currentTableId, lerAlvoDaFicha, NO_MASTER_CHAT } from './doApp/ajudantesDoEditor'
 import { devolverPecasAQuemPos } from './doApp/pedidosDoJogador'
-import { campanhaDaPastaAberta, campanhaLigadaDaPasta } from './doApp/salaNoLobbyDoApp'
+import { campanhaDaPastaAberta } from './doApp/salaNoLobbyDoApp'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, type AlvoDoMinigame } from './doApp/painelDoPino'
 import { acoesDasImagens } from './doApp/imagensNoEditor'
@@ -151,6 +145,8 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
+import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -563,80 +559,8 @@ function App() {
           })
     if (!gravou) useToastStore.getState().push('error', `Não deu para ${acesa ? 'acender' : 'apagar'} o item.`)
   }
-  // Desfazer/refazer avisa como tal: a caravana do mapa-mundi não o lê como arrasto.
-  useEffect(
-    () =>
-      useMapStore.subscribe((state, previous) => {
-        const cause = mapChangeCause(state, previous)
-        if (cause !== null) notificarPontes((ponte) => ponte.notifyMapChanged(cause))
-      }),
-    [],
-  )
-  // MODO BATALHA: a abertura vai uma vez aos jogadores da cena e à TV (antes do snapshot), e
-  // cena que entrou ou saiu da batalha manda o snapshot na hora. O caminho andado não reenvia nada.
-  useEffect(
-    () =>
-      useBatalhaStore.subscribe((state, previous) => {
-        const anuncio = state.anuncio
-        if (anuncio !== null && anuncio !== previous.anuncio) notificarPontes((ponte) => ponte.anunciarBatalha(anuncio))
-        // "Zerar caminhos" também (o `zerados` sobe), e a ordem, o registro ou as regras (BATALHA F1, `turnosRev`).
-        // O caminho que só soma vai com o snapshot do próprio movimento.
-        if (deveAvisarJogadores(state, previous)) notificarPontes((ponte) => ponte.notifyBatalhaChanged())
-      }),
-    [],
-  )
-  // BATALHA DBT: o mesmo aviso, assinando a store Dragon Ball (abertura e recorte novo aos jogadores).
-  useEffect(
-    () =>
-      useBatalhaDBTStore.subscribe((state, previous) => {
-        const anuncio = state.anuncio
-        if (anuncio !== null && anuncio !== previous.anuncio) notificarPontes((ponte) => ponte.anunciarBatalha(anuncio))
-        if (deveAvisarJogadoresDBT(state, previous)) notificarPontes((ponte) => ponte.notifyBatalhaChanged())
-      }),
-    [],
-  )
-  // ESTADO DO MUNDO: qualquer troca na aventura reenvia o recorte — nome ("onde
-  // estou"), CABINE DE TRANSPORTE (mestre ou viagem: quem está numa parada lê
-  // "aqui/longe" de novo) e comporta (estados) inclusos, sem esperar outra
-  // edição do mapa. A PASTA DE MAPAS também: o −/+ na ficha que o mapa herda da
-  // pasta muda `pasta`, não a aventura, e o jogador tem de ver o HP na hora.
-  useEffect(
-    () =>
-      useAdventureStore.subscribe((state, previous) => {
-        if (state.adventure !== previous.adventure || state.pasta !== previous.pasta) notificarPontes((ponte) => ponte.notifyMapChanged())
-      }),
-    [],
-  )
-  // FICHA DE PERSONAGEM: o sistema da aventura chegou à biblioteca (importado, ou a
-  // pasta lida agora): quem tem ficha passa a vê-la, sem esperar outra edição.
-  useEffect(
-    () =>
-      useRpgStore.subscribe((state, previous) => {
-        if (state.biblioteca !== previous.biblioteca) notificarPontes((ponte) => ponte.notifyMapChanged())
-      }),
-    [],
-  )
-  // LINHA 6 DO LABORATÓRIO: o mestre criou, editou ou apagou uma condição criada: quem tem ficha que a nomeia recebe a
-  // lista nova (`condicoes.criadas`) e a pastilha dela, sem esperar outra edição.
-  useEffect(
-    () =>
-      useCondicoesPropriasStore.subscribe((state, previous) => {
-        if (state.catalogo !== previous.catalogo) notificarPontes((ponte) => ponte.notifyMapChanged())
-      }),
-    [],
-  )
-  // O mestre trocou Dia/Tarde/Noite: o período e a visão da noite chegam na hora, numa mensagem só.
-  useEffect(
-    () =>
-      useAdventureStore.subscribe((state, previous) => {
-        if (periodoDaSessao(state) !== periodoDaSessao(previous)) notificarPontes((ponte) => ponte.notifyPeriodoChanged())
-      }),
-    [],
-  )
-  // Cena de fundo que chega do disco depois de abrir a aventura: quem está nela sai da espera.
-  useEffect(() => subscribeToServedScenes(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
-  // O mapa aberto e as cenas de fundo: o snapshot dos jogadores lê os dois.
-  useEffect(() => subscribeToPlayerWorldChanges(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
+  // OS AVISOS ÀS PONTES (mapa, batalha, aventura, RPG, condições, período e cenas de fundo): `doApp/useAvisosAsPontes.ts`.
+  useAvisosAsPontes(notificarPontes)
   // SONS DO MESTRE: o dado rolado na sala toca, e o primeiro gesto no app
   // destrava o áudio (o bipe de chamado toca nesse contexto também).
   useEffect(() => instalarSonsDoMestre(), [])
@@ -644,58 +568,8 @@ function App() {
   const diceRolls = useDiceStore((state) => state.rolls)
   const noiseArmed = useNoiseStore((state) => state.armed)
   const noiseRangeCells = useNoiseStore((state) => state.rangeCells)
-  // Ruído armado: Escape desarma sem disparar (fora de campo de texto, onde o Escape é da edição).
-  useEffect(() => {
-    if (!noiseArmed) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      const alvo = event.target
-      if (alvo instanceof HTMLElement && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
-      useNoiseStore.getState().setArmed(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [noiseArmed])
-  // B2 — o `off` sai no fim do traço: soltar o botão, sair da janela ou desarmar (L e botão Laser).
-  useEffect(
-    () =>
-      useLaserStore.subscribe((state, previous) => {
-        if (laserStrokeEnded(previous, state)) hostBridgeRef.current?.laserOff()
-      }),
-    [],
-  )
-  // MOCHILA NA FICHA: a ficha com vários bonecos na cena deixa vazio o boneco que a mostrava — o jogador dono dele recebe o aviso também.
-  useEffect(
-    () =>
-      ouvirBonecosSeparados((separadas) => {
-        const ponte = hostBridgeRef.current
-        if (ponte !== null) avisarJogadoresDosBonecosSeparados(ponte, separadas)
-      }),
-    [],
-  )
-  useEffect(
-    () => () => {
-      void salaNoLobbyRef.current?.fechar()
-      void hostBridgeRef.current?.stop()
-    },
-    [],
-  )
-  // ENTRAR PELO LOBBY: outra pasta aberta, ou esta publicada (ou tirada) do
-  // Lobby com a sala no ar: a sala segue a campanha de agora, ou sai do Lobby.
-  useEffect(() => {
-    const pastaDe = (state: { pasta: PastaAberta | null }) => (state.pasta === null ? null : state.pasta.pastaId)
-    const pararDeOuvirAventura = useAdventureStore.subscribe((state, previous) => {
-      if (pastaDe(state) !== pastaDe(previous)) void salaNoLobbyRef.current?.reconferir()
-    })
-    const pararDeOuvirNuvem = useNuvemStore.subscribe((state, previous) => {
-      const pastaId = pastaDe(useAdventureStore.getState())
-      if (pastaId !== null && campanhaLigadaDaPasta(state.campanhas, pastaId) !== campanhaLigadaDaPasta(previous.campanhas, pastaId)) void salaNoLobbyRef.current?.reconferir()
-    })
-    return () => {
-      pararDeOuvirAventura()
-      pararDeOuvirNuvem()
-    }
-  }, [])
+  // A SALA ABERTA (Escape do ruído, fim do laser, bonecos separados, fechar ao sair e o Lobby): `doApp/useSalaAbertaNoEditor.ts`.
+  useSalaAbertaNoEditor({ noiseArmed, hostBridgeRef, salaNoLobbyRef })
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem

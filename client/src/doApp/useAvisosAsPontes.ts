@@ -1,0 +1,93 @@
+import { useEffect } from 'react'
+import type { HostBridge } from '../net/hostBridge'
+import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
+import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
+import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
+import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
+import { mapChangeCause, useMapStore } from '../stores/mapStore'
+import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
+import { useRpgStore } from '../stores/rpgStore'
+
+/**
+ * OS AVISOS ÀS PONTES: cada store que muda o que os jogadores veem (o mapa, a
+ * batalha, a aventura, a biblioteca de RPG, as condições criadas, o período,
+ * as cenas de fundo) avisa as pontes que servem telas de jogador. Saiu do App
+ * com os efeitos na mesma ordem; `notificarPontes` é o do primeiro render,
+ * como antes (ele só lê a ref da sala e o controlador da Visão de jogador).
+ */
+export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) => void) => void) {
+  // Desfazer/refazer avisa como tal: a caravana do mapa-mundi não o lê como arrasto.
+  useEffect(
+    () =>
+      useMapStore.subscribe((state, previous) => {
+        const cause = mapChangeCause(state, previous)
+        if (cause !== null) notificarPontes((ponte) => ponte.notifyMapChanged(cause))
+      }),
+    [],
+  )
+  // MODO BATALHA: a abertura vai uma vez aos jogadores da cena e à TV (antes do snapshot), e
+  // cena que entrou ou saiu da batalha manda o snapshot na hora. O caminho andado não reenvia nada.
+  useEffect(
+    () =>
+      useBatalhaStore.subscribe((state, previous) => {
+        const anuncio = state.anuncio
+        if (anuncio !== null && anuncio !== previous.anuncio) notificarPontes((ponte) => ponte.anunciarBatalha(anuncio))
+        // "Zerar caminhos" também (o `zerados` sobe), e a ordem, o registro ou as regras (BATALHA F1, `turnosRev`).
+        // O caminho que só soma vai com o snapshot do próprio movimento.
+        if (deveAvisarJogadores(state, previous)) notificarPontes((ponte) => ponte.notifyBatalhaChanged())
+      }),
+    [],
+  )
+  // BATALHA DBT: o mesmo aviso, assinando a store Dragon Ball (abertura e recorte novo aos jogadores).
+  useEffect(
+    () =>
+      useBatalhaDBTStore.subscribe((state, previous) => {
+        const anuncio = state.anuncio
+        if (anuncio !== null && anuncio !== previous.anuncio) notificarPontes((ponte) => ponte.anunciarBatalha(anuncio))
+        if (deveAvisarJogadoresDBT(state, previous)) notificarPontes((ponte) => ponte.notifyBatalhaChanged())
+      }),
+    [],
+  )
+  // ESTADO DO MUNDO: qualquer troca na aventura reenvia o recorte — nome ("onde
+  // estou"), CABINE DE TRANSPORTE (mestre ou viagem: quem está numa parada lê
+  // "aqui/longe" de novo) e comporta (estados) inclusos, sem esperar outra
+  // edição do mapa. A PASTA DE MAPAS também: o −/+ na ficha que o mapa herda da
+  // pasta muda `pasta`, não a aventura, e o jogador tem de ver o HP na hora.
+  useEffect(
+    () =>
+      useAdventureStore.subscribe((state, previous) => {
+        if (state.adventure !== previous.adventure || state.pasta !== previous.pasta) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
+  // FICHA DE PERSONAGEM: o sistema da aventura chegou à biblioteca (importado, ou a
+  // pasta lida agora): quem tem ficha passa a vê-la, sem esperar outra edição.
+  useEffect(
+    () =>
+      useRpgStore.subscribe((state, previous) => {
+        if (state.biblioteca !== previous.biblioteca) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
+  // LINHA 6 DO LABORATÓRIO: o mestre criou, editou ou apagou uma condição criada: quem tem ficha que a nomeia recebe a
+  // lista nova (`condicoes.criadas`) e a pastilha dela, sem esperar outra edição.
+  useEffect(
+    () =>
+      useCondicoesPropriasStore.subscribe((state, previous) => {
+        if (state.catalogo !== previous.catalogo) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
+  // O mestre trocou Dia/Tarde/Noite: o período e a visão da noite chegam na hora, numa mensagem só.
+  useEffect(
+    () =>
+      useAdventureStore.subscribe((state, previous) => {
+        if (periodoDaSessao(state) !== periodoDaSessao(previous)) notificarPontes((ponte) => ponte.notifyPeriodoChanged())
+      }),
+    [],
+  )
+  // Cena de fundo que chega do disco depois de abrir a aventura: quem está nela sai da espera.
+  useEffect(() => subscribeToServedScenes(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
+  // O mapa aberto e as cenas de fundo: o snapshot dos jogadores lê os dois.
+  useEffect(() => subscribeToPlayerWorldChanges(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
+}

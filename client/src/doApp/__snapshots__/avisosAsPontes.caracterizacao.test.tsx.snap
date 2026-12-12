@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: os avisos às pontes > cada store que muda avisa a ponte da sala como antes; Escape desarma o ruído; fechar o editor para a sala 1`] = `
+{
+  "biblioteca de RPG": [
+    "notifyMapChanged()",
+  ],
+  "condições criadas": [
+    "notifyMapChanged()",
+  ],
+  "desfazer": [
+    "notifyMapChanged("history")",
+    "notifyMapChanged()",
+  ],
+  "laser desenhando e solto": [
+    "laserOff()",
+  ],
+  "período noite": [
+    "notifyMapChanged()",
+    "notifyPeriodoChanged()",
+  ],
+  "pino novo": [
+    "notifyMapChanged("edit")",
+    "notifyMapChanged()",
+  ],
+  "refazer": [
+    "notifyMapChanged("history")",
+    "notifyMapChanged()",
+  ],
+}
+`;
