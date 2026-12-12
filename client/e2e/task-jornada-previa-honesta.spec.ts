@@ -17,10 +17,11 @@
 // Tudo é medido por PIXEL, nas duas telas, lendo a foto do que aparece: nada
 // de store, nada de `showGrid` lido por evaluate. A régua é a mesma nos dois
 // meios (SVG da prévia e canvas do editor) e tem controle positivo: antes de
-// julgar, a jornada liga "Mostrar grade" no painel e exige que a régua acuse
-// as linhas. Régua que não acusa nada com a grade ligada é régua cega, e aí o
-// vermelho seria do teste, não do app.
+// julgar, a jornada vira "Mostrar grade" na página Cena do livro e exige que a
+// régua acuse as linhas num estado e não no outro. Régua que não acusa nada com
+// a grade ligada é régua cega, e aí o vermelho seria do teste, não do app.
 import { test, expect, type Page, type Locator } from '@playwright/test'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -40,12 +41,14 @@ const LIMIAR_LUZ = 6
 /** Linhas separadas numa faixa a partir das quais se pode dizer "isto é grade". */
 const LINHAS_MIN = 3
 
-/** Faixa horizontal da área de desenho do editor, longe do painel da esquerda. */
-const FAIXA_EDITOR = { eixo: 'h', fixo: 0.5, de: 0.32, ate: 0.94 } as const
-/** Coluna da área de desenho, longe da barra de cima. x fora de múltiplo de 64
- *  de propósito: assim ela CRUZA as linhas horizontais em vez de deitar em cima
- *  de uma vertical. */
-const COLUNA_EDITOR = { eixo: 'v', fixo: 0.53, de: 0.35, ate: 0.97 } as const
+/**
+ * O mapa abre inteiro, encaixado entre os livros: na janela de 1280 x 800 ele vai
+ * de (366, 104) a (1177, 644), com uma casa a cada 27 px. A faixa e a coluna passam
+ * no MEIO de uma casa, para cruzar as linhas em vez de deitar em cima de uma.
+ */
+const FAIXA_EDITOR = { eixo: 'h', fixo: 0.515, de: 0.32, ate: 0.94 } as const
+/** A coluna passa das duas bordas do mapa e para antes da barra de ferramentas (desde y ~690). */
+const COLUNA_EDITOR = { eixo: 'v', fixo: 0.53, de: 0.09, ate: 0.84 } as const
 /** Miolo da prévia, longe da moldura e do vazio das bordas do SVG. */
 const FAIXA_PREVIA = { eixo: 'h', fixo: 0.5, de: 0.2, ate: 0.8 } as const
 
@@ -161,17 +164,20 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
   const linhasColuna = contarLinhas(await luminancias(page, fotoEditor, COLUNA_EDITOR))
   const editorTemGrade = linhasEditor >= LINHAS_MIN
 
-  // CONTROLE POSITIVO, antes de julgar qualquer coisa: com "Mostrar grade"
-  // ligado pelo painel, a mesma régua, no mesmo canvas e com o mesmo limiar,
-  // tem de acusar linhas nas duas faixas. Se não acusar, o vermelho lá embaixo
-  // seria cegueira da régua, não defeito do app.
+  // CONTROLE POSITIVO, antes de julgar qualquer coisa: virar "Mostrar grade" na
+  // página Cena tem de mudar a resposta da mesma régua, no mesmo canvas e com o
+  // mesmo limiar: linhas nas duas faixas com a grade ligada, nenhuma grade com ela
+  // desligada. Se não mudar, o vermelho lá embaixo seria cegueira da régua.
+  await abrirPaginaDoLivro(page, 'Cena')
   const interruptorGrade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
   await expect(interruptorGrade).toBeVisible()
   await interruptorGrade.locator('.lb-switch__track').click()
   await esperarTelaParar(canvas)
-  const fotoComGrade = await canvas.screenshot()
-  const linhasComGrade = contarLinhas(await luminancias(page, fotoComGrade, FAIXA_EDITOR))
-  const colunaComGrade = contarLinhas(await luminancias(page, fotoComGrade, COLUNA_EDITOR))
+  const fotoVirada = await canvas.screenshot()
+  const linhasViradas = contarLinhas(await luminancias(page, fotoVirada, FAIXA_EDITOR))
+  const colunaVirada = contarLinhas(await luminancias(page, fotoVirada, COLUNA_EDITOR))
+  const [linhasComGrade, colunaComGrade] = editorTemGrade ? [linhasEditor, linhasColuna] : [linhasViradas, colunaVirada]
+  const [linhasSemGrade, colunaSemGrade] = editorTemGrade ? [linhasViradas, colunaVirada] : [linhasEditor, linhasColuna]
   expect(
     linhasComGrade,
     `régua cega: com "Mostrar grade" ligado a faixa horizontal do canvas devia mostrar linhas e mostrou ${linhasComGrade} (limiar ${LIMIAR_LUZ})`,
@@ -180,15 +186,19 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
     colunaComGrade,
     `régua cega: com "Mostrar grade" ligado a coluna do canvas devia mostrar linhas e mostrou ${colunaComGrade} (limiar ${LIMIAR_LUZ})`,
   ).toBeGreaterThanOrEqual(LINHAS_MIN)
+  expect(
+    linhasSemGrade,
+    `régua cega: com "Mostrar grade" desligado a faixa horizontal do canvas ainda atravessa ${linhasSemGrade} linha(s)`,
+  ).toBeLessThan(LINHAS_MIN)
 
   // Devolve a tela ao estado em que o usuário a recebeu, e confere que a
-  // leitura de antes não era um quadro velho: desligar apaga as linhas de novo.
+  // leitura de antes não era um quadro velho.
   await interruptorGrade.locator('.lb-switch__track').click()
   await esperarTelaParar(canvas)
   const linhasDeVolta = await linhasNaFaixa(page, canvas, FAIXA_EDITOR)
   expect(
     linhasDeVolta,
-    `a mesma faixa mediu ${linhasEditor} linha(s) ao abrir o editor e ${linhasDeVolta} depois de ligar e desligar a grade — leitura instável, não dá para julgar`,
+    `a mesma faixa mediu ${linhasEditor} linha(s) ao abrir o editor e ${linhasDeVolta} depois de virar a grade duas vezes — leitura instável, não dá para julgar`,
   ).toBe(linhasEditor)
 
   // 1 e 2 medidos, 3: as duas telas têm de dar a MESMA resposta.
@@ -202,12 +212,10 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
     )
     .toBe(previaTemGrade)
 
-  // 4: sem grade, o editor ainda tem de dizer onde o mapa acaba. Mapa de
-  // 30 x 20 de 64 px = 1920 x 1280 px de mundo numa janela de 1280 x 800, com a
-  // câmera em 1:1 na origem: a borda de baixo e a da direita ficam fora da
-  // tela, e as de cima e da esquerda ficam debaixo das barras. Varro a faixa e
-  // a coluna inteiras da área de desenho à procura de QUALQUER marca.
-  const marcasNoVazio = linhasEditor + linhasColuna
+  // 4: sem grade, o editor ainda tem de dizer onde o mapa acaba. A coluna passa
+  // das bordas de cima e de baixo e a faixa, da direita: varro as duas, com a
+  // grade desligada, à procura de QUALQUER marca.
+  const marcasNoVazio = linhasSemGrade + colunaSemGrade
   expect
     .soft(
       marcasNoVazio,
