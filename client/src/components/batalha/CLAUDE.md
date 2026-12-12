@@ -1,7 +1,7 @@
 # client/src/components/batalha: as telas da batalha One Piece
 
 ## O que mora aqui
-As telas React da batalha, do mestre e do jogador. São 169 arquivos de código.
+As telas React da batalha, do mestre e do jogador. São 185 arquivos de código, fora os testes.
 - Telas do mestre: `BatalhaDoMestre.tsx` (822), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`.
 - `BatalhaDoMestre.tsx` (822): as telas da batalha do mestre (aba, menu do centro, reação no centro, efeitos, diálogos). As leituras moram em `daBatalhaDoMestre/` e ele reexporta o que exportava (`mesaAgora`, `ehDoMestre`, `MesaDaCena`, `golpesDaVezDoNpc`, `golpesDoContraDoNpc`, `sugestaoNaTela`):
   - `mesa.ts`: a `Mesa` (cena, fichas, personagens, sistema), lida no React (`useMesa`) ou fora dele (`mesaAgora`, para `batalhaJanela/espelhoOP.ts`), e `ehDoMestre`;
@@ -33,9 +33,9 @@ As telas React da batalha, do mestre e do jogador. São 169 arquivos de código.
 - `contratoDoCombate.testkit.ts` + `contratoDoCombate.test.ts`: o contrato do combate. Ele monta host (`criarBatalhaNoHost`) e jogador de verdade.
 
 ## O que NÃO mora aqui
-- Conta de regra: alcance, mira, esquiva, reação, dano. Isso é de `lib/batalha/` (e de `regras/` depois da Fase 2). Tela que calcula a própria conta faz o site e o app divergirem.
+- Conta de regra: alcance, mira, esquiva, reação, dano. Isso é de `lib/batalha/` e de `regras/` (a parte da batalha em `regras/batalha/`). Tela que calcula a própria conta faz o site e o app divergirem.
 - Estado vivo: fica em `stores/batalhaFabrica.ts` e `stores/batalha/`.
-- Rede: fica em `net/batalhaNoHost.ts` e `net/protocoloDaBatalha.ts`. Aqui só entram os tipos do protocolo (`MiraNaMesaNoFio`, `BatalhaMiraMessage`), por `tipos/rede.ts`.
+- Rede: fica em `net/batalhaNoHost.ts` e `net/protocoloDaBatalha.ts` (as partes em `net/batalha/`). Aqui só entram os tipos do protocolo (`MiraNaMesaNoFio`, `BatalhaMiraMessage`), por `tipos/rede.ts`.
 - A segunda janela do mestre: fica em `batalhaJanela/`, que importa daqui e só mostra o espelho. A tela dela, `MesaDaBatalha.tsx` (571), guarda o estado e os pedidos; as partes moram em `batalhaJanela/daMesaDaBatalha/` (`pecas.tsx`, `EscolhaDoGolpe.tsx`, `TrocasDaVez.tsx`, `OutrasAcoesDaVez.tsx`, `MenuMais.tsx`, `ordemDaMesa.tsx`), com o `caracterizacao.test.tsx` da mesa (a digital de cada momento da batalha e os pedidos de cada clique).
 
 ## Imports
@@ -43,7 +43,7 @@ As telas React da batalha, do mestre e do jogador. São 169 arquivos de código.
 - `net/` direto, nunca (muro `tela-sem-rede` da guarda). Rede com valor, nunca. A única exceção é `contratoDoCombate.testkit.ts`, que é teste e passa pela fachada `servicos/batalha.ts`.
 - **Quem importa daqui:**
   - o editor do mestre;
-  - a página do jogador (`player/main.tsx`, `PlayerFicha.tsx`, `TableScreen.tsx`);
+  - a página do jogador (`player/pagina/`, como `batalhaNoMapa.tsx` e `faixasECantos.tsx`, mais `player/main.tsx`, `PlayerFicha.tsx` e `TableScreen.tsx`);
   - a janela da batalha (`batalhaJanela/`);
   - **o site do Lobby** (`lobby-site/telas/treino/ArenaDaLuta.tsx`, `hudDaLuta.ts`, `grade/GradeDaArena.tsx`, `telas/luta/PainelDoArbitro.tsx`).
 - `BatalhaDoJogador.tsx` importa `stores/batalha/miraNaMesa`, e essa store vai junto para o site. Não ponha store só do mestre em arquivo que o jogador ou o site usam.
@@ -58,7 +58,7 @@ As telas React da batalha, do mestre e do jogador. São 169 arquivos de código.
   4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- 48 arquivos de teste. Um arquivo: `cd client; npx vitest run src/components/batalha/MiraDoGolpe.travada.test.tsx`.
+- 50 arquivos de teste. Um arquivo: `cd client; npx vitest run src/components/batalha/MiraDoGolpe.travada.test.tsx`.
 - Os mais largos:
   - `contratoDoCombate.test.ts` (host e jogador juntos);
   - `enquantoLigadaNosLeitores.test.ts`;

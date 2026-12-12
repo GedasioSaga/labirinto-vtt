@@ -48,7 +48,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 
 ## O que NÃO mora aqui
 - Estado vivo da batalha: fica em `stores/batalhaFabrica.ts` e `stores/batalha/`.
-- Mensagens e validação de rede: ficam em `net/protocoloDaBatalha.ts` e `net/batalhaNoHost.ts`.
+- Mensagens e validação de rede: ficam em `net/protocoloDaBatalha.ts` (fachada; as partes em `net/batalha/`) e `net/batalhaNoHost.ts`.
 - Telas: ficam em `components/batalha/` e `batalhaJanela/`.
 - A batalha Dragon Ball: fica em `lib/dbt/`, e quem escolhe o sistema é `lib/motores.ts`.
 - As lutas automáticas e o balanceador: ficam em `lib/treino/` e `lib/laboratorio/`. Eles **leem** daqui.
@@ -67,9 +67,9 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 
 ## Plano de corte (Fase 2, item 1, e Fase 3, item 3)
 - **Fase 2:** alcance, mira, esquiva e reação vão para `client/src/regras/`, para o site do jogador e o app usarem a mesma conta. Cada regra ganha o teste "mestre e jogador dão o mesmo resultado".
-  - Feito (item 6): os selos de alcance (`mudancaDoSelo`, `selosDoAlcance`), o corte dos selos da carta e a caixa REAÇÃO moram em `regras/batalha/` (veja o `CLAUDE.md` de lá). `doGolpe.ts` e `daVista/cartas.ts` (a vista do jogador) importam de lá.
+  - Feito (item 6): os selos de alcance (`mudancaDoSelo`, `selosDoAlcance`), o corte dos selos da carta e a caixa REAÇÃO moram em `regras/batalha/` (veja o `CLAUDE.md` de lá). `alcance/doGolpe.ts` e `daVista/cartas.ts` (a vista do jogador) importam de lá.
 - **Fase 3:** `golpe.ts` é o primeiro, com 40 consertos em 60 dias.
-- Depois vêm os outros acima de 1.000 linhas.
+- Depois vêm os outros acima de 1.000 linhas. Hoje nenhum arquivo da pasta passa de 1.000:
   - Feito (11/12): `combate.ts` (1.791 → 771, em `doCombate/`), `registro.ts` (1.398 → 389, em `doRegistro/`) e `vistaDoJogador.ts` (1.400 → 175, em `daVista/`).
   - Feito (11/12): `mecanica/pecas.ts` (2.336 → 237), `mecanica/modelo.ts` (2.335 → 150), `mecanica/resumo.ts` (1.211 → 577) e `mecanica/leitura.ts` (1.043 → 505), nas subpastas acima.
   - Feito (11/12): `golpe.ts` (2.261 → 696, em `doGolpe/`) e `mecanicasAMao.ts` (2.320 → 597, em `aMao/`).
@@ -97,4 +97,4 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - **Mudança aqui chega ao site do Lobby.** Publique o app e o site juntos (`scripts/publicar-versao.cjs` faz os dois).
 - **Toda mecânica nova entra no balanceador** (`lib/treino/balanceador.ts`, menu "o que considerar"). Efeito novo vira opção liga/desliga com valor, nunca embutido na peça.
 - **Duas fontes de mecânica.** `mecanica/` (montada no editor) e `mecanicasAMao.ts` (fichas antigas) convivem. `mecanicasAMao.ts` só passa parâmetros às funções gerais (`disputa.ts`...). Por isso, mudar uma função geral muda também as fichas antigas: rode os `mecanicasAMao.*.test.ts`.
-- **A vista do jogador é recorte, não cópia.** `net/batalhaNoHost.ts` manda ao jogador o que `vistaParaJogador`/`efeitosParaJogador` devolvem, com os tipos de `net/protocoloDaBatalha.ts`. Campo novo no estado só chega ao jogador se entrar nos dois.
+- **A vista do jogador é recorte, não cópia.** `net/batalhaNoHost.ts` manda ao jogador o que `vistaParaJogador`/`efeitosParaJogador` devolvem, com os tipos de `net/protocoloDaBatalha.ts` (que reexporta `net/batalha/`). Campo novo no estado só chega ao jogador se entrar nos dois.

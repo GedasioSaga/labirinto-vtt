@@ -44,17 +44,17 @@ O estado vivo do app do mestre, em stores zustand.
 - `*Subscription.ts`: assinaturas finas que o Pixi usa para redesenhar só o que mudou.
 
 ## O que NÃO mora aqui
-- Regra do jogo (contas, alcance, quem pode). Ela é de `lib/` e, depois da Fase 2, de `regras/`. A store chama a regra e guarda o resultado.
-- Rede: a store não fala com o jogador. Quem leva o estado à sala é `net/hostBridge.ts`.
+- Regra do jogo (contas, alcance, quem pode). Ela é de `lib/` e de `regras/`. A store chama a regra e guarda o resultado.
+- Rede: a store não fala com o jogador. Quem leva o estado à sala é `net/hostBridge.ts` (com as partes em `net/ponte/`).
 - Desenho: Pixi e componentes React. Hoje 5 arquivos importam React: os hooks `useFollowPlayer.ts` e `useCenaQueEspera.ts`, mais `arenaStore.ts`, `objetosUsados.ts` e `batalha/miraNaMesa.ts`. Não aumente.
 - Formato do arquivo salvo: é `lib/mapFile.ts` e `lib/adventure.ts`.
 
 ## Imports
 - Pode importar `lib/`, `regras/` e `types/`.
-- De `net/`, use só os tipos. Hoje há 12 imports de `net/hostSession`, 3 de `net/hostBridge` e alguns outros; não crie dependência de valor nova com a rede.
+- De `net/`, use só os tipos. Hoje há 13 imports de `net/hostSession`, 3 de `net/hostBridge` e alguns outros; não crie dependência de valor nova com a rede.
 - De `pixi/`, hoje só `world` (o tipo `Point`), `tokenInteraction` e `grid`. Não puxe desenho para cá.
-- Quem importa daqui: `App.tsx`, `components/`, `pixi/` (32 arquivos) e `net/hostBridge.ts`.
-- `lib/` não deveria importar store. Hoje 26 arquivos de `lib/` importam, entre eles `lib/batalha/batalhaSalva.ts`, que importa tipos de `batalhaDBTStore` e `batalhaFabrica`. Não crie mais nenhum.
+- Quem importa daqui: `App.tsx` e `doApp/`, `components/`, `pixi/` (66 arquivos, muitos em `pixi/canvas/`) e, de `net/`, os módulos de `ponte/`, de `nuvem/` e os avisos (o `hostBridge.ts` já não importa store).
+- `lib/` não deveria importar store. Hoje 28 arquivos de `lib/` importam, entre eles `lib/batalha/batalhaSalva.ts`, que importa tipos de `batalhaDBTStore` e `batalhaFabrica`. Não crie mais nenhum.
 
 ## Plano de corte (Fase 3)
 - **Item 3, `batalhaFabrica.ts`:** ela já foi partida em fatias e hoje tem 566 linhas. Em 11/12/2026 as três fatias gigantes saíram de cima de 1.000 linhas, pela linha das fatias (um `criarX` por assunto): `batalha/golpe.ts` 2.127 → 511 (`doGolpe/`), `batalha/nucleo.ts` 1.115 → 912 (`doNucleo/rastro.ts`) e `batalha/vez.ts` 1.110 → 793 (`daVez/condicoesDaVez.ts`). A caracterização foi o grupo `batalhaFabrica.<assunto>.test.ts` mais os testes de `lib/batalha`, `net/batalhaNoHost` e da Arena que chamam `agir`, `reagir` e `passarVez`, verdes antes e depois. O que ainda dá para tirar, se crescer: as zonas do núcleo (`testesNasZonas`, `comAZonaDoGolpe`, `zonasNoComecoDaVez`) e o `aplicarDisparo`; o `fimDaVezDasMecanicas` e o `prazosDaVez` da vez; o `reagir` do `golpe.ts`.
@@ -69,7 +69,7 @@ O estado vivo do app do mestre, em stores zustand.
 ## Como testar a área
 - Há cerca de 240 arquivos de teste. Os grupos:
   - `mapStore.<assunto>.test.ts` (56);
-  - `adventureStore.<assunto>.test.ts` (33);
+  - `adventureStore.<assunto>.test.ts` (32);
   - `batalhaFabrica.<assunto>.test.ts` (66);
   - `batalha/*.test.ts`.
 - Um arquivo: `cd client; npx vitest run src/stores/batalhaFabrica.anulaEmParte.test.ts`.
@@ -84,6 +84,6 @@ O estado vivo do app do mestre, em stores zustand.
   - Migração: arquivo sem a chave traz a mesa do localStorage antigo (`lb-mesa*`) até o primeiro Salvar. O localStorage não é apagado e não é mais lido depois disso. Mapa solto sem aventura e sala aberta numa aventura que o mestre trocou seguem no localStorage.
   - A batalha em andamento já entra no Recuperar.
 - **Leitura que falha e formato mais novo.** O índice de tokens, o índice de pastas e o `rpg.json` ilegíveis ou fora de forma barram a gravação; a aventura, o mapa e esses arquivos de formato mais novo abrem e não gravam por cima (`GravacaoRecusada`, `lib/formatoDosArquivos.ts`). Número de formato novo entra em `FORMATO_CONHECIDO`, nunca solto no arquivo.
-- **Gigantes.** Os arquivos acima de 1.000 linhas não cabem numa leitura. Use `rg -n` e depois `offset`/`limit`.
+- **Leitura.** Nenhum arquivo daqui passa de 1.000 linhas. Os maiores (`batalha/nucleo.ts`, 912; `adventureStore.ts`, 885; `batalha/selos.ts`, 872) ainda pedem `rg -n` e depois `offset`/`limit`.
 - **Imports da rede que mudaram de arquivo.** O corte da aventura levou dois imports de valor que já existiam: `singleSceneWorld` (`net/hostSession`) foi para `aventura/seletores.ts` e `marcaDaBase` (`net/nuvem/emissor`) foi para `aventura/fatiaDasFichas.ts`. Não são dependências novas.
 - **Fatia nova da store do mapa.** O `return` da fatia leva `satisfies Partial<MapStoreState>`: é ele que dá o tipo aos parâmetros das ações. Sem ele, cada parâmetro vira `any` implícito e o `tsc` recusa.

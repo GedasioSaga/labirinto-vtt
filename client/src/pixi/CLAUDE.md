@@ -55,20 +55,20 @@
 - Diagramas: `arquitetura-render-editor` e `pilha-de-camadas`.
 
 ## O que NÃO mora aqui
-- Regra do jogo: quem alcança o quê, o que o jogador vê, quem pode agir. Isso é de `lib/` (e de `regras/` depois da Fase 2). O Pixi só desenha o resultado.
-- O recorte da névoa do jogador: é `lib/fogFilter.ts`. Aqui só se desenha a vista.
+- Regra do jogo: quem alcança o quê, o que o jogador vê, quem pode agir. Isso é de `lib/` e de `regras/`. O Pixi só desenha o resultado.
+- O recorte da névoa do jogador: é `lib/fogFilter.ts` (as fases em `lib/nevoa/`). Aqui só se desenha a vista.
 - Estado do editor: é de `stores/`. Gesto lê e escreve store, mas não guarda estado próprio que precise sobreviver ao desmontar.
 - Tela React de painel: é de `components/`.
 
 ## Imports
-- Pode importar `lib/`, `types/` e `stores/`. Hoje 32 arquivos daqui importam store, quase todos `*NoEditor`/`*Gesture`.
+- Pode importar `lib/`, `types/` e `stores/`. Hoje 66 arquivos daqui importam store: os `*NoEditor`/`*Gesture` e os módulos de `canvas/`, que herdaram os imports do `PixiCanvas.tsx`.
 - **Quem importa daqui: o editor e o jogador.** `player/` importa 84 módulos de `pixi/`.
 - Módulo usado pelo jogador e que importa store leva a store junto para a página do jogador. Os de hoje:
   - `drawTexturas.ts` → `chaoLeveStore`;
   - `pilhaDeCamadas.ts` → `telhadosNoEditor`;
   - `cameraDaBatalha.ts` → `batalha/miraNoMapa`.
 - Não acrescente store do mestre a um módulo que o jogador usa.
-- Daqui para `net/` e `player/` só existem os de hoje: `net/fechaduraDoMestre`, `player/tokenGlide` e `player/edgeFollow`. Não crie novos.
+- Daqui para `net/` e `player/` só existem os de hoje: `net/fechaduraDoMestre` (hoje em `canvas/ponteiro/duploClique.ts`), `player/tokenGlide` e `player/edgeFollow`, mais o tipo `FantasmaDeTeste` de `net/visaoDeTeste/tipos` (só `import type`). Não crie novos.
 
 ## Plano de corte (Fase 3, item 1: é o primeiro, com 58 consertos em 60 dias)
 1. ~~O teclado sai para um módulo próprio.~~ Feito em 11/12/2026: `canvas/teclado.ts`.
@@ -98,6 +98,6 @@ O passo a passo de cada pedaço:
 - **A limpeza roda antes do `app.destroy`.** Ela (tickers, assinaturas da store, listeners) mora em `limpezaDoEditor.ts`, e o `useEffect` a chama **antes** do `app.destroy`; inverter essa ordem já travou o editor (comentário no fim do `useEffect`).
 - **Nada de `await` depois do `init`.** A montagem, o gesto e o `return` da limpeza rodam no mesmo passo, sem tarefa no meio (as assinaturas das stores nascem antes de qualquer outra coisa rodar). Não transforme `montarACenaDoEditor` nem `ligarOGestoDoEditor` em `async`.
 - **Fábrica que chama redesenho na hora quebra a montagem.** O que uma fábrica de `canvas/` devolve só existe depois que ela volta. Se ela mesma chamar, durante a criação, algo que passa por outro contexto e lê um nome que ela devolve (`redrawShapes` → `paintFloor` → `ctx.clearMapRaster`), dá `ReferenceError: Cannot access ... before initialization` e o editor não monta. Por isso as primeiras pinturas (`redrawGrid()`, `redrawShapes()`...) ficam em `montagemDoEditor.ts`, logo depois de `criarCenaDoMapa`. O mesmo vale para as `tardias`: a montagem só pode lê-las dentro de getter ou de função chamada depois.
-- **Camada oculta dobrada.** A camada oculta (salas, paredes, portas) está escrita à mão 11 vezes entre este arquivo e `player/PlayerView.tsx`. Mudar a regra aqui sem mudar lá faz o editor e o jogador mostrarem coisas diferentes. Na Fase 2 ela vira uma função só, em `regras/`.
+- **Camada oculta nos dois lados.** O jogador lê a camada oculta (salas, paredes, portas) por `regras/camadas.ts` (Fase 2), só em `player/vista/`. O mestre lê pelo mapa v2 (`contextoDeCamadas`, `lib/camadas/consulta.ts`), e ainda sobram `hiddenLayers.includes(...)` à mão em `canvas/desenho/cenaDoMapa.ts` e `canvas/desenho/montagemDasFormas.ts`. Mudar a regra de um lado sem conferir o outro faz o editor e o jogador mostrarem coisas diferentes.
 - **Mudança vale para os dois lados.** Um `draw*` mudado aqui muda também a página do jogador. Confira os dois.
-- **Leitura.** Os módulos de `canvas/` têm até cerca de 700 linhas. Use `rg -n` e depois `offset`/`limit`, e prefira ler só o ramo da ferramenta que interessa.
+- **Leitura.** Os módulos de `canvas/` têm até cerca de 700 linhas (o maior, `canvas/ponteiro/mover.ts`, 701). Use `rg -n` e depois `offset`/`limit`, e prefira ler só o ramo da ferramenta que interessa.

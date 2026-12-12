@@ -90,7 +90,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- Grupos de teste por prefixo: `playerConnection.*.test.ts` (87), `PlayerView.*.test.tsx` (42), `main.*.test.tsx` (39), `PlayerPanel.*` (22) e `PlayerPinCard.*` (19), mais `painel/` e `cartaoDoPino/` (a caracterização do corte, com snapshot em `__snapshots__/`).
+- Grupos de teste por prefixo: `playerConnection.*.test.ts` (88), `PlayerView.*.test.tsx` (42), `main.*.test.tsx` (39), `PlayerPanel.*` (22) e `PlayerPinCard.*` (18), mais `painel/` e `cartaoDoPino/` (a caracterização do corte, com snapshot em `__snapshots__/`).
 - Um arquivo: `cd client; npx vitest run src/player/playerConnection.<assunto>.test.ts`.
 - O grupo todo: `npx vitest run src/player/playerConnection.` (o filtro é por trecho do caminho).
 - e2e com mestre e jogadora: os specs que usam `e2e/helpers/lanDeMentira.ts` (a jogadora é o `player.html` inteiro). Exemplos: `alcance-no-site-ao-andar.spec.ts` e `comigo-mochila-edicao-ao-vivo.spec.ts`.
@@ -99,7 +99,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 ## Pegadinhas reais (auditoria de 10/12/2026)
 - **Leitor tolerante (Fase 2, 11/12/2026).**
   - No `'snapshot'`/`'delta'` (`conexao/despachoDaTela.ts`), só `rev`, `map` e `vision` são obrigatórios: tortos, recusam aquela tela e mandam `view.rejected`. Os aditivos (`explored`, `hazards`, `andares`, `luz`, `caminhos`...) passam por `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com `console.warn` (rota e nome do campo, nunca o valor) e o resto da tela vale, sem `view.rejected`.
-  - A caixa de reação (`lerReacao` em `net/protocoloDaBatalha.ts`) segue a mesma regra: opcional torto sai, e a reação chega.
+  - A caixa de reação (`lerReacao` em `net/batalha/estadoDaBatalhaNoFio.ts`, que o `net/protocoloDaBatalha.ts` reexporta) segue a mesma regra: opcional torto sai, e a reação chega.
   - Campo novo: ausente vale o padrão; torto, ignorado e registrado. Use `leitorTolerante`, não `return null`.
   - Desde 11/12 a mesma regra vale no recorte inteiro da batalha (`lerEstadoParaJogador`, cartas, registro, golpes, contras) e em `batalha.efeitos`, nos leitores do mestre dos `protocoloDo*.ts` (fogo, documento, objeto, tiro, jogo de mesa, a vista do puzzle por sub-vista e os pedidos da janela da Visão de jogador) e no `applyPatch` do `view.patch`.
   - No `applyPatch`, opcional torto vale como ausente (o de antes). Pedem a tela inteira só `map` e `vision` tortos, os remendos que não encaixam na base (`exploredEdits` sem base, `alto`) e a base errada.
@@ -107,6 +107,6 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 - **Validadores:** `isRecord`, `isFiniteNumber` e `isStringList` vêm de `lib/fio/validar.ts` (por apelido). Não copie de novo.
 - **A regra do mestre e daqui mora num lugar só: `client/src/regras/`** (o `CLAUDE.md` de lá diz quem chama cada uma). Importe de lá; escrever a conta à mão aqui faz o app e o site divergirem.
   - alcance até o pino (`alcancaPino`), congelado (`estaCongelada`), ajudante (`quemPodeIrAFrente`, com o `contrato` do recorte) e passageiro (`vaiABordoSemDirigir` sobre a marca `aBordo`);
-  - camada oculta (salas, paredes, portas): `planoVisivel` e `paredesVisiveis` (`regras/camadas.ts`), só aqui. O mestre (`pixi/PixiCanvas.tsx`) lê pelo mapa v2 (`contextoDeCamadas`); trocar lá muda o minimapa dele.
+  - camada oculta (salas, paredes, portas): `planoVisivel` e `paredesVisiveis` (`regras/camadas.ts`), só aqui. O mestre (`pixi/PixiCanvas.tsx` e `pixi/canvas/`) lê pelo mapa v2 (`contextoDeCamadas`, `lib/camadas/consulta.ts`); trocar lá muda o minimapa dele.
 - **Componentes compartilhados.** `components/batalha/BatalhaDoJogador.tsx` é usado aqui e no site do Lobby (`lobby-site/telas/treino`). Mudança ali vale para os dois.
-- **Arquivos gigantes.** Leia os três maiores com `rg -n` e `offset`/`limit`.
+- **Leitura.** Nenhum arquivo daqui passa de 1.000 linhas. Os maiores (`vista/montarCena.ts`, 983; `PlayerPanel.tsx`, 885; `puzzle/TelaDoPuzzle.tsx`, 834) ainda pedem `rg -n` e `offset`/`limit`.
