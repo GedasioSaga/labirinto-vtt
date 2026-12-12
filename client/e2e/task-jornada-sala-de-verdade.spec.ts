@@ -26,6 +26,7 @@
  *     não escala com o raio: num raio grande os lados retos aparecem.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off' })
@@ -234,6 +235,9 @@ async function abrirEditor(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
   await page.waitForSelector('canvas')
   await page.waitForTimeout(700)
+  // O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta ao 1:1 em que esta régua mede.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 }
 
 async function ferramenta(page: Page, nome: string): Promise<void> {
@@ -277,8 +281,9 @@ async function renomearSalaEm(page: Page, x: number, y: number, nome: string): P
 }
 
 // ---------------------------------------------------------------------------
-// Geometria das cenas (coordenadas de tela; a câmera nasce em 1:1 e o canvas
-// ocupa a janela inteira, então o que eu aponto é o que é desenhado).
+// Geometria das cenas (coordenadas de tela; com a câmera em 1:1 e o canvas na
+// janela inteira, o que eu aponto é o que é desenhado). O livro do mestre cobre
+// até x ~330 e a barra de ferramentas, de y ~690 em diante.
 // ---------------------------------------------------------------------------
 
 /** Três salas iguais, lado a lado, deslocadas por múltiplos da grade (64) para
@@ -308,15 +313,35 @@ const PONTO_MAE = { x: 800, y: 580 }
 /** Ponto dentro da filha e longe do rótulo dela. */
 const PONTO_FILHA = { x: 450, y: 240 }
 
-const CIRCULO = { cx: 670, cy: 470, raio: 280 }
-/** Moldura com 20 px de folga em volta da sala redonda. A folga também mantém
- *  o recorte longe da barra de dica do topo, que muda de texto conforme a
- *  ferramenta e contaminaria a silhueta. */
+const CIRCULO = { cx: 768, cy: 320, raio: 192 }
+/** Onde o mouse espera as fotos: fora do recorte, para nem dica de botão nem realce de borda entrarem. */
+const MOUSE_FORA = { x: 1120, y: 600 }
+/** Moldura com 20 px de folga em volta da sala redonda, entre o nome da cena, no
+ *  topo, e a dica da ferramenta ativa, que sobe da barra de ferramentas até y ~613
+ *  e muda de texto quando o desenho acaba e a Selecionar volta. */
 const RECORTE_CIRCULO = {
   x: CIRCULO.cx - CIRCULO.raio - 20,
   y: CIRCULO.cy - CIRCULO.raio - 20,
   width: (CIRCULO.raio + 20) * 2,
   height: (CIRCULO.raio + 20) * 2,
+}
+
+/**
+ * O mapa novo nasce com a grade à mostra, e ela clareia quando o primeiro chão aparece: entre as duas
+ * fotos as linhas mudariam de cor e entrariam na silhueta. O mestre a desliga na página Cena.
+ */
+async function esconderGrade(page: Page): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Cena')
+  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
+  await expect(grade.getByRole('checkbox')).toBeChecked()
+  await grade.locator('.lb-switch__track').click()
+  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+}
+
+async function fotografarCirculo(page: Page): Promise<Foto> {
+  await page.mouse.move(MOUSE_FORA.x, MOUSE_FORA.y)
+  await page.waitForTimeout(300)
+  return page.screenshot({ clip: RECORTE_CIRCULO })
 }
 
 async function desenharDoCentro(page: Page): Promise<void> {
@@ -403,11 +428,12 @@ test('o mestre distingue uma sala da outra na tela, o rótulo da mãe não cobre
   //    dica do topo seja a mesma nas duas fotos e não entre na silhueta.
   // =========================================================================
   await abrirEditor(page)
+  await esconderGrade(page)
   await ferramenta(page, 'Sala Circular')
-  const telaVazia = await page.screenshot({ clip: RECORTE_CIRCULO })
+  const telaVazia = await fotografarCirculo(page)
   await desenharDoCentro(page)
   await limparSelecao(page)
-  const telaComCirculo = await page.screenshot({ clip: RECORTE_CIRCULO })
+  const telaComCirculo = await fotografarCirculo(page)
 
   const redonda = await variacaoDoRaio(page, telaVazia, telaComCirculo)
   expect
@@ -428,14 +454,15 @@ test('o mestre distingue uma sala da outra na tela, o rótulo da mãe não cobre
   // medido pela mesma régua tem de ser reprovado com folga. Isso prova que a
   // régua enxerga faceta de verdade, e não que qualquer número passa.
   await abrirEditor(page)
+  await esconderGrade(page)
   await ferramenta(page, 'Polígono Regular')
   await page.locator('#lb-polygon-sides').fill('12')
   await expect(page.locator('#lb-polygon-sides')).toHaveValue('12')
   await page.waitForTimeout(300)
-  const telaVaziaPoligono = await page.screenshot({ clip: RECORTE_CIRCULO })
+  const telaVaziaPoligono = await fotografarCirculo(page)
   await desenharDoCentro(page)
   await limparSelecao(page)
-  const telaComPoligono = await page.screenshot({ clip: RECORTE_CIRCULO })
+  const telaComPoligono = await fotografarCirculo(page)
 
   const doze = await variacaoDoRaio(page, telaVaziaPoligono, telaComPoligono)
   expect(
