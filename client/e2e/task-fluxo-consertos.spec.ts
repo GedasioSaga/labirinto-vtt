@@ -72,10 +72,14 @@ test('1. Início e Criar mapa de novo: o editor abre e desenha', async ({ page }
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
   await escolherNoArquivo(page, 'Voltar ao início')
+  // O mapa aberto tem alterações: antes de sair, o app pergunta.
+  await page.getByRole('button', { name: 'Descartar e sair', exact: true }).click()
   await page.getByRole('button', { name: 'Criar Mapas' }).click()
   // Seletor de tipo escondido (FEATURES.otherMapTypes): o formulário abre direto.
   await expect(page.getByRole('button', { name: 'Dungeon Map' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
+  // O mapa descartado na saída ainda está na memória: o app confirma outra vez antes de trocá-lo.
+  await page.getByRole('button', { name: 'Descartar e abrir', exact: true }).click()
   await page.waitForSelector('canvas')
 
   await drawRoomAt(page, 400, 400, 600, 500)
@@ -108,7 +112,9 @@ test('4b. em campo de texto Ctrl+A continua selecionando o texto do campo', asyn
   await overlay.fill('Cripta')
   await overlay.press('Control+a')
   expect(await overlay.evaluate((input: HTMLInputElement) => input.selectionEnd! - input.selectionStart!)).toBe('Cripta'.length)
-  expect((await snapshot(page)).selection.map((item) => item.kind)).toEqual(['region'])
+  // Nada do mapa entrou na seleção: nem o token A (seria o Ctrl+A do mapa), nem a sala recém-posta,
+  // que não nasce mais selecionada (decisão 15 de 12/11/2026).
+  expect((await snapshot(page)).selection).toEqual([])
 })
 
 test('5. ferramenta Token: clique no mapa pede o nome e cria o token no ponto', async ({ page }) => {
@@ -169,7 +175,10 @@ test('7. "Mapa salvo" ao salvar e no menu depois de Início; erro também aparec
   await expect(page.getByRole('status').filter({ hasText: 'Mapa salvo' })).toBeVisible()
   await page.evaluate(async () => (await import('/src/stores/toastStore.ts')).useToastStore.setState({ toasts: [] }))
 
+  // Com uma alteração depois do salvamento, a saída pergunta; "Salvar e sair" salva e avisa já no menu.
+  await addToken(page, { id: 'depois-de-salvar', name: 'Depois', x: 420, y: 320 })
   await escolherNoArquivo(page, 'Voltar ao início')
+  await page.getByRole('button', { name: 'Salvar e sair', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Criar Mapas' })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Mapa salvo' })).toBeVisible()
 
