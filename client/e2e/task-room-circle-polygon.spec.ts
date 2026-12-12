@@ -1,6 +1,6 @@
 // E2E das ferramentas "Sala Circular" e "Polígono Regular" — poligono regular
 // inscrito num círculo, mesma factory (buildRegularPolygonRoomFromDraft) que
-// unifica sala redonda (segments=24 fixo) e forma geométrica (segments
+// unifica sala redonda (segments=64 fixo) e forma geométrica (segments
 // configurável). Mesmo harness de task-room-tool.spec.ts: import dinâmico da
 // store dentro de page.evaluate, câmera em {0,0,scale:1}, coordenada de mundo
 // = offset do canvas.
@@ -14,7 +14,7 @@
 //
 // Testes 4 e 5 espelham 2 e 3, mas para a ferramenta "Polígono Regular" com
 // sides=8 (valor fora de {3,6} já cobertos em unit test e no teste 2, e fora
-// do sides=24 fixo da Sala Circular) — prova que (i) o número de lados vem da
+// do sides=64 fixo da Sala Circular) — prova que (i) o número de lados vem da
 // store, não está hardcoded, e (ii) a edição de vértice também funciona de
 // graça pra região criada por esta ferramenta especificamente, não só pela
 // Sala Circular.
@@ -27,6 +27,10 @@ type MapState = {
   walls: Wall[]
   regions: Region[]
 }
+
+/** Lados da Sala Circular: 64 (eram 24, e o contorno parecia um polígono). */
+const LADOS_DO_CIRCULO = 64
+const ULTIMO_LADO = LADOS_DO_CIRCULO - 1
 
 async function getMapState(page: Page): Promise<MapState> {
   return page.evaluate(async () => {
@@ -52,6 +56,9 @@ async function resetMap(page: Page) {
     mod.useMapStore.getState().loadMap(mapFactory.createEmptyMap('map_e2e_room_circle_polygon', 'E2E', 30, 20, 64))
     mod.useMapStore.getState().setActiveTool('select')
   })
+  // O editor abre com o mapa inteiro encaixado entre os livros: Ctrl+0 volta à câmera {0,0,scale:1} desta régua.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 }
 
 async function selectTool(page: Page, label: 'Selecionar' | 'Sala Circular' | 'Polígono Regular') {
@@ -78,12 +85,25 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up()
 }
 
+/**
+ * Arrasto com o Ctrl segurado depois de pegar: solta a grade, as guias e o grude
+ * no ângulo reto (que puxaria o vértice alguns px), e a ponta para onde a mão parou.
+ */
+async function arrastarLivre(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.keyboard.down('Control')
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.up('Control')
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
 })
 
-test('1. Sala Circular: arrasto centro-borda gera 1 região de 24 pontos + 24 paredes vinculadas', async ({ page }) => {
+test('1. Sala Circular: arrasto centro-borda gera 1 região de 64 pontos + 64 paredes vinculadas', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
@@ -94,14 +114,14 @@ test('1. Sala Circular: arrasto centro-borda gera 1 região de 24 pontos + 24 pa
   const { walls, regions } = await getMapState(page)
   expect(regions).toHaveLength(1)
   const region = regions[0]
-  expect(region.points).toHaveLength(24)
+  expect(region.points).toHaveLength(LADOS_DO_CIRCULO)
   expect(region.points[0].x).toBeCloseTo(700, 5)
   expect(region.points[0].y).toBeCloseTo(400, 5)
 
   const roomWalls = walls.filter((w) => w.regionId === region.id)
-  expect(roomWalls).toHaveLength(24)
+  expect(roomWalls).toHaveLength(LADOS_DO_CIRCULO)
   const edgeIndexes = roomWalls.map((w) => w.regionEdgeIndex).sort((a, b) => (a ?? 0) - (b ?? 0))
-  expect(edgeIndexes).toEqual(Array.from({ length: 24 }, (_, i) => i))
+  expect(edgeIndexes).toEqual(Array.from({ length: LADOS_DO_CIRCULO }, (_, i) => i))
   for (const wall of roomWalls) {
     expect(wall.blocksLight).toBe(true)
     expect(wall.blocksMove).toBe(true)
@@ -136,12 +156,12 @@ test('3. edição de vértice na Sala Circular: arrastar 1 ponto move só ele e 
 
   const before = await getMapState(page)
   const region = before.regions[0]
-  expect(region.points).toHaveLength(24)
+  expect(region.points).toHaveLength(LADOS_DO_CIRCULO)
   const vertex0Before = region.points[0]
   expect(vertex0Before.x).toBeCloseTo(700, 5)
   expect(vertex0Before.y).toBeCloseTo(400, 5)
 
-  const edge23Before = wallByEdge(before.walls, region.id, 23)
+  const ultimaAntes = wallByEdge(before.walls, region.id, ULTIMO_LADO)
   const otherPointsBefore = region.points.slice(1)
 
   await selectTool(page, 'Selecionar')
@@ -152,28 +172,28 @@ test('3. edição de vértice na Sala Circular: arrastar 1 ponto move só ele e 
   // vértice 0 = (700,400) — arrasta pra uma posição nova e verificável.
   const dx = 50
   const dy = -30
-  await drag(page, { x: box.x + 700, y: box.y + 400 }, { x: box.x + 700 + dx, y: box.y + 400 + dy })
+  await arrastarLivre(page, { x: box.x + 700, y: box.y + 400 }, { x: box.x + 700 + dx, y: box.y + 400 + dy })
 
   const after = await getMapState(page)
   const regionAfter = after.regions.find((r) => r.id === region.id)
   expect(regionAfter).toBeTruthy()
 
-  // só o vértice 0 mudou — todos os outros 23 pontos ficaram idênticos.
+  // só o vértice 0 mudou — todos os outros 63 pontos ficaram idênticos.
   expect(regionAfter!.points[0]).toEqual({ x: 700 + dx, y: 400 + dy })
   expect(regionAfter!.points.slice(1)).toEqual(otherPointsBefore)
 
-  // aresta 0 (começa no vértice 0) e aresta 23 (termina no vértice 0)
-  // resincronizam; as outras 22 paredes ficam com a mesma referência.
+  // aresta 0 (começa no vértice 0) e aresta 63 (termina no vértice 0)
+  // resincronizam; as outras 62 paredes ficam com a mesma referência.
   const edge0After = wallByEdge(after.walls, region.id, 0)
-  const edge23After = wallByEdge(after.walls, region.id, 23)
+  const ultimaDepois = wallByEdge(after.walls, region.id, ULTIMO_LADO)
   expect(edge0After).toMatchObject({ x1: 700 + dx, y1: 400 + dy })
-  expect(edge23After).toMatchObject({ x2: 700 + dx, y2: 400 + dy })
-  expect(edge23After).toMatchObject({ x1: edge23Before.x1, y1: edge23Before.y1 })
+  expect(ultimaDepois).toMatchObject({ x2: 700 + dx, y2: 400 + dy })
+  expect(ultimaDepois).toMatchObject({ x1: ultimaAntes.x1, y1: ultimaAntes.y1 })
 
   const untouchedEdges = after.walls.filter(
-    (w) => w.regionId === region.id && w.regionEdgeIndex !== 0 && w.regionEdgeIndex !== 23,
+    (w) => w.regionId === region.id && w.regionEdgeIndex !== 0 && w.regionEdgeIndex !== ULTIMO_LADO,
   )
-  expect(untouchedEdges).toHaveLength(22)
+  expect(untouchedEdges).toHaveLength(LADOS_DO_CIRCULO - 2)
 })
 
 test('4. Polígono Regular: respeita lados diferente de 3/6 (sides=8), sem hardcode', async ({ page }) => {
@@ -223,7 +243,7 @@ test('5. edição de vértice no Polígono Regular (sides=8): arrastar 1 ponto m
   // vértice 0 = (700,400) — arrasta pra uma posição nova e verificável.
   const dx = 50
   const dy = -30
-  await drag(page, { x: box.x + 700, y: box.y + 400 }, { x: box.x + 700 + dx, y: box.y + 400 + dy })
+  await arrastarLivre(page, { x: box.x + 700, y: box.y + 400 }, { x: box.x + 700 + dx, y: box.y + 400 + dy })
 
   const after = await getMapState(page)
   const regionAfter = after.regions.find((r) => r.id === region.id)
