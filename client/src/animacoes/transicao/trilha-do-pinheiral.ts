@@ -6,5 +6,4 @@ import { criarTrilha } from './_trilhaDoPinheiral'
  * cresce à frente, param e sobem para as copas, que tomam o quadro, e o escuro
  * fecha a tela. Cena em `_trilhaDoPinheiral.ts`, dividida com a variação em chamas.
  */
-export { passoEm, trilhaX } from './_roteiroDoPinheiral'
 export default criarTrilha('dia')

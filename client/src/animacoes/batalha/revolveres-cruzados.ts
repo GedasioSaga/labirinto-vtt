@@ -1684,23 +1684,6 @@ export function pintarAsPecas(): {
   }
 }
 
-/** A arma inteira num canvas só (cão, corpo e, na roxa, a corrente pendurada), para o protótipo mostrar de perto. */
-export function retratoDaArma(qual: 'roxa' | 'aco'): HTMLCanvasElement {
-  const pecas = pintarAsPecas()
-  const arma = qual === 'roxa' ? ROXA : ACO
-  const [canvas, g] = tela(ARMA_LARGURA_PX, ARMA_ALTURA_PX + 320)
-  const pino = (p: Ponto): Ponto => [ORIGEM_X_PX + p[0] * PX, ORIGEM_Y_PX - p[1] * PX]
-  const [cx, cy] = pino(arma.pinoDoCao)
-  g.drawImage(qual === 'roxa' ? pecas.caoRoxo : pecas.caoDeAco, cx - CAO_ORIGEM_PX, cy - CAO_ORIGEM_PX)
-  g.drawImage(qual === 'roxa' ? pecas.roxa : pecas.aco, 0, 0)
-  if (qual === 'roxa') {
-    const [ax, ay] = pino(ANEL_DA_ROXA)
-    g.drawImage(pecas.corrente, ax - CORRENTE_LARGURA_PX / 2, ay - PECA_ORIGEM_Y_PX)
-    g.drawImage(pecas.pingente, ax - PINGENTE_LARGURA_PX / 2, ay + COMPRIMENTO_DA_CORRENTE * PX - PECA_ORIGEM_Y_PX)
-  }
-  return canvas
-}
-
 /** Quatro tufos de fumaça num atlas 2 × 2 (só o alfa importa). */
 function pintarFumaca(THREE: ThreeModule): Three.CanvasTexture {
   const [canvas, g] = tela(512, 512)
@@ -1961,11 +1944,6 @@ function poseDe(arma: Arma, t: number, reduzir: boolean, centro: Ponto): PoseDaA
   x -= recuo * arma.espelho * Math.cos(e)
   y -= recuo * Math.sin(e)
   return { x, y, elevacao: e, angulo: arma.espelho * e, cao, tambor, recuo, opacidade: 1 }
-}
-
-/** A pose das duas armas no instante `t` (exportada para o gráfico do movimento). */
-export function poseDasArmas(t: number, reduzir: boolean): { roxa: PoseDaArma; aco: PoseDaArma } {
-  return { roxa: poseDe(ROXA, t, reduzir, CENTRO), aco: poseDe(ACO, t, reduzir, CENTRO) }
 }
 
 /**

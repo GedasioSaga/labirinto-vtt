@@ -310,11 +310,6 @@ export function tremorDaChama(t: number, k: number, reduzirMovimento: boolean): 
   return 1 + amplitude * onda
 }
 
-/** Volume do som (0 a 1) no tempo da cena: inteiro até o fim, depois abaixa junto com a imagem. */
-export function volumeDoSom(t: number): number {
-  return 1 - span(t, SOM_SAI_INICIO, SOM_SAI_INICIO + SOM_SAI_DURACAO)
-}
-
 // ---------------------------------------------------------------------------
 // Geometria em lote: os degraus inteiros viram UMA malha (poucos draw calls).
 

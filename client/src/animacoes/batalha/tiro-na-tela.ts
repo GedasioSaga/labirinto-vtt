@@ -1505,41 +1505,6 @@ function tremor(t: number, reduzir: boolean): [number, number] {
   return [k * Math.sin(tau * 2 * Math.PI * 23), k * Math.cos(tau * 2 * Math.PI * 31)]
 }
 
-export interface EstadoDoTiro {
-  giroGraus: number
-  voltasPorSegundo: number
-  miraGraus: number
-  cao: number
-  tamborGraus: number
-  recuoGraus: number
-  clarao: number
-  frenteDaRachadura: number
-  /** Segundos desde que o vidro cedeu (negativo = inteiro). */
-  quedaS: number
-  nome: number
-  luz: number
-  fade: number
-}
-
-/** O estado da animação no tempo `t`, sem desenhar (o gráfico do movimento sai daqui). */
-export function estadoDoTiro(t: number, reduzir: boolean): EstadoDoTiro {
-  const graus = 180 / Math.PI
-  return {
-    giroGraus: reduzir ? 0 : anguloDoGiro(t) * graus,
-    voltasPorSegundo: reduzir ? 0 : velocidadeDoGiro(t) / (2 * Math.PI),
-    miraGraus: viradaDaMira(t, reduzir) * GUINADA_MIRA * graus,
-    cao: caoEngatilhado(t, reduzir),
-    tamborGraus: indiceDoTambor(t, reduzir) * 60,
-    recuoGraus: recuo(t, reduzir) * RECUO_ANGULO * graus,
-    clarao: clarao(t, reduzir),
-    frenteDaRachadura: frenteDaRachadura(t, reduzir),
-    quedaS: reduzir ? -1 : t - T.cede,
-    nome: surgeDoNome(t, reduzir),
-    luz: luzDaCena(t, reduzir),
-    fade: fadeDoTiro(t, reduzir),
-  }
-}
-
 // ── Cena ─────────────────────────────────────────────────────────────────────
 
 export function criarCenaTiroNaTela(THREE: ThreeModule, opcoes: OpcoesDoTiro): CenaTransicao {
