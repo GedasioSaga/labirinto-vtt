@@ -59,8 +59,6 @@ const MOTIVOS_DO_FIM: readonly PescaMotivoDoFim[] = ['mestre', 'saiu']
  */
 export type PescaFaseDoLance = 'lance' | 'voo' | 'espera' | 'cedo' | 'fisgada' | 'puxada' | 'final' | 'resultado'
 export const PESCA_FASES_DO_LANCE: readonly PescaFaseDoLance[] = ['lance', 'voo', 'espera', 'cedo', 'fisgada', 'puxada', 'final', 'resultado']
-/** "Fugiu" e "Escapou" são o mesmo desfecho com nomes diferentes (protótipo aprovado). */
-export type PescaResultado = 'pegou' | 'escapou' | 'fugiu'
 const PERMITIDAS: readonly MinigamePesca['permitida'][] = ['escolha', ...DIFICULDADES_PESCA]
 const IDS_DOS_PEIXES: readonly IdDoPeixe[] = PEIXES.map((peixe) => peixe.id)
 

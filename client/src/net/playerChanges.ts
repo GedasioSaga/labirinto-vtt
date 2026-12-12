@@ -259,8 +259,6 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   }
 }
 
-export type PlayerChanges = ReturnType<typeof createPlayerChanges>
-
 /** As mudanças do jogador no jogo de verdade: no mapa do mestre, fora do Ctrl+Z dele. */
 export const hostPlayerChanges = createPlayerChanges({
   aplicar: applyToScene,

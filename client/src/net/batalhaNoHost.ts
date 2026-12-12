@@ -30,8 +30,6 @@ export type {
   SaidaDaBatalha,
   LugarNaBatalha,
   ConexaoNaBatalha,
-  FichasDaMesa,
-  DepsDaBatalhaNoHost,
   RespostaDaBatalha,
   BatalhaNoHost,
 } from './batalha/tiposDaBatalhaNoHost'

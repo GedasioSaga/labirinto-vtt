@@ -275,17 +275,3 @@ export async function decidirNoLobby(campanhaId: string, opId: string, escolha: 
 export function retomarLobby(): void {
   for (const { laco } of ligadas.values()) laco.retomar()
 }
-
-/** Desliga tudo, gravando o que esperava (o `rpg.json` da última mudança). */
-export async function desligarNuvem(): Promise<void> {
-  const todas = [...ligadas.entries()]
-  ligadas.clear()
-  await Promise.all(
-    todas.map(async ([campanhaId, { sincronizador, laco }]) => {
-      laco.parar()
-      // `fechar` desliga o emissor primeiro.
-      await sincronizador.fechar()
-      useNuvemStore.getState().remover(campanhaId)
-    }),
-  )
-}

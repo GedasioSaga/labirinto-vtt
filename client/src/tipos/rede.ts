@@ -59,6 +59,6 @@ export type { PonteDosSons } from '../net/ponteDosSons'
 // Nuvem e Lobby: a publicação da pasta, a lista de jogadores e as decisões.
 export type { ComandosDaR1 } from '../net/nuvem/comandosDaR1'
 export type { CampanhaPublicada } from '../net/nuvem/estadoNoDisco'
-export type { EnvioDaLista, MembroDoPedido } from '../net/nuvem/membrosPendentes'
+export type { EnvioDaLista } from '../net/nuvem/membrosPendentes'
 export type { EnvioDasImagens, ProgressoDasImagens } from '../net/nuvem/midiaNaNuvem'
 export type { EscolhaDaDecisao } from '../net/nuvem/sincronizador'
