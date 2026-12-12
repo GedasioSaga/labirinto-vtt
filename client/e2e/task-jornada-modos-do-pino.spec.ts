@@ -63,7 +63,6 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { PIN_HEAD_OFFSET } from '../src/lib/pins'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -92,10 +91,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx. */
-const FIT_MARGIN_JOGADOR = 24
-/** Igual a `FIT_MARGIN` do enquadramento de abertura em pixi/PixiCanvas.tsx. */
-const FIT_MARGIN_MESTRE = 40
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -103,7 +98,8 @@ const COR_J1 = '#3cff00'
 
 type Ponto = { x: number; y: number }
 
-const POS_J1: Ponto = { x: 700, y: 300 }
+/** Ana encostada no pino: só passa quem está a até uma casa dele. */
+const POS_J1: Ponto = { x: 850, y: 440 }
 const POS_ESCADA_A: Ponto = { x: 900, y: 440 }
 const POS_ESCADA_B: Ponto = { x: 1000, y: 300 }
 const POS_ALTAR: Ponto = { x: 1600, y: 200 }
@@ -135,8 +131,6 @@ const TRANCADA = 'Trancada'
 
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
 const PASSAR = 'Passar'
-const PERGUNTA_LIVRE = 'Passar por aqui?'
-const CONFIRMAR_PASSAGEM = /^(passar|sim|confirmar|ir)$/i
 const ESTA_TRANCADA = /Está trancada/
 const VOCE_CHEGOU = /Você chegou/
 const DEIXAR_IR = 'Deixar ir'
@@ -410,17 +404,33 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
 // O painel do pino no mestre: ferramenta Pino, clique na cabeça, "Passagem"
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Onde a cabeça de um pino está na tela do mestre, com o enquadramento de abertura da cena. */
-async function cabecaNoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const camera = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return {
-    x: caixa.x + p.x * camera.scale + camera.x,
-    y: caixa.y + (p.y - PIN_HEAD_OFFSET) * camera.scale + camera.y,
-  }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
+}
+
+/** Onde a cabeça de um pino está na tela do mestre. */
+function cabecaNoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  return naTela(mestre, { x: p.x, y: p.y - PIN_HEAD_OFFSET })
 }
 
 /** Desce, fica parado um instante, sobe — sem mover. O toque tem de cair no MAPA, não num painel. */
@@ -434,10 +444,10 @@ async function tocarNoMapa(page: Page, p: Ponto): Promise<void> {
 }
 
 /** Ferramenta Pino na mão e clique no pino: o painel "Pino de viagem" abre no rail. */
-async function mestreAbrePainelDoPino(mestre: Page, mapa: MapData, p: Ponto, oQue: string): Promise<Locator> {
+async function mestreAbrePainelDoPino(mestre: Page, p: Ponto, oQue: string): Promise<Locator> {
   await esconderColunaDireita(mestre)
   await mestre.getByRole('button', { name: FERRAMENTA_PINO, exact: true }).click()
-  await tocarNoMapa(mestre, await cabecaNoMestre(mestre, mapa, p))
+  await tocarNoMapa(mestre, await cabecaNoMestre(mestre, p))
   const titulo = mestre.getByRole('heading', { name: TITULO_DO_PAINEL }).first()
   await expect(titulo, `${oQue}: clicar no pino com a ferramenta Pino deveria abrir o painel "Pino de viagem"`).toBeVisible({ timeout: ESPERA })
   return titulo.locator('xpath=ancestor::*[self::section or @role="region" or @role="dialog"][1]')
@@ -484,8 +494,8 @@ async function estaMarcada(opcao: Locator): Promise<boolean> {
 }
 
 /** O mestre escolhe o modo pelo painel, com gesto: clique na opção (ou teclado, se for `<select>`). */
-async function mestreEscolhePassagem(mestre: Page, mapa: MapData, p: Ponto, modo: string, oQue: string): Promise<void> {
-  const painel = await mestreAbrePainelDoPino(mestre, mapa, p, oQue)
+async function mestreEscolhePassagem(mestre: Page, p: Ponto, modo: string, oQue: string): Promise<void> {
+  const painel = await mestreAbrePainelDoPino(mestre, p, oQue)
   const controle = await controleDePassagem(painel, oQue)
   const opcao = opcaoDePassagem(controle, modo)
   await expect(opcao, `${oQue}: o controle "Passagem" deveria oferecer "${modo}"`).toBeAttached({ timeout: ESPERA })
@@ -570,14 +580,8 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 // Gestos e leitura da tela da jogadora
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
-
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
-}
-
-function cabecaNoJogador(p: Ponto): Ponto {
-  return naTelaDoJogador({ x: p.x, y: p.y - CABECA_DO_PINO_JOGADOR })
+function cabecaNoJogador(j: Jogador, p: Ponto): Promise<Ponto> {
+  return naTela(j.page, { x: p.x, y: p.y - CABECA_DO_PINO_JOGADOR })
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -680,17 +684,12 @@ async function botoesDoCartao(cartao: Locator): Promise<string> {
   return (await cartao.getByRole('button').allInnerTexts()).join(' | ')
 }
 
-/** Pino "Livre", do lado da jogadora: "Passar" → "Passar por aqui?" → confirmar. */
-async function passarDireto(j: Jogador, cartao: Locator, oQue: string): Promise<void> {
+/** Pino "Livre", do lado da jogadora: "Passar" num toque só, sem pergunta (decisão 5 de 12/11/2026). */
+async function passarDireto(cartao: Locator, oQue: string): Promise<void> {
   const passar = cartao.getByRole('button', { name: PASSAR, exact: true })
   await expect(passar, `${oQue}: o cartão do pino livre deveria oferecer "${PASSAR}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await expect(cartao.getByRole('button', { name: PEDIR_PARA_PASSAR }), `${oQue}: pino livre não pede ao mestre`).toHaveCount(0)
   await passar.click()
-  await expect(j.page.getByText(PERGUNTA_LIVRE), `${oQue}: "${PASSAR}" deveria perguntar "${PERGUNTA_LIVRE}"`).toBeVisible({ timeout: ESPERA })
-  const noGrupo = j.page.getByRole('group', { name: PERGUNTA_LIVRE }).getByRole('button', { name: CONFIRMAR_PASSAGEM })
-  const confirmar = (await noGrupo.count()) > 0 ? noGrupo.first() : cartao.getByRole('button', { name: CONFIRMAR_PASSAGEM }).last()
-  await expect(confirmar, `${oQue}: a pergunta deveria ter um botão de confirmar`).toBeVisible({ timeout: ESPERA })
-  await confirmar.click()
 }
 
 /** Chegou à cena B: "Você chegou" e o chão magenta na tela, sem o chão da cena A. */
@@ -731,7 +730,7 @@ function vazamentos(frames: readonly string[]): string[] {
 test('1. controle: o pino de viagem sem modo abre o cartão com "Pedir para passar" para a jogadora', async ({ browser, page, baseURL }) => {
   test.setTimeout(150_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   await expect(cartao.getByRole('button', { name: PEDIR_PARA_PASSAR }), `o pino sem modo deveria oferecer "${PEDIR_PARA_PASSAR}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await expect(cartao.getByText(ESTA_TRANCADA), 'o pino sem modo não está trancado').toHaveCount(0)
 })
@@ -739,7 +738,7 @@ test('1. controle: o pino de viagem sem modo abre o cartão com "Pedir para pass
 test('2. o painel do pino de viagem tem "Passagem" com as três opções, e "Pede ao mestre" vem marcada no pino nunca mexido', async ({ browser, page, baseURL }) => {
   test.setTimeout(150_000)
   await mesaMontada(browser, page, baseURL ?? '')
-  const painel = await mestreAbrePainelDoPino(page, MAPA_A, POS_ESCADA_A, `o mestre abre a ${ESCADA_A}`)
+  const painel = await mestreAbrePainelDoPino(page, POS_ESCADA_A, `o mestre abre a ${ESCADA_A}`)
   const controle = await controleDePassagem(painel, 'painel da escada')
   for (const modo of [PEDE_AO_MESTRE, LIVRE, TRANCADA]) {
     await expect(opcaoDePassagem(controle, modo), `o controle "Passagem" deveria oferecer "${modo}"`).toBeAttached({ timeout: ESPERA })
@@ -752,11 +751,11 @@ test('2. o painel do pino de viagem tem "Passagem" com as três opções, e "Ped
 test('3. livre: a jogadora passa direto e chega à Cripta; o mestre só lê "Ana entrou em Cripta Rubra", sem "Deixar ir"', async ({ browser, page, baseURL }) => {
   test.setTimeout(180_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
-  await mestreEscolhePassagem(page, MAPA_A, POS_ESCADA_A, LIVRE, `o mestre deixa a ${ESCADA_A} livre`)
+  await mestreEscolhePassagem(page, POS_ESCADA_A, LIVRE, `o mestre deixa a ${ESCADA_A} livre`)
 
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
-  await passarDireto(ana, cartao, `${J1} na ${ESCADA_A} livre`)
-  expect(vazamentos(ana.frames), `até confirmar, ${J1} recebeu o nome da ${CENA_B} ou o destino do pino`).toEqual([])
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  expect(vazamentos(ana.frames), `até passar, ${J1} recebeu o nome da ${CENA_B} ou o destino do pino`).toEqual([])
+  await passarDireto(cartao, `${J1} na ${ESCADA_A} livre`)
 
   // Nenhum clique do mestre daqui em diante: ela chega sozinha.
   await anaChegaNaCenaB(ana)
@@ -768,9 +767,9 @@ test('3. livre: a jogadora passa direto e chega à Cripta; o mestre só lê "Ana
 test('4. trancada: a jogadora lê "Está trancada", sem botão de pedir, e nenhum pedido chega ao mestre', async ({ browser, page, baseURL }) => {
   test.setTimeout(150_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
-  await mestreEscolhePassagem(page, MAPA_A, POS_ESCADA_A, TRANCADA, `o mestre tranca a ${ESCADA_A}`)
+  await mestreEscolhePassagem(page, POS_ESCADA_A, TRANCADA, `o mestre tranca a ${ESCADA_A}`)
 
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   await cartaoTrancado(cartao, `${J1} na ${ESCADA_A} trancada`)
   await mestreSemPedido(page, 'pino trancado')
 
@@ -783,38 +782,27 @@ test('4. trancada: a jogadora lê "Está trancada", sem botão de pedir, e nenhu
 test('5. cada pino tem o seu: A livre e o par B trancado — Ana vai à Cripta e, na volta, lê "Está trancada"', async ({ browser, page, baseURL }) => {
   test.setTimeout(210_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
-  await mestreEscolhePassagem(page, MAPA_A, POS_ESCADA_A, LIVRE, `o mestre deixa a ${ESCADA_A} livre`)
+  await mestreEscolhePassagem(page, POS_ESCADA_A, LIVRE, `o mestre deixa a ${ESCADA_A} livre`)
   await mestreAbreCena(page, CENA_B)
-  await mestreEscolhePassagem(page, MAPA_B, POS_ESCADA_B, TRANCADA, `o mestre tranca a ${ESCADA_B}`)
+  await mestreEscolhePassagem(page, POS_ESCADA_B, TRANCADA, `o mestre tranca a ${ESCADA_B}`)
   // Mudar o par não mexeu no pino A: de volta ao Salão, a escada de lá continua livre.
   await mestreAbreCena(page, CENA_A)
-  const painelA = await mestreAbrePainelDoPino(page, MAPA_A, POS_ESCADA_A, `o mestre confere a ${ESCADA_A}`)
+  const painelA = await mestreAbrePainelDoPino(page, POS_ESCADA_A, `o mestre confere a ${ESCADA_A}`)
   const controleA = await controleDePassagem(painelA, 'painel da escada de A')
   expect(await estaMarcada(opcaoDePassagem(controleA, LIVRE)), `trancar a ${ESCADA_B} não deveria trancar a ${ESCADA_A}`).toBe(true)
 
   // Ida: livre.
-  const ida = await abrirCartao(ana, cabecaNoJogador(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
-  await passarDireto(ana, ida, `${J1} na ${ESCADA_A} livre`)
+  const ida = await abrirCartao(ana, await cabecaNoJogador(ana, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await passarDireto(ida, `${J1} na ${ESCADA_A} livre`)
   const naCripta = await anaChegaNaCenaB(ana)
 
-  // Volta: a ficha chega em cima do pino par (ou a uma casa dele); toca a cabeça
-  // do pino nesses pontos até o cartão da Escada que sobe abrir.
+  // Volta: a ficha chega em cima do pino par ou a uma casa dele (1,5 casa conta a diagonal).
   const ficha = naCripta.centroDaFichaDeAna
   if (ficha === null) throw new Error(`${J1} sem ficha na ${CENA_B}`)
-  const s = CAMERA_JOGADOR.scale
-  const deslocamentos: Ponto[] = [{ x: 0, y: 0 }]
-  for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if (dx !== 0 || dy !== 0) deslocamentos.push({ x: dx * GRADE, y: dy * GRADE })
-  let volta: Locator | null = null
-  for (const d of deslocamentos) {
-    await tocar(ana.page, { x: ficha.x - d.x * s, y: ficha.y - d.y * s - CABECA_DO_PINO_JOGADOR * s })
-    const cartao = ana.page.getByRole('dialog').filter({ hasText: ESCADA_B })
-    if (await cartao.isVisible()) {
-      volta = cartao
-      break
-    }
-  }
-  expect(volta, `na ${CENA_B}, o pino par (${ESCADA_B}) deveria estar junto da ficha de ${J1}`).not.toBeNull()
-  if (volta === null) return
+  const parNaTela = await naTela(ana.page, POS_ESCADA_B)
+  const umaCasa = (await naTela(ana.page, { x: POS_ESCADA_B.x + GRADE, y: POS_ESCADA_B.y })).x - parNaTela.x
+  expect(Math.hypot(ficha.x - parNaTela.x, ficha.y - parNaTela.y) / umaCasa, `na ${CENA_B}, o pino par (${ESCADA_B}) deveria estar junto da ficha de ${J1} (distância em casas)`).toBeLessThanOrEqual(1.5)
+  const volta = await abrirCartao(ana, await cabecaNoJogador(ana, POS_ESCADA_B), ESCADA_B, `${J1} toca a ${ESCADA_B}`)
   await cartaoTrancado(volta, `${J1} na ${ESCADA_B} trancada`)
   await mestreSemPedido(page, 'volta trancada')
   const aindaNaCripta = await telaParada(ana.page)
