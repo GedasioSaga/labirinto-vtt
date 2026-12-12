@@ -207,6 +207,23 @@ async function desenharSalaLivre(page: Page, cantos: { x: number; y: number }[],
   return box
 }
 
+/** Lado da casa do mapa desta jornada, em px de mundo. */
+const CASA = 64
+
+/**
+ * O centro da casa do mapa sob um ponto da tela, no mundo e na tela: é onde a
+ * ficha assenta ao soltar. Pela câmera que o canvas publica (`data-camera`),
+ * porque o editor abre com o mapa inteiro encaixado entre os livros.
+ */
+async function casaSob(page: Page, tela: { x: number; y: number }) {
+  const camera = await page.locator('canvas[data-camera]').first().getAttribute('data-camera')
+  if (camera === null) throw new Error('o canvas do mapa não publicou a câmera')
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const centro = (px: number, origem: number): number => (Math.floor((px - origem) / escala / CASA) + 0.5) * CASA
+  const mundo = { x: centro(tela.x, x), y: centro(tela.y, y) }
+  return { mundo, tela: { x: mundo.x * escala + x, y: mundo.y * escala + y } }
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   // A coluna da direita flutua sobre o lado do mapa que esta jornada desenha e lê.
@@ -266,17 +283,18 @@ test('1. clicar 5 cantos e fechar desenha parede em TODAS as arestas da sala', a
 // 2. A parede inclinada bloqueia mesmo — é Sala, não Região.
 // ---------------------------------------------------------------------------
 test('2. a sala de formato livre segura o token na parede inclinada', async ({ page }) => {
-  const box = await desenharSalaLivre(page, CANTOS)
+  const box = await desenharSalaLivre(page, CANTOS, true)
   await dispensarCampoDeNomeSobreOMapa(page)
   await page.mouse.click(box.x + VAZIO.x, box.y + VAZIO.y)
+  const partida = await casaSob(page, { x: 672, y: 352 })
 
   // Token de cenário pela store: a ferramenta Token está escondida por feature
   // flag (FEATURES.tokenTool). O GESTO sob teste é o arrasto abaixo.
-  await page.evaluate(async () => {
+  await page.evaluate(async (onde) => {
     const store = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
-    store.addToken({ id: 'tk_sala_livre', characterId: null, name: 'Pé', x: 672, y: 352, size: 1, image: null })
+    store.addToken({ id: 'tk_sala_livre', characterId: null, name: 'Pé', x: onde.x, y: onde.y, size: 1, image: null })
     store.setSelection([])
-  })
+  }, partida.mundo)
 
   const arrastar = async (de: { x: number; y: number }, para: { x: number; y: number }) => {
     await page.mouse.move(box.x + de.x, box.y + de.y)
@@ -290,11 +308,11 @@ test('2. a sala de formato livre segura o token na parede inclinada', async ({ p
   // CONTROLE POSITIVO — sem ele o teto abaixo aprova um app que simplesmente
   // não arrasta token nenhum: nada muda na tela, o delta é 0, e o teste diria
   // "a parede segurou" quando o ponteiro não moveu nada.
-  const livre = { x: 544, y: 416 } // dentro da sala, longe de qualquer aresta
+  const livre = (await casaSob(page, { x: 544, y: 416 })).tela // dentro da sala, longe de qualquer aresta
   const antesDoControle = await fotoDoCanvas(page)
   const [livreAntes] = await amostrar(page, antesDoControle.foto, antesDoControle.largura, [livre])
 
-  await arrastar({ x: 672, y: 352 }, livre)
+  await arrastar(partida.tela, livre)
 
   const depoisDoControle = await fotoDoCanvas(page)
   const [livreDepois] = await amostrar(page, depoisDoControle.foto, depoisDoControle.largura, [livre])
@@ -305,7 +323,7 @@ test('2. a sala de formato livre segura o token na parede inclinada', async ({ p
 
   // A DOR — o mesmo gesto atravessando a aresta inclinada (704,224)→(768,448)
   // não pode depositar o token do lado de fora.
-  const fora = { x: 800, y: 352 }
+  const fora = (await casaSob(page, { x: 800, y: 352 })).tela
   const antes = await fotoDoCanvas(page)
   const [foraAntes] = await amostrar(page, antes.foto, antes.largura, [fora])
 
@@ -323,8 +341,10 @@ test('2. a sala de formato livre segura o token na parede inclinada', async ({ p
 // 3. O painel diz SALA e deixa dar nome — não é uma Região disfarçada.
 // ---------------------------------------------------------------------------
 test('3. o painel da sala recém-criada diz SALA e aceita um nome', async ({ page }) => {
-  await desenharSalaLivre(page, CANTOS)
+  const box = await desenharSalaLivre(page, CANTOS)
   await dispensarCampoDeNomeSobreOMapa(page)
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): o mestre clica na sala para abrir o painel dela.
+  await page.mouse.click(box.x + DENTRO.x, box.y + DENTRO.y)
 
   // O que o usuário lê primeiro na coluna da esquerda. `innerText` (e não
   // `textContent`) porque é o texto RENDERIZADO, já com o caixa-alta do CSS.
