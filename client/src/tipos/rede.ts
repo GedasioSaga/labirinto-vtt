@@ -47,3 +47,7 @@ export type { PuzzleAoVivo } from '../net/puzzleNoHost'
 // Jogos de mesa (xadrez, damas, dominó).
 export type { ConviteNoMestre, PartidaNoMestre } from '../net/jogoDeMesaNoHost'
 export type { JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
+
+// Batalha (One Piece): a mira no fio e a conexão do host.
+export type { BatalhaMiraMessage, MiraNaMesaNoFio } from '../net/protocoloDaBatalha'
+export type { ConexaoNaBatalha, SaidaDaBatalha } from '../net/batalhaNoHost'

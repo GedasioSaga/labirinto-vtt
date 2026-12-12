@@ -35,12 +35,12 @@ As telas React da batalha, do mestre e do jogador. São 169 arquivos de código.
 ## O que NÃO mora aqui
 - Conta de regra: alcance, mira, esquiva, reação, dano. Isso é de `lib/batalha/` (e de `regras/` depois da Fase 2). Tela que calcula a própria conta faz o site e o app divergirem.
 - Estado vivo: fica em `stores/batalhaFabrica.ts` e `stores/batalha/`.
-- Rede: fica em `net/batalhaNoHost.ts` e `net/protocoloDaBatalha.ts`. Aqui só entram os tipos do protocolo (`MiraNaMesaNoFio`, `BatalhaMiraMessage`).
+- Rede: fica em `net/batalhaNoHost.ts` e `net/protocoloDaBatalha.ts`. Aqui só entram os tipos do protocolo (`MiraNaMesaNoFio`, `BatalhaMiraMessage`), por `tipos/rede.ts`.
 - A segunda janela do mestre: fica em `batalhaJanela/`, que importa daqui e só mostra o espelho. A tela dela, `MesaDaBatalha.tsx` (571), guarda o estado e os pedidos; as partes moram em `batalhaJanela/daMesaDaBatalha/` (`pecas.tsx`, `EscolhaDoGolpe.tsx`, `TrocasDaVez.tsx`, `OutrasAcoesDaVez.tsx`, `MenuMais.tsx`, `ordemDaMesa.tsx`), com o `caracterizacao.test.tsx` da mesa (a digital de cada momento da batalha e os pedidos de cada clique).
 
 ## Imports
-- Pode importar `lib/` (é o grosso, cerca de 370 imports), `stores/` (os do mestre), os tipos de `net/protocoloDaBatalha` e os módulos de câmera e efeito de `pixi/` (`cameraDaBatalha`, `impactoNasFichas`).
-- Rede com valor, nunca. A única exceção é `contratoDoCombate.testkit.ts`, que é teste.
+- Pode importar `lib/` (é o grosso, cerca de 370 imports), `stores/` (os do mestre), os tipos da rede por `tipos/rede.ts` e os módulos de câmera e efeito de `pixi/` (`cameraDaBatalha`, `impactoNasFichas`).
+- `net/` direto, nunca (muro `tela-sem-rede` da guarda). Rede com valor, nunca. A única exceção é `contratoDoCombate.testkit.ts`, que é teste e passa pela fachada `servicos/batalha.ts`.
 - **Quem importa daqui:**
   - o editor do mestre;
   - a página do jogador (`player/main.tsx`, `PlayerFicha.tsx`, `TableScreen.tsx`);

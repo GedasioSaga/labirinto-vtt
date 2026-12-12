@@ -1,6 +1,6 @@
 import type { PedidoDeAcao, PedidoDeEvolucao, PedidoDeInvocacao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../../lib/batalha/combate'
 import type { VezEsperada } from '../../lib/batalha/ponte'
-import type { BatalhaMiraMessage } from '../../net/protocoloDaBatalha'
+import type { BatalhaMiraMessage } from '../../tipos/rede'
 import type { AutorDaAcao } from '../../lib/batalha/turnos'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
 import type { BatalhaState, LojaDaBatalha } from '../../stores/batalhaFabrica'

@@ -43,7 +43,7 @@ import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
 import type { CondicaoPropria, MapData } from '../../types/map'
-import type { MiraNaMesaNoFio } from '../../net/protocoloDaBatalha'
+import type { MiraNaMesaNoFio } from '../../tipos/rede'
 import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/miraNaMesa'
 
 /**
