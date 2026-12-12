@@ -4,12 +4,14 @@
 import { test, expect } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 
-test('menu inicial tem 2 cartões, sem Opções e sem "isométrico ou mundo"', async ({ page }) => {
+/** As portas da tela inicial, na ordem. Prelúdio (chave por PC) e Opções (flag) ficam escondidas. */
+const PORTAS = [/^Criar Mapas/, /^Carregar Mapa existente/, /^Roleplay/, /^Livros de regras/]
+
+test('menu inicial tem só as 4 portas abertas, sem Opções, sem Prelúdio e sem "isométrico ou mundo"', async ({ page }) => {
   await page.goto('/')
-  const cards = page.locator('.lb-menucard')
-  await expect(cards).toHaveCount(2)
-  await expect(page.getByRole('button', { name: /^Criar Mapas/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Carregar Mapa existente/ })).toBeVisible()
+  const portas = page.getByRole('navigation', { name: 'Começar' }).getByRole('button')
+  await expect(portas).toHaveText(PORTAS)
+  await expect(page.getByRole('button', { name: /^Prelúdio/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Opções/ })).toHaveCount(0)
   await expect(page.getByText('Dungeon, isométrico ou mundo')).toHaveCount(0)
   await expect(page.getByText('Planta em grade, paredes, portas e tokens')).toBeVisible()
@@ -24,8 +26,7 @@ test('Criar Mapas abre o formulário direto, e Voltar leva ao menu', async ({ pa
   await expect(page.getByRole('button', { name: /World Map/ })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Voltar' }).click()
-  await expect(page.locator('.lb-menucard')).toHaveCount(2)
-  await expect(page.getByRole('button', { name: /^Criar Mapas/ })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Começar' }).getByRole('button')).toHaveText(PORTAS)
 })
 
 test('a janela Configurações do mapa não tem Link de cenário', async ({ page }) => {
