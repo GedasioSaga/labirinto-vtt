@@ -1,5 +1,4 @@
 import type { FormaDoTapete, Prop, TipoMobilia, VistaMobilia } from '../types/map'
-import { CURVE_EPSILON_PX, curvaForTurnDegrees, stairArcOf, stairArcPoint, type StairArc } from './stairCurve'
 import { TIPOS_MOBILIA } from './mobilia/tipos'
 import {
   contornoDaPecaNovaDeLado,
@@ -12,13 +11,47 @@ import { ehMovelDeVento } from './mobilia/cataVento'
 import { ehMovelQueMexe } from './mobilia/animadores'
 import { tracosDoMuroDeFogo } from './mobilia/muroDeFogo'
 import {
-  ESPESSURA_DA_CERCA_EM_CASAS,
   aceitaVista,
   fogoDoMovel,
   vistaDoMovel,
   pontosDaElipse,
   type TipoComVista,
 } from './doMobilia/catalogo'
+import {
+  ALTURA_DA_TAMPA_DE_LADO,
+  ALTURA_TRAVESSEIRO,
+  APARADOR_DE_CIMA,
+  APARADOR_DE_LADO,
+  ARMARIO_DE_CIMA,
+  ARMARIO_DE_LADO,
+  BEIRA_DA_MOLDURA,
+  CHAMA_DA_FOGUEIRA,
+  DOBRA_DA_COBERTA,
+  ESPESSURA_DO_ASSENTO,
+  ESPESSURA_DO_ENCOSTO,
+  FECHO_DO_BAU,
+  FIM_DO_ENCOSTO,
+  FOGUEIRA_DE_CIMA,
+  FOGUEIRA_DE_LADO,
+  LADOS_DA_RODA,
+  LADOS_DA_TAMPA,
+  LADOS_DO_ARCO,
+  LINHA_DA_TAMPA,
+  RECUO_TAMPO,
+  RECUO_TRAVESSEIRO,
+  TAMPA_DO_BARRIL,
+  TOPO_DO_ASSENTO,
+  contorno,
+  naAltura,
+  retangulo,
+  tamanhoDesenhavel,
+  type Ponto,
+  type TracoDoGlifo,
+} from './doMobilia/tracosDoGlifo'
+import { contornoDaCerca, tracosDaCerca } from './doMobilia/cerca'
+
+export type { TracoDoGlifo } from './doMobilia/tracosDoGlifo'
+export { contornoDaCerca, cordaDaCerca, geometriaDaCerca, type GeometriaDaCerca } from './doMobilia/cerca'
 
 export {
   movelComOutroTipo,
@@ -136,342 +169,6 @@ export type {
 
 /** Ordem em que a setinha da ferramenta Objetos oferece os móveis: a lista mora em `lib/mobilia/tipos.ts`. */
 export { TIPOS_MOBILIA }
-
-/** Um traço reto do glifo, em px de mundo, com o CENTRO do móvel na origem e sem giro. */
-export interface TracoDoGlifo {
-  x1: number
-  y1: number
-  x2: number
-  y2: number
-}
-
-/** Os quatro lados de um retângulo alinhado aos eixos. */
-function retangulo(esquerda: number, topo: number, direita: number, base: number): TracoDoGlifo[] {
-  return [
-    { x1: esquerda, y1: topo, x2: direita, y2: topo },
-    { x1: direita, y1: topo, x2: direita, y2: base },
-    { x1: direita, y1: base, x2: esquerda, y2: base },
-    { x1: esquerda, y1: base, x2: esquerda, y2: topo },
-  ]
-}
-
-/** Recuo do travesseiro do catre, em fração do lado menor. */
-const RECUO_TRAVESSEIRO = 0.12
-/** Altura do travesseiro, em fração da altura do catre. */
-const ALTURA_TRAVESSEIRO = 0.18
-/** Onde a coberta dobra, em fração da altura a partir da cabeceira. */
-const DOBRA_DA_COBERTA = 0.42
-/** O cobertor com cor própria deixa a madeira à vista nos lados e no pé, nesta fração do lado menor. */
-const BEIRA_DA_MOLDURA = 0.07
-/** Recuo do tampo da mesa, em fração do lado menor. */
-const RECUO_TAMPO = 0.18
-/** Onde a tampa do baú fecha, em fração da altura a partir de cima. */
-const LINHA_DA_TAMPA = 0.35
-/** Comprimento do fecho do baú, em fração da altura. */
-const FECHO_DO_BAU = 0.25
-/** Tamanho da borda da tampa do barril, em fração do barril. */
-const TAMPA_DO_BARRIL = 0.6
-/** Lados da borda da tampa: menor que a silhueta, pede menos pontos. */
-const LADOS_DA_TAMPA = 24
-/** Onde o encosto da cadeira termina, em fração da altura a partir de cima. */
-const FIM_DO_ENCOSTO = 0.28
-/** Cadeira de lado: grossura do encosto, em fração da largura. */
-const ESPESSURA_DO_ENCOSTO = 0.2
-/** Cadeira de lado: onde o assento começa, em fração da altura a partir de cima. */
-const TOPO_DO_ASSENTO = 0.5
-/** Cadeira de lado: grossura do assento, em fração da altura. */
-const ESPESSURA_DO_ASSENTO = 0.14
-/** Baú de lado: altura da tampa em arco, em fração da altura a partir de cima. */
-const ALTURA_DA_TAMPA_DE_LADO = 0.4
-/** Baú de lado: lados do meio arco da tampa — redondo a olho, poucos pontos. */
-const LADOS_DO_ARCO = 16
-
-/**
- * Armário de cozinha visto de cima: o DEGRAU (a frente do armário de cima, mais
- * raso que a base, como num guarda-louça) e os dois puxadores da porta de
- * baixo, riscos curtos que sobem da frente sem tocar o degrau. Alturas em
- * fração a partir de cima (a parede); `x` em fração da largura.
- */
-const ARMARIO_DE_CIMA = { degrau: 0.45, pontaDoPuxador: 0.82, xDoPuxador: 0.25 }
-/**
- * Armário de cozinha de lado — a frente em pé: em cima a portinha do armário de
- * cima, o nicho aberto (prateleira sem porta), a bancada, duas gavetas com um
- * puxador cada e o rodapé. Alturas em fração a partir de cima; `x` em fração da
- * largura (meia portinha, lateral do nicho, meio puxador).
- */
-const ARMARIO_DE_LADO = {
-  topoDaPortinha: 0.06,
-  baseDaPortinha: 0.25,
-  xDaPortinha: 0.34,
-  fimDoArmarioDeCima: 0.3,
-  xDoNicho: 0.42,
-  bancada: 0.56,
-  puxadorDeCima: 0.655,
-  divisaoDasGavetas: 0.75,
-  puxadorDeBaixo: 0.845,
-  xDoPuxador: 0.08,
-  rodape: 0.94,
-}
-/**
- * Aparador visto de cima: a borda do tampo sobre as portas, baixa (perto da
- * frente), e o encontro das duas portas descendo dela até a frente — um T
- * invertido, como o fecho do baú projetado na frente.
- */
-const APARADOR_DE_CIMA = { frente: 0.72 }
-/**
- * Aparador de lado — a frente em pé: o tampo sobra dos dois lados do corpo, as
- * duas portas se encontram no meio (um puxador de cada lado do encontro) e o
- * rodapé fecha embaixo. Alturas em fração a partir de cima; `x` em fração da
- * largura.
- */
-const APARADOR_DE_LADO = { baseDoTampo: 0.14, sobraDoTampo: 0.035, rodape: 0.88, topoDoPuxador: 0.38, baseDoPuxador: 0.6, xDoPuxador: 0.045 }
-
-/**
- * Fogueira vista de cima, dentro da silhueta redonda: a borda de dentro da roda
- * de pedras (elipse menor, em fração do objeto), as juntas entre as pedras
- * (raios dela até a silhueta, a meio caminho entre os eixos) e a lenha em X
- * (comprimento e grossura em fração do lado menor, ângulo em graus de cada tora).
- */
-const FOGUEIRA_DE_CIMA = { roda: 0.7, juntas: 8, comprimentoDaLenha: 0.56, grossuraDaLenha: 0.08, anguloDaLenha: 35 }
-/** Lados da borda de dentro da roda: a mesma régua da tampa do barril. */
-const LADOS_DA_RODA = LADOS_DA_TAMPA
-/**
- * Fogueira de lado: 4 pedras em domo, um pouco desiguais (`picos`, o alto de
- * cada uma em fração da altura a partir de cima), sobre a faixa do `vale`; a
- * lenha em X (pontas em `x` = ±`xDaLenha`·largura, de `deBaixo` a `deCima` na
- * altura, grossura em fração da largura). O resto do retângulo fica sem fundo,
- * como a cadeira em L: a chama sobe sobre o chão.
- */
-const FOGUEIRA_DE_LADO = {
-  vale: 0.95,
-  picos: [0.81, 0.79, 0.82, 0.8],
-  ladosDaPedra: 8,
-  xDaLenha: 0.26,
-  lenhaDeBaixo: 0.79,
-  lenhaDeCima: 0.56,
-  grossuraDaLenha: 0.07,
-}
-/**
- * A chama da fogueira (`chamaDaFogueira`): de cima, a base fica a `baseDeCima`
- * do lado menor abaixo do centro e a altura em repouso é `alturaDeCima` do lado
- * menor; de lado, a base fica na altura `baseDeLado` (a partir de cima), onde a
- * lenha cruza, e a altura é `alturaDeLado` da altura do objeto.
- */
-const CHAMA_DA_FOGUEIRA = { baseDeCima: 0.18, alturaDeCima: 0.4, baseDeLado: 0.68, alturaDeLado: 0.464 }
-
-/** Cerca: raio do mourão em fração da espessura — 0,45 de 1/4 de casa dá ~0,22 casa de diâmetro. */
-const RAIO_DO_MOURAO = 0.45
-/** Lados do polígono do mourão: círculo pequeno, redondo a olho com poucos pontos. */
-const LADOS_DO_MOURAO = 12
-
-/** Pedaço do arco do fio da cerca curva, em radianos: com meia volta numa cerca de 10 casas o fio sai a menos de 0,2 px do arco. */
-const ANGULO_DO_PEDACO_DO_FIO = Math.PI / 64
-/** Pedaço do arco do contorno da cerca curva (clique, borracha, seleção): mais grosso que o do fio, ninguém o vê. */
-const ANGULO_DO_PEDACO_DO_CONTORNO = Math.PI / 32
-
-/** Mourões da cerca (centros, no referencial do objeto), o raio de todos eles e o arco da cerca curva. */
-export interface GeometriaDaCerca {
-  mouroes: { x: number; y: number }[]
-  raio: number
-  /** O arco que passa pelos centros dos mourões; `null` na cerca reta. */
-  arco: StairArc | null
-}
-
-/** O eixo do trecho, no referencial do objeto: a corda de mourão a mourão das pontas. */
-interface EixoDaCerca {
-  deitada: boolean
-  espessura: number
-  raio: number
-  /** Centro do mourão da primeira ponta, ao longo do comprimento. */
-  primeiro: number
-  /** Comprimento da corda, do centro do primeiro mourão ao do último. */
-  vao: number
-  umaCasa: number
-}
-
-function eixoDaCerca(largura: number, altura: number): EixoDaCerca | null {
-  if (!tamanhoDesenhavel(largura, altura)) return null
-  const deitada = largura >= altura
-  const comprimento = deitada ? largura : altura
-  const espessura = deitada ? altura : largura
-  const raio = espessura * RAIO_DO_MOURAO
-  return {
-    deitada,
-    espessura,
-    raio,
-    primeiro: -comprimento / 2 + raio,
-    vao: comprimento - 2 * raio,
-    umaCasa: espessura / ESPESSURA_DA_CERCA_EM_CASAS,
-  }
-}
-
-/**
- * A corda da cerca (de mourão a mourão das pontas, no referencial do objeto) e
- * a normal dela: o lado para onde a volta positiva arqueia — para baixo na
- * deitada, para a esquerda na em pé (a normal da corda da escada, `stairChord`).
- * É o que a alça de curvar lê (`lib/cercaCurva.ts`). Tamanho não desenhável não
- * tem corda.
- */
-export function cordaDaCerca(largura: number, altura: number): { comprimento: number; normal: { x: number; y: number } } | null {
-  const eixo = eixoDaCerca(largura, altura)
-  if (eixo === null) return null
-  return { comprimento: eixo.vao, normal: eixo.deitada ? { x: 0, y: 1 } : { x: -1, y: 0 } }
-}
-
-/**
- * O arco da cerca de volta `volta` (graus): passa pelos centros dos mourões das
- * pontas, com a flecha da escada (`curvaForTurnDegrees`, até meia volta).
- * `null` na reta — volta zero, inválida ou de flecha pequena demais para se ver
- * (`CURVE_EPSILON_PX`, a régua da escada).
- */
-function arcoDaCerca(eixo: EixoDaCerca, volta: number): StairArc | null {
-  const flecha = curvaForTurnDegrees(volta, eixo.vao)
-  if (Math.abs(flecha) < CURVE_EPSILON_PX) return null
-  const { primeiro, vao } = eixo
-  const corda = eixo.deitada ? { x1: primeiro, y1: 0, x2: primeiro + vao, y2: 0 } : { x1: 0, y1: primeiro, x2: 0, y2: primeiro + vao }
-  return stairArcOf(corda, flecha)
-}
-
-/**
- * Cerca vista de cima: mourões redondos no eixo do trecho, um em cada ponta e
- * um a cada ~1 casa, ligados por um fio (`tracosDaCerca`). O comprimento é o
- * lado maior — esticada na altura, a cerca corre na vertical.
- *
- * A geometria não recebe a grade, então a régua é a própria ESPESSURA: no
- * padrão ela é 1/4 de casa, e 1 casa = espessura / ESPESSURA_DA_CERCA_EM_CASAS.
- * O mestre estica a cerca no comprimento e quase nunca na espessura, então o
- * espaçamento continua ~1 casa em qualquer tamanho; se engrossar a cerca,
- * mourões e vãos crescem junto, o que também lê bem. Os mourões das pontas
- * encostam na borda do trecho por dentro e os vãos são iguais; mínimo de 2
- * mourões. Tamanho não desenhável não tem geometria (`null`).
- *
- * CERCA CURVA (`volta` em graus, `Prop.mobiliaCurva`): os mourões das pontas
- * ficam onde estão na reta e os outros se repartem pelo ARCO, ~1 casa de arco
- * entre vizinhos — a cerca curva tem mais mourões que a corda pediria. Sem
- * volta, a conta é a da reta, número por número.
- */
-export function geometriaDaCerca(largura: number, altura: number, volta = 0): GeometriaDaCerca | null {
-  const eixo = eixoDaCerca(largura, altura)
-  if (eixo === null) return null
-  const { deitada, raio, primeiro, vao, umaCasa } = eixo
-  const arco = arcoDaCerca(eixo, volta)
-  if (arco !== null) return { mouroes: mouroesNoArco(arco, eixo), raio, arco }
-  const vaos = Math.max(1, Math.round(vao / umaCasa))
-  const mouroes: { x: number; y: number }[] = []
-  for (let i = 0; i <= vaos; i += 1) {
-    const u = primeiro + (vao * i) / vaos
-    mouroes.push(deitada ? { x: u, y: 0 } : { x: 0, y: u })
-  }
-  return { mouroes, raio, arco: null }
-}
-
-/** Mourões da cerca curva: as pontas exatas (as da reta) e os do meio a passos iguais de arco. */
-function mouroesNoArco(arco: StairArc, eixo: EixoDaCerca): { x: number; y: number }[] {
-  const { deitada, primeiro, vao, umaCasa } = eixo
-  const vaos = Math.max(1, Math.round((arco.radius * Math.abs(arco.sweep)) / umaCasa))
-  const ponta = (u: number) => (deitada ? { x: u, y: 0 } : { x: 0, y: u })
-  const mouroes = [ponta(primeiro)]
-  for (let i = 1; i < vaos; i += 1) mouroes.push(stairArcPoint(arco, i / vaos))
-  mouroes.push(ponta(primeiro + vao))
-  return mouroes
-}
-
-/** Ponto do círculo do arco no ângulo `angulo` (radianos de tela), a `raio` do centro. */
-function noAngulo(arco: StairArc, angulo: number, raio = arco.radius): { x: number; y: number } {
-  return { x: arco.center.x + Math.cos(angulo) * raio, y: arco.center.y + Math.sin(angulo) * raio }
-}
-
-/**
- * O fio da cerca curva: entre cada par de mourões vizinhos, o arco de borda a
- * borda (recuado o ângulo cuja corda é o raio do mourão), em pedaços de no
- * máximo `ANGULO_DO_PEDACO_DO_FIO`.
- */
-function fioNoArco(arco: StairArc, vaos: number, raio: number): TracoDoGlifo[] {
-  const sentido = Math.sign(arco.sweep)
-  const recuo = 2 * Math.asin(Math.min(1, raio / (2 * arco.radius)))
-  const passo = arco.sweep / vaos
-  const fio: TracoDoGlifo[] = []
-  for (let i = 0; i < vaos; i += 1) {
-    const de = arco.startAngle + passo * i + sentido * recuo
-    const ate = arco.startAngle + passo * (i + 1) - sentido * recuo
-    if ((ate - de) * sentido <= 0) continue
-    const pedacos = Math.max(1, Math.ceil(Math.abs(ate - de) / ANGULO_DO_PEDACO_DO_FIO))
-    let anterior = noAngulo(arco, de)
-    for (let k = 1; k <= pedacos; k += 1) {
-      const proximo = noAngulo(arco, de + ((ate - de) * k) / pedacos)
-      fio.push({ x1: anterior.x, y1: anterior.y, x2: proximo.x, y2: proximo.y })
-      anterior = proximo
-    }
-  }
-  return fio
-}
-
-/**
- * Onde a cerca está, como polígono fechado no referencial do objeto: na reta, o
- * retângulo do objeto (o de sempre); na curva, a mesma faixa DOBRADA no arco —
- * da espessura do objeto, indo um raio de mourão além de cada mourão da ponta,
- * como o retângulo vai. É o que o clique, a borracha, a seleção por área e o
- * destaque de seleção usam na cerca curva (`lib/cercaCurva.ts`). Tamanho não
- * desenhável não tem contorno (lista vazia).
- */
-export function contornoDaCerca(largura: number, altura: number, volta: number): { x: number; y: number }[] {
-  const eixo = eixoDaCerca(largura, altura)
-  if (eixo === null) return []
-  const arco = arcoDaCerca(eixo, volta)
-  if (arco === null) {
-    return [
-      { x: -largura / 2, y: -altura / 2 },
-      { x: largura / 2, y: -altura / 2 },
-      { x: largura / 2, y: altura / 2 },
-      { x: -largura / 2, y: altura / 2 },
-    ]
-  }
-  const alem = Math.sign(arco.sweep) * (eixo.raio / arco.radius)
-  const inicio = arco.startAngle - alem
-  const giro = arco.sweep + 2 * alem
-  const pedacos = Math.max(2, Math.ceil(Math.abs(giro) / ANGULO_DO_PEDACO_DO_CONTORNO))
-  const fora = arco.radius + eixo.espessura / 2
-  const dentro = Math.max(0, arco.radius - eixo.espessura / 2)
-  const angulos = Array.from({ length: pedacos + 1 }, (_, k) => inicio + (giro * k) / pedacos)
-  return [...angulos.map((a) => noAngulo(arco, a, fora)), ...[...angulos].reverse().map((a) => noAngulo(arco, a, dentro))]
-}
-
-/**
- * Glifo da cerca: o contorno de cada mourão e UM fio no eixo, em pedaços de
- * borda a borda entre mourões vizinhos (o fio não risca por dentro do
- * círculo). Sem ripas nem caixa atrás (`ehMovelVazado`): o chão aparece entre
- * os mourões. Na cerca curva o fio segue o arco em pedaços curtos (`fioNoArco`).
- */
-function tracosDaCerca(largura: number, altura: number, volta: number): TracoDoGlifo[] {
-  const geometria = geometriaDaCerca(largura, altura, volta)
-  if (geometria === null) return []
-  const { mouroes, raio, arco } = geometria
-  const deitada = largura >= altura
-  const circulo = pontosDaElipse(2 * raio, 2 * raio, LADOS_DO_MOURAO)
-  const circulos = mouroes.flatMap((m) => contorno(circulo.map((p) => ({ x: m.x + p.x, y: m.y + p.y }))))
-  if (arco !== null) return [...circulos, ...fioNoArco(arco, mouroes.length - 1, raio)]
-  const fio: TracoDoGlifo[] = []
-  for (let i = 1; i < mouroes.length; i += 1) {
-    const de = mouroes[i - 1]
-    const ate = mouroes[i]
-    fio.push(
-      deitada
-        ? { x1: de.x + raio, y1: 0, x2: ate.x - raio, y2: 0 }
-        : { x1: 0, y1: de.y + raio, x2: 0, y2: ate.y - raio },
-    )
-  }
-  return [...circulos, ...fio]
-}
-
-/** Polígono fechado como traços, um por lado. */
-function contorno(pontos: readonly { x: number; y: number }[]): TracoDoGlifo[] {
-  return pontos.map((p, i) => {
-    const proximo = pontos[(i + 1) % pontos.length]
-    return { x1: p.x, y1: p.y, x2: proximo.x, y2: proximo.y }
-  })
-}
-
-type Ponto = { x: number; y: number }
 
 /**
  * Tora de `de` a `ate`, com `grossura`: o retângulo em volta do segmento, em 4
@@ -631,11 +328,6 @@ export function chamaDoMovel(prop: Pick<Prop, 'mobilia' | 'mobiliaForma' | 'mobi
     fase: lingua.fase,
   }))
   return { ancora, desvio: 0, altura: principal.altura * menorLado, extras }
-}
-
-/** Tamanho finito e positivo: o resto (zero, negativo, NaN de arquivo estragado) não tem o que desenhar. */
-function tamanhoDesenhavel(largura: number, altura: number): boolean {
-  return Number.isFinite(largura) && Number.isFinite(altura) && largura > 0 && altura > 0
 }
 
 /**
@@ -869,11 +561,6 @@ function baseDoAssento(altura: number): number {
 /** Baú de lado: a costura entre a tampa em arco e o corpo. */
 function costuraDoBau(altura: number): number {
   return -altura / 2 + altura * ALTURA_DA_TAMPA_DE_LADO
-}
-
-/** A linha na fração `fracao` da altura, contada de cima (a parede), com o centro na origem. */
-function naAltura(altura: number, fracao: number): number {
-  return (fracao - 0.5) * altura
 }
 
 /** Linha de lado a lado na fração `fracao` da altura. */
