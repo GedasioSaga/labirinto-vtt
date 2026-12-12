@@ -41,9 +41,8 @@
 //   - a ferramenta chama "Zona oculta" (botão da barra "Ferramentas do mapa")
 //     e o painel dela fica na aba "Mapa" do rail, com o interruptor
 //     "Revelar para jogadores" (o de hoje, `components/ConcealZoneControls.tsx`);
-//   - câmera do editor ao abrir = `fitCamera(contentBounds, canvas, 40)`
-//     (`pixi/PixiCanvas.tsx`, `fitToContent`); a do jogador =
-//     `fitCamera(mundo inteiro, canvas, 24)` (`player/PlayerView.tsx:854`).
+//   - a câmera das duas telas é a que o canvas do mapa publica em `data-camera`
+//     ("x y escala"): a do jogador segue a ficha, a do editor cabe entre os livros.
 //
 // CONTROLE POSITIVO (verde hoje): teste 1. Bruno entra, vê a própria ficha e o
 // chão da Sala; tocar onde está o alçapão não abre nada; o mestre revela a
@@ -52,7 +51,6 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { ConcealZone, MapData, Pin, Region, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
 
@@ -73,10 +71,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** `FIT_MARGIN` de player/PlayerView.tsx. */
-const MARGEM_JOGADOR = 24
-/** `FIT_MARGIN` do `fitToContent` de pixi/PixiCanvas.tsx. */
-const MARGEM_EDITOR = 40
 
 const COR_CHAO = '#3a3a3a'
 const COR_QUARTO = '#1e8c8c'
@@ -85,7 +79,6 @@ const COR_FICHA: Rgb = [0xff, 0x5a, 0x00]
 type Ponto = { x: number; y: number }
 type Rgb = [number, number, number]
 
-/** O quarto inteiro é o `contentBounds` do editor (ficha dentro dele, sem parede). */
 const QUARTO = { minX: 1000, minY: 50, maxX: 1900, maxY: 550 }
 const POS_FICHA: Ponto = { x: 1200, y: 300 }
 /** Tapete: 100x100 no alto do quarto, longe do rótulo (meio da Sala) e dos painéis das duas telas. */
@@ -293,7 +286,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -343,14 +336,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, frames }
 }
 
@@ -358,29 +351,28 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
 // Leitura de pixel e câmeras
 // ───────────────────────────────────────────────────────────────────────────
 
-/** O maior canvas da página (o do mapa). */
-async function caixaDoMapa(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixas = await page.locator('canvas').evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect()
-      return { x: r.x, y: r.y, width: r.width, height: r.height }
-    }),
-  )
-  const maior = caixas.sort((a, b) => b.width * b.height - a.width * a.height)[0]
-  if (!maior) throw new Error('sem canvas na tela')
-  return maior
-}
-
-async function naTelaDoJogador(page: Page, p: Ponto): Promise<Ponto> {
-  const caixa = await caixaDoMapa(page)
-  const cam = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, { width: caixa.width, height: caixa.height }, MARGEM_JOGADOR)
-  return { x: Math.round(caixa.x + p.x * cam.scale + cam.x), y: Math.round(caixa.y + p.y * cam.scale + cam.y) }
-}
-
-async function naTelaDoMestre(page: Page, p: Ponto): Promise<Ponto> {
-  const caixa = await caixaDoMapa(page)
-  const cam = fitCamera(QUARTO, { width: caixa.width, height: caixa.height }, MARGEM_EDITOR)
-  return { x: Math.round(caixa.x + p.x * cam.scale + cam.x), y: Math.round(caixa.y + p.y * cam.scale + cam.y) }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** Fotografa um retângulo da tela e devolve os pixels RGBA (só LEITURA: canvas solto). */
@@ -403,7 +395,7 @@ async function pixels(page: Page, centro: Ponto, lado: number): Promise<number[]
 
 /** Cor média de 5x5 px em volta de um ponto de mundo da tela do jogador. */
 async function corNoJogador(page: Page, mundo: Ponto): Promise<Rgb> {
-  const d = await pixels(page, await naTelaDoJogador(page, mundo), 5)
+  const d = await pixels(page, await naTela(page, mundo), 5)
   const soma: Rgb = [0, 0, 0]
   for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += d[i + c]
   const n = d.length / 4
@@ -415,7 +407,7 @@ const preto = (c: Rgb): boolean => c[0] + c[1] + c[2] <= 12
 const hex = (c: Rgb): string => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
 
 async function pixelsDaFicha(page: Page): Promise<number> {
-  const d = await pixels(page, await naTelaDoJogador(page, POS_FICHA), 30)
+  const d = await pixels(page, await naTela(page, POS_FICHA), 30)
   let n = 0
   for (let i = 0; i < d.length; i += 4) if (perto([d[i], d[i + 1], d[i + 2]], COR_FICHA, 40)) n += 1
   return n
@@ -429,7 +421,7 @@ async function tocar(page: Page, p: Ponto): Promise<void> {
 }
 
 async function cabecaDoPinoNoJogador(page: Page): Promise<Ponto> {
-  return naTelaDoJogador(page, { x: POS_ALCAPAO.x, y: POS_ALCAPAO.y - CABECA_DO_PINO })
+  return naTela(page, { x: POS_ALCAPAO.x, y: POS_ALCAPAO.y - CABECA_DO_PINO })
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -472,7 +464,7 @@ test('1. controle: Bruno vê o quarto, o alçapão escondido não abre nada e "R
   // O mestre revela o Tapete: ferramenta Zona oculta, clique na zona, interruptor do painel.
   await esconderColunaDireita(page)
   await page.getByRole('button', { name: 'Zona oculta', exact: true }).click()
-  const alvo = await naTelaDoMestre(page, CLIQUE_NO_TAPETE)
+  const alvo = await naTela(page, CLIQUE_NO_TAPETE)
   await page.mouse.move(alvo.x, alvo.y)
   await page.mouse.down()
   await page.waitForTimeout(PAUSA_ANTES_DE_SOLTAR_MS)
