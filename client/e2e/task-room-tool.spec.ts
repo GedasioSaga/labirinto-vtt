@@ -15,8 +15,8 @@
 // livre de sempre — ver PixiCanvas.tsx, bloco `region.room?.shape === 'rect'`.
 //
 // Mesmo harness de `task-eraser-tool.spec.ts`: import dinâmico da store dentro de
-// `page.evaluate`, câmera fica em {0,0,scale:1} (sem pan/zoom antes de medir), então
-// coordenada de mundo = offset do canvas.
+// `page.evaluate`, câmera em {0,0,scale:1} (Ctrl+0 no beforeEach), então coordenada de
+// mundo = offset do canvas. A geometria fica à direita do livro do mestre (x > 330).
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
@@ -70,9 +70,29 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
+/** Arrasto com Ctrl segurado depois de pegar: posição livre, sem o grude em vértice e em ângulo reto. */
+async function arrastarLivre(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.keyboard.down('Control')
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.up('Control')
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. criação: arrasto canto-a-canto gera 1 região + 4 paredes vinculadas', async ({ page }) => {
@@ -80,37 +100,37 @@ test('1. criação: arrasto canto-a-canto gera 1 região + 4 paredes vinculadas'
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
 
   const { walls, regions } = await getMapState(page)
   expect(regions).toHaveLength(1)
   const region = regions[0]
   expect(region.points).toEqual([
-    { x: 300, y: 300 },
-    { x: 600, y: 300 },
-    { x: 600, y: 500 },
-    { x: 300, y: 500 },
+    { x: 450, y: 300 },
+    { x: 750, y: 300 },
+    { x: 750, y: 500 },
+    { x: 450, y: 500 },
   ])
   // D1 (ROADMAP.md): a própria correção — sem `region.room`, esta é uma
   // Região comum e RoomControls (nome + resize por canto) nunca aparece.
-  expect(region.room).toEqual({ shape: 'rect', name: 'Sala' })
+  expect(region.room).toEqual({ shape: 'rect', name: 'Sala 1' })
 
   const roomWalls = walls.filter((w) => w.regionId === region.id)
   expect(roomWalls).toHaveLength(4)
   const edgeIndexes = roomWalls.map((w) => w.regionEdgeIndex).sort()
   expect(edgeIndexes).toEqual([0, 1, 2, 3])
 
-  expect(wallByEdge(walls, region.id, 0)).toMatchObject({ x1: 300, y1: 300, x2: 600, y2: 300 })
-  expect(wallByEdge(walls, region.id, 1)).toMatchObject({ x1: 600, y1: 300, x2: 600, y2: 500 })
-  expect(wallByEdge(walls, region.id, 2)).toMatchObject({ x1: 600, y1: 500, x2: 300, y2: 500 })
-  expect(wallByEdge(walls, region.id, 3)).toMatchObject({ x1: 300, y1: 500, x2: 300, y2: 300 })
+  expect(wallByEdge(walls, region.id, 0)).toMatchObject({ x1: 450, y1: 300, x2: 750, y2: 300 })
+  expect(wallByEdge(walls, region.id, 1)).toMatchObject({ x1: 750, y1: 300, x2: 750, y2: 500 })
+  expect(wallByEdge(walls, region.id, 2)).toMatchObject({ x1: 750, y1: 500, x2: 450, y2: 500 })
+  expect(wallByEdge(walls, region.id, 3)).toMatchObject({ x1: 450, y1: 500, x2: 450, y2: 300 })
 })
 
 // Sala 'rect' (Region.room.shape === 'rect') resize SÓ pelos 4 cantos —
 // PixiCanvas.tsx nunca deixa cair no arrasto de vértice/midpoint genérico
 // pra esse shape (senão o retângulo viraria um quadrilátero torto e
 // dessincronizaria com resizeRoomDimensions/RoomControls). Esta é a semântica
-// NOVA depois de D1: antes de `region.room` ser setado, o ponto (600,300)
+// NOVA depois de D1: antes de `region.room` ser setado, o ponto (750,300)
 // caía no arrasto de vértice livre (genérico); agora ele é um CANTO da Sala
 // e cai em `resizeRoomCornerLive`, que reconstrói o retângulo inteiro a
 // partir do canto oposto (âncora fixa) — não move só aquele ponto.
@@ -119,43 +139,43 @@ test('2. arrastar canto (resize por canto): reconstrói o retângulo a partir do
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
   const before = await getMapState(page)
   const region = before.regions[0]
   expect(region.room).toMatchObject({ shape: 'rect' })
 
   await selectTool(page, 'Selecionar')
   // clique no meio da sala seleciona a região.
-  await page.mouse.click(box.x + 450, box.y + 400)
+  await page.mouse.click(box.x + 600, box.y + 400)
   expect(await getSelection(page)).toEqual({ kind: 'region', id: region.id })
 
-  // canto 1 = (600,300), superior direito. Canto oposto (âncora) = canto 3,
-  // (300,500), inferior esquerdo — fica FIXO. Arrastar o canto 1 pra
-  // (700,250) reconstrói o retângulo com esses dois cantos na diagonal:
-  // topo-esquerda (300,250), topo-direita (700,250), baixo-direita (700,500),
-  // baixo-esquerda (300,500) — mesma convenção de `rectFromCorners`
+  // canto 1 = (750,300), superior direito. Canto oposto (âncora) = canto 3,
+  // (450,500), inferior esquerdo — fica FIXO. Arrastar o canto 1 pra
+  // (850,250) reconstrói o retângulo com esses dois cantos na diagonal:
+  // topo-esquerda (450,250), topo-direita (850,250), baixo-direita (850,500),
+  // baixo-esquerda (450,500) — mesma convenção de `rectFromCorners`
   // (lib/roomOps.ts) e de `buildRoomFromDraft` (lib/drawingFactory.ts).
-  await drag(page, { x: box.x + 600, y: box.y + 300 }, { x: box.x + 700, y: box.y + 250 })
+  await drag(page, { x: box.x + 750, y: box.y + 300 }, { x: box.x + 850, y: box.y + 250 })
 
   const after = await getMapState(page)
   const afterRegion = after.regions.find((r) => r.id === region.id)
   expect(afterRegion).toBeTruthy()
   expect(afterRegion!.points).toEqual([
-    { x: 300, y: 250 },
-    { x: 700, y: 250 },
-    { x: 700, y: 500 },
-    { x: 300, y: 500 },
+    { x: 450, y: 250 },
+    { x: 850, y: 250 },
+    { x: 850, y: 500 },
+    { x: 450, y: 500 },
   ])
   // A identidade da Sala (shape + nome) sobrevive ao resize.
-  expect(afterRegion!.room).toEqual({ shape: 'rect', name: 'Sala' })
+  expect(afterRegion!.room).toEqual({ shape: 'rect', name: 'Sala 1' })
 
   // TODAS as 4 paredes resincronizam com o contorno novo — não só as 2
   // adjacentes ao canto arrastado (diferença chave do resize por canto vs.
   // o arrasto de vértice livre de antes, que só mexia nas 2 adjacentes).
-  expect(wallByEdge(after.walls, region.id, 0)).toMatchObject({ x1: 300, y1: 250, x2: 700, y2: 250 })
-  expect(wallByEdge(after.walls, region.id, 1)).toMatchObject({ x1: 700, y1: 250, x2: 700, y2: 500 })
-  expect(wallByEdge(after.walls, region.id, 2)).toMatchObject({ x1: 700, y1: 500, x2: 300, y2: 500 })
-  expect(wallByEdge(after.walls, region.id, 3)).toMatchObject({ x1: 300, y1: 500, x2: 300, y2: 250 })
+  expect(wallByEdge(after.walls, region.id, 0)).toMatchObject({ x1: 450, y1: 250, x2: 850, y2: 250 })
+  expect(wallByEdge(after.walls, region.id, 1)).toMatchObject({ x1: 850, y1: 250, x2: 850, y2: 500 })
+  expect(wallByEdge(after.walls, region.id, 2)).toMatchObject({ x1: 850, y1: 500, x2: 450, y2: 500 })
+  expect(wallByEdge(after.walls, region.id, 3)).toMatchObject({ x1: 450, y1: 500, x2: 450, y2: 250 })
 })
 
 // Sala Circular / Polígono Regular (Region.room.shape === 'polygon') NÃO
@@ -185,7 +205,7 @@ test('3. (Polígono Regular) inserir + remover ponto médio: vértice livre cont
   const before = await getMapState(page)
   expect(before.regions).toHaveLength(1)
   const region = before.regions[0]
-  expect(region.room).toEqual({ shape: 'polygon', name: 'Sala' })
+  expect(region.room).toEqual({ shape: 'polygon', name: 'Sala 1' })
   expect(region.points).toEqual([
     { x: 600, y: 400 },
     { x: 500, y: 500 },
@@ -228,19 +248,20 @@ test('4. mover corpo da região: todos os pontos e ambos extremos das 4 paredes 
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
   const before = await getMapState(page)
   const region = before.regions[0]
   const wallsBefore = before.walls.filter((w) => w.regionId === region.id)
 
   await selectTool(page, 'Selecionar')
-  await page.mouse.click(box.x + 450, box.y + 400)
+  await page.mouse.click(box.x + 600, box.y + 400)
   expect(await getSelection(page)).toEqual({ kind: 'region', id: region.id })
 
-  // Ponto interior longe de qualquer vértice/meio de aresta (nenhum deles fica perto de 400,400).
+  // Ponto interior longe de qualquer vértice/meio de aresta e da plaquinha do nome, que fica no
+  // meio da sala e se arrasta sozinha (nenhum deles fica perto de 500,360).
   const dx = 50
   const dy = 40
-  await drag(page, { x: box.x + 400, y: box.y + 400 }, { x: box.x + 400 + dx, y: box.y + 400 + dy })
+  await drag(page, { x: box.x + 500, y: box.y + 360 }, { x: box.x + 500 + dx, y: box.y + 360 + dy })
 
   const after = await getMapState(page)
   const regionAfter = after.regions.find((r) => r.id === region.id)
@@ -266,7 +287,7 @@ test('5. arrastar a borda (parede vinculada) move a sala inteira, não só aquel
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
   const before = await getMapState(page)
   const region = before.regions[0]
   const wallsBefore = before.walls.filter((w) => w.regionId === region.id)
@@ -277,7 +298,7 @@ test('5. arrastar a borda (parede vinculada) move a sala inteira, não só aquel
   const dy = 20
   // Ponto sobre a aresta 0 (topo), longe do vértice e do meio, sem nenhuma seleção prévia:
   // o hit-test de "Selecionar" acha a PAREDE primeiro (prioridade wall > region).
-  await drag(page, { x: box.x + 400, y: box.y + 300 }, { x: box.x + 400 + dx, y: box.y + 300 + dy })
+  await drag(page, { x: box.x + 550, y: box.y + 300 }, { x: box.x + 550 + dx, y: box.y + 300 + dy })
 
   const selection = await getSelection(page)
   expect(selection?.kind).toBe('wall')
@@ -329,7 +350,8 @@ test('6. parede solta: corpo e vértice continuam independentes (sem vínculo de
   // Vértice: arrastar só a ponta 1 (x2,y2) — a ponta 0 (x1,y1) fica idêntica.
   const vertexDx = 25
   const vertexDy = -10
-  await drag(
+  // Ctrl: sem ele a parede, quase deitada, endireitaria no ângulo reto.
+  await arrastarLivre(
     page,
     { x: box.x + wallAfterBody.x2, y: box.y + wallAfterBody.y2 },
     { x: box.x + wallAfterBody.x2 + vertexDx, y: box.y + wallAfterBody.y2 + vertexDy },
@@ -348,7 +370,7 @@ test('7. Ctrl+Z logo depois de criar a sala remove a região e as 4 paredes num 
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
 
   const created = await getMapState(page)
   expect(created.regions).toHaveLength(1)
@@ -386,6 +408,8 @@ test('8. Região solta (sem parede): botão "Criar parede na borda" cria as N pa
   await page.mouse.click(box.x + 450, box.y + 440)
   expect(await getSelection(page)).toEqual({ kind: 'region', id: region.id })
 
+  // O botão mora no Avançado da ficha da Região, que nasce fechado (livro do mestre).
+  await page.locator('.lb-inspector').getByRole('button', { name: 'Avançado', exact: true }).click()
   await page.getByRole('button', { name: 'Criar parede na borda', exact: true }).click()
 
   const after = await getMapState(page)
