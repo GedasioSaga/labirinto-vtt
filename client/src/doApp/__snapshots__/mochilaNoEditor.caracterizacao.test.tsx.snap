@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: o item que ilumina na mochila do NPC > "Acender" e "Apagar" trocam a vaga certa, fora do desfazer 1`] = `
+[
+  {
+    "id": "pao",
+    "nome": "Pão",
+  },
+  {
+    "acesa": true,
+    "id": "vela",
+    "luz": {
+      "alcanceEmCasas": 3,
+      "cor": "#ffe2b0",
+      "forca": 0.8,
+    },
+    "nome": "Vela",
+  },
+]
+`;
+
+exports[`App: o item que ilumina na mochila do NPC > "Acender" e "Apagar" trocam a vaga certa, fora do desfazer 2`] = `
+[
+  {
+    "id": "pao",
+    "nome": "Pão",
+  },
+  {
+    "id": "vela",
+    "luz": {
+      "alcanceEmCasas": 3,
+      "cor": "#ffe2b0",
+      "forca": 0.8,
+    },
+    "nome": "Vela",
+  },
+]
+`;

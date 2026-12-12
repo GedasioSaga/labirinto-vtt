@@ -38,7 +38,6 @@ import { useBatalhaDBTStore } from './stores/batalhaDBTStore'
 import { carryRefsOf } from './lib/carry'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
-import type { AppliedItems } from './net/hostSession'
 import type { RoomPanelProps } from './components/RoomPanel'
 import { masterDestinationMarks, partyMembers } from './lib/party'
 import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
@@ -68,9 +67,7 @@ import { useMapStore } from './stores/mapStore'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from './lib/imposedOccupancy'
 import {
-  applyItemsInScene,
   hostWorldOf,
-  mochilaMoraNaFicha,
   personagensAtivos,
   temRpgNoMapa,
   pinScenesOf,
@@ -99,7 +96,7 @@ import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
 import { useRpgStore } from './stores/rpgStore'
 import type { MapImageExporter } from './lib/mapImageExport'
-import type { MapData, Token } from './types/map'
+import type { MapData } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { Screen } from './types/screen'
 import { estiloDoMapa } from './lib/estiloDoMapa'
@@ -107,11 +104,6 @@ import type { GridAlignResult } from './lib/gridAlign'
 import { relevantPropertyGroups } from './lib/toolProperties'
 import { selectionSingle } from './lib/selectionModel'
 import { selectionSecretState } from './lib/batchSecret'
-import { carriedItemsOf } from './lib/items'
-import { fichaComMochila } from './lib/mochila/juncao'
-import type { Personagem } from './lib/personagem'
-import { moedasDe } from './lib/troca'
-import { mochilaComAVagaAcesa } from './lib/luzDoItem'
 import { currentTableId, lerAlvoDaFicha } from './doApp/ajudantesDoEditor'
 import { campanhaDaPastaAberta } from './doApp/salaNoLobbyDoApp'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
@@ -131,6 +123,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { acoesDaMochila } from './doApp/mochilaNoEditor'
 import { useEstadoDaSalaNoEditor } from './doApp/useEstadoDaSalaNoEditor'
 import { useLeiturasDoMapa } from './doApp/useLeiturasDoMapa'
 import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
@@ -326,59 +319,8 @@ function App() {
     const teste = visaoDeTeste.ponte()
     if (teste !== null) avisar(teste)
   }
-  /**
-   * INVENTÁRIO (acervo de itens, ficha do personagem): a mochila nova gravada
-   * na cena do token, fora do desfazer como todo passo de item do mestre, e as
-   * telas dos jogadores avisadas. `false` = a cena não está carregada.
-   */
-  const aplicarItensDoMestre = (change: AppliedItems): boolean => {
-    if (!applyItemsInScene(change)) return false
-    notificarPontes((ponte) => ponte.notifyMapChanged())
-    return true
-  }
-  /**
-   * A ficha dona da mochila do boneco, ou `undefined` quando a dona é o boneco
-   * (NPC sem ficha, aventura antes da migração). UM CAMINHO SÓ para o "Acender"
-   * (Nº 14 do levantamento de 25/11/2026): é a mesma escolha do "Acender" da
-   * ficha do personagem (`inventarioDoMestre` em `components/RpgDialogs.tsx`).
-   * O cartão Luzes lia o boneco, a ficha lia a ficha, e dois bonecos da mesma
-   * ficha podiam acender vagas de mochilas diferentes.
-   */
-  const fichaQueGuardaAMochila = (token: Token): Personagem | undefined => {
-    const aventura = useAdventureStore.getState()
-    if (token.characterId === null || !mochilaMoraNaFicha(aventura)) return undefined
-    return personagensAtivos(aventura).find((personagem) => personagem.id === token.characterId)
-  }
-  /** A mochila que o cartão Luzes mostra: a da dona (ficha vazia = nada, nunca a cópia velha do boneco). */
-  const mochilaQueAcende = (token: Token) => {
-    const ficha = fichaQueGuardaAMochila(token)
-    return ficha === undefined ? carriedItemsOf(token) : (ficha.mochila ?? [])
-  }
-  /**
-   * ITEM QUE ILUMINA: "Acender"/"Apagar" um item da mochila de uma ficha do
-   * mapa aberto, pelo cartão Luzes do painel dela — o NPC sem ficha de
-   * personagem não tinha onde. Fora do Ctrl+Z, e a luz chega aos jogadores na
-   * hora: com a mochila na ficha, pelo funil da aventura (`ajustarPersonagem`,
-   * que espelha em todo boneco dela), como a ficha do personagem; sem, pelo
-   * caminho dos itens do boneco.
-   */
-  const acenderItemDaFicha = (tokenId: string, itemId: string, acesa: boolean) => {
-    const token = useMapStore.getState().map.tokens.find((t) => t.id === tokenId)
-    if (token === undefined) return
-    const ficha = fichaQueGuardaAMochila(token)
-    // Nada a gravar: a vaga saiu, já não ilumina, ou já está como pedido.
-    const mochila = mochilaComAVagaAcesa(mochilaQueAcende(token), itemId, acesa)
-    if (mochila === null) return
-    const gravou =
-      ficha === undefined
-        ? aplicarItensDoMestre({ mochilas: [{ tokenId, mochila }] })
-        : useAdventureStore.getState().ajustarPersonagem(ficha.id, (atual) => {
-            // Lida de novo na ficha de agora: o que mudou desde a leitura acima fica.
-            const nova = mochilaComAVagaAcesa(atual.mochila ?? [], itemId, acesa)
-            return nova === null ? atual : fichaComMochila(atual, nova, moedasDe(atual))
-          })
-    if (!gravou) useToastStore.getState().push('error', `Não deu para ${acesa ? 'acender' : 'apagar'} o item.`)
-  }
+  // A MOCHILA (itens do mestre e o "Acender" do cartão Luzes): `doApp/mochilaNoEditor.ts`.
+  const { aplicarItensDoMestre, mochilaQueAcende, acenderItemDaFicha } = acoesDaMochila({ notificarPontes })
   // OS AVISOS ÀS PONTES (mapa, batalha, aventura, RPG, condições, período e cenas de fundo): `doApp/useAvisosAsPontes.ts`.
   useAvisosAsPontes(notificarPontes)
   // SONS DO MESTRE: o dado rolado na sala toca, e o primeiro gesto no app
