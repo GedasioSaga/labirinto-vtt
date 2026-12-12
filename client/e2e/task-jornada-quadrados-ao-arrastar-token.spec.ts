@@ -40,12 +40,13 @@
 // enxerga um número efêmero no canvas quando ele existe; sem isso, "as fotos
 // saíram iguais" poderia ser só a foto ser cega.
 //
-// GEOMETRIA (px de tela = px de mundo, câmera 1:1 ao abrir; grade de 64 px;
-// mapa novo nasce sem grade desenhada). 32 + 64k é centro de célula:
+// GEOMETRIA (px de mundo; grade de 64 px). 32 + 64k é centro de célula:
 //   LONGE (416,672) · PERTO (672,672) · DESTINO (736,672) — todos centros.
-//   A faixa fotografada (x 360..1160, y 540..760) fica longe do painel da
-//   esquerda (que cobre o canvas até x~240) e contém o corredor inteiro, os
-//   discos das fichas e a área onde a régua de hoje põe o rótulo.
+//   O editor abre com o mapa inteiro encaixado entre os livros, então cada
+//   ponto vira tela pela câmera que o canvas publica (`data-camera`). A faixa
+//   fotografada (x 370..1170, y 120..590) fica no mapa, entre o livro da
+//   esquerda (até x~331), a barra de ferramentas (desde y~690) e o título da
+//   cena: botão aceso por mouse em cima mudaria a foto sem a régua ter culpa.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 
@@ -57,10 +58,8 @@ const PERTO = { x: 672, y: 672 }
 const DESTINO = { x: 736, y: 672 }
 /** Quantos quadrados o arrasto longo percorre. 5 x 64 px = 320 px. */
 const QUADRADOS_DO_ARRASTO_LONGO = 5
-/** Onde a ficha nasce: o centro da vista (`App.tsx:criarToken`). */
-const ONDE_A_FICHA_NASCE = { x: 640, y: 400 }
 /** Pedaço de tela fotografado — todo o corredor do arrasto, sem nenhum painel. */
-const FAIXA = { x: 360, y: 540, width: 800, height: 220 }
+const FAIXA = { x: 370, y: 120, width: 800, height: 470 }
 
 /** Botão parado antes de soltar: é o que separa um arrasto de pessoa de um clique. */
 const PAUSA_MS = 200
@@ -73,6 +72,30 @@ type Foto = Awaited<ReturnType<Page['screenshot']>>
 interface Ponto {
   x: number
   y: number
+}
+
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 5000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** Foto da faixa livre de painel. */
@@ -95,22 +118,34 @@ async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width:
 /**
  * Coloca a ficha pelo caminho do painel ("Adicionar token"), que é o único
  * caminho de interface hoje — a ferramenta Token está escondida por
- * `FEATURES.tokenTool`. A peça nasce no CENTRO DA VISTA.
+ * `FEATURES.tokenTool`. A peça nasce no centro da vista; devolve o ponto do
+ * mundo em que ela caiu (leitura da store, só para saber onde pegar a ficha).
  */
-async function colocarFicha(page: Page, nome: string): Promise<void> {
+async function colocarFicha(page: Page, nome: string): Promise<Ponto> {
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   const campo = page.getByLabel('Nome do novo token')
   await campo.click()
   await campo.pressSequentially(nome, { delay: 15 })
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): sem seleção, a página Ficha lista
+  // o que há no mapa.
   await expect(
-    page.getByRole('button', { name: 'Apagar token selecionado' }),
-    'a ficha não entrou no mapa: o painel não mostra nada de token selecionado',
+    page.getByRole('button', { name: new RegExp(`^${nome}\\s*Token$`) }),
+    'a ficha não entrou no mapa: a página Ficha não a lista',
   ).toBeVisible({ timeout: 5000 })
+  const ficha = await page.evaluate(async () => {
+    const mod = await import('/src/stores/mapStore.ts')
+    const token = mod.useMapStore.getState().map.tokens[0]
+    return token === undefined ? null : { x: token.x, y: token.y }
+  })
+  if (ficha === null) throw new Error('a ficha aparece na lista, mas não está no mapa')
+  return ficha
 }
 
-/** Desce o ponteiro, caminha em passos e PARA em cima do destino — sem soltar. */
-async function segurarAte(page: Page, de: Ponto, para: Ponto): Promise<void> {
+/** Desce o ponteiro, caminha em passos e PARA em cima do destino — sem soltar. Os pontos são do mundo. */
+async function segurarAte(page: Page, deNoMundo: Ponto, paraNoMundo: Ponto): Promise<void> {
+  const de = await naTela(page, deNoMundo)
+  const para = await naTela(page, paraNoMundo)
   await page.mouse.move(de.x, de.y)
   await page.mouse.down()
   await page.waitForTimeout(PAUSA_MS)
@@ -160,10 +195,13 @@ test('CONTROLE POSITIVO: a ferramenta Medir mostra a medida durante o arrasto, e
   // de foto não significaria nada.
   expect(
     Math.min(caixa.width, caixa.height),
-    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a faixa desta jornada (até x=1160, y=760) não cabe nele`,
+    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a faixa desta jornada (até x=1170, y=590) não cabe nele`,
   ).toBeGreaterThan(600)
 
   await ferramenta(page, 'Medir')
+  // O mouse sai da barra: parado no botão, ele abre a dica da ferramenta por cima da faixa.
+  const comeco = await naTela(page, LONGE)
+  await page.mouse.move(comeco.x, comeco.y)
   const vazio = await faixaEstavel(page)
 
   // PROVA 1 do controle — segurando, aparece a medida.
@@ -202,10 +240,10 @@ test('arrastar a ficha mostra quantos quadrados ela andou enquanto o botão est�
 
   await enterEditor(page)
   await ferramenta(page, 'Selecionar')
-  await colocarFicha(page, 'Pe')
+  const ondeNasceu = await colocarFicha(page, 'Pe')
 
   // A ficha nasce no centro da vista; daqui ela vai para o começo do corredor.
-  await arrastarComoPessoa(page, ONDE_A_FICHA_NASCE, LONGE)
+  await arrastarComoPessoa(page, ondeNasceu, LONGE)
   await faixaEstavel(page)
 
   // ------------------------------------------------------------------
