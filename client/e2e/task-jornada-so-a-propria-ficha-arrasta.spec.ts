@@ -37,11 +37,12 @@
 //   - a recusa por parede aparece como texto visível exatamente
 //     'Parede no caminho' (frase do aceite), em qualquer elemento da página;
 //   - cartão do pino = role dialog com a descrição; porta trancada tocada =
-//     texto 'Trancada' (main.tsx:35), iguais aos de hoje.
+//     texto 'Trancada' com a ficha encostada nela. De longe a resposta é outra
+//     ('Chegue mais perto da porta'): o host não conta, sem o jogador sair do
+//     lugar, quais portas estão trancadas (sessao/portasEPinosNaSessao.ts).
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { createHostSession } from '../src/net/hostSession'
 import { createEmptyMap } from '../src/lib/mapFactory'
-import { fitCamera } from '../src/pixi/world'
 import type { HostMessage } from '../src/net/protocol'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 
@@ -52,8 +53,6 @@ const GRID = 50
 const LARGURA = 20 * GRID // 1000
 const ALTURA = 12 * GRID // 600
 const TELA = { width: 1280, height: 800 } // playwright.config.ts
-const FIT_MARGIN = 24 // PlayerView.tsx:94
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
 const COR_ALHEIA = '#f97316'
 const PAUSA_ANTES_DE_SOLTAR_MS = 150
 const TOQUE_MS = 120 // < SIGNAL_LONG_PRESS_MS (500): toque curto, não sinal
@@ -69,11 +68,32 @@ type Ponto = { x: number; y: number }
 const PINO: Ponto = { x: 600, y: 200 }
 const CABECA_DO_PINO: Ponto = { x: 600, y: 200 - 23 } // PIN_HEAD_OFFSET = 34 - 11
 const PORTA: Ponto = { x: 600, y: 480 } // meio da porta trancada
+const ENCOSTADO_NA_PORTA: Ponto = { x: 600, y: PORTA.y - GRID } // a casa logo acima da porta
 const PAREDE_X = 850
 const DESCRICAO_DO_PINO = 'Um baú velho encostado na parede'
 
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 8000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 function ficha(id: string, name: string, p: Ponto, color?: string): Token {
@@ -133,7 +153,7 @@ async function mesaDoEnzo(page: Page, inicial: MapData): Promise<void> {
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODE, { delay: 20 })
   const nome = page.getByLabel('Seu nome')
@@ -216,6 +236,19 @@ async function tocar(page: Page, p: Ponto): Promise<void> {
   await page.mouse.up()
 }
 
+/**
+ * Toca o pino pela primeira vez: o ponto com texto se apresenta na revelação do local
+ * (decisão de 09/10/2026). Lida e fechada, o toque seguinte abre o cartão.
+ */
+async function tocarOPinoEFecharARevelacao(page: Page, porque: string): Promise<void> {
+  await tocar(page, await naTela(page, CABECA_DO_PINO))
+  const revelacao = page.getByRole('dialog', { name: 'Local revelado' })
+  await expect(revelacao, porque).toBeVisible({ timeout: 8000 })
+  await expect(revelacao.getByText(DESCRICAO_DO_PINO).first(), 'a revelação do local abriu sem a descrição do pino').toBeVisible({ timeout: 10_000 })
+  await revelacao.getByRole('button', { name: 'Fechar', exact: true }).click({ timeout: 10_000 })
+  await expect(revelacao, 'a revelação do local não fechou').toHaveCount(0)
+}
+
 /** Cada um no seu canto, longe do pino e da porta. */
 const ESPALHADOS: Record<Outro, Ponto> = {
   Ana: { x: 350, y: 80 },
@@ -232,19 +265,26 @@ test('1. controle: a ficha do Enzo, sozinha, anda até onde o dedo solta; pino e
   const destino: Ponto = { x: 450, y: 400 }
   await mesaDoEnzo(page, mapa(origem, ESPALHADOS))
 
-  await arrastar(page, naTela(origem), naTela(destino))
+  await arrastar(page, await naTela(page, origem), await naTela(page, destino))
   await expect
-    .poll(async () => (await azul(page, areaEm(naTela(destino)))).n, { timeout: 8000, message: 'a ficha do Enzo deveria ficar onde o dedo soltou' })
+    .poll(async () => (await azul(page, areaEm(await naTela(page, destino)))).n, { timeout: 8000, message: 'a ficha do Enzo deveria ficar onde o dedo soltou' })
     .toBeGreaterThan(PIXELS_DE_FICHA)
-  expect((await azul(page, areaEm(naTela(origem), 40))).n, 'a ficha do Enzo não deveria continuar no ponto de partida').toBeLessThan(50)
+  expect((await azul(page, areaEm(await naTela(page, origem), 40))).n, 'a ficha do Enzo não deveria continuar no ponto de partida').toBeLessThan(50)
 
-  await tocar(page, naTela(CABECA_DO_PINO))
+  await tocarOPinoEFecharARevelacao(page, 'tocar o pino descoberto deveria abrir a revelação do local')
+  await tocar(page, await naTela(page, CABECA_DO_PINO))
   const cartao = page.getByRole('dialog').filter({ hasText: DESCRICAO_DO_PINO })
   await expect(cartao, 'tocar o pino descoberto deveria abrir o cartão').toBeVisible({ timeout: 8000 })
   await page.keyboard.press('Escape')
   await expect(cartao).toBeHidden({ timeout: 5000 })
 
-  await tocar(page, naTela(PORTA))
+  await tocar(page, await naTela(page, PORTA))
+  await expect(page.getByText('Chegue mais perto da porta', { exact: true }), 'de longe, tocar a porta deveria pedir para chegar mais perto').toBeVisible({ timeout: 8000 })
+  await arrastar(page, await naTela(page, destino), await naTela(page, ENCOSTADO_NA_PORTA))
+  await expect
+    .poll(async () => (await azul(page, areaEm(await naTela(page, ENCOSTADO_NA_PORTA)))).n, { timeout: 8000, message: 'a ficha do Enzo deveria encostar na porta' })
+    .toBeGreaterThan(PIXELS_DE_FICHA)
+  await tocar(page, await naTela(page, PORTA))
   await expect(page.getByText('Trancada', { exact: true }), 'tocar a porta trancada descoberta deveria dizer "Trancada"').toBeVisible({ timeout: 8000 })
 })
 
@@ -255,9 +295,9 @@ test('2. sete fichas empilhadas: arrastar no bolo leva sempre a do Enzo', async 
   const empilhados = Object.fromEntries(OUTROS.map((o) => [o, bolo])) as Record<Outro, Ponto>
   await mesaDoEnzo(page, mapa(bolo, empilhados))
 
-  await arrastar(page, naTela(bolo), naTela(destino))
+  await arrastar(page, await naTela(page, bolo), await naTela(page, destino))
   await page.waitForTimeout(1500) // dá tempo de a recusa do host chegar e a ficha voltar
-  const noDestino = await azul(page, areaEm(naTela(destino)))
+  const noDestino = await azul(page, areaEm(await naTela(page, destino)))
   expect(
     noDestino.n,
     `arrastar no bolo de 7 fichas deveria levar a ficha do Enzo até onde o dedo soltou; lá há ${noDestino.n} px azuis (a do Enzo ficou no bolo, o dedo pegou a de cima)`,
@@ -272,7 +312,7 @@ test('3. tocar e arrastar a ficha do Bruno rola o mapa, não arrasta a ficha del
 
   const antes = await azul(page)
   expect(antes.n, 'a ficha do Enzo deveria estar na tela antes do gesto').toBeGreaterThan(PIXELS_DE_FICHA)
-  const de = naTela(bruno)
+  const de = await naTela(page, bruno)
   const DESLOCAMENTO = 150
   await arrastar(page, de, { x: de.x, y: de.y + DESLOCAMENTO })
   await page.waitForTimeout(1500)
@@ -285,18 +325,19 @@ test('3. tocar e arrastar a ficha do Bruno rola o mapa, não arrasta a ficha del
 
 test('4. pino e porta cobertos por ficha alheia respondem ao toque', async ({ page }) => {
   test.setTimeout(180_000)
-  const enzo: Ponto = { x: 450, y: 330 }
+  // Enzo encostado na porta: de longe ela não diz se está trancada.
   // Carla em cima da cabeça do pino; Duda em cima do meio da porta trancada.
-  await mesaDoEnzo(page, mapa(enzo, { ...ESPALHADOS, Carla: CABECA_DO_PINO, Duda: PORTA }))
+  await mesaDoEnzo(page, mapa(ENCOSTADO_NA_PORTA, { ...ESPALHADOS, Carla: CABECA_DO_PINO, Duda: PORTA }))
 
-  await tocar(page, naTela(CABECA_DO_PINO))
+  await tocarOPinoEFecharARevelacao(page, 'tocar o pino coberto pela ficha da Carla deveria abrir a revelação do local')
+  await tocar(page, await naTela(page, CABECA_DO_PINO))
   await expect(
     page.getByRole('dialog').filter({ hasText: DESCRICAO_DO_PINO }),
     'tocar o pino coberto pela ficha da Carla deveria abrir o cartão do pino',
   ).toBeVisible({ timeout: 8000 })
   await page.keyboard.press('Escape')
 
-  await tocar(page, naTela(PORTA))
+  await tocar(page, await naTela(page, PORTA))
   await expect(
     page.getByText('Trancada', { exact: true }),
     'tocar a porta trancada coberta pela ficha da Duda deveria dizer "Trancada"',
@@ -308,11 +349,11 @@ test('5. arrastar através da parede: a ficha volta e a tela diz "Parede no cami
   const enzo: Ponto = { x: 780, y: 330 }
   await mesaDoEnzo(page, mapa(enzo, ESPALHADOS))
 
-  await arrastar(page, naTela(enzo), naTela({ x: 930, y: 330 }))
+  await arrastar(page, await naTela(page, enzo), await naTela(page, { x: 930, y: 330 }))
   const aviso = page.getByText('Parede no caminho', { exact: true })
   await expect(aviso, 'a recusa do host por parede deveria aparecer escrita na tela do Enzo').toBeVisible({ timeout: 3000 })
   await expect
-    .poll(async () => (await azul(page, areaEm(naTela(enzo)))).n, { timeout: 5000, message: 'a ficha do Enzo deveria voltar para antes da parede' })
+    .poll(async () => (await azul(page, areaEm(await naTela(page, enzo)))).n, { timeout: 5000, message: 'a ficha do Enzo deveria voltar para antes da parede' })
     .toBeGreaterThan(PIXELS_DE_FICHA)
   await expect(aviso, 'o aviso deveria sumir sozinho em poucos segundos').toBeHidden({ timeout: 5000 })
 })
