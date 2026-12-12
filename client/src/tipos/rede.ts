@@ -30,3 +30,20 @@ export type { ChatEntry } from '../net/protocol'
 // Visão de jogador (o mestre testa a tela do jogador).
 export type { FichaParaTeste, VisaoDeJogadorNoPainel } from '../net/visaoDeTeste/tipos'
 export type { EstadoDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
+
+// Minijogos ao vivo: o convite, quem joga e o placar de cada jogo.
+export type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaParticipanteNoMestre, AlavancaVivoNoMestre } from '../net/alavancaNoHost'
+export type { AlavancaStatus } from '../net/protocoloDaAlavanca'
+export type { BolhaAoVivo, BolhaConviteResultado, BolhaParticipanteNoMestre } from '../net/bolhaNoHost'
+export type { BolhaResultado, BolhaStatus } from '../net/protocoloDaBolha'
+export type { DancaAoVivo, DancaConviteResultado, DancaParticipanteNoMestre } from '../net/dancaNoHost'
+export type { FogoAoVivo, FogoConviteResultado, FogoParticipanteNoMestre } from '../net/fogoNoHost'
+export type { FogoResumoDoPlacar, FogoStatus } from '../net/protocoloDoFogo'
+export type { PescaAoVivo, PescaConviteResultado, PescaFase, PescaParticipanteNoMestre } from '../net/pescaNoHost'
+export type { PeixeNoCesto } from '../net/protocoloDaPesca'
+export type { TiroAoVivo, TiroConviteResultado, TiroFase, TiroParticipanteNoMestre } from '../net/tiroNoHost'
+export type { PuzzleAoVivo } from '../net/puzzleNoHost'
+
+// Jogos de mesa (xadrez, damas, dominó).
+export type { ConviteNoMestre, PartidaNoMestre } from '../net/jogoDeMesaNoHost'
+export type { JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'

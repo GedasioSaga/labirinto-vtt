@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { DificuldadeDanca } from '../minigames/danca/tipos'
-import type { DancaAoVivo, DancaConviteResultado, DancaParticipanteNoMestre } from '../net/dancaNoHost'
+import type { DancaAoVivo, DancaConviteResultado, DancaParticipanteNoMestre } from '../tipos/rede'
 import './DancaAoVivo.css'
 
 /**

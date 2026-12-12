@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { BALAS, DIF } from '../minigames/tiro/sim'
 import { fmtT, NOME_DIF, NOMES_MED, pctTxt } from '../minigames/tiro/tela/textos'
 import type { EntradaTiro } from '../minigames/tiro/tipos'
-import type { TiroAoVivo, TiroConviteResultado, TiroFase, TiroParticipanteNoMestre } from '../net/tiroNoHost'
+import type { TiroAoVivo, TiroConviteResultado, TiroFase, TiroParticipanteNoMestre } from '../tipos/rede'
 import './TiroAoVivo.css'
 
 /**

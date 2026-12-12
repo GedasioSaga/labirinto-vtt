@@ -1,5 +1,4 @@
-import type { HostBridge } from '../net/hostBridge'
-import type { AlavancaAoVivo } from '../net/alavancaNoHost'
+import type { HostBridge, AlavancaAoVivo } from '../tipos/rede'
 import type { AlavancaAoVivoProps, JogadorDaAlavanca } from './AlavancaAoVivo'
 
 /**

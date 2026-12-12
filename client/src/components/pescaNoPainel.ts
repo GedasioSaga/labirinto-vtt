@@ -1,6 +1,4 @@
-import type { HostBridge } from '../net/hostBridge'
-import type { PescaAoVivo } from '../net/pescaNoHost'
-import type { EstadoDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
+import type { HostBridge, PescaAoVivo, EstadoDaVisao } from '../tipos/rede'
 import { PREFIXO_DO_TESTE } from './dancaNoPainel'
 import type { JogadorDaPesca, PescaAoVivoProps } from './PescaAoVivo'
 

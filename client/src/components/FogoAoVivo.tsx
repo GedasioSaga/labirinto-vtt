@@ -10,8 +10,14 @@ import {
   linhaDaAlturaFogo,
   rotuloDaFerramentaFogo,
 } from '../minigames/fogo/tela/textos'
-import type { FogoAoVivo, FogoConviteResultado, FogoParticipanteNoMestre } from '../net/fogoNoHost'
-import { FOGO_EQUIPE_MAX, type FogoResumoDoPlacar, type FogoStatus } from '../net/protocoloDoFogo'
+import type {
+  FogoAoVivo,
+  FogoConviteResultado,
+  FogoParticipanteNoMestre,
+  FogoResumoDoPlacar,
+  FogoStatus,
+} from '../tipos/rede'
+import { FOGO_EQUIPE_MAX } from '../servicos/minijogos'
 import './FogoAoVivo.css'
 
 /**

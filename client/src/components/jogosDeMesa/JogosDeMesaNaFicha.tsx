@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { juntarNomes, NOME_DO_JOGO, textoDoConfronto } from '../../minigames/mesa/comum'
-import type { ConviteNoMestre, PartidaNoMestre } from '../../net/jogoDeMesaNoHost'
+import type { ConviteNoMestre, PartidaNoMestre } from '../../tipos/rede'
 import { ponteDoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../../stores/jogoDeMesaDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
 import { Acoes, Botao } from '../grimorio/Botao'

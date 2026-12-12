@@ -3,8 +3,13 @@ import { corMedidor } from '../minigames/pesca/arte'
 import { DIF, peixePorId } from '../minigames/pesca/sim'
 import { estadoEmPalavras } from '../minigames/pesca/tela/textos'
 import type { EntradaPesca } from '../minigames/pesca/tipos'
-import type { PescaAoVivo, PescaConviteResultado, PescaFase, PescaParticipanteNoMestre } from '../net/pescaNoHost'
-import type { PeixeNoCesto } from '../net/protocoloDaPesca'
+import type {
+  PescaAoVivo,
+  PescaConviteResultado,
+  PescaFase,
+  PescaParticipanteNoMestre,
+  PeixeNoCesto,
+} from '../tipos/rede'
 import './PescaAoVivo.css'
 
 /**

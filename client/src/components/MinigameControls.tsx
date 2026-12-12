@@ -19,7 +19,7 @@ import {
 } from '../minigames/danca/tipos'
 import type { JogoDoMinigame } from '../minigames/tipos'
 import { trocarJogoDoMinigame } from '../lib/pins'
-import { DANCA_DURACAO_MAX_S } from '../net/protocoloDaDanca'
+import { DANCA_DURACAO_MAX_S } from '../servicos/minijogos'
 import { DancaAoVivoPainel } from './DancaAoVivo'
 import './MinigameControls.css'
 import type { CaminhoDaMusica, MinigameControlsProps } from './controlesDoMinigame/props'

@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { DIFICULDADES_BOLHA, NOME_DA_DIFICULDADE_BOLHA, NOME_DO_CENARIO_BOLHA, type DificuldadeBolha, type MinigameBolha, type ModoBolha } from '../minigames/bolha/tipos'
-import type { BolhaAoVivo, BolhaConviteResultado, BolhaParticipanteNoMestre } from '../net/bolhaNoHost'
-import { BOLHA_EQUIPE_MAX, type BolhaResultado, type BolhaStatus } from '../net/protocoloDaBolha'
+import type {
+  BolhaAoVivo,
+  BolhaConviteResultado,
+  BolhaParticipanteNoMestre,
+  BolhaResultado,
+  BolhaStatus,
+} from '../tipos/rede'
+import { BOLHA_EQUIPE_MAX } from '../servicos/minijogos'
 // As classes são as do fogo: o painel da bolha tem a mesma cara.
 import './FogoAoVivo.css'
 

@@ -13,13 +13,15 @@ import { BlocoDosOutrosPontos } from './desafio/BlocoDosOutrosPontos'
 import { PreviaDoJogador } from './desafio/PreviaDoJogador'
 import { ORDEM_DOS_JOGOS, REGISTRO_DE_MINIGAMES, nomeDoJogo, nomeDoJogoDoDesafio, type CategoriaDoJogo } from '../../minigames/registro'
 import type { JogoDoMinigame } from '../../minigames/tipos'
-import type { DancaAoVivo } from '../../net/dancaNoHost'
-import type { PescaAoVivo } from '../../net/pescaNoHost'
-import type { TiroAoVivo } from '../../net/tiroNoHost'
-import type { FogoAoVivo } from '../../net/fogoNoHost'
-import type { BolhaAoVivo } from '../../net/bolhaNoHost'
-import type { AlavancaAoVivo } from '../../net/alavancaNoHost'
-import type { PuzzleAoVivo } from '../../net/puzzleNoHost'
+import type {
+  DancaAoVivo,
+  PescaAoVivo,
+  TiroAoVivo,
+  FogoAoVivo,
+  BolhaAoVivo,
+  AlavancaAoVivo,
+  PuzzleAoVivo,
+} from '../../tipos/rede'
 import type { Desafio, Prop } from '../../types/map'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useMapStore } from '../../stores/mapStore'

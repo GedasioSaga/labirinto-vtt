@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react'
 import { TEXTOS_DA_CENA } from '../minigames/alavanca/cenas'
 import { DIF, estimar } from '../minigames/alavanca/sim'
 import { ALAVANCA_JOGADORES_MAX, NOME_DA_DIFICULDADE_ALAVANCA, type CenaAlavanca, type DificuldadeAlavanca } from '../minigames/alavanca/tipos'
-import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaParticipanteNoMestre, AlavancaVivoNoMestre } from '../net/alavancaNoHost'
-import type { AlavancaStatus } from '../net/protocoloDaAlavanca'
+import type {
+  AlavancaAoVivo,
+  AlavancaConviteResultado,
+  AlavancaParticipanteNoMestre,
+  AlavancaVivoNoMestre,
+  AlavancaStatus,
+} from '../tipos/rede'
 // As classes são as do fogo: o painel da alavanca tem a mesma cara.
 import './FogoAoVivo.css'
 import './AlavancaAoVivo.css'

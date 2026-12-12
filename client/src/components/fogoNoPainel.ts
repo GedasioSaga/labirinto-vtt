@@ -1,5 +1,4 @@
-import type { FogoAoVivo } from '../net/fogoNoHost'
-import type { HostBridge } from '../net/hostBridge'
+import type { FogoAoVivo, HostBridge } from '../tipos/rede'
 import type { FogoAoVivoProps, JogadorDoFogo } from './FogoAoVivo'
 
 /**

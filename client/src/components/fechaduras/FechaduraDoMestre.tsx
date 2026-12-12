@@ -3,10 +3,14 @@ import { alargarDoAtributo, type AjudaDoAtributo } from '../../lib/fechaduras/at
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
-import { quemTentaNaPorta, tentarComAFicha, TEXTO_SEM_FICHA_ENCOSTADA } from '../../net/fechaduraDoMestre'
-import { hostPlayerChanges } from '../../net/playerChanges'
-import { textoDaRecusaDoPuzzle } from '../../net/protocoloDoPuzzle'
-import { fichaDoBoneco } from '../../net/puzzleNoHost'
+import {
+  quemTentaNaPorta,
+  tentarComAFicha,
+  TEXTO_SEM_FICHA_ENCOSTADA,
+  hostPlayerChanges,
+  textoDaRecusaDoPuzzle,
+  fichaDoBoneco,
+} from '../../servicos/fechaduras'
 import { fichaNaFechadura } from '../../player/fechadura/FechaduraDoJogador'
 import { hostWorldOf, useAdventureStore } from '../../stores/adventureStore'
 import { useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'

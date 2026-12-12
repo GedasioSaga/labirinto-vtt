@@ -1,6 +1,4 @@
-import type { DancaAoVivo, DancaConviteResultado } from '../net/dancaNoHost'
-import type { HostBridge } from '../net/hostBridge'
-import type { EstadoDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
+import type { DancaAoVivo, DancaConviteResultado, HostBridge, EstadoDaVisao } from '../tipos/rede'
 import type { DancaAoVivoProps, JogadorDaDanca } from './DancaAoVivo'
 
 /**

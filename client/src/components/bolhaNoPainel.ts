@@ -1,5 +1,4 @@
-import type { BolhaAoVivo } from '../net/bolhaNoHost'
-import type { HostBridge } from '../net/hostBridge'
+import type { BolhaAoVivo, HostBridge } from '../tipos/rede'
 import type { BolhaAoVivoProps, JogadorDaBolha } from './BolhaAoVivo'
 
 /**

@@ -1,6 +1,4 @@
-import type { HostBridge } from '../net/hostBridge'
-import type { TiroAoVivo } from '../net/tiroNoHost'
-import type { EstadoDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
+import type { HostBridge, TiroAoVivo, EstadoDaVisao } from '../tipos/rede'
 import { PREFIXO_DO_TESTE } from './dancaNoPainel'
 import type { JogadorDoTiro, TiroAoVivoProps } from './TiroAoVivo'
 
