@@ -91,7 +91,7 @@ test('1. jogador entra em sala com token livre e a tela não lhe dá mapa, nem o
   await mestreFalso(page, () => mapa, 'c1')
 
   await page.goto('/player.html')
-  await digitar(page, 'Código da sala', CODE)
+  await digitar(page, 'Código da mesa online', CODE)
   await digitar(page, 'Seu nome', 'Ana')
   await page.getByRole('button', { name: 'Entrar' }).click()
 
@@ -187,7 +187,7 @@ test('2. jogador entra sem token e o mestre não fica sabendo que alguém está 
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
 
   await abrirAbaJogo(page)
-  await page.getByRole('button', { name: 'Abrir sala' }).click()
+  await page.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(page.getByText(CODE)).toBeVisible()
   // O mestre volta para o mapa: é onde ele fica na mesa de verdade enquanto espera.
   await esconderColunaDireita(page)
@@ -220,7 +220,7 @@ test('3a. código colado do chat com espaço na frente (" GATDFB") perde a últi
   await mestreFalso(page, () => mapa, 'c1')
 
   await page.goto('/player.html')
-  await digitar(page, 'Código da sala', ` ${CODE}`)
+  await digitar(page, 'Código da mesa online', ` ${CODE}`)
   await digitar(page, 'Seu nome', 'Ana')
 
   const entrar = page.getByRole('button', { name: 'Entrar' })
@@ -235,7 +235,7 @@ test('3b. código digitado com espaço no meio ("gat dfb") é mandado como está
   await mestreFalso(page, () => mapa, 'c1')
 
   await page.goto('/player.html')
-  await digitar(page, 'Código da sala', 'gat dfb')
+  await digitar(page, 'Código da mesa online', 'gat dfb')
   await digitar(page, 'Seu nome', 'Ana')
 
   const entrar = page.getByRole('button', { name: 'Entrar' })
@@ -253,7 +253,7 @@ test('4. entrar com um nome que já está na sala é aceito calado: a tela do se
   mestre.session.handleMessage('c1', JSON.stringify({ type: 'join', code: CODE, name: 'Ana' }), mapa)
 
   await page.goto('/player.html')
-  await digitar(page, 'Código da sala', CODE)
+  await digitar(page, 'Código da mesa online', CODE)
   await digitar(page, 'Seu nome', 'Ana')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre|Conectando/, { timeout: 8000 })
