@@ -1,0 +1,339 @@
+/**
+ * Protocolo mestre <-> jogador. Toda mensagem é um objeto discriminado por
+ * `type`. O que chega do jogador é hostil: passa por `parsePlayerMessage`
+ * antes de qualquer uso.
+ *
+ * Versão 1: `delta` carrega o snapshot completo já filtrado para o jogador,
+ * só com `rev` maior que o anterior. O cliente trata `delta` igual a
+ * `snapshot` e descarta qualquer `rev` menor ou igual ao último aplicado.
+ * Delta incremental de verdade fica para uma versão futura do protocolo.
+ *
+ * `explored` (bitset do que o jogador já viu) e `ownTokens` (ids dos tokens
+ * dele) entraram depois como campos aditivos: a versão continua 1. Idem
+ * `concealed` (polígonos das zonas ocultas ativas, pintados de preto) e a
+ * mensagem `signal` nos dois sentidos (sinal de mapa do jogador) e a `laser`
+ * do mestre para o jogador.
+ *
+ * `door.toggle` (jogador -> mestre) e `door.toggle.rejected` (volta) são
+ * aditivas pelo mesmo motivo: mestre antigo responde `error invalid_message`
+ * (o jogador só não abre a porta) e jogador antigo ignora a recusa.
+ *
+ * `welcome.name` é aditivo pelo mesmo critério: o host já renomeia nome
+ * repetido para "Ana (2)" (`uniqueName`) e sem este campo o jogador nunca
+ * descobre com que nome entrou. Cliente antigo ignora o campo; mestre antigo
+ * não o envia e o jogador cai no nome que digitou.
+ *
+ * `room.closed` (mestre -> jogador) também é aditiva: o mestre avisa que
+ * encerrou a sala antes de derrubar a conexão, e o jogador mostra "O mestre
+ * encerrou a sala" em vez de "A conexão caiu". Cliente antigo cai no
+ * `default` do switch e ignora; mestre antigo não envia e o jogador novo
+ * continua tratando a queda como hoje.
+ *
+ * O PEDIDO DE PASSAGEM do pino de viagem é aditivo pelo mesmo critério:
+ * `pin.travel.request` (jogador -> mestre) e, na volta, `pin.travel.rejected`
+ * (o host recusou antes de perguntar ao mestre), `pin.travel.denied` (o mestre
+ * disse "Não") e `scene.changed` (o mestre deixou ir; o snapshot da cena nova
+ * vem logo depois). Nenhuma delas carrega nome nem id de cena: o jogador só
+ * descobre para onde foi pelo mapa que chega depois da aprovação. Mestre
+ * antigo responde `error invalid_message`; jogador antigo ignora as três.
+ * O `text` opcional do `pin.travel.denied` é o motivo que o MESTRE escreveu
+ * para quem pediu ("Não, porque…"): vai só a ele e não é do mapa.
+ * `pin.travel.cancel` (jogador desiste) e `pin.travel.cancelled` (o pedido
+ * saiu da espera: ele desistiu ou a ficha se afastou do pino) seguem a mesma
+ * regra, e a volta leva só o motivo.
+ * `tokenIds` no pedido (quais fichas dele passam) segue a mesma regra: mestre
+ * antigo descarta o campo e leva o grupo de sempre.
+ *
+ * `scene.note` (mestre -> jogador) é o RECADO POR CENA, aditivo pelo mesmo
+ * critério: jogador antigo cai no `default` e ignora. Leva só o texto e um id,
+ * nunca o id nem o nome da cena — quem recebe já está lá.
+ *
+ * O LASER DO JOGADOR também é aditivo: `laser` (jogador -> mestre, mesma forma
+ * do laser do mestre) e, na volta a quem está na mesma cena, `laser` com
+ * `from` + `color`. Mestre antigo responde `error invalid_message`, que o
+ * jogador ignora durante o jogo.
+ *
+ * `room.text` (mestre -> jogador) é o TEXTO DA SALA, aditivo pelo mesmo
+ * critério: na primeira vez que a ficha do jogador entra numa Sala com texto,
+ * só ele recebe o id da Sala, o nome como ele pode ver ('' quando oculto) e o
+ * texto. A nota do mestre nunca viaja.
+ *
+ * O CADERNO DE RECADOS é aditivo pelo mesmo critério: `scene.note.at` (a hora
+ * do mestre, em ms) e `notes.book` (mestre -> jogador), a lista dos recados
+ * que AQUELE jogador já recebeu, mandada quando ele entra ou volta. Jogador
+ * antigo ignora os dois; mestre antigo não manda `at` e o jogador anota a hora
+ * da chegada.
+ *
+ * RECADO PARA QUEM ESTÁ FORA é aditivo pelo mesmo critério: `notes.away`
+ * (mestre -> jogador), na volta, os recados mandados à cena dele enquanto ele
+ * estava fora do ar, na ordem em que saíram. Mesma forma do caderno (id,
+ * texto, hora), nunca a cena. Jogador antigo ignora; o caderno ainda os traz.
+ *
+ * MINHAS PISTAS é aditivo pelo mesmo critério. Do jogador: `clue.read` (abriu o
+ * cartão de um pino), `clue.peers` (quem está na cena comigo?) e `clue.show`
+ * (mostrar uma pista a um colega pelo nome). Do mestre: `clue.added`,
+ * `clues.book` (o caderno inteiro, na entrada), `clue.shown` (um colega
+ * mostrou), `clue.peers` (os nomes) e `clue.show.result`. A pista leva título,
+ * texto, foto `data:image/` e hora, com um id que o HOST inventa: nunca a
+ * posição, o id do pino ou o nome/id da cena. Mestre antigo responde
+ * `error invalid_message` (que o jogador ignora durante o jogo); jogador
+ * antigo ignora as cinco.
+ *
+ * `scene.alarm` e `scene.alarm.end` (mestre -> jogador) são o ALARME PARA
+ * VÁRIAS CENAS, aditivos pelo mesmo critério: jogador antigo ignora os dois.
+ * Levam o texto e um id; nunca as cenas escolhidas.
+ *
+ * `turn` no snapshot (INICIATIVA) é aditivo pelo mesmo critério: o id da ficha
+ * da vez, e só quando ela está no recorte do jogador. Jogador antigo ignora o
+ * campo; mestre antigo não o envia e ninguém fica na vez.
+ *
+ * `scene.paused` (mestre -> jogador) é a PAUSA POR CENA, aditiva pelo mesmo
+ * critério: só `paused`, sem nome da cena. Com a cena pausada, o host recusa o
+ * `token.move` com o motivo `paused` — jogador antigo ignora o motivo e desfaz
+ * o movimento como em qualquer recusa.
+ *
+ * `party.update` (mestre -> jogador) é a lista de COMPANHEIROS, aditiva pelo
+ * mesmo critério. É calculada por destinatário: diz só se cada outro jogador
+ * está na mesma cena que ele ('aqui'), em outra ('longe') ou desconectado
+ * ('fora') — nunca o id nem o nome da cena de ninguém.
+ *
+ * `scene.note.onlyYou` é o RECADO PARA UM JOGADOR SÓ (linha dele no Grupo):
+ * a mesma mensagem, que o host manda a uma conexão só, com a marca para a
+ * tela dizer "Só para você". Aditivo: jogador antigo mostra como recado comum.
+ *
+ * O PEDIDO DA PORTA TRANCADA também é aditivo: `door.request` (jogador ->
+ * mestre) e, na volta, `door.request.rejected` e `door.request.answer`. Mestre
+ * antigo responde `error invalid_message`; jogador antigo ignora as duas.
+ *
+ * CHAVE ABRE PORTA, aditiva pelo mesmo critério: `door.useKey` (jogador ->
+ * mestre) e o `key` opcional do `door.toggle.rejected`. Mestre antigo responde
+ * `error invalid_message`; jogador antigo ignora o campo.
+ *
+ * ITEM PEGÁVEL, aditivo pelo mesmo critério: `pin.take` e `item.give`
+ * (jogador -> mestre) e, na volta, `pin.take.rejected`, `pin.take.answer` e
+ * `item.give.rejected`. A mochila viaja no token do PRÓPRIO jogador, no
+ * snapshot (`Token.mochila`); a de outro nunca sai (`lib/fogFilter.ts`).
+ * `snapshot.partyTokens` também é aditivo: quais das fichas que o jogador já
+ * recebeu são de colegas. Jogador antigo ignora; host antigo não manda, e o
+ * "Dar a…" fica sem colega (em vez de oferecer quem o host recusaria).
+ *
+ * ZONA DE PERIGO, aditiva pelo mesmo critério: `snapshot.hazards` (tipo e
+ * polígono de cada sala tomada que o jogador enxerga) e `hazard.entered`
+ * (mestre -> jogador: a ficha dele entrou no perigo). Jogador antigo ignora os
+ * dois; mestre antigo não manda, e a tela fica sem perigo desenhado.
+ *
+ * CHAMAR O MESTRE é aditivo pelo mesmo critério: `call.raise` / `call.lower`
+ * (jogador -> mestre) e, na volta, `call.state` (esperando, visto, cedo
+ * demais) e `call.reply` (a resposta, só para quem chamou). Mestre antigo
+ * responde `error invalid_message` (a mão não acende); jogador antigo ignora.
+ *
+ * `point.action` (jogador -> mestre) e, na volta, `point.action.answer` e
+ * `point.action.rejected` são as AÇÕES NO PONTO, aditivas pelo mesmo critério.
+ * A volta vai só a quem pediu e nunca leva sala, cena nem ponto.
+ * O CORREIO DE BILHETES é aditivo pelo mesmo critério. Do jogador:
+ * `letter.peers` (a quem posso escrever?) e `letter.send` (o bilhete, para um
+ * colega pelo nome na sala). Do mestre: `letter.peers` (os nomes) e
+ * `letter.send.result` (saiu para o mestre ou não). O bilhete ENTREGUE chega
+ * como `scene.note` com `from` e `via` a mais, e fica no caderno de recados:
+ * jogador antigo lê o texto como recado do mestre. Entregue com ele fora do
+ * ar ou aguardando sem ficha, chega pelo `notes.book` com o id em `unread`,
+ * que o jogador antigo ignora. Nenhuma delas leva cena,
+ * posição ou o destino do bilhete que ainda espera o mestre.
+ *
+ * O CHAT DOS JOGADORES é aditivo pelo mesmo critério. Do jogador: `chat.send`
+ * (a mensagem, no canal `cena` ou `global`, com os nomes que ela menciona).
+ * Do mestre: `chat.history` (as últimas mensagens de um canal, a quem entra ou
+ * troca de cena), `chat.msg` (uma mensagem nova) e `chat.send.result` (saiu ou
+ * não). Nenhuma delas leva cena, chave de cena nem id de jogador: o canal
+ * `cena` é sempre "a cena onde está a sua ficha". Chat é de quem joga com
+ * ficha: quem aguarda o mestre não recebe nenhum dos dois canais, e o
+ * `chat.send` dele volta `not_seated`. Mestre antigo responde
+ * `error invalid_message` ao `chat.send`; jogador antigo ignora as três.
+ *
+ * `snapshot.sceneName` (e `delta.sceneName`) é o "ONDE ESTOU", aditivo pelo
+ * mesmo critério: o NOME PARA OS JOGADORES da cena onde o jogador está, só
+ * quando o mestre escreveu um. Nunca o nome interno da cena, nunca o de outra
+ * cena. Jogador antigo ignora o campo; mestre antigo não o manda e o selo não
+ * aparece.
+ *
+ * A MARCA "VAMOS PARA CÁ" é aditiva pelo mesmo critério: `destination`
+ * (jogador -> mestre, um ponto ou `clear`) e `destinations` (mestre ->
+ * jogador), a lista INTEIRA de marcas que aquele jogador pode ver agora — só
+ * da cena dele, só em ponto que ele já conhece e fora de zona oculta. Nunca a
+ * cena, nunca marca de quem está em outra cena. Mestre antigo responde
+ * `error invalid_message`; jogador antigo ignora a lista.
+ *
+ * O DADO ROLADO NA SALA é aditivo pelo mesmo critério: `dice.roll` (jogador ->
+ * mestre) só PEDE quantidade, dado e modificador — quem rola é o host — e
+ * `dice.rolled` (mestre -> jogador) leva a rolagem pronta a toda a mesa. A
+ * rolagem escondida do mestre nunca vira `dice.rolled` (`diceRollForPlayer`,
+ * em `lib/fogFilter.ts`). Mestre antigo responde `error invalid_message`;
+ * jogador antigo ignora a rolagem.
+ *
+ * LUGARES é aditivo pelo mesmo critério: `snapshot.place` (e `delta.place`) é
+ * um id que o HOST inventa para a memória DESTE jogador na cena onde ele está
+ * — nunca o id nem o nome da cena: é um contador de cada jogador, então o mesmo
+ * id em dois jogadores não diz que eles estiveram no mesmo lugar —, e
+ * `places` são os ids das memórias que o host ainda guarda dele, da visitada
+ * há mais tempo à de agora. Com isso a tela dele guarda o desenho de cada
+ * lugar por onde passou (só o que já recebeu) e solta o que o mestre mandou
+ * esquecer ("Esconder planta"). Jogador antigo ignora os dois; mestre antigo
+ * não os manda e a aba Lugares fica só com os pontos da cena.
+ *
+ * GATILHO DE ÁREA, aditivo pelo mesmo critério: `snapshot.gatilhos` (tipo e
+ * polígono de cada gatilho que o mestre REVELOU, na área que o jogador
+ * conhece). Entrar num gatilho NÃO manda nada ao jogador: o aviso é do mestre.
+ *
+ * MAPA POR ANDARES, aditivo pelo mesmo critério: `snapshot.andares` (o rótulo
+ * do andar dele e, de cada OUTRO andar do mesmo prédio onde ele já esteve, o
+ * rótulo, a planta recortada pela memória dele e o explorado). Nunca nome de
+ * cena nem de prédio. Jogador antigo ignora; mestre antigo não manda.
+ *
+ * QUEM CHEGA ESCOLHE A FICHA é aditivo pelo mesmo critério: `seat.options`
+ * (mestre -> jogador sem personagem: as fichas que ele pode pedir, só id e
+ * nome), `seat.claim` (jogador -> mestre) e, na volta, `seat.claim.state`.
+ * Mestre antigo responde `error invalid_message` ao pedido e nunca manda a
+ * lista (o jogador fica na espera de sempre); jogador antigo ignora as duas.
+ *
+ * `pin.read` (jogador -> mestre) é a LEITURA DA PISTA, aditiva pelo mesmo
+ * critério: o jogador abriu o cartão do pino e o texto estava lá. Acende
+ * "leu" no painel Pistas do mestre. Não tem volta: nada sai para o jogador.
+ * Mestre antigo responde `error invalid_message`, que o jogador ignora.
+ *
+ * `noise` (mestre -> jogador) é o RUÍDO NO MAPA, aditivo pelo mesmo critério:
+ * jogador antigo cai no `default` e ignora. Leva só um id e a DIREÇÃO já
+ * arredondada (`lib/noise.ts`), nunca a posição do ruído nem o que o fez.
+ *
+ * O TESTE SECRETO é aditivo pelo mesmo critério: `secret.check` (mestre ->
+ * jogador escolhido) leva só um id e o nome do teste — nunca quem mais foi
+ * escolhido; `secret.check.closed` (o mestre encerrou) leva só o id; e
+ * `secret.check.answer` (jogador -> mestre) leva o id e o resultado, que o
+ * host guarda para o mestre e não repassa a ninguém. Jogador antigo ignora as
+ * duas primeiras; mestre antigo responde `error invalid_message` à terceira.
+ *
+ * SÓ O QUE MUDOU (`patch`, mestre -> jogador) é aditivo e COMBINADO: o jogador
+ * que sabe aplicar diz logo depois do `join`, em mensagem própria
+ * (`view.patches`) — o `join` fica com a forma de sempre —, e só ele recebe,
+ * e só quando a tela inteira dele é grande (`PATCH_MIN_SNAPSHOT_LENGTH`, em
+ * `net/hostSession.ts`). O `patch` leva só o que mudou desde a última tela
+ * que AQUELA conexão recebeu (`net/viewPatch.ts`), com `base` = o `rev` dela.
+ * O jogador cuja tela não é a `base` (mensagem perdida na fila) descarta o
+ * patch e pede a tela inteira com `view.resync` (jogador -> mestre), no
+ * máximo um por `VIEW_RESYNC_MIN_INTERVAL_MS`. Jogador antigo não manda
+ * `view.patches` e segue recebendo `snapshot`; mestre antigo responde
+ * `error invalid_message` ao `view.patches` e ao `view.resync`, que o jogador
+ * ignora durante o jogo.
+ *
+ * MINHAS FICHAS EM OUTRAS CENAS é aditivo pelo mesmo critério: `snapshot.elsewhere`
+ * (mestre -> jogador) lista as fichas DELE que estão em outra cena — id, nome
+ * e a Sala onde está, nunca a cena nem a posição; ausente = nenhuma. Do jogador,
+ * `view.switch` pede para olhar por uma delas: o host confere a posse e manda o
+ * snapshot da cena daquela ficha. Mestre antigo responde `error
+ * invalid_message`, que o jogador ignora durante o jogo; jogador antigo ignora
+ * o campo.
+ *
+ * PASSAR O MAPA é aditivo pelo mesmo critério. Do jogador: `map.share` (o nome
+ * do colega da mesma cena; a lista vem do mesmo `clue.peers`). Do mestre:
+ * `map.shared` (quem passou) e `map.share.result`. O trecho explorado em si
+ * nunca viaja nestas mensagens: vai no `explored` do snapshot de quem recebeu.
+ * O MAPA DE PAPEL do mestre soma `map.given`, só com o tipo; jogador antigo o
+ * ignora no `default`.
+ *
+ * O ABALO POR DISTÂNCIA é aditivo pelo mesmo critério: `abalo` (mestre ->
+ * jogador) leva o texto da FAIXA daquele jogador, um id, a hora, `forte` (está
+ * na cena da origem: o aparelho vibra) e, só nesse caso, `seta` — o rumo de 8
+ * pontas visto da ficha dele. Nunca o ponto de origem, o id ou o nome de cena,
+ * nem o texto de outra faixa. Jogador antigo cai no `default` e ignora.
+ *
+ * A FECHADURA COM SEGREDO é aditiva pelo mesmo critério: `pin.answer` (jogador
+ * -> mestre, o id do pino e a tentativa) e `pin.answer.result` (só abriu ou
+ * não). A resposta certa nunca viaja: o recorte leva `Pin.fechadura` (forma e,
+ * nos volantes, casas), nunca `Pin.segredo`. Mestre antigo responde `error invalid_message`;
+ * jogador antigo ignora o resultado.
+ *
+ * O BILHETE NO LUGAR é aditivo pelo mesmo critério: `mark.place` (jogador ->
+ * mestre, o ponto e o bilhete ou a seta) e `mark.place.result` (ficou ou não).
+ * A marca em si viaja no `map.marcas` do snapshot, já recortada pela névoa e
+ * sem autor nem hora. Mestre antigo responde `error invalid_message`; jogador
+ * antigo ignora o resultado e o campo novo do mapa.
+ *
+ * AGIR SOBRE UMA FICHA é aditivo pelo mesmo critério: `token.action` (jogador
+ * -> mestre) e, na volta e só a quem pediu, `token.action.rejected` (o host
+ * recusou antes de perguntar ao mestre) e `token.action.answer` (o mestre
+ * aceitou ou recusou, com o texto opcional que ele escreveu só para aquele
+ * jogador em `reply`). A volta leva só o `reqId` do jogador e esse texto:
+ * nunca nome de ficha, de cena ou posição. Mestre antigo responde
+ * `error invalid_message`; jogador antigo ignora as duas (e o `reply`).
+ *
+ * ENCONTRO MARCADO é aditivo pelo mesmo critério. Do jogador: `wait.set`
+ * (quantos minutos, e o colega e o lugar que ele digitou) e `wait.clear`. Do
+ * mestre, SÓ a quem espera: `wait.state` (a espera dele, ou `null`) e
+ * `wait.ended` (o colega apareceu no recorte dele, o prazo venceu, ou ele saiu
+ * da cena — nunca o nome da cena nem onde o colega estava). E `waiting` no
+ * snapshot: ids das fichas DO RECORTE cujo dono espera — a marca, sem o "quem"
+ * nem o "onde". Mestre antigo responde `error invalid_message`; jogador antigo
+ * ignora as três.
+ *
+ * VOLTO JÁ é aditivo pelo mesmo critério: `away` nos dois sentidos. Do jogador,
+ * `away: true` (saí da mesa por um instante) ou `false` (voltei); do mestre, a
+ * confirmação — e, na retomada de quem saiu, o aviso que vem ANTES do mapa.
+ * `travelPending` diz só que o pedido de passagem DELE ainda espera o mestre:
+ * nada de pino, cena ou nome. Mestre antigo responde `error invalid_message`
+ * (o jogador só não fica fora); jogador antigo ignora a confirmação.
+ * A COLEÇÃO DE PISTAS é aditiva pelo mesmo critério: `colecoes` (mestre ->
+ * jogador) leva, por coleção, o nome, o total e as peças que AQUELE jogador
+ * tem (o número e o id da pista do caderno). Nunca a cena, o pino ou a posição
+ * de peça nenhuma, e `inteira` (a frase) só com todas juntas. O recorte nunca
+ * leva `Pin.colecao`. Jogador antigo cai no `default` e ignora.
+ *
+ * O CAMINHO DA RÉGUA é aditivo pelo mesmo critério: `route.show` (jogador ->
+ * mestre: o traço medido e o nome do colega), e na volta `route.shown` (ao
+ * colega, com `from` + `color`, sem os pontos de zona oculta e sala secreta) e
+ * `route.show.result` (a quem mediu). A lista de colegas é a mesma
+ * `clue.peers`. Mestre antigo responde `error invalid_message`; jogador antigo
+ * ignora as duas.
+ *
+ * A LOJA COM PREÇOS é aditiva pelo mesmo critério: `pin.buy` (jogador ->
+ * mestre, o id do pino e o da mercadoria) e, na volta, `pin.buy.rejected` e
+ * `pin.buy.answer` (vendido, com o nome; ou não). A mercadoria viaja no
+ * `Pin.loja` do snapshot, já recortada pela névoa. Nem o pedido nem a
+ * resposta levam nome ou id de cena. Mestre antigo responde `error
+ * invalid_message`; jogador antigo ignora a resposta e o campo novo.
+ *
+ * TRANCAR PORTA OU PASSAGEM é aditivo pelo mesmo critério: `door.bar` e
+ * `pin.bar` (jogador -> mestre). Na volta, a recusa da porta é o
+ * `door.toggle.rejected` de sempre, e o resultado chega no recorte
+ * (`DoorState.ferrolhoDoMeuLado`, `Pin.barradaDaqui`), só a quem está do lado
+ * de quem trancou. A única mensagem nova de volta é `pin.travel.pending`: a
+ * passagem livre barrada do outro lado virou pedido ao mestre, e quem tentou
+ * passar lê "Aguardando o mestre…" (sem nome nem motivo). Jogador antigo a
+ * ignora. Mestre antigo responde `error invalid_message`.
+ *
+ * `pin.show` (mestre -> jogador) é o "MOSTRAR AGORA A…", aditivo pelo mesmo
+ * critério: jogador antigo ignora. Leva só o cartão (`PinCard`), nunca a
+ * posição do pino nem o destino, e só para o jogador escolhido.
+ *
+ * ESPIAR PELA PASSAGEM é aditivo pelo mesmo critério: `pin.peek` (jogador ->
+ * mestre, só o id do pino) e, na volta e só a quem pediu, `pin.peek.view` (o
+ * recorte do outro lado, relativo ao pino par, e quanto tempo mostrar) ou
+ * `pin.peek.rejected` (motivo genérico). Nenhuma delas leva nome ou id de cena,
+ * de mapa, do pino par ou de ficha de lá (`lib/espiar.ts`). Mestre antigo
+ * responde `error invalid_message`; jogador antigo ignora as duas.
+ *
+ * MOEDAS E TROCA ENTRE FICHAS, aditivas pelo mesmo critério: `coins.give`,
+ * `trade.answer` e `trade.counter` (jogador -> mestre) e, na volta,
+ * `coins.give.rejected`, `trade.offer` e `trade.closed`, sempre só à conexão
+ * do jogador envolvido. A bolsa viaja no token do PRÓPRIO jogador
+ * (`Token.moedas`); a de outro nunca sai (`lib/fogFilter.ts`). A oferta leva
+ * o nome que o mestre escreveu e o que ESTE jogador carrega — nunca cena.
+ *
+ * O MINIGAME DE DANÇA é aditivo pelo mesmo critério (`protocoloDaDanca.ts`):
+ * o convite só aos escolhidos, os toques de cada um só aos OUTROS que dançam,
+ * e a consequência e a porta ligada nunca saem do mestre.
+ *
+ * O MINIGAME DE PESCA também (`protocoloDaPesca.ts`): o convite só a quem
+ * entra (o chamado pelo mestre, ou quem pediu de perto do pino), e o que cada
+ * um faz na água vai só ao mestre. O MINIGAME DE TIRO segue o mesmo caminho
+ * (`protocoloDoTiro.ts`), com as tentativas contadas no host.
+ */
+export const PROTOCOL_VERSION = 1

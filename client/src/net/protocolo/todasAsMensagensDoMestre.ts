@@ -1,0 +1,251 @@
+/** A união `HostMessage` (tudo o que o mestre manda ao jogador) e os andares que vão no snapshot (saíram do `protocol.ts`, Fase 3). */
+
+import type { HazardKind, MapData, RegionPoint } from '../../types/map'
+import type { PlayerHazard } from '../../lib/hazards'
+import type { CaminhosDaBatalha } from '../../lib/batalha/caminhoAndado'
+import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
+import type { LuzDoJogador } from '../../lib/periodo'
+import type { ExploredWire } from '../../lib/exploration'
+import type { TokenMoveLanding } from '../../lib/moveValidation'
+import type { PointActionAnswer, PointActionKind, PointActionRejection } from '../../lib/pointActions'
+import type { ViewPatch } from '../viewPatch'
+import type { OlharDaVisao, OwnTokenElsewhere, RoofPeek } from '../../lib/fogFilter'
+import type { TerrenoAlto } from '../../lib/terrenoAlto'
+import type { PersonagemHostMessage } from '../protocoloDoPersonagem'
+import type { LivroHostMessage } from '../protocoloDoLivro'
+import type { DancaHostMessage } from '../protocoloDaDanca'
+import type { PescaHostMessage } from '../protocoloDaPesca'
+import type { ObjetoHostMessage } from '../protocoloDoObjeto'
+import type { PuzzleHostMessage } from '../protocoloDoPuzzle'
+import type { DocumentoHostMessage } from '../protocoloDoDocumento'
+import type { FogoHostMessage } from '../protocoloDoFogo'
+import type { BolhaHostMessage } from '../protocoloDaBolha'
+import type { AlavancaHostMessage } from '../protocoloDaAlavanca'
+import type { TiroHostMessage } from '../protocoloDoTiro'
+import type { JogoDeMesaHostMessage } from '../protocoloDoJogoDeMesa'
+import type { BatalhaHostMessage } from '../protocoloDaBatalha'
+import type { BatalhaDBTHostMessage } from '../protocoloDaBatalhaDBT'
+import type { BatalhaIniciadaMessage, CutsceneAquecerMessage, CutsceneTocarMessage, CutsceneVideoPararMessage, CutsceneVideoPrepararMessage, CutsceneVideoTocarMessage } from './cutsceneEBatalha'
+import type { AbaloMessage, AccountHostMessage, CallReplyMessage, CallStateMessage, CenarioLerMessage, ChatHostMessage, ClueHostMessage, CoinsGiveRejection, ColecoesMessage, CondicoesCriadasMessage, DoorRequestRejection, DoorToggleRejection, HostErrorReason, ItemGiveRejection, LaserMessage, LetterHostMessage, MapShareHostMessage, MarkPlaceResultMessage, MyNotesHostMessage, NoiseMessage, NotebookMessage, NotesAwayMessage, PartyUpdateMessage, PeekHostMessage, PinAnswerResultMessage, PinBuyRejection, PinLeverRejection, PinShowMessage, PinTakeRejection, PinTravelCancelReason, PinTravelRejection, RelayedLaserMessage, RoomTextMessage, RouteHostMessage, SceneAlarmEndMessage, SceneAlarmMessage, SceneNoteMessage, ScenePausedMessage, SeatClaimState, SeatOptionsMessage, SecretCheckClosedMessage, SecretCheckMessage, TokenActionHostMessage, TokenHideRejection, TokenMoveRejectionReason, WaitHostMessage } from './mensagensDoMestre'
+import type { DestinationsMessage, DiceRolledMessage, ItemGivenMessage, TradeClosedMessage, TradeOfferMessage, VehicleRejection } from './mensagensDoJogador'
+import type { DoorRequestAnswerMessage, SomHostMessage } from '../protocol'
+
+/** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra. */
+export interface FloorMemoryWire {
+  /** Rótulo da aba (1F, B1): sempre um `cleanFloorLabel`. */
+  rotulo: string
+  /** Recorte sem visão nenhuma (`filterFloorMemory`): planta conhecida, nenhuma ficha. */
+  map: MapData
+  explored: ExploredWire
+  concealed: RegionPoint[][]
+}
+
+/** MAPA POR ANDARES: o andar onde o jogador está e os outros que ele conhece. */
+export interface FloorsWire {
+  atual: string
+  outros: FloorMemoryWire[]
+}
+
+/**
+ * `waiting` (ENCONTRO MARCADO): ids das fichas DESTE recorte cujo dono espera
+ * alguém. Aditivo e só quando há alguma: ausente = nenhuma ficha esperando.
+ */
+export type HostMessage =
+  // `name`: nome EFETIVO na sala, que pode não ser o que o jogador digitou.
+  | { type: 'welcome'; playerId: string; resumeToken: string; name: string }
+  | { type: 'lobby.waiting' }
+  // `batalha` (MODO BATALHA, B4): a cena DELE está em batalha. Fora do `patch`. Ausente = fora da batalha.
+  // `caminhos` (MODO BATALHA, B6): o caminho andado que ele pode ver (`lib/batalha/caminhoAndado.ts`). Só em batalha; fora do `patch`.
+  // `partyTokens` (ITEM PEGÁVEL): das fichas que ele recebeu, as de OUTROS jogadores — o "Dar a…" não oferece NPC.
+  // `hazards` (ZONA DE PERIGO): só o que o jogador enxerga agora, e só quando há algum (`PlayerMapView.hazards`).
+  // `sceneName`: o NOME PARA OS JOGADORES da cena onde ele está ("Onde estou").
+  // Ausente = a cena não tem nome público (ou mapa solto, ou mestre antigo).
+  // `place`/`places`: LUGARES, ids do host para as memórias dele (ver o topo).
+  // `gatilhos` (GATILHO DE ÁREA): só o revelado pelo mestre, e só quando há algum (`PlayerMapView.gatilhos`).
+  // `andares` (MAPA POR ANDARES): só quando a cena dele é andar de um prédio e ele já esteve em outro andar dele.
+  // `luz` (DIA/TARDE/NOITE): o período da cena DELE e a tinta desse período (cor e força), nada mais
+  // (`luzParaJogador`). Ausente = dia (ou mestre sem período): o snapshot fica igual ao de antes.
+  // Nunca a hora: o relógio de campanha saiu (Luz L1); o `relogio` de mestre antigo é ignorado.
+  // `glimpses`: cone pelo vão de prédio com teto (`PlayerMapView.glimpses`).
+  // Aditivo: ausente = telhado inteiro, que é o que o mestre antigo manda.
+  // `elsewhere` (MINHAS FICHAS EM OUTRAS CENAS): as fichas dele em outra cena.
+  // `peek`: aditivo — só sai com uma ficha do jogador no vão de porta aberta de prédio de teto fechado.
+  // `waiting` (ENCONTRO MARCADO): ver o comentário acima de `HostMessage`.
+  // `porAtravessar` (PORTAS POR ATRAVESSAR): ids de portas que JÁ vão em `map.walls` com um lado ainda na névoa
+  // para ele (`PlayerMapView.portasPorAtravessar`), só quando há alguma. Jogador antigo ignora; mestre antigo não manda.
+  // `olhares` (QUEDA DO ALCANCE, peça D das sombras): o centro e o alcance de cada olhar das fichas DELE e quais anéis
+  // de `vision` são do olho (`PlayerMapView.olhares`), só quando há algum; viaja no `patch`. Jogador antigo ignora.
+  // `alto` (TERRENO ALTO, `lib/terrenoAlto.ts`): o piso de baixo visto de cima e as fichas do piso de cima, só quando
+  // há algo; no `patch` vai só o que mudou (`PatchDoAlto`, `net/viewPatch.ts`). Jogador antigo ignora.
+  // `ondas` (CEGUEIRA): o centro de quem um olho cego dele sente e não vê (`PlayerMapView.ondas`): só x/y, nunca
+  // id nem nome; só quando há alguma; viaja no `patch`. Jogador antigo ignora.
+  | { type: 'snapshot'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; batalha?: true; caminhos?: CaminhosDaBatalha; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto }
+  | { type: 'delta'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto }
+  // Só o que mudou desde a tela `base` desta conexão (ver o topo do arquivo).
+  | ({ type: 'patch'; rev: number; base: number } & ViewPatch)
+  // ZONA DE PERIGO: a ficha DESTE jogador entrou num perigo. Só o tipo — nem a sala, nem a zona.
+  | { type: 'hazard.entered'; kind: HazardKind }
+  // `landing`: a ficha parou em outro lugar que não o pedido, e por quê (ficha sem chão => chão mais próximo).
+  // `blocos` (MODO BATALHA, B4): os blocos que o host contou neste movimento; o cliente só mostra.
+  // Em batalha (x, y) é o centro da casa e pode ficar antes do pedido: a ficha parou na última
+  // casa legal, sem motivo (`lib/batalha/movimentoEmBatalha.ts`). Ausente = fora da batalha.
+  | { type: 'token.move.accepted'; reqId: string; x: number; y: number; landing?: TokenMoveLanding; blocos?: number }
+  // MODO BATALHA (B4): o mestre ligou a batalha na cena; vai aos jogadores da cena e à tela da
+  // mesa que a mostra, uma vez. `transicao`: id da animação de abertura escolhida; `texto`: o
+  // nome que aparece nela (ex.: "Royals"). Os dois opcionais: ausente = sem animação ou sem texto.
+  | BatalhaIniciadaMessage
+  // LARGADA COMBINADA: a ordem de tocar a abertura do `preparo` (ver `CutsceneTocarMessage`). Jogador antigo ignora.
+  | CutsceneTocarMessage
+  // AQUECER PELA INTENÇÃO: baixar e pré-compilar a abertura que o mestre escolheu (ver `CutsceneAquecerMessage`). Jogador antigo ignora.
+  | CutsceneAquecerMessage
+  // CUTSCENE EM VÍDEO: baixar, tocar junto e parar o vídeo do mestre (ver `CutsceneVideoPrepararMessage`). Jogador antigo ignora.
+  | CutsceneVideoPrepararMessage
+  | CutsceneVideoTocarMessage
+  | CutsceneVideoPararMessage
+  | { type: 'token.move.rejected'; reqId: string; reason: TokenMoveRejectionReason }
+  // VEÍCULO: o "Subir"/"Descer" não valeu, e por quê (`VehicleRejection`). Aceito não tem resposta: vem no snapshot.
+  | { type: 'vehicle.rejected'; reason: VehicleRejection }
+  // `unheard`: só no eco de quem sinalizou (sai tracejado). Quer dizer "nenhum colega que você vê AGORA
+  // está vendo este ponto" (ou o ponto está fora da sua visão atual, ou numa zona oculta/teto seu).
+  // NÃO quer dizer "ninguém recebeu": colega fora de vista que já explorou o ponto recebe e o eco
+  // sai tracejado; dentro de sala secreta ninguém recebe e o eco sai cheio. Não troque por
+  // "ninguém recebeu" (`toOthers.length === 0`): vaza sala secreta, planta e presença (`echoHeard`).
+  | { type: 'signal'; x: number; y: number; from: string; color: string; unheard?: true }
+  | DestinationsMessage
+  // `key` (CHAVE ABRE PORTA): só no `locked`, só para quem encosta na porta
+  // com o item que a abre — o nome do item, que ele já carrega. Aditivo:
+  // jogador antigo ignora e lê "Trancada".
+  | { type: 'door.toggle.rejected'; wallId: string; reason: DoorToggleRejection; key?: string }
+  | { type: 'door.request.rejected'; wallId: string; reason: DoorRequestRejection }
+  // `reply` (caça J3): a "Resposta só para <jogador>" do mestre, só a quem pediu. Aditivo: jogador antigo ignora.
+  | DoorRequestAnswerMessage
+  // ESCONDER-SE: só a quem pediu. Aceito não tem mensagem: a ficha chega com `secret` no snapshot dele.
+  | { type: 'token.hide.rejected'; reason: TokenHideRejection }
+  | { type: 'pin.travel.rejected'; reason: PinTravelRejection }
+  // ITEM PEGÁVEL. `nome` só no `taken`: o jogador lê o que agora carrega.
+  | { type: 'pin.take.rejected'; reason: PinTakeRejection }
+  // `imagem` (21/11/2026): a referência de mídia do item pego, para a miniatura
+  // do aviso; só no `taken`, quando o item já é dele (a estrelinha não a manda antes).
+  | { type: 'pin.take.answer'; answer: 'taken'; nome: string; imagem?: string }
+  | { type: 'pin.take.answer'; answer: 'denied' }
+  // LOJA COM PREÇOS, só a quem pediu. `nome` só no `sold`: o que agora está na mochila dele.
+  | { type: 'pin.buy.rejected'; reason: PinBuyRejection }
+  | { type: 'pin.buy.answer'; answer: 'sold'; nome: string }
+  | { type: 'pin.buy.answer'; answer: 'denied' }
+  | { type: 'item.give.rejected'; reason: ItemGiveRejection }
+  // Fase 8: a resposta ao `item.usar`, só a quem pediu; `motivo` só na recusa.
+  | { type: 'item.usar.result'; reqId: string; ok: boolean; motivo?: string }
+  // DAR ITEM (decisão 8): o aviso de quem deu e de quem recebeu. Aditivo.
+  | ItemGivenMessage
+  // MOEDAS E TROCA, só a quem pagou ou a quem a oferta foi feita.
+  | { type: 'coins.give.rejected'; reason: CoinsGiveRejection }
+  | TradeOfferMessage
+  | TradeClosedMessage
+  // ALAVANCA. `pulled` não diz qual porta nem se abriu ou fechou: a porta
+  // ligada pode estar fora da vista, e o jogador só vê o que o recorte mostra.
+  | { type: 'pin.lever.answer'; answer: 'pulled' }
+  | { type: 'pin.lever.rejected'; reason: PinLeverRejection }
+  // `text`: o motivo curto do "Não, porque…" (até `TRAVEL_DENY_TEXT_MAX_LENGTH`).
+  // Aditivo: jogador antigo ignora o campo e lê o "não deixou" de sempre.
+  | { type: 'pin.travel.denied'; text?: string }
+  | { type: 'pin.travel.cancelled'; reason: PinTravelCancelReason }
+  | PinAnswerResultMessage
+  | MarkPlaceResultMessage
+  // A passagem livre caiu em pedido ao mestre (barrada do outro lado): o
+  // jogador troca "Passando…" por "Aguardando o mestre…". Não diz por quê nem
+  // quem barrou. Aditivo: jogador antigo ignora e continua lendo "Passando…".
+  | { type: 'pin.travel.pending' }
+  // `by: 'master'`: o mestre levou o jogador sem pedido ("Mandar para…" do
+  // painel Grupo). Aditivo: jogador antigo ignora o campo e lê "Você chegou".
+  // `by: 'gather'`: também sem pedido, mas pelo "Reunir o grupo aqui" de um
+  // pino — o aviso diz que o GRUPO foi reunido, e continua sem dizer onde.
+  // `chegada` (TEXTO DE CHEGADA DA CENA): o texto que o mestre escreveu na cena
+  // de destino, só quando há. Vai SÓ a quem chega, uma vez — o snapshot nunca
+  // o leva (`lib/fogFilter.ts`). Aditivo: jogador antigo ignora o campo.
+  // `tokenId`: só no ATALHO NA MESMA CENA, a ficha DELE que atravessou — o
+  // mapa não muda, e a tela precisa saber qual ficha centrar. Aditivo.
+  // `by: 'veiculo'`: VEÍCULO — a ficha dele foi a bordo do veículo que OUTRO
+  // jogador dirigiu pelo pino; não diz quem dirigiu nem qual veículo. Jogador
+  // antigo não conhece o valor e lê "Você chegou".
+  | { type: 'scene.changed'; by?: 'master' | 'gather' | 'veiculo'; chegada?: string; tokenId?: string }
+  | LaserMessage
+  | RelayedLaserMessage
+  | SceneNoteMessage
+  | AbaloMessage
+  | RoomTextMessage
+  | NotebookMessage
+  | NotesAwayMessage
+  | ClueHostMessage
+  | SceneAlarmMessage
+  | SceneAlarmEndMessage
+  | ScenePausedMessage
+  | PartyUpdateMessage
+  | CallStateMessage
+  | CallReplyMessage
+  // Resposta do mestre à AÇÃO NO PONTO, só para quem pediu. Leva só a ação e
+  // a resposta: nem o ponto, nem a sala, nem a cena que o mestre leu.
+  | { type: 'point.action.answer'; action: PointActionKind; answer: PointActionAnswer }
+  | { type: 'point.action.rejected'; reason: PointActionRejection }
+  | LetterHostMessage
+  | ChatHostMessage
+  | DiceRolledMessage
+  | SeatOptionsMessage
+  // Só a quem pediu a ficha; a aceitação chega como o mapa, com a ficha dele.
+  | { type: 'seat.claim.state'; state: SeatClaimState }
+  | NoiseMessage
+  | SecretCheckMessage
+  | SecretCheckClosedMessage
+  | ColecoesMessage
+  | CondicoesCriadasMessage
+  | MapShareHostMessage
+  | TokenActionHostMessage
+  | MyNotesHostMessage
+  | WaitHostMessage
+  // VOLTO JÁ: o estado que o host guarda. `travelPending`: o pedido dele ainda espera o mestre.
+  | { type: 'away'; away: boolean; travelPending?: true }
+  | RouteHostMessage
+  | PinShowMessage
+  | CenarioLerMessage
+  | PeekHostMessage
+  // FICHA DE PERSONAGEM: o sistema, os personagens DESTE jogador e a resposta aos pedidos dele.
+  | PersonagemHostMessage
+  // LIVRO DE REGRAS: as partes do livro pedido, ou a recusa.
+  | LivroHostMessage
+  // MINIGAME DE DANÇA: convite, estado, começar, pausa, colegas e desfecho (`protocoloDaDanca.ts`).
+  | DancaHostMessage
+  // MINIGAME DE PESCA: convite, estado, pausa e encerramento (`protocoloDaPesca.ts`).
+  | PescaHostMessage
+  // BAÚ, CAIXA E BARRIL: o jogo, o desfecho e a recusa (`protocoloDoObjeto.ts`).
+  | ObjetoHostMessage
+  // PUZZLES: a vista, a recusa, o castigo, o desfecho e o fechado (`protocoloDoPuzzle.ts`).
+  | PuzzleHostMessage
+  // DOCUMENTOS: o documento como ele lê, e a recusa (`protocoloDoDocumento.ts`).
+  | DocumentoHostMessage
+  // MINIGAME FOGO NA FLORESTA: convite, começar, entradas dos colegas, sair, pausa e desfecho (`protocoloDoFogo.ts`).
+  | FogoHostMessage
+  // MINIGAME BOLHA D'ÁGUA: convite, estado, começar, pausa, desfecho e recusa (`protocoloDaBolha.ts`).
+  | BolhaHostMessage
+  // MINIGAME ALAVANCA DA PONTE: convite, estado, começar, a ponte ao vivo, fim e recusa (`protocoloDaAlavanca.ts`).
+  | AlavancaHostMessage
+  // MINIGAME DE TIRO: convite, estado, início, pausa, encerramento e recusa (`protocoloDoTiro.ts`).
+  | TiroHostMessage
+  // JOGOS DE MESA: o que a mesa oferece, recusa, convite, estado por lugar e fim (`protocoloDoJogoDeMesa.ts`).
+  | JogoDeMesaHostMessage
+  // BATALHA F1: o recorte da ordem dos turnos, os aliados e a resposta aos pedidos (`protocoloDaBatalha.ts`).
+  | BatalhaHostMessage
+  // BATALHA DRAGON BALL TALES: o recorte, a resposta aos pedidos e os efeitos (`protocoloDaBatalhaDBT.ts`).
+  | BatalhaDBTHostMessage
+  // SONS AO VIVO: tocar, parar, parar tudo, volume e pré-carga (`parseSomHostMessage`).
+  | SomHostMessage
+  | { type: 'kicked' }
+  | { type: 'room.closed' }
+  // A mesma pessoa entrou por outra aba (ou aparelho) com o resume desta
+  // conexão: esta aba para, sem voltar sozinha e sem apagar o resume, que é o
+  // da aba nova também. Sem nada dentro: nem quem, nem de onde.
+  | { type: 'session.replaced' }
+  | { type: 'error'; reason: HostErrorReason }
+  // CONTAS DOS JOGADORES: o segredo do aparelho, ou a recusa da entrada com conta.
+  | AccountHostMessage
+  // Resposta ao `ping` de quem está na sala: só "estou aqui", sem nada dentro.
+  // É o que deixa o jogador notar a conexão morta que nunca fecha.
+  | { type: 'pong' }
