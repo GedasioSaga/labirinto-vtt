@@ -1,0 +1,177 @@
+/** A região (sala), a zona de esconder e as áreas com efeito: perigo, gatilho e esteira (saíram do `types/map.ts`, Fase 3). */
+
+import type { NaCamada, PlayerSecret } from './camadas'
+import type { EfeitoNaZona, RegraDeEstado } from './estadoDoMundo'
+import type { NoPiso } from './pisos'
+import type { RegionPoint, RoomMeta } from './salas'
+
+/**
+ * A5 — área desenhada pelo mestre que o jogador não vê: tudo que tem ponto
+ * amostrado dentro dela fica fora do recorte e o jogador pinta preto por cima.
+ * Não bloqueia a visão (a zona esconde conteúdo, não é parede).
+ */
+export interface ConcealZone extends NoPiso {
+  id: string
+  points: RegionPoint[]
+  name: string
+  /** `true` = revelada: deixa de esconder, mas continua no mapa do mestre. */
+  revealed: boolean
+  /**
+   * PINCEL DE REVELAR — pedaços da zona que o mestre pintou para os jogadores
+   * verem, sem revelar a zona inteira. Cada entrada é a célula `"col,row"` de
+   * `REVEAL_BRUSH_CELL` px de mundo (`lib/concealBrush.ts`) cujo centro está
+   * dentro da zona. Ausente = nada pintado (a zona de sempre) —
+   * sem linha de migração: quem lê é `unveiledCellsOf`, que trata ausência e
+   * lixo vindo do disco como "nada revelado". Nunca sai para o jogador: o recorte
+   * (`lib/fogFilter.ts`) manda só o preto que sobra e o pedaço à vista.
+   */
+  unveiledCells?: string[]
+  /**
+   * ESTADO DO MUNDO — `revealed` obedece a um estado da aventura ("a galeria
+   * alagada só esconde na maré alta"). A zona inteira não sai para o jogador;
+   * ele recebe só o preto que sobra. Ausente = zona de sempre.
+   */
+  porEstado?: RegraDeEstado<EfeitoNaZona>
+}
+
+/**
+ * ZONA DE PERIGO — o que toma a sala numa catástrofe. Lista curta e fechada:
+ * é o que o mestre marca no meio da cena, não campo livre. Rótulos, cores e a
+ * regra de cada um moram em `lib/hazards.ts`.
+ */
+export type HazardKind = 'fogo' | 'fumaca' | 'vapor' | 'agua'
+
+/**
+ * Zona de perigo pintada pelo mestre: um conjunto de SALAS (`Region` com
+ * `room`) tomadas pelo mesmo perigo. Avança um passo pelas portas ABERTAS
+ * (`lib/hazards.ts` → `advanceHazard`): cada sala do outro lado de uma porta
+ * aberta entra na zona.
+ *
+ * O jogador NUNCA recebe este objeto: o recorte (`lib/fogFilter.ts`) manda só
+ * o tipo e o polígono de cada sala tomada que ele enxerga agora
+ * (`PlayerMapView.hazards`), e nunca o id da zona nem o das salas.
+ */
+export interface Hazard {
+  id: string
+  kind: HazardKind
+  /** Ids das salas tomadas, sem repetição, na ordem em que entraram. */
+  roomIds: string[]
+}
+
+/**
+ * GATILHO DE ÁREA — o que a área marcada faz quando a ficha de um jogador
+ * entra nela. Lista curta e fechada; rótulos e cores em `lib/areaTriggers.ts`.
+ */
+export type AreaTriggerKind = 'armadilha' | 'alarme'
+
+/**
+ * Área (Região ou Sala) marcada pelo mestre como gatilho. Quando a ficha de um
+ * jogador ENTRA no polígono da região, o mestre recebe o aviso com o nome do
+ * jogador e o da área.
+ *
+ * O jogador NUNCA recebe este objeto: o recorte (`lib/fogFilter.ts`) manda só
+ * o tipo e o polígono do gatilho que o mestre REVELOU e cuja área o jogador já
+ * conhece (`PlayerMapView.gatilhos`) — nunca o id do gatilho nem o da região.
+ */
+export interface AreaTrigger {
+  id: string
+  kind: AreaTriggerKind
+  /** A região (Sala ou Área) cujo polígono é o gatilho. Uma região tem no máximo um. */
+  regionId: string
+  /** `true` = o mestre mostrou aos jogadores. Nasce `false`. */
+  revealed: boolean
+}
+
+/** Para onde a esteira empurra. Norte é para cima na tela (y menor). */
+export type ConveyorDirection = 'norte' | 'sul' | 'leste' | 'oeste'
+
+/**
+ * MOVIMENTO IMPOSTO — esteira (ou corrente) numa SALA (`Region` com `room`):
+ * a cada "Avançar esteiras" do mestre, a ficha que está na sala anda
+ * `stepCells` casas na `direction`, parando na parede (`lib/conveyors.ts` →
+ * `advanceConveyors`). Uma sala tem no máximo uma esteira.
+ *
+ * O jogador NUNCA recebe este objeto (`lib/fogFilter.ts` tira o campo do
+ * recorte): ele vê só a própria ficha onde a esteira a largou.
+ */
+export interface Conveyor {
+  id: string
+  roomId: string
+  direction: ConveyorDirection
+  /** Casas por Avançar, inteiro de 1 a `MAX_CONVEYOR_STEP`. */
+  stepCells: number
+}
+
+export interface Region extends PlayerSecret, NoPiso, NaCamada {
+  id: string
+  points: RegionPoint[]
+  tag: string
+  fillColor: string
+  fillPattern: 'solid' | 'hatch'
+  data: Record<string, unknown>
+  /** Presença marca "isto é uma Sala". Ausente = região comum.
+   *  SEM retroatividade: sala desenhada antes desta mudança carrega como
+   *  região comum e não ganha nome/resize — comportamento aceito. */
+  room?: RoomMeta
+  /** Sub-sala: id da Sala de fora (quarto dentro da casa). Mover, apagar e
+   *  duplicar a de fora leva as de dentro junto; sala de fora secreta/oculta
+   *  esconde as de dentro do jogador (`lib/roomNesting.ts`, `lib/fogFilter.ts`).
+   *  `undefined` ou id que não existe mais no mapa = sala de topo, sem migração. */
+  parentId?: string
+  /** Pedido N2 do usuário ("tirar o fundo" de Região/Sala). Diferente de
+   *  `Drawing`, que já tem `filled` por kind, `Region` sempre preenchia sem
+   *  guarda nenhuma (`drawRegions.ts` chamava `g.fill(...)` incondicional) —
+   *  por isso este campo é novo, ao contrário do de `Drawing`. `undefined`
+   *  === true (preenche, aparência idêntica à de hoje) — sem linha de
+   *  migração, mesmo padrão de wallKind/locked/hidden. */
+  filled?: boolean
+  /**
+   * "É água" (pedido de 28/10/2026): lago, rio ou mar feito de região. Fora do
+   * continente, a região marcada fica fora da terra do relevo (`regioesDaTerra`,
+   * `lib/relevo.ts`): sem luz, friso nem sombra de morro, e sem penhasco na
+   * beira. Só `true` vale; ausente = terra, como todo mapa salvo antes do campo.
+   * No continente não muda nada.
+   */
+  agua?: boolean
+  /**
+   * Espessura do contorno em px de mundo — Fase 6, pedido literal do usuário:
+   * "as propriedades das paredes/sala ... se eu quero poligono finos ou
+   * medios ou gordos ... vou usar os poligonos para criar ruas ou
+   * construcoes mais artesanais" (ver `pixi/drawRegions.ts`, agente G2).
+   * `undefined` === 2 (o que o render já hardcodava antes deste campo
+   * existir) — sem linha de migração, mesmo padrão de wallKind/locked/hidden.
+   */
+  strokeWidth?: number
+  /**
+   * Junção do vértice do contorno — 'round' arredonda o canto, 'miter'
+   * mantém anguloso. `undefined` === 'miter' (default do próprio Pixi
+   * quando `join` não é passado no `stroke()`) — sem linha de migração.
+   * Não existe `strokeCap`: o contorno de uma Região é sempre um path
+   * FECHADO (`g.closePath()`), então `cap` nunca teria efeito visual —
+   * confirmado lendo o código-fonte do Pixi instalado (ver
+   * `pixi/drawRegions.ts`, agente G2). "Arredondado/reto" num contorno
+   * fechado é sempre join, nunca cap.
+   */
+  strokeJoin?: 'round' | 'miter'
+  /** Região não pode ser movida/editada. `undefined` === false (comportamento
+   *  idêntico ao de hoje) — sem linha de migração. */
+  locked?: boolean
+  /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
+   *  NÃO significa "invisível para o jogador": este app não tem segunda
+   *  tela/modo jogador, então essa promessa não existe. `undefined` === false
+   *  (visível, comportamento idêntico ao de hoje) — sem linha de migração. */
+  hidden?: boolean
+  /** SALA EM DUAS CORES: o lado de lá da reta com a segunda cor (`lib/regionSplit.ts`). `undefined` = uma cor só. */
+  split?: RegionSplit
+}
+
+/** Direção da reta que divide a sala: em pé (|), deitada (—) ou diagonal (/). */
+export type RegionSplitDirection = 'vertical' | 'horizontal' | 'diagonal'
+
+export interface RegionSplit {
+  /** A segunda cor, `#rrggbb`. */
+  color: string
+  direction: RegionSplitDirection
+  /** Onde a reta corta, de 0 (começo da sala) a 1 (fim). */
+  at: number
+}
