@@ -28,8 +28,6 @@ export type TipoDeEntrada = TipoDoCatalogo | TipoDoLivro
 
 export const TIPOS_DO_CATALOGO: readonly TipoDoCatalogo[] = ['arma', 'habilidade', 'item']
 export const TIPOS_DO_LIVRO: readonly TipoDoLivro[] = ['pericia', 'vantagem', 'desvantagem']
-/** A ordem dos filtros da página (depois do "Tudo"). */
-export const TIPOS_DE_ENTRADA: readonly TipoDeEntrada[] = [...TIPOS_DO_CATALOGO, ...TIPOS_DO_LIVRO]
 
 export interface DadosDoTipo {
   /** O filtro e a seção: "Armas". */

@@ -4,10 +4,9 @@ import { danoDaTecnica } from '../batalha/leituraDaTecnica'
 import { cartaoMontado, formulaDoDanoDasPecas } from '../batalha/mecanica/leitura'
 import { armasDe, ehOverload, lerAcao, lerCusto, recursoDoCusto, recursoDoEscudo, tecnicasComForma, CAMPO_DA_ACAO, CAMPO_DO_CUSTO } from '../batalha/leituraDaFicha'
 import { fatorDaSaida, saidasPossiveis } from '../batalha/reacao'
-import { FORCA_MAX, FORCA_MIN, forcaDe, forcaNoPasso, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
+import { forcaDe, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { rankDoValor, rotuloDoRank, type RecursoDoSistema, type SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida } from '../vidaDaFicha'
-import { trocarForca } from './combate'
 import { lerDanoDoCartao, type EstadoDaLeitura } from './saude'
 
 /**
@@ -34,9 +33,6 @@ export const NOME_DO_PESO: Readonly<Record<PesoDoEncontro, string>> = { facil: '
  * Duro, acima Mortal.
  */
 export const TETO_DO_PESO: Readonly<Record<AlvoDoPeso, number>> = { facil: 0.35, justo: 0.7, duro: 1 }
-/** A razão que cada botão mira: o meio da faixa (protótipo, `ALVO_DO_PESO`). */
-export const ALVO_DO_PESO: Readonly<Record<AlvoDoPeso, number>> = { facil: 0.25, justo: 0.55, duro: 0.85 }
-
 /** O Comparar mostra de 2 a 4 fichas lado a lado. */
 export const COMPARAR_MIN = 2
 export const COMPARAR_MAX = 4
@@ -130,18 +126,6 @@ export interface ResultadoDoEncontro {
   peso: PesoDoEncontro | null
   /** Fichas do encontro sem golpe com número: não somam dano (a tela avisa). Sem repetição, na ordem do grupo e depois dos inimigos. */
   semGolpe: string[]
-}
-
-/** O que "Deixar Fácil / Justo / Duro" muda: a força nova de cada NPC inimigo e a de antes (para o Desfazer). */
-export interface AjusteDoPeso {
-  /** Id do NPC -> força nova (já no passo e na faixa). */
-  forcas: Record<string, number>
-  /** Id do NPC -> força de antes. */
-  antes: Record<string, number>
-  /** O veredito com as forças novas (o aviso: "o encontro ficou Justo"). */
-  pesoDepois: PesoDoEncontro | null
-  /** Alguém bateu em `FORCA_MIN` ou `FORCA_MAX` e o alvo não foi alcançado: o aviso pede para mudar o número de inimigos. */
-  noLimite: boolean
 }
 
 function atualEMaximo(personagem: Personagem, recurso: RecursoDoSistema | null): AtualEMaximo | null {
@@ -321,50 +305,4 @@ export function pesoDoEncontro(
     peso: temOsDois ? pesoDaRazao(razao) : null,
     semGolpe,
   }
-}
-
-/**
- * A força que leva a razão de agora ao alvo: força x raiz(alvo / razão) —
- * raiz porque a força mexe no HP e no dano ao mesmo tempo. Arredondada ao
- * passo (0,05) e presa em `FORCA_MIN`..`FORCA_MAX` (`forcaNoPasso`). Razão 0
- * ou não finita: não há para onde ir, devolve a força de agora.
- */
-export function forcaParaOPeso(forca: number, alvo: AlvoDoPeso, razao: number): number {
-  if (!Number.isFinite(razao) || razao <= 0) return forca
-  return forcaNoPasso(forca * Math.sqrt(ALVO_DO_PESO[alvo] / razao))
-}
-
-/**
- * "Deixar Fácil / Justo / Duro": a força nova de cada NPC entre os inimigos
- * (jogador na lista de inimigos não muda), pela razão do encontro de agora.
- * A tela grava com `trocarForca` (lib/livros/combate.ts) pelo `mundo.mudar`,
- * e o Desfazer volta `antes`.
- */
-export function ajusteDoPeso(
-  grupo: readonly string[],
-  inimigos: Readonly<Record<string, number>>,
-  personagens: readonly Personagem[],
-  sistema: SistemaDeRpg,
-  alvo: AlvoDoPeso,
-): AjusteDoPeso {
-  const agora = pesoDoEncontro(grupo, inimigos, personagens, sistema)
-  const forcas: Record<string, number> = {}
-  const antes: Record<string, number> = {}
-  if (agora.peso === null) return { forcas, antes, pesoDepois: null, noLimite: false }
-  for (const [id, n] of Object.entries(inimigos)) {
-    const personagem = personagens.find((candidato) => candidato.id === id)
-    if (personagem === undefined || personagem.tipo !== 'npc' || quantidade(n) === 0) continue
-    const atual = forcaDe(personagem)
-    antes[id] = atual
-    forcas[id] = forcaParaOPeso(atual, alvo, agora.razao)
-  }
-  const ajustados = personagens.map((personagem) => (personagem.id in forcas ? trocarForca(personagem, forcas[personagem.id]) : personagem))
-  const pesoDepois = pesoDoEncontro(grupo, inimigos, ajustados, sistema).peso
-  const noLimite = pesoDepois !== alvo && Object.values(forcas).some(forcaNoLimite)
-  return { forcas, antes, pesoDepois, noLimite }
-}
-
-/** A força bateu numa ponta da faixa? (o aviso do "Deixar ...") */
-export function forcaNoLimite(forca: number): boolean {
-  return forca <= FORCA_MIN || forca >= FORCA_MAX
 }

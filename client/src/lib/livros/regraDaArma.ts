@@ -201,15 +201,6 @@ export function entradaNovaDaCoisa(nova: ItemDoCatalogo, personagens: readonly P
   return entradaComARegraDoCartao(nova, primeiro, sistema)
 }
 
-/** A entrada sem a frase velha (só a arma montada: sem mecânica, a frase ainda é verdade). Nada a tirar = a MESMA entrada. */
-export function entradaSemTrechoVelho(entrada: ItemDoCatalogo): ItemDoCatalogo {
-  if (entrada.tipo !== 'arma' || entrada.mecanica === undefined) return entrada
-  const campos = Object.fromEntries(Object.entries(entrada.campos).map(([chave, valor]) => [chave, semTrechoVelho(valor).trim()]))
-  const texto = semTrechoVelho(entrada.texto).trim()
-  const nova = { ...entrada, texto, campos }
-  return JSON.stringify(nova) === JSON.stringify(entrada) ? entrada : nova
-}
-
 /**
  * Propagar ao SALVAR a fonte (§2): cada cartão de arma ligado à entrada
  * (`itemId` = `acervoId`) recebe o que ela diz. Entrada sem coisa não tem

@@ -646,8 +646,3 @@ export function fichaDaEscolha(como: ComoEntra, sistema: SistemaDeRpg, nomeDoTok
 export function modelosDeNpc(personagens: readonly Personagem[]): Personagem[] {
   return personagens.filter((personagem) => personagem.tipo === 'npc' && personagem.soCenario !== true && !ehVariacao(personagem) && !ehInvocadoTemporario(personagem))
 }
-
-/** A caixa só abre quando há token sem ficha de combate; sem nenhum, o Iniciar segue direto como antes. */
-export function precisaPerguntar(candidatos: readonly CandidatoDaBatalha[]): boolean {
-  return candidatos.some((candidato) => candidato.situacao !== 'combate')
-}

@@ -1,5 +1,5 @@
-import { camposComTextoGerado, cartaoComTextoGerado } from '../batalha/mecanica/textoGerado'
-import type { CartaoDaFicha, MecanicaGuardada } from '../personagem'
+import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
+import type { MecanicaGuardada } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 
 /**
@@ -13,14 +13,9 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
  * (`lib/batalha/mecanica/textoGerado.ts`), que também escreve os campos da
  * técnica. Os nomes de sempre ficam aqui para quem já os usa. Puro.
  */
-export { ARMA_SO_COM_O_DANO, armaTemCampoDeEfeito, efeitoQueSegueAMecanica, fraseDoQueElaFaz } from '../batalha/mecanica/textoGerado'
+export { efeitoQueSegueAMecanica, fraseDoQueElaFaz } from '../batalha/mecanica/textoGerado'
 
 /** Os campos da arma com o Efeito que a mecânica diz, para gravar: com peças, o Efeito é a frase (o texto à mão de antes sai); sem, os campos ficam. */
 export function camposComOEfeitoDaMecanica(campos: Readonly<Record<string, string>>, mecanica: MecanicaGuardada | undefined, sistema: SistemaDeRpg): Record<string, string> {
   return camposComTextoGerado(campos, mecanica, sistema, 'arma')
-}
-
-/** O cartão de arma da ficha com o Efeito que segue a mecânica nova (só quando a mecânica mudou; a proposta do dono não conta). */
-export function cartaoComOEfeitoDaMecanica(antes: CartaoDaFicha, depois: CartaoDaFicha, sistema: SistemaDeRpg): CartaoDaFicha {
-  return cartaoComTextoGerado(antes, depois, sistema, 'arma')
 }

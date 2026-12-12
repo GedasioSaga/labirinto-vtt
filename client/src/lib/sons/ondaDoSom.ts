@@ -107,8 +107,3 @@ export function lerOndaDoSom(fonte: FonteDoSom, carregar: CarregadorDeBytes): Pr
   lendo.catch(() => lembradas.delete(id))
   return lendo
 }
-
-/** Pré-enche a onda de um áudio (quem já a tem: as provas visuais, fora do app, sem disco). */
-export function lembrarOndaDoSom(idDaMidia: string, onda: OndaDoSom): void {
-  lembradas.set(idDaMidia, Promise.resolve(onda))
-}

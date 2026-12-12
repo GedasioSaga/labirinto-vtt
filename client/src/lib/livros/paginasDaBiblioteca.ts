@@ -35,28 +35,6 @@ export const TOPO_DA_PAGINA: Readonly<Record<PaginaDaBiblioteca, { titulo: strin
 
 export type FiltroDeHabilidade = 'todos' | 'ataque' | 'reacao' | 'condicao' | 'apoio' | 'livro'
 export type FiltroDeItem = 'todos' | 'efeito' | 'armas' | 'consumiveis' | 'municao' | 'outros'
-export type FiltroDaPagina = FiltroDeHabilidade | FiltroDeItem
-
-/** Os filtros na ordem do protótipo (Reação logo depois de Ataque: decisão 4 das notas do protótipo). */
-export const FILTROS_DA_PAGINA: Readonly<Record<PaginaDaBiblioteca, readonly { filtro: FiltroDaPagina; rotulo: string }[]>> = {
-  habilidades: [
-    { filtro: 'todos', rotulo: 'Tudo' },
-    { filtro: 'ataque', rotulo: 'Ataque' },
-    { filtro: 'reacao', rotulo: 'Reação' },
-    { filtro: 'condicao', rotulo: 'Condição' },
-    { filtro: 'apoio', rotulo: 'Cura e apoio' },
-    { filtro: 'livro', rotulo: 'Do livro' },
-  ],
-  itens: [
-    { filtro: 'todos', rotulo: 'Tudo' },
-    { filtro: 'efeito', rotulo: 'Com efeito' },
-    { filtro: 'armas', rotulo: 'Armas' },
-    { filtro: 'consumiveis', rotulo: 'Consumíveis' },
-    { filtro: 'municao', rotulo: 'Munição' },
-    { filtro: 'outros', rotulo: 'Outros' },
-  ],
-}
-
 /** O que a página lista: uma entrada do catálogo ou do livro, ou uma coisa do Acervo do app. */
 export type EntradaDaBiblioteca = EntradaParaFicha | EntradaDoAcervo
 
@@ -115,13 +93,4 @@ export function filtrosDoItem(entrada: EntradaDaBiblioteca, acervo: ReadonlyMap<
   else if (normal === 'consumivel' || normal === 'consumiveis') filtros.add('consumiveis')
   else filtros.add('outros')
   return filtros
-}
-
-/** A entrada cai no filtro da página? */
-export function passaNoFiltro(pagina: PaginaDaBiblioteca, entrada: EntradaDaBiblioteca, filtro: FiltroDaPagina, acervo: ReadonlyMap<string, { categoria: string }>): boolean {
-  if (filtro === 'todos') return true
-  if (pagina === 'habilidades') return !ehDoAcervo(entrada) && grupoDaHabilidade(entrada) === filtro
-  // O conjunto só guarda filtros de item: perguntar por um da outra página dá "não".
-  const doItem: ReadonlySet<FiltroDaPagina> = filtrosDoItem(entrada, acervo)
-  return doItem.has(filtro)
 }

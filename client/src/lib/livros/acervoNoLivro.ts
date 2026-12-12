@@ -35,22 +35,3 @@ export function ehDoAcervo(entrada: object): entrada is EntradaDoAcervo {
   // Só a coisa do Acervo tem `acervo`: a entrada do catálogo e a do livro não têm (lib/livros/catalogo.ts).
   return 'acervo' in entrada
 }
-
-/**
- * A busca da página nas coisas do Acervo, com as mesmas regras da do catálogo
- * (`buscarNoCatalogo`): sem acento e sem caixa, cada palavra precisa aparecer,
- * por nome, descrição, categoria, o nome do filtro ("arma", "item") e
- * "acervo". Busca vazia = todas do filtro. Mantém a ordem recebida.
- */
-export function buscarNoAcervo(entradas: readonly EntradaDoAcervo[], busca: string, filtro: TipoDeEntrada | 'todos'): EntradaDoAcervo[] {
-  const palavras = normalizarParaBusca(busca)
-    .split(' ')
-    .filter((palavra) => palavra.length > 0)
-  return entradas.filter((entrada) => {
-    if (filtro !== 'todos' && entrada.tipo !== filtro) return false
-    if (palavras.length === 0) return true
-    const { nome, descricao, categoria } = entrada.acervo
-    const alvo = normalizarParaBusca([nome, descricao, categoria, entrada.tipo, 'acervo'].join(' '))
-    return palavras.every((palavra) => alvo.includes(palavra))
-  })
-}

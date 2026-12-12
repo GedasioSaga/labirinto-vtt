@@ -46,8 +46,6 @@ export const CHAVE_MAX_CARACTERES = 100
 const FORMA_DA_CHAVE = /^[A-Za-z0-9_-]+$/
 /** Retratos por pergunta (o Rust recusa mais). */
 export const IMAGENS_MAX = 4
-/** Mensagens da conversa anterior que o Rust aceita num pedido. */
-export const HISTORICO_MAX = 200
 
 export function ehModeloGemini(valor: unknown): valor is ModeloGemini {
   return typeof valor === 'string' && MODELOS_GEMINI.some((modelo) => modelo === valor)

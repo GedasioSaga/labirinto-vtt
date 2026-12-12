@@ -40,9 +40,6 @@ const TODOS: readonly IconeDoCatalogo[] = Object.values(ICONES_NOVOS_POR_CATEGOR
 
 const POR_ID: ReadonlyMap<string, IconeDoCatalogo> = new Map(TODOS.map((icone) => [icone.id, icone]))
 
-/** Os ids do catálogo grande, na ordem das categorias. */
-export const IDS_DO_CATALOGO: readonly IdDoIcone[] = TODOS.map((icone) => icone.id as IdDoIcone)
-
 export function ehIconeDoCatalogo(valor: unknown): valor is IdDoIcone {
   return typeof valor === 'string' && POR_ID.has(valor)
 }

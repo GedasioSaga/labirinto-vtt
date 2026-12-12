@@ -333,16 +333,6 @@ export function gota(cx: number, topo: number, r: number): string {
   ].join(' ')
 }
 
-/** Espiral que abre do raio `de` ao `ate` em `voltas` voltas, a partir do ângulo `inicio` (a concha do caracol). */
-export function espiral(cx: number, cy: number, de: number, ate: number, voltas: number, inicio = 0): string {
-  const passos = Math.max(8, Math.ceil(voltas * 24))
-  return Array.from({ length: passos + 1 }, (_, indice) => {
-    const parte = indice / passos
-    const [x, y] = polar(cx, cy, de + (ate - de) * parte, inicio + parte * voltas * 360)
-    return `${indice === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`
-  }).join(' ')
-}
-
 /** O desenho de uma pastilha de fábrica sem a cor (o Caído, o Sono e o Atordoado entram no catálogo iguais). */
 export function desenhoDaFabrica(simbolo: ConditionSymbol): DesenhoDoIcone {
   return { strokes: simbolo.strokes, ...(simbolo.solids === undefined ? {} : { solids: simbolo.solids }), ...(simbolo.dots === undefined ? {} : { dots: simbolo.dots }) }
