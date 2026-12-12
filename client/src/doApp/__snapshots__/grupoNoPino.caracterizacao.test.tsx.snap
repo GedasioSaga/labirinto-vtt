@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: reunir o grupo e mostrar o pino agora > sem sala nada acontece; com ela, a ficha anda até o pino e o cartão abre, com os avisos de sempre 1`] = `
+{
+  "comSala": {
+    "avisos": [
+      "Cartão aberto na tela de Ana.",
+    ],
+    "chamadas": [
+      "showPin(p1, pino-g)",
+    ],
+    "ficha": {
+      "x": 125,
+      "y": 125,
+    },
+  },
+  "semSala": {
+    "avisos": [],
+    "chamadas": [],
+    "ficha": {
+      "characterId": null,
+      "id": "ficha-g",
+      "image": null,
+      "name": "Ana",
+      "size": 1,
+      "x": 125,
+      "y": 125,
+    },
+  },
+}
+`;

@@ -38,8 +38,6 @@ import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { useAlgumNpcAndando } from './stores/npcsAndando'
 import { lerDonosDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
-import { applyGatherPlan, planGather } from './lib/gatherParty'
-import { showPinNowWithNotice } from './components/ShowPinNowControls'
 import { useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import type { Bounds } from './pixi/world'
@@ -105,6 +103,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { acoesDoGrupoNoPino } from './doApp/grupoNoPino'
 import { pilhaDeAvisosDoApp } from './doApp/pilhaDeAvisosDoApp'
 import { gruposDoPainel, pecasSelecionadas } from './doApp/selecaoNoPainel'
 import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
@@ -685,41 +684,8 @@ function App() {
   const minigamePanel = (alvo: AlvoDoMinigame, gravar: (patch: { minigame?: MinigameDoPino; portaLigada?: string }) => void) =>
     painelDoMinigame({ map, estadoDaVisao, visaoDeTeste, room, roomPlayers, danca, pescas, tiros, fogo, bolha, alavanca, hostBridgeRef }, alvo, gravar)
 
-  /**
-   * "Reunir o grupo aqui" confirmado no painel do pino `pinId`. Lê tudo de
-   * novo na hora — jogadores da ponte, mundo e pino das stores —, porque a
-   * lista pode ter ficado aberta enquanto alguém andava. Quem vem de outra
-   * cena atravessa pelo caminho do "Mandar para…" (aviso "O mestre reuniu o
-   * grupo", sem nome de cena); quem já está aqui só anda. Quem não coube ou
-   * não pôde vir, o mestre fica sabendo.
-   */
-  const handleGather = (pinId: string, playerIds: string[]) => {
-    const bridge = hostBridgeRef.current
-    const pin = useMapStore.getState().map.pins.find((p) => p.id === pinId)
-    if (bridge === null || pin === undefined) return
-    const world = hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map)
-    const wanted = new Set(playerIds)
-    const members = partyMembers(bridge.players(), world).filter((member) => wanted.has(member.playerId))
-    const plan = planGather(members, world, pin)
-    const failed = applyGatherPlan(plan, {
-      sceneId: world.open.sceneId,
-      bringFromOtherScene: (playerId, sceneId, at) => bridge.sendPlayer(playerId, sceneId, null, at),
-      placeInScene: (positions) => useMapStore.getState().setTokenPositions(positions),
-    })
-    if (plan.leftOut.length > 0) useToastStore.getState().push('error', `Sem casa livre perto do pino para: ${plan.leftOut.join(', ')}. As fichas ficaram onde estavam.`)
-    if (failed.length > 0) useToastStore.getState().push('error', `Não deu para trazer: ${failed.join(', ')}. A cena ou a ficha mudou; tente de novo.`)
-  }
-
-  /**
-   * "Mostrar agora a…" no painel do pino `pinId`: o cartão abre sozinho na
-   * tela do jogador. O mestre lê no aviso que saiu — ou que não deu, porque a
-   * lista pode ter ficado aberta enquanto ele saía da cena ou caía.
-   */
-  const handleShowPinNow = (pinId: string, playerId: string) => {
-    const bridge = hostBridgeRef.current
-    if (bridge === null) return
-    showPinNowWithNotice(bridge, pinId, playerId, (kind, text) => useToastStore.getState().push(kind, text))
-  }
+  // O GRUPO NO PINO ("Reunir o grupo aqui" e "Mostrar agora a…"): `doApp/grupoNoPino.ts`.
+  const { handleGather, handleShowPinNow } = acoesDoGrupoNoPino({ hostBridgeRef })
 
   /** Assinatura que a barra de ações e o clique da ferramenta Token já usam:
    *  cria e esquece. Onde a peça nasce e por quê: `stores/criarToken.ts`. */
