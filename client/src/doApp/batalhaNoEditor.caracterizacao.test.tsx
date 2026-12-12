@@ -20,6 +20,7 @@ const { useMapStore } = await import('../stores/mapStore')
 const { useAdventureStore } = await import('../stores/adventureStore')
 const { useSessionStore } = await import('../stores/sessionStore')
 const { judgeDaCena, useBatalhaStore } = await import('../stores/batalhaStore')
+const { useLivroDoMestreStore } = await import('../stores/livroDoMestreStore')
 
 let container: HTMLDivElement
 let root: Root
@@ -70,5 +71,23 @@ describe('App: a batalha na cena aberta', () => {
     const ligada = retrato(chave)
     act(() => useBatalhaStore.getState().desligar(chave))
     expect({ antes, ligada, depois: retrato(chave) }).toMatchSnapshot()
+  })
+
+  it('os dois livros saem da frente na batalha e voltam como estavam ao acabar', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => 1440)
+    await act(async () => root.render(<App />))
+    await act(async () => botao('Criar Mapas', false).click())
+    await act(async () => botao('Criar mapa', true).click())
+    const chave = useAdventureStore.getState().activeSceneId ?? useMapStore.getState().map.id
+    const livros = () => {
+      const editor = container.querySelector<HTMLElement>('.lb-editor')
+      return { mestreRecolhido: useLivroDoMestreStore.getState().recolhido, mesa: editor?.dataset.coldir, lugar: editor?.dataset.mesa ?? null }
+    }
+    const antes = livros()
+    act(() => useBatalhaStore.getState().ligar(chave))
+    const naBatalha = livros()
+    act(() => useBatalhaStore.getState().desligar(chave))
+    expect({ antes, naBatalha, depois: livros() }).toMatchSnapshot()
+    vi.restoreAllMocks()
   })
 })

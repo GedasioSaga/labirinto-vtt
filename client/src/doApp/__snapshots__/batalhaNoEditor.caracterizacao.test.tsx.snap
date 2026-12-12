@@ -24,3 +24,23 @@ exports[`App: a batalha na cena aberta > ligar põe a faixa e o Judge no centro 
   },
 }
 `;
+
+exports[`App: a batalha na cena aberta > os dois livros saem da frente na batalha e voltam como estavam ao acabar 1`] = `
+{
+  "antes": {
+    "lugar": null,
+    "mesa": "aberta",
+    "mestreRecolhido": false,
+  },
+  "depois": {
+    "lugar": null,
+    "mesa": "aberta",
+    "mestreRecolhido": false,
+  },
+  "naBatalha": {
+    "lugar": "doca",
+    "mesa": "escondida",
+    "mestreRecolhido": true,
+  },
+}
+`;
