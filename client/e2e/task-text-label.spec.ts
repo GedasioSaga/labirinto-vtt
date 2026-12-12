@@ -127,6 +127,9 @@ test('4. texto: Delete com o rótulo selecionado apaga de map.drawings', async (
   await page.mouse.click(box.x + 400, box.y + 400)
   expect(await getDrawings(page)).toHaveLength(1)
 
+  // Desde 21/09/2026 (8a7b3177c) o rótulo recém-criado nasce em edição e recebe o
+  // teclado: Delete ali é digitação. Esc fecha a edição e mantém a seleção.
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Delete')
-  expect(await getDrawings(page)).toEqual([])
+  await expect.poll(() => getDrawings(page)).toEqual([])
 })
