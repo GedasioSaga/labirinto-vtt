@@ -75,7 +75,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { ConcealZone, MapData, Token, Wall } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
 
@@ -99,9 +98,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE // 1000
 const ALTURA = LINHAS * GRADE // 600
 const TELA = { width: 1280, height: 800 }
-/** Margens do "encaixar" de cada tela (PlayerView.tsx:94, PixiCanvas.tsx:800). */
-const FIT_MARGIN_JOGADOR = 24
-const FIT_MARGIN_MESTRE = 40
 
 const CHAO = '#1e8c8c'
 const COR_J1 = '#3cff00'
@@ -123,7 +119,7 @@ const POS_SENTINELA: Ponto = { x: 800, y: 450 }
 const POS_ESPIAO: Ponto = { x: 600, y: 180 }
 
 /** Sondas: fora da zona, no traço (longe das fichas), e na zona longe do traço. */
-const FORA_DA_ZONA: Ponto = { x: 250, y: 450 }
+const FORA_DA_ZONA: Ponto = { x: 400, y: 450 }
 const NO_TRACO: Ponto[] = [
   { x: 640, y: 450 },
   { x: 700, y: 450 },
@@ -191,7 +187,7 @@ function montarMapa(): MapData {
       { id: 'chao-leste', shape: { kind: 'rect', cx: (ZONA_X0 + LARGURA - 10) / 2, cy: ALTURA / 2, w: LARGURA - 10 - ZONA_X0, h: ALTURA - 20 }, op: 'add', modifiers: {} },
     ],
     floorStyle: { ...base.floorStyle, fillColor: CHAO },
-    // Contorno do mundo: o enquadramento de abertura do editor vira o mundo inteiro (contentBounds não conta chão).
+    // Contorno do mundo.
     walls: [
       parede('w-n', 10, 10, LARGURA - 10, 10),
       parede('w-l', LARGURA - 10, 10, LARGURA - 10, ALTURA - 10),
@@ -361,7 +357,7 @@ async function mestreAbreCena(mestre: Page): Promise<Rede> {
   await mestre.waitForSelector('canvas')
 
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -417,14 +413,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, frames }
 }
 
@@ -445,20 +441,28 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 // Câmeras e leitura de tela
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
-
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
-}
-
-/** Mundo → tela do mestre, com o enquadramento de abertura da cena (conteúdo, margem 40). */
-async function cameraDoMestre(mestre: Page): Promise<(p: Ponto) => Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(MAPA)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return (p) => ({ x: Math.round(caixa.x + p.x * c.scale + c.x), y: Math.round(caixa.y + p.y * c.scale + c.y) })
+/**
+ * Mundo → tela, pela câmera que o canvas do mapa publica (`data-camera`: "x y escala"), no mestre e na
+ * jogadora. Ela segue a ficha e se acerta à parte livre dos painéis, então a régua espera ela parar.
+ */
+async function cameraDaTela(page: Page): Promise<(p: Ponto) => Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (!caixa) throw new Error('régua: o canvas do mapa não tem caixa')
+  return (p) => ({ x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) })
 }
 
 interface Caixa {
@@ -513,7 +517,7 @@ async function lerTela(page: Page, caixas: Caixa[]): Promise<Tela> {
         const chave = (y >> 3) * 65536 + (x >> 3)
         let v = noCanvas.get(chave)
         if (v === undefined) {
-          v = document.elementFromPoint(((x >> 3) * 8 + 4) * escalaX, ((y >> 3) * 8 + 4) * escalaY)?.tagName === 'CANVAS'
+          v = document.elementFromPoint(((x >> 3) * 8 + 4) * escalaX, ((y >> 3) * 8 + 4) * escalaY)?.hasAttribute('data-camera') === true
           noCanvas.set(chave, v)
         }
         return v
@@ -557,10 +561,11 @@ async function lerTela(page: Page, caixas: Caixa[]): Promise<Tela> {
   )
 }
 
-const SONDAS: Caixa[] = [
-  { nome: 'fora da zona', centro: naTelaDoJogador(FORA_DA_ZONA) },
-  ...NO_TRACO.map((p, i) => ({ nome: `no traço ${i + 1} (${p.x},${p.y})`, centro: naTelaDoJogador(p) })),
-  ...LONGE_DO_TRACO.map((p, i) => ({ nome: `longe do traço ${i + 1} (${p.x},${p.y})`, centro: naTelaDoJogador(p) })),
+/** As sondas em px de mundo; viram px de tela a cada foto, pela câmera do momento. */
+const SONDAS: { nome: string; mundo: Ponto }[] = [
+  { nome: 'fora da zona', mundo: FORA_DA_ZONA },
+  ...NO_TRACO.map((p, i) => ({ nome: `no traço ${i + 1} (${p.x},${p.y})`, mundo: p })),
+  ...LONGE_DO_TRACO.map((p, i) => ({ nome: `longe do traço ${i + 1} (${p.x},${p.y})`, mundo: p })),
 ]
 const NOMES_NO_TRACO = SONDAS.filter((s) => s.nome.startsWith('no traço')).map((s) => s.nome)
 const NOMES_LONGE = SONDAS.filter((s) => s.nome.startsWith('longe do traço')).map((s) => s.nome)
@@ -584,7 +589,8 @@ function retrato(tela: Tela, nomes: string[]): string {
 
 async function telaDeAna(ana: Jogador): Promise<Tela> {
   await ana.page.waitForTimeout(PINTURA_MS)
-  return lerTela(ana.page, SONDAS)
+  const paraTela = await cameraDaTela(ana.page)
+  return lerTela(ana.page, SONDAS.map((s) => ({ nome: s.nome, centro: paraTela(s.mundo) })))
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -604,7 +610,7 @@ async function mestrePegaOPincel(mestre: Page): Promise<Locator> {
 
 /** Desce no começo do corredor, anda em passos, PARA um instante e solta. Com `alt`, segura Alt no teclado o gesto todo. */
 async function mestrePinta(mestre: Page, alt: boolean): Promise<void> {
-  const paraTela = await cameraDoMestre(mestre)
+  const paraTela = await cameraDaTela(mestre)
   const de = paraTela(TRACO_DE)
   const ate = paraTela(TRACO_ATE)
   for (const p of [de, ate]) {
@@ -670,8 +676,8 @@ test('1. controle: Ana vê o chão fora da zona, preto dentro dela, a própria f
   expect(frames.some((f) => f.includes('"snapshot"')), `a escuta de frames de ${J1} não viu nenhum snapshot`).toBe(true)
   expect(frames.filter((f) => f.includes(ESPIAO) || f.includes(SENTINELA) || f.includes(NOME_DA_ZONA)), 'com a zona inteira oculta, nada dela deveria ter ido a Ana').toEqual([])
 
-  // Câmera do mestre: a Lanterna aparece onde o enquadramento de abertura diz.
-  const paraTela = await cameraDoMestre(page)
+  // Câmera do mestre: a Lanterna aparece onde a câmera publicada diz.
+  const paraTela = await cameraDaTela(page)
   const alvo = paraTela(POS_J1)
   await page.waitForTimeout(PINTURA_MS)
   const quem = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName ?? 'nada', alvo)
