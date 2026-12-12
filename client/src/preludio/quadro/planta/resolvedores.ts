@@ -28,10 +28,6 @@ export function nomeDoCenario(id: string): string | undefined {
   return id ? resolvedores.nomeDoCenario?.(id) : undefined
 }
 
-export function nomeDoItem(id: string): string | undefined {
-  return id ? resolvedores.nomeDoItem?.(id) : undefined
-}
-
 export function abrirCenario(id: string): void {
   if (id) resolvedores.abrirCenario?.(id)
 }

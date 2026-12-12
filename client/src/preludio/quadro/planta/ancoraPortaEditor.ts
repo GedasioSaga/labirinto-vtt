@@ -4,7 +4,6 @@ import {
   arestasDeCaixa,
   arestasDePoligono,
   melhorAncora,
-  reprojetarAncora,
   type Ancoragem,
   type Aresta,
   type HospedeiroCandidato,
@@ -142,36 +141,6 @@ export function poseDaAncora(
 }
 
 /**
- * Reposiciona uma porta ancorada depois que o hospedeiro mudou.
- *
- * Devolve `'sem-hospedeiro'` quando a peça sumiu e `'sem-aresta'` quando ela existe mas
- * encolheu de vértices — os dois casos em que o app DESANCORA com aviso em vez de apagar a
- * porta. É o inverso do editor de referência, onde editar a parede leva as portas junto.
- */
-export function reposicionarPortaAncorada(
-  editor: Editor,
-  porta: TLShape,
-): { x: number; y: number; rotation: number } | 'sem-hospedeiro' | 'sem-aresta' | null {
-  const vinculo = lerVinculo(porta)
-  if (!vinculo) return null
-
-  const hospedeiro = editor.getShape(vinculo.hospedeiroId as TLShapeId)
-  if (!hospedeiro) return 'sem-hospedeiro'
-
-  const alvo = reprojetarAncora(arestasEmPagina(editor, hospedeiro), vinculo.indiceAresta, vinculo.t)
-  if (!alvo) return 'sem-aresta'
-
-  return poseDaAncora(editor, porta, {
-    hospedeiroId: vinculo.hospedeiroId,
-    indiceAresta: vinculo.indiceAresta,
-    t: vinculo.t,
-    ponto: alvo.ponto,
-    angulo: alvo.angulo,
-    distancia: 0,
-  })
-}
-
-/**
  * Vãos que as portas ancoradas abrem em cada aresta do hospedeiro, em fração do comprimento.
  *
  * Devolve um mapa `índice da aresta → lista de vãos`, pronto para `trechosSemVao`. É o que o
@@ -203,55 +172,4 @@ export function vaosPorAresta(
   }
 
   return saida
-}
-
-/**
- * Faz as portas ancoradas SEGUIREM a parede quando ela muda.
- *
- * Sem isto o vínculo seria cosmético: encaixaria bonito no instante do drop e a porta ficaria
- * para trás no primeiro movimento do cômodo. Mover a sala cinco quadrados, redimensionar de
- * 6×4 para 9×4 ou arrastar um vértice do polígono são as três coisas que um mestre faz o
- * tempo todo, e nas três a porta tem que ir junto — no mesmo `t`, no mesmo lado.
- *
- * `registerAfterChangeHandler` e não `before`: o reposicionamento precisa da geometria NOVA
- * do hospedeiro, que só existe depois da mudança.
- *
- * `source !== 'user'` é ignorado de propósito — a porta deve seguir também quando o
- * hospedeiro se mexe por desfazer, por sincronização ou pela IA. O guard que importa é outro:
- * só reage quando a geometria mudou de verdade (`x`/`y`/`rotation`/`props`), senão trocar a
- * COR de uma sala reposicionaria todas as portas dela sem motivo.
- *
- * A escrita roda dentro de `editor.run(..., { history: 'ignore' })`: reposicionar porta é
- * consequência do gesto do usuário, não um gesto. Se entrasse no histórico, desfazer o
- * movimento da sala exigiria um Ctrl+Z por porta antes de mexer na sala de novo. Mesmo motivo
- * pelo qual a reordenação por camada usa a flag (ver `montagemMapa.tsx`).
- */
-export function registrarAncoraDePortas(editor: Editor): () => void {
-  return editor.sideEffects.registerAfterChangeHandler('shape', (antes, depois) => {
-    if (!TIPOS_HOSPEDEIROS.has(depois.type)) return
-    const mudouGeometria =
-      antes.x !== depois.x ||
-      antes.y !== depois.y ||
-      antes.rotation !== depois.rotation ||
-      antes.props !== depois.props
-    if (!mudouGeometria) return
-
-    const portas = editor.getCurrentPageShapes().filter((s) => {
-      if (s.type !== 'porta-mapa') return false
-      return lerVinculo(s)?.hospedeiroId === depois.id
-    })
-    if (portas.length === 0) return
-
-    const mudancas: Array<{ id: TLShapeId; type: string; x: number; y: number; rotation: number }> = []
-    for (const porta of portas) {
-      const resultado = reposicionarPortaAncorada(editor, porta)
-      if (typeof resultado !== 'object' || !resultado) continue
-      mudancas.push({ id: porta.id, type: porta.type, ...resultado })
-    }
-    if (mudancas.length > 0) {
-      editor.run(() => editor.updateShapes(mudancas as Parameters<typeof editor.updateShapes>[0]), {
-        history: 'ignore',
-      })
-    }
-  })
 }

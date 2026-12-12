@@ -140,35 +140,6 @@ export function melhorAncora(
 }
 
 /**
- * Reposiciona uma porta já ancorada depois que a parede mudou.
- *
- * É o que faz o vínculo valer a pena: mover o cômodo, redimensionar de 6×4 para 9×4 ou
- * arrastar um vértice do polígono reprojeta a porta pelo MESMO `t`, no mesmo lado. Sem isto
- * o vínculo seria só um encaixe bonito no instante da criação.
- *
- * Aresta que deixou de existir (o mestre removeu o vértice em que a porta estava) devolve
- * `null` — quem chama decide, e a decisão do app é desancorar com aviso, nunca sumir com a
- * peça. É exatamente a armadilha pela qual o editor de referência é criticado: lá, editar a
- * parede APAGA as portas instaladas nela.
- */
-export function reprojetarAncora(
-  arestas: Aresta[],
-  indiceAresta: number,
-  t: number,
-): { ponto: Ponto; angulo: number } | null {
-  const aresta = arestas[indiceAresta]
-  if (!aresta) return null
-  const limitado = Math.min(1, Math.max(0, t))
-  return {
-    ponto: {
-      x: aresta.a.x + limitado * (aresta.b.x - aresta.a.x),
-      y: aresta.a.y + limitado * (aresta.b.y - aresta.a.y),
-    },
-    angulo: anguloDaAresta(aresta),
-  }
-}
-
-/**
  * Trechos de uma aresta que sobram depois de descontar os vãos das portas ancoradas nela.
  *
  * É o que transforma "porta pousada em cima do contorno" em "porta que ABRE passagem": o

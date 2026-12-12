@@ -157,7 +157,7 @@ export function desenharSimbolo(simbolo: string, w: number, h: number, rotulo: s
  *
  * A cor do pino carrega o tipo antes mesmo do glifo ser lido — mesma ideia da sala
  * (cor = estado) e da porta (cor = pode passar). Categorias fechadas de propósito,
- * mesmo espírito da paleta fechada de `salaMapa.ts` (`CORES_SALA`): liberdade de cor
+ * como as cores de estado da sala em `salaMapa.ts`: liberdade de cor
  * é o que produzia resultado genérico.
  */
 const BRANCO_GLIFO = '#f2efe6'

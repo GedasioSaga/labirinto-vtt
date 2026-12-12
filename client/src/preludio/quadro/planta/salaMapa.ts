@@ -21,7 +21,7 @@ export type EstadoSala = 'pendente' | 'limpa' | 'sem-info'
  * Preto ou branco por cima de `fundo`, escolhido por luminância (fórmula YIQ — mais barata
  * que contraste WCAG completo, e sobra precisão pra só decidir entre duas opções).
  *
- * Existe porque `CORES_SALA` ganhou tom claro (ex.: marfim) e texto branco sobre marfim
+ * Existe porque a sala aceita cor escolhida clara (ex.: marfim) e texto branco sobre marfim
  * some. Calculado a partir do preenchimento FINAL (estado ou cor escolhida à mão) em vez
  * de fixo por estado, porque senão toda cor clara nova exigiria lembrar de acertar o
  * texto à parte — e um dia alguém esquece.
@@ -60,19 +60,8 @@ export interface AparenciaSala {
 export const CONTORNO_SALA = '#9fa8b2'
 /** Espessura do contorno, igual ao `size: s` do tldraw. Continua sendo o valor de nascença
  * de toda sala e o que a migração escreve nas salas antigas — trocar a espessura é escolha
- * do mestre por peça (`ESPESSURAS_SALA`), não um padrão novo. */
+ * do mestre por peça (1, 2, 4, 6 ou 10 px), não um padrão novo. */
 export const ESPESSURA_CONTORNO_SALA = 2
-
-/**
- * Espessuras de contorno oferecidas à sala, em px de página.
- *
- * MESMA lista que o retângulo do mapa usa (`PainelPropriedades.tsx`), de propósito: para
- * quem desenha, "traço fino / médio / grosso" é uma escolha só, e duas listas diferentes
- * fariam a mesma peça grossa parecer de espessura diferente do retângulo desenhado ao
- * lado. Lista curta e fechada em vez de campo numérico livre porque a escolha é visual —
- * e um campo livre convida ao contorno de 0,3px que some no zoom de leitura da mesa.
- */
-export const ESPESSURAS_SALA = [1, 2, 4, 6, 10]
 
 const CONTORNO = CONTORNO_SALA
 
@@ -127,34 +116,6 @@ const APARENCIAS: Record<EstadoSala, Omit<AparenciaSala, 'estado' | 'texto'>> = 
  * não mais abrir já em "pendente".
  */
 export const ESTADOS_SALA: EstadoSala[] = ['sem-info', 'pendente', 'limpa']
-
-/**
- * Cores que o usuário pode escolher para uma sala, além da cor padrão do estado.
- *
- * O estado continua sendo a SEMÂNTICA (o que aquela sala significa para o mestre); a cor
- * escolhida à mão é aparência, e sobrepõe só naquela sala. Serve para o que o estado não
- * cobre: separar alas de um castelo, marcar território de uma facção, distinguir andares
- * que se encostam no mesmo mapa.
- *
- * A paleta é fechada de propósito e no mesmo registro de tom médio dos estados acima —
- * cor livre de seletor RGB dá salas berrantes que brigam com o resto do mapa.
- *
- * `marfim` é a primeira cor CLARA da paleta (pedido do usuário: o mapa que ele mesmo
- * desenha à mão tem salas claras com texto escuro). `corTextoContraste`, usada em
- * `aparenciaDaSala`, garante que o rótulo vire escuro sozinho quando a sala usa marfim —
- * sem isso o texto branco padrão some no fundo claro.
- */
-export const CORES_SALA: Array<{ id: string; nome: string; valor: string }> = [
-  { id: 'tijolo', nome: 'Tijolo', valor: '#8a4340' },
-  { id: 'petroleo', nome: 'Petróleo', valor: '#3f6d86' },
-  { id: 'carvao', nome: 'Carvão', valor: '#3a3a3a' },
-  { id: 'musgo', nome: 'Musgo', valor: '#3f6b4a' },
-  { id: 'ametista', nome: 'Ametista', valor: '#55406b' },
-  { id: 'ocre', nome: 'Ocre', valor: '#7d6535' },
-  { id: 'chumbo', nome: 'Chumbo', valor: '#4a4a4a' },
-  { id: 'vinho', nome: 'Vinho', valor: '#6b2f4a' },
-  { id: 'marfim', nome: 'Marfim', valor: '#e8dfc8' },
-]
 
 /**
  * Aparência de um estado. Estado desconhecido (arquivo de versão futura, ou editado à
@@ -212,20 +173,7 @@ export const FONTE_ROTULO_PADRAO = 12
  *  para que o nome em 24px não saia com as linhas coladas. */
 const ENTRELINHA_FATOR = 14 / 12
 
-/**
- * Corpos oferecidos ao nome do cômodo. Lista curta e fechada pelo mesmo motivo das
- * espessuras: a escolha é visual ("cabe na sala / lê da outra ponta da mesa"), não
- * numérica, e campo livre convida ao 7px que ninguém lê no zoom de jogo.
- */
-export const TAMANHOS_ROTULO = [10, 12, 16, 20, 28]
-
 export type AncoraRotulo = 'topo' | 'centro' | 'base'
-
-export const ANCORAS_ROTULO: Array<{ id: AncoraRotulo; rotulo: string; icone: string }> = [
-  { id: 'topo', rotulo: 'Topo', icone: '⤒' },
-  { id: 'centro', rotulo: 'Centro', icone: '↕' },
-  { id: 'base', rotulo: 'Base', icone: '⤓' },
-]
 
 export function ehAncoraRotulo(valor: unknown): valor is AncoraRotulo {
   return valor === 'topo' || valor === 'centro' || valor === 'base'

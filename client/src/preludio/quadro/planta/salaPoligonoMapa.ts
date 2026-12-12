@@ -56,29 +56,6 @@ export function pontosSeguros(pontos: PontoPoligono[] | undefined | null): Ponto
   return pontos
 }
 
-/**
- * Retângulo de `w`×`h` como quatro vértices, em coordenadas locais a partir de (0,0).
- *
- * É o que "Converter seleção em ▸ Sala (polígono)" precisa: a forma velha do mapa antigo
- * é uma caixa, e a sala em polígono não tem w/h — tem vértices. Converter para os quatro
- * cantos preserva exatamente o espaço que a forma ocupava e deixa o mestre puxar um canto
- * depois para virar o L. Sem isto, quem já tinha o cômodo desenhado à mão só podia criar
- * uma sala nova e redesenhar tudo, enquanto a sala RETANGULAR aceitava conversão desde
- * sempre — a última desigualdade entre os dois formatos.
- *
- * Sentido horário, começando no canto superior-esquerdo: mesma ordem de
- * `PONTOS_SALA_POLIGONO_PADRAO`, então os índices dos handles (`vertice-0`…) significam a
- * mesma coisa nos dois caminhos de criação.
- */
-export function pontosDeRetangulo(w: number, h: number): PontoPoligono[] {
-  return [
-    { x: 0, y: 0 },
-    { x: w, y: 0 },
-    { x: w, y: h },
-    { x: 0, y: h },
-  ]
-}
-
 /** Piso de vértices. Abaixo disto não é polígono — é ponto ou segmento, e `Polygon2d` lança. */
 export const MINIMO_DE_VERTICES = 3
 
@@ -124,56 +101,6 @@ export function removerVertice(pontos: PontoPoligono[], indice: number): PontoPo
   if (pontos.length <= MINIMO_DE_VERTICES) return pontos
   if (!Number.isInteger(indice) || indice < 0 || indice >= pontos.length) return pontos
   return pontos.filter((_, i) => i !== indice)
-}
-
-/**
- * Índice do vértice mais próximo de `alvo`, ou `null` se o mais próximo estiver além de
- * `limite`.
- *
- * É o que decide o que a tecla Delete significa numa sala em polígono: PERTO de um canto,
- * apaga o canto; longe dele, a tecla não é tratada e o tldraw apaga a peça inteira, como em
- * qualquer outra. Sem esse limite, Delete deixaria de conseguir apagar a sala — e trocar
- * "apagar a peça" por "apagar um canto" em toda a área dela seria roubar um gesto que o
- * usuário já tem.
- */
-export function verticeMaisProximo(
-  pontos: PontoPoligono[],
-  alvo: PontoPoligono,
-  limite: number,
-): number | null {
-  let melhor: number | null = null
-  let menor = limite
-  pontos.forEach((p, i) => {
-    const d = Math.hypot(p.x - alvo.x, p.y - alvo.y)
-    if (d <= menor) {
-      menor = d
-      melhor = i
-    }
-  })
-  return melhor
-}
-
-/**
- * Reencaixa uma lista de vértices numa caixa de `w`×`h`, preservando a silhueta.
- *
- * É o que a ferramenta de sala em polígono usa enquanto o usuário arrasta: o cômodo em L de
- * nascença é reescalado para o retângulo que está sendo desenhado, então o que aparece
- * debaixo do cursor durante o arrasto já é a peça final, não um retângulo que vira polígono
- * ao soltar.
- *
- * Caixa de origem degenerada (todos os vértices na mesma linha ou coluna) faria divisão por
- * zero e mandaria a peça inteira para `NaN`: nesse caso o eixo achatado é distribuído
- * uniformemente, o que devolve uma forma pobre mas desenhável — e desenhável é o requisito,
- * porque `NaN` num atributo SVG some da tela sem erro.
- */
-export function escalarPontosPara(pontos: PontoPoligono[], w: number, h: number): PontoPoligono[] {
-  const origem = limitesDoPoligono(pontos)
-  const escalaX = origem.w === 0 ? 0 : w / origem.w
-  const escalaY = origem.h === 0 ? 0 : h / origem.h
-  return pontos.map((p, i) => ({
-    x: origem.w === 0 ? (w * i) / Math.max(1, pontos.length - 1) : (p.x - origem.minX) * escalaX,
-    y: origem.h === 0 ? (h * i) / Math.max(1, pontos.length - 1) : (p.y - origem.minY) * escalaY,
-  }))
 }
 
 /** Centro geométrico (média dos vértices) — usado para posicionar o rótulo. Aproximação

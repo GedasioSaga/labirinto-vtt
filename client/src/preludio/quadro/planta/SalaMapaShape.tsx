@@ -29,9 +29,9 @@ declare module '@tldraw/tlschema' {
       cor: string
       /** id do Cenário (ficha) que esta sala abre; vazio = sem vínculo */
       cenarioId: string
-      /** espessura do contorno em px — ver ESPESSURAS_SALA em lib/salaMapa.ts */
+      /** espessura do contorno em px (1, 2, 4, 6 ou 10) */
       espessura: number
-      /** corpo do nome do cômodo em px — ver TAMANHOS_ROTULO */
+      /** corpo do nome do cômodo em px (10, 12, 16, 20 ou 28) */
       rotuloTamanho: number
       /** 'topo' | 'centro' | 'base' — onde o nome fica dentro da sala */
       rotuloAncora: string

@@ -34,4 +34,4 @@ export const UTILS_DA_PLANTA: TLAnyShapeUtilConstructor[] = [
   MuralhaMapaShapeUtil,
 ]
 
-export { definirResolvedoresDaPlanta, type ResolvedoresDaPlanta } from './resolvedores'
+export { definirResolvedoresDaPlanta } from './resolvedores'

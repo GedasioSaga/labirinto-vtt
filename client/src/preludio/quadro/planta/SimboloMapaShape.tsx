@@ -1,6 +1,5 @@
 // Copiado do Grimório: src/components/SimboloMapaShape.tsx
 import { BaseBoxShapeUtil, SVGContainer, T, type RecordProps, type TLShape } from 'tldraw'
-import { definicaoDoSimbolo } from './simbolosMapa'
 import { desenharSimbolo } from './desenhoSimbolo'
 
 // tldraw 4.x: shapes customizados entram no union TLShape via augmentation do
@@ -10,7 +9,7 @@ declare module '@tldraw/tlschema' {
     'simbolo-mapa': {
       w: number
       h: number
-      /** qual símbolo desenhar — ver SimboloId em lib/simbolosMapa.ts */
+      /** qual símbolo desenhar — ver os `case` de `desenharSimbolo` em desenhoSimbolo.tsx */
       simbolo: string
       /** texto do símbolo numerado (marcador); vazio nos demais */
       rotulo: string
@@ -56,10 +55,4 @@ export class SimboloMapaShapeUtil extends BaseBoxShapeUtil<SimboloMapaShapeType>
   indicator(shape: SimboloMapaShapeType) {
     return <rect width={shape.props.w} height={shape.props.h} />
   }
-}
-
-/** Tamanho de nascença do símbolo, para quem cria a forma. */
-export function tamanhoDoSimbolo(id: string): { w: number; h: number } {
-  const definicao = definicaoDoSimbolo(id)
-  return { w: definicao?.largura ?? 40, h: definicao?.altura ?? 40 }
 }

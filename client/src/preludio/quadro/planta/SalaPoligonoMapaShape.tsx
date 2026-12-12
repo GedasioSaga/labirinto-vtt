@@ -44,9 +44,9 @@ declare module '@tldraw/tlschema' {
       cor: string
       /** id do Cenário (ficha) que esta sala abre; vazio = sem vínculo */
       cenarioId: string
-      /** espessura do contorno em px — ver ESPESSURAS_SALA em lib/salaMapa.ts */
+      /** espessura do contorno em px (1, 2, 4, 6 ou 10) */
       espessura: number
-      /** corpo do nome do cômodo em px — ver TAMANHOS_ROTULO */
+      /** corpo do nome do cômodo em px (10, 12, 16, 20 ou 28) */
       rotuloTamanho: number
       /** 'topo' | 'centro' | 'base' — onde o nome fica dentro da sala */
       rotuloAncora: string
@@ -90,8 +90,7 @@ const validadorPonto = T.object({ x: T.number, y: T.number })
  * a primeira versão declarou `estado`, `rotulo` e `cor` nas props mas NENHUMA superfície do
  * app sabia escrever nelas, porque o painel e os handlers comparavam contra o literal
  * `'sala-mapa'`. A peça nascia inerte: dava para arrastar vértice e mais nada. Faltavam
- * também `cenarioId`, `onDoubleClick` e `onResize`. Quem decide hoje "isto é uma sala" é
- * `lib/tiposSala.ts`, um lugar só — ver o cabeçalho de lá para o porquê.
+ * também `cenarioId`, `onDoubleClick` e `onResize`.
  */
 // mapa salvo antes do vínculo e da espessura não tem essas props — sem migração o tldraw
 // recusa o documento INTEIRO ao validar contra o schema novo (mesmo padrão de

@@ -37,13 +37,3 @@ export function resolverVinculoSala(
   if (nome !== undefined) return { estado: 'vinculado', nomeCenario: nome }
   return { estado: cacheCarregado ? 'quebrado' : 'carregando', nomeCenario: null }
 }
-
-export interface OpcaoCenario {
-  id: string
-  nome: string
-}
-
-/** Opções do seletor do painel de propriedades, em ordem alfabética (pt-BR). */
-export function opcoesDeCenario(refs: Array<{ id: string; nome: string }>): OpcaoCenario[] {
-  return [...refs].map((r) => ({ id: r.id, nome: r.nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-}

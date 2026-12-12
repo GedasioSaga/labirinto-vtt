@@ -1,5 +1,5 @@
 // Copiado do Grimório: src/lib/cantoAtivo.ts
-import { atom, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import { atom, type Editor } from 'tldraw'
 import { CANTO_PADRAO, type CantoMapa } from './cantosMapa'
 
 /**
@@ -32,33 +32,4 @@ export function cantoAtivoAtom(editor: Editor): ReturnType<typeof atom<CantoMapa
 
 export function getCantoAtivo(editor: Editor): CantoMapa {
   return cantoAtivoAtom(editor).get()
-}
-
-export function setCantoAtivo(editor: Editor, canto: CantoMapa): void {
-  cantoAtivoAtom(editor).set(canto)
-}
-
-/**
- * Aplica o canto nas peças de desenho dadas. Guarda em lugares diferentes por imposição do
- * tldraw, não por escolha: `line` é tipo NATIVO e não aceita prop nova (o schema do store
- * recusa — ver `LinhaMapaColoridaShapeUtil`), então vai em `meta.cantos`; o retângulo é
- * peça própria e guarda em `props.cantos`. Peça sem canto (sala, porta, símbolo…) é
- * ignorada em silêncio: o mesmo botão serve à seleção inteira sem exigir que ela seja
- * homogênea.
- *
- * Devolve quantas peças mudaram — os testes usam; a UI ignora.
- */
-export function aplicarCanto(editor: Editor, ids: readonly TLShapeId[], canto: CantoMapa): number {
-  const mudancas: TLShapePartial[] = []
-  for (const id of ids) {
-    const shape = editor.getShape(id)
-    if (!shape) continue
-    if (shape.type === 'line') {
-      mudancas.push({ id, type: shape.type, meta: { ...shape.meta, cantos: canto } } as TLShapePartial)
-    } else if (shape.type === 'retangulo-mapa') {
-      mudancas.push({ id, type: shape.type, props: { cantos: canto } } as TLShapePartial)
-    }
-  }
-  if (mudancas.length) editor.updateShapes(mudancas)
-  return mudancas.length
 }
