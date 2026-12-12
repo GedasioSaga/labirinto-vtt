@@ -186,6 +186,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - 09/12 Som: "não tocou para N" não aparece; som curto com 2 s de atraso descartado; linha a 98% perde clique (hist. L3344)
 - 03/10 Nunca vistos no exe: imagem do Explorer no pino/token, conta-gotas, veículo, Visão de jogador 3D, contas com PIN (conferir) (hist. L1214, L1235, L1236, L1398, L1454)
 - 12/11 Nunca vistos no app real: itens da 0.5.60, cutscenes (miniatura, mp4, janela nativa, LAN), avisos de 04/12 (conferir) (hist. L2321, L2765, L3202)
+- 11/12 21:3x, literal: "a compilação e tau toda vez que sai um atualização demora bastante e tal, isso é normal, no mtgpro parecia tão rapido, pode me dizer se estamos fazendo certo". Medido na 0.6.37: 12 min 51 s no total, dos quais 5 min 46 s são o Rust compilando ~300 pacotes do zero, porque o worktree de release nasce com o target vazio (o MTGPRO builda na própria pasta, com o target quente). DECISÃO DO CLAUDE: manter o worktree limpo e apontar o CARGO_TARGET_DIR dele para uma pasta fixa de cache (Rust cai para ~1 min); só quando o disco tiver folga para a pasta (alguns GB). Avaliar também gerar só o NSIS (hoje saem 2 instaladores).
 
 ## Esperando o dono
 
