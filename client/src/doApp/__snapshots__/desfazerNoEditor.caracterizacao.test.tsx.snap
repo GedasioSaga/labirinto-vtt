@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: desfazer pelo teclado > o arrasto de um deslizante do painel é um passo só, e o Ctrl+Z no meio dele desfaz o arrasto inteiro 1`] = `
+{
+  "mudouNoArrasto": true,
+  "passosDepois": 0,
+  "passosNoArrasto": 0,
+  "rotulo": "lb-region-strokewidth",
+  "voltouAoDeAntes": true,
+}
+`;

@@ -57,7 +57,7 @@ import { isContinente } from './lib/marcadorDeContinente'
 import { laserStrokeEnded, useLaserStore } from './stores/laserStore'
 import { useNoiseStore } from './stores/noiseStore'
 import { noiseFeedbackText } from './lib/noise'
-import { focoDeixaDesfazerGlobal, isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
+import { isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
@@ -254,6 +254,7 @@ import type { SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
 import { acoesDoArquivo } from './doApp/arquivoDoEditor'
 import { acoesDaSala } from './doApp/salaDoEditor'
+import { useDeslizantesEDesfazer } from './doApp/useDeslizantesEDesfazer'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -1136,92 +1137,8 @@ function App() {
   useFichaPropriaPorToken()
   const fichasDoAcervo = useFichasDoAcervo({ host: () => canvasHostRef.current, vista: vistaDoCanvas })
 
-  /**
-   * Onda 1, item 4 do plano — sliders de propriedade (intensidade de luz,
-   * opacidade de preenchimento, espessura de contorno de região) viram
-   * `*Live` (sem histórico) a cada `onChange`, com UM `commitDragHistory` ao
-   * fim do gesto — mesmo resultado pro usuário de `moveTokenLive`+
-   * `commitDragHistory` no canvas (item 3): 40 arrastos de slider = 1
-   * Ctrl+Z, não 40.
-   *
-   * DIFERENÇA do canvas: lá o fim do gesto é `pointerup`, direto na
-   * `Application` do Pixi. Aqui os controles do slider
-   * (`LightControls`/`DrawingStyleControls`/`RegionStyleControls`) estão
-   * FORA da lista de arquivos desta integração (só `App.tsx`/`mapStore.ts`/
-   * `PixiCanvas.tsx`/`labels.ts`/`Toolbar.tsx` — ver plano) e não expõem
-   * `onPointerUp` separado do `onChange` do `<input type="range">`. Sem
-   * poder tocar esses arquivos, o fim do gesto é detectado por INATIVIDADE
-   * (debounce): passado `SLIDER_COMMIT_DEBOUNCE_MS` sem outro `onChange`, o
-   * gesto é considerado encerrado e commita. Efeito prático idêntico pro
-   * usuário; só o GATILHO do commit muda de "soltei o mouse" pra "parei de
-   * mexer".
-   */
-  const SLIDER_COMMIT_DEBOUNCE_MS = 400
-  const sliderDragBefore = useRef<Map<string, MapData>>(new Map())
-  const sliderCommitTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
-
-  /** Fecha agora os arrastos que esperam a inatividade: o Ctrl+Z com o foco no slider desfaz o arrasto inteiro. */
-  const fecharArrastosDeSlider = () => {
-    for (const [key, timer] of sliderCommitTimers.current) {
-      clearTimeout(timer)
-      const before = sliderDragBefore.current.get(key)
-      if (before) useMapStore.getState().commitDragHistory(before)
-    }
-    sliderCommitTimers.current.clear()
-    sliderDragBefore.current.clear()
-  }
-
-  const liveSliderChange = (key: string, applyLive: () => void) => {
-    if (!sliderCommitTimers.current.has(key)) {
-      sliderDragBefore.current.set(key, useMapStore.getState().map)
-    } else {
-      clearTimeout(sliderCommitTimers.current.get(key))
-    }
-    applyLive()
-    const timer = setTimeout(() => {
-      const before = sliderDragBefore.current.get(key)
-      sliderCommitTimers.current.delete(key)
-      sliderDragBefore.current.delete(key)
-      if (before) useMapStore.getState().commitDragHistory(before)
-    }, SLIDER_COMMIT_DEBOUNCE_MS)
-    sliderCommitTimers.current.set(key, timer)
-  }
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      // Fora do editor a tela nem mostra o mapa — desfazer ali desfaria uma
-      // edição em silêncio, sem nenhum feedback visual do que mudou.
-      if (screen !== 'editor') return
-
-      const target = event.target as HTMLElement | null
-      // Campo de texto: o Ctrl+Z é dele. Controle deslizante, interruptor e rádio não têm texto: o Ctrl+Z é do mapa.
-      if (target && !focoDeixaDesfazerGlobal(target.tagName, target instanceof HTMLInputElement ? target.type : undefined, target.isContentEditable)) return
-
-      const ctrlOrCmd = event.ctrlKey || event.metaKey
-      if (!ctrlOrCmd) return
-      const key = event.key.toLowerCase()
-      // Arrasto de um controle deslizante ainda aberto (o passo dele fecha por inatividade):
-      // fecha agora, para o Ctrl+Z desfazer o arrasto inteiro e não ficar um passo órfão depois.
-      if (key === 'z' || key === 'y') fecharArrastosDeSlider()
-
-      if (key === 'z' && event.shiftKey) {
-        event.preventDefault()
-        useMapStore.getState().redo()
-        return
-      }
-      if (key === 'z') {
-        event.preventDefault()
-        useMapStore.getState().undo()
-        return
-      }
-      if (key === 'y') {
-        event.preventDefault()
-        useMapStore.getState().redo()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [screen])
+  // DESFAZER PELO TECLADO e os deslizantes do painel (um passo do Ctrl+Z por arrasto): `doApp/useDeslizantesEDesfazer.ts`.
+  const liveSliderChange = useDeslizantesEDesfazer(screen)
 
   // Onda 2, item 11 (Frente D) — liga a flag "tem alteração não salva".
   useEffect(() => subscribeToDirtyFlag(), [])
