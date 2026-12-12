@@ -1,0 +1,34 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: as ações de cena pela lista Cenas > nova cena, duplicar, apagar e desfazer o apagar 1`] = `
+{
+  "apagada": [
+    "*Cena 2",
+    "Cena 2 (cópia)",
+  ],
+  "avisoDoApagar": [
+    "info: Mapa sem título foi apagada.",
+  ],
+  "avisosNoFim": [
+    "info: Mapa sem título foi apagada.",
+    "info: Mapa sem título voltou.",
+  ],
+  "criada": [
+    "Mapa sem título",
+    "*Cena 2",
+  ],
+  "depoisDoDesfazer": [
+    "Mapa sem título",
+    "*Cena 2",
+    "Cena 2 (cópia)",
+  ],
+  "duplicada": [
+    "Mapa sem título",
+    "*Cena 2",
+    "Cena 2 (cópia)",
+  ],
+  "noInicio": [
+    "*Mapa sem título",
+  ],
+}
+`;

@@ -194,7 +194,6 @@ import { moedasDe } from './lib/troca'
 import { mochilaComAVagaAcesa } from './lib/luzDoItem'
 import {
   ACOES_DAS_PAREDES_AO_REDOR,
-  AVISO_DE_CENA_APAGADA_MS,
   currentTableId,
   lerAlvoDaFicha,
   NO_MASTER_CHAT,
@@ -229,6 +228,7 @@ import { useDeslizantesEDesfazer } from './doApp/useDeslizantesEDesfazer'
 import { useDiscoDoEditor } from './doApp/useDiscoDoEditor'
 import { useAtalhosEBarraDoEditor } from './doApp/atalhosEBarraDoEditor'
 import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
+import { acoesDasCenas } from './doApp/cenasDoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -1252,77 +1252,16 @@ function App() {
     setExportImageState,
   })
 
-  /** Um clique na lista "Cenas". O que foi feito na cena de onde se sai fica no cache, esperando o Salvar. */
-  // Trocar de cena à mão (lista, nova cena, Voltar, pino de viagem) é o mestre escolhendo a vista: desliga o "Seguir".
-  const handleSelectScene = (sceneId: string) => {
-    useFollowStore.getState().stop()
-    useAdventureStore.getState().switchScene(sceneId)
-  }
-
-  /** Pausa por cena (lista Cenas e título do grupo no Grupo). O botão só muda depois que a sessão aceitou: o estado que o jogador vê é o dela. */
-  const handleToggleScenePause = (sceneId: string, pause: boolean) => {
-    if (hostBridgeRef.current?.setScenePaused(sceneId, pause) !== true) return
-    setPausedScenes((current) => {
-      const next = new Set(current)
-      if (pause) next.add(sceneId)
-      else next.delete(sceneId)
-      return next
-    })
-  }
-
-  /** "+ Nova cena": a cena entra na aventura (todo mapa já é uma; o que ainda não for vira aqui). */
-  const handleCreateScene = (name: string) => {
-    useFollowStore.getState().stop()
-    useAdventureStore.getState().createScene(name, currentMapPath)
-  }
-
-  /** As fichas dos jogadores da sala: não entram na cópia e travam o apagar. Sala fechada = nenhuma conhecida. */
-  const playerTokenIds = () => new Set(roomPlayers.flatMap((player) => player.tokenIds))
-
-  /** "Duplicar" do menu "…" da cena: a cópia aparece logo abaixo, e a cena aberta continua a mesma. */
-  const handleDuplicateScene = (sceneId: string) => {
-    if (useAdventureStore.getState().duplicateScene(sceneId, playerTokenIds()) === null) {
-      useToastStore.getState().push('error', 'Não deu para duplicar: o arquivo desta cena não abriu.')
-    }
-  }
-
-  /** "Apagar cena…", já confirmado. Recusa com jogador na cena e com a última cena. */
-  const handleDeleteScene = (sceneId: string) => {
-    const name = adventure?.scenes.find((entry) => entry.id === sceneId)?.name ?? 'a cena'
-    // Apagar a cena aberta troca a vista: o "Seguir" desliga, como em qualquer troca à mão.
-    if (sceneId === activeSceneId) useFollowStore.getState().stop()
-    if (useAdventureStore.getState().deleteScene(sceneId, playerTokenIds())) {
-      // DESFAZER (caça 12/11, E3, decisão 13): vale até o próximo Salvar; quando já não dá, a store avisa o porquê.
-      useToastStore.getState().push('info', `${name} foi apagada.`, AVISO_DE_CENA_APAGADA_MS, {
-        actions: [
-          {
-            label: 'Desfazer',
-            run: () => {
-              // A store guarda só a ÚLTIMA cena apagada: o botão de um aviso mais velho não pode trazer outra.
-              const registro = useAdventureStore.getState().cenaApagada
-              if (registro === null || registro.sceneId !== sceneId) {
-                useToastStore.getState().push('info', 'Não dá mais para desfazer: a aventura foi salva ou outra cena foi apagada depois.')
-                return
-              }
-              if (useAdventureStore.getState().desfazerApagarCena()) useToastStore.getState().push('info', `${name} voltou.`)
-            },
-          },
-        ],
-      })
-      return
-    }
-    useToastStore.getState().push('error', `Não deu para apagar ${name}: alguém ainda está lá, ou é a única cena.`)
-  }
-
-  const handleGoBack = () => {
-    useFollowStore.getState().stop()
-    if (previousSceneId !== null) useAdventureStore.getState().switchScene(previousSceneId)
-  }
-
-  const handleTravelPin = (pinId: string, exitId?: string) => {
-    useFollowStore.getState().stop()
-    useAdventureStore.getState().travelThroughPin(pinId, exitId)
-  }
+  // AS CENAS no editor (trocar, criar, duplicar, apagar, pausar, Voltar e pino de viagem): `doApp/cenasDoEditor.ts`.
+  const { handleSelectScene, handleToggleScenePause, handleCreateScene, handleDuplicateScene, handleDeleteScene, handleGoBack, handleTravelPin } = acoesDasCenas({
+    adventure,
+    activeSceneId,
+    previousSceneId,
+    currentMapPath,
+    roomPlayers,
+    hostBridgeRef,
+    setPausedScenes,
+  })
 
   // DESAFIOS: serve ao desafio da página Jogos e ao pino ▷ antigo (`doApp/painelDoPino.ts`).
   const minigamePanel = (alvo: AlvoDoMinigame, gravar: (patch: { minigame?: MinigameDoPino; portaLigada?: string }) => void) =>
