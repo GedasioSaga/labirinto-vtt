@@ -1,6 +1,7 @@
 // E2E dos consertos de fluxo achados na auditoria do app real:
 //  1. Início → Criar mapa de novo não quebra o editor;
-//  2. Voltar do andar salva o andar antes de trocar;
+//  (2. "Voltar do andar" saiu: o "Entrar no andar" virou Cenas em 21/09/2026, f20e9ed3b;
+//      a troca de cena e o cache das cenas são cobertos em stores/adventureStore.test.ts.)
 //  4. Ctrl+A seleciona o mapa (não o texto da interface) e Ctrl+O abre;
 //  5. ferramenta Token cria no ponto clicado, pedindo o nome;
 //  6. token travado continua selecionável e oculto continua clicável;
@@ -82,31 +83,6 @@ test('1. Início e Criar mapa de novo: o editor abre e desenha', async ({ page }
   expect(pageErrors).toEqual([])
 })
 
-test('2. Voltar do andar salva o que foi desenhado nele', async ({ page }) => {
-  await page.evaluate(async () => {
-    const store = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
-    store.addProp({ id: 'escada', src: 'C:/escada.png', x: 900, y: 300, width: 64, height: 64, linkedMapPath: null })
-    store.setSelection([{ kind: 'prop', id: 'escada' }])
-  })
-  await page.getByRole('button', { name: 'Novo andar em branco' }).click()
-  await page.getByRole('button', { name: 'Entrar no andar' }).click()
-  const back = page.getByRole('button', { name: 'Voltar à cena anterior' })
-  await expect(back).toBeVisible()
-
-  await drawRoomAt(page, 400, 400, 600, 500)
-  await page.keyboard.press('Enter')
-  await expect.poll(async () => (await snapshot(page)).regions.length).toBe(1)
-
-  await back.click()
-  await expect(back).toHaveCount(0)
-  expect((await snapshot(page)).regions).toHaveLength(0)
-
-  await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().setSelection([{ kind: 'prop', id: 'escada' }]))
-  await page.getByRole('button', { name: 'Entrar no andar' }).click()
-  await expect(page.getByRole('button', { name: 'Voltar à cena anterior' })).toBeVisible()
-  await expect.poll(async () => (await snapshot(page)).regions.length).toBe(1)
-})
-
 test('4. Ctrl+A seleciona itens visíveis e destravados sem pintar a interface; Ctrl+O abre o diálogo', async ({ page }) => {
   await addToken(page, { id: 'a', name: 'A', x: 200, y: 200 })
   await addToken(page, { id: 'b', name: 'B', x: 400, y: 200 })
@@ -118,6 +94,8 @@ test('4. Ctrl+A seleciona itens visíveis e destravados sem pintar a interface; 
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
 
   await page.keyboard.press('Control+o')
+  // Os tokens acima deixaram o mapa com alterações não salvas: antes do seletor, o app pergunta (askBeforeReplacingMap).
+  await page.getByRole('button', { name: 'Descartar e abrir', exact: true }).click()
   await expect
     .poll(async () => page.evaluate(() => (window as unknown as { __invokes: string[] }).__invokes.includes('plugin:dialog|open')))
     .toBe(true)
