@@ -11,7 +11,7 @@ import type { SistemaDeRpg } from '../../../../lib/sistemaDeRpg'
  */
 
 /** A grade do treino lê o id e o retrato do Judge por aqui. */
-export { ID_DO_JUIZ, NOME_DO_JUIZ, RETRATO_DO_JUIZ } from '../../../../lib/treino/juiz'
+export { ID_DO_JUIZ, RETRATO_DO_JUIZ } from '../../../../lib/treino/juiz'
 
 const PREFIXO = 'labirinto.lobby.juizDoTreino'
 
