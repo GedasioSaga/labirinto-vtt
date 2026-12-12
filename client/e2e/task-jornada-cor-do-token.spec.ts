@@ -35,23 +35,24 @@
 // hoje, "Cor do chão" em `components/FloorStyleControls.tsx:57` — fica de fora
 // de propósito: ele pinta o chão, não a peça.
 //
-// GEOMETRIA (px de tela = px de mundo, câmera 1:1 ao abrir; grade de 64 px;
+// GEOMETRIA (px de tela = px de mundo, câmera 1:1 depois do Ctrl+0; grade de 64 px;
 // 32 + 64k é centro de célula). As duas fichas ficam em LINHAS E COLUNAS
 // DIFERENTES: alinhadas, o arrasto da segunda acenderia a guia de alinhamento
 // (`PixiCanvas.tsx:3794-3797`) e a foto teria tinta que não é peça.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirNoMapa } from './helpers/livroDoMestre'
 
 /** Onde fica a ficha da esquerda (centro de célula). */
 const ALIADO = { x: 480, y: 416 }
 /** Onde fica a ficha da direita (centro de célula, outra linha e outra coluna). */
 const INIMIGO = { x: 800, y: 544 }
 /** Chão vazio, longe das duas, para saber qual é a cor do fundo. */
-const FUNDO = { x: 900, y: 740 }
+const FUNDO = { x: 992, y: 224 }
 /** Onde a ficha nasce: o centro da vista (`App.tsx:criarToken`). */
-const ONDE_A_FICHA_NASCE = { x: 640, y: 400 }
+const ONDE_A_FICHA_NASCE = { x: 672, y: 416 }
 /** Canto vazio do canvas: clique que tira a seleção antes de fotografar. */
-const VAZIO = { x: 1150, y: 720 }
+const VAZIO = { x: 1120, y: 160 }
 
 /** Botão parado antes de soltar: é o que separa um arrasto de pessoa de um clique. */
 const PAUSA_MS = 200
@@ -166,9 +167,12 @@ async function colocarFicha(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 15 })
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): o clique onde ela nasce é a prova de que entrou.
+  await page.waitForTimeout(PINTURA_MS)
+  await page.mouse.click(ONDE_A_FICHA_NASCE.x, ONDE_A_FICHA_NASCE.y)
   await expect(
     page.getByRole('button', { name: 'Apagar token selecionado' }),
-    'a ficha não entrou no mapa: o painel não mostra nada de token selecionado',
+    `a ficha ${nome} não entrou no mapa: o clique em (${ONDE_A_FICHA_NASCE.x}, ${ONDE_A_FICHA_NASCE.y}) não selecionou token nenhum`,
   ).toBeVisible({ timeout: 5000 })
 }
 
@@ -202,6 +206,7 @@ async function selecionarFicha(page: Page, onde: Ponto): Promise<void> {
     page.getByRole('button', { name: 'Apagar token selecionado' }),
     `clicar em (${onde.x}, ${onde.y}) não selecionou ficha nenhuma: o painel do token não abriu`,
   ).toBeVisible({ timeout: 5000 })
+  await abrirNoMapa(page)
   await page.waitForTimeout(PINTURA_MS)
 }
 
@@ -266,9 +271,13 @@ async function escolherCorDoToken(
 
 /** Põe as duas fichas no mapa, cada uma no seu lugar, pelo caminho da interface. */
 async function colocarAsDuasFichas(page: Page): Promise<void> {
+  // O editor abre com o mapa inteiro encaixado entre os livros: Ctrl+0 volta à câmera 1:1 desta geometria.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   await ferramenta(page, 'Selecionar')
   await colocarFicha(page, 'Al')
   await arrastarComoPessoa(page, ONDE_A_FICHA_NASCE, ALIADO)
+  await limparSelecao(page)
   await colocarFicha(page, 'In')
   await arrastarComoPessoa(page, ONDE_A_FICHA_NASCE, INIMIGO)
   await limparSelecao(page)
