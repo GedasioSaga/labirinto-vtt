@@ -27,6 +27,9 @@ import { addDrawing, addFloorPiece, addRoom, addToken, createEmptyMap, setRoomRo
 import { filterMapForPlayer, planOfWholeMap } from '../src/lib/fogFilter'
 import type { MapData, RegionPoint } from '../src/types/map'
 
+/** O que `screenshot()` devolve: o tsconfig das jornadas não carrega os tipos do Node. */
+type Foto = Awaited<ReturnType<Page['screenshot']>>
+
 const GRADE = 64
 const COLUNAS = 20
 const LINHAS = 12
@@ -51,6 +54,30 @@ function mapaDoPainel(): MapData {
   map = addDrawing(map, buildRectDrawing('d1', { x: 672, y: 448 }, { x: 864, y: 640 }, '#c0392b', 4, true, 1))
   map = addFloorPiece(map, buildFloorPiece('f1', { kind: 'rect', cx: 1088, cy: 560, w: 192, h: 128 }, 'add'))
   return addToken(map, { id: FICHA, characterId: null, name: 'Ana', x: 1088, y: 448, size: 1, image: null })
+}
+
+/** Diferença de 1 nível em 255 num canal: o arredondamento da borda borrada da névoa, que muda sozinho de um quadro para outro. */
+const RUIDO_DO_BORRADO = 1
+
+/** As duas fotos mostram a mesma imagem? Nenhum pixel pode diferir além do ruído do borrado. */
+async function mesmaImagem(page: Page, antes: Foto, depois: Foto): Promise<boolean> {
+  if (antes.equals(depois)) return true
+  return page.evaluate(
+    async ({ fotos, ruido }) => {
+      const [a, b] = await Promise.all(
+        fotos.map(async (b64) => {
+          const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
+          const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')
+          if (ctx === null) throw new Error('sem contexto 2d para ler a foto')
+          ctx.drawImage(bmp, 0, 0)
+          return ctx.getImageData(0, 0, bmp.width, bmp.height)
+        }),
+      )
+      if (a.width !== b.width || a.height !== b.height) return false
+      return a.data.every((valor, i) => Math.abs(valor - b.data[i]) <= ruido)
+    },
+    { fotos: [antes.toString('base64'), depois.toString('base64')], ruido: RUIDO_DO_BORRADO },
+  )
 }
 
 /** Recorte de tela do canvas, em coordenadas de MUNDO (a câmera é fixa). */
@@ -433,15 +460,28 @@ test.describe('jogador: os dois olhos e a opacidade pelo recorte do host', () =>
     await expect(jogador.getByRole('group', { name: 'Zoom do mapa' })).toBeVisible()
     await jogador.addStyleTag({ content: '*:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' })
     const telaDoJogador = jogador.locator('canvas').first()
-    await quadros(jogador)
-    const comDesenho = await telaDoJogador.screenshot()
+    // A tela do jogador se acerta depois de entrar (a câmera vai até a ficha): a foto de comparação espera ela parar.
+    let comDesenho = await telaDoJogador.screenshot()
+    await expect
+      .poll(
+        async () => {
+          const agora = await telaDoJogador.screenshot()
+          const parada = await mesmaImagem(jogador, comDesenho, agora)
+          comDesenho = agora
+          return parada
+        },
+        { intervals: [500], timeout: 20_000, message: 'a tela do jogador não parou depois de entrar' },
+      )
+      .toBe(true)
+    /** A tela do jogador agora é a da foto de comparação? */
+    const telaIgual = async (): Promise<boolean> => mesmaImagem(jogador, comDesenho, await telaDoJogador.screenshot())
     const mestreComDesenho = await pixels(page, 700, 480, 120, 120)
 
     // Controle: o olho dos jogadores de uma camada VAZIA (Escadas) não muda a tela deles.
     await botao(page, 'Ocultar Escadas dos jogadores').click()
     await mandar()
     await quadros(jogador)
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho), { message: 'Escadas vazia escondida mudou a tela do jogador' }).toBe(true)
+    await expect.poll(telaIgual, { message: 'Escadas vazia escondida mudou a tela do jogador' }).toBe(true)
 
     // Desenhos escondidos dos jogadores: o desenho sai do pacote e da tela deles; o mestre segue vendo.
     await botao(page, 'Ocultar Desenhos dos jogadores').click()
@@ -449,13 +489,13 @@ test.describe('jogador: os dois olhos e a opacidade pelo recorte do host', () =>
     const doMestre = await mapaDoMestre(page)
     const recorte = filterMapForPlayer(doMestre, 'p-ana', { 'p-ana': [FICHA] }, COLUNAS * GRADE, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, planOfWholeMap(doMestre)).map
     expect(recorte.drawings.some((d) => d.id === 'd1')).toBe(false)
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho), { message: 'o desenho continuou na tela do jogador' }).toBe(false)
+    await expect.poll(telaIgual, { message: 'o desenho continuou na tela do jogador' }).toBe(false)
     expect((await pixels(page, 700, 480, 120, 120)).equals(mestreComDesenho), 'o desenho sumiu também da tela do mestre').toBe(true)
 
     // De volta: a tela do jogador volta igual.
     await botao(page, 'Mostrar Desenhos aos jogadores').click()
     await mandar()
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho)).toBe(true)
+    await expect.poll(telaIgual).toBe(true)
 
     // Chão, Terreno e Telhados escondidos dos jogadores: o recorte REAL do host corta cada um (o mestre segue vendo).
     // O relevo ligado (Terreno) só entra no recorte calculado aqui: na tela, ele mudaria a foto de comparação do jogador.
@@ -470,7 +510,7 @@ test.describe('jogador: os dois olhos e a opacidade pelo recorte do host', () =>
     await botao(page, 'Ocultar Chão dos jogadores').click()
     expect((await recorteAgora()).floor.map((f) => f.id)).not.toContain('f1')
     await mandar()
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho), { message: 'o chão continuou na tela do jogador' }).toBe(false)
+    await expect.poll(telaIgual, { message: 'o chão continuou na tela do jogador' }).toBe(false)
     await botao(page, 'Ocultar Terreno dos jogadores').click()
     expect((await recorteAgora()).relevo).toBe(false)
     await botao(page, 'Ocultar Telhados dos jogadores').click()
@@ -479,7 +519,7 @@ test.describe('jogador: os dois olhos e a opacidade pelo recorte do host', () =>
     expect((await mapaDoMestre(page)).regions.find((r) => r.id === 'r2')?.room?.roof).toBeDefined()
     for (const rotulo of ['Chão', 'Terreno', 'Telhados']) await botao(page, `Mostrar ${rotulo} aos jogadores`).click()
     await mandar()
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho)).toBe(true)
+    await expect.poll(telaIgual).toBe(true)
 
     // Opacidade de Salas a 40%: o alfa CHEGA a um nó da pilha do jogador (sem nó novo) e a tela muda; a 100% volta igual.
     const alfasDoJogador = async () => (await jogador.locator('[data-alfas-da-pilha]').first().getAttribute('data-alfas-da-pilha')) ?? ''
@@ -491,11 +531,11 @@ test.describe('jogador: os dois olhos e a opacidade pelo recorte do host', () =>
     await mandar()
     await expect.poll(async () => (await alfasDoJogador()).split(','), { message: 'o alfa de Salas não chegou ao nó do jogador' }).toContain('40')
     await quadros(jogador)
-    expect((await telaDoJogador.screenshot()).equals(comDesenho), 'Salas a 40% não mudou a tela do jogador').toBe(false)
+    expect(await telaIgual(), 'Salas a 40% não mudou a tela do jogador').toBe(false)
     expect(await nos(jogador)).toBe(nosDoJogador)
     await faixa(page, 'Salas').fill('100')
     await mandar()
     await expect.poll(alfasDoJogador).toBe(alfasCheios)
-    await expect.poll(async () => (await telaDoJogador.screenshot()).equals(comDesenho)).toBe(true)
+    await expect.poll(telaIgual).toBe(true)
   })
 })
