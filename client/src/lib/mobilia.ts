@@ -1,39 +1,32 @@
-import type { FogoDoMovel, FormaDoTapete, FormaDosPratos, MapData, Prop, TipoMobilia, VistaMobilia } from '../types/map'
-import { CURVE_EPSILON_PX, curvaForTurnDegrees, stairArcOf, stairArcPoint, STAIR_CURVE_MAX_TURN_DEGREES, type StairArc } from './stairCurve'
+import type { FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../types/map'
+import { CURVE_EPSILON_PX, curvaForTurnDegrees, stairArcOf, stairArcPoint, type StairArc } from './stairCurve'
 import { TIPOS_MOBILIA } from './mobilia/tipos'
-import { construcaoBarraDeFabrica, ehConstrucao } from './mobilia/construcoes'
 import {
   contornoDaPecaNovaDeLado,
   ehPecaNova,
-  FICHAS_DAS_PECAS_NOVAS,
-  PECAS_NOVAS_COM_VISTA,
-  porPecaNova,
-  TAMANHO_DE_LADO_DAS_PECAS_NOVAS,
   tracosDaPecaNova,
 } from './mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from './mobilia/desenhoDoMovel'
-import { ehMovelComFogoDeCasa, ehMovelQueAcende, FOGOS_DO_MOVEL, linguasDoFogoDeCasa } from './mobilia/fogoDeCasa'
+import { ehMovelComFogoDeCasa, ehMovelQueAcende, linguasDoFogoDeCasa } from './mobilia/fogoDeCasa'
 import { CASAS_DA_FORMA_DA_PILHA, ehMovelDePilha, formaDaPilha, formaDoMovelDePilha, normalizarFormaDaPilha, type FormaDaPilha } from './mobilia/pilhas'
 import {
   aguaDoChafariz,
   ehChafariz,
   formaDoChafariz,
   gravarFormaDoChafariz,
-  normalizarFormaDoChafariz,
   type AguaDoChafariz,
   type FormaDoChafariz,
 } from './mobilia/chafariz'
-import { ehMovelDeVento, formaDoMoinho, gravarFormaDoVento, normalizarFormaDoVento, ventoDoMovel, type FormaDoMoinho, type VentoDoMovel } from './mobilia/cataVento'
-import { ehPonte, gravarFormaDaPonte, normalizarFormaDaPonte, type FormaDaPonte } from './mobilia/ponte'
+import { ehMovelDeVento, formaDoMoinho, gravarFormaDoVento, ventoDoMovel, type FormaDoMoinho, type VentoDoMovel } from './mobilia/cataVento'
+import { ehPonte, gravarFormaDaPonte, type FormaDaPonte } from './mobilia/ponte'
 import { ehMovelQueMexe } from './mobilia/animadores'
-import { ehCova, gravarFormaDaCova, normalizarFormaDaCova, type FormaDaCova } from './mobilia/cova'
-import { ehMontanha, gravarNeveDaMontanha, normalizarNeveDaMontanha, type NeveDaMontanha } from './mobilia/montanha'
+import { ehCova, gravarFormaDaCova, type FormaDaCova } from './mobilia/cova'
+import { ehMontanha, gravarNeveDaMontanha, type NeveDaMontanha } from './mobilia/montanha'
 import {
   ehPintura,
   gravarOpcoesDaPintura,
   MEDIDAS_DO_TAMANHO,
   mesmaImagemDaPintura,
-  normalizarFormaDaPintura,
   normalizarImagemDaPintura,
   opcoesDaPintura,
   VERSAO_IMAGEM_SUA,
@@ -43,6 +36,76 @@ import {
 } from './mobilia/pintura'
 import { lerTracadoDoMuro, tracosDoMuroDeFogo } from './mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from './mobilia/versoes'
+import {
+  ESPESSURA_DA_CERCA_EM_CASAS,
+  tamanhoPadrao,
+  normalizarFormaDoMovel,
+  comFormaGravada,
+  comDesenhoGravado,
+  ehTipoMobilia,
+  aceitaVista,
+  normalizarFormaDoTapete,
+  formaDoTapete,
+  fogoDoMovel,
+  normalizarVistaDoMovel,
+  vistaDoMovel,
+  normalizarDesenhoDoMovel,
+  normalizarTresQuartosDoMovel,
+  comTresQuartosGravado,
+  ehCama,
+  pontosDaElipse,
+  normalizarCurvaDaCerca,
+  comCurvaGravada,
+  type TipoComVista,
+} from './doMobilia/catalogo'
+
+export {
+  ROTULO_MOBILIA,
+  NOME_COM_ARTIGO,
+  ehTipoMobilia,
+  TIPOS_COM_VISTA,
+  aceitaVista,
+  VISTAS_MOBILIA,
+  ROTULO_VISTA,
+  pegadaDePartidaEmCasas,
+  FORMAS_DO_TAPETE,
+  ROTULO_FORMA,
+  normalizarFormaDoTapete,
+  formaDoTapete,
+  FORMAS_DOS_PRATOS,
+  ROTULO_FORMA_DOS_PRATOS,
+  normalizarFormaDosPratos,
+  formaDosPratos,
+  varianteDosPratos,
+  normalizarFogoDoMovel,
+  fogoDoMovel,
+  varianteDoFogo,
+  emOrdemDeDesenho,
+  normalizarVistaDoMovel,
+  vistaDoMovel,
+  normalizarDesenhoDoMovel,
+  normalizarTresQuartosDoMovel,
+  comTresQuartosGravado,
+  lerVistaDosMoveis,
+  vistaDosMoveisParaJogador,
+  ehMovelRedondo,
+  ehMovelVazado,
+  aceitaCurva,
+  ehMovelDoChao,
+  ehMovelQueBarra,
+  ehMovelDeCimaDaMesa,
+  ehCama,
+  LADOS_DA_ELIPSE,
+  pontosDaElipse,
+  criarMovel,
+  CERCA_VOLTA_MAXIMA,
+  normalizarCurvaDaCerca,
+  voltaDaCerca,
+  comCurvaGravada,
+} from './doMobilia/catalogo'
+export type {
+  TipoComVista,
+} from './doMobilia/catalogo'
 
 /**
  * MOBÍLIA DESENHADA — barril, caixa, baú, cama, mesa, cadeira, cerca, armário
@@ -82,511 +145,6 @@ import { normalizarVersaoDoMovel, versoesDoMovel } from './mobilia/versoes'
 
 /** Ordem em que a setinha da ferramenta Objetos oferece os móveis: a lista mora em `lib/mobilia/tipos.ts`. */
 export { TIPOS_MOBILIA }
-
-/** Nome que a setinha mostra em cada opção. */
-export const ROTULO_MOBILIA: Readonly<Record<TipoMobilia, string>> = {
-  barril: 'Barril',
-  caixa: 'Caixa',
-  bau: 'Baú',
-  catre: 'Cama',
-  mesa: 'Mesa',
-  cadeira: 'Cadeira',
-  cerca: 'Cerca',
-  // Nome inteiro, como o mestre chama: "Armário" sozinho não diz que é o da cozinha.
-  armario: 'Armário de cozinha',
-  aparador: 'Aparador',
-  fogueira: 'Fogueira',
-  tapete: 'Tapete',
-  // As peças novas do lote 1 (MT4): o registro mora em `mobilia/pecasNovas.ts`.
-  ...porPecaNova((ficha) => ficha.rotulo),
-}
-
-/** Artigo + nome, para a dica de cada opção ("Clique no mapa para pôr uma cama."). */
-export const NOME_COM_ARTIGO: Readonly<Record<TipoMobilia, string>> = {
-  barril: 'um barril',
-  caixa: 'uma caixa',
-  bau: 'um baú',
-  catre: 'uma cama',
-  mesa: 'uma mesa',
-  cadeira: 'uma cadeira',
-  cerca: 'uma cerca',
-  armario: 'um armário de cozinha',
-  aparador: 'um aparador',
-  fogueira: 'uma fogueira',
-  tapete: 'um tapete',
-  ...porPecaNova((ficha) => ficha.artigo),
-}
-
-/** Espessura padrão da cerca, em casas: é a régua dos mourões (`tracosDaCerca`). */
-const ESPESSURA_DA_CERCA_EM_CASAS = 0.25
-
-/**
- * Tamanho padrão em CASAS da grade (largura x altura, sem giro). A cama é em
- * pé (uma pessoa deitada ocupa duas casas), a mesa deitada, o baú mais baixo
- * que uma casa; barril, caixa e cadeira cabem numa casa com folga; a cerca é
- * um trecho de 2 casas, fino como um mourão visto de cima; armário de cozinha
- * e aparador são rasos (meia casa de fundo, encostados na parede), o aparador
- * com o dobro da frente. O mestre
- * ajusta depois pelos controles de sempre do objeto. É o tamanho de FRENTE; o
- * de lado está em `TAMANHO_DE_LADO_EM_CASAS`. O tapete tem tamanho por forma
- * (`TAMANHO_DO_TAPETE_EM_CASAS`).
- */
-const TAMANHO_EM_CASAS: Readonly<Record<Exclude<TipoMobilia, 'tapete'>, { largura: number; altura: number }>> = {
-  barril: { largura: 0.7, altura: 0.7 },
-  caixa: { largura: 0.8, altura: 0.8 },
-  bau: { largura: 1, altura: 0.6 },
-  catre: { largura: 1, altura: 2 },
-  mesa: { largura: 2, altura: 1 },
-  cadeira: { largura: 0.5, altura: 0.5 },
-  cerca: { largura: 2, altura: ESPESSURA_DA_CERCA_EM_CASAS },
-  armario: { largura: 1, altura: 0.5 },
-  aparador: { largura: 2, altura: 0.5 },
-  fogueira: { largura: 1, altura: 1 },
-  ...porPecaNova((ficha) => ficha.tamanho),
-}
-
-export function ehTipoMobilia(valor: unknown): valor is TipoMobilia {
-  return TIPOS_MOBILIA.some((tipo) => tipo === valor)
-}
-
-/** Móvel que tem vista de lado. */
-export type TipoComVista = Extract<TipoMobilia, 'cadeira' | 'bau' | 'armario' | 'aparador' | 'fogueira' | 'tapete' | 'barraca' | 'carroca'>
-
-/**
- * Tipos com "Vista" (Frente | Lado). Lista, não `if` espalhado: outro móvel
- * entra acrescentando o tipo aqui, o tamanho de lado dele
- * (`TAMANHO_DE_LADO_EM_CASAS`) e o desenho de lado (`contornoDeLado` e
- * `tracosDeLado`) — o compilador cobra os três. O tapete de lado é a faixa
- * deitada no chão, com o tamanho por forma (`TAMANHO_DO_TAPETE_EM_CASAS`).
- */
-export const TIPOS_COM_VISTA: readonly TipoComVista[] = ['cadeira', 'bau', 'armario', 'aparador', 'fogueira', 'tapete', ...PECAS_NOVAS_COM_VISTA]
-
-/** O tipo tem vista de lado. Tipo ausente (objeto comum) não tem. */
-export function aceitaVista(tipo: TipoMobilia | undefined): tipo is TipoComVista {
-  return TIPOS_COM_VISTA.some((comVista) => comVista === tipo)
-}
-
-/** Ordem em que o painel oferece as vistas. */
-export const VISTAS_MOBILIA: readonly VistaMobilia[] = ['frente', 'lado']
-
-/** Nome de cada vista no painel. */
-export const ROTULO_VISTA: Readonly<Record<VistaMobilia, string>> = {
-  frente: 'Frente',
-  lado: 'Lado',
-}
-
-/**
- * Pegada de LADO em casas (largura x altura, sem giro). O baú de lado é mais
- * estreito que de frente (a profundidade da caixa é menor que o comprimento),
- * com a mesma altura; a cadeira de lado é mais alta que larga, porque o encosto
- * sobe acima do assento. Armário de cozinha e aparador de lado mostram a FRENTE
- * do móvel em pé: a mesma largura de cima e a altura do móvel (o armário, com o
- * de cima, vai a uma casa e meia).
- */
-const TAMANHO_DE_LADO_EM_CASAS: Readonly<Record<Exclude<TipoComVista, 'tapete'>, { largura: number; altura: number }>> = {
-  bau: { largura: 0.6, altura: 0.6 },
-  cadeira: { largura: 0.5, altura: 0.75 },
-  armario: { largura: 1, altura: 1.5 },
-  aparador: { largura: 2, altura: 0.9 },
-  // Mais alta que larga: a chama e as fagulhas cabem dentro do objeto.
-  fogueira: { largura: 1, altura: 1.25 },
-  ...TAMANHO_DE_LADO_DAS_PECAS_NOVAS,
-}
-
-/**
- * Tamanho padrão do TAPETE em casas (largura x altura, sem giro). O retangular
- * cabe uma mesa de 2 x 1 com as cadeiras em volta; o redondo é o círculo de 2
- * (esticado, vira oval). De lado é a faixa deitada no chão: a mesma largura e
- * 1/4 de casa de altura (a da cerca), para o clique ainda pegar.
- */
-const TAMANHO_DO_TAPETE_EM_CASAS: Readonly<Record<FormaDoTapete, Readonly<Record<VistaMobilia, { largura: number; altura: number }>>>> = {
-  retangular: { frente: { largura: 3, altura: 2 }, lado: { largura: 3, altura: 0.25 } },
-  redondo: { frente: { largura: 2, altura: 2 }, lado: { largura: 2, altura: 0.25 } },
-}
-
-/**
- * Tamanho padrão do tipo na vista, em px de mundo. Vista de lado num tipo sem
- * vista vale como frente. `forma` só vale no tapete.
- */
-function tamanhoPadrao(tipo: TipoMobilia, vista: VistaMobilia, grade: number, forma: FormaDoTapete = 'retangular'): { width: number; height: number } {
-  const tamanho =
-    tipo === 'tapete'
-      ? TAMANHO_DO_TAPETE_EM_CASAS[forma][vista]
-      : vista === 'lado' && aceitaVista(tipo)
-        ? TAMANHO_DE_LADO_EM_CASAS[tipo]
-        : TAMANHO_EM_CASAS[tipo]
-  return { width: tamanho.largura * grade, height: tamanho.altura * grade }
-}
-
-/**
- * A pegada de partida do tipo, em casas, de frente (o tapete, retangular). Os destroços do minigame
- * (`lib/conteudoDoObjeto.ts`) leem a do objeto e a dos destroços para manter a proporção entre os dois.
- */
-export function pegadaDePartidaEmCasas(tipo: TipoMobilia): { largura: number; altura: number } {
-  return tipo === 'tapete' ? TAMANHO_DO_TAPETE_EM_CASAS.retangular.frente : TAMANHO_EM_CASAS[tipo]
-}
-
-/** Ordem em que o painel oferece as formas do tapete. */
-export const FORMAS_DO_TAPETE: readonly FormaDoTapete[] = ['retangular', 'redondo']
-
-/** Nome de cada forma no painel. */
-export const ROTULO_FORMA: Readonly<Record<FormaDoTapete, string>> = {
-  retangular: 'Retangular',
-  redondo: 'Redondo',
-}
-
-/**
- * A forma do tapete na forma única que o mapa guarda: só `'redondo'`, e só no
- * tapete; qualquer outra coisa (`'retangular'`, que é o padrão, texto torto,
- * outro tipo) vira `undefined`. É a mesma porta na leitura do arquivo, na
- * edição, na travessia para o jogador e no desenho.
- */
-export function normalizarFormaDoTapete(tipo: TipoMobilia | undefined, valor: unknown): 'redondo' | undefined {
-  return tipo === 'tapete' && valor === 'redondo' ? 'redondo' : undefined
-}
-
-/** A forma que vale para o objeto: `'redondo'` só no tapete redondo; o resto é `'retangular'`. */
-export function formaDoTapete(prop: Pick<Prop, 'mobilia' | 'mobiliaForma'>): FormaDoTapete {
-  return normalizarFormaDoTapete(prop.mobilia, prop.mobiliaForma) ?? 'retangular'
-}
-
-/** Ordem em que o painel oferece as formas dos pratos (a mesa posta). */
-export const FORMAS_DOS_PRATOS: readonly FormaDosPratos[] = ['cheio', 'vazio', 'pilha']
-
-/** Nome de cada forma dos pratos no painel. */
-export const ROTULO_FORMA_DOS_PRATOS: Readonly<Record<FormaDosPratos, string>> = {
-  cheio: 'Prato cheio',
-  vazio: 'Prato vazio',
-  pilha: 'Pilha',
-}
-
-/**
- * A forma dos PRATOS na forma única que o mapa guarda: só `'vazio'` e
- * `'pilha'`, e só nos pratos; o resto (o prato cheio, que é o padrão, texto
- * torto, outro tipo) vira `undefined`. A mesma porta da forma do tapete.
- */
-export function normalizarFormaDosPratos(tipo: TipoMobilia | undefined, valor: unknown): 'vazio' | 'pilha' | undefined {
-  return tipo === 'pratos' && (valor === 'vazio' || valor === 'pilha') ? valor : undefined
-}
-
-/** A forma que vale para os pratos: a gravada ou o prato cheio. */
-export function formaDosPratos(prop: Pick<Prop, 'mobilia' | 'mobiliaForma'>): FormaDosPratos {
-  return normalizarFormaDosPratos(prop.mobilia, prop.mobiliaForma) ?? 'cheio'
-}
-
-/** A forma dos pratos como o desenho com textura a lê (a `variante`, como a da lápide): 0 cheio, 1 vazio, 2 pilha. */
-export function varianteDosPratos(prop: Pick<Prop, 'mobilia' | 'mobiliaForma'>): number {
-  return FORMAS_DOS_PRATOS.indexOf(formaDosPratos(prop))
-}
-
-/**
- * O FOGO da lareira e da fornalha (29/10/2026) na forma única que o mapa
- * guarda: só `'apagado'`, e só nos móveis que acendem (os de fogo de casa e,
- * desde 14/11/2026, o holofote, `ehMovelQueAcende`); o resto (o aceso, que é
- * o padrão, texto torto, outro tipo) vira `undefined`. A mesma porta da forma
- * dos pratos.
- */
-export function normalizarFogoDoMovel(tipo: TipoMobilia | undefined, valor: unknown): 'apagado' | undefined {
-  return ehMovelQueAcende(tipo) && valor === 'apagado' ? valor : undefined
-}
-
-/** O fogo que vale para a lareira e a fornalha: o gravado ou o aceso. */
-export function fogoDoMovel(prop: Pick<Prop, 'mobilia' | 'mobiliaForma'>): FogoDoMovel {
-  return normalizarFogoDoMovel(prop.mobilia, prop.mobiliaForma) ?? 'aceso'
-}
-
-/** O fogo como o desenho com textura o lê (a `variante`, como a dos pratos): 0 aceso, 1 apagado. */
-export function varianteDoFogo(prop: Pick<Prop, 'mobilia' | 'mobiliaForma'>): number {
-  return FOGOS_DO_MOVEL.indexOf(fogoDoMovel(prop))
-}
-
-/**
- * A forma gravada que o tipo aceita: a do tapete, a dos pratos, o fogo apagado
- * ou a segunda forma dos troncos e do feno (a lenha empilhada, o monte) — a
- * mesma porta da leitura, da edição e da travessia.
- */
-function normalizarFormaDoMovel(tipo: TipoMobilia | undefined, valor: unknown): Prop['mobiliaForma'] {
-  return (
-    normalizarFormaDoTapete(tipo, valor) ??
-    normalizarFormaDosPratos(tipo, valor) ??
-    normalizarFogoDoMovel(tipo, valor) ??
-    normalizarFormaDaPilha(tipo, valor) ??
-    // O chafariz (02/11/2026): a forma e a água num campo só (`'quadrado'`, `'desligada'`, `'quadrado-desligada'`).
-    normalizarFormaDoChafariz(tipo, valor) ??
-    // Os objetos de vento (02/11/2026): o Parado; no moinho, também a Torre (03/11/2026).
-    normalizarFormaDoVento(tipo, valor) ??
-    // A ponte (03/11/2026): a pedra, a corda ou a laje (08/12/2026; ausente = madeira).
-    normalizarFormaDaPonte(tipo, valor) ??
-    // A cova (07/11/2026): a antiga ou a com pedras (ausente = fresca).
-    normalizarFormaDaCova(tipo, valor) ??
-    // A montanha (16/11/2026): com neve (ausente = sem neve).
-    normalizarNeveDaMontanha(tipo, valor) ??
-    // A pintura (28/11/2026): a moldura e o tamanho (ausente = madeira e médio).
-    normalizarFormaDaPintura(tipo, valor)
-  )
-}
-
-/** `prop` com a forma na forma que o mapa guarda: o campo só existe no tapete redondo e nos pratos vazio ou em pilha. Mesma referência se nada muda. */
-function comFormaGravada(prop: Prop, forma: Prop['mobiliaForma']): Prop {
-  if (prop.mobiliaForma === forma) return prop
-  const { mobiliaForma: _forma, ...semForma } = prop
-  return forma === undefined ? semForma : { ...semForma, mobiliaForma: forma }
-}
-
-/**
- * Ordem de desenho: o tapete fica no CHÃO, por baixo de todo objeto (os
- * tapetes na ordem da lista, depois o resto na ordem de sempre). Sem tapete,
- * devolve a mesma lista.
- */
-export function emOrdemDeDesenho<T extends Pick<Prop, 'mobilia'>>(props: readonly T[]): readonly T[] {
-  if (!props.some((p) => ehMovelDoChao(p.mobilia) || ehMovelDeCimaDaMesa(p.mobilia))) return props
-  // A mesa posta (os Pratos) vai por último: por cima da mesa ou do balcão, posta antes ou depois deles.
-  const noMeio = props.filter((p) => !ehMovelDoChao(p.mobilia) && !ehMovelDeCimaDaMesa(p.mobilia))
-  return [...props.filter((p) => ehMovelDoChao(p.mobilia)), ...noMeio, ...props.filter((p) => ehMovelDeCimaDaMesa(p.mobilia))]
-}
-
-/**
- * A vista na forma única que o mapa guarda: só `'lado'`, e só num tipo com
- * vista; qualquer outra coisa (`'frente'`, que é o padrão, texto torto, tipo
- * sem vista) vira `undefined`. É a mesma porta na leitura do arquivo, na
- * edição, na travessia para o jogador e no desenho.
- */
-export function normalizarVistaDoMovel(tipo: TipoMobilia | undefined, valor: unknown): 'lado' | undefined {
-  return valor === 'lado' && aceitaVista(tipo) ? 'lado' : undefined
-}
-
-/** A vista que vale para o objeto: `'lado'` só num tipo com vista; o resto é `'frente'`. */
-export function vistaDoMovel(prop: Pick<Prop, 'mobilia' | 'mobiliaVista'>): VistaMobilia {
-  return normalizarVistaDoMovel(prop.mobilia, prop.mobiliaVista) ?? 'frente'
-}
-
-/**
- * O DESENHO do móvel (`Prop.mobiliaDesenho`, Meio-Termo) na forma única que o
- * mapa guarda: só `'linhas'`, e só num tipo do catálogo; o resto vira
- * `undefined` (o desenho do estilo da casa). Mesma porta na leitura do arquivo
- * e na travessia para o jogador.
- */
-export function normalizarDesenhoDoMovel(tipo: unknown, valor: unknown): 'linhas' | undefined {
-  return valor === 'linhas' && ehTipoMobilia(tipo) ? 'linhas' : undefined
-}
-
-/** `prop` com o desenho na forma que o mapa guarda. Mesma referência se nada muda. */
-function comDesenhoGravado(prop: Prop, desenho: 'linhas' | undefined): Prop {
-  if (prop.mobiliaDesenho === desenho) return prop
-  const { mobiliaDesenho: _desenho, ...semDesenho } = prop
-  return desenho === undefined ? semDesenho : { ...semDesenho, mobiliaDesenho: desenho }
-}
-
-/**
- * A VISTA 3/4 DESTE MÓVEL (`Prop.mobiliaTresQuartos`, pedido de 15/11/2026) na
- * forma única que o mapa guarda: só `true` ou `false`, e só num tipo do
- * catálogo; o resto (texto, número, arquivo editado à mão) vira `undefined`,
- * e o móvel segue o mapa. Mesma porta na leitura do arquivo e na travessia
- * para o jogador.
- */
-export function normalizarTresQuartosDoMovel(tipo: unknown, valor: unknown): boolean | undefined {
-  return typeof valor === 'boolean' && ehTipoMobilia(tipo) ? valor : undefined
-}
-
-/** `prop` com a vista 3/4 dele na forma que o mapa guarda (`undefined` = sem o campo, segue o mapa). Mesma referência se nada muda. */
-export function comTresQuartosGravado(prop: Prop, tresQuartos: boolean | undefined): Prop {
-  if (prop.mobiliaTresQuartos === tresQuartos) return prop
-  const { mobiliaTresQuartos: _tresQuartos, ...semTresQuartos } = prop
-  return tresQuartos === undefined ? semTresQuartos : { ...semTresQuartos, mobiliaTresQuartos: tresQuartos }
-}
-
-/**
- * A VISTA DOS MÓVEIS da cena (`MapData.vistaDosMoveis`, Meio-Termo) na forma
- * única que o mapa guarda: só `'tres-quartos'`; o resto (o padrão "de cima",
- * texto torto, arquivo editado à mão) vira `undefined`.
- */
-export function lerVistaDosMoveis(valor: unknown): MapData['vistaDosMoveis'] {
-  return valor === 'tres-quartos' ? 'tres-quartos' : undefined
-}
-
-/**
- * A vista dos móveis como o jogador a recebe: só quando o recorte dele leva
- * algum móvel (é o único desenho que a lê). Sem móvel à vista, ou com a camada
- * dos objetos escondida, o campo nem sai. A escolha de cada móvel
- * (`Prop.mobiliaTresQuartos`) vai com o próprio móvel (`mobiliaParaJogador`).
- */
-export function vistaDosMoveisParaJogador(valor: unknown, propsDoRecorte: readonly Pick<Prop, 'mobilia'>[]): MapData['vistaDosMoveis'] {
-  const vista = lerVistaDosMoveis(valor)
-  return vista !== undefined && propsDoRecorte.some((p) => ehTipoMobilia(p.mobilia)) ? vista : undefined
-}
-
-/**
- * Móvel de silhueta redonda (a elipse dentro do retângulo), visto de cima: o
- * barril e a fogueira. De lado a fogueira é o perfil das pedras
- * (`contornoDeLado`), não a elipse.
- */
-export function ehMovelRedondo(tipo: TipoMobilia | undefined, vista: VistaMobilia = 'frente'): boolean {
-  // Peças novas redondas (a mesa redonda, o vaso e o poço) não têm vista de lado.
-  if (ehPecaNova(tipo)) return FICHAS_DAS_PECAS_NOVAS[tipo].redonda
-  return tipo === 'barril' || (tipo === 'fogueira' && vista === 'frente')
-}
-
-/**
- * Móvel VAZADO: sem a caixa chapada da silhueta atrás, só o glifo. É a cerca —
- * mourões e fio, com o chão aparecendo entre eles (`pixi/drawPropSilhouettes.ts`).
- */
-export function ehMovelVazado(tipo: TipoMobilia | undefined): boolean {
-  // A sebe (MT5) também: o provisório dela é só a faixa (`tracosDoGlifo`), sem a caixa reta atrás da curva.
-  // O muro de fogo (15/11/2026) também: a caixa dele é a do traço inteiro, e o muro é só a faixa em volta da linha.
-  return tipo === 'cerca' || tipo === 'sebe' || tipo === 'muroDeFogo'
-}
-
-/**
- * Tipos com a geometria da cerca e a VOLTA (`Prop.mobiliaCurva`): a cerca e a
- * sebe (MT5). A alça de curvar, o arrasto, a leitura do arquivo, a travessia
- * para o jogador e o desenho leem esta lista.
- */
-export function aceitaCurva(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'cerca' || tipo === 'sebe'
-}
-
-/**
- * Móveis que moram no CHÃO, por baixo de todo objeto: o tapete e o tapete
- * longo (MT5), a ponte (03/11/2026: o caminho em que se anda, com o barril
- * e a carroça por cima dela), o campinho de futebol (10/11/2026: o gramado em
- * que se joga), a horta e o canteiro de flores (11/11/2026: o pedaço de chão
- * em que o mestre põe o espantalho, a estátua ou o lampião, que ficam por
- * cima; os dois não são rentes, mas o que está dentro deles conta mais que o
- * que está encostado atrás), o palco de bardo (11/11/2026: a banqueta, o baú
- * ou o token em cima do tablado saem por cima dele; como objeto comum, a 3/4
- * ordena pela base, e a banqueta no meio do tablado sairia por baixo), a
- * plantação em fileiras (11/11/2026: o pedaço de roça, rente como o campinho,
- * em que o mestre põe o espantalho, o arado ou as fichas, que ficam por cima),
- * o ringue de luta (11/11/2026: como o palco, a ficha no meio da lona sai
- * por cima da corda da frente e dos postes, que são altos mas não a tapam), o
- * píer (11/11/2026: como a ponte, o token anda no tabuado e o que o mestre põe
- * em cima sai por cima; as estacas sobem, mas ficam nas bordas compridas, fora
- * da faixa em que se anda), a cela com grade (11/11/2026: como o palco, o catre,
- * o balde ou o baú que o mestre põe dentro saem por cima das lajes; o preço é
- * o mesmo, o que está dentro também sai por cima da grade da frente), a
- * armadilha de espinhos (11/11/2026: como a horta, o que o mestre põe em cima
- * dela, os ossos ou a armadura despedaçada, sai por cima dos espinhos), o
- * círculo mágico (11/11/2026: o giz no chão, rente como o campinho, em que o
- * mestre põe o altar, o braseiro ou as fichas) e o sangue no chão (11/11/2026:
- * a poça e o rastro, rentes como o círculo; o potro, a cadeira ou a ficha que
- * o mestre põe em cima saem por cima da mancha) e os quatro montes do tesouro
- * (12/11/2026: o de ouro, o de moedas, o de diamantes e o de joias, chão COM
- * altura, como a armadilha; o baú, o trono ou a ficha que o mestre põe em cima
- * saem por cima do monte) e a ponte levadiça (14/11/2026: como a ponte, o
- * token anda no tabuleiro e o que o mestre põe em cima sai por cima; as
- * correntes sobem até o eixo, mas ficam nas beiras) e a prancha do navio
- * (14/11/2026: como o píer, o token anda por cima das tábuas), a arquibancada
- * de torneio (14/11/2026: como o palco, a ficha sentada nos degraus sai por
- * cima das tábuas), o bueiro (14/11/2026: rente como o círculo, o token pisa
- * na grade) e o tapete de banheiro (15/11/2026: como o tapete, o token pisa no
- * pelo e o vaso, a banheira ou o box que o mestre põe em cima sai por cima), o
- * alçapão (16/11/2026: rente como o bueiro, o token pisa na tampa e chega ao
- * pino de viagem de mão única que ele marca) e o deck de madeira (16/11/2026:
- * como o píer, o token anda nas tábuas; os pilares sobem, mas ficam nas beiras). O píer, a ponte
- * levadiça e a prancha não são a ponte: o que é só da ponte (as
- * formas Madeira, Pedra e Corda, o material de cada forma) pergunta por
- * `'ponte'` pelo nome. A teia de aranha é rente, mas NÃO mora aqui: fica por
- * cima do móvel em que o mestre a encosta.
- * A ordem de desenho, o contêiner do chão do editor e o clique (que pega o
- * tapete, a ponte, o campinho, a horta, o canteiro, o palco, a plantação, o
- * ringue, o píer, a cela, a armadilha, o círculo, o sangue, os montes, a
- * ponte levadiça, a prancha, a arquibancada, o bueiro, o tapete de banheiro, o
- * alçapão e o deck por último) leem esta lista. Os degraus para o canal e a
- * cisterna (08/12/2026, o esgoto) moram aqui como o bueiro e o fosso: descem
- * do chão, nada deles sobe.
- */
-export function ehMovelDoChao(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna'
-}
-
-/**
- * Móveis que BARRAM A PASSAGEM da ficha do jogador de saída (pedido do mestre
- * de 12/11/2026: "esse tipo de construto mais grande como o cata-vento e
- * alguns outros tem que ter uma colisão para os jogadores não passarem por
- * dentro"): as construções e os objetos grandes de rua. O resto (móvel de
- * sala, cerca, tenda em que se entra) não barra. Quem monta o obstáculo e
- * decide o que nunca barra (objeto de chão, item, secreto, escondido) é
- * `lib/obstaculosDeObjeto.ts`; o mestre atravessa sempre.
- * As duas torres do lote 17 (12/11/2026: "tem que ter um colisão para os
- * jogadores não passarem por dentro") barram: a de vigia com o quadrado da
- * caixa; a de pedra com a elipse encolhida à parede desenhada (0,8 da caixa,
- * `PEGADA_SOLIDA` em `lib/obstaculosDeObjeto.ts`).
- * A TENDA de acampamento (`tenda`) NÃO barra de saída, como a tenda de
- * adivinha: dá para entrar, e o mestre liga "Barra a passagem" se quiser.
- * CONSTRUÇÕES (12/11/2026): o padrão das 19 construções vem da regra de
- * fábrica delas (`lib/mobilia/construcoes.ts`; a antena parabólica passou a
- * barrar); aqui ficam só os 7 obstáculos grandes do Objeto que barram.
- * O CERCO de 14/11/2026: a catapulta e a balista barram, como a carroça (são
- * máquinas cheias, sobre rodas ou num pé em X). O aríete com teto não barra
- * de saída, como a tenda: a tartaruga é feita para se entrar debaixo dela; a
- * escada de cerco também não, deitada no chão passa-se por cima.
- * O MURO DE FOGO (15/11/2026) barra de saída, por decisão do mestre: é para
- * isso que ele serve; a chave do painel o deixa atravessável.
- * O CARRO ANTIGO (16/11/2026, lote L2 das referências) barra como a carroça:
- * um veículo cheio de 3 casas. O elevador antigo NÃO barra: a ficha tem de
- * pisar no pino da cabine de transporte que ele cobre.
- */
-export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
-  if (ehConstrucao(tipo)) return construcaoBarraDeFabrica(tipo)
-  return tipo === 'muroDeFogo' || tipo === 'pedrasERochas' || tipo === 'arvoreSeca' || tipo === 'carroca' || tipo === 'carrocaQuebrada' || tipo === 'tonelDeAdega' || tipo === 'catapulta' || tipo === 'balista' || tipo === 'carroAntigo' || tipo === 'jaulaDeChao' || tipo === 'gradeDeCorredor' || tipo === 'pilarComBraseiro' || tipo === 'colunaLisa' || tipo === 'pilastraQuadrada' || tipo === 'cabecaColossal' || tipo === 'cercaDeAlambrado' || tipo === 'balaustradaDeCamarote' || tipo === 'pocoDeSangue'
-}
-
-/**
- * Móveis que moram EM CIMA da mesa, por cima de todo objeto: os Pratos (a mesa
- * posta, 28/10/2026) e o prato de carne no osso (14/11/2026: mesa posta como
- * os pratos, com o mesmo perfil da 3/4, que sobe a altura do tampo), e a
- * máquina de escrever e o centro de mesa (16/11/2026, lotes L1 e L2 das
- * referências: mesa posta, com o mesmo perfil). O avesso
- * do tapete: a ordem de desenho (de cima e 3/4), o contêiner da mesa posta do
- * editor e o clique (que pega os pratos primeiro) leem esta lista.
- */
-export function ehMovelDeCimaDaMesa(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires'
-}
-
-/**
- * As CAMAS, com as TRÊS cores (madeira, cobertor e travesseiro): a de solteiro
- * (o id antigo `catre`) e a de casal (11/11/2026). As cores de tecido moram em
- * `Prop.mobiliaCorDoCobertor` e `mobiliaCorDoTravesseiro` e só valem nelas: a
- * porta dessas cores (`normalizarCorDeTecido`: arquivo, edição e travessia),
- * a troca de tipo (`semTecidoForaDaCama`), o painel de materiais
- * (`components/MaterialDaPeca.tsx`) e a imagem (`pixi/rasterDosMoveis.ts`)
- * leem esta lista. As áreas de tecido do desenho em LINHAS (`regioesDaCama`)
- * continuam só da cama de solteiro: a de casal é peça nova, sai sempre com
- * textura, e o provisório dela são só os traços.
- */
-export function ehCama(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'catre' || tipo === 'camaDeCasal'
-}
-
-/** Lados do polígono que imita a elipse: redondo a olho no zoom máximo, poucos pontos. */
-export const LADOS_DA_ELIPSE = 32
-
-/**
- * Pontos da elipse inscrita no retângulo `largura` x `altura`, centro na
- * origem, sem giro, a partir do ponto mais à direita no sentido horário da tela.
- */
-export function pontosDaElipse(largura: number, altura: number, lados = LADOS_DA_ELIPSE): { x: number; y: number }[] {
-  const pontos: { x: number; y: number }[] = []
-  for (let i = 0; i < lados; i += 1) {
-    const angulo = (2 * Math.PI * i) / lados
-    pontos.push({ x: (largura / 2) * Math.cos(angulo), y: (altura / 2) * Math.sin(angulo) })
-  }
-  return pontos
-}
-
-/** O móvel pronto para `addProp`: objeto sem imagem, com o tipo, centrado em `centro`. */
-export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, grade: number, id: string): Prop {
-  return {
-    id,
-    src: '',
-    x: centro.x,
-    y: centro.y,
-    ...tamanhoPadrao(tipo, 'frente', grade),
-    linkedMapPath: null,
-    mobilia: tipo,
-  }
-}
 
 /** Um traço reto do glifo, em px de mundo, com o CENTRO do móvel na origem e sem giro. */
 export interface TracoDoGlifo {
@@ -719,32 +277,6 @@ const LADOS_DO_MOURAO = 12
 const ANGULO_DO_PEDACO_DO_FIO = Math.PI / 64
 /** Pedaço do arco do contorno da cerca curva (clique, borracha, seleção): mais grosso que o do fio, ninguém o vê. */
 const ANGULO_DO_PEDACO_DO_CONTORNO = Math.PI / 32
-
-/** Maior volta da cerca curva, em graus: meia volta, o mesmo limite da escada. */
-export const CERCA_VOLTA_MAXIMA = STAIR_CURVE_MAX_TURN_DEGREES
-
-/**
- * A volta da cerca na forma única que o mapa guarda: número finito, limitado a
- * meia volta, e só na cerca; zero (a reta) e qualquer outra coisa viram
- * `undefined`. É a mesma porta na leitura do arquivo, na edição, na travessia
- * para o jogador e no desenho.
- */
-export function normalizarCurvaDaCerca(tipo: TipoMobilia | undefined, valor: unknown): number | undefined {
-  if (!aceitaCurva(tipo) || typeof valor !== 'number' || !Number.isFinite(valor) || valor === 0) return undefined
-  return Math.max(-CERCA_VOLTA_MAXIMA, Math.min(CERCA_VOLTA_MAXIMA, valor))
-}
-
-/** A volta que vale para o objeto, em graus: 0 fora da cerca, sem curva ou com valor torto. */
-export function voltaDaCerca(prop: Pick<Prop, 'mobilia' | 'mobiliaCurva'>): number {
-  return normalizarCurvaDaCerca(prop.mobilia, prop.mobiliaCurva) ?? 0
-}
-
-/** `prop` com a volta na forma que o mapa guarda: o campo só existe na cerca curva. Mesma referência se nada muda. */
-export function comCurvaGravada(prop: Prop, volta: number | undefined): Prop {
-  if (prop.mobiliaCurva === volta) return prop
-  const { mobiliaCurva: _curva, ...semCurva } = prop
-  return volta === undefined ? semCurva : { ...semCurva, mobiliaCurva: volta }
-}
 
 /** Mourões da cerca (centros, no referencial do objeto), o raio de todos eles e o arco da cerca curva. */
 export interface GeometriaDaCerca {
