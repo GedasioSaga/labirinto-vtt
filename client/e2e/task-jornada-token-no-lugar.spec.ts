@@ -57,15 +57,15 @@ interface Disco {
   r: number
 }
 
-/** Sala desenhada com a ferramenta Sala, em px de tela = px de mundo (câmera 1:1 ao abrir). */
+/** Sala desenhada com a ferramenta Sala, em px de tela = px de mundo (câmera 1:1 depois do Ctrl+0). */
 const SALA = { x1: 448, y1: 192, x2: 1152, y2: 576 }
 /** Ponto da aresta de cima onde a jornada ancora a roda: dentro da sala e longe do painel. */
 const X_ANCORA = 900
 /** Um giro de roda (deltaY em px). Negativo = aproximar (`resolveMapWheel` → `zoomAt`). */
 const GIRO_RODA = -200
 const GIROS = 4
-/** Canto vazio do canvas, fora da sala e acima do HUD de zoom (canto inferior direito). */
-const VAZIO: Ponto = { x: 1200, y: 620 }
+/** Ponto vazio do canvas, acima da sala: continua fora dela depois de aproximar a vista. */
+const VAZIO: Ponto = { x: 1100, y: 110 }
 /** Quanto a cor de um pixel pode se afastar da cor lida da parede, por canal. */
 const TOLERANCIA_COR = 20
 /**
@@ -252,6 +252,15 @@ async function medir(page: Page, foto: Foto, larguraCss: number, faixaCalibragem
 
 const distanciaCor = (a: Cor, b: Cor): number => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 async function ferramenta(page: Page, nome: string) {
   await page.getByRole('button', { name: nome, exact: true }).click()
 }
@@ -336,19 +345,21 @@ async function montarCenario(page: Page): Promise<Cenario> {
   await page.mouse.move(caixa.x + VAZIO.x, caixa.y + VAZIO.y)
   await page.waitForTimeout(150)
 
-  // Maior quadrado centrado na vista que não encosta no painel da esquerda nem
-  // na barra de cima — medidos no DOM, não chutados.
+  // Maior quadrado centrado na vista que não encosta no livro da esquerda, no nome
+  // do mapa (em cima) nem na barra de ferramentas (embaixo) — medidos no DOM, não chutados.
   const trilho = await page.getByRole('complementary', { name: 'Livro do mestre' }).boundingBox()
+  const nomeDoMapa = await page.getByRole('button', { name: /Mapa sem título/ }).first().boundingBox()
   const barra = await page.locator('.lb-toolbar').first().boundingBox()
   const bordaEsquerda = trilho ? trilho.x + trilho.width + 16 : caixa.x + 16
-  const bordaSuperior = barra ? barra.y + barra.height + 16 : caixa.y + 16
+  const bordaSuperior = nomeDoMapa ? nomeDoMapa.y + nomeDoMapa.height + 16 : caixa.y + 16
+  const bordaInferior = barra ? barra.y - 16 : caixa.y + caixa.height - 16
   const raioJanela = Math.floor(
     Math.min(
       300,
       centro.x - bordaEsquerda,
       caixa.x + caixa.width - 16 - centro.x,
       centro.y - bordaSuperior,
-      caixa.y + caixa.height - 16 - centro.y,
+      bordaInferior - centro.y,
     ),
   )
   expect(raioJanela, 'não sobrou área de canvas livre de painel para medir').toBeGreaterThan(120)
@@ -396,6 +407,7 @@ async function avisosVisiveis(page: Page): Promise<string[]> {
 
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  await cameraUmParaUm(page)
 })
 
 test('controle positivo: a régua enxerga a parede que o usuário desenhou e não confunde chão com parede', async ({ page }) => {
