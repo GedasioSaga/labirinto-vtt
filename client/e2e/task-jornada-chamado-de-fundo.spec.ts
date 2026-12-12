@@ -55,7 +55,6 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { SIGNAL_MIN_INTERVAL_MS } from '../src/lib/signals'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -82,8 +81,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -143,7 +140,8 @@ const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** "Bruno chamou em Cripta Rubra" (texto do pedido G6). */
 const CHAMADO_DE_BRUNO = new RegExp(`${J2}[^]*chamou em[^]*${escapar(CENA_B)}`)
 const QUALQUER_CHAMADO = /chamou em/
-const BRUNO_CHAMOU = new RegExp(`${J2} chamou`)
+/** O aviso diz também a ficha de quem chamou: "Bruno (Machado) chamou em...". */
+const BRUNO_CHAMOU = new RegExp(`${J2}( \\([^)]*\\))? chamou`)
 
 // ───────────────────────────────────────────────────────────────────────────
 // A aventura no disco: Salão com a ficha de Ana, Cripta com a de Bruno
@@ -324,7 +322,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await expect(entradaDaCena(lista, CENA_B), `a lista de Cenas deveria ter "${CENA_B}"`).toBeVisible()
 
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -409,7 +407,7 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
@@ -661,16 +659,33 @@ async function vigiaDoPingDeAna(mestre: Page): Promise<{ vigiar: () => Promise<n
 // Gestos e o aviso
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-/** Ponto do mundo → ponto da tela do jogador, com a câmera de "encaixar a cena". */
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** Tocar e SEGURAR parado no mapa: o gesto do sinal. */
 async function segurar(j: Jogador, p: Ponto): Promise<void> {
-  const alvo = naTela(p)
+  const alvo = await naTela(j.page, p)
   await j.page.mouse.move(alvo.x, alvo.y)
   await j.page.mouse.down()
   await j.page.waitForTimeout(SEGURAR_MS)
