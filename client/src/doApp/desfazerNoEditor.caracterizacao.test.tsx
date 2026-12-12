@@ -94,6 +94,22 @@ describe('App: desfazer pelo teclado', () => {
     })
   })
 
+  it('Ctrl+K leva o cursor à busca dos objetos do mapa; fora do editor não faz nada', async () => {
+    await act(async () => root.render(<App />))
+    tecla('k')
+    const noMenu = document.activeElement?.tagName ?? null
+    await abrirOEditor()
+    tecla('k')
+    await act(async () => new Promise((pronto) => setTimeout(pronto, 0)))
+    const foco = document.activeElement
+    expect({
+      noMenu,
+      tag: foco?.tagName,
+      tipo: foco?.getAttribute('type'),
+      rotulo: foco?.getAttribute('aria-label') ?? foco?.getAttribute('placeholder'),
+    }).toMatchSnapshot()
+  })
+
   it('o arrasto de um deslizante do painel é um passo só, e o Ctrl+Z no meio dele desfaz o arrasto inteiro', async () => {
     await abrirOEditor()
     act(() => useMapStore.getState().setSelection([{ kind: 'region', id: REGIAO.id }]))

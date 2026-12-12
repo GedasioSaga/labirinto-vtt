@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: a batalha na cena aberta > ligar põe a faixa e o Judge no centro (mapa sem fichas); desligar tira 1`] = `
+{
+  "antes": {
+    "faixas": [],
+    "judge": null,
+    "marca": null,
+  },
+  "depois": {
+    "faixas": [],
+    "judge": null,
+    "marca": null,
+  },
+  "ligada": {
+    "faixas": [
+      "bt-faixa",
+    ],
+    "judge": {
+      "x": 325,
+      "y": 225,
+    },
+    "marca": "mestre",
+  },
+}
+`;

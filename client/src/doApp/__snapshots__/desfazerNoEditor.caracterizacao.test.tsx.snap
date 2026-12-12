@@ -1,5 +1,14 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`App: desfazer pelo teclado > Ctrl+K leva o cursor à busca dos objetos do mapa; fora do editor não faz nada 1`] = `
+{
+  "noMenu": "BUTTON",
+  "rotulo": "Sala, porta, pino, token ou texto",
+  "tag": "INPUT",
+  "tipo": "search",
+}
+`;
+
 exports[`App: desfazer pelo teclado > o arrasto de um deslizante do painel é um passo só, e o Ctrl+Z no meio dele desfaz o arrasto inteiro 1`] = `
 {
   "mudouNoArrasto": true,

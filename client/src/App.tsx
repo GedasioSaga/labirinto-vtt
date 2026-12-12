@@ -48,16 +48,12 @@ import { isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
-import { deveAvisarJogadores, efeitosDaCena, esperandoOMestre, judgeDaCena, useBatalhaStore, vezTokenIdDaCena } from './stores/batalhaStore'
-import { deveAvisarJogadoresDBT, esperandoOMestreDBT, useBatalhaDBTStore, vezTokenIdDaCenaDBT } from './stores/batalhaDBTStore'
+import { deveAvisarJogadores, useBatalhaStore } from './stores/batalhaStore'
+import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from './stores/batalhaDBTStore'
 import { PaginaDaBatalhaDBT } from './components/dbt/batalha/PaginaDaBatalhaDBT'
-import { escolherFichaDoMestreDBT, useMiraDBT } from './components/dbt/batalha/miraDBT'
+import { escolherFichaDoMestreDBT } from './components/dbt/batalha/miraDBT'
 import { FaixaDoMestreDBT } from './components/dbt/batalha/FaixaDoMestreDBT'
 import { EfeitosDoMestreDBT } from './components/dbt/batalha/EfeitosDBT'
-import { useJudgeDBT } from './components/dbt/batalha/judgeDBT'
-import { MOTOR_DRAGON_BALL, motorDoSistema } from './lib/motores'
-import { gravarJudgeLembrado, judgeInicial, lerJudgeLembrado } from './lib/batalha/judge'
-import { ultimoGestoDoJudge } from './pixi/judgeDoMapa'
 import { carryRefsOf } from './lib/carry'
 import { consertarNaAventura } from './stores/revisaoAventura'
 import { useFollowPlayer } from './stores/useFollowPlayer'
@@ -114,7 +110,6 @@ import {
   periodoDaSessao,
   sceneList,
   sceneMaps,
-  sistemaAtivo,
   subscribeToServedScenes,
   subscribeToTravelLinks,
   useAdventureStore,
@@ -131,15 +126,12 @@ import { ChipDaCena } from './components/livro/ChipDaCena'
 import { FaixaDoMestre } from './components/batalha/FaixaDoMestre'
 import { EfeitosDoMestre, ReacaoDoMestreNoCentro } from './components/batalha/BatalhaDoMestre'
 import { tremer } from './components/batalha/EfeitosDaBatalha'
-import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre, useMiraDoMestre } from './components/batalha/miraDoMestre'
+import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from './components/batalha/miraDoMestre'
 import { escolherCasaDoMestre, useColocacaoDoMestre } from './components/batalha/colocacaoDoMestre'
 import { AvisoDaColocacao } from './components/batalha/InvocacoesDoMestre'
-import { fotosComAFormaVisivel, fotosDaFormaDBT, fotosDaFormaDoMestre, selosNasFichasDoMestre, useFotosEstaveis, useSelosEstaveis } from './components/batalha/marcasNoMapa'
-import { formasVisiveisDoMapa } from './lib/mudarFicha'
-import { useImagemDaMesa } from './components/ImagemDaMesa'
 import { MarcasDaCena } from './components/MarcasDaCena'
 import { PlaceTreeSection } from './components/PlaceTreeSection'
-import { currentObjectKey, isFindObjectShortcut } from './lib/mapObjects'
+import { currentObjectKey } from './lib/mapObjects'
 import type { ToolVariantBindings } from './components/ToolVariantMenu'
 import { framePlace, goToMapObject } from './stores/mapObjectNavigation'
 import { fontesDaBusca, irAoAchado, mandarFichaPara } from './stores/buscaDoMestre'
@@ -176,7 +168,7 @@ import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore
 import type { FogoAoVivo } from './net/fogoNoHost'
 import { RpgDialogs } from './components/RpgDialogs'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
-import { sistemaPorId, useRpgStore } from './stores/rpgStore'
+import { useRpgStore } from './stores/rpgStore'
 import { ExportImageDialog } from './components/ExportImageDialog'
 import type { MapImageExporter } from './lib/mapImageExport'
 import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
@@ -202,7 +194,6 @@ import { moedasDe } from './lib/troca'
 import { mochilaComAVagaAcesa } from './lib/luzDoItem'
 import {
   ACOES_DAS_PAREDES_AO_REDOR,
-  armazemDoJudge,
   AVISO_DE_CENA_APAGADA_MS,
   currentTableId,
   lerAlvoDaFicha,
@@ -236,6 +227,8 @@ import { acoesDoArquivo } from './doApp/arquivoDoEditor'
 import { acoesDaSala } from './doApp/salaDoEditor'
 import { useDeslizantesEDesfazer } from './doApp/useDeslizantesEDesfazer'
 import { useDiscoDoEditor } from './doApp/useDiscoDoEditor'
+import { useAtalhosEBarraDoEditor } from './doApp/atalhosEBarraDoEditor'
+import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -831,102 +824,24 @@ function App() {
   const followingId = useFollowStore((state) => state.playerId)
   // Marcas "vamos para cá" no canvas do mestre: só as da cena aberta (as de fundo têm coordenadas de outro mapa).
   const openSceneId = adventure === null ? null : activeSceneId
-  // MODO BATALHA (B5): a chave da cena aberta, a mesma de `tableSceneKey(world.open)` (o id da cena, senão o do mapa).
-  const chaveDaCenaAberta = activeSceneId ?? map.id
-  const batalhaNaCenaAberta = useBatalhaStore((state) => Object.hasOwn(state.cenas, chaveDaCenaAberta))
-  // BATALHA DBT: flag própria. A de cima liga montagens do One Piece (faixa, efeitos, mira, Judge) e não muda.
-  const batalhaDBTNaCenaAberta = useBatalhaDBTStore((state) => Object.hasOwn(state.cenas, chaveDaCenaAberta))
-  const vezTokenIdDBT = useBatalhaDBTStore((state) => vezTokenIdDaCenaDBT(state, chaveDaCenaAberta))
-  const esperandoNaBatalhaDBT = useBatalhaDBTStore((state) => esperandoOMestreDBT(state, chaveDaCenaAberta))
-  // BATALHA F1 (S4): a ficha da vez ganha o anel com o pulso de chegada no mapa do mestre (One Piece ou DBT).
-  const vezTokenId = useBatalhaStore((state) => vezTokenIdDaCena(state, chaveDaCenaAberta)) ?? vezTokenIdDBT
-  const esperandoNaBatalha = useBatalhaStore((state) => esperandoOMestre(state, chaveDaCenaAberta)) + esperandoNaBatalhaDBT
-  // BATALHA F3 (fatia J): o Judge da cena aberta e o último gesto dele na fila (o desfazer do mestre ergue a carta).
-  const judgeNaCenaAberta = useBatalhaStore((state) => judgeDaCena(state, chaveDaCenaAberta))
-  const gestoDoJudge = useBatalhaStore((state) => ultimoGestoDoJudge(efeitosDaCena(state, chaveDaCenaAberta)))
-  // BATALHA F3 (fatia T): a imagem da forma e os selos nas fichas do mapa; o mesmo objeto enquanto nada muda.
-  const turnosDaCenaAberta = useBatalhaStore((state) => (Object.hasOwn(state.cenas, chaveDaCenaAberta) ? state.cenas[chaveDaCenaAberta].turnos : undefined))
-  const resolverDaMesa = useImagemDaMesa()
-  // Dragon Ball (análise 18/11/2026, 2.3): a forma ativa com imagem troca a foto do token, como no One Piece.
-  const combatentesDBTDaCena = useBatalhaDBTStore((state) => (Object.hasOwn(state.cenas, chaveDaCenaAberta) ? state.cenas[chaveDaCenaAberta].combatentes : undefined))
-  const fotosDaBatalha = useMemo(
-    () =>
-      fotosDaFormaDoMestre(turnosDaCenaAberta, personagensEmUso, resolverDaMesa) ??
-      (combatentesDBTDaCena === undefined
-        ? null
-        : fotosDaFormaDBT(
-            Object.values(combatentesDBTDaCena).map((c) => ({ tokenId: c.id, imagem: c.transformacao?.imagem })),
-            resolverDaMesa,
-          )),
-    [turnosDaCenaAberta, combatentesDBTDaCena, personagensEmUso, resolverDaMesa],
-  )
-  const selosNasFichas = useSelosEstaveis(useMemo(() => selosNasFichasDoMestre(turnosDaCenaAberta), [turnosDaCenaAberta]))
-  const aventuraDoJudge = adventure?.id ?? null
-  // A batalha ligou sem Judge. O Iniciar já o põe perto do grupo (`judgeNoMapaDaBatalha` no `ControleDaBatalha`); isto é a
-  // reserva (hex, ninguém no mapa, nenhuma casa livre, batalha retomada sem Judge): o lugar onde o mestre o deixou neste
-  // mapa se está a até 6 blocos da primeira ficha da ordem, senão 2 casas ao norte dela, senão o centro (`judgeInicial`).
-  useEffect(() => {
-    if (!batalhaNaCenaAberta || judgeNaCenaAberta !== null) return
-    const cena = useBatalhaStore.getState().cenas[chaveDaCenaAberta]
-    if (cena === undefined) return
-    const aberto = useMapStore.getState().map
-    const primeiroId = cena.turnos.cartas[0]?.tokenId
-    const primeira = primeiroId === undefined ? undefined : aberto.tokens.find((token) => token.id === primeiroId)
-    const largura = aberto.width * aberto.grid
-    const altura = aberto.height * aberto.grid
-    // O centro da casa do meio (os pés numa casa, como a ficha).
-    const centro = { x: (Math.floor(aberto.width / 2) + 0.5) * aberto.grid, y: (Math.floor(aberto.height / 2) + 0.5) * aberto.grid }
-    const inicial = judgeInicial(
-      lerJudgeLembrado(armazemDoJudge(), aventuraDoJudge, chaveDaCenaAberta),
-      primeira === undefined ? null : { x: primeira.x, y: primeira.y },
-      centro,
-      aberto.grid,
-      { largura, altura },
-    )
-    useBatalhaStore.getState().moverJudge(chaveDaCenaAberta, inicial.x, inicial.y)
-  }, [batalhaNaCenaAberta, judgeNaCenaAberta, chaveDaCenaAberta, aventuraDoJudge])
-  /** O mestre soltou o Judge numa casa: vai à sessão (e aos jogadores) e fica lembrado neste mapa. */
-  const soltarJudge = useCallback(
-    (x: number, y: number) => {
-      if (!useBatalhaStore.getState().moverJudge(chaveDaCenaAberta, x, y)) return
-      gravarJudgeLembrado(armazemDoJudge(), aventuraDoJudge, chaveDaCenaAberta, { x, y })
-    },
-    [chaveDaCenaAberta, aventuraDoJudge],
-  )
-  /** BATALHA F2 (S4): "Escolher no mapa" ligado no painel da vez do NPC. */
-  const miraDoMestreLigada = useMiraDoMestre((state) => state.mirando)
-  /** BATALHA DBT: o "Escolher no mapa" do painel Dragon Ball; mira separada, uma batalha não acende a da outra. */
-  const miraDBTLigada = useMiraDBT((state) => state.mirando)
-  /**
-   * BATALHA DBT: a mesa (aventura ou pasta) roda no motor Dragon Ball Tales.
-   * Escolhe a página Batalha do livro; sem sistema ou em outro motor, é a do One Piece de sempre.
-   */
-  const idDoSistemaDaMesa = useAdventureStore(sistemaAtivo)
-  // MUDAR FICHA: fora da batalha, o token mostra a imagem do cartão `formaVisivel` da ficha ligada (a da batalha vence).
-  const sistemaDaMesa = useRpgStore((state) => sistemaPorId(state.biblioteca, idDoSistemaDaMesa))
-  const fotoDaForma = useFotosEstaveis(
-    useMemo(
-      () => fotosComAFormaVisivel(fotosDaBatalha, formasVisiveisDoMapa(map.tokens, personagensEmUso, sistemaDaMesa), resolverDaMesa),
-      [fotosDaBatalha, map.tokens, personagensEmUso, sistemaDaMesa, resolverDaMesa],
-    ),
-  )
-  const mesaDragonBall = useRpgStore((state) => motorDoSistema(sistemaPorId(state.biblioteca, idDoSistemaDaMesa)) === MOTOR_DRAGON_BALL)
-  /**
-   * BATALHA DBT: as peças Dragon Ball do mapa (faixa, efeitos, Judge) só com a
-   * mesa no motor Dragon Ball e a cena aberta na batalha DBT. A cena nunca fica
-   * nas duas batalhas; a última condição garante que as peças do One Piece e
-   * as DBT nunca aparecem juntas mesmo assim.
-   */
-  const batalhaDBTNaTela = mesaDragonBall && batalhaDBTNaCenaAberta && !batalhaNaCenaAberta
-  /**
-   * BATALHA DBT: a página Batalha do livro. Dragon Ball quando a cena está numa
-   * batalha DBT, ou quando a mesa é Dragon Ball e a cena não está numa One
-   * Piece; senão, a do One Piece. A batalha ligada vence o sistema da mesa:
-   * nenhuma fica sem a página que a encerra.
-   */
-  const paginaDaBatalhaDBT = batalhaDBTNaCenaAberta || (mesaDragonBall && !batalhaNaCenaAberta)
-  /** BATALHA DBT: o Judge da cena e o soltar dele (nasce sozinho na batalha que ligou sem ele). */
-  const judgeDBT = useJudgeDBT(chaveDaCenaAberta, aventuraDoJudge)
+  // A BATALHA NA CENA ABERTA (One Piece e Dragon Ball: a vez, o Judge, as fotos das formas e a mira): `doApp/useBatalhaNaCenaAberta.ts`.
+  const {
+    chaveDaCenaAberta,
+    batalhaNaCenaAberta,
+    batalhaDBTNaCenaAberta,
+    vezTokenId,
+    esperandoNaBatalha,
+    judgeNaCenaAberta,
+    gestoDoJudge,
+    fotoDaForma,
+    selosNasFichas,
+    soltarJudge,
+    miraDoMestreLigada,
+    miraDBTLigada,
+    batalhaDBTNaTela,
+    paginaDaBatalhaDBT,
+    judgeDBT,
+  } = useBatalhaNaCenaAberta({ activeSceneId, map, adventure, personagensEmUso })
   // Pedido de 18/11: a mesa da batalha (diálogo do meio ou janela à parte). O fio liga na montagem: a janela que sobreviveu
   // ao F5 da principal volta a receber o estado antes do primeiro clique.
   useEffect(() => iniciarMesaDaBatalha((texto) => useToastStore.getState().push('info', texto)), [])
@@ -1459,79 +1374,9 @@ function App() {
     registrarDepsDaMesa({ abrirNaMesa: abrirNaMesaPeloRoteiro, avisar: (texto) => useToastStore.getState().push('error', texto) })
   })
 
-  /**
-   * Onda 2, item 11 (Frente D) — Ctrl+S salva sem diálogo, só no editor; Ctrl+O
-   * faz o mesmo que o botão "Abrir..." da barra. Fica DEPOIS de `handleOpen`:
-   * as deps são lidas no render e um `const` ainda não declarado quebraria.
-   * `handleSave`/`handleOpen` entram nas deps (não memoizados) de propósito: eles
-   * fecham sobre `currentMapPath`/`map` via `persistMap`, então uma dep
-   * desatualizada salvaria no caminho ou conteúdo ERRADO — o mesmo cuidado que
-   * o app já toma em `pixi/PixiCanvas.tsx` lendo `useMapStore.getState()` fresco
-   * a cada gesto. Em campo de texto os dois ficam com o comportamento nativo.
-   * "Campo de texto" é o de `isEditableTarget` (onde a tecla vira texto): no
-   * interruptor, no rádio e no botão o Ctrl+S salva. Antes todo INPUT barrava,
-   * e o Ctrl+S logo depois de ligar o "Travado" ou a "Vista 3/4" não fazia nada.
-   */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (screen !== 'editor') return
-      const alvo = event.target instanceof HTMLElement ? event.target : null
-      if (alvo !== null && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
-      const ctrlOrCmd = event.ctrlKey || event.metaKey
-      if (!ctrlOrCmd || event.shiftKey || event.altKey) return
-      const key = event.key.toLowerCase()
-      if (key !== 's' && key !== 'o') return
-      event.preventDefault()
-      void (key === 's' ? handleSave() : handleOpen())
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [screen, handleSave, handleOpen])
-
-  // Altura da barra de ferramentas na raiz do editor (`--lb-topo-altura`): com
-  // o livro da mesa aberto, os avisos descem para logo abaixo dela
-  // (Toast.css). Ela quebra em mais linhas na janela estreita, daí medir.
-  useEffect(() => {
-    if (screen !== 'editor') return
-    const top = editorTopRef.current
-    const base = editorBaseRef.current
-    const root = editorRootRef.current
-    if (top === null || root === null || typeof ResizeObserver === 'undefined') return
-    // A barra de ferramentas mora no pé (fatia 6): o zoom e os dados sobem acima
-    // dela por `--lb-base-altura`, que também cresce quando a barra quebra.
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty('--lb-topo-altura', `${top.offsetHeight}px`)
-      if (base !== null) root.style.setProperty('--lb-base-altura', `${base.offsetHeight}px`)
-    })
-    observer.observe(top)
-    if (base !== null) observer.observe(base)
-    return () => observer.disconnect()
-  }, [screen])
-
-  // Ctrl+K — "Objetos do mapa" com o cursor na busca, de qualquer ponto do
-  // editor: abre a seção e foca o campo. Num campo de texto
-  // a tecla fica com o campo (`isFindObjectShortcut`).
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (screen !== 'editor') return
-      const target = event.target instanceof HTMLElement ? event.target : null
-      const pressed = isFindObjectShortcut({
-        key: event.key,
-        ctrlKey: event.ctrlKey,
-        metaKey: event.metaKey,
-        shiftKey: event.shiftKey,
-        altKey: event.altKey,
-        targetTagName: target?.tagName ?? '',
-        targetInputType: target instanceof HTMLInputElement ? target.type : undefined,
-        targetContentEditable: target?.isContentEditable ?? false,
-      })
-      if (!pressed) return
-      event.preventDefault()
-      procurarNoMapa()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [screen])
+  // ATALHOS DO EDITOR (Ctrl+S, Ctrl+O, Ctrl+K) e a medida da barra de ferramentas: `doApp/atalhosEBarraDoEditor.ts`.
+  // Fica DEPOIS de `handleOpen`: as deps dos efeitos são lidas no render.
+  useAtalhosEBarraDoEditor({ screen, handleSave, handleOpen, procurarNoMapa, editorTopRef, editorBaseRef, editorRootRef })
 
   // A MESA ONLINE no editor (abrir, fechar, o chat e o que o painel lê dela): `doApp/salaDoEditor.tsx`.
   // Depois de tudo o que ela lê estar declarado; quem a usa é o livro da mesa e o painel, abaixo.
