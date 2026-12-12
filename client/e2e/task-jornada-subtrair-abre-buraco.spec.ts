@@ -50,11 +50,11 @@ type Operacao = 'Somar' | 'Subtrair'
 const centro = (coluna: number, linha: number): Ponto => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
 const canto = (coluna: number, linha: number): Ponto => ({ x: coluna * GRADE, y: linha * GRADE })
 
-/** Chão de partida: retângulo das colunas 5..11 e linhas 4..8. */
-const CHAO_DE = canto(5, 4)
-const CHAO_ATE = canto(12, 9)
+/** Chão de partida: retângulo das colunas 7..13 e linhas 4..8, à direita do livro do mestre (x > 330). */
+const CHAO_DE = canto(7, 4)
+const CHAO_ATE = canto(14, 9)
 /** Ponto dentro do chão de partida mas FORA de qualquer forma de subtrair abaixo. */
-const CHAO_FORA_DA_FORMA = centro(5, 8)
+const CHAO_FORA_DA_FORMA = centro(7, 8)
 
 /**
  * O arrasto de cada forma, em volta de uma célula-alvo. O Pincel de blocos
@@ -96,7 +96,7 @@ async function temChao(page: Page, mundo: Ponto): Promise<boolean> {
 }
 
 async function ponteiroLonge(page: Page): Promise<void> {
-  const longe = await naTela(page, { x: 1200, y: 760 })
+  const longe = await naTela(page, { x: 1100, y: 120 })
   await page.mouse.move(longe.x, longe.y)
   await page.waitForTimeout(PINTURA_MS)
 }
@@ -139,7 +139,7 @@ async function pintarChaoDePartida(page: Page): Promise<void> {
   await pegarChao(page, 'Retângulo', 'Somar')
   await arrastar(page, CHAO_DE, CHAO_ATE)
   await expect
-    .poll(() => temChao(page, centro(8, 6)), { timeout: POLL_MS, message: 'o chão de partida não foi pintado' })
+    .poll(() => temChao(page, centro(ALVO_NO_CHAO.coluna, ALVO_NO_CHAO.linha)), { timeout: POLL_MS, message: 'o chão de partida não foi pintado' })
     .toBe(true)
   await expect
     .poll(() => temChao(page, CHAO_FORA_DA_FORMA), { timeout: POLL_MS, message: 'o chão de partida não chegou ao canto de controle' })
@@ -155,15 +155,25 @@ async function resetMap(page: Page) {
   })
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 /** Área vazia, longe do chão de partida. */
 const ALVO_VAZIO = { coluna: 16, linha: 6 }
 /** Célula no miolo do chão de partida. */
-const ALVO_NO_CHAO = { coluna: 8, linha: 6 }
+const ALVO_NO_CHAO = { coluna: 10, linha: 6 }
 
 test('CONTROLE POSITIVO: Somar com o Pincel de blocos pinta chão numa área vazia', async ({ page }) => {
   test.setTimeout(90_000)
