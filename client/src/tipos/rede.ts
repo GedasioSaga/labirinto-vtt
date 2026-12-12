@@ -51,3 +51,7 @@ export type { JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../net/proto
 // Batalha (One Piece): a mira no fio e a conexão do host.
 export type { BatalhaMiraMessage, MiraNaMesaNoFio } from '../net/protocoloDaBatalha'
 export type { ConexaoNaBatalha, SaidaDaBatalha } from '../net/batalhaNoHost'
+
+// Livro da mesa: a rede da cutscene e a ponte dos sons.
+export type { LugarDaCutscene, ResultadoDoTocar } from '../net/redeDaCutscene'
+export type { PonteDosSons } from '../net/ponteDosSons'

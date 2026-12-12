@@ -4,9 +4,17 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { resolverComBase } from '../../lib/midia'
 import { baseDaMidiaConhecida, baseDaMidiaNoMestre, urlDoVideoNoMestre } from '../../lib/midiaNoDisco'
 import { guardarQuadroDoVideo, pedirMiniaturaDoVideo } from '../../lib/miniaturaDoVideo'
-import { CUTSCENE_TITULO_MAX } from '../../net/protocol'
-import { assinarRedeDaCutscene, lugarDaRedeDaCutscene, redeDaCutscene, redeDaCutsceneEm, type LugarDaCutscene, type ResultadoDoTocar } from '../../net/redeDaCutscene'
-import { GALERIA_VIDEO_MAX_BYTES, mensagemDaFalha, tirarDaGaleria } from '../../net/nuvem/galeriaNaNuvem'
+import {
+  CUTSCENE_TITULO_MAX,
+  assinarRedeDaCutscene,
+  lugarDaRedeDaCutscene,
+  redeDaCutscene,
+  redeDaCutsceneEm,
+  GALERIA_VIDEO_MAX_BYTES,
+  mensagemDaFalha,
+  tirarDaGaleria,
+} from '../../servicos/cutscene'
+import type { LugarDaCutscene, ResultadoDoTocar } from '../../tipos/rede'
 import { DESFAZER_REMOCAO_MS, useCutscenesStore, VIDEO_MAX_BYTES, type Cutscene, type ExibicaoEmCurso } from '../../stores/cutscenesStore'
 import { useToastStore } from '../../stores/toastStore'
 import { Botao } from '../grimorio/Botao'
