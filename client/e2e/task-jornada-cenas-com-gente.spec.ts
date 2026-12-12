@@ -49,7 +49,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token } from '../src/types/map'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -78,8 +77,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO_A = '#1e8c8c'
 const CHAO_B = '#8c1e8c'
@@ -90,7 +87,8 @@ const COR_J2 = '#ff5a00'
 type Ponto = { x: number; y: number }
 type Foto = Awaited<ReturnType<Page['screenshot']>>
 
-const POS_J1: Ponto = { x: 700, y: 300 }
+/** Ana encostada no pino: só passa quem está a até uma casa dele. */
+const POS_J1: Ponto = { x: 850, y: 440 }
 const POS_J2: Ponto = { x: 820, y: 300 }
 const POS_ESCADA_A: Ponto = { x: 900, y: 440 }
 const POS_ESCADA_B: Ponto = { x: 1000, y: 300 }
@@ -114,8 +112,6 @@ const PIXELS_DE_BOLINHA = 12
 const RESIDUO = 3
 
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
-const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
-const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
 const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
 const VOCE_CHEGOU = /Você chegou/
 const RECUSADO = 'O mestre não deixou passar agora'
@@ -534,10 +530,32 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 // Gestos do jogador (os da régua da viagem)
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
+/**
+ * Ponto do mundo → ponto da página, pela câmera que o próprio canvas publica (`data-camera`).
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
+}
 
-function cabecaDoPino(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round((p.y - CABECA_DO_PINO) * CAMERA.scale + CAMERA.y) }
+function cabecaDoPino(page: Page, p: Ponto): Promise<Ponto> {
+  return naTela(page, { x: p.x, y: p.y - CABECA_DO_PINO })
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -547,15 +565,13 @@ async function tocar(page: Page, p: Ponto): Promise<void> {
   await page.mouse.up()
 }
 
-/** Cartão do pino de viagem → "Pedir para passar" → a pergunta → confirmar → "Aguardando o mestre…". */
+/** Cartão do pino de viagem → "Pedir para passar", num toque só (decisão 5 de 12/11/2026) → "Aguardando o mestre…". */
 async function pedirParaPassar(j: Jogador): Promise<void> {
-  await tocar(j.page, cabecaDoPino(POS_ESCADA_A))
+  await tocar(j.page, await cabecaDoPino(j.page, POS_ESCADA_A))
   const cartao = j.page.getByRole('dialog').filter({ hasText: ESCADA_A })
   await expect(cartao, `${J1}: tocar o pino deveria abrir o cartão com "${ESCADA_A}"`).toBeVisible({ timeout: ESPERA })
   await j.page.getByRole('button', { name: PEDIR_PARA_PASSAR }).click({ timeout: ESPERA })
-  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${J1}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
-  await j.page.getByRole('button', { name: CONFIRMAR_PEDIDO }).filter({ hasNotText: PEDIR_PARA_PASSAR }).first().click({ timeout: ESPERA })
-  await expect(j.page.getByText(AGUARDANDO).first(), `${J1}: depois de confirmar deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
+  await expect(j.page.getByText(AGUARDANDO).first(), `${J1}: depois de pedir deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
 }
 
 /** O aviso que espera, na tela do mestre, e os dois botões dele. */
