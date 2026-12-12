@@ -199,11 +199,6 @@ export function comMaximosDaRegra(
   return { personagem: saida, referencia: novaReferencia }
 }
 
-/** Troca a ficha estruturada do personagem. */
-export function comFicha(personagem: Personagem, mudar: (ficha: FichaDBT) => FichaDBT): Personagem {
-  return { ...personagem, dbt: mudar(fichaDe(personagem)) }
-}
-
 /** Jogador ou NPC (decisão do mestre). NPC ganha o bloco de ND; jogador perde (o modelo: "ausente no jogador"). */
 export function comTipo(personagem: Personagem, tipo: TipoDePersonagem): Personagem {
   if (personagem.tipo === tipo) return personagem

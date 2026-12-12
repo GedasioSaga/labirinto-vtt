@@ -3,8 +3,8 @@ import { catalogoDeCondicoes } from '../../../lib/condicoes/catalogo'
 import type { CondicaoPropria } from '../../../types/map'
 import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
 import type { ContextoDosRequisitos } from '../../../lib/batalha/requisitos/contexto'
-import { comoJson, lerMarcas, mesmaMarca, requisitosParaGuardar } from '../../../lib/batalha/requisitos/ler'
-import { VERSAO_DOS_REQUISITOS, type AcumuladorDaFicha, type ObjetoJson, type RequisitosDoCartao, type ValorJson } from '../../../lib/batalha/requisitos/modelo'
+import { comoJson, lerMarcas, mesmaMarca } from '../../../lib/batalha/requisitos/ler'
+import { VERSAO_DOS_REQUISITOS, type AcumuladorDaFicha, type ObjetoJson, type ValorJson } from '../../../lib/batalha/requisitos/modelo'
 import { cartoesDaAba, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { ehObjetoJson, type OpcoesDasFontes } from '../blocos/requisitosNaTela'
@@ -58,11 +58,6 @@ export function comEvoluir(cartao: CartaoDaFicha, todos: readonly ValorJson[] | 
 export function blocoParaLer(todos: readonly ValorJson[], qual: 'usar' | 'evoluir'): ObjetoJson {
   const grupo: ObjetoJson = { todos: [...todos] }
   return qual === 'usar' ? { v: VERSAO_DOS_REQUISITOS, usar: grupo } : { v: VERSAO_DOS_REQUISITOS, evoluir: { grupo, dura: 'umUso' } }
-}
-
-/** O bloco lido já pronto para gravar de novo (o mesmo JSON que `requisitosParaGuardar` dá). */
-export function blocoGuardado(bloco: RequisitosDoCartao): ObjetoJson {
-  return requisitosParaGuardar(bloco)
 }
 
 /**

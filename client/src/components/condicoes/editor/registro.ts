@@ -38,7 +38,7 @@ import { PecaVez } from './pecas/PecaVez'
  * deixou de valer sai, e o gatilho nunca fica sem efeito.
  *
  * API pública (estável para E4, E5 e E6): `AtributoDaPeca`, `PropsDaPecaDaCondicao`, `PecaDaCondicaoNaTela`,
- * `RegistroDasPecasDaCondicao`, `EntradasDasPecasDaCondicao`, `REGISTRO_DAS_PECAS_DA_CONDICAO`,
+ * `EntradasDasPecasDaCondicao`, `REGISTRO_DAS_PECAS_DA_CONDICAO`,
  * `entradaDaPecaDaCondicao`, `AjustesDoBoneco`, `AJUSTES_DO_BONECO_PADRAO`,
  * `BonecoBase`, `BONECO_BASE`, `AjustesQueContam`, `ajustesQueContam`, `TipoDaLinhaDoBoneco`, `LinhaDoBoneco`,
  * `AtributoNaRodada`, `RodadaDoBoneco`, `ResultadoDoBoneco`, `MotorDoBoneco`.
@@ -87,9 +87,6 @@ export interface PecaDaCondicaoNaTela<F extends FamiliaDaPecaDaCondicao> {
   nova: () => PecaDaCondicaoDa<F>
   Componente: ComponentType<PropsDaPecaDaCondicao<F>>
 }
-
-/** Uma entrada por família, cada uma com o tipo da própria peça. */
-export type RegistroDasPecasDaCondicao = { readonly [F in FamiliaDaPecaDaCondicao]?: PecaDaCondicaoNaTela<F> }
 
 /** O registro completo: toda família tem entrada (o tipo cobra, não só o leitor). */
 export type EntradasDasPecasDaCondicao = { readonly [F in FamiliaDaPecaDaCondicao]: PecaDaCondicaoNaTela<F> }

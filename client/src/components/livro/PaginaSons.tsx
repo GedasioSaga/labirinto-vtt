@@ -28,7 +28,7 @@ import { VolumeDoAparelho } from './paginaDosSons/VolumeDoAparelho'
 import './sons.css'
 
 // O que saiu para `paginaDosSons/` continua saindo daqui: quem importa a página não muda.
-export { BUSCA_A_PARTIR_DE, contagemDasPartes, gruposDaParte, NOME_DA_PARTE, type GrupoDeSons } from './paginaDosSons/bibliotecaNaPagina'
+export { contagemDasPartes, gruposDaParte } from './paginaDosSons/bibliotecaNaPagina'
 
 /*
  * PÁGINA SONS do livro da mesa (Sistema 4, sons ao vivo, fatia F3: só local).

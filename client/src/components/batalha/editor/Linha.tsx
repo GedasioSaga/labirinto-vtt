@@ -37,12 +37,3 @@ export function Linha({ prefixo, linha, nome, dica, brilho, children }: LinhaPro
     </section>
   )
 }
-
-/**
- * A linha que outra fase preenche (Golpe na ED1, Requisitos, Evolução,
- * Jogadores e Campos extras na ED5): o lugar já existe, com o que ela vai
- * responder, para a tela não mudar de forma quando ela chegar.
- */
-export function LinhaQueVem({ texto }: { texto: string }) {
-  return <p className="lb-ed__vem">{texto}</p>
-}

@@ -360,8 +360,7 @@ textarea.lb-ed__entrada {
     opacity: 0;
   }
 }
-.lb-ed__vazio,
-.lb-ed__vem {
+.lb-ed__vazio {
   margin: 0;
   font-size: var(--lb-font-size-sm);
   color: var(--lb-color-parchment-faint);
@@ -370,11 +369,6 @@ textarea.lb-ed__entrada {
   margin: 0;
   font-size: var(--lb-font-size-sm);
   color: var(--lb-color-parchment);
-}
-.lb-ed__vem {
-  padding: 8px 12px;
-  border: 1px dashed var(--lb-gr-filete-forte);
-  border-radius: var(--lb-radius-md);
 }
 .lb-ed__trava {
   display: inline-flex;

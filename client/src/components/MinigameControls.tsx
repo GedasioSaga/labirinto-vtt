@@ -27,7 +27,7 @@ import { CampoDeTexto, Pastilhas } from './controlesDoMinigame/campos'
 import { PainelDoPuzzle } from './controlesDoMinigame/PainelDoPuzzle'
 import { PainelDaPesca, PainelDoTiro, PainelDoFogo, PainelDaBolha } from './controlesDoMinigame/PaineisDosJogos'
 import { PainelDaAlavanca } from './controlesDoMinigame/PainelDaAlavanca'
-export type { CaminhoDaMusica, PortaDoMinigame, MinigameControlsProps } from './controlesDoMinigame/props'
+export type { CaminhoDaMusica, MinigameControlsProps } from './controlesDoMinigame/props'
 
 /**
  * PINO DE MINIGAME no painel do mestre: o desafio de dança inteiro, na ordem

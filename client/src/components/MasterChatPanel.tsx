@@ -285,16 +285,6 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   )
 }
 
-/** O número de não lidas, no molde do canal: latão cheio com `@` quando chamam o mestre. Decorativo: o nome de quem o leva já diz. */
-export function ChatUnreadBadge({ unread }: { unread: ChatUnread }) {
-  if (unread.count === 0) return null
-  return (
-    <span className={unread.mention ? 'lb-mchat__badge lb-mchat__badge--mention' : 'lb-mchat__badge'} aria-hidden="true">
-      {unread.mention ? `@${unread.count}` : unread.count}
-    </span>
-  )
-}
-
 /** Sem fotos (teste, sala sem ninguém): o mesmo mapa vazio a cada render. */
 const NO_FACES: ReadonlyMap<string, string> = new Map()
 

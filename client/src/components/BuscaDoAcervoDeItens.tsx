@@ -24,12 +24,6 @@ export function palavrasDaBusca(busca: string): string[] {
     .filter((palavra) => palavra !== '')
 }
 
-/** O nome tem todas as palavras, cada uma em qualquer ponto dele? */
-export function nomeCasa(nome: string, palavras: readonly string[]): boolean {
-  const alvo = normalizeForSearch(nome)
-  return palavras.every((palavra) => alvo.includes(palavra))
-}
-
 /**
  * A BUSCA ÚNICA DO ACERVO (18/11/2026, análise Fable: o mesmo acervo tinha 4
  * buscas com regras diferentes). Painel, mochila do mestre, página Itens do
@@ -66,14 +60,6 @@ export function itemCasaNaBusca(texto: string | undefined, palavras: readonly st
   if (palavras.length === 0) return true
   const alvo = extras === '' ? (texto ?? '') : `${texto ?? ''} ${normalizeForSearch(extras)}`
   return palavras.every((palavra) => alvo.includes(palavra))
-}
-
-/** Os itens que a busca acha, na ordem recebida. Busca vazia = todos. */
-export function buscarItensDoAcervo<T extends ItemNaBusca>(itens: readonly T[], pastas: readonly PastaDeItens[], busca: string): T[] {
-  const palavras = palavrasDaBusca(busca)
-  if (palavras.length === 0) return [...itens]
-  const textos = textosDeBusca(itens, pastas)
-  return itens.filter((item) => itemCasaNaBusca(textos.get(item.id), palavras))
 }
 
 /** Os itens agrupados pela pasta, na ordem da árvore (de cima para baixo), com "Sem pasta" por último. Grupo vazio não sai. */

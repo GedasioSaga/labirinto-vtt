@@ -24,14 +24,6 @@ export interface OpcaoDeInvocacaoNaTela extends OpcaoDaInvocacao {
   motivo: string | null
 }
 
-export interface InvocacaoNaTela {
-  cartaoId: string
-  nome: string
-  /** A imagem do cartão (`midia:` ou embutida); `null` = disco de iniciais. */
-  imagem: string | null
-  opcoes: OpcaoDeInvocacaoNaTela[]
-}
-
 /** A regra de cada lado: por que esta opção não vale com o custo e a ação da tela; `null` = pode. */
 export type MotivoDaOpcao = (opcao: OpcaoDaInvocacao, custo: number | null, acao: AcaoDaTecnica | null) => string | null
 

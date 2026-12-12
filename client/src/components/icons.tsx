@@ -4008,9 +4008,8 @@ export function StairIcon(props: IconProps) {
 /**
  * Retângulo puro com a diagonal de arrasto (canto a canto) — mesmo idioma
  * visual de `CircleIcon` (centro até a borda) e `LineIcon` (ponta a ponta).
- * Sem conteúdo interno: é o que distingue de `ImageIcon` (moldura de foto por
- * dentro), `NewMapIcon` (retângulo + cruz do lado de fora) e `DungeonMapIcon`
- * (retângulo + T interno) — aqui o retângulo fica vazio, só com a diagonal.
+ * Sem conteúdo interno: é o que distingue de `DungeonMapIcon` (retângulo + T
+ * interno) — aqui o retângulo fica vazio, só com a diagonal.
  */
 /** Balde de tinta (forma "Balde" do Chão): o mesmo desenho do protótipo consolidado. */
 export function BaldeIcon(props: IconProps) {
@@ -4079,60 +4078,11 @@ export function MeasureIcon(props: IconProps) {
   )
 }
 
-export function SaveIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M5 4h11l3 3v13H5z" />
-      <path d="M8.5 4v5h7V4M8.5 20v-6h7v6" />
-    </Icon>
-  )
-}
-
 export function FolderIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M3 7.5A1.5 1.5 0 014.5 6h4l2 2.5h7A1.5 1.5 0 0119 10v1" />
       <path d="M3 7.5V18a1.5 1.5 0 001.5 1.5h13.2a1.5 1.5 0 001.44-1.07L21 11H6.2a1.5 1.5 0 00-1.44 1.07L3 18" />
-    </Icon>
-  )
-}
-
-export function ImageIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      {/* r 2.4 e não 1.6, que fechava o miolo em 0,6px. */}
-      <circle cx="8.6" cy="10.2" r="2.4" />
-      <path d="M3.5 16.5l4.5-4 3.5 3.5 3-2.5 6 5" />
-    </Icon>
-  )
-}
-
-export function ExportIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 15V4M8.5 7.5L12 4l3.5 3.5" />
-      <path d="M4 14v4.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V14" />
-    </Icon>
-  )
-}
-
-/** "Exportar imagem": o quadro da imagem com a seta saindo pelo canto. */
-export function ExportImageIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M11 6H5a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2v-5" />
-      <path d="M3.5 17.5l4-3.5 3 2.5 2.5-2 5 4" />
-      <path d="M15 3h6v6M21 3l-7 7" />
-    </Icon>
-  )
-}
-
-export function ImportIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 4v11M8.5 11.5L12 15l3.5-3.5" />
-      <path d="M4 14v4.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V14" />
     </Icon>
   )
 }
@@ -4149,15 +4099,6 @@ export function SettingsIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M21 12L18.28 14.6L18.36 18.36L14.6 18.28L12 21L9.4 18.28L5.64 18.36L5.72 14.6L3 12L5.72 9.4L5.64 5.64L9.4 5.72L12 3L14.6 5.72L18.36 5.64L18.28 9.4Z" />
       <circle cx="12" cy="12" r="3.4" />
-    </Icon>
-  )
-}
-
-/** Expandir: quatro cantos apontando para fora (abre as cenas em tela grande). */
-export function ExpandIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" />
     </Icon>
   )
 }
@@ -4306,21 +4247,6 @@ export function SearchIcon(props: IconProps) {
 }
 
 /**
- * "Criar Mapas" no menu raiz: retângulo de mapa + um `+` fora, no canto
- * superior direito. Distingue de `ImageIcon` (:266, mesmo retângulo mas com
- * moldura de foto por dentro) pela ausência de conteúdo interno e pela cruz
- * do lado de fora.
- */
-export function NewMapIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="3.5" y="5" width="13" height="14" rx="1.5" />
-      <path d="M19 4v6M16 7h6" />
-    </Icon>
-  )
-}
-
-/**
  * Planta em grade: retângulo externo (paredes do dungeon) com uma divisão
  * interna em L e um vão de porta no meio dela. Distingue de `RoomIcon` (:125,
  * sala única com vão na aresta EXTERNA) pela subdivisão interna do espaço.
@@ -4374,64 +4300,6 @@ export function BackIcon(props: IconProps) {
   )
 }
 
-export function HomeIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1H5a1 1 0 01-1-1v-8.5z" />
-      <path d="M9.5 20v-6h5v6" />
-    </Icon>
-  )
-}
-
-/**
- * Onda 3, item 20 (histórico visível — ActionBar) — seta curva "em U" que
- * sai da ponta à esquerda, sobe, contorna pela direita e desce: leitura de
- * "desfazer o último passo". Distingue de `BackIcon` (:450, seta RETA
- * horizontal — navegação entre telas, não histórico de edição) pela curva;
- * distingue de `RedoIcon` logo abaixo por ser o espelho horizontal exato
- * (ponta pra esquerda em vez de pra direita).
- */
-export function UndoIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M9 15L4 10l5-5" />
-      <path d="M4 10h9.5a5 5 0 010 10H10" />
-    </Icon>
-  )
-}
-
-/**
- * Espelho horizontal exato de `UndoIcon` (mesma curva, ponta pra direita) —
- * "refazer". Não reaproveita `UndoIcon` com `transform: scaleX(-1)` de
- * propósito: todo ícone deste arquivo é path SVG puro sem transform CSS,
- * mesmo padrão do par Exportar/Importar acima (:355 e :364), também
- * espelhados à mão em vez de compartilhar geometria via transform.
- */
-export function RedoIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M15 15L20 10l-5-5" />
-      <path d="M20 10h-9.5a5 5 0 000 10h3.5" />
-    </Icon>
-  )
-}
-
-/**
- * Teclado — botão da tela de atalhos (ActionBar). Moldura mais larga que alta
- * com duas fileiras de teclas curtas e a barra de espaço. Distingue de
- * `ImageIcon` (moldura parecida, com montanha e sol por dentro) pelas teclas
- * em grade. Cada tecla é um traço curto de ponta redonda — o mesmo traço do resto
- * da família, sem `fill` e sem círculo pequeno que feche o miolo.
- */
-export function KeyboardIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="2.5" y="6" width="19" height="12" rx="2" />
-      <path d="M6.25 9.5h1M9.75 9.5h1M13.25 9.5h1M16.75 9.5h1M6.25 12.25h1M9.75 12.25h1M13.25 12.25h1M16.75 12.25h1M8.5 15h7" />
-    </Icon>
-  )
-}
-
 /**
  * Pipeta — o conta-gotas que pega uma cor do mapa (`CampoDeCorComPipeta`). Bulbo
  * no alto à direita, haste em diagonal até a ponta embaixo à esquerda, com o
@@ -4444,41 +4312,6 @@ export function PipetaIcon(props: IconProps) {
       <path d="M5.5 18.5v-2l7.5-7.5 2.5 2.5-7.5 7.5z" />
       <path d="M11.5 6.5l6 6" />
       <path d="M13.5 8.5L17 5a2.12 2.12 0 013 3l-3.5 3.5" />
-    </Icon>
-  )
-}
-
-/**
- * Balão de fala — o chat dos jogadores na tela do mestre (`MasterChatPanel`).
- * Retângulo de cantos redondos com o rabicho embaixo à esquerda e duas
- * linhas de texto dentro.
- */
-export function ChatIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3.5V16h-.5A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z" />
-      <path d="M8 9.5h8M8 12.5h5" />
-    </Icon>
-  )
-}
-
-/**
- * Divisa dupla para a direita — "Esconder a coluna": a coluna da direita sai
- * pela borda de onde mora.
- */
-export function ChevronsRightIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M6 7l5 5-5 5M13 7l5 5-5 5" />
-    </Icon>
-  )
-}
-
-/** Divisa dupla para a esquerda — "Mostrar a coluna": ela volta da borda direita. */
-export function ChevronsLeftIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M18 7l-5 5 5 5M11 7l-5 5 5 5" />
     </Icon>
   )
 }
@@ -4510,7 +4343,7 @@ export function TrocarIcon(props: IconProps) {
 
 /**
  * "Esquecer tudo": a volta inteira no sentido anti-horário, com a ponta no
- * começo. Diferente do `UndoIcon` (meia volta para trás, um passo só): aqui é
+ * começo. Não é desfazer (meia volta para trás, um passo só): aqui é
  * recomeçar do zero.
  */
 export function EsquecerIcon(props: IconProps) {

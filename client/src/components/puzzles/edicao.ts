@@ -315,11 +315,6 @@ export function encaixeDoJeito(encaixe: EncaixeDoPuzzle, jeito: EncaixeDoPuzzle[
   return { id, x, y, t, forma, jeito: 'peca', itemId: encaixe.jeito === 'metades' ? encaixe.metades[0] : null }
 }
 
-/** O encaixe já tem tudo o que o jogador precisa pôr? (o resumo e a lista mostram os que faltam) */
-export function encaixeSemPecaCerta(encaixe: EncaixeDoPuzzle): boolean {
-  return encaixe.jeito === 'peca' ? encaixe.itemId === null : encaixe.metades.some((metade) => metade === null)
-}
-
 /** A troca de peso ligada com a peça guardada `guarda` (a do v1: o pedestal pede 4, ao lado direito). */
 export function comTroca(puzzle: Puzzle, guarda: string | null): Puzzle {
   if (guarda === null) return { ...puzzle, troca: null }

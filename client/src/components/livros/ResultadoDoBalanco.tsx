@@ -10,7 +10,7 @@ import { IconeDoMundo, type NomeDoIconeDoMundo } from './icones'
 import { pct, umaCasa } from './resultadoDoBalanco/numeros'
 
 // O cartão da proposta mora em `resultadoDoBalanco/` e continua saindo daqui: quem importa não muda.
-export { CartaoDaProposta, type CartaoDaPropostaProps } from './resultadoDoBalanco/CartaoDaProposta'
+export { CartaoDaProposta } from './resultadoDoBalanco/CartaoDaProposta'
 
 /**
  * O RESULTADO DO "TESTAR A LUTA" E O CARTÃO DA PROPOSTA (protótipo aprovado,

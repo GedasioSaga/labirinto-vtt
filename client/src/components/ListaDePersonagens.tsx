@@ -2,12 +2,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from 'react-dom'
 import {
   apagarPastaDeFichas,
-  comPastaNova,
   grupoDaFicha,
   moverFichaParaPasta,
   NOME_DA_PASTA_DE_FICHAS_MAX,
   NOME_DO_GRUPO,
-  novoIdDePastaDeFichas,
   organizarFichas,
   pastaDaFicha,
   renomearPastaDeFichas,
@@ -566,11 +564,4 @@ export function ListaDePersonagens(props: ListaDePersonagensProps) {
       )}
     </div>
   )
-}
-
-/** A pasta que o "Nova pasta" cria: o id volta para o campo do nome abrir nela. */
-export function pastasComANova(pastas: readonly PastaDeFichas[], comFicha?: string): { pastas: PastaDeFichas[]; id: string } {
-  const id = novoIdDePastaDeFichas()
-  const nova = comPastaNova(pastas, { id, nome: 'Pasta nova', fichas: [] })
-  return { pastas: comFicha === undefined ? nova : [...moverFichaParaPasta(nova, comFicha, id)], id }
 }

@@ -273,4 +273,4 @@ export function AvisoDaColocacao() {
 }
 
 // A vez do bando mora em `PainelDoBando.tsx` (G1: a tela do jogador dono também o usa, sem as stores do mestre).
-export { PainelDoBando, type MembroNaVez, type PainelDoBandoProps } from './PainelDoBando'
+export { PainelDoBando, type MembroNaVez } from './PainelDoBando'
