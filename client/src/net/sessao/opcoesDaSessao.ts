@@ -1,0 +1,146 @@
+/**
+ * As opções de `createHostSession` (`HostSessionOptions`): o que o integrador injeta na sessão
+ * do host. Fase 3: saiu do `contratoDaSessao.ts`, que reexporta (quem importa de lá não muda).
+ */
+
+import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
+import type { CaminhosNoMestre } from '../../lib/batalha/caminhoAndado'
+import type { Casa } from '../../lib/batalha/blocos'
+import type { ChatHistory } from '../../lib/chatStore'
+import type { ContasNaSala } from '../../lib/contasDosJogadores'
+import type { RollDie } from '../../lib/dice'
+import type { PeriodoLido } from '../../lib/periodo'
+import type { CatalogoDeJogosDeMesa } from '../jogoDeMesaNoHost'
+import type { PecaDoAcervo } from '../../puzzles/tipos'
+import type { Documento } from '../../documentos/tipos'
+import type { PonteDaBatalha } from '../../lib/batalha/ponte'
+import type { PonteDaBatalhaDBT } from '../../lib/dbt/batalha/ponte'
+import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../../lib/savedTable'
+
+export interface HostSessionOptions {
+  code: string
+  visionRadius: number
+  now?: () => number
+  randomId?: () => string
+  /**
+   * PUZZLES: o item do acervo do mestre pelo id, como vai para a mochila (a
+   * peça guardada da Troca de peso). Ausente = nenhum: a troca é recusada com
+   * `mudou`, e as pedras ficam e voltam.
+   */
+  pecaDoAcervo?: (itemId: string) => PecaDoAcervo | null
+  /**
+   * DOCUMENTOS: a biblioteca "Documentos" do app, lida a cada recorte e a cada
+   * leitura (a mesma referência enquanto nada muda: a sessão guarda o que tira
+   * dela). Ausente = nenhuma: nenhum papel sai e toda leitura é recusada.
+   */
+  documentosDaBiblioteca?: () => readonly Documento[]
+  /**
+   * MODO BATALHA (fatia B4): a cena `sceneKey` (`tableSceneKey`) está em
+   * batalha? Lido a cada snapshot e a cada pedido de movimento; mora só na
+   * sessão do mestre (`stores/batalhaStore.ts`), nunca no arquivo. Ausente =
+   * nenhuma cena em batalha. Só vale em grade quadrada.
+   */
+  getBatalha?: (sceneKey: string) => boolean
+  /**
+   * MODO BATALHA: o host aceitou `blocos` (> 0) para a ficha `tokenId` na cena `sceneKey`, andando `casas` — o caminho andado soma.
+   * `jogador` é quem andou (só passo de jogador passa aqui): a batalha DBT assina a linha com ele, para ele poder desfazer.
+   */
+  onBatalhaAndou?: (sceneKey: string, tokenId: string, blocos: number, casas: readonly Casa[], jogador: { playerId: string; nome: string }) => void
+  /**
+   * MODO BATALHA (B6): o caminho andado da cena `sceneKey` no mestre
+   * (`stores/batalhaStore.ts`), com o `rev` que sobe a cada mudança. Cada
+   * jogador recebe só o que vê (`caminhosParaJogador`). Ausente ou `null` = sem caminho.
+   */
+  getCaminhosDaBatalha?: (sceneKey: string) => (CaminhosNoMestre & { readonly rev: number }) | null
+  /**
+   * BATALHA F1 (ordem dos turnos): a store do mestre (`stores/batalhaStore.ts`,
+   * `ponteDaBatalha`). O host lê a cena para o recorte de cada jogador
+   * (`batalha.estado`, `batalha.aliados`) e repassa os pedidos do jogador já
+   * conferidos ("Passar a vez", Desfazer) e os ajustes rápidos da ficha (que
+   * viram linha no registro). Ausente = nenhuma ordem dos turnos sai.
+   */
+  ponteDaBatalha?: PonteDaBatalha
+  /**
+   * BATALHA DRAGON BALL TALES: a store DBT do mestre (`stores/batalhaDBTStore.ts`,
+   * `ponteDaBatalhaDBT`). Mesmo papel da `ponteDaBatalha`, por mensagens
+   * próprias (`batalhaDBT.*`). Ausente = nenhuma batalha DBT sai.
+   */
+  ponteDaBatalhaDBT?: PonteDaBatalhaDBT
+  /**
+   * Fase 8 (o "Usar" fora da batalha): usa o item na mesa do mestre, depois
+   * de o host conferir que a ficha é do jogador (`stores/usoDoItemFora.ts`).
+   * Devolve a linha do chat, ou o motivo da recusa. Ausente = o host recusa.
+   */
+  usarItemFora?: (pedido: { sceneKey: string; tokenId: string; personagemId: string; vagaId: string; alvoPersonagemId: string; quem: string }) => { ok: true; texto: string } | { ok: false; motivo: string }
+  /**
+   * Itens refeitos (E5b): o Acervo de itens do mestre como a mochila o lê
+   * (`lib/mochila/acervoDaMochila.ts`), para os pedidos da mochila do jogador
+   * na LAN (equipar, recarregar, dar, largar). Ausente = o que a vaga traz.
+   */
+  acervoDaMochila?: () => AcervoDaMochila
+  /**
+   * Itens refeitos (decisão 9): o "Dar a…" do jogador pela LAN, na batalha, só vai para aliado. A
+   * frase da recusa (`motivoDoDarNaLuta` da batalha) ou `null` = pode dar. Ausente = sem batalha a conferir.
+   */
+  motivoDoDarNaLuta?: (dePersonagemId: string, paraPersonagemId: string) => string | null
+  /**
+   * MODO BATALHA (regra de 27/10): a ficha de `nome` parou numa parede que o
+   * recorte dele não tem (`invisivel`: alguma delas é parede invisível; senão
+   * ainda estava na névoa dele). A parede passa a valer como explorada para
+   * ele; só o mestre fica sabendo do esbarrão.
+   */
+  onEsbarrouNaParede?: (nome: string, invisivel: boolean) => void
+  /**
+   * DIA/TARDE/NOITE: o período da sessão no mestre, lido a cada recorte.
+   * Ausente ou `null` = mestre sem período (o campo `luz` nem sai). Cada
+   * jogador recebe só o período da cena DELE (`periodoDaCena`) e a tinta
+   * dele (`luzParaJogador`); à noite a visão dele cai (`raioNoPeriodo`).
+   */
+  getPeriodo?: () => PeriodoLido | null
+  /**
+   * JOGOS DE MESA: os motores que as mesas do mapa oferecem (id → motor do
+   * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = os do app
+   * (`lib/catalogoDosJogosDeMesa.ts`); o teste injeta o motor de mentira.
+   */
+  jogosDeMesa?: CatalogoDeJogosDeMesa
+  /** Chave da tela da mesa (teste). Ausente = um UUID novo por sala, fora de `randomId`. */
+  tableKey?: string
+  /**
+   * Retomar a mesa: os assentos guardados. Quem entra (sem resume) com o nome
+   * de um deles — sem maiúsculas nem espaços — reencontra as fichas, o raio e
+   * a cena; cada assento vale uma vez. Ausente = a sala de hoje.
+   */
+  restoreSeats?: readonly SavedSeat[]
+  /**
+   * Retomar a mesa: o mapa explorado de cada assento guardado (por nome). Só
+   * quem REENCONTRA o assento recebe a memória dele; ela chega ao jogador pelo
+   * recorte de sempre, cena a cena. Ausente = todos começam do zero.
+   */
+  restoreExploration?: readonly SavedSeatExploration[]
+  /**
+   * MINHAS NOTAS guardadas da mesa, por nome (`lib/savedTable.ts`). Quem entra
+   * (sem resume) com o nome delas as recebe de volta, com ou sem assento: a nota
+   * é do jogador, não da ficha. Ausente = ninguém tem nota guardada.
+   */
+  restoreMyNotes?: readonly SavedSeatNotes[]
+  /**
+   * CHAT SALVO (fatia B): a conversa guardada da mesa (`lib/chatStore.ts`),
+   * já lida do disco. Entra na história de cada canal como se tivesse sido
+   * dita nesta sala: quem chega (ou chega na cena) recebe as últimas
+   * `CHAT_HISTORY_MAX`. Não sai como mensagem nova e, para o mestre, não
+   * conta como não lida (`MasterChatState.restoredIds`). Ausente = sem histórico.
+   */
+  restoreChat?: ChatHistory
+  /** O dado do host. Ausente = o gerador do sistema (`secureRollDie`); o teste injeta faces fixas. */
+  rollDie?: RollDie
+  /** Só para teste: troca `PATCH_MIN_SNAPSHOT_LENGTH` (0 = todo mapa recebe patch). */
+  patchMinSnapshotLength?: number
+  /**
+   * CONTAS DOS JOGADORES (`lib/contasDosJogadores.ts`), lidas a cada `join`
+   * SEM conta: com `soComConta`, quem só digita o nome é recusado
+   * (`account_required`); e digitar o nome de uma conta não leva o assento
+   * guardado nem as notas dela — isso é de quem entra COM a conta. Ausente =
+   * ninguém tem conta (a sala de antes).
+   */
+  contas?: () => ContasNaSala
+}
