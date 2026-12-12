@@ -89,6 +89,9 @@ const TETO_DO_TESTE = 240_000
 
 const BOTAO_PAINEL = /^(Painel|Fechar painel|Recolher painel|Abrir painel|Mostrar painel|Esconder painel)$/
 const MINHA_FICHA = /^Minha ficha$/
+/** Arrasto do MAPA: de um chão vazio, longe da ficha no centro, para cima e para a direita. */
+const CHAO_VAZIO = { x: 1000, y: 600 }
+const CHAO_PUXADO = { x: 1150, y: 450 }
 const LEVADO = 'O mestre levou você para outro lugar'
 
 // ─────────────────────────────────────────────── a aventura no disco de mentira
@@ -259,7 +262,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -272,11 +275,14 @@ async function mestreAtribui(mestre: Page): Promise<void> {
   await expect(card.getByRole('button', { name: `Remover ${TOKEN}` }), `${JOGADOR} deveria ficar com ${TOKEN}`).toBeVisible()
 }
 
-/** Grupo > linha de Fábio > "Mandar para…" > Cena Porão, Chegada Alçapão > Mandar. */
+/** Grupo > ficha aberta de Fábio > Ações > "Mandar para…" > Cena Porão, Chegada Alçapão > Mandar. */
 async function mestreMandaAoPorao(mestre: Page): Promise<void> {
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
   const grupo = mestre.locator('#lb-rail-panel-room').getByRole('region', { name: 'Grupo', exact: true })
   const linha = grupo.getByRole('listitem').filter({ hasText: JOGADOR })
+  const abrir = linha.locator('button[aria-expanded]').first()
+  if ((await abrir.getAttribute('aria-expanded')) === 'false') await abrir.click()
+  await linha.getByRole('radio', { name: 'Ações', exact: true }).click()
   await linha.getByRole('button', { name: /^Mandar para(…|\.\.\.)$/ }).click()
   const envio = mestre.getByRole('form', { name: `Mandar ${JOGADOR} para outra cena` })
   await expect(envio, 'o "Mandar para…" deveria abrir o envio').toBeVisible({ timeout: ESPERA })
@@ -315,7 +321,7 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede): Prom
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
@@ -463,12 +469,15 @@ async function distanciaAoCentro(page: Page, tela: Tela): Promise<number> {
 
 // ─────────────────────────────────────────────── as jornadas
 
-test('1. controle: Fábio entra, o painel está na tela e "Centralizar no meu personagem" traz a ficha azul ao centro', async ({ browser, page, baseURL }) => {
+test('1. controle: Fábio entra, o painel está na tela e "Minha ficha" traz a ficha azul ao centro', async ({ browser, page, baseURL }) => {
   test.setTimeout(TETO_DO_TESTE)
   const fabio = await mesaMontada(browser, page, baseURL ?? '')
 
   await expect(painelDoJogador(fabio), 'o painel do jogador deveria estar na tela').toBeVisible()
-  await fabio.getByRole('button', { name: 'Centralizar no meu personagem' }).click()
+  // Ele entra com a ficha no centro: tira o mapa do lugar para o botão ter o que trazer de volta.
+  await arrastar(fabio, CHAO_VAZIO, CHAO_PUXADO)
+  expect(await distanciaAoCentro(fabio, await lerTela(fabio)), 'arrastar o chão deveria tirar a ficha do centro (controle do gesto)').toBeGreaterThan(PERTO_DO_CENTRO)
+  await fabio.getByRole('button', { name: MINHA_FICHA }).click()
   await expect
     .poll(async () => distanciaAoCentro(fabio, await lerTela(fabio)), { timeout: ESPERA_TELA, message: 'centralizar deveria pôr a ficha azul de Fábio perto do centro, no canvas' })
     .toBeLessThan(PERTO_DO_CENTRO)
@@ -511,8 +520,7 @@ test('4. a própria ficha se acha: aro branco em volta da ficha azul e "Minha fi
   test.setTimeout(TETO_DO_TESTE)
   const fabio = await mesaMontada(browser, page, baseURL ?? '')
 
-  // Põe a ficha à vista pelo caminho de hoje (verde), para o aro ser lido longe do painel.
-  await fabio.getByRole('button', { name: 'Centralizar no meu personagem' }).click()
+  // Fábio entra com a ficha no centro da área livre: o aro é lido longe do painel.
   await expect.poll(async () => distanciaAoCentro(fabio, await lerTela(fabio)), { timeout: ESPERA_TELA }).toBeLessThan(PERTO_DO_CENTRO)
 
   // O aro pode pulsar: guarda a MAIOR leitura em até 15 s. Suave, para o "Minha ficha" também ser julgado.
@@ -523,7 +531,7 @@ test('4. a própria ficha se acha: aro branco em volta da ficha azul e "Minha fi
 
   // Arrasta o MAPA (chão vazio, longe da ficha): a ficha sai do centro.
   const antes = (await lerTela(fabio)).centroDaFicha ?? { x: TELA.width / 2, y: TELA.height / 2 }
-  await arrastar(fabio, { x: 1000, y: 600 }, { x: 1150, y: 450 })
+  await arrastar(fabio, CHAO_VAZIO, CHAO_PUXADO)
   const longe = await lerTela(fabio)
   expect(longe.centroDaFicha, 'depois de arrastar o mapa a ficha deveria continuar na tela').not.toBeNull()
   if (longe.centroDaFicha) expect(Math.hypot(longe.centroDaFicha.x - antes.x, longe.centroDaFicha.y - antes.y), 'arrastar o chão deveria mover a câmera (controle do gesto)').toBeGreaterThan(100)
