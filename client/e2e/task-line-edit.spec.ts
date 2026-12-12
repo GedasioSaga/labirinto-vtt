@@ -37,6 +37,15 @@ async function resetMap(page: Page) {
   })
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   // stub mínimo do bridge Tauri — mesmo padrão de task-alignment-door-curve-portal.spec.ts.
   await page.addInitScript(() => {
@@ -46,6 +55,7 @@ test.beforeEach(async ({ page }) => {
   })
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('linha: arrastar uma ponta move só ela, depois arrastar o corpo desloca as duas igualmente', async ({ page }) => {
@@ -54,27 +64,27 @@ test('linha: arrastar uma ponta move só ela, depois arrastar o corpo desloca as
 
   await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().addDrawing({ id: 'lineDrag', kind: 'line', x1: 300, y1: 400, x2: 500, y2: 400, color: '#ffffff', width: 4 })
+    mod.useMapStore.getState().addDrawing({ id: 'lineDrag', kind: 'line', x1: 500, y1: 400, x2: 700, y2: 400, color: '#ffffff', width: 4 })
   })
   await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
 
-  // Seleciona clicando no meio do segmento (400,400) — longe de qualquer ponta.
-  await page.mouse.click(box.x + 400, box.y + 400)
+  // Seleciona clicando no meio do segmento (600,400) — longe de qualquer ponta.
+  await page.mouse.click(box.x + 600, box.y + 400)
   expect(await getSelection(page)).toEqual({ kind: 'drawing', id: 'lineDrag' })
 
-  // Arrasta a ponta 0 (300,400) — só ela deve mudar.
-  await page.mouse.move(box.x + 300, box.y + 400)
+  // Arrasta a ponta 0 (500,400) — só ela deve mudar.
+  await page.mouse.move(box.x + 500, box.y + 400)
   await page.mouse.down()
-  await page.mouse.move(box.x + 260, box.y + 350, { steps: 5 })
+  await page.mouse.move(box.x + 460, box.y + 350, { steps: 5 })
   await page.mouse.up()
 
   let { drawings } = await getMapSnapshot(page)
   let line = drawings.find((d) => d.id === 'lineDrag')
   expect(line).toBeTruthy()
   if (!line || line.kind !== 'line') throw new Error('esperava um drawing kind line')
-  expect(line.x1).toBe(260)
+  expect(line.x1).toBe(460)
   expect(line.y1).toBe(350)
-  expect(line.x2).toBe(500)
+  expect(line.x2).toBe(700)
   expect(line.y2).toBe(400)
 
   // Arrasta o corpo (clique no meio do segmento atual, longe de qualquer ponta) —
@@ -82,17 +92,17 @@ test('linha: arrastar uma ponta move só ela, depois arrastar o corpo desloca as
   // pontas deslocam pelo mesmo delta e a forma (comprimento/direção) se preserva.
   // steps:1 evita que um sub-passo intermediário do mouse.move caia sobre uma
   // ponta e mude o modo de arrasto no meio do gesto.
-  await page.mouse.move(box.x + 380, box.y + 375)
+  await page.mouse.move(box.x + 580, box.y + 375)
   await page.mouse.down()
-  await page.mouse.move(box.x + 430, box.y + 405, { steps: 1 })
+  await page.mouse.move(box.x + 630, box.y + 405, { steps: 1 })
   await page.mouse.up()
 
   ;({ drawings } = await getMapSnapshot(page))
   line = drawings.find((d) => d.id === 'lineDrag')
   expect(line).toBeTruthy()
   if (!line || line.kind !== 'line') throw new Error('esperava um drawing kind line')
-  expect(line.x1).toBe(310)
+  expect(line.x1).toBe(510)
   expect(line.y1).toBe(380)
-  expect(line.x2).toBe(550)
+  expect(line.x2).toBe(750)
   expect(line.y2).toBe(430)
 })
