@@ -35,10 +35,6 @@ export function chatChannelKey(channel: AnyChatChannel): string {
   return isDirectChannel(channel) ? `dm:${channel.dm}` : channel
 }
 
-export function sameChatChannel(a: AnyChatChannel, b: AnyChatChannel): boolean {
-  return chatChannelKey(a) === chatChannelKey(b)
-}
-
 /** Maior mensagem, em unidades UTF-16 (o `maxLength` do campo conta igual). */
 export const CHAT_TEXT_MAX_LENGTH = 1000
 

@@ -13,7 +13,6 @@ import type { AlturaDoBarranco, RiscoDeBarranco } from '../../types/map'
 export const QUADRADO_DO_PROTOTIPO = 32
 /** Espessura da parede a 100%, em px do protótipo. */
 export const ESPESSURA_DO_PROTOTIPO: Readonly<Record<AlturaDoBarranco, number>> = { baixo: 10, medio: 16, alto: 24 }
-export const ALTURAS_DO_BARRANCO: readonly AlturaDoBarranco[] = ['baixo', 'medio', 'alto']
 /** No máximo 3 degraus acima do chão (decisão 5 de 28/10). */
 export const NIVEL_MAXIMO = 3
 /** A rampa abre 2 quadrados ao longo do barranco. */

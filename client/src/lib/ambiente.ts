@@ -148,11 +148,6 @@ export function chaoMolhaLigado(map: Pick<MapData, 'ambiente'>): boolean {
   return map.ambiente?.chaoMolha !== false
 }
 
-/** As pinceladas de um efeito, na ordem (a de depois cobre a de antes). */
-export function pinceladasDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefined, efeito: EfeitoDoAmbiente): PinceladaDeAmbiente[] {
-  return (lista ?? []).filter((p) => p.efeito === efeito)
-}
-
 /** O efeito tem alguma pincelada de pincel (a borracha sozinha não desenha nada)? */
 export function temPincelDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefined, efeito: EfeitoDoAmbiente): boolean {
   return (lista ?? []).some((p) => p.efeito === efeito && p.tipo === 'pincel')

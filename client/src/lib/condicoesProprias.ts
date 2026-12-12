@@ -7,7 +7,7 @@ import { gatilhoLido } from './itens/pecasDoItem'
 import { parseHexColor } from './tokenColor'
 import { CONDITION_INK, TOKEN_CONDITION_SYMBOLS, type ConditionSymbol, type ConditionSymbolPoint } from './tokenConditions'
 
-export { camposDoDesenho, CORES_DE_CONDICAO, corDaPaleta, DESENHO_NOVO_ORDEM, RESERVA_DO_DESENHO, type NomeDaCorDeCondicao } from './condicoes/paletaEDesenho'
+export { camposDoDesenho, CORES_DE_CONDICAO, corDaPaleta, type NomeDaCorDeCondicao } from './condicoes/paletaEDesenho'
 
 /**
  * CONDIÇÃO CRIADA PELO MESTRE (pedido de 09/11/2026): além das cinco de

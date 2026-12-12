@@ -292,7 +292,7 @@ export function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: Me
       if (peca.travada === true) forma.travada = true
       // M2 (D5): sem recurso, desce e cobra a Parte de baixo.
       if (peca.semRecurso !== undefined) forma.semRecurso = peca.semRecurso
-      // M4 (D8, D7): a aura da forma e quem controla vão como gravados (a tela lê em `auraNaTela`, o motor em `controleDaForma`).
+      // M4 (D8, D7): a aura da forma e quem controla vão como gravados (a tela lê em `tokensComAsAurasDasFormas`, o motor em `controleDaForma`).
       if (peca.aura !== undefined) forma.aura = peca.aura
       if (peca.controle !== undefined) forma.controle = peca.controle
       if (peca.atacaAliados === true) forma.atacaAliados = true

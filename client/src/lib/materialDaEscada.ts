@@ -76,10 +76,6 @@ export function ehMaterialDaEscada(valor: unknown): valor is MaterialDaEscada {
   return typeof valor === 'string' && IDS_DOS_MATERIAIS.has(valor)
 }
 
-export function nomeDoMaterialDaEscada(material: MaterialDaEscada): string {
-  return MATERIAIS_DA_ESCADA.find((m) => m.id === material)?.nome ?? material
-}
-
 /**
  * A escada como ela entra no mapa ao abrir o arquivo: material, tom e feitios
  * que esta versão não conhece (map.json editado à mão, versão mais nova) caem

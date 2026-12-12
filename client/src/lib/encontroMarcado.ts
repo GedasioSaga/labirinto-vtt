@@ -11,8 +11,6 @@
 
 /** Os prazos que a tela oferece, em minutos. */
 export const ESPERA_MINUTOS_OPCOES = [5, 10, 15, 30, 60] as const
-/** O prazo que a tela escolhe sozinha: o do meio. */
-export const ESPERA_MINUTOS_PADRAO = 15
 /** Teto do prazo aceito pelo host: bem acima de qualquer opção, abaixo de uma espera esquecida a noite toda. */
 export const ESPERA_MINUTOS_MAX = 180
 /** Teto do "onde" ("no portão", "na cozinha"), em unidades UTF-16 — o `maxLength` do campo conta igual. */

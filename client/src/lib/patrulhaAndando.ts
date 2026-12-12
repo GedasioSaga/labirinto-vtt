@@ -8,9 +8,6 @@ import { passosDoPonto, tokenPatrolOf, VELOCIDADE_PADRAO } from './npcPatrol'
 import { PASSO_DA_ROTINA_MS, passoEmPx } from './rotinaAndando'
 
 export { adiarEsperas } from './rotinaAndando'
-export { TENTAR_DE_NOVO_MS } from './andarPeloCaminho'
-// CAMINHOS F4: o executor das etapas mora em `etapasDoNpc.ts`, junto com a rotina; daqui segue exportado como antes.
-export { executarPassos, type EfeitosDosPassos, type Execucao } from './etapasDoNpc'
 
 /**
  * PATRULHA ANDANDO — "Patrulhar sozinha": ligada, a ficha anda pela própria

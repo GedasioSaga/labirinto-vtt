@@ -17,14 +17,11 @@ import {
 } from './doBarranco/medidas'
 
 export {
-  ALTURAS_DO_BARRANCO,
   alturaDoRisco,
-  ESPESSURA_DO_PROTOTIPO,
   escalaDoBarranco,
   NIVEL_MAXIMO,
   QUADRADO_DO_PROTOTIPO,
   RAIO_DO_PINCEL_DA_AREA,
-  RAMPA_EM_QUADRADOS,
   VIRAR_MS,
 } from './doBarranco/medidas'
 export type { AreaDoBarranco, ModoDoBarranco, PincelDaArea } from './doBarranco/medidas'
@@ -538,24 +535,6 @@ export function ehParedeDoBarranco(id: string): boolean {
   return id.startsWith('barranco:')
 }
 
-const cacheDeMapas = new WeakMap<MapData, Map<number, MapData>>()
-
-/** O mapa com as paredes de andar do piso (`paredesParaAndar`), para quem planeja caminho. O MESMO mapa sem barranco. */
-export function mapaParaAndar(map: MapData, piso: number): MapData {
-  const walls = paredesParaAndar(map.walls, map, piso)
-  if (walls === map.walls) return map
-  let porPiso = cacheDeMapas.get(map)
-  if (porPiso === undefined) {
-    porPiso = new Map()
-    cacheDeMapas.set(map, porPiso)
-  }
-  const guardado = porPiso.get(piso)
-  if (guardado !== undefined && guardado.walls === walls) return guardado
-  const novo = { ...map, walls }
-  porPiso.set(piso, novo)
-  return novo
-}
-
 /**
  * Os segmentos que seguram a ficha neste mapa e piso (vazio sem barranco),
  * afastados meia casa da terra: o raio da ficha de 1 casa. A ficha 2x2 usa o
@@ -564,48 +543,6 @@ export function mapaParaAndar(map: MapData, piso: number): MapData {
 export function segmentosDoMapa(map: Pick<MapData, 'barranco' | 'grid'>, piso: number): SegmentoDeBarranco[] {
   if (map.barranco === undefined) return []
   return segmentosQueSeguram(geosDoBarranco(map.barranco, piso, map.grid), map.grid / 2)
-}
-
-/**
- * Onde o caminho de `a` até `b` bate num barranco pela primeira vez: a fração
- * do caminho (0 a 1) e o ponto. `null` = passa livre. Encostar na linha sem
- * cruzar não conta: a ficha parada em cima da linha pode sair.
- */
-export function primeiroBarranco(a: RegionPoint, b: RegionPoint, segs: readonly SegmentoDeBarranco[]): { t: number; x: number; y: number } | null {
-  const rx = b.x - a.x
-  const ry = b.y - a.y
-  if (rx === 0 && ry === 0) return null
-  const minX = Math.min(a.x, b.x)
-  const maxX = Math.max(a.x, b.x)
-  const minY = Math.min(a.y, b.y)
-  const maxY = Math.max(a.y, b.y)
-  let melhor: { t: number; x: number; y: number } | null = null
-  for (const s of segs) {
-    if (Math.max(s.ax, s.bx) < minX || Math.min(s.ax, s.bx) > maxX || Math.max(s.ay, s.by) < minY || Math.min(s.ay, s.by) > maxY) continue
-    const sx = s.bx - s.ax
-    const sy = s.by - s.ay
-    const den = rx * sy - ry * sx
-    if (Math.abs(den) < 1e-9) continue
-    const qx = s.ax - a.x
-    const qy = s.ay - a.y
-    const t = (qx * sy - qy * sx) / den
-    const u = (qx * ry - qy * rx) / den
-    // `t > 0`: sair de cima da linha não é cruzar; `u` em [0, 1): a emenda entre dois trechos conta uma vez só.
-    if (t > 1e-9 && t <= 1 && u >= 0 && u < 1 && (melhor === null || t < melhor.t)) melhor = { t, x: a.x + rx * t, y: a.y + ry * t }
-  }
-  return melhor
-}
-
-/** O caminho de `a` até `b` atravessa algum barranco? */
-export function cruzaBarranco(a: RegionPoint, b: RegionPoint, segs: readonly SegmentoDeBarranco[]): boolean {
-  return segs.length > 0 && primeiroBarranco(a, b, segs) !== null
-}
-
-/** O caminho (lista de pontos) atravessa algum barranco em algum trecho? */
-export function caminhoCruzaBarranco(pontos: readonly RegionPoint[], segs: readonly SegmentoDeBarranco[]): boolean {
-  if (segs.length === 0) return false
-  for (let i = 1; i < pontos.length; i += 1) if (primeiroBarranco(pontos[i - 1], pontos[i], segs) !== null) return true
-  return false
 }
 
 // ---------------------------------------------------------------------------

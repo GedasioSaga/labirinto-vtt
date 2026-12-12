@@ -30,11 +30,6 @@ export function isLetterVia(value: unknown): value is LetterVia {
   return LETTER_VIAS.some((via) => via === value)
 }
 
-/** "Tubo", "Pombo", "Cápsula": o rótulo da escolha. */
-export function letterViaName(via: LetterVia): string {
-  return VIA_NAME[via].name
-}
-
 /** "pelo pombo", "pela cápsula": o meio com o artigo certo. */
 export function letterViaPhrase(via: LetterVia): string {
   return VIA_NAME[via].by

@@ -77,11 +77,6 @@ export function acharItemNoMapa(map: Pick<MapData, 'pins' | 'props'>, id: string
   return prop === undefined || item === null ? null : { forma: formaNoChao(prop), id, item, prop }
 }
 
-/** Os objetos do chão que são item, na ordem do mapa. */
-export function itensNoChao(props: readonly Prop[]): Prop[] {
-  return props.filter((prop) => itemDoObjeto(prop) !== null)
-}
-
 /** O ponto no sistema do objeto (sem a rotação dele), com o centro na origem. */
 function pontoNoObjeto(prop: Pick<Prop, 'x' | 'y' | 'rotation'>, ponto: { x: number; y: number }): { x: number; y: number } {
   const angulo = -rotationToRadians(prop.rotation)

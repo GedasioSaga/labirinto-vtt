@@ -305,8 +305,6 @@ export const D10_DEZENA = criarD10(true)
 export const D12 = criarD12()
 export const D20 = criarD20()
 
-export const SOLIDOS: Readonly<Record<TipoDoSolido, Solido>> = { d4: D4, d6: D6, d8: D8, d10: D10, 'd100-dezena': D10_DEZENA, d12: D12, d20: D20 }
-
 /** O índice do vértice mais alto numa orientação. */
 export function verticeDeCima(solido: Solido, q: Quaternio): number {
   let melhor = 0

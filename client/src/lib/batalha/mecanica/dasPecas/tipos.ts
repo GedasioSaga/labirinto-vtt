@@ -510,7 +510,7 @@ export interface PecaTransformacao {
   ligaSozinha?: LigaSozinha
   /**
    * Transformações (M4, D8, mecânica 15): a aura que a ficha mostra enquanto a forma está ligada, no lugar da do token e sem
-   * gravar no token (`auraNaTela`, lib/auras.ts). Ao acabar, a de antes volta sozinha. Ausente = a forma não mexe na aura.
+   * gravar no token (`tokensComAsAurasDasFormas`, lib/auras.ts). Ao acabar, a de antes volta sozinha. Ausente = a forma não mexe na aura.
    */
   aura?: TipoDeAura
   /**

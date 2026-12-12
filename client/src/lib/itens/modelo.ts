@@ -183,9 +183,6 @@ export type BlocosDoItem = {
   etiquetas?: string[]
 }
 
-/** As chaves dos blocos, na ordem em que se gravam. */
-export const CHAVES_DOS_BLOCOS: readonly (keyof BlocosDoItem)[] = ['ataque', 'golpe', 'pente', 'arremesso', 'bala', 'uso', 'equipamento', 'aoAcertar', 'aoUsar', 'etiquetas']
-
 /**
  * Um item do acervo, como fica GRAVADO. SISTEMA DE ITENS REFEITO (docs/design/itens-rework/PLANO.md
  * §1.2, E1): ganha o `tipo` e os blocos de regra (`BlocosDoItem`), preenchidos pela conversão na

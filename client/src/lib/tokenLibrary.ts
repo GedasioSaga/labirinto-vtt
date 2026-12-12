@@ -9,7 +9,7 @@ import { isTokenPhotoData, tokenPhotoRef } from './tokenPhoto'
 import { extrasDoItem, extrasLidos, type ExtrasDaPeca } from './doTokenLibrary/extrasDaPeca'
 
 export { extrasDaPeca, fichaQueEntra, luzesDaPecaNoMapa, mochilaComVagasNovas, resumoDosExtras } from './doTokenLibrary/extrasDaPeca'
-export type { ExtrasDaPeca, FichaDaPeca, LuzDaPeca, MesaDaPeca } from './doTokenLibrary/extrasDaPeca'
+export type { ExtrasDaPeca } from './doTokenLibrary/extrasDaPeca'
 
 /**
  * ACERVO DE TOKENS PRONTOS — o goblin que a pessoa desenhou uma vez e quer

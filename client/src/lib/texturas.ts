@@ -88,10 +88,6 @@ export function ehIdDeTextura(valor: unknown): valor is string {
   return typeof valor === 'string' && (ID_DA_BIBLIOTECA.test(valor) || ID_IMPORTADO.test(valor))
 }
 
-export function ehIdImportado(id: string): boolean {
-  return id.startsWith(PREFIXO_IMPORTADA)
-}
-
 // ---------------------------------------------------------------------------
 // Leitura do disco (o arquivo não é confiável: map.json editado à mão, versão futura)
 

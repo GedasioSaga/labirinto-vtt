@@ -76,8 +76,6 @@ export interface FichaAndando {
   apito?: CaminhadaDoApito
 }
 
-export { TENTAR_DE_NOVO_MS } from './andarPeloCaminho'
-
 /** Fichas com a rotina ligada, por id. */
 export type RotinasAndando = ReadonlyMap<string, FichaAndando>
 

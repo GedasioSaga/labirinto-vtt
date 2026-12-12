@@ -1,4 +1,4 @@
-import type { FloorPiece, FloorShape, LayerId, MapData } from '../types/map'
+import type { FloorPiece, FloorShape, MapData } from '../types/map'
 import {
   areaFechadaAPartirDe,
   blocoNoPonto,
@@ -45,9 +45,6 @@ export type FloorShapeKind = FloorDragShapeKind | 'corridor' | 'caminho' | 'bloc
 export function isFloorDragShape(kind: FloorShapeKind): kind is FloorDragShapeKind {
   return kind === 'rect' || kind === 'ellipse' || kind === 'polygon'
 }
-
-/** Chão por peças mora na camada das Regiões (ver `redrawShapes` em PixiCanvas.tsx). */
-export const FLOOR_LAYER: LayerId = 'salas'
 
 /**
  * Abaixo disso (px de mundo, em qualquer eixo) o gesto conta como clique

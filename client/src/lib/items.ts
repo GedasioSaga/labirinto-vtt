@@ -15,7 +15,6 @@ export {
   ITEM_PRECO_MAX,
   ITEM_QUANTIDADE_MAX,
   MUNICOES_POR_ARMA_MAX,
-  municoesDaVagaLidas,
   type MunicaoDaVaga,
 } from './leituraDoItem'
 

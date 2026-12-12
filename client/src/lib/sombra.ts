@@ -43,10 +43,6 @@ export function forcaDaSombra(periodo: Periodo, base: number = FORCA_DA_SOMBRA):
 let periodoNaTela: Periodo = 'dia'
 const ouvintes = new Set<() => void>()
 
-export function periodoDaSombra(): Periodo {
-  return periodoNaTela
-}
-
 /** A força da sombra de objeto no período que a tela mostra agora. */
 export function forcaDaSombraAgora(base: number = FORCA_DA_SOMBRA): number {
   return forcaDaSombra(periodoNaTela, base)

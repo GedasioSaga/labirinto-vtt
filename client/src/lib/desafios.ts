@@ -203,11 +203,6 @@ export function patchDaTrocaDeJogo(desafio: Pick<Desafio, 'minigame' | 'quem'>, 
   return { minigame, portaLigada: guardado?.portaLigada }
 }
 
-/** O nome que o desafio ganha: o do pino (ou do puzzle de "Meus puzzles"), se veio um, ou o automático. */
-export function nomePadraoDoDesafio(minigame: MinigameDoPino, nomeDoPino?: string): string {
-  return nomeDoDesafio({ minigame }, nomeDoPino).nome
-}
-
 /**
  * Um pino ▷ vira desafio NO MESMO LUGAR, com o mesmo id, o mesmo jogo e a
  * mesma porta. O pino inteiro fica em `eraPino` (menos o desafio, que agora

@@ -45,7 +45,7 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
    */
   ligaSozinha: SEMPRE,
   /**
-   * M4 (D8): a aura da forma é só aparência (o mapa do mestre e o recorte do jogador, `auraNaTela`); nada muda na conta da
+   * M4 (D8): a aura da forma é só aparência (o mapa do mestre e o recorte do jogador, `tokensComAsAurasDasFormas`); nada muda na conta da
    * luta. O motor a lê da forma ligada (`auraDaFormaLigada`). Os testes: lib/batalha/transformacao.m4.test.ts.
    */
   aura: MOTOR,

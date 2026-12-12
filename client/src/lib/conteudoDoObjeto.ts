@@ -26,7 +26,6 @@ import { pegadaDePartidaEmCasas } from './mobilia'
 
 /** Os móveis que guardam conteúdo; o minigame vem do tipo. */
 export type MobiliaComConteudo = 'bau' | 'caixa' | 'barril'
-export const MOBILIAS_COM_CONTEUDO: readonly MobiliaComConteudo[] = ['bau', 'caixa', 'barril']
 /** O que se quebra no minigame (o baú só se abre). */
 type MobiliaQueQuebra = Exclude<MobiliaComConteudo, 'bau'>
 /** Em que móvel do catálogo cada um vira quando quebra. */

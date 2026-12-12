@@ -473,7 +473,7 @@ export interface FormaAMao {
   travada?: true
   /** M2 (D5): sem recurso para a vez, desce e paga a Parte de baixo (`parteQuePaga`). Ausente = desce sem cobrar. */
   semRecurso?: 'desceECobra'
-  /** M4 (D8): a aura que a ficha mostra com a forma ligada (`auraNaTela`). Ausente = a do token. */
+  /** M4 (D8): a aura que a ficha mostra com a forma ligada (`tokensComAsAurasDasFormas`). Ausente = a do token. */
   aura?: TipoDeAura
   /** M4 (D7): quem decide as ações com a forma ligada (`controleDaForma`). Ausente = o dono. */
   controle?: ControleDaForma

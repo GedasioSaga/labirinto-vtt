@@ -27,10 +27,6 @@ export interface Corpo {
 
 const SOLIDO_POR_LADOS: Readonly<Record<Exclude<LadosDoDado, 10 | 100>, Solido>> = { 4: D4, 6: D6, 8: D8, 12: D12, 20: D20 }
 
-export function ehLadosDoDado(lados: number): lados is LadosDoDado {
-  return LADOS_DOS_DADOS.some((l) => l === lados)
-}
-
 /** O valor cabe no dado: inteiro de 1 aos lados. */
 export function valorDoDadoValido(lados: LadosDoDado, valor: number): boolean {
   return Number.isInteger(valor) && valor >= 1 && valor <= lados

@@ -124,15 +124,6 @@ export function mapaComAuraLigada(map: MapData, tokenId: string, ligada: boolean
   })
 }
 
-/**
- * Transformações (M4, D8): a aura que a ficha mostra AGORA. A forma ligada com aura (`daForma`) vence a do token, acesa;
- * sem ela, a gravada no token (`lerAura`). Nada é gravado no token: quando a forma acaba, a de antes volta sozinha, e o
- * Desfazer da batalha também (ele desliga a forma). `null` = ficha sem aura.
- */
-export function auraNaTela(daToken: unknown, daForma: TipoDeAura | undefined): AuraDaFicha | null {
-  return daForma === undefined ? lerAura(daToken) : { tipo: daForma, ligada: true }
-}
-
 /** M4 (D8): o token com a aura da forma que ele mostra; a mesma cópia enquanto token e aura não mudam (o desenho só repinta o que mudou). */
 const comAAuraDaForma = new WeakMap<Token, { tipo: TipoDeAura; token: Token }>()
 

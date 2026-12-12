@@ -121,14 +121,6 @@ export function lerAbismoPintado(valor: unknown): AbismoPintado | undefined {
 
 const LADOS: readonly (readonly [number, number])[] = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 
-/** O quadrado do ponto (px de mundo) está cavado neste piso? */
-export function cavadoNoPonto(pintado: AbismoPintado | undefined, p: RegionPoint, piso: number): boolean {
-  if (pintado === undefined || pintado.quadrado <= 0) return false
-  const x = Math.floor((p.x - pintado.origem.x) / pintado.quadrado)
-  const y = Math.floor((p.y - pintado.origem.y) / pintado.quadrado)
-  return pintado.quadrados.some((c) => c.x === x && c.y === y && pisoDe(c) === piso)
-}
-
 /**
  * Os quadrados debaixo do traço, sem repetir: o do ponteiro e os que têm o
  * meio dentro do raio, fora os que uma parede esconde do centro do carimbo.

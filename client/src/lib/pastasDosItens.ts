@@ -213,16 +213,6 @@ export function comRecolhida(pastas: readonly PastaDeItens[], id: string, recolh
   return pastas.map((pasta) => (pasta.id !== id ? pasta : recolhida ? { ...pasta, recolhida: true } : semRecolhida(pasta)))
 }
 
-/** As pastas de antes com o abrir e fechar de agora: o Desfazer não fecha a pasta que o mestre abriu depois da mudança. */
-export function comORecolherDeAgora(antes: readonly PastaDeItens[], agora: readonly PastaDeItens[]): PastaDeItens[] {
-  const fechadaAgora = new Map(agora.map((pasta) => [pasta.id, pasta.recolhida === true]))
-  return antes.map((pasta) => {
-    const fechada = fechadaAgora.get(pasta.id)
-    if (fechada === undefined || fechada === (pasta.recolhida === true)) return pasta
-    return fechada ? { ...pasta, recolhida: true } : semRecolhida(pasta)
-  })
-}
-
 function semRecolhida(pasta: PastaDeItens): PastaDeItens {
   const { recolhida: _antes, ...aberta } = pasta
   return aberta

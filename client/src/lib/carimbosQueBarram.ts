@@ -121,11 +121,6 @@ function semOsCarimbos<L extends readonly Carimbo[]>(lista: L, fora: readonly Ca
   return ficam
 }
 
-/** O id é de uma parede de carimbo? */
-export function ehParedeDeCarimbo(id: string): boolean {
-  return id.startsWith(PREFIXO_DO_ID)
-}
-
 const juntadas = new WeakMap<Wall[], WeakMap<readonly Wall[], Map<string, Wall[]>>>()
 
 /**

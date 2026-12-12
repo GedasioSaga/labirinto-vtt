@@ -42,8 +42,6 @@ export interface ChatHistory {
   scenes: { key: string; messages: ChatEntry[] }[]
 }
 
-export const NO_CHAT_HISTORY: ChatHistory = { global: [], scenes: [] }
-
 export function isChatStoreKey(key: string): boolean {
   return CHAT_STORE_KEY.test(key)
 }
