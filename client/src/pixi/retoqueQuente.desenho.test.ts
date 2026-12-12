@@ -4,8 +4,9 @@
  * chaminé) e passam a vista dos móveis da cena ao desenho dos móveis. Nada
  * muda na tela: quem desenha chaminé e 3/4 são a MT10 e a MT11.
  *
- * `PixiCanvas` e `PlayerView` não montam em teste de unidade (Pixi + WebGL):
- * a guarda dos dois é no texto; o helper e o editor de móveis são medidos de verdade.
+ * O canvas do editor e a vista do jogador não montam em teste de unidade
+ * (Pixi + WebGL): a guarda dos dois é no texto dos módulos que desenham
+ * (`pixi/canvas/` e `player/vista/`); o helper e o editor de móveis são medidos de verdade.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { Container } from 'pixi.js'
@@ -33,7 +34,7 @@ const SALA: Region = {
   room: { shape: 'rect', name: 'Casa', roof: true },
 }
 
-/** O fonte como está no disco (mesmo jeito de `PixiCanvas.desenhosPeloMapa.test.ts`: o jsdom não lê `new URL`). */
+/** O fonte como está no disco (mesmo jeito de `canvas/desenho/desenhosPeloMapa.test.ts`: o jsdom não lê `new URL`). */
 async function lerFonte(relativo: string): Promise<string> {
   const { readFileSync } = await vi.importActual<{ readFileSync(caminho: string, codificacao: 'utf8'): string }>('node:fs')
   const { fileURLToPath } = await vi.importActual<{ fileURLToPath(url: string): string }>('node:url')
@@ -80,24 +81,25 @@ describe('móveis do editor: a vista da cena chega ao desenho', () => {
 })
 
 describe('guardas no fonte: editor e jogador pelo mesmo caminho', () => {
-  it('PixiCanvas monta o telhado pelo helper e passa a vista aos móveis', async () => {
-    const fonte = await lerFonte('PixiCanvas.tsx')
-    expect(fonte).toMatch(/telhadoParaDesenhar\(r, /)
-    expect(fonte).not.toContain('corDoTetoOuPadrao(')
-    expect(fonte).toContain('vistaDosMoveis: map.vistaDosMoveis')
-    expect(fonte).toMatch(/subscribe\(\(state\) => state\.map\.vistaDosMoveis, \(\) => redrawProps\(\)\)/)
+  it('o editor monta o telhado pelo helper e passa a vista aos móveis', async () => {
+    const formas = await lerFonte('canvas/desenho/pinturaDasFormas.ts')
+    expect(formas).toMatch(/telhadoParaDesenhar\(r, /)
+    expect(formas).not.toContain('corDoTetoOuPadrao(')
+    expect(await lerFonte('canvas/desenho/cenaDoMapa.ts')).toContain('vistaDosMoveis: map.vistaDosMoveis')
+    expect(await lerFonte('canvas/reacoesDoMapa.ts')).toMatch(/subscribe\(\(state\) => state\.map\.vistaDosMoveis, \(\) => ctx\.redrawProps\(\)\)/)
   })
 
-  it('PlayerView monta o telhado pelo helper (a chaminé na chave) e passa a vista aos móveis (a vista na chave)', async () => {
-    const fonte = await lerFonte('../player/PlayerView.tsx')
-    expect(fonte).toMatch(/telhadoParaDesenhar\(r, peekedSet\.has\(r\.id\) \? scene\.peekedRoofs : scene\.roofs\)/)
-    expect(fonte).not.toContain('corDoTetoOuPadrao(')
-    expect(fonte).toContain('r.room?.chamine ?? null')
+  it('o jogador monta o telhado pelo helper (a chaminé na chave) e passa a vista aos móveis (a vista na chave)', async () => {
+    const telhados = await lerFonte('../player/vista/telhadosNaCena.ts')
+    const moveis = await lerFonte('../player/vista/camadasDoMapa.ts')
+    expect(telhados).toMatch(/telhadoParaDesenhar\(r, peekedSet\.has\(r\.id\) \? scene\.peekedRoofs : scene\.roofs\)/)
+    expect(telhados).not.toContain('corDoTetoOuPadrao(')
+    expect(telhados).toContain('r.room?.chamine ?? null')
     // Desde o Desenhado (29/10) o móvel mede na grade do mapa: a grade vai junto da vista.
-    expect(fonte).toContain('drawPropSilhouettes(no, itens, scale, res, vistaDosMoveis, currentMap.grid)')
+    expect(moveis).toContain('drawPropSilhouettes(no, itens, scale, res, vistaDosMoveis, currentMap.grid)')
     // Desde o N4 (caça de 12/11/2026, `1ed102ea`) os objetos presos na parede vão junto na chave, depois da vista.
     // E desde as CONSTRUÇÕES (12/11/2026, `e5730e6f`) as construções com ficha atrás (3/4) também, depois dos presos.
     // E desde as estátuas que deslizam (puzzles, 01/12/2026, `8c3fb4f9`) as que estão deslizando, por último.
-    expect(fonte).toContain('nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])')
+    expect(moveis).toContain('nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])')
   })
 })

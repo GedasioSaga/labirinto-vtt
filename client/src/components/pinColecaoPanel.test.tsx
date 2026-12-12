@@ -9,7 +9,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import appSource from '../App.tsx?raw'
+import livroSource from '../doApp/livroDoMestreNoEditor.tsx?raw'
+import painelDoPinoSource from '../doApp/painelDoPino.ts?raw'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useMapStore } from '../stores/mapStore'
 import type { Pin, PinColecao } from '../types/map'
@@ -123,13 +124,13 @@ describe('painel do pino: a peça de coleção chega ao mapa', () => {
   })
 })
 
-describe('App.tsx entrega a peça ao painel do pino', () => {
-  it('o bloco pin={{ … }} passa colecao: pinColecaoPanel(selectedPin, map.pins)', () => {
-    const inicio = appSource.indexOf('pin={{')
-    const fim = appSource.indexOf('pinIcon={{', inicio)
+describe('o editor entrega a peça ao painel do pino', () => {
+  it('o livro do mestre monta pin={propsDoPino(…)}, e propsDoPino passa colecao: pinColecaoPanel(selectedPin, map.pins)', () => {
+    expect(livroSource).toContain('pin={propsDoPino({')
+    const inicio = painelDoPinoSource.indexOf('export function propsDoPino(')
     expect(inicio).toBeGreaterThan(-1)
-    expect(fim).toBeGreaterThan(inicio)
-    const blocoDoPino = appSource.slice(inicio, fim)
+    const fim = painelDoPinoSource.indexOf('\nexport ', inicio)
+    const blocoDoPino = painelDoPinoSource.slice(inicio, fim === -1 ? undefined : fim)
     expect(blocoDoPino).toMatch(/\bcolecao:\s*selectedPin\s*\?\s*pinColecaoPanel\(selectedPin,\s*map\.pins\)\s*:\s*null/)
   })
 })

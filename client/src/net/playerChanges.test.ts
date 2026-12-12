@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import appSource from '../App.tsx?raw'
+import ponteSource from '../doApp/ponteDaSalaDoApp.ts?raw'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useAdventureStore, type SceneSlot } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
@@ -182,9 +183,14 @@ describe('App liga a ponte do host às mudanças do jogador', () => {
   // Trava a costura que nenhum teste de store vê: se o App voltar a chamar as
   // actions de edição do mestre (que passam por `withHistory`) nos retornos
   // do jogador, a porta e a ficha do jogador voltam para o Ctrl+Z do mestre.
-  const start = appSource.indexOf('createHostBridge({')
-  const end = appSource.indexOf('onPlayersChange:', start)
-  const bridgeDeps = appSource.slice(start, end)
+  // As ligações moram em `doApp/ponteDaSalaDoApp.ts`; o App só as entrega à ponte.
+  const start = ponteSource.indexOf('export function depsDaPonteDaSala(')
+  const end = ponteSource.indexOf('onPlayersChange:', start)
+  const bridgeDeps = ponteSource.slice(start, end)
+
+  it('o App cria a ponte com depsDaPonteDaSala', () => {
+    expect(appSource).toMatch(/createHostBridge\(\s*depsDaPonteDaSala\(\{/)
+  })
 
   it('os retornos do jogador vêm de hostPlayerChanges', () => {
     expect(start).toBeGreaterThan(-1)

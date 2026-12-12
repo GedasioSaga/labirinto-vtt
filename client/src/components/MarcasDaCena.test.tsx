@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import appSource from '../App.tsx?raw'
+import livroSource from '../doApp/livroDoMestreNoEditor.tsx?raw'
 import { createEmptyMap } from '../lib/mapFactory'
 import { MARCAS_POR_JOGADOR_POR_CENA } from '../lib/marcas'
 import { createHostSession, type HostResult, type HostWorld } from '../net/hostSession'
@@ -146,8 +146,8 @@ describe('MarcasDaCena', () => {
   })
 })
 
-describe('App.tsx põe a lista no painel do mestre', () => {
+describe('o livro do mestre (doApp/livroDoMestreNoEditor.tsx) põe a lista no painel', () => {
   it('as marcas da cena aberta, com "Apagar" ligado ao apagar do jogador (fora do Ctrl+Z)', () => {
-    expect(appSource.replace(/\s+/g, ' ')).toContain('<MarcasDaCena marcas={map.marcas ?? []} onApagar={hostPlayerChanges.removeMark} />')
+    expect(livroSource.replace(/\s+/g, ' ')).toContain('<MarcasDaCena marcas={map.marcas ?? []} onApagar={hostPlayerChanges.removeMark} />')
   })
 })

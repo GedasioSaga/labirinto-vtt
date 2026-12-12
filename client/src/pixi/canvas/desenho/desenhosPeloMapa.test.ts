@@ -1,10 +1,14 @@
 /**
- * A mesma guarda de `PixiCanvas.desenhosPeloMapa.test.ts` (revisão da fatia 6,
- * item 8), agora onde o código mora: relevo, balde (texturas), nomes dos
- * lugares, textos e a pintura dos desenhos perguntam se o desenho está à vista
- * pelo MAPA, não pela lista `hiddenLayers`. Saíram do `PixiCanvas.tsx` na
- * Fase 3 da arrumação para `montagemDasFormas.ts` e `pinturaDasFormas.ts`. O
- * canvas não monta em teste de unidade (Pixi + WebGL): a guarda é no texto.
+ * REVISÃO DA FATIA 6, item 8: relevo, balde (texturas), nomes dos lugares,
+ * textos e a pintura dos desenhos perguntam se o desenho está à vista pelo
+ * MAPA, não pela lista `hiddenLayers`. Na forma de lista, `drawingLayer` põe
+ * todo desenho em Anotações: no mapa v2, ocultar Anotações tirava os desenhos
+ * de Desenhos do relevo e do balde, e ocultar Desenhos não tirava.
+ *
+ * O canvas não monta em teste de unidade (Pixi + WebGL): a guarda é no texto
+ * de `montagemDasFormas.ts` e `pinturaDasFormas.ts`. O comportamento da mesma
+ * pergunta está provado na store (`mapStore.camadasFatia6.test.ts`, o balde)
+ * e em `lib/layers` (a forma de mapa).
  */
 import { describe, expect, it, vi } from 'vitest'
 
