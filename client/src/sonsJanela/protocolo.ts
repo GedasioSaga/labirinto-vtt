@@ -27,9 +27,6 @@ import {
 
 export { SESSAO_VALIDA }
 
-/** A página da janela dos sons (`client/sons.html`). */
-export const PAGINA_DA_JANELA = '/sons.html'
-
 /** O nome do canal desta sessão. */
 export function nomeDoCanal(sessao: string): string {
   return `labirinto-sons-${sessao}`
