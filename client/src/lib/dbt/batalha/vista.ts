@@ -1,7 +1,6 @@
 import type { JudgeNaCena } from '../../batalha/judge'
 import { opcoesDeAcao } from './acoes'
 import { caEfetiva, casasDoDeslocamento, epTotal, temCondicao } from './contas'
-import { ladosDerrotados, vitoriasAutomaticas, type VitoriaAutomaticaDBT } from './fim'
 import type { FichaLida } from './leitura'
 import { trabalhoDeLeitura } from './motor'
 import { turnoNoM } from './ordem'
@@ -40,7 +39,7 @@ import { foraDeCombate, type Trabalho } from './trabalho'
  * só as fichas que a tela dele tem, PV e Ki só de "eu" e "aliado", nada do
  * que é só do mestre (texto da Ação Oculta, CA e Ki de NPC). `podeComandar`
  * é a conferência do host com a MESMA lista de opções que a vista mostrou.
- * `vistaDoMestreDBT` e `linhasDoMestre` são o view-model da tela do mestre.
+ * `linhasDoMestre` é o registro da batalha na tela do mestre.
  *
  * Puro: lê a cena, as fichas lidas (`ponte.fichasLidas`) e o contexto do
  * jogador montado pelo host. Nada aqui rola dado nem muda a batalha.
@@ -684,64 +683,4 @@ export function linhasDoMestre(registro: readonly LinhaDBT[]): LinhaNaTelaDBT[] 
     })
   }
   return saida
-}
-
-/** O registro do jogador (`VistaDBT.registro`) na forma da tela, a mais nova em cima. */
-export function linhasDoJogadorNaTela(registro: readonly LinhaDBTParaJogador[]): LinhaNaTelaDBT[] {
-  return [...registro].reverse().map((linha) => ({
-    id: linha.id,
-    rodada: linha.rodada,
-    autor: linha.autor,
-    texto: linha.texto,
-    desfeitaPor: linha.desfeita ? 'desfeita' : null,
-    podeDesfazer: linha.podeDesfazer,
-  }))
-}
-
-export interface PendenciaNoMestreDBT {
-  pendencia: Pendencia
-  ativa: boolean
-  texto: string
-  /** As respostas do mestre (por ele mesmo; reação: pelo alvo, mais "Resolver reações"). */
-  opcoes: readonly OpcaoDaPendencia[]
-}
-
-/** O view-model do painel do mestre (todos os números, todos os nomes). */
-export interface VistaDoMestreDBT {
-  turno: { n: number; m: number }
-  vez: CombatenteDBT | null
-  /** As ações do combatente da vez (fila vazia, fase combate); vazio fora disso. */
-  acoesDaVez: readonly OpcaoDeAcao[]
-  pendencias: readonly PendenciaNoMestreDBT[]
-  vitorias: readonly VitoriaAutomaticaDBT[]
-  ladosDerrotados: readonly Lado[]
-  linhas: readonly LinhaNaTelaDBT[]
-}
-
-export function vistaDoMestreDBT(cena: EstadoDBT, fichas: Fichas): VistaDoMestreDBT {
-  const t = trabalhoDeLeitura(cena, fichas)
-  const nome = (id: string): string => (Object.hasOwn(cena.combatentes, id) ? cena.combatentes[id].nome : '?')
-  const vezId = cena.ordem.vez
-  const vez = vezId !== null && Object.hasOwn(cena.combatentes, vezId) ? cena.combatentes[vezId] : null
-  const lados = new Set(Object.values(cena.combatentes).map((c) => c.lado))
-  return {
-    turno: turnoNoM(cena),
-    vez,
-    acoesDaVez: vez !== null && vezDoCombatente(cena, vez) !== null ? opcoesDeAcao(t, vez.id) : [],
-    pendencias: cena.pendencias.map((pendencia, i) => ({ pendencia, ativa: i === 0, texto: textoDaPendencia(pendencia, nome), opcoes: opcoesDaPendencia(t, pendencia, null) })),
-    vitorias: vitoriasAutomaticas(cena, fichas),
-    ladosDerrotados: lados.size > 1 ? ladosDerrotados(cena) : [],
-    linhas: linhasDoMestre(cena.registro),
-  }
-}
-
-/** As respostas de um combatente (o mestre "Responder por ele"); `null` = as do mestre. */
-export function opcoesDaPendenciaNoMestre(cena: NucleoDBT, fichas: Fichas, pendenciaId: string, combatenteId: string | null): OpcaoDaPendencia[] {
-  const pendencia = cena.pendencias.find((candidata) => candidata.id === pendenciaId)
-  return pendencia === undefined ? [] : opcoesDaPendencia(trabalhoDeLeitura(cena, fichas), pendencia, combatenteId)
-}
-
-/** As ações de um combatente agora (o mestre age pelo NPC da vez ou pelo controlado). */
-export function opcoesDeAcaoNoMestre(cena: NucleoDBT, fichas: Fichas, combatenteId: string): OpcaoDeAcao[] {
-  return opcoesDeAcao(trabalhoDeLeitura(cena, fichas), combatenteId)
 }

@@ -2,24 +2,14 @@ import { ehImagemDaMesa } from '../midia'
 import type { EfeitoDaFaixaDBT, FaixaDeDanoDBT } from './doModelo/catalogoDoLivro'
 
 // Catálogo do livro (o que lib/dbt/dados/ exporta): mora em doModelo/catalogoDoLivro.ts.
-export { IDS_DOS_ESTAGIOS } from './doModelo/catalogoDoLivro'
 export type {
-  AcaoDeCombateDBT,
-  AlcanceDoRotuloDBT,
-  AtributoDBT,
-  CategoriaDeRotuloDBT,
-  CategoriaDeTecnicaProntaDBT,
   CondicaoDBT,
-  CustoDoRotuloDBT,
   EfeitoDaFaixaDBT,
   EstagioDeDanoDBT,
-  ExpiracaoDaCondicaoDBT,
   FaixaDeDanoDBT,
-  FonteDBT,
   IdEstagioDeDanoDBT,
   ItemDBT,
   ModificadorDeKiDoRotuloDBT,
-  MomentoDaAcaoDBT,
   MovimentoMarcialDBT,
   NpcProntoDBT,
   PassivaDBT,
@@ -27,12 +17,9 @@ export type {
   RacaDBT,
   RankDeTecnica,
   RotuloDBT,
-  RotulosDaTecnicaProntaDBT,
   TabelaVidaPorGolpe,
   TalentoDBT,
   TecnicaProntaDBT,
-  TipoDeRacaDBT,
-  TipoDeTalentoDBT,
   TracoDBT,
   TransformacaoDBT,
   VarianteDeRacaDBT,

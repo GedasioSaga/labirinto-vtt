@@ -2,14 +2,11 @@
  * Gerado por scripts/dbt/gerar-dados.cjs a partir de docs/fontes/dragon-ball-tales/.
  * Não editar à mão: mude o gerador (ou a fonte) e rode `node scripts/dbt/gerar-dados.cjs`.
  *
- * Transformações do capítulo 7 (p. 92-95): a regra geral e o exemplo do Super Saiyajin.
+ * Transformações do capítulo 7 (p. 92-95): o exemplo do Super Saiyajin.
  * O exemplo impresso usa EP +2/+3/+4 e Ki 6/9/12, fora da regra EP = estágio e Ki = 3 × estágio:
  * aqui vale o impresso. As transformações de cada raça ficam em racas.ts.
  */
 import type { TransformacaoDBT } from '../modelo'
-
-/** Regra geral (7.1.1-7.1.2, p. 93): EP bônus = estágio; Ki para ativar = 3 × estágio. */
-export const REGRA_DE_TRANSFORMACAO = { epPorEstagio: 1, kiPorEstagio: 3, pagina: 93 } as const
 
 export const TRANSFORMACOES_DE_EXEMPLO: TransformacaoDBT[] = [
   {

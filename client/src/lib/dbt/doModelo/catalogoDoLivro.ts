@@ -6,19 +6,6 @@ import type { CategoriaDeNpcDBT, ColecaoDeNpcProntoDBT, IdAtributoDBT, IdPericia
 /** Livro básico (Livro do Jogador) ou um suplemento de fã (raças, sagas, Enma Daioh). */
 export type FonteDBT = 'basico' | 'suplemento'
 
-export interface AtributoDBT {
-  id: IdAtributoDBT
-  /** "Força". */
-  nome: string
-  /** "FOR". */
-  abreviacao: string
-  /** CON (PV) e POD (PK) entram pelo VALOR; os outros pelo modificador floor((v − 10) / 2) (p. 6, pelos exemplos). */
-  usa: 'valor' | 'modificador'
-  descricao: string
-  usos: string[]
-  pagina: number
-}
-
 export interface PericiaDBT {
   id: IdPericiaDBT
   nome: string
@@ -303,23 +290,6 @@ export interface CondicaoDBT {
   /** Só `expira: 'contagem'`. */
   turnos: number | null
   comoRemover: string | null
-  pagina: number
-}
-
-/** Em que momento do turno a ação acontece (9.2-9.5). */
-export type MomentoDaAcaoDBT = 'acao' | 'reacao' | 'livre' | 'situacao' | 'automatica'
-
-export interface AcaoDeCombateDBT {
-  id: string
-  nome: string
-  /** Como impresso ("Turno de Ação (livre)", "Reação (a Técnica de Ki ou física)"). */
-  tipoDeAcao: string
-  momento: MomentoDaAcaoDBT
-  /** Como impresso ("1 Ki por 1,5m além do deslocamento"). */
-  custo: string
-  /** Só quando o custo é número fixo (Voo: 4). */
-  custoKi: number | null
-  efeito: string
   pagina: number
 }
 

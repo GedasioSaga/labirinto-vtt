@@ -1020,7 +1020,7 @@ function gerarTransformacoes() {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Itens, condições, ações, estágios, tabelas
+// Itens, condições, estágios, tabelas
 // ───────────────────────────────────────────────────────────────────────────
 
 const ORIGEM_DA_TABELA = { '8.2 exemplos de carga': 'Exemplo de carga (8.2)', '8.3 sugestões': 'Sugestão de item (8.3)' }
@@ -1050,7 +1050,7 @@ function gerarItens() {
       observacoes: [a.penalidade && a.penalidade !== 'Nenhuma' ? `Penalidade: ${a.penalidade}` : '', a.observacoes].filter(Boolean).join(' · '),
       pagina: fonte.armaduras.pagina,
     })
-  return { itens: idsUnicos(itens), carga: fonte.regra_de_carga }
+  return idsUnicos(itens)
 }
 
 /** Quando cada condição acaba (9.7, p. 120-123): lido do texto e conferido à mão. */
@@ -1097,35 +1097,6 @@ function gerarCondicoes() {
   })
 }
 
-function momentoDaAcao(tipo) {
-  const s = slug(tipo)
-  if (s.startsWith('automatica')) return 'automatica'
-  if (s.startsWith('situacao')) return 'situacao'
-  if (s.startsWith('reacao') || s.startsWith('turno-de-reacao')) return 'reacao'
-  // Correr ("Movimento extra") estende o deslocamento pagando Ki e não gasta a ação do turno.
-  if (s.includes('livre') || s.includes('gratuita') || s.startsWith('movimento')) return 'livre'
-  return 'acao'
-}
-
-function gerarAcoes() {
-  return idsUnicos(
-    lerJson('j3-acoes_de_combate.json').acoes.map((a) => {
-      // Aceita a ressalva depois do ";" ("0 Ki; uma única vez por turno" ainda custa 0).
-      const fixo = /^\s*(\d+)(?:\s*Ki)?\s*(?:;.*)?$/i.exec(a.custo)
-      return {
-        id: slug(a.nome),
-        nome: a.nome,
-        tipoDeAcao: a.tipo_de_acao,
-        momento: momentoDaAcao(a.tipo_de_acao),
-        custo: a.custo,
-        custoKi: fixo === null ? null : Number(fixo[1]),
-        efeito: a.efeito,
-        pagina: a.pagina,
-      }
-    }),
-  )
-}
-
 const IDS_DOS_ESTAGIOS = ['erro', 'minimo', 'medio', 'completo']
 
 function gerarEstagios() {
@@ -1142,36 +1113,7 @@ function gerarEstagios() {
   }))
 }
 
-/** "2 a 4" → { de: 2, ate: 4 }; "1" → { de: 1, ate: 1 }; "5 +" → { de: 5, ate: null }. */
-function intervaloDoTexto(texto) {
-  const t = String(texto).trim()
-  let m = /^(-?\d+)\s*a\s*(-?\d+)$/.exec(t)
-  if (m !== null) return { de: Number(m[1]), ate: Number(m[2]) }
-  m = /^(-?\d+)\s*\+$/.exec(t)
-  if (m !== null) return { de: Number(m[1]), ate: null }
-  m = /^(-?\d+)$/.exec(t)
-  if (m !== null) return { de: Number(m[1]), ate: Number(m[1]) }
-  return falhar(`intervalo ilegível na tabela de EP: "${texto}"`)
-}
-
 function gerarTabelas() {
-  const ep = lerJson('j1-escala_de_poder.json')
-  const base = ep.base_sem_diferenca
-  const semDiferenca = {
-    difEp: 0,
-    minimo: intervaloDoTexto(base.minimo),
-    medio: intervaloDoTexto(base.medio),
-    completo: intervaloDoTexto(base.completo),
-    texto: { minimo: base.minimo, medio: base.medio, completo: base.completo },
-  }
-  const linhas = ep.tabela_intervalos.linhas.map((l) => ({
-    difEp: l.dif_ep,
-    minimo: intervaloDoTexto(l.minimo),
-    medio: intervaloDoTexto(l.medio),
-    completo: intervaloDoTexto(l.completo),
-    texto: { minimo: l.minimo, medio: l.medio, completo: l.completo },
-  }))
-
   const nd = lerJson('nar-nd-vida-por-golpe.json')
   const categoria = { Comum: 'comum', Elite: 'elite', Chefão: 'chefao' }
   const vidaPorGolpe = {}
@@ -1193,10 +1135,7 @@ function gerarTabelas() {
     }
   }
 
-  const escala = lerJson('nar-escala-poder.json')
-  const ameaca = escala.ameaca_por_diferenca_de_escala.faixas.map((f) => ({ diferenca: f.diferenca, dificuldade: f.dificuldade, texto: f.texto_verbatim }))
-  const epInicial = escala.escala_inicial_de_campanha.faixas.map((f) => ({ ep: f.ep, uso: f.uso }))
-  return { semDiferenca, linhas, vidaPorGolpe, atributosDePnj, ameaca, epInicial }
+  return { vidaPorGolpe, atributosDePnj }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -1679,9 +1618,8 @@ function principal() {
   const rotulos = gerarRotulos()
   const ranks = gerarRanks()
   const transformacoes = gerarTransformacoes()
-  const { itens, carga } = gerarItens()
+  const itens = gerarItens()
   const condicoes = gerarCondicoes()
-  const acoes = gerarAcoes()
   const estagios = gerarEstagios()
   const tabelas = gerarTabelas()
   const npcs = gerarNpcs()
@@ -1714,9 +1652,8 @@ function principal() {
   escreverModulo(
     SAIDA_DADOS,
     'transformacoes.ts',
-    'Transformações do capítulo 7 (p. 92-95): a regra geral e o exemplo do Super Saiyajin.\nO exemplo impresso usa EP +2/+3/+4 e Ki 6/9/12, fora da regra EP = estágio e Ki = 3 × estágio:\naqui vale o impresso. As transformações de cada raça ficam em racas.ts.',
+    'Transformações do capítulo 7 (p. 92-95): o exemplo do Super Saiyajin.\nO exemplo impresso usa EP +2/+3/+4 e Ki 6/9/12, fora da regra EP = estágio e Ki = 3 × estágio:\naqui vale o impresso. As transformações de cada raça ficam em racas.ts.',
     importar('TransformacaoDBT') +
-      `/** Regra geral (7.1.1-7.1.2, p. 93): EP bônus = estágio; Ki para ativar = 3 × estágio. */\nexport const REGRA_DE_TRANSFORMACAO = { epPorEstagio: 1, kiPorEstagio: 3, pagina: 93 } as const\n\n` +
       exportar('TRANSFORMACOES_DE_EXEMPLO', 'TransformacaoDBT[]', transformacoes),
   )
 
@@ -1725,7 +1662,6 @@ function principal() {
     'itens.ts',
     'Itens e armaduras (8.2-8.3, p. 100-103). O livro não dá preço.',
     importar('ItemDBT') +
-      `/** Slots de carga = ${carga.slots_base} + (modificador de Força × ${carga.slots_por_mod_forca}) (8.2, p. ${carga.pagina}). */\nexport const REGRA_DE_CARGA = { slotsBase: ${carga.slots_base}, slotsPorModificadorDeForca: ${carga.slots_por_mod_forca}, pagina: ${carga.pagina} } as const\n\n` +
       exportar('ITENS', 'ItemDBT[]', itens),
   )
 
@@ -1736,8 +1672,6 @@ function principal() {
     importar('CondicaoDBT') + exportar('CONDICOES', 'CondicaoDBT[]', condicoes),
   )
 
-  escreverModulo(SAIDA_DADOS, 'acoesDeCombate.ts', 'As ações de combate (9.1-9.5, p. 113-120).', importar('AcaoDeCombateDBT') + exportar('ACOES_DE_COMBATE', 'AcaoDeCombateDBT[]', acoes))
-
   escreverModulo(
     SAIDA_DADOS,
     'estagiosDeDano.ts',
@@ -1747,23 +1681,6 @@ function principal() {
 
   const tiposDasTabelas = [
     `import type { CategoriaDeNpcDBT, TabelaVidaPorGolpe } from '../modelo'`,
-    '',
-    '/** Faixa de margem (resultado do ataque − CA); `ate` null = sem teto. */',
-    'export interface IntervaloDeMargemDBT {',
-    '  de: number',
-    '  ate: number | null',
-    '}',
-    '',
-    '/** Uma linha da tabela de estágios por diferença de EP (2.3.3, p. 10-11). */',
-    'export interface LinhaDaEscalaDePoderDBT {',
-    '  /** Como impresso no livro: negativo (-1 a -10) = EP a favor do atacante. */',
-    '  difEp: number',
-    '  minimo: IntervaloDeMargemDBT',
-    '  medio: IntervaloDeMargemDBT',
-    '  completo: IntervaloDeMargemDBT',
-    '  /** As células como impressas ("2 a 4", "5 +"). */',
-    '  texto: { minimo: string; medio: string; completo: string }',
-    '}',
     '',
     '/** Distribuição de atributos de PNJ por categoria (Livro do Narrador 4.0.4): boa prática, não regra rígida. */',
     'export interface AtributosDePnjDBT {',
@@ -1776,35 +1693,18 @@ function principal() {
     '  texto: string[]',
     '}',
     '',
-    '/** Ameaça do encontro pela diferença EP do PNJ − EP dos jogadores (Livro do Narrador 4.0.3, p. 18). */',
-    'export interface AmeacaPorDiferencaDeEpDBT {',
-    '  diferenca: string',
-    '  dificuldade: string',
-    '  texto: string',
-    '}',
-    '',
   ].join('\n')
 
   escreverModulo(
     SAIDA_DADOS,
     'tabelas.ts',
-    'Tabelas do livro: estágios de dano por diferença de EP (Livro do Jogador 2.2.4 e 2.3.3),\nvida por golpe do NPC (Livro do Narrador 4.0.2), atributos de PNJ (4.0.4) e escala de poder\ndo encontro e da campanha (4.0.3 e 2.2.1).\nA linha -1 encurta o mínimo para 1 ponto e da linha -5 em diante o padrão muda: é o impresso.',
+    'Tabelas do Livro do Narrador: vida por golpe do NPC (4.0.2) e atributos de PNJ (4.0.4).',
     tiposDasTabelas +
-      '\n' +
-      '/** Sem diferença de EP (2.2.4): mínimo 1-2, médio 3-5, completo 6+. */\n' +
-      exportar('ESCALA_DE_PODER_SEM_DIFERENCA', 'LinhaDaEscalaDePoderDBT', tabelas.semDiferenca) +
-      '\n' +
-      exportar('TABELA_DA_ESCALA_DE_PODER', 'LinhaDaEscalaDePoderDBT[]', tabelas.linhas) +
       '\n' +
       '/** PV do NPC = ND × VIDA_POR_GOLPE[categoria][rank] (Livro do Narrador 4.0.2, p. 17-18). */\n' +
       exportar('VIDA_POR_GOLPE', 'TabelaVidaPorGolpe', tabelas.vidaPorGolpe) +
       '\n' +
-      exportar('ATRIBUTOS_DE_PNJ', 'Record<CategoriaDeNpcDBT, AtributosDePnjDBT>', tabelas.atributosDePnj) +
-      '\n' +
-      exportar('AMEACA_POR_DIFERENCA_DE_EP', 'AmeacaPorDiferencaDeEpDBT[]', tabelas.ameaca) +
-      '\n' +
-      '/** EP inicial sugerida da campanha (Livro do Narrador 2.2.1). */\n' +
-      exportar('EP_INICIAL_DE_CAMPANHA', '{ ep: string; uso: string }[]', tabelas.epInicial),
+      exportar('ATRIBUTOS_DE_PNJ', 'Record<CategoriaDeNpcDBT, AtributosDePnjDBT>', tabelas.atributosDePnj),
   )
 
   const indice = npcs.map((n) => ({ id: n.id, nome: n.nome, colecao: n.colecao, saga: n.saga, categoria: n.categoria, rank: n.rank, ep: n.ep }))
@@ -1859,9 +1759,8 @@ function principal() {
     [SAIDA_DADOS, 'transformacoes.ts', { TRANSFORMACOES_DE_EXEMPLO: transformacoes }],
     [SAIDA_DADOS, 'itens.ts', { ITENS: itens }],
     [SAIDA_DADOS, 'condicoes.ts', { CONDICOES: condicoes }],
-    [SAIDA_DADOS, 'acoesDeCombate.ts', { ACOES_DE_COMBATE: acoes }],
     [SAIDA_DADOS, 'estagiosDeDano.ts', { ESTAGIOS_DE_DANO: estagios }],
-    [SAIDA_DADOS, 'tabelas.ts', { TABELA_DA_ESCALA_DE_PODER: tabelas.linhas, VIDA_POR_GOLPE: tabelas.vidaPorGolpe, ATRIBUTOS_DE_PNJ: tabelas.atributosDePnj }],
+    [SAIDA_DADOS, 'tabelas.ts', { VIDA_POR_GOLPE: tabelas.vidaPorGolpe, ATRIBUTOS_DE_PNJ: tabelas.atributosDePnj }],
     [SAIDA_DADOS, 'npcsProntosDados.ts', { NPCS_PRONTOS: npcs }],
     [SAIDA_DADOS, 'npcsProntos.ts', { INDICE_DOS_NPCS_PRONTOS: indice }],
     [SAIDA_LIVRO, 'livroDragonBall.ts', { LIVRO_DRAGON_BALL: livro }],
@@ -1881,9 +1780,7 @@ function principal() {
     `transformações ex.  ${transformacoes.length}`,
     `itens               ${itens.length}`,
     `condições           ${condicoes.length}`,
-    `ações de combate    ${acoes.length}`,
     `estágios de dano    ${estagios.length}`,
-    `linhas da tabela EP ${tabelas.linhas.length}`,
     `NPCs prontos        ${npcs.length} (${Object.entries(npcs.reduce((m, n) => ({ ...m, [n.colecao]: (m[n.colecao] ?? 0) + 1 }), {}))
       .map(([c, q]) => `${c} ${q}`)
       .join(', ')})`,

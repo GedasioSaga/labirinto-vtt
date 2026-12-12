@@ -40,13 +40,6 @@ const TABELA_DA_ESCALA: readonly LimiaresDeDanoDBT[] = [
 /** O livro só imprime até 10 de diferença; acima disso segue o passo das linhas 5-10 (−1 por nível). */
 const MAIOR_DIFERENCA_IMPRESSA = TABELA_DA_ESCALA.length
 
-export const FRACAO_DO_ESTAGIO: Readonly<Record<IdEstagioDeDanoDBT, number>> = {
-  erro: 0,
-  minimo: 0.25,
-  medio: 0.5,
-  completo: 1,
-}
-
 export const NOME_DO_ESTAGIO: Readonly<Record<IdEstagioDeDanoDBT, string>> = {
   erro: 'erro',
   minimo: 'dano mínimo',

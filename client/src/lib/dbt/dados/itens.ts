@@ -6,9 +6,6 @@
  */
 import type { ItemDBT } from '../modelo'
 
-/** Slots de carga = 5 + (modificador de Força × 5) (8.2, p. 100). */
-export const REGRA_DE_CARGA = { slotsBase: 5, slotsPorModificadorDeForca: 5, pagina: 100 } as const
-
 export const ITENS: ItemDBT[] = [
   {
     id: 'capsula-hoi-poi-padrao',

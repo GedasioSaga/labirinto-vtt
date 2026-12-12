@@ -19,7 +19,7 @@ import type { Atributo, IdDaCondicao, Rank } from './tipos'
  * que o motor usa saem daqui também (mesma porta).
  */
 export { modificador } from '../regras/atributos'
-export { danoDoEstagio, estagioPelaMargem, limiaresPelaDiferencaDeEP, MULTIPLICADOR_DO_CRITICO, NATURAL_DO_CRITICO, NATURAL_DO_ERRO_CRITICO, vitoriaAutomatica } from '../regras/dano'
+export { danoDoEstagio, estagioPelaMargem, limiaresPelaDiferencaDeEP, MULTIPLICADOR_DO_CRITICO, NATURAL_DO_CRITICO, vitoriaAutomatica } from '../regras/dano'
 export { CONDICOES } from '../dados/condicoes'
 
 export interface TecnicaLida {
