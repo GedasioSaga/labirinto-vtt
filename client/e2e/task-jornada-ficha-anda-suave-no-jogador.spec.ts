@@ -88,9 +88,12 @@ const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA
 
 /** A ficha que anda é laranja: cor que nada mais na tela do jogador usa. */
 const LARANJA = '#ff5a00'
-/** Trajeto horizontal longo (400 px de mundo, ~490 px de tela). */
-const ORIGEM = { x: 300, y: 250 }
-const DESTINO = { x: 700, y: 250 }
+/**
+ * Trajeto horizontal longo (400 px de mundo, ~490 px de tela), todo à direita do painel do jogador, que
+ * cobre até 441 px da janela: ficha debaixo dele faz a câmera de chegada sair do "encaixar a cena".
+ */
+const ORIGEM = { x: 450, y: 250 }
+const DESTINO = { x: 850, y: 250 }
 /** Ficha de Ana quando ela só olha: longe do trajeto, com a cor de sempre (azul). */
 const LUGAR_DE_ANA = { x: 500, y: 500 }
 
@@ -223,14 +226,14 @@ async function outraTela(browser: Browser, baseURL: string | undefined): Promise
 async function jogadorEntra(page: Page, mesa: Mesa, clientId: string, nome: string, tokenId: string): Promise<void> {
   await ligarNoFio(page, mesa, clientId)
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 30_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 30_000 })
   const jogador = mesa.jogadorDe.get(clientId)
   if (jogador === undefined) throw new Error(`${nome}: o mestre não deu boas-vindas`)
   despachar(mesa, mesa.session.assignToken(jogador, tokenId).outbound)
