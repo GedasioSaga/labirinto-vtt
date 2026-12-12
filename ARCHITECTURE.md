@@ -1,6 +1,6 @@
 # Arquitetura do Labirinto
 
-Mapa do país, não atlas: diz onde mora cada coisa e o que cada pasta faz. O detalhe de uma pasta grande fica no `CLAUDE.md` dela. Os diagramas ficam em `docs/diagrams/` (lista em `docs/diagrams/INDEX.md`). Conferido em 11/12/2026, versão 0.6.35.
+Mapa do país, não atlas: diz onde mora cada coisa e o que cada pasta faz. O detalhe de uma pasta grande fica no `CLAUDE.md` dela. Os diagramas ficam em `docs/diagrams/` (lista em `docs/diagrams/INDEX.md`). Conferido em 12/12/2026, no fim da Fase 3 do plano de arrumação (os gigantes partidos).
 
 ## Visão geral
 
@@ -26,7 +26,7 @@ Mapa do país, não atlas: diz onde mora cada coisa e o que cada pasta faz. O de
 ## Mapa de `client/src`
 
 Arquivos soltos na raiz:
-- `App.tsx` ⚠ (5.344 linhas): casca do editor. Liga stores, ponte de rede, telas e atalhos.
+- `App.tsx` (823 linhas): casca do editor. Liga stores, ponte de rede, telas e atalhos. As partes moram em `doApp/`.
 - `main.tsx`: entrada do editor.
 - `main.css` (7.297 linhas): estilos do editor.
 - `theme.ts`: cores e tokens.
@@ -38,28 +38,30 @@ Arquivos soltos na raiz:
 | `batalhaJanela/` | Segunda janela da Mesa da Batalha. `MesaDaBatalha.tsx` mostra o espelho (`espelhoOP.ts`) e devolve pedidos por `protocolo.ts`. |
 | `carimbos/` | Catálogo da ferramenta Carimbos: `embutidos.ts`, `novos/` e os carimbos que chegam pelo pacote (`catalogo.ts`). |
 | `cenario/` | Imagem animada do pino "!": estilos, seção do editor, prévia e `catalogo.ts`. |
-| `components/` | Telas e painéis React do editor do mestre: 259 arquivos de código no topo e 17 subpastas (`batalha`, `arena`, `dbt`, `grimorio`, `livro`, `puzzles`...). `icons.tsx` (4.562 linhas) é tabela. |
+| `components/` | Telas e painéis React do editor do mestre: 260 arquivos de código no topo e 26 subpastas (`batalha`, `arena`, `dbt`, `grimorio`, `livro`, `puzzles`, `secaoDasCenas`, `painelDaSala`...). `icons.tsx` (4.562 linhas) é tabela. Falam com a rede só por `servicos/` e `tipos/rede.ts`. |
+| `doApp/` | As partes do `App.tsx` (Fase 3): os hooks do editor (`use*NoEditor`, `useDiscoDoEditor`...), as props de cada seção do painel de propriedades (`props*.ts`), a tela do editor (`telaDoEditor.tsx`), as telas fora dele, a sala aberta e o Lobby (`salaDoEditor.tsx`, `ponteDaSalaDoApp.ts`, `salaNoLobbyDoApp.ts`). Fora da pasta, só o `App.tsx` importa daqui (fora os testes). |
 | `documentos/` | Documentos que o jogador lê no mapa: `tipos.ts` (o contrato), `leitor.ts`, `Papel.tsx`. |
 | `fechaduras/` | Minijogos de fechadura (`arrombar`, `cofre`, `lockpick`, `mecanismo`, `runas`, `senha`) e `registro.ts`. A regra fica em `lib/fechaduras/`. |
-| `lib/` | Lógica sem tela: 346 arquivos de código no topo e 25 subpastas. Alguns: `fogFilter.ts`, `exploration.ts`, `mapFile.ts`, `mapFileIO.ts`, `adventure.ts`, `items.ts`, `recoveryCopy.ts` e `motores.ts` (escolhe o sistema: One Piece ou Dragon Ball). `dbt/dados/` e `mobilia/pecasNovas.ts` são tabelas. |
+| `lib/` | Lógica sem tela: 349 arquivos de código no topo e 37 subpastas. Alguns: `fogFilter.ts`, `exploration.ts`, `mapFile.ts`, `mapFileIO.ts`, `adventure.ts`, `items.ts`, `recoveryCopy.ts` e `motores.ts` (escolhe o sistema: One Piece ou Dragon Ball). `dbt/dados/` e `mobilia/pecasNovas.ts` são tabelas. As partes dos arquivos partidos na Fase 3 moram numa pasta ao lado, e o arquivo reexporta: `nevoa/` (do `fogFilter.ts`, com `CLAUDE.md`), `fabricaDoMapa/` (do `mapFactory.ts`), `daExploracao/`, `doMapFile/`, `doMapFileIO/`, `doTokenLibrary/`, `doPersonagem/`, `doRelevo/`, `doBarranco/`, `doMobilia/`... |
 | `lobby-site/` | O site do Lobby. Os dados (`lobbyStore.ts`, a fila no IndexedDB, os fios de chat, mural, duelo e luta) ficam em `dados/`; as telas, em `telas/`. O servidor fica em `lobby/nuvem` (Worker) e `lobby/site/functions`. |
 | `minigames/` | Um jogo por pasta: `abrir`, `alavanca`, `armadilha`, `barril`, `bau`, `bolha`, `caixa`, `danca`, `fogo`, `mesa`, `pesca`, `tiro`. `registro.ts` é o registro único dos jogos. |
-| `net/` | Rede do lado do mestre: `hostSession.ts` (regras da sessão), `hostBridge.ts` (liga a sessão às stores e ao Rust), `protocol.ts` (as mensagens) e um par `<assunto>NoHost.ts` + `protocoloDo<assunto>.ts` por assunto. Detalhe em `net/CLAUDE.md`. |
-| `pixi/` | Desenho Pixi. `PixiCanvas.tsx` é o editor. Os módulos `draw*`, `*Renderer`, `*Gesture` e `*NoEditor` também servem à página do jogador. Detalhe em `pixi/CLAUDE.md`. |
-| `player/` | A página do jogador. `playerConnection.ts` cuida da rede e do estado, `PlayerView.tsx` desenha o mapa e `main.tsx` monta a tela. Detalhe em `player/CLAUDE.md`. |
+| `net/` | Rede do lado do mestre: `hostSession.ts` (regras da sessão; as partes em `sessao/`), `hostBridge.ts` (liga a sessão às stores e ao Rust; as partes em `ponte/`), `protocol.ts` (as mensagens; só reexporta `protocolo/`) e um par `<assunto>NoHost.ts` + `protocoloDo<assunto>.ts` por assunto (as mensagens da batalha em `batalha/`). Também `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/`. Detalhe em `net/CLAUDE.md`. |
+| `pixi/` | Desenho Pixi. `PixiCanvas.tsx` é o editor; a montagem, o gesto e a limpeza dele moram em `canvas/` (`canvas/ponteiro/` e `canvas/desenho/`). As partes das fichas, da água, do ambiente e dos móveis, em `fichas/`, `agua/`, `ambiente/` e `moveis/`. Os módulos `draw*`, `*Renderer`, `*Gesture` e `*NoEditor` também servem à página do jogador. Detalhe em `pixi/CLAUDE.md`. |
+| `player/` | A página do jogador. `playerConnection.ts` cuida da rede e do estado (as partes em `conexao/`), `PlayerView.tsx` desenha o mapa (em `vista/`) e `main.tsx` monta a tela (em `pagina/`). O painel e o cartão do pino têm `painel/` e `cartaoDoPino/`. Detalhe em `player/CLAUDE.md`. |
 | `portas/` | Animação e som da porta no mapa. |
 | `preludio/` | Janela do Prelúdio (preparação da sessão). Os dados ficam em `lib/preparo/`. |
-| `puzzles/` | Puzzles. `motor.ts` é puro: recebe o progresso, a mochila e a ação e devolve o progresso novo e os efeitos. Também moram aqui `tipos.ts` e `leitor.ts`. O lado do host fica em `net/puzzleNoHost.ts`. |
+| `puzzles/` | Puzzles. `motor.ts` é puro: recebe o progresso, a mochila e a ação e devolve o progresso novo e os efeitos. Também moram aqui `tipos.ts` e `leitor.ts`; as partes deles ficam em `doMotor/` e `doTipos/`. O lado do host fica em `net/puzzleNoHost.ts`. |
+| `regras/` | A regra do jogo que o mestre e o jogador calculam igual (alcance até o pino, congelado, ajudante, veículo, camada oculta), e `batalha/` (alcance dos selos, selos da carta, caixa REAÇÃO). Funções puras: a guarda proíbe React, Pixi, Tauri, rede, store e tela (muro `regras-puras`). Detalhe em `regras/CLAUDE.md`. |
 | `screens/` | Menus: `MainMenu`, `LoadMapScreen`, `NewDungeonMap`, `LivrosScreen`, `OptionsScreen`, `RoleplayScreen`. |
 | `servicos/` | Fachadas finas da rede para as telas, uma por assunto (`sessao`, `visaoDeTeste`, `minijogos`, `fechaduras`, `batalha`, `cutscene`, `sons`, `nuvem`, `membrosDoLobby`, `mochila`): só reexportam de `net/` os valores que `components/` e `screens/` usam. Detalhe em `servicos/CLAUDE.md`. |
 | `sonsJanela/` | Janela destacada dos Sons. Mostra o espelho da `main` (`protocolo.ts`, `controleDaJanela.ts`). |
-| `stores/` | Estado zustand do mestre: `mapStore.ts`, `adventureStore.ts`, a batalha (`batalhaFabrica.ts`, `batalha/`) e dezenas de stores pequenas. Detalhe em `stores/CLAUDE.md`. |
+| `stores/` | Estado zustand do mestre: `mapStore.ts` (as fatias em `mapa/`), `adventureStore.ts` (as fatias em `aventura/`), a batalha (`batalhaFabrica.ts`, `batalha/`) e dezenas de stores pequenas. Detalhe em `stores/CLAUDE.md`. |
 | `texturas/` | Texturas de chão, parede e telhado desenhadas por código (`embutidas.ts`, `catalogo.ts`). |
 | `transicoes/` | Transições de viagem em 3D (three), abertura de batalha e cutscene de vídeo (`motor.ts`, `catalogo.ts`). |
 | `tipos/` | `rede.ts`: os tipos de `net/` que as telas usam, só `export type` (some no build). Os valores ficam em `servicos/`. Não confundir com `types/`. |
-| `types/` | Tipos do arquivo do mapa. `map.ts` ⚠ (3.855 linhas) tem `MapData`, `Token`, `Wall`, `Pin` e `DoorState`. `tools.ts` tem as ferramentas. |
+| `types/` | Tipos do arquivo do mapa. `map.ts` (566 linhas) tem `MapData` e reexporta as peças de `mapa/`, um arquivo por assunto (`fichas.ts` com `Token`, `paredes.ts` com `Wall`, `pinos.ts` com `Pin`, `portas.ts` com `DoorState`...). Importe de `types/map`. `tools.ts` tem as ferramentas. |
 
-Subpastas com `CLAUDE.md` próprio: `lib/batalha/` (regras da batalha One Piece) e `components/batalha/` (telas da batalha do mestre e do jogador).
+Subpastas com `CLAUDE.md` próprio, além das da tabela: `lib/batalha/` (regras da batalha One Piece), `components/batalha/` (telas da batalha do mestre e do jogador), `lib/nevoa/` (o recorte do jogador), `regras/batalha/` e algumas pastas pequenas de partes (`puzzles/doMotor/`, `lib/doRelevo/`...).
 
 ## Mapa de `desktop/src-tauri/src` (Rust)
 
@@ -91,35 +93,35 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 ### Gravação e Recuperar
 - Uma **cena** é um `map.json`. `lib/mapFile.ts` lê e grava o formato (`serializeMap`, `deserializeMap`).
 - A **aventura** junta várias cenas numa pasta. `adventure.json` guarda caminhos relativos (`lib/adventure.ts`). A store é `stores/adventureStore.ts`, e a gravação fica em `stores/persistenciaDaAventura.ts`.
-- O disco passa por `lib/mapFileIO.ts`. A gravação é atômica: o app escreve um rascunho e depois troca o nome (`writeTextFileSafely`).
+- O disco passa por `lib/mapFileIO.ts`. A gravação é atômica: o app escreve um rascunho e depois troca o nome (`writeTextFileSafely`, em `lib/doMapFileIO/gravacaoSegura.ts`).
 - **Recuperar**: enquanto houver trabalho não salvo, `stores/recoveryAutosave.ts` guarda uma cópia de recuperação. A cópia fica numa pasta própria em `%APPDATA%`, fora de `maps/` (`lib/recoveryCopy.ts`), e o `MainMenu` oferece abri-la.
 - A Arena tem o seu próprio recuperar (`lib/arena/recuperar.ts`).
 - A batalha salva vive em `stores/batalhaSalvaNaMesa.ts` e `lib/batalha/batalhaSalva*.ts`. O arquivo dela fica no último ponto salvo; a cópia do Recuperar leva a batalha da memória, junto das fichas não salvas.
 - **Versão do arquivo** (`lib/formatoDosArquivos.ts`): aventura, mapa, `rpg.json`, índice das pastas e índice do acervo de formato mais novo abrem e não gravam por cima; leitura que falhou barra a gravação seguinte. O estado para a tela avisar mora em `stores/soLeituraStore.ts`.
-- A névoa explorada, os donos e as notas ainda ficam no localStorage (Fase 2 do plano).
+- **A mesa da sala** (névoa explorada, donos das fichas, notas) vai no `adventure.json`, chave `mesa` (`lib/mesaNoArquivo.ts`, Fase 2). A mesa viva fica em `stores/mesaDaSala.ts`. Mapa solto sem aventura segue no localStorage.
 
 ### Protocolo mestre-jogador
 - Transporte: o Rust `net/server.rs` é o WebSocket. Ele entrega `net:message` ao TS do mestre e recebe `net_send`.
 - No mestre, o caminho é este:
-  - `net/hostBridge.ts` (`createHostBridge`) liga o transporte;
-  - `parsePlayerMessage` (`net/protocol.ts`) valida;
+  - `net/hostBridge.ts` (`createHostBridge`) liga o transporte; o `onMessage` mora em `net/ponte/mensagensNaPonte.ts`;
+  - `parsePlayerMessage` (`net/protocolo/leitorDoJogador.ts`, reexportado por `net/protocol.ts`) valida;
   - `createHostSession` (`net/hostSession.ts`) decide;
-  - o roteador `routeMessage` fica perto de `hostSession.ts:10654`.
-- Tipos: `PlayerMessage` e `HostMessage` em `net/protocol.ts` (`PROTOCOL_VERSION = 1`), mais um `protocoloDo<assunto>.ts` por assunto.
+  - o roteador `routeMessage` mora em `net/sessao/rotaNaSessao.ts`, e cada tratador, no `net/sessao/<assunto>NaSessao.ts` dele.
+- Tipos: `PlayerMessage` (`net/protocolo/mensagensDoJogador.ts`) e `HostMessage` (`net/protocolo/todasAsMensagensDoMestre.ts`), reexportados por `net/protocol.ts`; `PROTOCOL_VERSION = 1` em `net/protocolo/versaoDoProtocolo.ts`. Mais um `protocoloDo<assunto>.ts` por assunto.
 - A vista vai como `snapshot` (tela cheia) ou `delta`/`view.patch` (`net/viewPatch.ts`).
 - O que lê o fio nos dois lados mora em `lib/fio/`: `validar.ts` (os validadores básicos), `leitorTolerante.ts` (campo opcional torto sai sozinho com aviso; o pacote vale) e `rotaProtegida.ts` (cada mensagem roda isolada: erro vira aviso, sem rollback).
-- No jogador, `player/playerConnection.ts` (`createPlayerConnection`, `handleMessage`) lê, valida e aplica a vista (`applySnapshot`).
+- No jogador, `player/playerConnection.ts` (`createPlayerConnection`, `handleMessage`) lê e valida; o leitor de cada mensagem mora em `player/conexao/despacho*.ts`, e a vista é aplicada em `player/conexao/telaDoMestre.ts` (`applySnapshot`).
 
 ### Névoa e vista do jogador
-- `lib/fogFilter.ts` ⚠ (6.899 linhas) monta o recorte de cada jogador com `filterMapForPlayer` (`:2724`): visão, salas secretas, portas vistas, telhado e ajudantes.
+- `lib/fogFilter.ts` (765 linhas) é a porta: `filterMapForPlayer` (`:118`) monta o recorte de cada jogador. As fases (visão, salas secretas, portas vistas, telhado, ajudantes) moram em `lib/nevoa/` (`fase*.ts`; o `CLAUDE.md` de lá lista cada módulo).
 - `lib/exploration.ts` guarda a memória do que já foi explorado.
-- O desenho fica nos dois lados: `pixi/PixiCanvas.tsx` desenha o editor e `player/PlayerView.tsx` desenha o jogador. A pilha de camadas comum é `lib/camadas/ordem.ts` (diagrama `pilha-de-camadas`).
+- O desenho fica nos dois lados: `pixi/PixiCanvas.tsx` desenha o editor (montagem em `pixi/canvas/`) e `player/PlayerView.tsx` desenha o jogador (módulos em `player/vista/`). A pilha de camadas comum é `lib/camadas/ordem.ts` (diagrama `pilha-de-camadas`).
 
 ### Batalha
 - **One Piece** (o padrão):
   - regra pura em `lib/batalha/`;
-  - estado em `stores/batalhaFabrica.ts` + `stores/batalha/` (`golpe.ts`, `nucleo.ts`, `vez.ts`...);
-  - rede em `net/batalhaNoHost.ts` + `net/protocoloDaBatalha.ts`;
+  - estado em `stores/batalhaFabrica.ts` + `stores/batalha/` (`golpe.ts` com as partes em `doGolpe/`, `nucleo.ts`, `vez.ts`...);
+  - rede em `net/batalhaNoHost.ts` + `net/protocoloDaBatalha.ts` (só reexporta; as mensagens e os leitores moram em `net/batalha/`);
   - telas em `components/batalha/`;
   - segunda janela em `batalhaJanela/`.
 - **Dragon Ball Tales**: `stores/batalhaDBTStore.ts`, `net/batalhaDBTNoHost.ts`, `net/protocoloDaBatalhaDBT.ts` e `lib/dbt/`. `lib/motores.ts` escolhe o sistema.
@@ -127,9 +129,9 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - O site do Lobby reaproveita `lib/batalha/` e `components/batalha/BatalhaDoJogador.tsx` (treino e luta).
 
 ### Minijogos, puzzles e fechaduras
-- O pino de minigame (`Pin.minigame`, uma união por `jogo`) fica em `types/map.ts`. O registro único é `minigames/registro.ts`.
+- O pino de minigame (`Pin.minigame`, uma união por `jogo`) fica em `types/mapa/pinos.ts` (importe por `types/map`). O registro único é `minigames/registro.ts`.
 - Cada jogo tem um par `net/<jogo>NoHost.ts` + `net/protocoloDo<jogo>.ts`: dança, pesca, tiro, fogo, bolha, alavanca, jogo de mesa, puzzle, fechadura...
-- O ciclo do convite ainda está copiado dentro de `hostSession.ts` (`:9831-10654` e `:12706-13016`).
+- O ciclo do convite ainda está copiado por jogo, agora em `net/sessao/minijogosNaSessao.ts` (o pedido, as jogadas e os `metodosDosConvites` do mestre). Os painéis do mestre ficam em `net/ponte/minijogosNaPonte.ts`.
 - Os jogos Godot vêm num pacote baixado do GitHub (Rust `net/minigames.rs`, `scripts/pacote-minigames.cjs`).
 
 ### Publicação
@@ -138,26 +140,26 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - O número da versão sai do `tauri.conf.json`. O `package.json` da raiz não é a versão do app.
 - Animações e minijogos saem pelos pacotes próprios, sem instalador novo.
 
-## Arquivos gigantes que o plano vai partir
+## Onde foi parar cada gigante (Fase 3)
 
-Os números são linhas de hoje. A ordem está na Fase 3 de `docs/planos/arrumacao-2026-12/PLANO.md`.
+A guarda (`node scripts/guarda-do-codigo.cjs`) imprime 0 arquivos de lógica acima de 1.000 linhas e trava arquivo novo acima disso. Cada gigante virou fachada: o arquivo ficou no mesmo lugar, reexporta tudo o que exportava, e o código mora na pasta ao lado. Importe da fachada, como sempre; código novo vai no módulo da pasta.
 
-| Arquivo | Linhas |
-|---|---|
-| `net/hostSession.ts` | 13.189 |
-| `pixi/PixiCanvas.tsx` | 10.795 |
-| `player/playerConnection.ts` | 8.122 |
-| `lib/fogFilter.ts` | 6.899 |
-| `player/PlayerView.tsx` | 6.560 |
-| `net/hostBridge.ts` | 5.936 |
-| `App.tsx` | 5.344 |
-| `stores/mapStore.ts` | 4.929 |
-| `net/protocol.ts` | 4.278 |
-| `types/map.ts` | 3.855 |
-| `player/main.tsx` | 3.597 |
-| `stores/adventureStore.ts` | 3.065 |
-| `lib/mapFactory.ts` | 3.042 |
-| `lib/batalha/golpe.ts` | 2.261 |
-| `stores/batalha/golpe.ts` | 2.128 |
+| Arquivo | Linhas antes | Linhas hoje | As partes |
+|---|---|---|---|
+| `net/hostSession.ts` | 13.189 | 770 | `net/sessao/` |
+| `pixi/PixiCanvas.tsx` | 10.795 | 651 | `pixi/canvas/` (`ponteiro/`, `desenho/`) |
+| `player/playerConnection.ts` | 8.122 | 781 | `player/conexao/` |
+| `lib/fogFilter.ts` | 6.899 | 765 | `lib/nevoa/` |
+| `player/PlayerView.tsx` | 6.560 | 782 | `player/vista/` |
+| `net/hostBridge.ts` | 5.936 | 876 | `net/ponte/` |
+| `App.tsx` | 5.344 | 823 | `doApp/` |
+| `stores/mapStore.ts` | 4.929 | 510 | `stores/mapa/` |
+| `net/protocol.ts` | 4.278 | 29 | `net/protocolo/` |
+| `types/map.ts` | 3.855 | 566 | `types/mapa/` |
+| `player/main.tsx` | 3.597 | 462 | `player/pagina/` |
+| `stores/adventureStore.ts` | 3.065 | 885 | `stores/aventura/` |
+| `lib/mapFactory.ts` | 3.042 | 906 | `lib/fabricaDoMapa/` |
+| `lib/batalha/golpe.ts` | 2.261 | 696 | `lib/batalha/doGolpe/` |
+| `stores/batalha/golpe.ts` | 2.128 | 511 | `stores/batalha/doGolpe/` |
 
-Há mais arquivos acima de 1.000 linhas. A lista completa é a da guarda (`node scripts/guarda-do-codigo.cjs`).
+Os outros que passavam de 1.000 linhas seguiram o mesmo molde, com a pasta `do<arquivo>/` ou `da<arquivo>/` ao lado (por exemplo `lib/batalha/doCombate/`, `player/painel/`, `components/batalha/doMenu/`); o `CLAUDE.md` da pasta conta o detalhe. Fora da catraca ficam as tabelas e o estilo listados em `scripts/guarda-do-codigo.config.json` (`components/icons.tsx`, `lib/mobilia/pecasNovas.ts`, `lib/dbt/dados/`, `animacoes/`...) e o `main.css`.
