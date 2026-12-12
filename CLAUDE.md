@@ -14,7 +14,7 @@ Mesa virtual (VTT) de RPG.
 - `HANDOFF.md`: o estado atual do trabalho.
 - `docs/diagrams/INDEX.md`: os diagramas, com uma linha por diagrama e as fontes.
 - `docs/planos/arrumacao-2026-12/PLANO.md`: o plano de arrumação em curso (fases 0 a 4).
-- As pastas grandes têm `CLAUDE.md` próprio: `client/src/net`, `player`, `pixi`, `stores`, `lib/batalha` e `components/batalha`. Leia o da pasta antes de mexer nela.
+- As pastas grandes têm `CLAUDE.md` próprio: `client/src/net`, `player`, `pixi`, `stores`, `regras`, `servicos`, `lib/batalha`, `lib/nevoa` e `components/batalha`. Leia o da pasta antes de mexer nela.
 - Antes de explorar o código, consulte o grafo:
   `graphify query "<pergunta>" --graph C:\dev\labirinto\graphify-out\graph.json --budget 1200`
 
@@ -52,17 +52,16 @@ Rode todos de PowerShell. Os caminhos partem da raiz do repo.
 - **Worktree**: antes de `git worktree remove`, remova as junções `node_modules`. Senão ele apaga o `node_modules` compartilhado.
 - **Hora**: nos registros (PEDIDOS, HANDOFF), a hora real sai do `date`. Nunca estime.
 - **Disco**: piso de 8 GB livres no C:. Confira antes de build, suíte ou workflow longo.
-- **Arquivos gigantes**: leia com `offset`/`limit`, nunca inteiros. Os maiores:
-  - `net/hostSession.ts`, 13 mil linhas;
-  - `pixi/PixiCanvas.tsx`, 10,8 mil;
-  - `player/playerConnection.ts`, 8,1 mil;
-  - `lib/fogFilter.ts`, 6,9 mil;
-  - `player/PlayerView.tsx`, 6,6 mil;
-  - `net/hostBridge.ts`, 5,9 mil;
-  - `App.tsx`, 5,3 mil.
+- **Arquivos grandes**: nenhum arquivo de lógica passa de 1.000 linhas (a guarda trava). Os antigos gigantes viraram fachada: o arquivo ficou, reexporta tudo, e o código mora na pasta ao lado. Importe da fachada; código novo vai no módulo da pasta.
+  - `net/hostSession.ts` → `net/sessao/`; `net/hostBridge.ts` → `net/ponte/`; `net/protocol.ts` → `net/protocolo/`;
+  - `pixi/PixiCanvas.tsx` → `pixi/canvas/`; `lib/fogFilter.ts` → `lib/nevoa/`;
+  - `player/playerConnection.ts` → `player/conexao/`; `player/PlayerView.tsx` → `player/vista/`; `player/main.tsx` → `player/pagina/`;
+  - `App.tsx` → `doApp/`; `stores/mapStore.ts` → `stores/mapa/`; `stores/adventureStore.ts` → `stores/aventura/`; `types/map.ts` → `types/mapa/`.
+  - A lista inteira está no `ARCHITECTURE.md`. Fora da catraca (tabela e estilo) e ainda grandes: `main.css` (7,3 mil linhas), `lib/mobilia/pecasNovas.ts` (5,3 mil) e `components/icons.tsx` (4,6 mil). Leia esses com `offset`/`limit`.
 
   O histórico dos pedidos (`docs/arquivo/PEDIDOS-2026.md`, cerca de 880 KB) também: use `rg` nele, não leitura inteira.
-- **A mesma regra existe no mestre e no jogador.** Mexer num lado e não no outro faz o app e o site divergirem. As cópias conhecidas estão no `CLAUDE.md` de `client/src/net` e `client/src/player`, e a Fase 2 do plano as junta em `client/src/regras/`.
+- **A mesma regra existe no mestre e no jogador.** Mexer num lado e não no outro faz o app e o site divergirem. A Fase 2 juntou as cópias conhecidas em `client/src/regras/` (o `CLAUDE.md` de lá diz quem chama cada uma); a que sobrou está anotada no `CLAUDE.md` de `client/src/net`.
+- **Tela sem rede**: `components/` e `screens/` não importam `net/` (muro `tela-sem-rede` da guarda). O valor vem da fachada do assunto em `client/src/servicos/`, e o tipo, de `client/src/tipos/rede.ts`.
 - **Código compartilhado**: `components/batalha/` e `lib/batalha/` também entram no site do Lobby (`lobby-site/telas/treino`, `telas/luta`). Mudança ali muda o site.
 - **Janelas extras** (batalha, sons, prelúdio, visão de jogador): só mostram o espelho. Ação aplicada fora da `main` não vale.
 
