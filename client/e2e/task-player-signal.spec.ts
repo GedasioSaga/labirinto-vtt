@@ -5,7 +5,7 @@
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { createHostSession, type HostSignal } from '../src/net/hostSession'
 import { createEmptyMap } from '../src/lib/mapFactory'
-import { SIGNAL_MIN_INTERVAL_MS } from '../src/lib/signals'
+import { SIGNAL_MIN_INTERVAL_MS, SIGNAL_NEUTRAL_COLOR } from '../src/lib/signals'
 import type { HostMessage } from '../src/net/protocol'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 
@@ -15,8 +15,6 @@ const WORLD_W = 20 * GRID // 1000
 const WORLD_H = 12 * GRID // 600
 const CLIENT = 'c1'
 const OTHER_CLIENT = 'c2'
-/** Igual a FIT_MARGIN de PlayerView.tsx: a câmera inicial enquadra o mapa com essa margem. */
-const PLAYER_FIT_MARGIN = 24
 /** Tolerância em px de mundo: 1 px de tela vale ~0,8 px de mundo, mais o arredondamento do envio. */
 const WORLD_TOLERANCE = 3
 
@@ -98,13 +96,14 @@ test('jogador sinaliza por botão, Alt+clique e segurar parado; o mestre recebe 
   await expect(view).toHaveAttribute('data-tokens-count', '1')
   await page.waitForTimeout(300) // primeiro quadro do Pixi
 
-  const viewport = page.viewportSize()
-  if (viewport === null) throw new Error('sem viewport')
-  const scale = Math.min((viewport.width - PLAYER_FIT_MARGIN * 2) / WORLD_W, (viewport.height - PLAYER_FIT_MARGIN * 2) / WORLD_H)
-  const toScreen = (x: number, y: number) => ({
-    x: viewport.width / 2 + (x - WORLD_W / 2) * scale,
-    y: viewport.height / 2 + (y - WORLD_H / 2) * scale,
-  })
+  // A câmera que o próprio canvas do mapa publica (o dado 3D tem canvas só dele).
+  const mapCanvas = page.locator('canvas[data-camera]').first()
+  const toScreen = async (x: number, y: number) => {
+    const camera = await mapCanvas.getAttribute('data-camera')
+    if (camera === null) throw new Error('o canvas do mapa não publicou a câmera')
+    const [cx, cy, scale] = camera.split(' ').map(Number)
+    return { x: x * scale + cx, y: y * scale + cy }
+  }
   const expectSignalNear = (index: number, x: number, y: number) => {
     const signal = host.signals[index]
     expect(signal).toMatchObject({ playerId: host.playerId, name: 'Ana' })
@@ -115,7 +114,7 @@ test('jogador sinaliza por botão, Alt+clique e segurar parado; o mestre recebe 
   // 1. Botão "Sinalizar": um toque no mapa, e o modo desliga sozinho.
   await page.getByRole('button', { name: 'Sinalizar' }).click()
   await expect(page.getByRole('button', { name: 'Toque no mapa…' })).toHaveAttribute('aria-pressed', 'true')
-  const first = toScreen(600, 300)
+  const first = await toScreen(600, 300)
   await page.mouse.click(first.x, first.y)
   await expect.poll(() => host.signals.length).toBe(1)
   expectSignalNear(0, 600, 300)
@@ -123,26 +122,27 @@ test('jogador sinaliza por botão, Alt+clique e segurar parado; o mestre recebe 
   // O eco do mestre desenha o sinal na tela do próprio jogador.
   await expect(view).toHaveAttribute('data-signals-count', '1')
   await expect(view).toHaveAttribute('data-signals-drawn', '1')
-  expect(host.toPage.filter((m) => m.type === 'signal')).toEqual([expect.objectContaining({ from: 'Ana' })])
+  // Na mesa o sinal leva o nome da FICHA de quem sinaliza, nunca o do jogador.
+  expect(host.toPage.filter((m) => m.type === 'signal')).toEqual([expect.objectContaining({ from: 'Heroi' })])
   await page.waitForTimeout(250)
   await page.screenshot({ path: `${test.info().project.outputDir}/player-signal/sinal-botao.png` })
 
   // 2. Alt+clique, sem o botão.
   host.advance(SIGNAL_MIN_INTERVAL_MS)
-  const second = toScreen(700, 200)
-  await page.locator('canvas').click({ position: second, modifiers: ['Alt'] })
+  const second = await toScreen(700, 200)
+  await mapCanvas.click({ position: second, modifiers: ['Alt'] })
   await expect.poll(() => host.signals.length).toBe(2)
   expectSignalNear(1, 700, 200)
 
   // 3. Clique curto normal NÃO sinaliza (controle do "segurar parado").
   host.advance(SIGNAL_MIN_INTERVAL_MS)
-  const short = toScreen(800, 450)
+  const short = await toScreen(800, 450)
   await page.mouse.click(short.x, short.y)
   await page.waitForTimeout(900)
   expect(host.signals).toHaveLength(2)
 
   // 4. Segurar parado ~0,5 s sinaliza.
-  const hold = toScreen(400, 450)
+  const hold = await toScreen(400, 450)
   await page.mouse.move(hold.x, hold.y)
   await page.mouse.down()
   await page.waitForTimeout(800)
@@ -189,7 +189,9 @@ test('sinal de outro jogador só aparece em área que o jogador já conhece, e s
   const known = host.session.handleMessage(OTHER_CLIENT, JSON.stringify({ type: 'signal', x: 250, y: 200 }), map)
   host.dispatch(known.outbound)
   await expect(view).toHaveAttribute('data-signals-count', '1')
-  expect(host.toPage.filter((m) => m.type === 'signal')).toEqual([expect.objectContaining({ x: 250, y: 200, from: 'Bia' })])
+  // A ficha da Bia está atrás da porta fechada, e a Ana nunca a viu: o sinal chega sem nome, em cinza.
+  expect(host.toPage.filter((m) => m.type === 'signal')).toEqual([expect.objectContaining({ x: 250, y: 200, from: '', color: SIGNAL_NEUTRAL_COLOR })])
+  expect(JSON.stringify(host.toPage), 'nem o nome da ficha escondida nem o da jogadora chegam à Ana').not.toMatch(/Maga|"from":"Bia"/)
 
   // 3. Some sozinho depois de ~3 s.
   await expect(view).toHaveAttribute('data-signals-count', '0', { timeout: 6_000 })
