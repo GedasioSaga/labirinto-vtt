@@ -39,16 +39,24 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 
-/** A sala desta jornada, em px do canvas (câmera 1:1, grade de 64 px). */
-const SALA = { x1: 320, y1: 256, x2: 832, y2: 576 }
+/**
+ * A sala desta jornada, em px do canvas (câmera 1:1 pelo Ctrl+0, grade de 64 px).
+ * Começa em x 448, não 320: o livro do mestre (coluna da esquerda) cobre o mapa até x 326.
+ */
+const SALA = { x1: 448, y1: 256, x2: 960, y2: 576 }
 /** Canto de cima à esquerda — onde a alça deveria estar. */
 const CANTO = { x: SALA.x1, y: SALA.y1 }
-/** Um trecho da MESMA aresta de cima, longe de qualquer canto: a régua do contorno. */
+/**
+ * Um trecho da MESMA aresta de cima, longe de qualquer canto: a régua do contorno.
+ * A um quarto da aresta, não no meio exato (x 704): ali a sala selecionada ganhou a
+ * bolinha de "pôr canto aqui" (drawEditHandles, `regionEdgeMidpoints`), e a régua
+ * mediria 22 px de bolinha em vez da linha do contorno.
+ */
 const MEIO_DA_ARESTA = { x: 576, y: SALA.y1 }
 /** Onde a pessoa clica para selecionar a sala: dentro dela, longe de canto e de aresta. */
-const DENTRO_DA_SALA = { x: 576, y: 420 }
-/** Canto vazio do canvas, fora da sala: onde o ponteiro fica parado nas duas fotos. */
-const VAZIO = { x: 1150, y: 720 }
+const DENTRO_DA_SALA = { x: 704, y: 420 }
+/** Canto vazio do canvas, fora da sala, acima da barra de ferramentas (que começa em y 690). */
+const VAZIO = { x: 1100, y: 640 }
 /** Até onde a régua procura a marca, andando pela aresta a partir do canto. */
 const DISTANCIAS_DO_CANTO = [4, 5, 6, 7, 8, 9, 10]
 /** Meia altura da varredura vertical. Cobre folgadamente contorno e alça. */
@@ -70,6 +78,17 @@ interface Caixa {
   y: number
   width: number
   height: number
+}
+
+/**
+ * Abre o editor e volta o zoom a 100% pelo Ctrl+0, como o mestre faz: o mapa
+ * novo abre enquadrado (zoom de ~42%), e os pontos desta jornada são px do
+ * canvas a 1:1 — a quina da sala só cai nos 64 px da grade assim.
+ */
+async function abrirOEditorA100(page: Page): Promise<void> {
+  await enterEditor(page)
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
@@ -181,7 +200,7 @@ async function semSelecao(page: Page, caixa: Caixa): Promise<void> {
   await ferramenta(page, 'Selecionar')
   await tocarComoPessoa(page, caixa.x + VAZIO.x, caixa.y + VAZIO.y)
   await expect(
-    page.getByRole('button', { name: 'Apagar região selecionada' }),
+    page.getByRole('button', { name: 'Apagar sala selecionada' }),
     'clicar no vazio não limpou a seleção: as duas fotos não partiriam do mesmo estado',
   ).toHaveCount(0)
 }
@@ -190,7 +209,7 @@ async function semSelecao(page: Page, caixa: Caixa): Promise<void> {
 async function selecionarSala(page: Page, caixa: Caixa): Promise<void> {
   await tocarComoPessoa(page, caixa.x + DENTRO_DA_SALA.x, caixa.y + DENTRO_DA_SALA.y)
   await expect(
-    page.getByRole('button', { name: 'Apagar região selecionada' }),
+    page.getByRole('button', { name: 'Apagar sala selecionada' }),
     `clicar dentro da sala em (${DENTRO_DA_SALA.x}, ${DENTRO_DA_SALA.y}) não selecionou nada`,
   ).toBeVisible({ timeout: 5000 })
   await page.mouse.move(caixa.x + VAZIO.x, caixa.y + VAZIO.y, { steps: 8 })
@@ -202,11 +221,11 @@ test('CONTROLE POSITIVO: a sala se desenha, selecionar deixa marca visível na a
   const erros: string[] = []
   page.on('pageerror', (e) => erros.push(e.message))
 
-  await enterEditor(page)
+  await abrirOEditorA100(page)
   const caixa = await caixaDoCanvas(page)
   expect(
     Math.min(caixa.width, caixa.height),
-    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a sala desta jornada (até 832x576) não cabe nele`,
+    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a sala desta jornada (até 960x576) não cabe nele`,
   ).toBeGreaterThan(600)
 
   await desenharSala(page, caixa)
@@ -253,7 +272,7 @@ test('a sala selecionada mostra no canto uma marca mais espessa que a linha do c
   const erros: string[] = []
   page.on('pageerror', (e) => erros.push(e.message))
 
-  await enterEditor(page)
+  await abrirOEditorA100(page)
   const caixa = await caixaDoCanvas(page)
   await desenharSala(page, caixa)
   await semSelecao(page, caixa)
