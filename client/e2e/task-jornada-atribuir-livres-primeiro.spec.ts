@@ -267,7 +267,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.waitForSelector('canvas')
   await esperaEditorNa(mestre, COZINHA)
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -371,14 +371,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, nome }
 }
 
@@ -490,6 +490,11 @@ test('4. "Machado — de Bruno" na lista pede confirmação e Cancelar mantém B
   test.setTimeout(300_000)
   const { bruno } = await mesaMontada(browser, page, baseURL ?? '')
   await page.getByRole('tab', { name: 'Grupo' }).click()
+  // A linha de Bruno aberta (só uma fica aberta por vez): é nela que o "Remover Machado" aparece.
+  const linhaDeBruno = page.locator('#lb-rail-panel-room').getByRole('listitem').filter({ has: page.locator('.lb-grupo__nome', { hasText: 'Bruno' }) })
+  const abrirBruno = linhaDeBruno.locator('button[aria-expanded]').first()
+  if ((await abrirBruno.getAttribute('aria-expanded')) !== 'true') await abrirBruno.click()
+  await linhaDeBruno.getByRole('radio', { name: 'Ficha', exact: true }).click()
   const card = cardDeJogador(page, GINA)
   const lista = await abrirListaDeAtribuir(page, card, GINA)
   const opcao = lista.getByRole('option', { name: DE_BRUNO })
