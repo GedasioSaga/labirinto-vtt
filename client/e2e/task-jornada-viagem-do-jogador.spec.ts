@@ -4,8 +4,8 @@
 // A FEATURE (decisões do usuário):
 //   - cada jogador vê a cena onde está o token DELE; o grupo pode se separar;
 //   - o jogador toca o pino de viagem, o cartão de hoje abre com "Pedir para
-//     passar"; confirma em "Pedir ao mestre para passar por aqui?" e passa a
-//     ler "Aguardando o mestre…";
+//     passar"; o toque manda o pedido direto (decisão 5 de 12/11/2026, sem a
+//     pergunta de antes) e ela passa a ler "Aguardando o mestre…";
 //   - o mestre recebe um aviso que ESPERA: "<jogador> quer passar por <pino> →
 //     <cena>", com "Deixar ir" e "Não";
 //   - "Deixar ir": o token sai da cena A e aparece no pino par da cena B; o
@@ -50,8 +50,6 @@
 //   que a régua escuta, só anotando (`Rede.enviados`).
 //
 // SUPOSIÇÕES (as únicas que esta régua dita além das frases do usuário):
-//   - o botão que CONFIRMA o pedido chama "Pedir", "Sim", "Confirmar", "Pedir ao
-//     mestre", "Pedir passagem" ou "Enviar pedido" (`CONFIRMAR_PEDIDO`);
 //   - "Aguardando o mestre…" aceita reticência de um caractere ou três pontos;
 //   - na cena B o token chega EM CIMA do pino par ou a uma casa dele: a régua
 //     procura a cabeça do pino tocando nesses pontos (toque em vão não faz nada).
@@ -62,7 +60,6 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -88,16 +85,12 @@ const ID_CENA_A = 'scene_salao'
 const ID_CENA_B = 'scene_cripta'
 const PASTA = 'C:/appdata/maps/map_vale'
 
-// Mundo: as duas cenas têm o MESMO tamanho, então "encaixar a cena na tela" dá
-// a mesma câmera nas duas.
 const GRADE = 50
 const COLUNAS = 40
 const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 /** Chão da cena A (verde-água) e da cena B (magenta): é por eles que a régua sabe qual cena está na tela. */
 const CHAO_A = '#1e8c8c'
@@ -107,15 +100,16 @@ const COR_J2 = '#ff5a00'
 
 type Ponto = { x: number; y: number }
 
-const POS_J1: Ponto = { x: 700, y: 300 }
-const POS_J2: Ponto = { x: 820, y: 300 }
-const POS_ESTATUA: Ponto = { x: 700, y: 160 }
+/** Ana encostada na escada: só passa quem está a até uma casa do pino. */
+const POS_J1: Ponto = { x: 850, y: 440 }
+const POS_J2: Ponto = { x: 950, y: 440 }
+const POS_ESTATUA: Ponto = { x: 900, y: 300 }
 const POS_ESCADA_A: Ponto = { x: 900, y: 440 }
 const POS_ESCADA_B: Ponto = { x: 1000, y: 300 }
 const POS_ALTAR: Ponto = { x: 1600, y: 200 }
 /** Onde Ana vai explorar antes de viajar: longe da visão de quem está perto da escada. */
 const POS_LONGE: Ponto = { x: 1750, y: 300 }
-const POS_VOLTA: Ponto = { x: 760, y: 300 }
+const POS_VOLTA: Ponto = { x: 875, y: 475 }
 
 /** Botão parado antes de soltar: toque de dedo, abaixo dos 500 ms que viram sinal de mapa. */
 const TOQUE_MS = 120
@@ -135,8 +129,6 @@ const PIXELS_DE_CENA = 2000
 const RESIDUO = 25
 
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
-const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
-const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
 const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
 const VOCE_CHEGOU = /Você chegou/
 const RECUSADO = 'O mestre não deixou passar agora'
@@ -341,7 +333,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await expect(entradaDaCena(lista, CENA_B), `a lista de Cenas deveria ter "${CENA_B}"`).toBeVisible()
 
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -436,14 +428,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, frames }
 }
 
@@ -476,15 +468,43 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string, quem
 // Gestos e leitura da tela do jogador
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-/** Ponto do mundo → ponto da tela do jogador, com a câmera de "encaixar a cena". */
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+interface CameraDaTela {
+  paraTela: (p: Ponto) => Ponto
+  paraMundo: (p: Ponto) => Ponto
+  escala: number
 }
 
-function cabecaDoPino(p: Ponto): Ponto {
-  return naTela({ x: p.x, y: p.y - CABECA_DO_PINO })
+/**
+ * A câmera do mapa, lida do atributo `data-camera` ("x y escala") que o próprio canvas publica.
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function cameraDaTela(page: Page): Promise<CameraDaTela> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return {
+    paraTela: (p) => ({ x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }),
+    paraMundo: (p) => ({ x: (p.x - caixa.x - x) / escala, y: (p.y - caixa.y - y) / escala }),
+    escala,
+  }
+}
+
+/** Onde a cabeça de um pino está na tela do jogador, agora. */
+async function cabecaDoPino(page: Page, p: Ponto): Promise<Ponto> {
+  return (await cameraDaTela(page)).paraTela({ x: p.x, y: p.y - CABECA_DO_PINO })
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -604,18 +624,14 @@ async function abrirCartao(j: Jogador, ondeTocar: Ponto, descricao: string, oQue
 
 /**
  * O pedido inteiro, do lado do jogador: cartão do pino de viagem → "Pedir para
- * passar" → a pergunta → confirmar → "Aguardando o mestre…".
+ * passar", num toque só → "Aguardando o mestre…".
  */
 async function pedirParaPassar(j: Jogador, ondeTocar: Ponto, descricao: string, oQue: string): Promise<void> {
   const cartao = await abrirCartao(j, ondeTocar, descricao, oQue)
   const pedir = j.page.getByRole('button', { name: PEDIR_PARA_PASSAR })
   await expect(pedir, `${oQue}: o cartão do pino de viagem deveria oferecer "${PEDIR_PARA_PASSAR}". Botões do cartão hoje: ${(await cartao.getByRole('button').allInnerTexts()).join(' | ')}`).toBeVisible({ timeout: ESPERA })
   await pedir.click()
-  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${oQue}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
-  const confirmar = j.page.getByRole('button', { name: CONFIRMAR_PEDIDO }).filter({ hasNotText: PEDIR_PARA_PASSAR })
-  await expect(confirmar.first(), `${oQue}: a pergunta deveria ter um botão de confirmar`).toBeVisible({ timeout: ESPERA })
-  await confirmar.first().click()
-  await expect(j.page.getByText(AGUARDANDO).first(), `${oQue}: depois de confirmar o jogador deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
+  await expect(j.page.getByText(AGUARDANDO).first(), `${oQue}: depois de pedir o jogador deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
 }
 
 /** O aviso que espera, na tela do mestre, e os dois botões dele. */
@@ -663,11 +679,17 @@ test('1. controle: dois jogadores na mesma cena veem a própria ficha e a do out
     expect(tela.chaoAClaro, `${quem} deveria ver o chão do ${CENA_A}`).toBeGreaterThan(PIXELS_DE_CENA)
     expect(tela.chaoB, `${quem} não deveria ver chão da ${CENA_B}`).toBeLessThanOrEqual(RESIDUO)
     // A régua de câmera acerta a ficha: a verde-limão está onde o mundo diz.
-    const esperado = naTela(POS_J1)
+    const esperado = (await cameraDaTela(j.page)).paraTela(POS_J1)
     expect(tela.centroDaFichaDeAna, `${quem}: ficha de ${J1} sem centro`).not.toBeNull()
-    if (tela.centroDaFichaDeAna) expect(Math.hypot(tela.centroDaFichaDeAna.x - esperado.x, tela.centroDaFichaDeAna.y - esperado.y), `${quem}: a ficha de ${J1} não está onde a câmera de encaixe diz`).toBeLessThan(20)
+    if (tela.centroDaFichaDeAna) expect(Math.hypot(tela.centroDaFichaDeAna.x - esperado.x, tela.centroDaFichaDeAna.y - esperado.y), `${quem}: a ficha de ${J1} não está onde a câmera do mapa diz`).toBeLessThan(20)
 
-    const cartao = await abrirCartao(j, cabecaDoPino(POS_ESTATUA), ESTATUA, `${quem} toca o pino "!"`)
+    // O primeiro toque num pino com texto abre a revelação do local (decisão de 09/10/2026); fechada ela, o toque abre o cartão.
+    await tocar(j.page, await cabecaDoPino(j.page, POS_ESTATUA))
+    const revelacao = j.page.getByRole('dialog', { name: 'Local revelado' })
+    await expect(revelacao.getByText(ESTATUA).first(), `${quem}: o primeiro toque no pino "!" deveria abrir a revelação do local`).toBeVisible({ timeout: ESPERA })
+    await revelacao.getByRole('button', { name: 'Fechar', exact: true }).click({ timeout: ESPERA })
+    await expect(revelacao, `${quem}: a revelação do local não fechou`).toHaveCount(0)
+    const cartao = await abrirCartao(j, await cabecaDoPino(j.page, POS_ESTATUA), ESTATUA, `${quem} toca o pino "!" de novo`)
     await j.page.keyboard.press('Escape')
     await expect(cartao, `${quem}: Escape deveria fechar o cartão`).toBeHidden({ timeout: ESPERA })
   }
@@ -676,7 +698,7 @@ test('1. controle: dois jogadores na mesma cena veem a própria ficha e a do out
 test('2. pedido: Ana toca o pino de viagem, pede para passar e o mestre recebe o aviso com "Deixar ir" e "Não"', async ({ browser, page, baseURL }) => {
   test.setTimeout(150_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '', 'so-ana')
-  await pedirParaPassar(ana, cabecaDoPino(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await pedirParaPassar(ana, await cabecaDoPino(ana.page, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   await avisoNoMestre(page)
 })
 
@@ -685,7 +707,7 @@ test('3. aprovação: Ana vai para a Cripta e vê só ela; Bruno fica no Salão 
   const { rede, ana, bruno } = await mesaMontada(browser, page, baseURL ?? '', 'ana-e-bruno')
   if (bruno === null) throw new Error('Bruno não entrou')
 
-  await pedirParaPassar(ana, cabecaDoPino(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await pedirParaPassar(ana, await cabecaDoPino(ana.page, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   const { deixar } = await avisoNoMestre(page)
   const framesDeBrunoAntes = (rede.enviados.get(bruno.clientId) ?? []).length
   await deixar.click()
@@ -715,7 +737,7 @@ test('4. recusa: o mestre diz "Não", Ana lê que não pode passar agora e conti
   test.setTimeout(150_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '', 'so-ana')
 
-  await pedirParaPassar(ana, cabecaDoPino(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await pedirParaPassar(ana, await cabecaDoPino(ana.page, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   const { nao } = await avisoNoMestre(page)
   await nao.click()
 
@@ -727,35 +749,76 @@ test('4. recusa: o mestre diz "Não", Ana lê que não pode passar agora e conti
   await expect(ana.page.getByText(VOCE_CHEGOU), `recusada, ${J1} não deveria ler "Você chegou"`).toHaveCount(0)
 })
 
+/** A escala em que o Salão inteiro (40 casas) cabe na janela. */
+const ESCALA_DO_SALAO_INTEIRO = 0.62
+/** Maior lance de uma vez, em px de mundo: com o Salão inteiro na janela, ele sempre cabe entre a ficha e a borda. */
+const LANCE_MAXIMO = 300
+
+/** Ana afasta o mapa com a roda até o Salão inteiro caber: é assim que ela vê o fundo lembrado. */
+async function anaAfastaOMapa(ana: Jogador): Promise<void> {
+  await ana.page.mouse.move(TELA.width * 0.7, TELA.height / 2)
+  await expect
+    .poll(
+      async () => {
+        const { escala } = await cameraDaTela(ana.page)
+        if (escala > ESCALA_DO_SALAO_INTEIRO) await ana.page.mouse.wheel(0, 200)
+        return escala
+      },
+      { timeout: ESPERA_TELA, message: 'a roda do mouse deveria afastar o mapa até o Salão inteiro caber' },
+    )
+    .toBeLessThanOrEqual(ESCALA_DO_SALAO_INTEIRO)
+}
+
+/** Ana anda de um ponto a outro do mapa em lances curtos, como quem joga. */
+async function anaAnda(ana: Jogador, de: Ponto, para: Ponto, mensagem: string): Promise<void> {
+  const lances = Math.ceil(Math.hypot(para.x - de.x, para.y - de.y) / LANCE_MAXIMO)
+  const aos = (n: number): Ponto => ({ x: de.x + ((para.x - de.x) * n) / lances, y: de.y + ((para.y - de.y) * n) / lances })
+  for (let n = 1; n <= lances; n += 1) await lanceDeAna(ana, aos(n - 1), aos(n), mensagem)
+}
+
+/** Um lance: ela arrasta a própria ficha de um ponto a outro e espera a ficha assentar lá. */
+async function lanceDeAna(ana: Jogador, de: Ponto, para: Ponto, mensagem: string): Promise<void> {
+  const { paraTela } = await cameraDaTela(ana.page)
+  await arrastar(ana.page, paraTela(de), paraTela(para))
+  await expect
+    .poll(
+      async () => {
+        const { paraMundo } = await cameraDaTela(ana.page)
+        const ficha = (await telaParada(ana.page)).centroDaFichaDeAna
+        if (ficha === null) return Number.POSITIVE_INFINITY
+        const noMapa = paraMundo(ficha)
+        return Math.round(Math.hypot(noMapa.x - para.x, noMapa.y - para.y))
+      },
+      { timeout: ESPERA_TELA, message: `${mensagem} (distância em px de mapa)` },
+    )
+    .toBeLessThan(GRADE / 2)
+}
+
 test('5. volta com memória: Ana explora o fundo do Salão, vai à Cripta, volta pelo pino par e o fundo continua lembrado', async ({ browser, page, baseURL }) => {
   test.setTimeout(180_000)
   const { ana } = await mesaMontada(browser, page, baseURL ?? '', 'so-ana')
 
   // Ana anda até o fundo do Salão e volta: o fundo vira MEMÓRIA (chão escurecido), fora da visão dela.
+  await anaAfastaOMapa(ana)
   const antesDeAndar = await telaParada(ana.page)
-  await arrastar(ana.page, naTela(POS_J1), naTela(POS_LONGE))
-  await expect
-    .poll(async () => (await telaParada(ana.page)).centroDaFichaDeAna?.x ?? 0, { timeout: ESPERA_TELA, message: `a ficha de ${J1} deveria ir para o fundo do ${CENA_A}` })
-    .toBeGreaterThan(naTela(POS_LONGE).x - 20)
-  await arrastar(ana.page, naTela(POS_LONGE), naTela(POS_VOLTA))
-  await expect
-    .poll(async () => (await telaParada(ana.page)).centroDaFichaDeAna?.x ?? 9999, { timeout: ESPERA_TELA, message: `a ficha de ${J1} deveria voltar para perto da escada` })
-    .toBeLessThan(naTela(POS_VOLTA).x + 20)
+  await anaAnda(ana, POS_J1, POS_LONGE, `a ficha de ${J1} deveria ir para o fundo do ${CENA_A}`)
+  await anaAnda(ana, POS_LONGE, POS_VOLTA, `a ficha de ${J1} deveria voltar para perto da escada`)
   const lembrado = (await telaParada(ana.page)).chaoAEscuro
   // Controle (verde hoje): andar deixou memória a mais na tela.
   expect(lembrado, `andar até o fundo do ${CENA_A} deveria deixar o fundo lembrado (chão escurecido)`).toBeGreaterThan(antesDeAndar.chaoAEscuro + PIXELS_DE_CENA)
 
   // Vai à Cripta.
-  await pedirParaPassar(ana, cabecaDoPino(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await pedirParaPassar(ana, await cabecaDoPino(ana.page, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   const ida = await avisoNoMestre(page)
   await ida.deixar.click()
-  const naCripta = await anaChegaNaCenaB(ana)
+  await anaChegaNaCenaB(ana)
 
   // Volta pelo pino par. A ficha chega em cima do pino par (ou a uma casa dele):
   // toca a cabeça do pino nesses pontos até o cartão da Escada que sobe abrir.
-  const ficha = naCripta.centroDaFichaDeAna
+  // A câmera segue a ficha: os pontos só valem depois de ela parar.
+  const { escala: s } = await cameraDaTela(ana.page)
+  const ficha = (await telaParada(ana.page)).centroDaFichaDeAna
   if (ficha === null) throw new Error(`${J1} sem ficha na ${CENA_B}`)
-  const s = CAMERA.scale
   const deslocamentos: Ponto[] = [{ x: 0, y: 0 }]
   for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if (dx !== 0 || dy !== 0) deslocamentos.push({ x: dx * GRADE, y: dy * GRADE })
   let achou = false
@@ -778,6 +841,7 @@ test('5. volta com memória: Ana explora o fundo do Salão, vai à Cripta, volta
   await expect
     .poll(async () => (await telaParada(ana.page)).chaoAClaro, { timeout: ESPERA_TELA, message: `de volta, ${J1} deveria ver o ${CENA_A}` })
     .toBeGreaterThan(PIXELS_DE_CENA)
+  await anaAfastaOMapa(ana)
   const deVolta = await telaParada(ana.page)
   expect(deVolta.chaoB, `de volta ao ${CENA_A}, ${J1} não deveria ver a ${CENA_B}`).toBeLessThanOrEqual(RESIDUO)
   expect(
@@ -794,7 +858,7 @@ test('6. nada vaza antes da aprovação: nenhum frame recebido por Ana traz o no
   expect(ana.frames.some((f) => f.includes('"snapshot"')), `a escuta de frames de ${J1} não viu nenhum snapshot: a régua de vazamento estaria surda`).toBe(true)
   expect(vazamentos(ana.frames), `antes de pedir, ${J1} já recebeu dados da ${CENA_B}`).toEqual([])
 
-  await pedirParaPassar(ana, cabecaDoPino(POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
+  await pedirParaPassar(ana, await cabecaDoPino(ana.page, POS_ESCADA_A), ESCADA_A, `${J1} toca a ${ESCADA_A}`)
   await avisoNoMestre(page)
   expect(vazamentos(ana.frames), `até o "Aguardando o mestre…", ${J1} recebeu o nome da ${CENA_B} ou o destino do pino`).toEqual([])
 })
