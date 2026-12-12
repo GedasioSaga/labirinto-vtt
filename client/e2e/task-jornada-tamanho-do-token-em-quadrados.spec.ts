@@ -42,6 +42,7 @@
 // (tamanho da fonte, do pincel, do dente, da escada, da célula).
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirNoMapa } from './helpers/livroDoMestre'
 
 /** Onde a ficha é medida (centro de célula: 32 + 64k). */
 const PONTO_DA_FICHA = { x: 736, y: 416 }
@@ -49,10 +50,10 @@ const PONTO_DA_FICHA = { x: 736, y: 416 }
 const CHAO_NA_LINHA = { x: PONTO_DA_FICHA.x - 280, y: PONTO_DA_FICHA.y }
 /** Até onde a régua varre, para cada lado do centro. Cabe uma ficha de 4 quadrados. */
 const ALCANCE_DA_REGUA = 220
-/** Onde a ficha nasce: o centro da vista (`App.tsx:criarToken`). */
-const ONDE_A_FICHA_NASCE = { x: 640, y: 400 }
-/** Canto vazio do canvas: clique que tira a seleção antes de medir. */
-const VAZIO = { x: 1150, y: 720 }
+/** Onde a ficha nasce: a casa do centro da vista, com a câmera 1:1. */
+const ONDE_A_FICHA_NASCE = { x: 672, y: 416 }
+/** Canto vazio do canvas, entre os livros e acima da barra: clique que tira a seleção antes de medir. */
+const VAZIO = { x: 1120, y: 160 }
 
 /** O tamanho que o mestre escolhe no painel. */
 const TAMANHO_ESCOLHIDO = 2
@@ -155,6 +156,12 @@ async function medirAFicha(page: Page): Promise<Medida> {
   return medirNaLinha(page, await page.screenshot(), PONTO_DA_FICHA, CHAO_NA_LINHA, ALCANCE_DA_REGUA, DESTOA_DO_CHAO)
 }
 
+/** O editor abre com o mapa inteiro encaixado entre os livros: Ctrl+0 volta à câmera 1:1 desta geometria. */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 /** Escolhe uma ferramenta na barra do mestre. */
 async function ferramenta(page: Page, nome: string): Promise<void> {
   await page.getByRole('button', { name: nome, exact: true }).click()
@@ -185,7 +192,8 @@ async function nomesDeControleNaTela(page: Page): Promise<string[]> {
 /**
  * Coloca a ficha pelo caminho do painel ("Adicionar token"), que é o único
  * caminho de interface hoje — a ferramenta Token está escondida por
- * `FEATURES.tokenTool`. A peça nasce no CENTRO DA VISTA.
+ * `FEATURES.tokenTool`. A peça nasce no CENTRO DA VISTA, e pôr não a seleciona
+ * mais (decisão 15 de 12/11/2026): o clique onde ela nasce é a prova de que entrou.
  */
 async function colocarFicha(page: Page, nome: string): Promise<void> {
   await page.getByRole('button', { name: 'Adicionar token' }).click()
@@ -193,9 +201,11 @@ async function colocarFicha(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 15 })
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await page.waitForTimeout(PINTURA_MS)
+  await page.mouse.click(ONDE_A_FICHA_NASCE.x, ONDE_A_FICHA_NASCE.y)
   await expect(
     page.getByRole('button', { name: 'Apagar token selecionado' }),
-    'a ficha não entrou no mapa: o painel não mostra nada de token selecionado',
+    `a ficha ${nome} não entrou no mapa: o clique em (${ONDE_A_FICHA_NASCE.x}, ${ONDE_A_FICHA_NASCE.y}) não selecionou token nenhum`,
   ).toBeVisible({ timeout: 5000 })
 }
 
@@ -290,9 +300,10 @@ test('CONTROLE POSITIVO: a ficha colocada pela interface aparece e ocupa mais ou
   const caixa = await caixaDoCanvas(page)
   expect(
     Math.min(caixa.width, caixa.height),
-    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: os pontos desta jornada (até x=1150, y=720) não cabem nele`,
+    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: os pontos desta jornada (até x=1120, y=416) não cabem nele`,
   ).toBeGreaterThan(600)
 
+  await cameraUmParaUm(page)
   await ferramenta(page, 'Selecionar')
   await colocarFicha(page, 'Ra')
   await arrastarComoPessoa(page, ONDE_A_FICHA_NASCE, PONTO_DA_FICHA)
@@ -322,6 +333,7 @@ test('o mestre escolhe 2 quadrados no painel e a ficha passa a ocupar o dobro na
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await cameraUmParaUm(page)
   await ferramenta(page, 'Selecionar')
   await colocarFicha(page, 'Dr')
   await arrastarComoPessoa(page, ONDE_A_FICHA_NASCE, PONTO_DA_FICHA)
@@ -338,6 +350,7 @@ test('o mestre escolhe 2 quadrados no painel e a ficha passa a ocupar o dobro na
   // PROVA 1 — o painel da ficha deixa dizer, em quadrados, que ela é grande.
   // ------------------------------------------------------------------
   await selecionarFicha(page, PONTO_DA_FICHA)
+  await abrirNoMapa(page)
   await escolherTamanhoEmQuadrados(page, TAMANHO_ESCOLHIDO, 'tamanho em quadrados, no painel do token')
   await limparSelecao(page)
 
