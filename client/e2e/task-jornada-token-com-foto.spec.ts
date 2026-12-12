@@ -263,6 +263,9 @@ test('1. token com foto no editor do mestre é redondo, com moldura, e a foto n�
 
   const caixa = await page.locator('canvas').boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
+  // O editor abre com o mapa inteiro encaixado: Ctrl+0 volta à câmera 1:1, e mundo = px do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 
   // Token pelo gesto que existe na tela (o mesmo de task-jornada-gestos-centrais).
   await page.getByRole('button', { name: 'Adicionar token', exact: true }).click()
@@ -270,15 +273,7 @@ test('1. token com foto no editor do mestre é redondo, com moldura, e a foto n�
   await campoDoNovoToken.click()
   await campoDoNovoToken.pressSequentially('Heroi', { delay: 20 })
   await campoDoNovoToken.press('Enter')
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
-
-  // A foto entra pelo caminho da pessoa: painel -> "Escolher imagem..." ->
-  // diálogo do sistema -> importTokenImage. O painel passando a oferecer
-  // "Trocar imagem..." é a prova VISÍVEL de que a foto entrou no token.
-  await abrirNoMapa(page)
-  await page.getByRole('button', { name: 'Escolher imagem...' }).click()
-  await expect(page.getByRole('button', { name: 'Trocar imagem...' })).toBeVisible({ timeout: 15_000 })
-
+  await page.waitForTimeout(PAINT_MS)
   const token = await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')
     const t = mod.useMapStore.getState().map.tokens[0]
@@ -287,6 +282,16 @@ test('1. token com foto no editor do mestre é redondo, com moldura, e a foto n�
   if (!token) throw new Error('"Adicionar token" não criou token nenhum')
   const centro = { x: caixa.x + token.x, y: caixa.y + token.y }
   const raio = (GRID * token.size) / 2
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): a pessoa clica nela.
+  await page.mouse.click(centro.x, centro.y)
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+
+  // A foto entra pelo caminho da pessoa: painel -> "Escolher imagem..." ->
+  // diálogo do sistema -> importTokenImage. O painel passando a oferecer
+  // "Trocar imagem..." é a prova VISÍVEL de que a foto entrou no token.
+  await abrirNoMapa(page)
+  await page.getByRole('button', { name: 'Escolher imagem...' }).click()
+  await expect(page.getByRole('button', { name: 'Trocar imagem...' })).toBeVisible({ timeout: 15_000 })
 
   // Deselecionar ANTES de medir: token selecionado ganha um anel da cor de
   // seleção (tokensRenderer.ts:176), que passaria por moldura.
@@ -338,20 +343,34 @@ const CELULAS_X = 20
 const CELULAS_Y = 12
 const MUNDO_W = CELULAS_X * GRID
 const MUNDO_H = CELULAS_Y * GRID
-const MARGEM_DO_ENQUADRAMENTO = 24 // igual a PlayerView.tsx:66
-const JANELA = { width: 1280, height: 800 } // playwright.config.ts
 
-function escalaDaTela(): number {
-  return Math.min(
-    (JANELA.width - MARGEM_DO_ENQUADRAMENTO * 2) / MUNDO_W,
-    (JANELA.height - MARGEM_DO_ENQUADRAMENTO * 2) / MUNDO_H,
-  )
+interface CameraDoJogador {
+  escala: number
+  paraTela: (x: number, y: number) => { x: number; y: number }
 }
 
-/** Mesmo enquadramento que PlayerView aplica no primeiro snapshot (fitCamera). */
-function mundoParaTela(x: number, y: number): { x: number; y: number } {
-  const escala = escalaDaTela()
-  return { x: JANELA.width / 2 + (x - MUNDO_W / 2) * escala, y: JANELA.height / 2 + (y - MUNDO_H / 2) * escala }
+/**
+ * A câmera que o próprio canvas publica (`data-camera`): ela segue a ficha do
+ * jogador, então a régua espera ela parar antes de converter mundo em tela.
+ */
+async function cameraDoJogador(page: Page): Promise<CameraDoJogador> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [cx, cy, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { escala, paraTela: (x, y) => ({ x: caixa.x + x * escala + cx, y: caixa.y + y * escala + cy }) }
 }
 
 const TOKEN_DO_JOGADOR: Token = {
@@ -451,7 +470,7 @@ async function mesaDoMestre(page: Page): Promise<MesaDoMestre> {
 
 async function entrarNaSala(page: Page): Promise<void> {
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const nome = page.getByLabel('Seu nome')
@@ -467,7 +486,7 @@ async function jogadorComToken(page: Page): Promise<MesaDoMestre> {
   await entrarNaSala(page)
   mesa.atribuirToken()
   mesa.transmitir()
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas').first()).toBeVisible()
   await page.waitForTimeout(600) // primeiro quadro + carga da textura
   return mesa
 }
@@ -482,9 +501,10 @@ test('2. o jogador vê a foto do próprio token, não um disco de uma cor só', 
   page.on('pageerror', (e) => erros.push(e.message))
   const mesa = await jogadorComToken(page)
 
-  const centro = mundoParaTela(TOKEN_DO_JOGADOR.x, TOKEN_DO_JOGADOR.y)
-  const raio = (GRID / 2) * TOKEN_DO_JOGADOR.size * escalaDaTela()
-  const longe = mundoParaTela(TOKEN_DO_JOGADOR.x + GRID * 4, TOKEN_DO_JOGADOR.y)
+  const camera = await cameraDoJogador(page)
+  const centro = camera.paraTela(TOKEN_DO_JOGADOR.x, TOKEN_DO_JOGADOR.y)
+  const raio = (GRID / 2) * TOKEN_DO_JOGADOR.size * camera.escala
+  const longe = camera.paraTela(TOKEN_DO_JOGADOR.x + GRID * 4, TOKEN_DO_JOGADOR.y)
 
   const dentroEmCima = await corNaTela(page, centro.x, centro.y - raio * 0.5)
   const dentroEmBaixo = await corNaTela(page, centro.x, centro.y + raio * 0.5)
@@ -532,8 +552,9 @@ test('3. o jogador troca o nome e a foto do próprio token pela tela dele, e o m
   test.setTimeout(120_000)
   const mesa = await jogadorComToken(page)
 
-  const centro = mundoParaTela(TOKEN_DO_JOGADOR.x, TOKEN_DO_JOGADOR.y)
-  const raio = (GRID / 2) * TOKEN_DO_JOGADOR.size * escalaDaTela()
+  const camera = await cameraDoJogador(page)
+  const centro = camera.paraTela(TOKEN_DO_JOGADOR.x, TOKEN_DO_JOGADOR.y)
+  const raio = (GRID / 2) * TOKEN_DO_JOGADOR.size * camera.escala
   const NOVO_NOME = 'Brunilda'
 
   // (a) A tela do jogador precisa OFERECER a troca de nome. Botão ou campo de
