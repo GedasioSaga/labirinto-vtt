@@ -23,6 +23,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
+import { livroDoMestre } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off' })
@@ -184,11 +185,23 @@ async function dispensarCampoDeNomeSobreOMapa(page: Page): Promise<void> {
   if (apareceu) await campo.press('Escape')
 }
 
+/**
+ * Recolhe a página do livro do mestre (coluna da esquerda) para a lombada, como
+ * o mestre faz para ver mais mapa: aberta, ela cobre o mapa até x 326 da janela
+ * e o canto (320, 384) cairia nela, não no canvas. Só depois de escolher a
+ * ferramenta: escolher abre a página na ficha da ferramenta.
+ */
+async function recolherOLivroDoMestre(page: Page): Promise<void> {
+  await livroDoMestre(page).getByRole('button', { name: 'Recolher a página' }).click()
+  await expect(livroDoMestre(page).getByRole('button', { name: 'Abrir a página' })).toBeVisible()
+}
+
 /** Desenha a sala de formato livre de ponta a ponta, como o mestre faria. */
-async function desenharSalaLivre(page: Page, cantos: { x: number; y: number }[]) {
+async function desenharSalaLivre(page: Page, cantos: { x: number; y: number }[], recolherOLivro = false) {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await abrirSalaLivre(page)
+  if (recolherOLivro) await recolherOLivroDoMestre(page)
   for (const canto of cantos) await clicarCanto(page, box, canto)
   await fecharTracado(page)
   return box
@@ -211,7 +224,7 @@ test.beforeEach(async ({ page }) => {
 // 1. O contorno fechado — parede em TODOS os lados, inclusive nos inclinados.
 // ---------------------------------------------------------------------------
 test('1. clicar 5 cantos e fechar desenha parede em TODAS as arestas da sala', async ({ page }) => {
-  const box = await desenharSalaLivre(page, CANTOS)
+  const box = await desenharSalaLivre(page, CANTOS, true)
   await dispensarCampoDeNomeSobreOMapa(page)
   // Tira a seleção: o realce da sala recém-criada não pode entrar na amostra.
   await page.mouse.click(box.x + VAZIO.x, box.y + VAZIO.y)
@@ -344,7 +357,7 @@ test('3. o painel da sala recém-criada diz SALA e aceita um nome', async ({ pag
 // ---------------------------------------------------------------------------
 test('4. Backspace e Ctrl+Z no rascunho tiram só o último canto, sem apagar a sala anterior', async ({ page }) => {
   // Primeira sala, a que NÃO pode sumir.
-  const box = await desenharSalaLivre(page, CANTOS)
+  const box = await desenharSalaLivre(page, CANTOS, true)
   await dispensarCampoDeNomeSobreOMapa(page)
 
   // Segunda sala, com dois cantos errados descartados no meio do caminho.
