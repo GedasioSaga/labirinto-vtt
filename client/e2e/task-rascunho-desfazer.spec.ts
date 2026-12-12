@@ -55,11 +55,20 @@ async function canvasPoint(page: Page, x: number, y: number) {
   return { x: box.x + x, y: box.y + y }
 }
 
-/** Desenha uma Sala e fecha o campo de nome com Enter; a Sala fica selecionada. */
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
+/** Desenha uma Sala e fecha o campo de nome com Enter; a Sala nasce sem seleção (decisão 15 de 12/11/2026). */
 async function drawRoomAndConfirm(page: Page) {
   await page.getByRole('button', { name: 'Sala', exact: true }).click()
-  const a = await canvasPoint(page, 400, 400)
-  const b = await canvasPoint(page, 600, 500)
+  const a = await canvasPoint(page, 400, 150)
+  const b = await canvasPoint(page, 600, 250)
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
   await page.mouse.move(b.x, b.y, { steps: 5 })
@@ -90,6 +99,7 @@ test.describe('1. desfazer com rascunho ponto a ponto aberto', () => {
   test.beforeEach(async ({ page }) => {
     await enterEditor(page)
     await resetMap(page)
+    await cameraUmParaUm(page)
     await drawRoomAndConfirm(page)
   })
 
@@ -97,11 +107,11 @@ test.describe('1. desfazer com rascunho ponto a ponto aberto', () => {
     test(`${draft.name}: Ctrl+Z e Backspace tiram o último ponto, sem tocar na Sala nem na seleção`, async ({ page }) => {
       const before = await counts(page)
       expect(before.rooms).toBe(1)
-      expect(before.selection).toBe(1)
+      expect(before.selection).toBe(0)
       const pastBefore = await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().past.length)
 
       await setTool(page, draft.tool, draft.floorShapeKind)
-      // A seleção da Sala recém-desenhada precisa continuar viva durante o rascunho.
+      // Com a Sala selecionada: a seleção precisa continuar viva durante o rascunho.
       await page.evaluate(async () => {
         const mod = await import('/src/stores/mapStore.ts')
         const s = mod.useMapStore.getState()
@@ -109,12 +119,12 @@ test.describe('1. desfazer com rascunho ponto a ponto aberto', () => {
         if (room) s.setSelection([{ kind: 'region', id: room.id }])
       })
 
-      // Viewport padrão 1280x800: y abaixo de 800 cai fora do canvas e x abaixo
-      // de ~290 cai no painel lateral, que fica POR CIMA do canvas.
-      await clickCanvas(page, 450, 600)
-      await clickCanvas(page, 650, 600)
-      await clickCanvas(page, 650, 660) // ponto errado
-      await clickCanvas(page, 1000, 660) // outro ponto errado
+      // Viewport padrão 1280x800: o livro do mestre cobre x < 330 e a barra de
+      // ferramentas (com a dica dela) cobre y > 610, POR CIMA do canvas.
+      await clickCanvas(page, 450, 400)
+      await clickCanvas(page, 650, 400)
+      await clickCanvas(page, 650, 460) // ponto errado
+      await clickCanvas(page, 1000, 460) // outro ponto errado
       await page.keyboard.press('Control+z')
       await page.keyboard.press('Backspace')
 
@@ -124,7 +134,7 @@ test.describe('1. desfazer com rascunho ponto a ponto aberto', () => {
       expect(await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().past.length)).toBe(pastBefore)
 
       // Termina com o ponto certo: 2 que sobraram + o do duplo clique.
-      await dblclickCanvas(page, 450, 720)
+      await dblclickCanvas(page, 450, 520)
       now = await counts(page)
       expect(now.rooms).toBe(1)
       expect(draft.created(now)).toEqual([...draft.created(before), 3])
@@ -133,11 +143,11 @@ test.describe('1. desfazer com rascunho ponto a ponto aberto', () => {
 
   test('Região: Ctrl+Z com 1 ponto cancela o rascunho; o Ctrl+Z seguinte volta a desfazer o mapa', async ({ page }) => {
     await setTool(page, 'region')
-    await clickCanvas(page, 450, 600)
+    await clickCanvas(page, 450, 400)
     await page.keyboard.press('Control+z')
     expect((await counts(page)).rooms).toBe(1)
     // Sem rascunho, o duplo clique sozinho não fecha região nenhuma.
-    await dblclickCanvas(page, 650, 600)
+    await dblclickCanvas(page, 650, 400)
     expect((await counts(page)).regions).toEqual([])
     await page.keyboard.press('Control+z')
     expect((await counts(page)).rooms).toBe(0)
@@ -151,7 +161,8 @@ test.describe('2. campo de nome com zoom afastado', () => {
   test('arrasto logo abaixo da Sala recém-criada confirma o nome e cria a Sala seguinte; clicar no campo continua editando', async ({ page }) => {
     await enterEditor(page)
     await resetMap(page, G, 60)
-    await page.getByText('Grudar Parede na grade', { exact: true }).click()
+    // De 100% para uns 20%. Partindo do mapa encaixado o zoom bate nos 10%, e aí a Sala fica menor que o texto do nome.
+    await cameraUmParaUm(page)
     const center = await canvasPoint(page, 800, 500)
     await page.mouse.move(center.x, center.y)
     for (let i = 0; i < 8; i++) {
