@@ -20,10 +20,10 @@
 // nada, nada muda, o teto aprova). Por isso ela vem DEPOIS da prova 2, no mesmo
 // teste: o mesmo gesto já provou que arrasta e que atravessa.
 //
-// GEOMETRIA (px de mundo = px do canvas, câmera 1:1 como nos specs irmãos;
-// grade de 64 px, mapa novo nasce SEM grade desenhada — `mapFactory.ts:21`):
-//   sala de (320,256) a (832,576); a aresta de cima vai de x=320 a x=832.
-//   x=544 e x=416 são centros de célula (32 + 64k), então a ficha arrastada
+// GEOMETRIA (px de mundo = px do canvas, câmera 1:1 depois do Ctrl+0; grade de
+// 64 px; tudo à direita do livro do mestre, que cobre até x ~330):
+//   sala de (448,256) a (960,576); a aresta de cima vai de x=448 a x=960.
+//   x=672 e x=544 são centros de célula (32 + 64k), então a ficha arrastada
 //   para lá assenta exatamente em cima deles (`applySnap(..., 'token')`).
 //   y=288 é a primeira fileira DENTRO da sala; y=224, a primeira FORA.
 import { test, expect, type Locator, type Page } from '@playwright/test'
@@ -32,9 +32,9 @@ import { enterEditor } from './helpers/enterEditor'
 /** Aresta de cima da sala. */
 const ARESTA_Y = 256
 /** Onde o vão é aberto — centro de célula, para a ficha assentar em cima dele. */
-const X_VAO = 544
+const X_VAO = 672
 /** Trecho da MESMA aresta que continua sólido: é a calibração de cor e o teto da prova 3. */
-const X_PAREDE = 416
+const X_PAREDE = 544
 /** Fileira de células logo dentro da sala. */
 const Y_DENTRO = 288
 /** Fileira de células logo fora da sala. */
@@ -53,9 +53,11 @@ const Y_FORA = 224
  * longe da plaqueta e longe da aresta de baixo (576).
  */
 const Y_CHAO = 480
-const SALA = { x1: 320, y1: ARESTA_Y, x2: 832, y2: 576 }
+const SALA = { x1: 448, y1: ARESTA_Y, x2: 960, y2: 576 }
+/** Onde a ficha nasce: o meio da célula no centro da vista. */
+const ONDE_A_FICHA_NASCE = { x: 672, y: 416 }
 /** Canto vazio do canvas, fora da sala: clique que tira a seleção antes de fotografar. */
-const VAZIO = { x: 1150, y: 720 }
+const VAZIO = { x: 1120, y: 160 }
 /** Botão parado antes de soltar. Abaixo disso o arrasto vira clique em muito toolkit. */
 const PAUSA_MS = 180
 /** Folga para o Pixi terminar de pintar antes da foto. */
@@ -184,6 +186,15 @@ async function ferramenta(page: Page, nome: string): Promise<void> {
   await page.getByRole('button', { name: nome, exact: true }).click()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 /** Caixa do `<canvas>` do editor (os painéis flutuam por cima dele). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
   const caixa = await page.locator('canvas').boundingBox()
@@ -224,17 +235,21 @@ async function desenharSala(page: Page, caixa: { x: number; y: number }): Promis
  * Coloca a ficha pelo caminho do painel ("Adicionar token"), que é o único
  * caminho de interface hoje — a ferramenta Token está escondida por
  * `FEATURES.tokenTool`. A peça nasce no CENTRO DA VISTA (`App.tsx:criarToken`
- * com `viewportCenterWorld`), então é de lá que os arrastos partem.
+ * com `viewportCenterWorld`), então é de lá que os arrastos partem. Pôr uma peça não a
+ * seleciona mais (decisão 15 de 12/11/2026): o clique onde ela nasce é a prova de que entrou.
  */
-async function colocarFicha(page: Page, nome: string): Promise<void> {
+async function colocarFicha(page: Page, caixa: { x: number; y: number }, nome: string): Promise<void> {
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   const campo = page.getByLabel('Nome do novo token')
   await campo.click()
   await campo.pressSequentially(nome, { delay: 15 })
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await page.waitForTimeout(PINTURA_MS)
+  await ferramenta(page, 'Selecionar')
+  await page.mouse.click(caixa.x + ONDE_A_FICHA_NASCE.x, caixa.y + ONDE_A_FICHA_NASCE.y)
   await expect(
     page.getByRole('button', { name: 'Apagar token selecionado' }),
-    'a ficha não entrou no mapa: o painel não mostra nada de token selecionado',
+    `a ficha não entrou no mapa: o clique em (${ONDE_A_FICHA_NASCE.x}, ${ONDE_A_FICHA_NASCE.y}) não selecionou token nenhum`,
   ).toBeVisible({ timeout: 5000 })
 }
 
@@ -266,12 +281,13 @@ test('CONTROLE POSITIVO: o mapa abre, a sala se desenha e a ficha se move dentro
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await cameraUmParaUm(page)
   const caixa = await caixaDoCanvas(page)
   // Sem isto, todas as coordenadas desta jornada estariam fora do desenho e a
   // leitura de pixel não significaria nada.
   expect(
     Math.min(caixa.width, caixa.height),
-    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a sala desta jornada (até 832x576) não cabe nele`,
+    `o canvas veio ${Math.round(caixa.width)}x${Math.round(caixa.height)}: a sala desta jornada (até 960x576) não cabe nele`,
   ).toBeGreaterThan(600)
 
   await desenharSala(page, caixa)
@@ -288,9 +304,9 @@ test('CONTROLE POSITIVO: o mapa abre, a sala se desenha e a ficha se move dentro
     `a sala não aparece desenhada: parede em x=${X_PAREDE} deu ${parede.luz} e o chão deu ${chao.luz}`,
   ).toBeGreaterThan(30)
 
-  await colocarFicha(page, 'Pe')
+  await colocarFicha(page, caixa, 'Pe')
   // A peça nasce no centro da vista; é de lá que ela é arrastada.
-  const origem = { x: Math.round(caixa.width / 2), y: Math.round(caixa.height / 2) }
+  const origem = ONDE_A_FICHA_NASCE
   expect(
     origem.x > SALA.x1 && origem.x < SALA.x2 && origem.y > SALA.y1 && origem.y < SALA.y2,
     `a ficha nasceu em (${origem.x}, ${origem.y}), fora da sala (${SALA.x1}..${SALA.x2}, ${SALA.y1}..${SALA.y2})`,
@@ -317,10 +333,11 @@ test('a ficha atravessa o vão aberto na parede, e não atravessa o trecho que a
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await cameraUmParaUm(page)
   const caixa = await caixaDoCanvas(page)
   await desenharSala(page, caixa)
-  await colocarFicha(page, 'Pe')
-  const origem = { x: Math.round(caixa.width / 2), y: Math.round(caixa.height / 2) }
+  await colocarFicha(page, caixa, 'Pe')
+  const origem = ONDE_A_FICHA_NASCE
 
   // ---------------------------------------------------------------------
   // O VÃO, aberto pela interface.
