@@ -642,7 +642,7 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
 
   // O mestre abre a sala.
   await page.getByRole('tab', { name: 'Grupo' }).click()
-  await page.getByRole('button', { name: 'Abrir sala' }).click()
+  await page.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(page.getByText(CODE)).toBeVisible()
 
   // O jogador entra pela página dele, em outra aba.
@@ -668,7 +668,7 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
     },
   )
   await playerPage.goto('/player.html')
-  await playerPage.getByLabel('Código da sala').fill(CODE)
+  await playerPage.getByLabel('Código da mesa online').fill(CODE)
   await playerPage.getByLabel('Seu nome').fill('Ana')
   await playerPage.getByRole('button', { name: 'Entrar' }).click()
   await expect(playerPage.getByRole('status')).toHaveText(/Aguardando o mestre/)
@@ -931,7 +931,7 @@ test('controle: uma Sala SEM teto continua entregando o interior dela ao jogador
 
   // O GESTO: entrar na sala como qualquer jogador entra.
   await page.goto('/player.html')
-  await page.getByLabel('Código da sala').fill(CODE)
+  await page.getByLabel('Código da mesa online').fill(CODE)
   await page.getByLabel('Seu nome').fill('Ana')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/)
