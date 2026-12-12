@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
 import { NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
 import { useDiceStore } from './stores/diceStore'
@@ -18,14 +18,10 @@ import type { RecoveryAutosave } from './stores/recoveryAutosave'
 import type { PendingRecoveryCopy } from './lib/recoveryCopy'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
 import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
-import { mundoComAsCondicoesCriadas } from './stores/condicoesPropriasStore'
 import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge } from './net/hostBridge'
-import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
-import { abrirCanalDoNavegador } from './net/visaoDeTeste/canal'
-import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
-import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
+import { donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
 import { useLaserStore } from './stores/laserStore'
 import { useNoiseStore } from './stores/noiseStore'
@@ -33,22 +29,19 @@ import { PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
-import { useBatalhaStore } from './stores/batalhaStore'
-import { useBatalhaDBTStore } from './stores/batalhaDBTStore'
 import { carryRefsOf } from './lib/carry'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import type { RoomPanelProps } from './components/RoomPanel'
 import { masterDestinationMarks, partyMembers } from './lib/party'
 import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
-import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
 import { useDestinationStore } from './stores/destinationStore'
 import { useCenaQueEspera } from './stores/useCenaQueEspera'
 import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
 import { usePatrulhaAndandoStore } from './stores/patrulhaAndandoStore'
 import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
-import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
+import { lerDonosDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { applyGatherPlan, planGather } from './lib/gatherParty'
 import { showPinNowWithNotice } from './components/ShowPinNowControls'
@@ -83,7 +76,6 @@ import type { ToolVariantBindings } from './components/ToolVariantMenu'
 import { fontesDaBusca } from './stores/buscaDoMestre'
 import { ligarSalaAoEnvio } from './stores/enviarParaCena'
 import { ligarSalaAEntrega } from './stores/entregaDoNpc'
-import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from './stores/jogoDeMesaDoMestreStore'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
@@ -94,7 +86,6 @@ import type { DrawingTool } from './types/tools'
 import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/useFichasDoAcervo'
 import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
-import { useRpgStore } from './stores/rpgStore'
 import type { MapImageExporter } from './lib/mapImageExport'
 import type { MapData } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
@@ -123,6 +114,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
 import { acoesDaMochila } from './doApp/mochilaNoEditor'
 import { useEstadoDaSalaNoEditor } from './doApp/useEstadoDaSalaNoEditor'
 import { useLeiturasDoMapa } from './doApp/useLeiturasDoMapa'
@@ -275,50 +267,8 @@ function App() {
     }
     return hostBridgeRef.current
   }
-  /**
-   * VISÃO DE JOGADOR: o host de teste da janela separada. Ele lê o mesmo mundo
-   * vivo que a ponte da sala, por isso recebe os mesmos avisos de mudança
-   * (`notificarPontes`), mas não escreve em store nenhuma: o que acontece no
-   * teste fica no teste (`net/visaoDeTeste/visaoDeTeste.ts`).
-   */
-  const [visaoDeTeste] = useState(() =>
-    criarControladorDaVisao({
-      getMap: () => useMapStore.getState().map,
-      getWorld: () => mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)),
-      getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
-      getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
-      avisos: PILHA_DO_EDITOR,
-      abrirCanal: () => abrirCanalDoNavegador(),
-      criarJanela: criarJanelaDoSistema,
-      // MÍDIA DA MESA: a janela de teste busca a imagem do item e o retrato no disco, pela ponte de arquivos.
-      baseDaMidia: baseDaMidiaConhecida,
-      // A janela de teste entrega como a sala de verdade (depois do comando, com fila e taxa): o que passa nela passa no Rust.
-      comoORust: true,
-      // A memória do dono, só lida: a ponte da sala (aberta) ou a mesa e o explorado
-      // gravados desta aventura (os mesmos do "Retomar a mesa" e da lista de donos).
-      ponteDaSala: () => hostBridgeRef.current,
-      mesaGuardada: () => lerDonosDaMesa(currentTableId()),
-      exploradoGuardado: () => lerExploradoDaMesa(currentTableId()),
-    }),
-  )
-  const estadoDaVisao = useSyncExternalStore(visaoDeTeste.assinar, visaoDeTeste.estado)
-  // Fechar o editor fecha o teste junto (ponte, avisos e a janela).
-  useEffect(() => () => visaoDeTeste.fechar(), [visaoDeTeste])
-  // JOGOS DE MESA (09/12/2026): a ficha da mesa e a janela do mestre jogam pela sala aberta; com a Visão de jogador
-  // aberta, pela ponte de TESTE (a regra da pesca): o jogador de teste toca na mesa e desafia o mestre como na LAN.
-  useEffect(() => {
-    ligarSalaAoJogoDeMesa(() => (visaoDeTeste.estado().aberta ? visaoDeTeste.ponte() : hostBridgeRef.current))
-    return () => ligarSalaAoJogoDeMesa(null)
-  }, [visaoDeTeste])
-  const jogosDeMesaDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.jogosDeMesa ?? JOGOS_DE_MESA_VAZIOS) : null
-  useEffect(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste(jogosDeMesaDoTeste), [jogosDeMesaDoTeste])
-  /** O mundo mudou: avisa as pontes que servem telas de jogador, a da sala e a da Visão de jogador. */
-  const notificarPontes = (avisar: (ponte: HostBridge) => void) => {
-    const sala = hostBridgeRef.current
-    if (sala !== null) avisar(sala)
-    const teste = visaoDeTeste.ponte()
-    if (teste !== null) avisar(teste)
-  }
+  // A VISÃO DE JOGADOR (o controlador da janela de teste) e o aviso às pontes que servem telas de jogador: `doApp/useVisaoDeTesteNoEditor.ts`.
+  const { visaoDeTeste, estadoDaVisao, notificarPontes } = useVisaoDeTesteNoEditor(hostBridgeRef)
   // A MOCHILA (itens do mestre e o "Acender" do cartão Luzes): `doApp/mochilaNoEditor.ts`.
   const { aplicarItensDoMestre, mochilaQueAcende, acenderItemDaFicha } = acoesDaMochila({ notificarPontes })
   // OS AVISOS ÀS PONTES (mapa, batalha, aventura, RPG, condições, período e cenas de fundo): `doApp/useAvisosAsPontes.ts`.
