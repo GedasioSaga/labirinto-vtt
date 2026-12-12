@@ -190,10 +190,6 @@ export const vinco = (d: string, largura: number, forca = 0.3): string =>
 export const friso = (d: string, largura: number, forca = 0.3): string =>
   `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="${forca}" stroke-width="${num(largura)}" stroke-linecap="round" stroke-linejoin="round"/>`
 
-/** Mancha que clareia ou escurece uma forma sem mudar o contorno (dobra, músculo). */
-export const sombra = (d: string, forca: number): string =>
-  `<path d="${d}" fill="${forca > 0 ? '#fff' : '#000'}" fill-opacity="${Math.round(Math.abs(forca) * 100) / 100}"/>`
-
 /** Ponto sobre uma cúbica (para enfileirar mechas ao longo de um contorno). */
 export function naCubica(p0: readonly [number, number], p1: readonly [number, number], p2: readonly [number, number], p3: readonly [number, number], t: number): [number, number] {
   const u = 1 - t

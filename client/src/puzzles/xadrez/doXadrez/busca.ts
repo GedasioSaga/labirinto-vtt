@@ -6,7 +6,7 @@
  * o `xadrez.ts` reexporta o que exportava: quem chama não muda.
  */
 import type { MarcaDoXadrez, PecaDoXadrez, RegrasDoXadrez } from '../../tipos'
-import { MATE_MAX, TETO_DA_CONFERENCIA, TETO_DA_RESPOSTA, TETO_DAS_MARCAS } from './constantes'
+import { TETO_DA_CONFERENCIA, TETO_DA_RESPOSTA, TETO_DAS_MARCAS } from './constantes'
 import { aplicar, bitsDasRegras, CODIGO, direitosIniciais, emXeque, type Lance, lancesLegais, lancesNasMarcas, montar, passoDasSentinelas, R_SENTINELAS, regrasDo, type Tab } from './tabuleiro'
 
 // ------------------------------------------------------------------ a busca do mate
@@ -107,10 +107,6 @@ export function tabDasExtras(pecas: readonly PecaDoXadrez[], lado: number, extra
   return tab
 }
 
-export function mateMinimo(pecas: readonly PecaDoXadrez[], lado: number, ate: number = MATE_MAX, extras?: ExtrasDaMesa): number | null | 'complexa' {
-  return mateMinimoDoTab(tabDasExtras(pecas, lado, extras), lado, ate, tetoDaConferencia(ate))
-}
-
 /** Os primeiros lances das brancas que forçam o mate em `n` (o teste confere que a pronta tem um só). */
 export function lancesQueForcamMate(pecas: readonly PecaDoXadrez[], lado: number, n: number, extras?: ExtrasDaMesa): Lance[] {
   const tab = tabDasExtras(pecas, lado, extras)
@@ -121,11 +117,6 @@ export function lancesQueForcamMate(pecas: readonly PecaDoXadrez[], lado: number
     if (respostas.length === 0) return emXeque(depois, lado, false)
     return n > 1 && respostas.every((r) => forcaMate(aplicar(depois, lado, r.de, r.para, r.promove), lado, n - 1, busca))
   })
-}
-
-/** Os lances legais das pretas nestas peças (o teste e a busca das prontas). */
-export function lancesDasPretas(pecas: readonly PecaDoXadrez[], lado: number, extras?: ExtrasDaMesa): Lance[] {
-  return lancesLegais(tabDasExtras(pecas, lado, extras), lado, false)
 }
 
 /** A defesa das pretas: o lance que mais adia o mate (ou foge dele) na busca até `ate`; na dúvida, a captura. `null` = as pretas não têm lance. */
@@ -253,9 +244,4 @@ export function caminhoNasMarcas(tab: Tab, lado: number, marcas: readonly MarcaD
 export function minimoNasMarcasDoTab(tab: Tab, lado: number, marcas: readonly MarcaDoXadrez[]): number | null | 'complexa' {
   const caminho = caminhoNasMarcas(tab, lado, marcas)
   return Array.isArray(caminho) ? caminho.length : caminho
-}
-
-/** A busca em largura das marcas: os lances mínimos até toda marca ter a sua peça; `null` = não chega; `'complexa'` = passou do teto. */
-export function minimoNasMarcas(pecas: readonly PecaDoXadrez[], lado: number, marcas: readonly MarcaDoXadrez[], extras?: ExtrasDaMesa): number | null | 'complexa' {
-  return minimoNasMarcasDoTab(tabDasExtras(pecas, lado, extras), lado, marcas)
 }

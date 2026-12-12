@@ -368,6 +368,3 @@ export function urlDaBase(material: MaterialDasGiratorias): string {
   bases.set(material, url)
   return url
 }
-
-/** Só para a página de prova da arte: os SVGs crus. */
-export const arteParaProva = { svgDoDisco, svgDaBase }

@@ -560,6 +560,3 @@ export function arteDoLampiao(material: MaterialDosInterruptores): ArteDoLampiao
     alca: guardada('alca', svgDaAlca),
   }
 }
-
-/** Só para a página de prova da arte: os SVGs crus. */
-export const arteParaProva = { svgDaBase, svgDoCorpo, svgDoVidroAceso }

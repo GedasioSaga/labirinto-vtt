@@ -85,7 +85,7 @@ export interface MinigamePuzzle {
   jogo: 'puzzle'
   /** `VERSAO_DO_PUZZLE` nesta leva; uma versão maior (app mais novo) é guardada como veio. */
   versao: number
-  /** Exigido por `nomePadraoDoDesafio`, que lê `minigame.npc`; sempre vazio. */
+  /** Exigido por `nomeAutomatico` (lib/desafios.ts), que lê `minigame.npc`; sempre vazio. */
   npc: ''
   /** De qual "Meus puzzles" veio; `null` = feito aqui. */
   modeloId: string | null

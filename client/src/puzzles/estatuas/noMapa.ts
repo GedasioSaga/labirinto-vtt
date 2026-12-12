@@ -172,16 +172,6 @@ export function mapaComEmpurrao(map: MapData, empurrao: Pick<EmpurraoNoMapa, 'es
   }
 }
 
-/** O mapa com as estátuas no começo (o "Pôr no começo" do mestre). Puro; a estátua apagada fica de fora. */
-export function mapaComEstatuasNoComeco(map: MapData, noMapa: EstatuasNoMapa): MapData {
-  const comeco = new Map(noMapa.estatuas.map((e) => [e.propId, e]))
-  if (!map.props.some((p) => comeco.has(p.id))) return map
-  return { ...map, props: map.props.map((p) => {
-    const e = comeco.get(p.id)
-    return e === undefined ? p : { ...p, x: e.x, y: e.y }
-  }) }
-}
-
 // ------------------------------------------------------------------ a busca (o mínimo, e o robô)
 
 /** Um lance possível: a estátua (índice em `noMapa.estatuas`), o lado e se é puxada. */

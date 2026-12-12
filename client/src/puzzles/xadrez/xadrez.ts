@@ -27,11 +27,8 @@ import { POSICOES_PRONTAS, type PosicaoPronta } from './prontas'
 import { ACABAMENTOS_DO_XADREZ, BRANCAS_NAS_MARCAS_MAX, CASTIGO_A_CADA_MAX, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, LANCES_MAX, MARCAS_DO_XADREZ_MAX, MATE_ATE_MAX, MATE_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, PROMOCOES, REGRAS_RECOMENDADAS, SEGUNDOS_DA_CONFERENCIA_LONGA, TETO_DA_CONFERENCIA_LONGA, TETO_DO_AINDA, TIPOS_DA_PECA, VERSAO_DO_SELO } from './doXadrez/constantes'
 import { achar, aplicar, atacada, bitsDasRegras, desmontar, destinos, direitosDo, DO_CODIGO, emXeque, epDo, type Lance, lancesLegais, lancesNasMarcas, montar, R_DUPLO, R_EP, R_ESCOLHA, R_ROQUE, R_SENTINELAS, ROQUE_BRANCAS, ROQUE_PRETAS, type Tab } from './doXadrez/tabuleiro'
 import { type Busca, BuscaEstourou, caminhoNasMarcas, type ExtrasDaMesa, lanceNasMarcas, marcasCheias, mateMinimoDoTab, mateNaBusca, MATES_MAX, melhorLanceDoMate, minimoNasMarcasDoTab, respostaDasPretas, tabDasExtras, tetoDaConferencia, trabalhoDaUltimaBusca } from './doXadrez/busca'
-export { ACABAMENTOS_DO_XADREZ, BRANCAS_NAS_MARCAS_MAX, ESTADOS_DO_XADREZ, LADO_DO_PASSO_DUPLO, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, LANCES_MAX, MARCAS_DO_XADREZ_MAX, MATE_ATE_MAX, MATE_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, PROMOCOES, REGRAS_RECOMENDADAS, SEGUNDOS_DA_CONFERENCIA_LONGA, TIPOS_DA_PECA } from './doXadrez/constantes'
-export { bitsDasRegras } from './doXadrez/tabuleiro'
-export type { Lance } from './doXadrez/tabuleiro'
-export { lancesDasPretas, lancesQueForcamMate, mateMinimo, minimoNasMarcas, trabalhoDaUltimaBusca } from './doXadrez/busca'
-export type { ExtrasDaMesa } from './doXadrez/busca'
+export { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_PASSO_DUPLO, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, LANCES_MAX, MARCAS_DO_XADREZ_MAX, MATE_ATE_MAX, MATE_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, PROMOCOES, REGRAS_RECOMENDADAS, SEGUNDOS_DA_CONFERENCIA_LONGA, TIPOS_DA_PECA } from './doXadrez/constantes'
+export { lancesQueForcamMate } from './doXadrez/busca'
 
 export const NOME_DO_XADREZ = 'Xadrez com regras'
 export const NOME_DO_OBJETIVO: Readonly<Record<ObjetivoDoXadrez, string>> = { mate: 'Xeque-mate', marcas: 'Levar às marcas' }
@@ -193,10 +190,6 @@ export function xadrezDaPronta(pronta: PosicaoPronta, acabamento: AcabamentoDoXa
     ...(regras !== undefined ? { regras } : {}),
     ...(pronta.mateAte !== undefined && pronta.mateAte !== MATE_MAX ? { mateAte: pronta.mateAte } : {}),
   }
-}
-
-export function prontaPorId(id: string | undefined): PosicaoPronta | undefined {
-  return POSICOES_PRONTAS.find((p) => p.id === id)
 }
 
 export function xadrezPadrao(): XadrezDoPuzzle {
@@ -390,11 +383,6 @@ function tabNoProgresso(progresso: XadrezNoProgresso | undefined, xadrez: Xadrez
   return montar(lerPecas(progresso.pecas, lado), lado, { regras: bitsDasRegras(posicao.regras), direitos: inteiroEntre(progresso.direitos, 0, ROQUE_BRANCAS | ROQUE_PRETAS, 0), ep: inteiroEntre(progresso.enPassant, 0, lado * lado - 1, -1) })
 }
 
-/** As peças de agora: as guardadas, se a posição é a mesma; senão, o começo. */
-export function pecasNoProgresso(progresso: XadrezNoProgresso | undefined, xadrez: XadrezDoPuzzle): PecaDoXadrez[] {
-  return desmontar(tabNoProgresso(progresso, xadrez), posicaoDoJogo(xadrez).lado)
-}
-
 function lancesNoProgresso(progresso: XadrezNoProgresso | undefined, xadrez: XadrezDoPuzzle): number {
   return progresso?.posicao === formaDoTabuleiro(xadrez) ? progresso.lances : 0
 }
@@ -470,14 +458,6 @@ function casaGuardadaNoTab(tab: Tab, lado: number, de: number, para: number): bo
 export function casaGuardada(pecas: readonly PecaDoXadrez[], mesa: ContextoDaMesa, de: number, para: number): boolean {
   if (mesa.objetivo !== 'marcas') return false
   return casaGuardadaNoTab(tabDasExtras(pecas, mesa.lado, mesa), mesa.lado, de, para)
-}
-
-/** As casas que as sentinelas guardam agora (a tela as hachura nas marcas). */
-export function casasGuardadas(pecas: readonly PecaDoXadrez[], lado: number): number[] {
-  const tab = montar(pecas, lado)
-  const saida: number[] = []
-  for (let casa = 0; casa < lado * lado; casa++) if ((tab[casa] ?? 0) === 0 && atacada(tab, lado, casa, false)) saida.push(casa)
-  return saida
 }
 
 /** Só o lance do jogador aplicado (a previsão da tela, antes da resposta): o roque leva a torre, o en passant tira o peão, a promoção vira a peça. */

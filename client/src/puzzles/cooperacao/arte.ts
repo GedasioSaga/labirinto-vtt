@@ -310,6 +310,3 @@ export function arteDosControles(material: MaterialDosInterruptores): ArteDosCon
     clarao: guardada('clarao', svgDoClarao),
   }
 }
-
-/** Só para a página de prova da arte: os SVGs crus. */
-export const arteParaProva = { svgDaBase, svgDaPlaca, svgDoBotao }

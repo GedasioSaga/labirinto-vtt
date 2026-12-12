@@ -117,11 +117,6 @@ export function todosAcesos(acionados: readonly (AcionamentoDoPonto | null)[], j
   return acionados.length > 0 && acionados.every((acionado) => restaDoPonto(acionado, janela, agora) > 0)
 }
 
-/** Quantos lampiões estão acesos agora (só para o mestre). */
-export function pontosAcesos(cooperacao: CooperacaoDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'acionados'>, agora: number): number {
-  return acionadosNoProgresso(progresso, cooperacao.pontos.length).filter((acionado) => restaDoPonto(acionado, cooperacao.janela, agora) > 0).length
-}
-
 /**
  * Os pontos para o jogador, por lista branca: a arte, o nome, aceso ou não,
  * quanto falta e quem acionou (o nome). Nunca o lugar no mapa nem os ids.

@@ -20,8 +20,6 @@ import { ARTE_DAS_PECAS_DE_ENCAIXE } from './pecasDeEncaixe'
 import { ARTE_DAS_PECAS_DE_MECANISMO } from './pecasDeMecanismo'
 import { BASE_DO_MEDALHAO, COR_DO_VAO, engrenagem, escudo, joia } from './tracos'
 
-export { engrenagem, tom } from './tracos'
-
 /** O lado do quadro de toda peça, em unidades do `viewBox`. */
 export const LADO_DA_ARTE_DA_PECA = 48
 
