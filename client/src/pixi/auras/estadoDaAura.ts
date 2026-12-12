@@ -948,9 +948,3 @@ export function poseDaAura(tipo: TipoDeAura, semente: number): number {
   MAXIMOS.set(chave, maximo)
   return melhorT
 }
-
-/** Quantas partículas a aura usa no quadro mais cheio do laço (amostrado a cada 1/30 s). */
-export function maximoDeParticulas(tipo: TipoDeAura, semente: number): number {
-  poseDaAura(tipo, semente)
-  return MAXIMOS.get(`${tipo}:${semente}`) ?? 0
-}

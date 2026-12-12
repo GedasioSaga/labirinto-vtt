@@ -16,7 +16,6 @@ export const CONTORNO_DO_CAMPO = 0x0c0c0e
 const CONTORNO_ALPHA = 0.9
 /** Latão (quem age), latão claro (a mira) e brasa (o golpe): as cores do tema (`theme.ts`). */
 export const LATAO = 0xe0a44a
-export const LATAO_CLARO = 0xf3ba66
 export const BRASA = 0xe2645a
 
 /** O anel do lado: 3 de cor com 1,5 de escuro de cada lado, colado no disco. */

@@ -89,5 +89,3 @@ export function createStairHandleGesture(store: StairHandleStore = useMapStore) 
     },
   }
 }
-
-export type StairHandleGesture = ReturnType<typeof createStairHandleGesture>

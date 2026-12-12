@@ -85,5 +85,3 @@ export function createCercaCurvaGesture(store: CercaCurvaStore = useMapStore) {
     },
   }
 }
-
-export type CercaCurvaGesture = ReturnType<typeof createCercaCurvaGesture>

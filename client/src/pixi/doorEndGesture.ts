@@ -93,5 +93,3 @@ export function createDoorEndGesture(store: DoorEndStore = useMapStore) {
     },
   }
 }
-
-export type DoorEndGesture = ReturnType<typeof createDoorEndGesture>

@@ -6,7 +6,7 @@ import { groupWallChains, selectionOutlineWidth, traceWallChain, wallAlphaFor, t
 import { CONTORNO_PX, montarParedes, type MalhaEmPecas, type TriangulosDaParede } from './paredeEmPecas'
 
 // A espessura e o "sai com textura" moram em `lib/faixasDaParede.ts` (o recorte do mestre mede a mesma parede sem o Pixi).
-export { ESPESSURA_DO_MATERIAL_PX, espessuraDoMaterial, paredeComMaterial, type ParedeComMaterial } from '../lib/faixasDaParede'
+export { espessuraDoMaterial, type ParedeComMaterial } from '../lib/faixasDaParede'
 
 /**
  * A PAREDE COM TEXTURA (pedido de 07/11/2026, `Wall.material`; refeita em

@@ -245,5 +245,3 @@ export function createRoomRotateGesture(store: RoomRotateStore = useMapStore) {
     },
   }
 }
-
-export type RoomRotateGesture = ReturnType<typeof createRoomRotateGesture>

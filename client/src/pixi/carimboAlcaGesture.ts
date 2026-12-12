@@ -88,5 +88,3 @@ export function createCarimboAlcaGesture(store: CarimboAlcaStore = useMapStore) 
     },
   }
 }
-
-export type CarimboAlcaGesture = ReturnType<typeof createCarimboAlcaGesture>

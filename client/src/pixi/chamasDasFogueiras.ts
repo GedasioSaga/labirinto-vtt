@@ -217,17 +217,6 @@ export function faseDaFogueira(id: string): number {
 }
 
 /**
- * Cores próprias da chama ("Cor" e "Cor da linha" do móvel não mudam a chama).
- * A borda é um tom mais escuro e mais quente que a do protótipo (`#d0703c`),
- * sem saturar mais (ajuste do usuário na aprovação): 1,57:1 sobre o chão
- * padrão (#a8776a), onde a chama fica na vista de lado. O miolo claro dá a
- * leitura sobre o fundo escuro da roda (4,8:1).
- */
-export const COR_DA_BORDA_DA_CHAMA = TONS_DA_CHAMA.laranja.borda
-export const COR_DO_MIOLO_DA_CHAMA = TONS_DA_CHAMA.laranja.miolo
-export const COR_DA_FAGULHA = TONS_DA_CHAMA.laranja.fagulha
-
-/**
  * A borda da chama em unidade de H (origem na base, ponta em (0, −1)), a partir
  * da ponta: 4 cúbicas de Bézier, cada uma [c1x, c1y, c2x, c2y, x, y].
  */

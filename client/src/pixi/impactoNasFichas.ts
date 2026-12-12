@@ -126,8 +126,3 @@ export function levantarFicha(tokenId: string) {
 export function levantarTodas() {
   for (const tokenId of [...caidas]) levantarFicha(tokenId)
 }
-
-/** Está tombada por este módulo? */
-export function estaTombada(tokenId: string): boolean {
-  return caidas.has(tokenId)
-}
