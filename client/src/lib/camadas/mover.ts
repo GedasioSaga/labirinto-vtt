@@ -152,11 +152,6 @@ export function camadaDosItens(map: MapData, refs: readonly RefDeItem[]): Camada
   return atuais.every((id) => id === atuais[0]) ? atuais[0] : 'varias'
 }
 
-/** Algum item das refs muda de camada (os outros ficam na padrão do tipo). */
-export function algumMudaDeCamada(map: MapData, refs: readonly RefDeItem[]): boolean {
-  return paresDe(map, refs).some(tipoMudaDeCamada)
-}
-
 /**
  * Por que nenhum item das refs muda de camada agora (o seletor da ficha se
  * desliga e diz isto); `null` quando algum pode ir.

@@ -1,5 +1,5 @@
 import type { CarriedItem } from '../../types/map'
-import { cleanItemName, dadosDoItemLidos, ITEM_PRECO_MAX, ITEM_QUANTIDADE_MAX, quantidadeDe } from '../items'
+import { cleanItemName, dadosDoItemLidos, ITEM_PRECO_MAX, ITEM_QUANTIDADE_MAX } from '../items'
 
 /**
  * O MESTRE EDITA A MOCHILA DO JOGADOR (pedido de 16/11/2026 11h03: "quero que
@@ -65,11 +65,6 @@ export function mochilaComAVagaEditada(mochila: readonly CarriedItem[], vagaId: 
     ...(vaga.notaDaVaga === undefined ? {} : { notaDaVaga: vaga.notaDaVaga }),
   }
   return mochila.map((item) => (item === vaga ? editada : item))
-}
-
-/** A vaga `vagaId` com outra quantidade (o − e o + do "Editar"), no teto e no piso. Mesma regra do "Editar". */
-export function quantidadeSomada(vaga: Pick<CarriedItem, 'quantidade'>, delta: number): number {
-  return Math.min(Math.max(quantidadeDe(vaga) + delta, 1), ITEM_QUANTIDADE_MAX)
 }
 
 /**

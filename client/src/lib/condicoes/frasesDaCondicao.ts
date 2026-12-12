@@ -61,7 +61,7 @@ import {
  * API pública (estável para E4, E6 e E7): `TintaDaFrase`, `PedacoDaFrase`, `FraseDaCondicao`,
  * `ContextoDasFrases`, `LinhaDoCartao`, `AvisoDaCondicao`, `CitacaoDaCondicao`, `FRASE_DO_BLOQUEIO`,
  * `textoDaFrase`, `frasePeca`, `fraseSaida`, `frasePrazo`, `prazoCurto`, `quemApaga`, `quemCita`,
- * `frasesDoCartao`, `fraseCurta`, `naBatalha`, `avisosDe`, `temAvisoQueImpede`; da E4, `ContextoDoSelo`, `FraseDoSelo`, `fraseDoSelo` e
+ * `frasesDoCartao`, `fraseCurta`, `naBatalha`, `avisosDe`; da E4, `ContextoDoSelo`, `FraseDoSelo`, `fraseDoSelo` e
  * `textoDoSeloResultante` (a frase do selo resultante, D3).
  */
 
@@ -719,11 +719,6 @@ export function avisosDe(condicao: CondicaoMontada, contexto: ContextoDasFrases 
   const saiSozinha = condicao.saidas.length > 0 || quemApaga(condicao, contexto).length > 0 || condicao.pecas.some((peca) => peca.tipo === 'gatilho' && peca.gatilho.aoDisparar === 'some')
   if (semFim && !saiSozinha) avisos.push({ texto: condicao.prazo.modo === 'ateTirar' ? 'Sem saída: só sai quando alguém tirar.' : 'Sem saída: dura a batalha inteira.', impedeSalvar: false })
   return avisos
-}
-
-/** Algum aviso impede salvar? */
-export function temAvisoQueImpede(avisos: readonly AvisoDaCondicao[]): boolean {
-  return avisos.some((aviso) => aviso.impedeSalvar)
 }
 
 // ─── O selo resultante (condições personalizáveis, D3: o texto é o que executa) ───

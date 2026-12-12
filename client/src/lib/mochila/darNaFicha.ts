@@ -54,8 +54,3 @@ export function tirarDaMochilaDaFicha(personagem: Personagem, vagaId: string, qu
   const nova = resta >= 1 ? mochila.map((item) => (item === vaga ? comQuantidade(item, resta) : item)) : mochila.filter((item) => item !== vaga)
   return fichaComMochila(personagem, nova, moedasDe(personagem))
 }
-
-/** Quantos do item do acervo `itemId` a ficha carrega, somando as vagas (o não empilhável ocupa uma vaga por unidade). */
-export function quantosNaFicha(personagem: Pick<Personagem, 'mochila'>, itemId: string): number {
-  return (personagem.mochila ?? []).reduce((soma, item) => (item.itemId === itemId ? soma + quantidadeDe(item) : soma), 0)
-}

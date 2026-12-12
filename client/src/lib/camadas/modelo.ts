@@ -11,13 +11,13 @@
  * o mapa e a aventura voltam a gravar como antes.
  */
 import type { CamadaDef, CamadaId, MapData, ModeloDeCamadas, NaCamada } from '../../types/map'
-import { MAX_CAMADAS_LIVRES, NOME_DE_CAMADA_MAX, lerNomeDeCamada } from './arquivo'
+import { MAX_CAMADAS_LIVRES, lerNomeDeCamada } from './arquivo'
 import { CAMADAS_PADRAO, MODELO_PADRAO, ehCamadaId, ehCamadaPadrao, novoIdDeCamadaLivre } from './padrao'
 
 /** O nome com que a camada nasce (o campo de renomear abre com ele selecionado). */
 export const NOME_DA_CAMADA_NOVA = 'Nova camada'
 
-export { MAX_CAMADAS_LIVRES, NOME_DE_CAMADA_MAX }
+export { MAX_CAMADAS_LIVRES }
 
 /** As listas de itens que escolhem camada (as mesmas que `apagarCamadaLivre` solta). */
 function listasDeItens(map: MapData): readonly (readonly NaCamada[])[] {

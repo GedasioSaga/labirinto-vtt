@@ -60,14 +60,6 @@ function separar(condicoes: readonly CondicaoNaFicha[], criadas: readonly Condic
   }
 }
 
-/** As pastilhas das condições de uma ficha. */
-export function pastilhasDaFicha(condicoes: readonly CondicaoNaFicha[] | undefined, criadas: readonly CondicaoPropria[]): PastilhasDoToken {
-  const deFabrica = new Set<TokenCondition>()
-  const outras: CondicaoPropria[] = []
-  separar(condicoes ?? NENHUMA, criadas, deFabrica, outras)
-  return juntar(deFabrica, outras)
-}
-
 /**
  * As pastilhas de um token: as da ficha ligada (`personagem`, quando há) mais as que ainda estão
  * gravadas no token (a passagem). `personagem` ausente = token sem ficha, ou ficha que não abriu.

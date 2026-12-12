@@ -27,7 +27,7 @@ import type { DesenhoNovoDeCondicao } from '../condicoesProprias'
  * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md §3, E1), tudo opcional e aditivo (ausente =
  * o de antes): a peça `nota`; no bloqueio, `desviaTira` e `alvoMas`; a Marca x1 sem vantagem; no prazo,
  * `pilhasMultiplicam` e `tiraComAjuda`; a força (`FORCA_MIN`, `FORCA_MAX`); a variação (`AjusteDaCondicao`,
- * `AjusteDoPrazo`, `CAMPOS_DO_PRAZO`) e a condição própria da habilidade (`CondicaoNaHabilidade`). Mais na API:
+ * `AjusteDoPrazo`) e a condição própria da habilidade (`CondicaoNaHabilidade`). Mais na API:
  * `ReacaoQueONaoDesviaTira`, `REACOES_QUE_O_NAO_DESVIA_TIRA`, `AlvoMasDoBloqueio`, `FamiliaQueAsPilhasMultiplicam`,
  * `FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM`, `PILHAS_MULTIPLICAM_PADRAO`, `pilhasMultiplicamDo`, `NOTA_DA_CONDICAO_MAX`,
  * `ROTULO_DA_VARIACAO_MAX`.
@@ -251,21 +251,6 @@ export const PILHAS_MULTIPLICAM_PADRAO: readonly FamiliaQueAsPilhasMultiplicam[]
 /** O que as pilhas multiplicam nesta condição (o padrão, se ausente). */
 export function pilhasMultiplicamDo(prazo: PrazoDaCondicao): readonly FamiliaQueAsPilhasMultiplicam[] {
   return prazo.pilhasMultiplicam ?? PILHAS_MULTIPLICAM_PADRAO
-}
-
-/**
- * Cada campo do prazo: `fixo` nunca falta (o modo e o "se ganhar de novo"); `opcional` pode faltar (o ajuste o tira
- * com `null`). Um `Record` sobre `keyof PrazoDaCondicao`: campo novo no prazo sem entrada aqui não compila.
- */
-export const CAMPOS_DO_PRAZO: Readonly<Record<keyof PrazoDaCondicao, 'fixo' | 'opcional'>> = {
-  modo: 'fixo',
-  n: 'opcional',
-  deNovo: 'fixo',
-  teto: 'opcional',
-  contaNaVez: 'opcional',
-  umAlvo: 'opcional',
-  pilhasMultiplicam: 'opcional',
-  tiraComAjuda: 'opcional',
 }
 
 type CampoOpcionalDoPrazo = Exclude<keyof PrazoDaCondicao, 'modo' | 'deNovo'>

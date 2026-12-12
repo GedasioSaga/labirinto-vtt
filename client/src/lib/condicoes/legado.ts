@@ -4,7 +4,7 @@ import { ALVO_DA_REACAO } from '../batalha/combate'
 import type { AlcanceDoSelo, DuracaoDoSelo, Efeito, ModDaPeca, PorTurnoDoSelo, RegraDoSelo } from '../batalha/mecanica/modelo'
 import { nomeDoAtributoDaPeca, type ModDaForma, type PecaTransformacao } from '../batalha/mecanica/pecas'
 import { CONDICAO_NOME_MAX, CORES_DE_CONDICAO, limparNomeDeCondicao, SIMBOLO_ORDEM, type RascunhoDeCondicao } from '../condicoesProprias'
-import type { CondicaoNaFicha, DuracaoDaPeca, GatilhoDaCondicao } from '../itens/modelo'
+import type { DuracaoDaPeca, GatilhoDaCondicao } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { CondicaoDoCatalogo } from './catalogo'
 import { condicaoDaFabrica, IDS_DE_HOJE } from './fabrica'
@@ -27,7 +27,6 @@ import {
   type PrazoDaCondicao,
   type TipoDaCondicao,
 } from './modelo'
-import { pecasDaRegraDeAntes } from './montadaDaAntiga'
 import { ATRIBUTO_DA_CA, ATRIBUTO_DO_ALCANCE } from './traducao'
 
 /**
@@ -49,8 +48,7 @@ import { ATRIBUTO_DA_CA, ATRIBUTO_DO_ALCANCE } from './traducao'
  *
  * API pública: `LegadoDaCondicao`, `SeloDosEfeitos`, `PecaDoItemQuePoe`, `PecasComOProprio`,
  * `RascunhoDoLegado`, `temRegraPropriaNoSelo`, `legadoDoSelo`, `legadoDaPecaDoItem`,
- * `legadoDaCondicaoNaFicha`, `legadoDaFadiga`, `legadoDaCriada`, `seloSoComACondicao`,
- * `pecaDoItemSoComACondicao`, `condicaoNaFichaSoComACondicao`, `pecasComOProprio`, `nomesQueImpedem`,
+ * `legadoDaFadiga`, `seloSoComACondicao`, `pecaDoItemSoComACondicao`, `pecasComOProprio`, `nomesQueImpedem`,
  * `rascunhoDoLegado`.
  */
 
@@ -294,18 +292,6 @@ export function legadoDaPecaDoItem(peca: PecaDoItemQuePoe, regra: RegraDaCondica
   return { pecas: montagem.pecas, prazo: prazoDaPeca(montagem, peca.duracao), confira: montagem.confira }
 }
 
-/**
- * A condição posta na ficha: o `n` próprio (pela `regra` da condição do catálogo; `null` = apagada) e o
- * gatilho da peça que a pôs. O prazo dela é o que falta, de quem pôs: não vira prazo. `null` = sem número próprio.
- */
-export function legadoDaCondicaoNaFicha(posta: CondicaoNaFicha, regra: RegraDaCondicao | null, nome: string): LegadoDaCondicao | null {
-  if (posta.n === undefined && posta.gatilho === undefined) return null
-  const montagem = novaMontagem()
-  if (posta.n !== undefined) pecaDoNumeroDeAntes(montagem, posta.n, regra, nome)
-  if (posta.gatilho !== undefined) montagem.pecas.push(pecaDoGatilho(posta.gatilho))
-  return { pecas: montagem.pecas, confira: montagem.confira }
-}
-
 /** O que a Fadiga da forma tira, em peças (o negativo tira, o positivo soma). */
 function pecasDaFadiga(montagem: Montagem, mods: readonly ModDaForma[]): void {
   for (const mod of mods) porNumeroDeAtributo(montagem, mod.atributo, mod.valor)
@@ -331,13 +317,6 @@ export function legadoDaFadiga(forma: Pick<PecaTransformacao, 'fadiga' | 'fadiga
   return { pecas: montagem.pecas, prazo: { modo: 'turnos', n: turnosNoTeto(montagem, forma.fadigaTurnos), deNovo: 'nada' }, tipo: 'negativa', confira: montagem.confira }
 }
 
-/** A criada de antes das peças (`regra`, `n`, `gatilho`): as peças que `montadaDaAntiga` monta. `null` = já tem peças, ou só narra. */
-export function legadoDaCriada(propria: CondicaoPropria): LegadoDaCondicao | null {
-  if (propria.pecas !== undefined) return null
-  const pecas = pecasDaRegraDeAntes(propria)
-  return pecas.length === 0 ? null : { pecas, confira: [] }
-}
-
 // ─── "Usar só a condição" ──────────────────────────────────────────────────
 
 /** O selo sem os números próprios (fica o nome, a duração, a natureza, o teste e o "em quem"). Sem número próprio: o MESMO selo. */
@@ -352,13 +331,6 @@ export function pecaDoItemSoComACondicao(peca: PecaDoItemQuePoe): PecaDoItemQueP
   if (peca.n === undefined && peca.gatilho === undefined) return peca
   const { n: _n, gatilho: _gatilho, ...soDeQuemPoe } = peca
   return soDeQuemPoe
-}
-
-/** A condição na ficha sem o `n` e o gatilho próprios (e a conta do gatilho, que vai junto). Sem eles: a MESMA. */
-export function condicaoNaFichaSoComACondicao(posta: CondicaoNaFicha): CondicaoNaFicha {
-  if (posta.n === undefined && posta.gatilho === undefined && posta.gatilhoConta === undefined && posta.gatilhoFeito === undefined) return posta
-  const { n: _n, gatilho: _gatilho, gatilhoConta: _conta, gatilhoFeito: _feito, ...soDeQuemPos } = posta
-  return soDeQuemPos
 }
 
 // ─── "Virar condição nova" ─────────────────────────────────────────────────

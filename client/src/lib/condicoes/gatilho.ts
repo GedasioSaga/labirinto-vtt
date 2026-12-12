@@ -5,7 +5,7 @@ import { condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from './catalogo'
 import { fraseDaPecaDoGatilho } from './fraseDoGatilho'
 import { comCondicoesNaFicha, condicoesDe, contarFimDaVez, curaComAsCondicoes, porCondicao, tirarCondicao, type CondicoesQueAcabaram } from './naFicha'
 
-export { fraseDaPecaDoGatilho, fraseDoGatilho } from './fraseDoGatilho'
+export { fraseDaPecaDoGatilho } from './fraseDoGatilho'
 
 /**
  * O GATILHO DA CONDIÇÃO (pedido do dono, 26/11: "poder botar em condições algo assim: após X turnos,

@@ -73,16 +73,6 @@ export function pastasDeFichasDoArquivo(valor: unknown): PastaDeFichas[] | undef
   return pastas
 }
 
-export function novoIdDePastaDeFichas(): string {
-  return `pfi_${crypto.randomUUID()}`
-}
-
-/** A pasta nova entra no fim. No teto, a lista volta igual. */
-export function comPastaNova(lista: readonly PastaDeFichas[], pasta: PastaDeFichas): PastaDeFichas[] {
-  if (lista.length >= PASTAS_DE_FICHAS_MAX) return [...lista]
-  return [...lista, { ...pasta, nome: nomeDaPastaLimpo(pasta.nome) }]
-}
-
 export function renomearPastaDeFichas(lista: readonly PastaDeFichas[], pastaId: string, nome: string): PastaDeFichas[] {
   return lista.map((pasta) => (pasta.id === pastaId ? { ...pasta, nome: nomeDaPastaLimpo(nome) } : pasta))
 }

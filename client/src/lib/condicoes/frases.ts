@@ -1,7 +1,5 @@
 import type { RegraDaCondicao } from '../../types/map'
-import { N_DA_CURA_MAX, N_DA_VIDA_MAX } from '../condicoesProprias'
 import type { CondicaoNaFicha } from '../itens/modelo'
-import type { CondicaoDoCatalogo } from './catalogo'
 import { duracaoDe, type DuracaoDaCondicao } from './naFicha'
 
 /**
@@ -41,33 +39,9 @@ export function fraseDoPrazo(condicao: CondicaoNaFicha): string {
   return duracao === 1 ? 'falta 1 turno' : `faltam ${duracao} turnos`
 }
 
-/** O número da regra que vale na condição posta: o próprio dela, senão o do catálogo. */
-export function numeroQueVale(condicao: Pick<CondicaoNaFicha, 'n'>, doCatalogo: Pick<CondicaoDoCatalogo, 'n'>): number {
-  return condicao.n ?? doCatalogo.n
-}
-
 /** O que a regra faz, em frase: "tira 3 de vida no começo da vez", "corta 50% da cura", "o mestre narra". */
 export function fraseDaRegra(regra: RegraDaCondicao, n: number): string {
   if (regra === 'vida') return `tira ${n} de vida no começo da vez`
   if (regra === 'cura') return `corta ${n}% da cura`
   return 'o mestre narra'
-}
-
-/** O rótulo do campo do número da regra; `null` = a regra não tem número (narra). */
-export function rotuloDoNumero(regra: RegraDaCondicao): string | null {
-  if (regra === 'vida') return 'Vida por vez'
-  if (regra === 'cura') return 'Quanto a cura cai (%)'
-  return null
-}
-
-/** O teto do número da regra (o mesmo do leitor da condição criada). */
-export function tetoDoNumero(regra: RegraDaCondicao): number {
-  return regra === 'cura' ? N_DA_CURA_MAX : N_DA_VIDA_MAX
-}
-
-/** Os nomes das regras, para o seletor da tela Condições. */
-export const NOMES_DAS_REGRAS: Record<RegraDaCondicao, string> = {
-  vida: 'Tira vida',
-  cura: 'Corta a cura',
-  narra: 'O mestre narra',
 }
