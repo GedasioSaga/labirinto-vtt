@@ -3,15 +3,18 @@
 // ResizePlugin do Pixi só escuta window), e a grade/sombra fora do mapa não eram
 // redesenhadas quando o renderer mudava de tamanho (só com câmera/grade).
 // Mapa pequeno (10x6 x 64px) com câmera em (0,0,1): o canto inferior direito da
-// janela fica FORA do mapa, onde deve aparecer a sombra (preto 0.25 sobre #2b2b2b
-// = ~#202020) — nem o fundo cru do canvas (#2b2b2b), nem o fundo da página.
+// janela fica FORA do mapa, onde deve aparecer a sombra (preto 0.45 sobre #2b2b2b
+// = ~#181818) — nem o fundo cru do canvas (#2b2b2b), nem o fundo da página.
 import { test, expect, type Page } from '@playwright/test'
+import { esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 import { enterEditor } from './helpers/enterEditor'
 
 // Ponto em px CSS fora do mapa (640x384), fora das linhas da grade (múltiplos de
-// 64) e fora do HUD de zoom; além de 1280 de largura (tamanho inicial da janela).
-const PROBE = { x: 1504, y: 672 }
-const SHADE = 0x20
+// 64), entre a lombada do livro da mesa e a barra de ferramentas; além de 1280 de
+// largura (tamanho inicial da janela).
+const PROBE = { x: 1400, y: 300 }
+/** 0,45 de preto sobre #2b2b2b desde 12/11/2026 (E14): a 0,25 a borda do mapa sumia. */
+const SHADE = 0x18
 const TOLERANCE = 4
 
 async function loadSmallMap(page: Page) {
@@ -70,6 +73,11 @@ async function expectOutsideShadeAtProbe(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  // Sem escolha do mestre o livro da mesa abre sozinho na janela larga e cobre a
+  // faixa nova. Abrir e recolher é a escolha lembrada: daí em diante ele não mexe
+  // sozinho, e a leitura do pixel não depende de gesto nenhum depois do resize.
+  await mostrarColunaDireita(page)
+  await esconderColunaDireita(page)
   await loadSmallMap(page)
 })
 
