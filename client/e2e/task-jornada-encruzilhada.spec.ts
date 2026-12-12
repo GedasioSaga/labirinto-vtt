@@ -48,9 +48,8 @@
 //   - o nome vale ao sair do campo (Tab) e continua lá ao reabrir o painel;
 //   - no cartão da jogadora, cada saída é um botão cujo nome CONTÉM o rótulo
 //     ("Escada da torre" ou "Pedir para passar por Escada da torre"); escolher
-//     leva a uma confirmação com um botão "Pedir", "Sim", "Confirmar", "Pedir
-//     ao mestre", "Pedir passagem" ou "Enviar pedido", e depois a "Aguardando o
-//     mestre…";
+//     manda o pedido num toque só (decisão 5 de 12/11/2026) e ela lê
+//     "Aguardando o mestre…";
 //   - o aviso do mestre é "<jogador> quer passar por <rótulo> → <cena>" (a
 //     régua aceita qualquer coisa entre as partes).
 //
@@ -61,7 +60,6 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { PIN_HEAD_OFFSET } from '../src/lib/pins'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 
@@ -95,10 +93,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx. */
-const FIT_MARGIN_JOGADOR = 24
-/** Igual a `FIT_MARGIN` do enquadramento de abertura em pixi/PixiCanvas.tsx. */
-const FIT_MARGIN_MESTRE = 40
 
 /** Chão de cada cena: é por ele que a régua sabe qual cena está na tela da jogadora. */
 const CHAO_A = '#1e8c8c'
@@ -108,7 +102,8 @@ const COR_J1 = '#3cff00'
 
 type Ponto = { x: number; y: number }
 
-const POS_J1: Ponto = { x: 700, y: 300 }
+/** Ana encostada na encruzilhada: só passa quem está a até uma casa do pino. */
+const POS_J1: Ponto = { x: 850, y: 440 }
 const POS_ENCRUZILHADA: Ponto = { x: 900, y: 440 }
 const POS_PAR_NA_CRIPTA: Ponto = { x: 1000, y: 300 }
 
@@ -135,8 +130,6 @@ const NOME_DA_SAIDA = /Nome da saída/i
 const CRIAR_CHEGADA = 'Criar pino de chegada'
 
 const PEDIR_PARA_PASSAR = 'Pedir para passar'
-const PERGUNTA_DO_PEDIDO = 'Pedir ao mestre para passar por aqui?'
-const CONFIRMAR_PEDIDO = /^(pedir|sim|confirmar|pedir ao mestre|pedir passagem|enviar pedido)$/i
 const AGUARDANDO = /Aguardando o mestre(…|\.\.\.)/
 const VOCE_CHEGOU = /Você chegou/
 const DEIXAR_IR = 'Deixar ir'
@@ -365,7 +358,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await expect(entradaDaCena(lista, CENA_B), `a lista de Cenas deveria ter "${CENA_B}"`).toBeVisible()
 
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -408,16 +401,8 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
 // ───────────────────────────────────────────────────────────────────────────
 
 /** Onde a cabeça de um pino está na tela do mestre, com o enquadramento de abertura da cena. */
-async function cabecaNoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const camera = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return {
-    x: caixa.x + p.x * camera.scale + camera.x,
-    y: caixa.y + (p.y - PIN_HEAD_OFFSET) * camera.scale + camera.y,
-  }
+async function cabecaNoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  return (await cameraDaTela(mestre)).paraTela({ x: p.x, y: p.y - PIN_HEAD_OFFSET })
 }
 
 /** Desce, fica parado um instante, sobe — sem mover. O toque tem de cair no MAPA, não num painel. */
@@ -434,7 +419,7 @@ async function tocarNoMapa(page: Page, p: Ponto): Promise<void> {
 async function mestreAbrePainelDaEncruzilhada(mestre: Page, oQue: string): Promise<Locator> {
   await esconderColunaDireita(mestre)
   await mestre.getByRole('button', { name: FERRAMENTA_PINO, exact: true }).click()
-  await tocarNoMapa(mestre, await cabecaNoMestre(mestre, MAPA_A, POS_ENCRUZILHADA))
+  await tocarNoMapa(mestre, await cabecaNoMestre(mestre, POS_ENCRUZILHADA))
   const titulo = mestre.getByRole('heading', { name: TITULO_DO_PAINEL }).first()
   await expect(titulo, `${oQue}: clicar no pino com a ferramenta Pino deveria abrir o painel "Pino de viagem"`).toBeVisible({ timeout: ESPERA })
   return titulo.locator('xpath=ancestor::*[self::section or @role="region" or @role="dialog"][1]')
@@ -551,14 +536,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, frames }
 }
 
@@ -580,14 +565,43 @@ async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Pro
 // Gestos e leitura da tela da jogadora
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
-
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
+interface CameraDaTela {
+  paraTela: (p: Ponto) => Ponto
+  paraMundo: (p: Ponto) => Ponto
+  escala: number
 }
 
-function cabecaNoJogador(p: Ponto): Ponto {
-  return naTelaDoJogador({ x: p.x, y: p.y - CABECA_DO_PINO_JOGADOR })
+/**
+ * A câmera do mapa, lida do atributo `data-camera` ("x y escala") que o próprio canvas publica.
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function cameraDaTela(page: Page): Promise<CameraDaTela> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return {
+    paraTela: (p) => ({ x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }),
+    paraMundo: (p) => ({ x: (p.x - caixa.x - x) / escala, y: (p.y - caixa.y - y) / escala }),
+    escala,
+  }
+}
+
+/** Onde a cabeça de um pino está na tela da jogadora, agora. */
+async function cabecaNoJogador(page: Page, p: Ponto): Promise<Ponto> {
+  return (await cameraDaTela(page)).paraTela({ x: p.x, y: p.y - CABECA_DO_PINO_JOGADOR })
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -701,24 +715,17 @@ function botaoDaSaida(cartao: Locator, rotulo: string): Locator {
   return cartao.getByRole('button', { name: new RegExp(escapar(rotulo), 'i') })
 }
 
-/** Depois de escolher: confirmar e ler "Aguardando o mestre…". */
-async function confirmarPedido(j: Jogador, cartao: Locator, oQue: string): Promise<void> {
-  const confirmar = cartao
-    .getByRole('button', { name: CONFIRMAR_PEDIDO })
-    .or(j.page.getByRole('group').getByRole('button', { name: CONFIRMAR_PEDIDO }))
-    .first()
-  await expect(confirmar, `${oQue}: escolher deveria levar a uma confirmação com "Pedir"/"Sim"/"Confirmar". Botões do cartão agora: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
-  await confirmar.click()
-  await expect(j.page.getByText(AGUARDANDO).first(), `${oQue}: depois de confirmar a jogadora deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
+/** O toque na saída já manda o pedido: ela lê "Aguardando o mestre…", sem pergunta no meio. */
+async function pedidoEnviado(j: Jogador, oQue: string): Promise<void> {
+  await expect(j.page.getByText(AGUARDANDO).first(), `${oQue}: depois de pedir a jogadora deveria ler "Aguardando o mestre…"`).toBeVisible({ timeout: ESPERA })
 }
 
-/** O pino de UMA saída, do jeito de hoje: "Pedir para passar" → a pergunta → confirmar. */
+/** O pino de UMA saída: "Pedir para passar", num toque só. */
 async function pedirPeloCartaoSimples(j: Jogador, cartao: Locator, oQue: string): Promise<void> {
   const pedir = cartao.getByRole('button', { name: PEDIR_PARA_PASSAR })
   await expect(pedir, `${oQue}: o cartão deveria oferecer "${PEDIR_PARA_PASSAR}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await pedir.click()
-  await expect(j.page.getByText(PERGUNTA_DO_PEDIDO), `${oQue}: pedir deveria perguntar "${PERGUNTA_DO_PEDIDO}"`).toBeVisible({ timeout: ESPERA })
-  await confirmarPedido(j, cartao, oQue)
+  await pedidoEnviado(j, oQue)
 }
 
 /** O aviso que espera, na tela do mestre: "<jogador> quer passar por <o quê> → <cena>", com "Deixar ir". */
@@ -761,7 +768,7 @@ test('1. controle: o pino de uma saída abre o cartão com "Pedir para passar", 
   const antes = await telaParada(ana.page)
   expect(antes.chaoSalao, `${J1} deveria começar vendo o chão do ${CENA_A}`).toBeGreaterThan(PIXELS_DE_CENA)
 
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana.page, POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
   await pedirPeloCartaoSimples(ana, cartao, `${J1} na ${ENCRUZILHADA} de uma saída`)
   await mestreDeixaIr(page, ENCRUZILHADA, CENA_B)
   await anaChegaEm(ana, 'chaoCripta', CENA_B)
@@ -790,7 +797,7 @@ test('3. a jogadora toca a encruzilhada e vê as duas saídas pelos rótulos, se
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
   await mestreMontaEncruzilhada(page)
 
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana.page, POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
   await expect(botaoDaSaida(cartao, ROTULO_CRIPTA).first(), `o cartão da encruzilhada deveria ter uma opção "${ROTULO_CRIPTA}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await expect(botaoDaSaida(cartao, ROTULO_TORRE).first(), `o cartão da encruzilhada deveria ter uma opção "${ROTULO_TORRE}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await expect(ana.page.getByText(NOME_DE_CENA_ESCONDIDO), `a tela de ${J1} não deveria mostrar "${CENA_B}" nem "${CENA_C}"`).toHaveCount(0)
@@ -803,11 +810,11 @@ test('4. Ana escolhe "Escada da torre", o mestre lê o pedido com o rótulo e a 
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
   await mestreMontaEncruzilhada(page)
 
-  const cartao = await abrirCartao(ana, cabecaNoJogador(POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
+  const cartao = await abrirCartao(ana, await cabecaNoJogador(ana.page, POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
   const escada = botaoDaSaida(cartao, ROTULO_TORRE).first()
   await expect(escada, `o cartão da encruzilhada deveria ter uma opção "${ROTULO_TORRE}". Botões do cartão hoje: ${await botoesDoCartao(cartao)}`).toBeVisible({ timeout: ESPERA })
   await escada.click()
-  await confirmarPedido(ana, cartao, `${J1} escolhe "${ROTULO_TORRE}"`)
+  await pedidoEnviado(ana, `${J1} escolhe "${ROTULO_TORRE}"`)
   expect(vazamentos(ana.frames), `até o "Aguardando o mestre…", ${J1} recebeu o nome de uma cena de destino`).toEqual([])
 
   await mestreDeixaIr(page, ROTULO_TORRE, CENA_C)
@@ -819,7 +826,7 @@ test('5. controle: o par na Cripta, de uma saída só, continua com o cartão si
   const { ana } = await mesaMontada(browser, page, baseURL ?? '')
 
   // Ida à Cripta pelo pino de uma saída.
-  const ida = await abrirCartao(ana, cabecaNoJogador(POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
+  const ida = await abrirCartao(ana, await cabecaNoJogador(ana.page, POS_ENCRUZILHADA), ENCRUZILHADA, `${J1} toca a ${ENCRUZILHADA}`)
   await pedirPeloCartaoSimples(ana, ida, `${J1} na ${ENCRUZILHADA}`)
   await mestreDeixaIr(page, ENCRUZILHADA, CENA_B)
   const naCripta = await anaChegaEm(ana, 'chaoCripta', CENA_B)
@@ -827,7 +834,7 @@ test('5. controle: o par na Cripta, de uma saída só, continua com o cartão si
   // A ficha chega em cima do pino par (ou a uma casa dele): toca a cabeça do pino nesses pontos até o cartão abrir.
   const ficha = naCripta.centroDaFichaDeAna
   if (ficha === null) throw new Error(`${J1} sem ficha na ${CENA_B}`)
-  const s = CAMERA_JOGADOR.scale
+  const s = (await cameraDaTela(ana.page)).escala
   const deslocamentos: Ponto[] = [{ x: 0, y: 0 }]
   for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if (dx !== 0 || dy !== 0) deslocamentos.push({ x: dx * GRADE, y: dy * GRADE })
   let volta: Locator | null = null
@@ -842,10 +849,10 @@ test('5. controle: o par na Cripta, de uma saída só, continua com o cartão si
   expect(volta, `na ${CENA_B}, o pino par (${PAR_NA_CRIPTA}) deveria estar junto da ficha de ${J1}`).not.toBeNull()
   if (volta === null) return
 
-  // Cartão simples: UM botão de pedir, nenhuma lista de saídas, e além dele só o de fechar.
+  // Cartão simples: UM botão de pedir, nenhuma lista de saídas, e além dele só barrar a passagem e fechar.
   await expect(volta.getByRole('button', { name: PEDIR_PARA_PASSAR }), `o par de uma saída deveria ter exatamente um "${PEDIR_PARA_PASSAR}". Botões hoje: ${await botoesDoCartao(volta)}`).toHaveCount(1)
   await expect(volta.getByRole('list'), 'o par de uma saída não deveria mostrar lista de saídas').toHaveCount(0)
-  await expect(volta.getByRole('button').filter({ hasNotText: PEDIR_PARA_PASSAR }).filter({ hasNotText: /Fechar/i }), `o par de uma saída só tem "${PEDIR_PARA_PASSAR}" e "Fechar". Botões hoje: ${await botoesDoCartao(volta)}`).toHaveCount(0)
+  await expect(volta.getByRole('button').filter({ hasNotText: PEDIR_PARA_PASSAR }).filter({ hasNotText: /^(Barrar a passagem|Fechar)$/ }), `o par de uma saída só tem "${PEDIR_PARA_PASSAR}", "Barrar a passagem" e "Fechar". Botões hoje: ${await botoesDoCartao(volta)}`).toHaveCount(0)
 
   await pedirPeloCartaoSimples(ana, volta, `${J1} no ${PAR_NA_CRIPTA}`)
   await mestreDeixaIr(page, PAR_NA_CRIPTA, CENA_A)
