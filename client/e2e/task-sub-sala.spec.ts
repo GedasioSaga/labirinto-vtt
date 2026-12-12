@@ -114,7 +114,8 @@ test('botão "Criar sala dentro" arma a Sala e a próxima sala vira filha; fora 
   await page.keyboard.press('v')
   await clickWorld(page, 300, 300)
   await page.getByRole('button', { name: 'Criar sala dentro', exact: true }).click()
-  await drawRoom(page, [704, 128], [832, 256], true)
+  // Uma casa de largura: o arrasto solta antes da lombada do livro da mesa, que começa em x 1216 da tela.
+  await drawRoom(page, [704, 128], [768, 256], true)
   const after = await regions(page)
   expect(after).toHaveLength(3)
   expect(after[2].parentId).toBeUndefined()
