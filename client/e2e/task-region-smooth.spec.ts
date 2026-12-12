@@ -49,9 +49,19 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('Sala selecionada: botão "Suavizar contorno" arredonda o contorno e retraça todas as paredes sem buraco', async ({ page }) => {
@@ -59,7 +69,7 @@ test('Sala selecionada: botão "Suavizar contorno" arredonda o contorno e retra�
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
-  await drag(page, { x: box.x + 300, y: box.y + 300 }, { x: box.x + 600, y: box.y + 500 })
+  await drag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 750, y: box.y + 500 })
 
   const created = await getMapState(page)
   expect(created.regions).toHaveLength(1)
@@ -68,7 +78,7 @@ test('Sala selecionada: botão "Suavizar contorno" arredonda o contorno e retra�
   expect(oldWallIds).toHaveLength(4)
 
   await selectTool(page, 'Selecionar')
-  await page.mouse.click(box.x + 450, box.y + 400)
+  await page.mouse.click(box.x + 600, box.y + 400)
   expect(await getSelection(page)).toEqual({ kind: 'region', id: region.id })
 
   // "Suavizar contorno" mora no Avançado (fatia 3), que nasce fechado: o botão
