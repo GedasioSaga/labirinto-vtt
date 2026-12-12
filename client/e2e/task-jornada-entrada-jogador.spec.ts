@@ -183,12 +183,13 @@ test('2. jogador entra sem token e o mestre não fica sabendo que alguém está 
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   await page.getByLabel('Nome do novo token').fill('Heroi')
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
-  // Token criado e selecionado: o painel Seleção passa a oferecer apagá-lo.
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+  // Token criado: pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026), e a página
+  // Ficha, sem seleção, lista o que há no mapa.
+  await expect(page.getByRole('button', { name: /^Heroi\s*Token$/ })).toBeVisible()
 
   await abrirAbaJogo(page)
   await page.getByRole('button', { name: 'Abrir mesa online' }).click()
-  await expect(page.getByText(CODE)).toBeVisible()
+  await expect(page.getByRole('button', { name: `Código da mesa online ${CODE}` })).toBeVisible()
   // O mestre volta para o mapa: é onde ele fica na mesa de verdade enquanto espera.
   await esconderColunaDireita(page)
 
@@ -210,7 +211,7 @@ test('2. jogador entra sem token e o mestre não fica sabendo que alguém está 
 
   // E atribuir um personagem tem de caber em UM clique.
   await abrirAbaJogo(page)
-  await page.getByRole('button', { name: /Heroi/ }).click({ timeout: 5000 })
+  await page.getByRole('button', { name: 'Atribuir Heroi', exact: true }).click({ timeout: 5000 })
   await expect.poll(() => textoNaTela(page), { timeout: 5000 }).toMatch(/Ana[^]*jogando/)
 })
 
