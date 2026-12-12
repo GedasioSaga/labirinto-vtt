@@ -6,8 +6,6 @@ import { danoExtraDobra, pecasDoItemLidas, type PecaDeAtributo, type PecaDoItem 
 import type { BlocosDoItem, GatilhoDaCondicao } from '../itens/modelo'
 import type { Personagem } from '../personagem'
 import { fraseDoGatilho } from '../condicoes/fraseDoGatilho'
-import type { Casa } from './area'
-import { caminhoDoDeslocamento } from './deslocamento'
 import { selosDasPecasDoItem } from './mecanica/leitura'
 import { nomeDoAtributoDaPeca } from './mecanica/pecas'
 
@@ -21,7 +19,7 @@ import { nomeDoAtributoDaPeca } from './mecanica/pecas'
  *  - Dano extra: soma no dano do golpe, menos o que repete o dano de cima (decisão 14: o editor o
  *    pinta de vermelho e aqui ele não conta);
  *  - Empurrar: o alvo anda N casas para longe de quem bateu (A5), pela casa livre e sem atravessar
- *    parede (`casasDoEmpurrao`).
+ *    parede (`caminhoDoDeslocamento`, em `deslocamento.ts`).
  *
  * O "Testar" do editor (`testeNoBoneco`) passa pelas MESMAS funções, num boneco sem nada.
  *
@@ -163,25 +161,6 @@ export function fichaComAsCondicoesDoAcerto(personagem: Personagem, aoAcertar: P
     const pedido = pedidoDaCondicao(condicao, aoAcertar.origem, criadas)
     return pedido === null ? ficha : porCondicao(ficha, pedido, criadas)
   }, personagem)
-}
-
-// ─── O empurrão ─────────────────────────────────────────────────────────────
-
-/** Para que lado o alvo vai: para longe de quem bateu, uma casa por vez (diagonal quando estão na diagonal). `null` = na mesma casa. */
-export function ladoDoEmpurrao(deQuem: Casa, alvo: Casa): { col: number; row: number } | null {
-  const col = Math.sign(alvo.col - deQuem.col)
-  const row = Math.sign(alvo.row - deQuem.row)
-  return col === 0 && row === 0 ? null : { col, row }
-}
-
-/**
- * As casas por onde o empurrão leva o alvo, da primeira à última, parando antes da casa que não dá
- * (fora do mapa, ocupada, ou atrás de parede: `passa(de, para)` falso). Lista vazia = não tinha para
- * onde ser empurrado.
- */
-export function casasDoEmpurrao(deQuem: Casa, alvo: Casa, casas: number, passa: (de: Casa, para: Casa) => boolean): Casa[] {
-  // Kit magnético (D6): o atalho do caminho único do deslocamento, para longe de quem bateu (a mesma reta de antes).
-  return caminhoDoDeslocamento(deQuem, alvo, Math.min(casas, EMPURRAR_MAX), 'longe', (de, para) => (passa(de, para) ? 'livre' : 'parede')).casas
 }
 
 // ─── O "Testar" do editor ──────────────────────────────────────────────────

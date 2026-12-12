@@ -58,7 +58,6 @@ import {
   type TipoDeRequisito,
   type TipoDoAlvo,
   type UmDestes,
-  type PecaDoAcumulador,
   type QuandoSobe,
   type RegraNaoLida,
   type SubidaDoAcumulador,
@@ -887,22 +886,6 @@ export function acumuladorParaGuardar(acumulador: AcumuladorDaFicha): ObjetoJson
     ...(acumulador.valeEm === undefined || (acumulador.valeEm.em === 'todo' && acumulador.valeEm.etiqueta === undefined) ? {} : { valeEm: comoJson(acumulador.valeEm) }),
     ...(acumulador.bonusPor === 'gasto' ? { bonusPor: 'gasto' } : {}),
     ...(acumulador.sobePorRodada === undefined ? {} : { sobePorRodada: acumulador.sobePorRodada }),
-  }
-}
-
-/** A peça "+N <acumulador>" lida, ou por que não (o motor decide o que fazer com a não lida). */
-export type PecaDoAcumuladorLida = { peca: PecaDoAcumulador } | { peca: null; porque: 'appNovo' | 'torto'; motivo: string }
-
-/** Lê a peça de efeito "+N <acumulador>". Nunca lança. */
-export function lerPecaDoAcumulador(valor: unknown): PecaDoAcumuladorLida {
-  try {
-    const peca = registro(valor, 'peça do acumulador')
-    if (peca.tipo !== 'acumulador') torta('não é a peça do acumulador')
-    soChaves(peca, ['tipo', 'acumulador', 'quanto'], 'peça do acumulador')
-    return { peca: { tipo: 'acumulador', acumulador: referencia(peca.acumulador, 'peça do acumulador (acumulador)'), quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, 'peça do acumulador (quanto)') } }
-  } catch (erro) {
-    if (!(erro instanceof PecaTorta || erro instanceof PecaDeAppNovo)) throw erro
-    return { peca: null, porque: erro instanceof PecaDeAppNovo ? 'appNovo' : 'torto', motivo: erro.message }
   }
 }
 

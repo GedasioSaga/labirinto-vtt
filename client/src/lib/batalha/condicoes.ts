@@ -95,7 +95,6 @@ export interface ComportamentoDoSelo {
 /** Regra do sistema (respostas do Alexei e do Siegfried): o Sangramento tira 10 por vez, direto no HP. */
 export const DANO_DO_SANGRAMENTO = 10
 const NOME_DO_SANGRAMENTO = 'Sangrando'
-const ID_DO_SANGRAMENTO = 'sangrando'
 
 /** CURA REDUZIDA (decisão do dono de 25/11/2026): o nome da condição e o corte de partida, em % (a bala de prata: metade). */
 export const NOME_DA_CURA_REDUZIDA = 'Cura reduzida'
@@ -814,11 +813,6 @@ export function selosSemOsQueSaem(selos: readonly SeloDaBatalha[] | undefined, t
 // ───────────────────────────────────────────────────────────────────────────
 // Sangramento
 // ───────────────────────────────────────────────────────────────────────────
-
-/** O selo é de sangramento ("Sangrando", "Sangramento 3"). */
-export function ehSeloDeSangramento(selo: Pick<SeloDaBatalha, 'nome'>): boolean {
-  return comportamentoDoSelo(selo.nome)?.condId === ID_DO_SANGRAMENTO
-}
 
 /**
  * Os selos da ficha que tiram por vez (Sangrando, Queimando), na ordem em que

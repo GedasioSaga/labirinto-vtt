@@ -24,7 +24,7 @@ import { fraseDaPeca } from './doResumo/frasesDasPecas'
  * versão 5 moram em `doResumo/`. Este arquivo reexporta o que exportava (os chamadores não mudam).
  */
 
-export { numeroComVirgula, formulaNaFrase, fraseDoQueOAlvoPrecisa } from './doResumo/numerosNaFrase'
+export { numeroComVirgula, fraseDoQueOAlvoPrecisa } from './doResumo/numerosNaFrase'
 export type { FichaDaPrevia } from './doResumo/numerosNaFrase'
 
 /** "30 SP", "10% do HP máximo", "Força de SP". Fase ED2: é também o campo Custo que o app escreve (`textoGerado.ts`). */

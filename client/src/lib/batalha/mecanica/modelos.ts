@@ -812,12 +812,6 @@ export function ehAjuda(quem: QuemOAlvoPega): boolean {
   return quem === 'aliados' || quem === 'si'
 }
 
-/** A mecânica tem cura ou tira selos (prende o alvo em aliado ou em si). */
-export function temLimpeza(mecanica: MecanicaV1): boolean {
-  // Fase 5: a cura em quem usa (o golpe que cura quem bate) não prende o alvo.
-  return mecanica.efeitos.some((efeito) => (efeito.tipo === 'cura' && efeito.em === undefined) || efeito.tipo === 'tirarSelos')
-}
-
 /**
  * Por que este "quem" não pode ser escolhido agora; `null` = pode. A forma
  * se ajusta sozinha (`trocarQuem`), a cura não: ela é do mestre.

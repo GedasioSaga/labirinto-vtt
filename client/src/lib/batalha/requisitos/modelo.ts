@@ -498,13 +498,6 @@ export interface AcumuladorDaFicha {
   sobePorRodada?: number
 }
 
-/** A peça de efeito "+N <acumulador>" (o motor a liga a uma mecânica em fase posterior). */
-export interface PecaDoAcumulador {
-  tipo: 'acumulador'
-  acumulador: Referencia
-  quanto: number
-}
-
 /* ---------------------------------------------------------------------------------------------
  * O PEDIDO AO ALIADO (§7; os tipos ficam aqui para as fases E e G não esperarem). Uma pendência
  * no estado da batalha (`turnos.pedidosDeAjuda`, no molde da `FormaPendente`): nada é gasto antes

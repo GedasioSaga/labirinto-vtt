@@ -5,7 +5,7 @@ import { categoriaAtira, type ArmaDaFicha, type BalaDaArma } from './leituraDaFi
 import { corpoACorpoDe } from './mecanicasAMao'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 
-export { golpeVale, type FatosDoGolpe } from './valeEm'
+export type { FatosDoGolpe } from './valeEm'
 
 /**
  * O "VALE EM" DO DANO (pedido do dono de 28/11/2026, "como eu sei quais técnicas aumentam o dano?"): uma

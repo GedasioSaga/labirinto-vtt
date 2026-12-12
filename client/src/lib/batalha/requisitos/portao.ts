@@ -74,13 +74,6 @@ export function respostasDosRequisitos(respostas: RespostasDoPedido | undefined)
   return dos.length === 0 ? undefined : Object.fromEntries(dos)
 }
 
-/** As respostas sem as dos requisitos (as da mecânica conferem estas); nenhuma = `undefined`. */
-export function respostasSemOsRequisitos(respostas: RespostasDoPedido | undefined): RespostasDoPedido | undefined {
-  if (respostas === undefined) return undefined
-  const resto = Object.entries(respostas).filter(([chave]) => !ehDosRequisitos(chave))
-  return resto.length === 0 ? undefined : Object.fromEntries(resto)
-}
-
 function recusa(motivo: string, avaliacao: AvaliacaoDosRequisitos | null): ResultadoDoPortao {
   return { tipo: 'recusa', motivo, avaliacao }
 }

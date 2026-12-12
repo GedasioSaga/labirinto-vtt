@@ -123,11 +123,6 @@ export function regrasParaOFio(regras: RegrasDaBatalha): RegrasDaBatalha {
   }
 }
 
-/** A cópia que a batalha leva de uma regra da biblioteca. */
-export function regrasDaBatalhaDe(regra: RegraDoCampo): RegrasDaBatalha {
-  return { origemId: regra.id, nome: regra.nome, blocosPorRank: regra.blocosPorRank, texto: regra.texto }
-}
-
 /** O `regras-do-campo.json` como biblioteca. Id repetido: fica a primeira. Passou de `REGRAS_MAX`: o resto sai. */
 export function bibliotecaDeRegrasDoTexto(texto: string): TextoDaBibliotecaDeRegras {
   let bruto: unknown

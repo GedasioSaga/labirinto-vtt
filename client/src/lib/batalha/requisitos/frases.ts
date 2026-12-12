@@ -9,7 +9,6 @@ import {
   type MarcoDoAcumulador,
   type ValeEmDoAcumulador,
   type OpcaoDoUmDestes,
-  type PecaDoAcumulador,
   type PecaDoGrupo,
   type RecursoDoAliado,
   type Requisito,
@@ -542,9 +541,4 @@ export function frasesDoAcumulador(acumulador: AcumuladorDaFicha): string[] {
     ...(marcos.length > 1 ? [acumulador.somaOsDeBaixo === true ? 'Os marcos de baixo somam com o de agora' : 'Vale o maior marco até o nível de agora'] : []),
     ...(danoNosMarcos && (ganho === null || acumulador.ganho.ganho !== 'dano') ? [`O dano dos marcos vale ${fraseDoValeEm(acumulador.valeEm)}`] : []),
   ]
-}
-
-/** A peça de efeito: "+1 Polaridade". */
-export function fraseDaPecaDoAcumulador(peca: PecaDoAcumulador): string {
-  return `+${peca.quanto} ${peca.acumulador.nome}`
 }

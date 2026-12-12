@@ -152,9 +152,6 @@ export type FormaDoAlvo =
 
 export type QuemOAlvoPega = 'inimigos' | 'aliados' | 'todos' | 'si' | 'escolha'
 
-/** Fase 6: em quem a técnica vale pela vida. 'caido' = quem está com 0 de vida (o reviver); ausente = de pé. */
-export type EstadoDoAlvo = 'dePe' | 'caido'
-
 export interface AlvoDaMecanica {
   quem: QuemOAlvoPega
   forma: FormaDoAlvo
@@ -392,9 +389,6 @@ export interface EvolucaoDaMecanica {
 export const ID_DA_PASSIVA_MAX = 120
 /** P11: o teto do dano a mais do dono contra quem tem o selo da passiva. */
 export const DANO_CONTRA_O_SELO_MAX = 999
-
-/** Versão 3 (fase B do alcance): como o selo mexe no alcance. 'soma' = +N ou -N casas; 'teto' = no máximo N casas. */
-export type MexeNoAlcance = MudancaDoAlcance['mexe']
 
 /** Versão 3: em que o selo mexe no alcance (o escopo, ALCANCE.md §3.3). */
 export type ValeParaOAlcance = EscopoDoAlcance

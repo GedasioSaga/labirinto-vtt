@@ -48,11 +48,6 @@ export function vagasDeUsarNaBatalha(mochila: readonly CarriedItem[] | undefined
   return (mochila ?? []).filter(temEfeito).filter((vaga) => vaga.efeito.onde !== 'soFora')
 }
 
-/** As vagas do "Usar" fora da batalha: com efeito e que não são só da batalha. */
-export function vagasDeUsarFora(mochila: readonly CarriedItem[] | undefined): VagaComEfeito[] {
-  return (mochila ?? []).filter(temEfeito).filter((vaga) => vaga.efeito.onde !== 'soNaBatalha')
-}
-
 /** A frase do consumível sem efeito na lista Itens e no Usar (decisão 12). */
 export const FRASE_DO_SEM_EFEITO = 'Sem efeito: não se gasta, o mestre narra'
 

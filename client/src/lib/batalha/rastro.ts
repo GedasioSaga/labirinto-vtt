@@ -166,8 +166,3 @@ export function semUmaQueda(turnos: TurnosDaCena, tokenId: string): TurnosDaCena
   const { jaCairam: _fora, ...resto } = turnos
   return resto
 }
-
-/** A ficha já caiu nesta batalha (G5: o montador pergunta pelos aliados). */
-export function jaCaiuNaBatalha(turnos: Pick<TurnosDaCena, 'jaCairam'>, tokenId: string): boolean {
-  return (turnos.jaCairam ?? []).includes(tokenId)
-}

@@ -350,8 +350,7 @@ function limpezaDasPecas(mecanica: MecanicaV1): LimpezaAMao | null {
   return limpeza
 }
 
-export { seloDasPecas, seloDaPeca, selosDasPecas, selosDasPecasDoItem, motivoDoSeloExigido, motivoDoAlvoExigido, mantidaParaComACondicao, mantidaParaNaMecanica, selosNoAlvoDaMecanica } from './daLeitura/selos'
-export type { SelosDasPecasDoItem } from './daLeitura/selos'
+export { seloDasPecas, seloDaPeca, selosDasPecas, selosDasPecasDoItem, mantidaParaNaMecanica, selosNoAlvoDaMecanica } from './daLeitura/selos'
 
 /** Os lembretes à mão, juntos (a mira mostra um texto só). */
 function lembretesDasPecas(mecanica: MecanicaV1): string | null {
@@ -477,7 +476,7 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   return linha
 }
 
-export { CHAVE_DO_IMBUIR, RESPOSTA_SEM_IMBUIR, chaveDaPerguntaDaPeca, CHAVE_DA_MARCA, CHAVE_DOS_TURNOS_DO_SELO, CHAVE_DO_ATRIBUTO_DO_SELO, CHAVE_DO_IMBUIR_SEMPRE, RESPOSTA_DE_IMBUIR, motivoDaRespostaVetadaDaPeca, RESPOSTA_DE_MARCAR_PAGANDO, RESPOSTA_DE_MARCAR_PELO_TESTE, invocacaoDaPeca, seloDaCondicao } from './daLeitura/camposDasPecas'
+export { RESPOSTA_SEM_IMBUIR, chaveDaPerguntaDaPeca, CHAVE_DO_IMBUIR_SEMPRE, RESPOSTA_DE_MARCAR_PAGANDO, RESPOSTA_DE_MARCAR_PELO_TESTE, invocacaoDaPeca, seloDaCondicao } from './daLeitura/camposDasPecas'
 
 /** As linhas já traduzidas, pela mesma chave da leitura. */
 const linhas = new WeakMap<object, MecanicaAMao>()

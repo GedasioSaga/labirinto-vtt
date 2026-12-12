@@ -506,9 +506,3 @@ function comOTextoDeAntesDeVolta(cartao: CartaoDaFicha, sistema: SistemaDeRpg): 
 export function montarCartao(cartao: CartaoDaFicha, mecanica: MecanicaGuardada, sistema: SistemaDeRpg): CartaoDaFicha {
   return cartaoComTextoGerado(cartao, { ...cartao, mecanica }, sistema, 'tecnica')
 }
-
-/** Desmontar (§3.5, só o mestre): a mecânica sai e os campos do "Texto de antes" voltam. A proposta do dono fica. */
-export function desmontarCartao(cartao: CartaoDaFicha, sistema: SistemaDeRpg): CartaoDaFicha {
-  const { mecanica: _fora, ...semMecanica } = cartao
-  return cartaoComTextoGerado(cartao, semMecanica, sistema, 'tecnica')
-}

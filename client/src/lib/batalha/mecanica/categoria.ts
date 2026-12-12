@@ -1,4 +1,4 @@
-import { rotuloDoTipo, type TipoDaHabilidade } from '../tiposDaHabilidade'
+import type { TipoDaHabilidade } from '../tiposDaHabilidade'
 import { ehAjuda } from './modelos'
 import type { AcaoDaMecanica, MecanicaV1 } from './modelo'
 
@@ -91,9 +91,4 @@ export function tipoDasPecas(mecanica: MecanicaV1): TipoDasPecas {
   if (mecanica.uso === 'reacao') return 'reacao'
   if (ehAjuda(mecanica.alvo.quem)) return 'buff'
   return soPoeCondicao(mecanica) ? 'debuff' : 'ativa'
-}
-
-/** "Tipo na batalha", como a ficha o escreve ("Ativa", "Buff", "Debuff", "Reação"). */
-export function tipoNaBatalha(mecanica: MecanicaV1): string {
-  return rotuloDoTipo(tipoDasPecas(mecanica))
 }

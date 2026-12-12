@@ -37,8 +37,7 @@ import { converterTecnica } from './tecnica'
  * vira uma linha "Confira: ..." no fim da Descrição (`comum.ts`), e é por ela que a lista mostra
  * "Convertida: confira" (nenhuma marca nova).
  *
- * API pública: `converterCartao`, `converterFicha`, `converterFichas`, `converterItemDoCatalogo`,
- * `converterCatalogo` e o tipo `FichaConvertida`.
+ * API pública: `converterCartao`, `converterFicha`, `converterItemDoCatalogo` e o tipo `FichaConvertida`.
  */
 
 /** Onde o cartão mora: técnica (aba Habilidades ou subcartão da forma) ou forma (aba que liga). */
@@ -221,13 +220,6 @@ export function converterFicha(personagem: Personagem, sistema: SistemaDeRpg, op
   return { personagem: convertida, relatorio: resumoDasLinhas(personagem, linhas) }
 }
 
-/** As fichas de um arquivo; sem mudança em nenhuma, a MESMA lista. O relatório só traz as fichas com linha. */
-export function converterFichas(personagens: readonly Personagem[], sistema: SistemaDeRpg, opcoes: OpcoesDaConversao = {}): { personagens: readonly Personagem[]; relatorios: readonly RelatorioDaFicha[] } {
-  const feitas = personagens.map((personagem) => converterFicha(personagem, sistema, opcoes))
-  const mudou = feitas.some((feita, indice) => feita.personagem !== personagens[indice])
-  return { personagens: mudou ? feitas.map((feita) => feita.personagem) : personagens, relatorios: feitas.map((feita) => feita.relatorio).filter((relatorio) => relatorio.cartoes.length > 0) }
-}
-
 /**
  * O "Texto de antes" numa linha da Descrição (o catálogo não guarda extras); `null` = o cartão não
  * tem. Não é linha de "Confira": no cartão o extra também não pede conferência.
@@ -254,11 +246,4 @@ export function converterItemDoCatalogo(item: ItemDoCatalogo, sistema: SistemaDe
   if (texto.length > ENTRADA_TEXTO_MAX) return { item, relatorio: [linhaNoTexto(cartao, ABA_DAS_TECNICAS, 'o texto de antes não cabe na descrição da entrada: segue pelo texto')] }
   const campos = Object.fromEntries(Object.entries(feito.cartao.campos).filter(([campo, valor]) => campo !== CAMPO_DA_DESCRICAO && valor.trim() !== ''))
   return { item: { ...item, texto, campos, mecanica: feito.cartao.mecanica }, relatorio: feito.relatorio }
-}
-
-/** O catálogo do livro; sem mudança em nenhuma entrada, a MESMA lista. */
-export function converterCatalogo(itens: readonly ItemDoCatalogo[], sistema: SistemaDeRpg, opcoes: OpcoesDaConversao = {}): { itens: readonly ItemDoCatalogo[]; relatorio: readonly RelatorioDoCartao[] } {
-  const feitos = itens.map((item) => converterItemDoCatalogo(item, sistema, opcoes))
-  const mudou = feitos.some((feito, indice) => feito.item !== itens[indice])
-  return { itens: mudou ? feitos.map((feito) => feito.item) : itens, relatorio: feitos.flatMap((feito) => feito.relatorio) }
 }

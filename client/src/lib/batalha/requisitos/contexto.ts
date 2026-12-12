@@ -1,5 +1,5 @@
 import { mesmaMarca } from './ler'
-import { ehNaoLido, ehUmDestes, type GrupoDeRequisitos, type Referencia, type TipoDeRequisito, type TipoDoAlvo } from './modelo'
+import type { Referencia, TipoDoAlvo } from './modelo'
 import type { RespostasDoPedido } from '../perguntaNaHora'
 
 /**
@@ -149,7 +149,7 @@ export interface ContextoDosRequisitos {
   aliados?: VizinhosNoContexto
   inimigos?: VizinhosNoContexto
   rodada?: number
-  /** Quem usa está na luz (E5). Só é medida se um requisito pede (`tiposDoGrupo`). */
+  /** Quem usa está na luz (E5). Só é medida se um requisito pede. */
   naLuz?: boolean
   /** O alcance da técnica em casas (E4 sem número de casas). */
   alcanceDaTecnica?: number
@@ -188,17 +188,4 @@ export interface RespostasDosRequisitos {
 export function mesmaReferencia(a: Referencia, b: Referencia): boolean {
   if (a.id !== undefined && a.id === b.id) return true
   return mesmaMarca(a.nome, b.nome)
-}
-
-/**
- * Os tipos que o grupo pede (as opções do "Um destes" incluídas): o montador só mede o caro (a
- * luz, as distâncias) quando algum requisito pede (`tiposDoGrupo(g).has('luz')`).
- */
-export function tiposDoGrupo(grupo: GrupoDeRequisitos | undefined): ReadonlySet<TipoDeRequisito> {
-  const tipos = new Set<TipoDeRequisito>()
-  for (const peca of grupo?.todos ?? []) {
-    const opcoes = ehUmDestes(peca) ? peca.umDestes : [peca]
-    for (const opcao of opcoes) if (!ehNaoLido(opcao)) tipos.add(opcao.tipo)
-  }
-  return tipos
 }

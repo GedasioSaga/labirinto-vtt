@@ -51,7 +51,7 @@ export function armaLida(arma: Pick<CartaoDaFicha, 'mecanica' | 'nome'>): ArmaLi
 // ─── Os modelos da arma ─────────────────────────────────────────────────────
 
 // Os 20 modelos moram em `modelosDaArma.ts` (plano ARMAS-FONTE-UNICA §5); quem já importava daqui continua.
-export { GRUPOS_DOS_MODELOS_DA_ARMA, MODELOS_DA_ARMA, mecanicaDoModeloDaArma, type GrupoDoModeloDaArma, type IdDoModeloDaArma, type ModeloDaArma } from './modelosDaArma'
+export { GRUPOS_DOS_MODELOS_DA_ARMA, MODELOS_DA_ARMA, mecanicaDoModeloDaArma } from './modelosDaArma'
 
 // ─── A arma padrão da ficha ─────────────────────────────────────────────────
 

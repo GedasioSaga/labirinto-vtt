@@ -8,7 +8,6 @@ import type { CategoriaDoTeste, CondicaoDaPeca, FamiliaDaPeca, ModDaForma, PecaD
  * mais a união `PecaDaMecanica` (parte de `pecas.ts`, que reexporta tudo).
  */
 
-
 /** Kit magnético (PLANO.md D8): um valor da ficha, pelo nome que as fórmulas, o alcance e a área leem. */
 export interface ValorDaPeca {
   nome: string
@@ -30,7 +29,6 @@ export type NumeroDaInvocacao = number | Numero
 
 /** L2: o tamanho do token do invocado, em casas por lado (1 = 1x1, o de antes). */
 export type TamanhoDoInvocado = 1 | 2 | 3
-export const TAMANHOS_DO_INVOCADO: readonly TamanhoDoInvocado[] = [1, 2, 3]
 
 /**
  * L2: a força do Ultra. Ausente = os comuns juntos + 1 (decisão 10, o de antes); `vezes` = N vezes o comum (vida,

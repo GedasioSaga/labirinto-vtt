@@ -550,13 +550,6 @@ const RECARGA_DO_ARREMESSO: RecargaDoItem = { acao: 'Ação Livre', rodadas: 0 }
 const RECARGA_DA_VOLTA: RecargaDoItem = { acao: 'Ação Livre', rodadas: 1 }
 const MUNICAO_SEM_NOME = 'Munição do pente'
 
-/** O id da vaga da arma da mochila (`mochila:<vaga>` ou `mochila:<vaga>:golpe`); `null` = não é arma da mochila. */
-export function vagaDaArma(armaId: string): string | null {
-  if (!armaId.startsWith(PREFIXO_DA_ARMA_DA_MOCHILA)) return null
-  const resto = armaId.slice(PREFIXO_DA_ARMA_DA_MOCHILA.length)
-  return resto.endsWith(SUFIXO_DO_GOLPE) ? resto.slice(0, -SUFIXO_DO_GOLPE.length) : resto
-}
-
 /**
  * O dano da bala como o tiro o lê ("+15" soma, "40" troca, "+percepcao / 2" pelo atributo). Sem o bloco, o `tiro` de antes.
  * `blocos` = os da bala do pente (do Acervo, ou da vaga dela sem o Acervo): conserto de 27/11/2026, o jogador, que não vê o

@@ -325,11 +325,6 @@ export function duracaoDaForma(cartao: Pick<CartaoDaFicha, 'id' | 'campos'> & Pa
   return inteiroDoCampo(cartao, CAMPO_DA_DURACAO) ?? vezesDaForma(chave)
 }
 
-/** R6: o dano que chega com a redução das formas (Resiliente: -20%), arredondado. */
-export function danoComAReducao(dano: number, reducaoDoDano: number): number {
-  return reducaoDoDano <= 0 ? dano : Math.max(0, Math.round((dano * (100 - reducaoDoDano)) / 100))
-}
-
 /**
  * R6: o que as formas ligadas mudam na vez de quem age (`acoesDaVez`): o
  * deslocamento e o ataque adicional, com os já feitos na `rodada`. O mesmo

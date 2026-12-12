@@ -29,8 +29,6 @@ import {
 
 export type FerramentaDeMedida = 'regua' | 'circulo' | 'cone' | 'visao'
 
-export const FERRAMENTAS_DE_MEDIDA: readonly FerramentaDeMedida[] = ['regua', 'circulo', 'cone', 'visao']
-
 /** Teto do raio do círculo, em blocos (o do protótipo). */
 export const RAIO_MAXIMO = 9
 /** Teto do comprimento do cone, em blocos (o do protótipo). */
