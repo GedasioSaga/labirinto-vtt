@@ -7,14 +7,33 @@ import { VERSAO_DO_FORMATO } from '../../lib/nuvem/tipos'
 import { lerRpgDaPasta, type RpgDaPasta } from '../../lib/pastasDeMapas'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { comandosDaR1, type ComandosDaR1 } from '../../net/nuvem/comandosDaR1'
-import { pastaDaNuvemNoApp, pastaNoDisco, primitivasDoTauri } from '../../net/nuvem/discoDaNuvem'
-import { vaiAoLobby } from '../../net/nuvem/emissor'
-import { estadoNovo, gravarEstado, lerCampanhas, lerEstado, type CampanhaPublicada } from '../../net/nuvem/estadoNoDisco'
-import { corpoDosMembros, type EnvioDaLista } from '../../net/nuvem/membrosPendentes'
-import { enviarImagens, imagensDasFichas, type EnvioDasImagens, type ProgressoDasImagens } from '../../net/nuvem/midiaNaNuvem'
-import { membrosPendentesDoApp, registrarELigar, retomarLobby } from '../../net/nuvem/nuvemNoApp'
-import { copiasDeTreino, inimigosLiberadosDe, semImagemEmbutida } from '../../net/nuvem/publicar'
+import {
+  comandosDaR1,
+  pastaDaNuvemNoApp,
+  pastaNoDisco,
+  primitivasDoTauri,
+  vaiAoLobby,
+  estadoNovo,
+  gravarEstado,
+  lerCampanhas,
+  lerEstado,
+  enviarImagens,
+  imagensDasFichas,
+  membrosPendentesDoApp,
+  registrarELigar,
+  retomarLobby,
+  copiasDeTreino,
+  inimigosLiberadosDe,
+  semImagemEmbutida,
+} from '../../servicos/nuvem'
+import type {
+  ComandosDaR1,
+  CampanhaPublicada,
+  EnvioDaLista,
+  EnvioDasImagens,
+  ProgressoDasImagens,
+} from '../../tipos/rede'
+import { corpoDosMembros } from '../../servicos/membrosDoLobby'
 import { listaDeNomes, membrosDasContas, NOME_DO_MESTRE, textoDoMotivo } from './textosDoLobby'
 
 /**

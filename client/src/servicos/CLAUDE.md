@@ -8,5 +8,6 @@
 ## Regras
 - Tela importa daqui (valor) e de `tipos/rede.ts` (tipo), nunca de `net/` direto. A guarda reprova import novo de `net/` em `components/` ou `screens/`.
 - Agrupe por assunto. Sem fachada-lixeira: valor de outro assunto ganha fachada própria.
-- Fachada carrega, em tempo de execução, todos os módulos de `net/` que ela reexporta. Uma fachada usada por tela que entra em outra página (`player.html`, `sons.html`, `preludio.html`, a visão de jogador, o site do Lobby) só pode reexportar módulos que essa página já carregava. Por isso `visaoDeTeste.ts` (o `Toast` vai para a janela dos Sons) fica separada da `sessao.ts`.
+- Fachada carrega, em tempo de execução, todos os módulos de `net/` que ela reexporta. Uma fachada usada por tela que entra em outra página (`player.html`, `sons.html`, `preludio.html`, a visão de jogador, o site do Lobby) só pode reexportar módulos que essa página já carregava. Por isso `visaoDeTeste.ts` (o `Toast` vai para a janela dos Sons) fica separada da `sessao.ts`, e `membrosDoLobby.ts` (os textos do Lobby vão para a página do jogador) fica separada da `nuvem.ts` (a ponte do Lobby vai para o Prelúdio).
+- As fachadas de hoje: `sessao`, `visaoDeTeste`, `minijogos`, `fechaduras`, `batalha` (só o testkit do contrato do combate), `cutscene`, `sons`, `nuvem`, `membrosDoLobby` e `mochila`.
 - Valor novo que a tela precisa: some o nome na fachada do assunto, no `export { ... } from` do módulo de `net/` que já é dele.

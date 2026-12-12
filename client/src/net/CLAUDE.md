@@ -116,8 +116,8 @@
 ## Imports
 - `hostSession.ts` e os `*NoHost.ts`: importam `lib/`, `types/`, `regras/` e os tipos dos jogos. Nunca `stores/`, `pixi/`, `components/`, React nem `@tauri-apps`.
 - `hostBridge.ts` pode importar `stores/` e `@tauri-apps`. Além dele, só `nuvem/` importa `@tauri-apps`.
-- Quem importa `net/`: o `App.tsx`, as stores (os tipos de `hostSession`) e o `player/` (os protocolos).
-- Tela não deve importar rede direto (muro da guarda). Hoje 49 arquivos de `components/` importam `net/`. Essa é a linha de base: não aumente.
+- Quem importa `net/`: o `App.tsx`, as stores (os tipos de `hostSession`), o `player/` (os protocolos) e as fachadas das telas (`servicos/` e `tipos/rede.ts`).
+- Tela não importa rede direto (muro `tela-sem-rede` da guarda; zerado em 12/12). `components/` e `screens/` pegam o valor pela fachada do assunto em `servicos/` e o tipo por `tipos/rede.ts`. Export novo que uma tela precisa: some na fachada (ou em `tipos/rede.ts`), nunca import de `net/` na tela.
 
 ## Plano de corte (Fase 3, item 4)
 1. Minijogos primeiro. **Feito (11/12):** os tipos do topo e os minijogos saíram para `sessao/`.

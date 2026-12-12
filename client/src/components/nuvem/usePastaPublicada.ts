@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CampanhaPublicada } from '../../net/nuvem/estadoNoDisco'
+import type { CampanhaPublicada } from '../../tipos/rede'
 import { useNuvemStore, type CampanhaNoApp } from '../../stores/nuvemStore'
 import { campanhaDaPasta } from './ponteDoLobby'
 

@@ -16,7 +16,7 @@ import {
 } from '../lib/pastasDeMapas'
 import type { Personagem } from '../lib/personagem'
 import { buildTokenPhotoData } from '../lib/tokenPhoto'
-import { fichasEntramNaPasta, trocarSistemaDaPasta } from '../net/nuvem/mochilaPendenteNoApp'
+import { fichasEntramNaPasta, trocarSistemaDaPasta } from '../servicos/mochila'
 import { useContasStore } from '../stores/contasStore'
 import { useNuvemStore } from '../stores/nuvemStore'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'

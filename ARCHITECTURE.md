@@ -51,7 +51,7 @@ Arquivos soltos na raiz:
 | `preludio/` | Janela do Prelúdio (preparação da sessão). Os dados ficam em `lib/preparo/`. |
 | `puzzles/` | Puzzles. `motor.ts` é puro: recebe o progresso, a mochila e a ação e devolve o progresso novo e os efeitos. Também moram aqui `tipos.ts` e `leitor.ts`. O lado do host fica em `net/puzzleNoHost.ts`. |
 | `screens/` | Menus: `MainMenu`, `LoadMapScreen`, `NewDungeonMap`, `LivrosScreen`, `OptionsScreen`, `RoleplayScreen`. |
-| `servicos/` | Fachadas finas da rede para as telas, uma por assunto (`sessao`, `visaoDeTeste`...): só reexportam de `net/` os valores que `components/` e `screens/` usam. Detalhe em `servicos/CLAUDE.md`. |
+| `servicos/` | Fachadas finas da rede para as telas, uma por assunto (`sessao`, `visaoDeTeste`, `minijogos`, `fechaduras`, `batalha`, `cutscene`, `sons`, `nuvem`, `membrosDoLobby`, `mochila`): só reexportam de `net/` os valores que `components/` e `screens/` usam. Detalhe em `servicos/CLAUDE.md`. |
 | `sonsJanela/` | Janela destacada dos Sons. Mostra o espelho da `main` (`protocolo.ts`, `controleDaJanela.ts`). |
 | `stores/` | Estado zustand do mestre: `mapStore.ts`, `adventureStore.ts`, a batalha (`batalhaFabrica.ts`, `batalha/`) e dezenas de stores pequenas. Detalhe em `stores/CLAUDE.md`. |
 | `texturas/` | Texturas de chão, parede e telhado desenhadas por código (`embutidas.ts`, `catalogo.ts`). |

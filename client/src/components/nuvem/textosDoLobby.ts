@@ -10,8 +10,9 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
  * motivo de uma recusa e quem entra no site. Puro: sem store, sem Tauri.
  */
 
-// O nome do mestre e quem entra no site moram em `net/nuvem/membrosPendentes.ts` (C3): o laço do Lobby, na camada `net`, monta a lista de jogadores com a mesma função da tela.
-export { membrosDasContas, NOME_DO_MESTRE, type MembroDoPedido } from '../../net/nuvem/membrosPendentes'
+// O nome do mestre e quem entra no site moram em `net/nuvem/membrosPendentes.ts` (C3): o laço do Lobby, na camada `net`, monta a lista de jogadores com a mesma função da tela. A tela chega lá pela fachada `servicos/membrosDoLobby.ts` (muro tela-sem-rede).
+export { membrosDasContas, NOME_DO_MESTRE } from '../../servicos/membrosDoLobby'
+export type { MembroDoPedido } from '../../tipos/rede'
 
 /** O endereço que o jogador abre (decisão do usuário, §2). */
 export const ENDERECO_DO_LOBBY = 'labirintolobby.pages.dev'

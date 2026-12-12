@@ -23,7 +23,7 @@ import {
   type PastaDeMapas,
   type RpgDaPasta,
 } from '../lib/pastasDeMapas'
-import { mapaMudouDePasta, trabalhoDoMapaAberto } from '../net/nuvem/mochilaPendenteNoApp'
+import { mapaMudouDePasta, trabalhoDoMapaAberto } from '../servicos/mochila'
 import { acompanharIndice, editarRpgDaPasta } from '../stores/rpgDaPasta'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
 import { marcarPelaRecusa } from '../stores/soLeituraStore'

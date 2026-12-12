@@ -4,7 +4,7 @@ import { mochilaDoSalvar, vagasNovasDaEdicao, type Ajuste } from '../lib/ajusteD
 import { abasComCartaoSemNome, avisoDeCartaoSemNome, comNotaDoMestre, NOTA_DO_MESTRE_MAX, PERSONAGEM_SEM_NOME, type Personagem } from '../lib/personagem'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import type { CarriedItem } from '../types/map'
-import { comBase, marcaDaBase, salvarPelaBase } from '../net/nuvem/emissor'
+import { comBase, marcaDaBase, salvarPelaBase } from '../servicos/nuvem'
 import { revelarCartao } from '../lib/habilidadeOculta'
 import { comCaracteristicas } from '../lib/caracteristicas/companions'
 import { gravarArmasDaFicha } from '../stores/armasNaFonte'
