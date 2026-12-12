@@ -1,0 +1,303 @@
+/** O objeto do mapa (Prop): armadilha, conteúdo, abertura e as formas da mobília (saíram do `types/map.ts`, Fase 3). */
+
+import type { NaCamada, PlayerSecret } from './camadas'
+import type { PinItem } from './itens'
+import type { NoPiso } from './pisos'
+import type { RegionPoint } from './salas'
+
+/** A armadilha de um baú, caixa ou barril (pedido de 15/11/2026): surpresa total, só dispara ao abrir. */
+export type TipoDeArmadilha = 'cobra' | 'aranha'
+
+/**
+ * A ARMADILHA gravada no objeto, já com os números (o padrão do tipo só
+ * preenche; o mestre ajusta). `efeito` é o NOME da pastilha (`lib/condicaoPorNome.ts`):
+ * a cobra põe "Envenenado" (perde `porVez` de vida por turno), a aranha "Lento".
+ */
+export interface ArmadilhaDoObjeto {
+  tipo: TipoDeArmadilha
+  /** Vida tirada na picada, no ato. */
+  dano: number
+  efeito: string
+  /** Turnos do efeito (o prazo da pastilha, `Token.prazosDasCondicoes`). */
+  turnos: number
+  /** Vida tirada a cada turno do efeito; 0 = só conta os turnos (Lento). */
+  porVez: number
+}
+
+/** Um item do Acervo dentro do objeto: a cópia do que vai para a mochila (`itemParaDar`, com o `itemId`) e quantos. */
+export interface ItemNoConteudo {
+  item: PinItem
+  quantidade: number
+}
+
+/** Quem abriu (ou quebrou) o objeto, e quando. Ausente = fechado. */
+export interface AberturaDoObjeto {
+  /** O nome de quem abriu, para a ficha e a página Jogos do mestre. */
+  por: string
+  /** Quando, em ms desde 1970 no relógio do mestre. */
+  em: number
+  /**
+   * A caixa e o barril quebrados viram destroços (`mobilia: 'caixaQuebrada'` e `'barrilQuebrado'`; antes de
+   * 16/11/2026, os dois viravam `'destrocosDeMadeira'`): o tipo de antes, para o "Fechar e repor".
+   */
+  quebradoDe?: 'caixa' | 'barril'
+  /**
+   * O tamanho do objeto inteiro (px de mundo), só com `quebradoDe`: os destroços são maiores, no mesmo centro
+   * (`lib/conteudoDoObjeto.ts`), e o "Fechar e repor" devolve este. Ausente = os destroços têm o tamanho do
+   * objeto (os de antes de 16/11/2026), sem linha de migração.
+   */
+  pegadaDeAntes?: { width: number; height: number }
+}
+
+/**
+ * CONTEÚDO de baú, caixa e barril (Fase C do pedido de 15/11/2026): itens do
+ * Acervo, moedas e a armadilha. Ausente = vazio (o objeto se abre do mesmo
+ * jeito, sem nada dentro); sem linha de migração. NUNCA vai ao jogador: o
+ * recorte (`lib/fogFilter.ts`) leva só `abrivel`. Regras em `lib/conteudoDoObjeto.ts`.
+ */
+export interface ConteudoDoObjeto {
+  itens: ItemNoConteudo[]
+  moedas: number
+  armadilha: ArmadilhaDoObjeto | null
+  aberto?: AberturaDoObjeto
+  /**
+   * MINIGAME PARA O JOGADOR (pedido de 16/11/2026): o mestre liga por objeto.
+   * Ausente = o objeto de antes do interruptor: com algo dentro, ligado; vazio,
+   * desligado (`minigameLigado` em `lib/conteudoDoObjeto.ts`), sem migração.
+   */
+  minigame?: boolean
+  /**
+   * DOCUMENTOS (plano dos puzzles, §1.7): os `Documento.id` da biblioteca que
+   * o objeto entrega ao ser aberto. Ausente = nenhum, sem linha de migração.
+   * Lido por `lerConteudoDoArquivo` (`lib/conteudoDoObjeto.ts`), posto pela
+   * ficha do objeto e entregue por `net/objetoNoHost.ts` (ligação L1). Só do
+   * mestre, como o resto do conteúdo: o recorte do jogador nunca o leva.
+   */
+  documentos?: string[]
+}
+
+export interface Prop extends PlayerSecret, NoPiso, NaCamada {
+  id: string
+  src: string
+  x: number
+  y: number
+  width: number
+  height: number
+  linkedMapPath: string | null
+  /** CONTEÚDO do baú, da caixa e do barril (`ConteudoDoObjeto`). Só do mestre: nunca sai no recorte. */
+  conteudo?: ConteudoDoObjeto
+  /**
+   * Campo de FIO, só no recorte do jogador: o objeto se abre com um minigame
+   * (`'fechado'`, só com o minigame ligado pelo mestre) ou já foi aberto ou
+   * quebrado (`'aberto'`). Desligado e fechado: ausente. Nada do que há
+   * dentro. `deserializeMap` o descarta se um arquivo trouxer.
+   */
+  abrivel?: 'fechado' | 'aberto'
+  /**
+   * Campo de FIO, só no recorte do jogador (01/12): a estátua de uma galeria NO
+   * MAPA ainda não resolvida (`puzzles/estatuas/estatuasQueAndam.ts`); a tela
+   * dele mostra "Empurrar" (e "Puxar", com `'puxar'`) com a ficha encostada.
+   * Nada da galeria além disso. A leitura do disco o descarta.
+   */
+  empurravel?: 'empurrar' | 'puxar'
+  /** ÚNICO override de camada do schema. 'objetos' vs 'decoracao' é a
+   *  única distinção que o tipo da entidade não deriva sozinho.
+   *  undefined = 'objetos'. */
+  layer?: 'objetos' | 'decoracao'
+  /** Rotação em graus, sentido horário. `undefined` === 0 (aparência
+   *  idêntica à de hoje) — sem linha de migração, mesmo padrão de wallKind
+   *  (Wall, acima). */
+  rotation?: number
+  /** Prop não pode ser movido/editado. `undefined` === false (comportamento
+   *  idêntico ao de hoje) — sem linha de migração. */
+  locked?: boolean
+  /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
+   *  NÃO significa "invisível para o jogador": este app não tem segunda
+   *  tela/modo jogador, então essa promessa não existe. `undefined` === false
+   *  (visível, comportamento idêntico ao de hoje) — sem linha de migração. */
+  hidden?: boolean
+  /** MOBÍLIA DESENHADA: o objeto é um móvel do catálogo (`lib/mobilia.ts`),
+   *  sem imagem (`src: ''`), desenhado como silhueta chapada com o glifo do
+   *  tipo por cima, no editor e na tela do jogador. `undefined` = objeto
+   *  comum de imagem (comportamento de sempre) — sem linha de migração; tipo
+   *  fora do catálogo vindo do disco some na leitura (`deserializeMap`).
+   *  Vai ao jogador junto do móvel que ele enxerga: o tipo É o desenho. */
+  mobilia?: TipoMobilia
+  /** "Preencher" do móvel: `false` = só o contorno fino e o glifo, fundo
+   *  transparente. Ausente (ou `true`) = preenchido, a silhueta chapada de
+   *  sempre; só o `false` é gravado, o `true` some na leitura e na edição.
+   *  Vale só com `mobilia`; vai ao jogador junto do tipo. */
+  mobiliaPreenchido?: boolean
+  /** Cor do preenchimento do móvel, sempre `#rrggbb` minúsculo (`lib/mobilia.ts`
+   *  normaliza e recusa o resto na leitura e na travessia). Ausente = o preto
+   *  translúcido de sempre; presente = chapado na cor, opaco. Só com `mobilia`. */
+  mobiliaCor?: string
+  /** Cor do contorno e do glifo do móvel, `#rrggbb` como `mobiliaCor`. Ausente =
+   *  o fio claro translúcido de sempre; presente = a cor, opaca, mesma espessura. */
+  mobiliaCorDaLinha?: string
+  /** "Vista" do móvel: `'lado'` desenha o perfil (a cadeira em L, o baú com a
+   *  tampa em arco, a frente do armário de cozinha e a do aparador, as pedras
+   *  da fogueira) na pegada de lado. Ausente = de frente, o desenho de sempre
+   *  — sem linha de migração; só o `'lado'` é gravado. Vale só nos tipos com
+   *  vista (`TIPOS_COM_VISTA` em `lib/mobilia.ts`): em outro tipo some na leitura
+   *  e na travessia, e o desenho ignora. Vai ao jogador junto do tipo. */
+  mobiliaVista?: VistaMobilia
+  /** CERCA CURVA (pedido de 13/10/2026): a volta do arco da cerca, em GRAUS com
+   *  sinal — positivo arqueia para baixo (+y) na cerca deitada sem giro e
+   *  para a esquerda (−x) na cerca em pé —, até meia volta (±180). Em graus, e não em px
+   *  de flecha como `Stair.curva`: esticada pelos cantos do objeto, a cerca
+   *  mantém a volta e a flecha cresce com a corda. Ausente = reta, o desenho
+   *  de sempre — sem linha de migração. Vale só na cerca (`lib/mobilia.ts`
+   *  recusa o resto na leitura e na travessia); vai ao jogador junto do tipo. */
+  mobiliaCurva?: number
+  /** MURO DE FOGO (pedido de 15/11/2026): a linha traçada pelo mestre (à mão
+   *  ou ponto a ponto), em frações 0..1 da caixa do objeto, sem girar; mover,
+   *  esticar e girar com as alças de sempre levam o traço junto. Aberto (não
+   *  fecha), 2 pontos ou mais. Vale só em `mobilia === 'muroDeFogo'`; ausente
+   *  = reta pelo meio da caixa, no lado comprido. */
+  tracado?: RegionPoint[]
+  /** TAPETE (pedido de 15/10/2026): a "Forma" do tapete. Só `'redondo'` é
+   *  gravado; ausente = retangular — sem linha de migração. Vale só no tapete
+   *  (`lib/mobilia.ts` recusa o resto na leitura e na travessia); vai ao
+   *  jogador junto do tipo. Os PRATOS (mesa posta, 28/10/2026) usam o mesmo
+   *  campo para a forma deles: só `'vazio'` e `'pilha'` são gravados; ausente =
+   *  prato cheio. A LAREIRA e a FORNALHA (29/10/2026) guardam aqui o fogo:
+   *  só `'apagado'` é gravado; ausente = aceso. Os TRONCOS e o FENO
+   *  (29/10/2026) guardam a forma: só `'lenha'` (troncos) e `'monte'` (feno);
+   *  ausente = a pilha de toras e os fardos. O CHAFARIZ (02/11/2026) guarda a
+   *  forma e a água juntas: `'quadrado'`, `'desligada'` ou
+   *  `'quadrado-desligada'`; ausente = redondo com a água ligada. Os objetos de
+   *  VENTO (02/11/2026: cata-vento de fazenda, moinho, cata-vento de brinquedo)
+   *  guardam `'parado'`; ausente = as pás girando. O moinho guarda também a
+   *  forma Torre (03/11/2026): `'torre'` ou `'torre-parado'`; ausente = o
+   *  Clássico. A PONTE (03/11/2026) guarda `'pedra'` ou `'corda'`; ausente =
+   *  a ponte de madeira. A COVA (07/11/2026) guarda a versão do Atual:
+   *  `'antiga'` ou `'pedras'`; ausente = a fresca. */
+  mobiliaForma?: Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
+  /** VERSÃO DENTRO DO OBJETO (I0-a do plano de arte por tema, 28/11/2026,
+   *  `docs/design/arte-temas/PLANO.md`): o id de uma das versões do tipo na
+   *  tabela `lib/mobilia/versoes.ts` (nicho funerário `'aberto'`, pirâmide em
+   *  degraus `'alagada'`...). Só a versão que difere da 1ª é gravada; ausente =
+   *  a 1ª, o desenho de sempre, então mapa antigo abre igual, sem linha de
+   *  migração. Versão que o tipo não conhece some na leitura e na travessia
+   *  (`lib/mobilia.ts`). Separada de `mobiliaForma` e da `variante` da imagem
+   *  (o fogo, a pilha, a lápide): as duas coisas convivem no mesmo objeto. */
+  mobiliaVersao?: string
+  /** A IMAGEM DO MESTRE na pintura de parede (28/11/2026, `lib/mobilia/pintura.ts`): a referência de mídia
+   *  `midia:<id>` (o mesmo caminho dos retratos das fichas) e o enquadramento (o ponto do meio e a aproximação).
+   *  Só na pintura; fica guardada quando o mestre volta para uma pintura de fábrica e só viaja ao jogador na
+   *  versão "Imagem sua" (`mobiliaParaJogador`). */
+  mobiliaImagem?: ImagemDaPintura
+  /** CAMA EM TRÊS CORES (pedido de 15/10/2026): cor do travesseiro, `#rrggbb`
+   *  minúsculo como `mobiliaCor`. Ausente = o travesseiro pinta com a cama,
+   *  o desenho de sempre — sem linha de migração. Vale só nas camas (`catre`
+   *  e, desde 11/11/2026, `camaDeCasal`; `ehCama` em `lib/mobilia.ts`): em
+   *  outro tipo some na leitura e na travessia. Vai ao jogador junto do tipo.
+   *  Com textura, o desenho lê o material de tecido mais perto da cor. */
+  mobiliaCorDoTravesseiro?: string
+  /** Cor do cobertor da cama, da dobra ao pé (a madeira fica à vista nos
+   *  lados e no pé), `#rrggbb` com as mesmas regras de `mobiliaCorDoTravesseiro`.
+   *  Ausente = o desenho de sempre. */
+  mobiliaCorDoCobertor?: string
+  /** DESENHO DO MÓVEL (Meio-Termo, retoque Q): `'linhas'` = a versão antiga, de
+   *  linhas, mesmo com o Meio-Termo ligado (o catálogo a oferece na MT12).
+   *  Ausente = o desenho do estilo da casa, sem linha de migração. Só `'linhas'`
+   *  num tipo do catálogo é lido e atravessa (`lib/mobilia.ts`); vai ao jogador
+   *  junto do tipo. */
+  mobiliaDesenho?: 'linhas'
+  /** VISTA 3/4 DESTE MÓVEL (pedido de 15/11/2026: ligar 3/4 num objeto mudava
+   *  todos). `true` = este móvel em 3/4, `false` = este móvel de cima, mesmo
+   *  com o mapa em 3/4. Ausente = segue `MapData.vistaDosMoveis`, então mapa
+   *  antigo abre igual, sem linha de migração. Só existe quando difere do mapa;
+   *  ligar ou desligar o mapa inteiro apaga as escolhas por objeto. A vista
+   *  efetiva sai de uma função só (`lib/mobilia/vistaTresQuartos.ts`); vai ao
+   *  jogador junto do tipo. */
+  mobiliaTresQuartos?: boolean
+  /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
+   *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
+   *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
+   *  e no teto de `lib/propPlayerLook.ts`. */
+  playerLabel?: string
+  /** "Mostrar imagem ao jogador": cópia pequena e AUTO-CONTIDA da imagem do
+   *  objeto (`data:image/...;base64,...`), a mesma regra e o mesmo teto da foto
+   *  da ficha (`lib/tokenPhoto.ts`). `src` é caminho do disco do mestre e nunca
+   *  sai; esta cópia é a única imagem do objeto que atravessa o recorte.
+   *  Ausente = interruptor desligado (só a silhueta). */
+  playerImage?: string
+  /** ITEM NO CHÃO (entrega 5): o objeto é um item que o jogador pega — a
+   *  IMAGEM do item deitada no mapa, que o mestre arrasta e redimensiona como
+   *  qualquer objeto. `src` fica vazio: a imagem é `item.imagem`, referência de
+   *  mídia que o mestre lê do disco e o jogador pela URL da sala (nunca
+   *  embutida no snapshot). Vai ao jogador só numa cópia limpa
+   *  (`itemParaJogador`, `lib/itemNoMapa.ts`), junto do objeto que ele enxerga.
+   *  Ausente = objeto comum — sem linha de migração (`readPinItem` no disco). */
+  item?: PinItem
+  /** ESTRELA DO ITEM (17/11/2026, `lib/itemNoMapa.ts`): o item no chão aparece
+   *  como uma estrelinha dourada brilhando (`pixi/estrelasDosItens.ts`) em vez
+   *  da imagem. Fica no OBJETO, nunca no `item`: o `item` inteiro vai à mochila
+   *  ao pegar, e a marca não é do item. Só vale junto de `item`. O jogador
+   *  recebe só a marca e "Algo brilha aqui" (`itemDoBrilho`): nome, imagem e
+   *  descrição chegam só quando ele pega. Ausente = a imagem, como antes. */
+  marcaDoItem?: 'estrela'
+  /** BARRA A PASSAGEM (12/11/2026, `lib/obstaculosDeObjeto.ts`): a ficha do
+   *  JOGADOR não atravessa este objeto (o mestre atravessa sempre). Só é
+   *  gravado quando difere do padrão do tipo (`ehMovelQueBarra`: o moinho barra,
+   *  a mesa e a imagem solta não): ausente = o padrão do tipo, e voltar ao
+   *  padrão apaga o campo. Mapa de antes abre e salva igual. Vai ao jogador
+   *  junto do objeto que ele enxerga: a tela dele planeja o caminho com ele. */
+  barraPassagem?: boolean
+  /** TAPA A VISÃO (construções, 12/11/2026, `lib/obstaculosDeObjeto.ts`): a
+   *  construção segura o olhar do jogador como parede (a forma da colisão), e
+   *  aparece para ele como o telhado da casa (viu um pedaço, sai inteira e fica
+   *  lembrada). Só construção tem a chave (`lib/mobilia/construcoes.ts`). Só é
+   *  gravado quando difere do padrão do tipo (liga na torre de pedra, moinho,
+   *  mausoléu e blocos de inscrições): ausente = o padrão. Mapa de antes abre
+   *  e salva igual; a 0.5.61 ignora o campo. Vai ao jogador junto da construção
+   *  que ele recebe: a luz da tela dele é contada com ele. */
+  tapaVisao?: boolean
+  /** METÁLICO (L7g, 04/12/2026, `lib/metalDoMapa.ts`): o objeto é de metal para o
+   *  "Há metal ali?" do Passo de Tração (a grade de ferro, o portão). Só o `true` é
+   *  gravado; ausente = não é metal, e mapa de antes abre e salva igual. Fica só com o
+   *  mestre: a conta é do host, e o recorte do jogador não leva o campo. */
+  metalico?: true
+}
+
+/** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
+export type TipoMobilia = import('../../lib/mobilia/tipos').TipoMobilia
+
+/** Vista de um móvel com vista (`lib/mobilia.ts`): de frente (o padrão) ou de lado. */
+export type VistaMobilia = 'frente' | 'lado'
+
+/** "Forma" do tapete (`lib/mobilia.ts`): retangular (o padrão) ou redondo. Só o redondo é gravado. */
+export type FormaDoTapete = 'retangular' | 'redondo'
+
+/** "Forma" dos pratos, a mesa posta (`lib/mobilia.ts`): prato cheio (o padrão), vazio ou a pilha. Só vazio e pilha são gravados. */
+export type FormaDosPratos = 'cheio' | 'vazio' | 'pilha'
+
+/** "Fogo" da lareira e da fornalha (`lib/mobilia/fogoDeCasa.ts`): aceso (o padrão) ou apagado. Só o apagado é gravado. */
+export type FogoDoMovel = import('../../lib/mobilia/fogoDeCasa').FogoDoMovel
+
+/** "Forma" dos troncos e do feno (`lib/mobilia/pilhas.ts`): a pilha de toras ou a lenha; os fardos ou o monte. */
+export type FormaDaPilha = import('../../lib/mobilia/pilhas').FormaDaPilha
+/** A forma dos troncos e do feno que o mapa grava: só a segunda de cada um. */
+export type FormaGravadaDaPilha = import('../../lib/mobilia/pilhas').FormaGravadaDaPilha
+/** O chafariz (`lib/mobilia/chafariz.ts`): a forma (Redondo | Quadrado), a água (Ligada | Desligada) e o que o mapa grava. */
+export type FormaDoChafariz = import('../../lib/mobilia/chafariz').FormaDoChafariz
+export type AguaDoChafariz = import('../../lib/mobilia/chafariz').AguaDoChafariz
+export type FormaGravadaDoChafariz = import('../../lib/mobilia/chafariz').FormaGravadaDoChafariz
+/** Os objetos de vento (`lib/mobilia/cataVento.ts`): as pás Girando ou Paradas. */
+export type VentoDoMovel = import('../../lib/mobilia/cataVento').VentoDoMovel
+/** O moinho (`lib/mobilia/cataVento.ts`): Clássico ou Torre; com o vento, no mesmo campo. */
+export type FormaDoMoinho = import('../../lib/mobilia/cataVento').FormaDoMoinho
+export type FormaGravadaDoVento = import('../../lib/mobilia/cataVento').FormaGravadaDoVento
+/** A ponte (`lib/mobilia/ponte.ts`): Madeira, Pedra ou Corda; o mapa grava só a pedra e a corda. */
+export type FormaDaPonte = import('../../lib/mobilia/ponte').FormaDaPonte
+export type FormaGravadaDaPonte = import('../../lib/mobilia/ponte').FormaGravadaDaPonte
+/** A cova (`lib/mobilia/cova.ts`): Fresca, Antiga ou Com pedras; o mapa grava só a antiga e a com pedras. */
+export type FormaDaCova = import('../../lib/mobilia/cova').FormaDaCova
+export type FormaGravadaDaCova = import('../../lib/mobilia/cova').FormaGravadaDaCova
+/** A montanha (`lib/mobilia/montanha.ts`): sem neve ou com neve; o mapa grava só a com neve. */
+export type FormaGravadaDaMontanha = import('../../lib/mobilia/montanha').FormaGravadaDaMontanha
+/** A pintura (`lib/mobilia/pintura.ts`): a moldura e o tamanho que não são os de partida, e a imagem do mestre. */
+export type FormaGravadaDaPintura = import('../../lib/mobilia/pintura').FormaGravadaDaPintura
+export type ImagemDaPintura = import('../../lib/mobilia/pintura').ImagemDaPintura
