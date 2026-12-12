@@ -26,8 +26,6 @@ import {
   type ItemTexts,
 } from './inventario'
 
-export { INVENTORY_PENDING_TIMEOUT_MS } from './AcoesDaVaga'
-
 /** A pastilha de uma condição criada na lista "Condições na ficha", em px: o símbolo digitado (até 2 caracteres) ainda se lê. */
 const PASTILHA_NA_LISTA = 22
 

@@ -523,9 +523,8 @@ export function slotFallbackLine(slot: InventorySlot): string {
   return slot.quantidade > 1 ? `${slot.quantidade} unidades. ${uso}` : uso
 }
 
-/** A caixa do desenho do ECG (`viewBox` da faixa), em unidades do SVG. */
+/** A largura da caixa do desenho do ECG (`viewBox` da faixa), em unidades do SVG. */
 export const ECG_WIDTH = 240
-export const ECG_HEIGHT = 56
 /** A linha de base do traço: abaixo do meio, porque o pico R sobe muito mais do que o S desce. */
 const ECG_BASE = 36
 /** Largura de um complexo P-QRS-T inteiro, antes de apertar. */
@@ -542,7 +541,7 @@ const ECG_RHYTHM: Readonly<Record<HealthState, { beats: number; amplitude: numbe
 }
 
 /**
- * O traço do ECG como `d` de um `path` na caixa `ECG_WIDTH` × `ECG_HEIGHT`.
+ * O traço do ECG como `d` de um `path` na caixa `ECG_WIDTH` × 56 (o `viewBox` em `PlayerInventory.tsx`).
  * Determinístico: o mesmo estado dá sempre o mesmo desenho. Oculta é a linha
  * de base só — a faixa a pinta pontilhada ("sem leitura").
  */
