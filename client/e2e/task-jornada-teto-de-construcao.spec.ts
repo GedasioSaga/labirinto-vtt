@@ -44,22 +44,19 @@
 //   `aceso` é a fração de pixels do recorte acima da névoa fechada, que é preto
 //   puro. "Chapada e fechada" = `aceso` alto E `marca` zero no MESMO recorte.
 //
-// * A régua mundo→tela sai da PRÓPRIA FOTO, como em
-//   `task-jornada-visao-sala-inteira.spec.ts`: fora do retângulo do mapa o fundo
-//   é 0x111111 e dentro, onde o jogador nada conhece, a névoa é preto puro. A
-//   borda entre os dois dá origem e escala. Se o app enquadrar diferente, a
-//   régua acompanha; se ela não for reconhecida, o teste ERRA em voz alta em vez
-//   de medir o lugar errado.
+// * A régua mundo→tela é a câmera que o canvas publica (`data-camera`), nas
+//   duas telas. O editor abre com o mapa inteiro encaixado entre os livros, e a
+//   tela do jogador acompanha o token dele: nem uma nem outra é fixa, então
+//   cada foto é medida com a câmera daquele momento, depois de ela parar.
 //
-// GEOMETRIA (px de mundo; mapa 30x20 de grade 64 = 1920x1280; no mapa recém
-// criado a câmera do editor é 1:1, então px do canvas do mestre = px de mundo):
-//   Sala        520..1000 x 110..330, com a parede de BAIXO apagada pelo mestre;
-//   mobília     570..950  x 150..250 (retângulo magenta);
-//   recorte     540..980  x 130..310 (a Sala com 20 px de recuo das paredes);
-//   FORA        (760, 480) — 150 px abaixo do vão, com linha de visão para
+// GEOMETRIA (px de mundo; mapa 30x20 de grade 64 = 1920x1280):
+//   Sala        840..1320 x 110..330, com a parede de BAIXO apagada pelo mestre;
+//   mobília     890..1270 x 150..250 (retângulo magenta);
+//   recorte     860..1300 x 130..310 (a Sala com 20 px de recuo das paredes);
+//   FORA        (1080, 480) — 150 px abaixo do vão, com linha de visão para
 //               DENTRO da sala. É de propósito: se o teto só escondesse o que a
 //               parede já esconde, ele não seria teto nenhum;
-//   DENTRO      (760, 290) — dentro do polígono, abaixo da mobília;
+//   DENTRO      (1080, 290) — dentro do polígono, abaixo da mobília;
 //   NUNCA VISTO 1400..1700 x 900..1100 — o zero da régua, medido na mesma foto.
 //
 // A LANTERNA É ENCOLHIDA PARA 250 px pelo próprio controle do mestre ("Raio de
@@ -108,8 +105,6 @@ import type { Drawing, MapData, Region, Token } from '../src/types/map'
 test.use({ trace: 'off', video: 'off' })
 
 const CODE = 'TETO01'
-/** Mapa do formulário "Criar mapa" com os valores padrão (screens/NewDungeonMap.tsx:15-17). */
-const MUNDO = { w: 30 * 64, h: 20 * 64 } // 1920 x 1280
 /** Viewport do playwright.config.ts. */
 const VIEW = { width: 1280, height: 800 }
 /** Raio que o mestre escolhe no painel Jogo (VISION_RADIUS_MIN 50 + 4 passos de 50). */
@@ -124,22 +119,22 @@ type Retangulo = { x0: number; y0: number; x1: number; y1: number }
 type Ponto = { x: number; y: number }
 
 /** A construção. A parede de baixo é apagada pelo mestre: é por ali que se entra. */
-const SALA: Retangulo = { x0: 520, y0: 110, x1: 1000, y1: 330 }
+const SALA: Retangulo = { x0: 840, y0: 110, x1: 1320, y1: 330 }
 /** Meio da parede de baixo — onde a borracha clica. */
 const VAO = { x: (SALA.x0 + SALA.x1) / 2, y: SALA.y1 }
 /** A mobília: retângulo magenta opaco, dentro da Sala. */
-const MOBILIA: Retangulo = { x0: 570, y0: 150, x1: 950, y1: 250 }
+const MOBILIA: Retangulo = { x0: 890, y0: 150, x1: 1270, y1: 250 }
 /** O interior da Sala com 20 px de recuo, para o recorte não medir a própria parede. */
-const INTERIOR: Retangulo = { x0: 540, y0: 130, x1: 980, y1: 310 }
+const INTERIOR: Retangulo = { x0: 860, y0: 130, x1: 1300, y1: 310 }
 /** Canto do mapa onde o token nunca chegou perto: o zero da régua. */
 const NUNCA_VISTO: Retangulo = { x0: 1400, y0: 900, x1: 1700, y1: 1100 }
 /** Onde o mestre clica para selecionar a Sala: dentro dela, longe da mobília e da parede. */
-const PONTO_DA_SALA: Ponto = { x: 760, y: 295 }
+const PONTO_DA_SALA: Ponto = { x: 1080, y: 295 }
 
 /** Token do jogador FORA da construção, com linha de visão para dentro pelo vão. */
-const FORA: Ponto = { x: 760, y: 480 }
+const FORA: Ponto = { x: 1080, y: 480 }
 /** Token do jogador DENTRO do polígono da construção, abaixo da mobília. */
-const DENTRO: Ponto = { x: 760, y: 290 }
+const DENTRO: Ponto = { x: 1080, y: 290 }
 
 /**
  * Silhueta pintada de ponta a ponta. A névoa fechada é preto puro, então
@@ -160,11 +155,6 @@ const TETO_DE_MOBILIA = 0.01
 const LIMIAR_DE_LUZ = 10
 /** Magentidade mínima (= 255·alpha) para o pixel contar como mobília: alpha 0,24. */
 const LIMIAR_DE_MAGENTA = 60
-/** Luminância que separa o lado de FORA do mapa (0x111111 ≈ 17) da névoa fechada (0). */
-const LIMIAR_DA_MOLDURA = 8
-/** Linha e coluna da foto usadas para achar a moldura do mapa: longe do painel, da Sala e da visão. */
-const LINHA_DA_MOLDURA = 700
-const COLUNA_DA_MOLDURA = 1100
 /** O Pixi pinta no rAF seguinte; o snapshot ainda faz a volta pela rede falsa. */
 const PINTURA_MS = 400
 /** Um humano não solta o botão no mesmo quadro do último movimento. */
@@ -173,7 +163,7 @@ const PAUSA_ANTES_DE_SOLTAR_MS = 120
 /** O que `locator.screenshot()` devolve — sem @types/node no tsconfig dos e2e. */
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
 
-/** Régua mundo→tela, tirada da própria foto do jogador. */
+/** Régua mundo→tela, em px do canvas: a câmera que o próprio canvas publica (`data-camera`). */
 interface Regua {
   origem: Ponto
   escala: number
@@ -187,13 +177,13 @@ interface Medida {
 }
 
 async function caixaDoCanvas(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await page.locator('canvas').first().boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }
 
 async function fotografar(page: Page): Promise<string> {
-  const foto: Foto = await page.locator('canvas').screenshot()
+  const foto: Foto = await page.locator('canvas').first().screenshot()
   return foto.toString('base64')
 }
 
@@ -215,20 +205,16 @@ function cruza(a: Retangulo, b: Retangulo): boolean {
 }
 
 /**
- * Lê da foto do JOGADOR a moldura do mapa e o token azul dele.
- *
- * Moldura: fora do retângulo do mapa o fundo é 0x111111 (player/PlayerView.tsx)
- * e dentro, onde o jogador nada conhece, a névoa é preto puro. A borda entre os
- * dois dá origem e escala da câmera sem perguntar nada ao app.
+ * Acha na foto do JOGADOR o token azul dele; `null` sem token na tela.
  *
  * Token: 0x3b82f6 (`OWN_TOKEN_COLOR`). Pixel dentro da caixa do painel é
  * ignorado: o rádio do personagem no painel é do mesmo azul e puxaria o centro.
  * O magenta da mobília não entra nesse filtro (b - r = 0 nele).
  */
-async function lerTela(page: Page, b64: string, painel: Retangulo) {
+async function acharToken(page: Page, b64: string, painel: Retangulo): Promise<Ponto | null> {
   const box = await caixaDoCanvas(page)
   return page.evaluate(
-    async ({ foto, painel: semPainel, larguraCss, limiarMoldura, linha, coluna }) => {
+    async ({ foto, painel: semPainel, larguraCss }) => {
       const blob = await (await fetch(`data:image/png;base64,${foto}`)).blob()
       const bmp = await createImageBitmap(blob)
       const canvas2d = document.createElement('canvas')
@@ -239,28 +225,6 @@ async function lerTela(page: Page, b64: string, painel: Retangulo) {
       ctx.drawImage(bmp, 0, 0)
       const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height)
       const escalaFoto = bmp.width / larguraCss
-      const luz = (px: number, py: number): number => {
-        const i = (py * width + px) * 4
-        return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-      }
-
-      const py = Math.round(linha * escalaFoto)
-      let esquerda = -1
-      let direita = -1
-      for (let px = 0; px < width; px += 1) {
-        if (luz(px, py) >= limiarMoldura) continue
-        if (esquerda < 0) esquerda = px
-        direita = px
-      }
-      const px = Math.round(coluna * escalaFoto)
-      let topo = -1
-      for (let y = 0; y < height; y += 1) {
-        if (luz(px, y) < limiarMoldura) {
-          topo = y
-          break
-        }
-      }
-
       let somaX = 0
       let somaY = 0
       let n = 0
@@ -281,21 +245,39 @@ async function lerTela(page: Page, b64: string, painel: Retangulo) {
         }
       }
 
-      return {
-        moldura: { esquerda: esquerda / escalaFoto, direita: direita / escalaFoto, topo: topo / escalaFoto },
-        token: n === 0 ? null : { x: somaX / n / escalaFoto, y: somaY / n / escalaFoto },
-      }
+      return n === 0 ? null : { x: somaX / n / escalaFoto, y: somaY / n / escalaFoto }
     },
-    { foto: b64, painel, larguraCss: box.width, limiarMoldura: LIMIAR_DA_MOLDURA, linha: LINHA_DA_MOLDURA, coluna: COLUNA_DA_MOLDURA },
+    { foto: b64, painel, larguraCss: box.width },
   )
 }
 
-function reguaDe(moldura: { esquerda: number; direita: number; topo: number }): Regua {
-  const escala = (moldura.direita - moldura.esquerda + 1) / MUNDO.w
-  if (!(escala > 0.5 && escala < 0.7)) {
-    throw new Error(`a moldura do mapa não foi reconhecida na foto (escala ${escala.toFixed(3)}): a régua mundo→tela não vale`)
-  }
-  return { origem: { x: moldura.esquerda, y: moldura.topo }, escala }
+/**
+ * A régua da tela agora, do mestre ou do jogador. A câmera segue o token e se
+ * acerta à parte que os painéis deixam livre, então espera ela parar.
+ */
+async function reguaDe(page: Page): Promise<Regua> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  return { origem: { x, y }, escala }
+}
+
+/** Ponto do mundo → ponto da página. */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const box = await caixaDoCanvas(page)
+  const noCanvas = paraTela(await reguaDe(page), p)
+  return { x: box.x + noCanvas.x, y: box.y + noCanvas.y }
 }
 
 function paraTela(regua: Regua, p: Ponto): Ponto {
@@ -371,9 +353,10 @@ async function arrastar(page: Page, de: Ponto, ate: Ponto, passos = 14): Promise
 
 /** Onde está o token do jogador e qual é a régua mundo→tela, tudo lido da foto dele. */
 async function olhar(page: Page, painel: Retangulo): Promise<{ regua: Regua; token: Ponto }> {
-  const lido = await lerTela(page, await fotografar(page), painel)
-  if (lido.token === null) throw new Error('o token azul do jogador não está desenhado na tela dele')
-  return { regua: reguaDe(lido.moldura), token: { x: lido.token.x, y: lido.token.y } }
+  const regua = await reguaDe(page)
+  const token = await acharToken(page, await fotografar(page), painel)
+  if (token === null) throw new Error('o token azul do jogador não está desenhado na tela dele')
+  return { regua, token }
 }
 
 /** O jogador arrasta o PRÓPRIO token até o destino; a tela dele confirma que o token chegou. */
@@ -491,29 +474,26 @@ async function clicarInterruptor(page: Page, rotulo: string): Promise<void> {
   await page.waitForTimeout(PINTURA_MS)
 }
 
-const noCanvas = (box: { x: number; y: number }, p: Ponto): Ponto => ({ x: box.x + p.x, y: box.y + p.y })
-
 /**
  * O mestre monta a construção: Sala, vão de entrada e mobília magenta dentro.
- * Tudo por gesto de ponteiro e pelos controles do painel; devolve a caixa do
- * canvas do editor, que com a câmera 1:1 do mapa novo é o próprio mundo.
+ * Tudo por gesto de ponteiro e pelos controles do painel. As medidas são do
+ * mundo: o editor abre com o mapa inteiro encaixado entre os livros.
  */
-async function construirACasa(page: Page) {
-  const box = await caixaDoCanvas(page)
-
+async function construirACasa(page: Page): Promise<void> {
   // 1. A Sala, arrastando. O app pede o nome sobre o canvas; Enter grava o que ele sugeriu.
   await ferramenta(page, 'Sala')
-  await arrastar(page, noCanvas(box, { x: SALA.x0, y: SALA.y0 }), noCanvas(box, { x: SALA.x1, y: SALA.y1 }))
+  await arrastar(page, await naTela(page, { x: SALA.x0, y: SALA.y0 }), await naTela(page, { x: SALA.x1, y: SALA.y1 }))
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
 
   // 2. O vão: a borracha tira a parede de baixo com um clique em cima dela. Sem
   //    isso o jogador não entra — e, mais importante, a parede esconderia o
   //    interior sozinha e o teto não estaria provando nada.
+  const vao = await naTela(page, VAO)
   await ferramenta(page, 'Borracha')
-  await page.mouse.click(box.x + VAO.x, box.y + VAO.y)
+  await page.mouse.click(vao.x, vao.y)
   await ferramenta(page, 'Selecionar')
-  await page.mouse.click(box.x + VAO.x, box.y + VAO.y)
+  await page.mouse.click(vao.x, vao.y)
   await expect(botaoDeSelecao(page), 'a borracha tinha de ter tirado a parede de baixo da Sala').not.toHaveText(
     'Apagar parede selecionada',
   )
@@ -528,16 +508,15 @@ async function construirACasa(page: Page) {
   await opacidade.click()
   await opacidade.press('End')
   await expect(opacidade, 'o mestre não conseguiu deixar a mobília opaca').toHaveValue('1')
-  await arrastar(page, noCanvas(box, { x: MOBILIA.x0, y: MOBILIA.y0 }), noCanvas(box, { x: MOBILIA.x1, y: MOBILIA.y1 }))
+  await arrastar(page, await naTela(page, { x: MOBILIA.x0, y: MOBILIA.y0 }), await naTela(page, { x: MOBILIA.x1, y: MOBILIA.y1 }))
   await page.keyboard.press('Escape')
-
-  return box
 }
 
 /** Abre o painel da Sala clicando dentro dela, longe da mobília e das paredes. */
-async function abrirOPainelDaSala(page: Page, box: { x: number; y: number }): Promise<void> {
+async function abrirOPainelDaSala(page: Page): Promise<void> {
+  const ponto = await naTela(page, PONTO_DA_SALA)
   await ferramenta(page, 'Selecionar')
-  await page.mouse.click(box.x + PONTO_DA_SALA.x, box.y + PONTO_DA_SALA.y)
+  await page.mouse.click(ponto.x, ponto.y)
   await expect(page.locator('#lb-room-name'), 'o clique dentro da construção tinha de abrir o painel da Sala').toBeVisible()
 }
 
@@ -574,8 +553,8 @@ test('o mestre liga "Teto fechado para jogadores" numa Sala e o interruptor fica
   test.setTimeout(120_000)
 
   await enterEditor(page)
-  const box = await construirACasa(page)
-  await abrirOPainelDaSala(page, box)
+  await construirACasa(page)
+  await abrirOPainelDaSala(page)
 
   // O painel aberto é mesmo o da Sala: o irmão que já existe está na tela.
   await expect(interruptor(page, ROTULO_IRMAO)).toBeVisible()
@@ -596,7 +575,7 @@ test('o mestre liga "Teto fechado para jogadores" numa Sala e o interruptor fica
   // E fica ligado: o mestre tira a seleção, clica de novo na Sala e o interruptor
   // continua lá. Sem isto, "ligou" seria só um estado de componente que some.
   await page.keyboard.press('Escape')
-  await abrirOPainelDaSala(page, box)
+  await abrirOPainelDaSala(page)
   await expect(estadoDo(page, ROTULO_DO_TETO), 'o teto desligou sozinho ao reabrir o painel da Sala').toBeChecked()
 
   // "Oculto para jogadores" é OUTRA coisa, e as duas convivem: o teto ligado não
@@ -627,8 +606,8 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
   })
   await enterEditor(page)
 
-  const box = await construirACasa(page)
-  await abrirOPainelDaSala(page, box)
+  await construirACasa(page)
+  await abrirOPainelDaSala(page)
   await ligarOTeto(page)
   await page.keyboard.press('Escape')
   await page.screenshot({ path: `${fotos}/2-mapa-do-mestre.png` })
@@ -638,12 +617,14 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   await page.getByLabel('Nome do novo token').fill('Heroi')
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): a prova de que o token nasceu é a
+  // página Ficha, que sem seleção lista o que há no mapa.
+  await expect(page.getByRole('button', { name: /^Heroi\s*Token$/ })).toBeVisible()
 
   // O mestre abre a sala.
   await page.getByRole('tab', { name: 'Grupo' }).click()
   await page.getByRole('button', { name: 'Abrir mesa online' }).click()
-  await expect(page.getByText(CODE)).toBeVisible()
+  await expect(page.getByRole('button', { name: `Código da mesa online ${CODE}` })).toBeVisible()
 
   // O jogador entra pela página dele, em outra aba.
   const playerPage = await context.newPage()
@@ -684,8 +665,8 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
   await expect(page.getByText(`${RAIO} px`), 'o mestre não conseguiu deixar a lanterna do jogador em 250 px').toBeVisible()
 
   // O mestre entrega o personagem.
-  await page.getByRole('button', { name: /Heroi/ }).click({ timeout: 10_000 })
-  await expect(playerPage.locator('canvas')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Atribuir Heroi', exact: true }).click({ timeout: 10_000 })
+  await expect(playerPage.locator('canvas').first()).toBeVisible({ timeout: 15_000 })
 
   // O jogador desliga os nomes no painel dele: rótulo branco dentro da
   // construção mancharia a conta de pixel desenhado.
@@ -712,22 +693,30 @@ test('com o teto ligado, o jogador vê a silhueta da construção e não o que e
   await playerPage.screenshot({ path: `${fotos}/3-jogador-de-fora.png` })
 
   // Controle positivo (c): com o teto LIGADO, o mestre continua vendo a mobília.
-  const [noMestre] = await medir(page, await fotografar(page), [INTERIOR])
+  const [noMestre] = await medir(page, await fotografar(page), [recorteNaTela(await reguaDe(page), INTERIOR)])
   await page.screenshot({ path: `${fotos}/4-mestre-com-teto-ligado.png` })
 
   // -------------------------------------------------------------------------
   // MOMENTO B — o jogador entra: o teto abre.
   // -------------------------------------------------------------------------
+  // A câmera acompanhou o token: o recorte é o mesmo pedaço do mundo, medido de novo na tela.
   await andarAte(playerPage, painel, DENTRO, 'dentro da construção')
-  const [deDentro] = await medir(playerPage, await fotografar(playerPage), [recorteInterior])
+  const interiorDeDentro = recorteNaTela(await reguaDe(playerPage), INTERIOR)
+  const [deDentro] = await medir(playerPage, await fotografar(playerPage), [interiorDeDentro])
   await playerPage.screenshot({ path: `${fotos}/5-jogador-de-dentro.png` })
 
   // -------------------------------------------------------------------------
   // MOMENTO C — ele tira o token: o teto fecha de novo.
   // -------------------------------------------------------------------------
   await andarAte(playerPage, painel, FORA, 'de volta ao campo, fora da construção')
-  const [deVolta] = await medir(playerPage, await fotografar(playerPage), [recorteInterior])
+  const interiorDeVolta = recorteNaTela(await reguaDe(playerPage), INTERIOR)
+  const [deVolta] = await medir(playerPage, await fotografar(playerPage), [interiorDeVolta])
   await playerPage.screenshot({ path: `${fotos}/6-jogador-saiu.png` })
+
+  // Controle positivo (d), depois de andar: o painel continua fora dos recortes.
+  for (const recorte of [interiorDeDentro, interiorDeVolta]) {
+    expect(cruza(recorte, painel), 'o recorte do interior encosta no painel do jogador: a conta contaria pixel de interface').toBe(false)
+  }
 
   const pct = (n: number) => `${(n * 100).toFixed(1)}%`
   const regua =
@@ -800,19 +789,20 @@ test('com o teto ligado, o mestre continua vendo o que está dentro da construç
   const fotos = `${test.info().project.outputDir}/teto-de-construcao`
 
   await enterEditor(page)
-  const box = await construirACasa(page)
+  await construirACasa(page)
+  const interior = recorteNaTela(await reguaDe(page), INTERIOR)
 
   // Antes: a mobília está na tela do mestre. É a régua contra a qual o depois
   // é medido — e a prova de que o retângulo magenta existe mesmo no mapa.
-  const [antes] = await medir(page, await fotografar(page), [INTERIOR])
+  const [antes] = await medir(page, await fotografar(page), [interior])
   await page.screenshot({ path: `${fotos}/7-mestre-sem-teto.png` })
 
-  await abrirOPainelDaSala(page, box)
+  await abrirOPainelDaSala(page)
   await ligarOTeto(page)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(PINTURA_MS)
 
-  const [depois] = await medir(page, await fotografar(page), [INTERIOR])
+  const [depois] = await medir(page, await fotografar(page), [interior])
   await page.screenshot({ path: `${fotos}/8-mestre-com-teto.png` })
 
   const pct = (n: number) => `${(n * 100).toFixed(1)}%`
@@ -896,9 +886,7 @@ test('controle: uma Sala SEM teto continua entregando o interior dela ao jogador
   const mapa = salaComMobilia()
   const sessao = createHostSession({
     code: CODE,
-    // O mesmo raio curto das outras jornadas: com a lanterna de fábrica o mapa
-    // inteiro acende e a moldura (fundo #111111 contra névoa preta) some da
-    // foto — sem moldura não há régua mundo->tela.
+    // O mesmo raio curto das outras jornadas.
     visionRadius: RAIO,
     randomId: (() => {
       let n = 0
@@ -939,7 +927,7 @@ test('controle: uma Sala SEM teto continua entregando o interior dela ao jogador
 
   sessao.assignToken(idDoJogador, MEU_TOKEN.id)
   despachar(sessao.broadcast(mapa).outbound)
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 })
 
   // Grade e nomes desligados pelo painel, com clique de verdade: linha de grade
   // e rótulo branco entrariam nos recortes e sujariam a conta.
