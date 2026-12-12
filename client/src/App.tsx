@@ -20,7 +20,7 @@ import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaS
 import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
 import { mundoComAsCondicoesCriadas } from './stores/condicoesPropriasStore'
 import { isTauri } from '@tauri-apps/api/core'
-import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
+import { createHostBridge, type HostBridge } from './net/hostBridge'
 import { PILHA_DO_EDITOR } from './net/avisosDaPonte'
 import { abrirCanalDoNavegador } from './net/visaoDeTeste/canal'
 import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
@@ -38,7 +38,7 @@ import { useBatalhaDBTStore } from './stores/batalhaDBTStore'
 import { carryRefsOf } from './lib/carry'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
-import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
+import type { AppliedItems } from './net/hostSession'
 import type { RoomPanelProps } from './components/RoomPanel'
 import { masterDestinationMarks, partyMembers } from './lib/party'
 import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
@@ -49,7 +49,6 @@ import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
 import { usePatrulhaAndandoStore } from './stores/patrulhaAndandoStore'
 import { usePausaDosNpcsStore } from './stores/pausaDosNpcsStore'
 import { alternarPausaDosNpcs, useAlgumNpcAndando } from './stores/npcsAndando'
-import type { TravelLogEntry } from './lib/travelLog'
 import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { applyGatherPlan, planGather } from './lib/gatherParty'
@@ -88,7 +87,6 @@ import { fontesDaBusca } from './stores/buscaDoMestre'
 import { ligarSalaAoEnvio } from './stores/enviarParaCena'
 import { ligarSalaAEntrega } from './stores/entregaDoNpc'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from './stores/jogoDeMesaDoMestreStore'
-import type { ActiveAlarmView } from './components/SceneAlarmControls'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
@@ -98,19 +96,11 @@ import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFre
 import type { DrawingTool } from './types/tools'
 import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/useFichasDoAcervo'
 import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
-import type { BolhaAoVivo } from './net/bolhaNoHost'
-import type { AlavancaAoVivo } from './net/alavancaNoHost'
-import type { PuzzleAoVivo } from './net/puzzleNoHost'
-import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore'
-import type { FogoAoVivo } from './net/fogoNoHost'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
 import { useRpgStore } from './stores/rpgStore'
 import type { MapImageExporter } from './lib/mapImageExport'
 import type { MapData, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
-import type { DancaAoVivo } from './net/dancaNoHost'
-import type { PescaAoVivo } from './net/pescaNoHost'
-import type { TiroAoVivo } from './net/tiroNoHost'
 import type { Screen } from './types/screen'
 import { estiloDoMapa } from './lib/estiloDoMapa'
 import type { GridAlignResult } from './lib/gridAlign'
@@ -122,8 +112,7 @@ import { fichaComMochila } from './lib/mochila/juncao'
 import type { Personagem } from './lib/personagem'
 import { moedasDe } from './lib/troca'
 import { mochilaComAVagaAcesa } from './lib/luzDoItem'
-import { currentTableId, lerAlvoDaFicha, NO_MASTER_CHAT } from './doApp/ajudantesDoEditor'
-import { devolverPecasAQuemPos } from './doApp/pedidosDoJogador'
+import { currentTableId, lerAlvoDaFicha } from './doApp/ajudantesDoEditor'
 import { campanhaDaPastaAberta } from './doApp/salaNoLobbyDoApp'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, type AlvoDoMinigame } from './doApp/painelDoPino'
@@ -142,6 +131,7 @@ import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
+import { useEstadoDaSalaNoEditor } from './doApp/useEstadoDaSalaNoEditor'
 import { useLeiturasDoMapa } from './doApp/useLeiturasDoMapa'
 import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
 import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
@@ -184,65 +174,19 @@ function App() {
     lerOAcervoSeFaltar()
   }, [map.id])
 
-  // Multiplayer em LAN: ponte do mestre criada sob demanda (só dentro do Tauri, ver RoomPanel abaixo).
-  const [room, setRoom] = useState<RoomInfo | null>(null)
   /** Cena com a janela "Configurar" aberta; `null` = nenhuma. */
   const [configuringSceneId, setConfiguringSceneId] = useState<string | null>(null)
   /** A seção em que ela abre: o "Mapa vivo" da página Cena; `undefined` = a primeira. */
   const [configuringSecao, setConfiguringSecao] = useState<string | undefined>(undefined)
   /** "Ver todas as cenas" (menu do chip da cena) aberta. */
   const [cenasExpandidas, setCenasExpandidas] = useState(false)
-  const [roomPlayers, setRoomPlayers] = useState<PlayerInfo[]>([])
-  /** Clique direito num token de jogador: o menu dele (Congelar, Enviar mensagem…), em px da caixa do canvas. */
-  const [tokenMenu, setTokenMenu] = useState<{ tokenId: string; x: number; y: number } | null>(null)
-  const closeTokenMenu = useCallback(() => setTokenMenu(null), [])
-  // O token sumiu (Ctrl+Z, outra cena) ou ninguém o controla mais: o menu não tem sobre o que agir.
-  const tokenDoMenu = tokenMenu === null ? undefined : map.tokens.find((token) => token.id === tokenMenu.tokenId)
-  const jogadoresDoMenu = tokenMenu === null ? [] : roomPlayers.filter((player) => player.tokenIds.includes(tokenMenu.tokenId)).map(({ playerId, name }) => ({ playerId, name }))
-  const menuDoTokenVazio = tokenMenu !== null && (tokenDoMenu === undefined || jogadoresDoMenu.length === 0)
-  // Fecha de vez: voltar à cena do token não pode reabrir sozinho um menu antigo.
-  useEffect(() => {
-    if (menuDoTokenVazio) setTokenMenu(null)
-  }, [menuDoTokenVazio])
-  // "Quem vê" de cada pino com lista. O dono é a sessão do host; isto é só o que o painel desenha.
-  const [pinAudiences, setPinAudiences] = useState<Record<string, string[]>>({})
-  // Tela da mesa: a cena que a TV mostra (`tableSceneKey`) e quantas TVs estão conectadas.
-  const [tableScene, setTableScene] = useState<string | null>(null)
-  const [tableScreens, setTableScreens] = useState(0)
-  // A chave do link da TV, gerada pela sala: sem ela o código sozinho não vira tela.
-  const [tableKey, setTableKey] = useState<string | null>(null)
-  // ALARME PARA VÁRIAS CENAS: o que está soando, para a seção Cenas mostrar e encerrar.
-  const [sceneAlarm, setSceneAlarm] = useState<ActiveAlarmView | null>(null)
-  // Cenas pausadas (G12): espelho do que a sessão da sala guarda; fechar a sala zera as duas.
-  const [pausedScenes, setPausedScenes] = useState<ReadonlySet<string>>(() => new Set())
-  // G15 — diário de viagens da sala (só do mestre; a ponte avisa a cada viagem e "Desfazer").
-  const [travelLog, setTravelLog] = useState<TravelLogEntry[]>([])
-  // Painel Pistas: quem recebeu e quem leu cada pino. O dono também é a sessão do host.
-  const [pinClues, setPinClues] = useState<Record<string, PinClueState>>({})
-  // "Revelar para…" de ficha/escada/zona secreta. Mesma regra: o dono é a sessão do host.
-  const [secretReveals, setSecretReveals] = useState<Record<string, string[]>>({})
-  // Testes secretos e as respostas: só o mestre vê. O dono é a sessão do host.
-  const [secretChecks, setSecretChecks] = useState<SecretCheckState[]>([])
-  // MINIGAME DE DANÇA: a dança como o painel do pino a lê (convite, prontos, placar, desfecho). O dono é a sessão do host.
-  const [danca, setDanca] = useState<DancaAoVivo | null>(null)
-  // MINIGAME DE PESCA: cada pino com pesca (quem pesca, o vivo, os cestos), como o painel lê. O dono é a sessão do host.
-  const [pescas, setPescas] = useState<PescaAoVivo[]>([])
-  // MINIGAME DE TIRO: cada pino com barraca de tiro (quem atira, o vivo, as rodadas), como o painel lê. O dono é a sessão do host.
-  const [tiros, setTiros] = useState<TiroAoVivo[]>([])
-  const [fogo, setFogo] = useState<FogoAoVivo | null>(null)
-  const [bolha, setBolha] = useState<BolhaAoVivo | null>(null)
-  const [alavanca, setAlavanca] = useState<AlavancaAoVivo | null>(null)
-  // PUZZLES: quem está dentro de cada puzzle (a seção Ao vivo da página Jogos). O dono é a sessão do host.
-  const [puzzles, setPuzzles] = useState<PuzzleAoVivo[]>([])
-  // PUZZLES: salvar a cópia de um lugar ou "Zerar progresso" devolve cada peça posta a quem a pôs (P7),
-  // em vez de recusar com SEM_DEVOLUCAO. Vale com ou sem sala aberta: as fichas e o mapa são do mestre.
-  useEffect(() => {
-    ligarDevolucaoDasPecas(devolverPecasAQuemPos)
-    return () => ligarDevolucaoDasPecas(null)
-  }, [])
-  // CHAT DOS JOGADORES: o que o mestre lê (Global e cenas), relido a cada linha nova.
-  const [masterChat, setMasterChat] = useState<MasterChatState>(NO_MASTER_CHAT)
-  const [tunnel, setTunnel] = useState<TunnelState>({ kind: 'idle' })
+  // O ESTADO DA MESA ONLINE (sala, jogadores, menu do token e o espelho da sessão): `doApp/useEstadoDaSalaNoEditor.ts`.
+  const {
+    room, setRoom, roomPlayers, setRoomPlayers, tokenMenu, setTokenMenu, closeTokenMenu, tokenDoMenu, jogadoresDoMenu, pinAudiences, setPinAudiences, tableScene,
+    setTableScene, tableScreens, setTableScreens, tableKey, setTableKey, sceneAlarm, setSceneAlarm, pausedScenes, setPausedScenes, travelLog, setTravelLog, pinClues,
+    setPinClues, secretReveals, setSecretReveals, secretChecks, setSecretChecks, danca, setDanca, pescas, setPescas, tiros, setTiros, fogo, setFogo, bolha, setBolha,
+    alavanca, setAlavanca, puzzles, setPuzzles, masterChat, setMasterChat, tunnel, setTunnel,
+  } = useEstadoDaSalaNoEditor(map)
   // LIVRO DA MESA (fatia 4): a página aberta (Grupo, Chat, Cenas, Mesa), a
   // página à vista ou recolhida na lombada (lembrado) e o que o chat ainda não leu.
   const paginaDaMesa = useLivroDaMesaStore((state) => state.pagina)
