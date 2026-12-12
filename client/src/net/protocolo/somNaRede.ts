@@ -5,6 +5,10 @@ import { ehVideoDoYoutube, type VideoDoYoutube } from '../../lib/sons/biblioteca
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 
+// ───────────────────────────────────────────────────────────────────────────
+// SONS AO VIVO (Sistema 4, fatia F4; `docs/planos/sons-ao-vivo-2026-10-23.md`)
+// ───────────────────────────────────────────────────────────────────────────
+
 /** Instância de um toque: id opaco, curto e sem nada que vire caminho ou HTML. */
 const FORMA_DA_INSTANCIA_DE_SOM = /^[A-Za-z0-9_-]{1,80}$/
 /** Teto do `deslocamentoS` (uma semana): o loop longo continua cabendo, o número absurdo não. */

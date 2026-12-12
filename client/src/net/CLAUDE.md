@@ -83,7 +83,17 @@
       - `aberturaDaSalaNaPonte.ts`: o `openRoom` (a sala do Rust, a sessão nova, os ouvintes `net:*` e das stores) e o `removeListeners`. A sessão, a sala de agora e o registro da cutscene entram como `definir*`.
   - Ficam no `hostBridge.ts` por ora: o estado (os `let session`, `currentRoom`, `pendingStart`, `travelDenyRecents`, `tirarRegistroDaCutscene` e os Maps de avisos), os ajudantes pequenos (`pushJoinToast`, `pruneWaitingJoinToasts`, `releaseCabine`, `heldTokenIds`, `sendThenKick`, `announceTable`, `rememberDenyReason`), as chamadas dos `criar*NaPonte` na ordem certa, o `start`, o `stop` e os `notify*Changed` do objeto devolvido.
   - Testes: `hostBridge.textos.test.ts` (as linhas), `hostBridge.paineisDosMinijogos.test.ts` (fogo, bolha, alavanca, tiro, sala fechada), `ponte/desafiosNaPonte.test.ts` (o documento) e os 83 `hostBridge.<assunto>.test.ts`, que passam pelo `createHostBridge` e prendem todos os módulos de `ponte/` (foram a caracterização das rodadas 2 e 3).
-- `protocol.ts` ⚠ (4.278 linhas): os tipos `PlayerMessage` e `HostMessage`, os limites (`PLAYER_MESSAGE_MAX_BYTES`...), `PROTOCOL_VERSION` e `parsePlayerMessage` (`:3906`).
+- `protocol.ts` (29 linhas desde 12/12, eram 4.268): só reexporta o que mora em `protocolo/`, em listas com nome. Quem importa de `./protocol` não muda.
+  - **Export novo de `protocolo/` que alguém lê por `./protocol` entra também na lista de reexport do `protocol.ts`**, senão o `tsc` acusa no chamador.
+- `protocolo/`: os pedaços que saíram do `protocol.ts` (Fase 3). Importam só `lib/`, `types/`, os `protocoloDo*.ts` de `net/` e uns aos outros; nunca `../protocol` (é ele quem reexporta deles). Sem ciclo de valor: os leitores importam dos tipos e dos limites, nunca o contrário.
+  - `versaoDoProtocolo.ts`: `PROTOCOL_VERSION` e o histórico de cada mensagem aditiva (o comentário grande que abria o `protocol.ts`). Mensagem nova ganha um parágrafo lá.
+  - `limitesDoProtocolo.ts`: os tetos e intervalos (`PLAYER_MESSAGE_MAX_BYTES`, `REQ_ID_MAX_LENGTH`, `NOTE_MAX_LENGTH`...), `CALL_REASONS` e `CAMPOS_DA_TELA`.
+  - `mensagensDoJogador.ts`: uma interface por mensagem do jogador e a união `PlayerMessage`.
+  - `mensagensDoMestre.ts`: as mensagens do mestre ao jogador e as listas de recusa (`*_REJECTIONS`). A união `HostMessage` e os andares do snapshot (`FloorsWire`) ficam em `todasAsMensagensDoMestre.ts`.
+  - `cutsceneEBatalha.ts`: a abertura da batalha (`lerBatalhaIniciada`), a largada combinada da cutscene e a cutscene em vídeo.
+  - `somNaRede.ts`: os sons ao vivo (`parseSomHostMessage`, `parseSomFalhou`). `cortesDeTexto.ts`: os `clamp*` (corte no teto sem meia letra).
+  - `leitorDoJogador.ts`: o `parsePlayerMessage` (o switch pelo `type`) e as partes dele (`parseJoin`, `parseTokenMove`...). Mensagem nova do jogador: a interface e a entrada na união em `mensagensDoJogador.ts`, o `case` aqui.
+  - Os leitores do que o jogador recebe: `leitoresDosRecados.ts` (recado, alarme, abalo, caderno, teste secreto, grupo, assentos, `isRoomName`, a tela), `leitoresDoChatEDasPistas.ts` (chat, pistas, coleções, mapa passado, correio) e `leitoresDasAcoesEDoMapa.ts` (ação na ficha, encontro marcado, laser, destinos, dado, marca, rota, troca, chamado).
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
 - `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/` (a ponte da Visão de jogador).
@@ -107,6 +117,7 @@
    - `hostBridge.ts`, rodada 1 (11/12): de 5.933 para 3.937 linhas (tipos, textos, limites, leitores, minijogos, desafios, sons, vídeo e gravações em `ponte/`).
    - `hostBridge.ts`, rodada 2 (11/12): de 3.937 para 1.581 linhas (os pedidos do mestre, a mensagem do jogador, cinco grupos de métodos, as entradas e quedas, o túnel e o laser e os painéis em `ponte/`).
    - `hostBridge.ts`, rodada 3 (11/12): de 1.581 para 876 linhas, abaixo de 1.000 (o broadcast, as caravanas e os vigias, a conexão que cai, o chat salvo, a abertura da sala, a largada, a faxina dos pedidos, a saída e o diário em `ponte/`). Se precisar de mais: o `stop` (cerca de 70 linhas) num módulo próprio; os contextos das chamadas já somam ~350 linhas, e juntar os Maps de avisos num objeto só encurta todos.
+   - `protocol.ts`, rodada 1 (12/12): de 4.268 para 29 linhas, em 12 módulos de `protocolo/` (o maior, `mensagensDoJogador.ts`, com 832). Os trechos foram copiados por declaração, com o comentário de cima; uma checagem diferencial (o arquivo antigo contra o novo, 256 mil chamadas) deu saída igual.
 
 O passo a passo de cada pedaço:
 1. Teste de caracterização da área.
@@ -118,7 +129,7 @@ O passo a passo de cada pedaço:
 - Há cerca de 360 arquivos de teste aqui. Os maiores grupos:
   - `hostSession.<assunto>.test.ts` (193);
   - `hostBridge.<assunto>.test.ts` (83);
-  - `protocol*.test.ts` (16).
+  - `protocol*.test.ts` (17). O `protocol.caracterizacao.test.ts` prende a lista do que o `protocol.ts` exporta em runtime, os limites numéricos e os leitores que nenhum outro teste chama direto.
 - Um assunto: `cd client; npx vitest run src/net/hostSession.chat.test.ts`.
 - O vitest filtra por trecho do caminho: `npx vitest run src/net/hostSession.` roda os 193 arquivos (é pesado, uma suíte por vez na máquina).
 - Mestre e jogador juntos (e2e): os 68 specs que usam `e2e/helpers/lanDeMentira.ts`. Exemplos: `comigo-bala-criada-pela-lan.spec.ts` e `alcance-no-site-ao-andar.spec.ts`.
@@ -134,7 +145,7 @@ O passo a passo de cada pedaço:
 - **`filterMapForPlayer`** (`lib/fogFilter.ts:2724`) é chamada 34 vezes aqui, com até 14 argumentos posicionais opcionais. Cada chamada passa um pedaço diferente: umas sem `loansFor`, outras sem `seenRooms` ou `secretReveals`. Campo novo na vista tem de entrar em todas as chamadas certas, senão a vista muda conforme a mensagem.
 - **Validação de tudo ou nada (só no pedido do jogador).** `parsePlayerMessage` devolve `null` e descarta o pedido inteiro por um campo ruim. O leitor do jogador já é tolerante (ver `player/CLAUDE.md`).
 - **Rota protegida (Fase 2, 11/12/2026).** `createHostSession().handleMessage` roda `routeMessage`, a mochila, a troca e o `joinWithAccount` por `rodarRotaProtegida` (`lib/fio/rotaProtegida.ts`): rota que lança vira `console.warn` e a resposta vazia. Sem rollback: o que a rota já mudou antes de lançar fica mudado.
-- **Validadores do fio num lugar só: `lib/fio/validar.ts`** (`isRecord`, `ehNumeroFinito`, `ehTextoAte`, `ehListaDeTextos`, `lerObjetoDoFio`). `net/` não tem mais cópia; `protocol.ts` e os `protocoloDaBatalha*.ts` importam por apelido (`isFiniteNumber`, `isBoundedString`, `textoAte`). Não crie outra cópia. Fora de `net/` e `player/` sobram 68 (Fase 2, depois).
+- **Validadores do fio num lugar só: `lib/fio/validar.ts`** (`isRecord`, `ehNumeroFinito`, `ehTextoAte`, `ehListaDeTextos`, `lerObjetoDoFio`). `net/` não tem mais cópia; os módulos de `protocolo/` e os `protocoloDaBatalha*.ts` importam por apelido (`isFiniteNumber`, `isBoundedString`, `textoAte`). Não crie outra cópia. Fora de `net/` e `player/` sobram 68 (Fase 2, depois).
 - **Campo opcional novo no que o jogador lê:** use `leitorTolerante` (`lib/fio/leitorTolerante.ts`): torto sai sozinho com aviso, o resto do pacote vale.
   - Já seguem a regra (11/12): o recorte e os efeitos da batalha (`protocoloDaBatalha.ts`) e os leitores do mestre de `protocoloDoFogo`, `Documento`, `Objeto`, `Tiro`, `JogoDeMesa`, `Puzzle` (por sub-vista; o campo torto dentro de uma sub-vista ainda tira a sub-vista inteira) e `visaoDeTeste/protocoloDoCanal` (pedidos). Os `parse*PlayerMessage` seguem tudo ou nada.
 - **Leitura**: o `hostSession.ts` não cabe numa leitura. Use `rg -n` e depois leia com `offset`/`limit`.

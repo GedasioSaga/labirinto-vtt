@@ -96,10 +96,6 @@ export function isNoteTime(value: unknown): value is number {
   return isFiniteNumber(value) && value >= 0
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// SONS AO VIVO (Sistema 4, fatia F4; `docs/planos/sons-ao-vivo-2026-10-23.md`)
-// ───────────────────────────────────────────────────────────────────────────
-
 function isAbaloSeta(value: unknown): value is AbaloSeta {
   return typeof value === 'string' && ABALO_SETAS.some((seta) => seta === value)
 }
