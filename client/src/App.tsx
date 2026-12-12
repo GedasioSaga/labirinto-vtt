@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { PixiCanvas } from './pixi/PixiCanvas'
 import { acharFichaDoFantasma } from './pixi/drawFantasmaDeTeste'
-import { ZoomHud } from './components/ZoomHud'
-import { DiceDock } from './components/DiceDock'
-import { CamadaDeRolagens } from './components/dados3d/CamadaDeRolagens'
-import { DesempateDoMestre } from './components/dados3d/DesempateDoMestre'
 import { NO_CHAT_UNREAD, type ChatUnread } from './components/MasterChatPanel'
-import { TokenContextMenu } from './components/TokenContextMenu'
 import { useDiceStore } from './stores/diceStore'
-import { PisoHud } from './components/PisoHud'
 import { temPisos } from './lib/pisos'
 import { andarDoNome } from './lib/stairTravel'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
@@ -26,7 +19,6 @@ import type { RecoveryAutosave } from './stores/recoveryAutosave'
 import type { PendingRecoveryCopy } from './lib/recoveryCopy'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from './stores/batalhaSalvaNaMesa'
 import { RetomarBatalhaDialog } from './components/batalha/RetomarBatalhaDialog'
-import { AbrirAMesaDaBatalha, MenuDaVezSobPedido, TelaDaBatalhaNoApp } from './batalhaJanela/TelaDaBatalhaNoApp'
 import { mundoComAsCondicoesCriadas, useCondicoesPropriasStore } from './stores/condicoesPropriasStore'
 import { isTauri } from '@tauri-apps/api/core'
 import { createHostBridge, type HostBridge, type RoomInfo, type TunnelState } from './net/hostBridge'
@@ -36,32 +28,24 @@ import { criarJanelaDoSistema } from './net/visaoDeTeste/janela'
 import type { FichaParaTeste } from './net/visaoDeTeste/tipos'
 import { criarControladorDaVisao, donosDasFichas, fichasParaTeste, mesmasFichas } from './net/visaoDeTeste/visaoDeTeste'
 import { useVisaoDosJogadoresStore } from './stores/visaoDosJogadoresStore'
-import { BotaoDaVisaoDosJogadores } from './components/BotaoDaVisaoDosJogadores'
 import { laserStrokeEnded, useLaserStore } from './stores/laserStore'
 import { useNoiseStore } from './stores/noiseStore'
-import { noiseFeedbackText } from './lib/noise'
 import { isEditableTarget, PAUSE_NPCS_SHORTCUT } from './lib/keymap'
 import { useFollowStore } from './stores/followStore'
 import { useTerritorioStore } from './stores/territorioStore'
 import { coresDasFaccoes } from './lib/faccoes'
 import { deveAvisarJogadores, useBatalhaStore } from './stores/batalhaStore'
 import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from './stores/batalhaDBTStore'
-import { PaginaDaBatalhaDBT } from './components/dbt/batalha/PaginaDaBatalhaDBT'
-import { escolherFichaDoMestreDBT } from './components/dbt/batalha/miraDBT'
-import { FaixaDoMestreDBT } from './components/dbt/batalha/FaixaDoMestreDBT'
-import { EfeitosDoMestreDBT } from './components/dbt/batalha/EfeitosDBT'
 import { carryRefsOf } from './lib/carry'
-import { consertarNaAventura } from './stores/revisaoAventura'
 import { useFollowPlayer } from './stores/useFollowPlayer'
 import { useArrivalTextSettings } from './stores/useArrivalTextSettings'
 import { subscribeToPlayerWorldChanges } from './stores/playerWorldSubscription'
 import { instalarSonsDoMestre } from './lib/sons/sonsDoMestre'
 import type { AppliedItems, MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from './net/hostSession'
-import { RoomPanel, type RoomPanelProps } from './components/RoomPanel'
+import type { RoomPanelProps } from './components/RoomPanel'
 import { masterDestinationMarks, partyMembers } from './lib/party'
 import { lerOAcervoSeFaltar } from './stores/acervoDeItensStore'
 import { baseDaMidiaConhecida } from './lib/midiaNoDisco'
-import { estaCongelada } from './lib/congelar'
 import { useDestinationStore } from './stores/destinationStore'
 import { useCenaQueEspera } from './stores/useCenaQueEspera'
 import { useRotinaAndandoStore } from './stores/rotinaAndandoStore'
@@ -73,14 +57,8 @@ import { lerDonosDaMesa, lerExploradoDaMesa } from './stores/mesaDaSalaNoApp'
 import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { applyGatherPlan, planGather } from './lib/gatherParty'
 import { showPinNowWithNotice } from './components/ShowPinNowControls'
-import { AvisoDosNpcs, LivroDaMesa, useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
-import { TurnoForaDaBatalha } from './components/TurnoForaDaBatalha'
-import { PaginaDaBatalha } from './components/livro/PaginaDaBatalha'
-import { AvisoDaRotina } from './components/AvisoDaRotina'
-import { PaginaMesa } from './components/livro/PaginaMesa'
-import { TopoDaSala } from './components/livro/TopoDaSala'
+import { useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
-import { contarPedindo } from './lib/grupoPorCena'
 import type { Bounds } from './pixi/world'
 import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
 import { FaixaDaColocacao } from './components/FaixaDaColocacao'
@@ -89,7 +67,6 @@ import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
 import { PAGINA_DOS_JOGOS } from './components/livro/PaginaJogos'
-import { MundoDoLivro } from './components/livros/MundoDoLivro'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
 import { mapChangeCause, selectAlignableUnitCount, useMapStore } from './stores/mapStore'
 import { avancarMovimentoImposto, ownerFromPlayers } from './stores/avancarMovimentoImposto'
@@ -104,22 +81,12 @@ import {
   pinScenesOf,
   periodoDaSessao,
   sceneList,
-  sceneMaps,
   subscribeToServedScenes,
   subscribeToTravelLinks,
   useAdventureStore,
 } from './stores/adventureStore'
 import type { AmarraDeEstado } from './lib/estadoDoMundo'
 import { useLivroDoMestreStore } from './stores/livroDoMestreStore'
-import { ComSaida } from './components/grimorio/ComSaida'
-import { SceneOverviewDialog } from './components/SceneOverview'
-import { ChipDaCena } from './components/livro/ChipDaCena'
-import { FaixaDoMestre } from './components/batalha/FaixaDoMestre'
-import { EfeitosDoMestre, ReacaoDoMestreNoCentro } from './components/batalha/BatalhaDoMestre'
-import { tremer } from './components/batalha/EfeitosDaBatalha'
-import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from './components/batalha/miraDoMestre'
-import { escolherCasaDoMestre } from './components/batalha/colocacaoDoMestre'
-import { AvisoDaColocacao } from './components/batalha/InvocacoesDoMestre'
 import { currentObjectKey } from './lib/mapObjects'
 import type { ToolVariantBindings } from './components/ToolVariantMenu'
 import { fontesDaBusca } from './stores/buscaDoMestre'
@@ -135,11 +102,8 @@ import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
 import { useNuvemStore } from './stores/nuvemStore'
 import { avisarJogadoresDosBonecosSeparados } from './net/mochilaNaSala'
-import { Toolbar } from './components/Toolbar'
 import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
 import type { DrawingTool } from './types/tools'
-import { ShortcutsDialog } from './components/ShortcutsDialog'
-import { BotaoDoLivroDeRegras } from './components/PersonagensSection'
 import { useFichasDoAcervo, useMigracaoDasFichasNoAcervo } from './components/useFichasDoAcervo'
 import { useFichaPropriaPorToken } from './components/useFichaPropriaPorToken'
 import type { BolhaAoVivo } from './net/bolhaNoHost'
@@ -147,12 +111,9 @@ import type { AlavancaAoVivo } from './net/alavancaNoHost'
 import type { PuzzleAoVivo } from './net/puzzleNoHost'
 import { ligarDevolucaoDasPecas } from './components/puzzles/editorDoPuzzleStore'
 import type { FogoAoVivo } from './net/fogoNoHost'
-import { RpgDialogs } from './components/RpgDialogs'
 import { acoesDoModeloDeCamadasCom, garantirAventura, garantirAventuraParaCamadas } from './stores/virarAventura'
 import { useRpgStore } from './stores/rpgStore'
-import { ExportImageDialog } from './components/ExportImageDialog'
 import type { MapImageExporter } from './lib/mapImageExport'
-import { registrarFabricanteDeMiniatura } from './stores/miniaturasDasCenas'
 import type { MapData, Token } from './types/map'
 import type { MinigameDoPino } from './minigames/tipos'
 import type { DancaAoVivo } from './net/dancaNoHost'
@@ -173,14 +134,12 @@ import { mochilaComAVagaAcesa } from './lib/luzDoItem'
 import { currentTableId, lerAlvoDaFicha, NO_MASTER_CHAT } from './doApp/ajudantesDoEditor'
 import { devolverPecasAQuemPos } from './doApp/pedidosDoJogador'
 import { campanhaDaPastaAberta, campanhaLigadaDaPasta } from './doApp/salaNoLobbyDoApp'
-import { renderSceneSettings } from './doApp/configuracaoDaCena'
 import { telaForaDoEditor } from './doApp/telasForaDoEditor'
 import { painelDoMinigame, type AlvoDoMinigame } from './doApp/painelDoPino'
 import { acoesDasImagens } from './doApp/imagensNoEditor'
 import { acoesDoAcervo } from './doApp/acervoNoEditor'
 import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { propsDaSala } from './doApp/propsDaSala'
-import { secaoDasCenas } from './doApp/secaoDasCenasDoApp'
 import type { SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
 import { acoesDoArquivo } from './doApp/arquivoDoEditor'
@@ -191,7 +150,7 @@ import { useAtalhosEBarraDoEditor } from './doApp/atalhosEBarraDoEditor'
 import { useBatalhaNaCenaAberta } from './doApp/useBatalhaNaCenaAberta'
 import { acoesDasCenas } from './doApp/cenasDoEditor'
 import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
-import { livroDoMestreNoEditor } from './doApp/livroDoMestreNoEditor'
+import { telaDoEditor } from './doApp/telaDoEditor'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -1361,299 +1320,33 @@ function App() {
     drawShape: { value: activeTool, onChange: armarPelaBarra },
   }
 
-  return (
-    <div
-      className="lb-editor"
-      ref={editorRootRef}
-      data-coldir={rightOpen ? 'aberta' : 'escondida'}
-      data-mesa={lugarDaMesa === 'doca' ? 'doca' : undefined}
-      data-batalha={mesaAVista ? 'mestre' : undefined}
-    >
-      {/* Os avisos vêm PRIMEIRO no DOM, antes do trilho. A posição na tela é do
-          CSS (absoluto, z-index 30), mas a ordem do texto conta: com os avisos
-          depois do painel Grupo, o texto do editor lia "Bruno … Ana quer passar
-          por …" e uma busca pela frase do pedido de Bruno achava o editor
-          inteiro depois de o pedido dele já ter sido respondido. Primeiro no
-          DOM também põe os avisos que esperam resposta no começo do Tab. */}
-      {toastStack}
-      {/* Em captura, antes do mapa: o gesto que seleciona traz a Ficha animada (`useFichaAFrente`). */}
-      <div
-        className={colocandoInvocado ? 'lb-editor__canvas lb-editor__canvas--colocando' : 'lb-editor__canvas'}
-        ref={canvasHostRef}
-        onPointerDownCapture={(event) => apertarNoMapa(event)}
-      >
-        <PixiCanvas
-          gridAlignPreview={gridAlignPreview}
-          batalhaLigada={batalhaNaCenaAberta || batalhaDBTNaCenaAberta}
-          vezTokenId={vezTokenId}
-          // BATALHA DBT: o Judge Dragon Ball no lugar do One Piece (a DBT não tem fila de gestos do Judge).
-          judge={judgeNaCenaAberta ?? (batalhaDBTNaTela ? judgeDBT.judge : null)}
-          gestoDoJudge={gestoDoJudge}
-          onJudgeSolto={batalhaDBTNaTela ? judgeDBT.soltar : soltarJudge}
-          fotoDaForma={fotoDaForma}
-          selosNasFichas={selosNasFichas}
-          onBackgroundImageSizeChange={setBackgroundImageSize}
-          resetZoomRequest={resetZoomRequest}
-          cameraRequest={sceneCameraRequest}
-          focusObstacles={canvasObstacles}
-          onTravelPin={handleTravelPin}
-          menuDoToken={{
-            // Só o token que um jogador da sala controla tem o menu; nos outros fica o de sempre.
-            tem: (tokenId) => roomPlayers.some((player) => player.tokenIds.includes(tokenId)),
-            abrir: (tokenId, x, y) => setTokenMenu({ tokenId, x, y }),
-          }}
-          onLaserMove={(x, y) => hostBridgeRef.current?.laserMove(x, y)}
-          onNoise={(x, y) => {
-            // Sala fechada devolve `null`: o aviso diz por que o ruído não saiu.
-            const heard = hostBridgeRef.current?.noise(x, y, useNoiseStore.getState().rangeCells) ?? null
-            useToastStore.getState().push('info', noiseFeedbackText(heard))
-          }}
-          onPlaceToken={handleAddToken}
-          onShowShortcuts={() => setShortcutsOpen(true)}
-          onImageExporterChange={(exporter) => {
-            imageExporterRef.current = exporter
-            if (exporter !== null) for (const seguir of esperasDoMapaRef.current.splice(0)) seguir()
-          }}
-          // MINIATURAS DA LISTA DE CENAS: pintadas por este canvas, guardadas e enfileiradas em `stores/miniaturasDasCenas.ts`.
-          aoMudarFabricanteDeMiniatura={registrarFabricanteDeMiniatura}
-          fantasmaDeTeste={fantasmaDaVisao}
-          fichaDoFantasma={fichaDoFantasma}
-          // BATALHA F2 (S4): a posição das fichas para os efeitos e a mira; "Escolher no mapa" ligado na aba Batalha = o clique mira.
-          onFichaNaTela={guardarConsultaDoMestre}
-          // BATALHA DBT: a mira do painel Dragon Ball, só com a cena aberta numa batalha DBT (a cena nunca está nas duas).
-          aoEscolherFicha={
-            miraDoMestreLigada && batalhaNaCenaAberta ? escolherFichaDoMestre : miraDBTLigada && batalhaDBTNaTela ? escolherFichaDoMestreDBT : undefined
-          }
-          aoEscolherCasa={colocandoInvocado ? escolherCasaDoMestre : undefined}
-        />
-        {/* BATALHA F2 (S5, S8): corte do golpe, d20, número do dano; o tremor mexe no invólucro do canvas. */}
-        {batalhaNaCenaAberta && <EfeitosDoMestre sceneKey={chaveDaCenaAberta} onTremor={() => tremer(canvasHostRef.current)} />}
-        {/* DADOS 3D, E9: o desempate de iniciativa na mesa 3D, só do mestre. Fora do `batalhaNaCenaAberta` de propósito: o
-            Iniciar cria a batalha já com os d20 gravados, e quem nasce junto com ela os veria como "já estavam lá". */}
-        <DesempateDoMestre sceneKey={chaveDaCenaAberta} />
-        {/* BATALHA (pedido de 09/11, item 5): a vez do NPC no menu do centro, o mesmo do jogador. */}
-        {/* Com a mesa à vista, o menu do centro só abre quando ela pede (o golpe que pede escolha a mais). */}
-        {batalhaNaCenaAberta && <MenuDaVezSobPedido sceneKey={chaveDaCenaAberta} mesaAVista={mesaAVista} />}
-        {/* BATALHA (pedido de 10/11): a carta REAÇÃO dos NPCs no centro do campo, na frente do menu da vez. */}
-        {batalhaNaCenaAberta && <ReacaoDoMestreNoCentro sceneKey={chaveDaCenaAberta} />}
-        {/* BATALHA DBT: golpe, dano, Ki, forma e condição sobre o mapa, só na batalha Dragon Ball da cena aberta. */}
-        {batalhaDBTNaTela && <EfeitosDoMestreDBT sceneKey={chaveDaCenaAberta} consulta={consultaDoMestre} />}
-        {/* INVOCAÇÃO F3: "Clique na casa onde o Lobo nasce", com o Cancelar (Esc). */}
-        {colocandoInvocado && <AvisoDaColocacao />}
-        {/* Fechado, o menu ainda sai em 120 ms com os rótulos de quando fechou (`ComSaida`). */}
-        <ComSaida>
-        {tokenMenu !== null && tokenDoMenu !== undefined && jogadoresDoMenu.length > 0 && (
-          <TokenContextMenu
-            // Outro token (ou o mesmo de novo) remonta o menu, e o foco volta ao primeiro item.
-            key={`${tokenMenu.tokenId}-${tokenMenu.x}-${tokenMenu.y}`}
-            tokenId={tokenDoMenu.id}
-            tokenName={tokenDoMenu.name}
-            x={tokenMenu.x}
-            y={tokenMenu.y}
-            congelado={estaCongelada(tokenDoMenu)}
-            // O mesmo caminho do "Congelar" do painel do token: Ctrl+Z desfaz, e o jogador recebe o floco no broadcast.
-            onCongelar={(congelado) => updateToken(tokenDoMenu.id, { congelado })}
-            jogadores={jogadoresDoMenu}
-            // O "Recado" do Grupo, só para ele: sem sala não há quem leia.
-            onMensagem={room === null ? undefined : (playerId, text) => hostBridgeRef.current?.playerNote(playerId, text) ?? null}
-            onClose={closeTokenMenu}
-          />
-        )}
-        </ComSaida>
-      </div>
-
-      <div className="lb-editor__top" ref={editorTopRef}>
-        {/* CHIP DA CENA (fatia 3): Voltar, o nome da cena aberta e o menu de cenas, acima da barra. */}
-        <ChipDaCena
-          cenas={scenesPanel}
-          onTrocar={handleSelectScene}
-          onVoltar={canGoBackToScene ? handleGoBack : undefined}
-          onVerTodas={() => setCenasExpandidas(true)}
-        />
-        {/* BATALHA F1: a faixa da ordem dos turnos, abaixo do chip, só com a batalha ligada na cena aberta. */}
-        {/* Com a mesa à vista a ordem mora nela: as faixas ficam montadas (elas arrumam a cena) e escondidas (mesaDaBatalha.css). */}
-        <div className="mb-faixas">
-          {batalhaNaCenaAberta && <FaixaDoMestre sceneKey={chaveDaCenaAberta} />}
-          {/* BATALHA DBT: a faixa da ordem Dragon Ball no mesmo lugar, só na batalha DBT da cena aberta. */}
-          {batalhaDBTNaTela && <FaixaDoMestreDBT sceneKey={chaveDaCenaAberta} />}
-        </div>
-        {/* PAUSA GERAL DOS NPCS: congela rotina e patrulha andando para o
-            mestre narrar; fora do fluxo da barra, para ela não pular de lugar
-            quando o botão aparece. */}
-        {/* Com o livro da mesa aberto ele mora no alto da página Grupo (e no "Mais da sala"). No
-            navegador puro, sem sala nem página Grupo, fica aqui também com o livro aberto. */}
-        {(!rightOpen || sala === undefined) && npcsPauseButton()}
-        {/* VISÃO DOS JOGADORES: só com a mesa online aberta (fora dela ninguém é dono de ficha). */}
-        {room !== null && <BotaoDaVisaoDosJogadores />}
-      </div>
-
-      {/* BARRA DE FERRAMENTAS (fatia 6 do design consolidado): no pé do mapa, entre os dois livros. */}
-      <div className="lb-editor__base" ref={editorBaseRef}>
-        <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />
-      </div>
-
-      {/* AVISO AO MESTRE (caminhos, F0): NPC andando sozinho parado por porta trancada. */}
-      <AvisoDaRotina />
-
-      {/* MESA DA BATALHA (protótipo aprovado em 19/11): encostada na direita do mapa durante a batalha. */}
-      <TelaDaBatalhaNoApp emBatalha={mestreEmBatalha} />
-
-      {/* LIVRO DO MESTRE (fatia 2 do design consolidado): a lombada com
-          Ficha, Cena, Aventura e Acervo e o topo com as ações do mapa (a
-          antiga barra de ações). Grupo, Chat, Cenas e Mesa moram no livro da mesa. */}
-      {livroDoMestreNoEditor({
-        editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder,
-        handleExportFolder, setExportImageState, map, handleImportBackground, handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground,
-        handleGoHome, setShortcutsOpen, shortcutsOpen, procurarNoMapa, gridControls, setMapScale, setMeasurementMode, gridShape, setMovementRules, arrivalTextSettings,
-        setSceneFloor, setFaceRangeCells, backgroundImageSize, setGridOffset, setGridCellSize, setGridAlignPreview, setScenarioLink, setMapSize, entradasDosPinos,
-        irAoPino, adventure, scenesPanel, soarAlarme, avancarEsteiras, activeSceneId, sceneCache, roomPlayers, selectedPin, amarrarAoEstado, selectedWall, selectedLight,
-        selectedToken, rotinasAndando, selectedRegion, variantBindings, currentMapObjectKey, objectSearchRequest, otherSceneSources, room, roomPanelWorld, hostBridgeRef,
-        periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes, activeTool, propertyGroups, selectedDrawing,
-        selectedTextLabel, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize, drawFontFamily, pathColor, pathWidthCells,
-        setSelection, mapGroups, alignableCount, toggleLayerVisibility, alternarOlhoDosJogadores, toggleLayerLock, definirOpacidadeDaCamada, acoesDoModeloDeCamadas,
-        selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento,
-        selectedProp, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment, handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary,
-        mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso, roomFillColor, regionFillColor,
-        regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, selectedStair, pinAudiences, revealBrushMode, revealBrushWidth, pinKind, gatherListFor,
-        handleGather, handleShowPinNow, currentMapPath, handleTravelPin, handleChoosePinImage, handlePinImageBlob, minigamePanel, pinIcon, acervoItens, acervoPastas,
-        acervoAviso, acervoPodeOrganizar, fichasDoAcervo, marcarSelecaoDoAcervo, acervo, aplicarItensDoMestre, pisoAtivo, polygonSides, selectedFloorPiece,
-        selectedFloorIndex, pincelNasCamadas, danca, pescas, tiros, fogo, bolha, alavanca, puzzles, paginasDoPreludio, abrirNaMesaPeloRoteiro
-      })}
-
-      {/* LIVRO DA MESA (fatia 4 do design consolidado): a lombada com Grupo,
-          Chat, Cenas e Mesa e o topo da Sala. Fora do Tauri não há sala
-          possível: o livro fica só com as Cenas. */}
-      <LivroDaMesa
-        aberto={rightOpen}
-        onAbertoChange={setRightOpen}
-        obstaculoRef={rightColumnRef}
-        pedidos={contarPedindo(roomPlayers, sala?.party?.members)}
-        naoLidas={chatUnread}
-        topo={sala === undefined ? undefined : <TopoDaSala {...sala} npcs={algumNpcAndando ? { pausados: npcsPausados, onAlternar: alternarPausaDosNpcs } : undefined} />}
-        grupo={
-          sala === undefined ? undefined : (
-            <>
-              {/* Fase C: o "Passar turno" fora da batalha, no topo do Grupo (some com batalha na cena). */}
-              <TurnoForaDaBatalha sceneKey={chaveDaCenaAberta} />
-              {algumNpcAndando && <AvisoDosNpcs pausados={npcsPausados} onAlternar={alternarPausaDosNpcs} atalho={PAUSE_NPCS_SHORTCUT} />}
-              <RoomPanel {...sala} />
-            </>
-          )
-        }
-        chat={sala === undefined ? undefined : chatDaMesa()}
-        mesa={sala === undefined ? undefined : <PaginaMesa {...sala} livroDeRegras={<BotaoDoLivroDeRegras />} />}
-        // BATALHA DBT: a página pelo motor do sistema da mesa; uma página só = um Shift+B só.
-        // A batalha que a cena JÁ tem manda: nenhuma fica sem página para encerrar (a mesa trocou de sistema no meio).
-        batalha={
-          <>
-            {/* Pedido de 18/11: a mesa da batalha própria, no meio do app ou numa janela à parte. */}
-            {(batalhaNaCenaAberta || batalhaDBTNaCenaAberta) && <AbrirAMesaDaBatalha comMenuDoJogador={batalhaNaCenaAberta} />}
-            {paginaDaBatalhaDBT ? (
-              <PaginaDaBatalhaDBT sceneKey={chaveDaCenaAberta} gridShape={map.gridShape} aventuraId={adventure?.id ?? null} />
-            ) : (
-              <PaginaDaBatalha sceneKey={chaveDaCenaAberta} gridShape={map.gridShape} aventuraId={adventure?.id ?? null} />
-            )}
-          </>
-        }
-        // BATALHA F2 (S9, Q7): vez de NPC ou reação de NPC esperando acende o contador do marcador Batalha.
-        esperandoNaBatalha={esperandoNaBatalha}
-        cenas={
-          secaoDasCenas({
-            map,
-            adventure,
-            activeSceneId,
-            sceneCache,
-            pisoAtivo,
-            scenesPanel,
-            handleSelectScene,
-            handleCreateScene,
-            scenePeople,
-            waitingSince,
-            room,
-            roomPlayers,
-            hostBridgeRef,
-            notificarPontes,
-            handleDuplicateScene,
-            handleDeleteScene,
-            sceneAlarm,
-            setSceneAlarm,
-            soarAlarme,
-            pausedScenes,
-            handleToggleScenePause,
-            consertarNaAventura,
-            setConfiguringSceneId,
-          })
-        }
-      />
-      {configuringSceneId !== null &&
-        renderSceneSettings(
-          {
-            map,
-            adventure,
-            activeSceneId,
-            sceneCache,
-            pisoAtivo,
-            scenesPanel,
-            andarDaCena,
-            configuringSecao,
-            setConfiguringSceneId,
-            setConfiguringSecao,
-            setSceneVisionCells,
-            setSceneDark,
-            setSceneOffFloor,
-            setMapSize,
-            setTipoDeMapa,
-            setWorldMap,
-            setRelevo,
-            setNomesDosLugares,
-            setNuvens,
-            definirTemaDoAndar,
-            usarTemaDoAndarEmTodos,
-          },
-          configuringSceneId,
-        )}
-      {cenasExpandidas && (
-        <SceneOverviewDialog
-          expandida
-          scenes={scenesPanel}
-          maps={sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map)}
-          pisoAberto={pisoAtivo}
-          onPick={(sceneId) => {
-            setCenasExpandidas(false)
-            if (scenesPanel.find((scene) => scene.id === sceneId)?.active === false) handleSelectScene(sceneId)
-          }}
-          onClose={() => setCenasExpandidas(false)}
-        />
-      )}
-
-      {/* O HUD lê a escala da câmera direto da store: o zoom não re-renderiza o App. */}
-      <ZoomHud onReset={() => setResetZoomRequest((n) => n + 1)} />
-      {/* PISOS NA MESMA CENA: só aparece quando a cena tem pisos (ou o mestre já saiu do térreo) — mapa de um piso não ganha controle à toa. */}
-      {(pisoAtivo !== 0 || mapaTemPisos) && (
-        <PisoHud piso={pisoAtivo} andarDaCena={andarDaCena(activeSceneId, map)} onPisoChange={(piso) => useMapStore.getState().setPisoAtivo(piso)} />
-      )}
-      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
-      {/* MUNDO DO LIVRO pelo atalho do livro do mestre: por cima do mapa; fechar volta a ele. Antes das janelas: a ficha aberta dele vem por cima. */}
-      {mundoNoEditor && <MundoDoLivro onFechar={() => useMundoDoLivroStore.getState().fechar()} />}
-      {/* Grade de sistemas de RPG e ficha de personagem: uma vez só, abertas pelo `rpgStore`. */}
-      <RpgDialogs aplicarItens={aplicarItensDoMestre} garantirAventura={garantirAventuraDoMapa} />
-      {exportImageState !== null && (
-        <ExportImageDialog
-          defaultGrid={map.showGrid}
-          busy={exportImageState.busy}
-          error={exportImageState.error}
-          onExport={(options) => void handleExportImage(options)}
-          onClose={() => {
-            if (!exportImageState.busy) setExportImageState(null)
-          }}
-        />
-      )}
-      {/* Dado rolado na sala: só com a sala aberta — sem mesa, não há quem veja a rolagem. */}
-      {room !== null && <DiceDock rolls={diceRolls} onRoll={(request, hidden) => hostBridgeRef.current?.rollDice(request, hidden)} />}
-      {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
-      {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
-    </div>
-  )
+  return telaDoEditor({
+    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder,
+    handleExportFolder, setExportImageState, map, handleImportBackground, handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground,
+    handleGoHome, setShortcutsOpen, shortcutsOpen, procurarNoMapa, gridControls, setMapScale, setMeasurementMode, gridShape, setMovementRules, arrivalTextSettings,
+    setSceneFloor, setFaceRangeCells, backgroundImageSize, setGridOffset, setGridCellSize, setGridAlignPreview, setScenarioLink, setMapSize, entradasDosPinos, irAoPino,
+    adventure, scenesPanel, soarAlarme, avancarEsteiras, activeSceneId, sceneCache, roomPlayers, selectedPin, amarrarAoEstado, selectedWall, selectedLight,
+    selectedToken, rotinasAndando, selectedRegion, variantBindings, currentMapObjectKey, objectSearchRequest, otherSceneSources, room, roomPanelWorld, hostBridgeRef,
+    periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes, activeTool, propertyGroups, selectedDrawing,
+    selectedTextLabel, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize, drawFontFamily, pathColor, pathWidthCells,
+    setSelection, mapGroups, alignableCount, toggleLayerVisibility, alternarOlhoDosJogadores, toggleLayerLock, definirOpacidadeDaCamada, acoesDoModeloDeCamadas,
+    selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento,
+    selectedProp, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment, handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary,
+    mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso, roomFillColor, regionFillColor,
+    regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, selectedStair, pinAudiences, revealBrushMode, revealBrushWidth, pinKind, gatherListFor,
+    handleGather, handleShowPinNow, currentMapPath, handleTravelPin, handleChoosePinImage, handlePinImageBlob, minigamePanel, pinIcon, acervoItens, acervoPastas,
+    acervoAviso, acervoPodeOrganizar, fichasDoAcervo, marcarSelecaoDoAcervo, acervo, aplicarItensDoMestre, pisoAtivo, polygonSides, selectedFloorPiece,
+    selectedFloorIndex, pincelNasCamadas, danca, pescas, tiros, fogo, bolha, alavanca, puzzles, paginasDoPreludio, abrirNaMesaPeloRoteiro, rightOpen, lugarDaMesa,
+    mesaAVista, editorRootRef, toastStack, colocandoInvocado, canvasHostRef, apertarNoMapa, gridAlignPreview, batalhaNaCenaAberta, batalhaDBTNaCenaAberta, vezTokenId,
+    judgeNaCenaAberta, batalhaDBTNaTela, judgeDBT, gestoDoJudge, soltarJudge, fotoDaForma, selosNasFichas, setBackgroundImageSize, resetZoomRequest, sceneCameraRequest,
+    canvasObstacles, setTokenMenu, imageExporterRef, esperasDoMapaRef, fantasmaDaVisao, fichaDoFantasma, miraDoMestreLigada, miraDBTLigada, chaveDaCenaAberta, tokenMenu,
+    tokenDoMenu, jogadoresDoMenu, closeTokenMenu, editorTopRef, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala, npcsPauseButton,
+    editorBaseRef, armarPelaBarra, lastDrawingTool, mestreEmBatalha, setRightOpen, rightColumnRef, chatUnread, algumNpcAndando, npcsPausados, chatDaMesa,
+    paginaDaBatalhaDBT, esperandoNaBatalha, handleCreateScene, scenePeople, waitingSince, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm,
+    setSceneAlarm, pausedScenes, handleToggleScenePause, configuringSceneId, andarDaCena, configuringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor,
+    setTipoDeMapa, setWorldMap, setRelevo, setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos,
+    mundoNoEditor, garantirAventuraDoMapa, exportImageState, handleExportImage, diceRolls
+  })
 }
 
 export default App

@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App: as props do canvas do editor > o editor aberto passa ao canvas as mesmas props 1`] = `
+[
+  "aoEscolherCasa: undefined",
+  "aoEscolherFicha: undefined",
+  "aoMudarFabricanteDeMiniatura: função",
+  "batalhaLigada: false",
+  "cameraRequest: null",
+  "fantasmaDeTeste: null",
+  "fichaDoFantasma: null",
+  "focusObstacles: função",
+  "fotoDaForma: null",
+  "gestoDoJudge: null",
+  "gridAlignPreview: null",
+  "judge: null",
+  "menuDoToken: objeto ["abrir","tem"]",
+  "onBackgroundImageSizeChange: função",
+  "onFichaNaTela: função",
+  "onImageExporterChange: função",
+  "onJudgeSolto: função",
+  "onLaserMove: função",
+  "onNoise: função",
+  "onPlaceToken: função",
+  "onShowShortcuts: função",
+  "onTravelPin: função",
+  "resetZoomRequest: 0",
+  "selosNasFichas: null",
+  "vezTokenId: null",
+]
+`;
