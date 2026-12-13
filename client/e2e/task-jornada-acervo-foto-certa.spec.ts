@@ -26,7 +26,7 @@
 // solto). Toda afirmação é sobre o que está DESENHADO na tela.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro, abrirNoMapa } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
 
 /**
  * Duas fotos 64x64 de cor CHAPADA, geradas como PNG de verdade.
@@ -301,6 +301,17 @@ async function discoComDuasFotos(page: Page): Promise<void> {
 // Gestos que a pessoa faz
 // ───────────────────────────────────────────────────────────────────────────
 
+/**
+ * Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026), nem o que
+ * vem do acervo: ela o escolhe na lista "Neste mapa" da página Ficha, e a ficha
+ * dele abre (a câmera vai até ele).
+ */
+async function escolherNaFicha(page: Page, nome: string): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Ficha')
+  await livroDoMestre(page).getByRole('button', { name: `${nome} Token` }).click()
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+}
+
 /** "Adicionar token" → nome → "Escolher imagem..." → diálogo do sistema. */
 async function criarTokenComFoto(page: Page, nome: string): Promise<void> {
   await page.getByRole('button', { name: 'Adicionar token', exact: true }).click()
@@ -308,7 +319,7 @@ async function criarTokenComFoto(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 20 })
   await campo.press('Enter')
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+  await escolherNaFicha(page, nome)
 
   await abrirNoMapa(page)
   await page.getByRole('button', { name: 'Escolher imagem...' }).click()
@@ -340,6 +351,38 @@ async function ondeEstaOUltimoToken(page: Page): Promise<{ x: number; y: number;
   })
   if (!token) throw new Error('nenhum token foi colocado no mapa')
   return token
+}
+
+/**
+ * Mundo → tela pela câmera viva que o canvas do mapa publica (`data-camera`: "x y
+ * escala"): o mapa abre encaixado entre os livros, e escolher o token na lista leva
+ * a câmera até ele. Espera ela parar.
+ */
+async function naTela(page: Page, p: { x: number; y: number }): Promise<{ x: number; y: number; escala: number }> {
+  const canvas = page.locator('canvas[data-camera]')
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (!caixa) throw new Error('canvas sem bounding box')
+  return { x: caixa.x + x + p.x * escala, y: caixa.y + y + p.y * escala, escala }
+}
+
+/** Escape larga a seleção: o anel da cor de seleção sujaria a amostra. */
+async function largarASelecao(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
+  await page.waitForTimeout(PAINT_MS)
 }
 
 /**
@@ -391,25 +434,21 @@ test('CONTROLE POSITIVO: com dois NPCs na estante, o que a pessoa escolhe vem co
   }
 
   // ── a pessoa clica no SEGUNDO da estante ─────────────────────────────────
-  const caixa = await page.locator('canvas').boundingBox()
-  if (!caixa) throw new Error('canvas sem bounding box')
   await abrirPaginaDoLivro(page, 'Acervo')
   await page.getByRole('button', { name: 'Colocar Verde no mapa' }).click()
 
+  // O que nasce do Acervo deixa o Acervo aberto (fatia 2); o nome e a foto estão na Ficha.
+  await escolherNaFicha(page, 'Verde')
   await expect(page.locator('#lb-token-name')).toHaveValue('Verde', { timeout: 15_000 })
-  // O que nasce do Acervo deixa o Acervo aberto (fatia 2); a foto está na Ficha.
-  await abrirPaginaDoLivro(page, 'Ficha')
   await expect(page.getByRole('button', { name: 'Trocar imagem...' })).toBeVisible({ timeout: 15_000 })
 
   const token = await ondeEstaOUltimoToken(page)
-  const centro = { x: caixa.x + token.x, y: caixa.y + token.y }
-  const raio = (GRID * token.size) / 2
+  const centro = await naTela(page, token)
+  const raio = ((GRID * token.size) / 2) * centro.escala
 
   // Deselecionar ANTES de medir: token selecionado ganha um anel da cor de
   // seleção (pixi/tokensRenderer.ts), que sujaria a amostra.
-  await page.mouse.click(centro.x + raio * 5, centro.y + raio * 4)
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
-  await page.waitForTimeout(PAINT_MS)
+  await largarASelecao(page)
 
   const noCentro = await corNaTela(page, centro.x, centro.y)
   const acimaDoCentro = await corNaTela(page, centro.x, centro.y - raio * 0.4)
@@ -454,9 +493,6 @@ test('a foto que a pessoa acabou de escolher tem de ser a que aparece no token a
   await discoComDuasFotos(page)
   await enterEditor(page)
 
-  const caixa = await page.locator('canvas').boundingBox()
-  if (!caixa) throw new Error('canvas sem bounding box')
-
   // ── o bicho nasce com a foto vermelha e vai para a estante ───────────────
   await criarTokenComFoto(page, 'Bicho')
   await abrirNoMapa(page)
@@ -465,7 +501,7 @@ test('a foto que a pessoa acabou de escolher tem de ser a que aparece no token a
   await expect(page.getByRole('button', { name: 'Colocar Bicho no mapa' })).toBeVisible({ timeout: 15_000 })
 
   const bicho = await ondeEstaOUltimoToken(page)
-  const centro = { x: caixa.x + bicho.x, y: caixa.y + bicho.y }
+  const centro = await naTela(page, bicho)
   await page.waitForTimeout(PAINT_MS)
   const antesDaTroca = await corNaTela(page, centro.x, centro.y)
   expect(
@@ -500,14 +536,12 @@ test('a foto que a pessoa acabou de escolher tem de ser a que aparece no token a
   // ── o disco estava certo o tempo todo: o item novo volta VERDE ───────────
   await abrirPaginaDoLivro(page, 'Acervo')
   await page.getByRole('button', { name: 'Colocar Bicho (2) no mapa' }).click()
+  await escolherNaFicha(page, 'Bicho (2)')
   await expect(page.locator('#lb-token-name')).toHaveValue('Bicho (2)', { timeout: 15_000 })
 
   const trazido = await ondeEstaOUltimoToken(page)
-  const centroTrazido = { x: caixa.x + trazido.x, y: caixa.y + trazido.y }
-  const raioTrazido = (GRID * trazido.size) / 2
-  await page.mouse.click(centroTrazido.x + raioTrazido * 5, centroTrazido.y + raioTrazido * 4)
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
-  await page.waitForTimeout(PAINT_MS)
+  const centroTrazido = await naTela(page, trazido)
+  await largarASelecao(page)
 
   const corDoTrazido = await corNaTela(page, centroTrazido.x, centroTrazido.y)
   expect(

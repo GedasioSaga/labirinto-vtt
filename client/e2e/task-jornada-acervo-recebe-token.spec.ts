@@ -33,7 +33,7 @@
 // o resto do app roda de verdade. Toda afirmação é sobre o que está na tela.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro, abrirNoMapa } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
 
 /** 64x64 px: metade de cima #ff00ff, metade de baixo #00c853. */
 const FOTO_BASE64 =
@@ -206,6 +206,9 @@ async function adicionarToken(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 20 })
   await campo.press('Enter')
+  // Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026): ela o escolhe na lista "Neste mapa" da página Ficha.
+  await abrirPaginaDoLivro(page, 'Ficha')
+  await livroDoMestre(page).getByRole('button', { name: `${nome} Token` }).click()
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' }), 'o token não nasceu no mapa').toBeVisible({
     timeout: POLL_MS,
   })
@@ -268,7 +271,7 @@ test('(a) depois de "Adicionar token" sem foto, o acervo diz na tela que guarda 
   await expect(acervo, 'a seção do acervo não está na tela').toBeVisible({ timeout: POLL_MS })
 
   await adicionarToken(page, 'Goblin')
-  // O token novo traz a Ficha à frente; o mestre volta ao marcador Acervo para ler a estante.
+  // A ficha do token está à frente; o mestre volta ao marcador Acervo para ler a estante.
   await abrirPaginaDoLivro(page, 'Acervo')
 
   await expect(
