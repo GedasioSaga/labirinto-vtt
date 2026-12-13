@@ -81,12 +81,36 @@ async function maiorTarefaLonga(page: Page, desde: number): Promise<number> {
   return maior
 }
 
+/**
+ * O mapa à vista entre os dois livros, abaixo do nome da cena e acima da dica da ferramenta. O canvas ocupa a janela
+ * inteira, por baixo dos livros: a foto dele pegava também o botão sob o mouse e o Desfazer/Refazer do topo.
+ */
+const MAPA_A_VISTA = { x: 340, y: 70, width: 760, height: 640 }
+
+async function fotoDoMapa(page: Page): Promise<Png> {
+  return page.screenshot({ clip: MAPA_A_VISTA, animations: 'disabled' })
+}
+
+/** As imagens dos móveis são geradas em fatias; até lá o mapa mostra o desenho de linhas provisório, que também "para". */
+async function imagensProntas(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const raster = (await import('/src/pixi/rasterDosMoveis.ts')).rasterDosMoveis()
+          return raster.prontas > 0 && raster.naFila === 0
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+}
+
 async function fotoParada(page: Page): Promise<Png> {
-  const canvas = page.locator('canvas').first()
-  let anterior = await canvas.screenshot({ animations: 'disabled' })
+  await imagensProntas(page)
+  let anterior = await fotoDoMapa(page)
   for (let i = 0; i < 40; i += 1) {
     await page.waitForTimeout(150)
-    const atual = await canvas.screenshot({ animations: 'disabled' })
+    const atual = await fotoDoMapa(page)
     if (atual.equals(anterior)) return atual
     anterior = atual
   }
@@ -154,7 +178,7 @@ test('editor sem ?obra (o padrão da MT12): "Desenho" troca a mesa para linhas, 
   const desfeita = await fotoParada(page)
   const sobrou = await pixelsQueMudam(page, antes, desfeita)
   const maior = await maiorTarefaLonga(page, noClique)
-  console.log(`[medida] editor: Linhas muda ${mudou} px do canvas; depois do Ctrl+Z sobram ${sobrou} px; maior tarefa longa nos cliques ${maior.toFixed(0)} ms`)
+  console.log(`[medida] editor: Linhas muda ${mudou} px do mapa à vista; depois do Ctrl+Z sobram ${sobrou} px; maior tarefa longa nos cliques ${maior.toFixed(0)} ms`)
   expect(mudou).toBeGreaterThan(MINIMO_DE_PIXELS_QUE_MUDAM)
   expect(sobrou).toBeLessThan(MINIMO_DE_PIXELS_QUE_MUDAM / 20)
   expect(maior).toBeLessThan(TETO_DA_TAREFA_LONGA_MS)
