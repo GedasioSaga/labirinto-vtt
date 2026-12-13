@@ -153,6 +153,9 @@ test.beforeEach(async ({ page }) => {
     store.loadMap(mapFactory.createEmptyMap('map_e2e_porta_buraco', 'E2E Porta sem buraco', 30, 20, 64))
     store.setActiveTool('select')
   })
+  // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera 1:1, em que o px de mundo é o px do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 })
 
 test('1. trocar Portão por Normal: a parede aparece de volta onde o vão encolheu', async ({ page }) => {
