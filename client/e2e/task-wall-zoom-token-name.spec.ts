@@ -101,7 +101,7 @@ test('1. zoom 50%: parede exterior continua com pixel diferente do fundo', async
     .toBe(true)
 })
 
-test('2. adicionar token pedindo o nome: nasce no centro visível, selecionado, com o nome no painel', async ({ page }) => {
+test('2. adicionar token pedindo o nome: nasce na casa do centro visível, e um clique nele mostra o nome no painel', async ({ page }) => {
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   const nameInput = page.getByLabel('Nome do novo token')
   await expect(nameInput).toBeFocused()
@@ -110,18 +110,25 @@ test('2. adicionar token pedindo o nome: nasce no centro visível, selecionado, 
   await nameInput.press('Enter')
 
   await expect.poll(async () => (await getTokens(page)).map((t) => t.name)).toEqual(['Ana Guerreira'])
-  await expect(page.locator('#lb-token-name')).toHaveValue('Ana Guerreira')
-
-  const expectedCenter = await page.evaluate(async () => {
+  // Na grade quadrada o token assenta no meio da casa em que o centro da vista cai (26/11/2026, a421d09f3).
+  const { esperado, naTela } = await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')
     const host = document.querySelector<HTMLElement>('.lb-editor__canvas')
     if (!host) throw new Error('.lb-editor__canvas ausente')
-    const { camera } = mod.useMapStore.getState()
-    return { x: (host.clientWidth / 2 - camera.x) / camera.scale, y: (host.clientHeight / 2 - camera.y) / camera.scale }
+    const { camera, map } = mod.useMapStore.getState()
+    const meioDaCasa = (mundo: number) => Math.floor(mundo / map.grid) * map.grid + map.grid / 2
+    const esperado = { x: meioDaCasa((host.clientWidth / 2 - camera.x) / camera.scale), y: meioDaCasa((host.clientHeight / 2 - camera.y) / camera.scale) }
+    const caixa = host.getBoundingClientRect()
+    return { esperado, naTela: { x: caixa.left + camera.x + esperado.x * camera.scale, y: caixa.top + camera.y + esperado.y * camera.scale } }
   })
   const [created] = await getTokens(page)
-  expect({ x: created.x, y: created.y }).toEqual(expectedCenter)
-  expect(expectedCenter.x).toBeGreaterThan(0)
+  expect({ x: created.x, y: created.y }).toEqual(esperado)
+  expect(esperado.x).toBeGreaterThan(0)
+
+  // Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026): o clique nele abre a ficha.
+  await expect(page.locator('#lb-token-name')).toHaveCount(0)
+  await page.mouse.click(naTela.x, naTela.y)
+  await expect(page.locator('#lb-token-name')).toHaveValue('Ana Guerreira')
 
   // Renomear pelo painel atualiza o token.
   await page.locator('#lb-token-name').fill('Ana, a Guerreira')
