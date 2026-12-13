@@ -20,6 +20,7 @@
 // apareceu. Sem isso, um mapa que nunca desenhou nada passaria no teste.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { livroDoMestre } from './helpers/livroDoMestre'
 
 /** Folga para o Pixi terminar de pintar antes de fotografar (mesmo valor das jornadas irmãs). */
 const PINTURA_MS = 400
@@ -78,6 +79,16 @@ async function quantosPinos(page: Page): Promise<number> {
   })
 }
 
+/**
+ * Cravar não seleciona mais o pino (decisão 15 do mestre, 12/11/2026, 804ebc558): o segundo toque, com a
+ * mesma ferramenta, é que o abre. Só a ficha de um pino aberto tem como apagá-lo.
+ */
+async function abrirOPino(page: Page, alvo: { x: number; y: number }): Promise<void> {
+  await tocarComoPessoa(page, alvo.x, alvo.y)
+  await expect(livroDoMestre(page).getByRole('button', { name: /^Apagar pino/ }).first(), 'tocar no pino cravado não abriu a ficha dele').toBeVisible({ timeout: 5000 })
+  expect(await quantosPinos(page), 'o segundo toque deveria abrir o pino, e não cravar outro').toBe(1)
+}
+
 for (const tecla of ['Delete', 'Backspace']) {
   test(`o mestre crava um pino e ${tecla} tira o pino do mapa`, async ({ page }) => {
     test.setTimeout(90_000)
@@ -102,6 +113,7 @@ for (const tecla of ['Delete', 'Backspace']) {
     const comPino = await page.screenshot({ clip: recorteAoRedor(alvo) })
     expect(comPino.equals(semPino), 'controle positivo: o clique com a ferramenta de Pino não desenhou nada onde o mestre clicou').toBe(false)
     expect(await quantosPinos(page), 'o mapa deveria ter um pino depois do clique').toBe(1)
+    await abrirOPino(page, alvo)
 
     await page.keyboard.press(tecla)
     await page.waitForTimeout(PINTURA_MS)
@@ -129,6 +141,8 @@ test('depois de Esc, Delete não apaga o pino que o mestre largou', async ({ pag
   await tocarComoPessoa(page, alvo.x, alvo.y)
   await page.waitForTimeout(PINTURA_MS)
   expect(await quantosPinos(page), 'controle positivo: o clique precisa ter criado o pino').toBe(1)
+  // Escolhido de verdade: sem isto, o Delete não teria alvo nem sem o Esc.
+  await abrirOPino(page, alvo)
 
   await page.keyboard.press('Escape')
   await page.waitForTimeout(PINTURA_MS)
