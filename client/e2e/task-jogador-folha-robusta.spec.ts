@@ -39,6 +39,8 @@ const MEIAS_VOLTAS = 50
 /** Voltas antes de contar: a primeira abertura carrega fonte, cria a fileira de abas e aquece o JIT (e o Pixi novo, depois da perda). */
 const AQUECIMENTO = 5
 const TECLADO_PX = 320
+/** O canvas do mapa é o que publica a câmera: o dado da bandeja tem canvas próprio (só dele). */
+const CANVAS_DO_MAPA = 'canvas[data-camera]'
 
 function ficha(id: string, name: string, p: { x: number; y: number }, color: string): Token {
   return { id, characterId: null, name, x: p.x, y: p.y, size: 1, image: null, color }
@@ -79,7 +81,7 @@ async function jogadorEntra(page: Page): Promise<Mandar> {
   if (playerId === null) throw new Error('o mestre não deu boas-vindas')
   despachar(sessao.assignToken(playerId, 'tok-ana').outbound)
   despachar(sessao.broadcast(mapa).outbound)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator(CANVAS_DO_MAPA)).toBeVisible()
   await expect(page.locator('[data-own-tokens]')).toHaveAttribute('data-own-tokens', 'tok-ana')
   return (msg) => despachar([{ clientId: CLIENTE, msg }])
 }
@@ -107,7 +109,7 @@ function contarContextosPerdidos(): void {
 }
 
 interface EstadoDoMapa {
-  /** Quantos canvas há na página: o morto que ficasse junto do novo daria 2. */
+  /** Quantos canvas de mapa há na página: o morto que ficasse junto do novo (ele guarda o `data-camera`) daria 2. */
   canvases: number
   /** O carimbo do canvas do mapa (`null` = um canvas que o teste ainda não carimbou). */
   carimbo: string | null
@@ -118,28 +120,28 @@ interface EstadoDoMapa {
 
 /** O canvas do mapa e o estado do contexto dele. `carimbar` marca o canvas, para saber depois se ainda é o mesmo. */
 async function estadoDoMapa(page: Page, carimbar: string | null = null): Promise<EstadoDoMapa> {
-  return page.evaluate((carimbo) => {
+  return page.evaluate(({ carimbo, seletor }) => {
     const perdas = Number(Reflect.get(window, '__contextosPerdidos'))
-    const canvas = document.querySelector('canvas')
+    const canvas = document.querySelector<HTMLCanvasElement>(seletor)
     // Entre o Pixi morto sair e o novo montar, não há canvas: o `poll` espera.
     if (canvas === null) return { canvases: 0, carimbo: null, perdido: true, perdas }
     if (carimbo !== null) canvas.dataset.carimbo = carimbo
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
-    return { canvases: document.querySelectorAll('canvas').length, carimbo: canvas.dataset.carimbo ?? null, perdido: gl === null || gl.isContextLost(), perdas }
-  }, carimbar)
+    return { canvases: document.querySelectorAll(seletor).length, carimbo: canvas.dataset.carimbo ?? null, perdido: gl === null || gl.isContextLost(), perdas }
+  }, { carimbo: carimbar, seletor: CANVAS_DO_MAPA })
 }
 
 /** Solta o contexto do mapa e não devolve: o que o Chrome do Android fazia, e o Chromium do teste nunca faz sozinho. */
 async function perderOContexto(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const canvas = document.querySelector('canvas')
+  await page.evaluate((seletor) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(seletor)
     if (canvas === null) throw new Error('sem o canvas do mapa')
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
     if (gl === null) throw new Error('o canvas do mapa sem contexto WebGL')
     const perder = gl.getExtension('WEBGL_lose_context')
     if (perder === null) throw new Error('o contexto do mapa sem WEBGL_lose_context')
     perder.loseContext()
-  })
+  }, CANVAS_DO_MAPA)
 }
 
 interface Contas {
