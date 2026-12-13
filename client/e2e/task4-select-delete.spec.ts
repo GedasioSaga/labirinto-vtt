@@ -48,8 +48,19 @@ async function resetMap(page: Page) {
   })
 }
 
-async function selectTool(page: Page, label: 'Selecionar' | 'Parede' | 'Luz' | 'Região') {
+async function selectTool(page: Page, label: 'Selecionar' | 'Parede' | 'Região') {
   await pickTool(page, label)
+}
+
+/**
+ * Desde 09/11/2026 o botão do sol abre o balão "Luz da cena"; quem arma a
+ * ferramenta Luz é o "Pôr uma luz no mapa" de lá.
+ */
+async function armarALuz(page: Page) {
+  await pickTool(page, 'Luz')
+  const luzDaCena = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Luz da cena' }) })
+  await luzDaCena.getByRole('button', { name: /^Pôr uma luz no mapa/ }).click()
+  await expect(luzDaCena).toHaveCount(0)
 }
 
 /**
@@ -106,7 +117,7 @@ test('2. selecionar luz: anel de destaque, Delete apaga', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
-  await selectTool(page, 'Luz')
+  await armarALuz(page)
   await page.mouse.click(box.x + 500, box.y + 500)
   expect((await getMapState(page)).lights.length).toBe(1)
 
@@ -220,7 +231,7 @@ test('7. sem erro de console durante o fluxo completo de seleção+apagar', asyn
   await page.mouse.move(box.x + 600, box.y + 400, { steps: 5 })
   await page.mouse.up()
 
-  await selectTool(page, 'Luz')
+  await armarALuz(page)
   await page.mouse.click(box.x + 700, box.y + 500)
 
   await selectTool(page, 'Região')
@@ -233,6 +244,9 @@ test('7. sem erro de console durante o fluxo completo de seleção+apagar', asyn
     const mod = await import('/src/stores/mapStore.ts')
     mod.useMapStore.getState().addToken({ id: 'tokConsole', characterId: null, name: 'Token', x: 900, y: 400, size: 1, image: null })
   })
+  // Os quatro existem: sem isto, "apagou tudo" passaria com algum que nem nasceu.
+  const criados = await getMapState(page)
+  expect([criados.walls.length, criados.lights.length, criados.regions.length, criados.tokens.length]).toEqual([1, 1, 1, 1])
 
   await selectTool(page, 'Selecionar')
   await page.mouse.click(box.x + 500, box.y + 400)
