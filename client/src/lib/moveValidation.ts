@@ -118,6 +118,8 @@ export interface TokenMoveOptions {
    * A que o recorte nunca entrega (camada, zona oculta, sala secreta) nem barra (`aguaEscondidaDosJogadores`).
    */
   aguaAVista?: (agua: Agua) => boolean
+  /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
+  abismoAVista?: (abismo: Abismo) => boolean
 }
 
 /** Fração da célula entre amostras do trajeto: garante corredor de 1/4 de célula detectado. */
@@ -451,15 +453,25 @@ export function validateTokenMove(
     // Passaria se não fosse o objeto? Então quem barrou foi ele. Parede no mesmo traço continua `wall`.
     const foiObjeto = paredes !== semObjetos && findTokenPath(from, to, semObjetos, map.grid) !== null
     if (!foiObjeto) return { ok: false, reason: 'wall' }
+    // Passaria só com os objetos e os abismos que ele está VENDO (`objetoAVista`, `abismoAVista`)? Então quem barrou
+    // foi um que ele não vê: a recusa é a da parede que ele não vê, e não conta que ali há um objeto ou um buraco.
+    const { objetoAVista, abismoAVista } = options
+    const oQueEleVe =
+      objetoAVista === undefined && abismoAVista === undefined
+        ? paredes
+        : paredesParaAndarDoJogador(
+            map.walls,
+            map,
+            pisoDe(token),
+            from,
+            (prop) => escondido(prop) || objetoAVista?.(prop) === false,
+            carimboEscondido,
+            (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
+          )
+    if (oQueEleVe !== paredes && findTokenPath(from, to, oQueEleVe, map.grid) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.
-    if (temAbismo && findTokenPath(from, to, semParedesDeAbismo(paredes), map.grid) !== null) return { ok: false, reason: 'abismo' }
-    // E passaria só com os objetos que ele está VENDO (`objetoAVista`)? Então quem barrou foi um que ele
-    // não vê: a recusa é a da parede que ele não vê, e não conta que ali há um objeto.
-    const aVista = options.objetoAVista
-    const soOsQueEleVe =
-      aVista === undefined ? paredes : paredesParaAndarDoJogador(map.walls, map, pisoDe(token), from, (prop) => escondido(prop) || !aVista(prop), carimboEscondido)
-    const foiUmQueEleVe = soOsQueEleVe === paredes || findTokenPath(from, to, soOsQueEleVe, map.grid) === null
-    return { ok: false, reason: foiUmQueEleVe ? 'objeto' : 'wall' }
+    if (temAbismo && findTokenPath(from, to, semParedesDeAbismo(oQueEleVe), map.grid) !== null) return { ok: false, reason: 'abismo' }
+    return { ok: false, reason: 'objeto' }
   }
 
   for (let i = 1; i < path.length; i += 1) {

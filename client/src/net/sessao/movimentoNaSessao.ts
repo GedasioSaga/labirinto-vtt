@@ -1,4 +1,4 @@
-import { type MapData, type Token, type Wall, type RegionPoint, type Prop, type Agua } from '../../types/map'
+import { type MapData, type Token, type Wall, type RegionPoint, type Prop, type Abismo, type Agua } from '../../types/map'
 import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { type TokenMoveMessage, type HostMessage, type PinTravelCancelReason } from '../protocol'
 import { validateTokenMove, type TokenMoveOptions, type TokenMoveRejection } from '../../lib/moveValidation'
@@ -137,6 +137,14 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     return (agua) => (ids ??= new Set((recorte.aguas ?? []).map((a) => a.id))).has(agua.id)
   }
 
+  /** ABISMO: o par de `aguaNaTela` (`abismoAVista` em `lib/moveValidation.ts`). O recorte manda o pintado a pincel na mesma lista, com o mesmo id. */
+  function abismoNaTela(playerId: string, mapId: string): (abismo: Abismo) => boolean {
+    const recorte = telaDoJogador.get(playerId)
+    if (recorte === undefined || recorte.id !== mapId) return () => false
+    let ids: Set<string> | null = null
+    return (abismo) => (ids ??= new Set((recorte.abismos ?? []).map((a) => a.id))).has(abismo.id)
+  }
+
   function handleMove(clientId: string, msg: TokenMoveMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
@@ -189,7 +197,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const objetoAVista = objetoNaTela(playerId, scene.map.id)
     // A água também: a que ele não está vendo barra igual, sem dizer que é água.
     const aguaAVista = aguaNaTela(playerId, scene.map.id)
-    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista })
+    const abismoAVista = abismoNaTela(playerId, scene.map.id)
+    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista, abismoAVista })
     if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
     // CLICAR PARA ANDAR: o trecho marcado anda só no que ele conhece (a conta da
     // tela dele, aqui no host). Depois de todas as recusas de sempre: a marca só acrescenta.
@@ -202,7 +211,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
     if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
     // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`).
-    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, objetoAVista, aguaAVista)
+    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista })
     if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
     // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre) e vão na resposta.
     const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
@@ -252,23 +261,21 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
    * (`moveTokenWithVehicle`). `null` = a ficha não é motorista.
    * CONSTRUÇÕES (12/11/2026, decisão do mestre): o objeto que barra a ficha do
    * jogador barra também o veículo que ele dirige (`objetosBarram`); a recusa
-   * "Objeto no caminho" só do objeto que está na tela dele (`objetoAVista`); a água que barra, também
-   * (`aguaAVista`).
+   * "Objeto no caminho" só do objeto que está na tela dele (`aVista`); a água que barra e o abismo, também.
    */
   function driveVehicleStep(
     map: MapData,
     driverId: string,
     x: number,
     y: number,
-    objetoAVista: TokenMoveOptions['objetoAVista'],
-    aguaAVista: TokenMoveOptions['aguaAVista'],
+    aVista: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'>,
   ): { ok: true; vehicleId: string; x: number; y: number } | { ok: false; reason: TokenMoveRejection } | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
     if (target === null || vehicle === undefined) return null
     if (vehicle.locked === true) return { ok: false, reason: 'locked' }
     if (estaCongelada(vehicle) || congeladaPresaA(map, [vehicle.id]) !== null) return { ok: false, reason: 'congelado' }
-    const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, objetoAVista, aguaAVista })
+    const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, ...aVista })
     if (!step.ok) return { ok: false, reason: step.reason }
     return { ok: true, ...target }
   }
