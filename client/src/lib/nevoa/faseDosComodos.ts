@@ -5,7 +5,8 @@ import { roomHasRoof, roomIsComodo } from '../roomOps'
 import { isUsablePolygon } from './salaSecreta'
 import { computeContourSamples, interiorSamples, mostly } from './amostras'
 import { type Exploration, isPointExplored } from '../exploration'
-import { pointInRing, signedArea } from '../floorContour'
+import { signedArea } from '../floorContour'
+import { dentroDoAnel } from '../faixasDoPoligono'
 import { cacheDoRecorte } from '../cacheDoRecorte'
 import { chaveDoEscondido } from '../agua/recorte'
 import { hasLineOfSight } from '../visibility'
@@ -260,7 +261,7 @@ export function faseDosComodos(ctx: {
         box.minY <= b.maxY &&
         open.some(
           (p) =>
-            p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY && pointInRing(p, b.ring) && !inSecretRoom(p) && (cobertoDeCima === null || !cobertoDeCima(p)),
+            p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY && dentroDoAnel(p, b.ring) && !inSecretRoom(p) && (cobertoDeCima === null || !cobertoDeCima(p)),
         ),
     )
   }

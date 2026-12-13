@@ -2,8 +2,9 @@ import type { DoorState, Drawing, FloorPiece, MapData, MapMarker, Pin, Region, R
 import { recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_VISION_PROBE, doorSamples, drawingSamplePoints, FLOOR_SEEN_DEPTH, floorPieceSamples, interiorSamples, mostly, PEEK_WALL_HIT, stairSamples, wallLineSamples, wallMidpoint, wallSeenSamples, wallSideSamples } from './amostras'
-import { type BoxedRoom, boxOf, boxRings, inAnyRing, inRoomStrictly, ringReachesInto } from './caixas'
-import { NESTING_TOLERANCE, pointInPolygonInclusive } from '../roomNesting'
+import { type BoxedShape, boxOf, boxRings, inAnyRing, inRoomStrictly, ringReachesInto } from './caixas'
+import { NESTING_TOLERANCE } from '../roomNesting'
+import { dentroOuNaBorda } from '../faixasDoPoligono'
 import { type Exploration, exploredCellInside, isPointExplored } from '../exploration'
 import { drawingOutline, floorInCells, floorPieceForPlayer, wallRunsWhere } from './pincelNoChao'
 import { doorForPlayer, unseenDoor, withoutLock } from './pecasParaJogador'
@@ -159,7 +160,8 @@ export function faseDaMemoria(ctx: {
   const ringEntersShape = (points: readonly RegionPoint[]): boolean => {
     const box = boxOf(points)
     if (box === null) return false
-    const shape: BoxedRoom = { id: '', points: [...points], ...box }
+    // A própria lista, não uma cópia: as faixas dela ficam guardadas de um passo a outro (`lib/faixasDoPoligono.ts`).
+    const shape: BoxedShape = { points, ...box }
     return rings.some(
       (b) =>
         b.maxX >= box.minX &&
@@ -179,7 +181,7 @@ export function faseDaMemoria(ctx: {
           p.x <= b.maxX + NESTING_TOLERANCE &&
           p.y >= b.minY - NESTING_TOLERANCE &&
           p.y <= b.maxY + NESTING_TOLERANCE &&
-          pointInPolygonInclusive(p, b.ring),
+          dentroOuNaBorda(p, b.ring),
       ),
     )
   /**

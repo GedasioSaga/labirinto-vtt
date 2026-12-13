@@ -4,9 +4,9 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { Region, RegionPoint } from '../../types/map'
-import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
+import { NESTING_TOLERANCE } from '../roomNesting'
 import { cacheDoRecorte, porReferencia } from '../cacheDoRecorte'
-import { pointInRing } from '../floorContour'
+import { dentroDoAnel, dentroOuNaBorda, naBordaDoPoligono } from '../faixasDoPoligono'
 
 /** Folga da caixa envolvente do anel de visão, em px de mundo; muito acima do erro de arredondamento. */
 const BBOX_SLACK = 1e-3
@@ -19,7 +19,12 @@ const BBOX_SLACK = 1e-3
  */
 const SEEN_INSIDE_DEPTH = 2
 
-export interface BoxedRoom extends Box {
+/** Forma fechada com a caixa pronta: Sala, desenho com área, área de paredes. */
+export interface BoxedShape extends Box {
+  points: readonly RegionPoint[]
+}
+
+export interface BoxedRoom extends BoxedShape {
   id: string
   points: RegionPoint[]
 }
@@ -32,14 +37,14 @@ export function boxRooms(regions: readonly Region[]): BoxedRoom[] {
 }
 
 /** Ponto ESTRITAMENTE dentro do cômodo: em cima da parede (com `depth` de folga) ainda é fora. */
-export function inRoomStrictly(room: BoxedRoom, p: RegionPoint, depth: number = NESTING_TOLERANCE): boolean {
+export function inRoomStrictly(room: BoxedShape, p: RegionPoint, depth: number = NESTING_TOLERANCE): boolean {
   return (
     p.x >= room.minX &&
     p.x <= room.maxX &&
     p.y >= room.minY &&
     p.y <= room.maxY &&
-    pointInPolygonInclusive(p, room.points) &&
-    !pointOnPolygonBorder(p, room.points, depth)
+    dentroOuNaBorda(p, room.points) &&
+    !naBordaDoPoligono(p, room.points, depth)
   )
 }
 
@@ -50,7 +55,7 @@ export function inRoomInclusive(room: BoxedRoom, p: RegionPoint): boolean {
     p.x <= room.maxX + NESTING_TOLERANCE &&
     p.y >= room.minY - NESTING_TOLERANCE &&
     p.y <= room.maxY + NESTING_TOLERANCE &&
-    pointInPolygonInclusive(p, room.points)
+    dentroOuNaBorda(p, room.points)
   )
 }
 
@@ -60,7 +65,7 @@ export function inRoomInclusive(room: BoxedRoom, p: RegionPoint): boolean {
  * porta pode ter todos os vértices EM CIMA das paredes do corredor (batente e
  * parede do fundo), mas a aresta entre eles atravessa o corredor por dentro.
  */
-export function ringReachesInto(ring: readonly RegionPoint[], room: BoxedRoom, counts: (p: RegionPoint) => boolean): boolean {
+export function ringReachesInto(ring: readonly RegionPoint[], room: BoxedShape, counts: (p: RegionPoint) => boolean): boolean {
   const n = ring.length
   for (let i = 0; i < n; i += 1) {
     const a = ring[i]
@@ -127,6 +132,38 @@ export const ZONE_BUCKET = 512
 export const zoneBucketKey = (bx: number, by: number): number => (bx + 32768) * 65536 + (by + 32768)
 /** Zona que cobre mais blocos que isto fica fora do índice (testada sempre). */
 export const ZONE_BUCKET_MAX = 4096
+/** Índice de bloco além disto, para qualquer lado, não cabe na chave (`zoneBucketKey`). */
+const BLOCO_MAX = 30000
+const SEM_ITENS: readonly never[] = []
+
+/**
+ * ÍNDICE POR BLOCO (0.6.39): os `itens` cuja caixa pode conter o ponto, na ordem original. O recorte pergunta o teto de
+ * dezenas de milhares de pontos a cada passo da ficha, e quase todos estão longe de todo prédio. Quem chama ainda
+ * confere cada um da lista (o bloco só descarta os de longe). Nasce e morre com o recorte: nada fica guardado.
+ * Caixa que não cabe no índice (sem fim, longe ou grande demais): a lista inteira, sempre.
+ */
+export function porBloco<T extends Box>(itens: readonly T[]): (p: RegionPoint) => readonly T[] {
+  // Sem o cache (teste de igualdade), o caminho antigo: item a item.
+  if (itens.length <= 1 || !cacheDoRecorte.ligado) return () => itens
+  const blocos = new Map<number, T[]>()
+  for (const item of itens) {
+    const bx0 = Math.floor(item.minX / ZONE_BUCKET)
+    const bx1 = Math.floor(item.maxX / ZONE_BUCKET)
+    const by0 = Math.floor(item.minY / ZONE_BUCKET)
+    const by1 = Math.floor(item.maxY / ZONE_BUCKET)
+    const cabe = [bx0, bx1, by0, by1].every((b) => Math.abs(b) <= BLOCO_MAX) && (bx1 - bx0 + 1) * (by1 - by0 + 1) <= ZONE_BUCKET_MAX
+    if (!cabe) return () => itens
+    for (let bx = bx0; bx <= bx1; bx += 1) {
+      for (let by = by0; by <= by1; by += 1) {
+        const chave = zoneBucketKey(bx, by)
+        const bloco = blocos.get(chave)
+        if (bloco === undefined) blocos.set(chave, [item])
+        else bloco.push(item)
+      }
+    }
+  }
+  return (p) => blocos.get(zoneBucketKey(Math.floor(p.x / ZONE_BUCKET), Math.floor(p.y / ZONE_BUCKET))) ?? SEM_ITENS
+}
 
 export interface BoxedRing extends Box {
   ring: RegionPoint[]
@@ -136,7 +173,8 @@ export interface BoxedRing extends Box {
  * Invariante de performance: anel de visão tem ~mil vértices e é testado para
  * cada entidade. Ponto fora da caixa envolvente (com folga para o
  * arredondamento da intersecção do pointInRing) nunca está dentro do anel,
- * então a caixa descarta a maioria sem mudar o resultado.
+ * então a caixa descarta a maioria sem mudar o resultado. Quem passa por ela lê
+ * só as arestas na altura dele (`lib/faixasDoPoligono.ts`).
  */
 export function boxRings(rings: readonly RegionPoint[][]): BoxedRing[] {
   return rings.flatMap((ring) => {
@@ -147,7 +185,7 @@ export function boxRings(rings: readonly RegionPoint[][]): BoxedRing[] {
 }
 
 export function inAnyRing(boxed: readonly BoxedRing[], point: RegionPoint): boolean {
-  return boxed.some((b) => point.x >= b.minX && point.x <= b.maxX && point.y >= b.minY && point.y <= b.maxY && pointInRing(point, b.ring))
+  return boxed.some((b) => point.x >= b.minX && point.x <= b.maxX && point.y >= b.minY && point.y <= b.maxY && dentroDoAnel(point, b.ring))
 }
 
 /**

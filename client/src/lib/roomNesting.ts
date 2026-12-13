@@ -30,8 +30,9 @@ const FOLGA_DO_ATALHO = 1e-9
  * `distanceToSegment(p, a, b) <= tolerancia`, com o MESMO resultado, sem a raiz na maioria das arestas (caça 12/11,
  * O1 passo 2: `Math.hypot` por aresta pesava no recorte do jogador de dia). O quadrado da distância decide quando está
  * claramente dentro ou fora; perto da fronteira (dentro da folga), a conta de antes decide.
+ * EXPORTADO para `lib/faixasDoPoligono.ts`: a borda por faixa de altura tem de ser esta conta.
  */
-function pertoDoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint, tolerancia: number): boolean {
+export function pertoDoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint, tolerancia: number): boolean {
   // Folga zero, negativa ou estranha: só a conta de antes.
   if (!(tolerancia > 0) || !Number.isFinite(tolerancia)) return distanceToSegment(p, a, b) <= tolerancia
   const dx = b.x - a.x

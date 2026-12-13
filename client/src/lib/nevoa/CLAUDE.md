@@ -24,7 +24,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 
 - `raio.ts`: o raio de visão (número ou por ficha) e as marcas que viajam nele (noite, período, cegas).
 - `tiposDaVista.ts`: os tipos do que o recorte recebe e devolve (`PlayerMapView`, `PlayerOnlyView`, `GroupViewer`...).
-- `caixas.ts`: caixa envolvente de anel, sala e zona; o índice de zonas por bloco; amostras dentro de anéis.
+- `caixas.ts`: caixa envolvente de anel, sala e zona; o índice por bloco de mundo (o das zonas e o `porBloco`, dos tetos);
+  amostras dentro de anéis. Ponto dentro de anel, sala ou teto é por `lib/faixasDoPoligono.ts` (0.6.39): a mesma resposta
+  de `pointInRing`, `pointInPolygonInclusive` e `pointOnPolygonBorder`, lendo só as arestas na altura do ponto. A faixa é
+  guardada pela lista de pontos: só pergunte por ela de lista imutável. Nova pergunta por ponto neste recorte usa essas.
 - `salaSecreta.ts`: zona oculta ativa, sala secreta, teto; os anéis que o jogador não vê nem lembra (a zona oculta não entra neles); Salas que podem ser dadas.
 - `raioDaSala.ts`: o raio de visão que a Sala impõe a quem está dentro.
 - `amostras.ts`: os pontos testados em parede, porta, desenho, objeto, escada, chão e borda da ficha.

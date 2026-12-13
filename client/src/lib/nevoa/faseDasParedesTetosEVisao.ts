@@ -1,6 +1,7 @@
 import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './paredesDaPortaSecreta'
 import { isUsablePolygon, roofRoomsOf, strictlyInside } from './salaSecreta'
-import { boxOf, boxRings, type ClosedRoof, inAnyRing } from './caixas'
+import { boxOf, boxRings, type ClosedRoof, inAnyRing, porBloco } from './caixas'
+import { dentroOuNaBorda } from '../faixasDoPoligono'
 import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from '../roomNesting'
 import type { FloorPiece, Light, MapData, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { type Glimpse, glimpsesThroughOpenings } from './vislumbres'
@@ -154,7 +155,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     ]
   })
   const inRoof = (roof: ClosedRoof, p: RegionPoint): boolean =>
-    p.x >= roof.minX && p.x <= roof.maxX && p.y >= roof.minY && p.y <= roof.maxY && pointInPolygonInclusive(p, roof.points)
+    p.x >= roof.minX && p.x <= roof.maxX && p.y >= roof.minY && p.y <= roof.maxY && dentroOuNaBorda(p, roof.points)
   /** Token EM CIMA do muro não abre o teto: para quem quer entrar, a borda conta como fora. */
   const opensRoof = (roof: ClosedRoof): boolean =>
     !olhoDeCima &&
@@ -163,8 +164,10 @@ export function faseDasParedesTetosEVisao(ctx: {
   // Sala quebrada nunca abre: quem não sabe onde estão as paredes não sabe dizer que o jogador entrou.
   const closedRoofs = roofBoxes.filter((roof) => roof.broken || !opensRoof(roof))
   const closedRoofIds = new Set(closedRoofs.map((roof) => roof.id))
+  /** Os tetos fechados perto do ponto, na ordem de `closedRoofs`: quem não está na lista não o contém. */
+  const closedRoofsNear = porBloco(closedRoofs)
   /** Dentro de algum prédio de teto fechado, cone pelo vão ou não. Só para o chão que sai da conta da visão. */
-  const underClosedRoof = (point: RegionPoint): boolean => closedRoofs.some((roof) => inRoof(roof, point))
+  const underClosedRoof = (point: RegionPoint): boolean => closedRoofsNear(point).some((roof) => inRoof(roof, point))
   /**
    * CONE PELO VÃO (`PlayerMapView.glimpses`), preenchido logo depois da visão
    * da autoridade — antes de qualquer pergunta sobre conteúdo. A única conta
@@ -178,7 +181,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     glimpses.some((g) => g.roof === roof && inRoof(roof, point) && inAnyRing(g.sight, point) && inAnyRing(g.authority, point))
   const inGlimpse = (point: RegionPoint): boolean => glimpses.some((g) => inGlimpseOf(g.roof, point))
   /** Escondido pelo teto: dentro de prédio de teto fechado, fora do cone pelo vão (`inGlimpseOf`). */
-  const inClosedRoof = (point: RegionPoint): boolean => closedRoofs.some((roof) => inRoof(roof, point) && !inGlimpseOf(roof, point))
+  const inClosedRoof = (point: RegionPoint): boolean => closedRoofsNear(point).some((roof) => inRoof(roof, point) && !inGlimpseOf(roof, point))
   /**
    * Ponto que o jogador não recebe por causa da SALA: secreta ou de teto
    * fechado — menos o cone pelo vão (já fora de `inClosedRoof`) e menos o cone
@@ -267,7 +270,8 @@ export function faseDasParedesTetosEVisao(ctx: {
     if (closedRoofs.length === 0) return undefined
     if (w.regionId !== undefined && visibleRoofIds.has(w.regionId)) return undefined
     const samples = wallSamples(w)
-    return closedRoofs.find((roof) => samples.every((p) => inRoof(roof, p)) && samples.some((p) => !pointOnPolygonBorder(p, roof.points)))
+    // O teto que tem todas as amostras tem a primeira.
+    return closedRoofsNear(samples[0]).find((roof) => samples.every((p) => inRoof(roof, p)) && samples.some((p) => !pointOnPolygonBorder(p, roof.points)))
   }
   /**
    * Parede de dentro do prédio que o cone pelo vão alcança: parede comum sai
@@ -298,12 +302,13 @@ export function faseDasParedesTetosEVisao(ctx: {
     const topRoofIds = new Set(
       roofs.filter((roof) => !roofs.some((outer) => outer.id !== roof.id && mostly(roof.points, (p) => inRoof(outer, p)))).map((roof) => roof.id),
     )
+    const roofsNear = roofs === closedRoofs ? closedRoofsNear : porBloco(roofs)
     return (w) => {
       if (w.regionId !== undefined && underIds.has(w.regionId)) return true
       if (roofs.length === 0) return false
       if (w.regionId !== undefined && topRoofIds.has(w.regionId)) return false
       const samples = wallSamples(w)
-      return roofs.some((roof) => samples.every((p) => inRoof(roof, p)) && samples.some((p) => !pointOnPolygonBorder(p, roof.points)))
+      return roofsNear(samples[0]).some((roof) => samples.every((p) => inRoof(roof, p)) && samples.some((p) => !pointOnPolygonBorder(p, roof.points)))
     }
   }
   const isUnderClosedRoof = wallUnderRoofs(closedRoofs)
@@ -812,7 +817,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   const inPeekCone = (point: RegionPoint): boolean => peekRings.length > 0 && inAnyRing(peekRings, point)
   /** Teto fechado que ninguém do jogador está espiando: esconde como sempre. */
   const unpeekedRoofs = closedRoofs.filter((roof) => !peekedRoofIds.has(roof.id))
-  const inUnpeekedRoof = (point: RegionPoint): boolean => unpeekedRoofs.some((roof) => inRoof(roof, point))
+  const unpeekedRoofsNear = porBloco(unpeekedRoofs)
+  const inUnpeekedRoof = (point: RegionPoint): boolean => unpeekedRoofsNear(point).some((roof) => inRoof(roof, point))
   /**
    * O ponto está sob teto fechado para este jogador. Dentro do prédio espiado,
    * o cone de quem está no vão fica de fora; um prédio de teto fechado DENTRO
