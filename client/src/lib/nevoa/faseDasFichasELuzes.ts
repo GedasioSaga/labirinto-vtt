@@ -355,7 +355,9 @@ export function faseDasFichasELuzes(ctx: {
       // BARRA DE VIDA: a ficha de jogador (para todos) e a que ele controla. Vulto e
       // ficha disfarçada de outro saem sem ela: a barra diria que há um jogador por trás.
       health: own || !disfarcada ? barraVistaPeloJogador(barras?.get(t.id), own) : undefined,
-      fotoDaForma: formas?.get(t.id),
+      // A foto da ficha de personagem do colega (a forma, o retrato) diria quem é o "Mercador". A do NPC com nome público
+      // fica: foi o mestre que a ligou para ser vista.
+      fotoDaForma: disfarcada && otherPlayerTokenIds.has(t.id) ? undefined : formas?.get(t.id),
       pastilhas: pastilhas?.get(t.id),
     })
     return shadow ? asShadow(seen) : seen
