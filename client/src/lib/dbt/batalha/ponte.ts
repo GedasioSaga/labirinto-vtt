@@ -10,6 +10,8 @@ import type { AutorDBT, ComandoDBT, EstadoDBT } from './tipos'
  */
 export interface PonteDaBatalhaDBT {
   cena(sceneKey: string): (EstadoDBT & { judge?: JudgeNaCena }) | null
+  /** 0.6.39: tokenId → o nome de AGORA de cada ficha do mapa da cena, como no One Piece (`PonteDaBatalha.nomesNoMapa`). Ausente = vale o do combatente. */
+  nomesNoMapa?(sceneKey: string): ReadonlyMap<string, string>
   /** `ok` = aceito; recusado, `motivo` diz por quê (o host o passa ao jogador, cortado no teto do fio). */
   comando(sceneKey: string, autor: AutorDBT, comando: ComandoDBT): { ok: boolean; motivo?: string }
   desfazer(sceneKey: string, linhaId: string, autor: AutorDBT): boolean

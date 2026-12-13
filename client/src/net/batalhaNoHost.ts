@@ -210,10 +210,12 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
   const contextoDe = (conexao: ConexaoNaBatalha, lugar: LugarNaBatalha, mesa: FichasDaMesa | undefined): ContextoDoJogador => {
     const personagens = mesa?.personagens ?? []
     const equipes = mesa?.equipes
+    const nomesNoMapa = deps.ponte?.nomesNoMapa?.(lugar.sceneKey)
     return {
       playerId: conexao.playerId,
       meusTokens: lugar.meusTokens,
       tokensNoRecorte: new Map(lugar.fichasNaTela.map((ficha) => [ficha.id, ficha.name])),
+      ...(nomesNoMapa === undefined ? {} : { nomesNoMapa }),
       meusPersonagens: lugar.meusPersonagens,
       // Equipe por PERSONAGEM (Q2): NPC nunca, jogador de outra equipe nunca.
       aliados: aliadosDe(lugar.meusPersonagens, equipes, personagens),

@@ -438,6 +438,11 @@ export interface ContextoDoJogador {
   meusTokens: ReadonlySet<string>
   /** tokenId → nome, das fichas que a tela dele TEM agora. Fora daqui, a carta não sai. */
   tokensNoRecorte: ReadonlyMap<string, string>
+  /**
+   * 0.6.39: tokenId → o nome que a ficha tem AGORA no mapa do mestre. O disfarce é o nome da tela diferente DESTE, e não do
+   * que a luta guardou: a ficha renomeada com a luta aberta não virou disfarce. Ausente (o site, a Arena) = vale o guardado.
+   */
+  nomesNoMapa?: ReadonlyMap<string, string>
   /** Os personagens ligados às fichas dele. */
   meusPersonagens: ReadonlySet<string>
   /** `aliadosDe(meusPersonagens, equipes, personagens)`. */

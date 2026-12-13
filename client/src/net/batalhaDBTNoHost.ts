@@ -168,15 +168,19 @@ export function criarBatalhaDBTNoHost(deps: DepsDaBatalhaDBTNoHost): BatalhaDBTN
     return cabe
   }
 
-  const contextoDe = (conexao: ConexaoNaBatalhaDBT, lugar: LugarNaBatalhaDBT, mesa: FichasDaMesaDBT | undefined): ContextoDoJogadorDBT => ({
-    playerId: conexao.playerId,
-    meusTokens: lugar.meusTokens,
-    tokensNoRecorte: new Map(lugar.fichasNaTela.map((ficha) => [ficha.id, ficha.name])),
-    meusPersonagens: lugar.meusPersonagens,
-    // Equipe por PERSONAGEM: NPC nunca, jogador de outra equipe nunca.
-    aliados: aliadosDe(lugar.meusPersonagens, mesa?.equipes, mesa?.personagens ?? SEM_PERSONAGENS),
-    metrosPorCasa: lugar.metrosPorCasa ?? METROS_POR_CASA_PADRAO,
-  })
+  const contextoDe = (conexao: ConexaoNaBatalhaDBT, lugar: LugarNaBatalhaDBT, mesa: FichasDaMesaDBT | undefined): ContextoDoJogadorDBT => {
+    const nomesNoMapa = deps.ponte?.nomesNoMapa?.(lugar.sceneKey)
+    return {
+      playerId: conexao.playerId,
+      meusTokens: lugar.meusTokens,
+      tokensNoRecorte: new Map(lugar.fichasNaTela.map((ficha) => [ficha.id, ficha.name])),
+      ...(nomesNoMapa === undefined ? {} : { nomesNoMapa }),
+      meusPersonagens: lugar.meusPersonagens,
+      // Equipe por PERSONAGEM: NPC nunca, jogador de outra equipe nunca.
+      aliados: aliadosDe(lugar.meusPersonagens, mesa?.equipes, mesa?.personagens ?? SEM_PERSONAGENS),
+      metrosPorCasa: lugar.metrosPorCasa ?? METROS_POR_CASA_PADRAO,
+    }
+  }
 
   /**
    * Os efeitos de `seq` maior que o último passado à conexão. A marca anda

@@ -40,7 +40,7 @@ export function ehDisfarce(carta: CartaDaOrdem, ctx: ContextoDoJogador): boolean
   const minha = ctx.meusTokens.has(carta.tokenId) || (carta.personagemId !== null && ctx.meusPersonagens.has(carta.personagemId))
   if (nomeNaTela === undefined || minha || carta.bando !== undefined) return false
   const personagem = personagemDaCarta(carta, ctx)
-  return ehFichaDisfarcada(nomeNaTela, { nomeDoToken: carta.nome, nomeDaFicha: personagem?.nome, deJogador: personagem?.tipo === 'jogador' })
+  return ehFichaDisfarcada(nomeNaTela, { nomeDoToken: ctx.nomesNoMapa?.get(carta.tokenId) ?? carta.nome, nomeDaFicha: personagem?.nome, deJogador: personagem?.tipo === 'jogador' })
 }
 
 function personagemDaCarta(carta: CartaDaOrdem, ctx: ContextoDoJogador): Personagem | undefined {

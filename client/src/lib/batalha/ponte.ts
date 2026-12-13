@@ -73,6 +73,11 @@ export interface TelaDoPedido {
 export interface PonteDaBatalha {
   /** A cena em batalha, ou `null` (fora de batalha, ou cena desconhecida). */
   cena(sceneKey: string): BatalhaEmTurnos | null
+  /**
+   * 0.6.39: tokenId → o nome de AGORA de cada ficha do mapa da cena (a carta guarda o da inclusão), para o host saber se
+   * a tela de um jogador a mostra disfarçada. A sala o preenche (`net/ponte/aberturaDaSalaNaPonte.ts`). Ausente = vale o da carta.
+   */
+  nomesNoMapa?(sceneKey: string): ReadonlyMap<string, string>
   /** Passa a vez se ela ainda é `esperado`; devolve se passou. Idempotente. */
   passarVez(sceneKey: string, autor: AutorDaAcao, esperado: VezEsperada): boolean
   /** Desfaz a linha se `autor` pode (`podeDesfazer`); devolve se desfez. */

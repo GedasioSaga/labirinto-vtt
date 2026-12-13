@@ -16,7 +16,7 @@ export const ALGUEM_SEM_NOME = 'alguém'
 
 /** A ficha como a batalha a conhece, para saber se a tela do jogador a mostra disfarçada. */
 export interface FichaNaLuta {
-  /** O nome do token na inclusão; ausente = a carta de uma batalha salva de antes não o guardou. */
+  /** O nome do token agora (`ContextoDoJogador.nomesNoMapa`) ou, sem ele, o da inclusão; ausente = a carta de uma batalha salva de antes não o guardou. */
   nomeDoToken: string | undefined
   nomeDaFicha: string | undefined
   deJogador: boolean

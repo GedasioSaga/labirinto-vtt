@@ -211,6 +211,8 @@ export interface ContextoDoJogadorDBT {
   meusTokens: ReadonlySet<string>
   /** tokenId → nome, das fichas que a tela dele tem agora. */
   tokensNoRecorte: ReadonlyMap<string, string>
+  /** 0.6.39: tokenId → o nome que a ficha tem AGORA no mapa do mestre, como no One Piece (`ContextoDoJogador.nomesNoMapa`). Ausente = vale o guardado. */
+  nomesNoMapa?: ReadonlyMap<string, string>
   /** Os personagens ligados às fichas dele de verdade. */
   meusPersonagens: ReadonlySet<string>
   /** Personagens aliados (equipe; `aliadosDe` de lib/batalha/equipes). */
@@ -247,7 +249,7 @@ function ladoDe(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): LadoNaVistaDBT {
 export function ehDisfarce(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
   const nomeNaTela = ctx.tokensNoRecorte.get(c.id)
   const minha = ctx.meusTokens.has(c.id) || (c.personagemId !== null && ctx.meusPersonagens.has(c.personagemId))
-  return nomeNaTela !== undefined && !minha && ehFichaDisfarcada(nomeNaTela, { nomeDoToken: c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
+  return nomeNaTela !== undefined && !minha && ehFichaDisfarcada(nomeNaTela, { nomeDoToken: ctx.nomesNoMapa?.get(c.id) ?? c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
 }
 
 function fichaDoCombatente(c: CombatenteDBT, fichas: Fichas): FichaLida | null {
