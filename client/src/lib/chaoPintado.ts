@@ -136,9 +136,20 @@ function regiaoDeChao(r: Region): boolean {
 
 const SEM_REGIOES: readonly Region[] = []
 
-/** O contorno do desenho cheio: a forma do Balde com o desenho sozinho (quem está por cima não tira chão). */
+const contornoPorDesenho = new WeakMap<Drawing, RegionPoint[] | null>()
+
+/**
+ * O contorno do desenho cheio: a forma do Balde com o desenho sozinho (quem
+ * está por cima não tira chão). Guardado pelo desenho: o que não mudou devolve
+ * a MESMA lista de pontos, e quem guarda conta por ela não refaz nada.
+ */
 function contornoDoDesenhoCheio(d: Drawing): RegionPoint[] | null {
-  return formaDoBalde({ tipo: 'desenho', id: d.id }, SEM_REGIOES, [d])?.contorno ?? null
+  let contorno = contornoPorDesenho.get(d)
+  if (contorno === undefined) {
+    contorno = formaDoBalde({ tipo: 'desenho', id: d.id }, SEM_REGIOES, [d])?.contorno ?? null
+    contornoPorDesenho.set(d, contorno)
+  }
+  return contorno
 }
 
 const formasGuardadas = new WeakMap<readonly Region[], { desenhos: readonly Drawing[]; formas: FormaDeChao[] }>()

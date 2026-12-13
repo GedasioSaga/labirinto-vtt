@@ -31,6 +31,21 @@ function pecaDaAgua(agua: Agua, grid: number): FloorPiece | null {
   return pontos.length < 3 ? null : { ...base, shape: { kind: 'poly', points: pontos } }
 }
 
+const pecaPorAgua = new WeakMap<Agua, { grid: number; peca: FloorPiece | null }>()
+
+/**
+ * A peça da água, guardada por ela: arrastar uma sala não pode trocar a forma
+ * do mar parado, que é por onde o contorno do chão sabe o que mudou
+ * (`floorAmostras.ts`).
+ */
+function pecaGuardadaDaAgua(agua: Agua, grid: number): FloorPiece | null {
+  const guardada = pecaPorAgua.get(agua)
+  if (guardada !== undefined && guardada.grid === grid) return guardada.peca
+  const peca = pecaDaAgua(agua, grid)
+  pecaPorAgua.set(agua, { grid, peca })
+  return peca
+}
+
 const semAsSecretas = new WeakMap<readonly Agua[], Agua[]>()
 
 /**
@@ -76,7 +91,7 @@ export function comAguasComoChao(floor: FloorPiece[], aguas: readonly Agua[] | u
   let porAguas = guardadas.get(floor)
   const guardada = porAguas?.get(aguas)
   if (guardada !== undefined && guardada.grid === grid) return guardada.pecas
-  const dasAguas = aguas.map((a) => pecaDaAgua(a, grid)).filter((p): p is FloorPiece => p !== null)
+  const dasAguas = aguas.map((a) => pecaGuardadaDaAgua(a, grid)).filter((p): p is FloorPiece => p !== null)
   const pecas = dasAguas.length === 0 ? floor : [...floor, ...dasAguas]
   if (porAguas === undefined) {
     porAguas = new WeakMap()

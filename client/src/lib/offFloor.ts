@@ -1,7 +1,8 @@
-import type { Drawing, FloorPiece, MapData, PinceladaDeTextura, Region } from '../types/map'
+import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
 import { pecasQueLimitam } from './terrenoDoChao'
 import { comAguasComoChao } from './agua/comoChao'
 import { celulasDoChaoPintado, formasDeChao, type FormaDeChao } from './chaoPintado'
+import type { Bloco, BlocosShape } from './floorBlocks'
 import { pisoDe } from './pisos'
 import type { Caixa } from './texturas'
 
@@ -86,10 +87,36 @@ function comPisoDe(piso: number | undefined): { piso?: number } {
   return piso === undefined || piso === 0 ? {} : { piso }
 }
 
+/**
+ * A forma de cada contorno, guardada por ele. Arrastar uma sala refaz a lista
+ * inteira a cada passo: quem não mudou tem de sair com o MESMO objeto, porque
+ * o índice do polígono e o ladrilho do contorno são guardados pela forma
+ * (`polygonDistanceFor`, `floorAmostras.ts`).
+ */
+const formaDoContorno = new WeakMap<readonly RegionPoint[], FloorShape>()
+
 /** A forma cheia como peça de Chão de mentira (só para o limite, nunca desenhada). */
 function pecaDaForma(forma: FormaDeChao, i: number): FloorPiece {
-  const points = forma.pontos.map((p) => ({ x: p.x, y: p.y }))
-  return { id: `${PREFIXO_DA_PECA_DE_FORMA}forma:${i}`, op: 'add', modifiers: {}, shape: { kind: 'poly', points }, ...comPisoDe(forma.piso) }
+  let shape = formaDoContorno.get(forma.pontos)
+  if (shape === undefined) {
+    shape = { kind: 'poly', points: forma.pontos.map((p) => ({ x: p.x, y: p.y })) }
+    formaDoContorno.set(forma.pontos, shape)
+  }
+  return { id: `${PREFIXO_DA_PECA_DE_FORMA}forma:${i}`, op: 'add', modifiers: {}, shape, ...comPisoDe(forma.piso) }
+}
+
+/** As últimas formas da tinta: a do mestre, a do jogador e as de outros pisos. */
+const tintasRecentes: BlocosShape[] = []
+const MAX_TINTAS_RECENTES = 6
+
+/** A tinta com as mesmas células de há pouco volta com a mesma forma, pelo motivo de `formaDoContorno`. */
+function formaDaTinta(cell: number, cells: Bloco[]): BlocosShape {
+  const igual = tintasRecentes.find((t) => t.cell === cell && t.cells.length === cells.length && t.cells.every((c, i) => c.col === cells[i].col && c.row === cells[i].row))
+  if (igual !== undefined) return igual
+  const forma: BlocosShape = { kind: 'blocos', cell, cells }
+  tintasRecentes.push(forma)
+  if (tintasRecentes.length > MAX_TINTAS_RECENTES) tintasRecentes.shift()
+  return forma
 }
 
 /**
@@ -109,7 +136,7 @@ function pecasDaTinta(texturas: readonly PinceladaDeTextura[], regioes: readonly
   return [...porPiso].flatMap(([piso, passos]): FloorPiece[] => {
     const cells = celulasDoChaoPintado(passos, regioes, desenhos, lado, area)
     if (cells.length === 0) return []
-    return [{ id: `${PREFIXO_DA_PECA_DE_FORMA}tinta:${piso}`, op: 'add', modifiers: {}, shape: { kind: 'blocos', cell: lado, cells }, ...comPisoDe(piso) }]
+    return [{ id: `${PREFIXO_DA_PECA_DE_FORMA}tinta:${piso}`, op: 'add', modifiers: {}, shape: formaDaTinta(lado, cells), ...comPisoDe(piso) }]
   })
 }
 
