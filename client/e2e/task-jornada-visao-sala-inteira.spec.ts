@@ -482,9 +482,7 @@ test('duas salas olhadas do mesmo jeito: o que o jogador viu tem de ficar lembra
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
   await page.waitForTimeout(PINTURA_MS)
   await arrastar(page, noCanvas(BERCO), noCanvas(PARTIDA))
-  // Solta a ficha: com ela escolhida, as setas do "Raio de visão" (passo 6) também a empurram uma casa por toque.
-  await page.keyboard.press('Escape')
-  await expect(page.getByText('Nada selecionado', { exact: true }), 'Esc deveria soltar a ficha do jogador').toBeVisible()
+  // A ficha fica escolhida de propósito: as setas do "Raio de visão" (passo 6) são do controle e não a empurram.
 
   // 4. O mestre abre a sala.
   await page.getByRole('tab', { name: 'Grupo' }).click()

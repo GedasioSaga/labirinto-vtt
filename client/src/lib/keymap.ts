@@ -351,6 +351,14 @@ export function isEditableTarget(tagName: string, inputType?: string, contentEdi
   return !INPUT_QUE_NAO_DIGITA.has(inputType.toLowerCase())
 }
 
+/**
+ * INPUT que não digita, mas anda com as setas: o controle deslizante muda o
+ * valor e o grupo de rádios troca a opção. A seta é do controle, então ela não
+ * empurra a seleção por baixo (13/12/2026: ajustar o "Raio de visão" pelo
+ * teclado andava com a ficha, uma casa por toque).
+ */
+const INPUT_QUE_USA_SETAS: ReadonlySet<string> = new Set(['range', 'radio'])
+
 /** INPUT sem texto onde o Ctrl+Z do mapa vale: não há o que o campo desfazer. */
 const INPUT_QUE_DEIXA_DESFAZER: ReadonlySet<string> = new Set(['range', 'checkbox', 'radio'])
 
@@ -416,6 +424,7 @@ export function resolveShortcut(evt: ShortcutEvent): Action | null {
   if (key === 'Delete' || key === 'Backspace') return { kind: 'deleteSelected' }
 
   if (isArrowKey(key)) {
+    if (evt.targetTagName === 'INPUT' && evt.targetInputType !== undefined && INPUT_QUE_USA_SETAS.has(evt.targetInputType.toLowerCase())) return null
     const base = ARROW_DELTA[key]
     if (evt.altKey) {
       // Alt sempre vence sobre Shift — mesma convenção de `applySnap` em

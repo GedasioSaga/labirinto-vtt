@@ -366,6 +366,9 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       canTogglePinType: pinoDoAtalho() !== null,
     })
     if (action === null) return
+    // Seta que um controle próprio já atendeu (as abas da ficha, a paleta de carimbos: `preventDefault` sem parar a
+    // propagação) é dele. Só a seta: as outras teclas seguem como sempre.
+    if (action.kind === 'nudge' && event.defaultPrevented) return
     // Segunda auditoria da batalha (09/11/2026, achado 3): a seleção posta só para ACENDER uma ficha (o mouse
     // parado numa carta da faixa da ordem ou numa linha de lista) não é escolha do mestre: apagar e recortar não agem nela.
     if ((action.kind === 'deleteSelected' || action.kind === 'cut') && ehSoRealceNoMapa(useMapStore.getState().selection)) return

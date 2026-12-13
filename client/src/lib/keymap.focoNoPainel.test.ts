@@ -59,6 +59,32 @@ describe('resolveShortcut — foco num interruptor do painel', () => {
   })
 })
 
+describe('resolveShortcut — seta com o foco num controle que usa as setas (13/12/2026)', () => {
+  const SETAS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+
+  it.each(['range', 'radio', 'RANGE'])('INPUT %s: a seta é do controle (o "Raio de visão"), não empurra a seleção', (tipo) => {
+    for (const key of SETAS) {
+      expect(resolveShortcut(evt({ key, targetTagName: 'INPUT', targetInputType: tipo })), key).toBeNull()
+      expect(resolveShortcut(evt({ key, shiftKey: true, targetTagName: 'INPUT', targetInputType: tipo })), `Shift+${key}`).toBeNull()
+      expect(resolveShortcut(evt({ key, altKey: true, targetTagName: 'INPUT', targetInputType: tipo })), `Alt+${key}`).toBeNull()
+    }
+  })
+
+  it('interruptor, botão e mapa não usam seta: ela continua empurrando', () => {
+    const empurrao = { kind: 'nudge', dx: 1, dy: 0, fine: false }
+    expect(resolveShortcut(evt({ key: 'ArrowRight', targetTagName: 'INPUT', targetInputType: 'checkbox' }))).toEqual(empurrao)
+    expect(resolveShortcut(evt({ key: 'ArrowRight', targetTagName: 'BUTTON' }))).toEqual(empurrao)
+    expect(resolveShortcut(evt({ key: 'ArrowRight', targetTagName: 'CANVAS' }))).toEqual(empurrao)
+  })
+
+  it('só a seta muda: Ctrl+Z, ? e Delete com o foco no controle deslizante seguem iguais', () => {
+    const noDeslizante = { targetTagName: 'INPUT', targetInputType: 'range' }
+    expect(resolveShortcut(evt({ key: 'z', ctrlKey: true, ...noDeslizante }))).toEqual({ kind: 'undo' })
+    expect(resolveShortcut(evt({ key: '?', shiftKey: true, ...noDeslizante }))).toEqual({ kind: 'showShortcuts' })
+    expect(resolveShortcut(evt({ key: 'Delete', ...noDeslizante }))).toEqual({ kind: 'deleteSelected' })
+  })
+})
+
 describe('resolveShortcut — a regra do ?', () => {
   // Sem pino selecionado o ? abre a tela de atalhos (keymap.telaDeAtalhos.test.ts);
   // aqui o pino está selecionado, e o ? é dele.

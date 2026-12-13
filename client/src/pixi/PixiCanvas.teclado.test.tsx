@@ -222,6 +222,46 @@ describe('teclado do editor (caracterização antes de sair do PixiCanvas)', () 
     expect(useMapStore.getState().past).toHaveLength(3)
   })
 
+  it('seta com o foco num deslizante ou num rádio é do controle: a ficha não anda; no interruptor e no botão, anda', async () => {
+    abrir(mapaBase(), 'select')
+    useMapStore.setState({ selection: [{ kind: 'token', id: FICHA.id }] })
+    await monta()
+    const campo = (tipo: string): HTMLInputElement => {
+      const input = document.createElement('input')
+      input.type = tipo
+      raiz.appendChild(input)
+      return input
+    }
+    for (const tipo of ['range', 'radio']) {
+      const controle = campo(tipo)
+      tecla('keydown', { key: 'ArrowRight' }, controle)
+      expect(fichaAtual()?.x, `seta com o foco num ${tipo}`).toBe(FICHA.x)
+    }
+    expect(useMapStore.getState().past, 'a seta do controle não vira passo do Ctrl+Z').toHaveLength(0)
+    tecla('keydown', { key: 'ArrowRight' }, campo('checkbox'))
+    expect(fichaAtual()?.x).toBe(FICHA.x + GRADE)
+    const botao = document.createElement('button')
+    raiz.appendChild(botao)
+    tecla('keydown', { key: 'ArrowRight' }, botao)
+    expect(fichaAtual()?.x).toBe(FICHA.x + 2 * GRADE)
+    tecla('keydown', { key: letraDa('wall') }, campo('range'))
+    expect(useMapStore.getState().activeTool, 'a letra da ferramenta continua valendo no deslizante').toBe('wall')
+  })
+
+  it('seta que um controle próprio já atendeu (preventDefault, sem parar a propagação) não empurra a ficha', async () => {
+    abrir(mapaBase(), 'select')
+    useMapStore.setState({ selection: [{ kind: 'token', id: FICHA.id }] })
+    await monta()
+    const marcador = document.createElement('button')
+    raiz.appendChild(marcador)
+    marcador.addEventListener('keydown', (evento) => evento.preventDefault())
+    tecla('keydown', { key: 'ArrowDown' }, marcador)
+    expect(fichaAtual()?.y).toBe(FICHA.y)
+    // Só a seta: a letra que o controle barrou continua trocando a ferramenta, como antes.
+    tecla('keydown', { key: letraDa('wall') }, marcador)
+    expect(useMapStore.getState().activeTool).toBe('wall')
+  })
+
   it('Delete apaga a ficha escolhida; Ctrl+D duplica; Ctrl+A escolhe tudo', async () => {
     abrir(mapaBase(), 'select')
     useMapStore.setState({ selection: [{ kind: 'token', id: FICHA.id }] })
