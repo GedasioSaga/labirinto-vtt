@@ -27,9 +27,19 @@ async function selectTool(page: Page, label: 'Selecionar' | 'Porta') {
   await page.getByRole('button', { name: label, exact: true }).click()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. clicar em cima de uma parede diagonal com a ferramenta Porta cria um pedaço porta colinear com a parede original', async ({ page }) => {
@@ -84,7 +94,8 @@ test('2. clicar em área vazia com a ferramenta Porta não cria nada', async ({ 
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Porta')
-  await page.mouse.click(box.x + 900, box.y + 700)
+  // Acima da barra de ferramentas: mais embaixo o clique cairia nela, e "não criou nada" não provaria o mapa.
+  await page.mouse.click(box.x + 900, box.y + 600)
 
   expect(await getWalls(page)).toEqual([])
 })
