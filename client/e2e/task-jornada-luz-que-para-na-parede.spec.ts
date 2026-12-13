@@ -142,7 +142,8 @@ function montarMapa(): MapData {
 }
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  // O dado do jogador tem canvas próprio: o do mapa é o que publica a câmera.
+  const canvas = page.locator('canvas[data-camera]').first()
   const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: caixa.width }
@@ -281,10 +282,10 @@ test('o jogador vê a luz do mestre, forte, e ela para na parede em vez de atrav
   // O GESTO: entrar na sala como qualquer jogador entra.
   // ---------------------------------------------------------------------
   await page.goto('/player.html')
-  await page.getByLabel('Código da sala').fill(CODIGO)
+  await page.getByLabel('Código da mesa online').fill(CODIGO)
   await page.getByLabel('Seu nome').fill('Ana')
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/)
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible()
   if (idDoJogador === null) throw new Error('o mestre não mandou welcome')
 
   // O mestre entrega o personagem e manda o mapa — a luz vai junto no payload
@@ -366,6 +367,6 @@ test('o jogador vê a luz do mestre, forte, e ela para na parede em vez de atrav
     `a luz atravessou a parede: em (${P_ATRAS.x},${P_ATRAS.y}) há brilho vermelho na tela do jogador — ${regua}`,
   ).toBeLessThan(TETO_DE_LUZ_ATRAS_DA_PAREDE)
 
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas[data-camera]').first()).toBeVisible()
   expect(errosDePagina).toEqual([])
 })
