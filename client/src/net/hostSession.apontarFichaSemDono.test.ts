@@ -162,6 +162,28 @@ describe('o colega de rosto à mostra segue recebendo', () => {
   })
 })
 
+describe('vulto é só distância: na luta, o aliado do mesmo lado recebe o "Usar" como antes', () => {
+  const VULTO: Omit<Cenario, 'dono'> = { alvo: { x: 420 }, mapa: { faceRangeCells: 3 } }
+  const naEquipe = (...membros: string[]): Equipe[] => [{ id: 'e1', nome: 'Azul', cor: '#3366cc', membros }]
+  const usarEm = (cenario: Cenario): unknown =>
+    mesa(cenario)
+      .pedir({ type: 'item.usar', reqId: 'r1', tokenId: 'da-ana', vagaId: 'v-ouro', alvoTokenId: 'alvo' })
+      .outbound.find((o) => o.msg.type === 'item.usar.result')?.msg
+
+  it('do mesmo lado, com ou sem equipes, vale', () => {
+    expect(usarEm({ ...VULTO, dono: 'bruno', luta: true })).toMatchObject({ ok: true })
+    expect(usarEm({ ...VULTO, dono: 'bruno', luta: true, equipes: naEquipe('p-ana', 'p-alvo') })).toMatchObject({ ok: true })
+  })
+
+  it('do outro lado, o NPC, a ficha com outro nome e fora da luta seguem recusados', () => {
+    const recusado = { ok: false, motivo: NAO_RECEBE }
+    expect(usarEm({ ...VULTO, dono: 'bruno', luta: true, equipes: naEquipe('p-ana') })).toMatchObject(recusado)
+    expect(usarEm({ ...VULTO, dono: 'mestre', luta: true })).toMatchObject(recusado)
+    expect(usarEm({ dono: 'bruno', luta: true, alvo: { publicName: 'Mercador' }, equipes: naEquipe('p-ana', 'p-alvo') })).toMatchObject(recusado)
+    expect(usarEm({ ...VULTO, dono: 'bruno' })).toMatchObject(recusado)
+  })
+})
+
 describe('o sinal e o laser não contam que a ficha sem dono é de um jogador', () => {
   it.each(SEM_DONO)('%s: o eco da Ana é o mesmo se o dono é o Bruno ou o mestre', (_caso, cenario) => {
     const eco = (dono: Cenario['dono']): unknown => mesa({ ...cenario, dono }).pedir({ type: 'signal', x: 260, y: 260 }).outbound.filter((o) => o.clientId === 'c1')

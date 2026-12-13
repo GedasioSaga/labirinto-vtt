@@ -1,5 +1,5 @@
 import { type TokenPisoMessage, type VehicleRejection, type VehicleBoardMessage, type VehicleLeaveMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, ITEM_USAR_MOTIVO_MAX, type HostMessage } from '../protocol'
-import { type HostWorld, type HostScene, allScenes, type RpgDoMundo } from './mundoDaSessao'
+import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
 import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
@@ -14,6 +14,8 @@ import { type Personagem } from '../../lib/personagem'
 import { retratoNoToken } from '../../lib/mudarFicha'
 import { lerAura } from '../../lib/auras'
 import { carriedItemsOf } from '../../lib/items'
+import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
+import { tokenPublicNameMode } from '../../lib/tokenPublicName'
 import { mochilaComAVagaAcesa } from '../../lib/luzDoItem'
 import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -315,11 +317,25 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   }
 
   /**
+   * VULTO É SÓ DISTÂNCIA, não disfarce: na luta da cena, com carta dos dois e do MESMO lado, a ordem dos turnos já diz
+   * que ele é aliado, e o "Usar" nele não conta nada de novo. A ficha com outro nome não passa por aqui.
+   */
+  function vultoDeAliadoNaLuta(de: Token, para: Token, scene: HostScene, world: HostWorld): boolean {
+    if (tokenPublicNameMode(para.publicName) !== 'same') return false
+    const turnos = options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos
+    if (turnos === undefined) return false
+    const temCarta = (token: Token): boolean => turnos.cartas.some((carta) => carta.tokenId === token.id)
+    if (!temCarta(de) || !temCarta(para)) return false
+    return mesmoLadoNaBatalha(de.characterId, para.characterId, { equipes: world.rpg?.equipes, personagens: world.rpg?.personagens ?? [], invocados: quemLutaPeloDono(turnos) })
+  }
+
+  /**
    * "USAR" FORA DA BATALHA (Fase 8, SISTEMA.md §5.2): a ficha `tokenId` tem de
    * ser DELE de verdade (`fichasDoPersonagem`: sem empréstimo, sem NPC do
    * mestre) e ligada a um personagem; o alvo, a dele ou uma da MESMA cena que a
    * tela dele mostra com o rosto (vulto e ficha com outro nome respondem como NPC:
-   * aceitar diria que são de jogador, e a linha do chat, de quem). A vaga,
+   * aceitar diria que são de jogador, e a linha do chat, de quem), menos o vulto
+   * do aliado na luta (`vultoDeAliadoNaLuta`). A vaga,
    * o efeito e o gasto a mesa do mestre confere na cópia dela
    * (`options.usarItemFora`): o pedido traz só ids. Valeu: a linha vai ao chat
    * Global (como o aviso do mestre) e a ficha nova chega pelo recorte de sempre.
@@ -342,7 +358,9 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
       const map = ficha.scene.map
       const memory = memoryFor(playerId, map, world)
       const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, undefined, undefined, loansFor(playerId))
-      if (!view.map.tokens.some((t) => t.id === alvo.id) || view.fichasSemDono?.has(alvo.id) === true) return recusa(naoRecebe)
+      const naTela = view.map.tokens.some((t) => t.id === alvo.id)
+      const semDono = view.fichasSemDono?.has(alvo.id) === true && !vultoDeAliadoNaLuta(ficha.token, alvo, ficha.scene, world)
+      if (!naTela || semDono) return recusa(naoRecebe)
     }
     const feito = usar({
       sceneKey: ficha.scene.sceneId ?? ficha.scene.map.id,
