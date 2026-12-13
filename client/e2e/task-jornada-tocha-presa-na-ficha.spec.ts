@@ -308,7 +308,7 @@ async function mestreAbreAventura(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -354,14 +354,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return page
 }
 
@@ -370,11 +370,22 @@ interface Mesa {
   ana: Page
 }
 
+/**
+ * O botão "Visão dos jogadores" nasce ligado e desenha um anel tracejado na cor de cada
+ * ficha em volta dela: a mancha da cor deixaria de ser só a ficha. O mestre o desliga.
+ */
+async function mestreEscondeOsAneisDaVisao(mestre: Page): Promise<void> {
+  const botao = mestre.getByRole('button', { name: 'Visão dos jogadores', exact: true })
+  await botao.click()
+  await expect(botao, 'o botão "Visão dos jogadores" não desligou').toHaveAttribute('aria-pressed', 'false')
+}
+
 /** Mestre abre a aventura e a sala; Ana entra e recebe a Lanterna; o mestre volta ao mapa com Selecionar. */
 async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Mesa> {
   const rede = await mestreAbreAventura(mestre)
   const ana = await jogadorEntra(browser, baseURL, rede, 'c1', J1)
   await mestreAtribui(mestre, J1, TOKEN_J1)
+  await mestreEscondeOsAneisDaVisao(mestre)
   await esconderColunaDireita(mestre)
   await pickTool(mestre, 'Selecionar')
   await expect(ana.locator('canvas').first(), `${J1}: o mapa não apareceu na tela do jogador`).toBeVisible({ timeout: 10_000 })
