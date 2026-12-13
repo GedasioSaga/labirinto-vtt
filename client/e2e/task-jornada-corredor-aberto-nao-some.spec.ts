@@ -83,7 +83,7 @@ async function temChao(page: Page, mundo: Ponto): Promise<boolean> {
 }
 
 async function ponteiroLonge(page: Page): Promise<void> {
-  const longe = await naTela(page, { x: 1200, y: 760 })
+  const longe = await naTela(page, { x: 1100, y: 120 })
   await page.mouse.move(longe.x, longe.y)
   await page.waitForTimeout(PINTURA_MS)
 }
@@ -127,14 +127,25 @@ async function resetMap(page: Page) {
   await page.evaluate(async () => {
     const mapFactory = await import('/src/lib/mapFactory.ts')
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapFactory.createEmptyMap('map_e2e_corredor_aberto', 'E2E', 30, 20, 64))
+    // O mapa novo nasce com a grade à mostra desde 26/11/2026 (039f5bc91); aqui ela fica desligada: a régua lê o fundo liso.
+    mod.useMapStore.getState().loadMap({ ...mapFactory.createEmptyMap('map_e2e_corredor_aberto', 'E2E', 30, 20, 64), showGrid: false })
     mod.useMapStore.getState().setActiveTool('select')
   })
+}
+
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 }
 
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('CONTROLE POSITIVO: fechar o corredor com Enter desenha o chão, e ele fica depois de largar a ferramenta', async ({ page }) => {
