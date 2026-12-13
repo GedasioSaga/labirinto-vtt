@@ -3,7 +3,7 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { DoorState, Drawing, Light, MapData, Region, Wall } from '../../types/map'
+import type { DoorState, Drawing, Light, MapData, Region, Stair, Wall } from '../../types/map'
 import { closeIfLocked } from '../doorLock'
 import { fechaduraParaOJogador } from '../fechaduras/fechadura'
 import { mobiliaParaJogador } from '../mobilia'
@@ -74,12 +74,13 @@ export function withoutLock(door: DoorState): DoorState {
  * parede antes de chegar aqui.
  * `animacao` (PORTA ANIMADA) vai: é só como a porta se mexe ao abrir, e a tela
  * do jogador toca a mesma animação que a do mestre. Não diz nada do outro lado.
+ * `secret` (PORTA SECRETA) fica no mestre: a fechada saiu como parede antes daqui,
+ * e a marca na aberta ou na comum só diria o que o mestre escolheu.
  * `cor` (COR DA PORTA) vai pelo mesmo motivo: a tela dele pinta a porta como a
  * do mestre. O cadeado e o contorno vermelho, não: a trancada chega fechada comum.
  */
 export function doorForPlayer(door: DoorState): DoorState {
   const forPlayer: DoorState = { open: door.open, locked: door.locked, kind: door.kind }
-  if (door.secret !== undefined) forPlayer.secret = door.secret
   if (door.semEspiar === true) forPlayer.semEspiar = true
   if (door.animacao !== undefined) forPlayer.animacao = door.animacao
   if (door.cor !== undefined) forPlayer.cor = door.cor
@@ -171,6 +172,34 @@ export function gradeSoNaJanela(wall: Wall): Wall {
   if (!('grade' in wall) || (wall.grade === true && wall.janela === true && wall.door === null)) return wall
   const { grade: _grade, ...semGrade } = wall
   return semGrade
+}
+
+const paredesSemEdicao = new WeakMap<Wall, Wall>()
+
+/**
+ * A parede sem o que é do editor: de que desenho nasceu (`desenhoId`, que ligaria
+ * a parede ao contorno que o jogador vê), o cadeado e o "escondida". Mesma
+ * referência enquanto a parede não muda, e quando não há o que tirar.
+ */
+export function wallForPlayer(wall: Wall): Wall {
+  if (wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined) return wall
+  const pronta = paredesSemEdicao.get(wall)
+  if (pronta !== undefined) return pronta
+  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, ...nova } = wall
+  paredesSemEdicao.set(wall, nova)
+  return nova
+}
+
+const escadasSemEdicao = new WeakMap<Stair, Stair>()
+
+/** A escada sem o que é do editor: o cadeado, o "escondida" e o "secreta". Mesma regra de referência da parede. */
+export function stairForPlayer(stair: Stair): Stair {
+  if (stair.locked === undefined && stair.hidden === undefined && stair.secret === undefined) return stair
+  const pronta = escadasSemEdicao.get(stair)
+  if (pronta !== undefined) return pronta
+  const { locked: _cadeado, hidden: _escondida, secret: _secreta, ...nova } = stair
+  escadasSemEdicao.set(stair, nova)
+  return nova
 }
 
 export function wallWithPlayerDoor(wall: Wall): Wall {

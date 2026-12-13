@@ -12,7 +12,7 @@ import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
 import { withoutSecretMark } from './salaSecreta'
-import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer } from './pecasParaJogador'
+import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer, wallForPlayer, stairForPlayer } from './pecasParaJogador'
 import { clampRoomText, hasEnterText } from '../roomText'
 import { isArrivalOnly, travelExitsOf } from '../pinTravel'
 import { canReadPin, pinForPlayer, pinReachesPlayer } from './pinosParaJogador'
@@ -241,7 +241,7 @@ export function faseDoPacote(ctx: {
     // Luz: ver `playerLights`/`sentLights` (teto fechado, tocha presa na ficha,
     // outro piso, fumaça, luz apagada pelo estado, vista de longe).
     lights: sentLights,
-    stairs: playerStairs,
+    stairs: playerStairs.map(stairForPlayer),
     // Ver `propsDoRecorte`: o alcance pelo objeto dos pinos lê esta mesma lista.
     props: propsDoRecorte,
     drawings: naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).filter((d) => {
@@ -285,6 +285,7 @@ export function faseDoPacote(ctx: {
           r.room.comodo === undefined &&
           !hasTexts &&
           r.room.dark === undefined &&
+          r.room.nameHiddenFromPlayers === undefined &&
           r.room.faccao === undefined &&
           r.room.raioDeVisao === undefined &&
           r.room.dentroVeFora === undefined &&
@@ -302,8 +303,10 @@ export function faseDoPacote(ctx: {
         // FACÇÃO: quem manda aqui é anotação do mestre e nunca sai, nem para quem está dentro.
         // O "Raio de visão aqui" também fica: já está aplicado na visão enviada.
         // "Ver através das paredes" idem: a parede chega com a cara de sempre e a visão já atravessada.
+        // "Jogadores veem o nome" também: a Sala de nome escondido chega igual à sem nome.
         const {
           textoAoEntrar,
+          nameHiddenFromPlayers: _nomeEscondido,
           notaDoMestre: _nota,
           comodo: _comodo,
           faccao: _faccao,
@@ -367,7 +370,7 @@ export function faseDoPacote(ctx: {
         ]
       }),
       ...forgottenWallsStillRemembered(),
-    ].map((w) => wallWithPlayerDoor(gradeSoNaJanela(w))),
+    ].map((w) => wallWithPlayerDoor(gradeSoNaJanela(wallForPlayer(w)))),
     floor: playerFloor,
     // Pino de ponto de interesse: anotação estática, então vale o explorado
     // (mesma regra de linha/marcador). `image` só atravessa em data URL — se
