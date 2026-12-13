@@ -7,7 +7,7 @@
  * Serve às duas batalhas: a One Piece (`registroParaJogador`) e a Dragon Ball (`lib/dbt/batalha/vista.ts`).
  * Puro: o site do Lobby passa pelos dois.
  */
-import { VULTO_NAME } from '../tokenVulto'
+import { VULTO_NAME } from '../nomeDoVulto'
 
 /** A ficha que a tela dele não tem. */
 export const ALGUEM_FORA_DA_VISTA = 'alguém fora da vista'

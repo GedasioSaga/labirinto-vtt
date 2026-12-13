@@ -1,5 +1,6 @@
 import type { MapData, Token } from '../types/map'
 import { measureCells } from './measurement'
+import { VULTO_NAME } from './nomeDoVulto'
 
 /**
  * VULTO — "Rostos só de perto: N casas". Com a opção ligada na cena, a ficha
@@ -8,8 +9,7 @@ import { measureCells } from './measurement'
  * nunca vai no pacote, então nenhuma tela do jogador consegue mostrá-lo.
  */
 
-/** O rótulo que a mesa lê embaixo da ficha sem rosto. */
-export const VULTO_NAME = 'Vulto'
+export { VULTO_NAME }
 
 /** Cinza chapado do disco sem rosto: fora da paleta do painel, para não se confundir com uma cor escolhida. */
 export const VULTO_COLOR = '#6f747c'
