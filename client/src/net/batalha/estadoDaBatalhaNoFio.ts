@@ -60,6 +60,7 @@ import {
   CASA_DA_MURALHA_MAX,
   CASAS_DA_MURALHA_MAX,
   MURALHAS_PARA_JOGADOR_MAX,
+  ATACANTE_SEM_NOME,
   CARTAS_PARA_JOGADOR_MAX,
   CARTOES_NO_COMBATE_MAX,
   INVOCACOES_DO_DONO_MAX,
@@ -93,7 +94,7 @@ import { lerCatalogoDeCondicoes } from '../../lib/condicoesProprias'
 import { condicaoParaOJogador } from '../../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
-import { leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
+import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../../lib/fio/validar'
 import {
   ID_DA_BATALHA_MAX,
@@ -104,7 +105,7 @@ import {
   type BatalhaAliadosMessage,
   ALIADOS_MAX,
 } from './mensagensDaBatalha'
-import { lerTexto, lerInteiro, cheia, lerLista, inteiroAte, idOuNulo } from './leitoresComunsDaBatalha'
+import { lerTexto, lerInteiro, cheia, lerLista, lerListaSemOsTortos, inteiroAte, idOuNulo } from './leitoresComunsDaBatalha'
 import {
   lerModsOpcionais,
   CARTAO_ID_MAX,
@@ -214,12 +215,12 @@ function lerVidaNaCarta(value: unknown): VidaNaCarta | null {
 /**
  * Invocação: o bando na carta. Dono opcional (só se a tela dele tem a
  * ficha), até `MEMBROS_DO_BANDO_MAX` membros. A vida do invocado só vem do
- * lado do dono: vida numa carta de "outro" é mensagem forjada (decisão 7).
+ * lado do dono: vida numa carta de "outro" é mensagem forjada (decisão 7). O dono e a vida, tortos ou forjados, saem
+ * sozinhos: o bando chega sem eles.
  */
 function lerBando(value: unknown, lado: LadoNaCarta): BandoParaJogador | null {
   if (!isRecord(value)) return null
-  const { donoTokenId } = value
-  if (donoTokenId !== undefined && !textoAte(donoTokenId, 1, ID_DA_BATALHA_MAX)) return null
+  const donoTokenId = leitorTolerante('jogador:batalha.estado.cartas.bando')('donoTokenId', value.donoTokenId, lerTexto(1, ID_DA_BATALHA_MAX))
   const membros = lerLista(value.membros, MEMBROS_DO_BANDO_MAX, (membro) => lerMembroDoBando(membro, lado))
   if (membros === null) return null
   const bando: BandoParaJogador = { membros }
@@ -229,32 +230,31 @@ function lerBando(value: unknown, lado: LadoNaCarta): BandoParaJogador | null {
 
 function lerMembroDoBando(value: unknown, lado: LadoNaCarta): MembroDoBandoParaJogador | null {
   if (!isRecord(value)) return null
-  const { tokenId, nome, vida, erguido } = value
+  const { tokenId, nome, erguido } = value
   if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_NA_CARTA_MAX)) return null
   const membro: MembroDoBandoParaJogador = { tokenId, nome }
   // L6g: o erguido no bando (só `true`; o resto é ignorado).
   if (erguido === true) membro.erguido = true
-  if (vida === undefined) return membro
-  const vidaLida = lerVidaNaCarta(vida)
-  if (lado === 'outro' || vidaLida === null) return null
-  membro.vida = vidaLida
+  const vida = leitorTolerante('jogador:batalha.estado.cartas.bando')('vida', value.vida, (item) => (lado === 'outro' ? null : lerVidaNaCarta(item)))
+  if (vida !== undefined) membro.vida = vida
   return membro
 }
 
 /**
  * F3: o selo na carta. Turnos de 0 a `TURNOS_DO_SELO_MAX` (0 = acaba no fim desta vez), ou `null` = até tirar.
- * Tipos de habilidade F2: `mods` (1 a `MODS_POR_SELO_MAX`) e `natureza` em enum fechado, os dois opcionais.
+ * Tipos de habilidade F2: `mods` (1 a `MODS_POR_SELO_MAX`) e `natureza` em enum fechado, os dois opcionais: torto sai
+ * sozinho, com aviso, e o selo fica.
  */
 function lerSeloVisto(value: unknown): SeloParaJogador | null {
   if (!isRecord(value)) return null
-  const { nome, turnos, natureza } = value
-  const mods = lerModsOpcionais(value.mods, 1)
-  const naturezaLida = NATUREZAS_DO_SELO.find((candidata) => candidata === natureza)
-  if (!ehNomeDeSelo(nome) || (turnos !== null && !inteiroAte(turnos, 0, TURNOS_DO_SELO_MAX)) || mods === false) return null
-  if (natureza !== undefined && naturezaLida === undefined) return null
+  const { nome, turnos } = value
+  if (!ehNomeDeSelo(nome) || (turnos !== null && !inteiroAte(turnos, 0, TURNOS_DO_SELO_MAX))) return null
   const selo: SeloParaJogador = { nome, turnos }
+  const opcional = leitorTolerante('jogador:batalha.estado.cartas.selos')
+  const mods = opcional('mods', value.mods, (item) => lerModsOpcionais(item, 1) || null)
   if (mods !== undefined) selo.mods = mods
-  if (naturezaLida !== undefined) selo.natureza = naturezaLida
+  const natureza = opcional('natureza', value.natureza, (item) => NATUREZAS_DO_SELO.find((candidata) => candidata === item) ?? null)
+  if (natureza !== undefined) selo.natureza = natureza
   // Fase B do alcance: aditivo e tolerante; o torto (de um host mais novo) sai calado, sem recusar o selo nem a lista.
   const alcance = value.alcance === undefined ? null : lerAlcanceDoSelo(value.alcance)
   if (alcance !== null) selo.alcance = alcance
@@ -315,14 +315,15 @@ function lerAcoes(value: unknown): AcoesParaJogador | null {
   if (simples === null || movimento === null || bonus === null || !inteiroAte(andados, 0, BLOCOS_NO_FIO_MAX)) return null
   if (limite !== null && !inteiroAte(limite, 0, BLOCOS_NO_FIO_MAX)) return null
   const acoes: AcoesParaJogador = { simples, movimento, bonus, blocos: { andados, limite } }
-  // R6 (lote de 01/11): o ataque adicional da forma ligada (Ignição). Ausente = a forma não dá.
-  if (value.ataqueExtra !== undefined) {
-    const extra = isRecord(value.ataqueExtra) ? lerContagem(value.ataqueExtra) : null
-    const liberado = isRecord(value.ataqueExtra) ? value.ataqueExtra.liberado : undefined
-    if (extra === null || typeof liberado !== 'boolean') return null
-    acoes.ataqueExtra = { ...extra, liberado }
-  }
+  // R6 (lote de 01/11): o ataque adicional da forma ligada (Ignição). Ausente (ou torto) = a forma não dá.
+  const ataqueExtra = leitorTolerante('jogador:batalha.estado.acoes')('ataqueExtra', value.ataqueExtra, lerAtaqueExtra)
+  if (ataqueExtra !== undefined) acoes.ataqueExtra = ataqueExtra
   return acoes
+}
+
+function lerAtaqueExtra(value: unknown): AcoesParaJogador['ataqueExtra'] | null {
+  const extra = lerContagem(value)
+  return extra === null || !isRecord(value) || typeof value.liberado !== 'boolean' ? null : { ...extra, liberado: value.liberado }
 }
 
 /** cartaoId → contador, até `CARTOES_NO_COMBATE_MAX` chaves. */
@@ -374,20 +375,34 @@ function lerSaidaParaJogador(value: unknown): SaidaParaJogador | null {
   return { seloId, nome, saida }
 }
 
+/** REQUISITOS C: id do acumulador → nível (id no teto, inteiro de 1 ao máximo). */
+function lerAcumuladores(value: unknown): Record<string, number> | null {
+  if (!isRecord(value)) return null
+  const entradas = Object.entries(value)
+  if (entradas.length > ACUMULADORES_DO_DONO_MAX) return null
+  const niveis: Record<string, number> = {}
+  for (const [id, nivel] of entradas) {
+    if (!textoAte(id, 1, CARTAO_ID_MAX) || !inteiroAte(nivel, 1, NIVEL_DO_ACUMULADOR_MAX)) return null
+    niveis[id] = nivel
+  }
+  return niveis
+}
+
 /**
  * Tipos de habilidade F3: `lembretes`, `lembradas` e `passivasAtivas`, cada um ausente ou lista no teto.
- * F4: `evoluidas` também. Torto = `null` (derruba o combate).
+ * F4: `evoluidas` também. 0.6.39: cada campo torto sai sozinho, com aviso, e o combate fica: antes um só apagava o
+ * menu e a ficha de todos os personagens dele.
  */
-function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unknown>): CombateParaJogador | null {
-  const lembretes = value.lembretes === undefined ? undefined : lerLista(value.lembretes, LEMBRETES_MAX, lerLembrete)
-  const lembradas = value.lembradas === undefined ? undefined : lerLista(value.lembradas, LEMBRADAS_MAX, lerChaveLembrada)
-  const ativas = value.passivasAtivas === undefined ? undefined : lerLista(value.passivasAtivas, PASSIVAS_ATIVAS_MAX, lerCartaoId)
-  const evoluidas = value.evoluidas === undefined ? undefined : lerLista(value.evoluidas, EVOLUIDAS_MAX, lerCartaoId)
+function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unknown>): CombateParaJogador {
+  const opcional = leitorTolerante('jogador:batalha.estado.meus')
+  const lembretes = opcional('lembretes', value.lembretes, (item) => lerLista(item, LEMBRETES_MAX, lerLembrete))
+  const lembradas = opcional('lembradas', value.lembradas, (item) => lerLista(item, LEMBRADAS_MAX, lerChaveLembrada))
+  const ativas = opcional('passivasAtivas', value.passivasAtivas, (item) => lerLista(item, PASSIVAS_ATIVAS_MAX, lerCartaoId))
+  const evoluidas = opcional('evoluidas', value.evoluidas, (item) => lerLista(item, EVOLUIDAS_MAX, lerCartaoId))
   // Invocação F3: as pendências e os postos do dono (nome, rótulo, opção; nada de números).
-  const invocacoes = value.invocacoes === undefined ? undefined : lerLista(value.invocacoes, INVOCACOES_DO_DONO_MAX, lerInvocacaoDoDono)
+  const invocacoes = opcional('invocacoes', value.invocacoes, (item) => lerLista(item, INVOCACOES_DO_DONO_MAX, lerInvocacaoDoDono))
   // Construtor C6: as formas dele esperando o mestre decidir os números (só o nome).
-  const formasEsperando = value.formasEsperando === undefined ? undefined : lerLista(value.formasEsperando, FORMAS_PENDENTES_MAX, lerFormaEsperando)
-  if (lembretes === null || lembradas === null || ativas === null || evoluidas === null || invocacoes === null || formasEsperando === null) return null
+  const formasEsperando = opcional('formasEsperando', value.formasEsperando, (item) => lerLista(item, FORMAS_PENDENTES_MAX, lerFormaEsperando))
   if (invocacoes !== undefined) combate.invocacoes = invocacoes
   if (formasEsperando !== undefined) combate.formasEsperando = formasEsperando
   if (lembretes !== undefined) combate.lembretes = lembretes
@@ -397,15 +412,8 @@ function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unk
   // E9: o selo e a saída de cada "Tentar sair" dele; aditivo e tolerante (a lista torta sai calada, o combate fica).
   const saidas = value.saidas === undefined ? null : lerLista(value.saidas, LEMBRETES_MAX, lerSaidaParaJogador)
   if (saidas !== null && saidas.length > 0) combate.saidas = saidas
-  // REQUISITOS C: os níveis dos acumuladores dele (id no teto, inteiro de 1 ao máximo).
-  if (value.acumuladores !== undefined) {
-    if (!isRecord(value.acumuladores)) return null
-    const entradas = Object.entries(value.acumuladores)
-    if (entradas.length > ACUMULADORES_DO_DONO_MAX || entradas.some(([id, nivel]) => !textoAte(id, 1, CARTAO_ID_MAX) || !inteiroAte(nivel, 1, NIVEL_DO_ACUMULADOR_MAX))) return null
-    const niveis: Record<string, number> = {}
-    for (const [id, nivel] of entradas) if (typeof nivel === 'number') niveis[id] = nivel
-    combate.acumuladores = niveis
-  }
+  const acumuladores = opcional('acumuladores', value.acumuladores, lerAcumuladores)
+  if (acumuladores !== undefined) combate.acumuladores = acumuladores
   // L4 (ACU): as contas do teto por rodada; aditivo e tolerante (a torta sai calada, o combate fica).
   if (isRecord(value.subidasNaRodada)) {
     const contas: Record<string, { rodada: number; n: number }> = {}
@@ -415,27 +423,15 @@ function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unk
     if (Object.keys(contas).length > 0) combate.subidasNaRodada = contas
   }
   // R5: sem reação até a vez dele; R1: os lembretes da marca do atirador.
-  if (value.semReacao !== undefined) {
-    if (value.semReacao !== true) return null
-    combate.semReacao = true
-  }
-  if (value.marcas !== undefined) {
-    const marcas = lerLista(value.marcas, LEMBRETES_DA_MARCA_MAX, lerMarcaParaJogador)
-    if (marcas === null || marcas.length === 0) return null
-    combate.marcas = marcas
-  }
+  if (opcional('semReacao', value.semReacao, lerSoVerdadeiro)) combate.semReacao = true
+  const marcas = opcional('marcas', value.marcas, (item) => cheia(lerLista(item, LEMBRETES_DA_MARCA_MAX, lerMarcaParaJogador)))
+  if (marcas !== undefined) combate.marcas = marcas
   // REQUISITOS E: os pedidos de ajuda dele (quem pede e a quem pediram).
-  if (value.ajudas !== undefined) {
-    const ajudas = lerLista(value.ajudas, AJUDAS_PARA_JOGADOR_MAX, lerAjudaParaJogador)
-    if (ajudas === null || ajudas.length === 0) return null
-    combate.ajudas = ajudas
-  }
+  const ajudas = opcional('ajudas', value.ajudas, (item) => cheia(lerLista(item, AJUDAS_PARA_JOGADOR_MAX, lerAjudaParaJogador)))
+  if (ajudas !== undefined) combate.ajudas = ajudas
   // Fase 8: os itens da mochila dele (frase e mira, sem as peças do efeito).
-  if (value.itens !== undefined) {
-    const itens = lerLista(value.itens, ITENS_PARA_JOGADOR_MAX, lerItemParaJogador)
-    if (itens === null || itens.length === 0) return null
-    combate.itens = itens
-  }
+  const itens = opcional('itens', value.itens, (item) => cheia(lerLista(item, ITENS_PARA_JOGADOR_MAX, lerItemParaJogador)))
+  if (itens !== undefined) combate.itens = itens
   return combate
 }
 
@@ -486,35 +482,20 @@ function lerItemParaJogador(value: unknown): ItemParaJogador | null {
   if (!textoAte(vagaId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 1, NOME_DO_ITEM_MAX) || !textoAte(resumo, 0, RESUMO_DO_ITEM_MAX)) return null
   if (!inteiroAte(quantos, 0, ITEM_QUANTIDADE_MAX) || typeof gasta !== 'boolean' || acao === null || quem === undefined || reacao === undefined) return null
   const item: ItemParaJogador = { vagaId, nome, resumo, quantos, gasta, acao, quem, reacao }
-  if (value.alcance !== undefined) {
-    if (!inteiroAte(value.alcance, 0, CASAS_DO_ITEM_MAX)) return null
-    item.alcance = value.alcance
-  }
-  if (value.tetoDeAlvos !== undefined) {
-    if (!inteiroAte(value.tetoDeAlvos, 1, ITENS_PARA_JOGADOR_MAX)) return null
-    item.tetoDeAlvos = value.tetoDeAlvos
-  }
-  if (value.area !== undefined) {
-    const area = lerAreaDoItem(value.area)
-    if (area === null) return null
-    item.area = area
-  }
-  for (const chave of ['reviver', 'cura', 'semAlvo'] as const) {
-    if (value[chave] === undefined) continue
-    if (value[chave] !== true) return null
-    item[chave] = true
-  }
-  if (value.salta !== undefined) {
-    const salta = lerSaltoDoItem(value.salta)
-    if (salta === null) return null
-    item.salta = salta
-  }
+  // A mira é dica de tela (o host confere o pedido): o campo torto sai sozinho e o item continua na mochila dele.
+  const opcional = leitorTolerante('jogador:batalha.estado.meus.itens')
+  const alcance = opcional('alcance', value.alcance, lerInteiro(0, CASAS_DO_ITEM_MAX))
+  if (alcance !== undefined) item.alcance = alcance
+  const tetoDeAlvos = opcional('tetoDeAlvos', value.tetoDeAlvos, lerInteiro(1, ITENS_PARA_JOGADOR_MAX))
+  if (tetoDeAlvos !== undefined) item.tetoDeAlvos = tetoDeAlvos
+  const area = opcional('area', value.area, lerAreaDoItem)
+  if (area !== undefined) item.area = area
+  for (const chave of ['reviver', 'cura', 'semAlvo'] as const) if (opcional(chave, value[chave], lerSoVerdadeiro)) item[chave] = true
+  const salta = opcional('salta', value.salta, lerSaltoDoItem)
+  if (salta !== undefined) item.salta = salta
   // L8g: o dano que o host lê das peças (só para a mira); o número no teto do dano, ou 'pelaVida'.
-  if (value.dano !== undefined) {
-    if (value.dano === 'pelaVida') item.dano = 'pelaVida'
-    else if (inteiroAte(value.dano, 0, DANO_MAX)) item.dano = value.dano
-    else return null
-  }
+  const dano = opcional('dano', value.dano, (lido) => (lido === 'pelaVida' ? lido : lerInteiro(0, DANO_MAX)(lido)))
+  if (dano !== undefined) item.dano = dano
   return item
 }
 
@@ -532,21 +513,26 @@ const RECURSOS_DO_ALIADO = ['sp', 'hp', 'escudo'] as const
 /** REQUISITOS E: um pedido de ajuda no recorte. Textos no teto, enums fechados, prazo inteiro ou `null`. */
 function lerAjudaParaJogador(value: unknown): AjudaParaJogador | null {
   if (!isRecord(value)) return null
-  const { id, papel, frase, nomeDe, nomePara, tecnica, motivo, prazoS, paga } = value
+  const { id, papel, frase, nomeDe, nomePara, tecnica, prazoS } = value
   const estado = ESTADOS_DA_AJUDA.find((candidato) => candidato === value.estado)
   const texto = (campo: unknown): campo is string => textoAte(campo, 0, TEXTO_DA_AJUDA_MAX)
   if (!textoAte(id, 1, ID_DA_BATALHA_MAX) || (papel !== 'pede' && papel !== 'responde') || estado === undefined) return null
-  if (!texto(frase) || !texto(nomeDe) || !texto(nomePara) || !texto(tecnica) || (motivo !== undefined && !texto(motivo))) return null
+  if (!texto(frase) || !texto(nomeDe) || !texto(nomePara) || !texto(tecnica)) return null
   if (prazoS !== null && !inteiroAte(prazoS, 1, 3_600)) return null
   const lida: AjudaParaJogador = { id, papel, frase, nomeDe, nomePara, tecnica, estado, prazoS }
-  if (typeof motivo === 'string') lida.motivo = motivo
-  if (paga !== undefined) {
-    if (!isRecord(paga)) return null
-    const recurso = RECURSOS_DO_ALIADO.find((candidato) => candidato === paga.recurso)
-    if (recurso === undefined || !inteiroAte(paga.n, 1, CUSTO_MAX)) return null
-    lida.paga = { recurso, n: paga.n }
-  }
+  // O motivo e o preço, tortos, saem sozinhos com aviso: o pedido continua na tela para ele responder.
+  const opcional = leitorTolerante('jogador:batalha.estado.meus.ajudas')
+  const motivo = opcional('motivo', value.motivo, lerTexto(0, TEXTO_DA_AJUDA_MAX))
+  if (motivo !== undefined) lida.motivo = motivo
+  const paga = opcional('paga', value.paga, lerPagaDaAjuda)
+  if (paga !== undefined) lida.paga = paga
   return lida
+}
+
+function lerPagaDaAjuda(value: unknown): AjudaParaJogador['paga'] | null {
+  if (!isRecord(value)) return null
+  const recurso = RECURSOS_DO_ALIADO.find((candidato) => candidato === value.recurso)
+  return recurso === undefined || !inteiroAte(value.n, 1, CUSTO_MAX) ? null : { recurso, n: value.n }
 }
 
 /** Invocação F3: um invocado do dono no recorte. Ids, opção, nome e rótulo no teto; `posto` booleano. */
@@ -575,28 +561,19 @@ function lerRolagem(value: unknown): RolagemDaReacao | null {
   const { d20, modificador, total, vezes } = value
   if (!lerD20(d20) || !lerModificador(modificador) || total !== d20 + modificador || !inteiroAte(vezes, 1, REROLAGENS_MAX)) return null
   const rolagem: RolagemDaReacao = { d20, modificador, total, vezes }
-  if (value.vantagem !== undefined) {
-    const vantagem = lerVantagemNaRolagem(value.vantagem, d20)
-    if (vantagem === null) return null
-    rolagem.vantagem = vantagem
-  }
+  // Cada opcional torto sai sozinho com aviso: a rolagem (o d20 e o total) é o que a caixa precisa.
+  const opcional = leitorTolerante('jogador:batalha.estado.reacoes.rolagem')
+  const vantagem = opcional('vantagem', value.vantagem, (item) => lerVantagemNaRolagem(item, d20))
+  if (vantagem !== undefined) rolagem.vantagem = vantagem
   // F2 (revisão da fatia E, Marcado): o dado da esquiva é um d20 e nunca passa do que ficou (é o menor dos dois).
-  const { d20DaEsquiva } = value
-  if (d20DaEsquiva !== undefined) {
-    if (!lerD20(d20DaEsquiva) || d20DaEsquiva > d20) return null
-    rolagem.d20DaEsquiva = d20DaEsquiva
-  }
+  const d20DaEsquiva = opcional('d20DaEsquiva', value.d20DaEsquiva, lerInteiro(1, d20))
+  if (d20DaEsquiva !== undefined) rolagem.d20DaEsquiva = d20DaEsquiva
   // L10 (CRI, "Ficou da L10" (d)): a faixa e o multiplicador do crítico da Marca e do Ataca com, na faixa do editor
   // (`criticoLido`); sem eles o jogador pela LAN via o dano do crítico com o x1,5 de sempre no botão.
-  const { critaAte, critico } = value
-  if (critaAte !== undefined) {
-    if (!inteiroAte(critaAte, 2, CRITA_ATE_MAX)) return null
-    rolagem.critaAte = critaAte
-  }
-  if (critico !== undefined) {
-    if (!inteiroAte(critico, CRITICO_VEZES_MIN, CRITICO_VEZES_MAX)) return null
-    rolagem.critico = critico
-  }
+  const critaAte = opcional('critaAte', value.critaAte, lerInteiro(2, CRITA_ATE_MAX))
+  if (critaAte !== undefined) rolagem.critaAte = critaAte
+  const critico = opcional('critico', value.critico, lerInteiro(CRITICO_VEZES_MIN, CRITICO_VEZES_MAX))
+  if (critico !== undefined) rolagem.critico = critico
   return rolagem
 }
 
@@ -612,8 +589,10 @@ function lerVantagemNaRolagem(value: unknown, d20: number): VantagemNaRolagem | 
 
 function lerReacao(value: unknown): ReacaoParaJogador | null {
   if (!isRecord(value)) return null
-  const { golpeId, tokenId, atacante, nome, dano } = value
-  if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(atacante, 1, NOME_NA_CARTA_MAX)) return null
+  const { golpeId, tokenId, nome, dano } = value
+  if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(value.atacante, 0, NOME_NA_CARTA_MAX)) return null
+  // O atacante sem nome (o host de antes mandava vazio) não tira a caixa REAÇÃO da tela.
+  const atacante = value.atacante === '' ? ATACANTE_SEM_NOME : value.atacante
   if (!textoAte(nome, 0, NOME_DO_GOLPE_MAX) || (dano !== null && !inteiroAte(dano, 0, DANO_MAX))) return null
   const reacao: ReacaoParaJogador = { golpeId, tokenId, atacante, nome, dano }
   // A CAIXA DE REAÇÃO (Fase 2 da arrumação): os opcionais abaixo, tortos, saem sozinhos com aviso e a caixa chega
@@ -719,18 +698,16 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   if (!inteiroAte(m, 0, CARTAS_PARA_JOGADOR_MAX) || !inteiroAte(n, 0, m)) return null
   if (!idOuNulo(vez) || !idOuNulo(proxima) || typeof minhaVez !== 'boolean' || typeof vezForaDaVista !== 'boolean') return null
   const cartasLidas = lerLista(cartas, CARTAS_PARA_JOGADOR_MAX, lerCarta)
-  const linhas = lerLista(registro, REGISTRO_PARA_JOGADOR_MAX, lerLinha)
+  // 0.6.39: a linha torta sai sozinha, com aviso: uma linha de histórico não vale a batalha inteira.
+  const linhas = lerListaSemOsTortos(registro, REGISTRO_PARA_JOGADOR_MAX, lerLinha, () => avisarCampoIgnorado('jogador:batalha.estado', 'registro'))
   if (cartasLidas === null || linhas === null) return null
   const ids = new Set(cartasLidas.map((carta) => carta.id))
   if ((vez !== null && !ids.has(vez)) || (proxima !== null && !ids.has(proxima))) return null
-  let regrasLidas: RegrasDaBatalha | null = null
-  if (regras !== null) {
-    regrasLidas = lerRegrasDaBatalha(regras)
-    if (regrasLidas === null) return null
-  }
   // Fase 2 da arrumação: daqui para baixo, cada opcional torto (ou fora da vez certa) sai sozinho com aviso e o
   // recorte chega sem ele. Antes, um só recusava o estado inteiro e a batalha sumia da tela do jogador.
   const opcional = leitorTolerante('jogador:batalha.estado')
+  // As regras do campo tortas (ou ausentes) viram "sem regras do campo": quem confere o pedido dele é o host.
+  const regrasLidas: RegrasDaBatalha | null = regras === null ? null : (opcional('regras', regras, lerRegrasDaBatalha) ?? null)
   const daF2 = lerCamposDaF2(value, minhaVez, opcional)
   // F3 (fatia J): o Judge, só `{ x, y }` finitos no teto.
   const judge = opcional('judge', value.judge, lerJudgeNaCena)

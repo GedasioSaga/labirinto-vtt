@@ -217,7 +217,7 @@ function lerAcaoDaMira(value: unknown): AcaoDaMira | null {
   }
 }
 
-/** Os campos opcionais da mira (lado, ponto, centro): ausente fica ausente; torto derruba a mensagem inteira. */
+/** Os campos opcionais da mira (lado, ponto, centro) no pedido do jogador: ausente fica ausente; torto derruba a mensagem inteira. */
 function lerOndeDaMira(value: Record<string, unknown>): { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } | null {
   const onde: { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } = {}
   if (value.direcao !== undefined) {
@@ -234,6 +234,19 @@ function lerOndeDaMira(value: Record<string, unknown>): { direcao?: LadoDaMira; 
     if (!textoAte(value.centroId, 1, ID_DA_BATALHA_MAX)) return null
     onde.centroId = value.centroId
   }
+  return onde
+}
+
+/** Os mesmos campos do mestre para a mesa: cada um torto sai sozinho com aviso, e a mira do colega aparece. */
+function lerOndeDaMiraNaMesa(value: Record<string, unknown>): { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } {
+  const opcional = leitorTolerante('jogador:batalha.miraNaMesa')
+  const onde: { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } = {}
+  const direcao = opcional('direcao', value.direcao, lerDirecaoDaMira)
+  if (direcao !== undefined) onde.direcao = direcao
+  const ponto = opcional('ponto', value.ponto, lerCasaDaMira)
+  if (ponto !== undefined) onde.ponto = ponto
+  const centroId = opcional('centroId', value.centroId, lerTexto(1, ID_DA_BATALHA_MAX))
+  if (centroId !== undefined) onde.centroId = centroId
   return onde
 }
 
@@ -254,7 +267,6 @@ export function parseBatalhaMiraNaMesa(value: unknown): BatalhaMiraNaMesaMessage
   if (value.off === true) return { type: 'batalha.miraNaMesa', tokenId, off: true }
   const forma = formaDoAlcanceGuardada(value.forma)
   const cor = value.cor === 'azul' || value.cor === 'verde' ? value.cor : null
-  const onde = lerOndeDaMira(value)
-  if (forma === null || cor === null || typeof value.acendeQuemUsa !== 'boolean' || onde === null) return null
-  return { type: 'batalha.miraNaMesa', tokenId, forma, cor, acendeQuemUsa: value.acendeQuemUsa, ...onde }
+  if (forma === null || cor === null || typeof value.acendeQuemUsa !== 'boolean') return null
+  return { type: 'batalha.miraNaMesa', tokenId, forma, cor, acendeQuemUsa: value.acendeQuemUsa, ...lerOndeDaMiraNaMesa(value) }
 }

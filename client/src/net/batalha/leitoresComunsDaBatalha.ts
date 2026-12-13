@@ -27,6 +27,18 @@ export function lerLista<T>(value: unknown, maximo: number, ler: (item: unknown)
   return lidos
 }
 
+/** Lista do fio em que o item torto sai sozinho (`torto` avisa); não ser lista, ou passar do teto, recusa tudo. */
+export function lerListaSemOsTortos<T>(value: unknown, maximo: number, ler: (item: unknown) => T | null, torto: () => void): T[] | null {
+  if (!Array.isArray(value) || value.length > maximo) return null
+  const lidos: T[] = []
+  for (const item of value) {
+    const lido = ler(item)
+    if (lido === null) torto()
+    else lidos.push(lido)
+  }
+  return lidos
+}
+
 /** A lista vazia como torta (campo que, quando vem, traz ao menos um item). */
 export function cheia<T>(lista: T[] | null): T[] | null {
   return lista === null || lista.length === 0 ? null : lista

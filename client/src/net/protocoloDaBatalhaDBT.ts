@@ -47,6 +47,7 @@ import {
   type RecursoNaVistaDBT,
   type VistaDBT,
 } from '../lib/dbt/batalha/vista'
+import { comoLeitor, leitorTolerante } from '../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../lib/fio/validar'
 
 /**
@@ -74,7 +75,9 @@ import { ehTextoAte as textoAte, isRecord } from '../lib/fio/validar'
  *  - `batalhaDBT.resultado`: a resposta a cada pedido, pelo `reqId`;
  *  - `batalhaDBT.efeitos`: as animações novas que a tela dele pode tocar.
  *
- * Entrada é hostil dos dois lados: campo torto derruba a mensagem inteira. O
+ * Entrada é hostil dos dois lados: campo do miolo torto derruba a mensagem
+ * inteira (no pedido do jogador, qualquer campo); um opcional torto do que o
+ * host manda sai sozinho, com aviso no console (`leitorTolerante`, 0.6.39). O
  * host já corta nomes, textos e listas no teto (`vista.ts`), então acima do
  * teto aqui é mensagem forjada. Não importa `protocol.ts` (que importa daqui).
  */
@@ -392,6 +395,8 @@ export function parseBatalhaDBTPlayerMessage(value: unknown): BatalhaDBTPlayerMe
 
 // ---- host → jogador: o recorte ----
 
+const lerBooleano = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null)
+
 function lerRecurso(value: unknown): RecursoNaVistaDBT | null {
   if (!isRecord(value) || !numeroDaFicha(value.atual) || !numeroDaFicha(value.max)) return null
   return { atual: value.atual, max: value.max }
@@ -420,22 +425,16 @@ function lerCarta(value: unknown): CartaDBT | null {
   // Vida de quem não é "eu" nem "aliado" no fio é forjada.
   if (lado === 'outro' && (pv !== null || pk !== null)) return null
   const carta: CartaDBT = { tokenId, nome, lado, iniciativa, pv, pk, condicoes, transformacao, voo, situacao, agarrado, agarradoPor }
-  // Opcionais: ausente fica de fora; presente e torto derruba a carta.
-  const { mesmoLado, personagemId, fotoDaForma } = value
-  if (fotoDaForma !== undefined) {
-    // Só referência de mídia ou a embutida (`ehImagemDaMesa`): endereço solto no fio é forjado.
-    if (!ehImagemDaMesa(fotoDaForma)) return null
-    carta.fotoDaForma = fotoDaForma
-  }
-  if (mesmoLado !== undefined) {
-    if (typeof mesmoLado !== 'boolean') return null
-    carta.mesmoLado = mesmoLado
-  }
-  if (personagemId !== undefined) {
-    // O personagem do "outro" (inimigo, NPC) nunca sai do host: no fio é forjado.
-    if (!idDoFio(personagemId) || lado === 'outro') return null
-    carta.personagemId = personagemId
-  }
+  // Opcionais: ausente fica de fora; torto (ou forjado) sai sozinho, com aviso, e a carta fica.
+  const opcional = leitorTolerante('jogador:batalhaDBT.estado.cartas')
+  // Só referência de mídia ou a embutida (`ehImagemDaMesa`): endereço solto no fio é forjado.
+  const fotoDaForma = opcional('fotoDaForma', value.fotoDaForma, comoLeitor(ehImagemDaMesa))
+  if (fotoDaForma !== undefined) carta.fotoDaForma = fotoDaForma
+  const mesmoLado = opcional('mesmoLado', value.mesmoLado, lerBooleano)
+  if (mesmoLado !== undefined) carta.mesmoLado = mesmoLado
+  // O personagem do "outro" (inimigo, NPC) nunca sai do host: no fio é forjado.
+  const personagemId = opcional('personagemId', value.personagemId, (item) => (idDoFio(item) && lado !== 'outro' ? item : null))
+  if (personagemId !== undefined) carta.personagemId = personagemId
   return carta
 }
 
@@ -519,24 +518,27 @@ function lerLinha(value: unknown): LinhaDBTParaJogador | null {
   return detalhes === null ? null : { id, rodada, tipo, autor, texto, detalhes, desfeita, podeDesfazer }
 }
 
-/** "Turno N de M", mais os opcionais: ausente fica de fora; presente e torto derruba o recorte. */
+/** "Turno N de M", mais os opcionais: ausente fica de fora; torto sai sozinho, com aviso, e a batalha fica. */
 function lerTurno(value: Record<string, unknown>): VistaDBT['turno'] | null {
-  const { n, m, basicosUsados, ateMinhaVez } = value
+  const { n, m } = value
   if (!inteiroAte(n, 0, RODADA_DBT_MAX) || !inteiroAte(m, 0, RODADA_DBT_MAX)) return null
   const turno: VistaDBT['turno'] = { n, m }
-  if (basicosUsados !== undefined) {
-    if (!inteiroAte(basicosUsados, 0, RODADA_DBT_MAX)) return null
-    turno.basicosUsados = basicosUsados
-  }
-  if (ateMinhaVez !== undefined) {
-    // 1 = o próximo; nunca passa do tamanho da ordem.
-    if (!(ateMinhaVez === null || inteiroAte(ateMinhaVez, 1, m))) return null
-    turno.ateMinhaVez = ateMinhaVez
+  const opcional = leitorTolerante('jogador:batalhaDBT.estado.turno')
+  const basicosUsados = opcional('basicosUsados', value.basicosUsados, (item) => (inteiroAte(item, 0, RODADA_DBT_MAX) ? item : null))
+  if (basicosUsados !== undefined) turno.basicosUsados = basicosUsados
+  // 1 = o próximo; nunca passa do tamanho da ordem. `null` é valor (é a vez dele, ou ninguém a tem), não torto.
+  if (value.ateMinhaVez === null) turno.ateMinhaVez = null
+  else {
+    const ateMinhaVez = opcional('ateMinhaVez', value.ateMinhaVez, (item) => (inteiroAte(item, 1, m) ? item : null))
+    if (ateMinhaVez !== undefined) turno.ateMinhaVez = ateMinhaVez
   }
   return turno
 }
 
-/** O recorte inteiro; um campo torto derruba tudo (a faixa de antes fica até o próximo). */
+/**
+ * O recorte inteiro. Um campo do miolo torto derruba tudo (a faixa de antes fica até o próximo); um opcional torto sai
+ * sozinho, com aviso (0.6.39).
+ */
 export function lerVistaDBT(value: unknown): VistaDBT | null {
   if (!isRecord(value)) return null
   const { fase, rodada, modo, vez, minhaVez, turno, aguardando } = value
@@ -553,11 +555,8 @@ export function lerVistaDBT(value: unknown): VistaDBT | null {
   const turnoLido = lerTurno(turno)
   if (turnoLido === null) return null
   const vista: VistaDBT = { fase, rodada, modo, vez, minhaVez, turno: turnoLido, cartas, meus, declaracoes, pendencias, janela, aguardando, registro }
-  if (value.judge !== undefined) {
-    const judge = lerJudgeNaCena(value.judge)
-    if (judge === null) return null
-    vista.judge = judge
-  }
+  const judge = leitorTolerante('jogador:batalhaDBT.estado')('judge', value.judge, lerJudgeNaCena)
+  if (judge !== undefined) vista.judge = judge
   return vista
 }
 
@@ -572,8 +571,9 @@ export function parseBatalhaDBTResultado(value: unknown): BatalhaDBTResultadoMes
   if (!isRecord(value) || value.type !== 'batalhaDBT.resultado') return null
   const { reqId, ok, motivo } = value
   if (!textoAte(reqId, 1, REQ_ID_MAX) || typeof ok !== 'boolean') return null
-  if (motivo === undefined) return { type: 'batalhaDBT.resultado', reqId, ok }
-  return textoAte(motivo, 0, MOTIVO_DBT_MAX) ? { type: 'batalhaDBT.resultado', reqId, ok, motivo } : null
+  // O motivo torto só sai da mensagem (como no One Piece): sem a resposta, o pedido dele ficava no ar.
+  const lido = leitorTolerante('jogador:batalhaDBT.resultado')('motivo', motivo, (item) => (textoAte(item, 0, MOTIVO_DBT_MAX) ? item : null))
+  return lido === undefined ? { type: 'batalhaDBT.resultado', reqId, ok } : { type: 'batalhaDBT.resultado', reqId, ok, motivo: lido }
 }
 
 function lerEfeito(value: unknown): EfeitoDBT | null {
@@ -584,21 +584,15 @@ function lerEfeito(value: unknown): EfeitoDBT | null {
   const tokenIds = lerLista(value.tokenIds, ALVOS_MAX + 1, (id) => (idDoFio(id) ? id : null))
   if (tokenIds === null || tokenIds.length === 0) return null
   const efeito: EfeitoDBT = { seq, tipo, tokenIds, d20, faixa, numero }
-  // Opcionais do golpe: ausente fica de fora; presente e torto derruba o efeito.
-  const { critico, erroCritico, alvoId } = value
-  if (critico !== undefined) {
-    if (typeof critico !== 'boolean') return null
-    efeito.critico = critico
-  }
-  if (erroCritico !== undefined) {
-    if (typeof erroCritico !== 'boolean') return null
-    efeito.erroCritico = erroCritico
-  }
-  if (alvoId !== undefined) {
-    // O alvo é uma das fichas do efeito; fora delas é forjado.
-    if (!idDoFio(alvoId) || !tokenIds.includes(alvoId)) return null
-    efeito.alvoId = alvoId
-  }
+  // Opcionais do golpe: ausente fica de fora; torto sai sozinho, com aviso, e a animação toca.
+  const opcional = leitorTolerante('jogador:batalhaDBT.efeitos')
+  const critico = opcional('critico', value.critico, lerBooleano)
+  if (critico !== undefined) efeito.critico = critico
+  const erroCritico = opcional('erroCritico', value.erroCritico, lerBooleano)
+  if (erroCritico !== undefined) efeito.erroCritico = erroCritico
+  // O alvo é uma das fichas do efeito; fora delas é forjado.
+  const alvoId = opcional('alvoId', value.alvoId, (item) => (idDoFio(item) && tokenIds.includes(item) ? item : null))
+  if (alvoId !== undefined) efeito.alvoId = alvoId
   return efeito
 }
 

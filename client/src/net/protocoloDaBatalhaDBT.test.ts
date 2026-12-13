@@ -1,9 +1,9 @@
 /**
  * Fio da batalha DBT (docs/planos/dbt-batalha.md, seção 17): número de dado
  * no pedido é ignorado, extras fora do intervalo derrubam o pedido, e o
- * leitor estrito do jogador recusa vida de NPC e campo torto.
+ * leitor do jogador recusa vida de NPC e miolo torto. Opcional torto sai sozinho (0.6.39).
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { SISTEMA_DRAGON_BALL } from '../lib/dbt/sistemaDragonBall'
 import { novoPersonagem } from '../lib/personagem'
 import {
@@ -14,6 +14,7 @@ import {
   parseBatalhaDBTEfeitos,
   parseBatalhaDBTPlayerMessage,
   parseBatalhaDBTResponder,
+  parseBatalhaDBTResultado,
 } from './protocoloDaBatalhaDBT'
 
 const VISTA = {
@@ -68,12 +69,12 @@ describe('protocoloDaBatalhaDBT', () => {
     expect(lerVistaDBT({ ...VISTA, fase: 'fim' })).toBeNull()
   })
 
-  it('a imagem da forma na carta (19/11/2026): referência de mídia passa; endereço solto no fio é forjado', () => {
+  it('a imagem da forma na carta (19/11/2026): referência de mídia passa; endereço solto no fio é forjado e a carta chega sem ele', () => {
     const ref = `midia:${'b'.repeat(64)}.webp`
     const comForma = { ...VISTA, cartas: [VISTA.cartas[0], { ...VISTA.cartas[1], transformacao: 'Oozaru', fotoDaForma: ref }] }
     expect(lerVistaDBT(comForma)?.cartas[1].fotoDaForma).toBe(ref)
     const forjada = { ...VISTA, cartas: [VISTA.cartas[0], { ...VISTA.cartas[1], fotoDaForma: 'https://exemplo.invalid/rastreio.png' }] }
-    expect(lerVistaDBT(forjada)).toBeNull()
+    expect(lerVistaDBT(forjada)).toEqual(VISTA)
   })
 
   it('aliados: só jogador, sem dado de mestre, sem bloco de NPC, sem repetir', () => {
@@ -97,5 +98,60 @@ describe('protocoloDaBatalhaDBT', () => {
     const efeito = (seq: number) => ({ seq, tipo: 'dano', tokenIds: ['t-goku'], d20: null, faixa: null, numero: 5 })
     expect(parseBatalhaDBTEfeitos({ type: 'batalhaDBT.efeitos', efeitos: [efeito(1), efeito(2)] })).not.toBeNull()
     expect(parseBatalhaDBTEfeitos({ type: 'batalhaDBT.efeitos', efeitos: [efeito(2), efeito(1)] })).toBeNull()
+  })
+})
+
+/** 0.6.39: um campo com defeito perde só ele, e a batalha continua (docs/planos/consertos-0.6.39/BATALHA-VIAGEM-CASA.md, Defeito 1). */
+describe('um opcional torto sai sozinho, com aviso, e o resto chega', () => {
+  const CHEIA = {
+    ...VISTA,
+    turno: { n: 1, m: 2, basicosUsados: 1, ateMinhaVez: 1 },
+    cartas: [{ ...VISTA.cartas[0], personagemId: 'p-goku', mesmoLado: true, fotoDaForma: `midia:${'b'.repeat(64)}.webp` }, VISTA.cartas[1]],
+    judge: { x: 10, y: 20 },
+  }
+  const sem = <T extends object>(objeto: T, campo: string): Record<string, unknown> => Object.fromEntries(Object.entries(objeto).filter(([chave]) => chave !== campo))
+
+  let aviso: MockInstance<typeof console.warn>
+  beforeEach(() => {
+    aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => aviso.mockRestore())
+  const avisou = (campo: string): boolean => aviso.mock.calls.some((chamada) => String(chamada[0]).includes(`"${campo}"`))
+
+  it('o recorte com todos os opcionais chega igual, sem aviso nenhum', () => {
+    expect(lerVistaDBT(CHEIA)).toEqual(CHEIA)
+    expect(aviso).not.toHaveBeenCalled()
+  })
+
+  it.each(['basicosUsados', 'ateMinhaVez'])('turno.%s', (campo) => {
+    expect(lerVistaDBT({ ...CHEIA, turno: { ...CHEIA.turno, [campo]: 'dois' } })).toEqual({ ...CHEIA, turno: sem(CHEIA.turno, campo) })
+    expect(avisou(campo)).toBe(true)
+  })
+
+  it.each(['fotoDaForma', 'mesmoLado', 'personagemId'])('cartas.%s', (campo) => {
+    const [goku, raditz] = CHEIA.cartas
+    expect(lerVistaDBT({ ...CHEIA, cartas: [{ ...goku, [campo]: 7 }, raditz] })).toEqual({ ...CHEIA, cartas: [sem(goku, campo), raditz] })
+    expect(avisou(campo)).toBe(true)
+  })
+
+  it('o personagem do inimigo no fio é forjado: sai, e a carta dele fica', () => {
+    expect(lerVistaDBT({ ...VISTA, cartas: [VISTA.cartas[0], { ...VISTA.cartas[1], personagemId: 'p-raditz' }] })).toEqual(VISTA)
+  })
+
+  it('o Judge torto sai, e a batalha continua', () => {
+    expect(lerVistaDBT({ ...CHEIA, judge: 'no meio' })).toEqual(sem(CHEIA, 'judge'))
+  })
+
+  it.each(['critico', 'erroCritico', 'alvoId'])('efeitos.%s', (campo) => {
+    const efeito = { seq: 1, tipo: 'dano', tokenIds: ['t-goku'], d20: 20, faixa: null, numero: 5, critico: true, erroCritico: false, alvoId: 't-goku' }
+    const lote = (primeiro: unknown) => ({ type: 'batalhaDBT.efeitos', efeitos: [primeiro, { ...efeito, seq: 2 }] })
+    expect(parseBatalhaDBTEfeitos(lote(efeito))).toEqual(lote(efeito))
+    expect(parseBatalhaDBTEfeitos(lote({ ...efeito, [campo]: 't-ninguem' }))).toEqual(lote(sem(efeito, campo)))
+  })
+
+  it('o motivo torto da resposta sai, e o pedido do jogador não fica no ar', () => {
+    const resposta = { type: 'batalhaDBT.resultado', reqId: 'r1', ok: false }
+    expect(parseBatalhaDBTResultado({ ...resposta, motivo: 7 })).toEqual(resposta)
+    expect(parseBatalhaDBTResultado({ ...resposta, ok: 'sim' })).toBeNull()
   })
 })
