@@ -34,7 +34,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `pincelNoChao.ts`: chão, parede e desenho cortados nas células do pincel de revelar; o chão sem o nome do mestre.
 - `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
 - `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
-- `pecasParaJogador.ts`: porta, luz, região, parede e objeto como o jogador os recebe (lista do que vai).
+- `pecasParaJogador.ts`: porta, luz, desenho, região, parede e objeto como o jogador os recebe (lista do que vai).
 - `pinosParaJogador.ts`: o pino como o jogador o recebe, quem pode ler, pista, carta, cabine e trancas da cena.
 - `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.

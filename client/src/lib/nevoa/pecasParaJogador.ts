@@ -3,7 +3,7 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { DoorState, Light, MapData, Region, Wall } from '../../types/map'
+import type { DoorState, Drawing, Light, MapData, Region, Wall } from '../../types/map'
 import { closeIfLocked } from '../doorLock'
 import { fechaduraParaOJogador } from '../fechaduras/fechadura'
 import { mobiliaParaJogador } from '../mobilia'
@@ -89,6 +89,51 @@ export function lightForPlayer(light: Light): Light {
   // ITEM QUE ILUMINA: o "crepita como fogo" treme também na tela dele.
   if (light.crepita === true) forPlayer.crepita = true
   return forPlayer
+}
+
+const desenhosParaOJogador = new WeakMap<Drawing, Drawing>()
+
+/**
+ * O desenho como o jogador pode recebê-lo: LISTA DO QUE VAI, como `lightForPlayer`
+ * — a forma, o traço, o piso e a camada. Ficam no mestre `paredes` (contaria que
+ * o contorno barra a passagem, até com a parede invisível), `locked`, `secret` e
+ * as alças do editor (`pontosChave`). A MESMA referência enquanto o desenho não
+ * muda: a tela dele só refaz o que mudou.
+ */
+export function drawingForPlayer(drawing: Drawing): Drawing {
+  const pronto = desenhosParaOJogador.get(drawing)
+  if (pronto !== undefined) return pronto
+  const novo = formaDoDesenho(drawing)
+  desenhosParaOJogador.set(drawing, novo)
+  return novo
+}
+
+function formaDoDesenho(d: Drawing): Drawing {
+  const comum = { id: d.id, color: d.color, ...(d.piso === undefined ? {} : { piso: d.piso }), ...(d.camada === undefined ? {} : { camada: d.camada }) }
+  switch (d.kind) {
+    case 'freehand':
+      return { ...comum, kind: d.kind, points: d.points, width: d.width, ...pontaETracejado(d), ...(d.texture === undefined ? {} : { texture: d.texture }) }
+    case 'curve':
+      return { ...comum, kind: d.kind, points: d.points, width: d.width, ...pontaETracejado(d) }
+    case 'line':
+      return { ...comum, kind: d.kind, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, width: d.width, ...pontaETracejado(d) }
+    case 'path':
+      return { ...comum, kind: d.kind, points: d.points, width: d.width }
+    case 'circle':
+      return { ...comum, kind: d.kind, cx: d.cx, cy: d.cy, radius: d.radius, width: d.width, filled: d.filled, fillAlpha: d.fillAlpha }
+    case 'ellipse':
+      return { ...comum, kind: d.kind, cx: d.cx, cy: d.cy, rx: d.rx, ry: d.ry, width: d.width, filled: d.filled, fillAlpha: d.fillAlpha }
+    case 'rect':
+      return { ...comum, kind: d.kind, x: d.x, y: d.y, w: d.w, h: d.h, width: d.width, filled: d.filled, fillAlpha: d.fillAlpha }
+    case 'polygon':
+      return { ...comum, kind: d.kind, points: d.points, width: d.width, filled: d.filled, fillAlpha: d.fillAlpha }
+    case 'text':
+      return { ...comum, kind: d.kind, x: d.x, y: d.y, text: d.text, fontSize: d.fontSize, ...(d.fontFamily === undefined ? {} : { fontFamily: d.fontFamily }) }
+  }
+}
+
+function pontaETracejado<C, T>(d: { cap?: C; dash?: T }): { cap?: C; dash?: T } {
+  return { ...(d.cap === undefined ? {} : { cap: d.cap }), ...(d.dash === undefined ? {} : { dash: d.dash }) }
 }
 
 /**

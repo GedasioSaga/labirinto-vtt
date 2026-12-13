@@ -12,7 +12,7 @@ import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
 import { withoutSecretMark } from './salaSecreta'
-import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor } from './pecasParaJogador'
+import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer } from './pecasParaJogador'
 import { clampRoomText, hasEnterText } from '../roomText'
 import { isArrivalOnly, travelExitsOf } from '../pinTravel'
 import { canReadPin, pinForPlayer, pinReachesPlayer } from './pinosParaJogador'
@@ -249,7 +249,7 @@ export function faseDoPacote(ctx: {
       const samples = drawingSamplePoints(d)
       if (drawingInHiddenPlace(samples)) return false
       return memoryMode || isShapeKnown(samples, drawingOutline(d)) || drawingKnownFromInside(d, true)
-    }),
+    }).map(drawingForPlayer),
     // Cômodo lembrado sai pela regra dele, na versão de agora (`recalledList`).
     regions: naCamadaDoJogador('regiao', recalledList(map.regions, regions, memoryMode, (r) => knownComodoIds.has(r.id)))
       .filter((r) => {
