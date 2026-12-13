@@ -1,4 +1,7 @@
 import type { AlturaDoPenhasco, MapData, ModoDoPenhasco, RegionPoint, TracoDePenhasco } from '../types/map'
+import { cacheDoRecorte } from './cacheDoRecorte'
+import { caixasDosTrechos, type Conhecido, PONTOS_POR_TRECHO, talvezConhecido } from './conhecidoPorCaixa'
+import type { Box } from './nevoa/caixas'
 import { pisoLido } from './pisos'
 
 /**
@@ -20,7 +23,7 @@ import { pisoLido } from './pisos'
  * ANTES dele (`destination-out`): soma e subtração de áreas sem recorte de
  * polígono, do jeito que a tela já faz.
  *
- * Folha de propósito (só tipos importados): `lib/relevo.ts` e
+ * Folha de propósito (só tipos e outras folhas importados): `lib/relevo.ts` e
  * `lib/fogFilter.ts` importam daqui, e quem precisa saber o que é terra passa
  * a pergunta pronta (`naTerra`) em vez de este módulo importar o relevo — o
  * ciclo de imports já derrubou o app uma vez (`revealBrushCell.ts`).
@@ -354,6 +357,28 @@ function caminhoDenso(pontos: readonly RegionPoint[], passo: number): RegionPoin
   return centrosDoCaminho(pontos, passo)
 }
 
+interface CaminhoGuardado {
+  raio: number
+  pontos: RegionPoint[]
+  /** As caixas de `caixasDosTrechos`, com o disco do pincel de cada ponto dentro. */
+  trechos: Box[]
+}
+
+/**
+ * O caminho denso de cada lista de pontos, guardado entre um passo da ficha e outro. A lista do mapa é imutável: traço
+ * riscado, apagado ou movido é lista nova e nasce de novo; o guardado some com ela. Ocupa um ponto a cada quarto de raio.
+ */
+const caminhosGuardados = new WeakMap<readonly RegionPoint[], CaminhoGuardado>()
+
+function caminhoGuardado(traco: CaminhoDePincel): CaminhoGuardado {
+  const ja = cacheDoRecorte.ligado ? caminhosGuardados.get(traco.pontos) : undefined
+  if (ja !== undefined && ja.raio === traco.raio) return ja
+  const pontos = caminhoDenso(traco.pontos, passoDoRisco(traco.raio))
+  const novo = { raio: traco.raio, pontos, trechos: caixasDosTrechos(pontos, Math.abs(traco.raio)) }
+  if (cacheDoRecorte.ligado) caminhosGuardados.set(traco.pontos, novo)
+  return novo
+}
+
 /**
  * A folga da ponta de um pedaço: o ponto vizinho de fora, trazido para no
  * máximo um raio do último ponto que ficou, e só se não cair em lugar
@@ -390,7 +415,7 @@ function folgaDaPonta(
  */
 export function penhascosParaJogador(
   lista: readonly TracoDePenhasco[] | undefined,
-  conhece: (p: RegionPoint) => boolean,
+  conhece: Conhecido,
   escondido: (p: RegionPoint) => boolean,
   mora?: (p: RegionPoint) => boolean,
 ): TracoDePenhasco[] | undefined {
@@ -421,14 +446,17 @@ export interface CaminhoDePincel {
  */
 export function caminhosParaJogador<T extends CaminhoDePincel>(
   lista: readonly T[],
-  conhece: (p: RegionPoint) => boolean,
+  conhece: Conhecido,
   escondido: (p: RegionPoint) => boolean,
   mora: (p: RegionPoint) => boolean = () => false,
 ): T[] {
   const saida: T[] = []
   for (const traco of lista) {
+    const { pontos, trechos } = caminhoGuardado(traco)
+    // O trecho longe de tudo o que ele conhece não sai, sem perguntar ponto a ponto.
+    const perto = trechos.map((caixa) => talvezConhecido(conhece, caixa))
+    if (!perto.includes(true)) continue
     // A mesma conta de `caminhoMoraEm`, sem adensar o caminho duas vezes.
-    const pontos = caminhoDenso(traco.pontos, passoDoRisco(traco.raio))
     if (maioriaEm(pontos, mora)) continue
     let pedaco = 0
     let inicio = -1
@@ -444,7 +472,7 @@ export function caminhosParaJogador<T extends CaminhoDePincel>(
       pedaco += 1
     }
     for (let i = 0; i < pontos.length; i += 1) {
-      if (!escondido(pontos[i]) && discoConhecido(pontos[i], traco.raio, conhece)) {
+      if (perto[Math.floor(i / PONTOS_POR_TRECHO)] && !escondido(pontos[i]) && discoConhecido(pontos[i], traco.raio, conhece)) {
         if (inicio < 0) inicio = i
       } else if (inicio >= 0) {
         fechar(i)

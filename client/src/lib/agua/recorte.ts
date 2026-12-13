@@ -1,7 +1,9 @@
 import type { Agua, RecorteDaAgua, RegionPoint } from '../../types/map'
 import { larguraDoRio } from './dados'
-import { curvaGuardada, dentroDoContorno } from './forma'
+import { curvaGuardada } from './forma'
 import { areiaParaJogador } from './entorno'
+import { caixaDosPontos, caixasDosTrechos, type Conhecido, PONTOS_POR_TRECHO, talvezConhecido } from '../conhecidoPorCaixa'
+import type { Box } from '../nevoa/caixas'
 
 /**
  * ÁGUA NO RECORTE DO JOGADOR (pedido de 12/11/2026, `PROPOSTA.md` peça 5): a
@@ -105,15 +107,102 @@ export function chaveDoEscondido(partes: readonly (object | string | number)[]):
     .join('|')
 }
 
-/** Quais pontos de prova do lago caem dentro do contorno: só da forma, guardado pela curva. */
-const dentroDaCurva = new WeakMap<readonly number[], { grid: number; porProva: Map<number, boolean> }>()
+/** Lado do bloco de células que a recusa por caixa junta. */
+const CELULAS_POR_BLOCO = 8
 
-function dentroGuardado(xy: readonly number[], grid: number): Map<number, boolean> {
-  const ja = dentroDaCurva.get(xy)
-  if (ja !== undefined && ja.grid === grid) return ja.porProva
-  const porProva = new Map<number, boolean>()
-  dentroDaCurva.set(xy, { grid, porProva })
-  return porProva
+/** As células com água de um pedaço do lago ou do mar, e a caixa delas. */
+interface BlocoDeAgua {
+  caixa: Box
+  /** Três números por célula: a coluna, a linha e quais `PROVAS` dela caem na água (o bit k é a prova k). */
+  celulas: number[]
+}
+
+interface AreaGuardada {
+  grid: number
+  /** O contorno no sentido da área positiva. */
+  orientado: readonly number[]
+  /** As caixas de `caixasDosTrechos` do contorno orientado. */
+  trechosDaMargem: Box[]
+  blocos: BlocoDeAgua[]
+  /** Para o índice de cada ponto de prova (`PorProva`). */
+  lin0: number
+  col0: number
+  colunas: number
+}
+
+/**
+ * O lago e o mar prontos para o recorte: só da forma, guardado pela curva. Água editada tem curva nova
+ * (`curvaGuardada`), e o guardado de antes some com a dela. Ocupa 3 números por célula com água.
+ */
+const areasGuardadas = new WeakMap<readonly number[], AreaGuardada>()
+
+function areaGuardada(xy: readonly number[], grid: number): AreaGuardada {
+  const ja = areasGuardadas.get(xy)
+  if (ja !== undefined && ja.grid === grid) return ja
+  const nova = montarArea(xy, grid)
+  areasGuardadas.set(xy, nova)
+  return nova
+}
+
+/**
+ * Onde a linha de altura `y` cruza o contorno, em ordem. Um ponto da linha está na água com um número ímpar de
+ * cruzamentos à direita dele: a conta de `dentroDoContorno`, feita uma vez para a linha inteira de células.
+ */
+function cruzamentos(xy: readonly number[], y: number): number[] {
+  const xs: number[] = []
+  const n = xy.length / 2
+  for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+    const xi = xy[i * 2]
+    const yi = xy[i * 2 + 1]
+    const xj = xy[j * 2]
+    const yj = xy[j * 2 + 1]
+    if (yi > y !== yj > y) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi)
+  }
+  return xs.sort((a, b) => a - b)
+}
+
+function montarArea(xy: readonly number[], grid: number): AreaGuardada {
+  // A água do lado em que o produto vetorial é positivo (`campo.ts`): o contorno no sentido da área positiva.
+  const orientado = areaComSinal(xy) >= 0 ? xy : invertido(xy)
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (let i = 0; i + 1 < xy.length; i += 2) {
+    x0 = Math.min(x0, xy[i])
+    y0 = Math.min(y0, xy[i + 1])
+    x1 = Math.max(x1, xy[i])
+    y1 = Math.max(y1, xy[i + 1])
+  }
+  const lin0 = Math.floor(y0 / grid)
+  const col0 = Math.floor(x0 / grid)
+  const col1 = Math.floor(x1 / grid)
+  const porBloco = new Map<string, number[]>()
+  for (let lin = lin0; lin <= Math.floor(y1 / grid); lin += 1) {
+    // Cada prova anda pela linha dela da esquerda para a direita, contando os cruzamentos que já ficaram para trás.
+    const linhas = PROVAS.map(([fx, fy]) => ({ fx, xs: cruzamentos(xy, (lin + fy) * grid), passou: 0 }))
+    for (let col = col0; col <= col1; col += 1) {
+      let provas = 0
+      linhas.forEach((linha, k) => {
+        const x = (col + linha.fx) * grid
+        while (linha.passou < linha.xs.length && linha.xs[linha.passou] <= x) linha.passou += 1
+        if ((linha.xs.length - linha.passou) % 2 === 1) provas |= 1 << k
+      })
+      if (provas === 0) continue
+      const chave = `${Math.floor((col - col0) / CELULAS_POR_BLOCO)},${Math.floor((lin - lin0) / CELULAS_POR_BLOCO)}`
+      const bloco = porBloco.get(chave)
+      if (bloco === undefined) porBloco.set(chave, [col, lin, provas])
+      else bloco.push(col, lin, provas)
+    }
+  }
+  const blocos = [...porBloco.values()].map((celulas): BlocoDeAgua => {
+    const cantos: RegionPoint[] = []
+    for (let i = 0; i < celulas.length; i += 3) cantos.push({ x: celulas[i] * grid, y: celulas[i + 1] * grid }, { x: (celulas[i] + 1) * grid, y: (celulas[i + 1] + 1) * grid })
+    return { caixa: caixaDosPontos(cantos), celulas }
+  })
+  const margem: RegionPoint[] = []
+  for (let i = 0; i + 1 < orientado.length; i += 2) margem.push({ x: orientado[i], y: orientado[i + 1] })
+  return { grid, orientado, trechosDaMargem: caixasDosTrechos(margem), blocos, lin0, col0, colunas: col1 - col0 + 1 }
 }
 
 function areaComSinal(xy: readonly number[]): number {
@@ -145,41 +234,23 @@ function trechosConhecidos(xy: readonly number[], fechado: boolean, conhecido: (
   return saida
 }
 
-function recorteDaArea(xy: readonly number[], grid: number, livre: PorProva): RecorteDaAgua | null {
+/** `talvez`: a recusa por caixa. O bloco e o trecho da margem longe de tudo o que ele conhece não são perguntados. */
+function recorteDaArea(xy: readonly number[], grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
   if (xy.length < 6) return null
-  // A água do lado em que o produto vetorial é positivo (`campo.ts`): o contorno no sentido da área positiva.
-  const orientado = areaComSinal(xy) >= 0 ? xy : invertido(xy)
+  const { orientado, trechosDaMargem, blocos, lin0, col0, colunas } = areaGuardada(xy, grid)
   // Índices de prova: o ponto i do contorno orientado é i; as provas das células vêm depois dele.
-  const margens = trechosConhecidos(orientado, true, (i) => livre(i, { x: orientado[i * 2], y: orientado[i * 2 + 1] }))
-  let x0 = Infinity
-  let y0 = Infinity
-  let x1 = -Infinity
-  let y1 = -Infinity
-  for (let i = 0; i + 1 < xy.length; i += 2) {
-    x0 = Math.min(x0, xy[i])
-    y0 = Math.min(y0, xy[i + 1])
-    x1 = Math.max(x1, xy[i])
-    y1 = Math.max(y1, xy[i + 1])
-  }
+  const perto = trechosDaMargem.map(talvez)
+  const margens = trechosConhecidos(orientado, true, (i) => perto[Math.floor(i / PONTOS_POR_TRECHO)] && livre(i, { x: orientado[i * 2], y: orientado[i * 2 + 1] }))
   const celulas = new Set<string>()
-  const dentro = dentroGuardado(xy, grid)
   const n = orientado.length / 2
-  const lin0 = Math.floor(y0 / grid)
-  const col0 = Math.floor(x0 / grid)
-  const colunas = Math.floor(x1 / grid) - col0 + 1
-  for (let lin = lin0; lin <= Math.floor(y1 / grid); lin += 1) {
-    for (let col = col0; col <= Math.floor(x1 / grid); col += 1) {
-      const temAgua = PROVAS.some(([fx, fy], k) => {
-        const p = { x: (col + fx) * grid, y: (lin + fy) * grid }
-        const indice = n + ((lin - lin0) * colunas + (col - col0)) * PROVAS.length + k
-        let naAgua = dentro.get(indice)
-        if (naAgua === undefined) {
-          naAgua = dentroDoContorno(xy, p.x, p.y)
-          dentro.set(indice, naAgua)
-        }
-        return naAgua && livre(indice, p)
-      })
-      if (temAgua) celulas.add(`${col},${lin}`)
+  for (const bloco of blocos) {
+    if (!talvez(bloco.caixa)) continue
+    for (let i = 0; i < bloco.celulas.length; i += 3) {
+      const col = bloco.celulas[i]
+      const lin = bloco.celulas[i + 1]
+      const provas = bloco.celulas[i + 2]
+      const base = n + ((lin - lin0) * colunas + (col - col0)) * PROVAS.length
+      if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid }))) celulas.add(`${col},${lin}`)
     }
   }
   // A célula da margem conhecida também entra (a água dela pode não ter pego nenhum ponto de prova).
@@ -282,7 +353,7 @@ export function moraEm(xy: readonly number[], lugar: (p: RegionPoint) => boolean
 export function aguaParaJogador(
   agua: Agua,
   grid: number,
-  conhece: (p: RegionPoint) => boolean,
+  conhece: Conhecido,
   escondido: (p: RegionPoint) => boolean,
   mora: (p: RegionPoint) => boolean = () => false,
   chave?: string,
@@ -294,7 +365,7 @@ export function aguaParaJogador(
   const livre = (indice: number, p: RegionPoint): boolean => !escondidoEm(indice, p) && conhece(p)
   const moraNele = guardado === null ? moraEm(xy, mora) : (guardado.mora ??= moraEm(xy, mora))
   if (moraNele) return null
-  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm) : recorteDaArea(xy, grid, livre)
+  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm) : recorteDaArea(xy, grid, livre, (caixa) => talvezConhecido(conhece, caixa))
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
   const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte }
@@ -322,7 +393,7 @@ export function aguaParaJogador(
 export function aguasParaJogador(
   aguas: readonly Agua[] | undefined,
   grid: number,
-  conhece: (p: RegionPoint) => boolean,
+  conhece: Conhecido,
   escondido: (p: RegionPoint) => boolean,
   mora?: (p: RegionPoint) => boolean,
   chave?: string,

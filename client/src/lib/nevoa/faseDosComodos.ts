@@ -1,12 +1,13 @@
 import type { Carimbo, Light, MapData, RegionPoint } from '../../types/map'
-import { amostrasNosAneis, type BoxedRing, type BoxedRoom, boxOf, boxRooms, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto } from './caixas'
+import { amostrasNosAneis, type Box, type BoxedRing, type BoxedRoom, boxOf, boxRooms, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto } from './caixas'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
 import { roomHasRoof, roomIsComodo } from '../roomOps'
 import { isUsablePolygon } from './salaSecreta'
 import { computeContourSamples, interiorSamples, mostly } from './amostras'
-import { type Exploration, isPointExplored } from '../exploration'
+import { type Exploration, isPointExplored, talvezExploradoNaCaixa } from '../exploration'
 import { signedArea } from '../floorContour'
 import { dentroDoAnel } from '../faixasDoPoligono'
+import type { Conhecido } from '../conhecidoPorCaixa'
 import { cacheDoRecorte } from '../cacheDoRecorte'
 import { chaveDoEscondido } from '../agua/recorte'
 import { hasLineOfSight } from '../visibility'
@@ -204,10 +205,26 @@ export function faseDosComodos(ctx: {
    * fechado e cômodo não visto seguem escondendo. Fora da sala, a mesma conta de `isPointKnown`.
    */
   const escondidoSemASalaSecreta = (p: RegionPoint): boolean => roofHides(p) || inUnseenComodo(p)
+  /**
+   * A caixa longe de tudo o que `conhecidoForaDoEscondido` aceita: a visão, o explorado e os cômodos lembrados. Com o
+   * pincel de revelar ativo, sempre talvez: o pedaço pintado pode estar em qualquer lugar.
+   */
+  const talvezNaCaixa = (minX: number, minY: number, maxX: number, maxY: number): boolean => {
+    const encosta = (b: Box): boolean => b.maxX >= minX && b.minX <= maxX && b.maxY >= minY && b.minY <= maxY
+    return brushed || rings.some(encosta) || knownComodos.some(encosta) || (explored !== undefined && talvezExploradoNaCaixa(explored, minX, minY, maxX, maxY))
+  }
+  // Sem o cache (teste de igualdade), sem a recusa: ponto a ponto.
+  const recusaPorCaixa = cacheDoRecorte.ligado ? { talvezNaCaixa } : {}
   /** `conhecidoSemASalaSecreta` sem perguntar `escondidoSemASalaSecreta`: para quem já perguntou (o recorte da água). */
-  const conhecidoForaDoEscondido = (p: RegionPoint): boolean =>
-    inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p)
-  const conhecidoSemASalaSecreta = (p: RegionPoint): boolean => !escondidoSemASalaSecreta(p) && conhecidoForaDoEscondido(p)
+  const conhecidoForaDoEscondido: Conhecido = Object.assign(
+    (p: RegionPoint): boolean =>
+      inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p),
+    recusaPorCaixa,
+  )
+  const conhecidoSemASalaSecreta: Conhecido = Object.assign(
+    (p: RegionPoint): boolean => !escondidoSemASalaSecreta(p) && conhecidoForaDoEscondido(p),
+    recusaPorCaixa,
+  )
   /**
    * A CHAVE DO ESCONDIDO DA ÁGUA (M05 da 0.5.62): `escondidoSemASalaSecreta` e `inSecretRoom` só mudam com as salas,
    * as paredes, o grid, os tetos fechados, os cômodos não vistos e as salas secretas fechadas: a ficha

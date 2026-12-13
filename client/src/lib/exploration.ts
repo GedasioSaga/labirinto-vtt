@@ -1,4 +1,5 @@
 import type { MapData, RegionPoint } from '../types/map'
+import { cruzamentosNaLinha, dentroDoAnel } from './faixasDoPoligono'
 import { pointInRing } from './floorContour'
 import { simplifyRing } from './refineFloor'
 import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder } from './roomNesting'
@@ -134,11 +135,7 @@ const ROW_EDGE_INSET = 1e-6
 /** Trechos `[l, r]` da linha horizontal `y` dentro do anel (regra par-ímpar, igual a `pointInRing`). */
 function insideSpans(ring: readonly RegionPoint[], y: number, xs: number[]): number[] {
   xs.length = 0
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const a = ring[j]
-    const b = ring[i]
-    if (a.y > y !== b.y > y) xs.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y))
-  }
+  cruzamentosNaLinha(ring, y, xs)
   xs.sort((u, v) => u - v)
   if (xs.length % 2 === 1) xs.length -= 1
   return xs
@@ -268,8 +265,8 @@ function ringCovers(outer: MemoryRing, inner: MemoryRing): boolean {
   for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
     const a = points[j]
     const b = points[i]
-    if (!pointInRing(b, outer.points)) return false
-    if (!pointInRing({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, outer.points)) return false
+    if (!dentroDoAnel(b, outer.points)) return false
+    if (!dentroDoAnel({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, outer.points)) return false
   }
   return true
 }
@@ -310,7 +307,7 @@ function rememberRing(exp: Exploration, ring: readonly RegionPoint[], zones: rea
 function isPointInMemoryRings(exp: Exploration, point: RegionPoint): boolean {
   for (const r of exp.rings) {
     if (point.x < r.minX || point.x > r.maxX || point.y < r.minY || point.y > r.maxY) continue
-    if (pointInRing(point, r.points)) return true
+    if (dentroDoAnel(point, r.points)) return true
   }
   return false
 }
@@ -654,6 +651,22 @@ export function isPointExplored(exp: Exploration, point: RegionPoint): boolean {
   const row = Math.floor(point.y / exp.cell)
   if (col < 0 || row < 0 || col >= exp.cols || row >= exp.rows) return false
   return isCellSet(exp, col, row) || isPointInMemoryRings(exp, point)
+}
+
+/**
+ * A caixa (borda incluída) pode ter algum ponto já visto? `false` é certeza: `isPointExplored` é falso em toda ela.
+ * `true` é "pergunte ponto a ponto" (célula marcada na caixa, ou a caixa de algum contorno lembrado encosta nela).
+ */
+export function talvezExploradoNaCaixa(exp: Exploration, minX: number, minY: number, maxX: number, maxY: number): boolean {
+  if (!(minX <= maxX && minY <= maxY)) return true
+  if (exp.rings.some((r) => !(r.maxX < minX || r.minX > maxX || r.maxY < minY || r.minY > maxY))) return true
+  const col0 = Math.max(0, Math.floor(minX / exp.cell))
+  const col1 = Math.min(exp.cols - 1, Math.floor(maxX / exp.cell))
+  const row1 = Math.min(exp.rows - 1, Math.floor(maxY / exp.cell))
+  for (let row = Math.max(0, Math.floor(minY / exp.cell)); row <= row1; row += 1) {
+    for (let col = col0; col <= col1; col += 1) if (isCellSet(exp, col, row)) return true
+  }
+  return false
 }
 
 /** Mesma regra de amostragem da visão: basta um ponto amostrado explorado. */

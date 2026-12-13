@@ -66,6 +66,9 @@ usam. O corpo é o código de antes, sem mudança.
   espiar pela porta e as paredes que saem. Uma fase só porque `inRoomHiddenFromPlayer` (no começo)
   chama `roofHides` (no fim): partir ali poria as duas em escopos diferentes.
 - `faseDosComodos.ts`: o que está à vista agora, cômodos conhecidos e lembrados, conhecido fora do escondido.
+  - O conhecido que vai para a água e os traços de pincel é um `Conhecido` (`lib/conhecidoPorCaixa.ts`, 0.6.39): leva a
+    recusa por caixa (`talvezNaCaixa`), e o pedaço longe de tudo sai sem pergunta ponto a ponto. **Fonte nova de
+    conhecido em `conhecidoForaDoEscondido` entra também em `talvezNaCaixa`**, senão o jogador perde água e traço que vê.
 - `faseDaMemoria.ts`: marcadores, linhas, escadas, desenhos, Salas, paredes, portas e chão (vistos ou lembrados).
 - `faseDasFichasELuzes.ts`: fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), escadas e luzes.
 - `faseDosObjetosEPinos.ts`: objetos, construções, papéis e pinos que saem; o que o mestre guarda.
