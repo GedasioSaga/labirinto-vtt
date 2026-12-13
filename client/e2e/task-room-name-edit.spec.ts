@@ -1,8 +1,8 @@
 // E2E de A3+A4 (plano valiant-enchanting-patterson.md): nome da Sala fácil de
 // editar e de arrastar.
-//  1. desenhar a Sala deixa o Nome focado no TOPO do painel — digitar já renomeia;
+//  1. desenhar a Sala pede o nome num campo sobre ela — digitar já renomeia;
 //  2. duplo clique na Sala abre um campo sobre o canvas (Enter grava, Esc cancela);
-//  3. arrastar o nome move só o rótulo (RoomMeta.labelOffset), com uma entrada
+//  3. com a Sala selecionada, arrastar o nome move só o rótulo (RoomMeta.labelOffset), com uma entrada
 //     de histórico, e o recorte enviado ao jogador leva o mesmo offset.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
@@ -53,18 +53,29 @@ async function labelScreenPoint(page: Page, regionId: string): Promise<{ x: numb
   }, regionId)
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. desenhar Sala pede o nome sobre a Sala: Enter grava; Esc mantém o padrão e V troca a ferramenta', async ({ page }) => {
   const box = await drawRoom(page)
 
-  // O mesmo campo do duplo clique, sobre a Sala — nunca o Nome escondido no painel.
+  // O mesmo campo do duplo clique, sobre a Sala — nunca o Nome do painel, que nem abre: ao pôr,
+  // nenhuma ferramenta pula para a ficha (decisão 15 do mestre, 12/11/2026).
   const overlay = page.getByRole('textbox', { name: 'Nome da sala no mapa' })
   await expect(overlay).toBeFocused()
-  await expect(page.locator('#lb-room-name')).not.toBeFocused()
+  await expect(page.locator('#lb-room-name')).toHaveCount(0)
 
   await page.keyboard.type('Taverna')
   await page.keyboard.press('Enter')
@@ -119,6 +130,9 @@ test('3. arrastar o nome move só o rótulo, com um Ctrl+Z, e o jogador recebe o
 
   const [before] = await getRegions(page)
   expect(before.room?.labelOffset).toBeUndefined()
+  // O nome só se arrasta com a Sala JÁ selecionada (passeio de 17/09/2026); ela nasce sem seleção.
+  await page.mouse.click(box.x + 430, box.y + 420)
+  await expect(page.locator('#lb-room-name')).toBeVisible()
   const pastBefore = await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().past.length)
   const scale = await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().camera.scale)
 
