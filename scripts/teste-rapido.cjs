@@ -253,10 +253,14 @@ function etapaVitest(id, titulo, argsDoVitest, extra = {}) {
   return { id, tipo: 'vitest', titulo, exe: process.execPath, args: [VITEST, ...argsDoVitest], cwd: CLIENTE, ...extra }
 }
 
+// Com os 4 GB padrão do Node o tsc do app morre ("heap out of memory", 12/12/2026).
+const MEMORIA_DO_TSC = '--max-old-space-size=12288'
+
 function etapasDeTsc(cache) {
   const tsc = (id, config) => ({
     id, tipo: 'tsc', titulo: 'tsc --noEmit -p ' + config + ' (incremental)', exe: process.execPath, cwd: CLIENTE,
     args: [TSC, '--noEmit', '-p', config, '--incremental', '--tsBuildInfoFile', path.join(cache, id + '.tsbuildinfo')],
+    env: { NODE_OPTIONS: MEMORIA_DO_TSC },
   })
   return [tsc('tsc-app', 'tsconfig.json'), tsc('tsc-e2e', 'tsconfig.e2e.json')]
 }
