@@ -179,7 +179,7 @@ test('mestre a 1440: editor, ficha do token aberta, página Cenas e diálogo Con
   await semMovimento(page, 'diálogo Configurar cena')
 })
 
-test('jogador a 390: mapa e a folha Painel, sem movimento além do fade de 160 ms', async ({ page }) => {
+test('jogador a 390: mapa, a folha Painel e o dado rolado à vista, sem movimento além do fade de 160 ms', async ({ page }) => {
   test.setTimeout(90_000)
   await entrarComoJogador(page)
   if (PLANTAR) await page.addStyleTag({ content: `button { ${PLANTA} }` })
@@ -188,6 +188,16 @@ test('jogador a 390: mapa e a folha Painel, sem movimento além do fade de 160 m
   await page.getByRole('button', { name: 'Painel' }).click()
   await expect(page.getByRole('complementary', { name: 'Painel do jogador' })).toBeVisible()
   await semMovimento(page, 'folha Painel aberta')
+
+  // O dado rolado: à vista, a caixa tem transição própria (a de entrada), que a varredura da tela parada não lê.
+  const folha = page.getByRole('complementary', { name: 'Painel do jogador' })
+  await folha.getByRole('tab', { name: 'Dados' }).click()
+  await folha.getByRole('button', { name: 'd6', exact: true }).click()
+  await folha.getByRole('button', { name: 'Rolar', exact: true }).click()
+  const caixaDoDado = page.locator('.dados3d-rolagens--jogador')
+  await expect(caixaDoDado).toHaveAttribute('data-visivel', '1')
+  await semMovimento(page, 'dado rolado à vista')
+  await expect(caixaDoDado, 'a varredura tem de pegar a caixa ainda à vista').toHaveAttribute('data-visivel', '1')
 })
 
 test('o detector acha a transição de 300 ms plantada, no mestre e no jogador', async ({ page, browser }) => {

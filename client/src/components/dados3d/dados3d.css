@@ -268,10 +268,22 @@
   }
 }
 
+/* A página do jogador não tem a regra global de 1 ms do mestre (main.css), então a caixa responde por si: não sai do
+   lugar e só esmaece, dentro do teto de 160 ms do movimento reduzido. Os dois estados, porque cada um tem a sua
+   transição: a de entrar e a de sair. */
 @media (prefers-reduced-motion: reduce) {
-  .dados3d-rolagens,
+  .dados3d-rolagens {
+    transform: translate(-50%, 0);
+    transition:
+      opacity 150ms var(--dados3d-curva),
+      visibility 0s linear 150ms;
+  }
+
   .dados3d-rolagens[data-visivel='1'] {
     transform: translate(-50%, 0);
+    transition:
+      opacity 150ms var(--dados3d-curva),
+      visibility 0s;
   }
 
   .dados3d-rolagens[data-fase='pronto'] .dados3d-rolagens__valor b,
