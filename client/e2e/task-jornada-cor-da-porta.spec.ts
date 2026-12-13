@@ -24,14 +24,16 @@
 //   e quadro p95 <= 20 ms com a máquina livre. Com a máquina dividida, o teto
 //   cresce na proporção da lentidão medida na hora por uma obra de referência
 //   que não usa o app, até 30 ms: nunca aprova o arrasto a 30 quadros por
-//   segundo (`arrastoDeRegime`).
-import { test, expect, type Page } from '@playwright/test'
+//   segundo (`arrastoDeRegime`). O app roda com o React de produção, o que o
+//   dono usa (`helpers/reactDeProducao`): o de desenvolvimento gasta, sozinho,
+//   mais que o teto a cada cor.
+import { expect, type Page } from '@playwright/test'
 import { lentidaoEntre } from '../src/lib/caminhamento/relogio.fixture'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Token, Wall } from '../src/types/map'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
+import { test } from './helpers/reactDeProducao'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off' })
@@ -47,8 +49,6 @@ const COLUNAS = 24
 const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
-/** Igual a `FIT_MARGIN` de pixi/PixiCanvas.tsx (enquadramento de abertura do editor). */
-const FIT_MARGIN_MESTRE = 40
 
 type Ponto = { x: number; y: number }
 type Rgb = [number, number, number]
@@ -167,6 +167,8 @@ async function editorAbreAventura(mestre: Page, mapa: MapData): Promise<void> {
     let proximoId = 1
     let janelaDeTeste: Window | null = null
     alvo.isTauri = true
+    // O Tauri real injeta esta ponte, e desligar um ouvinte a chama: sem ela a página joga erro que não é do app.
+    Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: (_evento: string, id: number) => callbacks.delete(id) })
     alvo.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
       convertFileSrc: (caminho: string) => String(caminho),
@@ -231,15 +233,18 @@ async function editorAbreAventura(mestre: Page, mapa: MapData): Promise<void> {
   await mestre.getByRole('button', { name: /Carregar Mapa existente/ }).click()
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
+  // O mapa abre encaixado entre os livros; a 100% (Ctrl+0) a porta, em x=600, fica à vista e do tamanho que a régua conta.
+  await mestre.keyboard.press('Control+0')
+  await expect(mestre.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 }
 
-async function naTelaDoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
+/** Mundo → tela pela câmera que o próprio canvas publica (`data-camera`: "x y escala"). */
+async function naTelaDoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  const canvas = mestre.locator('canvas[data-camera]').first()
+  const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return { x: caixa.x + p.x * c.scale + c.x, y: caixa.y + p.y * c.scale + c.y }
+  const [x, y, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
+  return { x: caixa.x + p.x * escala + x, y: caixa.y + p.y * escala + y }
 }
 
 /** A porta como está no mapa do EDITOR: só para a mensagem de falha dizer o que o mapa tem. */
@@ -355,10 +360,10 @@ async function acharAPortaPelaCor(page: Page, foto: Foto, cor: Rgb, folga: numbe
 }
 
 /** A folha (longe do cadeado), e os pixels do cadeado e do contorno vermelho em volta da porta. */
-async function lerAPorta(mestre: Page, mapa: MapData) {
+async function lerAPorta(mestre: Page) {
   await mestre.waitForTimeout(PINTURA_MS)
-  const folha = await naTelaDoMestre(mestre, mapa, NA_FOLHA)
-  const centro = await naTelaDoMestre(mestre, mapa, CENTRO_DA_PORTA)
+  const folha = await naTelaDoMestre(mestre, NA_FOLHA)
+  const centro = await naTelaDoMestre(mestre, CENTRO_DA_PORTA)
   const { cores, quantos } = await lerFoto(mestre, await mestre.screenshot(), [folha], [
     { caixa: caixaEm(centro, 6), cor: CLARO_DO_CADEADO, tolerancia: 12 },
     // O contorno vermelho ao lado da folha, numa faixa curta longe do cadeado e da moldura de seleção.
@@ -501,14 +506,14 @@ test('cor da porta: o mestre pinta pela ficha, tranca (cadeado), desfaz o arrast
   await editorAbreAventura(mestre, mapa)
 
   // CONTROLE: a porta de sempre, creme, sem cadeado nem contorno vermelho.
-  const antes = await lerAPorta(mestre, mapa)
+  const antes = await lerAPorta(mestre)
   expect(distancia(antes.folha, CREME_DA_PORTA), `a régua não acha a porta creme de sempre em ${emTexto(antes.folha)}`).toBeLessThanOrEqual(PARECIDA)
   expect(antes.aro, 'a porta de sempre não tem o contorno vermelho').toBe(0)
   expect(antes.cadeado, 'a porta de sempre não tem cadeado').toBe(0)
 
   // 1. Selecionar a porta no mapa e escolher o azul da paleta na Aparência.
   await pickTool(mestre, 'Selecionar')
-  const centro = await naTelaDoMestre(mestre, mapa, CENTRO_DA_PORTA)
+  const centro = await naTelaDoMestre(mestre, CENTRO_DA_PORTA)
   await mestre.mouse.click(centro.x, centro.y)
   const aparencia = mestre.getByRole('button', { name: /^Aparência/ })
   await expect(aparencia, 'clicar na porta não abriu a ficha da porta').toBeVisible({ timeout: ESPERA })
@@ -517,7 +522,7 @@ test('cor da porta: o mestre pinta pela ficha, tranca (cadeado), desfaz o arrast
   await expect(campo, 'a Aparência da porta não tem "Cor da porta"').toBeVisible({ timeout: ESPERA })
   await campo.getByRole('radio', { name: `Cor ${AZUL_DA_PALETA}` }).click()
   await expect(campo.getByRole('radio', { name: `Cor ${AZUL_DA_PALETA}` })).toHaveAttribute('aria-checked', 'true')
-  const azul = await lerAPorta(mestre, mapa)
+  const azul = await lerAPorta(mestre)
   expect(distancia(azul.folha, AZUL), `escolher o azul não pintou a porta: ${emTexto(azul.folha)} | porta ${await portaNoEditor(mestre)}`).toBeLessThanOrEqual(PARECIDA)
 
   // 2. Arrastar no seletor nativo e desfazer: cada abertura da caixa é UM Ctrl+Z.
@@ -541,21 +546,21 @@ test('cor da porta: o mestre pinta pela ficha, tranca (cadeado), desfaz o arrast
     console.log(`[medida] arrasto de regime ${i + 1}/${regime.todas.length}: quadro p95 ${r.medida.quadroP95Ms.toFixed(1)} ms (teto ${r.quadroP95MaxMs.toFixed(1)} ms, lentidão ${r.lentidao.toFixed(2)}, referência ${r.referenciaMs.map((v) => v.toFixed(2)).join('/')} ms), tarefa mais longa ${r.medida.tarefaMaisLongaMs.toFixed(1)} ms; custo síncrono por cor ${JSON.stringify(r.medida.sincrono)} ms`)
   }
   expect(frio.tarefaMaisLongaMs, 'o primeiro arrasto da cor travou a tela').toBeLessThan(TAREFA_LONGA_MS)
-  const rosa = await lerAPorta(mestre, mapa)
+  const rosa = await lerAPorta(mestre)
   expect(distancia(rosa.folha, ROSA), `o arrasto não deixou a porta no rosa do fim: ${emTexto(rosa.folha)} | porta ${await portaNoEditor(mestre)}`).toBeLessThanOrEqual(PARECIDA)
   // Segunda abertura: até o verde, e a caixa fecha de novo. É outro passo do desfazer.
   const segunda = await arrastarNoSeletor(mestre, 'Outra cor…', ARRASTO_VERDE, 0)
   await fecharOSeletor(mestre, 'Outra cor…')
   console.log(`[medida] segunda abertura, ${ARRASTO_VERDE.length} cores: tarefa mais longa ${segunda.tarefaMaisLongaMs.toFixed(1)} ms`)
   expect(segunda.tarefaMaisLongaMs, 'o segundo arrasto da cor travou a tela').toBeLessThan(TAREFA_LONGA_MS)
-  const verde = await lerAPorta(mestre, mapa)
+  const verde = await lerAPorta(mestre)
   expect(distancia(verde.folha, VERDE), `o segundo arrasto não deixou a porta no verde do fim: ${emTexto(verde.folha)} | porta ${await portaNoEditor(mestre)}`).toBeLessThanOrEqual(PARECIDA)
   await outra.blur()
   await mestre.keyboard.press('Control+z')
-  const semOVerde = await lerAPorta(mestre, mapa)
+  const semOVerde = await lerAPorta(mestre)
   expect(distancia(semOVerde.folha, ROSA), `o primeiro Ctrl+Z deveria desfazer só o segundo arrasto e voltar ao rosa: ${emTexto(semOVerde.folha)} | porta ${await portaNoEditor(mestre)}`).toBeLessThanOrEqual(PARECIDA)
   await mestre.keyboard.press('Control+z')
-  const desfeito = await lerAPorta(mestre, mapa)
+  const desfeito = await lerAPorta(mestre)
   expect(distancia(desfeito.folha, AZUL), `o segundo Ctrl+Z deveria desfazer o primeiro arrasto inteiro e voltar ao azul: ${emTexto(desfeito.folha)} | porta ${await portaNoEditor(mestre)}`).toBeLessThanOrEqual(PARECIDA)
   const lentidao = regime.escolhida.lentidao
   console.log(`[medida] arrasto de regime julgado, ${ARRASTO.length} cores: tarefa mais longa ${medida.tarefaMaisLongaMs.toFixed(1)} ms, quadro p95 ${medida.quadroP95Ms.toFixed(1)} ms em ${medida.quadros} quadros, teto ${regime.escolhida.quadroP95MaxMs.toFixed(1)} ms (lentidão ${lentidao.toFixed(2)})`)
@@ -569,7 +574,7 @@ test('cor da porta: o mestre pinta pela ficha, tranca (cadeado), desfaz o arrast
 
   // 3. Trancar: a folha continua azul, e aparecem o cadeado e o contorno vermelho.
   await mestre.getByRole('checkbox', { name: 'Trancada' }).click()
-  const trancada = await lerAPorta(mestre, mapa)
+  const trancada = await lerAPorta(mestre)
   const diz = `folha ${emTexto(trancada.folha)}, cadeado ${trancada.cadeado} px, contorno ${trancada.aro} px | porta ${await portaNoEditor(mestre)}`
   expect(distancia(trancada.folha, AZUL), `trancar trocou a cor própria da porta: ${diz}`).toBeLessThanOrEqual(PARECIDA)
   expect(trancada.cadeado, `a porta trancada com cor própria não mostra o cadeado: ${diz}`).toBeGreaterThanOrEqual(8)
@@ -586,7 +591,7 @@ test('cor da porta: o mestre pinta pela ficha, tranca (cadeado), desfaz o arrast
   popup.on('pageerror', (e) => erros.push(`popup: ${e.message}`))
   await popup.waitForLoadState('domcontentloaded')
   await expect(popup.locator('header.vj-barra'), 'a barra do teste não apareceu no popup').toBeVisible({ timeout: ESPERA })
-  const telaDoJogador = popup.locator('canvas').first()
+  const telaDoJogador = popup.locator('canvas[data-camera]').first()
   await expect(telaDoJogador).toBeVisible({ timeout: ESPERA })
   // A última leitura do poll fica guardada aqui: é ela que as conferências de baixo julgam.
   const lido: { ultima: Awaited<ReturnType<typeof acharAPortaPelaCor>> | null } = { ultima: null }
