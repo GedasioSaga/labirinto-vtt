@@ -56,10 +56,10 @@ export interface VisitedPlace {
   /** O que ele já explorou lá, do último snapshot daquele lugar. `null` = mestre antigo, sem memória. */
   explored: Exploration | null
   /**
-   * Zonas ocultas ativas no último snapshot daquele lugar (`snapshot.concealed`).
-   * A tela principal as cobre de preto; a miniatura também precisa cobrir, porque
-   * a célula explorada antes de a zona ligar continua no `explored` e a Sala que
-   * cruza a borda da zona chega inteira no recorte.
+   * `snapshot.concealed` do último snapshot daquele lugar. Desde a 0.6.39 o
+   * mestre manda sempre vazio: a zona oculta é chão comum para o jogador, e o
+   * preto contaria onde ela fica. Só um mestre mais antigo manda zona aqui, e
+   * a miniatura a cobre como a tela principal.
    */
   concealed: RegionPoint[][]
 }

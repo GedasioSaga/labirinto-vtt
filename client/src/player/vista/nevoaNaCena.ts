@@ -181,10 +181,9 @@ export function redrawTriggers(scene: Scene, triggers: readonly PlayerAreaTrigge
 }
 
 /**
- * Preto opaco sobre cada zona oculta ativa. A visão continua passando por ela
- * (a zona esconde conteúdo, não bloqueia), então o recorte do mestre já veio
- * sem nada lá dentro; o preto só tira a planta de fundo (chão, parede de
- * sala meio escondida) do olho do jogador.
+ * Preto opaco sobre cada zona oculta que veio no snapshot. Só um mestre
+ * anterior à 0.6.39 manda alguma: desde então `concealed` sai sempre vazio,
+ * porque o preto contava ao jogador onde estava o segredo.
  */
 export function redrawConcealed(scene: Scene, concealed: RegionPoint[][]): void {
   if (concealed === scene.lastConcealed) return

@@ -31,8 +31,8 @@ const SETAS = new Set(['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'])
  *
  * A tecla usada aqui para no grupo: o mapa (`PixiCanvas`) ouve o teclado no
  * `window` e faria da mesma seta um empurrão da seleção — a escada trocava de
- * sentido e andava uma casa no mesmo toque. O `preventDefault` não basta, o
- * mapa não o lê.
+ * sentido e andava uma casa no mesmo toque. Desde a 0.6.39 o mapa lê o
+ * `preventDefault` das setas; Home e End continuam dependendo de parar aqui.
  */
 export function andarPelosRadios(evento: KeyboardEvent<HTMLElement>): void {
   const pontas = evento.key === 'Home' || evento.key === 'End'
