@@ -27,11 +27,11 @@ const RADIUS = 700
 /**
  * DISFARCE NO SINAL: o sinal lê a FICHA, nunca a jogadora. O eco de Ana lê a
  * ficha dela (o nome real, que ela é a dona; sem cor na ficha, o cinza
- * neutro); o colega lê a ficha como ela chegou a ele — aqui, a 400 px, como
- * vulto (sem nome, no cinza neutro).
+ * neutro); o colega lê a ficha como ela chegou a ele. Aqui eles estão a 300 px,
+ * com o rosto à vista: o mesmo nome. Vulto e ficha com outro nome não contam nem
+ * são contados (`hostSession.apontarFichaSemDono.test.ts`).
  */
 const ECO = { from: 'nome-heroi', color: SIGNAL_NEUTRAL_COLOR }
-const VULTO = { from: '', color: SIGNAL_NEUTRAL_COLOR }
 
 type Ponto = { x: number; y: number }
 
@@ -105,10 +105,10 @@ const ecoSemPonto = (r: HostResult): HostMessage[] => para(r, 'c-ana').map((m) =
 
 describe('hostSession: eco do sinal — os 3 casos', () => {
   it('todos recebem: os três na mesma sala, o eco de Ana sai cheio e Bia e Caio recebem a mensagem de sempre', () => {
-    const map = mapa({ bia: { x: 300, y: 600 }, caio: { x: 200, y: 600 } })
+    const map = mapa({ bia: { x: 300, y: 500 }, caio: { x: 200, y: 500 } })
     const t = montar(map)
     const r = t.sinal({ x: 300, y: 300 })
-    const comum = { type: 'signal', x: 300, y: 300, ...VULTO }
+    const comum = { type: 'signal', x: 300, y: 300, ...ECO }
     expect(para(r, 'c-ana')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO }])
     expect(para(r, 'c-bia')).toEqual([comum])
     expect(para(r, 'c-caio')).toEqual([comum])
@@ -117,9 +117,9 @@ describe('hostSession: eco do sinal — os 3 casos', () => {
   })
 
   it('parte recebe: Caio (ao lado de Ana) recebe, Bia (atrás da parede) não; o eco sai cheio e não conta quem', () => {
-    const t = montar(mapa({ caio: { x: 200, y: 600 } }))
+    const t = montar(mapa({ caio: { x: 200, y: 500 } }))
     const r = t.sinal({ x: 300, y: 300 })
-    expect(para(r, 'c-caio')).toEqual([{ type: 'signal', x: 300, y: 300, ...VULTO }])
+    expect(para(r, 'c-caio')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO }])
     expect(para(r, 'c-bia')).toEqual([])
     expect(para(r, 'c-ana')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO }])
     const eco = JSON.stringify(para(r, 'c-ana'))
@@ -163,7 +163,7 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
   })
 
   it('zona oculta ativa: o sinal lá dentro segue como em qualquer chão (o unheard diria que ali há algo); revelada, igual', () => {
-    const base = mapa({ bia: { x: 300, y: 600 }, caio: { x: 200, y: 600 } })
+    const base = mapa({ bia: { x: 300, y: 500 }, caio: { x: 200, y: 500 } })
     const zona = (revealed: boolean): MapData => ({
       ...base,
       concealZones: [{ id: 'z', name: 'cofre', revealed, points: [{ x: 250, y: 250 }, { x: 400, y: 250 }, { x: 400, y: 400 }, { x: 250, y: 400 }] }],

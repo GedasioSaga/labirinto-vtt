@@ -80,14 +80,17 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
    * Como a ficha de quem sinaliza ou aponta chega a OUTRO jogador
    * (`receiverId`): a mais perto do ponto entre as que a mesa pode ver
    * (`tableTokens`) E que saíram no último recorte dele, com o nome e a cor da
-   * cópia que ele recebeu — vulto sai sem nome, no cinza neutro. Nenhuma, sem
-   * nome: escolher entre todas diria o nome da ficha que a zona oculta, a sala
-   * secreta, o teto fechado ou a névoa escondem dele.
+   * cópia que ele recebeu. Só entre as de rosto (`party`): quem sinaliza é
+   * sempre jogador, e o sinal do "Mercador" diria que ele é um. Nenhuma, sem
+   * nome, no cinza neutro: escolher entre todas diria o nome da ficha que a sala
+   * secreta, o teto fechado, a névoa ou o disfarce escondem dele.
    */
   const signalOriginFor = (receiverId: string, tableTokens: readonly Token[], map: MapData, point: RegionPoint): { from: string; color: string } => {
     const tableIds = new Set(tableTokens.map((t) => t.id))
     // Sem memória desta cena ele não recebeu ficha nenhuma dela.
-    const received = (existingMemory(receiverId, map)?.tokens ?? []).filter((t) => tableIds.has(t.id))
+    const memory = existingMemory(receiverId, map)
+    const deRosto = new Set(memory?.party)
+    const received = (memory?.tokens ?? []).filter((t) => tableIds.has(t.id) && deRosto.has(t.id))
     return signalAsToken(nearestTokenTo(received, point), false)
   }
 
@@ -148,9 +151,8 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const map = scene.map
     const mine = existingMemory(playerId, map)
     if (mine === undefined || !inAnyRing(mine.vision, point) || inAnyRing(mine.covered, point)) return false
-    // Toda ficha que ele vê, o vulto também: o eco não conta de quem ela é, então não usa `party` (só as de rosto).
-    const minhas = new Set(ownership[playerId] ?? [])
-    const inSight = new Set(mine.tokens.map((t) => t.id).filter((id) => !minhas.has(id)))
+    // Só os colegas de rosto: o eco cheio ao lado do vulto ou do "Mercador", e tracejado ao lado de um NPC, diria de quem é a ficha.
+    const inSight = new Set(mine.party)
     // Sem perigo no mapa, a visão enviada já é a de raio cheio: não recalcula.
     const withoutHazards: MapData | null = hazardsOf(map).length === 0 ? null : { ...map, hazards: [] }
     for (const otherId of byClient.values()) {

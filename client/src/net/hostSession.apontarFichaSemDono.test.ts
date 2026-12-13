@@ -9,6 +9,7 @@ import type { Equipe } from '../lib/batalha/equipes'
 import { turnosVazios } from '../lib/batalha/turnos'
 import { createEmptyMap } from '../lib/mapFactory'
 import { novoPersonagem, type Personagem } from '../lib/personagem'
+import { SIGNAL_NEUTRAL_COLOR } from '../lib/signals'
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import type { MapData, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
@@ -158,6 +159,22 @@ describe('o colega de rosto à mostra segue recebendo', () => {
     expect(dado.doacao?.avisos.map((o) => o.clientId)).toEqual(['c1', 'c2'])
     const usado = mesa({ dono: 'bruno' }).pedir({ type: 'item.usar', reqId: 'r1', tokenId: 'da-ana', vagaId: 'v-ouro', alvoTokenId: 'alvo' })
     expect(usado.outbound.find((o) => o.msg.type === 'item.usar.result')?.msg).toEqual({ type: 'item.usar.result', reqId: 'r1', ok: true })
+  })
+})
+
+describe('o sinal e o laser não contam que a ficha sem dono é de um jogador', () => {
+  it.each(SEM_DONO)('%s: o eco da Ana é o mesmo se o dono é o Bruno ou o mestre', (_caso, cenario) => {
+    const eco = (dono: Cenario['dono']): unknown => mesa({ ...cenario, dono }).pedir({ type: 'signal', x: 260, y: 260 }).outbound.filter((o) => o.clientId === 'c1')
+    expect(eco('mestre')).toEqual([{ clientId: 'c1', msg: expect.objectContaining({ type: 'signal', unheard: true }) }])
+    expect(eco('bruno')).toEqual(eco('mestre'))
+  })
+
+  it.each(SEM_DONO)('%s: o que o Bruno aponta chega à Ana sem nome e no cinza, nunca como a ficha', (_caso, cenario) => {
+    const m = mesa({ ...cenario, dono: 'bruno', alvo: { color: '#c0392b', ...cenario.alvo } })
+    const semOrigem = { from: '', color: SIGNAL_NEUTRAL_COLOR }
+    const aAna = (msg: PlayerMessage) => m.s.handleMessage('c2', msg, m.world).outbound.filter((o) => o.clientId === 'c1').map((o) => o.msg)
+    expect(aAna({ type: 'signal', x: 260, y: 260 })).toEqual([expect.objectContaining(semOrigem)])
+    expect(aAna({ type: 'laser', points: [{ x: 260, y: 260 }] })).toEqual([expect.objectContaining(semOrigem)])
   })
 })
 

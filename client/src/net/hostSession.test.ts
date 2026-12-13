@@ -877,10 +877,11 @@ describe('hostSession: sinal do jogador', () => {
       expect(r.signal).toEqual({ playerId: t.ana.playerId, name: 'Ana', tokenName: 'Contínua do 9', color: '#aa3322', x: 800, y: 300 })
     })
 
-    it('com "Nome para os jogadores", a Bia lê a máscara; a Ana (dona) lê o nome real da ficha', () => {
+    it('com "Nome para os jogadores", a Bia não lê nem a máscara (só jogador sinaliza); a Ana (dona) lê o nome real da ficha', () => {
       const t = disguisedSetup({ name: 'Duda de verdade', publicName: 'Mensageiro' })
       const r = t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, t.map)
-      expect(toClient(r, 'c2')[0]?.msg).toMatchObject({ type: 'signal', from: 'Mensageiro' })
+      expect(toClient(r, 'c2')[0]?.msg).toMatchObject({ type: 'signal', from: '', color: SIGNAL_NEUTRAL_COLOR })
+      expect(JSON.stringify(toClient(r, 'c2'))).not.toContain('Mensageiro')
       expect(JSON.stringify(toClient(r, 'c2'))).not.toContain('verdade')
       expect(toClient(r, 'c1')[0]?.msg).toMatchObject({ type: 'signal', from: 'Duda de verdade' })
       expect(r.signal?.tokenName).toBe('Duda de verdade')

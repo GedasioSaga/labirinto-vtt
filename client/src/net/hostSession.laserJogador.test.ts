@@ -223,10 +223,11 @@ describe('hostSession: o laser do jogador não entrega o disfarce', () => {
     expect(r.playerLaser).toMatchObject({ playerId: t.ana, name: 'Ana', color: signalColor(t.ana) })
   })
 
-  it('com "Nome para os jogadores", o Caio lê a máscara, nunca o nome real da ficha', () => {
+  it('com "Nome para os jogadores", o Caio não lê nem a máscara: só jogador aponta, e o nome dela diria que o Mensageiro é um', () => {
     const t = mesa(disfarcada({ name: 'Duda de verdade', publicName: 'Mensageiro' }))
     const r = t.s.handleMessage('c1', { type: 'laser', points: [{ x: 120, y: 300 }] }, t.mundo)
-    expect(para(r, 'c3')[0]?.msg).toMatchObject({ type: 'laser', from: 'Mensageiro', color: COR_ANA })
+    expect(para(r, 'c3')[0]?.msg).toMatchObject({ type: 'laser', from: '', color: SIGNAL_NEUTRAL_COLOR })
+    expect(JSON.stringify(r.outbound)).not.toContain('Mensageiro')
     expect(JSON.stringify(r.outbound)).not.toContain('verdade')
   })
 
