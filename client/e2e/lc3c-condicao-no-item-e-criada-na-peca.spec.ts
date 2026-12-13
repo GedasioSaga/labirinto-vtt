@@ -114,7 +114,8 @@ test('LC-3c, o 5 no item: Aplica 3 pilhas, Força × 2 e Ajustar só neste item 
   await cd.press('Control+A')
   await cd.pressSequentially('15', { delay: 60 })
   await expect(cd).toHaveValue('15')
-  await condicao.getByRole('button', { name: 'Salvar só nesta habilidade' }).click()
+  // Aberto pelo item, o editor da condição salva "só neste item" desde 30/11 (831fa3a96); pela técnica, "só nesta habilidade".
+  await condicao.getByRole('button', { name: 'Salvar só neste item' }).click()
   await condicao.getByRole('button', { name: 'Fechar', exact: true }).click()
   await expect(condicao).toBeHidden()
   await expect(editor.getByRole('button', { name: `Ajustada: Envenenado (${BALA})` })).toBeVisible()
