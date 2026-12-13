@@ -73,7 +73,7 @@ const SALA_ESCURA = { x0: 704, y0: 512, x1: 960, y1: 640 }
 const DENTRO_DA_CLARA = { x: 410, y: 284 }
 const DENTRO_DA_ESCURA = { x: 730, y: 540 }
 /** Ponto vazio do mapa, para tirar a seleção antes de fotografar. */
-const VAZIO = { x: 1150, y: 730 }
+const VAZIO = { x: 1120, y: 160 }
 /** Canto para onde o ponteiro sai antes de fotografar. */
 const LONGE = { x: 1180, y: 120 }
 
@@ -252,8 +252,18 @@ async function pintarOChao(page: Page, dentro: Ponto, hex: string): Promise<void
   await page.waitForTimeout(PINTURA_MS)
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  await cameraUmParaUm(page)
 })
 
 test('CONTROLE POSITIVO: a sala nasce do arrasto, aceita o nome digitado, o chão fica com a cor escolhida e a régua acha a tinta do nome no meio dela', async ({
