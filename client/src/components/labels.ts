@@ -314,8 +314,9 @@ export function toolsOfSlot(slot: ToolbarSlot): DrawingTool[] {
 /**
  * O que a tela diz quando o token do mestre NÃO passa (P10, "não consigo
  * entrar na casa"). Cada texto responde duas perguntas, nesta ordem: por que
- * parou, e o que fazer agora. A parede culpada é realçada junto pelo store
- * (`mapStore.moveTokenLive`), então nenhum texto precisa dizer "qual".
+ * parou, e o que fazer agora. Nada acende na tela (o porquê está em
+ * `stores/mapa/moverFicha.ts`), então o texto não promete realce: quem mostra
+ * ONDE é a ficha, que para encostada no que a segurou.
  *
  * PALAVRA PROIBIDA: nenhum destes textos diz "parede". O caminho que a
  * mensagem ensina é seguido lendo a tela — quem lê procura na mensagem o nome
@@ -326,7 +327,7 @@ export function toolsOfSlot(slot: ToolbarSlot): DrawingTool[] {
  */
 export const BLOCKED_MOVE_TEXT: Record<BlockedMoveReason, string> = {
   wall:
-    'Caminho bloqueado: não tem passagem por aqui. Para abrir a entrada, escolha a ferramenta Porta e clique em cima do trecho realçado.',
+    'Caminho bloqueado: não tem passagem por aqui. Para abrir a entrada, escolha a ferramenta Porta e clique na borda que segurou a ficha.',
   // Só aparece quando abrir a porta NÃO resolveria (outra coisa também barra):
   // a porta que sozinha destranca o caminho abre no próprio arrasto.
   door_closed:

@@ -6,14 +6,18 @@
 // e :1183) chamam `resolveTokenMove` (src/lib/collision.ts:99), que devolve a
 // posição de origem quando o traço cruza parede sem porta passável — e ninguém
 // avisa nada. Sem toast (`stores/toastStore.ts` existe e é usado em 15 outros
-// lugares no App), sem realce da parede que barrou, sem dica. A tela fica
+// lugares no App), sem dica. A tela fica
 // exatamente igual a "o arrasto não funcionou".
 //
 // O que esta jornada cobra, tudo pela TELA:
 //   1. a recusa é EXPLICADA — aparece texto novo e visível que diz por que não
 //      entrou (parede/bloqueio) e o que fazer (porta);
-//   2. a recusa é APONTADA — o pixel em cima da parede que barrou muda de
-//      aparência (realce), para o mestre saber QUAL parede o segurou;
+//   2. o que a recusa manda fazer EXISTE na tela (0.6.39): seguir a instrução
+//      ao pé da letra (ferramenta Porta, clique na borda que segurou a ficha)
+//      põe a ficha para dentro. Até a 0.6.38 este item cobrava que a parede
+//      mudasse de cor, porque o texto prometia um "trecho realçado" que o app
+//      nunca desenhou; o texto foi corrigido, e quem mostra ONDE é a ficha,
+//      que para encostada no que a segurou;
 //   3. seguindo só o que a tela ofereceu — o texto da recusa cita um controle
 //      visível, o mestre clica nele — o token passa a entrar, provado pela
 //      posição do token na tela.
@@ -50,7 +54,7 @@ const FORA = { x: 416, y: 352 }
 const DENTRO = { x: 992, y: 352 }
 const BARRA = { x: 896, y: 352 }
 /**
- * Onde a jornada LÊ a aparência da parede que barrou. É a mesma parede (a
+ * Onde o preparo LÊ se o clique pegou a parede que barra. É a mesma parede (a
  * aresta esquerda da casa vai de y=256 a y=448), 64 px acima do ponto de
  * choque. Não é em BARRA porque o token não volta para trás: ele desliza até
  * encostar e PARA em cima da parede (medido: distância de cor 171 em BARRA,
@@ -359,16 +363,16 @@ async function mestreNovoComCasaFechada(page: Page): Promise<Cenario> {
   const casaPronta = await fotoDoCanvas(page)
 
   // --- CONTROLE POSITIVO 3: dá para ver mudança de aparência EM BARRA ----
-  // Clicar na parede realça o que foi selecionado. Se nem isso o leitor de
-  // pixel enxergar naquele ponto, a cobrança de "realce da parede que barrou"
-  // seria impossível de satisfazer e o vermelho não valeria nada.
+  // Clicar na parede realça o que foi selecionado. Sem isso, o clique na
+  // borda que segurou a ficha (o que o aviso manda fazer) poderia estar
+  // caindo no vazio, e o vermelho não valeria nada.
   await page.mouse.click(box.x + BARRA.x, box.y + BARRA.y)
   await page.waitForTimeout(150)
   const comParedeSelecionada = await fotoDoCanvas(page)
   const [mudouNoOlho] = await mudancaNosPontos(page, casaPronta, comParedeSelecionada, [OLHO_NA_PAREDE])
   expect(
     mudouNoOlho,
-    `CONTROLE POSITIVO: selecionar a parede clicando em (${BARRA.x},${BARRA.y}) não mudou pixel nenhum em (${OLHO_NA_PAREDE.x},${OLHO_NA_PAREDE.y}) — o leitor de pixel não enxerga mudança de aparência nessa parede, então cobrar realce nela seria cobrança impossível`,
+    `CONTROLE POSITIVO: selecionar a parede clicando em (${BARRA.x},${BARRA.y}) não mudou pixel nenhum em (${OLHO_NA_PAREDE.x},${OLHO_NA_PAREDE.y}) — o clique não está pegando a parede, então seguir o aviso ali não provaria nada`,
   ).toBeGreaterThan(LIMIAR)
   await texto.absorver(page)
 
@@ -394,13 +398,7 @@ async function mestreNovoComCasaFechada(page: Page): Promise<Cenario> {
 test('o mestre arrasta o token para dentro da casa fechada e a tela explica por que ele não entrou', async ({ page }) => {
   const { box, casaPronta, texto } = await mestreNovoComCasaFechada(page)
 
-  // A foto "antes" é tirada com o ponteiro NO MESMO lugar em que ele vai parar
-  // depois do arrasto. Sem isso, o realce de hover que o cursor produz ao
-  // pousar dentro da sala entraria na conta como se fosse aviso de parede —
-  // e a jornada passaria verde sem o app ter aprendido nada.
-  await pousarPonteiro(page, box, DENTRO)
   const antes = await fotoDoCanvas(page)
-
   await arrastar(page, box, FORA, DENTRO)
   await pousarPonteiro(page, box, DENTRO)
   const depois = await fotoDoCanvas(page)
@@ -429,14 +427,32 @@ test('o mestre arrasta o token para dentro da casa fechada e a tela explica por 
     .soft(naTela, `a tela não disse ao mestre o que fazer para entrar (nenhuma menção a porta). Texto novo visível: ${naTela}`)
     .toMatch(/porta/i)
 
-  // --- A DOR, parte 3: QUAL parede barrou --------------------------------
-  const [realceDaParede] = await mudancaNosPontos(page, antes, depois, [OLHO_NA_PAREDE])
-  expect
-    .soft(
-      realceDaParede,
-      `a parede que barrou o token não mudou de aparência nenhuma em (${OLHO_NA_PAREDE.x},${OLHO_NA_PAREDE.y}) (distância de cor ${realceDaParede}, limiar ${LIMIAR} — o mesmo ponto e o mesmo limiar que o realce de seleção passou no controle positivo): o mestre vê o token parar e não tem como saber QUAL parede o segurou`,
-    )
-    .toBeGreaterThan(LIMIAR)
+  // --- A DOR, parte 3: o que a tela manda fazer existe e resolve ----------
+  // O aviso não pode prometer o que a tela não mostra (o "trecho realçado").
+  expect.soft(naTela, `o aviso cita um realce que a tela não desenha: ${naTela}`).not.toMatch(/realçad/i)
+
+  // A instrução ao pé da letra: a ferramenta Porta, e um clique na borda que
+  // segurou a ficha. O mestre a acha pela ficha, que parou encostada ali.
+  const parada = await centroDaMudanca(
+    page,
+    antes,
+    depois,
+    { x1: FAIXA_LIVRE.x1, y1: DENTRO.y - 52, x2: FAIXA_LIVRE.x2, y2: DENTRO.y + 52 },
+    { x1: FORA.x - 60, y1: FORA.y - 60, x2: FORA.x + 60, y2: FORA.y + 60 },
+  )
+  expect(parada.pixels, 'a ficha não parou em lugar nenhum à vista entre FORA e a casa').toBeGreaterThan(200)
+  expect(Math.abs(parada.x - BARRA.x), `a ficha parou em x=${Math.round(parada.x)}, longe da borda que a segurou (x=${BARRA.x})`).toBeLessThan(64)
+  await ferramenta(page, 'Porta')
+  await page.mouse.click(box.x + BARRA.x, box.y + BARRA.y)
+  await page.waitForTimeout(150)
+  await ferramenta(page, 'Selecionar')
+  await arrastar(page, box, { x: Math.round(parada.x), y: Math.round(parada.y) }, DENTRO)
+  await pousarPonteiro(page, box, DENTRO)
+  const [entrouAgora] = await mudancaNosPontos(page, casaPronta, await fotoDoCanvas(page), [DENTRO])
+  expect(
+    entrouAgora,
+    `seguindo o aviso ao pé da letra (Porta, clique na borda que segurou a ficha), o token não entrou na casa (mudou ${entrouAgora} em (${DENTRO.x},${DENTRO.y}), limiar ${LIMIAR})`,
+  ).toBeGreaterThan(LIMIAR)
 })
 
 /**

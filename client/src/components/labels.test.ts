@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   avisoDaSalaQueNaoAbriu,
   avisoDoCorredorAberto,
+  BLOCKED_MOVE_TEXT,
   deleteSelectionLabel,
   PAREDE_TRAVADA_SEGURA_O_VAO_TEXT,
   PORTA_NO_ENCOSTE_TEXT,
@@ -37,6 +38,16 @@ describe('botão Desenho e posições da barra', () => {
     expect([...inBar].sort()).toEqual([...visible].sort())
     expect(inBar).not.toContain('token')
     expect(inBar).not.toContain('path')
+  })
+})
+
+describe('o aviso da ficha que não passou (a casa fechada)', () => {
+  // 0.6.39: o texto mandava clicar "no trecho realçado", e realce nenhum aparece na tela.
+  it('sem passagem: diz o porquê, cita a ferramenta Porta e não promete realce nem manda desenhar parede', () => {
+    expect(BLOCKED_MOVE_TEXT.wall).toMatch(/bloqueado: não tem passagem/)
+    expect(BLOCKED_MOVE_TEXT.wall).toContain(`ferramenta ${TOOL_LABELS.door}`)
+    expect(BLOCKED_MOVE_TEXT.wall).not.toMatch(/realçad/i)
+    for (const texto of Object.values(BLOCKED_MOVE_TEXT)) expect(texto).not.toMatch(/parede/i)
   })
 })
 
