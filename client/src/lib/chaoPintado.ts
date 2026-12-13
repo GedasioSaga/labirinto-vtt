@@ -1,4 +1,4 @@
-import type { Drawing, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
+import type { AlvoDoBaldePorId, Drawing, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
 import { dentroDoPoligono, formaDoBalde, type RecorteDoBalde } from './baldeDeTextura'
 import type { Caixa } from './texturas'
 
@@ -18,21 +18,34 @@ import type { Caixa } from './texturas'
 
 export type ConsultaDoChao = (p: RegionPoint) => string | null
 
+const SEM_REGIOES: readonly Region[] = []
+const SEM_DESENHOS: readonly Drawing[] = []
+
+/** A mancha de um passo: o polígono cheio (`raio` `null`), ou tudo a até `raio` px do risco. */
+interface Mancha {
+  readonly pontos: readonly RegionPoint[]
+  readonly raio: number | null
+}
+
 interface Passo {
   readonly caixa: Caixa
   readonly cobre: (p: RegionPoint) => boolean
   /**
-   * O passo cobre o ponto como CHÃO: o mesmo `cobre`, menos os recortes do
+   * O que o passo cobre como CHÃO: o mesmo que `cobre`, menos os recortes do
    * Balde. O traço desenhado por cima da tinta (a estrada a Pincel na grama)
    * esconde a textura, mas não abre buraco no chão; o recorte de área é
    * desenho cheio, que já é chão (`formasDeChao`).
    */
-  readonly cobreOChao: (p: RegionPoint) => boolean
+  readonly chao: Mancha
   /** O que fica no ponto quando este passo o cobre (`null` = a borracha, a sala). */
   readonly textura: string | null
 }
 
 const NADA: ConsultaDoChao = () => null
+
+function naMancha({ pontos, raio }: Mancha, p: RegionPoint): boolean {
+  return raio === null ? dentroDoPoligono(p, pontos) : distanciaAoCaminho(p, pontos, false) <= raio
+}
 
 /** Os passos que ainda têm forma, na ordem em que foram dados. */
 function passosDe(passos: readonly PinceladaDeTextura[], regioes: readonly Region[], desenhos: readonly Drawing[]): Passo[] {
@@ -44,14 +57,14 @@ function passosDe(passos: readonly PinceladaDeTextura[], regioes: readonly Regio
   return lista
 }
 
-/** O último passo que cobre o ponto responde; `comoChao` pergunta pelo chão (`cobreOChao`), não pela textura à vista. */
+/** O último passo que cobre o ponto responde; `comoChao` pergunta pelo chão (`Passo.chao`), não pela textura à vista. */
 function consultaDos(lista: readonly Passo[], comoChao: boolean): ConsultaDoChao {
   return (p) => {
     for (let i = lista.length - 1; i >= 0; i -= 1) {
       const passo = lista[i]
       const { caixa } = passo
       if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) continue
-      if (comoChao ? passo.cobreOChao(p) : passo.cobre(p)) return passo.textura
+      if (comoChao ? naMancha(passo.chao, p) : passo.cobre(p)) return passo.textura
     }
     return null
   }
@@ -78,7 +91,7 @@ export interface TintaDoChao {
  * A MESMA regra da consulta, como sim ou não (levantamento de 25/11/2026, Nº
  * 25: o terreno alto lia a tinta de outro jeito, somando a força e com
  * "Conta como Chão" desligado): os passos na ordem, o último vale e a força
- * não conta. Só o traço por cima da tinta não fura o chão (`cobreOChao`).
+ * não conta. Só o traço por cima da tinta não fura o chão (`Passo.chao`).
  * `null` = nenhum passo deixa textura.
  */
 export function tintaDoChao(passos: readonly PinceladaDeTextura[] | undefined, regioes: readonly Region[], desenhos: readonly Drawing[]): TintaDoChao | null {
@@ -89,6 +102,130 @@ export function tintaDoChao(passos: readonly PinceladaDeTextura[] | undefined, r
   const consulta = consultaDos(lista, true)
   return { tem: (p) => consulta(p) !== null, caixa: poem.map((passo) => passo.caixa).reduce(juntaCaixas) }
 }
+
+/** As colunas e linhas de células cujo centro cai na caixa. */
+interface FaixaDeCelulas {
+  readonly col0: number
+  readonly row0: number
+  readonly cols: number
+  readonly rows: number
+}
+
+function faixaDaCaixa(caixa: Caixa, lado: number): FaixaDeCelulas {
+  const contar = (primeira: number, ate: number): number => {
+    let n = 0
+    while ((primeira + n + 0.5) * lado <= ate) n += 1
+    return n
+  }
+  const col0 = Math.ceil(caixa.minX / lado - 0.5)
+  const row0 = Math.ceil(caixa.minY / lado - 0.5)
+  return { col0, row0, cols: contar(col0, caixa.maxX), rows: contar(row0, caixa.maxY) }
+}
+
+/**
+ * Enche as células com o centro no polígono, a regra de `dentroDoPoligono`
+ * por LINHA: os cruzamentos da altura do centro são contados uma vez, e cada
+ * célula só vê quantos ficam à direita dela.
+ */
+function encherPoligono(marcas: Uint8Array, { col0, row0, cols, rows }: FaixaDeCelulas, lado: number, pontos: readonly RegionPoint[]): void {
+  for (let r = 0; r < rows; r += 1) {
+    const y = (row0 + r + 0.5) * lado
+    const cruzamentos: number[] = []
+    for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i, i += 1) {
+      const a = pontos[i]
+      const b = pontos[j]
+      if (a.y > y === b.y > y) continue
+      // A mesma expressão de `dentroDoPoligono`: o centro em cima da linha arredonda para o mesmo lado.
+      const x = ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x
+      // Ponto torto do arquivo: lá a comparação com ele dá sempre falso.
+      if (!Number.isNaN(x)) cruzamentos.push(x)
+    }
+    cruzamentos.sort((a, b) => a - b)
+    let passados = 0
+    for (let c = 0; c < cols; c += 1) {
+      const x = (col0 + c + 0.5) * lado
+      while (passados < cruzamentos.length && !(x < cruzamentos[passados])) passados += 1
+      if ((cruzamentos.length - passados) % 2 === 1) marcas[c * rows + r] = 1
+    }
+  }
+}
+
+/** Enche as células com o centro a até `raio` do risco, medindo cada trecho só contra as células perto dele. */
+function encherRisco(marcas: Uint8Array, { col0, row0, cols, rows }: FaixaDeCelulas, lado: number, pontos: readonly RegionPoint[], raio: number): void {
+  // Ponto que não é número: a distância ao risco inteiro não existe, e ele não cobre nada.
+  if (!pontos.every(finito)) return
+  const ultimo = Math.max(1, pontos.length - 1)
+  for (let i = 0; i < ultimo; i += 1) {
+    const a = pontos[i]
+    const b = pontos[Math.min(i + 1, pontos.length - 1)]
+    // Uma célula de folga em volta: quem decide é a distância, a caixa só poupa.
+    const c0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - raio) / lado) - 1 - col0)
+    const c1 = Math.min(cols - 1, Math.ceil((Math.max(a.x, b.x) + raio) / lado) + 1 - col0)
+    const r0 = Math.max(0, Math.floor((Math.min(a.y, b.y) - raio) / lado) - 1 - row0)
+    const r1 = Math.min(rows - 1, Math.ceil((Math.max(a.y, b.y) + raio) / lado) + 1 - row0)
+    for (let c = c0; c <= c1; c += 1) {
+      for (let r = r0; r <= r1; r += 1) {
+        const k = c * rows + r
+        if (marcas[k] === 0 && distanciaAoSegmento({ x: (col0 + c + 0.5) * lado, y: (row0 + r + 0.5) * lado }, a, b) <= raio) marcas[k] = 1
+      }
+    }
+  }
+}
+
+/** As células que um passo cobre: trios (coluna, primeira linha, linha depois da última), coluna por coluna. */
+interface Cobertura {
+  /** A sala ou o desenho que o passo enche. Outro objeto = forma mexida; nenhum dos dois = o passo traz a própria forma. */
+  readonly regiao: Region | undefined
+  readonly desenho: Drawing | undefined
+  readonly lado: number
+  readonly area: Caixa
+  readonly poe: boolean
+  readonly corridas: readonly number[]
+}
+
+/** Cada passo guarda a última cobertura dele: num arrasto, só o passo da forma arrastada é refeito. */
+const coberturas = new WeakMap<PinceladaDeTextura, Cobertura>()
+
+function alvoPeloId(item: PinceladaDeTextura): AlvoDoBaldePorId | null {
+  if (item.tipo === 'sala') return { tipo: 'regiao', id: item.regiao }
+  return (item.tipo === 'balde' || item.tipo === 'esvaziar') && item.alvo.tipo !== 'area' ? item.alvo : null
+}
+
+function corridasDaMancha(chao: Mancha, caixa: Caixa, lado: number): number[] {
+  const faixa = faixaDaCaixa(caixa, lado)
+  const { col0, row0, cols, rows } = faixa
+  const marcas = new Uint8Array(cols * rows)
+  if (chao.raio === null) encherPoligono(marcas, faixa, lado, chao.pontos)
+  else encherRisco(marcas, faixa, lado, chao.pontos, chao.raio)
+  const corridas: number[] = []
+  for (let c = 0; c < cols; c += 1) {
+    let r = 0
+    while (r < rows) {
+      const comeco = r
+      while (r < rows && marcas[c * rows + r] === 1) r += 1
+      if (r > comeco) corridas.push(col0 + c, row0 + comeco, row0 + r)
+      r += 1
+    }
+  }
+  return corridas
+}
+
+function coberturaDe(item: PinceladaDeTextura, regioes: readonly Region[], desenhos: readonly Drawing[], lado: number, area: Caixa): Cobertura {
+  const alvo = alvoPeloId(item)
+  const regiao = alvo?.tipo === 'regiao' ? regioes.find((r) => r.id === alvo.id) : undefined
+  const desenho = alvo?.tipo === 'desenho' ? desenhos.find((d) => d.id === alvo.id) : undefined
+  const guardada = coberturas.get(item)
+  if (guardada !== undefined && guardada.regiao === regiao && guardada.desenho === desenho && guardada.lado === lado && mesmaCaixa(guardada.area, area)) return guardada
+  // Só a forma do alvo entra: o que está por cima dela (os recortes do Balde) não tira chão.
+  const passo = passoDe(item, regiao === undefined ? SEM_REGIOES : [regiao], desenho === undefined ? SEM_DESENHOS : [desenho])
+  const corridas = passo === null ? [] : corridasDaMancha(passo.chao, cortada(passo.caixa, area), lado)
+  const cobertura: Cobertura = { regiao, desenho, lado, area, poe: passo !== null && passo.textura !== null, corridas }
+  coberturas.set(item, cobertura)
+  return cobertura
+}
+
+const SEM_TINTA = 1
+const COM_TINTA = 2
 
 /**
  * As células de `lado` px (alinhadas à origem do mundo, como os blocos do
@@ -106,17 +243,34 @@ export function celulasDoChaoPintado(
   area: Caixa,
 ): { col: number; row: number }[] {
   if (passos.length === 0 || !(Number.isFinite(lado) && lado > 0)) return []
-  const celulas = new Map<string, { col: number; row: number; tem: boolean }>()
-  for (const passo of passosDe(passos, regioes, desenhos)) {
-    const { cobreOChao, textura } = passo
-    const caixa = { minX: Math.max(passo.caixa.minX, area.minX), minY: Math.max(passo.caixa.minY, area.minY), maxX: Math.min(passo.caixa.maxX, area.maxX), maxY: Math.min(passo.caixa.maxY, area.maxY) }
-    for (let col = Math.ceil(caixa.minX / lado - 0.5); (col + 0.5) * lado <= caixa.maxX; col += 1) {
-      for (let row = Math.ceil(caixa.minY / lado - 0.5); (row + 0.5) * lado <= caixa.maxY; row += 1) {
-        if (cobreOChao({ x: (col + 0.5) * lado, y: (row + 0.5) * lado })) celulas.set(`${col},${row}`, { col, row, tem: textura !== null })
+  const feitas = passos.map((item) => coberturaDe(item, regioes, desenhos, lado, area))
+  let col0 = Infinity
+  let row0 = Infinity
+  let col1 = -Infinity
+  let row1 = -Infinity
+  for (const { corridas } of feitas) {
+    for (let k = 0; k < corridas.length; k += 3) {
+      col0 = Math.min(col0, corridas[k])
+      col1 = Math.max(col1, corridas[k] + 1)
+      row0 = Math.min(row0, corridas[k + 1])
+      row1 = Math.max(row1, corridas[k + 2])
+    }
+  }
+  if (!(col0 < col1)) return []
+  const altura = row1 - row0
+  const estado = new Uint8Array((col1 - col0) * altura)
+  // A ordem de saída é a da primeira vez em que cada célula apareceu.
+  const ordem: number[] = []
+  for (const { corridas, poe } of feitas) {
+    for (let k = 0; k < corridas.length; k += 3) {
+      const coluna = (corridas[k] - col0) * altura - row0
+      for (let i = coluna + corridas[k + 1]; i < coluna + corridas[k + 2]; i += 1) {
+        if (estado[i] === 0) ordem.push(i)
+        estado[i] = poe ? COM_TINTA : SEM_TINTA
       }
     }
   }
-  return [...celulas.values()].filter((c) => c.tem).map(({ col, row }) => ({ col, row }))
+  return ordem.filter((i) => estado[i] === COM_TINTA).map((i) => ({ col: col0 + Math.floor(i / altura), row: row0 + (i % altura) }))
 }
 
 /** Uma forma cheia que é chão, com o piso dela. */
@@ -133,8 +287,6 @@ function finito(p: RegionPoint): boolean {
 function regiaoDeChao(r: Region): boolean {
   return r.hidden !== true && (r.room !== undefined || r.filled !== false) && r.points.length >= 3 && r.points.every(finito)
 }
-
-const SEM_REGIOES: readonly Region[] = []
 
 const contornoPorDesenho = new WeakMap<Drawing, RegionPoint[] | null>()
 
@@ -181,30 +333,28 @@ function passoDe(item: PinceladaDeTextura, regioes: readonly Region[], desenhos:
     case 'borracha': {
       if (item.pontos.length === 0 || !(item.raio > 0)) return null
       const { pontos, raio } = item
-      const cobre = (p: RegionPoint): boolean => distanciaAoCaminho(p, pontos, false) <= raio
-      return { caixa: caixaDe(pontos, raio), cobre, cobreOChao: cobre, textura: item.tipo === 'pincel' ? item.textura : null }
+      const chao: Mancha = { pontos, raio }
+      return { caixa: caixaDe(pontos, raio), cobre: (p) => naMancha(chao, p), chao, textura: item.tipo === 'pincel' ? item.textura : null }
     }
     case 'balde': {
       const forma = formaDoBalde(item.alvo, regioes, desenhos)
       if (forma === null) return null
       const { contorno, recortes } = forma
-      const cobreOChao = (p: RegionPoint): boolean => dentroDoPoligono(p, contorno)
-      return { caixa: forma.caixa, cobre: (p) => cobreOChao(p) && !recortes.some((r) => recorteCobre(r, p)), cobreOChao, textura: item.textura }
+      const chao: Mancha = { pontos: contorno, raio: null }
+      return { caixa: forma.caixa, cobre: (p) => naMancha(chao, p) && !recortes.some((r) => recorteCobre(r, p)), chao, textura: item.textura }
     }
     case 'esvaziar': {
       // O Alt + clique do Balde tira a textura da forma inteira (sem recortes, como a sala).
       const forma = formaDoBalde(item.alvo, regioes, desenhos)
       if (forma === null) return null
-      const { contorno } = forma
-      const cobre = (p: RegionPoint): boolean => dentroDoPoligono(p, contorno)
-      return { caixa: forma.caixa, cobre, cobreOChao: cobre, textura: null }
+      const chao: Mancha = { pontos: forma.contorno, raio: null }
+      return { caixa: forma.caixa, cobre: (p) => naMancha(chao, p), chao, textura: null }
     }
     case 'sala': {
       const regiao = regioes.find((r) => r.id === item.regiao)
       if (regiao === undefined || regiao.points.length < 3) return null
-      const pontos = regiao.points
-      const cobre = (p: RegionPoint): boolean => dentroDoPoligono(p, pontos)
-      return { caixa: caixaDe(pontos, 0), cobre, cobreOChao: cobre, textura: null }
+      const chao: Mancha = { pontos: regiao.points, raio: null }
+      return { caixa: caixaDe(regiao.points, 0), cobre: (p) => naMancha(chao, p), chao, textura: null }
     }
   }
 }
@@ -215,6 +365,14 @@ function recorteCobre(r: RecorteDoBalde, p: RegionPoint): boolean {
 
 function juntaCaixas(a: Caixa, b: Caixa): Caixa {
   return { minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) }
+}
+
+function cortada(a: Caixa, b: Caixa): Caixa {
+  return { minX: Math.max(a.minX, b.minX), minY: Math.max(a.minY, b.minY), maxX: Math.min(a.maxX, b.maxX), maxY: Math.min(a.maxY, b.maxY) }
+}
+
+function mesmaCaixa(a: Caixa, b: Caixa): boolean {
+  return a.minX === b.minX && a.minY === b.minY && a.maxX === b.maxX && a.maxY === b.maxY
 }
 
 function caixaDe(pontos: readonly RegionPoint[], folga: number): Caixa {
