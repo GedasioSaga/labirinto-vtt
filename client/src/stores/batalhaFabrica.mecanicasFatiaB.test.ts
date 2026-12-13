@@ -13,6 +13,7 @@ import { APLAUSO, CORTA_CENOURA, ficha, FULL, GRANDE_CHIFRE, HIBRIDO, jimboy, ma
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import type { RespostasDoPedido } from '../lib/batalha/perguntaNaHora'
 import type { VezEsperada } from '../lib/batalha/ponte'
+import { registroParaJogador } from '../lib/batalha/registro'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
 import { numeroDaFicha, type Personagem } from '../lib/personagem'
 import { lutadoresDe, SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
@@ -269,6 +270,18 @@ describe('Recuperação Espantosa (May): o app avisa o mestre ao cair a 0', () =
     expect(textos(loja).at(-1)).toContain('May D. Ark: Recuperação Espantosa: caiu a 0. Mestre, decida')
     expect(loja.getState().darDano(CENA, MESTRE, daMay, 10)).toBe(true)
     expect(textos(loja).filter((texto) => texto.includes('Recuperação Espantosa'))).toHaveLength(1)
+  })
+
+  it('0.6.39: o aviso é para o mestre; só o lê quem tem a ficha de quem caiu e a vê', () => {
+    const { loja, mesa } = batalha()
+    const daMay = token(loja, NOME_DA_MAY)
+    const mayId = pessoa(mesa, NOME_DA_MAY).id
+    expect(loja.getState().darDano(CENA, MESTRE, daMay, 800)).toBe(true)
+    const avisosPara = (tokens: string[], personagens: string[]): number =>
+      registroParaJogador(cena(loja).registro, { playerId: 'jog', minhaVez: false, tokensNoRecorte: new Set(tokens), personagensVisiveis: new Set(personagens), npcs: new Set() }).filter((linha) => linha.texto.includes('Mestre, decida')).length
+    expect(avisosPara([daMay], [mayId])).toBe(1)
+    expect(avisosPara([], [])).toBe(0)
+    expect(avisosPara([daMay], [])).toBe(0)
   })
 
   it('o Aplicar do Sangramento que leva a May de 8 a 0 também avisa', () => {

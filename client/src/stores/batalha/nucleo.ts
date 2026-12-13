@@ -535,6 +535,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     let novos = cena.turnos
     const partes: Reversao[] = []
     const textos: string[] = []
+    const caidos = new Set<string>()
     const ids = new Set(cena.turnos.cartas.flatMap((carta) => (carta.personagemId === null ? [] : [carta.personagemId])))
     for (const personagemId of ids) {
       const personagem = personagens.find((candidato) => candidato.id === personagemId)
@@ -549,9 +550,12 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       partes.push({ tipo: 'combate', personagemId, antes: antes ?? null, depois })
       novos = { ...novos, combate: { ...(novos.combate ?? {}), [personagemId]: depois } }
       textos.push(`${personagem.nome.trim() || 'A ficha'}: ${aviso.texto}`)
+      caidos.add(personagemId)
     }
     if (textos.length === 0) return
-    gravarCena(sceneKey, comMudanca(cena, novos, { tipo: 'acao', texto: textos.join(' · '), autor, reversao: { tipo: 'composta', partes } }))
+    // 0.6.39: a linha diz de quem fala, como a da vida. Sem isso ela ia a todos, e contava a queda e o poder do NPC fora da vista.
+    const tokenIds = new Set(cena.turnos.cartas.flatMap((carta) => (carta.personagemId !== null && caidos.has(carta.personagemId) ? [carta.tokenId] : [])))
+    gravarCena(sceneKey, comMudanca(cena, novos, { tipo: 'acao', texto: textos.join(' · '), autor, tokenIds: [...tokenIds], personagemIds: [...caidos], reversao: { tipo: 'composta', partes } }))
   }
 
   /** O "avisa ao cair" do cartão montado (a tabela à mão acha pelo id; o montado, pelo cartão). */
