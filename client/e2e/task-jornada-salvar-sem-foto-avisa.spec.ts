@@ -28,7 +28,7 @@
 // toda afirmação é sobre texto VISÍVEL na tela.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro, abrirNoMapa } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
 
 /** Trecho do aviso que `lib/tokenLibrary.ts` (`SEM_FOTO_PARA_SALVAR`) manda
  *  para a tela por `App.tsx` (`reportFileError`). A jornada cobra o PEDAÇO que
@@ -186,6 +186,8 @@ async function criarTokenSemFoto(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 20 })
   await campo.press('Enter')
+  // Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026): ela o escolhe na lista da página Ficha.
+  await livroDoMestre(page).getByRole('button', { name: `${nome} Token` }).click()
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
   // A prova VISÍVEL de que o token não tem foto: o painel oferece "Escolher
   // imagem..." e não "Trocar imagem..." (components/TokenImageControls.tsx).
