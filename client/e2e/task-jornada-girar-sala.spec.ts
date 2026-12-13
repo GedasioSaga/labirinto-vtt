@@ -50,7 +50,7 @@ const CENTRO = { x: (SALA.x0 + SALA.x1) / 2, y: (SALA.y0 + SALA.y1) / 2 } // (64
 const CHAO = { x: CENTRO.x + 40, y: CENTRO.y + 40 } // (680, 488)
 
 /** Canto vazio: clicar aqui com Selecionar tira a seleção. */
-const VAZIO = { x: 1120, y: 720 }
+const VAZIO = { x: 1120, y: 160 }
 
 /** Faixa onde a alça tem de aparecer: acima do topo, perto do eixo vertical do centro. */
 const FAIXA_DA_ALCA = { x0: CENTRO.x - 24, x1: CENTRO.x + 24, y0: SALA.y0 - 130, y1: SALA.y0 - 10 }
@@ -320,15 +320,26 @@ function botaoGiro(page: Page, sinal: '+' | '-') {
   return page.locator(PAINEL).getByRole('button').filter({ hasText: texto }).first()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   // Mapa limpo: a foto do canvas tem de ter só o que a jornada desenhou.
   await page.evaluate(async () => {
     const mapFactory = await import('/src/lib/mapFactory.ts')
     const store = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
-    store.loadMap(mapFactory.createEmptyMap('map_e2e_girar_sala', 'E2E Girar sala', 30, 20, 64))
+    // O mapa novo nasce com a grade à mostra desde 26/11/2026 (039f5bc91); aqui ela fica desligada: a régua lê o fundo liso.
+    store.loadMap({ ...mapFactory.createEmptyMap('map_e2e_girar_sala', 'E2E Girar sala', 30, 20, 64), showGrid: false })
     store.setActiveTool('select')
   })
+  await cameraUmParaUm(page)
   await desenharSalaEmPe(page)
 })
 
