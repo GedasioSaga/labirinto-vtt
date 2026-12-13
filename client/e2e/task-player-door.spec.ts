@@ -13,8 +13,6 @@ const MAP_W_CELLS = 20
 const MAP_H_CELLS = 12
 const WORLD_W = MAP_W_CELLS * GRID // 1000
 const WORLD_H = MAP_H_CELLS * GRID // 600
-const FIT_MARGIN = 24 // igual a PlayerView.tsx
-const VIEWPORT = { width: 1280, height: 800 } // playwright.config.ts
 
 /** Parede vertical em x=500 partida por uma porta destrancada (y 280..320). */
 const DOOR_X = 500
@@ -43,14 +41,32 @@ function buildMap(): MapData {
   }
 }
 
-/** Mesmo enquadramento que PlayerView aplica no primeiro snapshot (fitCamera em pixi/world.ts). */
-function worldToScreen(x: number, y: number): { x: number; y: number } {
-  const scale = Math.min((VIEWPORT.width - FIT_MARGIN * 2) / WORLD_W, (VIEWPORT.height - FIT_MARGIN * 2) / WORLD_H)
-  return { x: VIEWPORT.width / 2 + (x - WORLD_W / 2) * scale, y: VIEWPORT.height / 2 + (y - WORLD_H / 2) * scale }
+/**
+ * Onde o ponto do mapa está na tela agora, pela câmera viva que o canvas publica em `data-camera` ("x y escala").
+ * Ela segue a ficha e desconta o painel aberto, então espera ela parar.
+ */
+async function worldToScreen(page: Page, world: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const canvas = page.locator('canvas[data-camera]')
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('o canvas do mapa não tem caixa')
+  return { x: caixa.x + x + world.x * escala, y: caixa.y + y + world.y * escala }
 }
 
 async function tap(page: Page, world: { x: number; y: number }) {
-  const point = worldToScreen(world.x, world.y)
+  const point = await worldToScreen(page, world)
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
   await page.mouse.up()
@@ -76,8 +92,8 @@ async function tapUntil(page: Page, world: { x: number; y: number }, done: () =>
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
-  const a = worldToScreen(from.x, from.y)
-  const b = worldToScreen(to.x, to.y)
+  const a = await worldToScreen(page, from)
+  const b = await worldToScreen(page, to)
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
   await page.mouse.move(b.x, b.y, { steps: 12 })
@@ -168,7 +184,8 @@ test('jogador toca na porta encostada, ela abre para todos, entra em diagonal; t
   await expect.poll(() => map.tokens.find((t) => t.id === 'tok-a'), { timeout: 15_000 }).toMatchObject({ x: 450, y: 300 })
   await tapUntil(page, LOCKED_MIDDLE, () => rejected('locked'), 'trancada')
   // O aviso vive DOOR_NOTICE_TTL_MS na tela: asserção logo depois da recusa chegar.
-  await expect(page.getByRole('status')).toHaveText('Trancada')
+  // Só o aviso: o inventário do painel tem um `status` próprio, vazio.
+  await expect(page.getByRole('status').filter({ hasText: /^Trancada$/ })).toBeVisible()
   expect(doorOf('w-trancada')).toMatchObject({ open: false, locked: true })
   await page.screenshot({ path: shot('4-trancada') })
 
