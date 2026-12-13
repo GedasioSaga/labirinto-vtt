@@ -7,8 +7,10 @@ import { comandadaPeloMestre } from '../lib/batalha/condicoes'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { comOsDoMeuLado, ehDisfarce } from '../lib/batalha/daVista/cartas'
-import { efeitosParaJogador, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
+import { efeitosParaJogador, NOME_NA_CARTA_MAX, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { comCompanionsNaVista } from '../lib/caracteristicas/naBatalha'
+import type { CompanionNaBatalha } from '../lib/caracteristicas/tipos'
+import { VULTO_NAME } from '../lib/tokenVulto'
 import {
   ALIADOS_MAX,
   JANELA_DOS_PEDIDOS_DE_BATALHA_MS,
@@ -291,8 +293,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     }
     const ctx = comOsDoMeuLado(contextoDe(conexao, lugar, mesa), cena)
     // 0.6.39 (vazamento 5): as fichas que a tela dele mostra disfarçadas, para nenhuma mensagem daqui dizer quem são.
-    const disfarces = cena.turnos.cartas.filter((carta) => ehDisfarce(carta, ctx))
-    const disfarcadas = new Set(disfarces.map((carta) => carta.tokenId))
+    const disfarcadas = new Set(cena.turnos.cartas.filter((carta) => ehDisfarce(carta, ctx)).map((carta) => carta.tokenId))
     const saidas: SaidaDaBatalha[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
     const daVez = fichaDaVezQueEleControla(cena, lugar, ctx.personagens)
@@ -307,9 +308,15 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const mudaram = perdida === 'incerta' ? aliados.length > 0 || antes !== undefined : antes === undefined ? aliados.length > 0 : !mesmasReferencias(antes, aliados)
     if (mudaram) saidas.push({ clientId, msg: { type: 'batalha.aliados', personagens: aliados.map(deps.paraOFio) } })
     aliadosEnviados.set(clientId, aliados)
-    // COMPANION: as escolhas que esperam este jogador e o "Companion de Aira" nas cartas (o dono disfarçado fica sem o selo, que diria quem ele é).
-    const conhecidos = disfarces.length === 0 ? ctx.personagens : ctx.personagens.filter((personagem) => !disfarces.some((carta) => carta.personagemId === personagem.id))
-    const estado = mesa === undefined ? vistaParaJogador(cena, ctx) : comCompanionsNaVista(vistaParaJogador(cena, ctx), cena.turnos, lugar.meusPersonagens, conhecidos, mesa.sistema)
+    // COMPANION: as escolhas que esperam este jogador e o "Companion de Aira" nas cartas. 0.6.39: o dono cuja ficha ele tem
+    // sai com o nome dela; os outros, com o nome que a tela dele mostra. Fora da vista, sem nome, em vulto ou disfarçado, sem selo.
+    const nomeDoDono = ({ donoPersonagemId, donoTokenId }: CompanionNaBatalha): string | null => {
+      const temAFicha = lugar.meusPersonagens.has(donoPersonagemId) || naOrdem.some((personagem) => personagem.id === donoPersonagemId)
+      const daFicha = temAFicha ? ctx.personagens.find((personagem) => personagem.id === donoPersonagemId)?.nome : undefined
+      const nome = (daFicha ?? (disfarcadas.has(donoTokenId) ? undefined : ctx.tokensNoRecorte.get(donoTokenId)))?.trim().slice(0, NOME_NA_CARTA_MAX)
+      return nome === undefined || nome === '' || nome === VULTO_NAME ? null : nome
+    }
+    const estado = mesa === undefined ? vistaParaJogador(cena, ctx) : comCompanionsNaVista(vistaParaJogador(cena, ctx), cena.turnos, lugar.meusPersonagens, ctx.personagens, mesa.sistema, nomeDoDono)
     const texto = JSON.stringify(estado)
     if (perdida !== undefined || estadoEnviado.get(clientId) !== texto) {
       saidas.push({ clientId, msg: { type: 'batalha.estado', estado } })

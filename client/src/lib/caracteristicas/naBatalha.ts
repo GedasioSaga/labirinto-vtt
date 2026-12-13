@@ -126,6 +126,8 @@ export function comCompanionsNaOrdem(
  * `vistaParaJogador`): as escolhas que esperam ESTE jogador (só dos
  * personagens dele de verdade) e o "Companion de Aira" em cada carta de
  * companion. O retrato do NPC só vai como referência de mídia (curta).
+ * `nomeDoDono` (0.6.39): o nome que a tela DELE dá ao dono, e não o de trabalho
+ * do mestre; `null` = a carta sai sem o selo.
  */
 export function comCompanionsNaVista(
   estado: EstadoParaJogador,
@@ -133,6 +135,7 @@ export function comCompanionsNaVista(
   meusPersonagens: ReadonlySet<string>,
   personagens: readonly Personagem[],
   sistema: SistemaDeRpg | null,
+  nomeDoDono: (companion: CompanionNaBatalha) => string | null,
 ): EstadoParaJogador {
   const porId = new Map(personagens.map((personagem) => [personagem.id, personagem]))
   const escolhas: EscolhaDeCompanionsParaJogador[] = []
@@ -146,8 +149,8 @@ export function comCompanionsNaVista(
   if (escolhas.length === 0 && companions.length === 0) return estado
   const cartas = companions.length === 0 ? estado.cartas : estado.cartas.map((carta) => {
     const companion = companions.find((candidato) => candidato.tokenId === carta.tokenId)
-    const dono = companion === undefined ? undefined : porId.get(companion.donoPersonagemId)
-    return dono === undefined ? carta : { ...carta, companionDe: dono.nome }
+    const dono = companion === undefined ? null : nomeDoDono(companion)
+    return dono === null ? carta : { ...carta, companionDe: dono }
   })
   return escolhas.length === 0 ? { ...estado, cartas } : { ...estado, cartas, companions: escolhas }
 }

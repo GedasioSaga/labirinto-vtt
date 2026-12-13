@@ -122,3 +122,34 @@ describe('batalhaNoHost: o colega disfarçado na mensagem inteira', () => {
     expect(saidas.map((saida) => saida.msg.type)).toEqual(['batalha.estado', 'batalha.estado'])
   })
 })
+
+describe('K: o selo do companion diz o dono pelo nome da tela dele', () => {
+  /** O companion do Lobo, um NPC que a tela da Ana chama de "Estranho". */
+  const DO_LOBO: BatalhaEmTurnos = {
+    ...EM_BATALHA,
+    registro: [],
+    turnos: {
+      ...EM_BATALHA.turnos,
+      cartas: [...EM_BATALHA.turnos.cartas, { id: 'carta_corvo', tokenId: 'tok_corvo', personagemId: 'p_corvo', nome: 'Corvo' }],
+      companions: [{ tokenId: 'tok_corvo', personagemId: 'p_corvo', donoPersonagemId: LOBO, donoTokenId: 'tok_lobo', grupoId: 'grupo', modo: 'luta', criado: false }],
+    },
+  }
+  const paraAAna = (nomes: Record<string, string>) => {
+    const [saida] = host(DO_LOBO, ['tok_lobo', 'tok_yume']).host.entrou(naTela(nomes), mesa)
+    if (saida?.msg.type !== 'batalha.estado') throw new Error('sem recorte')
+    return { fio: JSON.stringify(saida.msg), corvo: saida.msg.estado?.cartas.find((carta) => carta.tokenId === 'tok_corvo') }
+  }
+
+  it('o NPC à vista, com o nome que o jogador lê', () => {
+    const { fio, corvo } = paraAAna({ tok_rosa: 'Rosa', tok_lobo: 'Estranho', tok_corvo: 'Corvo' })
+    expect(corvo?.companionDe).toBe('Estranho')
+    expect(fio).not.toContain('Lobo')
+  })
+
+  it.each([['fora da vista', undefined], ['sem nome na tela', ''], ['em vulto', 'Vulto']])('o NPC %s: a carta sai sem o selo', (_caso, nome) => {
+    const { fio, corvo } = paraAAna({ tok_rosa: 'Rosa', tok_corvo: 'Corvo', ...(nome === undefined ? {} : { tok_lobo: nome }) })
+    expect(corvo).toMatchObject({ nome: 'Corvo' })
+    expect(corvo).not.toHaveProperty('companionDe')
+    expect(fio).not.toContain('Lobo')
+  })
+})
