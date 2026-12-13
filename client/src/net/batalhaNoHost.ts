@@ -7,6 +7,7 @@ import { comandadaPeloMestre } from '../lib/batalha/condicoes'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { comOsDoMeuLado, ehDisfarce } from '../lib/batalha/daVista/cartas'
+import { cartasDaLuta } from '../lib/batalha/daVista/nomesDeTrabalho'
 import { efeitosParaJogador, NOME_NA_CARTA_MAX, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { comCompanionsNaVista } from '../lib/caracteristicas/naBatalha'
 import type { CompanionNaBatalha } from '../lib/caracteristicas/tipos'
@@ -293,7 +294,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     }
     const ctx = comOsDoMeuLado(contextoDe(conexao, lugar, mesa), cena)
     // 0.6.39 (vazamento 5): as fichas que a tela dele mostra disfarçadas, para nenhuma mensagem daqui dizer quem são.
-    const disfarcadas = new Set(cena.turnos.cartas.filter((carta) => ehDisfarce(carta, ctx)).map((carta) => carta.tokenId))
+    const disfarcadas = new Set(cartasDaLuta(cena).filter((carta) => ehDisfarce(carta, ctx)).map((carta) => carta.tokenId))
     const saidas: SaidaDaBatalha[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
     const daVez = fichaDaVezQueEleControla(cena, lugar, ctx.personagens)

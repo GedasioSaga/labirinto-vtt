@@ -153,3 +153,15 @@ describe('K: o selo do companion diz o dono pelo nome da tela dele', () => {
     expect(fio).not.toContain('Lobo')
   })
 })
+
+describe('G: o disfarçado que saiu da luta', () => {
+  it('segue disfarçado no registro: nem quem joga com ela, nem a forma', () => {
+    const [rosaNaLuta, yumeNaLuta, loboNaLuta] = EM_BATALHA.turnos.cartas
+    if (rosaNaLuta === undefined || yumeNaLuta === undefined || loboNaLuta === undefined) throw new Error('sem cartas')
+    const saiu: LinhaDoRegistro = { ...daBia(3, 'combatente', 'Yume saiu da luta'), autor: { tipo: 'mestre' }, reversao: { tipo: 'cartaRemovida', carta: yumeNaLuta, indice: 1 } }
+    const semAYume: BatalhaEmTurnos = { ...EM_BATALHA, turnos: { ...EM_BATALHA.turnos, cartas: [rosaNaLuta, loboNaLuta], vez: 'carta_rosa' }, registro: [...EM_BATALHA.registro, saiu] }
+    const saidas = host(semAYume, ['tok_yume']).host.entrou(naTela({ tok_rosa: 'Rosa', tok_yume: 'Mercador', tok_lobo: 'Lobo' }), mesa)
+    const registro = saidas.flatMap(({ msg }) => (msg.type === 'batalha.estado' && msg.estado !== null ? msg.estado.registro : []))
+    expect(registro.map((linha) => `${linha.autor}: ${linha.texto}`)).toEqual(['Jogador: Mercador corre até a porta', 'Mestre: Mercador saiu da luta'])
+  })
+})

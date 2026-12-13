@@ -267,7 +267,7 @@ export function comOsDoMeuLado(ctx: ContextoDoJogadorDBT, cena: CenaParaVistaDBT
   const meusLados = new Set(meusCombatentes(cena, ctx).map((c) => c.lado))
   const doMeuLado = new Set<string>()
   const tokensNoRecorte = new Map(ctx.tokensNoRecorte)
-  for (const c of Object.values(cena.combatentes)) {
+  for (const c of combatentesDaLuta(cena)) {
     const dePerto = ctx.nomesDePerto.get(c.id)
     const aliado = c.personagemId !== null && ctx.aliados.has(c.personagemId)
     if (dePerto === undefined || (!aliado && !meusLados.has(c.lado)) || comEsteNomeDisfarca(dePerto, c, ctx)) continue
@@ -531,17 +531,23 @@ function deOutroJogador(autor: AutorDBT, ctx: ContextoDoJogadorDBT): boolean {
   return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId
 }
 
-/** Os nomes que os textos usam para cada ficha: os de quem está na luta e os de quem já saiu (a foto de cada linha). */
-function nomesDeTrabalho(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): NomeDeTrabalho[] {
-  const nomes: NomeDeTrabalho[] = []
-  for (const nucleo of [cena, ...cena.registro.map((linha) => linha.reversao.nucleo)]) {
-    for (const c of Object.values(nucleo.combatentes)) {
-      // A ficha dele fora do recorte (outra cena) continua sendo a dele.
-      if (ehMeu(c, ctx) && !ctx.tokensNoRecorte.has(c.id)) continue
-      nomes.push({ tokenId: c.id, nome: c.nome })
+/** Os combatentes desta luta, um por ficha e nome: os de agora e os de quem já saiu (a foto que cada linha guarda). */
+function combatentesDaLuta(cena: CenaParaVistaDBT): CombatenteDBT[] {
+  const sairam = new Map<string, CombatenteDBT>()
+  for (const linha of cena.registro) {
+    for (const c of Object.values(linha.reversao.nucleo.combatentes)) {
+      const deAgora = Object.hasOwn(cena.combatentes, c.id) ? cena.combatentes[c.id] : undefined
+      if (deAgora?.nome !== c.nome) sairam.set(`${c.id} ${c.nome}`, c)
     }
   }
-  return nomes
+  return [...Object.values(cena.combatentes), ...sairam.values()]
+}
+
+/** Os nomes que os textos usam para cada ficha. A dele fora do recorte (outra cena) continua sendo a dele. */
+function nomesDeTrabalho(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): NomeDeTrabalho[] {
+  return combatentesDaLuta(cena)
+    .filter((c) => !ehMeu(c, ctx) || ctx.tokensNoRecorte.has(c.id))
+    .map((c) => ({ tokenId: c.id, nome: c.nome }))
 }
 
 function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): LinhaDBTParaJogador[] {
@@ -551,7 +557,8 @@ function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): Lin
   const porId = new Map(registro.map((linha) => [linha.id, linha]))
   const quem: AutorDBT = { tipo: 'jogador', playerId: ctx.playerId, nome: '' }
   // 0.6.39: o texto nasce com o nome de trabalho; basta uma ficha à vista para a linha sair, e as outras viram "alguém fora da vista".
-  const disfarces = Object.values(cena.combatentes).filter((c) => ehDisfarce(c, ctx))
+  // Quem estava disfarçado e saiu da luta continua disfarçado nas linhas dele.
+  const disfarces = combatentesDaLuta(cena).filter((c) => ehDisfarce(c, ctx))
   // A linha da vez não diz a ficha em `envolve`: o texto, ainda com o nome da luta, também conta de quem ela fala.
   const falaDeDisfarce = (linha: (typeof registro)[number]): boolean =>
     disfarces.some((c) => linha.envolve.tokenIds.includes(c.id) || (c.nome.trim() !== '' && linha.textoPublico.includes(c.nome)))

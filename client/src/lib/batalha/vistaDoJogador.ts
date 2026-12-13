@@ -10,7 +10,7 @@ import { type CartaParaJogador, CARTAS_PARA_JOGADOR_MAX, type ContextoDoJogador,
 import { aparenciasParaJogador, bandoParaJogador, cartaParaJogador, comandoDoBando, criadasDoRecorte, ehDisfarce, formaNoControleDeOutro, ladosNoRecorte, PREFIXO_DO_BANDO_FORA_DA_VISTA, retratosParaJogador } from './daVista/cartas'
 import { acoesParaJogador, fichaMinha, meusNoCombate } from './daVista/meusNoCombate'
 import { contrasParaJogador, golpesParaJogador, reacoesParaJogador } from './daVista/golpes'
-import { nomesDeTrabalho } from './daVista/nomesDeTrabalho'
+import { cartasDaLuta, nomesDeTrabalho } from './daVista/nomesDeTrabalho'
 import { trocaDeNomes } from './nomesParaOJogador'
 export { TEXTO_DA_AJUDA_MAX, AJUDAS_PARA_JOGADOR_MAX, INVOCACOES_DO_DONO_MAX, CARTAS_PARA_JOGADOR_MAX, NOME_NA_CARTA_MAX, MEUS_NO_COMBATE_MAX, CARTOES_NO_COMBATE_MAX, ATACANTE_FORA_DA_VISTA, ATACANTE_SEM_NOME, APARENCIAS_MAX } from './daVista/tipos'
 export type { LadoNaCarta, CartaParaJogador, EscolhaDeCompanionsParaJogador, VidaNaCarta, MembroNoComando, ComandoDoBando, BandoParaJogador, MembroDoBandoParaJogador, SeloParaJogador, SaidaParaJogador, EstadoParaJogador, AcoesParaJogador, AjudaParaJogador, CombateParaJogador, MarcaParaJogador, FormaEsperandoOMestre, InvocacaoDoDono, ReacaoParaJogador, AlvoParaJogador, GolpeParaJogador, ContraParaJogador, EfeitoParaJogador, ContextoDoJogador } from './daVista/tipos'
@@ -101,7 +101,7 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const vezDoMestre = daMinhaFicha && (comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens) || (ctx.comMestre === true && formaNoControleDeOutro(daVez, ctx)))
   const minhaVez = daMinhaFicha && !vezDoMestre
   const proxima = proximaCarta(turnos, caidos, visivel)
-  const disfarces = turnos.cartas.filter((carta) => ehDisfarce(carta, ctx))
+  const disfarces = cartasDaLuta(cena).filter((carta) => ehDisfarce(carta, ctx))
   const personagensDisfarcados = new Set(disfarces.map((carta) => carta.personagemId))
   const nomes = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))

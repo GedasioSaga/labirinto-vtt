@@ -6,6 +6,21 @@ import type { NomeDeTrabalho } from '../nomesParaOJogador'
 import type { ContextoDoJogador } from './tipos'
 
 /**
+ * As cartas desta luta: as da ordem e as de quem já saiu (a linha que tirou a carta a guarda, para o Desfazer). As linhas que
+ * falam de quem saiu ainda vão ao jogador, e quem estava disfarçado continua disfarçado nelas.
+ */
+export function cartasDaLuta({ turnos, registro }: BatalhaEmTurnos): CartaDaOrdem[] {
+  const cartas = [...turnos.cartas]
+  for (const linha of registro) {
+    for (const parte of partesDe(linha.reversao)) {
+      if (parte.tipo === 'cartaRemovida') cartas.push(parte.carta)
+      else if (parte.tipo === 'vez') cartas.push(...parte.antes.removidas.map(({ carta }) => carta))
+    }
+  }
+  return cartas
+}
+
+/**
  * Os nomes que os textos desta batalha usam para cada ficha (0.6.39, vazamento 1): o do token na inclusão (`carta.nome`),
  * o da ficha de personagem e o do invocado. É o que o `trocaDeNomes` procura no registro que vai ao jogador. As fichas
  * que já saíram da luta vêm das reversões do registro: a linha que fala delas ainda sai.
@@ -33,13 +48,11 @@ export function nomesDeTrabalho(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): 
     if (erguido !== undefined || !doLadoDele) nomes.push({ tokenId, nome })
   }
 
-  cena.turnos.cartas.forEach(daCarta)
+  cartasDaLuta(cena).forEach(daCarta)
   cena.turnos.invocados?.forEach(doInvocado)
   for (const linha of cena.registro) {
     for (const parte of partesDe(linha.reversao)) {
-      if (parte.tipo === 'cartaRemovida') daCarta(parte.carta)
-      else if (parte.tipo === 'vez') parte.antes.removidas.forEach(({ carta }) => daCarta(carta))
-      else if (parte.tipo === 'invocadoSaiu' || parte.tipo === 'invocacaoColocada') doInvocado(parte.invocado)
+      if (parte.tipo === 'invocadoSaiu' || parte.tipo === 'invocacaoColocada') doInvocado(parte.invocado)
     }
   }
   return nomes

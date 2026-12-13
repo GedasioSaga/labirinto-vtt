@@ -123,3 +123,19 @@ describe('vazamento 5 no Dragon Ball: a forma no registro', () => {
     expect(registroPara('Mercador')).not.toContain('Super Saiyajin')
   })
 })
+
+describe('G: o disfarçado que saiu da luta segue disfarçado no registro', () => {
+  it('a linha dele não volta a dizer o nome de quem joga, nem a forma', () => {
+    const { cena, fichas } = batalha()
+    const [primeira] = cena.registro
+    if (primeira === undefined) throw new Error('sem registro')
+    const daBia = { ...primeira, autor: { tipo: 'jogador' as const, playerId: 'jog_bia', nome: 'Bia' }, detalhesPublicos: [], envolve: { tokenIds: ['t-vegeta'], personagemIds: [] } }
+    const registro = [
+      { ...daBia, id: 'linha_acao', tipo: 'acao' as const, textoPublico: 'Vegeta corre até a porta' },
+      { ...daBia, id: 'linha_forma', tipo: 'transformacao' as const, textoPublico: 'Vegeta se transforma: Super Saiyajin' },
+    ]
+    const { 't-vegeta': _saiu, ...combatentes } = cena.combatentes
+    const vista = vistaParaJogadorDBT({ ...cena, combatentes, registro }, fichas, ctxDoGoku({ 't-goku': 'Goku', 't-vegeta': 'Mercador' }))
+    expect(vista.registro.map((linha) => `${linha.autor}: ${linha.texto}`)).toEqual(['Jogador: Mercador corre até a porta'])
+  })
+})

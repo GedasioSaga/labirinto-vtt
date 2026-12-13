@@ -21,6 +21,7 @@ import { escudoMaisAlto, type LinhaDoRegistro } from '../registro'
 import { recursoDoEscudo } from '../leituraDaFicha'
 import { ehImagemDaMesa, ehRefDeMidia } from '../../midia'
 import { ALGUEM_SEM_NOME, ehFichaDisfarcada } from '../nomesParaOJogador'
+import { cartasDaLuta } from './nomesDeTrabalho'
 
 /**
  * As cartas do recorte (corte de `vistaDoJogador.ts`, Fase 3): o lado, a forma e os selos da carta,
@@ -53,7 +54,7 @@ export function comOsDoMeuLado(ctx: ContextoDoJogador, cena: BatalhaEmTurnos): C
   const lados = ladosNoRecorte(cena.turnos, ctx)
   const doMeuLado = new Set<string>()
   const tokensNoRecorte = new Map(ctx.tokensNoRecorte)
-  for (const carta of cena.turnos.cartas) {
+  for (const carta of cartasDaLuta(cena)) {
     const dePerto = ctx.nomesDePerto.get(carta.tokenId)
     const aliado = carta.personagemId !== null && ctx.aliados.has(carta.personagemId)
     if (dePerto === undefined || carta.bando !== undefined || (!aliado && !lados.doMeuLado(carta.personagemId)) || comEsteNomeDisfarca(dePerto, carta, ctx)) continue
