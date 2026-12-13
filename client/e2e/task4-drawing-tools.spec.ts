@@ -306,5 +306,6 @@ test('6. evidência visual: parede + luz + região desenhadas permanecem no canv
   expect(state.lights.length).toBe(1)
   expect(state.regions.length).toBe(1)
 
-  await page.screenshot({ path: '../docs/verification/task4-e2e-evidencia.png' })
+  // Vai para a pasta de artefatos: o print de docs/verification não pode mudar (conferir-repo-publico, 12.12).
+  await page.screenshot({ path: test.info().outputPath('task4-e2e-evidencia.png') })
 })
