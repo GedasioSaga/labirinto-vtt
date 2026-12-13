@@ -51,6 +51,12 @@ export interface ContextoDasPassagens {
   rememberDenyReason: (motivo: string) => void
 }
 
+/** Uma passagem que a sessão aprovou, com a ficha ainda por mover. */
+interface Viajante {
+  result: HostResult
+  transfer: AppliedTransfer
+}
+
 export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
   const {
     deps,
@@ -179,12 +185,8 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
       notifyPlayersIfChanged()
       return
     }
-    completeTransfer(lead, lead.applyTransfer)
-    for (const companion of companions) {
-      if (companion.applyTransfer !== undefined) completeTransfer(companion, companion.applyTransfer)
-    }
-    // Quem foi junto e também tinha pedido: o aviso dele não pergunta mais nada.
-    pruneTravelToasts()
+    // Quem foi junto e também tinha pedido: o aviso dele sai junto (`pruneTravelToasts`, lá dentro).
+    completeTransfers([lead, ...companions].flatMap((result) => (result.applyTransfer === undefined ? [] : [{ result, transfer: result.applyTransfer }])))
   }
 
   /**
@@ -264,20 +266,30 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
     )
   }
 
+  /** A ficha troca de cena: "Deixar ir" do mestre ou pino livre. Quem viaja sozinho é a lista de um (`completeTransfers`). */
+  const completeTransfer = (result: HostResult, transfer: AppliedTransfer) => completeTransfers([{ result, transfer }])
+
   /**
-   * A ficha troca de cena: "Deixar ir" do mestre ou pino livre. Move pela
-   * store ANTES de mandar o `scene.changed`, e só avisa a chegada se moveu.
-   * No atalho na mesma cena ela só anda (`moveWithinScene`).
+   * As fichas trocam de cena. Move TODAS pela store ANTES de mandar o
+   * `scene.changed`, e só avisa a chegada de quem moveu. No atalho na mesma
+   * cena ela só anda (`moveWithinScene`).
+   *
+   * VIAJAR JUNTO: a sessão já contou que cada um chegou (`approveTravelTogether`).
+   * Uma tela mandada com alguém ainda por mover o via "na cena errada" e dizia
+   * "O mestre levou você", por cima do "Você chegou" dele. Por isso: todos
+   * movem, todos são avisados, e só então sai uma tela.
    */
-  const completeTransfer = (result: HostResult, transfer: AppliedTransfer) => {
+  const completeTransfers = (viajantes: readonly Viajante[]) => {
     // `moveAndLog` passa por `applyTransferAlong`: quem ela leva vai junto, e
     // no atalho na mesma cena ela só anda (`moveWithinScene`).
-    const moved = moveAndLog(transfer)
+    const chegaram: Viajante[] = []
+    const ficaram: Viajante[] = []
+    for (const viajante of viajantes) (moveAndLog(viajante.transfer) ? chegaram : ficaram).push(viajante)
     // LEVAR FICHA JUNTO: o pedido de passagem de quem foi levado morreu na
     // sessão (`carriedAlong`); o aviso "Fulano quer passar por…" sai junto,
     // senão o "Deixar ir" dele ficaria na tela sem fazer nada.
     pruneTravelToasts()
-    if (!moved) {
+    for (const { result } of ficaram) {
       // O "Você chegou" não pode sair: a ficha não saiu do lugar.
       // Só a quem PEDIU: o dono de uma ficha levada junto (`by: 'master'`) não pediu nada.
       const askers = result.outbound.filter(({ msg }) => !(msg.type === 'scene.changed' && msg.by !== undefined))
@@ -285,23 +297,27 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
       void dispatch({
         outbound: [...askers.map(({ clientId }) => ({ clientId, msg: { type: 'pin.travel.rejected', reason: 'unavailable' } }) satisfies Outbound), ...(result.lostTravels ?? [])],
       })
+    }
+    if (chegaram.length === 0) {
       // O pedido já saiu da sessão ao ser aprovado: o selo da lista Cenas não pode ficar.
       notifyPlayersIfChanged()
       return
     }
     // A cabine anda ANTES do broadcast: quem ficou na parada de partida já
     // recebe "longe" no mesmo envio em que o viajante chega.
-    if (result.applyCabine !== undefined) deps.applyCabine?.(result.applyCabine)
+    for (const { result } of chegaram) if (result.applyCabine !== undefined) deps.applyCabine?.(result.applyCabine)
     // Primeiro `scene.changed`, depois o snapshot da cena nova: a ordem dos
     // `net_send` é a ordem em que o jogador recebe.
-    void dispatch(result)
+    for (const { result } of chegaram) void dispatch(result)
     broadcastNow()
     notifyPlayersIfChanged()
-    if (transfer.fromSceneId === transfer.toSceneId) announceShortcut(transfer)
-    else announceArrival(transfer)
-    // CHAVE ABRE PORTA no pino trancado: só depois de a ficha mudar de cena —
-    // se não moveu, ninguém abriu nada.
-    if (result.pinKeyUsed !== undefined) toastSink.push('info', pinKeyLine(result.pinKeyUsed))
+    for (const { result, transfer } of chegaram) {
+      if (transfer.fromSceneId === transfer.toSceneId) announceShortcut(transfer)
+      else announceArrival(transfer)
+      // CHAVE ABRE PORTA no pino trancado: só depois de a ficha mudar de cena —
+      // se não moveu, ninguém abriu nada.
+      if (result.pinKeyUsed !== undefined) toastSink.push('info', pinKeyLine(result.pinKeyUsed))
+    }
   }
 
   /**
