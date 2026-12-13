@@ -7,6 +7,30 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **0.6.39, só consertos e velocidade.** 13/12 11:11, o dono, depois do conselho pedido por ele às ~11:00 ("pode rodar o conselho sobre quais melhorias seria indicado a seguir"): "Sim, vamos focar em optimizar o program e concertar, você vai começar a usar o conselho para decidir para onde devemos seguir, caso precise de um novo objetivo me fala. que eu coloco". Ordem do conselho:
+  1. zona oculta: refazer o conserto da branch auto/f-zona-oculta-sem-buraco-3 no código de hoje e conferir que outros segredos não vazam ao navegador do jogador;
+  2. campo torto que derruba a batalha do jogador, avisos do viajar junto e da casa fechada, setas que empurram a ficha, e os outros defeitos com causa conhecida em "Bugs achados nos testes de navegador";
+  3. cópia da campanha e versão anterior à mão, e uma hora de mesa com um roteiro de umas 10 ações;
+  4. velocidade, medida nos mapas reais do dono (52 mapas em 13/12: o maior tem 1.321 paredes, o segundo 515, e 46 têm menos de 200);
+  5. um recurso novo, escolhido por ele, só depois de a 0.6.39 ser jogada ou aceita.
+
+  Ficam fora por falta de causa: prédio pela metade e Bala de Prata 55 em vez de 72. Começa quando a suíte das 10:22 acabar, porque mexer no código agora estraga a rodada.
+
+  **13/12, ~11:13, /goal do dono (literal):** "Publicar a 0.6.39 do Labirinto, só de consertos e velocidade, e fechar junto o item que falta do plano de arrumação (a suíte completa). Pronto quando, NESTA conversa, aparecer a saída de cada comando mostrando: 1) zona oculta: teste que prova que o navegador do jogador não recebe o lugar do segredo, vermelho antes e verde depois; o mesmo para cada vazamento CONFIRMADO na auditoria de 13/12; 2) consertados, cada um com teste que nasceu vermelho: campo torto que derruba a batalha do jogador, aviso do viajar junto, aviso da casa fechada, setas que empurram a ficha, sala a 0%, barra de ferramentas em duas fileiras e movimento reduzido; 3) velocidade: as 3 piores lentidões medidas em cópias dos meus mapas reais, com número antes e depois, cada uma pelo menos 30% mais rápida ou com a explicação medida do que impede; 4) guarda do código OK, rtk proxy npx tsc --noEmit com exit 0 e a suíte completa rodada uma vez no fim, só com vermelhos da lista de 25 que aceitei em 13/12, menos os consertados aqui; 5) v0.6.39 publicada com a trava, git status limpo, cópia da minha campanha guardada antes e um roteiro de 10 ações para eu jogar. Regras: tudo na main, sem worktree; commit só dos próprios caminhos; no máximo 3 escritores, sem arquivo em comum; Opus 5.5 xhigh, sem Fable; testes liberados para este objetivo; nenhum recurso novo; nunca afrouxar limite de velocidade para passar; decisão aberta = recomendado, anotada como DECISÃO DO CLAUDE no PEDIDOS; disco acima de 8 GB antes de trabalho pesado; nunca apagar dado meu; branches com trabalho e stashes só com meu ok; HANDOFF.md curto e em dia no fim; ao terminar, rodar o conselho para propor a próxima direção. Ou pare depois de 300 turnos." Depois: "ta agora me diga o resultado no final disso tudo" e "Ok, pode continuar até publicar a 0.6.39".
+
+  Plano em docs/planos/consertos-0.6.39/PLANO.md. A auditoria de 13/12 confirmou 8 vazamentos (VAZAMENTOS.md na mesma pasta). Cópia da campanha guardada às 11:16, fora do repo.
+
+  **13/12 12:44** a suíte das 10:22 acabou (base, antes dos consertos): navegador sem nenhuma falha nova. Dois vermelhos fora da lista, os dois por tempo no limite: um teste do catálogo de móveis (30,7 s com teto de 30 s) e o telhado com chaminé (100,2 ms com teto de 100; sozinho dá 70).
+
+  DECISÃO DO CLAUDE:
+  - a suíte que fecha o plano de arrumação é a do fim da 0.6.39, uma só para os dois objetivos;
+  - zona oculta: ficha de um colega que pisa nela continua visível (sumir só ali marcaria o lugar) e NPC continua escondido;
+  - zona oculta: a terceira etapa do conserto entra junto, porque sem ela um corredor que entra na zona passaria a aparecer inteiro. Nenhum dos 52 mapas usa a zona hoje;
+  - casa fechada: conserta o texto do aviso. O realce na parede, que o aviso antigo prometia, seria recurso novo;
+  - sala a 0% some com a grade junto; de 1% a 99% a grade segue como hoje;
+  - no registro da batalha entra o nome que o jogador conhece, ou "alguém fora da vista";
+  - as 3 suspeitas da auditoria (atributo exato de NPC nos dados 3D, terreno alto, porta secreta) ficam na fila; a primeira é decisão do dono;
+  - teto de tempo que só existe contra travamento pode subir; limite que mede velocidade não muda.
 - Plano de arrumação `docs/planos/arrumacao-2026-12/PLANO.md`, pelo /goal de 10/12 (fases 0 a 3, partindo da 0.6.35). Entradas mais novas do histórico, literais:
 - **11/12 00:04** /goal do dono (literal, texto inteiro em docs/planos/arrumacao-2026-12/PLANO.md + mensagem): "Cumprir o plano docs/planos/arrumacao-2026-12/PLANO.md do Labirinto, fase por fase (0, 1, 2, 3), partindo da 0.6.35 [...] Ou pare depois de 300 turnos." Antes: retrospectiva com conselho + 5 auditorias (10/12); escolhas do dono: teste fixo da campanha obrigatório antes de publicar; publicar sozinho com trava; gigantes já; 0.6.35 aceita como base.
 - **11/12 00:04** Fase 0 (respostas do dono): apagar C:/dev/Jogo Magic/target (sim, disco 5,4 -> 24,5 GB); 20 worktrees velhos já na main removidos com patch em docs/arquivo/worktrees/ (fora do git; 3 com trabalho fora da main ficaram); 20 branches já na main apagadas (lista em docs/arquivo/branches-apagadas-2026-12-11.txt; feat/menu-inicial ficou, está em uso); 9 stashes viraram patch em docs/arquivo/stashes/ e saíram; Minigames/ no .gitignore. DECISÃO DO CLAUDE: protocol.ts (só troca de ordem de 2 cases, sem efeito), ajusteDaFicha.ts e batalha/ordem.ts (só fim de linha) restaurados; docs/design/logo-mascara-caveira/ia/ (107 MB de rascunho de IA) fora do git; pastas soltas ../labirinto-backup, -f6, -mesas, -mt8 e .claude/worktrees/agent-ac34e3a0d5a4beb5b e wf_319c925b-2b1-3 NÃO são worktrees registrados: intocadas, para o dono decidir.
