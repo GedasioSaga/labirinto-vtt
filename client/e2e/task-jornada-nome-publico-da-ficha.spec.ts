@@ -51,6 +51,7 @@
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
+import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
 
 // Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
 test.use({ trace: 'off', video: 'off' })
@@ -150,13 +151,21 @@ async function mestreNoEditor(mestre: Page): Promise<Rede> {
   return rede
 }
 
-/** "Adicionar token" do painel, nome digitado: a ficha nasce no centro da vista, já selecionada. */
+/**
+ * "Adicionar token" do painel, nome digitado. Pôr uma ficha não a seleciona mais (decisão 15 de
+ * 12/11/2026, 804ebc558): o mestre a escolhe pelo nome na lista "Objetos do mapa" da página Cena.
+ */
 async function mestreAdicionaFicha(mestre: Page, nome: string): Promise<void> {
   await mestre.getByRole('button', { name: 'Adicionar token' }).click()
   const campo = mestre.getByLabel('Nome do novo token')
   await campo.click()
   await campo.pressSequentially(nome, { delay: 15 })
   await mestre.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await esconderColunaDireita(mestre)
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  const lista = livroDoMestre(mestre).getByRole('button', { name: /^Objetos do mapa/ }).first()
+  if ((await lista.getAttribute('aria-expanded')) !== 'true') await lista.click()
+  await mestre.locator(`[id="${await lista.getAttribute('aria-controls')}"]`).getByRole('button', { name: nome }).first().click()
   await expect(mestre.getByRole('button', { name: 'Apagar token selecionado' }), `a ficha "${nome}" não entrou no mapa`).toBeVisible({ timeout: ESPERA })
   await expect(mestre.locator('#lb-token-name'), `o painel deveria estar na ficha "${nome}"`).toHaveValue(nome)
 }
@@ -185,7 +194,7 @@ async function mestreEscolheNomePublico(mestre: Page, opcao: 'O mesmo' | 'Outro'
 
 async function mestreAbreSala(mestre: Page): Promise<void> {
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
 }
 
@@ -237,14 +246,14 @@ async function dudaEntra(browser: Browser, baseURL: string, rede: Rede): Promise
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(DUDA, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, frames }
 }
 
