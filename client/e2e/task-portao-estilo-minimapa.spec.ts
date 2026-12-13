@@ -3,6 +3,9 @@
 // retângulo pequeno, fundo escuro, sem grade por padrão. Nunca hachura, nunca
 // pergaminho, nunca parede preta grossa."
 //
+// Desde 26/11/2026 (039f5bc91) o mapa novo nasce COM a grade, e o "sem grade por
+// padrão" caiu. O resto continua valendo, medido com a grade desligada no livro.
+//
 // POR QUE ESTE ARQUIVO EXISTE. A Invariante 1 era a única da bar sem NENHUM
 // comando: os passos declarados do portão eram tipos, unidade e três jornadas,
 // e nenhum deles olha um pixel de estilo. Invariante sem comando é texto —
@@ -108,13 +111,29 @@ async function arrastar(page: Page, de: { x: number; y: number }, para: { x: num
   await page.waitForTimeout(PAINT_MS)
 }
 
+/** A grade nasce ligada e passa por cima do chão: as medidas são do fundo, da parede e do chão, não dela. */
+async function desligarAGrade(page: Page): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Cena')
+  await interruptor(page, 'Mostrar grade').uncheck({ force: true })
+  await page.waitForTimeout(PAINT_MS)
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  // O mapa abre encaixado entre os livros (uns 42%); o teto da parede padrão é em px a 100% de zoom.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   // A coluna da direita flutua sobre o lado do mapa que esta jornada desenha e lê.
   await esconderColunaDireita(page)
 })
 
-test('1. mapa novo nasce com fundo escuro chapado e SEM grade (e o portão sabe ver grade quando ela aparece)', async ({ page }) => {
+test('1. fundo do mapa novo é escuro e chapado com a grade desligada (e o portão sabe ver grade quando ela aparece)', async ({ page }) => {
+  // O interruptor mora na página Cena do livro; o livro abre na Ficha.
+  await abrirPaginaDoLivro(page, 'Cena')
+  const grade = interruptor(page, 'Mostrar grade')
+  await expect(grade).toBeChecked()
+  await desligarAGrade(page)
+
   const fundo = await janela(page, 900, 200, 1, 1)
   const referencia = await referenciaDeCor(page, COR_DO_FUNDO)
   expect(fundo.equals(referencia), `o fundo do editor deixou de ser ${COR_DO_FUNDO}`).toBe(true)
@@ -123,9 +142,6 @@ test('1. mapa novo nasce com fundo escuro chapado e SEM grade (e o portão sabe 
 
   // CONTROLE POSITIVO: a mesma medida tem de REPROVAR com a grade ligada.
   // Sem isto, "chapado" passaria igual com o detector cego.
-  // O interruptor mora na página Cena do livro; o livro abre na Ficha.
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = interruptor(page, 'Mostrar grade')
   await grade.check({ force: true })
   await page.waitForTimeout(PAINT_MS)
   expect(await estaChapado(page, 880, 180, 140, 100), 'a medida de chapado não enxerga nem uma grade desenhada').toBe(false)
@@ -136,6 +152,7 @@ test('1. mapa novo nasce com fundo escuro chapado e SEM grade (e o portão sabe 
 })
 
 test('2. parede recém-traçada é linha CLARA e FINA: banda estreita, toda na cor da parede, nunca preta', async ({ page }) => {
+  await desligarAGrade(page)
   await ferramenta(page, 'Parede')
   await arrastar(page, { x: 600, y: 400 }, { x: 800, y: 400 })
   // Sem seleção por cima: o realce amarelo entraria na medida da banda.
@@ -165,8 +182,11 @@ test('2. parede recém-traçada é linha CLARA e FINA: banda estreita, toda na c
 })
 
 test('3. chão da sala é chapado — e o portão reprova a hachura, que a Invariante 1 proíbe', async ({ page }) => {
+  await desligarAGrade(page)
   await ferramenta(page, 'Sala')
-  await arrastar(page, { x: 400, y: 300 }, { x: 900, y: 700 })
+  await arrastar(page, { x: 400, y: 300 }, { x: 900, y: 680 })
+  // Esc fecha o campo do nome, que abre sobre a sala recém-desenhada.
+  await page.keyboard.press('Escape')
 
   // Janela bem dentro da sala: as três fases do teste de chapado continuam
   // dentro dela, longe da borda e do rótulo do nome no centro.
@@ -177,7 +197,11 @@ test('3. chão da sala é chapado — e o portão reprova a hachura, que a Invar
   ).toBe(true)
 
   // CONTROLE POSITIVO: ligar "Hachurado" é exatamente o visual proibido.
-  // Na sala recém-desenhada, ele mora na ficha "Aparência", que nasce fechada (fatia 15).
+  // Ele mora na ficha "Aparência" da sala, que nasce fechada (fatia 15), e a sala nasce sem seleção
+  // (decisão 15 do mestre, 12/11/2026): o clique nela, longe do nome no centro, abre a ficha.
+  await ferramenta(page, 'Selecionar')
+  await page.mouse.click(800, 600)
+  await abrirPaginaDoLivro(page, 'Ficha')
   const aparencia = page.getByRole('button', { name: /^Aparência/ })
   if ((await aparencia.getAttribute('aria-expanded')) !== 'true') await aparencia.click()
   const hachura = interruptor(page, 'Hachurado')
