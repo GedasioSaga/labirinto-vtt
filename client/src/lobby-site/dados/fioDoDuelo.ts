@@ -1,3 +1,4 @@
+import { avisarCampoIgnorado } from '../../lib/fio/leitorTolerante'
 import { segmentoValido } from '../../lib/nuvem/caminho'
 import { ehRegistro, proprio } from '../../lib/nuvem/json'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
@@ -18,6 +19,9 @@ import { lerEstadoParaJogador, MOTIVO_DA_RECUSA_MAX } from '../../net/protocoloD
  * da Arena), lida inteira pelo mesmo leitor do `batalha.estado` do app
  * (`lerEstadoParaJogador`, tetos e forma campo a campo). Ela é opcional na
  * leitura (`lerDueloDoLado`): faltando ou torta, o duelo entra sem ela.
+ *
+ * 0.6.39: o registro é só texto na tela. A linha torta dele sai sozinha, com
+ * aviso; antes, ela recusava o duelo inteiro.
  */
 
 const MOTIVOS: readonly MotivoDoDueloRecusado[] = [
@@ -165,17 +169,24 @@ function lerPosicoes(bruto: unknown, vagas: readonly VagaDoTreino[]): DueloNoFio
   return Object.fromEntries(posicoes)
 }
 
+function lerLinha(bruta: unknown): DueloNoFio['registro'][number] | null {
+  if (!ehRegistro(bruta)) return null
+  const id = proprio(bruta, 'id')
+  const rodada = proprio(bruta, 'rodada')
+  const autor = proprio(bruta, 'autor')
+  const texto = proprio(bruta, 'texto')
+  if (typeof id !== 'string' || !ehInteiro(rodada) || typeof autor !== 'string' || typeof texto !== 'string') return null
+  return { id, rodada, autor, texto, podeDesfazer: false }
+}
+
+/** O registro sem as linhas tortas; não ser lista recusa o duelo, como sempre. */
 function lerRegistro(bruto: unknown): DueloNoFio['registro'] | null {
   if (!Array.isArray(bruto)) return null
   const linhas: DueloNoFio['registro'][number][] = []
-  for (const linha of bruto) {
-    if (!ehRegistro(linha)) return null
-    const id = proprio(linha, 'id')
-    const rodada = proprio(linha, 'rodada')
-    const autor = proprio(linha, 'autor')
-    const texto = proprio(linha, 'texto')
-    if (typeof id !== 'string' || !ehInteiro(rodada) || typeof autor !== 'string' || typeof texto !== 'string') return null
-    linhas.push({ id, rodada, autor, texto, podeDesfazer: false })
+  for (const bruta of bruto) {
+    const linha = lerLinha(bruta)
+    if (linha === null) avisarCampoIgnorado('site:duelo', 'registro')
+    else linhas.push(linha)
   }
   return linhas
 }

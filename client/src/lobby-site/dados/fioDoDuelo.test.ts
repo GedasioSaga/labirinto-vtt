@@ -5,7 +5,7 @@
  * `duelo.lista` não é recusado inteiro (o frame torto fecharia a conexão da
  * campanha, que voltaria a receber a mesma lista sem fim).
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { criarDuelo, type MotorDoDuelo } from '../../lib/treino/duelo'
 import { MARINHEIRO, SISTEMA_DO_TESTE, ze } from '../../lib/treino/fichasDeTreino.testkit'
 import { criarSorteio } from '../../lib/treino/sorteio'
@@ -44,5 +44,22 @@ describe('leitura do duelo no site', () => {
     expect(lista.duelos[2]?.vista).toEqual(doLado.vista)
 
     expect(lerFrameDoDuelo({ t: 'duelo.estado', duelo: semVista })).toMatchObject({ t: 'duelo.estado', duelo: { id: doLado.id, vista: null } })
+  })
+
+  it('0.6.39: a linha torta do registro sai sozinha, com aviso; o duelo e as outras linhas ficam', () => {
+    const doLado = dueloDoLadoA()
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const linha = (id: string) => ({ id, rodada: 1, autor: 'Ana', texto: `golpe ${id}`, podeDesfazer: true })
+    const tortas = [7, null, 'linha', { ...linha('texto'), texto: 3 }, { ...linha('rodada'), rodada: -1 }, { ...linha('autor'), autor: null }, { ...linha('id'), id: undefined }]
+    const comRegistro = (registro: unknown) => lerFrameDoDuelo({ t: 'duelo.estado', duelo: peloFio({ ...doLado, registro }) })
+    const lido = comRegistro([linha('l1'), ...tortas, linha('l2')])
+    if (lido?.t !== 'duelo.estado') throw new Error('o duelo foi recusado inteiro')
+    // O Desfazer do duelo é do servidor: a linha chega sempre sem ele.
+    expect(lido.duelo.registro).toEqual([{ ...linha('l1'), podeDesfazer: false }, { ...linha('l2'), podeDesfazer: false }])
+    expect(aviso).toHaveBeenCalledTimes(tortas.length)
+    expect(JSON.stringify(aviso.mock.calls)).not.toContain('golpe')
+    // Registro que nem lista é não tem o que aproveitar: segue fora do formato.
+    expect(comRegistro('nada')).toBeNull()
+    aviso.mockRestore()
   })
 })

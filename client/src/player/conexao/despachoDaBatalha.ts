@@ -99,7 +99,7 @@ export function criarDespachoDaBatalha(ctx: ContextoDoDespachoDaBatalha) {
         return
       }
       case 'batalha.estado': {
-        // BATALHA F1: a tela da mesa fica sem faixa na F1 (R6 do plano). Campo torto derruba o recorte inteiro.
+        // BATALHA F1: a tela da mesa fica sem faixa na F1 (R6 do plano). O opcional torto sai sozinho, com aviso (0.6.39); só o miolo torto recusa o recorte.
         if (ctx.isTable) return
         const msg = parseBatalhaEstado(data)
         if (msg === null) return
@@ -130,7 +130,7 @@ export function criarDespachoDaBatalha(ctx: ContextoDoDespachoDaBatalha) {
         return
       }
       case 'batalha.miraNaMesa': {
-        // Fase D do alcance: a mira de outro na mesa. Só com o mapa na tela; torta derruba a mensagem.
+        // Fase D do alcance: a mira de outro na mesa. Só com o mapa na tela. O lugar torto (direção, ponto, centro) sai sozinho, com aviso; a forma ou a cor torta derruba a mensagem.
         if (ctx.isTable || ctx.state.status !== 'playing') return
         const msg = parseBatalhaMiraNaMesa(data)
         if (msg === null) return
@@ -144,7 +144,7 @@ export function criarDespachoDaBatalha(ctx: ContextoDoDespachoDaBatalha) {
         return
       }
       case 'batalhaDBT.estado': {
-        // BATALHA DBT: a tela da mesa fica sem faixa, como no One Piece. Campo torto derruba o recorte inteiro.
+        // BATALHA DBT: a tela da mesa fica sem faixa, como no One Piece. O opcional torto sai sozinho, com aviso (0.6.39); só o miolo torto recusa o recorte.
         if (ctx.isTable) return
         const msg = parseBatalhaDBTEstado(data)
         if (msg === null) return
