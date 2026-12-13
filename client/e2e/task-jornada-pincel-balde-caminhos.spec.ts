@@ -222,6 +222,9 @@ async function resetMap(page: Page) {
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera 1:1, em que o px de mundo é o px do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 })
 
 test('1. arrastar com o pincel pinta uma fita de blocos presa à grade, e fora do traço não nasce chão', async ({ page }, testInfo) => {
@@ -270,49 +273,50 @@ test('2. botão DIREITO no mesmo traço apaga o chão que o esquerdo pintou', as
 test('3. balde clicado dentro de uma área fechada enche a área inteira e não vaza para fora', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_LONGO_MS)
   await pegarOPincelDeBlocos(page, 1)
-  // Anel fechado: colunas 6..11, linhas 4..9. O miolo (7..10 x 5..8) fica vazio.
-  await pintar(page, centro(6, 4), centro(11, 4))
-  await pintar(page, centro(6, 9), centro(11, 9))
-  await pintar(page, centro(6, 4), centro(6, 9))
-  await pintar(page, centro(11, 4), centro(11, 9))
+  // Anel fechado: colunas 6..11, linhas 2..7 (acima do balão de dica e da sombra da barra de ferramentas, que tem
+  // duas fileiras no pé da tela). O miolo (7..10 x 3..6) fica vazio.
+  await pintar(page, centro(6, 2), centro(11, 2))
+  await pintar(page, centro(6, 7), centro(11, 7))
+  await pintar(page, centro(6, 2), centro(6, 7))
+  await pintar(page, centro(11, 2), centro(11, 7))
   await limparAVista(page)
 
   // CONTROLE POSITIVO, os dois lados: o anel existe e o miolo ainda está vazio.
-  expect(await temChao(page, centro(6, 4)), 'o anel não foi desenhado').toBe(true)
-  expect(await corNaTela(page, centro(8, 6), COR_DO_FUNDO), 'o miolo já nasceu cheio — o balde não teria o que provar').toBe(true)
+  expect(await temChao(page, centro(6, 2)), 'o anel não foi desenhado').toBe(true)
+  expect(await corNaTela(page, centro(8, 4), COR_DO_FUNDO), 'o miolo já nasceu cheio — o balde não teria o que provar').toBe(true)
 
   await pegarOBalde(page)
-  await clicar(page, centro(8, 6))
+  await clicar(page, centro(8, 4))
   await limparAVista(page)
   await page.screenshot({ path: testInfo.outputPath('balde-preenchido.png') })
 
-  expect(await corNaTela(page, centro(8, 6), COR_DO_CHAO), 'o balde não encheu o ponto clicado').toBe(true)
-  expect(await temChao(page, centro(7, 5)), 'o balde não chegou ao canto de cima do miolo').toBe(true)
-  expect(await temChao(page, centro(10, 8)), 'o balde não chegou ao canto de baixo do miolo').toBe(true)
+  expect(await corNaTela(page, centro(8, 4), COR_DO_CHAO), 'o balde não encheu o ponto clicado').toBe(true)
+  expect(await temChao(page, centro(7, 3)), 'o balde não chegou ao canto de cima do miolo').toBe(true)
+  expect(await temChao(page, centro(10, 6)), 'o balde não chegou ao canto de baixo do miolo').toBe(true)
 
   // CONTROLE POSITIVO: fora da área fechada continua vazio — o balde não vazou.
-  expect(await corNaTela(page, centro(13, 6), COR_DO_FUNDO), 'o balde vazou para a direita do anel').toBe(true)
-  // Abaixo do anel, mas fora da barra de ferramentas do pé da tela (a linha 11 cai debaixo dela). O lado de
-  // fora do anel é uma área só: se o balde vazasse para baixo, esse ponto também ficaria pintado.
-  expect(await corNaTela(page, centro(14, 10), COR_DO_FUNDO), 'o balde vazou para baixo do anel').toBe(true)
+  expect(await corNaTela(page, centro(13, 4), COR_DO_FUNDO), 'o balde vazou para a direita do anel').toBe(true)
+  // Abaixo do anel, longe da barra do pé da tela. O lado de fora do anel é uma área só: se o balde vazasse para
+  // baixo, esse ponto também ficaria pintado.
+  expect(await corNaTela(page, centro(14, 8), COR_DO_FUNDO), 'o balde vazou para baixo do anel').toBe(true)
 })
 
 test('4. dois caminhos com cores diferentes no mesmo mapa aparecem cada um com a SUA cor, e o chão continua com a dele', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_LONGO_MS)
-  // Chão de verdade primeiro: pincel de 3 blocos, uma passada só.
+  // Chão de verdade primeiro: pincel de 3 blocos, uma passada só. Tudo acima da linha 9: embaixo dela ficam o balão
+  // de dica da ferramenta e a sombra da barra, que escurecem o pixel.
   await pegarOPincelDeBlocos(page, 3)
-  await pintar(page, centro(6, 5), centro(11, 5))
+  await pintar(page, centro(6, 3), centro(11, 3))
   await limparAVista(page)
-  expect(await corNaTela(page, centro(8, 5), COR_DO_CHAO), 'o chão base não foi pintado').toBe(true)
+  expect(await corNaTela(page, centro(8, 3), COR_DO_CHAO), 'o chão base não foi pintado').toBe(true)
 
-  await pintarCaminhoComCor(page, centro(6, 8), centro(11, 8), COR_DO_CAMINHO_A)
-  await pintarCaminhoComCor(page, centro(6, 10), centro(11, 10), COR_DO_CAMINHO_B)
+  await pintarCaminhoComCor(page, centro(6, 6), centro(11, 6), COR_DO_CAMINHO_A)
+  await pintarCaminhoComCor(page, centro(6, 8), centro(11, 8), COR_DO_CAMINHO_B)
   await limparAVista(page)
   await page.screenshot({ path: testInfo.outputPath('caminhos-com-cor.png') })
 
-  expect(await corNaTela(page, centro(8, 8), COR_DO_CAMINHO_A), `o caminho A não está em ${COR_DO_CAMINHO_A}`).toBe(true)
-  // Ponta direita do caminho B: o meio dele fica sob a sombra do balão de eco "Pincel de blocos", que escurece o pixel.
-  expect(await corNaTela(page, centro(11, 10), COR_DO_CAMINHO_B), `o caminho B não está em ${COR_DO_CAMINHO_B}`).toBe(true)
+  expect(await corNaTela(page, centro(8, 6), COR_DO_CAMINHO_A), `o caminho A não está em ${COR_DO_CAMINHO_A}`).toBe(true)
+  expect(await corNaTela(page, centro(8, 8), COR_DO_CAMINHO_B), `o caminho B não está em ${COR_DO_CAMINHO_B}`).toBe(true)
   // O que hoje é impossível: pintar um caminho não pode repintar o chão nem o outro caminho.
-  expect(await corNaTela(page, centro(8, 5), COR_DO_CHAO), 'a cor de um caminho arrastou o chão junto').toBe(true)
+  expect(await corNaTela(page, centro(8, 3), COR_DO_CHAO), 'a cor de um caminho arrastou o chão junto').toBe(true)
 })
