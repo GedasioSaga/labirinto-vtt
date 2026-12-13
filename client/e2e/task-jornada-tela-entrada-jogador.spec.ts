@@ -31,15 +31,13 @@
 // padrão de `task-player-page.spec.ts`.
 //
 // COMO A PROVA 2 É PROVOCADA (declarado por honestidade): o navegador é posto
-// numa condição de máquina real — falha de alocação de bitmap. `ImageData` é
-// embrulhado por `addInitScript` e passa a lançar `RangeError` quando a jornada
-// arma a flag. É o que um celular com pouca memória faz ao redesenhar um mapa
-// em "render fiel" (raster): `PlayerView.tsx:136` constrói um `ImageData` do
-// tamanho do mapa inteiro a cada mudança de chão. O primeiro desenho passa; o
-// segundo — quando o mestre mexe no mapa — estoura DENTRO do efeito síncrono de
-// `PlayerView.tsx:889`, que é justamente o caminho que o PlayerErrorBoundary
-// promete cobrir. Nenhum estado é escrito na página; só a memória é feita
-// escassa.
+// numa condição de máquina real — sem memória de vídeo, ele solta o WebGL do
+// mapa de novo e de novo (`WEBGL_lose_context`). Até 09/12/2026 a prova era uma
+// falha de bitmap no redesenho do chão; desde a v0.6.32 uma camada que lança não
+// derruba mais a tela (as outras seguem desenhadas). A página aguenta
+// `MAX_PERDAS_DE_CONTEXTO` perdas em um minuto, remontando o mapa; na seguinte a
+// `PlayerView` lança, e é esse o caminho que o PlayerErrorBoundary promete
+// cobrir. Nenhum estado é escrito na página.
 import { test, expect, type Page } from '@playwright/test'
 import { createHostSession } from '../src/net/hostSession'
 import { createEmptyMap } from '../src/lib/mapFactory'
@@ -55,6 +53,8 @@ const enderecoJogador = (): string =>
   new URL('/player.html', test.info().project.use.baseURL ?? 'http://localhost:1440').toString()
 const TELA = { width: 1280, height: 800 }
 const CODIGO = 'ABC123'
+/** Quantas perdas de WebGL seguidas o mapa aguenta remontando (`src/player/vista/constantes.ts`). */
+const MAX_PERDAS_DE_CONTEXTO = 3
 const GRADE = 50
 const CELULAS_X = 20
 const CELULAS_Y = 12
@@ -244,7 +244,21 @@ function ficha(id: string, nome: string, x: number, y: number): Token {
   return { id, characterId: null, name: nome, x, y, size: 1, image: null }
 }
 
-/** Mapa em "render fiel" (raster): é o modo que passa por `ImageData` a cada mudança de chão. */
+/** Solta o contexto WebGL do mapa, como um aparelho sem memória de vídeo. Volta quando aquele canvas já saiu da página. */
+async function derrubarODesenho(page: Page): Promise<void> {
+  const velho = await page.locator('canvas[data-camera]').elementHandle()
+  if (velho === null) throw new Error('sem o canvas do mapa')
+  await velho.evaluate((canvas) => {
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error('o mapa não é um canvas')
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    const perder = gl?.getExtension('WEBGL_lose_context')
+    if (perder === undefined || perder === null) throw new Error('o canvas do mapa está sem WEBGL_lose_context')
+    perder.loseContext()
+  })
+  await expect.poll(() => velho.evaluate((canvas) => canvas.isConnected), { timeout: 20_000 }).toBe(false)
+}
+
+/** Mapa em "render fiel" (raster): o chão inteiro desenhado de uma vez. */
 function mapaRaster(largura: number): MapData {
   const base = createEmptyMap('m-entrada', 'Casa', CELULAS_X, CELULAS_Y, GRADE)
   return {
@@ -311,20 +325,7 @@ test('quando o desenho do mapa quebra, o jogador vê uma tela do produto e não 
   expect(distanciaCor(controle.amostras[1], LATAO), 'controle: botão de latão tem de ser APROVADO pela régua').toBeLessThanOrEqual(40)
   await analista.goto('about:blank')
 
-  // Máquina com pouca memória: a alocação de bitmap passa a falhar quando a jornada armar.
-  await page.addInitScript(() => {
-    const Real = window.ImageData
-    const Falso = function (this: unknown, ...args: unknown[]) {
-      if ((window as unknown as { __lbBitmapEscasso?: boolean }).__lbBitmapEscasso === true) {
-        throw new RangeError('Failed to construct ImageData: Out of memory')
-      }
-      return new (Real as unknown as new (...a: unknown[]) => ImageData)(...args)
-    } as unknown as typeof ImageData
-    Falso.prototype = Real.prototype
-    window.ImageData = Falso
-  })
-
-  let mapa = mapaRaster(MUNDO_W - 20)
+  const mapa = mapaRaster(MUNDO_W - 20)
   const sessao = createHostSession({
     code: CODIGO,
     visionRadius: 2000,
@@ -366,16 +367,18 @@ test('quando o desenho do mapa quebra, o jogador vê uma tela do produto e não 
   if (idJogador === null) throw new Error('o host nao mandou welcome: sem playerId nao da para atribuir o token')
   sessao.assignToken(idJogador, 'tok-a')
   despachar(sessao.broadcast(mapa).outbound)
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 60_000 })
+  // O canvas do MAPA: a bandeja de dados do jogador tem o próprio canvas.
+  await expect(page.locator('canvas[data-camera]')).toBeVisible({ timeout: 60_000 })
 
-  // A memória acaba, e o mestre mexe no chão: o redesenho síncrono estoura.
-  await page.evaluate(() => {
-    ;(window as unknown as { __lbBitmapEscasso?: boolean }).__lbBitmapEscasso = true
-  })
-  mapa = mapaRaster(MUNDO_W - 120)
-  despachar(sessao.broadcast(mapa).outbound)
-
+  // Máquina sem memória de vídeo: o navegador solta o WebGL do mapa de novo e de novo. Uma camada que falha ao se
+  // refazer já não derruba a tela (v0.6.32, as outras seguem); quem leva à tela de erro é o desenho que não para em pé.
   const aviso = page.getByRole('alert')
+  for (let perda = 1; perda <= MAX_PERDAS_DE_CONTEXTO; perda++) {
+    await derrubarODesenho(page)
+    await expect(page.locator('canvas[data-camera]'), `depois da perda ${perda} o mapa tem de voltar sozinho`).toBeVisible({ timeout: 20_000 })
+    await expect(aviso, `controle: a perda ${perda} ainda não é motivo para a tela de erro`).toHaveCount(0)
+  }
+  await derrubarODesenho(page)
   await expect(aviso, 'a rede de segurança tem de aparecer, e não uma tela morta').toBeVisible({ timeout: 20_000 })
 
   const botao = page.getByRole('button', { name: 'Recarregar' })
