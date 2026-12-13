@@ -87,7 +87,22 @@ const FOTO = { maxDiffPixels: 0, threshold: 0, animations: 'disabled', caret: 'h
  * em 98d679e9~1 (antes da fatia 3) e na HEAD de então (medido em checkouts descartáveis).
  * A diferença era do arquivo de referência, não de commit; agora as 12 fotos comparam
  * cor exata, sem lista de exceções.
+ *
+ * Em 12/12/2026 nove fotos (casa, terreno, chão e escadas acima de Salas e objetos a 40%) foram regravadas por dois
+ * pedidos do dono de novembro: a grade desenha por cima do piso (26/11, 4d9e1cc6c) e a Sala conta como Chão, então a
+ * beirada da pincelada de dentro dela não corta mais a luz (25/11, 001538103). As fotos novas saíram do código da
+ * v0.6.35, de antes da arrumação dos arquivos grandes: é contra ele que a tela de hoje é comparada.
  */
+/**
+ * FOTO QUE ACEITA UM NÍVEL DE COR POR CANAL, e só isso. Vale para dois casos, medidos em 12 e 13/12/2026 no código da
+ * v0.6.35 (a main de hoje faz as mesmas imagens, byte a byte):
+ * - a Casa no editor: em 30 páginas abertas, 11 saíram com outro arredondamento na beirada do caminho sobre o tapete
+ *   (1 px; 6 px com Objetos a 40%), sempre 1 nível de 255, fixo pela vida da página;
+ * - a volta da lista de camadas com o mapa aberto no jogador: em 8 de 8, 8 px da borda de baixo do mapa a 1 nível.
+ * O Playwright conta o pixel que passa de 35215 x threshold²: 0,56 com 0,004. Um nível nos três canais dá 0,51; dois
+ * níveis no vermelho já dão 0,64.
+ */
+const FOTO_COM_ARREDONDAMENTO = { ...FOTO, threshold: 0.004 } as const // as const: igual ao FOTO, só congela os literais
 
 /**
  * Esconde a interface por folha de estilo na página (a opção `style` da foto
@@ -297,17 +312,17 @@ async function moveisProntos(page: Page): Promise<void> {
 
 test.describe('editor a 1440 x 900', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
-  const casos: [string, () => MapData][] = [
-    ['editor-casa.png', () => mapaCasa()],
-    ['editor-terreno.png', mapaTerreno],
-    ['editor-pincel.png', mapaPincel],
-    ['editor-camadas-antigas.png', mapaCamadasAntigas],
+  const casos: [string, () => MapData, typeof FOTO | typeof FOTO_COM_ARREDONDAMENTO][] = [
+    ['editor-casa.png', () => mapaCasa(), FOTO_COM_ARREDONDAMENTO],
+    ['editor-terreno.png', mapaTerreno, FOTO],
+    ['editor-pincel.png', mapaPincel, FOTO],
+    ['editor-camadas-antigas.png', mapaCamadasAntigas, FOTO],
   ]
-  for (const [foto, montar] of casos) {
+  for (const [foto, montar, comparacao] of casos) {
     test(foto, async ({ page }) => {
       test.setTimeout(90_000)
       await abrirNoEditor(page, montar())
-      await expect(page.locator('canvas').first()).toHaveScreenshot(foto, FOTO)
+      await expect(page.locator('canvas').first()).toHaveScreenshot(foto, comparacao)
     })
   }
 })
@@ -343,7 +358,7 @@ test.describe('editor a 1440 x 900, camadas mexidas (fatia 3)', () => {
     test(foto, async ({ page }) => {
       test.setTimeout(90_000)
       await abrirNoEditor(page, montar())
-      await expect(page.locator('canvas').first()).toHaveScreenshot(foto, FOTO)
+      await expect(page.locator('canvas').first()).toHaveScreenshot(foto, FOTO_COM_ARREDONDAMENTO)
     })
   }
 })
@@ -374,7 +389,7 @@ test.describe('editor a 1440 x 900, camadas mudadas com o mapa aberto (fatia 3)'
     await abrirNoEditor(page, casaComParedeNoChao())
     const antes = await nosDaPilha(page)
     await mudarCamadasDoMapaAberto(page, { modeloCamadas: listaCom('chao', 'salas') })
-    await expect(page.locator('canvas').first()).toHaveScreenshot('editor-chao-acima-de-salas.png', FOTO)
+    await expect(page.locator('canvas').first()).toHaveScreenshot('editor-chao-acima-de-salas.png', FOTO_COM_ARREDONDAMENTO)
     // Mover camada padrão só troca containers de lugar: nenhum nó criado.
     expect(await nosDaPilha(page)).toBe(antes)
   })
@@ -384,7 +399,7 @@ test.describe('editor a 1440 x 900, camadas mudadas com o mapa aberto (fatia 3)'
     await abrirNoEditor(page, mapaCasa())
     const antes = await nosDaPilha(page)
     await mudarCamadasDoMapaAberto(page, { opacidadeDasCamadas: { objetos: 0.4 } })
-    await expect(page.locator('canvas').first()).toHaveScreenshot('editor-objetos-40.png', FOTO)
+    await expect(page.locator('canvas').first()).toHaveScreenshot('editor-objetos-40.png', FOTO_COM_ARREDONDAMENTO)
     // Objetos e Decoração com opacidades diferentes: a faixa dos móveis ganha o nó do baú (Decoração).
     expect(await nosDaPilha(page)).toBe(antes + 1)
   })
@@ -508,6 +523,12 @@ function hostQueMudaDepois(primeira: MapData): { rota: (ws: WebSocketRoute) => v
   }
 }
 
+/**
+ * A camada da neblina (06/11/2026): depois do primeiro quadro o relógio da cena a põe por cima de todas as faixas. Não é
+ * faixa da pilha, então a primeira contagem, feita antes dela subir, não a tem, e as seguintes têm.
+ */
+const NO_DA_NEBLINA = 1
+
 /** Quantos filhos o `world` do jogador tem agora (`data-nos-da-pilha`), depois de dois quadros. */
 async function nosDoJogador(page: Page): Promise<number> {
   await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))
@@ -536,18 +557,18 @@ test.describe('jogador a 1440 x 900, camadas mudadas com o mapa aberto (fatia 4)
 
     // Lista ausente: a ordem padrão (o mesmo número de nós) e outro desenho.
     host.mandar(padrao)
-    expect(await nosDoJogador(page)).toBe(FAIXAS_JOGADOR.length)
+    expect(await nosDoJogador(page)).toBe(FAIXAS_JOGADOR.length + NO_DA_NEBLINA)
     await expect(canvas).not.toHaveScreenshot('jogador-1440-chao-acima-de-salas.png', { ...FOTO, timeout: 5_000 })
 
-    // De volta à lista: o mesmo desenho de antes, pixel por pixel.
+    // De volta à lista: o mesmo desenho de antes, pixel por pixel (a borda de baixo do mapa volta com outro arredondamento).
     host.mandar(chaoAcima)
-    await expect(canvas).toHaveScreenshot('jogador-1440-chao-acima-de-salas.png', FOTO)
+    await expect(canvas).toHaveScreenshot('jogador-1440-chao-acima-de-salas.png', FOTO_COM_ARREDONDAMENTO)
 
     // Objetos a 40% (Decoração a 100%): as faixas dos móveis ganham o nó do baú; ausente de novo, os nós saem.
     host.mandar(paraOJogador({ ...padrao, opacidadeDasCamadas: { objetos: 0.4 } }))
-    expect(await nosDoJogador(page)).toBeGreaterThan(FAIXAS_JOGADOR.length)
+    expect(await nosDoJogador(page)).toBeGreaterThan(FAIXAS_JOGADOR.length + NO_DA_NEBLINA)
     host.mandar(padrao)
-    expect(await nosDoJogador(page)).toBe(FAIXAS_JOGADOR.length)
+    expect(await nosDoJogador(page)).toBe(FAIXAS_JOGADOR.length + NO_DA_NEBLINA)
   })
 })
 
