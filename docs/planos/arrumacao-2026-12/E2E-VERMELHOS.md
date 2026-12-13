@@ -15,6 +15,18 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
 
 **Conferido no fim (13/12, 02:26 a 03:06):** rodei de novo os 108 arquivos que tinham algum vermelho, com 4 navegadores juntos. Passaram 332 testes e falharam 27: 23 desta lista e 4 de velocidade que oscilam (abaixo). Os 4 passaram logo depois, rodando sozinhos.
 
+**Suíte completa de 13/12 (03:43 a 05:31), sobre a 0.6.38: vermelha.** Navegador: 1.011 passaram e 31 falharam, 22 desta lista e 9 fora dela. Unidade: 4 de 23.377 estouraram o tempo. Nenhuma das 13 era defeito do app:
+
+| O que falhou | Causa | Conserto |
+|---|---|---|
+| `task-jornada-caixa-de-pedidos` 4 | a cor de cada jogador sai do id sorteado, e 1 das 8 é verde-água como o chão: o teste contou o anel da Ana como chão | só conta área, não traço (vale para 3 arquivos) |
+| `task-jornada-chegada-oculta` 4 | o arrasto começa na faixa que rola o mapa, e o mapa andava debaixo do mouse | o teste refaz a mira com a ficha na mão |
+| `task-jornada-pesca` (a) | o robô joga em tempo real e não terminou em 180 s com 4 navegadores juntos; sozinho leva 2,1 min | roda sozinho |
+| 6 de velocidade: camadas no caminho novo, chaminé, mesas, móveis (2) e peças do lote 2 | máquina cheia; sozinhos, os 6 passam | rodam sozinhos, com os mesmos limites |
+| 4 de unidade | limite contra travamento apertado: já estavam a menos de 5% dele em 12/12, menos um | mais folga na suíte cheia |
+
+Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. **Ainda falta a rodada completa que prova isso.** A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 31 passaram e 1 falhou, a da lista (`viajar junto` 3).
+
 ## Defeitos do app (7, todos antigos)
 
 Nenhum foi consertado aqui, porque a Fase 3 só move código. Estão na fila do `PEDIDOS.md`.
