@@ -205,10 +205,17 @@ function reprovadasNasSementes(piores: readonly Pior[], nivel: number): string[]
  * sozinho: 487 s (133 testes), contra 179 s (82 testes) da varredura de antes
  * (só o pior em contorno, só no nível 3). O nível 3 por critério custa 440 s
  * (a barraca sozinha 153 s, 2 a 3 piores distintos por tipo); o nível 1, 45 s
- * (1/9 dos pixels); os testes por candidato, ~1 s. Nenhum teste chega perto
- * do teto de 400 s. Tirar o nível 1 daqui economiza só esses 45 s.
+ * (1/9 dos pixels); os testes por candidato, ~1 s. Tirar o nível 1 daqui
+ * economiza só esses 45 s.
  */
 const NIVEIS_DA_VARREDURA = [3, 1] as const
+/**
+ * Teto de cada peça, só contra travamento: não mede a velocidade de nada, o
+ * teste cobra os limites do desenho em 1000 sementes. Era 400 s até
+ * 13/12/2026, e uma peça já chegou a 344 s, perto de reprovar pela carga da
+ * máquina.
+ */
+const TETO_POR_PECA_MS = 900_000
 
 describe('as 1000 sementes no pior candidato de cada critério, em cada peça nova', () => {
   for (const nivel of NIVEIS_DA_VARREDURA) {
@@ -221,7 +228,7 @@ describe('as 1000 sementes no pior candidato de cada critério, em cada peça no
           const reprovadas = reprovadasNasSementes(piores, nivel)
           expect({ total: reprovadas.length, primeiras: reprovadas.slice(0, 10) }).toEqual({ total: 0, primeiras: [] })
         },
-        400_000,
+        TETO_POR_PECA_MS,
       )
     }
   }

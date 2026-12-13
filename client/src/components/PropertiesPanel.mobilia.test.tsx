@@ -190,8 +190,12 @@ describe('painel de propriedades — o móvel selecionado', () => {
    * Os dois testes abaixo abrem o painel de cada móvel do catálogo. Com os 96
    * objetos de 24/11 a volta passou de 5 s (o padrão do vitest) numa máquina
    * ocupada; as asserções continuam as mesmas.
+   *
+   * O teto só existe contra travamento: não mede a velocidade de nada. Era
+   * 30 s até 13/12/2026, e a volta levou 27, 28 e 31 s em três rodadas: ele
+   * reprovava pela carga da máquina, não por defeito.
    */
-  const TEMPO_DA_VOLTA_NO_CATALOGO = 30_000
+  const TEMPO_DA_VOLTA_NO_CATALOGO = 120_000
 
   it('"Vista" só aparece para cadeira, baú, armário de cozinha, aparador, fogueira, tapete e, das peças novas, barraca e carroça', () => {
     const comVista = TIPOS_MOBILIA.filter((tipo) => {

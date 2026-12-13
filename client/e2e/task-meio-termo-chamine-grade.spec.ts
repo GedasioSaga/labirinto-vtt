@@ -8,8 +8,8 @@
 // 2. EDITOR SEM a obra: nem "Chaminé" nem "Grade de prisão" aparecem (a tela
 //    de hoje não muda).
 // 3. TEMPO a 3x no Chromium: a pintura com a chaminé (telha e palha com a
-//    cumeeira amarrada), fria (a primeira da página) e mediana morna de 9,
-//    intercalada com a mesma pintura sem os extras.
+//    cumeeira amarrada), fria (a primeira da página, mediana de 3 páginas
+//    novas) e mediana morna de 9, intercalada com a mesma pintura sem os extras.
 // 4. PROVAS (só com GERAR_PROVAS_MT10=1): a folha de contato e o jogador a 1440.
 import { writeFileSync } from 'node:fs'
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
@@ -32,6 +32,8 @@ const GERAR_PROVAS = process.env.GERAR_PROVAS_MT10 === '1'
 const TETO_MS = 50
 const TETO_DA_TAREFA_LONGA_MS = 200
 const MORNAS = 9
+/** Quantas páginas novas medem a FRIA de cada caso: vale a mediana delas. */
+const PAGINAS_FRIAS = 3
 /** Diferença de canal (0-255) a partir da qual o pixel "mudou". */
 const MUDOU = 8
 
@@ -255,10 +257,17 @@ test('editor SEM a obra: nem Chaminé nem Grade de prisão aparecem', async ({ p
   await expect(page.getByRole('checkbox', { name: /Grade de prisão/ })).toHaveCount(0)
 })
 
-/** Teto folgado da FRIA na suíte (a convenção do plano, seção 7: a fria depende de JIT e da carga; o critério de 50 ms é lido no relatório). */
+/**
+ * Teto folgado da FRIA na suíte (a convenção do plano, seção 7: a fria depende de JIT e da carga; o critério de 50 ms é lido no relatório).
+ * O limite NÃO mudou em 13/12/2026, só o número de amostras: cada caso era medido uma vez, e uma pausa da máquina no
+ * fim de uma suíte de 2 h dava 100,2 ms onde a medida sozinha dá 65 a 70. Agora são PAGINAS_FRIAS páginas novas por
+ * caso e vale a mediana: uma amostra ruim não reprova, e pintura mais lenta de verdade reprova como antes.
+ */
 const TETO_FRIO_DA_SUITE_MS = 100
 
-test('tempo a 3x no Chromium: com a chaminé (e a cumeeira amarrada na palha), fria (página nova) e mediana morna de 9', async ({ browser }) => {
+const medianaDe = (tempos: readonly number[]): number => [...tempos].sort((a, b) => a - b)[Math.floor(tempos.length / 2)]
+
+test('tempo a 3x no Chromium: com a chaminé (e a cumeeira amarrada na palha), fria (mediana de 3 páginas novas) e mediana morna de 9', async ({ browser }) => {
   test.setTimeout(240_000)
   const casos = [
     { nome: 'telha com chaminé', modelo: 'telhas', cor: BARRO, extras: { chamine: true } },
@@ -286,15 +295,19 @@ test('tempo a 3x no Chromium: com a chaminé (e a cumeeira amarrada na palha), f
       },
       { caminho: '/src/texturas/telhado.ts', grade: 64, mornas, lista },
     )
-  // FRIA: cada caso numa PÁGINA NOVA (o motor frio, a mesma condição para todos).
-  const frias: number[] = []
-  for (const caso of casos) {
-    const contexto = await browser.newContext()
-    const pagina = await contexto.newPage()
-    await pagina.goto('/player.html')
-    frias.push((await medirNaPagina(pagina, [caso], 0))[0].fria)
-    await contexto.close()
+  // FRIA: cada amostra numa PÁGINA NOVA (o motor frio, a mesma condição para todos), com os casos em rodízio: uma
+  // pausa longa da máquina pega uma amostra de cada caso, e não as três do mesmo.
+  const friasPorCaso: number[][] = casos.map(() => [])
+  for (let amostra = 0; amostra < PAGINAS_FRIAS; amostra += 1) {
+    for (const [j, caso] of casos.entries()) {
+      const contexto = await browser.newContext()
+      const pagina = await contexto.newPage()
+      await pagina.goto('/player.html')
+      friasPorCaso[j].push((await medirNaPagina(pagina, [caso], 0))[0].fria)
+      await contexto.close()
+    }
   }
+  const frias = friasPorCaso.map(medianaDe)
   // MORNA: os 4 intercalados numa página só (o acréscimo dos extras sem o ruído entre páginas).
   const contexto = await browser.newContext()
   const pagina = await contexto.newPage()
@@ -302,11 +315,11 @@ test('tempo a 3x no Chromium: com a chaminé (e a cumeeira amarrada na palha), f
   const mornas = await medirNaPagina(pagina, casos, MORNAS)
   await contexto.close()
   const r = casos.map((c, j) => ({ nome: c.nome, fria: frias[j], morna: mornas[j].morna }))
-  console.log(`[medida] Chromium, 6x4 casas de 64 a 3x (fria em página nova; morna intercalada, mediana de ${MORNAS}): ${r.map((m) => `${m.nome} fria ${m.fria.toFixed(1)} / morna ${m.morna.toFixed(1)} ms`).join('; ')}`)
+  console.log(`[medida] Chromium, 6x4 casas de 64 a 3x (fria em página nova, mediana de ${PAGINAS_FRIAS}; morna intercalada, mediana de ${MORNAS}): ${r.map((m, j) => `${m.nome} fria ${m.fria.toFixed(1)} (${friasPorCaso[j].map((f) => f.toFixed(1)).join(', ')}) / morna ${m.morna.toFixed(1)} ms`).join('; ')}`)
   const [telha, telhaSem, palha, palhaSem] = r
   for (const m of [telha, palha]) {
     expect(m.morna, `${m.nome}, morna`).toBeLessThanOrEqual(TETO_MS)
-    expect(m.fria, `${m.nome}, fria`).toBeLessThanOrEqual(TETO_FRIO_DA_SUITE_MS)
+    expect(m.fria, `${m.nome}, fria (mediana de ${PAGINAS_FRIAS})`).toBeLessThanOrEqual(TETO_FRIO_DA_SUITE_MS)
   }
   // O acréscimo dos extras na morna: a chaminé e a faixa custam pouco perto do telhado.
   expect(telha.morna - telhaSem.morna).toBeLessThan(5)
