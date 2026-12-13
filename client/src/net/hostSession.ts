@@ -190,7 +190,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarVistaECadernoNaSessao({
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
-    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants,
+    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, bitsAtLastCut,
     lerViewEpoch: () => viewEpoch,
     formasDoMapa: (...args) => formasDoMapa(...args),
     pastilhasDoMapa: (...args) => pastilhasDoMapa(...args),
