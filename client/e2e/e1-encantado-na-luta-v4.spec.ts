@@ -11,22 +11,63 @@
 // o WebSocket por um repasse. A campanha é publicada antes pelo "app" (o `publicar` do mestre), com as fichas de
 // `lobby/nuvem/fumaca-encanto.json`. Nenhum setState, evaluate de store nem store direto: clique e texto.
 //
-// COMO RODAR (de client/; a 8787 é de outro projeto do dono, não use):
-//   (lobby/nuvem) npx wrangler dev src/dev.ts --local --port 8797
-//   LAB_PORTA=1471 npx vite --config vite.lobby.recreate.config.ts
-//   NUVEM_URL=http://127.0.0.1:8797 LAB_PORTA=1471 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/e1-encantado-na-luta-v4.spec.ts --workers=1 --reporter=line
-import { test, expect, type Browser, type Locator, type Page } from '@playwright/test'
+// COMO RODAR: como qualquer outro e2e (npx playwright test e2e/e1-encantado-na-luta-v4.spec.ts). O teste liga e desliga
+// sozinho o vite do site (helpers/siteDoLobby.ts) e o Worker local (a fixture `nuvemLocal`; a 8787 é de outro projeto do
+// dono, por isso a 8797).
+import { expect, type Browser, type Locator, type Page } from '@playwright/test'
+import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { test as testDoSite } from './helpers/siteDoLobby'
 
-test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
-
-const NUVEM = process.env.NUVEM_URL ?? 'http://127.0.0.1:8797'
-const SITE = `http://localhost:${process.env.LAB_PORTA ?? '1471'}`
+const PORTA_DA_NUVEM = 8797
+const NUVEM = `http://127.0.0.1:${PORTA_DA_NUVEM}`
+const PASTA_DA_NUVEM = '../lobby/nuvem'
+/** O estado do Worker local desta jornada (fora do repo: não mistura com o `.wrangler` de quem desenvolve a nuvem). */
+const ESTADO_DA_NUVEM = `${(process.env.TEMP ?? process.env.TMPDIR ?? '/tmp').replace(/[\\/]+$/, '')}/labirinto-e1-nuvem`
+const PRAZO_DA_NUVEM_MS = 120_000
 const CAMPANHA = `e1-luta-${Date.now().toString(36)}`
 const MESTRE = 'mestre@example.com'
 const ANA = { contaId: 'conta_ana', email: 'ana@example.com', nome: 'Ana' }
 const BIA = { contaId: 'conta_bia', email: 'bia@example.com', nome: 'Bia' }
 const PROVAS = '../docs/design/balanceador-completo/provas'
+
+/** O Worker já atende? Qualquer resposta HTTP serve: sem `?eu=` a porta de dev devolve 400. */
+async function nuvemAtende(): Promise<boolean> {
+  return fetch(NUVEM).then(() => true, () => false)
+}
+
+/** O teste com o site e o Worker da nuvem ligados por ele mesmo. */
+const test = testDoSite.extend<object, { nuvemLocal: string }>({
+  nuvemLocal: [
+    async ({}, use) => {
+      if (await nuvemAtende()) throw new Error(`a porta ${PORTA_DA_NUVEM} já tem um servidor: desligue o wrangler que sobrou antes de rodar`)
+      const worker = spawn('node', ['../../node_modules/wrangler/bin/wrangler.js', 'dev', 'src/dev.ts', '--local', '--port', String(PORTA_DA_NUVEM), '--persist-to', ESTADO_DA_NUVEM], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        cwd: PASTA_DA_NUVEM,
+      })
+      let saida = ''
+      worker.stdout.setEncoding('utf8')
+      worker.stdout.on('data', (texto) => {
+        saida += texto
+      })
+      try {
+        const prazo = Date.now() + PRAZO_DA_NUVEM_MS
+        while (!(await nuvemAtende())) {
+          if (Date.now() > prazo) throw new Error(`o Worker da nuvem não subiu em ${PRAZO_DA_NUVEM_MS} ms: ${saida}`)
+          await new Promise((pronto) => setTimeout(pronto, PAUSA_MS))
+        }
+        await use(NUVEM)
+      } finally {
+        // O wrangler abre filhos (o próprio CLI e o workerd): no Windows matar só o pai deixa a porta presa.
+        if (worker.pid !== undefined) spawn('taskkill', ['/PID', String(worker.pid), '/T', '/F'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      }
+    },
+    { scope: 'worker', timeout: PRAZO_DA_NUVEM_MS + 10_000 },
+  ],
+})
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
+
 /** As fichas da `fumaca.mjs encanto` (o Playwright roda de client/). */
 const FIXAS_DO_ENCANTO = '../lobby/nuvem/fumaca-encanto.json'
 /** Quantas olhadas, no máximo (uma a cada `PAUSA_MS`), até a vez da Rosa encantada: cada uma faz um Passar, o Encantar ou nada. */
@@ -114,14 +155,14 @@ async function ligarAoWorker(page: Page, email: string): Promise<void> {
 }
 
 /** A página do treino do site, onde fica a "Luta com vários". */
-async function abrirOTreino(browser: Browser, email: string): Promise<Page> {
+async function abrirOTreino(browser: Browser, site: string, email: string): Promise<Page> {
   const contexto = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const page = await contexto.newPage()
   page.setDefaultTimeout(15_000)
   // O vite frio transforma o site na 1ª carga.
   page.setDefaultNavigationTimeout(180_000)
   await ligarAoWorker(page, email)
-  await page.goto(`${SITE}/c/${CAMPANHA}/treino/duelo`)
+  await page.goto(`${site}/c/${CAMPANHA}/treino/duelo`)
   return page
 }
 
@@ -134,14 +175,15 @@ function anuncioDaVez(page: Page): Locator {
   return page.locator('.bt-faixa [aria-live="polite"]').first()
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ nuvemLocal }) => {
+  expect(nuvemLocal).toBe(NUVEM)
   await publicarAMesa()
 })
 
-test('luta v4 do site: na vez da Rosa encantada, a tela da Bia (a dona) diz que quem joga é a Ana, sem falar em mestre', async ({ browser }) => {
+test('luta v4 do site: na vez da Rosa encantada, a tela da Bia (a dona) diz que quem joga é a Ana, sem falar em mestre', async ({ browser, siteDoLobby }) => {
   test.setTimeout(300_000)
-  const ana = await abrirOTreino(browser, ANA.email)
-  const bia = await abrirOTreino(browser, BIA.email)
+  const ana = await abrirOTreino(browser, siteDoLobby, ANA.email)
+  const bia = await abrirOTreino(browser, siteDoLobby, BIA.email)
 
   // A Ana cria a luta: todos contra todos, chama a Bia, sem o mestre, com a Yume (a única dela, já escolhida).
   await expect(ana.getByRole('button', { name: 'Criar uma luta' })).toBeEnabled({ timeout: 120_000 })
