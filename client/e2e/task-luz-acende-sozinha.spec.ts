@@ -1,5 +1,6 @@
-// LUZ QUE ACENDE SOZINHA (Luz L3): o mestre escolhe "Lampião" na ferramenta
-// Luz e clica no mapa da cena EXTERNA; a luz nasce acesa só à tarde e à noite.
+// LUZ QUE ACENDE SOZINHA (Luz L3): o mestre arma a ferramenta Luz e clica no
+// mapa da cena EXTERNA; a luz solta nasce acesa só à tarde e à noite (desde
+// 16/11/2026, ca0b67f3c, o lampião é um objeto, com a luz dele).
 // De dia ela não chega à tela da Ana; o mestre aperta "Noite" e ela chega;
 // "Dia" e ela some; "Noite" de novo e ela volta. O campo `acesaEm` nunca sai.
 //
@@ -21,8 +22,10 @@ const PASTA = 'C:/appdata/maps/map_lanternas'
 const TELA = { width: 1280, height: 800 }
 const GRADE = 50
 const ANA = { x: 300, y: 300 }
-/** O lampião vai a 40 px acima da Ana: dentro da visão dela de dia e de noite, e na tela mesmo com o zoom máximo (400%) da abertura. */
-const LAMPIAO = { x: 300, y: 260 }
+/** A luz vai a 40 px acima da Ana: dentro da visão dela de dia e de noite, e na tela mesmo com o zoom máximo (400%) da abertura. */
+const LUZ = { x: 300, y: 260 }
+/** O alcance da luz solta, em casas. */
+const CASAS_DA_LUZ = 4
 const ASSENTAR_MS = 800
 
 function ficha(id: string, name: string, x: number, y: number): Token {
@@ -195,7 +198,7 @@ function luzesNaTela(rede: Rede, clientId: string): Light[] | null {
   return luzes
 }
 
-test('Lampião criado no editor: de dia não chega à jogadora, à noite chega, no Dia some e na Noite volta', async ({ browser, page: mestre, baseURL }) => {
+test('Luz solta criada no editor: de dia não chega à jogadora, à noite chega, no Dia some e na Noite volta', async ({ browser, page: mestre, baseURL }) => {
   test.setTimeout(90_000)
   if (baseURL === undefined) throw new Error('sem baseURL')
   await mestre.setViewportSize(TELA)
@@ -204,27 +207,28 @@ test('Lampião criado no editor: de dia não chega à jogadora, à noite chega, 
   await mestre.locator('#lb-rail-panel-room .lb-field').filter({ hasText: 'Ana —' }).getByRole('button', { name: 'Atribuir Lanterna', exact: true }).click()
   await expect(ana.locator('.pp-estado')).toHaveAttribute('data-periodo', 'dia', { timeout: 15_000 })
 
-  // Gesto real: ferramenta Luz, preset Lampião no painel, clique no mapa.
+  // Gesto real: ferramenta Luz e clique no mapa. Desde 09/11/2026 o botão do sol abre
+  // o balão "Luz da cena"; quem arma a ferramenta é o "Pôr uma luz no mapa" de lá.
   await pickTool(mestre, 'Luz')
-  const proxima = mestre.getByRole('radiogroup', { name: 'Próxima luz' })
-  if (!(await proxima.isVisible())) await mestre.getByRole('tab', { name: 'Mapa' }).click()
-  await proxima.getByRole('radio', { name: 'Lampião' }).click()
-  await expect(proxima.getByRole('radio', { name: 'Lampião' })).toHaveAttribute('aria-checked', 'true')
+  const luzDaCena = mestre.getByRole('dialog').filter({ has: mestre.getByRole('heading', { name: 'Luz da cena' }) })
+  await luzDaCena.getByRole('button', { name: /^Pôr uma luz no mapa/ }).click()
+  await expect(luzDaCena).toHaveCount(0)
+  await expect(mestre.getByRole('heading', { name: 'Próxima luz' })).toBeVisible()
   const caixa = await mestre.locator('canvas').first().boundingBox()
   if (caixa === null) throw new Error('canvas sem caixa')
   const camera = await mestre.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().camera)
-  await mestre.mouse.click(caixa.x + camera.x + LAMPIAO.x * camera.scale, caixa.y + camera.y + LAMPIAO.y * camera.scale)
+  await mestre.mouse.click(caixa.x + camera.x + LUZ.x * camera.scale, caixa.y + camera.y + LUZ.y * camera.scale)
 
   const criadas = await mestre.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().map.lights)
   expect(criadas).toHaveLength(1)
-  const lampiao = criadas[0]
-  expect(lampiao?.acesaEm).toEqual(['tarde', 'noite'])
-  expect(lampiao?.radius).toBe(3.5 * GRADE)
-  const idDoLampiao = lampiao?.id
+  const luz = criadas[0]
+  expect(luz?.acesaEm).toEqual(['tarde', 'noite'])
+  expect(luz?.radius).toBe(CASAS_DA_LUZ * GRADE)
+  const idDaLuz = luz?.id
 
   // De dia: a luz existe no mestre, mas não chega à Ana.
   await mestre.waitForTimeout(ASSENTAR_MS)
-  expect((luzesNaTela(rede, 'c1') ?? []).map((l) => l.id)).not.toContain(idDoLampiao)
+  expect((luzesNaTela(rede, 'c1') ?? []).map((l) => l.id)).not.toContain(idDaLuz)
 
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
   const periodo = mestre.locator('#lb-rail-panel-room').getByRole('radiogroup', { name: 'Período' })
@@ -235,7 +239,7 @@ test('Lampião criado no editor: de dia não chega à jogadora, à noite chega, 
   ] as const) {
     await periodo.getByRole('radio', { name: botao }).click()
     await expect(ana.locator('.pp-estado')).toHaveAttribute('data-periodo', botao === 'Noite' ? 'noite' : 'dia', { timeout: 5_000 })
-    await expect.poll(() => (luzesNaTela(rede, 'c1') ?? []).some((l) => l.id === idDoLampiao), { message: `${botao}: o lampião ${chega ? 'chega' : 'some'}`, timeout: 5_000 }).toBe(chega)
+    await expect.poll(() => (luzesNaTela(rede, 'c1') ?? []).some((l) => l.id === idDaLuz), { message: `${botao}: a luz ${chega ? 'chega' : 'some'}`, timeout: 5_000 }).toBe(chega)
   }
   // A regra nunca viaja.
   expect(rede.textos.join('\n')).not.toContain('acesaEm')
