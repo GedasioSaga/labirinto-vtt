@@ -18,8 +18,19 @@ async function resetMap(page: Page) {
   })
 }
 
-async function selectTool(page: Page, label: 'Selecionar' | 'Parede' | 'Luz' | 'Região') {
+async function selectTool(page: Page, label: 'Selecionar' | 'Parede' | 'Região') {
   await pickTool(page, label)
+}
+
+/**
+ * Desde 09/11/2026 o botão do sol abre o balão "Luz da cena"; quem arma a
+ * ferramenta Luz é o "Pôr uma luz no mapa" de lá.
+ */
+async function armarALuz(page: Page) {
+  await pickTool(page, 'Luz')
+  const luzDaCena = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Luz da cena' }) })
+  await luzDaCena.getByRole('button', { name: /^Pôr uma luz no mapa/ }).click()
+  await expect(luzDaCena).toHaveCount(0)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -59,7 +70,7 @@ test('luz: pixel da região muda ao selecionar (anel de destaque desenha de verd
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
-  await selectTool(page, 'Luz')
+  await armarALuz(page)
   await page.mouse.click(box.x + 500, box.y + 500)
 
   await selectTool(page, 'Selecionar')
@@ -101,6 +112,10 @@ test('região: pixel da área muda ao selecionar (preenchimento de destaque dese
 test('peça: pixel da região muda ao selecionar (contorno de destaque desenha de verdade)', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
+
+  // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera {0,0,1}, em que o ponto do mundo é o offset do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 
   await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')
