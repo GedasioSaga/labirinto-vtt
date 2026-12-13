@@ -1,18 +1,23 @@
 # Testes de navegador vermelhos: o que sobrou
 
-Fechado em 12/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhecidas.json`.
+Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhecidas.json`.
 
 ## Resumo
 
-- **Eram 147** testes vermelhos na lista (o arquivo dizia 155, mas o número estava errado).
-- **Sobraram 6**: 4 são defeitos de verdade do app e 2 são testes de velocidade que só valem rodando sozinhos.
-- Saíram 142: 134 consertados, 4 que já passavam sem mexer em nada e 4 apagados.
-- Entrou 1 que não estava na lista e apareceu vermelho durante a triagem (a sala a 0%, na tabela abaixo). Outros 6 testes de fora da lista também estavam vermelhos e foram consertados.
-- Quase todos os consertos foram no teste, não no app: a tela mudou (zoom de abertura, livro do mestre, pedido de passagem num toque só) e o teste ainda procurava a tela antiga.
+- A lista antiga tinha **147** vermelhos e caiu para 6. Mas ela estava incompleta: nunca tinha vindo de uma rodada com todos os testes juntos.
+- A rodada completa de 12/12 (19:29 a 21:42) achou mais **199**, em 103 arquivos. Todos foram julgados um a um:
+  - 178 eram teste velho e foram consertados;
+  - 7 passam sem mexer em nada (a página demorou a abrir com a máquina cheia);
+  - 8 são medidas de velocidade que mudam com a carga da máquina;
+  - 6 são defeitos do app, e todos já existiam na 0.6.35.
+- **Nenhum defeito veio da arrumação**, e nada em `client/src` mudou nessa triagem.
+- Hoje a lista tem **25 linhas**: 15 de 7 defeitos do app e 10 de velocidade. Um dos testes de velocidade das peças foi partido em 6, porque não cabia mais no tempo.
 
-Conferido no fim: rodei os 5 arquivos que ainda têm vermelho, e falharam exatamente estes 6, com 20 passando. Os 138 que saíram verdes (134 consertados e 4 que já passavam) foram vistos assim um arquivo por vez, por quem fez a triagem. Ainda não rodaram todos juntos depois disso; a próxima rodada completa é que confirma.
+**Conferido no fim (13/12, 02:26 a 03:06):** rodei de novo os 108 arquivos que tinham algum vermelho, com 4 navegadores juntos. Passaram 332 testes e falharam 27: 23 desta lista e 4 de velocidade que oscilam (abaixo). Os 4 passaram logo depois, rodando sozinhos.
 
-## Os 6 que sobraram
+## Defeitos do app (7, todos antigos)
+
+Nenhum foi consertado aqui, porque a Fase 3 só move código. Estão na fila do `PEDIDOS.md`.
 
 | Teste | O que ele confere | Por que está vermelho | O que fazer |
 |---|---|---|---|
@@ -20,8 +25,36 @@ Conferido no fim: rodei os 5 arquivos que ainda têm vermelho, e falharam exatam
 | **Viajar junto** (`task-jornada-viajar-junto`, teste 3) | Quem viaja junto com um colega lê "Você chegou" | **Defeito do app.** O companheiro lê "O mestre levou você para outro lugar". O app avisa a troca de cena antes de mover a ficha dele | Mover a ficha primeiro e avisar depois (`client/src/net/ponte/passagensNaPonte.ts`, `answerTravelTogether`) |
 | **Parede que barrou a ficha** (`task-jornada-entrar-na-casa`, teste 1) | Ao arrastar a ficha para uma casa fechada, a tela explica e mostra a parede que barrou | **Defeito do app.** O aviso manda clicar "em cima do trecho realçado", mas nenhuma parede fica realçada | Fazer o realce da parede, ou tirar essa frase do aviso |
 | **Sala a 0%** (`task-camadas-painel`, "opacidade 0 com o olho ligado") | Salas com opacidade 0% somem igual a salas escondidas pelo olho | **Defeito do app.** A cor da sala some, mas a grade escura do chão dela continua no mapa do mestre | Fazer a grade do chão seguir a opacidade da camada Salas |
-| **Velocidade ao desenhar sala** (`task-jornada-portao-fluidez`, teste 1) | Desenhar uma sala não trava a tela | **Não é defeito.** O teste se reprova de propósito quando há outros rodando junto, porque a medida sairia errada. Sozinho passa: maior travada de 67 ms, e o limite é 200 | Nada no app. Rodar à parte: `node scripts/portao.cjs --so=jornada-fluidez` |
-| **Velocidade ao navegar no mapa** (`task-jornada-portao-fluidez`, teste 2) | Aproximar e arrastar o mapa não trava | **Não é defeito.** Mesmo motivo. Sozinho passa, com zero travada | O mesmo comando acima |
+| **Barra de ferramentas** (`task-larguras-e-livros`, 4 testes: 1280, 1366, 1440 e 1530 px) | A barra do editor cabe numa fileira só, entre os livros | **Defeito do app.** Os tamanhos foram medidos para 19 botões, e desde 12/11 são 21. A barra quebra em duas fileiras | Medir de novo os degraus de largura em `client/src/main.css` |
+| **Peças do Meio-Termo em 3/4** (`task-meio-termo-tres-quartos`, partes 1 a 6) | Cada peça do catálogo pinta em até 50 ms | **Defeito do app.** 129 das 479 peças passam do limite. A pior, `torreDePedra`, leva 464 ms. Não trava, mas a peça demora a aparecer | Você decide: otimizar as piores ou ter um limite por tamanho |
+| **Movimento reduzido** (`task-movimento-reduzido`, jogador a 390) | Quem pede menos movimento não vê animação de posição | **Defeito do app.** A caixa de rolagens dos dados ainda desliza por 150 ms | Tirar a animação em `client/src/components/dados3d/dados3d.css` |
+
+## Medidas de velocidade (10, dependem da máquina)
+
+Os limites não foram mexidos. Rodando sozinhos, quase todos passam; com a suíte inteira junto, a medida sai errada.
+
+| Teste | Na suíte cheia | Sozinho |
+|---|---|---|
+| Desenhar sala e navegar no mapa (`task-jornada-portao-fluidez`, 2 testes) | Reprovam de propósito quando há outros junto | Passam com `node scripts/portao.cjs --so=jornada-fluidez` |
+| Empurrar estátuas (`estatuas-no-mapa-deslize`) | 33,5 ms, limite 33,4 | 17 ms |
+| Camadas no mapa cheio (`task-camadas-desempenho`) | 30,7 ms, limite 30 | 17 ms |
+| "Andar até aqui" no mapa grande (`task-caminhos-andar-ate-aqui`) | travada de 216 ms, limite 200 | nenhuma travada |
+| Clicar para andar (`task-caminhos-clique-para-andar`) | acima de 20 ms | passou em 13 de 14 medidas (na 0.6.35, 12 de 12) |
+| Números de espaçamento (`task-guias-espacamento`) | travada de 244 ms, limite 200 | 110 e 143 ms |
+| Conferência longa do xadrez (`task-jornada-xadrez`) | travada de 227 ms, limite 200 | 115 e 168 ms |
+| Telhado de palha (`task-meio-termo-telhado-palha`) | 57 ms, limite 50 | 40 ms |
+| **Chão Meio-Termo** (`task-meio-termo-chao`) | abre 27% mais devagar, limite 10% | **13% e 19%: passa do limite sempre.** O código é igual ao da 0.6.35, e está na fila |
+
+## Os 4 que oscilam (fora da lista)
+
+Passaram na rodada completa, falharam uma vez na rodada dos 108 arquivos com 4 navegadores juntos e passaram de novo sozinhos. Todos são de velocidade. Ficaram fora da lista de propósito: quem está nela é pulado nas rodadas pequenas, e estes também conferem se a tela funciona. Se um deles falhar, rode sozinho antes de procurar defeito.
+
+| Teste | Com 4 juntos | Sozinho |
+|---|---|---|
+| Robô resolve os 7 tabuleiros de xadrez (`task-jornada-xadrez`) | travada de 1.552 ms | nenhuma travada |
+| Camadas no caminho novo (`task-camadas-desempenho`) | 30,4 ms, limite 30 | passou |
+| As 9 mesas (`task-meio-termo-mesas`) | travada de 228 ms, limite 200 | até 135 ms |
+| Peças do lote 2 (`task-meio-termo-pecas-lote2`) | 57,9 ms, limite 50 | 34,2 ms |
 
 ## Os 4 apagados
 

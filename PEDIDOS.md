@@ -21,6 +21,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - **12/12 19:30** Testes de navegador FEITOS: dos 147 vermelhos conhecidos sobraram 6, em docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md (7e31e7808). Quatro são defeitos do app e dois são testes de velocidade que só valem rodando sozinhos. Falta a suíte completa, que roda todos juntos, e publicar a 0.6.38.
 - **12/12 21:45** O dono: "Ok, quando tiver tudo pronto publique a nova versão, mas depois disso? o objetivo vai está cumprido?". Suíte completa rodada (19:29 a 21:42): 23.587 testes de unidade sem falha; navegador com 832 verdes e 205 vermelhos, 199 deles fora da lista. A lista de 147 estava incompleta: nunca tinha vindo de uma rodada inteira. Rodando a triagem dos 199 (wf_63fbe3dc-b36, 3 faixas de 2 lotes). DECISÃO DO CLAUDE: cada defeito do app é comparado com a v0.6.35; o que veio da arrumação é consertado antes de publicar, e o antigo vai para a fila. DECISÃO DO CLAUDE: se só arquivo de teste mudar, rodam de novo só os que falharam; se o app mudar, roda a suíte inteira. A suíte regravou 239 provas em docs/, que voltaram ao que estava no git.
 - **12/12 23:07** O dono: "Não precisa me mostrar nada faça até tudo ficar pronto e publique a versão com tudo certo." Então a lista final de vermelhos vai só no aviso do fim, sem esperar resposta, e a 0.6.38 sai assim que as checagens passarem, mesmo de madrugada.
+- **13/12 03:13** Triagem dos 199 FEITA (wf_63fbe3dc-b36, 6 agentes, 84 commits só de teste): 178 eram teste velho e foram consertados, 7 passam sozinhos, 8 são medidas de velocidade e 6 são defeito antigo do app. Nenhum veio da arrumação e client/src não mudou. Rodada dos 108 arquivos com vermelho: 332 passaram e 27 falharam, 23 da lista e 4 de velocidade que passaram logo depois, sozinhos. Lista e motivos em docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md; os defeitos estão em "Bugs achados nos testes de navegador". DECISÃO DO CLAUDE: os 4 que oscilam ficam fora da lista de conhecidos, porque quem está nela é pulado nas rodadas pequenas. Falta publicar a 0.6.38.
 - **11/12 00:32** Fases 0 e 1 FEITAS. Fase 0:
   - teste da campanha inteira (c3d9d92f1);
   - trava no publicar-versao.cjs (297b04c8d, a3fd91a4c), que recusa com a pasta suja, com a guarda reprovando ou com o teste falhando. Prova: `--so-trava` deu exit 0, e com `TRAVA_SIMULAR_FALHA=1` deu exit 1;
@@ -38,13 +39,18 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Fila aberta
 
-### Bugs achados nos testes de navegador (12/12 19:30, NÃO consertados: a Fase 3 só move código)
+### Bugs achados nos testes de navegador (12 e 13/12, NÃO consertados: a Fase 3 só move código)
 - **Segredo na zona oculta vaza (o mais sério):** o jogador vê um quadrado preto em cima do segredo, e o app manda ao navegador dele o lugar exato. O conserto de 27/09 está pronto na branch auto/f-zona-oculta-sem-buraco-3 (32d59fb37), fora da main. O teste do pincel de revelar espera o preto e muda junto;
 - viajar junto: quem vai pelo "Deixar ir com quem está perto" lê "O mestre levou você para outro lugar" em vez de "Você chegou". O app avisa a troca de cena antes de mover a ficha do acompanhante (client/src/net/ponte/passagensNaPonte.ts, answerTravelTogether);
 - entrar na casa fechada: o aviso manda clicar "em cima do trecho realçado", mas nenhuma parede fica realçada. O realce nunca foi feito (anotado em client/src/stores/mapa/moverFicha.ts);
 - camada Salas com 0% de opacidade: a cor some, mas a grade escura do chão continua no mapa do mestre. Escondida pelo olho, some tudo;
 - raio de visão: com uma ficha escolhida, mudar o valor pelas setas do teclado também empurra a ficha uma casa por toque;
-- para o dono decidir: ao sair sem salvar e criar outro mapa, o app pergunta das alterações duas vezes, mesmo depois de "Descartar e sair".
+- para o dono decidir: ao sair sem salvar e criar outro mapa, o app pergunta das alterações duas vezes, mesmo depois de "Descartar e sair";
+- barra de ferramentas do editor quebra em duas fileiras em 1280, 1366, 1440 e 1530 px: os tamanhos em client/src/main.css foram medidos para 19 botões, e desde 12/11 são 21 (achado em 13/12; 4 testes de task-larguras-e-livros);
+- movimento reduzido: a caixa de rolagens dos dados do jogador ainda anima a posição por 150 ms (client/src/components/dados3d/dados3d.css, .dados3d-rolagens--jogador; achado em 13/12);
+- para o dono decidir: 129 das 479 peças do Meio-Termo em vista 3/4 pintam acima do limite de 50 ms (a pior, torreDePedra, leva 464 ms). Não trava, mas a peça demora a aparecer. Otimizar as piores ou ter limite por tamanho (achado em 13/12; o custo era parecido na 0.6.35);
+- primeira pintura do chão Meio-Termo: 13% a 27% mais lenta que com ele desligado, contra um teto de 10%, nas 3 medidas. O código é igual ao da 0.6.35 (achado em 13/12);
+- para observar: na medida de lutas em paralelo, o worker do balanceador parou com erro 1 vez em 3 rodadas, sem mensagem, e não se repetiu (achado em 13/12).
 
 ### Batalha
 - 11/12 sobras da Fase 2 (commits 5b837f294 e 88128b84e, regras/batalha):
