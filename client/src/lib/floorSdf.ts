@@ -18,7 +18,7 @@ export interface Bounds {
 }
 
 /** Folga somada ao retângulo de cada peça para o descarte por distância. */
-const CULL_MARGIN = 8
+export const CULL_MARGIN = 8
 
 type PontoDoCorredor = { x: number; y: number; width: number }
 
@@ -412,7 +412,7 @@ export function valueNoise(x: number, y: number, seed: number): number {
  */
 const polygonDistanceCache = new WeakMap<object, PolygonDistance>()
 
-function polygonDistanceFor(shape: Extract<FloorShape, { kind: 'poly' }>): PolygonDistance {
+export function polygonDistanceFor(shape: Extract<FloorShape, { kind: 'poly' }>): PolygonDistance {
   let distance = polygonDistanceCache.get(shape)
   if (!distance) {
     distance = createPolygonDistance(shape.points)
@@ -421,8 +421,12 @@ function polygonDistanceFor(shape: Extract<FloorShape, { kind: 'poly' }>): Polyg
   return distance
 }
 
-/** Distância assinada de uma peça isolada (sem combinar com as outras). */
-export function pieceDistance(piece: FloorPiece, x: number, y: number): number {
+/**
+ * Distância assinada de uma peça isolada (sem combinar com as outras).
+ * `alcance`: até quantos px longe da borda o número do polígono livre precisa
+ * subir (`polygonSdf.ts`); sem ele, o limite de sempre.
+ */
+export function pieceDistance(piece: FloorPiece, x: number, y: number, alcance = 0): number {
   const { shape, modifiers } = piece
   // Corredor: centro, curva e árvore numa consulta só (eram três, a cada amostra do contorno).
   const corredor = shape.kind === 'corridor' ? corredorPronto(shape) : undefined
@@ -449,7 +453,7 @@ export function pieceDistance(piece: FloorPiece, x: number, y: number): number {
   } else if (shape.kind === 'polygon') {
     d = sdPolygon(px, py, regularPolygonVertices(shape.radius, shape.sides)) - rounding
   } else if (shape.kind === 'poly') {
-    d = polygonDistanceFor(shape)(px + center.x, py + center.y) - rounding
+    d = polygonDistanceFor(shape)(px + center.x, py + center.y, alcance) - rounding
   } else if (shape.kind === 'blocos') {
     d = blocosDistance(shape, px + center.x, py + center.y) - rounding
   } else {
@@ -463,6 +467,13 @@ export function pieceDistance(piece: FloorPiece, x: number, y: number): number {
   return d - (modifiers.grow ?? 0)
 }
 
+/** Uma peça visível pronta para medir: o retângulo dela e o mesmo com a folga do descarte. */
+export interface PecaCompilada {
+  readonly piece: FloorPiece
+  readonly bounds: Bounds
+  readonly culled: Bounds
+}
+
 export interface CompiledFloor {
   /** Distância assinada do chão inteiro no ponto. Sinal exato; módulo exato só perto da borda. */
   sample: (x: number, y: number) => number
@@ -474,6 +485,12 @@ export interface CompiledFloor {
    * longe da borda na amostragem (`sampleFloorGrid`).
    */
   lipschitz: number
+  /**
+   * As peças na ordem em que combinam, para quem mede só as de perto
+   * (`floorAmostras.ts`). Falta no campo combinado de outro jeito (o terreno
+   * com material), que só sabe responder ponto a ponto.
+   */
+  pecas?: readonly PecaCompilada[]
 }
 
 /** Inclinação máxima de `valueNoise` por unidade de entrada (duas oitavas, smoothstep), com folga. */
@@ -488,6 +505,17 @@ function distanceToBounds(b: Bounds, x: number, y: number): number {
 }
 
 /**
+ * A peça entra no chão: soma ao que veio antes dela (`d`), ou fura. Longe do
+ * retângulo dela, a distância ao retângulo no lugar da conta inteira.
+ */
+export function comAPeca(d: number, peca: PecaCompilada, x: number, y: number, alcance = 0): number {
+  const { piece, bounds, culled } = peca
+  const outside = x < culled.minX || x > culled.maxX || y < culled.minY || y > culled.maxY
+  const p = outside ? Math.max(distanceToBounds(bounds, x, y), CULL_MARGIN) : pieceDistance(piece, x, y, alcance)
+  return piece.op === 'add' ? Math.min(d, p) : Math.max(d, -p)
+}
+
+/**
  * Prepara as peças para amostragem repetida. Fora do retângulo de uma peça
  * (mais `CULL_MARGIN`) a distância dela é trocada pela distância ao retângulo,
  * que é um limite inferior: o sinal do resultado nunca muda e, perto da
@@ -495,7 +523,7 @@ function distanceToBounds(b: Bounds, x: number, y: number): number {
  */
 export function compileFloor(pieces: FloorPiece[]): CompiledFloor {
   const visible = pieces.filter((piece) => !piece.hidden)
-  const entries = visible.map((piece) => {
+  const entries = visible.map((piece): PecaCompilada => {
     const b = pieceBounds(piece)
     return {
       piece,
@@ -519,12 +547,7 @@ export function compileFloor(pieces: FloorPiece[]): CompiledFloor {
 
   const sample = (x: number, y: number): number => {
     let d = Infinity
-    for (const entry of entries) {
-      const c = entry.culled
-      const outside = x < c.minX || x > c.maxX || y < c.minY || y > c.maxY
-      const p = outside ? Math.max(distanceToBounds(entry.bounds, x, y), CULL_MARGIN) : pieceDistance(entry.piece, x, y)
-      d = entry.piece.op === 'add' ? Math.min(d, p) : Math.max(d, -p)
-    }
+    for (const entry of entries) d = comAPeca(d, entry, x, y)
     return d
   }
 
@@ -534,5 +557,5 @@ export function compileFloor(pieces: FloorPiece[]): CompiledFloor {
     if (noise && noise.amplitude > 0 && noise.scale > 0) noiseSlope = Math.max(noiseSlope, (NOISE_SLOPE * noise.amplitude) / noise.scale)
   }
 
-  return { sample, bounds, lipschitz: (1 + noiseSlope) * LIPSCHITZ_SAFETY }
+  return { sample, bounds, lipschitz: (1 + noiseSlope) * LIPSCHITZ_SAFETY, pecas: entries }
 }

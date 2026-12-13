@@ -1,14 +1,17 @@
 import type { FloorPiece, RegionPoint } from '../types/map'
+import { amostrasDoChao, DEFAULT_STEP, sampleFloorGrid } from './floorAmostras'
 import { compileFloor, type CompiledFloor } from './floorSdf'
 import { simplifyPolygon } from './regionSmoothing'
 
 /**
  * Extrai o contorno do chão (lib/floorSdf.ts) em anéis fechados: amostra a
- * distância numa grade e roda marching squares com interpolação linear. Anel
+ * distância numa grade (lib/floorAmostras.ts) e roda marching squares com interpolação linear. Anel
  * externo e buraco saem com orientação oposta; `buildFloorOutline` agrupa cada
  * buraco dentro do menor anel externo que o contém, que é o formato que o
  * render (pixi/drawFloor.ts) precisa para `fill()` + `cut()`.
  */
+
+export { sampleFloorGrid }
 
 export interface FloorPolygon {
   outer: RegionPoint[]
@@ -43,7 +46,6 @@ export function mapFloorClip(map: { width: number; height: number; grid: number 
   return maxX > 0 && maxY > 0 ? { minX: 0, minY: 0, maxX, maxY } : undefined
 }
 
-const DEFAULT_STEP = 2
 const DEFAULT_TOLERANCE = 0.35
 
 export function signedArea(ring: RegionPoint[]): number {
@@ -160,107 +162,6 @@ export function marchingSquares(
   return rings
 }
 
-/** Uma amostra grossa a cada tantas finas (no passo padrão ou menor). */
-const COARSE_FACTOR = 8
-
-/**
- * Fator da grade grossa para o passo fino. Até o passo padrão, os 8 de
- * sempre. Acima dele (chão grande, ver `floorSampleStep`) a célula grossa
- * fica nos mesmos ~16 px de mundo: com 8 passos de 7 px ela passava do quanto
- * a distância dos blocos enxerga (2 casas, `blocosDistance`), nenhuma célula
- * grossa saía "toda dentro" e o chão inteiro era amostrado fino. O resultado
- * é o mesmo com qualquer fator; muda só quanto se amostra.
- */
-function coarseFactorFor(step: number): number {
-  if (step <= DEFAULT_STEP) return COARSE_FACTOR
-  return Math.max(2, Math.round((COARSE_FACTOR * DEFAULT_STEP) / step))
-}
-
-/**
- * Amostra o campo na grade fina, mas só calcula de verdade perto da borda.
- * Primeiro amostra uma grade grossa; numa célula grossa em que algum canto tem
- * |d| maior que o quanto o campo consegue variar até qualquer ponto da célula
- * (mais 2 passos finos de folga), o sinal é o mesmo na célula inteira e nenhuma
- * aresta fina dali cruza a borda — as amostras finas recebem só esse sinal.
- * O resultado dá exatamente os mesmos anéis que amostrar tudo.
- */
-export function sampleFloorGrid(
-  compiled: CompiledFloor,
-  originX: number,
-  originY: number,
-  cols: number,
-  rows: number,
-  step: number,
-): Float32Array {
-  const { sample, lipschitz } = compiled
-  const coarseFactor = coarseFactorFor(step)
-  const coarseStep = step * coarseFactor
-  const coarseCols = Math.ceil((cols - 1) / coarseFactor) + 1
-  const coarseRows = Math.ceil((rows - 1) / coarseFactor) + 1
-  const coarse = new Float32Array(coarseCols * coarseRows)
-  for (let cj = 0; cj < coarseRows; cj += 1) {
-    for (let ci = 0; ci < coarseCols; ci += 1) {
-      coarse[cj * coarseCols + ci] = sample(originX + ci * coarseStep, originY + cj * coarseStep)
-    }
-  }
-
-  const reach = lipschitz * (coarseStep * Math.SQRT2 + 2 * step)
-  const uniformSign = new Float32Array((coarseCols - 1) * (coarseRows - 1))
-  for (let cj = 0; cj + 1 < coarseRows; cj += 1) {
-    for (let ci = 0; ci + 1 < coarseCols; ci += 1) {
-      // O canto de maior |d| (o primeiro, no empate), sem montar lista por célula.
-      let strongest = coarse[cj * coarseCols + ci]
-      const b1 = coarse[cj * coarseCols + ci + 1]
-      if (Math.abs(b1) > Math.abs(strongest)) strongest = b1
-      const b2 = coarse[(cj + 1) * coarseCols + ci]
-      if (Math.abs(b2) > Math.abs(strongest)) strongest = b2
-      const b3 = coarse[(cj + 1) * coarseCols + ci + 1]
-      if (Math.abs(b3) > Math.abs(strongest)) strongest = b3
-      uniformSign[cj * (coarseCols - 1) + ci] = Math.abs(strongest) > reach ? Math.sign(strongest) : 0
-    }
-  }
-
-  const values = new Float32Array(cols * rows)
-  const probe = step * SEAM_PROBE_FRACTION
-  // A coluna grossa de cada coluna fina, contada uma vez (era a cada amostra).
-  const colunaGrossa = new Int32Array(cols)
-  for (let i = 0; i < cols; i += 1) colunaGrossa[i] = Math.min(Math.floor(i / coarseFactor), coarseCols - 2)
-  for (let j = 0; j < rows; j += 1) {
-    const cj = Math.min(Math.floor(j / coarseFactor), coarseRows - 2)
-    const linhaGrossa = cj * (coarseCols - 1)
-    const linha = j * cols
-    for (let i = 0; i < cols; i += 1) {
-      const sign = uniformSign[linhaGrossa + colunaGrossa[i]]
-      values[linha + i] = sign !== 0 ? sign * coarseStep : sampleAcrossSeam(sample, originX + i * step, originY + j * step, probe)
-    }
-  }
-  return values
-}
-
-/** Módulo abaixo do qual a amostra está EM CIMA de uma borda (e pode ser costura). */
-const SEAM_ZERO = 1e-6
-/** Distância das amostras de prova da costura, em fração do passo da grade. */
-const SEAM_PROBE_FRACTION = 0.25
-
-/**
- * COSTURA entre peças que se tocam. Na divisa de duas peças encostadas (o
- * balde enche exatamente o vão que o chão em volta deixa) a distância das duas
- * é 0, e 0 conta como fora: saía uma linha de contorno no meio do chão, que o
- * render desenha e a visão (`lib/visibility.ts`) usa como parede. Amostra em
- * cima de borda vira "dentro" quando há chão dos DOIS lados dela, na
- * horizontal ou na vertical, ou nas QUATRO diagonais (o canto onde duas
- * divisas se cruzam, em que as provas em cruz caem de novo em borda). Na borda
- * de verdade um dos lados é vazio, e ela fica como estava.
- */
-function sampleAcrossSeam(sample: CompiledFloor['sample'], x: number, y: number, probe: number): number {
-  const value = sample(x, y)
-  if (Math.abs(value) > SEAM_ZERO || value < 0) return value
-  const inside = (dx: number, dy: number): boolean => sample(x + dx * probe, y + dy * probe) < 0
-  const across =
-    (inside(-1, 0) && inside(1, 0)) || (inside(0, -1) && inside(0, 1)) || (inside(-1, -1) && inside(1, -1) && inside(1, 1) && inside(-1, 1))
-  return across ? -SEAM_ZERO : value
-}
-
 function intersectBounds(a: FloorClip, b: FloorClip): FloorClip | null {
   const minX = Math.max(a.minX, b.minX)
   const minY = Math.max(a.minY, b.minY)
@@ -328,7 +229,7 @@ export function aneisDoCampo(compiled: CompiledFloor, options: ContourOptions = 
   const originY = Math.floor(bounds.minY / step) * step - step * 2
   const cols = Math.ceil((bounds.maxX - originX) / step) + 3
   const rows = Math.ceil((bounds.maxY - originY) / step) + 3
-  const values = sampleFloorGrid(compiled, originX, originY, cols, rows, step)
+  const values = amostrasDoChao(compiled, originX, originY, cols, rows, step)
   // Interseção de campos de distância: o maior valor vence, e a borda do mapa
   // vira contorno interpolado como qualquer outra borda do chão.
   if (clip) {

@@ -114,31 +114,86 @@ export function buildBlocosShape(cell: number, blocos: readonly Bloco[]): Blocos
   return { kind: 'blocos', cell, cells: unicos.map((b) => ({ col: b.col, row: b.row })) }
 }
 
-/**
- * Índice das células por referência da forma. A store é imutável — forma
- * editada é objeto novo — então a própria referência é a chave do cache, sem
- * invalidação manual (mesmo truque de `polygonDistanceCache` em floorSdf.ts).
- */
-const cacheDeCelulas = new WeakMap<object, Set<number>>()
+/** A célula tem chão. Os quatro de baixo: o lado dela faz divisa com célula vazia, ou seja, é borda. */
+const CHEIA = 16
+const BORDA_DE_CIMA = 1
+const BORDA_DE_BAIXO = 2
+const BORDA_DA_ESQUERDA = 4
+const BORDA_DA_DIREITA = 8
 
 /**
- * Chave NUMÉRICA da célula, só para o índice da distância: ela roda até 125
- * vezes por amostra do campo, e a chave em texto (`chaveDoBloco`) criava uma
- * string a cada consulta. Cabe com folga em 2^53 para |col|, |row| < 2^20.
+ * As células com chão e os lados de borda de cada uma, em bits, por referência
+ * da forma. A store é imutável — forma editada é objeto novo — então a própria
+ * referência é a chave do cache, sem invalidação manual (mesmo truque de
+ * `polygonDistanceCache` em floorSdf.ts). `densa` é a caixa inteira, um byte por
+ * célula; a forma com células soltas muito longe umas das outras (caixa acima
+ * de `TETO_DA_CAIXA`) fica em `soltas`, só com as cheias.
  */
+interface BordasDosBlocos {
+  readonly col0: number
+  readonly row0: number
+  readonly cols: number
+  readonly rows: number
+  readonly densa: Uint8Array | null
+  readonly soltas: ReadonlyMap<number, number> | null
+}
+const cacheDeBordas = new WeakMap<object, BordasDosBlocos>()
+
+/** Um mapa de 1000 × 1000 casas pintado em meia casa ainda cabe (4 MB, um byte por célula). */
+const TETO_DA_CAIXA = 2 ** 22
+
+/** Chave NUMÉRICA da célula solta (a em texto cria uma string a cada consulta). Cabe com folga em 2^53 para |col|, |row| < 2^20. */
 const DESLOCAMENTO_DA_CHAVE = 2 ** 20
 const LARGURA_DA_CHAVE = 2 ** 21
 function chaveNumerica(col: number, row: number): number {
   return (col + DESLOCAMENTO_DA_CHAVE) * LARGURA_DA_CHAVE + (row + DESLOCAMENTO_DA_CHAVE)
 }
 
-function celulasDe(shape: BlocosShape): Set<number> {
-  let celulas = cacheDeCelulas.get(shape)
-  if (!celulas) {
-    celulas = new Set(shape.cells.map((c) => chaveNumerica(c.col, c.row)))
-    cacheDeCelulas.set(shape, celulas)
+function bitsDaCelula(bordas: BordasDosBlocos, col: number, row: number): number {
+  const c = col - bordas.col0
+  const r = row - bordas.row0
+  if (c < 0 || r < 0 || c >= bordas.cols || r >= bordas.rows) return 0
+  return bordas.densa !== null ? bordas.densa[r * bordas.cols + c] : (bordas.soltas?.get(chaveNumerica(col, row)) ?? 0)
+}
+
+function bordasDe(shape: BlocosShape): BordasDosBlocos {
+  const guardadas = cacheDeBordas.get(shape)
+  if (guardadas !== undefined) return guardadas
+  let minCol = Infinity
+  let minRow = Infinity
+  let maxCol = -Infinity
+  let maxRow = -Infinity
+  for (const c of shape.cells) {
+    minCol = Math.min(minCol, c.col)
+    minRow = Math.min(minRow, c.row)
+    maxCol = Math.max(maxCol, c.col)
+    maxRow = Math.max(maxRow, c.row)
   }
-  return celulas
+  const vazia = shape.cells.length === 0
+  const col0 = vazia ? 0 : minCol
+  const row0 = vazia ? 0 : minRow
+  const cols = vazia ? 0 : maxCol - minCol + 1
+  const rows = vazia ? 0 : maxRow - minRow + 1
+  const densa = Number.isInteger(cols) && Number.isInteger(rows) && cols * rows <= TETO_DA_CAIXA ? new Uint8Array(cols * rows) : null
+  const soltas = densa === null ? new Map<number, number>() : null
+  const bordas = { col0, row0, cols, rows, densa, soltas }
+  const gravar = (c: Bloco, bits: number): void => {
+    if (densa !== null) densa[(c.row - row0) * cols + (c.col - col0)] = bits
+    else soltas?.set(chaveNumerica(c.col, c.row), bits)
+  }
+  for (const c of shape.cells) gravar(c, CHEIA)
+  for (const c of shape.cells) {
+    gravar(
+      c,
+      CHEIA |
+        (bitsDaCelula(bordas, c.col, c.row - 1) === 0 ? BORDA_DE_CIMA : 0) |
+        (bitsDaCelula(bordas, c.col, c.row + 1) === 0 ? BORDA_DE_BAIXO : 0) |
+        (bitsDaCelula(bordas, c.col - 1, c.row) === 0 ? BORDA_DA_ESQUERDA : 0) |
+        (bitsDaCelula(bordas, c.col + 1, c.row) === 0 ? BORDA_DA_DIREITA : 0),
+    )
+  }
+  cacheDeBordas.set(shape, bordas)
+  return bordas
 }
 
 /** Quantas células em volta a distância olha. Ver `blocosDistance`. */
@@ -172,25 +227,27 @@ function distanciaAoSegmento(px: number, py: number, x0: number, y0: number, x1:
  */
 export function blocosDistance(shape: BlocosShape, x: number, y: number): number {
   const { cell } = shape
-  const celulas = celulasDe(shape)
+  const bordas = bordasDe(shape)
   const col = Math.floor(x / cell)
   const row = Math.floor(y / cell)
   const teto = JANELA_EM_CELULAS * cell
   let melhor = teto
   for (let c = col - JANELA_EM_CELULAS; c <= col + JANELA_EM_CELULAS; c += 1) {
     for (let r = row - JANELA_EM_CELULAS; r <= row + JANELA_EM_CELULAS; r += 1) {
-      if (!celulas.has(chaveNumerica(c, r))) continue
+      const bits = bitsDaCelula(bordas, c, r)
+      // Vazia, ou cheia cercada de cheias (o miolo): nenhum lado dela é borda.
+      if (bits === 0 || bits === CHEIA) continue
       const x0 = c * cell
       const y0 = r * cell
       const x1 = x0 + cell
       const y1 = y0 + cell
-      if (!celulas.has(chaveNumerica(c, r - 1))) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y0, x1, y0))
-      if (!celulas.has(chaveNumerica(c, r + 1))) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y1, x1, y1))
-      if (!celulas.has(chaveNumerica(c - 1, r))) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y0, x0, y1))
-      if (!celulas.has(chaveNumerica(c + 1, r))) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x1, y0, x1, y1))
+      if ((bits & BORDA_DE_CIMA) !== 0) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y0, x1, y0))
+      if ((bits & BORDA_DE_BAIXO) !== 0) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y1, x1, y1))
+      if ((bits & BORDA_DA_ESQUERDA) !== 0) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x0, y0, x0, y1))
+      if ((bits & BORDA_DA_DIREITA) !== 0) melhor = Math.min(melhor, distanciaAoSegmento(x, y, x1, y0, x1, y1))
     }
   }
-  return celulas.has(chaveNumerica(col, row)) ? -melhor : melhor
+  return bitsDaCelula(bordas, col, row) !== 0 ? -melhor : melhor
 }
 
 export interface RetanguloDeBlocos {
@@ -201,7 +258,7 @@ export interface RetanguloDeBlocos {
 }
 
 /**
- * Retângulo e centro por referência da forma, como `cacheDeCelulas`. O centro
+ * Retângulo e centro por referência da forma, como `cacheDeBordas`. O centro
  * entra em TODA amostra do campo de distância (`pieceDistance` →
  * `shapeCenter`): sem o cache, cada amostra varria as células inteiras, e um
  * balde de 100×100 casas levava 10 s para contornar (medido 03/10/2026).
