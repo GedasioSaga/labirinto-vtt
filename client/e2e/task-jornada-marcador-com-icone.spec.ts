@@ -27,11 +27,13 @@
 // a foto do recorte mostra. Nada de store, nada de `dispatchEvent`, nada de
 // `evaluate` que escreve.
 //
-// Os três pontos ficam longe do painel da esquerda (que cobre o canvas até
-// x~240) e afastados 240 px entre si, para os recortes de 80 px nunca se
-// tocarem.
+// Os três pontos ficam longe do livro do mestre (que cobre o canvas até
+// x~330) e afastados 240 px entre si, para os recortes de 80 px nunca se
+// tocarem. A câmera vai a 100% e a grade é desligada na página Cena: com o mapa
+// encaixado (uns 42%) e a grade à mostra, o fundo dos três pontos não é igual.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
 
 /** Onde cada marcador é cravado, em px do canvas. */
 const P1 = { x: 520, y: 380 }
@@ -151,12 +153,28 @@ async function pegarFerramentaDeMarcador(page: Page): Promise<void> {
   await ferramenta.click()
 }
 
-/** Crava um marcador no ponto e confere que o painel dele abriu. */
+/** Câmera a 100% (Ctrl+0) e grade desligada na página Cena: o fundo vazio fica liso e igual nos três pontos. */
+async function prepararATela(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+  await abrirPaginaDoLivro(page, 'Cena')
+  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
+  await grade.locator('.lb-switch__track').click()
+  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  await abrirPaginaDoLivro(page, 'Ficha')
+}
+
+/**
+ * Crava um marcador no ponto, abre-o e confere que o painel dele abriu. Cravar não seleciona mais
+ * (decisão 15 de 12/11/2026, 804ebc558): o segundo toque, com a mesma ferramenta, é que abre o pino.
+ * A ficha da FERRAMENTA também se chama "Pino"; só a de um pino aberto tem como apagá-lo.
+ */
 async function cravarMarcador(page: Page, caixa: { x: number; y: number }, ponto: Ponto): Promise<void> {
   await tocarComoPessoa(page, caixa.x + ponto.x, caixa.y + ponto.y)
+  await tocarComoPessoa(page, caixa.x + ponto.x, caixa.y + ponto.y)
   await expect(
-    page.getByRole('heading', { name: NOME_DA_FERRAMENTA }),
-    `cravar em (${ponto.x}, ${ponto.y}) não abriu o painel do marcador: nada foi criado`,
+    livroDoMestre(page).getByRole('button', { name: /^Apagar pino/ }).first(),
+    `cravar em (${ponto.x}, ${ponto.y}) e tocar ali de novo não abriu o painel do marcador: nada foi criado`,
   ).toBeVisible({ timeout: 5000 })
 }
 
@@ -177,6 +195,7 @@ test('CONTROLE POSITIVO: o mapa abre e o marcador genérico de hoje aparece onde
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await prepararATela(page)
   const caixa = await caixaDoCanvas(page)
   expect(
     Math.min(caixa.width, caixa.height),
@@ -203,6 +222,7 @@ test('dois marcadores com ícones diferentes desenham diferente entre si e difer
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await prepararATela(page)
   const caixa = await caixaDoCanvas(page)
   await pegarFerramentaDeMarcador(page)
 
