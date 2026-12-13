@@ -23,11 +23,12 @@ export interface ContextoDaMemoria {
   tokenPisoOf: (tokenId: string, map: MapData) => number
   floorMapOf: (playerId: string, map: MapData) => MapData
   ownsTokenIn: (playerId: string, scene: HostScene) => boolean
+  levarPlanta: (de: PlayerMemory, para: PlayerMemory) => void
 }
 
 export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
   const {
-    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, ownsTokenIn,
+    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, ownsTokenIn, levarPlanta,
   } = ctx
 
   const existingMemory = (playerId: string, map: MapData, piso: number = pisoOf(playerId, map)): PlayerMemory | undefined => {
@@ -46,6 +47,8 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       // A visão da planta velha não vale na nova: o próximo snapshot manda a de agora.
       memory = { ...stored, key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)), vision: [] }
       byScene.set(memoryId, memory)
+      // A planta lembrada também: sem ela o próximo recorte mostraria a de agora, com o que o mestre mudou longe dele.
+      levarPlanta(stored, memory)
     }
     // Memória da mesa retomada: o que o mestre escondeu desde a gravação (zona
     // oculta, sala secreta fechada) NÃO sai dela. Ele viu chão ali, e o buraco

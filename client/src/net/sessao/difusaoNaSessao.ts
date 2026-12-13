@@ -80,6 +80,7 @@ export interface ContextoDaDifusao {
   avancarRev: () => void
   lerWaitsEndedInViews: () => boolean
   zerarWaitsEndedInViews: () => void
+  verAVoltaDaMesa: (world: HostWorld) => void
 }
 
 export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
@@ -91,7 +92,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, avancarRev,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -236,6 +237,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       // Nome de cena só faz sentido com aventura: no mapa solto todo mundo está no mesmo lugar.
       const withScenes = world !== null && world.open.sceneId !== null
       if (world !== null) pruneDestinations(world)
+      // MESA RETOMADA: a ponte pede a lista assim que a sala abre, antes de qualquer jogador; é o andar desse momento que eles lembram.
+      if (world !== null) verAVoltaDaMesa(world)
       return [...players.values()]
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => {

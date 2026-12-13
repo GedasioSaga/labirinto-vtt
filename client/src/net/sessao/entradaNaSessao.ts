@@ -19,6 +19,8 @@ import { type PlayerRecord, type PendingLetter, type SecretCheckRecord, type Pla
 import { type SavedSeat, type SavedSeatExploration, type SavedSeatNotes } from '../../lib/savedTable'
 import { normalizeName } from './utilidadesDaSessao'
 import { type PlayerMemory, restoredMemoryOf, inheritMemory } from '../memoriaNoHost'
+import { type PlanMemory } from '../../lib/fogFilter'
+import { somarPlantas } from './plantaLembradaNaSessao'
 import { MY_NOTES_MIN_INTERVAL_MS, MY_NOTES_MAX, type PersonalNote } from '../../lib/minhasNotas'
 import { personagensDoNome } from '../../lib/livros/jogadores'
 import { type Personagem } from '../../lib/personagem'
@@ -132,6 +134,10 @@ export interface ContextoDaEntrada {
   forgetTradesOf: (playerId: string) => void
   forgetTravelsOf: (playerId: string) => void
   puzzleNaVolta: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
+  voltouComAMesa: (memory: PlayerMemory, mapId: string, world: HostWorld) => void
+  plantaEmDia: (memory: PlayerMemory) => boolean
+  guardarPlanta: (memory: PlayerMemory, plan: PlanMemory) => void
+  levarPlanta: (de: PlayerMemory, para: PlayerMemory) => void
 }
 
 export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
@@ -148,6 +154,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
+    voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta,
   } = ctx
 
   const clampRadius = (radius: number): number => Math.min(VISION_RADIUS_MAX, Math.max(VISION_RADIUS_MIN, radius))
@@ -292,7 +299,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
    * devolvidas), que nunca ficam de fora, como em `memoryFor`. Cena com fio
    * torto fica de fora; as outras voltam. Devolve os ids das cenas restauradas.
    */
-  const restoreMemories = (playerId: string, exploration: SavedSeatExploration, withSeatTokens: ReadonlySet<string>): string[] => {
+  const restoreMemories = (playerId: string, exploration: SavedSeatExploration, withSeatTokens: ReadonlySet<string>, world: HostWorld): string[] => {
     const byScene = memories.get(playerId) ?? new Map<string, PlayerMemory>()
     const restored: string[] = []
     const firstNewest = exploration.scenes.length - MAX_SCENE_MEMORIES_PER_PLAYER
@@ -301,7 +308,9 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       const memory = restoredMemoryOf(scene)
       if (memory === null) continue
       byScene.delete(scene.mapId)
-      byScene.set(scene.mapId, { ...memory, place: nextPlaceId(playerId) })
+      const daMesa: PlayerMemory = { ...memory, place: nextPlaceId(playerId) }
+      byScene.set(scene.mapId, daMesa)
+      voltouComAMesa(daMesa, scene.mapId, world)
       restored.push(scene.mapId)
     }
     if (byScene.size > 0) memories.set(playerId, byScene)
@@ -331,7 +340,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     const exploration = pendingExploration.get(wanted)
     pendingExploration.delete(wanted)
     const withSeatTokens = new Set(allScenes(world).filter((scene) => scene.map.tokens.some((token) => given.includes(token.id))).map(sceneKey))
-    const restoredMapIds = exploration === undefined ? [] : restoreMemories(record.playerId, exploration, withSeatTokens)
+    const restoredMapIds = exploration === undefined ? [] : restoreMemories(record.playerId, exploration, withSeatTokens, world)
     claimedSeats.set(record.playerId, { seat, given, exploration, restoredMapIds })
     ownership[record.playerId] = [...new Set([...(ownership[record.playerId] ?? []), ...given])]
     if (seat.visionRadius !== null) visionOverrides.set(record.playerId, clampRadius(seat.visionRadius))
@@ -784,11 +793,16 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     for (const [mapId, memory] of inherited) {
       const mine = own.get(mapId)
       if (mine === undefined) {
-        merged.set(mapId, { ...memory, vision: [], seenRooms: new Set(memory.seenRooms), place: nextPlaceId(heirId) })
+        const herdada: PlayerMemory = { ...memory, vision: [], seenRooms: new Set(memory.seenRooms), place: nextPlaceId(heirId) }
+        merged.set(mapId, herdada)
+        levarPlanta(memory, herdada)
         continue
       }
       if (mine.key !== memory.key) continue
+      // A planta soma junto com as células: sem ela, o que só `fromId` viu chegaria como está agora no mapa do mestre.
+      const asDuasEmDia = plantaEmDia(mine) && plantaEmDia(memory)
       inheritMemory(mine, memory, [])
+      if (asDuasEmDia) guardarPlanta(mine, somarPlantas(mine.plan, memory.plan))
       for (const room of memory.seenRooms) mine.seenRooms.add(room)
     }
     for (const [mapId, memory] of own) merged.set(mapId, memory)

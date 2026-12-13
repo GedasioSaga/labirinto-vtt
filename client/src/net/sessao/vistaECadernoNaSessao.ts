@@ -1,6 +1,6 @@
 import { type HostScene, type HostWorld, allScenes, sceneKey } from './mundoDaSessao'
-import { type OwnTokenElsewhere, filterMapForPlayer, ownTokensInView, fichasNaCamadaDoJogador, sceneNameForPlayer, type PlayerMapView, roomClueForPlayer, type PlayerClueContent, filterFloorMemory } from '../../lib/fogFilter'
-import { type ViewInputs, sameViewInputs, explorationGrewSince } from '../telaEnviadaNoHost'
+import { type OwnTokenElsewhere, filterMapForPlayer, ownTokensInView, fichasNaCamadaDoJogador, sceneNameForPlayer, type PlayerMapView, roomClueForPlayer, type PlayerClueContent, type FloorMemoryView } from '../../lib/fogFilter'
+import { type ViewInputs, sameViewInputs } from '../telaEnviadaNoHost'
 import { type HostMessage, type ClueEntry, type NoteEntry, NOTEBOOK_MAX_NOTES, type FloorsWire, type FloorMemoryWire } from '../protocol'
 import { type PecaDeColecao, progressoDasColecoes, guardarPeca, type ColecoesDoJogador } from '../../lib/colecao'
 import { CLUEBOOK_MAX_CLUES } from '../../lib/clues'
@@ -53,7 +53,7 @@ export interface ContextoDaVistaECaderno {
   pausedSent: Map<string, boolean>
   pendingNotes: Map<string, NoteEntry>
   planGrants: Map<string, Set<string>>
-  bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array>
+  vistaDoAndar: (playerId: string, map: MapData, memory: PlayerMemory) => FloorMemoryView
 }
 
 export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
@@ -61,7 +61,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lerViewEpoch, formasDoMapa,
     pastilhasDoMapa, aurasDoMapa, ocupadasPorOutros, lastViews, toldScene, noteSceneOf, seenPins, telaDoJogador, snapshotFor,
     pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters, statusOf, notebooks,
-    lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, bitsAtLastCut,
+    lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar,
   } = ctx
 
   const ownsTokenIn = (playerId: string, scene: HostScene): boolean => {
@@ -406,19 +406,8 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
       // memória é a do térreo — a do piso da ficha dele lá recortaria o térreo pelo que ele viu em cima.
       const memory = existingMemory(playerId, other.map, 0)
       if (memory === undefined) continue
-      // "QUEM VÊ": pino escolhido só para outro jogador não sai nem pela memória do andar.
-      // O que ele LEMBRA de lá, como no recorte do andar em que está (`snapshotFor`): sem a planta lembrada a aba
-      // mostrava o PRESENTE, com a parede, o pino e o texto que o mestre pôs depois que ele saiu. O explorado que cresceu
-      // sem ele ver (mapa dado, planta revelada) ainda não tem planta lembrada: aí vale o presente, como lá.
-      const view = filterFloorMemory(other.map, memory.exp, memory.doors, {
-        pinAudiences,
-        playerId,
-        seenRooms: memory.seenRooms,
-        enteredRooms: enteredRooms.get(playerId)?.get(other.map.id),
-        discoveredSecretRooms: memory.secretRooms,
-        remembered: explorationGrewSince(memory.exp, bitsAtLastCut.get(memory)) ? undefined : memory.plan,
-        seenMarks: memory.marcas,
-      })
+      // O que ele LEMBRA de lá, nunca o andar de agora (`plantaLembradaNaSessao.ts`).
+      const view = vistaDoAndar(playerId, other.map, memory)
       outros.push({ rotulo: floor.rotulo, map: view.map, explored: encodeExploration(memory.exp), concealed: view.concealed })
     }
     if (outros.length === 0) return undefined

@@ -30,6 +30,7 @@ import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
 import { criarEntradaNaSessao } from './sessao/entradaNaSessao'
 import { criarRecorteNaSessao } from './sessao/recorteNaSessao'
 import { criarMemoriaNaSessao } from './sessao/memoriaNaSessao'
+import { criarPlantaLembradaNaSessao } from './sessao/plantaLembradaNaSessao'
 import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSessao'
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
@@ -171,12 +172,17 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /** O mapa como o jogador o vê: só o piso dele (mapa de um piso só volta ele mesmo). */
   const floorMapOf = (playerId: string, map: MapData): MapData => mapaDoPiso(map, pisoOf(playerId, map))
 
+  // PLANTA LEMBRADA: a aba de outro andar mostra o que ele viu lá (sessao/plantaLembradaNaSessao.ts).
+  const { verAVoltaDaMesa, voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta, vistaDoAndar } = criarPlantaLembradaNaSessao({
+    bitsAtLastCut, pinAudiences, enteredRooms, mesaGuardada: pendingExploration.size > 0,
+  })
+
   // MEMÓRIA: o que cada jogador e cada ficha lembram de cada cena (sessao/memoriaNaSessao.ts).
   const {
     existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram, inheritFromTokens,
     recordTokenMemories, nextPlaceId, giftMemoryFor,
   } = criarMemoriaNaSessao({
-    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf,
+    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, levarPlanta,
     // Declarada mais abaixo: entra por uma seta (só roda depois de a sessão montar).
     ownsTokenIn: (...args) => ownsTokenIn(...args),
   })
@@ -190,7 +196,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarVistaECadernoNaSessao({
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
-    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, bitsAtLastCut,
+    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar,
     lerViewEpoch: () => viewEpoch,
     formasDoMapa: (...args) => formasDoMapa(...args),
     pastilhasDoMapa: (...args) => pastilhasDoMapa(...args),
@@ -609,6 +615,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
+    voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta,
   })
 
   // ROTA NA SESSÃO (sessao/rotaNaSessao.ts).
@@ -674,7 +681,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
-    dropPlanGrants, ferrolhos, podarFerrolhosDe, avancarViewEpoch: () => {
+    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, avancarViewEpoch: () => {
       viewEpoch += 1
     },
   })
@@ -687,7 +694,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
-    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory,
+    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa,
     avancarBroadcastsFeitos: () => {
       broadcastsFeitos += 1
     },

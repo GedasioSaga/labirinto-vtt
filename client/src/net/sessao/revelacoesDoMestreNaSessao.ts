@@ -54,6 +54,7 @@ export interface ContextoDasRevelacoesDoMestre {
   dropPlanGrants: (playerId: string, sceneId: string | null) => void
   ferrolhos: Map<string, Map<string, Ferrolho>>
   podarFerrolhosDe: (world: HostWorld) => void
+  vistaDoAndar: (playerId: string, map: MapData, memory: PlayerMemory) => unknown
   avancarViewEpoch: () => void
 }
 
@@ -62,7 +63,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
-    dropPlanGrants, ferrolhos, podarFerrolhosDe, avancarViewEpoch,
+    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, avancarViewEpoch,
   } = ctx
 
   const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos'> = {
@@ -324,7 +325,14 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       if (memory === null) return { outbound: [], mapRefused: { playerId, reason: 'memoria-cheia' } }
       // O nicho da Sala que entra na zona oculta fica fora: o contorno dado iria inteiro para a memória dele.
       const contornos = rooms.map((r) => roomOutlineOutsideZones(map, r.points)).filter((contorno) => contorno !== null)
+      // MAPA POR ANDARES: a planta que ele lembra do andar fica guardada antes do papel, e a Sala dada soma nela como
+      // está agora. Guardada só no próximo recorte, ela traria o andar inteiro de então, com o que o mestre mudou.
+      const guardarPlantaDoAndar = (): void => {
+        if (map.andar !== undefined) vistaDoAndar(playerId, map, memory)
+      }
+      guardarPlantaDoAndar()
       markRings(memory.exp, contornos, blocked)
+      guardarPlantaDoAndar()
       // A memória mudou no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
       lastViews.delete(playerId)
       forgetSentView(playerId)
