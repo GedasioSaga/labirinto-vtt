@@ -5,13 +5,36 @@
  * o nome da carta não muda depois que ela entra na ordem, e por isso ainda se acha no texto.
  *
  * Serve às duas batalhas: a One Piece (`registroParaJogador`) e a Dragon Ball (`lib/dbt/batalha/vista.ts`).
- * Puro, sem import: o site do Lobby passa pelos dois.
+ * Puro: o site do Lobby passa pelos dois.
  */
+import { VULTO_NAME } from '../tokenVulto'
 
 /** A ficha que a tela dele não tem. */
 export const ALGUEM_FORA_DA_VISTA = 'alguém fora da vista'
 /** A ficha que a tela dele mostra sem nome, ou o nome de trabalho que duas fichas dividem e a linha não diz de qual é. */
 export const ALGUEM_SEM_NOME = 'alguém'
+
+/** A ficha como a batalha a conhece, para saber se a tela do jogador a mostra disfarçada. */
+export interface FichaNaLuta {
+  /** O nome do token na inclusão; ausente = a carta de uma batalha salva de antes não o guardou. */
+  nomeDoToken: string | undefined
+  nomeDaFicha: string | undefined
+  deJogador: boolean
+}
+
+/**
+ * A FICHA DISFARÇADA (0.6.39, vazamento 5): a tela dele a mostra como vulto, ou é de um colega que aparece com outro nome
+ * (ou sem nenhum). O mapa já a manda sem marca, pino e barra de vida (`lib/nevoa/faseDasFichasELuzes.ts`); a batalha segue a
+ * mesma regra, senão a equipe, a forma ou o retrato da carta diziam quem é. O NPC com outro nome não é disfarce: a forma e
+ * a equipe dele são para quem o vê (Q5).
+ */
+export function ehFichaDisfarcada(nomeNaTela: string, { nomeDoToken, nomeDaFicha, deJogador }: FichaNaLuta): boolean {
+  const naTela = nomeNaTela.trim()
+  if (naTela === nomeDoToken?.trim() || naTela === nomeDaFicha?.trim()) return false
+  if (naTela === VULTO_NAME) return true
+  // Sem o nome do token não dá para comparar: o da ficha de personagem pode ser outro sem disfarce nenhum.
+  return deJogador && (nomeDoToken !== undefined || naTela === '')
+}
 
 /** Um nome que os textos da batalha usam para uma ficha. A mesma ficha pode ter mais de um (o do token e o da ficha de personagem). */
 export interface NomeDeTrabalho {

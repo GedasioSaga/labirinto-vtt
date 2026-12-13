@@ -19,7 +19,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { escudoMaisAlto, type LinhaDoRegistro } from '../registro'
 import { recursoDoEscudo } from '../leituraDaFicha'
 import { ehImagemDaMesa, ehRefDeMidia } from '../../midia'
-import { ALGUEM_SEM_NOME } from '../nomesParaOJogador'
+import { ALGUEM_SEM_NOME, ehFichaDisfarcada } from '../nomesParaOJogador'
 
 /**
  * As cartas do recorte (corte de `vistaDoJogador.ts`, Fase 3): o lado, a forma e os selos da carta,
@@ -31,7 +31,16 @@ function ladoDa(carta: CartaDaOrdem, ctx: ContextoDoJogador): LadoNaCarta {
   if (ctx.meusTokens.has(carta.tokenId)) return 'eu'
   if (carta.personagemId === null) return 'outro'
   if (ctx.meusPersonagens.has(carta.personagemId)) return 'eu'
-  return ctx.aliados.has(carta.personagemId) ? 'aliado' : 'outro'
+  return ctx.aliados.has(carta.personagemId) && !ehDisfarce(carta, ctx) ? 'aliado' : 'outro'
+}
+
+/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele nunca é. */
+export function ehDisfarce(carta: CartaDaOrdem, ctx: ContextoDoJogador): boolean {
+  const nomeNaTela = ctx.tokensNoRecorte.get(carta.tokenId)
+  const minha = ctx.meusTokens.has(carta.tokenId) || (carta.personagemId !== null && ctx.meusPersonagens.has(carta.personagemId))
+  if (nomeNaTela === undefined || minha || carta.bando !== undefined) return false
+  const personagem = personagemDaCarta(carta, ctx)
+  return ehFichaDisfarcada(nomeNaTela, { nomeDoToken: carta.nome, nomeDaFicha: personagem?.nome, deJogador: personagem?.tipo === 'jogador' })
 }
 
 function personagemDaCarta(carta: CartaDaOrdem, ctx: ContextoDoJogador): Personagem | undefined {
@@ -46,7 +55,7 @@ export function formaNoControleDeOutro(carta: CartaDaOrdem, ctx: ContextoDoJogad
 
 /** F3: a forma (nome) e os selos que a carta mostra a quem a vê (Q5: também de NPC). Nada de número da ficha (os mods são deltas). */
 function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos: TurnosDaCena, ctx: ContextoDoJogador): void {
-  if (carta.personagemId !== null) {
+  if (carta.personagemId !== null && !ehDisfarce(carta, ctx)) {
     const forma = nomeDaFormaLigada(turnos.formas?.[carta.personagemId], personagemDaCarta(carta, ctx))
     const noTeto = forma?.slice(0, NOME_DA_FORMA_MAX) ?? ''
     // Cartão sem nome não sai: o fio recusa forma vazia e derrubaria o estado inteiro.
@@ -227,7 +236,7 @@ export function cartaParaJogador(carta: CartaDaOrdem, nome: string, ctx: Context
   // como dela, senão a carta dele saía sem equipe e a mira o punha do outro lado do NPC aliado (o Tree).
   // L6d (i): o encantado e o erguido mostram a equipe de quem os pôs, como a carta do mestre (`quemDaAEquipeNaCarta`).
   const doLado = carta.personagemId === null ? null : quemDaAEquipeNaCarta(carta.personagemId, carta.tokenId, turnos.selos, quemLutaPeloDono(turnos))
-  const equipe = doLado === null || ctx.equipes === undefined ? null : equipeDe(doLado, equipesNaLeitura(ctx.equipes, ctx.personagens))
+  const equipe = doLado === null || ctx.equipes === undefined || ehDisfarce(carta, ctx) ? null : equipeDe(doLado, equipesNaLeitura(ctx.equipes, ctx.personagens))
   // Cor e nome passam de novo pelos tetos: a equipe pode ter vindo da tela do mestre sem passar pelo arquivo.
   if (equipe !== null) saida.equipe = { nome: equipe.nome.trim().slice(0, NOME_DA_EQUIPE_MAX) || NOME_DA_EQUIPE_PADRAO, cor: corDaEquipe(equipe.cor) }
   if (carta.extra !== undefined) saida.extra = carta.extra.duracao
@@ -304,7 +313,9 @@ export function bandoParaJogador(carta: CartaDaOrdem, turnos: TurnosDaCena, ctx:
   const vistos = todos.filter((invocado) => ctx.tokensNoRecorte.has(invocado.tokenId)).slice(0, MEMBROS_DO_BANDO_MAX)
   if (nomeDoDono === undefined && vistos.length === 0) return null
   const donoPersonagemId = todos[0]?.donoPersonagemId ?? turnos.cartas.find((candidata) => candidata.tokenId === bando.donoTokenId)?.personagemId ?? null
-  const lado = ladoDoDono(donoPersonagemId, ctx)
+  // O dono disfarçado não é dito aliado pelo bando dele (e a vida dos invocados só sai de "eu" e de aliado).
+  const doDono = turnos.cartas.find((candidata) => candidata.tokenId === bando.donoTokenId && candidata.bando === undefined)
+  const lado = doDono !== undefined && ehDisfarce(doDono, ctx) ? 'outro' : ladoDoDono(donoPersonagemId, ctx)
   const recurso = recursoDeVida(ctx.sistema)
   const membros = vistos.map((invocado): MembroDoBandoParaJogador => {
     const membro: MembroDoBandoParaJogador = { tokenId: invocado.tokenId, nome: (ctx.tokensNoRecorte.get(invocado.tokenId) ?? invocado.nome).slice(0, NOME_NA_CARTA_MAX) }
@@ -336,7 +347,7 @@ export function aparenciasParaJogador(cartas: readonly CartaDaOrdem[], turnos: T
   const vistos = new Set<string>()
   for (const carta of cartas) {
     if (vistos.size >= APARENCIAS_MAX) break
-    if (carta.personagemId === null || vistos.has(carta.tokenId)) continue
+    if (carta.personagemId === null || vistos.has(carta.tokenId) || ehDisfarce(carta, ctx)) continue
     const imagem = aparenciaDaForma(turnos.formas[carta.personagemId], personagemDaCarta(carta, ctx))
     if (imagem === null || !ehImagemDaMesa(imagem)) continue
     aparencias[carta.tokenId] = imagem
@@ -351,7 +362,7 @@ export function retratosParaJogador(cartas: readonly CartaDaOrdem[], ctx: Contex
   let vistos = 0
   for (const carta of cartas) {
     if (vistos >= APARENCIAS_MAX) break
-    if (Object.hasOwn(retratos, carta.tokenId)) continue
+    if (Object.hasOwn(retratos, carta.tokenId) || ehDisfarce(carta, ctx)) continue
     const personagem = personagemDaCarta(carta, ctx)
     if (personagem?.tipo !== 'jogador' || !ehRefDeMidia(personagem.retrato)) continue
     retratos[carta.tokenId] = personagem.retrato

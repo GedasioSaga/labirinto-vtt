@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
- * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1 e 4): o recorte One Piece que
- * o jogador recebe não leva o nome de trabalho do NPC no registro, não diz quem o provocou se a tela dele não mostra.
- * O registro do mestre fica como sempre.
+ * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1, 4 e 5): o recorte One Piece que
+ * o jogador recebe não leva o nome de trabalho do NPC no registro, não diz quem o provocou se a tela dele não mostra, e
+ * não desfaz o disfarce de um colega (retrato, forma, equipe). O registro do mestre fica como sempre.
  */
 import { describe, expect, it } from 'vitest'
 import type { AjudaPendente, PedidoDeAcao, SeloDaBatalha } from './combate'
@@ -128,7 +128,7 @@ describe('a troca de nomes no texto pronto', () => {
   })
 })
 
-// ---- 4: duas jogadoras (Rosa, de quem olha, e Yume) e o Bastião, NPC
+// ---- 4 e 5: duas jogadoras (Rosa, de quem olha, e Yume) e o Bastião, NPC
 
 const ROSA = 'p_rosa'
 const YUME = 'p_yume'
@@ -192,6 +192,40 @@ describe('vazamento 4: quem provocou', () => {
       )
     expect(motivoPara(MESTRE)).toBe(`${PROVOCADO.nome}: só mira ${bastiaoProvocador.ficha.nome}`)
     expect(motivoPara({ tipo: 'jogador', playerId: 'jog_rosa', nome: 'Ana' })).toBe(`${PROVOCADO.nome}: só mira quem pôs`)
+  })
+})
+
+describe('vazamento 5: o disfarce do colega', () => {
+  const daYume = (nome: string) => {
+    const recorte = recorteDaRosa({ tok_rosa: 'Rosa', tok_yume: nome })
+    return { recorte, carta: recorte.cartas.find((carta) => carta.tokenId === 'tok_yume') }
+  }
+
+  it('com o rosto à vista, a carta leva a equipe, a forma e o retrato', () => {
+    const { recorte, carta } = daYume('Yume')
+    expect(carta).toMatchObject({ lado: 'aliado', personagemId: YUME, forma: FORMA.nome, equipe: { nome: 'Bando do Chapéu' } })
+    expect(recorte.retratos).toEqual({ tok_yume: RETRATO_DA_YUME })
+    expect(recorte.aparencias).toEqual({ tok_yume: RETRATO_DA_YUME })
+  })
+
+  it.each([['com outro nome', 'Mercador'], ['como vulto de perto', 'Vulto'], ['sem nome', '']])('%s, a carta não diz quem é', (_caso, nome) => {
+    const { recorte, carta } = daYume(nome)
+    expect(carta).toMatchObject({ nome, lado: 'outro' })
+    expect(carta).not.toHaveProperty('equipe')
+    expect(carta).not.toHaveProperty('forma')
+    expect(recorte.retratos).toBeUndefined()
+    expect(recorte.aparencias).toBeUndefined()
+    expect(JSON.stringify(recorte)).not.toContain(YUME)
+    // O lado NA LUTA fica (um número): é por ele que a mira cura a colega no escuro, como o host confere.
+    expect(carta?.ladoNaLuta).toBe(recorte.cartas.find((outra) => outra.tokenId === 'tok_rosa')?.ladoNaLuta)
+  })
+
+  it('a linha da ficha e o nome de quem joga também não contam de quem é o disfarce', () => {
+    const linha = (id: string, tipo: LinhaDoRegistro['tipo'], texto: string, personagemIds: string[]): LinhaDoRegistro => ({ id, seq: 1, quando: 0, rodada: 1, autor: { tipo: 'jogador', playerId: 'jog_yume', nome: 'Bia' }, tipo, texto, envolve: { tokenIds: ['tok_yume'], personagemIds }, reversao: { tipo: 'composta', partes: [] } })
+    const registro = [linha('linha_golpe', 'golpe', 'Yume usou Lâmina', []), linha('linha_ficha', 'ficha', 'Yume: HP 450 → 400', [YUME])]
+    const textos = (nome: string) => recorteDaRosa({ tok_rosa: 'Rosa', tok_yume: nome }, registro).registro.map((saida) => `${saida.autor}: ${saida.texto}`)
+    expect(textos('Yume')).toEqual(['Bia: Yume usou Lâmina', 'Bia: Yume: HP 450 → 400'])
+    expect(textos('Mercador')).toEqual(['Jogador: Mercador usou Lâmina'])
   })
 })
 

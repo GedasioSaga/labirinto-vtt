@@ -1,5 +1,5 @@
 import type { JudgeNaCena } from '../../batalha/judge'
-import { trocaDeNomes, type NomeDeTrabalho } from '../../batalha/nomesParaOJogador'
+import { ehFichaDisfarcada, trocaDeNomes, type NomeDeTrabalho } from '../../batalha/nomesParaOJogador'
 import { opcoesDeAcao } from './acoes'
 import { caEfetiva, casasDoDeslocamento, epTotal, temCondicao } from './contas'
 import type { FichaLida } from './leitura'
@@ -240,7 +240,14 @@ function ladoDe(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): LadoNaVistaDBT {
   if (ctx.meusTokens.has(c.id)) return 'eu'
   if (c.personagemId === null) return 'outro'
   if (ctx.meusPersonagens.has(c.personagemId)) return 'eu'
-  return ctx.aliados.has(c.personagemId) ? 'aliado' : 'outro'
+  return ctx.aliados.has(c.personagemId) && !ehDisfarce(c, ctx) ? 'aliado' : 'outro'
+}
+
+/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele nunca é. */
+function ehDisfarce(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
+  const nomeNaTela = ctx.tokensNoRecorte.get(c.id)
+  const minha = ctx.meusTokens.has(c.id) || (c.personagemId !== null && ctx.meusPersonagens.has(c.personagemId))
+  return nomeNaTela !== undefined && !minha && ehFichaDisfarcada(nomeNaTela, { nomeDoToken: c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
 }
 
 function fichaDoCombatente(c: CombatenteDBT, fichas: Fichas): FichaLida | null {
@@ -362,6 +369,8 @@ function cartasDaVista(cena: NucleoDBT, fichas: Fichas, ctx: ContextoDoJogadorDB
     const lado = ladoDe(c, ctx)
     const f = lado === 'outro' ? null : fichaDoCombatente(c, fichas)
     const agarrador = c.agarrado?.porId
+    // A forma e a foto dela diriam quem é a ficha disfarçada.
+    const transformacao = ehDisfarce(c, ctx) ? null : c.transformacao
     // O personagem só de "eu" e "aliado": o do inimigo (e o do NPC do lado dele) não sai do host.
     const personagemId = lado !== 'outro' && c.personagemId !== null && c.personagemId.length <= ID_DBT_MAX ? c.personagemId : null
     cartas.push({
@@ -377,8 +386,8 @@ function cartasDaVista(cena: NucleoDBT, fichas: Fichas, ctx: ContextoDoJogadorDB
         .filter((condicao) => condicao.id.length <= ID_DBT_MAX)
         .slice(0, CONDICOES_DBT_MAX)
         .map((condicao) => ({ id: condicao.id, condicao: condicao.condicao, nome: cortar(condicao.nome, NOME_DBT_MAX) })),
-      transformacao: c.transformacao === null ? null : cortar(c.transformacao.nome, NOME_DBT_MAX),
-      ...(c.transformacao?.imagem === undefined ? {} : { fotoDaForma: c.transformacao.imagem }),
+      transformacao: transformacao === null ? null : cortar(transformacao.nome, NOME_DBT_MAX),
+      ...(transformacao?.imagem === undefined ? {} : { fotoDaForma: transformacao.imagem }),
       voo: c.voo,
       situacao: c.morte.situacao,
       agarrado: c.agarrado !== null,
@@ -488,6 +497,13 @@ function nomeDoAutor(autor: AutorDBT): string {
   return autor.tipo === 'mestre' ? 'Mestre' : cortar(autor.nome, NOME_DBT_MAX)
 }
 
+/** Quem fez a linha de uma ficha disfarçada: o nome de quem joga diria de quem ela é. */
+const AUTOR_DISFARCADO = 'Jogador'
+
+function deOutroJogador(autor: AutorDBT, ctx: ContextoDoJogadorDBT): boolean {
+  return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId
+}
+
 /** Os nomes que os textos usam para cada ficha: os de quem está na luta e os de quem já saiu (a foto de cada linha). */
 function nomesDeTrabalho(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): NomeDeTrabalho[] {
   const nomes: NomeDeTrabalho[] = []
@@ -508,6 +524,7 @@ function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): Lin
   const porId = new Map(registro.map((linha) => [linha.id, linha]))
   const quem: AutorDBT = { tipo: 'jogador', playerId: ctx.playerId, nome: '' }
   // 0.6.39: o texto nasce com o nome de trabalho; basta uma ficha à vista para a linha sair, e as outras viram "alguém fora da vista".
+  const disfarcada = (id: string): boolean => Object.hasOwn(cena.combatentes, id) && ehDisfarce(cena.combatentes[id], ctx)
   const trocar = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   return linhasParaJogador(vistas)
     .filter((linha) => linha.id.length <= ID_DBT_MAX)
@@ -519,7 +536,7 @@ function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): Lin
         id: linha.id,
         rodada: linha.rodada,
         tipo: linha.tipo,
-        autor: original === undefined ? '' : nomeDoAutor(original.autor),
+        autor: original === undefined ? '' : deOutroJogador(original.autor, ctx) && original.envolve.tokenIds.some(disfarcada) ? AUTOR_DISFARCADO : nomeDoAutor(original.autor),
         texto: comNomes(linha.texto),
         detalhes: linha.detalhes.slice(0, DETALHES_MAX).map(comNomes),
         desfeita: linha.desfeita,

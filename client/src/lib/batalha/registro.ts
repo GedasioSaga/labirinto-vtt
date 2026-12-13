@@ -97,6 +97,8 @@ export interface ContextoDoRegistro {
   npcs: ReadonlySet<string>
   /** 0.6.39: troca o nome de trabalho no texto pelo que a tela dele mostra. Ausente = o texto sai como foi escrito (o site e a Arena, sem mestre). */
   nomes?: TrocaDeNomes
+  /** 0.6.39: as fichas que a tela dele mostra disfarçadas: o nome de quem joga não sai na linha que fala delas. Ausente = nenhuma. */
+  disfarcadas?: ReadonlySet<string>
 }
 
 function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
@@ -105,6 +107,11 @@ function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean 
   if (!personagemIds.every((id) => ctx.personagensVisiveis.has(id))) return false
   // Ficha de NPC é número que o jogador nunca vê (decisão 1), nem a do NPC que ele controla.
   return linha.tipo !== 'ficha' || !personagemIds.some((id) => ctx.npcs.has(id))
+}
+
+/** Quem fez a linha é outro jogador, e ela fala de uma ficha disfarçada: o nome dele diria de quem ela é. */
+function escondeOAutor({ autor, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
+  return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId && envolve.tokenIds.some((id) => ctx.disfarcadas?.has(id) === true)
 }
 
 /**
@@ -120,14 +127,16 @@ export function registroParaJogador(linhas: readonly LinhaDoRegistro[], ctx: Con
   for (let i = linhas.length - 1; i >= 0 && saem.length < REGISTRO_PARA_JOGADOR_MAX; i -= 1) {
     const linha = linhas[i]
     if (linha === undefined || !linhaVisivel(linha, ctx)) continue
+    const autor = nomeDoAutor(linha.autor)
+    const semAutor = escondeOAutor(linha, ctx)
     const paraJogador: LinhaParaJogador = {
       id: linha.id,
       rodada: linha.rodada,
-      autor: nomeNoFio(nomeDoAutor(linha.autor)),
+      autor: semAutor ? AUTOR_SEM_NOME : nomeNoFio(autor),
       texto: (ctx.nomes === undefined ? linha.texto : ctx.nomes(linha.texto, linha.envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX),
       podeDesfazer: podeDesfazer(linha, quem, ctx.minhaVez),
     }
-    if (linha.desfeita !== undefined) paraJogador.desfeita = { por: nomeNoFio(linha.desfeita.por) }
+    if (linha.desfeita !== undefined) paraJogador.desfeita = { por: semAutor && linha.desfeita.por === autor ? AUTOR_SEM_NOME : nomeNoFio(linha.desfeita.por) }
     saem.push(paraJogador)
   }
   return saem.reverse()

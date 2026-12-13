@@ -21,13 +21,13 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - Recursos e efeitos: `passivas.ts`, `selos.ts`, `condicoes.ts`, `transformacao.ts`, `invocacao.ts`, `agarrao.ts`, `judge.ts`, `equipes.ts`, `recursosDaBatalha.ts`.
   - `passivas.ts` (842) é fachada: reexporta os públicos de `daPassiva/` (importe de `passivas.ts`, como sempre): `gatilho.ts` (o gatilho da passiva de texto, as chaves em `lembradas` e o texto da tira) e `seloEPorTurno.ts` (o alvo, o selo sugerido, o efeito "a cada turno", as opções do Ativar e o que a M2 tira da peça Liga à mão). Fica em `passivas.ts`: a tira, os selos e lembretes na luta, a regra do pedido, o Tempo e a passiva montada com os gatilhos das peças.
   - `invocacao.ts` (806) é fachada: reexporta os públicos de `daInvocacao/` (importe de `invocacao.ts`, como sempre): `emCampo.ts` (quem está em campo, o Ultra, o nome numerado, os temporários) e `bando.ts` (a carta do bando, os erguidos, os bandos vazios, as ações do invocado). Fica em `invocacao.ts`: a leitura das opções, o pedido e o colocar no mapa.
-- `registro.ts` (392): as linhas do registro e o que o jogador pode desfazer. É fachada: reexporta os públicos de `doRegistro/` (importe de `registro.ts`, como sempre):
+- `registro.ts` (401): as linhas do registro e o que o jogador pode desfazer. É fachada: reexporta os públicos de `doRegistro/` (importe de `registro.ts`, como sempre):
   - `tipos.ts` (`TipoDaLinha`, `ParteDaFicha`, `Reversao`, `MudancasDaVez`, `LinhaDoRegistro`, `LinhaParaJogador`);
   - `semALinha.ts` (cada campo sem a linha desfeita: ordem, selo, reação com técnica, números, combate, lembretes, subidas, rastro);
   - `vez.ts` (`mudancasDaVez`, `semAVez`, o que a foto da vez perde: selos, gasto e recarga; `partesDe`);
   - `reverter.ts` (`reverterTurnos`).
   - Fica em `registro.ts`: o recorte do jogador, escrever e riscar a linha, as consultas (`linhaDesfeita`, `escudoMaisAlto`...) e o ajuste da ficha.
-- `vistaDoJogador.ts` (182): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha. É fachada: reexporta os públicos de `daVista/` (importe de `vistaDoJogador.ts`, como sempre):
+- `vistaDoJogador.ts` (188): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha. É fachada: reexporta os públicos de `daVista/` (importe de `vistaDoJogador.ts`, como sempre):
   - `tipos.ts` (`CartaParaJogador`, `EstadoParaJogador`, `CombateParaJogador`, `ReacaoParaJogador`, `ContextoDoJogador`... e os tetos do fio);
   - `cartas.ts` (o lado, a forma e os selos da carta, as condições criadas, o bando, a vida do NPC do lado dele, o escudo, aparências e retratos);
   - `meusNoCombate.ts` (as ações da vez e o combate das fichas dele: passivas, saídas pagando, formas esperando, invocações);
@@ -35,7 +35,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
   - `efeitos.ts` (`efeitosParaJogador`);
   - `nomesDeTrabalho.ts` (os nomes que os textos da batalha usam para cada ficha, o que a troca procura).
   - Fica em `vistaDoJogador.ts`: `vistaParaJogador` e as muralhas.
-- `nomesParaOJogador.ts`: o nome que o jogador pode ler. `trocaDeNomes` troca, no texto pronto do registro, o nome de trabalho da ficha pelo que a tela dele mostra, ou por "alguém fora da vista". Serve às duas batalhas (a Dragon Ball o chama em `lib/dbt/batalha/vista.ts`).
+- `nomesParaOJogador.ts`: o nome que o jogador pode ler. `trocaDeNomes` troca, no texto pronto do registro, o nome de trabalho da ficha pelo que a tela dele mostra, ou por "alguém fora da vista". `ehFichaDisfarcada` diz se a tela dele a mostra como vulto ou com outro nome: a carta dela sai como "outro", sem equipe, forma nem retrato. Serve às duas batalhas (a Dragon Ball o chama em `lib/dbt/batalha/vista.ts`).
 - O construtor de mecânicas:
   - `mecanica/`: a técnica montada por peças, gravada no cartão (`CartaoDaFicha.mecanica`, com `versao`). Arquivos: `pecas.ts`, `modelo.ts`, `resumo.ts`, `leitura.ts`, `conversao/`. Os quatro primeiros são fachadas: reexportam tudo dos módulos das subpastas (importe da fachada, como sempre):
     - `dasPecas/`: `tipos.ts` (tetos e tipos da Pergunta à Marca), `tiposDaInvocacaoEDoDevolve.ts` (do Valor ao Reage como sempre e a união `PecaDaMecanica`), `padroes.ts` (`PECA_DE_PARTIDA`, `pecaNova`), `leitor.ts` (primitivas e a condição), `leituraDaPerguntaEDoGatilho.ts`, `leituraDaForma.ts`, `leituraDaInvocacao.ts`, `leituraDoDevolveEDaLigada.ts`. Fica em `pecas.ts`: `lerPecas`, o uso e o gravar;

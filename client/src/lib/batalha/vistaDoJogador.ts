@@ -7,7 +7,7 @@ import { registroParaJogador } from './registro'
 import { regrasParaOFio } from './regrasDoCampo'
 import { cartaDaVez, contrasQueSeguramAVez, proximaCarta, tokensCaidos, turnoNoM, type CartaDaOrdem, type TurnosDaCena } from './turnos'
 import { type CartaParaJogador, CARTAS_PARA_JOGADOR_MAX, type ContextoDoJogador, type EstadoParaJogador } from './daVista/tipos'
-import { aparenciasParaJogador, bandoParaJogador, cartaParaJogador, comandoDoBando, criadasDoRecorte, formaNoControleDeOutro, ladosNoRecorte, PREFIXO_DO_BANDO_FORA_DA_VISTA, retratosParaJogador } from './daVista/cartas'
+import { aparenciasParaJogador, bandoParaJogador, cartaParaJogador, comandoDoBando, criadasDoRecorte, ehDisfarce, formaNoControleDeOutro, ladosNoRecorte, PREFIXO_DO_BANDO_FORA_DA_VISTA, retratosParaJogador } from './daVista/cartas'
 import { acoesParaJogador, fichaMinha, meusNoCombate } from './daVista/meusNoCombate'
 import { contrasParaJogador, golpesParaJogador, reacoesParaJogador } from './daVista/golpes'
 import { nomesDeTrabalho } from './daVista/nomesDeTrabalho'
@@ -29,6 +29,8 @@ export { efeitosParaJogador } from './daVista/efeitos'
  *  - o texto do registro leva o nome que a tela dele mostra, nunca o de
  *    trabalho (`trocaDeNomes`); o do mestre e o do replay seguem como foram
  *    escritos;
+ *  - a ficha disfarçada (`ehFichaDisfarcada`: vulto, ou colega com outro nome)
+ *    sai como "outro", sem equipe, forma, retrato nem imagem da forma;
  *  - o lado da carta: "eu" (ficha dele), "aliado" (personagem de `aliados`) ou
  *    "outro" (NPC e jogador de outra equipe). Só "eu" e "aliado" levam o
  *    `personagemId` (abre o perfil) e o "caiu";
@@ -99,15 +101,19 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const vezDoMestre = daMinhaFicha && (comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens) || (ctx.comMestre === true && formaNoControleDeOutro(daVez, ctx)))
   const minhaVez = daMinhaFicha && !vezDoMestre
   const proxima = proximaCarta(turnos, caidos, visivel)
+  const disfarces = turnos.cartas.filter((carta) => ehDisfarce(carta, ctx))
+  const personagensDisfarcados = new Set(disfarces.map((carta) => carta.personagemId))
   const nomes = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))
   const registro = registroParaJogador(cena.registro, {
     playerId: ctx.playerId,
     minhaVez,
     tokensNoRecorte: new Set(ctx.tokensNoRecorte.keys()),
-    personagensVisiveis: new Set([...ctx.meusPersonagens, ...ctx.aliados]),
+    // A linha que fala da FICHA (HP, SP) do aliado disfarçado não sai: só a de um aliado sai, e diria que ele é um.
+    personagensVisiveis: new Set([...ctx.meusPersonagens, ...ctx.aliados].filter((personagemId) => !personagensDisfarcados.has(personagemId))),
     npcs,
     nomes,
+    disfarcadas: new Set(disfarces.map((carta) => carta.tokenId)),
   })
   const estado: EstadoParaJogador = {
     rodada: turnos.rodada,

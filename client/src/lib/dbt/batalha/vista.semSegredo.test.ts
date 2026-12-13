@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
- * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1), no Dragon Ball: o registro
- * que o jogador recebe leva o nome que a tela dele mostra, nunca o de trabalho do NPC nem o de quem ele não vê.
- * Na store do app, com fichas de teste.
+ * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1 e 5), no Dragon Ball: o registro
+ * que o jogador recebe leva o nome que a tela dele mostra, nunca o de trabalho do NPC nem o de quem ele não vê, e a carta
+ * do colega disfarçado não diz quem é (forma, foto, ficha). Na store do app, com fichas de teste.
  */
 import { describe, expect, it } from 'vitest'
 import type { MesaDaBatalha } from '../../batalha/mesa'
@@ -10,12 +10,13 @@ import { novoPersonagem, type Personagem } from '../../personagem'
 import { criarBatalhaDBTStore } from '../../../stores/batalhaDBTStore'
 import { fichaDBTVazia } from '../modelo'
 import { SISTEMA_DRAGON_BALL } from '../sistemaDragonBall'
-import type { AutorDBT } from './tipos'
+import type { AutorDBT, CombatenteDBT } from './tipos'
 import { vistaParaJogadorDBT, type ContextoDoJogadorDBT } from './vista'
 
 const MESTRE: AutorDBT = { tipo: 'mestre' }
 const CENA = 'cena-dbt'
 const DE_TRABALHO = 'Raditz traidor'
+const FOTO = `midia:${'a'.repeat(64)}.png`
 
 function personagemDBT(id: string, tipo: 'jogador' | 'npc', nome: string): Personagem {
   const novo = novoPersonagem(SISTEMA_DRAGON_BALL, tipo, nome)
@@ -77,5 +78,30 @@ describe('vazamento 1 no Dragon Ball: o nome de trabalho no registro', () => {
     const vista = vistaParaJogadorDBT({ ...cena, combatentes, registro: [...cena.registro, golpe] }, fichas, ctxDoGoku({ 't-goku': 'Goku' }))
     expect(vista.registro.at(-1)).toMatchObject({ texto: 'Alguém fora da vista acertou Goku', detalhes: ['Goku caiu por alguém fora da vista'] })
     expect(JSON.stringify(vista)).not.toContain('traidor')
+  })
+})
+
+describe('vazamento 5 no Dragon Ball: o disfarce do colega', () => {
+  const daVegeta = (nome: string) => {
+    const { cena, fichas } = batalha()
+    const vegeta = cena.combatentes['t-vegeta']
+    if (vegeta === undefined) throw new Error('sem Vegeta')
+    const transformado: CombatenteDBT = { ...vegeta, transformacao: { id: 'ssj', nome: 'Super Saiyajin', estagio: 1, epBonus: 0, maxima: false, desdeRodada: 1, imagem: FOTO } }
+    const vista = vistaParaJogadorDBT({ ...cena, combatentes: { ...cena.combatentes, 't-vegeta': transformado } }, fichas, ctxDoGoku({ 't-goku': 'Goku', 't-vegeta': nome }))
+    return { vista, carta: vista.cartas.find((carta) => carta.tokenId === 't-vegeta') }
+  }
+
+  it('com o rosto à vista, a carta leva a forma, a foto dela e a ficha do aliado', () => {
+    expect(daVegeta('Vegeta').carta).toMatchObject({ lado: 'aliado', personagemId: 'vegeta', transformacao: 'Super Saiyajin', fotoDaForma: FOTO })
+  })
+
+  it.each([['com outro nome', 'Mercador'], ['como vulto de perto', 'Vulto'], ['sem nome', '']])('%s, a carta não diz quem é', (_caso, nome) => {
+    const { vista, carta } = daVegeta(nome)
+    expect(carta).toMatchObject({ nome, lado: 'outro', transformacao: null, pv: null, pk: null })
+    expect(carta).not.toHaveProperty('fotoDaForma')
+    expect(carta).not.toHaveProperty('personagemId')
+    expect(JSON.stringify(vista)).not.toContain('Vegeta')
+    // O lado da luta fica: é por ele que a tela separa quem ele ajuda de quem ele ataca, como o host confere.
+    expect(carta?.mesmoLado).toBe(true)
   })
 })
