@@ -121,6 +121,9 @@ test('com o laser armado, botão direito não desenha e clicar-arrastar um token
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   const h = await helpers(page)
+  // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera {0,0,1}, em que o ponto do mundo é o offset do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   const token = () =>
     page.evaluate(async () => {
       const s = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
@@ -134,8 +137,9 @@ test('com o laser armado, botão direito não desenha e clicar-arrastar um token
   const tx = h.box.x + 400
   const ty = h.box.y + 400
   // 1. Botão direito com L segurado, longe do token (botão direito arrasta item no Selecionar): nada de laser.
-  const ex = h.box.x + 150
-  const ey = h.box.y + 150
+  // No mapa livre: o livro do mestre cobre até x ~330.
+  const ex = h.box.x + 700
+  const ey = h.box.y + 250
   await page.mouse.move(ex, ey)
   await page.keyboard.down('l')
   await page.waitForTimeout(400)
