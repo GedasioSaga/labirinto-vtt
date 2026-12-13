@@ -14,21 +14,21 @@ import type { MapData, Token, Wall } from '../src/types/map'
 
 const CODE = 'ABC123'
 const GRID = 50
-const WORLD_W = 20 * GRID // 1000
-const WORLD_H = 12 * GRID // 600
 const CLIENT = 'c1'
-/** Igual a FIT_MARGIN de PlayerView.tsx: a escala inicial é a do mapa inteiro com essa margem. */
-const PLAYER_FIT_MARGIN = 24
 const SEGURAR_MS = 800
 const TAREFA_LONGA_MAXIMA_MS = 200
 const ORIGEM = { x: 300, y: 150 }
 /** Do outro lado da cerca: visível (a cerca não barra a visão), mas o caminho dá a volta pela ponta dela. */
 const DESTINO = { x: 600, y: 150 }
-/** Dentro do quarto fechado: o jogador nunca viu. */
-const NO_ESCURO = { x: 125, y: 360 }
+/**
+ * Dentro do quarto fechado: o jogador nunca viu. Fica à direita da ficha porque, ao chegar, a câmera só tira a
+ * ficha de baixo do painel: o que está à esquerda dela começa coberto por ele.
+ */
+const NO_ESCURO = { x: 775, y: 360 }
 /** Botões do canto direito (som, mão, zoom): o toque fica à esquerda deles. */
 const COLUNA_DE_BOTOES_PX = 70
-const PINTURA_MS = 300
+/** De quanto em quanto se relê a câmera até ela parar de seguir a ficha. */
+const CAMERA_MS = 300
 /** Mapa grande do robô, o mesmo do `knownPath.desempenho.test.ts`. */
 const GRANDE_LADO = 300
 const GRANDE_GRID = 64
@@ -64,11 +64,11 @@ function mapaDaCerca(): MapData {
     walls: [
       // Cerca: barra o passo, não a visão.
       parede('cerca', 450, 0, 450, 450, { blocksLight: false }),
-      // Quarto fechado à esquerda: barra os dois.
-      parede('q-n', 50, 300, 200, 300),
-      parede('q-l', 200, 300, 200, 420),
-      parede('q-s', 200, 420, 50, 420),
-      parede('q-o', 50, 420, 50, 300),
+      // Quarto fechado à direita: barra os dois.
+      parede('q-n', 700, 300, 850, 300),
+      parede('q-l', 850, 300, 850, 420),
+      parede('q-s', 850, 420, 700, 420),
+      parede('q-o', 700, 420, 700, 300),
     ],
     tokens: [token('tok-a', 'Heroi', ORIGEM.x, ORIGEM.y)],
   }
@@ -144,52 +144,25 @@ async function areaLivre(page: Page): Promise<Area> {
   return { x: esquerda, y: 0, width: tela.width - esquerda, height: tela.height }
 }
 
-/** Centro dos pixels azuis da ficha própria (0x3b82f6) na área livre, em px de tela. Só LÊ a foto. */
-async function centroDaFicha(page: Page, area: Area): Promise<{ n: number; x: number; y: number }> {
-  const foto = await page.screenshot({ clip: area })
-  const r = await page.evaluate(async (b64) => {
-    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
-    const c = document.createElement('canvas')
-    c.width = bmp.width
-    c.height = bmp.height
-    const ctx = c.getContext('2d')
-    if (!ctx) throw new Error('sem contexto 2d')
-    ctx.drawImage(bmp, 0, 0)
-    const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height)
-    let n = 0
-    let sx = 0
-    let sy = 0
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const i = (y * width + x) * 4
-        const vermelho = data[i] ?? 0
-        const verde = data[i + 1] ?? 0
-        const azul = data[i + 2] ?? 0
-        if (azul > 200 && vermelho < 110 && verde > 100 && verde < 170) {
-          n += 1
-          sx += x
-          sy += y
-        }
-      }
-    }
-    return { n, x: n > 0 ? sx / n : -1, y: n > 0 ? sy / n : -1 }
-  }, foto.toString('base64'))
-  return { n: r.n, x: r.x + area.x, y: r.y + area.y }
-}
-
-/**
- * Onde a ficha própria está na tela, depois de a câmera parar: o jogador
- * centra a câmera na ficha dele, no meio da área que o painel deixa livre.
- */
-async function fichaParada(page: Page, area: Area): Promise<Ponto> {
-  let antes = await centroDaFicha(page, area)
-  for (let volta = 0; volta < 10; volta += 1) {
-    await page.waitForTimeout(PINTURA_MS)
-    const agora = await centroDaFicha(page, area)
-    if (agora.n > 20 && antes.n > 20 && Math.hypot(agora.x - antes.x, agora.y - antes.y) < 1) return { x: agora.x, y: agora.y }
-    antes = agora
-  }
-  throw new Error(`a ficha não parou na tela (${JSON.stringify(antes)})`)
+/** Mundo → tela pela câmera que o canvas do mapa publica (`data-camera`), depois que ela para de seguir a ficha. */
+async function cameraDoJogador(page: Page): Promise<(p: Ponto) => Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [CAMERA_MS], timeout: 10_000, message: 'a câmera do jogador não parou' },
+    )
+    .toBe(true)
+  const [camX = NaN, camY = NaN, escala = NaN] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('canvas sem bounding box')
+  return (p) => ({ x: caixa.x + p.x * escala + camX, y: caixa.y + p.y * escala + camY })
 }
 
 async function segurar(page: Page, p: Ponto): Promise<void> {
@@ -212,13 +185,8 @@ test('toque longo > "Andar até aqui": a ficha contorna a cerca e chega, sem rec
   const view = page.locator('[data-explored-cells]')
   await expect(view).toHaveAttribute('data-own-tokens', 'tok-a')
 
-  const viewport = page.viewportSize()
-  if (viewport === null) throw new Error('sem viewport')
-  // A escala é a do enquadramento do mapa inteiro; a câmera só desliza para centrar a ficha.
-  const escala = Math.min((viewport.width - PLAYER_FIT_MARGIN * 2) / WORLD_W, (viewport.height - PLAYER_FIT_MARGIN * 2) / WORLD_H)
   const livre = await areaLivre(page)
-  const ficha = await fichaParada(page, livre)
-  const naTela = (p: Ponto): Ponto => ({ x: ficha.x + (p.x - ORIGEM.x) * escala, y: ficha.y + (p.y - ORIGEM.y) * escala })
+  const naTela = await cameraDoJogador(page)
   for (const p of [NO_ESCURO, DESTINO]) expect(dentro(livre, naTela(p)), `o ponto ${JSON.stringify(p)} deveria caber na área livre`).toBe(true)
 
   // A janela medida começa no primeiro toque: a carga da página (Pixi, primeiro quadro) fica fora.
