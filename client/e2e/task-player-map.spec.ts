@@ -154,7 +154,8 @@ test('tela do jogador: salas coloridas, explorado persiste e token alheio fora d
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
 
-  await expect(page.locator('canvas')).toBeVisible()
+  // O canvas do mapa: a bandeja dos dados 3D tem o dela, escondido.
+  await expect(page.locator('canvas[data-camera]')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(pageErrors).toEqual([])
 })
