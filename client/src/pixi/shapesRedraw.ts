@@ -170,7 +170,8 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
   const selectedId = (kind: string): string | null => (single !== null && single.kind === kind ? single.id : null)
   const rasterMode = map.floorStyle.renderMode === 'raster'
   // O olho do mestre de Chão (fatia 6): no mapa antigo segue Salas; no v2 é dele.
-  const floorHidden = !contextoDeCamadas(map).mestreVe('chao')
+  const camadas = contextoDeCamadas(map)
+  const floorHidden = !camadas.mestreVe('chao')
   // Só as camadas que dividem os itens pelos nós da pilha (paredes, portas, escadas, linhas, desenhos, luzes), cada uma pelas faixas dela.
   const nos = (faixa: string): string => snapshot.camadas?.(faixa) ?? ''
 
@@ -180,8 +181,9 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
         : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle]
     case 'gridMask':
-      // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem).
-      return [rasterMode, hidden, map.regions, map.walls, rasterMode || floorHidden ? null : map.floor, map.floorStyle]
+      // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
+      // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.
+      return [rasterMode, hidden, map.regions, map.walls, rasterMode || floorHidden ? null : map.floor, map.floorStyle, camadas.aparece('salas'), camadas.aparece('chao')]
     case 'floorSelection': {
       const floorId = selectedId('floor')
       const piece = floorId !== null && !floorHidden ? (map.floor.find((p) => p.id === floorId) ?? null) : null

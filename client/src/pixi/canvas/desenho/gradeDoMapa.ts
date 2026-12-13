@@ -138,11 +138,12 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
   const redrawGridMask = () => {
     const { map } = ctx.sceneState()
     const rasterMode = map.floorStyle.renderMode === 'raster'
-    // O olho do mestre de Chão (no mapa de antes, o de Salas: o ponto único já responde assim).
-    const floorPolygons = rasterMode || !contextoDeCamadas(map).mestreVe('chao') ? [] : ctx.floorRenderer.polygons()
+    // A grade é faixa fixa, fora do alfa da pilha: Salas e Chão a 0% saem da silhueta como se ocultos (`aparece`).
+    const camadas = contextoDeCamadas(map)
+    const floorPolygons = rasterMode || !camadas.aparece('chao') ? [] : ctx.floorRenderer.polygons()
     const hasFloor = buildFloorMask(
       ctx.gridFloorMask,
-      visibleRegions(map.regions, map.hiddenLayers),
+      camadas.aparece('salas') ? visibleRegions(map.regions, map.hiddenLayers) : [],
       visibleWalls(map.walls, map.hiddenLayers),
       floorPolygons,
     )

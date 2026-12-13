@@ -387,6 +387,27 @@ describe('createShapesRedrawer', () => {
     expect(redraw(snapshot(continente, { cameraScale: 0.1 }))).not.toContain('nomesDosLugares')
   })
 
+  it('OPACIDADE: Salas ou Chão chegando a 0% (e saindo dele) repinta só a máscara da grade; no meio do caminho, nada', () => {
+    const { redraw, take } = setup()
+    const base = buildMap()
+    const com = (opacidadeDasCamadas: MapData['opacidadeDasCamadas']): MapData => ({ ...base, versaoDasCamadas: 2, opacidadeDasCamadas })
+    for (const camada of ['salas', 'chao'] as const) {
+      redraw(snapshot(com({ [camada]: 0.7 })))
+      take()
+      redraw(snapshot(com({ [camada]: 0.4 })))
+      expect(take(), `${camada} de 70% a 40%`).toEqual([])
+      redraw(snapshot(com({ [camada]: 0 })))
+      expect(take(), `${camada} de 40% a 0%`).toEqual(['gridMask'])
+      redraw(snapshot(com({ [camada]: 0.01 })))
+      expect(take(), `${camada} de 0% a 1%`).toEqual(['gridMask'])
+    }
+    // Camada que a grade não lê: nem a 0% acorda a máscara.
+    redraw(snapshot(com({ paredes: 0.5 })))
+    take()
+    redraw(snapshot(com({ paredes: 0 })))
+    expect(take()).toEqual([])
+  })
+
   it('mapa sem nenhum campo opcional (sem frame, sem gridOffset, sem salas) pinta e depois fica parado', () => {
     const { redraw, take } = setup()
     const map = createEmptyMap('vazio', 'Vazio', 5, 5, 50)

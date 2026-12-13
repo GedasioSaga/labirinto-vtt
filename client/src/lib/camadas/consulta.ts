@@ -32,6 +32,13 @@ export interface ContextoDeCamadas {
   travada(id: CamadaId): boolean
   /** Opacidade de 0 a 1, a mesma para mestre e jogadores. */
   alfa(id: CamadaId): number
+  /**
+   * A camada aparece para o mestre: o olho ligado e a opacidade acima de 0%.
+   * Para quem desenha a partir da camada FORA do nó dela (a silhueta do piso
+   * que recorta a grade): o alfa da pilha não chega lá, e a 0% ela tem de
+   * sumir como se oculta.
+   */
+  aparece(id: CamadaId): boolean
   /** A lista de camadas, de baixo para cima (a ordem das faixas sai de `ordemDeRender`). */
   readonly ordem: readonly CamadaId[]
   /** Pode selecionar/mover: o item não está travado E a camada dele não está. */
@@ -89,6 +96,15 @@ function criarContexto(map: CamposDeCamadas): ContextoDeCamadas {
     return travadas.has(efetiva(id))
   }
 
+  function mestreVe(id: CamadaId): boolean {
+    return !ocultasDoMestre.has(efetiva(id))
+  }
+
+  function alfa(id: CamadaId): number {
+    const valor = map.opacidadeDasCamadas?.[id]
+    return valor === undefined || !Number.isFinite(valor) ? 1 : Math.min(1, Math.max(0, valor))
+  }
+
   function jogadorVe(id: CamadaId): boolean {
     return !ocultasDoJogador.has(efetiva(id))
   }
@@ -103,14 +119,12 @@ function criarContexto(map: CamposDeCamadas): ContextoDeCamadas {
 
   return {
     camadaDe,
-    mestreVe: (id) => !ocultasDoMestre.has(efetiva(id)),
+    mestreVe,
     jogadorVe,
     jogadorVeItem,
     travada,
-    alfa: (id) => {
-      const valor = map.opacidadeDasCamadas?.[id]
-      return valor === undefined || !Number.isFinite(valor) ? 1 : Math.min(1, Math.max(0, valor))
-    },
+    alfa,
+    aparece: (id) => mestreVe(id) && alfa(id) > 0,
     ordem,
     podeMexer: (tipo, item) => canInteract(trancaDoItem(item)) && !travada(camadaDe(tipo, item)),
     camadaQueManda: efetiva,

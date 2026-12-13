@@ -445,10 +445,16 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // (troca os containers de lugar, ajusta o alpha) sem repintar. Só quando um
   // par ganha ou perde nó (faixa dividida que se separa, camada livre que
   // some) repintam as camadas que dividem itens por nó, pelos portões delas.
+  // A silhueta que recorta a grade não mora na pilha: ela se refaz só quando
+  // Salas ou Chão chegam a 0% ou saem de lá. No meio do slider, nada repinta.
   const unsubscribeCamadas = useMapStore.subscribe((state, previous) => {
     if (state.map.modeloCamadas === previous.map.modeloCamadas && state.map.opacidadeDasCamadas === previous.map.opacidadeDasCamadas) return
     const pilhaMudou = ctx.atualizarPilha()
     if (pilhaMudou.formas) ctx.redrawShapes()
+    else {
+      const [antes, agora] = [contextoDeCamadas(previous.map), contextoDeCamadas(state.map)]
+      if (antes.aparece('salas') !== agora.aparece('salas') || antes.aparece('chao') !== agora.aparece('chao')) ctx.redrawShapeLayers(['gridMask'])
+    }
     if (pilhaMudou.moveis) ctx.redrawProps()
   })
   // PISOS NA MESMA CENA: outro piso em edição é outra planta inteira na tela.

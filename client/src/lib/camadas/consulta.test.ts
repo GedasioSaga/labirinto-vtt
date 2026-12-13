@@ -136,6 +136,17 @@ describe('contextoDeCamadas: campos novos', () => {
     expect(ctx.alfa('portas')).toBe(1)
   })
 
+  it('aparece: o olho do mestre ligado E a opacidade acima de 0% (a 0% a camada some como se oculta)', () => {
+    expect(contextoDeCamadas(mapa()).aparece('salas')).toBe(true)
+    const ctx = contextoDeCamadas(mapa({ versaoDasCamadas: 2, hiddenLayers: ['portas'], opacidadeDasCamadas: { salas: 0, paredes: 0.01, portas: 0.5 } }))
+    expect(ctx.aparece('salas')).toBe(false)
+    expect(ctx.aparece('paredes')).toBe(true)
+    expect(ctx.aparece('portas')).toBe(false)
+    expect(ctx.aparece('chao')).toBe(true)
+    // Mapa de antes: o Chão segue o olho de Salas, como em mestreVe.
+    expect(contextoDeCamadas(mapa({ hiddenLayers: ['salas'] })).aparece('chao')).toBe(false)
+  })
+
   it('camadaDe: escolha válida manda; camada livre que não existe no modelo cai na padrão do tipo', () => {
     const livre: CamadaDef = { id: 'livre_405a3564', nome: 'Armadilhas' }
     const modeloCamadas = { ordem: [...CAMADAS_PADRAO.map((id) => ({ id })), livre] }
