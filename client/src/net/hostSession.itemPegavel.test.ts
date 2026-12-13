@@ -257,7 +257,9 @@ describe('Dar a um colega encostado', () => {
   })
 
   it('colega longe: recusa "far"; item que ele não tem, ficha que não é de jogador ou é a própria: "unavailable"', () => {
-    const t = mesa(comChave())
+    // A 3,5 casas: fora do toque e de rosto à mostra. Mais longe ela é um vulto, e responde como NPC (`apontarFichaSemDono`).
+    const mapa = comChave()
+    const t = mesa({ ...mapa, tokens: mapa.tokens.map((tk) => (tk.id === 'carla' ? { ...tk, x: 320 } : tk)) })
     expect(t.s.handleMessage('c1', { type: 'item.give', itemId: 'pino-chave', toTokenId: 'carla' }, t.world).outbound).toEqual([
       { clientId: 'c1', msg: { type: 'item.give.rejected', reason: 'far' } },
     ])

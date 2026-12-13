@@ -98,13 +98,14 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
   /**
    * Os colegas (playerId -> nome na sala) com ficha no RECORTE do jogador. Lê
    * o recorte, nunca o mapa do mestre: colega no escuro, em zona oculta ou em
-   * outra cena não está aqui, e por isso nunca vira "chegou".
+   * outra cena não está aqui, e por isso nunca vira "chegou". Em vulto ou com
+   * outro nome também não: "Bruno chegou" diria quem é o Mercador que apareceu.
    */
   const colleaguesInView = (playerId: string, view: PlayerMapView): Map<string, string> => {
     const found = new Map<string, string>()
     for (const t of view.map.tokens) {
       const owner = ownerOf(t.id)
-      if (owner === undefined || owner === playerId) continue
+      if (owner === undefined || owner === playerId || view.fichasSemDono?.has(t.id) === true) continue
       const record = players.get(owner)
       if (record !== undefined) found.set(owner, record.name)
     }

@@ -86,13 +86,15 @@ export function abaloSetaForPlayer(map: MapData, playerId: string, ownership: Re
  * ENCONTRO MARCADO — a marca "esperando" que este jogador pode receber: só as
  * fichas que JÁ saíram no recorte dele (`view.map.tokens`, depois de névoa,
  * zona oculta, ficha secreta ou escondida e outra cena). Ficha que espera no
- * escuro não ganha marca: a marca diria que ela existe e onde.
+ * escuro não ganha marca: a marca diria que ela existe e onde. Vulto e ficha
+ * com outro nome também não: só jogador marca encontro, e a marca diria que a
+ * ficha é de um.
  *
  * Só o id vai. Quem ela espera e onde combinou ficam no host: são do dono da
  * ficha e do mestre, não da mesa.
  */
-export function waitingTokensForPlayer(view: Pick<PlayerMapView, 'map'>, waitingTokenIds: ReadonlySet<string>): string[] {
-  return view.map.tokens.filter((t) => waitingTokenIds.has(t.id)).map((t) => t.id)
+export function waitingTokensForPlayer(view: Pick<PlayerMapView, 'map' | 'fichasSemDono'>, waitingTokenIds: ReadonlySet<string>): string[] {
+  return view.map.tokens.filter((t) => waitingTokenIds.has(t.id) && view.fichasSemDono?.has(t.id) !== true).map((t) => t.id)
 }
 
 /**

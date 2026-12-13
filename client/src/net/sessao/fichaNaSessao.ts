@@ -317,7 +317,9 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   /**
    * "USAR" FORA DA BATALHA (Fase 8, SISTEMA.md §5.2): a ficha `tokenId` tem de
    * ser DELE de verdade (`fichasDoPersonagem`: sem empréstimo, sem NPC do
-   * mestre) e ligada a um personagem; o alvo, uma ficha da MESMA cena. A vaga,
+   * mestre) e ligada a um personagem; o alvo, a dele ou uma da MESMA cena que a
+   * tela dele mostra com o rosto (vulto e ficha com outro nome respondem como NPC:
+   * aceitar diria que são de jogador, e a linha do chat, de quem). A vaga,
    * o efeito e o gasto a mesa do mestre confere na cópia dela
    * (`options.usarItemFora`): o pedido traz só ids. Valeu: a linha vai ao chat
    * Global (como o aviso do mestre) e a ficha nova chega pelo recorte de sempre.
@@ -334,7 +336,14 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     // Segurança (aceite 3 da Fase 8): a ficha de outro (ou emprestada) cai aqui, antes de qualquer leitura da mochila.
     if (ficha === undefined || ficha.token.characterId === null) return recusa('Esta ficha não é sua')
     const alvo = ficha.scene.map.tokens.find((candidato) => candidato.id === msg.alvoTokenId)
-    if (alvo === undefined || alvo.characterId === null) return recusa('Quem recebe precisa ser você ou uma ficha de jogador nesta cena')
+    const naoRecebe = 'Quem recebe precisa ser você ou uma ficha de jogador nesta cena'
+    if (alvo === undefined || alvo.characterId === null) return recusa(naoRecebe)
+    if (!(ownership[playerId] ?? []).includes(alvo.id)) {
+      const map = ficha.scene.map
+      const memory = memoryFor(playerId, map, world)
+      const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, undefined, undefined, loansFor(playerId))
+      if (!view.map.tokens.some((t) => t.id === alvo.id) || view.fichasSemDono?.has(alvo.id) === true) return recusa(naoRecebe)
+    }
     const feito = usar({
       sceneKey: ficha.scene.sceneId ?? ficha.scene.map.id,
       tokenId: ficha.token.id,

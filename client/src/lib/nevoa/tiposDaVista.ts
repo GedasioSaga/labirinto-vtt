@@ -193,8 +193,8 @@ export interface PlayerMapView {
   /**
    * VULTO SEM DONO (0.6.39): ids das fichas deste recorte que saíram sem o rosto
    * (longe, no escuro) ou com outro nome posto pelo mestre. O host não pode
-   * apontá-las como "ficha de colega" (`partyTokens`, `party.update`): desfaria
-   * o disfarce. NÃO SAI pela rede. Ausente = nenhuma.
+   * apontá-las como "ficha de colega" (`partyTokens`, `party.update`, a resposta
+   * a quem dá ou usa um item nelas): desfaria o disfarce. NÃO SAI pela rede. Ausente = nenhuma.
    */
   fichasSemDono?: ReadonlySet<string>
 }

@@ -1,17 +1,18 @@
 import { type Token, type CarriedItem, type TokenContract, type MapData } from '../../types/map'
 import { type AppliedItems, type Doacao, type Outbound, type AlvoDaEntrega, type EntregaDoNpc, type PedidoAoNpc, type PlayerStatus } from './tiposDosPedidos'
-import { type HostScene, type HostWorld, allScenes, sceneKey } from './mundoDaSessao'
+import { type HostScene, type HostWorld, allScenes, sceneKey, tableSceneKey } from './mundoDaSessao'
 import { nomeOuAlguem, vagaApagada, pilhaCom } from './utilidadesDaSessao'
 import { tokenAsSeenByPlayer } from '../../lib/tokenPublicName'
 import { type ItemGiveMessage, type ItemGiveRejection, type CoinsGiveMessage, type CoinsGiveRejection, type TradeClosedResult, type TradeAnswerMessage, type TradeCounterMessage, type HostMessage } from '../protocol'
 import { type HostResult, type TradeUpdate } from './resultadoDaSessao'
-import { filterMapForPlayer, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
+import { filterMapForPlayer, fichasNaCamadaDoJogador, type PlayerMapView } from '../../lib/fogFilter'
 import { carriedItemsOf, tokensTouch, type ItemChange, quantidadeDe, mochilaComItemDoAcervo, cleanItemName } from '../../lib/items'
 import { payCoinsChange, moedasLabel, type TradeAsk, tradeSideText, tradeChange, canPay } from '../../lib/troca'
 import { type PendingTrade, type PlayerRecord } from './registrosDaSessao'
 import { type MochilaPlayerMessage, MOCHILA_MOTIVO_MAX, type MochilaLargarMessage, type MochilaDarMessage } from '../protocoloDaMochila'
 import { ACERVO_DA_VAGA } from '../../lib/nuvem/mochilaDoJogador'
 import { limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
+import { ladoNaBatalha, mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { equiparNaMochila, guardarNaMochila, ehRecusa, recarregarForaDaBatalha, mochilaComArmaPadrao, type AcervoDaMochila, vagaQueSai, mochilaComOPenteDevolvido } from '../../lib/mochila/armaNaMochila'
 import { motivoParaNaoSoltar, centroDaCasaDoMapa } from '../../lib/soltarNaCasa'
 import { dropItemChange } from '../../lib/itemNoMapa'
@@ -82,10 +83,17 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
   }
 
   /**
+   * VULTO SEM DONO (0.6.39): a ficha é de um colega que ele RECONHECE na tela. Em vulto ou com outro nome ela chega
+   * como ficha comum, e a resposta tem de ser a de um NPC: outra diria que há um jogador ali.
+   */
+  const ehColegaNaTela = (playerId: string, tokenId: string, view: PlayerMapView): boolean =>
+    isOtherPlayersToken(playerId, tokenId) && view.fichasSemDono?.has(tokenId) !== true
+
+  /**
    * "Dar a…": o item sai da mochila de uma ficha DELE e entra na de um COLEGA
    * (ficha de outro jogador) que ele vê agora e que está encostada. Ficha do
-   * mestre (NPC), a própria, a que ele não vê e item que ele não tem
-   * respondem o mesmo `unavailable`.
+   * mestre (NPC), a própria, a que ele não vê, a do colega em vulto ou com
+   * outro nome e item que ele não tem respondem o mesmo `unavailable`.
    */
   function handleItemGive(clientId: string, msg: ItemGiveMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -104,7 +112,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const masterToken = (id: string): Token | undefined => map.tokens.find((t) => t.id === id)
     const giverSeen = view.map.tokens.find((t) => owned.has(t.id) && carriedItemsOf(masterToken(t.id) ?? t).some((item) => item.id === msg.itemId))
     const targetSeen = view.map.tokens.find((t) => t.id === msg.toTokenId && !owned.has(t.id))
-    const targetIsPlayer = isOtherPlayersToken(playerId, msg.toTokenId)
+    const targetIsPlayer = ehColegaNaTela(playerId, msg.toTokenId, view)
     const giver = giverSeen === undefined ? undefined : masterToken(giverSeen.id)
     const target = targetSeen === undefined ? undefined : masterToken(targetSeen.id)
     const item = giver === undefined ? undefined : carriedItemsOf(giver).find((i) => i.id === msg.itemId)
@@ -152,7 +160,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const masterToken = (id: string): Token | undefined => map.tokens.find((t) => t.id === id)
     const targetSeen = view.map.tokens.find((t) => t.id === msg.toTokenId && !owned.has(t.id))
     const target = targetSeen === undefined ? undefined : masterToken(targetSeen.id)
-    if (targetSeen === undefined || target === undefined || !isOtherPlayersToken(playerId, msg.toTokenId)) return reject('unavailable')
+    if (targetSeen === undefined || target === undefined || !ehColegaNaTela(playerId, msg.toTokenId, view)) return reject('unavailable')
     const touching = view.map.tokens.filter((t) => owned.has(t.id) && tokensTouch(t, targetSeen, map.grid))
     if (touching.length === 0) return reject('far')
     for (const seen of touching) {
@@ -395,12 +403,29 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const giverSeen = view.map.tokens.find((t) => t.id === token.id)
     const targetSeen = view.map.tokens.find((t) => t.id === msg.paraTokenId && !owned.has(t.id))
     const target = map.tokens.find((t) => t.id === msg.paraTokenId)
-    if (giverSeen === undefined || targetSeen === undefined || target === undefined || !isOtherPlayersToken(playerId, msg.paraTokenId)) {
+    if (giverSeen === undefined || targetSeen === undefined || target === undefined || !ehColegaNaTela(playerId, msg.paraTokenId, view)) {
       return recusa('Só dá para dar a um colega que você vê nesta cena.')
     }
     if (!tokensTouch(giverSeen, targetSeen, map.grid)) return recusa(`Chegue perto de ${nomeOuAlguem(targetSeen.name)} para dar.`)
     const passado = passarDaMochila(token, target, targetSeen.name, msg.vagaId, msg.quantidade, acervo)
     return typeof passado === 'string' ? recusa(passado) : feito(passado.change)
+  }
+
+  /** A recusa da batalha (decisão 9), pelo nome que a tela mostra: o da ficha de personagem contaria quem é a ficha disfarçada. */
+  const recusaDoOutroLado = (targetSeenName: string): string => `Na batalha, item só vai para aliado: ${nomeOuAlguem(targetSeenName)} está do outro lado`
+
+  /**
+   * VULTO SEM DONO (0.6.39): a batalha recusaria `para` se ele fosse um NPC? Sem equipes, o colega é aliado e o NPC,
+   * não: aceitar o pedido a um "Mercador" que luta diria que ele é de um jogador. É a conta de `motivoDoDarNaLuta`.
+   */
+  function doOutroLadoSeFosseNpc(de: Token, para: Token, scene: HostScene, world: HostWorld): boolean {
+    const turnos = options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos
+    if (turnos === undefined || de.characterId === null || para.characterId === null) return false
+    const temCarta = (personagemId: string): boolean => turnos.cartas.some((carta) => carta.personagemId === personagemId && carta.bando === undefined)
+    if (!temCarta(de.characterId) || !temCarta(para.characterId)) return false
+    const personagens = (world.rpg?.personagens ?? []).map((personagem): typeof personagem => (personagem.id === para.characterId ? { ...personagem, tipo: 'npc' } : personagem))
+    const lados = { equipes: world.rpg?.equipes, personagens, invocados: quemLutaPeloDono(turnos) }
+    return ladoNaBatalha(de.characterId, lados) !== null && !mesmoLadoNaBatalha(de.characterId, para.characterId, lados)
   }
 
   /**
@@ -412,7 +437,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     // Decisão 9: na batalha, item só vai para aliado (quem está do outro lado NAQUELA luta recusa, como no "Dar a…" do mestre).
     if (token.characterId !== null && target.characterId !== null) {
       const naLuta = options.motivoDoDarNaLuta?.(token.characterId, target.characterId) ?? null
-      if (naLuta !== null) return naLuta
+      if (naLuta !== null) return recusaDoOutroLado(targetSeenName)
     }
     const mochila = carriedItemsOf(token)
     const vaga = mochila.find((item) => item.id === vagaId)
@@ -436,8 +461,8 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
 
   /**
    * TROCA COM NPC (N1, pedido do dono de 02/12; `protocoloDaTroca.ts`): confere o pedido contra o mundo de AGORA,
-   * no pedido e de novo no "Aceitar" do mestre. O alvo é um NPC (ficha que não é de jogador nenhum) que ele VÊ e
-   * que está ENCOSTADO numa ficha dele; o item é da ficha dele de verdade (`fichasDoPersonagem`), e as moedas saem
+   * no pedido e de novo no "Aceitar" do mestre. O alvo é um NPC (ficha que não é de jogador nenhum, ou a do colega que
+   * a tela dele mostra como uma) que ele VÊ e que está ENCOSTADO numa ficha dele; o item é da ficha dele de verdade (`fichasDoPersonagem`), e as moedas saem
    * da primeira ficha dele encostada que tem o bastante (a régua do `coins.give`). Devolve a mudança ou a frase.
    */
   function conferirTrocaComNpc(
@@ -447,7 +472,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
   ): { scene: HostScene; change: ItemChange; deNome: string; paraNome: string; quem: string; oQue: string; imagem?: string } | string {
     const naoEhNpc = 'Só dá para pedir isso a um NPC que você vê nesta cena.'
     const owned = new Set(ownership[playerId] ?? [])
-    const ehNpc = (tokenId: string) => !owned.has(tokenId) && !isOtherPlayersToken(playerId, tokenId)
+    const ehNpc = (tokenId: string, view: PlayerMapView) => !owned.has(tokenId) && !ehColegaNaTela(playerId, tokenId, view)
     if (msg.type === 'troca.dar') {
       const ficha = fichasDoPersonagem(playerId, world).find(({ token }) => token.id === msg.tokenId)
       if (ficha === undefined) return 'Esta ficha não é sua'
@@ -458,8 +483,9 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
       const giverSeen = view.map.tokens.find((t) => t.id === token.id)
       const targetSeen = view.map.tokens.find((t) => t.id === msg.paraTokenId)
       const target = map.tokens.find((t) => t.id === msg.paraTokenId)
-      if (giverSeen === undefined || targetSeen === undefined || target === undefined || !ehNpc(target.id)) return naoEhNpc
+      if (giverSeen === undefined || targetSeen === undefined || target === undefined || !ehNpc(target.id, view)) return naoEhNpc
       if (!tokensTouch(giverSeen, targetSeen, map.grid)) return `Chegue perto de ${nomeOuAlguem(targetSeen.name)} para dar.`
+      if (isOtherPlayersToken(playerId, target.id) && doOutroLadoSeFosseNpc(token, target, scene, world)) return recusaDoOutroLado(targetSeen.name)
       const passado = passarDaMochila(token, target, targetSeen.name, msg.vagaId, msg.quantidade, options.acervoDaMochila?.() ?? ACERVO_DA_VAGA)
       if (typeof passado === 'string') return passado
       return { scene, ...passado, deNome: nomeOuAlguem(token.name), paraNome: nomeOuAlguem(target.name), quem: nomeOuAlguem(targetSeen.name) }
@@ -471,7 +497,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, undefined, undefined, loansFor(playerId))
     const targetSeen = view.map.tokens.find((t) => t.id === msg.paraTokenId)
     const target = map.tokens.find((t) => t.id === msg.paraTokenId)
-    if (targetSeen === undefined || target === undefined || !ehNpc(target.id)) return naoEhNpc
+    if (targetSeen === undefined || target === undefined || !ehNpc(target.id, view)) return naoEhNpc
     const touching = view.map.tokens.filter((t) => owned.has(t.id) && tokensTouch(t, targetSeen, map.grid))
     if (touching.length === 0) return `Chegue perto de ${nomeOuAlguem(targetSeen.name)} para pagar.`
     for (const seen of touching) {

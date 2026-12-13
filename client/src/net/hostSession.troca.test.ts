@@ -163,7 +163,8 @@ describe('Pagar: moedas a um colega encostado', () => {
   })
 
   it('sem moeda bastante: "short"; longe: "far"; NPC ou ficha própria: "unavailable"', () => {
-    const t = mesa()
+    // Carla a 3,5 casas: fora do toque e de rosto à mostra. Mais longe ela é um vulto, e responde como NPC (`apontarFichaSemDono`).
+    const t = mesa(mansao(mansao().tokens.map((tk) => (tk.id === 'carla' ? { ...tk, x: 320 } : tk))))
     expect(t.s.handleMessage('c1', { type: 'coins.give', toTokenId: 'bruno', moedas: 11 }, t.world).outbound).toEqual([
       { clientId: 'c1', msg: { type: 'coins.give.rejected', reason: 'short' } },
     ])
@@ -408,8 +409,8 @@ describe('SEGURANÇA: a ficha que o mestre escondeu não entra na troca', () => 
   })
 
   it('Pagar não sai da bolsa da ficha escondida: Diego só com ela encostada ouve "far"', () => {
-    // Diego longe do Bruno; o Corvo dele, escondido pelo mestre, encostado no Bruno com 30 moedas.
-    const base = mansao().tokens.map((tk) => (tk.id === 'diego' ? { ...tk, x: 800 } : tk))
+    // Diego fora do toque do Bruno, mas de rosto à mostra; o Corvo dele, escondido pelo mestre, encostado no Bruno com 30 moedas.
+    const base = mansao().tokens.map((tk) => (tk.id === 'diego' ? { ...tk, x: 380 } : tk))
     const corvo = token('corvo', 180, 200, { hidden: true, moedas: 30 })
     const t = mesa(mansao([...base, corvo]))
     t.s.assignToken(t.ids.Diego ?? '', 'corvo')
