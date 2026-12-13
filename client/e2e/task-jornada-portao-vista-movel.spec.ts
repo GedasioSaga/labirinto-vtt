@@ -26,6 +26,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 /** O Pixi redesenha na mutação, mas PINTA no próximo quadro (requestAnimationFrame). */
 const PAINT_MS = 150
@@ -59,14 +60,20 @@ interface Caixa {
  * 17/09/2026 numa falha desta jornada: começar o arrasto em (90, 90) põe o
  * ponteiro na barra lateral, o canvas não recebe gesto nenhum e o teste
  * reprova dizendo "a vista não saiu do lugar" — vermelho certo, causa errada.
+ *
+ * E longe do PÉ da tela: a barra de ferramentas tem duas fileiras e a sombra
+ * dela escurece o mapa logo acima, onde o teste 3 lê o trajeto do arrasto.
  */
 function pontoVazioDoCanvas(canvas: Caixa): { x: number; y: number } {
-  return { x: canvas.x + canvas.width * 0.78, y: canvas.y + canvas.height * 0.75 }
+  return { x: canvas.x + canvas.width * 0.78, y: canvas.y + canvas.height * 0.6 }
 }
 
-/** Retângulo do canvas que nenhum gesto desta jornada pinta — o controle de "vazio". */
+/**
+ * Retângulo do canvas que nenhum gesto desta jornada pinta — o controle de "vazio". Fica DENTRO do mapa,
+ * que abre encaixado entre os livros: depois do pan de 80 px para baixo, a borda de cima dele está em y ~184.
+ */
 function janelaDeControleVazia(canvas: Caixa): Caixa {
-  return { x: canvas.x + canvas.width - 280, y: canvas.y + 180, width: 240, height: 160 }
+  return { x: canvas.x + canvas.width - 280, y: canvas.y + 240, width: 240, height: 160 }
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
@@ -184,12 +191,23 @@ async function provarQueAVistaAndou(
   ).toBe(true)
 }
 
+/** Grade desligada na página Cena, como o mestre faz (o mapa novo nasce com ela desde 26/11/2026): o fundo vazio fica liso e igual em todo lugar. */
+async function esconderAGrade(page: Page): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Cena')
+  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
+  await grade.locator('.lb-switch__track').click()
+  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  await abrirPaginaDoLivro(page, 'Ficha')
+}
+
 test.beforeEach(async ({ page }) => {
   // Sem injeção de estado: `enterEditor` entra pelo menu e cria um mapa novo,
   // do mesmo jeito que a pessoa cria.
   await enterEditor(page)
   // A coluna da direita flutua sobre o lado do mapa que esta jornada desenha e lê.
   await esconderColunaDireita(page)
+  // Com a grade à mostra, dois pedaços vazios do mapa não são iguais (teste 3), e ela andaria com a vista no lugar do desenho.
+  await esconderAGrade(page)
   await instalarColetor(page)
 })
 
