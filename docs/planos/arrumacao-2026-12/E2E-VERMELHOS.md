@@ -25,7 +25,7 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
 | 6 de velocidade: camadas no caminho novo, chaminé, mesas, móveis (2) e peças do lote 2 | máquina cheia; sozinhos, os 6 passam | rodam sozinhos, com os mesmos limites |
 | 4 de unidade | limite contra travamento apertado: já estavam a menos de 5% dele em 12/12, menos um | mais folga na suíte cheia |
 
-Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. **Ainda falta a rodada completa que prova isso.** A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 31 passaram e 1 falhou, a da lista (`viajar junto` 3).
+Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. **Ainda falta a rodada completa que prova isso.** A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 30 passaram e 1 falhou, a da lista (`viajar junto` 3).
 
 ## Defeitos do app (7, todos antigos)
 
