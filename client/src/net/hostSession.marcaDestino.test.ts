@@ -177,3 +177,16 @@ describe('hostSession: marca "vamos para cá"', () => {
     expect(t.s.listPlayers(t.mundo).find((p) => p.playerId === sem)?.destination).toBeUndefined()
   })
 })
+
+describe('a marca de destino não entrega a ficha disfarçada (0.6.39)', () => {
+  it('o Caio lê o nome da Elisa sem a cor do "Mercador"; a própria Elisa segue vendo a marca na cor da ficha', () => {
+    const disfarcada: Token = { ...ficha('lanterna', 100, 100, COR_ELISA), publicName: 'Mercador' }
+    const t = mesa(mundoCom({}, [disfarcada, ficha('adaga', 300, 100)]))
+    const r = t.s.handleMessage('c1', { type: 'destination', x: 200, y: 300 }, t.mundo)
+    const marcas = [...r.outbound, ...t.s.broadcast(t.mundo).outbound].filter((o) => o.msg.type === 'destinations')
+    const doCaio = marcas.filter((o) => o.clientId === 'c3').map((o) => JSON.stringify(o.msg)).join()
+    expect(doCaio).toContain('"from":"Elisa"')
+    expect(doCaio).not.toContain(COR_ELISA)
+    expect(JSON.stringify(marcas.filter((o) => o.clientId === 'c1'))).toContain(COR_ELISA)
+  })
+})

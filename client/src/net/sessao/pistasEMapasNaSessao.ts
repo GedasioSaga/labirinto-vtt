@@ -46,12 +46,12 @@ export interface ContextoDasPistasEMapas {
   forgetSentView: (playerId: string) => void
   reply: (clientId: string, msg: HostMessage) => HostResult
   dropPendingTravel: (playerId: string, reason: PinTravelCancelReason) => TravelCancelled | null
-  laserColorOf: (playerId: string, map: MapData) => string
+  corParaColegas: (playerId: string, map: MapData) => string
   chatSceneUpdate: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, avancarRev, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, laserColorOf, chatSceneUpdate } = ctx
+  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, avancarRev, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -287,7 +287,7 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     if (shareable.length < ROUTE_MIN_POINTS) return shown
     return {
       outbound: [
-        { clientId: target.clientId, msg: { type: 'route.shown', from: sender.name, color: laserColorOf(playerId, map), points: shareable } },
+        { clientId: target.clientId, msg: { type: 'route.shown', from: sender.name, color: corParaColegas(playerId, map), points: shareable } },
         ...shown.outbound,
       ],
     }

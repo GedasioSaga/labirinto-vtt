@@ -13,6 +13,7 @@ import { type HostDiceRoll, type DiceRequest, type RollDie, rollDice } from '../
 import { DOOR_TOGGLE_MIN_INTERVAL_MS, DICE_ROLL_MIN_INTERVAL_MS, MEDIDA_JANELA_MS, MEDIDA_MAX_POR_JANELA, PLAYER_LASER_WINDOW_MS, PLAYER_LASER_MAX_PER_WINDOW } from './limitesDaSessao'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { selectedTokenColor } from '../../lib/tokenColor'
+import { tokenPublicNameMode } from '../../lib/tokenPublicName'
 import { type PlayerRecord } from './registrosDaSessao'
 import { type MedidaCompartilharMessage } from '../protocoloDaMedida'
 import { medidaCabeNoMapa } from '../../lib/batalha/ferramentasDoJogador'
@@ -316,9 +317,18 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
   }
 
   /** A cor do laser do jogador NA TELA DO MESTRE: a da ficha DELE nesta cena; sem cor, a fixa dele (`signalColor`). O sinal e o laser da mesa leem a ficha (`signalAsToken`). */
-  const laserColorOf = (playerId: string, map: MapData): string => {
+  const laserColorOf = (playerId: string, map: MapData): string => corDasFichas(playerId, map.tokens)
+
+  /**
+   * A cor do jogador na tela de um COLEGA, ao lado do nome dele (a marca de destino, o caminho mostrado): só a da ficha que
+   * todos leem com o próprio nome. A da disfarçada, junto do nome do jogador, diria quem é o "Mercador" da mesma cor.
+   */
+  const corParaColegas = (playerId: string, map: MapData): string =>
+    corDasFichas(playerId, map.tokens.filter((t) => tokenPublicNameMode(t.publicName) === 'same'))
+
+  const corDasFichas = (playerId: string, tokens: readonly Token[]): string => {
     const owned = ownership[playerId] ?? []
-    for (const t of map.tokens) {
+    for (const t of tokens) {
       if (!owned.includes(t.id)) continue
       const chosen = selectedTokenColor(t)
       if (chosen !== null) return chosen
@@ -365,7 +375,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
         if (blocked.some((ring) => ring.length >= 3 && pointInRing(point, ring))) continue
         if (!knowsPoint(playerId, scene.map, point)) continue
       }
-      marks.push({ x: mark.x, y: mark.y, from: owner.name, color: laserColorOf(ownerId, scene.map), mine })
+      marks.push({ x: mark.x, y: mark.y, from: owner.name, color: mine ? laserColorOf(ownerId, scene.map) : corParaColegas(ownerId, scene.map), mine })
     }
     return marks
   }
@@ -610,7 +620,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
   }
 
   return {
-    pruneDestinations, destinationUpdateFor, forgetPointActionsOf, laserColorOf, handleSignal, handleDestination,
+    pruneDestinations, destinationUpdateFor, forgetPointActionsOf, laserColorOf, corParaColegas, handleSignal, handleDestination,
     handleDoorPeek, handlePlayerLaser, handleMedidaDoJogador, handlePointAction, handleDiceRoll, newDiceRoll,
     diceOutbound, apagarMedidaNoMestre, destinationUpdates,
   }

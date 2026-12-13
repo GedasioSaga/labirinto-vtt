@@ -172,3 +172,13 @@ describe('parsePlayerMessage: route.show', () => {
     expect(parsePlayerMessage({ type: 'route.show', points: TRACO })).toBeNull()
   })
 })
+
+describe('o caminho mostrado não entrega a ficha disfarçada (0.6.39)', () => {
+  it('a ficha da Ana com outro nome: o Caio lê o nome dela, nunca a cor da ficha', () => {
+    const disfarcada: Token = { ...ficha('lanterna', 100, 100, COR_ANA), publicName: 'Mercador' }
+    const t = mesa(mundoCom({}, [disfarcada, ficha('adaga', 300, 100)]))
+    const r = t.s.handleMessage('c1', { type: 'route.show', to: 'Caio', points: TRACO }, t.mundo)
+    expect(para(r, 'c3')[0]?.msg).toMatchObject({ type: 'route.shown', from: 'Ana', points: TRACO })
+    expect(JSON.stringify(para(r, 'c3'))).not.toContain(COR_ANA)
+  })
+})

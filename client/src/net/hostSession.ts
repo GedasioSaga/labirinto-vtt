@@ -397,7 +397,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // SINAIS: o sinal, a espiada pela porta, o dado, o destino, o laser, a medida e a ação no ponto (sessao/sinaisNaSessao.ts).
   const {
-    pruneDestinations, destinationUpdateFor, forgetPointActionsOf, laserColorOf, handleSignal, handleDestination,
+    pruneDestinations, destinationUpdateFor, forgetPointActionsOf, laserColorOf, corParaColegas, handleSignal, handleDestination,
     handleDoorPeek, handlePlayerLaser, handleMedidaDoJogador, handlePointAction, handleDiceRoll, newDiceRoll,
     diceOutbound, apagarMedidaNoMestre, destinationUpdates,
   } = criarSinaisNaSessao({
@@ -488,7 +488,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     forgetSentView,
     reply,
     dropPendingTravel,
-    laserColorOf,
+    corParaColegas,
     chatSceneUpdate,
   })
 
