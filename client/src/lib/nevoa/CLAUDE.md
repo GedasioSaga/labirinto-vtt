@@ -44,6 +44,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
+- `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
 
 ## As fases de `recorteDoGrupo`

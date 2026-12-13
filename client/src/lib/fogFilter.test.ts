@@ -667,7 +667,8 @@ describe('filterMapForPlayer — tocha presa na ficha', () => {
       lights: [{ id: 'tocha-do-espiao', x: 450, y: 200, radius: 80, color: '#f00', intensity: 1, attachedTokenId: 'espiao' }],
     })
     const { map: out } = filterMapForPlayer(map, 'p1', ownership, RADIUS)
-    expect(out.lights).toEqual([{ id: 'tocha-do-espiao', x: 450, y: 200, radius: 80, color: '#f00', intensity: 1 }])
+    expect(out.lights).toEqual([{ id: expect.any(String), x: 450, y: 200, radius: 80, color: '#f00', intensity: 1 }])
+    expect(JSON.stringify(out)).not.toContain('tocha-do-espiao')
     expect(JSON.stringify(out)).not.toContain('"espiao"')
   })
 

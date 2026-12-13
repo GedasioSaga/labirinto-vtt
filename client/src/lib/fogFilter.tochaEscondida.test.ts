@@ -76,13 +76,15 @@ describe('filterMapForPlayer — tocha afastada de ficha que o LUGAR esconde', (
     // Raio 300: o guarda (350 px) fica na névoa, a tocha (120 px) à vista.
     const { map: out } = filterMapForPlayer(cena(), 'p1', OWNERSHIP, 300)
     expect(out.tokens.map((t) => t.id)).toEqual(['heroi'])
-    expect(out.lights).toEqual([{ id: 'tocha-do-guarda', x: TOCHA.x, y: TOCHA.y, radius: 80, color: '#f00', intensity: 1 }])
+    expect(out.lights).toEqual([{ id: expect.any(String), x: TOCHA.x, y: TOCHA.y, radius: 80, color: '#f00', intensity: 1 }])
+    expect(JSON.stringify(out)).not.toContain('tocha-do-guarda')
   })
 
   it('controle: guarda atrás de PAREDE numa sala comum (não oculta) — é névoa: a tocha à vista chega, sem o vínculo', () => {
     const { map: out } = filterMapForPlayer(cena({ walls: PAREDES, regions: [sala('sala-comum')] }), 'p1', OWNERSHIP, RADIUS)
     expect(out.tokens.map((t) => t.id)).toEqual(['heroi'])
-    expect(out.lights).toEqual([{ id: 'tocha-do-guarda', x: TOCHA.x, y: TOCHA.y, radius: 80, color: '#f00', intensity: 1 }])
+    expect(out.lights).toEqual([{ id: expect.any(String), x: TOCHA.x, y: TOCHA.y, radius: 80, color: '#f00', intensity: 1 }])
+    expect(JSON.stringify(out)).not.toContain('tocha-do-guarda')
   })
 
   for (const lugar of lugares) {

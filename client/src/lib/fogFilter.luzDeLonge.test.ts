@@ -96,9 +96,11 @@ describe('luz vista de longe', () => {
       lights: [luz('lampiao', 2500, 500, { vistaDeLonge: true, attachedTokenId: 'vigia-da-torre' })],
     })
     const view = filterMapForPlayer(map, 'p1', OWNERSHIP, RADIUS)
-    expect(view.map.lights.map((l) => l.id)).toEqual(['lampiao'])
+    expect(view.map.lights).toHaveLength(1)
     expect(view.map.tokens.map((t) => t.id)).toEqual(['heroi'])
     expect(JSON.stringify(view.map)).not.toContain('vigia-da-torre')
+    // O id de sempre ligaria o ponto à ficha que ele já viu de perto (0.6.39).
+    expect(JSON.stringify(view.map)).not.toContain('lampiao')
   })
 
   it('luz presa em ficha oculta pelo mestre: nada chega', () => {

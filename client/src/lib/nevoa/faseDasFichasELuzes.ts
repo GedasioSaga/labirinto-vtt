@@ -8,8 +8,7 @@ import { guardAlerts, tokenWatchOf } from '../npcWatch'
 import { faceRangeCellsOrNull, isFaceInReach, tokenAsVulto } from '../tokenVulto'
 import { recalledList } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
-import { farLightPoint, lightForPlayer } from './pecasParaJogador'
-import { withoutAttachment } from '../lightAttachment'
+import { farLightPoint, lightForPlayer, luzSemDono } from './pecasParaJogador'
 import { computeVisibility, type Segment, visionSegments } from '../visibility'
 import { vehicleOf } from '../vehicle'
 import { marcaABordo } from '../../regras/veiculo'
@@ -276,13 +275,13 @@ export function faseDasFichasELuzes(ctx: {
         l.attachedTokenId === undefined ||
         (!masterHiddenTokenIds.has(l.attachedTokenId) && !outroPisoTokenIds.has(l.attachedTokenId) && !veiledTokenIds.has(l.attachedTokenId)),
     )
-  const sentLight = (l: Light): Light => lightForPlayer(l.attachedTokenId === undefined || sentTokenIds.has(l.attachedTokenId) ? l : withoutAttachment(l))
+  const sentLight = (l: Light): Light => lightForPlayer(l.attachedTokenId === undefined || sentTokenIds.has(l.attachedTokenId) ? l : luzSemDono(l))
   const playerLights = lightsInPlay.filter((l) => isVisible({ x: l.x, y: l.y })).map(sentLight)
   // LUZ VISTA DE LONGE: fora da visão, sai só o ponto (`farLightPoint`) — e
   // só no pacote; o vulto (`isShadow`) continua medido pelas luzes da visão.
   const sentLights = lightsInPlay.flatMap((l): Light[] => {
     if (isVisible({ x: l.x, y: l.y })) return [sentLight(l)]
-    return isSeenFromAfar(l) ? [farLightPoint(l)] : []
+    return isSeenFromAfar(l) ? [farLightPoint(luzSemDono(l))] : []
   })
   // VULTO NO ESCURO: só no recorte de UM jogador (a tela da mesa não passa
   // `playerId`). "Outro jogador" = as fichas de jogador (`watchTargets`) que

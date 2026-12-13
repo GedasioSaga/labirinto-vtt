@@ -333,7 +333,8 @@ describe('hostSession', () => {
     const toC1 = s.broadcast(moved).outbound.find((o) => o.clientId === 'c1')?.msg
     if (toC1?.type !== 'snapshot') throw new Error('esperava snapshot para c1')
     expect(toC1.map.lights.find((l) => l.id === 'tocha')).toEqual({ id: 'tocha', x: 290, y: 260, radius: 80, color: '#f00', intensity: 1, attachedTokenId: 'heroi' })
-    const alheia = toC1.map.lights.find((l) => l.id === 'tocha-do-ladino')
+    const alheia = toC1.map.lights.find((l) => l.id !== 'tocha')
+    expect(alheia?.id).not.toBe('tocha-do-ladino')
     expect(alheia).toMatchObject({ x: 450, y: 200 })
     expect(alheia !== undefined && 'attachedTokenId' in alheia).toBe(false)
     expect(JSON.stringify(toC1)).not.toContain('"ladino"')

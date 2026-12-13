@@ -10,6 +10,8 @@ import { mobiliaParaJogador } from '../mobilia'
 import { propPlayerImage, propPlayerLabel } from '../propPlayerLook'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from '../itemNoMapa'
 import { abrivelParaJogador } from '../conteudoDoObjeto'
+import { withoutAttachment } from '../lightAttachment'
+import { idOpaco } from './idOpaco'
 
 /**
  * LUZ VISTA DE LONGE: o que o jogador recebe de uma luz fora da visão dele.
@@ -19,6 +21,16 @@ import { abrivelParaJogador } from '../conteudoDoObjeto'
  */
 export function farLightPoint(light: Light): Light {
   return { id: light.id, x: light.x, y: light.y, radius: 0, color: light.color, intensity: light.intensity, vistaDeLonge: true }
+}
+
+/**
+ * A LUZ SEM O DONO (0.6.39): a tocha presa numa ficha que não vai neste recorte
+ * sai sem o vínculo e com OUTRO id. O de sempre, que o jogador já recebeu junto
+ * da ficha quando a viu de perto, diria de quem é o ponto de luz lá longe. O
+ * novo é o mesmo a cada recorte: a tela não apaga e acende a luz parada.
+ */
+export function luzSemDono(light: Light): Light {
+  return light.attachedTokenId === undefined ? light : { ...withoutAttachment(light), id: idOpaco(light.id) }
 }
 
 /**

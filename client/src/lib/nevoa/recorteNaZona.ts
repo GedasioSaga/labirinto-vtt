@@ -10,6 +10,7 @@ import { extractFloorRings, marchingSquares, pointInRing, sampleFloorGrid, signe
 import { compileFloor, pieceBounds } from '../floorSdf'
 import { simplifyRing } from '../refineFloor'
 import { pointOnPolygonBorder } from '../roomNesting'
+import { idOpaco } from './idOpaco'
 
 /**
  * Folga, em px de mundo, da borda da zona oculta. Ponto a menos disto da borda
@@ -392,19 +393,6 @@ const FLOOR_CLIP_STEP = 2
 const floorClipCache = new WeakMap<FloorPiece, { key: string; pieces: FloorPiece[] }>()
 
 /** Sementes das 4 palavras de 32 bits do id da ilha (base FNV, razão áurea, constantes do murmur3). */
-const ISLAND_ID_SEEDS = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35]
-const FNV_PRIME = 0x01000193
-const MURMUR_MIX_1 = 0x85ebca6b
-const MURMUR_MIX_2 = 0xc2b2ae35
-
-/**
- * Sal do id das ilhas, sorteado uma vez por processo do mestre: sem ele o
- * jogador recalcularia o hash a partir do id da primeira ilha (o código é
- * público) e ligaria as ilhas entre si. `getRandomValues`, e não
- * `randomUUID`, porque funciona fora de contexto seguro.
- */
-let islandIdSalt: string | null = null
-
 /**
  * Id da ilha `island` (> 0) da peça recortada: no formato do
  * `crypto.randomUUID` dos ids do mestre, estável entre transmissões e sem
@@ -413,18 +401,7 @@ let islandIdSalt: string | null = null
  * até na ilha longe da zona.
  */
 export function clippedIslandId(pieceId: string, island: number): string {
-  if (islandIdSalt === null) islandIdSalt = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16)).join('')
-  const text = `${islandIdSalt}|${pieceId}|${island}`
-  const hex = ISLAND_ID_SEEDS.map((seed) => {
-    let h = seed
-    for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), FNV_PRIME)
-    h = Math.imul(h ^ (h >>> 16), MURMUR_MIX_1)
-    h = Math.imul(h ^ (h >>> 13), MURMUR_MIX_2)
-    return ((h ^ (h >>> 16)) >>> 0).toString(16).padStart(8, '0')
-  }).join('')
-  // Versão 4 e variante 10xx, como o UUID que o editor gera.
-  const variant = ((parseInt(hex[16], 16) & 0b0011) | 0b1000).toString(16)
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+  return idOpaco(`${pieceId}|${island}`)
 }
 
 /**
