@@ -88,5 +88,6 @@ describe('aviso do mapa de versão mais nova (09/12/2026)', () => {
       vi.useRealTimers()
     }
     expect(useToastStore.getState().toasts.some((t) => t.text === AVISO_DE_FORMATO_NOVO), 'fica até dispensar').toBe(true)
-  })
+    // Teto só contra travamento: quase tudo aqui é importar a store (3,6 s sozinho), e com a máquina cheia passou dos 5 s padrão.
+  }, 60_000)
 })
