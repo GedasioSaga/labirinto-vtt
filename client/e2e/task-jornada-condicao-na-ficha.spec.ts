@@ -388,7 +388,7 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return page
 }
 
@@ -398,11 +398,22 @@ interface Mesa {
   naAna: Fichas
 }
 
+/**
+ * O botão "Visão dos jogadores" nasce ligado e desenha um anel tracejado na cor de cada
+ * ficha em volta dela: a mancha da cor deixaria de ser só a ficha. O mestre o desliga.
+ */
+async function mestreEscondeOsAneisDaVisao(mestre: Page): Promise<void> {
+  const botao = mestre.getByRole('button', { name: 'Visão dos jogadores', exact: true })
+  await botao.click()
+  await expect(botao, 'o botão "Visão dos jogadores" não desligou').toHaveAttribute('aria-pressed', 'false')
+}
+
 /** Mestre abre a aventura e a sala; Ana entra e recebe a Lanterna; as duas telas mostram as duas fichas. */
 async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Mesa> {
   const rede = await mestreAbreAventura(mestre)
   const ana = await jogadorEntra(browser, baseURL, rede, 'c1', J1)
   await mestreAtribui(mestre, J1, LANTERNA)
+  await mestreEscondeOsAneisDaVisao(mestre)
   await esconderColunaDireita(mestre)
   await pickTool(mestre, 'Selecionar')
   await expect(ana.locator('canvas').first(), `${J1}: o mapa não apareceu na tela do jogador`).toBeVisible({ timeout: 10_000 })
