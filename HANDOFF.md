@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 12/12/2026 21:50.
+Atualizado em 12/12/2026 21:45.
 
 ## Objetivo
 Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase por fase, partindo da 0.6.35 (aceita). O programa tem de ficar legível para o Claude:
