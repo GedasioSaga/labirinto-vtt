@@ -61,7 +61,8 @@ describe('MT5: as 1000 sementes no pior candidato de cada critério', () => {
           const reprovadas = reprovadasNasSementes(piores, nivel)
           expect({ total: reprovadas.length, primeiras: reprovadas.slice(0, 10) }).toEqual({ total: 0, primeiras: [] })
         },
-        400_000,
+        // Só contra travamento, não é medida de velocidade: na suíte cheia o tapete longo levou 399,6 s (12/12) e 480 s (13/12/2026).
+        900_000,
       )
     }
   }

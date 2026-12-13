@@ -77,6 +77,15 @@ const EH_TESTE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 // SÓ de código que o grafo enxerga inteiro. O resto força o N2. O cargo testa o
 // crate inteiro, por isso .rs de src/ e tests/ entra.
 const LISTA_BRANCA_DO_N1 = [/^client\/src\/.+\.tsx?$/, /^client\/e2e\/[^/]+\.spec\.ts$/, /^desktop\/src-tauri\/(?:src|tests)\/.+\.rs$/]
+// Spec que mede o tempo da tela (tarefa longa, quadro p95, mediana) ou joga em tempo real com reação de
+// gente. Com 4 navegadores juntos ele mede a máquina cheia, não o app: em 12 e 13/12/2026 cada rodada do N2
+// reprovou um punhado diferente deles, e sozinhos passavam. O N2 os roda numa etapa própria, 1 navegador
+// por vez, com os MESMOS limites (a ideia do projeto 'desempenho' do vitest). Spec novo entra pelo texto.
+const MEDE_TEMPO = /longtask|\bp95\b|\bmediana\b|\bREACAO_MS\b/
+// Com os 2.705 arquivos juntos, teste que sozinho leva 1 s chega a 5 s, o limite de fábrica do vitest: em
+// 13/12/2026 dois estouraram e outros sete passaram por menos de 0,7 s. Esse limite é só contra travamento
+// (quem mede velocidade mora no projeto 'desempenho'), então a suíte cheia dá mais folga; avulso segue 5 s.
+const LIMITE_NA_SUITE_CHEIA_MS = 20000
 const EH_FIXTURE = /(?:^|\/)__fixtures__\/|\.fixture\.tsx?$/
 
 // ---------------------------------------------------------------- glob
@@ -267,7 +276,7 @@ function etapasDeTsc(cache) {
 
 function etapasDeVitest(nivel, c, plano) {
   if (nivel === 2) {
-    return [etapaVitest('vitest-rapido-lento', 'vitest projetos rapido + lento (tudo menos desempenho)', ['run', '--project', 'rapido', '--project', 'lento'])]
+    return [etapaVitest('vitest-rapido-lento', 'vitest projetos rapido + lento (tudo menos desempenho)', ['run', '--project', 'rapido', '--project', 'lento', '--testTimeout=' + LIMITE_NA_SUITE_CHEIA_MS])]
   }
   const etapas = []
   // N1: os testes de "mapa salvo abre idêntico" (round-trip dos mapas reais) vão SEMPRE.
@@ -320,6 +329,26 @@ function compararComConhecidas(falhas, passaram, conhecidas) {
   return { novas: [...falhas].filter((n) => !conhecidas.has(n)).sort(), curadas: [...conhecidas].filter((n) => passaram.has(n)).sort() }
 }
 
+/** Os specs que medem tempo, pelo texto de cada um (`ler` recebe o nome relativo a client/e2e). */
+function specsQueMedemTempo(specs, ler = (s) => fs.readFileSync(path.join(CLIENTE, 'e2e', s), 'utf8')) {
+  return specs.filter((s) => MEDE_TEMPO.test(ler(s)))
+}
+
+/**
+ * O e2e do N2 em duas etapas: todo spec que NÃO mede tempo, com 4 workers (o Playwright pega até um que o mapa
+ * não conheça; `PW_IGNORAR` só tira os da outra etapa), e os que medem, com 1 worker. Juntas rodam tudo, uma vez.
+ */
+function etapasDoE2eInteiro(total, medem, conhecidas) {
+  const fim = ', falhas comparadas com ' + conhecidas + ' conhecidas'
+  if (medem.length === 0) return [etapaDeE2e([], 'e2e: todos os specs de client/e2e (' + total + ')' + fim, 2)]
+  const juntos = etapaDeE2e([], 'e2e: os ' + (total - medem.length) + ' specs que não medem tempo' + fim, 2)
+  const sozinhos = etapaDeE2e(medem.map((s) => 'e2e/' + s), 'e2e: os ' + medem.length + ' que medem tempo, 1 navegador por vez' + fim, 2)
+  return [
+    { ...juntos, env: { ...juntos.env, PW_IGNORAR: medem.join(';') } },
+    { ...sozinhos, id: 'e2e-tempo', env: { PW_WORKERS: '1' } },
+  ]
+}
+
 /** N0/N1 pulam por título os vermelhos conhecidos (todo o resto tem de passar); o N2 roda tudo e compara. */
 function etapaDeE2e(specs, titulo, nivel) {
   // O playwright.config.ts usa 2 workers porque várias árvores rodavam juntas;
@@ -369,9 +398,8 @@ function montarPlano({ nivelPedido, base, topo, mergeBase, arquivos, ctx, so }) 
   const e2e = specsDoE2e(nivel, c, ctx)
   if (nivel === 0 && c.desconhecidos.length > 0) avisos.push('sem mapa (no N1 isto vira N2): ' + c.desconhecidos.slice(0, 6).join(', '))
   const etapas = [...etapasDeTsc(ctx.cache), ...etapasDeVitest(nivel, c, plano)]
-  // N2 não passa filtro: o Playwright pega todo spec de client/e2e, até um que o mapa não conheça.
   const pulados = ctx.conhecidas ? ctx.conhecidas.size : 0
-  if (nivel === 2) etapas.push(etapaDeE2e([], 'e2e: todos os specs de client/e2e (' + e2e.specs.length + '), falhas comparadas com ' + pulados + ' conhecidas', 2))
+  if (nivel === 2) etapas.push(...etapasDoE2eInteiro(e2e.specs.length, ctx.medemTempo || [], pulados))
   else if (e2e.specs.length > 0) etapas.push(etapaDeE2e(e2e.specs, 'e2e: ' + e2e.specs.length + ' specs, sem os ' + pulados + ' vermelhos conhecidos', nivel))
   const comCargo = nivel >= 1 && c.desktop.length > 0
   if (comCargo) etapas.push(...etapasDeCargo())
@@ -452,7 +480,7 @@ function julgarE2e(arquivoJson, codigo, nivel) {
 async function executarEtapa(etapa, pastaDeLog, nivel) {
   const log = path.join(pastaDeLog, etapa.id + '.log')
   const jsonDoVitest = path.join(pastaDeLog, etapa.id + '.json')
-  const jsonDoE2e = path.join(pastaDeLog, 'e2e.json')
+  const jsonDoE2e = path.join(pastaDeLog, etapa.id + '.json')
   if (etapa.tipo === 'e2e') etapa = { ...etapa, env: { ...etapa.env, PLAYWRIGHT_JSON_OUTPUT_NAME: jsonDoE2e } }
   const extras = etapa.tipo === 'vitest' ? ['--reporter=default', '--reporter=json', '--outputFile.json=' + jsonDoVitest] : []
   let { codigo, ms } = await rodar(etapa, log, extras)
@@ -543,10 +571,12 @@ function lerArgs(argv) {
 
 async function contextoReal() {
   const { portaDoProjeto } = await import(pathToFileURL(path.join(CLIENTE, 'porta.js')).href)
+  const specs = specsExistentes()
   return {
     projetos: lerProjetos(),
     mapa: lerJson(MAPA_JSON),
-    specs: specsExistentes(),
+    specs,
+    medemTempo: specsQueMedemTempo(specs),
     conhecidas: lerConhecidas(),
     cache: path.join(CLIENTE, 'node_modules', '.cache', 'teste-rapido-' + portaDoProjeto()),
     existe: (rel) => fs.existsSync(path.join(RAIZ, rel)),
@@ -606,7 +636,7 @@ async function principal() {
 
 module.exports = {
   GATILHOS_DO_N2, IGNORADOS, globParaRegex, casaAlgum, listarArquivos, lerProjetos, projetoDoTeste,
-  expandirSpecs, specsExistentes, classificar, foraDaListaBranca, montarPlano,
+  expandirSpecs, specsExistentes, specsQueMedemTempo, classificar, foraDaListaBranca, montarPlano,
   nomesDoRelatorioE2e, compararComConhecidas, lerConhecidas, CONHECIDAS_JSON,
 }
 

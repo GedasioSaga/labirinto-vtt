@@ -38,8 +38,13 @@ const NAVEGADOR = process.env.LAB_NAVEGADOR ?? ''
 const CANAL = NAVEGADOR === '' ? 'chromium' : NAVEGADOR === 'msedge' ? 'msedge' : undefined
 const EXECUTAVEL = NAVEGADOR === '' || NAVEGADOR === 'msedge' ? {} : { executablePath: NAVEGADOR }
 
+// Specs que esta invocação deixa para outra (nomes relativos a client/e2e, separados por `;`): o N2 do
+// scripts/teste-rapido.cjs roda os que medem tempo numa etapa própria, 1 navegador por vez. Vazio = todos.
+const IGNORAR = (process.env.PW_IGNORAR ?? '').split(';').filter((nome) => nome !== '')
+
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: IGNORAR.map((nome) => `**/e2e/${nome}`),
   timeout: 30_000,
   retries: 0,
   // PROVA QUE NÃO SE APAGA. O Playwright LIMPA o `outputDir` inteiro no começo

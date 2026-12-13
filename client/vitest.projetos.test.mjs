@@ -105,6 +105,19 @@ describe('decisão do scripts/teste-rapido.cjs', () => {
     expect(plano.etapas.at(-1).id).toBe('vitest-desempenho')
   })
 
+  it('o N2 separa quem mede tempo: 4 workers sem eles, 1 worker só com eles, e todo spec roda uma vez', () => {
+    const medemTempo = ferramenta.specsQueMedemTempo(specs)
+    expect(medemTempo).toEqual(expect.arrayContaining(['task-jornada-portao-fluidez.spec.ts', 'task-meio-termo-mesas.spec.ts', 'task-jornada-pesca.spec.ts']))
+    expect(medemTempo.length).toBeLessThan(specs.length / 2)
+    const plano = ferramenta.montarPlano({ nivelPedido: 2, base: 'main', topo: null, mergeBase: 'abc', arquivos: [], ctx: { ...ctx, medemTempo }, so: null })
+    const [juntos, sozinhos] = plano.etapas.filter((e) => e.tipo === 'e2e')
+    expect(juntos.env.PW_IGNORAR.split(';')).toEqual(medemTempo)
+    expect(juntos.args.some((a) => a.endsWith('.spec.ts'))).toBe(false)
+    expect([sozinhos.id, sozinhos.env.PW_WORKERS]).toEqual(['e2e-tempo', '1'])
+    expect(sozinhos.args.filter((a) => a.endsWith('.spec.ts'))).toEqual(medemTempo.map((s) => 'e2e/' + s))
+    expect(plano.etapas.at(-1).id).toBe('vitest-desempenho')
+  })
+
   it('gatilho de config força o N2 até no N0', () => {
     expect(planejar(['client/package.json'], 0).nivel).toBe(2)
   })

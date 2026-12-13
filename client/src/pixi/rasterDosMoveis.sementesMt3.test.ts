@@ -139,7 +139,8 @@ describe('as 1000 sementes no pior caso de cada tipo da MT3, no nível 3', () =>
         }
         expect(reprovadas).toEqual([])
       },
-      300_000,
+      // Só contra travamento, não é medida de velocidade: na suíte cheia o tapete levou 264 s (12/12) e 321 s (13/12/2026).
+      900_000,
     )
   }
 })
