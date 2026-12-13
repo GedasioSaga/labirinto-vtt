@@ -192,6 +192,8 @@ test('5. Alt tocado no menu depois do Início: o mapa fechado fica como foi salv
   const torta = await desenharESelecionarLinhaTorta(page, box)
 
   await escolherNoArquivo(page, 'Voltar ao início')
+  // A linha desenhada é trabalho não salvo: a saída pergunta, e "Salvar e sair" grava antes de trocar de tela.
+  await page.getByRole('button', { name: 'Salvar e sair', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Criar Mapas' })).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
   // O Início só troca a tela: a store segue com a linha torta selecionada, e o mapa acabou de ser salvo.
