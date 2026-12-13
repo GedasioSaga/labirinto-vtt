@@ -15,7 +15,7 @@
 //    cena, zoom);
 //  - a 1280, 1366, 1440 e 1530 com os DOIS livros abertos (o da mesa pelo
 //    marcador quando nasce recolhido), o lado do botão é o degrau do vão entre
-//    os livros (acima de 833 px, 38; de 720 a 833, 32; até 719, 28), a barra
+//    os livros (de 842 px para cima, 38; de 720 a 841, 32; até 719, 28), a barra
 //    fica a 4 px de cada livro, cabe no vão e só quebra em fileiras no degrau
 //    de 28, e sempre por grupo inteiro.
 // Prints (um por largura) só com LAB_EVIDENCIA apontando uma pasta.
@@ -36,13 +36,16 @@ const EVIDENCIA = process.env.LAB_EVIDENCIA ?? ''
 const BOTAO_DO_PROTOTIPO_PX = 38
 /** Folga mínima entre a barra e a borda de um livro. */
 const FOLGA_DA_BARRA_PX = 4
-/** Os degraus de `@container lb-base` (main.css): até 833 px de vão o botão vai a 32, até 719 a 28. */
-const VAO_DO_BOTAO_32_PX = 833
-const VAO_DO_BOTAO_28_PX = 719
+/**
+ * Os degraus de `@container lb-base` (main.css), o vão a partir do qual cada lado vale. São a largura da barra de 21
+ * botões encostados: a conta é travada em `src/components/barraDeFerramentas.degraus.test.ts`.
+ */
+const VAO_DO_BOTAO_38_PX = 842
+const VAO_DO_BOTAO_32_PX = 720
 
 function ladoDoDegrau(vao: number): number {
-  if (vao <= VAO_DO_BOTAO_28_PX) return 28
-  return vao <= VAO_DO_BOTAO_32_PX ? 32 : BOTAO_DO_PROTOTIPO_PX
+  if (vao < VAO_DO_BOTAO_32_PX) return 28
+  return vao < VAO_DO_BOTAO_38_PX ? 32 : BOTAO_DO_PROTOTIPO_PX
 }
 
 interface Caixa { left: number; right: number; top: number; bottom: number; width: number; height: number }
@@ -187,7 +190,7 @@ async function medirParado(page: Page): Promise<Medida> {
 /**
  * Uma largura por degrau, com os dois livros abertos (cada um tapa 342 px com a
  * folga): 1280 e 1366 caem no de 28 (vão de 596 e 682 px), 1440 no de 32 (756)
- * e 1530 no de 38 com o respiro curto (846).
+ * e 1530 no de 38 com os botões encostados (846, e a barra mede 842).
  */
 const DOIS_LIVROS: readonly { largura: number; degrau: number }[] = [
   { largura: 1280, degrau: 28 },

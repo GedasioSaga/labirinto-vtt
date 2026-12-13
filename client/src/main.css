@@ -1080,9 +1080,10 @@ body {
    nas pontas e a placa de latão na ferramenta armada. Só filete de 1 px e
    sombra, nenhum contorno grosso.
    `--lb-ferr` é o lado do botão: 38 px, o do protótipo, quando cabe. Com o
-   grupo Terreno sempre à vista (decisão 6 do plano) são 19 botões; o lado
-   desce a 32 e a 28 px só quando o vão entre os livros não comporta a fileira
-   (os degraus `@container lb-base` mais abaixo).
+   grupo Terreno sempre à vista (decisão 6 do plano) são 21 botões; quando o
+   vão entre os livros não comporta a fileira, os botões primeiro encostam, e
+   só depois o lado desce a 32 e a 28 px (os degraus `@container lb-base` mais
+   abaixo).
    `flex-wrap: wrap` segue como a rede de segurança de D2: com `.lb-toolbar-dock`
    limitado à largura central, a UNIDADE de quebra é o grupo
    (`.lb-toolbar__group`), nunca o botão avulso — nada de separador órfão. */
@@ -1196,21 +1197,39 @@ body {
 }
 .lb-toolbar__placa[data-posta] { opacity: 1; }
 
-/* Os degraus saem da largura da barra medida no Chromium (19 botões, 5 grupos,
-   8 setas de variante): 854 px com o botão de 38 e o respiro cheio, 834 com o
-   respiro curto, ~720 com o de 32 e ~644 com o de 28. Abaixo disso, a quebra
-   por grupo é a rede de segurança. */
-@container lb-base (max-width: 853px) {
+/* Os degraus saem da largura da barra com 21 botões em 5 grupos:
+
+     botão   respiro cheio   respiro curto   encostados
+     38 px        934             914            842
+     32 px         -              788            716
+     28 px         -              704            632
+
+   O lado só desce quando nem encostado ele cabe. Abaixo de 632 px, a quebra
+   por grupo é a rede de segurança.
+   BOTÃO NOVO NA BARRA MUDA TODOS ESTES NÚMEROS: a conta é travada em
+   components/barraDeFerramentas.degraus.test.ts, que avisa.
+   `width <` e não `max-width`: com o zoom do Windows o vão não é inteiro, e
+   entre 841 e 842 px não pode haver buraco. */
+@container lb-base (width < 934px) {
   .lb-toolbar { padding: 6px 12px; }
   .lb-toolbar__sep { margin: 0 4px; }
 }
 
-@container lb-base (max-width: 833px) {
+@container lb-base (width < 842px) {
   .lb-toolbar { --lb-ferr: 32px; --lb-ferr-icone: 18px; }
 }
 
-@container lb-base (max-width: 719px) {
+@container lb-base (width < 720px) {
   .lb-toolbar { --lb-ferr: 28px; --lb-ferr-icone: 17px; }
+}
+
+/* Encostados: só nas faixas em que o botão daquele degrau não cabe com os vãos
+   de sempre e cabe sem eles. `column-gap`, e não `gap`: se a barra quebrar, as
+   fileiras continuam afastadas. */
+@container lb-base (842px <= width < 914px) or (720px <= width < 788px) or (632px <= width < 704px) {
+  .lb-toolbar { column-gap: 0; }
+  .lb-toolbar__group { column-gap: 0; }
+  .lb-toolbar__sep { margin: 0 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
