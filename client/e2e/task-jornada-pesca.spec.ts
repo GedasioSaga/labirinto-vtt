@@ -1,12 +1,12 @@
 // JORNADA DO MINIGAME DE PESCA, de ponta a ponta (fase 5 do plano
 // stateful-tumbling-cook, item e2e).
 //
-// A FEATURE: o pino de minigame troca para Pesca no painel do mestre. Em
-// "Mestre chama", "Chamar para pescar" → "Enviar convite": cada jogador chamado
+// A FEATURE: o desafio (o antigo pino de minigame) troca para Pesca na página
+// Jogos do livro. Em "Só você chama", "Chamar para pescar" → "Enviar convite": cada jogador chamado
 // escolhe a dificuldade e pesca N lances no próprio aparelho; o placar do
 // mestre acompanha cada um ao vivo (estado, lance k de N, medidor, cesto, maior
-// peixe) e "Pausar/Continuar/Encerrar para todos" chegam a todos. Em "Jogador
-// toca no pino", o cartão do pino oferece "Pescar", apagado com a ficha longe;
+// peixe) e "Pausar/Continuar/Encerrar para todos" chegam a todos. Em "O
+// jogador começa no selo", o cartão do selo oferece "Pescar", apagado com a ficha longe;
 // encostada, o toque pede o convite e só aquele jogador pesca. Pela Visão de
 // jogador, o mestre chama o jogador de TESTE e a pesca roda dentro da janela de
 // teste, no Olhar, sem tocar o jogo de verdade.
@@ -38,9 +38,9 @@ import { buildPin, createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { CH, CW, CX, CY, MW, MX } from '../src/minigames/pesca/arte'
 import { MINIGAME_PESCA_PADRAO } from '../src/minigames/pesca/tipos'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
+import { livroDoMestre } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
 
 // Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
@@ -61,10 +61,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de pixi/PixiCanvas.tsx (enquadramento de abertura do editor). */
-const FIT_MARGIN_MESTRE = 40
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx. */
-const FIT_MARGIN_JOGADOR = 24
 /** Cabeça do pino na tela do jogador: 31 px de mundo acima da ponta acerta a cabeça e foge da ficha. */
 const CABECA_DO_PINO_JOGADOR = 31
 /** Botão parado antes de soltar: toque de dedo, abaixo dos 500 ms que viram sinal de mapa. */
@@ -99,7 +95,7 @@ function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wal
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
 }
 
-/** O pino nasce com o desafio PADRÃO (a dança): quem troca para Pesca é o mestre, no painel. */
+/** O pino nasce com o desafio PADRÃO (a dança): quem troca para Pesca é o mestre, na página Jogos. */
 function mapaDoPoco(tokens: Token[]): MapData {
   const base = createEmptyMap('map_bento', AVENTURA, COLUNAS, LINHAS, GRADE)
   const pino: Pin = buildPin(ID_DO_PINO, POS_PINO, 'minigame')
@@ -343,33 +339,47 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
   await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
 }
 
-/** Mundo → tela do mestre, com o enquadramento de abertura da cena (conteúdo, margem 40). */
-async function naTelaDoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return { x: caixa.x + p.x * c.scale + c.x, y: caixa.y + p.y * c.scale + c.y }
+/**
+ * Mundo → tela, no mestre e no jogador, pela câmera viva que o canvas do mapa publica (`data-camera`:
+ * "x y escala"). Ela se acerta à parte que os livros e painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
-type ComoComeca = 'Mestre chama' | 'Jogador toca no pino'
+type ComoComeca = 'Só você chama' | 'O jogador começa no selo'
 
 /**
- * Selecionar, toque no pino, e no painel do minigame: "Pesca" no lugar da
- * Dança, como começa e quantos lances. Devolve a seção "Pesca ao vivo"
- * (só existe com a sala ou a Visão de jogador aberta).
+ * Selecionar, toque no selo (o pino de minigame da aventura antiga abre como
+ * DESAFIO, 21/11/2026), e na ficha dele, na página Jogos: "Trocar" para a
+ * Pesca, como começa e quantos lances. Devolve a seção "Pesca ao vivo" (só
+ * existe com a sala ou a Visão de jogador aberta).
  */
-async function mestrePoePesca(mestre: Page, mapa: MapData, comoComeca: ComoComeca, lances: number): Promise<Locator> {
+async function mestrePoePesca(mestre: Page, comoComeca: ComoComeca, lances: number): Promise<Locator> {
   await pickTool(mestre, 'Selecionar')
-  const ponto = await naTelaDoMestre(mestre, mapa, POS_PINO)
+  const ponto = await naTela(mestre, POS_PINO)
   await mestre.mouse.click(ponto.x, ponto.y)
-  const painel = mestre.locator('.lb-minigame')
-  const jogo = painel.getByRole('radiogroup', { name: 'Jogo' })
-  await expect(jogo, 'tocar o pino de minigame com Selecionar não abriu o painel do jogo').toBeVisible({ timeout: ESPERA })
-  await expect(jogo.getByRole('radio', { name: 'Dança' }), 'o pino novo nasce com a dança').toHaveAttribute('aria-checked', 'true')
-  await jogo.getByRole('radio', { name: 'Pesca' }).click()
-  await expect(jogo.getByRole('radio', { name: 'Pesca' }), 'o clique em "Pesca" não trocou o jogo do pino').toHaveAttribute('aria-checked', 'true')
+  const painel = livroDoMestre(mestre)
+  await expect(painel.getByText('Desafio · Dança', { exact: true }), 'tocar o selo com Selecionar não abriu a ficha do desafio, que nasce com a dança').toBeVisible({ timeout: ESPERA })
+  await painel.getByRole('button', { name: 'Trocar', exact: true }).click()
+  await painel.getByRole('listitem').getByRole('button', { name: /^Pesca/ }).click()
+  await expect(painel.getByText('Desafio · Pesca', { exact: true }), 'o clique em "Pesca" não trocou o jogo do desafio').toBeVisible({ timeout: ESPERA })
   const entrada = painel.getByRole('radiogroup', { name: 'Como começa' }).getByRole('radio', { name: comoComeca })
   await entrada.click()
   await expect(entrada).toHaveAttribute('aria-checked', 'true')
@@ -812,13 +822,6 @@ async function pausaCongelaAPuxada(aoVivo: Locator, j: Jogador): Promise<void> {
 // A tela do jogador: tocar o pino e arrastar a ficha (cenário b)
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Com a ficha à vista e fora dos painéis, a câmera de chegada do jogador é a do mapa inteiro (player/arrivalCamera.ts). */
-const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
-
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
-}
-
 async function tocar(page: Page, p: Ponto): Promise<void> {
   await page.mouse.move(p.x, p.y)
   await page.mouse.down()
@@ -839,7 +842,7 @@ async function arrastar(page: Page, de: Ponto, para: Ponto): Promise<void> {
 /** Toca a cabeça do pino na tela do jogador e devolve o botão "Pescar" do cartão. */
 async function jogadorAbreOPino(j: Jogador): Promise<Locator> {
   const pescar = j.page.getByRole('dialog').getByRole('button', { name: 'Pescar', exact: true })
-  await tocar(j.page, naTelaDoJogador({ x: POS_PINO.x, y: POS_PINO.y - CABECA_DO_PINO_JOGADOR }))
+  await tocar(j.page, await naTela(j.page, { x: POS_PINO.x, y: POS_PINO.y - CABECA_DO_PINO_JOGADOR }))
   await expect(pescar, `${j.nome}: tocar o pino de pesca não abriu o cartão com "Pescar"`).toBeVisible({ timeout: ESPERA })
   return pescar
 }
@@ -853,7 +856,7 @@ test('(a) Mestre chama: dois jogadores pescam 3 lances no teclado, o placar most
   const LANCES = 3
   const mapa = mapaDoPoco([token('tok-lanterna', TOKEN_ANA, casa(30, 3), '#3cff00'), token('tok-machado', TOKEN_BRUNO, casa(31, 3), '#ff5a00')])
   const { ana, bruno } = await mesaMontada(browser, mestre, baseURL ?? '', mapa)
-  const aoVivo = await mestrePoePesca(mestre, mapa, 'Mestre chama', LANCES)
+  const aoVivo = await mestrePoePesca(mestre, 'Só você chama', LANCES)
   await mestreChama(aoVivo, [ANA, BRUNO])
   await expect(placar(aoVivo), 'o placar deveria ter os dois chamados').toHaveCount(2, { timeout: ESPERA })
   for (const nome of [ANA, BRUNO]) await expect(linhaDoPlacar(aoVivo, nome).locator('.lb-pesca-vivo__status')).toHaveText('no convite')
@@ -877,7 +880,7 @@ test('(b) Jogador toca no pino: "Pescar" apagado longe, aceso com a ficha encost
   const LANCES = 2
   const mapa = mapaDoPoco([token('tok-lanterna', TOKEN_ANA, ANA_LONGE, '#3cff00'), token('tok-machado', TOKEN_BRUNO, casa(31, 3), '#ff5a00')])
   const { ana, bruno } = await mesaMontada(browser, mestre, baseURL ?? '', mapa)
-  const aoVivo = await mestrePoePesca(mestre, mapa, 'Jogador toca no pino', LANCES)
+  const aoVivo = await mestrePoePesca(mestre, 'O jogador começa no selo', LANCES)
   await expect(aoVivo.getByRole('button', { name: 'Chamar para pescar' }), 'no modo pino o mestre não chama').toHaveCount(0)
   await expect(placar(aoVivo), 'ninguém pesca antes de alguém tocar no pino').toHaveCount(0)
 
@@ -889,7 +892,7 @@ test('(b) Jogador toca no pino: "Pescar" apagado longe, aceso com a ficha encost
   await expect(pescarLonge, 'Escape deveria fechar o cartão do pino').toBeHidden({ timeout: ESPERA })
 
   // Ana arrasta a própria ficha para logo abaixo do pino e toca de novo.
-  await arrastar(ana.page, naTelaDoJogador(ANA_LONGE), naTelaDoJogador(ANA_ENCOSTADA))
+  await arrastar(ana.page, await naTela(ana.page, ANA_LONGE), await naTela(ana.page, ANA_ENCOSTADA))
   const pescar = await jogadorAbreOPino(ana)
   await expect(pescar, 'com a ficha encostada no pino, "Pescar" deveria acender').toBeEnabled({ timeout: ESPERA })
   await expect(ana.page.getByText('Chegue mais perto para pescar.')).toBeHidden()
@@ -935,7 +938,7 @@ test('(c) Visão de jogador: o mestre chama o jogador de teste, a pesca roda na 
   await expect(olhar, 'o clique em Olhar deveria passar a janela de teste para o Olhar').toHaveAttribute('aria-checked', 'true')
 
   // 2. O pino no editor vira Pesca; o "Chamar para pescar" lista só o jogador de teste.
-  const aoVivo = await mestrePoePesca(mestre, mapa, 'Mestre chama', LANCES)
+  const aoVivo = await mestrePoePesca(mestre, 'Só você chama', LANCES)
   const antes = await mapaDoEditor(mestre)
   await mestreChama(aoVivo, [new RegExp(`^${PREFIXO_DO_TESTE}`)])
 
