@@ -58,7 +58,7 @@ describe('filterMapForPlayer — zona de perigo', () => {
     expect(filterMapForPlayer(map, 'p1', DONOS, RAIO).hazards).toEqual([])
   })
 
-  it('sala tocada por zona oculta ativa: o perigo não sai; revelada, sai', () => {
+  it('sala que mora na zona oculta ativa: o perigo não sai; sala só tocada por ela: sai como sairia sem a zona', () => {
     const oculta = (revealed: boolean): ConcealZone => ({
       id: 'zona',
       name: 'zona',
@@ -67,9 +67,13 @@ describe('filterMapForPlayer — zona de perigo', () => {
     })
     const base = torre({ tokens: [ficha('ana', 250, 200)], hazards: [zona('z1', 'vapor', ['sala-b'])] })
     const escondida = filterMapForPlayer({ ...base, concealZones: [oculta(false)] }, 'p1', DONOS, RAIO)
-    expect(escondida.hazards).toEqual([])
-    expect(JSON.stringify(escondida)).not.toContain('vapor')
-    expect(filterMapForPlayer({ ...base, concealZones: [oculta(true)] }, 'p1', DONOS, RAIO).hazards.map((h) => h.kind)).toEqual(['vapor'])
+    const revelada = filterMapForPlayer({ ...base, concealZones: [oculta(true)] }, 'p1', DONOS, RAIO)
+    expect(revelada.hazards.map((h) => h.kind)).toEqual(['vapor'])
+    expect(escondida.hazards).toEqual(revelada.hazards)
+    const salaInteira: ConcealZone = { ...oculta(false), points: [{ x: 480, y: -20 }, { x: 1020, y: -20 }, { x: 1020, y: 1020 }, { x: 480, y: 1020 }] }
+    const semASala = filterMapForPlayer({ ...base, concealZones: [salaInteira] }, 'p1', DONOS, RAIO)
+    expect(semASala.hazards).toEqual([])
+    expect(JSON.stringify(semASala)).not.toContain('vapor')
   })
 
   it('fumaça na sala de Ana encurta a visão dela para o teto da fumaça', () => {

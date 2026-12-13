@@ -5,7 +5,7 @@
  */
 import type { PinAudiences, PlayerMapView } from './tiposDaVista'
 import { type BoxedRing, inAnyRing } from './caixas'
-import type { DoorState, MapData, Pin, PinCard, PinExitLabel, RegionPoint, Token } from '../../types/map'
+import type { DoorState, MapData, Pin, PinCard, PinExitLabel, Token } from '../../types/map'
 import type { AlcancePeloObjeto } from '../obstaculosDeObjeto'
 import { blockReasonOf, isPinEscala, isPinIcon, isPinReadDistance, isPlayerSafePinImage, normalizarCorDoPino, passageOf } from '../pins'
 import { parseTransicao } from '../../transicoes/catalogo'
@@ -66,13 +66,11 @@ export function canReadPin(
   pin: Pin,
   readers: readonly PinReader[],
   grid: number,
-  hiddenByZone: (point: RegionPoint) => boolean,
   pelosObjetos?: AlcancePeloObjeto,
 ): boolean {
   if (!isPinReadDistance(pin.lerDePerto)) return true
   if (!Number.isFinite(grid) || grid <= 0) return false
   const point = { x: pin.x, y: pin.y }
-  if (hiddenByZone(point)) return false
   const reach = (pin.lerDePerto + PIN_READ_SLACK_CELLS) * grid
   const perto = (r: PinReader): boolean => Math.hypot(r.x - pin.x, r.y - pin.y) <= reach || (pelosObjetos !== undefined && pelosObjetos(r, point, reach))
   // A MESMA ficha: perto E enxergando pelo anel dela. Com o anel somado de

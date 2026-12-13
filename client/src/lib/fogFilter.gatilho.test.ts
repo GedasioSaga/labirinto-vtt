@@ -50,7 +50,7 @@ describe('filterMapForPlayer — gatilho de área', () => {
     expect(filterMapForPlayer(map, 'p1', DONOS, RAIO).gatilhos).toEqual([])
   })
 
-  it('revelado em sala tocada por zona oculta ativa: não sai; zona revelada, sai', () => {
+  it('revelado em sala que mora na zona oculta ativa: não sai; em sala só tocada por ela, sai como sairia sem a zona', () => {
     const oculta = (revealed: boolean): ConcealZone => ({
       id: 'zona',
       name: 'zona',
@@ -58,8 +58,11 @@ describe('filterMapForPlayer — gatilho de área', () => {
       points: [{ x: 600, y: 20 }, { x: 700, y: 20 }, { x: 700, y: 120 }, { x: 600, y: 120 }],
     })
     const base = comGatilhos(torre({ tokens: [ficha('ana', 250, 200)] }), [armadilha('sala-b', true)])
-    expect(filterMapForPlayer({ ...base, concealZones: [oculta(false)] }, 'p1', DONOS, RAIO).gatilhos).toEqual([])
-    expect(filterMapForPlayer({ ...base, concealZones: [oculta(true)] }, 'p1', DONOS, RAIO).gatilhos.map((g) => g.kind)).toEqual(['armadilha'])
+    const revelada = filterMapForPlayer({ ...base, concealZones: [oculta(true)] }, 'p1', DONOS, RAIO).gatilhos
+    expect(revelada.map((g) => g.kind)).toEqual(['armadilha'])
+    expect(filterMapForPlayer({ ...base, concealZones: [oculta(false)] }, 'p1', DONOS, RAIO).gatilhos).toEqual(revelada)
+    const salaInteira: ConcealZone = { ...oculta(false), points: [{ x: 480, y: -20 }, { x: 1020, y: -20 }, { x: 1020, y: 1020 }, { x: 480, y: 1020 }] }
+    expect(filterMapForPlayer({ ...base, concealZones: [salaInteira] }, 'p1', DONOS, RAIO).gatilhos).toEqual([])
   })
 
   it('tela da mesa (grupo): mesma regra — escondido não sai, revelado sai', () => {

@@ -20,16 +20,14 @@ export function faseDasZonasOcultas(ctx: {
   const { map, revealedToPlayer } = ctx
 
 
-  // Zona oculta ativa: ponto dentro dela não conta como visível nem explorado.
-  // A visão continua passando (a zona esconde conteúdo, não é parede).
+  // Zona oculta ativa: o que mora nela sai do mapa do recorte (`zonaComoChao.ts`);
+  // para o jogador, ela é chão como o de fora.
   // PINCEL DE REVELAR: ponto numa célula que o mestre pintou deixa de ser
   // escondido POR ESTA zona — outra zona ativa por cima continua valendo.
-  // Zona revelada SÓ a este jogador ("Revelar para…") não esconde nada dele:
-  // sai daqui, e com ela o preto, o veto de memória e o veto de visão.
+  // Zona revelada SÓ a este jogador ("Revelar para…") não esconde nada dele: sai daqui.
   const playerConcealZones = activeConcealZones(map).filter((zone) => !revealedToPlayer(zone.id))
-  const concealRings = playerConcealZones.map((z) => z.points.map((p) => ({ x: p.x, y: p.y })))
-  const zones: ActiveZone[] = playerConcealZones.flatMap((zone, i) =>
-    boxRings([concealRings[i]]).map((boxed) => ({ ...boxed, unveiled: unveiledCellsOf(zone) })),
+  const zones: ActiveZone[] = playerConcealZones.flatMap((zone) =>
+    boxRings([zone.points]).map((boxed) => ({ ...boxed, unveiled: unveiledCellsOf(zone) })),
   )
   const hidesPoint = (zone: ActiveZone, point: RegionPoint): boolean =>
     point.x >= zone.minX &&
@@ -72,5 +70,5 @@ export function faseDasZonasOcultas(ctx: {
   }
   /** Algum ponto da lista numa zona ativa? A caixa da lista longe de toda zona responde sem olhar ponto a ponto. */
   const anyInConcealZone = (points: readonly RegionPoint[]): boolean => boxTouchesAny(points, zones) && points.some(inConcealZone)
-  return { playerConcealZones, concealRings, zones, inConcealZone, anyInConcealZone }
+  return { playerConcealZones, zones, inConcealZone, anyInConcealZone }
 }

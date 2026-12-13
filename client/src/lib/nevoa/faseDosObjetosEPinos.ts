@@ -18,7 +18,6 @@ import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
 import type { faseDaMemoria } from './faseDaMemoria'
-import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 
 /**
  * OBJETOS E PINOS: os objetos, construções, papéis e pinos que saem, e o que o mestre guarda (perigos, vista dos móveis).
@@ -32,8 +31,6 @@ export function faseDosObjetosEPinos(ctx: {
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   comodoSeenPoint: ReturnType<typeof faseDaMemoria>['comodoSeenPoint']
   exploredPoint: ReturnType<typeof faseDaMemoria>['exploredPoint']
-  hiddenByZone: ReturnType<typeof faseDasParedesTetosEVisao>['hiddenByZone']
-  inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
   inRoomHiddenFromPlayer: ReturnType<typeof faseDasParedesTetosEVisao>['inRoomHiddenFromPlayer']
@@ -56,7 +53,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, hiddenByZone, inConcealZone, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -82,8 +79,8 @@ export function faseDosObjetosEPinos(ctx: {
    * ficam por cima do telhado, então a casa queimando aparece vista de fora. O
    * fogo sob teto fechado vai quando o jogador vê AGORA o contorno daquele
    * prédio (lembrar não basta: o fogo é de agora), pelas mesmas amostras de
-   * fora que decidem o telhado (`contourSamples`). Sala secreta e zona oculta
-   * continuam escondendo o fogo como escondem qualquer objeto.
+   * fora que decidem o telhado (`contourSamples`). Sala secreta continua
+   * escondendo o fogo como esconde qualquer objeto.
    */
   const fogoNoTelhadoAVista = (p: MapData['props'][number]): boolean => {
     // O muro de fogo (15/11/2026) é fogo também: sob teto fechado, aparece como o Fogo.
@@ -91,7 +88,7 @@ export function faseDosObjetosEPinos(ctx: {
     const centro = { x: p.x, y: p.y }
     const telhado = closedRoofs.find((roof) => inRoof(roof, centro))
     if (telhado === undefined) return false
-    if (propSamplePoints(p).some((q) => inSecretRoom(q) || hiddenByZone(q))) return false
+    if (propSamplePoints(p).some(inSecretRoom)) return false
     return contourSamples(telhado.points).some(isVisible)
   }
   /**
@@ -103,9 +100,8 @@ export function faseDosObjetosEPinos(ctx: {
    * quem vê a parede vê o que está preso nela, dos dois lados. Só segura a
    * parede que o jogador pode receber: nem a invisível, nem a de sala secreta
    * fechada, nem a de dentro de teto fechado, nem a de camada escondida dele.
-   * A guarda de lugar escondido NÃO muda, e ganha a zona oculta: objeto com
-   * alguma amostra em sala secreta, sob teto fechado, em cômodo não visto ou
-   * em zona oculta continua fora.
+   * A guarda de lugar escondido NÃO muda: objeto com alguma amostra em sala
+   * secreta, sob teto fechado ou em cômodo não visto continua fora.
    */
   let seguramPertoDaVisao: ParedeQueSegura[] | null = null
   const paredesQueSeguramPertoDaVisao = (): ParedeQueSegura[] => {
@@ -123,7 +119,7 @@ export function faseDosObjetosEPinos(ctx: {
   const presoNaParedeAVista = (p: MapData['props'][number]): boolean => {
     const lados = ladosDoObjetoNaParede(p, paredesQueSeguramPertoDaVisao())
     if (lados.length === 0) return false
-    if (propSamplePoints(p).some((q) => inHiddenPlace(q) || hiddenByZone(q))) return false
+    if (propSamplePoints(p).some(inHiddenPlace)) return false
     return lados.some(isVisible)
   }
   /**
@@ -131,8 +127,7 @@ export function faseDosObjetosEPinos(ctx: {
    * fica LEMBRADA. O contorno é a forma da colisão (`contornoDaConstrucao`), e as amostras andam para fora dele
    * (`contourSamples`, a régua do teto fechado): a torre que tapa fica dentro da própria sombra, e pelo centro ela
    * sumiria justamente quando passa a tapar. Mesma guarda de lugar escondido dos outros objetos (alguma amostra em
-   * sala secreta, sob teto fechado, em cômodo não visto ou em zona oculta: não sai, e a lembrança fica guardada sem
-   * sair). Camada escondida dele: não sai, a lembrança fica (`recallItems`). Vale para as 19 construções.
+   * sala secreta, sob teto fechado ou em cômodo não visto: não sai, e a lembrança fica guardada sem sair). Camada escondida dele: não sai, a lembrança fica (`recallItems`). Vale para as 19 construções.
    */
   const idsDosObjetosDoJogador = new Set(objetosDoJogador.map((p) => p.id))
   const amostrasDaConstrucao = (p: MapData['props'][number]): RegionPoint[] => {
@@ -145,7 +140,7 @@ export function faseDosObjetosEPinos(ctx: {
     {
       allowed: (p) => !p.hidden && !p.secret,
       shown: (p) => idsDosObjetosDoJogador.has(p.id),
-      placeOk: (p) => !propSamplePoints(p).some((q) => inHiddenPlace(q) || hiddenByZone(q)),
+      placeOk: (p) => !propSamplePoints(p).some(inHiddenPlace),
       seenNow: (p) => amostrasDaConstrucao(p).some(isVisible),
       // Objeto nunca sai pelo explorado: só visto agora ou lembrado.
       unseenOk: () => false,
@@ -204,7 +199,7 @@ export function faseDosObjetosEPinos(ctx: {
    * DOCUMENTOS NO CHÃO (plano dos puzzles, §2.3): de cada papel sai só
    * `{ id, x, y, piso, papel, titulo }`, pela lista branca de
    * `documentos/recorte.ts`, e só o do piso do grupo, à vista AGORA e fora de
-   * sala secreta, teto fechado, zona oculta e cômodo não visto. Sem memória
+   * sala secreta, teto fechado e cômodo não visto. Sem memória
    * por jogador, o explorado não basta: o papel que o mestre pôs depois, longe
    * dele, apareceria. O posto num objeto só sai com o objeto (como o selo), e
    * o já pego com "some depois de pego" não sai para ninguém.
@@ -221,7 +216,7 @@ export function faseDosObjetosEPinos(ctx: {
   const pins = recallItems(pinosDaMesa, remembered?.pins, {
     allowed: (p) => !isArrivalOnly(p) && !p.hidden && !p.secret && !selosSemOObjeto.has(p.id),
     shown: (p) => jogadorVeItem('pino', p),
-    placeOk: (p) => !inRoomHiddenFromPlayer(pinPoint(p)) && !inConcealZone(pinPoint(p)),
+    placeOk: (p) => !inRoomHiddenFromPlayer(pinPoint(p)),
     seenNow: (p) => isVisible(pinPoint(p)) || comodoSeenPoint(pinPoint(p)),
     unseenOk: (p) => exploredPoint(pinPoint(p)),
   })

@@ -817,9 +817,9 @@ describe('hostSession: sinal do jogador', () => {
   })
 
   describe('segurança: o sinal só leva o nome da ficha que chega a quem recebe', () => {
-    it('ficha da Ana dentro de zona oculta, mais perto do ponto: a Bia recebe o sinal sem nome, nunca "Corvo"', () => {
+    it('ficha da Ana dentro de zona oculta, mais perto do ponto: continua à vista da Bia (0.6.39), e o sinal leva o nome dela', () => {
       const t = signalSetup()
-      // 'Corvo' é da Ana e não está oculta: só a zona a esconde do recorte da Bia.
+      // 'Corvo' é da Ana e não está oculta: a zona só esconde o que é do mestre.
       const corvo: Token = { id: 'corvo', characterId: null, name: 'Corvo', x: 860, y: 500, size: 1, image: null, color: '#123456' }
       const map: MapData = {
         ...t.map,
@@ -829,9 +829,8 @@ describe('hostSession: sinal do jogador', () => {
       t.s.assignToken(t.ana.playerId, 'corvo')
       t.s.broadcast(map)
       const r = t.s.handleMessage('c1', { type: 'signal', x: 800, y: 400 }, map)
-      expect(toClient(r, 'c2')).toEqual([{ clientId: 'c2', msg: { type: 'signal', x: 800, y: 400, from: '', color: SIGNAL_NEUTRAL_COLOR } }])
-      expect(JSON.stringify(toClient(r, 'c2'))).not.toContain('Corvo')
-      expect(JSON.stringify(toClient(r, 'c2'))).not.toContain('#123456')
+      expect(toClient(r, 'c2')).toEqual([{ clientId: 'c2', msg: { type: 'signal', x: 800, y: 400, from: 'Corvo', color: '#123456' } }])
+      expect(JSON.stringify(toClient(r, 'c2'))).not.toContain('cofre')
       // A dona lê a própria ficha; o mestre também.
       expect(toClient(r, 'c1')[0]?.msg).toMatchObject({ type: 'signal', from: 'Corvo', color: '#123456' })
       expect(r.signal?.tokenName).toBe('Corvo')

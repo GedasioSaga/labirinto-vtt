@@ -295,9 +295,9 @@ describe('sala escura com zona oculta', () => {
     expect(inVision(view.vision, { x: 600, y: 150 })).toBe(false)
   })
 
-  it('o corte da visão segue a borda da zona, nunca a parede da sala que a zona cobre', () => {
+  it('a zona que pega um pedaço da sala escura não muda a visão: é a mesma sem a zona', () => {
     // Nicho oculto 600..800 x 450..650 cobre a parede leste do Quarto (x=700) nesse trecho.
-    // A lanterna acesa no quarto ilumina até a borda do nicho, e nenhum ponto da visão cai dentro dele.
+    // A lanterna acesa no quarto ilumina o nicho como iluminaria o chão: parar na borda desenharia a zona (0.6.39).
     const map: MapData = {
       ...createEmptyMap('m-quarto-nicho', 'Casa', 1000, 1000, 40),
       regions: [salaEscura('quarto', QUARTO)],
@@ -308,8 +308,8 @@ describe('sala escura com zona oculta', () => {
     const view = filterMapForPlayer(map, 'p1', DUDA, RADIUS)
     expect(ids(view.map.tokens)).toEqual(['duda', 'junto-da-lanterna'])
     expect(inVision(view.vision, { x: 560, y: 560 })).toBe(true)
-    // Sem o véu, o claro da lanterna ia até a parede leste (x=700) e desenhava esse trecho dela dentro do nicho.
-    expect(inVision(view.vision, { x: 650, y: 560 })).toBe(false)
-    expect(borderCrosses(view.vision, 601, 451, 799, 649)).toBe(false)
+    expect(inVision(view.vision, { x: 650, y: 560 })).toBe(true)
+    expect(borderCrosses(view.vision, 601, 451, 799, 649)).toBe(true)
+    expect(view.vision).toEqual(filterMapForPlayer({ ...map, concealZones: [] }, 'p1', DUDA, RADIUS).vision)
   })
 })

@@ -1,7 +1,9 @@
 // E2E de A5 (plano valiant-enchanting-patterson.md): zona oculta.
-//  1. Tela do jogador: zona ativa sobre a metade de cima de uma sala. O token
-//     alheio do lado oculto não sai no payload nem aparece, e o preto é
-//     desenhado; depois de "Revelar" o token aparece e o preto some. Mestre
+//  1. Tela do jogador: zona ativa sobre a metade de cima de uma sala. A ficha do
+//     mestre do lado oculto não sai no payload; a do colega sai, e o lugar da
+//     zona também não chega: é chão como o resto da sala (0.6.39; antes ia um
+//     quadro preto, que dizia onde está o segredo). Depois de "Revelar" a ficha
+//     do mestre aparece e o resto da tela fica igual. Mestre
 //     simulado com page.routeWebSocket + sessão REAL (src/net/hostSession.ts),
 //     como task-player-map.spec.ts.
 //  2. Editor: a ferramenta "Zona oculta" cria a zona por arrasto, sem paredes,
@@ -60,7 +62,7 @@ function buildMap(revealed: boolean): MapData {
   return {
     ...createEmptyMap('m-zona', 'Zona oculta', 20, 12, GRID),
     regions: [room],
-    tokens: [token('tok-a', 'Heroi', 500, 450), token('tok-c', 'Espiao', 600, 150)],
+    tokens: [token('tok-a', 'Heroi', 500, 450), token('tok-c', 'Espiao', 600, 150), token('tok-npc', 'Capanga', 400, 150)],
     concealZones: [zone],
   }
 }
@@ -98,7 +100,7 @@ async function worldPixel(page: Page, world: { x: number; y: number }): Promise<
 
 const isBlack = ([r, g, b]: [number, number, number]) => r + g + b <= 6
 
-test('tela do jogador: zona oculta esconde o token alheio e pinta preto; Revelar mostra', async ({ page }) => {
+test('tela do jogador: zona oculta esconde a ficha do mestre sem marcar o lugar; Revelar mostra', async ({ page }) => {
   test.setTimeout(90_000)
   let map = buildMap(false)
   const session = createHostSession({ code: CODE, visionRadius: 2000, randomId: (() => { let n = 0; return () => `id-${++n}` })() })
@@ -145,31 +147,31 @@ test('tela do jogador: zona oculta esconde o token alheio e pinta preto; Revelar
   if (otherWelcome?.type !== 'welcome') throw new Error('Bia sem welcome')
   session.assignToken(otherWelcome.playerId, 'tok-c')
 
-  // 1. Zona ativa: só o próprio token, a sala sai (metade visível) e o preto é desenhado.
+  // 1. Zona ativa: a ficha do mestre não sai; a sala e a ficha da Bia, sim, e nada diz que ali há uma zona.
   session.assignToken(playerId, 'tok-a')
   dispatch(session.broadcast(map).outbound)
   const view = page.locator('[data-explored-cells]')
-  await expect(view).toHaveAttribute('data-concealed-count', '1')
-  await expect(view).toHaveAttribute('data-tokens-count', '1')
+  await expect(view).toHaveAttribute('data-concealed-count', '0')
+  await expect(view).toHaveAttribute('data-tokens-count', '2')
   await expect(view).toHaveAttribute('data-regions-count', '1')
   const hidden = lastSnapshot()
   const hiddenPayload = JSON.stringify(hidden)
-  expect(hiddenPayload).not.toContain('tok-c')
-  expect(hiddenPayload).not.toContain('Espiao')
+  expect(hiddenPayload).toContain('tok-c')
+  expect(hiddenPayload).not.toContain('tok-npc')
+  expect(hiddenPayload).not.toContain('Capanga')
   expect(hiddenPayload).not.toContain('Galeria escondida')
-  expect(hidden.concealed).toHaveLength(1)
+  expect(hidden.concealed).toEqual([])
   await page.waitForTimeout(400) // primeiro quadro do Pixi antes de ler pixel
-  expect(isBlack(await worldPixel(page, PROBE_ZONE))).toBe(true)
+  expect(isBlack(await worldPixel(page, PROBE_ZONE))).toBe(false)
   expect(isBlack(await worldPixel(page, PROBE_OPEN))).toBe(false)
   await page.screenshot({ path: shot('zona-ativa') })
 
-  // 2. Mestre revela: o Espião aparece, a zona sai de `concealed` e o preto some.
+  // 2. Mestre revela: a ficha dele aparece.
   map = buildMap(true)
   dispatch(session.broadcast(map).outbound)
-  await expect(view).toHaveAttribute('data-concealed-count', '0')
-  await expect(view).toHaveAttribute('data-tokens-count', '2')
+  await expect(view).toHaveAttribute('data-tokens-count', '3')
   const shown = lastSnapshot()
-  expect(JSON.stringify(shown)).toContain('tok-c')
+  expect(JSON.stringify(shown)).toContain('tok-npc')
   expect(shown.concealed).toEqual([])
   await page.waitForTimeout(400)
   expect(isBlack(await worldPixel(page, PROBE_ZONE))).toBe(false)

@@ -613,14 +613,14 @@ describe('filterMapForPlayer — revisão de segurança da visibilidade', () => 
     expect(JSON.stringify(pintado)).toBe(JSON.stringify(plain))
   })
 
-  it('SEGURANÇA: sala com a maioria das amostras dentro de zona ativa sai sem nome', () => {
+  it('SEGURANÇA: sala com a maioria das amostras dentro de zona ativa não sai, nem com o contorno nem com o nome', () => {
     const map = twoRooms({
       concealZones: [activeZone],
       regions: [room('sala-na-borda', 'nome-escondido-borda', [{ x: 250, y: 230 }, { x: 350, y: 230 }, { x: 350, y: 290 }, { x: 250, y: 290 }])],
     })
     const { map: out } = filterMapForPlayer(map, 'p1', ownership, RADIUS)
     expect(JSON.stringify(out)).not.toContain('nome-escondido-borda')
-    expect(out.regions.map((r) => r.room?.name)).toEqual([''])
+    expect(out.regions).toEqual([])
   })
 
   it('SEGURANÇA: desenho de traço e linha com uma ponta dentro de zona ativa não saem; parede sem porta sai só no trecho de fora', () => {

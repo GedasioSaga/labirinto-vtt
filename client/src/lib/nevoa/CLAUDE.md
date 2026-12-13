@@ -40,6 +40,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
+- `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
+  do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
 
 ## As fases de `recorteDoGrupo`
@@ -50,14 +52,15 @@ por `ReturnType<typeof faseAnterior>['nome']`, e ela devolve o que as próximas
 usam. O corpo é o código de antes, sem mudança.
 
 - `faseDasCamadasEDosOlhos.ts`: camada de cada item, raio por ficha, cegas, noite, fichas que são olhos.
-- `faseDasZonasOcultas.ts`: zonas ativas para este jogador e o índice por bloco.
+- `faseDasZonasOcultas.ts`: zonas ativas para este jogador. Com alguma, o `recorteDoGrupo` troca o mapa pelo de
+  `mapaSemOQueMoraNaZona`, e as fases seguintes não perguntam mais pela zona: só sobra o pincel de revelar (na fase das
+  paredes) e o abismo e o barranco (no pacote).
 - `faseDasSalasSecretas.ts`: salas secretas abertas e fechadas, sub-salas, raio de cada ficha.
 - `faseDasParedesTetosEVisao.ts`: paredes conhecidas, tetos, vislumbres, pincel, escuridão, visão,
   espiar pela porta e as paredes que saem. Uma fase só porque `inRoomHiddenFromPlayer` (no começo)
   chama `roofHides` (no fim): partir ali poria as duas em escopos diferentes.
 - `faseDosComodos.ts`: o que está à vista agora, cômodos conhecidos e lembrados, conhecido fora do escondido.
 - `faseDaMemoria.ts`: marcadores, linhas, escadas, desenhos, Salas, paredes, portas e chão (vistos ou lembrados).
-  Termina em `wallForPlayer` porque `doorWallForPlayer` o chama.
 - `faseDasFichasELuzes.ts`: fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), escadas e luzes.
 - `faseDosObjetosEPinos.ts`: objetos, construções, papéis e pinos que saem; o que o mestre guarda.
 - `faseDoPacote.ts`: o objeto `filtered`, o mapa que vai para o jogador.

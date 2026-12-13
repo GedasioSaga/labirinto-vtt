@@ -14,7 +14,6 @@ import { pegadaDoCarimbo } from '../carimbosQueBarram'
 import type { OlharDeCima, PlayerOnlyView } from './tiposDaVista'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
-import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 
 /**
@@ -33,19 +32,15 @@ export function faseDosComodos(ctx: {
   deCima: OlharDeCima | null
   explored: Exploration | undefined
   glimpses: ReturnType<typeof faseDasParedesTetosEVisao>['glimpses']
-  hiddenByZone: ReturnType<typeof faseDasParedesTetosEVisao>['hiddenByZone']
   inBrushReveal: ReturnType<typeof faseDasParedesTetosEVisao>['inBrushReveal']
-  inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
   inRoomHiddenFromPlayer: ReturnType<typeof faseDasParedesTetosEVisao>['inRoomHiddenFromPlayer']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
   map: MapData
   olhoDeCima: boolean
   openSamples: ReturnType<typeof faseDasParedesTetosEVisao>['openSamples']
-  outsideZones: ReturnType<typeof faseDasParedesTetosEVisao>['outsideZones']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekRings: ReturnType<typeof faseDasParedesTetosEVisao>['peekRings']
-  playerConcealZones: ReturnType<typeof faseDasZonasOcultas>['playerConcealZones']
   regioesNaCamada: ReturnType<typeof faseDasCamadasEDosOlhos>['regioesNaCamada']
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   roofBoxes: ReturnType<typeof faseDasParedesTetosEVisao>['roofBoxes']
@@ -56,22 +51,22 @@ export function faseDosComodos(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, hiddenByZone, inBrushReveal, inConcealZone, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, outsideZones, ownTokens, peekRings, playerConcealZones, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   // Ponto na sala secreta FECHADA nunca está à vista: a autoridade olha através dela (F09, "Duas visões"), e o de dentro continua escondido.
   // TERRENO ALTO: o que o chão do piso de quem olha cobre (debaixo da passarela, dentro da torre) não está à vista.
   const cobertoDeCima = deCima === null ? null : deCima.cobre
   const isVisible = (point: RegionPoint): boolean =>
-    !hiddenByZone(point) && !inSecretRoom(point) && (inAnyRing(rings, point) || inBrushReveal(point)) && (cobertoDeCima === null || !cobertoDeCima(point))
+    !inSecretRoom(point) && (inAnyRing(rings, point) || inBrushReveal(point)) && (cobertoDeCima === null || !cobertoDeCima(point))
 
   /**
    * A ficha está DENTRO da Sala: estritamente dentro (em cima do muro ainda é
-   * fora, mesma regra do teto) e num ponto que o jogador pode saber — nem zona
-   * oculta, nem sala secreta. Vale para o texto de entrada e para o cômodo.
+   * fora, mesma regra do teto) e num ponto que o jogador pode saber — fora de
+   * sala secreta. Vale para o texto de entrada e para o cômodo.
    */
   const isStrictlyInsideReadableRoom = (points: readonly RegionPoint[], p: RegionPoint): boolean =>
-    pointInPolygonInclusive(p, points) && !pointOnPolygonBorder(p, points) && !inConcealZone(p) && !inSecretRoom(p)
+    pointInPolygonInclusive(p, points) && !pointOnPolygonBorder(p, points) && !inSecretRoom(p)
 
   /**
    * CÔMODO LEMBRADO (`RoomMeta.comodo`). Candidato é o cômodo que o jogador
@@ -106,21 +101,13 @@ export function faseDosComodos(ctx: {
     if (comodoSamples(room).some(isVisible)) return true
     // TERRENO ALTO: o anel de quem olha de cima entra no cômodo de baixo só por onde o chão dele não cobre
     // (sem isto, do 1º piso de um prédio fechado saía o nome da sala do térreo).
-    return authorityVision.some((ring) => ringReachesInto(ring, room, (p) => !inConcealZone(p) && !inSecretRoom(p) && (cobertoDeCima === null || !cobertoDeCima(p))))
+    return authorityVision.some((ring) => ringReachesInto(ring, room, (p) => !inSecretRoom(p) && (cobertoDeCima === null || !cobertoDeCima(p))))
   }
   // Explorado dentro da sala secreta fechada não conta (N3: a memória a marca como chão vazio; ver `isPointExploredOpen`, definida mais abaixo).
   const seesInto = (room: BoxedRoom): boolean =>
     seesIntoNow(room) || (explored !== undefined && comodoSamples(room).some((p) => !inSecretRoom(p) && isPointExplored(explored, p)))
   const comodoRooms = boxRooms(comodoCandidates)
-  /**
-   * Zona oculta ativa sobre o interior INTEIRO: a lembrança (`seenRooms`) não
-   * vence a zona — mesma régua da Sala comum, que só sai com alguma amostra do
-   * interior conhecida FORA da zona. Com a zona revelada, a lembrança volta.
-   */
-  const hasOpenInterior = (room: BoxedRoom): boolean => outsideZones(interiorSamples(room.points, room.points)).length > 0
-  const knownComodos = comodoRooms.filter(
-    (room) => hasOpenInterior(room) && (seenRooms?.has(room.id) === true || seesInto(room)),
-  )
+  const knownComodos = comodoRooms.filter((room) => seenRooms?.has(room.id) === true || seesInto(room))
   const knownComodoIds = new Set(knownComodos.map((room) => room.id))
   const unseenComodos = comodoRooms.filter((room) => !knownComodoIds.has(room.id))
   const unseenComodoIds = new Set(unseenComodos.map((room) => room.id))
@@ -188,13 +175,13 @@ export function faseDosComodos(ctx: {
     (roofsInsideComodo.get(room.id) ?? []).some((roof) => inRoof(roof, p)) ||
     (roomsInsideComodo.get(room.id) ?? []).some((inner) => inRoomInclusive(inner, p))
   /**
-   * Planta dentro de cômodo lembrado: conhecida — fora de zona oculta, fora
-   * de cômodo ainda não visto DENTRO dele (a despensa no canto da sala), fora
+   * Planta dentro de cômodo lembrado: conhecida — fora de cômodo ainda não
+   * visto DENTRO dele (a despensa no canto da sala), fora
    * de prédio de teto dentro dele (`roofsInsideComodo`) e fora de Sala sem
    * teto dentro dele (`roomsInsideComodo`).
    */
   const inKnownComodo = (p: RegionPoint): boolean =>
-    !inConcealZone(p) && !inUnseenComodo(p) && knownComodos.some((room) => inRoomStrictly(room, p) && !inNestedRoomOfComodo(room, p))
+    !inUnseenComodo(p) && knownComodos.some((room) => inRoomStrictly(room, p) && !inNestedRoomOfComodo(room, p))
   /**
    * MEMÓRIA SEM SPOILER x CÔMODO LEMBRADO: ver dentro do cômodo AGORA
    * (`seesIntoNow`) é ver a planta dele inteira — ela entra na memória da
@@ -204,7 +191,6 @@ export function faseDosComodos(ctx: {
   const comodosSeenNow = knownComodos.filter(seesIntoNow)
   const inComodoSeenNow = (p: RegionPoint): boolean =>
     comodosSeenNow.length > 0 &&
-    !inConcealZone(p) &&
     !inUnseenComodo(p) &&
     comodosSeenNow.some((room) => inRoomStrictly(room, p) && !inNestedRoomOfComodo(room, p))
   /** Ponto que o jogador não recebe por causa da SALA: secreta, de teto fechado ou cômodo ainda não visto. */
@@ -214,16 +200,16 @@ export function faseDosComodos(ctx: {
    * ou da neblina que ATRAVESSAM a sala vão por dentro dela como pelo chão aberto, que é o que ela é para o jogador
    * (a autoridade já olha através dela, "Duas visões"). Cortados na parede, desenhavam o retângulo da sala. O que
    * MORA nela (a maioria das amostras lá dentro) continua escondido, como o desenho (`drawingInHiddenPlace`). Teto
-   * fechado, cômodo não visto e zona oculta seguem escondendo. Fora da sala, a mesma conta de `isPointKnown`.
+   * fechado e cômodo não visto seguem escondendo. Fora da sala, a mesma conta de `isPointKnown`.
    */
-  const escondidoSemASalaSecreta = (p: RegionPoint): boolean => roofHides(p) || inUnseenComodo(p) || inConcealZone(p)
+  const escondidoSemASalaSecreta = (p: RegionPoint): boolean => roofHides(p) || inUnseenComodo(p)
   /** `conhecidoSemASalaSecreta` sem perguntar `escondidoSemASalaSecreta`: para quem já perguntou (o recorte da água). */
   const conhecidoForaDoEscondido = (p: RegionPoint): boolean =>
-    !hiddenByZone(p) && (inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p))
+    inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p)
   const conhecidoSemASalaSecreta = (p: RegionPoint): boolean => !escondidoSemASalaSecreta(p) && conhecidoForaDoEscondido(p)
   /**
    * A CHAVE DO ESCONDIDO DA ÁGUA (M05 da 0.5.62): `escondidoSemASalaSecreta` e `inSecretRoom` só mudam com as salas,
-   * as paredes, o grid, os tetos fechados, os cômodos não vistos, as zonas dele e as salas secretas fechadas: a ficha
+   * as paredes, o grid, os tetos fechados, os cômodos não vistos e as salas secretas fechadas: a ficha
    * andando não muda nada disso, e o recorte da água lembra a resposta de cada ponto (`lib/agua/recorte.ts`). Com o
    * cone pelo vão ou alguém espiando pela porta o teto depende da visão: sem chave, conta tudo de novo.
    */
@@ -236,13 +222,12 @@ export function faseDosComodos(ctx: {
           [...closedRoofIds].join(','),
           unseenComodos.map((r) => r.id).join(','),
           secretRooms.map((r) => r.id).join(','),
-          ...playerConcealZones,
         ])
       : undefined
 
   /**
-   * LUZ VISTA DE LONGE, fora da visão: marcada pelo mestre, fora de zona
-   * oculta, de sala secreta, de teto fechado e de cômodo ainda não visto
+   * LUZ VISTA DE LONGE, fora da visão: marcada pelo mestre, fora de sala
+   * secreta, de teto fechado e de cômodo ainda não visto
    * (`inHiddenPlace`), e com LINHA DE VISÃO livre de uma ficha do jogador até
    * ela sobre os obstáculos da autoridade (porta secreta é parede; porta
    * fechada segura). O raio do jogador não conta.
@@ -250,14 +235,14 @@ export function faseDosComodos(ctx: {
   const isSeenFromAfar = (light: Light): boolean => {
     if (light.vistaDeLonge !== true) return false
     const point = { x: light.x, y: light.y }
-    if (hiddenByZone(point) || inHiddenPlace(point)) return false
+    if (inHiddenPlace(point)) return false
     // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha.
     return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsOf(i) : deCima.obstaculos))
   }
 
   /**
    * Forma com extensão: a caixa da forma precisa cruzar a caixa de algum anel
-   * e algum ponto amostrado (fora de zona oculta) precisa estar dentro dele.
+   * e algum ponto amostrado precisa estar dentro dele.
    * Forma que só atravessa a visão sem nenhum ponto amostrado dentro fica de
    * fora aqui; o desenho com área e a área de paredes da textura têm, além
    * disso, a visão que ENTRA nelas (`knownFromInside`).
@@ -281,15 +266,14 @@ export function faseDosComodos(ctx: {
   }
 
   /**
-   * Explorado e à mostra: fora de zona oculta e fora de sala secreta FECHADA
-   * (caça de 12/11/2026, N3). A memória marca por cima da sala secreta como
+   * Explorado e à mostra: fora de sala secreta FECHADA (caça de 12/11/2026, N3). A memória marca por cima da sala secreta como
    * chão vazio; aqui a resposta continua "não explorado", para nenhuma regra
    * de planta mandar algo de dentro dela. Toda pergunta ao explorado neste
    * recorte passa por aqui (ou por `exploredShapeOpen`), menos o lado da porta
    * por atravessar (`doorSideKnown`), que segue o que a TELA dele mostra.
    */
   const isPointExploredOpen = (point: RegionPoint): boolean =>
-    explored !== undefined && !hiddenByZone(point) && !inSecretRoom(point) && isPointExplored(explored, point)
+    explored !== undefined && !inSecretRoom(point) && isPointExplored(explored, point)
   /** Alguma amostra explorada e à mostra (`isPointExploredOpen`): a regra de `isShapeExplored` sem a sala secreta fechada. */
   const exploredShapeOpen = (points: readonly RegionPoint[]): boolean => explored !== undefined && points.some(isPointExploredOpen)
 

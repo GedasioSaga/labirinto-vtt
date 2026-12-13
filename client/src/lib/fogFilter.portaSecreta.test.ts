@@ -168,9 +168,9 @@ describe('fogFilter: porta secreta', () => {
     const map: MapData = { ...corredor(porta()), concealZones: [zonaPintada(0, 99, 40, 59)] }
     const view = filterMapForPlayer(map, 'p', { p: ['t'] }, 400)
     // A junção roda antes do recorte do pincel: o pincel corta a parede já
-    // emendada, e o trecho sai com o id da vizinha ('n1~pincel0'), nunca o da porta.
+    // emendada, e o trecho sai com o id da vizinha, sem sufixo que conte o corte, nunca o da porta.
     expect(view.map.walls).toHaveLength(1)
-    expect(view.map.walls[0]).toMatchObject({ id: 'n1~pincel0', x1: 0, y1: 500, y2: 500, door: null, blocksLight: true, blocksMove: true })
+    expect(view.map.walls[0]).toMatchObject({ id: 'n1', x1: 0, y1: 500, y2: 500, door: null, blocksLight: true, blocksMove: true })
     expect(view.map.walls[0]?.x2).toBeGreaterThan(990)
     expect(JSON.stringify(view.map)).not.toContain('pn')
   })
@@ -180,7 +180,7 @@ describe('fogFilter: porta secreta', () => {
     const view = filterMapForPlayer(map, 'p', { p: ['t'] }, 400)
     expect(view.map.walls).toHaveLength(1)
     const [w] = view.map.walls
-    expect(w?.id).toBe('n1~pincel0')
+    expect(w?.id).toBe('n1')
     expect(w?.x1).toBeLessThan(450)
     expect(w?.x2).toBeGreaterThan(500)
     expect(JSON.stringify(view.map)).not.toContain('pn')
@@ -189,7 +189,7 @@ describe('fogFilter: porta secreta', () => {
   it('porta revelada na zona pintada continua porta, entre os pedaços do pincel', () => {
     const map: MapData = { ...corredor({ open: false, locked: false, kind: 'normal' }), concealZones: [zonaPintada(0, 99, 40, 59)] }
     const view = filterMapForPlayer(map, 'p', { p: ['t'] }, 400)
-    expect(view.map.walls.map((w) => w.id)).toEqual(['n1~pincel0', 'pn', 'n2~pincel0'])
+    expect(view.map.walls.map((w) => w.id)).toEqual(['n1', 'pn', 'n2'])
     expect(view.map.walls.find((w) => w.id === 'pn')?.door).toEqual({ open: false, locked: false, kind: 'normal' })
   })
 })

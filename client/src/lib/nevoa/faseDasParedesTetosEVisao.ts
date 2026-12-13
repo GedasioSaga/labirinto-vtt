@@ -1,13 +1,13 @@
 import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './paredesDaPortaSecreta'
 import { isUsablePolygon, roofRoomsOf, strictlyInside } from './salaSecreta'
-import { boxOf, boxRings, boxTouchesAny, type ClosedRoof, inAnyRing } from './caixas'
+import { boxOf, boxRings, type ClosedRoof, inAnyRing } from './caixas'
 import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from '../roomNesting'
 import type { FloorPiece, Light, MapData, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { type Glimpse, glimpsesThroughOpenings } from './vislumbres'
 import { pointInRing } from '../floorContour'
 import { floorWithout, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
-import { DOOR_VISION_PROBE, drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, wallLineSamples, wallMidpoint, wallSamples } from './amostras'
-import { cellCenter, concealedPieces } from '../concealBrush'
+import { DOOR_VISION_PROBE, drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, wallLineSamples, wallSamples } from './amostras'
+import { cellCenter } from '../concealBrush'
 import { cenaNoEscuro, PERIODO_PADRAO, salaEscura, visaoCheiaDoDia } from '../periodo'
 import { type Darkness, darkVision } from '../darkness'
 import { luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos, TETO_DA_LUZ_EM_VISOES_DO_DIA } from '../luzDoFogo'
@@ -40,7 +40,6 @@ import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
  */
 export function faseDasParedesTetosEVisao(ctx: {
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
-  concealRings: ReturnType<typeof faseDasZonasOcultas>['concealRings']
   deCima: OlharDeCima | null
   inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
@@ -55,6 +54,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
+  /** As paredes do piso antes do corte da zona oculta, para o olho do guarda; `null` = sem zona ativa, as de sempre. */
+  paredesDeVerdade: MapData['walls'] | null
   playerRegions: ReturnType<typeof faseDasSalasSecretas>['playerRegions']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
   radiusOf: ReturnType<typeof faseDasSalasSecretas>['radiusOf']
@@ -63,12 +64,11 @@ export function faseDasParedesTetosEVisao(ctx: {
   secretFromPlayer: ReturnType<typeof faseDasCamadasEDosOlhos>['secretFromPlayer']
   secretRoomIds: ReturnType<typeof faseDasSalasSecretas>['secretRoomIds']
   secretRoomRings: ReturnType<typeof faseDasSalasSecretas>['secretRoomRings']
-  secretRooms: ReturnType<typeof faseDasSalasSecretas>['secretRooms']
   terrenoVisivel: ReturnType<typeof faseDasCamadasEDosOlhos>['terrenoVisivel']
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, concealRings, deCima, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, peekDoorIds, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, secretRooms, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, peekDoorIds, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -187,75 +187,40 @@ export function faseDasParedesTetosEVisao(ctx: {
   const inRoomHiddenFromPlayer = (point: RegionPoint): boolean => inSecretRoom(point) || roofHides(point)
 
   /**
-   * Ponto no pedaço que o pincel revelou: dentro de uma zona ativa e não
-   * escondido por nenhuma (então toda zona que o contém o pintou). É o MESTRE
-   * mostrando aos jogadores, como o "revelar névoa" das mesas virtuais: conta
-   * como à vista mesmo sem linha de visão de token — e só ele. Com o chão da
-   * zona dividido em peças, a própria borda do chão corta a visão na entrada
-   * da zona, e sem esta regra o corredor pintado nunca apareceria.
-   *
-   * O pincel NÃO atravessa sala secreta nem teto fechado (`brushedRoom`).
+   * PINCEL DE REVELAR. Ponto no pedaço que o mestre pintou: dentro de uma zona
+   * ativa e não escondido por nenhuma (então toda zona que o contém o pintou).
+   * É o MESTRE mostrando aos jogadores, como o "revelar névoa" das mesas
+   * virtuais: conta como à vista mesmo sem linha de visão de token — e só ele.
+   * O chão que mora na zona sai do mapa (`zonaComoChao.ts`) e a borda do que
+   * sobra corta a visão na entrada dela: sem esta regra o corredor pintado nunca
+   * apareceria. É só isto que resta da zona daqui para baixo.
    */
   const brushed = zones.some((zone) => zone.unveiled.size > 0)
-  const inZoneRing = (point: RegionPoint): boolean =>
-    zones.some((zone) => point.x >= zone.minX && point.x <= zone.maxX && point.y >= zone.minY && point.y <= zone.maxY && pointInRing(point, zone.ring))
+  const noPintado = (point: RegionPoint): boolean =>
+    brushed &&
+    zones.some((zone) => point.x >= zone.minX && point.x <= zone.maxX && point.y >= zone.minY && point.y <= zone.maxY && pointInRing(point, zone.ring)) &&
+    !inConcealZone(point)
+  /** O pincel NÃO atravessa sala secreta nem teto fechado: o pedaço pintado lá dentro continua escondido pela sala. */
+  const inBrushReveal = (point: RegionPoint): boolean => noPintado(point) && !inRoomHiddenFromPlayer(point)
   /**
-   * Ponto que o pincel DESTAPOU mas que está numa sala secreta ou de teto
-   * fechado: continua escondido, como antes do pincel. Sem esta regra a sala
-   * dentro da zona ficava protegida só pelas paredes dela (e sala sem parede
-   * desenhada, por nada): token, prop e luz testam a sala só pelo teto, e o
-   * pincel Largo passado ao lado do cofre levava a ficha de dentro para o fio.
-   */
-  const brushedRoom = (point: RegionPoint): boolean => brushed && inRoomHiddenFromPlayer(point) && inZoneRing(point)
-  /** Escondido pela zona: fora do pedaço pintado, ou pintado mas dentro da sala que esconde (`brushedRoom`). */
-  const hiddenByZone = (point: RegionPoint): boolean => inConcealZone(point) || brushedRoom(point)
-  const inBrushReveal = (point: RegionPoint): boolean => brushed && inZoneRing(point) && !hiddenByZone(point)
-  /** A caixa da parede encosta na caixa de alguma zona: fora disso nenhum ponto dela está numa zona. */
-  const nearZone = (w: Wall): boolean =>
-    zones.some((z) => Math.max(w.x1, w.x2) >= z.minX && Math.min(w.x1, w.x2) <= z.maxX && Math.max(w.y1, w.y2) >= z.minY && Math.min(w.y1, w.y2) <= z.maxY)
-  /**
-   * ZONA AO LONGO DA PAREDE, a cada passo do pincel (`wallStepSamples`), e
-   * não só nas pontas e no meio (`wallSamples`). Com 3 amostras, a zona que
-   * cobre só o trecho entre elas passava despercebida: a parede saía inteira
-   * atravessando a zona — e toda parede com porta secreta dentro de zona
-   * (emendada em `mergeSecretDoorSeams`, logo comprida) caía nesse caso.
-   * Parede enorme perto de zona conta como tocando: erra para o lado de esconder.
-   */
-  const touchesZone = (w: Wall): boolean => {
-    if (!nearZone(w)) return false
-    const samples = wallStepSamples(w)
-    return samples === null || samples.some(inZoneRing)
-  }
-  /**
-   * Parede INTEIRA dentro de zona, ao longo dela (mesma malha de `touchesZone`).
-   * Com 3 amostras, a parede com pontas e meio na zona mas um trecho fora dela
-   * contava como inteira dentro. Parede enorme cai nas 3 amostras de antes.
-   */
-  const insideZone = (w: Wall): boolean => nearZone(w) && (wallStepSamples(w) ?? wallSamples(w)).every(inZoneRing)
-  const outsideZones = (points: readonly RegionPoint[]): readonly RegionPoint[] =>
-    // Fora da caixa de toda zona nada é escondido por zona (o pincel também só vale dentro dela, `brushedRoom`).
-    !boxTouchesAny(points, zones) ? points : points.filter((p) => !hiddenByZone(p))
-  /**
-   * Forma com algum trecho que a zona ainda esconde (fora do pedaço pintado,
-   * ou na sala que o pincel não abre), medido no CONTORNO e no interior, não
-   * só nas amostras. Só pergunta com pincel ativo e a forma perto de uma zona.
+   * Forma com algum trecho que o mestre não mostrou (fora do pedaço pintado, ou
+   * na sala que o pincel não abre), medido no CONTORNO e no interior, não só nas
+   * amostras. Só pergunta com pincel ativo e a forma perto de uma zona.
    */
   const brushLeavesPartHidden = (outline: ShapeOutline): boolean => {
     if (!brushed) return false
     const box = boxOf(outline.points)
     if (box === null || !zones.some((z) => box.maxX >= z.minX && box.minX <= z.maxX && box.maxY >= z.minY && box.minY <= z.maxY)) return false
-    return hasHiddenStretch(outline, hiddenByZone)
+    return hasHiddenStretch(outline, (p) => inConcealZone(p) || (noPintado(p) && inRoomHiddenFromPlayer(p)))
   }
   /**
-   * As amostras que decidem se a forma é conhecida. Forma que o pincel deixa
-   * em parte escondida é julgada como ANTES do pincel (amostra dentro da zona
-   * não conta, pintada ou não): o pincel mostra o pedaço pintado, e uma
-   * amostra no corredor entregava o polígono e a cor da sala inteira. Forma
-   * que cabe inteira no pedaço pintado (ou fora da zona) segue a regra de
-   * sempre, com o pintado contando como à vista (`inBrushReveal`).
+   * As amostras que decidem se a forma é conhecida. Forma que o pincel mostra só
+   * em parte é julgada sem as amostras pintadas: uma amostra no corredor pintado
+   * entregava o polígono e a cor da sala inteira. Forma que cabe inteira no
+   * pedaço pintado (ou fora da zona) conta com todas.
    */
   const openSamples = (points: readonly RegionPoint[], outline: ShapeOutline): readonly RegionPoint[] =>
-    brushLeavesPartHidden(outline) ? points.filter((p) => !inZoneRing(p)) : outsideZones(points)
+    brushLeavesPartHidden(outline) ? points.filter((p) => !noPintado(p)) : points
 
   /**
    * Região ENGOLIDA por um prédio de teto fechado, medida na GEOMETRIA e não em
@@ -355,37 +320,33 @@ export function faseDasParedesTetosEVisao(ctx: {
    */
   const roofs = closedRoofs.map((roof) => roof.points)
 
-  // Peça de chão com a maioria das amostras em área escondida (zona oculta ou
-  // sala secreta fechada) não sai. Limitação aceita: peça grande que cruza a
-  // borda sai inteira, e tirar peça 'subtract' fecha o buraco dela (só dentro
-  // da área escondida).
+  // Peça de chão com a maioria das amostras em sala secreta fechada não sai.
+  // Limitação aceita: peça grande que cruza a borda sai inteira, e tirar peça
+  // 'subtract' fecha o buraco dela (só dentro da área escondida). A que mora na
+  // zona oculta já não está no mapa (`zonaComoChao.ts`).
   // O chão de dentro do prédio de teto fechado some pelo mesmo caminho, embora
-  // o teto não esteja mais em `blocked` (ver o comentário de `roofs` acima).
-  const hiddenAreas = boxRings([...concealRings, ...secretRooms.map((r) => r.points)])
+  // o teto não esteja em `blocked` (ver o comentário de `roofs` acima).
   const hiddenFloorIds = new Set(
-    hiddenAreas.length === 0 && closedRoofs.length === 0
+    secretRoomRings.length === 0 && closedRoofs.length === 0
       ? []
-      : map.floor.filter((f) => mostly(floorPieceSamples(f), (p) => inAnyRing(hiddenAreas, p) || underClosedRoof(p))).map((f) => f.id),
+      : map.floor.filter((f) => mostly(floorPieceSamples(f), (p) => inAnyRing(secretRoomRings, p) || underClosedRoof(p))).map((f) => f.id),
   )
 
   /**
-   * PINCEL DE REVELAR — o preto de cada zona ativa sai sem os buracos que o
-   * mestre pintou (`inBrushReveal`: o pedaço pintado é mostrado a todos da
-   * cena). Célula que outra zona ativa ainda esconde fica preta, e célula
-   * sobre sala secreta ou teto fechado também (ver `inBrushReveal`). Sem
-   * célula pintada, o preto é a zona inteira, como sempre.
+   * PINCEL DE REVELAR — as células pintadas que ele vê. Célula que outra zona
+   * ativa ainda esconde fica de fora, e célula sobre sala secreta ou teto
+   * fechado também (ver `inBrushReveal`).
    */
-  const unveiledShown = zones.map((zone) =>
-    [...zone.unveiled].filter((key) => {
-      const center = cellCenter(key)
-      // `inClosedRoof`, e não `roofHides` (via `inRoomHiddenFromPlayer`): o
-      // preto da zona entra no escuro, que vem antes da visão de onde sai o
-      // cone de quem espia pela porta. Célula pintada sob teto fica preta.
-      return center !== null && pointInRing(center, zone.ring) && !inConcealZone(center) && !inSecretRoom(center) && !inClosedRoof(center)
-    }),
-  )
-  const shownCells = [...new Set(unveiledShown.flat())]
-  const concealed = zones.flatMap((zone, i) => concealedPieces(zone.ring, unveiledShown[i]))
+  const shownCells = [
+    ...new Set(
+      zones.flatMap((zone) =>
+        [...zone.unveiled].filter((key) => {
+          const center = cellCenter(key)
+          return center !== null && pointInRing(center, zone.ring) && !inConcealZone(center) && !inSecretRoom(center) && !inClosedRoof(center)
+        }),
+      ),
+    ),
+  ]
 
   /**
    * CENA ESCURA e SALA ESCURA (`lib/darkness.ts`). `null` = nada escuro para
@@ -396,18 +357,15 @@ export function faseDasParedesTetosEVisao(ctx: {
    * - sala escura que ele não recebe (camada Salas escondida, secreta, oculta,
    *   dentro de sala secreta, engolida por teto fechado) NÃO escurece nada — senão o corte na visão
    *   desenharia o formato dela;
-   * - sala escura que toca zona oculta continua escura, e o preto da zona
-   *   (`concealed`, que o jogador já recebe) entra junto como véu (`veils`):
-   *   o corte segue a borda da zona, nunca o trecho da sala que ela cobre.
-   *   Descartar a sala inteira (a versão anterior) acendia a sala toda, e o
-   *   que estava no escuro dela saía no pacote;
+   * - sala escura que toca zona oculta é escura inteira, como se a zona não
+   *   estivesse ali (a que mora na zona já saiu do mapa);
    * - luz que o jogador não recebe não ilumina: a da camada escondida, a
-   *   oculta, a de dentro de sala secreta, teto fechado ou zona, e a tocha presa
+   *   oculta, a de dentro de sala secreta ou teto fechado, e a tocha presa
    *   numa ficha que o mestre esconde (o claro andando entregaria o NPC);
    * - a tocha presa SÓ em parede de camada escondida dos jogadores mora na
    *   camada dela e não clareia (`objetosDoJogador`, caça de 12/11/2026, F03(d)
-   *   e FX-SEG-A); a parede escondida e a de dentro de zona oculta não seguram
-   *   o claro de ninguém (`authorityWalls`).
+   *   e FX-SEG-A); a parede escondida não segura o claro de ninguém
+   *   (`authorityWalls`).
    */
   const darkRoomsOnLayer = regioesNaCamada.filter(
     (r) => salaEscura(r) && !r.secret && !secretRoomIds.has(r.id) && isUsablePolygon(r.points),
@@ -417,10 +375,6 @@ export function faseDasParedesTetosEVisao(ctx: {
   const darknessForPlayer = (darkRooms: readonly Region[]): Darkness | null => {
     // A regra única de escuro (`cenaNoEscuro`), a mesma do requisito "no escuro" (`lib/luzNaFicha.ts`).
     if (!cenaNoEscuro(map, noite ? 'noite' : PERIODO_PADRAO) && darkRooms.length === 0) return null
-    const darkBoxes = boxRings(darkRooms.map((r) => r.points))
-    const veils = boxRings(concealed).filter((v) =>
-      darkBoxes.some((d) => v.maxX >= d.minX && v.minX <= d.maxX && v.maxY >= d.minY && v.minY <= d.maxY),
-    )
     const layerTokenById = new Map(layerTokens.map((t) => [t.id, t]))
     const knownTokenIds = new Set(map.tokens.map((t) => t.id))
     const carriedByHidden = (l: Light): boolean => {
@@ -435,36 +389,36 @@ export function faseDasParedesTetosEVisao(ctx: {
       // pela porta sai da visão, e a visão precisa DESTE escuro — usar
       // `roofHides` aqui lia a constante antes de ela existir (TDZ). Luz sob
       // teto fechado fica fora do escuro mesmo espiada: nada vaza.
-      return !l.hidden && l.apagada !== true && Number.isFinite(l.radius) && l.radius > 0 && !inSecretRoom(at) && !inClosedRoof(at) && !hiddenByZone(at) && !carriedByHidden(l)
+      return !l.hidden && l.apagada !== true && Number.isFinite(l.radius) && l.radius > 0 && !inSecretRoom(at) && !inClosedRoof(at) && !carriedByHidden(l)
     })
     // O OBJETO DE LUZ É LUZ (pedidos de 09/11/2026, `lib/luzDoFogo.ts`): o fogo, a
     // fogueira, a lareira, a fornalha e o lampião que o jogador pode receber
     // clareiam como um ponto de luz, no mesmo alcance do desenho e só até o teto
-    // (`capped`, `tetoDaLuzDe`). Objeto oculto, secreto, em sala secreta, sob
-    // teto fechado ou em zona não ilumina. Sala secreta e teto pela SILHUETA
+    // (`capped`, `tetoDaLuzDe`). Objeto oculto, secreto, em sala secreta ou sob
+    // teto fechado não ilumina. Sala secreta e teto pela SILHUETA
     // (`propSamplePoints`), como o pacote (`propsDoRecorte`): o objeto com uma
     // ponta na sala secreta fechada não sai, e o claro dele sairia sem fonte
     // (caça de 12/11/2026, F03). A tocha presa só em parede de camada escondida
     // dos jogadores mora na camada dela (`objetosDoJogador`).
     const luzesDeObjeto = objetosDoJogador.flatMap((p) => {
       const luz = luzDoObjeto(p)
-      const at = { x: p.x, y: p.y }
-      if (luz === null || p.secret || hiddenByZone(at) || propSamplePoints(p).some((q) => inSecretRoom(q) || inClosedRoof(q))) return []
+      if (luz === null || p.secret || propSamplePoints(p).some((q) => inSecretRoom(q) || inClosedRoof(q))) return []
       return [{ x: p.x, y: p.y, radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
     })
     // O CARIMBO QUE ILUMINA (lote C6 de 14/11/2026, `LUZ_DOS_CARIMBOS`): o da camada dele clareia como o objeto de
-    // luz, até o teto, juntos por célula como no desenho (`luzesDosCarimbos`). O que mora em sala secreta, sob teto
-    // fechado ou em zona sai ANTES de juntar: senão puxaria o ponto da célula para dentro dela.
+    // luz, até o teto, juntos por célula como no desenho (`luzesDosCarimbos`). O que mora em sala secreta ou sob teto
+    // fechado sai ANTES de juntar: senão puxaria o ponto da célula para dentro dela.
     const carimbosQueIluminam = naCamadaDoJogador('carimbo', map.carimbos ?? []).filter((c) => {
       const at = { x: c.x, y: c.y }
-      return luzDoCarimbo(c.tipo) !== null && !inSecretRoom(at) && !inClosedRoof(at) && !hiddenByZone(at)
+      return luzDoCarimbo(c.tipo) !== null && !inSecretRoom(at) && !inClosedRoof(at)
     })
     const luzesDeCarimbo = luzesDosCarimbos(carimbosQueIluminam, map.grid).map((p) => ({ x: p.x, y: p.y, radius: raioDaLuzDosCarimbos(p, map.grid), capped: true }))
     return {
       sceneDark: map.dark === true,
       noite,
       rooms: darkRooms.map((r) => r.points),
-      veils: veils.map((v) => v.ring),
+      // Nenhum véu: a borda da zona oculta no corte do escuro desenharia a zona (0.6.39).
+      veils: [],
       lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius })), ...luzesDeObjeto, ...luzesDeCarimbo],
       cell: map.grid,
     }
@@ -473,10 +427,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   /**
    * Duas visões. A da autoridade (as paredes que existem, chão inteiro) decide
    * o que sai do mapa. A enviada (`vision`) é montada sem o que o jogador não
-   * pode saber: paredes da sala secreta, paredes/portas inteiras dentro de zona
-   * ativa e peças de chão escondidas; senão a sombra delas desenharia a sala na
-   * névoa. Parede que só cruza a borda da zona continua na enviada: tirá-la
-   * deixaria o jogador ver através dela fora da zona. Colisão não usa isto.
+   * pode saber: paredes da sala secreta e peças de chão escondidas; senão a
+   * sombra delas desenharia a sala na névoa. Colisão não usa isto.
    *
    * SALA SECRETA FECHADA NÃO TAPA NADA (caça de 12/11/2026, F09; decisão 30 do
    * mestre): enquanto for secreta, a sala não existe para o jogador, e ele vê
@@ -489,19 +441,12 @@ export function faseDasParedesTetosEVisao(ctx: {
    * e as regras de cada tipo seguem), e o OLHO DO GUARDA continua parando nas
    * paredes dela (`guardSegments`): a sala existe para quem está no mapa.
    *
-   * A MESMA REGRA para a parede de camada escondida dos jogadores e para a
-   * parede ou porta inteira dentro de zona oculta ativa (caça de 12/11/2026,
-   * FX-SEG-A): o que mora lá não existe para o jogador — não tapa e não
-   * aparece. A enviada já passava por elas e a autoridade parava: atrás delas a
-   * tela dizia "vejo" e o pacote vinha vazio (e o claro de uma luz, sem nada
-   * nele), o vazio desenhando a parede escondida. O de dentro da zona segue
-   * escondido pela zona (`hiddenByZone`); o guarda continua parando nelas.
-   *
-   * PINCEL: parede ou porta inteira dentro da zona entra na enviada SÓ no
-   * trecho pintado (`wallRunsWhere`, o mesmo recorte que o jogador recebe). O
-   * teste é `inZoneRing` e não `inConcealZone`: com o pincel a amostra pintada
-   * deixava de contar como escondida, a parede entrava inteira e as pontas
-   * escondidas saíam no fio — com a sombra delas desenhada fora da zona.
+   * A MESMA REGRA para a parede de camada escondida dos jogadores (caça de
+   * 12/11/2026, FX-SEG-A): o que mora lá não existe para o jogador — não tapa e
+   * não aparece. A enviada já passava por ela e a autoridade parava: atrás dela
+   * a tela dizia "vejo" e o pacote vinha vazio, o vazio desenhando a parede
+   * escondida. A parede da zona oculta já saiu do mapa antes daqui
+   * (`zonaComoChao.ts`); o guarda continua parando nela (`guardSegments`).
    */
   /**
    * TETO DA LUZ DOS OBJETOS para esta ficha (`lib/luzDoFogo.ts`): a visão cheia
@@ -575,24 +520,13 @@ export function faseDasParedesTetosEVisao(ctx: {
   const cortaVisaoPorCamada = map.versaoDasCamadas === 2 && !nadaOcultoDoJogador
   const foraDaCamadaDoJogador = (w: Wall): boolean => cortaVisaoPorCamada && !camadas.jogadorVeItem('parede', w)
   /**
-   * O pedaço que o pincel pintou, ANTES do cone de quem espia pela porta: `inBrushReveal` pergunta pelo teto espiado,
-   * que sai da visão da autoridade (ainda não existe aqui). A sala que o pincel não abre conta como pintada, e a parede
-   * dela segura a autoridade: erra para o lado de tapar.
-   */
-  const pintadoAntesDoCone = (p: RegionPoint): boolean => inZoneRing(p) && !inConcealZone(p)
-  /**
    * As paredes da autoridade: as que existem para o jogador ("Duas visões", acima). Saem as que moram na sala secreta
-   * fechada (F09), as de camada escondida dos jogadores e as inteiras dentro de zona oculta ativa (fica só o pedaço
-   * pintado pelo pincel, como na enviada, `zoneCutWall`). Mesma referência quando nada sai.
+   * fechada (F09) e as de camada escondida dos jogadores. Mesma referência quando nada sai.
    */
   const authorityWalls = ((): Wall[] => {
-    if (secretRoomRings.length === 0 && zones.length === 0 && !cortaVisaoPorCamada) return knownWalls
-    const ficam = knownWalls.flatMap((w): Wall[] => {
-      if (naSalaSecretaFechada(w) || foraDaCamadaDoJogador(w)) return []
-      if (zones.length === 0 || !insideZone(w)) return [w]
-      return brushed ? wallRunsWhere(w, pintadoAntesDoCone) : []
-    })
-    return ficam.length === knownWalls.length && ficam.every((w, i) => w === knownWalls[i]) ? knownWalls : ficam
+    if (secretRoomRings.length === 0 && !cortaVisaoPorCamada) return knownWalls
+    const ficam = knownWalls.filter((w) => !naSalaSecretaFechada(w) && !foraDaCamadaDoJogador(w))
+    return ficam.length === knownWalls.length ? knownWalls : ficam
   })()
   /**
    * OBJETO PRESO SÓ EM PAREDE DE CAMADA ESCONDIDA DOS JOGADORES (caça de 12/11/2026, FX-SEG-A): mora na camada dela e
@@ -615,17 +549,16 @@ export function faseDasParedesTetosEVisao(ctx: {
    * só a autoridade tapando, o jogador veria o chão de trás aceso e vazio e o explorado guardaria a planta de trás;
    * só a enviada, iria no pacote o que está atrás.
    * A REGRA DE OURO, como a da parede de camada escondida (FX-SEG-A): a construção que o jogador não recebe (camada
-   * escondida dele, alguma amostra em sala secreta fechada ou em zona oculta; escondida e secreta já não tapam em
+   * escondida dele, alguma amostra em sala secreta fechada; escondida e secreta já não tapam em
    * `objetoTapaVisao`) não tapa — a sombra contaria que ela existe. A que contém quem olha não tapa para ele
    * (`dentroDeConstrucao`, abaixo). Sem construção que tape, `mapaDaVisao` é o próprio `map` (nada muda).
    */
-  const propsQueTapam = objetosDoJogador.filter((p) => objetoTapaVisao(p) && !propSamplePoints(p).some((q) => inSecretRoom(q) || hiddenByZone(q)))
+  const propsQueTapam = objetosDoJogador.filter((p) => objetoTapaVisao(p) && !propSamplePoints(p).some(inSecretRoom))
   /**
    * CARIMBO QUE TAPA A VISÃO (auditoria de 16/11/2026), a mesma regra de ouro: o com "Tapa a visão" que o jogador não
-   * recebe (camada escondida dele, pé em sala secreta fechada ou em zona oculta, como `carimboEscondidoDosJogadores`)
-   * sai da lista que o motor lê (`trechosDosCarimbosQueTapam`, em `visionSegments`). Sem nenhum, a MESMA lista.
+   * recebe (camada escondida dele, pé em sala secreta fechada, como `carimboEscondidoDosJogadores`) sai da lista que o motor lê (`trechosDosCarimbosQueTapam`, em `visionSegments`). Sem nenhum, a MESMA lista.
    */
-  const carimbosDaVisao = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !jogadorVeItem('carimbo', c) || inSecretRoom(c) || hiddenByZone(c))
+  const carimbosDaVisao = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !jogadorVeItem('carimbo', c) || inSecretRoom(c))
   const mapaDosCarimbos: MapData = carimbosDaVisao === map.carimbos ? map : { ...map, carimbos: carimbosDaVisao }
   const mapaDaVisao: MapData =
     propsQueTapam.length === 0
@@ -635,8 +568,11 @@ export function faseDasParedesTetosEVisao(ctx: {
       : { ...mapaDosCarimbos, props: propsQueTapam }
   const segmentsOfWalls = (walls: Wall[]): Segment[] => visionSegments(walls === map.walls ? mapaDaVisao : { ...mapaDaVisao, walls }, peekDoorIds)
   const authoritySegments = ownTokens.length > 0 ? segmentsOfWalls(authorityWalls) : []
-  /** O olho do guarda (`guardAlerts`): todas as paredes, a da sala secreta inclusive. */
-  const guardSegments = (): Segment[] => (authorityWalls === knownWalls ? authoritySegments : segmentsOfWalls(knownWalls))
+  /** O olho do guarda (`guardAlerts`): todas as paredes, a da sala secreta e a da zona oculta inclusive. */
+  const guardSegments = (): Segment[] => {
+    if (paredesDeVerdade !== null) return segmentsOfWalls(paredesDeVerdade.map(secretDoorAsWall))
+    return authorityWalls === knownWalls ? authoritySegments : segmentsOfWalls(knownWalls)
+  }
 
   /**
    * VER ATRAVÉS DAS PAREDES DA SALA (`RoomMeta.dentroVeFora` / `foraVeDentro`).
@@ -652,7 +588,7 @@ export function faseDasParedesTetosEVisao(ctx: {
    * sempre; a da sub-sala é da sub-sala.
    *
    * Só o OLHAR muda: o conteúdo do outro lado passa pelas mesmas perguntas de
-   * sempre (zona oculta, sala secreta, teto, cômodo, escuro, camada, piso), e a
+   * sempre (sala secreta, teto, cômodo, escuro, camada, piso), e a
    * colisão nem passa por aqui. Só entra Sala que o jogador pode conhecer
    * (`playerRegions`), na camada visível (como a sala escura) e fora de prédio
    * de teto fechado para ele. Sem Sala com o campo, nada abaixo roda.
@@ -726,11 +662,6 @@ export function faseDasParedesTetosEVisao(ctx: {
   const rings = boxRings(authorityVision)
   // Anéis por ficha, para "ler só de perto".
   const pinReaders: PinReader[] = ownTokens.map((t, i) => ({ x: t.x, y: t.y, piso: t.piso, sight: boxRings(authorityByToken[i]) }))
-  /** Parede de zona oculta: sai inteira fora da zona, só no pedaço pintado dentro dela. */
-  const zoneCutWall = (w: Wall): Wall[] => {
-    if (zones.length === 0 || !insideZone(w)) return [w]
-    return brushed ? wallRunsWhere(w, inBrushReveal) : []
-  }
   /**
    * CAMADAS NA VISÃO ENVIADA (revisão da fatia 6, decisão do orquestrador,
    * PENDENTE de confirmação do usuário): o que o jogador não vê não existe
@@ -752,13 +683,13 @@ export function faseDasParedesTetosEVisao(ctx: {
    * FORMAS QUE SÃO CHÃO NA VISÃO ENVIADA (levantamento de 25/11/2026, Nº 19: Sala, região com fundo e desenho cheio
    * contam como Chão em `chaoQueLimita`). A mesma regra das peças (`hiddenFloorIds`, `pecasForaDaCamada`): a forma
    * que o jogador não recebe — sala secreta fechada e o que está dentro dela, desenho secreto, camada escondida
-   * dele, a maioria em zona oculta, sala secreta fechada ou sob teto fechado — não é chão para a visão DELE, senão a borda do anel
+   * dele, a maioria em sala secreta fechada ou sob teto fechado — não é chão para a visão DELE, senão a borda do anel
    * desenhava o formato dela (ao vivo a secreta fechada é o chão de fora, nada mais). A autoridade fica com todas.
    */
   // Teto fechado entra como nas peças: o prédio (e o que mora nele) não é chão para quem está fora, senão a visão
   // passava pela janela e desenhava o interior (o cone pelo vão volta pelo `floorForGlimpse`, com a autoridade).
   const emAreaEscondida = (amostras: readonly RegionPoint[]): boolean =>
-    (hiddenAreas.length > 0 || closedRoofs.length > 0) && mostly(amostras, (p) => inAnyRing(hiddenAreas, p) || underClosedRoof(p))
+    (secretRoomRings.length > 0 || closedRoofs.length > 0) && mostly(amostras, (p) => inAnyRing(secretRoomRings, p) || underClosedRoof(p))
   const regioesForaDaVisao = new Set(
     map.regions
       .filter(
@@ -778,7 +709,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   const regioesDaVisao = listaSemIds(map.regions, regioesForaDaVisao)
   const desenhosDaVisao = listaSemIds(map.drawings, desenhosForaDaVisao)
   // A TINTA também é chão ali (`pecasDaTinta`): sai da visão dele o pincel e a borracha que moram na área
-  // escondida (sala secreta fechada, como `texturasForaDaSalaSecreta`, zona oculta, teto fechado) e tudo com a camada Terreno
+  // escondida (sala secreta fechada, como `texturasForaDaSalaSecreta`, teto fechado) e tudo com a camada Terreno
   // escondida dele. O balde da forma que ele não recebe já cai com ela (`regioesDaVisao`, `desenhosDaVisao`).
   const texturasDaVisao =
     map.texturas === undefined
@@ -798,15 +729,15 @@ export function faseDasParedesTetosEVisao(ctx: {
    * Chão da conta do cone DESTE prédio: o do jogador mais as peças que só o
    * teto dele escondia (o chão que o balde cria ao encher o interior). Sem
    * elas, a borda do chão da rua passava exatamente na janela e barrava o
-   * olhar: prédio com chão próprio nunca tinha cone. Peça em zona oculta ou
-   * sala secreta continua fora — a borda dela segue barrando o cone. O olhar
+   * olhar: prédio com chão próprio nunca tinha cone. Peça em sala secreta
+   * continua fora — a borda dela segue barrando o cone. O olhar
    * daqui nunca sai no fio: vira só as células do cone, e o cone nunca passa
    * da conta da autoridade.
    */
   const floorForGlimpse = (roof: ClosedRoof): FloorPiece[] => {
     const own = new Set(
       map.floor
-        .filter((f) => hiddenFloorIds.has(f.id) && mostly(floorPieceSamples(f), (p) => inRoof(roof, p) && !inAnyRing(hiddenAreas, p)))
+        .filter((f) => hiddenFloorIds.has(f.id) && mostly(floorPieceSamples(f), (p) => inRoof(roof, p) && !inAnyRing(secretRoomRings, p)))
         .map((f) => f.id),
     )
     if (own.size === 0) return playerFloorForVision
@@ -834,7 +765,7 @@ export function faseDasParedesTetosEVisao(ctx: {
           {
             // As construções que tapam (`mapaDaVisao`), as mesmas das duas visões.
             ...mapaDaVisao,
-            walls: knownWalls.filter((w) => !isSecretRoomWall(w) && (interiorRoofOf(w) ?? roof) === roof).flatMap(zoneCutWall),
+            walls: knownWalls.filter((w) => !isSecretRoomWall(w) && (interiorRoofOf(w) ?? roof) === roof),
             floor: floorForGlimpse(roof),
           },
           peekDoorIds,
@@ -862,7 +793,6 @@ export function faseDasParedesTetosEVisao(ctx: {
             !w.hidden &&
             isDoorPassable(w.door) &&
             !isSecretRoomWall(w) &&
-            !inConcealZone(wallMidpoint(w)) &&
             ownTokens.some((t) => tokenReachesDoor(t, w, map.grid)),
         )
   for (const roof of closedRoofs) {
@@ -904,8 +834,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     // Parede de camada escondida dos jogadores: fora da visão enviada (ver `pecasForaDaCamada`).
     if (cortaVisaoPorCamada && !camadas.jogadorVeItem('parede', w)) return []
     const roof = interiorRoofOf(w)
-    if (roof !== undefined) return glimpsedInteriorWall(w, roof).flatMap(zoneCutWall)
-    return zoneCutWall(w)
+    return roof === undefined ? [w] : glimpsedInteriorWall(w, roof)
   })
   const wallsChanged = playerWalls.length !== knownWalls.length || playerWalls.some((w, i) => w !== knownWalls[i])
   // Por ficha (mesmo índice de `ownTokens`) para a MEMÓRIA POR FICHA (`eyes`); `vision` é a união.
@@ -922,13 +851,13 @@ export function faseDasParedesTetosEVisao(ctx: {
      * e só essas saem no pacote (`peekedWallForPlayer`).
      */
     const peekWalls =
-      peekerIndexes.size === 0 ? playerWalls : [...playerWalls, ...knownWalls.filter((w) => !isSecretRoomWall(w) && isPeekInterior(w) && !(cortaVisaoPorCamada && !camadas.jogadorVeItem('parede', w))).flatMap(zoneCutWall)]
+      peekerIndexes.size === 0 ? playerWalls : [...playerWalls, ...knownWalls.filter((w) => !isSecretRoomWall(w) && isPeekInterior(w) && !(cortaVisaoPorCamada && !camadas.jogadorVeItem('parede', w)))]
     const peekFloor =
       peekerIndexes.size === 0
         ? playerFloorForVision
         : floorWithout(
             map.floor,
-            new Set(map.floor.filter((f) => pecasForaDaCamada.has(f.id) || mostly(floorPieceSamples(f), (p) => inAnyRing(hiddenAreas, p) || inUnpeekedRoof(p))).map((f) => f.id)),
+            new Set(map.floor.filter((f) => pecasForaDaCamada.has(f.id) || mostly(floorPieceSamples(f), (p) => inAnyRing(secretRoomRings, p) || inUnpeekedRoof(p))).map((f) => f.id)),
           )
     const peekSegments = peekerIndexes.size === 0 ? playerSegments : visionSegments({ ...mapaDaVisaoDoJogador, walls: peekWalls, floor: peekFloor }, peekDoorIds)
     // VER ATRAVÉS DAS PAREDES: a visão enviada atravessa as MESMAS paredes que a da autoridade.
@@ -941,5 +870,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inZoneRing, hiddenByZone, inBrushReveal, touchesZone, outsideZones, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, concealed, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

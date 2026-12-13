@@ -1,6 +1,6 @@
 import type { Light, MapData, Region, RegionPoint, Token, TokenAboard, WatchAlert } from '../../types/map'
 import { carrierIdOf } from '../carry'
-import { interiorSamples, stairSamples, tokenRimSamples } from './amostras'
+import { stairSamples, tokenRimSamples } from './amostras'
 import { pointInRing } from '../floorContour'
 import { obscuringRoomRings } from '../hazards'
 import { asShadow, ondasDosOlhosCegos, shadowOfOtherPlayer, tokenForPlayer } from './fichasParaJogador'
@@ -18,7 +18,6 @@ import { barraVistaPeloJogador } from '../vidaDaFicha'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
-import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDaMemoria } from './faseDaMemoria'
 import type { PlayerOnlyView } from './tiposDaVista'
@@ -37,13 +36,10 @@ export function faseDasFichasELuzes(ctx: {
   cegas: ReturnType<typeof faseDasCamadasEDosOlhos>['cegas']
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   companionOf: PlayerOnlyView['companionOf']
-  concealed: ReturnType<typeof faseDasParedesTetosEVisao>['concealed']
   fichasDoPersonagem: PlayerOnlyView['fichasDoPersonagem']
   formas: PlayerOnlyView['formas']
   guardSegments: ReturnType<typeof faseDasParedesTetosEVisao>['guardSegments']
   hiddenByAncestorIds: ReturnType<typeof faseDasSalasSecretas>['hiddenByAncestorIds']
-  hiddenByZone: ReturnType<typeof faseDasParedesTetosEVisao>['hiddenByZone']
-  inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inRoomHiddenFromPlayer: ReturnType<typeof faseDasParedesTetosEVisao>['inRoomHiddenFromPlayer']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
@@ -75,9 +71,8 @@ export function faseDasFichasELuzes(ctx: {
   underClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['underClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
-  zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, concealed, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, hiddenByZone, inConcealZone, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets, zones } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -146,8 +141,7 @@ export function faseDasFichasELuzes(ctx: {
    * FICHA VISTA PELA BORDA: a ficha dos outros sai se o centro OU um ponto da
    * borda dela (`tokenRimSamples`) está na visão — o guarda com meio corpo no
    * vão da porta aparece. Pela borda, o LUGAR do centro manda: centro em sala
-   * secreta, sob teto fechado ou em zona oculta não sai, mesmo com a borda de
-   * fora à vista (a borda contaria que há alguém lá dentro). O ponto da borda
+   * secreta ou sob teto fechado não sai, mesmo com a borda de fora à vista (a borda contaria que há alguém lá dentro). O ponto da borda
    * também só vale fora desses lugares.
    */
   /**
@@ -160,20 +154,17 @@ export function faseDasFichasELuzes(ctx: {
    * saindo pela regra da sala: o jogador vê a mancha, não quem está nela.
    */
   // Sala tomada que o MESTRE esconde deste jogador (ver ZONA DE PERIGO, mais abaixo):
-  // camada escondida, sala escondida, teto fechado ou zona oculta ativa encostada.
+  // camada escondida, sala escondida ou teto fechado. A que mora na zona oculta já saiu do mapa.
   const layerRegionIds = new Set(regioesNaCamada.map((r) => r.id))
-  const touchesConcealZone = (points: RegionPoint[]): boolean =>
-    zones.length > 0 &&
-    (interiorSamples(points, points).some(inConcealZone) || concealed.some((zone) => zone.some((p) => pointInRing(p, points))))
   const hazardHiddenByMaster = (room: Region): boolean =>
-    !layerRegionIds.has(room.id) || regionHiddenByMaster(room) || closedRoofIds.has(room.id) || touchesConcealZone(room.points)
+    !layerRegionIds.has(room.id) || regionHiddenByMaster(room) || closedRoofIds.has(room.id)
   // A fumaça escondida não vela ninguém: o colega sumir da tela contaria que há algo naquela sala.
   const veils = obscuringRoomRings(map, hazardHiddenByMaster)
   const veilsAt = (p: RegionPoint): RegionPoint[][] => (veils.length === 0 ? [] : veils.filter((ring) => pointInRing(p, ring)))
   const seenInsideVeil = (t: Token, veilsOfToken: readonly RegionPoint[][]): boolean => {
     const center = { x: t.x, y: t.y }
-    if (inRoomHiddenFromPlayer(center) || hiddenByZone(center)) return false
-    const samples = [center, ...tokenRimSamples(t, map.grid).filter((p) => !inRoomHiddenFromPlayer(p) && !hiddenByZone(p))]
+    if (inRoomHiddenFromPlayer(center)) return false
+    const samples = [center, ...tokenRimSamples(t, map.grid).filter((p) => !inRoomHiddenFromPlayer(p))]
     // Anéis POR FICHA (`authorityByToken`): com escuro uma ficha tem vários, então `authorityVision[i]` não é o dela.
     // TERRENO ALTO: o olho de cima não está dentro da fumaça de baixo.
     return !olhoDeCima && ownTokens.some((eye, i) => {
@@ -189,12 +180,12 @@ export function faseDasFichasELuzes(ctx: {
     const veilsOfToken = veilsAt(center)
     if (veilsOfToken.length > 0) return seenInsideVeil(t, veilsOfToken)
     if (isVisible(center)) return true
-    if (inRoomHiddenFromPlayer(center) || hiddenByZone(center)) return false
+    if (inRoomHiddenFromPlayer(center)) return false
     return tokenRimSamples(t, map.grid).some((p) => !inRoomHiddenFromPlayer(p) && isVisible(p))
   }
-  // Token do próprio jogador sai sempre, mesmo secreto ou em zona oculta: é ele quem o move.
+  // Token do próprio jogador sai sempre, mesmo secreto: é ele quem o move.
   // Ficha secreta revelada a este jogador ("Revelar para…") segue a regra da
-  // ficha comum: só com visão, e nunca dentro de teto fechado ou zona.
+  // ficha comum: só com visão, e nunca dentro de teto fechado.
   // A levada por alguém de outro piso sai nunca, nem pela borda: o x/y dela é o de lá.
   const playerTokens = layerTokens.filter(
     (t) => !t.hidden && (owned.has(t.id) || (!secretFromPlayer(t) && !levadaPorOutroPiso(t) && isTokenSeen(t))),
@@ -202,7 +193,7 @@ export function faseDasFichasELuzes(ctx: {
   /**
    * OLHOS DO GUARDA. A marca (?, !) conta só as fichas de jogador (`watchTargets`,
    * ou as do próprio grupo) que ESTE recorte entrega: colega na névoa, "Oculto
-   * para jogadores", em zona oculta ou sob teto fechado não acende marca — a
+   * para jogadores" ou sob teto fechado não acende marca — a
    * marca contaria que há alguém ali, e é exatamente isso que a névoa e o mestre
    * esconderam. Só a marca sai, e só na ficha do guarda que já está no recorte:
    * quem foi visto, e o cone (`vigia`), ficam no mestre (`tokenForPlayer`).
@@ -221,12 +212,11 @@ export function faseDasFichasELuzes(ctx: {
           olhosCegos,
           raioNormalDe,
           // Fora da onda: o que o mestre esconde (escondida, oculta, levada por outro piso,
-          // sala secreta, zona oculta) e quem já saiu no recorte. Parede e teto não param a onda.
+          // sala secreta) e quem já saiu no recorte. Parede e teto não param a onda.
           layerTokens.filter((t) => {
             if (t.hidden || owned.has(t.id) || deliveredTokenIds.has(t.id)) return false
             if (secretFromPlayer(t) || levadaPorOutroPiso(t)) return false
-            const centro = { x: t.x, y: t.y }
-            return !inSecretRoom(centro) && !hiddenByZone(centro)
+            return !inSecretRoom({ x: t.x, y: t.y })
           }),
         )
   const watchable = watchTargets ?? owned
@@ -246,12 +236,12 @@ export function faseDasFichasELuzes(ctx: {
   const isFaceless = (t: Token): boolean => faceRange !== null && !owned.has(t.id) && !isFaceInReach(t, ownTokens, map, faceRange)
   // Ficha que o MESTRE esconde deste jogador: pela marca (oculta, secreta e não
   // revelada a ele, ou na camada Fichas escondida) ou pelo LUGAR (sala oculta,
-  // prédio de teto fechado, zona oculta). A tocha presa nela anda com ela —
+  // prédio de teto fechado). A tocha presa nela anda com ela —
   // mesmo afastada (mapa antigo, ou a luz empurrada pelas setas) e do lado de
   // fora, à vista: enviar a luz, mesmo sem o vínculo, entregaria o trajeto do
   // NPC. A névoa (distância, parede comum) não entra: tocha no escuro se vê de longe.
   const layerTokenIds = new Set(layerTokens.map((t) => t.id))
-  const inPlaceHiddenByMaster = (t: Token): boolean => inRoomHiddenFromPlayer({ x: t.x, y: t.y }) || hiddenByZone({ x: t.x, y: t.y })
+  const inPlaceHiddenByMaster = (t: Token): boolean => inRoomHiddenFromPlayer({ x: t.x, y: t.y })
   const masterHiddenTokenIds = new Set(
     map.tokens
       .filter((t) => !sentTokenIds.has(t.id) && (t.hidden || secretFromPlayer(t) || !layerTokenIds.has(t.id) || inPlaceHiddenByMaster(t)))
@@ -273,7 +263,7 @@ export function faseDasFichasELuzes(ctx: {
   // Tocha acesa dentro do prédio de teto fechado não sai: o halo dela
   // desenharia o interior na tela do jogador que está lá fora.
   // Tocha presa na ficha: o vínculo só vai se a ficha também vai; senão o
-  // id de ficha que a névoa, a zona oculta ou o mestre escondem sairia pela rede.
+  // id de ficha que a névoa ou o mestre escondem sairia pela rede.
   // Presa numa ficha que o mestre esconde, a luz nem sai (`masterHiddenTokenIds`);
   // nem presa em ficha de OUTRO piso (`outroPisoTokenIds`) ou no véu da fumaça (`veiledTokenIds`).
   // ESTADO DO MUNDO: luz apagada pelo estado não sai, e a que sai vai por

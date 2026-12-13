@@ -1,3 +1,4 @@
+import { MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
 import { describe, expect, it } from 'vitest'
 import { decodeExploration, isPointExplored, type Exploration } from '../lib/exploration'
 import { pointInRing } from '../lib/floorContour'
@@ -219,6 +220,36 @@ describe('hostSession: zona oculta não vira alvo no pacote do jogador', () => {
     expect(isPointExplored(exp, { x: 1400, y: 125 })).toBe(true)
   })
 
+  it('biombo que atravessa o Tapete de lado a lado chega INTEIRO e continua tapando a luz, sem vão em cima do Tapete', () => {
+    // Pontas (y=50, 550) e meio (y=300) do biombo ficam fora do Tapete (y 75..175).
+    const mapa = casaDoPrefeito(false)
+    const biombo: Wall = { id: 'w-biombo', x1: 1475, y1: 50, x2: 1475, y2: 550, blocksLight: true, blocksMove: true, door: null }
+    let n = 0
+    const s = createHostSession({
+      code: CODE,
+      visionRadius: RADIUS,
+      randomId: () => {
+        n += 1
+        return `id-${n}`
+      },
+    })
+    const comBiombo = { ...mapa, walls: [biombo] }
+    const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Bruno' }, comBiombo).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'tk-bruno')
+    const msg = s.broadcast(comBiombo).outbound[0]?.msg
+    if (msg?.type !== 'snapshot') throw new Error('esperava snapshot')
+    const lit = (p: RegionPoint): boolean => msg.vision.some((ring) => ring.length >= 3 && pointInRing(p, ring))
+    // Desenhado inteiro: o trecho em cima do Tapete é só a continuação do biombo
+    // que Bruno vê dos dois lados; recortado, abria um vão marcando o Tapete.
+    expect(msg.map.walls).toEqual([biombo])
+    // O raio de Bruno até (1500,125) cruza x=1475 em y≈140, em cima do Tapete: o biombo tapa.
+    expect(lit({ x: 1500, y: 125 })).toBe(false)
+    expect(lit({ x: 1600, y: 300 })).toBe(false)
+    // Na frente do biombo, em cima do Tapete, o chão aparece.
+    expect(lit({ x: 1450, y: 125 })).toBe(true)
+    expect(lit({ x: 1400, y: 300 })).toBe(true)
+  })
 })
 
 /**
@@ -277,6 +308,21 @@ describe('hostSession: zona sobre a metade de cima do Salão (cenário da spec t
 
   // A zona é chão contínuo: o Espião da Bia (ficha de jogador) sai como no chão ao
   // lado — sumir só ali marcaria a zona. A Sentinela que o MESTRE pôs lá não sai.
+  it('zona ativa: a Sentinela do mestre não sai, o Espião da Bia sai, o Salão sai inteiro e o pacote tem `concealed` vazio e não tem o nome da zona', () => {
+    const msg = snapshotDaAna(false)
+    const json = JSON.stringify(msg)
+    expect(msg.map.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c'])
+    expect(json).not.toContain('tok-n')
+    expect(json).not.toContain('Sentinela')
+    expect(json).not.toContain('Galeria escondida')
+    expect(msg.map.regions.map((r) => r.id)).toEqual(['r-salao'])
+    expect(msg.concealed).toEqual([])
+    // A spec compara a cor da zona com a do chão aberto: o Salão tem de chegar
+    // sem recorte (a cor dele cobre a zona) e a visão tem de alcançar a amostra.
+    expect(msg.map.regions[0]?.points).toEqual(retangulo({ minX: 50, minY: 50, maxX: 950, maxY: 550 }))
+    expect(msg.vision.some((ring) => ring.length >= 3 && pointInRing({ x: 800, y: 175 }, ring))).toBe(true)
+  })
+
   it('"Revelar": a Sentinela aparece e o `concealed` continua vazio', () => {
     const msg = snapshotDaAna(true)
     expect(msg.map.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c', 'tok-n'])
@@ -580,7 +626,7 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
   const pino = (id: string, x: number, y: number, extra: Partial<Pin> = {}): Pin => ({ id, x, y, kind: 'exclamacao', description: `texto-${id}`, image: null, ...extra })
 
   /** O mapa das duas mesas; com recheio, a zona entra ativa por cima dele. */
-  function andar(id: string, nome: string, rotulo: string, pins: Pin[], recheio: Recheio | null): MapData {
+  function andar(id: string, nome: string, rotulo: string, pins: Pin[], recheio: Recheio | null, comZona: boolean): MapData {
     const quarto: Region = { id: `r-${id}`, points: retangulo(CASA), tag: '', fillColor: '#1e8c8c', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Quarto' } }
     const borda = retangulo(CASA).map((p, i, todos): Wall => {
       const q = todos[(i + 1) % todos.length] ?? p
@@ -596,7 +642,7 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
       pins: [pino(`placa-${id}`, 600, 200), ...pins],
     }
     if (recheio === null) return mapa
-    return { ...mapa, ...recheio(mapa), concealZones: [{ id: 'z-segredo', name: 'Segredo do mestre', revealed: false, points: retangulo(ZONA) }] }
+    return { ...mapa, ...recheio(mapa), concealZones: comZona ? [{ id: 'z-segredo', name: 'Segredo do mestre', revealed: false, points: retangulo(ZONA) }] : [] }
   }
 
   interface Passo {
@@ -618,7 +664,7 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
   ]
 
   /** Todas as mensagens da mesa, na ordem, com o destino de cada uma. */
-  function mesaInteira(recheio: Recheio | null, passos: readonly Passo[]): { clientId: string; msg: HostMessage }[] {
+  function mesaInteira(recheio: Recheio | null, passos: readonly Passo[], comZona = true): { clientId: string; msg: HostMessage }[] {
     let n = 0
     let agora = 1_000_000
     const s = createHostSession({
@@ -628,8 +674,8 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
       now: () => (agora += 60_000),
       randomId: () => `id-${(n += 1)}`,
     })
-    const porao = andar('porao', 'Porão', 'B1', [pino('boca', 1000, 600, { kind: 'viagem', destino: { sceneId: 'terreo', pinId: 'grade' } })], recheio)
-    const terreo = andar('terreo', 'Térreo', '1F', [pino('grade', 700, 400, { kind: 'viagem', destino: { sceneId: 'porao', pinId: 'boca' }, daVista: 6 })], recheio)
+    const porao = andar('porao', 'Porão', 'B1', [pino('boca', 1000, 600, { kind: 'viagem', destino: { sceneId: 'terreo', pinId: 'grade' } })], recheio, comZona)
+    const terreo = andar('terreo', 'Térreo', '1F', [pino('grade', 700, 400, { kind: 'viagem', destino: { sceneId: 'porao', pinId: 'boca' }, daVista: 6 })], recheio, comZona)
     const mundo = (passo: Passo): HostWorld => {
       const doPasso = (cena: string): Token[] => [
         ...(passo.ana[0] === cena ? [ficha('f-ana', passo.ana[1], passo.ana[2])] : []),
@@ -665,12 +711,72 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
 
 
   /** O que o mestre põe dentro da zona, um caso por tipo. Tudo cabe em 870..1130 x 270..430. */
-  const RECHEIOS: Readonly<Record<string, Recheio>> = {
+  const RECHEIOS_DE_UM_TIPO: Readonly<Record<string, Recheio>> = {
     'só a zona, sem nada dentro': () => ({}),
     'alçapão (pino)': (m) => ({ pins: [...m.pins, pino('p-alcapao', 1000, 350)] }),
     'NPC do mestre': (m) => ({ tokens: [...m.tokens, ficha('emboscada', 1000, 350)] }),
-    'objeto': (m) => ({ props: [{ id: 'o-cofre', src: 'cofre', x: 1000, y: 350, width: 50, height: 50, linkedMapPath: null }] }),
+    'objeto': (m) => ({ props: [...m.props, { id: 'o-cofre', src: 'cofre', x: 1000, y: 350, width: 50, height: 50, linkedMapPath: null }] }),
+    'selo de desafio': () => ({ desafios: [{ id: 'd-bolha', nome: 'Emboscada', lugar: { tipo: 'ponto', x: 1000, y: 350 }, minigame: MINIGAME_BOLHA_PADRAO }] }),
+    'luz, e luz que se vê de longe': () => ({
+      lights: [
+        { id: 'l-vela', x: 950, y: 350, radius: 300, color: '#ffcc66', intensity: 1 },
+        { id: 'l-farol', x: 1050, y: 350, radius: 300, color: '#ffcc66', intensity: 1, vistaDeLonge: true },
+      ],
+    }),
+    'peça de chão': (m) => ({ floor: [...m.floor, { id: 'chao-covil', shape: { kind: 'rect', cx: 1000, cy: 350, w: 220, h: 120 }, op: 'add', fillColor: '#222222', modifiers: {} }] }),
+    'buraco no chão': (m) => ({ floor: [...m.floor, { id: 'chao-fosso', shape: { kind: 'rect', cx: 1000, cy: 350, w: 220, h: 120 }, op: 'subtract', modifiers: {} }] }),
+    'parede com porta trancada': (m) => ({
+      walls: [
+        ...m.walls,
+        { id: 'w-1', x1: 880, y1: 350, x2: 980, y2: 350, blocksLight: true, blocksMove: true, door: null },
+        { id: 'w-porta', x1: 980, y1: 350, x2: 1030, y2: 350, blocksLight: true, blocksMove: true, door: { open: false, locked: true, kind: 'normal' } },
+        { id: 'w-2', x1: 1030, y1: 350, x2: 1120, y2: 350, blocksLight: true, blocksMove: true, door: null },
+      ],
+    }),
+    'Sala com nome e paredes': (m) => {
+      const covil: Region = { id: 'r-covil', points: retangulo({ minX: 880, minY: 280, maxX: 1120, maxY: 420 }), tag: '', fillColor: '#550000', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Covil' } }
+      return {
+        regions: [...m.regions, covil],
+        walls: [
+          ...m.walls,
+          ...covil.points.map((p, i, todos): Wall => {
+            const q = todos[(i + 1) % todos.length] ?? p
+            return { id: `w-covil-${i}`, x1: p.x, y1: p.y, x2: q.x, y2: q.y, blocksLight: true, blocksMove: true, door: null, regionId: covil.id, regionEdgeIndex: i }
+          }),
+        ],
+      }
+    },
+    'desenho cheio, traço, marcador, linha e escada': () => ({
+      drawings: [
+        { id: 'd-tapete', kind: 'polygon', points: retangulo({ minX: 880, minY: 280, maxX: 1120, maxY: 420 }), color: '#654321', width: 2, filled: true, fillAlpha: 1 },
+        { id: 'd-traco', kind: 'polygon', points: [{ x: 900, y: 300 }, { x: 1000, y: 400 }, { x: 1100, y: 300 }], color: '#654321', width: 2, filled: false, fillAlpha: 1 },
+      ],
+      markers: [{ id: 'm-poco', cx: 1000, cy: 350, w: 40, h: 40, rotation: 0, color: '#000000' }],
+      lines: [{ id: 'li-trilha', points: [{ x: 900, y: 400 }, { x: 1100, y: 400 }], closed: false, dotted: true, color: '#000000', width: 2 }],
+      stairs: [{ id: 'e-descida', shape: 'straight', direction: 'down', segments: [{ x1: 950, y1: 350, x2: 1050, y2: 350 }], stepWidth: 40 }],
+    }),
+    'lago, textura, carimbo, neblina, penhasco': () => ({
+      aguas: [{ id: 'a-lago', tipo: 'lago', pontos: retangulo({ minX: 900, minY: 290, maxX: 1100, maxY: 410 }), cor: '#3355aa' }],
+      texturas: [{ id: 't-sangue', tipo: 'pincel', textura: 'terra', forca: 1, raio: 30, pontos: [{ x: 920, y: 350 }, { x: 1080, y: 350 }] }],
+      carimbos: [{ id: 'c-arvore', tipo: 'arvore', x: 1000, y: 400, tamanho: 80, giro: 0 }],
+      neblinaPintada: [{ id: 'n-bafo', tipo: 'pincel', forca: 1, raio: 30, pontos: [{ x: 920, y: 350 }, { x: 1080, y: 350 }] }],
+      penhascos: [{ id: 'p-borda', modo: 'riscar', raio: 30, pontos: [{ x: 920, y: 350 }, { x: 1080, y: 350 }] }],
+    }),
   }
+  const RECHEIOS: Readonly<Record<string, Recheio>> = {
+    ...RECHEIOS_DE_UM_TIPO,
+    // Um por cima do outro: cada tipo soma ao que o anterior pôs.
+    'tudo junto': (m) => Object.values(RECHEIOS_DE_UM_TIPO).reduce<MapData>((mapa, recheio) => ({ ...mapa, ...recheio(mapa) }), m),
+  }
+
+  /** A Bia pisa na zona à vista da Ana, e depois a própria Ana: ninguém some, e nada conta que o lugar é especial. */
+  const PASSOS_POR_DENTRO: readonly Passo[] = [
+    { ana: ['terreo', 700, 350], bia: ['terreo', 800, 350] },
+    { ana: ['terreo', 700, 350], bia: ['terreo', 900, 350] },
+    { ana: ['terreo', 700, 350], bia: ['terreo', 1000, 400] },
+    { ana: ['terreo', 950, 300], bia: ['terreo', 1000, 400] },
+    { ana: ['terreo', 1300, 350], bia: ['terreo', 1000, 400] },
+  ]
 
   it('o roteiro passa por snapshot, patch, outro andar, espiada e TV (senão a igualdade abaixo não prova nada)', () => {
     const saida = mesaInteira(null, PASSOS)
@@ -686,5 +792,19 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
     expect(com.length).toBe(sem.length)
     // Uma por uma: a falha diz em que mensagem (e em que campo) a zona apareceu.
     com.forEach((o, i) => expect(o, `mensagem ${i}`).toEqual(sem[i]))
+  })
+
+  it('controle: sem a zona por cima, cada recheio muda as mensagens', () => {
+    const vazia = JSON.stringify(mesaInteira(null, PASSOS))
+    const semEfeito = Object.entries(RECHEIOS).filter(([, recheio]) => JSON.stringify(mesaInteira(recheio, PASSOS, false)) === vazia)
+    expect(semEfeito.map(([nome]) => nome)).toEqual(['só a zona, sem nada dentro'])
+  })
+
+  it('quem pisa na zona continua à vista do colega, e as mensagens são as mesmas da mesa vazia', () => {
+    const com = mesaInteira(RECHEIOS['tudo junto'] ?? null, PASSOS_POR_DENTRO)
+    const sem = mesaInteira(null, PASSOS_POR_DENTRO)
+    com.forEach((o, i) => expect(o, `mensagem ${i}`).toEqual(sem[i]))
+    const primeira = com.find((o) => o.clientId === 'c-ana' && o.msg.type === 'snapshot')?.msg
+    expect(primeira?.type === 'snapshot' && primeira.map.tokens.some((t) => t.id === 'f-bia')).toBe(true)
   })
 })

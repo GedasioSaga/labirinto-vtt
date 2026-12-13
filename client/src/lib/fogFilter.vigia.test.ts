@@ -95,7 +95,7 @@ describe('filterMapForPlayer — olhos do guarda', () => {
     expect(guardaNo(filterMapForPlayer(mesa(fichas(false)), 'p1', DONOS, RAIO).map)?.alerta).toBe('!')
   })
 
-  it('o guarda viu a ficha do colega dentro de zona oculta: a marca só chega depois de o mestre revelar a zona', () => {
+  it('o guarda viu a ficha do colega dentro de zona oculta: ela e a marca chegam como fora dela (0.6.39)', () => {
     const zona = (revealed: boolean): ConcealZone => ({
       id: 'zona',
       name: 'zona',
@@ -104,8 +104,8 @@ describe('filterMapForPlayer — olhos do guarda', () => {
     })
     const fichas = [ficha('heroi', 100, 200), ficha('sentinela', 300, 200, { vigia: LESTE }), ficha('ladra', 400, 200)]
     const oculta = filterMapForPlayer(mesa(fichas, { concealZones: [zona(false)] }), 'p1', DONOS, RAIO)
-    expect(oculta.map.tokens.map((t) => t.id).sort()).toEqual(['heroi', 'sentinela'])
-    expect(JSON.stringify(oculta)).not.toContain('alerta')
+    expect(oculta.map.tokens.map((t) => t.id).sort()).toEqual(['heroi', 'ladra', 'sentinela'])
+    expect(guardaNo(oculta.map)?.alerta).toBe('!')
     expect(guardaNo(filterMapForPlayer(mesa(fichas, { concealZones: [zona(true)] }), 'p1', DONOS, RAIO).map)?.alerta).toBe('!')
   })
 

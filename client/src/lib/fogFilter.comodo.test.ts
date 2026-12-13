@@ -193,15 +193,16 @@ describe('filterMapForPlayer — cômodo lembrado', () => {
     const lembrado = new Set(['quarto'])
     // A régua: a mesma planta com Sala comum não manda o quarto escondido.
     const comum = filterMapForPlayer(casa({ modo: 'nenhum', extra: { concealZones: [zona(false)] } }), 'bruno', OWNERSHIP, RADIUS, undefined, undefined, undefined, undefined, undefined, lembrado)
-    expect(ids(comum.map.regions)).toEqual(['sala'])
+    expect(ids(comum.map.regions)).toEqual(['corredor', 'sala'])
 
+    // O corredor aparece: sem as paredes do quarto escondido, a vista passa como se não houvesse nada ali (0.6.39).
     const view = filterMapForPlayer(casa({ extra: { concealZones: [zona(false)] } }), 'bruno', OWNERSHIP, RADIUS, undefined, undefined, undefined, undefined, undefined, lembrado)
-    expect(ids(view.map.regions)).toEqual(['sala'])
+    expect(ids(view.map.regions)).toEqual(['corredor', 'sala'])
     const json = JSON.stringify(view.map)
     expect(json).not.toContain('"quarto"')
     expect(json).not.toContain('{"x":100,"y":700}')
     // Nem vira "lembrado de novo" enquanto a zona esconde: o quem chama só soma.
-    expect(view.rememberedRooms.map((r) => r.id)).toEqual(['sala'])
+    expect(view.rememberedRooms.map((r) => r.id)).toEqual(['sala', 'corredor'])
 
     // O mestre revela a zona: a lembrança antiga volta, com o polígono inteiro.
     const revelada = filterMapForPlayer(casa({ extra: { concealZones: [zona(true)] } }), 'bruno', OWNERSHIP, RADIUS, undefined, undefined, undefined, undefined, undefined, lembrado)

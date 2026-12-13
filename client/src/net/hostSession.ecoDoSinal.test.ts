@@ -214,15 +214,15 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
     expect(para(conhecido, 'c-ana')).toEqual([{ type: 'signal', x: 800, y: 400, ...ECO, unheard: true }])
   })
 
-  it('fumaça que o mestre esconde de Ana (sala encostada em zona oculta): o eco é o MESMO com e sem a fumaça', () => {
+  it('fumaça que o mestre esconde de Ana (sala dentro de zona oculta): o eco é o MESMO com e sem a fumaça', () => {
     // Mesmo cenário da evidência do revisor: sem paredes; o salão (x 300..1000)
-    // encosta numa zona oculta ativa, o que esconde o perigo dele de Ana.
+    // mora numa zona oculta ativa, o que esconde o perigo dele de Ana.
     // Bia está no salão, à vista de Ana; Caio longe, fora de vista.
     const sala = buildRoomFromDraft('salao', ['s1', 's2', 's3', 's4'], { x: 300, y: 0 }, { x: 1000, y: 1000 }, undefined, undefined, 'Salao')
     const base: MapData = {
       ...mapa({ ana: { x: 100, y: 200 }, bia: { x: 400, y: 200 }, caio: { x: 100, y: 999 }, paredes: [] }),
       regions: [sala.region],
-      concealZones: [{ id: 'z', name: 'z', revealed: false, points: [{ x: 900, y: 900 }, { x: 1000, y: 900 }, { x: 1000, y: 1000 }, { x: 900, y: 1000 }] }],
+      concealZones: [{ id: 'z', name: 'z', revealed: false, points: [{ x: 300, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 300, y: 1000 }] }],
     }
     const comFumaca: MapData = { ...base, hazards: [{ id: 'h', kind: 'fumaca', roomIds: ['salao'] }] }
     const ponto = { x: 150, y: 600 }

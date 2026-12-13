@@ -122,7 +122,7 @@ describe('filterMapForPlayer: o nome do companheiro NÃO chega pelo que o jogado
     expect(JSON.stringify(view)).not.toContain('Bia')
   })
 
-  it('ficha do Caio dentro de zona oculta ativa: nem a ficha nem o nome saem', () => {
+  it('ficha do Caio dentro de zona oculta ativa: sai como sairia sem a zona (o colega que some ao pisar marca o lugar)', () => {
     const zona: ConcealZone = {
       id: 'z1',
       points: [
@@ -134,8 +134,10 @@ describe('filterMapForPlayer: o nome do companheiro NÃO chega pelo que o jogado
       name: 'Esconderijo',
       revealed: false,
     }
-    const view = recorte([ficha('duda', 'Duda', 100, 100), ficha('caio', 'Ladino', 300, 100)], [zona])
-    expect(view.map.tokens.map((t) => t.id)).toEqual(['duda'])
-    expect(JSON.stringify(view)).not.toContain('Caio')
+    const fichas = [ficha('duda', 'Duda', 100, 100), ficha('caio', 'Ladino', 300, 100)]
+    const view = recorte(fichas, [zona])
+    expect(view.map.tokens.map((t) => t.id)).toEqual(['duda', 'caio'])
+    expect(view.map.tokens).toEqual(recorte(fichas, []).map.tokens)
+    expect(JSON.stringify(view)).not.toContain('Esconderijo')
   })
 })

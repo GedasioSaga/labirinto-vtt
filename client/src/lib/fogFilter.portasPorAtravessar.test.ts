@@ -100,11 +100,11 @@ describe('fogFilter: portas por atravessar', () => {
     expect(view.portasPorAtravessar).toEqual([])
   })
 
-  it('SEGURANÇA: zona oculta atrás da porta aberta conta como névoa (a marca não diz o que ela esconde)', () => {
+  it('SEGURANÇA: zona oculta atrás da porta aberta: a marca é a da mesma porta sem zona atrás', () => {
     const map: MapData = { ...corredor(porta({ open: true })), concealZones: [zonaNorte()] }
     const view = filterMapForPlayer(map, 'p', { p: ['t'] }, 400)
-    expect(view.portasPorAtravessar).toEqual(['pa'])
-    expect(JSON.stringify(view.portasPorAtravessar)).not.toContain('z-ala')
+    expect(view.portasPorAtravessar).toEqual(filterMapForPlayer(corredor(porta({ open: true })), 'p', { p: ['t'] }, 400).portasPorAtravessar)
+    expect(JSON.stringify(view)).not.toContain('z-ala')
     soPortasDoRecorte(view)
   })
 
