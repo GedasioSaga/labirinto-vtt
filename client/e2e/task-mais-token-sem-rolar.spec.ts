@@ -29,6 +29,19 @@ async function nomesDosTokens(page: Page): Promise<string[]> {
   })
 }
 
+/** Clica no token pelo nome, no lugar dele na tela (a câmera do editor). */
+async function clicarNoToken(page: Page, nome: string): Promise<void> {
+  const caixa = await page.locator('canvas').first().boundingBox()
+  if (caixa === null) throw new Error('o canvas do mapa não tem caixa')
+  const ponto = await page.evaluate(async (procurado) => {
+    const { map, camera } = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
+    const token = map.tokens.find((t) => t.name === procurado)
+    return token === undefined ? null : { x: camera.x + token.x * camera.scale, y: camera.y + token.y * camera.scale }
+  }, nome)
+  if (ponto === null) throw new Error(`sem o token ${nome}`)
+  await page.mouse.click(caixa.x + ponto.x, caixa.y + ponto.y)
+}
+
 /** O corpo que rola da página Ficha do livro do mestre (fatia 2: cada página tem o seu). */
 function corpoDaFicha(page: Page): Locator {
   return page.locator('.gr-folha[data-pagina="ficha"] .lb-inspector__body')
@@ -66,9 +79,11 @@ test('com a ficha de um token aberta, o "+ Token" está na tela sem rolar, e cri
   await expect(campo).toBeFocused()
   await campo.press('Enter')
   await expect.poll(() => nomesDosTokens(page)).toEqual(['Token 1'])
-  await expect(nomeNaFicha).toHaveValue('Token 1')
-  // O campo saiu e a faixa vazia deu lugar à do token: o foco não cai no body.
+  // O campo saiu: o foco não cai no body.
   await expect(maisToken).toBeFocused()
+  // Pôr uma peça não a seleciona mais (decisão 15 de 12/11/2026): a ficha dela abre no clique.
+  await clicarNoToken(page, 'Token 1')
+  await expect(nomeNaFicha).toHaveValue('Token 1')
   // A ficha aberta passa da altura da janela, e o botão continua inteiro à vista.
   await expect(maisToken).toBeInViewport({ ratio: 1 })
   expect(await naFrente(maisToken)).toBe(true)
@@ -90,8 +105,11 @@ test('com a ficha de um token aberta, o "+ Token" está na tela sem rolar, e cri
   expect(await naFrente(campo)).toBe(true)
   await campo.press('Enter')
   await expect.poll(() => nomesDosTokens(page)).toEqual(['Token 1', 'Token 2'])
-  // A ficha do token novo nasce no topo da coluna: a coluna volta para lá.
+  // O foco volta ao botão, e a ficha aberta continua a do primeiro.
+  await expect(maisToken).toBeFocused()
+  await expect(nomeNaFicha).toHaveValue('Token 1')
+  // Clicado, o segundo abre a ficha dele no topo da coluna: ela volta para lá.
+  await clicarNoToken(page, 'Token 2')
   await expect(nomeNaFicha).toHaveValue('Token 2')
   await expect.poll(() => rolagemDaColuna(page)).toBe(0)
-  await expect(maisToken).toBeFocused()
 })
