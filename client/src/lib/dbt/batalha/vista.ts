@@ -244,7 +244,7 @@ function ladoDe(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): LadoNaVistaDBT {
 }
 
 /** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele nunca é. */
-function ehDisfarce(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
+export function ehDisfarce(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
   const nomeNaTela = ctx.tokensNoRecorte.get(c.id)
   const minha = ctx.meusTokens.has(c.id) || (c.personagemId !== null && ctx.meusPersonagens.has(c.personagemId))
   return nomeNaTela !== undefined && !minha && ehFichaDisfarcada(nomeNaTela, { nomeDoToken: c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
@@ -524,9 +524,14 @@ function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): Lin
   const porId = new Map(registro.map((linha) => [linha.id, linha]))
   const quem: AutorDBT = { tipo: 'jogador', playerId: ctx.playerId, nome: '' }
   // 0.6.39: o texto nasce com o nome de trabalho; basta uma ficha à vista para a linha sair, e as outras viram "alguém fora da vista".
-  const disfarcada = (id: string): boolean => Object.hasOwn(cena.combatentes, id) && ehDisfarce(cena.combatentes[id], ctx)
+  const disfarces = Object.values(cena.combatentes).filter((c) => ehDisfarce(c, ctx))
+  // A linha da vez não diz a ficha em `envolve`: o texto, ainda com o nome da luta, também conta de quem ela fala.
+  const falaDeDisfarce = (linha: (typeof registro)[number]): boolean =>
+    disfarces.some((c) => linha.envolve.tokenIds.includes(c.id) || (c.nome.trim() !== '' && linha.textoPublico.includes(c.nome)))
   const trocar = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
-  return linhasParaJogador(vistas)
+  // A carta da ficha disfarçada não diz a forma, e a linha que a liga ou desliga diria.
+  const semAForma = vistas.filter((linha) => linha.tipo !== 'transformacao' || !falaDeDisfarce(linha))
+  return linhasParaJogador(semAForma)
     .filter((linha) => linha.id.length <= ID_DBT_MAX)
     .slice(-REGISTRO_DBT_JOGADOR_MAX)
     .map((linha) => {
@@ -536,7 +541,7 @@ function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): Lin
         id: linha.id,
         rodada: linha.rodada,
         tipo: linha.tipo,
-        autor: original === undefined ? '' : deOutroJogador(original.autor, ctx) && original.envolve.tokenIds.some(disfarcada) ? AUTOR_DISFARCADO : nomeDoAutor(original.autor),
+        autor: original === undefined ? '' : deOutroJogador(original.autor, ctx) && falaDeDisfarce(original) ? AUTOR_DISFARCADO : nomeDoAutor(original.autor),
         texto: comNomes(linha.texto),
         detalhes: linha.detalhes.slice(0, DETALHES_MAX).map(comNomes),
         desfeita: linha.desfeita,

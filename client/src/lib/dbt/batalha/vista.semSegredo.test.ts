@@ -105,3 +105,15 @@ describe('vazamento 5 no Dragon Ball: o disfarce do colega', () => {
     expect(carta?.mesmoLado).toBe(true)
   })
 })
+
+describe('vazamento 5 no Dragon Ball: a forma no registro', () => {
+  it('a linha de quem se transformou só sai com o rosto à vista: o nome da forma diria quem é', () => {
+    const { cena, fichas } = batalha()
+    const [primeira] = cena.registro
+    if (primeira === undefined) throw new Error('sem registro')
+    const daForma = { ...primeira, id: 'linha_da_forma', tipo: 'transformacao' as const, textoPublico: 'Vegeta se transforma: Super Saiyajin', detalhesPublicos: [], envolve: { tokenIds: ['t-vegeta'], personagemIds: [] } }
+    const registroPara = (vegeta: string) => JSON.stringify(vistaParaJogadorDBT({ ...cena, registro: [...cena.registro, daForma] }, fichas, ctxDoGoku({ 't-goku': 'Goku', 't-vegeta': vegeta, 't-raditz': 'Saiyajin' })).registro)
+    expect(registroPara('Vegeta')).toContain('Super Saiyajin')
+    expect(registroPara('Mercador')).not.toContain('Super Saiyajin')
+  })
+})

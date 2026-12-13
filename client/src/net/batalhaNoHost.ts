@@ -6,6 +6,7 @@ import { podeDesfazer } from '../lib/batalha/registro'
 import { comandadaPeloMestre } from '../lib/batalha/condicoes'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
+import { ehDisfarce } from '../lib/batalha/daVista/cartas'
 import { efeitosParaJogador, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { comCompanionsNaVista } from '../lib/caracteristicas/naBatalha'
 import {
@@ -227,14 +228,18 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
   }
 
   /**
-   * Os aliados que estão NA ORDEM desta batalha, na ordem da aventura e até o
-   * teto: o perfil e a vida só abrem pela carta, e o aliado fora da luta seria
-   * só peso no fio.
+   * Os aliados que estão NA ORDEM desta batalha e cuja carta a tela dele tem,
+   * na ordem da aventura e até o teto: o perfil e a vida só abrem pela carta, e
+   * o aliado fora da luta seria só peso no fio. 0.6.39 (vazamento 5): o
+   * disfarçado não vai, porque a ficha diria quem é. O fora da vista também
+   * não: ele sairia da lista na hora em que o disfarce aparece, e isso diria.
    */
-  const aliadosNaOrdem = (cena: BatalhaEmTurnos, aliados: ReadonlySet<string>, personagens: readonly Personagem[]): Personagem[] => {
+  const aliadosNaOrdem = (cena: BatalhaEmTurnos, ctx: ContextoDoJogador, disfarcadas: ReadonlySet<string>): Personagem[] => {
     const naOrdem = new Set<string>()
-    for (const carta of cena.turnos.cartas) if (carta.personagemId !== null && aliados.has(carta.personagemId)) naOrdem.add(carta.personagemId)
-    return personagens.filter((personagem) => naOrdem.has(personagem.id)).slice(0, ALIADOS_MAX)
+    for (const { tokenId, personagemId } of cena.turnos.cartas) {
+      if (personagemId !== null && ctx.aliados.has(personagemId) && ctx.tokensNoRecorte.has(tokenId) && !disfarcadas.has(tokenId)) naOrdem.add(personagemId)
+    }
+    return ctx.personagens.filter((personagem) => naOrdem.has(personagem.id)).slice(0, ALIADOS_MAX)
   }
 
   /**
@@ -279,13 +284,16 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       return [{ clientId, msg: { type: 'batalha.estado', estado: null } }]
     }
     const ctx = contextoDe(conexao, lugar, mesa)
+    // 0.6.39 (vazamento 5): as fichas que a tela dele mostra disfarçadas, para nenhuma mensagem daqui dizer quem são.
+    const disfarces = cena.turnos.cartas.filter((carta) => ehDisfarce(carta, ctx))
+    const disfarcadas = new Set(disfarces.map((carta) => carta.tokenId))
     const saidas: SaidaDaBatalha[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
     const daVez = fichaDaVezQueEleControla(cena, lugar, ctx.personagens)
     // G1 (L2): na vez do bando que ele comanda, as fichas temporárias dos invocados vão na frente (a tela monta o menu de cada um).
     const comandados = comandadosNaVez(lugar, cena).flatMap((invocado) => ctx.personagens.filter((personagem) => personagem.id === invocado.personagemId))
     const primeiros = daVez === null ? comandados : [daVez, ...comandados]
-    const naOrdem = aliadosNaOrdem(cena, ctx.aliados, ctx.personagens)
+    const naOrdem = aliadosNaOrdem(cena, ctx, disfarcadas)
     const aliados = primeiros.length === 0 ? naOrdem : [...primeiros, ...naOrdem.filter((personagem) => !primeiros.includes(personagem))].slice(0, ALIADOS_MAX)
     // A tela que apagou a faixa também apagou os aliados: para ela é como a primeira vez.
     const antes = perdida === 'vazia' ? undefined : aliadosEnviados.get(clientId)
@@ -293,15 +301,16 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const mudaram = perdida === 'incerta' ? aliados.length > 0 || antes !== undefined : antes === undefined ? aliados.length > 0 : !mesmasReferencias(antes, aliados)
     if (mudaram) saidas.push({ clientId, msg: { type: 'batalha.aliados', personagens: aliados.map(deps.paraOFio) } })
     aliadosEnviados.set(clientId, aliados)
-    // COMPANION: as escolhas que esperam este jogador e o "Companion de Aira" nas cartas.
-    const estado = mesa === undefined ? vistaParaJogador(cena, ctx) : comCompanionsNaVista(vistaParaJogador(cena, ctx), cena.turnos, lugar.meusPersonagens, mesa.personagens, mesa.sistema)
+    // COMPANION: as escolhas que esperam este jogador e o "Companion de Aira" nas cartas (o dono disfarçado fica sem o selo, que diria quem ele é).
+    const conhecidos = disfarces.length === 0 ? ctx.personagens : ctx.personagens.filter((personagem) => !disfarces.some((carta) => carta.personagemId === personagem.id))
+    const estado = mesa === undefined ? vistaParaJogador(cena, ctx) : comCompanionsNaVista(vistaParaJogador(cena, ctx), cena.turnos, lugar.meusPersonagens, conhecidos, mesa.sistema)
     const texto = JSON.stringify(estado)
     if (perdida !== undefined || estadoEnviado.get(clientId) !== texto) {
       saidas.push({ clientId, msg: { type: 'batalha.estado', estado } })
       estadoEnviado.set(clientId, texto)
     }
     // Os efeitos DEPOIS do recorte: o jogador só os aceita com a faixa na tela.
-    const efeitos = efeitosNovos(clientId, lugar.sceneKey, cena, ctx.tokensNoRecorte, numerosVisiveisDe(cena, ctx))
+    const efeitos = efeitosNovos(clientId, lugar.sceneKey, cena, ctx, disfarcadas)
     if (efeitos !== null) saidas.push({ clientId, msg: { type: 'batalha.efeitos', efeitos } })
     return saidas
   }
@@ -317,15 +326,17 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     clientId: string,
     sceneKey: string,
     cena: BatalhaEmTurnos,
-    tokensNoRecorte: ReadonlyMap<string, string>,
-    numerosVisiveis: ReadonlySet<string>,
+    ctx: ContextoDoJogador,
+    disfarcadas: ReadonlySet<string>,
   ): EfeitoParaJogador[] | null => {
     const todos = cena.efeitos ?? []
     const ultimo = todos.at(-1)?.seq ?? 0
     const visto = efeitoVisto.get(clientId)
     efeitoVisto.set(clientId, { sceneKey, seq: ultimo })
     if (visto === undefined || visto.sceneKey !== sceneKey || visto.seq > ultimo || visto.seq === ultimo) return null
-    const novos = efeitosParaJogador(todos, visto.seq, new Set(tokensNoRecorte.keys()), numerosVisiveis)
+    // 0.6.39 (vazamento 5): da ficha disfarçada, o efeito da forma não sai: o nome e a imagem dela diriam quem é, como na carta.
+    const semAsFormasDelas = todos.filter((efeito) => (efeito.tipo !== 'transformacao' && efeito.tipo !== 'forma') || !disfarcadas.has(efeito.tokenId))
+    const novos = efeitosParaJogador(semAsFormasDelas, visto.seq, new Set(ctx.tokensNoRecorte.keys()), numerosVisiveisDe(cena, ctx))
     return novos.length === 0 ? null : novos
   }
 

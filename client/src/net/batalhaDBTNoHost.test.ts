@@ -153,6 +153,27 @@ describe('batalhaDBTNoHost', () => {
     expect(host.sync([bia], mesaComSegredo)).toEqual([{ clientId: 'c-bia', msg: { type: 'batalhaDBT.estado', estado: null } }])
   })
 
+  it.each([['com outro nome', 'Mercador'], ['como vulto de perto', 'Vulto'], ['sem nome', '']])('0.6.39: o colega disfarçado (%s) não sai em mensagem nenhuma', (_caso, nome) => {
+    const { host, ana, bia, mesa } = montar()
+    const retrato = `midia:${'a'.repeat(64)}.png`
+    const comRetrato = { personagens: mesa.personagens.map((personagem) => ({ ...personagem, retrato })) }
+    const disfarcado: ConexaoNaBatalhaDBT = { ...bia, lugar: bia.lugar === null ? null : { ...bia.lugar, fichasNaTela: [{ id: 't-goku', name: nome }, { id: 't-raditz', name: 'Saiyajin' }] } }
+    const saidas = host.entrou(disfarcado, comRetrato)
+    // Quem joga com ele passa a vez: a linha do registro leva o nome da Ana.
+    expect(host.passar(ana, { type: 'batalhaDBT.passar', reqId: 'r1', vez: { combatenteId: 't-goku', rodada: 1, turno: 1 } }).mudou).toBe(true)
+    saidas.push(...host.sync([disfarcado], comRetrato))
+    expect(saidas.map((saida) => saida.msg.type)).not.toContain('batalhaDBT.aliados')
+    const fio = JSON.stringify(saidas.map((saida) => saida.msg)).replaceAll('t-goku', 'ficha')
+    for (const segredo of ['Goku', 'goku', retrato, 'Ana']) expect(fio).not.toContain(segredo)
+  })
+
+  it('0.6.39: o aliado fora da vista não manda a ficha: quando ele volta disfarçado, a lista não muda', () => {
+    const { host, bia, mesa } = montar()
+    const com = (fichasNaTela: { id: string; name: string }[]): ConexaoNaBatalhaDBT => ({ ...bia, lugar: bia.lugar === null ? null : { ...bia.lugar, fichasNaTela } })
+    const saidas = [...host.entrou(com([{ id: 't-raditz', name: 'Saiyajin' }]), mesa), ...host.sync([com([{ id: 't-raditz', name: 'Saiyajin' }, { id: 't-goku', name: 'Mercador' }])], mesa)]
+    expect(saidas.map((saida) => saida.msg.type)).toEqual(['batalhaDBT.estado', 'batalhaDBT.estado'])
+  })
+
   it('quem não tem aliado na ordem não recebe lista vazia', () => {
     const { host, ana, mesa } = montar()
     expect(host.entrou(ana, mesa).some((saida) => saida.msg.type === 'batalhaDBT.aliados')).toBe(false)

@@ -97,7 +97,7 @@ export interface ContextoDoRegistro {
   npcs: ReadonlySet<string>
   /** 0.6.39: troca o nome de trabalho no texto pelo que a tela dele mostra. Ausente = o texto sai como foi escrito (o site e a Arena, sem mestre). */
   nomes?: TrocaDeNomes
-  /** 0.6.39: as fichas que a tela dele mostra disfarçadas: o nome de quem joga não sai na linha que fala delas. Ausente = nenhuma. */
+  /** 0.6.39: as fichas que a tela dele mostra disfarçadas: nem o nome de quem joga com elas, nem a linha da forma delas. Ausente = nenhuma. */
   disfarcadas?: ReadonlySet<string>
 }
 
@@ -105,6 +105,8 @@ function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean 
   const { tokenIds, personagemIds } = linha.envolve
   if (!tokenIds.every((id) => ctx.tokensNoRecorte.has(id))) return false
   if (!personagemIds.every((id) => ctx.personagensVisiveis.has(id))) return false
+  // 0.6.39: a carta da ficha disfarçada não diz a forma, e a linha que a liga ou desliga diria.
+  if (linha.tipo === 'transformacao' && tokenIds.some((id) => ctx.disfarcadas?.has(id) === true)) return false
   // Ficha de NPC é número que o jogador nunca vê (decisão 1), nem a do NPC que ele controla.
   return linha.tipo !== 'ficha' || !personagemIds.some((id) => ctx.npcs.has(id))
 }

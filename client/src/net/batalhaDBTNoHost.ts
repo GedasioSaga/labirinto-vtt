@@ -5,6 +5,7 @@ import { podeDesfazerDBT } from '../lib/dbt/batalha/registro'
 import type { AutorDBT, ComandoDBT } from '../lib/dbt/batalha/tipos'
 import {
   efeitosParaJogadorDBT,
+  ehDisfarce,
   numerosVisiveisDBT,
   podeComandar,
   vistaParaJogadorDBT,
@@ -129,14 +130,18 @@ const SEM_PERSONAGENS: readonly Personagem[] = []
 const mesmasReferencias = (a: readonly Personagem[], b: readonly Personagem[]): boolean => a.length === b.length && a.every((personagem, i) => personagem === b[i])
 
 /**
- * Os aliados que estão NA ORDEM desta batalha, na ordem da aventura e até o
- * teto: o perfil só abre pela carta, e o aliado fora da luta seria só peso no fio.
+ * Os aliados que estão NA ORDEM desta batalha e cuja carta a tela dele tem, na
+ * ordem da aventura e até o teto: o perfil só abre pela carta, e o aliado fora
+ * da luta seria só peso no fio. 0.6.39 (vazamento 5): nem o disfarçado (a ficha
+ * diria quem é) nem o fora da vista (ele sairia da lista na hora em que o
+ * disfarce aparece, e isso diria), como no One Piece.
  */
-function aliadosNaOrdem(cena: CenaParaVistaDBT, aliados: ReadonlySet<string>, personagens: readonly Personagem[]): Personagem[] {
+function aliadosNaOrdem(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT, personagens: readonly Personagem[]): Personagem[] {
   const naOrdem = new Set<string>()
   for (const id of cena.ordem.cartas) {
-    const personagemId = Object.hasOwn(cena.combatentes, id) ? cena.combatentes[id].personagemId : null
-    if (personagemId !== null && aliados.has(personagemId)) naOrdem.add(personagemId)
+    const combatente = Object.hasOwn(cena.combatentes, id) ? cena.combatentes[id] : undefined
+    if (combatente === undefined || combatente.personagemId === null || !ctx.aliados.has(combatente.personagemId)) continue
+    if (ctx.tokensNoRecorte.has(id) && !ehDisfarce(combatente, ctx)) naOrdem.add(combatente.personagemId)
   }
   return personagens.filter((personagem) => naOrdem.has(personagem.id)).slice(0, ALIADOS_DBT_MAX)
 }
@@ -210,7 +215,7 @@ export function criarBatalhaDBTNoHost(deps: DepsDaBatalhaDBTNoHost): BatalhaDBTN
     const ctx = contextoDe(conexao, lugar, mesa)
     const saidas: SaidaDaBatalhaDBT[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
-    const aliados = aliadosNaOrdem(cena, ctx.aliados, mesa?.personagens ?? SEM_PERSONAGENS)
+    const aliados = aliadosNaOrdem(cena, ctx, mesa?.personagens ?? SEM_PERSONAGENS)
     // A tela que apagou a faixa também apagou os aliados: para ela é como a primeira vez.
     const antes = perdida === 'vazia' ? undefined : aliadosEnviados.get(clientId)
     // Primeira vez sem aliado nenhum não manda a lista vazia: ausente, para o jogador, já é "nenhum".
