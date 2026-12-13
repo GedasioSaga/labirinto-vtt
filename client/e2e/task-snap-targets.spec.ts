@@ -51,9 +51,19 @@ async function selectTool(page: Page, label: 'Selecionar' | 'Parede') {
   await page.getByRole('button', { name: label, exact: true }).click()
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. Token: arrastar com snap de token ligado gruda no CENTRO da célula, não no canto', async ({ page }) => {
@@ -110,14 +120,16 @@ test('3. Parede: com snap LIGADO, segurar Alt durante o arrasto inteiro DESLIGA 
   await page.mouse.move(box.x + 403, box.y + 398)
   await page.keyboard.down('Alt')
   await page.mouse.down()
-  await page.mouse.move(box.x + 601, box.y + 602, { steps: 5 })
+  // Uns 28° de inclinação, longe de qualquer reta: desde 17/11/2026 (ada7b898e) o traço a menos de 5° de
+  // 0/45/90 gruda nela sozinho, e aí o ponto final não seria o da mão.
+  await page.mouse.move(box.x + 601, box.y + 502, { steps: 5 })
   await page.mouse.up()
   await page.keyboard.up('Alt')
 
   const walls = await getWalls(page)
   expect(walls).toHaveLength(1)
   // Alt inverteu: snap ligado vira efetivamente desligado — pontos brutos, sem arredondar.
-  expect(walls[0]).toMatchObject({ x1: 403, y1: 398, x2: 601, y2: 602 })
+  expect(walls[0]).toMatchObject({ x1: 403, y1: 398, x2: 601, y2: 502 })
 })
 
 test('4. Parede: com snap DESLIGADO, segurar Alt durante o arrasto inteiro LIGA o snap nesse gesto', async ({ page }) => {
