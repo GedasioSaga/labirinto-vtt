@@ -91,7 +91,10 @@ function hostCom(modeloDeA: ModeloDoTeto): (ws: WebSocketRoute) => void {
   return (ws) => {
     ws.onMessage((bruto) => {
       const msg: unknown = JSON.parse(typeof bruto === 'string' ? bruto : bruto.toString('utf8'))
-      if (typeof msg !== 'object' || msg === null || !('type' in msg) || msg.type !== 'join') return
+      if (typeof msg !== 'object' || msg === null || !('type' in msg)) return
+      // O mestre de verdade responde ao `ping`; sem resposta a tela fica em "Reconectando..." de tempos em tempos e nunca para.
+      if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'pong' }))
+      if (msg.type !== 'join') return
       ws.send(JSON.stringify({ type: 'welcome', playerId: 'p-ana', resumeToken: 'tok-ana', name: 'Ana' }))
       ws.send(snapshot)
     })
@@ -107,7 +110,13 @@ async function fotoDoJogador(page: Page, modeloDeA: ModeloDoTeto): Promise<strin
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByText('Aguardando o mestre atribuir um personagem.')).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Zoom do mapa' })).toBeVisible()
+  await page.addStyleTag({ content: '*:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' })
   const canvas = page.locator('canvas').first()
+  // O10 (12/11/2026), como em task-meio-termo-pecas-lote1: o jogador só redesenha quando há motivo, com um pulso de
+  // 500 ms. A espera é a fila das imagens dos móveis vazia e duas fotos iguais separadas por mais que o pulso.
+  await expect
+    .poll(() => page.evaluate(async () => (await import('/src/pixi/rasterDosMoveis.ts')).rasterDosMoveis().naFila), { timeout: 20_000 })
+    .toBe(0)
   let anterior = ''
   await expect
     .poll(
@@ -117,7 +126,7 @@ async function fotoDoJogador(page: Page, modeloDeA: ModeloDoTeto): Promise<strin
         anterior = atual
         return parada
       },
-      { timeout: 30_000, intervals: [250, 500, 1000] },
+      { timeout: 30_000, intervals: [700] },
     )
     .toBe(true)
   return anterior
