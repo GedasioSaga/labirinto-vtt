@@ -69,6 +69,8 @@ const BATALHA = process.env.LAB_DES_BATALHA === '1'
 /** NEBLINA (06/11/2026): `LAB_DES_NEBLINA=60` liga a neblina do mapa inteiro nessa intensidade antes dos cenários; `LAB_DES_NEBLINA_PROVAS` = pasta (fora do repo) das provas visuais, no fim da mesa. */
 const NEBLINA = Number(process.env.LAB_DES_NEBLINA ?? '0')
 const PROVAS_DA_NEBLINA = process.env.LAB_DES_NEBLINA_PROVAS ?? ''
+/** MAPA REAL COMO ELE É (13/12/2026): `LAB_DES_SEM_ZONAS=1` (`--sem-zonas`) não põe as 6 zonas ocultas na cópia e pula os dois cenários delas. Nenhum mapa do dono tem zona, e elas encarecem o recorte. */
+const SEM_ZONAS = process.env.LAB_DES_SEM_ZONAS === '1'
 
 const AVENTURA = 'Mesa de medida'
 const PASTA = 'C:/appdata/maps/map_medida'
@@ -82,7 +84,7 @@ function mapaDoCaso(caso: Caso): { map: MapData; fichaDoJogador: Token; npc: Tok
   let map: MapData
   if (caso.mapa === 'real') {
     map = JSON.parse(readFileSync(MAPA_REAL, 'utf8')) as MapData // as: o arquivo do usuário, no formato do disco
-    map = { ...map, concealZones: [...(map.concealZones ?? []), ...zonasOcultasPara(map)] }
+    map = { ...map, concealZones: [...(map.concealZones ?? []), ...(SEM_ZONAS ? [] : zonasOcultasPara(map))] }
   } else map = mapaSintetico({ lado: caso.lado ?? 200 })
   // `npc`: a ficha que o MESTRE arrasta, a primeira do mapa (no real, "Saga", marcada NPC).
   const npc = map.tokens[0]
@@ -899,13 +901,14 @@ for (const caso of CASOS) {
         await mestre.waitForTimeout(600)
       }
     }
-    await cenario('revelar-nevoa-6-zonas', soMestre, revelarZonas, esconderZonas)
+    if (!SEM_ZONAS) await cenario('revelar-nevoa-6-zonas', soMestre, revelarZonas, esconderZonas)
 
     // ---- MESA: sala aberta e o jogador no navegador
     if (caso.fases === 'mesa') {
-      await esconderZonas()
+      if (!SEM_ZONAS) await esconderZonas()
+      await mestre.getByRole('tab', { name: 'Cenas' }).click()
       await mestre.getByRole('tab', { name: 'Grupo' }).click()
-      await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+      await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
       await mestre.getByText(CODIGO).first().waitFor()
       // O jogador num NAVEGADOR À PARTE (outro processo de GPU), como o amigo em outra máquina:
       // no mesmo navegador as duas telas dividem um processo de GPU e uma derruba a outra.
@@ -937,7 +940,7 @@ for (const caso of CASOS) {
         },
       )
       await jogador.goto(`/player.html${sufixo}`)
-      await jogador.getByLabel('Código da sala').fill(CODIGO)
+      await jogador.getByLabel('Código da mesa online').fill(CODIGO)
       await jogador.getByLabel('Seu nome').fill(JOGADOR)
       await jogador.getByRole('button', { name: 'Entrar' }).click()
       await jogador.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).waitFor({ timeout: 20_000 })
@@ -1029,16 +1032,12 @@ for (const caso of CASOS) {
         const prova = provaF3Ligada() ? { prova_f3: await lerProvaF3(mestre) } : {}
         return { ...r, mensagens_do_mestre: enviados.n - antes.n, bytes_do_mestre: enviados.bytes - antes.bytes, ...prova }
       })
-      await cenario(
-        'mesa-mestre-revela-nevoa-6-zonas',
-        mesa,
-        async () => {
-          const antes = { n: enviados.n, bytes: enviados.bytes }
-          await revelarZonas()
-          return { mensagens_do_mestre: enviados.n - antes.n, bytes_do_mestre: enviados.bytes - antes.bytes }
-        },
-        esconderZonas,
-      )
+      const revelarZonasNaMesa = async () => {
+        const antes = { n: enviados.n, bytes: enviados.bytes }
+        await revelarZonas()
+        return { mensagens_do_mestre: enviados.n - antes.n, bytes_do_mestre: enviados.bytes - antes.bytes }
+      }
+      if (!SEM_ZONAS) await cenario('mesa-mestre-revela-nevoa-6-zonas', mesa, revelarZonasNaMesa, esconderZonas)
       registro.gpu_jogador_fim = await memoriaDaGpu(jogador, 'appJogador')
       if (PROVAS_DA_NEBLINA !== '') registro.provas_da_neblina = await provasDaNeblina(mestre, jogador, PROVAS_DA_NEBLINA)
     }

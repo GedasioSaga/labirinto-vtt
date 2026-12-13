@@ -9,6 +9,7 @@
  *   node scripts/medir-desempenho.cjs --so real-mt-1080,sint200-mt-1080
  *   node scripts/medir-desempenho.cjs --modo dev                   # vite de desenvolvimento (perfil legível)
  *   node scripts/medir-desempenho.cjs --sem-build                  # reaproveita o build anterior
+ *   node scripts/medir-desempenho.cjs --sem-zonas                  # não põe as 6 zonas ocultas na cópia do mapa real (nem roda os cenários delas)
  *   node scripts/medir-desempenho.cjs --gravar docs/desempenho/linha-de-base-AAAA-MM-DD.json
  *   node scripts/medir-desempenho.cjs --so ... --limites docs/desempenho/limites.json   # reprova (código 1) fora dos limites
  *
@@ -73,6 +74,7 @@ function lerArgs(argv) {
     else if (a === '--sem-build') out.semBuild = true
     else if (a === '--sem-perfil') out.semPerfil = true
     else if (a === '--com-perfil') out.comPerfil = true
+    else if (a === '--sem-zonas') process.env.LAB_DES_SEM_ZONAS = '1'
     else if (a === '--janela') process.env.LAB_DES_JANELA = '1'
     else if (a === '--gravar') out.gravar = argv[++i]
     else if (a === '--mapa-real') out.mapaReal = argv[++i]

@@ -22,6 +22,19 @@ node scripts/medir-desempenho.cjs ... --gravar docs/desempenho/<arquivo>.json
 - Por cenário: fps, quadro p50/p95/p99, tarefas longas (>= 50 ms), CPU da thread principal (ms por segundo), chamadas
   de desenho do WebGL por quadro e, no caso principal, as 15 funções de maior tempo próprio (segunda passada).
 
+## Medir por ação, antes x depois (0.6.39)
+
+Para comparar dois códigos na mesma sessão da máquina, com as cópias dos mapas reais. Os comandos, na ordem, estão no
+cabeçalho de cada roteiro de `client/desempenho/acoes/`:
+
+- `preparar.cjs`: as cópias dos mapas (com SHA256) e os dois builds, em `%TEMP%/labirinto-desempenho`.
+- `recorte-puro.cjs`: a conta do mestre com 4 jogadores andando, em Node, e a prova de que o resultado é o mesmo.
+- `medir-acoes.cjs --acao <nome>`: andar, arrastar parede e sala, arrastar chão, abrir, trocar de cena, abrir a tela do
+  jogador, objetos prontos, câmera e zoom. As rodadas alternam antes e depois. `--perfil` soma as funções mais caras.
+
+Sai um JSON por ação e mapa em `docs/desempenho/0.6.39/`, identificado pelo número de paredes, sem nome nem texto do mapa.
+`<acao>-<paredes>.base.json` é só o lado antes. No harness antigo, `--sem-zonas` mede o mapa real sem as 6 zonas ocultas.
+
 ## O que a linha de base mostra (RTX 3050 Laptop, Chromium 1243, ANGLE D3D11)
 
 **O "5 fps" reproduz em 2560x1440 com escala 150% e o Meio-Termo ligado:**
