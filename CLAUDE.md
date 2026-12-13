@@ -13,7 +13,7 @@ Mesa virtual (VTT) de RPG.
 - `PEDIDOS.md`: a fila de pedidos do dono. Todo pedido novo entra aqui, literal.
 - `HANDOFF.md`: o estado atual do trabalho.
 - `docs/diagrams/INDEX.md`: os diagramas, com uma linha por diagrama e as fontes.
-- `docs/planos/arrumacao-2026-12/PLANO.md`: o plano de arrumação em curso (fases 0 a 4).
+- `docs/planos/arrumacao-2026-12/PLANO.md`: o plano de arrumação, cumprido em 13/12/2026 (fases 0 a 3). A Fase 4 é a regra permanente no fim deste arquivo.
 - As pastas grandes têm `CLAUDE.md` próprio: `client/src/net`, `player`, `pixi`, `stores`, `regras`, `servicos`, `lib/batalha`, `lib/nevoa` e `components/batalha`. Leia o da pasta antes de mexer nela.
 - Antes de explorar o código, consulte o grafo:
   `graphify query "<pergunta>" --graph C:\dev\labirinto\graphify-out\graph.json --budget 1200`
