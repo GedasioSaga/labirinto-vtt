@@ -587,6 +587,12 @@ async function anaEncostaNoAlcapao(ana: Jogador): Promise<void> {
   await ana.page.mouse.move(de.x, de.y)
   await ana.page.mouse.down()
   await ana.page.mouse.move(para.x, para.y, { steps: 20 })
+  // A ficha nasce a ~25 px do painel, dentro da faixa em que segurar uma ficha rola o mapa
+  // (`EDGE_SCROLL_ZONE_PX`): até sair dela, o mapa andou debaixo do mouse, e mais quanto mais cheia a máquina
+  // (13/12/2026: 17 px, e a ficha caiu a 28 px de mapa do alvo). Com a ficha na mão e já longe da borda, a
+  // mira é refeita pela câmera parada, como quem olha o mapa antes de soltar.
+  const alvo = (await cameraDaTela(ana.page)).paraTela(ENCOSTADA_NO_ALCAPAO)
+  await ana.page.mouse.move(alvo.x, alvo.y, { steps: 5 })
   await ana.page.waitForTimeout(TOQUE_MS)
   await ana.page.mouse.up()
   await expect

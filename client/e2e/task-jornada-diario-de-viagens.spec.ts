@@ -559,6 +559,18 @@ async function contarCores(page: Page, foto: Foto): Promise<Pixels> {
       }
       return cobertura[k] === 1
     }
+    // O anel e o nome de quem chega junto saem na cor do jogador, sorteada pelo id: 1 das 8 (`SIGNAL_COLORS`)
+    // é verde-água como o chão do Salão (13/12/2026: 445 px de anel contados como chão). Traço fino não é
+    // chão: só vale o pixel que tem verde-água também a `MEIO_TRACO` px para cada lado.
+    const MEIO_TRACO = 4
+    const ehVerdeAgua = (x: number, y: number): boolean => {
+      if (x < 0 || y < 0 || x >= width || y >= height) return false
+      const i = (y * width + x) * 4
+      const [R, G, B] = [data[i], data[i + 1], data[i + 2]]
+      return G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30
+    }
+    const areaVerdeAgua = (x: number, y: number): boolean =>
+      ehVerdeAgua(x, y) && ehVerdeAgua(x - MEIO_TRACO, y) && ehVerdeAgua(x + MEIO_TRACO, y) && ehVerdeAgua(x, y - MEIO_TRACO) && ehVerdeAgua(x, y + MEIO_TRACO)
     const r = { limao: 0, laranja: 0, chaoA: 0, chaoB: 0, centroLimao: null as { x: number; y: number } | null }
     let lx = 0
     let ly = 0
@@ -570,7 +582,7 @@ async function contarCores(page: Page, foto: Foto): Promise<Pixels> {
         const B = data[i + 2]
         const limao = G > 200 && R > 20 && R < 120 && B < 60
         const laranja = R > 200 && G > 50 && G < 140 && B < 60
-        const verdeAgua = G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30 && G >= 35
+        const verdeAgua = areaVerdeAgua(x, y) && G >= 35
         const magenta = R > G * 1.8 + 8 && B > G * 1.8 + 8 && Math.abs(R - B) < 30
         if (!limao && !laranja && !verdeAgua && !magenta) continue
         if (!canvasPorCima(x, y)) continue

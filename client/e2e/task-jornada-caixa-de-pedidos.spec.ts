@@ -489,6 +489,18 @@ async function lerTela(page: Page): Promise<Tela> {
       }
       return v
     }
+    // O anel e o nome de quem chega junto saem na cor do jogador, sorteada pelo id: 1 das 8 (`SIGNAL_COLORS`)
+    // é verde-água como o chão do Salão (13/12/2026: 445 px de anel contados como chão). Traço fino não é
+    // chão: só vale o pixel que tem verde-água também a `MEIO_TRACO` px para cada lado.
+    const MEIO_TRACO = 4
+    const ehVerdeAgua = (x: number, y: number): boolean => {
+      if (x < 0 || y < 0 || x >= width || y >= height) return false
+      const i = (y * width + x) * 4
+      const [R, G, B] = [data[i], data[i + 1], data[i + 2]]
+      return G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30
+    }
+    const areaVerdeAgua = (x: number, y: number): boolean =>
+      ehVerdeAgua(x, y) && ehVerdeAgua(x - MEIO_TRACO, y) && ehVerdeAgua(x + MEIO_TRACO, y) && ehVerdeAgua(x, y - MEIO_TRACO) && ehVerdeAgua(x, y + MEIO_TRACO)
     const r = { fichas: 0, chaoA: 0, chaoB: 0 }
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
@@ -498,7 +510,7 @@ async function lerTela(page: Page): Promise<Tela> {
         const B = data[i + 2]
         const limao = G > 200 && R > 20 && R < 120 && B < 60
         const laranja = R > 200 && G > 50 && G < 140 && B < 60
-        const verdeAgua = G > R * 1.8 + 8 && B > R * 1.8 + 8 && Math.abs(G - B) < 30
+        const verdeAgua = areaVerdeAgua(x, y)
         const magenta = R > G * 1.8 + 8 && B > G * 1.8 + 8 && Math.abs(R - B) < 30
         if (!limao && !laranja && !verdeAgua && !magenta) continue
         if (!canvasPorCima(x, y)) continue
