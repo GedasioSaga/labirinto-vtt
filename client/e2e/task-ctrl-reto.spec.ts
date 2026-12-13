@@ -1,17 +1,22 @@
-// Verificação e2e do travamento em ângulo (Ctrl durante o arrasto) nas
-// ferramentas Parede e Linha. Ctrl segurado -> segmento final trava num
-// múltiplo exato de 45° (0/45/90/135/180/225/270/315 — não só horizontal/
-// vertical, ver constrainToAngleStep em world.ts). Sem Ctrl -> ângulo livre.
-// Soltar Ctrl no meio do arrasto -> volta ao livre.
+// Verificação e2e do alinhamento de ângulo nas ferramentas Parede e Linha.
+//
+// A REGRA MUDOU EM 17/11/2026 (ada7b898e, resposta do dono: "Gruda sozinho [...] Ctrl solta",
+// docs/arquivo/PEDIDOS-2026.md). Antes o Ctrl TRAVAVA o traço em múltiplos de 45°; hoje o traço gruda
+// sozinho na reta (0/45/90...) quando está a menos de 5° dela (`GRUDA_TOLERANCIA_GRAUS`, lib/alinhamento.ts),
+// e o Ctrl é a tecla de "livre": com ele segurado o ângulo fica como a mão deixou.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Drawing } from '../src/types/map'
 
+/** Folga das provas: abaixo de `RETO` o traço está na reta; acima de `TORTO` ninguém o pôs lá. */
+const RETO = 0.01
+const TORTO = 1
+
 /**
  * Teto próprio dos testes 2 e 6, SOMADO ao do teste (nunca no lugar dele):
  * são os únicos que repetem o gesto 4 e 5 vezes (cada volta = reset + escolher
- * ferramenta + arrasto com Ctrl + leitura). Com a máquina carregada
+ * ferramenta + arrasto + leitura). Com a máquina carregada
  * (22/09/2026, reporter de passos, 1 worker) o corpo do 6 mediu ~25 s, colado
  * nos 30 s do teste. Nenhuma asserção muda (o gap de ângulo continua < 0,01°):
  * é tempo para os MESMOS gestos, não tolerância na prova.
@@ -55,10 +60,9 @@ async function resetMap(page: Page) {
 }
 
 // Combinação apontada como não coberta na revisão da task T2 (gap #4): grade
-// HEXAGONAL com "Travar na grade" LIGADO. Sem isso, `snapToHexGrid` reaplicado
-// depois de `constrainToAngleStep` (PixiCanvas.tsx) podia deslocar o segmento
-// final pra fora do múltiplo de 45°, mesmo com Ctrl travando o ângulo — e nem
-// typecheck nem os testes acima (que sempre desligam o snap) detectavam isso.
+// HEXAGONAL com "Travar na grade" LIGADO. O vértice do hexágono deixa o traço a
+// alguns graus da reta; o grude de ângulo é o ÚLTIMO passo (`pontoComGrude`,
+// pixi/canvas/ponteiro/guiasDoArrasto.ts) e tem de pôr a ponta na reta mesmo assim.
 async function resetMapHexSnap(page: Page) {
   await page.evaluate(async () => {
     const mapFactory = await import('/src/lib/mapFactory.ts')
@@ -75,12 +79,45 @@ async function selectTool(page: Page, label: 'Parede' | 'Linha') {
   await pickTool(page, label)
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas: é o que faz os arrastos do hexágono caírem sempre no mesmo vértice.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
+/** Um arrasto do `de` até `de` + delta, com o Ctrl segurado do começo ao fim quando `ctrl`. */
+async function arrastar(page: Page, de: { x: number; y: number }, delta: { dx: number; dy: number }, ctrl: boolean) {
+  await page.mouse.move(de.x, de.y)
+  await page.mouse.down()
+  if (ctrl) await page.keyboard.down('Control')
+  await page.mouse.move(de.x + delta.dx, de.y + delta.dy, { steps: 5 })
+  await page.mouse.up()
+  if (ctrl) await page.keyboard.up('Control')
+}
+
+function folgaDoTraco(traco: { x1: number; y1: number; x2: number; y2: number }): number {
+  return angleGapFromNearestStep(traco.x2 - traco.x1, traco.y2 - traco.y1)
+}
+
+/** A única Linha do mapa. */
+async function aLinha(page: Page): Promise<Extract<Drawing, { kind: 'line' }>> {
+  const drawings = await getDrawings(page)
+  expect(drawings).toHaveLength(1)
+  const line = drawings[0]
+  if (line.kind !== 'line') throw new Error('esperava kind "line"')
+  return line
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
-test('1. parede sem Ctrl: arrasto diagonal fica em ângulo livre (x e y diferentes)', async ({ page }) => {
+test('1. parede longe da reta (27 graus): o traço fica no ângulo da mão (x e y diferentes)', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
@@ -96,61 +133,55 @@ test('1. parede sem Ctrl: arrasto diagonal fica em ângulo livre (x e y diferent
   expect(walls[0].y1).not.toBe(walls[0].y2)
 })
 
-test('2. parede com Ctrl: varios angulos de arrasto brutos diferentes sempre travam num multiplo exato de 45 graus', async ({ page }, testInfo) => {
+test('2. parede a poucos graus da reta: gruda sozinha num multiplo exato de 45 graus, e com Ctrl fica livre', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_REPETIDO_MS)
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
-  await selectTool(page, 'Parede')
 
-  // Deltas brutos escolhidos pra não cair, por acidente, já em cima de um
-  // múltiplo de 45° antes do travamento (cobrem os 4 quadrantes e ângulos
-  // livres bem distintos entre si: ~27°, ~72°, ~124°, ~239°).
+  // Arrastos a 1,5°-3° da reta, um por quadrante: deitada, 45°, em pé e 135°.
   const rawDeltas = [
-    { dx: 80, dy: 40 },
-    { dx: 30, dy: 90 },
-    { dx: -70, dy: 47 },
-    { dx: -50, dy: -83 },
+    { dx: 160, dy: 8 },
+    { dx: 100, dy: -93 },
+    { dx: -8, dy: -150 },
+    { dx: -110, dy: 116 },
   ]
 
-  for (const { dx, dy } of rawDeltas) {
-    await resetMap(page)
-    await selectTool(page, 'Parede')
+  for (const delta of rawDeltas) {
+    for (const ctrl of [false, true]) {
+      await resetMap(page)
+      await cameraUmParaUm(page)
+      await selectTool(page, 'Parede')
+      await arrastar(page, { x: box.x + 500, y: box.y + 400 }, delta, ctrl)
 
-    await page.mouse.move(box.x + 400, box.y + 400)
-    await page.mouse.down()
-    await page.keyboard.down('Control')
-    await page.mouse.move(box.x + 400 + dx, box.y + 400 + dy, { steps: 5 })
-    await page.mouse.up()
-    await page.keyboard.up('Control')
-
-    const walls = await getWalls(page)
-    expect(walls).toHaveLength(1)
-    const wall = walls[0]
-    const gap = angleGapFromNearestStep(wall.x2 - wall.x1, wall.y2 - wall.y1)
-    expect(gap).toBeLessThan(0.01)
+      const walls = await getWalls(page)
+      expect(walls).toHaveLength(1)
+      const folga = folgaDoTraco(walls[0])
+      if (ctrl) expect(folga, 'com Ctrl o traço fica onde a mão deixou').toBeGreaterThan(TORTO)
+      else expect(folga, 'sem Ctrl a parede gruda na reta').toBeLessThan(RETO)
+    }
   }
 })
 
-test('3. parede: soltar Ctrl antes de finalizar volta ao ângulo livre', async ({ page }) => {
+test('3. parede: soltar Ctrl no meio do arrasto devolve o grude na reta', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
-  await page.mouse.move(box.x + 400, box.y + 400)
+  await page.mouse.move(box.x + 500, box.y + 400)
   await page.mouse.down()
   await page.keyboard.down('Control')
-  await page.mouse.move(box.x + 480, box.y + 440, { steps: 5 })
+  await page.mouse.move(box.x + 600, box.y + 405, { steps: 5 })
   await page.keyboard.up('Control')
-  await page.mouse.move(box.x + 520, box.y + 470, { steps: 5 })
+  await page.mouse.move(box.x + 660, box.y + 408, { steps: 5 })
   await page.mouse.up()
 
   const walls = await getWalls(page)
   expect(walls).toHaveLength(1)
-  expect(walls[0].x1).not.toBe(walls[0].x2)
-  expect(walls[0].y1).not.toBe(walls[0].y2)
+  expect(walls[0].y2).toBe(walls[0].y1)
+  expect(walls[0].x2).toBeGreaterThan(walls[0].x1)
 })
 
-test('4. linha sem Ctrl: arrasto diagonal fica em ângulo livre', async ({ page }) => {
+test('4. linha longe da reta (27 graus): o traço fica no ângulo da mão', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Linha')
@@ -168,78 +199,62 @@ test('4. linha sem Ctrl: arrasto diagonal fica em ângulo livre', async ({ page 
   expect(line.y1).not.toBe(line.y2)
 })
 
-test('5. linha com Ctrl: arrasto diagonal trava num multiplo exato de 45 graus', async ({ page }) => {
+test('5. linha a poucos graus da reta: gruda sozinha num multiplo exato de 45 graus, e com Ctrl fica livre', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
-  await selectTool(page, 'Linha')
 
-  await page.mouse.move(box.x + 400, box.y + 400)
-  await page.mouse.down()
-  await page.keyboard.down('Control')
-  await page.mouse.move(box.x + 480, box.y + 440, { steps: 5 })
-  await page.mouse.up()
-  await page.keyboard.up('Control')
+  for (const ctrl of [false, true]) {
+    await resetMap(page)
+    await cameraUmParaUm(page)
+    await selectTool(page, 'Linha')
+    await arrastar(page, { x: box.x + 500, y: box.y + 400 }, { dx: 100, dy: 93 }, ctrl)
 
-  const drawings = await getDrawings(page)
-  expect(drawings).toHaveLength(1)
-  const line = drawings[0]
-  if (line.kind !== 'line') throw new Error('esperava kind "line"')
-  const gap = angleGapFromNearestStep(line.x2 - line.x1, line.y2 - line.y1)
-  expect(gap).toBeLessThan(0.01)
+    const folga = folgaDoTraco(await aLinha(page))
+    if (ctrl) expect(folga, 'com Ctrl o traço fica onde a mão deixou').toBeGreaterThan(TORTO)
+    else expect(folga, 'sem Ctrl a linha gruda na reta').toBeLessThan(RETO)
+  }
 })
 
-test('6. parede com Ctrl + grade HEXAGONAL + snap de grade LIGADO: segmento final continua num multiplo exato de 45 graus (gap #4 da revisão T2)', async ({ page }, testInfo) => {
+test('6. parede + grade HEXAGONAL + snap de grade LIGADO: o grude vem depois da grade e o segmento final fica num multiplo exato de 45 graus (gap #4 da revisão T2)', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_REPETIDO_MS)
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
+  // Com a grade só, o vértice do hexágono deixa estes traços a 1,1° ou 4,1° da reta (pela conta de pixi/hexGrid.ts): torto, mas
+  // dentro dos 5° do grude. O (-100, -100) da revisão T2 saiu: o vértice dele fica a 15° da reta, e aí quem manda é a grade.
   const rawDeltas = [
-    { dx: 80, dy: 40 },
-    { dx: 30, dy: 90 },
-    { dx: -70, dy: 47 },
-    { dx: -50, dy: -83 },
-    // combinação citada na revisão como caso concreto de falha (~223° em vez de 225°)
-    { dx: -100, dy: -100 },
+    { dx: 160, dy: -140 },
+    { dx: 100, dy: 140 },
+    { dx: -120, dy: 140 },
+    { dx: -160, dy: -140 },
   ]
 
-  for (const { dx, dy } of rawDeltas) {
+  for (const delta of rawDeltas) {
     await resetMapHexSnap(page)
+    await cameraUmParaUm(page)
     await selectTool(page, 'Parede')
-
-    // Origem em x 500, não 400: com dx -100 a ponta caía em x 300, embaixo do livro do mestre (fatia 2, até x 326).
-    await page.mouse.move(box.x + 500, box.y + 400)
-    await page.mouse.down()
-    await page.keyboard.down('Control')
-    await page.mouse.move(box.x + 500 + dx, box.y + 400 + dy, { steps: 5 })
-    await page.mouse.up()
-    await page.keyboard.up('Control')
+    // Origem em x 500, não 400: com dx negativo a ponta caía embaixo do livro do mestre (fatia 2, até x 326).
+    await arrastar(page, { x: box.x + 500, y: box.y + 400 }, delta, false)
 
     const walls = await getWalls(page)
     expect(walls).toHaveLength(1)
-    const wall = walls[0]
-    const gap = angleGapFromNearestStep(wall.x2 - wall.x1, wall.y2 - wall.y1)
-    expect(gap).toBeLessThan(0.01)
+    expect(folgaDoTraco(walls[0])).toBeLessThan(RETO)
   }
 })
 
-test('7. linha com Ctrl + grade HEXAGONAL + snap de grade LIGADO: segmento final continua num multiplo exato de 45 graus', async ({ page }) => {
+test('7. linha + grade HEXAGONAL + snap de grade LIGADO: gruda num multiplo exato de 45 graus, e com Ctrl fica no vértice da grade', async ({ page }) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
-  await resetMapHexSnap(page)
-  await selectTool(page, 'Linha')
 
-  // Origem em x 500, não 400: a ponta em x 300 caía embaixo do livro do mestre (fatia 2, até x 326).
-  await page.mouse.move(box.x + 500, box.y + 400)
-  await page.mouse.down()
-  await page.keyboard.down('Control')
-  await page.mouse.move(box.x + 400, box.y + 300, { steps: 5 })
-  await page.mouse.up()
-  await page.keyboard.up('Control')
+  for (const ctrl of [false, true]) {
+    await resetMapHexSnap(page)
+    await cameraUmParaUm(page)
+    await selectTool(page, 'Linha')
+    // Origem em x 500, não 400: a ponta em x 300 caía embaixo do livro do mestre (fatia 2, até x 326).
+    await arrastar(page, { x: box.x + 500, y: box.y + 400 }, { dx: 100, dy: 140 }, ctrl)
 
-  const drawings = await getDrawings(page)
-  expect(drawings).toHaveLength(1)
-  const line = drawings[0]
-  if (line.kind !== 'line') throw new Error('esperava kind "line"')
-  const gap = angleGapFromNearestStep(line.x2 - line.x1, line.y2 - line.y1)
-  expect(gap).toBeLessThan(0.01)
+    const folga = folgaDoTraco(await aLinha(page))
+    if (ctrl) expect(folga, 'com Ctrl só a grade vale').toBeGreaterThan(TORTO)
+    else expect(folga, 'sem Ctrl a linha gruda na reta').toBeLessThan(RETO)
+  }
 })
