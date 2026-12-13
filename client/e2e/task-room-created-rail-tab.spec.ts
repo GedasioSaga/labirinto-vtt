@@ -65,7 +65,8 @@ test('desenhar Sala com a aba Jogo aberta deixa o Mapa à vista e pede o nome so
   await expect(mapa).toBeVisible()
   // O Jogo continua onde estava: desenhar não troca a aba da direita.
   await expect(gameTab).toHaveAttribute('aria-selected', 'true')
-  // O nome é pedido no campo sobre a Sala; o do painel não rouba o foco.
+  // O nome é pedido no campo sobre a Sala. Nenhuma ferramenta pula para a ficha ao pôr (decisão 15
+  // do mestre, 12/11/2026): o Nome do painel nem abre, então não tem como roubar o foco.
   await expect(page.getByRole('textbox', { name: 'Nome da sala no mapa' })).toBeFocused()
-  await expect(page.locator('#lb-room-name')).not.toBeFocused()
+  await expect(page.locator('#lb-room-name')).toHaveCount(0)
 })
