@@ -30,6 +30,7 @@
 // dispatchEvent, nada de evento sintético, nada de escrita na store.
 import { expect, test, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 /** O Pixi pinta no próximo tick do ticker: o redraw é síncrono na mutação, a
@@ -96,9 +97,10 @@ const SONDA_DIREITA_DA_SALA: Retangulo = { x: SALA.ate.x + 40, y: 448, width: 16
  *  x=552 fica longe do rótulo do nome, que é desenhado no meio da sala. */
 const SONDA_ABAIXO_DA_SALA: Retangulo = { x: 552, y: SALA.ate.y + 40, width: 16, height: 16 }
 
-/** O token nasce no centro da vista (`viewportCenterWorld`, client/src/App.tsx:999)
- *  e o centro da vista, com câmera {0,0,scale:1}, é o centro do canvas. */
-const CENTRO_DO_TOKEN = { x: 640, y: 400 }
+/** O token nasce no centro da vista (640, 400), assentado no meio da casa em que
+ *  ele cai: desde 26/11/2026 a peça nova entra encaixada na grade quadrada
+ *  (`criarToken`, client/src/stores/criarToken.ts). */
+const CENTRO_DO_TOKEN = { x: 672, y: 416 }
 /** Miolo do disco do token (raio de mundo 30 px — `tokenRadiusFor`,
  *  client/src/lib/tokenPlacement.ts:39). 16 px no centro ficam bem dentro do
  *  preenchimento, longe do anel de seleção que mora na borda. */
@@ -208,10 +210,8 @@ async function salaComTokenDentro(page: Page): Promise<{ x: number; y: number }>
   await page.getByRole('textbox', { name: 'Nome do novo token' }).press('Enter')
   await page.waitForTimeout(PAINT_MS)
 
-  // O token nasce JÁ SELECIONADO (App.tsx:1011) e o anel de seleção é pixel
-  // que mudaria sozinho no meio da jornada. Um clique curto em área vazia
-  // limpa a seleção — e é também o gesto que devolve a seção CAMADAS ao
-  // padrão "aberta".
+  // Um clique curto em área vazia garante nada selecionado: o anel de seleção
+  // é pixel que mudaria sozinho no meio da jornada.
   await page.mouse.click(box.x + VAZIO_PARA_LIMPAR.x, box.y + VAZIO_PARA_LIMPAR.y)
   await page.waitForTimeout(PAINT_MS)
   return { x: box.x, y: box.y }
@@ -219,6 +219,11 @@ async function salaComTokenDentro(page: Page): Promise<{ x: number; y: number }>
 
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  // O livro da mesa cobriria a sonda à direita da sala; e o mapa abre encaixado entre os livros (uns 42%): Ctrl+0
+  // volta à câmera {0,0,1} em que a geometria lá de cima vale.
+  await esconderColunaDireita(page)
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 })
 
 test('com a camada Tokens travada, arrastar em cima do token não move nada na tela', async ({ page }) => {
