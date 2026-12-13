@@ -280,6 +280,8 @@ async function mexerNaCamera(page: Page): Promise<void> {
   const ancora = await pontoNoMapa(page, 120)
   // O mapa novo é chão liso: quem diz que o zoom pegou é o mostrador de zoom do canto.
   const zoom = page.getByRole('button', { name: /^Zoom: / })
+  // O mapa abre encaixado entre os livros (uns 42%): o Ctrl+0 parte dos 100%, em que as medidas em px desta jornada valem.
+  await page.keyboard.press('Control+0')
   await expect(zoom).toHaveAccessibleName('Zoom: 100%')
   await page.mouse.move(ancora.x, ancora.y)
   await page.mouse.wheel(0, -200)
@@ -302,11 +304,16 @@ async function arrastar(page: Page, cartao: Locator, para: Ponto, comAlt = false
   if (comAlt) await page.keyboard.up('Alt')
 }
 
+/** A estante tem a fileira "Recentes" em cima das pastas: item usado aparece nas duas, então o cartão é o da pasta da categoria. */
+function pasta(page: Page, categoria: 'Arma' | 'Consumível'): Locator {
+  return page.getByRole('group', { name: categoria, exact: true })
+}
+
 async function voltarAosItens(page: Page): Promise<void> {
   await abrirPaginaDoLivro(page, 'Acervo')
   const itens = livroDoMestre(page).getByRole('radio', { name: 'Itens' })
   if ((await itens.getAttribute('aria-checked')) !== 'true') await itens.click()
-  await expect(page.getByRole('button', { name: 'Abrir Espada' })).toBeVisible()
+  await expect(pasta(page, 'Arma').getByRole('button', { name: 'Abrir Espada' })).toBeVisible()
 }
 
 /** A página Ficha mostra a seleção: o nome do item no campo dele (no pino, dentro da ficha "Item pegável"). */
@@ -320,12 +327,14 @@ async function esperarSelecionadoNaFicha(page: Page, nome: string): Promise<void
 }
 
 test.beforeEach(async ({ page }) => {
+  // Com Alt o item vira uma estrela que pisca: com menos movimento ela fica parada, e dois retratos do mesmo pino são iguais.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await abrirOAppComOAcervo(page)
   await abrirPaginaDoLivro(page, 'Acervo')
   await livroDoMestre(page).getByRole('radio', { name: 'Itens' }).click()
   // O catálogo é o do disco: os dois cartões vêm do itens.json, sem ninguém pôr na store.
-  await expect(page.getByRole('button', { name: 'Abrir Espada' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Abrir Poção' })).toBeVisible()
+  await expect(pasta(page, 'Arma').getByRole('button', { name: 'Abrir Espada' })).toBeVisible()
+  await expect(pasta(page, 'Consumível').getByRole('button', { name: 'Abrir Poção' })).toBeVisible()
   await mexerNaCamera(page)
 })
 
@@ -334,14 +343,14 @@ test('o "+" do cartão põe o item no centro da vista, já selecionado, e cada u
   const centro = await centroDaVistaNaTela(page)
   const chao = await chaoEm(page, centro)
 
-  await page.getByRole('button', { name: 'Pôr Espada no centro do mapa' }).click()
+  await pasta(page, 'Arma').getByRole('button', { name: 'Pôr Espada no centro do mapa' }).click()
   await esperarEspadaEm(page, centro, 'a espada pelo "+"')
   // O que nasce do Acervo não puxa a página Ficha: o próximo "+" continua à mão.
   await expect(livroDoMestre(page).getByRole('tab', { name: 'Acervo', exact: true })).toHaveAttribute('aria-selected', 'true')
   await esperarSelecionadoNaFicha(page, 'Espada')
 
   const semPino = await retrato(page, recorteDoPino(centro))
-  await page.getByRole('button', { name: 'Pôr Poção no centro do mapa' }).click()
+  await pasta(page, 'Consumível').getByRole('button', { name: 'Pôr Poção no centro do mapa' }).click()
   // Sem imagem não há o que desenhar no chão: o "+" faz o pino de item, por cima da espada.
   await expect.poll(async () => pixelsQueMudaram(semPino, await retrato(page, recorteDoPino(centro))), { message: 'o pino da poção não apareceu no centro' }).toBeGreaterThanOrEqual(PIXELS_DO_PINO_MIN)
   await esperarSelecionadoNaFicha(page, 'Poção')
@@ -355,7 +364,7 @@ test('o "+" do cartão põe o item no centro da vista, já selecionado, e cada u
 
 test('arrastar o cartão até o mapa põe a imagem no ponto solto; com Alt, o pino; no livro, nada', async ({ page }) => {
   test.setTimeout(60_000)
-  const cartao = page.getByRole('button', { name: 'Abrir Espada' })
+  const cartao = pasta(page, 'Arma').getByRole('button', { name: 'Abrir Espada' })
   const centro = await centroDaVistaNaTela(page)
   const solto = await pontoNoMapa(page, 160)
   const chaoNoSolto = await chaoEm(page, solto)
