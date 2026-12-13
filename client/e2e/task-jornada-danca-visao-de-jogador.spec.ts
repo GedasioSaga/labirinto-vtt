@@ -26,8 +26,8 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { buildPin, createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
+import { PIN_HEAD_OFFSET } from '../src/lib/pins'
 import { MINIGAME_PADRAO, type MinigameDanca } from '../src/minigames/danca/tipos'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 import { NOME_DO_CANAL } from '../src/net/visaoDeTeste/canal'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
@@ -57,8 +57,6 @@ const COLUNAS = 40
 const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
-/** Igual a `FIT_MARGIN` de pixi/PixiCanvas.tsx (enquadramento de abertura do editor). */
-const FIT_MARGIN_MESTRE = 40
 
 const ID_DO_PINO = 'pino-danca'
 const ID_DA_PORTA = 'porta-ziza'
@@ -208,13 +206,13 @@ async function editorAbreAventura(mestre: Page, mapa: MapData): Promise<void> {
   await mostrarColunaDireita(mestre)
 }
 
-async function naTelaDoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
+/** Mundo → tela pela câmera que o próprio canvas publica (`data-camera`: "x y escala"): o mapa abre encaixado entre os livros. */
+async function naTelaDoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  const canvas = mestre.locator('canvas[data-camera]').first()
+  const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return { x: caixa.x + p.x * c.scale + c.x, y: caixa.y + p.y * c.scale + c.y }
+  const [x, y, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
+  return { x: caixa.x + p.x * escala + x, y: caixa.y + p.y * escala + y }
 }
 
 /** A porta ligada, como está no mapa do EDITOR (a mesma store que o app usa; ver task-jornada-danca.spec.ts). */
@@ -370,7 +368,7 @@ test('Visão de jogador sem sala: o mestre chama o jogador de teste, dança no O
 
   // 2. O pino no editor: "Dança ao vivo" lista só o jogador de teste.
   await pickTool(mestre, 'Selecionar')
-  const ponto = await naTelaDoMestre(mestre, mapa, POS_PINO)
+  const ponto = await naTelaDoMestre(mestre, { x: POS_PINO.x, y: POS_PINO.y - PIN_HEAD_OFFSET })
   await mestre.mouse.click(ponto.x, ponto.y)
   const painel = mestre.getByRole('region', { name: 'Dança ao vivo' })
   await expect(painel, 'tocar o pino com Selecionar não abriu a "Dança ao vivo"').toBeVisible({ timeout: ESPERA })
