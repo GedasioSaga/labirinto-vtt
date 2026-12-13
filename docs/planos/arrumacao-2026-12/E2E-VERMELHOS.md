@@ -11,7 +11,7 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
   - 8 são medidas de velocidade que mudam com a carga da máquina;
   - 6 são defeitos do app, e todos já existiam na 0.6.35.
 - **Nenhum defeito veio da arrumação**, e nada em `client/src` mudou nessa triagem.
-- Hoje a lista tem **25 linhas**: 15 de 7 defeitos do app e 10 de velocidade. Um dos testes de velocidade das peças foi partido em 6, porque não cabia mais no tempo.
+- Em 13/12 a lista tinha **25 linhas**: 15 de 7 defeitos do app e 10 de velocidade. A 0.6.39 consertou 6 dos 7 defeitos e ela caiu para **16**: 6 das peças do Meio-Termo e 10 de velocidade. Um dos testes de velocidade das peças foi partido em 6, porque não cabia mais no tempo.
 
 **Conferido no fim (13/12, 02:26 a 03:06):** rodei de novo os 108 arquivos que tinham algum vermelho, com 4 navegadores juntos. Passaram 332 testes e falharam 27: 23 desta lista e 4 de velocidade que oscilam (abaixo). Os 4 passaram logo depois, rodando sozinhos.
 
@@ -27,9 +27,9 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
 
 Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. **Ainda falta a rodada completa que prova isso.** A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 30 passaram e 1 falhou, a da lista (`viajar junto` 3).
 
-## Defeitos do app (7, todos antigos)
+## Defeitos do app (7, todos antigos; 6 consertados na 0.6.39)
 
-Nenhum foi consertado aqui, porque a Fase 3 só move código. Estão na fila do `PEDIDOS.md`.
+A Fase 3 só movia código, então nenhum foi consertado nela. **Consertados em 13/12/2026, na 0.6.39** (`docs/planos/consertos-0.6.39/PLANO.md`): segredo no tapete (`d1c78497d`, `875407876`, `c0fe73c1f`), viajar junto (`da3d3ef75`), parede que barrou a ficha (`d05f715a6`, pelo texto), sala a 0% (`65e410c37`), barra de ferramentas (`d95d49e28`) e movimento reduzido (`5609ba2eb`). Sobra o das peças do Meio-Termo em 3/4. A tabela abaixo é o retrato de antes.
 
 | Teste | O que ele confere | Por que está vermelho | O que fazer |
 |---|---|---|---|
@@ -77,5 +77,5 @@ Passaram na rodada completa, falharam uma vez na rodada dos 108 arquivos com 4 n
 
 ## Achados no caminho (sem teste vermelho)
 
-- **Raio de visão:** com uma ficha escolhida, mudar o "Raio de visão" pelas setas do teclado também empurra a ficha uma casa por toque. É defeito do app; o teste `task-jornada-visao-sala-inteira` contorna soltando a ficha com Esc.
+- **Raio de visão:** com uma ficha escolhida, mudar o "Raio de visão" pelas setas do teclado também empurra a ficha uma casa por toque. Consertado na 0.6.39 (`a179ff60e`); o teste `task-jornada-visao-sala-inteira` não contorna mais com Esc.
 - **Pergunta repetida (você decide):** ao sair sem salvar e criar outro mapa, o app pergunta das alterações duas vezes, mesmo depois de "Descartar e sair". Visto em `task-fluxo-consertos`, teste 1.

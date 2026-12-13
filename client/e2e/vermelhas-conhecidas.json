@@ -1,23 +1,15 @@
 {
-  "_o_que_e": "e2e vermelhos CONHECIDOS na main: o baseline do N2, refeito em 13/12/2026 a partir da rodada completa de 12/12/2026. Baseline, nao anistia: o N0/N1 os pula por titulo exato (playwright.conhecidas.config.ts) e o N2 roda todos e reprova falha que nao esteja aqui. Sao 15 linhas de 7 defeitos antigos do app (todos ja na v0.6.35) e 10 medidas de velocidade que mudam com a carga da maquina; as 2 da fluidez so valem com --workers=1 (node scripts/portao.cjs --so=jornada-fluidez). O porque de cada um: docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md. Teste que voltou a passar sai da lista (o N2 avisa). Golden, seladas e fumaca nunca entram (guarda client/vitest.projetos.test.mjs).",
-  "quantos": 25,
+  "_o_que_e": "e2e vermelhos CONHECIDOS na main: o baseline do N2, refeito em 13/12/2026 a partir da rodada completa de 12/12/2026. Baseline, nao anistia: o N0/N1 os pula por titulo exato (playwright.conhecidas.config.ts) e o N2 roda todos e reprova falha que nao esteja aqui. Sao 6 linhas de 1 defeito antigo do app (pecas do Meio-Termo lentas para pintar em 3/4) e 10 medidas de velocidade que mudam com a carga da maquina; as 2 da fluidez so valem com --workers=1 (node scripts/portao.cjs --so=jornada-fluidez). As 9 linhas dos outros 6 defeitos sairam em 13/12/2026, consertadas na 0.6.39. O porque de cada um: docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md. Teste que voltou a passar sai da lista (o N2 avisa). Golden, seladas e fumaca nunca entram (guarda client/vitest.projetos.test.mjs).",
+  "quantos": 16,
   "testes": [
     "estatuas-no-mapa-deslize.spec.ts › travada: 10 empurrões seguidos, p95 do quadro <= 33,4 ms e nenhuma tarefa longa >= 200 ms nas duas telas",
     "task-camadas-desempenho.spec.ts › camadas: CPU por quadro no mapa denso PADRÃO (pan, zoom, repintura, visibilidade)",
-    "task-camadas-painel.spec.ts › editor: o painel das 13 camadas › opacidade 0 com o olho ligado: a sala some da tela como se oculta; o clique ainda a acha (registrado no plano)",
     "task-caminhos-andar-ate-aqui.spec.ts › mapa grande (300 x 300 casas): a primeira consulta do \"Andar até aqui\", logo que a cena chega, não trava a tela",
     "task-caminhos-clique-para-andar.spec.ts › clique no chão: a ficha contorna a cerca (30+ casas) e chega; a marca aparece e some; quadro p95 <= 20 ms",
     "task-guias-espacamento.spec.ts › desempenho: arrastar por cima do encaixe, com os números entrando e saindo, não trava a tela (nenhuma tarefa longa de 200 ms ou mais)",
-    "task-jornada-entrar-na-casa.spec.ts › o mestre arrasta o token para dentro da casa fechada e a tela explica por que ele não entrou",
     "task-jornada-portao-fluidez.spec.ts › 1. desenhar uma sala arrastando não trava a tela (Invariante 6: longtask_max_ms < 200)",
     "task-jornada-portao-fluidez.spec.ts › 2. navegar com zoom e arrasto de vista fica no ritmo da bar (longtask 0)",
-    "task-jornada-viajar-junto.spec.ts › 3. viajar junto: Ana e Bruno leem \"Você chegou\" e veem a Cripta; Carla fica no Salão sem as fichas deles; nome de cena não vaza",
     "task-jornada-xadrez.spec.ts › a conferência longa: o mate em 5 num 8 x 8 cheio, fora da tela, com o Cancelar",
-    "task-jornada-zona-oculta-sem-buraco.spec.ts › 2. Tapete oculto no campo de visão: Bruno vê chão contínuo, sem quadrado preto, e o pacote não diz onde está o segredo",
-    "task-larguras-e-livros.spec.ts › 1280 px com a sala fechada: sem rolagem lateral, barra numa fileira entre os livros",
-    "task-larguras-e-livros.spec.ts › 1366 px com a sala fechada: sem rolagem lateral, barra numa fileira entre os livros",
-    "task-larguras-e-livros.spec.ts › 1440 px com os dois livros abertos: o botão segue o degrau do vão, a barra cabe entre os livros e só quebra por grupo",
-    "task-larguras-e-livros.spec.ts › 1530 px com os dois livros abertos: o botão segue o degrau do vão, a barra cabe entre os livros e só quebra por grupo",
     "task-meio-termo-chao.spec.ts › 1440 x 900, CPU 1x: primeira pintura até 400 ms ou até 10% acima da desligada; arrastar e afastar com quadro p95 até 20 ms e sem tarefa longa",
     "task-meio-termo-telhado-palha.spec.ts › tempo no Chromium: a palha a 3x (fria e mediana morna de 9) e na escala do app, intercalada com telha e madeira",
     "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 1 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms",
@@ -25,7 +17,6 @@
     "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 3 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms",
     "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 4 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms",
     "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 5 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms",
-    "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 6 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms",
-    "task-movimento-reduzido.spec.ts › jogador a 390: mapa e a folha Painel, sem movimento além do fade de 160 ms"
+    "task-meio-termo-tres-quartos.spec.ts › tempo a 3x de cada tipo do catálogo em 3/4 (parte 6 de 6), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms"
   ]
 }
