@@ -10,6 +10,8 @@ import { type CartaParaJogador, CARTAS_PARA_JOGADOR_MAX, type ContextoDoJogador,
 import { aparenciasParaJogador, bandoParaJogador, cartaParaJogador, comandoDoBando, criadasDoRecorte, formaNoControleDeOutro, ladosNoRecorte, PREFIXO_DO_BANDO_FORA_DA_VISTA, retratosParaJogador } from './daVista/cartas'
 import { acoesParaJogador, fichaMinha, meusNoCombate } from './daVista/meusNoCombate'
 import { contrasParaJogador, golpesParaJogador, reacoesParaJogador } from './daVista/golpes'
+import { nomesDeTrabalho } from './daVista/nomesDeTrabalho'
+import { trocaDeNomes } from './nomesParaOJogador'
 export { TEXTO_DA_AJUDA_MAX, AJUDAS_PARA_JOGADOR_MAX, INVOCACOES_DO_DONO_MAX, CARTAS_PARA_JOGADOR_MAX, NOME_NA_CARTA_MAX, MEUS_NO_COMBATE_MAX, CARTOES_NO_COMBATE_MAX, ATACANTE_FORA_DA_VISTA, ATACANTE_SEM_NOME, APARENCIAS_MAX } from './daVista/tipos'
 export type { LadoNaCarta, CartaParaJogador, EscolhaDeCompanionsParaJogador, VidaNaCarta, MembroNoComando, ComandoDoBando, BandoParaJogador, MembroDoBandoParaJogador, SeloParaJogador, SaidaParaJogador, EstadoParaJogador, AcoesParaJogador, AjudaParaJogador, CombateParaJogador, MarcaParaJogador, FormaEsperandoOMestre, InvocacaoDoDono, ReacaoParaJogador, AlvoParaJogador, GolpeParaJogador, ContraParaJogador, EfeitoParaJogador, ContextoDoJogador } from './daVista/tipos'
 export { cartasComAsCriadas, selosParaOBonus, NOME_DO_BANDO_FORA_DA_VISTA } from './daVista/cartas'
@@ -24,6 +26,9 @@ export { efeitosParaJogador } from './daVista/efeitos'
  *  - carta de token fora do recorte dele NÃO sai; "Turno N/M" e a próxima
  *    contam só as que saem, e a vez escondida vira `vezForaDaVista`;
  *  - nunca sai Agilidade, d20 nem marca de empate;
+ *  - o texto do registro leva o nome que a tela dele mostra, nunca o de
+ *    trabalho (`trocaDeNomes`); o do mestre e o do replay seguem como foram
+ *    escritos;
  *  - o lado da carta: "eu" (ficha dele), "aliado" (personagem de `aliados`) ou
  *    "outro" (NPC e jogador de outra equipe). Só "eu" e "aliado" levam o
  *    `personagemId` (abre o perfil) e o "caiu";
@@ -94,6 +99,7 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const vezDoMestre = daMinhaFicha && (comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens) || (ctx.comMestre === true && formaNoControleDeOutro(daVez, ctx)))
   const minhaVez = daMinhaFicha && !vezDoMestre
   const proxima = proximaCarta(turnos, caidos, visivel)
+  const nomes = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))
   const registro = registroParaJogador(cena.registro, {
     playerId: ctx.playerId,
@@ -101,6 +107,7 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
     tokensNoRecorte: new Set(ctx.tokensNoRecorte.keys()),
     personagensVisiveis: new Set([...ctx.meusPersonagens, ...ctx.aliados]),
     npcs,
+    nomes,
   })
   const estado: EstadoParaJogador = {
     rodada: turnos.rodada,
@@ -120,7 +127,7 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   if (minhaVez) estado.acoes = acoesParaJogador(cena, daVez, ctx)
   const comando = daVez === null ? null : comandoDoBando(turnos, daVez, ctx, idNoFio)
   if (comando !== null) estado.comando = comando
-  const meus = meusNoCombate(cena, ctx)
+  const meus = meusNoCombate(cena, ctx, nomes)
   if (meus.length > 0) estado.meus = meus
   const golpes = turnos.golpes ?? []
   const reacoes = reacoesParaJogador(golpes, ctx, (tokenId) => turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId ?? null)

@@ -11,6 +11,7 @@ import {
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { AutorDaAcao } from './turnos'
+import type { TrocaDeNomes } from './nomesParaOJogador'
 import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TipoDaLinha } from './doRegistro/tipos'
 import { partesDe } from './doRegistro/vez'
 export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, LinhaDoRegistro, LinhaParaJogador } from './doRegistro/tipos'
@@ -94,6 +95,8 @@ export interface ContextoDoRegistro {
   personagensVisiveis: ReadonlySet<string>
   /** Os personagens de tipo NPC: linha de ficha que toca um deles nunca sai. */
   npcs: ReadonlySet<string>
+  /** 0.6.39: troca o nome de trabalho no texto pelo que a tela dele mostra. Ausente = o texto sai como foi escrito (o site e a Arena, sem mestre). */
+  nomes?: TrocaDeNomes
 }
 
 function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
@@ -121,7 +124,7 @@ export function registroParaJogador(linhas: readonly LinhaDoRegistro[], ctx: Con
       id: linha.id,
       rodada: linha.rodada,
       autor: nomeNoFio(nomeDoAutor(linha.autor)),
-      texto: linha.texto.slice(0, REGISTRO_TEXTO_MAX),
+      texto: (ctx.nomes === undefined ? linha.texto : ctx.nomes(linha.texto, linha.envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX),
       podeDesfazer: podeDesfazer(linha, quem, ctx.minhaVez),
     }
     if (linha.desfeita !== undefined) paraJogador.desfeita = { por: nomeNoFio(linha.desfeita.por) }

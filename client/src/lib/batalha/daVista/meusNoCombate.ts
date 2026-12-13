@@ -17,6 +17,7 @@ import { passivasLigadas } from '../passivas'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../requisitos/modelo'
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe } from '../condicoesNaVez'
 import { ehNomeDeSelo } from '../selos'
+import type { TrocaDeNomes } from '../nomesParaOJogador'
 
 /**
  * O combate das fichas DELE no recorte (corte de `vistaDoJogador.ts`, Fase 3): as ações da vez, as
@@ -54,7 +55,7 @@ export function acoesParaJogador(cena: BatalhaEmTurnos, daVez: CartaDaOrdem, ctx
 const SEM_OCULTOS: ReadonlySet<string> = new Set()
 
 /** O combate dos personagens DELE com carta na ordem, na ordem das cartas. */
-export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): CombateParaJogador[] {
+export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador, nomes: TrocaDeNomes): CombateParaJogador[] {
   const { turnos } = cena
   const daVez = cartaDaVez(turnos)
   const vistos = new Set<string>()
@@ -90,12 +91,14 @@ export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): Co
       .map((lembrete) => ({ id: lembrete.id, tokenId: lembrete.tokenId, alvoTokenId: lembrete.alvoTokenId, cartaoId: lembrete.cartaoId }))
     if (marcas.length > 0) meu.marcas = marcas
     // REQUISITOS E: os pedidos de ajuda que ele fez por esta ficha, e os que pediram ao personagem DELE de verdade (só esperando).
-    const corte = (texto: string): string => texto.slice(0, TEXTO_DA_AJUDA_MAX)
     const ajudas: AjudaParaJogador[] = []
     for (const ajuda of turnos.pedidosDeAjuda ?? []) {
       const pede = ajuda.dePersonagemId === personagemId && ctx.meusTokens.has(ajuda.deTokenId)
       const responde = !pede && ajuda.estado === 'esperando' && ajuda.paraPersonagemId === personagemId && ctx.meusPersonagens.has(personagemId)
       if (!pede && !responde) continue
+      // O aliado pode ser NPC: o nome dele e o do motivo ("Capataz traidor recusou") são os de trabalho.
+      const daAjuda = ajuda.paraTokenId === null ? [ajuda.deTokenId] : [ajuda.deTokenId, ajuda.paraTokenId]
+      const corte = (texto: string): string => nomes(texto, daAjuda).slice(0, TEXTO_DA_AJUDA_MAX)
       const paraOFio: AjudaParaJogador = { id: ajuda.id, papel: pede ? 'pede' : 'responde', frase: corte(ajuda.frase), nomeDe: corte(ajuda.nomeDe), nomePara: corte(ajuda.nomePara), tecnica: corte(ajuda.tecnica), estado: ajuda.estado, prazoS: ajuda.venceEm === null ? null : Math.max(1, Math.round((ajuda.venceEm - ajuda.criadoEm) / 1000)) }
       if (ajuda.paga !== undefined) paraOFio.paga = ajuda.paga
       if (ajuda.motivo !== undefined) paraOFio.motivo = corte(ajuda.motivo)

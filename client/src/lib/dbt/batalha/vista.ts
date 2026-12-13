@@ -1,4 +1,5 @@
 import type { JudgeNaCena } from '../../batalha/judge'
+import { trocaDeNomes, type NomeDeTrabalho } from '../../batalha/nomesParaOJogador'
 import { opcoesDeAcao } from './acoes'
 import { caEfetiva, casasDoDeslocamento, epTotal, temCondicao } from './contas'
 import type { FichaLida } from './leitura'
@@ -487,23 +488,40 @@ function nomeDoAutor(autor: AutorDBT): string {
   return autor.tipo === 'mestre' ? 'Mestre' : cortar(autor.nome, NOME_DBT_MAX)
 }
 
-function registroDaVista(registro: readonly LinhaDBT[], ctx: ContextoDoJogadorDBT): LinhaDBTParaJogador[] {
+/** Os nomes que os textos usam para cada ficha: os de quem está na luta e os de quem já saiu (a foto de cada linha). */
+function nomesDeTrabalho(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): NomeDeTrabalho[] {
+  const nomes: NomeDeTrabalho[] = []
+  for (const nucleo of [cena, ...cena.registro.map((linha) => linha.reversao.nucleo)]) {
+    for (const c of Object.values(nucleo.combatentes)) {
+      // A ficha dele fora do recorte (outra cena) continua sendo a dele.
+      if (ehMeu(c, ctx) && !ctx.tokensNoRecorte.has(c.id)) continue
+      nomes.push({ tokenId: c.id, nome: c.nome })
+    }
+  }
+  return nomes
+}
+
+function registroDaVista(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT): LinhaDBTParaJogador[] {
+  const { registro } = cena
   // Linha que só fala de fichas fora da tela dele não sai (o nome do NPC que ele não vê).
   const vistas = registro.filter((linha) => linha.envolve.tokenIds.length === 0 || linha.envolve.tokenIds.some((id) => ctx.tokensNoRecorte.has(id)))
   const porId = new Map(registro.map((linha) => [linha.id, linha]))
   const quem: AutorDBT = { tipo: 'jogador', playerId: ctx.playerId, nome: '' }
+  // 0.6.39: o texto nasce com o nome de trabalho; basta uma ficha à vista para a linha sair, e as outras viram "alguém fora da vista".
+  const trocar = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   return linhasParaJogador(vistas)
     .filter((linha) => linha.id.length <= ID_DBT_MAX)
     .slice(-REGISTRO_DBT_JOGADOR_MAX)
     .map((linha) => {
       const original = porId.get(linha.id)
+      const comNomes = (texto: string): string => cortar(trocar(texto, original?.envolve.tokenIds ?? []), TEXTO_DBT_MAX)
       return {
         id: linha.id,
         rodada: linha.rodada,
         tipo: linha.tipo,
         autor: original === undefined ? '' : nomeDoAutor(original.autor),
-        texto: cortar(linha.texto, TEXTO_DBT_MAX),
-        detalhes: linha.detalhes.slice(0, DETALHES_MAX).map((detalhe) => cortar(detalhe, TEXTO_DBT_MAX)),
+        texto: comNomes(linha.texto),
+        detalhes: linha.detalhes.slice(0, DETALHES_MAX).map(comNomes),
         desfeita: linha.desfeita,
         podeDesfazer: original !== undefined && !linha.desfeita && podeDesfazerDBT(original, quem, registro),
       }
@@ -562,7 +580,7 @@ export function vistaParaJogadorDBT(cena: CenaParaVistaDBT, fichas: Fichas, ctx:
       })),
     janela: janelaDaVista(cena, ctx),
     aguardando: aguardandoDe(cena, ctx, meusIds, delas, declaracoes.length),
-    registro: registroDaVista(cena.registro, ctx),
+    registro: registroDaVista(cena, ctx),
   }
   if (cena.judge !== undefined) vista.judge = cena.judge
   return vista

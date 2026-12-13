@@ -1,0 +1,133 @@
+// @vitest-environment node
+/**
+ * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1): o recorte One Piece que
+ * o jogador recebe não leva o nome de trabalho do NPC no registro. O registro do mestre fica como sempre.
+ */
+import { describe, expect, it } from 'vitest'
+import type { AjudaPendente, PedidoDeAcao } from './combate'
+import { motivoDoReviver } from './doGolpe/motivos'
+import { registroParaJogador, type LinhaDoRegistro } from './registro'
+import { combatentesIniciais, type AutorDaAcao } from './turnos'
+import { vistaParaJogador, type ContextoDoJogador } from './vistaDoJogador'
+import { ALGUEM_FORA_DA_VISTA, trocaDeNomes } from './nomesParaOJogador'
+import { personagemDoArquivo, type Personagem } from '../personagem'
+import { lutadoresDe, SISTEMA_DO_TESTE } from '../treino/fichasDeTreino.testkit'
+import { criarMesaEmMemoria } from '../treino/mesaEmMemoria'
+import { criarBatalhaStore } from '../../stores/batalhaFabrica'
+
+const MESTRE: AutorDaAcao = { tipo: 'mestre' }
+const CENA = 'cena_do_segredo'
+const DE_TRABALHO = 'Capataz traidor'
+
+function ficha(dados: Record<string, unknown>): Personagem {
+  const lida = personagemDoArquivo(dados)
+  if (lida === null) throw new Error('ficha de teste inválida')
+  return lida
+}
+
+const soco = { id: 'tec_soco', nome: 'Soco', campos: { acao: 'Simples', custo: '-', tempo: '-', dano: '10' } }
+const CAPATAZ = ficha({ id: 'pers_capataz', tipo: 'npc', nome: DE_TRABALHO, recursos: { hp: 300, sp: 50 }, maximos: { hp: 300, sp: 60 }, atributos: { forca: 60, agilidade: 70 }, abas: { habilidades: [soco] } })
+const LIA = ficha({ id: 'pers_lia', tipo: 'jogador', nome: 'Lia', recursos: { hp: 300, sp: 50 }, maximos: { hp: 300, sp: 60 }, atributos: { forca: 20, agilidade: 20 } })
+
+/** O capataz bate na Lia pela store do app; `nomeDoCapataz` = o nome que a tela da Lia tem para ele (ausente = fora da vista). */
+function golpeDoCapataz(nomeDoCapataz: string) {
+  const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: CAPATAZ, lado: 'a' }, { ficha: LIA, lado: 'b' }]))
+  const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+  const tokens = mesa.tokens()
+  loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+  const turnos = loja.getState().cenas[CENA]?.turnos
+  const capataz = turnos?.cartas.find((carta) => carta.nome === DE_TRABALHO)
+  const lia = turnos?.cartas.find((carta) => carta.nome === 'Lia')
+  if (turnos === undefined || turnos.vez === null || capataz === undefined || lia === undefined || lia.personagemId === null) throw new Error('a batalha não ligou com os dois')
+  const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: 'tec_soco', armaId: null, alvos: [{ tokenId: lia.tokenId, dano: 10 }], surpresa: true, perfurante: false, custo: null, acao: null }
+  expect(loja.getState().agir(CENA, MESTRE, { cartaId: turnos.vez, rodada: turnos.rodada }, pedido)).toBe(true)
+  const cena = loja.getState().cenas[CENA]
+  if (cena === undefined) throw new Error('sem cena')
+  const ctx: ContextoDoJogador = {
+    playerId: 'jog_lia',
+    meusTokens: new Set([lia.tokenId]),
+    tokensNoRecorte: new Map([[capataz.tokenId, nomeDoCapataz], [lia.tokenId, 'Lia']]),
+    meusPersonagens: new Set([lia.personagemId]),
+    aliados: new Set(),
+    equipes: undefined,
+    personagens: mesa.personagens(),
+    sistema: mesa.sistema(),
+  }
+  return { cena, ctx }
+}
+
+describe('vazamento 1: o nome de trabalho no registro', () => {
+  it('o golpe do NPC chega com o nome da tela do jogador; o registro do mestre segue com o de trabalho', () => {
+    const { cena, ctx } = golpeDoCapataz('Capataz')
+    const doMestre = cena.registro.find((linha) => linha.texto.includes('Soco'))
+    expect(doMestre?.texto).toContain(DE_TRABALHO)
+    const recorte = vistaParaJogador(cena, ctx)
+    const doJogador = recorte.registro.find((linha) => linha.id === doMestre?.id)
+    expect(doJogador?.texto).toBe(doMestre?.texto.replaceAll(DE_TRABALHO, 'Capataz'))
+    expect(JSON.stringify(recorte)).not.toContain('traidor')
+  })
+
+  it('ficha sem nome na tela vira "Alguém"; nenhum nome escondido = o texto sai igual', () => {
+    const semNome = golpeDoCapataz('')
+    const linhas = vistaParaJogador(semNome.cena, semNome.ctx).registro
+    expect(JSON.stringify(linhas)).not.toContain('Capataz')
+    expect(linhas.some((linha) => linha.texto.startsWith('Alguém '))).toBe(true)
+    const aberto = golpeDoCapataz(DE_TRABALHO)
+    expect(vistaParaJogador(aberto.cena, aberto.ctx).registro.map((linha) => linha.texto)).toEqual(aberto.cena.registro.map((linha) => linha.texto))
+  })
+
+  it('a linha pronta que não diz de quem é (o aviso ao cair) não leva o nome de quem a tela dele não tem', () => {
+    const { cena, ctx } = golpeDoCapataz('Capataz')
+    const pronta: LinhaDoRegistro = { id: 'linha_pronta', seq: 99, quando: 0, rodada: 1, autor: MESTRE, tipo: 'acao', texto: `${DE_TRABALHO}: pode voltar uma vez`, envolve: { tokenIds: [], personagemIds: [] }, reversao: { tipo: 'composta', partes: [] } }
+    const lia = [...ctx.tokensNoRecorte].filter(([, nome]) => nome === 'Lia')
+    const recorte = vistaParaJogador({ ...cena, registro: [...cena.registro, pronta] }, { ...ctx, tokensNoRecorte: new Map(lia) })
+    expect(recorte.registro.map((linha) => linha.texto)).toContain('Alguém fora da vista: pode voltar uma vez')
+    expect(JSON.stringify(recorte)).not.toContain('traidor')
+  })
+
+  it('o pedido de ajuda a um NPC também: a frase, o nome e o motivo', () => {
+    const { cena, ctx } = golpeDoCapataz('Capataz')
+    const [capataz, lia] = ['Capataz', 'Lia'].map((nome) => [...ctx.tokensNoRecorte].find(([, naTela]) => naTela === nome)?.[0] ?? '')
+    const ajuda: AjudaPendente = {
+      id: 'ajuda_1', acao: { tipo: 'agir', vez: null, pedido: { tipo: 'habilidade', cartaoId: 'tec_soco', armaId: null, alvos: [], surpresa: false, perfurante: false, custo: null, acao: null } },
+      deTokenId: lia, dePersonagemId: [...ctx.meusPersonagens][0] ?? '', paraTokenId: capataz, paraPersonagemId: null, requisitoId: 'req_1', frase: `Lia pede 30 SP a ${DE_TRABALHO}`, criadoEm: 0, venceEm: null,
+      autor: MESTRE, vez: { cartaId: null, rodada: 1 }, nomeDe: 'Lia', nomePara: DE_TRABALHO, tecnica: 'Soco', estado: 'recusado', motivo: `${DE_TRABALHO} recusou`,
+    }
+    const recorte = vistaParaJogador({ ...cena, turnos: { ...cena.turnos, pedidosDeAjuda: [ajuda] } }, ctx)
+    expect(recorte.meus[0]?.ajudas?.[0]).toMatchObject({ frase: 'Lia pede 30 SP a Capataz', nomePara: 'Capataz', motivo: 'Capataz recusou' })
+  })
+
+  it('a recusa do reviver que volta ao jogador não diz o nome de trabalho; a do mestre diz', () => {
+    const { cena, ctx } = golpeDoCapataz('Capataz')
+    const capataz = cena.turnos.cartas.find((carta) => carta.nome === DE_TRABALHO)
+    const lia = cena.turnos.cartas.find((carta) => carta.nome === 'Lia')
+    if (capataz === undefined || lia === undefined) throw new Error('sem as duas cartas')
+    const motivoPara = (autor: AutorDaAcao) =>
+      motivoDoReviver({ turnos: cena.turnos, carta: lia, personagem: LIA, sistema: ctx.sistema, regras: null, autor, personagens: ctx.personagens, personagemDoToken: (tokenId) => cena.turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId }, { nome: 'Reerguer', reviver: { porcento: 50 } }, [{ tokenId: capataz.tokenId, dano: null }])
+    expect(motivoPara(MESTRE)).toContain(`${DE_TRABALHO} está de pé`)
+    expect(motivoPara({ tipo: 'jogador', playerId: 'jog_lia', nome: 'Ana' })).toContain('O alvo está de pé')
+  })
+})
+
+describe('a troca de nomes no texto pronto', () => {
+  const naTela = new Map([['tok_a', 'Guarda'], ['tok_b', 'Homem de capuz'], ['tok_c', 'Lia']])
+  const troca = trocaDeNomes([{ tokenId: 'tok_a', nome: 'Guarda' }, { tokenId: 'tok_b', nome: 'Guarda Real' }, { tokenId: 'tok_c', nome: 'Lia' }, { tokenId: 'tok_d', nome: 'Kuro (líder)' }, { tokenId: 'tok_e', nome: '50' }], naTela)
+
+  it('troca o nome inteiro, sem mexer em nome parecido, palavra maior nem número', () => {
+    expect(troca('Guarda Real acertou Guarda: 50 de dano (Guardanapo)', ['tok_a', 'tok_b'])).toBe('Homem de capuz acertou Guarda: 50 de dano (Guardanapo)')
+    expect(troca('Lia mirou Kuro (líder)', ['tok_c'])).toBe(`Lia mirou ${ALGUEM_FORA_DA_VISTA}`)
+  })
+
+  it('o pedaço do nome no fim do texto cortado também sai', () => {
+    expect(troca('Lia acertou Guarda, Guarda Re…', [])).toBe('Lia acertou Guarda,…')
+    expect(troca('Lia acertou Guarda, Kuro (l…', [])).toBe('Lia acertou Guarda,…')
+  })
+})
+
+describe('o recorte do site do Lobby não muda', () => {
+  it('sem a troca de nomes no contexto, o texto da linha sai como foi escrito', () => {
+    const { cena } = golpeDoCapataz('Capataz')
+    const lobby = { playerId: '', minhaVez: false, tokensNoRecorte: new Set(cena.turnos.cartas.map((carta) => carta.tokenId)), personagensVisiveis: new Set(cena.turnos.cartas.flatMap((carta) => carta.personagemId ?? [])), npcs: new Set<string>() }
+    expect(registroParaJogador(cena.registro, lobby).map((linha) => linha.texto)).toEqual(cena.registro.map((linha) => linha.texto))
+  })
+})

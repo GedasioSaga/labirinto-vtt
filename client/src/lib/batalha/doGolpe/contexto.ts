@@ -162,8 +162,9 @@ export function vidaDoToken(ctx: ContextoDoGolpe, tokenId: string): { atual: num
   return dele === undefined || recurso === null ? null : vidaDoPersonagem(dele, recurso)
 }
 
-/** O nome do alvo na frase da recusa: o da carta, ou o da ficha. */
+/** O nome do alvo na frase da recusa: o da carta, ou o da ficha. O jogador lê "O alvo": os dois são os de trabalho do mestre. */
 export function nomeDoAlvo(ctx: ContextoDoGolpe, tokenId: string): string {
+  if (ctx.autor.tipo !== 'mestre') return 'O alvo'
   const personagemId = ctx.personagemDoToken(tokenId)
   return ctx.turnos.cartas.find((carta) => carta.tokenId === tokenId)?.nome?.trim() || ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome.trim() || 'O alvo'
 }

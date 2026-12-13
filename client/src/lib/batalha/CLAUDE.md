@@ -1,7 +1,7 @@
 # client/src/lib/batalha: as regras da batalha One Piece
 
 ## O que mora aqui
-Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 195 arquivos `.ts` fora os testes, contando as subpastas (`rg --files -g '*.ts' -g '!*.test.ts' | wc -l`).
+Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 197 arquivos `.ts` fora os testes, contando as subpastas (`rg --files -g '*.ts' -g '!*.test.ts' | wc -l`).
 - `combate.ts` (771): os tipos do golpe, da reação, do contra-ataque e do estado de combate de cada personagem. É fachada: reexporta tudo de `doCombate/` (importe de `combate.ts`, como sempre):
   - `pedidos.ts` (a passiva, a evolução, o alvo, `PedidoDeAcao`, `PedidoDeReacao`, o ajuste e o contador);
   - `invocacao.ts` (o pedido, a pendência, `InvocadoNaBatalha` e os tetos da invocação);
@@ -21,19 +21,21 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - Recursos e efeitos: `passivas.ts`, `selos.ts`, `condicoes.ts`, `transformacao.ts`, `invocacao.ts`, `agarrao.ts`, `judge.ts`, `equipes.ts`, `recursosDaBatalha.ts`.
   - `passivas.ts` (842) é fachada: reexporta os públicos de `daPassiva/` (importe de `passivas.ts`, como sempre): `gatilho.ts` (o gatilho da passiva de texto, as chaves em `lembradas` e o texto da tira) e `seloEPorTurno.ts` (o alvo, o selo sugerido, o efeito "a cada turno", as opções do Ativar e o que a M2 tira da peça Liga à mão). Fica em `passivas.ts`: a tira, os selos e lembretes na luta, a regra do pedido, o Tempo e a passiva montada com os gatilhos das peças.
   - `invocacao.ts` (806) é fachada: reexporta os públicos de `daInvocacao/` (importe de `invocacao.ts`, como sempre): `emCampo.ts` (quem está em campo, o Ultra, o nome numerado, os temporários) e `bando.ts` (a carta do bando, os erguidos, os bandos vazios, as ações do invocado). Fica em `invocacao.ts`: a leitura das opções, o pedido e o colocar no mapa.
-- `registro.ts` (389): as linhas do registro e o que o jogador pode desfazer. É fachada: reexporta os públicos de `doRegistro/` (importe de `registro.ts`, como sempre):
+- `registro.ts` (392): as linhas do registro e o que o jogador pode desfazer. É fachada: reexporta os públicos de `doRegistro/` (importe de `registro.ts`, como sempre):
   - `tipos.ts` (`TipoDaLinha`, `ParteDaFicha`, `Reversao`, `MudancasDaVez`, `LinhaDoRegistro`, `LinhaParaJogador`);
   - `semALinha.ts` (cada campo sem a linha desfeita: ordem, selo, reação com técnica, números, combate, lembretes, subidas, rastro);
   - `vez.ts` (`mudancasDaVez`, `semAVez`, o que a foto da vez perde: selos, gasto e recarga; `partesDe`);
   - `reverter.ts` (`reverterTurnos`).
   - Fica em `registro.ts`: o recorte do jogador, escrever e riscar a linha, as consultas (`linhaDesfeita`, `escudoMaisAlto`...) e o ajuste da ficha.
-- `vistaDoJogador.ts` (175): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha. É fachada: reexporta os públicos de `daVista/` (importe de `vistaDoJogador.ts`, como sempre):
+- `vistaDoJogador.ts` (182): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha. É fachada: reexporta os públicos de `daVista/` (importe de `vistaDoJogador.ts`, como sempre):
   - `tipos.ts` (`CartaParaJogador`, `EstadoParaJogador`, `CombateParaJogador`, `ReacaoParaJogador`, `ContextoDoJogador`... e os tetos do fio);
   - `cartas.ts` (o lado, a forma e os selos da carta, as condições criadas, o bando, a vida do NPC do lado dele, o escudo, aparências e retratos);
   - `meusNoCombate.ts` (as ações da vez e o combate das fichas dele: passivas, saídas pagando, formas esperando, invocações);
   - `golpes.ts` (reações, golpes e contras para o jogador);
-  - `efeitos.ts` (`efeitosParaJogador`).
+  - `efeitos.ts` (`efeitosParaJogador`);
+  - `nomesDeTrabalho.ts` (os nomes que os textos da batalha usam para cada ficha, o que a troca procura).
   - Fica em `vistaDoJogador.ts`: `vistaParaJogador` e as muralhas.
+- `nomesParaOJogador.ts`: o nome que o jogador pode ler. `trocaDeNomes` troca, no texto pronto do registro, o nome de trabalho da ficha pelo que a tela dele mostra, ou por "alguém fora da vista". Serve às duas batalhas (a Dragon Ball o chama em `lib/dbt/batalha/vista.ts`).
 - O construtor de mecânicas:
   - `mecanica/`: a técnica montada por peças, gravada no cartão (`CartaoDaFicha.mecanica`, com `versao`). Arquivos: `pecas.ts`, `modelo.ts`, `resumo.ts`, `leitura.ts`, `conversao/`. Os quatro primeiros são fachadas: reexportam tudo dos módulos das subpastas (importe da fachada, como sempre):
     - `dasPecas/`: `tipos.ts` (tetos e tipos da Pergunta à Marca), `tiposDaInvocacaoEDoDevolve.ts` (do Valor ao Reage como sempre e a união `PecaDaMecanica`), `padroes.ts` (`PECA_DE_PARTIDA`, `pecaNova`), `leitor.ts` (primitivas e a condição), `leituraDaPerguntaEDoGatilho.ts`, `leituraDaForma.ts`, `leituraDaInvocacao.ts`, `leituraDoDevolveEDaLigada.ts`. Fica em `pecas.ts`: `lerPecas`, o uso e o gravar;
@@ -81,7 +83,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
   4. `git commit -- <caminhos>`.
 
 ## Como testar a área
-- 100 arquivos de teste aqui, contando as subpastas. Um arquivo: `cd client; npx vitest run src/lib/batalha/foraDaVez.test.ts`. A pasta: `npx vitest run src/lib/batalha/`.
+- 101 arquivos de teste aqui, contando as subpastas. Um arquivo: `cd client; npx vitest run src/lib/batalha/foraDaVez.test.ts`. A pasta: `npx vitest run src/lib/batalha/`.
 - **Teste de caracterização pronto:** `src/lib/treino/lutaAutomatica.igual.test.ts` confere o hash de 20 sementes de lutas inteiras (projeto `lento`, de 50 a 100 s). Se mover código daqui mudar o hash, mudou regra.
 - **Caracterização da mecânica montada:** `mecanica/doModelo/caracterizacao.test.ts` (cerca de 1 s) prende a digital da leitura, do gravar, das frases e da linha do motor de todos os modelos prontos e de cada família de peça, mais as recusas de milhares de mecânicas tortas. Mudou a digital = mudou regra ou texto.
 - **Caracterização dos cortes da Fase 3** (cerca de 2 s cada):
@@ -98,3 +100,4 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - **Toda mecânica nova entra no balanceador** (`lib/treino/balanceador.ts`, menu "o que considerar"). Efeito novo vira opção liga/desliga com valor, nunca embutido na peça.
 - **Duas fontes de mecânica.** `mecanica/` (montada no editor) e `mecanicasAMao.ts` (fichas antigas) convivem. `mecanicasAMao.ts` só passa parâmetros às funções gerais (`disputa.ts`...). Por isso, mudar uma função geral muda também as fichas antigas: rode os `mecanicasAMao.*.test.ts`.
 - **A vista do jogador é recorte, não cópia.** `net/batalhaNoHost.ts` manda ao jogador o que `vistaParaJogador`/`efeitosParaJogador` devolvem, com os tipos de `net/protocoloDaBatalha.ts` (que reexporta `net/batalha/`). Campo novo no estado só chega ao jogador se entrar nos dois.
+- **Nome em texto que vai ao jogador.** `carta.nome` e o nome da ficha são os de trabalho ("Capataz traidor"). No recorte, o nome é o de `ctx.tokensNoRecorte`, e o texto pronto passa pela `trocaDeNomes`. Na recusa que volta ao jogador, nenhum nome (`nomeDoAlvo`, "O alvo"). O mestre e o replay leem o texto como foi escrito. A prova: `vistaDoJogador.semSegredo.test.ts`.
