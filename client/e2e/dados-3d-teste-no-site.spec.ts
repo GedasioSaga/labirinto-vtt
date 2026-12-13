@@ -12,12 +12,11 @@
 // a do fim da vez é certa (CD 30 é mais que 20 + o modificador).
 // Nenhum setState, evaluate nem store: clique e o que a tela mostra. A ficha é inventada (helpers/testesNaMesa.ts).
 //
-// COMO RODAR (client/): o vite do SITE numa porta própria, sem HMR nem watch, e o teste reaproveitando o servidor, no Edge:
-//   LAB_PORTA=1731 npx vite --config vite.lobby.recreate.config.ts
-//   LAB_PORTA=1731 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/dados-3d-teste-no-site.spec.ts --workers=1 --trace=off --reporter=line
-// Apague `node_modules/.vite-lobby-<porta>` no fim. Prints (só layout) com LAB_PRINTS=../docs/design/dados-3d/provas.
-import { test, expect, type Locator, type Page } from '@playwright/test'
+// COMO RODAR: como qualquer outro e2e (npx playwright test e2e/dados-3d-teste-no-site.spec.ts); o teste liga e desliga o vite do
+// site sozinho (helpers/siteDoLobby.ts). Prints (só layout) com LAB_PRINTS=../docs/design/dados-3d/provas.
+import { expect, type Locator, type Page } from '@playwright/test'
 import { montarNuvemDeMentira } from './helpers/nuvemDeMentira'
+import { test } from './helpers/siteDoLobby'
 import { CARCEREIRA, carcereira, ESPERA_DA_CAIXA, GRILHAO, verOTeste } from './helpers/testesNaMesa'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })

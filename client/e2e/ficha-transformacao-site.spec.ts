@@ -11,12 +11,12 @@
 // SEM VERMELHO DE CONSERTO: é jornada de conferência (a T1 já tinha posto o cartão único no componente que o site usa).
 // O passo da coluna foi visto vermelho por mutação (ver o PLANO, "F2 de tela: o que entrou").
 //
-// COMO RODAR: o vite do SITE numa porta própria, sem HMR nem watch, e o teste reaproveitando esse servidor, no Edge:
-//   LAB_PORTA=1466 npx vite --config vite.lobby.recreate.config.ts
-//   LAB_PORTA=1466 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/ficha-transformacao-site.spec.ts --workers=1 --reporter=line --trace=off
-import { test, expect } from '@playwright/test'
+// COMO RODAR: como qualquer outro e2e (npx playwright test e2e/ficha-transformacao-site.spec.ts); o teste liga e desliga o vite do
+// site sozinho (helpers/siteDoLobby.ts).
+import { expect } from '@playwright/test'
 import { cartaoLido, esperaAColunaFixa, fichaDoCartaoUnico, FORMA_DE_TEXTO, FORMA_MONTADA } from './helpers/cartaoUnico'
 import { montarNuvemDeMentira } from './helpers/nuvemDeMentira'
+import { test } from './helpers/siteDoLobby'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 

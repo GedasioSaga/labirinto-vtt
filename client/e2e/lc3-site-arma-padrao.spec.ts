@@ -11,13 +11,12 @@
 // campo": o leitor do campo da vaga, `lerCampoDoItem` em lib/nuvem/caminho.ts, conferia a marca numa vaga de teste sem
 // `equipado`, e o leitor da mochila só guarda a Arma padrão em vaga equipada). Nenhuma op saía para a nuvem.
 //
-// COMO RODAR: o vite do SITE numa porta própria, sem HMR nem watch (as rotas do site são caminhos que o vite do app não
-// serve), e o teste reaproveitando esse servidor, no Edge da máquina:
-//   LAB_PORTA=1467 npx vite --config vite.lobby.recreate.config.ts
-//   LAB_PORTA=1467 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/lc3-site-arma-padrao.spec.ts --workers=1
-import { test, expect, type Locator, type Page } from '@playwright/test'
+// COMO RODAR: como qualquer outro e2e (npx playwright test e2e/lc3-site-arma-padrao.spec.ts); o teste liga e desliga o vite do
+// site sozinho (helpers/siteDoLobby.ts).
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { CarriedItem } from '../src/types/map'
 import { montarNuvemDeMentira } from './helpers/nuvemDeMentira'
+import { test } from './helpers/siteDoLobby'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
