@@ -26,14 +26,14 @@
 //   balanceamento: aqui se prova o fluxo, não a dificuldade.
 //   MAPA ANTIGO: o `map.json` do disco nasce sem nenhum campo novo (nem
 //   `conteudo`, nem `semJumpscare`, nem `abrivel`); o barril dele, sem conteúdo,
-//   abre o minigame igual.
+//   só abre depois que o mestre liga o "Minigame para o jogador" na ficha dele
+//   (interruptor de 16/11/2026).
 import { test, expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test'
 import { armadilhaPadrao } from '../src/lib/conteudoDoObjeto'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { FRASE_DO_SUSTO } from '../src/minigames/abrir/tela/textos'
 import type { Estado as EstadoDoBau } from '../src/minigames/bau/sim'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, PinItem, Prop, Token, Wall } from '../src/types/map'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
 import { pickTool } from './helpers/tools'
@@ -66,10 +66,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de pixi/PixiCanvas.tsx (enquadramento de abertura do editor). */
-const FIT_MARGIN_MESTRE = 40
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx. */
-const FIT_MARGIN_JOGADOR = 24
 /** Botão parado antes de soltar: toque de dedo, abaixo dos 500 ms que viram sinal de mapa. */
 const TOQUE_MS = 120
 
@@ -225,6 +221,8 @@ async function mestreAbreAMesa(mestre: Page, mapa: MapData, comMesa = true): Pro
       }
       // O app em modo Tauri: só nele há livro da mesa, sala e aventura do disco.
       Reflect.set(window, 'isTauri', true)
+      // O `@tauri-apps/api` 2.12 chama isto antes de `plugin:event|unlisten`: sem ele, cada ouvinte que sai é um erro de página.
+      Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: (_event: string, id: number) => ouvintes.delete(id) })
       Reflect.set(window, '__TAURI_INTERNALS__', {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
         convertFileSrc: (caminho: string) => String(caminho),
@@ -320,14 +318,28 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
   await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
 }
 
-/** Mundo → tela do mestre, com o enquadramento de abertura da cena (conteúdo, margem 40). */
-async function naTelaDoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return { x: caixa.x + p.x * c.scale + c.x, y: caixa.y + p.y * c.scale + c.y }
+/**
+ * Mundo → tela, no mestre, na jogadora e no popup de teste, pela câmera viva que o canvas do mapa publica
+ * (`data-camera`: "x y escala"). Ela se acerta à parte que os livros e painéis deixam livre, então a régua espera ela parar.
+ */
+async function naTela(page: Page, p: Ponto): Promise<Ponto> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
 }
 
 /** O que o editor tem agora do baú, da ficha e da personagem (as stores que o app usa; ver task-jornada-pesca, `mapaDoEditor`). */
@@ -409,13 +421,6 @@ async function jogadoraEntra(browser: Browser, baseURL: string, rede: Rede, clie
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: ESPERA })
   return page
-}
-
-/** Com a ficha à vista e fora dos painéis, a câmera de chegada do jogador é a do mapa inteiro (player/arrivalCamera.ts). */
-const CAMERA_JOGADOR = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN_JOGADOR)
-
-function naTelaDoJogador(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.x), y: Math.round(p.y * CAMERA_JOGADOR.scale + CAMERA_JOGADOR.y) }
 }
 
 async function tocar(page: Page, p: Ponto): Promise<void> {
@@ -616,7 +621,7 @@ test('baú com 2 itens do Acervo e a cobra: a jogadora encosta, joga e vence; mo
 
   // 1. O mestre clica o baú com Selecionar e, na ficha, seção Conteúdo: 2 itens do Acervo (busca + Enter) e a Cobra.
   await pickTool(mestre, 'Selecionar')
-  const noBau = await naTelaDoMestre(mestre, mapa, POS_BAU)
+  const noBau = await naTela(mestre, POS_BAU)
   await mestre.mouse.click(noBau.x, noBau.y)
   const maisItem = mestre.getByRole('button', { name: '+ Item do acervo' })
   await expect(maisItem, 'clicar o baú com Selecionar deveria abrir a ficha do objeto com a seção Conteúdo').toBeVisible({ timeout: ESPERA })
@@ -659,19 +664,20 @@ test('baú com 2 itens do Acervo e a cobra: a jogadora encosta, joga e vence; mo
 
   // 3. Longe: o toque no baú é recusado. Arrasta a ficha para o lado do baú e toca de novo: o minigame abre.
   await instalarOlhoNoBau(ana)
-  await tocar(ana, naTelaDoJogador(POS_BAU))
+  await tocar(ana, await naTela(ana, POS_BAU))
   await expect(ana.getByText('Chegue mais perto para abrir.'), 'tocar o baú de longe deveria dizer para chegar perto').toBeVisible({ timeout: ESPERA })
   await expect(ana.locator('.lb-abrir'), 'de longe o minigame não abre').toHaveCount(0)
-  await arrastar(ana, naTelaDoJogador(ANA_LONGE), naTelaDoJogador(ANA_ENCOSTADA))
+  await arrastar(ana, await naTela(ana, ANA_LONGE), await naTela(ana, ANA_ENCOSTADA))
+  // O ponteiro anda em px inteiros de tela; com a câmera encaixada, isso vira 1 ou 2 px do mapa (a casa tem 50).
   await expect
-    .poll(async () => JSON.parse(await mestre.evaluate(async (id) => {
+    .poll(async () => mestre.evaluate(async ({ id, alvo }) => {
       const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
       const modulo: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
       const t = modulo.useMapStore.getState().map.tokens.find((token) => token.id === id)
-      return JSON.stringify(t === undefined ? null : { x: t.x, y: t.y })
-    }, ID_TOKEN)), { message: 'a ficha arrastada deveria chegar ao lado do baú no mapa do mestre', timeout: ESPERA })
-    .toEqual({ x: ANA_ENCOSTADA.x, y: ANA_ENCOSTADA.y })
-  await tocar(ana, naTelaDoJogador(POS_BAU))
+      return t === undefined ? 'sem a ficha no mapa' : Math.max(Math.abs(t.x - alvo.x), Math.abs(t.y - alvo.y)) <= 2 ? 'chegou' : `parou em ${t.x}, ${t.y}`
+    }, { id: ID_TOKEN, alvo: ANA_ENCOSTADA }), { message: 'a ficha arrastada deveria chegar ao lado do baú no mapa do mestre', timeout: ESPERA })
+    .toBe('chegou')
+  await tocar(ana, await naTela(ana, POS_BAU))
   const jogo = ana.locator('.lb-abrir')
   await expect(jogo, 'encostada, tocar o baú deveria abrir o minigame na tela da jogadora').toBeVisible({ timeout: ESPERA })
   await expect(jogo).toHaveAttribute('aria-label', 'Abrir: Abrir o baú')
@@ -730,11 +736,25 @@ test('baú com 2 itens do Acervo e a cobra: a jogadora encosta, joga e vence; mo
   await expect(vidaNoGrupo, 'a picada deveria tirar 8 PV na ficha (Grupo)').toContainText(`${VIDA_MAXIMA - 8}/${VIDA_MAXIMA} PV`, { timeout: ESPERA })
   await expect(vidaNoGrupo.locator('.gr-vida-linha__cond'), 'o Grupo deveria mostrar a pastilha Envenenado com 3 turnos').toContainText('Envenenado, faltam 3 turnos')
 
-  // Fecha o cartão; 6. o barril do mapa antigo (sem conteúdo nenhum) abre o minigame dele do mesmo jeito.
+  // Fecha o cartão; 6. o barril do mapa antigo (sem conteúdo nenhum) nasce com o minigame desligado (interruptor de
+  // 16/11/2026): o mestre o liga na ficha do objeto, e aí o toque da jogadora abre o minigame dele.
   await jogo.locator('.ab-cartao').getByRole('button', { name: 'Fechar' }).click()
   await expect(jogo, '"Fechar" deveria tirar o minigame da tela').toHaveCount(0, { timeout: ESPERA })
-  await tocar(ana, naTelaDoJogador(POS_BARRIL))
-  await expect(jogo, 'o barril do mapa antigo deveria abrir o minigame dele').toBeVisible({ timeout: ESPERA })
+  await pickTool(mestre, 'Selecionar')
+  const noBarril = await naTela(mestre, POS_BARRIL)
+  await mestre.mouse.click(noBarril.x, noBarril.y)
+  const interruptor = mestre.getByRole('checkbox', { name: 'Minigame para o jogador' })
+  await expect(interruptor, 'o barril sem conteúdo deveria nascer com o minigame desligado').not.toBeChecked({ timeout: ESPERA })
+  const enviadosAntes = (rede.enviados.get('c1') ?? []).length
+  await interruptor.click()
+  await expect(interruptor, 'o clique deveria ligar o minigame do barril').toBeChecked()
+  await mestre.keyboard.press('Escape')
+  // O recorte leva o barril como "fechado" (o baú já está aberto): só então o toque da jogadora pede o minigame.
+  await expect
+    .poll(() => (rede.enviados.get('c1') ?? []).slice(enviadosAntes).join('\n'), { message: 'ligar o minigame deveria mandar o barril "fechado" à jogadora', timeout: ESPERA })
+    .toContain('"abrivel":"fechado"')
+  await tocar(ana, await naTela(ana, POS_BARRIL))
+  await expect(jogo, 'com o minigame ligado pelo mestre, o barril do mapa antigo deveria abrir').toBeVisible({ timeout: ESPERA })
   await expect(jogo).toHaveAttribute('aria-label', 'Abrir: Quebrar o barril')
   await expect(jogo.getByRole('button', { name: 'Começar' })).toBeVisible()
   await ana.keyboard.press('Escape')
@@ -750,14 +770,6 @@ test('baú com 2 itens do Acervo e a cobra: a jogadora encosta, joga e vence; mo
 
   expect(erros, 'nenhum erro de página no mestre nem na jogadora').toEqual([])
 })
-
-/** Mundo → tela do popup da Visão de jogador: a câmera de chegada do jogador, sobre o canvas do popup. */
-async function naTelaDoPopup(popup: Page, p: Ponto): Promise<Ponto> {
-  const caixa = await popup.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do popup não tem caixa')
-  const c = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, { width: caixa.width, height: caixa.height }, FIT_MARGIN_JOGADOR)
-  return { x: Math.round(caixa.x + p.x * c.scale + c.x), y: Math.round(caixa.y + p.y * c.scale + c.y) }
-}
 
 test('Visão de jogador sem mesa: o baú abre e é vencido no popup de teste, a cobra pica só no teste e o jogo de verdade não muda', async ({ page: mestre }) => {
   test.setTimeout(240_000)
@@ -780,7 +792,7 @@ test('Visão de jogador sem mesa: o baú abre e é vencido no popup de teste, a 
 
   // Toca o baú no popup: o minigame abre debaixo da barra do teste; joga pelo teclado do popup.
   await instalarOlhoNoBau(popup)
-  await tocar(popup, await naTelaDoPopup(popup, POS_BAU))
+  await tocar(popup, await naTela(popup, POS_BAU))
   const jogo = popup.locator('.lb-abrir')
   await expect(jogo, 'tocar o baú no popup de teste deveria abrir o minigame').toBeVisible({ timeout: ESPERA })
   await expect(jogo).toHaveAttribute('aria-label', 'Abrir: Abrir o baú')
