@@ -73,6 +73,12 @@ async function resetMap(page: Page): Promise<void> {
   })
 }
 
+/** O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do mundo é o offset do canvas. */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 async function arrastar(page: Page, origem: Ponto, de: Ponto, ate: Ponto): Promise<void> {
   await page.mouse.move(origem.x + de.x, origem.y + de.y)
   await page.mouse.down()
@@ -112,6 +118,7 @@ test.beforeEach(async ({ page }) => {
   await installTauriFsStub(page)
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('imagem 4: o painel conta 1 corredor, o clique abre a quina e para as linhas na borda, o botão some; Ctrl+Z fecha e o traz de volta', async ({ page }) => {
