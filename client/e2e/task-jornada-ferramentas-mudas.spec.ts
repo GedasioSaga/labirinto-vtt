@@ -13,12 +13,13 @@
 //   4. Mapa novo com "Formato da grade: Quadrado" abre preto, sem grade e sem limite.
 //   5. Ctrl+A + Delete apaga tudo sem confirmação e sem dizer que dá para desfazer.
 //
-// Coordenadas: a câmera nasce em { x: 0, y: 0, scale: 1 } (mapStore.ts:747), então
-// ponto de mundo == offset dentro do `<canvas>`. O painel lateral cobre ~0-280px
-// e a barra ~0-70px POR CIMA do canvas, então todo gesto fica em x >= 340, y >= 120
-// (mesmo cuidado de task-many-regions.spec.ts).
+// Coordenadas: com a câmera em { x: 0, y: 0, scale: 1 } (Ctrl+0 depois de abrir), o
+// ponto de mundo == offset dentro do `<canvas>`. O livro do mestre cobre até x ~330
+// e a barra de ferramentas, de y ~690 em diante, POR CIMA do canvas, então todo gesto
+// fica em x >= 340 e 120 <= y <= 680.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
 
 type Rgb = [number, number, number]
@@ -35,7 +36,7 @@ const ehFundo = ([r, g, b]: Rgb) =>
  * Área preenchida = deixou de ser o fundo chapado. Deliberadamente NÃO checa
  * uma cor específica: a cor de Região/Sala é escolhida pelo usuário (o padrão
  * é um terracota, não o azul do schema antigo), e a jornada não deve travar
- * numa paleta. Mapa novo nasce sem grade, então o fundo é liso e qualquer
+ * numa paleta. O mapa do preparo tem a grade desligada, então o fundo é liso e qualquer
  * pixel diferente ali é desenho de verdade.
  */
 const ehAreaPreenchida = (p: Rgb) => !ehFundo(p)
@@ -73,15 +74,25 @@ async function caixaDoCanvas(page: Page) {
   return box
 }
 
-/** Mapa limpo de 30x20 quadros de 64px, ferramenta Selecionar, sem ímã de grade. */
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
+/** Mapa limpo de 30x20 quadros de 64px, sem grade à mostra, ferramenta Selecionar, sem ímã de grade, câmera 1:1. */
 async function reiniciarMapa(page: Page) {
   await page.evaluate(async () => {
     const mapFactory = await import('/src/lib/mapFactory.ts')
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapFactory.createEmptyMap('map_e2e_mudas', 'E2E Ferramentas', 30, 20, 64))
+    mod.useMapStore.getState().loadMap({ ...mapFactory.createEmptyMap('map_e2e_mudas', 'E2E Ferramentas', 30, 20, 64), showGrid: false })
     mod.useMapStore.getState().setActiveTool('select')
     mod.useMapStore.getState().setSnapEnabled(false)
   })
+  await cameraUmParaUm(page)
 }
 
 /** Arma pela barra; Região mora no menu do botão "Sala" desde a fatia 6. */
@@ -167,7 +178,7 @@ test('no modo ponto a ponto da Região, Enter fecha o traçado e vira uma regiã
 // Dor 2 — "cliquei 4 vezes em cima da escada e nunca selecionei a escada"
 // ---------------------------------------------------------------------------
 
-test('escada desenhada dentro de uma sala fica selecionada ao nascer e volta a ser selecionada com um clique', async ({ page }) => {
+test('escada desenhada dentro de uma sala é selecionada com um clique em cima dela', async ({ page }) => {
   await enterEditor(page)
   await reiniciarMapa(page)
   const box = await caixaDoCanvas(page)
@@ -175,18 +186,18 @@ test('escada desenhada dentro de uma sala fica selecionada ao nascer e volta a s
   // Uma sala grande, do jeito que o mestre faz: arrasto com a ferramenta Sala.
   await ferramenta(page, 'Sala').click()
   await arrastar(page, { x: box.x + 360, y: box.y + 180 }, { x: box.x + 780, y: box.y + 540 })
+  // A sala nasce pedindo o nome; Escape fica com o nome padrão. Ela não nasce selecionada: o clique no chão prova que existe.
+  await page.keyboard.press('Escape')
+  await ferramenta(page, 'Selecionar').click()
+  await page.mouse.click(box.x + 420, box.y + 480)
   await expect(tituloDoPainel(page, 'Sala')).toBeVisible({ timeout: 3000 })
 
   // E a escada DENTRO dela, longe das paredes da sala.
   await ferramenta(page, 'Escada').click()
   await arrastar(page, { x: box.x + 460, y: box.y + 320 }, { x: box.x + 660, y: box.y + 320 })
 
-  // 1) Igual à sala, a escada recém-desenhada já nasce selecionada: o painel mostra "Escada".
-  await expect
-    .soft(tituloDoPainel(page, 'Escada'), 'a escada não nasce selecionada (a sala nasce) — não há como renomear/mover logo após desenhar')
-    .toBeVisible({ timeout: 3000 })
-
-  // 2) E clicar em cima dela com Selecionar seleciona A ESCADA — não a sala de baixo, não a parede.
+  // Nada nasce selecionado (decisão 15 de 12/11/2026, 804ebc558): clicar em cima dela com
+  // Selecionar seleciona A ESCADA — não a sala de baixo, não a parede.
   await ferramenta(page, 'Selecionar').click()
   await page.mouse.click(box.x + 900, box.y + 650) // clique no vazio, para limpar a seleção antes
   await page.waitForTimeout(150)
@@ -210,8 +221,6 @@ test('depois de arrastar um token, não sobra marca de seleção na posição an
   // Token pelo caminho da UI: botão do painel, nome padrão confirmado com Enter.
   await page.getByRole('button', { name: 'Adicionar token' }).click()
   await page.getByLabel('Nome do novo token').press('Enter')
-  // A ficha nova do token abre sem o título "Token" (o título é o nome): a prova de que o token nasceu selecionado é o campo Nome.
-  await expect(page.locator('#lb-token-name'), 'o token novo deveria nascer selecionado, com a ficha aberta').toHaveValue(/Token/, { timeout: 3000 })
 
   // Posição só para MIRAR o gesto — a prova é o pixel, não o store.
   const origem = await page.evaluate(async () => {
@@ -222,10 +231,17 @@ test('depois de arrastar um token, não sobra marca de seleção na posição an
   const antes = { x: box.x + origem.x, y: box.y + origem.y }
   const recorteAntigo = { x: antes.x - 40, y: antes.y - 40, width: 80, height: 80 }
 
-  // Linha de base: o token nasce selecionado, então HÁ amarelo de seleção aqui.
+  // O token nasce sem seleção (decisão 15 de 12/11/2026, 804ebc558): o clique nele abre a ficha.
+  // O título da ficha é o nome do token, então a prova de que ele está selecionado é o campo Nome.
+  await ferramenta(page, 'Selecionar').click()
+  await page.mouse.click(antes.x, antes.y)
+  await expect(page.locator('#lb-token-name'), 'o clique no token deveria selecioná-lo e abrir a ficha').toHaveValue(/Token/, { timeout: 3000 })
+  await page.waitForTimeout(220)
+
+  // Linha de base: com o token selecionado, HÁ amarelo de seleção aqui.
   // Se isto falhar, o detector de cor está errado e o resto do teste não vale.
   const comSelecao = await pixelsDoRecorte(page, recorteAntigo)
-  expect(comSelecao.some(ehAmareloDeSelecao), 'linha de base: token novo deveria nascer com marca de seleção visível').toBe(true)
+  expect(comSelecao.some(ehAmareloDeSelecao), 'linha de base: o token selecionado deveria ter marca de seleção visível').toBe(true)
 
   await arrastar(page, antes, { x: antes.x + 260, y: antes.y + 20 })
 
@@ -244,17 +260,18 @@ test('mapa recém-criado com grade quadrada já abre mostrando a grade e o limit
   // Caminho completo do menu, sem reiniciarMapa: a dor é no mapa que NASCE do formulário.
   await page.goto('/')
   await page.getByRole('button', { name: 'Criar Mapas' }).click()
-  await page.getByLabel('Largura (quadros)').fill('14')
-  await page.getByLabel('Altura (quadros)').fill('9')
+  await page.getByLabel('Largura (casas)').fill('14')
+  await page.getByLabel('Altura (casas)').fill('9')
   await page.getByLabel('Tamanho do quadro').fill('64')
   await page.getByRole('radiogroup', { name: 'Formato da grade' }).getByRole('radio', { name: 'Quadrado', exact: true }).click()
-  // O mapa novo nasce liso por decisão de produto (17/09, "Minimapa do Resident Evil"): quem quer grade liga o
-  // interruptor da tela de criação, e é isso que esta jornada faz antes de criar.
+  // O mapa novo nasce com a grade ligada desde 26/11/2026 (039f5bc91); se um dia voltar a nascer liso, a jornada liga.
   const gradeNaCriacao = page.getByLabel('Mostrar grade')
   if (!(await gradeNaCriacao.isChecked())) await gradeNaCriacao.click()
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
   await page.waitForSelector('canvas')
   await page.waitForTimeout(500)
+  await cameraUmParaUm(page)
+  await abrirPaginaDoLivro(page, 'Cena')
 
   const box = await caixaDoCanvas(page)
 
