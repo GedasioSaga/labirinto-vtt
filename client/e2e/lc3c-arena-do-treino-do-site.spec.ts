@@ -12,14 +12,14 @@
 // da Arma padrão pelo site; a luta do treino roda no navegador (`LutaTurnoATurno`) e o robô joga o Judge. Nenhum
 // setState, evaluate de store nem store direto: clique e texto.
 //
-// COMO RODAR: o vite do SITE numa porta própria, sem HMR nem watch, e o teste reaproveitando esse servidor, no Edge:
-//   LAB_PORTA=1467 npx vite --config vite.lobby.recreate.config.ts
-//   LAB_PORTA=1467 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/lc3c-arena-do-treino-do-site.spec.ts --workers=1
-import { test, expect, type Locator, type Page } from '@playwright/test'
+// COMO RODAR: como qualquer outro e2e (npx playwright test e2e/lc3c-arena-do-treino-do-site.spec.ts); o teste liga e desliga o vite do
+// site sozinho (helpers/siteDoLobby.ts).
+import { expect, type Locator, type Page } from '@playwright/test'
 import { kael } from '../src/lib/laboratorio/personas.testkit'
 import { medir, servidorDeDev, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 import { montarNuvemDeMentira } from './helpers/nuvemDeMentira'
 import { alvoAcimaDoPe, longeDoRegistro } from './helpers/painelDoBando'
+import { test } from './helpers/siteDoLobby'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
 
