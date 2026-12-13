@@ -1,4 +1,5 @@
 import type { CartaDaOrdem, TurnosDaCena } from '../turnos'
+import type { BatalhaEmTurnos } from '../ponte'
 import { APARENCIAS_MAX, type CartaParaJogador, type ComandoDoBando, type ContextoDoJogador, type LadoNaCarta, type MembroDoBandoParaJogador, NOME_NA_CARTA_MAX, type SeloParaJogador, type VidaNaCarta } from './tipos'
 import { numeroDaFicha, type Personagem } from '../../personagem'
 import { aparenciaDaForma, controleDaForma, nomeDaFormaLigada } from '../transformacao'
@@ -34,11 +35,36 @@ function ladoDa(carta: CartaDaOrdem, ctx: ContextoDoJogador): LadoNaCarta {
   return ctx.aliados.has(carta.personagemId) && !ehDisfarce(carta, ctx) ? 'aliado' : 'outro'
 }
 
-/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele nunca é. */
+/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele e a do lado dele (`doMeuLado`) nunca são. */
 export function ehDisfarce(carta: CartaDaOrdem, ctx: ContextoDoJogador): boolean {
   const nomeNaTela = ctx.tokensNoRecorte.get(carta.tokenId)
   const minha = ctx.meusTokens.has(carta.tokenId) || (carta.personagemId !== null && ctx.meusPersonagens.has(carta.personagemId))
-  if (nomeNaTela === undefined || minha || carta.bando !== undefined) return false
+  if (nomeNaTela === undefined || minha || carta.bando !== undefined || ctx.doMeuLado?.has(carta.tokenId) === true) return false
+  return comEsteNomeDisfarca(nomeNaTela, carta, ctx)
+}
+
+/**
+ * 0.6.39 (R1): o contexto com quem luta do lado dele e o mestre não disfarçou (`doMeuLado`). Em mapa sem luz o colega a
+ * poucas casas já é vulto, e a carta dele perdia o retrato, a vida e a equipe em quase toda luta. O aliado também volta a
+ * ter nome: a ficha dele chega ao jogador de qualquer jeito. O NPC segue com o nome da tela, porque o de trabalho é do mestre.
+ */
+export function comOsDoMeuLado(ctx: ContextoDoJogador, cena: BatalhaEmTurnos): ContextoDoJogador {
+  if (ctx.nomesDePerto === undefined) return ctx
+  const lados = ladosNoRecorte(cena.turnos, ctx)
+  const doMeuLado = new Set<string>()
+  const tokensNoRecorte = new Map(ctx.tokensNoRecorte)
+  for (const carta of cena.turnos.cartas) {
+    const dePerto = ctx.nomesDePerto.get(carta.tokenId)
+    const aliado = carta.personagemId !== null && ctx.aliados.has(carta.personagemId)
+    if (dePerto === undefined || carta.bando !== undefined || (!aliado && !lados.doMeuLado(carta.personagemId)) || comEsteNomeDisfarca(dePerto, carta, ctx)) continue
+    doMeuLado.add(carta.tokenId)
+    if (aliado && tokensNoRecorte.has(carta.tokenId)) tokensNoRecorte.set(carta.tokenId, dePerto)
+  }
+  return { ...ctx, tokensNoRecorte, doMeuLado }
+}
+
+/** Com este nome na tela, a ficha da carta sai disfarçada? */
+function comEsteNomeDisfarca(nomeNaTela: string, carta: CartaDaOrdem, ctx: ContextoDoJogador): boolean {
   const personagem = personagemDaCarta(carta, ctx)
   return ehFichaDisfarcada(nomeNaTela, { nomeDoToken: ctx.nomesNoMapa?.get(carta.tokenId) ?? carta.nome, nomeDaFicha: personagem?.nome, deJogador: personagem?.tipo === 'jogador' })
 }

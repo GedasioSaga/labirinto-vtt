@@ -213,6 +213,10 @@ export interface ContextoDoJogadorDBT {
   tokensNoRecorte: ReadonlyMap<string, string>
   /** 0.6.39: tokenId → o nome que a ficha tem AGORA no mapa do mestre, como no One Piece (`ContextoDoJogador.nomesNoMapa`). Ausente = vale o guardado. */
   nomesNoMapa?: ReadonlyMap<string, string>
+  /** 0.6.39: tokenId → o nome com que os jogadores leem a ficha de perto (`PonteDaBatalhaDBT.nomesDePerto`). Ausente = vale a tela. */
+  nomesDePerto?: ReadonlyMap<string, string>
+  /** 0.6.39: as fichas do lado dele que o mestre não disfarçou (`comOsDoMeuLado`): em vulto, seguem inteiras na batalha. */
+  doMeuLado?: ReadonlySet<string>
   /** Os personagens ligados às fichas dele de verdade. */
   meusPersonagens: ReadonlySet<string>
   /** Personagens aliados (equipe; `aliadosDe` de lib/batalha/equipes). */
@@ -245,11 +249,32 @@ function ladoDe(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): LadoNaVistaDBT {
   return ctx.aliados.has(c.personagemId) && !ehDisfarce(c, ctx) ? 'aliado' : 'outro'
 }
 
-/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele nunca é. */
+/** 0.6.39 (vazamento 5): a tela dele mostra esta ficha disfarçada (`ehFichaDisfarcada`). A dele e a do lado dele (`doMeuLado`) nunca são. */
 export function ehDisfarce(c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
   const nomeNaTela = ctx.tokensNoRecorte.get(c.id)
   const minha = ctx.meusTokens.has(c.id) || (c.personagemId !== null && ctx.meusPersonagens.has(c.personagemId))
-  return nomeNaTela !== undefined && !minha && ehFichaDisfarcada(nomeNaTela, { nomeDoToken: ctx.nomesNoMapa?.get(c.id) ?? c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
+  return nomeNaTela !== undefined && !minha && ctx.doMeuLado?.has(c.id) !== true && comEsteNomeDisfarca(nomeNaTela, c, ctx)
+}
+
+/** Com este nome na tela, a ficha do combatente sai disfarçada? */
+function comEsteNomeDisfarca(nomeNaTela: string, c: CombatenteDBT, ctx: ContextoDoJogadorDBT): boolean {
+  return ehFichaDisfarcada(nomeNaTela, { nomeDoToken: ctx.nomesNoMapa?.get(c.id) ?? c.nome, nomeDaFicha: undefined, deJogador: !c.npc })
+}
+
+/** 0.6.39 (R1): o contexto com quem luta do lado dele e o mestre não disfarçou, como no One Piece (`comOsDoMeuLado` de `daVista/cartas.ts`). */
+export function comOsDoMeuLado(ctx: ContextoDoJogadorDBT, cena: CenaParaVistaDBT): ContextoDoJogadorDBT {
+  if (ctx.nomesDePerto === undefined) return ctx
+  const meusLados = new Set(meusCombatentes(cena, ctx).map((c) => c.lado))
+  const doMeuLado = new Set<string>()
+  const tokensNoRecorte = new Map(ctx.tokensNoRecorte)
+  for (const c of Object.values(cena.combatentes)) {
+    const dePerto = ctx.nomesDePerto.get(c.id)
+    const aliado = c.personagemId !== null && ctx.aliados.has(c.personagemId)
+    if (dePerto === undefined || (!aliado && !meusLados.has(c.lado)) || comEsteNomeDisfarca(dePerto, c, ctx)) continue
+    doMeuLado.add(c.id)
+    if (aliado && tokensNoRecorte.has(c.id)) tokensNoRecorte.set(c.id, dePerto)
+  }
+  return { ...ctx, tokensNoRecorte, doMeuLado }
 }
 
 function fichaDoCombatente(c: CombatenteDBT, fichas: Fichas): FichaLida | null {

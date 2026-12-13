@@ -6,7 +6,7 @@ import { podeDesfazer } from '../lib/batalha/registro'
 import { comandadaPeloMestre } from '../lib/batalha/condicoes'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
-import { ehDisfarce } from '../lib/batalha/daVista/cartas'
+import { comOsDoMeuLado, ehDisfarce } from '../lib/batalha/daVista/cartas'
 import { efeitosParaJogador, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
 import { comCompanionsNaVista } from '../lib/caracteristicas/naBatalha'
 import {
@@ -211,11 +211,13 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const personagens = mesa?.personagens ?? []
     const equipes = mesa?.equipes
     const nomesNoMapa = deps.ponte?.nomesNoMapa?.(lugar.sceneKey)
+    const nomesDePerto = deps.ponte?.nomesDePerto?.(lugar.sceneKey)
     return {
       playerId: conexao.playerId,
       meusTokens: lugar.meusTokens,
       tokensNoRecorte: new Map(lugar.fichasNaTela.map((ficha) => [ficha.id, ficha.name])),
       ...(nomesNoMapa === undefined ? {} : { nomesNoMapa }),
+      ...(nomesDePerto === undefined ? {} : { nomesDePerto }),
       meusPersonagens: lugar.meusPersonagens,
       // Equipe por PERSONAGEM (Q2): NPC nunca, jogador de outra equipe nunca.
       aliados: aliadosDe(lugar.meusPersonagens, equipes, personagens),
@@ -230,16 +232,18 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
   }
 
   /**
-   * Os aliados que estão NA ORDEM desta batalha e cuja carta a tela dele tem,
-   * na ordem da aventura e até o teto: o perfil e a vida só abrem pela carta, e
-   * o aliado fora da luta seria só peso no fio. 0.6.39 (vazamento 5): o
-   * disfarçado não vai, porque a ficha diria quem é. O fora da vista também
-   * não: ele sairia da lista na hora em que o disfarce aparece, e isso diria.
+   * Os aliados que estão NA ORDEM desta batalha, na ordem da aventura e até o
+   * teto: o aliado fora da luta seria só peso no fio. 0.6.39 (vazamento 5): o
+   * que o mestre disfarçou não vai nunca, nem fora da vista: ele sairia da
+   * lista na hora em que o disfarce aparece, e isso diria quem é. Os outros vão
+   * sempre (R1): a lista não muda por um deles cruzar o limite da visão. Sem os
+   * nomes do mapa não se sabe quem foi disfarçado: vale só o que a tela mostra.
    */
   const aliadosNaOrdem = (cena: BatalhaEmTurnos, ctx: ContextoDoJogador, disfarcadas: ReadonlySet<string>): Personagem[] => {
     const naOrdem = new Set<string>()
+    const podeIr = (tokenId: string): boolean => ctx.doMeuLado?.has(tokenId) ?? (ctx.tokensNoRecorte.has(tokenId) && !disfarcadas.has(tokenId))
     for (const { tokenId, personagemId } of cena.turnos.cartas) {
-      if (personagemId !== null && ctx.aliados.has(personagemId) && ctx.tokensNoRecorte.has(tokenId) && !disfarcadas.has(tokenId)) naOrdem.add(personagemId)
+      if (personagemId !== null && ctx.aliados.has(personagemId) && podeIr(tokenId)) naOrdem.add(personagemId)
     }
     return ctx.personagens.filter((personagem) => naOrdem.has(personagem.id)).slice(0, ALIADOS_MAX)
   }
@@ -285,7 +289,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       estadoEnviado.delete(clientId)
       return [{ clientId, msg: { type: 'batalha.estado', estado: null } }]
     }
-    const ctx = contextoDe(conexao, lugar, mesa)
+    const ctx = comOsDoMeuLado(contextoDe(conexao, lugar, mesa), cena)
     // 0.6.39 (vazamento 5): as fichas que a tela dele mostra disfarçadas, para nenhuma mensagem daqui dizer quem são.
     const disfarces = cena.turnos.cartas.filter((carta) => ehDisfarce(carta, ctx))
     const disfarcadas = new Set(disfarces.map((carta) => carta.tokenId))

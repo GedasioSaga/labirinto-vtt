@@ -443,6 +443,10 @@ export interface ContextoDoJogador {
    * que a luta guardou: a ficha renomeada com a luta aberta não virou disfarce. Ausente (o site, a Arena) = vale o guardado.
    */
   nomesNoMapa?: ReadonlyMap<string, string>
+  /** 0.6.39: tokenId → o nome com que os jogadores leem a ficha de perto (`PonteDaBatalha.nomesDePerto`). Ausente = vale a tela. */
+  nomesDePerto?: ReadonlyMap<string, string>
+  /** 0.6.39: as fichas do lado dele que o mestre não disfarçou (`comOsDoMeuLado`): em vulto, seguem inteiras na batalha. */
+  doMeuLado?: ReadonlySet<string>
   /** Os personagens ligados às fichas dele. */
   meusPersonagens: ReadonlySet<string>
   /** `aliadosDe(meusPersonagens, equipes, personagens)`. */

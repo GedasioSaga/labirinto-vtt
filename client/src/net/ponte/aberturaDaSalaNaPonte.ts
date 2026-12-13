@@ -12,6 +12,7 @@ import type { ChatHistory } from '../../lib/chatStore'
 import { precosDoAcervoMudaram } from '../../lib/loja'
 import { acervoDaMochila } from '../../lib/mochila/acervoDaMochila'
 import { preferredRoomCode, roomCodeChangedText } from '../../lib/savedTable'
+import { tokenAsSeenByPlayer } from '../../lib/tokenPublicName'
 import type { TravelLogEntry } from '../../lib/travelLog'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -69,17 +70,17 @@ export interface ContextoDaAberturaDaSala {
 }
 
 /**
- * O nome de agora de cada ficha da cena em batalha (a carta guarda o da inclusão). O mapa do mestre é imutável: a mesma
- * lista de fichas devolve o mesmo `Map`, sem refazê-lo a cada jogador de cada broadcast.
+ * O nome de agora de cada ficha da cena em batalha (a carta guarda o da inclusão), lido por `nomeDe`. O mapa do mestre é
+ * imutável: a mesma lista de fichas devolve o mesmo `Map`, sem refazê-lo a cada jogador de cada broadcast.
  */
-function criarNomesNoMapa(world: () => HostWorld): (sceneKey: string) => ReadonlyMap<string, string> {
+function criarNomesDasFichas(world: () => HostWorld, nomeDe: (ficha: Token) => string): (sceneKey: string) => ReadonlyMap<string, string> {
   const porLista = new WeakMap<readonly Token[], ReadonlyMap<string, string>>()
   return (sceneKey) => {
     const { open, background } = world()
     const fichas = [open, ...background].find((cena) => tableSceneKey(cena) === sceneKey)?.map.tokens ?? SEM_FICHAS
     const pronto = porLista.get(fichas)
     if (pronto !== undefined) return pronto
-    const nomes = new Map(fichas.map((ficha) => [ficha.id, ficha.name]))
+    const nomes = new Map(fichas.map((ficha) => [ficha.id, nomeDe(ficha)]))
     porLista.set(fichas, nomes)
     return nomes
   }
@@ -145,7 +146,10 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
       // CONTAS: o "Só com conta" e os nomes das contas valem desde o primeiro `join`.
       const contas = deps.contas
       if (contas !== undefined) await contas.prontas()
-      const nomesNoMapa = criarNomesNoMapa(world)
+      const nomesDaBatalha = {
+        nomesNoMapa: criarNomesDasFichas(world, (ficha) => ficha.name),
+        nomesDePerto: criarNomesDasFichas(world, (ficha) => tokenAsSeenByPlayer(ficha, false).name),
+      }
       definirSessao(createHostSession({
         ...(contas === undefined ? {} : { contas: () => contas.naSala() }),
         code: room.code,
@@ -156,8 +160,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         getBatalha: deps.getBatalha,
         onBatalhaAndou: deps.onBatalhaAndou,
         getCaminhosDaBatalha: deps.getCaminhosDaBatalha,
-        ponteDaBatalha: deps.ponteDaBatalha === undefined ? undefined : { ...deps.ponteDaBatalha, nomesNoMapa },
-        ponteDaBatalhaDBT: deps.ponteDaBatalhaDBT === undefined ? undefined : { ...deps.ponteDaBatalhaDBT, nomesNoMapa },
+        ponteDaBatalha: deps.ponteDaBatalha === undefined ? undefined : { ...deps.ponteDaBatalha, ...nomesDaBatalha },
+        ponteDaBatalhaDBT: deps.ponteDaBatalhaDBT === undefined ? undefined : { ...deps.ponteDaBatalhaDBT, ...nomesDaBatalha },
         usarItemFora: deps.usarItemFora,
         // Itens refeitos (E5b): os pedidos da mochila do jogador leem o tipo e o pente do Acervo de agora.
         acervoDaMochila: () => acervoDaMochila(useAcervoDeItensStore.getState().itens),

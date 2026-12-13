@@ -70,11 +70,16 @@ const naTela = (nomes: Record<string, string>): ConexaoNaBatalha => ({
   },
 })
 
-function host() {
-  const estado = { cena: EM_BATALHA }
+/** Os nomes do mapa do mestre, e as fichas em que ele pôs um "Nome para os jogadores" (a sala os preenche de verdade). */
+const NOMES_NO_MAPA = new Map([['tok_rosa', 'Rosa'], ['tok_yume', 'Yume'], ['tok_lobo', 'Lobo']])
+
+function host(cena: BatalhaEmTurnos = EM_BATALHA, comOutroNome: readonly string[] = []) {
+  const estado = { cena }
   const nada = (): boolean => false
   const ponte: PonteDaBatalha = {
     cena: (sceneKey) => (sceneKey === CENA ? estado.cena : null),
+    nomesNoMapa: () => NOMES_NO_MAPA,
+    nomesDePerto: () => new Map([...NOMES_NO_MAPA, ...comOutroNome.map((tokenId) => [tokenId, 'Mercador'] as const)]),
     passarVez: nada, desfazer: nada, registrarAjuste: () => undefined, agir: nada, reagir: nada, darDano: nada, escolherArmas: nada, zerarCarga: nada,
   }
   return { estado, host: criarBatalhaNoHost({ ponte, agora: () => 1_000, paraOFio: (personagem) => personagem }) }
@@ -82,7 +87,7 @@ function host() {
 
 /** Tudo o que a tela da Ana recebe: a entrada na luta e os efeitos que vieram depois. */
 function tudoParaAAna(nomeDaYume: string) {
-  const { estado, host: batalha } = host()
+  const { estado, host: batalha } = host(EM_BATALHA, nomeDaYume === 'Yume' ? [] : ['tok_yume'])
   const ana = naTela({ tok_rosa: 'Rosa', tok_yume: nomeDaYume, tok_lobo: 'Lobo' })
   const saidas = batalha.entrou(ana, mesa)
   estado.cena = { ...EM_BATALHA, efeitos: EFEITOS }
@@ -100,7 +105,7 @@ describe('batalhaNoHost: o colega disfarçado na mensagem inteira', () => {
     expect(JSON.stringify(msgs)).toContain('Yume ativa Asas Negras')
   })
 
-  it.each([['com outro nome', 'Mercador'], ['como vulto de perto', 'Vulto'], ['sem nome', '']])('%s, nenhuma mensagem diz quem é', (_caso, nome) => {
+  it.each([['com outro nome', 'Mercador'], ['com outro nome e como vulto', 'Vulto'], ['sem nome', '']])('%s, nenhuma mensagem diz quem é', (_caso, nome) => {
     const msgs = tudoParaAAna(nome)
     const fio = JSON.stringify(msgs)
     for (const segredo of ['Yume', YUME, RETRATO_DA_YUME, FORMA.nome, 'Bia', '"para":220']) expect(fio).not.toContain(segredo)
@@ -112,7 +117,7 @@ describe('batalhaNoHost: o colega disfarçado na mensagem inteira', () => {
   })
 
   it('fora da vista e depois disfarçada: a lista de aliados não muda, e por isso não conta quem apareceu', () => {
-    const { host: batalha } = host()
+    const { host: batalha } = host(EM_BATALHA, ['tok_yume'])
     const saidas = [...batalha.entrou(naTela({ tok_rosa: 'Rosa' }), mesa), ...batalha.sync([naTela({ tok_rosa: 'Rosa', tok_yume: 'Mercador' })], mesa)]
     expect(saidas.map((saida) => saida.msg.type)).toEqual(['batalha.estado', 'batalha.estado'])
   })

@@ -26,7 +26,8 @@ export interface FichaNaLuta {
  * A FICHA DISFARÇADA (0.6.39, vazamento 5): a tela dele a mostra como vulto, ou é de um colega que aparece com outro nome
  * (ou sem nenhum). O mapa já a manda sem marca, pino e barra de vida (`lib/nevoa/faseDasFichasELuzes.ts`); a batalha segue a
  * mesma regra, senão a equipe, a forma ou o retrato da carta diziam quem é. O NPC com outro nome não é disfarce: a forma e
- * a equipe dele são para quem o vê (Q5).
+ * a equipe dele são para quem o vê (Q5). Quem luta do lado dele e está só em vulto também não é: a ordem dos turnos já diz
+ * que é aliado, e o vulto é só distância (`comOsDoMeuLado`, nas duas batalhas).
  */
 export function ehFichaDisfarcada(nomeNaTela: string, { nomeDoToken, nomeDaFicha, deJogador }: FichaNaLuta): boolean {
   const naTela = nomeNaTela.trim()

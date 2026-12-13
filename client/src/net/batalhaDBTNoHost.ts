@@ -2,8 +2,9 @@ import { aliadosDe, type Equipe } from '../lib/batalha/equipes'
 import type { FichaLida } from '../lib/dbt/batalha/leitura'
 import type { PonteDaBatalhaDBT } from '../lib/dbt/batalha/ponte'
 import { podeDesfazerDBT } from '../lib/dbt/batalha/registro'
-import type { AutorDBT, ComandoDBT } from '../lib/dbt/batalha/tipos'
+import type { AutorDBT, ComandoDBT, CombatenteDBT } from '../lib/dbt/batalha/tipos'
 import {
+  comOsDoMeuLado,
   efeitosParaJogadorDBT,
   ehDisfarce,
   numerosVisiveisDBT,
@@ -130,18 +131,19 @@ const SEM_PERSONAGENS: readonly Personagem[] = []
 const mesmasReferencias = (a: readonly Personagem[], b: readonly Personagem[]): boolean => a.length === b.length && a.every((personagem, i) => personagem === b[i])
 
 /**
- * Os aliados que estão NA ORDEM desta batalha e cuja carta a tela dele tem, na
- * ordem da aventura e até o teto: o perfil só abre pela carta, e o aliado fora
- * da luta seria só peso no fio. 0.6.39 (vazamento 5): nem o disfarçado (a ficha
- * diria quem é) nem o fora da vista (ele sairia da lista na hora em que o
- * disfarce aparece, e isso diria), como no One Piece.
+ * Os aliados que estão NA ORDEM desta batalha, na ordem da aventura e até o
+ * teto: o aliado fora da luta seria só peso no fio. 0.6.39 (vazamento 5 e R1),
+ * como no One Piece: o que o mestre disfarçou não vai nunca (a ficha diria quem
+ * é), e os outros vão sempre, vistos ou não. Sem os nomes do mapa não se sabe
+ * quem foi disfarçado: vale só o que a tela mostra.
  */
 function aliadosNaOrdem(cena: CenaParaVistaDBT, ctx: ContextoDoJogadorDBT, personagens: readonly Personagem[]): Personagem[] {
   const naOrdem = new Set<string>()
+  const podeIr = (c: CombatenteDBT): boolean => ctx.doMeuLado?.has(c.id) ?? (ctx.tokensNoRecorte.has(c.id) && !ehDisfarce(c, ctx))
   for (const id of cena.ordem.cartas) {
     const combatente = Object.hasOwn(cena.combatentes, id) ? cena.combatentes[id] : undefined
     if (combatente === undefined || combatente.personagemId === null || !ctx.aliados.has(combatente.personagemId)) continue
-    if (ctx.tokensNoRecorte.has(id) && !ehDisfarce(combatente, ctx)) naOrdem.add(combatente.personagemId)
+    if (podeIr(combatente)) naOrdem.add(combatente.personagemId)
   }
   return personagens.filter((personagem) => naOrdem.has(personagem.id)).slice(0, ALIADOS_DBT_MAX)
 }
@@ -170,11 +172,13 @@ export function criarBatalhaDBTNoHost(deps: DepsDaBatalhaDBTNoHost): BatalhaDBTN
 
   const contextoDe = (conexao: ConexaoNaBatalhaDBT, lugar: LugarNaBatalhaDBT, mesa: FichasDaMesaDBT | undefined): ContextoDoJogadorDBT => {
     const nomesNoMapa = deps.ponte?.nomesNoMapa?.(lugar.sceneKey)
+    const nomesDePerto = deps.ponte?.nomesDePerto?.(lugar.sceneKey)
     return {
       playerId: conexao.playerId,
       meusTokens: lugar.meusTokens,
       tokensNoRecorte: new Map(lugar.fichasNaTela.map((ficha) => [ficha.id, ficha.name])),
       ...(nomesNoMapa === undefined ? {} : { nomesNoMapa }),
+      ...(nomesDePerto === undefined ? {} : { nomesDePerto }),
       meusPersonagens: lugar.meusPersonagens,
       // Equipe por PERSONAGEM: NPC nunca, jogador de outra equipe nunca.
       aliados: aliadosDe(lugar.meusPersonagens, mesa?.equipes, mesa?.personagens ?? SEM_PERSONAGENS),
@@ -216,7 +220,7 @@ export function criarBatalhaDBTNoHost(deps: DepsDaBatalhaDBTNoHost): BatalhaDBTN
       estadoEnviado.delete(clientId)
       return [{ clientId, msg: { type: 'batalhaDBT.estado', estado: null } }]
     }
-    const ctx = contextoDe(conexao, lugar, mesa)
+    const ctx = comOsDoMeuLado(contextoDe(conexao, lugar, mesa), cena)
     const saidas: SaidaDaBatalhaDBT[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
     const aliados = aliadosNaOrdem(cena, ctx, mesa?.personagens ?? SEM_PERSONAGENS)

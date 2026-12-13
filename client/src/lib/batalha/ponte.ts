@@ -78,6 +78,11 @@ export interface PonteDaBatalha {
    * a tela de um jogador a mostra disfarçada. A sala o preenche (`net/ponte/aberturaDaSalaNaPonte.ts`). Ausente = vale o da carta.
    */
   nomesNoMapa?(sceneKey: string): ReadonlyMap<string, string>
+  /**
+   * 0.6.39: tokenId → o nome com que os jogadores leem a ficha DE PERTO ("Nome para os jogadores"). É ele que diz se o
+   * mestre a disfarçou: sem outro nome, o vulto na tela é só distância. A sala o preenche. Ausente = não se sabe, vale a tela.
+   */
+  nomesDePerto?(sceneKey: string): ReadonlyMap<string, string>
   /** Passa a vez se ela ainda é `esperado`; devolve se passou. Idempotente. */
   passarVez(sceneKey: string, autor: AutorDaAcao, esperado: VezEsperada): boolean
   /** Desfaz a linha se `autor` pode (`podeDesfazer`); devolve se desfez. */

@@ -23,7 +23,7 @@ function personagemDBT(id: string, tipo: 'jogador' | 'npc', nome: string): Perso
   return { ...novo, id, dbt: novo.dbt ?? fichaDBTVazia() }
 }
 
-function montar() {
+function montar(comOutroNome: readonly string[] = []) {
   const personagens = new Map([personagemDBT('goku', 'jogador', 'Goku'), personagemDBT('raditz', 'npc', 'Raditz')].map((p) => [p.id, p]))
   const mesa: MesaDaBatalha = {
     personagens: () => [...personagens.values()],
@@ -52,6 +52,9 @@ function montar() {
     desfazer: (sceneKey, linhaId, autor) => loja.getState().desfazer(sceneKey, linhaId, autor),
     registrarAjuste: (personagemId, antes, depois, autor) => loja.getState().registrarAjuste(personagemId, antes, depois, autor),
     fichasLidas: (sceneKey) => loja.getState().fichasLidas(sceneKey),
+    // A sala os preenche de verdade (`aberturaDaSalaNaPonte`): o nome no mapa e quem o mestre disfarçou.
+    nomesNoMapa: () => new Map([['t-goku', 'Goku'], ['t-raditz', 'Raditz']]),
+    nomesDePerto: () => new Map([['t-goku', 'Goku'], ['t-raditz', 'Raditz'], ...comOutroNome.map((tokenId) => [tokenId, 'Mercador'] as const)]),
   }
   const host = criarBatalhaDBTNoHost({ ponte, agora: () => 1000 })
   const fichasNaTela = [
@@ -153,8 +156,8 @@ describe('batalhaDBTNoHost', () => {
     expect(host.sync([bia], mesaComSegredo)).toEqual([{ clientId: 'c-bia', msg: { type: 'batalhaDBT.estado', estado: null } }])
   })
 
-  it.each([['com outro nome', 'Mercador'], ['como vulto de perto', 'Vulto'], ['sem nome', '']])('0.6.39: o colega disfarçado (%s) não sai em mensagem nenhuma', (_caso, nome) => {
-    const { host, ana, bia, mesa } = montar()
+  it.each([['com outro nome', 'Mercador'], ['com outro nome e como vulto', 'Vulto'], ['sem nome', '']])('0.6.39: o colega disfarçado (%s) não sai em mensagem nenhuma', (_caso, nome) => {
+    const { host, ana, bia, mesa } = montar(['t-goku'])
     const retrato = `midia:${'a'.repeat(64)}.png`
     const comRetrato = { personagens: mesa.personagens.map((personagem) => ({ ...personagem, retrato })) }
     const disfarcado: ConexaoNaBatalhaDBT = { ...bia, lugar: bia.lugar === null ? null : { ...bia.lugar, fichasNaTela: [{ id: 't-goku', name: nome }, { id: 't-raditz', name: 'Saiyajin' }] } }
@@ -167,8 +170,8 @@ describe('batalhaDBTNoHost', () => {
     for (const segredo of ['Goku', 'goku', retrato, 'Ana']) expect(fio).not.toContain(segredo)
   })
 
-  it('0.6.39: o aliado fora da vista não manda a ficha: quando ele volta disfarçado, a lista não muda', () => {
-    const { host, bia, mesa } = montar()
+  it('0.6.39: o aliado disfarçado não manda a ficha nem fora da vista: quando ele volta, a lista não muda', () => {
+    const { host, bia, mesa } = montar(['t-goku'])
     const com = (fichasNaTela: { id: string; name: string }[]): ConexaoNaBatalhaDBT => ({ ...bia, lugar: bia.lugar === null ? null : { ...bia.lugar, fichasNaTela } })
     const saidas = [...host.entrou(com([{ id: 't-raditz', name: 'Saiyajin' }]), mesa), ...host.sync([com([{ id: 't-raditz', name: 'Saiyajin' }, { id: 't-goku', name: 'Mercador' }])], mesa)]
     expect(saidas.map((saida) => saida.msg.type)).toEqual(['batalhaDBT.estado', 'batalhaDBT.estado'])
