@@ -29,7 +29,7 @@
 //   ARRASTA a própria ficha até perto da estante (ponteiro, pausa antes de
 //   soltar). Os únicos `evaluate` são o do transporte e a LEITURA de pixel.
 //   PROVA NA TELA DA ANA: pixels do canvas dela, em caixas do mundo convertidas
-//   pela mesma câmera de "encaixar a cena" do PlayerView. Chão verde-água =
+//   pela câmera viva que o próprio canvas publica (`data-camera`). Chão verde-água =
 //   lugar que ela está vendo; linha cinza-clara neutra = parede (medido na tela do jogador
 //   em 23/09: 1 px de (147,143,135) na borda da visão).
 //
@@ -45,7 +45,6 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import { fitCamera } from '../src/pixi/world'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
 
@@ -65,8 +64,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de player/PlayerView.tsx — a conta de câmera tem de ser a mesma. */
-const FIT_MARGIN = 24
 
 const CHAO = '#1e8c8c'
 const COR_ANA = '#3cff00'
@@ -89,6 +86,7 @@ const QUARTO_SECRETO: Caixa = { x1: 930, y1: 130, x2: 1130, y2: 420 }
 const TOQUE_MS = 120
 const PINTURA_MS = 400
 const ESPERA_TELA = 20_000
+const ESPERA_DA_CAMERA = 10_000
 /** Primeiro teste de cada worker paga o vite frio: medido 2,6 a 4,5 min com 3 workers (23/09); 150 s estourava no arrasto. */
 const TETO_DO_TESTE = 480_000
 /** Parede de 1 px ao longo de ~90 px de tela: pelo menos 40 pixels de linha. */
@@ -298,7 +296,7 @@ async function mestreAbreAMansao(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -341,14 +339,14 @@ async function anaEntra(browser: Browser, baseURL: string, rede: Rede): Promise<
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(JOGADORA, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return page
 }
 
@@ -356,16 +354,47 @@ async function anaEntra(browser: Browser, baseURL: string, rede: Rede): Promise<
 // Gesto e leitura da tela da Ana
 // ───────────────────────────────────────────────────────────────────────────
 
-const CAMERA = fitCamera({ minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA }, TELA, FIT_MARGIN)
-
-function naTela(p: Ponto): Ponto {
-  return { x: Math.round(p.x * CAMERA.scale + CAMERA.x), y: Math.round(p.y * CAMERA.scale + CAMERA.y) }
+interface CameraDaTela {
+  /** Os três números que o canvas publica, para saber se a câmera andou entre duas leituras. */
+  chave: string
+  paraTela: (p: Ponto) => Ponto
 }
 
-function caixaNaTela(c: Caixa): Caixa {
-  const a = naTela({ x: c.x1, y: c.y1 })
-  const b = naTela({ x: c.x2, y: c.y2 })
+/**
+ * A câmera do mapa, lida do atributo `data-camera` ("x y escala") que o próprio canvas publica.
+ * Ela segue a ficha e se acerta à parte que os painéis deixam livre, então a régua espera ela parar.
+ */
+async function cameraDaTela(page: Page): Promise<CameraDaTela> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: ESPERA_DA_CAMERA, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null) throw new Error('régua: o canvas do mapa não tem caixa')
+  return { chave: camera, paraTela: (p) => ({ x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }) }
+}
+
+function caixaNaTela(camera: CameraDaTela, c: Caixa): Caixa {
+  const a = camera.paraTela({ x: c.x1, y: c.y1 })
+  const b = camera.paraTela({ x: c.x2, y: c.y2 })
   return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+}
+
+/** A Ana fecha o painel dela: aberto, ele cobre um terço do mapa. */
+async function anaFechaOPainel(ana: Page): Promise<void> {
+  // O mesmo botão: aberto, o nome dele é "Fechar painel"; fechado, "Painel".
+  await ana.getByRole('button', { name: 'Fechar painel', exact: true }).click()
+  await expect(ana.getByRole('button', { name: 'Painel', exact: true }), 'o painel da Ana deveria fechar').toHaveAttribute('aria-expanded', 'false')
 }
 
 /** Arrasta a ficha: desce nela, anda em passos, para um instante e solta. */
@@ -466,11 +495,19 @@ async function lerTela(page: Page, caixas: Record<string, Caixa>): Promise<Leitu
   )
 }
 
-const ZONAS = {
-  biblioteca: caixaNaTela(CHAO_DA_BIBLIOTECA),
-  paredeAcima: caixaNaTela(PAREDE_LESTE_ACIMA),
-  estante: caixaNaTela(PAREDE_NA_ESTANTE),
-  quartoSecreto: caixaNaTela(QUARTO_SECRETO),
+/** Lê as quatro zonas com a câmera parada: se ela andou durante a foto, a leitura se refaz. */
+async function lerZonas(page: Page): Promise<{ leitura: Leitura; camera: CameraDaTela }> {
+  for (let tentativa = 1; tentativa <= 5; tentativa += 1) {
+    const camera = await cameraDaTela(page)
+    const leitura = await lerTela(page, {
+      biblioteca: caixaNaTela(camera, CHAO_DA_BIBLIOTECA),
+      paredeAcima: caixaNaTela(camera, PAREDE_LESTE_ACIMA),
+      estante: caixaNaTela(camera, PAREDE_NA_ESTANTE),
+      quartoSecreto: caixaNaTela(camera, QUARTO_SECRETO),
+    })
+    if ((await cameraDaTela(page)).chave === camera.chave) return { leitura, camera }
+  }
+  throw new Error('régua: a câmera da Ana andou durante as cinco leituras')
 }
 
 const resumo = (l: Leitura): string => JSON.stringify(l.zonas)
@@ -487,17 +524,20 @@ async function anaJuntoDaEstante(browser: Browser, mestre: Page, baseURL: string
   await esconderColunaDireita(mestre)
   await expect(ana.locator('canvas').first(), 'o mapa não apareceu na tela da Ana').toBeVisible({ timeout: 10_000 })
   await expect
-    .poll(async () => (await lerTela(ana, ZONAS)).centroDaAna !== null, { timeout: ESPERA_TELA, message: 'a ficha da Ana não apareceu na tela dela' })
+    .poll(async () => (await lerZonas(ana)).leitura.centroDaAna !== null, { timeout: ESPERA_TELA, message: 'a ficha da Ana não apareceu na tela dela' })
     .toBe(true)
+  await anaFechaOPainel(ana)
 
-  await arrastar(ana, naTela(ANA_INICIO), naTela(ANA_NA_ESTANTE))
-  const destino = naTela(ANA_NA_ESTANTE)
+  const antes = await cameraDaTela(ana)
+  await arrastar(ana, antes.paraTela(ANA_INICIO), antes.paraTela(ANA_NA_ESTANTE))
   let leitura: Leitura | null = null
   await expect
     .poll(
       async () => {
-        leitura = await lerTela(ana, ZONAS)
+        const agora = await lerZonas(ana)
+        leitura = agora.leitura
         const c = leitura.centroDaAna
+        const destino = agora.camera.paraTela(ANA_NA_ESTANTE)
         return c === null ? Infinity : Math.hypot(c.x - destino.x, c.y - destino.y)
       },
       { timeout: ESPERA_TELA, message: 'a ficha da Ana deveria ter ido para junto da estante com o arrasto' },
@@ -534,8 +574,8 @@ test('3. sem vão: a parede leste da Biblioteca chega inteira, com parede no lug
   const { leitura } = await anaJuntoDaEstante(browser, page, baseURL ?? '')
   const acima = leitura.zonas.paredeAcima
   const estante = leitura.zonas.estante
-  const alturaAcima = ZONAS.paredeAcima.y2 - ZONAS.paredeAcima.y1
-  const alturaEstante = ZONAS.estante.y2 - ZONAS.estante.y1
+  const alturaAcima = PAREDE_LESTE_ACIMA.y2 - PAREDE_LESTE_ACIMA.y1
+  const alturaEstante = PAREDE_NA_ESTANTE.y2 - PAREDE_NA_ESTANTE.y1
   const esperado = (acima.parede / alturaAcima) * alturaEstante * FRACAO_DE_PAREDE
   expect(acima.parede, `controle interno: a parede acima da estante deveria estar na tela. Leitura: ${resumo(leitura)}`).toBeGreaterThan(PIXELS_DE_PAREDE)
   expect(
