@@ -181,14 +181,14 @@ async function jogadorNoCelular(page: Page): Promise<Mesa> {
   })
 
   await page.goto('/player.html')
-  const campoCodigo = page.getByLabel('Código da sala')
+  const campoCodigo = page.getByLabel('Código da mesa online')
   await campoCodigo.tap()
   await campoCodigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.tap()
   await campoNome.pressSequentially('Ana', { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).tap()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   expect(playerId, 'o mestre deveria ter dado boas-vindas ao jogador').not.toBeNull()
 
   // O mestre atribui a ficha e transmite (o painel do mestre faz o mesmo em um clique).
