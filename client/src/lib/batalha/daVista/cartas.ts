@@ -255,14 +255,17 @@ function vidaDoNpcDoMeuLado(carta: CartaDaOrdem, ctx: ContextoDoJogador, lados: 
 
 export function cartaParaJogador(carta: CartaDaOrdem, nome: string, ctx: ContextoDoJogador, caidos: ReadonlySet<string>, turnos: TurnosDaCena, registro: readonly LinhaDoRegistro[], lados: LadosNoRecorte): CartaParaJogador {
   const lado = ladoDa(carta, ctx)
+  const disfarcada = ehDisfarce(carta, ctx)
   const saida: CartaParaJogador = { id: carta.id, tokenId: carta.tokenId, nome: nome.slice(0, NOME_NA_CARTA_MAX), lado }
-  const ladoNaLuta = lados.numeroDe(carta.personagemId)
+  // 0.6.39 (E): a disfarçada sai sem o lado, como a ficha solta: "outro", do lado dele e sem a vida só acontecia com ficha de
+  // jogador, e o número repetido dizia de que lado ela luta. Para a mira dele ela é "outro", e o host confere o lado de verdade.
+  const ladoNaLuta = disfarcada ? undefined : lados.numeroDe(carta.personagemId)
   if (ladoNaLuta !== undefined) saida.ladoNaLuta = ladoNaLuta
   // U1: a equipe como a regra a lê (`equipesNaLeitura`): o jogador criado depois da equipe automática conta
   // como dela, senão a carta dele saía sem equipe e a mira o punha do outro lado do NPC aliado (o Tree).
   // L6d (i): o encantado e o erguido mostram a equipe de quem os pôs, como a carta do mestre (`quemDaAEquipeNaCarta`).
   const doLado = carta.personagemId === null ? null : quemDaAEquipeNaCarta(carta.personagemId, carta.tokenId, turnos.selos, quemLutaPeloDono(turnos))
-  const equipe = doLado === null || ctx.equipes === undefined || ehDisfarce(carta, ctx) ? null : equipeDe(doLado, equipesNaLeitura(ctx.equipes, ctx.personagens))
+  const equipe = doLado === null || ctx.equipes === undefined || disfarcada ? null : equipeDe(doLado, equipesNaLeitura(ctx.equipes, ctx.personagens))
   // Cor e nome passam de novo pelos tetos: a equipe pode ter vindo da tela do mestre sem passar pelo arquivo.
   if (equipe !== null) saida.equipe = { nome: equipe.nome.trim().slice(0, NOME_DA_EQUIPE_MAX) || NOME_DA_EQUIPE_PADRAO, cor: corDaEquipe(equipe.cor) }
   if (carta.extra !== undefined) saida.extra = carta.extra.duracao
@@ -341,7 +344,8 @@ export function bandoParaJogador(carta: CartaDaOrdem, turnos: TurnosDaCena, ctx:
   const donoPersonagemId = todos[0]?.donoPersonagemId ?? turnos.cartas.find((candidata) => candidata.tokenId === bando.donoTokenId)?.personagemId ?? null
   // O dono disfarçado não é dito aliado pelo bando dele (e a vida dos invocados só sai de "eu" e de aliado).
   const doDono = turnos.cartas.find((candidata) => candidata.tokenId === bando.donoTokenId && candidata.bando === undefined)
-  const lado = doDono !== undefined && ehDisfarce(doDono, ctx) ? 'outro' : ladoDoDono(donoPersonagemId, ctx)
+  const donoDisfarcado = doDono !== undefined && ehDisfarce(doDono, ctx)
+  const lado = donoDisfarcado ? 'outro' : ladoDoDono(donoPersonagemId, ctx)
   const recurso = recursoDeVida(ctx.sistema)
   const membros = vistos.map((invocado): MembroDoBandoParaJogador => {
     const membro: MembroDoBandoParaJogador = { tokenId: invocado.tokenId, nome: (ctx.tokensNoRecorte.get(invocado.tokenId) ?? invocado.nome).slice(0, NOME_NA_CARTA_MAX) }
@@ -351,8 +355,8 @@ export function bandoParaJogador(carta: CartaDaOrdem, turnos: TurnosDaCena, ctx:
     if (invocado.erguido !== undefined) membro.erguido = true
     return membro
   })
-  // O bando luta do lado do dono (`ladoNaBatalha` lê o invocado pelo dono).
-  const ladoNaLuta = lados.numeroDe(donoPersonagemId)
+  // O bando luta do lado do dono (`ladoNaBatalha` lê o invocado pelo dono); o do disfarçado, sem o lado, como a carta dele.
+  const ladoNaLuta = donoDisfarcado ? undefined : lados.numeroDe(donoPersonagemId)
   const daLuta = ladoNaLuta === undefined ? {} : { ladoNaLuta }
   if (nomeDoDono === undefined) {
     const id = idForaDaVista()

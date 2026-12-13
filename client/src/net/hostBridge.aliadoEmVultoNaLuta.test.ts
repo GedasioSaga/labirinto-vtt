@@ -6,7 +6,10 @@
  * seguem escondidos. Pela ponte, nas duas batalhas, pelo que sai para a Ana.
  */
 import { describe, expect, it } from 'vitest'
+import { alvosDoRecorte } from '../components/batalha/dadosDoMenu'
+import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { EQUIPES, ESCUDO_DA_YUME, lutaDragonBall, lutaOnePiece, naCasa, RETRATO, type LutaAberta } from './lutaPelaPonte.testkit'
+import { parseBatalhaEstado } from './protocoloDaBatalha'
 
 /** Visão de 7 casas, nenhuma luz no mapa: vulto além de 3,5 casas. A Rosa está na casa 2. */
 const SEM_LUZ = { visionCells: 7 }
@@ -46,5 +49,30 @@ describe.each([
     expect(luta.saidas(`${rota}.estado`).at(-1)).toMatchObject(daFicha('t_bia', { nome: 'Mercador', lado: 'outro' }))
     for (const segredo of ['Yume', 'p_bia', RETRATO.p_bia]) expect(fioDaLuta(luta, rota)).not.toContain(segredo)
     expect(luta.saidas(`${rota}.aliados`)).toEqual([])
+  })
+})
+
+describe('E: o lado na luta da carta disfarçada, One Piece', () => {
+  /** As cartas que a tela da Ana tem, lidas do fio como ela lê. */
+  const cartasDaAna = (luta: LutaAberta) => parseBatalhaEstado(luta.saidas('batalha.estado').at(-1))?.estado?.cartas ?? []
+  const carta = (luta: LutaAberta, tokenId: string) => cartasDaAna(luta).find((candidata) => candidata.tokenId === tokenId)
+  /** A mira da Ana, montada do recorte que ela recebeu. */
+  const mira = (luta: LutaAberta) => {
+    const cartas = cartasDaAna(luta)
+    const alvos = alvosDoRecorte({ cartas, quemAge: carta(luta, 't_ana') ?? null, personagens: [], sistema: SISTEMA_ONE_PIECE, nomeDe: () => '', imagemDe: () => null })
+    return Object.fromEntries(alvos.map((alvo) => [alvo.tokenId, { lado: alvo.lado, motivo: alvo.motivo ?? null }]))
+  }
+
+  it('a carta do disfarçado não traz o lado, e a mira segue certa: o aliado em vulto do lado dela, o adversário do outro', async () => {
+    const luta = await lutaOnePiece({ mapa: SEM_LUZ, fichas: { t_bia: A_5_CASAS, t_caio: { y: naCasa(7) } } })
+    expect(carta(luta, 't_bia')?.ladoNaLuta).toBe(carta(luta, 't_ana')?.ladoNaLuta)
+    expect(carta(luta, 't_caio')).toEqual({ id: 'carta_t_caio', tokenId: 't_caio', nome: '', lado: 'outro' })
+    expect(mira(luta)).toEqual({ t_ana: { lado: 'eu', motivo: null }, t_bia: { lado: 'aliado', motivo: null }, t_caio: { lado: 'outro', motivo: null } })
+  })
+
+  it('o aliado com outro nome sai como uma ficha qualquer, e a Ana ainda pode marcá-lo', async () => {
+    const luta = await lutaOnePiece({ fichas: { t_bia: { publicName: 'Mercador' } } })
+    expect(carta(luta, 't_bia')).toEqual({ id: 'carta_t_bia', tokenId: 't_bia', nome: 'Mercador', lado: 'outro' })
+    expect(mira(luta).t_bia).toEqual({ lado: 'outro', motivo: null })
   })
 })

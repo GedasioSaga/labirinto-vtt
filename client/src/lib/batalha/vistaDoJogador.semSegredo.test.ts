@@ -5,11 +5,11 @@
  * não desfaz o disfarce de um colega (retrato, forma, equipe). O registro do mestre fica como sempre.
  */
 import { describe, expect, it } from 'vitest'
-import type { AjudaPendente, PedidoDeAcao, SeloDaBatalha } from './combate'
+import type { AjudaPendente, InvocadoNaBatalha, PedidoDeAcao, SeloDaBatalha } from './combate'
 import type { Equipe } from './equipes'
 import { motivoDoAlvoProibido, motivoDoReviver } from './doGolpe/motivos'
 import { registroParaJogador, type LinhaDoRegistro } from './registro'
-import { combatentesIniciais, turnosVazios, type AutorDaAcao } from './turnos'
+import { combatentesIniciais, turnosVazios, type AutorDaAcao, type TurnosDaCena } from './turnos'
 import { vistaParaJogador, type ContextoDoJogador } from './vistaDoJogador'
 import { ALGUEM_FORA_DA_VISTA, trocaDeNomes } from './nomesParaOJogador'
 import { traduzirCondicao } from '../condicoes/traducao'
@@ -152,8 +152,8 @@ const provocada = traduzirCondicao({ id: 'cond_provocado', nome: PROVOCADO.nome,
 const SELO_DA_ROSA: SeloDaBatalha = { id: 'selo_provocado', tokenId: 'tok_rosa', nome: provocada.nome, turnos: 2, total: 2, ...(provocada.regras === undefined ? {} : { regras: provocada.regras }), ...(provocada.posPor === undefined ? {} : { posPor: provocada.posPor }) }
 
 /** O recorte da Rosa, com os nomes que a tela dela mostra. */
-function recorteDaRosa(nomes: Record<string, string>, registro: readonly LinhaDoRegistro[] = []) {
-  const turnos = { ...turnosVazios(), cartas, vez: 'carta_rosa', selos: [SELO_DA_ROSA], formas: { [YUME]: { cartaoId: FORMA.id, imagem: RETRATO_DA_YUME } } }
+function recorteDaRosa(nomes: Record<string, string>, registro: readonly LinhaDoRegistro[] = [], aMais: Partial<TurnosDaCena> = {}) {
+  const turnos = { ...turnosVazios(), cartas, vez: 'carta_rosa', selos: [SELO_DA_ROSA], formas: { [YUME]: { cartaoId: FORMA.id, imagem: RETRATO_DA_YUME } }, ...aMais }
   return vistaParaJogador(
     { turnos, registro, regras: null },
     {
@@ -216,8 +216,17 @@ describe('vazamento 5: o disfarce do colega', () => {
     expect(recorte.retratos).toBeUndefined()
     expect(recorte.aparencias).toBeUndefined()
     expect(JSON.stringify(recorte)).not.toContain(YUME)
-    // O lado NA LUTA fica (um número): é por ele que a mira cura a colega no escuro, como o host confere.
-    expect(carta?.ladoNaLuta).toBe(recorte.cartas.find((outra) => outra.tokenId === 'tok_rosa')?.ladoNaLuta)
+    // O número do lado NA LUTA também não: "outro", do lado da Rosa e sem a vida só acontecia com ficha de jogador.
+    expect(carta).not.toHaveProperty('ladoNaLuta')
+  })
+
+  it('o bando do disfarçado também não diz de que lado luta', () => {
+    const lobo: InvocadoNaBatalha = { tokenId: 'tok_lobo', personagemId: 'p_lobo', donoTokenId: 'tok_yume', donoPersonagemId: YUME, cartaoId: 'c', opcao: '', ultra: false, nome: 'Lobo', blocos: 4, dano: 10, pedidoId: 'p', linhaDoPedido: 'l', linhaId: 'l2' }
+    const doBando = (nome: string) =>
+      recorteDaRosa({ tok_rosa: 'Rosa', tok_yume: nome, tok_lobo: 'Lobo' }, [], { cartas: [...cartas, { id: 'bando_yume', tokenId: 'bando_yume', personagemId: null, bando: { donoTokenId: 'tok_yume' } }], invocados: [lobo] }).cartas.find((carta) => carta.bando !== undefined)
+    expect(doBando('Yume')).toHaveProperty('ladoNaLuta')
+    expect(doBando('Mercador')).toMatchObject({ nome: 'Bando de Mercador', lado: 'outro' })
+    expect(doBando('Mercador')).not.toHaveProperty('ladoNaLuta')
   })
 
   it('a linha da ficha e o nome de quem joga também não contam de quem é o disfarce', () => {

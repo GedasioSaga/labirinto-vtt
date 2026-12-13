@@ -101,8 +101,14 @@ describe('vazamento 5 no Dragon Ball: o disfarce do colega', () => {
     expect(carta).not.toHaveProperty('fotoDaForma')
     expect(carta).not.toHaveProperty('personagemId')
     expect(JSON.stringify(vista)).not.toContain('Vegeta')
-    // O lado da luta fica: é por ele que a tela separa quem ele ajuda de quem ele ataca, como o host confere.
-    expect(carta?.mesmoLado).toBe(true)
+    // O lado da luta fica: é por ele que a tela lista quem ele ajuda e quem ele ataca. Não conta que é de um jogador: a
+    // carta do NPC que o mestre pôs do lado deles sai igual, campo por campo.
+    const { cena, fichas } = batalha()
+    const raditz = cena.combatentes['t-raditz']
+    if (raditz === undefined) throw new Error('sem Raditz')
+    const comNpcAliado = { ...cena, combatentes: { ...cena.combatentes, 't-raditz': { ...raditz, lado: 'pj' as const, condicoes: [] } } }
+    const doNpc = vistaParaJogadorDBT(comNpcAliado, fichas, ctxDoGoku({ 't-goku': 'Goku', 't-raditz': nome })).cartas.find((outra) => outra.tokenId === 't-raditz')
+    expect({ ...carta, tokenId: 't', iniciativa: 0 }).toEqual({ ...doNpc, tokenId: 't', iniciativa: 0 })
   })
 })
 
