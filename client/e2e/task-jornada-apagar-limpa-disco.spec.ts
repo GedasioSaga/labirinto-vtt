@@ -27,7 +27,7 @@
 // `evaluate` que mude estado do app.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro, abrirNoMapa } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
 
 /** 64x64 px, vermelho chapado — PNG de verdade, para o pipeline de
  *  `lib/imageImport.ts` rodar inteiro e gravar bytes de verdade na pasta. */
@@ -237,6 +237,17 @@ async function imagensNaPastaDoAcervo(page: Page): Promise<string[]> {
 // Gestos que a pessoa faz
 // ───────────────────────────────────────────────────────────────────────────
 
+/**
+ * Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026), nem o que
+ * vem do acervo: ela o escolhe na lista "Neste mapa" da página Ficha, e a ficha
+ * dele abre (a câmera vai até ele).
+ */
+async function escolherNaFicha(page: Page, nome: string): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Ficha')
+  await livroDoMestre(page).getByRole('button', { name: `${nome} Token` }).click()
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+}
+
 /** "Adicionar token" → nome → "Escolher imagem..." → diálogo do sistema. */
 async function criarTokenComFoto(page: Page, nome: string): Promise<void> {
   await page.getByRole('button', { name: 'Adicionar token', exact: true }).click()
@@ -244,7 +255,7 @@ async function criarTokenComFoto(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 20 })
   await campo.press('Enter')
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
+  await escolherNaFicha(page, nome)
 
   await abrirNoMapa(page)
   await page.getByRole('button', { name: 'Escolher imagem...' }).click()
@@ -265,6 +276,8 @@ async function guardarNoAcervoELimparOMapa(page: Page, nome: string): Promise<vo
 /** Apagar pelo caminho da tela: o × do item, e a confirmação que repete o nome. */
 async function apagarDaEstante(page: Page, nome: string): Promise<void> {
   await abrirPaginaDoLivro(page, 'Acervo')
+  // Desde 27/11/2026 as ações da linha só acendem (e só pegam clique) com o ponteiro em cima dela.
+  await page.getByRole('button', { name: `Colocar ${nome} no mapa` }).hover()
   await page.getByRole('button', { name: `Apagar ${nome} do acervo` }).click()
   await page.getByRole('button', { name: `Apagar ${nome} para sempre` }).click()
 }
