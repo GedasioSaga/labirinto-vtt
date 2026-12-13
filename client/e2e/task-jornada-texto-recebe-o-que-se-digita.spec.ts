@@ -124,6 +124,12 @@ async function telaEstavel(page: Page, caixa: Caixa, ponto: Ponto): Promise<Foto
   return anterior
 }
 
+/** O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera 1:1, em que os dois pontos caem no mesmo lugar da célula. */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 /** Pega a ferramenta Texto e confere na tela que ela ficou na mão. */
 async function pegarFerramentaTexto(page: Page): Promise<void> {
   await botaoDaFerramenta(page, 'Texto').click()
@@ -174,6 +180,7 @@ test('CONTROLE POSITIVO: o rótulo aparece onde se clica e o campo do painel mud
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await cameraUmParaUm(page)
   const caixa = await caixaDoCanvas(page)
   expect(
     Math.min(caixa.width, caixa.height),
@@ -216,6 +223,7 @@ test('com a ferramenta Texto, digitar no mapa escreve no rótulo e não troca de
   page.on('pageerror', (e) => erros.push(e.message))
 
   await enterEditor(page)
+  await cameraUmParaUm(page)
   const caixa = await caixaDoCanvas(page)
   await pegarFerramentaTexto(page)
 
