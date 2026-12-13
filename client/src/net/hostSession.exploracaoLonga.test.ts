@@ -108,12 +108,14 @@ describe('exploração em aventura longa', () => {
 
   it('Mina +20 quadrados: explorado no mesmo lugar, faixa nova preta, e a planta da faixa nova não chega', () => {
     const s = mesa(['carla'])
-    s.broadcast({ open: naMina(mina(30, [ficha('carla', CANTO.x, CANTO.y)])), background: [] })
-    s.broadcast({ open: naMina(mina(30, [ficha('carla', LONGE.x, LONGE.y)])), background: [] })
-    // O mestre aumenta a Mina 20 quadrados para a direita e desenha um túnel lá, no escuro.
-    const TUNEL_NOVO = linha('tunel-novo', 2200, 100, 2400, 100)
     const CORREDOR_DO_CANTO = linha('corredor-canto', 100, 250, 200, 250)
-    const maior = mina(50, [ficha('carla', LONGE.x, LONGE.y)], GRADE, [TUNEL_NOVO, CORREDOR_DO_CANTO])
+    s.broadcast({ open: naMina(mina(30, [ficha('carla', CANTO.x, CANTO.y)], GRADE, [CORREDOR_DO_CANTO])), background: [] })
+    s.broadcast({ open: naMina(mina(30, [ficha('carla', LONGE.x, LONGE.y)], GRADE, [CORREDOR_DO_CANTO])), background: [] })
+    // O mestre aumenta a Mina 20 quadrados para a direita e desenha um túnel lá, no escuro. Desenha também uma passagem no
+    // canto que ela já deixou: desde a 0.6.39 a lembrança atravessa o aumento do mapa, e ela não vê o que não viu nascer.
+    const TUNEL_NOVO = linha('tunel-novo', 2200, 100, 2400, 100)
+    const PASSAGEM_DEPOIS = linha('passagem-depois', 100, 350, 200, 350)
+    const maior = mina(50, [ficha('carla', LONGE.x, LONGE.y)], GRADE, [TUNEL_NOVO, CORREDOR_DO_CANTO, PASSAGEM_DEPOIS])
     const r = s.broadcast({ open: naMina(maior), background: [] })
     const snap = snapshotDe(r, 'c1')
     const exp = exploradoDe(r)
@@ -121,9 +123,10 @@ describe('exploração em aventura longa', () => {
     expect(isPointExplored(exp, CANTO)).toBe(true)
     expect(isPointExplored(exp, { x: 2000, y: 250 })).toBe(false)
     expect(isPointExplored(exp, { x: 2300, y: 100 })).toBe(false)
-    // O corredor do canto que ela conhece chega; o túnel novo no escuro, não.
+    // O corredor do canto que ela viu chega; o túnel no escuro e a passagem feita depois que ela saiu, não.
     expect(snap.map.lines.map((l) => l.id)).toEqual(['corredor-canto'])
     expect(JSON.stringify(r.outbound)).not.toContain('tunel-novo')
+    expect(JSON.stringify(r.outbound)).not.toContain('passagem-depois')
   })
 
   it('trocar a grade é outro mapa: a memória recomeça do zero', () => {

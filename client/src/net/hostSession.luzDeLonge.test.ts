@@ -58,7 +58,9 @@ describe('fio da Duda: luz vista de longe', () => {
     const pico = mapa({ tokens: [ficha('duda', 200), ficha('vigia', 2500)], lights: [FAROL] })
     const s = mesaCom(pico)
     const noFio = mapaNoFio(s.broadcast(pico))
-    expect(noFio.lights.map((l) => [l.id, l.x, l.y, l.radius])).toEqual([['farol', 2500, 500, 0]])
+    expect(noFio.lights.map((l) => [l.x, l.y, l.radius])).toEqual([[2500, 500, 0]])
+    // O id de sempre diria de quem é a luz a quem já viu a ficha de perto (0.6.39, `luzSemDono`).
+    expect(noFio.lights.map((l) => l.id)).not.toContain('farol')
     expect(noFio.tokens.map((t) => t.id)).toEqual(['duda'])
     expect(JSON.stringify(noFio)).not.toContain('vigia')
   })
