@@ -13,7 +13,19 @@ import { cpus } from 'node:os'
 
 /** Marca o processo do navegador desta medida: os filhos dele são achados pelo processo pai. */
 const MARCA_DO_NAVEGADOR = '--b2-lutas-em-paralelo'
-test.use({ trace: 'off', video: 'off', screenshot: 'off', launchOptions: { args: [MARCA_DO_NAVEGADOR] } })
+test.use({
+  trace: 'off',
+  video: 'off',
+  screenshot: 'off',
+  // SOMA a marca ao que o playwright.config.ts escolheu: um `launchOptions` fixo aqui apagava o `executablePath` do
+  // `LAB_NAVEGADOR`, e o Playwright procurava o navegador da revisão dele, que esta máquina não tem.
+  launchOptions: [
+    async ({ launchOptions }, use) => {
+      await use({ ...launchOptions, args: [...(launchOptions.args ?? []), MARCA_DO_NAVEGADOR] })
+    },
+    { scope: 'worker' },
+  ],
+})
 
 const FOLHA = '/b2-lutas-em-paralelo.html'
 const LUTAS = 500
