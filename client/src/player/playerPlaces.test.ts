@@ -124,11 +124,12 @@ describe('rememberPlace: a lista de lugares visitados', () => {
 })
 
 describe('rememberPlace: zona oculta do mestre', () => {
+  /** Cobre só um canto da Sala, que segue à vista: a Sala que mora na zona nem sai do mestre. */
   const ZONA: RegionPoint[] = [
     { x: 400, y: 0 },
     { x: 1000, y: 0 },
-    { x: 1000, y: 1000 },
-    { x: 400, y: 1000 },
+    { x: 1000, y: 400 },
+    { x: 400, y: 400 },
   ]
 
   function cripta(zonaAtiva: boolean): MapData {
@@ -155,29 +156,31 @@ describe('rememberPlace: zona oculta do mestre', () => {
     }
   }
 
-  it('explorou, o mestre ligou a zona por cima: o lugar guarda a zona do snapshot, porque o explorado e a Sala não esquecem', () => {
+  it('explorou, o mestre ligou a zona por cima: o lugar lembrado é o de antes, sem nada que marque a zona', () => {
     const exp = createExploration({ width: 1000, height: 1000, grid: 50 })
     const antes = filterMapForPlayer(cripta(false), 'p1', { p1: ['t'] }, 400, exp)
     markRings(exp, antes.vision)
     const depois = filterMapForPlayer(cripta(true), 'p1', { p1: ['t'] }, 400, exp)
     markRings(exp, depois.vision)
-    // Por que a miniatura precisa da zona: a célula de dentro continua explorada e a Sala sai inteira.
-    expect(isPointExplored(exp, { x: 420, y: 420 })).toBe(true)
+    // A zona é chão comum para ele (0.6.39): a célula de dentro continua explorada e a Sala sai inteira.
+    expect(isPointExplored(exp, { x: 420, y: 320 })).toBe(true)
     expect(placeSketch(depois.map).rooms[0]?.points.map((p) => p.x)).toContain(500)
 
     const [lugar] = rememberPlace([], 'l1', depois.map, exp, depois.concealed, undefined)
     if (lugar === undefined) throw new Error('sem lugar')
-    expect(lugar.concealed).toEqual([ZONA])
-    // Cópia: o snapshot seguinte não mexe no que ficou guardado.
-    expect(lugar.concealed[0]).not.toBe(depois.concealed[0])
+    // Cobrir a miniatura de preto diria onde o mestre esconde alguma coisa.
+    expect(lugar.concealed).toEqual([])
+    expect(lugar).toEqual(rememberPlace([], 'l1', antes.map, exp, antes.concealed, undefined)[0])
     // Nem o nome da zona nem o da Sala entram no que o lugar guarda.
     expect(JSON.stringify(lugar)).not.toContain('Cofre')
   })
 
-  it('o mestre revelou a zona e ele voltou: a cobertura sai; anel sem área nunca entra', () => {
+  it('mestre de versão antiga ainda manda a zona: a cobertura entra como cópia e sai quando ele revela; anel sem área nunca entra', () => {
     const [comZona] = rememberPlace([], 'l1', cripta(true), undefined, [ZONA, [{ x: 0, y: 0 }, { x: 10, y: 10 }]], undefined)
     if (comZona === undefined) throw new Error('sem lugar')
     expect(comZona.concealed).toEqual([ZONA])
+    // Cópia: o snapshot seguinte não mexe no que ficou guardado.
+    expect(comZona.concealed[0]).not.toBe(ZONA)
     const [revelado] = rememberPlace([comZona], 'l1', cripta(false), undefined, [], undefined)
     expect(revelado?.number).toBe(1)
     expect(revelado?.concealed).toEqual([])

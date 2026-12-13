@@ -138,21 +138,26 @@ describe('névoa: o jogador só recebe os riscos junto do que ele conhece', () =
     expect(view.map.penhascos).toBeUndefined()
   })
 
-  it('a costa que entra numa zona oculta: nenhum ponto de dentro dela sai, nem a folga da ponta', () => {
-    // Ana bem perto da costa conhece a terra dos dois lados de uma enseada que é zona oculta.
+  it('a costa que atravessa uma zona oculta sai inteira, sem corte na borda; a que mora dentro dela não sai', () => {
+    // Ana bem perto da costa conhece a terra dos dois lados de uma enseada que é zona oculta. Cortar o risco na
+    // borda da zona (até a 0.6.38) desenhava o contorno dela na costa.
     const anaNaCosta: Token = { ...ANA, x: 300, y: 500 }
     const ZONA = retangulo(245, 500, 355, 700)
     const naZona = (p: RegionPoint): boolean => p.x > 245 && p.x < 355 && p.y > 500 && p.y < 700
     const comZona: MapData = {
       ...mestre,
       tokens: [anaNaCosta],
-      penhascos: [risco('enseada', 'riscar', 0, 600, 600)],
+      penhascos: [risco('enseada', 'riscar', 0, 600, 600), risco('gruta', 'riscar', 280, 320, 650)],
       concealZones: [{ id: 'z1', name: 'Enseada', revealed: false, points: ZONA }],
     }
-    const view = filterMapForPlayer(comZona, 'p1', { p1: ['ana'] }, 400)
-    const pontos = (view.map.penhascos ?? []).flatMap((t) => t.pontos)
-    expect(pontos.length).toBeGreaterThan(0)
-    expect(pontos.filter(naZona)).toEqual([])
+    const penhascosDe = (mapa: MapData): MapData['penhascos'] => filterMapForPlayer(mapa, 'p1', { p1: ['ana'] }, 400).map.penhascos
+    const recebidos = penhascosDe(comZona) ?? []
+    expect(recebidos.flatMap((t) => t.pontos).some(naZona)).toBe(true)
+    expect(JSON.stringify(recebidos)).not.toContain('gruta')
+    const semZona: MapData = { ...comZona, concealZones: [] }
+    // Controle: sem a zona a gruta chegaria; o que a esconde é morar nela, não a distância.
+    expect(JSON.stringify(penhascosDe(semZona))).toContain('gruta')
+    expect(recebidos).toEqual(penhascosDe({ ...semZona, penhascos: comZona.penhascos?.slice(0, 1) }))
   })
 
   it('mapa sem penhasco: o recorte não ganha a chave', () => {

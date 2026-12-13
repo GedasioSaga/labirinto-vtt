@@ -4,7 +4,9 @@
  *
  * SEGURANÇA: com a cena livre a visão da ficha passa da borda do Chão e chega
  * ao esconderijo do mestre (`lib/__fixtures__/foraDoChao.ts`). Nada de dentro
- * dele pode sair no pacote, e a memória do explorado não pode marcar o lugar.
+ * dele pode sair no pacote, e a memória do explorado não pode marcar o lugar:
+ * na zona oculta (0.6.39) e na sala secreta fechada, o lugar é chão comum, e o
+ * pacote inteiro é o da mesma cena sem o esconderijo.
  * `lib/fogFilter.foraDoChao.test.ts` prova que o recorte é o da cena sem Chão.
  */
 import { describe, expect, it } from 'vitest'
@@ -32,13 +34,15 @@ function snapshotPara(r: HostResult, clientId: string): Extract<HostMessage, { t
 }
 
 /**
- * A MESMA cena sem a sala secreta e sem nada do que mora nela (a Sala, os muros dela e todo item de `ESCONDIDOS`):
- * é como o jogador vê a sala FECHADA, chão vazio (N3, caça de 12/11/2026, `873686fc`).
+ * A MESMA cena sem o esconderijo e sem nada do que mora nele (a zona, a Sala secreta, os muros dela e todo item de
+ * `ESCONDIDOS`): é como o jogador vê a sala FECHADA (N3, caça de 12/11/2026, `873686fc`) e a zona oculta (0.6.39),
+ * chão vazio.
  */
-function semASalaSecreta(cena: MapData): MapData {
+function semOEsconderijo(cena: MapData): MapData {
   const fica = (item: { id: string }): boolean => !ESCONDIDOS.includes(item.id)
   return {
     ...cena,
+    concealZones: [],
     regions: cena.regions.filter((r) => r.secret !== true),
     walls: cena.walls.filter((w) => w.regionId !== 'sala-secreta' && fica(w)),
     floor: cena.floor.filter(fica),
@@ -68,16 +72,17 @@ describe('SEGURANÇA: cena com Chão e Fora do Chão LIVRE, pela rede', () => {
     if (explorado === null) return
     // Controle: fora do Chão, à vista, a névoa levantou...
     expect(isPointExplored(explorado, LA_FORA)).toBe(true)
-    if (tipo === 'sala secreta fechada') {
-      // ...e a sala secreta FECHADA é chão vazio na memória, como na visão (N3): nem a Sala nem os muros dela
-      // saem, e o pacote inteiro (explorado incluso) é o da mesma cena sem a sala. Antes, o lugar dela ficava
-      // sem marcar: um buraco preto com o formato exato da sala.
-      for (const daSala of ['sala-secreta', '"muro-']) expect(json, `vazou ${daSala}`).not.toContain(daSala)
-      const semASala = semASalaSecreta(cena)
-      expect(snap).toEqual(snapshotPara(mesa(semASala).broadcast(semASala), 'c1'))
+    if (tipo !== 'teto fechado') {
+      // ...e a zona oculta e a sala secreta FECHADA são chão vazio na memória, como na visão (N3 e 0.6.39): nem a
+      // zona, nem a Sala, nem os muros dela saem, e o pacote inteiro (explorado incluso) é o da mesma cena sem o
+      // esconderijo. Antes, o lugar ficava sem marcar: um buraco preto com o formato exato dele.
+      for (const doLugar of ['sala-secreta', '"muro-', 'Tesouro do mestre']) expect(json, `vazou ${doLugar}`).not.toContain(doLugar)
+      expect(isPointExplored(explorado, DENTRO)).toBe(true)
+      const semNada = semOEsconderijo(cena)
+      expect(snap).toEqual(snapshotPara(mesa(semNada).broadcast(semNada), 'c1'))
       return
     }
-    // ...dentro da zona oculta e do teto fechado, não.
+    // ...dentro do teto fechado, não.
     expect(isPointExplored(explorado, DENTRO)).toBe(false)
   })
 })

@@ -178,7 +178,8 @@ describe('task-player-map: mapa pequeno, o último snapshot do fio é a tela de 
 })
 
 describe('task-conceal-zone: mapa pequeno, Revelar chega como snapshot inteiro', () => {
-  function buildMap(revealed: boolean): MapData {
+  /** `nenhuma` = a mesa que nunca teve a zona nem a Sentinela que o mestre pôs dentro dela. */
+  function buildMap(estado: 'ativa' | 'revelada' | 'nenhuma'): MapData {
     const room: Region = {
       id: 'r-salao',
       points: [
@@ -196,7 +197,7 @@ describe('task-conceal-zone: mapa pequeno, Revelar chega como snapshot inteiro',
     const zone: ConcealZone = {
       id: 'zona-e2e',
       name: 'Galeria escondida',
-      revealed,
+      revealed: estado === 'revelada',
       points: [
         { x: 50, y: 50 },
         { x: 950, y: 50 },
@@ -207,25 +208,36 @@ describe('task-conceal-zone: mapa pequeno, Revelar chega como snapshot inteiro',
     return {
       ...createEmptyMap('m-zona', 'Zona oculta', 20, 12, GRID),
       regions: [room],
-      tokens: [token('tok-a', 'Heroi', 500, 450), token('tok-c', 'Espiao', 600, 150)],
-      concealZones: [zone],
+      tokens: [token('tok-a', 'Heroi', 500, 450), token('tok-c', 'Espiao', 600, 150), ...(estado === 'nenhuma' ? [] : [token('tok-npc', 'Sentinela', 400, 150)])],
+      concealZones: estado === 'nenhuma' ? [] : [zone],
     }
   }
 
-  it('zona ativa esconde o Espião; depois de Revelar o último snapshot tem o Espião e concealed vazio', () => {
-    const mesa = mesaDeSpec(buildMap(false))
+  /** A Ana com o Heroi fora da zona; o Espião, dentro dela, é da Bia. */
+  function mesaCom(estado: 'ativa' | 'nenhuma') {
+    const mesa = mesaDeSpec(buildMap(estado))
     mesa.entraBia('tok-c')
     mesa.session.assignToken(mesa.anaId, 'tok-a')
-    mesa.transmite(buildMap(false))
-    const hidden = mesa.lastSnapshot()
-    expect(JSON.stringify(hidden)).not.toContain('tok-c')
-    expect(hidden.concealed).toHaveLength(1)
+    mesa.transmite(buildMap(estado))
+    return mesa
+  }
 
-    mesa.transmite(buildMap(true))
+  it('zona ativa: o Espião da Bia chega, a Sentinela do mestre não, e o fio é o da mesa sem zona nenhuma', () => {
+    const mesa = mesaCom('ativa')
+    const hidden = mesa.lastSnapshot()
+    expect(hidden.map.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c'])
+    expect(hidden.concealed).toEqual([])
+    // Mensagem por mensagem: o polígono, o nome ou o corte na borda da zona, em qualquer campo, quebraria aqui.
+    expect(mesa.sent).toEqual(mesaCom('nenhuma').sent)
+  })
+
+  it('depois de Revelar, o último snapshot tem a Sentinela, e concealed segue vazio', () => {
+    const mesa = mesaCom('ativa')
+    mesa.transmite(buildMap('revelada'))
     const shown = mesa.lastSnapshot()
     expect(mesa.sent.at(-1)).toBe(shown)
-    expect(JSON.stringify(shown)).toContain('tok-c')
     expect(shown.concealed).toEqual([])
-    expect(mesa.conexao.getState().map?.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c'])
+    expect(shown.map.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c', 'tok-npc'])
+    expect(mesa.conexao.getState().map?.tokens.map((t) => t.id).sort()).toEqual(['tok-a', 'tok-c', 'tok-npc'])
   })
 })
