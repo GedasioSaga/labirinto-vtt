@@ -41,7 +41,8 @@ async function resetMap(page: Page) {
   await page.evaluate(async () => {
     const mapFactory = await import('/src/lib/mapFactory.ts')
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapFactory.createEmptyMap('map_e2e_jornada_gestos', 'E2E Jornada', 30, 20, 64))
+    // O mapa novo nasce com a grade à mostra desde 26/11/2026 (039f5bc91); aqui ela fica desligada: a régua lê o fundo liso.
+    mod.useMapStore.getState().loadMap({ ...mapFactory.createEmptyMap('map_e2e_jornada_gestos', 'E2E Jornada', 30, 20, 64), showGrid: false })
     mod.useMapStore.getState().setActiveTool('select')
   })
 }
@@ -104,9 +105,9 @@ async function avisosVisiveis(page: Page): Promise<string[]> {
  * Cria um token pelo ÚNICO caminho que a interface oferece hoje: o botão
  * "Adicionar token" do painel (a ferramenta Token da barra está escondida por
  * `FEATURES.tokenTool`, lib/features.ts). Nada de `addToken` na store — o
- * gesto existe na tela. O token nasce no centro da vista e já selecionado
- * (App.tsx:806), então a posição não é escolhida aqui: é LIDA depois, da
- * tela, para o arrasto começar em cima do que foi desenhado.
+ * gesto existe na tela. O token nasce no centro da vista, então a posição não
+ * é escolhida aqui: é LIDA depois, para o arrasto começar em cima do que foi
+ * desenhado. Ele nasce SEM seleção (decisão 15 de 12/11/2026, 804ebc558).
  */
 async function criarTokenPeloPainel(page: Page): Promise<{ x: number; y: number }> {
   await page.getByRole('button', { name: 'Adicionar token', exact: true }).click()
@@ -144,9 +145,19 @@ async function caixaDoCanvas(page: Page) {
   return box
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page): Promise<void> {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -220,6 +231,12 @@ test('2. arrastar um token com a ferramenta Selecionar leva o token para onde o 
   const bordaOrigem = { x: origem.x - 32, y: origem.y }
   const bordaDestino = { x: destino.x - 32, y: destino.y }
 
+  // O token nasce sem seleção: quem quer a moldura clica nele com Selecionar.
+  await ferramenta(page, 'Selecionar')
+  await page.mouse.click(origem.x, origem.y)
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' }), 'o clique no token deveria selecioná-lo').toBeVisible()
+  await page.waitForTimeout(PAINT_MS)
+
   const pixelDoToken = await pixelDaTela(page, origem.x, origem.y)
   const pixelDaMoldura = await pixelDaTela(page, bordaOrigem.x, bordaOrigem.y)
   const fundoDoDestino = await pixelDaTela(page, destino.x, destino.y)
@@ -228,7 +245,6 @@ test('2. arrastar um token com a ferramenta Selecionar leva o token para onde o 
   expect(pixelDoToken.equals(fundoDoDestino), 'sanidade: o token precisa estar desenhado na origem').toBe(false)
   expect(pixelDaMoldura.equals(pixelDoToken), 'sanidade: a moldura tem cor diferente do miolo do token').toBe(false)
 
-  await ferramenta(page, 'Selecionar')
   await arrastar(page, origem, destino)
 
   // O token está DESENHADO onde o ponteiro soltou.
@@ -278,7 +294,7 @@ test('3a. clicar com a ferramenta Porta a ~8 px de uma parede fina cria a porta 
   const box = await caixaDoCanvas(page)
 
   await ferramenta(page, 'Parede')
-  await arrastar(page, { x: box.x + 300, y: box.y + 320 }, { x: box.x + 700, y: box.y + 320 })
+  await arrastar(page, { x: box.x + 400, y: box.y + 320 }, { x: box.x + 700, y: box.y + 320 })
 
   const cliqueX = box.x + 512
   const cliqueY = box.y + 320 + 8 // 8 px abaixo da linha
@@ -314,7 +330,7 @@ test('3b. clique da ferramenta Porta que erra a parede explica na tela por que n
   const box = await caixaDoCanvas(page)
 
   await ferramenta(page, 'Parede')
-  await arrastar(page, { x: box.x + 300, y: box.y + 320 }, { x: box.x + 700, y: box.y + 320 })
+  await arrastar(page, { x: box.x + 400, y: box.y + 320 }, { x: box.x + 700, y: box.y + 320 })
 
   const avisosAntes = await avisosVisiveis(page)
 
@@ -348,7 +364,7 @@ test('3b. clique da ferramenta Porta que erra a parede explica na tela por que n
 // (roomOps.ts:25). Errar por pouco é o caso NORMAL. Errar por pouco não pode
 // custar a seleção nem jogar a vista inteira para o lado — o usuário perde
 // o que estava fazendo e não entende o que aconteceu.
-// Prova na tela: o botão "Apagar região selecionada" continua lá (a sala
+// Prova na tela: o botão "Apagar sala selecionada" continua lá (a sala
 // continua selecionada) e o canto oposto da sala — a âncora de qualquer
 // resize legítimo — continua desenhado no mesmo lugar (a vista não andou).
 // Sala de 400,300 a 700,500 (não de 300): o livro do mestre (fatia 2) cobre a janela até x 326.
@@ -362,7 +378,7 @@ async function desenharSalaESelecionar(page: Page, box: { x: number; y: number }
   await page.keyboard.press('Escape')
   await ferramenta(page, 'Selecionar')
   await page.mouse.click(box.x + 550, box.y + 400)
-  await expect(page.getByRole('button', { name: /Apagar|Nada selecionado/ })).toHaveText('Apagar região selecionada')
+  await expect(page.getByRole('button', { name: /Apagar|Nada selecionado/ })).toHaveText('Apagar sala selecionada')
   await page.waitForTimeout(PAINT_MS)
 }
 
@@ -385,7 +401,7 @@ for (const erro of [6, 14]) {
     // estragos distintos do mesmo gesto — o relatório mostra os dois.
     await expect
       .soft(page.getByRole('button', { name: /Apagar|Nada selecionado/ }), `errar a alça por ${erro} px não pode desselecionar a sala`)
-      .toHaveText('Apagar região selecionada')
+      .toHaveText('Apagar sala selecionada')
 
     const ancoraDepois = await recorteDaTela(page, recorte.x, recorte.y, recorte.w, recorte.h)
     expect
