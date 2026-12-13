@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 12/12/2026 14:52.
+Atualizado em 12/12/2026 21:50.
 
 ## Objetivo
 Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase por fase, partindo da 0.6.35 (aceita). O programa tem de ficar legível para o Claude:
@@ -12,10 +12,12 @@ Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase 
 - **Fases 0 e 1 FEITAS.** v0.6.36 PUBLICADA em 11/12 01:00.
 - **Fase 2 FEITA.** v0.6.37 PUBLICADA em 11/12 04:03, com a trava. Regras em `client/src/regras/`, rede tolerante em `lib/fio/`, gravação com versão, mesa no `adventure.json`, batalha no Recuperar.
 - **Fase 3: gigantes partidos.** Workflow wf_a08590b1-1f8, 48 agentes, 0 erros. A guarda dá 0 e 0, e a base foi zerada (6e80f73). As telas falam com a rede por `client/src/servicos/` e `client/src/tipos/rede.ts`.
-- **Fim da Fase 3 rodando**: workflow wf_a6ba135b-1aa, lançado em 12/12 14:50 na sessão 8e7ff01e. Ele substitui o wf_8d587b31-615, que morreu às 02:29 porque o Windows reiniciou para atualizar.
-  - Documentos: FEITOS antes da queda (ab0492e0b, 9e5cf9a22, 79fe2f9ba, 359970609 e 7910652c7).
-  - Código morto: `scripts/codigo-morto.cjs` (d945b13cb) lista o que sobra, e a remoção vai em 5 grupos, um de cada vez. O grupo 1 ficou com 43 arquivos sem commit, e o agente novo termina dali.
-  - E2E: só depois do código morto, em 4 lotes. Os 147 vermelhos conhecidos viram passa-agora, consertado, apagado, bug-do-app ou sem-diagnóstico. A lista para o dono vai para `docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md`.
+- **Fim da Fase 3**:
+  - Documentos: FEITOS (ab0492e0b, 9e5cf9a22, 79fe2f9ba, 359970609 e 7910652c7).
+  - Código morto: FEITO, 427 itens em 5 grupos, até a1046c079.
+  - E2E da lista antiga: FEITO, de 147 para 6 (`docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md`, 7e31e7808).
+  - Suíte completa em 12/12 21:42: unidade toda verde (23.587); navegador com 205 vermelhos, 199 fora da lista.
+  - RODANDO: triagem dos 199, workflow wf_63fbe3dc-b36, na sessão 8e7ff01e. Os erros estão em `tmp/triagem/falhas.json`.
 - **Trava**: `node scripts/publicar-versao.cjs --so-trava` confere, nesta ordem, a pasta limpa, a guarda e o teste `client/src/lib/campanhaInteira.idaEVolta.test.ts`.
 - **Comando pesado**: `node scripts/pesado.cjs -- <cmd>`. O dono vivo segura a trava por até 3 h, porque o notebook entra em espera com a tampa fechada.
 - **Disco**: 16 GB livres em 12/12 14:46. O Windows Update comeu espaço em 11/12.
@@ -28,12 +30,9 @@ Cumprir `docs/planos/arrumacao-2026-12/PLANO.md` (/goal do dono de 10/12), fase 
   - 82 branches fora da main.
 
 ## Próximos passos
-1. Esperar o wf_a6ba135b-1aa. Na mesma sessão, retomar com `resumeFromRunId`. Em sessão nova, isso não funciona: conferir `git status` e lançar de novo só o que falta.
-2. Pôr na fila do PEDIDOS os bugs do app achados pelos e2e.
-3. Depois:
-   - `tsc` com exit 0;
-   - a suíte uma vez (`node scripts/teste-rapido.cjs --nivel 2`), com o resultado mostrado ao dono;
-   - `git status` limpo.
+1. Esperar o wf_63fbe3dc-b36. Na mesma sessão, retomar com `resumeFromRunId`. Em sessão nova, conferir `git log -- client/e2e` e lançar só o que falta.
+2. Defeito do app que veio da arrumação: consertado antes de publicar. Defeito antigo: fila do PEDIDOS e `client/e2e/vermelhas-conhecidas.json`.
+3. Rodar de novo os que falharam (ou a suíte inteira, se `client/src` mudou), atualizar `E2E-VERMELHOS.md` e mostrar a lista ao dono. Repetir guarda, rg, tsc e a trava.
 4. Publicar a 0.6.38 pelo caminho de sempre e conferir antes que há disco:
    - worktree `../labirinto-release`, com as junções node_modules;
    - bump (copiar `tmp/rel-0.6.37/bump.cjs` e trocar o número);
