@@ -147,15 +147,17 @@ test('4. interruptores rápidos da grade dentro de Camadas mudam a store', async
   const quick = layersBody.getByRole('group', { name: 'Grade' })
   await expect(quick).toBeVisible()
 
-  // Mapa novo nasce sem grade (minimapa do Resident Evil, 15/09/2026).
-  expect(await getGridState(page)).toEqual({ showGrid: false, snapTargets: { token: false, wall: false, prop: false } })
+  // Mapa novo nasce com a grade à vista (qualidade de vida de 26/11/2026, 039f5bc91).
+  expect(await getGridState(page)).toEqual({ showGrid: true, snapTargets: { token: false, wall: false, prop: false } })
 
   // O input do Toggle fica visualmente escondido (Toggle.tsx); mesmo `force` dos outros specs.
   const showGrid = quick.getByRole('checkbox', { name: 'Mostrar grade', exact: true })
-  await expect(showGrid).not.toBeChecked()
-  await showGrid.click({ force: true })
-  await expect.poll(async () => (await getGridState(page)).showGrid).toBe(true)
   await expect(showGrid).toBeChecked()
+  for (const ligada of [false, true]) {
+    await showGrid.click({ force: true })
+    await expect.poll(async () => (await getGridState(page)).showGrid).toBe(ligada)
+    await expect(showGrid).toBeChecked({ checked: ligada })
+  }
 
   const snapCases = [
     { name: 'Grudar Token no centro', kind: 'token' },
