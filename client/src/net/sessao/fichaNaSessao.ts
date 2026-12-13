@@ -322,6 +322,9 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
    */
   function vultoDeAliadoNaLuta(de: Token, para: Token, scene: HostScene, world: HostWorld): boolean {
     if (tokenPublicNameMode(para.publicName) !== 'same') return false
+    // No Dragon Ball o lado é o do combatente, escolhido pelo mestre em "Quem entra".
+    const daDBT = options.ponteDaBatalhaDBT?.cena(tableSceneKey(scene))?.combatentes
+    if (daDBT !== undefined) return Object.hasOwn(daDBT, de.id) && Object.hasOwn(daDBT, para.id) && daDBT[de.id]?.lado === daDBT[para.id]?.lado
     const turnos = options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos
     if (turnos === undefined) return false
     const temCarta = (token: Token): boolean => turnos.cartas.some((carta) => carta.tokenId === token.id)

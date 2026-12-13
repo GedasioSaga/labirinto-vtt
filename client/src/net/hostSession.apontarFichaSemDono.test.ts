@@ -6,11 +6,15 @@
 import { describe, expect, it } from 'vitest'
 import type { BatalhaEmTurnos, PonteDaBatalha } from '../lib/batalha/ponte'
 import type { Equipe } from '../lib/batalha/equipes'
+import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import { turnosVazios } from '../lib/batalha/turnos'
+import type { PonteDaBatalhaDBT } from '../lib/dbt/batalha/ponte'
+import { SISTEMA_DRAGON_BALL } from '../lib/dbt/sistemaDragonBall'
 import { createEmptyMap } from '../lib/mapFactory'
 import { novoPersonagem, type Personagem } from '../lib/personagem'
 import { SIGNAL_NEUTRAL_COLOR } from '../lib/signals'
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
+import { criarBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import type { MapData, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { PlayerMessage } from './protocol'
@@ -31,10 +35,32 @@ interface Cenario {
   mapa?: Partial<MapData>
   /** A Ana e a ficha apontada têm carta na batalha da cena. */
   luta?: boolean
+  /** A luta é de Dragon Ball, e a ficha apontada entrou nela por este lado. */
+  lutaDBT?: 'pj' | 'npc'
   equipes?: readonly Equipe[]
 }
 
-function mesa({ dono, alvo = {}, mapa = {}, luta = false, equipes }: Cenario) {
+/** A luta Dragon Ball da Ana e do alvo, na store do app; o lado de cada um é o que o mestre escolhe em "Quem entra". */
+function ponteDragonBall(ladoDoAlvo: 'pj' | 'npc'): PonteDaBatalhaDBT {
+  const recusa = (): boolean => false
+  const mesa: MesaDaBatalha = { personagens: () => [], sistema: () => SISTEMA_DRAGON_BALL, equipes: () => [], ajustarPersonagem: recusa, trocarEquipe: recusa }
+  const loja = criarBatalhaDBTStore(mesa, { rolar: () => 10, agora: () => 1000, posicoes: () => null })
+  loja.getState().ligar(CENA, {}, {
+    entrantes: [
+      { tokenId: 'da-ana', personagemId: 'p-ana', nome: 'Ana Pirata', lado: 'pj', npc: false },
+      { tokenId: 'alvo', personagemId: 'p-alvo', nome: 'Kael', lado: ladoDoAlvo, npc: false },
+    ],
+  })
+  return {
+    cena: (chave) => loja.getState().cenas[chave] ?? null,
+    comando: (chave, autor, comando) => loja.getState().comando(chave, autor, comando),
+    desfazer: recusa,
+    registrarAjuste: () => undefined,
+    fichasLidas: (chave) => loja.getState().fichasLidas(chave),
+  }
+}
+
+function mesa({ dono, alvo = {}, mapa = {}, luta = false, lutaDBT, equipes }: Cenario) {
   const personagem = (id: string, tipo: 'jogador' | 'npc', nome: string): Personagem => ({ ...novoPersonagem(SISTEMA_ONE_PIECE, tipo, nome), id })
   const doBruno = dono === 'bruno'
   const map: MapData = {
@@ -80,6 +106,7 @@ function mesa({ dono, alvo = {}, mapa = {}, luta = false, equipes }: Cenario) {
     now: () => 0,
     randomId: () => `id-${(n += 1)}`,
     ponteDaBatalha,
+    ...(lutaDBT === undefined ? {} : { ponteDaBatalhaDBT: ponteDragonBall(lutaDBT) }),
     // As duas respostas da mesa do mestre, como as stores as dão: o NPC nunca recebe o "Usar" e, sem equipe, é o outro lado.
     usarItemFora: (pedido) => (doBruno && pedido.alvoPersonagemId === 'p-alvo' ? { ok: true, texto: 'Ana Pirata usou Poção em Kael' } : { ok: false, motivo: NAO_RECEBE }),
     motivoDoDarNaLuta: () => (luta && !doBruno && equipes === undefined ? 'Na batalha, item só vai para aliado: Kael está do outro lado' : null),
@@ -181,6 +208,13 @@ describe('vulto é só distância: na luta, o aliado do mesmo lado recebe o "Usa
     expect(usarEm({ ...VULTO, dono: 'mestre', luta: true })).toMatchObject(recusado)
     expect(usarEm({ dono: 'bruno', luta: true, alvo: { publicName: 'Mercador' }, equipes: naEquipe('p-ana', 'p-alvo') })).toMatchObject(recusado)
     expect(usarEm({ ...VULTO, dono: 'bruno' })).toMatchObject(recusado)
+  })
+
+  it('no Dragon Ball também: o lado é o da luta, e o outro nome segue recusado', () => {
+    const recusado = { ok: false, motivo: NAO_RECEBE }
+    expect(usarEm({ ...VULTO, dono: 'bruno', lutaDBT: 'pj' })).toMatchObject({ ok: true })
+    expect(usarEm({ ...VULTO, dono: 'bruno', lutaDBT: 'npc' })).toMatchObject(recusado)
+    expect(usarEm({ dono: 'bruno', lutaDBT: 'pj', alvo: { publicName: 'Mercador' } })).toMatchObject(recusado)
   })
 })
 
