@@ -147,7 +147,9 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const map = scene.map
     const mine = existingMemory(playerId, map)
     if (mine === undefined || !inAnyRing(mine.vision, point) || inAnyRing(mine.covered, point)) return false
-    const inSight = new Set(mine.party)
+    // Toda ficha que ele vê, o vulto também: o eco não conta de quem ela é, então não usa `party` (só as de rosto).
+    const minhas = new Set(ownership[playerId] ?? [])
+    const inSight = new Set(mine.tokens.map((t) => t.id).filter((id) => !minhas.has(id)))
     // Sem perigo no mapa, a visão enviada já é a de raio cheio: não recalcula.
     const withoutHazards: MapData | null = hazardsOf(map).length === 0 ? null : { ...map, hazards: [] }
     for (const otherId of byClient.values()) {

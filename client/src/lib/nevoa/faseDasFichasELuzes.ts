@@ -324,9 +324,11 @@ export function faseDasFichasELuzes(ctx: {
   // mestre). Sai só a marca de cada ficha (`marcaABordo`, `regras/veiculo.ts`): nem lugares nem a lista.
   const boardable = new Set(mapaInteiro.tokens.filter((t) => t.veiculo !== undefined && vehicleOf(t) !== null).map((t) => t.id))
   const aboardOf = (tokenId: string): TokenAboard | undefined => (boardable.size === 0 ? undefined : marcaABordo(mapaInteiro, tokenId))
+  const fichasSemDono = new Set<string>()
   const tokens = playerTokens.map((t) => {
     const alert = alerts.get(t.id) ?? null
     if (isFaceless(t)) {
+      fichasSemDono.add(t.id)
       const vulto = tokenAsVulto(t)
       return alert === null ? vulto : { ...vulto, alerta: alert }
     }
@@ -337,6 +339,7 @@ export function faseDasFichasELuzes(ctx: {
     // pela mesma regra da marca de companheiro — vulto e ficha disfarçada saem
     // como ficha comum, porque o pino na cor do dono diria quem está por trás.
     const disfarcada = shadow || tokenPublicNameMode(t.publicName) !== 'same'
+    if (disfarcada && !own) fichasSemDono.add(t.id)
     const seen = tokenForPlayer(t, {
       isOwner: own,
       // Emprestada: o jogador lê o nome que a MESA lê. O de trabalho é do mestre.
@@ -357,5 +360,5 @@ export function faseDasFichasELuzes(ctx: {
     })
     return shadow ? asShadow(seen) : seen
   })
-  return { regionHiddenByMaster, mapWithoutHazards, outroPisoTokenIds, hazardHiddenByMaster, mapTokenIds, deliveredTokenIds, ondas, playerStairs, playerStairIds, sentLights, tokens }
+  return { regionHiddenByMaster, mapWithoutHazards, outroPisoTokenIds, hazardHiddenByMaster, mapTokenIds, deliveredTokenIds, ondas, playerStairs, playerStairIds, sentLights, tokens, fichasSemDono }
 }

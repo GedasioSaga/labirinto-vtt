@@ -190,6 +190,13 @@ export interface PlayerMapView {
    * agora" a todos alcança. NÃO SAI pela rede. Ausente = nenhum.
    */
   perguntasCaladas?: string[]
+  /**
+   * VULTO SEM DONO (0.6.39): ids das fichas deste recorte que saíram sem o rosto
+   * (longe, no escuro) ou com outro nome posto pelo mestre. O host não pode
+   * apontá-las como "ficha de colega" (`partyTokens`, `party.update`): desfaria
+   * o disfarce. NÃO SAI pela rede. Ausente = nenhuma.
+   */
+  fichasSemDono?: ReadonlySet<string>
 }
 
 /**

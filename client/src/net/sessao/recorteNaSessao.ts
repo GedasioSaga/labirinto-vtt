@@ -328,8 +328,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // ENCONTRO MARCADO: a espera DESTE jogador se resolve antes da marca: a que acabou agora não sai marcada.
     const waitEnded = settleWait(playerId, map.id, view)
     const waiting = waitingTokensForPlayer(view, waitingTokenIds())
-    // Só fichas que ele JÁ recebe: a lista não conta quem está no escuro.
-    const partyTokens = view.map.tokens.filter((t) => isOtherPlayersToken(playerId, t.id)).map((t) => t.id)
+    // Só fichas que ele JÁ recebe, e com o rosto: a lista não conta quem está no
+    // escuro nem de quem é o vulto ou a ficha disfarçada.
+    const partyTokens = view.map.tokens.filter((t) => isOtherPlayersToken(playerId, t.id) && view.fichasSemDono?.has(t.id) !== true).map((t) => t.id)
     memory.party = partyTokens
     memory.covered = [...view.concealed, ...view.roofs]
     memory.ocultas = view.concealed

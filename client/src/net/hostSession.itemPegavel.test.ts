@@ -301,10 +301,12 @@ describe('Dar a um colega encostado', () => {
   })
 
   it('o snapshot diz quais fichas vistas são de COLEGAS: NPC do mestre e a própria ficha ficam de fora', () => {
-    const t = mesa(mansao([], [token('diego', 180, 200), token('bruno', 240, 200), token('zumbi', 180, 240), token('carla', 600, 200)]))
-    const envio = t.inicial
+    const fichas = [token('diego', 180, 200), token('bruno', 240, 200), token('zumbi', 180, 240)]
+    const envio = mesa(mansao([], [...fichas, token('carla', 240, 240)])).inicial
     expect(snapshotFor(envio, 'c1').partyTokens).toEqual(['bruno', 'carla'])
     expect(snapshotFor(envio, 'c2').partyTokens).toEqual(['diego', 'carla'])
+    // Longe, a Carla chega como vulto, e a lista não diz que ele é de colega (0.6.39).
+    expect(snapshotFor(mesa(mansao([], [...fichas, token('carla', 600, 200)])).inicial, 'c1').partyTokens).toEqual(['bruno'])
   })
 
   it('SEGURANÇA: ficha de colega que ele não vê não entra na lista', () => {
