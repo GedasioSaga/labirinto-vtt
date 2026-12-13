@@ -29,6 +29,7 @@
 // centroide de tinta), como a mira do mestre sai do que ele enxerga.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 /** O que `locator.screenshot()` devolve — sem @types/node no tsconfig dos e2e. */
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
@@ -60,17 +61,17 @@ const ALTURA_RECORTE = 80
 
 // ------------------------------------------------------ onde o mestre desenha
 
-// Coluna da esquerda (inspetor) ocupa até ~280px e a barra de ferramentas o topo
-// até ~110px: tudo aqui fica no canvas limpo, à direita e abaixo deles.
+// O livro do mestre cobre até x ~330 e a barra de ferramentas, com a dica
+// dela, de y ~610 em diante: tudo aqui fica no canvas limpo, à direita e acima deles.
 const X_INICIO = 400
 const X_FIM = 656
 /** Recorte um pouco mais largo que o lance: a seta passa da ponta. */
 const RECORTE_X0 = 385
 const RECORTE_X1 = 675
 
-const Y_ESCADA_SOBE = 300
-const Y_ESCADA_DESCE = 500
-const Y_PAREDE = 700
+const Y_ESCADA_SOBE = 192
+const Y_ESCADA_DESCE = 320
+const Y_PAREDE = 512
 /** Faixa de busca de cada desenho: o snap de grade pode empurrar o eixo até
  *  meia célula pra qualquer lado, e a faixa dá ±60px de folga. */
 const FAIXAS = {
@@ -78,10 +79,10 @@ const FAIXAS = {
   desce: { y0: Y_ESCADA_DESCE - 60, y1: Y_ESCADA_DESCE + 60 },
   parede: { y0: Y_PAREDE - 40, y1: Y_PAREDE + 40 },
   /** Chão vazio entre a escada de baixo e a parede — controle positivo da diferença. */
-  vazio: { y0: 570, y1: 650 },
+  vazio: { y0: 380, y1: 460 },
 } as const
 
-const CANTO_LONGE = { x: 1220, y: 770 }
+const CANTO_LONGE = { x: 1120, y: 160 }
 
 // --------------------------------------------------------------- leitura da tela
 
@@ -296,6 +297,14 @@ const TETO_EXTRA_DO_GESTO_LONGO_MS = 30_000
 test('o mestre sabe pela TELA que aquilo é uma escada e para que lado ela vai, sem abrir painel nenhum', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_LONGO_MS)
   await enterEditor(page)
+  // O mapa abre encaixado entre os livros (uns 42%); as medidas em px desta jornada valem a 100%.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+  // O mapa novo nasce com a grade à mostra (26/11/2026); as linhas dela contariam como tinta. O mestre a desliga na página Cena.
+  await abrirPaginaDoLivro(page, 'Cena')
+  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
+  await grade.locator('.lb-switch__track').click()
+  await expect(grade.getByRole('checkbox')).not.toBeChecked()
   const caixa = await page.locator('canvas').boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   const naTela = (x: number, y: number) => ({ x: caixa.x + x, y: caixa.y + y })
