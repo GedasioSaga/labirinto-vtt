@@ -173,7 +173,7 @@ describe('memória por ficha', () => {
     expect(snap.map.tokens.map((tk) => tk.id)).toEqual(['lia'])
   })
 
-  it('SEGURANÇA: zona que o mestre escondeu DEPOIS que a ficha viu não chega a quem herda', () => {
+  it('SEGURANÇA: zona que o mestre escondeu DEPOIS que a ficha viu: quem herda lembra do chão sem buraco, e nada da zona chega', () => {
     const t = mesa()
     const ana = t.entra('c1', 'Ana', tresSalas())
     t.s.assignToken(ana, 'lia')
@@ -195,8 +195,10 @@ describe('memória por ficha', () => {
     t.s.assignToken(bia, 'lia')
     const snap = t.snapshotPara('c2', escondida)
     const exp = exploradoDe(snap)
-    expect(isPointExplored(exp, { x: 200, y: 200 })).toBe(false)
+    // O buraco na memória teria o formato da zona (0.6.39).
+    expect(isPointExplored(exp, { x: 200, y: 200 })).toBe(true)
     expect(isPointExplored(exp, PONTO_A)).toBe(true)
+    expect(snap.concealed).toEqual([])
     expect(JSON.stringify(snap)).not.toContain('nome-da-zona')
   })
 

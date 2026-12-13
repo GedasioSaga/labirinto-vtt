@@ -68,19 +68,14 @@ export interface PlayerMemory extends SceneMemory {
   paredesReveladas?: Set<string>
   /** Fichas de OUTROS jogadores no último snapshot (`partyTokens`): os colegas que ele vê agora. */
   party: string[]
-  /** Zonas ocultas e tetos fechados do último snapshot: o que ele já sabe que está escondido. */
+  /** Tetos fechados do último snapshot (a zona oculta nunca entra): o que ele já sabe que está escondido. */
   covered: RegionPoint[][]
   /**
-   * CLICAR PARA ANDAR: só as zonas ocultas do último snapshot (o `concealed`
-   * que ele recebeu, sem os tetos): a mesma máscara do caminho que a tela dele
-   * calcula. Ausente = nenhum snapshot ainda.
+   * CLICAR PARA ANDAR: o `concealed` que ele recebeu no último snapshot (hoje
+   * vazio, sem os tetos): a mesma máscara do caminho que a tela dele calcula.
+   * Ausente = nenhum snapshot ainda.
    */
   ocultas?: RegionPoint[][]
-  /**
-   * Veio da mesa guardada e ainda não foi conferida contra o mapa de hoje: no
-   * primeiro uso, o que o mestre escondeu desde então sai da memória.
-   */
-  restored: boolean
   /**
    * CÔMODO LEMBRADO — ids dos cômodos (`RoomMeta.comodo`) que o jogador já viu
    * neste mapa. Mora junto do explorado de propósito: "Esconder planta" e o
@@ -226,7 +221,6 @@ export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'p
     vision: [],
     party: [],
     covered: [],
-    restored: true,
     seenRooms: new Set(),
     plan: emptyPlanMemory(),
     sentExplored: null,

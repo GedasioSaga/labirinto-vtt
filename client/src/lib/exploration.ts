@@ -347,8 +347,9 @@ function zonesOnRow(exp: Exploration, row: number, zones: readonly ZoneBox[]): Z
  * Varredura por linha: cruza cada aresta com as 3 linhas da célula, em vez de
  * testar cada célula contra o anel inteiro (anel de visão tem ~mil vértices).
  *
- * `concealed`: zonas ocultas ativas. Célula que toca qualquer uma delas nunca
- * é marcada, mesmo inteira dentro da visão.
+ * `concealed`: o que não vira explorado (`PlayerMapView.blocked`, o veto de
+ * `memoryVetoRings`). Célula que toca qualquer área dessas nunca é marcada,
+ * mesmo inteira dentro da visão.
  *
  * Em cima disso, o CONTORNO de cada anel é guardado em `exp.rings`
  * (`rememberRing`): é ele que devolve ao jogador a borda que ele viu, sem a
@@ -390,14 +391,13 @@ export function markRings(exp: Exploration, rings: readonly (readonly RegionPoin
 }
 
 /**
- * ÁREA PROIBIDA que apareceu DEPOIS da memória (zona oculta ativa, sala
- * secreta): apaga dela o que `markRings` nunca teria guardado ali — toda
- * célula que TOCA a área e todo contorno lembrado que encosta nela. É a regra
- * estrita de `markRings`/`rememberRing`, não a de `forgetInside` (o teto): o
- * que o mestre escondeu não pode sobrar nem na borda.
+ * ÁREA QUE PRECISA SAIR DA MEMÓRIA: apaga dela toda célula que TOCA a área e
+ * todo contorno lembrado que encosta nela. É a regra estrita de
+ * `markRings`/`rememberRing`, não a de `forgetInside` (o teto): não sobra nem
+ * a borda.
  *
- * Usada ao retomar a mesa: a memória gravada ontem é conferida contra as áreas
- * proibidas de hoje antes de chegar ao jogador.
+ * Usada quando a sala secreta abre para o jogador: o lugar dela era lembrado
+ * como chão vazio e tem de nascer preto (`esquecerSalasQueAbriram`).
  */
 export function forgetBlocked(exp: Exploration, blocked: readonly RegionPoint[][]): void {
   const zones = zoneBoxes(blocked)
@@ -562,8 +562,8 @@ export function forgetOutsideFloor(exp: Exploration, chao: readonly (readonly Re
 
 /**
  * "Revelar planta" do mestre: marca o mapa inteiro, menos as células que tocam
- * zona oculta ativa (mesma regra de `markRings`, senão a planta escondida
- * vazaria pela memória).
+ * as áreas vetadas de `memoryVetoRings` (mesma regra de `markRings`). A zona
+ * oculta não é uma delas: o buraco na planta revelada teria o formato dela.
  */
 export function markAll(exp: Exploration, concealed: readonly RegionPoint[][] = []): void {
   const zones = zoneBoxes(concealed)
@@ -583,9 +583,9 @@ function cellTouchesZones(exp: Exploration, col: number, row: number, zones: rea
  * "Dar o que o grupo viu": soma a `into` o que `from` lembra — células e
  * contornos —, com a MESMA regra de área proibida de `markAll`/`markRings`:
  * célula que toca `concealed` não entra, e contorno que encosta nela também
- * não. `concealed` é o de AGORA (`playerBlockedRings`), então zona ligada
- * depois que o colega viu, sala secreta e prédio de teto ficam de fora mesmo
- * que o colega os lembre.
+ * não. `concealed` é o de AGORA (`memoryVetoRings`), então a sala secreta que
+ * abriu para quem recebe e o prédio de teto ficam de fora mesmo que o colega
+ * os lembre.
  *
  * Memórias de grades diferentes (mapa redimensionado entre uma e outra) não
  * se somam: a célula de uma não é a célula da outra.
@@ -609,12 +609,10 @@ export function mergeExplored(into: Exploration, from: Exploration, concealed: r
  * ficha dele viu): soma em `into` o que `from` explorou (células
  * e contornos lembrados). É de mão única: `from` não muda.
  *
- * `concealed`: as áreas vetadas AGORA (zonas ocultas ativas, tetos e as salas
- * secretas que já abriram para quem recebe, `memoryVetoRings` de
- * `lib/fogFilter.ts`). A memória do colega pode ter sido marcada antes de o
- * mestre esconder o lugar; célula que toca essas áreas e contorno que encosta
- * nelas não passam — a mesma regra de `markRings`, senão a planta escondida
- * viajaria pela memória de outro. Sem
+ * `concealed`: as áreas vetadas AGORA (tetos e as salas secretas que já
+ * abriram para quem recebe, `memoryVetoRings` de `lib/fogFilter.ts`). Célula
+ * que toca essas áreas e contorno que encosta nelas não passam — a mesma regra
+ * de `markRings`, senão o interior viajaria pela memória de outro. Sem
  * `concealed` (tela da mesa), junta tudo: os contornos de `from` já passaram
  * pelo veto quando foram guardados.
  *

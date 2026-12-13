@@ -173,21 +173,18 @@ describe('espiadaPeloPino: o recorte do outro lado', () => {
     }
   })
 
-  it('a porta à vista sai com o estado dela; a zona oculta sai só como geometria para pintar de preto', () => {
+  it('a porta à vista sai com o estado dela; a zona oculta não sai, nem o lugar dela', () => {
     const { map, par } = cripta()
     const espiada = espiadaPeloPino(map, par, 3, LIVRE)
     expect(espiada.doors).toEqual([{ x1: -80, y1: 80, x2: -20, y2: 80, open: false }])
-    expect(espiada.concealed.length).toBe(1)
-    // O canto da zona dentro do raio vai como está; o de fora (−150,−150) fica no corte.
-    expect(espiada.concealed[0]).toContainEqual({ x: -50, y: -50 })
-    expect(espiada.concealed[0]).not.toContainEqual({ x: -150, y: -150 })
+    expect(espiada.concealed).toEqual([])
   })
 
-  it('SEGURANÇA — zona oculta sai cortada no círculo: nenhum ponto dela passa do raio', () => {
+  it('SEGURANÇA — o lugar da zona oculta não muda a visão da espiada: é a mesma com e sem a zona', () => {
     const { map, par } = cripta()
     const espiada = espiadaPeloPino(map, par, 3, LIVRE)
-    expect(espiada.concealed.length).toBe(1)
-    for (const p of espiada.concealed.flat()) expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(3 * GRID + 1)
+    expect(espiada.vision).toEqual(espiadaPeloPino({ ...map, concealZones: [] }, par, 3, LIVRE).vision)
+    for (const p of espiada.vision.flat()) expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(3 * GRID + 1)
   })
 
   it('zona com faixa pincelada perto do par: o recorte cabe no que o jogador aceita', () => {
@@ -214,7 +211,7 @@ describe('espiadaPeloPino: o recorte do outro lado', () => {
       ],
     }
     const espiada = espiadaPeloPino(map, par, 3, LIVRE)
-    expect(espiada.concealed.length).toBeGreaterThan(0)
+    expect(espiada.concealed).toEqual([])
     expect(espiadaCabe(espiada)).toBe(true)
     expect(parseEspiada(JSON.parse(JSON.stringify(espiada)) as unknown)).toEqual(espiada)
   })

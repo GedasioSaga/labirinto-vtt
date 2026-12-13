@@ -16,8 +16,9 @@ export function activeConcealZones(map: MapData): ConcealZone[] {
 
 /**
  * Polígonos INTEIROS das zonas ocultas ativas — inclusive o pedaço que o
- * pincel revelou. É o que a memória respeita (`blocked`, "Revelar planta"): o
- * pincel mostra o corredor enquanto o jogador o vê, mas não vira explorado.
+ * pincel revelou. Só para as contas do mestre (o que pode ser dado, para onde
+ * a ficha dele vai): a memória do jogador não sabe da zona (0.6.39), porque um
+ * buraco nela com o formato da zona contaria onde está o segredo.
  */
 export function activeConcealRings(map: MapData): RegionPoint[][] {
   return activeConcealZones(map).map((z) => z.points.map((p) => ({ x: p.x, y: p.y })))
@@ -58,52 +59,36 @@ export function roofRoomsOf(regions: readonly Region[]): Region[] {
 }
 
 /**
- * Áreas que nunca viram exploradas para o jogador: zonas ocultas ativas, salas
- * secretas e salas com teto.
+ * Áreas onde nada é repassado de um jogador a outro (sinal, laser, marca,
+ * rota): salas secretas e salas com teto. A zona oculta fica de fora (0.6.39):
+ * para os jogadores ela é chão comum, e o sinal que some só ali contaria que o
+ * mestre esconde alguma coisa.
  *
  * O teto entra aqui inteiro (sem olhar token) porque esta função não é do
- * recorte por jogador — é o que "Revelar planta" respeita e o que decide se um
- * sinal pode ser repassado. Revelar a planta não pode ABRIR teto nenhum: o teto
- * abre andando para dentro, e só para quem andou.
+ * recorte por jogador.
  */
 export function playerBlockedRings(map: MapData): RegionPoint[][] {
   return [
-    ...playerHiddenRings(map),
+    ...secretRoomsOf(map).map((r) => r.points),
     ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
   ]
 }
 
 /**
- * O que a memória de um jogador não pode guardar, seja quem for: zonas ocultas
- * ativas — o mesmo `blocked` de `filterMapForPlayer`. O teto fica de fora de
- * propósito: ele é por jogador (abre para quem está dentro) e quem o apaga da
- * memória é o próprio snapshot (`roofs`). A sala secreta também (caça de
- * 12/11/2026, N3): a memória a lembra como o chão vazio que a visão mostrou, e
- * o recorte responde "não explorado" lá dentro enquanto ela está fechada.
- * Apagá-la aqui trazia de volta, a cada mesa retomada, o retângulo preto com o
- * formato dela.
- *
- * É o que a mesa retomada apaga da memória guardada antes de usá-la: o mestre
- * pode ter escondido, entre um dia e outro, algo que o jogador já tinha visto.
- */
-export function memoryBlockedRings(map: MapData): RegionPoint[][] {
-  return activeConcealRings(map)
-}
-
-/**
  * O veto das SOMAS à memória de um jogador (caça de 12/11/2026, N3): a planta
  * revelada (`markAll`), a memória da ficha que é olho dele, o "Dar o que o
- * grupo viu", o mapa de papel. Zonas ocultas ativas e salas com teto, como em
- * `playerBlockedRings`, e as salas secretas que já ABRIRAM para ele (uma ficha
- * `olhos` estritamente dentro, ou `descobertas`): o que vem de outra memória
- * ou da planta não pode lembrá-lo de um interior que ele nunca viu. A sala
- * secreta FECHADA não entra: lá a memória é chão vazio e o recorte responde
- * "não explorado" (sem ela o lugar virava um buraco preto com o formato dela).
+ * grupo viu", o mapa de papel. Salas com teto, como em `playerBlockedRings`
+ * (o teto abre andando para dentro, e só para quem andou), e as salas secretas
+ * que já ABRIRAM para ele (uma ficha `olhos` estritamente dentro, ou
+ * `descobertas`): o que vem de outra memória ou da planta não pode lembrá-lo de
+ * um interior que ele nunca viu. A sala secreta FECHADA não entra: lá a memória
+ * é chão vazio e o recorte responde "não explorado" (sem ela o lugar virava um
+ * buraco preto com o formato dela). A zona oculta também não, pelo mesmo
+ * motivo (0.6.39): lá a memória é o chão comum que o recorte mostra.
  * O lugar da que abre é apagado pelo chamador no recorte em que ela abre.
  */
 export function memoryVetoRings(map: MapData, olhos: readonly Token[], descobertas?: ReadonlySet<string>): RegionPoint[][] {
   return [
-    ...activeConcealRings(map),
     ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
     ...salasSecretasPara(map, olhos, descobertas).abertas.map((r) => r.points),
   ]

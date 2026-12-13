@@ -33,9 +33,10 @@ describe('cena com Chão e Fora do Chão LIVRE: o recorte é o da mesma cena sem
     // O que guarda o esconderijo continua indo ao host. A sala secreta fechada (N3, caça de 12/11/2026, `873686fc`)
     // não veta mais a memória (ela a lembra como chão vazio): mora em `closedSecretRooms`, interno, e o recorte
     // responde "não explorado" lá dentro. Ela continua fechada para ele, não aberta.
+    // A zona oculta não guarda nada (0.6.39): para ele é chão, e o que mora nela só não vai no pacote.
     const veto =
-      tipo === 'teto fechado' ? visto.roofs : tipo === 'sala secreta fechada' ? visto.closedSecretRooms.map((sala) => sala.points) : visto.blocked
-    expect(veto.some((anel) => pointInRing(DENTRO, anel))).toBe(true)
+      tipo === 'teto fechado' ? visto.roofs : tipo === 'sala secreta fechada' ? visto.closedSecretRooms.map((sala) => sala.points) : [...visto.blocked, ...visto.concealed]
+    expect(veto.some((anel) => pointInRing(DENTRO, anel))).toBe(tipo !== 'zona oculta')
     expect(visto.openSecretRooms).toEqual([])
   })
 })

@@ -354,8 +354,6 @@ export function faseDasParedesTetosEVisao(ctx: {
    * `forgetInside` (`net/hostSession.ts`).
    */
   const roofs = closedRoofs.map((roof) => roof.points)
-  // Só as zonas ocultas: a sala secreta fechada é chão vazio para a memória (N3, ver `PlayerMapView.blocked`).
-  const blocked = concealRings
 
   // Peça de chão com a maioria das amostras em área escondida (zona oculta ou
   // sala secreta fechada) não sai. Limitação aceita: peça grande que cruza a
@@ -943,5 +941,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inZoneRing, hiddenByZone, inBrushReveal, touchesZone, outsideZones, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, blocked, hiddenFloorIds, shownCells, concealed, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inZoneRing, hiddenByZone, inBrushReveal, touchesZone, outsideZones, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, concealed, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

@@ -93,11 +93,11 @@ describe('a marca da caminhada', () => {
     expect(resposta(passo(s, w, 'ana', 825, 225, false))).toMatchObject({ type: 'token.move.accepted', x: 825, y: 225 })
   })
 
-  it('zona oculta do mestre no meio do trecho: `nevoa`, mesmo dentro da visão', () => {
+  it('zona oculta do mestre no meio do trecho: anda como em qualquer chão à vista (a recusa diria que ali há algo)', () => {
     const oculta = { id: 'z1', name: 'Fosso', revealed: false, points: [{ x: 280, y: 200 }, { x: 300, y: 200 }, { x: 300, y: 250 }, { x: 280, y: 250 }] }
     const comZona = mundo({ concealZones: [oculta] })
     const { s } = mesa(comZona)
-    expect(resposta(passo(s, comZona, 'ana', 375, 225, true))).toEqual(recusa('nevoa'))
+    expect(resposta(passo(s, comZona, 'ana', 375, 225, true))).toMatchObject({ type: 'token.move.accepted', x: 375, y: 225 })
   })
 
   it('não afrouxa o passo máximo: pedido além do alcance anda só até o alcance, com ou sem a marca', () => {

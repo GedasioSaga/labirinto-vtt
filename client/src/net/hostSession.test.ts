@@ -99,7 +99,7 @@ describe('hostSession', () => {
     expect(toC1.vision.length).toBe(1)
   })
 
-  it('A5 SEGURANÇA: zona oculta ativa sai só como geometria, esconde o token e não vira explorado; Revelar devolve', () => {
+  it('A5 SEGURANÇA: zona oculta ativa esconde o token e não diz onde está, nem pelo explorado; Revelar devolve', () => {
     const s = newSession()
     const zonePoints = [
       { x: 100, y: 100 },
@@ -121,10 +121,10 @@ describe('hostSession', () => {
     expect(json).not.toContain('espiao-na-zona')
     expect(json).not.toContain('nome-zona-secreta')
     expect(json).not.toContain('zona-x')
-    expect(hidden.concealed).toEqual([zonePoints])
+    expect(hidden.concealed).toEqual([])
     const expHidden = decodeExploration(hidden.explored)
     if (expHidden === null) throw new Error('explored inválido')
-    expect(isPointExplored(expHidden, { x: 200, y: 200 })).toBe(false)
+    expect(isPointExplored(expHidden, { x: 200, y: 200 })).toBe(true)
     expect(isPointExplored(expHidden, { x: 50, y: 400 })).toBe(true)
 
     const shown = s.broadcast(withZone(true)).outbound[0]?.msg
@@ -239,7 +239,7 @@ describe('hostSession', () => {
       expect(countExploredCells(exp)).toBeLessThan(exp.cols * exp.rows / 2)
     })
 
-    it('SEGURANÇA: com a planta revelada, zona oculta ativa continua escondida e não vira explorada', () => {
+    it('SEGURANÇA: com a planta revelada, o que mora na zona oculta continua escondido e o lugar dela entra como chão', () => {
       const zone = { id: 'zona-cripta', name: 'nome-zona', revealed: false, points: farRoom }
       const t = controlsSetup({ concealZones: [zone] })
       t.s.revealPlan(t.ana, t.map)
@@ -249,7 +249,7 @@ describe('hostSession', () => {
       expect(json).not.toContain('nome-zona')
       const exp = decodeExploration(snap.explored)
       if (exp === null) throw new Error('explored inválido')
-      expect(isPointExplored(exp, { x: 750, y: 750 })).toBe(false)
+      expect(isPointExplored(exp, { x: 750, y: 750 })).toBe(true)
       expect(isPointExplored(exp, { x: 800, y: 100 })).toBe(true)
     })
 
@@ -930,14 +930,15 @@ describe('hostSession: sinal do jogador', () => {
     expect(toClient(r, 'c2')).toEqual([{ clientId: 'c2', msg: expect.objectContaining({ type: 'signal', x: 300, y: 300 }) }])
   })
 
-  it('segurança: ponto dentro de zona oculta ativa não é repassado nem a quem vê o lugar; revelada, é', () => {
+  it('segurança: ponto dentro de zona oculta ativa é repassado a quem vê o lugar, igual à revelada (calar diria que há algo ali)', () => {
     const t = signalSetup()
     const withZone = (revealed: boolean): MapData => ({
       ...t.map,
       concealZones: [{ id: 'z', name: 'cofre', revealed, points: [{ x: 700, y: 200 }, { x: 900, y: 200 }, { x: 900, y: 400 }, { x: 700, y: 400 }] }],
     })
     const hidden = t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, withZone(false))
-    expect(JSON.stringify(toClient(hidden, 'c2'))).toBe('[]')
+    expect(toClient(hidden, 'c2')).toHaveLength(1)
+    expect(JSON.stringify(hidden.outbound)).not.toContain('cofre')
     expect(toClient(hidden, 'c1')).toHaveLength(1)
     expect(hidden.signal).toBeDefined()
 
@@ -1030,11 +1031,12 @@ describe('hostSession: sinal do jogador', () => {
     t.advance(SIGNAL_MIN_INTERVAL_MS - 1)
     expect(t.s.handleMessage('c1', { type: 'signal', x: 820, y: 300 }, t.map)).toEqual({ outbound: [] })
     expect(t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300, audience: 'master' }, t.map)).toEqual({ outbound: [] })
-    // Estender também respeita a zona oculta: o repasse segue a mesma regra do sinal comum.
+    // Estender também respeita a sala secreta: o repasse segue a mesma regra do sinal comum.
     const t2 = signalSetup()
+    const cantos = [{ x: 700, y: 200 }, { x: 900, y: 200 }, { x: 900, y: 400 }, { x: 700, y: 400 }]
     const cofre: MapData = {
       ...t2.map,
-      concealZones: [{ id: 'z', name: 'cofre', revealed: false, points: [{ x: 700, y: 200 }, { x: 900, y: 200 }, { x: 900, y: 400 }, { x: 700, y: 400 }] }],
+      regions: [{ id: 'cofre', points: cantos, tag: '', fillColor: '#654', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cofre' }, secret: true }],
     }
     t2.s.handleMessage('c1', { type: 'signal', x: 800, y: 300, audience: 'master' }, cofre)
     expect(t2.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, cofre)).toEqual({ outbound: [] })

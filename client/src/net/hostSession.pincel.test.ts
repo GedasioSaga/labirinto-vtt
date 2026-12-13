@@ -81,14 +81,13 @@ describe('hostSession + pincel de revelar', () => {
     expect(fio).not.toContain(NOME_DA_ZONA)
     expect(fio).not.toContain('zona-ala-leste')
     expect(fio).not.toContain('unveiledCells')
-    // O corredor não chega preto; o resto da zona chega.
-    expect(depois.concealed.some((peca) => pointInRing({ x: 700, y: 451 }, peca))).toBe(false)
-    expect(depois.concealed.some((peca) => pointInRing({ x: 760, y: 150 }, peca))).toBe(true)
-    // Está à vista, mas não vira memória: a zona nunca vira explorada.
+    // O lugar da zona não chega, nem o do pedaço pintado (0.6.39).
+    expect(depois.concealed).toEqual([])
+    // Ana enxerga o corredor dali, então ele vira memória como qualquer chão à vista.
     expect(depois.vision.some((anel) => pointInRing({ x: 700, y: 451 }, anel))).toBe(true)
     const memoria = decodeExploration(depois.explored)
     if (memoria === null) throw new Error('explored inválido')
-    expect(isPointExplored(memoria, { x: 700, y: 451 })).toBe(false)
+    expect(isPointExplored(memoria, { x: 700, y: 451 })).toBe(true)
     expect(isPointExplored(memoria, { x: 300, y: 300 })).toBe(true)
   })
 

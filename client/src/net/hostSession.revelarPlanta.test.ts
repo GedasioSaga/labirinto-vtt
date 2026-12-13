@@ -107,7 +107,7 @@ describe('Planta conhecida por todos (flag da cena)', () => {
     expect(isPointExplored(exp2, { x: 100, y: 100 })).toBe(true)
   })
 
-  it('SEGURANÇA: não abre interior de teto nem zona oculta, e a flag não vai no pacote', () => {
+  it('SEGURANÇA: não abre interior de teto nem conta da zona oculta, e a flag não vai no pacote', () => {
     const capital = mapa('m-capital', {
       tokens: [ficha('felipe', 100, 100)],
       regions: [predioComTeto()],
@@ -117,10 +117,11 @@ describe('Planta conhecida por todos (flag da cena)', () => {
     const { s } = mesa(['Felipe'], mundo)
     const r = s.broadcast(mundo)
     const exp = exploradoDe(r, 'Felipe')
-    // Rua longe, sim; dentro do prédio de teto fechado e dentro da zona, não.
+    // Rua longe, sim; dentro do prédio de teto fechado, não. A zona entra na planta como a rua em volta:
+    // deixá-la de fora desenharia o lugar dela (0.6.39).
     expect(isPointExplored(exp, { x: 550, y: 150 })).toBe(true)
     expect(isPointExplored(exp, { x: 800, y: 375 })).toBe(false)
-    expect(isPointExplored(exp, { x: 400, y: 420 })).toBe(false)
+    expect(isPointExplored(exp, { x: 400, y: 420 })).toBe(true)
     const json = JSON.stringify(snapshotDe(r, 'Felipe'))
     expect(json).not.toContain('segredo-cofre')
     expect(json).not.toContain('planKnownByAll')
@@ -224,14 +225,14 @@ describe('Dar o que o grupo viu', () => {
     expect(isPointExplored(exp, { x: 900, y: 150 })).toBe(true)
   })
 
-  it('SEGURANÇA: zona oculta ligada depois que o colega viu não passa para a Duda', () => {
+  it('SEGURANÇA: zona oculta ligada depois que o colega viu passa para a Duda como chão, sem nada dela', () => {
     const { s, ids, mundo } = grupo()
     s.broadcast(mundo)
     const comZona: HostWorld = { ...mundo, open: { ...mundo.open, map: { ...mundo.open.map, concealZones: [zona('porao', 50, 50, 150, 150)] } } }
     expect(s.giveGroupView(ids.Duda, comZona)).toBe(3)
     const r = s.broadcast(comZona)
     const duda = exploradoDe(r, 'Duda')
-    expect(isPointExplored(duda, { x: 100, y: 100 })).toBe(false)
+    expect(isPointExplored(duda, { x: 100, y: 100 })).toBe(true)
     expect(isPointExplored(duda, { x: 500, y: 100 })).toBe(true)
     expect(JSON.stringify(snapshotDe(r, 'Duda'))).not.toContain('segredo-porao')
   })

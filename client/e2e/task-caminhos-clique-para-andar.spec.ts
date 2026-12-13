@@ -27,8 +27,8 @@ const CASAS_MINIMAS = 30
 const ORIGEM = { x: 325, y: 125 }
 /** Do outro lado da cerca: à vista (a cerca não barra a visão), mas o caminho desce até a ponta dela e volta. */
 const DESTINO = { x: 675, y: 125 }
-/** Dentro da zona oculta do mestre (chão aberto, mas escuro para o jogador). */
-const NO_OCULTO = { x: 175, y: 50 }
+/** Atrás da cortina da despensa: chão aberto, mas o jogador nunca o viu. */
+const NO_ESCURO = { x: 175, y: 50 }
 /** Sem nada desenhado aqui: espera curta para provar que nada saiu. */
 const SILENCIO_MS = 1500
 
@@ -51,11 +51,19 @@ function cerca(): Wall {
   return { id: 'cerca', x1: 500, y1: 0, x2: 500, y2: 900, blocksLight: false, blocksMove: true, door: null }
 }
 
+/**
+ * A despensa no canto, fechada por cortina: tapa a visão e não barra o passo, então só o conhecido segura a ficha. Era
+ * uma zona oculta; desde a 0.6.39 ela é chão comum para o jogador e não escurece nada.
+ */
+function cortinas(): Wall[] {
+  const cantos = [{ x: 100, y: 0 }, { x: 100, y: 100 }, { x: 250, y: 100 }, { x: 250, y: 0 }]
+  return cantos.slice(1).map((ate, i) => ({ id: `cortina-${i}`, x1: cantos[i].x, y1: cantos[i].y, x2: ate.x, y2: ate.y, blocksLight: true, blocksMove: false, door: null }))
+}
+
 function mapa(extra: Partial<MapData> = {}): MapData {
   return {
     ...createEmptyMap('m-clique', 'Clicar para andar', LADO, LADO, GRID),
-    walls: [cerca()],
-    concealZones: [{ id: 'z-oculta', name: 'Despensa', revealed: false, points: [{ x: 100, y: 0 }, { x: 250, y: 0 }, { x: 250, y: 100 }, { x: 100, y: 100 }] }],
+    walls: [cerca(), ...cortinas()],
     tokens: [token('tok-a', ORIGEM.x, ORIGEM.y)],
     ...extra,
   }
@@ -304,19 +312,19 @@ test('chave da cena desligada: o clique não manda nada e avisa; o host recusa o
   })
 })
 
-test('fora do conhecido: o clique na zona oculta não sai; o host recusa o trecho marcado (`nevoa`) e a marca não afrouxa o passo', async ({ page }) => {
+test('fora do conhecido: o clique atrás da cortina não sai; o host recusa o trecho marcado (`nevoa`) e a marca não afrouxa o passo', async ({ page }) => {
   test.setTimeout(60_000)
   const mestre = await abrirJogador(page, mapa({ movement: { maxStepCells: 4 } }))
   const view = page.locator('[data-explored-cells]')
   await expect(view).toHaveAttribute('data-own-tokens', 'tok-a')
   const naTela = await conversor(page)
-  const alvo = naTela(NO_OCULTO)
+  const alvo = naTela(NO_ESCURO)
   await page.mouse.click(alvo.x, alvo.y)
   await expect(page.getByText('Você não conhece o caminho')).toBeVisible()
   await page.waitForTimeout(SILENCIO_MS)
   expect(mestre.trechos()).toEqual([])
-  // Pacote real com a marca para dentro da zona oculta: o cliente nunca manda, o host confere mesmo assim.
-  expect(mestre.forjar({ type: 'token.move', reqId: 'nevoa', tokenId: 'tok-a', x: NO_OCULTO.x, y: NO_OCULTO.y, caminhada: true })).toEqual({
+  // Pacote real com a marca para trás da cortina: o cliente nunca manda, o host confere mesmo assim.
+  expect(mestre.forjar({ type: 'token.move', reqId: 'nevoa', tokenId: 'tok-a', x: NO_ESCURO.x, y: NO_ESCURO.y, caminhada: true })).toEqual({
     type: 'token.move.rejected',
     reqId: 'nevoa',
     reason: 'nevoa',

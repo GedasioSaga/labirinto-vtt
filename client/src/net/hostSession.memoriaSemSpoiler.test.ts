@@ -186,9 +186,10 @@ describe('hostSession: memória do explorado sem spoiler', () => {
     }
     const comZona: MapData = { ...depois(LONGE), regions: [tesouro], pins: [...depois(LONGE).pins, pin('pino-fora', 600, 150)], concealZones: [zona] }
     t.s.revealPlan(t.playerId, comZona)
-    expect(JSON.stringify(snapshotOf(t.s.broadcast(comZona).outbound).map)).not.toContain('Tesouro Escondido')
-    // O mestre desliga a zona com a Ana longe: ela nunca viu nem explorou o lugar.
-    const snap = snapshotOf(t.s.broadcast({ ...comZona, concealZones: [] }).outbound)
+    const snap = snapshotOf(t.s.broadcast(comZona).outbound)
+    // O mestre desliga a zona com a Ana longe: ela nunca viu o que há ali. A tela dela não muda (nada sai, e nem isso
+    // conta que havia uma zona), e a que ela tem não traz nada de lá.
+    expect(t.s.broadcast({ ...comZona, concealZones: [] }).outbound.filter((o) => o.clientId === 'c1')).toEqual([])
     const json = JSON.stringify(snap.map)
     expect(json).not.toContain('Tesouro Escondido')
     expect(json).not.toContain('tesouro escondido')

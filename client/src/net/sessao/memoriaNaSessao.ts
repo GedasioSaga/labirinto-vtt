@@ -1,8 +1,7 @@
 import { type MapData, type RegionPoint, type DoorState, type TokenContract } from '../../types/map'
 import { type PlayerMemory, sceneMemoryId, dimsOf, memoryKey, worldSizeOf, blankExploration, mapIdOfMemory, type SceneMemory, touchScene, inheritMemory, rememberDoor } from '../memoriaNoHost'
 import { resizeExploration, forgetBlocked, type Exploration, forgetOutsideFloor, markRings, forgetInside } from '../../lib/exploration'
-import { memoryBlockedRings, emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings } from '../../lib/fogFilter'
-import { mapaDoPiso } from '../../lib/pisos'
+import { emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings } from '../../lib/fogFilter'
 import { type HostWorld, allScenes, sceneKey, type HostScene } from './mundoDaSessao'
 import { MAX_SCENE_MEMORIES_PER_PLAYER, MAX_SCENE_MEMORIES_PER_TOKEN } from './limitesDaSessao'
 import { foraDoChaoLivre, chaoQueLimita } from '../../lib/offFloor'
@@ -44,22 +43,15 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     if (stored.key !== key) {
       if (stored.dims.grid !== map.grid) return undefined
       // `dims` do mapa de agora: é com elas que a mesa grava e confere o fio na retomada.
-      // `restored` passa adiante: a memória da mesa retomada ainda precisa da conferência abaixo.
       // A visão da planta velha não vale na nova: o próximo snapshot manda a de agora.
       memory = { ...stored, key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)), vision: [] }
       byScene.set(memoryId, memory)
     }
-    // Memória da mesa retomada: toda leitura passa por aqui, então é aqui que
-    // o que o mestre escondeu desde a gravação (zona oculta) sai dela — antes
-    // de qualquer recorte ou teste de ponto usá-la. A sala secreta NÃO sai
-    // (N3, passo 5): fechada, ela é chão vazio na memória e o recorte responde
-    // "não explorado" lá dentro; apagá-la aqui trazia de volta o retângulo
-    // preto. A que estiver aberta no primeiro recorte é apagada lá
-    // (`esquecerSalasQueAbriram`, sem recorte antes).
-    if (memory.restored) {
-      forgetBlocked(memory.exp, memoryBlockedRings(mapaDoPiso(map, piso)))
-      memory.restored = false
-    }
+    // Memória da mesa retomada: o que o mestre escondeu desde a gravação (zona
+    // oculta, sala secreta fechada) NÃO sai dela. Ele viu chão ali, e o buraco
+    // preto com o formato do lugar contaria onde está o segredo (N3 e 0.6.39);
+    // quem não manda nada de lá de dentro é o recorte. A sala secreta aberta no
+    // primeiro recorte é apagada lá (`esquecerSalasQueAbriram`).
     return memory
   }
 
@@ -83,7 +75,6 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       vision: [],
       party: [],
       covered: [],
-      restored: false,
       seenRooms: new Set(),
       place: nextPlaceId(playerId),
       plan: emptyPlanMemory(),
@@ -246,7 +237,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * MEMÓRIA POR FICHA — antes do recorte, o jogador soma à memória dele o que
    * cada ficha que é OLHO dele neste mapa já viu. Ajudante sem visão, ficha
    * escondida e ficha de outra cena não entram. Célula que hoje é área
-   * proibida (zona oculta, sala secreta, teto) não passa.
+   * proibida (sala secreta que já abriu, teto) não passa.
    */
   const inheritFromTokens = (playerId: string, map: MapData, memory: PlayerMemory): void => {
     let forbidden: RegionPoint[][] | null = null

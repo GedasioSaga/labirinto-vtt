@@ -125,12 +125,12 @@ describe('hostSession: marca "vamos para cá"', () => {
     expect(marcasDe(visto, 'c3')).toEqual([{ clientId: 'c3', msg: { type: 'destinations', marks: [{ x: 800, y: 300, from: 'Elisa', color: COR_ELISA, mine: false }] } }])
   })
 
-  it('segurança: marca dentro de zona oculta ativa não vai a Caio, que vê o lugar; o mestre vê', () => {
+  it('segurança: marca dentro de zona oculta ativa vai a Caio, que vê o lugar, como em qualquer chão; nada da zona vai junto', () => {
     const zona = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const t = mesa(mundoCom({ concealZones: [{ id: 'z', name: 'cofre', revealed: false, points: zona }] }))
     const r = t.s.handleMessage('c1', { type: 'destination', x: 500, y: 300 }, t.mundo)
-    expect(para(r, 'c3')).toEqual([])
-    expect(JSON.stringify(r.outbound)).not.toContain('"c3"')
+    expect(marcasDe(r, 'c3')).toEqual([{ clientId: 'c3', msg: { type: 'destinations', marks: [{ x: 500, y: 300, from: 'Elisa', color: COR_ELISA, mine: false }] } }])
+    expect(JSON.stringify(r.outbound)).not.toContain('cofre')
     expect(t.s.listPlayers(t.mundo).find((p) => p.playerId === t.elisa)?.destination).toEqual({ x: 500, y: 300, color: COR_ELISA })
   })
 

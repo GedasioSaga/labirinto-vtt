@@ -166,7 +166,7 @@ describe('hostSession: retomar a mesa com o mapa explorado de cada jogador', () 
     expect(porta?.door).toEqual({ open: true, locked: false, kind: 'normal' })
   })
 
-  it('zona oculta posta à noite sobre o leste: a sala escondida NÃO chega e a memória dela é apagada', () => {
+  it('zona oculta posta à noite sobre o leste: a sala escondida NÃO chega, e a memória do lugar volta sem buraco', () => {
     const ontem = dia1()
     const { entra } = dia2(ontem)
     const zona = { id: 'z1', name: 'Segredo', revealed: false, points: sala('z', 'z', 1000, 0, 1500, 500).points }
@@ -175,7 +175,8 @@ describe('hostSession: retomar a mesa com o mapa explorado de cada jogador', () 
     expect(texto).not.toContain('porao-leste')
     expect(texto).not.toContain('Porão leste')
     expect(texto).not.toContain('porta-leste')
-    expect(isPointExplored(explorado(snap.explored), CENTRO_LESTE)).toBe(false)
+    // O explorado apagado ali teria o formato da zona (0.6.39): ela volta como chão vazio.
+    expect(isPointExplored(explorado(snap.explored), CENTRO_LESTE)).toBe(true)
     // O que não foi escondido continua lembrado.
     expect(snap.map.regions.map((r) => r.id)).toContain('porao-oeste')
   })
@@ -290,7 +291,7 @@ describe('hostSession: retomar a mesa com o mapa explorado de cada jogador', () 
 })
 
 describe('hostSession: a memória retomada segue as regras do explorado que não se perde', () => {
-  it('mapa aumentado E zona oculta posta à noite sobre o leste: a memória acompanha o tamanho, mas o escondido sai dela', () => {
+  it('mapa aumentado E zona oculta posta à noite sobre o leste: a memória acompanha o tamanho, sem buraco, e o escondido não chega', () => {
     const ontem = dia1()
     const { entra } = dia2(ontem)
     const zona = { id: 'z1', name: 'Segredo', revealed: false, points: sala('z', 'z', 1000, 0, 1500, 500).points }
@@ -298,7 +299,7 @@ describe('hostSession: a memória retomada segue as regras do explorado que não
     const snap = snapshotDe(entra('c1', 'Carla', w).result.outbound, 'c1')
     const exp = explorado(snap.explored)
     expect(exp.cols * exp.cell).toBe(40 * 50)
-    expect(isPointExplored(exp, CENTRO_LESTE)).toBe(false)
+    expect(isPointExplored(exp, CENTRO_LESTE)).toBe(true)
     expect(JSON.stringify(snap.map)).not.toContain('porao-leste')
     // O oeste, que ninguém escondeu, continua lembrado na planta maior.
     expect(isPointExplored(exp, OESTE)).toBe(true)

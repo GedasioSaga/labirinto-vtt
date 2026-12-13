@@ -213,7 +213,7 @@ describe('névoa: o jogador só tem pílula de lugar descoberto', () => {
     return { view, lugares, conhecidos: lugaresConhecidos(lugares, { visao: view.vision, explorado }, view.concealed) }
   }
 
-  it('zona oculta ativa sobre o ponto da haste: sem pílula (o preto da zona fica ABAIXO dela), e volta quando a zona é revelada', () => {
+  it('zona oculta ativa sobre o ponto da haste: a pílula sai como sairia sem a zona (calá-la diria que ali há algo)', () => {
     // A zona cobre o centróide de A (250, 250), mas não a Ana (200, 200) nem a
     // maior parte da sala: o recorte manda A inteira, com o nome.
     const zona = { id: 'z', name: 'Cripta', revealed: false, points: retangulo(220, 220, 300, 300) }
@@ -224,10 +224,10 @@ describe('névoa: o jogador só tem pílula de lugar descoberto', () => {
       return { view, lugares, conhecidos: lugaresConhecidos(lugares, { visao: view.vision }, view.concealed) }
     }
     const ativa = comZona(false)
-    expect(ativa.view.concealed.length).toBeGreaterThan(0)
+    expect(ativa.view.concealed).toEqual([])
     expect(ativa.lugares.map((l) => l.id)).toContain('A')
-    expect(ativa.conhecidos.map((l) => l.id)).not.toContain('A')
-    expect(comZona(true).conhecidos.map((l) => l.id)).toContain('A')
+    expect(ativa.conhecidos.map((l) => l.id)).toContain('A')
+    expect(ativa.conhecidos).toEqual(comZona(true).conhecidos)
   })
 
   it('a chave atravessa; B (escondida) e C (longe) nem chegam; o nome escondido chega vazio', () => {

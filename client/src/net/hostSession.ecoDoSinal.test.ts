@@ -162,7 +162,7 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
     expect(JSON.stringify(aosColegas)).not.toContain('unheard')
   })
 
-  it('zona oculta ativa (que Ana já recebe desenhada): unheard; revelada, o eco volta ao normal', () => {
+  it('zona oculta ativa: o sinal lá dentro segue como em qualquer chão (o unheard diria que ali há algo); revelada, igual', () => {
     const base = mapa({ bia: { x: 300, y: 600 }, caio: { x: 200, y: 600 } })
     const zona = (revealed: boolean): MapData => ({
       ...base,
@@ -170,13 +170,11 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
     })
     const t = montar(zona(false))
     const oculto = t.sinal({ x: 300, y: 300 })
-    expect(para(oculto, 'c-ana')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO, unheard: true }])
-    const oculta = JSON.stringify(oculto.outbound)
-    expect(oculta).not.toContain('cofre')
-    expect(oculta).not.toContain('"c-bia"')
-    expect(oculta).not.toContain('"c-caio"')
+    expect(para(oculto, 'c-ana')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO }])
+    expect(para(oculto, 'c-bia')).toHaveLength(1)
+    expect(JSON.stringify(oculto.outbound)).not.toContain('cofre')
 
-    // Controle positivo: revelada (e já mandada a todos), os colegas recebem e o eco volta ao normal.
+    // Revelada, a mesma resposta: pingar o mapa não serve de sonda.
     t.s.broadcast(zona(true))
     const revelado = t.sinal({ x: 300, y: 300 }, zona(true))
     expect(para(revelado, 'c-bia')).toHaveLength(1)

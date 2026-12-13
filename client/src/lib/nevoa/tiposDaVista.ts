@@ -27,21 +27,20 @@ export interface PlayerMapView {
    */
   visiblePinIds: string[]
   /**
-   * Polígonos das zonas ocultas ativas (`revealed === false`). O jogador pinta
-   * preto por cima e o chamador não marca explorado em célula que toque neles.
-   * Só a geometria sai: nome e id da zona ficam no mestre. Zona com pedaço
-   * revelado pelo pincel sai em várias peças, sem o pedaço que o jogador vê
-   * (`lib/concealBrush.ts`).
+   * Sempre vazia (0.6.39). Levava o polígono das zonas ocultas, pintado de
+   * preto na tela, e dizia ao jogador onde o mestre esconde alguma coisa. Hoje
+   * a zona é chão comum para ele. O campo fica no formato porque a página
+   * antiga do jogador e o patch da vista ainda o leem.
    */
   concealed: RegionPoint[][]
   /**
-   * Zonas ocultas ativas: o chamador não marca explorado em célula que toque
-   * nelas, e NÃO guarda o contorno do anel de visão que encosta nelas. A sala
-   * secreta fechada NÃO entra (caça de 12/11/2026, N3): ao vivo ela é chão
-   * vazio para o jogador, e fora daqui a memória a lembra igual — antes ela
-   * virava um buraco preto com o formato exato dela. Quem a protege é o
-   * recorte (nada de dentro dela sai, nem pelo explorado) e
-   * `closedSecretRooms`. NÃO sai pela rede.
+   * O que o pincel de revelar mostra e nenhuma ficha dele vê de verdade: o
+   * chamador não marca explorado em célula que toque nessas, e NÃO guarda o
+   * contorno do anel de visão que encosta nelas. A zona oculta em si NÃO entra
+   * (0.6.39), nem a sala secreta fechada (caça de 12/11/2026, N3): ao vivo as
+   * duas são chão comum para o jogador, e fora daqui a memória as lembra igual;
+   * antes viravam um buraco preto com o formato exato delas. Quem as protege é
+   * o recorte (nada de dentro delas sai, nem pelo explorado). NÃO sai pela rede.
    */
   blocked: RegionPoint[][]
   /**

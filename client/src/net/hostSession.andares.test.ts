@@ -95,9 +95,9 @@ describe('mapa por andares: o que o jogador recebe dos outros andares', () => {
     expect(b1?.map.id).toBe('m-s-porao')
     // Memória, não visão: nenhuma ficha (nem a do Bruno, nem o zumbi, que ela viu lá).
     expect(b1?.map.tokens).toEqual([])
-    // O mapa da parede ela viu; a chave está na zona oculta.
+    // O mapa da parede ela viu; a chave está na zona oculta, e o lugar da zona também não vai (0.6.39).
     expect(b1?.map.pins.map((p) => p.id)).toEqual(['mapa-da-parede'])
-    expect(b1?.concealed).toHaveLength(1)
+    expect(b1?.concealed).toEqual([])
 
     const explorado = decodeExploration(b1?.explored)
     expect(explorado).not.toBeNull()

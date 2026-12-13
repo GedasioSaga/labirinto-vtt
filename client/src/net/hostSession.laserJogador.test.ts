@@ -84,13 +84,12 @@ describe('hostSession: laser do jogador', () => {
     expect(daCripta.playerLaser?.color).toBe(signalColor(t.bruno))
   })
 
-  it('segurança: ponto dentro de zona oculta ativa sai do lote de quem vê o lugar; o resto chega', () => {
+  it('segurança: ponto dentro de zona oculta ativa vai no lote como os outros (o vão no traço desenharia a zona)', () => {
     const zona = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const t = mesa(mundoCom({ concealZones: [{ id: 'z', name: 'cofre', revealed: false, points: zona }] }))
     const r = t.s.handleMessage('c1', { type: 'laser', points: [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }] }, t.mundo)
-    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: [{ x: 200, y: 300 }, { x: 700, y: 300 }] }) }])
-    expect(JSON.stringify(para(r, 'c3'))).not.toContain('500')
-    // O mestre vê tudo.
+    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }] }) }])
+    expect(JSON.stringify(para(r, 'c3'))).not.toContain('cofre')
     expect(r.playerLaser?.update).toEqual({ points: [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }] })
   })
 

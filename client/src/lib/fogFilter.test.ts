@@ -321,10 +321,10 @@ describe('filterMapForPlayer — A5: oculto para jogadores e zona oculta', () =>
     expect(hiddenJson).not.toContain('aliado')
     expect(hiddenJson).not.toContain('sala-na-zona')
     expect(hiddenJson).not.toContain('segredo-na-zona')
-    // Nome e id da zona são do mestre: só a geometria sai, em `concealed`.
+    // Nome, id e lugar da zona são do mestre: nada dela sai (0.6.39).
     expect(JSON.stringify(hidden)).not.toContain('nome-da-zona-cripta')
     expect(JSON.stringify(hidden)).not.toContain('zona-cripta')
-    expect(hidden.concealed).toEqual([ZONE_POINTS])
+    expect(hidden.concealed).toEqual([])
     expect(hidden.map.tokens.map((t) => t.id)).toEqual(['heroi'])
 
     const revealed = filterMapForPlayer(mapWithZone(true), 'p1', ownership, RADIUS)

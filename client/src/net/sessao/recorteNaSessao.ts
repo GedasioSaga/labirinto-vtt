@@ -259,10 +259,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // desta cena, deste jogador.
     const discoveredBefore = memory.secretRooms.size
     for (const id of view.occupiedSecretRooms) memory.secretRooms.add(id)
-    // Zona oculta ativa: célula que toca nela não vira explorada (senão o
-    // jogador guardaria a planta escondida e o formato dela). A sala secreta
-    // fechada vira chão vazio na memória, como na visão (N3): quem a protege é
-    // o recorte, que responde "não explorado" lá dentro.
+    // A zona oculta e a sala secreta fechada viram chão comum na memória, como
+    // na visão (N3 e 0.6.39): quem as protege é o recorte, que não manda nada de
+    // lá de dentro. Só não vira explorado o que o pincel de revelar mostra sem
+    // que ele veja (`blocked`).
     markRings(exp, view.vision, view.blocked)
     // CÔMODO LEMBRADO: o cômodo conhecido levanta a névoa INTEIRO (é o que o
     // jogador vê mais apagado depois de sair), menos o que toca cômodo ainda

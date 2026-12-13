@@ -774,8 +774,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
    * (`place` é contador de cada jogador) e antes das de `heirId` na ordem de
    * uso, para o teto esquecer primeiro o que ele nunca viu. Cena dos dois com
    * a mesma planta soma células, portas e cômodos; planta diferente fica a de
-   * `heirId`. `restored` faz o primeiro uso tirar o que hoje é zona oculta ou
-   * sala secreta, como na mesa retomada.
+   * `heirId`.
    */
   function inheritPlayerMemories(heirId: string, fromId: string): void {
     const inherited = memories.get(fromId)
@@ -785,13 +784,12 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     for (const [mapId, memory] of inherited) {
       const mine = own.get(mapId)
       if (mine === undefined) {
-        merged.set(mapId, { ...memory, vision: [], seenRooms: new Set(memory.seenRooms), restored: true, place: nextPlaceId(heirId) })
+        merged.set(mapId, { ...memory, vision: [], seenRooms: new Set(memory.seenRooms), place: nextPlaceId(heirId) })
         continue
       }
       if (mine.key !== memory.key) continue
       inheritMemory(mine, memory, [])
       for (const room of memory.seenRooms) mine.seenRooms.add(room)
-      mine.restored = true
     }
     for (const [mapId, memory] of own) merged.set(mapId, memory)
     memories.set(heirId, merged)

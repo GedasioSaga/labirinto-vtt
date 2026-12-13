@@ -53,8 +53,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
 
   /**
    * CLICAR PARA ANDAR: o trecho da ficha até (`to.x`, `to.y`) fica todo no que
-   * o jogador conhece — a visão e a memória do último snapshot dele, fora das
-   * zonas ocultas que ele recebeu. Sem snapshot ainda, ele não conhece nada.
+   * o jogador conhece — a visão e a memória do último snapshot dele, fora do
+   * `concealed` que ele recebeu. Sem snapshot ainda, ele não conhece nada.
    */
   function caminhadaNoConhecido(playerId: string, map: MapData, tokenId: string, to: { x: number; y: number }): boolean {
     const memory = existingMemory(playerId, map)

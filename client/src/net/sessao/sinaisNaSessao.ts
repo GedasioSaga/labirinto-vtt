@@ -92,13 +92,14 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
 
   /**
    * O repasse do sinal aos colegas: só quem joga na mesma cena e já conhece o
-   * ponto, e nunca ponto em zona oculta ativa ou sala secreta — senão o sinal
-   * diria que existe algo naquele lugar. Cada colega lê a ficha como ela
+   * ponto, e nunca ponto em sala secreta ou sob teto — senão o sinal diria que
+   * existe algo naquele lugar. Na zona oculta ele passa: ali todos veem chão, e
+   * o sinal que sumisse só ali é que a denunciaria. Cada colega lê a ficha como ela
    * chegou a ele (`signalOriginFor`), nunca o nome da jogadora.
    */
   function relaySignalToColleagues(playerId: string, scene: HostScene, point: RegionPoint, tableTokens: readonly Token[], world: HostWorld): Outbound[] {
     const map = scene.map
-    // Sala secreta vale como zona oculta: repassar o sinal diria aos outros que ali existe algo.
+    // Sala secreta: repassar o sinal diria aos outros que ali existe algo.
     if (playerBlockedRings(floorMapOf(playerId, map)).some((ring) => ring.length >= 3 && pointInRing(point, ring))) return []
     const outbound: Outbound[] = []
     const piso = pisoOf(playerId, map)
@@ -339,8 +340,8 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
   /**
    * As marcas que `playerId` pode ver agora: só as da cena DELE; a própria
    * sempre; a dos outros só em ponto que ele já conhece (visão do último
-   * snapshot ou explorado) e fora de zona oculta ativa e de sala secreta — a
-   * mesma regra do sinal, porque a marca diria que ali existe algo. Quem
+   * snapshot ou explorado) e fora de sala secreta e de teto — a mesma regra
+   * do sinal, porque a marca diria que ali existe algo. Quem
    * aguarda, ou não está em cena nenhuma, vê lista vazia.
    */
   const destinationsFor = (playerId: string, world: HostWorld): DestinationMark[] => {

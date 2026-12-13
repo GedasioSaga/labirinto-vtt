@@ -75,13 +75,13 @@ describe('hostSession: caminho da régua para um colega', () => {
     expect(r.outbound).toEqual([{ clientId: 'c1', msg: { type: 'route.show.result', to: 'Bruno', ok: false } }])
   })
 
-  it('segurança: ponto dentro de zona oculta ativa não chega ao colega; o resto do traço chega', () => {
+  it('segurança: ponto dentro de zona oculta ativa chega no traço como os outros (o vão desenharia a zona)', () => {
     const zona = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const t = mesa(mundoCom({ concealZones: [{ id: 'z', name: 'cofre', revealed: false, points: zona }] }))
     const traco = [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }]
     const r = t.s.handleMessage('c1', { type: 'route.show', to: 'Caio', points: traco }, t.mundo)
-    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: [{ x: 200, y: 300 }, { x: 700, y: 300 }] }) }])
-    expect(JSON.stringify(para(r, 'c3'))).not.toContain('500')
+    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: traco }) }])
+    expect(JSON.stringify(para(r, 'c3'))).not.toContain('cofre')
   })
 
   it('segurança: ponto dentro de sala secreta não chega ao colega', () => {
@@ -121,13 +121,13 @@ describe('hostSession: caminho da régua para um colega', () => {
     expect(respostaA([{ x: 800, y: 300 }, { x: 900, y: 300 }])).toEqual(esperado)
   })
 
-  it('segurança: traço todo dentro de zona oculta não chega ao colega, e quem mediu lê a mesma resposta de sempre', () => {
+  it('segurança: traço todo dentro de zona oculta chega como qualquer outro, e quem mediu lê a mesma resposta de sempre', () => {
     const zona = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const t = mesa(mundoCom({ concealZones: [{ id: 'z', name: 'cofre', revealed: false, points: zona }] }))
     const r = t.s.handleMessage('c1', { type: 'route.show', to: 'Caio', points: [{ x: 450, y: 300 }, { x: 550, y: 300 }] }, t.mundo)
-    expect(para(r, 'c3')).toEqual([])
-    // "Não chegou" aqui diria a quem mede que há algo escondido ali.
-    expect(r.outbound).toEqual([{ clientId: 'c1', msg: { type: 'route.show.result', to: 'Caio', ok: true } }])
+    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: [{ x: 450, y: 300 }, { x: 550, y: 300 }] }) }])
+    // "Não chegou" aqui diria a quem mede que há algo escondido ali, e o silêncio do lado de Caio também.
+    expect(para(r, 'c1')).toEqual([{ clientId: 'c1', msg: { type: 'route.show.result', to: 'Caio', ok: true } }])
   })
 
   it('ponto fora do mapa sai do traço', () => {

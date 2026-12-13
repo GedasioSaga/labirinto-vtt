@@ -57,7 +57,7 @@ describe('fogFilter: revelar ficha, escada e zona oculta só para quem descobriu
     for (const quem of ['ana', 'duda']) {
       expect(idsDasFichas(quem)).toEqual(['ficha-ana', 'ficha-duda'])
       expect(idsDasEscadas(quem)).toEqual([])
-      expect(vistaDe(quem).concealed.length).toBeGreaterThan(0)
+      expect(vistaDe(quem).concealed).toEqual([])
     }
   })
 
@@ -82,14 +82,14 @@ describe('fogFilter: revelar ficha, escada e zona oculta só para quem descobriu
     expect(JSON.stringify(vistaDe('duda', reveals))).not.toContain('escada-secreta')
   })
 
-  it('zona "Tapete" revelada para Ana: o alçapão aparece só nela; no Duda o preto continua', () => {
+  it('zona "Tapete" revelada para Ana: o alçapão aparece só nela; o Duda nem sabe que há uma zona', () => {
     const reveals: SecretReveals = new Map([['zona-tapete', new Set(['ana'])]])
     const daAna = vistaDe('ana', reveals)
     expect(daAna.map.stairs.map((s) => s.id)).toEqual(['alcapao'])
     expect(daAna.concealed).toEqual([])
     const doDuda = vistaDe('duda', reveals)
     expect(doDuda.map.stairs).toEqual([])
-    expect(doDuda.concealed.length).toBeGreaterThan(0)
+    expect(doDuda.concealed).toEqual([])
     expect(JSON.stringify(doDuda)).not.toContain('alcapao')
   })
 
@@ -100,7 +100,7 @@ describe('fogFilter: revelar ficha, escada e zona oculta só para quem descobriu
     ])
     expect(idsDasFichas('ana', reveals)).toEqual(['ficha-ana', 'ficha-duda'])
     expect(idsDasEscadas('ana', reveals)).toEqual([])
-    expect(vistaDe('ana', reveals).concealed.length).toBeGreaterThan(0)
+    expect(vistaDe('ana', reveals).concealed).toEqual([])
   })
 
   it('"Oculto no editor" continua vencendo: ficha escondida no editor não sai nem revelada', () => {

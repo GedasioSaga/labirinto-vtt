@@ -11,7 +11,7 @@
  * arquivo reexporta tudo o que exportava antes da Fase 3.
  */
 import type { DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenContract } from '../types/map'
-import { cellRunRects } from './concealBrush'
+import { cellCenter, cellRunRects } from './concealBrush'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
 import { comNeblinaPintada, neblinaParaJogador, temNeblina } from './neblina'
 import { ambienteParaJogador, comAmbientePintado, temAmbiente } from './ambiente'
@@ -44,7 +44,7 @@ export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioD
 import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 import { boxRings, inAnyRing, inRoomStrictly } from './nevoa/caixas'
-export { giftableRoomsOf, memoryBlockedRings, memoryVetoRings, playerBlockedRings, playerHiddenRings, salasSecretasPara } from './nevoa/salaSecreta'
+export { activeConcealRings, giftableRoomsOf, memoryVetoRings, playerBlockedRings, playerHiddenRings, salasSecretasPara } from './nevoa/salaSecreta'
 export { raioDaFichaParaOMestre } from './nevoa/raioDaSala'
 import { DOOR_EXPLORED_PROBE_CELLS, doorSamples, interiorSamples, mostly } from './nevoa/amostras'
 export { wallLineSamples } from './nevoa/amostras'
@@ -242,7 +242,7 @@ function recorteDoGrupo(
   const { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, revealedToPlayer, secretFromPlayer } = faseDasCamadasEDosOlhos({ loans, map, playerId, secretReveals, viewers })
   const { playerConcealZones, concealRings, zones, inConcealZone, anyInConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer })
   const { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf } = faseDasSalasSecretas({ cegas, discoveredSecretRooms, map, olhoDeCima, ownTokens, radiusByToken })
-  const { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inZoneRing, hiddenByZone, inBrushReveal, touchesZone, outsideZones, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, blocked, hiddenFloorIds, shownCells, concealed, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision } = faseDasParedesTetosEVisao({ camadas, concealRings, deCima, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, peekDoorIds, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, secretRooms, terrenoVisivel, viewers, zones })
+  const { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inZoneRing, hiddenByZone, inBrushReveal, touchesZone, outsideZones, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, concealed, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision } = faseDasParedesTetosEVisao({ camadas, concealRings, deCima, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, peekDoorIds, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, secretRooms, terrenoVisivel, viewers, zones })
   const { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido } = faseDosComodos({ authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, hiddenByZone, inBrushReveal, inConcealZone, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, outsideZones, ownTokens, peekRings, playerConcealZones, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds })
   const { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretOrZone, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, forgottenWallsStillRemembered, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu, wallForPlayer } = faseDaMemoria({ anyInConcealZone, authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenByZone, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inConcealZone, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, inZoneRing, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, outsideZones, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, shownCells, swallowedByClosedRoof, touchesZone, underRoofIds })
   const { regionHiddenByMaster, mapWithoutHazards, outroPisoTokenIds, hazardHiddenByMaster, mapTokenIds, deliveredTokenIds, ondas, playerStairs, playerStairIds, sentLights, tokens } = faseDasFichasELuzes({ authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, concealed, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, hiddenByZone, inConcealZone, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets, zones })
@@ -346,11 +346,24 @@ function recorteDoGrupo(
    * mostraria névoa: a visão enviada é calculada sem o chão escondido da zona
    * (para a sombra dele não desenhar a zona), e a borda do chão que sobra corta
    * a visão bem na entrada da zona. Só as células pintadas somam, nada mais da
-   * zona. Não vira memória: o anel encosta na zona (`blocked`) e
-   * `rememberRing`/`markRings` o descartam — o pedaço fica à vista enquanto
-   * estiver pintado, e some quando o mestre esconde de volta.
+   * zona. Não vira memória (`blocked`): o pedaço fica à vista enquanto estiver
+   * pintado, e some quando o mestre esconde de volta.
    */
   const sightRects = cellRunRects(new Set(shownCells))
+  /**
+   * O PINTADO QUE ELE NÃO VIU COM OS PRÓPRIOS OLHOS: mostrado pelo mestre, não
+   * vira explorado. A zona em si não entra (0.6.39): para o jogador ela é chão
+   * comum, e um buraco na memória com o formato dela contava onde está o
+   * segredo. Sem pincel, lista vazia.
+   */
+  const blocked = cellRunRects(
+    new Set(
+      shownCells.filter((celula) => {
+        const centro = cellCenter(celula)
+        return centro !== null && !inAnyRing(rings, centro)
+      }),
+    ),
+  )
   /**
    * O cone pelo vão também entra na visão enviada, pelo mesmo motivo: ela é
    * calculada sem o chão do prédio (a sombra dele desenharia o prédio), e a
@@ -490,7 +503,9 @@ function recorteDoGrupo(
     vision: sentVision,
     visibleDoorIds,
     visiblePinIds,
-    concealed,
+    // Nunca o lugar da zona (0.6.39): ela é chão comum para o jogador, e o que o mestre esconde ali simplesmente não
+    // vai no mapa. O campo continua no formato, vazio, para a página antiga que ainda o lê.
+    concealed: [],
     blocked,
     roofs,
     occupiedRooms,

@@ -1,5 +1,5 @@
 import { toWorld, allScenes, type HostScene, type HostWorld } from './mundoDaSessao'
-import { pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, giftableRoomsOf, type PlayerClueContent } from '../../lib/fogFilter'
+import { activeConcealRings, pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, giftableRoomsOf, type PlayerClueContent } from '../../lib/fogFilter'
 import { addToSet, pistaDaFala, roomLeavesMark } from './utilidadesDaSessao'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
@@ -312,11 +312,13 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       if (scene === undefined) return { outbound: [] }
       const map = scene.map
       const wanted = new Set(roomIds)
-      // Mesmo veto do "Revelar planta": zona oculta ativa, teto e a sala secreta que já abriu para
-      // ele não viram explorados; a secreta fechada vira chão vazio, como na visão (N3).
+      // Mesmo veto do "Revelar planta": teto e a sala secreta que já abriu para ele não viram
+      // explorados; a secreta fechada e a zona oculta viram chão, como na visão (N3 e 0.6.39).
       const blocked = memoryVetoRings(map, playerEyeTokens(map, playerId, ownership, loansFor(playerId)), existingMemory(playerId, map, 0)?.secretRooms)
       const scratch = blankExploration(dimsOf(map))
-      const rooms = giftableRoomsOf(map).filter((r) => wanted.has(r.id) && roomLeavesMark(scratch, r.points, blocked))
+      // A Sala toda debaixo da zona oculta continua fora: dá-la contaria ao jogador que ela existe.
+      const naoMarca = [...activeConcealRings(map), ...blocked]
+      const rooms = giftableRoomsOf(map).filter((r) => wanted.has(r.id) && roomLeavesMark(scratch, r.points, naoMarca))
       if (rooms.length === 0) return { outbound: [] }
       const memory = giftMemoryFor(playerId, map)
       if (memory === null) return { outbound: [], mapRefused: { playerId, reason: 'memoria-cheia' } }

@@ -4,7 +4,7 @@
  * escadinha da célula. O que a zona oculta esconde continua sem chegar.
  */
 import { describe, expect, it } from 'vitest'
-import { decodeExploration, isPointExplored, ringTouchesRect, type Exploration } from '../lib/exploration'
+import { decodeExploration, isPointExplored, type Exploration } from '../lib/exploration'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { ConcealZone, MapData, Token } from '../types/map'
 import type { HostMessage } from './protocol'
@@ -63,7 +63,7 @@ describe('contorno lembrado além de 16.383 px, pela sessão', () => {
     expect(isPointExplored(depois, { x: 32_000, y: Y })).toBe(false)
   })
 
-  it('SEGURANÇA: o anel que encosta na zona oculta não chega ao jogador, nem longe da origem', () => {
+  it('SEGURANÇA: o anel que encosta na zona oculta chega como chegaria sem ela, nem longe da origem a zona aparece', () => {
     const zona: ConcealZone = {
       id: 'zona-cofre',
       name: 'nome-cofre-secreto',
@@ -75,23 +75,21 @@ describe('contorno lembrado além de 16.383 px, pela sessão', () => {
         { x: 30_000 + RAIO - 60, y: Y + 60 },
       ],
     }
-    const s = mesa(galpao([], [zona]))
-    s.broadcast(galpao([ficha('fabi', 20_000, Y)], [zona])) // longe da zona: guarda
-    s.broadcast(galpao([ficha('fabi', 30_000, Y)], [zona])) // encosta na zona: não guarda
-    const r = s.broadcast(galpao([ficha('fabi', 36_000, Y)], [zona]))
+    const passeio = (zonas: ConcealZone[]): HostResult => {
+      const s = mesa(galpao([], zonas))
+      s.broadcast(galpao([ficha('fabi', 20_000, Y)], zonas)) // longe da zona
+      s.broadcast(galpao([ficha('fabi', 30_000, Y)], zonas)) // encosta nela
+      return s.broadcast(galpao([ficha('fabi', 36_000, Y)], zonas))
+    }
+    const r = passeio([zona])
     const json = JSON.stringify(snapshotDe(r))
     expect(json).not.toContain('nome-cofre-secreto')
     expect(json).not.toContain('zona-cofre')
     const exp = exploradoDe(r)
-    // Anel longe da zona chegou com a borda lisa: a correção vale aqui também.
+    // Anel longe da zona chegou com a borda lisa, e o que encosta nela também: um buraco ou um anel
+    // a menos seria o endereço do segredo (0.6.39). O pacote é o da mesa sem a zona.
     expect(isPointExplored(exp, { x: 20_000 + RAIO - 3, y: Y })).toBe(true)
-    // Nenhum contorno que chegou toca a zona.
-    for (const ring of exp.rings) {
-      expect(ringTouchesRect(ring.points, 30_000 + RAIO - 60, Y - 60, 30_000 + RAIO + 120, Y + 60)).toBe(false)
-    }
-    // Dentro da zona: nada. E o anel que a tocava saiu inteiro: a borda do lado
-    // oposto dele volta a ser só a do bitset.
-    expect(isPointExplored(exp, { x: 30_000 + RAIO - 10, y: Y })).toBe(false)
-    expect(isPointExplored(exp, { x: 30_000 - RAIO + 3, y: Y })).toBe(false)
+    expect(isPointExplored(exp, { x: 30_000 + RAIO - 10, y: Y })).toBe(true)
+    expect(snapshotDe(r)).toEqual(snapshotDe(passeio([])))
   })
 })

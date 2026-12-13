@@ -162,13 +162,13 @@ describe('Passar o mapa — pelo mestre', () => {
     expect(snapshotDe(inicial, 'c-carla').map.walls.find((w) => w.id === 'porta-1')).toBeUndefined()
   })
 
-  it('zona oculta ativa: o que a Ana viu antes de o mestre esconder NÃO passa ao Bruno', () => {
+  it('zona oculta ativa: o que a Ana viu ali passa ao Bruno como chão (um buraco no mapa passado diria onde ela está)', () => {
     const { s, ana, bruno } = mesa()
     const escondido = mundo({ zona: true })
     s.shareMap(ana, bruno, escondido)
     const r = s.broadcast(escondido)
-    expect(isPointExplored(exploradoDe(r, 'c-bruno'), CANTO_DA_ANA)).toBe(false)
-    // Fora da zona, o que a Ana conhecia passa normalmente.
+    expect(isPointExplored(exploradoDe(r, 'c-bruno'), CANTO_DA_ANA)).toBe(true)
+    // Fora da zona, o que a Ana conhecia também.
     expect(isPointExplored(exploradoDe(r, 'c-bruno'), { x: 180, y: 160 })).toBe(true)
   })
 

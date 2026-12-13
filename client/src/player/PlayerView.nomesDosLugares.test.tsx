@@ -219,7 +219,7 @@ describe('PlayerView — nomes dos lugares', () => {
     expect(textos('Vila')).toHaveLength(1)
   })
 
-  it('zona oculta ativa sobre o ponto da haste (fogFilter real): a pílula não sai por cima do preto da zona', async () => {
+  it('mestre de versão antiga, que ainda manda o lugar da zona: a pílula não sai por cima do preto dela', async () => {
     // A sala chega inteira no recorte, com o nome: a zona cobre só o centro dela,
     // não a maior parte. A visão atravessa a zona (o preto é pintado por cima), e
     // a camada das pílulas fica ACIMA de 'concealed': o ponto da haste dentro da
@@ -247,9 +247,11 @@ describe('PlayerView — nomes dos lugares', () => {
       return ultimaEntrada()
     }
 
-    const ativa = comZona(false)
+    // Desde a 0.6.39 o recorte não manda mais o lugar da zona; o campo só chega cheio de um mestre antigo.
+    const deAgora = comZona(false)
+    expect(deAgora.concealed).toEqual([])
+    const ativa = { ...deAgora, concealed: [[{ x: 200, y: 140 }, { x: 320, y: 140 }, { x: 320, y: 260 }, { x: 200, y: 260 }]] }
     expect(ativa.map.regions.map((r) => r.room?.name)).toContain('Praça Escondida')
-    expect(ativa.concealed.length).toBeGreaterThan(0)
     expect((await desenhar(ativa))?.lugares.map((l) => l.id)).toEqual([])
     expect(textos('PRAÇA ESCONDIDA')).toHaveLength(0)
 

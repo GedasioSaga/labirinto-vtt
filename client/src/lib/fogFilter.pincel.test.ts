@@ -66,21 +66,18 @@ const RAIO_PINCEL = 25
 const DONO = { ana: ['tok-lanterna'] }
 
 const pintado = (mapa: MapData): MapData => paintRevealBrush(mapa, TRACO, RAIO_PINCEL, 'revelar', 0).map
-const preto = (pecas: RegionPoint[][], p: RegionPoint): boolean => pecas.some((peca) => pointInRing(p, peca))
 
 describe('fogFilter + pincel de revelar', () => {
   it('controle: sem pincel, a zona inteira esconde as duas fichas', () => {
     const view = filterMapForPlayer(cena(), 'ana', DONO, RAIO_VISAO)
     expect(view.map.tokens.map((t) => t.id)).toEqual(['tok-lanterna'])
-    expect(preto(view.concealed, { x: 700, y: 451 })).toBe(true)
+    expect(view.concealed).toEqual([])
   })
 
-  it('depois de pintar o corredor, a Sentinela sai para o jogador e o corredor deixa de ser preto', () => {
+  it('depois de pintar o corredor, a Sentinela sai para o jogador, e nem o pintado nem o resto da zona dizem onde ela está', () => {
     const view = filterMapForPlayer(pintado(cena()), 'ana', DONO, RAIO_VISAO)
     expect(view.map.tokens.map((t) => t.id).sort()).toEqual(['tok-lanterna', 'tok-sentinela'])
-    for (const x of [640, 700, 900]) expect(preto(view.concealed, { x, y: 451 }), `x=${x}`).toBe(false)
-    // O resto da zona continua preto.
-    for (const p of [{ x: 760, y: 150 }, { x: 900, y: 250 }, { x: 600, y: 180 }]) expect(preto(view.concealed, p)).toBe(true)
+    expect(view.concealed).toEqual([])
   })
 
   it('SEGURANÇA: com o corredor pintado, o Espiao, o nome da zona, o id dela e as células do pincel NÃO saem', () => {
@@ -98,10 +95,8 @@ describe('fogFilter + pincel de revelar', () => {
     // Visão curta: Ana (420,300) não enxerga o corredor em y=450, x≥640.
     const view = filterMapForPlayer(pintado(cena()), 'ana', DONO, 150)
     expect(view.map.tokens.map((t) => t.id).sort()).toEqual(['tok-lanterna', 'tok-sentinela'])
-    expect(preto(view.concealed, { x: 700, y: 451 })).toBe(false)
     expect(naVisao(view.vision, { x: 700, y: 451 })).toBe(true)
-    // O resto da zona, e o que está nela, continua escondido.
-    expect(preto(view.concealed, { x: 760, y: 150 })).toBe(true)
+    // O resto da zona, e o que está nela, continua fora.
     expect(naVisao(view.vision, { x: 760, y: 150 })).toBe(false)
     expect(JSON.stringify(view)).not.toContain('Espiao')
   })
@@ -114,11 +109,11 @@ describe('fogFilter + pincel de revelar', () => {
     expect(view.map.tokens.map((t) => t.id)).not.toContain('tok-orc')
   })
 
-  it('esconder de volta com o mesmo traço devolve o preto e tira a Sentinela', () => {
+  it('esconder de volta com o mesmo traço tira a Sentinela', () => {
     const escondido = paintRevealBrush(pintado(cena()), TRACO, RAIO_PINCEL, 'esconder', 0).map
     const view = filterMapForPlayer(escondido, 'ana', DONO, RAIO_VISAO)
     expect(view.map.tokens.map((t) => t.id)).toEqual(['tok-lanterna'])
-    expect(preto(view.concealed, { x: 700, y: 451 })).toBe(true)
+    expect(view.concealed).toEqual([])
   })
 
   it('com o chão da zona escondido, o corredor revelado entra na visão enviada (senão a névoa o pintaria de preto) e o resto da zona não', () => {
@@ -215,9 +210,7 @@ describe('fogFilter + pincel de revelar', () => {
     for (const segredo of ['GuardaDoCofre', 'tok-guarda', 'bau-do-cofre', 'tocha-do-cofre', 'Cofre', 'sala-cofre']) expect(fio).not.toContain(segredo)
     const inteiro = JSON.stringify(view)
     for (const segredo of ['GuardaDoCofre', 'tok-guarda', 'bau-do-cofre', 'tocha-do-cofre', 'Cofre']) expect(inteiro).not.toContain(segredo)
-    // O interior do cofre continua preto.
-    expect(preto(view.concealed, { x: 800, y: 451 })).toBe(true)
-    expect(preto(view.concealed, { x: 650, y: 451 })).toBe(false)
+    expect(view.concealed).toEqual([])
 
     // Visão curta: o que o jogador vê ali é só o que o pincel mostra — e o pincel não mostra o cofre.
     const curta = filterMapForPlayer(pintado(mapa), 'ana', DONO, 150)
@@ -227,9 +220,11 @@ describe('fogFilter + pincel de revelar', () => {
     expect(JSON.stringify(curta)).not.toContain('GuardaDoCofre')
   })
 
-  it('o que a zona bloqueia na memória continua sendo a zona inteira (o pincel não vira explorado)', () => {
-    const view = filterMapForPlayer(pintado(cena()), 'ana', DONO, RAIO_VISAO)
-    expect(view.blocked).toEqual([cena().concealZones[0].points])
+  it('o pedaço pintado que ele não enxerga não vira explorado; o que ele enxerga, sim, e a zona não barra nada', () => {
+    expect(filterMapForPlayer(pintado(cena()), 'ana', DONO, RAIO_VISAO).blocked).toEqual([])
+    const curta = filterMapForPlayer(pintado(cena()), 'ana', DONO, 150)
+    expect(curta.blocked.some((anel) => pointInRing({ x: 700, y: 451 }, anel))).toBe(true)
+    expect(curta.blocked.some((anel) => pointInRing({ x: 760, y: 150 }, anel))).toBe(false)
   })
 
   it('zona sobreposta que NÃO foi pintada ali continua escondendo o ponto', () => {
@@ -247,8 +242,7 @@ describe('fogFilter + pincel de revelar', () => {
     }
     const view = filterMapForPlayer({ ...base, concealZones: [...base.concealZones, outra] }, 'ana', DONO, RAIO_VISAO)
     expect(view.map.tokens.map((t) => t.id)).toEqual(['tok-lanterna'])
-    expect(preto(view.concealed, { x: 800, y: 451 })).toBe(true)
-    expect(preto(view.concealed, { x: 700, y: 451 })).toBe(false)
+    expect(view.concealed).toEqual([])
   })
 })
 

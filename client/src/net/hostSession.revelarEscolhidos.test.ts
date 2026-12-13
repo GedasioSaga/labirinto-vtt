@@ -90,14 +90,14 @@ describe('hostSession: revelar ficha e zona oculta só para quem descobriu', () 
     expect(JSON.stringify(r.outbound.filter((o) => o.clientId === 'c-duda'))).not.toContain('sentinela')
   })
 
-  it('zona "Tapete" para Ana: o alçapão só nela; o Duda segue com o preto e sem o alçapão', () => {
+  it('zona "Tapete" para Ana: o alçapão só nela; o Duda segue sem o alçapão e sem saber que há uma zona', () => {
     const { s, w, ana } = mesa()
     s.setSecretReveal('zona-tapete', [ana])
     const r = s.broadcast(w)
     expect(snapshotDe(r, 'c-ana').map.stairs.map((st) => st.id)).toEqual(['alcapao'])
     expect(snapshotDe(r, 'c-ana').concealed).toEqual([])
     expect(snapshotDe(r, 'c-duda').map.stairs).toEqual([])
-    expect(snapshotDe(r, 'c-duda').concealed.length).toBeGreaterThan(0)
+    expect(snapshotDe(r, 'c-duda').concealed).toEqual([])
     expect(JSON.stringify(r.outbound.filter((o) => o.clientId === 'c-duda'))).not.toContain('alcapao')
   })
 
@@ -111,7 +111,7 @@ describe('hostSession: revelar ficha e zona oculta só para quem descobriu', () 
     const r = s.broadcast(w)
     expect(fichasDe(r, 'c-ana')).not.toContain('sentinela')
     expect(snapshotDe(r, 'c-ana').map.stairs).toEqual([])
-    expect(snapshotDe(r, 'c-ana').concealed.length).toBeGreaterThan(0)
+    expect(snapshotDe(r, 'c-ana').concealed).toEqual([])
   })
 
   it('a lista é lida de volta para o painel; vazia ou null apaga', () => {
