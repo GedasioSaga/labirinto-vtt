@@ -19,10 +19,10 @@ function buildMap(): MapData {
   }
 }
 
-/** Retângulo do canvas e do container dele (o div do PlayerView). */
+/** Retângulo do canvas do mapa e do container dele (o div do PlayerView). A bandeja dos dados 3D tem canvas próprio. */
 async function canvasAndContainer(page: Page) {
   return page.evaluate(() => {
-    const canvas = document.querySelector('canvas')
+    const canvas = document.querySelector('canvas[data-camera]')
     const container = canvas?.parentElement
     if (!canvas || !container) return null
     const c = canvas.getBoundingClientRect()
@@ -46,7 +46,7 @@ async function expectCanvasCovers(page: Page, width: number, height: number) {
 async function setContainerSize(page: Page, width: string, height: string) {
   await page.evaluate(
     ([w, h]) => {
-      const container = document.querySelector('canvas')?.parentElement
+      const container = document.querySelector('canvas[data-camera]')?.parentElement
       if (!container) throw new Error('container do canvas ausente')
       container.style.width = w
       container.style.height = h
@@ -87,7 +87,7 @@ test('página do jogador: canvas acompanha o container sem evento resize da jane
 
   session.assignToken(playerId, 'tok-a')
   dispatch(session.broadcast(map).outbound)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas[data-camera]')).toBeVisible()
   await expect(page.locator('[data-tokens-count]')).toHaveAttribute('data-tokens-count', '1')
 
   const viewport = page.viewportSize()
