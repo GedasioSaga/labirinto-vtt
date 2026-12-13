@@ -40,9 +40,19 @@ function doorPieceLength(walls: Wall[]): number {
   return Math.hypot(doorPiece.x2 - doorPiece.x1, doorPiece.y2 - doorPiece.y1)
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. tipo "Normal": vão de 32px', async ({ page }) => {
