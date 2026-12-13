@@ -175,4 +175,21 @@ describe('hostSession — terreno alto (muralha)', () => {
     const montada = applyViewPatch(telaDe(primeiro), patch)
     expect(peloFio(montada)).toEqual(peloFio(telaDe(snapshotDe(semPatch.broadcast(depois), 'c2'))))
   })
+
+  it('colega no escuro em outro piso é vulto, como no mesmo piso: sem nome, sem cor e sem a marca; com luz, de rosto; o NPC é o de sempre', () => {
+    const liaDaGuarda = (extra: Partial<MapData>): Token | undefined => {
+      const s = sessao()
+      const map = reino(extra, { color: '#3cff00' })
+      s.assignToken(entra(s, 'c2', 'Bia', map), 'guarda')
+      s.assignToken(entra(s, 'c1', 'Ana', map), 'lia')
+      const tokens = snapshotDe(s.broadcast(map), 'c2').alto?.abaixo?.map.tokens
+      expect(tokens?.find((t) => t.id === 'aldeao')?.name).toBe('nome-aldeao')
+      return tokens?.find((t) => t.id === 'lia')
+    }
+    const noEscuro = liaDaGuarda({})
+    expect(noEscuro).toBeDefined()
+    expect(JSON.stringify(noEscuro)).not.toMatch(/nome-lia|3cff00|Ana/)
+    const naLuz = liaDaGuarda({ lights: [{ id: 'fogueira', x: 600, y: 760, radius: 200, color: '#ffaa00', intensity: 1 }] })
+    expect(naLuz).toMatchObject({ name: 'nome-lia', color: '#3cff00' })
+  })
 })

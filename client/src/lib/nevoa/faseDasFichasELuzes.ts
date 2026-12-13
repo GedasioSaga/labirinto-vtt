@@ -35,6 +35,7 @@ export function faseDasFichasELuzes(ctx: {
   cegas: ReturnType<typeof faseDasCamadasEDosOlhos>['cegas']
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   companionOf: PlayerOnlyView['companionOf']
+  fichasDeJogador: ReadonlySet<string> | undefined
   fichasDoPersonagem: PlayerOnlyView['fichasDoPersonagem']
   formas: PlayerOnlyView['formas']
   guardSegments: ReturnType<typeof faseDasParedesTetosEVisao>['guardSegments']
@@ -71,7 +72,7 @@ export function faseDasFichasELuzes(ctx: {
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -284,9 +285,9 @@ export function faseDasFichasELuzes(ctx: {
     return isSeenFromAfar(l) ? [farLightPoint(luzSemDono(l))] : []
   })
   // VULTO NO ESCURO: só no recorte de UM jogador (a tela da mesa não passa
-  // `playerId`). "Outro jogador" = as fichas de jogador (`watchTargets`) que
+  // `playerId`). "Outro jogador" = as fichas de jogador (`fichasDeJogador`) que
   // não são deste recorte.
-  const otherPlayerTokenIds = new Set(playerId === undefined ? [] : [...(watchTargets ?? [])].filter((id) => !owned.has(id)))
+  const otherPlayerTokenIds = new Set(playerId === undefined ? [] : [...(fichasDeJogador ?? [])].filter((id) => !owned.has(id)))
   // O claro de cada luz com as paredes que o jogador conhece, só quando há ficha de outro jogador longe (é raro).
   const litAreas = new Map<string, RegionPoint[]>()
   let lightSegments: Segment[] | null = null
