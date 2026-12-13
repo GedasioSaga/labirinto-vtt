@@ -40,7 +40,7 @@
 // nome e foto, e o apagar que pergunta antes.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro, escolherNoArquivo, abrirNoMapa } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, escolherNoArquivo, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
 
 /** 64x64 px: metade de cima #ff00ff, metade de baixo #00c853 — as mesmas duas
  *  cores de `task-jornada-token-com-foto.spec.ts`, para "a foto está
@@ -207,6 +207,8 @@ async function discoDoMestre(page: Page, semente: Record<string, string> = {}): 
       const existe = (caminho: string): boolean =>
         caminho in disco.textos || caminho in disco.binarios || disco.pastas.indexOf(caminho) !== -1
 
+      // O `@tauri-apps/api` 2.12 chama isto antes de `plugin:event|unlisten`: sem ele, cada ouvinte que sai é um erro de página.
+      Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined })
       // Sem isto o App fica no modo navegador e "Escolher imagem..." recusa
       // (lib/imageImport.ts, `ImagePickerUnavailableError`).
       alvo.isTauri = true
@@ -318,10 +320,32 @@ async function discoDoMestre(page: Page, semente: Record<string, string> = {}): 
 
 /** Menu inicial -> formulário -> editor, o mesmo caminho de `enterEditor`, mas
  *  a partir de uma página que JÁ está carregada (depois do reinício do app). */
-async function criarOutroMapa(page: Page): Promise<void> {
+async function criarOutroMapa(page: Page, aposDescartar = false): Promise<void> {
   await page.getByRole('button', { name: 'Criar Mapas' }).click()
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
+  // O mapa descartado na saída ainda está na memória: o app confirma outra vez antes de trocá-lo.
+  if (aposDescartar) await page.getByRole('button', { name: 'Descartar e abrir', exact: true }).click()
   await page.waitForSelector('canvas')
+}
+
+/**
+ * Pôr um token não o seleciona mais (decisão 15 do mestre, 12/11/2026), nem o que
+ * vem do acervo: ela o escolhe pelo nome na lista "Objetos do mapa" da página
+ * Cena, que leva a câmera até ele, e a Ficha dele vem à frente.
+ */
+async function escolherNaCena(page: Page, nome: string): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Cena')
+  const lista = livroDoMestre(page).getByRole('button', { name: /^Objetos do mapa/ }).first()
+  if ((await lista.getAttribute('aria-expanded')) !== 'true') await lista.click()
+  await page.locator(`[id="${await lista.getAttribute('aria-controls')}"]`).getByRole('button', { name: nome }).first().click()
+  await expect(page.locator('#lb-token-name')).toHaveValue(nome, { timeout: 15_000 })
+}
+
+/** O "×" da linha do acervo, que abre a pergunta. */
+async function pedirParaApagar(page: Page, nome: string): Promise<void> {
+  // Desde 27/11/2026 as ações da linha só acendem (e só pegam clique) com o ponteiro em cima dela.
+  await page.getByRole('button', { name: `Colocar ${nome} no mapa` }).hover()
+  await page.getByRole('button', { name: `Apagar ${nome} do acervo` }).click()
 }
 
 /** O token com foto, pelo caminho que existe na tela: "Adicionar token" ->
@@ -332,6 +356,7 @@ async function criarTokenComFoto(page: Page, nome: string): Promise<void> {
   await campo.click()
   await campo.pressSequentially(nome, { delay: 20 })
   await campo.press('Enter')
+  await escolherNaCena(page, nome)
   await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toBeVisible()
 
   await abrirNoMapa(page)
@@ -353,6 +378,38 @@ async function ondeEstaOToken(page: Page): Promise<{ x: number; y: number; size:
   })
   if (!token) throw new Error('nenhum token foi criado no mapa')
   return token
+}
+
+/**
+ * Mundo → tela pela câmera viva que o canvas do mapa publica (`data-camera`: "x y
+ * escala"): o mapa abre encaixado entre os livros, e escolher o token na lista leva
+ * a câmera até ele. Espera ela parar.
+ */
+async function naTela(page: Page, p: { x: number; y: number }): Promise<{ x: number; y: number; escala: number }> {
+  const canvas = page.locator('canvas[data-camera]')
+  let camera = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === camera
+        camera = agora
+        return parada
+      },
+      { intervals: [300], timeout: 10_000, message: 'a câmera do mapa não parou' },
+    )
+    .toBe(true)
+  const [x, y, escala] = camera.split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (!caixa) throw new Error('canvas sem bounding box')
+  return { x: caixa.x + x + p.x * escala, y: caixa.y + y + p.y * escala, escala }
+}
+
+/** Escape larga a seleção: o anel da cor de seleção sujaria a amostra. */
+async function largarASelecao(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
+  await page.waitForTimeout(PAINT_MS)
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -396,7 +453,9 @@ test('1. o goblin salvo no acervo aparece com nome e miniatura, continua lá em 
 
   // ── OUTRO MAPA, mesma sessão: o acervo é do app, não do mapa ─────────────
   await escolherNoArquivo(page, 'Voltar ao início')
-  await criarOutroMapa(page)
+  // O mapa aberto tem alterações: antes de sair, o app pergunta (26/11/2026).
+  await page.getByRole('button', { name: 'Descartar e sair', exact: true }).click()
+  await criarOutroMapa(page, true)
   await abrirPaginaDoLivro(page, 'Acervo')
   await expect(goblinNoAcervo).toBeVisible({ timeout: 15_000 })
 
@@ -408,23 +467,19 @@ test('1. o goblin salvo no acervo aparece com nome e miniatura, continua lá em 
   await expect(page.getByRole('img', { name: 'Foto de Goblin' })).toBeVisible()
 
   // ── clicar coloca o token no mapa, com NOME e FOTO ───────────────────────
-  const caixa = await page.locator('canvas').boundingBox()
-  if (!caixa) throw new Error('canvas sem bounding box')
   await goblinNoAcervo.click()
 
-  await expect(page.locator('#lb-token-name')).toHaveValue('Goblin', { timeout: 15_000 })
+  await escolherNaCena(page, 'Goblin')
   await abrirPaginaDoLivro(page, 'Ficha')
   await expect(page.getByRole('button', { name: 'Trocar imagem...' })).toBeVisible({ timeout: 15_000 })
 
   const token = await ondeEstaOToken(page)
-  const centro = { x: caixa.x + token.x, y: caixa.y + token.y }
-  const raio = (GRID * token.size) / 2
+  const centro = await naTela(page, token)
+  const raio = ((GRID * token.size) / 2) * centro.escala
 
   // Deselecionar ANTES de medir: token selecionado ganha um anel da cor de
   // seleção (pixi/tokensRenderer.ts), que sujaria a amostra da borda.
-  await page.mouse.click(centro.x + raio * 5, centro.y + raio * 4)
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
-  await page.waitForTimeout(PAINT_MS)
+  await largarASelecao(page)
 
   const emCima = await corNaTela(page, centro.x, centro.y - raio * 0.5)
   const emBaixo = await corNaTela(page, centro.x, centro.y + raio * 0.5)
@@ -436,15 +491,13 @@ test('1. o goblin salvo no acervo aparece com nome e miniatura, continua lá em 
   // último", além de "o item vizinho".
   await abrirPaginaDoLivro(page, 'Acervo')
   await orcNoAcervo.click()
-  await expect(page.locator('#lb-token-name')).toHaveValue('Orc', { timeout: 15_000 })
+  await escolherNaCena(page, 'Orc')
   await abrirPaginaDoLivro(page, 'Ficha')
   await expect(page.getByRole('button', { name: 'Trocar imagem...' })).toBeVisible({ timeout: 15_000 })
   const orc = await ondeEstaOToken(page)
-  const centroDoOrc = { x: caixa.x + orc.x, y: caixa.y + orc.y }
-  const raioDoOrc = (GRID * orc.size) / 2
-  await page.mouse.click(centroDoOrc.x + raioDoOrc * 5, centroDoOrc.y + raioDoOrc * 4)
-  await expect(page.getByRole('button', { name: 'Apagar token selecionado' })).toHaveCount(0)
-  await page.waitForTimeout(PAINT_MS)
+  const centroDoOrc = await naTela(page, orc)
+  const raioDoOrc = ((GRID * orc.size) / 2) * centroDoOrc.escala
+  await largarASelecao(page)
 
   const orcEmCima = await corNaTela(page, centroDoOrc.x, centroDoOrc.y - raioDoOrc * 0.5)
   const orcEmBaixo = await corNaTela(page, centroDoOrc.x, centroDoOrc.y + raioDoOrc * 0.5)
@@ -466,14 +519,14 @@ test('2. apagar do acervo pergunta antes, e o que foi apagado não volta quando 
   await expect(orcNoAcervo).toBeVisible({ timeout: 15_000 })
 
   // ── pergunta antes, e desistir deixa tudo como estava ────────────────────
-  await page.getByRole('button', { name: 'Apagar Orc do acervo' }).click()
+  await pedirParaApagar(page, 'Orc')
   await expect(page.getByRole('button', { name: 'Manter no acervo' })).toBeVisible()
   await page.getByRole('button', { name: 'Manter no acervo' }).click()
   await abrirPaginaDoLivro(page, 'Acervo')
   await expect(orcNoAcervo).toBeVisible()
 
   // ── confirmar apaga de verdade, e o painel fica com o estado vazio ───────
-  await page.getByRole('button', { name: 'Apagar Orc do acervo' }).click()
+  await pedirParaApagar(page, 'Orc')
   await page.getByRole('button', { name: 'Apagar Orc para sempre' }).click()
   await abrirPaginaDoLivro(page, 'Acervo')
   await expect(orcNoAcervo).toHaveCount(0)
