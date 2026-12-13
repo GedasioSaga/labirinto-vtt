@@ -2,9 +2,10 @@
 // jardineira, o arco do portão, a placa de seta (girada) e o tapete longo saem
 // em imagem no JOGADOR mesmo SEM a chave de obra, e a mesa antiga continua no
 // desenho de linhas sem ela. Não toca no golden: compara fotos tiradas aqui,
-// pixel a pixel, por região de cada peça. No painel do mestre: o menu de Objeto
-// oferece as 5 peças (nome numa linha, desenho próprio), a sebe troca as folhas
-// pelo material, e o atalho da árvore arma o Carimbo com a árvore redonda.
+// pixel a pixel, por região de cada peça. No painel do mestre: os menus de Objeto
+// e de Construção oferecem as peças (nome numa linha, desenho próprio), a sebe
+// posta troca as folhas pelo material, e o atalho da natureza arma o Carimbo com
+// a árvore redonda.
 //
 // O DESENHO DE LINHAS de referência sai da mesma página com o módulo das
 // imagens (`src/pixi/rasterDosMoveis.ts`) bloqueado na rede. Controle negativo:
@@ -249,22 +250,25 @@ async function prova(alvo: Page | Locator, nome: string): Promise<void> {
   if (GERAR_PROVAS) await alvo.screenshot({ path: `${PROVAS}/${nome}` })
 }
 const PASTA_DO_MESTRE = 'C:/appdata/maps/map_pecas'
-const NOVAS: readonly [string, string][] = [
-  ['Sebe', 'uma sebe'],
+/**
+ * O lote 2 no menu de hoje, por decisão do mestre: o arco do portão é construção (12/11/2026, 14fef5954) e a sebe,
+ * como a natureza toda, saiu do Objeto para o Carimbo (16/11/2026, a5f69deb0); a sebe já posta no mapa segue móvel.
+ */
+const NO_OBJETO: readonly [string, string][] = [
   ['Jardineira', 'uma jardineira'],
   ['Tapete longo', 'um tapete longo'],
-  ['Arco do portão', 'um arco do portão'],
   ['Placa de seta', 'uma placa de seta'],
 ]
+const NA_CONSTRUCAO: readonly [string, string][] = [['Arco do portão', 'um arco do portão']]
 
 function discoDoMestre(): Record<string, string> {
   const aventura = { version: 1, id: 'adv_pecas', name: 'Vila', startSceneId: 'scene_pecas', scenes: [{ id: 'scene_pecas', name: 'Vila', file: 'map.json' }] }
   return { [`${PASTA_DO_MESTRE}/map.json`]: serializeMap(mapaDasPecas()), [`${PASTA_DO_MESTRE}/adventure.json`]: JSON.stringify(aventura, null, 2) }
 }
 
-async function abrirMenuDeObjeto(page: Page): Promise<Locator> {
-  await page.getByRole('toolbar', { name: 'Ferramentas do mapa' }).getByRole('button', { name: 'Opções de Objeto', exact: true }).click()
-  const menu = page.getByRole('group', { name: 'Opções de Objeto' })
+async function abrirMenuDe(page: Page, botao: 'Objeto' | 'Construção'): Promise<Locator> {
+  await page.getByRole('toolbar', { name: 'Ferramentas do mapa' }).getByRole('button', { name: `Opções de ${botao}`, exact: true }).click()
+  const menu = page.getByRole('group', { name: `Opções de ${botao}` })
   await expect(menu).toBeVisible()
   return menu
 }
@@ -300,20 +304,32 @@ async function conferirQueCabe(page: Page, menu: Locator, botoes: readonly Locat
   }
 }
 
-test('painel a 1280: Objetos oferece as 5 peças do lote 2 com nome e dica; a sebe troca as folhas pelo material; o atalho arma o Carimbo com a árvore redonda', async ({ page }) => {
-  test.setTimeout(120_000)
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await abrirAventuraDeMentira(page, discoDoMestre(), 'Vila', 'PECAS6')
-  const menu = await abrirMenuDeObjeto(page)
-  for (const [nome, artigo] of NOVAS) {
+/** Cada peça está no menu com a dica certa, inteira e sem corte. */
+async function conferirPecas(page: Page, menu: Locator, pecas: readonly [string, string][]): Promise<void> {
+  for (const [nome, artigo] of pecas) {
     const radio = menu.getByRole('radio', { name: nome, exact: true })
     await expect(radio, nome).toBeVisible()
     await expect(radio, nome).toHaveAccessibleDescription(`Clique no mapa para pôr ${artigo}.`)
   }
-  const atalho = menu.getByRole('group', { name: 'Atalho' }).getByRole('button', { name: 'Árvore redonda', exact: true })
+  await conferirQueCabe(page, menu, pecas.map(([nome]) => menu.getByRole('radio', { name: nome, exact: true })))
+}
+
+test('painel a 1280: Objeto e Construção oferecem as peças do lote 2 com nome e dica, e a sebe saiu do Objeto; a sebe posta troca as folhas pelo material; o atalho arma o Carimbo com a árvore redonda', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await abrirAventuraDeMentira(page, discoDoMestre(), 'Vila', 'PECAS6')
+  const construcao = await abrirMenuDe(page, 'Construção')
+  await conferirPecas(page, construcao, NA_CONSTRUCAO)
+  await page.keyboard.press('Escape')
+  await expect(construcao).toBeHidden()
+
+  const menu = await abrirMenuDe(page, 'Objeto')
+  await conferirPecas(page, menu, NO_OBJETO)
+  await expect(menu.getByRole('radio', { name: 'Sebe', exact: true })).toHaveCount(0)
+  const atalho = menu.getByRole('group', { name: 'Atalho' }).getByRole('button', { name: 'Árvores, pedras e tocos', exact: true })
   await expect(atalho).toBeVisible()
   await expect(atalho).toHaveAccessibleDescription(/Carimbo/)
-  await conferirQueCabe(page, menu, [...NOVAS.map(([nome]) => menu.getByRole('radio', { name: nome, exact: true })), atalho])
+  await conferirQueCabe(page, menu, [atalho])
   await prova(page, 'mt5-painel-1280-menu.png')
 
   // O atalho: arma a ferramenta Carimbo com a árvore redonda, fecha o menu, e o clique no mapa carimba a árvore.
