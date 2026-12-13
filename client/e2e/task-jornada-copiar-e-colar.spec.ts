@@ -593,6 +593,8 @@ test('3. Ctrl+C no Salão, troca para a Cripta, Ctrl+V cola o desenho na Cripta 
   const janela = janelaEmVolta(alvo, tamanhoNaTela(original))
   await levarOPonteiro(page, alvo)
   await page.keyboard.press('Control+v')
+  // O colado nasce selecionado, e a Cripta abre com zoom menor: as quatro alças cobririam metade do laranja. Esc as tira.
+  await page.keyboard.press('Escape')
 
   await apareceNaJanela(
     page,
