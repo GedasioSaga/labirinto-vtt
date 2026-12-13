@@ -2,14 +2,17 @@
 // 1. Tempo a 3x de CADA tipo do catálogo em 3/4, com a semente do app
 //    (`chaveDoMovel`): a fria (a primeira imagem de uma página nova, motor
 //    frio; teto registrado de 100 ms, convenção da seção 7 do plano) e a
-//    mediana morna de 5 (teto de 50 ms), sem tarefa longa >= 200 ms.
+//    mediana morna de 5 (teto de 50 ms), sem tarefa longa >= 200 ms. Cada
+//    tipo abre uma página em branco, que carrega do Vite só a chave e a
+//    pintura do móvel (metade dos módulos de antes), em partes de 80 tipos: o
+//    catálogo passou de 470 e não cabia mais num teste só de 300 s.
 // 2. O jogador com uma sala mobiliada em 3/4 e a obra ligada (`?obra=meio-termo`),
 //    o mapa passado pelo recorte de verdade (`filterMapForPlayer`): do Entrar
 //    à tela parada, nenhuma tarefa longa >= 200 ms e o p95 do intervalo entre
 //    quadros <= 20 ms (controle: a mesma sala "de cima").
 // 3. PROVA (só com GERAR_PROVAS_MT11=1): o jogador a 1440 com a sala em 3/4.
 import { writeFileSync } from 'node:fs'
-import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
+import { test, expect, type Browser, type Page, type WebSocketRoute } from '@playwright/test'
 import { addProp, addToken, createEmptyMap, setShowGrid } from '../src/lib/mapFactory'
 import { criarMovel } from '../src/lib/mobilia'
 import { TIPOS_MOBILIA } from '../src/lib/mobilia/tipos'
@@ -29,11 +32,20 @@ const TETO_FRIA_MS = 100
 const TETO_DA_TAREFA_LONGA_MS = 200
 const TETO_DO_P95_DO_QUADRO_MS = 20
 const MORNAS = 5
+const TIPOS_POR_PARTE = 80
 const JANELA_DOS_QUADROS_MS = 3000
 const GERAR_PROVAS = process.env.GERAR_PROVAS_MT11 === '1'
 const DESTINO_DO_JOGADOR = '../docs/design/objetos/provas/mt11-jogador-1440.png'
 
 test.use({ trace: 'off', video: 'off', viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } })
+
+/** Uma página sem app, na origem do Vite: só o que a medida importa é carregado. */
+const PAGINA_EM_BRANCO = '/so-a-medida.html'
+
+async function abrirPaginaEmBranco(page: Page): Promise<void> {
+  await page.route((url) => url.pathname === PAGINA_EM_BRANCO, (rota) => rota.fulfill({ contentType: 'text/html', body: '<!doctype html><title>medida</title>' }))
+  await page.goto(PAGINA_EM_BRANCO)
+}
 
 async function observarTarefasLongas(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -55,22 +67,28 @@ async function tarefasLongas(page: Page, desde = 0): Promise<number[]> {
   return duracoes
 }
 
-test('tempo a 3x de cada tipo do catálogo em 3/4, semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms', async ({ browser }) => {
-  test.setTimeout(300_000)
-  const tempos: { tipo: TipoMobilia; fria: number; morna: number; maiorTarefa: number }[] = []
-  for (const tipo of TIPOS_MOBILIA) {
+interface TempoDoTipo {
+  readonly tipo: TipoMobilia
+  readonly fria: number
+  readonly morna: number
+  readonly maiorTarefa: number
+}
+
+/** Cada tipo numa página nova (motor frio), um por vez. */
+async function medirTipos(browser: Browser, tipos: readonly TipoMobilia[]): Promise<TempoDoTipo[]> {
+  const tempos: TempoDoTipo[] = []
+  for (const tipo of tipos) {
     const page = await browser.newPage()
     await observarTarefasLongas(page)
-    await page.goto('/player.html')
+    await abrirPaginaEmBranco(page)
     const prop: Prop = { ...criarMovel(tipo, { x: 0, y: 0 }, CASA, `e2e-${tipo}`), mobiliaCor: MATERIAIS.carvalho.hex }
+    const [lido] = deserializeMap(serializeMap({ ...createEmptyMap('map_tres_quartos', 'Tres quartos', 4, 4, CASA), props: [prop] })).props
+    if (lido === undefined) throw new Error('o mapa da peça veio sem a peça')
     const medida = await page.evaluate(
-      async ({ mapa, mornasPedidas }) => {
+      async ({ peca, mornasPedidas }) => {
         const moveis = (await import(/* @vite-ignore */ '/src/texturas/meioTermo/moveis/index.ts')) as typeof import('../src/texturas/meioTermo/moveis') // cast seguro: o módulo servido pelo Vite
-        const raster = (await import(/* @vite-ignore */ '/src/pixi/rasterDosMoveis.ts')) as typeof import('../src/pixi/rasterDosMoveis') // idem
-        const mapFile = (await import(/* @vite-ignore */ '/src/lib/mapFile.ts')) as typeof import('../src/lib/mapFile') // idem, o leitor do mapa do app
-        const [p] = mapFile.deserializeMap(mapa).props
-        if (p === undefined) throw new Error('o mapa da peça veio sem a peça')
-        const chave = raster.chaveDoMovel(p, 3, 1, 'tres-quartos')
+        const chaves = (await import(/* @vite-ignore */ '/src/pixi/moveis/chaveDoMovel.ts')) as typeof import('../src/pixi/moveis/chaveDoMovel') // idem
+        const chave = chaves.chaveDoMovel(JSON.parse(peca) as Prop, 3, 1, 'tres-quartos') // cast seguro: o JSON do Prop que o leitor do app acabou de devolver
         if (chave === null) throw new Error('sem desenho com textura')
         const medir = (): number => {
           const t0 = performance.now()
@@ -88,20 +106,26 @@ test('tempo a 3x de cada tipo do catálogo em 3/4, semente do app: fria <= 100 m
         mornas.sort((a, b) => a - b)
         return { fria, morna: mornas[Math.floor(mornasPedidas / 2)] }
       },
-      // A peça vai num mapa, como texto: o `Prop` passado de fora virava `Unboxed<Prop>` no Playwright, fundo demais para o
-      // tsc (TS2589), como em task-guias-desenho.spec.ts; do lado da página, o `deserializeMap` do app o lê.
-      { mapa: serializeMap({ ...createEmptyMap('map_tres_quartos', 'Tres quartos', 4, 4, CASA), props: [prop] }), mornasPedidas: MORNAS },
+      // A peça vai como texto: o `Prop` passado de fora virava `Unboxed<Prop>` no Playwright, fundo demais para o tsc
+      // (TS2589), como em task-guias-desenho.spec.ts.
+      { peca: JSON.stringify(lido), mornasPedidas: MORNAS },
     )
     tempos.push({ tipo, ...medida, maiorTarefa: Math.max(0, ...(await tarefasLongas(page))) })
     await page.close()
   }
-  console.log(`[medida] 3/4 a 3x no Chromium, fria / mediana morna de ${MORNAS} (maior tarefa longa da página): ${tempos.map((t) => `${t.tipo} ${t.fria.toFixed(1)} / ${t.morna.toFixed(1)} (${t.maiorTarefa.toFixed(0)})`).join('; ')}`)
-  for (const { tipo, fria, morna, maiorTarefa } of tempos) {
-    expect(fria, `${tipo}: fria`).toBeLessThanOrEqual(TETO_FRIA_MS)
-    expect(morna, `${tipo}: mediana morna`).toBeLessThanOrEqual(TETO_MORNA_MS)
-    expect(maiorTarefa, `${tipo}: tarefa longa`).toBeLessThan(TETO_DA_TAREFA_LONGA_MS)
-  }
-})
+  return tempos
+}
+
+const PARTES = Math.ceil(TIPOS_MOBILIA.length / TIPOS_POR_PARTE)
+for (let parte = 1; parte <= PARTES; parte += 1) {
+  test(`tempo a 3x de cada tipo do catálogo em 3/4 (parte ${parte} de ${PARTES}), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms`, async ({ browser }) => {
+    test.setTimeout(300_000)
+    const tempos = await medirTipos(browser, TIPOS_MOBILIA.slice((parte - 1) * TIPOS_POR_PARTE, parte * TIPOS_POR_PARTE))
+    console.log(`[medida] 3/4 a 3x no Chromium, fria / mediana morna de ${MORNAS} (maior tarefa longa da página): ${tempos.map((t) => `${t.tipo} ${t.fria.toFixed(1)} / ${t.morna.toFixed(1)} (${t.maiorTarefa.toFixed(0)})`).join('; ')}`)
+    const acimaDoTeto = tempos.filter((t) => t.fria > TETO_FRIA_MS || t.morna > TETO_MORNA_MS || t.maiorTarefa >= TETO_DA_TAREFA_LONGA_MS)
+    expect(acimaDoTeto).toEqual([])
+  })
+}
 
 // ---------- o jogador com a sala mobiliada ----------
 
@@ -157,7 +181,10 @@ function hostCom(mapa: MapData): (ws: WebSocketRoute) => void {
   return (ws) => {
     ws.onMessage((bruto) => {
       const msg: unknown = JSON.parse(typeof bruto === 'string' ? bruto : bruto.toString('utf8'))
-      if (typeof msg !== 'object' || msg === null || !('type' in msg) || msg.type !== 'join') return
+      if (typeof msg !== 'object' || msg === null || !('type' in msg)) return
+      // O mestre de verdade responde ao `ping`; sem resposta a tela fica em "Reconectando..." de tempos em tempos e nunca para.
+      if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'pong' }))
+      if (msg.type !== 'join') return
       ws.send(JSON.stringify({ type: 'welcome', playerId: 'p-ana', resumeToken: 'tok-ana', name: 'Ana' }))
       ws.send(snapshot)
     })
@@ -229,7 +256,7 @@ test('jogador com a sala mobiliada em 3/4 e a obra ligada: tarefa longa < 200 ms
   expect(tres.p95).toBeLessThanOrEqual(TETO_DO_P95_DO_QUADRO_MS)
 })
 
-// ---------- o editor de verdade: o interruptor "Vista 3/4" ----------
+// ---------- o editor de verdade: "Vista 3/4" (o móvel) e "Todos os móveis em 3/4" (o mapa) ----------
 
 const PASTA_DO_MESTRE = 'C:/appdata/maps/map_mt11'
 /** Diferença de canal (0-255) a partir da qual o pixel "mudou". */
@@ -241,15 +268,38 @@ function discoDoMestre(): Record<string, string> {
   return { [`${PASTA_DO_MESTRE}/map.json`]: serializeMap(salaMobiliada(undefined)), [`${PASTA_DO_MESTRE}/adventure.json`]: JSON.stringify(aventura, null, 2) }
 }
 
-async function fotoDoCanvas(page: Page): Promise<Png> {
-  return page.locator('canvas').first().screenshot({ animations: 'disabled' })
+/**
+ * O mapa à vista entre os dois livros, abaixo do nome da cena e acima da dica da ferramenta. O canvas ocupa a janela
+ * inteira, por baixo dos livros: a foto dele pegava também o botão sob o mouse e o Desfazer/Refazer do topo.
+ */
+const MAPA_A_VISTA = { x: 340, y: 70, width: 760, height: 640 }
+
+async function fotoDoMapa(page: Page): Promise<Png> {
+  return page.screenshot({ clip: MAPA_A_VISTA, animations: 'disabled' })
+}
+
+/** As imagens dos móveis são geradas em fatias; até lá o mapa mostra o desenho de linhas provisório, que também "para". */
+async function imagensProntas(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const raster = (await import('/src/pixi/rasterDosMoveis.ts')).rasterDosMoveis()
+          return raster.prontas > 0 && raster.naFila === 0
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true)
 }
 
 async function fotoParada(page: Page): Promise<Png> {
-  let anterior = await fotoDoCanvas(page)
+  // Fora do mapa: o mouse parado sobre a sala acende o contorno dela.
+  await page.mouse.move(10, 10)
+  await imagensProntas(page)
+  let anterior = await fotoDoMapa(page)
   for (let i = 0; i < 40; i += 1) {
     await page.waitForTimeout(150)
-    const atual = await fotoDoCanvas(page)
+    const atual = await fotoDoMapa(page)
     if (atual.equals(anterior)) return atual
     anterior = atual
   }
@@ -287,7 +337,14 @@ async function vistaNaStore(page: Page): Promise<string | null> {
   return page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().map.vistaDosMoveis ?? null)
 }
 
-test('editor com a obra: "Vista 3/4" no painel do móvel muda a tela, grava no mapa e volta com Ctrl+Z; nenhuma tarefa de 200 ms', async ({ page }) => {
+/** Os móveis com a vista 3/4 escolhida neles mesmos (`Prop.mobiliaTresQuartos`). */
+async function moveisEmTresQuartos(page: Page): Promise<string[]> {
+  return page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().map.props.filter((p) => p.mobiliaTresQuartos === true).map((p) => p.id))
+}
+
+// Desde 15/11/2026 (3650bad84, pedido do mestre: ligar num objeto mudava todos) o interruptor da ficha vale só para o
+// móvel; o mapa inteiro muda em Configurações do mapa, "Todos os móveis em 3/4".
+test('editor com a obra: "Vista 3/4" muda só o móvel da ficha, "Todos os móveis em 3/4" muda a tela e grava no mapa, e os dois voltam com Ctrl+Z; nenhuma tarefa de 200 ms', async ({ page }) => {
   test.setTimeout(180_000)
   await observarTarefasLongas(page)
   await abrirAventuraDeMentira(page, discoDoMestre(), 'Taverna', 'MT11A', '/?obra=meio-termo')
@@ -301,17 +358,36 @@ test('editor com a obra: "Vista 3/4" no painel do móvel muda a tela, grava no m
   await expect(interruptor).not.toBeChecked()
   const antes = await fotoParada(page)
   const noClique = await page.evaluate(() => performance.now())
+
+  // Na ficha: só a mesa escolhida.
   await interruptor.check()
+  await expect.poll(() => moveisEmTresQuartos(page)).toEqual(['mesa-9-7'])
+  expect(await vistaNaStore(page), 'a vista do mapa não muda pelo interruptor da ficha').toBeNull()
+  const soAMesa = await fracaoQueMuda(page, antes, await fotoParada(page))
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => moveisEmTresQuartos(page)).toEqual([])
+  await expect(interruptor).not.toBeChecked()
+  const sobrouDaMesa = await fracaoQueMuda(page, antes, await fotoParada(page))
+
+  // No mapa inteiro: Configurações do mapa.
+  await page.getByRole('button', { name: 'Configurações do mapa' }).click()
+  const configuracoes = page.getByRole('dialog', { name: 'Configurações do mapa' })
+  await configuracoes.getByRole('checkbox', { name: 'Todos os móveis em 3/4' }).check()
   await expect.poll(() => vistaNaStore(page)).toBe('tres-quartos')
-  const depois = await fotoParada(page)
-  const mudou = await fracaoQueMuda(page, antes, depois)
+  await page.keyboard.press('Escape')
+  await expect(configuracoes).toHaveCount(0)
+  await expect(interruptor).toBeChecked()
+  const mudou = await fracaoQueMuda(page, antes, await fotoParada(page))
   await page.keyboard.press('Control+z')
   await expect.poll(() => vistaNaStore(page)).toBeNull()
   await expect(interruptor).not.toBeChecked()
-  const desfeita = await fotoParada(page)
-  const sobrou = await fracaoQueMuda(page, antes, desfeita)
+  const sobrou = await fracaoQueMuda(page, antes, await fotoParada(page))
   const longas = await tarefasLongas(page, noClique)
-  console.log(`[medida] editor: a 3/4 muda ${(100 * mudou).toFixed(1)}% do canvas; depois do Ctrl+Z sobra ${(100 * sobrou).toFixed(2)}%; maior tarefa longa nos cliques ${Math.max(0, ...longas).toFixed(0)} ms`)
+  console.log(
+    `[medida] editor: a 3/4 muda ${(100 * soAMesa).toFixed(3)}% do mapa à vista só na mesa (sobra ${(100 * sobrouDaMesa).toFixed(3)}% depois do Ctrl+Z) e ${(100 * mudou).toFixed(1)}% no mapa inteiro (sobra ${(100 * sobrou).toFixed(2)}%); maior tarefa longa nos cliques ${Math.max(0, ...longas).toFixed(0)} ms`,
+  )
+  expect(soAMesa, 'a mesa muda na tela').toBeGreaterThan(0)
+  expect(soAMesa, 'uma mesa só muda bem menos que o mapa inteiro').toBeLessThan(mudou / 4)
   expect(mudou).toBeGreaterThan(0.01)
   expect(sobrou).toBeLessThan(0.002)
   expect(Math.max(0, ...longas)).toBeLessThan(TETO_DA_TAREFA_LONGA_MS)
