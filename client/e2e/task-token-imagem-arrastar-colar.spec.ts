@@ -174,6 +174,9 @@ test('imagem do token: soltar e colar usam o mesmo caminho do "Trocar imagem..."
   test.setTimeout(180_000)
   await discoDeMentira(page)
   await enterEditor(page)
+  // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera {0,0,1}, em que o ponto do mundo é o offset do canvas.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 
   // 1. Token novo, sem foto: a área fica acima do "Escolher imagem...".
   await page.getByRole('button', { name: 'Adicionar token', exact: true }).click()
