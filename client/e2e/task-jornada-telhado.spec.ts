@@ -6,8 +6,8 @@
 // inteiro com o transporte de Tauri falsificado; o jogador é o `player.html`
 // inteiro em outra aba; sala, vão, mobília magenta e token saem de gesto de
 // ponteiro), e a geometria é a mesma:
-//   Sala        384..896 x 128..384 (múltiplos de 64, na faixa livre do canvas,
-//               entre o livro e a coluna da direita), parede de BAIXO apagada;
+//   Sala        384..896 x 128..384 do MAPA (múltiplos de 64; o gesto vai pela
+//               câmera viva do editor), parede de BAIXO apagada;
 //   mobília     432..848 x 200..300 (retângulo magenta);
 //   AMOSTRA     700..820 x 230..364 — dentro da Sala, longe do caminho da ficha
 //               (x = 640) e a menos de 250 px de DENTRO e do vão: até o teto
@@ -47,7 +47,6 @@ import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 test.use({ trace: 'off', video: 'off' })
 
 const CODE = 'TELHA1'
-const MUNDO = { w: 30 * 64, h: 20 * 64 }
 const VIEW = { width: 1280, height: 800 }
 const RAIO = 250
 const ROTULO_DO_TETO = 'Teto fechado para jogadores'
@@ -77,8 +76,6 @@ const DENTRO: Ponto = { x: 640, y: 340 }
  */
 const PAREDE_DA_PORTA = { de: { x: 704, y: SALA.y1 }, ate: { x: 768, y: SALA.y1 } }
 const PORTA: Ponto = { x: 736, y: SALA.y1 }
-/** Linha do meio da tela, sem botão nenhum à direita: lá a ponta direita da moldura é a do mapa. */
-const LINHA_DO_MEIO = 400
 /**
  * Porta normal: vão de 32 px do mapa. A folha enche o vão inteiro desde
  * 22/10/2026 (`pixi/drawDoors.ts`); a amostra fica nos 60% do meio, como antes,
@@ -113,8 +110,7 @@ const PISO_DE_LUZ = 0.75
 const TAREFA_LONGA_MAXIMA_MS = 200
 const PINTURA_MS = 400
 const PAUSA_ANTES_DE_SOLTAR_MS = 120
-const LIMIAR_DA_MOLDURA = 8
-const COLUNA_DA_MOLDURA = 1100
+const ESPERA_DA_CAMERA_MS = 10_000
 /** Quanto tempo a página do jogador fica amostrando cada travessia (arrasto + resposta + fade). */
 const AMOSTRAGEM_MS = 6000
 
@@ -135,21 +131,35 @@ interface Quadro {
 const distancia = (a: Rgb, b: Rgb) => Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b))
 const hex = (c: Rgb) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`
 
+/** O canvas do MAPA, nas duas telas: a bandeja de dados do jogador tem o próprio canvas. */
+const canvasDoMapa = (page: Page) => page.locator('canvas[data-camera]')
+
 async function caixaDoCanvas(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }
 
 async function fotografar(page: Page): Promise<string> {
-  const foto: Foto = await page.locator('canvas').screenshot()
+  const foto: Foto = await canvasDoMapa(page).screenshot()
   return foto.toString('base64')
 }
 
+/**
+ * O jogador fecha o painel dele: aberto, ele cobre um terço do mapa, e a ficha arrastada perto da
+ * borda dele faz a câmera andar no meio do gesto. O mesmo botão: aberto, "Fechar painel"; fechado, "Painel".
+ */
+async function fecharOPainel(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Fechar painel', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Painel', exact: true }), 'o painel do jogador deveria fechar').toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('complementary', { name: 'Painel do jogador' })).toBeHidden()
+}
+
+/** O que sobra do painel fechado: a barra de botões dele, no canto de cima. */
 async function caixaDoPainel(page: Page): Promise<Retangulo> {
-  const painel = await page.getByRole('complementary', { name: 'Painel do jogador' }).boundingBox()
+  const painel = await page.locator('.pp-bar').boundingBox()
   const canvas = await caixaDoCanvas(page)
-  if (!painel) throw new Error('painel do jogador sem bounding box')
+  if (!painel) throw new Error('a barra do painel do jogador está sem bounding box')
   return { x0: painel.x - canvas.x, y0: painel.y - canvas.y, x1: painel.x - canvas.x + painel.width, y1: painel.y - canvas.y + painel.height }
 }
 
@@ -250,53 +260,40 @@ function recortesDaPorta(regua: Regua): Retangulo[] {
 }
 
 /**
- * A régua da tela do jogador. A moldura do mapa é medida pela ALTURA (topo e
- * fundo na coluna da moldura) e a ponta direita numa linha do meio, onde não há
- * botão: a ponta esquerda fica debaixo do painel do jogador, e medir pela
- * largura erra o lugar de tudo (era a régua antiga, que reprovava as amostras).
+ * A régua da tela: a câmera que o próprio canvas publica (`data-camera`, "x y escala"), lida
+ * quando ela para. Vale nas duas telas: o editor abre o mapa encaixado entre os livros e a tela
+ * do jogador o encaixa ao lado do painel dele, então a moldura nem sempre cabe inteira na foto.
  */
-async function reguaPelaAltura(page: Page, b64: string): Promise<Regua> {
+async function reguaDaTela(page: Page): Promise<Regua> {
+  const canvas = canvasDoMapa(page)
+  let anterior = ''
+  let agora = (await canvas.getAttribute('data-camera')) ?? ''
+  const prazo = Date.now() + ESPERA_DA_CAMERA_MS
+  while (agora === '' || agora !== anterior) {
+    if (Date.now() > prazo) throw new Error(`a câmera não parou em ${ESPERA_DA_CAMERA_MS} ms (última: "${agora}")`)
+    await page.waitForTimeout(120)
+    anterior = agora
+    agora = (await canvas.getAttribute('data-camera')) ?? ''
+  }
+  const [x, y, escala] = agora.split(' ').map(Number)
+  if (![x, y, escala].every(Number.isFinite) || escala <= 0) throw new Error(`câmera ilegível: "${agora}"`)
+  return { origem: { x, y }, escala }
+}
+
+/** Ponto do mapa em px da página, para o ponteiro. */
+async function noMapa(page: Page): Promise<(p: Ponto) => Ponto> {
   const box = await caixaDoCanvas(page)
-  const moldura = await page.evaluate(
-    async ({ foto, larguraCss, limiarMoldura, linha, coluna }) => {
-      const blob = await (await fetch(`data:image/png;base64,${foto}`)).blob()
-      const bmp = await createImageBitmap(blob)
-      const tela = document.createElement('canvas')
-      tela.width = bmp.width
-      tela.height = bmp.height
-      const ctx = tela.getContext('2d')
-      if (!ctx) throw new Error('sem contexto 2d para ler a foto')
-      ctx.drawImage(bmp, 0, 0)
-      const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height)
-      const k = bmp.width / larguraCss
-      const escuro = (px: number, py: number): boolean => {
-        const i = (py * width + px) * 4
-        return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] < limiarMoldura
-      }
-      const px = Math.round(coluna * k)
-      let topo = -1
-      let fundo = -1
-      for (let y = 0; y < height; y += 1) {
-        if (!escuro(px, y)) continue
-        if (topo < 0) topo = y
-        fundo = y
-      }
-      const py = Math.round(linha * k)
-      let direita = -1
-      for (let x = 0; x < width; x += 1) if (escuro(x, py)) direita = x
-      return { topo: topo / k, fundo: fundo / k, direita: direita / k }
-    },
-    { foto: b64, larguraCss: box.width, limiarMoldura: LIMIAR_DA_MOLDURA, linha: LINHA_DO_MEIO, coluna: COLUNA_DA_MOLDURA },
-  )
-  const escala = (moldura.fundo - moldura.topo + 1) / MUNDO.h
-  if (!(escala > 0.5 && escala < 0.7)) throw new Error(`a moldura do mapa não foi reconhecida pela altura (escala ${escala.toFixed(3)})`)
-  return { origem: { x: moldura.direita + 1 - MUNDO.w * escala, y: moldura.topo }, escala }
+  const regua = await reguaDaTela(page)
+  return (p) => {
+    const naTela = paraTela(regua, p)
+    return { x: box.x + naTela.x, y: box.y + naTela.y }
+  }
 }
 
 /** Média de cor das duas metades da porta numa foto nova da tela do jogador. */
 async function corDaPorta(page: Page, painel: Retangulo): Promise<Rgb> {
   const foto = await fotografar(page)
-  const recortes = recortesDaPorta(await reguaPelaAltura(page, foto))
+  const recortes = recortesDaPorta(await reguaDaTela(page))
   for (const r of recortes) expect(cruza(r, painel), 'o recorte da porta encosta no painel do jogador: contaria pixel de interface').toBe(false)
   const [a, b] = await mediaDaFoto(page, foto, recortes)
   return { r: (a.r + b.r) / 2, g: (a.g + b.g) / 2, b: (a.b + b.b) / 2 }
@@ -318,16 +315,11 @@ async function arrastar(page: Page, de: Ponto, ate: Ponto, passos = 14): Promise
   await page.waitForTimeout(PINTURA_MS)
 }
 
-/**
- * A régua vem da ALTURA da moldura (`reguaPelaAltura`), não da largura: o
- * painel do jogador (374 px de largura desde o livro novo) cobre a ponta
- * esquerda do mapa, e a ponta lida na linha 700 era a borda do painel.
- */
 async function olhar(page: Page, painel: Retangulo): Promise<{ regua: Regua; token: Ponto }> {
   const foto = await fotografar(page)
   const lido = await lerTela(page, foto, painel)
   if (lido.token === null) throw new Error('o token azul do jogador não está desenhado na tela dele')
-  return { regua: await reguaPelaAltura(page, foto), token: lido.token }
+  return { regua: await reguaDaTela(page), token: lido.token }
 }
 
 async function andarAte(page: Page, painel: Retangulo, destino: Ponto, onde: string): Promise<void> {
@@ -356,7 +348,7 @@ async function andarAte(page: Page, painel: Retangulo, destino: Ponto, onde: str
 async function amostrarQuadros(page: Page, recorte: Retangulo, ms: number): Promise<void> {
   await page.evaluate(
     ({ r, duracao }) => {
-      const gl = document.querySelector('canvas')
+      const gl = document.querySelector('canvas[data-camera]')
       if (!(gl instanceof HTMLCanvasElement)) throw new Error('sem canvas do jogador')
       const k = gl.width / gl.clientWidth
       const sx = Math.round(r.x0 * k)
@@ -485,17 +477,16 @@ async function clicarInterruptor(page: Page, rotulo: string | RegExp): Promise<v
   await interruptor(page, rotulo).locator('.lb-switch__track').click()
   await page.waitForTimeout(PINTURA_MS)
 }
-const noCanvas = (box: { x: number; y: number }, p: Ponto): Ponto => ({ x: box.x + p.x, y: box.y + p.y })
-
 /** Sala, vão e mobília magenta, por gesto (o mesmo passo a passo da jornada do teto). */
-async function construirACasa(page: Page) {
-  const box = await caixaDoCanvas(page)
+async function construirACasa(page: Page): Promise<void> {
+  const em = await noMapa(page)
   await pickTool(page, 'Sala')
-  await arrastar(page, noCanvas(box, { x: SALA.x0, y: SALA.y0 }), noCanvas(box, { x: SALA.x1, y: SALA.y1 }))
+  await arrastar(page, em({ x: SALA.x0, y: SALA.y0 }), em({ x: SALA.x1, y: SALA.y1 }))
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
   await pickTool(page, 'Borracha')
-  await page.mouse.click(box.x + VAO.x, box.y + VAO.y)
+  const vao = em(VAO)
+  await page.mouse.click(vao.x, vao.y)
   await ferramenta(page, 'Selecionar')
   await page.keyboard.press('Escape')
   await pickTool(page, 'Retângulo')
@@ -504,28 +495,29 @@ async function construirACasa(page: Page) {
   const opacidade = page.locator('#lb-draw-fillalpha')
   await opacidade.click()
   await opacidade.press('End')
-  await arrastar(page, noCanvas(box, { x: MOBILIA.x0, y: MOBILIA.y0 }), noCanvas(box, { x: MOBILIA.x1, y: MOBILIA.y1 }))
+  await arrastar(page, em({ x: MOBILIA.x0, y: MOBILIA.y0 }), em({ x: MOBILIA.x1, y: MOBILIA.y1 }))
   await page.keyboard.press('Escape')
   // PORTA DE FORA: a parede solta sobre a borda de baixo e a porta (fechada, como nasce) no meio dela.
   await pickTool(page, 'Parede')
-  await arrastar(page, noCanvas(box, PAREDE_DA_PORTA.de), noCanvas(box, PAREDE_DA_PORTA.ate))
+  await arrastar(page, em(PAREDE_DA_PORTA.de), em(PAREDE_DA_PORTA.ate))
   await page.keyboard.press('Escape')
   await pickTool(page, 'Porta')
-  await page.mouse.click(box.x + PORTA.x, box.y + PORTA.y)
+  const porta = em(PORTA)
+  await page.mouse.click(porta.x, porta.y)
   await page.waitForTimeout(PINTURA_MS)
   await page.keyboard.press('Escape')
-  return box
 }
 
-async function abrirOPainelDaSala(page: Page, box: { x: number; y: number }): Promise<void> {
+async function abrirOPainelDaSala(page: Page): Promise<void> {
   await ferramenta(page, 'Selecionar')
-  await page.mouse.click(box.x + PONTO_DA_SALA.x, box.y + PONTO_DA_SALA.y)
+  const sala = (await noMapa(page))(PONTO_DA_SALA)
+  await page.mouse.click(sala.x, sala.y)
   await expect(page.locator('#lb-room-name'), 'o clique dentro da construção tinha de abrir o painel da Sala').toBeVisible()
 }
 
 async function corDoEditor(page: Page): Promise<Rgb> {
   await page.waitForTimeout(PINTURA_MS)
-  const [media] = await mediaDaFoto(page, await fotografar(page), [AMOSTRA_DO_EDITOR])
+  const [media] = await mediaDaFoto(page, await fotografar(page), [recorteNaTela(await reguaDaTela(page), AMOSTRA_DO_EDITOR)])
   return media
 }
 
@@ -537,10 +529,10 @@ test('telhado de madeira verde: o mestre escolhe, o jogador de fora vê, entra e
     if (socket !== null) socket.send(JSON.stringify(msg))
   })
   await enterEditor(page)
-  const box = await construirACasa(page)
+  await construirACasa(page)
 
   // 1. O mestre liga o teto e escolhe Madeira + Verde.
-  await abrirOPainelDaSala(page, box)
+  await abrirOPainelDaSala(page)
   await clicarInterruptor(page, ROTULO_DO_TETO)
   await expect(interruptor(page, ROTULO_DO_TETO).locator('input')).toBeChecked()
   const madeira = page.getByRole('radiogroup', { name: 'Modelo do telhado' }).getByRole('radio', { name: 'Madeira' })
@@ -584,6 +576,14 @@ test('telhado de madeira verde: o mestre escolhe, o jogador de fora vê, entra e
   await expect(page.getByRole('button', { name: new RegExp(`Código da mesa online ${CODE}`) })).toBeVisible()
 
   const jogador = await context.newPage()
+  // A tela parada não se redesenha mais (12/11/2026), e o navegador limpa o buffer do WebGL depois de cada quadro: sem
+  // isto a amostragem leria preto nos quadros em que nada mudou. Com isto, o canvas guarda o que a pessoa está vendo.
+  await jogador.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    Reflect.set(HTMLCanvasElement.prototype, 'getContext', function (this: HTMLCanvasElement, tipo: string, opcoes?: Record<string, unknown>) {
+      return Reflect.apply(original, this, [tipo, tipo === 'webgl2' || tipo === 'webgl' ? { ...(opcoes ?? {}), preserveDrawingBuffer: true } : opcoes])
+    })
+  })
   jogador.on('pageerror', (e) => errosDoJogador.push(e.message))
   await jogador.setViewportSize(VIEW)
   await jogador.routeWebSocket(
@@ -609,9 +609,10 @@ test('telhado de madeira verde: o mestre escolhe, o jogador de fora vê, entra e
   await raio.press('Home')
   for (let passo = 0; passo < 4; passo += 1) await raio.press('ArrowRight')
   await expect(page.getByText(`${RAIO} px`)).toBeVisible()
-  await page.getByRole('button', { name: /Heroi/ }).click({ timeout: 10_000 })
-  await expect(jogador.locator('canvas')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Atribuir Heroi' }).click({ timeout: 10_000 })
+  await expect(canvasDoMapa(jogador)).toBeVisible({ timeout: 15_000 })
   await jogador.getByLabel('Nomes').uncheck()
+  await fecharOPainel(jogador)
   await jogador.waitForTimeout(PINTURA_MS)
   const painel = await caixaDoPainel(jogador)
 
@@ -687,7 +688,7 @@ test('telhado de madeira verde: o mestre escolhe, o jogador de fora vê, entra e
   // Prints de layout: editor 1440 com o painel da Sala, jogador 1440 e 390 de fora.
   await page.setViewportSize({ width: 1440, height: 900 })
   await abrirPaginaDoLivro(page, 'Ficha')
-  await abrirOPainelDaSala(page, await caixaDoCanvas(page))
+  await abrirOPainelDaSala(page)
   await page.waitForTimeout(PINTURA_MS)
   await page.screenshot({ path: test.info().outputPath('editor-1440-telhado-transparente.png') })
   await jogador.setViewportSize({ width: 1440, height: 900 })
