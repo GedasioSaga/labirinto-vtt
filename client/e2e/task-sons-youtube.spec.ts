@@ -4,7 +4,8 @@
 // O QUE ESTA RÉGUA COBRA:
 //   - "Colar link" recusa o domínio falso com aviso e guarda o link bom como
 //     botão, com a prévia só do id (nenhuma chamada ao YouTube ao colar);
-//   - nada do YouTube carrega antes do clique no botão do som;
+//   - antes do clique no botão do som, do YouTube só sai a miniatura do vídeo na
+//     linha dele (29/10/2026, 3e7fec9d0): nenhum player;
 //   - o clique abre o player escondido (fora da tela, sandbox), pede o vídeo
 //     do `t=` do link; o ENDED com loop volta ao início do trecho (seekTo);
 //     o segundo clique para (pauseVideo);
@@ -35,6 +36,10 @@ const PASTA = 'C:/appdata/maps/map_eco'
 const ESPERA = 10_000
 const HOST_DO_PLAYER = 'https://www.youtube-nocookie.com'
 const VIDEO = 'dQw4w9WgXcQ'
+/** Dentro do selo da linha do som (36 px, à esquerda), longe dos botões da direita. */
+const NO_SELO = { x: 20, y: 20 }
+/** A miniatura que a linha do som mostra (`MiniaturaDoSom`): a única imagem do YouTube que a aba pede. */
+const miniaturaDe = (video: string) => `https://i.ytimg.com/vi/${video}/mqdefault.jpg`
 /** O stub dá erro 153 (sem Referer, o caso do webview) para este id. */
 const VIDEO_153 = 'erro153abcd'
 
@@ -178,7 +183,7 @@ function discoDeMentira(textosIniciais: Record<string, string>): void {
   })
 }
 
-const paginaSons = (page: Page) => page.getByRole('region', { name: 'Sons' })
+const paginaSons = (page: Page) => page.getByRole('region', { name: 'Sons', exact: true })
 const dialogo = (page: Page) => page.getByRole('dialog', { name: 'Som do YouTube' })
 
 async function comandos(page: Page): Promise<{ func: string; args: unknown[] }[]> {
@@ -212,7 +217,7 @@ test('YouTube na aba Sons: colar link, tocar escondido, loop volta ao início, p
   await page.getByRole('button', { name: /Carregar Mapa existente/ }).click()
   await page.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await page.waitForSelector('canvas')
-  const marcador = page.getByRole('complementary', { name: 'Livro da mesa' }).getByRole('tab', { name: 'Sons' })
+  const marcador = page.getByRole('complementary', { name: 'Livro da mesa' }).getByRole('tab', { name: 'Sons', exact: true })
   await marcador.click()
   await expect(marcador).toHaveAttribute('aria-selected', 'true')
 
@@ -235,9 +240,9 @@ test('YouTube na aba Sons: colar link, tocar escondido, loop volta ao início, p
   await colarLink(page, `https://youtu.be/${VIDEO}?t=42`, 'Bardo', true)
   const bardo = paginaSons(page).getByRole('button', { name: /^Bardo, pelo YouTube/ })
   await expect(bardo).toBeVisible({ timeout: ESPERA })
-  // Nada do YouTube carregou antes do clique no som.
+  // Nenhum player antes do clique no som: do YouTube, só a miniatura deste vídeo.
   await expect(page.locator('.lb-sons-youtube iframe')).toHaveCount(0)
-  expect(externas).toEqual([])
+  expect(externas.filter((url) => url !== miniaturaDe(VIDEO))).toEqual([])
 
   // 3. Tocar: player escondido, vídeo pedido pelo id e do segundo 42.
   await bardo.click()
@@ -254,8 +259,8 @@ test('YouTube na aba Sons: colar link, tocar escondido, loop volta ao início, p
   await expect.poll(async () => (await comandos(page)).some((c) => c.func === 'seekTo' && JSON.stringify(c.args) === '[42,true]'), { timeout: ESPERA }).toBe(true)
   await expect(bardo).toHaveAttribute('aria-pressed', 'true')
 
-  // 5. Parar.
-  await bardo.click()
+  // 5. Parar, no selo da linha: tocando, o botão Parar entra à direita e cobre o meio dela.
+  await bardo.click({ position: NO_SELO })
   await expect(bardo).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(async () => (await comandos(page)).some((c) => c.func === 'pauseVideo')).toBe(true)
 
@@ -266,8 +271,9 @@ test('YouTube na aba Sons: colar link, tocar escondido, loop volta ao início, p
   await expect(page.getByText(/Webview não tocou: este vídeo não deixa tocar fora do YouTube/)).toBeVisible({ timeout: ESPERA })
   await bardo.click()
   await expect(bardo).toHaveAttribute('aria-pressed', 'true', { timeout: ESPERA })
-  await bardo.click()
+  await bardo.click({ position: NO_SELO })
 
-  // Fora do vite, só o embed do stub saiu.
-  expect(externas.filter((url) => !url.startsWith(`${HOST_DO_PLAYER}/embed/`))).toEqual([])
+  // Fora do vite, só o embed do stub e as miniaturas dos dois vídeos saíram.
+  const esperadas = [miniaturaDe(VIDEO), miniaturaDe(VIDEO_153)]
+  expect(externas.filter((url) => !url.startsWith(`${HOST_DO_PLAYER}/embed/`) && !esperadas.includes(url))).toEqual([])
 })
