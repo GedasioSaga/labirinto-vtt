@@ -18,13 +18,12 @@ const REGION_COLOR = '#1e7a1e'
 const COLS = 6
 const ROWS = 3
 const CELL = 60
-// Deslocado pra direita/baixo o suficiente pra ficar fora do painel lateral
-// de propriedades do mapa (~0-280px) e da toolbar superior (~0-70px) —
-// senão os clips de screenshot das colunas 0-2 caem atrás de UI opaca e
+// Deslocado pra direita/baixo o suficiente pra ficar fora do livro do mestre
+// (cobre até x ~330) e do nome da cena no topo — senão os clips de screenshot das colunas 0-2 caem atrás de UI opaca e
 // "antes"/"depois" ficam sempre idênticos (painel estático), o que faria o
 // teste de pixel sempre passar, esconda o bug ou não.
-const ORIGIN_X = 340
-const ORIGIN_Y = 120
+const ORIGIN_X = 400
+const ORIGIN_Y = 200
 
 async function getRegions(page: Page): Promise<Region[]> {
   return page.evaluate(async () => {
@@ -72,9 +71,19 @@ async function createContiguousGrid(page: Page): Promise<void> {
   )
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
 })
 
 test('1. grade de 18 regiões contíguas: nenhuma se perde no estado', async ({ page }) => {
