@@ -8,7 +8,10 @@
 //   - a tecla 3 toca o som do atalho 3 com a página Sons FECHADA;
 //   - 200 sons com nomes de 40 caracteres, emoji e escrita não latina não
 //     abrem rolagem horizontal e cada botão fica dentro da página, em 390,
-//     1280 e 1920 de largura (medido por getBoundingClientRect);
+//     1280 e 1920 de largura (medido por getBoundingClientRect); as abas
+//     Músicas e Efeitos sonoros cabem numa linha, a categoria de nome comprido
+//     mostra os sons dela e o filtro Favoritos deixa só o favorito (a página
+//     de 29/10/2026, que trocou a fileira de pastas por categorias);
 //   - com movimento reduzido o selo não pulsa (e o som toca do mesmo jeito).
 //
 // COMO PROVA: o app inteiro do mestre em modo Tauri, com disco de mentira que
@@ -43,6 +46,11 @@ declare global {
 const AVENTURA = 'Casa do Eco'
 const PASTA = 'C:/appdata/maps/map_eco'
 const ESPERA = 10_000
+/** Nome de categoria comprido, no teto de 40 caracteres. */
+const CATEGORIA_COMPRIDA = 'Masmorra do Rei Esquecido sob a Vila Mor'
+const SONS_DO_PIOR_CASO = 200
+/** Um a cada três sons do pior caso mora na categoria comprida (o 0, o 3, o 6...). */
+const SONS_NA_CATEGORIA = Math.ceil(SONS_DO_PIOR_CASO / 3)
 const PROVAS = process.env.LAB_PROVAS_SONS === '1' ? '../docs/design/sons/provas' : null
 
 function discoDaAventura(sons?: BibliotecaDeSons): Record<string, string> {
@@ -88,10 +96,10 @@ function wavDeVerdade(segundos: number, taxa = 8000): Uint8Array {
 /** 200 sons com os nomes que costumam quebrar layout, uma pasta de nome comprido e um favorito com atalho e loop. */
 function bibliotecaDoPiorCaso(): BibliotecaDeSons {
   const nomes = ['Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '🐉🔥 Dragão acorda na caverna 🔥🐉', 'Колокол собора на рассвете', '雷鳴が城に響く夜の嵐', 'ثعلب الصحراء يعوي', 'Porta']
-  const comPasta = comPastaNova(bibliotecaDeSonsVazia(), 'Masmorra do Rei Esquecido sob a Vila Mor', 'pasta_1')
+  const comPasta = comPastaNova(bibliotecaDeSonsVazia(), CATEGORIA_COMPRIDA, 'pasta_1')
   if (comPasta === null) throw new Error('a pasta do pior caso não montou')
   let biblioteca = comPasta.biblioteca
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < SONS_DO_PIOR_CASO; i++) {
     const fonte = { tipo: 'arquivo' as const, ref: `midia:${i.toString(16).padStart(64, '0')}.wav`, bytes: 2000 }
     const passo = comEfeitoNovo(biblioteca, { nome: nomes[i % nomes.length] ?? 'Som', fonte, pastaId: i % 3 === 0 ? 'pasta_1' : null }, `som_${i}`)
     if (passo === null) throw new Error(`o som ${i} do pior caso não montou`)
@@ -232,10 +240,10 @@ async function abrirOEditor(page: Page, sons?: BibliotecaDeSons): Promise<void> 
 }
 
 const livroDaMesa = (page: Page) => page.getByRole('complementary', { name: 'Livro da mesa' })
-const paginaSons = (page: Page) => page.getByRole('region', { name: 'Sons' })
+const paginaSons = (page: Page) => page.getByRole('region', { name: 'Sons', exact: true })
 
 async function abrirAbaSons(page: Page): Promise<void> {
-  const marcador = livroDaMesa(page).getByRole('tab', { name: 'Sons' })
+  const marcador = livroDaMesa(page).getByRole('tab', { name: 'Sons', exact: true })
   await marcador.click()
   await expect(marcador).toHaveAttribute('aria-selected', 'true')
   await expect(paginaSons(page)).toBeVisible()
@@ -275,10 +283,11 @@ test('aba Sons: importa um WAV, o clique toca e mostra a barra; a tecla 3 toca c
   await abrirAbaSons(page)
   await importarEco(page)
   expect((await registro(page)).fontes).toBe(0)
-  // O áudio importado vai para a pasta de mídia DA AVENTURA (é o que viaja com ela), e o pé conta.
+  // O áudio importado vai para a pasta de mídia da biblioteca (uma só para todas as aventuras), e o pé conta.
   await expect(paginaSons(page).getByText('Áudios da biblioteca: menos de 0,1 MB')).toBeVisible({ timeout: ESPERA })
-  // Parado, o selo sem tecla não parece um segundo botão ao lado do lápis: sem borda (tocando, ele acende).
-  expect(await paginaSons(page).locator('.lb-efeito__selo--vazio').evaluate((no) => getComputedStyle(no).borderTopColor)).toBe('rgba(0, 0, 0, 0)')
+  // Sem atalho, o selo mostra só o ícone da parte: nenhuma tecla gravada nele.
+  await expect(paginaSons(page).locator('.lb-efeito__icone')).toBeVisible()
+  await expect(paginaSons(page).locator('.lb-efeito__tecla')).toHaveCount(0)
 
   await paginaSons(page).getByRole('button', { name: 'eco da caverna', exact: true }).click()
   await expect.poll(async () => (await registro(page)).fontes, { timeout: ESPERA }).toBe(1)
@@ -308,6 +317,7 @@ test('aba Sons: importa um WAV, o clique toca e mostra a barra; a tecla 3 toca c
   expect((await registro(page)).fontes).toBe(comOLapis)
   await lapis.getByRole('button', { name: 'Pronto' }).click()
   await expect(lapis).toBeHidden()
+  await expect(paginaSons(page).locator('.lb-efeito__tecla')).toHaveText('3')
   await livroDaMesa(page).getByRole('tab', { name: 'Cenas' }).click()
   await expect(paginaSons(page)).toBeHidden()
   const antes = (await registro(page)).fontes
@@ -346,28 +356,27 @@ for (const largura of [390, 1280, 1920] as const) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 })
     await abrirOEditor(page, bibliotecaDoPiorCaso())
     await abrirAbaSons(page)
-    await expect(paginaSons(page).locator('.lb-efeito')).toHaveCount(200, { timeout: ESPERA })
+    await expect(paginaSons(page).locator('.lb-efeito')).toHaveCount(SONS_DO_PIOR_CASO, { timeout: ESPERA })
     if (PROVAS !== null && largura !== 1920) await page.screenshot({ path: `${PROVAS}/aba-sons-${largura}-muitos.png` })
 
-    // As pastas numa fileira só que rola de lado (50 pastas não empilham 25 linhas antes do 1º som),
-    // e o foco no chip leva o chip para a vista.
-    const fileira = paginaSons(page).locator('.lb-sons__pastas')
-    expect(await fileira.evaluate((no) => getComputedStyle(no).flexWrap)).toBe('nowrap')
-    expect(new Set(await paginaSons(page).locator('.lb-sons__chip').evaluateAll((chips) => chips.map((chip) => Math.round(chip.getBoundingClientRect().top)))).size).toBe(1)
-    await fileira.evaluate((no) => no.scrollTo({ left: no.scrollWidth }))
-    const ativo = paginaSons(page).locator('.lb-sons__chip[aria-checked="true"]')
-    await ativo.focus()
-    const vista = await fileira.evaluate((no) => {
-      const caixa = no.getBoundingClientRect()
-      const chip = no.querySelector('[aria-checked="true"]')?.getBoundingClientRect()
-      return chip !== undefined && chip.left >= caixa.left - 0.5 && chip.right <= caixa.right + 0.5
-    })
-    expect(vista, 'o chip focado fica à vista na fileira').toBe(true)
+    // As duas partes numa linha só, e a categoria de nome comprido com os sons dela.
+    const abas = paginaSons(page).locator('.lb-sons__aba')
+    await expect(abas).toHaveCount(2)
+    expect(new Set(await abas.evaluateAll((nos) => nos.map((no) => Math.round(no.getBoundingClientRect().top)))).size, 'as duas abas na mesma linha').toBe(1)
+    await expect(paginaSons(page).getByRole('list', { name: `Sons de ${CATEGORIA_COMPRIDA}` }).locator('.lb-efeito')).toHaveCount(SONS_NA_CATEGORIA)
+
+    // O filtro Favoritos deixa só o favorito, e desligado devolve os 200.
+    const favoritos = paginaSons(page).getByRole('button', { name: /^Favoritos/ })
+    await favoritos.click()
+    await expect(favoritos).toHaveAttribute('aria-pressed', 'true')
+    await expect(paginaSons(page).locator('.lb-efeito')).toHaveCount(1)
+    // O filtro ligado não perde o latão sob o mouse (espera a transição de cor assentar).
     if (largura === 1280) {
-      // O chip ativo não perde o latão sob o mouse.
-      await ativo.hover()
-      expect(await ativo.evaluate((no) => getComputedStyle(no).color)).toBe(await corDoToken(page, '--lb-color-brass-bright'))
+      const latao = await corDoToken(page, '--lb-color-brass-bright')
+      await expect.poll(() => favoritos.evaluate((no) => getComputedStyle(no).color), { timeout: ESPERA }).toBe(latao)
     }
+    await favoritos.click()
+    await expect(paginaSons(page).locator('.lb-efeito')).toHaveCount(SONS_DO_PIOR_CASO)
 
     const medida = await page.evaluate(() => {
       // A página do livro da MESA (o livro do mestre, à esquerda, também tem uma `.gr-pagina`).
@@ -375,8 +384,7 @@ for (const largura of [390, 1280, 1920] as const) {
       const rolo = document.querySelector('[data-pagina="sons"] .gr-folha__rolo')
       if (pagina === undefined || !(rolo instanceof HTMLElement)) throw new Error('sem a página Sons')
       const fora: string[] = []
-      // A fileira de pastas rola de lado DENTRO dela: quem precisa caber na página é a fileira, não cada chip.
-      for (const no of document.querySelectorAll<HTMLElement>('.lb-efeito, .lb-sons__pastas')) {
+      for (const no of document.querySelectorAll<HTMLElement>('.lb-efeito, .lb-efeito__acao, .lb-sons__aba, .lb-sons__ferramentas, .lb-cat__titulo')) {
         const r = no.getBoundingClientRect()
         if (r.left < pagina.left - 0.5 || r.right > pagina.right + 0.5) fora.push(`${no.className} ${Math.round(r.left)}-${Math.round(r.right)}`)
       }
