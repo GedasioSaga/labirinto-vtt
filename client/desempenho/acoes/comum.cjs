@@ -24,6 +24,7 @@ const LADOS = ['antes', 'depois']
 const PAREDES = [1321, 442, 240, 152, 124]
 /** Acima disto a máquina está trabalhando noutra coisa e a medida não vale. */
 const CPU_CALMA_PCT = 20
+const ESPERA_DA_CALMA_MS = 120_000
 const DISCO_MINIMO_GB = 8
 
 // ---------------------------------------------------------------- argumentos
@@ -169,9 +170,14 @@ async function cpuOcupadaPct(ms = 3000) {
   return r1(100 * (1 - (b.ocioso - a.ocioso) / Math.max(1, b.total - a.total)))
 }
 
-/** Para a medida se a máquina está ocupada (`--mesmo-assim` mede e deixa escrito no JSON). */
+/**
+ * Para a medida se a máquina está ocupada (`--mesmo-assim` mede e deixa escrito no JSON). O comando que soltou a trava ainda
+ * está terminando, e o gancho do commit roda alguns segundos: antes de desistir, espera a CPU acalmar.
+ */
 async function exigirMaquinaCalma(mesmoAssim) {
-  const pctOcupada = await cpuOcupadaPct()
+  const fim = Date.now() + ESPERA_DA_CALMA_MS
+  let pctOcupada = await cpuOcupadaPct()
+  while (pctOcupada > CPU_CALMA_PCT && !mesmoAssim && Date.now() < fim) pctOcupada = await cpuOcupadaPct()
   if (pctOcupada > CPU_CALMA_PCT && !mesmoAssim) {
     throw new Error(`a máquina está com ${pctOcupada}% da CPU ocupada (limite ${CPU_CALMA_PCT}%): espere a suíte acabar ou passe --mesmo-assim`)
   }

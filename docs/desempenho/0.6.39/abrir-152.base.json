@@ -1,0 +1,348 @@
+{
+ "acao": "abrir",
+ "o_que": "do clique no mapa até a tela responder e sossegar",
+ "gerado_em": "2026-12-13T17:41:43.945Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 152,
+  "casas": "250x200",
+  "grade_px": 64,
+  "salas": 6,
+  "objetos": 326,
+  "fichas": 10,
+  "chaos": 1,
+  "desenhos": 4,
+  "texturas": 59,
+  "carimbos": 48,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": null,
+  "sha256": "d278d4d2a83aaecddfc62850300caefd9f32e0538afb5064fc83714f54ed8324"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 12.5,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {}
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "primeiro_quadro_ms": {
+   "amostras": {
+    "antes": [
+     928.7,
+     895.3,
+     1003.3,
+     845.9,
+     946.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 928.7,
+    "p95": 1003.3,
+    "min": 845.9,
+    "max": 1003.3
+   }
+  },
+  "interativo_ms": {
+   "amostras": {
+    "antes": [
+     1395.4,
+     1395.5,
+     1503.5,
+     1329.3,
+     1463.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1395.5,
+    "p95": 1503.5,
+    "min": 1329.3,
+    "max": 1503.5
+   }
+  },
+  "assentou_ms": {
+   "amostras": {
+    "antes": [
+     2245.7,
+     2229.2,
+     2253.8,
+     2146.3,
+     2347
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2245.7,
+    "p95": 2347,
+    "min": 2146.3,
+    "max": 2347
+   }
+  },
+  "objetos_prontos_ms": {
+   "amostras": {
+    "antes": [
+     4435.2,
+     4431.4,
+     4272.8,
+     4148.8,
+     4499.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 4431.4,
+    "p95": 4499.5,
+    "min": 4148.8,
+    "max": 4499.5
+   }
+  },
+  "maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     173,
+     168,
+     217,
+     170,
+     194
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 173,
+    "p95": 217,
+    "min": 168,
+    "max": 217
+   }
+  },
+  "tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     636,
+     601,
+     646,
+     603,
+     674
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 636,
+    "p95": 674,
+    "min": 601,
+    "max": 674
+   }
+  },
+  "cpu_ate_sossegar_ms": {
+   "amostras": {
+    "antes": [
+     3371.4,
+     3511.6,
+     3145.8,
+     3155.5,
+     3447.6
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3371.4,
+    "p95": 3511.6,
+    "min": 3145.8,
+    "max": 3511.6
+   }
+  },
+  "texturas_de_bytes": {
+   "amostras": {
+    "antes": [
+     159,
+     159,
+     159,
+     159,
+     159
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 159,
+    "p95": 159,
+    "min": 159,
+    "max": 159
+   }
+  },
+  "megapixels_de_textura": {
+   "amostras": {
+    "antes": [
+     8.1,
+     8.1,
+     8.1,
+     8.1,
+     8.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 8.1,
+    "p95": 8.1,
+    "min": 8.1,
+    "max": 8.1
+   }
+  },
+  "texturas_na_placa_mb": {
+   "amostras": {
+    "antes": [
+     174,
+     174,
+     174,
+     174,
+     174
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 174,
+    "p95": 174,
+    "min": 174,
+    "max": 174
+   }
+  },
+  "nos_na_cena": {
+   "amostras": {
+    "antes": [
+     990,
+     990,
+     990,
+     990,
+     990
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 990,
+    "p95": 990,
+    "min": 990,
+    "max": 990
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 4374.3,
+   "funcoes": [
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 546.3,
+     "pct": 12.5
+    },
+    {
+     "funcao": "pintarParte",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:417",
+     "proprio_ms": 266.1,
+     "pct": 6.1
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 204.7,
+     "pct": 4.7
+    },
+    {
+     "funcao": "getImageData",
+     "onde": "(nativo)",
+     "proprio_ms": 134.1,
+     "pct": 3.1
+    },
+    {
+     "funcao": "compor$1",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:770",
+     "proprio_ms": 112.5,
+     "pct": 2.6
+    },
+    {
+     "funcao": "ruido",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:42",
+     "proprio_ms": 109.9,
+     "pct": 2.5
+    },
+    {
+     "funcao": "getProgramParameter",
+     "onde": "(nativo)",
+     "proprio_ms": 99,
+     "pct": 2.3
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:28",
+     "proprio_ms": 82.7,
+     "pct": 1.9
+    },
+    {
+     "funcao": "pintarSombras",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:592",
+     "proprio_ms": 77.4,
+     "pct": 1.8
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 76.3,
+     "pct": 1.7
+    },
+    {
+     "funcao": "(anônima)",
+     "onde": "src/pixi/rasterDosMoveis.ts:357",
+     "proprio_ms": 70.2,
+     "pct": 1.6
+    },
+    {
+     "funcao": "pintarCenaEmPassos",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:817",
+     "proprio_ms": 70.2,
+     "pct": 1.6
+    },
+    {
+     "funcao": "packAttributes",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/DefaultBatcher.mjs:26",
+     "proprio_ms": 70,
+     "pct": 1.6
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:119",
+     "proprio_ms": 53.8,
+     "pct": 1.2
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:67",
+     "proprio_ms": 49.2,
+     "pct": 1.1
+    }
+   ]
+  }
+ }
+}

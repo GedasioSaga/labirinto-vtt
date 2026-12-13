@@ -6,6 +6,8 @@
  *
  * Só usa os ganchos que os dois builds têm (`src/lib/sondaDeDesempenho.ts`): mapStore, adventureStore, appMestre, appJogador.
  */
+const os = require('node:os')
+const path = require('node:path')
 const { r1, pct, mediana } = require('./comum.cjs')
 
 // ---------------------------------------------------------------- dentro da página
@@ -223,7 +225,7 @@ async function medir(paginas, acao) {
 }
 
 /** Depois de `desde`: o primeiro quadro desenhado e o "interativo", 10 quadros seguidos abaixo de 50 ms. `comCanvas`: só vale depois de um canvas novo. */
-async function esperarInterativo(page, desde, comCanvas, tetoMs = 120_000) {
+async function esperarInterativo(page, desde, comCanvas, tetoMs = 60_000) {
   const fim = Date.now() + tetoMs
   for (;;) {
     const r = await page.evaluate(
@@ -245,7 +247,16 @@ async function esperarInterativo(page, desde, comCanvas, tetoMs = 120_000) {
       [desde, comCanvas],
     )
     if (r !== null) return { primeiro_quadro_ms: r1(r.primeiro_quadro_ms), interativo_ms: r1(r.interativo_ms) }
-    if (Date.now() > fim) throw new Error('a tela não ficou interativa no teto')
+    if (Date.now() > fim) {
+      const visto = await page.evaluate((d) => {
+        const des = window.__des
+        const idx = des.quadros.flatMap((t, i) => (t >= d ? [i] : []))
+        return `canvas novos ${des.canvas.filter((t) => t >= d).length}, quadros ${idx.length}, com desenho ${idx.filter((i) => des.draws[i] > 0).length}`
+      }, desde)
+      const foto = path.join(os.tmpdir(), 'labirinto-desempenho', 'tela-parada.png')
+      await page.screenshot({ path: foto })
+      throw new Error(`a tela não ficou interativa em ${tetoMs / 1000} s (${visto}; foto em labirinto-desempenho/${path.basename(foto)}, na pasta temporária)`)
+    }
     await page.waitForTimeout(200)
   }
 }
@@ -336,9 +347,14 @@ async function rodarARoda(page, ponto, delta, duracao) {
 /** Traz o ponto ao centro com o botão do meio e aproxima nele com a roda até uma casa ter ~`alvoPx`. */
 async function centrarEAproximar(page, chave, mundo, grade, alvoPx = 40) {
   const c = await centroDoCanvas(page)
-  for (let i = 0; i < 8; i++) {
+  // Cada arrasto leva até 40% da tela: com o mapa grande já de perto, a outra ponta fica a mais de uma dúzia deles.
+  let antes = null
+  for (let i = 0; i < 40; i++) {
     const p = await naTela(page, chave, mundo)
     if (Math.hypot(c.x - p.x, c.y - p.y) < 40) break
+    // A câmera parou na borda do mapa: não chega mais perto do centro.
+    if (antes !== null && Math.hypot(antes.x - p.x, antes.y - p.y) < 2) break
+    antes = p
     const dx = Math.max(-c.w * 0.4, Math.min(c.w * 0.4, c.x - p.x))
     const dy = Math.max(-c.h * 0.4, Math.min(c.h * 0.4, c.y - p.y))
     await arrastar(page, 'middle', (t) => ({ x: c.x - dx / 2 + dx * t, y: c.y - dy / 2 + dy * t }), 250)

@@ -1,0 +1,582 @@
+{
+ "acao": "camera",
+ "o_que": "arrastar o mapa, aproximar e afastar",
+ "gerado_em": "2026-12-13T18:12:47.542Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 240,
+  "casas": "200x200",
+  "grade_px": 64,
+  "salas": 4,
+  "objetos": 285,
+  "fichas": 9,
+  "chaos": 0,
+  "desenhos": 0,
+  "texturas": 37,
+  "carimbos": 145,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 6,
+  "sha256": "1d657f32981fc36cefe7b552fda978f56c68cda69ea620071d7e39e02c9e1941"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 12.2,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {}
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "pan_longe_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "pan_longe_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "pan_longe_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.9,
+     16.8,
+     17.5,
+     16.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17.5,
+    "min": 16.8,
+    "max": 17.5
+   }
+  },
+  "pan_longe_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_longe_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_longe_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     33,
+     33,
+     33,
+     33,
+     33
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 33,
+    "p95": 33,
+    "min": 33,
+    "max": 33
+   }
+  },
+  "pan_longe_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     128.1,
+     222.5,
+     216.9,
+     224.5,
+     146.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 216.9,
+    "p95": 224.5,
+    "min": 128.1,
+    "max": 224.5
+   }
+  },
+  "pan_longe_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     390.3,
+     678.7,
+     664.5,
+     683.9,
+     443.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 664.5,
+    "p95": 683.9,
+    "min": 390.3,
+    "max": 683.9
+   }
+  },
+  "zoom_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "zoom_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "zoom_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     16.9,
+     16.9,
+     18,
+     16.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 18,
+    "min": 16.9,
+    "max": 18
+   }
+  },
+  "zoom_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "zoom_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "zoom_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     31,
+     31,
+     31,
+     31,
+     31
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 31,
+    "p95": 31,
+    "min": 31,
+    "max": 31
+   }
+  },
+  "zoom_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     206.1,
+     277.5,
+     264.8,
+     273.2,
+     221.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 264.8,
+    "p95": 277.5,
+    "min": 206.1,
+    "max": 277.5
+   }
+  },
+  "zoom_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     849.1,
+     1159.1,
+     1079.6,
+     1112,
+     916
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1079.6,
+    "p95": 1159.1,
+    "min": 849.1,
+    "max": 1159.1
+   }
+  },
+  "pan_perto_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "pan_perto_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "pan_perto_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.9,
+     17,
+     16.8,
+     16.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17,
+    "min": 16.8,
+    "max": 17
+   }
+  },
+  "pan_perto_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_perto_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_perto_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     35,
+     35,
+     35.5,
+     35,
+     36
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 35,
+    "p95": 36,
+    "min": 35,
+    "max": 36
+   }
+  },
+  "pan_perto_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     146.8,
+     183.9,
+     210.2,
+     202.2,
+     131.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 183.9,
+    "p95": 210.2,
+    "min": 131.4,
+    "max": 210.2
+   }
+  },
+  "pan_perto_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     450.3,
+     557.4,
+     648.7,
+     613.1,
+     399.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 557.4,
+    "p95": 648.7,
+    "min": 399.9,
+    "max": 648.7
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 3698.7,
+   "funcoes": [
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 1085,
+     "pct": 29.3
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 699.4,
+     "pct": 18.9
+    },
+    {
+     "funcao": "sceneState",
+     "onde": "src/pixi/canvas/consultasDoMapa.ts:159",
+     "proprio_ms": 202.7,
+     "pct": 5.5
+    },
+    {
+     "funcao": "packAttributes",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/DefaultBatcher.mjs:26",
+     "proprio_ms": 116.2,
+     "pct": 3.1
+    },
+    {
+     "funcao": "packIndex",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/Batcher.mjs:334",
+     "proprio_ms": 85.4,
+     "pct": 2.3
+    },
+    {
+     "funcao": "collectRenderablesSimple",
+     "onde": "node_modules/pixi.js/lib/scene/container/container-mixins/collectRenderablesMixin.mjs:16",
+     "proprio_ms": 64.5,
+     "pct": 1.7
+    },
+    {
+     "funcao": "bufferSubData",
+     "onde": "(nativo)",
+     "proprio_ms": 34,
+     "pct": 0.9
+    },
+    {
+     "funcao": "_updateRenderGroups",
+     "onde": "node_modules/pixi.js/lib/scene/container/RenderGroupSystem.mjs:91",
+     "proprio_ms": 32.1,
+     "pct": 0.9
+    },
+    {
+     "funcao": "escreverPose",
+     "onde": "src/pixi/chamasDasFogueiras.ts:169",
+     "proprio_ms": 29.8,
+     "pct": 0.8
+    },
+    {
+     "funcao": "break",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/Batcher.mjs:130",
+     "proprio_ms": 25.2,
+     "pct": 0.7
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 24.2,
+     "pct": 0.7
+    },
+    {
+     "funcao": "updateTransformAndChildren",
+     "onde": "node_modules/pixi.js/lib/scene/container/utils/updateRenderGroupTransforms.mjs:55",
+     "proprio_ms": 23,
+     "pct": 0.6
+    },
+    {
+     "funcao": "tickMapaDeLuz",
+     "onde": "src/pixi/canvas/desenho/renderersDoMapa.ts:211",
+     "proprio_ms": 21.6,
+     "pct": 0.6
+    },
+    {
+     "funcao": "addRenderable",
+     "onde": "node_modules/pixi.js/lib/scene/graphics/shared/GraphicsPipe.mjs:42",
+     "proprio_ms": 21.3,
+     "pct": 0.6
+    },
+    {
+     "funcao": "laco",
+     "onde": "(nativo)",
+     "proprio_ms": 20.5,
+     "pct": 0.6
+    }
+   ]
+  }
+ }
+}

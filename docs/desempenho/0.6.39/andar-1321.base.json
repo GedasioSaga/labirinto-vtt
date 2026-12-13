@@ -1,0 +1,1069 @@
+{
+ "acao": "andar",
+ "o_que": "passo de jogador com 4 na mesa, e o mestre arrastando a ficha de um",
+ "gerado_em": "2026-12-13T18:52:21.217Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 17.6,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "mestre_arrasta_a_ficha_do_jogador": 1,
+   "paredes_ao_alcance_da_visao": 720,
+   "passos_aceitos": 16,
+   "pedidos_recusados": 9,
+   "telas_por_passo_max": 3
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "passo_na_hora_ms": {
+   "amostras": {
+    "antes": [
+     77.6,
+     125.6,
+     102,
+     117.3,
+     86,
+     96.9,
+     104.8,
+     119.6,
+     81.8,
+     89.8,
+     127.3,
+     155.6,
+     74.6,
+     100.3,
+     132.8,
+     111.3,
+     107.2,
+     123.2,
+     91.7,
+     134.9,
+     87.8,
+     106.2,
+     108,
+     123,
+     83.2,
+     100.7,
+     120.3,
+     129,
+     93.1,
+     98.6,
+     113.2,
+     128,
+     111.4,
+     131.2,
+     92.2,
+     124.1,
+     72.9,
+     104.1,
+     113.2,
+     138,
+     84.4,
+     93.9,
+     135.6,
+     115.3,
+     110.1,
+     101.9,
+     118.7,
+     113.4,
+     106.5,
+     128.7,
+     90.1,
+     127.7,
+     79.9,
+     108.8,
+     97.3,
+     119.4,
+     93.2,
+     92.6,
+     112.3,
+     111.9,
+     78.4,
+     125.3,
+     134.1,
+     113.3,
+     113.5,
+     135.9,
+     99,
+     116.8,
+     93.8,
+     107.2,
+     115,
+     126,
+     88.7,
+     98.7,
+     126,
+     122.2,
+     91.4,
+     110.8,
+     118.8,
+     117
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 111.1,
+    "p95": 134.9,
+    "min": 72.9,
+    "max": 155.6
+   }
+  },
+  "passo_ultima_tela_ms": {
+   "amostras": {
+    "antes": [
+     83.1,
+     436,
+     399.7,
+     417.6,
+     90.6,
+     373.4,
+     397.9,
+     384.7,
+     89.2,
+     397.2,
+     420.4,
+     452.9,
+     79.4,
+     105,
+     140.5,
+     412.7,
+     112.8,
+     426.2,
+     397.8,
+     406.9,
+     92.3,
+     414.6,
+     402.4,
+     416.4,
+     87.4,
+     393.4,
+     529,
+     400.8,
+     97,
+     103,
+     117.4,
+     404.7,
+     117.4,
+     470.3,
+     440.8,
+     407.2,
+     77.9,
+     413.1,
+     432.2,
+     415.4,
+     88.8,
+     404.3,
+     481,
+     407.4,
+     115,
+     106.4,
+     123.2,
+     430.7,
+     112.2,
+     525.8,
+     442.9,
+     422.5,
+     85.9,
+     402.9,
+     416.7,
+     392.4,
+     97.5,
+     382.8,
+     395.6,
+     413.4,
+     82.8,
+     132.8,
+     138.6,
+     397.6,
+     119,
+     439.7,
+     398.2,
+     396.4,
+     98.7,
+     401.7,
+     430.6,
+     402.7,
+     93,
+     390.7,
+     411.5,
+     417.9,
+     96,
+     115.6,
+     123.1,
+     409.9
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 397.7,
+    "p95": 452.9,
+    "min": 77.9,
+    "max": 529
+   }
+  },
+  "passo_bytes": {
+   "amostras": {
+    "antes": [
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 233189,
+    "p95": 977727,
+    "min": 192391,
+    "max": 977727
+   }
+  },
+  "passos_mestre_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "passos_mestre_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     100.1,
+     100,
+     100.1,
+     100.1,
+     100
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 100.1,
+    "p95": 100.1,
+    "min": 100,
+    "max": 100.1
+   }
+  },
+  "passos_mestre_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     150.2,
+     166.6,
+     200.1,
+     183.4,
+     150
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 166.6,
+    "p95": 200.1,
+    "min": 150,
+    "max": 200.1
+   }
+  },
+  "passos_mestre_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     165,
+     168,
+     199,
+     172,
+     147
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 168,
+    "p95": 199,
+    "min": 147,
+    "max": 199
+   }
+  },
+  "passos_mestre_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     6596,
+     6573,
+     6885,
+     6869,
+     6580
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 6596,
+    "p95": 6885,
+    "min": 6573,
+    "max": 6885
+   }
+  },
+  "passos_mestre_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   }
+  },
+  "passos_mestre_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     474,
+     471.8,
+     480,
+     480.3,
+     483.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 480,
+    "p95": 483.5,
+    "min": 471.8,
+    "max": 483.5
+   }
+  },
+  "passos_mestre_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     7359,
+     7415.7,
+     7613.5,
+     7579.3,
+     7568.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 7568.1,
+    "p95": 7613.5,
+    "min": 7359,
+    "max": 7613.5
+   }
+  },
+  "passos_jogador_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "passos_jogador_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "passos_jogador_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     17.4,
+     17.3,
+     17,
+     33.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 17.3,
+    "p95": 33.4,
+    "min": 16.9,
+    "max": 33.4
+   }
+  },
+  "passos_jogador_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "passos_jogador_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "passos_jogador_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "passos_jogador_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     26,
+     27.2,
+     26.1,
+     26.7,
+     31.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 26.7,
+    "p95": 31.1,
+    "min": 26,
+    "max": 31.1
+   }
+  },
+  "passos_jogador_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     404.5,
+     427.5,
+     413.7,
+     421,
+     487.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 421,
+    "p95": 487.7,
+    "min": 404.5,
+    "max": 487.7
+   }
+  },
+  "mestre_arrasta_passo_ms": {
+   "amostras": {
+    "antes": [
+     15.2,
+     9.3,
+     10.7,
+     10.8,
+     10,
+     12.8,
+     10.6,
+     9.2,
+     10,
+     28.1,
+     10.4,
+     12,
+     18.6,
+     9.7,
+     8.8,
+     9.1,
+     12.6,
+     10.1,
+     35.7,
+     9.5,
+     10.9,
+     10,
+     9.5,
+     9.7,
+     9.8,
+     9.1,
+     9.3,
+     31.8,
+     9.4,
+     10.5,
+     11.1,
+     10.3,
+     9.1,
+     9.4,
+     11.4,
+     8.9,
+     12.9,
+     11.1,
+     11.5,
+     12.7,
+     11.2,
+     11.9,
+     18.1,
+     18.1,
+     11.7
+    ]
+   },
+   "antes": {
+    "n": 45,
+    "mediana": 10.6,
+    "p95": 28.1,
+    "min": 8.8,
+    "max": 35.7
+   }
+  },
+  "mestre_arrasta_mestre_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "mestre_arrasta_mestre_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     416.9,
+     416.8,
+     400,
+     400.1,
+     500.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 416.8,
+    "p95": 500.1,
+    "min": 400,
+    "max": 500.1
+   }
+  },
+  "mestre_arrasta_mestre_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     450.2,
+     433.5,
+     433.5,
+     416.9,
+     533.6
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 433.5,
+    "p95": 533.6,
+    "min": 416.9,
+    "max": 533.6
+   }
+  },
+  "mestre_arrasta_mestre_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     473,
+     460,
+     449,
+     445,
+     550
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 460,
+    "p95": 550,
+    "min": 445,
+    "max": 550
+   }
+  },
+  "mestre_arrasta_mestre_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     3870,
+     3803,
+     3675,
+     3679,
+     4433
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3803,
+    "p95": 4433,
+    "min": 3675,
+    "max": 4433
+   }
+  },
+  "mestre_arrasta_mestre_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   }
+  },
+  "mestre_arrasta_mestre_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     894.5,
+     893.7,
+     889.2,
+     895.8,
+     902.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 894.5,
+    "p95": 902.5,
+    "min": 889.2,
+    "max": 902.5
+   }
+  },
+  "mestre_arrasta_mestre_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     4003.7,
+     3954,
+     3821.7,
+     3818,
+     4547
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3954,
+    "p95": 4547,
+    "min": 3818,
+    "max": 4547
+   }
+  },
+  "mestre_arrasta_jogador_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "mestre_arrasta_jogador_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "mestre_arrasta_jogador_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     17.3,
+     17,
+     16.8,
+     17
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 17,
+    "p95": 17.3,
+    "min": 16.8,
+    "max": 17.3
+   }
+  },
+  "mestre_arrasta_jogador_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "mestre_arrasta_jogador_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "mestre_arrasta_jogador_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     26,
+     26,
+     26,
+     26,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 26,
+    "p95": 26,
+    "min": 0,
+    "max": 26
+   }
+  },
+  "mestre_arrasta_jogador_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     79.5,
+     77.1,
+     79,
+     73.8,
+     82.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 79,
+    "p95": 82.8,
+    "min": 73.8,
+    "max": 82.8
+   }
+  },
+  "mestre_arrasta_jogador_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     357.1,
+     342.5,
+     340.7,
+     315.6,
+     418.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 342.5,
+    "p95": 418.4,
+    "min": 315.6,
+    "max": 418.4
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 16373.8,
+   "funcoes": [
+    {
+     "funcao": "pointInPolygonInclusive",
+     "onde": "src/lib/roomNesting.ts:75",
+     "proprio_ms": 5462.8,
+     "pct": 33.4
+    },
+    {
+     "funcao": "pointInRing",
+     "onde": "src/lib/floorContour.ts:57",
+     "proprio_ms": 1751.6,
+     "pct": 10.7
+    },
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 1406.7,
+     "pct": 8.6
+    },
+    {
+     "funcao": "inRoof",
+     "onde": "src/lib/nevoa/faseDasParedesTetosEVisao.ts:155",
+     "proprio_ms": 1015.6,
+     "pct": 6.2
+    },
+    {
+     "funcao": "insideSpans",
+     "onde": "src/lib/exploration.ts:135",
+     "proprio_ms": 1012.7,
+     "pct": 6.2
+    },
+    {
+     "funcao": "inClosedRoof",
+     "onde": "src/lib/nevoa/faseDasParedesTetosEVisao.ts:180",
+     "proprio_ms": 528.5,
+     "pct": 3.2
+    },
+    {
+     "funcao": "(anônima)",
+     "onde": "src/lib/nevoa/faseDasParedesTetosEVisao.ts:180",
+     "proprio_ms": 438.1,
+     "pct": 2.7
+    },
+    {
+     "funcao": "forgetInside",
+     "onde": "src/lib/exploration.ts:452",
+     "proprio_ms": 343.9,
+     "pct": 2.1
+    },
+    {
+     "funcao": "computeVisibility",
+     "onde": "src/lib/visibility.ts:71",
+     "proprio_ms": 174.9,
+     "pct": 1.1
+    },
+    {
+     "funcao": "recorteDaArea",
+     "onde": "src/lib/agua/recorte.ts:148",
+     "proprio_ms": 114.8,
+     "pct": 0.7
+    },
+    {
+     "funcao": "mostly",
+     "onde": "src/lib/nevoa/amostras.ts:294",
+     "proprio_ms": 112.5,
+     "pct": 0.7
+    },
+    {
+     "funcao": "glimpsesThroughOpenings",
+     "onde": "src/lib/nevoa/vislumbres.ts:56",
+     "proprio_ms": 108.7,
+     "pct": 0.7
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 108.2,
+     "pct": 0.7
+    },
+    {
+     "funcao": "bindTexture",
+     "onde": "(nativo)",
+     "proprio_ms": 107.3,
+     "pct": 0.7
+    },
+    {
+     "funcao": "simplifyOpen",
+     "onde": "src/lib/refineFloor.ts:35",
+     "proprio_ms": 102.3,
+     "pct": 0.6
+    }
+   ]
+  }
+ }
+}

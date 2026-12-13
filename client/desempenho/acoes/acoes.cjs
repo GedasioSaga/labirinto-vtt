@@ -231,11 +231,15 @@ const formaNaStore = (page, tipo, id) =>
     { lista: LISTA_DO_TIPO[tipo], tipo, id },
   )
 
-/** Desfaz o arrasto e espera a tela voltar. Sem passo novo no desfazer (nada andou), não mexe. */
+/**
+ * Desfaz o arrasto, solta a escolha (o painel da peça escolhida cobre o mapa) e espera a tela voltar. Sem passo novo no
+ * desfazer (nada andou), não desfaz.
+ */
 async function desfazer(page, passosAntes) {
   await page.evaluate((antes) => {
     const s = window.__labSonda.mapStore.getState()
     if (s.past.length > antes) s.undo()
+    window.__labSonda.mapStore.getState().setSelection([])
     window.__labSonda.mapStore.getState().setActiveTool('select')
   }, passosAntes)
   await p.esperarSossego(page, await p.agora(page), 800, 20_000)
@@ -251,7 +255,11 @@ async function arrastarComOMouse(mesa, tipo, alvo, grade, rumo) {
   await m.ferramentaSelecionar(page)
   const a = await p.naTela(page, 'appMestre', alvo.ponto)
   const noMapa = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y) instanceof HTMLCanvasElement, a)
-  if (!noMapa) return null
+  const naoPegou = (porque) => {
+    mesa.porqueNaoPegou = porque
+    return null
+  }
+  if (!noMapa) return naoPegou('há um painel em cima do ponto')
   const antes = await formaNaStore(page, tipo, alvo.id)
   const passosAntes = await passosNoDesfazer(page)
   const casaPx = grade * a.escala
@@ -262,6 +270,20 @@ async function arrastarComOMouse(mesa, tipo, alvo, grade, rumo) {
   // Sai da folga do clique antes de medir: o primeiro movimento também levanta as guias.
   await page.mouse.move(a.x + rumo * 8, a.y)
   await page.waitForTimeout(300)
+  // Uma casa de prova e de volta: o ponto que pegou outra coisa sai já, sem pagar o arrasto inteiro (no chão, segundos).
+  await page.mouse.move(a.x + rumo * casaPx, a.y)
+  await page.waitForTimeout(400)
+  if ((await formaNaStore(page, tipo, alvo.id)) === antes) {
+    const escolhidos = await page.evaluate((id) => {
+      const { selection } = window.__labSonda.mapStore.getState()
+      return JSON.stringify(selection)?.replaceAll(id, 'o alvo').slice(0, 200)
+    }, alvo.id)
+    await page.mouse.up()
+    await desfazer(page, passosAntes)
+    return naoPegou(`não andou uma casa (escolhido: ${escolhidos})`)
+  }
+  await page.mouse.move(a.x + rumo * 8, a.y)
+  await page.waitForTimeout(400)
   await p.ligarPassos(page)
   const medidas = await p.medir({ mestre: { page, cdp: mesa.cdp } }, async () => {
     for (let i = 1; i <= CASAS_DO_ARRASTO; i++) {
@@ -276,7 +298,8 @@ async function arrastarComOMouse(mesa, tipo, alvo, grade, rumo) {
   await page.mouse.up()
   const soltar = await p.esperarSossego(page, t0, 1000, 30_000)
   await desfazer(page, passosAntes)
-  if (!andou || (await formaNaStore(page, tipo, alvo.id)) !== antes) return null
+  if (!andou) return naoPegou('voltou ao lugar antes de soltar')
+  if ((await formaNaStore(page, tipo, alvo.id)) !== antes) return naoPegou('o desfazer não devolveu a forma')
   return { passo_ms: passos.map(r1), ...semOPapel(medidas), cpu_por_passo_ms: r1(medidas.mestre_cpu_total_ms / CASAS_DO_ARRASTO), soltar_assentou_ms: soltar.assentou_ms }
 }
 
@@ -321,13 +344,18 @@ async function arrastarUm(r, mesa, tipo, perto) {
   for (const { alvo, como } of lista) {
     if (como !== 'mouse') break
     if (perto) await p.centrarEAproximar(mesa.page, 'appMestre', alvo.ponto, r.map.grid, CASA_PERTO_PX)
-    const medidas = await arrastarComOMouse(mesa, tipo, alvo, r.map.grid, rumoDe(alvo))
+    let medidas = await arrastarComOMouse(mesa, tipo, alvo, r.map.grid, rumoDe(alvo))
+    // O ponto que já pegou numa rodada ganha mais duas tentativas: um aviso na tela ou uma tarefa no meio do aperto passa logo.
+    for (let vez = 1; medidas === null && r.memoria[tipo] !== undefined && vez < 3; vez++) {
+      await mesa.page.waitForTimeout(3000)
+      medidas = await arrastarComOMouse(mesa, tipo, alvo, r.map.grid, rumoDe(alvo))
+    }
     if (medidas === null) continue
     r.memoria[tipo] = { alvo, como: 'mouse' }
     return { medidas, como: 'mouse' }
   }
   // Pela store só se o mouse nunca pegou: trocar de jeito entre as rodadas misturaria duas medidas.
-  if (r.memoria[tipo]?.como === 'mouse') throw new Error(`o ponto que pegava (${tipo}) deixou de pegar nesta rodada`)
+  if (r.memoria[tipo]?.como === 'mouse') throw new Error(`o ponto que pegava (${tipo}) deixou de pegar nesta rodada: ${mesa.porqueNaoPegou}`)
   for (const { alvo } of lista) {
     const medidas = await arrastarPelaStore(mesa, tipo, alvo, r.map.grid, rumoDe(alvo))
     if (medidas === null) continue
@@ -389,6 +417,45 @@ function passoDoJogador(page, pedido) {
   }, pedido)
 }
 
+/** Ímpar: a ficha é solta fora da casa de onde saiu, e dá para conferir que o arrasto andou. */
+const CASAS_DO_MESTRE = 9
+
+/** Aperta em cima de uma ficha de jogador e acha um rumo em que ela vai uma casa e volta. Devolve com o botão ainda apertado. */
+async function pegarFichaQueAnda(mesa, grade) {
+  const { page } = mesa
+  const tentativas = []
+  for (let ficha = 0; ficha < JOGADORES; ficha++) {
+    const ondeEsta = () => page.evaluate((id) => {
+      const { x, y } = window.__labSonda.mapStore.getState().map.tokens.find((t) => t.id === id)
+      return { x, y }
+    }, m.idDaFicha(ficha))
+    const onde = await ondeEsta()
+    await p.centrarEAproximar(page, 'appMestre', onde, grade, CASA_PERTO_PX)
+    const a = await p.naTela(page, 'appMestre', onde)
+    const casasAndadas = async () => {
+      const q = await ondeEsta()
+      return Math.hypot(q.x - onde.x, q.y - onde.y) / grade
+    }
+    await page.mouse.move(a.x, a.y)
+    await page.waitForTimeout(600)
+    await page.mouse.down()
+    for (const [dx, dy] of RUMOS) {
+      const levar = (casas) => page.mouse.move(a.x + dx * grade * a.escala * casas, a.y + dy * grade * a.escala * casas)
+      await levar(1)
+      await page.waitForTimeout(700)
+      const ida = await casasAndadas()
+      await levar(0)
+      await page.waitForTimeout(700)
+      const volta = await casasAndadas()
+      if (ida >= 0.9 && volta < 0.5) return { ficha, levar, andou: async () => (await casasAndadas()) >= 0.5 }
+      tentativas.push(`ficha ${ficha + 1} rumo ${dx},${dy}: foi ${r1(ida)}, voltou a ${r1(volta)}`)
+    }
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+  }
+  throw new Error(`nenhuma ficha anda uma casa no arrasto do mestre (${tentativas.join('; ')})`)
+}
+
 /** Mesa online com 4 jogadores (1 com tela): o passo de cada um e, depois, o mestre arrastando a ficha do primeiro. */
 async function andar(r) {
   const grupo = m.postosDoGrupo(r.map, JOGADORES)
@@ -426,32 +493,29 @@ async function andar(r) {
       }
     })
 
-    // O mestre leva a ficha do jogador que tem tela, com o mouse, uma casa por vez.
+    // O mestre leva uma ficha com o mouse para uma casa vizinha livre e de volta: o arrasto também para na parede e no
+    // barranco, e num mapa cheio deles uma linha reta de 8 casas não anda. A do jogador que tem tela primeiro.
     await m.ferramentaSelecionar(mesa.page)
-    const ficha = await mesa.page.evaluate((id) => window.__labSonda.mapStore.getState().map.tokens.find((t) => t.id === id), m.idDaFicha(0))
-    const onde = { x: ficha.x, y: ficha.y }
-    await p.centrarEAproximar(mesa.page, 'appMestre', onde, r.map.grid, CASA_PERTO_PX)
-    const a = await p.naTela(mesa.page, 'appMestre', onde)
-    await mesa.page.mouse.move(a.x, a.y)
-    await mesa.page.waitForTimeout(600)
-    await mesa.page.mouse.down()
+    const arrasto = await pegarFichaQueAnda(mesa, r.map.grid)
     await p.ligarPassos(mesa.page)
     const doMestre = await p.medir(paginas, async () => {
-      for (let i = 1; i <= 8; i++) {
-        await mesa.page.mouse.move(a.x + r.map.grid * a.escala * i, a.y)
+      for (let i = 1; i <= CASAS_DO_MESTRE; i++) {
+        await arrasto.levar(i % 2)
         await mesa.page.waitForTimeout(80)
       }
     })
     await mesa.page.waitForTimeout(300)
     const passosDoMestre = await p.lerPassos(mesa.page)
+    // Soltar não entra na conta: cada casa do arrasto já saiu para os jogadores, e o soltar mediu 0 ms de trava.
     await mesa.page.mouse.up()
+    if (!(await arrasto.andou())) throw new Error('o arrasto do mestre não andou com a ficha')
 
     return {
       medidas: {
         passo_na_hora_ms: passos.map((x) => r1(x.na_hora_ms)), passo_ultima_tela_ms: passos.filter((x) => x.ultima_tela_ms !== null).map((x) => r1(x.ultima_tela_ms)), passo_bytes: passos.map((x) => x.bytes),
         ...comPrefixo('passos', doJogador), mestre_arrasta_passo_ms: passosDoMestre.map(r1), ...comPrefixo('mestre_arrasta', doMestre),
       },
-      notas: { paredes_ao_alcance_da_visao: grupo.paredes_ao_alcance, passos_aceitos: passos.length, pedidos_recusados: recusados, telas_por_passo_max: Math.max(0, ...passos.map((x) => x.telas)) },
+      notas: { mestre_arrasta_a_ficha_do_jogador: arrasto.ficha + 1, paredes_ao_alcance_da_visao: grupo.paredes_ao_alcance, passos_aceitos: passos.length, pedidos_recusados: recusados, telas_por_passo_max: Math.max(0, ...passos.map((x) => x.telas)) },
     }
   })
 }
@@ -467,29 +531,36 @@ async function jogador(r) {
     await r.comecou(j.cdp)
     const t0 = await p.agora(j.page)
     const clique = await m.atribuir(mesa, 0)
-    const aberto = await p.esperarInterativo(j.page, t0, true)
-    const sossego = await p.esperarSossego(j.page, t0)
-    const { maior_tarefa_ms, tarefas_longas_ms } = await p.janela(j.page, t0, t0 + sossego.assentou_ms + 1)
+    // Mestre parado por mais tempo que o jogador espera (`SILENCE_DEAD_AFTER_MS`): a conexão dele cai e, com o servidor de
+    // mentira, a volta é recusada. A medida do mestre continua valendo, e a da tela sai vazia com o motivo na nota.
+    let naoAbriu = null
+    const aberto = await p.esperarInterativo(j.page, t0, true, 40_000).catch((erro) => {
+      naoAbriu = erro.message
+      return { primeiro_quadro_ms: null, interativo_ms: null }
+    })
+    const sossego = naoAbriu === null ? await p.esperarSossego(j.page, t0) : { assentou_ms: null, ultima_textura_ms: null }
+    const { maior_tarefa_ms, tarefas_longas_ms } = naoAbriu === null ? await p.janela(j.page, t0, t0 + sossego.assentou_ms + 1) : { maior_tarefa_ms: null, tarefas_longas_ms: null }
     const tela = await mesa.page.evaluate((d) => window.__des.fio.find(([t, , tipo]) => t >= d && tipo === 'snapshot') ?? null, clique)
-    const doMestre = await p.janela(mesa.page, clique, clique + 5000)
+    // A tarefa que atende o clique começa antes da hora que o próprio clique anota: sem a folga ela ficava de fora.
+    const doMestre = await p.janela(mesa.page, clique - 100, clique + 40_000)
     return {
       medidas: {
         ...aberto, assentou_ms: sossego.assentou_ms, objetos_prontos_ms: sossego.ultima_textura_ms, maior_tarefa_ms, tarefas_longas_ms,
         mestre_mandou_a_tela_ms: tela === null ? null : r1(tela[0] - clique), tela_bytes: tela === null ? null : tela[3], mestre_maior_tarefa_ms: doMestre.maior_tarefa_ms,
       },
-      notas: { paredes_ao_alcance_da_visao: grupo.paredes_ao_alcance },
+      notas: { paredes_ao_alcance_da_visao: grupo.paredes_ao_alcance, ...(naoAbriu === null ? {} : { a_tela_nao_abriu: naoAbriu }) },
     }
   })
 }
 
 /** `mapas`: os que a ação mede sem `--mapas`. `outro`: a segunda cena. */
 const ACOES = {
-  andar: { rodar: andar, mapas: [1321, 240], oQue: 'passo de jogador com 4 na mesa, e o mestre arrastando a ficha de um' },
+  andar: { rodar: andar, mapas: [1321, 442, 240], oQue: 'passo de jogador com 4 na mesa, e o mestre arrastando a ficha de um' },
   arrastar: { rodar: arrastar, mapas: [1321, 442], oQue: 'arrastar uma parede solta e uma sala, 12 casas' },
   chao: { rodar: chao, mapas: [1321, 124], oQue: 'arrastar a maior peça de chão, 12 casas, com o mapa inteiro na tela' },
   abrir: { rodar: abrir, mapas: [1321, 442, 240, 152, 124], oQue: 'do clique no mapa até a tela responder e sossegar' },
   trocar: { rodar: trocar, mapas: [1321], outro: 152, oQue: 'ir a outra cena e voltar, 3 vezes' },
-  jogador: { rodar: jogador, mapas: [1321, 124], oQue: 'do Atribuir até a tela do jogador responder' },
+  jogador: { rodar: jogador, mapas: [1321, 442, 124], oQue: 'do Atribuir até a tela do jogador responder' },
   objetos: { rodar: objetos, mapas: [240, 152], oQue: 'até a última imagem de objeto subir, ao abrir e de perto' },
   camera: { rodar: camera, mapas: [1321, 240], oQue: 'arrastar o mapa, aproximar e afastar' },
 }

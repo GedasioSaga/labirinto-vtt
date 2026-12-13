@@ -1,0 +1,659 @@
+{
+ "acao": "arrastar",
+ "o_que": "arrastar uma parede solta e uma sala, 12 casas",
+ "gerado_em": "2026-12-13T17:57:05.757Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 14,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "parede_pelo": "mouse",
+   "sala_pelo": "mouse"
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "parede_passo_ms": {
+   "amostras": {
+    "antes": [
+     14.3,
+     14.2,
+     31.4,
+     13.7,
+     24.4,
+     32.4,
+     13.7,
+     13.3,
+     13.7,
+     13.5,
+     20.2,
+     13.2,
+     18.1,
+     22.6,
+     23.1,
+     26.6,
+     22.7,
+     14.7,
+     19.1,
+     21.4,
+     19.5,
+     22.2,
+     24.9,
+     21.9,
+     15.3,
+     15.1,
+     19.1,
+     17.4,
+     14,
+     22.2,
+     13.7,
+     13.9,
+     13.5,
+     14.8,
+     15.6,
+     22.4,
+     25.2,
+     28,
+     19.2,
+     18.4,
+     23.6,
+     39,
+     30.7,
+     40.8,
+     41,
+     31.9,
+     36.2,
+     34.1,
+     28.1,
+     32.5,
+     28.7,
+     44.4,
+     27.6,
+     19.3,
+     32.3,
+     27.5,
+     19,
+     19.5,
+     21.7,
+     23.9
+    ]
+   },
+   "antes": {
+    "n": 60,
+    "mediana": 21.8,
+    "p95": 39,
+    "min": 13.2,
+    "max": 44.4
+   }
+  },
+  "parede_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "parede_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     33.2,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 33.2,
+    "min": 16.8,
+    "max": 33.2
+   }
+  },
+  "parede_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     16.8,
+     16.8,
+     33.4,
+     33.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 33.4,
+    "min": 16.8,
+    "max": 33.4
+   }
+  },
+  "parede_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "parede_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "parede_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     154,
+     154,
+     154,
+     154,
+     154
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 154,
+    "p95": 154,
+    "min": 154,
+    "max": 154
+   }
+  },
+  "parede_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     280,
+     309.5,
+     265.5,
+     391.7,
+     372.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 309.5,
+    "p95": 391.7,
+    "min": 265.5,
+    "max": 391.7
+   }
+  },
+  "parede_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     269,
+     303.9,
+     238.3,
+     429.8,
+     393
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 303.9,
+    "p95": 429.8,
+    "min": 238.3,
+    "max": 429.8
+   }
+  },
+  "parede_cpu_por_passo_ms": {
+   "amostras": {
+    "antes": [
+     22.4,
+     25.3,
+     19.9,
+     35.8,
+     32.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 25.3,
+    "p95": 35.8,
+    "min": 19.9,
+    "max": 35.8
+   }
+  },
+  "parede_soltar_assentou_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "sala_passo_ms": {
+   "amostras": {
+    "antes": [
+     217.4,
+     1660.2,
+     1622.4,
+     1908.6,
+     1887.5,
+     1702.6,
+     1601.8,
+     1650.3,
+     1612.8,
+     1601.6,
+     1620.4,
+     1617,
+     235.9,
+     1869.6,
+     1869.2,
+     1731.1,
+     1811.7,
+     1648.4,
+     1638,
+     1621.1,
+     1682.8,
+     1701.3,
+     1603.1,
+     1598.2,
+     255.3,
+     1897,
+     2039,
+     1726.3,
+     1793.1,
+     1697.5,
+     1632.3,
+     1647,
+     1810,
+     1679.5,
+     1649.4,
+     1651,
+     220.3,
+     1675.3,
+     1649.5,
+     1658.7,
+     1718.1,
+     1632.5,
+     1626.3,
+     1667.8,
+     1619.3,
+     1634.7,
+     1597,
+     1601.4,
+     224.8,
+     1660,
+     1653.6,
+     1729.2,
+     1697.9,
+     1753.9,
+     1628.1,
+     1655.7,
+     1629.4,
+     1676.6,
+     1653.3,
+     1785.6
+    ]
+   },
+   "antes": {
+    "n": 60,
+    "mediana": 1652.2,
+    "p95": 1887.5,
+    "min": 217.4,
+    "max": 2039
+   }
+  },
+  "sala_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "sala_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     1617.2,
+     1684,
+     1767.4,
+     1617.3,
+     1650.6
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1650.6,
+    "p95": 1767.4,
+    "min": 1617.2,
+    "max": 1767.4
+   }
+  },
+  "sala_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     1867.4,
+     1834,
+     2000.8,
+     1683.9,
+     1734
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1834,
+    "p95": 2000.8,
+    "min": 1683.9,
+    "max": 2000.8
+   }
+  },
+  "sala_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     1876,
+     1835,
+     2002,
+     1682,
+     1748
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1835,
+    "p95": 2002,
+    "min": 1682,
+    "max": 2002
+   }
+  },
+  "sala_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     18339,
+     18615,
+     19069,
+     17899,
+     18414
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 18414,
+    "p95": 19069,
+    "min": 17899,
+    "max": 19069
+   }
+  },
+  "sala_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     155,
+     155,
+     155,
+     155,
+     155
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 155,
+    "p95": 155,
+    "min": 155,
+    "max": 155
+   }
+  },
+  "sala_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     968.7,
+     971.6,
+     964.5,
+     972.1,
+     970.3
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 970.3,
+    "p95": 972.1,
+    "min": 964.5,
+    "max": 972.1
+   }
+  },
+  "sala_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     18935.1,
+     19209.6,
+     19629.6,
+     18536,
+     18969.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 18969.1,
+    "p95": 19629.6,
+    "min": 18536,
+    "max": 19629.6
+   }
+  },
+  "sala_cpu_por_passo_ms": {
+   "amostras": {
+    "antes": [
+     1577.9,
+     1600.8,
+     1635.8,
+     1544.7,
+     1580.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1580.8,
+    "p95": 1635.8,
+    "min": 1544.7,
+    "max": 1635.8
+   }
+  },
+  "sala_soltar_assentou_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 32457,
+   "funcoes": [
+    {
+     "funcao": "distanceToBounds",
+     "onde": "src/lib/floorSdf.ts:484",
+     "proprio_ms": 7380.6,
+     "pct": 22.7
+    },
+    {
+     "funcao": "(anônima)",
+     "onde": "src/lib/polygonSdf.ts:96",
+     "proprio_ms": 7339.2,
+     "pct": 22.6
+    },
+    {
+     "funcao": "blocosDistance",
+     "onde": "src/lib/floorBlocks.ts:173",
+     "proprio_ms": 3137.6,
+     "pct": 9.7
+    },
+    {
+     "funcao": "sample",
+     "onde": "src/lib/floorSdf.ts:520",
+     "proprio_ms": 2503.4,
+     "pct": 7.7
+    },
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 1125.9,
+     "pct": 3.5
+    },
+    {
+     "funcao": "distanciaAoSegmento$8",
+     "onde": "src/lib/chaoPintado.ts:232",
+     "proprio_ms": 949.7,
+     "pct": 2.9
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 807.4,
+     "pct": 2.5
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 788.8,
+     "pct": 2.4
+    },
+    {
+     "funcao": "dentroDoPoligono",
+     "onde": "src/lib/baldeDeTextura.ts:120",
+     "proprio_ms": 750.6,
+     "pct": 2.3
+    },
+    {
+     "funcao": "aneisDoCampo",
+     "onde": "src/lib/floorContour.ts:319",
+     "proprio_ms": 592.1,
+     "pct": 1.8
+    },
+    {
+     "funcao": "amostrarAgua",
+     "onde": "src/lib/telhado/aguas.ts:231",
+     "proprio_ms": 440.2,
+     "pct": 1.4
+    },
+    {
+     "funcao": "pieceDistance",
+     "onde": "src/lib/floorSdf.ts:425",
+     "proprio_ms": 416.1,
+     "pct": 1.3
+    },
+    {
+     "funcao": "isEarHashed",
+     "onde": "node_modules/earcut/src/earcut.js:195",
+     "proprio_ms": 251.9,
+     "pct": 0.8
+    },
+    {
+     "funcao": "pertoDoSegmento",
+     "onde": "src/lib/roomNesting.ts:34",
+     "proprio_ms": 201.5,
+     "pct": 0.6
+    },
+    {
+     "funcao": "sampleFloorGrid",
+     "onde": "src/lib/floorContour.ts:187",
+     "proprio_ms": 199.8,
+     "pct": 0.6
+    }
+   ]
+  }
+ }
+}

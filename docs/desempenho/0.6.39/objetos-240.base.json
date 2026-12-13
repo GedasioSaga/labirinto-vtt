@@ -1,0 +1,278 @@
+{
+ "acao": "objetos",
+ "o_que": "até a última imagem de objeto subir, ao abrir e de perto",
+ "gerado_em": "2026-12-13T18:04:37.174Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 240,
+  "casas": "200x200",
+  "grade_px": 64,
+  "salas": 4,
+  "objetos": 285,
+  "fichas": 9,
+  "chaos": 0,
+  "desenhos": 0,
+  "texturas": 37,
+  "carimbos": 145,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 6,
+  "sha256": "1d657f32981fc36cefe7b552fda978f56c68cda69ea620071d7e39e02c9e1941"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 15.2,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "objetos_perto_do_ponto": 26
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "abrir_objetos_prontos_ms": {
+   "amostras": {
+    "antes": [
+     2577.8,
+     2612.9,
+     2695.3,
+     2231.6,
+     2162.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2577.8,
+    "p95": 2695.3,
+    "min": 2162.1,
+    "max": 2695.3
+   }
+  },
+  "abrir_texturas_de_bytes": {
+   "amostras": {
+    "antes": [
+     61,
+     61,
+     61,
+     61,
+     61
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 61,
+    "p95": 61,
+    "min": 61,
+    "max": 61
+   }
+  },
+  "abrir_megapixels_de_textura": {
+   "amostras": {
+    "antes": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2.5,
+    "p95": 2.5,
+    "min": 2.5,
+    "max": 2.5
+   }
+  },
+  "perto_objetos_prontos_depois_do_gesto_ms": {
+   "amostras": {
+    "antes": [
+     2144.4,
+     1986.6,
+     1955.2,
+     2040.5,
+     2108.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2040.5,
+    "p95": 2144.4,
+    "min": 1955.2,
+    "max": 2144.4
+   }
+  },
+  "perto_texturas_de_bytes": {
+   "amostras": {
+    "antes": [
+     237,
+     237,
+     237,
+     237,
+     235
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 237,
+    "p95": 237,
+    "min": 235,
+    "max": 237
+   }
+  },
+  "perto_megapixels_de_textura": {
+   "amostras": {
+    "antes": [
+     15.9,
+     15.9,
+     15.9,
+     15.9,
+     15.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 15.9,
+    "p95": 15.9,
+    "min": 15.8,
+    "max": 15.9
+   }
+  },
+  "perto_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 5248.6,
+   "funcoes": [
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 794.1,
+     "pct": 15.1
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 700.5,
+     "pct": 13.3
+    },
+    {
+     "funcao": "ruido",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:42",
+     "proprio_ms": 154.2,
+     "pct": 2.9
+    },
+    {
+     "funcao": "pintarParte",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:417",
+     "proprio_ms": 122.2,
+     "pct": 2.3
+    },
+    {
+     "funcao": "pelo",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:365",
+     "proprio_ms": 114.4,
+     "pct": 2.2
+    },
+    {
+     "funcao": "deslocamento",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:360",
+     "proprio_ms": 110.1,
+     "pct": 2.1
+    },
+    {
+     "funcao": "packAttributes",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/DefaultBatcher.mjs:26",
+     "proprio_ms": 100.4,
+     "pct": 1.9
+    },
+    {
+     "funcao": "haste",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:268",
+     "proprio_ms": 96.1,
+     "pct": 1.8
+    },
+    {
+     "funcao": "getProgramParameter",
+     "onde": "(nativo)",
+     "proprio_ms": 94.8,
+     "pct": 1.8
+    },
+    {
+     "funcao": "compor$1",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:770",
+     "proprio_ms": 91,
+     "pct": 1.7
+    },
+    {
+     "funcao": "medalhao",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:303",
+     "proprio_ms": 75.8,
+     "pct": 1.4
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 67.7,
+     "pct": 1.3
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:28",
+     "proprio_ms": 65.5,
+     "pct": 1.2
+    },
+    {
+     "funcao": "canal8",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:724",
+     "proprio_ms": 50.8,
+     "pct": 1
+    },
+    {
+     "funcao": "pintarSombras",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:592",
+     "proprio_ms": 47.7,
+     "pct": 0.9
+    }
+   ]
+  }
+ }
+}

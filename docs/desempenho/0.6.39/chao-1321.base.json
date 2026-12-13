@@ -1,0 +1,399 @@
+{
+ "acao": "chao",
+ "o_que": "arrastar a maior peça de chão, 12 casas, com o mapa inteiro na tela",
+ "gerado_em": "2026-12-13T17:08:53.465Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 14.6,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "chao_pelo": "store"
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "chao_passo_ms": {
+   "amostras": {
+    "antes": [
+     1939.8,
+     1653.8,
+     1556.2,
+     1526,
+     1943,
+     2066.7,
+     1688.5,
+     1713.5,
+     1727.4,
+     1767.1,
+     1840.4,
+     1904.2,
+     1809.4,
+     1664.3,
+     1565.9,
+     1562.2,
+     1631.7,
+     1582.5,
+     1563.6,
+     1707.4,
+     1598.3,
+     1654.7,
+     1616.1,
+     1606.7,
+     1490.6,
+     1488.9,
+     1563.1,
+     1642.5,
+     1644.5,
+     1650,
+     1683.7,
+     1638.2,
+     1619.9,
+     1600.8,
+     1590.9,
+     1607,
+     1671.8,
+     1669,
+     1724.9,
+     1613.3,
+     1571.5,
+     1532.9,
+     1606.4,
+     1607.1,
+     1685.6,
+     1520.7,
+     1573.7,
+     1529.3,
+     1492.1,
+     1456,
+     1493.7,
+     1503.7,
+     1513.5,
+     1488.6,
+     1501.6,
+     1541.6,
+     1549.2,
+     1580,
+     1871.8,
+     1566.4
+    ]
+   },
+   "antes": {
+    "n": 60,
+    "mediana": 1606.9,
+    "p95": 1904.2,
+    "min": 1456,
+    "max": 2066.7
+   }
+  },
+  "chao_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "chao_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     1917.3,
+     1650.5,
+     1617.3,
+     1667.3,
+     1534
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1650.5,
+    "p95": 1917.3,
+    "min": 1534,
+    "max": 1917.3
+   }
+  },
+  "chao_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     2050.6,
+     1800.7,
+     1667.3,
+     1717.2,
+     1867.3
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1800.7,
+    "p95": 2050.6,
+    "min": 1667.3,
+    "max": 2050.6
+   }
+  },
+  "chao_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     2063,
+     1806,
+     1674,
+     1721,
+     1869
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1806,
+    "p95": 2063,
+    "min": 1674,
+    "max": 2063
+   }
+  },
+  "chao_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     21273,
+     19523,
+     19165,
+     19268,
+     18511
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 19268,
+    "p95": 21273,
+    "min": 18511,
+    "max": 21273
+   }
+  },
+  "chao_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     148,
+     148,
+     148,
+     148,
+     148
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 148,
+    "p95": 148,
+    "min": 148,
+    "max": 148
+   }
+  },
+  "chao_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     967.8,
+     967.3,
+     969.5,
+     969.5,
+     962.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 967.8,
+    "p95": 969.5,
+    "min": 962.5,
+    "max": 969.5
+   }
+  },
+  "chao_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     21152.8,
+     19443.4,
+     19179.1,
+     19268.7,
+     18422.2
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 19268.7,
+    "p95": 21152.8,
+    "min": 18422.2,
+    "max": 21152.8
+   }
+  },
+  "chao_cpu_por_passo_ms": {
+   "amostras": {
+    "antes": [
+     1762.7,
+     1620.3,
+     1598.3,
+     1605.7,
+     1535.2
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1605.7,
+    "p95": 1762.7,
+    "min": 1535.2,
+    "max": 1762.7
+   }
+  },
+  "chao_soltar_assentou_ms": {
+   "amostras": {
+    "antes": []
+   },
+   "antes": {
+    "n": 0,
+    "mediana": null,
+    "p95": null,
+    "min": null,
+    "max": null
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 19904.7,
+   "funcoes": [
+    {
+     "funcao": "distanceToBounds",
+     "onde": "src/lib/floorSdf.ts:484",
+     "proprio_ms": 5843.6,
+     "pct": 29.4
+    },
+    {
+     "funcao": "(anônima)",
+     "onde": "src/lib/polygonSdf.ts:96",
+     "proprio_ms": 5465.1,
+     "pct": 27.5
+    },
+    {
+     "funcao": "blocosDistance",
+     "onde": "src/lib/floorBlocks.ts:173",
+     "proprio_ms": 2414.3,
+     "pct": 12.1
+    },
+    {
+     "funcao": "sample",
+     "onde": "src/lib/floorSdf.ts:520",
+     "proprio_ms": 2018.8,
+     "pct": 10.1
+    },
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 775.7,
+     "pct": 3.9
+    },
+    {
+     "funcao": "aneisDoCampo",
+     "onde": "src/lib/floorContour.ts:319",
+     "proprio_ms": 552.2,
+     "pct": 2.8
+    },
+    {
+     "funcao": "sampleFloorGrid",
+     "onde": "src/lib/floorContour.ts:187",
+     "proprio_ms": 399.7,
+     "pct": 2
+    },
+    {
+     "funcao": "dentroDoPoligono",
+     "onde": "src/lib/baldeDeTextura.ts:120",
+     "proprio_ms": 395.8,
+     "pct": 2
+    },
+    {
+     "funcao": "pieceDistance",
+     "onde": "src/lib/floorSdf.ts:425",
+     "proprio_ms": 345.1,
+     "pct": 1.7
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 300.3,
+     "pct": 1.5
+    },
+    {
+     "funcao": "marchingSquares",
+     "onde": "src/lib/floorContour.ts:74",
+     "proprio_ms": 292.7,
+     "pct": 1.5
+    },
+    {
+     "funcao": "sampleAcrossSeam",
+     "onde": "src/lib/floorContour.ts:255",
+     "proprio_ms": 122.9,
+     "pct": 0.6
+    },
+    {
+     "funcao": "distanciaAoSegmento$a",
+     "onde": "src/lib/floorBlocks.ts:147",
+     "proprio_ms": 97.2,
+     "pct": 0.5
+    },
+    {
+     "funcao": "sdBox",
+     "onde": "src/lib/floorSdf.ts:131",
+     "proprio_ms": 77.1,
+     "pct": 0.4
+    },
+    {
+     "funcao": "chaveDoContorno",
+     "onde": "src/lib/floorContour.ts:380",
+     "proprio_ms": 76.4,
+     "pct": 0.4
+    }
+   ]
+  }
+ }
+}

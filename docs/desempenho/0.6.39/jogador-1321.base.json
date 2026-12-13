@@ -1,0 +1,314 @@
+{
+ "acao": "jogador",
+ "o_que": "do Atribuir até a tela do jogador responder",
+ "gerado_em": "2026-12-13T18:21:16.823Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 10.1,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "paredes_ao_alcance_da_visao": 720
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "primeiro_quadro_ms": {
+   "amostras": {
+    "antes": [
+     1742.8,
+     1922.3,
+     1971.6,
+     1608.5,
+     1833
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1833,
+    "p95": 1971.6,
+    "min": 1608.5,
+    "max": 1971.6
+   }
+  },
+  "interativo_ms": {
+   "amostras": {
+    "antes": [
+     2326.3,
+     2706,
+     2655.2,
+     2158.6,
+     2349.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2349.8,
+    "p95": 2706,
+    "min": 2158.6,
+    "max": 2706
+   }
+  },
+  "assentou_ms": {
+   "amostras": {
+    "antes": [
+     2293,
+     2689.3,
+     2638.5,
+     2141.9,
+     2333.2
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2333.2,
+    "p95": 2689.3,
+    "min": 2141.9,
+    "max": 2689.3
+   }
+  },
+  "objetos_prontos_ms": {
+   "amostras": {
+    "antes": [
+     2947.2,
+     3324.6,
+     3273.5,
+     2695.4,
+     2968.3
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2968.3,
+    "p95": 3324.6,
+    "min": 2695.4,
+    "max": 3324.6
+   }
+  },
+  "maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     564,
+     636,
+     600,
+     445,
+     478
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 564,
+    "p95": 636,
+    "min": 445,
+    "max": 636
+   }
+  },
+  "tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     654,
+     729,
+     695,
+     515,
+     569
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 654,
+    "p95": 729,
+    "min": 515,
+    "max": 729
+   }
+  },
+  "mestre_mandou_a_tela_ms": {
+   "amostras": {
+    "antes": [
+     1334.6,
+     1541.5,
+     1564.7,
+     1292,
+     1467.6
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1467.6,
+    "p95": 1564.7,
+    "min": 1292,
+    "max": 1564.7
+   }
+  },
+  "tela_bytes": {
+   "amostras": {
+    "antes": [
+     238364,
+     238364,
+     238364,
+     238364,
+     238364
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 238364,
+    "p95": 238364,
+    "min": 238364,
+    "max": 238364
+   }
+  },
+  "mestre_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     1354,
+     1560,
+     1581,
+     1312,
+     1485
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1485,
+    "p95": 1581,
+    "min": 1312,
+    "max": 1581
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 1313.9,
+   "funcoes": [
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 357.6,
+     "pct": 27.2
+    },
+    {
+     "funcao": "getContext",
+     "onde": "(nativo)",
+     "proprio_ms": 172.9,
+     "pct": 13.2
+    },
+    {
+     "funcao": "getProgramParameter",
+     "onde": "(nativo)",
+     "proprio_ms": 110.2,
+     "pct": 8.4
+    },
+    {
+     "funcao": "marchingSquares",
+     "onde": "src/lib/floorContour.ts:74",
+     "proprio_ms": 46.6,
+     "pct": 3.5
+    },
+    {
+     "funcao": "medir",
+     "onde": "src/player/PlayerBackpack.tsx:246",
+     "proprio_ms": 42.8,
+     "pct": 3.3
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 35.6,
+     "pct": 2.7
+    },
+    {
+     "funcao": "andarDijkstra",
+     "onde": "src/lib/caminhamento/marcos.ts:78",
+     "proprio_ms": 31.1,
+     "pct": 2.4
+    },
+    {
+     "funcao": "sampleFloorGrid",
+     "onde": "src/lib/floorContour.ts:187",
+     "proprio_ms": 27.9,
+     "pct": 2.1
+    },
+    {
+     "funcao": "getImageData",
+     "onde": "(nativo)",
+     "proprio_ms": 24.1,
+     "pct": 1.8
+    },
+    {
+     "funcao": "tirar$1",
+     "onde": "src/lib/caminhamento/marcos.ts:55",
+     "proprio_ms": 19.9,
+     "pct": 1.5
+    },
+    {
+     "funcao": "aneisDoCampo",
+     "onde": "src/lib/floorContour.ts:319",
+     "proprio_ms": 18.2,
+     "pct": 1.4
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 11.9,
+     "pct": 0.9
+    },
+    {
+     "funcao": "sample",
+     "onde": "src/lib/floorSdf.ts:520",
+     "proprio_ms": 11.7,
+     "pct": 0.9
+    },
+    {
+     "funcao": "metade",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:216",
+     "proprio_ms": 11.1,
+     "pct": 0.8
+    },
+    {
+     "funcao": "montarCena",
+     "onde": "src/player/vista/montarCena.ts:83",
+     "proprio_ms": 9.4,
+     "pct": 0.7
+    }
+   ]
+  }
+ }
+}

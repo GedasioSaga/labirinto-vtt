@@ -1,0 +1,348 @@
+{
+ "acao": "abrir",
+ "o_que": "do clique no mapa até a tela responder e sossegar",
+ "gerado_em": "2026-12-13T17:40:30.781Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 240,
+  "casas": "200x200",
+  "grade_px": 64,
+  "salas": 4,
+  "objetos": 285,
+  "fichas": 9,
+  "chaos": 0,
+  "desenhos": 0,
+  "texturas": 37,
+  "carimbos": 145,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 6,
+  "sha256": "1d657f32981fc36cefe7b552fda978f56c68cda69ea620071d7e39e02c9e1941"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 13.8,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {}
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "primeiro_quadro_ms": {
+   "amostras": {
+    "antes": [
+     843.9,
+     945.1,
+     892.7,
+     829.3,
+     861.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 861.8,
+    "p95": 945.1,
+    "min": 829.3,
+    "max": 945.1
+   }
+  },
+  "interativo_ms": {
+   "amostras": {
+    "antes": [
+     1027.3,
+     1145.1,
+     1092.6,
+     996.1,
+     1061.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1061.9,
+    "p95": 1145.1,
+    "min": 996.1,
+    "max": 1145.1
+   }
+  },
+  "assentou_ms": {
+   "amostras": {
+    "antes": [
+     1010.7,
+     1128.5,
+     1076,
+     979.4,
+     1045.2
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1045.2,
+    "p95": 1128.5,
+    "min": 979.4,
+    "max": 1128.5
+   }
+  },
+  "objetos_prontos_ms": {
+   "amostras": {
+    "antes": [
+     2278.4,
+     2446.5,
+     2327.3,
+     2230.4,
+     2329.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2327.3,
+    "p95": 2446.5,
+    "min": 2230.4,
+    "max": 2446.5
+   }
+  },
+  "maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     175,
+     212,
+     179,
+     185,
+     171
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 179,
+    "p95": 212,
+    "min": 171,
+    "max": 212
+   }
+  },
+  "tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     346,
+     383,
+     345,
+     299,
+     343
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 345,
+    "p95": 383,
+    "min": 299,
+    "max": 383
+   }
+  },
+  "cpu_ate_sossegar_ms": {
+   "amostras": {
+    "antes": [
+     1424,
+     1580.2,
+     1552.6,
+     1367.2,
+     1398.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1424,
+    "p95": 1580.2,
+    "min": 1367.2,
+    "max": 1580.2
+   }
+  },
+  "texturas_de_bytes": {
+   "amostras": {
+    "antes": [
+     61,
+     61,
+     61,
+     61,
+     61
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 61,
+    "p95": 61,
+    "min": 61,
+    "max": 61
+   }
+  },
+  "megapixels_de_textura": {
+   "amostras": {
+    "antes": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2.5,
+    "p95": 2.5,
+    "min": 2.5,
+    "max": 2.5
+   }
+  },
+  "texturas_na_placa_mb": {
+   "amostras": {
+    "antes": [
+     103,
+     103,
+     103,
+     103,
+     103
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 103,
+    "p95": 103,
+    "min": 103,
+    "max": 103
+   }
+  },
+  "nos_na_cena": {
+   "amostras": {
+    "antes": [
+     568,
+     568,
+     568,
+     568,
+     568
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 568,
+    "p95": 568,
+    "min": 568,
+    "max": 568
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 2223.4,
+   "funcoes": [
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 444.5,
+     "pct": 20
+    },
+    {
+     "funcao": "getProgramParameter",
+     "onde": "(nativo)",
+     "proprio_ms": 120.7,
+     "pct": 5.4
+    },
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 81.8,
+     "pct": 3.7
+    },
+    {
+     "funcao": "pintarParte",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:417",
+     "proprio_ms": 54.1,
+     "pct": 2.4
+    },
+    {
+     "funcao": "deslocamento",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:360",
+     "proprio_ms": 52.3,
+     "pct": 2.4
+    },
+    {
+     "funcao": "(garbage collector)",
+     "onde": "(nativo)",
+     "proprio_ms": 46.2,
+     "pct": 2.1
+    },
+    {
+     "funcao": "ruido",
+     "onde": "src/texturas/meioTermo/moveis/motor.ts:42",
+     "proprio_ms": 45.2,
+     "pct": 2
+    },
+    {
+     "funcao": "(anônima)",
+     "onde": "src/components/grimorio/Marcador.tsx:50",
+     "proprio_ms": 35.1,
+     "pct": 1.6
+    },
+    {
+     "funcao": "pelo",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:365",
+     "proprio_ms": 33,
+     "pct": 1.5
+    },
+    {
+     "funcao": "getImageData",
+     "onde": "(nativo)",
+     "proprio_ms": 29.8,
+     "pct": 1.3
+    },
+    {
+     "funcao": "metade",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:216",
+     "proprio_ms": 29.3,
+     "pct": 1.3
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:28",
+     "proprio_ms": 26.6,
+     "pct": 1.2
+    },
+    {
+     "funcao": "haste",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:268",
+     "proprio_ms": 26.2,
+     "pct": 1.2
+    },
+    {
+     "funcao": "medalhao",
+     "onde": "src/texturas/meioTermo/moveis/tapeteComHaste.ts:303",
+     "proprio_ms": 24.2,
+     "pct": 1.1
+    },
+    {
+     "funcao": "d",
+     "onde": "src/texturas/meioTermo/moveis/formas.ts:119",
+     "proprio_ms": 23.9,
+     "pct": 1.1
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,582 @@
+{
+ "acao": "camera",
+ "o_que": "arrastar o mapa, aproximar e afastar",
+ "gerado_em": "2026-12-13T18:10:12.499Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 8.2,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {}
+ },
+ "erros_de_pagina": {
+  "antes": 0
+ },
+ "medidas": {
+  "pan_longe_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "pan_longe_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "pan_longe_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     17.3,
+     16.9,
+     16.9,
+     16.8,
+     17
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17.3,
+    "min": 16.8,
+    "max": 17.3
+   }
+  },
+  "pan_longe_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_longe_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_longe_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     148,
+     148,
+     148,
+     148,
+     148
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 148,
+    "p95": 148,
+    "min": 148,
+    "max": 148
+   }
+  },
+  "pan_longe_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     213.5,
+     208.4,
+     211.1,
+     156.8,
+     169.6
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 208.4,
+    "p95": 213.5,
+    "min": 156.8,
+    "max": 213.5
+   }
+  },
+  "pan_longe_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     652.9,
+     640.2,
+     647.5,
+     477.7,
+     518.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 640.2,
+    "p95": 652.9,
+    "min": 477.7,
+    "max": 652.9
+   }
+  },
+  "zoom_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "zoom_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "zoom_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     16.9,
+     17,
+     16.9,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17,
+    "min": 16.8,
+    "max": 17
+   }
+  },
+  "zoom_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "zoom_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "zoom_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     151,
+     151,
+     151,
+     151,
+     151
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 151,
+    "p95": 151,
+    "min": 151,
+    "max": 151
+   }
+  },
+  "zoom_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     312.5,
+     393.5,
+     387.6,
+     309.7,
+     349
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 349,
+    "p95": 393.5,
+    "min": 309.7,
+    "max": 393.5
+   }
+  },
+  "zoom_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     1297.7,
+     1638.4,
+     1634.6,
+     1307.5,
+     1478
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1478,
+    "p95": 1638.4,
+    "min": 1297.7,
+    "max": 1638.4
+   }
+  },
+  "pan_perto_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   }
+  },
+  "pan_perto_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   }
+  },
+  "pan_perto_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     17.1,
+     16.9,
+     16.8,
+     16.8,
+     16.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17.1,
+    "min": 16.8,
+    "max": 17.1
+   }
+  },
+  "pan_perto_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_perto_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "pan_perto_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     160,
+     160,
+     160,
+     159.5,
+     160
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 160,
+    "p95": 160,
+    "min": 159.5,
+    "max": 160
+   }
+  },
+  "pan_perto_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     317.8,
+     332.6,
+     352.9,
+     209.4,
+     310.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 317.8,
+    "p95": 352.9,
+    "min": 209.4,
+    "max": 352.9
+   }
+  },
+  "pan_perto_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     971.1,
+     1014.7,
+     1076.3,
+     638.8,
+     940.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 971.1,
+    "p95": 1076.3,
+    "min": 638.8,
+    "max": 1076.3
+   }
+  }
+ },
+ "perfil": {
+  "antes": {
+   "ocupado_ms": 4276.4,
+   "funcoes": [
+    {
+     "funcao": "pintarLinhas",
+     "onde": "src/texturas/meioTermo/chaoNoMundo.ts:442",
+     "proprio_ms": 1338.6,
+     "pct": 31.3
+    },
+    {
+     "funcao": "(program)",
+     "onde": "(nativo)",
+     "proprio_ms": 1113.2,
+     "pct": 26
+    },
+    {
+     "funcao": "collectRenderablesSimple",
+     "onde": "node_modules/pixi.js/lib/scene/container/container-mixins/collectRenderablesMixin.mjs:16",
+     "proprio_ms": 81.7,
+     "pct": 1.9
+    },
+    {
+     "funcao": "break",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/Batcher.mjs:130",
+     "proprio_ms": 74.9,
+     "pct": 1.8
+    },
+    {
+     "funcao": "packAttributes",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/DefaultBatcher.mjs:26",
+     "proprio_ms": 68.4,
+     "pct": 1.6
+    },
+    {
+     "funcao": "bindTexture",
+     "onde": "(nativo)",
+     "proprio_ms": 58.3,
+     "pct": 1.4
+    },
+    {
+     "funcao": "bufferSubData",
+     "onde": "(nativo)",
+     "proprio_ms": 50.1,
+     "pct": 1.2
+    },
+    {
+     "funcao": "collectRenderablesSimple",
+     "onde": "node_modules/pixi.js/lib/scene/view/ViewContainer.mjs:112",
+     "proprio_ms": 49.6,
+     "pct": 1.2
+    },
+    {
+     "funcao": "getGlSource",
+     "onde": "node_modules/pixi.js/lib/rendering/renderers/gl/texture/GlTextureSystem.mjs:361",
+     "proprio_ms": 49.4,
+     "pct": 1.2
+    },
+    {
+     "funcao": "packIndex",
+     "onde": "node_modules/pixi.js/lib/rendering/batcher/shared/Batcher.mjs:334",
+     "proprio_ms": 48.3,
+     "pct": 1.1
+    },
+    {
+     "funcao": "setState",
+     "onde": "node_modules/zustand/esm/vanilla.mjs:4",
+     "proprio_ms": 39.1,
+     "pct": 0.9
+    },
+    {
+     "funcao": "ruidoDeValor",
+     "onde": "src/texturas/meioTermo/ruidoDoMundo.ts:33",
+     "proprio_ms": 32.3,
+     "pct": 0.8
+    },
+    {
+     "funcao": "texImage2D",
+     "onde": "(nativo)",
+     "proprio_ms": 29.8,
+     "pct": 0.7
+    },
+    {
+     "funcao": "updateGpuContext",
+     "onde": "node_modules/pixi.js/lib/scene/graphics/shared/GraphicsContextSystem.mjs:95",
+     "proprio_ms": 28.2,
+     "pct": 0.7
+    },
+    {
+     "funcao": "activeTexture",
+     "onde": "(nativo)",
+     "proprio_ms": 26,
+     "pct": 0.6
+    }
+   ]
+  }
+ }
+}
