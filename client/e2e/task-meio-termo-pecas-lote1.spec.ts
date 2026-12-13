@@ -236,8 +236,9 @@ test('tempo no Chromium a 3x: cada peça nova como a PRIMEIRA imagem de uma pág
   }
 })
 
-// O PAINEL do mestre: o menu de Objeto oferece as 9 peças novas com o nome e a
-// dica certos, e a barraca escolhida mostra o material no lugar da cor; clicar
+// O PAINEL do mestre: os menus oferecem as 9 peças novas com o nome e a dica
+// certos. Desde 12/11/2026 (14fef5954, decisão do mestre) o poço e a barraca são
+// construções, com botão próprio na barra; as outras 7 seguem no Objeto. E a barraca escolhida mostra o material no lugar da cor; clicar
 // numa amostra grava o tom oficial do material no campo de cor do objeto.
 const PROVAS = '../docs/design/objetos/provas'
 /** Os 3 prints de layout só são regravados quando pedidos (GERAR_PROVAS_MT4=1): rodar o teste não suja a árvore. */
@@ -253,9 +254,11 @@ const NOVAS: readonly [string, string][] = [
   ['Vaso de planta', 'um vaso de planta'],
   ['Lampião', 'um lampião'],
   ['Quadro de avisos', 'um quadro de avisos'],
+  ['Carroça', 'uma carroça'],
+]
+const NOVAS_DA_CONSTRUCAO: readonly [string, string][] = [
   ['Poço', 'um poço'],
   ['Barraca de feira', 'uma barraca de feira'],
-  ['Carroça', 'uma carroça'],
 ]
 
 function discoDoMestre(): Record<string, string> {
@@ -263,21 +266,26 @@ function discoDoMestre(): Record<string, string> {
   return { [`${PASTA_DO_MESTRE}/map.json`]: serializeMap(mapaDasPecas()), [`${PASTA_DO_MESTRE}/adventure.json`]: JSON.stringify(aventura, null, 2) }
 }
 
-async function abrirMenuDeObjeto(page: Page): Promise<Locator> {
-  await page.getByRole('toolbar', { name: 'Ferramentas do mapa' }).getByRole('button', { name: 'Opções de Objeto', exact: true }).click()
-  const menu = page.getByRole('group', { name: 'Opções de Objeto' })
+async function abrirMenuDe(page: Page, botao: 'Objeto' | 'Construção'): Promise<Locator> {
+  await page.getByRole('toolbar', { name: 'Ferramentas do mapa' }).getByRole('button', { name: `Opções de ${botao}`, exact: true }).click()
+  const menu = page.getByRole('group', { name: `Opções de ${botao}` })
   await expect(menu).toBeVisible()
   return menu
 }
 
-/** Cada rádio das peças novas cabe inteiro no menu, e o menu cabe na janela (nada vaza para o lado). */
-async function conferirQueCabe(page: Page, menu: Locator): Promise<void> {
+/** Cada rádio das peças novas tem a dica certa e cabe inteiro no menu, e o menu cabe na janela (nada vaza para o lado). */
+async function conferirPecas(page: Page, menu: Locator, pecas: readonly [string, string][]): Promise<void> {
+  for (const [nome, artigo] of pecas) {
+    const radio = menu.getByRole('radio', { name: nome, exact: true })
+    await expect(radio, nome).toBeVisible()
+    await expect(radio, nome).toHaveAccessibleDescription(`Clique no mapa para pôr ${artigo}.`)
+  }
   const caixaDoMenu = await menu.boundingBox()
   const janela = page.viewportSize()
   if (caixaDoMenu === null || janela === null) throw new Error('menu sem caixa')
   expect(caixaDoMenu.x).toBeGreaterThanOrEqual(0)
   expect(caixaDoMenu.x + caixaDoMenu.width).toBeLessThanOrEqual(janela.width + 0.5)
-  for (const [nome] of NOVAS) {
+  for (const [nome] of pecas) {
     const radio = menu.getByRole('radio', { name: nome, exact: true })
     await radio.scrollIntoViewIfNeeded()
     const caixa = await radio.boundingBox()
@@ -297,21 +305,20 @@ async function conferirQueCabe(page: Page, menu: Locator): Promise<void> {
   }
 }
 
-test('painel a 1280: Objetos oferece as 9 peças novas com nome e dica; a barraca troca o toldo pelo material e grava o tom oficial', async ({ page }) => {
+test('painel a 1280: Objeto e Construção oferecem as 9 peças novas com nome e dica; a barraca troca o toldo pelo material e grava o tom oficial', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await abrirAventuraDeMentira(page, discoDoMestre(), 'Vila', 'PECAS2')
-  const menu = await abrirMenuDeObjeto(page)
-  for (const [nome, artigo] of NOVAS) {
-    const radio = menu.getByRole('radio', { name: nome, exact: true })
-    await expect(radio, nome).toBeVisible()
-    await expect(radio, nome).toHaveAccessibleDescription(`Clique no mapa para pôr ${artigo}.`)
-  }
-  await conferirQueCabe(page, menu)
+  const objeto = await abrirMenuDe(page, 'Objeto')
+  await conferirPecas(page, objeto, NOVAS)
   await prova(page, 'mt4-painel-1280-menu.png')
-  // A escolha arma a ferramenta: o eco da barra diz o próximo objeto.
-  await menu.getByRole('radio', { name: 'Barraca de feira', exact: true }).click()
-  await expect(menu).toBeHidden()
+  // A escolha fecha o menu e arma a ferramenta do botão.
+  await objeto.getByRole('radio', { name: 'Carroça', exact: true }).click()
+  await expect(objeto).toBeHidden()
+  const construcao = await abrirMenuDe(page, 'Construção')
+  await conferirPecas(page, construcao, NOVAS_DA_CONSTRUCAO)
+  await construcao.getByRole('radio', { name: 'Barraca de feira', exact: true }).click()
+  await expect(construcao).toBeHidden()
 
   await page.evaluate(async () => {
     const store = (await import('/src/stores/mapStore.ts')).useMapStore.getState()
