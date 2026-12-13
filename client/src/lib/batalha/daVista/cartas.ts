@@ -19,6 +19,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { escudoMaisAlto, type LinhaDoRegistro } from '../registro'
 import { recursoDoEscudo } from '../leituraDaFicha'
 import { ehImagemDaMesa, ehRefDeMidia } from '../../midia'
+import { ALGUEM_SEM_NOME } from '../nomesParaOJogador'
 
 /**
  * As cartas do recorte (corte de `vistaDoJogador.ts`, Fase 3): o lado, a forma e os selos da carta,
@@ -79,10 +80,12 @@ function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ct
   const tipo = tipoDoSelo(selo)
   if (tipo !== null) saida.tipo = tipo
   if (selo.pilhas !== undefined && Number.isInteger(selo.pilhas) && selo.pilhas >= PILHAS_MIN && selo.pilhas <= PILHAS_MAX) saida.pilhas = selo.pilhas
-  // L6 (PRO): o Provocar forte diz a ficha que a mira de quem tem pode marcar (a carta de quem pôs, na ordem).
+  // L6 (PRO): o Provocar forte diz a ficha que a mira de quem tem pode marcar (a carta de quem pôs, na ordem). 0.6.39
+  // (vazamento 4): só se a tela dele a tem, e com o nome de lá. Fora da vista, nem o id sai: o host recusa a mira errada.
   const provocacao = provocacaoDe([selo], selo.tokenId)
   const deQuemPos = provocacao === null ? undefined : turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined)
-  if (deQuemPos !== undefined) saida.soMira = { tokenId: deQuemPos.tokenId, nome: (personagemDaCarta(deQuemPos, ctx)?.nome ?? '').slice(0, NOME_DO_SELO_MAX) }
+  const nomeDeQuemPos = deQuemPos === undefined ? undefined : ctx.tokensNoRecorte.get(deQuemPos.tokenId)
+  if (deQuemPos !== undefined && nomeDeQuemPos !== undefined) saida.soMira = { tokenId: deQuemPos.tokenId, nome: (nomeDeQuemPos.trim() || ALGUEM_SEM_NOME).slice(0, NOME_DO_SELO_MAX) }
   // LC-2 (i) (o 23): a criada do mestre cuja regra o selo congelou; a lista sai junto (`criadasDasCartas`).
   const criada = criadaDoSelo(selo, ctx.condicoesCriadas)
   if (criada !== null) saida.criada = criada.id

@@ -1,16 +1,20 @@
 // @vitest-environment node
 /**
- * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1): o recorte One Piece que
- * o jogador recebe não leva o nome de trabalho do NPC no registro. O registro do mestre fica como sempre.
+ * 0.6.39, A BATALHA NÃO ENTREGA SEGREDO (docs/planos/consertos-0.6.39/VAZAMENTOS.md, 1 e 4): o recorte One Piece que
+ * o jogador recebe não leva o nome de trabalho do NPC no registro, não diz quem o provocou se a tela dele não mostra.
+ * O registro do mestre fica como sempre.
  */
 import { describe, expect, it } from 'vitest'
-import type { AjudaPendente, PedidoDeAcao } from './combate'
-import { motivoDoReviver } from './doGolpe/motivos'
+import type { AjudaPendente, PedidoDeAcao, SeloDaBatalha } from './combate'
+import type { Equipe } from './equipes'
+import { motivoDoAlvoProibido, motivoDoReviver } from './doGolpe/motivos'
 import { registroParaJogador, type LinhaDoRegistro } from './registro'
-import { combatentesIniciais, type AutorDaAcao } from './turnos'
+import { combatentesIniciais, turnosVazios, type AutorDaAcao } from './turnos'
 import { vistaParaJogador, type ContextoDoJogador } from './vistaDoJogador'
 import { ALGUEM_FORA_DA_VISTA, trocaDeNomes } from './nomesParaOJogador'
-import { personagemDoArquivo, type Personagem } from '../personagem'
+import { traduzirCondicao } from '../condicoes/traducao'
+import { bastiaoProvocador, PROVOCADO, rosa, SISTEMA_DO_LABORATORIO, yume } from '../laboratorio/personas.testkit'
+import { novoCartao, personagemDoArquivo, type Personagem } from '../personagem'
 import { lutadoresDe, SISTEMA_DO_TESTE } from '../treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../treino/mesaEmMemoria'
 import { criarBatalhaStore } from '../../stores/batalhaFabrica'
@@ -94,7 +98,7 @@ describe('vazamento 1: o nome de trabalho no registro', () => {
       autor: MESTRE, vez: { cartaId: null, rodada: 1 }, nomeDe: 'Lia', nomePara: DE_TRABALHO, tecnica: 'Soco', estado: 'recusado', motivo: `${DE_TRABALHO} recusou`,
     }
     const recorte = vistaParaJogador({ ...cena, turnos: { ...cena.turnos, pedidosDeAjuda: [ajuda] } }, ctx)
-    expect(recorte.meus[0]?.ajudas?.[0]).toMatchObject({ frase: 'Lia pede 30 SP a Capataz', nomePara: 'Capataz', motivo: 'Capataz recusou' })
+    expect(recorte.meus?.[0]?.ajudas?.[0]).toMatchObject({ frase: 'Lia pede 30 SP a Capataz', nomePara: 'Capataz', motivo: 'Capataz recusou' })
   })
 
   it('a recusa do reviver que volta ao jogador não diz o nome de trabalho; a do mestre diz', () => {
@@ -121,6 +125,73 @@ describe('a troca de nomes no texto pronto', () => {
   it('o pedaço do nome no fim do texto cortado também sai', () => {
     expect(troca('Lia acertou Guarda, Guarda Re…', [])).toBe('Lia acertou Guarda,…')
     expect(troca('Lia acertou Guarda, Kuro (l…', [])).toBe('Lia acertou Guarda,…')
+  })
+})
+
+// ---- 4: duas jogadoras (Rosa, de quem olha, e Yume) e o Bastião, NPC
+
+const ROSA = 'p_rosa'
+const YUME = 'p_yume'
+const BASTIAO = 'p_bastiao'
+const RETRATO_DA_YUME = `midia:${'a'.repeat(64)}.png`
+const FORMA = { ...novoCartao('Yume Alada'), id: 'forma_yume' }
+const personagens: Personagem[] = [
+  { ...rosa.ficha, id: ROSA, tipo: 'jogador' },
+  { ...yume.ficha, id: YUME, tipo: 'jogador', retrato: RETRATO_DA_YUME, cartoesAtivos: [FORMA.id], abas: { ...yume.ficha.abas, transformacoes: [FORMA] } },
+  { ...bastiaoProvocador.ficha, id: BASTIAO, tipo: 'npc' },
+]
+const equipes: Equipe[] = [{ id: 'eq_a', nome: 'Bando do Chapéu', cor: '#3f7fbf', membros: [ROSA, YUME] }]
+const cartas = [
+  { id: 'carta_rosa', tokenId: 'tok_rosa', personagemId: ROSA, nome: 'Rosa' },
+  { id: 'carta_yume', tokenId: 'tok_yume', personagemId: YUME, nome: 'Yume' },
+  { id: 'carta_bastiao', tokenId: 'tok_bastiao', personagemId: BASTIAO, nome: 'Bastião' },
+]
+
+/** O selo que o Bastião pôs na Rosa, como o host o guarda. */
+const provocada = traduzirCondicao({ id: 'cond_provocado', nome: PROVOCADO.nome, tipo: PROVOCADO.tipo, pecas: PROVOCADO.pecas, prazo: PROVOCADO.prazo, saidas: PROVOCADO.saidas }, { quemPos: { personagemId: BASTIAO } })
+const SELO_DA_ROSA: SeloDaBatalha = { id: 'selo_provocado', tokenId: 'tok_rosa', nome: provocada.nome, turnos: 2, total: 2, ...(provocada.regras === undefined ? {} : { regras: provocada.regras }), ...(provocada.posPor === undefined ? {} : { posPor: provocada.posPor }) }
+
+/** O recorte da Rosa, com os nomes que a tela dela mostra. */
+function recorteDaRosa(nomes: Record<string, string>, registro: readonly LinhaDoRegistro[] = []) {
+  const turnos = { ...turnosVazios(), cartas, vez: 'carta_rosa', selos: [SELO_DA_ROSA], formas: { [YUME]: { cartaoId: FORMA.id, imagem: RETRATO_DA_YUME } } }
+  return vistaParaJogador(
+    { turnos, registro, regras: null },
+    {
+      playerId: 'jog_rosa',
+      meusTokens: new Set(['tok_rosa']),
+      tokensNoRecorte: new Map(Object.entries(nomes)),
+      meusPersonagens: new Set([ROSA]),
+      aliados: new Set([YUME]),
+      equipes,
+      personagens,
+      sistema: SISTEMA_DO_LABORATORIO,
+    },
+  )
+}
+
+describe('vazamento 4: quem provocou', () => {
+  const doProvocado = (nomes: Record<string, string>) => recorteDaRosa(nomes).cartas.find((carta) => carta.tokenId === 'tok_rosa')?.selos?.find((selo) => selo.nome === PROVOCADO.nome)
+
+  it('sai com o nome da tela dela, e não com o da ficha de personagem', () => {
+    expect(doProvocado({ tok_rosa: 'Rosa', tok_bastiao: 'Cavaleiro' })?.soMira).toEqual({ tokenId: 'tok_bastiao', nome: 'Cavaleiro' })
+  })
+
+  it('fora da vista, nem o nome nem o id da ficha saem', () => {
+    const recorte = recorteDaRosa({ tok_rosa: 'Rosa' })
+    expect(doProvocado({ tok_rosa: 'Rosa' })).toBeDefined()
+    expect(JSON.stringify(recorte)).not.toContain('tok_bastiao')
+    expect(JSON.stringify(recorte)).not.toContain('Bastião')
+  })
+
+  it('a recusa do golpe em outro alvo só diz o nome de quem provocou ao mestre', () => {
+    const motivoPara = (autor: AutorDaAcao) =>
+      motivoDoAlvoProibido(
+        { turnos: { ...turnosVazios(), cartas, selos: [SELO_DA_ROSA] }, carta: cartas[0], personagem: personagens[0], sistema: SISTEMA_DO_LABORATORIO, regras: null, autor, personagens, personagemDoToken: (tokenId) => cartas.find((carta) => carta.tokenId === tokenId)?.personagemId },
+        { alvos: [{ tokenId: 'tok_yume', dano: 10 }] },
+        false,
+      )
+    expect(motivoPara(MESTRE)).toBe(`${PROVOCADO.nome}: só mira ${bastiaoProvocador.ficha.nome}`)
+    expect(motivoPara({ tipo: 'jogador', playerId: 'jog_rosa', nome: 'Ana' })).toBe(`${PROVOCADO.nome}: só mira quem pôs`)
   })
 })
 

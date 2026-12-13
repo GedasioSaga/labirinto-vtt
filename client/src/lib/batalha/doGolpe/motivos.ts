@@ -67,10 +67,11 @@ export function motivoDosAlvos(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlv
  * (`temArea`, a forma em volta de quem usa) ou a do pedido (o centro escolhido). L6 do laboratório (PRO): quem age
  * provocado ("Só mira quem pôs") só mira quem o provocou no golpe de alvo escolhido que não é de ajuda ("Provocado: só
  * mira Bastião"); a área e a ajuda seguem livres (decisão do Claude, 30/11: o Provocar prende a mira, não a cura do aliado).
+ * 0.6.39 (vazamento 4): só o mestre lê o nome; a recusa que vai ao jogador diz "quem pôs" (o da ficha é o de trabalho).
  */
 export function motivoDoAlvoProibido(ctx: ContextoDoGolpe, pedido: { alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string }, ajuda: boolean, temArea = false): string | null {
   const area = temArea || pedido.ponto !== undefined || pedido.centroId !== undefined
-  const nomeDe = (personagemId: string): string | null => ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome ?? null
+  const nomeDe = (personagemId: string): string | null => (ctx.autor.tipo !== 'mestre' ? null : (ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome ?? null))
   for (const alvo of pedido.alvos) {
     if (alvo.tokenId === ctx.carta.tokenId) continue
     const motivo = motivoDoNaoAlvo(ctx.turnos.selos, alvo.tokenId, { area, ajuda }) ?? (area || ajuda ? null : motivoDoProvocado(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagemDoToken(alvo.tokenId) ?? null, nomeDe))
