@@ -1,0 +1,1936 @@
+{
+ "acao": "andar",
+ "o_que": "passo de jogador com 4 na mesa, e o mestre arrastando a ficha de um",
+ "gerado_em": "2026-12-13T21:11:24.203Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  },
+  "depois": {
+   "ref": "arvore",
+   "commit": "86030fd06297178e23e73b8c00abb7aa462c3d29",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0,
+  "depois": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 13.9,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {
+   "mestre_arrasta_a_ficha_do_jogador": 1,
+   "paredes_ao_alcance_da_visao": 720,
+   "passos_aceitos": 16,
+   "pedidos_recusados": 9,
+   "telas_por_passo_max": 3
+  },
+  "depois": {
+   "mestre_arrasta_a_ficha_do_jogador": 1,
+   "paredes_ao_alcance_da_visao": 720,
+   "passos_aceitos": 16,
+   "pedidos_recusados": 9,
+   "telas_por_passo_max": 3
+  }
+ },
+ "erros_de_pagina": {
+  "antes": 0,
+  "depois": 0
+ },
+ "medidas": {
+  "passo_na_hora_ms": {
+   "amostras": {
+    "antes": [
+     83,
+     118.5,
+     96.8,
+     126.6,
+     110.3,
+     119.9,
+     126.2,
+     163,
+     89,
+     98.9,
+     124.7,
+     147.1,
+     96.1,
+     99.1,
+     118,
+     126.9,
+     135.5,
+     127.3,
+     97.8,
+     171.6,
+     75.7,
+     126.5,
+     119.8,
+     145.6,
+     75.6,
+     107.4,
+     111.6,
+     122.9,
+     88.3,
+     95.3,
+     133.4,
+     120.9,
+     93.5,
+     118.9,
+     96.7,
+     123.5,
+     80,
+     116.6,
+     114.3,
+     125.1,
+     90.6,
+     89.9,
+     124.7,
+     136.6,
+     70.5,
+     104.5,
+     117.5,
+     117.4,
+     105.9,
+     115.4,
+     135.6,
+     124.8,
+     76.8,
+     105.6,
+     94.1,
+     129.5,
+     91.9,
+     114.3,
+     145.1,
+     138.3,
+     75.7,
+     135,
+     128,
+     119.6,
+     105.7,
+     147.6,
+     96.6,
+     131,
+     89.8,
+     118.8,
+     103.8,
+     177.4,
+     98.8,
+     110.8,
+     133.9,
+     154.2,
+     105.1,
+     126.6,
+     125.1,
+     136.4
+    ],
+    "depois": [
+     29.2,
+     36.2,
+     37.3,
+     32,
+     36.5,
+     31.9,
+     36.4,
+     37.1,
+     36,
+     25.2,
+     45.9,
+     48.7,
+     43.3,
+     33.1,
+     29.5,
+     39.8,
+     34.9,
+     41.2,
+     42.3,
+     41.9,
+     23.2,
+     30.5,
+     46.9,
+     31.1,
+     31.7,
+     57.3,
+     45.5,
+     45.4,
+     39.7,
+     28,
+     47.8,
+     30.1,
+     43.9,
+     65.2,
+     30,
+     28.5,
+     23,
+     24.6,
+     38.3,
+     27.9,
+     31.9,
+     47.6,
+     35.6,
+     36.5,
+     28.6,
+     46.6,
+     33.2,
+     41.9,
+     48.9,
+     32.2,
+     35.6,
+     32,
+     40,
+     44.2,
+     48.4,
+     40.3,
+     28.8,
+     46.3,
+     51,
+     51.5,
+     29.4,
+     21.8,
+     41.1,
+     38.8,
+     40.3,
+     44.2,
+     34.9,
+     39.5,
+     38.7,
+     42.6,
+     39.5,
+     39.2,
+     20.2,
+     41.1,
+     35.3,
+     25,
+     32.2,
+     21.4,
+     28.9,
+     32.3
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 117.8,
+    "p95": 147.6,
+    "min": 70.5,
+    "max": 177.4
+   },
+   "depois": {
+    "n": 80,
+    "mediana": 36.5,
+    "p95": 48.9,
+    "min": 20.2,
+    "max": 65.2
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 69,
+    "p95_ganho_pct": 66.9,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passo_ultima_tela_ms": {
+   "amostras": {
+    "antes": [
+     88,
+     431,
+     407.6,
+     422.3,
+     114.7,
+     450.2,
+     431.1,
+     432.9,
+     93.3,
+     371.1,
+     444,
+     417.7,
+     100.1,
+     103.6,
+     122.5,
+     395.6,
+     141.4,
+     481.4,
+     396.3,
+     451.3,
+     80.7,
+     407.6,
+     409.4,
+     440.8,
+     80,
+     435,
+     406.5,
+     405.7,
+     92.4,
+     100.5,
+     137.8,
+     424.5,
+     100.5,
+     425,
+     422.3,
+     402.3,
+     84.5,
+     400,
+     424.3,
+     403.2,
+     95,
+     373.4,
+     446.3,
+     547.3,
+     74.8,
+     109.3,
+     121.9,
+     417.1,
+     111.5,
+     441.6,
+     437.2,
+     407.4,
+     81.6,
+     412.9,
+     410.6,
+     415.1,
+     96,
+     404,
+     428.1,
+     422.3,
+     80,
+     139.4,
+     132.6,
+     425.1,
+     111.9,
+     489.9,
+     397.4,
+     407.8,
+     94.5,
+     398.9,
+     396.9,
+     445.4,
+     104.9,
+     393.2,
+     420.4,
+     441.7,
+     109.3,
+     131.2,
+     129.6,
+     413.6
+    ],
+    "depois": [
+     35.4,
+     106.9,
+     103.8,
+     94.7,
+     41,
+     109.8,
+     113.5,
+     104.7,
+     42.4,
+     100.1,
+     124,
+     121.9,
+     50.2,
+     37.3,
+     33.9,
+     104.2,
+     39.9,
+     125.9,
+     107.9,
+     105.4,
+     27.7,
+     92.3,
+     118.6,
+     96.5,
+     36.2,
+     143.3,
+     121.3,
+     131.8,
+     44,
+     33.2,
+     51.9,
+     101.6,
+     49.4,
+     155.7,
+     100.8,
+     95.6,
+     27.4,
+     90.2,
+     108.8,
+     94.4,
+     35.8,
+     130.7,
+     100.4,
+     117.6,
+     33.7,
+     52.3,
+     38.7,
+     106.3,
+     54.9,
+     122,
+     102.2,
+     103.3,
+     44.8,
+     137.2,
+     116.3,
+     116.3,
+     33,
+     118.9,
+     120.5,
+     133.5,
+     33.8,
+     26.5,
+     45.4,
+     111.5,
+     45.6,
+     111,
+     99.1,
+     104.3,
+     43.1,
+     106,
+     110.9,
+     107.9,
+     24.1,
+     112.7,
+     104.4,
+     94.1,
+     36.2,
+     25.7,
+     33.1,
+     96.3
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 402.8,
+    "p95": 450.2,
+    "min": 74.8,
+    "max": 547.3
+   },
+   "depois": {
+    "n": 80,
+    "mediana": 100.3,
+    "p95": 131.8,
+    "min": 24.1,
+    "max": 155.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 75.1,
+    "p95_ganho_pct": 70.7,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passo_bytes": {
+   "amostras": {
+    "antes": [
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712,
+     196957,
+     224260,
+     215566,
+     295513,
+     192391,
+     209837,
+     977727,
+     673318,
+     196959,
+     641058,
+     242118,
+     703282,
+     203979,
+     202072,
+     340885,
+     572712
+    ],
+    "depois": [
+     196957,
+     224086,
+     215537,
+     295397,
+     192391,
+     209837,
+     976045,
+     672216,
+     196959,
+     639985,
+     242060,
+     702122,
+     203979,
+     202072,
+     340131,
+     571755,
+     196957,
+     224086,
+     215537,
+     295397,
+     192391,
+     209837,
+     976045,
+     672216,
+     196959,
+     639985,
+     242060,
+     702122,
+     203979,
+     202072,
+     340131,
+     571755,
+     196957,
+     224086,
+     215537,
+     295397,
+     192391,
+     209837,
+     976045,
+     672216,
+     196959,
+     639985,
+     242060,
+     702122,
+     203979,
+     202072,
+     340131,
+     571755,
+     196957,
+     224086,
+     215537,
+     295397,
+     192391,
+     209837,
+     976045,
+     672216,
+     196959,
+     639985,
+     242060,
+     702122,
+     203979,
+     202072,
+     340131,
+     571755,
+     196957,
+     224086,
+     215537,
+     295397,
+     192391,
+     209837,
+     976045,
+     672216,
+     196959,
+     639985,
+     242060,
+     702122,
+     203979,
+     202072,
+     340131,
+     571755
+    ]
+   },
+   "antes": {
+    "n": 80,
+    "mediana": 233189,
+    "p95": 977727,
+    "min": 192391,
+    "max": 977727
+   },
+   "depois": {
+    "n": 80,
+    "mediana": 233073,
+    "p95": 976045,
+    "min": 192391,
+    "max": 976045
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ],
+    "depois": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_mestre_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     100,
+     100.1,
+     100.2,
+     100.1,
+     100.1
+    ],
+    "depois": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 100.1,
+    "p95": 100.2,
+    "min": 100,
+    "max": 100.2
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 83.2,
+    "p95_ganho_pct": 83.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     166.7,
+     166.6,
+     150.1,
+     200.1,
+     166.7
+    ],
+    "depois": [
+     50.1,
+     50,
+     66.7,
+     50.2,
+     33.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 166.7,
+    "p95": 200.1,
+    "min": 150.1,
+    "max": 200.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 50.1,
+    "p95": 66.7,
+    "min": 33.5,
+    "max": 66.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 69.9,
+    "p95_ganho_pct": 66.7,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     173,
+     178,
+     150,
+     191,
+     187
+    ],
+    "depois": [
+     59,
+     67,
+     77,
+     66,
+     51
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 178,
+    "p95": 191,
+    "min": 150,
+    "max": 191
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 66,
+    "p95": 77,
+    "min": 51,
+    "max": 77
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 62.9,
+    "p95_ganho_pct": 59.7,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     6729,
+     6870,
+     6676,
+     6854,
+     6621
+    ],
+    "depois": [
+     165,
+     294,
+     241,
+     446,
+     101
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 6729,
+    "p95": 6870,
+    "min": 6621,
+    "max": 6870
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 241,
+    "p95": 446,
+    "min": 101,
+    "max": 446
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 96.4,
+    "p95_ganho_pct": 93.5,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ],
+    "depois": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_mestre_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     482.7,
+     487.9,
+     474.8,
+     483.8,
+     486.4
+    ],
+    "depois": [
+     220.2,
+     215.2,
+     210.1,
+     230.5,
+     227
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 483.8,
+    "p95": 487.9,
+    "min": 474.8,
+    "max": 487.9
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 220.2,
+    "p95": 230.5,
+    "min": 210.1,
+    "max": 230.5
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 54.5,
+    "p95_ganho_pct": 52.8,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_mestre_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     7583.3,
+     7758.3,
+     7450,
+     7642,
+     7689.3
+    ],
+    "depois": [
+     2705.3,
+     2650.1,
+     2587,
+     2851.8,
+     2786.9
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 7642,
+    "p95": 7758.3,
+    "min": 7450,
+    "max": 7758.3
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 2705.3,
+    "p95": 2851.8,
+    "min": 2587,
+    "max": 2851.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 64.6,
+    "p95_ganho_pct": 63.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "passos_jogador_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ],
+    "depois": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ],
+    "depois": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     33.4,
+     16.9,
+     16.9,
+     17.1,
+     17.1
+    ],
+    "depois": [
+     16.9,
+     17,
+     16.9,
+     17.3,
+     17.2
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 17.1,
+    "p95": 33.4,
+    "min": 16.9,
+    "max": 33.4
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 17,
+    "p95": 17.3,
+    "min": 16.9,
+    "max": 17.3
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0.6,
+    "p95_ganho_pct": 48.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "1 de 5"
+   }
+  },
+  "passos_jogador_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "depois": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "comparacao": {
+    "mediana_ganho_pct": null,
+    "p95_ganho_pct": null,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "depois": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "comparacao": {
+    "mediana_ganho_pct": null,
+    "p95_ganho_pct": null,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "depois": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "comparacao": {
+    "mediana_ganho_pct": null,
+    "p95_ganho_pct": null,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     27.8,
+     27.4,
+     26,
+     27.1,
+     28.7
+    ],
+    "depois": [
+     35.1,
+     34.6,
+     35.9,
+     36.8,
+     40.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 27.4,
+    "p95": 28.7,
+    "min": 26,
+    "max": 28.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 35.9,
+    "p95": 40.4,
+    "min": 34.6,
+    "max": 40.4
+   },
+   "comparacao": {
+    "mediana_ganho_pct": -31,
+    "p95_ganho_pct": -40.8,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "passos_jogador_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     437,
+     435.5,
+     408.6,
+     428.5,
+     454.8
+    ],
+    "depois": [
+     432.1,
+     425.8,
+     442.7,
+     456,
+     498
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 435.5,
+    "p95": 454.8,
+    "min": 408.6,
+    "max": 454.8
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 442.7,
+    "p95": 498,
+    "min": 425.8,
+    "max": 498
+   },
+   "comparacao": {
+    "mediana_ganho_pct": -1.7,
+    "p95_ganho_pct": -9.5,
+    "pares_em_que_o_depois_foi_mais_rapido": "2 de 5"
+   }
+  },
+  "mestre_arrasta_passo_ms": {
+   "amostras": {
+    "antes": [
+     26.1,
+     9.3,
+     10.3,
+     11.1,
+     9.4,
+     9.2,
+     9.1,
+     10.1,
+     8.6,
+     14.8,
+     11.4,
+     11,
+     10.6,
+     9.6,
+     9.4,
+     9.1,
+     8.5,
+     9.9,
+     11,
+     9.2,
+     9.7,
+     9.7,
+     12.3,
+     8.6,
+     9.1,
+     11.6,
+     10.1,
+     20.2,
+     9.6,
+     10.6,
+     9.6,
+     9.7,
+     9.2,
+     8.9,
+     9.3,
+     9,
+     17.6,
+     9,
+     10.5,
+     9.2,
+     11.2,
+     10.3,
+     9.7,
+     9,
+     8.7
+    ],
+    "depois": [
+     14,
+     9.6,
+     10.1,
+     9.1,
+     9.1,
+     12.2,
+     9.4,
+     9.3,
+     9,
+     22.2,
+     9.4,
+     9.9,
+     10.9,
+     9.4,
+     8.9,
+     9.6,
+     13.8,
+     12.7,
+     15.3,
+     9.2,
+     12.6,
+     10.9,
+     16.2,
+     14.7,
+     9.2,
+     10.5,
+     8.7,
+     13.5,
+     9.5,
+     10.3,
+     11.7,
+     9.8,
+     8.9,
+     9.7,
+     9,
+     14.9,
+     18.4,
+     9.2,
+     10.2,
+     10.8,
+     9,
+     8.7,
+     8.7,
+     8.7,
+     9.1
+    ]
+   },
+   "antes": {
+    "n": 45,
+    "mediana": 9.7,
+    "p95": 17.6,
+    "min": 8.5,
+    "max": 26.1
+   },
+   "depois": {
+    "n": 45,
+    "mediana": 9.7,
+    "p95": 16.2,
+    "min": 8.7,
+    "max": 22.2
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 8,
+    "pares_em_que_o_depois_foi_mais_rapido": "1 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ],
+    "depois": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     433.6,
+     416.7,
+     450,
+     416.8,
+     366.9
+    ],
+    "depois": [
+     66.7,
+     83.3,
+     66.7,
+     66.8,
+     66.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 416.8,
+    "p95": 450,
+    "min": 366.9,
+    "max": 450
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 66.7,
+    "p95": 83.3,
+    "min": 66.7,
+    "max": 83.3
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 84,
+    "p95_ganho_pct": 81.5,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     450.1,
+     416.9,
+     450.1,
+     433.5,
+     383.5
+    ],
+    "depois": [
+     83.5,
+     83.4,
+     116.8,
+     116.7,
+     83.3
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 433.5,
+    "p95": 450.1,
+    "min": 383.5,
+    "max": 450.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 83.5,
+    "p95": 116.8,
+    "min": 83.3,
+    "max": 116.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 80.7,
+    "p95_ganho_pct": 74.1,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     477,
+     444,
+     474,
+     453,
+     407
+    ],
+    "depois": [
+     103,
+     107,
+     141,
+     139,
+     109
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 453,
+    "p95": 477,
+    "min": 407,
+    "max": 477
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 109,
+    "p95": 141,
+    "min": 103,
+    "max": 141
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 75.9,
+    "p95_ganho_pct": 70.4,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     3798,
+     3729,
+     4057,
+     3794,
+     3526
+    ],
+    "depois": [
+     756,
+     784,
+     868,
+     828,
+     770
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3794,
+    "p95": 4057,
+    "min": 3526,
+    "max": 4057
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 784,
+    "p95": 868,
+    "min": 756,
+    "max": 868
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 79.3,
+    "p95_ganho_pct": 78.6,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ],
+    "depois": [
+     167,
+     167,
+     167,
+     167,
+     167
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 167,
+    "p95": 167,
+    "min": 167,
+    "max": 167
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     899.7,
+     899.8,
+     905.3,
+     901.1,
+     889.4
+    ],
+    "depois": [
+     668.9,
+     689.2,
+     739.2,
+     691.3,
+     681.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 899.8,
+    "p95": 905.3,
+    "min": 889.4,
+    "max": 905.3
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 689.2,
+    "p95": 739.2,
+    "min": 668.9,
+    "max": 739.2
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 23.4,
+    "p95_ganho_pct": 18.3,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_mestre_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     3940.3,
+     3862.5,
+     4187.7,
+     3931.2,
+     3658.9
+    ],
+    "depois": [
+     898.1,
+     939.9,
+     1056.3,
+     975.2,
+     912.5
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3931.2,
+    "p95": 4187.7,
+    "min": 3658.9,
+    "max": 4187.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 939.9,
+    "p95": 1056.3,
+    "min": 898.1,
+    "max": 1056.3
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 76.1,
+    "p95_ganho_pct": 74.8,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_quadro_mediana_ms": {
+   "amostras": {
+    "antes": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ],
+    "depois": [
+     16.7,
+     16.7,
+     16.7,
+     16.7,
+     16.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.7,
+    "p95": 16.7,
+    "min": 16.7,
+    "max": 16.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_quadro_p95_ms": {
+   "amostras": {
+    "antes": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ],
+    "depois": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_quadro_pior_ms": {
+   "amostras": {
+    "antes": [
+     16.9,
+     17,
+     16.9,
+     16.9,
+     17.1
+    ],
+    "depois": [
+     16.8,
+     16.8,
+     16.8,
+     16.8,
+     16.8
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 16.9,
+    "p95": 17.1,
+    "min": 16.9,
+    "max": 17.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 16.8,
+    "p95": 16.8,
+    "min": 16.8,
+    "max": 16.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0.6,
+    "p95_ganho_pct": 1.8,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "depois": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "comparacao": {
+    "mediana_ganho_pct": null,
+    "p95_ganho_pct": null,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "depois": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "comparacao": {
+    "mediana_ganho_pct": null,
+    "p95_ganho_pct": null,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_desenhos_por_quadro": {
+   "amostras": {
+    "antes": [
+     26,
+     26,
+     26,
+     26,
+     26
+    ],
+    "depois": [
+     26,
+     26,
+     26,
+     26,
+     26
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 26,
+    "p95": 26,
+    "min": 26,
+    "max": 26
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 26,
+    "p95": 26,
+    "min": 26,
+    "max": 26
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_cpu_ms_por_s": {
+   "amostras": {
+    "antes": [
+     79.4,
+     77.9,
+     76.4,
+     75.8,
+     76.7
+    ],
+    "depois": [
+     138.7,
+     138.2,
+     129.6,
+     129.9,
+     125.3
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 76.7,
+    "p95": 79.4,
+    "min": 75.8,
+    "max": 79.4
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 129.9,
+    "p95": 138.7,
+    "min": 125.3,
+    "max": 138.7
+   },
+   "comparacao": {
+    "mediana_ganho_pct": -69.4,
+    "p95_ganho_pct": -74.7,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "mestre_arrasta_jogador_cpu_total_ms": {
+   "amostras": {
+    "antes": [
+     348.9,
+     335.5,
+     354.6,
+     332,
+     316.6
+    ],
+    "depois": [
+     188.4,
+     190.8,
+     187.3,
+     185,
+     169.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 335.5,
+    "p95": 354.6,
+    "min": 316.6,
+    "max": 354.6
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 187.3,
+    "p95": 190.8,
+    "min": 169.7,
+    "max": 190.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 44.2,
+    "p95_ganho_pct": 46.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  }
+ }
+}

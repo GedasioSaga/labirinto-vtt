@@ -39,6 +39,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
   - ficha de jogador com "Nome para os jogadores" diferente conta como disfarçada: os colegas não dão item nem veem quem joga. Conferido na cópia da campanha: nenhuma ficha de jogador usa isso hoje;
   - limites aceitos, sem conserto agora: o vulto chega com o mesmo código interno que a ficha tinha à luz, e o chão que termina na zona mostra a ponta dele;
   - para o dono decidir um dia: ao "Aceitar" uma troca pedida a um colega disfarçado, o item entra calado na mochila dele; e a foto da forma some no mapa quando a ficha está disfarçada.
+
+  **13/12 18:52** os achados da segunda auditoria fecharam (mapa e batalha) e as três piores lentidões caíram: arrastar sala no mapa de 1.321 paredes, de 1.675 para 229 ms; arrastar ficha com 4 na mesa, de 453 para 109 ms no de 1.321 e de 167 para 65 ms no de 442. No de 442 a tela do jogador que entra voltou a abrir. Números em docs/planos/consertos-0.6.39/VELOCIDADE-RESULTADO.md; roteiro para o dono jogar em ROTEIRO.md, na mesma pasta.
 - Plano de arrumação `docs/planos/arrumacao-2026-12/PLANO.md`, pelo /goal de 10/12 (fases 0 a 3, partindo da 0.6.35). Entradas mais novas do histórico, literais:
 - **11/12 00:04** /goal do dono (literal, texto inteiro em docs/planos/arrumacao-2026-12/PLANO.md + mensagem): "Cumprir o plano docs/planos/arrumacao-2026-12/PLANO.md do Labirinto, fase por fase (0, 1, 2, 3), partindo da 0.6.35 [...] Ou pare depois de 300 turnos." Antes: retrospectiva com conselho + 5 auditorias (10/12); escolhas do dono: teste fixo da campanha obrigatório antes de publicar; publicar sozinho com trava; gigantes já; 0.6.35 aceita como base.
 - **11/12 00:04** Fase 0 (respostas do dono): apagar C:/dev/Jogo Magic/target (sim, disco 5,4 -> 24,5 GB); 20 worktrees velhos já na main removidos com patch em docs/arquivo/worktrees/ (fora do git; 3 com trabalho fora da main ficaram); 20 branches já na main apagadas (lista em docs/arquivo/branches-apagadas-2026-12-11.txt; feat/menu-inicial ficou, está em uso); 9 stashes viraram patch em docs/arquivo/stashes/ e saíram; Minigames/ no .gitignore. DECISÃO DO CLAUDE: protocol.ts (só troca de ordem de 2 cases, sem efeito), ajusteDaFicha.ts e batalha/ordem.ts (só fim de linha) restaurados; docs/design/logo-mascara-caveira/ia/ (107 MB de rascunho de IA) fora do git; pastas soltas ../labirinto-backup, -f6, -mesas, -mt8 e .claude/worktrees/agent-ac34e3a0d5a4beb5b e wf_319c925b-2b1-3 NÃO são worktrees registrados: intocadas, para o dono decidir.
@@ -73,18 +75,16 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Fila aberta
 
-### Bugs achados nos testes de navegador (12 e 13/12, NÃO consertados: a Fase 3 só move código)
-- **Segredo na zona oculta vaza (o mais sério):** o jogador vê um quadrado preto em cima do segredo, e o app manda ao navegador dele o lugar exato. O conserto de 27/09 está pronto na branch auto/f-zona-oculta-sem-buraco-3 (32d59fb37), fora da main. O teste do pincel de revelar espera o preto e muda junto;
-- viajar junto: quem vai pelo "Deixar ir com quem está perto" lê "O mestre levou você para outro lugar" em vez de "Você chegou". O app avisa a troca de cena antes de mover a ficha do acompanhante (client/src/net/ponte/passagensNaPonte.ts, answerTravelTogether);
-- entrar na casa fechada: o aviso manda clicar "em cima do trecho realçado", mas nenhuma parede fica realçada. O realce nunca foi feito (anotado em client/src/stores/mapa/moverFicha.ts);
-- camada Salas com 0% de opacidade: a cor some, mas a grade escura do chão continua no mapa do mestre. Escondida pelo olho, some tudo;
-- raio de visão: com uma ficha escolhida, mudar o valor pelas setas do teclado também empurra a ficha uma casa por toque;
+### Bugs achados nos testes de navegador (12 e 13/12)
+- 13/12: sete saíram da lista, consertados na 0.6.39 com teste que falhava antes: zona oculta, viajar junto, casa fechada, Salas a 0%, setas no raio de visão, barra em duas fileiras e movimento reduzido nos dados. Commits e provas em docs/planos/consertos-0.6.39/;
 - para o dono decidir: ao sair sem salvar e criar outro mapa, o app pergunta das alterações duas vezes, mesmo depois de "Descartar e sair";
-- barra de ferramentas do editor quebra em duas fileiras em 1280, 1366, 1440 e 1530 px: os tamanhos em client/src/main.css foram medidos para 19 botões, e desde 12/11 são 21 (achado em 13/12; 4 testes de task-larguras-e-livros);
-- movimento reduzido: a caixa de rolagens dos dados do jogador ainda anima a posição por 150 ms (client/src/components/dados3d/dados3d.css, .dados3d-rolagens--jogador; achado em 13/12);
 - para o dono decidir: 129 das 479 peças do Meio-Termo em vista 3/4 pintam acima do limite de 50 ms (a pior, torreDePedra, leva 464 ms). Não trava, mas a peça demora a aparecer. Otimizar as piores ou ter limite por tamanho (achado em 13/12; o custo era parecido na 0.6.35);
 - primeira pintura do chão Meio-Termo: 13% a 27% mais lenta que com ele desligado, contra um teto de 10%, nas 3 medidas. O código é igual ao da 0.6.35 (achado em 13/12);
 - para observar: na medida de lutas em paralelo, o worker do balanceador parou com erro 1 vez em 3 rodadas, sem mensagem, e não se repetiu (achado em 13/12).
+- lembrança de outro andar: o que o mestre mudar entre uma sessão e outra aparece na aba quando a mesa reabre. Para fechar, a lembrança teria de ir para o disco (achado em 13/12, limite da 0.6.39);
+- velocidade, para depois: levar a lista de colegas no remendo da tela. Hoje a mudança dela manda a tela inteira, e desde a 0.6.39 ela muda também quando o colega cruza a metade da visão (docs/planos/consertos-0.6.39/VELOCIDADE-RESULTADO.md, 13/12);
+- na luta, a linha de HP de um aliado com outro nome, fora da vista, sai como "Alguém fora da vista: HP 450 -> 400". Não diz quem é (achado em 13/12);
+- para o dono decidir: atributo exato de NPC nos dados 3D, e as suspeitas de terreno alto e porta secreta da auditoria (docs/planos/consertos-0.6.39/VAZAMENTOS.md).
 
 ### Batalha
 - 11/12 sobras da Fase 2 (commits 5b837f294 e 88128b84e, regras/batalha):
@@ -114,7 +114,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - 04/12 Balas: fórmula só com "Dano da Arma" gasta bala? Aventura não migrada (mochila no boneco) lista balas erradas (hist. L3216, L3053, L3350)
 - 07/12 D3: Concentrar no mesmo turno do Campo de Arrasto é recusado; só anotado em diferencas.md (hist. L3248)
 - 09/12 Dourado do mestre vazio na vez do Vincent (mestre no térreo, fichas no piso -1), sem explicação (hist. L3341)
-- 09/12 Campo torto derruba o estado inteiro da batalha do jogador (lerCamposDaF2); vulto com nome vazio sem e2e (hist. L3343)
+- 09/12 Vulto com nome vazio sem e2e (hist. L3343). O campo torto da mesma linha foi consertado na 0.6.39 (40163cd4b)
 
 ### Tela do jogador
 - 21/09 Troca de cena: atravessar em LAN real nunca conferido; G10 "Viajar junto"; 3 peças perdidas na queda de internet (conferir) (hist. L533, L585, L824)
@@ -136,7 +136,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - 09/12 Quadro pela metade: causa de fundo no cache de imagens dos móveis (rasterDosMoveis.ts:1194) segue (hist. L3331, L3334)
 
 ### Névoa e luz
-- 27/09 zona-oculta-sem-buraco-3 e parede-parcial ficaram em outra branch, fora da main (conferir) (hist. L935)
+- 27/09 parede-parcial ficou em outra branch, fora da main (conferir) (hist. L935). A zona oculta foi refeita na main na 0.6.39; a branch antiga dela segue guardada
 - 28/09 Borda da sombra serrilhada longe do token (conferir) (hist. L1166)
 - 08/10 filterMapForPlayer cresce ao quadrado com as paredes (990 = 48 ms, 1980 = 187 ms) (hist. L1381)
 - 08/10 "De fora, vê aqui dentro" só provado por teste; sala transparente em prédio de teto fechado não atravessa o muro (hist. L1411)

@@ -1,0 +1,469 @@
+{
+ "acao": "abrir",
+ "o_que": "do clique no mapa até a tela responder e sossegar",
+ "gerado_em": "2026-12-13T21:45:33.207Z",
+ "lados": {
+  "antes": {
+   "ref": "4f087afb4",
+   "commit": "4f087afb44a1f0120a9bdd2b93aa09367d2545cc",
+   "suja": false,
+   "diff_sha256": null
+  },
+  "depois": {
+   "ref": "arvore",
+   "commit": "86030fd06297178e23e73b8c00abb7aa462c3d29",
+   "suja": false,
+   "diff_sha256": null
+  }
+ },
+ "mapa": {
+  "paredes": 1321,
+  "casas": "100x100",
+  "grade_px": 64,
+  "salas": 96,
+  "objetos": 130,
+  "fichas": 22,
+  "chaos": 3,
+  "desenhos": 107,
+  "texturas": 144,
+  "carimbos": 645,
+  "luzes": 0,
+  "zonas_ocultas": 0,
+  "visao_casas": 25,
+  "sha256": "7116cadd38d6a72ad90ae98bf322a3b87bfd531774a3fd02cb09cf8598fdbab6"
+ },
+ "rodadas_por_lado": 5,
+ "rodadas_de_aquecimento_fora_da_conta": 1,
+ "rodadas_refeitas_por_falha": {
+  "antes": 0,
+  "depois": 0
+ },
+ "p95": "o valor da posição 95% das amostras; com poucas amostras (n) é a pior delas",
+ "maquina": {
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "nucleos": 20,
+  "memoria_gb": 32,
+  "node": "v22.16.0",
+  "cpu_ocupada_antes_pct": 14.3,
+  "placa": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "tela": "1920x1080",
+  "navegador_escondido": true
+ },
+ "notas": {
+  "antes": {},
+  "depois": {}
+ },
+ "erros_de_pagina": {
+  "antes": 0,
+  "depois": 0
+ },
+ "medidas": {
+  "primeiro_quadro_ms": {
+   "amostras": {
+    "antes": [
+     2878.4,
+     2713.3,
+     2728.2,
+     2791.3,
+     2810.3
+    ],
+    "depois": [
+     1643,
+     1510,
+     1340.1,
+     1460.3,
+     1427.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2791.3,
+    "p95": 2878.4,
+    "min": 2713.3,
+    "max": 2878.4
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 1460.3,
+    "p95": 1643,
+    "min": 1340.1,
+    "max": 1643
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 47.7,
+    "p95_ganho_pct": 42.9,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "interativo_ms": {
+   "amostras": {
+    "antes": [
+     3912.1,
+     3530.1,
+     3528.4,
+     3624.8,
+     3543.8
+    ],
+    "depois": [
+     2693.4,
+     2493.6,
+     2123.7,
+     2160.5,
+     2411.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 3543.8,
+    "p95": 3912.1,
+    "min": 3528.4,
+    "max": 3912.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 2411.1,
+    "p95": 2693.4,
+    "min": 2123.7,
+    "max": 2693.4
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 32,
+    "p95_ganho_pct": 31.2,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "assentou_ms": {
+   "amostras": {
+    "antes": [
+     4712.2,
+     4397.1,
+     4328.7,
+     4491.8,
+     4527.5
+    ],
+    "depois": [
+     3360.5,
+     3110.5,
+     3007.4,
+     3094.2,
+     3078
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 4491.8,
+    "p95": 4712.2,
+    "min": 4328.7,
+    "max": 4712.2
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 3094.2,
+    "p95": 3360.5,
+    "min": 3007.4,
+    "max": 3360.5
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 31.1,
+    "p95_ganho_pct": 28.7,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "objetos_prontos_ms": {
+   "amostras": {
+    "antes": [
+     5034.1,
+     4749.8,
+     4679.8,
+     4709.8,
+     4762.1
+    ],
+    "depois": [
+     3694.9,
+     3447.8,
+     3225.5,
+     3312,
+     3395.4
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 4749.8,
+    "p95": 5034.1,
+    "min": 4679.8,
+    "max": 5034.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 3395.4,
+    "p95": 3694.9,
+    "min": 3225.5,
+    "max": 3694.9
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 28.5,
+    "p95_ganho_pct": 26.6,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "maior_tarefa_ms": {
+   "amostras": {
+    "antes": [
+     1991,
+     1880,
+     1898,
+     1965,
+     1909
+    ],
+    "depois": [
+     595,
+     615,
+     534,
+     578,
+     573
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1909,
+    "p95": 1991,
+    "min": 1880,
+    "max": 1991
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 578,
+    "p95": 615,
+    "min": 534,
+    "max": 615
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 69.7,
+    "p95_ganho_pct": 69.1,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "tarefas_longas_ms": {
+   "amostras": {
+    "antes": [
+     2789,
+     2575,
+     2601,
+     2599,
+     2672
+    ],
+    "depois": [
+     1455,
+     1350,
+     1154,
+     1233,
+     1140
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 2601,
+    "p95": 2789,
+    "min": 2575,
+    "max": 2789
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 1233,
+    "p95": 1455,
+    "min": 1140,
+    "max": 1455
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 52.6,
+    "p95_ganho_pct": 47.8,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "cpu_ate_sossegar_ms": {
+   "amostras": {
+    "antes": [
+     4570.4,
+     4374.6,
+     4304.3,
+     4350.3,
+     4384.1
+    ],
+    "depois": [
+     3265.8,
+     3058.4,
+     2954.1,
+     2931.8,
+     2991.7
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 4374.6,
+    "p95": 4570.4,
+    "min": 4304.3,
+    "max": 4570.4
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 2991.7,
+    "p95": 3265.8,
+    "min": 2931.8,
+    "max": 3265.8
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 31.6,
+    "p95_ganho_pct": 28.5,
+    "pares_em_que_o_depois_foi_mais_rapido": "5 de 5"
+   }
+  },
+  "texturas_de_bytes": {
+   "amostras": {
+    "antes": [
+     97,
+     97,
+     97,
+     97,
+     97
+    ],
+    "depois": [
+     97,
+     97,
+     97,
+     97,
+     97
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 97,
+    "p95": 97,
+    "min": 97,
+    "max": 97
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 97,
+    "p95": 97,
+    "min": 97,
+    "max": 97
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "megapixels_de_textura": {
+   "amostras": {
+    "antes": [
+     4.1,
+     4.1,
+     4.1,
+     4.1,
+     4.1
+    ],
+    "depois": [
+     4.1,
+     4.1,
+     4.1,
+     4.1,
+     4.1
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 4.1,
+    "p95": 4.1,
+    "min": 4.1,
+    "max": 4.1
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 4.1,
+    "p95": 4.1,
+    "min": 4.1,
+    "max": 4.1
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "texturas_na_placa_mb": {
+   "amostras": {
+    "antes": [
+     185,
+     185,
+     185,
+     185,
+     185
+    ],
+    "depois": [
+     185,
+     185,
+     185,
+     185,
+     185
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 185,
+    "p95": 185,
+    "min": 185,
+    "max": 185
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 185,
+    "p95": 185,
+    "min": 185,
+    "max": 185
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  },
+  "nos_na_cena": {
+   "amostras": {
+    "antes": [
+     1837,
+     1837,
+     1837,
+     1837,
+     1837
+    ],
+    "depois": [
+     1837,
+     1837,
+     1837,
+     1837,
+     1837
+    ]
+   },
+   "antes": {
+    "n": 5,
+    "mediana": 1837,
+    "p95": 1837,
+    "min": 1837,
+    "max": 1837
+   },
+   "depois": {
+    "n": 5,
+    "mediana": 1837,
+    "p95": 1837,
+    "min": 1837,
+    "max": 1837
+   },
+   "comparacao": {
+    "mediana_ganho_pct": 0,
+    "p95_ganho_pct": 0,
+    "pares_em_que_o_depois_foi_mais_rapido": "0 de 5"
+   }
+  }
+ }
+}
