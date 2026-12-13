@@ -608,14 +608,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNomeJogador = page.getByLabel('Seu nome')
   await campoNomeJogador.click()
   await campoNomeJogador.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return page
 }
 
@@ -623,7 +623,7 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
 async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Page> {
   const rede = await mestreAbreAventura(mestre)
   await abrirAbaJogo(mestre)
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   const jogador = await jogadorEntra(browser, baseURL, rede, 'c1', JOGADOR)
   await abrirAbaJogo(mestre)
