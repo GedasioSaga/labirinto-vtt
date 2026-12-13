@@ -74,6 +74,7 @@
 // mostram os dois tokens, as faixas não mudam sozinhas, e selecionar Og pelo
 // clique abre o painel que o Escape fecha, sem deixar rastro na foto.
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
+import { esconderColunaDireita, mostrarColunaDireita } from './helpers/colunaDireita'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token, Wall } from '../src/types/map'
@@ -272,6 +273,8 @@ async function mestreAbreACena(mestre: Page): Promise<Rede> {
       const ouvintes = new Map<number, { event: string; handler: HandlerTauri }>()
       let proximoId = 1
       alvo.isTauri = true
+      // O `@tauri-apps/api` 2.12 chama isto antes de `plugin:event|unlisten`: sem ele, cada ouvinte que sai é um erro de página.
+      Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: (_event: string, id: number) => ouvintes.delete(id) })
       alvo.__emitTauri = (event, payload) => {
         for (const [id, ouvinte] of ouvintes) if (ouvinte.event === event) ouvinte.handler({ event, id, payload })
       }
@@ -360,8 +363,9 @@ async function mestreAbreACena(mestre: Page): Promise<Rede> {
   await mestre.getByRole('button', { name: new RegExp(AVENTURA) }).click()
   await mestre.waitForSelector('canvas')
 
+  await mostrarColunaDireita(mestre)
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
-  await mestre.getByRole('button', { name: 'Abrir sala' }).click()
+  await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
   await expect(mestre.getByText(CODIGO).first()).toBeVisible()
   return rede
 }
@@ -419,14 +423,14 @@ async function jogadorEntra(browser: Browser, baseURL: string, rede: Rede, clien
     },
   )
   await page.goto('/player.html')
-  const codigo = page.getByLabel('Código da sala')
+  const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()
   await codigo.pressSequentially(CODIGO, { delay: 20 })
   const campoNome = page.getByLabel('Seu nome')
   await campoNome.click()
   await campoNome.pressSequentially(nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: 10_000 })
+  await expect(page.getByRole('status').filter({ hasText: /Aguardando o mestre/ }).first()).toBeVisible({ timeout: 10_000 })
   return { page, clientId, nome, frames }
 }
 
@@ -813,12 +817,26 @@ interface Mesa {
   naAna: Referencia
 }
 
+/**
+ * O botão "Visão dos jogadores" nasce ligado e desenha um anel tracejado na cor de cada
+ * ficha em volta dela: a mancha da cor deixaria de ser só a ficha. O mestre o desliga.
+ */
+async function mestreEscondeOsAneisDaVisao(mestre: Page): Promise<void> {
+  const botao = mestre.getByRole('button', { name: 'Visão dos jogadores', exact: true })
+  await botao.click()
+  await expect(botao, 'o botão "Visão dos jogadores" não desligou').toHaveAttribute('aria-pressed', 'false')
+}
+
 async function mesaMontada(browser: Browser, mestre: Page, baseURL: string): Promise<Mesa> {
   const rede = await mestreAbreACena(mestre)
   const ana = await jogadorEntra(browser, baseURL, rede, 'c1', JOGADORA)
   await mestreAtribui(mestre, JOGADORA, HEROI)
   await expect(ana.page.locator('canvas').first(), `${JOGADORA}: o mapa não apareceu na tela`).toBeVisible({ timeout: 10_000 })
   const naAna = await referencia(ana.page, JOGADORA, ESPERA_TELA)
+  // O livro da mesa recolhe: o retrato da Ana no Grupo é da cor da ficha e desce quando a linha de PV entra, e a
+  // régua o tomaria por câmera andando.
+  await esconderColunaDireita(mestre)
+  await mestreEscondeOsAneisDaVisao(mestre)
   // O mestre fica na aba Mapa, sem nada selecionado: é a tela que a foto de referência guarda.
   await mestre.getByRole('button', { name: 'Selecionar', exact: true }).click()
   await mestre.mouse.move(DESCANSO.x, DESCANSO.y, { steps: 5 })
