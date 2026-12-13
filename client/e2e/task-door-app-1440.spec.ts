@@ -164,6 +164,10 @@ test('portas no app a 1440x900: fechada, aberta, trancada e com cor própria, la
   ], salas)
   // Tira o foco de qualquer campo e deixa o Pixi pintar.
   await page.mouse.click(1080, 800)
+  // O mapa abre encaixado entre os livros (uns 37%), e nesse tamanho o cadeado cobre a folha inteira da trancada com cor
+  // própria. Ctrl+0 volta aos 100% da foto do protótipo.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   await page.waitForTimeout(600)
   await expect(page.locator('canvas')).toBeVisible()
 
