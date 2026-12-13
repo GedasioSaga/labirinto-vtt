@@ -24,8 +24,8 @@ async function getWalls(page: Page): Promise<Wall[]> {
   })
 }
 
-// Duas paredes SOLTAS (sem regionId) — mundo coincide com tela porque a câmera nasce em
-// { x: 0, y: 0, scale: 1 } (mapStore.ts). wallA fica na diagonal com vértice-alvo em
+// Duas paredes SOLTAS (sem regionId) — mundo coincide com tela porque o beforeEach leva a
+// câmera a { x: 0, y: 0, scale: 1 } (`cameraUmParaUm`). wallA fica na diagonal com vértice-alvo em
 // (900,500); wallB é a que vamos arrastar pela ponta (x2,y2 = 650,650).
 const wallA: Wall = { id: 'wA', x1: 700, y1: 300, x2: 900, y2: 500, blocksLight: true, blocksMove: true, door: null }
 const wallB: Wall = { id: 'wB', x1: 400, y1: 650, x2: 650, y2: 650, blocksLight: true, blocksMove: true, door: null }
@@ -49,9 +49,19 @@ async function resetMap(page: Page) {
   )
 }
 
+/**
+ * O mapa abre encaixado entre os livros (uns 42%). Ctrl+0 volta à câmera {0,0,1}, em que o ponto do
+ * mundo é o offset do canvas; o livro do mestre cobre até x ~330 e a barra de ferramentas, de y ~690 em diante.
+ */
+async function cameraUmParaUm(page: Page) {
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   await resetMap(page)
+  await cameraUmParaUm(page)
   await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
 })
 
