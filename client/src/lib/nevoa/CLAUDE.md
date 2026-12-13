@@ -42,6 +42,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
+- `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
+  `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
 
 ## As fases de `recorteDoGrupo`

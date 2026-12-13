@@ -332,6 +332,80 @@ describe('hostSession: zona sobre a metade de cima do Salão (cenário da spec t
 })
 
 /**
+ * O CORREDOR QUE ENTRA NA ZONA. A passagem secreta continua o corredor por
+ * onde Bruno anda: o mestre cobre só a continuação com a zona. O pacote tem de
+ * levar o corredor até a borda da zona (senão o chão debaixo de Bruno some) e
+ * nada do trecho de dentro — nem chão, nem Sala, nem o vértice da ponta.
+ */
+describe('hostSession: corredor que entra na zona chega recortado na borda dela', () => {
+  const PASSAGEM = { minX: 600, minY: 280, maxX: 900, maxY: 320 }
+  const ZONA_DA_PASSAGEM = { minX: 800, minY: 200, maxX: 1000, maxY: 400 }
+  const BRUNO = { x: 650, y: 300 }
+
+  function corredorComPassagem(): MapData {
+    const sala: Region = {
+      id: 'r-corredor',
+      points: retangulo(PASSAGEM),
+      tag: '',
+      fillColor: '#445566',
+      fillPattern: 'solid',
+      data: {},
+      room: { shape: 'rect', name: 'Corredor' },
+    }
+    const zona: ConcealZone = { id: 'z-passagem', name: 'Passagem secreta', revealed: false, points: retangulo(ZONA_DA_PASSAGEM) }
+    const ficha: Token = { id: 'tk-bruno', characterId: null, name: 'Machado', x: BRUNO.x, y: BRUNO.y, size: 1, image: null }
+    return {
+      ...createEmptyMap('map_corredor', 'Corredor', 30, 12, GRID),
+      floor: [{ id: 'chao-corredor', shape: { kind: 'rect', cx: 750, cy: 300, w: 300, h: 40 }, op: 'add', modifiers: {} }],
+      regions: [sala],
+      tokens: [ficha],
+      concealZones: [zona],
+    }
+  }
+
+  function snapshot(): Extract<HostMessage, { type: 'snapshot' }> {
+    let n = 0
+    const s = createHostSession({
+      code: CODE,
+      visionRadius: RADIUS,
+      randomId: () => {
+        n += 1
+        return `id-${n}`
+      },
+    })
+    const mapa = corredorComPassagem()
+    const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Bruno' }, mapa).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'tk-bruno')
+    const msg = s.broadcast(mapa).outbound[0]?.msg
+    if (msg?.type !== 'snapshot') throw new Error('esperava snapshot')
+    return msg
+  }
+
+  /** Vértice estritamente dentro da zona (2 px de folga da borda). */
+  const naZona = (p: RegionPoint): boolean =>
+    p.x > ZONA_DA_PASSAGEM.minX + 2 && p.x < ZONA_DA_PASSAGEM.maxX - 2 && p.y > ZONA_DA_PASSAGEM.minY + 2 && p.y < ZONA_DA_PASSAGEM.maxY - 2
+
+  it('o chão e a Sala debaixo de Bruno chegam; o trecho dentro da zona e o nome dela não', () => {
+    const msg = snapshot()
+    const json = JSON.stringify(msg)
+    // O corredor de Bruno: chão e Sala cobrem onde ele está e até a borda da zona.
+    for (const p of [BRUNO, { x: 790, y: 300 }]) {
+      expect(msg.map.floor.some((f) => pieceDistance(f, p.x, p.y) <= 0), `chão em (${p.x},${p.y})`).toBe(true)
+      expect(msg.map.regions.some((r) => pointInRing(p, r.points)), `Sala em (${p.x},${p.y})`).toBe(true)
+    }
+    // SEGURANÇA: nada do trecho de dentro da zona.
+    expect(msg.map.floor.some((f) => pieceDistance(f, 850, 300) <= 0)).toBe(false)
+    expect(msg.map.regions.some((r) => pointInRing({ x: 850, y: 300 }, r.points))).toBe(false)
+    expect(msg.map.regions.flatMap((r) => r.points).filter(naZona)).toEqual([])
+    expect(json).not.toContain('"x":900')
+    expect(json).not.toContain('Passagem secreta')
+    expect(json).not.toContain('z-passagem')
+    expect(msg.concealed).toEqual([])
+  })
+})
+
+/**
  * MEMÓRIA QUE NÃO VEM DA VISÃO DE AGORA. O snapshot ao vivo já guarda o Tapete
  * como chão; os outros caminhos que gravam memória (mesa retomada, "Revelar
  * planta", "Dar o que o grupo viu", passar o mapa, mapa de papel, herança da
@@ -594,6 +668,21 @@ describe('hostSession: a Sala que entra na zona oculta vira memória recortada n
     return achados
   }
 
+  it('mapa de papel: a Cozinha chega recortada na borda da despensa, sem o nicho, e o resto dela chega', () => {
+    const t = sessao()
+    const mapa = cozinha({ comodo: false, despensa: true, bruno: BRUNO_LONGE })
+    const { bruno, primeiro } = t.brunoEntra(mapa)
+    // Controle: antes do presente, Bruno não conhece a Cozinha.
+    expect(isPointExplored(memoriaDe(primeiro), MEIO_DA_COZINHA)).toBe(false)
+    expect(t.s.giveRoomsMap(bruno, null, ['r-cozinha'], mapa).mapGiven).toEqual({ playerId: bruno, roomIds: ['r-cozinha'] })
+    const exp = memoriaDe(t.snapshot(mapa))
+    expect(verticesNaDespensa(exp)).toEqual([])
+    expect(exploradoNaDespensa(exp)).toEqual([])
+    // O mapa de papel não some: o pedaço de fora da zona chega, com o contorno.
+    expect(isPointExplored(exp, MEIO_DA_COZINHA)).toBe(true)
+    expect(exp.rings.some((ring) => pointInRing(MEIO_DA_COZINHA, ring.points))).toBe(true)
+  })
+
   it('controle: sem a despensa, o mapa de papel entrega a Cozinha inteira, nicho junto', () => {
     const t = sessao()
     const mapa = cozinha({ comodo: false, despensa: false, bruno: BRUNO_LONGE })
@@ -604,6 +693,19 @@ describe('hostSession: a Sala que entra na zona oculta vira memória recortada n
     expect(exp.rings.some((ring) => pointInRing(NICHO, ring.points))).toBe(true)
   })
 
+  it('cômodo lembrado: com a ficha dentro, a Cozinha vira memória recortada na borda da despensa', () => {
+    const t = sessao({ visionRadius: VISAO_CURTA })
+    const mapa = cozinha({ comodo: true, despensa: true, bruno: BRUNO_NA_COZINHA })
+    const { primeiro } = t.brunoEntra(mapa)
+    // Controle: a visão de agora não chega ao meio da Cozinha nem à despensa.
+    expect(primeiro.vision.some((ring) => ring.length >= 3 && pointInRing(MEIO_DA_COZINHA, ring))).toBe(false)
+    expect(primeiro.vision.some((ring) => ring.some(naDespensa))).toBe(false)
+    const exp = memoriaDe(primeiro)
+    expect(verticesNaDespensa(exp)).toEqual([])
+    expect(exploradoNaDespensa(exp)).toEqual([])
+    // A lembrança do cômodo continua levantando a névoa fora da zona.
+    expect(isPointExplored(exp, MEIO_DA_COZINHA)).toBe(true)
+  })
 })
 
 /**

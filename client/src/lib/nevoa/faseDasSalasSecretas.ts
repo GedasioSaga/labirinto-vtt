@@ -7,6 +7,7 @@ import { signedArea } from '../floorContour'
 import { visionRadiusAt } from '../hazards'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { PlayerOnlyView } from './tiposDaVista'
+import { contornoAntesDaZona } from './zonaComoChao'
 
 /**
  * SALAS SECRETAS: quais abrem para este jogador (ficha dentro ou já descoberta), quais seguem fechadas com as sub-salas, e o raio de visão de cada ficha.
@@ -66,7 +67,7 @@ export function faseDasSalasSecretas(ctx: {
   // — secreta ou oculta não muda o raio, senão a visão denunciaria a sala.
   const radiusRooms: RadiusRoom[] = playerRegions.flatMap((r) => {
     const radius = roomVisionRadiusOf(r)
-    return radius === null ? [] : [{ points: r.points, radius, area: Math.abs(signedArea(r.points)) }]
+    return radius === null ? [] : [{ points: contornoAntesDaZona(r), radius, area: Math.abs(signedArea(contornoAntesDaZona(r))) }]
   })
   // Raio de cada ficha: o do dono (`radiusByToken`; `ownTokens` só tem id que
   // está lá, o 0 nunca é usado), trocado pelo da Sala mais de dentro com "Raio

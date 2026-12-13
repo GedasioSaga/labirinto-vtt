@@ -28,6 +28,7 @@ import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
+import { contornoAntesDaZona } from './zonaComoChao'
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -416,7 +417,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     return {
       sceneDark: map.dark === true,
       noite,
-      rooms: darkRooms.map((r) => r.points),
+      rooms: darkRooms.map(contornoAntesDaZona),
       // Nenhum véu: a borda da zona oculta no corte do escuro desenharia a zona (0.6.39).
       veils: [],
       lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius })), ...luzesDeObjeto, ...luzesDeCarimbo],

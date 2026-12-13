@@ -46,6 +46,7 @@ export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharD
 import { boxRings, inAnyRing, inRoomStrictly } from './nevoa/caixas'
 export { activeConcealRings, giftableRoomsOf, memoryVetoRings, playerBlockedRings, playerHiddenRings, salasSecretasPara } from './nevoa/salaSecreta'
 export { raioDaFichaParaOMestre } from './nevoa/raioDaSala'
+export { roomOutlineOutsideZones } from './nevoa/recorteNaZona'
 import { DOOR_EXPLORED_PROBE_CELLS, doorSamples, interiorSamples, mostly } from './nevoa/amostras'
 export { wallLineSamples } from './nevoa/amostras'
 import { comCamadaApagadaOcultaDoJogador } from './nevoa/escondidoDosJogadores'

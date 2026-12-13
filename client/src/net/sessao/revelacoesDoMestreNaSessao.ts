@@ -1,5 +1,5 @@
 import { toWorld, allScenes, type HostScene, type HostWorld } from './mundoDaSessao'
-import { activeConcealRings, pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, giftableRoomsOf, type PlayerClueContent } from '../../lib/fogFilter'
+import { activeConcealRings, pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, roomOutlineOutsideZones, giftableRoomsOf, type PlayerClueContent } from '../../lib/fogFilter'
 import { addToSet, pistaDaFala, roomLeavesMark } from './utilidadesDaSessao'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
@@ -322,7 +322,9 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       if (rooms.length === 0) return { outbound: [] }
       const memory = giftMemoryFor(playerId, map)
       if (memory === null) return { outbound: [], mapRefused: { playerId, reason: 'memoria-cheia' } }
-      markRings(memory.exp, rooms.map((r) => r.points), blocked)
+      // O nicho da Sala que entra na zona oculta fica fora: o contorno dado iria inteiro para a memória dele.
+      const contornos = rooms.map((r) => roomOutlineOutsideZones(map, r.points)).filter((contorno) => contorno !== null)
+      markRings(memory.exp, contornos, blocked)
       // A memória mudou no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
       lastViews.delete(playerId)
       forgetSentView(playerId)
