@@ -300,6 +300,37 @@ fn objeto_que_estraga_depois_de_preparar_nao_deixa_a_volta_comecar() -> Resultad
     Ok(())
 }
 
+/// O que segura a sincronização com o Lobby: há volta do pedido até o fim, em qualquer fase.
+#[test]
+fn a_volta_marcada_e_vista_em_qualquer_fase_ate_terminar() -> Resultado {
+    let cena = Cena::nova("marcada-ou-no-meio")?;
+    assert!(!ha_intencao(cena.dados()));
+    cena.preparar()?;
+    let mut fases = Vec::new();
+    cena.abrir(&mut |passo| {
+        if matches!(passo, "conferiu os dois" | "trocou" | "desfazendo" | "contou" | "terminou") {
+            fases.push((passo, ha_intencao(cena.dados())));
+        }
+        // Um arquivo preso depois da primeira troca: a volta se desfaz.
+        if passo == "trocou" && fases.iter().filter(|(passo, _)| *passo == "trocou").count() == 1 {
+            let _ = cena.atrapalhar();
+        }
+        if passo == "desfazendo" {
+            let _ = cena.desatrapalhar();
+        }
+        ControlFlow::Continue(())
+    })?;
+    assert!(fases.iter().any(|(passo, _)| *passo == "desfazendo"), "{fases:?}");
+    for (passo, marcada) in fases {
+        assert_eq!(marcada, passo != "terminou", "{passo}");
+    }
+
+    // A que ninguém consegue abrir também conta: ela ainda não terminou.
+    cena.pasta.gravar(INTENCAO, "isto não é uma intenção")?;
+    assert!(ha_intencao(cena.dados()));
+    Ok(())
+}
+
 #[test]
 fn desistir_desmarca_e_a_abertura_nao_volta() -> Resultado {
     let cena = Cena::marcada("desistir")?;

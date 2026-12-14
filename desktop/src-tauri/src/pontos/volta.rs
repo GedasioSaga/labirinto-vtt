@@ -177,7 +177,7 @@ fn arquivo_preso() -> ErroPontos {
 // Com o app aberto
 // ---------------------------------------------------------------------------
 
-/// Há uma volta marcada ou no meio?
+/// Há uma volta marcada ou no meio? Se o disco não responde, sim.
 pub(super) fn ha_intencao(dados: &Path) -> bool {
     disco::ocupado(&arquivo_da_intencao(dados))
 }

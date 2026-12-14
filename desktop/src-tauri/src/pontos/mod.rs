@@ -49,6 +49,7 @@
 //! | `pontos_ler` | `id`, `caminho` | o texto do arquivo no ponto, ou `null` se o ponto não o tem |
 //! | `pontos_preparar_volta` | `id`, `guardadoId` | `{arquivos}` (os do ponto); depois disto, reiniciar |
 //! | `pontos_desistir_da_volta` | — | `null` (o reinício não aconteceu) |
+//! | `pontos_volta_marcada` | — | `true` enquanto `volta.json` existe, em qualquer fase (na dúvida também); só olha, sem esperar ninguém |
 //! | `pontos_ultima_volta` | — | `{id, quando, guardadoId, estado, avisos}` ou `null`; entregue uma vez só |
 //! | `pontos_por_na_lixeira` | `caminho` | `null` (o que não existe não é erro) |
 //! | `pontos_enviar` | — | `{enviados, bytesEnviados, avisos}` (`enviados` = quantos PONTOS subiram; sem conta do Google, zero, e não é erro) |

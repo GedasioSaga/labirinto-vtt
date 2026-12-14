@@ -132,6 +132,7 @@ pub fn run() {
             pontos::comandos::pontos_ler,
             pontos::comandos::pontos_preparar_volta,
             pontos::comandos::pontos_desistir_da_volta,
+            pontos::comandos::pontos_volta_marcada,
             pontos::comandos::pontos_ultima_volta,
             pontos::comandos::pontos_por_na_lixeira,
             // Os pontos no Google Drive, pela conta do Prelúdio.

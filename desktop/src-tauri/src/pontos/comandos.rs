@@ -158,6 +158,14 @@ pub async fn pontos_desistir_da_volta(
         .await
 }
 
+/// Há uma volta marcada, ou que começou e não terminou? Só olha o disco, fora da fila e sem
+/// a vaga: não espera um ponto que está nascendo, e vale também no segundo Labirinto aberto.
+#[tauri::command]
+pub async fn pontos_volta_marcada(app: AppHandle, window: WebviewWindow) -> Result<bool, ErroPontos> {
+    exigir_main(&window)?;
+    Ok(volta::ha_intencao(&dados_do_app(&app)?))
+}
+
 /// `null` também no segundo Labirinto aberto: o resultado é de quem voltou no tempo, e é
 /// entregue uma vez só.
 #[tauri::command]
