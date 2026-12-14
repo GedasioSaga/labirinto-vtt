@@ -55,6 +55,7 @@ export interface ContextoDasRevelacoesDoMestre {
   ferrolhos: Map<string, Map<string, Ferrolho>>
   podarFerrolhosDe: (world: HostWorld) => void
   vistaDoAndar: (playerId: string, map: MapData, memory: PlayerMemory) => unknown
+  telaDaMesaEnviada: Map<string, string>
   avancarViewEpoch: () => void
 }
 
@@ -63,7 +64,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
-    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, avancarViewEpoch,
+    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch,
   } = ctx
 
   const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos'> = {
@@ -285,6 +286,8 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
 
     forgetView(clientId) {
       sentViews.delete(clientId)
+      // A TV que perdeu a tela recebe a inteira no próximo broadcast, mesmo sem mudança (a difusão só manda a que mudou).
+      telaDaMesaEnviada.delete(clientId)
     },
 
     shareMap(fromPlayerId, toPlayerId, source) {

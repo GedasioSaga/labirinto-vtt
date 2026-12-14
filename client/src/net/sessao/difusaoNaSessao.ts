@@ -44,6 +44,7 @@ export interface ContextoDaDifusao {
   noteMessage: (note: NoteEntry) => HostMessage
   pausedUpdate: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
   tableClients: Set<string>
+  telaDaMesaEnviada: Map<string, string>
   tableView: (world: HostWorld) => HostMessage
   syncAlarms: (world: HostWorld) => Outbound[]
   syncChatGlobal: () => Outbound[]
@@ -56,7 +57,7 @@ export interface ContextoDaDifusao {
   conexoesNaBatalhaDBT: (world: HostWorld) => ConexaoNaBatalhaDBT[]
   destinationUpdates: (world: HostWorld) => Outbound[]
   loans: Map<string, { ownerId: string; borrowerId: string }>
-  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[]) => { messages: HostMessage[]; settled: boolean }
+  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[], uso?: 'tela' | 'memoria') => { messages: HostMessage[]; settled: boolean }
   floorsFor: (playerId: string, scene: HostScene, world: HostWorld) => FloorsWire | undefined
   elsewhereFor: (playerId: string, world: HostWorld, here: HostScene) => OwnTokenElsewhere[]
   hazardEntriesIn: (world: HostWorld) => { outbound: Outbound[]; entries: HazardEntryNotice[] }
@@ -87,8 +88,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
   const {
     podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
-    viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, tableView,
-    syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
+    viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
+    tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, avancarRev,
@@ -175,9 +176,19 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       // visão deste broadcast. Um recorte só, igual para todas as telas.
       // Em partes (O1), ela sai quando a última tela adiada sair: antes, faltaria a memória dos adiados.
       const mesaAgora = partes === undefined || (partes.so === undefined ? adiados.length === 0 : partes.ultima === true)
+      // TV que caiu: a última tela dela sai da conta (a queda da TV não passa pelo `porConexao`).
+      for (const clientId of telaDaMesaEnviada.keys()) if (!tableClients.has(clientId)) telaDaMesaEnviada.delete(clientId)
       if (tableClients.size > 0 && mesaAgora) {
         const msg = tableView(world)
-        for (const clientId of tableClients) outbound.push({ clientId, msg })
+        // SÓ QUANDO MUDA: o tique da gente de fundo (R0.2a) difunde 5 vezes por segundo e a TV não recebe gente. Sem
+        // isto, a vida escondida fazia a tela da mesa pulsar a cada tique, inteira. O `rev` fica fora da comparação:
+        // ele sobe a cada envio. TV nova (a resposta do `join` não conta) ou que perdeu a tela (`forgetView`) recebe.
+        const chave = JSON.stringify(msg.type === 'snapshot' ? { ...msg, rev: 0 } : msg)
+        for (const clientId of tableClients) {
+          if (telaDaMesaEnviada.get(clientId) === chave) continue
+          telaDaMesaEnviada.set(clientId, chave)
+          outbound.push({ clientId, msg })
+        }
       }
       // ALARME: quem chegou numa cena com alarme passa a ver; quem saiu de todas, o fim.
       outbound.push(...syncAlarms(world))
@@ -202,10 +213,11 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       // no explorado DELE — para ele voltar sabendo onde a ficha esteve —, e o
       // recorte montado para isso não sai pela rede.
       // Na tela adiada (O1) não: o passo que mexeu na ficha emprestada já fez isso na chamada de quem andou.
+      // `'memoria'`: sem a `vida`, os números da gente de fundo do dono não mudam por uma tela que não sai.
       if (partes?.so === undefined) {
         for (const ownerId of new Set([...loans.values()].map((loan) => loan.ownerId))) {
           const scene = sceneFor(ownerId, world)
-          if (scene !== null) snapshotFor(ownerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(ownerId, scene, world), elsewhereFor(ownerId, world, scene))
+          if (scene !== null) snapshotFor(ownerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(ownerId, scene, world), elsewhereFor(ownerId, world, scene), 'memoria')
         }
       }
       // ZONA DE PERIGO: o aviso vai DEPOIS do snapshot — a tela já desenha o

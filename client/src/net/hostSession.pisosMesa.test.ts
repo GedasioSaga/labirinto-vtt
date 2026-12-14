@@ -74,10 +74,11 @@ function mesa(world: HostWorld) {
   s.assignToken(playerIdOf(s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, world)), 'caio')
   s.handleMessage('c-tv', { type: 'join', code: CODE, name: 'Mesa', role: 'table', tableKey: CHAVE }, world)
   s.setTableScene(tableSceneKey(world.open))
-  // O primeiro envio leva a tela de cada jogador; no segundo, a tela deles não
-  // muda e só a TV recebe de novo.
+  // O primeiro envio leva a tela de cada jogador e a da TV, já com a memória
+  // deles (a TV sai depois dos jogadores). A TV só recebe quando a tela muda:
+  // um segundo envio igual não mandaria nada a ela.
   const inicial = s.broadcast(world)
-  return { s, inicial, r: s.broadcast(world) }
+  return { s, inicial, r: inicial }
 }
 
 describe('tela da mesa com pisos', () => {

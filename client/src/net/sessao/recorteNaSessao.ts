@@ -176,6 +176,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
    * `settled`: a marcação não mudou o explorado desde o snapshot anterior desta
    * cena. Só assim refazer o recorte com o mesmo mapa sairia igual — com chão
    * novo explorado, o filtro seguinte já parte dele.
+   *
+   * `uso`: `'memoria'` é o recorte que só marca o explorado e nunca sai pela rede
+   * (o do dono da ficha emprestada, no `broadcast`). Ele não monta a `vida`: os
+   * números da gente de fundo só mudam com a tela que sai para a jogadora.
    */
   const snapshotFor = (
     playerId: string,
@@ -184,6 +188,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     sceneName: string | undefined,
     andares: FloorsWire | undefined,
     elsewhere: OwnTokenElsewhere[],
+    uso: 'tela' | 'memoria' = 'tela',
   ): { messages: HostMessage[]; settled: boolean } => {
     // A cena dona deste mapa (para "Revelar planta para…", o espiar de porta e a
     // cabine); sem cena correspondente no mundo (não deveria acontecer), uma sem segredos.
@@ -411,7 +416,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (view.ondas !== undefined) base.ondas = view.ondas
     // GENTE DE FUNDO (R0.2a): o único lugar que monta a `vida` de uma tela. Só a quem lê a vida, só quem está à vista
     // dela agora e com número sorteado (`net/vidaNoHost.ts`); sem ninguém à vista, o campo nem sai.
-    const vida = vidaDoJogador(playerId, scene, view)
+    const vida = uso === 'tela' ? vidaDoJogador(playerId, scene, view) : undefined
     if (vida !== undefined) base.vida = vida
     // ENCONTRO MARCADO: sem ficha esperando, o campo nem vai: o snapshot sai idêntico ao de antes da feature.
     if (waiting.length > 0) base.waiting = waiting

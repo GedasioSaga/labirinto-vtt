@@ -24,6 +24,7 @@ import type { VidaNoFio } from './protocoloDaVida'
  */
 
 const CODE = 'VIDA01'
+const CHAVE_DA_TV = 'chave-da-tv-da-praca'
 const GRID = 50
 const RADIUS = 700
 const TIQUE_MS = 200
@@ -103,6 +104,8 @@ interface Roteiro {
   gente: (t: number) => { praca: readonly Figurante[]; outra: readonly Figurante[] }
   /** Em que tiques a mesa difunde: o passo da gente (tique da vida) ou a ficha da Ana que andou. */
   difunde: (t: number) => boolean
+  /** A TV da mesa (`role: 'table'`) entra junto, com a praça escolhida pelo mestre. */
+  tv?: boolean
 }
 
 interface Envio {
@@ -124,7 +127,7 @@ function semRev(msg: HostMessage): unknown {
 function mesa(r: Roteiro): Envio[] {
   let agora = 1_000_000
   let n = 0
-  const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11) })
+  const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11), tableKey: CHAVE_DA_TV })
   const mundo = (t: number): HostWorld => {
     const gente = r.gente(t)
     return {
@@ -146,6 +149,10 @@ function mesa(r: Roteiro): Envio[] {
   }
   guarda(-1, s.handleMessage('c-ana', { type: 'view.patches', grupo: true, vida: true }, inicio))
   guarda(-1, s.handleMessage('c-bia', { type: 'view.patches', grupo: true }, inicio))
+  if (r.tv === true) {
+    guarda(-1, s.handleMessage('c-tv', { type: 'join', code: CODE, name: 'Mesa', role: 'table', tableKey: CHAVE_DA_TV }, inicio))
+    s.setTableScene('praca')
+  }
   // A ficha dada depois da entrada: o app difunde na hora, nas duas mesas.
   guarda(-1, s.broadcast(inicio))
   for (let t = 0; t < TIQUES; t += 1) {
@@ -224,5 +231,16 @@ describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2
     expect(JSON.stringify(daBia(comTodos))).not.toContain('"vida"')
     // Controle: a Ana, na mesma mesa, recebe a gente.
     expect(genteDaAna(comTodos).length).toBeGreaterThan(0)
+  })
+
+  it('TV da mesa: com a gente escondida andando, ela recebe as mesmas mensagens, nos mesmos instantes, da mesa sem ela', () => {
+    const daTV = (saida: readonly Envio[]): Envio[] => saida.filter((e) => e.clientId === 'c-tv')
+    const semElesComTV = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, tv: true })
+    const comElesComTV = mesa({ gente: (t) => ({ praca: [...aVista(t), ...TODOS_OS_ESCONDIDOS(t).praca], outra: TODOS_OS_ESCONDIDOS(t).outra }), difunde: A_CADA_TIQUE, tv: true })
+    // Controle: a TV recebe a mudança de verdade (a Ana anda no tique 3 e a visão do grupo muda com ela).
+    expect(daTV(semElesComTV).map((e) => e.tique)).toContain(3)
+    // Os instantes primeiro: a falha mostra cada tique em que a TV pulsou por causa da gente escondida.
+    expect(daTV(comElesComTV).map((e) => e.tique), 'tiques das mensagens à TV').toEqual(daTV(semElesComTV).map((e) => e.tique))
+    expect(comElesComTV).toEqual(semElesComTV)
   })
 })

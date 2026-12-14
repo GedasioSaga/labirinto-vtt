@@ -271,6 +271,10 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // TELA DA MESA: conexões de espectador. Nunca entram em `byClient` nem em
   // `players` — não têm ficha, memória nem nome na lista do mestre.
   const tableClients = new Set<string>()
+  // Por conexão de TV: a última tela da mesa que o broadcast mandou, sem o `rev` (`difusaoNaSessao.ts`). Ausente =
+  // a próxima sai. Fora do `porConexao`: a queda da TV não passa por ele; a difusão poda a conexão que saiu de
+  // `tableClients`, e o `forgetView` (tela perdida no envio) apaga a dela.
+  const telaDaMesaEnviada = new Map<string, string>()
   // Separada do código da sala (que todo jogador tem) e de `randomId` (ids de
   // jogador): só quem tem o link da TV entra como tela.
   const tableKey = options.tableKey ?? crypto.randomUUID()
@@ -503,7 +507,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
     planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
     patchMinSnapshotLength, numerosDaGente, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
-    hazardSeen, tableKey, tableClients, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
+    hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
     lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, lastSignal,
