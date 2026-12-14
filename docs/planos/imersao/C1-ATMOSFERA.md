@@ -45,6 +45,11 @@ Todo campo novo é opcional. Ausente quer dizer o comportamento de hoje, e o map
 5. Passeio num mapa grande com 20 luzes pulsando: 95% dos quadros abaixo de 20 ms.
 6. Conselho olha as telas e o pedido literal.
 
+## Andamento
+- **Parte 1, névoa e gás com cor: aprovada pelo conselho na 4ª volta, 14/12 13:35.** As três primeiras negaram: piso pintado no lugar de gás, bola de chão limpo em volta da ficha, gás que tapava baú e porta a 2 casas. Receita para ver as duas cores juntas: perigo Fumaça na cor Rosa na sala e Fumaça do clima na cor Roxa no mapa inteiro, a partir de 50% de intensidade.
+- Parte 2, luz com ritmo: em prova.
+- Parte 3, objeto que brilha e faz som: a construir.
+
 ## Decisões do Claude
 - A ideia 2 vira três ritmos, não um campo livre: cobre sirene, batida e lâmpada velha sem tela complicada.
 - O som do objeto é separado do som do lugar (ideia 6). Os dois vão usar o mesmo tocador, para não brigarem depois.

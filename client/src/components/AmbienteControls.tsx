@@ -68,6 +68,9 @@ const SOBRE: Record<EfeitoDoPainel, string> = {
   fumaca: 'Fumaça escura subindo devagar com o vento. Com fogo na cena, nasce dos fogos. Entra em casa só pela porta aberta.',
 }
 
+/** A fumaça tingida é outra coisa: um gás, e a frase de cima muda com a cor. */
+const SOBRE_O_GAS = 'Um gás colorido, largo e rente ao chão, que anda devagar com o vento pela cena inteira, mesmo com fogo no mapa. Entra em casa só pela porta aberta.'
+
 const MODOS: Array<{ modo: ModoDaNeblina; rotulo: string }> = [
   { modo: 'pincel', rotulo: 'Pincel' },
   { modo: 'borracha', rotulo: 'Borracha' },
@@ -115,6 +118,9 @@ export function AmbienteControls() {
   const temNeblinaPintada = useMapStore((s) => (mapaDoPiso(s.map, s.pisoAtivo).neblinaPintada ?? []).some((p) => p.tipo === 'pincel'))
   const neblina = neblinaDoMapa({ neblina: neblinaCrua })
   const comAmbiente = { ambiente }
+  const corDoPincel = usePincelDaNeblina((s) => s.cor)
+  // Com a fumaça do mapa ligada vale a cor dela; sem ela, a do pincel (o que se vai pintar).
+  const gas = efeito === 'fumaca' && (efeitoDoMapa(comAmbiente, 'fumaca').ligada ? corDaFumaca(comAmbiente) !== undefined : corDoPincel !== null)
   const temPintada = (e: EfeitoDoPainel): boolean => (e === 'neblina' ? temNeblinaPintada : temPincelDoEfeito(pintado, e))
   const ligadaNoMapa = (e: EfeitoDoPainel): boolean => (e === 'neblina' ? neblina.ligada : efeitoDoMapa(comAmbiente, e).ligada)
 
@@ -147,7 +153,7 @@ export function AmbienteControls() {
           </button>
         ))}
       </div>
-      <p className="lb-field__hint">{SOBRE[efeito]}</p>
+      <p className="lb-field__hint">{gas ? SOBRE_O_GAS : SOBRE[efeito]}</p>
       {efeito === 'neblina' ? <MapaInteiroDaNeblina /> : <MapaInteiroDoEfeito efeito={efeito} />}
       <PincelDoAmbiente efeito={efeito} temPintada={temPintada(efeito)} />
       <VentoDaCena />
@@ -291,7 +297,7 @@ function MapaInteiroDoEfeito({ efeito }: { efeito: EfeitoDoAmbiente }) {
           semCor="Normal"
           corDeSempre={COR_DE_SEMPRE.fumaca}
           disabled={!atual.ligada}
-          dica="Com cor, a fumaça vira um gás rente ao chão, na cena inteira, mesmo com fogo no mapa."
+          dica="Com cor, a fumaça vira um gás rente ao chão."
           onChange={(cor) => setAmbiente({ fumaca: { ligada: true, intensidade: atual.intensidade, cor } }, 'fumaca-cor')}
         />
       )}

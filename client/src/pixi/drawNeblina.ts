@@ -64,6 +64,13 @@ export const AJUSTE_DA_NEBLINA = {
   } satisfies Record<Periodo, readonly [number, number, number]>,
   /** Quanto da cor PRÓPRIA aparece em cada período: ela escurece de leve, e continua sendo a cor que o mestre escolheu. */
   brilhoDaCorPropria: { dia: 1, tarde: 0.95, noite: 0.85 } satisfies Record<Periodo, number>,
+  /** A chave do mapa inteiro COM COR cobre um pouco menos que a branca: o nome da ficha continua legível no máximo. */
+  forcaDaInteiraComCor: 0.78,
+  /** PINCEL COM COR: quanto a mais ele cobre (1 = como o sem cor), e quanto o ruído rasga a beirada (0 = degradê liso). */
+  reforcoDoPincelComCor: 1.35,
+  rasgoDoPincelComCor: 1.1,
+  /** Até quantas casas uma cor do pincel entra na vizinha, onde as duas se encostam. */
+  linguaEntreCoresEmCasas: 1.7,
   /** Quanto a bruma leva para aparecer (ms) quando a cena ganha neblina, e para sumir quando perde. */
   aparecerMs: 900,
   sumirMs: 300,
@@ -127,9 +134,15 @@ uniform sampler2D uMascaraDaCor;
 // AMBIENTE (lib/abrigoDoAmbiente.ts): o abrigo do ar (alfa = casa fechada, menos o degradê da
 // porta aberta). xy = largura e altura do mapa; z = tem abrigo (0 = a neblina de sempre, igual).
 uniform sampler2D uAr;
+// w = a chave do mapa inteiro tem cor própria (0 ou 1).
 uniform vec4 uAbrigo;
 out vec4 finalColor;
 const mat2 GIRO = mat2(0.8, -0.6, 0.6, 0.8);
+const float REFORCO = ${AJUSTE_DA_NEBLINA.reforcoDoPincelComCor.toFixed(3)};
+const float RASGO = ${AJUSTE_DA_NEBLINA.rasgoDoPincelComCor.toFixed(3)};
+const float CASAS_DA_LINGUA = ${AJUSTE_DA_NEBLINA.linguaEntreCoresEmCasas.toFixed(3)};
+const float INTEIRA_COM_COR = ${AJUSTE_DA_NEBLINA.forcaDaInteiraComCor.toFixed(3)};
+const float LADRILHO = ${AJUSTE_DA_NEBLINA.ladrilhoEmCelulas.toFixed(1)};
 void main() {
   vec2 p = vPos * uMapa.x;
   float largo = texture(uRuido, GIRO * p * 0.41 + uDeriva.xy).g;
@@ -138,7 +151,9 @@ void main() {
   float fino = texture(uRuido, GIRO * p * 2.17 + uDetalhe.xy + torcao * 1.7).g;
   float area = uMapa.y;
   float densidade = uDetalhe.z;
-  vec3 cor = uCorInteira.rgb;
+  // Com cor própria, o tom varia com o ruído: fechada no máximo, ela continua névoa, e não uma chapa pintada.
+  vec3 cor = uCorInteira.rgb * mix(1.0, 0.72 + 0.46 * smoothstep(0.3, 0.68, medio * 0.65 + fino * 0.35), uAbrigo.w);
+  float reforco = mix(1.0, INTEIRA_COM_COR, uAbrigo.w);
   if (uMapa.w > 0.5) {
     // Máscara pré-multiplicada: a = força pintada, r = densidade * força.
     vec2 lugar = (vPos - uCaixaDaMascara.xy) * uCaixaDaMascara.zw;
@@ -148,11 +163,22 @@ void main() {
     if (soma > 0.0001) densidade = clamp((area * densidade + m.r) / soma, 0.0, 1.0);
     if (m.a > 0.0001) {
       vec3 doPincel = uCor;
+      float tingido = 0.0;
       if (uCorInteira.w > 0.5) {
-        vec4 c = texture(uMascaraDaCor, lugar);
+        // Lida um pouco fora do lugar, pelo ruído: onde duas cores se encostam, uma entra na outra aos farrapos, sem faixa cinza.
+        vec2 desvio = vec2(medio - 0.5, fino - 0.5) * CASAS_DA_LINGUA / (uMapa.x * LADRILHO) * uCaixaDaMascara.zw;
+        vec4 c = texture(uMascaraDaCor, lugar + desvio);
+        vec4 aqui = texture(uMascaraDaCor, lugar);
+        // A cor vem do vizinho; a força, daqui: o desvio não apaga nem cria névoa.
+        c = c.a > 0.02 ? c * (aqui.a / c.a) : aqui;
         float semCor = max(m.a - c.a, 0.0);
         doPincel = (uCor * semCor + c.rgb * uBordaMedia.w) / (semCor + c.a);
+        tingido = clamp(c.a / m.a, 0.0, 1.0);
       }
+      // Com cor, a beirada rasga com o ruído (a do pincel sem cor continua macia) e a mancha cobre mais.
+      float rasgada = clamp(m.a + (medio * 0.6 + fino * 0.4 - 0.5) * RASGO * 4.0 * m.a * (1.0 - m.a), 0.0, 1.0);
+      reforco = mix(reforco, REFORCO, tingido * smoothstep(area, area + 0.05, m.a));
+      m.a = mix(m.a, rasgada, tingido);
       // O pincel mais forte que a chave manda na cor; na beirada macia dele, as duas se misturam.
       cor = mix(cor, doPincel, m.a / max(area, m.a));
     }
@@ -162,7 +188,7 @@ void main() {
     ? mix(uBordas.xy, uBordaMedia.xy, densidade * 2.0)
     : mix(uBordaMedia.xy, uBordas.zw, densidade * 2.0 - 1.0);
   float bruma = smoothstep(bordas.x, bordas.y, largo * 0.5 + medio * 0.35 + fino * 0.15);
-  float a = area * mix(uBordaMedia.z * densidade, 1.0, bruma) * uMapa.z * uDetalhe.w;
+  float a = area * mix(uBordaMedia.z * densidade, 1.0, bruma) * uMapa.z * reforco * uDetalhe.w;
   if (uAbrigo.z > 0.5) a *= 1.0 - texture(uAr, clamp(vPos / uAbrigo.xy, 0.0, 1.0)).a;
   if (a <= 0.003) discard;
   finalColor = vec4(cor * a, a) * uColor.a;
@@ -255,7 +281,8 @@ export function pixelsDoRuido(lado = LADO_DO_RUIDO): Uint8Array {
   return px
 }
 
-function texturaDoRuido(): TextureSource {
+/** Uma textura de ruído nova (quem pede é dono e destrói): a da neblina e a do gás do perigo (`gasDoPerigo.ts`). */
+export function texturaDoRuido(): TextureSource {
   return new BufferImageSource({
     resource: pixelsDoRuido(),
     width: LADO_DO_RUIDO,
@@ -602,6 +629,8 @@ export function createNeblinaRenderer(
     const inteira = ajustes.uniforms.uCorInteira as Float32Array
     inteira.set(corInteira === undefined ? AJUSTE_DA_NEBLINA.cor[periodo] : fracoesDaCor(corInteira).map((v) => v * brilho))
     inteira[3] = temCorPintada ? 1 : 0
+    const abrigo = ajustes.uniforms.uAbrigo as Float32Array
+    abrigo[3] = corInteira === undefined ? 0 : 1
     const media = ajustes.uniforms.uBordaMedia as Float32Array
     media[3] = brilho
   }

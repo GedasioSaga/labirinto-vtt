@@ -15,7 +15,6 @@ import { findTapTarget, type TapTarget } from '../tapTarget'
 import { findOtherTokenAt, findTappedOtherToken } from '../tokenCard'
 import { DOOR_TAP_TOLERANCE_PX } from './constantes'
 import { RAIO_DO_PAPEL_EM_CASAS, SEM_PAPEIS, visibleWalls } from './chaoDoMapa'
-import { roomLabelObstacles } from './fichas'
 import { type FichaNaTela } from './props'
 import type { Scene } from './cena'
 import type { ContextoDaVista } from './contexto'
@@ -206,7 +205,7 @@ export function criarToquesNaTela(
       if (lugar !== undefined && hasEnterText(lugar.room)) return lugar.id
     }
     const rotulos = regioesSemPilula(regioesComContagem(visibleRegions(map.regions, map.hiddenLayers)), nomesDosLugaresLigados(map))
-    const region = findRoomLabelAt(rotulos, point, map.grid, scene.camera.scale, roomLabelObstacles(map))
+    const region = findRoomLabelAt(rotulos, point, map.grid, scene.camera.scale, scene.obstaculosDosNomes)
     return region !== null && hasEnterText(region.room) ? region.id : null
   }
 

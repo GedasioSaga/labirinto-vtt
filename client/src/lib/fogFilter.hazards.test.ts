@@ -88,15 +88,15 @@ describe('filterMapForPlayer — zona de perigo', () => {
     expect(fumo.hazards.map((h) => h.kind)).toEqual(['fumaca'])
   })
 
-  it('encostada na parede de um salão enfumaçado: o salão se desenha pela visão que entra, a fumaça não, e o host sabe que Ana está na fumaça', () => {
+  it('encostada na parede de um salão enfumaçado: o salão e a fumaça em que ela está se desenham, e o host sabe que Ana está na fumaça', () => {
     const salao = sala('salao', 0, 1500)
     const map = torre({ regions: [salao], tokens: [ficha('ana', 400, 20)], hazards: [zona('z1', 'fumaca', ['salao'])] })
     const view = filterMapForPlayer({ ...map, walls: [] }, 'p1', DONOS, RAIO)
     // A visão de 2 quadrados não alcança amostra do salão, mas entra nele: o
-    // salão sai (SALA VISTA PELA FRESTA, `fogFilter.salaPelaFresta.test.ts`);
-    // o polígono do perigo, não.
+    // salão sai (SALA VISTA PELA FRESTA, `fogFilter.salaPelaFresta.test.ts`).
+    // A fumaça também: Ana está dentro dela. Até 14/12/2026 não saía, e ela sumia da tela de quem andava na fumaça.
     expect(view.map.regions.map((r) => r.id)).toEqual(['salao'])
-    expect(view.hazards).toEqual([])
+    expect(view.hazards).toEqual([{ kind: 'fumaca', points: salao.points }])
     expect(view.hazardsHere).toEqual([{ tokenId: 'ana', kind: 'fumaca' }])
   })
 

@@ -5,13 +5,13 @@ import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '..
 import type { Exploration } from '../../lib/exploration'
 import { corposComTextura, espessuraDoMaterial, faixasDaParede, paredeComMaterial, type CorpoDaParede } from '../../lib/faixasDaParede'
 import type { PlayerHazard } from '../../lib/hazards'
-import { drawHazardAreas } from '../../pixi/drawHazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import { drawAreaTriggers } from '../../pixi/drawAreaTriggers'
 import { wallLetsSightThrough } from '../../lib/visibility'
 import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
 import { paredesVisiveis } from '../../regras/camadas'
 import type { Scene } from './cena'
+import { gasDaPenumbra } from './gasNaCena'
 
 /**
  * As PAREDES COM TEXTURA que a névoa mostra inteiras (achado N1 da caça de
@@ -130,7 +130,7 @@ export function paredesDaPenumbra(scene: Scene, map: MapData, vision: RegionPoin
 }
 
 /** Depois de `redrawFog`: a penumbra refaz os campos quando as máscaras (ou as paredes) mudaram. */
-export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, olhares: readonly OlharDaVisao[] | undefined): void {
+export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, olhares: readonly OlharDaVisao[] | undefined, perigos: readonly PlayerHazard[]): void {
   const penumbra = scene.penumbra
   if (penumbra === null) return
   const memo = scene.olharesDaPenumbra
@@ -146,6 +146,7 @@ export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoin
     temVisao: vision.some((poly) => poly.length >= 3),
     olhos: separados.olhos,
     luzes: separados.luzes,
+    gas: gasDaPenumbra(scene, perigos, olhares),
   })
 }
 
@@ -153,18 +154,28 @@ export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoin
  * ZONA DE PERIGO na tela do jogador. O host só manda a sala tomada que ele
  * enxerga agora; a máscara da visão ainda corta o desenho na borda do anel,
  * para o perigo aparecer SÓ onde ele enxerga — a parte da sala fora do alcance
- * da lanterna continua sem nada pintado.
+ * da lanterna continua sem nada pintado. A exceção é a fumaça COM COR da sala
+ * em que a ficha dele está (`pixi/gasDoPerigo.ts`, acima da penumbra): ela enche
+ * a sala, escurece longe da ficha, e o nunca visto continua preto por cima dela.
  */
-export function redrawHazards(scene: Scene, hazards: readonly PlayerHazard[], vision: RegionPoint[][]): void {
-  if (hazards === scene.lastHazards && vision === scene.lastHazardsVision) return
+export function redrawHazards(
+  scene: Scene,
+  hazards: readonly PlayerHazard[],
+  vision: RegionPoint[][],
+  modo: { grid: number; olhares: readonly OlharDaVisao[] | undefined; animar: boolean; leve: boolean },
+): void {
+  const chaveDoModo = `${modo.grid}|${modo.animar}|${modo.leve}`
+  if (hazards === scene.lastHazards && vision === scene.lastHazardsVision && chaveDoModo === scene.lastHazardsModo) return
   scene.lastHazards = hazards
   scene.lastHazardsVision = vision
-  drawHazardAreas(scene.hazards, hazards)
+  scene.lastHazardsModo = chaveDoModo
+  scene.hazards.desenhar({ areas: hazards, grid: modo.grid, olhos: modo.olhares ?? [], animar: modo.animar, leve: modo.leve })
   scene.hazardsMask.clear()
   const rings = vision.filter((poly) => poly.length >= 3)
   for (const ring of rings) scene.hazardsMask.poly(ring, true).fill({ color: 0xffffff })
-  scene.hazards.visible = hazards.length > 0 && rings.length > 0
-  scene.hazardsCount = scene.hazards.visible ? hazards.length : 0
+  scene.hazards.camada.visible = hazards.length > 0 && rings.length > 0
+  scene.hazards.daSala.visible = scene.hazards.camada.visible
+  scene.hazardsCount = scene.hazards.camada.visible ? hazards.length : 0
 }
 
 /**

@@ -412,7 +412,9 @@ function recorteDoGrupo(
    *
    * Do resto, o DESENHO (`hazards`) sai quando a própria Sala saiu no recorte e
    * alguma amostra do interior está na visão AGORA — regra das entidades que
-   * se movem. E `hazardsHere` lista o perigo das salas onde está uma ficha do
+   * se movem — ou a ficha dele está LÁ DENTRO: a fumaça encolhe a visão a 2
+   * casas, e ela sumia da tela assim que a ficha saía do meio do salão
+   * (14/12/2026). E `hazardsHere` lista o perigo das salas onde está uma ficha do
    * jogador, visível ou não: na fumaça a visão encolhe e pode não alcançar
    * amostra nenhuma de um salão, mas quem está dentro sabe que está. Esse
    * campo é do host (decide o aviso) e não vai pela rede. A regra de o mestre
@@ -424,10 +426,9 @@ function recorteDoGrupo(
   for (const hazard of hazardsOf(map)) {
     for (const room of hazardRooms(map, hazard)) {
       if (hazardHiddenByMaster(room)) continue
-      for (const t of ownTokens) {
-        if (pointInRing({ x: t.x, y: t.y }, room.points)) hazardsHere.push({ tokenId: t.id, kind: hazard.kind })
-      }
-      if (!sentRooms.has(room.id) || !isShapeVisible(interiorSamples(room.points, room.points))) continue
+      const dentro = ownTokens.filter((t) => pointInRing({ x: t.x, y: t.y }, room.points))
+      for (const t of dentro) hazardsHere.push({ tokenId: t.id, kind: hazard.kind })
+      if (!sentRooms.has(room.id) || (dentro.length === 0 && !isShapeVisible(interiorSamples(room.points, room.points)))) continue
       hazards.push({ kind: hazard.kind, points: room.points.map((p) => ({ x: p.x, y: p.y })), ...(hazard.cor === undefined ? {} : { cor: hazard.cor }) })
     }
   }

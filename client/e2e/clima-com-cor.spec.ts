@@ -4,18 +4,19 @@
 // O QUE PROVA, pelo pixel das duas telas (a média de um recorte do chão, contra o mesmo recorte antes):
 //   1. Névoa roxa no mapa inteiro: o chão puxa para o roxo no mestre e na jogadora; "Normal" devolve a cor de antes.
 //   2. Duas pinceladas, uma roxa e uma verde: cada ponta fica da cor dela, sem uma tomar a outra.
-//   3. Perigo de fumaça com cor na sala: a sala da jogadora fica rosa, e o "Avançar" leva a cor para a sala seguinte.
-//   4. Fumaça do clima com cor: sobe da cena inteira.
+//   3. Perigo de fumaça com cor na sala: a sala inteira fica rosa nas duas telas (na da jogadora, também além das 2 casas),
+//      as manchas andam, o "Avançar" leva a cor para a sala seguinte, e a ficha escondida na fumaça continua escondida.
+//   4. Gás roxo do clima por cima da fumaça rosa: o roxo aparece sobre o rosa.
+//   5. Fumaça do clima com cor, verde: sobe da cena inteira.
 //
 // COMO RODAR: npx playwright test e2e/clima-com-cor.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): CLIMA_PROVAS=<pasta fora do repositório>
-import { mkdirSync } from 'node:fs'
-import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ficha, torre } from '../src/lib/__fixtures__/hazardTower'
 import { serializeMap } from '../src/lib/mapFile'
-import type { MapData } from '../src/types/map'
+import type { MapData, Prop } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
+import { corNoChao, fotoEm, naTela, type Cor } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
@@ -32,14 +33,29 @@ const PROVAS = process.env.CLIMA_PROVAS ?? ''
 /** A névoa aparece em 0,9 s e sai em 0,3 s; o recorte leva um tempo até a jogadora. */
 const ASSENTAR_MS = 2500
 
-type Cor = [number, number, number]
+/** Um baú de uma casa, pelo centro. */
+const bau = (id: string, x: number, y: number): Prop => ({ id, src: '', x: x - 25, y: y - 25, width: 50, height: 50, linkedMapPath: null, mobilia: 'bau' })
 
+// A sala da Lara tem o que ela deveria reconhecer DENTRO do gás, até 2 casas: um baú a 1 casa, outro a 2, uma escada logo
+// acima, a Nina ao lado e, andando, a porta da esquerda. O baú e o Vulto a 4 casas são o contrário: o gás os esconde.
 function mapa(): MapData {
-  const base = torre({ abertaBC: true, tokens: [ficha('lara', 750, 200, { name: LARA, color: '#e0c060' })] }, CHAVE_DO_MAPA)
+  const base = torre(
+    {
+      abertaBC: true,
+      tokens: [
+        ficha('lara', 750, 200, { name: LARA, color: '#e0c060' }),
+        ficha('nina', 825, 150, { name: 'Nina', color: '#60c080' }),
+        ficha('vulto', 950, 120, { name: 'Vulto', color: '#6080c0' }),
+      ],
+    },
+    CHAVE_DO_MAPA,
+  )
   return {
     ...base,
     name: AVENTURA,
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: 750, cy: 200, w: 1500, h: 400 }, op: 'add', modifiers: {} }],
+    props: [bau('bau-a-1', 800, 235), bau('bau-a-2', 750, 300), bau('bau-a-4', 950, 225)],
+    stairs: [{ id: 'escada', shape: 'straight', direction: 'up', segments: [{ x1: 750, y1: 155, x2: 750, y2: 75 }], stepWidth: 50 }],
   }
 }
 
@@ -52,45 +68,42 @@ function disco(): Record<string, string> {
   }
 }
 
-/** O ponto da tela de um ponto do mapa (em px do mapa), pela câmera que o mapa publica. */
-async function naTela(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const canvas = page.locator('canvas[data-camera]').first()
-  await expect(canvas).toHaveAttribute('data-camera', /\d/)
-  const [cx, cy, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
-  const caixa = await canvas.boundingBox()
-  if (caixa === null || cx === undefined || cy === undefined || escala === undefined) throw new Error('sem mapa na tela')
-  return { x: caixa.x + cx + x * escala, y: caixa.y + cy + y * escala }
-}
-
-/** A cor média de um quadrado de 40 px da tela em volta do ponto do mapa. */
-async function corNoChao(page: Page, x: number, y: number): Promise<Cor> {
-  const meio = await naTela(page, x, y)
-  const png = await page.screenshot({ clip: { x: meio.x - 20, y: meio.y - 20, width: 40, height: 40 } })
-  return page.evaluate(async (b64) => {
-    const img = new Image()
-    img.src = `data:image/png;base64,${b64}`
-    await img.decode()
-    const tela = document.createElement('canvas')
-    tela.width = img.width
-    tela.height = img.height
-    const g = tela.getContext('2d')
-    if (g === null) throw new Error('sem canvas 2d')
-    g.drawImage(img, 0, 0)
-    const d = g.getImageData(0, 0, tela.width, tela.height).data
-    const soma: [number, number, number] = [0, 0, 0]
-    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += d[i + c] ?? 0
-    const n = d.length / 4
-    return [soma[0] / n, soma[1] / n, soma[2] / n] as [number, number, number]
-  }, png.toString('base64'))
-}
-
 /** Quanto a cor puxa para o roxo e o rosa (positivo) ou para o verde (negativo): vermelho e azul contra o verde. */
 const puxaParaORoxo = ([r, g, b]: Cor): number => (r + b) / 2 - g
 
-async function foto(page: Page, nome: string): Promise<void> {
+/** O mesmo, na média de três pontos da pincelada: a névoa anda, e num ponto só ela pode estar rala naquele instante. */
+async function puxaNaPincelada(page: Page, x: number): Promise<number> {
+  let soma = 0
+  for (const y of [240, 300, 350]) soma += puxaParaORoxo(await corNoChao(page, x, y))
+  return soma / 3
+}
+
+/** A cor de quatro pontos da sala, em fila: o gás que anda muda pelo menos um deles. */
+async function manchas(page: Page): Promise<number[]> {
+  const lidas: number[] = []
+  for (const [x, y] of [[560, 80], [640, 330], [820, 340], [880, 60]] as const) lidas.push(...(await corNoChao(page, x, y)))
+  return lidas
+}
+
+const foto = (page: Page, nome: string): Promise<void> => fotoEm(PROVAS, page, nome)
+
+/** O gás anda: a mesma tela de 6 em 6 segundos (só com CLIMA_PROVAS), para ver se alguma hora ele fecha um círculo em volta da ficha. */
+async function sequencia(page: Page, nome: string, vezes: number): Promise<void> {
   if (PROVAS === '') return
-  mkdirSync(PROVAS, { recursive: true })
-  await page.screenshot({ path: path.join(PROVAS, `${nome}.png`) })
+  for (let i = 1; i <= vezes; i += 1) {
+    await foto(page, `${nome}-${i}`)
+    if (i < vezes) await page.waitForTimeout(6000)
+  }
+}
+
+/** A jogadora arrasta a própria ficha de um ponto do mapa a outro. */
+async function andar(page: Page, de: { x: number; y: number }, para: { x: number; y: number }): Promise<void> {
+  const a = await naTela(page, de.x, de.y)
+  const b = await naTela(page, para.x, para.y)
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i += 1) await page.mouse.move(a.x + ((b.x - a.x) * i) / 10, a.y + ((b.y - a.y) * i) / 10)
+  await page.mouse.up()
 }
 
 const cores = (page: Page, rotulo: string): Locator => page.getByRole('radiogroup', { name: rotulo, exact: true })
@@ -115,7 +128,7 @@ test.afterEach(async () => {
 })
 
 test('a névoa, o pincel, o perigo e a fumaça com cor aparecem iguais no mestre e na jogadora', async ({ page: mestre, browser, baseURL }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(600_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
@@ -144,6 +157,12 @@ test('a névoa, o pincel, o perigo e a fumaça com cor aparecem iguais no mestre
   await foto(lara, '1-jogadora-nevoa-roxa')
   expect(puxaParaORoxo(await corNoChao(mestre, chao.x, chao.y)), 'a névoa do mestre deveria ser roxa').toBeGreaterThan(antesMestre + 12)
   expect(puxaParaORoxo(await corNoChao(lara, chao.x, chao.y)), 'a névoa da jogadora deveria ser roxa').toBeGreaterThan(antesLara + 12)
+  // A força de uso normal: as manchas aparecem e o chão se lê.
+  await mestre.getByLabel('Intensidade', { exact: true }).nth(0).fill('50')
+  await mestre.getByLabel('Densidade', { exact: true }).nth(0).fill('50')
+  await mestre.waitForTimeout(ASSENTAR_MS)
+  await foto(mestre, '1b-mestre-nevoa-roxa-na-metade')
+  await foto(lara, '1b-jogadora-nevoa-roxa-na-metade')
   await cores(mestre, 'Cor').getByRole('radio', { name: 'Normal' }).click()
   await mestre.waitForTimeout(ASSENTAR_MS)
   expect(Math.abs(puxaParaORoxo(await corNoChao(lara, chao.x, chao.y)) - antesLara), '"Normal" deveria tirar o roxo').toBeLessThan(8)
@@ -161,10 +180,36 @@ test('a névoa, o pincel, o perigo e a fumaça com cor aparecem iguais no mestre
   await foto(mestre, '2-mestre-pincel-roxo-e-verde')
   await foto(lara, '2-jogadora-pincel-roxo-e-verde')
   for (const [quem, page, antes] of [['mestre', mestre, antesMestre], ['jogadora', lara, antesLara]] as const) {
-    expect(puxaParaORoxo(await corNoChao(page, 595, 300)), `${quem}: a pincelada da esquerda deveria ser roxa`).toBeGreaterThan(antes + 8)
-    expect(puxaParaORoxo(await corNoChao(page, 900, 300)), `${quem}: a pincelada da direita deveria ser verde`).toBeLessThan(antes - 8)
+    expect(await puxaNaPincelada(page, 595), `${quem}: a pincelada da esquerda deveria ser roxa`).toBeGreaterThan(antes + 8)
+    expect(await puxaNaPincelada(page, 900), `${quem}: a pincelada da direita deveria ser verde`).toBeLessThan(antes - 8)
   }
   await mestre.getByRole('button', { name: /^Apagar/ }).last().click()
+  // As duas encostadas: na beira, uma cor passa para a outra.
+  await pincel.getByRole('radio', { name: 'Roxa' }).click()
+  await pintar(mestre, { x: 600, y: 90 }, { x: 610, y: 330 })
+  await pincel.getByRole('radio', { name: 'Verde' }).click()
+  await pintar(mestre, { x: 690, y: 90 }, { x: 680, y: 330 })
+  await mestre.waitForTimeout(ASSENTAR_MS)
+  await foto(mestre, '2b-mestre-pinceladas-encostadas')
+  await foto(lara, '2b-jogadora-pinceladas-encostadas')
+  await mestre.getByRole('button', { name: /^Apagar/ }).last().click()
+
+  const fichasDaLara = (): Promise<string | null> => lara.locator('[data-tokens-count]').first().getAttribute('data-tokens-count')
+  expect(await fichasDaLara(), 'sem fumaça, a Lara vê a Nina e o Vulto').toBe('3')
+
+  /** A Lara vai até a porta da esquerda e volta: a porta a 2 casas e a 1 casa, dentro do gás. */
+  const naPorta = async (cor: string): Promise<void> => {
+    if (PROVAS === '') return
+    let aqui = { x: 750, y: 200 }
+    for (const [x, casas] of [[600, 2], [550, 1]] as const) {
+      await andar(lara, aqui, { x, y: 200 })
+      aqui = { x, y: 200 }
+      await lara.waitForTimeout(ASSENTAR_MS)
+      await foto(lara, `3e-jogadora-${cor}-porta-a-${casas}`)
+    }
+    await andar(lara, aqui, { x: 750, y: 200 })
+    await lara.waitForTimeout(ASSENTAR_MS)
+  }
 
   // 3. O perigo da sala da Lara em rosa; "Avançar" leva a cor para a sala C, que a Lara vê pela porta aberta.
   await mestre.getByRole('button', { name: 'Selecionar', exact: true }).click()
@@ -172,25 +217,82 @@ test('a névoa, o pincel, o perigo e a fumaça com cor aparecem iguais no mestre
   await mestre.mouse.click(naSala.x, naSala.y)
   await mestre.getByRole('button', { name: 'Perigo', exact: true }).click()
   await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Fumaça' }).click()
-  await cores(mestre, 'Cor do perigo').getByRole('radio', { name: 'Rosa' }).click()
+  await cores(mestre, 'Cor do perigo').getByRole('radio', { name: 'Roxa' }).click()
   await mestre.getByRole('button', { name: 'Avançar um passo' }).click()
+  await mestre.waitForTimeout(ASSENTAR_MS)
+  await foto(mestre, '3-mestre-perigo-roxo')
+  await sequencia(lara, '3-jogadora-perigo-roxo', 4)
+  await naPorta('roxo')
+  await cores(mestre, 'Cor do perigo').getByRole('radio', { name: 'Rosa' }).click()
   await mestre.waitForTimeout(ASSENTAR_MS)
   await foto(mestre, '3-mestre-perigo-rosa')
   await foto(lara, '3-jogadora-perigo-rosa')
   expect(puxaParaORoxo(await corNoChao(mestre, chao.x, chao.y)), 'o perigo do mestre deveria ser rosa').toBeGreaterThan(antesMestre + 8)
   expect(puxaParaORoxo(await corNoChao(mestre, 1250, 320)), 'a cor deveria andar com o perigo').toBeGreaterThan(antesMestre + 8)
-  // Dentro da fumaça ela enxerga só 2 casas: o chão ao lado da ficha.
   expect(puxaParaORoxo(await corNoChao(lara, 690, 200)), 'o perigo da jogadora deveria ser rosa').toBeGreaterThan(antesLara + 8)
+  // Dentro da fumaça ela enxerga só 2 casas, mas o gás enche a sala que ela já conhece; o Vulto, a 4 casas, some.
+  expect(puxaParaORoxo(await corNoChao(lara, 930, 320)), 'o gás deveria encher a sala da jogadora').toBeGreaterThan(antesLara + 5)
+  expect(await fichasDaLara(), 'a Nina, a 2 casas, aparece; o Vulto, a 4, dentro da fumaça, continua escondido').toBe('2')
+  const parado = await manchas(mestre)
+  await mestre.waitForTimeout(6000)
+  await foto(mestre, '3b-mestre-perigo-rosa-6s-depois')
+  await sequencia(lara, '3b-jogadora-perigo-rosa', 3)
+  const depois = await manchas(mestre)
+  expect(Math.max(...depois.map((v, i) => Math.abs(v - (parado[i] ?? 0)))), 'as manchas do gás deveriam andar').toBeGreaterThan(1)
+  // A ficha anda dentro da fumaça, até encostar na parede de baixo: o gás vai junto (ele sumia assim que ela saía do meio da sala).
+  await andar(lara, { x: 750, y: 200 }, { x: 650, y: 250 })
+  await lara.waitForTimeout(250)
+  await foto(lara, '3c-jogadora-rosa-andando')
+  await lara.waitForTimeout(ASSENTAR_MS)
+  expect(puxaParaORoxo(await corNoChao(lara, 880, 320)), 'o gás deveria seguir na tela de quem anda dentro dele').toBeGreaterThan(antesLara + 5)
+  await andar(lara, { x: 650, y: 250 }, { x: 650, y: 375 })
+  await lara.waitForTimeout(ASSENTAR_MS)
+  await foto(lara, '3d-jogadora-rosa-junto-da-parede')
+  await andar(lara, { x: 650, y: 375 }, { x: 750, y: 200 })
+  await lara.waitForTimeout(ASSENTAR_MS)
 
-  // 4. A fumaça do clima em verde, na cena inteira.
-  await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Nenhum' }).click()
+  await naPorta('rosa')
+  // O vapor com cor, no lugar da fumaça.
+  await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Vapor' }).click()
+  await cores(mestre, 'Cor do perigo').getByRole('radio', { name: 'Verde' }).click()
+  await mestre.waitForTimeout(ASSENTAR_MS)
+  await foto(mestre, '3f-mestre-vapor-com-cor')
+  await foto(lara, '3f-jogadora-vapor-com-cor')
+  await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Fumaça' }).click()
+  await mestre.waitForTimeout(ASSENTAR_MS)
+
+  // 4. O gás roxo do clima por cima da fumaça rosa, que é a cena do mapa novo.
   await mestre.getByRole('button', { name: 'Clima', exact: true }).click()
   await mestre.getByRole('radiogroup', { name: 'Efeito do clima' }).getByRole('radio', { name: /^Fumaça/ }).click()
   await mestre.getByText('Fumaça no mapa inteiro').click()
+  await cores(mestre, 'Cor').getByRole('radio', { name: 'Roxa' }).click()
+  await mestre.waitForTimeout(2 * ASSENTAR_MS)
+  await foto(mestre, '4-mestre-gas-roxo-e-fumaca-rosa')
+  await sequencia(lara, '4-jogadora-gas-roxo-e-fumaca-rosa', 2)
+  if (PROVAS !== '') {
+    const forca = mestre.getByLabel('Intensidade', { exact: true }).nth(0)
+    const antes = await forca.inputValue()
+    for (const valor of ['75', '100']) {
+      await forca.fill(valor)
+      await mestre.waitForTimeout(2 * ASSENTAR_MS)
+      await foto(mestre, `4b-mestre-gas-roxo-em-${valor}`)
+      await foto(lara, `4b-jogadora-gas-roxo-em-${valor}`)
+    }
+    await forca.fill(antes)
+  }
+
+  // 5. Sem o perigo, a fumaça do clima em verde, na cena inteira.
+  await mestre.getByRole('button', { name: 'Selecionar', exact: true }).click()
+  await mestre.mouse.click(naSala.x, naSala.y)
+  await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Nenhum' }).click()
+  await mestre.getByRole('button', { name: 'Clima', exact: true }).click()
+  await mestre.getByRole('radiogroup', { name: 'Efeito do clima' }).getByRole('radio', { name: /^Fumaça/ }).click()
   await cores(mestre, 'Cor').getByRole('radio', { name: 'Verde' }).click()
   await mestre.waitForTimeout(2 * ASSENTAR_MS)
-  await foto(mestre, '4-mestre-fumaca-verde')
-  await foto(lara, '4-jogadora-fumaca-verde')
+  await foto(mestre, '5-mestre-fumaca-verde')
+  await foto(lara, '5-jogadora-fumaca-verde')
+  await mestre.getByLabel('Intensidade', { exact: true }).nth(0).fill('100')
+  await mestre.waitForTimeout(2 * ASSENTAR_MS)
   // Os novelos andam: a média de quatro cantos da sala da Lara, em dois instantes.
   for (const [quem, page, antes] of [['mestre', mestre, antesMestre], ['jogadora', lara, antesLara]] as const) {
     let soma = 0

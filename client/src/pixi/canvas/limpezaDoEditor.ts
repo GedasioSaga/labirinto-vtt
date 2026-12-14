@@ -19,7 +19,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     fantasmaRenderer, fogos, gestoDaAgua, gestoDaNeblina, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
-    paredesPorNo, particulasDoMapa, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
+    paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
     soltarImpactoDasFichas, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
@@ -142,6 +142,8 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   // E a neblina (o ruído e a máscara dela).
   gestoDaNeblina.cancelar()
   neblinaDoEditor.destruir()
+  // E o gás do perigo (sai do relógio e solta o ruído dele).
+  perigosDasSalas.destruir()
   particulasDoMapa.destruir()
   // E as chamas das fogueiras (com as formas compartilhadas delas).
   propsRenderer.destruir()

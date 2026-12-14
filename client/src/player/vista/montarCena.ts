@@ -28,6 +28,7 @@ import { createCarimbosRenderer, LADO_DA_ARTE, TEXELS_DO_PEDACO } from '../../pi
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
 import { createNeblinaRenderer } from '../../pixi/drawNeblina'
+import { criarPerigosDasSalas } from '../../pixi/gasDoPerigo'
 import { aquecerAmbiente, createAmbienteRenderer } from '../../pixi/drawAmbiente'
 import { criarSomDaChuva } from '../../lib/sons/somDaChuva'
 import { juntarNeblinaEAmbiente } from '../../pixi/ambienteDoJogador'
@@ -35,6 +36,7 @@ import { criarParticulasDoMapa } from '../../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../../pixi/drawLights'
 import { criarMapaDeLuz, criarRevisao } from '../../pixi/mapaDeLuz'
 import { criarBorrao, criarMapaDePenumbra, penumbraCompila } from '../../pixi/mapaDePenumbra'
+import { porGasNaPenumbra } from './gasNaCena'
 import { acharCamadasQueFalham, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../../pixi/consertoDoQuadro'
 import { ALFA_DA_CONSTRUCAO_COM_FICHA_ATRAS } from '../../lib/mobilia/construcaoComFichaAtras'
 import { createChamasDasFogueiras, type ChamasDasFogueiras } from '../../pixi/chamasDasFogueiras'
@@ -156,9 +158,9 @@ export function montarCena(
   const roomNames = new Container()
   const textLabels = new Container()
   const lights = new Container()
-  const hazards = new Graphics()
+  const hazards = criarPerigosDasSalas({ renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion })
   const hazardsMask = new Graphics()
-  hazards.mask = hazardsMask
+  hazards.recortada.mask = hazardsMask
   const triggers = new Graphics()
   const fogUnknown = new Graphics()
   const knownMask = new Graphics()
@@ -495,7 +497,7 @@ export function montarCena(
     // Perigo acima da planta e da luz, ABAIXO da névoa, e ainda recortado
     // pela visão (`redrawHazards`): o jogador só vê o fogo onde enxerga.
     hazardsMask,
-    hazards,
+    hazards: hazards.camada,
     // Gatilho revelado: marca da planta, também ABAIXO da névoa.
     triggers,
     // PENUMBRA (sombras): o escuro macio e a tinta fria do lembrado, só escurecendo, sob o nunca visto e a zona oculta.
@@ -727,6 +729,7 @@ export function montarCena(
         menosMovimento: prefersReducedMotion,
       })
     : null
+  const nomesNoGas = porGasNaPenumbra(penumbraCamada, hazards, penumbra)
   // A luz macia (peça E) usa o borrão da penumbra; sem ela, a beira seca de antes.
   const mapaDeLuz = criarMapaDeLuz(app.renderer, { borrao: comPenumbra ? criarBorrao(app.renderer) : null })
   app.stage.eventMode = 'static'
@@ -884,9 +887,12 @@ export function montarCena(
     selosDosObjetos: pintorDosSelos,
     selosDosObjetosCount: 0,
     hazards,
+    nomesNoGas,
+    gasDaPenumbra: null,
     hazardsMask,
     lastHazards: null,
     lastHazardsVision: null,
+    lastHazardsModo: '',
     hazardsCount: 0,
     triggers,
     lastTriggers: null,
@@ -923,6 +929,7 @@ export function montarCena(
     lastSelosDasPortasKey: null,
     lastSeen,
     lastSeenMemory: EMPTY_LAST_SEEN,
+    obstaculosDosNomes: [],
     ghostViews: new Map(),
     lastSeenCount: 0,
     tokens,

@@ -482,6 +482,7 @@ export function criarCamadasDoMapa(
     redrawPinsForZoom(scene)
     redrawFarLights(scene)
     scene.roomNamesRenderer.setCameraScale(scene.camera.scale)
+    scene.nomesNoGas.renderer.setCameraScale(scene.camera.scale)
     scene.nomesDosLugares.setCameraScale(scene.camera.scale)
     // De perto, o corpo da nuvem esmaece (a sombra não): só opacidade.
     scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)

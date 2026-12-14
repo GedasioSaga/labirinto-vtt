@@ -23,7 +23,7 @@ import type { createCarimbosRenderer } from '../../drawCarimbos'
 import type { createConcealZonesRenderer } from '../../drawConcealZones'
 import { drawConveyorMarks } from '../../drawConveyors'
 import { drawFaccoes } from '../../drawFaccoes'
-import { drawHazardAreas } from '../../drawHazards'
+import type { PerigosDasSalas } from '../../gasDoPerigo'
 import type { createNomesDosLugaresRenderer } from '../../drawNomesDosLugares'
 import { drawPatrolRoutes } from '../../drawNpcPatrol'
 import { drawWatchCones } from '../../drawNpcWatch'
@@ -73,7 +73,8 @@ export interface ContextoDaMontagemDasFormas {
   readonly relevo: ReturnType<typeof createRelevoRenderer>
   readonly carimbos: ReturnType<typeof createCarimbosRenderer>
   readonly texturas: ReturnType<typeof createTexturasRenderer>
-  readonly hazardsGraphics: Graphics
+  readonly perigosDasSalas: PerigosDasSalas
+  readonly hazardsGraphics: Container
   readonly areaTriggersGraphics: Graphics
   readonly faccoesGraphics: Graphics
   readonly conveyorsGraphics: Graphics
@@ -219,7 +220,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
     // ZONA DE PERIGO: camada Salas escondida esconde a sala; o perigo dela vai junto.
     hazards: () => {
       const { map } = ctx.sceneState()
-      drawHazardAreas(ctx.hazardsGraphics, map.hiddenLayers.includes('salas') ? [] : hazardAreas(map))
+      ctx.perigosDasSalas.desenhar({ areas: map.hiddenLayers.includes('salas') ? [] : hazardAreas(map), grid: map.grid, animar: true })
     },
     // GATILHO DE ÁREA: gatilho de região em camada escondida sai junto com ela.
     areaTriggers: () => {

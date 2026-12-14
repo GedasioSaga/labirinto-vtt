@@ -38,6 +38,7 @@ import { tokenLabelObstacles, type LabelObstacle } from '../../pixi/drawRoomName
 import { applyTokenTouch } from '../tokenTouch'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
+import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
 import { rotuloDaFicha } from '../../lib/encontroMarcado'
 import { estaCongelada } from '../../regras/congelado'
 import { prefersReducedMotion } from './constantes'
@@ -116,9 +117,16 @@ export const TOKEN_LABEL_LINE_PER_FONT = 1.5
  * (o bico empurra o nome para baixo), medida no zoom 1: é a régua sem
  * compensação de zoom que escolhe o lugar do nome, que assim não anda enquanto
  * o jogador dá zoom. Desenho e toque usam esta mesma lista.
+ * `contornos`: os últimos avistamentos ("Ana · há 12 s") também ocupam o lugar deles.
  */
-export function roomLabelObstacles(map: MapData): LabelObstacle[] {
-  return map.tokens.flatMap((token) => {
+export function roomLabelObstacles(map: MapData, contornos: Iterable<LastSeenGhost> = []): LabelObstacle[] {
+  const doContorno = [...contornos].flatMap((ghost) => {
+    const radius = tokenRadius(ghost, map.grid)
+    const nameTop = tokenLabelTop(radius, false)
+    const name = lastSeenLabel(ghost, ghost.lostAt, true)
+    return tokenLabelObstacles({ x: ghost.x, y: ghost.y, radius, name, nameFontSize: LABEL_FONT_SIZE, nameTop, nameBottom: nameTop + LABEL_FONT_SIZE * TOKEN_LABEL_LINE_PER_FONT })
+  })
+  const dasFichas = map.tokens.flatMap((token) => {
     const radius = tokenRadius(token, map.grid)
     // O mesmo topo do nome que `syncFacingNib` usa: abaixo da barra de vida quando ela existe.
     const nameTop = tokenLabelTop(radius, readTokenHealth(token.health) !== null)
@@ -132,6 +140,7 @@ export function roomLabelObstacles(map: MapData): LabelObstacle[] {
       nameBottom: Math.max(facingLabelOffset(radius, 1, true), nameTop) + LABEL_FONT_SIZE * TOKEN_LABEL_LINE_PER_FONT,
     })
   })
+  return doContorno.length === 0 ? dasFichas : [...dasFichas, ...doContorno]
 }
 
 /**

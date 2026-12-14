@@ -1,4 +1,4 @@
-import { Container, Geometry, GlProgram, Graphics, GraphicsContext, Matrix, Mesh, RenderTexture, Shader, UniformGroup, type Renderer } from 'pixi.js'
+import { Container, Geometry, GlProgram, Graphics, GraphicsContext, Matrix, Mesh, RenderTexture, Shader, UniformGroup, type Renderer, type TextureSource } from 'pixi.js'
 import type { RegionPoint } from '../types/map'
 import { erroNoContexto } from './malhaDoTraco'
 
@@ -72,7 +72,12 @@ export const AJUSTE_DA_PENUMBRA = {
    * sala acesos não caírem (no canto o campo borrado fica perto de 0,25).
    */
   rampaDaLuz: [0, 0.25] as const,
+  /** Na sala tomada por gás, o escuro em volta da ficha só começa e termina aqui (em raios dela), já debaixo do gás fechado. */
+  claroNoGas: [1.8, 2.5] as const,
 } as const
+
+/** Quantas fichas dentro do gás o shader conhece. */
+export const FICHAS_NO_GAS = 4
 
 /** Quantos olhos o shader da queda conhece; os de depois ficam sem queda (como luz). */
 export const OLHOS_NA_QUEDA = 8
@@ -353,6 +358,11 @@ void main() {
  * não ser onde o canal B (luz, fresta, vislumbre) cobre:
  * `v * max(q, luz)`. Só escurece (multiplica por no máximo 1); sem olhos, `v`
  * fica o de antes.
+ *
+ * O GÁS COM COR (`gasDoPerigo.ts`): na sala tomada (também no canal B), quem
+ * escurece é o gás, e não a borda redonda do alcance, que o recortava numa
+ * bola. `uNoGas[i]` = x, y, raio da ficha e 1 se ela existe: em volta dela o
+ * escuro só começa longe, onde o gás já fechou. Vale nos dois modos.
  */
 const FATOR = `#version 300 es
 precision highp float;
@@ -367,6 +377,7 @@ uniform vec4 uRegua;
 uniform float uModo;
 uniform vec4 uOlhos[${OLHOS_NA_QUEDA}];
 uniform float uNOlhos;
+uniform vec4 uNoGas[${FICHAS_NO_GAS}];
 out vec4 finalColor;
 void main() {
   vec4 c = texture(uCampos, (vPos - uCampo.xy) * uCampo.zw);
@@ -385,6 +396,14 @@ void main() {
       v *= max(q, luz);
     }
     f = (uTinta + (1.0 - uTinta) * v) * k;
+  }
+  if (uNoGas[0].w > 0.5) {
+    float claro = 0.0;
+    for (int i = 0; i < ${FICHAS_NO_GAS}; i++) {
+      if (uNoGas[i].w < 0.5) break;
+      claro = max(claro, 1.0 - smoothstep(${AJUSTE_DA_PENUMBRA.claroNoGas[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.claroNoGas[1].toFixed(3)}, distance(vPos, uNoGas[i].xy) / max(uNoGas[i].z, 1.0)));
+    }
+    f = mix(f, vec3(k), claro * smoothstep(${AJUSTE_DA_PENUMBRA.rampaDaLuz[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.rampaDaLuz[1].toFixed(3)}, c.b));
   }
   if (uRegua.z < 1.0) {
     vec2 a = (vPos - uCaixaAntes.xy) * uCaixaAntes.zw;
@@ -507,6 +526,13 @@ export interface CamposDaPenumbra {
   /** QUEDA DO ALCANCE (`separarOlhares`): os olhos que caem e os anéis que seguram a queda (canal B). Vazios = sem queda. */
   olhos: readonly OlhoDaPenumbra[]
   luzes: readonly RegionPoint[][]
+  /** As salas tomadas por gás com cor e as fichas do jogador dentro delas; ausente = nenhuma. */
+  gas?: GasNaPenumbra
+}
+
+export interface GasNaPenumbra {
+  salas: readonly RegionPoint[][]
+  fichas: readonly OlhoDaPenumbra[]
 }
 
 export interface MedidasDaPenumbra {
@@ -521,6 +547,8 @@ export interface MedidasDaPenumbra {
 
 export interface MapaDePenumbra {
   readonly medidas: MedidasDaPenumbra
+  /** Os campos borrados (o G é o conhecido) e o grupo que diz onde eles caem no mundo (`uCampo`): o gás do perigo os lê. */
+  readonly campos: { textura: TextureSource; grupo: UniformGroup }
   /** O brilho do lembrado (painel do jogador): só troca um número. */
   definirBrilho(brilho: number): void
   /**
@@ -571,6 +599,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   const borrado = novaTextura(1, 1)
   const contextoDasParedes = new GraphicsContext()
   const contextoDasLuzes = new GraphicsContext()
+  const contextoDoGas = new GraphicsContext()
   const palcoDosCampos = new Container()
   const campo = (contexto: GraphicsContext, cor: number): Graphics => {
     const g = new Graphics(contexto)
@@ -584,6 +613,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     campo(opcoes.conhecido, 0x00ff00),
     campo(contextoDasParedes, 0x00ff00),
     campo(contextoDasLuzes, 0x0000ff),
+    campo(contextoDoGas, 0x0000ff),
   )
 
   // A foto do escuro de antes (px físicos da tela) e a de troca.
@@ -598,6 +628,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     uRegua: { value: new Float32Array([AJUSTE_DA_PENUMBRA.rampa[0], AJUSTE_DA_PENUMBRA.rampa[1], 1, 0]), type: 'vec4<f32>' },
     uOlhos: { value: new Float32Array(4 * OLHOS_NA_QUEDA), type: 'vec4<f32>', size: OLHOS_NA_QUEDA },
     uNOlhos: { value: 0, type: 'f32' },
+    uNoGas: { value: new Float32Array(4 * FICHAS_NO_GAS), type: 'vec4<f32>', size: FICHAS_NO_GAS },
   })
   const geometria = quadrilatero()
   const shaderDoModo = (modo: number): Shader =>
@@ -705,6 +736,16 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     regua.uniforms.uNOlhos = usados.length
   }
 
+  /** O GÁS COM COR: a sala dele no canal B e as fichas de dentro no shader. */
+  function aplicarGas(gas: GasNaPenumbra | undefined): void {
+    contextoDoGas.clear()
+    for (const sala of gas?.salas ?? []) contextoDoGas.poly(sala, true)
+    if (gas !== undefined && gas.salas.length > 0) contextoDoGas.fill({ color: 0xffffff })
+    const dados = regua.uniforms.uNoGas as Float32Array // criado acima como Float32Array (4 por ficha)
+    dados.fill(0)
+    gas?.fichas.slice(0, FICHAS_NO_GAS).forEach((f, i) => dados.set([f.x, f.y, f.raio, 1], 4 * i))
+  }
+
   /** Redesenha os dois campos na caixa da vista de agora e borra. */
   function refazerCampos(estado: CamposDaPenumbra, vista: VistaDaPenumbra): void {
     const nova = caixaDosCampos(vista, estado.grid)
@@ -772,6 +813,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
 
   return {
     medidas,
+    campos: { textura: borrado.source, grupo: regua },
     definirBrilho(brilho) {
       const t = regua.uniforms.uTinta as Float32Array
       t.set(tintaDoLembrado(brilho))
@@ -798,7 +840,8 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
         anterior.altura !== estado.altura ||
         anterior.temVisao !== estado.temVisao ||
         anterior.olhos !== estado.olhos ||
-        anterior.luzes !== estado.luzes
+        anterior.luzes !== estado.luzes ||
+        anterior.gas !== estado.gas
       ultimos = estado
       if (!mudou) return
       const inicio = performance.now()
@@ -806,6 +849,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
       aplicarVisao()
       redesenharParedes(estado.paredes, estado.grid)
       aplicarOlhares(estado.olhos, estado.luzes, estado.grid)
+      aplicarGas(estado.gas)
       const vista = opcoes.vista()
       ultimaVista = chaveDaVista(vista)
       refazerCampos(estado, vista)
@@ -850,6 +894,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
       palcoDosCampos.destroy({ children: true })
       contextoDasParedes.destroy()
       contextoDasLuzes.destroy()
+      contextoDoGas.destroy()
       shaderDentro.destroy()
       shaderFora.destroy()
       geometria.destroy()

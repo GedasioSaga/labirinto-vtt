@@ -4,6 +4,7 @@ import type { MapData, Prop, RegionPoint, Wall } from '../../types/map'
 import type { ParDeFaixa } from '../../lib/camadas/ordem'
 import type { CamadaDePiso, ContextoDoPiso } from '../../pixi/pisoDesenhado'
 import type { CaminhosDesenhados } from '../../pixi/caminhoDesenhado'
+import type { PerigosDasSalas } from '../../pixi/gasDoPerigo'
 import type { Pilha, PorNo } from '../../pixi/pilhaDeCamadas'
 import type { RecorteDosMoveis } from '../recorteDosMoveis'
 import type { OlharDaVisao } from '../../lib/fogFilter'
@@ -11,6 +12,7 @@ import type { Exploration } from '../../lib/exploration'
 import type { CorpoDaParede } from '../../lib/faixasDaParede'
 import type { TelhadosRenderer } from '../../pixi/telhadosRenderer'
 import type { PlayerHazard } from '../../lib/hazards'
+import type { GasNaPenumbraMemo, NomesNoGas } from './gasNaCena'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import type { Segment } from '../../lib/visibility'
 import { createPinsRenderer } from '../../pixi/drawPins'
@@ -56,7 +58,7 @@ import type { AlcanceDoGolpe } from '../../pixi/alcanceDoGolpe'
 import type { CamadaDasOndas } from '../camadaDasOndas'
 import type { CalculoDoAlcance } from '../../lib/batalha/alcanceNoCampo'
 import type { AurasNoMapa } from '../../pixi/auras/vistaDaAura'
-import { createRoomNamesRenderer } from '../../pixi/drawRoomNames'
+import { createRoomNamesRenderer, type LabelObstacle } from '../../pixi/drawRoomNames'
 import { createTextLabelsRenderer } from '../../pixi/drawTextLabels'
 import { createDestinationsRenderer, createSignalsRenderer } from '../../pixi/drawSignals'
 import type { LaserTrail } from '../../lib/laser'
@@ -414,11 +416,16 @@ export interface Scene {
   /** BAÚ, CAIXA E BARRIL: o selo de latão nos que se abrem, na faixa dos pinos e só na visão de agora. */
   selosDosObjetos: SelosDosObjetos
   selosDosObjetosCount: number
-  /** ZONA DE PERIGO: cor chapada sob a névoa, recortada pela visão atual (`hazardsMask`). */
-  hazards: Graphics
+  /** ZONA DE PERIGO (`pixi/gasDoPerigo.ts`): sob a névoa; a cor chapada e a sala vista de fora, recortadas pela visão atual (`hazardsMask`). */
+  hazards: PerigosDasSalas
+  /** A etiqueta da sala por cima do gás em que a ficha está (`gasNaCena.ts`). */
+  nomesNoGas: NomesNoGas
   hazardsMask: Graphics
+  /** O que o gás com cor diz à penumbra (`gasNaCena.ts`), memorizado pelos perigos e pelos olhares. */
+  gasDaPenumbra: GasNaPenumbraMemo | null
   lastHazards: readonly PlayerHazard[] | null
   lastHazardsVision: RegionPoint[][] | null
+  lastHazardsModo: string
   hazardsCount: number
   /** GATILHO DE ÁREA revelado: marca da área sob a névoa, sem máscara de visão (é anotação estática). */
   triggers: Graphics
@@ -477,6 +484,8 @@ export interface Scene {
   /** Contornos do último avistamento (`lastSeen.ts`): logo abaixo das fichas, sem toque. */
   lastSeen: Container
   lastSeenMemory: LastSeenMemory
+  /** Do que os nomes das Salas desviam (fichas e contornos), no último desenho: o toque no nome usa a mesma lista. */
+  obstaculosDosNomes: LabelObstacle[]
   /** Reaproveitada por id, como a da ficha: `Text` não se destrói durante a sessão. */
   ghostViews: Map<string, GhostView>
   lastSeenCount: number

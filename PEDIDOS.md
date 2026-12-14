@@ -7,6 +7,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **O conselho decide.** 14/12, por volta das 11:10, do dono (literal): "lembre-se o conselho aqui é rei, tem que passar tudo por ele, se negar volta e melhora." Vale para cena, peça, protótipo, névoa, luz, som e versão: nada é dado como pronto antes de passar.
+
 - **"Com gente viva dentro": o goal evoluído.** 14/12 11:05, /goal do dono (literal). Substitui o das 10h42, que fica abaixo como histórico.
 
   > O mapa novo pronto para jogar, com gente viva dentro. Limites: itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Estourou, entregue o que fechou e liste o resto. Testes liberados, só em cópia da campanha. Mostre na conversa a prova de cada item.

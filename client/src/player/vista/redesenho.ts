@@ -63,6 +63,7 @@ import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaC
 import { startOwnerPulse, setCameraFromApp } from './cameraDaCena'
 import { gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
 import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
+import { redrawNomesNoGas } from './gasNaCena'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
@@ -322,12 +323,17 @@ export function criarRedesenho(
     // NOMES DOS LUGARES: com a chave ligada, o nome com pílula não sai também na plaquinha.
     const comNomesDosLugares = nomesDosLugaresLigados(currentMap)
     const rotulos = regioesComContagem(regions)
+    // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera. Antes dos nomes das
+    // Salas, que desviam dos contornos também.
+    const wallNow = Date.now()
+    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow)
+    scene.obstaculosDosNomes = roomLabelObstacles(currentMap, scene.lastSeenMemory.ghosts.values())
     naCamada('roomNames', () => scene.roomNamesRenderer.draw(
       scene.roomNames,
       regioesSemPilula(rotulos, comNomesDosLugares),
       currentMap.grid,
       scene.camera.scale,
-      roomLabelObstacles(currentMap),
+      scene.obstaculosDosNomes,
     ))
     naCamada('nomesDosLugares', () => redrawNomesDosLugares(scene, currentMap, comNomesDosLugares ? rotulos : null, drawings, hidden, {
       conhecido: { visao: currentVision, explorado: currentExplored },
@@ -339,6 +345,8 @@ export function criarRedesenho(
     scene.nomesDosLugares.camada.visible = currentSettings.showNames
     naCamada('textLabels', () => scene.textLabelsRenderer.draw(scene.textLabels, drawings))
     scene.roomNames.visible = currentSettings.showNames
+    naCamada('nomesNoGas', () => redrawNomesNoGas(scene, currentMap, regioesSemPilula(rotulos, comNomesDosLugares), currentHazards, scene.obstaculosDosNomes))
+    scene.nomesNoGas.container.visible = currentSettings.showNames
     scene.textLabels.visible = currentSettings.showNames
     // O rótulo de um nó criado (camada com opacidade própria) segue o mesmo "Mostrar nomes".
     for (const { no } of scene.pilha.nosDaFaixa('propLabels')) no.visible = currentSettings.showNames
@@ -347,10 +355,15 @@ export function criarRedesenho(
     scene.construcoes.atras.rotulos.visible = currentSettings.showNames
 
     naCamada('lights', () => redrawLights(scene))
-    naCamada('hazards', () => redrawHazards(scene, currentHazards, currentVision))
+    naCamada('hazards', () => redrawHazards(scene, currentHazards, currentVision, {
+      grid: currentMap.grid,
+      olhares: latestRef.current.olhares,
+      animar: efeitosDoMapaLigados(currentSettings),
+      leve: modoLeve,
+    }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
     naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored)))
-    naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares))
+    naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
     naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid))
@@ -495,9 +508,6 @@ export function criarRedesenho(
     })
     if (changed.length > 0) startRevisitPulse(scene, changed, currentMap.id)
 
-    // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera.
-    const wallNow = Date.now()
-    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow)
     naCamada('lastSeen', () => syncLastSeen(scene, wallNow))
 
     // Contagens para o e2e: canvas WebGL não é legível pelo DOM.

@@ -22,6 +22,7 @@ import { createCarimbosRenderer } from '../drawCarimbos'
 import { createGuideLabelPool } from '../drawGuideLabels'
 import { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import { createNuvensRenderer } from '../drawNuvens'
+import { criarPerigosDasSalas } from '../gasDoPerigo'
 import { createRelevoRenderer } from '../drawRelevo'
 import { createMarqueeHintRenderer } from '../drawSelectionMarquee'
 import { createTexturasRenderer, vistaDaCamera } from '../drawTexturas'
@@ -303,9 +304,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const tokensContainer = new Container()
   // A5 — zonas ocultas por cima do conteúdo: o mestre precisa ver o que cobre.
   const concealZonesContainer = new Container()
-  // ZONA DE PERIGO: cor chapada sobre o chão e as salas, sob paredes e fichas.
-  const hazardsGraphics = new Graphics()
-  hazardsGraphics.eventMode = 'none'
+  // ZONA DE PERIGO (`gasDoPerigo.ts`): a cor chapada, ou o gás da fumaça com cor, sobre o chão e as salas, sob paredes e fichas.
+  const perigosDasSalas = criarPerigosDasSalas({ renderer: ctx.app.renderer, ticker: ctx.app.ticker, pedir: () => ctx.desenho.pedir(), reducedMotion: prefersReducedMotion })
+  const hazardsGraphics = perigosDasSalas.camada
   // GATILHO DE ÁREA: o mestre vê toda área marcada, revelada ou não, na mesma altura do perigo.
   const areaTriggersGraphics = new Graphics()
   areaTriggersGraphics.eventMode = 'none'
@@ -608,7 +609,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
     patrolRoutesGraphics, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
-    calcularAlcance, tokensContainer, concealZonesContainer, hazardsGraphics, areaTriggersGraphics,
+    calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,

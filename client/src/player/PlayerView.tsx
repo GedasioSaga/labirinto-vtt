@@ -491,6 +491,7 @@ function PlayerViewDoCanvas({
         scene.nomesDosLugares.destruir()
         scene.nuvens.destruir()
         scene.neblina.destruir()
+        scene.hazards.destruir()
         scene.particulas.destruir()
         // Os nós criados da pilha (e as chamas deles) antes da de hoje.
         scene.pilha.destruir()

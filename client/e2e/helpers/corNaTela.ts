@@ -1,0 +1,46 @@
+// A COR DE UM PONTO DO MAPA na tela de verdade (mestre ou jogadora): o ponto vai pela câmera que o mapa publica no
+// `data-camera`, e a cor é a média de um recorte do print. Nasceu na jornada do clima com cor; a da luz com ritmo também usa.
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { expect, type Page } from '@playwright/test'
+
+export type Cor = [number, number, number]
+
+/** O ponto da tela de um ponto do mapa (em px do mapa). */
+export async function naTela(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  await expect(canvas).toHaveAttribute('data-camera', /\d/)
+  const [cx, cy, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null || cx === undefined || cy === undefined || escala === undefined) throw new Error('sem mapa na tela')
+  return { x: caixa.x + cx + x * escala, y: caixa.y + cy + y * escala }
+}
+
+/** A cor média de um quadrado de 40 px da tela em volta do ponto do mapa. */
+export async function corNoChao(page: Page, x: number, y: number): Promise<Cor> {
+  const meio = await naTela(page, x, y)
+  const png = await page.screenshot({ clip: { x: meio.x - 20, y: meio.y - 20, width: 40, height: 40 } })
+  return page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const tela = document.createElement('canvas')
+    tela.width = img.width
+    tela.height = img.height
+    const g = tela.getContext('2d')
+    if (g === null) throw new Error('sem canvas 2d')
+    g.drawImage(img, 0, 0)
+    const d = g.getImageData(0, 0, tela.width, tela.height).data
+    const soma: [number, number, number] = [0, 0, 0]
+    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += d[i + c] ?? 0
+    const n = d.length / 4
+    return [soma[0] / n, soma[1] / n, soma[2] / n] as [number, number, number]
+  }, png.toString('base64'))
+}
+
+/** Um print de prova em `pasta`; pasta vazia = não tira (a jornada roda sem fotos). */
+export async function fotoEm(pasta: string, page: Page, nome: string): Promise<void> {
+  if (pasta === '') return
+  mkdirSync(pasta, { recursive: true })
+  await page.screenshot({ path: path.join(pasta, `${nome}.png`) })
+}
