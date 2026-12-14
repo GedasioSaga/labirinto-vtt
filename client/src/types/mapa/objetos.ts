@@ -112,9 +112,26 @@ export interface SomDoObjeto {
   desligado?: true
 }
 
+/**
+ * COMPORTA QUE CORTA A ÁGUA (pedido de 14/12/2026, `lib/agua/comporta.ts`): a comporta fechada sobre um rio seca o
+ * rio da comporta até a foz. Aberta ou fechada é a versão do desenho (`mobiliaVersao`: `'aberta'`; ausente =
+ * fechada). Só do mestre: o recorte do jogador nunca leva o campo, só o rio seco (`RecorteDaAgua.seco`).
+ */
+export interface CorteDaAgua {
+  /** Quanto o canal leva para esvaziar (e para encher de volta), de 1 a 5 s. */
+  segundos: number
+  /** Desligado pelo mestre sem perder o valor. Ausente = ligado. */
+  desligado?: true
+}
+
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   id: string
   src: string
+  /**
+   * "Corta a água" da comporta (`CorteDaAgua`). Só na comporta. A comporta nova nasce com ele ligado; ausente =
+   * desligado (a comporta de antes de 14/12/2026 não mexe na água, então mapa antigo abre igual).
+   */
+  cortaAgua?: CorteDaAgua
   x: number
   y: number
   width: number

@@ -5,6 +5,8 @@ import { CASA_U, VAGAS_DO_CAMPO, buracoDoCampo, campoDoCorpo, comporCampo, porOB
 import { chaveDoCorpo, chaveDoDesenho, comVaga, corpoDaAgua, formasDoBuraco, texelDasAguas } from '../lib/agua/corpos'
 import { ehCaminhoSobreAAgua } from '../lib/agua/regra'
 import { criarNiveisDasAguas } from '../lib/agua/trocaDeNivel'
+import { criarSecasDosRios, faixaSeca, SEM_FIM } from '../lib/agua/secaDoRio'
+import type { SecoParaODesenho } from '../lib/agua/comporta'
 import { rotationTrig } from '../lib/roomRotation'
 import type { EntornoDaAgua } from '../lib/agua/entorno'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
@@ -146,6 +148,11 @@ export interface AguaDoMapa {
   atualizar: (entrada: EntradaDaAgua | null) => void
   /** Os objetos do piso: as pontes e os degraus para o canal que a água cobre na Alta. Mesma lista = nada muda. */
   setPontes: (props: readonly Prop[] | undefined) => void
+  /**
+   * O RIO SECO PELA COMPORTA (14/12/2026, `lib/agua/comporta.ts`): por id, de onde cada rio seca (`secosDasAguas`).
+   * Mudou, a água sai ou volta no tempo da comporta (`lib/agua/secaDoRio.ts`); o mesmo conteúdo não faz nada.
+   */
+  setSecos: (secos: ReadonlyMap<string, SecoParaODesenho>) => void
   /** O pedaço do mundo à vista: sem água nele, a água não pede quadro. */
   ajustarAVista: (vista: Caixa | null) => void
   setPeriodo: (periodo: Periodo | null) => void
@@ -192,6 +199,23 @@ function caixaDaPonte(p: PonteNaAgua): Caixa {
   const ex = Math.abs(p.meiaL * p.cos) + Math.abs(p.meiaA * p.sin)
   const ey = Math.abs(p.meiaL * p.sin) + Math.abs(p.meiaA * p.cos)
   return { minX: p.x - ex, minY: p.y - ey, maxX: p.x + ex, maxY: p.y + ey }
+}
+
+/** Uma vaga do campo na placa: a água, a volta do anel e a medida da foz (u). */
+interface VagaNaPlaca {
+  id: string
+  volta: number
+  fim: number
+}
+
+/**
+ * A medida da foz do rio (u): a maior posição ao longo dele, em qualquer trecho, mais a ponta redonda e a frente
+ * torta do shader (a água sai e volta até depois da ponta, sem a ponta piscar no fim da troca).
+ */
+function fimDoRio(corpo: CorpoDoCampo): number {
+  let fim = 0
+  for (const t of corpo.trechos ?? []) if (t.s.length > 0) fim = Math.max(fim, t.s[t.s.length - 1])
+  return fim + (corpo.meia ?? 0) + 14
 }
 
 const tocam = (a: Caixa, b: Caixa): boolean => a.maxX >= b.minX && a.minX <= b.maxX && a.maxY >= b.minY && a.minY <= b.maxY
@@ -259,8 +283,16 @@ export function criarAguaDoMapa(dep: {
   const feitos = new Map<string, { chave: string; texel: number; campo: CampoDoCorpo }>()
   /** O NÍVEL de cada água no desenho (a troca de 1,2 s e a laje que seca), por id. */
   const niveis = criarNiveisDasAguas()
-  /** Quem mora em cada vaga do campo que está na placa, e a volta do anel dela (u). */
-  let vagasNaPlaca: { id: string; volta: number }[] = []
+  /** Quem mora em cada vaga do campo que está na placa, a volta do anel dela e a medida da foz (u). */
+  let vagasNaPlaca: VagaNaPlaca[] = []
+  /** O RIO SECO de cada água no desenho (a água saindo e voltando), por id. */
+  const secas = criarSecasDosRios()
+  /** O último `setSecos` (o conteúdo): igual, nada a mirar. */
+  let secosLidos = ''
+  /** O último `setSecos`: a vaga que chega à placa depois dele é mirada com ele (o rio aberto fica conhecido e o primeiro fechar anima). */
+  let secosPedidos: ReadonlyMap<string, SecoParaODesenho> = new Map()
+  /** Por vaga: o corte e o pedaço seco desde ele (`faixaSeca`, em u): o `uSecos` do shader. */
+  const secosNoShader = new Float32Array(4 * VAGAS_DO_CAMPO)
   /** Por vaga: nível, laje molhada, volta do anel, livre (o `uVagas` do shader, o mesmo nas três cópias). */
   const vagas = new Float32Array(4 * VAGAS_DO_CAMPO)
   /** Por ponte, dois vec4 (o `uPontes`). */
@@ -291,6 +323,7 @@ export function criarAguaDoMapa(dep: {
       uCampo: { value: campoU, type: 'vec4<f32>' },
       uModo: { value: modo, type: 'vec4<f32>' },
       uVagas: { value: vagas, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
+      uSecos: { value: secosNoShader, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
       uPontes: { value: pontesNoShader, type: 'vec4<f32>', size: 2 * PONTES_NA_AGUA },
     })
     const vazio = fontes[0] ?? ruido
@@ -330,7 +363,7 @@ export function criarAguaDoMapa(dep: {
   /** A água corre (o tempo anda): há água que mexe na tela, com os efeitos ligados e sem "menos movimento". */
   const corre = (): boolean => campo !== null && animar && !dep.reducedMotion() && haAguaQueMexeNaVista()
   /** Precisa de quadro: a água corre, ou um nível troca, ou uma laje seca (só a cor; vale com menos movimento). */
-  const precisa = (): boolean => campo !== null && (corre() || niveis.ativo())
+  const precisa = (): boolean => campo !== null && (corre() || niveis.ativo() || secas.ativo())
 
   function avisar(): void {
     dep.aoMudar?.({ aguas: feitos.size, animando: noTicker })
@@ -340,12 +373,18 @@ export function criarAguaDoMapa(dep: {
   function escreverVagas(): void {
     let algumaAlta = false
     vagas.fill(0)
-    vagasNaPlaca.forEach(({ id, volta }, i) => {
+    // Sem seco: nenhum pedaço (o `extra` sem fim). O shader seca `lo <= d < hi` ou `d >= extra`.
+    for (let i = 0; i < VAGAS_DO_CAMPO; i += 1) secosNoShader.set([0, 0, 0, SEM_FIM], 4 * i)
+    const k = uPorPxDoCampo()
+    vagasNaPlaca.forEach(({ id, volta, fim }, i) => {
       const { nivel, molhada } = niveis.estado(id)
       vagas[4 * i] = nivel
       vagas[4 * i + 1] = molhada
       vagas[4 * i + 2] = volta
       if (nivel > 0.001 || molhada > 0.001) algumaAlta = true
+      const seca = secas.estado(id)
+      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, fim, volta)
+      if (faixa !== null) secosNoShader.set([faixa.corte, faixa.lo, faixa.hi, faixa.extra], 4 * i)
     })
     camadaSobreAsPontes.visible = campo !== null && cobertura !== null && cobertura.modo[1] > 0 && algumaAlta
   }
@@ -355,8 +394,9 @@ export function criarAguaDoMapa(dep: {
     const dt = Math.min(250, agora - ultimoTique)
     ultimoTique = agora
     const trocando = niveis.andar(agora)
+    const secando = secas.andar(agora)
     escreverVagas()
-    if (!corre() && !trocando) {
+    if (!corre() && !trocando && !secando) {
       sairDoTicker()
       return
     }
@@ -442,7 +482,7 @@ export function criarAguaDoMapa(dep: {
   }
 
   /** O campo pronto: sobe as texturas, acerta o retângulo e liga o tempo. */
-  function aplicar(c: CampoComposto | null, grid: number, mapa: EntornoDaAgua['mapa'] = null, novasVagas: { id: string; volta: number }[] = [], mexe: Caixa | null = null): void {
+  function aplicar(c: CampoComposto | null, grid: number, mapa: EntornoDaAgua['mapa'] = null, novasVagas: VagaNaPlaca[] = [], mexe: Caixa | null = null): void {
     campo = c
     const k = uPorPx(grid)
     // O retângulo do campo em px de mundo, cortado ao mapa: o que passa da borda não é desenhado.
@@ -469,6 +509,7 @@ export function criarAguaDoMapa(dep: {
     caixaNoMundo = { minX: x, minY: y, maxX: x + largura, maxY: y + altura }
     caixaQueMexe = mexe
     vagasNaPlaca = novasVagas
+    mirarSecas()
     medidas.texels = c.w * c.h
     for (const copia of copias) {
       copia.caixa.set([x, y, largura, altura])
@@ -518,9 +559,9 @@ export function criarAguaDoMapa(dep: {
     const t0 = performance.now()
     const vale = (): boolean => minha === geracao && !destruido
     // Quem mora em cada vaga (a posição na lista) e a volta do anel, para o `uVagas`.
-    const novasVagas: { id: string; volta: number }[] = []
-    for (const { agua, corpo } of corpos) if (corpo.vaga !== undefined) novasVagas[corpo.vaga] = { id: agua.id, volta: corpo.anel ?? 0 }
-    for (let i = 0; i < novasVagas.length; i += 1) novasVagas[i] ??= { id: '', volta: 0 }
+    const novasVagas: VagaNaPlaca[] = []
+    for (const { agua, corpo } of corpos) if (corpo.vaga !== undefined) novasVagas[corpo.vaga] = { id: agua.id, volta: corpo.anel ?? 0, fim: fimDoRio(corpo) }
+    for (let i = 0; i < novasVagas.length; i += 1) novasVagas[i] ??= { id: '', volta: 0, fim: 0 }
     const k = uPorPx(entrada.grid)
     const subir = (composto: CampoComposto | null, chaveDoComposto: string): void => {
       void compilou.then(() => {
@@ -591,9 +632,22 @@ export function criarAguaDoMapa(dep: {
     proximo()
   }
 
+  /** Cada rio na placa (e cada um com corte) mira o último pedido. Rio que o animador ainda não conhecia nasce no estado. */
+  function mirarSecas(): void {
+    const agora = performance.now()
+    const reduzido = dep.reducedMotion() || !animar
+    const ids = new Set([...secosPedidos.keys(), ...vagasNaPlaca.map((v) => v.id).filter((id) => id !== '')])
+    for (const id of ids) secas.mirar(id, secosPedidos.get(id) ?? null, agora, reduzido)
+  }
+
   /** O nível pedido de cada água: a troca começa NA HORA (o campo, se mudar, vem depois). */
   function mirarNiveis(aguas: readonly Agua[], cenaNova: boolean): void {
-    if (cenaNova) niveis.limpar()
+    if (cenaNova) {
+      niveis.limpar()
+      secas.limpar()
+      secosLidos = ''
+      secosPedidos = new Map()
+    }
     const agora = performance.now()
     const reduzido = dep.reducedMotion() || !animar
     niveis.manter(new Set(aguas.map((a) => a.id)))
@@ -614,6 +668,9 @@ export function criarAguaDoMapa(dep: {
       cenaPedida = entrada?.cena ?? null
       if (entrada === null || entrada.aguas.length === 0) {
         niveis.limpar()
+        secas.limpar()
+        secosLidos = ''
+        secosPedidos = new Map()
         // Já sem água e sem nada na espera: o jogador sem água no recorte não pede quadro a cada passo.
         if (campo === null && pendente === null && assinaturaPedida === '') return
         assinaturaPedida = ''
@@ -647,6 +704,17 @@ export function criarAguaDoMapa(dep: {
       pontesLidas = props
       pontes = pontesDosObjetos(props)
       aplicarPontes()
+    },
+    setSecos(novos) {
+      if (destruido) return
+      const assinatura = JSON.stringify([...novos.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      if (assinatura === secosLidos) return
+      secosLidos = assinatura
+      secosPedidos = novos
+      mirarSecas()
+      escreverVagas()
+      if (secas.ativo()) entrarNoTicker()
+      dep.pedir()
     },
     ajustarAVista(nova) {
       vista = nova

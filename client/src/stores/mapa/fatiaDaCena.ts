@@ -3,6 +3,7 @@ import { comCliqueParaAndar } from '../../lib/cliqueParaAndar'
 import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../../lib/tamanhoAoEntrar'
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../../lib/obstaculosDeObjeto'
 import { comAlarmeNoMapa, comBrilhoNoMapa, comSomNoMapa } from '../../lib/brilhoESomDoObjeto'
+import { comCorteDaComporta } from '../../lib/agua/comporta'
 import { comMetalicoNoMapa } from '../../lib/metalDoMapa'
 import * as mapFactory from '../../lib/mapFactory'
 import { comAmbienteDoPeriodo, comAtalhoDaNoite, comCenaExterna, comPeriodoFixo, comVisaoDoPeriodo, semAjusteDoPeriodo } from '../../lib/periodo'
@@ -85,6 +86,7 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
     setPropTapaVisao: (id, tapa) => passoSeMudou((map) => comTapaVisaoNoMapa(map, id, tapa)),
     setPropMetalico: (id, metalico) => passoSeMudou((map) => comMetalicoNoMapa(map, id, metalico)),
     setPropBrilho: (id, brilho, arrasto) => passoSeMudou((map) => comBrilhoNoMapa(map, id, brilho), arrasto === undefined ? undefined : `brilho-${arrasto}-${id}`),
+    setPropCortaAgua: (id, corte, arrasto) => passoSeMudou((map) => comCorteDaComporta(map, id, corte), arrasto === undefined ? undefined : `cortaAgua-${arrasto}-${id}`),
     setPropSom: (id, som, arrasto) => passoSeMudou((map) => comSomNoMapa(map, id, som), arrasto === undefined ? undefined : `som-${arrasto}-${id}`),
     setPropAlarme: (id) => passoSeMudou((map) => comAlarmeNoMapa(map, id)),
     setPropLinkedPath: (id, path) => withHistory((map) => ({

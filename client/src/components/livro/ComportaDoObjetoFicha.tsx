@@ -1,0 +1,74 @@
+import { useId } from 'react'
+import { comportaFechada, CORTE_PADRAO, cortaAAgua, SEGUNDOS_DA_COMPORTA, segundosDoCorte } from '../../lib/agua/comporta'
+import { useMapStore } from '../../stores/mapStore'
+import type { Prop } from '../../types/map'
+import { Toggle } from '../Toggle'
+
+/**
+ * A COMPORTA na ficha do objeto (pedido de 14/12/2026, `lib/agua/comporta.ts`): abrir e fechar (a versão do desenho,
+ * no mesmo passo do desfazer que o seletor de Versão) e o "Corta a água", ligado com os segundos que o canal leva
+ * para esvaziar. Só o mestre mexe: o jogador vê o rio secar ou encher.
+ */
+export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
+  const trocarVersaoDoMovel = useMapStore((state) => state.trocarVersaoDoMovel)
+  const setPropCortaAgua = useMapStore((state) => state.setPropCortaAgua)
+  const ids = useId()
+  const fechada = comportaFechada(prop)
+  const corta = cortaAAgua(prop)
+  const segundos = segundosDoCorte(prop.cortaAgua)
+  const trocarCorte = (liga: boolean) => {
+    const { desligado: _desligado, ...ajustes } = prop.cortaAgua ?? CORTE_PADRAO
+    setPropCortaAgua(prop.id, liga ? ajustes : { ...ajustes, desligado: true })
+  }
+  const mostra = `${String(segundos).replace('.', ',')} s`
+  return (
+    <section className="lb-section">
+      <div className="lb-field">
+        <span className="lb-label" id={`${ids}-estado`}>
+          Comporta
+        </span>
+        <div className="lb-seg" role="radiogroup" aria-labelledby={`${ids}-estado`}>
+          {([
+            ['aberta', 'Aberta', !fechada],
+            ['fechada', 'Fechada', fechada],
+          ] as const).map(([versao, nome, marcada]) => (
+            <button key={versao} type="button" role="radio" aria-checked={marcada} className="lb-seg__option" onClick={() => trocarVersaoDoMovel(prop.id, versao)}>
+              {nome}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Toggle label="Corta a água" checked={corta} describedBy={`${ids}-corta`} onChange={trocarCorte} />
+      <p className="lb-field__hint" id={`${ids}-corta`}>
+        Fechada sobre um rio, o rio seca dela até a foz e dá para andar no leito. Abriu, a água volta.
+      </p>
+      {corta && (
+        <div className="lb-field">
+          <div className="lb-section__row">
+            <label className="lb-label" htmlFor={`${ids}-segundos`}>
+              Esvazia em
+            </label>
+            <span className="lb-num">{mostra}</span>
+          </div>
+          <input
+            id={`${ids}-segundos`}
+            className="lb-range"
+            type="range"
+            min={SEGUNDOS_DA_COMPORTA.min}
+            max={SEGUNDOS_DA_COMPORTA.max}
+            step={0.5}
+            value={segundos}
+            aria-valuetext={mostra}
+            onChange={(event) => setPropCortaAgua(prop.id, { segundos: Number(event.target.value) }, 'segundos')}
+          />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** O resumo da seção fechada: aberta ou fechada, e se corta a água. */
+export function resumoDaComporta(prop: Prop): string {
+  const estado = comportaFechada(prop) ? 'Fechada' : 'Aberta'
+  return cortaAAgua(prop) ? `${estado}, corta a água` : estado
+}

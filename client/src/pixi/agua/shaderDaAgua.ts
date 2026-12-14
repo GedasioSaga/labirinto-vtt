@@ -45,6 +45,8 @@ uniform vec4 uAgua;
 uniform vec4 uCampo;
 // Por vaga (a água): o nível de agora (0 Baixa a 1 Alta), a laje molhada (0 a 1), a volta do anel (u; 0 = sem anel).
 uniform vec4 uVagas[${VAGAS_DO_CAMPO}];
+// Por vaga, o RIO SECO pela comporta: o corte (u ao longo do rio) e o pedaço seco desde ele: d em [y, z) ou d >= w.
+uniform vec4 uSecos[${VAGAS_DO_CAMPO}];
 // x: 0 = a água; 1 = a água POR CIMA das pontes (a cobertura da Alta, num container acima dos objetos). y: quantas pontes.
 uniform vec4 uModo;
 // Por ponte, dois: o centro e a meia largura e altura (px de mundo); o cosseno e o seno do giro.
@@ -401,6 +403,20 @@ void main() {
   vec4 nm = R(w / 46.0 + vec2(13.0, 7.0));
   // O comprimento ao longo do rio; no anel, sem a emenda misturada pelo filtro.
   float sRio = volta > 0.0 && rio > 0.01 ? sDoAnel(uv, volta) : f1.y;
+  // O RIO SECO PELA COMPORTA (14/12/2026, lib/agua/secaDoRio.ts): o pedaço seco desde o corte (no anel, dando a volta).
+  // A frente da água não é uma reta de lado a lado: o ruído a entorta um pouco (até ~1/3 de casa), sem listra.
+  float seco = 0.0;
+  if (rio > 0.01 && lava < 0.99 && vaga >= 0 && vaga < ${VAGAS_DO_CAMPO}) {
+    vec4 sc = uSecos[vaga];
+    float dd = sRio - sc.x;
+    if (volta > 0.0) dd = mod(dd, volta);
+    float dt = dd + (R(w / 26.0 + 4.0).g - 0.5) * 14.0 + (R(w / 9.0 + 8.0).r - 0.5) * 4.0;
+    float noMeio = sc.z > sc.y + 0.5 ? smoothstep(sc.y - 6.0, sc.y + 6.0, dt) * (1.0 - smoothstep(sc.z - 6.0, sc.z + 6.0, dt)) : 0.0;
+    float noFim = smoothstep(sc.w - 6.0, sc.w + 6.0, dt);
+    // Rio acima da comporta (fora do anel), nada seca: a água fica represada nela.
+    float abaixo = volta > 0.0 ? 1.0 : smoothstep(-14.0, -6.0, dd);
+    seco = clamp(max(noMeio, noFim), 0.0, 1.0) * abaixo * rio * (1.0 - lava);
+  }
 
   // O CANAL: a parede da beira de cima (a que olha para quem vê, vista de 3/4) desce do chão até a água; 13 u na
   // Baixa e 3 na Alta. 'rumo': da beira para dentro da água (o gradiente da distância).
@@ -584,10 +600,35 @@ void main() {
     corL = mix(corL, vec3(0.1, 0.07, 0.06), (1.0 - smoothstep(0.0, 4.5, de)) * 0.55);
     agua = mix(agua, clamp(corL + graoDoPapel(w), 0.0, 1.0), lava);
   }
+  // O LEITO SECO (comporta fechada, 14/12/2026): lama escura e úmida, seixos do fundo e poças pequenas no lugar da
+  // água; parado, sem correnteza, espuma nem onda. Cores contidas do Meio-Termo e só ruído (nunca listra).
+  if (seco > 0.001) {
+    float meioDoLeito = smoothstep(0.0, 18.0, d);
+    vec3 lama = mix(vec3(0.27, 0.23, 0.17), vec3(0.17, 0.14, 0.10), meioDoLeito);
+    lama *= 0.92 + 0.16 * R(w / 14.0 + 2.0).r;
+    lama = mix(lama, lama * 0.82, smoothstep(0.55, 0.8, R(w / 40.0 + 7.0).a));
+    // Os seixos: mais no meio do canal, com a sombra para baixo e à direita (a luz vem de cima, à esquerda). O ruído
+    // fino repete a cada ~56 px: o ponto torto (ws) e as manchas largas (juntos) desfazem a grade que ele faria.
+    vec2 ws = w + (R(w / 53.0 + 17.0).rg - 0.5) * 44.0;
+    float juntos = smoothstep(0.40, 0.62, R(w / 37.0 + 13.0).r);
+    float seixo = smoothstep(0.70, 0.76, R(ws / 7.0 + 11.0).b) * (0.4 + 0.6 * meioDoLeito) * juntos;
+    float sombraDoSeixo = smoothstep(0.66, 0.72, R((ws - vec2(1.2, 1.6)) / 7.0 + 11.0).b) * juntos * (1.0 - seixo);
+    vec3 corDoSeixo = mix(vec3(0.42, 0.40, 0.35), vec3(0.52, 0.49, 0.42), R(w / 3.0).g);
+    lama = mix(lama, lama * 0.7, sombraDoSeixo * 0.6);
+    lama = mix(lama, corDoSeixo, seixo);
+    // As poças: pequenas, no fundo, da cor funda da água, com um tico do céu.
+    float poca = smoothstep(0.68, 0.74, R(w / 34.0 + 3.0).r * 0.7 + R(ws / 11.0 + 5.0).g * 0.3) * meioDoLeito * (1.0 - seixo);
+    lama = mix(lama, mix(fundo * 0.75, base * 0.6, 0.3) + ceu * 0.8, poca * 0.85);
+    // O lustro fosco da lama molhada.
+    lama += vec3(0.03) * smoothstep(0.6, 0.85, R(w / 9.0 + 1.0).a) * (1.0 - poca);
+    agua = mix(agua, clamp(lama + graoDoPapel(w), 0.0, 1.0), seco);
+  }
   // A beira rasa deixa ver o chão molhado por baixo; a lava cobre inteira.
   float aa = max(fwidth(de), 0.5);
   // A beira rasa deixa ver o chão; a parada, menos (é funda); o canal e a lava cobrem inteiros.
   float cobre = smoothstep(-aa, aa, de) * mix(mix(mix(0.62, 0.85, parada), 1.0, smoothstep(0.0, 7.0, de)), 1.0, max(lava, pedra));
+  // O leito seco cobre o chão inteiro até a beira (não é água rasa).
+  cobre = mix(cobre, smoothstep(-aa, aa, de), seco);
   // O chão das salas e do Chão Liso por cima: a cobertura lida como distância (meio = a borda), fina em qualquer zoom.
   float cob = f4.r;
   float aaDoChao = max(fwidth(cob), 0.001) * 0.7;
@@ -595,7 +636,7 @@ void main() {
   // A COBERTURA DAS PONTES (o mesmo programa, num container por cima dos objetos): só a laje coberta, molhada e a espuma.
   if (uModo.x > 0.5) {
     float alto = smoothstep(0.35, 0.95, nivel);
-    float dentro = smoothstep(-0.5, 1.5, mix(d, dAgua, pedra)) * (1.0 - lava);
+    float dentro = smoothstep(-0.5, 1.5, mix(d, dAgua, pedra)) * (1.0 - lava) * (1.0 - seco);
     vec4 sobreAPonte = cobrirPontes(w, agua, corDaEspuma, alto, molhada, dentro, rumoDaCorrenteza(uv, rio, volta), t) * semChao;
     if (sobreAPonte.a <= 0.002) discard;
     finalColor = sobreAPonte;

@@ -215,7 +215,8 @@ export function faseDoPacote(ctx: {
     // A que atravessa a sala secreta fechada passa inteira; a que mora nela não sai (`conhecidoSemASalaSecreta`).
     // O `conhece` vai sem o escondido: o recorte já pergunta o escondido antes, e lembra a resposta pela chave.
     aguas: camadas.jogadorVe('chao')
-      ? aguasParaJogador(map.aguas, map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua())
+      ? // As comportas do mapa INTEIRO secam o rio (14/12; a da zona oculta também): vai o rio seco, nunca a comporta.
+        aguasParaJogador(map.aguas, map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua(), mapaInteiro.props)
       : undefined,
     // TEXTURAS: as do mestre NUNCA saem daqui (o recorte delas depende das
     // regiões e dos desenhos que saíram, e entra logo abaixo, em `recorte`).

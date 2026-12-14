@@ -1,4 +1,5 @@
-import type { Agua, RecorteDaAgua, RegionPoint } from '../../types/map'
+import type { Agua, Prop, RecorteDaAgua, RegionPoint } from '../../types/map'
+import { type CorteDoRio, corteDoRio } from './comporta'
 import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 import { areiaParaJogador } from './entorno'
@@ -270,7 +271,7 @@ function invertido(xy: readonly number[]): number[] {
 /** O meio e as duas margens de cada ponto do rio, nesta ordem: os índices de prova 3i, 3i + 1 e 3i + 2. */
 const LADOS_DO_RIO = [0, 1, -1] as const
 
-function recorteDoRio(xy: readonly number[], meia: number, grid: number, livre: PorProva, escondido: PorProva): RecorteDaAgua | null {
+function recorteDoRio(xy: readonly number[], meia: number, grid: number, livre: PorProva, escondido: PorProva, corte: CorteDoRio | null, anel: boolean): RecorteDaAgua | null {
   const n = xy.length / 2
   if (n < 2) return null
   const s: number[] = [0]
@@ -330,7 +331,28 @@ function recorteDoRio(xy: readonly number[], meia: number, grid: number, livre: 
     }
   }
   if (atual !== null && atual.pontos.length >= 4) trechos.push(atual)
-  return trechos.length === 0 ? null : { celula: grid, trechos }
+  if (trechos.length === 0) return null
+  const seco = corte === null ? undefined : secoNoRecorte(corte, marcado, fase, anel)
+  return seco === undefined ? { celula: grid, trechos } : { celula: grid, trechos, seco }
+}
+
+/**
+ * O RIO SECO PELA COMPORTA no recorte (14/12/2026, `lib/agua/comporta.ts`), na medida da fase (`s0`). O corte à vista
+ * dele (as duas pontas do vão no que ele recebe) vai no lugar exato; senão, vai o começo do primeiro pedaço que
+ * ele conhece rio abaixo (no anel, dando a volta): o rio seco é o mundo, mas onde fica a comporta que ele não
+ * vê, não. Nenhum pedaço conhecido seco: nada vai.
+ */
+function secoNoRecorte(corte: CorteDoRio, marcado: readonly boolean[], fase: readonly number[], anel: boolean): RecorteDaAgua['seco'] {
+  const n = marcado.length
+  const i0 = Math.min(n - 1, Math.max(0, Math.floor(corte.indice)))
+  const i1 = Math.min(n - 1, i0 + 1)
+  if (marcado[i0] && marcado[i1]) return { desde: arred(fase[i0] + (fase[i1] - fase[i0]) * (corte.indice - i0)), segundos: corte.segundos }
+  for (let k = 1; k <= n; k += 1) {
+    if (i0 + k >= n && !anel) break
+    const j = (i0 + k) % n
+    if (marcado[j]) return { desde: arred(fase[j]), segundos: corte.segundos }
+  }
+  return undefined
 }
 
 /** A maioria dos pontos da curva cai em `lugar`: a água MORA lá. A água que barra usa a mesma conta (`aguaEscondidaDosJogadores`). */
@@ -357,6 +379,7 @@ export function aguaParaJogador(
   escondido: (p: RegionPoint) => boolean,
   mora: (p: RegionPoint) => boolean = () => false,
   chave?: string,
+  props?: readonly Prop[],
 ): Agua | null {
   if (agua.secret === true || grid <= 0) return null
   const xy = curvaGuardada(agua, grid)
@@ -365,7 +388,8 @@ export function aguaParaJogador(
   const livre = (indice: number, p: RegionPoint): boolean => !escondidoEm(indice, p) && conhece(p)
   const moraNele = guardado === null ? moraEm(xy, mora) : (guardado.mora ??= moraEm(xy, mora))
   if (moraNele) return null
-  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm) : recorteDaArea(xy, grid, livre, (caixa) => talvezConhecido(conhece, caixa))
+  // O corte das comportas sai do mapa inteiro (a comporta secreta também seca o rio); a comporta, não.
+  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : recorteDaArea(xy, grid, livre, (caixa) => talvezConhecido(conhece, caixa))
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
   const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte }
@@ -397,8 +421,10 @@ export function aguasParaJogador(
   escondido: (p: RegionPoint) => boolean,
   mora?: (p: RegionPoint) => boolean,
   chave?: string,
+  /** Os objetos do mapa inteiro: as comportas fechadas secam o rio (`lib/agua/comporta.ts`). */
+  props?: readonly Prop[],
 ): Agua[] | undefined {
   if (aguas === undefined || aguas.length === 0) return undefined
-  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave)).filter((a): a is Agua => a !== null)
+  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props)).filter((a): a is Agua => a !== null)
   return saida.length > 0 ? saida : undefined
 }

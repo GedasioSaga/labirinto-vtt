@@ -16,6 +16,7 @@ import { arrivalCamera as arrivalCameraForFloor } from '../arrivalCamera'
 import { pisoDoRecorte } from '../../lib/barranco'
 import { chaoPintadoDoPiso } from '../../lib/materialDoBarranco'
 import { entornoDaAgua } from '../../lib/agua/entorno'
+import { secosDasAguas } from '../../lib/agua/comporta'
 import { pecasLisas } from '../../lib/terrenoDoChao'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
@@ -152,6 +153,8 @@ export function criarRedesenho(
       scene.agua.atualizar({ cena: currentMap.id, aguas: currentMap.aguas ?? [], grid: currentMap.grid, entorno: entornoDaAguaDoJogador })
       // As pontes do recorte que a água cobre na Alta (sem a camada Objetos, nenhuma).
       scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
+      // O RIO SECO pela comporta vem no recorte da água (`RecorteDaAgua.seco`): nada da comporta é lido aqui.
+      scene.agua.setSecos(secosDasAguas(currentMap.aguas, undefined, currentMap.grid))
       scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
       scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
     })

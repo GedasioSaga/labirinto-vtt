@@ -1,4 +1,5 @@
 import type { FogoDoMovel, FormaDoTapete, FormaDosPratos, MapData, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
+import { CORTE_PADRAO } from '../agua/comporta'
 import { STAIR_CURVE_MAX_TURN_DEGREES } from '../stairCurve'
 import { TIPOS_MOBILIA } from '../mobilia/tipos'
 import { construcaoBarraDeFabrica, ehConstrucao } from '../mobilia/construcoes'
@@ -527,6 +528,8 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     ...tamanhoPadrao(tipo, 'frente', grade),
     linkedMapPath: null,
     mobilia: tipo,
+    // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`); a de antes, sem o campo, não.
+    ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO } } : {}),
   }
 }
 

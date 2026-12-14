@@ -1,6 +1,7 @@
 import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 import { pointInPropAxis, propBoundingBox } from '../objectTransform'
 import { pisoDe } from '../pisos'
+import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte } from './comporta'
 import { larguraDoRio } from './dados'
 import { distanciaAoTraco, pontoNaAgua } from './forma'
 
@@ -24,6 +25,10 @@ import { distanciaAoTraco, pontoNaAgua } from './forma'
  * na Baixa, valem. A água SEM "Barra a passagem" não barra nem na Alta (a Alta
  * só cobre a ponte no desenho). A ficha que estava na ponte quando a água
  * subiu está dentro da água: sai, como quem já está nela.
+ *
+ * O RIO SECO PELA COMPORTA (pedido de 14/12/2026, `lib/agua/comporta.ts`): o
+ * trecho seco não é água, nem com "Barra a passagem". O jogador lê o mesmo
+ * trecho do recorte (`RecorteDaAgua.seco`), então a recusa dos dois concorda.
  */
 
 /** Entre duas amostras do trecho andado, em casas. */
@@ -100,13 +105,15 @@ export function aguaQueBarra(
   const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
   const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
   for (const agua of aguas) {
+    const corte = corteDoRio(agua, map.props, grid)
+    const naAgua = (p: RegionPoint): boolean => pontoNaAgua(agua, grid, p.x, p.y) && !noTrechoSeco(agua, corte, grid, p.x, p.y)
     // Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela).
     const sobreAPonte = (p: RegionPoint): boolean => agua.nivel !== 'alta' && pontes.length > 0 && naPonte(pontes, p)
-    if (!sobreAPonte(de) && pontoNaAgua(agua, grid, de.x, de.y)) continue
+    if (!sobreAPonte(de) && naAgua(de)) continue
     for (let i = 1; i <= passos; i += 1) {
       const t = i / passos
       const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
-      if (pontoNaAgua(agua, grid, p.x, p.y) && !sobreAPonte(p) && !escondida(agua, p)) return agua
+      if (naAgua(p) && !sobreAPonte(p) && !escondida(agua, p)) return agua
     }
   }
   return null
@@ -123,7 +130,7 @@ export function pontoNoRecorte(agua: Agua, grid: number, x: number, y: number): 
   if (r === undefined) return false
   if (agua.tipo === 'rio') {
     const meia = (larguraDoRio(agua) * grid) / 2
-    return (r.trechos ?? []).some((t) => distanciaAoTraco(t.pontos, x, y) <= meia)
+    return (r.trechos ?? []).some((t) => distanciaAoTraco(t.pontos, x, y) <= meia) && !noTrechoSecoDoRecorte(agua, x, y)
   }
   if (!(r.celula > 0) || r.celulas === undefined) return false
   return r.celulas.includes(`${Math.floor(x / r.celula)},${Math.floor(y / r.celula)}`)

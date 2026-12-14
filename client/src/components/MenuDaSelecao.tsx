@@ -6,6 +6,7 @@ import { reordenarObjetos, type LadoDaPilha } from '../lib/mapFactory'
 import { propBoundingBox } from '../lib/objectTransform'
 import type { MapData, Prop } from '../types/map'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
+import { comportaFechada, ehComporta } from '../lib/agua/comporta'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { aceitaTresQuartos, movelEmTresQuartos, tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
@@ -127,6 +128,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const porCimaRef = useRef<HTMLButtonElement | null>(null)
   const porBaixoRef = useRef<HTMLButtonElement | null>(null)
   const tresQuartosRef = useRef<HTMLButtonElement | null>(null)
+  const comportaRef = useRef<HTMLButtonElement | null>(null)
   const [submenuAberto, setSubmenuAberto] = useState(false)
   // "Enviar para cena ›" aberto; `focar` = abriu pelo teclado.
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
@@ -223,6 +225,14 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   /** "Vista 3/4": todos já em 3/4 voltam a de cima; senão, todos vão para 3/4. Um passo do Ctrl+Z. */
   const alternarTresQuartos = () => {
     useMapStore.getState().definirTresQuartosDosMoveis(moveisComVista.map((p) => p.id), !todosEmTresQuartos)
+    onClose()
+  }
+
+  /** A COMPORTA (14/12/2026): só ela no clique, o menu abre ou fecha (o mesmo passo do desfazer da ficha). */
+  const comporta = objetos.length === 1 && fichas.length === 0 ? map.props.find((p) => p.id === objetos[0] && ehComporta(p)) : undefined
+  const abrirOuFecharComporta = () => {
+    if (comporta === undefined) return
+    useMapStore.getState().trocarVersaoDoMovel(comporta.id, comportaFechada(comporta) ? 'aberta' : 'fechada')
     onClose()
   }
 
@@ -343,7 +353,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       return
     }
     if (!noSubmenu) {
-      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, itemRef.current, duplicarRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current].filter((item): item is HTMLButtonElement => item !== null)
+      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current].filter((item): item is HTMLButtonElement => item !== null)
       const noPai = pais.findIndex((item) => item === document.activeElement)
       if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -357,6 +367,8 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           if (event.key !== 'ArrowRight') alternarTresQuartos()
         } else if (document.activeElement === desligarRef.current) {
           if (event.key !== 'ArrowRight') desligar()
+        } else if (document.activeElement === comportaRef.current) {
+          if (event.key !== 'ArrowRight') abrirOuFecharComporta()
         } else abrirSubmenu(true)
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
         event.preventDefault()
@@ -404,6 +416,22 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     >
       {fichas.length > 0 && (
         <ItensRapidosDaFicha tokenIds={fichas} aberto={rapidoAberto} onAbrir={abrirRapido} vidaRef={vidaRef} abrirRef={abrirFichaRef} pertoRef={pertoRef} condicoesRef={condicoesRef} onPassar={fecharSubmenus} onClose={onClose} />
+      )}
+      {comporta !== undefined && (
+        <button
+          ref={comportaRef}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className="lb-portamenu__item lb-menusel__pai"
+          onPointerEnter={(event) => {
+            event.currentTarget.focus()
+            fecharSubmenus()
+          }}
+          onClick={abrirOuFecharComporta}
+        >
+          <span>{comportaFechada(comporta) ? 'Abrir comporta' : 'Fechar comporta'}</span>
+        </button>
       )}
       <button
         ref={itemRef}

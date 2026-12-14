@@ -119,6 +119,13 @@ export interface RecorteDaAgua {
   margens?: number[][]
   /** Rio: os trechos do traço perto do que ele conhece (x, y, x, y...) e a distância, ao longo do rio, do primeiro ponto. */
   trechos?: { s0: number; pontos: number[] }[]
+  /**
+   * Rio: o TRECHO SECO pela comporta fechada (14/12/2026, `lib/agua/comporta.ts`). `desde`: a distância, na mesma
+   * medida do `s0`, de onde o rio fica seco até a foz (no anel, o anel inteiro seca; `desde` é de onde a água
+   * começa a sair); `segundos`: quanto leva para esvaziar ou encher. Nada da comporta vem junto. A página antiga
+   * ignora o campo (mostra o rio cheio).
+   */
+  seco?: { desde: number; segundos: number }
 }
 
 /**

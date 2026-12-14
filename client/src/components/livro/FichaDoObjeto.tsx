@@ -19,6 +19,8 @@ import { PropPlayerControls, type PropPlayerControlsProps } from '../PropPlayerC
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
+import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
+import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
@@ -184,6 +186,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             </div>
           )}
         </FichaDoObjetoLembrada>
+        {/* A COMPORTA (14/12/2026): abrir, fechar e o "Corta a água". */}
+        {ehComporta(prop) && (
+          <FichaDoObjetoLembrada id="comporta" titulo="Comporta" icone="cadeado" padrao resumo={resumoDaComporta(prop)}>
+            <ComportaDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
         {/* BRILHO E SOM (0.6.41): o item no chão tem a luz dele na ficha do item. */}
         {!ehItem && (
           <FichaDoObjetoLembrada id="brilho-e-som" titulo="Brilho e som" icone="som" padrao={false} resumo={resumoDoBrilhoESom(prop)}>

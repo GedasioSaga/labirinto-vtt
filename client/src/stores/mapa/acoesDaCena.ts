@@ -23,7 +23,7 @@ import type { OwnerVisionRadii } from '../../lib/imposedOccupancy'
 import { type AlignEdge, type DistributeAxis } from '../../lib/alignDistribute'
 import { type IgnoradosNoEndireitar } from '../../lib/endireitar'
 import type { DocumentoNoMapa } from '../../documentos/tipos'
-import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo, BrilhoDoObjeto, SomDoObjeto } from '../../types/map'
+import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo, BrilhoDoObjeto, CorteDaAgua, SomDoObjeto } from '../../types/map'
 import { type ResultadoDoRisco } from '../../lib/penhasco'
 import type { Casa } from '../../lib/batalha/area'
 import type { AlturaDoPiso, BarrancoDoMapa, EscolhaDoTema } from '../../types/map'
@@ -448,6 +448,8 @@ export interface AcoesDaCena {
    * escolher o que já vale não cria passo. `arrasto` é o nome do deslizante: o arrasto inteiro vira um passo só.
    */
   setPropBrilho: (id: string, brilho: BrilhoDoObjeto | undefined, arrasto?: string) => void
+  /** COMPORTA (14/12/2026): o "Corta a água" (`undefined` tira). `arrasto`: o deslizante dos segundos vira um passo só do desfazer. */
+  setPropCortaAgua: (id: string, corte: CorteDaAgua | undefined, arrasto?: string) => void
   setPropSom: (id: string, som: SomDoObjeto | undefined, arrasto?: string) => void
   /** "Virar alarme": os dois de uma vez, em vermelho e no mesmo compasso. */
   setPropAlarme: (id: string) => void

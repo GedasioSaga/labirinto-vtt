@@ -1,6 +1,7 @@
 import { carimbosComOsAbismos } from '../../../lib/abismo'
 import { abismosDoMapa } from '../../../lib/abismoPintado'
 import { entornoDaAgua, type EntornoDaAgua } from '../../../lib/agua/entorno'
+import { secosDasAguas } from '../../../lib/agua/comporta'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { visibleLights } from '../../../lib/layers'
 import { luzesDosItens, luzesDosItensLembradas } from '../../../lib/luzDoItem'
@@ -260,6 +261,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
     // As pontes que a água cobre na Alta (com a camada Objetos à vista do mestre; a mesma lista não refaz nada).
     ctx.aguaDoMapa.setPontes(aguasDoPiso !== undefined && contextoDeCamadas(map).mestreVe('objetos') ? doPisoDaAgua.props : undefined)
+    // O RIO SECO pelas comportas fechadas (14/12): de todos os objetos do mapa, mesmo com a camada Objetos escondida (é o mundo).
+    ctx.aguaDoMapa.setSecos(secosDasAguas(aguasDoPiso, map.props, map.grid))
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)

@@ -53,6 +53,7 @@ describe('aguaDoMapa: o shader e as constantes de antes do corte', () => {
     const programa = programas[0]
     // O Pixi põe o nome ('agua-do-mapa') no texto do shader: o hash prende os dois.
     expect(await hash(programa.vertex)).toBe('ef3fbc4ab868cc5249e4dffb72342ad43f16a1e057d1db56e7cccbb8ab1b6c86')
-    expect(await hash(programa.fragment)).toBe('60d06dfc9c18227dd0d000d0d6c7953d7bba986ca9f72f494cae6614c1990b55')
+    // 14/12/2026: o rio seco pela comporta (uSecos e o leito seco) mudou o texto de propósito.
+    expect(await hash(programa.fragment)).toBe('b408c349e998efd9d79cdf051ba011a384318ab4f229758e01f2e29cf565f148')
   })
 })

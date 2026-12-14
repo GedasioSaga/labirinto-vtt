@@ -102,6 +102,7 @@ usam. O corpo é o código de antes, sem mudança.
 - `faseDasFichasELuzes.ts`: fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), escadas e luzes.
 - `faseDosObjetosEPinos.ts`: objetos, construções, papéis e pinos que saem; o que o mestre guarda.
 - `faseDoPacote.ts`: o objeto `filtered`, o mapa que vai para o jogador.
+  - A água recebe os objetos do `mapaInteiro` (14/12): as comportas fechadas secam o rio (`RecorteDaAgua.seco`, `lib/agua/comporta.ts`), inclusive a secreta e a da zona oculta (o rio seco é o mundo). A comporta escondida nunca sai, e o `cortaAgua` não está na lista branca do objeto (`pecasParaJogador.ts`).
 
 Antes de cortar uma fase nova, procure referência adiante (um fecho que chama
 um nome declarado mais abaixo): as duas pontas têm de ficar na mesma fase.
