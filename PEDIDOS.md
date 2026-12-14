@@ -77,6 +77,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Comporta que corta a água.** 14/12 19:39, o dono, com 2 prints (a comporta de pé sobre um canal verde e o item "Comporta" do acervo) (literal):
+
+  > tem um objeto chamado comporta, eu quero que a comporta ela interaja com a agua, que é ela acabar com o fluxo de agua. Acha que pode fazer isso?
+
+  Hoje a comporta (`lib/mobilia/pecasNovas.ts:800`) é só desenho; o rio tem sentido da correnteza (`types/mapa/chaoEAgua.ts`, `pontos`, `velocidade`, `nivel`). Perguntas de comportamento feitas a ele na mesma hora.
 - **Tiro de canhão.** 14/12 10:06, o dono (literal):
 
   > De boa, uma mecanica que eu quero criar é a de dar tiro com canhão eu ou um jogador pegar ae tem uma animação de uma mira aparecendo girando e ele podendo escolher um lugar para atirar cada canhão e ter uma especialidade e range, pode criara o prototipo?
