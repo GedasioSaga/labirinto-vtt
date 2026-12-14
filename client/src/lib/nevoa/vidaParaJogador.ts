@@ -22,7 +22,7 @@ import type { MapData, RegionPoint } from '../../types/map'
 import type { ConeDaFicha } from '../vida/cones'
 import type { AvisosDaCena } from '../vida/tiro'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
-import { pointInRing } from '../floorContour'
+import { dentroDoAnel } from '../faixasDoPoligono'
 import { watchConePolygon } from '../npcWatch'
 import { type Segment, visionSegments } from '../visibility'
 import { ABERTURA_DO_CONE_GRAUS, ALCANCE_DO_CONE_CASAS } from '../vida/cones'
@@ -72,10 +72,10 @@ export function pontoAVistaDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vist
     .map((zona) => ({ points: zona.points, reveladas: unveiledCellsOf(zona) }))
   return (p) => {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
-    if (!vista.vision.some((anel) => anel.length >= 3 && pointInRing(p, anel))) return false
-    if (vista.roofs.some((teto) => pointInRing(p, teto))) return false
-    if (vista.closedSecretRooms.some((s) => pointInRing(p, s.points))) return false
-    return !zonas.some((zona) => pointInRing(p, zona.points) && !zona.reveladas.has(cellKeyAt(p)))
+    if (!vista.vision.some((anel) => anel.length >= 3 && dentroDoAnel(p, anel))) return false
+    if (vista.roofs.some((teto) => dentroDoAnel(p, teto))) return false
+    if (vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points))) return false
+    return !zonas.some((zona) => dentroDoAnel(p, zona.points) && !zona.reveladas.has(cellKeyAt(p)))
   }
 }
 
@@ -86,15 +86,15 @@ export function pontoAVistaDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vist
 function noChaoQueElaVe(vista: EntradaDaVidaParaJogador['vista']): (p: RegionPoint) => boolean {
   return (p) => {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
-    if (!vista.vision.some((anel) => anel.length >= 3 && pointInRing(p, anel))) return false
-    return !vista.roofs.some((teto) => pointInRing(p, teto))
+    if (!vista.vision.some((anel) => anel.length >= 3 && dentroDoAnel(p, anel))) return false
+    return !vista.roofs.some((teto) => dentroDoAnel(p, teto))
   }
 }
 
 /** A onda nascida aqui conta um segredo: sala secreta fechada ou zona oculta que não foi revelada a ela. */
 function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
   const zonas = activeConcealZones(e.mapa).filter((zona) => !e.zonaReveladaAEla(zona.id))
-  return (p) => e.vista.closedSecretRooms.some((s) => pointInRing(p, s.points)) || zonas.some((zona) => pointInRing(p, zona.points))
+  return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || zonas.some((zona) => dentroDoAnel(p, zona.points))
 }
 
 const noFio = (px: number, grid: number): number => Math.round((px * POSICAO_POR_CASA) / grid)

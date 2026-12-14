@@ -54,6 +54,8 @@ const SAIDA = process.env.LAB_DES_SAIDA ?? ''
 /** Duração de cada janela (s). 60 na medida; menos para depurar (`LAB_ROTINA_JANELA_S=10`). */
 const JANELA_S = Math.max(4, Number(process.env.LAB_ROTINA_JANELA_S ?? '60'))
 const JANELAS = 3
+/** Perfil de CPU do mestre nos primeiros `PICO_S` de cada janela (`LAB_ROTINA_PERFIL=1`, só para achar o gargalo). */
+const PERFIL = process.env.LAB_ROTINA_PERFIL === '1'
 /**
  * O tiro do pico, em casas: maior que o mapa, para os 80 figurantes e as 30 fichas com vida mudarem de destino juntos
  * (com o alcance comum, de 24 casas, só uns 50 e 9 a 10 ouviam; pedido da auditoria de 14/12).
@@ -948,6 +950,19 @@ for (const caso of CASOS) {
       let picoInicio: Marca[] = []
       let tiros: Array<{ cena: string; gente: number; fichas: number }> = []
       for (let s = 0; s < JANELA_S; s++) {
+        // `LAB_ROTINA_PERFIL=1`: o perfil de CPU do mestre nos primeiros `PICO_S` de cada janela (fora do repo, em %TEMP%).
+        if (PERFIL && s === 0) {
+          await cdpMestre.send('Profiler.enable')
+          await cdpMestre.send('Profiler.setSamplingInterval', { interval: 250 })
+          await cdpMestre.send('Profiler.start')
+        }
+        if (PERFIL && s === PICO_S) {
+          const { profile } = await cdpMestre.send('Profiler.stop')
+          const pasta = resolve(process.env.TEMP ?? process.cwd(), 'labirinto-desempenho', 'perfis')
+          mkdirSync(pasta, { recursive: true })
+          writeFileSync(resolve(pasta, `${caso.id}-janela-${n}.cpuprofile`), JSON.stringify(profile))
+          marco(`perfil da janela ${n} gravado em ${pasta}`)
+        }
         if (comPico && s === 0) {
           picoInicio = await Promise.all(paginas.map(marcar))
           const cenas = caso.cenas === 2 ? [CENA_A, CENA_B] : [CENA_A]

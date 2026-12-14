@@ -15,7 +15,7 @@ import type { MapData, RegionPoint } from '../../types/map'
 import type { Figurante } from '../vida/tipos'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
-import { pointInRing } from '../floorContour'
+import { dentroDoAnel } from '../faixasDoPoligono'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { idOpaco } from './idOpaco'
 import { activeConcealZones } from './salaSecreta'
@@ -109,10 +109,10 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
     if (sala === undefined || !salasVistas.has(sala)) return false
     const p: RegionPoint = { x: f.x, y: f.y }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
-    if (!vista.vision.some((anel) => anel.length >= 3 && pointInRing(p, anel))) return false
-    if (vista.roofs.some((teto) => pointInRing(p, teto))) return false
-    if (vista.closedSecretRooms.some((s) => pointInRing(p, s.points))) return false
-    return !zonas.some((zona) => pointInRing(p, zona.points) && !zona.reveladas.has(cellKeyAt(p)))
+    if (!vista.vision.some((anel) => anel.length >= 3 && dentroDoAnel(p, anel))) return false
+    if (vista.roofs.some((teto) => dentroDoAnel(p, teto))) return false
+    if (vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points))) return false
+    return !zonas.some((zona) => dentroDoAnel(p, zona.points) && !zona.reveladas.has(cellKeyAt(p)))
   }
 }
 
