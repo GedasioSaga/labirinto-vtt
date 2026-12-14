@@ -77,6 +77,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Três respostas do dono.** 14/12 21:01, perguntado "algum novo pedido?" e respondendo às perguntas abertas:
+  1. Conselho em PLANO escrito: **no máximo 2 voltas**, depois segue pelo recomendado. O resultado pronto continua passando pelo conselho sem limite.
+  2. Ideias novas de mecânica (rastros, falar com alcance, luz que acaba, o corpo na tela, elevadores, cartaz de procurado, o lugar lembra): "Me faça uma lista" / "me passa uma lista". Lista entregue na conversa.
+  3. 0.6.41: **"Sim, preparar agora"**: suíte completa, teste da campanha, jornada por cliques e conselho; publicar só com o ok dele. A suíte espera os agentes que editam `client/src` terminarem (regra da etapa do navegador).
 - **Comporta que corta a água.** 14/12 19:39, o dono, com 2 prints (a comporta de pé sobre um canal verde e o item "Comporta" do acervo) (literal):
 
   > tem um objeto chamado comporta, eu quero que a comporta ela interaja com a agua, que é ela acabar com o fluxo de agua. Acha que pode fazer isso?
