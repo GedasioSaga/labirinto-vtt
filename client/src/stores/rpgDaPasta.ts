@@ -1,5 +1,6 @@
 import type { Personagem } from '../lib/personagem'
 import { definirProprio, gravarRpgDaPasta, lerRpgDaPasta, lugarDoMapa, mudarIndiceDasPastas, naFilaDaPasta, rpgDe, type IndiceDasPastas, type RpgDaPasta } from '../lib/pastasDeMapas'
+import { pedirPonto } from '../lib/pontos/pedirPonto'
 // Ciclo de import com mochilaPendenteNoApp (que usa `editarRpgDaPasta`): os dois lados só chamam dentro de função, nunca ao carregar o módulo.
 import { usarOdaPastaNoMapaAberto } from '../net/nuvem/mochilaPendenteNoApp'
 import { origemAgora, prepararEmissao, type Emissao, type OrigemDaMudanca } from '../net/nuvem/emissor'
@@ -54,7 +55,7 @@ export async function editarRpgDaPasta(pastaId: string, mudar: (rpg: RpgDaPasta)
   // Antes do primeiro `await`: quem chamou dentro de `comAutor`/`comBase` perde o contexto depois dele.
   const origem = origemAgora()
   // Ler, mudar, gravar e entregar as ops numa vez só da fila da pasta (§5.6): o gravador leve do Lobby não grava a mudança remota entre a leitura e a gravação para ela sumir por baixo desta.
-  return naFilaDaPasta(pastaId, async (vez) => {
+  const gravado = await naFilaDaPasta(pastaId, async (vez) => {
     const lido = await lerRpgDaPasta(pastaId)
     if (!lido.ok) throw new Error(lido.motivo)
     const novo = mudar(lido.rpg)
@@ -74,6 +75,8 @@ export async function editarRpgDaPasta(pastaId: string, mudar: (rpg: RpgDaPasta)
     else useToastStore.getState().push('error', `O Lobby não aceita esta mudança (${emissao.problema}). Ela ficou só neste computador.`)
     return novo
   })
+  pedirPonto('salvar')
+  return gravado
 }
 
 /** Os personagens da cópia desta pasta aberta no editor; `null` = a pasta não está aberta. */

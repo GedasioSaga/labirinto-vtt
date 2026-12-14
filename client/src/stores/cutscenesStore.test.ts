@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * CUTSCENES DO MESTRE (14/11/2026): a lista guardada em `<appData>/cutscenes.json`
@@ -13,6 +13,9 @@ const falsos = vi.hoisted(() => ({
   noSite: new Set<string>(),
   galeriaFalha: false,
   subidas: [] as string[],
+  naLixeira: [] as string[],
+  lixeiraFalha: false,
+  apagados: [] as string[],
 }))
 
 vi.mock('@tauri-apps/api/path', () => ({
@@ -20,14 +23,24 @@ vi.mock('@tauri-apps/api/path', () => ({
   join: async (...partes: string[]) => partes.join('/'),
 }))
 
+/** O `pontos_por_na_lixeira` do Rust. */
+async function porNaLixeiraDeMentira(comando: string, args: { caminho: string }): Promise<null> {
+  if (falsos.lixeiraFalha) throw { codigo: 'disco', mensagem: 'Não deu para mover para a lixeira. Nada foi apagado.' }
+  falsos.naLixeira.push(`${comando} ${args.caminho}`)
+  return null
+}
+
 // Desde 18/11/2026 a lista só lê e grava o disco dentro do app (fora dele fica vazia e não grava).
-vi.mock('@tauri-apps/api/core', async (importOriginal) => ({ ...(await importOriginal<typeof import('@tauri-apps/api/core')>()), isTauri: () => true }))
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({ ...(await importOriginal<typeof import('@tauri-apps/api/core')>()), isTauri: () => true, invoke: porNaLixeiraDeMentira }))
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   exists: async (caminho: string) => falsos.disco.has(caminho),
   readTextFile: async (caminho: string) => falsos.disco.get(caminho) ?? '',
   writeTextFile: async (caminho: string, texto: string) => {
     falsos.disco.set(caminho, texto)
+  },
+  remove: async (caminho: string) => {
+    falsos.apagados.push(caminho)
   },
 }))
 
@@ -45,7 +58,7 @@ vi.mock('../net/nuvem/galeriaNaNuvem', () => ({
   mensagemDaFalha: (erro: unknown) => String(erro),
 }))
 
-const { useCutscenesStore } = await import('./cutscenesStore')
+const { DESFAZER_REMOCAO_MS, useCutscenesStore } = await import('./cutscenesStore')
 type Cutscene = ReturnType<typeof useCutscenesStore.getState>['lista'][number]
 
 const MB = 1024 * 1024
@@ -59,6 +72,9 @@ beforeEach(() => {
   falsos.noSite = new Set()
   falsos.galeriaFalha = false
   falsos.subidas = []
+  falsos.naLixeira = []
+  falsos.lixeiraFalha = false
+  falsos.apagados = []
   useCutscenesStore.setState({ lista: [], carregada: false, podeGravar: false, exibicao: null })
 })
 
@@ -146,5 +162,35 @@ describe('cutscenesStore', () => {
       ['antiga', undefined],
       ['torta', undefined],
     ])
+  })
+})
+
+describe('cutscenesStore: o vídeo da linha removida', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function removerEEsperar(letra: string): Promise<void> {
+    // O arquivo existe no disco: se algum caminho ainda apagasse, apagaria este.
+    falsos.disco.set(`C:/appdata/midia/${video(letra)}`, 'bytes')
+    useCutscenesStore.setState({ carregada: true, podeGravar: true, lista: [cutscene('some', letra)] })
+    useCutscenesStore.getState().remover('some')
+    await vi.advanceTimersByTimeAsync(DESFAZER_REMOCAO_MS)
+  }
+
+  it('passado o prazo do Desfazer, vai para a lixeira em vez de ser apagado', async () => {
+    await removerEEsperar('a')
+    expect(falsos.naLixeira).toEqual([`pontos_por_na_lixeira midia/${video('a')}`])
+    expect(falsos.apagados).toEqual([])
+  })
+
+  it('se mover falha, o vídeo fica onde está', async () => {
+    falsos.lixeiraFalha = true
+    await removerEEsperar('b')
+    expect(falsos.naLixeira).toEqual([])
+    expect(falsos.apagados).toEqual([])
   })
 })

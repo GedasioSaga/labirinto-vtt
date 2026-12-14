@@ -14,12 +14,14 @@ import { MidiaDoMestre } from './components/MidiaDoMestre'
 import { instalarDicasDoPainel } from './lib/dicaDoPainel'
 import { instalarEndireitarComAlt } from './lib/endireitarComAlt'
 import { carregarPacoteDaPagina } from './lib/pacoteDeAnimacoes'
+import { ligarAvisoDosPontos, pedirPonto } from './lib/pontos/pedirPonto'
 import { registrarNaSonda } from './lib/sondaDeDesempenho'
 import { iniciarNuvem } from './net/nuvem/nuvemNoApp'
 import { useAdventureStore } from './stores/adventureStore'
 import { useBatalhaStore } from './stores/batalhaStore'
 import { useMapStore } from './stores/mapStore'
 import { ligarPonteDasCondicoes } from './stores/ponteDasCondicoes'
+import { useToastStore } from './stores/toastStore'
 import { themeCss } from './theme'
 import './main.css'
 
@@ -90,3 +92,9 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     </MidiaDoMestre>
   </StrictMode>,
 )
+
+// VOLTAR NO TEMPO (0.6.40): a campanha como ficou da última vez vira um ponto, com o que mudou fora do Salvar (as
+// bibliotecas se gravam sozinhas). Depois do render e só um pedido: a primeira tela não espera. O aviso (sem espaço,
+// teto) sai uma vez por sessão e pede uma ação do mestre, então fica até ele dispensar.
+ligarAvisoDosPontos((texto) => useToastStore.getState().push('instrucao', texto))
+pedirPonto('abrir')

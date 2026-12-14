@@ -1,10 +1,11 @@
-import { exists, readDir, readTextFile, remove, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
+import { exists, readDir, readTextFile, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
 import type { Token } from '../types/map'
 import { buildTokenSharedPhoto, importTokenImage } from './imageImport'
 import { ErroQueEnsina } from './erroQueEnsina'
 import { FORMATO_CONHECIDO, GravacaoRecusada, recusaDoFormato } from './formatoDosArquivos'
 import { ensureDir, uniqueMapName, writeTextFileSafely } from './mapFileIO'
+import { porNaLixeira } from './pontos/ponteDosPontos'
 import { isTokenPhotoData, tokenPhotoRef } from './tokenPhoto'
 import { extrasDoItem, extrasLidos, type ExtrasDaPeca } from './doTokenLibrary/extrasDaPeca'
 
@@ -647,7 +648,9 @@ function avisoDeFotoQueSobrou(arquivos: readonly string[], pasta: string, causa:
 }
 
 /**
- * Apaga o item e os arquivos de imagem dele.
+ * Apaga o item e tira da pasta os arquivos de imagem dele. A foto vai para a
+ * lixeira dos pontos: um ponto de antes traz o item de volta, e sem ela ele
+ * voltaria sem cara. Não moveu, o arquivo fica onde está.
  *
  * Varre a pasta por `token_<id>` em vez de apagar só o caminho do índice:
  * `importTokenImage` pode ter deixado DOIS arquivos (o original e a versão
@@ -684,7 +687,7 @@ export async function apagarDoAcervo(id: string): Promise<void> {
     for (const entrada of await readDir(pasta)) {
       if (!entrada.isFile || entrada.name.indexOf(`token_${id}`) !== 0) continue
       try {
-        await remove(await join(pasta, entrada.name))
+        await porNaLixeira(`${PASTA_DO_ACERVO}/${entrada.name}`)
       } catch (erro) {
         sobraram.push(entrada.name)
         if (causa === null) causa = erro

@@ -67,7 +67,7 @@ const removeMock = vi.fn(async (_path: string) => undefined)
 const copyFileMock = vi.fn(async (_from: string, _to: string) => undefined)
 const saveMock = vi.fn(async () => null as string | null)
 const openMock = vi.fn(async () => null as string | string[] | null)
-const invokeMock = vi.fn(async () => undefined)
+const invokeMock = vi.fn(async (_comando: string, _args?: unknown): Promise<unknown> => undefined)
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: writeTextFileMock,
@@ -757,18 +757,28 @@ describe('duplicateMap', () => {
 describe('deleteMap', () => {
   const MAP_DIR = `${MAPS_DIR}\\map_1`
 
-  it('remove a pasta do mapa, recursivo', async () => {
+  it('move a pasta do mapa para a lixeira em vez de apagar', async () => {
     existsMock.mockImplementation(async (path: string) => path === MAP_DIR)
 
     await deleteMap('map_1')
 
-    expect(removeMock).toHaveBeenCalledWith(MAP_DIR, { recursive: true })
+    expect(invokeMock).toHaveBeenCalledWith('pontos_por_na_lixeira', { caminho: 'maps/map_1' })
+    expect(removeMock).not.toHaveBeenCalled()
   })
 
-  it('lança quando o mapa não existe, e não chama remove', async () => {
+  it('se mover falha, nada é apagado e a frase do Rust chega a quem pediu', async () => {
+    existsMock.mockImplementation(async (path: string) => path === MAP_DIR)
+    invokeMock.mockRejectedValueOnce({ codigo: 'disco', mensagem: 'Não deu para mover para a lixeira. Nada foi apagado.' })
+
+    await expect(deleteMap('map_1')).rejects.toThrow('Não deu para mover para a lixeira. Nada foi apagado.')
+    expect(removeMock).not.toHaveBeenCalled()
+  })
+
+  it('lança quando o mapa não existe, e não move nem remove nada', async () => {
     existsMock.mockResolvedValue(false)
 
     await expect(deleteMap('map_fantasma')).rejects.toThrow('não encontrado')
+    expect(invokeMock).not.toHaveBeenCalled()
     expect(removeMock).not.toHaveBeenCalled()
   })
 })

@@ -15,13 +15,18 @@
  * ler delas; a mesa (donos, explorado, notas) pelas que a ponte da sala chama
  * (`stores/mesaDaSalaNoApp.ts`), e volta pelo `adventure.json` (Fase 2, item 3).
  *
+ * VOLTAR NO TEMPO (0.6.40): todo arquivo gravado aqui tem de estar classificado
+ * no `escopo.json` dos pontos (pasta nova sem classificar reprova), e guardar,
+ * estragar, devolver e reabrir dá a mesma campanha. A cópia e a troca dos arquivos
+ * são do Rust, com os testes dele; aqui é o dado que se confere.
+ *
  * `TRAVA_SIMULAR_FALHA=1` faz o teste falhar de propósito: é como o script de
  * publicação prova que a trava recusa.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CarriedItem, MapData, Token } from '../types/map'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from './adventure'
-import { saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
+import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
 import { createEmptyMap } from './mapFactory'
 import { novoPersonagem, type Personagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
@@ -65,6 +70,21 @@ import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilid
 import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
 import { parseRecoveryCopy, serializeRecoveryCopy } from './recoveryCopy'
 import { captureEditorWork, restoreRecoveryCopy } from '../stores/recoveryAutosave'
+import { gravarBiblioteca } from '../documentos/biblioteca'
+import { gravarMeusPuzzles } from '../puzzles/meusPuzzles'
+import { acervoVazio, gravarAcervoDeItens } from './acervoDeItens'
+import { bibliotecaDeRegrasVazia } from './batalha/regrasDoCampo'
+import { gravarBibliotecaDeRegras } from './batalha/regrasDoCampoNoDisco'
+import { gravarSistema } from './bibliotecaDeSistemas'
+import { mudarCondicoesDaPasta } from './condicoesNoDisco'
+import { mudarEtiquetasDaPasta } from './etiquetasNoDisco'
+import { gravarTentativasNoDisco } from './fechaduras/tentativasNoDisco'
+import { gravarCatalogo } from './livros/catalogoNoDisco'
+import { classificar, quemAbreAPastaDoApp, type Classe } from './pontos/escopo.fixture'
+import { bibliotecaDeSonsVazia } from './sons/biblioteca'
+import { gravarBibliotecaGlobal } from './sons/bibliotecaNoDisco'
+import { anotarAventurasMigradas } from './sons/migracaoDosSons'
+import { criarPastaNoAcervo } from './tokenLibrary'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -74,6 +94,8 @@ const disco = vi.hoisted(() => {
   const textos = new Map<string, string>()
   const binarios = new Map<string, Uint8Array<ArrayBuffer>>()
   const pastas = new Set<string>()
+  /** Todo arquivo que o app já gravou, mesmo o que saiu depois: é o que o `escopo.json` dos pontos tem de classificar. */
+  const gravados = new Set<string>()
   const chaves = (): string[] => [...textos.keys(), ...binarios.keys(), ...pastas]
   const existe = (caminho: string): boolean => textos.has(caminho) || binarios.has(caminho) || pastas.has(caminho) || chaves().some((chave) => chave.startsWith(`${caminho}/`))
   const naoExiste = (caminho: string): Error => new Error(`arquivo não existe: ${caminho}`)
@@ -101,7 +123,14 @@ const disco = vi.hoisted(() => {
       pastas.delete(chave)
     }
   }
-  return { textos, binarios, pastas, existe, naoExiste, filhos, apagar }
+  /** A lixeira dos pontos: a pasta do mapa apagado, com tudo dentro, até um ponto pedir de volta. */
+  const lixeira = { textos: new Map<string, string>(), binarios: new Map<string, Uint8Array<ArrayBuffer>>() }
+  const porNaLixeira = (caminho: string): void => {
+    for (const [chave, texto] of textos) if (chave.startsWith(`${caminho}/`)) lixeira.textos.set(chave, texto)
+    for (const [chave, dados] of binarios) if (chave.startsWith(`${caminho}/`)) lixeira.binarios.set(chave, dados)
+    apagar(caminho)
+  }
+  return { textos, binarios, pastas, gravados, lixeira, existe, naoExiste, filhos, apagar, porNaLixeira }
 })
 
 vi.mock('@tauri-apps/api/path', () => ({
@@ -115,7 +144,9 @@ vi.mock('@tauri-apps/api/path', () => ({
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
   isTauri: () => true,
-  invoke: async () => undefined,
+  invoke: async (comando: string, args: { caminho: string }) => {
+    if (comando === 'pontos_por_na_lixeira') disco.porNaLixeira(`C:/appdata/${args.caminho}`)
+  },
 }))
 
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: async () => null, open: async () => null }))
@@ -131,6 +162,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
     return texto
   },
   writeTextFile: async (caminho: string, texto: string) => {
+    disco.gravados.add(caminho)
     disco.textos.set(caminho, texto)
   },
   readFile: async (caminho: string) => {
@@ -141,17 +173,20 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
     return new TextEncoder().encode(texto)
   },
   writeFile: async (caminho: string, dados: Uint8Array) => {
+    disco.gravados.add(caminho)
     disco.binarios.set(caminho, new Uint8Array(dados))
   },
   rename: async (de: string, para: string) => {
     const texto = disco.textos.get(de)
     if (texto === undefined) throw disco.naoExiste(de)
+    disco.gravados.add(para)
     disco.textos.set(para, texto)
     disco.textos.delete(de)
   },
   copyFile: async (de: string, para: string) => {
     const texto = disco.textos.get(de)
     const dados = disco.binarios.get(de)
+    disco.gravados.add(para)
     if (texto !== undefined) disco.textos.set(para, texto)
     else if (dados !== undefined) disco.binarios.set(para, dados)
     else throw disco.naoExiste(de)
@@ -172,6 +207,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   },
 }))
 
+const PASTA_DO_APP = 'C:/appdata/'
 const MAPAS = 'C:/appdata/maps'
 const PASTA_DA_AVENTURA = `${MAPAS}/adv_reino`
 /** O `map.json` da cena inicial: é o que o mestre abre na lista de mapas. */
@@ -304,6 +340,10 @@ function ligarBatalhaSalva(): BatalhaLigada {
 /** O app fecha: some tudo o que mora na memória. O disco falso e o localStorage ficam. */
 function fecharOApp(batalha: BatalhaLigada): void {
   batalha.salva.parar()
+  esvaziarAMemoria()
+}
+
+function esvaziarAMemoria(): void {
   useAdventureStore.getState().reset()
   useMapStore.getState().loadMap(createEmptyMap('map_em_branco', 'Em branco', 640, 640, 64))
   useSessionStore.getState().markSaved()
@@ -344,6 +384,114 @@ function compararListaPorId<T extends { id: string }>(nome: string, gravada: rea
     const volta = reabertos.get(item.id)
     expect(volta, `${nome}[${item.id}]`).toBeDefined()
     if (volta !== undefined) compararCampoACampo(`${nome}[${item.id}]`, item, volta)
+  }
+}
+
+/** O que foi gravado, como estava na memória no fim da sessão. */
+function fotoDaMemoria() {
+  return {
+    personagensDaPasta: personagensAtivos(useAdventureStore.getState()),
+    rpgDaPasta: rpgDe(pastaAberta()),
+    aventura: useAdventureStore.getState().adventure,
+    mapaAberto: useMapStore.getState().map,
+    cenaDeFundo: mapaDaCenaDeFundo(MASMORRA),
+    cutscenes: useCutscenesStore.getState().lista,
+    batalha: useBatalhaStore.getState().cenas[VILA],
+  }
+}
+
+/** A campanha reaberta na memória contra a foto, campo a campo. */
+function compararComAFoto(gravado: ReturnType<typeof fotoDaMemoria>): void {
+  const reaberta = useAdventureStore.getState()
+  compararListaPorId('fichas da pasta', gravado.personagensDaPasta, personagensAtivos(reaberta))
+  compararCampoACampo('rpg.json da pasta', gravado.rpgDaPasta, rpgDe(pastaAberta()))
+  const aventuraReaberta = reaberta.adventure
+  expect(aventuraReaberta).not.toBeNull()
+  if (gravado.aventura !== null && aventuraReaberta !== null) {
+    // As fichas e a mesa da sala têm conferência própria (a mesa, pela porta do App: a store guarda a do arquivo na abertura).
+    compararCampoACampo('adventure.json', { ...gravado.aventura, personagens: undefined, mesa: undefined }, { ...aventuraReaberta, personagens: undefined, mesa: undefined })
+    compararListaPorId('fichas da aventura', gravado.aventura.personagens ?? [], aventuraReaberta.personagens ?? [])
+  }
+  expect(reaberta.activeSceneId).toBe(VILA)
+  compararCampoACampo('mapa aberto (Vila)', gravado.mapaAberto, useMapStore.getState().map)
+  compararListaPorId('fichas no mapa da Vila', gravado.mapaAberto.tokens, useMapStore.getState().map.tokens)
+  compararCampoACampo('cena de fundo (Masmorra)', gravado.cenaDeFundo, mapaDaCenaDeFundo(MASMORRA))
+  compararListaPorId('cutscenes', gravado.cutscenes, useCutscenesStore.getState().lista)
+  const batalhaReaberta = useBatalhaStore.getState().cenas[VILA]
+  expect(batalhaReaberta?.turnos, 'batalha: turnos').toEqual(gravado.batalha?.turnos)
+  expect(batalhaReaberta?.registro, 'batalha: registro').toEqual(gravado.batalha?.registro)
+}
+
+/** O app abre a campanha e o mestre retoma a batalha guardada. */
+async function abrirERetomar(): Promise<BatalhaLigada> {
+  const ligada = ligarBatalhaSalva()
+  await useCutscenesStore.getState().carregar()
+  await abrirComoOApp(CAMINHO_DA_VILA)
+  await vi.waitFor(() => expect(ligada.ofertas.at(-1) ?? null).not.toBeNull(), ESPERA_DO_DISCO)
+  await ligada.salva.ocioso()
+  ligada.salva.retomar()
+  return ligada
+}
+
+/** Os textos do disco que entram num ponto: é o que o Rust guarda, e só o que ele troca na volta. */
+function textosQueEntram(): Map<string, string> {
+  return new Map([...disco.textos].filter(([caminho]) => classificar(caminho.slice(PASTA_DO_APP.length)) === 'entra').sort())
+}
+
+/** A volta, como o Rust a faz na abertura: o que nasceu depois do ponto sai, o dele entra, e a lixeira devolve o mapa com as imagens. */
+function voltarAoPonto(ponto: ReadonlyMap<string, string>): void {
+  for (const caminho of textosQueEntram().keys()) if (!ponto.has(caminho)) disco.textos.delete(caminho)
+  for (const [caminho, dados] of disco.lixeira.binarios) disco.binarios.set(caminho, dados)
+  for (const [caminho, texto] of ponto) disco.textos.set(caminho, texto)
+}
+
+const MIDIA = `${'c'.repeat(64)}.webp`
+/**
+ * Os módulos que abrem a pasta de dados do app, com um arquivo de cada tipo que
+ * gravam e a classe dele. Módulo novo tem de entrar aqui, e o arquivo dele no
+ * `desktop/src-tauri/src/pontos/escopo.json`: é onde se decide se volta no tempo.
+ */
+const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string, Classe>>>> = {
+  'documentos/biblioteca.ts': { 'documentos/documentos.json': 'entra', 'documentos/documentos.json.anterior': 'fora' },
+  'lib/acervoDeItens.ts': { 'itens/itens.json': 'entra', 'itens/itens.json.antes-dos-efeitos': 'fora' },
+  'lib/batalha/regrasDoCampoNoDisco.ts': { 'batalha/regras-do-campo.json': 'entra' },
+  'lib/bibliotecaDeSistemas.ts': { 'sistemas/sistema-da-casa.json': 'entra' },
+  'lib/chatStore.ts': { 'chat/adv_reino/global.jsonl': 'fora' },
+  'lib/contasNoDisco.ts': { 'contas/contas.json': 'fora' },
+  'lib/ia/iaNoDisco.ts': { 'livros/ia.json': 'fora' },
+  'lib/livros/catalogoNoDisco.ts': { 'livros/one-piece/catalogo.json': 'entra', 'livros/one-piece/catalogo.json.antes-das-armas': 'fora' },
+  'lib/livros/jogadoresVistos.ts': { 'livros/jogadores-vistos.json': 'fora' },
+  'lib/mapFileIO.ts': { 'maps/adv_reino/adventure.json': 'entra', 'maps/adv_reino/scenes/s_masmorra/map.json': 'entra', 'maps/adv_reino/fundo.webp': 'fora' },
+  'lib/midiaNoDisco.ts': { [`midia/${MIDIA}`]: 'fora' },
+  'lib/pastasDeMapas.ts': { 'pastas/indice.json': 'entra', 'pastas/p1/rpg.json': 'entra', 'pastas/p1/rpg.json.anterior': 'fora' },
+  'lib/preparo/disco.ts': { 'preparo/indice.json': 'fora' },
+  'lib/recoveryCopy.ts': { 'recuperacao/copia-de-recuperacao.json': 'fora' },
+  'lib/sons/bibliotecaNoDisco.ts': { 'sons/sons.json': 'entra', 'sons/migracao.json': 'entra', [`sons/midia/${'d'.repeat(64)}.mp3`]: 'fora' },
+  'lib/tokenLibrary.ts': { 'tokens/acervo.json': 'entra', 'tokens/token_t1.webp': 'fora' },
+  'net/nuvem/discoDaNuvem.ts': { 'nuvem/campanhas.json': 'fora' },
+  'net/nuvem/migracaoDaMochila.ts': { 'pastas/p1/migracao-da-mochila.json': 'entra', 'pastas/p1/rpg.json.antes-da-mochila': 'fora' },
+  'puzzles/meusPuzzles.ts': { 'puzzles/puzzles.json': 'entra' },
+  'stores/alcanceDosAntigos.ts': { 'alcances-propostos.json': 'fora' },
+  'stores/cutscenesStore.ts': { 'cutscenes.json': 'entra' },
+  'stores/requisitosDosAntigos.ts': { 'requisitos-propostos.json': 'fora' },
+}
+
+/** As bibliotecas do mestre, pelos gravadores delas, duas vezes: a segunda deixa as cópias de serviço de cada uma. */
+async function gravarAsBibliotecas(pastaId: string): Promise<void> {
+  const pasta = `${PASTA_DO_APP}pastas/${pastaId}`
+  for (const vez of ['Primeira', 'Segunda']) {
+    await gravarBiblioteca([])
+    await gravarAcervoDeItens(acervoVazio())
+    await gravarBibliotecaDeRegras(bibliotecaDeRegrasVazia())
+    await gravarSistema({ ...SISTEMA_ONE_PIECE, id: 'sistema-da-casa', nome: vez })
+    await gravarCatalogo(SISTEMA_ONE_PIECE.id, [])
+    await gravarMeusPuzzles([])
+    await gravarBibliotecaGlobal(bibliotecaDeSonsVazia())
+    await anotarAventurasMigradas([vez])
+    await criarPastaNoAcervo(vez)
+    await mudarCondicoesDaPasta(pasta, (condicoes) => condicoes)
+    await mudarEtiquetasDaPasta(pasta, (etiquetas) => [...etiquetas, vez])
+    await gravarTentativasNoDisco(PASTA_DA_AVENTURA, [])
   }
 }
 
@@ -420,16 +568,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await primeira.salva.ocioso()
     expect(primeira.falhas).toEqual([])
 
-    // O que foi gravado, como estava na memória no fim da sessão.
-    const gravado = {
-      personagensDaPasta: personagensAtivos(useAdventureStore.getState()),
-      rpgDaPasta: rpgDe(pastaAberta()),
-      aventura: useAdventureStore.getState().adventure,
-      mapaAberto: useMapStore.getState().map,
-      cenaDeFundo: mapaDaCenaDeFundo(MASMORRA),
-      cutscenes: useCutscenesStore.getState().lista,
-      batalha: useBatalhaStore.getState().cenas[VILA],
-    }
+    const gravado = fotoDaMemoria()
     expect(gravado.batalha).toBeDefined()
 
     // A mesa foi ao `adventure.json` pelo Salvar, e não ao localStorage.
@@ -454,24 +593,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     segunda.salva.retomar()
 
     // ── Campo a campo ───────────────────────────────────────────────────────
+    compararComAFoto(gravado)
     const reaberta = useAdventureStore.getState()
-    compararListaPorId('fichas da pasta', gravado.personagensDaPasta, personagensAtivos(reaberta))
-    compararCampoACampo('rpg.json da pasta', gravado.rpgDaPasta, rpgDe(pastaAberta()))
-    const aventuraReaberta = reaberta.adventure
-    expect(aventuraReaberta).not.toBeNull()
-    if (gravado.aventura !== null && aventuraReaberta !== null) {
-      // As fichas e a mesa da sala têm conferência própria (a mesa, abaixo, pela porta do App: a store guarda a do arquivo na abertura).
-      compararCampoACampo('adventure.json', { ...gravado.aventura, personagens: undefined, mesa: undefined }, { ...aventuraReaberta, personagens: undefined, mesa: undefined })
-      compararListaPorId('fichas da aventura', gravado.aventura.personagens ?? [], aventuraReaberta.personagens ?? [])
-    }
-    expect(reaberta.activeSceneId).toBe(VILA)
-    compararCampoACampo('mapa aberto (Vila)', gravado.mapaAberto, useMapStore.getState().map)
-    compararListaPorId('fichas no mapa da Vila', gravado.mapaAberto.tokens, useMapStore.getState().map.tokens)
-    compararCampoACampo('cena de fundo (Masmorra)', gravado.cenaDeFundo, mapaDaCenaDeFundo(MASMORRA))
-    compararListaPorId('cutscenes', gravado.cutscenes, useCutscenesStore.getState().lista)
-    const batalhaReaberta = useBatalhaStore.getState().cenas[VILA]
-    expect(batalhaReaberta?.turnos, 'batalha: turnos').toEqual(gravado.batalha?.turnos)
-    expect(batalhaReaberta?.registro, 'batalha: registro').toEqual(gravado.batalha?.registro)
 
     // O que o mestre mexeu está no que voltou (não só "igual ao gravado").
     const luffy = personagensAtivos(reaberta).find((p) => p.id === 'p_luffy')
@@ -542,6 +665,62 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     // A batalha recuperada vale: o "Retomar" da batalha velha do disco não aparece.
     expect(depois.ofertas.filter((oferta) => oferta !== null)).toEqual([])
     expect(depois.falhas).toEqual([])
+    depois.salva.parar()
+  })
+
+  it('todo arquivo que a campanha grava está classificado no escopo dos pontos: entra ou fica de fora (0.6.40)', async () => {
+    await gravarAsBibliotecas(pastaAberta().pastaId)
+    const semRegra = [...disco.gravados].map((caminho) => caminho.slice(PASTA_DO_APP.length)).filter((caminho) => classificar(caminho) === null)
+    expect(semRegra, 'gravado no disco e sem regra em desktop/src-tauri/src/pontos/escopo.json').toEqual([])
+
+    // O módulo que esta campanha não usou também conta: pasta nova na pasta do app não passa sem decisão.
+    expect(await quemAbreAPastaDoApp(), 'módulos que abrem a pasta do app').toEqual(Object.keys(QUEM_GRAVA_NA_PASTA_DO_APP).sort())
+    for (const arquivos of Object.values(QUEM_GRAVA_NA_PASTA_DO_APP)) {
+      for (const [caminho, classe] of Object.entries(arquivos)) expect(classificar(caminho), caminho).toBe(classe)
+    }
+  })
+
+  it('guardar, estragar, devolver e reabrir dá a mesma campanha (0.6.40)', async () => {
+    esvaziarAMemoria()
+    const antes = await abrirERetomar()
+    expect(useAdventureStore.getState().ajustarPersonagem('p_luffy', (atual) => ({ ...atual, recursos: { ...atual.recursos, hp: 151 } }))).toBe(true)
+    await salvarComoOApp()
+    await antes.salva.ocioso()
+    const gravado = fotoDaMemoria()
+    const daMesa = () => ({ donos: lerDonosDaMesa('adv_reino'), explorado: lerExploradoDaMesa('adv_reino'), notas: lerNotasDaMesa('adv_reino') })
+    const mesa = daMesa()
+    expect([gravado.batalha, mesa.donos, mesa.explorado, mesa.notas].every(Boolean)).toBe(true)
+    const imagem = `${PASTA_DA_AVENTURA}/fundo.webp`
+    disco.binarios.set(imagem, new Uint8Array([7]))
+
+    // Guardar: só o que entra. As fichas, a batalha, a mesa e as cenas têm de estar lá.
+    const ponto = textosQueEntram()
+    expect([...ponto.keys()]).toEqual(expect.arrayContaining([CAMINHO_DA_VILA, ARQUIVO_DA_BATALHA, ARQUIVO_DAS_CUTSCENES, `${PASTA_DO_APP}pastas/${pastaAberta().pastaId}/rpg.json`]))
+
+    // Estragar, sempre por um caminho do app: a ficha, a cutscene, uma pasta nova e o mapa apagado.
+    expect(useAdventureStore.getState().ajustarPersonagem('p_luffy', (atual) => ({ ...atual, recursos: { ...atual.recursos, hp: 1 }, mochila: [] }))).toBe(true)
+    await salvarComoOApp()
+    useCutscenesStore.getState().mudar('cut_chefe', { titulo: 'Estragada' })
+    await vi.waitFor(() => expect(disco.textos.get(ARQUIVO_DAS_CUTSCENES)).toContain('Estragada'), ESPERA_DO_DISCO)
+    const { pastas } = await mudarIndiceDasPastas((atual) => criarPasta(atual, 'Depois do ponto').indice)
+    const nova = pastas.find((pasta) => pasta.nome === 'Depois do ponto')?.id ?? ''
+    await gravarRpgDaPasta(nova, { sistemaDeRpg: SISTEMA_ONE_PIECE.id, personagens: [ZORO] })
+    await antes.salva.ocioso()
+    fecharOApp(antes)
+    await deleteMap('adv_reino')
+    expect([disco.existe(PASTA_DA_AVENTURA), disco.lixeira.binarios.has(imagem)], 'o mapa apagado foi para a lixeira, com a imagem').toEqual([false, true])
+
+    voltarAoPonto(ponto)
+    window.localStorage.clear()
+    expect(textosQueEntram()).toEqual(ponto)
+
+    const depois = await abrirERetomar()
+    compararComAFoto(gravado)
+    expect(personagensAtivos(useAdventureStore.getState()).find((p) => p.id === 'p_luffy')?.recursos.hp).toBe(151)
+    expect(daMesa()).toEqual(mesa)
+    expect(disco.existe(imagem)).toBe(true)
+    expect(hasUnsavedWork()).toBe(false)
+    expect([...antes.falhas, ...depois.falhas]).toEqual([])
     depois.salva.parar()
   })
 })

@@ -13,6 +13,7 @@ import { imageExportFileName, type ImageExportOptions, type MapImageExporter } f
 import { saveMapImage } from '../lib/mapImageSave'
 import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from '../lib/pastasDeMapas'
+import { pedirPonto } from '../lib/pontos/pedirPonto'
 import type { LigaCena } from '../lib/preparo/tipos'
 import type { PendingRecoveryCopy } from '../lib/recoveryCopy'
 import { withStoredTokens } from '../lib/storedTokens'
@@ -109,7 +110,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
    * edição feita enquanto o disco grava continua não salva. Quem chama não
    * deve chamar `markSaved()` depois — isso marcaria o mapa de agora.
    */
-  const persistMap = async (): Promise<string> => {
+  const gravarOMapa = async (): Promise<string> => {
     // "Guardar ficha" tira a ficha do mapa, não do arquivo: gravar sem ela e
     // fechar a janela a apagaria para sempre (a cópia só vive na ponte da sala).
     const stored = hostBridgeRef.current?.storedTokens() ?? []
@@ -140,6 +141,13 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     })
     setCurrentMapPath(path)
     await levarMidiaDoMapaSolto(path, saved)
+    return path
+  }
+
+  /** Grava e pede um ponto da campanha: só pede, então o Salvar não espera nem falha por ele. */
+  const persistMap = async (): Promise<string> => {
+    const path = await gravarOMapa()
+    pedirPonto('salvar')
     return path
   }
 
@@ -435,6 +443,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
       const importedMapId = await importMapFolder(sourceDir, mapsDir)
       // Importar por cima de um mapa que já está numa pasta convertida: anota para a abertura conferir os bonecos.
       await marcarMapaImportado(importedMapId)
+      // Já está no disco sem ninguém ter salvado: sem um ponto que o cite, a lixeira não saberia que ele era da campanha.
+      pedirPonto('salvar')
       const importedPath = await join(await mapDirFor(importedMapId), 'map.json')
       // O mapa importado já ganha pasta própria em mapsDir/importedMapId — mesma
       // lógica de "sincronizar currentMapPath com a origem" de handleOpen, senão

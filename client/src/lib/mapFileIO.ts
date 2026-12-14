@@ -1,7 +1,7 @@
 import { copyFile } from '@tauri-apps/plugin-fs'
 import { save, open } from '@tauri-apps/plugin-dialog'
 // O catálogo da mesa também é lido na janela do Prelúdio, onde o disco passa pelos comandos dela.
-import { mkdir, exists, readTextFile, readDir, stat, remove } from './fsDaJanela'
+import { mkdir, exists, readTextFile, readDir, stat } from './fsDaJanela'
 import { ehJanelaDoPreludio } from './janelaDoPreludio'
 import { appDataDir, join, dirname } from '@tauri-apps/api/path'
 import { invoke } from '@tauri-apps/api/core'
@@ -26,6 +26,8 @@ import {
 import { trazerMidiaAoAbrir } from './midiaDaPasta'
 import { comHoraDoSalvar, horaDoSalvarDoTexto } from './mochila/horaDoSalvar'
 import { readIfExists, writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
+import { pedirPonto } from './pontos/pedirPonto'
+import { porNaLixeira } from './pontos/ponteDosPontos'
 
 export { writeTextFileSafely }
 
@@ -79,9 +81,12 @@ export async function ensureDir(path: string): Promise<void> {
   }
 }
 
+/** A pasta dos mapas dentro da pasta de dados do app. */
+const PASTA_DOS_MAPAS = 'maps'
+
 export async function defaultMapsDir(): Promise<string> {
   const base = await appDataDir()
-  return join(base, 'maps')
+  return join(base, PASTA_DOS_MAPAS)
 }
 
 function normalizePathSegments(path: string): string {
@@ -355,6 +360,7 @@ export async function renameMap(id: string, newName: string): Promise<string> {
     const adventure = parseAdventure(await readTextFile(adventurePath))
     const finalName = uniqueMapName(sanitizeMapName(newName), await otherNames())
     await writeTextFileSafely(adventurePath, serializeAdventure({ ...adventure, name: finalName }))
+    pedirPonto('salvar')
     return finalName
   }
 
@@ -370,6 +376,7 @@ export async function renameMap(id: string, newName: string): Promise<string> {
   if (adventure !== null) {
     await writeTextFileSafely(adventure.path, serializeAdventure(comNomeDoCard(adventure.dados, map.name, finalName)))
   }
+  pedirPonto('salvar')
   return finalName
 }
 
@@ -495,6 +502,7 @@ export async function duplicateMap(id: string): Promise<SavedMapEntry> {
     const renewed = comNomeDoCard({ ...adventure.dados, id: `adv_${crypto.randomUUID()}` }, sourceMap.name, finalName)
     await writeTextFileSafely(adventure.path, serializeAdventure(renewed))
   }
+  pedirPonto('salvar')
 
   const info = await stat(destMapJsonPath)
   return {
@@ -530,6 +538,7 @@ async function duplicateAdventure(sourceDir: string, adventurePath: string): Pro
   const finalName = uniqueMapName(sanitizeMapName(`${adventure.name} (cópia)`), existingNames)
   const destAdventurePath = await join(destDir, ADVENTURE_FILE)
   await writeTextFileSafely(destAdventurePath, serializeAdventure({ ...adventure, id: newId, name: finalName, mesa: undefined }))
+  pedirPonto('salvar')
 
   // A entrada da cópia sai do mesmo lugar que a lista usa: cena inicial que
   // não abre volta marcada, como voltaria no card da origem.
@@ -562,8 +571,9 @@ async function rebaseCopiedScenes(adventure: Adventure, sourceDir: string, destD
 }
 
 /**
- * Apaga um mapa salvo do disco (pasta inteira, recursivo). Destrutivo e sem
- * volta — o chamador (`LoadMapScreen`) exige confirmação explícita na UI
+ * Apaga um mapa salvo: a pasta inteira vai para a lixeira, com as imagens, e
+ * volta com um ponto de antes ("Voltar no tempo"). Não moveu, nada é apagado e
+ * o erro sobe. O chamador (`LoadMapScreen`) exige confirmação explícita na UI
  * antes de chamar isto; esta função não confirma nada sozinha.
  */
 export async function deleteMap(id: string): Promise<void> {
@@ -571,7 +581,7 @@ export async function deleteMap(id: string): Promise<void> {
   if (!(await exists(mapDir))) {
     throw new Error(`Mapa "${id}" não encontrado em "${mapDir}".`)
   }
-  await remove(mapDir, { recursive: true })
+  await porNaLixeira(`${PASTA_DOS_MAPAS}/${id}`)
 }
 
 /**

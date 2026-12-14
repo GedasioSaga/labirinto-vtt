@@ -66,10 +66,9 @@ const CHAVE_DO_DISCO = 'labirinto.disco-de-mentira'
  * para a miniatura que continua na estante ser prova de que o arquivo DELA
  * continua legível no disco depois de o vizinho ter sido apagado.
  *
- * `travarApagarImagem` faz o sistema recusar a remoção dos arquivos de imagem,
- * com a mesma cara de "arquivo aberto em outro programa" que o próprio código
- * do acervo prevê (`motivoEmPortugues`, em `lib/tokenLibrary.ts`, traduz
- * `os error 5`/`os error 32`). É o antivírus, o OneDrive ou o visualizador de
+ * `travarApagarImagem` faz o sistema recusar tirar dali os arquivos de imagem,
+ * com a frase do Rust para "arquivo aberto em outro programa" (a foto apagada
+ * vai para a lixeira por `pontos_por_na_lixeira`). É o antivírus, o OneDrive ou o visualizador de
  * fotos do Windows segurando o arquivo — nada exótico.
  */
 async function discoDoMestre(page: Page, opcoes: { travarApagarImagem?: boolean } = {}): Promise<void> {
@@ -175,11 +174,18 @@ async function discoDoMestre(page: Page, opcoes: { travarApagarImagem?: boolean 
               gravar()
               return null
             }
+            // Apagar do acervo move a foto para a lixeira dos pontos (0.6.40): a recusa do sistema chega por aqui.
+            case 'pontos_por_na_lixeira': {
+              const caminho = `C:/appdata/${String(a.caminho)}`
+              if (entrada.travarApagarImagem && ehArquivoDeImagem(caminho)) {
+                throw { codigo: 'disco', mensagem: 'Não deu para mover para a lixeira. Outro programa pode estar com um arquivo aberto. Nada foi apagado.' }
+              }
+              delete disco.binarios[caminho]
+              gravar()
+              return null
+            }
             case 'plugin:fs|remove': {
               const caminho = String(a.path)
-              if (entrada.travarApagarImagem && ehArquivoDeImagem(caminho)) {
-                throw new Error('Access is denied. (os error 5)')
-              }
               delete disco.textos[caminho]
               delete disco.binarios[caminho]
               disco.pastas = disco.pastas.filter((p) => p !== caminho)

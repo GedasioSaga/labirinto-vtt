@@ -9,6 +9,7 @@ import { equipesDoArquivo, type Equipe } from './batalha/equipes'
 import { pastasDeFichasDoArquivo, type PastaDeFichas } from './pastasDeFichas'
 import { lugaresDasFichasDoArquivo, type LugarDaFicha } from './fichasNoAcervo'
 import { FORMATO_CONHECIDO, GravacaoRecusada, recusaDoFormato } from './formatoDosArquivos'
+import { pedirPonto } from './pontos/pedirPonto'
 import { useToastStore } from '../stores/toastStore'
 
 /**
@@ -500,6 +501,8 @@ export async function mudarIndiceDasPastas(mudar: (indice: IndiceDasPastas) => I
   } catch (erro) {
     throw new Error(`Não deu para guardar as pastas: ${motivo(erro)}.`)
   }
+  // Criar pasta, mover mapa e trocar o modo gravam a campanha sem passar pelo Salvar.
+  pedirPonto('salvar')
   return novo
 }
 

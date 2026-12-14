@@ -21,13 +21,17 @@ const pastas = new Set<string>()
 /** Caminhos cuja LEITURA falha — é assim que o antivírus/sincronizador aparece aqui. */
 const leituraFalhaEm = new Set<string>()
 /**
- * Caminhos que o sistema RECUSA remover, com o `os error 5` do Windows.
+ * Caminhos que o sistema RECUSA mover para a lixeira (o `os error 5` do Windows).
  *
  * É o outro jeito de o mesmo antivírus (ou o OneDrive, ou o visualizador de
  * fotos) aparecer: o arquivo está aberto em outro programa e some da lista sem
  * sair do disco.
  */
 const remocaoFalhaEm = new Set<string>()
+/** O que foi movido para a lixeira (VOLTAR NO TEMPO, 0.6.40): caminho relativo ao `<appData>`, como o Rust recebe. */
+const naLixeira: string[] = []
+/** O `remove` do plugin: apagar do acervo não pode mais chamá-lo. */
+const apagados: string[] = []
 /** Pastas que o sistema recusa LISTAR — pendrive arrancado, permissão negada na pasta. */
 const listagemFalhaEm = new Set<string>()
 
@@ -39,6 +43,20 @@ vi.mock('@tauri-apps/api/path', () => ({
   appDataDir: vi.fn(async () => APPDATA),
   join: vi.fn(async (...parts: string[]) => parts.join('/')),
   dirname: vi.fn(async (path: string) => path.slice(0, path.lastIndexOf('/'))),
+}))
+
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
+  invoke: vi.fn(async (comando: string, args: { caminho: string }) => {
+    if (comando !== 'pontos_por_na_lixeira') return undefined
+    const path = `${APPDATA}/${args.caminho}`
+    // A frase do Rust quando o arquivo está preso em outro programa.
+    if (remocaoFalhaEm.has(path)) throw { codigo: 'disco', mensagem: 'Não deu para mover para a lixeira. Outro programa pode estar com um arquivo aberto. Nada foi apagado.' }
+    textos.delete(path)
+    binarios.delete(path)
+    naLixeira.push(args.caminho)
+    return null
+  }),
 }))
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
@@ -74,7 +92,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
     return nomes.map((name) => ({ name, isDirectory: false, isFile: true, isSymlink: false }))
   }),
   remove: vi.fn(async (path: string) => {
-    if (remocaoFalhaEm.has(path)) throw new Error('Access is denied. (os error 5)')
+    apagados.push(path)
     textos.delete(path)
     binarios.delete(path)
   }),
@@ -138,6 +156,8 @@ beforeEach(() => {
   leituraFalhaEm.clear()
   remocaoFalhaEm.clear()
   listagemFalhaEm.clear()
+  naLixeira.length = 0
+  apagados.length = 0
 })
 
 describe('leitura que falha nunca é confundida com acervo vazio', () => {
@@ -348,6 +368,9 @@ describe('apagar leva os arquivos junto', () => {
     expect(itensGravados()).toHaveLength(0)
     expect(binarios.has(`${PASTA}/token_${item.id}.webp`)).toBe(false)
     expect(binarios.has(`${PASTA}/token_${item.id}_original.png`)).toBe(false)
+    // Movidos, não apagados: um ponto de antes pode precisar da foto de volta.
+    expect(naLixeira.sort()).toEqual([`tokens/token_${item.id}.webp`, `tokens/token_${item.id}_original.png`])
+    expect(apagados).toEqual([])
   })
 
   it('não encosta no arquivo de OUTRO item', async () => {
@@ -377,6 +400,7 @@ describe('quando o disco recusa apagar a foto', () => {
     // O nome do arquivo é um `token_<uuid>`: sem ele na frase, a pessoa não tem
     // como achar o que apagar à mão, e o aviso não serve para nada.
     expect(binarios.has(`${PASTA}/${preso}`)).toBe(true)
+    expect(apagados).toEqual([])
   })
 
   it('o aviso ENSINA — ele termina numa tarefa da pessoa, então não pode sumir sozinho', async () => {

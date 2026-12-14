@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import { isTauri } from '@tauri-apps/api/core'
 import { appDataDir, join } from '@tauri-apps/api/path'
-import { exists, readTextFile, remove, writeTextFile } from '@tauri-apps/plugin-fs'
+import { exists, readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import { CUTSCENE_TITULO_MAX, ehIdDeVideo } from '../net/protocol'
 import { ehRefDeMidia } from '../lib/midia'
 import { writeTextFileSafely } from '../lib/mapFileIO'
 import { PASTA_DE_MIDIA } from '../lib/midiaNoDisco'
+import { porNaLixeira } from '../lib/pontos/ponteDosPontos'
 import type { LugarDaCutscene } from '../net/redeDaCutscene'
 import { campanhaDaPastaAberta, enviarVideoParaAGaleria, GALERIA_VIDEO_MAX_BYTES, lerGaleria, mensagemDaFalha } from '../net/nuvem/galeriaNaNuvem'
 
@@ -208,13 +209,16 @@ function gravarNoDisco(lista: readonly Cutscene[], aoTerminar: (erro: string | n
     )
 }
 
-/** Tira o vídeo da mídia da mesa. Melhor esforço: o que não sai fica no disco, sem aviso (a lista já não o mostra). */
-async function apagarVideoDoDisco(video: string): Promise<void> {
+/**
+ * Tira o vídeo da mídia da mesa: vai para a lixeira, de onde um ponto o traz de
+ * volta com a linha dele. Melhor esforço: o que não sai fica no disco, sem aviso
+ * (a lista já não o mostra).
+ */
+async function porOVideoNaLixeira(video: string): Promise<void> {
   // O id veio conferido (`ehIdDeVideo`: 64 hex + extensão): o caminho não sai da pasta da mídia.
   if (!ehIdDeVideo(video)) return
   try {
-    const caminho = await join(await appDataDir(), PASTA_DE_MIDIA, video)
-    if (await exists(caminho)) await remove(caminho)
+    await porNaLixeira(`${PASTA_DE_MIDIA}/${video}`)
   } catch {
     // Vídeo preso (o "Assistir" de outra janela, o antivírus): fica no disco.
   }
@@ -255,7 +259,7 @@ export const useCutscenesStore = create<CutscenesState>((set, get) => {
     if (get().lista.some((c) => c.video === video)) return
     if ([...remocoes.values()].some((r) => r.cutscene.video === video)) return
     // A remoção espera a mesa livre (a página só remove sem exibição), e a linha que saiu não toca: o arquivo não está no ar.
-    void apagarVideoDoDisco(video)
+    void porOVideoNaLixeira(video)
   }
   const ler = async (): Promise<void> => {
     // Fora do app não há disco: a lista fica vazia, sem aviso sobre o que nem é oferecido.
