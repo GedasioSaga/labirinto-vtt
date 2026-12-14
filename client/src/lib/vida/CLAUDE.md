@@ -3,7 +3,7 @@
 O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo que o passo copia é `docs/design/imersao/rotina/` (`gente.js`, `vida.js`).
 
 ## A regra de pureza
-- Sem React, Pixi, rede nem store. O muro `vida-pura` de `scripts/guarda-do-codigo.config.json` confere (`node scripts/guarda-do-codigo.cjs`).
+- Sem React, Pixi, Tauri, rede nem store. O muro `vida-pura` de `scripts/guarda-do-codigo.config.json` confere (`node scripts/guarda-do-codigo.cjs`).
 - Mapa, relógio (ms) e sorte entram por parâmetro. Quem roda o relógio e guarda o estado vivo é `stores/vidaStore.ts`.
 - Caminho: reaproveite `lib/caminhamento/` (a agenda, o `TiqueDosNpcs`), nunca copie.
 

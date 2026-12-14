@@ -43,9 +43,9 @@
     },
     {
       "id": "vida-pura",
-      "descricao": "lib/vida/ (a cabeça da rotina de NPC) não importa React, Pixi, rede nem store",
+      "descricao": "lib/vida/ (a cabeça da rotina de NPC) não importa React, Pixi, Tauri, rede nem store",
       "de": ["client/src/lib/vida/**"],
-      "pacotesProibidos": ["react", "react-dom", "pixi.js"],
+      "pacotesProibidos": ["react", "react-dom", "pixi.js", "@tauri-apps/*"],
       "caminhosProibidos": [
         "client/src/net/**",
         "client/src/stores/**"

@@ -4,7 +4,8 @@
  * cena sem vida não liga relógio nenhum.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MapData, Token } from '../types/map'
+import type { Figurante, Ponto } from '../lib/vida/tipos'
+import type { AreaDeGente, MapData, Token } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
@@ -27,15 +28,23 @@ vi.mock('@tauri-apps/api/path', () => ({
   dirname: vi.fn(async (path: string) => path.slice(0, path.lastIndexOf('/'))),
 }))
 
+const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { usePatrulhaAndandoStore } = await import('./patrulhaAndandoStore')
 const { useVidaStore } = await import('./vidaStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { mulberry32 } = await import('../lib/dados3d/acaso')
 const { parede, sala } = await import('../lib/perigoPlanta.fixture')
-const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
+const { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, VELOCIDADE_DO_FIGURANTE } = await import('../lib/vida/tipos')
+const { segmentsIntersect } = await import('../lib/collision')
 
 const GRID = 50
+/** O mapa solto (sem aventura) é a "cena" de id vazio do relógio da vida. */
+const MAPA_SOLTO = ''
+/** O teto do empurrão de `lib/vida/gente/passo.ts`, em casas por segundo, POR EIXO. */
+const EMPURRAO_MAXIMO = 1.5
+/** O sorteio de velocidade do figurante vai até 1,2 vez `VELOCIDADE_DO_FIGURANTE`. */
+const SORTEIO_MAXIMO_DA_VELOCIDADE = 1.2
 
 function npc(id: string, x: number, y: number, extra: Partial<Token> = {}): Token {
   return { id, characterId: null, name: id, x, y, size: 1, image: null, npc: true, ...extra }
@@ -56,6 +65,43 @@ function trintaComVida(): Token[] {
   return Array.from({ length: 30 }, (_, i) => npc(`n${i}`, 125 + (i % 6) * 250, 125 + Math.floor(i / 6) * 175, { vida: {} }))
 }
 
+/** O salão com um muro no meio (x=750, de y=250 ao chão): quem passa de um lado ao outro contorna pelo vão de cima. */
+function salaoComMuro(gente: AreaDeGente[]): MapData {
+  const base = salao([])
+  return { ...base, walls: [...base.walls, parede('muro', 750, 250, 750, 1000)], gente }
+}
+
+/** Um figurante já andando: o caminho é a reta até `para`, sem espera e sem prazo para desistir. */
+function andando(id: number, area: string, de: Ponto, para: Ponto): Figurante {
+  return {
+    id,
+    area,
+    x: de.x,
+    y: de.y,
+    ang: 0,
+    angAlvo: null,
+    vel: VELOCIDADE_DO_FIGURANTE,
+    alvo: para,
+    caminho: [para],
+    proximo: 0,
+    aguardando: false,
+    esperaAte: 0,
+    desisteEm: Number.POSITIVE_INFINITY,
+  }
+}
+
+function figuranteDoMapaSolto(id: number): Figurante {
+  const achado = (useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []).find((f) => f.id === id)
+  if (achado === undefined) throw new Error(`o figurante ${id} sumiu`)
+  return achado
+}
+
+function cenaDeFundo(sceneId: string) {
+  const slot = useAdventureStore.getState().cache[sceneId]
+  if (slot?.status !== 'ok') throw new Error('cena de fundo fora do ar')
+  return slot
+}
+
 let agora = 0
 function proximoTique(): void {
   agora += PASSO_DA_VIDA_MS
@@ -70,6 +116,10 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // Sem vida em cena nenhuma, o relógio desliga AINDA no relógio falso deste teste; ligado, o próximo
+  // teste herdaria o id de um intervalo que o `useRealTimers` jogou fora, e o relógio não ligaria mais.
+  useAdventureStore.getState().reset()
+  useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, GRID))
   useVidaStore.getState().reset()
   usePatrulhaAndandoStore.getState().reset()
   vi.restoreAllMocks()
@@ -109,6 +159,8 @@ describe('o relógio da vida', () => {
   it('a patrulha antiga pula a ficha com vida (e segue com ela ligada); cena sem vida não liga relógio', () => {
     const rota = { pontos: [{ x: 125, y: 125 }, { x: 625, y: 125 }], atual: 0 }
     useMapStore.getState().loadMap(salao([npc('guarda', 125, 125, { patrulha: rota, vida: {} })]))
+    // Com vida, o relógio da vida liga sozinho (antes da patrulha ligar o dela).
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
     usePatrulhaAndandoStore.getState().ligar('guarda')
     for (let k = 0; k < 10; k += 1) {
       proximoTique()
@@ -121,6 +173,8 @@ describe('o relógio da vida', () => {
 
     // A mesma ficha sem vida: o relógio da vida não liga, e nada muda sozinho.
     useMapStore.getState().loadMap(salao([npc('guarda', 125, 125, { patrulha: rota })]))
+    // A prova é o relógio desligado: sem vida o passo também não mudaria o mapa, então o `toBe` abaixo sozinho não basta.
+    expect(vi.getTimerCount()).toBe(0)
     const mapa = useMapStore.getState().map
     vi.advanceTimersByTime(PASSO_DA_VIDA_MS * 10)
     expect(useMapStore.getState().map).toBe(mapa)
@@ -133,5 +187,82 @@ describe('o relógio da vida', () => {
       usePatrulhaAndandoStore.getState().darPasso()
     }
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 'guarda')?.x).toBeGreaterThan(125)
+  })
+
+  it('cena de fundo com vida anda pela aventura, fora do Ctrl+Z; a cena aberta não muda', () => {
+    // O salão vira a cena de fundo quando a Cozinha (vazia) nasce e abre.
+    useMapStore.getState().loadMap(salao(trintaComVida()))
+    const cozinha = useAdventureStore.getState().createScene('Cozinha', null)
+    expect(useAdventureStore.getState().activeSceneId).toBe(cozinha)
+    const [salaoId] = Object.keys(useAdventureStore.getState().cache)
+    if (salaoId === undefined) throw new Error('o salão não ficou de fundo')
+    const aberta = useMapStore.getState().map
+    const antes = cenaDeFundo(salaoId)
+    for (let k = 0; k < 10; k += 1) {
+      proximoTique()
+      useVidaStore.getState().darPasso()
+    }
+    const depois = cenaDeFundo(salaoId)
+    const andaram = depois.map.tokens.filter((t) => {
+      const de = antes.map.tokens.find((a) => a.id === t.id)
+      return de !== undefined && (de.x !== t.x || de.y !== t.y)
+    })
+    expect(andaram.length).toBeGreaterThan(20)
+    expect(depois.past).toHaveLength(antes.past.length)
+    expect(useVidaStore.getState().fichas.size).toBe(30)
+    expect(useMapStore.getState().map).toBe(aberta)
+    expect(useMapStore.getState().past).toHaveLength(0)
+  })
+})
+
+describe('janela escondida: o navegador segura o relógio', () => {
+  it('um tique de 5 s anda o mesmo que um de 1 s (MAIOR_PASSO_DA_VIDA_MS), sem cruzar parede nem sair da sala', () => {
+    // 1) Um figurante numa reta longa (y=100, de x=100 a x=700, longe do muro): a distância é exata.
+    useMapStore.getState().loadMap(salaoComMuro([{ id: 'reta', sala: 'salao', quantidade: 1 }]))
+    useVidaStore.setState({ gente: new Map([[MAPA_SOLTO, [andando(1, 'reta', { x: 100, y: 100 }, { x: 700, y: 100 })]]]) })
+    const andou: number[] = []
+    // O 1º tique depois do relógio ligar anda o passo comum; o seguinte chega 1 s depois; o último, 5 s depois.
+    for (const atraso of [0, 1000, 5000]) {
+      agora += atraso
+      vi.setSystemTime(agora)
+      const de = figuranteDoMapaSolto(1)
+      useVidaStore.getState().darPasso()
+      const para = figuranteDoMapaSolto(1)
+      andou.push(Math.round(Math.hypot(para.x - de.x, para.y - de.y) * 1000) / 1000)
+    }
+    const pxPorSegundo = VELOCIDADE_DO_FIGURANTE * GRID
+    const umSegundo = (pxPorSegundo * MAIOR_PASSO_DA_VIDA_MS) / 1000
+    expect(andou).toEqual([(pxPorSegundo * PASSO_DA_VIDA_MS) / 1000, umSegundo, umSegundo])
+
+    // 2) Uma multidão com caminho de verdade (o muro no meio), 5 min de tiques de 5 s. O figurante
+    // de cima entrou por `setState`, fora da conta de ids da store: sai antes, senão um recém-nascido herda o id 1.
+    useVidaStore.getState().reset()
+    useMapStore.getState().loadMap(salaoComMuro([{ id: 'roda', sala: 'salao', quantidade: 30 }]))
+    const paredes = useMapStore.getState().map.walls
+    // O pior caso de 1 s: o mais rápido do sorteio, mais o empurrão no teto nos dois eixos.
+    const piorSegundo = (VELOCIDADE_DO_FIGURANTE * SORTEIO_MAXIMO_DA_VELOCIDADE + EMPURRAO_MAXIMO * Math.SQRT2) * GRID
+    let maior = 0
+    let andaram = 0
+    const cruzou: string[] = []
+    const fora: Ponto[] = []
+    for (let k = 0; k < 60; k += 1) {
+      agora += 5000
+      vi.setSystemTime(agora)
+      const antes = new Map((useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []).map((f) => [f.id, { x: f.x, y: f.y }]))
+      useVidaStore.getState().darPasso()
+      for (const f of useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []) {
+        if (f.x < 0 || f.x > 1500 || f.y < 0 || f.y > 1000) fora.push({ x: f.x, y: f.y })
+        const de = antes.get(f.id)
+        if (de === undefined || (de.x === f.x && de.y === f.y)) continue
+        andaram += 1
+        maior = Math.max(maior, Math.hypot(f.x - de.x, f.y - de.y))
+        for (const w of paredes) if (segmentsIntersect(de, f, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) cruzou.push(`${w.id}: ${de.x},${de.y} -> ${f.x},${f.y}`)
+      }
+    }
+    expect(cruzou).toEqual([])
+    expect(fora).toEqual([])
+    // A prova não vale com a gente parada.
+    expect(andaram).toBeGreaterThan(30 * 20)
+    expect(maior).toBeLessThanOrEqual(piorSegundo)
   })
 })
