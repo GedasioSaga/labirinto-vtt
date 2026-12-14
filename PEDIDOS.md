@@ -7,6 +7,14 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **0.6.41, atmosfera: FEITO no código, 14/12 15:13.** Névoa e gás com cor (`276280766`, `1b2567880`), luz com ritmo e objeto que brilha e faz som (`162a55364`), os três aprovados pelo conselho (luz na 3ª volta, objeto na 2ª). Falta para a versão: as peças do mapa novo, a suíte e o teste da campanha. Publicar só com o ok do dono.
+
+- **Sim para mais quatro protótipos.** 14/12 14:46 (hora do `date` ao registrar; a mensagem chegou pouco antes), do dono, com fotos de cada um (literal): "sobre esse prototipo da Alavanca, coloque o pino, mas tambem coloque objetos podem fazer fazer isso, existem varios objetos que servem para isso. No  geral, eu gostei. [vista do jogador] eu gostei disso. [som pela porta] eu gostei disso, da para fazer um ótimo trabalho com isso. Eu simplismente amei isso [tiro de canhão], só queria ajeitar esse canhão aqui [o canhão visto de cima, redondo] ta muito estranho mas o resto ta ótimo. Pode aplicar ao programa."
+  - Entram no programa pelo item 10 do goal: depois da rotina de NPC (0.6.42), um por vez, cada um com o conselho dizendo "igual ou melhor que o protótipo" e o teste da campanha.
+  - Mundo que muda: quem dispara a mudança pode ser o pino de alavanca e também objetos (alavanca, roda, painel, válvula...).
+  - Canhão: o canhão visto de cima, que saiu redondo e estranho, é redesenhado antes; o resto fica como está.
+  - Vista do jogador e som pela porta: como estão. O conselho ainda termina os ajustes de mundo, vista, som e rotina (item 6).
+
 - **O conselho decide.** 14/12, por volta das 11:10, do dono (literal): "lembre-se o conselho aqui é rei, tem que passar tudo por ele, se negar volta e melhora." Vale para cena, peça, protótipo, névoa, luz, som e versão: nada é dado como pronto antes de passar.
 
 - **"Com gente viva dentro": o goal evoluído.** 14/12 11:05, /goal do dono (literal). Substitui o das 10h42, que fica abaixo como histórico.

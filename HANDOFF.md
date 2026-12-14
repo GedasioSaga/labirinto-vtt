@@ -13,10 +13,10 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 |---|---|
 | 1. 80 peças desenhadas | 34 prontas no pacote de encaixe. As 46 que faltam estão em três raias, cada uma com desenhista em Opus max e crítico cego |
 | 2. 16 cenas no programa | Teste 2 feito com 3 cenas: 12 defeitos anotados, roteiro do conserto pronto. Faltam as outras 13 |
-| 3. 0.6.41 | Névoa e gás com cor: aprovados pelo conselho e commitados (`276280766`, `1b2567880`). Luz com ritmo: negada na 1ª volta, consertada, em prova. Objeto que brilha e faz som: ligado no programa, em prova. Faltam as peças, a suíte e o teste da campanha |
+| 3. 0.6.41 | Atmosfera pronta e aprovada pelo conselho: névoa e gás com cor (`276280766`, `1b2567880`), luz com ritmo (3ª volta) e objeto que brilha e faz som (2ª volta), em `162a55364` (14/12 15:13). Faltam as peças do mapa, a suíte e o teste da campanha |
 | 4. Mapa testado na cópia | Não começou |
 | 5. Mesa simulada de 4 h | Não começou |
-| 6. Protótipos | Canhão: em conferência final. Rotina, vista, mundo e som pela porta: em ajuste |
+| 6. Protótipos | Canhão aprovado (conferência final do conselho, 6 de 6). Rotina, vista, mundo e som pela porta: em ajuste no conselho. O dono disse sim aos cinco (os quatro em 14/12 14:46) |
 | 7 a 9. Gente e rotina (0.6.42) | Plano pronto em `docs/planos/imersao/ROTINA-NO-PROGRAMA.md`. O dono disse sim só para a rotina |
 
 - **Contrato da 0.6.41:** `docs/planos/imersao/C1-ATMOSFERA.md`.
