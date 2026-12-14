@@ -48,6 +48,7 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 - `girassol` aparece duas vezes no pacote de animações (2 avisos no console do mestre).
 - O Pixi avisa `[BindGroup] a 'textureSource' was destroyed while still bound to a shader` dezenas de vezes ao salvar e trocar de cena. Já existia antes; o arquivo de erros só o deixou à vista.
 - **Memória do Windows sobe sem parar:** em 30 min de luta (passar a vez, andar e aproximar o mapa), o programa inteiro foi de 1.536 para 2.060 MB, cerca de 19 MB por minuto. A parte do JavaScript fica parada (78 para 82 MB), então o aumento está fora dela, provavelmente em imagem de vídeo. Numa mesa de 4 horas pode pesar: candidata a próxima investigação.
+- Salvar o mapa em outra pasta não leva a imagem de item que está dentro de baú nem a figura própria dos desafios (`client/src/lib/midiaDaPasta.ts:105`). Visto só no código.
 - Voltar no tempo: escolher a data do último Salvar, sem nada mudado, reinicia à toa (não perde nada). Sons e regras do campo mudados menos de 0,4 s antes do reinício não entram. Um mapa apagado que nenhum ponto viu fica 7 dias na lixeira da pasta, mas nenhuma tela o traz de volta.
 
 ## Limites aceitos na 0.6.39
