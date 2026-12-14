@@ -7,6 +7,20 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **"O mapa novo pronto para jogar" (0.6.41).** 14/12 10:42, /goal do dono (literal). Limite: 17/12 10:42.
+
+  > O mapa novo pronto para jogar. Limite: 3 dias; depois, entregue o que fechou e liste o resto. Testes liberados, só em cópia da campanha. Mostre na conversa a prova de cada item.
+  > 1) Arte completa: as 80 peças desenhadas, nenhuma substituta. Pronto: conferidor com 0 peças de reserva nas 16 cenas.
+  > 2) As 16 cenas no programa, com textura, rio e luz. Pronto: foto de cada uma, na minha tela e na do jogador, e o conselho dizendo que parece a minha imagem. No máximo 3 voltas por cena.
+  > 3) Versão 0.6.41 com as peças novas, a névoa e o gás com cor, e a luz e os objetos que pulsam e fazem som. Pronto: teste da campanha inteira passando e 0 falhas novas. Publicar só com meu ok.
+  > 4) Mapa testado numa cópia da campanha. Pronto: as 16 cenas abrem em até 3 s, os jogadores trocam de andar e nada da campanha antiga muda. Instalar no meu PC só com meu ok.
+  > 5) Mesa simulada de 4 h nesse mapa. Pronto: não fecha, e na 4ª hora trocar de cena leva até 1,5 s.
+  > 6) Protótipos para eu jogar: tiro de canhão, vista, mundo que muda, rotina de NPC e som pela porta. Pronto: cada um aprovado pelo conselho e com o caminho para abrir.
+  > Fora: construir no programa qualquer protótipo antes do meu sim, e as outras ideias de imersão.
+  > Minha parte, não trava: jogar os protótipos e dar o ok para publicar e instalar.
+
+  Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
+
 - **Tiro de canhão.** 14/12 10:06, o dono (literal):
 
   > De boa, uma mecanica que eu quero criar é a de dar tiro com canhão eu ou um jogador pegar ae tem uma animação de uma mira aparecendo girando e ele podendo escolher um lugar para atirar cada canhão e ter uma especialidade e range, pode criara o prototipo?
