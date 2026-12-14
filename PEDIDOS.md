@@ -46,6 +46,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   DECISÃO DO CLAUDE, terceira parte:
   - a lista de vermelhos aceitos caiu de 16 para 7: saíram as 9 medidas de velocidade que passaram nas duas suítes de 13/12. Se uma delas voltar a falhar, a suíte agora reclama.
+
+  **13/12 22:26** v0.6.39 PUBLICADA, com a trava: instalador, atualizador e site do Lobby juntos. Os 5 itens do /goal foram mostrados na conversa; falta o aceite do dono. Roteiro de 10 ações em docs/planos/consertos-0.6.39/ROTEIRO.md.
+
+  **13/12 22:27** conselho rodado no fim, como o /goal pedia. Direção: provar a 0.6.39 no app instalado, em 4 situações que podem parar uma sessão (trocar de cena pela rede, batalha na janela nativa, F5 no meio da luta, queda de 30 s). A 0.6.40 espera o dono jogar. Texto do próximo /goal em docs/planos/consertos-0.6.39/PROXIMA-DIRECAO.md; ele cola se quiser.
 - Plano de arrumação `docs/planos/arrumacao-2026-12/PLANO.md`, pelo /goal de 10/12 (fases 0 a 3, partindo da 0.6.35). Entradas mais novas do histórico, literais:
 - **11/12 00:04** /goal do dono (literal, texto inteiro em docs/planos/arrumacao-2026-12/PLANO.md + mensagem): "Cumprir o plano docs/planos/arrumacao-2026-12/PLANO.md do Labirinto, fase por fase (0, 1, 2, 3), partindo da 0.6.35 [...] Ou pare depois de 300 turnos." Antes: retrospectiva com conselho + 5 auditorias (10/12); escolhas do dono: teste fixo da campanha obrigatório antes de publicar; publicar sozinho com trava; gigantes já; 0.6.35 aceita como base.
 - **11/12 00:04** Fase 0 (respostas do dono): apagar C:/dev/Jogo Magic/target (sim, disco 5,4 -> 24,5 GB); 20 worktrees velhos já na main removidos com patch em docs/arquivo/worktrees/ (fora do git; 3 com trabalho fora da main ficaram); 20 branches já na main apagadas (lista em docs/arquivo/branches-apagadas-2026-12-11.txt; feat/menu-inicial ficou, está em uso); 9 stashes viraram patch em docs/arquivo/stashes/ e saíram; Minigames/ no .gitignore. DECISÃO DO CLAUDE: protocol.ts (só troca de ordem de 2 cases, sem efeito), ajusteDaFicha.ts e batalha/ordem.ts (só fim de linha) restaurados; docs/design/logo-mascara-caveira/ia/ (107 MB de rascunho de IA) fora do git; pastas soltas ../labirinto-backup, -f6, -mesas, -mt8 e .claude/worktrees/agent-ac34e3a0d5a4beb5b e wf_319c925b-2b1-3 NÃO são worktrees registrados: intocadas, para o dono decidir.
@@ -218,6 +222,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - 08/12 Esgoto: lajotas repetem de longe, fungo pequeno vira manchinha, cortina fraca; rio de lado no abismo sem cortina (hist. L3296, L3298, L3302)
 
 ### Outros (NPC, chat, som, itens, testes, desempenho)
+- 13/12 Ideia do conselho, recurso novo, só se o dono quiser: botão "Isso deu errado", que marca o minuto da sessão, e um registro local de erros, travadas e quedas no PC do mestre. Hoje o app só avisa no console, que ninguém abre (rotaProtegida.ts, leitorTolerante.ts, EditorErrorBoundary.tsx)
 - 01/10 NPC vigia e corre até o jogador no radar; patrulha com balão de fala e passo "Trocar imagem" (hist. L1219, L1224, L1225)
 - 22/10 Rotina dos NPCs: Caminhos F3/F4 (apito, desvio, abrir porta); NPC não desvia de barranco nem de objeto grande (hist. L1801, L1841, L1872, L2299, L2414)
 - 01/10 Opção "Animações: Seguir o Windows / Sempre ligadas / Reduzidas" (hist. L1195)
