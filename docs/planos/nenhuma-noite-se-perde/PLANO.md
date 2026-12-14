@@ -108,4 +108,4 @@ Cumprido em 14/12/2026 às 06h17, dentro da primeira noite.
 | 5 | tela inteira de 51 para até 18 | 0 em 140 passos |
 | 6 | só medir | tabela no `HANDOFF.md` |
 
-A 0.6.40 está montada e sem publicar. O que ficou de fora e os achados sem conserto estão no `HANDOFF.md`, em "Achados pequenos". O maior deles é a memória do programa no Windows, que sobe na luta: de 1.536 para 2.060 MB em 30 minutos, num ritmo que vai caindo.
+A 0.6.40 foi publicada em 14/12 às 07h38, com o "pode publicar" do dono. O que ficou de fora e os achados sem conserto estão no `HANDOFF.md`, em "Achados pequenos". O maior deles é a memória do programa no Windows, que sobe na luta: de 1.536 para 2.060 MB em 30 minutos, num ritmo que vai caindo.

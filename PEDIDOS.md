@@ -30,6 +30,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   **14/12 06:23** conselho rodado no fim da etapa, pela regra do dono de 13/12. Direção: "A próxima noite aguenta". Texto do próximo /goal em docs/planos/nenhuma-noite-se-perde/PROXIMA-DIRECAO.md; ele cola se quiser. Nada começou.
 
+  **14/12 07:26** o dono: "Pode publicar o 0.6.40, e pode me fazer um relatorio de tudo que foi feito." **0.6.40 PUBLICADA às 07:38** (GitHub e Lobby), relatório entregue na conversa. Às 07:31 ele respondeu "Perfeito, posso da uma olhada no mapa para ver como está?"; a página com o estado do mapa foi aberta para ele. Falta só a parte dele: roteiro de 20 min, ligar o Drive, marcar a mesa.
+
   DECISÃO DO CLAUDE:
   - as provas por cliques rodam num app montado do mesmo código, com outro identificador e outra pasta de dados. O app instalado abre sempre a campanha de verdade, e os testes só podem tocar a cópia.
 

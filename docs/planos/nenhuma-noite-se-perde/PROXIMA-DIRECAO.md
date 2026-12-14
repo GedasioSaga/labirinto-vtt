@@ -29,10 +29,10 @@ Rodado no fechamento da 0.6.40, pela regra do dono de 13/12 ("você vai começar
 
 ## Texto para colar
 
-A frase "Pode publicar a 0.6.40" é a autorização do dono. Se ele não quiser publicar agora, é só apagá-la.
+A 0.6.40 já foi publicada em 14/12 às 07h38, então a frase que pedia a publicação saiu do texto.
 
 ```
-/goal A próxima noite aguenta. Pode publicar a 0.6.40. Limite: 3 dias; depois, entregue o que fechou e liste o resto. Testes liberados, em cópia da campanha. Mostre na conversa a saída que prova cada item.
+/goal A próxima noite aguenta. Limite: 3 dias; depois, entregue o que fechou e liste o resto. Testes liberados, em cópia da campanha. Mostre na conversa a saída que prova cada item.
 1) Volta segura: abrir na 0.6.39 a campanha salva na 0.6.40. Pronto: abre completa ou pela cópia anterior, com passo a passo de uma tela.
 2) Mesa simulada de 4 h em ritmo de gente, no mapa novo (ou na maior cena), e 30 min parado, com memória por processo. Pronto: não fecha, e na 4ª hora trocar de cena e passar a vez levam até 0,3 s. Só conserte se falhar; teto de 1 dia.
 3) Usar por clique cada cartão que o programa executa nas 11 fichas. Pronto: tabela "carta diz / jogo fez" sem "não bate" aberto; texto ambíguo vira lista para mim. Teto de 1 dia.

@@ -1,11 +1,11 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 06:18.
+Atualizado em 14/12/2026 07:40.
 
 ## Objetivo
-Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em 13/12 às 23h29):
+Dois trabalhos em paralelo:
 
-1. **/goal "Nenhuma noite se perde"** (literal no topo de `PEDIDOS.md`): provar a 0.6.39 por cliques, voltar no tempo, pontos no Drive, erros em arquivo, tela inteira de 51 para até 18, medidas. **Cumprido em 14/12 às 06h17:** os 6 itens foram mostrados e a **0.6.40 está montada e sem publicar**. Só publica com o "pode publicar" dele.
+1. **/goal "Nenhuma noite se perde"** (literal no topo de `PEDIDOS.md`): provar a 0.6.39 por cliques, voltar no tempo, pontos no Drive, erros em arquivo, tela inteira de 51 para até 18, medidas. **Cumprido em 14/12 às 06h17:** os 6 itens foram mostrados e a 0.6.40 foi montada. **Publicada em 14/12 às 07h38**, depois do "Pode publicar o 0.6.40" do dono (07h26).
 2. **Mapa novo** (pedido de 13/12 às 23h27, literal fora do repo, no `PEDIDO.md` da pasta do mapa em `~/jogos/`): arte em Opus max com o conselho, no máximo 3 testes ao todo. Ideia que não seja objeto nem textura só vai para `IDEIAS.md` de lá, e ele só recebe a lista quando perguntar. Repo público: nada do mapa nem dos segredos dele aqui.
 
 ## Estado atual
@@ -19,7 +19,7 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 | 5. Tela inteira | **Feito**: `379f9f75f` e `73294f0c2`. De 18 (51 no começo) para 0 em 140 passos |
 | 6. Medidas | **Feito** na 0.6.40, às 03h26 (tabela na Evidência) |
 | Suíte completa | **Verde** às 06h01, no código final: nenhuma falha nova |
-| 0.6.40 montada | **Feito** às 06h17. Branch local `release/0.6.40` (`beee8c78c`), worktree `../labirinto-release`. Nada foi enviado |
+| 0.6.40 no ar | **Publicada** às 07h38: instalador no GitHub e site do Lobby. Branch `release/0.6.40` (`beee8c78c`) enviada; worktree removido |
 
 - **Plano do goal:** `docs/planos/nenhuma-noite-se-perde/PLANO.md` (decisões, contrato Rust/TypeScript, ondas) e os três detalhes ao lado.
 - **App de prova:** `tmp/noite-0640/` (cópia da campanha em `%APPDATA%\com.labirinto.noite`, sem a pasta `nuvem` de propósito). `montar-app.sh <código> <id> <nome> <saída>` monta sem Google e com outro identificador. O driver fica em `provas/comum.cjs`.
@@ -30,8 +30,8 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 - **Windows Update:** reinicia sozinho fora do horário ativo (8h às 2h). Se cair, retome por este arquivo.
 
 ## Próximos passos
-1. **Esperar o "pode publicar" do dono.** Com ele: `git push -u origin release/0.6.40` no worktree `../labirinto-release`, depois `tmp/rel-0.6.40/montar.ps1` com `--publicar` acrescentado ao comando (o script compila de novo, uns 12 min). Notas prontas em `tmp/rel-0.6.40/notas.md`. Se a main andar antes disso, a branch não muda sozinha: ela leva só o que foi provado.
-2. Depois de publicar: apagar as 3 junções `node_modules` do worktree, removê-lo e limpar o disco.
+1. **Do dono, agora que a 0.6.40 saiu:** aceitar a atualização no programa e pedir aos jogadores que recarreguem a página (F5). As notas dizem isso.
+2. O atualizador não volta de versão sozinho. Se a 0.6.40 falhar numa noite de jogo, o caminho é instalar a 0.6.39 por cima, pela página de versões do GitHub; ainda não foi provado que ela abre a campanha salva na 0.6.40 (é o item 1 da próxima direção).
 3. Mapa novo: o `ESTADO.md` da pasta dele diz onde parou. As peças dele entram no catálogo na 0.6.41, separadas da 0.6.40.
 4. Próxima direção pelo conselho: `docs/planos/nenhuma-noite-se-perde/PROXIMA-DIRECAO.md`, com o texto do /goal pronto. Nada começou; espera o dono colar.
 5. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
@@ -69,6 +69,7 @@ Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` 
 Os 6 itens do /goal com a saída mostrada na conversa, a 0.6.40 montada sem publicar, e o mapa novo aberto e conferido no programa.
 
 ## Evidência
+- **0.6.40 publicada, 14/12 07:28 a 07:38** (`tmp/rel-0.6.40/publicar-r1.log`, saída 0): "trava: passou (pasta limpa, campanha inteira volta igual)", "assinatura do setup confere com a chave pública do app", "nada bloqueia", "release v0.6.40 publicada com latest.json". Conferido por fora às 07h40: o `latest.json` público diz 0.6.40 e o instalador baixado do GitHub é igual ao compilado (34.608.131 bytes, SHA-256 começando em `5ab1862a`). O site do Lobby respondeu 200, mas na tela de entrada: a versão dele só foi vista no registro do envio.
 - **0.6.40 montada, 14/12 06:04 a 06:17** (`tmp/rel-0.6.40/montar-r1.log`): "assinatura do setup confere com a chave pública do app", "nada bloqueia", "sem --publicar: nada foi enviado (nem Cloudflare, nem GitHub)". `Labirinto_0.6.40_x64-setup.exe` com 34.606.177 bytes, SHA-256 começando em `64E35DB5`, e `latest.json` na versão 0.6.40. O GitHub seguia com a v0.6.39 como última, e sem branch nem tag da 0.6.40.
 - **Trava de publicar, 14/12 06:04** (`--so-trava` na branch da 0.6.40): guarda OK, 0 arquivos acima de 1.000 linhas, 0 imports proibidos; campanha inteira 4 de 4.
 - **Suíte completa da 0.6.40, 14/12 03:26 a 06:01** (`tmp/triagem/suite-0640-completa.log`, código `aeb4edf02`): tipos 0 erros; unidade 23.749 testes e 0 falhas; navegador 911 passaram e 0 caíram; tempo 124 passaram e 7 caíram, as 7 conhecidas; desempenho 210. As 248 provas que ela regravou em `docs/` foram devolvidas.
