@@ -9,6 +9,7 @@ import { hostWorldOf, periodoDaSessao, useAdventureStore } from '../stores/adven
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
+import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
 import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
@@ -31,7 +32,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
   const [visaoDeTeste] = useState(() =>
     criarControladorDaVisao({
       getMap: () => useMapStore.getState().map,
-      getWorld: () => mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)),
+      getWorld: () => mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))),
       getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
       avisos: PILHA_DO_EDITOR,

@@ -23,6 +23,11 @@ export interface HostSessionOptions {
   now?: () => number
   randomId?: () => string
   /**
+   * GENTE DE FUNDO (R0.2a): o sorteio do número de cada figurante que aparece a uma jogadora, de 0 (incluso) a 1
+   * (excluso). Ausente = `Math.random`; o teste passa uma semente.
+   */
+  sorteDaGente?: () => number
+  /**
    * PUZZLES: o item do acervo do mestre pelo id, como vai para a mochila (a
    * peça guardada da Troca de peso). Ausente = nenhum: a troca é recusada com
    * `mudou`, e as pedras ficam e voltam.

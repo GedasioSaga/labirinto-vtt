@@ -8,6 +8,7 @@ import { type HostMessage } from '../protocol'
 import { readArrivalText } from '../../lib/arrivalText'
 import { type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import type { Figurante } from '../../lib/vida/tipos'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -29,6 +30,11 @@ export interface HostScene {
    * "Revelar planta". Ausente = não. Fica no mestre: nunca vai ao jogador.
    */
   planKnownByAll?: boolean
+  /**
+   * GENTE DE FUNDO (R0.2a): os figurantes desta cena agora (`stores/vidaStore.ts`). Ausente = nenhum. Nunca vai
+   * ao jogador como está: sai só pelo `genteParaJogador`, recortada e com número sorteado (`net/vidaNoHost.ts`).
+   */
+  gente?: readonly Figurante[]
 }
 
 /**

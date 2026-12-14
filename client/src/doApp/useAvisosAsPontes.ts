@@ -7,6 +7,7 @@ import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
 import { useRpgStore } from '../stores/rpgStore'
+import { useVidaStore } from '../stores/vidaStore'
 
 /**
  * OS AVISOS ÀS PONTES: cada store que muda o que os jogadores veem (o mapa, a
@@ -90,4 +91,13 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(() => subscribeToServedScenes(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // O mapa aberto e as cenas de fundo: o snapshot dos jogadores lê os dois.
   useEffect(() => subscribeToPlayerWorldChanges(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
+  // GENTE DE FUNDO (R0.2a): o passo da gente não muda o mapa; o tique da vida leva a gente nova a quem a vê.
+  // Quem não vê ninguém, ou não lê a vida, não recebe nada (`net/vidaNoHost.ts`).
+  useEffect(
+    () =>
+      useVidaStore.subscribe((state, previous) => {
+        if (state.gente !== previous.gente && (state.gente.size > 0 || previous.gente.size > 0)) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
 }

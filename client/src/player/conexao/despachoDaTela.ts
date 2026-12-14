@@ -1,6 +1,6 @@
 /** O leitor das mensagens da tela e do movimento: `snapshot`/`delta` (só `rev`, `map` e `vision` obrigatórios), `patch`, a espera, o perigo e a resposta ao passo (`token.move.*`). Saiu da closure de `createPlayerConnection`. */
 import { ehNumeroFinito as isFiniteNumber, ehListaDeTextos as isStringList } from '../../lib/fio/validar'
-import { isMapShape, isVision, isSceneName, parseFloors, isRoofPeek, lerOlhares, lerTerrenoAlto, lerOndas } from './leitoresDaVista'
+import { isMapShape, isVision, isSceneName, parseFloors, isRoofPeek, lerOlhares, lerTerrenoAlto, lerOndas, lerGenteDaVida } from './leitoresDaVista'
 import { leitorTolerante, comoLeitor, lerSoVerdadeiro } from '../../lib/fio/leitorTolerante'
 import { decodeExploration, type ExploredWire } from '../../lib/exploration'
 import { lerCaminhosDaBatalha } from '../../lib/batalha/caminhoAndado'
@@ -71,7 +71,9 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         const olhares = lerOlhares(data.olhares, data.vision.length)
         // TERRENO ALTO: ausente = nada de outro piso.
         const alto = opcional('alto', data.alto, lerTerrenoAlto)
-        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
+        // GENTE DE FUNDO (R0.2a): ausente = ninguém à vista.
+        const gente = opcional('vida', data.vida, lerGenteDaVida)
+        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), gente, explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
         // TRANSIÇÃO ESPECIAL: o mapa da travessia chegou (e o `sceneName` dele); a cena que esperava por ele pode tocar.
         ctx.soltarMapaDaTransicao?.(true)
         return

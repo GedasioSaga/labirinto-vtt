@@ -4,6 +4,7 @@ import type { ExploredWire } from '../lib/exploration'
 import type { OlharDaVisao } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
 import type { AlturaDoPiso, MapData, RegionPoint, Token } from '../types/map'
+import type { VidaNoFio } from './protocoloDaVida'
 
 /**
  * SÓ O QUE MUDOU na tela do jogador. O host guarda, por conexão, a última tela
@@ -108,6 +109,11 @@ export interface PlayerViewContent {
    * em batalha mudava o caminho e mandava a tela inteira, com as fotos, para cada jogador. Agora viaja no patch.
    */
   caminhos?: CaminhosDaBatalha
+  /**
+   * GENTE DE FUNDO (`snapshot.vida`, R0.2a), ausente = ninguém à vista. Muda a cada passo da gente: viaja no patch, e
+   * só a quem avisou que lê (`LeituraDoPatch.vida`); a tela de quem não avisou nunca tem o campo.
+   */
+  vida?: VidaNoFio
 }
 
 /**
@@ -133,6 +139,11 @@ export interface PatchDoAlto {
  */
 export interface LeituraDoPatch {
   grupo: boolean
+  /**
+   * VIDA (R0.2a): lê a gente de fundo (`snapshot.vida`, `patch.vida`). Só quem avisou recebe o campo: a página antiga
+   * não recebe figurante nenhum, e o passo da gente não lhe manda nada (`net/vidaNoHost.ts`).
+   */
+  vida: boolean
 }
 
 /** Só os pedaços da tela que mudaram; tudo ausente = a tela é a mesma. */
@@ -159,7 +170,12 @@ export interface ViewPatch {
   alto?: PatchDoAlto
   /** O caminho andado inteiro de agora; `null` = nenhum (ausente = o mesmo de antes). */
   caminhos?: CaminhosDaBatalha | null
+  /** GENTE DE FUNDO: a lista inteira de agora; `{ gente: [] }` = ninguém à vista (ausente = a mesma de antes). */
+  vida?: VidaNoFio
 }
+
+/** A gente de uma tela sem ninguém à vista: é como a tela sem o campo `vida`. */
+const SEM_VIDA: VidaNoFio = { gente: [] }
 
 /**
  * Igualdade de valor do que viaja em JSON. Mesma referência sai de graça (o
@@ -587,6 +603,8 @@ export function diffView(prev: PlayerViewContent, next: PlayerViewContent): View
   if (alto !== undefined) patch.alto = alto
   const caminhos = next.caminhos ?? null
   if (!sameValue(prev.caminhos ?? null, caminhos)) patch.caminhos = caminhos
+  const vida = next.vida ?? SEM_VIDA
+  if (!sameValue(prev.vida ?? SEM_VIDA, vida)) patch.vida = vida
   return patch
 }
 
@@ -681,6 +699,9 @@ export function applyViewPatch(prev: PlayerViewContent, patch: ViewPatch): Playe
   if (alto !== undefined) tela.alto = alto
   const caminhos = patch.caminhos === undefined ? prev.caminhos : patch.caminhos
   if (caminhos !== undefined && caminhos !== null) tela.caminhos = caminhos
+  // GENTE DE FUNDO: ninguém à vista é a tela sem o campo, como o snapshot sai.
+  const vida = patch.vida ?? prev.vida
+  if (vida !== undefined && vida.gente.length > 0) tela.vida = vida
   return tela
 }
 
@@ -697,6 +718,7 @@ export function isEmptyViewPatch(patch: ViewPatch): boolean {
     patch.olhares === undefined &&
     patch.ondas === undefined &&
     patch.alto === undefined &&
-    patch.caminhos === undefined
+    patch.caminhos === undefined &&
+    patch.vida === undefined
   )
 }

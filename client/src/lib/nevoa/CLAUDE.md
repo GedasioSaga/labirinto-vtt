@@ -49,6 +49,14 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
 - `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
+- `genteParaJogador.ts` (R0.2a da rotina de NPC): a gente de fundo que a jogadora vê agora, como a lista compacta
+  `[n, x, y, ang, aparência]` (posição em 1/16 de casa, ângulo em 1/64 de volta), sempre inteira e já filtrada. Pura,
+  fora do `filterMapForPlayer`: recebe a gente da cena, o mapa do piso dela e a vista já recortada (`vision`, `roofs`,
+  `closedSecretRooms`). Nunca vai figurante em sala secreta fechada, sob teto, em zona oculta ativa não revelada a
+  ela (a célula do pincel de revelar vale), em sala de camada apagada, fora da visão ou de outra cena; nem o id
+  verdadeiro, nem o total. O `n` é sorteado por aparição e por jogadora: quem sai da vista perde o número, e o
+  número morto não volta logo (`aposentados`). Quem chama é `net/vidaNoHost.ts`; a prova é
+  `net/hostSession.vidaSecreta.test.ts` (no molde do `zonaOculta.test.ts`).
 
 ## As fases de `recorteDoGrupo`
 

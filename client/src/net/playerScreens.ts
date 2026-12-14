@@ -2,6 +2,7 @@ import type { ExploredWire } from '../lib/exploration'
 import type { RoofPeek } from '../lib/fogFilter'
 import type { MapData, RegionPoint } from '../types/map'
 import type { HostMessage } from './protocol'
+import type { VidaNoFio } from './protocoloDaVida'
 import { applyViewPatch, isEmptyViewPatch } from './viewPatch'
 
 /**
@@ -32,6 +33,8 @@ export type PlayerScreen =
       glimpses?: RegionPoint[][]
       /** A espiada pela porta aberta, como saiu no fio; ausente = nenhuma. */
       peek?: RoofPeek
+      /** GENTE DE FUNDO (R0.2a): os figurantes à vista dele, como saíram no fio; ausente = ninguém (ou página que não lê). */
+      vida?: VidaNoFio
     }
 
 export interface PlayerScreens {
@@ -75,6 +78,7 @@ export function createPlayerScreens(): PlayerScreens {
             concealed: msg.concealed,
             ...(msg.glimpses === undefined ? {} : { glimpses: msg.glimpses }),
             ...(msg.peek === undefined ? {} : { peek: msg.peek }),
+            ...(msg.vida === undefined ? {} : { vida: msg.vida }),
           })
           return true
         }
@@ -87,8 +91,10 @@ export function createPlayerScreens(): PlayerScreens {
           const depois = applyViewPatch(tela, patch)
           if (depois === null) return false
           lastRev.set(clientId, msg.rev)
-          const { map, vision, explored, ownTokens, concealed } = depois
-          screens.set(clientId, { ...tela, rev: msg.rev, map, vision, explored, ownTokens, concealed })
+          const { map, vision, explored, ownTokens, concealed, vida } = depois
+          // GENTE DE FUNDO: o patch traz a lista inteira; ninguém à vista apaga a de antes.
+          const { vida: _deAntes, ...resto } = tela
+          screens.set(clientId, { ...resto, rev: msg.rev, map, vision, explored, ownTokens, concealed, ...(vida === undefined ? {} : { vida }) })
           return !isEmptyViewPatch(patch)
         }
         case 'lobby.waiting':

@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest'
+import { mulberry32 } from '../lib/dados3d/acaso'
+import { createEmptyMap } from '../lib/mapFactory'
+import type { Figurante } from '../lib/vida/tipos'
+import type { MapData, Region, RegionPoint, Token } from '../types/map'
+import { createHostSession, type HostResult, type HostWorld } from './hostSession'
+import type { HostMessage } from './protocol'
+import type { VidaNoFio } from './protocoloDaVida'
+
+/**
+ * GENTE DE FUNDO SEM VAZAR (R0.2a de `docs/planos/imersao/ROTINA-ARQUITETURA.md`, §1, §3 e §4 item 2), no
+ * molde de `hostSession.zonaOculta.test.ts`: duas mesas iguais, com o mesmo relógio falso, uma com figurantes
+ * em sala secreta, em zona oculta, fora da vista e em outra cena, a outra sem eles. A mesa com eles difunde a
+ * cada tique da vida (o passo deles); a sem eles, só quando o que ela tem muda. As duas mandam as MESMAS
+ * mensagens, nos MESMOS instantes: o figurante escondido não aparece, não muda o número de quem se vê e não
+ * produz envio nenhum.
+ *
+ * O `rev` e a `base` ficam FORA da comparação. Hoje o `rev` é um só para a mesa e sobe a cada envio
+ * (`net/sessao/difusaoNaSessao.ts`): o tique da gente escondida sobe o contador, e o pulo entre dois patches da
+ * jogadora conta que algo andou fora da vista dela. Esse vazamento é do R0.2b (o `rev` por conexão, §4 item 2,
+ * ponto "O número de versão passa a ser de cada jogadora"), que só entra depois da 0.6.41 publicada; o R0.2b
+ * acrescenta aqui o caso do `rev` (3 envios sem mudança para a Ana e 1 com mudança: `rev = base + 1`) e passa a
+ * comparar `rev` e `base` também.
+ */
+
+const CODE = 'VIDA01'
+const GRID = 50
+const RADIUS = 700
+const TIQUE_MS = 200
+const TIQUES = 8
+
+interface Caixa {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+const PRACA: Caixa = { minX: 50, minY: 50, maxX: 1150, maxY: 750 }
+/** Ao lado da praça, sem parede no meio: a visão da Ana passa por cima dele, e só o segredo o protege. */
+const COFRE: Caixa = { minX: 1150, minY: 300, maxX: 1350, maxY: 500 }
+/** Além do raio da Ana. */
+const BECO: Caixa = { minX: 1700, minY: 50, maxX: 1950, maxY: 750 }
+/** Zona oculta dentro da praça, à vista da Ana. */
+const TENDA: Caixa = { minX: 900, minY: 100, maxX: 1100, maxY: 250 }
+
+function retangulo(b: Caixa): RegionPoint[] {
+  return [
+    { x: b.minX, y: b.minY },
+    { x: b.maxX, y: b.minY },
+    { x: b.maxX, y: b.maxY },
+    { x: b.minX, y: b.maxY },
+  ]
+}
+
+const sala = (id: string, caixa: Caixa, extra: Partial<Region> = {}): Region => ({ id, points: retangulo(caixa), tag: '', fillColor: '#1e8c8c', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: `Sala ${id}` }, ...extra })
+const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: `nome-${id}`, x, y, size: 1, image: null, ...extra })
+const figurante = (id: number, area: string, x: number, y: number, ang = 0): Figurante => ({ id, area, x, y, ang, angAlvo: null, vel: 1.2, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 0, desisteEm: 0 })
+
+const chao = { id: 'chao', shape: { kind: 'rect' as const, cx: 1000, cy: 400, w: 2000, h: 800 }, op: 'add' as const, modifiers: {} }
+
+/** A praça é igual nas duas mesas: as áreas de gente existem nas duas (o que muda é só quem anda nelas). */
+function praca(t: number): MapData {
+  const ana = t >= 3 ? ficha('f-ana', 720, 420) : ficha('f-ana', 700, 400)
+  return {
+    ...createEmptyMap('m-praca', 'Praça', 40, 16, GRID),
+    floor: [chao],
+    regions: [sala('r-praca', PRACA), sala('r-cofre', COFRE, { secret: true }), sala('r-beco', BECO)],
+    concealZones: [{ id: 'z-tenda', name: 'Tenda do mestre', revealed: false, points: retangulo(TENDA) }],
+    // A ficha com vida vai pelo recorte comum das fichas, sem o campo `vida`.
+    tokens: [ficha('npc-vida', 500, 300, { vida: { sala: 'r-praca' } }), ana, ficha('f-bia', 600, 500)],
+    gente: [
+      { id: 'g-praca', sala: 'r-praca', quantidade: 3 },
+      { id: 'g-tenda', sala: 'r-praca', quantidade: 2 },
+      { id: 'g-cofre', sala: 'r-cofre', quantidade: 2 },
+      { id: 'g-beco', sala: 'r-beco', quantidade: 2 },
+    ],
+  }
+}
+
+const OUTRA: MapData = { ...createEmptyMap('m-outra', 'Outra', 40, 16, GRID), floor: [chao], regions: [sala('r-salao', { minX: 50, minY: 50, maxX: 1950, maxY: 750 })], gente: [{ id: 'g-outra', sala: 'r-salao', quantidade: 2 }] }
+
+/** Os três da praça à vista da Ana: andam nos tiques pares. */
+const aVista = (t: number): Figurante[] => {
+  const k = Math.floor(t / 2)
+  return [figurante(1, 'g-praca', 300 + 20 * k, 200, 0.5), figurante(2, 'g-praca', 400, 600 - 20 * k, 2), figurante(3, 'g-praca', 600 + 10 * k, 650, 4)]
+}
+
+/** Os escondidos andam a cada tique: cada um num segredo diferente. */
+const ESCONDIDOS: Readonly<Record<string, (t: number) => { praca: Figurante[]; outra: Figurante[] }>> = {
+  'sala secreta': (t) => ({ praca: [figurante(10, 'g-cofre', 1200 + 5 * t, 350), figurante(11, 'g-cofre', 1300 - 5 * t, 450)], outra: [] }),
+  'zona oculta': (t) => ({ praca: [figurante(40, 'g-tenda', 950 + 5 * t, 150), figurante(41, 'g-tenda', 1050 - 5 * t, 200)], outra: [] }),
+  'fora da vista': (t) => ({ praca: [figurante(20, 'g-beco', 1750 + 10 * t, 300), figurante(21, 'g-beco', 1800, 500 + 10 * t)], outra: [] }),
+  'outra cena': (t) => ({ praca: [], outra: [figurante(30, 'g-outra', 500 + 10 * t, 400), figurante(31, 'g-outra', 700, 300 + 10 * t)] }),
+}
+const TODOS_OS_ESCONDIDOS = (t: number): { praca: Figurante[]; outra: Figurante[] } => {
+  const partes = Object.values(ESCONDIDOS).map((parte) => parte(t))
+  return { praca: partes.flatMap((p) => p.praca), outra: partes.flatMap((p) => p.outra) }
+}
+
+interface Roteiro {
+  /** A gente de cada cena no tique `t` (a praça e a outra cena). */
+  gente: (t: number) => { praca: readonly Figurante[]; outra: readonly Figurante[] }
+  /** Em que tiques a mesa difunde: o passo da gente (tique da vida) ou a ficha da Ana que andou. */
+  difunde: (t: number) => boolean
+}
+
+interface Envio {
+  tique: number
+  clientId: string
+  msg: unknown
+}
+
+/** A mensagem sem `rev` e `base` (ver o topo: o `rev` por conexão é do R0.2b). */
+function semRev(msg: HostMessage): unknown {
+  if (msg.type !== 'snapshot' && msg.type !== 'patch' && msg.type !== 'delta') return msg
+  const { rev: _rev, ...resto } = msg
+  if (!('base' in resto)) return resto
+  const { base: _base, ...semBase } = resto
+  return semBase
+}
+
+/** A mesa inteira: a Ana avisa que lê a vida; a Bia é a página antiga (avisa só o remendo e o grupo). */
+function mesa(r: Roteiro): Envio[] {
+  let agora = 1_000_000
+  let n = 0
+  const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11) })
+  const mundo = (t: number): HostWorld => {
+    const gente = r.gente(t)
+    return {
+      open: { sceneId: 'praca', name: 'Praça', map: praca(t), ...(gente.praca.length > 0 ? { gente: gente.praca } : {}) },
+      background: [{ sceneId: 'outra', name: 'Outra', map: OUTRA, ...(gente.outra.length > 0 ? { gente: gente.outra } : {}) }],
+    }
+  }
+  const saida: Envio[] = []
+  const guarda = (tique: number, res: HostResult): void => {
+    for (const o of res.outbound) saida.push({ tique, clientId: o.clientId, msg: semRev(o.msg) })
+  }
+  const inicio = mundo(0)
+  for (const [clientId, nome, fichaId] of [['c-ana', 'Ana', 'f-ana'], ['c-bia', 'Bia', 'f-bia']] as const) {
+    const res = s.handleMessage(clientId, { type: 'join', code: CODE, name: nome }, inicio)
+    const welcome = res.outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    guarda(-1, res)
+    s.assignToken(welcome.playerId, fichaId)
+  }
+  guarda(-1, s.handleMessage('c-ana', { type: 'view.patches', grupo: true, vida: true }, inicio))
+  guarda(-1, s.handleMessage('c-bia', { type: 'view.patches', grupo: true }, inicio))
+  // A ficha dada depois da entrada: o app difunde na hora, nas duas mesas.
+  guarda(-1, s.broadcast(inicio))
+  for (let t = 0; t < TIQUES; t += 1) {
+    agora += TIQUE_MS
+    if (r.difunde(t)) guarda(t, s.broadcast(mundo(t)))
+  }
+  return saida
+}
+
+/** A mesa sem os escondidos difunde só quando o que ela tem muda: a gente à vista (tiques pares) ou a Ana (tique 3). */
+const SO_QUANDO_MUDA = (t: number): boolean => t % 2 === 0 || t === 3
+const A_CADA_TIQUE = (): boolean => true
+
+const genteDaAna = (saida: readonly Envio[]): VidaNoFio[] =>
+  saida.flatMap((e) => (e.clientId === 'c-ana' && typeof e.msg === 'object' && e.msg !== null && 'vida' in e.msg ? [e.msg.vida as VidaNoFio] : [])) // as: o campo `vida` do snapshot e do patch (tipado em `HostMessage`), lido depois do `semRev`
+
+describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2a)', () => {
+  const semEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA })
+
+  it.each([...Object.keys(ESCONDIDOS), 'tudo junto'])('figurante %s: as mensagens e os instantes são os da mesa sem ele', (caso) => {
+    const escondidos = ESCONDIDOS[caso] ?? TODOS_OS_ESCONDIDOS
+    const comEles = mesa({
+      gente: (t) => ({ praca: [...escondidos(t).praca.slice(0, 1), ...aVista(t), ...escondidos(t).praca.slice(1)], outra: escondidos(t).outra }),
+      difunde: A_CADA_TIQUE,
+    })
+    expect(comEles.length).toBe(semEles.length)
+    // Uma por uma: a falha diz em que mensagem (e em que tique) o figurante escondido apareceu.
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+  })
+
+  it('controle: a Ana recebe a gente à vista no patch, a ficha com vida chega sem o campo, e um figurante a mais à vista muda as mensagens', () => {
+    const tipos = new Set(semEles.filter((e) => e.clientId === 'c-ana').map((e) => (e.msg as HostMessage).type)) // as: `semRev` só tira campos
+    expect([...tipos]).toEqual(expect.arrayContaining(['snapshot', 'patch']))
+    const gente = genteDaAna(semEles)
+    expect(gente.length).toBeGreaterThan(1)
+    for (const v of gente) {
+      expect(v.gente).toHaveLength(3)
+      // Número sorteado de 0 a 4095, em ordem de número; posição em 1/16 de casa.
+      expect(v.gente.map(([num]) => num)).toEqual([...v.gente.map(([num]) => num)].sort((a, b) => a - b))
+    }
+    expect(gente[0]?.gente.map(([, x, y]) => [x, y]).sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0))).toEqual([[96, 64], [128, 192], [192, 208]])
+    // O número não muda enquanto o figurante segue à vista.
+    expect(new Set(gente.flatMap((v) => v.gente.map(([num]) => num))).size).toBe(3)
+    const json = JSON.stringify(semEles)
+    expect(json).not.toContain('g-praca')
+    const primeira = semEles.find((e) => e.clientId === 'c-ana' && (e.msg as HostMessage).type === 'snapshot')?.msg as Extract<HostMessage, { type: 'snapshot' }> | undefined // as: idem
+    const npc = primeira?.map.tokens.find((t) => t.id === 'npc-vida')
+    expect(npc).toBeDefined()
+    expect(npc !== undefined && 'vida' in npc).toBe(false)
+    // Sensível: o figurante do cofre andando na praça (à vista) muda as mensagens.
+    const comUmAMais = mesa({ gente: (t) => ({ praca: [...aVista(t), figurante(10, 'g-praca', 1000, 600)], outra: [] }), difunde: SO_QUANDO_MUDA })
+    expect(JSON.stringify(comUmAMais)).not.toBe(json)
+  })
+
+  it('o número do figurante se renova quando ele sai da vista e volta', () => {
+    // Um figurante só, que vai da praça (à vista) até o beco (fora do raio) e volta.
+    const caminho = [800, 800, 1800, 1800, 800, 800]
+    const saida = mesa({ gente: (t) => ({ praca: [figurante(5, t >= 2 && t <= 3 ? 'g-beco' : 'g-praca', caminho[t] ?? 800, 400)], outra: [] }), difunde: (t) => t < caminho.length })
+    const gente = genteDaAna(saida)
+    const [antes, sumiu, voltou] = [gente[0], gente[1], gente[2]]
+    expect(antes?.gente).toHaveLength(1)
+    expect(sumiu?.gente).toEqual([])
+    expect(voltou?.gente).toHaveLength(1)
+    const [n1] = antes?.gente[0] ?? []
+    const [n2] = voltou?.gente[0] ?? []
+    expect(n1).toBeTypeOf('number')
+    expect(n2).toBeTypeOf('number')
+    expect(n2).not.toBe(n1)
+  })
+
+  it('página antiga: não recebe gente, nem envio por causa dela; as mensagens são as da mesa sem figurante nenhum', () => {
+    const daBia = (saida: readonly Envio[]): Envio[] => saida.filter((e) => e.clientId === 'c-bia')
+    const semNinguem = mesa({ gente: () => ({ praca: [], outra: [] }), difunde: (t) => t === 3 })
+    const comTodos = mesa({ gente: (t) => ({ praca: [...aVista(t), ...TODOS_OS_ESCONDIDOS(t).praca], outra: TODOS_OS_ESCONDIDOS(t).outra }), difunde: A_CADA_TIQUE })
+    expect(daBia(comTodos)).toEqual(daBia(semNinguem))
+    expect(JSON.stringify(daBia(comTodos))).not.toContain('"vida"')
+    // Controle: a Ana, na mesma mesa, recebe a gente.
+    expect(genteDaAna(comTodos).length).toBeGreaterThan(0)
+  })
+})

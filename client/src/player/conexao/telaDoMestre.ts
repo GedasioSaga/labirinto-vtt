@@ -14,7 +14,8 @@ import { withTokenAt } from './ajudantesDoEstado'
 import { rememberPlace } from '../playerPlaces'
 import { isRecord, ehNumeroFinito as isFiniteNumber, ehListaDeTextos as isStringList } from '../../lib/fio/validar'
 import { lembrar } from '../objetosLembrados'
-import { isMapPatchShape, isMapShape, isExploredEdits, isVision, lerOlhares, lerOndas, aplicarPatchDoAlto } from './leitoresDaVista'
+import { isMapPatchShape, isMapShape, isExploredEdits, isVision, lerOlhares, lerOndas, aplicarPatchDoAlto, lerGenteDaVida } from './leitoresDaVista'
+import type { FiguranteNoFio } from '../../net/protocoloDaVida'
 import { applyMapPatch, applyExploredEdits } from '../../net/viewPatch'
 import { leitorTolerante, comoLeitor } from '../../lib/fio/leitorTolerante'
 import { lerPortasPorAtravessar } from '../../lib/portasPorAtravessar'
@@ -86,6 +87,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     olhares: OlharDaVisao[] | undefined,
     alto: TerrenoAlto | undefined,
     ondas: RegionPoint[] | undefined,
+    gente: FiguranteNoFio[] | undefined,
     exploredWire?: ExploredWire,
   ): void {
     if (rev <= ctx.state.rev) return
@@ -156,6 +158,8 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       olhares,
       ondas,
       alto,
+      // GENTE DE FUNDO (R0.2a): guardada, ainda sem desenho; lista vazia é o mesmo que ninguém.
+      gente: gente !== undefined && gente.length > 0 ? gente : undefined,
       batalha: batalha ? true : undefined,
       // MODO BATALHA (B6): fora da batalha não há caminho; o aviso do zerar só dentro da mesma batalha.
       caminhos: batalha ? caminhos : undefined,
@@ -257,6 +261,8 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     if (alto === null) return askResync()
     // MODO BATALHA no patch (análise 18/11, 2.2): ausente (ou torto) = o mesmo de antes; `null` = nenhum.
     const caminhos = data.caminhos === null ? undefined : (opcional('caminhos', data.caminhos, lerCaminhosDaBatalha) ?? ctx.state.caminhos)
+    // GENTE DE FUNDO no patch (R0.2a): a lista inteira de agora; ausente (ou torta) = a mesma de antes; vazia = ninguém.
+    const gente = opcional('vida', data.vida, lerGenteDaVida) ?? ctx.state.gente
     applySnapshot(
       rev,
       map,
@@ -283,6 +289,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       olhares,
       alto,
       ondas,
+      gente,
       exploredWire,
     )
   }

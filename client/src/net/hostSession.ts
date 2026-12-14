@@ -31,6 +31,7 @@ import { criarEntradaNaSessao } from './sessao/entradaNaSessao'
 import { criarRecorteNaSessao } from './sessao/recorteNaSessao'
 import { criarMemoriaNaSessao } from './sessao/memoriaNaSessao'
 import { criarPlantaLembradaNaSessao } from './sessao/plantaLembradaNaSessao'
+import { criarVidaNoHost } from './vidaNoHost'
 import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSessao'
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
@@ -106,7 +107,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
     planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
-    patchMinSnapshotLength, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
+    patchMinSnapshotLength, numerosDaGente, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
@@ -172,6 +173,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /** O mapa como o jogador o vê: só o piso dele (mapa de um piso só volta ele mesmo). */
   const floorMapOf = (playerId: string, map: MapData): MapData => mapaDoPiso(map, pisoOf(playerId, map))
 
+  // GENTE DE FUNDO (R0.2a, net/vidaNoHost.ts): a `vida` de cada tela, só a quem a lê, com número sorteado.
+  const { genteQueSegue, vidaDoJogador } = criarVidaNoHost({
+    byClient, patchClients, numerosDaGente, secretReveals, floorMapOf, sorte: options.sorteDaGente ?? Math.random,
+  })
+
   // PLANTA LEMBRADA: a aba de outro andar mostra o que ele viu lá (sessao/plantaLembradaNaSessao.ts).
   const { verAVoltaDaMesa, voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta, vistaDoAndar } = criarPlantaLembradaNaSessao({
     bitsAtLastCut, pinAudiences, enteredRooms, mesaGuardada: pendingExploration.size > 0,
@@ -196,7 +202,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarVistaECadernoNaSessao({
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
-    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar,
+    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
     lerViewEpoch: () => viewEpoch,
     formasDoMapa: (...args) => formasDoMapa(...args),
     pastilhasDoMapa: (...args) => pastilhasDoMapa(...args),
@@ -215,7 +221,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),

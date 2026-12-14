@@ -5,6 +5,7 @@ import { decodeExploration, type Exploration, type ExploredWire } from '../../li
 import { cleanFloorLabel } from '../../lib/buildingFloors'
 import { lerLuzDoJogador } from '../../lib/periodo'
 import type { OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import { type FiguranteNoFio, GENTE_NO_FIO_MAX } from '../../net/protocoloDaVida'
 import { ehAlturaDoPiso, type TerrenoAlto } from '../../lib/terrenoAlto'
 import { SCENE_PUBLIC_NAME_MAX_LENGTH } from '../../lib/adventure'
 import {
@@ -109,6 +110,22 @@ export function lerOndas(valor: unknown): RegionPoint[] | undefined {
     ondas.push({ x: item.x, y: item.y })
   }
   return ondas
+}
+
+/**
+ * GENTE DE FUNDO (`snapshot.vida`, `patch.vida`, R0.2a): a lista `[n, x, y, ang, aparência]`, só inteiros. Torto (ou
+ * acima do teto) = `null`: o leitor tolerante avisa e a tela fica com o de antes. `{ gente: [] }` = ninguém à vista.
+ */
+export function lerGenteDaVida(valor: unknown): FiguranteNoFio[] | null {
+  if (!isRecord(valor) || !Array.isArray(valor.gente) || valor.gente.length > GENTE_NO_FIO_MAX) return null
+  const gente: FiguranteNoFio[] = []
+  for (const item of valor.gente) {
+    if (!Array.isArray(item) || item.length !== 5) return null
+    const [n, x, y, ang, aparencia]: unknown[] = item
+    if (![n, x, y, ang, aparencia].every((v) => isFiniteNumber(v) && Number.isInteger(v))) return null
+    gente.push([Number(n), Number(x), Number(y), Number(ang), Number(aparencia)])
+  }
+  return gente
 }
 
 /** Nome de cena que o selo pode mostrar: texto não vazio, no teto do mestre. */

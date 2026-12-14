@@ -159,8 +159,10 @@ interface TokenCut {
  * que o recorte pode ter escondido), `veiculo` (lugares e a lista de quem vai
  * a bordo: o id entregaria ficha que a névoa ou o mestre escondem — de TODA
  * ficha, a do dono inclusive), `npc`, `playerCharacter` (diria quais
- * fichas estão sem dono), `hidden` (ficha oculta nem chega aqui) e
- * `characterId` (vínculo do mestre; o jogador recebe `null`).
+ * fichas estão sem dono), `hidden` (ficha oculta nem chega aqui),
+ * `characterId` (vínculo do mestre; o jogador recebe `null`) e `vida` (a
+ * rotina de NPC: a sala, e depois o jeito, o dia, a ronda, o estado e a
+ * suspeita; prova em `net/hostSession.vidaSecreta.test.ts`).
  */
 export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   const forPlayer: Token = {

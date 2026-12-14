@@ -9,6 +9,7 @@ import type { ExploredWire } from '../../lib/exploration'
 import type { TokenMoveLanding } from '../../lib/moveValidation'
 import type { PointActionAnswer, PointActionKind, PointActionRejection } from '../../lib/pointActions'
 import type { ViewPatch } from '../viewPatch'
+import type { VidaNoFio } from '../protocoloDaVida'
 import type { OlharDaVisao, OwnTokenElsewhere, RoofPeek } from '../../lib/fogFilter'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PersonagemHostMessage } from '../protocoloDoPersonagem'
@@ -81,8 +82,10 @@ export type HostMessage =
   // há algo; no `patch` vai só o que mudou (`PatchDoAlto`, `net/viewPatch.ts`). Jogador antigo ignora.
   // `ondas` (CEGUEIRA): o centro de quem um olho cego dele sente e não vê (`PlayerMapView.ondas`): só x/y, nunca
   // id nem nome; só quando há alguma; viaja no `patch`. Jogador antigo ignora.
-  | { type: 'snapshot'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; batalha?: true; caminhos?: CaminhosDaBatalha; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto }
-  | { type: 'delta'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto }
+  // `vida` (GENTE DE FUNDO, R0.2a, `net/protocoloDaVida.ts`): os figurantes à vista dele, `[n, x, y, ang, aparência]`
+  // com número sorteado; só a quem avisou `vida` no `view.patches`, e só quando há alguém à vista; viaja no `patch`.
+  | { type: 'snapshot'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; batalha?: true; caminhos?: CaminhosDaBatalha; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio }
+  | { type: 'delta'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio }
   // Só o que mudou desde a tela `base` desta conexão (ver o topo do arquivo).
   | ({ type: 'patch'; rev: number; base: number } & ViewPatch)
   // ZONA DE PERIGO: a ficha DESTE jogador entrou num perigo. Só o tipo — nem a sala, nem a zona.

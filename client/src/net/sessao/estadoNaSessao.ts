@@ -32,6 +32,7 @@ import { paraOAliado } from '../fichaDoAliado'
 import { criarBatalhaDBTNoHost } from '../batalhaDBTNoHost'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type LeituraDoPatch } from '../viewPatch'
+import { type NumerosDaGente } from '../../lib/fogFilter'
 import { PATCH_MIN_SNAPSHOT_LENGTH } from './limitesDaSessao'
 import { type HazardEntry } from '../../lib/hazards'
 import { type AreaTriggerPresence } from '../../lib/areaTriggers'
@@ -451,6 +452,9 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // Por clientId: conexões que disseram (`view.patches`) que sabem aplicar `patch`, e o que leem nele.
   const patchClients = porConexao.registrar('conexao', new Map<string, LeituraDoPatch>())
   const patchMinSnapshotLength = options.patchMinSnapshotLength ?? PATCH_MIN_SNAPSHOT_LENGTH
+  // GENTE DE FUNDO (R0.2a) — por playerId: o número sorteado de cada figurante à vista dele (`net/vidaNoHost.ts`).
+  // Morre com a tela da conexão: a página nova começa sem número nenhum.
+  const numerosDaGente = porJogador.registrar('conexao', new Map<string, NumerosDaGente>())
   // Por playerId: limite do `view.resync` (VIEW_RESYNC_MIN_INTERVAL_MS).
   const lastResyncAt = porJogador.registrar('kick', new Map<string, number>())
   // Por playerId: limite do aviso `view.rejected` ao mestre (VIEW_REJECTED_MIN_INTERVAL_MS).
@@ -498,7 +502,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
     planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
-    patchMinSnapshotLength, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
+    patchMinSnapshotLength, numerosDaGente, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,

@@ -16,7 +16,7 @@ import type { ClueEntry, NoteEntry, OwnTokenElsewhere, PartyMember, SeatOption }
 import type { DiceRollEntry } from '../../lib/dice'
 import type { ColecaoProgresso } from '../../lib/colecao'
 import type { ObjetosLembrados } from '../objetosLembrados'
-import type { OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PointNotice } from '../../lib/pointActions'
 import type { VisitedPlace } from '../playerPlaces'
@@ -92,6 +92,12 @@ export interface PlayerState {
   ownTokens?: string[]
   /** Ids dos tokens de COLEGAS (outros jogadores) no mapa recebido: o "Dar a…" só oferece estes. */
   partyTokens?: string[]
+  /**
+   * GENTE DE FUNDO (`snapshot.vida`, R0.2a): os figurantes à vista dele, `[n, x, y, ang, aparência]`, com x e y em
+   * 1/16 de casa (`POSICAO_POR_CASA`) e o ângulo em 1/64 de volta. Ainda não é desenhada (o boneco é o R0.3).
+   * Ausente = ninguém à vista (ou mestre antigo).
+   */
+  gente?: FiguranteNoFio[]
   /**
    * MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com
    * nome e Sala ('' = sem nome que ele possa ler). Nunca a cena. Cada

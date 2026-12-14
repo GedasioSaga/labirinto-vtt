@@ -61,6 +61,8 @@ import { livresNoPacote, recorteSemCamadaTorta, salasSecasDoRecorte, soChavesDoR
 export { soChavesDoRecorte } from './nevoa/pacoteDoRecorte'
 import { inOrOnRing, olharesDaVisao, pisoDoGrupo, raioDoOlho, soLuzesAcesas } from './nevoa/olhos'
 export { fichasNaVisaoDeBaixo, olharesDaVisao, type OwnTokenElsewhere, ownTokensInView, pisoDoGrupo, pisoDoJogador, playerEyeTokens, raioDoOlho } from './nevoa/olhos'
+// GENTE DE FUNDO (R0.2a): a lista compacta da gente à vista da jogadora, com o número sorteado.
+export { type FiguranteNoFio, genteParaJogador, type NumerosDaGente, POSICAO_POR_CASA, PASSOS_DO_ANGULO, SEM_NUMEROS } from './nevoa/genteParaJogador'
 import { faseDasCamadasEDosOlhos } from './nevoa/faseDasCamadasEDosOlhos'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'

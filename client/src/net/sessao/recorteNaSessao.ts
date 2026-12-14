@@ -25,6 +25,7 @@ import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
+import { type VidaNoFio } from '../protocoloDaVida'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
 // barras, formas, pastilhas, auras), a chave da tela, o patch contra a última tela mandada
@@ -88,6 +89,8 @@ export interface ContextoDoRecorte {
   meusPersonagensDe: (playerId: string, world: HostWorld) => Set<string>
   fichasDoPersonagem: (playerId: string, world: HostWorld) => { token: Token; scene: HostScene }[]
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
+  /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a `vida` da tela dele; `undefined` = o campo nem sai. */
+  vidaDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => VidaNoFio | undefined
 }
 
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
@@ -99,7 +102,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador,
   } = ctx
 
   /**
@@ -406,6 +409,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (view.olhares !== undefined) base.olhares = view.olhares
     // CEGUEIRA: só a posição de quem o olho cego sente; sem onda, o campo nem sai.
     if (view.ondas !== undefined) base.ondas = view.ondas
+    // GENTE DE FUNDO (R0.2a): o único lugar que monta a `vida` de uma tela. Só a quem lê a vida, só quem está à vista
+    // dela agora e com número sorteado (`net/vidaNoHost.ts`); sem ninguém à vista, o campo nem sai.
+    const vida = vidaDoJogador(playerId, scene, view)
+    if (vida !== undefined) base.vida = vida
     // ENCONTRO MARCADO: sem ficha esperando, o campo nem vai: o snapshot sai idêntico ao de antes da feature.
     if (waiting.length > 0) base.waiting = waiting
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.

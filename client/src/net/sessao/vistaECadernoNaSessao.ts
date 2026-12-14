@@ -31,6 +31,8 @@ export interface ContextoDaVistaECaderno {
   formasDoMapa: (map: MapData, world: HostWorld) => FormasVisiveis | undefined
   pastilhasDoMapa: (map: MapData, world: HostWorld) => PastilhasDasFichas | undefined
   aurasDoMapa: (map: MapData, world: HostWorld) => ReadonlyMap<string, TipoDeAura> | undefined
+  /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a gente que o recorte dele acompanha (`ViewInputs.gente`). */
+  genteQueSegue: (playerId: string, scene: HostScene) => ViewInputs['gente']
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
   lastViews: Map<string, ViewInputs>
   toldScene: Map<string, string>
@@ -61,7 +63,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lerViewEpoch, formasDoMapa,
     pastilhasDoMapa, aurasDoMapa, ocupadasPorOutros, lastViews, toldScene, noteSceneOf, seenPins, telaDoJogador, snapshotFor,
     pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters, statusOf, notebooks,
-    lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar,
+    lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
   } = ctx
 
   const ownsTokenIn = (playerId: string, scene: HostScene): boolean => {
@@ -124,6 +126,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     formas: formasDoMapa(here.map, world),
     pastilhas: pastilhasDoMapa(here.map, world),
     auras: aurasDoMapa(here.map, world),
+    gente: genteQueSegue(playerId, here),
   })
 
   /** CABINE DE TRANSPORTE: as cabines que outro jogador ocupa, como chave de comparação. */

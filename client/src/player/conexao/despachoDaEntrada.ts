@@ -190,6 +190,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           porAtravessar: undefined,
           olhares: undefined,
           ondas: undefined,
+          gente: undefined,
           batalha: undefined,
           caminhos: undefined,
           batalhaIniciada: undefined,

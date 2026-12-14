@@ -137,7 +137,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'view.patches':
         // Antes do join (ou depois de um join recusado) morre calado: um
         // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
-        if (byClient.has(clientId)) patchClients.set(clientId, { grupo: msg.grupo === true })
+        if (byClient.has(clientId)) patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true })
         return { outbound: [] }
       case 'signal':
         return handleSignal(clientId, msg, world)

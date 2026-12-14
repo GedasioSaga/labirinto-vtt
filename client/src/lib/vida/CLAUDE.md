@@ -16,7 +16,11 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
-- Jogador: nada ainda. `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. A posição recortada vem no R0.2a (`lib/nevoa/genteParaJogador.ts`).
+- Jogador (R0.2a): `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. Os figurantes chegam só
+  pela `vida.gente` da tela (`[n, x, y, ang, aparência]`, `lib/nevoa/genteParaJogador.ts`): só os à vista dela, com
+  número sorteado por aparição, nunca o id nem o total. O app põe a gente no mundo da sala (`mundoComAGenteDaVida`, em
+  `stores/vidaStore.ts`) e avisa a ponte a cada tique; quem recorta é `net/vidaNoHost.ts`. A página guarda
+  `state.gente` e ainda não desenha (R0.3). A aparência sai de um hash do id até o R1.3 dar a de verdade.
 
 ## Como testar
 - `cd client; npx vitest run src/lib/vida/` e `npx vitest run src/stores/vidaStore.test.ts`.

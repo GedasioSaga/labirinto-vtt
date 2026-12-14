@@ -17,6 +17,7 @@ import { ehConstrucao } from '../lib/mobilia/construcoes'
 import type { HostMessage } from './protocol'
 import type { PlayerViewContent } from './viewPatch'
 import type { PlayerMemory } from './memoriaNoHost'
+import type { Figurante } from '../lib/vida/tipos'
 
 /**
  * Com o que o último recorte de um jogador foi feito. Igual no broadcast
@@ -56,11 +57,17 @@ export interface ViewInputs {
    * ligar a forma muda o recorte sem o mapa mudar. Comparada por conteúdo (`mesmasAurasDasFormas`).
    */
   auras: ReadonlyMap<string, TipoDeAura> | undefined
+  /**
+   * GENTE DE FUNDO (R0.2a): os figurantes da cena dele, por referência, só se ele lê a vida (`genteQueSegue`,
+   * `net/vidaNoHost.ts`). A gente anda sem o mapa mudar; ausente = o passo dela não refaz este recorte.
+   */
+  gente?: readonly Figurante[]
 }
 
 export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
   return (
     a.map === b.map &&
+    a.gente === b.gente &&
     a.owned === b.owned &&
     a.radius === b.radius &&
     a.epoch === b.epoch &&
@@ -147,6 +154,8 @@ export function contentOf(msg: SnapshotMessage): PlayerViewContent {
   if (msg.alto !== undefined) tela.alto = msg.alto
   // MODO BATALHA (análise 18/11, 2.2): o caminho andado muda a cada passo em batalha; nos extras, cada passo ia como a tela inteira.
   if (msg.caminhos !== undefined) tela.caminhos = msg.caminhos
+  // GENTE DE FUNDO (R0.2a): anda a cada tique da vida; nos extras, cada passo da gente iria como a tela inteira.
+  if (msg.vida !== undefined) tela.vida = msg.vida
   return tela
 }
 
@@ -170,6 +179,7 @@ export function extrasOf(msg: SnapshotMessage): string {
   delete rest.ondas
   delete rest.alto
   delete rest.caminhos
+  delete rest.vida
   return JSON.stringify(rest)
 }
 

@@ -84,11 +84,13 @@ export type JoinAccept = 'gzip'
 
 /**
  * O jogador sabe aplicar `patch` (ver o topo do arquivo). Sem ela, só `snapshot`. `grupo`: e lê nele o `partyTokens`;
- * ausente (página antiga) = a troca do grupo segue indo a ele na tela inteira.
+ * ausente (página antiga) = a troca do grupo segue indo a ele na tela inteira. `vida` (R0.2a): e lê a gente de fundo
+ * (`snapshot.vida`, `patch.vida`); ausente = não recebe figurante nenhum, nem tela por causa deles.
  */
 export interface ViewPatchesMessage {
   type: 'view.patches'
   grupo?: true
+  vida?: true
 }
 
 /** A tela do jogador não é a `base` do `patch` que chegou: ele pede a inteira. */

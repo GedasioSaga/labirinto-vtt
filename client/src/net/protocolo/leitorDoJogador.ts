@@ -331,8 +331,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return campo === undefined ? null : { type: 'view.rejected', campo }
     }
     case 'view.patches':
-      // `grupo` torto vale como ausente: o aviso do remendo não pode cair por um campo a mais.
-      return value.grupo === true ? { type: 'view.patches', grupo: true } : { type: 'view.patches' }
+      // `grupo` e `vida` tortos valem como ausentes: o aviso do remendo não pode cair por um campo a mais.
+      return { type: 'view.patches', ...(value.grupo === true ? { grupo: true } : {}), ...(value.vida === true ? { vida: true } : {}) }
     case 'signal':
       return parseSignal(value)
     case 'destination':

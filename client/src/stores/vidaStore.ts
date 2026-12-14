@@ -6,6 +6,7 @@ import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import type { MapData } from '../types/map'
+import type { HostScene, HostWorld } from '../net/hostSession'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
@@ -135,6 +136,21 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     acertarRelogio()
   },
 }))
+
+/**
+ * O MUNDO DA SALA COM A GENTE (R0.2a): cada cena servida leva os figurantes dela agora (`HostScene.gente`). Quem
+ * recorta e sorteia o número de cada um para cada jogadora é a sessão (`net/vidaNoHost.ts`). Sem figurante, o
+ * mundo volta o mesmo objeto.
+ */
+export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
+  const { gente } = useVidaStore.getState()
+  if (gente.size === 0) return world
+  const comGente = (scene: HostScene): HostScene => {
+    const lista = gente.get(scene.sceneId ?? MAPA_SOLTO)
+    return lista === undefined || lista.length === 0 ? scene : { ...scene, gente: lista }
+  }
+  return { ...world, open: comGente(world.open), background: world.background.map(comGente) }
+}
 
 // Toda abertura (outro mapa, ou a mesma aventura de novo) começa sem figurantes nem
 // passeios: são da sessão que saiu. A troca de cena não passa por aqui.

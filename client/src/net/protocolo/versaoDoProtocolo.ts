@@ -228,6 +228,11 @@
  * `grupo: true`. Jogador antigo avisa sem o campo e recebe a tela inteira
  * quando o grupo muda, como antes; mestre antigo ignora o campo a mais e
  * manda a tela inteira.
+ * A GENTE DE FUNDO (`vida`, R0.2a, `net/protocoloDaVida.ts`) é combinada do
+ * mesmo jeito: só vai a quem avisou `view.patches` com `vida: true`, na tela
+ * inteira e no `patch` (a lista inteira à vista, com número sorteado por
+ * aparição). Jogador antigo avisa sem o campo e não recebe figurante nenhum,
+ * nem tela por causa deles; mestre antigo ignora o campo a mais.
  *
  * MINHAS FICHAS EM OUTRAS CENAS é aditivo pelo mesmo critério: `snapshot.elsewhere`
  * (mestre -> jogador) lista as fichas DELE que estão em outra cena — id, nome
