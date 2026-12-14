@@ -92,3 +92,20 @@ No máximo 3 escritores por vez, sem arquivo em comum, 1 só em Rust. Tudo na ma
 ## Critério de pronto
 
 Cada item do /goal com a saída mostrada na conversa, `HANDOFF.md` em dia, e a 0.6.40 montada sem publicar.
+
+## Fechamento
+
+Cumprido em 14/12/2026 às 06h17, dentro da primeira noite.
+
+| Item | Pedido | Resultado |
+|---|---|---|
+| 1 | 4 situações por cliques na 0.6.39 | 7 de 7 passos |
+| 2 | restaurar igual em até 1 min | 5,5 s, 72 arquivos por hash, 0 diferentes |
+| 2 | Salvar do maior mapa: até 0,2 s a mais | mediana de 466 ms para 447 ms |
+| 2 | pontos até 500 MB, sem imagens | teto de 500 MB, só `.json` |
+| 3 | Drive simulado | 12 testes |
+| 4 | erro em arquivo, com data e hora | provocado na janela do mestre e na da batalha |
+| 5 | tela inteira de 51 para até 18 | 0 em 140 passos |
+| 6 | só medir | tabela no `HANDOFF.md` |
+
+A 0.6.40 está montada e sem publicar. O que ficou de fora e os achados sem conserto estão no `HANDOFF.md`, em "Achados pequenos". O maior deles é a memória do programa no Windows, que sobe cerca de 19 MB por minuto na luta.

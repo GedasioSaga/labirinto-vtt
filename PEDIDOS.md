@@ -26,6 +26,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Plano em docs/planos/nenhuma-noite-se-perde/PLANO.md. A 0.6.40 fica montada e espera o "pode publicar" do dono.
 
+  **14/12 06:17** os 6 itens provados e mostrados na conversa, a suíte completa verde e a 0.6.40 **montada, sem publicar**. Falta o "pode publicar", a parte do dono (roteiro de 20 min, ligar o Drive, marcar a mesa) e o aceite. Provas no `HANDOFF.md`.
+
   DECISÃO DO CLAUDE:
   - as provas por cliques rodam num app montado do mesmo código, com outro identificador e outra pasta de dados. O app instalado abre sempre a campanha de verdade, e os testes só podem tocar a cópia.
 
