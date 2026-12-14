@@ -11,7 +11,7 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
   - 8 são medidas de velocidade que mudam com a carga da máquina;
   - 6 são defeitos do app, e todos já existiam na 0.6.35.
 - **Nenhum defeito veio da arrumação**, e nada em `client/src` mudou nessa triagem.
-- Em 13/12 a lista tinha **25 linhas**: 15 de 7 defeitos do app e 10 de velocidade. A 0.6.39 consertou 6 dos 7 defeitos e ela caiu para **16**: 6 das peças do Meio-Termo e 10 de velocidade. Um dos testes de velocidade das peças foi partido em 6, porque não cabia mais no tempo.
+- Em 13/12 a lista tinha **25 linhas**: 15 de 7 defeitos do app e 10 de velocidade. A 0.6.39 consertou 6 dos 7 defeitos e ela caiu para **16**: 6 das peças do Meio-Termo e 10 de velocidade. Um dos testes de velocidade das peças foi partido em 6, porque não cabia mais no tempo. Na noite de 13/12 saíram mais 9 de velocidade, que passaram nas duas suítes do dia, e ficaram **7**: as 6 partes das peças e o chão Meio-Termo.
 
 **Conferido no fim (13/12, 02:26 a 03:06):** rodei de novo os 108 arquivos que tinham algum vermelho, com 4 navegadores juntos. Passaram 332 testes e falharam 27: 23 desta lista e 4 de velocidade que oscilam (abaixo). Os 4 passaram logo depois, rodando sozinhos.
 
@@ -25,7 +25,18 @@ Fechado em 13/12/2026. A lista que a máquina lê é `client/e2e/vermelhas-conhe
 | 6 de velocidade: camadas no caminho novo, chaminé, mesas, móveis (2) e peças do lote 2 | máquina cheia; sozinhos, os 6 passam | rodam sozinhos, com os mesmos limites |
 | 4 de unidade | limite contra travamento apertado: já estavam a menos de 5% dele em 12/12, menos um | mais folga na suíte cheia |
 
-Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. **Ainda falta a rodada completa que prova isso.** A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 30 passaram e 1 falhou, a da lista (`viajar junto` 3).
+Desde então a suíte roda os 53 testes que medem tempo numa etapa própria, `e2e-tempo`, um navegador por vez. A repetição das 4 jornadas mexidas foi interrompida por falta de memória: até ali 30 passaram e 1 falhou, a da lista (`viajar junto` 3).
+
+**Suíte completa de 13/12 (18:56 a 21:13), sobre a 0.6.39.** Tipos: 0 erros. Etapa `e2e-tempo`: 124 passaram e 7 falharam, as 7 da lista de hoje. Desempenho de unidade: 210 de 210. Fora da lista falharam 11, todas por mudança desta versão:
+
+| O que falhou | Causa | Conserto |
+|---|---|---|
+| 4 de unidade (`paredesPresas.jogador` 2, `hostSession.luzDeLonge`, `hostSession.exploracaoLonga`) | cobravam a regra antiga do que o jogador recebe | seguem a regra nova (`01a4429f0`) |
+| 1 de unidade (`nuvem/pureza`) | defeito de verdade: o registro da batalha passou a puxar o Pixi para o núcleo da nuvem | o nome do vulto saiu para `lib/nomeDoVulto.ts` (`e15d4b976`) |
+| `task-jornada-pino-de-viagem` 5 | a barra de ferramentas voltou a uma fileira e quebra em duas quando o livro da direita abre a 1280: a sombra dela mudava de lugar depois da foto da cena vazia | a foto sai com o livro já aberto, e o balão de dica não conta como mapa (`9bc85df03`) |
+| `task-jornada-copiar-e-colar` 1 | comparava pixels entre duas cenas que abrem com zoom diferente | desconta o zoom mostrado na tela (`9bc85df03`) |
+
+Nos 6 de navegador a causa foi conferida: com os estilos antigos da barra de volta, os testes sem mudança passaram, 11 de 11.
 
 ## Defeitos do app (7, todos antigos; 6 consertados na 0.6.39)
 
@@ -41,9 +52,9 @@ A Fase 3 só movia código, então nenhum foi consertado nela. **Consertados em 
 | **Peças do Meio-Termo em 3/4** (`task-meio-termo-tres-quartos`, partes 1 a 6) | Cada peça do catálogo pinta em até 50 ms | **Defeito do app.** 129 das 479 peças passam do limite. A pior, `torreDePedra`, leva 464 ms. Não trava, mas a peça demora a aparecer | Você decide: otimizar as piores ou ter um limite por tamanho |
 | **Movimento reduzido** (`task-movimento-reduzido`, jogador a 390) | Quem pede menos movimento não vê animação de posição | **Defeito do app.** A caixa de rolagens dos dados ainda desliza por 150 ms | Tirar a animação em `client/src/components/dados3d/dados3d.css` |
 
-## Medidas de velocidade (10, dependem da máquina)
+## Medidas de velocidade (eram 10; sobrou 1 na lista)
 
-Os limites não foram mexidos. Rodando sozinhos, quase todos passam; com a suíte inteira junto, a medida sai errada.
+Os limites não foram mexidos. Com a suíte inteira junto, a medida saía errada. Desde que rodam um navegador por vez, 9 passaram nas duas suítes de 13/12 e **saíram da lista na noite desse dia**. Sobra o chão Meio-Termo, que passa do limite sempre. Se um dos 9 voltar a falhar, rode sozinho antes de procurar defeito.
 
 | Teste | Na suíte cheia | Sozinho |
 |---|---|---|
@@ -55,7 +66,7 @@ Os limites não foram mexidos. Rodando sozinhos, quase todos passam; com a suít
 | Números de espaçamento (`task-guias-espacamento`) | travada de 244 ms, limite 200 | 110 e 143 ms |
 | Conferência longa do xadrez (`task-jornada-xadrez`) | travada de 227 ms, limite 200 | 115 e 168 ms |
 | Telhado de palha (`task-meio-termo-telhado-palha`) | 57 ms, limite 50 | 40 ms |
-| **Chão Meio-Termo** (`task-meio-termo-chao`) | abre 27% mais devagar, limite 10% | **13% e 19%: passa do limite sempre.** O código é igual ao da 0.6.35, e está na fila |
+| **Chão Meio-Termo** (`task-meio-termo-chao`) | abre 27% mais devagar, limite 10% | **13%, 19% e 18% (0.6.39): passa do limite sempre.** Está na fila |
 
 ## Os 4 que oscilam (fora da lista)
 
