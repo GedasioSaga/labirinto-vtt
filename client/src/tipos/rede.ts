@@ -62,3 +62,5 @@ export type { CampanhaPublicada } from '../net/nuvem/estadoNoDisco'
 export type { EnvioDaLista } from '../net/nuvem/membrosPendentes'
 export type { EnvioDasImagens, ProgressoDasImagens } from '../net/nuvem/midiaNaNuvem'
 export type { EscolhaDaDecisao } from '../net/nuvem/sincronizador'
+// Voltar no tempo: a ficha do ponto que o Lobby não aceitaria, e quem lê um arquivo do ponto.
+export type { FichaRecusada, LerDoPonto } from '../net/nuvem/nuvemNoApp'

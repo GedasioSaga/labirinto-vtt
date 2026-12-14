@@ -2,6 +2,7 @@
 import { rename as renameDoPlugin } from '@tauri-apps/plugin-fs'
 // O catálogo da mesa também é lido na janela do Prelúdio, onde o disco passa pelos comandos dela.
 import { writeTextFile, exists, readTextFile, remove, rename } from '../fsDaJanela'
+import { gravarPelaPorta } from '../pontos/portaDasGravacoes'
 
 /*
  * GRAVAÇÃO SEGURA do disco (saiu de `lib/mapFileIO.ts` na Fase 3 da
@@ -107,8 +108,14 @@ export async function readIfExists(path: string): Promise<string | null> {
  * renomear não está disponível: guarda o conteúdo anterior em memória antes de
  * escrever e o devolve se a escrita falhar — protege contra a escrita que
  * falha, não contra o processo que morre no meio, mas é melhor que truncar.
+ *
+ * Passa pela porta da volta no tempo: com ela fechada, espera.
  */
-export async function writeTextFileSafely(path: string, data: string): Promise<void> {
+export function writeTextFileSafely(path: string, data: string): Promise<void> {
+  return gravarPelaPorta(() => gravarSemDestruir(path, data))
+}
+
+async function gravarSemDestruir(path: string, data: string): Promise<void> {
   if (canRename()) {
     const tempPath = `${path}${TEMP_WRITE_SUFFIX}`
     try {

@@ -1,3 +1,4 @@
+import { textoDoTamanho } from '../../lib/textoDoTamanho'
 import type { Andamento, CopiaNoDrive, ResumoDaCopia, ResumoDaRestauracao, UltimaCopia } from './ponteDaCopia'
 
 /**
@@ -19,23 +20,10 @@ export function precisaDaCopiaDiaria(ultima: UltimaCopia | null, agora: number):
 
 const DATA = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })
 const NUMERO = new Intl.NumberFormat('pt-BR')
-const UMA_CASA = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 /** "8 de nov. de 2026 21:30", na hora deste PC. */
 export function textoDaData(quando: number): string {
   return DATA.format(quando)
-}
-
-const KIB = 1024
-const MIB = KIB * 1024
-const GIB = MIB * 1024
-
-/** "830 KB", "12,4 MB", "1,5 GB". */
-export function textoDoTamanho(bytes: number): string {
-  if (bytes < KIB) return `${NUMERO.format(bytes)} B`
-  if (bytes < MIB) return `${NUMERO.format(Math.round(bytes / KIB))} KB`
-  if (bytes < GIB) return `${UMA_CASA.format(bytes / MIB)} MB`
-  return `${UMA_CASA.format(bytes / GIB)} GB`
 }
 
 export function textoDosArquivos(quantos: number): string {

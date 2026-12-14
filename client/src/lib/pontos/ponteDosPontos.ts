@@ -50,6 +50,25 @@ export interface UltimaVolta {
   avisos: string[]
 }
 
+/** O que subiu agora para o Google Drive do mestre. */
+export interface PontosEnviados {
+  /** Quantos pontos subiram; zero também quando não há conta conectada. */
+  enviados: number
+  bytesEnviados: number
+  avisos: string[]
+}
+
+/** Um ponto guardado no Google Drive. */
+export interface PontoNoDrive {
+  driveId: string
+  /** O mesmo do ponto deste PC, quando ele ainda está aqui. */
+  id: string
+  quando: number
+  motivo: MotivoDoPonto
+  arquivos: number
+  bytes: number
+}
+
 /** Os códigos do Rust, mais os dois que nascem aqui: `sem_ponte` (fora do app, ou app sem o comando) e `desconhecido`. */
 export type CodigoDoErroDosPontos =
   | 'janela'
@@ -65,6 +84,12 @@ export type CodigoDoErroDosPontos =
   | 'pedido_invalido'
   | 'escopo'
   | 'disco'
+  | 'ocupado'
+  | 'sem_conta'
+  | 'sem_credenciais_na_build'
+  | 'cofre'
+  | 'rede'
+  | 'google'
   | 'sem_ponte'
   | 'desconhecido'
 
@@ -82,6 +107,12 @@ const CODIGOS: Readonly<Record<CodigoDoErroDosPontos, true>> = {
   pedido_invalido: true,
   escopo: true,
   disco: true,
+  ocupado: true,
+  sem_conta: true,
+  sem_credenciais_na_build: true,
+  cofre: true,
+  rede: true,
+  google: true,
   sem_ponte: true,
   desconhecido: true,
 }
@@ -163,6 +194,24 @@ export async function desistirDaVolta(): Promise<void> {
 export async function ultimaVolta(): Promise<UltimaVolta | null> {
   if (!temPonteDoApp()) return null
   return chamar<UltimaVolta>('pontos_ultima_volta')
+}
+
+/** Manda ao Google Drive do mestre os pontos que faltam lá. Sem conta conectada, não manda nada e não é erro. */
+export async function enviarPontos(): Promise<PontosEnviados | null> {
+  if (!temPonteDoApp()) return null
+  return chamar<PontosEnviados>('pontos_enviar')
+}
+
+/** Os pontos que estão no Google Drive, do mais novo para o mais velho; vazia também quando não há conta. */
+export async function pontosNoDrive(): Promise<PontoNoDrive[]> {
+  if (!temPonteDoApp()) return []
+  return (await chamar<PontoNoDrive[]>('pontos_no_drive')) ?? []
+}
+
+/** Traz um ponto do Google Drive para este PC, com o que faltar dele. Ele entra na lista; voltar é outro passo. */
+export async function trazerPonto(driveId: string): Promise<{ id: string } | null> {
+  if (!temPonteDoApp()) return null
+  return chamar<{ id: string }>('pontos_trazer', { driveId })
 }
 
 /**

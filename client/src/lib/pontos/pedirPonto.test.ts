@@ -109,6 +109,16 @@ describe('pedir um ponto da campanha', () => {
     expect(avisos).toEqual(['Há menos de 1 GB livre no disco.', 'Os pontos já ocupam 500 MB.'])
   })
 
+  it('o aviso que veio com o ponto criado aparece, uma vez por sessão', async () => {
+    const { pedirPonto, avisos } = await abrirOApp()
+    responder = async () => ({ ...CRIADO, avisos: ['Um arquivo não pôde ser lido e ficou fora.'] })
+    for (let vez = 0; vez < 2; vez += 1) {
+      pedirPonto('salvar')
+      await passar(1000)
+    }
+    expect(avisos).toEqual(['Um arquivo não pôde ser lido e ficou fora.'])
+  })
+
   it('fora do app não chama ninguém; num app sem o comando, segue calado', async () => {
     const { pedirPonto, avisos } = await abrirOApp()
     Reflect.deleteProperty(globalThis, '__TAURI_INTERNALS__')

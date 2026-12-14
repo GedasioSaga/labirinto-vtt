@@ -1,6 +1,7 @@
 import { exists, readTextFile, remove, stat } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import { writeTextFileSafely } from '../mapFileIO'
+import { gravarPelaPorta } from '../pontos/portaDasGravacoes'
 import type { BatalhaLidaDoDisco } from '../../stores/batalhaSalvaNaMesa'
 import { ARQUIVO_DA_BATALHA_SALVA, batalhaSalvaDoTexto, textoDaBatalhaSalva, type BatalhaSalva } from './batalhaSalva'
 
@@ -51,8 +52,10 @@ export async function gravarBatalhaSalva(pasta: string, salva: BatalhaSalva): Pr
   await writeTextFileSafely(await caminhoDaBatalha(pasta), textoDaBatalhaSalva(salva))
 }
 
-/** A batalha acabou: o arquivo sai. Sem arquivo, nada. */
+/** A batalha acabou: o arquivo sai. Sem arquivo, nada. Apagar também muda a campanha, então espera a porta da volta no tempo. */
 export async function apagarBatalhaSalva(pasta: string): Promise<void> {
   const caminho = await caminhoDaBatalha(pasta)
-  if (await exists(caminho)) await remove(caminho)
+  await gravarPelaPorta(async () => {
+    if (await exists(caminho)) await remove(caminho)
+  })
 }

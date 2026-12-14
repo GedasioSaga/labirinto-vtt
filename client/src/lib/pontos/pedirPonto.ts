@@ -20,7 +20,8 @@ const AVISAM: ReadonlySet<CodigoDoErroDosPontos> = new Set<CodigoDoErroDosPontos
 let esperando: MotivoDoPedido | null = null
 let calmaria: ReturnType<typeof setTimeout> | null = null
 let criando = false
-const jaAvisados = new Set<CodigoDoErroDosPontos>()
+/** O que já foi dito nesta sessão: o código de cada falha e o texto de cada aviso. */
+const jaAvisados = new Set<string>()
 let avisar: ((texto: string) => void) | null = null
 
 /** Quem mostra o aviso ao mestre (o app liga na pilha de avisos dele: `lib/` não importa store). */
@@ -48,17 +49,17 @@ async function criarOsPedidos(): Promise<void> {
     const motivo = esperando
     esperando = null
     try {
-      await criarPonto(motivo)
+      const criacao = await criarPonto(motivo)
+      for (const aviso of criacao?.avisos ?? []) avisarUmaVez(aviso, aviso)
     } catch (erro) {
-      avisarUmaVez(erro)
+      if (erro instanceof ErroDosPontos && AVISAM.has(erro.codigo)) avisarUmaVez(erro.codigo, erro.mensagem)
     }
   }
   criando = false
 }
 
-function avisarUmaVez(erro: unknown): void {
-  if (avisar === null || !(erro instanceof ErroDosPontos)) return
-  if (!AVISAM.has(erro.codigo) || jaAvisados.has(erro.codigo)) return
-  jaAvisados.add(erro.codigo)
-  avisar(erro.mensagem)
+function avisarUmaVez(chave: string, texto: string): void {
+  if (avisar === null || jaAvisados.has(chave)) return
+  jaAvisados.add(chave)
+  avisar(texto)
 }

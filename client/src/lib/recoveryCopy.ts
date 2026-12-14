@@ -6,6 +6,7 @@ import { batalhaSalvaDoTexto, textoDaBatalhaSalva, type BatalhaSalva } from './b
 import { lerModeloDeCamadas } from './camadas/arquivo'
 import { deserializeMap, serializeMap } from './mapFile'
 import { rpgDoArquivo, type RpgDaPasta } from './pastasDeMapas'
+import { gravarPelaPorta } from './pontos/portaDasGravacoes'
 
 /**
  * CÓPIA DE RECUPERAÇÃO — o trabalho não salvo que o salvamento automático
@@ -225,10 +226,13 @@ async function recoveryPaths(): Promise<{ dir: string; file: string; setAside: s
   return { dir, file: await join(dir, RECOVERY_FILE_NAME), setAside: await join(dir, SET_ASIDE_FILE_NAME) }
 }
 
-export async function writeRecoveryCopy(copy: RecoveryCopy): Promise<void> {
-  const { dir, file } = await recoveryPaths()
-  if (!(await exists(dir))) await mkdir(dir, { recursive: true })
-  await writeTextFile(file, serializeRecoveryCopy(copy))
+/** Pela porta da volta no tempo: uma cópia do meio da volta seria oferecida em cima da campanha que voltou. */
+export function writeRecoveryCopy(copy: RecoveryCopy): Promise<void> {
+  return gravarPelaPorta(async () => {
+    const { dir, file } = await recoveryPaths()
+    if (!(await exists(dir))) await mkdir(dir, { recursive: true })
+    await writeTextFile(file, serializeRecoveryCopy(copy))
+  })
 }
 
 export async function readRecoveryCopy(): Promise<RecoveryCopy | null> {
@@ -237,9 +241,11 @@ export async function readRecoveryCopy(): Promise<RecoveryCopy | null> {
   return parseRecoveryCopy(await readTextFile(file))
 }
 
-export async function clearRecoveryCopy(): Promise<void> {
-  const { file } = await recoveryPaths()
-  if (await exists(file)) await remove(file)
+export function clearRecoveryCopy(): Promise<void> {
+  return gravarPelaPorta(async () => {
+    const { file } = await recoveryPaths()
+    if (await exists(file)) await remove(file)
+  })
 }
 
 /**

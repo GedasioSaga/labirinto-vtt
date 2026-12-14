@@ -1,7 +1,7 @@
 import type { FaseDaAplicacao, ResumoDaAplicacao } from '../../lib/preparo/importar/aplicar'
 import type { PlanoDeReimportacao } from '../../lib/preparo/importar/reimportar'
 import type { Contagens, EspacoEmDisco } from '../../lib/preparo/importar/relatorio'
-import { textoDoTamanho } from '../copia/textosDaCopia'
+import { textoDoTamanho } from '../../lib/textoDoTamanho'
 
 /** As frases da importação do Grimório, separadas da tela (puras). */
 
