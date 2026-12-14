@@ -515,6 +515,23 @@ function campoNomeDaSala(page: Page): Locator {
   return page.getByRole('textbox', { name: 'Nome', exact: true })
 }
 
+/** O zoom do mapa, como o mostrador do canto diz ("Zoom: 56%"). */
+async function zoomDoMapa(page: Page): Promise<number> {
+  const texto = await page.getByLabel(/^Zoom: \d+%/).first().getAttribute('aria-label')
+  const porcento = Number(/\d+/.exec(texto ?? '')?.[0])
+  expect(porcento, `o mostrador do zoom deveria dizer um número, e diz "${texto}"`).toBeGreaterThan(0)
+  return porcento / 100
+}
+
+/**
+ * O item copiado, do tamanho que ele tem na tela do mapa onde vai ser colado. Cada mapa abre encaixado no vão que sobra
+ * (livros e barra de ferramentas), então o zoom muda de um para o outro, e a mesma sala ocupa menos pixels no menor.
+ */
+async function noZoomDaqui(page: Page, item: Mancha, zoomDaCopia: number): Promise<{ tamanho: number; pixels: number }> {
+  const razao = (await zoomDoMapa(page)) / zoomDaCopia
+  return { tamanho: tamanhoNaTela(item) * razao, pixels: item.n * razao * razao }
+}
+
 /** Espera a cor aparecer, com pelo menos `minimo` pixels, DENTRO da janela do cursor. */
 async function apareceNaJanela(page: Page, cor: Cor, janela: Janela, minimo: number, oQue: string): Promise<Mancha> {
   await expect
@@ -585,12 +602,14 @@ test('3. Ctrl+C no Salão, troca para a Cripta, Ctrl+V cola o desenho na Cripta 
   test.setTimeout(180_000)
   const lista = await mestreAbreAventura(page)
   const original = await selecionarDesenho(page)
+  const zoomDaCopia = await zoomDoMapa(page)
   await page.keyboard.press('Control+c')
 
   await abrirCena(page, lista, CRIPTA, 'magenta')
   expect((await editor(page)).laranja.n, `a "${CRIPTA}" começa sem laranja`).toBeLessThanOrEqual(RESIDUO)
   const alvo = await pontoDeColar(page, 'magenta')
-  const janela = janelaEmVolta(alvo, tamanhoNaTela(original))
+  const aqui = await noZoomDaqui(page, original, zoomDaCopia)
+  const janela = janelaEmVolta(alvo, aqui.tamanho)
   await levarOPonteiro(page, alvo)
   await page.keyboard.press('Control+v')
   // O colado nasce selecionado, e a Cripta abre com zoom menor: as quatro alças cobririam metade do laranja. Esc as tira.
@@ -600,7 +619,7 @@ test('3. Ctrl+C no Salão, troca para a Cripta, Ctrl+V cola o desenho na Cripta 
     page,
     'laranja',
     janela,
-    original.n * FRACAO_PERTO_DO_CURSOR,
+    aqui.pixels * FRACAO_PERTO_DO_CURSOR,
     `copiado no "${SALAO}", o desenho deveria colar na "${CRIPTA}" perto do cursor, em (${alvo.x}, ${alvo.y})`,
   )
 
@@ -646,12 +665,14 @@ test('5. Ctrl+C na sala "Despensa", troca para a Cripta, Ctrl+V cola a sala pert
   expect(sala.n, 'a sala azul deveria estar à vista antes do Ctrl+C').toBeGreaterThan(PIXELS_DA_SALA)
   await selecionarSala(page, sala)
   await expect(campoNomeDaSala(page), 'a sala do Salão deveria estar selecionada').toHaveValue(NOME_DA_SALA, { timeout: ESPERA })
+  const zoomDaCopia = await zoomDoMapa(page)
   await page.keyboard.press('Control+c')
 
   await abrirCena(page, lista, CRIPTA, 'magenta')
   expect((await editor(page)).azul.n, `a "${CRIPTA}" começa sem sala azul`).toBeLessThanOrEqual(RESIDUO)
   const alvo = await pontoDeColar(page, 'magenta')
-  const janela = janelaEmVolta(alvo, tamanhoNaTela(sala))
+  const aqui = await noZoomDaqui(page, sala, zoomDaCopia)
+  const janela = janelaEmVolta(alvo, aqui.tamanho)
   await levarOPonteiro(page, alvo)
   await page.keyboard.press('Control+v')
 
@@ -659,7 +680,7 @@ test('5. Ctrl+C na sala "Despensa", troca para a Cripta, Ctrl+V cola a sala pert
     page,
     'azul',
     janela,
-    sala.n * FRACAO_PERTO_DO_CURSOR,
+    aqui.pixels * FRACAO_PERTO_DO_CURSOR,
     `copiada no "${SALAO}", a sala deveria colar na "${CRIPTA}" perto do cursor, em (${alvo.x}, ${alvo.y})`,
   )
 
@@ -675,6 +696,7 @@ test('6. Ctrl+C no Salão, Início, abre o "Mapa Avulso", Ctrl+V cola o desenho 
   await mestreAbreAventura(page)
   const original = await selecionarDesenho(page)
   expect(original.n, 'o desenho laranja deveria estar à vista antes do Ctrl+C').toBeGreaterThan(PIXELS_DO_DESENHO)
+  const zoomDaCopia = await zoomDoMapa(page)
   await page.keyboard.press('Control+c')
 
   // Início salva e volta ao menu; de lá, o outro mapa pela lista.
@@ -684,7 +706,8 @@ test('6. Ctrl+C no Salão, Início, abre o "Mapa Avulso", Ctrl+V cola o desenho 
   expect((await editor(page)).laranja.n, `o "${AVULSO}" começa sem laranja`).toBeLessThanOrEqual(RESIDUO)
 
   const alvo = await pontoDeColar(page, 'vermelhoEscuro')
-  const janela = janelaEmVolta(alvo, tamanhoNaTela(original))
+  const aqui = await noZoomDaqui(page, original, zoomDaCopia)
+  const janela = janelaEmVolta(alvo, aqui.tamanho)
   await levarOPonteiro(page, alvo)
   await page.keyboard.press('Control+v')
 
@@ -692,7 +715,7 @@ test('6. Ctrl+C no Salão, Início, abre o "Mapa Avulso", Ctrl+V cola o desenho 
     page,
     'laranja',
     janela,
-    original.n * FRACAO_PERTO_DO_CURSOR,
+    aqui.pixels * FRACAO_PERTO_DO_CURSOR,
     `copiado no "${SALAO}", o desenho deveria colar no "${AVULSO}" perto do cursor, em (${alvo.x}, ${alvo.y})`,
   )
 })

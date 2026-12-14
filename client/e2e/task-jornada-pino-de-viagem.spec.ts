@@ -63,6 +63,8 @@ type Foto = Awaited<ReturnType<Page['screenshot']>>
 const PINO_DE_A_FRACAO: Ponto = { x: 0.3, y: 0.3 }
 /** Meia-largura da janela "perto do centro da tela", em fração do canvas. */
 const JANELA_CENTRAL = 0.15
+/** Faixa em volta do balão de dica que a régua também não lê: a setinha dele sai da caixa. */
+const FOLGA_DO_BALAO_PX = 12
 /** Pixels de cor nova mínimos para contar como "um pino desenhado ali". */
 const PIXELS_DE_UM_PINO = 40
 /** O mesmo para o pino de viagem SEM destino, que o app desenha apagado (meia opacidade): com a cena encaixada em 42%, só 19 pixels dele se destacam do fundo. */
@@ -279,7 +281,7 @@ async function lerCanvas(page: Page, paleta: Paleta | null): Promise<{ paleta: P
   const c = await caixaDoCanvas(page)
   const foto = await fotografar(page, { x: c.x, y: c.y, width: c.width, height: c.height })
   return page.evaluate(
-    async ({ b64, paleta, origem, janela }) => {
+    async ({ b64, paleta, origem, janela, folgaDoBalao }) => {
       const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
       const tela = document.createElement('canvas')
       tela.width = bmp.width
@@ -292,13 +294,20 @@ async function lerCanvas(page: Page, paleta: Paleta | null): Promise<{ paleta: P
       const escalaX = origem.width / width
       const escalaY = origem.height / height
       const canvasPorCima = new Map<number, boolean>()
+      // O balão de dica da barra deixa o ponteiro passar, então `elementFromPoint` responde "canvas" debaixo dele: o
+      // texto claro do balão entraria na paleta e esconderia o pino apagado. O lugar dele (com a setinha) fica fora.
+      const balao = document.querySelector('.lb-hint')?.getBoundingClientRect()
+      const noBalao = (px: number, py: number): boolean =>
+        balao !== undefined && px >= balao.left - folgaDoBalao && px <= balao.right + folgaDoBalao && py >= balao.top - folgaDoBalao && py <= balao.bottom + folgaDoBalao
       const canvasVisivel = (x: number, y: number): boolean => {
         const bx = x >> 2
         const by = y >> 2
         const chave = by * 65536 + bx
         let visivel = canvasPorCima.get(chave)
         if (visivel === undefined) {
-          visivel = document.elementFromPoint(origem.x + (bx * 4 + 2) * escalaX, origem.y + (by * 4 + 2) * escalaY) === canvasDoMapa
+          const px = origem.x + (bx * 4 + 2) * escalaX
+          const py = origem.y + (by * 4 + 2) * escalaY
+          visivel = !noBalao(px, py) && document.elementFromPoint(px, py) === canvasDoMapa
           canvasPorCima.set(chave, visivel)
         }
         return visivel
@@ -383,7 +392,7 @@ async function lerCanvas(page: Page, paleta: Paleta | null): Promise<{ paleta: P
       const centro = pixels === 0 ? null : { x: origem.x + (somaX / pixels) * escalaX, y: origem.y + (somaY / pixels) * escalaY }
       return { paleta, novo: { pixels, noCentro, centro } }
     },
-    { b64: foto.toString('base64'), paleta, origem: c, janela: JANELA_CENTRAL },
+    { b64: foto.toString('base64'), paleta, origem: c, janela: JANELA_CENTRAL, folgaDoBalao: FOLGA_DO_BALAO_PX },
   )
 }
 
@@ -603,8 +612,10 @@ interface Montagem {
 async function montarAventura(page: Page): Promise<Montagem> {
   await discoDoMestre(page)
   await criarAventura(page)
-  const paletaA = await paletaDaCenaVazia(page, 'cena A')
+  // O livro da mesa abre ANTES da foto: com ele aberto a barra de ferramentas passa para duas fileiras, e a sombra dela
+  // muda de lugar sobre o mapa. Na foto de antes, essa sombra contaria como "desenho novo" e puxaria o centro do pino.
   const lista = await secaoCenas(page)
+  const paletaA = await paletaDaCenaVazia(page, 'cena A')
   const nomeDaCenaA = ((await cenaA(lista).textContent()) ?? '').trim()
   expect(nomeDaCenaA, 'a primeira cena deveria ter um nome visível na lista de Cenas').not.toBe('')
   await criarCripta(page)
