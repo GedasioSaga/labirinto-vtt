@@ -5,8 +5,10 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager as _, State, WebviewWindow};
 
 use super::armazem::{self, Ambiente, Armazem, Criacao, Listagem, Motivo};
+use super::no_drive::{self, Envio, PontoNoDrive, Trazido};
 use super::volta::{self, UltimaVolta};
 use super::{disco, erro_disco, exigir_a_vaga, lixeira, outro_aberto, pegar_a_vaga, ErroPontos, PontosEstado};
+use crate::preludio::PreludioEstado;
 
 /// Única janela que cuida dos pontos.
 const ROTULO_MAIN: &str = "main";
@@ -32,13 +34,63 @@ pub async fn pontos_criar(
 ) -> Result<Criacao, ErroPontos> {
     exigir_main(&window)?;
     let dados = dados_do_app(&app)?;
-    estado
-        .em_fila(move |vaga| {
-            exigir_a_vaga(vaga, &dados)?;
-            volta::exigir_terminada(&Armazem::abrir(&dados)?)?;
-            armazem::criar(&dados, motivo, &Ambiente::de(&dados))
-        })
-        .await
+    let criacao = {
+        let dados = dados.clone();
+        estado
+            .em_fila(move |vaga| {
+                exigir_a_vaga(vaga, &dados)?;
+                volta::exigir_terminada(&Armazem::abrir(&dados)?)?;
+                armazem::criar(&dados, motivo, &Ambiente::de(&dados))
+            })
+            .await?
+    };
+    enviar_em_segundo_plano(app, dados);
+    Ok(criacao)
+}
+
+/// O envio do dia, se ainda não houve. Ninguém espera por ele nem ouve a falha: sem conta
+/// ou sem internet, o ponto seguinte tenta de novo. Vale também quando nada mudou: é na
+/// abertura do dia seguinte que o fim da noite de ontem sobe.
+fn enviar_em_segundo_plano(app: AppHandle, dados: PathBuf) {
+    tauri::async_runtime::spawn(async move {
+        if let (Some(pontos), Some(preludio)) = (app.try_state::<PontosEstado>(), app.try_state::<PreludioEstado>()) {
+            let _ = no_drive::enviar_sozinho(&pontos, &preludio, &dados, disco::agora_ms()).await;
+        }
+    });
+}
+
+/// Sobe agora os pontos que faltam no Google Drive, sem esperar o envio do dia.
+#[tauri::command]
+pub async fn pontos_enviar(
+    app: AppHandle,
+    window: WebviewWindow,
+    estado: State<'_, PontosEstado>,
+    preludio: State<'_, PreludioEstado>,
+) -> Result<Envio, ErroPontos> {
+    exigir_main(&window)?;
+    no_drive::enviar_agora(&estado, &preludio, &dados_do_app(&app)?).await
+}
+
+#[tauri::command]
+pub async fn pontos_no_drive(
+    window: WebviewWindow,
+    preludio: State<'_, PreludioEstado>,
+) -> Result<Vec<PontoNoDrive>, ErroPontos> {
+    exigir_main(&window)?;
+    no_drive::listar(&preludio).await
+}
+
+/// Depois deste `Ok`, o ponto está na lista daqui, e a volta é a de sempre.
+#[tauri::command]
+pub async fn pontos_trazer(
+    app: AppHandle,
+    window: WebviewWindow,
+    estado: State<'_, PontosEstado>,
+    preludio: State<'_, PreludioEstado>,
+    drive_id: String,
+) -> Result<Trazido, ErroPontos> {
+    exigir_main(&window)?;
+    no_drive::trazer(&estado, &preludio, &dados_do_app(&app)?, &drive_id, disco::agora_ms()).await
 }
 
 /// Só lê: vale também no segundo Labirinto aberto.

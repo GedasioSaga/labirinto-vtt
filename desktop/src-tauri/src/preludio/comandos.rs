@@ -6,8 +6,9 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter as _, Manager as _, State, WebviewWindow};
 
 use super::copia::{self, Progresso, ResumoDaCopia, ResumoDaRestauracao, UltimaCopia};
-use super::drive::{CopiaNoDrive, Drive};
+use super::drive::CopiaNoDrive;
 use super::{disco, erro_disco, google, ErroPreludio, PreludioEstado};
+use crate::pontos::{no_drive, PontosEstado};
 
 /// Única janela que fala com o Google.
 const ROTULO_MAIN: &str = "main";
@@ -29,13 +30,6 @@ fn dados_do_app(app: &AppHandle) -> Result<PathBuf, ErroPreludio> {
     app.path()
         .app_data_dir()
         .map_err(|_| erro_disco("Não deu para achar a pasta de dados do app."))
-}
-
-fn ocupado() -> ErroPreludio {
-    ErroPreludio::novo(
-        "ocupado",
-        "Já tem uma cópia ou restauração em andamento. Espere ela terminar.",
-    )
 }
 
 /// A conta, como a tela mostra. Nunca leva token.
@@ -97,20 +91,23 @@ pub async fn preludio_copia_ultima(
     Ok(copia::ler_ultima(&dados_do_app(&app)?).await)
 }
 
+/// O "Copiar agora": o Prelúdio e, junto, os pontos da campanha.
 #[tauri::command]
 pub async fn preludio_copia_fazer(
     app: AppHandle,
     window: WebviewWindow,
     estado: State<'_, PreludioEstado>,
+    pontos: State<'_, PontosEstado>,
 ) -> Result<ResumoDaCopia, ErroPreludio> {
     exigir_main(&window)?;
-    let _trava = estado.trava_da_copia.try_lock().map_err(|_| ocupado())?;
+    let _trava = estado.travar_a_copia()?;
     let dados = dados_do_app(&app)?;
-    let drive = Drive::novo(estado.http().await?, &estado.google);
+    let drive = estado.drive().await?;
     let avisar = |andamento: Progresso| {
         let _ = app.emit_to(ROTULO_MAIN, EVENTO_DO_ANDAMENTO, andamento);
     };
-    let resultado = copia::fazer(&dados, &drive, &avisar).await;
+    let copia = copia::fazer(&dados, &drive, &avisar).await;
+    let resultado = no_drive::junto_da_copia(&pontos, &dados, &drive, copia, &avisar).await;
     avisar(Progresso::fim());
     resultado
 }
@@ -121,7 +118,7 @@ pub async fn preludio_copia_listar(
     estado: State<'_, PreludioEstado>,
 ) -> Result<Vec<CopiaNoDrive>, ErroPreludio> {
     exigir_main(&window)?;
-    let drive = Drive::novo(estado.http().await?, &estado.google);
+    let drive = estado.drive().await?;
     copia::listar(&drive).await
 }
 
@@ -133,9 +130,9 @@ pub async fn preludio_copia_restaurar(
     copia_id: String,
 ) -> Result<ResumoDaRestauracao, ErroPreludio> {
     exigir_main(&window)?;
-    let _trava = estado.trava_da_copia.try_lock().map_err(|_| ocupado())?;
+    let _trava = estado.travar_a_copia()?;
     let dados = dados_do_app(&app)?;
-    let drive = Drive::novo(estado.http().await?, &estado.google);
+    let drive = estado.drive().await?;
     let avisar = |andamento: Progresso| {
         let _ = app.emit_to(ROTULO_MAIN, EVENTO_DO_ANDAMENTO, andamento);
     };

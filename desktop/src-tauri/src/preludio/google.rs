@@ -98,6 +98,17 @@ pub struct EstadoGoogle {
     cancelar: tokio::sync::Notify,
 }
 
+#[cfg(test)]
+impl EstadoGoogle {
+    /// Com um access token inventado já na memória: o Drive de mentira dos testes o confere.
+    pub fn com_token(valor: &str) -> Self {
+        Self {
+            token: tokio::sync::Mutex::new(Some(TokenEmMemoria::novo(valor.to_owned(), None))),
+            ..Self::default()
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Cliente OAuth (da compilação)
 // ---------------------------------------------------------------------------
@@ -160,7 +171,7 @@ struct ContaGuardada {
     email: String,
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, not(test)))]
 mod cofre {
     use std::collections::HashMap;
 
@@ -206,7 +217,25 @@ mod cofre {
     }
 }
 
-#[cfg(not(windows))]
+/// Nos testes, um cofre vazio: nenhum teste lê, grava ou apaga a conta de quem o roda.
+#[cfg(test)]
+mod cofre {
+    use super::ErroPreludio;
+
+    pub fn ler() -> Result<Option<String>, ErroPreludio> {
+        Ok(None)
+    }
+
+    pub fn gravar(_texto: &str) -> Result<(), ErroPreludio> {
+        Ok(())
+    }
+
+    pub fn apagar() -> Result<(), ErroPreludio> {
+        Ok(())
+    }
+}
+
+#[cfg(all(not(windows), not(test)))]
 mod cofre {
     use super::ErroPreludio;
 
@@ -344,6 +373,14 @@ pub async fn access_token(estado: &EstadoGoogle, http: &reqwest::Client) -> Resu
 /// O Drive recusou o token (401): o próximo pedido renova.
 pub async fn esquecer_token(estado: &EstadoGoogle) {
     *estado.token.lock().await = None;
+}
+
+/// Há uma conta que este app pode usar? Numa build sem o cliente do Google, nenhuma: nem
+/// olha o cofre. Não fala com o Google: a conexão pode ter vencido, e aí é o pedido
+/// seguinte que diz.
+pub async fn conectado(estado: &EstadoGoogle) -> Result<bool, ErroPreludio> {
+    let na_memoria = estado.token.lock().await.as_ref().is_some_and(|token| Instant::now() < token.expira_em);
+    Ok(na_memoria || (credenciais_na_build() && ler_conta(estado).await?.is_some()))
 }
 
 /// O e-mail da conta guardada, ou `None` sem login.

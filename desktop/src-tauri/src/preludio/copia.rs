@@ -49,7 +49,7 @@ pub struct Progresso {
 }
 
 impl Progresso {
-    fn de(fase: &'static str, feitos: usize, total: usize) -> Self {
+    pub(crate) fn de(fase: &'static str, feitos: usize, total: usize) -> Self {
         Self { fase, feitos, total }
     }
 
@@ -347,7 +347,7 @@ pub async fn fazer(dados: &Path, drive: &Drive<'_>, avisar: &(dyn Fn(Progresso) 
     }
 
     avisar(Progresso::de("conferindo", 0, 0));
-    let pastas = drive.garantir_pastas().await?;
+    let pastas = drive.garantir_pastas(drive::PASTA_DAS_COPIAS).await?;
     let objetos = drive.objetos(&pastas).await?;
     let mut no_drive: HashSet<String> = objetos.keys().cloned().collect();
     let envio = enviar_o_que_falta(&raiz, drive, &pastas, &mut arquivos, &mut no_drive, &mut avisos, avisar).await?;
@@ -367,7 +367,7 @@ pub async fn fazer(dados: &Path, drive: &Drive<'_>, avisar: &(dyn Fn(Progresso) 
     let assinatura = plano::assinatura(&manifesto.arquivos);
     let total = manifesto.arquivos.iter().fold(0_u64, |soma, entrada| soma.saturating_add(entrada.tamanho));
     let quantos = como_u64(manifesto.arquivos.len());
-    let anterior = drive.copias(&pastas).await?.into_iter().next();
+    let anterior = drive.manifestos(&pastas, plano::eh_nome_de_copia).await?.into_iter().next();
     let nada_mudou = anterior.as_ref().is_some_and(|copia| copia.assinatura == assinatura);
     let nome = match anterior {
         Some(copia) if nada_mudou => copia.nome,
@@ -375,8 +375,8 @@ pub async fn fazer(dados: &Path, drive: &Drive<'_>, avisar: &(dyn Fn(Progresso) 
             let nome = plano::nome_da_copia(quando);
             let texto = serde_json::to_vec(&manifesto)
                 .map_err(|_| ErroPreludio::novo("disco", "Não deu para montar a lista da cópia."))?;
-            let resumo = ResumoNoDrive { quando, arquivos: quantos, bytes: total, assinatura: &assinatura };
-            drive.enviar_copia(&pastas, &nome, texto, &resumo).await?;
+            let resumo = ResumoNoDrive { quando, arquivos: quantos, bytes: total, assinatura: &assinatura, motivo: None };
+            drive.enviar_manifesto(&pastas, &nome, texto, &resumo).await?;
             nome
         }
     };
@@ -419,8 +419,8 @@ async fn gravar_ultima(dados: &Path, ultima: &UltimaCopia) {
 
 /// As cópias no Drive (vazio se esta conta nunca copiou).
 pub async fn listar(drive: &Drive<'_>) -> Result<Vec<CopiaNoDrive>, ErroPreludio> {
-    match drive.pastas_existentes().await? {
-        Some(pastas) => drive.copias(&pastas).await,
+    match drive.pastas_existentes(drive::PASTA_DAS_COPIAS).await? {
+        Some(pastas) => drive.manifestos(&pastas, plano::eh_nome_de_copia).await,
         None => Ok(Vec::new()),
     }
 }
@@ -550,10 +550,10 @@ pub async fn restaurar(
     }
     avisar(Progresso::de("conferindo", 0, 0));
     let sumiu = || ErroPreludio::novo("copia_invalida", "Essa cópia não está mais no Google Drive. Atualize a lista.");
-    let pastas = drive.pastas_existentes().await?.ok_or_else(sumiu)?;
+    let pastas = drive.pastas_existentes(drive::PASTA_DAS_COPIAS).await?.ok_or_else(sumiu)?;
     // Só uma cópia que está na pasta das cópias: a webview não aponta outro arquivo do Drive.
     let copia = drive
-        .copias(&pastas)
+        .manifestos(&pastas, plano::eh_nome_de_copia)
         .await?
         .into_iter()
         .find(|copia| copia.id == copia_id)

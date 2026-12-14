@@ -26,11 +26,11 @@ const ARQUIVO_DOS_LIDOS: &str = "lidos.json";
 const APP: &str = concat!("labirinto-vtt ", env!("CARGO_PKG_VERSION"));
 
 /// Menos que isto livre no disco: nenhum ponto nasce.
-const MINIMO_LIVRE: u64 = 1024 * 1024 * 1024;
+pub(super) const MINIMO_LIVRE: u64 = 1024 * 1024 * 1024;
 /// O que os pontos podem ocupar, sem a lixeira.
 pub(super) const TETO: u64 = 500 * 1024 * 1024;
 /// O manifesto de 70 arquivos tem uns 12 KiB.
-const MANIFESTO_MAX: u64 = 16 * 1024 * 1024;
+pub(super) const MANIFESTO_MAX: u64 = 16 * 1024 * 1024;
 /// Vezes que a foto é tentada, com a espera antes de cada uma.
 const TENTATIVAS: usize = 3;
 const ESPERAS_DA_FOTO_MS: [u64; TENTATIVAS] = [0, 100, 300];
@@ -172,7 +172,7 @@ fn mudando() -> ErroPontos {
     )
 }
 
-fn ponto_invalido() -> ErroPontos {
+pub(super) fn ponto_invalido() -> ErroPontos {
     ErroPontos::novo("ponto_invalido", "Esse ponto está incompleto ou foi feito por um Labirinto mais novo. Nada foi mexido.")
 }
 
@@ -192,6 +192,18 @@ pub(super) fn eh_id(texto: &str) -> bool {
             .bytes()
             .zip(MOLDE_DO_ID.bytes())
             .all(|(letra, molde)| if molde == b'0' { letra.is_ascii_digit() } else { letra == molde })
+}
+
+/// Confere os bytes de um manifesto, do disco ou do Google Drive: a forma de cada caminho
+/// e de cada hash (`ler_manifesto` da cópia do Prelúdio), o motivo, e a data igual à do id.
+pub(super) fn abrir_manifesto(id: &str, bytes: &[u8]) -> Result<PontoGuardado, ErroPontos> {
+    // O motivo da recusa cita o caminho do arquivo: fica por aqui, não vai para a tela.
+    let manifesto = plano::ler_manifesto(bytes).map_err(|_| ponto_invalido())?;
+    let SoOMotivo { motivo } = serde_json::from_slice(bytes).map_err(|_| ponto_invalido())?;
+    if id_de(manifesto.quando) != id {
+        return Err(ponto_invalido());
+    }
+    Ok(PontoGuardado { id: id.to_owned(), motivo, manifesto })
 }
 
 /// O que estes pontos ocupam juntos: cada conteúdo uma vez.
@@ -274,8 +286,7 @@ impl Armazem {
     // Ler os pontos
     // -----------------------------------------------------------------------
 
-    /// Lê e confere o manifesto: a forma de cada caminho e de cada hash (`ler_manifesto`
-    /// da cópia do Prelúdio), o motivo, e a data igual à do nome.
+    /// Lê e confere o manifesto ([`abrir_manifesto`]).
     pub(super) fn ler_ponto(&self, id: &str) -> Result<PontoGuardado, ErroPontos> {
         if !eh_id(id) {
             return Err(pedido_invalido("O ponto pedido não tem a forma esperada."));
@@ -293,13 +304,7 @@ impl Armazem {
             }
             Err(_) => return Err(erro_disco("Não deu para ler o ponto no disco.")),
         };
-        // O motivo da recusa cita o caminho do arquivo: fica por aqui, não vai para a tela.
-        let manifesto = plano::ler_manifesto(&bytes).map_err(|_| ponto_invalido())?;
-        let SoOMotivo { motivo } = serde_json::from_slice(&bytes).map_err(|_| ponto_invalido())?;
-        if id_de(manifesto.quando) != id {
-            return Err(ponto_invalido());
-        }
-        Ok(PontoGuardado { id: id.to_owned(), motivo, manifesto })
+        abrir_manifesto(id, &bytes)
     }
 
     pub(super) fn ler_todos(&self) -> Result<Todos, ErroPontos> {
@@ -349,7 +354,7 @@ impl Armazem {
     // Fotografar a campanha
     // -----------------------------------------------------------------------
 
-    fn criar_pastas(&self) -> Result<(), ErroPontos> {
+    pub(super) fn criar_pastas(&self) -> Result<(), ErroPontos> {
         for pasta in [self.pasta_dos_objetos(), self.pasta_dos_manifestos()] {
             std::fs::create_dir_all(pasta).map_err(|_| erro_disco("Não deu para criar a pasta dos pontos."))?;
         }

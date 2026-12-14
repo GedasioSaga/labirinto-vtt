@@ -24,7 +24,7 @@
     { "padroes": ["animacoes/**", "minigames/**"], "motivo": "pacotes baixados e assinados: o app busca de novo" },
     { "padroes": ["livros/ia.json", "livros/jogadores-vistos.json"], "motivo": "preferência do app e lista de quem já entrou: não são da campanha" },
     { "padroes": ["alcances-propostos.json", "requisitos-propostos.json"], "motivo": "propostas geradas por script, lidas uma vez pela tela de conferência" },
-    { "padroes": ["**/*.anterior", "**/*.invalido", "**/*.antes-*", "**/*.tmp"], "motivo": "cópias de serviço de cada gravação: os pontos fazem esse papel" },
+    { "padroes": ["**/*.anterior", "**/*.invalido", "**/*.invalido-*", "**/*.danificado-*", "**/*.antes-*", "**/*.tmp"], "motivo": "cópias de serviço de cada gravação, e o arquivo estragado posto de lado: os pontos fazem esse papel" },
     { "padroes": ["**/desktop.ini", "**/Thumbs.db"], "motivo": "arquivos que o Windows cria" },
     {
       "padroes": ["**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.webp", "**/*.gif", "**/*.svg", "**/*.avif", "**/*.mp3", "**/*.ogg", "**/*.wav", "**/*.m4a", "**/*.flac", "**/*.mp4", "**/*.webm"],

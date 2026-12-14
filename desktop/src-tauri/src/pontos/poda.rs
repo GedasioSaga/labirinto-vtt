@@ -2,8 +2,8 @@
 //!
 //! 1. Ficam os últimos [`ULTIMOS`] e o último de cada dia por [`DIAS`] dias.
 //! 2. Passou do teto: sai o mais velho dos comuns, até caber.
-//! 3. Nunca saem: o último, todos os `antes-de-restaurar`, os citados em `volta.json` e
-//!    o que acabou de nascer.
+//! 3. Nunca saem: o último, todos os `antes-de-restaurar`, os citados em `volta.json`,
+//!    o que acabou de nascer e, por uns dias, o que veio do Google Drive.
 //! 4. Objeto sem dono só sai com TODOS os manifestos lidos, e relidos do disco depois de
 //!    tirar os velhos. Um que não abra para a limpeza inteira: ninguém sabe o que ele cita.
 //!
@@ -13,7 +13,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::armazem::{bytes_unicos, Ambiente, Armazem, Motivo, PontoGuardado};
-use super::{disco, erro_disco, lixeira, volta, ErroPontos};
+use super::{disco, erro_disco, lixeira, no_drive, volta, ErroPontos};
 use crate::preludio::plano;
 
 const ULTIMOS: usize = 20;
@@ -36,7 +36,7 @@ pub(super) struct Limpeza {
 
 /// A noite de jogo a que esta hora pertence. `saturating_sub`: as 9 primeiras horas de
 /// 1970 caem no dia 0.
-fn dia(quando_ms: u64) -> u64 {
+pub(super) fn dia(quando_ms: u64) -> u64 {
     quando_ms.saturating_sub(VIRADA_DO_DIA_MS) / MS_POR_DIA
 }
 
@@ -108,7 +108,10 @@ pub(super) fn podar(armazem: &Armazem, ambiente: &Ambiente, novo: Option<&str>) 
         return Ok(PARADA);
     }
     // `volta.json` que não abre também para tudo: o que ele cita não pode sair.
-    let citados = volta::citados(armazem)?;
+    let mut citados = volta::citados(armazem)?;
+    // O guardado de antes de voltar limpa: sem isto, ele tiraria o ponto velho que acabou
+    // de ser trazido, e a volta para ele não teria para onde ir.
+    citados.extend(no_drive::trazidos(armazem, ambiente.agora));
     let presos: HashSet<&str> = citados.iter().map(String::as_str).chain(novo).collect();
     for id in a_tirar(&todos.pontos, &presos, ambiente.agora, ambiente.teto) {
         let _ = disco::apagar_arquivo(&armazem.arquivo_do_manifesto(&id));

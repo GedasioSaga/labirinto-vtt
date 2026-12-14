@@ -1,6 +1,9 @@
 //! O GOOGLE DRIVE DA CÓPIA (API v3). Vem do `drive.rs` do Grimório (autorizado pelo
 //! mestre em 08/11/2026), no reqwest 0.13 do Labirinto e com o desenho da cópia
-//! (`plano.rs`): uma pasta raiz marcada, `objetos/` e `copias/` dentro dela.
+//! (`plano.rs`): uma pasta raiz marcada, com `objetos/` e uma pasta de manifestos para
+//! cada coisa copiada: `copias/` (o Prelúdio) e `pontos/` (a campanha,
+//! `crate::pontos::no_drive`). Os objetos são os mesmos para as duas, e um Labirinto
+//! anterior aos pontos nem olha a pasta que não conhece: ele procura cada uma pelo nome.
 //!
 //! Escopo `drive.file`: o token só enxerga o que este cliente OAuth criou. O cliente é
 //! o mesmo do Grimório, então o sync do Grimório também aparece para ele; por isso toda
@@ -18,10 +21,10 @@ use super::plano;
 use super::rede::{self, PAGINA_MAX, RESPOSTA_PEQUENA_MAX, TEMPO_CURTO};
 use super::ErroPreludio;
 
-const API: &str = "https://www.googleapis.com/drive/v3/files";
-const API_DE_ENVIO: &str = "https://www.googleapis.com/upload/drive/v3/files";
-/// O endereço da sessão de envio grande tem de ser deste host (leva o access token).
-const HOST_DA_API: &str = "www.googleapis.com";
+/// Para onde vai o access token. Só os testes trocam ([`Drive::em`]).
+const BASE: &str = "https://www.googleapis.com";
+const CAMINHO_DA_API: &str = "/drive/v3/files";
+const CAMINHO_DE_ENVIO: &str = "/upload/drive/v3/files";
 const TIPO_PASTA: &str = "application/vnd.google-apps.folder";
 const TIPO_JSON: &str = "application/json; charset=UTF-8";
 const TIPO_BINARIO: &str = "application/octet-stream";
@@ -32,7 +35,10 @@ const NOME_DA_RAIZ: &str = "Labirinto - Prelúdio";
 const MARCA_DA_RAIZ: &str = "labirintoPreludio";
 const VALOR_DA_MARCA: &str = "1";
 pub const PASTA_DOS_OBJETOS: &str = "objetos";
+/// Os manifestos do Prelúdio.
 pub const PASTA_DAS_COPIAS: &str = "copias";
+/// Os manifestos dos pontos da campanha.
+pub const PASTA_DOS_PONTOS: &str = "pontos";
 
 /// Acima disto o `uploadType=multipart` é recusado pelo Drive (limite da API).
 const LIMITE_MULTIPART: usize = 5 * 1024 * 1024;
@@ -43,11 +49,13 @@ const CAMPOS_DA_LISTA: &str = "nextPageToken,files(id,name,size,sha256Checksum,a
 const CAMPOS_DO_ENVIO: &str = "id,name,size,sha256Checksum";
 const ID_MAX: usize = 200;
 
-/// Propriedades que a cópia leva no Drive (cabem nos 124 bytes por chave + valor).
+/// Propriedades que o manifesto leva no Drive (cabem nos 124 bytes por chave + valor).
 const PROP_QUANDO: &str = "quando";
 const PROP_ARQUIVOS: &str = "arquivos";
 const PROP_BYTES: &str = "bytes";
 const PROP_ASSINATURA: &str = "assinatura";
+/// Só nos pontos.
+const PROP_MOTIVO: &str = "motivo";
 
 /// Um arquivo ou pasta como a API v3 descreve (o `size` vem como texto: é `int64`).
 #[derive(Deserialize)]
@@ -76,7 +84,7 @@ struct Pagina {
     next_page_token: Option<String>,
 }
 
-/// Uma cópia no Drive, como a tela do Prelúdio mostra.
+/// Um manifesto no Drive: uma cópia, como a tela do Prelúdio mostra, ou um ponto.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CopiaNoDrive {
@@ -87,12 +95,16 @@ pub struct CopiaNoDrive {
     pub bytes: u64,
     #[serde(skip)]
     pub assinatura: String,
+    /// Por que o ponto nasceu. Cópia do Prelúdio não tem.
+    #[serde(skip)]
+    pub motivo: Option<String>,
 }
 
-/// As duas pastas da cópia no Drive, dentro da raiz marcada.
+/// As duas pastas de uma cópia no Drive, dentro da raiz marcada: a dos objetos, que é de
+/// todos, e a dos manifestos ([`PASTA_DAS_COPIAS`] ou [`PASTA_DOS_PONTOS`]).
 pub struct Pastas {
-    pub objetos: String,
-    pub copias: String,
+    objetos: String,
+    manifestos: String,
 }
 
 /// O resumo de uma cópia, guardado nas propriedades do manifesto no Drive.
@@ -101,6 +113,7 @@ pub struct ResumoNoDrive<'a> {
     pub arquivos: u64,
     pub bytes: u64,
     pub assinatura: &'a str,
+    pub motivo: Option<&'a str>,
 }
 
 /// Id de arquivo do Drive: letras, números, `-` e `_` (vai no caminho da URL).
@@ -225,11 +238,26 @@ fn mapa_de_objetos(arquivos: Vec<ArquivoDoDrive>) -> HashMap<String, ObjetoNoDri
 pub struct Drive<'a> {
     http: &'a reqwest::Client,
     google: &'a EstadoGoogle,
+    base: &'a str,
 }
 
 impl<'a> Drive<'a> {
     pub fn novo(http: &'a reqwest::Client, google: &'a EstadoGoogle) -> Self {
-        Self { http, google }
+        Self { http, google, base: BASE }
+    }
+
+    /// O mesmo Drive em outro endereço: o de mentira, dos testes.
+    #[cfg(test)]
+    pub fn em(self, base: &'a str) -> Self {
+        Self { base, ..self }
+    }
+
+    fn api(&self) -> String {
+        format!("{}{CAMINHO_DA_API}", self.base)
+    }
+
+    fn api_de_envio(&self) -> String {
+        format!("{}{CAMINHO_DE_ENVIO}", self.base)
     }
 
     async fn token(&self) -> Result<String, ErroPreludio> {
@@ -268,7 +296,7 @@ impl<'a> Drive<'a> {
             if let Some(token) = proxima.as_deref() {
                 parametros.push(("pageToken", token));
             }
-            let url = rede::url_com(API, &parametros)?;
+            let url = rede::url_com(&self.api(), &parametros)?;
             let corpo = self.pedir(self.http.get(url).timeout(TEMPO_CURTO), PAGINA_MAX).await?;
             let pagina: Pagina = serde_json::from_slice(&corpo).map_err(|_| resposta_estranha())?;
             todos.extend(pagina.files);
@@ -288,7 +316,7 @@ impl<'a> Drive<'a> {
         if marcada {
             corpo["appProperties"] = serde_json::json!({ MARCA_DA_RAIZ: VALOR_DA_MARCA });
         }
-        let url = rede::url_com(API, &[("fields", "id")])?;
+        let url = rede::url_com(&self.api(), &[("fields", "id")])?;
         let pedido = self
             .http
             .post(url)
@@ -326,27 +354,28 @@ impl<'a> Drive<'a> {
         }
     }
 
-    /// As pastas da cópia, criando o que faltar (para copiar).
-    pub async fn garantir_pastas(&self) -> Result<Pastas, ErroPreludio> {
+    /// As pastas da cópia, criando o que faltar (para copiar). `dos_manifestos` é o nome
+    /// da pasta dos manifestos.
+    pub async fn garantir_pastas(&self, dos_manifestos: &str) -> Result<Pastas, ErroPreludio> {
         let raiz = match self.raiz().await? {
             Some(raiz) => raiz,
             None => self.criar_pasta(NOME_DA_RAIZ, None, true).await?,
         };
         Ok(Pastas {
             objetos: self.filha_ou_nova(&raiz, PASTA_DOS_OBJETOS).await?,
-            copias: self.filha_ou_nova(&raiz, PASTA_DAS_COPIAS).await?,
+            manifestos: self.filha_ou_nova(&raiz, dos_manifestos).await?,
         })
     }
 
     /// As pastas da cópia, sem criar nada (para listar e restaurar). `None` = ainda não
     /// houve cópia nesta conta.
-    pub async fn pastas_existentes(&self) -> Result<Option<Pastas>, ErroPreludio> {
+    pub async fn pastas_existentes(&self, dos_manifestos: &str) -> Result<Option<Pastas>, ErroPreludio> {
         let Some(raiz) = self.raiz().await? else {
             return Ok(None);
         };
         let objetos = self.filha(&raiz, PASTA_DOS_OBJETOS).await?;
-        let copias = self.filha(&raiz, PASTA_DAS_COPIAS).await?;
-        Ok(objetos.zip(copias).map(|(objetos, copias)| Pastas { objetos, copias }))
+        let manifestos = self.filha(&raiz, dos_manifestos).await?;
+        Ok(objetos.zip(manifestos).map(|(objetos, manifestos)| Pastas { objetos, manifestos }))
     }
 
     /// Os objetos que já estão no Drive e servem ([`conferir`]). Hash → objeto.
@@ -355,28 +384,29 @@ impl<'a> Drive<'a> {
         Ok(mapa_de_objetos(self.listar(&q, None).await?))
     }
 
-    /// As cópias no Drive, da mais nova para a mais velha. O que não tem a forma de uma
-    /// cópia (nome, propriedades) fica de fora.
-    pub async fn copias(&self, pastas: &Pastas) -> Result<Vec<CopiaNoDrive>, ErroPreludio> {
-        let q = format!("'{}' in parents and trashed = false", escapar(&pastas.copias));
-        let mut copias: Vec<CopiaNoDrive> = self
+    /// Os manifestos no Drive, do mais novo para o mais velho. O que não tem a forma de um
+    /// (o nome, que `nome_serve` confere, e as propriedades) fica de fora.
+    pub async fn manifestos(&self, pastas: &Pastas, nome_serve: fn(&str) -> bool) -> Result<Vec<CopiaNoDrive>, ErroPreludio> {
+        let q = format!("'{}' in parents and trashed = false", escapar(&pastas.manifestos));
+        let mut manifestos: Vec<CopiaNoDrive> = self
             .listar(&q, None)
             .await?
             .into_iter()
-            .filter(|arquivo| plano::eh_nome_de_copia(&arquivo.name))
+            .filter(|arquivo| nome_serve(&arquivo.name))
             .filter_map(|arquivo| {
                 Some(CopiaNoDrive {
                     quando: numero(&arquivo.app_properties, PROP_QUANDO)?,
                     arquivos: numero(&arquivo.app_properties, PROP_ARQUIVOS)?,
                     bytes: numero(&arquivo.app_properties, PROP_BYTES)?,
                     assinatura: arquivo.app_properties.get(PROP_ASSINATURA).cloned().unwrap_or_default(),
+                    motivo: arquivo.app_properties.get(PROP_MOTIVO).cloned(),
                     id: arquivo.id,
                     nome: arquivo.name,
                 })
             })
             .collect();
-        copias.sort_by(|a, b| b.quando.cmp(&a.quando).then_with(|| b.nome.cmp(&a.nome)));
-        Ok(copias)
+        manifestos.sort_by(|a, b| b.quando.cmp(&a.quando).then_with(|| b.nome.cmp(&a.nome)));
+        Ok(manifestos)
     }
 
     /// Sobe um arquivo novo em `mae`. Devolve o `sha256Checksum` que o Google calculou.
@@ -397,7 +427,7 @@ impl<'a> Drive<'a> {
             let marca = fronteira(&conteudo);
             let tipo = HeaderValue::from_str(&format!("multipart/related; boundary={marca}")).map_err(|_| resposta_estranha())?;
             let corpo = corpo_multipart(&metadados, &conteudo, &marca);
-            let url = rede::url_com(API_DE_ENVIO, &[("uploadType", "multipart"), ("fields", CAMPOS_DO_ENVIO)])?;
+            let url = rede::url_com(&self.api_de_envio(), &[("uploadType", "multipart"), ("fields", CAMPOS_DO_ENVIO)])?;
             self.pedir(self.http.post(url).header(CONTENT_TYPE, tipo).body(corpo).timeout(tempo), RESPOSTA_PEQUENA_MAX)
                 .await?
         } else {
@@ -415,9 +445,11 @@ impl<'a> Drive<'a> {
     }
 
     /// Envio em duas etapas (acima de 5 MiB): abre a sessão e devolve o endereço dela,
-    /// conferido como da própria API (é para lá que o token vai em seguida).
+    /// conferido como da própria API (o mesmo protocolo, host e porta: é para lá que o
+    /// token vai em seguida).
     async fn abrir_sessao_de_envio(&self, metadados: &str, tamanho: usize) -> Result<reqwest::Url, ErroPreludio> {
-        let url = rede::url_com(API_DE_ENVIO, &[("uploadType", "resumable"), ("fields", CAMPOS_DO_ENVIO)])?;
+        let url = rede::url_com(&self.api_de_envio(), &[("uploadType", "resumable"), ("fields", CAMPOS_DO_ENVIO)])?;
+        let da_api = url.origin();
         let token = self.token().await?;
         let mut resposta = self
             .http
@@ -444,7 +476,7 @@ impl<'a> Drive<'a> {
             .get(LOCATION)
             .and_then(|valor| valor.to_str().ok())
             .and_then(|texto| reqwest::Url::parse(texto).ok())
-            .filter(|sessao| sessao.scheme() == "https" && sessao.host_str() == Some(HOST_DA_API))
+            .filter(|sessao| sessao.origin() == da_api)
             .ok_or_else(|| ErroPreludio::novo("google", "O Google Drive não abriu o envio do arquivo."))
     }
 
@@ -463,20 +495,23 @@ impl<'a> Drive<'a> {
 
     /// Sobe o manifesto de uma cópia, com o resumo nas propriedades (a lista de cópias
     /// sai delas, sem baixar cada manifesto).
-    pub async fn enviar_copia(
+    pub async fn enviar_manifesto(
         &self,
         pastas: &Pastas,
         nome: &str,
         manifesto: Vec<u8>,
         resumo: &ResumoNoDrive<'_>,
     ) -> Result<(), ErroPreludio> {
-        let propriedades = serde_json::json!({
+        let mut propriedades = serde_json::json!({
             PROP_QUANDO: resumo.quando.to_string(),
             PROP_ARQUIVOS: resumo.arquivos.to_string(),
             PROP_BYTES: resumo.bytes.to_string(),
             PROP_ASSINATURA: resumo.assinatura,
         });
-        self.enviar(&pastas.copias, nome, manifesto, Some(propriedades)).await.map(drop)
+        if let Some(motivo) = resumo.motivo {
+            propriedades[PROP_MOTIVO] = motivo.into();
+        }
+        self.enviar(&pastas.manifestos, nome, manifesto, Some(propriedades)).await.map(drop)
     }
 
     /// Baixa o conteúdo de um arquivo (até `teto` bytes).
@@ -484,7 +519,7 @@ impl<'a> Drive<'a> {
         if !id_valido(id) {
             return Err(ErroPreludio::novo("pedido_invalido", "O id do arquivo no Drive não tem a forma esperada."));
         }
-        let url = rede::url_com(&format!("{API}/{id}"), &[("alt", "media")])?;
+        let url = rede::url_com(&format!("{}/{id}", self.api()), &[("alt", "media")])?;
         let tempo = rede::tempo_para(teto);
         let token = self.token().await?;
         let mut resposta = self
@@ -530,6 +565,7 @@ impl<'a> Drive<'a> {
 
 #[cfg(test)]
 mod testes {
+    use super::super::drive_de_mentira::DriveDeMentira;
     use super::*;
 
     /// O nome que o app dá ao objeto de um conteúdo: o sha256 dele.
@@ -562,6 +598,26 @@ mod testes {
         // Checksum que veio e diverge: o conteúdo no Drive está errado; a cópia sobe o certo.
         assert!(conferir(&torto, Some(&hash_de("estragado"))).is_none());
         assert_eq!(mapa.len(), 2, "o que diverge e o nome que não é hash ficam de fora");
+    }
+
+    #[tokio::test]
+    async fn o_envio_grande_vai_pela_sessao_e_so_para_a_propria_api() -> Result<(), Box<dyn std::error::Error>> {
+        let servidor = DriveDeMentira::ligar().await?;
+        let preludio = servidor.preludio();
+        let drive = preludio.drive().await.map_err(|erro| erro.mensagem)?;
+        let pastas = drive.garantir_pastas(PASTA_DAS_COPIAS).await.map_err(|erro| erro.mensagem)?;
+        let grande = "m".repeat(LIMITE_MULTIPART);
+        let hash = hash_de(&grande);
+        drive.enviar_objeto(&pastas, &hash, grande.clone().into_bytes()).await.map_err(|erro| erro.mensagem)?;
+        assert_eq!(servidor.nomes_em(PASTA_DOS_OBJETOS), [hash]);
+
+        // Uma sessão em outro endereço levaria o access token para lá: nem outra porta serve.
+        servidor.sessao_de_envio_em("http://127.0.0.1:9");
+        let outro = "n".repeat(LIMITE_MULTIPART);
+        let recusado = drive.enviar_objeto(&pastas, &hash_de(&outro), outro.into_bytes()).await;
+        assert!(recusado.is_err_and(|erro| erro.codigo == "google"));
+        assert_eq!(servidor.envios(), 1);
+        Ok(())
     }
 
     #[test]

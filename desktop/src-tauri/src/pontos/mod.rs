@@ -13,6 +13,9 @@
 //!   volta.json              a intenção de voltar, enquanto ela não termina
 //!   ultima-volta.json       o resultado, até a tela contar
 //!   troca/                  os arquivos da volta, montados antes da troca
+//!   trazendo/               os objetos de um ponto do Google Drive, antes de entrar na lista
+//!   trazidos.json           os pontos que vieram de lá, e quando (a limpeza espera por eles)
+//!   envio.json              quando os pontos subiram sozinhos pela última vez
 //!   trava                   aberto com trava exclusiva pelo primeiro Labirinto
 //! ```
 //!
@@ -24,7 +27,9 @@
 //!   e queda em qualquer passo termina ou se desfaz na abertura seguinte ([`volta`]);
 //! - a limpeza nunca tira o último ponto, um `antes-de-restaurar` nem o que `volta.json`
 //!   cita, e só varre objetos com todos os manifestos lidos ([`poda`]);
-//! - só o primeiro Labirinto aberto cria, aplica e limpa ([`trava`]);
+//! - só o primeiro Labirinto aberto cria, aplica, limpa, envia e traz ([`trava`]);
+//! - no Google Drive nada é apagado, o manifesto também sobe por último, e o que vem de lá
+//!   só entra na lista depois de conferido, hash por hash ([`no_drive`]);
 //! - nenhum nome de mapa, de personagem nem texto da campanha sai em mensagem, e nada
 //!   aqui escreve em log.
 //!
@@ -46,6 +51,9 @@
 //! | `pontos_desistir_da_volta` | — | `null` (o reinício não aconteceu) |
 //! | `pontos_ultima_volta` | — | `{id, quando, guardadoId, estado, avisos}` ou `null`; entregue uma vez só |
 //! | `pontos_por_na_lixeira` | `caminho` | `null` (o que não existe não é erro) |
+//! | `pontos_enviar` | — | `{enviados, bytesEnviados, avisos}` (`enviados` = quantos PONTOS subiram; sem conta do Google, zero, e não é erro) |
+//! | `pontos_no_drive` | — | `[{driveId, id, quando, motivo, arquivos, bytes}]`, do mais novo para o mais velho (sem conta, vazio) |
+//! | `pontos_trazer` | `driveId` | `{id}`: o ponto está na lista deste PC, e a volta é a de sempre |
 //!
 //! `motivo` = `salvar`, `abrir` ou `antes-de-restaurar`. `ponto` = `{id, quando, motivo,
 //! arquivos, bytes, mudaram}`. `estado` = `voltou` ou `desfeita`.
@@ -56,13 +64,16 @@
 //! preso), `teto` (só o que não pode sair já passa de 500 MB), `vazio` (ainda não há
 //! campanha), `nao_existe`, `ponto_invalido` (falta ou estragou um pedaço),
 //! `guardado_invalido`, `volta_no_meio` (uma volta começou e não terminou: nada de ponto
-//! novo até reabrir), `pedido_invalido`, `escopo`, `disco`.
+//! novo até reabrir), `pedido_invalido`, `escopo`, `disco`. Os três do Google Drive somam
+//! os de `preludio/mod.rs`: `ocupado` (há uma cópia ou restauração em andamento),
+//! `sem_conta`, `sem_credenciais_na_build`, `cofre`, `rede` e `google`.
 
 mod armazem;
 pub mod comandos;
 mod disco;
 mod escopo;
 mod lixeira;
+pub(crate) mod no_drive;
 mod poda;
 mod trava;
 mod volta;
@@ -78,6 +89,7 @@ use serde::Serialize;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager as _, Runtime};
 
+use crate::preludio::ErroPreludio;
 use trava::Trava;
 
 const PASTA_DOS_PONTOS: &str = "pontos";
@@ -109,6 +121,13 @@ impl std::fmt::Display for ErroPontos {
 }
 
 impl std::error::Error for ErroPontos {}
+
+/// Os erros do Google já vêm com a mensagem pronta para a tela.
+impl From<ErroPreludio> for ErroPontos {
+    fn from(erro: ErroPreludio) -> Self {
+        Self { codigo: erro.codigo, mensagem: erro.mensagem }
+    }
+}
 
 fn erro_disco(mensagem: impl Into<String>) -> ErroPontos {
     ErroPontos::novo("disco", mensagem)

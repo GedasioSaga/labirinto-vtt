@@ -17,8 +17,10 @@
 //!   janela do Prelúdio rodam o mesmo front e não podem falar com o Google). A
 //!   janela do Prelúdio tem os verbos de disco dela, em [`disco_da_janela`], e
 //!   nenhum destes: importar do Grimório e a cópia no Drive ficam na `main`;
-//! - nada roda sozinho: sem a chave `preparo` a tela não abre e a ponte do
-//!   TypeScript (`client/src/preludio/copia/ponteDaCopia.ts`) não chama nada.
+//! - nada do Prelúdio roda sozinho: sem a chave `preparo` a tela não abre e a ponte do
+//!   TypeScript (`client/src/preludio/copia/ponteDaCopia.ts`) não chama nada. O que sobe
+//!   sozinho, uma vez por dia e só com uma conta já conectada, são os pontos da campanha
+//!   (`crate::pontos::no_drive`), que também vão junto do `preludio_copia_fazer`.
 //!
 //! CONTRATO COM O TYPESCRIPT. Argumentos em camelCase, como o Tauri 2 converte.
 //!
@@ -29,7 +31,7 @@
 //! | `preludio_google_cancelar` | — | `null` (desiste do login que espera o navegador) |
 //! | `preludio_google_sair` | — | `null` (esquece a conta neste PC; não revoga no Google) |
 //! | `preludio_copia_ultima` | — | a última cópia feita neste PC, ou `null` |
-//! | `preludio_copia_fazer` | — | o resumo da cópia (`nadaMudou` = o Drive já tinha tudo) |
+//! | `preludio_copia_fazer` | — | o resumo da cópia (`nadaMudou` = o Drive já tinha tudo). Os pontos da campanha vão junto, e a falha deles é só um dos `avisos` |
 //! | `preludio_copia_listar` | — | as cópias no Drive, da mais nova para a mais velha |
 //! | `preludio_copia_restaurar` | `copiaId` | o resumo; o Prelúdio de antes fica guardado no PC |
 //! | `preludio_espaco_livre` | — | os bytes livres no disco de `<appData>` (inteiro; a importação do Grimório exige 8 GB) |
@@ -48,11 +50,14 @@ pub mod comandos;
 pub(crate) mod copia;
 pub(crate) mod disco;
 pub mod disco_da_janela;
-mod drive;
+pub(crate) mod drive;
+#[cfg(test)]
+pub(crate) mod drive_de_mentira;
 mod google;
 pub(crate) mod plano;
 mod rede;
 
+use drive::Drive;
 use serde::Serialize;
 
 /// Erro devolvido à webview. `codigo` é estável (o TS decide por ele); `mensagem` já
@@ -82,6 +87,13 @@ fn erro_interrompido() -> ErroPreludio {
     ErroPreludio::novo("disco", "O trabalho no disco foi interrompido. Tente de novo.")
 }
 
+fn ocupado() -> ErroPreludio {
+    ErroPreludio::novo(
+        "ocupado",
+        "Já tem uma cópia ou restauração em andamento. Espere ela terminar.",
+    )
+}
+
 /// O estado do Prelúdio no Tauri. Criar não faz nada: nenhum disco, rede ou cofre é
 /// tocado antes de um comando ser chamado.
 #[derive(Default)]
@@ -89,12 +101,37 @@ pub struct PreludioEstado {
     google: google::EstadoGoogle,
     /// Um cliente HTTP só, criado no primeiro uso e reaproveitado (conexões vivas).
     http: tokio::sync::OnceCell<reqwest::Client>,
-    /// Uma cópia ou restauração por vez.
+    /// Uma cópia ou restauração por vez, do Prelúdio ou dos pontos da campanha.
     trava_da_copia: tokio::sync::Mutex<()>,
+    /// O endereço do Drive de mentira.
+    #[cfg(test)]
+    base_do_drive: Option<String>,
 }
 
 impl PreludioEstado {
     async fn http(&self) -> Result<&reqwest::Client, ErroPreludio> {
         self.http.get_or_try_init(|| async { rede::cliente() }).await
+    }
+
+    /// O Drive da conta deste PC.
+    pub(crate) async fn drive(&self) -> Result<Drive<'_>, ErroPreludio> {
+        let drive = Drive::novo(self.http().await?, &self.google);
+        #[cfg(test)]
+        let drive = match &self.base_do_drive {
+            Some(base) => drive.em(base),
+            None => drive,
+        };
+        Ok(drive)
+    }
+
+    /// Há uma conta do Google que este app pode usar?
+    pub(crate) async fn conectado(&self) -> Result<bool, ErroPreludio> {
+        google::conectado(&self.google).await
+    }
+
+    /// Enquanto o retorno vive, nenhuma outra cópia ou restauração começa. Já há uma =
+    /// erro `ocupado`, sem esperar por ela.
+    pub(crate) fn travar_a_copia(&self) -> Result<tokio::sync::MutexGuard<'_, ()>, ErroPreludio> {
+        self.trava_da_copia.try_lock().map_err(|_| ocupado())
     }
 }
