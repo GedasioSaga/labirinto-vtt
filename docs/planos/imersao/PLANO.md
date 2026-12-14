@@ -25,6 +25,7 @@ Regra dele para tudo: **sempre passar pelo conselho**, para ver se está bom o b
 | 15 | Revisor que acha mais erros | construir |
 | 16 | "Olhem isto" | construir |
 | 17 | Impacto na tela | construir **uma mecânica geral de efeitos**: bala de canhão que treme a tela, raio caindo, terremoto e outros |
+| 18 | Tiro de canhão: o mestre ou um jogador pega o canhão, a mira aparece girando, escolhe onde atirar; cada canhão tem especialidade e alcance (pedida em 14/12 às 10:06) | protótipo primeiro |
 
 ## Blocos
 
@@ -36,6 +37,7 @@ O trabalho anda por bloco, porque as ideias de um bloco mexem no mesmo lugar do 
 | P2. Mundo | 8 | protótipo: o jogador aciona, o mestre confirma, o prédio responde, e desfazer |
 | P3. Rotina | 11, 12 | ultra protótipo da rotina de NPC, com guarda e multidão |
 | P4. Som pela porta | 7 | protótipo com a tela de configuração |
+| P5. Canhão | 18 | protótipo: pegar, mirar, atirar, com 5 ou 6 canhões diferentes |
 | C1. Atmosfera | 1, 2, 15 | no programa |
 | C2. Som do lugar | 6 | no programa, pronto para receber a 7 se ele aprovar |
 | C3. Efeitos | 17, 16, 9 | no programa |

@@ -7,6 +7,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Tiro de canhão.** 14/12 10:06, o dono (literal):
+
+  > De boa, uma mecanica que eu quero criar é a de dar tiro com canhão eu ou um jogador pegar ae tem uma animação de uma mira aparecendo girando e ele podendo escolher um lugar para atirar cada canhão e ter uma especialidade e range, pode criara o prototipo?
+
+  Protótipo primeiro, em docs/design/imersao/canhao/, com o conselho. É a ideia 18 do plano docs/planos/imersao/PLANO.md; nada entra no programa antes do sim dele.
+
 - **Imersão: 17 ideias para o mapa viver.** 14/12 07:55, o dono, depois de perguntar "Agora sobre mecanicas novas e imersão, o que você anotou para mim?" e receber a lista numerada (literal):
 
   > Você vai fazer: 1,2(Eu quero tambem Objetos que fazem isso que emitem som e pulsam em vermelho), 3(Eu quero primeiro um prototipo para ver seu eu aceito), 4(Eu quero primeiro um prototipo), 5(Quero primeiro um prototipo), 6(Gostei da ideia coloque uma forma de configurar no mapa efeitos sonos que que tocam de vez em quando da forma qu eu cofigurar e as vezes por padrão poder colocar ja uma musica ambiente, claro que eu vou poder trocar caso eu queira na hora, faça um sistema completo), 7(Gostaria primeiro de ver o prototipo e como seria a cofniguração), 8(Gostaria de ver o prototipo, pois esse sistema é complexo), 9, 10, 11(Gostei, isso cruza com a mecanica total do da rotina de NPC, aproveite e vamos trabalhar nela, faça um ultra prototipo, essa mecanica tem que ser boa.), 12(Gostei, cruza com a mecnica de rotina), 13, 14, 15, 16, 17(Eu quero uma mecanica geral disso de eu poder colocar efeitos para o jogador se sentir imerso, como bala de canhão tremendo a tela, raio caindo, terremoto e tal). Você vai fazer e vai sempre passar pelo conselho para ver está bom o suficiente e se falta alguma coisa se falta volta e a jeita.
