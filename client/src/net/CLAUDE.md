@@ -107,6 +107,10 @@
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
 - `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/` (a ponte da Visão de jogador).
+  - Voltar no tempo (0.6.40): ao abrir, o Lobby vence o `rpg.json` (`acertarComAVista`). Quem troca o `rpg.json` por fora tem de deixar o `mudadas-no-disco.json` na pasta da campanha, senão a ficha nova volta por cima.
+    - A ordem, em `nuvemNoApp.ts`: `fichasQueOLobbyRecusaria`, `pausarLobbyParaVoltar`, `gravarMudadasDaVolta`. Cancelou depois da pausa: `religar()`.
+    - Com a origem `voltar-no-tempo`, a adoção é obrigatória: se falha, o sincronizador não abre (`tentarDeNovo`), não acerta nada e o app tenta de novo (rede, foco da janela, próxima abertura). Nas outras origens, avisa e segue.
+    - A regra pura (`mudadasDaVolta`, `opsDaVolta`) fica em `mudadasNoDisco.ts`. Teste: `nuvem/sincronizador.voltarNoTempo.test.ts`.
   - `nuvem/mochila/` (Fase 3, 12/12): os ajudantes internos do `nuvem/mochilaPendente.ts`. `relatorioDosPendentes.ts` (os campos do relatório, `lerEstado`/`gravarEstado`, as marcas, a `impressaoDaFicha`) e `pastaDosPendentes.ts` (a pasta convertida do mapa, as cenas com as fichas donas, `osQueOBonecoAindaTem`). A fila das gravações (`emFila`) e todos os exports ficam no `mochilaPendente.ts`. Testes: `lib/mochila/mapaQueEntra.test.ts` e `nuvem/mochilaPendenteNoApp.test.ts`.
 
 ## O que NÃO mora aqui

@@ -27,7 +27,18 @@ import {
   type EstadoDaCampanha,
 } from './estadoNoDisco'
 import { fichasComAsLinhas, linhasDasOpsDaNuvem, type LinhaDaNuvem } from './historicoDaNuvem'
-import { ARQUIVO_DAS_MUDADAS_NO_DISCO, fichaDeAntes, mudadasDoTexto, opsDaMudadaNoDisco, textoDasMudadas } from './mudadasNoDisco'
+import {
+  ARQUIVO_DAS_MUDADAS_NO_DISCO,
+  fichaDeAntes,
+  mudadasDoTexto,
+  opsDaMudadaNoDisco,
+  opsDaVolta,
+  ORIGEM_DA_VOLTA,
+  textoDasMudadas,
+  textoEhDaVolta,
+  type FichaMudadaNoDisco,
+  type MudadasNoDisco,
+} from './mudadasNoDisco'
 import type { FalhaDaNuvem, PaginaDoDesde, PonteDaNuvem } from './ponte'
 
 /**
@@ -49,6 +60,10 @@ import type { FalhaDaNuvem, PaginaDoDesde, PonteDaNuvem } from './ponte'
  *
  * O emissor é ligado antes de a fila abrir, e o que ele entrega enquanto isso
  * espera e entra na fila antes do acerto da reabertura.
+ *
+ * VOLTAR NO TEMPO: as fichas do ponto entram na fila antes do acerto
+ * (`adotarAVolta`). Se isso falha, o sincronizador não abre (`tentarDeNovo`):
+ * ligado, o acerto devolveria a ficha nova por cima da restaurada.
  *
  * Tudo que mexe na fila, na base e nos arquivos passa por UMA cadeia (uma
  * coisa por vez, na ordem pedida). A rede fica fora dela: a mudança do mestre
@@ -133,7 +148,8 @@ export interface Sincronizador {
   fechar(): Promise<void>
 }
 
-export type AberturaDoSincronizador = { ok: true; sincronizador: Sincronizador } | { ok: false; motivo: string }
+/** `tentarDeNovo` = a falha pode passar sozinha (o disco, a rede): quem chamou tenta abrir outra vez. Ausente = só mexendo nos arquivos. */
+export type AberturaDoSincronizador = { ok: true; sincronizador: Sincronizador } | { ok: false; motivo: string; tentarDeNovo?: true }
 
 /** O gravador leve espera esta calmaria antes de regravar o `rpg.json` (§5.6). */
 export const ESPERA_DO_GRAVADOR_LEVE_MS = 1000
@@ -143,6 +159,22 @@ const LOTES_POR_CICLO = 10
 
 function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
+}
+
+/**
+ * O ciclo de um sincronizador fechado. Vale também para o pedido que estava na
+ * rede quando ele fechou (parar para voltar no tempo não espera rede lenta): a
+ * resposta é descartada, sem tocar no disco que o próximo sincronizador já pode
+ * estar lendo. Nada se perde: o `desde` traz de novo, e a op repetida o
+ * servidor reconhece pelo `opId`.
+ */
+const DESLIGADO: FalhaDaNuvem = { t: 'erro', detalhe: 'O Lobby desta campanha foi desligado' }
+
+/** As fichas de uma volta no tempo não entraram na fila, ou não dá para saber se há uma: o Lobby desta campanha não pode ligar. A mensagem completa "não ligou:". */
+class VoltaNaoAdotada extends Error {}
+
+function voltaSemAdotar(porque: string): VoltaNaoAdotada {
+  return new VoltaNaoAdotada(`a campanha voltou no tempo e as fichas dela ainda não foram para a fila do Lobby (${porque})`)
 }
 
 /** Só a mudança de uma op (sem envelope), para refazê-la em "Usar a minha"; o tudo-ou-nada vai de novo inteiro, no `loteId` novo comum. */
@@ -230,8 +262,44 @@ export async function abrirSincronizador(campanha: CampanhaPublicada, deps: Depe
     throw erro
   }
   const sincronizador = montar(campanha, deps, { fila, base, estado, diario: criarDiario(pasta, base.rev), emEspera, desligarEmissor })
-  await sincronizador.reabrir()
-  return { ok: true, sincronizador }
+  const semAVolta = await sincronizador.reabrir()
+  if (semAVolta === null) return { ok: true, sincronizador }
+  return {
+    ok: false,
+    tentarDeNovo: true,
+    motivo: `O Lobby de "${campanha.nome}" não ligou: ${semAVolta}. As fichas deste computador estão certas. O app tenta de novo quando a rede voltar ou na próxima abertura.`,
+  }
+}
+
+/** Parar o Lobby para voltar no tempo espera o último ciclo até aqui; sem rede (ou com ela lenta), segue: o que falta enviar fica na fila. */
+export const PRAZO_DO_ULTIMO_CICLO_MS = 10_000
+/** Um ciclo manda e o seguinte traz o eco (a confirmação); o terceiro é folga para o que entrou no meio. */
+const CICLOS_ANTES_DE_FECHAR = 3
+
+/**
+ * O último contato com o servidor antes de desligar: ciclos até não haver mais
+ * nada a mandar nem eco a receber, e então fecha com o `rpg.json` igual à vista.
+ * Nunca lança por falta de rede.
+ */
+export async function sincronizarEFechar(sincronizador: Sincronizador, agendar: DependenciasDoSincronizador['agendar']): Promise<void> {
+  let venceu = false
+  let cancelarPrazo: () => void = () => undefined
+  const prazo = new Promise<void>((resolver) => {
+    cancelarPrazo = agendar(() => {
+      venceu = true
+      resolver()
+    }, PRAZO_DO_ULTIMO_CICLO_MS)
+  })
+  const ultimosCiclos = async (): Promise<void> => {
+    for (let vez = 0; vez < CICLOS_ANTES_DE_FECHAR && !venceu; vez += 1) {
+      const resultado = await sincronizador.ciclo()
+      if (resultado.t !== 'ok' || (resultado.enviadas === 0 && !resultado.faltaEnviar)) return
+    }
+  }
+  await Promise.race([ultimosCiclos(), prazo])
+  cancelarPrazo()
+  await sincronizador.esvaziar()
+  await sincronizador.fechar()
 }
 
 interface Partes {
@@ -243,7 +311,17 @@ interface Partes {
   desligarEmissor: () => void
 }
 
-function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, partes: Partes): Sincronizador & { reabrir(): Promise<void> } {
+/** Ops que o emissor entregou e cuja vez na cadeia ainda não chegou. A lista encolhe quando a adoção da volta as leva (`locaisDaVolta`). */
+interface OpsACaminho {
+  ops: readonly Op[]
+}
+
+interface SincronizadorMontado extends Sincronizador {
+  /** Acerta o app com a vista, uma vez, ao abrir. Devolve o motivo quando a volta no tempo não foi adotada (o sincronizador já está desligado); `null` = ligado. */
+  reabrir(): Promise<string | null>
+}
+
+function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, partes: Partes): SincronizadorMontado {
   const { fila, diario } = partes
   const { pasta } = deps
   const { pastaId } = campanha
@@ -265,7 +343,10 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
   function situacao(): SituacaoDoSincronizador {
     return { rede, mensagem, esperando: fila.esperando(), paraDecidir: fila.paraDecidir(), revConfirmada: fila.revConfirmada(), ultimaSincronia }
   }
-  const notificar = (): void => deps.aoMudar(situacao())
+  /** Desligado, nada mais aparece na tela: a resposta que chega atrasada não traz a campanha de volta ao indicador. */
+  const notificar = (): void => {
+    if (!fechado) deps.aoMudar(situacao())
+  }
 
   // ── A vista que o app deve mostrar ────────────────────────────────────────
   /**
@@ -273,7 +354,7 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
    * estão no editor (o funil aplica e só então entrega), então o acerto com a
    * vista as conta — senão as desfaria. Saem daqui quando a vez delas começa.
    */
-  const aCaminho: (readonly Op[])[] = []
+  const aCaminho: OpsACaminho[] = []
   /** Um passo da cadeia está mudando a vista e a diferença ainda não chegou ao editor. */
   let vistaMudando = false
   /** A pasta abriu no meio desse passo: o acerto vem logo depois da diferença. */
@@ -282,7 +363,7 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
 
   function vistaEsperada(): ReadonlyMap<string, Personagem> {
     const vista = fila.vistaLocal()
-    return aCaminho.length === 0 ? vista : vistaComOps(vista, aCaminho.flat())
+    return aCaminho.length === 0 ? vista : vistaComOps(vista, aCaminho.flatMap((espera) => espera.ops))
   }
 
   /** A cópia aberta no editor passa a ser a vista (idempotente). `true` = estava atrás. */
@@ -395,10 +476,12 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
   }
 
   // ── Mudança local (o emissor) ─────────────────────────────────────────────
-  async function receberLocais(ops: readonly Op[]): Promise<void> {
+  async function receberLocais(espera: OpsACaminho): Promise<void> {
     // Daqui em diante é a fila que as conta (ou o desfazer abaixo, se ela recusar).
-    const posicao = aCaminho.indexOf(ops)
+    const posicao = aCaminho.indexOf(espera)
     if (posicao !== -1) aCaminho.splice(posicao, 1)
+    const { ops } = espera
+    if (ops.length === 0) return
     const antes = fila.vistaLocal()
     let problema: string | null = null
     await mudandoAVista(
@@ -457,9 +540,10 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
 
   async function puxar(): Promise<{ t: 'ok'; recebidas: number } | FalhaDaNuvem> {
     let recebidas = 0
-    for (let pagina = 0; pagina < PAGINAS_POR_CICLO; pagina += 1) {
+    for (let pagina = 0; pagina < PAGINAS_POR_CICLO && !fechado; pagina += 1) {
       // A página pedida a partir da rev de agora; só este ciclo anda a rev.
       const resposta = await deps.ponte.desde(campanha.campanhaId, fila.revConfirmada())
+      if (fechado) return DESLIGADO
       if (resposta.t !== 'ok') return resposta
       if (!(await emOrdem(() => receberPagina(resposta)))) return { t: 'erro', detalhe: 'O servidor mandou mudanças fora de ordem' }
       recebidas += resposta.lista.length
@@ -473,9 +557,11 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
     for (let vez = 0; vez < LOTES_POR_CICLO; vez += 1) {
       // As mudanças que o emissor acabou de mandar entram antes de escolher o lote.
       await emOrdem(async () => undefined)
+      if (fechado) return DESLIGADO
       const lote = fila.paraEnviar(deps.agora())
       if (lote.length === 0) break
       const resposta = await deps.ponte.enviarOps(campanha.campanhaId, estado.clienteId, lote)
+      if (fechado) return DESLIGADO
       if (resposta.t !== 'ok') return resposta
       await emOrdem(() => comVista(() => fila.receberRespostas(resposta.respostas)))
       enviadas += lote.length
@@ -495,6 +581,7 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
       if (puxado.t !== 'ok') return falhou(puxado)
       const enviado = await enviar()
       if (enviado.t !== 'ok') return falhou(enviado)
+      if (fechado) return DESLIGADO
       await emOrdem(() => fila.compactarSePreciso())
       rede = 'ok'
       if (mensagem !== null && !mensagem.startsWith('Uma mudança do servidor')) mensagem = null
@@ -540,23 +627,107 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
   }
 
   // ── O que foi gravado no `rpg.json` com o app fechado (`mudadasNoDisco.ts`) ──
+  /** O arquivo da pasta. Lança `VoltaNaoAdotada` quando pode ser de uma volta no tempo e não dá para ler: na dúvida o Lobby não liga, porque ligar desfaria a volta. */
+  async function lerMudadas(): Promise<MudadasNoDisco | null> {
+    const texto = await pasta.ler(ARQUIVO_DAS_MUDADAS_NO_DISCO).catch((erro: unknown) => {
+      throw new VoltaNaoAdotada(`não deu para conferir se a campanha voltou no tempo (${ARQUIVO_DAS_MUDADAS_NO_DISCO}: ${motivo(erro)})`)
+    })
+    const mudadas = mudadasDoTexto(texto)
+    if (mudadas === null && texto !== null && textoEhDaVolta(texto)) throw voltaSemAdotar(`o arquivo ${ARQUIVO_DAS_MUDADAS_NO_DISCO} está danificado`)
+    return mudadas
+  }
+
+  /** O lote de cada ficha vai ao disco antes da fila: a queda no meio não manda a mesma mudança duas vezes. */
+  async function comLotesNoDisco(mudadas: MudadasNoDisco): Promise<readonly FichaMudadaNoDisco[]> {
+    const fichas = mudadas.fichas.map((ficha) => (ficha.loteId === undefined ? { ...ficha, loteId: deps.novoId() } : ficha))
+    if (fichas.some((ficha, i) => ficha !== mudadas.fichas[i])) await pasta.reescrever(ARQUIVO_DAS_MUDADAS_NO_DISCO, textoDasMudadas({ ...mudadas, fichas }))
+    return fichas
+  }
+
+  /**
+   * As fichas da pasta como o mestre as tem agora: a cópia aberta no editor,
+   * que numa nova tentativa pode ter mudança ainda não salva, ou o `rpg.json`.
+   * O que o emissor já entregou dessas fichas está nesta cópia, e vai na
+   * diferença dela: a op sai da espera no mesmo instante, para não somar duas vezes.
+   */
+  async function locaisDaVolta(ids: ReadonlySet<string>): Promise<readonly Personagem[]> {
+    let locais: readonly Personagem[] | null = null
+    const ler = (personagens: readonly Personagem[]): null => {
+      locais = personagens
+      for (const espera of aCaminho) espera.ops = espera.ops.filter((op) => !ids.has(op.fichaId))
+      return null
+    }
+    deps.app.ajustarPastaAberta(pastaId, ler)
+    if (locais === null) await deps.app.gravarRpg(pastaId, ler)
+    return locais ?? []
+  }
+
+  /**
+   * VOLTAR NO TEMPO: as fichas do ponto viram ops do mestre, todas ou nenhuma,
+   * antes do acerto. Qualquer tropeço (o disco, uma ficha que o Lobby não
+   * aceita) lança `VoltaNaoAdotada` sem `feito`: a próxima tentativa refaz
+   * tudo, e o que já tinha entrado na fila não vai duas vezes (`opsDaVolta`).
+   */
+  async function adotarAVolta(mudadas: MudadasNoDisco): Promise<void> {
+    try {
+      const locais = await locaisDaVolta(new Set(mudadas.fichas.map((ficha) => ficha.id)))
+      const fichas = await comLotesNoDisco(mudadas)
+      const lotesNaFila = new Set(fila.entradas().map((entrada) => entrada.op.loteId))
+      const vista = fila.vistaLocal()
+      // A rev do `rpg.json` quando o Lobby parou: só o que o site mudou depois dela no mesmo campo é conflito.
+      const baseRev = Math.min(estado.revNoRpg, fila.revConfirmada())
+      const ops: Op[] = []
+      const recusadas: string[] = []
+      for (const ficha of fichas) {
+        const loteId = ficha.loteId ?? deps.novoId()
+        const agora = locais.find((local) => local.id === ficha.id)
+        // A ficha que não está mais na pasta não é apagada do Lobby: um `rpg.json` que sumiu apagaria a campanha inteira.
+        if (agora === undefined) continue
+        const preparadas = opsDaVolta(ficha, agora, { ficha: vista.get(ficha.id), loteNaFila: lotesNaFila.has(loteId) }, { clienteId: estado.clienteId, quandoCliente: deps.agora(), baseRev, loteId }, deps.novoId)
+        if (preparadas.ok) ops.push(...preparadas.ops)
+        else recusadas.push(`${agora.nome}: ${preparadas.problema}`)
+      }
+      if (recusadas.length > 0) throw voltaSemAdotar(recusadas.join(' | '))
+      if (ops.length > 0) {
+        const resultado = await fila.acrescentar(ops)
+        if (!resultado.ok) throw voltaSemAdotar(resultado.problemas.map((p) => p.detalhe).join('; '))
+      }
+      await pasta.reescrever(ARQUIVO_DAS_MUDADAS_NO_DISCO, textoDasMudadas({ ...mudadas, fichas, feito: deps.agora() }))
+    } catch (erro) {
+      throw erro instanceof VoltaNaoAdotada ? erro : voltaSemAdotar(motivo(erro))
+    }
+  }
+
+  /** Sem a volta adotada, desliga aqui mesmo, antes de o passo terminar: o mapa que abriu no meio dele não pode ser acertado com a vista. */
+  async function adotarOuDesligar(): Promise<void> {
+    try {
+      await adotarMudadasNoDisco()
+    } catch (erro) {
+      if (erro instanceof VoltaNaoAdotada) {
+        fechado = true
+        acertoAdiado = false
+        for (const espera of aCaminho) espera.ops = []
+      }
+      throw erro
+    }
+  }
+
   /**
    * As fichas que um programa de fora mudou no `rpg.json` (o conserto F0) entram
    * na fila como mudança do mestre ANTES do acerto da reabertura: sem isso o
    * acerto as desfazia (a vista não as tem) e a nuvem nunca as via (bug B1).
    */
   async function adotarMudadasNoDisco(): Promise<void> {
-    const mudadas = mudadasDoTexto(await pasta.ler(ARQUIVO_DAS_MUDADAS_NO_DISCO))
+    const mudadas = await lerMudadas()
     if (mudadas === null || mudadas.feito !== undefined) return
+    if (mudadas.origem === ORIGEM_DA_VOLTA) return adotarAVolta(mudadas)
     let locais: readonly Personagem[] = []
     // Só lê: `null` = o gravador leve não grava nada.
     await deps.app.gravarRpg(pastaId, (personagens) => {
       locais = personagens
       return null
     })
-    // O lote de cada ficha vai ao disco antes da fila: a queda no meio não manda a mesma mudança duas vezes.
-    const fichas = mudadas.fichas.map((ficha) => (ficha.loteId === undefined ? { ...ficha, loteId: deps.novoId() } : ficha))
-    if (fichas.some((ficha, i) => ficha !== mudadas.fichas[i])) await pasta.reescrever(ARQUIVO_DAS_MUDADAS_NO_DISCO, textoDasMudadas({ ...mudadas, fichas }))
+    const fichas = await comLotesNoDisco(mudadas)
     const naFila = new Set(fila.entradas().map((entrada) => entrada.op.loteId))
     // A rev que o `rpg.json` tinha: o que o site mudou depois disso no mesmo campo vira conflito, não é passado por cima.
     const baseRev = Math.min(estado.revNoRpg, fila.revConfirmada())
@@ -582,16 +753,27 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
     if (enfileiradas > 0) deps.aoEnfileirar?.()
   }
 
-  // A fila abriu: o que o mestre mudou durante a abertura entra nela antes do acerto da reabertura.
-  partes.emEspera.encaminhar({
-    revConfirmada: () => fila.revConfirmada(),
-    receber: (ops) => {
-      if (fechado) return
-      aCaminho.push(ops)
-      void emOrdem(() => receberLocais(ops))
-    },
-  })
+  /** A fila abriu: o que o mestre mudou durante a abertura entra nela antes do acerto da reabertura, e o resto vai direto. */
+  function encaminharOEmissor(): void {
+    partes.emEspera.encaminhar({
+      revConfirmada: () => fila.revConfirmada(),
+      receber: (ops) => {
+        if (fechado) return
+        const espera: OpsACaminho = { ops }
+        aCaminho.push(espera)
+        void emOrdem(() => receberLocais(espera))
+      },
+    })
+  }
   const pararDeOuvirAberturas = deps.app.aoAbrirAPasta(pastaId, acertarAoAbrir)
+
+  /** Nenhuma mudança nova e nenhum acerto entram daqui em diante, e a gravação que esperava a calmaria não sai. */
+  function soltarDoApp(): void {
+    partes.desligarEmissor()
+    pararDeOuvirAberturas()
+    cancelarGravador?.()
+    cancelarGravador = null
+  }
 
   return {
     campanha,
@@ -599,17 +781,27 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
     situacao,
     async reabrir() {
       // Antes do acerto, o que foi gravado no disco com o app fechado vira pendente (a vista passa a tê-lo). Um mapa que abre nesse meio espera (`vistaMudando`).
-      await emOrdem(() => mudandoAVista(adotarMudadasNoDisco, () => undefined)).catch((erro: unknown) => {
+      const adocao = emOrdem(() => mudandoAVista(adotarOuDesligar, () => undefined))
+      // Depois da adoção na cadeia: a mudança do mestre durante a abertura foi feita sobre o que o disco tem, que só vira a vista com ela.
+      encaminharOEmissor()
+      try {
+        await adocao
+      } catch (erro) {
+        if (erro instanceof VoltaNaoAdotada) {
+          soltarDoApp()
+          return erro.message
+        }
         // Sem `feito`, o arquivo fica: rodar o conserto de novo refaz as mudanças e o próximo início tenta outra vez.
         deps.avisar(`Não deu para mandar ao Lobby o que foi mudado nas fichas com o app fechado (${motivo(erro)}): elas voltam ao que o Lobby tem.`)
-      })
+      }
       // Ao abrir: o editor e o `rpg.json` acertados com a vista (base confirmada + pendentes + o que chegou do emissor na abertura); os conflitos voltam à lista.
       acertarAgora()
       await gravarRpgAgora()
       notificar()
+      return null
     },
     ciclo() {
-      if (fechado) return Promise.resolve({ t: 'erro', detalhe: 'O Lobby desta campanha foi desligado' })
+      if (fechado) return Promise.resolve(DESLIGADO)
       if (cicloEmCurso === null) {
         cicloEmCurso = rodarCiclo().finally(() => {
           cicloEmCurso = null
@@ -628,19 +820,13 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
       await gravacaoDoRpg
     },
     async fechar() {
-      // Primeiro o emissor e a escuta: nenhuma mudança nova e nenhum acerto entram daqui em diante.
-      partes.desligarEmissor()
-      pararDeOuvirAberturas()
-      if (cancelarGravador !== null) {
-        cancelarGravador()
-        cancelarGravador = null
-        // O que esperava a calmaria vai agora: fechar não perde a última mudança no `rpg.json`.
-        await gravarRpgAgora()
-      }
+      soltarDoApp()
       fechado = true
-      await cicloEmCurso?.catch(() => undefined)
+      // O que já estava na cadeia termina; o pedido que está na rede não segura o fechar (a resposta dele é descartada).
       await emOrdem(async () => undefined)
-      await gravacaoDoRpg
+      // O que esperava a calmaria vai agora: fechar não perde a última mudança no `rpg.json` (se ele já está certo, nada é gravado).
+      // A `revNoRpg` também fica em dia com a base: atrasada, o que já estava nela voltaria como conflito na próxima adoção.
+      await gravarRpgAgora()
     },
   }
 }

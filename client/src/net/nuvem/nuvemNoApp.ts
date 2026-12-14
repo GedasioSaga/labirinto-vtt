@@ -1,6 +1,7 @@
 import { join } from '@tauri-apps/api/path'
 import { rotuloDaParte } from '../../lib/ajusteDaFicha'
 import { lerContas } from '../../lib/contasNoDisco'
+import { idDePastaValido, lerRpgDaPasta, rpgDoArquivo, type RpgDaPasta } from '../../lib/pastasDeMapas'
 import { subscribeToOpenings, useAdventureStore } from '../../stores/adventureStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useNuvemStore } from '../../stores/nuvemStore'
@@ -8,16 +9,18 @@ import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
 import { useToastStore } from '../../stores/toastStore'
 import { abrirCopiaDaSala, fonteDaSalaSobre, type CopiaDaSalaNoDisco } from './chatSala'
 import { comandosDaR1 } from './comandosDaR1'
-import { pastaDaNuvemNoApp, pastaNoDisco, primitivasDoTauri } from './discoDaNuvem'
+import { pastaDaNuvemNoApp, pastaNoDisco, primitivasDoTauri, type PastaNoDisco } from './discoDaNuvem'
 import { ligarEmissor } from './emissor'
-import { lerCampanhas, registrarCampanha, type CampanhaPublicada } from './estadoNoDisco'
+import { lerBase, lerCampanhas, lerEstado, registrarCampanha, type CampanhaPublicada } from './estadoNoDisco'
 import { gravarRpgLeve } from './gravadorLeve'
 import { criarLaco, ESPERA_DEPOIS_DA_MUDANCA_MS, type Laco } from './laco'
 import { corpoDosMembros, criarMembrosPendentes, type EnvioDaLista, type MembrosPendentes } from './membrosPendentes'
 import { ponteComMidia } from './midiaNaNuvem'
+import { ARQUIVO_DAS_MUDADAS_NO_DISCO, mudadasDaVolta, mudadasDoTexto, opsDaVolta, ORIGEM_DA_VOLTA, textoDasMudadas, textoEhDaVolta, type FichaMudadaNoDisco, type MudadasNoDisco } from './mudadasNoDisco'
 import { ehFalha, falhaDoStatus, pedirComFalha, ponteSobre, transporteDoTauri, type TransporteDaNuvem } from './ponte'
-import { abrirSincronizador, type AplicadorNoApp, type EscolhaDaDecisao, type Sincronizador } from './sincronizador'
+import { abrirSincronizador, sincronizarEFechar, type AplicadorNoApp, type EscolhaDaDecisao, type Sincronizador } from './sincronizador'
 import type { ResultadoNaFila } from '../../lib/nuvem/fila'
+import { ehRegistro, proprio } from '../../lib/nuvem/json'
 
 /**
  * O LOBBY LIGADO AO APP (docs/planos/lobby-jogadores-2026-11-05.md §5.5-5.6,
@@ -26,6 +29,10 @@ import type { ResultadoNaFila } from '../../lib/nuvem/fila'
  * editor (`adventureStore`) e o indicador (`nuvemStore`). Quem chama:
  * `iniciarNuvem()` uma vez quando o app abre; a A6 chama `ligarCampanha`
  * depois de publicar e `decidirNoLobby` na lista "Mudanças para decidir".
+ *
+ * VOLTAR NO TEMPO (docs/planos/nenhuma-noite-se-perde/VOLTAR-NO-TEMPO.md §5):
+ * `fichasQueOLobbyRecusaria`, `pausarLobbyParaVoltar` e `gravarMudadasDaVolta`,
+ * nesta ordem, antes de o app trocar os arquivos e reabrir.
  */
 
 interface Ligada {
@@ -34,7 +41,21 @@ interface Ligada {
 }
 
 const ligadas = new Map<string, Ligada>()
+/** As que estão abrindo agora: ligar a mesma duas vezes poria dois sincronizadores na mesma fila. */
+const ligando = new Map<string, Promise<boolean>>()
+/** O Lobby parou para voltar no tempo: nada liga até `religar` (ou até o app reabrir). */
+let pausado = false
 let ouvindoAJanela = false
+
+interface EsperandoAVolta {
+  campanha: CampanhaPublicada
+  motivo: string
+  /** O aviso na tela, que sai quando a nova tentativa der certo. */
+  avisoId: string
+}
+
+/** As campanhas que voltaram no tempo e cujas fichas ainda não entraram na fila: o app tenta ligar de novo sozinho. */
+const esperandoAVolta = new Map<string, EsperandoAVolta>()
 
 /** De quanto em quanto tempo a lista de contas (quem é membro) é relida. */
 const RELER_CONTAS_MS = 60_000
@@ -175,14 +196,48 @@ function ouvirAJanela(): void {
   const aoVoltar = (): void => {
     if (document.visibilityState !== 'visible') return
     for (const { laco } of ligadas.values()) laco.cutucar(0)
+    tentarDeNovoDepoisDaVolta()
   }
   document.addEventListener('visibilitychange', aoVoltar)
   window.addEventListener('focus', aoVoltar)
+  window.addEventListener('online', tentarDeNovoDepoisDaVolta)
+}
+
+function tentarDeNovoDepoisDaVolta(): void {
+  for (const { campanha } of esperandoAVolta.values()) void ligarCampanha(campanha).catch(falhaAoLigar)
+}
+
+/** O Lobby não ligou porque a volta no tempo não foi adotada. O aviso não some sozinho, e só aparece de novo se o motivo mudar. */
+function esperarAVolta(campanha: CampanhaPublicada, motivo: string): void {
+  ouvirAJanela()
+  useNuvemStore.getState().definirFalhaAoLigar(motivo)
+  const deAntes = esperandoAVolta.get(campanha.campanhaId)
+  if (deAntes?.motivo === motivo) return
+  if (deAntes !== undefined) useToastStore.getState().dismiss(deAntes.avisoId)
+  esperandoAVolta.set(campanha.campanhaId, { campanha, motivo, avisoId: useToastStore.getState().push('error', motivo, null) })
+}
+
+/** A campanha ligou: o aviso da volta que não tinha sido adotada sai da tela. */
+function pararDeEsperarAVolta(campanhaId: string): void {
+  const espera = esperandoAVolta.get(campanhaId)
+  if (espera === undefined) return
+  esperandoAVolta.delete(campanhaId)
+  useToastStore.getState().dismiss(espera.avisoId)
+  if (useNuvemStore.getState().falhaAoLigar === espera.motivo) useNuvemStore.getState().definirFalhaAoLigar(null)
 }
 
 /** Liga uma campanha publicada (ao abrir o app, ou logo depois de publicar). `false` = não ligou (o motivo vai para a tela). */
-export async function ligarCampanha(campanha: CampanhaPublicada): Promise<boolean> {
-  if (ligadas.has(campanha.campanhaId)) return true
+export function ligarCampanha(campanha: CampanhaPublicada): Promise<boolean> {
+  if (pausado) return Promise.resolve(false)
+  if (ligadas.has(campanha.campanhaId)) return Promise.resolve(true)
+  const emCurso = ligando.get(campanha.campanhaId)
+  if (emCurso !== undefined) return emCurso
+  const ligacao = ligarAgora(campanha).finally(() => ligando.delete(campanha.campanhaId))
+  ligando.set(campanha.campanhaId, ligacao)
+  return ligacao
+}
+
+async function ligarAgora(campanha: CampanhaPublicada): Promise<boolean> {
   await relerContasSePreciso()
   const pasta = pastaNoDisco(primitivasDoTauri, await join(await pastaDaNuvemNoApp(), campanha.campanhaId))
   const transporte = transporteDoTauri()
@@ -213,6 +268,10 @@ export async function ligarCampanha(campanha: CampanhaPublicada): Promise<boolea
     avisar,
     aoEnfileirar: () => laco?.cutucar(ESPERA_DEPOIS_DA_MUDANCA_MS),
   })
+  if (!aberto.ok && aberto.tentarDeNovo === true) {
+    esperarAVolta(campanha, aberto.motivo)
+    return false
+  }
   if (!aberto.ok) {
     useNuvemStore.getState().definirFalhaAoLigar(aberto.motivo)
     avisar(aberto.motivo)
@@ -234,6 +293,7 @@ export async function ligarCampanha(campanha: CampanhaPublicada): Promise<boolea
     () => Date.now(),
   )
   ligadas.set(campanha.campanhaId, { sincronizador, laco })
+  pararDeEsperarAVolta(campanha.campanhaId)
   ouvirAJanela()
   laco.iniciar()
   return true
@@ -274,4 +334,136 @@ export async function decidirNoLobby(campanhaId: string, opId: string, escolha: 
 /** Depois de colar o token ("Conta na nuvem") ou de atualizar o app: os laços parados voltam. */
 export function retomarLobby(): void {
   for (const { laco } of ligadas.values()) laco.retomar()
+  tentarDeNovoDepoisDaVolta()
+}
+
+// ── Voltar no tempo ─────────────────────────────────────────────────────────
+
+/** Lê um arquivo do ponto escolhido (o `pontos_ler` do Rust, com o id já preso por quem chama). `null` = não está no ponto. */
+export type LerDoPonto = (caminho: string) => Promise<string | null>
+
+/** Uma ficha do ponto que o Lobby não aceitaria, com o porquê em português. */
+export interface FichaRecusada {
+  nome: string
+  motivo: string
+}
+
+export interface PausaDoLobby {
+  /** A volta foi cancelada: liga de novo todas as campanhas. Nunca lança (a falha vira aviso). */
+  religar(): Promise<void>
+}
+
+interface VoltaDaCampanha {
+  pasta: PastaNoDisco
+  fichas: FichaMudadaNoDisco[]
+  recusadas: FichaRecusada[]
+}
+
+/** As fichas do ponto. Lança quando o arquivo está ilegível: voltar para ele deixaria a campanha sem fichas. */
+function rpgDoPontoNoTexto(texto: string, nome: string): RpgDaPasta {
+  let valor: unknown
+  try {
+    valor = JSON.parse(texto)
+  } catch {
+    valor = null
+  }
+  if (!ehRegistro(valor) || !Array.isArray(proprio(valor, 'personagens'))) throw new Error(`As fichas de "${nome}" neste ponto estão danificadas.`)
+  return rpgDoArquivo(valor)
+}
+
+/**
+ * As fichas de agora, para o `antes` da volta: o `rpg.json`, que o Lobby parado
+ * deixou igual à vista. Danificado (pode ser por isso que o mestre quer voltar),
+ * nenhuma: sem `antes`, a adoção tira a diferença da cópia da nuvem.
+ */
+async function rpgDeAgora(pastaId: string): Promise<Pick<RpgDaPasta, 'personagens'>> {
+  const lido = await lerRpgDaPasta(pastaId)
+  return lido.ok ? lido.rpg : { personagens: [] }
+}
+
+/** O que a volta muda no Lobby de uma campanha, e o que ele recusaria. `null` = a pasta dela não está no ponto: nada a fazer. */
+async function prepararVolta(campanha: CampanhaPublicada, raiz: string, lerDoPonto: LerDoPonto): Promise<VoltaDaCampanha | null> {
+  const { campanhaId, pastaId, nome } = campanha
+  if (!idDePastaValido(pastaId)) return null
+  const texto = await lerDoPonto(`pastas/${pastaId}/rpg.json`)
+  if (texto === null) return null
+  const doPonto = rpgDoPontoNoTexto(texto, nome)
+  const pasta = pastaNoDisco(primitivasDoTauri, await join(raiz, campanhaId))
+  const naNuvem = (await lerBase(pasta))?.fichas ?? []
+  const guardado = await pasta.ler(ARQUIVO_DAS_MUDADAS_NO_DISCO)
+  const pendente = mudadasDoTexto(guardado)
+  // Uma volta anterior não adotada cujo arquivo se estragou: o `rpg.json` já é o dela, e não o que o Lobby tem.
+  const perdeuOAntes = pendente === null && guardado !== null && textoEhDaVolta(guardado)
+  const fichas = mudadasDaVolta(perdeuOAntes ? { personagens: [] } : await rpgDeAgora(pastaId), doPonto, pendente)
+  const estado = await lerEstado(pasta)
+  // O envelope só serve para medir: as ops de verdade nascem na adoção, com o estado de lá.
+  const envelope = { clienteId: estado?.clienteId ?? crypto.randomUUID(), quandoCliente: Date.now(), baseRev: estado?.revNoRpg ?? 0, loteId: crypto.randomUUID() }
+  const recusadas = fichas.flatMap((mudada): FichaRecusada[] => {
+    const ficha = doPonto.personagens.find((personagem) => personagem.id === mudada.id)
+    if (ficha === undefined) return []
+    const ops = opsDaVolta(mudada, ficha, { ficha: naNuvem.find((guardada) => guardada.id === mudada.id), loteNaFila: false }, envelope, () => crypto.randomUUID())
+    return ops.ok ? [] : [{ nome: ficha.nome, motivo: ops.problema }]
+  })
+  return { pasta, fichas, recusadas }
+}
+
+/** Todas as campanhas publicadas, também a que não está ligada (a de uma volta anterior que ainda não foi adotada). */
+async function prepararVoltas(lerDoPonto: LerDoPonto): Promise<VoltaDaCampanha[]> {
+  const raiz = await pastaDaNuvemNoApp()
+  const campanhas = await lerCampanhas(pastaNoDisco(primitivasDoTauri, raiz))
+  const voltas = await Promise.all(campanhas.map((campanha) => prepararVolta(campanha, raiz, lerDoPonto)))
+  return voltas.filter((volta) => volta !== null)
+}
+
+/**
+ * 1º passo da volta, com o trabalho salvo e o Lobby ainda ligado: as fichas do
+ * ponto que o Lobby recusaria. Vazia = pode começar; com alguma, a tela mostra
+ * os nomes e não começa (o Lobby não ligaria depois). Lança quando as fichas do
+ * ponto, ou o disco, não deixam conferir: também não é para começar.
+ */
+export async function fichasQueOLobbyRecusaria(lerDoPonto: LerDoPonto): Promise<FichaRecusada[]> {
+  return (await prepararVoltas(lerDoPonto)).flatMap((volta) => volta.recusadas)
+}
+
+/**
+ * 2º passo: para o Lobby de todas as campanhas. Cada uma faz o último ciclo
+ * (até 10 s; sem rede, segue com a fila guardada) e deixa o `rpg.json` igual ao
+ * que o Lobby tem, que é o que faz o `antes` da volta ser verdade. Dali em
+ * diante nada liga, até `religar` (a volta foi cancelada) ou o app reabrir.
+ */
+export async function pausarLobbyParaVoltar(): Promise<PausaDoLobby> {
+  pausado = true
+  // A que estava abrindo termina de abrir para poder ser fechada: parar no meio deixaria o emissor ligado a ninguém.
+  await Promise.allSettled([...ligando.values()])
+  const paradas = [...ligadas.values()]
+  ligadas.clear()
+  for (const { laco } of paradas) laco.parar()
+  await Promise.allSettled(paradas.map(({ sincronizador }) => sincronizarEFechar(sincronizador, agendar)))
+  useNuvemStore.setState({ campanhas: {} })
+  return {
+    async religar() {
+      pausado = false
+      await iniciarNuvem()
+    },
+  }
+}
+
+/**
+ * 3º passo, com o Lobby parado e o ponto "antes de restaurar" já criado: grava
+ * o `mudadas-no-disco.json` de cada campanha. É ele que, quando o app reabrir
+ * com os arquivos do ponto, manda as fichas de volta ao Lobby em vez de deixar
+ * o Lobby trazer as novas. Lança sem começar a gravar se alguma ficha seria
+ * recusada. Cancelar a volta depois daqui não muda nada: com o `rpg.json` de
+ * antes no lugar, a diferença é vazia.
+ */
+export async function gravarMudadasDaVolta(lerDoPonto: LerDoPonto): Promise<void> {
+  // Ligado, o Lobby ainda mexe no `rpg.json`, e o `antes` gravado agora já nasceria velho.
+  if (!pausado) throw new Error('O Lobby precisa estar parado para voltar no tempo.')
+  const voltas = await prepararVoltas(lerDoPonto)
+  const recusadas = voltas.flatMap((volta) => volta.recusadas)
+  if (recusadas.length > 0) throw new Error(`O Lobby não aceita as fichas deste ponto: ${recusadas.map(({ nome, motivo }) => `${nome} (${motivo})`).join(', ')}.`)
+  for (const { pasta, fichas } of voltas) {
+    const mudadas: MudadasNoDisco = { versao: 1, id: crypto.randomUUID(), origem: ORIGEM_DA_VOLTA, quando: Date.now(), fichas }
+    await pasta.reescrever(ARQUIVO_DAS_MUDADAS_NO_DISCO, textoDasMudadas(mudadas))
+  }
 }
