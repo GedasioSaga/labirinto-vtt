@@ -7,6 +7,36 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **"Com gente viva dentro": o goal evoluído.** 14/12 11:05, /goal do dono (literal). Substitui o das 10h42, que fica abaixo como histórico.
+
+  > O mapa novo pronto para jogar, com gente viva dentro. Limites: itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Estourou, entregue o que fechou e liste o resto. Testes liberados, só em cópia da campanha. Mostre na conversa a prova de cada item.
+  >
+  > 1) Arte completa: as 80 peças desenhadas. Pronto: 0 peças de reserva nas 16 cenas.
+  >
+  > 2) As 16 cenas no programa, com textura, rio e luz. Pronto: foto na minha tela e na do jogador, e o conselho dizendo que parece a minha imagem. No máximo 3 voltas por cena.
+  >
+  > 3) 0.6.41 com as peças, névoa e gás com cor, e luz e objetos que pulsam e fazem som. Pronto: teste da campanha inteira passando e 0 falhas novas.
+  >
+  > 4) Mapa testado na cópia. Pronto: cada cena abre em até 3 s, os jogadores trocam de andar e nada da campanha antiga muda.
+  >
+  > 5) Mesa simulada de 4 h no mapa. Pronto: não fecha, e na 4ª hora trocar de cena leva até 1,5 s.
+  >
+  > 6) Protótipos de canhão, vista, mundo que muda, som pela porta e rotina de NPC. Pronto: cada um aprovado pelo conselho e com o caminho para eu abrir.
+  >
+  > 7) Peso da multidão, antes de construir: 80 pessoas de fundo, 30 NPCs e 5 jogadores. Pronto: 95% dos quadros em até 17 ms e nenhuma travada de 200 ms, no mestre e no jogador. Se não passar, diminua a quantidade e me avise.
+  >
+  > 8) Gente de fundo no programa, com passo, roupa do lugar, luz e sombra. Pronto: o conselho compara com o protótipo e diz que está igual ou melhor.
+  >
+  > 9) Rotina de NPC completa (0.6.42): o dia de cada um, barulho, guarda que investiga, alarme e furtividade ligada por cena. Pronto: robô com cuidado passa 70% ou mais, andando direto de 35 a 60%, correndo até 15%; em 200 perseguições, 0 parede atravessada e 0 guarda preso; nada de sala secreta chega ao jogador; teste da campanha passando.
+  >
+  > 10) Cada outro protótipo que eu disser sim entra no programa depois da rotina, um por vez. Pronto: conselho diz que está igual ou melhor que o protótipo, e teste da campanha passando.
+  >
+  > Publicar e instalar no meu PC: só com meu ok, a cada versão.
+  >
+  > Fora: construir protótipo sem o meu sim, e as outras ideias de imersão.
+  >
+  > Minha parte, não trava: jogar os protótipos e dar o ok.
+
 - **Protótipo da rotina de NPC: o dono adorou.** 14/12 11:00 (literal, com a imagem de quatro figurantes andando no pátio):
 
   > Eu adorei tudo, simplismente tudo, achei incrivel: 1- principalmente colocar esses [imagem] npcs só para dar imersão, vocÊ acha que da para fazer no mesmo nivel do prototipo talvez até melhor?

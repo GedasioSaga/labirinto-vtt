@@ -1,6 +1,6 @@
 # O mapa novo pronto para jogar (0.6.41)
 
-Objetivo do dono em 14/12/2026, com limite de 3 dias (até 17/12 às 10h42). O texto literal está em `PEDIDOS.md`. O mapa mora fora deste repositório público; aqui só entram as peças, as texturas e os recursos do programa, com nome genérico.
+Objetivo do dono em 14/12/2026. Às 11:05 ele trocou o goal por um maior: itens 1 a 6 até 17/12 (este plano), 7 a 9 até 21/12 (`docs/planos/imersao/ROTINA-NO-PROGRAMA.md`) e 10 até 24/12 (os outros protótipos, só depois do sim dele). O texto literal está em `PEDIDOS.md`. O mapa mora fora deste repositório público; aqui só entram as peças, as texturas e os recursos do programa, com nome genérico.
 
 ## Itens, prova e ordem
 
@@ -11,7 +11,7 @@ Objetivo do dono em 14/12/2026, com limite de 3 dias (até 17/12 às 10h42). O t
 | 3. 0.6.41 | teste da campanha inteira verde e suíte com 0 falhas novas | 1, C1 |
 | 4. Mapa na cópia da campanha | tempo de abrir cada cena, troca de andar pelo jogador, lista de arquivos antigos iguais antes e depois | 2, 3 |
 | 5. Mesa de 4 h | registro por minuto: memória, quadros, tempo de trocar de cena na 1ª e na 4ª hora | 4 |
-| 6. Protótipos | veredito do conselho e caminho de cada um | nada |
+| 6. Protótipos (canhão, vista, mundo, som pela porta, rotina) | veredito do conselho e caminho de cada um | nada |
 
 Publicar e instalar: só com o ok do dono.
 
