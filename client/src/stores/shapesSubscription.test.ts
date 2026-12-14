@@ -148,4 +148,16 @@ describe('subscribeToShapesRedraw', () => {
     expect(onChange).toHaveBeenCalledTimes(1)
     unsubscribe()
   })
+
+  it('dispara quando o perigo da sala e a cor dele mudam (14/12: no mestre, só apareciam no próximo zoom)', () => {
+    useMapStore.getState().addRegion({ ...region, room: { shape: 'rect', name: 'Caldeira' } })
+    const onChange = vi.fn()
+    const unsubscribe = subscribeToShapesRedraw(onChange)
+
+    useMapStore.getState().setRoomHazard(region.id, 'fumaca')
+    expect(onChange).toHaveBeenCalledTimes(1)
+    useMapStore.getState().setRoomHazardColor(region.id, '#8a4fc4')
+    expect(onChange).toHaveBeenCalledTimes(2)
+    unsubscribe()
+  })
 })

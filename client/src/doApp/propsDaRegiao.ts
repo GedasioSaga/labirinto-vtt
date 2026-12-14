@@ -139,9 +139,11 @@ export function propsDaRegiaoNoPainel(ctx: ContextoDaRegiaoNoPainel): PropsDaReg
         selectedRegion && selectedRoomHazard
           ? {
               kind: selectedRoomHazard.kind,
+              cor: selectedRoomHazard.cor,
               roomCount: selectedRoomHazard.roomCount,
               canAdvance: selectedRoomHazard.canAdvance,
               onKindChange: (kind) => useMapStore.getState().setRoomHazard(selectedRegion.id, kind),
+              onCorChange: (cor) => useMapStore.getState().setRoomHazardColor(selectedRegion.id, cor),
               onAdvance: () => {
                 const hazardId = selectedRoomHazard.hazardId
                 if (hazardId !== null) useMapStore.getState().advanceHazard(hazardId)

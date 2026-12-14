@@ -106,6 +106,8 @@ export interface AcoesDaCena {
   setSceneAlerta: (nivel: NivelAlerta) => void
   /** ZONA DE PERIGO — pinta a Sala com um perigo, troca ou limpa (`null`). Com histórico. */
   setRoomHazard: (roomId: string, kind: HazardKind | null) => void
+  /** ZONA DE PERIGO — a cor da zona desta sala; `null` = a do perigo. Com histórico (o arrasto da cor vira um passo só). */
+  setRoomHazardColor: (roomId: string, cor: string | null) => void
   /** ZONA DE PERIGO — "Avançar um passo" pelas portas abertas. Com histórico; nada muda = nada grava. */
   advanceHazard: (hazardId: string) => void
   /** PERIGO QUE SE ALASTRA — fogo ou água novos presos à Sala (`lib/perigo.ts`). Com histórico. */
@@ -345,14 +347,14 @@ export interface AcoesDaCena {
    */
   apagarItemDoTerreno: (item: AcertoNoTerreno) => void
   /** NEBLINA (`lib/neblina.ts`): UMA pincelada do pincel de Neblina no piso em edição, um passo no desfazer (mesmo dividida em pedaços). */
-  pintarNeblina: (pincelada: { tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; densidade?: number }) => ResultadoDaNeblina
+  pintarNeblina: (pincelada: { tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; densidade?: number; cor?: string }) => ResultadoDaNeblina
   /** Tira a neblina pintada do piso em edição (a chave do mapa inteiro fica). Com desfazer. */
   apagarTodaANeblinaPintada: () => void
   /**
-   * A chave, a intensidade e a densidade da neblina do mapa inteiro.
+   * A chave, a intensidade, a densidade e a cor da neblina do mapa inteiro (`cor` ausente fica a do mapa, `null` volta à de sempre).
    * `juntar`: o arrasto daquele controle vira um passo só no desfazer (cada controle o seu).
    */
-  setNeblinaDoMapa: (neblina: NeblinaDoMapa, juntar?: 'intensidade' | 'densidade') => void
+  setNeblinaDoMapa: (neblina: Omit<NeblinaDoMapa, 'cor'> & { cor?: string | null }, juntar?: 'intensidade' | 'densidade' | 'cor') => void
   /** PARTÍCULAS DA CENA (`lib/particulasDaCena.ts`): a quantidade de um efeito (`null` = desligado). Com desfazer. */
   setParticulasDaCena: (efeito: EfeitoDeParticula, quantidade: QuantidadeDeParticulas | null) => void
   /**
@@ -361,7 +363,7 @@ export interface AcoesDaCena {
    */
   setAmbiente: (mudanca: MudancaDoAmbiente, juntar?: string) => void
   /** AMBIENTE: UMA pincelada do pincel do Ambiente (um efeito) no piso em edição, um passo no desfazer. */
-  pintarAmbiente: (pincelada: { efeito: EfeitoDoAmbiente; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[] }) => ResultadoDaNeblina
+  pintarAmbiente: (pincelada: { efeito: EfeitoDoAmbiente; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; cor?: string }) => ResultadoDaNeblina
   /** Tira o efeito pintado do piso em edição (a chave do mapa inteiro fica). Com desfazer. */
   apagarTodoOAmbientePintado: (efeito: EfeitoDoAmbiente) => void
   /**

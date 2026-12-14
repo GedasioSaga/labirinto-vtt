@@ -1,4 +1,5 @@
 import type { MapData, NeblinaDoMapa, PinceladaDeNeblina, RegionPoint } from '../types/map'
+import { comCorOuNada, lerCorDoAmbiente } from './corDoAmbiente'
 import { caminhosParaJogador } from './penhasco'
 import { comPiso, ehPiso } from './pisos'
 
@@ -66,12 +67,13 @@ function limitar(valor: number, min: number, max: number): number {
 }
 
 /** A chave do mapa inteiro, já com os padrões: desligada, na intensidade e na densidade padrão quando o mapa não diz nada. */
-export function neblinaDoMapa(map: Pick<MapData, 'neblina'>): Required<NeblinaDoMapa> {
+export function neblinaDoMapa(map: Pick<MapData, 'neblina'>): Required<Omit<NeblinaDoMapa, 'cor'>> & Pick<NeblinaDoMapa, 'cor'> {
   const neblina = map.neblina
   return {
     ligada: neblina?.ligada ?? false,
     intensidade: neblina?.intensidade ?? INTENSIDADE_PADRAO,
     densidade: neblina?.densidade ?? DENSIDADE_PADRAO,
+    ...comCorOuNada(neblina?.cor),
   }
 }
 
@@ -97,18 +99,24 @@ export function temNeblina(map: Pick<MapData, 'neblina' | 'neblinaPintada'>): bo
   return intensidadeDoMapaInteiro(map) > 0 || (map.neblinaPintada ?? []).some((p) => p.tipo === 'pincel')
 }
 
+/** A cor da chave do mapa inteiro (`#rrggbb`); `undefined` = a bruma do período. */
+export function corDoMapaInteiro(map: Pick<MapData, 'neblina'>): string | undefined {
+  return lerCorDoAmbiente(map.neblina?.cor)
+}
+
 /**
  * O mapa com a chave do mapa inteiro trocada. Densidade ausente fica a que o
- * mapa já tinha. O mesmo valor devolve o MESMO mapa (sem passo vazio no desfazer).
+ * mapa já tinha; cor ausente fica a do mapa, e `cor: null` volta à de sempre. O mesmo valor devolve o MESMO mapa (sem passo vazio no desfazer).
  */
-export function comNeblina(map: MapData, neblina: NeblinaDoMapa): MapData {
+export function comNeblina(map: MapData, neblina: Omit<NeblinaDoMapa, 'cor'> & { cor?: string | null }): MapData {
   const atual = map.neblina
   const intensidade = Math.round(limitar(neblina.intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX))
   const densidade = Math.round(limitar(neblina.densidade ?? atual?.densidade ?? DENSIDADE_PADRAO, DENSIDADE_MIN, DENSIDADE_MAX))
-  if (atual !== undefined && atual.ligada === neblina.ligada && atual.intensidade === intensidade && (atual.densidade ?? DENSIDADE_PADRAO) === densidade) {
+  const cor = neblina.cor === null ? undefined : lerCorDoAmbiente(neblina.cor ?? atual?.cor)
+  if (atual !== undefined && atual.ligada === neblina.ligada && atual.intensidade === intensidade && (atual.densidade ?? DENSIDADE_PADRAO) === densidade && atual.cor === cor) {
     return map
   }
-  return { ...map, neblina: { ligada: neblina.ligada, intensidade, densidade } }
+  return { ...map, neblina: { ligada: neblina.ligada, intensidade, densidade, ...comCorOuNada(cor) } }
 }
 
 /** O mapa com a lista de pinceladas trocada; lista vazia tira o campo (o mapa volta a salvar como antes). */
@@ -205,12 +213,13 @@ function numeroFinito(valor: unknown): valor is number {
 /** A chave do arquivo, ou `undefined` (campo ausente ou quebrado = sem neblina). Densidade torta sai (vale a padrão). */
 export function lerNeblina(valor: unknown): NeblinaDoMapa | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined
-  const { ligada, intensidade, densidade } = valor as Record<string, unknown>
+  const { ligada, intensidade, densidade, cor } = valor as Record<string, unknown>
   if (typeof ligada !== 'boolean' || !numeroFinito(intensidade)) return undefined
   return {
     ligada,
     intensidade: Math.round(limitar(intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX)),
     ...(numeroFinito(densidade) ? { densidade: Math.round(limitar(densidade, DENSIDADE_MIN, DENSIDADE_MAX)) } : {}),
+    ...comCorOuNada(cor),
   }
 }
 
@@ -223,7 +232,7 @@ function lerPonto(valor: unknown): RegionPoint | null {
 /** Uma pincelada do arquivo; acima de `PONTOS_MAX` pontos, fica o começo do traço (o resto sai, não o traço todo). */
 function lerPinceladaDeNeblina(valor: unknown): PinceladaDeNeblina | null {
   if (typeof valor !== 'object' || valor === null) return null
-  const { id, tipo, forca, raio, pontos, piso, densidade } = valor as Record<string, unknown>
+  const { id, tipo, forca, raio, pontos, piso, densidade, cor } = valor as Record<string, unknown>
   if (typeof id !== 'string' || id.length === 0) return null
   if (tipo !== 'pincel' && tipo !== 'borracha') return null
   if (!numeroFinito(forca)) return null
@@ -241,8 +250,9 @@ function lerPinceladaDeNeblina(valor: unknown): PinceladaDeNeblina | null {
     forca: limitar(forca, FORCA_DA_NEBLINA_MIN, FORCA_DA_NEBLINA_MAX),
     raio,
     pontos: lidos,
-    // A borracha só tira: densidade nela não muda nada, então não é lida.
+    // A borracha só tira: densidade e cor nela não mudam nada, então não são lidas.
     ...(tipo === 'pincel' && numeroFinito(densidade) ? { densidade: limitar(densidade, 0, 1) } : {}),
+    ...(tipo === 'pincel' ? comCorOuNada(cor) : {}),
   }
   return comPiso(passo, ehPiso(piso) ? piso : undefined)
 }

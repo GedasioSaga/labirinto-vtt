@@ -30,8 +30,9 @@ describe('drawAmbiente: o shader das partículas de antes do corte', () => {
     void aquecerAmbiente(renderer)
     const programa = programas.get('[ambiente] o shader não compilou nesta placa; o Ambiente não aparece')
     expect(programa).toBeDefined()
+    // 14/12/2026: os dois mudaram de propósito: a fumaça com cor virou gás (C1-ATMOSFERA).
     // O Pixi põe o nome ('ambiente') no texto do shader: o hash prende os dois.
-    expect(await hash(programa?.vertex)).toBe('9bad985c6e9a46bfb80c38dd9eb96f7da9a692fd9c0a183c34ca86b8fcc4d07e')
-    expect(await hash(programa?.fragment)).toBe('fdf0576f015af3326db3af2b1876a97d52de574764b9d20e7c5d302e8b9b39b3')
+    expect(await hash(programa?.vertex)).toBe('06f1e6a5be6a5be155d9efb47a3324f7a5449e484579bd3807eb8bd190fc6830')
+    expect(await hash(programa?.fragment)).toBe('7292d11899c3106989c7a77a6694309510dc9b69cb7f39928eff47606d7a112e')
   })
 })

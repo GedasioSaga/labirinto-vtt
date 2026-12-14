@@ -21,7 +21,7 @@ import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../lib/nuvens'
 import { atualizarAmbienteDoJogador } from '../../pixi/ambienteDoJogador'
-import { densidadeDoMapaInteiro, intensidadeDoMapaInteiro, temNeblina } from '../../lib/neblina'
+import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, temNeblina } from '../../lib/neblina'
 import { atualizarParticulasDoJogador } from '../../pixi/particulasDoMapa'
 import { particulasDoJogador } from '../../lib/particulasDaCena'
 import { desenhoFicaSobAsSalas } from '../../lib/desenhoSobAsSalas'
@@ -248,6 +248,7 @@ export function criarRedesenho(
             grid: currentMap.grid,
             inteira: intensidadeDoMapaInteiro(currentMap),
             densidade: densidadeDoMapaInteiro(currentMap),
+            cor: corDoMapaInteiro(currentMap),
             pintada: currentMap.neblinaPintada,
             animar: efeitosDoMapaLigados(currentSettings),
           },

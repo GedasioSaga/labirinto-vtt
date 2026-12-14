@@ -1,6 +1,7 @@
 import { BufferImageSource, CanvasSource, Container, Geometry, GlProgram, Mesh, Shader, UniformGroup, type Renderer, type Ticker, type TextureSource } from 'pixi.js'
 import type { PinceladaDeNeblina, Periodo } from '../types/map'
 import { CURVAS, mulberry32 } from '../cenario/revelacao/tempo'
+import { fracoesDaCor, lerCorDoAmbiente } from '../lib/corDoAmbiente'
 import { caixaDaNeblinaPintada, densidadeDaPincelada } from '../lib/neblina'
 import { erroNoContexto } from './malhaDoTraco'
 
@@ -18,8 +19,12 @@ import { erroNoContexto } from './malhaDoTraco'
  *   de lado, só na caixa das pinceladas), pintada em tela 2D a cada mudança
  *   do pincel, nunca por quadro.
  * - A chave do mapa inteiro é só um número no shader.
+ * - A COR PRÓPRIA (0.6.41, `lib/corDoAmbiente.ts`): a do mapa inteiro é um
+ *   uniform; a do pincel é uma segunda máscara, do tamanho da primeira, que só
+ *   existe quando alguma pincelada tem cor. Sem cor nenhuma, a conta dá a
+ *   bruma do período, como antes.
  *
- * Só cobre: a cor é sempre a da bruma por cima do que houver, então nunca
+ * Só cobre: a bruma fica sempre por cima do que houver, então nunca
  * mostra o que a névoa de guerra esconde. O relógio só roda com a neblina
  * andando ou aparecendo; movimento reduzido (ou "Efeitos do mapa" desligado)
  * = bruma parada.
@@ -57,6 +62,8 @@ export const AJUSTE_DA_NEBLINA = {
     tarde: [0.9, 0.85, 0.8],
     noite: [0.62, 0.68, 0.78],
   } satisfies Record<Periodo, readonly [number, number, number]>,
+  /** Quanto da cor PRÓPRIA aparece em cada período: ela escurece de leve, e continua sendo a cor que o mestre escolheu. */
+  brilhoDaCorPropria: { dia: 1, tarde: 0.95, noite: 0.85 } satisfies Record<Periodo, number>,
   /** Quanto a bruma leva para aparecer (ms) quando a cena ganha neblina, e para sumir quando perde. */
   aparecerMs: 900,
   sumirMs: 300,
@@ -109,9 +116,14 @@ uniform vec4 uDeriva;
 uniform vec4 uDetalhe;
 // bordas da bruma na densidade 0 (xy) e na 1 (zw).
 uniform vec4 uBordas;
-// bordas na densidade 0,5 (xy); z = piso da bruma na densidade 1.
+// bordas na densidade 0,5 (xy); z = piso da bruma na densidade 1; w = brilho da cor própria no período.
 uniform vec4 uBordaMedia;
+// A bruma do período (a cor de quem não escolheu cor).
 uniform vec3 uCor;
+// A cor da chave do mapa inteiro (xyz, já no brilho do período); w = alguma pincelada tem cor (0 ou 1).
+uniform vec4 uCorInteira;
+// A cor do pincel, pré-multiplicada: a = força pintada COM cor (nunca passa da força da máscara).
+uniform sampler2D uMascaraDaCor;
 // AMBIENTE (lib/abrigoDoAmbiente.ts): o abrigo do ar (alfa = casa fechada, menos o degradê da
 // porta aberta). xy = largura e altura do mapa; z = tem abrigo (0 = a neblina de sempre, igual).
 uniform sampler2D uAr;
@@ -126,12 +138,24 @@ void main() {
   float fino = texture(uRuido, GIRO * p * 2.17 + uDetalhe.xy + torcao * 1.7).g;
   float area = uMapa.y;
   float densidade = uDetalhe.z;
+  vec3 cor = uCorInteira.rgb;
   if (uMapa.w > 0.5) {
     // Máscara pré-multiplicada: a = força pintada, r = densidade * força.
-    vec4 m = texture(uMascara, (vPos - uCaixaDaMascara.xy) * uCaixaDaMascara.zw);
+    vec2 lugar = (vPos - uCaixaDaMascara.xy) * uCaixaDaMascara.zw;
+    vec4 m = texture(uMascara, lugar);
     float soma = area + m.a;
     // Onde a chave e o pincel se encontram, a densidade é a média pesada pela força de cada um.
     if (soma > 0.0001) densidade = clamp((area * densidade + m.r) / soma, 0.0, 1.0);
+    if (m.a > 0.0001) {
+      vec3 doPincel = uCor;
+      if (uCorInteira.w > 0.5) {
+        vec4 c = texture(uMascaraDaCor, lugar);
+        float semCor = max(m.a - c.a, 0.0);
+        doPincel = (uCor * semCor + c.rgb * uBordaMedia.w) / (semCor + c.a);
+      }
+      // O pincel mais forte que a chave manda na cor; na beirada macia dele, as duas se misturam.
+      cor = mix(cor, doPincel, m.a / max(area, m.a));
+    }
     area = max(area, m.a);
   }
   vec2 bordas = densidade < 0.5
@@ -141,7 +165,7 @@ void main() {
   float a = area * mix(uBordaMedia.z * densidade, 1.0, bruma) * uMapa.z * uDetalhe.w;
   if (uAbrigo.z > 0.5) a *= 1.0 - texture(uAr, clamp(vPos / uAbrigo.xy, 0.0, 1.0)).a;
   if (a <= 0.003) discard;
-  finalColor = vec4(uCor * a, a) * uColor.a;
+  finalColor = vec4(cor * a, a) * uColor.a;
 }
 `
 
@@ -295,6 +319,27 @@ function corDaDensidade(densidade: number): string {
  * densidade como `r / a`.
  */
 export function pintarMascara(lista: readonly PinceladaDeNeblina[], caixa: CaixaDaMascara, grid: number): HTMLCanvasElement | null {
+  return pintarPassos(lista, caixa, grid, (passo) => corDaDensidade(densidadeDaPincelada(passo)))
+}
+
+/**
+ * A máscara da COR, sobre os MESMOS passos e com o mesmo desfoque: o pincel com
+ * cor deixa a cor na força dele; o pincel sem cor só tira a que havia debaixo
+ * (ali vale a bruma do período). `null` = nenhuma pincelada com cor: não há
+ * segunda máscara.
+ */
+export function pintarMascaraDaCor(lista: readonly PinceladaDeNeblina[], caixa: CaixaDaMascara, grid: number): HTMLCanvasElement | null {
+  if (!temCorNoPincel(lista)) return null
+  return pintarPassos(lista, caixa, grid, (passo) => lerCorDoAmbiente(passo.cor) ?? null)
+}
+
+/** Alguma pincelada de pincel tem cor própria. */
+export function temCorNoPincel(lista: readonly PinceladaDeNeblina[]): boolean {
+  return lista.some((p) => p.tipo === 'pincel' && lerCorDoAmbiente(p.cor) !== undefined)
+}
+
+/** Os passos, do primeiro ao último, na tela da máscara. `tinta` = a cor do passo do pincel (`null` = só tira o que havia). */
+function pintarPassos(lista: readonly PinceladaDeNeblina[], caixa: CaixaDaMascara, grid: number, tinta: (passo: PinceladaDeNeblina) => string | null): HTMLCanvasElement | null {
   const nitida = document.createElement('canvas')
   nitida.width = caixa.texelsX
   nitida.height = caixa.texelsY
@@ -310,10 +355,11 @@ export function pintarMascara(lista: readonly PinceladaDeNeblina[], caixa: Caixa
     g.globalCompositeOperation = 'destination-out'
     g.globalAlpha = passo.tipo === 'pincel' ? 1 : passo.forca
     g.stroke()
-    if (passo.tipo === 'pincel') {
+    const cor = passo.tipo === 'pincel' ? tinta(passo) : null
+    if (cor !== null) {
       g.globalCompositeOperation = 'source-over'
       g.globalAlpha = passo.forca
-      g.strokeStyle = corDaDensidade(densidadeDaPincelada(passo))
+      g.strokeStyle = cor
       g.stroke()
     }
   }
@@ -359,6 +405,8 @@ export interface EntradaDaNeblina {
   inteira: number
   /** A densidade da chave do mapa inteiro, 0 a 1 (`densidadeDoMapaInteiro`); a do pincel vai em cada pincelada. */
   densidade: number
+  /** A cor da chave do mapa inteiro (`corDoMapaInteiro`); ausente = a bruma do período. A do pincel vai em cada pincelada. */
+  cor?: string
   /** As pinceladas do piso à vista (no jogador, já cortadas no recorte). */
   pintada: readonly PinceladaDeNeblina[] | undefined
   /** `false` = bruma parada ("Efeitos do mapa" desligado no jogador). */
@@ -419,6 +467,9 @@ export function createNeblinaRenderer(
   let ajustes: UniformGroup | null = null
   let ruido: TextureSource | null = null
   let mascara: CanvasSource = telaVazia()
+  let mascaraDaCor: CanvasSource = telaVazia()
+  let temCorPintada = false
+  let corInteira: string | undefined
   let pintadaDesenhada: readonly PinceladaDeNeblina[] | undefined
   let gridDesenhado = 0
   let temMascara = false
@@ -461,9 +512,10 @@ export function createNeblinaRenderer(
       uBordas: { value: new Float32Array([...AJUSTE_DA_NEBLINA.bordasRala, ...AJUSTE_DA_NEBLINA.bordasDensa]), type: 'vec4<f32>' },
       uBordaMedia: { value: new Float32Array([...AJUSTE_DA_NEBLINA.bordasMedia, AJUSTE_DA_NEBLINA.pisoNaDensidadeMaxima, 0]), type: 'vec4<f32>' },
       uCor: { value: new Float32Array(AJUSTE_DA_NEBLINA.cor.dia), type: 'vec3<f32>' },
+      uCorInteira: { value: new Float32Array([...AJUSTE_DA_NEBLINA.cor.dia, 0]), type: 'vec4<f32>' },
       uAbrigo: { value: new Float32Array([1, 1, ar === null ? 0 : 1, 0]), type: 'vec4<f32>' },
     })
-    const shader = new Shader({ glProgram: programaDaNeblina(), resources: { uRuido: ruido, uMascara: mascara, uAr: ar ?? semAr, neblina: ajustes } })
+    const shader = new Shader({ glProgram: programaDaNeblina(), resources: { uRuido: ruido, uMascara: mascara, uMascaraDaCor: mascaraDaCor, uAr: ar ?? semAr, neblina: ajustes } })
     pintarAbrigo()
     const geometria = new Geometry({
       attributes: { aPosition: { buffer: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), format: 'float32x2' } },
@@ -490,6 +542,14 @@ export function createNeblinaRenderer(
     velha.destroy()
   }
 
+  function trocarMascaraDaCor(tela: HTMLCanvasElement | null): void {
+    temCorPintada = tela !== null
+    const velha = mascaraDaCor
+    mascaraDaCor = tela === null ? telaVazia() : new CanvasSource({ resource: tela, scaleMode: 'linear', addressMode: 'clamp-to-edge', alphaMode: 'premultiply-alpha-on-upload' })
+    if (mesh !== null && mesh.shader !== null) mesh.shader.resources.uMascaraDaCor = mascaraDaCor
+    velha.destroy()
+  }
+
   /** Repinta a máscara só quando a lista (ou a célula) mudou de referência. */
   function refazerMascara(lista: readonly PinceladaDeNeblina[] | undefined, grid: number): void {
     if (lista === pintadaDesenhada && grid === gridDesenhado) return
@@ -506,6 +566,8 @@ export function createNeblinaRenderer(
     temMascara = true
     // Pré-multiplicada de propósito: o shader lê a densidade como `r / a`.
     trocarMascara(new CanvasSource({ resource: tela, scaleMode: 'linear', addressMode: 'clamp-to-edge', alphaMode: 'premultiply-alpha-on-upload' }))
+    const daCor = lista === undefined ? null : pintarMascaraDaCor(lista, caixa, grid)
+    if (daCor !== null || temCorPintada) trocarMascaraDaCor(daCor)
     if (ajustes !== null) {
       const v = ajustes.uniforms.uCaixaDaMascara as Float32Array
       // A origem da máscara é a da caixa menos a borda transparente.
@@ -536,6 +598,12 @@ export function createNeblinaRenderer(
     if (ajustes === null) return
     const cor = ajustes.uniforms.uCor as Float32Array
     cor.set(AJUSTE_DA_NEBLINA.cor[periodo])
+    const brilho = AJUSTE_DA_NEBLINA.brilhoDaCorPropria[periodo]
+    const inteira = ajustes.uniforms.uCorInteira as Float32Array
+    inteira.set(corInteira === undefined ? AJUSTE_DA_NEBLINA.cor[periodo] : fracoesDaCor(corInteira).map((v) => v * brilho))
+    inteira[3] = temCorPintada ? 1 : 0
+    const media = ajustes.uniforms.uBordaMedia as Float32Array
+    media[3] = brilho
   }
 
   function entrarNoRelogio(): void {
@@ -623,6 +691,7 @@ export function createNeblinaRenderer(
       mapa[3] = temMascara ? 1 : 0
       const detalhe = ajustes.uniforms.uDetalhe as Float32Array
       detalhe[2] = Math.min(1, Math.max(0, entrada.densidade))
+      corInteira = lerCorDoAmbiente(entrada.cor)
       pintarCor()
       const t = agora()
       const andar = entrada.animar && !movimento.reducedMotion()
@@ -652,6 +721,7 @@ export function createNeblinaRenderer(
       camada.destroy({ children: true })
       semAr.destroy()
       mascara.destroy()
+      mascaraDaCor.destroy()
       ruido?.destroy()
       ruido = null
       mesh = null

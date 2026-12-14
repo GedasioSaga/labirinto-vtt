@@ -5,7 +5,7 @@ import { paintRevealBrush as paintRevealBrushOnMap } from '../../lib/concealBrus
 import * as mapFactory from '../../lib/mapFactory'
 import { amarrarAoEstado as amarrarNoMapa } from '../../lib/estadoDoMundo'
 import { pullLever } from '../../lib/lever'
-import { advanceHazard as advanceHazardOnMap, setRoomHazard as setRoomHazardOnMap } from '../../lib/hazards'
+import { advanceHazard as advanceHazardOnMap, setRoomHazard as setRoomHazardOnMap, setRoomHazardColor as setRoomHazardColorOnMap } from '../../lib/hazards'
 import { setSelectionSecret as setSelectionSecretOnMap } from '../../lib/batchSecret'
 import { setRegionTrigger as setRegionTriggerOnMap, setRegionTriggerRevealed as setRegionTriggerRevealedOnMap } from '../../lib/areaTriggers'
 import { advanceConveyors as advanceConveyorsOnMap, setRoomConveyor as setRoomConveyorOnMap } from '../../lib/conveyors'
@@ -97,6 +97,10 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
       const id = crypto.randomUUID()
       if (setRoomHazardOnMap(get().map, roomId, kind, () => id) === get().map) return
       withHistory((map) => setRoomHazardOnMap(map, roomId, kind, () => id))
+    },
+    setRoomHazardColor: (roomId, cor) => {
+      if (setRoomHazardColorOnMap(get().map, roomId, cor) === get().map) return
+      withHistory((map) => setRoomHazardColorOnMap(map, roomId, cor), `room-hazard-cor:${roomId}`)
     },
     advanceHazard: (hazardId) => {
       if (advanceHazardOnMap(get().map, hazardId) === get().map) return

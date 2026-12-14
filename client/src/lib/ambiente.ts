@@ -12,6 +12,7 @@ import type {
   TipoDeFolhas,
   VentoDaCena,
 } from '../types/map'
+import { comCorOuNada, lerCorDoAmbiente } from './corDoAmbiente'
 import { caminhosParaJogador } from './penhasco'
 import { comPiso, ehPiso } from './pisos'
 import { FORCA_DA_NEBLINA_MAX, FORCA_DA_NEBLINA_MIN, PINCELADAS_MAX, PONTOS_MAX, dividirPincelada, type ResultadoDaNeblina } from './neblina'
@@ -121,6 +122,11 @@ export function intensidadeNoMapaInteiro(map: Pick<MapData, 'ambiente'>, efeito:
   return limitar(atual.intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX) / INTENSIDADE_MAX
 }
 
+/** A cor da fumaça do mapa inteiro; `undefined` = a escura de sempre. */
+export function corDaFumaca(map: Pick<MapData, 'ambiente'>): string | undefined {
+  return lerCorDoAmbiente(map.ambiente?.fumaca?.cor)
+}
+
 export function tipoDeFolhas(map: Pick<MapData, 'ambiente'>): TipoDeFolhas {
   return map.ambiente?.folhas?.tipo ?? 'folhas'
 }
@@ -168,9 +174,13 @@ export function quantidadeDaIntensidade(intensidade: number): QuantidadeDePartic
   return intensidade < 45 ? 'pouca' : intensidade < 75 ? 'media' : 'muita'
 }
 
-/** `MapData.particulas` derivado do Ambiente: fumaça e brasas do mapa inteiro ligadas. `undefined` = nenhuma. */
+/**
+ * `MapData.particulas` derivado do Ambiente: fumaça e brasas do mapa inteiro
+ * ligadas. `undefined` = nenhuma. A fumaça TINGIDA fica de fora: ela é um gás
+ * que cobre a cena, não a fumaça que sai dos fogos.
+ */
 export function particulasDoAmbiente(ambiente: AmbienteDoMapa | undefined): ParticulasDaCena | undefined {
-  const fumaca = ambiente?.fumaca?.ligada === true && ambiente.fumaca.intensidade > 0 ? quantidadeDaIntensidade(ambiente.fumaca.intensidade) : undefined
+  const fumaca = ambiente?.fumaca?.ligada === true && ambiente.fumaca.cor === undefined && ambiente.fumaca.intensidade > 0 ? quantidadeDaIntensidade(ambiente.fumaca.intensidade) : undefined
   const brasas = ambiente?.brasas?.ligada === true && ambiente.brasas.intensidade > 0 ? quantidadeDaIntensidade(ambiente.brasas.intensidade) : undefined
   if (fumaca === undefined && brasas === undefined) return undefined
   return { ...(fumaca === undefined ? {} : { fumaca }), ...(brasas === undefined ? {} : { brasas }) }
@@ -178,9 +188,9 @@ export function particulasDoAmbiente(ambiente: AmbienteDoMapa | undefined): Part
 
 // ---------- trocar ----------
 
-/** O que o painel muda de uma vez. Efeito `null` = tira a chave (volta ao padrão). */
+/** O que o painel muda de uma vez. Efeito `null` = tira a chave (volta ao padrão). Na fumaça, `cor` ausente fica a do mapa e `null` volta à escura. */
 export type MudancaDoAmbiente = Partial<{
-  [E in EfeitoDoAmbiente]: (E extends 'folhas' ? EfeitoNoMapa & { tipo?: TipoDeFolhas } : EfeitoNoMapa) | null
+  [E in EfeitoDoAmbiente]: (E extends 'folhas' ? EfeitoNoMapa & { tipo?: TipoDeFolhas } : E extends 'fumaca' ? EfeitoNoMapa & { cor?: string | null } : EfeitoNoMapa) | null
 }> &
   Partial<Pick<AmbienteDoMapa, 'vento' | 'relampago' | 'somDaChuva' | 'chaoMolha'>>
 
@@ -228,6 +238,9 @@ export function comAmbiente(map: MapData, mudanca: MudancaDoAmbiente): MapData {
     if (efeito === 'folhas') {
       const tipo = 'tipo' in valor && valor.tipo !== undefined ? valor.tipo : atual.folhas?.tipo
       atual.folhas = { ...normalizarEfeito(valor), ...(tipo === undefined || tipo === 'folhas' ? {} : { tipo }) }
+    } else if (efeito === 'fumaca') {
+      const pedida = 'cor' in valor ? valor.cor : undefined
+      atual.fumaca = { ...normalizarEfeito(valor), ...(pedida === null ? {} : comCorOuNada(pedida ?? atual.fumaca?.cor)) }
     } else {
       atual[efeito] = normalizarEfeito(valor)
     }
@@ -326,6 +339,8 @@ export function lerAmbiente(valor: unknown, particulas: ParticulasDaCena | undef
     if (efeito === 'folhas') {
       const tipo = TIPOS_DE_FOLHAS.find((t) => typeof bruto.folhas === 'object' && bruto.folhas !== null && t === (bruto.folhas as Record<string, unknown>).tipo)
       ambiente.folhas = { ...lido, ...(tipo === undefined || tipo === 'folhas' ? {} : { tipo }) }
+    } else if (efeito === 'fumaca') {
+      ambiente.fumaca = { ...lido, ...comCorOuNada(typeof bruto.fumaca === 'object' && bruto.fumaca !== null ? (bruto.fumaca as Record<string, unknown>).cor : undefined) }
     } else {
       ambiente[efeito] = lido
     }
@@ -350,7 +365,7 @@ function lerPonto(valor: unknown): RegionPoint | null {
 
 function lerPinceladaDeAmbiente(valor: unknown): PinceladaDeAmbiente | null {
   if (typeof valor !== 'object' || valor === null) return null
-  const { id, tipo, forca, raio, pontos, piso, efeito } = valor as Record<string, unknown>
+  const { id, tipo, forca, raio, pontos, piso, efeito, cor } = valor as Record<string, unknown>
   const qual = EFEITOS_DO_AMBIENTE.find((e) => e === efeito)
   if (qual === undefined) return null
   if (typeof id !== 'string' || id.length === 0) return null
@@ -364,7 +379,7 @@ function lerPinceladaDeAmbiente(valor: unknown): PinceladaDeAmbiente | null {
     if (ponto === null) return null
     lidos.push(ponto)
   }
-  const passo: PinceladaDeAmbiente = { id, tipo, efeito: qual, forca: limitar(forca, FORCA_DA_NEBLINA_MIN, FORCA_DA_NEBLINA_MAX), raio, pontos: lidos }
+  const passo: PinceladaDeAmbiente = { id, tipo, efeito: qual, forca: limitar(forca, FORCA_DA_NEBLINA_MIN, FORCA_DA_NEBLINA_MAX), raio, pontos: lidos, ...(tipo === 'pincel' && qual === 'fumaca' ? comCorOuNada(cor) : {}) }
   return comPiso(passo, ehPiso(piso) ? piso : undefined)
 }
 

@@ -15,7 +15,8 @@ import {
 } from '../lib/chaoMolhado'
 import { aquecerChaoMolhado, criarChaoMolhado, type EntradaDoChaoMolhado, type PincelDoChao } from './chaoMolhado'
 import { aquecerPrograma } from './aquecerPrograma'
-import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, telaVazia, type CaixaDaMascara } from './drawNeblina'
+import { fracoesDaCor } from '../lib/corDoAmbiente'
+import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, pintarMascaraDaCor, telaVazia, type CaixaDaMascara } from './drawNeblina'
 import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderDasParticulas'
 
 /**
@@ -210,6 +211,8 @@ export interface EntradaDoAmbiente {
   grid: number
   /** A chave do mapa inteiro de cada efeito, 0 a 1 (brasas e fumaça já em 0 quando nascem dos fogos). */
   inteira: Readonly<Record<EfeitoDoAmbiente, number>>
+  /** A cor da fumaça do mapa inteiro (`corDaFumaca`); ausente = a escura. A do pincel vai em cada pincelada. */
+  corDaFumaca?: string
   /** As pinceladas do piso à vista (no jogador, já cortadas no recorte). */
   pintada: readonly PinceladaDeAmbiente[] | undefined
   folhas: TipoDeFolhas
@@ -280,6 +283,8 @@ interface MalhaDoTipo {
   geometria: Geometry
   ajustes: UniformGroup
   mascara: CanvasSource
+  /** A cor do pincel de fumaça (`pintarMascaraDaCor`); vazia sem cor. */
+  mascaraDaCor: CanvasSource
   pintadaDesenhada: readonly PinceladaDeAmbiente[] | null
   caixa: CaixaDaMascara | null
   /** O quanto o mapa inteiro e o pincel já apareceram (0 a 1), indo para o alvo. */
@@ -565,9 +570,12 @@ export function createAmbienteRenderer(
       uPorLadrilho: { value: 1, type: 'f32' },
       uInt: { value: new Float32Array(2), type: 'vec2<f32>' },
       uCaixaDoPincel: { value: new Float32Array([0, 0, 1, 1]), type: 'vec4<f32>' },
+      uGas: { value: new Float32Array(4), type: 'vec4<f32>' },
+      uGasDoPincel: { value: 0, type: 'f32' },
     })
     const mascara = telaVazia()
-    const shader = new Shader({ glProgram: programaDoAmbiente(), resources: { comum, efeito: ajustes, uPincel: mascara, uSeco: seco, uAr: ar } })
+    const mascaraDaCor = telaVazia()
+    const shader = new Shader({ glProgram: programaDoAmbiente(), resources: { comum, efeito: ajustes, uPincel: mascara, uPincelDaCor: mascaraDaCor, uSeco: seco, uAr: ar } })
     const geometria = new Geometry({
       attributes: { aPosition: { buffer: new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), format: 'float32x2' } },
       indexBuffer: new Uint16Array([0, 1, 2, 0, 2, 3]),
@@ -577,7 +585,7 @@ export function createAmbienteRenderer(
     mesh.eventMode = 'none'
     mesh.visible = false
     camada.addChild(mesh)
-    return { tipo, mesh, geometria, ajustes, mascara, pintadaDesenhada: null, caixa: null, inteira: 0, pincel: 0, alvoInteira: 0, alvoPincel: 0 }
+    return { tipo, mesh, geometria, ajustes, mascara, mascaraDaCor, pintadaDesenhada: null, caixa: null, inteira: 0, pincel: 0, alvoInteira: 0, alvoPincel: 0 }
   }
 
   function malha(tipo: TipoDeParticula): MalhaDoTipo {
@@ -586,6 +594,16 @@ export function createAmbienteRenderer(
     const nova = criarMalha(tipo)
     malhas.set(tipo, nova)
     return nova
+  }
+
+  /** Troca a máscara da cor; sem cor antes e depois, nada a refazer. */
+  function refazerCorDoPincel(m: MalhaDoTipo, tela: HTMLCanvasElement | null): void {
+    if (tela === null && m.ajustes.uniforms.uGasDoPincel === 0) return
+    const velha = m.mascaraDaCor
+    m.mascaraDaCor = tela === null ? telaVazia() : new CanvasSource({ resource: tela, scaleMode: 'linear', addressMode: 'clamp-to-edge', alphaMode: 'premultiply-alpha-on-upload' })
+    m.ajustes.uniforms.uGasDoPincel = tela === null ? 0 : 1
+    if (m.mesh.shader !== null) m.mesh.shader.resources.uPincelDaCor = m.mascaraDaCor
+    velha.destroy()
   }
 
   /** Repinta a máscara do pincel de um tipo só quando a lista mudou de referência. */
@@ -600,6 +618,7 @@ export function createAmbienteRenderer(
     m.mascara = nova
     if (m.mesh.shader !== null) m.mesh.shader.resources.uPincel = nova
     velha.destroy()
+    refazerCorDoPincel(m, caixa === null ? null : pintarMascaraDaCor(lista, caixa, grid))
     const v = m.ajustes.uniforms.uCaixaDoPincel as Float32Array // UniformGroup sem genérico tipa uniforms como any; o valor é o Float32Array(4) do criarMalha
     if (m.caixa === null) {
       v.set([0, 0, 1, 1])
@@ -754,6 +773,8 @@ export function createAmbienteRenderer(
       if (inteira <= 0 && !temPincel && existente === undefined) continue
       const m = malha(tipo)
       refazerPincel(m, lista, e.grid)
+      const gas = m.ajustes.uniforms.uGas as Float32Array
+      gas.set(tipo === 'fumaca' && e.corDaFumaca !== undefined ? [...fracoesDaCor(e.corDaFumaca), 1] : [0, 0, 0, 0])
       m.alvoInteira = inteira
       m.alvoPincel = temPincel && m.caixa !== null ? 1 : 0
       if (m.alvoInteira > 0 || m.alvoPincel > 0) {
@@ -866,7 +887,10 @@ export function createAmbienteRenderer(
       telhados = null
       opcoes.som?.destruir()
       camada.onRender = null
-      for (const m of malhas.values()) m.mascara.destroy()
+      for (const m of malhas.values()) {
+        m.mascara.destroy()
+        m.mascaraDaCor.destroy()
+      }
       malhas.clear()
       camada.destroy({ children: true })
       chao.destruir()

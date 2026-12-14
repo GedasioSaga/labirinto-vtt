@@ -7,6 +7,7 @@ import {
   TAMANHO_DA_NEBLINA_PADRAO,
   type ModoDaNeblina,
 } from '../lib/neblina'
+import { lerCorDoAmbiente } from '../lib/corDoAmbiente'
 import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import type { EfeitoDoPainel } from '../lib/ambiente'
 
@@ -29,6 +30,9 @@ interface PincelDaNeblina {
   forca: number
   /** 0 a 1: quanto da área a bruma pintada cobre (só o pincel; a borracha só tira). */
   densidade: number
+  /** A cor da próxima pincelada de neblina ou de fumaça (`lib/corDoAmbiente.ts`); `null` = a de sempre. */
+  cor: string | null
+  setCor: (cor: string | null) => void
   setModo: (modo: ModoDaNeblina) => void
   setTamanho: (tamanho: number) => void
   setForca: (forca: number) => void
@@ -46,6 +50,8 @@ export const usePincelDaNeblina = create<PincelDaNeblina>((set) => ({
   tamanho: TAMANHO_DA_NEBLINA_PADRAO,
   forca: FORCA_DA_NEBLINA_PADRAO,
   densidade: DENSIDADE_DO_PINCEL_PADRAO,
+  cor: null,
+  setCor: (cor) => set({ cor: cor === null ? null : (lerCorDoAmbiente(cor) ?? null) }),
   setModo: (modo) => set({ modo }),
   setTamanho: (tamanho) => {
     if (Number.isFinite(tamanho)) set({ tamanho: limitar(Math.round(tamanho), TAMANHO_DO_PINCEL_MIN, TAMANHO_DO_PINCEL_MAX) })

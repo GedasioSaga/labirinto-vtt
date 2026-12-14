@@ -3,6 +3,7 @@ import type { EfeitoDoAmbiente, MapData, PinceladaDeAmbiente, RegionPoint } from
 import {
   EFEITOS_DO_AMBIENTE,
   chaoMolhaLigado,
+  corDaFumaca,
   intensidadeNoMapaInteiro,
   relampagoDoMapa,
   somDaChuvaLigado,
@@ -15,7 +16,8 @@ import { criarSomDaChuva } from '../lib/sons/somDaChuva'
 import { abrigoDoMestre, cobertasDoPisoDeCima } from '../lib/abrigoDoAmbiente'
 import { cenaTemFogo } from '../lib/particulasDaCena'
 import { aquecerAmbiente, createAmbienteRenderer, type EntradaDoAmbiente, type EstadoDoAmbiente, type TelhadosDoClima } from './drawAmbiente'
-import { densidadeDoMapaInteiro, intensidadeDoMapaInteiro, PINCELADAS_MAX, type ResultadoDaNeblina } from '../lib/neblina'
+import { numeroDaCor } from '../lib/corDoAmbiente'
+import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, PINCELADAS_MAX, type ResultadoDaNeblina } from '../lib/neblina'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { unidadeDoRelevo } from '../lib/relevo'
 import { raioDoPincelDeTextura } from '../lib/texturas'
@@ -138,6 +140,7 @@ export function criarNeblinaDoEditor(dep: {
         grid: map.grid,
         inteira: intensidadeDoMapaInteiro(map),
         densidade: densidadeDoMapaInteiro(map),
+        cor: corDoMapaInteiro(map),
         pintada: doPiso.neblinaPintada,
         animar: true,
       })
@@ -151,24 +154,26 @@ export function criarNeblinaDoEditor(dep: {
 }
 
 /**
- * O que a tela entrega ao `drawAmbiente.ts`, igual no mestre e no jogador.
- * `semFogo` = a cena não tem fogo: só então brasas e fumaça do mapa inteiro
- * saem daqui; com fogo, elas nascem dos fogos (`particulasDoMapa.ts`). O
- * pincel vale sempre.
- */
 /** O chão de um piso mudou (peça, sala, desenho ou textura): o teto que ele faz embaixo precisa ser refeito. */
 function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
   if (antes === null || agora === null) return antes !== agora
   return antes.floor !== agora.floor || antes.regions !== agora.regions || antes.drawings !== agora.drawings || antes.texturas !== agora.texturas
 }
 
+/**
+ * O que a tela entrega ao `drawAmbiente.ts`, igual no mestre e no jogador.
+ * `semFogo` = a cena não tem fogo: só então brasas e fumaça do mapa inteiro
+ * saem daqui; com fogo, elas nascem dos fogos (`particulasDoMapa.ts`). A
+ * fumaça TINGIDA é um gás da cena e sai sempre daqui. O pincel vale sempre.
+ */
 export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean): EntradaDoAmbiente | null {
+  const corFumaca = corDaFumaca(map)
   const inteira: Record<EfeitoDoAmbiente, number> = {
     chuva: intensidadeNoMapaInteiro(map, 'chuva'),
     brasas: semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0,
     neve: intensidadeNoMapaInteiro(map, 'neve'),
     folhas: intensidadeNoMapaInteiro(map, 'folhas'),
-    fumaca: semFogo ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
+    fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
   const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel')
   if (!temAlgo) return null
@@ -177,6 +182,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     altura: map.height * map.grid,
     grid: map.grid,
     inteira,
+    corDaFumaca: corFumaca,
     pintada,
     folhas: tipoDeFolhas(map),
     vento: vetorDoVento(ventoDoMapa(map)),
@@ -208,6 +214,8 @@ export function criarGestoDaNeblina(dep: { rascunho: Graphics; avisar: (texto: s
   let raio = 0
   let forca = 0
   let densidade = 0
+  /** A cor escolhida (`null` = a de sempre): só a neblina e a fumaça a usam. */
+  let corDaMao: string | null = null
   /** O efeito da pincelada, fixo do começo ao fim (trocar no painel no meio não a divide). */
   let efeito: EfeitoDoPainel = 'neblina'
 
@@ -216,7 +224,8 @@ export function criarGestoDaNeblina(dep: { rascunho: Graphics; avisar: (texto: s
     g.clear()
     const [primeiro, ...resto] = pontos
     if (primeiro === undefined) return
-    const cor = tipo === 'pincel' ? COR_DO_PINCEL : COR_DA_BORRACHA
+    const doPincel = corDaMao === null ? COR_DO_PINCEL : numeroDaCor(corDaMao)
+    const cor = tipo === 'pincel' ? doPincel : COR_DA_BORRACHA
     const alfa = tipo === 'pincel' ? 0.2 + forca * 0.35 : 0.4
     if (resto.length === 0) {
       g.circle(primeiro.x, primeiro.y, raio).fill({ color: cor, alpha: alfa })
@@ -237,13 +246,14 @@ export function criarGestoDaNeblina(dep: { rascunho: Graphics; avisar: (texto: s
 
   return {
     comecar(p, altKey) {
-      const { modo, tamanho, forca: daMao, densidade: densidadeDaMao, efeito: daVez } = usePincelDaNeblina.getState()
+      const { modo, tamanho, forca: daMao, densidade: densidadeDaMao, cor: corEscolhida, efeito: daVez } = usePincelDaNeblina.getState()
       efeito = daVez
       const borracha = modo === 'borracha'
       tipo = borracha !== altKey ? 'borracha' : 'pincel'
       raio = raioDoPincelDeNeblina(useMapStore.getState().map, tamanho)
       forca = daMao
       densidade = densidadeDaMao
+      corDaMao = efeito === 'neblina' || efeito === 'fumaca' ? corEscolhida : null
       pontos = [{ x: p.x, y: p.y }]
       desenhar()
     },
@@ -257,10 +267,11 @@ export function criarGestoDaNeblina(dep: { rascunho: Graphics; avisar: (texto: s
       dep.rascunho.clear()
       if (feitos.length === 0) return
       // AMBIENTE: o pincel pinta o efeito escolhido no painel; a neblina segue nos campos dela.
+      const cor = corDaMao ?? undefined
       const resultado =
         efeito === 'neblina'
-          ? useMapStore.getState().pintarNeblina({ tipo, forca, raio, pontos: feitos, densidade })
-          : useMapStore.getState().pintarAmbiente({ efeito, tipo, forca, raio, pontos: feitos })
+          ? useMapStore.getState().pintarNeblina({ tipo, forca, raio, pontos: feitos, densidade, cor })
+          : useMapStore.getState().pintarAmbiente({ efeito, tipo, forca, raio, pontos: feitos, cor })
       if (resultado === 'sem-neblina') dep.avisar(efeito === 'neblina' ? AVISOS_DA_NEBLINA[resultado] : `Não há ${NOME_PINTADO[efeito]} pintada aqui para a borracha tirar.`)
       if (resultado === 'cheio') dep.avisar(AVISOS_DA_NEBLINA[resultado])
     },

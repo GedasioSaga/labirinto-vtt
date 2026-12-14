@@ -35,14 +35,14 @@ function botao(nome: string): HTMLButtonElement {
 
 describe('HazardControls — o que a fumaça e o vapor fazem', () => {
   it.each(['fumaca', 'vapor'] as const)('%s: o painel conta ao mestre que encurta a visão e esconde quem está dentro', (kind) => {
-    render(<HazardControls kind={kind} roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
+    render(<HazardControls kind={kind} cor={null} onCorChange={() => {}} roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
     const dica = container.querySelector('.lb-field__hint')?.textContent ?? ''
     expect(dica).toContain('Quem está dentro enxerga só 2 casas')
     expect(dica).toContain('some para quem está fora')
   })
 
   it('fogo não promete esconder ninguém', () => {
-    render(<HazardControls kind="fogo" roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
+    render(<HazardControls kind="fogo" cor={null} onCorChange={() => {}} roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
     const dica = container.querySelector('.lb-field__hint')?.textContent ?? ''
     expect(dica).toContain('Fogo em 1 sala')
     expect(dica).not.toContain('enxerga')
@@ -51,10 +51,10 @@ describe('HazardControls — o que a fumaça e o vapor fazem', () => {
 
 describe('HazardControls', () => {
   it('mostra os cinco estados num grupo de escolha única, com o atual marcado', () => {
-    render(<HazardControls kind="fumaca" roomCount={2} canAdvance onKindChange={() => {}} onAdvance={() => {}} />)
+    render(<HazardControls kind="fumaca" cor={null} onCorChange={() => {}} roomCount={2} canAdvance onKindChange={() => {}} onAdvance={() => {}} />)
     const grupo = container.querySelector('[role="radiogroup"]')
     expect(grupo?.getAttribute('aria-label')).toBe('Perigo na sala')
-    const opcoes = [...container.querySelectorAll('[role="radio"]')].map((o) => [o.textContent?.trim(), o.getAttribute('aria-checked')])
+    const opcoes = [...(grupo?.querySelectorAll('[role="radio"]') ?? [])].map((o) => [o.textContent?.trim(), o.getAttribute('aria-checked')])
     expect(opcoes).toEqual([
       ['Nenhum', 'false'],
       ['Fogo', 'false'],
@@ -67,24 +67,24 @@ describe('HazardControls', () => {
 
   it('escolher pede a troca; "Nenhum" pede para apagar', () => {
     const onKindChange = vi.fn()
-    render(<HazardControls kind={null} roomCount={0} canAdvance={false} onKindChange={onKindChange} onAdvance={() => {}} />)
+    render(<HazardControls kind={null} cor={null} onCorChange={() => {}} roomCount={0} canAdvance={false} onKindChange={onKindChange} onAdvance={() => {}} />)
     act(() => botao('Fogo').click())
     act(() => botao('Nenhum').click())
     expect(onKindChange.mock.calls).toEqual([['fogo'], [null]])
   })
 
   it('sem perigo na sala não há o que avançar', () => {
-    render(<HazardControls kind={null} roomCount={0} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
+    render(<HazardControls kind={null} cor={null} onCorChange={() => {}} roomCount={0} canAdvance={false} onKindChange={() => {}} onAdvance={() => {}} />)
     expect([...container.querySelectorAll('button')].some((b) => b.textContent?.includes('Avançar'))).toBe(false)
   })
 
   it('"Avançar um passo" chama o avanço; sem porta aberta fica indisponível e diz por quê', () => {
     const onAdvance = vi.fn()
-    render(<HazardControls kind="fogo" roomCount={1} canAdvance onKindChange={() => {}} onAdvance={onAdvance} />)
+    render(<HazardControls kind="fogo" cor={null} onCorChange={() => {}} roomCount={1} canAdvance onKindChange={() => {}} onAdvance={onAdvance} />)
     act(() => botao('Avançar um passo').click())
     expect(onAdvance).toHaveBeenCalledTimes(1)
 
-    render(<HazardControls kind="fogo" roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={onAdvance} />)
+    render(<HazardControls kind="fogo" cor={null} onCorChange={() => {}} roomCount={1} canAdvance={false} onKindChange={() => {}} onAdvance={onAdvance} />)
     const parado = botao('Avançar um passo')
     expect(parado.disabled).toBe(true)
     const dica = document.getElementById(parado.getAttribute('aria-describedby') ?? '')

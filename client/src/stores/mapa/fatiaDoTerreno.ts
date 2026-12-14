@@ -10,6 +10,7 @@ import { visibleRegions, visibleDrawings, visibleWalls } from '../../lib/layers'
 import { comPenhascos, riscarPenhasco as riscarPenhascoNaLista } from '../../lib/penhasco'
 import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
 import { comTexturas, comTexturasImportadas, nomeDaTextura, PONTOS_DA_AREA_MAX, PREFIXO_IMPORTADA, semTexturaImportada, somarPincelada } from '../../lib/texturas'
+import { comCorOuNada } from '../../lib/corDoAmbiente'
 import { comNeblina, comNeblinaPintada, somarPinceladaDeNeblina } from '../../lib/neblina'
 import { comAguas, semCamposVazios } from '../../lib/agua/dados'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
@@ -176,9 +177,10 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
     pintarNeblina: (pincelada) => {
       const { map, pisoAtivo } = get()
       const antes = mapaDoPiso(map, pisoAtivo).neblinaPintada ?? []
-      // A densidade só vale para o pincel (a borracha só tira).
-      const { densidade, ...resto } = pincelada
-      const passo = { ...resto, id: crypto.randomUUID(), ...(resto.tipo === 'pincel' && densidade !== undefined ? { densidade } : {}) }
+      // A densidade e a cor só valem para o pincel (a borracha só tira).
+      const { densidade, cor, ...resto } = pincelada
+      const doPincel = resto.tipo === 'pincel'
+      const passo = { ...resto, id: crypto.randomUUID(), ...(doPincel && densidade !== undefined ? { densidade } : {}), ...(doPincel ? comCorOuNada(cor) : {}) }
       // O teto conta o mapa todo (todos os pisos): é o que a leitura do arquivo aplica.
       const { lista, resultado } = somarPinceladaDeNeblina(antes, passo, (map.neblinaPintada ?? []).length)
       // Os passos novos (um, ou os pedaços de um traço longo) ganham o piso em edição; `nascemNoPiso` não conhece a neblina.
@@ -212,7 +214,9 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
     pintarAmbiente: (pincelada) => {
       const { map, pisoAtivo } = get()
       const antes = mapaDoPiso(map, pisoAtivo).ambientePintado ?? []
-      const passo = { ...pincelada, id: crypto.randomUUID() }
+      // A cor só tinge a fumaça do pincel: nos outros efeitos e na borracha ela não vai para o mapa.
+      const { cor, ...resto } = pincelada
+      const passo = { ...resto, id: crypto.randomUUID(), ...(resto.tipo === 'pincel' && resto.efeito === 'fumaca' ? comCorOuNada(cor) : {}) }
       // O teto conta o mapa todo (todos os pisos e efeitos): é o que a leitura do arquivo aplica.
       const { lista, resultado } = somarPinceladaDeAmbiente(antes, passo, (map.ambientePintado ?? []).length)
       if (lista !== antes) {

@@ -56,7 +56,7 @@ function props(overrides: Partial<RoomControlsProps> = {}): RoomControlsProps {
     onFaccaoChange: vi.fn(),
     raioDeVisao: null,
     onRaioDeVisaoChange: vi.fn(),
-    hazard: { kind: null, roomCount: 1, canAdvance: false, onKindChange: vi.fn(), onAdvance: vi.fn() },
+    hazard: { kind: null, cor: null, onCorChange: vi.fn(), roomCount: 1, canAdvance: false, onKindChange: vi.fn(), onAdvance: vi.fn() },
     conveyor: { direction: null, stepCells: 3, canAdvance: false, onChange: vi.fn(), onAdvance: vi.fn() },
     onCreateRoomInside: vi.fn(),
     ...overrides,
@@ -213,7 +213,7 @@ describe('RoomControls: opcional vazio = um chip "+"', () => {
         notaDoMestre: 'Mímico na panela.',
         faccao: 'Guarda Carmesim',
         raioDeVisao: 700,
-        hazard: { kind: 'fogo', roomCount: 1, canAdvance: true, onKindChange: vi.fn(), onAdvance: vi.fn() },
+        hazard: { kind: 'fogo', cor: null, onCorChange: vi.fn(), roomCount: 1, canAdvance: true, onKindChange: vi.fn(), onAdvance: vi.fn() },
         conveyor: { direction: 'leste', stepCells: 2, canAdvance: true, onChange: vi.fn(), onAdvance: vi.fn() },
       }),
     )
@@ -271,7 +271,7 @@ describe('RoomControls: opcional vazio = um chip "+"', () => {
   })
 
   it('esvaziar um campo aberto não o fecha debaixo do cursor: apagar o texto, "Nenhum" no perigo, "Nenhuma" na esteira', () => {
-    const fogo = { kind: 'fogo', roomCount: 1, canAdvance: true, onKindChange: vi.fn(), onAdvance: vi.fn() } as const
+    const fogo = { kind: 'fogo', cor: null, onCorChange: vi.fn(), roomCount: 1, canAdvance: true, onKindChange: vi.fn(), onAdvance: vi.fn() } as const
     const esteira = { direction: 'sul', stepCells: 3, canAdvance: true, onChange: vi.fn(), onAdvance: vi.fn() } as const
     const p = props({ notaDoMestre: 'Mímico na panela.', hazard: fogo, conveyor: esteira })
     render(p)

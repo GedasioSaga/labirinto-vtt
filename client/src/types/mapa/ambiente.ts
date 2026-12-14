@@ -21,12 +21,14 @@ export interface AmbienteDoPeriodo {
  * A neblina do mapa inteiro (`lib/neblina.ts`): a chave, a intensidade (0 a
  * 100, a opacidade) e a densidade (0 a 100, quanto da área a bruma cobre:
  * tufos esparsos embaixo, quase sem buraco em cima). Densidade ausente = 50, o
- * visual de antes dela existir.
+ * visual de antes dela existir. `cor` (`#rrggbb`, `lib/corDoAmbiente.ts`):
+ * ausente = a bruma do período.
  */
 export interface NeblinaDoMapa {
   ligada: boolean
   intensidade: number
   densidade?: number
+  cor?: string
 }
 
 /** Quanto de um efeito de partícula a cena mostra (`lib/particulasDaCena.ts`). */
@@ -46,9 +48,10 @@ export interface ParticulasDaCena {
  * neblina na `forca` (0 a 1) e na `densidade` (0 a 1; ausente = 0,5, o visual
  * de antes dela) debaixo do caminho, por cima do que havia ali; a `borracha`
  * tira `forca` dela (e não tem densidade). `piso` (`NoPiso`): o piso em que o
- * passo foi feito; ausente = térreo.
+ * passo foi feito; ausente = térreo. `cor` (`#rrggbb`, só no pincel): ausente
+ * = a cor de sempre.
  */
-export type PinceladaDeNeblina = NoPiso & { id: string; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: RegionPoint[]; densidade?: number }
+export type PinceladaDeNeblina = NoPiso & { id: string; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: RegionPoint[]; densidade?: number; cor?: string }
 
 /**
  * Os efeitos de partícula da ferramenta Ambiente (`lib/ambiente.ts`). A
@@ -88,7 +91,8 @@ export interface AmbienteDoMapa {
   brasas?: EfeitoNoMapa
   neve?: EfeitoNoMapa
   folhas?: EfeitoNoMapa & { tipo?: TipoDeFolhas }
-  fumaca?: EfeitoNoMapa
+  /** `cor` (`#rrggbb`): fumaça tingida cobre a cena sozinha (não nasce dos fogos). Ausente = a escura de sempre. */
+  fumaca?: EfeitoNoMapa & { cor?: string }
   relampago?: FrequenciaDoRelampago
   /** `false` = sem o som da chuva. */
   somDaChuva?: boolean
@@ -96,5 +100,5 @@ export interface AmbienteDoMapa {
   chaoMolha?: boolean
 }
 
-/** Um passo do pincel do Ambiente: o passo da neblina com o efeito dele. */
+/** Um passo do pincel do Ambiente: o passo da neblina com o efeito dele. A `cor` só vale na fumaça. */
 export type PinceladaDeAmbiente = PinceladaDeNeblina & { efeito: EfeitoDoAmbiente }

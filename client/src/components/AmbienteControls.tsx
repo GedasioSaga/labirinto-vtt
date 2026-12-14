@@ -7,6 +7,7 @@ import {
   INTENSIDADE_MAX,
   INTENSIDADE_MIN,
   chaoMolhaLigado,
+  corDaFumaca,
   efeitoDoMapa,
   nomeDaIntensidade,
   nomeDoVento,
@@ -23,7 +24,11 @@ import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 import type { DirecaoDoVento, EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
+import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
 import { Toggle } from './Toggle'
+
+/** A amostra de "Normal": a bruma clara do dia e a fumaça escura de sempre. */
+const COR_DE_SEMPRE = { neblina: '#e0e6eb', fumaca: '#363534' } as const
 
 const NOMES: Record<EfeitoDoPainel, string> = {
   neblina: 'Neblina',
@@ -207,6 +212,14 @@ function MapaInteiroDaNeblina() {
           Pouca: tufos soltos, com buracos. Muita: cobre quase tudo.
         </p>
       </div>
+      <EscolhaDeCorDoAmbiente
+        rotulo="Cor"
+        cor={neblina.cor ?? null}
+        semCor="Normal"
+        corDeSempre={COR_DE_SEMPRE.neblina}
+        disabled={!neblina.ligada}
+        onChange={(cor) => setNeblinaDoMapa({ ligada: true, intensidade: neblina.intensidade, densidade: neblina.densidade, cor }, 'cor')}
+      />
     </>
   )
 }
@@ -271,12 +284,23 @@ function MapaInteiroDoEfeito({ efeito }: { efeito: EfeitoDoAmbiente }) {
           ))}
         </div>
       )}
+      {efeito === 'fumaca' && (
+        <EscolhaDeCorDoAmbiente
+          rotulo="Cor"
+          cor={corDaFumaca({ ambiente }) ?? null}
+          semCor="Normal"
+          corDeSempre={COR_DE_SEMPRE.fumaca}
+          disabled={!atual.ligada}
+          dica="Com cor, a fumaça vira um gás rente ao chão, na cena inteira, mesmo com fogo no mapa."
+          onChange={(cor) => setAmbiente({ fumaca: { ligada: true, intensidade: atual.intensidade, cor } }, 'fumaca-cor')}
+        />
+      )}
     </>
   )
 }
 
 function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temPintada: boolean }) {
-  const { modo, tamanho, forca, densidade, setModo, setTamanho, setForca, setDensidade } = usePincelDaNeblina()
+  const { modo, tamanho, forca, densidade, cor, setModo, setTamanho, setForca, setDensidade, setCor } = usePincelDaNeblina()
   const apagarNeblina = useMapStore((s) => s.apagarTodaANeblinaPintada)
   const apagarEfeito = useMapStore((s) => s.apagarTodoOAmbientePintado)
   const tamanhoId = useId()
@@ -343,6 +367,17 @@ function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temP
             onChange={(event) => setDensidade(Number(event.target.value))}
           />
         </div>
+      )}
+      {(efeito === 'neblina' || efeito === 'fumaca') && (
+        <EscolhaDeCorDoAmbiente
+          rotulo="Cor do pincel"
+          cor={cor}
+          semCor="Normal"
+          corDeSempre={COR_DE_SEMPRE[efeito]}
+          disabled={borracha}
+          dica="Vale para o que você pintar daqui em diante. O que já está pintado fica como está."
+          onChange={setCor}
+        />
       )}
       {temPintada && (
         <button

@@ -28,6 +28,11 @@ uniform float uNoite;
 uniform vec4 uCaixaDoPincel;
 uniform sampler2D uPincel;
 uniform sampler2D uSeco;
+// FUMAÇA TINGIDA (lib/corDoAmbiente.ts): a cor do mapa inteiro (w = 1 quando há) e a do pincel,
+// pré-multiplicada pela força (uGasDoPincel = 1 quando alguma pincelada tem cor).
+uniform vec4 uGas;
+uniform float uGasDoPincel;
+uniform sampler2D uPincelDaCor;
 out vec2 vLocal;
 out vec2 vMundo;
 out vec4 vParam;
@@ -161,14 +166,31 @@ void main() {
   } else {
     // Fumaça: um novelo escuro que sobe devagar, cresce e vai com o vento.
     float t = fase;
-    float sobe = mix(50.0, 110.0, h4);
-    desl = vec2(uVento.x * 160.0 * t + sin(t * 3.0 + h1 * 6.2832) * 6.0, -sobe * t + uVento.y * 90.0 * t);
-    float r = mix(6.0, 10.0, h5) * (1.0 + 1.6 * t);
-    meio = vec2(r * 1.3 + uPx);
-    alfa = existe * smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.55, 1.0, t)) * mix(0.25, 0.45, I);
     float g = mix(0.16, 0.26, h2);
     cor = vec3(g, g * 0.97, g * 0.95);
-    par = vec4(r, 0.0, 0.0, 0.0);
+    // Tingida, ela é GÁS: o novelo é largo, quase não sobe e fica rente ao chão, um por cima do outro.
+    // Cada um num tom da cor (um pouco mais claro ou mais escuro), para a nuvem não ficar chapada.
+    float gas = 0.0;
+    float tom = mix(0.78, 1.06, h2);
+    if (vDoPincel > 0.5) {
+      if (uGasDoPincel > 0.5) {
+        vec4 c = textureLod(uPincelDaCor, (L - uCaixaDoPincel.xy) * uCaixaDoPincel.zw, 0.0);
+        if (c.a > 0.004) {
+          gas = clamp(c.a / max(pin, 0.004), 0.0, 1.0);
+          cor = mix(cor, min(c.rgb / c.a * tom, vec3(1.0)), gas);
+        }
+      }
+    } else if (uGas.w > 0.5) {
+      gas = 1.0;
+      cor = min(uGas.rgb * tom, vec3(1.0));
+    }
+    float sobe = mix(mix(50.0, 110.0, h4), mix(6.0, 22.0, h4), gas);
+    desl = vec2(uVento.x * 160.0 * t + sin(t * 3.0 + h1 * 6.2832) * mix(6.0, 16.0, gas), -sobe * t + uVento.y * 90.0 * t);
+    float r = mix(mix(6.0, 10.0, h5) * (1.0 + 1.6 * t), mix(58.0, 96.0, h5) * (1.0 + 0.5 * t), gas);
+    meio = vec2(r * 1.3 + uPx);
+    alfa = existe * smoothstep(0.0, mix(0.2, 0.35, gas), t) * (1.0 - smoothstep(0.55, 1.0, t)) * mix(0.25, 0.45, I);
+    // O gás leva para o pixel o quanto é gás e o pedaço de ruído dele, que escorre devagar.
+    par = vec4(r, gas, h1 * 37.0 + uTempo * 0.05, h4 * 41.0);
     forma = 6;
   }
   vec2 local = aPosition * meio;
@@ -202,6 +224,12 @@ uniform sampler2D uPincel;
 uniform sampler2D uSeco;
 uniform sampler2D uAr;
 out vec4 finalColor;
+float acaso(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float ruido(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(acaso(i), acaso(i + vec2(1.0, 0.0)), f.x), mix(acaso(i + vec2(0.0, 1.0)), acaso(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main() {
   vec2 m = vMundo / uMundo;
   float fora = (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0) ? 1.0 : 0.0;
@@ -267,6 +295,13 @@ void main() {
   } else {
     float d = length(vLocal) / max(vParam.x, 0.001);
     float c = pow(max(0.0, 1.0 - d), 1.6);
+    if (vParam.y > 0.0) {
+      // Gás: a borda rasga e o miolo tem falhas, para a nuvem não ler como bolinha.
+      vec2 q = vLocal / max(vParam.x, 0.001) * 2.1 + vParam.zw;
+      float n = ruido(q) * 0.62 + ruido(q * 2.3 + 5.1) * 0.38;
+      float nuvem = smoothstep(1.0, 0.1, d + (n - 0.5) * 1.5) * (1.0 - smoothstep(0.85, 1.25, d)) * mix(0.45, 1.0, n);
+      c = mix(c, nuvem, vParam.y);
+    }
     prem = vCor * c;
     al = c;
   }

@@ -56,6 +56,8 @@ export interface Hazard {
   kind: HazardKind
   /** Ids das salas tomadas, sem repetição, na ordem em que entraram. */
   roomIds: string[]
+  /** A cor da zona (`#rrggbb`), que vai junto quando ela avança. Ausente = a cor do perigo. */
+  cor?: string
 }
 
 /**

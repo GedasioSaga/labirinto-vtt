@@ -428,7 +428,7 @@ function recorteDoGrupo(
         if (pointInRing({ x: t.x, y: t.y }, room.points)) hazardsHere.push({ tokenId: t.id, kind: hazard.kind })
       }
       if (!sentRooms.has(room.id) || !isShapeVisible(interiorSamples(room.points, room.points))) continue
-      hazards.push({ kind: hazard.kind, points: room.points.map((p) => ({ x: p.x, y: p.y })) })
+      hazards.push({ kind: hazard.kind, points: room.points.map((p) => ({ x: p.x, y: p.y })), ...(hazard.cor === undefined ? {} : { cor: hazard.cor }) })
     }
   }
   // MEMÓRIA POR FICHA: um olho por anel da ficha (com escuro são vários, `visionByTokenSent`);

@@ -71,6 +71,11 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       // CARIMBOS (`lib/carimbos.ts`): o objeto novo muda a camada deles, sem mexer em forma nenhuma.
       state.map.carimbos,
       state.map.carimbosImportados,
+      // ZONA DE PERIGO, GATILHO DE ÁREA e ESTEIRA: pintam a sala sem mexer nela. Fora daqui,
+      // o perigo posto (ou a cor dele) só aparecia no mestre no próximo zoom ou edição.
+      state.map.hazards,
+      state.map.gatilhos,
+      state.map.conveyors,
       // ITEM QUE ILUMINA (`lib/luzDoItem.ts`): acender o item da mochila muda só a
       // ficha, que não está nesta lista; a lista lembrada só muda quando o claro muda.
       luzesDosItensLembradas(state.map),

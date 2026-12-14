@@ -1,5 +1,6 @@
 import type { Hazard, HazardKind, MapData, Region, RegionPoint, Wall } from '../types/map'
 import { isDoorPassable } from './collision'
+import { comCorOuNada, lerCorDoAmbiente, numeroDaCor } from './corDoAmbiente'
 import { pointInRing, signedArea } from './floorContour'
 import { mapaDoPiso, pisoDe } from './pisos'
 
@@ -34,6 +35,12 @@ export const HAZARD_COLORS: Record<HazardKind, number> = {
   fumaca: 0x8f8f8f,
   vapor: 0xd6e6ec,
   agua: 0x3f7fbf,
+}
+
+/** A cor que se pinta: a escolhida pelo mestre ou a do perigo. */
+export function corDoPerigo(perigo: { kind: HazardKind; cor?: string }): number {
+  const cor = lerCorDoAmbiente(perigo.cor)
+  return cor === undefined ? HAZARD_COLORS[perigo.kind] : numeroDaCor(cor)
 }
 
 /** Opacidade do preenchimento: lê-se o perigo e ainda se lê o chão embaixo. */
@@ -111,10 +118,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Uma zona lida do disco, ou `null` se a forma não fecha. Sala repetida sai. */
 function readHazard(raw: unknown): Hazard | null {
   if (!isRecord(raw)) return null
-  const { id, kind, roomIds } = raw
+  const { id, kind, roomIds, cor } = raw
   if (typeof id !== 'string' || id === '' || !isHazardKind(kind) || !Array.isArray(roomIds)) return null
   const rooms = [...new Set(roomIds.filter((r): r is string => typeof r === 'string' && r !== ''))]
-  return rooms.length === 0 ? null : { id, kind, roomIds: rooms }
+  return rooms.length === 0 ? null : { id, kind, roomIds: rooms, ...comCorOuNada(cor) }
 }
 
 /**
@@ -162,6 +169,17 @@ export function setRoomHazard(map: MapData, roomId: string, kind: HazardKind | n
   return withHazards(
     map,
     without.map((h) => (h === target ? { ...h, roomIds: [...h.roomIds, roomId] } : h)),
+  )
+}
+
+/** A cor da zona desta sala (`null` = volta à do perigo). A mesma cor, ou sala sem perigo, devolve o MESMO mapa. */
+export function setRoomHazardColor(map: MapData, roomId: string, cor: string | null): MapData {
+  const atual = hazardOfRoom(map, roomId)
+  const nova = cor === null ? undefined : lerCorDoAmbiente(cor)
+  if (atual === null || atual.cor === nova) return map
+  return withHazards(
+    map,
+    hazardsOf(map).map((h) => (h === atual ? { id: h.id, kind: h.kind, roomIds: h.roomIds, ...comCorOuNada(nova) } : h)),
   )
 }
 
@@ -252,6 +270,8 @@ export function advanceHazard(map: MapData, hazardId: string): MapData {
 /** O que o painel da Sala mostra: o perigo dela, o tamanho da zona e se o próximo passo muda algo. */
 export interface RoomHazardState {
   kind: HazardKind | null
+  /** A cor escolhida para a zona; `null` = a do perigo. */
+  cor: string | null
   hazardId: string | null
   roomCount: number
   canAdvance: boolean
@@ -259,9 +279,10 @@ export interface RoomHazardState {
 
 export function roomHazardState(map: MapData, roomId: string): RoomHazardState {
   const hazard = hazardOfRoom(map, roomId)
-  if (hazard === null) return { kind: null, hazardId: null, roomCount: 0, canAdvance: false }
+  if (hazard === null) return { kind: null, cor: null, hazardId: null, roomCount: 0, canAdvance: false }
   return {
     kind: hazard.kind,
+    cor: hazard.cor ?? null,
     hazardId: hazard.id,
     roomCount: hazardRooms(map, hazard).length,
     canAdvance: advanceHazard(map, hazard.id) !== map,
@@ -270,7 +291,7 @@ export function roomHazardState(map: MapData, roomId: string): RoomHazardState {
 
 /** Tudo que o MESTRE vê pintado: cada sala tomada, com o perigo dela. */
 export function hazardAreas(map: MapData): PlayerHazard[] {
-  return hazardsOf(map).flatMap((h) => hazardRooms(map, h).map((r) => ({ kind: h.kind, points: r.points })))
+  return hazardsOf(map).flatMap((h) => hazardRooms(map, h).map((r) => ({ kind: h.kind, points: r.points, ...comCorOuNada(h.cor) })))
 }
 
 /** Zonas que cobrem o ponto (fogo e fumaça podem se sobrepor por sub-sala). */
@@ -335,12 +356,14 @@ export function newHazardEntries(before: ReadonlyMap<string, HazardEntry> | unde
 }
 
 /**
- * O perigo como o JOGADOR o recebe: só o tipo e o polígono da sala tomada.
+ * O perigo como o JOGADOR o recebe: só o tipo, o polígono da sala tomada e a
+ * cor, quando o mestre escolheu uma.
  * Sem id de zona, sem id de sala — nada que ele não possa ver desenhado.
  */
 export interface PlayerHazard {
   kind: HazardKind
   points: RegionPoint[]
+  cor?: string
 }
 
 function isPoint(value: unknown): value is RegionPoint {
@@ -364,7 +387,7 @@ export function parsePlayerHazards(raw: unknown): PlayerHazard[] | null {
     if (!isRecord(item) || !isHazardKind(item.kind)) return null
     const points = item.points
     if (!Array.isArray(points) || points.length > MAX_HAZARD_POINTS || !points.every(isPoint)) return null
-    out.push({ kind: item.kind, points: points.map((p) => ({ x: p.x, y: p.y })) })
+    out.push({ kind: item.kind, points: points.map((p) => ({ x: p.x, y: p.y })), ...comCorOuNada(item.cor) })
   }
   return out
 }

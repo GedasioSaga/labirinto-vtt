@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js'
-import { HAZARD_COLORS, HAZARD_FILL_ALPHA, type PlayerHazard } from '../lib/hazards'
+import { HAZARD_FILL_ALPHA, corDoPerigo, type PlayerHazard } from '../lib/hazards'
 
 /**
  * ZONA DE PERIGO no mapa — no editor do mestre (todas as salas tomadas) e na
@@ -12,6 +12,6 @@ export function drawHazardAreas(graphics: Graphics, areas: readonly PlayerHazard
   graphics.clear()
   for (const area of areas) {
     if (area.points.length < 3) continue
-    graphics.poly(area.points, true).fill({ color: HAZARD_COLORS[area.kind], alpha: HAZARD_FILL_ALPHA })
+    graphics.poly(area.points, true).fill({ color: corDoPerigo(area), alpha: HAZARD_FILL_ALPHA })
   }
 }
