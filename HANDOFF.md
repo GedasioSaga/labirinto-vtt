@@ -24,6 +24,7 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Agentes:** teto de 5 em voo; hoje 3 raias de arte e o conserto das cenas.
 
 ## Próximos passos
+0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
 1. Plano da rotina: 4ª volta do conselho; aprovado, o programador faz R0.1 (pode ir antes da 0.6.41, inerte), R0.2 só depois da 0.6.41 publicada.
 2. Quando as raias de arte terminarem: encaixar as 80 peças, montar as 16 cenas, fotos e conselho comparando com a imagem do dono.
 3. 0.6.41: tipos, guarda, suíte, campanha, jornada por cliques, conselho. Publicar só com o ok do dono.

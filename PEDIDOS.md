@@ -7,6 +7,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Pausa no mapa novo depois das 30 peças; foco nas mecânicas.** 14/12 15:55, do dono (literal): "depois dessas 30 terminarem, vamos parar um pouco esse mapa, eu já gostei bastnte do que você fez, vamos voltar uma outra hora vamos forcar nas novsa mecanicas e tal e inclusive, você teve mais ideias?"
+  - As três raias terminam as 30 peças que faltam (as 80 ficam desenhadas). Depois, o mapa para: encaixe no catálogo, as 16 cenas, a cópia e a mesa de 4 h ficam para quando ele voltar. O estado fica no `ESTADO.md` da pasta do mapa.
+  - Foco: a rotina de NPC (já em construção, R0.1) e depois as outras mecânicas aprovadas (canhão, som pela porta, mundo, vista) e as ideias de "construir" da lista de imersão (6, 9, 10, 13 a 17), mais as ideias novas que ele escolher.
+
 - **Chega de protótipo: construir no programa.** 14/12 15:34, do dono (literal): "Eu gostei de todos já, já não é necessário mais fazer prototipo só vamos gastar tokens a toa então já pode começar ir fazendo no programa se quiser."
   - A 3ª volta dos protótipos foi parada antes de mudar qualquer página. Os cinco ficam como estão, guardados em `docs/design/imersao/`, como referência da construção.
   - Os defeitos que o conselho achou na última volta de cada um (`vereditos` guardados no scratchpad da sessão, resumidos nos planos de construção) viram requisito da versão no programa. Exemplos: o "foi pega" só depois da decisão do mestre (rotina); a porta trancada que a jogadora vê aberta (mundo); o contorno de "olhar para baixo" e o segredo do andar (vista); a sala que trava (som pela porta).
