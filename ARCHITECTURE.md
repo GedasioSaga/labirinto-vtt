@@ -71,7 +71,9 @@ Subpastas com `CLAUDE.md` próprio, além das da tabela: `lib/batalha/` (regras 
 | `net/` | A sala. `server.rs` (HTTP + WebSocket: serve `player.html`, recebe as mensagens com limite de tamanho e de taxa por conexão), `commands.rs` (comandos `net_*` e eventos `net:message`/`net:peer`), `conexao.rs` (prazos e tetos), `tunnel.rs` (sala pública via `cloudflared`), `media.rs` (mídia por URL), `sons.rs` (áudio liberado por conexão), `animacoes.rs` e `minigames.rs` (baixam os pacotes do GitHub e os servem), `protocolo_minigame.rs` (`minigame://` para as janelas do app). Na Fase 3, o `server.rs` ganhou os submódulos de `net/server/` (`origem.rs`: Origin, Host e o IP que conta; `arquivos.rs`: as rotas de arquivo, mídia, sons e pacotes; `dev.rs`: a página do jogador e o proxy do Vite em `tauri dev`), e os testes de `server.rs`, `commands.rs` e `sons.rs` foram para o `tests.rs` da pasta de mesmo nome. |
 | `nuvem.rs` | Ponte do app com o Lobby. O Service Token fica no Credential Manager do Windows. As partes moram em `nuvem/` (`credencial.rs`, `http.rs`, `rotas.rs`, `midia.rs`, `video.rs`; os testes em `testes.rs`). |
 | `ia.rs` | Assistente do mestre (Gemini). A chave fica no Credential Manager. |
-| `preludio/` | Cópia de segurança no Google Drive: `google.rs` (OAuth com PKCE), `drive.rs`, `copia.rs`, `plano.rs` e o disco da janela (`disco_da_janela.rs`). |
+| `preludio/` | Cópia de segurança no Google Drive: `google.rs` (OAuth com PKCE), `drive.rs`, `copia.rs`, `plano.rs` e o disco da janela (`disco_da_janela.rs`). Só nos testes, `drive_de_mentira.rs` faz o papel do Google. |
+| `pontos/` | Os pontos da campanha (voltar no tempo): `armazem.rs` (guardar, listar, ler), `poda.rs` (limpeza até 500 MB), `lixeira.rs`, `volta.rs` (a troca dos arquivos na abertura), `no_drive.rs` (envio e volta pelo Drive), `comandos.rs` (`pontos_*`). O que entra num ponto está em `escopo.json`, que o teste da campanha também lê. |
+| `registro_de_quedas.rs` | Queda do Rust e erro da sala, gravados em `erros/quedas.log` antes de o app fechar. |
 | `janela_batalha.rs`, `janela_sons.rs`, `janela_preludio.rs`, `visao_jogador.rs` | Abrem as segundas janelas. Só a `main` pode chamar esses comandos. |
 
 Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `net_conexoes.rs` e `net_dev_proxy.rs`.
@@ -100,6 +102,19 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - **Versão do arquivo** (`lib/formatoDosArquivos.ts`): aventura, mapa, `rpg.json`, índice das pastas e índice do acervo de formato mais novo abrem e não gravam por cima; leitura que falhou barra a gravação seguinte. O estado para a tela avisar mora em `stores/soLeituraStore.ts`.
 - **A mesa da sala** (névoa explorada, donos das fichas, notas) vai no `adventure.json`, chave `mesa` (`lib/mesaNoArquivo.ts`, Fase 2). A mesa viva fica em `stores/mesaDaSala.ts`. Mapa solto sem aventura segue no localStorage.
 
+### Voltar no tempo (pontos da campanha)
+- Um **ponto** é um retrato dos arquivos da campanha (mapas, aventura, fichas), sem imagem: `pontos/objetos/` guarda cada conteúdo uma vez, pelo hash, e `pontos/manifestos/`, a lista de cada ponto. Diagrama: `voltar-no-tempo`.
+- **Nasce sozinho**: quem grava a campanha chama `pedirPonto` (`lib/pontos/pedirPonto.ts`) depois que o arquivo já está no disco. O Salvar não espera nem falha pelo ponto.
+- **A ponte** com o Rust é `lib/pontos/ponteDosPontos.ts`. A ordem da volta mora em `doApp/voltarNoTempoDoApp.ts`: parar o Lobby, guardar o estado de agora, marcar a volta e reiniciar.
+- **A troca acontece na abertura**, num plugin do Tauri, antes de qualquer janela ler o disco (`desktop/src-tauri/src/pontos/volta.rs`). Com o app vivo, as stores em memória gravariam o estado novo por cima.
+- **O Lobby não desfaz a volta**: `net/nuvem/` manda as fichas restauradas como mudança do mestre antes de acertar com o site.
+- Arquivo novo que a campanha passe a gravar precisa de regra em `pontos/escopo.json`; sem ela, o teste da campanha reprova.
+- Apagar mapa, foto de ficha ou vídeo leva à lixeira dos pontos (`porNaLixeira`), para a volta trazer as imagens junto.
+
+### Erros em arquivo
+- `lib/registroDeErros.ts`, ligado por `lib/ligarRegistroDeErros.ts` na primeira linha de cada entrada do app, grava erro solto, promessa sem dono, `console.error` e `console.warn` em `erros/erros.log`, na pasta de dados. As janelas extras mandam o erro à `main`, a única com acesso ao disco.
+- A mensagem sai sem caminho do Windows, IP, e-mail, código de sala nem texto de ficha. A página do jogador e o site do Lobby ficam de fora.
+
 ### Protocolo mestre-jogador
 - Transporte: o Rust `net/server.rs` é o WebSocket. Ele entrega `net:message` ao TS do mestre e recebe `net_send`.
 - No mestre, o caminho é este:
@@ -108,7 +123,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
   - `createHostSession` (`net/hostSession.ts`) decide;
   - o roteador `routeMessage` mora em `net/sessao/rotaNaSessao.ts`, e cada tratador, no `net/sessao/<assunto>NaSessao.ts` dele.
 - Tipos: `PlayerMessage` (`net/protocolo/mensagensDoJogador.ts`) e `HostMessage` (`net/protocolo/todasAsMensagensDoMestre.ts`), reexportados por `net/protocol.ts`; `PROTOCOL_VERSION = 1` em `net/protocolo/versaoDoProtocolo.ts`. Mais um `protocoloDo<assunto>.ts` por assunto.
-- A vista vai como `snapshot` (tela cheia) ou `delta`/`view.patch` (`net/viewPatch.ts`).
+- A vista vai como `snapshot` (tela cheia) ou `delta`/`view.patch` (`net/viewPatch.ts`). A lista do grupo também viaja no remendo, para quem avisou que entende (`grupo: true`); página antiga recebe a tela cheia quando o grupo muda.
 - O que lê o fio nos dois lados mora em `lib/fio/`: `validar.ts` (os validadores básicos), `leitorTolerante.ts` (campo opcional torto sai sozinho com aviso; o pacote vale) e `rotaProtegida.ts` (cada mensagem roda isolada: erro vira aviso, sem rollback).
 - No jogador, `player/playerConnection.ts` (`createPlayerConnection`, `handleMessage`) lê e valida; o leitor de cada mensagem mora em `player/conexao/despacho*.ts`, e a vista é aplicada em `player/conexao/telaDoMestre.ts` (`applySnapshot`).
 

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voltar no tempo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #7a8399;
+      --color-rule:    rgba(45,49,66,0.12);
+      --color-accent:  #eb6c36;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Times New Roman', serif;
+      --font-mono:     'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; margin: 0 auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.4vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+    .sub { color: var(--color-muted); font-size: 0.95rem; line-height: 1.55; max-width: 72ch; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 900px; display: block; }
+    .cards { display: grid; grid-template-columns: 1.1fr 1.2fr 0.9fr; gap: 1rem; margin-top: 1.5rem; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card h2 { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--color-ink); }
+    .dot.coral { background: var(--color-accent); }
+    .dot.soft { background: var(--color-soft); }
+    .card ol, .card ul { color: var(--color-muted); font-size: 0.84rem; line-height: 1.55; padding-left: 1.1rem; }
+    .card li { margin-bottom: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.92em; color: var(--color-ink); }
+    @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Processo · 0.6.40 · 14/12/2026</p>
+    <h1>Voltar no tempo</h1>
+    <p class="sub">Cada Salvar deixa um retrato da campanha, o ponto. Na volta, o programa guarda o estado de agora, fecha e só troca os arquivos na abertura seguinte, antes de qualquer janela ler o disco.</p>
+
+    <div class="diagram">
+    <svg viewBox="0 0 1128 504" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="voltar-no-tempo-title voltar-no-tempo-desc">
+      <title id="voltar-no-tempo-title">Voltar no tempo</title>
+      <desc id="voltar-no-tempo-desc">O mestre salva ou abre a campanha, o programa pede um ponto e ele fica no disco, com cópia no Google Drive; quando o mestre escolhe uma data, o programa guarda o estado de agora como outro ponto, reinicia, troca os arquivos da campanha pelos do ponto e manda as fichas restauradas ao Lobby.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Faixas -->
+      <text x="24" y="80" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">O MESTRE</text>
+      <text x="24" y="220" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">O PROGRAMA</text>
+      <text x="24" y="376" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">OS ARQUIVOS</text>
+      <line x1="24" y1="136" x2="1104" y2="136" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+      <line x1="24" y1="304" x2="1104" y2="304" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+
+      <!-- Setas (antes das caixas) -->
+      <path d="M216,112 V174" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M296,220 H376 Q384,220 384,228 V334" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="392" y="264" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="412" y="273" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GRAVA</text>
+      <path d="M368,376 H298" fill="none" stroke="#2e5aa8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+      <rect x="316" y="356" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="336" y="365" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CÓPIA</text>
+      <path d="M648,112 V174" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M648,256 V334" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="656" y="280" width="80" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="696" y="289" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GUARDA O AGORA</text>
+      <path d="M728,216 H750" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M832,256 V334" fill="none" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+      <rect x="840" y="280" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="860" y="289" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TROCA</text>
+      <path d="M728,376 H750" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M912,216 H934" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- O mestre -->
+      <rect x="136" y="48" width="160" height="64" rx="6" fill="#f5f5f5"/>
+      <rect x="136" y="48" width="160" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="216" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Salvar ou abrir</text>
+      <text x="216" y="96" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">o ponto nasce sozinho</text>
+      <rect x="568" y="48" width="160" height="64" rx="6" fill="#f5f5f5"/>
+      <rect x="568" y="48" width="160" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="648" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Escolher a data</text>
+      <text x="648" y="96" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">em Carregar Mapa</text>
+
+      <!-- O programa -->
+      <rect x="136" y="176" width="160" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="136" y="176" width="160" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="216" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Pedir o ponto</text>
+      <text x="216" y="224" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">o Salvar não espera</text>
+      <text x="216" y="244" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">lib/pontos/</text>
+      <rect x="568" y="176" width="160" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="568" y="176" width="160" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="648" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Preparar a volta</text>
+      <text x="648" y="224" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">para o Lobby e guarda</text>
+      <text x="648" y="244" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">voltarNoTempoDoApp.ts</text>
+      <rect x="752" y="176" width="160" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="752" y="176" width="160" height="80" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+      <text x="832" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Reiniciar</text>
+      <text x="832" y="224" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">antes de abrir janela</text>
+      <text x="832" y="244" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">src-tauri/src/pontos/volta.rs</text>
+      <rect x="936" y="176" width="168" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="936" y="176" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1020" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Acertar com o Lobby</text>
+      <text x="1020" y="224" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">as fichas restauradas</text>
+      <text x="1020" y="244" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">net/nuvem/</text>
+
+      <!-- Os arquivos -->
+      <rect x="136" y="336" width="160" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="136" y="336" width="160" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="216" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Google Drive</text>
+      <text x="216" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">sem as imagens</text>
+      <text x="216" y="404" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">pontos/no_drive.rs</text>
+      <rect x="368" y="336" width="360" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="368" y="336" width="360" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="548" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Pontos da campanha</text>
+      <text x="548" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">mapas, aventura e fichas; cada conteúdo uma vez só</text>
+      <text x="548" y="404" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">pontos/manifestos/ · pontos/objetos/</text>
+      <rect x="752" y="336" width="160" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="752" y="336" width="160" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="832" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Campanha no disco</text>
+      <text x="832" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">igual à data escolhida</text>
+      <text x="832" y="404" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">maps/ · pastas/ · index.json</text>
+
+      <!-- Legenda -->
+      <line x1="24" y1="448" x2="1104" y2="448" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="24" y="476" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGENDA</text>
+      <rect x="108" y="468" width="16" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="132" y="477" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">O PASSO QUE MUDA A CAMPANHA</text>
+      <line x1="316" y1="472" x2="344" y2="472" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="352" y="477" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">NO COMPUTADOR</text>
+      <line x1="472" y1="472" x2="500" y2="472" stroke="#2e5aa8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+      <text x="508" y="477" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">PELA INTERNET, SÓ COM A CONTA LIGADA</text>
+    </svg>
+    </div>
+
+    <div class="cards">
+      <section class="card">
+        <h2><span class="dot"></span>Quanto tempo um ponto dura</h2>
+        <ul>
+          <li>Ficam os 20 últimos e o último de cada noite por 30 dias.</li>
+          <li>Os pontos ocupam até 500 MB. Passou disso, sai o mais velho.</li>
+          <li>O ponto de antes de uma volta nunca sai sozinho.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2><span class="dot coral"></span>O que volta e o que fica</h2>
+        <ul>
+          <li>Voltam os mapas, a aventura e as fichas, byte a byte.</li>
+          <li>Mapa criado depois da data fica.</li>
+          <li>Cena nova dentro de um mapa antigo sai, e fica no ponto de antes da volta.</li>
+          <li>Imagem de mapa apagado espera numa lixeira e volta junto.</li>
+          <li>Prelúdio e contas dos jogadores não entram.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2><span class="dot soft"></span>Se algo dá errado</h2>
+        <ul>
+          <li>Sala aberta: a volta é recusada.</li>
+          <li>Faltou luz no meio: a abertura seguinte continua de onde parou.</li>
+          <li>Erro na troca: a campanha volta inteira ao estado de antes.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
