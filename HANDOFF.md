@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 17:05.
+Atualizado em 14/12/2026 21:05.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -11,12 +11,12 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 
 | Item do goal | Situação |
 |---|---|
-| 1. 80 peças | 50 desenhadas (pasta do mapa, `ver-agora.html`). Três raias desenhando as 30 que faltam: casas, superfícies e canhões (workflows `wf_e5284cd4-78f`, `wf_ba3ea6c5-908`, `wf_37e3c9f2-68f`) |
+| 1. 80 peças | 76 de 80: superfícies e casas prontas (casas com 3 pendências anotadas no work state "mapa-novo": relógio emblema lento, cuba lenta de perto, linha de 1 px no cadinho). Canhões 6/10, raia `wp6uu6ypp` (run `wf_37e3c9f2-68f`). Depois: refazer `ver-agora.html` e pausar o mapa |
 | 2. 16 cenas | 3 cenas consertadas (`wf_690a4bdf-b6f`: 6 consertados, 5 melhoraram; a câmera da chegada é do programa, `player/arrivalCamera.ts`). Faltam as outras 13; pausado pelo dono |
 | 3. 0.6.41 | Atmosfera pronta e aprovada: névoa e gás (`276280766`, `1b2567880`), luz com ritmo e objeto que brilha e faz som (`162a55364`). Faltam as peças, a suíte e a campanha |
 | 4 e 5. Cópia e mesa de 4 h | Não começaram |
 | 6. Protótipos | Fechado pelo dono em 14/12: gostou dos cinco e mandou parar de prototipar. Guardados em `docs/design/imersao/` (`c8ad1ba1f`); os defeitos do conselho viraram requisito em `docs/planos/imersao/O-QUE-O-CONSELHO-PEDIU.md` |
-| 7 a 9. Rotina (0.6.42) | Plano em `docs/planos/imersao/ROTINA-ARQUITETURA.md` (4 voltas do conselho; a 4ª liberou o R0.1). **R0.1 commitado em `aaddfbfdc`** (motor da gente, relógio de 200 ms, inerte); verificador conferindo. **R0.2a em construção** (programador-frontend: `genteParaJogador`, id opaco, campo `vida`, página antiga). R0.2b (rev por conexão) só depois da 0.6.41 publicada |
+| 7 a 9. Rotina (0.6.42) | R0.1 `aaddfbfdc`+`72ace0e18`; R0.2a `c943917e7`+TV `943d6a232`; R0.3 `2874e43b9`..`1e7faf9bb` (vazamentos da auditoria fechados, vidaSecreta 21/21). **Medida no navegador passa: cabem 80**, mestre e jogadora 16,8 ms p95, maior tarefa 82 ms (`docs/desempenho/rotina-r03/RELATORIO.md`). Falta: tique de 2 cenas 9,3 ms > 8 (otimizador fazendo o degrau 3 só na gente de fundo), R0.4 no WebView2, conselho do R0 |
 | 10. Outros protótipos | Depois da rotina, um por vez: canhão, som pela porta, mundo (pino e objetos), vista |
 
 - **Contrato da 0.6.41:** `docs/planos/imersao/C1-ATMOSFERA.md`.
@@ -24,11 +24,14 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Agentes:** teto de 5 em voo; às 17:05, 3 raias de arte, o verificador do R0.1 e o programador do R0.2a.
 - **Sobras do R0.1, para o R1:** o botão "Pausar NPCs" (`npcsAndando.ts`) não enxerga a vida; o apito e o "Pular para o posto" (`planejarRotina`) ainda movem ficha com vida; a versão do formato do mapa não subiu; ficha com vida fora de toda Sala fica parada, sem teste; o relógio anda todas as cenas carregadas, não só as com jogador.
 
+- **Comporta (pedido de 19:39):** commits `6f1a4235a`, `c7b6b1da8`; conselho volta 1 NEGOU com 6 impedimentos; o construtor está consertando (provas em `docs/design/comporta/`). Volta 2 em seguida.
+- **Disco:** o hook do graphify refazia o grafo inteiro a cada commit e comia ~10 GB por um tempo; o `graph.json` corrompido foi posto de lado (`graphify-out/graph.json.corrompido-20261214`) e o grafo novo saiu às 20:03.
+
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
 1. Rotina: conferir o R0.1; terminar o R0.2a; depois R0.3 (boneco e peso) e R0.4 (WebView2, 5 jogadoras, fora de foco), números ao dono no formato "Cabem X...". O texto do R0.2b e do R0.3 ainda pede a 5ª volta do conselho, ou o limite de 2 voltas se o dono aceitar.
 2. Quando as raias de arte terminarem: encaixar as 80 peças, montar as 16 cenas, fotos e conselho comparando com a imagem do dono.
-3. 0.6.41: tipos, guarda, suíte, campanha, jornada por cliques, conselho. Publicar só com o ok do dono.
+3. 0.6.41 (o dono disse "preparar agora" às 20:57): esperar a comporta aprovada e o degrau 3 terminarem (ninguém editando `client/src`), então suíte nível 2, teste da campanha, jornada por cliques, conselho. Publicar só com o ok dele.
 4. Mapa na cópia da campanha; mesa de 4 h.
 
 **Para o dono decidir:**
