@@ -33,8 +33,9 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 1. **Esperar o "pode publicar" do dono.** Com ele: `git push -u origin release/0.6.40` no worktree `../labirinto-release`, depois `tmp/rel-0.6.40/montar.ps1` com `--publicar` acrescentado ao comando (o script compila de novo, uns 12 min). Notas prontas em `tmp/rel-0.6.40/notas.md`. Se a main andar antes disso, a branch não muda sozinha: ela leva só o que foi provado.
 2. Depois de publicar: apagar as 3 junções `node_modules` do worktree, removê-lo e limpar o disco.
 3. Mapa novo: o `ESTADO.md` da pasta dele diz onde parou. As peças dele entram no catálogo na 0.6.41, separadas da 0.6.40.
-4. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
-5. **Para o dono decidir:**
+4. Próxima direção pelo conselho: `docs/planos/nenhuma-noite-se-perde/PROXIMA-DIRECAO.md`, com o texto do /goal pronto. Nada começou; espera o dono colar.
+5. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
+6. **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
    - 2 pastas em `.claude/worktrees` que não estão registradas, e 3 worktrees com trabalho fora da main;
    - 82 branches fora da main (as da zona oculta foram refeitas na main, e as antigas seguem guardadas);
@@ -49,7 +50,7 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 - Lista de cenas do mestre: com a linha no topo da lista, a barrinha de atalhos dela cobre o nome, e o clique cai em "Recado".
 - `girassol` aparece duas vezes no pacote de animações (2 avisos no console do mestre).
 - O Pixi avisa `[BindGroup] a 'textureSource' was destroyed while still bound to a shader` dezenas de vezes ao salvar e trocar de cena. Já existia antes; o arquivo de erros só o deixou à vista.
-- **Memória do Windows sobe sem parar:** em 30 min de luta (passar a vez, andar e aproximar o mapa), o programa inteiro foi de 1.536 para 2.060 MB, cerca de 19 MB por minuto. A parte do JavaScript fica parada (78 para 82 MB), então o aumento está fora dela, provavelmente em imagem de vídeo. Numa mesa de 4 horas pode pesar: candidata a próxima investigação.
+- **Memória do Windows sobe na luta, cada vez menos:** em 30 min o programa inteiro foi de 1.536 para 2.060 MB. Do minuto 2 ao 12 foram 26 MB por minuto; do 12 ao 22, 17; do 22 ao 29, 13. A parte do JavaScript fica parada (78 para 82 MB). O roteiro passa a vez e gira o zoom sem parar, com 1,5 s de pausa, ritmo que nenhuma mesa tem. Antes de consertar, falta medir o app parado, em ritmo de gente e por processo.
 - Salvar o mapa em outra pasta não leva a imagem de item que está dentro de baú nem a figura própria dos desafios (`client/src/lib/midiaDaPasta.ts:105`). Visto só no código.
 - Voltar no tempo: escolher a data do último Salvar, sem nada mudado, reinicia à toa (não perde nada). Sons e regras do campo mudados menos de 0,4 s antes do reinício não entram. Um mapa apagado que nenhum ponto viu fica 7 dias na lixeira da pasta, mas nenhuma tela o traz de volta.
 

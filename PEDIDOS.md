@@ -28,6 +28,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   **14/12 06:17** os 6 itens provados e mostrados na conversa, a suíte completa verde e a 0.6.40 **montada, sem publicar**. Falta o "pode publicar", a parte do dono (roteiro de 20 min, ligar o Drive, marcar a mesa) e o aceite. Provas no `HANDOFF.md`.
 
+  **14/12 06:23** conselho rodado no fim da etapa, pela regra do dono de 13/12. Direção: "A próxima noite aguenta". Texto do próximo /goal em docs/planos/nenhuma-noite-se-perde/PROXIMA-DIRECAO.md; ele cola se quiser. Nada começou.
+
   DECISÃO DO CLAUDE:
   - as provas por cliques rodam num app montado do mesmo código, com outro identificador e outra pasta de dados. O app instalado abre sempre a campanha de verdade, e os testes só podem tocar a cópia.
 
