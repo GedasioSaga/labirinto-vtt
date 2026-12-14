@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 13/12/2026 23:59.
+Atualizado em 14/12/2026 02:24.
 
 ## Objetivo
 Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em 13/12 às 23h29):
@@ -9,20 +9,31 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 2. **Mapa novo** (pedido de 13/12 às 23h27, literal fora do repo, no `PEDIDO.md` da pasta do mapa em `~/jogos/`): arte em Opus max com o conselho, no máximo 3 testes ao todo. Ideia que não seja objeto nem textura só vai para `IDEIAS.md` de lá, e ele só recebe a lista quando perguntar. Repo público: nada do mapa nem dos segredos dele aqui.
 
 ## Estado atual
+
+| Item do goal | Situação em 14/12 às 02h24 |
+|---|---|
+| 1. 0.6.39 por cliques | **Feito**: 7 de 7 (`tmp/noite-0640/provas/quatro.cjs`) |
+| 2. Voltar no tempo | Rust `7fa90ae02`, gatilhos `785d89473`, Lobby `b4c54b736` e a ordem da volta `002000f26` na main. Salvar medido: sem acréscimo. Falta fechar a tela (`screens/VoltarNoTempo.tsx`, em construção) e rodar a prova por cliques, já escrita: `tmp/noite-0640/provas/voltar.cjs <exe>` |
+| 3. Pontos no Drive | **Feito**: `302f7dfc2`, 12 testes com o Drive simulado |
+| 4. Erros em arquivo | **Feito**: `8da423dd9`. Provocados no app empacotado, na janela do mestre e na da batalha (`provas/erro.cjs`) |
+| 5. Tela inteira | **Feito**: `379f9f75f` e `73294f0c2`. De 18 (51 no começo) para 0 em 140 passos |
+| 6. Medidas | Roteiro pronto e ensaiado na 0.6.39 (`tmp/noite-0640/provas/medidas.cjs <exe> [quais] [minutos]`). A rodada que vale é a da 0.6.40 |
+
 - **Plano do goal:** `docs/planos/nenhuma-noite-se-perde/PLANO.md` (decisões, contrato Rust/TypeScript, ondas) e os três detalhes ao lado.
-- **Onda 0 feita, sem compilar:** `desktop/src-tauri/src/pontos/` (guardar, listar, limpar, lixeira e volta na abertura, 55 testes escritos). Compila quando a suíte da 0.6.39 acabar.
-- **Provas por cliques:** `tmp/noite-0640/` (cópia da campanha em `%APPDATA%\com.labirinto.noite`, sem a pasta `nuvem` de propósito; driver e roteiro em `provas/`). O app de prova é montado sem Google e com outro identificador.
-- **0.6.39 publicada em 13/12 às 22:26, com a trava.** Plano, auditorias, medidas e roteiro em `docs/planos/consertos-0.6.39/`.
-- **Plano de arrumação** (`docs/planos/arrumacao-2026-12/PLANO.md`): fases 0 a 3 publicadas e suíte completa fechada. A Fase 4 é regra permanente, no `CLAUDE.md` da raiz.
+- **App de prova:** `tmp/noite-0640/` (cópia da campanha em `%APPDATA%\com.labirinto.noite`, sem a pasta `nuvem` de propósito). `montar-app.sh <código> <id> <nome> <saída>` monta sem Google e com outro identificador. O driver fica em `provas/comum.cjs`.
+- **0.6.39 publicada em 13/12 às 22:26, com a trava.** A suíte completa dela fechou: ver Evidência.
 - **Vermelhos aceitos:** 7, todos do Meio-Termo lento para pintar (`client/e2e/vermelhas-conhecidas.json`; motivos em `docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md`).
 - **Cópia da campanha:** `Documentos\Labirinto-copias\2026-12-13-antes-da-0.6.39`.
-- **Disco:** piso de 8 GB antes de trabalho pesado. A suíte do fim usou uns 4 GB e devolveu.
-- **Windows Update:** reinicia sozinho fora do horário ativo (8h às 2h). Pausar antes de trabalhar de madrugada.
+- **Disco:** piso de 8 GB antes de trabalho pesado (15 GB livres às 01h38).
+- **Windows Update:** reinicia sozinho fora do horário ativo (8h às 2h). Se cair, retome por este arquivo.
 
 ## Próximos passos
-1. Ondas 1 a 4 do plano: compilar a parte Rust; Lobby, disco e gatilhos; Drive simulado, tela e tela inteira; erros em arquivo; roteiro por cliques, medidas, suíte e a 0.6.40 montada.
-2. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
-3. **Para o dono decidir:**
+1. Receber a tela de voltar no tempo: conferir, `tsc`, guarda, `conferir-repo-publico.cjs` e só então push.
+2. Refazer o app de prova com o código final: `git archive HEAD` em `tmp/noite-0640/src040`, `montar-app.sh` com o identificador `com.labirinto.noite40` e, com `LAB_ID_PROVA=com.labirinto.noite40`, rodar `voltar.cjs`.
+3. As medidas do item 6 na 0.6.40, com 30 min de memória (`provas/medidas.cjs`).
+4. Suíte completa, 0.6.40 montada sem publicar, documentos e diagramas.
+5. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
+6. **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
    - 2 pastas em `.claude/worktrees` que não estão registradas, e 3 worktrees com trabalho fora da main;
    - 82 branches fora da main (as da zona oculta foram refeitas na main, e as antigas seguem guardadas);
@@ -31,6 +42,11 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
    - peças do Meio-Termo lentas para pintar: otimizar as piores ou ter limite por tamanho;
    - a pergunta repetida das alterações ao sair sem salvar;
    - atributo exato de NPC nos dados 3D, terreno alto e porta secreta: suspeitas da auditoria (`VAZAMENTOS.md`).
+
+## Achados pequenos, sem conserto ainda
+- Tela do jogador a 1280 px, com 1 combatente visível: "Registro" e "vez fora da sua vista" passam da borda do cartão da luta.
+- Lista de cenas do mestre: com a linha no topo da lista, a barrinha de atalhos dela cobre o nome, e o clique cai em "Recado".
+- `girassol` aparece duas vezes no pacote de animações (2 avisos no console do mestre).
 
 ## Limites aceitos na 0.6.39
 - O vulto chega ao jogador com o mesmo código interno que a ficha tinha à luz.
@@ -41,16 +57,19 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 ## Para publicar a próxima
 Antes de compilar, `node scripts/conferir-repo-publico.cjs`. Depois: worktree `../labirinto-release`, 3 junções `node_modules` (raiz, client, lobby/nuvem), bump, push da branch e `tmp/rel-0.6.39/orquestra.ps1` como modelo. Apagar as junções antes de `git worktree remove`.
 
-Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` repete só a unidade, 35 min). Ela regrava imagens em `docs/`: devolver com `git restore`. Não editar `client/src` enquanto a etapa do navegador roda.
+Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` repete só a unidade, 35 min). Ela regrava imagens em `docs/`: devolver com `git restore`. Não editar `client/src` nem varrer o disco (`du`) enquanto a etapa do navegador roda. Um spec sozinho precisa de `LAB_NAVEGADOR` apontando para o `chrome.exe` do `chromium-1243`.
 
 ## Critério de pronto
 Os 6 itens do /goal com a saída mostrada na conversa, a 0.6.40 montada sem publicar, e o mapa novo aberto e conferido no programa.
 
 ## Evidência
-- Zona oculta e vazamentos, vermelho antes e verde depois: zona 19 falhas e depois 373 de 373; a segunda auditoria, 17 falhas no mapa e 19 na batalha, e depois 236 de 236 e 116 de 116. Saídas em `tmp/consertos-0639/provas/`.
-- Velocidade (`VELOCIDADE-RESULTADO.md`, 5 rodadas de cada lado): arrastar sala no mapa de 1.321 paredes, 1.675 para 229 ms; arrastar ficha com 4 na mesa, 453 para 109 ms (1.321) e 167 para 65 ms (442).
-- Suíte completa, 13/12 18:56 a 21:13: 11 falhas fora da lista, todas consertadas. Depois, sobre o código final: unidade 23.659 de 23.659, desempenho 210 de 210, os 2 arquivos de navegador 22 de 22 (21:32 a 22:09).
-- `rtk proxy npx tsc --noEmit`, 13/12 21:32: exit 0, no app e nos testes de navegador.
-- `node scripts/guarda-do-codigo.cjs`, 13/12 22:10: 0 arquivos acima de 1.000 linhas, 0 imports proibidos, GUARDA OK.
-- `--so-trava`, 13/12 22:10: exit 0. Com `TRAVA_SIMULAR_FALHA=1`: "nada foi publicado", exit 1.
-- v0.6.39: orquestra "22:26:49 R1 FIM exit=0"; release no GitHub com 4 arquivos; `latest.json` 0.6.39; instalador respondendo 200; site do Lobby no ar.
+- **Salvar do maior mapa, 14/12 02:15** (1.321 paredes, 1,4 MB, 10 vezes): 0.6.39 mediana 466 ms e pior 507 ms; 0.6.40 com o ponto mediana 447 ms e pior 540 ms. 12 pontos em 20 MB.
+- **Erros em arquivo, 14/12 02:12:** `2026-12-14 02:12:44 | 0.6.40 | main | erro | TypeError: prova do item 4: erro provocado` e `2026-12-14 02:12:50 | 0.6.40 | batalha | erro | RangeError: …` em `%APPDATA%\com.labirinto.noite40\erros\erros.log`.
+- **Tela inteira, 14/12:** `"depois":{"token.move.accepted":140,"patch":243,"token.move.rejected":29}`, 0 telas cheias. Área da rede: 2.555 testes passaram.
+- **Pontos no Drive, 14/12 01:42:** `cargo test --lib pontos::no_drive`: 12 passaram, 0 falharam.
+- **Item 1, 14/12 01:13:** 7 de 7 no app da 0.6.39 sobre a cópia. Ida pelo pino 1,2 s e volta 0,7 s; janela nativa abriu em 0,4 s e a vez mudou em 0,3 s; F5 devolveu o mapa em 0,4 s; queda de 30 s voltou em 9,4 s com a vez certa. Fotos em `tmp/noite-0640/provas/saida/`.
+- **Suíte completa da 0.6.39, 13/12 22:29 a 14/12 00:50** (`tmp/triagem/suite-0639-completa.log`): tipos 0 erros; unidade 23.659; navegador 910 passaram e 1 caiu; tempo 124 passaram e 7 conhecidas; desempenho 210. A que caiu (dança pela rede) coincidiu com uma varredura de disco minha. Repetida sozinha às 01:19: "4 passed (4.2m)".
+- **Pontos no Rust:** `cargo test --lib` 217 passaram e 1 ignorado; clippy limpo. Na cópia da campanha (72 arquivos, 17,5 MB): primeiro ponto 309 ms, salvar com 1 mapa mudado 91 a 120 ms, volta na abertura 988 ms, 21 pontos em 51 MB.
+- **Gatilhos e Lobby:** 265 de 265 na área dos gatilhos, 79 de 79 em `src/net/nuvem`.
+- **Ensaio das medidas na 0.6.39, 01:27:** trocar de cena 385 ms na primeira ida e 152 ms nas seguintes; passar a vez 169 ms; 5 entradas juntas, 1,8 s cada e maior trava do mestre de 72 ms.
+- Consertos da 0.6.39 (zona oculta, vazamentos, velocidade): `docs/planos/consertos-0.6.39/`.
