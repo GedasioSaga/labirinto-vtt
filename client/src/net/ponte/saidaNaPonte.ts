@@ -5,6 +5,7 @@
  * esquecer da tela de quem saiu. Falha de envio vira aviso, nunca silêncio.
  * Saiu do `createHostBridge` (Fase 3).
  */
+import { comAVisaoNoFio } from '../../lib/fogFilter'
 import { useMiraNaMesa } from '../../stores/batalha/miraNaMesa'
 import type { HostResult, HostSession } from '../hostSession'
 import { midiasDaMensagem } from '../liberacaoDosSons'
@@ -88,7 +89,8 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
     // Todo recorte e toda leitura passam por aqui: o painel Pistas acompanha
     // o que SAI (recebeu) e o que o jogador abriu (leu), sem esperar nada.
     notifyPinCluesIfChanged()
-    const envios = result.outbound.map(({ clientId, msg }) => sendToClient(clientId, msg, gzipClients.has(clientId)))
+    // A visão sai em pixel inteiro (`lib/nevoa/visaoNoFio.ts`): o espelho acima e a sessão ficam com a exata.
+    const envios = result.outbound.map(({ clientId, msg }) => sendToClient(clientId, comAVisaoNoFio(msg), gzipClients.has(clientId)))
     // E5b dos itens: a resposta da mochila (fora do `HostMessage`) vai na mesma fila da conexão, depois do resto.
     const daMochila = result.respostaDaMochila
     if (daMochila !== undefined) envios.push(sendToClient(daMochila.clientId, daMochila.msg, gzipClients.has(daMochila.clientId)))

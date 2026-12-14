@@ -92,8 +92,8 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   // O mapa aberto e as cenas de fundo: o snapshot dos jogadores lê os dois.
   useEffect(() => subscribeToPlayerWorldChanges(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // GENTE DE FUNDO (R0.2a): o passo da gente não muda o mapa; o tique da vida leva a gente nova a quem a vê.
-  // Quem não vê ninguém, ou não lê a vida, não recebe nada (`net/vidaNoHost.ts`). O tique difunde NA HORA
-  // (`notifyVidaChanged`): a vida sai colada no tique, e o próximo tique só arma depois (`stores/vidaStore.ts`).
+  // Quem não vê ninguém, ou não lê a vida, não recebe nada (`net/vidaNoHost.ts`). O tique difunde logo depois
+  // dele (`notifyVidaChanged`): a vida sai colada no tique, e o próximo tique só arma depois (`stores/vidaStore.ts`).
   useEffect(
     () =>
       useVidaStore.subscribe((state, previous) => {

@@ -266,5 +266,20 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
   /** O broadcast agendado que ainda não saiu (`null` = nenhum). */
   const lerPendingBroadcast = () => pendingBroadcast
 
-  return { cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast }
+  /**
+   * O TIQUE DA VIDA (R0.3): a vida difunde na tarefa logo depois do tique, não dentro dele. Colada no tique, sem o
+   * atraso de até 50 ms do `scheduleBroadcast` (que fazia dois tiques caírem no mesmo segundo); fora da tarefa do
+   * tique, para a conta dele (`medidasDaVida.tiqueMs`) e a tarefa longa do mestre não levarem os recortes juntos.
+   */
+  let difusaoDaVida: ReturnType<typeof setTimeout> | null = null
+  const difundirDepoisDoTique = () => {
+    cancelPendingBroadcast()
+    if (difusaoDaVida !== null) return
+    difusaoDaVida = setTimeout(() => {
+      difusaoDaVida = null
+      broadcastNow()
+    }, 0)
+  }
+
+  return { cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast, difundirDepoisDoTique }
 }

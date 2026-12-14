@@ -63,6 +63,7 @@ import { inOrOnRing, olharesDaVisao, pisoDoGrupo, raioDoOlho, soLuzesAcesas } fr
 export { fichasNaVisaoDeBaixo, olharesDaVisao, type OwnTokenElsewhere, ownTokensInView, pisoDoGrupo, pisoDoJogador, playerEyeTokens, raioDoOlho } from './nevoa/olhos'
 // GENTE DE FUNDO (R0.2a): a lista compacta da gente à vista da jogadora, com o número sorteado.
 export { type AvisosDaVidaNoFio, vidaParaJogador } from './nevoa/vidaParaJogador'
+export { comAVisaoNoFio, visaoInteira } from './nevoa/visaoNoFio'
 export { aparenciaDoFigurante, type FiguranteNoFio, genteParaJogador, type NumerosDaGente, POSICAO_POR_CASA, PASSOS_DO_ANGULO, SEM_NUMEROS } from './nevoa/genteParaJogador'
 import { faseDasCamadasEDosOlhos } from './nevoa/faseDasCamadasEDosOlhos'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'

@@ -106,7 +106,7 @@ function acertarRelogio(): void {
 }
 
 /**
- * O próximo tique conta do FIM deste, e o tique difunde na hora (`notifyVidaChanged` da ponte): entre duas saídas da
+ * O próximo tique conta do FIM deste, e o tique difunde logo depois dele (`notifyVidaChanged` da ponte): entre duas saídas da
  * vida para a mesma jogadora passam sempre mais de `PASSO_DA_VIDA_MS`, e nenhum segundo leva 6 (escada do R0.3,
  * degrau 1; com o `setInterval`, o tique atrasado por uma tarefa longa e o seguinte na hora caíam no mesmo segundo).
  */

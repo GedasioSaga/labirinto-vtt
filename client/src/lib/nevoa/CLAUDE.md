@@ -75,6 +75,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
     R0.3" (a mesa com a tenda e a mesma sem ela dão a ela o mesmo cone e a mesma onda; piso; origem escondida;
     custo relativo).
 
+- `visaoNoFio.ts` (R0.3, envio menor): a `vision` da tela inteira e do `patch` sai em pixel inteiro do mundo, sem
+  o ponto repetido (`comAVisaoNoFio`). Só no fio: quem chama é `net/ponte/saidaNaPonte.ts`, depois do espelho das
+  janelas; a sessão, o recorte e os patches seguem com a visão exata, e a visão vai sempre inteira, sem erro somado.
+
 ## As fases de `recorteDoGrupo`
 
 `recorteDoGrupo` (no fogFilter.ts) chama as fases em ordem. Cada fase é uma

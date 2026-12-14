@@ -344,6 +344,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     clearLoanTimer,
     armLoanTimer,
     lerPendingBroadcast,
+    difundirDepoisDoTique,
   } = criarDifusaoNaPonte({
     deps,
     toastSink,
@@ -772,9 +773,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     ...metodosDaLargada,
 
     notifyVidaChanged() {
-      // O tique da vida (`stores/vidaStore.ts`): a vida sai colada no tique, e o próximo só arma depois dele.
-      cancelPendingBroadcast()
-      broadcastNow()
+      // O tique da vida (`stores/vidaStore.ts`): a vida sai logo depois do tique, e o próximo só arma depois dele.
+      difundirDepoisDoTique()
     },
 
     notifyPeriodoChanged() {
