@@ -123,13 +123,13 @@ struct Leitura {
     avisos: Avisos,
 }
 
-fn agora_ms() -> u64 {
+pub(crate) fn agora_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |desde| u64::try_from(desde.as_millis()).unwrap_or(u64::MAX))
 }
 
-fn como_u64(valor: usize) -> u64 {
+pub(crate) fn como_u64(valor: usize) -> u64 {
     u64::try_from(valor).unwrap_or(u64::MAX)
 }
 
@@ -145,11 +145,11 @@ where
 }
 
 /// Um caminho de preparo/ (já conferido por `plano::caminho_seguro`) no disco.
-fn no_disco(raiz: &Path, caminho: &str) -> PathBuf {
+pub(crate) fn no_disco(raiz: &Path, caminho: &str) -> PathBuf {
     caminho.split('/').fold(raiz.to_path_buf(), |pasta, parte| pasta.join(parte))
 }
 
-fn hash_do_arquivo(caminho: &Path) -> std::io::Result<String> {
+pub(crate) fn hash_do_arquivo(caminho: &Path) -> std::io::Result<String> {
     let mut arquivo = std::fs::File::open(caminho)?;
     let mut hasher = Sha256::new();
     let mut pedaco = vec![0_u8; PEDACO_DE_LEITURA];
@@ -498,7 +498,7 @@ async fn montar(
     Ok((baixados, do_pc))
 }
 
-fn renomear(de: &Path, para: &Path) -> std::io::Result<()> {
+pub(crate) fn renomear(de: &Path, para: &Path) -> std::io::Result<()> {
     let mut resultado = std::fs::rename(de, para);
     for espera in ESPERAS_DA_TROCA_MS {
         if resultado.is_ok() {

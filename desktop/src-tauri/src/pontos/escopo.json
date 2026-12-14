@@ -1,0 +1,38 @@
+{
+  "formato": 1,
+  "entra": [
+    { "padroes": ["maps/**/*.json"], "motivo": "mapas, cenas, aventura (mesa, donos, névoa, notas), batalha salva, sons da aventura e tentativas nas fechaduras" },
+    { "padroes": ["pastas/**/*.json"], "motivo": "as pastas de mapas, as fichas (rpg.json), as condições, as etiquetas e as notas de migração" },
+    { "padroes": ["itens/itens.json"], "motivo": "o acervo de itens e habilidades" },
+    { "padroes": ["tokens/acervo.json"], "motivo": "a lista do acervo de tokens (as fotos ficam de fora)" },
+    { "padroes": ["documentos/documentos.json"], "motivo": "a biblioteca de documentos" },
+    { "padroes": ["livros/*/catalogo.json"], "motivo": "o catálogo de cada sistema" },
+    { "padroes": ["sons/sons.json", "sons/migracao.json"], "motivo": "a biblioteca de sons e a nota do que já migrou: as duas voltam juntas, senão um som apagado reaparece" },
+    { "padroes": ["sistemas/*.json"], "motivo": "os sistemas de RPG criados ou importados" },
+    { "padroes": ["puzzles/puzzles.json"], "motivo": "os puzzles do mestre" },
+    { "padroes": ["batalha/regras-do-campo.json"], "motivo": "a biblioteca de regras do campo" },
+    { "padroes": ["cutscenes.json"], "motivo": "a lista de cutscenes (os vídeos ficam de fora)" }
+  ],
+  "fora": [
+    { "padroes": ["nuvem/**"], "motivo": "a fila e a revisão são do servidor do Lobby: voltar a base traria a ficha nova de volta" },
+    { "padroes": ["contas/**"], "motivo": "tem credencial de jogador: não vai ao Drive e um PIN antigo não pode voltar a valer" },
+    { "padroes": ["preparo/**", "preludio-copia/**"], "motivo": "o Prelúdio já tem a cópia dele no Google Drive" },
+    { "padroes": ["chat/**"], "motivo": "só acrescenta: voltar no tempo perderia conversa" },
+    { "padroes": ["recuperacao/**"], "motivo": "a cópia de recuperação é da sessão aberta, não da campanha salva" },
+    { "padroes": ["pontos/**"], "motivo": "os próprios pontos" },
+    { "padroes": ["midia/**"], "motivo": "imagem, áudio e vídeo da mesa: o nome é o hash do conteúdo, e nada ali muda depois de gravado" },
+    { "padroes": ["animacoes/**", "minigames/**"], "motivo": "pacotes baixados e assinados: o app busca de novo" },
+    { "padroes": ["livros/ia.json", "livros/jogadores-vistos.json"], "motivo": "preferência do app e lista de quem já entrou: não são da campanha" },
+    { "padroes": ["alcances-propostos.json", "requisitos-propostos.json"], "motivo": "propostas geradas por script, lidas uma vez pela tela de conferência" },
+    { "padroes": ["**/*.anterior", "**/*.invalido", "**/*.antes-*", "**/*.tmp"], "motivo": "cópias de serviço de cada gravação: os pontos fazem esse papel" },
+    { "padroes": ["**/desktop.ini", "**/Thumbs.db"], "motivo": "arquivos que o Windows cria" },
+    {
+      "padroes": ["**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.webp", "**/*.gif", "**/*.svg", "**/*.avif", "**/*.mp3", "**/*.ogg", "**/*.wav", "**/*.m4a", "**/*.flac", "**/*.mp4", "**/*.webm"],
+      "motivo": "imagem, áudio e vídeo: o pedido é ponto sem imagens; as do que foi apagado vão para a lixeira"
+    }
+  ],
+  "lixeira": [
+    { "padroes": ["maps/*"], "tipo": "pasta", "motivo": "o mapa apagado leva as imagens dele" },
+    { "padroes": ["tokens/*", "midia/*"], "tipo": "arquivo", "motivo": "a foto do token e o vídeo da cutscene apagados" }
+  ]
+}

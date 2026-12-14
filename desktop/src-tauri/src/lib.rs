@@ -7,6 +7,7 @@ pub mod janela_preludio;
 pub mod janela_sons;
 pub mod net;
 pub mod nuvem;
+pub mod pontos;
 pub mod preludio;
 pub mod visao_jogador;
 
@@ -40,6 +41,8 @@ fn grant_fs_access(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        // Voltar no tempo: termina a volta marcada antes de a primeira janela ler o disco.
+        .plugin(pontos::plugin())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         // Atualização pelo GitHub: o updater só aceita pacote assinado pela
@@ -56,6 +59,7 @@ pub fn run() {
         .manage(ia::IaEstado::default())
         .manage(nuvem::NuvemEstado::default())
         .manage(preludio::PreludioEstado::default())
+        .manage(pontos::PontosEstado::default())
         .invoke_handler(tauri::generate_handler![
             grant_fs_access,
             net::commands::net_start_room,
@@ -117,7 +121,15 @@ pub fn run() {
             preludio::comandos::preludio_copia_fazer,
             preludio::comandos::preludio_copia_listar,
             preludio::comandos::preludio_copia_restaurar,
-            preludio::comandos::preludio_espaco_livre
+            preludio::comandos::preludio_espaco_livre,
+            // Voltar no tempo: só a janela main, e só o primeiro Labirinto aberto grava.
+            pontos::comandos::pontos_criar,
+            pontos::comandos::pontos_listar,
+            pontos::comandos::pontos_ler,
+            pontos::comandos::pontos_preparar_volta,
+            pontos::comandos::pontos_desistir_da_volta,
+            pontos::comandos::pontos_ultima_volta,
+            pontos::comandos::pontos_por_na_lixeira
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

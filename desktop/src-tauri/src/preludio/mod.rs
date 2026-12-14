@@ -45,12 +45,12 @@
 //! `disco`, `vazio`, `pedido_invalido`, `copia_invalida`, `copia_incompleta`.
 
 pub mod comandos;
-mod copia;
-mod disco;
+pub(crate) mod copia;
+pub(crate) mod disco;
 pub mod disco_da_janela;
 mod drive;
 mod google;
-mod plano;
+pub(crate) mod plano;
 mod rede;
 
 use serde::Serialize;

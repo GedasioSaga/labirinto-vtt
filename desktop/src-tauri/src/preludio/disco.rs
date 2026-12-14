@@ -13,7 +13,7 @@ use super::{erro_disco, ErroPreludio};
 /// Bytes livres para este usuário (respeita cota de disco) no volume de `caminho`.
 /// Se `caminho` ainda não existe (primeira vez do app), mede pela pasta mais
 /// próxima que existe, que fica no mesmo disco.
-pub(super) fn espaco_livre_em(caminho: &Path) -> Result<u64, ErroPreludio> {
+pub(crate) fn espaco_livre_em(caminho: &Path) -> Result<u64, ErroPreludio> {
     let existente = caminho
         .ancestors()
         .find(|pasta| pasta.is_dir())
