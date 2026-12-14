@@ -183,7 +183,7 @@ mod testes {
         for (suja, limpa) in [
             (r"não abriu C:\Users\Fulano De Tal\maps\a b.json (os error 5)", "não abriu [caminho] (os error 5)"),
             (r#"Os { path: "C:\\Users\\fulano.silva\\x.json", code: 5 }"#, r#"Os { path: "[caminho]", code: 5 }"#),
-            ("sem resposta de 192.168.0.12:7777, conta fulano@exemplo.com\nfim", "sem resposta de [ip] conta [e-mail] fim"),
+            ("sem resposta de 192.168.0.12:7777, conta fulano@example.com\nfim", "sem resposta de [ip] conta [e-mail] fim"),
         ] {
             assert_eq!(limpar(suja), limpa);
         }

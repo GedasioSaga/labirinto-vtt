@@ -139,7 +139,7 @@ it('caminho, endereço, IP e e-mail saem da mensagem', async () => {
     ['Failed to load http://asset.localhost/C%3A%5CUsers%5Cfulano%5Cfundo.png', 'Failed to load [endereço]'],
     ['Failed to fetch dynamically imported module: http://tauri.localhost/assets/livro.js', 'Failed to fetch dynamically imported module: /assets/livro.js'],
     ['sem resposta de 192.168.0.12:7777 nem de fe80::1c2:abcd', 'sem resposta de [ip] nem de [ip]'],
-    ['a conta fulano.silva+mesa@exemplo.com.br saiu', 'a conta [e-mail] saiu'],
+    ['a conta fulano.silva+mesa@example.com saiu', 'a conta [e-mail] saiu'],
   ]
   for (const [mensagem] of casos) lancar(new Error(mensagem))
   expect((await linhas()).map((linha) => linha.split(' | ')[4])).toEqual(casos.map(([, limpa]) => `Error: ${limpa}`))
