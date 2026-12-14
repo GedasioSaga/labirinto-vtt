@@ -48,6 +48,11 @@ O estado vivo do app do mestre, em stores zustand.
   - `batalhaSalvaNaMesa.ts` guarda a batalha salva.
 - Batalha Dragon Ball: `batalhaDBTStore.ts`.
 - Arena: `arenaStore.ts` e `arenaDBTStore.ts`.
+- NPCs que andam sozinhos, todos com relógio de 200 ms e o mesmo motor de caminhos (`motorDosNpcs`, de `rotinaAndandoStore.ts`), parados pela `pausaDosNpcsStore`:
+  - `rotinaAndandoStore.ts` (a rotina por estado do mundo) e `patrulhaAndandoStore.ts` (a ronda);
+  - `vidaStore.ts` (rotina de NPC, R0.1): as fichas com `vida` e os figurantes da gente de fundo (`MapData.gente`). O passo é de `lib/vida/` (puro). Num tique, cada cena muda o mapa UMA vez, por `applyPlayerChange` (aberta) ou `applyPlayerChangeToBackgroundScene` (fundo), fora do Ctrl+Z. Os figurantes moram só aqui: nunca no mapa, no desfazer, no arquivo nem no Recuperar. O relógio só liga com vida numa cena carregada; o `main.tsx` importa a store (só o app do mestre).
+  - **Um dono por ficha:** a rotina e a patrulha pulam a ficha com vida (`paradasComAsFichasComVida`, `lib/vida/naCena.ts`); sem vida, recebem o mesmo conjunto de antes. Ficha com vida nova que outra store mexa entra nesse pulo.
+  - O tique da vida, como o da rotina, troca o `map`: a sessão fica por salvar, a cópia de recuperação grava no máximo a cada 10 s (`recoveryAutosave.ts`, o timer não recomeça a cada mudança) e a vigia da mesa (`doApp/vigiaDaMesa.ts`) só olha durante a volta no tempo.
 - Dezenas de stores pequenas, uma por assunto: `toastStore`, `somStore`, `cutscenesStore`, `documentosStore`, `iaStore`, `nuvemStore`...
 - `*Subscription.ts`: assinaturas finas que o Pixi usa para redesenhar só o que mudou.
 

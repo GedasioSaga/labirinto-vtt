@@ -1,0 +1,328 @@
+import type { MapData, Token } from '../../../types/map'
+import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
+import { comprimentoDe } from '../../caminhamento/busca'
+import { raioDaFicha } from '../../caminhamento/daFicha'
+import { folgaDaParede } from '../../caminhamento/malha'
+import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
+import { mapaDoPiso } from '../../pisos'
+import { cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida, sortearPontoNaSala } from '../sala'
+import {
+  CORPO_DO_FIGURANTE,
+  type Figurante,
+  MAIOR_PASSO_DA_VIDA_MS,
+  type Ponto,
+  type Sorte,
+  TETO_DE_GENTE_POR_CENA,
+  VELOCIDADE_DO_FIGURANTE,
+  virar,
+} from '../tipos'
+
+/**
+ * O PASSO DA GENTE DE FUNDO (R0.1), o `Gente.passo` do protótipo
+ * (`docs/design/imersao/rotina/gente.js`) no modo "passeia": cada figurante anda até um
+ * ponto sorteado da sala da área dele, espera ali e sorteia outro. Quem está perto
+ * empurra: as fichas forte, os outros figurantes de leve, achados por uma grade de casas
+ * (nunca todos contra todos). O passo nunca sai da sala nem cruza parede (`sala.ts`).
+ * O caminho sai do motor dos NPCs (`lib/caminhamento/`, a agenda), preso à sala pela
+ * máscara e sem abrir porta.
+ *
+ * Puro: o mapa, o relógio e a sorte entram por parâmetro; sai a lista nova (a de
+ * entrada não muda). A cena tem teto de `TETO_DE_GENTE_POR_CENA`.
+ */
+
+export interface EntradaDaGente {
+  sceneId: string
+  /** O mapa da cena no começo do tique. */
+  map: MapData
+  figurantes: readonly Figurante[]
+  /** O id do próximo figurante que nascer. */
+  proximoId: number
+  /** Agora, em ms do relógio dos NPCs. */
+  agora: number
+  /** Quanto tempo o tique anda, em ms (até `MAIOR_PASSO_DA_VIDA_MS`). */
+  dtMs: number
+  sorte: Sorte
+  motor: MotorDosNpcs
+}
+
+export interface PassoDaGente {
+  figurantes: Figurante[]
+  proximoId: number
+}
+
+/** O tique anda em pedaços deste tamanho: o empurrão e a parede são conferidos a cada um. */
+const SUBPASSO_MS = 100
+/** Mais perto que isto do canto, em casas, ele passa ao seguinte. */
+const PERTO_DO_CANTO = 0.2
+/** Fichas empurram até a borda delas mais isto, em casas (o `0.84` do protótipo para a ficha de uma casa). */
+const ALCANCE_DA_FICHA = 0.34
+const FORCA_DA_FICHA = 3
+/** Figurante empurra figurante até isto, em casas, de leve. */
+const ALCANCE_DO_FIGURANTE = 0.5
+const FORCA_DO_FIGURANTE = 1.6
+/** Teto do empurrão, em casas por segundo. */
+const EMPURRAO_MAXIMO = 1.5
+/** Quanto ele vira, em radianos por segundo. */
+const GIRO_POR_SEGUNDO = 7
+/** Esperas, em ms: nasce já lá (até 6 s), sem ponto livre (3 s), sem caminho (2 s), no ponto (2 a 9 s). */
+const ESPERA_AO_NASCER_MS = 6000
+const ESPERA_SEM_PONTO_MS = 3000
+const ESPERA_SEM_CAMINHO_MS = 2000
+const ESPERA_NO_PONTO_MIN_MS = 2000
+const ESPERA_NO_PONTO_SORTEIO_MS = 7000
+/** Desiste do alvo depois de 2,5 vezes o tempo do caminho, mais 4 s (o `presoEm` do protótipo). */
+const FOLGA_DO_CAMINHO = 2.5
+const FOLGA_FIXA_MS = 4000
+/** Chave da célula na grade do empurrão. */
+const LARGURA_DA_GRADE = 65536
+
+/** O nome do pedido de caminho do figurante na agenda do motor. */
+export function chaveDoFigurante(sceneId: string, id: number): string {
+  return `gente:${sceneId}:${id}`
+}
+
+/** As áreas que valem: ligadas e com uma Sala de verdade. */
+function areasQueValem(map: MapData): Map<string, { area: AreaDeGente; sala: SalaDaVida }> {
+  const out = new Map<string, { area: AreaDeGente; sala: SalaDaVida }>()
+  for (const area of map.gente ?? []) {
+    if (!(area.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) || out.has(area.id)) continue
+    const sala = salaDaVida(map, area.sala)
+    if (sala !== null) out.set(area.id, { area, sala })
+  }
+  return out
+}
+
+/** Quem fica: área viva, até a quantidade dela e até o teto da cena. Quem sai larga o pedido de caminho. */
+function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGente }>): Figurante[] {
+  const porArea = new Map<string, number>()
+  const ficam: Figurante[] = []
+  for (const f of e.figurantes) {
+    const viva = areas.get(f.area)
+    const n = porArea.get(f.area) ?? 0
+    if (viva === undefined || n >= viva.area.quantidade || ficam.length >= TETO_DE_GENTE_POR_CENA) {
+      e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
+      continue
+    }
+    porArea.set(f.area, n + 1)
+    ficam.push({ ...f })
+  }
+  return ficam
+}
+
+/** Quem falta nasce num ponto livre da sala, já lá (espera um pouco antes de andar), até o teto da cena. */
+function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string, { area: AreaDeGente; sala: SalaDaVida }>): number {
+  let proximoId = e.proximoId
+  const folga = folgaDoFigurante(e.map.grid)
+  for (const { area, sala } of areas.values()) {
+    let n = ficam.filter((f) => f.area === area.id).length
+    for (; n < area.quantidade && ficam.length < TETO_DE_GENTE_POR_CENA; n += 1) {
+      const p = sortearPontoNaSala(sala, folga, e.sorte)
+      if (p === null) break
+      ficam.push({
+        id: proximoId,
+        area: area.id,
+        x: p.x,
+        y: p.y,
+        ang: e.sorte() * Math.PI * 2,
+        angAlvo: null,
+        vel: VELOCIDADE_DO_FIGURANTE * (0.8 + e.sorte() * 0.4),
+        alvo: null,
+        caminho: null,
+        proximo: 0,
+        aguardando: false,
+        esperaAte: e.agora + e.sorte() * ESPERA_AO_NASCER_MS,
+        desisteEm: 0,
+      })
+      proximoId += 1
+    }
+  }
+  return proximoId
+}
+
+function folgaDoFigurante(grid: number): number {
+  return folgaDaParede(CORPO_DO_FIGURANTE * grid, grid)
+}
+
+/** Os figurantes por célula da grade (uma casa): o empurrão olha só as 9 em volta. */
+function gradeDe(figurantes: readonly Figurante[], grid: number): Map<number, Figurante[]> {
+  const grade = new Map<number, Figurante[]>()
+  for (const f of figurantes) {
+    const chave = Math.floor(f.x / grid) + Math.floor(f.y / grid) * LARGURA_DA_GRADE
+    const lista = grade.get(chave)
+    if (lista === undefined) grade.set(chave, [f])
+    else lista.push(f)
+  }
+  return grade
+}
+
+/** O empurrão em `f`, em casas por segundo: das fichas do piso (forte) e dos figurantes perto (de leve). */
+function empurrao(f: Figurante, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, grid: number): Ponto {
+  let ex = 0
+  let ey = 0
+  for (const t of fichas) {
+    const dx = (f.x - t.x) / grid
+    const dy = (f.y - t.y) / grid
+    const alcance = raioDaFicha(t, grid) / grid + ALCANCE_DA_FICHA
+    const d = Math.hypot(dx, dy)
+    if (d >= alcance || d < 1e-3) continue
+    ex += (dx / d) * (alcance - d) * FORCA_DA_FICHA
+    ey += (dy / d) * (alcance - d) * FORCA_DA_FICHA
+  }
+  const cx = Math.floor(f.x / grid)
+  const cy = Math.floor(f.y / grid)
+  for (let j = cy - 1; j <= cy + 1; j += 1) {
+    for (let i = cx - 1; i <= cx + 1; i += 1) {
+      for (const o of grade.get(i + j * LARGURA_DA_GRADE) ?? []) {
+        if (o === f) continue
+        const dx = (f.x - o.x) / grid
+        const dy = (f.y - o.y) / grid
+        const d = Math.hypot(dx, dy)
+        if (d >= ALCANCE_DO_FIGURANTE || d < 1e-3) continue
+        ex += (dx / d) * (ALCANCE_DO_FIGURANTE - d) * FORCA_DO_FIGURANTE
+        ey += (dy / d) * (ALCANCE_DO_FIGURANTE - d) * FORCA_DO_FIGURANTE
+      }
+    }
+  }
+  const limitar = (v: number) => Math.max(-EMPURRAO_MAXIMO, Math.min(EMPURRAO_MAXIMO, v))
+  return { x: limitar(ex), y: limitar(ey) }
+}
+
+/** Tenta andar (dx, dy) px; parede ou borda da sala na frente: tenta só um dos eixos (o `tentar` do protótipo). */
+function tentar(f: Figurante, sala: SalaDaVida, dx: number, dy: number, corpo: number): boolean {
+  const de = { x: f.x, y: f.y }
+  const opcoes: Ponto[] = [{ x: f.x + dx, y: f.y + dy }]
+  if (Math.abs(dx) > 1e-4) opcoes.push({ x: f.x + dx, y: f.y })
+  if (Math.abs(dy) > 1e-4) opcoes.push({ x: f.x, y: f.y + dy })
+  for (const para of opcoes) {
+    if (!passoPassa(sala, de, para, corpo)) continue
+    f.x = para.x
+    f.y = para.y
+    return true
+  }
+  return false
+}
+
+/** Pede o caminho até o alvo, preso à sala e sem abrir porta; pega a resposta se ela já saiu. */
+function pedirCaminho(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, orcamento: { resta: number }): void {
+  const { agenda } = e.motor
+  const chave = chaveDoFigurante(e.sceneId, f.id)
+  if (!f.aguardando) {
+    if (f.alvo === null) return
+    const mapa = { walls: sala.paredes, grid: e.map.grid, width: e.map.width, height: e.map.height }
+    agenda.pedir(chave, mapa, CORPO_DO_FIGURANTE * e.map.grid, {
+      de: { x: f.x, y: f.y },
+      para: f.alvo,
+      fichas: [],
+      mascara: (x, y) => dentroDaSala(sala, { x, y }),
+      portaFechadaBarra: true,
+    })
+    f.aguardando = true
+  }
+  if (orcamento.resta > 0) orcamento.resta -= agenda.rodar(orcamento.resta)
+  const resposta = agenda.pegar(chave)
+  if (resposta === undefined) {
+    // O pedido sumiu da agenda (cancelado, o motor trocou): pede de novo no próximo tique.
+    if (!agenda.pendente(chave)) f.aguardando = false
+    return
+  }
+  f.aguardando = false
+  if (resposta.tipo !== 'caminho' || f.alvo === null) {
+    f.alvo = null
+    f.esperaAte = e.agora + ESPERA_SEM_CAMINHO_MS
+    return
+  }
+  f.caminho = resposta.pontos.map((p) => ({ x: p.x, y: p.y }))
+  f.proximo = 0
+  const segundos = comprimentoDe([{ x: f.x, y: f.y }, ...f.caminho]) / (f.vel * e.map.grid)
+  f.desisteEm = e.agora + segundos * 1000 * FOLGA_DO_CAMINHO + FOLGA_FIXA_MS
+}
+
+/** Chegou (ou desistiu): espera no ponto e sorteia outro depois. */
+function pararNoPonto(e: EntradaDaGente, f: Figurante): void {
+  f.alvo = null
+  f.caminho = null
+  f.proximo = 0
+  f.esperaAte = e.agora + (ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS) * (0.7 + e.sorte() * 0.6)
+}
+
+/** Um pedaço do passo de `f`: empurrão, giro e, sem espera, um trecho do caminho. */
+function andarUmPedaco(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, dt: number, orcamento: { resta: number }): void {
+  const g = e.map.grid
+  const corpo = CORPO_DO_FIGURANTE * g
+  const em = empurrao(f, fichas, grade, g)
+  if (em.x !== 0 || em.y !== 0) tentar(f, sala, em.x * dt * g, em.y * dt * g, corpo)
+  if (f.angAlvo !== null) f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, f.angAlvo)))
+  if (e.agora < f.esperaAte) return
+  if (f.alvo === null) {
+    f.alvo = sortearPontoNaSala(sala, folgaDoFigurante(g), e.sorte)
+    f.caminho = null
+    if (f.alvo === null) {
+      f.esperaAte = e.agora + ESPERA_SEM_PONTO_MS
+      return
+    }
+  }
+  if (f.caminho === null) {
+    pedirCaminho(e, f, sala, orcamento)
+    if (f.caminho === null) return
+  }
+  let resta = f.vel * g * dt
+  while (resta > 0) {
+    const canto = f.caminho[f.proximo]
+    if (canto === undefined || e.agora > f.desisteEm) {
+      pararNoPonto(e, f)
+      return
+    }
+    const dx = canto.x - f.x
+    const dy = canto.y - f.y
+    const d = Math.hypot(dx, dy)
+    if (d < PERTO_DO_CANTO * g) {
+      f.proximo += 1
+      continue
+    }
+    const anda = Math.min(resta, d)
+    f.angAlvo = Math.atan2(dy, dx)
+    if (!tentar(f, sala, (dx / d) * anda, (dy / d) * anda, corpo)) {
+      // Barrado (empurrado para fora do caminho, porta fechada no meio): pede outro caminho.
+      f.caminho = null
+      return
+    }
+    resta -= anda
+  }
+}
+
+/** Um tique da gente de uma cena: quem sobra sai, quem falta nasce, e cada um anda `dtMs`. */
+export function passoDaGente(e: EntradaDaGente): PassoDaGente {
+  const areas = areasQueValem(e.map)
+  const figurantes = quemFica(e, areas)
+  const proximoId = nascer(e, figurantes, areas)
+  if (figurantes.length === 0) return { figurantes, proximoId }
+  const orcamento = { resta: e.motor.orcamentoDoTique }
+  const fichasPorPiso = new Map<number, readonly Token[]>()
+  const fichasDoPiso = (piso: number): readonly Token[] => {
+    const achadas = fichasPorPiso.get(piso) ?? mapaDoPiso(e.map, piso).tokens
+    fichasPorPiso.set(piso, achadas)
+    return achadas
+  }
+  const total = Math.min(Math.max(e.dtMs, 0), MAIOR_PASSO_DA_VIDA_MS)
+  // O jogador vê o figurante deslizar em reta de um tique ao outro: a reta do tique inteiro também não cruza parede.
+  const inicio = figurantes.map((f) => ({ x: f.x, y: f.y }))
+  const travado = figurantes.map(() => false)
+  for (let feito = 0; feito < total; feito += SUBPASSO_MS) {
+    const dt = Math.min(SUBPASSO_MS, total - feito) / 1000
+    // As células são as do começo do pedaço (quem anda nele não troca de célula na grade); as posições são as de agora.
+    const grade = gradeDe(figurantes, e.map.grid)
+    figurantes.forEach((f, i) => {
+      const viva = areas.get(f.area)
+      const de = inicio[i]
+      if (viva === undefined || de === undefined || travado[i]) return
+      const antes = { x: f.x, y: f.y }
+      andarUmPedaco(e, f, viva.sala, fichasDoPiso(viva.sala.piso), grade, dt, orcamento)
+      if (!cruzaBarreira(viva.sala, de, f)) return
+      // Contornou a ponta de uma parede dentro do tique: para no pedaço anterior e segue no próximo tique.
+      f.x = antes.x
+      f.y = antes.y
+      travado[i] = true
+    })
+  }
+  return { figurantes, proximoId }
+}

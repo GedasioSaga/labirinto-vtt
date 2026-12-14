@@ -9,6 +9,7 @@ import type { NaCamada, PlayerSecret } from './camadas'
 import type { CarriedItem } from './itens'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
+import type { VidaDaFicha } from './vida'
 
 /**
  * Vida no token — a barra fina SOB ele no mapa ("ninguém sabe quanto falta
@@ -374,6 +375,9 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    *  para jogador nenhum, nem para quem segura a ficha (`lib/fogFilter.ts`).
    *  `undefined` = sem rotina — mapa salvo antes deste campo abre igual. */
   rotina?: RotinaDoNpc
+  /** VIDA (rotina de NPC, R0.1): a ficha anda pelo relógio da vida (`stores/vidaStore.ts`), e a rotina e a patrulha
+   *  antigas a pulam. Do mestre: fica fora do `tokenForPlayer`. `undefined` = sem vida, a ficha de sempre. */
+  vida?: VidaDaFicha
   /**
    * LEVAR FICHA JUNTO: id da ficha que LEVA esta (o ferido carregado, o NPC
    * escoltado). Ela anda junto no arrasto e atravessa o pino de viagem junto.

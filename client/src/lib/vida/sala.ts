@@ -1,0 +1,134 @@
+import type { MapData, Region, Wall } from '../../types/map'
+import { abismosDoMapa } from '../abismoPintado'
+import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
+import { segmentsIntersect } from '../collision'
+import { paredesDoNpc } from '../obstaculosDeObjeto'
+import { mapaDoPiso, pisoDe } from '../pisos'
+import { pointInPolygonInclusive, roomsAt } from '../roomNesting'
+import type { Ponto, Sorte } from './tipos'
+
+/**
+ * A SALA de quem tem vida: onde ele pode pisar e o que o barra. Serve ao figurante
+ * (`gente/passo.ts`) e à ficha com vida (`fichas.ts`). O passo nunca sai do polígono
+ * da sala nem cruza parede, porta fechada, porta trancada, objeto que barra ou beira
+ * de abismo (`paredesDoNpc`, as mesmas do motor dos NPCs).
+ */
+export interface SalaDaVida {
+  readonly sala: Region
+  readonly piso: number
+  readonly grid: number
+  /** As paredes do piso como o motor as vê (com os objetos que barram e os abismos). */
+  readonly paredes: Wall[]
+  /** As que barram o passo agora e ficam perto da sala. */
+  readonly barreiras: readonly Wall[]
+}
+
+/** Longe de tudo: nenhum objeto nem abismo "contém" este ponto, então nenhum sai das paredes do motor. */
+const FORA_DE_TUDO: Ponto = { x: -1e9, y: -1e9 }
+/** Tentativas de sortear um ponto livre na sala (as do protótipo). */
+const TENTATIVAS_DO_SORTEIO = 20
+/** O ponto sorteado cai no meio de uma casa, com este desvio para cada lado, em casas (o protótipo). */
+const DESVIO_NA_CASA = 0.2
+
+/** As barreiras de cada sala, guardadas pela lista de paredes: porta que abre ou fecha troca a lista e refaz. */
+const barreirasGuardadas = new WeakMap<readonly Wall[], Map<string, readonly Wall[]>>()
+
+/** A parede barra o passo agora: parede, janela, porta trancada ou porta fechada. */
+function barraAgora(w: Wall): boolean {
+  const papel = papelDaParede(w)
+  if (papel === 'ignora') return false
+  if (papel === 'porta') return w.door === null || !w.door.open
+  return true
+}
+
+function caixaDe(pontos: readonly Ponto[]): { x1: number; y1: number; x2: number; y2: number } {
+  let x1 = Number.POSITIVE_INFINITY
+  let y1 = Number.POSITIVE_INFINITY
+  let x2 = Number.NEGATIVE_INFINITY
+  let y2 = Number.NEGATIVE_INFINITY
+  for (const p of pontos) {
+    x1 = Math.min(x1, p.x)
+    y1 = Math.min(y1, p.y)
+    x2 = Math.max(x2, p.x)
+    y2 = Math.max(y2, p.y)
+  }
+  return { x1, y1, x2, y2 }
+}
+
+function barreirasDa(sala: Region, paredes: readonly Wall[], grid: number): readonly Wall[] {
+  let porSala = barreirasGuardadas.get(paredes)
+  if (porSala === undefined) {
+    porSala = new Map()
+    barreirasGuardadas.set(paredes, porSala)
+  }
+  const guardadas = porSala.get(sala.id)
+  if (guardadas !== undefined) return guardadas
+  const c = caixaDe(sala.points)
+  const perto = paredes.filter(
+    (w) => barraAgora(w) && Math.max(w.x1, w.x2) >= c.x1 - grid && Math.min(w.x1, w.x2) <= c.x2 + grid && Math.max(w.y1, w.y2) >= c.y1 - grid && Math.min(w.y1, w.y2) <= c.y2 + grid,
+  )
+  porSala.set(sala.id, perto)
+  return perto
+}
+
+/** A sala `salaId` do mapa, pronta para o passo; `null` se ela não existe ou não é Sala. */
+export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined || sala.room === undefined || sala.points.length < 3) return null
+  const piso = pisoDe(sala)
+  const doPiso = mapaDoPiso(map, piso)
+  const paredes = paredesDoNpc(doPiso.walls, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+  return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
+}
+
+/** A Sala mais de dentro onde o ponto está, no piso `piso`; `null` = fora de toda Sala. */
+export function salaOnde(map: MapData, ponto: Ponto, piso: number): string | null {
+  const sala = roomsAt(mapaDoPiso(map, piso).regions, ponto)[0]
+  return sala === undefined ? null : sala.id
+}
+
+/** O ponto está dentro do polígono da sala (a borda conta). */
+export function dentroDaSala(s: SalaDaVida, p: Ponto): boolean {
+  return pointInPolygonInclusive(p, s.sala.points)
+}
+
+/** O ponto está na sala e a pelo menos `folga` px de toda barreira. */
+export function pontoLivre(s: SalaDaVida, p: Ponto, folga: number): boolean {
+  if (!dentroDaSala(s, p)) return false
+  for (const w of s.barreiras) if (distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < folga) return false
+  return true
+}
+
+/** Um ponto livre sorteado na sala (no meio de uma casa, com um desvio); `null` se nenhuma tentativa achou. */
+export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte): Ponto | null {
+  const c = caixaDe(s.sala.points)
+  const g = s.grid
+  for (let k = 0; k < TENTATIVAS_DO_SORTEIO; k += 1) {
+    const x = c.x1 + sorte() * (c.x2 - c.x1)
+    const y = c.y1 + sorte() * (c.y2 - c.y1)
+    const p = { x: (Math.floor(x / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g, y: (Math.floor(y / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g }
+    if (pontoLivre(s, p, folga)) return p
+  }
+  return null
+}
+
+/** A reta de `de` a `para` cruza alguma barreira da sala. */
+export function cruzaBarreira(s: SalaDaVida, de: Ponto, para: Ponto): boolean {
+  for (const w of s.barreiras) if (segmentsIntersect(de, para, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return true
+  return false
+}
+
+/**
+ * O passo de `de` a `para` vale: `para` fica na sala, o passo não cruza barreira, e o
+ * corpo (`corpo` px) não encosta nela — quem já estava mais perto que isso (nasceu
+ * ali, o mestre mexeu na parede) pode se afastar, nunca chegar mais perto. Com a
+ * folga, um passo mais curto que dois corpos nunca corta a ponta de uma parede.
+ */
+export function passoPassa(s: SalaDaVida, de: Ponto, para: Ponto, corpo: number): boolean {
+  if (!dentroDaSala(s, para) || cruzaBarreira(s, de, para)) return false
+  for (const w of s.barreiras) {
+    const longe = distanciaAoTraco(para.x, para.y, w.x1, w.y1, w.x2, w.y2)
+    if (longe < corpo && longe < distanciaAoTraco(de.x, de.y, w.x1, w.y1, w.x2, w.y2)) return false
+  }
+  return true
+}

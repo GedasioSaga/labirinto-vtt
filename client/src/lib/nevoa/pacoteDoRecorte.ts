@@ -216,6 +216,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   tamanhoDaFichaAoEntrar: 'fica',
   ownerId: 'vai',
   scenarioLink: 'vai',
+  // GENTE DE FUNDO (R0.1): as áreas são do mestre; o jogador recebe só a posição recortada (R0.2a, `genteParaJogador`).
+  gente: 'fica',
   movement: 'vai',
   hazards: 'fica',
   perigos: 'vai',

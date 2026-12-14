@@ -17,6 +17,7 @@ import {
 } from '../lib/rotinaAndando'
 import { calarFicha } from '../lib/patrulhaAndando'
 import type { CenaDaRotina, MovimentoDaRotina } from '../lib/rotinaDoNpc'
+import { paradasComAsFichasComVida } from '../lib/vida/naCena'
 import type { MapData } from '../types/map'
 import { periodoDaSessao, subscribeToApito, subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
@@ -173,7 +174,8 @@ export const useRotinaAndandoStore = create<RotinaAndandoState>()((set, get) => 
       const aventura = useAdventureStore.getState()
       const cenas = aventura.cenasDaRotina()
       // ROTINA POR PERÍODO: o período da sessão a cada tique; a troca chega no tique seguinte, sem assinatura.
-      const tique = darPassoDaRotina(cenas, andando, estadosDaAventura(), Date.now(), fixas, motorDosNpcs, periodoDaSessao(aventura))
+      // VIDA (R0.1): a ficha com vida é do relógio da vida; aqui ela fica parada. Sem vida, o mesmo `fixas` de antes.
+      const tique = darPassoDaRotina(cenas, andando, estadosDaAventura(), Date.now(), paradasComAsFichasComVida(fixas, cenas), motorDosNpcs, periodoDaSessao(aventura))
       useAdventureStore.getState().moverFichasDaRotina(tique.movimentos)
       aplicarPortas(tique.portas)
       trocar(tique.andando)

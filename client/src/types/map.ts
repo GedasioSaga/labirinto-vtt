@@ -18,6 +18,7 @@ import type { Desafio } from './mapa/desafios'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
+import type { AreaDeGente } from './mapa/vida'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
@@ -41,6 +42,7 @@ export type { LugarDoDesafio, TipoDoLugarDoDesafio, OutroLugarDoDesafio, QuemCha
 export type { ModoDoPenhasco, AlturaDoPenhasco, TracoDePenhasco, AlturaDoBarranco, MaterialDoBarranco, RiscoDeBarranco, QuadradoAlto, RampaDeBarranco, BrilhoDoAbismo, Abismo, QuadradoDoAbismo, AbismoPintado, BarrancoDoMapa } from './mapa/terreno'
 export type { Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, ParticulasDaCena, PinceladaDeNeblina, EfeitoDoAmbiente, EfeitoNoMapa, TipoDeFolhas, DirecaoDoVento, VentoDaCena, FrequenciaDoRelampago, AmbienteDoMapa, PinceladaDeAmbiente } from './mapa/ambiente'
 export type { PinceladaDeTextura, AlvoDoBalde, AlvoDoBaldePorId, TexturaImportada, Carimbo, CarimboImportado } from './mapa/texturasECarimbos'
+export type { VidaDaFicha, AreaDeGente } from './mapa/vida'
 
 /**
  * Todas as coordenadas e distâncias (x, y, x1/y1/x2/y2, radius) estão em pixels
@@ -203,6 +205,13 @@ export interface MapData {
   tamanhoDaFichaAoEntrar?: number
   ownerId: string | null
   scenarioLink: string | null
+  /**
+   * GENTE DE FUNDO (rotina de NPC, R0.1): as áreas onde figurantes passeiam
+   * (`types/mapa/vida.ts`). Os figurantes vivem em `stores/vidaStore.ts`, nunca
+   * aqui. Ausente = nenhuma, sem linha de migração. NUNCA sai no recorte do
+   * jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).
+   */
+  gente?: AreaDeGente[]
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules
   /**

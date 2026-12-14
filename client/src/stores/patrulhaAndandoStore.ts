@@ -17,6 +17,7 @@ import {
   type PatrulhasAndando,
 } from '../lib/patrulhaAndando'
 import type { CenaDaRotina } from '../lib/rotinaDoNpc'
+import { paradasComAsFichasComVida } from '../lib/vida/naCena'
 import type { MapData } from '../types/map'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
@@ -155,9 +156,10 @@ export const usePatrulhaAndandoStore = create<PatrulhaAndandoState>()((set, get)
     },
     darPasso: () => {
       const { andando, fixas, arrastadas } = get()
-      const paradas = arrastadas.size === 0 ? fixas : new Set([...fixas, ...arrastadas])
       const now = Date.now()
       const cenas = cenasDaPatrulha()
+      // VIDA (R0.1): a ficha com vida é do relógio da vida; aqui ela fica parada. Sem vida, as mesmas paradas de antes.
+      const paradas = paradasComAsFichasComVida(arrastadas.size === 0 ? fixas : new Set([...fixas, ...arrastadas]), cenas)
       // Cada ficha anda na cena onde está agora. A que não está em cena nenhuma (apagada, cena que saiu) para.
       const porCena = new Map<string, Map<string, FichaPatrulhando>>()
       for (const [tokenId, ficha] of andando) {

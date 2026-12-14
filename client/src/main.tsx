@@ -12,6 +12,8 @@ import { registrarGuardarNoCatalogo, registrarNomesNoCatalogo } from './componen
 // Rework das condições (E7/E8): as criadas da pasta chegam aos seletores; o import registra (não depende de outra tela importar).
 import './components/batalha/editor/pecas/condicoesDoApp'
 import './components/batalha/editor/pecas/bestiarioDoApp'
+// ROTINA DE NPC (R0.1): o relógio da vida, só no app do mestre; não liga enquanto nenhum mapa tem vida.
+import './stores/vidaStore'
 import { MidiaDoMestre } from './components/MidiaDoMestre'
 import { voltaDestaAbertura } from './doApp/aberturaDepoisDaVolta'
 import { contarAUltimaVolta } from './doApp/voltarNoTempoDoApp'

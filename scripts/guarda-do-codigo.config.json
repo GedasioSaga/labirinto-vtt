@@ -42,6 +42,16 @@
       ]
     },
     {
+      "id": "vida-pura",
+      "descricao": "lib/vida/ (a cabeça da rotina de NPC) não importa React, Pixi, rede nem store",
+      "de": ["client/src/lib/vida/**"],
+      "pacotesProibidos": ["react", "react-dom", "pixi.js"],
+      "caminhosProibidos": [
+        "client/src/net/**",
+        "client/src/stores/**"
+      ]
+    },
+    {
       "id": "tela-sem-rede",
       "descricao": "tela não importa a rede direto",
       "de": ["client/src/components/**", "client/src/screens/**"],

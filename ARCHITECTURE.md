@@ -61,7 +61,7 @@ Arquivos soltos na raiz:
 | `tipos/` | `rede.ts`: os tipos de `net/` que as telas usam, só `export type` (some no build). Os valores ficam em `servicos/`. Não confundir com `types/`. |
 | `types/` | Tipos do arquivo do mapa. `map.ts` (566 linhas) tem `MapData` e reexporta as peças de `mapa/`, um arquivo por assunto (`fichas.ts` com `Token`, `paredes.ts` com `Wall`, `pinos.ts` com `Pin`, `portas.ts` com `DoorState`...). Importe de `types/map`. `tools.ts` tem as ferramentas. |
 
-Subpastas com `CLAUDE.md` próprio, além das da tabela: `lib/batalha/` (regras da batalha One Piece), `components/batalha/` (telas da batalha do mestre e do jogador), `lib/nevoa/` (o recorte do jogador), `regras/batalha/` e algumas pastas pequenas de partes (`puzzles/doMotor/`, `lib/doRelevo/`...).
+Subpastas com `CLAUDE.md` próprio, além das da tabela: `lib/batalha/` (regras da batalha One Piece), `components/batalha/` (telas da batalha do mestre e do jogador), `lib/nevoa/` (o recorte do jogador), `lib/vida/` (a cabeça da rotina de NPC e da gente de fundo, pura; o relógio é `stores/vidaStore.ts`), `regras/batalha/` e algumas pastas pequenas de partes (`puzzles/doMotor/`, `lib/doRelevo/`...).
 
 ## Mapa de `desktop/src-tauri/src` (Rust)
 
