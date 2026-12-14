@@ -5,7 +5,16 @@ import { decodeExploration, type Exploration, type ExploredWire } from '../../li
 import { cleanFloorLabel } from '../../lib/buildingFloors'
 import { lerLuzDoJogador } from '../../lib/periodo'
 import type { OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
-import { type FiguranteNoFio, GENTE_NO_FIO_MAX } from '../../net/protocoloDaVida'
+import {
+  type AvisosDaVidaNaTela,
+  CASAS_DA_ONDA_MAX,
+  CONES_NO_FIO_MAX,
+  type FiguranteNoFio,
+  GENTE_NO_FIO_MAX,
+  MARCAS_NO_FIO_MAX,
+  ONDAS_NO_FIO_MAX,
+  PONTOS_DO_CONE_MAX,
+} from '../../net/protocoloDaVida'
 import { ehAlturaDoPiso, type TerrenoAlto } from '../../lib/terrenoAlto'
 import { SCENE_PUBLIC_NAME_MAX_LENGTH } from '../../lib/adventure'
 import {
@@ -126,6 +135,44 @@ export function lerGenteDaVida(valor: unknown): FiguranteNoFio[] | null {
     gente.push([Number(n), Number(x), Number(y), Number(ang), Number(aparencia)])
   }
   return gente
+}
+
+const inteiros = (lista: readonly unknown[]): lista is number[] => lista.every((v) => isFiniteNumber(v) && Number.isInteger(v))
+
+/**
+ * R0.3: os cones, as marcas e as ondas da `vida` (`lib/nevoa/vidaParaJogador.ts`). Cada um ausente = nenhum; algum
+ * torto ou acima do teto = `null` (o leitor tolerante avisa e a tela fica com os avisos de antes).
+ */
+export function lerAvisosDaVida(valor: unknown): AvisosDaVidaNaTela | null {
+  if (!isRecord(valor)) return null
+  const { cones = [], marcas = [], ondas = [] } = valor
+  if (!Array.isArray(cones) || !Array.isArray(marcas) || !Array.isArray(ondas)) return null
+  if (cones.length > CONES_NO_FIO_MAX || marcas.length > MARCAS_NO_FIO_MAX || ondas.length > ONDAS_NO_FIO_MAX) return null
+  const lidos: number[][] = []
+  for (const cone of cones) {
+    if (!Array.isArray(cone) || cone.length < 6 || cone.length % 2 !== 0 || cone.length > PONTOS_DO_CONE_MAX * 2 || !inteiros(cone)) return null
+    lidos.push(cone)
+  }
+  const lidas: { tokenId: string; sinal: '?' | '!' }[] = []
+  for (const marca of marcas) {
+    if (!Array.isArray(marca) || marca.length !== 2) return null
+    const [tokenId, sinal]: unknown[] = marca
+    if (typeof tokenId !== 'string' || (sinal !== 0 && sinal !== 1)) return null
+    lidas.push({ tokenId, sinal: sinal === 1 ? '!' : '?' })
+  }
+  const lidasOndas: AvisosDaVidaNaTela['ondas'][number][] = []
+  for (const onda of ondas) {
+    if (!Array.isArray(onda) || onda.length < 5 || onda.length > CASAS_DA_ONDA_MAX + 4 || !inteiros(onda)) return null
+    const [coluna = 0, linha = 0, largura = 0, alcance = 0, ...custos] = onda
+    if (largura <= 0 || alcance <= 0 || custos.length % largura !== 0) return null
+    lidasOndas.push({ coluna, linha, largura, alcance, custos })
+  }
+  return { cones: lidos, marcas: lidas, ondas: lidasOndas }
+}
+
+/** Os avisos da tela: `undefined` quando não há cone, marca nem onda (como a tela sem eles). */
+export function avisosQueValemNaTela(avisos: AvisosDaVidaNaTela | null | undefined): AvisosDaVidaNaTela | undefined {
+  return avisos === null || avisos === undefined || (avisos.cones.length === 0 && avisos.marcas.length === 0 && avisos.ondas.length === 0) ? undefined : avisos
 }
 
 /** Nome de cena que o selo pode mostrar: texto não vazio, no teto do mestre. */

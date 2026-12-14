@@ -174,7 +174,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const floorMapOf = (playerId: string, map: MapData): MapData => mapaDoPiso(map, pisoOf(playerId, map))
 
   // GENTE DE FUNDO (R0.2a, net/vidaNoHost.ts): a `vida` de cada tela, só a quem a lê, com número sorteado.
-  const { genteQueSegue, vidaDoJogador } = criarVidaNoHost({
+  const { genteQueSegue, vidaDoJogador, avisosQueSeguem } = criarVidaNoHost({
     byClient, patchClients, numerosDaGente, secretReveals, floorMapOf, sorte: options.sorteDaGente ?? Math.random,
   })
 
@@ -202,7 +202,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarVistaECadernoNaSessao({
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
-    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
+    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue, avisosQueSeguem,
     lerViewEpoch: () => viewEpoch,
     formasDoMapa: (...args) => formasDoMapa(...args),
     pastilhasDoMapa: (...args) => pastilhasDoMapa(...args),

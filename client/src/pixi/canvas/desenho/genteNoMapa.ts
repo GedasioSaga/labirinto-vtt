@@ -1,0 +1,81 @@
+import type { Container, Ticker } from 'pixi.js'
+import { aparenciaDoFigurante } from '../../../lib/fogFilter'
+import { registrarNaSonda } from '../../../lib/sondaDeDesempenho'
+import type { MapData } from '../../../types/map'
+import { useMapStore } from '../../../stores/mapStore'
+import { cenaAbertaDaVida, useVidaStore } from '../../../stores/vidaStore'
+import { criarCamadaDaGente, type MarcaNoDesenho, type OndaNoDesenho, type VidaNoDesenho } from '../../gente/camadaDaGente'
+
+/**
+ * A VIDA NO MAPA DO MESTRE (R0.3 da rotina de NPC): a gente de fundo, os cones de todas as fichas com vida, as marcas
+ * e as ondas do barulho da cena aberta, na faixa `genteDaVida` (embaixo das fichas e do mapa de luz). O desenho é o
+ * de `pixi/gente/`, o mesmo da jogadora; aqui só se lê o `vidaStore` a cada tique dele.
+ *
+ * Sem vida na cena, o tique nem roda e a camada fica vazia: nada novo a cada quadro.
+ */
+export interface ContextoDaGenteNoMapa {
+  /** O container da faixa `genteDaVida` (`canvas/camadasDoMapa.ts`). */
+  camada: Container
+  relogio: Pick<Ticker, 'add' | 'remove'>
+  reducedMotion: () => boolean
+}
+
+export interface GenteNoMapa {
+  destruir(): void
+}
+
+function marcasDaCena(map: MapData, avisos: ReturnType<typeof useVidaStore.getState>['avisos'], sceneId: string): MarcaNoDesenho[] {
+  const daCena = avisos.get(sceneId)
+  if (daCena === undefined || daCena.marcas.length === 0) return []
+  const porId = new Map(map.tokens.map((t) => [t.id, t]))
+  const marcas: MarcaNoDesenho[] = []
+  for (const m of daCena.marcas) {
+    const t = porId.get(m.tokenId)
+    if (t !== undefined) marcas.push({ id: m.tokenId, x: t.x, y: t.y, sinal: m.sinal })
+  }
+  return marcas
+}
+
+/** A vida da cena aberta como a camada a desenha. */
+export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDesenho {
+  const { gente, cones, avisos } = useVidaStore.getState()
+  const ondas: OndaNoDesenho[] = (avisos.get(sceneId)?.ondas ?? []).map((o) => ({
+    id: o.id,
+    coluna: o.onda.coluna,
+    linha: o.onda.linha,
+    largura: o.onda.largura,
+    altura: o.onda.altura,
+    custo: o.onda.custo,
+    alcance: o.onda.alcance,
+  }))
+  return {
+    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id) })),
+    cones: (cones.get(sceneId) ?? []).map((c) => c.pontos),
+    marcas: marcasDaCena(map, avisos, sceneId),
+    ondas,
+  }
+}
+
+export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
+  const camada = criarCamadaDaGente({ ticker: ctx.relogio, reducedMotion: ctx.reducedMotion })
+  ctx.camada.addChild(camada.container)
+  registrarNaSonda('vidaMestre', camada)
+  let vazia = true
+  const desenhar = (): void => {
+    const map = useMapStore.getState().map
+    const vida = vidaDoMestreNoDesenho(cenaAbertaDaVida(), map)
+    const nada = vida.gente.length === 0 && vida.cones.length === 0 && vida.marcas.length === 0 && vida.ondas.length === 0
+    if (nada && vazia) return
+    vazia = nada
+    camada.mostrar(vida, map.grid)
+  }
+  const parar = useVidaStore.subscribe((estado, antes) => {
+    if (estado.gente !== antes.gente || estado.cones !== antes.cones || estado.avisos !== antes.avisos) desenhar()
+  })
+  return {
+    destruir() {
+      parar()
+      camada.destruir()
+    },
+  }
+}

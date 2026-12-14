@@ -142,6 +142,9 @@ export function Session(props: SessionProps) {
             olhares={state.olhares}
             // CEGUEIRA: onde está quem a ficha cega dele sente (só a posição).
             ondas={state.ondas}
+            // A VIDA (R0.3): a gente de fundo à vista dele, desenhada como gente.
+            gente={state.gente}
+            avisosDaVida={state.avisosDaVida}
             ownTokens={ownTokens}
             // A tinta do período da cena dele (Luz L4b); o andar de memória acima fica sem.
             luz={state.luz}

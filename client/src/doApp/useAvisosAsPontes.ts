@@ -96,7 +96,9 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(
     () =>
       useVidaStore.subscribe((state, previous) => {
-        if (state.gente !== previous.gente && (state.gente.size > 0 || previous.gente.size > 0)) notificarPontes((ponte) => ponte.notifyMapChanged())
+        // R0.3: os cones e os avisos (o tiro) mudam a tela de quem os vê, como a gente.
+        const mudou = (a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown>): boolean => a !== b && (a.size > 0 || b.size > 0)
+        if (mudou(state.gente, previous.gente) || mudou(state.cones, previous.cones) || mudou(state.avisos, previous.avisos)) notificarPontes((ponte) => ponte.notifyMapChanged())
       }),
     [],
   )

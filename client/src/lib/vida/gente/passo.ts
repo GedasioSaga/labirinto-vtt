@@ -13,6 +13,7 @@ import {
   type Ponto,
   type Sorte,
   TETO_DE_GENTE_POR_CENA,
+  VELOCIDADE_DA_FUGA,
   VELOCIDADE_DO_FIGURANTE,
   virar,
 } from '../tipos'
@@ -243,6 +244,8 @@ function pararNoPonto(e: EntradaDaGente, f: Figurante): void {
   f.caminho = null
   f.proximo = 0
   f.esperaAte = e.agora + (ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS) * (0.7 + e.sorte() * 0.6)
+  // Fugindo: fica no canto até o susto passar, e só então volta a passear.
+  if (f.fogeAte !== undefined && f.fogeAte > e.agora) f.esperaAte = f.fogeAte
 }
 
 /** Um pedaço do passo de `f`: empurrão, giro e, sem espera, um trecho do caminho. */
@@ -265,7 +268,7 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, fichas
     pedirCaminho(e, f, sala, orcamento)
     if (f.caminho === null) return
   }
-  let resta = f.vel * g * dt
+  let resta = (f.fogeAte !== undefined && f.fogeAte > e.agora ? VELOCIDADE_DA_FUGA : f.vel) * g * dt
   while (resta > 0) {
     const canto = f.caminho[f.proximo]
     if (canto === undefined || e.agora > f.desisteEm) {

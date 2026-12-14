@@ -13,7 +13,7 @@ import { registrarGuardarNoCatalogo, registrarNomesNoCatalogo } from './componen
 import './components/batalha/editor/pecas/condicoesDoApp'
 import './components/batalha/editor/pecas/bestiarioDoApp'
 // ROTINA DE NPC (R0.1): o relógio da vida, só no app do mestre; não liga enquanto nenhum mapa tem vida.
-import './stores/vidaStore'
+import { medidasDaVida, useVidaStore } from './stores/vidaStore'
 import { MidiaDoMestre } from './components/MidiaDoMestre'
 import { voltaDestaAbertura } from './doApp/aberturaDepoisDaVolta'
 import { contarAUltimaVolta } from './doApp/voltarNoTempoDoApp'
@@ -36,6 +36,9 @@ registrarNaSonda('mapStore', useMapStore)
 registrarNaSonda('adventureStore', useAdventureStore)
 // MODO BATALHA (B5): o harness liga a batalha para medir o pan com a grade de batalha (`LAB_DES_BATALHA=1`).
 registrarNaSonda('batalhaStore', useBatalhaStore)
+// R0.3 da rotina de NPC: o spec de peso (`desempenho/peso-da-rotina.spec.ts`) dá o tiro e lê o tempo do tique.
+registrarNaSonda('vidaStore', useVidaStore)
+registrarNaSonda('medidasDaVida', medidasDaVida)
 
 // Animações do pacote JÁ INSTALADO (baixado numa abertura anterior), antes do
 // primeiro render: a galeria e o mapa já nascem com elas. Só no app — fora

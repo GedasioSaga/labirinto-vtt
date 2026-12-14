@@ -38,6 +38,7 @@ import { OWN_TOKEN_CSS } from './vista/fichas'
 import { avisarCamadaQueFalhou } from './vista/naCamada'
 import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Scene } from './vista/cena'
+import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
 import type { ContextoDaVista, UltimasDaVista } from './vista/contexto'
@@ -101,6 +102,8 @@ function PlayerViewDoCanvas({
   porAtravessar = NO_DOORS_TO_CROSS,
   olhares,
   ondas,
+  gente,
+  avisosDaVida,
   ownTokens,
   luz = null,
   batalha = false,
@@ -182,6 +185,7 @@ function PlayerViewDoCanvas({
   /** Véu da chegada (`VEIL_STYLE`). */
   const veilRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<Scene | null>(null)
+  const genteRef = useRef<GenteNaCena | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
   const latest: UltimasDaVista = {
@@ -196,6 +200,8 @@ function PlayerViewDoCanvas({
     porAtravessar,
     olhares,
     ondas,
+    gente,
+    avisosDaVida,
     ownTokens,
     luz,
     batalha,
@@ -383,6 +389,9 @@ function PlayerViewDoCanvas({
       sceneRef.current = scene
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
+      // A VIDA (R0.3): a gente de fundo e o que ela vê, no chão das ondas (acima da névoa, abaixo das fichas e da luz).
+      genteRef.current = criarGenteNaCena({ pai: camadaDasOndas.container.parent ?? world, ticker: app.ticker, reducedMotion: prefersReducedMotion })
+      genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -466,6 +475,8 @@ function PlayerViewDoCanvas({
         app.ticker.remove(tickMarcadores)
         scene.auras.destruir()
         scene.ondas.destruir()
+        genteRef.current?.destruir()
+        genteRef.current = null
         app.ticker.remove(tickRevisit)
         app.ticker.remove(tickMapaDeLuz)
         scene.mapaDeLuz.destruir()
@@ -557,6 +568,11 @@ function PlayerViewDoCanvas({
     const scene = sceneRef.current
     if (scene) scene.ondas.mostrar(ondas, map.grid)
   }, [ondas, map.grid])
+
+  // A VIDA (R0.3): cada tela nova traz a gente e os avisos já recortados; o deslize entre tiques é da camada.
+  useEffect(() => {
+    genteRef.current?.mostrar(gente, avisosDaVida, map)
+  }, [gente, avisosDaVida, map])
 
   // TERRENO ALTO: fundo transparente (a vista do piso de baixo por trás) ou o de sempre. O fundo do mapa se refaz na grade.
   useEffect(() => {

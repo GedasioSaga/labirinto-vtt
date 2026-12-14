@@ -33,6 +33,8 @@ export interface ContextoDaVistaECaderno {
   aurasDoMapa: (map: MapData, world: HostWorld) => ReadonlyMap<string, TipoDeAura> | undefined
   /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a gente que o recorte dele acompanha (`ViewInputs.gente`). */
   genteQueSegue: (playerId: string, scene: HostScene) => ViewInputs['gente']
+  /** R0.3 (`net/vidaNoHost.ts`): os cones e os avisos que o recorte dele acompanha. */
+  avisosQueSeguem: (playerId: string, scene: HostScene) => Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida'>
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
   lastViews: Map<string, ViewInputs>
   toldScene: Map<string, string>
@@ -64,6 +66,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     pastilhasDoMapa, aurasDoMapa, ocupadasPorOutros, lastViews, toldScene, noteSceneOf, seenPins, telaDoJogador, snapshotFor,
     pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters, statusOf, notebooks,
     lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
+    avisosQueSeguem,
   } = ctx
 
   const ownsTokenIn = (playerId: string, scene: HostScene): boolean => {
@@ -127,6 +130,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     pastilhas: pastilhasDoMapa(here.map, world),
     auras: aurasDoMapa(here.map, world),
     gente: genteQueSegue(playerId, here),
+    ...avisosQueSeguem(playerId, here),
   })
 
   /** CABINE DE TRANSPORTE: as cabines que outro jogador ocupa, como chave de comparação. */

@@ -18,7 +18,7 @@ import { createNoiseGesture } from '../noiseGesture'
 import { nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { snapPointForTarget } from '../tokenInteraction'
 import type { Camera, Point } from '../world'
-import { EDITOR_BACKGROUND_COLOR } from './apoioDoCanvas'
+import { EDITOR_BACKGROUND_COLOR, prefersReducedMotion } from './apoioDoCanvas'
 import { type ContextoDasCamadasDaSessao, criarCamadasDaSessao } from './camadasDaSessao'
 import { type ContextoDasCamadasDoMapa, criarCamadasDoMapa } from './camadasDoMapa'
 import { type ContextoDaCameraDoEditor, criarCameraDoEditor } from './cameraDoEditor'
@@ -29,6 +29,7 @@ import { type ContextoDaGradeDoMapa, criarGradeDoMapa } from './desenho/gradeDoM
 import { type ContextoDaMontagemDasFormas, criarMontagemDasFormas } from './desenho/montagemDasFormas'
 import { type ContextoDaPinturaDasFormas, criarPinturaDasFormas } from './desenho/pinturaDasFormas'
 import { type ContextoDosRenderersDoMapa, criarRenderersDoMapa } from './desenho/renderersDoMapa'
+import { criarGenteNoMapa } from './desenho/genteNoMapa'
 import { type ContextoDaImagemDaCena, criarImagemDaCena } from './imagemDaCena'
 import { type ContextoDasReacoesDoMapa, ligarAsReacoesDoMapa } from './reacoesDoMapa'
 import { Rectangle } from 'pixi.js'
@@ -101,7 +102,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
-    patrolRoutesGraphics, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+    patrolRoutesGraphics, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
@@ -500,6 +501,8 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     pisoDeBaixo,
   }
   const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
+  // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
+  const genteNoMapa = criarGenteNoMapa({ camada: genteDaVida, relogio: desenho.relogio, reducedMotion: prefersReducedMotion })
   redrawGrid()
   redrawMapBounds()
   redrawShapes()
@@ -622,7 +625,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   }
   const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
   // O que o gesto (`gestoDoEditor.ts`) e a limpeza (`limpezaDoEditor.ts`) usam daqui.
-  return { activateLaserKey, aguaDoMapa, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
+  return { activateLaserKey, genteNoMapa, aguaDoMapa, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
     angleIndicatorRenderer, animadorDePortas, applyCamera, areaMarqueeGraphics, aurasDaBatalha, cachoeiraDoMapa,
     caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, dimensionLabelRenderer,

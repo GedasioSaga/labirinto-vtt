@@ -1,0 +1,366 @@
+import { CanvasSource, Container, Graphics, Sprite, Texture, type Ticker } from 'pixi.js'
+import {
+  ANCORA_X,
+  ANCORA_Y,
+  ANCORA_Y_DA_MARCA,
+  balancoDoAndar,
+  LADO_DA_MARCA_CASAS,
+  LADO_DO_BONECO_CASAS,
+  PX_DA_TEXTURA,
+  type SinalDaMarca,
+  texturasDaGente,
+} from './bonecoDaGente'
+import { SONDA_LIGADA } from '../../lib/sondaDeDesempenho'
+
+/**
+ * A CAMADA DA VIDA (R0.3 da rotina de NPC): a gente de fundo, os cones dos guardas, as ondas do barulho e as marcas
+ * "?"/"!" sobre a cabeça, num container só. É a MESMA camada no mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e na
+ * jogadora (`player/vista/genteNaCena.ts`); quem chama já entrega tudo em px de mundo, recortado para quem vê.
+ *
+ * Por tique (5 por segundo) entra a lista nova; entre um tique e o outro, cada boneco desliza em linha reta e balança
+ * o corpo (o do protótipo). Sem nada a mostrar, a camada fica vazia e o relógio não roda: mapa sem vida não paga nada.
+ * Sem store, sem rede: só desenha o que recebe.
+ */
+
+/** Um boneco a desenhar: `id` estável enquanto ele estiver à vista (o número dele na jogadora, o id no mestre). */
+export interface PessoaNoDesenho {
+  readonly id: number
+  readonly x: number
+  readonly y: number
+  readonly aparencia: number
+}
+
+/** Um cone de guarda: `[ox, oy, x1, y1, x2, y2, ...]` em px de mundo, a ponta primeiro. */
+export type ConeNoDesenho = readonly number[]
+
+/** Uma marca sobre a cabeça de uma ficha (que segue a ficha de tique em tique). */
+export interface MarcaNoDesenho {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+  readonly sinal: SinalDaMarca
+}
+
+/**
+ * Uma onda do barulho, casa por casa (o `onda` do protótipo): o custo até cada casa de uma caixa, `-1` onde o som não
+ * chega (ou onde quem vê não vê). A frente anda 16 casas por segundo e some em 1,8 s depois de meio segundo.
+ */
+export interface OndaNoDesenho {
+  readonly id: number
+  readonly coluna: number
+  readonly linha: number
+  readonly largura: number
+  readonly altura: number
+  readonly custo: Float32Array
+  readonly alcance: number
+}
+
+export interface VidaNoDesenho {
+  readonly gente: readonly PessoaNoDesenho[]
+  readonly cones: readonly ConeNoDesenho[]
+  readonly marcas: readonly MarcaNoDesenho[]
+  readonly ondas: readonly OndaNoDesenho[]
+}
+
+export const VIDA_VAZIA: VidaNoDesenho = { gente: [], cones: [], marcas: [], ondas: [] }
+
+export interface CamadaDaGente {
+  readonly container: Container
+  /** Um tique novo: `casa` é o tamanho da casa em px de mundo. */
+  mostrar(vida: VidaNoDesenho, casa: number): void
+  destruir(): void
+  /** Quanto o último `mostrar` levou (ms), para a medida do R0.3. */
+  readonly ultimoMostrarMs: number
+  /** Cada `mostrar` (ms), só com a sonda ligada: o spec `desempenho/peso-da-rotina.spec.ts` lê. */
+  readonly mostrarMs: number[]
+  /** Quantos bonecos estão na tela agora. */
+  readonly quantas: number
+  /** Quantos cones estão desenhados agora. */
+  readonly quantosCones: number
+}
+
+export interface OpcoesDaCamadaDaGente {
+  /** O relógio por quadro (no mestre, o `desenho.relogio`, que pede o quadro enquanto há alguém inscrito). */
+  ticker: Pick<Ticker, 'add' | 'remove'>
+  reducedMotion: () => boolean
+  agora?: () => number
+}
+
+/** O deslize dura o intervalo entre os dois últimos tiques (perto de 200 ms), dentro destes limites. */
+const DESLIZE_MIN_MS = 120
+const DESLIZE_MAX_MS = 600
+const DESLIZE_PADRAO_MS = 200
+/** Andou menos que isto (casas) no tique: está parado e não balança. */
+const PARADO_CASAS = 0.02
+/** As ondas (o protótipo): a frente em casas por segundo, o tempo cheio e o sumiço. */
+const FRENTE_CASAS_POR_S = 16
+const ONDA_CHEIA_S = 0.5
+const ONDA_SOME_S = 1.8
+const COR_DA_ONDA: readonly [number, number, number] = [226, 100, 90]
+/** O cone: a mesma tinta dos olhos do guarda do editor (`drawNpcWatch.ts`). */
+const COR_DO_CONE = 0xf2c94c
+const ALFA_DO_CONE = 0.14
+const ALFA_DO_CONTORNO_DO_CONE = 0.45
+/** A marca entra crescendo de 80% em 0,16 s e aparece em 0,1 s (o protótipo). */
+const MARCA_CRESCE_S = 0.16
+const MARCA_APARECE_S = 0.1
+
+interface Deslize {
+  sprite: Sprite
+  deX: number
+  deY: number
+  paraX: number
+  paraY: number
+  desde: number
+  andando: boolean
+  fase: number
+}
+
+interface MarcaViva extends Omit<Deslize, 'fase' | 'andando'> {
+  nasceu: number
+}
+
+interface OndaViva {
+  readonly onda: OndaNoDesenho
+  readonly nasceu: number
+  readonly tela: HTMLCanvasElement | null
+  readonly pixels: ImageData | null
+  readonly fonte: CanvasSource | null
+  readonly sprite: Sprite
+}
+
+export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente {
+  const agora = opcoes.agora ?? (() => performance.now())
+  const container = new Container()
+  container.eventMode = 'none'
+  container.label = 'vida'
+  const cones = new Graphics()
+  const ondasNo = new Container()
+  const pessoasNo = new Container()
+  const marcasNo = new Container()
+  container.addChild(cones, ondasNo, pessoasNo, marcasNo)
+
+  const pessoas = new Map<number, Deslize>()
+  const sobra: Sprite[] = []
+  const marcas = new Map<string, MarcaViva>()
+  const ondas = new Map<number, OndaViva>()
+  let casa = 1
+  let ultimoTique: number | null = null
+  let deslizeMs = DESLIZE_PADRAO_MS
+  let ligado = false
+  let ultimoMostrarMs = 0
+  let conesDesenhados = 0
+  const mostrarMs: number[] = []
+
+  const ligar = (): void => {
+    if (ligado) return
+    ligado = true
+    opcoes.ticker.add(quadro)
+  }
+  const desligar = (): void => {
+    if (!ligado) return
+    ligado = false
+    opcoes.ticker.remove(quadro)
+  }
+
+  const novoBoneco = (): Sprite => {
+    const s = sobra.pop() ?? new Sprite(Texture.WHITE)
+    s.anchor.set(ANCORA_X, ANCORA_Y)
+    s.alpha = 0.94
+    s.visible = true
+    pessoasNo.addChild(s)
+    return s
+  }
+
+  function quadro(): void {
+    const t = agora()
+    const calmo = opcoes.reducedMotion()
+    let mexe = false
+    for (const p of pessoas.values()) {
+      const k = Math.min(1, (t - p.desde) / deslizeMs)
+      const x = p.deX + (p.paraX - p.deX) * k
+      const y = p.deY + (p.paraY - p.deY) * k
+      const balanco = balancoDoAndar(t / 1000, p.fase, p.andando && !calmo)
+      p.sprite.position.set(x, y - Math.abs(balanco) * 0.03 * casa)
+      p.sprite.rotation = balanco * 0.07
+      if (p.andando || k < 1) mexe = true
+    }
+    for (const m of marcas.values()) {
+      const k = Math.min(1, (t - m.desde) / deslizeMs)
+      m.sprite.position.set(m.deX + (m.paraX - m.deX) * k, m.deY + (m.paraY - m.deY) * k)
+      const idade = (t - m.nasceu) / 1000
+      const cresce = calmo || idade >= MARCA_CRESCE_S ? 1 : 0.8 + 0.2 * (1 - (1 - idade / MARCA_CRESCE_S) ** 3)
+      m.sprite.scale.set((cresce * LADO_DA_MARCA_CASAS * casa) / PX_DA_TEXTURA)
+      m.sprite.alpha = calmo ? 1 : Math.min(1, idade / MARCA_APARECE_S)
+      if (k < 1 || idade < MARCA_CRESCE_S) mexe = true
+    }
+    for (const viva of ondas.values()) {
+      if (pintarOnda(viva, (t - viva.nasceu) / 1000, calmo)) mexe = true
+      else {
+        viva.sprite.destroy()
+        viva.fonte?.destroy()
+        ondas.delete(viva.onda.id)
+      }
+    }
+    if (!mexe) desligar()
+  }
+
+  const mostrarGente = (lista: readonly PessoaNoDesenho[], t: number): void => {
+    const { bonecos } = lista.length > 0 ? texturasDaGente() : { bonecos: [] }
+    const vistos = new Set<number>()
+    const escala = (LADO_DO_BONECO_CASAS * casa) / PX_DA_TEXTURA
+    for (const p of lista) {
+      vistos.add(p.id)
+      const antes = pessoas.get(p.id)
+      const textura = bonecos[p.aparencia] ?? bonecos[0] ?? Texture.WHITE
+      if (antes === undefined) {
+        const sprite = novoBoneco()
+        sprite.texture = textura
+        sprite.scale.set(escala)
+        sprite.position.set(p.x, p.y)
+        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, fase: p.id })
+        continue
+      }
+      const k = Math.min(1, (t - antes.desde) / deslizeMs)
+      const x = antes.deX + (antes.paraX - antes.deX) * k
+      const y = antes.deY + (antes.paraY - antes.deY) * k
+      antes.sprite.texture = textura
+      antes.sprite.scale.set(escala)
+      antes.andando = Math.hypot(p.x - x, p.y - y) > PARADO_CASAS * casa
+      antes.deX = x
+      antes.deY = y
+      antes.paraX = p.x
+      antes.paraY = p.y
+      antes.desde = t
+    }
+    for (const [id, p] of pessoas) {
+      if (vistos.has(id)) continue
+      pessoasNo.removeChild(p.sprite)
+      p.sprite.visible = false
+      sobra.push(p.sprite)
+      pessoas.delete(id)
+    }
+  }
+
+  const mostrarMarcas = (lista: readonly MarcaNoDesenho[], t: number): void => {
+    const vistas = new Set<string>()
+    for (const m of lista) {
+      vistas.add(m.id)
+      const textura = texturasDaGente().marcas[m.sinal]
+      const antes = marcas.get(m.id)
+      if (antes === undefined) {
+        const sprite = new Sprite(textura)
+        sprite.anchor.set(0.5, ANCORA_Y_DA_MARCA)
+        sprite.position.set(m.x, m.y)
+        marcasNo.addChild(sprite)
+        marcas.set(m.id, { sprite, deX: m.x, deY: m.y, paraX: m.x, paraY: m.y, desde: t, nasceu: t })
+        continue
+      }
+      const k = Math.min(1, (t - antes.desde) / deslizeMs)
+      antes.sprite.texture = textura
+      antes.deX += (antes.paraX - antes.deX) * k
+      antes.deY += (antes.paraY - antes.deY) * k
+      antes.paraX = m.x
+      antes.paraY = m.y
+      antes.desde = t
+    }
+    for (const [id, m] of marcas) {
+      if (vistas.has(id)) continue
+      m.sprite.destroy()
+      marcas.delete(id)
+    }
+  }
+
+  const mostrarCones = (lista: readonly ConeNoDesenho[]): void => {
+    if (lista.length === 0 && conesDesenhados === 0) return
+    cones.clear()
+    for (const cone of lista) {
+      if (cone.length < 6) continue
+      cones.poly([...cone], true)
+    }
+    if (lista.length > 0) cones.fill({ color: COR_DO_CONE, alpha: ALFA_DO_CONE }).stroke({ color: COR_DO_CONE, alpha: ALFA_DO_CONTORNO_DO_CONE, width: 0.03 * casa })
+    conesDesenhados = lista.length
+  }
+
+  const mostrarOndas = (lista: readonly OndaNoDesenho[], t: number): void => {
+    for (const onda of lista) {
+      if (ondas.has(onda.id) || onda.largura <= 0 || onda.altura <= 0) continue
+      const tela = typeof document === 'undefined' ? null : document.createElement('canvas')
+      const q = tela?.getContext('2d') ?? null
+      if (tela !== null) {
+        tela.width = onda.largura
+        tela.height = onda.altura
+      }
+      const fonte = tela === null || q === null ? null : new CanvasSource({ resource: tela, scaleMode: 'nearest' })
+      const sprite = new Sprite(fonte === null ? Texture.EMPTY : new Texture({ source: fonte }))
+      sprite.position.set(onda.coluna * casa, onda.linha * casa)
+      sprite.scale.set(casa)
+      ondasNo.addChild(sprite)
+      ondas.set(onda.id, { onda, nasceu: t, tela, pixels: q === null ? null : q.createImageData(onda.largura, onda.altura), fonte, sprite })
+    }
+  }
+
+  return {
+    container,
+    get ultimoMostrarMs() {
+      return ultimoMostrarMs
+    },
+    mostrarMs,
+    get quantas() {
+      return pessoas.size
+    },
+    get quantosCones() {
+      return conesDesenhados
+    },
+    mostrar(vida, novaCasa) {
+      const comeco = performance.now()
+      const t = agora()
+      if (novaCasa > 0) casa = novaCasa
+      if (ultimoTique !== null) deslizeMs = Math.min(DESLIZE_MAX_MS, Math.max(DESLIZE_MIN_MS, t - ultimoTique))
+      ultimoTique = vida.gente.length > 0 ? t : null
+      mostrarGente(vida.gente, t)
+      mostrarMarcas(vida.marcas, t)
+      mostrarCones(vida.cones)
+      mostrarOndas(vida.ondas, t)
+      if (pessoas.size > 0 || marcas.size > 0 || ondas.size > 0) ligar()
+      ultimoMostrarMs = performance.now() - comeco
+      if (SONDA_LIGADA) mostrarMs.push(ultimoMostrarMs)
+    },
+    destruir() {
+      desligar()
+      container.destroy({ children: true })
+      for (const s of sobra) s.destroy()
+      for (const o of ondas.values()) o.fonte?.destroy()
+      pessoas.clear()
+      marcas.clear()
+      ondas.clear()
+    },
+  }
+}
+
+/** Pinta a onda no instante `idade` (s); `false` = já sumiu. */
+function pintarOnda(viva: OndaViva, idade: number, calmo: boolean): boolean {
+  const some = Math.max(0, 1 - Math.max(0, idade - ONDA_CHEIA_S) / ONDA_SOME_S)
+  if (some <= 0) return false
+  const { onda, pixels, fonte, tela } = viva
+  if (pixels === null || fonte === null || tela === null) return true
+  const frente = calmo ? Number.POSITIVE_INFINITY : idade * FRENTE_CASAS_POR_S
+  const dados = pixels.data
+  const [r, g, b] = COR_DA_ONDA
+  for (let i = 0; i < onda.custo.length; i += 1) {
+    const d = onda.custo[i] ?? -1
+    const o = i * 4
+    if (d < 0 || d > frente) {
+      dados[o + 3] = 0
+      continue
+    }
+    const borda = Math.max(0, 1 - (frente - d) / 3)
+    dados[o] = r
+    dados[o + 1] = g
+    dados[o + 2] = b
+    dados[o + 3] = Math.round(255 * ((1 - d / onda.alcance) * 0.2 + 0.05 + borda * 0.2) * some)
+  }
+  tela.getContext('2d')?.putImageData(pixels, 0, 0)
+  fonte.update()
+  return true
+}

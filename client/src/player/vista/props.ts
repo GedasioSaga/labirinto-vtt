@@ -1,6 +1,7 @@
 /** As props da tela do jogador e os tipos que o `main.tsx` usa (saíram do `PlayerView.tsx`, Fase 3). */
 import type { MapData, RegionPoint, Token } from '../../types/map'
-import type { OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { Exploration } from '../../lib/exploration'
 import type { PlayerHazard } from '../../lib/hazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
@@ -68,6 +69,13 @@ export interface PlayerViewProps {
    * Ausente = nenhuma onda.
    */
   ondas?: readonly RegionPoint[]
+  /**
+   * GENTE DE FUNDO (`snapshot.vida`, R0.3): os figurantes à vista dele, `[n, x, y, ang, aparência]` em 1/16 de casa,
+   * desenhados como gente (`vista/genteNaCena.ts`). Ausente = ninguém à vista.
+   */
+  gente?: readonly FiguranteNoFio[]
+  /** Os cones, as marcas e as ondas do barulho que ele vê (`vida`, R0.3). Ausente = nenhum. */
+  avisosDaVida?: AvisosDaVidaNaTela
   ownTokens: string[]
   /**
    * LUZ (Luz L4b): o período da cena DESTE jogador e a tinta dele

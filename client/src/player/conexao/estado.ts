@@ -17,6 +17,7 @@ import type { DiceRollEntry } from '../../lib/dice'
 import type { ColecaoProgresso } from '../../lib/colecao'
 import type { ObjetosLembrados } from '../objetosLembrados'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PointNotice } from '../../lib/pointActions'
 import type { VisitedPlace } from '../playerPlaces'
@@ -98,6 +99,11 @@ export interface PlayerState {
    * Ausente = ninguém à vista (ou mestre antigo).
    */
   gente?: FiguranteNoFio[]
+  /**
+   * R0.3: os cones dos guardas, as marcas "?"/"!" e as ondas do barulho que ele vê (`vida.cones`, `marcas`, `ondas`),
+   * já cortados pelo mestre. Ausente = nenhum.
+   */
+  avisosDaVida?: AvisosDaVidaNaTela
   /**
    * MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com
    * nome e Sala ('' = sem nome que ele possa ler). Nunca a cena. Cada

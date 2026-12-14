@@ -14,13 +14,21 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - `fichas.ts`: a ficha com vida passeia na sala dela pelo `TiqueDosNpcs` (o motor da rotina e da patrulha).
 - `naCena.ts`: quem tem vida numa cena; o pulo da rotina e da patrulha (`paradasComAsFichasComVida`).
 
+## Módulos (R0.3)
+- `cones.ts`: o cone de cada ficha com vida (80°, 9 casas, parando na parede: `watchConePolygon` de `lib/npcWatch.ts`). Os segmentos de visão ficam em cache por paredes e piso, e só os perto da ficha entram na conta. No R0 toda ficha com vida tem cone (o pior caso); o R2 restringe ao jeito que vigia. O ângulo é o do último passo (`FichaComVida.ang`).
+- `ouvir.ts`: a onda do barulho, casa por casa (Dijkstra em 8 vizinhos; parede custa 8, porta fechada 4, porta aberta 0, porta secreta conta como parede; diagonal que raspa parede é barrada; o tiro chega a 24 casas). `quemOuviu`: o custo até cada um e se ouviu claro (custo até a metade do alcance).
+- `gente/susto.ts`: quem ouviu foge para o ponto mais longe da origem entre 6 sorteados da sala, a 4 casas/s (`Figurante.fogeAte`, `VELOCIDADE_DA_FUGA`).
+- `tiro.ts` (`tiroNaCena`): o pico "tiro no pátio". Onda, quem ouviu, a gente foge, a ficha que ouviu claro vai ver (marca "!"), a que ouviu de longe para e olha (marca "?"). Marcas duram 4 s e ondas 2,5 s (`avisosQueValem`). `performance.now()` só para a medida (`ouvirMs`).
+
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
 - Jogador (R0.2a): `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. Os figurantes chegam só
   pela `vida.gente` da tela (`[n, x, y, ang, aparência]`, `lib/nevoa/genteParaJogador.ts`): só os à vista dela, com
   número sorteado por aparição, nunca o id nem o total. O app põe a gente no mundo da sala (`mundoComAGenteDaVida`, em
   `stores/vidaStore.ts`) e avisa a ponte a cada tique; quem recorta é `net/vidaNoHost.ts`. A página guarda
-  `state.gente` e ainda não desenha (R0.3). A aparência sai de um hash do id até o R1.3 dar a de verdade.
+  `state.gente` e desenha o boneco (`pixi/gente/`, R0.3). A aparência sai de um hash do id até o R1.3 dar a de verdade.
+- Jogador (R0.3): os cones, as marcas e as ondas vão na mesma `vida` (`cones`, `marcas`, `ondas`), cortados por
+  `lib/nevoa/vidaParaJogador.ts`. A cena servida leva `HostScene.cones`/`avisos` (`mundoComAGenteDaVida`).
 
 ## Como testar
 - `cd client; npx vitest run src/lib/vida/` e `npx vitest run src/stores/vidaStore.test.ts`.

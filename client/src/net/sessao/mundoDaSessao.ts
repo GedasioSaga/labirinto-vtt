@@ -9,6 +9,8 @@ import { readArrivalText } from '../../lib/arrivalText'
 import { type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { Figurante } from '../../lib/vida/tipos'
+import type { ConeDaFicha } from '../../lib/vida/cones'
+import type { AvisosDaCena } from '../../lib/vida/tiro'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -35,6 +37,10 @@ export interface HostScene {
    * ao jogador como está: sai só pelo `genteParaJogador`, recortada e com número sorteado (`net/vidaNoHost.ts`).
    */
   gente?: readonly Figurante[]
+  /** R0.3: o cone de cada ficha com vida desta cena (`lib/vida/cones.ts`). Sai só pelo `vidaParaJogador`. */
+  cones?: readonly ConeDaFicha[]
+  /** R0.3: as marcas e as ondas do barulho no ar nesta cena (`lib/vida/tiro.ts`). Sai só pelo `vidaParaJogador`. */
+  avisos?: AvisosDaCena
 }
 
 /**

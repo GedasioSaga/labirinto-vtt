@@ -112,6 +112,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('lightsContainer', ['luz'], ['iluminacao']),
   faixa('watchConesGraphics', [], FIXA),
   faixa('patrolRoutesGraphics', [], FIXA),
+  // A VIDA (R0.3 da rotina de NPC, `pixi/gente/`): a gente de fundo, os cones, as marcas e as ondas do barulho,
+  // embaixo das fichas e do mapa de luz. Só o mestre desenha todos; vazia sem vida na cena.
+  faixa('genteDaVida', [], FIXA),
   // MODO BATALHA (B5): a grade de batalha por cima da planta e abaixo de nomes,
   // fichas e pinos. No editor o telhado já fica acima das fichas, então ela fica abaixo dele.
   faixa('gradeDaBatalha', [], FIXA),

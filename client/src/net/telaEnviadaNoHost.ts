@@ -18,6 +18,8 @@ import type { HostMessage } from './protocol'
 import type { PlayerViewContent } from './viewPatch'
 import type { PlayerMemory } from './memoriaNoHost'
 import type { Figurante } from '../lib/vida/tipos'
+import type { ConeDaFicha } from '../lib/vida/cones'
+import type { AvisosDaCena } from '../lib/vida/tiro'
 
 /**
  * Com o que o último recorte de um jogador foi feito. Igual no broadcast
@@ -62,12 +64,18 @@ export interface ViewInputs {
    * `net/vidaNoHost.ts`). A gente anda sem o mapa mudar; ausente = o passo dela não refaz este recorte.
    */
   gente?: readonly Figurante[]
+  /** R0.3: os cones da cena dele, por referência, só se ele lê a vida (`avisosQueSeguem`, `net/vidaNoHost.ts`). */
+  conesDaVida?: readonly ConeDaFicha[]
+  /** R0.3: as marcas e as ondas no ar na cena dele, por referência, só se ele lê a vida. */
+  avisosDaVida?: AvisosDaCena
 }
 
 export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
   return (
     a.map === b.map &&
     a.gente === b.gente &&
+    a.conesDaVida === b.conesDaVida &&
+    a.avisosDaVida === b.avisosDaVida &&
     a.owned === b.owned &&
     a.radius === b.radius &&
     a.epoch === b.epoch &&

@@ -57,6 +57,14 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   verdadeiro, nem o total. O `n` é sorteado por aparição e por jogadora: quem sai da vista perde o número, e o
   número morto não volta logo (`aposentados`). Quem chama é `net/vidaNoHost.ts`; a prova é
   `net/hostSession.vidaSecreta.test.ts` (no molde do `zonaOculta.test.ts`).
+- `vidaParaJogador.ts` (R0.3): o resto da `vida` que vai à jogadora, com o mesmo ponto à vista do
+  `genteParaJogador` (`pontoAVistaDela`: visão, menos teto, sala secreta fechada e zona oculta não revelada).
+  - Cone: só da ficha que está no recorte dela e com o olho à vista; cada raio para no primeiro ponto (a cada meia
+    casa) que ela não vê. Em 1/16 de casa, em ordem de posição.
+  - Marca "?"/"!": só sobre a ficha que ela vê.
+  - Onda do barulho: só as casas que ela vê, numa caixa cortada nelas, e cada onda uma vez (`ondaJaMandada`; quem
+    lembra é `net/vidaNoHost.ts`). A página anima sozinha.
+  - Prova: os casos do cone e da marca em `net/hostSession.vidaSecreta.test.ts`.
 
 ## As fases de `recorteDoGrupo`
 

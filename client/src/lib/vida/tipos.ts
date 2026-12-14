@@ -68,7 +68,12 @@ export interface Figurante {
   esperaAte: number
   /** Passou disto (ms) sem chegar: desiste do alvo (o `presoEm` do protótipo). */
   desisteEm: number
+  /** Fugindo de um susto (tiro, R0.3) até este instante (ms): corre e, ao chegar, espera o susto passar. */
+  fogeAte?: number
 }
+
+/** A velocidade de quem foge de um susto, em casas por segundo (o `gente.foge` do protótipo). */
+export const VELOCIDADE_DA_FUGA = 4
 
 /** A menor volta de `de` até `para`, em radianos, de -π a π. */
 export function virar(de: number, para: number): number {

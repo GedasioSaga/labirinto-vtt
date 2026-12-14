@@ -55,6 +55,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['lightsContainer', ['iluminacao']],
   ['watchConesGraphics', []],
   ['patrolRoutesGraphics', []],
+  ['genteDaVida', []],
   ['gradeDaBatalha', []],
   ['nomesDosLugaresContainer', ['salas']],
   ['tokensContainer', ['tokens']],

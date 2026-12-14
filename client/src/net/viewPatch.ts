@@ -4,7 +4,7 @@ import type { ExploredWire } from '../lib/exploration'
 import type { OlharDaVisao } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
 import type { AlturaDoPiso, MapData, RegionPoint, Token } from '../types/map'
-import type { VidaNoFio } from './protocoloDaVida'
+import { type VidaNoFio, vidaVazia } from './protocoloDaVida'
 
 /**
  * SÓ O QUE MUDOU na tela do jogador. O host guarda, por conexão, a última tela
@@ -699,9 +699,9 @@ export function applyViewPatch(prev: PlayerViewContent, patch: ViewPatch): Playe
   if (alto !== undefined) tela.alto = alto
   const caminhos = patch.caminhos === undefined ? prev.caminhos : patch.caminhos
   if (caminhos !== undefined && caminhos !== null) tela.caminhos = caminhos
-  // GENTE DE FUNDO: ninguém à vista é a tela sem o campo, como o snapshot sai.
+  // GENTE DE FUNDO: ninguém à vista (nem cone, marca ou onda, R0.3) é a tela sem o campo, como o snapshot sai.
   const vida = patch.vida ?? prev.vida
-  if (vida !== undefined && vida.gente.length > 0) tela.vida = vida
+  if (vida !== undefined && !vidaVazia(vida)) tela.vida = vida
   return tela
 }
 

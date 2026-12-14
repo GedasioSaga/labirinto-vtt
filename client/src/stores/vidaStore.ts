@@ -2,9 +2,13 @@
 import { create } from 'zustand'
 import { comPortasDoNpc } from '../lib/caminhamento/tiqueDosNpcs'
 import { chaveDaVida, comFichasMovidas, type FichaComVida, passoDasFichasComVida } from '../lib/vida/fichas'
+import { conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
+import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
+import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
+import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
+import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData } from '../types/map'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
@@ -36,6 +40,12 @@ interface VidaState {
   gente: ReadonlyMap<string, readonly Figurante[]>
   /** O passeio de cada ficha com vida (a sala, o alvo, o trecho, a espera). */
   fichas: ReadonlyMap<string, FichaComVida>
+  /** O cone de cada ficha com vida, por cena (R0.3), refeito a cada tique. */
+  cones: ReadonlyMap<string, readonly ConeDaFicha[]>
+  /** As marcas "?"/"!" e as ondas do barulho no ar, por cena (R0.3). */
+  avisos: ReadonlyMap<string, AvisosDaCena>
+  /** Um tiro (o pico do R0.3) em `origem`, na cena `sceneId` (padrão: a aberta). Devolve quantos ouviram. */
+  tiro: (origem: Ponto, opcoes?: { sceneId?: string; piso?: number; alcance?: number; sustoMs?: number }) => { gente: number; fichas: number }
   /** Um tique do relógio. */
   darPasso: () => void
   /** Tira os figurantes e esquece os passeios (o mapa fica como está). */
@@ -99,10 +109,32 @@ function adiar(gente: VidaState['gente'], fichas: VidaState['fichas'], ms: numbe
   return { gente: genteDepois, fichas: fichasDepois }
 }
 
+/**
+ * A MEDIDA DO R0.3: quanto levou cada tique, a conta dos cones e a de quem ouviu (ms). Só guarda com a sonda ligada
+ * (`scripts/medir-desempenho.cjs`); o spec lê por `window.__labSonda.medidasDaVida`.
+ */
+export const medidasDaVida: { tiqueMs: number[]; conesMs: number[]; ouvirMs: number[] } = { tiqueMs: [], conesMs: [], ouvirMs: [] }
+function anotar(lista: number[], ms: number): void {
+  if (SONDA_LIGADA) lista.push(ms)
+}
+
+/** Os ângulos das fichas com vida desta cena (a que ainda não andou olha para leste). */
+function angulosDaCena(map: MapData, fichas: ReadonlyMap<string, FichaComVida>): Map<string, number> {
+  const angulos = new Map<string, number>()
+  for (const id of fichasComVidaDe(map)) angulos.set(id, fichas.get(id)?.ang ?? 0)
+  return angulos
+}
+
+let proximaOnda = 1
+
 export const useVidaStore = create<VidaState>()((set, get) => ({
   gente: new Map(),
   fichas: new Map(),
+  cones: new Map(),
+  avisos: new Map(),
   darPasso: () => {
+    const comeco = performance.now()
+    let conesMs = 0
     const agora = agoraDosNpcs()
     const dtMs = ultimoTique === null ? PASSO_DA_VIDA_MS : Math.min(Math.max(agora - ultimoTique, 0), MAIOR_PASSO_DA_VIDA_MS)
     ultimoTique = agora
@@ -110,12 +142,21 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const paradas = paradasDaVida()
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
+    const cones = new Map<string, readonly ConeDaFicha[]>()
+    const avisos = new Map<string, AvisosDaCena>()
     for (const cena of cenasDaVida()) {
+      const aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
+      if (aviso !== SEM_AVISOS) avisos.set(cena.sceneId, aviso)
       if (fichasComVidaDe(cena.map).size > 0) {
         const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas })
         const { movimentos, portas } = tique
-        if (movimentos.length > 0 || portas.length > 0) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(comFichasMovidas(map, movimentos), portas))
+        const depois = movimentos.length > 0 || portas.length > 0 ? comPortasDoNpc(comFichasMovidas(cena.map, movimentos), portas) : cena.map
+        if (depois !== cena.map) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(comFichasMovidas(map, movimentos), portas))
         for (const [tokenId, ficha] of tique.fichas) fichas.set(tokenId, ficha)
+        const antesDosCones = performance.now()
+        const daCena = conesDasFichasComVida(depois, angulosDaCena(depois, tique.fichas))
+        conesMs += performance.now() - antesDosCones
+        if (daCena.length > 0) cones.set(cena.sceneId, daCena)
       }
       const figurantes = antes.gente.get(cena.sceneId) ?? []
       if (figurantes.length === 0 && !temGente(cena.map)) continue
@@ -125,29 +166,79 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     }
     // A ficha que perdeu a vida, saiu do mapa ou da cena carregada larga o pedido de caminho.
     for (const tokenId of antes.fichas.keys()) if (!fichas.has(tokenId)) motorDosNpcs.agenda.cancelar(chaveDaVida(tokenId))
-    set({ gente, fichas })
+    set({ gente, fichas, cones, avisos })
     regarAgenda()
+    anotar(medidasDaVida.conesMs, conesMs)
+    anotar(medidasDaVida.tiqueMs, performance.now() - comeco)
   },
   reset: () => {
-    const { gente, fichas } = get()
+    const { gente, fichas, cones, avisos } = get()
     largarPedidos(gente, fichas)
     ultimoTique = null
-    if (gente.size > 0 || fichas.size > 0) set({ gente: new Map(), fichas: new Map() })
+    if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map() })
     acertarRelogio()
+  },
+  tiro: (origem, opcoes = {}) => {
+    const sceneId = opcoes.sceneId ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    if (cena === undefined) return { gente: 0, fichas: 0 }
+    const antes = get()
+    const agora = agoraDosNpcs()
+    const tiro = tiroNaCena({
+      map: cena.map,
+      figurantes: antes.gente.get(sceneId) ?? [],
+      fichas: antes.fichas,
+      origem,
+      piso: opcoes.piso ?? 0,
+      alcance: opcoes.alcance ?? ALCANCE_DO_TIRO,
+      sustoMs: opcoes.sustoMs ?? SUSTO_DO_TIRO_MS,
+      agora,
+      sorte: Math.random,
+      ondaId: proximaOnda,
+      avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS,
+    })
+    proximaOnda += 1
+    anotar(medidasDaVida.ouvirMs, tiro.ouvirMs)
+    for (const id of tiro.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    for (const id of tiro.fichasQueForamVer) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+    const gente = new Map(antes.gente)
+    if (tiro.figurantes.length > 0) gente.set(sceneId, tiro.figurantes)
+    const avisos = new Map(antes.avisos)
+    avisos.set(sceneId, tiro.avisos)
+    set({ gente, fichas: tiro.fichas, avisos })
+    return { gente: tiro.figurantesQueFugiram.length, fichas: tiro.avisos.marcas.length }
   },
 }))
 
+/** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */
+const SUSTO_DO_TIRO_MS = 6000
+
+/** A cena aberta como a vida a chama: o id dela na aventura, `''` no mapa solto. */
+export function cenaAbertaDaVida(): string {
+  const { adventure, activeSceneId } = useAdventureStore.getState()
+  return adventure === null ? MAPA_SOLTO : (activeSceneId ?? MAPA_SOLTO)
+}
+
+
 /**
- * O MUNDO DA SALA COM A GENTE (R0.2a): cada cena servida leva os figurantes dela agora (`HostScene.gente`). Quem
- * recorta e sorteia o número de cada um para cada jogadora é a sessão (`net/vidaNoHost.ts`). Sem figurante, o
- * mundo volta o mesmo objeto.
+ * O MUNDO DA SALA COM A GENTE (R0.2a): cada cena servida leva os figurantes dela agora (`HostScene.gente`) e, desde
+ * o R0.3, os cones das fichas com vida e os avisos no ar (`cones`, `avisos`). Quem recorta e sorteia o número de
+ * cada um para cada jogadora é a sessão (`net/vidaNoHost.ts`). Sem nada disso, o mundo volta o mesmo objeto.
  */
 export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
-  const { gente } = useVidaStore.getState()
-  if (gente.size === 0) return world
+  const { gente, cones, avisos } = useVidaStore.getState()
+  if (gente.size === 0 && cones.size === 0 && avisos.size === 0) return world
   const comGente = (scene: HostScene): HostScene => {
-    const lista = gente.get(scene.sceneId ?? MAPA_SOLTO)
-    return lista === undefined || lista.length === 0 ? scene : { ...scene, gente: lista }
+    const chave = scene.sceneId ?? MAPA_SOLTO
+    const lista = gente.get(chave)
+    const daCena = cones.get(chave)
+    const aviso = avisos.get(chave)
+    if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined) return scene
+    const comVida: HostScene = { ...scene }
+    if (lista !== undefined && lista.length > 0) comVida.gente = lista
+    if (daCena !== undefined) comVida.cones = daCena
+    if (aviso !== undefined) comVida.avisos = aviso
+    return comVida
   }
   return { ...world, open: comGente(world.open), background: world.background.map(comGente) }
 }

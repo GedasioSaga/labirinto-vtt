@@ -1,9 +1,11 @@
-import { genteParaJogador, type NumerosDaGente, type PlayerMapView, SEM_NUMEROS } from '../lib/fogFilter'
+import { genteParaJogador, type NumerosDaGente, type PlayerMapView, SEM_NUMEROS, vidaParaJogador } from '../lib/fogFilter'
+import { SEM_AVISOS } from '../lib/vida/tiro'
 import type { Figurante } from '../lib/vida/tipos'
 import type { MapData } from '../types/map'
-import type { VidaNoFio } from './protocoloDaVida'
+import { type VidaNoFio, vidaVazia } from './protocoloDaVida'
 import type { HostScene } from './sessao/mundoDaSessao'
 import type { LeituraDoPatch } from './viewPatch'
+import type { ViewInputs } from './telaEnviadaNoHost'
 
 /**
  * VIDA NO HOST (R0.2a): o lado do mestre da gente de fundo. Um caminho só monta a `vida` de cada tela: o
@@ -22,6 +24,11 @@ export interface ContextoDaVidaNoHost {
 
 export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
   const { byClient, patchClients, numerosDaGente, secretReveals, floorMapOf, sorte } = ctx
+  /**
+   * R0.3: as ondas do barulho que já foram a cada jogador (o número da onda no mestre). A onda é um acontecimento:
+   * vai uma vez, na tela em que nasce à vista dela, e a página a anima sozinha. Guarda só as que ainda estão no ar.
+   */
+  const ondasMandadas = new Map<string, ReadonlySet<number>>()
 
   /**
    * TODAS as conexões deste jogador avisaram que leem a `vida` (`view.patches` com `vida: true`). A tela sai uma por
@@ -48,19 +55,43 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
   const vidaDoJogador = (playerId: string, scene: HostScene, view: PlayerMapView): VidaNoFio | undefined => {
     if (!entendeVida(playerId)) {
       numerosDaGente.delete(playerId)
+      ondasMandadas.delete(playerId)
       return undefined
     }
+    const mapa = floorMapOf(playerId, scene.map)
     const { lista, numeros } = genteParaJogador({
       gente: scene.gente ?? [],
-      mapa: floorMapOf(playerId, scene.map),
+      mapa,
       vista: view,
       zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
       numeros: numerosDaGente.get(playerId) ?? SEM_NUMEROS,
       sortear: sorte,
     })
     numerosDaGente.set(playerId, numeros)
-    return lista.length === 0 ? undefined : { gente: lista }
+    const avisosDaCena = scene.avisos ?? SEM_AVISOS
+    const jaForam = ondasMandadas.get(playerId)
+    const alem = vidaParaJogador({
+      cones: scene.cones ?? [],
+      avisos: avisosDaCena,
+      ondaJaMandada: (id) => jaForam?.has(id) === true,
+      mapa,
+      vista: view,
+      zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
+    })
+    const noAr = new Set(avisosDaCena.ondas.map((o) => o.id))
+    const lembradas = new Set([...(jaForam ?? []), ...alem.ondasMandadas].filter((id) => noAr.has(id)))
+    if (lembradas.size > 0) ondasMandadas.set(playerId, lembradas)
+    else ondasMandadas.delete(playerId)
+    const vida: VidaNoFio = { gente: lista, ...alem.avisos }
+    return vidaVazia(vida) ? undefined : vida
   }
 
-  return { entendeVida, genteQueSegue, vidaDoJogador }
+  /**
+   * R0.3: os cones e os avisos que o recorte deste jogador acompanha (`ViewInputs.conesDaVida`/`avisosDaVida`), por
+   * referência, e só se ele lê a vida: a página antiga nunca refaz o recorte por um cone que gira.
+   */
+  const avisosQueSeguem = (playerId: string, scene: HostScene): Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida'> =>
+    (scene.cones !== undefined || scene.avisos !== undefined) && entendeVida(playerId) ? { conesDaVida: scene.cones, avisosDaVida: scene.avisos } : {}
+
+  return { entendeVida, genteQueSegue, vidaDoJogador, avisosQueSeguem }
 }

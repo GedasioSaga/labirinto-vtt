@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mulberry32 } from '../lib/dados3d/acaso'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { Figurante } from '../lib/vida/tipos'
+import { type ConeDaFicha, conesDasFichasComVida } from '../lib/vida/cones'
+import { type AvisosDaCena, SEM_AVISOS } from '../lib/vida/tiro'
 import type { MapData, Region, RegionPoint, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -61,7 +63,7 @@ const figurante = (id: number, area: string, x: number, y: number, ang = 0): Fig
 const chao = { id: 'chao', shape: { kind: 'rect' as const, cx: 1000, cy: 400, w: 2000, h: 800 }, op: 'add' as const, modifiers: {} }
 
 /** A praça é igual nas duas mesas: as áreas de gente existem nas duas (o que muda é só quem anda nelas). */
-function praca(t: number): MapData {
+function praca(t: number, guardas: readonly Token[] = []): MapData {
   const ana = t >= 3 ? ficha('f-ana', 720, 420) : ficha('f-ana', 700, 400)
   return {
     ...createEmptyMap('m-praca', 'Praça', 40, 16, GRID),
@@ -69,7 +71,7 @@ function praca(t: number): MapData {
     regions: [sala('r-praca', PRACA), sala('r-cofre', COFRE, { secret: true }), sala('r-beco', BECO)],
     concealZones: [{ id: 'z-tenda', name: 'Tenda do mestre', revealed: false, points: retangulo(TENDA) }],
     // A ficha com vida vai pelo recorte comum das fichas, sem o campo `vida`.
-    tokens: [ficha('npc-vida', 500, 300, { vida: { sala: 'r-praca' } }), ana, ficha('f-bia', 600, 500)],
+    tokens: [ficha('npc-vida', 500, 300, { vida: { sala: 'r-praca' } }), ana, ficha('f-bia', 600, 500), ...guardas],
     gente: [
       { id: 'g-praca', sala: 'r-praca', quantidade: 3 },
       { id: 'g-tenda', sala: 'r-praca', quantidade: 2 },
@@ -106,6 +108,10 @@ interface Roteiro {
   difunde: (t: number) => boolean
   /** A TV da mesa (`role: 'table'`) entra junto, com a praça escolhida pelo mestre. */
   tv?: boolean
+  /** R0.3: fichas com vida a mais na praça (as mesmas nas duas mesas). */
+  guardas?: readonly Token[]
+  /** R0.3: os cones e os avisos da praça e da outra cena no tique `t` (o que o `vidaStore` poria na cena). */
+  avisos?: (t: number, mapa: MapData) => { praca: { cones?: ConeDaFicha[]; avisos?: AvisosDaCena }; outra: { cones?: ConeDaFicha[]; avisos?: AvisosDaCena } }
 }
 
 interface Envio {
@@ -130,9 +136,11 @@ function mesa(r: Roteiro): Envio[] {
   const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11), tableKey: CHAVE_DA_TV })
   const mundo = (t: number): HostWorld => {
     const gente = r.gente(t)
+    const mapa = praca(t, r.guardas)
+    const avisos = r.avisos?.(t, mapa)
     return {
-      open: { sceneId: 'praca', name: 'Praça', map: praca(t), ...(gente.praca.length > 0 ? { gente: gente.praca } : {}) },
-      background: [{ sceneId: 'outra', name: 'Outra', map: OUTRA, ...(gente.outra.length > 0 ? { gente: gente.outra } : {}) }],
+      open: { sceneId: 'praca', name: 'Praça', map: mapa, ...(gente.praca.length > 0 ? { gente: gente.praca } : {}), ...avisos?.praca },
+      background: [{ sceneId: 'outra', name: 'Outra', map: OUTRA, ...(gente.outra.length > 0 ? { gente: gente.outra } : {}), ...avisos?.outra }],
     }
   }
   const saida: Envio[] = []
@@ -242,5 +250,72 @@ describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2
     // Os instantes primeiro: a falha mostra cada tique em que a TV pulsou por causa da gente escondida.
     expect(daTV(comElesComTV).map((e) => e.tique), 'tiques das mensagens à TV').toEqual(daTV(semElesComTV).map((e) => e.tique))
     expect(comElesComTV).toEqual(semElesComTV)
+  })
+})
+
+/**
+ * CONE E ALERTA SEM VAZAR (R0.3, §3): guardas com vida no cofre (sala secreta), na tenda (zona oculta) e no beco (fora
+ * da vista), girando o cone a cada tique e com a marca "!" em cima. A mesa com eles manda as mesmas mensagens, nos
+ * mesmos instantes, da mesa em que eles não têm cone nem marca. A ficha com vida da praça (à vista) tem cone e "?"
+ * nas duas.
+ */
+describe('hostSession: o cone e o alerta do guarda chegam à jogadora só pelo recorte (R0.3)', () => {
+  const GUARDAS: Readonly<Record<string, Token>> = {
+    'sala secreta': ficha('g-cofre', 1250, 400, { vida: { sala: 'r-cofre' } }),
+    'zona oculta': ficha('g-tenda', 1000, 180, { vida: { sala: 'r-praca' } }),
+    'fora da vista': ficha('g-beco', 1800, 400, { vida: { sala: 'r-beco' } }),
+  }
+  const todos = Object.values(GUARDAS)
+  const MARCA_DA_PRACA = { tokenId: 'npc-vida', sinal: '?' as const, ate: Number.POSITIVE_INFINITY }
+  /** A praça só com a ficha à vista: cone parado para o leste e "?". */
+  const soAVista = (_t: number, mapa: MapData) => ({
+    praca: { cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0]])), avisos: { marcas: [MARCA_DA_PRACA], ondas: [] } },
+    outra: {},
+  })
+  const semEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: todos, avisos: soAVista })
+  const vidaDaAna = (saida: readonly Envio[]): VidaNoFio[] => genteDaAna(saida)
+
+  it.each([...Object.keys(GUARDAS), 'todos juntos'])('guarda %s: o cone girando e o "!" não mudam as mensagens nem os instantes', (caso) => {
+    const escondidos = caso in GUARDAS ? [GUARDAS[caso]?.id ?? ''] : todos.map((g) => g.id)
+    const comEles = mesa({
+      gente: (t) => ({ praca: aVista(t), outra: [] }),
+      difunde: A_CADA_TIQUE,
+      guardas: todos,
+      avisos: (t, mapa) => ({
+        praca: {
+          cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0], ...escondidos.map((id): [string, number] => [id, t * 0.4])])),
+          avisos: { marcas: [MARCA_DA_PRACA, ...escondidos.map((tokenId) => ({ tokenId, sinal: '!' as const, ate: Number.POSITIVE_INFINITY }))], ondas: [] },
+        },
+        outra: {},
+      }),
+    })
+    expect(comEles.length).toBe(semEles.length)
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+  })
+
+  it('controle: a Ana recebe o cone cortado e o "?" da ficha à vista; o guarda do cofre na praça muda as mensagens', () => {
+    const vidas = vidaDaAna(semEles)
+    expect(vidas.length).toBeGreaterThan(0)
+    for (const v of vidas) {
+      expect(v.cones).toHaveLength(1)
+      expect(v.marcas).toEqual([['npc-vida', 0]])
+      // A ponta é a ficha (500, 300) em 1/16 de casa (grade de 50).
+      expect(v.cones?.[0]?.slice(0, 2)).toEqual([160, 96])
+    }
+    expect(JSON.stringify(semEles)).not.toContain('g-cofre')
+    // Sensível: o mesmo guarda, andando na praça (à vista), manda o cone e a marca.
+    const naPraca = ficha('g-cofre', 700, 600, { vida: { sala: 'r-praca' } })
+    const visivel = mesa({
+      gente: (t) => ({ praca: aVista(t), outra: [] }),
+      difunde: SO_QUANDO_MUDA,
+      guardas: [naPraca],
+      avisos: (_t, mapa) => ({
+        praca: { cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0], ['g-cofre', Math.PI]])), avisos: { ...SEM_AVISOS, marcas: [MARCA_DA_PRACA, { tokenId: 'g-cofre', sinal: '!', ate: Number.POSITIVE_INFINITY }] } },
+        outra: {},
+      }),
+    })
+    const ultima = vidaDaAna(visivel).at(-1)
+    expect(ultima?.cones).toHaveLength(2)
+    expect(ultima?.marcas).toEqual([['g-cofre', 1], ['npc-vida', 0]])
   })
 })

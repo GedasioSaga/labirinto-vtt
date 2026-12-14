@@ -50,6 +50,8 @@ type PropsSemPadrao =
   | 'peek'
   | 'olhares'
   | 'ondas'
+  | 'gente'
+  | 'avisosDaVida'
   | 'ownTokens'
   | 'muralhas'
   | 'armadilhas'

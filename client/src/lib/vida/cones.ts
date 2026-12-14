@@ -1,0 +1,80 @@
+import type { MapData, Token } from '../../types/map'
+import { watchConePolygon } from '../npcWatch'
+import { chaoQueLimita } from '../offFloor'
+import { mapaDoPiso, pisoDe } from '../pisos'
+import { type Segment, visionSegments } from '../visibility'
+
+/**
+ * OS CONES DOS GUARDAS (R0.3 da rotina de NPC): cada ficha com vida olha para onde anda, num cone de 80° e 9 casas
+ * que para na parede (o mesmo `watchConePolygon` dos olhos do guarda do editor). No R0 toda ficha com vida tem cone,
+ * para medir o pior caso; o R2 deixa o cone só para o jeito que vigia.
+ *
+ * Puro: o mapa e o ângulo de cada ficha entram; sai a lista de cones em px de mundo. O mestre desenha todos; a
+ * jogadora recebe só os que vê, cortados pela névoa dela (`lib/nevoa/vidaParaJogador.ts`).
+ */
+
+export const ABERTURA_DO_CONE_GRAUS = 80
+export const ALCANCE_DO_CONE_CASAS = 9
+
+export interface ConeDaFicha {
+  readonly tokenId: string
+  /** `[ox, oy, x1, y1, ...]` em px de mundo: a ponta (o olho da ficha) primeiro, depois o arco. */
+  readonly pontos: readonly number[]
+}
+
+interface SegmentosDoPiso {
+  readonly floor: unknown
+  readonly props: MapData['props']
+  readonly segmentos: readonly Segment[]
+}
+
+/** Os segmentos de visão de cada piso, guardados pela lista de paredes: porta que abre troca a lista e refaz. */
+const guardados = new WeakMap<MapData['walls'], Map<number, SegmentosDoPiso>>()
+
+function segmentosDoPiso(map: MapData, piso: number): readonly Segment[] {
+  let porPiso = guardados.get(map.walls)
+  if (porPiso === undefined) {
+    porPiso = new Map()
+    guardados.set(map.walls, porPiso)
+  }
+  const floor = chaoQueLimita(map)
+  const antes = porPiso.get(piso)
+  if (antes !== undefined && antes.floor === floor && antes.props === map.props) return antes.segmentos
+  const segmentos = visionSegments(mapaDoPiso(map, piso))
+  porPiso.set(piso, { floor, props: map.props, segmentos })
+  return segmentos
+}
+
+/** Só os segmentos que podem cortar um cone com a ponta em (x, y): o `watchConePolygon` testa cada raio contra todos. */
+function pertoDe(segmentos: readonly Segment[], x: number, y: number, alcance: number): Segment[] {
+  const x1 = x - alcance
+  const x2 = x + alcance
+  const y1 = y - alcance
+  const y2 = y + alcance
+  return segmentos.filter((s) => Math.max(s.x1, s.x2) >= x1 && Math.min(s.x1, s.x2) <= x2 && Math.max(s.y1, s.y2) >= y1 && Math.min(s.y1, s.y2) <= y2)
+}
+
+/**
+ * O cone de cada ficha com vida que tem ângulo (`angulos`, em radianos, 0 = leste, sentido horário da tela). A ficha
+ * escondida dos jogadores (`hidden`) também olha: o mestre vê o cone dela, e o recorte decide se a jogadora vê.
+ */
+export function conesDasFichasComVida(map: MapData, angulos: ReadonlyMap<string, number>): ConeDaFicha[] {
+  if (angulos.size === 0 || map.grid <= 0) return []
+  const alcance = ALCANCE_DO_CONE_CASAS * map.grid
+  const cones: ConeDaFicha[] = []
+  for (const token of map.tokens) {
+    const ang = token.vida === undefined ? undefined : angulos.get(token.id)
+    if (ang === undefined || !Number.isFinite(ang)) continue
+    cones.push({ tokenId: token.id, pontos: coneDe(token, ang, map, alcance) })
+  }
+  return cones
+}
+
+function coneDe(token: Token, ang: number, map: MapData, alcance: number): number[] {
+  const segmentos = pertoDe(segmentosDoPiso(map, pisoDe(token)), token.x, token.y, alcance)
+  const watch = { direcao: (ang * 180) / Math.PI, abertura: ABERTURA_DO_CONE_GRAUS, alcance: ALCANCE_DO_CONE_CASAS }
+  const arco = watchConePolygon({ x: token.x, y: token.y }, watch, map.grid, segmentos)
+  const pontos: number[] = []
+  for (const p of arco) pontos.push(p.x, p.y)
+  return pontos
+}

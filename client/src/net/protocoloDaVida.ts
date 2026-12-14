@@ -1,4 +1,4 @@
-import type { FiguranteNoFio } from '../lib/fogFilter'
+import type { AvisosDaVidaNoFio, FiguranteNoFio } from '../lib/fogFilter'
 
 /**
  * VIDA NO FIO (R0.2a de `docs/planos/imersao/ROTINA-ARQUITETURA.md`): o campo `vida` da tela do jogador.
@@ -15,8 +15,33 @@ import type { FiguranteNoFio } from '../lib/fogFilter'
  */
 export type { FiguranteNoFio }
 
-export interface VidaNoFio {
+export interface VidaNoFio extends AvisosDaVidaNoFio {
   gente: FiguranteNoFio[]
+}
+
+/**
+ * R0.3: além da gente, a `vida` leva os cones dos guardas que ela vê (cortados pela névoa dela), as marcas "?"/"!"
+ * sobre as fichas que ela vê e as ondas do barulho só nas casas que ela vê, cada onda uma vez, na tela em que nasce
+ * (`lib/nevoa/vidaParaJogador.ts`). A tela sem nada disso é a tela sem o campo.
+ */
+export function vidaVazia(vida: VidaNoFio | undefined): boolean {
+  return vida === undefined || (vida.gente.length === 0 && vida.cones === undefined && vida.marcas === undefined && vida.ondas === undefined)
+}
+
+/** Tetos do leitor do jogador para os avisos (cones à vista, pontos de um cone, marcas, ondas, casas de uma onda). */
+export const CONES_NO_FIO_MAX = 80
+export const PONTOS_DO_CONE_MAX = 400
+export const MARCAS_NO_FIO_MAX = 80
+export const ONDAS_NO_FIO_MAX = 8
+export const CASAS_DA_ONDA_MAX = 10_000
+
+/** Os avisos da vida como a página os guarda (o leitor da tela já conferiu cada número). */
+export interface AvisosDaVidaNaTela {
+  /** `[ox, oy, x1, y1, ...]` em 1/16 de casa, a ponta primeiro. */
+  readonly cones: readonly (readonly number[])[]
+  readonly marcas: readonly { readonly tokenId: string; readonly sinal: '?' | '!' }[]
+  /** A onda cortada pela vista dela: a caixa em casas e o custo de cada casa (`-1` = nada ali). */
+  readonly ondas: readonly { readonly coluna: number; readonly linha: number; readonly largura: number; readonly alcance: number; readonly custos: readonly number[] }[]
 }
 
 /** Teto do que o leitor do jogador aceita: acima do teto de 80 por cena, com folga. */

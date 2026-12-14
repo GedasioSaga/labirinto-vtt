@@ -24,6 +24,8 @@ export interface FichaComVida {
   alvo: Ponto | null
   andarilho?: Andarilho
   esperaAte: number
+  /** Para onde ela olha (radianos, 0 = leste), pelo último passo: o cone do R0.3 sai daqui. */
+  ang?: number
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -87,14 +89,16 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
     }
     const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, alvo, estado.andarilho, passo)
     if (tique === null) continue
-    if (tique.para.x !== token.x || tique.para.y !== token.y) movimentos.push({ tokenId: token.id, x: tique.para.x, y: tique.para.y })
+    const andou = tique.para.x !== token.x || tique.para.y !== token.y
+    if (andou) movimentos.push({ tokenId: token.id, x: tique.para.x, y: tique.para.y })
+    const ang = andou ? Math.atan2(tique.para.y - token.y, tique.para.x - token.x) : estado.ang
     if (tique.situacao === 'chegou' || tique.situacao === 'desistiu') {
       const espera = tique.situacao === 'chegou' ? (ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS) : ESPERA_DEPOIS_DE_DESISTIR_MS
       // O trecho acabado fica: o próximo herda dele as portas que ela deixou abertas atrás de si.
-      fichas.set(token.id, { sala: estado.sala, alvo: null, andarilho: tique.andarilho, esperaAte: e.agora + espera })
+      fichas.set(token.id, { sala: estado.sala, alvo: null, andarilho: tique.andarilho, esperaAte: e.agora + espera, ang })
       continue
     }
-    fichas.set(token.id, { sala: estado.sala, alvo, andarilho: tique.andarilho, esperaAte: estado.esperaAte })
+    fichas.set(token.id, { sala: estado.sala, alvo, andarilho: tique.andarilho, esperaAte: estado.esperaAte, ang })
   }
   return { movimentos, portas: mundo.portas, fichas }
 }
