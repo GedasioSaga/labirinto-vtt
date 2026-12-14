@@ -25,7 +25,7 @@ Regra: todo `*.json` dentro das raízes abaixo. A lista fica em **um arquivo só
 
 **Imagens: o app apaga, em 3 lugares.** `deleteMap` apaga a pasta inteira com as imagens (`mapFileIO.ts:574`). O acervo apaga a foto do token (`tokenLibrary.ts:687`). As cutscenes apagam o vídeo (`cutscenesStore.ts:217`). Não achei limpeza que apague as imagens de `midia/<hash>`.
 - **Solução:** os 3 lugares passam a **mover** para `<appData>/pontos/lixeira/<carimbo>/<caminho original>` (rename, instantâneo).
-- Restaurar devolve da lixeira antes de gravar os JSON. O item só sai da lixeira quando nenhum ponto vivo cita aquela pasta.
+- Restaurar devolve da lixeira antes de gravar os JSON. O item só sai da lixeira quando nenhum ponto vivo cita aquela pasta e ele já está lá há 7 dias.
 - A lixeira não conta nos 500 MB; a tela mostra o tamanho dela.
 
 ## 2. Formato no disco
@@ -40,7 +40,7 @@ Regra: todo `*.json` dentro das raízes abaixo. A lista fica em **um arquivo só
 O manifesto é o de hoje mais `motivo`: `salvar`, `abrir` ou `antes-de-restaurar`.
 
 **Poda**, depois de cada ponto:
-1. Ficam os últimos 20 e o último de cada dia por 30 dias.
+1. Ficam os últimos 20, o último de cada hora por 48 horas e o último de cada dia por 30 dias.
 2. Passou de 500 MB: sai o mais velho dos comuns.
 3. Nunca saem: o último, **todos** os `antes-de-restaurar` e os citados em `volta.json`. Se só eles passarem de 500 MB, para de criar e avisa; não apaga.
 4. Objeto sem dono sai só se **todos** os manifestos foram lidos. Um ilegível = não varre nada.

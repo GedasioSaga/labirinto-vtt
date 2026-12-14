@@ -14,7 +14,7 @@ O /goal literal está no topo de `PEDIDOS.md` (13/12/2026). Este arquivo é o pl
 4. **O Prelúdio fica fora do ponto**: ele já tem a cópia dele no Drive.
 5. **Contas dos jogadores ficam fora do ponto**: têm credencial, não vão ao Drive e não voltam no tempo.
 6. **A volta acontece na abertura do app.** O app guarda o estado de agora, anota a intenção, reinicia e troca os arquivos antes de qualquer janela ler o disco. Trocar com o app vivo deixaria dezenas de partes em memória gravarem o estado novo por cima.
-7. **Imagem de mapa apagado vai para uma lixeira**, e não some na hora. Sem isso, voltar um mapa apagado devolveria o mapa sem as imagens. Ela sai sozinha quando nenhum ponto guardado precisa mais dela, e não conta nos 500 MB.
+7. **Imagem de mapa apagado vai para uma lixeira**, e não some na hora. Sem isso, voltar um mapa apagado devolveria o mapa sem as imagens. Ela sai sozinha quando nenhum ponto guardado precisa mais dela e já se passaram 7 dias, e não conta nos 500 MB.
 8. **Pelo Drive voltam os mapas sem as imagens**, se o PC inteiro se perder. É consequência do "sem imagens" do pedido.
 9. **A lista do que entra num ponto mora em `desktop/src-tauri/src/pontos/escopo.json`.** O Rust embute o arquivo, e o teste da campanha lê o mesmo. Arquivo novo que a campanha passe a gravar e não esteja classificado deixa o teste vermelho.
 
@@ -45,7 +45,8 @@ pontos_criar({ motivo }): {
   criado: boolean         // false = nada mudou desde o último, e `ponto` é o último
   avisos: string[]
 }
-// 'antes-de-restaurar' sempre cria, mesmo sem mudança: é o guardado protegido.
+// 'antes-de-restaurar' só devolve o último quando ele também é um 'antes-de-restaurar':
+// um ponto comum igual sairia na limpeza depois da volta, com o estado de antes.
 
 pontos_listar(): {
   pontos: Ponto[]         // do mais novo para o mais velho
@@ -57,6 +58,7 @@ pontos_ler({ id, caminho }): string | null       // texto de um arquivo do ponto
 pontos_preparar_volta({ id, guardadoId }): { arquivos: number }
 // confere manifesto e todos os objetos dos dois pontos e só então grava a intenção
 pontos_desistir_da_volta(): void                 // apaga a intenção, se o reinício não aconteceu
+pontos_volta_marcada(): boolean                  // true = há volta marcada ou no meio; só olha o disco, sem esperar ninguém
 
 pontos_ultima_volta(): {
   id: string
