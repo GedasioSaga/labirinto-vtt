@@ -2,6 +2,7 @@ import { join } from '@tauri-apps/api/path'
 import { rotuloDaParte } from '../../lib/ajusteDaFicha'
 import { lerContas } from '../../lib/contasNoDisco'
 import { idDePastaValido, lerRpgDaPasta, rpgDoArquivo, type RpgDaPasta } from '../../lib/pastasDeMapas'
+import { voltaMarcada } from '../../lib/pontos/ponteDosPontos'
 import { subscribeToOpenings, useAdventureStore } from '../../stores/adventureStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useNuvemStore } from '../../stores/nuvemStore'
@@ -43,7 +44,7 @@ interface Ligada {
 const ligadas = new Map<string, Ligada>()
 /** As que estão abrindo agora: ligar a mesma duas vezes poria dois sincronizadores na mesma fila. */
 const ligando = new Map<string, Promise<boolean>>()
-/** O Lobby parou para voltar no tempo: nada liga até `religar` (ou até o app reabrir). */
+/** O Lobby parou para voltar no tempo: nada liga até `religar`, e nem ele liga com a volta ainda marcada no disco. */
 let pausado = false
 let ouvindoAJanela = false
 
@@ -305,12 +306,71 @@ function falhaAoLigar(erro: unknown): void {
   avisar(motivo)
 }
 
+const AINDA_VAI_VOLTAR = 'A volta no tempo ainda vai acontecer, e o Lobby fica parado até lá. Feche todos os Labirintos e abra de novo.'
+const NAO_DEU_PARA_CONFERIR = 'O Labirinto não conseguiu conferir se a volta no tempo ainda vai acontecer, então o Lobby fica parado. Feche todos os Labirintos e abra de novo.'
+
+let avisoDaVoltaMarcada: { id: string; texto: string } | null = null
+
+/** As fichas de uma volta esperam ser adotadas em alguma campanha: houve uma volta há pouco, mesmo que o Rust não responda. */
+async function haFichasDeUmaVoltaEsperando(campanhas: readonly CampanhaPublicada[]): Promise<boolean> {
+  const raiz = await pastaDaNuvemNoApp()
+  const esperando = await Promise.all(
+    campanhas.map(async ({ campanhaId }) => {
+      const texto = await pastaNoDisco(primitivasDoTauri, await join(raiz, campanhaId)).ler(ARQUIVO_DAS_MUDADAS_NO_DISCO)
+      return texto !== null && textoEhDaVolta(texto) && mudadasDoTexto(texto)?.feito === undefined
+    }),
+  )
+  return esperando.includes(true)
+}
+
+/**
+ * Com a volta ainda marcada, o disco de agora vai ser trocado na próxima abertura. Ligado
+ * antes disso, o Lobby adotaria as `mudadas-no-disco.json` com as fichas de agora e as
+ * daria por feitas: depois da troca, a vista dele venceria com as fichas novas. Devolve
+ * por que não ligar; `null` = pode.
+ */
+async function porQueNaoLigar(campanhas: readonly CampanhaPublicada[], depoisDeUmaVolta: boolean): Promise<string | null> {
+  try {
+    return (await voltaMarcada()) ? AINDA_VAI_VOLTAR : null
+  } catch {
+    // Sem resposta: só segura o Lobby de quem mexeu com uma volta agora há pouco.
+    return depoisDeUmaVolta || (await haFichasDeUmaVoltaEsperando(campanhas)) ? NAO_DEU_PARA_CONFERIR : null
+  }
+}
+
+/** O aviso fica na tela até o Lobby ligar: parado em silêncio, o mestre acharia que o site está em dia. */
+function avisarDaVoltaMarcada(texto: string | null): void {
+  const { definirFalhaAoLigar, falhaAoLigar: falhaNaTela } = useNuvemStore.getState()
+  if (avisoDaVoltaMarcada !== null && avisoDaVoltaMarcada.texto !== texto) {
+    useToastStore.getState().dismiss(avisoDaVoltaMarcada.id)
+    if (falhaNaTela === avisoDaVoltaMarcada.texto) definirFalhaAoLigar(null)
+    avisoDaVoltaMarcada = null
+  }
+  if (texto === null) return
+  // O mesmo texto troca o aviso que já está na tela; o que o mestre dispensou volta.
+  avisoDaVoltaMarcada = { id: useToastStore.getState().push('error', texto, null), texto }
+  definirFalhaAoLigar(texto)
+}
+
 /** Abre o Lobby de todas as campanhas publicadas. Nunca lança: a falha vira aviso. */
-export async function iniciarNuvem(): Promise<void> {
+export function iniciarNuvem(): Promise<void> {
+  return ligarTodas(false)
+}
+
+async function ligarTodas(depoisDeUmaVolta: boolean): Promise<void> {
   try {
     const raiz = pastaNoDisco(primitivasDoTauri, await pastaDaNuvemNoApp())
+    const campanhas = await lerCampanhas(raiz)
+    const motivo = await porQueNaoLigar(campanhas, depoisDeUmaVolta)
+    avisarDaVoltaMarcada(motivo)
+    if (motivo !== null) {
+      pausado = true
+      return
+    }
+    // Só o `religar` solta a pausa: a partida do app pode terminar com outra volta já começada.
+    if (depoisDeUmaVolta) pausado = false
     // Todas juntas: uma na fila das outras ficaria sem emissor (a mudança do mestre nela sumiria no acerto) até a vez dela.
-    const ligacoes = await Promise.allSettled((await lerCampanhas(raiz)).map((campanha) => ligarCampanha(campanha)))
+    const ligacoes = await Promise.allSettled(campanhas.map((campanha) => ligarCampanha(campanha)))
     for (const ligacao of ligacoes) if (ligacao.status === 'rejected') falhaAoLigar(ligacao.reason)
   } catch (erro) {
     falhaAoLigar(erro)
@@ -349,7 +409,11 @@ export interface FichaRecusada {
 }
 
 export interface PausaDoLobby {
-  /** A volta foi cancelada: liga de novo todas as campanhas. Nunca lança (a falha vira aviso). */
+  /**
+   * A volta não aconteceu agora: liga de novo todas as campanhas, a não ser que ela
+   * continue marcada no disco (aí o Lobby segue parado, com um aviso que fica na tela).
+   * Nunca lança (a falha vira aviso).
+   */
   religar(): Promise<void>
 }
 
@@ -440,12 +504,7 @@ export async function pausarLobbyParaVoltar(): Promise<PausaDoLobby> {
   for (const { laco } of paradas) laco.parar()
   await Promise.allSettled(paradas.map(({ sincronizador }) => sincronizarEFechar(sincronizador, agendar)))
   useNuvemStore.setState({ campanhas: {} })
-  return {
-    async religar() {
-      pausado = false
-      await iniciarNuvem()
-    },
-  }
+  return { religar: () => ligarTodas(true) }
 }
 
 /**

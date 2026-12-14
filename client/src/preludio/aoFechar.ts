@@ -55,6 +55,22 @@ function depoisDe<T>(ms: number, valor: T): { promessa: Promise<T>; cancelar: ()
   return { promessa, cancelar: () => clearTimeout(relogio) }
 }
 
+/** Grava o que falta, com prazo. `null` = tudo no disco (ou nenhum Prelúdio aberto nesta sessão); senão, o motivo. */
+async function oQueNaoGravou(): Promise<string | null> {
+  if (salvarAoFechar === null && salvarNaJanela === null) return null
+  const prazo = depoisDe(ESPERA_PARA_GRAVAR_MS, AINDA_GRAVANDO)
+  try {
+    return await Promise.race([salvarTudo(), prazo.promessa])
+  } finally {
+    prazo.cancelar()
+  }
+}
+
+/** O mesmo de `preludioDeixaFechar`, sem perguntar nada: grava e diz se sobrou algo fora do disco. */
+export async function preludioTemPendencia(): Promise<boolean> {
+  return (await oQueNaoGravou()) !== null
+}
+
 /** O texto da pergunta, a partir do motivo que veio da gravação. */
 export function perguntaDoPreludio(motivo: string): string {
   return `${motivo.trim()} Se fechar o Labirinto agora, o que o Prelúdio não salvou se perde. Fechar mesmo assim?`
@@ -72,10 +88,7 @@ export interface OpcoesAoFechar {
  * Diálogo que falha fecha, como no aviso do mapa: travar a janela é pior.
  */
 export async function preludioDeixaFechar({ esperaMaximaMs, perguntar = (texto) => ask(texto, { title: 'Labirinto', kind: 'warning' }) }: OpcoesAoFechar): Promise<boolean> {
-  if (salvarAoFechar === null && salvarNaJanela === null) return true
-  const prazo = depoisDe(ESPERA_PARA_GRAVAR_MS, AINDA_GRAVANDO)
-  const motivo = await Promise.race([salvarTudo(), prazo.promessa])
-  prazo.cancelar()
+  const motivo = await oQueNaoGravou()
   if (motivo === null) return true
   const resposta = depoisDe(esperaMaximaMs, true)
   try {

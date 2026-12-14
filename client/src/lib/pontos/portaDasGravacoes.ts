@@ -21,12 +21,24 @@ const ESPERA_MAXIMA_MS = 15_000
 
 let noMeio = 0
 let comecadas = 0
+/** As que chegaram com a porta fechada e ainda esperam. */
+let esperando = 0
 /** `null` = aberta. Fechada, é a promessa que resolve quando abrir. */
 let fechada: Promise<void> | null = null
 
+export interface OpcoesDaGravacao {
+  /** É da sessão aberta, não da campanha (a cópia de recuperação): espera como as outras, mas não conta como mudança. */
+  daSessao?: boolean
+}
+
 /** Aberta, `gravar` começa na hora, sem passar a vez: quem chama não percebe a porta. */
-export async function gravarPelaPorta<T>(gravar: () => Promise<T>): Promise<T> {
-  while (fechada !== null) await fechada
+export async function gravarPelaPorta<T>(gravar: () => Promise<T>, { daSessao = false }: OpcoesDaGravacao = {}): Promise<T> {
+  while (fechada !== null) {
+    const conta = daSessao ? 0 : 1
+    esperando += conta
+    await fechada
+    esperando -= conta
+  }
   comecadas += 1
   noMeio += 1
   try {
@@ -34,6 +46,11 @@ export async function gravarPelaPorta<T>(gravar: () => Promise<T>): Promise<T> {
   } finally {
     noMeio -= 1
   }
+}
+
+/** Alguém quis gravar com a porta fechada: reiniciar agora perderia essa mudança. */
+export function haGravacaoEsperando(): boolean {
+  return esperando > 0
 }
 
 function dormir(ms: number): Promise<void> {

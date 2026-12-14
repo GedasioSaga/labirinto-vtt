@@ -1,9 +1,10 @@
 import { portaDoTauri } from '../lib/atualizacao'
 import { criarPonto, desistirDaVolta, ErroDosPontos, lerDoPonto, pontosNoDrive, prepararVolta, type CodigoDoErroDosPontos, type PontoNoDrive } from '../lib/pontos/ponteDosPontos'
 import { fecharAsGravacoes } from '../lib/pontos/portaDasGravacoes'
-import { preludioDeixaFechar } from '../preludio/aoFechar'
+import { preludioDeixaFechar, preludioTemPendencia } from '../preludio/aoFechar'
 import { fichasQueOLobbyRecusaria, gravarMudadasDaVolta, pausarLobbyParaVoltar } from '../servicos/nuvem'
 import { CLOSE_DIALOG_MAX_WAIT_MS } from './ajudantesDoEditor'
+import { vigiarAMesa } from './vigiaDaMesa'
 import type { PortasDaVolta } from './voltarNoTempoDoApp'
 
 /**
@@ -16,10 +17,17 @@ import type { PortasDaVolta } from './voltarNoTempoDoApp'
 const PRAZO_DO_REINICIO_MS = 20_000
 
 export function portasDaVolta(perguntarDoMapa: PortasDaVolta['perguntarDoMapa']): PortasDaVolta {
+  /** O disco recusou o Prelúdio e o mestre mandou seguir assim mesmo: não é mudança do meio, e não pode cancelar toda volta. */
+  let preludioJaDevia = false
   return {
     salaAberta: portaDoTauri.salaAberta,
     perguntarDoMapa,
-    preludioDeixa: () => preludioDeixaFechar({ esperaMaximaMs: CLOSE_DIALOG_MAX_WAIT_MS }),
+    vigiarAMesa: () => vigiarAMesa({ salaAberta: portaDoTauri.salaAberta, preludioDeve: async () => !preludioJaDevia && (await preludioTemPendencia()) }),
+    preludioDeixa: async () => {
+      const deixa = await preludioDeixaFechar({ esperaMaximaMs: CLOSE_DIALOG_MAX_WAIT_MS })
+      preludioJaDevia = deixa && (await preludioTemPendencia())
+      return deixa
+    },
     lerDoPonto,
     fichasRecusadas: fichasQueOLobbyRecusaria,
     pausarLobby: pausarLobbyParaVoltar,

@@ -412,6 +412,8 @@ function App() {
    */
   /** `saida`: a pergunta veio do Voltar ao início; `antesDeSalvar` para o que sujaria o mapa durante a gravação (as rotinas). */
   const [pendingOpen, setPendingOpen] = useState<AberturaPendente | null>(null)
+  // A pergunta da volta no tempo que sai da tela (respondida, ou trocada pela de um link da janela do Prelúdio) responde a quem espera por ela.
+  useEffect(() => () => pendingOpen?.volta?.aoFicar(), [pendingOpen])
   /** Quem abriu a pergunta, para devolver o foco ao cancelar (convenção de modal). */
   const unsavedOpenerRef = useRef<HTMLElement | null>(null)
   /**

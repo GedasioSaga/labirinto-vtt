@@ -18,7 +18,11 @@ export interface SaidaParaOInicio {
   antesDeSalvar: () => void
 }
 
-/** A mesma pergunta aberta por "Voltar no tempo": quem espera a resposta precisa saber que o mestre preferiu ficar. */
+/**
+ * A mesma pergunta aberta por "Voltar no tempo": quem espera a resposta precisa saber
+ * que o mestre preferiu ficar. O App chama quando a pergunta sai da tela, por qualquer
+ * caminho; depois de o mestre seguir, não muda nada.
+ */
 export interface VoltaNoTempoPedida {
   aoFicar: () => void
 }

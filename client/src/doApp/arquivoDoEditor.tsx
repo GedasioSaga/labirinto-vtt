@@ -304,7 +304,6 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     setPendingOpen(null)
     unsavedOpenerRef.current?.focus()
     unsavedOpenerRef.current = null
-    pendingOpen?.volta?.aoFicar()
   }
 
   const discardAndOpen = () => {

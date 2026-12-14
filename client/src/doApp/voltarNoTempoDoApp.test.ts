@@ -21,6 +21,7 @@ function portasDeMentira(trocas: Partial<PortasDaVolta> = {}): { portas: PortasD
   const portas: PortasDaVolta = {
     salaAberta: async () => false,
     perguntarDoMapa: (seguir) => void seguir(),
+    vigiarAMesa: () => async () => false,
     preludioDeixa: async () => true,
     lerDoPonto: async () => null,
     fichasRecusadas: async () => [],
@@ -113,6 +114,20 @@ describe('voltarNoTempo', () => {
     const { portas, diario } = portasDeMentira(trocas)
     expect(await voltarNoTempo(PONTO, portas)).toMatchObject({ t: 'nao-voltou', mensagem: expect.stringContaining('não reiniciou') })
     expect(diario.slice(-3)).toEqual(['volta desmarcada', 'gravações soltas', 'lobby religado'])
+  })
+
+  it('a mesa mudou no meio: antes de marcar, nem marca; já marcada, desmarca. Nos dois não reinicia e o Lobby volta', async () => {
+    const mudouDepoisDe = (passo: string) => {
+      const { portas, diario } = portasDeMentira()
+      return { diario, portas: { ...portas, vigiarAMesa: () => async () => diario.includes(passo) } }
+    }
+    const antes = mudouDepoisDe('guardado')
+    expect(await voltarNoTempo(PONTO, antes.portas)).toMatchObject({ t: 'nao-voltou', mensagem: expect.stringContaining('Algo mudou na mesa') })
+    expect(antes.diario).toEqual(['lobby parado', 'gravações seguras', 'guardado', 'mudadas', 'gravações soltas', 'lobby religado'])
+
+    const marcada = mudouDepoisDe('volta marcada')
+    expect(await voltarNoTempo(PONTO, marcada.portas)).toMatchObject({ t: 'nao-voltou', mensagem: expect.stringMatching(/Algo mudou na mesa.*Tente de novo.*foi cancelada/) })
+    expect(marcada.diario).toEqual(['lobby parado', 'gravações seguras', 'guardado', 'mudadas', 'volta marcada', 'volta desmarcada', 'gravações soltas', 'lobby religado'])
   })
 
   it('não deu nem para desmarcar: religa do mesmo jeito e avisa que a volta ficou marcada', async () => {

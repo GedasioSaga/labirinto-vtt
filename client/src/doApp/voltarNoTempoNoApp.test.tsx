@@ -2,6 +2,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Ponto } from '../lib/pontos/ponteDosPontos'
+import type { DepsDaMesa } from '../preludio/janela/portaDaJanela'
+import type { PonteDaMesa } from '../preludio/mesa/irParaAMesa'
 import type { Pin } from '../types/map'
 
 /**
@@ -12,9 +14,10 @@ import type { Pin } from '../types/map'
 
 const PONTO: Ponto = { id: 'p1', quando: new Date(2026, 11, 12, 21, 40).getTime(), motivo: 'salvar', arquivos: 9, bytes: 900, mudaram: 3 }
 
-const { diario, sala } = vi.hoisted(() => {
+const { diario, sala, aoGuardar, janelaDoPreludio } = vi.hoisted(() => {
   const anotado: string[] = []
-  return { diario: anotado, sala: { aberta: false } }
+  const nada = (): void => undefined
+  return { diario: anotado, sala: { aberta: false }, aoGuardar: { fazer: nada }, janelaDoPreludio: { seguirOLink: nada } }
 })
 const anotar =
   <T,>(passo: string, valor: T) =>
@@ -27,7 +30,11 @@ vi.mock('../pixi/PixiCanvas', () => ({ PixiCanvas: () => <div className="duble-d
 vi.mock('../lib/pontos/ponteDosPontos', async (original) => ({
   ...(await original<typeof import('../lib/pontos/ponteDosPontos')>()),
   listarPontos: async () => ({ pontos: [PONTO], bytes: 900, bytesDaLixeira: 0 }),
-  criarPonto: anotar('guardado', { ponto: { ...PONTO, id: 'g1', motivo: 'antes-de-restaurar' }, criado: true, avisos: [] }),
+  criarPonto: async () => {
+    diario.push('guardado')
+    aoGuardar.fazer()
+    return { ponto: { ...PONTO, id: 'g1', motivo: 'antes-de-restaurar' }, criado: true, avisos: [] }
+  },
   prepararVolta: anotar('volta marcada', { arquivos: 9 }),
   desistirDaVolta: anotar('volta desmarcada', undefined),
 }))
@@ -41,8 +48,20 @@ vi.mock('../lib/atualizacao', async (original) => {
   const deVerdade = await original<typeof import('../lib/atualizacao')>()
   return { ...deVerdade, portaDoTauri: { ...deVerdade.portaDoTauri, salaAberta: async () => sala.aberta, reiniciar: async () => Promise.reject(new Error('sem permissão')) } }
 })
+// O link de cena na janela do Prelúdio: o App entrega como abrir, e aqui o mapa do link já foi achado na lista.
+vi.mock('../preludio/janela/portaDaJanela', async (original) => ({
+  ...(await original<typeof import('../preludio/janela/portaDaJanela')>()),
+  registrarDepsDaMesa: (deps: DepsDaMesa | null) => {
+    janelaDoPreludio.seguirOLink = () => deps?.abrirNaMesa({ chave: 'outro-mapa', sceneId: '' })
+  },
+}))
+vi.mock('../preludio/mesa/irParaAMesa', async (original) => ({
+  ...(await original<typeof import('../preludio/mesa/irParaAMesa')>()),
+  abrirNaMesa: (_alvo: unknown, ponte: PonteDaMesa) => ponte.antesDeTrocar(async () => undefined),
+}))
 
 const { default: App } = await import('../App')
+const { useBatalhaDBTStore } = await import('../stores/batalhaDBTStore')
 const { useMapStore } = await import('../stores/mapStore')
 const { useSessionStore } = await import('../stores/sessionStore')
 
@@ -55,6 +74,7 @@ beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
   diario.length = 0
   sala.aberta = false
+  aoGuardar.fazer = () => undefined
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -74,6 +94,16 @@ function botao(nome: string): HTMLButtonElement {
 }
 
 const clicar = (nome: string) => act(async () => botao(nome).click())
+
+/** Espera a tela mudar: o React só a desenha quando cada `act` termina. */
+const naTela = (conferir: () => unknown) =>
+  vi.waitFor(
+    async () => {
+      await act(async () => new Promise((pronto) => setTimeout(pronto, 0)))
+      conferir()
+    },
+    { timeout: 10_000 },
+  )
 
 /** Do menu até a confirmação, só por cliques. */
 async function pedirAVolta() {
@@ -115,6 +145,30 @@ describe('Voltar no tempo, do menu ao reinício', () => {
     await clicar('Descartar e voltar')
     await act(() => vi.waitFor(() => expect(diario).toContain('lobby religado'), { timeout: 5000 }))
     expect(diario).toEqual(['lobby parado', 'guardado', 'mudadas', 'volta marcada', 'volta desmarcada', 'lobby religado'])
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('O Labirinto não reiniciou. A volta foi cancelada e nada mudou.')
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('O Labirinto não reiniciou. A volta foi cancelada e a campanha ficou como estava.')
   })
+
+  it('depois de "Descartar e voltar", uma ação na batalha enquanto guarda cancela a volta antes de marcar, e a de agora continua na memória', async () => {
+    await act(async () => root.render(<App />))
+    act(() => useMapStore.getState().addPin(PINO))
+    // Trabalho não salvo já havia, e o mestre aceitou perder: o que conta é o que mudou DEPOIS da resposta.
+    aoGuardar.fazer = () => useBatalhaDBTStore.setState({ cenas: {} })
+    await pedirAVolta()
+    await clicar('Descartar e voltar')
+    await act(() => vi.waitFor(() => expect(diario).toContain('lobby religado'), { timeout: 5000 }))
+    expect(diario).toEqual(['lobby parado', 'guardado', 'mudadas', 'lobby religado'])
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('Algo mudou na mesa enquanto a volta era preparada. Tente de novo.')
+  })
+
+  it('com a pergunta da volta aberta, um link do Prelúdio toma o lugar dela: a volta responde que ficou, e a tela não fica presa', async () => {
+    await act(async () => root.render(<App />))
+    act(() => useMapStore.getState().addPin(PINO))
+    await pedirAVolta()
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('Voltar no tempo sem salvar joga fora')
+    await act(async () => janelaDoPreludio.seguirOLink())
+    // O prazo é do import: o caminho do link só baixa no primeiro clique.
+    await naTela(() => botao('Descartar e abrir'))
+    await naTela(() => expect(botao('Voltar para esta data…').disabled).toBe(false))
+    expect(diario).toEqual([])
+  }, 20_000)
 })

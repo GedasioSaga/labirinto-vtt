@@ -371,9 +371,11 @@ interface TauriDeMentira {
   pedir(pedido: unknown): Promise<unknown>
   /** O disco recusa ler o arquivo com este fim de nome. */
   falharAoLer: string | null
+  /** O `pontos_volta_marcada`: há uma volta no disco que ainda vai acontecer? */
+  voltaMarcada(): Promise<boolean>
 }
 
-const tauri = vi.hoisted((): TauriDeMentira => ({ pedir: async () => undefined, falharAoLer: null }))
+const tauri = vi.hoisted((): TauriDeMentira => ({ pedir: async () => undefined, falharAoLer: null, voltaMarcada: async () => false }))
 
 vi.mock('@tauri-apps/api/path', () => ({
   appDataDir: async () => 'C:/appdata',
@@ -383,7 +385,10 @@ vi.mock('@tauri-apps/api/path', () => ({
 }))
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
-  invoke: async (comando: string, argumentos?: { pedido?: unknown }) => (comando === 'nuvem_pedir' ? tauri.pedir(argumentos?.pedido) : undefined),
+  invoke: async (comando: string, argumentos?: { pedido?: unknown }) => {
+    if (comando === 'pontos_volta_marcada') return tauri.voltaMarcada()
+    return comando === 'nuvem_pedir' ? tauri.pedir(argumentos?.pedido) : undefined
+  },
 }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: async () => null, open: async () => null }))
 vi.mock('@tauri-apps/plugin-fs', async () => {
@@ -448,15 +453,20 @@ describe('voltar no tempo pelo app: parar o Lobby, gravar, trocar o rpg.json e r
   beforeEach(() => {
     discoDoApp.limpar()
     tauri.falharAoLer = null
+    tauri.voltaMarcada = async () => false
+    // Como no app: sem a ponte, as perguntas aos pontos nem saem daqui.
+    Reflect.set(globalThis, '__TAURI_INTERNALS__', {})
     useAdventureStore.getState().reset()
     useNuvemStore.setState({ campanhas: {}, falhaAoLigar: null })
     useToastStore.setState({ toasts: [] })
   })
   afterEach(async () => {
     // Um Lobby ligado num teste não pode seguir consultando no outro: para e religa sem nenhuma campanha no disco.
+    tauri.voltaMarcada = async () => false
     const pausa = await pausarLobbyParaVoltar()
     discoDoApp.limpar()
     await pausa.religar()
+    Reflect.deleteProperty(globalThis, '__TAURI_INTERNALS__')
   })
 
   it('o último ciclo traz o que a Nami mudou no site antes da volta, e a ficha do ponto vence sem conflito; cancelar a volta religa sem mudar nada', async () => {
@@ -508,6 +518,52 @@ describe('voltar no tempo pelo app: parar o Lobby, gravar, trocar o rpg.json e r
     await vi.waitFor(() => expect(naNuvem(campanha, LUFFY.id)?.recursos.hp).toBe(300))
     expect([useNuvemStore.getState().falhaAoLigar, avisosDaVolta()]).toEqual([null, []])
     expect(fichaDe(rpgNoDisco(), LUFFY.id)?.recursos.hp).toBe(300)
+  })
+
+  /** Ninguém adotou as mudadas: na abertura em que o disco voltar, elas ainda mandam as fichas do ponto. */
+  const mudadasEsperando = () => {
+    const mudadas = mudadasDoTexto(discoDoApp.textos.get(MUDADAS_NO_DISCO) ?? null)
+    return mudadas?.origem === ORIGEM_DA_VOLTA && mudadas.feito === undefined
+  }
+
+  /** Os avisos de que o Lobby parou por causa da volta (a R1 de mentira não tem a cópia do chat, e isso também avisa). */
+  const avisosDeParado = () => useToastStore.getState().toasts.map((toast) => toast.text).filter((texto) => texto.includes('Lobby fica parado'))
+
+  it('a volta falhou mas continua marcada: religar deixa o Lobby parado, com um aviso na tela; na abertura em que o disco volta, a ficha do ponto vence e o aviso sai', async () => {
+    const { campanha, ponto } = await appLigado([LUFFY])
+    enviar(campanha, NAMI_NO_PC, [op(NAMI_NO_PC, LUFFY.id, ['recursos', 'hp'], 'definir', { valor: 90, baseRev: campanha.revAtual() })])
+    const pausa = await pausarLobbyParaVoltar()
+    await gravarMudadasDaVolta(ponto)
+    tauri.voltaMarcada = async () => true
+    await pausa.religar()
+    // Nem a rede voltando, nem a janela em foco ligam o Lobby enquanto a volta não acontece.
+    window.dispatchEvent(new Event('online'))
+    await new Promise((resolver) => setTimeout(resolver, 20))
+    expect([useNuvemStore.getState().campanhas, mudadasEsperando()]).toEqual([{}, true])
+    expect(avisosDeParado()).toEqual([expect.stringMatching(/volta no tempo ainda vai acontecer.*até lá.*Feche todos os Labirintos e abra de novo/)])
+    expect(useNuvemStore.getState().falhaAoLigar).toBe(avisosDeParado()[0])
+
+    // A abertura seguinte: o Rust trocou os arquivos e apagou a marca.
+    discoDoApp.textos.set(RPG_NO_DISCO, (await ponto(RPG_DA_PASTA)) ?? '')
+    tauri.voltaMarcada = async () => false
+    await pausa.religar()
+    await vi.waitFor(() => expect(naNuvem(campanha, LUFFY.id)?.recursos.hp).toBe(300))
+    expect([avisosDeParado(), useNuvemStore.getState().falhaAoLigar]).toEqual([[], null])
+  })
+
+  it('abrir o app sem resposta sobre a volta: com fichas de uma volta esperando, o Lobby não liga; sem nenhuma, liga como sempre', async () => {
+    const semResposta = async () => Promise.reject({ codigo: 'disco', mensagem: 'Acesso negado.' })
+    tauri.voltaMarcada = semResposta
+    // Sem volta nenhuma por perto, a pergunta que falha não tira o Lobby de ninguém.
+    const { ponto } = await appLigado([LUFFY])
+
+    tauri.voltaMarcada = async () => false
+    await pausarLobbyParaVoltar()
+    await gravarMudadasDaVolta(ponto)
+    tauri.voltaMarcada = semResposta
+    await iniciarNuvem()
+    expect([useNuvemStore.getState().campanhas, mudadasEsperando()]).toEqual([{}, true])
+    expect(avisosDeParado()).toEqual([expect.stringMatching(/não conseguiu conferir.*Feche todos os Labirintos e abra de novo/)])
   })
 
   it('a ficha do ponto que o Lobby recusaria aparece pelo nome antes de começar, e nada é gravado', async () => {

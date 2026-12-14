@@ -1,4 +1,4 @@
-import { exists, mkdir, readTextFile, remove, writeTextFile } from '@tauri-apps/plugin-fs'
+import { exists, mkdir, readTextFile, remove, rename, writeTextFile } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
 import type { MapData, ModeloDeCamadas } from '../types/map'
 import { parseAdventure, type Adventure } from './adventure'
@@ -26,10 +26,9 @@ import { gravarPelaPorta } from './pontos/portaDasGravacoes'
  * e o RPG da pasta de mapas. Os campos novos são opcionais: a cópia de uma
  * versão anterior do app continua abrindo, só com os mapas.
  *
- * Grava direto no arquivo final, sem arquivo temporário + renomear: a
- * capability do app (`desktop/src-tauri/capabilities/default.json`) não
- * libera `fs:allow-rename`. Uma queda no meio da escrita deixa o JSON
- * cortado — `parseRecoveryCopy` trata isso como "sem cópia", nunca como erro.
+ * Grava direto no arquivo final, sem arquivo temporário + renomear. Uma queda
+ * no meio da escrita deixa o JSON cortado — `parseRecoveryCopy` trata isso como
+ * "sem cópia", nunca como erro.
  */
 
 export interface RecoveryCopy {
@@ -226,13 +225,16 @@ async function recoveryPaths(): Promise<{ dir: string; file: string; setAside: s
   return { dir, file: await join(dir, RECOVERY_FILE_NAME), setAside: await join(dir, SET_ASIDE_FILE_NAME) }
 }
 
+/** A cópia repete o que está na memória, e é lá que a volta no tempo confere se algo mudou. */
+const DA_SESSAO = { daSessao: true }
+
 /** Pela porta da volta no tempo: uma cópia do meio da volta seria oferecida em cima da campanha que voltou. */
 export function writeRecoveryCopy(copy: RecoveryCopy): Promise<void> {
   return gravarPelaPorta(async () => {
     const { dir, file } = await recoveryPaths()
     if (!(await exists(dir))) await mkdir(dir, { recursive: true })
     await writeTextFile(file, serializeRecoveryCopy(copy))
-  })
+  }, DA_SESSAO)
 }
 
 export async function readRecoveryCopy(): Promise<RecoveryCopy | null> {
@@ -245,7 +247,7 @@ export function clearRecoveryCopy(): Promise<void> {
   return gravarPelaPorta(async () => {
     const { file } = await recoveryPaths()
     if (await exists(file)) await remove(file)
-  })
+  }, DA_SESSAO)
 }
 
 /**
@@ -266,6 +268,21 @@ export async function setAsideRecoveryCopy(): Promise<void> {
 export async function clearSetAsideRecoveryCopy(): Promise<void> {
   const { setAside } = await recoveryPaths()
   if (await exists(setAside)) await remove(setAside)
+}
+
+/**
+ * A campanha voltou no tempo: as cópias de antes (a da última abertura e a
+ * guardada) são de outro momento dela, e recuperar uma poria a cena de um dia em
+ * cima das fichas de outro. Saem da oferta sem ser apagadas, com a hora no nome
+ * para uma volta não gravar por cima da outra.
+ */
+export async function guardarCopiasDeAntesDaVolta(agora: number): Promise<void> {
+  const { dir, file, setAside } = await recoveryPaths()
+  const guardar = async (caminho: string, nome: string): Promise<void> => {
+    if (await exists(caminho)) await rename(caminho, await join(dir, `${nome}.antes-da-volta-${agora}.json`))
+  }
+  await guardar(file, 'copia-de-recuperacao')
+  await guardar(setAside, 'copia-guardada')
 }
 
 /** A cópia que espera o mestre no menu, e de qual arquivo ela veio (`setAside` = a guardada). */

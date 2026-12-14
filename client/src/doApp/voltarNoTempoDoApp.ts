@@ -8,11 +8,14 @@ import type { PassoDaVolta, ResultadoDaVolta } from '../tipos/voltaNoTempo'
  * §7). Aqui só se guarda o de agora e se marca a volta; quem troca os arquivos é
  * o Rust, na abertura seguinte, antes de qualquer janela ler o disco.
  *
- * Duas regras que não podem cair:
- * - nenhum caminho termina com o Lobby parado e o app aberto: do `pausarLobby` em
- *   diante, toda saída que não seja o reinício passa por `desfazer`;
+ * Três regras que não podem cair:
+ * - nenhum caminho termina com o Lobby parado sem dizer: do `pausarLobby` em diante,
+ *   toda saída que não seja o reinício passa por `religar`. Ele só deixa o Lobby parado,
+ *   com um aviso na tela, se a volta continuar marcada no disco;
  * - nada grava a campanha entre o guardado e o reinício (`segurarGravacoes`): o que
- *   mudasse ali ficaria fora do guardado.
+ *   mudasse ali ficaria fora do guardado;
+ * - o que muda só na MEMÓRIA nesse meio (a janela da batalha, um link do Prelúdio) a
+ *   porta não segura: `vigiarAMesa` confere antes de marcar e de novo antes de reiniciar.
  *
  * Sem React, rede nem disco: tudo entra por `PortasDaVolta` (as de verdade ficam em
  * `portasDaVolta.ts`), para cada falha ter teste.
@@ -22,7 +25,8 @@ export const SALA_ABERTA = 'Feche a sala antes de voltar no tempo.'
 const SEM_GUARDADO = 'O estado de agora não foi guardado, então a volta não começou.'
 const NADA_MARCADO = 'O Labirinto não conseguiu marcar a volta.'
 const NAO_REINICIOU = 'O Labirinto não reiniciou.'
-const CANCELADA = 'A volta foi cancelada e nada mudou.'
+const ALGO_MUDOU = 'Algo mudou na mesa enquanto a volta era preparada. Tente de novo.'
+const CANCELADA = 'A volta foi cancelada e a campanha ficou como estava.'
 const FICOU_MARCADA = 'A volta continua marcada e vai acontecer quando o Labirinto abrir de novo. O de agora está nesta lista, como guardado antes de voltar.'
 const FICHAS_RECUSADAS = 'A volta não começou. O Lobby recusaria as fichas abaixo como estavam nessa data. Escolha outra data.'
 
@@ -31,6 +35,8 @@ export interface PortasDaVolta {
   salaAberta: () => Promise<boolean>
   /** A pergunta de trabalho não salvo. Sem nada por salvar, `seguir` roda direto; `ficar` = o mestre continua editando. */
   perguntarDoMapa: (seguir: () => Promise<void>, ficar: () => void) => void
+  /** Guarda como a mesa está agora (logo depois da resposta do mestre) e devolve quem diz se, desde então, algo mudou que o reinício perderia. */
+  vigiarAMesa: () => () => Promise<boolean>
   /** O Prelúdio grava o que a digitação segura; `false` = não gravou tudo e o mestre preferiu não seguir. */
   preludioDeixa: () => Promise<boolean>
   lerDoPonto: (id: string, caminho: string) => Promise<string | null>
@@ -60,9 +66,12 @@ function mensagemDe(erro: unknown): string {
 
 export async function voltarNoTempo(ponto: Ponto, portas: PortasDaVolta, andar: (passo: PassoDaVolta) => void = () => undefined): Promise<ResultadoDaVolta> {
   const ler: LerDoPonto = (caminho) => portas.lerDoPonto(ponto.id, caminho)
+  let algoMudou: () => Promise<boolean>
   try {
     if (await portas.salaAberta()) return naoVoltou(SALA_ABERTA)
     if (!(await oMestreSegue(portas))) return { t: 'desistiu' }
+    // Daqui, e não do guardado: o que ele aceitou perder é o que estava na tela quando respondeu.
+    algoMudou = portas.vigiarAMesa()
     if (!(await portas.preludioDeixa())) return { t: 'desistiu' }
     andar('conferindo')
     const recusadas = await portas.fichasRecusadas(ler)
@@ -70,7 +79,7 @@ export async function voltarNoTempo(ponto: Ponto, portas: PortasDaVolta, andar: 
   } catch (erro) {
     return naoVoltou(mensagemDe(erro))
   }
-  return comOLobbyParado(ponto, ler, portas, andar)
+  return comOLobbyParado(ponto, ler, portas, algoMudou, andar)
 }
 
 /** `false` = havia trabalho não salvo e o mestre preferiu continuar editando. */
@@ -83,7 +92,7 @@ function oMestreSegue(portas: PortasDaVolta): Promise<boolean> {
   })
 }
 
-async function comOLobbyParado(ponto: Ponto, ler: LerDoPonto, portas: PortasDaVolta, andar: (passo: PassoDaVolta) => void): Promise<ResultadoDaVolta> {
+async function comOLobbyParado(ponto: Ponto, ler: LerDoPonto, portas: PortasDaVolta, algoMudou: () => Promise<boolean>, andar: (passo: PassoDaVolta) => void): Promise<ResultadoDaVolta> {
   andar('guardando')
   const { religar } = await portas.pausarLobby()
   let soltar: (() => void) | null = null
@@ -96,9 +105,11 @@ async function comOLobbyParado(ponto: Ponto, ler: LerDoPonto, portas: PortasDaVo
     // Nada mudou desde o ponto pedido: o Rust devolve ele mesmo como guardado, e não há para onde voltar.
     if (guardado.ponto.id === ponto.id) throw new Error(`A campanha já está como em ${diaEHora(ponto.quando)}. Nada mudou.`)
     await portas.gravarMudadas(ler)
+    if (await algoMudou()) throw new Error(ALGO_MUDOU)
     podeEstarMarcada = true
     if ((await portas.prepararVolta(ponto.id, guardado.ponto.id)) === null) throw new Error(NADA_MARCADO)
     andar('reiniciando')
+    if (await algoMudou()) throw new Error(ALGO_MUDOU)
     await reiniciarOuLancar(portas)
     throw new Error(NAO_REINICIOU)
   } catch (erro) {

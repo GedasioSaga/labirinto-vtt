@@ -8,7 +8,6 @@ import { seguirAPastaDasTentativas } from '../lib/fechaduras/tentativasNoDisco'
 import {
   clearRecoveryCopy,
   clearSetAsideRecoveryCopy,
-  readPendingRecoveryCopy,
   setAsideRecoveryCopy,
   writeRecoveryCopy,
   type PendingRecoveryCopy,
@@ -27,6 +26,7 @@ import { startRecoveryAutosave, type RecoveryAutosave } from '../stores/recovery
 import { gravarTentativasAgora } from '../stores/tentativasNasFechadurasStore'
 import { useToastStore } from '../stores/toastStore'
 import type { Screen } from '../types/screen'
+import { copiaParaOferecer } from './aberturaDepoisDaVolta'
 import { CLOSE_DIALOG_MAX_WAIT_MS, pararDeOuvir, reportFileError } from './ajudantesDoEditor'
 import { fecharNoLobbyComPrazo } from './salaNoLobbyDoApp'
 
@@ -78,12 +78,13 @@ export function useDiscoDoEditor(ctx: ContextoDoDisco): void {
    * edita, guarda a cópia sozinho. Só no app (Tauri) — no `vite` puro dos
    * testes e2e sem a ponte não existe disco, mesmo guard do efeito abaixo.
    * Ler a cópia é melhor esforço: sem cópia legível não há o que oferecer, e
-   * um erro ali não pode virar aviso na tela inicial.
+   * um erro ali não pode virar aviso na tela inicial. Se a campanha acabou de
+   * voltar no tempo, a cópia de antes não é oferecida (`aberturaDepoisDaVolta.ts`).
    */
   useEffect(() => {
     if (!isTauri()) return
     let cancelled = false
-    readPendingRecoveryCopy()
+    copiaParaOferecer()
       .then((pending) => {
         if (!cancelled) setRecoveryCopy(pending)
       })

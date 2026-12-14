@@ -13,11 +13,11 @@ vi.mock('@tauri-apps/api/core', () => ({
 }))
 
 const ponte = await import('./ponteDosPontos')
-const { ErroDosPontos, criarPonto, desistirDaVolta, enviarPontos, lerDoPonto, listarPontos, pontosNoDrive, porNaLixeira, prepararVolta, trazerPonto, ultimaVolta } = ponte
+const { ErroDosPontos, criarPonto, desistirDaVolta, enviarPontos, lerDoPonto, listarPontos, pontosNoDrive, porNaLixeira, prepararVolta, trazerPonto, ultimaVolta, voltaMarcada } = ponte
 const { ARQUIVO_SO_NO_APP_MESSAGE } = await import('../foraDoApp')
 
 /** Os comandos que só leem ou marcam: sem Rust, cada um devolve o seu "não há nada". */
-const SEM_RUST = { criado: null, lista: { pontos: [], bytes: 0, bytesDaLixeira: 0 }, texto: null, volta: null, desistiu: undefined, ultima: null, enviados: null, noDrive: [], trazido: null }
+const SEM_RUST = { criado: null, lista: { pontos: [], bytes: 0, bytesDaLixeira: 0 }, texto: null, volta: null, desistiu: undefined, marcada: false, ultima: null, enviados: null, noDrive: [], trazido: null }
 
 async function chamarTodos() {
   return {
@@ -26,6 +26,7 @@ async function chamarTodos() {
     texto: await lerDoPonto('p1', 'cutscenes.json'),
     volta: await prepararVolta('p1', 'g1'),
     desistiu: await desistirDaVolta(),
+    marcada: await voltaMarcada(),
     ultima: await ultimaVolta(),
     enviados: await enviarPontos(),
     noDrive: await pontosNoDrive(),
@@ -53,6 +54,7 @@ describe('a ponte dos pontos', () => {
       ['pontos_ler', { id: 'p1', caminho: 'cutscenes.json' }],
       ['pontos_preparar_volta', { id: 'p1', guardadoId: 'g1' }],
       ['pontos_desistir_da_volta', undefined],
+      ['pontos_volta_marcada', undefined],
       ['pontos_ultima_volta', undefined],
       ['pontos_enviar', undefined],
       ['pontos_no_drive', undefined],

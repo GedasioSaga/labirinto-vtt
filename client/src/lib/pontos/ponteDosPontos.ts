@@ -190,7 +190,16 @@ export async function desistirDaVolta(): Promise<void> {
   await chamar<null>('pontos_desistir_da_volta')
 }
 
-/** Como terminou a última volta; `null` = nunca houve uma. */
+/**
+ * Há uma volta marcada, ou no meio, que vai acontecer na próxima abertura? Enquanto
+ * houver, o disco de agora vai ser trocado, e nada pode contar com ele. Só olha.
+ */
+export async function voltaMarcada(): Promise<boolean> {
+  if (!temPonteDoApp()) return false
+  return (await chamar<boolean>('pontos_volta_marcada')) ?? false
+}
+
+/** Como terminou a última volta; `null` = nunca houve uma, ou já foi contada (o Rust a entrega uma vez só). */
 export async function ultimaVolta(): Promise<UltimaVolta | null> {
   if (!temPonteDoApp()) return null
   return chamar<UltimaVolta>('pontos_ultima_volta')

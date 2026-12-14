@@ -27,6 +27,8 @@ O estado vivo do app do mestre, em stores zustand.
   - Pedem: o Salvar (`doApp/arquivoDoEditor.tsx`), `editarRpgDaPasta`, a mudança no índice das pastas, renomear, duplicar e importar mapa. A abertura (`main.tsx`) pede com `'abrir'`.
   - Não pedem: o gravador leve do Lobby, a cópia de recuperação e as conversões de abertura.
   - Durante a volta, nada pode gravar a campanha entre o ponto guardado e o reinício (`doApp/voltarNoTempoDoApp.ts`). `writeTextFileSafely` já espera sozinha; quem grava ou apaga arquivo da campanha por outro caminho chama `gravarPelaPorta` (`lib/pontos/portaDasGravacoes.ts`).
+  - O que muda só na memória durante a volta cancela a volta (`doApp/vigiaDaMesa.ts` compara o mapa, a aventura, a pasta e as duas batalhas). Store nova que guarda dado da campanha e não passa por `hasUnsavedWork` entra lá.
+  - Depois de uma volta, a cópia de recuperação de antes sai da oferta, guardada em `recuperacao/` com `antes-da-volta` no nome (`doApp/aberturaDepoisDaVolta.ts`).
   - Mídia apagada (mapa, foto do acervo, vídeo de cutscene) vai para a lixeira por `porNaLixeira` (`lib/pontos/ponteDosPontos.ts`), nunca por `remove`. Não moveu, não apague.
   - Arquivo novo na pasta de dados do app tem de ser classificado em `desktop/src-tauri/src/pontos/escopo.json`: o teste da campanha reprova o que ficar sem regra.
 - `soLeituraStore.ts`: os arquivos abertos só para leitura (formato mais novo, leitura que falhou), para a tela avisar. A regra é de `lib/formatoDosArquivos.ts`; `soLeituraDaMesa.ts` liga a aventura e o mapa abertos (o App chama na montagem). O App mostra as marcas na pilha de avisos (`components/avisosDeSoLeitura.ts`); `LoadMapScreen` e `LivrosScreen` marcam `pastas` e `rpg:<pastaId>`.
