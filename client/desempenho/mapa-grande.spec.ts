@@ -738,7 +738,8 @@ async function novoContexto(browser: Browser, caso: Caso, baseURL: string): Prom
   return ctx
 }
 
-for (const caso of CASOS) {
+// Os casos `rotina-*` são do peso-da-rotina.spec.ts.
+for (const caso of CASOS.filter((c) => !c.id.startsWith('rotina'))) {
   test(`desempenho ${caso.id}`, async ({ browser, baseURL }) => {
     if (baseURL === undefined) throw new Error('sem baseURL')
     test.skip(caso.mapa === 'real' && (MAPA_REAL === '' || !existsSync(MAPA_REAL)), `mapa real ausente (LAB_DES_MAPA_REAL=${MAPA_REAL})`)

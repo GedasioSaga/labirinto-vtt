@@ -12,6 +12,9 @@
  *   node scripts/medir-desempenho.cjs --sem-zonas                  # não põe as 6 zonas ocultas na cópia do mapa real (nem roda os cenários delas)
  *   node scripts/medir-desempenho.cjs --gravar docs/desempenho/linha-de-base-AAAA-MM-DD.json
  *   node scripts/medir-desempenho.cjs --so ... --limites docs/desempenho/limites.json   # reprova (código 1) fora dos limites
+ *   node scripts/medir-desempenho.cjs --conjunto rotina --gravar docs/desempenho/rotina-r03/medida.json
+ *       # R0.3 da rotina de NPC (client/desempenho/peso-da-rotina.spec.ts): prints, folha de contato e RELATORIO.md
+ *       # ao lado do JSON; `LAB_ROTINA_JANELA_S=10` encurta as 3 janelas de 60 s para depurar.
  *
  * VARIÁVEIS: `LAB_DES_DIST` = pasta do build (padrão %TEMP%/labirinto-desempenho/dist;
  * duas fatias medindo em fila não pisam no build uma da outra). `LAB_DES_FOTOS` = pasta das
@@ -58,10 +61,14 @@ const CASOS = [
   { id: 'sint200-linhas-1080', mapa: 'sintetico', lado: 200, obra: 'linhas', tela: FULLHD, perfil: false, fases: 'mesa' },
   { id: 'sint100-mt-1080', mapa: 'sintetico', lado: 100, obra: 'meio-termo', tela: FULLHD, perfil: false, fases: 'mesa' },
   { id: 'sint50-mt-1080', mapa: 'sintetico', lado: 50, obra: 'meio-termo', tela: FULLHD, perfil: false, fases: 'mesa' },
+  // R0.3 da rotina de NPC (client/desempenho/peso-da-rotina.spec.ts): 80 figurantes, 30 fichas com vida, 5 jogadoras.
+  { id: 'rotina-80-30-5', mapa: 'rotina', cenas: 1, tela: FULLHD, perfil: false, fases: 'mesa' },
+  { id: 'rotina-80-30-5-2cenas', mapa: 'rotina', cenas: 2, tela: FULLHD, perfil: false, fases: 'mesa' },
 ]
 const CONJUNTOS = {
-  'linha-de-base': CASOS.map((c) => c.id),
+  'linha-de-base': CASOS.filter((c) => c.mapa !== 'rotina').map((c) => c.id),
   rapido: ['real-mt-1080'],
+  rotina: ['rotina-80-30-5', 'rotina-80-30-5-2cenas'],
 }
 
 function lerArgs(argv) {
@@ -128,10 +135,12 @@ function main() {
   }
 
   const saida = path.join(TEMP, `casos-${Date.now()}.jsonl`)
+  // Prints e folha de contato da rotina: ao lado do JSON gravado (ou na pasta padrão do R0.3).
+  const provasDaRotina = args.gravar ? path.dirname(path.resolve(RAIZ, args.gravar)) : path.join(RAIZ, 'docs', 'desempenho', 'rotina-r03')
   console.log(`[medir] ${casos.length} caso(s): ${casos.map((c) => c.id).join(', ')}`)
   const status = rodar('npx', ['playwright', 'test', '-c', 'playwright.desempenho.config.ts'], {
     cwd: CLIENT,
-    env: { ...process.env, LAB_NAVEGADOR: navegadorDaMaquina(), LAB_DES_MODO: args.modo, LAB_DES_DIST: dist, LAB_DES_CASOS: JSON.stringify(casos), LAB_DES_SAIDA: saida, LAB_DES_MAPA_REAL: args.mapaReal },
+    env: { ...process.env, LAB_NAVEGADOR: navegadorDaMaquina(), LAB_DES_MODO: args.modo, LAB_DES_DIST: dist, LAB_DES_CASOS: JSON.stringify(casos), LAB_DES_SAIDA: saida, LAB_DES_MAPA_REAL: args.mapaReal, LAB_ROTINA_PROVAS: provasDaRotina },
   })
   const linhas = fs.existsSync(saida) ? fs.readFileSync(saida, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
   for (const r of linhas) {
@@ -139,12 +148,19 @@ function main() {
     console.log(`abrir mestre: ${JSON.stringify(r.abrir_mestre)}`)
     if (r.abrir_jogador) console.log(`abrir jogador: ${JSON.stringify(r.abrir_jogador)}`)
     for (const c of r.cenarios) console.log(`${c.papel.padEnd(8)} ${c.cenario.padEnd(46)} fps ${String(c.fps).padStart(5)}  p95 ${String(c.quadro_p95_ms).padStart(6)} ms  longa max ${String(c.longas_max_ms).padStart(6)} ms  cpu ${String(c.cpu_ms_por_s).padStart(6)} ms/s`)
+    if (r.rotina) for (const m of r.rotina.metas) console.log(`${m.passou ? 'PASSA  ' : 'REPROVA'} ${m.meta}: ${m.valor}`)
   }
   if (args.gravar) {
     const destino = path.resolve(RAIZ, args.gravar)
     fs.mkdirSync(path.dirname(destino), { recursive: true })
     fs.writeFileSync(destino, `${JSON.stringify({ gerado_em: new Date().toISOString(), modo: args.modo, build: args.modo === 'prod' ? 'vite build, VITE_LAB_SONDA=1, --minify false, --sourcemap' : 'vite dev', casos: linhas }, null, 1)}\n`)
     console.log(`\n[medir] gravado em ${destino}`)
+    const daRotina = linhas.filter((r) => r.rotina)
+    if (daRotina.length > 0) {
+      const relatorio = path.join(path.dirname(destino), 'RELATORIO.md')
+      fs.writeFileSync(relatorio, relatorioDaRotina(daRotina, path.basename(destino)))
+      console.log(`[medir] relatório da rotina em ${relatorio}`)
+    }
   }
   if (args.limites) {
     const reprovas = conferirLimites(JSON.parse(fs.readFileSync(path.resolve(RAIZ, args.limites), 'utf8')), linhas)
@@ -153,6 +169,56 @@ function main() {
     if (reprovas.length > 0) process.exit(1)
   }
   process.exit(status)
+}
+
+/**
+ * O RELATÓRIO HUMANO DA ROTINA (R0.3): o resumo do JSON gravado, meta por meta, com os prints e a folha de contato.
+ * Sai ao lado do JSON (`RELATORIO.md`). Os números são os do JSON; nada é medido aqui.
+ */
+function relatorioDaRotina(linhas, nomeDoJson) {
+  const ms = (v) => (v === undefined || v === null ? '-' : `${v} ms`)
+  const kb = (v) => (v === undefined || v === null ? '-' : `${(v / 1024).toFixed(2)} KB`)
+  const navegador = linhas[0].rotina.navegador
+  const saida = [
+    '# Peso da rotina de NPC (R0.3): a medida',
+    '',
+    `Gerado de \`${nomeDoJson}\` por \`scripts/medir-desempenho.cjs\` em ${new Date().toISOString().slice(0, 16).replace('T', ' ')}. Build de produção com a sonda.`,
+    `Navegador: ${navegador.executavel} (${navegador.versao}); GPU: ${navegador.gpu}. **Nota:** ${navegador.nota}.`,
+    '',
+  ]
+  for (const r of linhas) {
+    const ro = r.rotina
+    saida.push(`## ${r.caso.id}: ${ro.passou ? 'PASSOU' : 'REPROVOU'}`, '')
+    saida.push(`- Mesa: ${r.mapa.cenas} cena(s) de ${r.mapa.lado} casas, ${r.mapa.salas} salas, ${r.mapa.gente} figurantes e 30 fichas com vida por cena, névoa por ficha e ${r.mapa.luzes} luzes com ritmo; 5 jogadoras andando por robô (reação de ~250 ms, semente fixa).`)
+    saida.push(`- ${ro.janelas.length} janelas de ${ro.janela_s} s; o tiro no pátio abre a 2ª, e os ${ro.pico_s} s do pico saem à parte.`)
+    saida.push(`- Telas medidas: ${ro.telas.map((t) => `${t.nome} ${t.resolucao} (dpr ${t.dpr}), zoom ${t.zoom} (casa de ${t.casa_px} px), ${t.figurantes_na_tela} figurantes na tela ao começar`).join('; ')}. O zoom da jogadora é de prova, mais afastado que o jogo.`)
+    saida.push(`- Tique da vida no mestre: p95 por janela ${ro.tique_p95_por_janela_ms.map(ms).join(', ')}; máximo ${ms(ro.tique_max_ms)} (p95 acima de 8 ms é o gatilho do Worker: ${ro.tique_acima_do_gatilho_do_worker ? 'PASSOU DO GATILHO' : 'abaixo'}).`)
+    saida.push(`- Porta aberta pelo mestre até a jogadora: p95 ${ms(ro.porta.latencia_ms.p95)}, máximo ${ms(ro.porta.latencia_ms.max)} (${ro.porta.latencia_ms.n} chegadas).`)
+    if (ro.pico) saida.push(`- Pico: ouviram o tiro ${ro.pico.tiros.map((t) => `${t.gente} figurantes e ${t.fichas} fichas (${t.cena})`).join('; ')}; a conta de quem ouviu levou ${ms(ro.pico.ouvir_ms.max)}.`)
+    if (ro.reconectou.length > 0) saida.push(`- Reconectaram no meio (os envios delas depois disso não foram contados): ${ro.reconectou.join(', ')}.`)
+    if (r.erros_de_pagina.length > 0) saida.push(`- Erros de página: ${r.erros_de_pagina.join(' | ')}`)
+    saida.push('', '| Trecho | Tela | fps | quadro p95 | maior tarefa | tarefas >= 50 ms | figurantes na tela (mín / média) | desenho da vida p95 / máx |', '|---|---|---|---|---|---|---|---|')
+    const trechos = [...ro.janelas.map((j) => [`janela ${j.janela}`, j]), ...(ro.pico ? [[`pico ${ro.pico.segundos} s`, ro.pico]] : [])]
+    for (const [rotulo, j] of trechos) {
+      for (const t of j.telas) {
+        const naTela = t.figurantes_na_tela && typeof t.figurantes_na_tela === 'object' ? `${t.figurantes_na_tela_min} / ${t.figurantes_na_tela.media}` : '-'
+        saida.push(`| ${rotulo} | ${t.nome} | ${t.fps} | ${ms(t.quadro_p95_ms)} | ${ms(t.longas_max_ms)} | ${t.longas_n} | ${naTela} | ${ms(t.desenho_da_vida_ms.p95)} / ${ms(t.desenho_da_vida_ms.max)} |`)
+      }
+    }
+    saida.push('', 'Envios: o "envio com vida" é a mensagem inteira que leva o campo `vida` (a meta de 1,5 KB é sobre ela); "só a vida" é o campo sozinho. Contados na chegada ao repasse da LAN de mentira (relógio do Node).', '')
+    saida.push('| Trecho | Jogadora | cena | envios com vida no pior segundo | segundos acima de 5 | envios (todos) no pior segundo | envio com vida, gzip médio / p95 / máx | só a vida, gzip p95 | maior envio (gzip) | figurantes novos por segundo |', '|---|---|---|---|---|---|---|---|---|---|')
+    for (const [rotulo, j] of trechos) {
+      for (const e of j.envios) saida.push(`| ${rotulo} | ${e.jogadora} | ${e.cena} | ${e.vida_por_segundo_max} | ${e.segundos_acima_da_meta} | ${e.envios_por_segundo_max ?? '-'} | ${kb(e.vida_gzip_bytes.media)} / ${kb(e.vida_gzip_bytes.p95)} / ${kb(e.vida_gzip_bytes.max)} | ${kb(e.vida_campo_gzip_bytes ? e.vida_campo_gzip_bytes.p95 : null)} | ${kb(e.maior_envio_gzip_bytes)} | ${rotulo.startsWith('pico') ? e.novos_por_segundo.join(' ') : '-'} |`)
+    }
+    saida.push('', '| Trecho | tique p95 / máx | cones p95 / máx |', '|---|---|---|')
+    for (const [rotulo, j] of trechos) saida.push(`| ${rotulo} | ${ms(j.tique_ms.p95)} / ${ms(j.tique_ms.max)} | ${ms(j.cones_ms.p95)} / ${ms(j.cones_ms.max)} |`)
+    saida.push('', '**Metas**', '')
+    for (const m of ro.metas) saida.push(`- ${m.passou ? 'PASSA' : '**REPROVA**'}: ${m.meta} (${m.valor})`)
+    saida.push('', `Prints (depois de cada janela, do mestre e da 1ª jogadora medida): ${ro.janelas.flatMap((j) => Object.values(j.prints).map((p) => `[${p}](${p})`)).join(', ')}.`)
+    if (ro.folha) saida.push(ro.folha.arquivo ? `Folha de contato do balanço ao andar: [${ro.folha.arquivo}](${ro.folha.arquivo}), zoom ${ro.folha.zoom} (casa de ${ro.folha.casa_px} px), recortes em ${ro.folha.tempos_ms.join(', ')} ms.` : `Folha de contato: ${ro.folha.erro}.`)
+    saida.push('')
+  }
+  return `${saida.join('\n')}\n`
 }
 
 /**

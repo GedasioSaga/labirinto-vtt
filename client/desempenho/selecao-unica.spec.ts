@@ -187,6 +187,8 @@ async function amostra(page: Page) {
 }
 
 test('fase 4: laço misto, arrasto e Ctrl+Z num mapa grande sem tarefa longa de 200 ms', async ({ page }) => {
+  // Rodada só dos casos `rotina-*` (peso-da-rotina.spec.ts): este fica de fora.
+  test.skip(/"id":"rotina/.test(process.env.LAB_DES_CASOS ?? '') && !/"id":"(?!rotina)/.test(process.env.LAB_DES_CASOS ?? ''), 'rodada só da rotina')
   test.setTimeout(300_000)
   mkdirSync(SAIDA, { recursive: true })
   await page.setViewportSize({ width: 1440, height: 900 })
