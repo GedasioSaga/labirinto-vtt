@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 02:24.
+Atualizado em 14/12/2026 03:08.
 
 ## Objetivo
 Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em 13/12 às 23h29):
@@ -10,14 +10,14 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 
 ## Estado atual
 
-| Item do goal | Situação em 14/12 às 02h24 |
+| Item do goal | Situação em 14/12 às 03h08 |
 |---|---|
 | 1. 0.6.39 por cliques | **Feito**: 7 de 7 (`tmp/noite-0640/provas/quatro.cjs`) |
-| 2. Voltar no tempo | Rust `7fa90ae02`, gatilhos `785d89473`, Lobby `b4c54b736` e a ordem da volta `002000f26` na main. Salvar medido: sem acréscimo. Falta fechar a tela (`screens/VoltarNoTempo.tsx`, em construção) e rodar a prova por cliques, já escrita: `tmp/noite-0640/provas/voltar.cjs <exe>` |
+| 2. Voltar no tempo | **Provado por cliques** às 02h46 no app empacotado de `aba09b6e0`: 7 de 7, volta em 6,4 s. Depois disso entraram os consertos da revisão de perda de dados (`4738e9a08` a `74b1ae108` no Rust, `aeb4edf02` na tela). Falta **repetir a prova** com o código final: `LAB_ID_PROVA=com.labirinto.noite40 node tmp/noite-0640/provas/voltar.cjs <exe>` |
 | 3. Pontos no Drive | **Feito**: `302f7dfc2`, 12 testes com o Drive simulado |
 | 4. Erros em arquivo | **Feito**: `8da423dd9`. Provocados no app empacotado, na janela do mestre e na da batalha (`provas/erro.cjs`) |
 | 5. Tela inteira | **Feito**: `379f9f75f` e `73294f0c2`. De 18 (51 no começo) para 0 em 140 passos |
-| 6. Medidas | Roteiro pronto e ensaiado na 0.6.39 (`tmp/noite-0640/provas/medidas.cjs <exe> [quais] [minutos]`). A rodada que vale é a da 0.6.40 |
+| 6. Medidas | Memória de 30 min rodando desde as 02h47 (`tmp/noite-0640/memoria-30min.log`). Faltam troca de cena, batalha e 5 entradas na 0.6.40: `provas/medidas.cjs <exe> trocar,batalha,entradas` com a máquina quieta |
 
 - **Plano do goal:** `docs/planos/nenhuma-noite-se-perde/PLANO.md` (decisões, contrato Rust/TypeScript, ondas) e os três detalhes ao lado.
 - **App de prova:** `tmp/noite-0640/` (cópia da campanha em `%APPDATA%\com.labirinto.noite`, sem a pasta `nuvem` de propósito). `montar-app.sh <código> <id> <nome> <saída>` monta sem Google e com outro identificador. O driver fica em `provas/comum.cjs`.
@@ -28,12 +28,13 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 - **Windows Update:** reinicia sozinho fora do horário ativo (8h às 2h). Se cair, retome por este arquivo.
 
 ## Próximos passos
-1. Receber a tela de voltar no tempo: conferir, `tsc`, guarda, `conferir-repo-publico.cjs` e só então push.
-2. Refazer o app de prova com o código final: `git archive HEAD` em `tmp/noite-0640/src040`, `montar-app.sh` com o identificador `com.labirinto.noite40` e, com `LAB_ID_PROVA=com.labirinto.noite40`, rodar `voltar.cjs`.
-3. As medidas do item 6 na 0.6.40, com 30 min de memória (`provas/medidas.cjs`).
-4. Suíte completa, 0.6.40 montada sem publicar, documentos e diagramas.
-5. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
-6. **Para o dono decidir:**
+1. App de prova com o código de `aeb4edf02` (montando em `tmp/noite-0640/target-prova/release/labirinto-040c.exe`): repetir `voltar.cjs` e mostrar o 7 de 7.
+2. As três medidas que faltam do item 6, no mesmo exe.
+3. Suíte completa (devolver as imagens de `docs/` depois).
+4. 0.6.40 **montada sem publicar**: worktree `../labirinto-release`, `tmp/rel-0.6.40/bump.cjs` e `tmp/rel-0.6.40/montar.ps1` (sem `--publicar`). Notas em `tmp/rel-0.6.40/notas.md`.
+5. Documentos, diagramas e o fechamento no `PEDIDOS.md`.
+6. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
+7. **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
    - 2 pastas em `.claude/worktrees` que não estão registradas, e 3 worktrees com trabalho fora da main;
    - 82 branches fora da main (as da zona oculta foram refeitas na main, e as antigas seguem guardadas);
@@ -47,6 +48,8 @@ Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em
 - Tela do jogador a 1280 px, com 1 combatente visível: "Registro" e "vez fora da sua vista" passam da borda do cartão da luta.
 - Lista de cenas do mestre: com a linha no topo da lista, a barrinha de atalhos dela cobre o nome, e o clique cai em "Recado".
 - `girassol` aparece duas vezes no pacote de animações (2 avisos no console do mestre).
+- O Pixi avisa `[BindGroup] a 'textureSource' was destroyed while still bound to a shader` dezenas de vezes ao salvar e trocar de cena. Já existia antes; o arquivo de erros só o deixou à vista.
+- Voltar no tempo: escolher a data do último Salvar, sem nada mudado, reinicia à toa (não perde nada). Sons e regras do campo mudados menos de 0,4 s antes do reinício não entram. Um mapa apagado que nenhum ponto viu fica 7 dias na lixeira da pasta, mas nenhuma tela o traz de volta.
 
 ## Limites aceitos na 0.6.39
 - O vulto chega ao jogador com o mesmo código interno que a ficha tinha à luz.
@@ -63,6 +66,8 @@ Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` 
 Os 6 itens do /goal com a saída mostrada na conversa, a 0.6.40 montada sem publicar, e o mapa novo aberto e conferido no programa.
 
 ## Evidência
+- **Voltar no tempo por cliques, 14/12 02:46** (app empacotado, 72 arquivos da cópia): 7 de 7. Apagar sala e mudar Força de 46 para 47, salvar, fechar, reabrir, voltar em 6,4 s: 72 arquivos por hash, 0 diferentes; o ponto "antes-de-restaurar" guardou os 2 arquivos mudados; "Pontos: 4, 17.3 MB no disco (teto 500); só arquivos .json".
+- **Consertos da revisão da volta:** Rust `cargo test --lib pontos` 74 passaram; tela 414 de 414 em 56 arquivos; `src/net/nuvem` 79 de 79.
 - **Salvar do maior mapa, 14/12 02:15** (1.321 paredes, 1,4 MB, 10 vezes): 0.6.39 mediana 466 ms e pior 507 ms; 0.6.40 com o ponto mediana 447 ms e pior 540 ms. 12 pontos em 20 MB.
 - **Erros em arquivo, 14/12 02:12:** `2026-12-14 02:12:44 | 0.6.40 | main | erro | TypeError: prova do item 4: erro provocado` e `2026-12-14 02:12:50 | 0.6.40 | batalha | erro | RangeError: …` em `%APPDATA%\com.labirinto.noite40\erros\erros.log`.
 - **Tela inteira, 14/12:** `"depois":{"token.move.accepted":140,"patch":243,"token.move.rejected":29}`, 0 telas cheias. Área da rede: 2.555 testes passaram.
