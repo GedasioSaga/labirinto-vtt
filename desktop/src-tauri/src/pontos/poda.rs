@@ -1,6 +1,8 @@
 //! A LIMPEZA dos pontos velhos, depois de cada ponto novo.
 //!
-//! 1. Ficam os últimos [`ULTIMOS`] e o último de cada dia por [`DIAS`] dias.
+//! 1. Ficam os últimos [`ULTIMOS`], o último de cada hora por [`HORAS`] horas e o último de
+//!    cada dia por [`DIAS`] dias. A hora existe porque mexer em ficha pede um ponto a cada
+//!    pausa: em minutos, os últimos são todos de depois do estrago.
 //! 2. Passou do teto: sai o mais velho dos comuns, até caber.
 //! 3. Nunca saem: o último, todos os `antes-de-restaurar`, os citados em `volta.json`,
 //!    o que acabou de nascer e, por uns dias, o que veio do Google Drive.
@@ -17,6 +19,7 @@ use super::{disco, erro_disco, lixeira, no_drive, volta, ErroPontos};
 use crate::preludio::plano;
 
 const ULTIMOS: usize = 20;
+const HORAS: u64 = 48;
 const DIAS: u64 = 30;
 const MS_POR_DIA: u64 = 86_400_000;
 const MS_POR_HORA: u64 = 3_600_000;
@@ -40,6 +43,12 @@ pub(super) fn dia(quando_ms: u64) -> u64 {
     quando_ms.saturating_sub(VIRADA_DO_DIA_MS) / MS_POR_DIA
 }
 
+/// A hora a que este instante pertence. O fuso de Brasília é de horas cheias: a hora vira
+/// junto em UTC.
+fn hora(quando_ms: u64) -> u64 {
+    quando_ms / MS_POR_HORA
+}
+
 /// Os ids que saem. `pontos` vem do mais velho para o mais novo.
 fn a_tirar(pontos: &[PontoGuardado], presos: &HashSet<&str>, agora: u64, teto: u64) -> Vec<String> {
     let ultimo = pontos.last().map(|ponto| ponto.id.as_str());
@@ -47,16 +56,17 @@ fn a_tirar(pontos: &[PontoGuardado], presos: &HashSet<&str>, agora: u64, teto: u
         ponto.motivo == Motivo::AntesDeRestaurar || presos.contains(ponto.id.as_str()) || Some(ponto.id.as_str()) == ultimo
     };
 
-    let hoje = dia(agora);
+    let (hoje, esta_hora) = (dia(agora), hora(agora));
     let mut dias_vistos: HashSet<u64> = HashSet::new();
+    let mut horas_vistas: HashSet<u64> = HashSet::new();
     let mut saem: Vec<&PontoGuardado> = Vec::new();
     let mut ficam: Vec<&PontoGuardado> = Vec::new();
     for (posicao, ponto) in pontos.iter().rev().enumerate() {
-        let dele = dia(ponto.manifesto.quando);
-        let ultimo_do_dia = dias_vistos.insert(dele);
+        let (dia_dele, hora_dele) = (dia(ponto.manifesto.quando), hora(ponto.manifesto.quando));
         // Ponto com data adiante da de agora (relógio que voltou) conta como de hoje.
-        let recente = hoje.saturating_sub(dele) < DIAS;
-        if nunca_sai(ponto) || posicao < ULTIMOS || (ultimo_do_dia && recente) {
+        let fica_pelo_dia = dias_vistos.insert(dia_dele) && hoje.saturating_sub(dia_dele) < DIAS;
+        let fica_pela_hora = horas_vistas.insert(hora_dele) && esta_hora.saturating_sub(hora_dele) < HORAS;
+        if nunca_sai(ponto) || posicao < ULTIMOS || fica_pela_hora || fica_pelo_dia {
             ficam.push(ponto);
         } else {
             saem.push(ponto);
@@ -169,6 +179,11 @@ mod testes {
         ids
     }
 
+    /// Os últimos 20, um por segundo.
+    fn rajada() -> impl Iterator<Item = PontoGuardado> {
+        (0..20).map(|segundo| ponto(AGORA + segundo * 1_000, Motivo::Salvar, 1))
+    }
+
     #[test]
     fn ficam_os_ultimos_20_e_o_ultimo_de_cada_dia_por_30_dias() {
         // 40 dias atrás até hoje, 3 pontos por dia, com um minuto entre eles.
@@ -185,6 +200,33 @@ mod testes {
             assert!(ficam.iter().any(|ponto| ponto.manifesto.quando == AGORA - atras * UM_DIA + 2 * UM_MINUTO), "{atras}");
         }
         assert!(ficam.iter().all(|ponto| ponto.manifesto.quando > AGORA - 30 * UM_DIA));
+    }
+
+    /// Dez minutos mexendo em ficha gastam os últimos 20: a hora de antes tem de sobrar.
+    #[test]
+    fn fica_o_ultimo_de_cada_hora_por_48_horas() {
+        // 3 pontos por hora, com um minuto entre eles, de 60 horas atrás até uma hora atrás.
+        let velhos = (1..=60)
+            .rev()
+            .flat_map(|atras| (0..3).map(move |vez| ponto(AGORA - atras * MS_POR_HORA + vez * UM_MINUTO, Motivo::Salvar, 1)));
+        let pontos: Vec<PontoGuardado> = velhos.chain(rajada()).collect();
+        let saem = saem(&pontos, &[], AGORA + UM_MINUTO, SEM_TETO);
+        let ficam: Vec<u64> =
+            pontos.iter().filter(|ponto| !saem.contains(&ponto.id)).map(|ponto| ponto.manifesto.quando).collect();
+        // A hora de agora (nos últimos 20) e as 47 de antes, com o último ponto de cada uma.
+        let das_horas = (1..48).rev().map(|atras| AGORA - atras * MS_POR_HORA + 2 * UM_MINUTO);
+        let esperados: Vec<u64> = das_horas.chain(rajada().map(|ponto| ponto.manifesto.quando)).collect();
+        assert_eq!(ficam, esperados);
+    }
+
+    #[test]
+    fn acima_do_teto_o_da_hora_mais_velha_sai_primeiro() {
+        let velhos: Vec<PontoGuardado> = (1..=3).rev().map(|atras| ponto(AGORA - atras * MS_POR_HORA, Motivo::Salvar, 100)).collect();
+        let mais_velho = velhos[0].id.clone();
+        let pontos: Vec<PontoGuardado> = velhos.into_iter().chain(rajada()).collect();
+        // 3 x 100, 20 x 1 e os 10 que todos dividem.
+        assert!(saem(&pontos, &[], AGORA + UM_MINUTO, 330).is_empty());
+        assert_eq!(saem(&pontos, &[], AGORA + UM_MINUTO, 329), [mais_velho]);
     }
 
     #[test]
