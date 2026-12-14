@@ -18,6 +18,7 @@
     { "padroes": ["contas/**"], "motivo": "tem credencial de jogador: não vai ao Drive e um PIN antigo não pode voltar a valer" },
     { "padroes": ["preparo/**", "preludio-copia/**"], "motivo": "o Prelúdio já tem a cópia dele no Google Drive" },
     { "padroes": ["chat/**"], "motivo": "só acrescenta: voltar no tempo perderia conversa" },
+    { "padroes": ["erros/**"], "motivo": "o registro de erros é do programa, não da campanha: voltar no tempo apagaria o rastro do que deu errado" },
     { "padroes": ["recuperacao/**"], "motivo": "a cópia de recuperação é da sessão aberta, não da campanha salva" },
     { "padroes": ["pontos/**"], "motivo": "os próprios pontos" },
     { "padroes": ["midia/**"], "motivo": "imagem, áudio e vídeo da mesa: o nome é o hash do conteúdo, e nada ali muda depois de gravado" },

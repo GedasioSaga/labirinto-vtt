@@ -17,6 +17,7 @@ use super::minigames;
 use super::server::{self, lock, Asset, ClientId, ErroAoLiberar, NetSink, PeerEvent, Room, SendError};
 use super::sons::{self, ErroDosSons};
 use super::tunnel::{self, CloseReason, SharedChild, TunnelEvent, TUNNEL_EVENT};
+use crate::registro_de_quedas;
 
 const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LEN: usize = 6;
@@ -288,7 +289,14 @@ pub async fn net_start_room<R: Runtime>(
         }
     }
     for listener in listeners {
-        tauri::async_runtime::spawn(server::serve(listener, room.clone()));
+        let sala = server::serve(listener, room.clone());
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            // Sem isto, a sala que para de atender some calada: o app segue aberto e ninguém entra.
+            if let Err(erro) = sala.await {
+                registro_de_quedas::anotar_sala(&app, &erro);
+            }
+        });
     }
     *slot = Some(OpenRoom { room, port });
 

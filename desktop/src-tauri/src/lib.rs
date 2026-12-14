@@ -9,6 +9,7 @@ pub mod net;
 pub mod nuvem;
 pub mod pontos;
 pub mod preludio;
+pub mod registro_de_quedas;
 pub mod visao_jogador;
 
 // Este comando concede acesso de FS para um path arbitrário. Não dá pra validar
@@ -40,6 +41,9 @@ fn grant_fs_access(
 #[allow(clippy::expect_used)]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let contexto = tauri::generate_context!();
+    // Antes de qualquer outra parte: a queda na abertura também vira linha em `erros/quedas.log`.
+    registro_de_quedas::ligar(&contexto);
     let app = tauri::Builder::default()
         // Voltar no tempo: termina a volta marcada antes de a primeira janela ler o disco.
         .plugin(pontos::plugin())
@@ -135,7 +139,7 @@ pub fn run() {
             pontos::comandos::pontos_no_drive,
             pontos::comandos::pontos_trazer
         ])
-        .build(tauri::generate_context!())
+        .build(contexto)
         .expect("error while building tauri application");
     app.run(|handle, event| match event {
         // Nenhum `cloudflared` pode sobreviver ao app.
