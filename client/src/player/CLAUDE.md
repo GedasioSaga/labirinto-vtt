@@ -56,6 +56,7 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
 - `cartaoDoPino/` (Fase 3): os pedaços que saíram do `PlayerPinCard.tsx`. Nenhum importa `../PlayerPinCard` (sem ciclo).
   - `props.ts` (`PlayerPinCardProps`, `PinDoCartao`; só tipos), `textos.ts` (os textos fixos do cartão e `textosDaPassagem`/`textosDaChave`/`textosDaEscada`), `CabecaDoPino.tsx` (a cabeça do pino, também usada pelo `PlayerPinChooser.tsx`) e `PlayerLoja.tsx` (a banca com preços).
   - Caracterização: `cartaoDoPino/caracterizacao.test.tsx` (o HTML do cartão em 51 formas do pino, as perguntas de passar e a cabeça, gravado antes do corte), mais os `PlayerPinCard.*.test.tsx`.
+- `sonsDosObjetosDoJogador.ts` (14/12): os sons dos objetos do mapa perto da ficha dele. Escuta a conexão, não a tela do Pixi; quem instala é a página (`main.tsx`), a TV (`TableScreen.tsx`, que ouve pelas fichas do grupo) e a Visão de jogador (só sons prontos). O tocador e a mistura moram em `lib/sons/sonsDosObjetos/`.
 - Subpastas: `fechadura/`, `puzzle/` e `visaoDeTeste/` (o lado jogador da Visão de jogador).
 
 ## O que NÃO mora aqui

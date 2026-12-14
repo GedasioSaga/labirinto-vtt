@@ -2,6 +2,7 @@
 
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { PinItem } from './itens'
+import type { RitmoDaLuz } from './luzes'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 
@@ -74,6 +75,41 @@ export interface ConteudoDoObjeto {
    * mestre, como o resto do conteúdo: o recorte do jogador nunca o leva.
    */
   documentos?: string[]
+}
+
+/** A luz que sai do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`): nasce no meio dele e anda com ele. */
+export interface BrilhoDoObjeto {
+  /** `#rrggbb`. */
+  cor: string
+  /** Em casas. */
+  alcance: number
+  /** De 0,1 a 1. */
+  forca: number
+  /** Como a luz bate (`lib/ritmoDaLuz.ts`). Ausente = parada. */
+  ritmo?: RitmoDaLuz
+  /** TINGE O OBJETO: de 0,1 a 1, quanto o próprio objeto toma a cor no pico do brilho. É o que faz o alarme se ver de
+   *  dia, quando o halo sozinho é só um rosado no chão. Ausente = o objeto não muda de cor. */
+  tinge?: number
+  /** Apagado pelo mestre sem perder as escolhas. Ausente = aceso. */
+  desligado?: true
+}
+
+/** O som que sai do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`): mais alto perto, some no alcance. */
+export interface SomDoObjeto {
+  /** `pronto:<nome>`, um som que o programa faz (`lib/sons/sonsDosObjetos/`), ou `midia:<id>`, um arquivo da biblioteca de sons. */
+  fonte: string
+  /** De 0 a 1. */
+  volume: number
+  /** Em casas. */
+  alcance: number
+  /** "De vez em quando": de quantos em quantos segundos ele toca. Ausente = sem parar. */
+  aCada?: { min: number; max: number }
+  /** O trecho do arquivo, copiado do som da biblioteca. Ausente = o som inteiro. */
+  corte?: { inicioS: number; fimS?: number }
+  /** O nome do arquivo na biblioteca. Só do mestre: nunca sai no recorte. */
+  nome?: string
+  /** Calado pelo mestre sem perder as escolhas. Ausente = tocando. */
+  desligado?: true
 }
 
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {
@@ -260,6 +296,13 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  gravado; ausente = não é metal, e mapa de antes abre e salva igual. Fica só com o
    *  mestre: a conta é do host, e o recorte do jogador não leva o campo. */
   metalico?: true
+  /** BRILHA (0.6.41, pedido do dono de 14/12/2026): o objeto acende uma luz, que pode pulsar. A luz nasce na
+   *  leitura (`luzesDosItens`) e vai ao jogador como luz; este campo fica com o mestre. Ausente = não brilha,
+   *  e mapa de antes abre e salva igual. */
+  brilho?: BrilhoDoObjeto
+  /** FAZ SOM (0.6.41, o mesmo pedido). Vai ao jogador junto do objeto que ele recebe, sem o nome do arquivo
+   *  (`somParaJogador`). Ausente = mudo, e mapa de antes abre e salva igual. */
+  som?: SomDoObjeto
 }
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

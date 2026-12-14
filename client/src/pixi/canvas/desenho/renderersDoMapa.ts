@@ -9,6 +9,7 @@ import { particulasDoMestre } from '../../../lib/particulasDaCena'
 import { luzAcesaNoPeriodo } from '../../../lib/periodo'
 import { mapaDoPiso } from '../../../lib/pisos'
 import { definirPeriodoDaSombra } from '../../../lib/sombra'
+import { carregarBytesDoMestre } from '../../../lib/sons/aoVivo/carregadorDoMestre'
 import { temaDoPiso } from '../../../lib/temasDoAmbiente'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
 import type { Segment } from '../../../lib/visibility'
@@ -40,6 +41,7 @@ import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
+import { criarSonsDosObjetosDoEditor } from '../../sonsDosObjetosNoEditor'
 import { createTelhadosRenderer } from '../../telhadosRenderer'
 import type { Camera } from '../../world'
 import { prefersReducedMotion, SEM_CHAO_DA_AGUA } from '../apoioDoCanvas'
@@ -208,6 +210,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   let neblinaLida: { map: MapData | null; piso: number; periodo: string | null } = { map: null, piso: -1, periodo: null }
   /** As águas que a água leu no último quadro (`aguaDoMapa.ts`): a lista nova refaz o campo. */
   let aguasLidas: { aguas: MapData['aguas']; cena: string; piso: number; grid: number; entorno: EntornoDaAgua | undefined } = { aguas: undefined, cena: '', piso: -1, grid: 0, entorno: undefined }
+  // OS SONS DOS OBJETOS (0.6.41): o mestre ouve os do meio da tela. O passo é do próprio módulo (uma vez a cada ~0,1 s).
+  const sonsDosObjetos = criarSonsDosObjetosDoEditor(carregarBytesDoMestre)
   const tickMapaDeLuz = () => {
     const map = useMapStore.getState().map
     if (particulasLidas === null || particulasLidas.cena !== map.id || particulasLidas.particulas !== map.particulas || particulasLidas.props !== map.props || particulasLidas.grid !== map.grid) {
@@ -225,6 +229,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // As luzes, as paredes e os objetos do PISO em edição (em cache, `mapaDoPiso`): a tocha do térreo
     // não fura o escuro do 1º piso. Mapa de um piso só volta ele mesmo.
     const doPiso = mapaDoPiso(map, pisoAtivo)
+    sonsDosObjetos.quadro(doPiso, { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height }, comoJogador)
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
     // A neblina fica logo abaixo do fantasma de teste, e a tinta logo abaixo dela.
@@ -275,6 +280,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       ctx.paintLights()
     }
     if (tinta === null) {
+      // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
+      for (const renderer of luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
       mapaDeLuz.atualizar(null)
       return
     }
@@ -323,5 +330,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, tickMapaDeLuz }
+  return { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz }
 }

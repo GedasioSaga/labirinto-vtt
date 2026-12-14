@@ -473,7 +473,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     paintLights,
     lightOccludersOf,
   }
-  const { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
+  const { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
   const contextoDaCenaDoMapa: ContextoDaCenaDoMapa = {
     mapRasterSprite,
     mapFrameContainer,
@@ -633,7 +633,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     objetoPrendeOCliqueDePor, onCanvasPointerLeave, onWindowBlur, papelEscolhidoNoPiso, papelGesture,
     pararDeOuvirAMira, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pinosDaCena, pinosNoToque, pisoDoChao, propsRenderer,
     redrawEditHandles, redrawShapes, releaseLaserKey, relevo, resetZoom, roomRotateGesture, sceneState,
-    seloEscolhidoNoPiso, seloGesture, selosDoPiso, soltarCameraDaBatalha, soltarImpactoDasFichas, stairHandleGesture,
+    seloEscolhidoNoPiso, seloGesture, selosDoPiso, soltarCameraDaBatalha, soltarImpactoDasFichas, sonsDosObjetos, stairHandleGesture,
     stopWatchingResolution, straightenGhost, syncTextResolution, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tipoQueOCliquePoe, tokenComMenuEm, tokenDragDistanceRenderer, tokensRenderer, tracosRetosGraphics,

@@ -23,7 +23,7 @@ import type { OwnerVisionRadii } from '../../lib/imposedOccupancy'
 import { type AlignEdge, type DistributeAxis } from '../../lib/alignDistribute'
 import { type IgnoradosNoEndireitar } from '../../lib/endireitar'
 import type { DocumentoNoMapa } from '../../documentos/tipos'
-import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo } from '../../types/map'
+import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo, BrilhoDoObjeto, SomDoObjeto } from '../../types/map'
 import { type ResultadoDoRisco } from '../../lib/penhasco'
 import type { Casa } from '../../lib/batalha/area'
 import type { AlturaDoPiso, BarrancoDoMapa, EscolhaDoTema } from '../../types/map'
@@ -443,6 +443,14 @@ export interface AcoesDaCena {
   setPropTapaVisao: (id: string, tapa: boolean) => void
   /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */
   setPropMetalico: (id: string, metalico: boolean) => void
+  /**
+   * "Brilha" e "Faz som" do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`); `undefined` tira o campo. Com histórico;
+   * escolher o que já vale não cria passo. `arrasto` é o nome do deslizante: o arrasto inteiro vira um passo só.
+   */
+  setPropBrilho: (id: string, brilho: BrilhoDoObjeto | undefined, arrasto?: string) => void
+  setPropSom: (id: string, som: SomDoObjeto | undefined, arrasto?: string) => void
+  /** "Virar alarme": os dois de uma vez, em vermelho e no mesmo compasso. */
+  setPropAlarme: (id: string) => void
   updateCurvePoint: (drawingId: string, index: number, x: number, y: number) => void
   insertCurvePoint: (drawingId: string, afterIndex: number, x: number, y: number) => void
   removeCurvePoint: (drawingId: string, index: number) => void

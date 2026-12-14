@@ -803,7 +803,11 @@ body {
 /* Marcado vale igual para a escolha única (rádio, `aria-checked`) e para o
    liga/desliga de várias ao mesmo tempo (condições da ficha, `aria-pressed`). */
 .lb-seg__option[aria-checked='true'],
-.lb-seg__option[aria-pressed='true'] {
+.lb-seg__option[aria-pressed='true'],
+/* O passar do mouse não apaga o marcado: sem isto o escolhido ficava cinza
+   justo quando o mestre acabava de clicar nele (conselho de 14/12). */
+.lb-seg__option[aria-checked='true']:hover:not(:disabled),
+.lb-seg__option[aria-pressed='true']:hover:not(:disabled) {
   background: var(--lb-color-brass-soft);
   border-color: rgba(224, 164, 74, 0.28);
   color: var(--lb-color-brass);

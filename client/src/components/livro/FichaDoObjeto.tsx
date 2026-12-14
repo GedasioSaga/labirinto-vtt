@@ -17,6 +17,7 @@ import { materiaisAEscolher, materiaisDaPeca, nomeDaOpcao } from '../MaterialDaP
 import { MobiliaControls, type MobiliaControlsProps } from '../MobiliaControls'
 import { PropPlayerControls, type PropPlayerControlsProps } from '../PropPlayerControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
@@ -183,6 +184,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             </div>
           )}
         </FichaDoObjetoLembrada>
+        {/* BRILHO E SOM (0.6.41): o item no chão tem a luz dele na ficha do item. */}
+        {!ehItem && (
+          <FichaDoObjetoLembrada id="brilho-e-som" titulo="Brilho e som" icone="som" padrao={false} resumo={resumoDoBrilhoESom(prop)}>
+            <BrilhoESomDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
         {!ehItem && (
           <FichaDoObjetoLembrada id="jogadores" titulo="Para os jogadores" icone="pessoa" padrao={false} resumo={resumoParaOsJogadores(prop)}>
             <PropPlayerControls label={prop.playerLabel ?? ''} showImage={prop.playerImage !== undefined} {...player} />

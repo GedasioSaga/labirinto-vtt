@@ -5,6 +5,21 @@ import type { NaCamada } from './camadas'
 import type { EfeitoNaLuz, RegraDeEstado } from './estadoDoMundo'
 import type { NoPiso } from './pisos'
 
+/** O jeito de a luz bater (0.6.41): treme como fogo, pulsa, acende e apaga como sirene, ou falha como lâmpada velha. */
+export type TipoDeRitmoDaLuz = 'crepita' | 'pulsa' | 'sirene' | 'falha'
+export type VelocidadeDoRitmo = 'lenta' | 'media' | 'rapida'
+
+/** Lido e contado em `lib/ritmoDaLuz.ts`. O que é igual ao de sempre fica ausente. */
+export interface RitmoDaLuz {
+  tipo: TipoDeRitmoDaLuz
+  /** Ausente = média. */
+  velocidade?: VelocidadeDoRitmo
+  /** O brilho no ponto mais fraco, em % da intensidade. Ausente = o do tipo. */
+  minimo?: number
+  /** Bate junto com as outras luzes deste ritmo, em vez de cada uma no seu passo. */
+  juntas?: boolean
+}
+
 export interface Light extends NoPiso, NaCamada {
   id: string
   x: number
@@ -59,4 +74,16 @@ export interface Light extends NoPiso, NaCamada {
    * o tem; vai ao jogador (`lightForPlayer`). Ausente = luz parada, sem migração.
    */
   crepita?: true
+  /**
+   * RITMO (0.6.41): o claro desta luz bate (`lib/ritmoDaLuz.ts`), de dia no
+   * halo e à noite no mapa de luz. Só o desenho: o que o jogador enxerga conta
+   * a luz acesa o tempo todo. Vai ao jogador (`lightForPlayer`). Ausente = parada.
+   */
+  ritmo?: RitmoDaLuz
+  /**
+   * TINGE O OBJETO (0.6.41): a luz do objeto que brilha pinta o próprio objeto no pico, de dia (`pixi/drawLights.ts`).
+   * `raio` em px do mundo, do tamanho do objeto; `forca` de 0,1 a 1. Nasce na leitura (`lib/luzDoItem.ts`), nunca é
+   * gravada; vai ao jogador (`lightForPlayer`). Ausente = só o halo.
+   */
+  tingeDoObjeto?: { raio: number; forca: number }
 }

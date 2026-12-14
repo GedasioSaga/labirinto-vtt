@@ -1,5 +1,5 @@
 import { BufferImageSource, Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture } from 'pixi.js'
-import type { Light, MapData, Periodo, RegionPoint } from '../types/map'
+import type { Light, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../types/map'
 import {
   fogoAcendeLuz,
   luzDoObjeto,
@@ -12,6 +12,7 @@ import {
 } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { LUZ_POR_PERIODO, ambienteDoPeriodo, periodoDaCena, type Ambiente, type LuzDoJogador, type PeriodoLido } from '../lib/periodo'
+import { agoraDosRitmos, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../lib/visibility'
 import { AJUSTE_DA_PENUMBRA, type Borrao } from './mapaDePenumbra'
@@ -194,6 +195,8 @@ export interface LuzNoMapa {
   poligono: RegionPoint[]
   /** "Crepita como fogo" (item que ilumina, `Light.crepita`): o claro treme no passo do fogo. */
   crepita?: boolean
+  /** O ritmo da luz (`Light.ritmo`): o claro bate na conta de `lib/ritmoDaLuz.ts`. */
+  ritmo?: RitmoDaLuz
 }
 
 /** Cache do raycast por luz: a mesma pose com os mesmos obstáculos não recalcula. */
@@ -216,7 +219,7 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
     const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y }, obstaculos, l.radius)
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
-    saida.push({ id: l.id, x: l.x, y: l.y, raio: l.radius, cor: corDoHex(l.color), forca, poligono, ...(l.crepita === true ? { crepita: true } : {}) })
+    saida.push({ id: l.id, x: l.x, y: l.y, raio: l.radius, cor: corDoHex(l.color), forca, poligono, ...(l.crepita === true ? { crepita: true } : {}), ...(l.ritmo === undefined ? {} : { ritmo: l.ritmo }) })
   }
   return saida
 }
@@ -233,12 +236,8 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
  */
 export { type FogoQueIlumina }
 
-/** FNV-1a do id, em [0, 1): o tremor de cada fogo no seu passo, igual nas duas telas (a brasa dos carimbos também lê). */
-export function faseDoId(id: string): number {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < id.length; i += 1) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193)
-  return (hash >>> 0) / 2 ** 32
-}
+/** As contas do passo e do tremor moram em `lib/ritmoDaLuz.ts` (a brasa dos carimbos e as estrelas também leem). */
+export { faseDoId, tremorDoFogo }
 
 /** Uma luz de fogo pronta: a luz de sempre, a fase do tremor e, no farol, os fachos que giram. */
 export interface LuzDoFogo extends LuzNoMapa {
@@ -329,13 +328,6 @@ export function luzesDosPontosDeCarimbo(
     saida.push({ id: p.id, x: p.x, y: p.y, raio, cor: p.cor, forca: p.forca * fator, poligono, fase: faseDoId(p.id), treme: p.treme })
   }
   return saida
-}
-
-/** O tremor leve da luz do fogo no instante `tempoMs`: entre 0,84 e 1 da força, sem salto. */
-export function tremorDoFogo(tempoMs: number, fase: number): number {
-  const s = tempoMs / 1000
-  const volta = 2 * Math.PI
-  return 0.92 + 0.05 * Math.sin(volta * (1.7 * s + fase)) + 0.03 * Math.sin(volta * (4.3 * s + 2 * fase))
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -491,8 +483,20 @@ const QUADRO_DO_TREMOR_MS = 100
  * quase meia casa por quadro. Com menos movimento, o facho fica parado no ângulo da fase dele.
  */
 const QUADRO_DO_GIRO_MS = 50
+/** As luzes com ritmo andam no mesmo passo do facho: a sirene a 10 quadros por segundo subiria em degraus. */
+const QUADRO_DO_RITMO_MS = 50
+/** A força de uma luz com ritmo só é trocada de 1 em 1%: pulso lento não refaz o mapa de luz à toa. */
+const DEGRAUS_DO_RITMO = 100
+/**
+ * Quanto a luz com ritmo tira da noite o que não é da cor dela, no meio do claro. A luz só soma por cima da tinta, e
+ * o azul da noite deixava o meio da lâmpada vermelha cinza-rosado; com o filtro o vermelho fica vermelho. Luz quase
+ * branca não muda.
+ */
+const FILTRO_DA_COR = 0.75
 /** O passo do giro que obriga a redesenhar (lista de fachos nova). */
 const GIRO_POR_DESENHAR = -2
+/** O mesmo para as luzes com ritmo (lista nova, ou a vista que chegou nelas). */
+const RITMO_POR_DESENHAR = -2
 /** De quanto em quanto tempo o mapa de luz relê o "menos movimento" do sistema (com ele, o tremor para). */
 const CONFERIR_MOVIMENTO_MS = 1000
 
@@ -569,7 +573,9 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const luzes = new Container()
   luzes.addChild(claros, clarosDosFogos, clarosQueCrepitam)
   const recorte = new Container()
-  recorte.addChild(luzes)
+  // O filtro da cor das luzes com ritmo (`FILTRO_DA_COR`): entre a tinta e os claros, e nunca no borrão da luz macia.
+  const filtrosDaCor = new Container()
+  recorte.addChild(filtrosDaCor, luzes)
   const contextoVazio = new GraphicsContext()
   const mascaraDoConhecido = new Graphics(contextoVazio)
   const luzBorrada = new Sprite(Texture.EMPTY)
@@ -580,6 +586,10 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let luzesDosFogosNoPalco: { desenho: Graphics; fase: number; forca: number; treme: boolean; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes que crepitam (refeitas com a geometria das luzes, não com a dos fogos): tremem no mesmo passo.
   let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  // As luzes com ritmo (`Light.ritmo`), no mesmo palco das que crepitam, cada uma na sua conta.
+  let luzesComRitmoNoPalco: { desenho: Graphics; filtro: Graphics; id: string; ritmo: RitmoDaLuz; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  let passoDoRitmo = RITMO_POR_DESENHAR
+  let versaoDoRitmo = 0
   // Os fachos do farol, um Graphics por farol (as cunhas dele), redesenhado a cada passo do giro.
   let fachosNoPalco: { desenho: Graphics; luz: LuzDoFogo; facho: FachoQueGira; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   let passoDoGiro = GIRO_POR_DESENHAR
@@ -616,8 +626,14 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     claros.clear()
     for (const crepitante of luzesQueCrepitamNoPalco) crepitante.desenho.destroy()
     luzesQueCrepitamNoPalco = []
+    for (const comRitmo of luzesComRitmoNoPalco) {
+      // O filtro usa a geometria do claro: sai antes do dono dela.
+      comRitmo.filtro.destroy()
+      comRitmo.desenho.destroy()
+    }
+    luzesComRitmoNoPalco = []
     for (const luz of luzes) {
-      if (luz.crepita !== true) {
+      if (luz.crepita !== true && luz.ritmo === undefined) {
         claros.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: luz.forca })
         continue
       }
@@ -626,10 +642,20 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       desenho.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: 1 })
       desenho.alpha = luz.forca
       clarosQueCrepitam.addChild(desenho)
-      luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, caixa: { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio } })
+      const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
+      if (luz.ritmo === undefined) {
+        luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, caixa })
+        continue
+      }
+      const filtro = new Graphics(desenho.context)
+      filtro.blendMode = 'multiply'
+      filtro.alpha = luz.forca * FILTRO_DA_COR
+      filtrosDaCor.addChild(filtro)
+      luzesComRitmoNoPalco.push({ desenho, filtro, id: luz.id, ritmo: luz.ritmo, forca: luz.forca, caixa })
     }
     // O tremor reescreve o alpha das novas no próximo passo.
     if (luzesQueCrepitamNoPalco.length > 0) passoDoTremor = -1
+    passoDoRitmo = RITMO_POR_DESENHAR
   }
 
   /**
@@ -745,6 +771,30 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     for (const luz of luzesQueCrepitamNoPalco) luz.desenho.alpha = passo < 0 ? luz.forca : luz.forca * tremorDoFogo(passo * QUADRO_DO_TREMOR_MS, luz.fase)
   }
 
+  /**
+   * O RITMO (`Light.ritmo`): com uma delas na vista, um passo a cada
+   * `QUADRO_DO_RITMO_MS`; o mapa só é refeito quando alguma força mudou de degrau.
+   * Fora da vista, nada anda; com "menos movimento", a força parada do ritmo.
+   */
+  function bater(quadro: QuadroDoMapaDeLuz): void {
+    if (luzesComRitmoNoPalco.length === 0) return
+    conferirMovimento(performance.now())
+    if (!algumaNaVista(quadro, luzesComRitmoNoPalco.map((luz) => luz.caixa))) return
+    const passo = reduzido ? -1 : Math.floor(agoraDosRitmos() / QUADRO_DO_RITMO_MS)
+    if (passo === passoDoRitmo) return
+    passoDoRitmo = passo
+    let mudou = false
+    for (const { desenho, filtro, id, ritmo, forca } of luzesComRitmoNoPalco) {
+      const degrau = Math.round(forcaDoRitmo(ritmo, passo * QUADRO_DO_RITMO_MS, id, reduzido) * DEGRAUS_DO_RITMO)
+      const alfa = (forca * degrau) / DEGRAUS_DO_RITMO
+      if (Math.abs(desenho.alpha - alfa) < 0.5 / DEGRAUS_DO_RITMO) continue
+      desenho.alpha = alfa
+      filtro.alpha = alfa * FILTRO_DA_COR
+      mudou = true
+    }
+    if (mudou) versaoDoRitmo += 1
+  }
+
   function refazerFundo(quadro: QuadroDoMapaDeLuz, tinta: Tinta): void {
     const chave = `${tinta.rgb}|${quadro.mapa.largura}|${quadro.mapa.altura}`
     if (chave === chaveDoFundo) return
@@ -814,7 +864,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   function desenhar(quadro: QuadroDoMapaDeLuz): void {
     recortarPeloConhecido(quadro.conhecido)
     const macia = borrao !== null && quadro.luzMacia === true
-    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${chaveDoConhecido}|${macia}`
+    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${versaoDoRitmo}|${chaveDoConhecido}|${macia}`
     if (chave === chaveDoDesenho) return
     chaveDoDesenho = chave
     const largura = Math.max(1, Math.ceil(quadro.vista.largura * ESCALA_DO_MAPA_DE_LUZ))
@@ -860,6 +910,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     refazerGeometria(quadro, tinta)
     refazerFogos(quadro, tinta)
     tremer(quadro)
+    bater(quadro)
     girar(quadro)
     refazerFundo(quadro, tinta)
     desenhar(quadro)
@@ -894,6 +945,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     poligonosDosFogos.clear()
     luzesDosFogosNoPalco = []
     luzesQueCrepitamNoPalco = []
+    luzesComRitmoNoPalco = []
     fachosNoPalco = []
     obstaculosGuardados = null
   }

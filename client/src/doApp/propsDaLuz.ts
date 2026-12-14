@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import type { PropertiesPanel } from '../components/PropertiesPanel'
 import type { MapStoreState } from '../stores/mapa/estado'
+import { lerRitmoDaLuz } from '../lib/ritmoDaLuz'
 import { useMapStore } from '../stores/mapStore'
 import { mudarVistaDeLonge } from '../stores/visaoDeLonge'
 import type { Light, MapData } from '../types/map'
@@ -37,6 +38,13 @@ export function propsDaLuzNoPainel(ctx: ContextoDaLuzNoPainel): PropsDaLuzNoPain
       onVistaDeLongeChange: (vistaDeLonge) => selectedLight && mudarVistaDeLonge(selectedLight.id, vistaDeLonge),
       // Luz L3: "Acesa em: Dia / Tarde / Noite", com desfazer.
       onAcesaEmChange: (periodos) => selectedLight && useMapStore.getState().setLightAcesaEm(selectedLight.id, periodos),
+      // RITMO (0.6.41): o que é igual ao de sempre sai do campo; o arrasto do brilho mínimo é um passo só do desfazer.
+      onRitmoChange: (escolhido, arrastando) => {
+        if (selectedLight === null) return
+        const ritmo = lerRitmoDaLuz(escolhido)
+        if (arrastando) liveSliderChange(`light-ritmo-${selectedLight.id}`, () => useMapStore.getState().updateLightRitmoLive(selectedLight.id, ritmo))
+        else useMapStore.getState().updateLight(selectedLight.id, { ritmo })
+      },
     },
     luzSolta: activeTool === 'light',
   }

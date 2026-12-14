@@ -98,7 +98,9 @@ describe('FichaDoObjeto', () => {
     const essencial = container.querySelector('.gr-essencial')
     expect(essencial?.querySelector('select')).not.toBeNull()
     expect(essencial?.querySelector('[role="radiogroup"][aria-label="Forma"]')).not.toBeNull()
-    expect(titulosDasFichas()).toEqual(['Aparência', 'No mapa', 'Para os jogadores'])
+    // 0.6.41: todo objeto que não é item ganha a ficha Brilho e som, fechada de fábrica.
+    expect(titulosDasFichas()).toEqual(['Aparência', 'No mapa', 'Brilho e som', 'Para os jogadores'])
+    expect(fechada('Brilho e som')).toBe(true)
     expect(fechada('Aparência')).toBe(true)
     expect(fechada('No mapa')).toBe(false)
     expect(fechada('Para os jogadores')).toBe(true)
@@ -115,12 +117,12 @@ describe('FichaDoObjeto', () => {
     expect(container.querySelector('.gr-essencial')?.textContent).not.toContain('Cor do travesseiro')
   })
 
-  it('imagem sem nenhum campo opcional: sem essencial, só No mapa e Para os jogadores', () => {
+  it('imagem sem nenhum campo opcional: sem essencial, só No mapa, Brilho e som e Para os jogadores', () => {
     const imagem: Prop = { id: 'img', src: 'x.png', x: 100, y: 100, width: 64, height: 64, linkedMapPath: null }
     montar(<FichaDoObjeto prop={imagem} {...ligacoes()} />)
     expect(tituloOculto()).toBe('Objeto')
     expect(container.querySelector('.gr-essencial')).toBeNull()
-    expect(titulosDasFichas()).toEqual(['No mapa', 'Para os jogadores'])
+    expect(titulosDasFichas()).toEqual(['No mapa', 'Brilho e som', 'Para os jogadores'])
     expect(ficha('Para os jogadores')?.textContent).toContain('Só a silhueta')
   })
 })

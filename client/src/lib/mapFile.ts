@@ -20,6 +20,7 @@ import { terrenoDoArquivo } from './terrenoDoChao'
 import { readSceneVisionCells } from './sceneVision'
 import { readOffFloor } from './offFloor'
 import { lerAcesaEm, lerAmbientePorPeriodo, lerPeriodo, lerVisaoPorPeriodo } from './periodo'
+import { comRitmoOuNada } from './ritmoDaLuz'
 import { tokenPublicNameFromFile } from './tokenPublicName'
 import { readMovementRules } from './movementRules'
 import { readCarriedItems, readPinItem } from './items'
@@ -40,6 +41,7 @@ import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
 import { lerVistaDosMoveis, propMobiliaFromFile } from './mobilia'
 import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
+import { lerBrilhoESom } from './brilhoESomDoObjeto'
 import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { comVersaoDoFormato, versaoDoFormatoDoArquivo, type DestinoDoMapa } from './versaoDoFormato'
@@ -445,13 +447,15 @@ function concealZoneFromFile(zone: ConcealZone): ConcealZone {
 }
 
 /**
- * Luz lida do disco: os dois campos do ESTADO DO MUNDO e o `acesaEm` (Luz L3)
- * passam por conferência. `apagada` só volta `true`; regra torta e `acesaEm`
- * torto somem (`lerAcesaEm`). Ausentes continuam ausentes.
+ * Luz lida do disco: os dois campos do ESTADO DO MUNDO, o `acesaEm` (Luz L3) e
+ * o `ritmo` passam por conferência. `apagada` só volta `true`; regra torta,
+ * `acesaEm` torto (`lerAcesaEm`) e ritmo torto (`lerRitmoDaLuz`) somem. Ausentes
+ * continuam ausentes.
  */
 function lightFromFile(light: Light): Light {
-  if (!('porEstado' in light) && !('apagada' in light) && !('acesaEm' in light)) return light
-  const { porEstado, apagada, acesaEm, ...rest } = light
+  if (!('porEstado' in light) && !('apagada' in light) && !('acesaEm' in light) && !('ritmo' in light)) return light
+  const { porEstado, apagada, acesaEm, ritmo, ...semConferir } = light
+  const rest: Light = { ...semConferir, ...comRitmoOuNada(ritmo) }
   const regra = regraDoArquivo(porEstado, isEfeitoNaLuz)
   const withRule: Light = regra === undefined ? rest : { ...rest, porEstado: regra }
   const withState: Light = apagada === true ? { ...withRule, apagada: true } : withRule
@@ -580,7 +584,8 @@ function deserializeMapFields(json: string): MapData {
       // CONTEÚDO de baú, caixa e barril (15/11/2026): novo e opcional, lido depois do tipo do móvel (que decide se vale);
       // `abrivel` é campo de fio e sai (`lib/conteudoDoObjeto.ts`).
       // METÁLICO (`metalico`, L7g, `lib/metalDoMapa.ts`): novo e opcional, só o `true` fica.
-      lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))),
+      // BRILHO E SOM (0.6.41, `lib/brilhoESomDoObjeto.ts`): novos e opcionais, cor, número ou som que não vale sai.
+      lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))),
     ),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).

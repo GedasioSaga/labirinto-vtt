@@ -10,7 +10,9 @@ import { mobiliaParaJogador } from '../mobilia'
 import { propPlayerImage, propPlayerLabel } from '../propPlayerLook'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from '../itemNoMapa'
 import { abrivelParaJogador } from '../conteudoDoObjeto'
+import { somParaJogador } from '../brilhoESomDoObjeto'
 import { withoutAttachment } from '../lightAttachment'
+import { lerRitmoDaLuz } from '../ritmoDaLuz'
 import { idOpaco } from './idOpaco'
 
 /**
@@ -101,6 +103,14 @@ export function lightForPlayer(light: Light): Light {
   if (light.camada !== undefined) forPlayer.camada = light.camada
   // ITEM QUE ILUMINA: o "crepita como fogo" treme também na tela dele.
   if (light.crepita === true) forPlayer.crepita = true
+  // RITMO DA LUZ: pulsa na tela dele também. Conferido na saída: o jogador não relê o que chega.
+  const ritmo = lerRitmoDaLuz(light.ritmo)
+  if (ritmo !== undefined) forPlayer.ritmo = ritmo
+  // TINGE O OBJETO: o mesmo núcleo na tela dele. Número torto não sai.
+  const tinge = light.tingeDoObjeto
+  if (tinge !== undefined && Number.isFinite(tinge.raio) && tinge.raio > 0 && Number.isFinite(tinge.forca)) {
+    forPlayer.tingeDoObjeto = { raio: tinge.raio, forca: Math.min(1, Math.max(0, tinge.forca)) }
+  }
   return forPlayer
 }
 
@@ -275,5 +285,9 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)
   if (anda !== undefined) forPlayer.empurravel = anda
+  // FAZ SOM (0.6.41): de onde tocar, quanto e até onde, sem o nome do arquivo. O brilho não vai: a luz dele já sai
+  // com as outras luzes, com a visão conferida (`luzesDosItens`).
+  const som = somParaJogador(prop)
+  if (som !== undefined) forPlayer.som = som
   return forPlayer
 }

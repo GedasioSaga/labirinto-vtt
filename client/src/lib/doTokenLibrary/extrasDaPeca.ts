@@ -1,6 +1,7 @@
-import type { CarriedItem, Light, Periodo, Token } from '../../types/map'
+import type { CarriedItem, Light, Periodo, RitmoDaLuz, Token } from '../../types/map'
 import { readCarriedItems } from '../items'
 import { lerAcesaEm } from '../periodo'
+import { comRitmoOuNada } from '../ritmoDaLuz'
 import { novoIdDePersonagem, personagemDoArquivo, type Personagem } from '../personagem'
 import { readMoedas } from '../troca'
 
@@ -29,6 +30,7 @@ export interface LuzDaPeca {
   vistaDeLonge?: true
   acesaEm?: Periodo[]
   crepita?: true
+  ritmo?: RitmoDaLuz
 }
 
 /**
@@ -83,6 +85,7 @@ function luzDaPecaLida(valor: unknown): LuzDaPeca | null {
     ...(valor.vistaDeLonge === true ? { vistaDeLonge: true } : {}),
     ...(acesaEm !== undefined ? { acesaEm } : {}),
     ...(valor.crepita === true ? { crepita: true } : {}),
+    ...comRitmoOuNada(valor.ritmo),
   }
 }
 
@@ -181,6 +184,7 @@ function luzGuardada(luz: Light, grade: number): LuzDaPeca {
     ...(luz.vistaDeLonge === true ? { vistaDeLonge: true } : {}),
     ...(luz.acesaEm !== undefined ? { acesaEm: [...luz.acesaEm] } : {}),
     ...(luz.crepita === true ? { crepita: true } : {}),
+    ...comRitmoOuNada(luz.ritmo),
   }
 }
 
@@ -231,6 +235,7 @@ export function luzesDaPecaNoMapa(
     ...(luz.vistaDeLonge === true ? { vistaDeLonge: true } : {}),
     ...(luz.acesaEm !== undefined ? { acesaEm: [...luz.acesaEm] } : {}),
     ...(luz.crepita === true ? { crepita: true } : {}),
+    ...comRitmoOuNada(luz.ritmo),
   }))
 }
 

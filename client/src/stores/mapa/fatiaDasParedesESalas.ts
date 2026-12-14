@@ -70,6 +70,9 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
         lights: state.map.lights.map((l) => (l.id === id ? { ...l, radius } : l)),
       },
     })),
+    updateLightRitmoLive: (id, ritmo) => set((state) => ({
+      map: { ...state.map, lights: state.map.lights.map((l) => (l.id === id ? { ...l, ritmo } : l)) },
+    })),
     addFloorPiece: (piece) => withHistory((map) => mapFactory.addFloorPiece(map, piece)),
     darMaterialAosCaminhos: (ids) => {
       const troca = caminhosComMaterial(get().map, ids)

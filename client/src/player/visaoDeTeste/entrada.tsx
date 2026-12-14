@@ -14,6 +14,7 @@ import type { FichaParaTeste, ModoDoTeste, PedidoDoTeste } from '../../net/visao
 import { Session, welcomeName } from '../main'
 import { createPlayerConnection, type PlayerConnection, type StorageLike } from '../playerConnection'
 import { instalarSonsDoJogador } from '../sonsDoJogador'
+import { instalarSonsDosObjetos } from '../sonsDosObjetosDoJogador'
 import { BarraDoTeste } from './BarraDoTeste'
 import { criarBloqueioDoOlhar, instalarGuardaDeTeclado } from './bloqueioDeEntrada'
 import { NoTeste, type InfoDoTeste } from './noTeste'
@@ -221,8 +222,11 @@ function VisaoDeJogador({ sessao, canal }: { sessao: string; canal: Canal }) {
     setAtiva({ geracao: geracao.geracao, connection, storage })
     // SONS DE CLIMA: os mesmos do jogador, presos à conexão desta geração.
     const desinstalarSons = instalarSonsDoJogador(connection)
+    // SONS DOS OBJETOS (0.6.41): aqui não há sala para baixar arquivo, então tocam os prontos.
+    const desinstalarObjetos = instalarSonsDosObjetos(connection, { carregar: () => Promise.reject(new Error('a Visão de jogador não baixa áudio')) })
     return () => {
       desinstalarSons()
+      desinstalarObjetos()
       connection.close()
     }
   }, [geracao, encerrado, canal, sessao])

@@ -1,4 +1,6 @@
-import type { CarriedItem, Light, LuzDoItem, MapData, NaCamada, NoPiso, Token } from '../types/map'
+import type { BrilhoDoObjeto, CarriedItem, Light, LuzDoItem, MapData, NaCamada, NoPiso, Prop, Token } from '../types/map'
+import { brilhoAceso } from './brilhoESomDoObjeto'
+import { chaveDoRitmo } from './ritmoDaLuz'
 
 /**
  * ITEM QUE ILUMINA (pedido de 18/11/2026: "na criação do item dê para colocar
@@ -107,6 +109,25 @@ function luzNoPonto(id: string, x: number, y: number, luz: LuzDoItem, grid: numb
   }
 }
 
+/** O BRILHO DO OBJETO (0.6.41, `lib/brilhoESomDoObjeto.ts`): a luz no meio dele, com o ritmo escolhido. Anda e some com ele. */
+/** O núcleo que tinge o objeto, em frações da diagonal dele: passa um pouco da beira, sem virar um disco no chão. */
+const RAIO_DO_TINGE = 0.6
+
+function luzDoBrilho(prop: Prop, brilho: BrilhoDoObjeto, grid: number): Light {
+  return {
+    id: `${PREFIXO}brilho:${prop.id}`,
+    x: prop.x,
+    y: prop.y,
+    radius: brilho.alcance * grid,
+    color: brilho.cor,
+    intensity: brilho.forca,
+    ...ondeEsta(prop),
+    ...(brilho.ritmo === undefined ? {} : { ritmo: brilho.ritmo }),
+    // TINGE O OBJETO: um núcleo do tamanho do objeto, um pouco maior que a metade da diagonal dele.
+    ...(brilho.tinge === undefined ? {} : { tingeDoObjeto: { raio: Math.round(Math.hypot(prop.width, prop.height) * RAIO_DO_TINGE), forca: brilho.tinge } }),
+  }
+}
+
 /** As vagas acesas da ficha que iluminam: a luz no meio dela, presa a ela (anda junto, e some com ela do recorte). */
 function luzesDaFicha(token: Token, grid: number): Light[] {
   if (token.hidden === true) return []
@@ -134,9 +155,11 @@ export function luzesDosItens(map: Pick<MapData, 'props' | 'pins' | 'tokens' | '
   const doJogador = opcoes.doJogador === true
   const luzes: Light[] = []
   for (const prop of map.props) {
+    if (prop.hidden === true || (doJogador && prop.secret === true)) continue
     const luz = prop.item?.luz
-    if (luz === undefined || prop.hidden === true || (doJogador && prop.secret === true)) continue
-    luzes.push(luzNoPonto(`${PREFIXO}${prop.id}`, prop.x, prop.y, luz, grid, prop))
+    if (luz !== undefined) luzes.push(luzNoPonto(`${PREFIXO}${prop.id}`, prop.x, prop.y, luz, grid, prop))
+    const brilho = brilhoAceso(prop)
+    if (brilho !== undefined) luzes.push(luzDoBrilho(prop, brilho, grid))
   }
   for (const pin of map.pins) {
     const luz = pin.item?.luz
@@ -150,7 +173,7 @@ export function luzesDosItens(map: Pick<MapData, 'props' | 'pins' | 'tokens' | '
 /** O conteúdo que muda o desenho: a mesma lista com o mesmo conteúdo não refaz halo nem mapa de luz. */
 function conteudoDasLuzes(luzes: readonly Light[]): string {
   let chave = ''
-  for (const l of luzes) chave += `${l.id}|${l.x}|${l.y}|${l.radius}|${l.color}|${l.intensity}|${l.crepita === true}|${l.piso ?? 0}|${l.camada ?? ''};`
+  for (const l of luzes) chave += `${l.id}|${l.x}|${l.y}|${l.radius}|${l.color}|${l.intensity}|${l.crepita === true}|${chaveDoRitmo(l.ritmo)}|${l.tingeDoObjeto?.raio ?? ''},${l.tingeDoObjeto?.forca ?? ''}|${l.piso ?? 0}|${l.camada ?? ''};`
   return chave
 }
 

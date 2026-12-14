@@ -10,6 +10,7 @@ import type { PlayerViewSettings } from './PlayerPanel'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { tableScreenText } from './tableScreenText'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
+import { instalarSonsDosObjetos } from './sonsDosObjetosDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
 import { CutsceneDeVideoOverlay } from '../transicoes/CutsceneDeVideoOverlay'
@@ -213,6 +214,8 @@ export function TableApp({ initialCode, tableKey }: { initialCode: string; table
       setSonsAoVivo(null)
     }
   }, [connection])
+  // SONS DOS OBJETOS (0.6.41): a TV não tem ficha, e ouve pelas do grupo.
+  useEffect(() => (connection === null ? undefined : instalarSonsDosObjetos(connection, { ignorarPreferenciaGuardada: true })), [connection])
 
   if (code.length !== JOIN_CODE_LENGTH) return <CodeForm initial={initialCode} onSubmit={setCode} />
   // O instante entre escolher o código e o efeito criar a conexão.

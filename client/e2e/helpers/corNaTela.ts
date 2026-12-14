@@ -16,11 +16,18 @@ export async function naTela(page: Page, x: number, y: number): Promise<{ x: num
   return { x: caixa.x + cx + x * escala, y: caixa.y + cy + y * escala }
 }
 
-/** A cor média de um quadrado de 40 px da tela em volta do ponto do mapa. */
-export async function corNoChao(page: Page, x: number, y: number): Promise<Cor> {
-  const meio = await naTela(page, x, y)
-  const png = await page.screenshot({ clip: { x: meio.x - 20, y: meio.y - 20, width: 40, height: 40 } })
-  return page.evaluate(async (b64) => {
+/** Meio lado, em px da tela, do quadrado lido em volta de cada ponto. */
+const MEIO_LADO = 20
+
+/** A cor média de um quadrado de 40 px da tela em volta de cada ponto do mapa, todos no MESMO print (o mesmo instante). */
+export async function coresNoChao(page: Page, pontos: readonly { x: number; y: number }[]): Promise<Cor[]> {
+  const meios: { x: number; y: number }[] = []
+  for (const { x, y } of pontos) meios.push(await naTela(page, x, y))
+  const x0 = Math.min(...meios.map((m) => m.x)) - MEIO_LADO
+  const y0 = Math.min(...meios.map((m) => m.y)) - MEIO_LADO
+  const clip = { x: x0, y: y0, width: Math.max(...meios.map((m) => m.x)) + MEIO_LADO - x0, height: Math.max(...meios.map((m) => m.y)) + MEIO_LADO - y0 }
+  const png = await page.screenshot({ clip })
+  return page.evaluate(async ({ b64, cantos, lado }) => {
     const img = new Image()
     img.src = `data:image/png;base64,${b64}`
     await img.decode()
@@ -30,12 +37,21 @@ export async function corNoChao(page: Page, x: number, y: number): Promise<Cor> 
     const g = tela.getContext('2d')
     if (g === null) throw new Error('sem canvas 2d')
     g.drawImage(img, 0, 0)
-    const d = g.getImageData(0, 0, tela.width, tela.height).data
-    const soma: [number, number, number] = [0, 0, 0]
-    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += d[i + c] ?? 0
-    const n = d.length / 4
-    return [soma[0] / n, soma[1] / n, soma[2] / n] as [number, number, number]
-  }, png.toString('base64'))
+    return cantos.map(({ x, y }) => {
+      const d = g.getImageData(x, y, lado, lado).data
+      const soma: [number, number, number] = [0, 0, 0]
+      for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += d[i + c] ?? 0
+      const n = d.length / 4
+      return [soma[0] / n, soma[1] / n, soma[2] / n] as [number, number, number]
+    })
+  }, { b64: png.toString('base64'), cantos: meios.map((m) => ({ x: Math.round(m.x - MEIO_LADO - x0), y: Math.round(m.y - MEIO_LADO - y0) })), lado: MEIO_LADO * 2 })
+}
+
+/** A cor média de um quadrado de 40 px da tela em volta do ponto do mapa. */
+export async function corNoChao(page: Page, x: number, y: number): Promise<Cor> {
+  const [cor] = await coresNoChao(page, [{ x, y }])
+  if (cor === undefined) throw new Error('sem cor lida')
+  return cor
 }
 
 /** Um print de prova em `pasta`; pasta vazia = não tira (a jornada roda sem fotos). */

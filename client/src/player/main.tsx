@@ -6,6 +6,7 @@ import type { PlayerConnectionOptions } from './playerConnection'
 import { rotuloDoNavegador } from './rotuloDoAparelho'
 import { instalarSonsDoJogador } from './sonsDoJogador'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
+import { instalarSonsDosObjetos } from './sonsDosObjetosDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
@@ -325,6 +326,8 @@ export function PlayerApp() {
   // `join()`, fora de efeito, e cada entrada troca a sessão: o efeito tira os
   // ouvintes da anterior antes de pôr os da nova, e nunca há duas tocando.
   useEffect(() => (session === null ? undefined : instalarSonsDoJogador(session.connection)), [session])
+  // SONS DOS OBJETOS (0.6.41): o alarme, o gerador, a goteira perto da ficha dele.
+  useEffect(() => (session === null ? undefined : instalarSonsDosObjetos(session.connection)), [session])
 
   // SONS AO VIVO (F5): o que o mestre toca, preso à mesma conexão; a faixinha lê a instalação de agora.
   const [sonsAoVivo, setSonsAoVivo] = useState<SonsAoVivo | null>(null)

@@ -3,6 +3,10 @@ import type { Light, RegionPoint } from '../types/map'
 import { SELECTION_COLOR } from './constants'
 import { LIGHT_HIT_RADIUS } from '../lib/selectionHitTest'
 import { computeVisibility, type Segment } from '../lib/visibility'
+import { agoraDosRitmos, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
+
+/** De quanto em quanto tempo o halo com ritmo troca de força, em ms (o passo do mapa de luz). */
+const PASSO_DO_RITMO_MS = 50
 
 /** Marcador da origem da luz, em px de TELA (critério 6 do passo 3). */
 export const LIGHT_MARKER_SCREEN_RADIUS = 6
@@ -72,6 +76,11 @@ export interface LightsDrawOptions {
 
 export interface LightsRenderer {
   draw: (container: Container, lights: Light[], options?: LightsDrawOptions) => void
+  /**
+   * RITMO DA LUZ: o halo das luzes com `ritmo` na força deste instante. Chamado a cada quadro pelo tique
+   * da luz; sem luz com ritmo à mostra não faz nada. `reduzido` = "menos movimento": um brilho só.
+   */
+  bater: (reduzido: boolean) => void
   /** Quantos FillGradient estão vivos (para o e2e contar vazamento). */
   liveGradients: () => number
   /** Libera todos os gradientes (desmonte do canvas). */
@@ -83,6 +92,28 @@ interface Halo {
   halo: Graphics
   /** Polígono de alcance da luz; vazia quando não há parede recortando. */
   sombra: Graphics
+  /** TINGE O OBJETO: o disco que pinta o próprio objeto da cor do brilho; vazio quando a luz não tinge. */
+  nucleo: Graphics
+}
+
+/** O núcleo que tinge: cheio no meio do objeto, apagando até a beira dele. */
+const PARADAS_DO_NUCLEO: readonly { offset: number; alpha: number }[] = [
+  { offset: 0, alpha: 1 },
+  { offset: 0.55, alpha: 0.85 },
+  { offset: 1, alpha: 0 },
+]
+
+function criarGradienteDoNucleo(cor: string): FillGradient {
+  const [r, g, b] = new Color(cor).toUint8RgbArray()
+  return new FillGradient({
+    type: 'radial',
+    center: { x: 0.5, y: 0.5 },
+    innerRadius: 0,
+    outerCenter: { x: 0.5, y: 0.5 },
+    outerRadius: 0.5,
+    textureSpace: 'local',
+    colorStops: PARADAS_DO_NUCLEO.map(({ offset, alpha }) => ({ offset, color: { r, g, b, a: alpha } })),
+  })
 }
 
 interface PolygonCache {
@@ -118,8 +149,10 @@ export function createLightsRenderer(): LightsRenderer {
     while (halos.length < count) {
       const sombra = new Graphics()
       const halo = new Graphics()
-      halos.push({ halo, sombra })
-      container.addChild(sombra, halo)
+      // Multiplica: o objeto embaixo fica da cor do brilho sem perder o desenho (madeira, ferragem, sombra).
+      const nucleo = new Graphics({ blendMode: 'multiply', visible: false })
+      halos.push({ halo, sombra, nucleo })
+      container.addChild(sombra, halo, nucleo)
     }
     if (markers === null) markers = new Graphics()
     // addChild de quem já é filho re-empilha no topo: marcador de uma luz nunca
@@ -137,6 +170,25 @@ export function createLightsRenderer(): LightsRenderer {
     return polygon
   }
 
+  /**
+   * TINGE O OBJETO (0.6.41): o disco do tamanho do objeto que brilha, por cima dele. Sem ritmo, fica na força escolhida;
+   * com ritmo, quem acerta a força a cada passo é o `bater`.
+   */
+  function pintarNucleo(nucleo: Graphics, light: Light, usados: Set<string>): void {
+    const tinge = light.tingeDoObjeto
+    if (tinge === undefined || !(tinge.raio > 0) || !(tinge.forca > 0)) return
+    const chave = `nucleo|${new Color(light.color).toHex()}`
+    let gradiente = cache.get(chave)
+    if (!gradiente) {
+      gradiente = criarGradienteDoNucleo(light.color)
+      cache.set(chave, gradiente)
+    }
+    usados.add(chave)
+    nucleo.circle(light.x, light.y, tinge.raio).fill(gradiente)
+    nucleo.visible = true
+    nucleo.alpha = light.ritmo === undefined ? tinge.forca : 0
+  }
+
   /** Luzes e obstáculos da última pintura dos halos; `null` = nada pintado ainda. */
   let lastHalos: { lights: Light[]; occluders: Segment[] } | null = null
 
@@ -152,9 +204,11 @@ export function createLightsRenderer(): LightsRenderer {
     const usedPolygons = new Set<string>()
 
     for (let i = 0; i < halos.length; i += 1) {
-      const { halo, sombra } = halos[i]
+      const { halo, sombra, nucleo } = halos[i]
       halo.clear()
       sombra.clear()
+      nucleo.clear()
+      nucleo.visible = false
       halo.mask = null
       const light: Light | undefined = lights[i]
       // ESTADO DO MUNDO: apagada pelo estado ("energia desligada") não ilumina.
@@ -163,6 +217,7 @@ export function createLightsRenderer(): LightsRenderer {
         continue
       }
       halo.visible = true
+      halo.alpha = 1
       const key = lightGradientKey(light)
       let gradient = cache.get(key)
       if (!gradient) {
@@ -171,6 +226,7 @@ export function createLightsRenderer(): LightsRenderer {
       }
       usedGradients.add(key)
       halo.circle(light.x, light.y, light.radius).fill(gradient)
+      pintarNucleo(nucleo, light, usedGradients)
       if (occluders.length === 0) continue
       usedPolygons.add(lightShapeKey(light))
       const polygon = clipPolygon(light, occluders)
@@ -190,19 +246,49 @@ export function createLightsRenderer(): LightsRenderer {
     }
   }
 
+  /** O passo do último `bater`; `null` = os halos foram repintados e a força de cada um está por escrever. */
+  let passoDoRitmo: number | null = null
+
+  function bater(reduzido: boolean): void {
+    if (lastHalos === null || !lastHalos.lights.some((light) => light.ritmo !== undefined)) return
+    const passo = reduzido ? -1 : Math.floor(agoraDosRitmos() / PASSO_DO_RITMO_MS)
+    if (passo === passoDoRitmo) return
+    passoDoRitmo = passo
+    lastHalos.lights.forEach((light, i) => {
+      if (light.ritmo === undefined) return
+      const { halo, nucleo } = halos[i]
+      const forca = forcaDoRitmo(light.ritmo, passo * PASSO_DO_RITMO_MS, light.id, reduzido)
+      const alfa = Math.round(forca * 100) / 100
+      if (halo.visible && halo.alpha !== alfa) halo.alpha = alfa
+      if (!nucleo.visible || light.tingeDoObjeto === undefined) return
+      // O objeto toma a cor só no que o brilho sobe acima do mínimo: no vale ele fica com a cor dele.
+      const minimo = minimoDoRitmo(light.ritmo) / 100
+      const subida = minimo >= 1 ? 1 : (forca - minimo) / (1 - minimo)
+      const tom = Math.round(light.tingeDoObjeto.forca * subida * 100) / 100
+      if (nucleo.alpha !== tom) nucleo.alpha = tom
+    })
+  }
+
   function draw(container: Container, lights: Light[], options: LightsDrawOptions = {}): void {
     const { selectedLightId = null, cameraScale = 1, occluders = [], showMarkers = true, semHalo = false, semMarcador } = options
     const scale = Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1
     const markersGraphics = ensureHalos(container, lights.length)
     if (semHalo) {
-      for (const { halo } of halos) halo.visible = false
+      // À noite o mapa de luz já tinge o objeto: o núcleo sai junto do halo.
+      for (const { halo, nucleo } of halos) {
+        halo.visible = false
+        nucleo.visible = false
+      }
       // A volta do halo repinta tudo (`drawHalos` refaz o `visible` de cada um).
       lastHalos = null
     } else {
       // Halo e recorte não dependem do zoom nem da seleção: com as mesmas luzes
       // (item a item — o filtro de camada devolve lista nova a cada redesenho)
       // e os mesmos obstáculos, só o marcador em px de tela é refeito.
-      if (!sameHalos(lights, occluders)) drawHalos(lights, occluders)
+      if (!sameHalos(lights, occluders)) {
+        drawHalos(lights, occluders)
+        passoDoRitmo = null
+      }
       lastHalos = { lights: [...lights], occluders }
     }
 
@@ -231,5 +317,5 @@ export function createLightsRenderer(): LightsRenderer {
     lastHalos = null
   }
 
-  return { draw, liveGradients: () => cache.size, destroy }
+  return { draw, bater, liveGradients: () => cache.size, destroy }
 }

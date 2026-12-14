@@ -82,7 +82,7 @@ export function ehMobiliaComConteudo(tipo: unknown): tipo is MobiliaComConteudo 
 }
 
 /** Os destroços em que a caixa ou o barril podem ter virado (os de hoje e os de antes). */
-function ehMobiliaDeDestrocos(tipo: Prop['mobilia']): boolean {
+export function ehMobiliaDeDestrocos(tipo: Prop['mobilia']): boolean {
   return MOBILIAS_DOS_DESTROCOS.some((destrocos) => destrocos === tipo)
 }
 

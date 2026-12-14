@@ -242,7 +242,7 @@ export interface PropertiesPanelProps {
     Required<Pick<RoomControlsProps, 'onRaioDeVisaoChange'>>
   selectedLight: Light | null
   /** `onVistaDeLongeChange` obrigatória pelo mesmo motivo de `room.onRaioDeVisaoChange`. */
-  lightControls: Omit<LightControlsProps, 'color' | 'intensity' | 'attachedTokenId' | 'vistaDeLonge' | 'porEstado' | 'acesaEm'> &
+  lightControls: Omit<LightControlsProps, 'color' | 'intensity' | 'attachedTokenId' | 'vistaDeLonge' | 'porEstado' | 'acesaEm' | 'ritmo'> &
     Required<Pick<LightControlsProps, 'onVistaDeLongeChange'>>
   /** Luz L3 (Fase 6: a luz solta e os fogos que iluminam): com a ferramenta Luz na mão. Ausente/`false` = a seção não aparece. */
   luzSolta?: boolean

@@ -146,7 +146,8 @@ export function faseDosObjetosEPinos(ctx: {
       unseenOk: () => false,
     },
   )
-  const construcoesDoRecorte = construcoes.items.map(({ item }) => item)
+  // A construção lembrada fica calada: o som dela contaria, de longe, que o sino ou o gerador ainda funciona.
+  const construcoesDoRecorte = construcoes.items.map(({ item, source }) => (source === 'agora' || item.som === undefined ? item : { ...item, som: undefined }))
   /**
    * MURO DE FOGO VISTO PELO TRAÇO (auditoria de 15/11/2026): a caixa dele é a do traço inteiro, e o centro dela pode
    * ficar a dezenas de casas da linha (muro comprido, em L, em U). Pelo centro, o muro sumia para quem parava junto da

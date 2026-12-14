@@ -20,7 +20,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
-    soltarImpactoDasFichas, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
+    soltarImpactoDasFichas, sonsDosObjetos, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
     unsubscribeBarranco, unsubscribeBibliotecaDosDocumentos, unsubscribeCamadas, unsubscribeCameraScaleForWalls,
@@ -41,6 +41,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   app.ticker.remove(tickPlayerLasers)
   app.ticker.remove(tickMedidasDosJogadores)
   app.ticker.remove(tickMapaDeLuz)
+  sonsDosObjetos.destruir()
   mapaDeLuz.destruir()
   tokensRenderer.cancelarAnimacoes()
   soltarImpactoDasFichas()

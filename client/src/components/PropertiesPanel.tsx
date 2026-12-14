@@ -769,6 +769,7 @@ export function PropertiesPanel({
               vistaDeLonge={selectedLight.vistaDeLonge === true}
               porEstado={selectedLight.porEstado}
               acesaEm={selectedLight.acesaEm}
+              ritmo={selectedLight.ritmo}
               {...lightControls}
               estado={estadoDaLuz}
             />

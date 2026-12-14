@@ -2,6 +2,9 @@ import { idDaRefDeAudio } from '../lib/midia'
 import { parseSomHostMessage } from './protocol'
 import { parseDancaHostMessage } from './protocoloDaDanca'
 
+/** Quantos arquivos de objeto uma tela libera. O servidor recusa a mensagem inteira acima de 32 ids: fica folga. */
+export const SONS_DE_OBJETO_LIBERADOS_MAX = 24
+
 /**
  * SONS AO VIVO, fatia F5 (contrato em `docs/planos/sons-f5-plano-tecnico-2026-10-23.md`,
  * seção 2): os áudios que uma mensagem LIBERA para a conexão que a recebe. O
@@ -11,20 +14,43 @@ import { parseDancaHostMessage } from './protocoloDaDanca'
  *
  * `som.tocar` libera a fonte; `som.precarregar`, os ids da pré-carga;
  * `danca.convite` com música importada, a música (F5d: o jogador a baixa por
- * `/sons/<id>` assim que o convite chega, bem antes do `danca.comecar`). O
- * resto não libera nada. Quem chama passa a mensagem ORIGINAL, nunca o
+ * `/sons/<id>` assim que o convite chega, bem antes do `danca.comecar`). A
+ * tela (`snapshot`, `delta`, `patch`) libera os arquivos dos objetos que fazem
+ * som e que ela leva (0.6.41). O resto não libera nada. Quem chama passa a mensagem ORIGINAL, nunca o
  * envelope comprimido (o convite com a coreografia passa fácil do limiar do
  * gzip). A mensagem passa pelo MESMO parser do jogador: id torto não vira
  * liberação.
  */
 export function midiasDaMensagem(carga: object): string[] {
-  if (Reflect.get(carga, 'type') === 'danca.convite') return musicaDoConvite(carga)
+  const tipo: unknown = Reflect.get(carga, 'type')
+  if (tipo === 'danca.convite') return musicaDoConvite(carga)
+  if (tipo === 'snapshot' || tipo === 'delta' || tipo === 'patch') return sonsDosObjetosDaTela(carga)
   const msg = parseSomHostMessage(carga)
   if (msg === null) return []
   // O YouTube não passa pelo servidor da sala (cada aparelho abre o player dele): não libera nada.
   if (msg.type === 'som.tocar') return msg.fonte.tipo === 'arquivo' ? [msg.fonte.midia] : []
   if (msg.type === 'som.precarregar') return [...msg.midias]
   return []
+}
+
+function campo(de: unknown, nome: string): unknown {
+  return typeof de === 'object' && de !== null ? Reflect.get(de, nome) : undefined
+}
+
+/** Os arquivos dos objetos com som que a tela leva: os do mapa inteiro, ou só os que o remendo trouxe. */
+function sonsDosObjetosDaTela(carga: object): string[] {
+  const map = campo(carga, 'map')
+  const listas = [campo(map, 'props'), campo(campo(map, 'set'), 'props'), campo(campo(campo(map, 'items'), 'props'), 'change')]
+  const ids = new Set<string>()
+  for (const lista of listas) {
+    if (!Array.isArray(lista)) continue
+    for (const prop of lista) {
+      const id = idDaRefDeAudio(campo(campo(prop, 'som'), 'fonte'))
+      if (id !== null) ids.add(id)
+      if (ids.size >= SONS_DE_OBJETO_LIBERADOS_MAX) return [...ids]
+    }
+  }
+  return [...ids]
 }
 
 /** A música importada do convite, pelo id que `/sons/<id>` serve; faixa demo ou convite torto, nada. */

@@ -39,6 +39,8 @@ export interface AcoesDosObjetos {
    * padrão de updateCurvePointLive/moveCurveLive abaixo.
    */
   updateLightRadiusLive: (id: string, radius: number) => void
+  /** RITMO DA LUZ: o brilho mínimo arrastado, sem histórico (quem chama fecha o passo). */
+  updateLightRitmoLive: (id: string, ritmo: Light['ritmo']) => void
   addFloorPiece: (piece: FloorPiece) => void
   /** Várias peças numa entrada de histórico só ("Chão a partir da imagem de fundo"). */
   addFloorPieces: (pieces: FloorPiece[]) => void

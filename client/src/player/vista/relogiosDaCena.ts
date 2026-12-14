@@ -351,6 +351,8 @@ export function ligarRelogiosDaCena(
     // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto.
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
     if (tinta === null) {
+      // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
+      for (const renderer of scene.luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
       scene.mapaDeLuz.atualizar(null)
       if (world.children[world.children.length - 1] !== scene.neblina.camada) world.addChild(scene.neblina.camada)
       return

@@ -73,6 +73,7 @@ vi.mock('../pixi/drawLights', async (importOriginal) => {
   return {
     ...lights,
     createLightsRenderer: (): ReturnType<typeof lights.createLightsRenderer> => ({
+      bater: () => undefined,
       draw: () => undefined,
       liveGradients: () => 0,
       destroy: () => undefined,

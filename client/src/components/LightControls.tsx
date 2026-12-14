@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { lerAcesaEm } from '../lib/periodo'
 import type { Light, Periodo } from '../types/map'
+import { RitmoDaLuzControls } from './RitmoDaLuzControls'
 import { Toggle } from './Toggle'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { Essencial } from './grimorio/Cartoes'
@@ -38,6 +39,10 @@ export interface LightControlsProps {
   acesaEm?: Light['acesaEm']
   /** Grava os períodos marcados (`comAcesaEm`): os três tiram o campo. */
   onAcesaEmChange?: (periodos: Periodo[]) => void
+  /** `Light.ritmo` (0.6.41). Sem `onRitmoChange` o bloco não aparece. */
+  ritmo?: Light['ritmo']
+  /** `arrastando`: veio do deslizante do brilho mínimo. */
+  onRitmoChange?: (ritmo: Light['ritmo'], arrastando: boolean) => void
 }
 
 const ESCOLHAS_DE_PERIODO: readonly { periodo: Periodo; rotulo: string }[] = [
@@ -141,6 +146,8 @@ export function LightControls({
   porEstado,
   acesaEm,
   onAcesaEmChange,
+  ritmo,
+  onRitmoChange,
 }: LightControlsProps) {
   const farHintId = `${useId()}-vista-de-longe`
   // Vínculo com ficha que não está mais na cena conta como solta.
@@ -175,6 +182,7 @@ export function LightControls({
               onChange={(event) => onIntensityChange(Number(event.target.value))}
             />
           </div>
+          {onRitmoChange !== undefined && <RitmoDaLuzControls ritmo={ritmo} onChange={onRitmoChange} />}
           {onAcesaEmChange !== undefined && <AcesaEm acesaEm={acesaEm} onChange={onAcesaEmChange} porEstado={porEstado !== undefined} />}
           {onVistaDeLongeChange !== undefined && (
             <>
