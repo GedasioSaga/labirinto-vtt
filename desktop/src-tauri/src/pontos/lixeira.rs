@@ -9,6 +9,8 @@
 //! - Devolver nunca passa por cima do que já existe no lugar.
 //! - Um item só sai de vez quando nenhum ponto vivo o cita: a pasta, pelos caminhos dos
 //!   manifestos; o arquivo solto, pelo nome dentro do conteúdo dos pontos. Na dúvida, fica.
+//! - E nunca antes de [`ESPERA_MS`]: o que nasceu e foi apagado com os pontos parados (disco
+//!   cheio, por exemplo) não está em ponto nenhum, e sairia na primeira limpeza.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::ErrorKind;
@@ -27,6 +29,8 @@ const FORMATO_DA_ETIQUETA: u32 = 1;
 /// Etiqueta sem conteúdo mais velha que isto é resto de uma queda. Antes disso pode ser
 /// o outro Labirinto, no meio de mover.
 const RESTO_DEPOIS_DE_MS: u64 = 86_400_000;
+/// O mínimo na lixeira: 7 dias depois de apagado.
+const ESPERA_MS: u64 = 7 * 86_400_000;
 /// As listas que citam os arquivos soltos: procuradas primeiro, porque quase sempre é lá.
 const LISTAS_DE_ARQUIVOS: [&str; 2] = ["tokens/acervo.json", "cutscenes.json"];
 /// Nome mais curto que isto apareceria em qualquer texto: não serve de marca.
@@ -302,8 +306,14 @@ fn marca_do_nome(caminho: &str) -> Option<&str> {
     (simples && marca.len() >= MARCA_MIN).then_some(marca)
 }
 
-/// Apaga de vez o que nenhum ponto vivo cita, e os restos de uma queda. Só a limpeza dos
-/// pontos chama, com TODOS os manifestos lidos. Melhor esforço.
+/// Apagado há menos de [`ESPERA_MS`]? `saturating_sub`: com o relógio que andou para trás, o
+/// que foi apagado "no futuro" conta como apagado agora, e fica.
+fn na_espera(etiqueta: &Etiqueta, agora: u64) -> bool {
+    agora.saturating_sub(etiqueta.quando) < ESPERA_MS
+}
+
+/// Apaga de vez o que já esperou e nenhum ponto vivo cita, e os restos de uma queda. Só a
+/// limpeza dos pontos chama, com TODOS os manifestos lidos. Melhor esforço.
 pub(super) fn varrer(armazem: &Armazem, vivos: &[PontoGuardado], agora: u64) {
     let Ok(itens) = itens(armazem.dados(), armazem.escopo()) else {
         return;
@@ -316,7 +326,10 @@ pub(super) fn varrer(armazem: &Armazem, vivos: &[PontoGuardado], agora: u64) {
             if *id < limite {
                 limpar_vaga(&lixeira, id, &conteudo);
             }
-        } else if !algum_cita(armazem, vivos, etiqueta) && disco::apagar_pasta(&lixeira.join(id)).is_ok() {
+        } else if !na_espera(etiqueta, agora)
+            && !algum_cita(armazem, vivos, etiqueta)
+            && disco::apagar_pasta(&lixeira.join(id)).is_ok()
+        {
             let _ = disco::apagar_arquivo(&arquivo_da_etiqueta(&lixeira, id));
         }
     }
@@ -432,6 +445,37 @@ mod testes {
         Ok(())
     }
 
+    /// Os pontos pararam (disco cheio, por exemplo), e um mapa nasceu e foi apagado sem que
+    /// nenhum o visse. O ponto seguinte não pode levar as imagens dele na hora.
+    #[test]
+    fn o_que_nenhum_ponto_viu_espera_sete_dias_na_lixeira() -> Resultado {
+        let pasta = Pasta::com_campanha("lixeira-espera")?;
+        ponto_agora(&pasta, AGORA)?;
+        pasta.gravar("maps/map_c/map.json", "mapa novo")?;
+        pasta.gravar("maps/map_c/fundo.png", "imagem do mapa novo")?;
+        let apagado = AGORA + UM_MINUTO;
+        por(pasta.dados(), "maps/map_c", apagado)?;
+        let imagem = format!("pontos/lixeira/{}/maps/map_c/fundo.png", id_de(apagado));
+
+        for (agora, fica) in [(apagado + UM_MINUTO, true), (apagado + 7 * UM_DIA - 1, true), (apagado + 7 * UM_DIA, false)] {
+            // Mudou: cada volta do laço cria um ponto, e a limpeza roda.
+            pasta.gravar("maps/map_a/map.json", &format!("gravado em {agora}"))?;
+            ponto_agora(&pasta, agora)?;
+            assert_eq!(pasta.tem(&imagem), fica, "{} ms depois de apagar", agora - apagado);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn relogio_que_anda_para_tras_nao_esvazia_a_lixeira() -> Resultado {
+        let pasta = Pasta::com_campanha("lixeira-relogio")?;
+        por(pasta.dados(), MAPA, AGORA + 30 * UM_DIA)?;
+        let armazem = Armazem::abrir(pasta.dados())?;
+        varrer(&armazem, &[], AGORA);
+        assert!(tamanho(&armazem) > 0, "apagado no futuro conta como apagado agora");
+        Ok(())
+    }
+
     #[test]
     fn a_foto_do_token_fica_enquanto_um_ponto_fala_nela() -> Resultado {
         let pasta = Pasta::com_campanha("lixeira-token")?;
@@ -445,7 +489,8 @@ mod testes {
         let nao_cita = ponto_agora(&pasta, AGORA + 2 * UM_MINUTO)?;
 
         let armazem = Armazem::abrir(pasta.dados())?;
-        varrer(&armazem, &[cita.clone(), nao_cita.clone()], AGORA + UM_DIA);
+        let muito_depois = AGORA + 400 * UM_DIA;
+        varrer(&armazem, &[cita.clone(), nao_cita.clone()], muito_depois);
         let voltam = para_voltar(&armazem, &cita)?;
         assert_eq!(voltam.len(), 2);
         for devolucao in &voltam {
@@ -456,7 +501,7 @@ mod testes {
         for devolucao in &voltam {
             recolher(&armazem, devolucao)?;
         }
-        varrer(&armazem, &[nao_cita], AGORA + UM_DIA);
+        varrer(&armazem, &[nao_cita], muito_depois);
         assert_eq!(tamanho(&armazem), 0);
         Ok(())
     }
