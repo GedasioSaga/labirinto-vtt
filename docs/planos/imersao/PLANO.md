@@ -35,7 +35,7 @@ O trabalho anda por bloco, porque as ideias de um bloco mexem no mesmo lugar do 
 |---|---|---|
 | P1. Vista | 3, 4, 5 | três protótipos para ele abrir e mexer |
 | P2. Mundo | 8 | protótipo: o jogador aciona, o mestre confirma, o prédio responde, e desfazer |
-| P3. Rotina | 11, 12 | ultra protótipo da rotina de NPC, com guarda e multidão |
+| P3. Rotina | 11, 12 | ultra protótipo da rotina de NPC, com guarda e multidão. **O dono aprovou e mandou construir em 14/12 às 11h02**: `ROTINA-NO-PROGRAMA.md`, depois da 0.6.41 |
 | P4. Som pela porta | 7 | protótipo com a tela de configuração |
 | P5. Canhão | 18 | protótipo: pegar, mirar, atirar, com 5 ou 6 canhões diferentes |
 | C1. Atmosfera | 1, 2, 15 | no programa |

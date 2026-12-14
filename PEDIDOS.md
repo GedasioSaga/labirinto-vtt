@@ -11,7 +11,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   > Eu adorei tudo, simplismente tudo, achei incrivel: 1- principalmente colocar esses [imagem] npcs só para dar imersão, vocÊ acha que da para fazer no mesmo nivel do prototipo talvez até melhor?
 
-  O que ele mais gostou: a gente de fundo (ideia 12). O visto é do protótipo; a ordem de construir no programa ainda foi perguntada a ele. O protótipo está em docs/design/imersao/rotina/, com o desenho em DESENHO.md.
+  O que ele mais gostou: a gente de fundo (ideia 12). Perguntado se isso valia como sim para construir depois da 0.6.41, às 11:02 ele respondeu (literal): "Sim pode construir, evolua o goal". Plano em docs/planos/imersao/ROTINA-NO-PROGRAMA.md, para a 0.6.42. O protótipo está em docs/design/imersao/rotina/, com o desenho em DESENHO.md.
 
 - **"O mapa novo pronto para jogar" (0.6.41).** 14/12 10:42, /goal do dono (literal). Limite: 17/12 10:42.
 
