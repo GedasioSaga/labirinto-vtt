@@ -14,6 +14,7 @@ import { saveMapImage } from '../lib/mapImageSave'
 import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from '../lib/pastasDeMapas'
 import { pedirPonto } from '../lib/pontos/pedirPonto'
+import type { Ponto } from '../lib/pontos/ponteDosPontos'
 import type { LigaCena } from '../lib/preparo/tipos'
 import type { PendingRecoveryCopy } from '../lib/recoveryCopy'
 import { withStoredTokens } from '../lib/storedTokens'
@@ -29,15 +30,20 @@ import { gravarPastaDoMapa } from '../stores/rpgDaPasta'
 import { saveOpenMap } from '../stores/sessionStore'
 import { gravarTentativasAgora } from '../stores/tentativasNasFechadurasStore'
 import { useToastStore, type ToastKind } from '../stores/toastStore'
+import type { PassoDaVolta, ResultadoDaVolta } from '../tipos/voltaNoTempo'
 import type { MapData } from '../types/map'
 import type { Screen } from '../types/screen'
 import { MAP_SAVED_TEXT, reportFileError } from './ajudantesDoEditor'
-import { UnsavedChangesDialog, type SaidaParaOInicio } from './UnsavedChangesDialog'
+import { avisarMapaDeFora } from './avisoDoMapaDeFora'
+import { portasDaVolta } from './portasDaVolta'
+import { UnsavedChangesDialog, type SaidaParaOInicio, type VoltaNoTempoPedida } from './UnsavedChangesDialog'
+import { voltarNoTempo } from './voltarNoTempoDoApp'
 
 /** A troca de mapa que espera a resposta da pergunta de trabalho não salvo. */
 export interface AberturaPendente {
   run: () => Promise<void>
   saida?: SaidaParaOInicio
+  volta?: VoltaNoTempoPedida
 }
 
 /** O estado da janela "Exportar imagem": `null` fechada. */
@@ -69,6 +75,8 @@ export interface AcoesDoArquivo {
   abrirNaMesaPeloRoteiro: (alvo: LigaCena) => void
   handleOpen: () => void
   handleOpenSavedPath: (path: string) => void
+  /** Volta a campanha para um ponto. Só responde se ela não voltou: quando volta, o app reinicia. */
+  handleVoltarNoTempo: (ponto: Ponto, andar: (passo: PassoDaVolta) => void) => Promise<ResultadoDaVolta>
   unsavedDialog: ReactNode
   handleCreate: (newMap: MapData) => void
   handleRecover: (pending: PendingRecoveryCopy) => void
@@ -223,6 +231,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     await conferirMochilaAoAbrir(path)
     const opened = await openMapFileFirst(path, true)
     openInEditor(opened, await pastaAbertaDoArquivo(opened.path))
+    void avisarMapaDeFora(opened.path)
   }
 
   /** Abre pelo seletor de arquivo. Não checa trabalho não salvo — quem checa é `askBeforeReplacingMap`. */
@@ -252,13 +261,13 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
    * e o seletor de arquivo só abre depois da resposta; sem trabalho pendente,
    * abre direto — abrir um mapa logo depois de salvar não pergunta nada.
    */
-  const askBeforeReplacingMap = (run: () => Promise<void>, saida?: SaidaParaOInicio): void => {
+  const askBeforeReplacingMap = (run: () => Promise<void>, saida?: SaidaParaOInicio, volta?: VoltaNoTempoPedida): void => {
     if (!hasUnsavedWork()) {
       void run()
       return
     }
     unsavedOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setPendingOpen({ run, saida })
+    setPendingOpen({ run, saida, volta })
   }
 
   /**
@@ -288,10 +297,14 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
 
   const handleOpenSavedPath = (path: string) => askBeforeReplacingMap(() => openMapFromPath(path))
 
+  const handleVoltarNoTempo: AcoesDoArquivo['handleVoltarNoTempo'] = (ponto, andar) =>
+    voltarNoTempo(ponto, portasDaVolta((seguir, aoFicar) => askBeforeReplacingMap(seguir, undefined, { aoFicar })), andar)
+
   const closeUnsavedDialog = () => {
     setPendingOpen(null)
     unsavedOpenerRef.current?.focus()
     unsavedOpenerRef.current = null
+    pendingOpen?.volta?.aoFicar()
   }
 
   const discardAndOpen = () => {
@@ -324,7 +337,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
       onSaveAndContinue={() => void saveAndOpen()}
       onDiscardAndContinue={discardAndOpen}
       onCancel={closeUnsavedDialog}
-      destino={pendingOpen.saida ? 'inicio' : 'abrir'}
+      destino={pendingOpen.volta ? 'voltar' : pendingOpen.saida ? 'inicio' : 'abrir'}
     />
   ) : null
 
@@ -461,6 +474,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     abrirNaMesaPeloRoteiro,
     handleOpen,
     handleOpenSavedPath,
+    handleVoltarNoTempo,
     unsavedDialog,
     handleCreate,
     handleRecover,

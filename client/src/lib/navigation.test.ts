@@ -25,6 +25,10 @@ describe('parentScreen', () => {
     expect(createMapScreen({ ...FEATURES, otherMapTypes: true })).toBe('map-type')
   })
 
+  it('voltar no tempo volta para a lista de mapas, de onde abriu', () => {
+    expect(parentScreen('voltar-no-tempo')).toBe('load-map')
+  })
+
   it('load-map volta para menu', () => {
     expect(parentScreen('load-map')).toBe('menu')
   })
@@ -38,7 +42,7 @@ describe('parentScreen', () => {
   })
 
   it('SCREEN_PARENT cobre as 6 telas', () => {
-    const screens: Screen[] = ['menu', 'map-type', 'new-dungeon', 'load-map', 'options', 'editor']
+    const screens: Screen[] = ['menu', 'map-type', 'new-dungeon', 'load-map', 'voltar-no-tempo', 'options', 'editor']
     for (const screen of screens) {
       expect(SCREEN_PARENT[screen]).toBeDefined()
     }

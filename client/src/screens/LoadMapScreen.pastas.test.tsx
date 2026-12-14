@@ -77,7 +77,7 @@ afterEach(() => {
 
 async function montar(): Promise<void> {
   await act(async () => {
-    root.render(<LoadMapScreen onOpenPath={() => {}} onBack={() => {}} />)
+    root.render(<LoadMapScreen onOpenPath={() => {}} onBack={() => {}} onVoltarNoTempo={() => {}} />)
   })
 }
 

@@ -33,6 +33,8 @@ import { PastaDeMapasConfig } from './PastaDeMapasConfig'
 interface LoadMapScreenProps {
   onOpenPath: (path: string) => void
   onBack: () => void
+  /** Abre as datas guardadas da campanha (`VoltarNoTempo`). */
+  onVoltarNoTempo: () => void
 }
 
 type LoadState = 'loading' | 'empty' | 'ready'
@@ -70,6 +72,14 @@ const rowActionsStyle: CSSProperties = {
   display: 'flex',
   gap: 'var(--lb-space-2)',
   flex: 'none',
+}
+
+/** "Apagar {nome}" não empurra o Cancelar para fora do card: o nome inteiro está na pergunta ao lado. */
+const nomeNoBotaoStyle: CSSProperties = {
+  maxWidth: 220,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 }
 
 /** A pergunta "Apagar X?" ocupa o card no mesmo arranjo de `.lb-maplist__item`:
@@ -159,7 +169,7 @@ function plural(n: number, um: string, varios: string): string {
  * arrastando o card até a pasta ou por "Mover…", recolhe e abre a pasta, e
  * configura nela o sistema universal e os jogadores principais.
  */
-export function LoadMapScreen({ onOpenPath, onBack }: LoadMapScreenProps) {
+export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapScreenProps) {
   const [maps, setMaps] = useState<SavedMapEntry[]>([])
   const [state, setState] = useState<LoadState>('loading')
   const [rowMode, setRowMode] = useState<RowMode | null>(null)
@@ -543,11 +553,11 @@ export function LoadMapScreen({ onOpenPath, onBack }: LoadMapScreenProps) {
           >
             <p style={{ flex: 1, minWidth: 0, margin: 0, color: 'var(--lb-color-ember)' }}>
               <span id={`lb-del-titulo-${map.id}`}>Apagar &quot;{map.name}&quot;?</span>{' '}
-              <span id={`lb-del-texto-${map.id}`}>O arquivo é removido do disco e a ação não tem volta.</span>
+              <span id={`lb-del-texto-${map.id}`}>Ele sai da lista e vai para a lixeira. Dá para trazer de volta em Voltar no tempo.</span>
             </p>
             <div style={rowActionsStyle}>
               <button type="button" className="lb-btn lb-btn--danger" style={compactBtnStyle} disabled={isBusy} onClick={() => void confirmDelete(map)}>
-                Apagar
+                <span style={nomeNoBotaoStyle}>Apagar {map.name}</span>
               </button>
               {/* O foco começa no botão seguro (convenção de confirmação destrutiva). */}
               <button
@@ -742,11 +752,20 @@ export function LoadMapScreen({ onOpenPath, onBack }: LoadMapScreenProps) {
   const soltos = maps.filter((map) => lugarDoMapa(indice, map.id) === null)
   const temPastas = indice.pastas.length > 0
 
+  const botaoVoltarNoTempo = (
+    <button type="button" className="lb-btn lb-btn--ghost" style={compactBtnStyle} onClick={onVoltarNoTempo}>
+      Voltar no tempo…
+    </button>
+  )
+
   const barraDasPastas =
     novaPasta === null ? (
-      <button ref={novaPastaRef} type="button" className="lb-btn lb-btn--ghost" style={{ ...compactBtnStyle, alignSelf: 'flex-start' }} onClick={() => setNovaPasta('')}>
-        + Nova pasta
-      </button>
+      <div style={rowActionsStyle}>
+        <button ref={novaPastaRef} type="button" className="lb-btn lb-btn--ghost" style={compactBtnStyle} onClick={() => setNovaPasta('')}>
+          + Nova pasta
+        </button>
+        {botaoVoltarNoTempo}
+      </div>
     ) : (
       <div className="lb-field">
         <label className="lb-label" htmlFor="lb-nova-pasta">
@@ -791,6 +810,8 @@ export function LoadMapScreen({ onOpenPath, onBack }: LoadMapScreenProps) {
           <button type="button" className="lb-btn lb-btn--primary" onClick={handleBrowse}>
             Procurar no disco...
           </button>
+          {/* Lista vazia de repente é quando ele mais faz falta: os mapas podem ter sumido. */}
+          {botaoVoltarNoTempo}
         </div>
       )}
 

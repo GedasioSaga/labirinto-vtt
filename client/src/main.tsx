@@ -13,10 +13,12 @@ import { registrarGuardarNoCatalogo, registrarNomesNoCatalogo } from './componen
 import './components/batalha/editor/pecas/condicoesDoApp'
 import './components/batalha/editor/pecas/bestiarioDoApp'
 import { MidiaDoMestre } from './components/MidiaDoMestre'
+import { contarAUltimaVolta } from './doApp/voltarNoTempoDoApp'
 import { instalarDicasDoPainel } from './lib/dicaDoPainel'
 import { instalarEndireitarComAlt } from './lib/endireitarComAlt'
 import { carregarPacoteDaPagina } from './lib/pacoteDeAnimacoes'
 import { ligarAvisoDosPontos, pedirPonto } from './lib/pontos/pedirPonto'
+import { ultimaVolta } from './lib/pontos/ponteDosPontos'
 import { registrarNaSonda } from './lib/sondaDeDesempenho'
 import { iniciarNuvem } from './net/nuvem/nuvemNoApp'
 import { useAdventureStore } from './stores/adventureStore'
@@ -100,3 +102,6 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 // teto) sai uma vez por sessão e pede uma ação do mestre, então fica até ele dispensar.
 ligarAvisoDosPontos((texto) => useToastStore.getState().push('instrucao', texto))
 pedirPonto('abrir')
+// E, se o app acabou de reabrir por causa de uma volta, como ela terminou (o Rust conta uma vez só). Fica até ele dispensar:
+// é a resposta do que ele pediu antes do reinício.
+void contarAUltimaVolta(ultimaVolta, (tipo, texto) => useToastStore.getState().push(tipo, texto, null))

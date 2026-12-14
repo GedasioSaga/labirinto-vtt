@@ -8,7 +8,7 @@ import type { IndiceDoPreparo } from '../../lib/preparo/tipos'
 import { contaDoGoogle } from '../copia/ponteDaCopia'
 import { RelatorioDaImportacao, type SessaoDaImportacao } from './RelatorioDaImportacao'
 import { textoDaFase, textoDoAndamento, textoDoResumo } from './textosDaImportacao'
-import '../copia/copia.css'
+import '../../components/copia/copia.css'
 import './importacao.css'
 
 /**

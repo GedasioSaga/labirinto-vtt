@@ -1,6 +1,7 @@
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from 'react'
 import { formatRecoveryTime, type PendingRecoveryCopy } from '../lib/recoveryCopy'
 import { createMapScreen, parentScreen } from '../lib/navigation'
+import { listarPontos, trazerPonto } from '../lib/pontos/ponteDosPontos'
 import { withViewTransition } from '../lib/viewTransition'
 import { abrirOPreludioEmJanela, janelaDoPreludioAberta } from '../preludio/janela/portaDaJanela'
 import { PreludioSobDemanda } from '../preludio/PreludioSobDemanda'
@@ -11,8 +12,10 @@ import { MapTypePicker } from '../screens/MapTypePicker'
 import { NewDungeonMap } from '../screens/NewDungeonMap'
 import { OptionsScreen } from '../screens/OptionsScreen'
 import { RoleplayScreen } from '../screens/RoleplayScreen'
+import { VoltarNoTempo } from '../screens/VoltarNoTempo'
 import { useToastStore } from '../stores/toastStore'
 import type { Screen } from '../types/screen'
+import { datasNoDrive } from './portasDaVolta'
 
 /** O que as telas de fora do editor (menu, tipos de mapa, abrir, opções, livros...) leem do App. */
 export interface ContextoDasTelasForaDoEditor {
@@ -27,6 +30,7 @@ export interface ContextoDasTelasForaDoEditor {
   handleDiscardRecovery: (pending: PendingRecoveryCopy) => Promise<void>
   handleCreate: ComponentProps<typeof NewDungeonMap>['onCreate']
   handleOpenSavedPath: ComponentProps<typeof LoadMapScreen>['onOpenPath']
+  handleVoltarNoTempo: ComponentProps<typeof VoltarNoTempo>['voltar']
 }
 
 /**
@@ -34,7 +38,7 @@ export interface ContextoDasTelasForaDoEditor {
  * editor logo depois). Mesmas telas e na mesma ordem de antes de sair do App.
  */
 export function telaForaDoEditor(ctx: ContextoDasTelasForaDoEditor): ReactNode | null {
-  const { screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath } = ctx
+  const { screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, handleVoltarNoTempo } = ctx
   if (screen === 'menu') {
     return (
       <>
@@ -87,7 +91,16 @@ export function telaForaDoEditor(ctx: ContextoDasTelasForaDoEditor): ReactNode |
   if (screen === 'load-map') {
     return (
       <>
-        <LoadMapScreen onOpenPath={handleOpenSavedPath} onBack={() => setScreen(parentScreen(screen))} />
+        <LoadMapScreen onOpenPath={handleOpenSavedPath} onBack={() => setScreen(parentScreen(screen))} onVoltarNoTempo={() => setScreen('voltar-no-tempo')} />
+        {toastStack}
+      </>
+    )
+  }
+
+  if (screen === 'voltar-no-tempo') {
+    return (
+      <>
+        <VoltarNoTempo onBack={() => setScreen(parentScreen(screen))} listar={listarPontos} voltar={handleVoltarNoTempo} listarNoDrive={datasNoDrive} trazer={trazerPonto} />
         {toastStack}
       </>
     )

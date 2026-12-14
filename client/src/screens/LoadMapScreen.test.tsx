@@ -61,8 +61,8 @@ async function assentar(): Promise<void> {
   }
 }
 
-async function abrirTela(onBack: () => void = () => {}): Promise<void> {
-  act(() => root.render(<LoadMapScreen onOpenPath={() => {}} onBack={onBack} />))
+async function abrirTela(onBack: () => void = () => {}, onVoltarNoTempo: () => void = () => {}): Promise<void> {
+  act(() => root.render(<LoadMapScreen onOpenPath={() => {}} onBack={onBack} onVoltarNoTempo={onVoltarNoTempo} />))
   await assentar()
 }
 
@@ -94,6 +94,8 @@ describe('LoadMapScreen: a pergunta "Apagar mapa?"', () => {
     expect(caixa).not.toBeNull()
     const titulo = document.getElementById(caixa?.getAttribute('aria-labelledby') ?? '')
     expect(titulo?.textContent).toContain('Apagar "Cripta"?')
+    // O mapa apagado vai para a lixeira, e uma data de antes o traz: a pergunta não pode dizer que não tem volta.
+    expect(caixa?.textContent).toContain('Dá para trazer de volta em Voltar no tempo.')
     expect(document.activeElement).toBe(caixa === null ? null : botao(caixa, 'Cancelar'))
   })
 
@@ -126,6 +128,19 @@ describe('LoadMapScreen: a pergunta "Apagar mapa?"', () => {
   })
 })
 
+describe('LoadMapScreen: Voltar no tempo', () => {
+  it.each([
+    ['com mapas na lista', [TAVERNA, CRIPTA]],
+    ['com a lista vazia, que é quando ele mais faz falta', []],
+  ])('o botão está lá %s', async (_caso, mapas) => {
+    arquivos.listSavedMaps.mockResolvedValue(mapas)
+    const onVoltarNoTempo = vi.fn()
+    await abrirTela(undefined, onVoltarNoTempo)
+    act(() => botao(container, 'Voltar no tempo…').click())
+    expect(onVoltarNoTempo).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('LoadMapScreen: apagar e duplicar avisam', () => {
   it('Apagar confirmado avisa "<nome>" apagado.', async () => {
     arquivos.deleteMap.mockResolvedValue(undefined)
@@ -134,7 +149,7 @@ describe('LoadMapScreen: apagar e duplicar avisam', () => {
     arquivos.listSavedMaps.mockResolvedValue([TAVERNA])
     const caixa = pergunta()
     if (caixa === null) throw new Error('sem a pergunta')
-    act(() => botao(caixa, 'Apagar').click())
+    act(() => botao(caixa, 'Apagar Cripta').click())
     await assentar()
     expect(arquivos.deleteMap).toHaveBeenCalledWith('cripta')
     expect(useToastStore.getState().toasts).toMatchObject([{ kind: 'info', text: '"Cripta" apagado.' }])
@@ -157,7 +172,7 @@ describe('LoadMapScreen: apagar e duplicar avisam', () => {
     act(() => botao(linha('Cripta'), 'Apagar').click())
     const caixa = pergunta()
     if (caixa === null) throw new Error('sem a pergunta')
-    act(() => botao(caixa, 'Apagar').click())
+    act(() => botao(caixa, 'Apagar Cripta').click())
     await assentar()
     expect(useToastStore.getState().toasts).toMatchObject([{ kind: 'error', text: 'Não foi possível excluir o mapa: arquivo em uso' }])
   })

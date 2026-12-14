@@ -1,5 +1,6 @@
-/* A CÓPIA NO GOOGLE DRIVE (PainelDaCopia): o mesmo bloco de pedra rasa da "Conta na
-   nuvem" do Lobby (components/nuvem/lobby.css, .lby-conta), centrado embaixo do
+/* A CÓPIA NO GOOGLE DRIVE (preludio/copia/PainelDaCopia) e a escolha de uma data
+   (EscolhaDaData, também em "Voltar no tempo"): o mesmo bloco de pedra rasa da "Conta
+   na nuvem" do Lobby (components/nuvem/lobby.css, .lby-conta), centrado embaixo do
    Prelúdio. Só tokens do app; nada anima além do aperto dos botões (.lb-btn) e do
    avanço da barra. */
 
@@ -148,14 +149,24 @@
 }
 
 .pl-copia__lista {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.pl-copia__dia {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 220px;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
+}
+
+/* A linha já diz o dia ("Hoje, 21h40"): entre um dia e outro basta um filete. */
+.pl-copia__dia + .pl-copia__dia {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--lb-color-line);
 }
 
 .pl-copia__data {

@@ -11,6 +11,8 @@ export const SCREEN_PARENT: Record<Screen, Screen> = {
   'map-type': 'menu',
   'new-dungeon': 'map-type',
   'load-map': 'menu',
+  // VOLTAR NO TEMPO: abre de "Carregar Mapa", onde se nota que um mapa sumiu.
+  'voltar-no-tempo': 'load-map',
   options: 'menu',
   roleplay: 'menu',
   // PRELÚDIO (preparação de sessão): porta da tela inicial, volta para ela.

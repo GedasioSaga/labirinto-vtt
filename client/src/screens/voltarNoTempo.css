@@ -1,0 +1,62 @@
+/* VOLTAR NO TEMPO: os dois blocos da tela (as datas deste PC e as do Google Drive),
+   na pedra rasa da cópia do Prelúdio (components/copia/copia.css), de onde vêm a
+   lista, a confirmação e os recados. Só tokens do app; nada anima além do aperto
+   dos botões (.lb-btn). */
+
+.lb-volta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-3);
+  padding: 14px 16px;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-lg);
+  background: var(--lb-color-stone-solid);
+  box-shadow: var(--lb-shadow-bevel);
+}
+
+/* Aqui a lista é a tela: vai mais alta que no Prelúdio, e a confirmação ainda cabe embaixo em 1280x800. */
+.lb-volta .pl-copia__lista {
+  max-height: min(380px, 40vh);
+}
+
+.lb-volta .pl-copia__data {
+  padding: 6px 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-volta .pl-copia__data:hover {
+    background: var(--lb-color-stone-hover);
+    color: var(--lb-color-parchment);
+  }
+}
+
+/* A região do andamento fica montada e vazia: sem altura nem respiro quando não há o que dizer. */
+.lb-volta__passo:empty {
+  margin-top: calc(-1 * var(--lb-space-3));
+}
+
+.lb-volta__remotas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(260px, 30vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lb-volta__remota {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-3);
+  padding: 2px 8px;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-volta__remota .lb-btn {
+  flex: none;
+}

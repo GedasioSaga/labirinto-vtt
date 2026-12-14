@@ -6,6 +6,8 @@ interface MenuShellProps {
   subtitle?: string
   /** Ausente só na raiz do menu — ali o cabeçalho mostra a marca completa. */
   onBack?: () => void
+  /** Um trabalho que não pode ser largado no meio: o Voltar e o Escape esperam ele acabar. */
+  voltarTravado?: boolean
   /** Estágio mais largo, para telas com grade ou lista (`MapTypePicker`, `LoadMapScreen`). */
   wide?: boolean
   /**
@@ -24,7 +26,7 @@ interface MenuShellProps {
  * automático ao montar, e o botão Voltar (mais a tecla Escape, ouvida só
  * aqui — nunca vaza pro editor, que não é filho desta árvore).
  */
-export function MenuShell({ title, subtitle, onBack, wide, crumbs, children }: MenuShellProps) {
+export function MenuShell({ title, subtitle, onBack, voltarTravado = false, wide, crumbs, children }: MenuShellProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -32,13 +34,13 @@ export function MenuShell({ title, subtitle, onBack, wide, crumbs, children }: M
   }, [])
 
   useEffect(() => {
-    if (!onBack) return
+    if (!onBack || voltarTravado) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onBack()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onBack])
+  }, [onBack, voltarTravado])
 
   return (
     <div className="lb-start">
@@ -59,7 +61,7 @@ export function MenuShell({ title, subtitle, onBack, wide, crumbs, children }: M
       </div>
       <div className={wide ? 'lb-start__stage lb-start__stage--wide' : 'lb-start__stage'}>
         {onBack && (
-          <button type="button" className="lb-btn lb-btn--ghost lb-menu__back" onClick={onBack}>
+          <button type="button" className="lb-btn lb-btn--ghost lb-menu__back" disabled={voltarTravado} onClick={onBack}>
             <BackIcon />
             Voltar
           </button>

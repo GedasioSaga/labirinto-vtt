@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { EscolhaDaData } from '../../components/copia/EscolhaDaData'
 import {
   cancelarLogin,
   contaDoGoogle,
@@ -15,7 +16,7 @@ import {
   type UltimaCopia,
 } from './ponteDaCopia'
 import { precisaDaCopiaDiaria, textoDaCopia, textoDaCopiaFeita, textoDaData, textoDaRestauracao, textoDaRestauracaoBarrada, textoDoAndamento } from './textosDaCopia'
-import './copia.css'
+import '../../components/copia/copia.css'
 
 /**
  * A CÓPIA NO GOOGLE DRIVE, na tela do Prelúdio (docs/planos/preludio-2026-11-08.md,
@@ -239,6 +240,7 @@ export function PainelDaCopia({ antesDeRestaurar, depoisDeRestaurar, pedidoDeCop
 
   const titulo = `${id}-t`
   const ocupado = trabalho.t !== 'parado' || travado
+  const escolhida = escolha.t === 'aberta' ? (escolha.copias.find((copia) => copia.id === escolha.escolhida) ?? null) : null
   const textoDoAndar = andamento === null ? null : textoDoAndamento(andamento)
   const comBarra = andamento !== null && (andamento.fase === 'enviando' || andamento.fase === 'baixando') && andamento.total > 0
 
@@ -310,12 +312,27 @@ export function PainelDaCopia({ antesDeRestaurar, depoisDeRestaurar, pedidoDeCop
           </div>
           {escolha.t === 'aberta' && (
             <EscolhaDaData
-              escolha={escolha}
+              legenda="Restaurar de uma data"
+              semDatas="Ainda não há cópia desta conta no Google Drive."
+              dias={[{ nome: null, datas: escolha.copias.map((copia) => ({ id: copia.id, texto: textoDaCopia(copia) })) }]}
+              escolhida={escolhida?.id ?? null}
+              confirmando={escolha.confirmando}
               ocupado={ocupado}
+              confirmacao={{
+                nome: 'Confirmar a restauração',
+                pergunta:
+                  escolhida === null
+                    ? ''
+                    : `O Prelúdio deste PC volta a ser o de ${textoDaData(escolhida.quando)}. O de agora não se perde: fica guardado na pasta de dados do app.`,
+                fazer: 'Restaurar esta data',
+                fazendo: 'Restaurando…',
+              }}
               onEscolher={(copiaId) => setEscolha({ ...escolha, escolhida: copiaId, confirmando: false })}
               onConfirmar={(confirmando) => setEscolha({ ...escolha, confirmando })}
               onFechar={() => setEscolha({ t: 'fechada' })}
-              onRestaurar={(copia) => void restaurar(copia)}
+              onFazer={() => {
+                if (escolhida !== null) void restaurar(escolhida)
+              }}
             />
           )}
         </>
@@ -344,81 +361,5 @@ export function PainelDaCopia({ antesDeRestaurar, depoisDeRestaurar, pedidoDeCop
         </div>
       )}
     </section>
-  )
-}
-
-interface EscolhaDaDataProps {
-  escolha: Extract<Escolha, { t: 'aberta' }>
-  ocupado: boolean
-  onEscolher: (copiaId: string) => void
-  onConfirmar: (confirmando: boolean) => void
-  onFechar: () => void
-  onRestaurar: (copia: CopiaNoDrive) => void
-}
-
-/** A lista das datas no Drive e a confirmação, que diz que o Prelúdio de agora não se perde. */
-function EscolhaDaData({ escolha, ocupado, onEscolher, onConfirmar, onFechar, onRestaurar }: EscolhaDaDataProps) {
-  const id = useId()
-  const escolhida = escolha.copias.find((copia) => copia.id === escolha.escolhida) ?? null
-  const botaoRestaurar = useRef<HTMLButtonElement>(null)
-  const estavaConfirmando = useRef(escolha.confirmando)
-
-  // Desistir da confirmação devolve o foco ao botão que a abriu (senão ele cairia no body).
-  useEffect(() => {
-    if (estavaConfirmando.current && !escolha.confirmando) botaoRestaurar.current?.focus()
-    estavaConfirmando.current = escolha.confirmando
-  }, [escolha.confirmando])
-
-  // O Esc é desta caixa: sem isto ele subiria até o `MenuShell`, que ouve Escape no `window` e tiraria o mestre da tela.
-  const aoTeclar = (evento: KeyboardEvent<HTMLFieldSetElement>) => {
-    if (evento.key !== 'Escape' || ocupado) return
-    evento.preventDefault()
-    evento.stopPropagation()
-    if (escolha.confirmando) onConfirmar(false)
-    else onFechar()
-  }
-
-  return (
-    <fieldset className="pl-copia__datas" onKeyDown={aoTeclar} disabled={ocupado}>
-      <legend className="pl-copia__legenda">Restaurar de uma data</legend>
-      {escolha.copias.length === 0 ? (
-        <p className="pl-copia__dica">Ainda não há cópia desta conta no Google Drive.</p>
-      ) : (
-        <ul className="pl-copia__lista">
-          {escolha.copias.map((copia) => (
-            <li key={copia.id}>
-              <label className="pl-copia__data">
-                <input type="radio" name={`${id}-data`} checked={copia.id === escolha.escolhida} onChange={() => onEscolher(copia.id)} />
-                {textoDaCopia(copia)}
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-      {escolhida !== null && escolha.confirmando ? (
-        <div className="pl-copia__confirmar" role="group" aria-label="Confirmar a restauração">
-          <p className="pl-copia__aviso">
-            O Prelúdio deste PC volta a ser o de {textoDaData(escolhida.quando)}. O de agora não se perde: fica guardado na pasta de dados do app.
-          </p>
-          <div className="pl-copia__linha">
-            <button type="button" className="lb-btn lb-btn--danger lb-btn--compact" onClick={() => onRestaurar(escolhida)}>
-              {ocupado ? 'Restaurando…' : 'Restaurar esta data'}
-            </button>
-            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" autoFocus onClick={() => onConfirmar(false)}>
-              Manter o de agora
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="pl-copia__linha">
-          <button ref={botaoRestaurar} type="button" className="lb-btn lb-btn--compact" disabled={escolhida === null} onClick={() => onConfirmar(true)}>
-            Restaurar esta data…
-          </button>
-          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={onFechar}>
-            Fechar
-          </button>
-        </div>
-      )}
-    </fieldset>
   )
 }

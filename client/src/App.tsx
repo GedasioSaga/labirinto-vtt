@@ -92,9 +92,8 @@ import { acoesDasImagens } from './doApp/imagensNoEditor'
 import { acoesDoAcervo } from './doApp/acervoNoEditor'
 import { acoesDoFundo } from './doApp/fundoDoMapa'
 import { propsDaSala } from './doApp/propsDaSala'
-import type { SaidaParaOInicio } from './doApp/UnsavedChangesDialog'
 import { depsDaPonteDaSala } from './doApp/ponteDaSalaDoApp'
-import { acoesDoArquivo } from './doApp/arquivoDoEditor'
+import { acoesDoArquivo, type AberturaPendente } from './doApp/arquivoDoEditor'
 import { acoesDaSala } from './doApp/salaDoEditor'
 import { useDeslizantesEDesfazer } from './doApp/useDeslizantesEDesfazer'
 import { useDiscoDoEditor } from './doApp/useDiscoDoEditor'
@@ -412,7 +411,7 @@ function App() {
    * pela porta da frente perdia tudo calado.
    */
   /** `saida`: a pergunta veio do Voltar ao início; `antesDeSalvar` para o que sujaria o mapa durante a gravação (as rotinas). */
-  const [pendingOpen, setPendingOpen] = useState<{ run: () => Promise<void>; saida?: SaidaParaOInicio } | null>(null)
+  const [pendingOpen, setPendingOpen] = useState<AberturaPendente | null>(null)
   /** Quem abriu a pergunta, para devolver o foco ao cancelar (convenção de modal). */
   const unsavedOpenerRef = useRef<HTMLElement | null>(null)
   /**
@@ -643,6 +642,7 @@ function App() {
     abrirNaMesaPeloRoteiro,
     handleOpen,
     handleOpenSavedPath,
+    handleVoltarNoTempo,
     unsavedDialog,
     handleCreate,
     handleRecover,
@@ -732,7 +732,7 @@ function App() {
   // dispara da lista "Carregar Mapa", fora do editor.
   const toastStack = pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
 
-  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath })
+  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, handleVoltarNoTempo })
   if (telaDeFora !== null) return telaDeFora
 
   // Alarme para várias cenas, só com a sala aberta: a seção Cenas soa pelo

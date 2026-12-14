@@ -8,8 +8,8 @@ export interface UnsavedChangesDialogProps {
   onSaveAndContinue: () => void
   onDiscardAndContinue: () => void
   onCancel: () => void
-  /** O que vem depois da resposta: abrir outro mapa (padrão) ou voltar à tela inicial. */
-  destino?: 'abrir' | 'inicio'
+  /** O que vem depois da resposta: abrir outro mapa (padrão), voltar à tela inicial ou voltar a campanha no tempo. */
+  destino?: 'abrir' | 'inicio' | 'voltar'
 }
 
 /** A pergunta de trabalho não salvo aberta pelo Voltar ao início. */
@@ -18,10 +18,16 @@ export interface SaidaParaOInicio {
   antesDeSalvar: () => void
 }
 
+/** A mesma pergunta aberta por "Voltar no tempo": quem espera a resposta precisa saber que o mestre preferiu ficar. */
+export interface VoltaNoTempoPedida {
+  aoFicar: () => void
+}
+
 /** Texto e rótulos da pergunta, pelo que o mestre pediu. */
 const TEXTOS_DA_PERGUNTA = {
   abrir: { acao: 'Abrir outro mapa agora', descartar: 'Descartar e abrir', salvar: 'Salvar e abrir' },
   inicio: { acao: 'Voltar ao início sem salvar', descartar: 'Descartar e sair', salvar: 'Salvar e sair' },
+  voltar: { acao: 'Voltar no tempo sem salvar', descartar: 'Descartar e voltar', salvar: 'Salvar e voltar' },
 } as const
 
 /**
