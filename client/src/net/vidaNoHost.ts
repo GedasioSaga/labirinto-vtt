@@ -3,7 +3,7 @@ import { SEM_AVISOS } from '../lib/vida/tiro'
 import type { Figurante } from '../lib/vida/tipos'
 import type { MapData } from '../types/map'
 import { type VidaNoFio, vidaVazia } from './protocoloDaVida'
-import type { HostScene } from './sessao/mundoDaSessao'
+import { type HostScene, sceneKey } from './sessao/mundoDaSessao'
 import type { LeituraDoPatch } from './viewPatch'
 import type { ViewInputs } from './telaEnviadaNoHost'
 
@@ -29,6 +29,13 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
    * vai uma vez, na tela em que nasce à vista dela, e a página a anima sozinha. Guarda só as que ainda estão no ar.
    */
   const ondasMandadas = new Map<string, ReadonlySet<number>>()
+  /**
+   * A `vida` que saiu para cada jogador e de que vida ela foi feita (a gente, os cones e os avisos da cena, por
+   * referência). Escada do R0.3, degrau 1: a vida só muda com o tique (5 por segundo). O passo de uma ficha entre dois
+   * tiques refaz a tela, mas não a `vida`: ela fica a do último tique, e o patch não a manda de novo. Sem isso, cada
+   * passo dos jogadores levava a vida recortada pela visão nova (9 a 10 envios da vida por segundo, medida de 14/12).
+   */
+  const vidaFeita = new Map<string, { cena: string; gente: HostScene['gente']; cones: HostScene['cones']; avisos: HostScene['avisos']; vida: VidaNoFio | undefined }>()
 
   /**
    * TODAS as conexões deste jogador avisaram que leem a `vida` (`view.patches` com `vida: true`). A tela sai uma por
@@ -56,8 +63,12 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     if (!entendeVida(playerId)) {
       numerosDaGente.delete(playerId)
       ondasMandadas.delete(playerId)
+      vidaFeita.delete(playerId)
       return undefined
     }
+    const cena = sceneKey(scene)
+    const feita = vidaFeita.get(playerId)
+    if (feita !== undefined && feita.cena === cena && feita.gente === scene.gente && feita.cones === scene.cones && feita.avisos === scene.avisos) return feita.vida
     const mapa = floorMapOf(playerId, scene.map)
     const { lista, numeros } = genteParaJogador({
       gente: scene.gente ?? [],
@@ -83,7 +94,9 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     if (lembradas.size > 0) ondasMandadas.set(playerId, lembradas)
     else ondasMandadas.delete(playerId)
     const vida: VidaNoFio = { gente: lista, ...alem.avisos }
-    return vidaVazia(vida) ? undefined : vida
+    const sai = vidaVazia(vida) ? undefined : vida
+    vidaFeita.set(playerId, { cena, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, vida: sai })
+    return sai
   }
 
   /**

@@ -68,6 +68,42 @@ export function pontoAVistaDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vist
 
 const noFio = (px: number, grid: number): number => Math.round((px * POSICAO_POR_CASA) / grid)
 
+/**
+ * Quanto o contorno do cone pode se afastar do original (em 1/16 de casa, 0,15 casa). Escada do R0.3, degrau 2: o arco
+ * de 41 raios vira poucos pontos onde nada o corta, e o envio cabe em 1,5 KB.
+ */
+const FOLGA_DO_CONE = 2.4
+
+function distanciaAoSegmento(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax
+  const dy = by - ay
+  const comprimento = dx * dx + dy * dy
+  const k = comprimento === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / comprimento))
+  return Math.hypot(px - (ax + dx * k), py - (ay + dy * k))
+}
+
+/** O contorno do cone (no fio, a ponta primeiro) só com os pontos que se afastam mais que a folga da reta que os pula. */
+function coneEnxuto(fio: readonly number[]): number[] {
+  const n = fio.length / 2
+  if (n <= 3) return [...fio]
+  const x = (i: number): number => fio[i * 2] ?? 0
+  const y = (i: number): number => fio[i * 2 + 1] ?? 0
+  const sai = [x(0), y(0), x(1), y(1)]
+  /** Os pontos entre `de` e `ate` ficam todos perto da reta de um ao outro. */
+  const cabem = (de: number, ate: number): boolean => {
+    for (let i = de + 1; i < ate; i += 1) if (distanciaAoSegmento(x(i), y(i), x(de), y(de), x(ate), y(ate)) > FOLGA_DO_CONE) return false
+    return true
+  }
+  let ancora = 1
+  while (ancora < n - 1) {
+    let ate = ancora + 1
+    while (ate + 1 < n && cabem(ancora, ate + 1)) ate += 1
+    sai.push(x(ate), y(ate))
+    ancora = ate
+  }
+  return sai
+}
+
 /** O cone cortado pela vista dela, no fio; `null` se não sobra cone. */
 function coneCortado(cone: ConeDaFicha, ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
   const [ox = Number.NaN, oy = Number.NaN] = cone.pontos
@@ -88,7 +124,7 @@ function coneCortado(cone: ConeDaFicha, ve: (p: RegionPoint) => boolean, grid: n
     const k = ate / (comprimento || 1)
     fio.push(noFio(ox + (px - ox) * k, grid), noFio(oy + (py - oy) * k, grid))
   }
-  return fio.length >= 6 ? fio : null
+  return fio.length >= 6 ? coneEnxuto(fio) : null
 }
 
 /** A onda só nas casas que ela vê, numa caixa cortada nelas; `null` se nenhuma casa à vista. */

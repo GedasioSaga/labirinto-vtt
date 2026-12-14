@@ -149,7 +149,9 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       if (aviso !== SEM_AVISOS) avisos.set(cena.sceneId, aviso)
       if (fichasComVidaDe(cena.map).size > 0) {
         const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas })
-        const { movimentos, portas } = tique
+        // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
+        const movimentos = tique.movimentos.map((m) => ({ ...m, x: Math.round(m.x), y: Math.round(m.y) }))
+        const { portas } = tique
         const depois = movimentos.length > 0 || portas.length > 0 ? comPortasDoNpc(comFichasMovidas(cena.map, movimentos), portas) : cena.map
         if (depois !== cena.map) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(comFichasMovidas(map, movimentos), portas))
         for (const [tokenId, ficha] of tique.fichas) fichas.set(tokenId, ficha)
