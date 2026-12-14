@@ -7,6 +7,28 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Mapa grande novo, feito pelo Claude, em paralelo ao /goal.** 13/12 23:27, pedido do dono. O texto literal, a imagem de referência e o próprio mapa ficam em `~/jogos/ (pasta do mapa)`, fora deste repositório público, porque contam segredos do mapa.
+  - O que entra aqui no repositório: só os objetos e as texturas novos (o dono autorizou criar à vontade).
+  - Recurso que não seja objeto nem textura: anotar em `IDEIAS.md` de lá e só entregar quando o dono perguntar.
+  - Design em Opus 5.5 com esforço max (pedido dele, só para este mapa); o conselho compara com a imagem; no máximo 3 testes ao todo.
+
+- **"Nenhuma noite se perde" (0.6.40).** 13/12 23:11, /goal do dono (literal):
+
+  > Nenhuma noite se perde. Autorizo os testes abaixo, só em cópia da campanha. Mostre na conversa a saída que prova cada item.
+  > 1) 0.6.39 instalada, por cliques: trocar de cena pela rede, batalha na janela nativa, F5 na luta, queda de 30 s. Tabela passou/falhou; o que falhar, conserte e repita.
+  > 2) Voltar no tempo: ponto único da campanha (mapas, aventura, fichas), criado sozinho ao salvar, lista por data e botão. Por cliques: apagar sala, mudar ficha, salvar, reabrir e restaurar tudo igual em até 1 min. Antes de restaurar, guardar o estado atual. O site não devolve a ficha nova. Salvar o maior mapa: até 0,2 s a mais. Pontos: até 500 MB, sem imagens.
+  > 3) Enviar os pontos ao Google Drive pelo caminho que já existe, provado com Drive simulado.
+  > 4) Erros em arquivo, com data e hora: provoque um e mostre.
+  > 5) Tela inteira reenviada: de 51 para até 18 em 140 passos, sem vazar segredo. Após 2 tentativas, mostre o número e siga.
+  > 6) Só medir: troca de cena, batalha, memória em 30 min, 5 entradas juntas.
+  > Minha parte, não trava: roteiro de 20 min, ligar o Drive, marcar a mesa.
+  > Pare com os 6 itens mostrados e a 0.6.40 montada, sem publicar: ela espera meu "pode publicar". Nenhum outro recurso novo. Passou de 7 dias: corte enfeite de tela, nunca a cópia. Anote no HANDOFF.
+
+  Plano em docs/planos/nenhuma-noite-se-perde/PLANO.md. A 0.6.40 fica montada e espera o "pode publicar" do dono.
+
+  DECISÃO DO CLAUDE:
+  - as provas por cliques rodam num app montado do mesmo código, com outro identificador e outra pasta de dados. O app instalado abre sempre a campanha de verdade, e os testes só podem tocar a cópia.
+
 - **0.6.39, só consertos e velocidade.** 13/12 11:11, o dono, depois do conselho pedido por ele às ~11:00 ("pode rodar o conselho sobre quais melhorias seria indicado a seguir"): "Sim, vamos focar em optimizar o program e concertar, você vai começar a usar o conselho para decidir para onde devemos seguir, caso precise de um novo objetivo me fala. que eu coloco". Ordem do conselho:
   1. zona oculta: refazer o conserto da branch auto/f-zona-oculta-sem-buraco-3 no código de hoje e conferir que outros segredos não vazam ao navegador do jogador;
   2. campo torto que derruba a batalha do jogador, avisos do viajar junto e da casa fechada, setas que empurram a ficha, e os outros defeitos com causa conhecida em "Bugs achados nos testes de navegador";
@@ -50,6 +72,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
   **13/12 22:26** v0.6.39 PUBLICADA, com a trava: instalador, atualizador e site do Lobby juntos. Os 5 itens do /goal foram mostrados na conversa; falta o aceite do dono. Roteiro de 10 ações em docs/planos/consertos-0.6.39/ROTEIRO.md.
 
   **13/12 22:27** conselho rodado no fim, como o /goal pedia. Direção: provar a 0.6.39 no app instalado, em 4 situações que podem parar uma sessão (trocar de cena pela rede, batalha na janela nativa, F5 no meio da luta, queda de 30 s). A 0.6.40 espera o dono jogar. Texto do próximo /goal em docs/planos/consertos-0.6.39/PROXIMA-DIRECAO.md; ele cola se quiser.
+
+  **13/12 22:46** Dono (literal): "Perfeito agora nalise o programa e usando o conselho, quais recursos novos e optmizações devemos fazer, e qual novo objetivo devemos ir atrás?". Conselho rodado de novo, com quatro leituras antes (uso real, pedidos, lentidão, lacunas numa noite). Direção: "Nenhuma noite se perde" (voltar no tempo, caderno de erros, menos tela inteira reenviada). Substitui a direção das 22:27. Nada começou: espera ele colar o /goal novo de PROXIMA-DIRECAO.md.
 - Plano de arrumação `docs/planos/arrumacao-2026-12/PLANO.md`, pelo /goal de 10/12 (fases 0 a 3, partindo da 0.6.35). Entradas mais novas do histórico, literais:
 - **11/12 00:04** /goal do dono (literal, texto inteiro em docs/planos/arrumacao-2026-12/PLANO.md + mensagem): "Cumprir o plano docs/planos/arrumacao-2026-12/PLANO.md do Labirinto, fase por fase (0, 1, 2, 3), partindo da 0.6.35 [...] Ou pare depois de 300 turnos." Antes: retrospectiva com conselho + 5 auditorias (10/12); escolhas do dono: teste fixo da campanha obrigatório antes de publicar; publicar sozinho com trava; gigantes já; 0.6.35 aceita como base.
 - **11/12 00:04** Fase 0 (respostas do dono): apagar C:/dev/Jogo Magic/target (sim, disco 5,4 -> 24,5 GB); 20 worktrees velhos já na main removidos com patch em docs/arquivo/worktrees/ (fora do git; 3 com trabalho fora da main ficaram); 20 branches já na main apagadas (lista em docs/arquivo/branches-apagadas-2026-12-11.txt; feat/menu-inicial ficou, está em uso); 9 stashes viraram patch em docs/arquivo/stashes/ e saíram; Minigames/ no .gitignore. DECISÃO DO CLAUDE: protocol.ts (só troca de ordem de 2 cases, sem efeito), ajusteDaFicha.ts e batalha/ordem.ts (só fim de linha) restaurados; docs/design/logo-mascara-caveira/ia/ (107 MB de rascunho de IA) fora do git; pastas soltas ../labirinto-backup, -f6, -mesas, -mt8 e .claude/worktrees/agent-ac34e3a0d5a4beb5b e wf_319c925b-2b1-3 NÃO são worktrees registrados: intocadas, para o dono decidir.

@@ -1,11 +1,17 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 13/12/2026 22:27.
+Atualizado em 13/12/2026 23:59.
 
 ## Objetivo
-/goal do dono de 13/12, literal no topo de `PEDIDOS.md`: publicar a 0.6.39, só de consertos e velocidade, e fechar junto o que faltava do plano de arrumação (a suíte completa). **Feito.** Falta o aceite do dono.
+Dois trabalhos em paralelo, com o dono dormindo (pediu para continuar sozinho em 13/12 às 23h29):
+
+1. **/goal "Nenhuma noite se perde"** (literal no topo de `PEDIDOS.md`): provar a 0.6.39 por cliques, voltar no tempo, pontos no Drive, erros em arquivo, tela inteira de 51 para até 18, medidas. Para com a **0.6.40 montada e sem publicar**: só publica com o "pode publicar" dele.
+2. **Mapa novo** (pedido de 13/12 às 23h27, literal fora do repo, no `PEDIDO.md` da pasta do mapa em `~/jogos/`): arte em Opus max com o conselho, no máximo 3 testes ao todo. Ideia que não seja objeto nem textura só vai para `IDEIAS.md` de lá, e ele só recebe a lista quando perguntar. Repo público: nada do mapa nem dos segredos dele aqui.
 
 ## Estado atual
+- **Plano do goal:** `docs/planos/nenhuma-noite-se-perde/PLANO.md` (decisões, contrato Rust/TypeScript, ondas) e os três detalhes ao lado.
+- **Onda 0 feita, sem compilar:** `desktop/src-tauri/src/pontos/` (guardar, listar, limpar, lixeira e volta na abertura, 55 testes escritos). Compila quando a suíte da 0.6.39 acabar.
+- **Provas por cliques:** `tmp/noite-0640/` (cópia da campanha em `%APPDATA%\com.labirinto.noite`, sem a pasta `nuvem` de propósito; driver e roteiro em `provas/`). O app de prova é montado sem Google e com outro identificador.
 - **0.6.39 publicada em 13/12 às 22:26, com a trava.** Plano, auditorias, medidas e roteiro em `docs/planos/consertos-0.6.39/`.
 - **Plano de arrumação** (`docs/planos/arrumacao-2026-12/PLANO.md`): fases 0 a 3 publicadas e suíte completa fechada. A Fase 4 é regra permanente, no `CLAUDE.md` da raiz.
 - **Vermelhos aceitos:** 7, todos do Meio-Termo lento para pintar (`client/e2e/vermelhas-conhecidas.json`; motivos em `docs/planos/arrumacao-2026-12/E2E-VERMELHOS.md`).
@@ -14,8 +20,8 @@ Atualizado em 13/12/2026 22:27.
 - **Windows Update:** reinicia sozinho fora do horário ativo (8h às 2h). Pausar antes de trabalhar de madrugada.
 
 ## Próximos passos
-1. O dono joga o roteiro de 10 ações (`docs/planos/consertos-0.6.39/ROTEIRO.md`) e diz se aceitou. Gravar com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
-2. Próxima direção: o conselho propôs provar a 0.6.39 no app instalado, em 4 situações que podem parar uma sessão, e segurar a 0.6.40 até o dono jogar. O texto do /goal está pronto em `docs/planos/consertos-0.6.39/PROXIMA-DIRECAO.md`. **Só começar quando o dono colar.**
+1. Ondas 1 a 4 do plano: compilar a parte Rust; Lobby, disco e gatilhos; Drive simulado, tela e tela inteira; erros em arquivo; roteiro por cliques, medidas, suíte e a 0.6.40 montada.
+2. Do dono, sem travar: o roteiro de 20 min (`docs/planos/consertos-0.6.39/ROTEIRO.md`), ligar o Drive e marcar a mesa. Aceite com `node ~/.claude/scripts/aceite.js sim|nao [--refez] [nota]`.
 3. **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
    - 2 pastas em `.claude/worktrees` que não estão registradas, e 3 worktrees com trabalho fora da main;
@@ -38,7 +44,7 @@ Antes de compilar, `node scripts/conferir-repo-publico.cjs`. Depois: worktree `.
 Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` repete só a unidade, 35 min). Ela regrava imagens em `docs/`: devolver com `git restore`. Não editar `client/src` enquanto a etapa do navegador roda.
 
 ## Critério de pronto
-Os 5 itens do /goal de 13/12, cada um com a saída do comando mostrada na conversa.
+Os 6 itens do /goal com a saída mostrada na conversa, a 0.6.40 montada sem publicar, e o mapa novo aberto e conferido no programa.
 
 ## Evidência
 - Zona oculta e vazamentos, vermelho antes e verde depois: zona 19 falhas e depois 373 de 373; a segunda auditoria, 17 falhas no mapa e 19 na batalha, e depois 236 de 236 e 116 de 116. Saídas em `tmp/consertos-0639/provas/`.
