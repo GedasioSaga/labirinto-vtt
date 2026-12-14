@@ -73,6 +73,8 @@ export interface ContextoDosJogadoresDoMestre {
   mergeInto: (into: string, from: string) => void
   lastSeatOptionsSent: Map<string, string>
   entryOutbound: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
+  /** O `rev += 1` do closure (é `let`). */
+  avancarRev: () => void
   saidasDeMesaAEnviar: Outbound[]
   inheritPlayerMemories: (heirId: string, fromId: string) => void
   visionOverrides: Map<string, number>
@@ -101,6 +103,7 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
     myNotes, keptNameOf, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
+    avancarRev,
   } = ctx
 
   const metodosDosJogadores: Pick<HostSession, 'assignToken' | 'unassignToken' | 'lendToken' | 'expireLoans' | 'nextLoanDeadline' | 'lendTokens' | 'endLoans' | 'sendFailed' | 'faixaDaBatalhaPerdida' | 'miraDoMestre' | 'mirasDosJogadores' | 'disconnect' | 'kick' | 'confirmReturn' | 'denyReturn' | 'isReturnPending' | 'dismissPlayer' | 'handOverPlayer' | 'closeRoom' | 'setVisionRadius' | 'undoReclaim' | 'savedSeats' | 'savedMyNotes' | 'savedExploration' | 'setVisionFactor'> = {
@@ -302,6 +305,9 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       const welcome: HostMessage = { type: 'welcome', playerId: previousId, resumeToken: previous.resumeToken, name: previous.name }
       // O `welcome` apaga a lista no jogador: a chave volta a "nada enviado", e quem segue na espera a recebe de novo.
       lastSeatOptionsSent.delete(clientId)
+      // A conexão é a mesma: a página já tem uma tela com o `rev` de agora (a "Ana (2)" que o mestre pôs em jogo) e
+      // descartaria a da Ana por não ser mais nova. Os remendos seguintes cairiam em cima da tela errada.
+      avancarRev()
       return comDesfechoDaDanca({
         outbound: [{ clientId, msg: welcome }, ...entryOutbound(clientId, previousId, world), ...loanBack.outbound, ...daMesa],
         ...loansReturnedField(loanBack.returned),

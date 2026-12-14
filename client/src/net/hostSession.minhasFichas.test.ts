@@ -167,8 +167,8 @@ describe('view.switch: olhar por outra ficha minha', () => {
     // Só quem trocou recebe algo.
     expect(r.outbound.every((o) => o.clientId === 'c1')).toBe(true)
     expect(textoPara(r, 'c1')).not.toContain('Cripta Rubra')
-    // A troca fica: o broadcast seguinte continua na Cripta, e mover o batedor vale lá.
-    expect(snapshotPara(s.broadcast(mundo), 'c1')?.map.id).toBe('m-cripta')
+    // A troca fica: o envio seguinte não tem tela nova (a dela já é a Cripta), e mover o batedor vale lá.
+    expect(s.broadcast(mundo).outbound.filter((o) => o.clientId === 'c1')).toEqual([])
     const mov = s.handleMessage('c1', { type: 'token.move', reqId: 'r1', tokenId: 'batedor', x: 300, y: 250 }, mundo)
     expect(mov.applyMove).toEqual({ tokenId: 'batedor', x: 300, y: 250, sceneId: 's-b' })
   })

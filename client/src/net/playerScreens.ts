@@ -2,6 +2,7 @@ import type { ExploredWire } from '../lib/exploration'
 import type { RoofPeek } from '../lib/fogFilter'
 import type { MapData, RegionPoint } from '../types/map'
 import type { HostMessage } from './protocol'
+import { applyViewPatch, isEmptyViewPatch } from './viewPatch'
 
 /**
  * A TELA DE CADA JOGADOR, do lado do mestre. O "Visto por" do painel da ficha
@@ -13,6 +14,7 @@ import type { HostMessage } from './protocol'
  *
  * As regras de "o que muda a tela" copiam as do jogador
  * (`player/playerConnection.ts`): snapshot/delta com `rev` antigo é ignorado,
+ * `patch` entra só em cima da tela que é a `base` dele,
  * `lobby.waiting` apaga o mapa, `kicked`/`room.closed` encerram a tela.
  */
 export type PlayerScreen =
@@ -75,6 +77,19 @@ export function createPlayerScreens(): PlayerScreens {
             ...(msg.peek === undefined ? {} : { peek: msg.peek }),
           })
           return true
+        }
+        case 'patch': {
+          const tela = screens.get(clientId)
+          // Outra base: a página também não o aplica; ela pede a inteira, que passa por aqui quando sai.
+          if (tela === undefined || tela.kind !== 'map' || tela.rev !== msg.base || msg.rev <= tela.rev) return false
+          // O espelho não guarda o piso de baixo nem as fichas de cima (`alto`): sem a base, esse pedaço não encaixaria.
+          const { alto: _foraDoEspelho, ...patch } = msg
+          const depois = applyViewPatch(tela, patch)
+          if (depois === null) return false
+          lastRev.set(clientId, msg.rev)
+          const { map, vision, explored, ownTokens, concealed } = depois
+          screens.set(clientId, { ...tela, rev: msg.rev, map, vision, explored, ownTokens, concealed })
+          return !isEmptyViewPatch(patch)
         }
         case 'lobby.waiting':
           if (screens.get(clientId) === WAITING) return false

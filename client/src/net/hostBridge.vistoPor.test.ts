@@ -4,6 +4,7 @@ import { useToastStore } from '../stores/toastStore'
 import type { MapData, Token, Wall } from '../types/map'
 import type { HostWorld } from './hostSession'
 import { BROADCAST_THROTTLE_MS, createHostBridge } from './hostBridge'
+import { PATCH_MIN_SNAPSHOT_LENGTH } from './hostSession'
 
 /*
  * "VISTO POR", lado da rede. O mestre pergunta quem vê o guarda: a resposta é
@@ -28,23 +29,26 @@ function ficha(id: string, name: string, x: number, y: number): Token {
   return { id, characterId: null, name, x, y, size: 1, image: null, color: '#cccccc' }
 }
 
-function porto(guarda: { x: number; y: number }, ana: { x: number; y: number }): MapData {
+/** Com ela a tela passa do tamanho em que o mestre manda remendo. */
+const FOTO_GRANDE = `data:image/png;base64,${'A'.repeat(PATCH_MIN_SNAPSHOT_LENGTH)}`
+
+function porto(guarda: { x: number; y: number }, ana: { x: number; y: number }, foto: string | null): MapData {
   const base = createEmptyMap('mapa-porto', 'Porto', 40, 12, GRADE)
   return {
     ...base,
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA - 20, h: ALTURA - 20 }, op: 'add', modifiers: {} }],
     walls: [PAREDE_DO_BECO],
     tokens: [
-      ficha('duda-ficha', 'Duda', 800, 300),
+      { ...ficha('duda-ficha', 'Duda', 800, 300), image: foto },
       ficha('ana-ficha', 'Ana', ana.x, ana.y),
       ficha('guarda', 'Guarda do cais', guarda.x, guarda.y),
     ],
   }
 }
 
-async function montada() {
+async function montada(foto: string | null = null) {
   const estado = { guarda: ATRAS_DA_PAREDE, ana: ANA_LONGE }
-  const world = (): HostWorld => ({ open: { sceneId: 'cena-porto', name: 'Porto', map: porto(estado.guarda, estado.ana) }, background: [] })
+  const world = (): HostWorld => ({ open: { sceneId: 'cena-porto', name: 'Porto', map: porto(estado.guarda, estado.ana, foto) }, background: [] })
   const handlers = new Map<string, (event: { payload: unknown }) => void>()
   const invoke = vi.fn(async (cmd: string, _args?: unknown) => (cmd === 'net_start_room' ? ROOM : undefined))
   const listen = vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
@@ -63,6 +67,8 @@ async function montada() {
   const emit = (name: string, payload: unknown) => handlers.get(name)?.({ payload })
   await bridge.start()
   emit('net:message', { clientId: 'c1', msg: { type: 'join', code: ROOM.code, name: 'Duda' } })
+  // Como a página de verdade, logo depois do `join`. Tela pequena segue indo inteira.
+  emit('net:message', { clientId: 'c1', msg: { type: 'view.patches', grupo: true } })
   emit('net:message', { clientId: 'c2', msg: { type: 'join', code: ROOM.code, name: 'Ana' } })
   const idDe = (nome: string): string => {
     const id = bridge.players().find((p) => p.name === nome)?.playerId
@@ -89,7 +95,13 @@ async function montada() {
     if (screen === null || screen.kind !== 'map') throw new Error('o jogador deveria ter tela de mapa')
     return screen.map.tokens.map((t) => t.id)
   }
-  return { bridge, emit, duda, ana, anaVaiPara, arrastarGuarda, fichasNaTela }
+  /** Os tipos das telas que saíram para a conexão, na ordem. */
+  const telasEnviadas = (clientId: string): string[] =>
+    invoke.mock.calls.flatMap(([cmd, args]) => {
+      const texto = cmd === 'net_send' ? JSON.stringify(args) : ''
+      return texto.includes(`"${clientId}"`) ? (/"type":"(snapshot|patch)"/.exec(texto)?.slice(1) ?? []) : []
+    })
+  return { bridge, emit, duda, ana, anaVaiPara, arrastarGuarda, fichasNaTela, telasEnviadas }
 }
 
 describe('hostBridge: "Visto por" — quais jogadores enxergam uma ficha', () => {
@@ -114,6 +126,19 @@ describe('hostBridge: "Visto por" — quais jogadores enxergam uma ficha', () =>
     arrastarGuarda(ATRAS_DA_PAREDE)
     expect(bridge.tokenSeenBy('guarda')).toEqual([])
     expect(fichasNaTela(duda)).not.toContain('guarda')
+  })
+
+  it('o guarda que entra e sai da visão por remendo também conta: o painel segue o que chegou à tela', async () => {
+    const { bridge, duda, arrastarGuarda, fichasNaTela, telasEnviadas } = await montada(FOTO_GRANDE)
+    arrastarGuarda(NA_RUA)
+    expect(bridge.tokenSeenBy('guarda')).toEqual(['Duda'])
+    arrastarGuarda({ x: NA_RUA.x + GRADE, y: NA_RUA.y })
+    expect(fichasNaTela(duda)).toContain('guarda')
+    arrastarGuarda(ATRAS_DA_PAREDE)
+    expect(bridge.tokenSeenBy('guarda')).toEqual([])
+    await vi.runOnlyPendingTimersAsync()
+    // Só a primeira foi inteira.
+    expect(telasEnviadas('c1')).toEqual(['snapshot', 'patch', 'patch', 'patch'])
   })
 
   it('ficha com dono não se aplica (null); sala fechada também (null)', async () => {

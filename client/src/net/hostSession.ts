@@ -474,6 +474,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     avancarRev: () => {
       rev += 1
     },
+    seedSentView,
     loansFor,
     statusOf,
     pisoOf,
@@ -673,6 +674,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
     avancarViewEpoch: () => {
       viewEpoch += 1
+    },
+    avancarRev: () => {
+      rev += 1
     },
   })
 

@@ -20,6 +20,8 @@ import { createPlayerConnection, type PlayerConnection, type SocketLike, type St
 const CODE = 'ABC123'
 /** Vulto começa na metade: a ficha de colega a mais de 250 px chega sem rosto. */
 const RAIO = 500
+/** Passa do intervalo mínimo entre duas trocas de vista do mesmo jogador. */
+const ENTRE_TROCAS_DE_VISTA_MS = 1_000
 /** De quanto em quanto o relógio anda até a página abrir outro socket depois da queda. */
 const PASSO_DA_VOLTA_MS = 100
 
@@ -117,11 +119,16 @@ function abrirMesa(soTelaInteira: boolean) {
   let cripta = CRIPTA
   const mundo = (): HostWorld => ({ open: { sceneId: 's-salao', name: 'Salao', map: salao }, background: [{ sceneId: 's-cripta', name: 'Cripta', map: cripta }] })
   const lugares = new Map<Nome, Lugar>()
+  /** O que saiu para conexão que não é a de ninguém agora: a aba velha de quem abriu outra. */
+  const paraAbasVelhas: string[] = []
 
   const entrega = (r: HostResult): void => {
     for (const { clientId, msg } of r.outbound) {
       const lugar = [...lugares.values()].find((l) => l.clientId === clientId)
-      if (lugar === undefined) continue
+      if (lugar === undefined) {
+        paraAbasVelhas.push(msg.type)
+        continue
+      }
       if (msg.type === 'welcome') lugar.playerId = msg.playerId
       if (lugar.perderProxima && (msg.type === 'patch' || msg.type === 'snapshot')) {
         lugar.perderProxima = false
@@ -151,14 +158,14 @@ function abrirMesa(soTelaInteira: boolean) {
     if (lugar === undefined) throw new Error(`${nome} não está na mesa`)
     return lugar
   }
-  /** Página nova (primeira entrada ou F5), com a memória do aparelho de antes. */
-  const abrePagina = (nome: Nome): void => {
+  /** Página nova (primeira entrada, F5 ou outra aba), com a memória do aparelho de antes. `digitado`: o nome na entrada. */
+  const abrePagina = (nome: Nome, digitado: string = nome): void => {
     const storage = lugares.get(nome)?.storage ?? memoriaDoAparelho()
     const abertos: SocketDaMesa[] = []
     const conexao = createPlayerConnection({
       url: 'ws://host/ws',
       code: CODE,
-      name: nome,
+      name: digitado,
       storage,
       createSocket: () => {
         const socket = new SocketDaMesa(`c-${nome}-${(sockets += 1)}`)
@@ -202,6 +209,16 @@ function abrirMesa(soTelaInteira: boolean) {
       entrega(host.kick(doLugar(nome).clientId))
       difunde()
     },
+    /** O jogador troca a cena que olha, pela ficha que tem nela. */
+    olha(nome: Nome, tokenId: string): void {
+      if (!doLugar(nome).conexao.switchView(tokenId)) throw new Error(`${nome} não pôde olhar ${tokenId}`)
+      escoa()
+    },
+    /** O mestre responde "É ela": quem entrou como `nova` é a pessoa que era `antes`. */
+    ehEla(nova: Nome, antes: Nome): void {
+      entrega(host.confirmReturn(doLugar(nova).playerId, doLugar(antes).playerId, mundo()))
+      escoa()
+    },
     /** A rede cai: a página fica com a tela de antes e tenta voltar sozinha. */
     cai(nome: Nome): void {
       const { clientId, socket } = doLugar(nome)
@@ -229,6 +246,8 @@ function abrirMesa(soTelaInteira: boolean) {
       return peloFio(resto)
     },
     grupo: (nome: Nome): string[] => doLugar(nome).conexao.getState().partyTokens ?? [],
+    mapaNaTela: (nome: Nome): string | undefined => doLugar(nome).conexao.getState().map?.id,
+    paraAbasVelhas: (): string[] => paraAbasVelhas.splice(0),
     lugarDeAgora: (nome: Nome): string | undefined => doLugar(nome).conexao.getState().place,
   }
 }
@@ -459,6 +478,51 @@ describe('o grupo no remendo', () => {
     expect(telasDe(doRemendo.leMensagens(), 'Ana')).toEqual(['patch'])
     expect(doRemendo.grupo('Ana')).toEqual(['f-caio'])
     telasIguais('depois do F5')
+  })
+
+  it('ida e volta de cena pela troca de vista, e a segunda aba: o remendo parte da tela que a página tem', () => {
+    const { doRemendo, daInteira, passo } = duasMesas(['Ana', 'Bia', 'Caio'])
+    const nasDuas = (faz: (mesa: Mesa) => void): void => [doRemendo, daInteira].forEach(faz)
+    passo('a Ana ganha uma ficha na Cripta', (mesa) => mesa.daFicha('Ana', 'coisa-da-cripta'))
+
+    passo('a Ana olha a Cripta', (mesa) => mesa.olha('Ana', 'coisa-da-cripta'))
+    passo('a Bia vira vulto enquanto a Ana olha a Cripta', moveNoSalao('f-bia', { x: 450 }))
+    expect([doRemendo.mapaNaTela('Ana'), doRemendo.grupo('Ana')]).toEqual(['m-cripta', []])
+    vi.advanceTimersByTime(ENTRE_TROCAS_DE_VISTA_MS)
+    passo('a Ana volta a olhar o Salão', (mesa) => mesa.olha('Ana', 'f-ana'))
+    expect([doRemendo.mapaNaTela('Ana'), doRemendo.grupo('Ana')]).toEqual(['m-salao', ['f-caio']])
+    expect(telasDe(passo('a Bia volta a ter rosto', moveNoSalao('f-bia', { x: 200 })), 'Ana')).toEqual(['patch'])
+
+    // Ida e volta sem nenhum envio no meio: o mestre não pode achar que a página segue na tela de antes da ida.
+    vi.advanceTimersByTime(ENTRE_TROCAS_DE_VISTA_MS)
+    passo('a Ana olha a Cripta de novo', (mesa) => mesa.olha('Ana', 'coisa-da-cripta'))
+    vi.advanceTimersByTime(ENTRE_TROCAS_DE_VISTA_MS)
+    passo('a Ana volta ao Salão', (mesa) => mesa.olha('Ana', 'f-ana'))
+    expect(telasDe(passo('a Bia vira vulto outra vez', moveNoSalao('f-bia', { x: 450 })), 'Ana')).toEqual(['patch'])
+    expect([doRemendo.mapaNaTela('Ana'), doRemendo.grupo('Ana')]).toEqual(['m-salao', ['f-caio']])
+    passo('a Bia volta', moveNoSalao('f-bia', { x: 200 }))
+
+    nasDuas((mesa) => mesa.paraAbasVelhas())
+    passo('a Ana abre outra aba', (mesa) => mesa.abrePagina('Ana'))
+    expect(telasDe(passo('a Bia vira vulto para a aba nova', moveNoSalao('f-bia', { x: 450 })), 'Ana')).toEqual(['patch'])
+    expect(doRemendo.grupo('Ana')).toEqual(['f-caio'])
+    // A aba velha só fica sabendo que parou: nem tela, nem remendo.
+    for (const mesa of [doRemendo, daInteira]) expect(mesa.paraAbasVelhas()).toEqual(['session.replaced'])
+  })
+
+  it('"É ela" com a "Ana (2)" já jogando em outra cena: a página recebe a tela da Ana, e o remendo seguinte parte dela', () => {
+    const { doRemendo, daInteira, passo } = duasMesas(['Ana', 'Bia'])
+    passo('a Ana sai', (mesa) => mesa.sai('Ana'))
+    // Outro aparelho, com o mesmo nome na entrada.
+    passo('a outra Ana chega', (mesa) => mesa.abrePagina('Duda', 'Ana'))
+    passo('o mestre põe a outra Ana na Cripta', (mesa) => mesa.daFicha('Duda', 'coisa-da-cripta'))
+    expect(doRemendo.mapaNaTela('Duda')).toBe('m-cripta')
+
+    passo('É ela', (mesa) => mesa.ehEla('Duda', 'Ana'))
+    // A página antiga (só tela inteira) também: o conserto é do mestre.
+    expect([daInteira.mapaNaTela('Duda'), doRemendo.mapaNaTela('Duda')]).toEqual(['m-salao', 'm-salao'])
+    expect(telasDe(passo('a Bia vira vulto', moveNoSalao('f-bia', { x: 450 })), 'Duda')).toEqual(['patch'])
+    expect([doRemendo.mapaNaTela('Duda'), doRemendo.grupo('Duda')]).toEqual(['m-salao', []])
   })
 
   it('controle: a conferência reprova o remendo com uma ficha, um colega ou um campo a mais', () => {

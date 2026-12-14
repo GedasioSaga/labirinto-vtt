@@ -33,6 +33,28 @@ describe('net/playerScreens: a tela de cada jogador é o último recorte que sai
     expect(tela?.kind === 'map' ? tela.map.id : null).toBe('cripta')
   })
 
+  it('o patch entra em cima da tela que é a base dele; outra base, patch repetido ou sem tela não mexem', () => {
+    const screens = createPlayerScreens()
+    const patch = (rev: number, base: number, ownTokens: string[]): HostMessage => ({ type: 'patch', rev, base, ownTokens })
+    expect(screens.record('c1', patch(2, 1, ['t2']))).toBe(false)
+    const inteira = snapshot(1, 'salao')
+    if (inteira.type !== 'snapshot') throw new Error('esperava a tela inteira')
+    screens.record('c1', inteira)
+    // O vão (`glimpses`) não viaja no patch: fica o da tela inteira.
+    screens.record('c2', { ...inteira, glimpses: [[{ x: 0, y: 0 }]] })
+    expect(screens.record('c1', patch(2, 1, ['t2']))).toBe(true)
+    expect(screens.record('c1', patch(2, 1, ['t3']))).toBe(false)
+    expect(screens.record('c1', patch(4, 3, ['t3']))).toBe(false)
+    // Patch vazio (o mestre repete a tela): o `rev` anda, a tela é a mesma.
+    expect(screens.record('c1', { type: 'patch', rev: 3, base: 2 })).toBe(false)
+    expect(screens.get('c1')).toMatchObject({ kind: 'map', rev: 3, ownTokens: ['t2'] })
+    // Com fichas de cima (`alto`), que o espelho não guarda: o resto do patch vale.
+    expect(screens.record('c2', { type: 'patch', rev: 2, base: 1, ownTokens: ['t2'], alto: { acima: { change: [{ id: 'x', set: { x: 1 } }], remove: [] } } })).toBe(true)
+    expect(screens.get('c2')).toMatchObject({ rev: 2, ownTokens: ['t2'], glimpses: [[{ x: 0, y: 0 }]] })
+    // A tela inteira de `rev` velho segue descartada depois do patch.
+    expect(screens.record('c1', snapshot(3, 'cripta'))).toBe(false)
+  })
+
   it('lobby.waiting apaga o mapa; kicked e room.closed encerram a tela; sinal e laser não mexem', () => {
     const screens = createPlayerScreens()
     screens.record('c1', snapshot(1, 'salao'))
