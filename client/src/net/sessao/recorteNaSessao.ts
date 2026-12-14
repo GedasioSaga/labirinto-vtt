@@ -20,7 +20,7 @@ import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
-import { reuseUnchanged, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
+import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord } from './registrosDaSessao'
@@ -50,7 +50,7 @@ export interface ContextoDoRecorte {
   fichasDaTela: Map<string, { mapId: string; fichas: readonly { id: string; name: string }[] }>
   telaDoJogador: Map<string, MapData>
   sentViews: Map<string, SentView>
-  patchClients: Set<string>
+  patchClients: Map<string, LeituraDoPatch>
   patchMinSnapshotLength: number
   /** O `ownershipRev` do closure: é `let` e não entra por valor. */
   lerOwnershipRev: () => number
@@ -590,15 +590,18 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (snapshot === null || view === null) return had === null ? null : { type: 'lobby.waiting' }
     // Sem tela anterior (primeira vez, ou saindo da espera): só o snapshot serve.
     if (last === undefined || had === undefined || had === null) return snapshot
-    // O que o `patch` não leva mudou (batalha, portas por atravessar…): vai inteiro.
+    // O que o `patch` não leva mudou (batalha, lugares…): vai inteiro.
     if (last.extras !== extras) return snapshot
     const patch = diffView(had, view)
     // Campo que sumiu do mapa não cabe num patch: vai inteiro.
     if (patch === null) return snapshot
     if (isEmptyViewPatch(patch) && !force) return null
     // Tela pequena vai inteira mesmo para quem aplica patch (PATCH_MIN_SNAPSHOT_LENGTH).
-    const wantsPatch = patchClients.has(clientId) && last.snapshotLength >= patchMinSnapshotLength
-    return wantsPatch ? { type: 'patch', rev: lerRev(), base: last.rev, ...patch } : snapshot
+    const le = patchClients.get(clientId)
+    if (le === undefined || last.snapshotLength < patchMinSnapshotLength) return snapshot
+    // GRUPO: a página que não avisou ignoraria a lista nova e ficaria com o colega que virou vulto: vai inteiro, como antes.
+    if (patch.partyTokens !== undefined && !le.grupo) return snapshot
+    return { type: 'patch', rev: lerRev(), base: last.rev, ...patch }
   }
 
   /**

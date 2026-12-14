@@ -78,6 +78,12 @@ export interface PlayerViewContent {
   ownTokens: string[]
   concealed: RegionPoint[][]
   /**
+   * GRUPO (`snapshot.partyTokens`): as fichas de colega com rosto, ausente = nenhuma. Antes ia nos "extras", e todo
+   * colega que cruzava a metade do raio (vira vulto, volta a ter rosto) mandava a tela inteira a quem o via. É a lista
+   * já filtrada do recorte; no patch ela só vai a quem avisou que a lê (`LeituraDoPatch.grupo`).
+   */
+  partyTokens?: string[]
+  /**
    * PORTAS POR ATRAVESSAR (`snapshot.porAtravessar`), ausente = nenhuma. Caça 12/11 (O2): antes ia nos "extras" e
    * qualquer mudança mandava a tela inteira (~300 kB por passo na cidade); agora viaja no patch como os outros campos.
    */
@@ -120,6 +126,15 @@ export interface PatchDoAlto {
   acima?: TokenListPatch
 }
 
+/**
+ * O que uma conexão avisou que sabe ler no `patch` (`view.patches`). `grupo`: aplica o `partyTokens` dele. Página de
+ * antes do campo não avisa, e a troca do grupo segue indo a ela na tela inteira: ela ignoraria o campo e continuaria
+ * oferecendo o "Dar a…" ao colega que virou vulto.
+ */
+export interface LeituraDoPatch {
+  grupo: boolean
+}
+
 /** Só os pedaços da tela que mudaram; tudo ausente = a tela é a mesma. */
 export interface ViewPatch {
   map?: MapPatch
@@ -129,6 +144,11 @@ export interface ViewPatch {
   exploredEdits?: ExploredEdits
   ownTokens?: string[]
   concealed?: RegionPoint[][]
+  /**
+   * GRUPO: a lista inteira de agora; `[]` = nenhum colega com rosto (vazia viaja, ausente = a mesma de antes). Inteira,
+   * e não "quem entrou, quem saiu": assim o patch não diz nenhum id que a tela inteira do mesmo passo não diria.
+   */
+  partyTokens?: string[]
   /** A lista inteira de agora; `[]` = nenhuma porta por atravessar (vazia viaja, ausente = a mesma de antes). */
   porAtravessar?: string[]
   /** A lista inteira de agora; `[]` = nenhum olhar (vazia viaja, ausente = a mesma de antes). */
@@ -555,6 +575,8 @@ export function diffView(prev: PlayerViewContent, next: PlayerViewContent): View
   }
   if (!sameValue(prev.ownTokens, next.ownTokens)) patch.ownTokens = next.ownTokens
   if (!sameValue(prev.concealed, next.concealed)) patch.concealed = next.concealed
+  const partyTokens = next.partyTokens ?? []
+  if (!sameValue(prev.partyTokens ?? [], partyTokens)) patch.partyTokens = partyTokens
   const porAtravessar = next.porAtravessar ?? []
   if (!sameValue(prev.porAtravessar ?? [], porAtravessar)) patch.porAtravessar = porAtravessar
   const olhares = next.olhares ?? []
@@ -646,6 +668,8 @@ export function applyViewPatch(prev: PlayerViewContent, patch: ViewPatch): Playe
     explored = edited
   }
   const tela: PlayerViewContent = { map, vision: patch.vision ?? prev.vision, explored, ownTokens: patch.ownTokens ?? prev.ownTokens, concealed: patch.concealed ?? prev.concealed }
+  const partyTokens = patch.partyTokens ?? prev.partyTokens
+  if (partyTokens !== undefined) tela.partyTokens = partyTokens
   const porAtravessar = patch.porAtravessar ?? prev.porAtravessar
   if (porAtravessar !== undefined) tela.porAtravessar = porAtravessar
   const olhares = patch.olhares ?? prev.olhares
@@ -668,6 +692,7 @@ export function isEmptyViewPatch(patch: ViewPatch): boolean {
     patch.exploredEdits === undefined &&
     patch.ownTokens === undefined &&
     patch.concealed === undefined &&
+    patch.partyTokens === undefined &&
     patch.porAtravessar === undefined &&
     patch.olhares === undefined &&
     patch.ondas === undefined &&

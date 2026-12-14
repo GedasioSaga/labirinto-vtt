@@ -800,7 +800,7 @@ describe('hostSession: duas mesas, uma com a zona oculta e o recheio dela e outr
       guarda(r)
       s.assignToken(welcome.playerId, fichaId)
     }
-    guarda(s.handleMessage('c-ana', { type: 'view.patches' }, inicio))
+    guarda(s.handleMessage('c-ana', { type: 'view.patches', grupo: true }, inicio))
     guarda(s.handleMessage('c-tv', { type: 'join', code: CODE, name: 'Mesa', role: 'table', tableKey: CHAVE_DA_TV }, inicio))
     for (const passo of passos) {
       const agoraNoMundo = mundo(passo)

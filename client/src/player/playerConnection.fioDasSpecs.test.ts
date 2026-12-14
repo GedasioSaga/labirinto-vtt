@@ -124,7 +124,7 @@ describe('task-player-page: o join que sai do jogador', () => {
   it('é exatamente { type, code, name }: o aviso de que o jogador aplica patch vai em mensagem própria, depois', () => {
     const mesa = mesaDeSpec(createEmptyMap('m-player', 'Teste jogador', 20, 12, GRID))
     expect(mesa.received[0]).toEqual({ type: 'join', code: CODE, name: 'Ana' })
-    expect(mesa.received[1]).toEqual({ type: 'view.patches' })
+    expect(mesa.received[1]).toEqual({ type: 'view.patches', grupo: true })
     expect(mesa.received).toHaveLength(2)
   })
 })

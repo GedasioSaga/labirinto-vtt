@@ -32,6 +32,7 @@ import { type MarcaDaBase } from '../nuvem/emissor'
 import { type CondicaoPropria, type TokenContract } from '../../types/map'
 import { type PecaDeColecao } from '../../lib/colecao'
 import { type SentView, type SnapshotMessage } from '../telaEnviadaNoHost'
+import { type LeituraDoPatch } from '../viewPatch'
 
 // ENTRADA NA SESSÃO: o jogador chega à mesa. As fichas para escolher (assentos), o join com
 // nome ou com conta, o que ele recebe ao entrar, as anotações guardadas pelo nome, o esquecer
@@ -94,7 +95,7 @@ export interface ContextoDaEntrada {
   batalhaDBTNoHost: BatalhaDBTNoHost
   lostSecretCheckCard: Set<string>
   sentViews: Map<string, SentView>
-  patchClients: Set<string>
+  patchClients: Map<string, LeituraDoPatch>
   /** O `ownershipRev += 1` do closure (é `let`). */
   avancarOwnershipRev: () => void
   /** O `viewEpoch += 1` do closure (é `let`). */

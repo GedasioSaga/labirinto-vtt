@@ -46,7 +46,7 @@ function mesa(map: MapData, estado: Estado, comPatch: boolean): HostSession {
   const fonte = mundo(map, estado)
   const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, fonte).outbound[0]?.msg
   if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
-  if (comPatch) s.handleMessage('c1', { type: 'view.patches' }, fonte)
+  if (comPatch) s.handleMessage('c1', { type: 'view.patches', grupo: true }, fonte)
   s.assignToken(welcome.playerId, FICHA.id)
   return s
 }

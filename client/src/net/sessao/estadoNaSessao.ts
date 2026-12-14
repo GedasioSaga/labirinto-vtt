@@ -31,6 +31,7 @@ import { criarBatalhaNoHost } from '../batalhaNoHost'
 import { paraOAliado } from '../fichaDoAliado'
 import { criarBatalhaDBTNoHost } from '../batalhaDBTNoHost'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
+import { type LeituraDoPatch } from '../viewPatch'
 import { PATCH_MIN_SNAPSHOT_LENGTH } from './limitesDaSessao'
 import { type HazardEntry } from '../../lib/hazards'
 import { type AreaTriggerPresence } from '../../lib/areaTriggers'
@@ -447,8 +448,8 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   const lostSecretCheckCard = porJogador.registrar('jogador', new Set<string>())
   // Por clientId: a última tela que a conexão recebeu (ver `SentView`).
   const sentViews = new Map<string, SentView>()
-  // Por clientId: conexões que disseram (`view.patches`) que sabem aplicar `patch`.
-  const patchClients = porConexao.registrar('conexao', new Set<string>())
+  // Por clientId: conexões que disseram (`view.patches`) que sabem aplicar `patch`, e o que leem nele.
+  const patchClients = porConexao.registrar('conexao', new Map<string, LeituraDoPatch>())
   const patchMinSnapshotLength = options.patchMinSnapshotLength ?? PATCH_MIN_SNAPSHOT_LENGTH
   // Por playerId: limite do `view.resync` (VIEW_RESYNC_MIN_INTERVAL_MS).
   const lastResyncAt = porJogador.registrar('kick', new Map<string, number>())

@@ -174,6 +174,9 @@ describe('parsePlayerMessage', () => {
 
   it('view.patches e view.resync só com o tipo; campos a mais caem fora', () => {
     expect(parsePlayerMessage({ type: 'view.patches', lixo: 1 })).toEqual({ type: 'view.patches' })
+    // `grupo` (o jogador lê o grupo no patch) só vale `true`; torto, o aviso vale sem ele.
+    expect(parsePlayerMessage({ type: 'view.patches', grupo: true })).toEqual({ type: 'view.patches', grupo: true })
+    expect(parsePlayerMessage({ type: 'view.patches', grupo: 'sim' })).toEqual({ type: 'view.patches' })
     expect(parsePlayerMessage({ type: 'view.resync', lixo: 1 })).toEqual({ type: 'view.resync' })
   })
 })

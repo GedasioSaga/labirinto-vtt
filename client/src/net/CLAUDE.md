@@ -106,6 +106,9 @@
 - `sessao/opcoesDaSessao.ts` (Fase 3, 12/12): o `HostSessionOptions`, que saiu do `contratoDaSessao.ts` (ele reexporta; o `HostSession` fica lá). Opção nova de `createHostSession` entra aqui.
 - Um par por assunto: `<assunto>NoHost.ts` (o lado do host) + `protocoloDo<assunto>.ts` (as mensagens). Exemplos: `batalhaNoHost.ts` + `protocoloDaBatalha.ts`, `dancaNoHost.ts` + `protocoloDaDanca.ts`, `puzzleNoHost.ts` + `protocoloDoPuzzle.ts`. **Esse é o molde para tudo que sair do `hostSession.ts`.**
 - `viewPatch.ts`: o patch da vista (`view.patch`) contra o último `snapshot`.
+  - O que muda a cada passo vai no patch (`contentOf`, em `telaEnviadaNoHost.ts`); o resto fica nos `extras` e manda a tela inteira quando muda. Campo novo da vista que muda com o andar dos colegas entra no patch, senão cada passo custa a tela inteira.
+  - **Campo novo no patch precisa de aviso.** A página antiga ignora o campo e fica com o valor velho. Por isso o grupo (`partyTokens`, 14/12/2026) só vai no patch a quem mandou `view.patches` com `grupo: true` (`LeituraDoPatch`); os outros recebem a tela inteira. O próximo campo ganha o aviso dele no mesmo lugar.
+  - **O patch não diz nada que a tela inteira do mesmo passo não diria.** O grupo viaja como a lista inteira já filtrada, nunca como "quem saiu". Quem confere, campo a campo e com página de verdade: `player/playerConnection.grupoNoPatch.test.ts` (campo desconhecido no patch reprova ali: some o novo na conferência).
 - `nuvem/` (o sincronizador com o Lobby) e `visaoDeTeste/` (a ponte da Visão de jogador).
   - Voltar no tempo (0.6.40): ao abrir, o Lobby vence o `rpg.json` (`acertarComAVista`). Quem troca o `rpg.json` por fora tem de deixar o `mudadas-no-disco.json` na pasta da campanha, senão a ficha nova volta por cima.
     - A ordem, em `nuvemNoApp.ts`: `fichasQueOLobbyRecusaria`, `pausarLobbyParaVoltar`, `gravarMudadasDaVolta`. Cancelou depois da pausa: `religar()`.

@@ -1,6 +1,7 @@
 import { type PlayerMessage, type CenarioLidoMessage, type PinReadMessage, type ViewRejectedMessage, type JoinMessage, type TokenMoveMessage, type SignalMessage, type DoorToggleMessage, type DoorPeekMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, type PinTravelRequestMessage, type CabineCallMessage, type PinPeekRequestMessage, type ClueReadMessage, type ClueShowMessage, type DoorRequestMessage, type PinTakeMessage, type PinBuyMessage, type DoorUseKeyMessage, type PinLeverMessage, type ItemGiveMessage, type CoinsGiveMessage, type TradeAnswerMessage, type TradeCounterMessage, type CallRaiseMessage, type PointActionMessage, type LetterSendMessage, type ChatSendMessage, type DestinationMessage, type DiceRollMessage, type SeatClaimMessage, type ViewSwitchMessage, type MapShareMessage, type PinAnswerMessage, type MarkPlaceMessage, type TokenActionRequestMessage, type WaitSetMessage, type AwayMessage, type RouteShowMessage, type TokenPisoMessage, type TokenHideRequestMessage, type VehicleBoardMessage, type VehicleLeaveMessage, type DoorBarMessage, type PinBarMessage, type MyNotesSetMessage, type SecretCheckAnswerMessage, type LaserMessage, type HostMessage } from '../protocol'
 import { type HostWorld } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
+import { type LeituraDoPatch } from '../viewPatch'
 import { type JogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import { type BolhaPlayerMessage } from '../protocoloDaBolha'
 import { type FogoPlayerMessage } from '../protocoloDoFogo'
@@ -28,7 +29,7 @@ export interface ContextoDaRota {
   reply: (clientId: string, msg: HostMessage) => HostResult
   handleResync: (clientId: string, world: HostWorld) => HostResult
   handleViewRejected: (clientId: string, msg: ViewRejectedMessage) => HostResult
-  patchClients: Set<string>
+  patchClients: Map<string, LeituraDoPatch>
   handleSignal: (clientId: string, msg: SignalMessage, world: HostWorld) => HostResult
   handleDestination: (clientId: string, msg: DestinationMessage, world: HostWorld) => HostResult
   handleDoorToggle: (clientId: string, msg: DoorToggleMessage, world: HostWorld) => HostResult
@@ -136,7 +137,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'view.patches':
         // Antes do join (ou depois de um join recusado) morre calado: um
         // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
-        if (byClient.has(clientId)) patchClients.add(clientId)
+        if (byClient.has(clientId)) patchClients.set(clientId, { grupo: msg.grupo === true })
         return { outbound: [] }
       case 'signal':
         return handleSignal(clientId, msg, world)

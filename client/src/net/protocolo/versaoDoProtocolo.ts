@@ -223,6 +223,11 @@
  * `view.patches` e segue recebendo `snapshot`; mestre antigo responde
  * `error invalid_message` ao `view.patches` e ao `view.resync`, que o jogador
  * ignora durante o jogo.
+ * O GRUPO NO `patch` (`partyTokens`, a lista inteira das fichas de colega com
+ * rosto) é combinado à parte: só vai a quem avisou `view.patches` com
+ * `grupo: true`. Jogador antigo avisa sem o campo e recebe a tela inteira
+ * quando o grupo muda, como antes; mestre antigo ignora o campo a mais e
+ * manda a tela inteira.
  *
  * MINHAS FICHAS EM OUTRAS CENAS é aditivo pelo mesmo critério: `snapshot.elsewhere`
  * (mestre -> jogador) lista as fichas DELE que estão em outra cena — id, nome

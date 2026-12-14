@@ -85,13 +85,13 @@ describe('playerConnection: pacote comprimido', () => {
     socket.open()
     // BROADCAST SÓ O QUE MUDOU (outra feature): logo depois do join sai o aviso
     // `view.patches`, na mesma conexão. O join em si continua o que se prova.
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana', accept: ['gzip'] }, { type: 'view.patches' }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana', accept: ['gzip'] }, { type: 'view.patches', grupo: true }])
   })
 
   it('sem a opção, o join é o de sempre (mestre manda texto)', () => {
     const { socket } = setup()
     socket.open()
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches' }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true }])
   })
 
   it('o envelope é aberto e lido como a mensagem de dentro', async () => {

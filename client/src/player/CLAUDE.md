@@ -103,6 +103,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - Campo novo: ausente vale o padrão; torto, ignorado e registrado. Use `leitorTolerante`, não `return null`.
   - Desde 11/12 a mesma regra vale no recorte inteiro da batalha (`lerEstadoParaJogador`, cartas, registro, golpes, contras) e em `batalha.efeitos`, nos leitores do mestre dos `protocoloDo*.ts` (fogo, documento, objeto, tiro, jogo de mesa, a vista do puzzle por sub-vista e os pedidos da janela da Visão de jogador) e no `applyPatch` do `view.patch`.
   - No `applyPatch`, opcional torto vale como ausente (o de antes). Pedem a tela inteira só `map` e `vision` tortos, os remendos que não encaixam na base (`exploredEdits` sem base, `alto`) e a base errada.
+  - O grupo (`partyTokens`) também chega no patch (14/12/2026): a página avisa com `view.patches` e `grupo: true` (`conexao/socketEVoltaDeQueda.ts`). Sem o aviso, o mestre manda a tela inteira.
+  - O patch mantém o `place` e atualiza a miniatura dele: com tela inteira rara, o que o `applyPatch` apagar fica apagado.
 - **Despacho protegido.** `handleMessage` roda cada mensagem por `rodarRotaProtegida` (`lib/fio/rotaProtegida.ts`): rota que lança vira aviso e a próxima é tratada. Sem rollback: o `state` que já mudou fica.
 - **Validadores:** `isRecord`, `isFiniteNumber` e `isStringList` vêm de `lib/fio/validar.ts` (por apelido). Não copie de novo.
 - **A regra do mestre e daqui mora num lugar só: `client/src/regras/`** (o `CLAUDE.md` de lá diz quem chama cada uma). Importe de lá; escrever a conta à mão aqui faz o app e o site divergirem.

@@ -127,6 +127,25 @@ describe('diffView', () => {
     expect(patch).toEqual({})
     expect(patch !== null && isEmptyViewPatch(patch)).toBe(true)
   })
+
+  it('grupo: a lista que mudou viaja inteira, a vazia também, e a igual fica fora', () => {
+    const com = (partyTokens?: string[]): PlayerViewContent => ({ ...tela([ficha('a', 100)], 300), ...(partyTokens === undefined ? {} : { partyTokens }) })
+    const casos: [string[] | undefined, string[] | undefined, string[] | undefined][] = [
+      [['b'], ['b', 'c'], ['b', 'c']],
+      [['b', 'c'], ['c', 'b'], ['c', 'b']],
+      [['b'], [], []],
+      [undefined, ['b'], ['b']],
+      [['b'], ['b'], undefined],
+      [undefined, [], undefined],
+    ]
+    for (const [antes, depois, noPatch] of casos) {
+      const patch = diffView(com(antes), com(depois))
+      if (patch === null) throw new Error('esperava patch')
+      expect(patch).toEqual(noPatch === undefined ? {} : { partyTokens: noPatch })
+      expect(isEmptyViewPatch(patch)).toBe(noPatch === undefined)
+      expect(applyViewPatch(com(antes), patch)?.partyTokens ?? []).toEqual(depois ?? [])
+    }
+  })
 })
 
 describe('terreno alto no patch (`alto`)', () => {

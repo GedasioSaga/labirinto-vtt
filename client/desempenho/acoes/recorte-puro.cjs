@@ -101,7 +101,7 @@ function criarMesa(modulo, texto) {
     const playerId = entrada.outbound.map((o) => o.msg.playerId).find((id) => typeof id === 'string')
     if (playerId === undefined) throw new Error('a sessão não deixou o jogador entrar')
     // Como a página de verdade: daqui em diante o passo sai como remendo, e não como a tela inteira.
-    sessao.handleMessage(clientId, { type: 'view.patches' }, map)
+    sessao.handleMessage(clientId, { type: 'view.patches', grupo: true }, map)
     sessao.assignToken(playerId, idDaFicha(i))
     clientes.push(clientId)
   }

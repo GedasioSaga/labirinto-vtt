@@ -288,7 +288,8 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       ctx.send(ctx.options.aceitaGzip === true ? { ...join, accept: [ACEITA_GZIP] } : join)
       // Este jogador aplica só o que mudou (`net/viewPatch.ts`). Vai depois do
       // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
-      ctx.send({ type: 'view.patches' })
+      // `grupo`: lê nele as fichas de colega (`partyTokens`); mestre antigo ignora o campo.
+      ctx.send({ type: 'view.patches', grupo: true })
       stopPing()
       ctx.ultimoTiqueDoPing = Date.now()
       ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)

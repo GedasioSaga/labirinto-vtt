@@ -207,7 +207,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
    * Só o que mudou, em cima da última tela do mestre (`received`). Base que
    * não é a nossa (mensagem perdida no caminho) ou patch que não encaixa: a
    * tela fica como está e pede a inteira. O patch só cobre mapa/visão/memória/
-   * fichas próprias/oculto: o resto (vez, festa, perigo, nome da cena, lugares,
+   * fichas próprias/oculto/grupo: o resto (vez, perigo, nome da cena, lugares,
    * gatilhos, andares, relógio, vãos) segue com o que já está em `state`.
    */
   function applyPatch(data: Record<string, unknown>): void {
@@ -244,6 +244,8 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     if (vision === null) return askResync()
     const ownTokens = opcional('ownTokens', data.ownTokens, comoLeitor(isStringList)) ?? ctx.received.ownTokens
     const concealed = opcional('concealed', data.concealed, comoLeitor(isVision)) ?? ctx.received.concealed
+    // GRUPO no patch: ausente (mestre antigo, ou sem troca) ou torto = o de antes; `[]` = nenhum colega com rosto.
+    const partyTokens = opcional('partyTokens', data.partyTokens, comoLeitor(isStringList)) ?? ctx.state.partyTokens ?? []
     // PORTAS POR ATRAVESSAR no patch (caça 12/11, O2): ausente (ou torta) = as mesmas de antes; `[]` = nenhuma.
     const porAtravessar = opcional('porAtravessar', data.porAtravessar, lerPortasPorAtravessar) ?? ctx.state.porAtravessar ?? []
     // QUEDA DO ALCANCE no patch: ausente = os mesmos de antes (conferidos de novo contra a visão nova); `[]` = nenhum.
@@ -264,10 +266,12 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       concealed,
       ctx.state.batalha === true,
       caminhos,
-      ctx.state.partyTokens ?? [],
+      partyTokens,
       ctx.state.hazards ?? [],
       ctx.state.sceneName,
-      {},
+      // LUGARES: o lugar é o mesmo (trocar de lugar vai na tela inteira). Sem ele o remendo apagaria o "você está aqui"
+      // e a miniatura de "Lugares" só andaria na próxima tela inteira, que agora é rara.
+      { place: ctx.state.place },
       ctx.state.gatilhos ?? [],
       ctx.state.andares,
       ctx.state.luz,

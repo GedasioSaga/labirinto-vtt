@@ -130,6 +130,18 @@ describe('Lugares no cliente do jogador', () => {
     expect((connection.getState().places ?? []).map((p) => p.id)).toEqual(['l1'])
   })
 
+  it('o remendo não apaga o lugar de agora, e a miniatura dele segue o que o jogador explorou', () => {
+    const { connection, socket } = conectado()
+    socket.receive(snapshot(1, mapa('m-a'), { place: 'l1', places: ['l1'] }))
+    const antes = connection.getState().places?.[0]?.explored
+    socket.receive({ type: 'patch', rev: 2, base: 1, explored: explorado(300) })
+    const { place, places, explored } = connection.getState()
+    expect(place).toBe('l1')
+    expect(places?.map((p) => [p.id, p.number])).toEqual([['l1', 1]])
+    expect(places?.[0]?.explored).toEqual(explored)
+    expect(places?.[0]?.explored).not.toEqual(antes)
+  })
+
   it('mestre antigo (sem `place`): nenhum lugar, e o jogo segue', () => {
     const { connection, socket } = conectado()
     socket.receive(snapshot(1, mapa('m-a')))

@@ -104,7 +104,7 @@ export interface SentView {
   view: PlayerViewContent | null
   /**
    * Os campos do snapshot que o `patch` NÃO leva (batalha, perigo,
-   * portas por atravessar…), em JSON; `null` = a espera. Mudou algum: vai o
+   * lugares…), em JSON; `null` = a espera. Mudou algum: vai o
    * snapshot inteiro, senão o jogador ficaria com o de antes.
    */
   extras: string | null
@@ -137,9 +137,10 @@ export type SnapshotMessage = Extract<HostMessage, { type: 'snapshot' }>
 
 /** O que sai na tela do jogador, sem o `rev` (que muda a cada broadcast). */
 export function contentOf(msg: SnapshotMessage): PlayerViewContent {
+  // GRUPO: muda quando um colega cruza a metade do raio ou a borda da visão; nos extras, era a causa das 51 telas inteiras em 140 passos.
   // Caça 12/11 (O2): as portas por atravessar mudam a cada passo na cidade; nos extras, cada passo ia inteiro (~300 kB).
   // QUEDA DO ALCANCE (peça D das sombras): os olhares mudam a cada passo, como a visão; vão no patch junto dela.
-  const tela: PlayerViewContent = { map: msg.map, vision: msg.vision, explored: msg.explored, ownTokens: msg.ownTokens, concealed: msg.concealed, porAtravessar: msg.porAtravessar ?? [], olhares: msg.olhares ?? [] }
+  const tela: PlayerViewContent = { map: msg.map, vision: msg.vision, explored: msg.explored, ownTokens: msg.ownTokens, concealed: msg.concealed, partyTokens: msg.partyTokens ?? [], porAtravessar: msg.porAtravessar ?? [], olhares: msg.olhares ?? [] }
   // CEGUEIRA: as ondas andam com quem é sentido, a cada passo; vão no patch como os olhares. Sem onda, a tela é a de antes.
   if (msg.ondas !== undefined) tela.ondas = msg.ondas
   // TERRENO ALTO: no patch, não nos extras — o passo de uma ficha do piso de baixo ia como a tela inteira, com as fotos.
@@ -152,7 +153,7 @@ export function contentOf(msg: SnapshotMessage): PlayerViewContent {
 /**
  * O resto do snapshot (fora `contentOf`, `type` e `rev`), em JSON: batalha,
  * perigo, andares, relógio… O `patch` não leva nada disto — o jogador mantém
- * o que já tinha —, então mudou, vai inteiro. As portas por atravessar vão no patch (`contentOf`).
+ * o que já tinha —, então mudou, vai inteiro. As portas por atravessar e o grupo vão no patch (`contentOf`).
  */
 export function extrasOf(msg: SnapshotMessage): string {
   const rest: Partial<SnapshotMessage> = { ...msg }
@@ -163,6 +164,7 @@ export function extrasOf(msg: SnapshotMessage): string {
   delete rest.explored
   delete rest.ownTokens
   delete rest.concealed
+  delete rest.partyTokens
   delete rest.porAtravessar
   delete rest.olhares
   delete rest.ondas

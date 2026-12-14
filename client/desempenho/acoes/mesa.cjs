@@ -224,7 +224,7 @@ async function jogadorSemTela(mesa, i) {
   const clientId = `c${i + 1}`
   await entregarAoMestre(mesa, clientId, { type: 'join', code: CODIGO, name: NOMES[i] })
   // Como a página de verdade: sem este aviso o mestre mandaria a tela inteira a cada passo, e não o remendo.
-  await entregarAoMestre(mesa, clientId, { type: 'view.patches' })
+  await entregarAoMestre(mesa, clientId, { type: 'view.patches', grupo: true })
   await mesa.page.evaluate(
     ({ c, ms }) => {
       setInterval(() => window.__emitTauri('net:message', { clientId: c, msg: { type: 'ping' } }), ms)

@@ -90,6 +90,7 @@ function telaDe(snap: Snapshot): PlayerViewContent {
     explored: snap.explored,
     ownTokens: snap.ownTokens,
     concealed: snap.concealed,
+    partyTokens: snap.partyTokens ?? [],
     porAtravessar: snap.porAtravessar ?? [],
     olhares: snap.olhares ?? [],
   }
@@ -195,6 +196,26 @@ describe('só o que mudou: quem sabe aplicar recebe patch', () => {
     const r = s.broadcast(m(140))
     expect(patchPara(r, 'c-ana').map?.tokens?.change).toEqual([{ id: 'ana', set: { x: 140 } }])
     expect(snapshotPara(r, 'c-bia').map.tokens.find((t) => t.id === 'ana')?.x).toBe(140)
+  })
+
+  it('GRUPO: o colega que vira vulto vai no patch a quem avisou `grupo`; a página antiga, que ignoraria a lista, recebe a tela inteira', () => {
+    const s = novaSessao()
+    // Metade do raio = 250 px: a Bia em 450 está longe demais para o rosto, e em 300 está perto.
+    const m = (biaX: number, npcX = 120) => mapa('m', [ficha('ana', 100, 100), ficha('caio', 100, 140), ficha('bia', biaX, 100), ficha('npc', npcX, 200)])
+    s.assignToken(entra(s, 'c-ana', 'Ana', m(300), false), 'ana')
+    expect(s.handleMessage('c-ana', { type: 'view.patches', grupo: true }, m(300)).outbound).toEqual([])
+    s.assignToken(entra(s, 'c-caio', 'Caio', m(300), true), 'caio')
+    s.assignToken(entra(s, 'c-bia', 'Bia', m(300), true), 'bia')
+    const primeira = s.broadcast(m(300))
+    expect(snapshotPara(primeira, 'c-ana').partyTokens).toEqual(['caio', 'bia'])
+    expect(snapshotPara(primeira, 'c-caio').partyTokens).toEqual(['ana', 'bia'])
+
+    const virouVulto = s.broadcast(m(450))
+    expect(patchPara(virouVulto, 'c-ana').partyTokens).toEqual(['caio'])
+    expect(snapshotPara(virouVulto, 'c-caio').partyTokens).toEqual(['ana'])
+    // O grupo igual não viaja, e a página antiga segue no patch para o resto.
+    const npcAndou = s.broadcast(m(450, 160))
+    for (const c of ['c-ana', 'c-caio']) expect(Object.keys(patchPara(npcAndou, c)).sort()).toEqual(['base', 'map', 'rev', 'type'])
   })
 
   it('cena de fundo que chega depois de abrir a aventura: a espera vira snapshot inteiro, e só depois vêm os patches', () => {

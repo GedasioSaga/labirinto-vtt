@@ -82,9 +82,13 @@ export interface JoinMessage {
 /** Compressões que o jogador pode declarar no `join`. */
 export type JoinAccept = 'gzip'
 
-/** O jogador sabe aplicar `patch` (ver o topo do arquivo). Sem ela, só `snapshot`. */
+/**
+ * O jogador sabe aplicar `patch` (ver o topo do arquivo). Sem ela, só `snapshot`. `grupo`: e lê nele o `partyTokens`;
+ * ausente (página antiga) = a troca do grupo segue indo a ele na tela inteira.
+ */
 export interface ViewPatchesMessage {
   type: 'view.patches'
+  grupo?: true
 }
 
 /** A tela do jogador não é a `base` do `patch` que chegou: ele pede a inteira. */

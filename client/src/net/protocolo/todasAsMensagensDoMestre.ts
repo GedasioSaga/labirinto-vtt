@@ -58,6 +58,7 @@ export type HostMessage =
   // `batalha` (MODO BATALHA, B4): a cena DELE está em batalha. Fora do `patch`. Ausente = fora da batalha.
   // `caminhos` (MODO BATALHA, B6): o caminho andado que ele pode ver (`lib/batalha/caminhoAndado.ts`). Só em batalha; fora do `patch`.
   // `partyTokens` (ITEM PEGÁVEL): das fichas que ele recebeu, as de OUTROS jogadores — o "Dar a…" não oferece NPC.
+  // Viaja no `patch` só para quem avisou `grupo` no `view.patches` (`LeituraDoPatch`); aos outros, a troca vai na tela inteira.
   // `hazards` (ZONA DE PERIGO): só o que o jogador enxerga agora, e só quando há algum (`PlayerMapView.hazards`).
   // `sceneName`: o NOME PARA OS JOGADORES da cena onde ele está ("Onde estou").
   // Ausente = a cena não tem nome público (ou mapa solto, ou mestre antigo).

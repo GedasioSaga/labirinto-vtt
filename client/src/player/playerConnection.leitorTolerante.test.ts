@@ -105,6 +105,26 @@ describe('tela (snapshot) com campo opcional torto', () => {
   })
 })
 
+describe('remendo (patch) com o grupo', () => {
+  it('a lista nova troca a de antes e `[]` esvazia; ausente (mestre antigo) ou torta vale a de antes, sem pedir a tela inteira', () => {
+    const { connection, socket } = conectar()
+    const grupo = () => connection.getState().partyTokens
+    socket.receive(tela(1, { partyTokens: ['tok-bia', 'tok-caio'] }))
+    socket.receive({ type: 'patch', rev: 2, base: 1 })
+    expect(grupo()).toEqual(['tok-bia', 'tok-caio'])
+    socket.receive({ type: 'patch', rev: 3, base: 2, partyTokens: ['tok-caio'] })
+    expect(grupo()).toEqual(['tok-caio'])
+    expect(aviso).not.toHaveBeenCalled()
+    socket.receive({ type: 'patch', rev: 4, base: 3, partyTokens: [7] })
+    expect(grupo()).toEqual(['tok-caio'])
+    expect(aviso.mock.calls.some((chamada) => String(chamada[0]).includes('"partyTokens"'))).toBe(true)
+    socket.receive({ type: 'patch', rev: 5, base: 4, partyTokens: [] })
+    expect(grupo()).toEqual([])
+    expect(connection.getState().rev).toBe(5)
+    expect(socket.sent.some((mensagem) => mensagem.type === 'view.resync')).toBe(false)
+  })
+})
+
 describe('caixa de reação da batalha (batalha.estado)', () => {
   it('hoje: a reação válida chega com os opcionais dela', () => {
     const { connection, socket } = conectar()
