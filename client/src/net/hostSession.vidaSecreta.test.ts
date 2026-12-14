@@ -3,8 +3,11 @@ import { mulberry32 } from '../lib/dados3d/acaso'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { Figurante } from '../lib/vida/tipos'
 import { type ConeDaFicha, conesDasFichasComVida } from '../lib/vida/cones'
+import { ALCANCE_DO_TIRO, ondaDoBarulho } from '../lib/vida/ouvir'
 import { type AvisosDaCena, SEM_AVISOS } from '../lib/vida/tiro'
 import type { MapData, Region, RegionPoint, Token } from '../types/map'
+// O bloco da auditoria do R0.3 (no fim) monta paredes; import à parte para as linhas de antes ficarem como estavam.
+import type { Wall } from '../types/mapa/paredes'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 import type { VidaNoFio } from './protocoloDaVida'
@@ -317,5 +320,151 @@ describe('hostSession: o cone e o alerta do guarda chegam à jogadora só pelo r
     const ultima = vidaDaAna(visivel).at(-1)
     expect(ultima?.cones).toHaveLength(2)
     expect(ultima?.marcas).toEqual([['g-cofre', 1], ['npc-vida', 0]])
+  })
+})
+
+/**
+ * O QUE A AUDITORIA DO R0.3 ACHOU (14/12/2026), cada caso vermelho antes do conserto:
+ * - a zona oculta é chão para a jogadora (0.6.39): o cone e a onda dela são feitos na geometria que ELA conhece, e a mesa
+ *   com a tenda (zona com paredes dentro) dá a ela o mesmo cone e a mesma onda da mesma praça sem a tenda;
+ * - a onda de outro piso não chega; a onda que nasce em sala secreta fechada ou em zona oculta não chega;
+ * - a onda vai sem o alcance e sem o custo absoluto: o custo conta a partir da primeira casa que ela vê;
+ * - com o relógio da vida parado, a vida segue a vista dela (a que ficou atrás da parede não fica com a gente de antes);
+ * - depois da queda, a conexão nova não herda a vida nem as ondas que a velha já tinha.
+ */
+describe('hostSession: a vida da jogadora depois da auditoria do R0.3', () => {
+  const OLHO = { x: 800, y: 180 }
+  /** As paredes da tenda, por dentro da zona: moram nela, e a jogadora não as conhece. */
+  const paredesDaTenda = (): Wall[] =>
+    [
+      [920, 120, 1080, 120],
+      [1080, 120, 1080, 230],
+      [1080, 230, 920, 230],
+      [920, 230, 920, 120],
+    ].map(([x1 = 0, y1 = 0, x2 = 0, y2 = 0], i) => ({ id: `w-tenda-${i}`, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }))
+  /** A praça com o guarda olhando para a tenda; `zona` põe a tenda (a zona e as paredes dela). */
+  function pracaDaAuditoria(zona: boolean, ana: RegionPoint = { x: 700, y: 400 }, extra: Partial<MapData> = {}): MapData {
+    return {
+      ...createEmptyMap('m-praca', 'Praça', 40, 16, GRID),
+      floor: [chao],
+      regions: [sala('r-praca', PRACA), sala('r-cofre', COFRE, { secret: true })],
+      walls: zona ? paredesDaTenda() : [],
+      concealZones: zona ? [{ id: 'z-tenda', name: 'Tenda do mestre', revealed: false, points: retangulo(TENDA) }] : [],
+      tokens: [ficha('npc-vida', OLHO.x, OLHO.y, { vida: { sala: 'r-praca' } }), ficha('f-ana', ana.x, ana.y)],
+      ...extra,
+    }
+  }
+  interface Passo {
+    mapa: MapData
+    gente?: readonly Figurante[]
+    cones?: readonly ConeDaFicha[]
+    avisos?: AvisosDaCena
+    /** Quanto o relógio anda antes deste broadcast (padrão: um tique). */
+    ms?: number
+    /** A conexão da Ana cai antes deste passo, e ela volta por outra (com o `resume`). */
+    queda?: boolean
+  }
+  /** A Ana sozinha, que lê a vida; cada passo é um broadcast. Devolve a vida de cada tela que ela recebe (`null` = sem o campo). */
+  function vidasDaAna(passos: readonly Passo[]): Array<VidaNoFio | null> {
+    let agora = 1_000_000
+    let n = 0
+    const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11) })
+    const mundo = (p: Passo): HostWorld => ({
+      open: { sceneId: 'praca', name: 'Praça', map: p.mapa, ...(p.gente === undefined ? {} : { gente: p.gente }), ...(p.cones === undefined ? {} : { cones: p.cones }), ...(p.avisos === undefined ? {} : { avisos: p.avisos }) },
+      background: [],
+    })
+    const vidas: Array<VidaNoFio | null> = []
+    let conexao = 'c-ana'
+    const guarda = (res: HostResult): void => {
+      for (const o of res.outbound) if (o.clientId === conexao && (o.msg.type === 'snapshot' || o.msg.type === 'patch')) vidas.push(o.msg.vida ?? null)
+    }
+    const [primeiro, ...resto] = passos
+    if (primeiro === undefined) return vidas
+    const entrada = s.handleMessage(conexao, { type: 'join', code: CODE, name: 'Ana' }, mundo(primeiro))
+    const welcome = entrada.outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'f-ana')
+    guarda(s.handleMessage(conexao, { type: 'view.patches', grupo: true, vida: true }, mundo(primeiro)))
+    guarda(s.broadcast(mundo(primeiro)))
+    for (const p of resto) {
+      agora += p.ms ?? TIQUE_MS
+      if (p.queda === true) {
+        s.disconnect(conexao)
+        conexao = 'c-ana-2'
+        guarda(s.handleMessage(conexao, { type: 'join', code: CODE, name: 'Ana', resume: welcome.resumeToken }, mundo(p)))
+        guarda(s.handleMessage(conexao, { type: 'view.patches', grupo: true, vida: true }, mundo(p)))
+      }
+      guarda(s.broadcast(mundo(p)))
+    }
+    return vidas
+  }
+  const ondaEm = (mapa: MapData, origem: RegionPoint, piso = 0, id = 1): AvisosDaCena => ({ marcas: [], ondas: [{ id, onda: ondaDoBarulho(mapa, origem, ALCANCE_DO_TIRO, piso), piso, ate: Number.POSITIVE_INFINITY }] })
+  /** O guarda olhando para a tenda e o tiro na praça. */
+  const passoDaTenda = (zona: boolean): Passo => {
+    const mapa = pracaDaAuditoria(zona)
+    return { mapa, cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0]])), avisos: ondaEm(mapa, { x: 600, y: 300 }) }
+  }
+  const ondasDe = (vidas: ReadonlyArray<VidaNoFio | null>): number[][] => vidas.flatMap((v) => v?.ondas ?? [])
+
+  it('zona oculta: o cone e a onda da Ana são os da mesma praça sem a tenda (a geometria dela, sem corte na borda da zona)', () => {
+    const com = passoDaTenda(true)
+    const sem = passoDaTenda(false)
+    // O mestre vê a tenda: o cone dele para nas paredes dela.
+    expect(com.cones).not.toEqual(sem.cones)
+    const vidasCom = vidasDaAna([com, com])
+    const vidasSem = vidasDaAna([sem, sem])
+    // Controle: a Ana recebe o cone e a onda.
+    expect(vidasSem.some((v) => (v?.cones?.length ?? 0) > 0)).toBe(true)
+    expect(ondasDe(vidasSem)).toHaveLength(1)
+    // O cone ponto a ponto e a onda casa a casa.
+    expect(vidasCom).toEqual(vidasSem)
+  })
+
+  it('onda de outro piso não chega à jogadora do térreo', () => {
+    const mapa = pracaDaAuditoria(false)
+    expect(ondasDe(vidasDaAna([{ mapa, avisos: ondaEm(mapa, { x: 600, y: 300 }, 1) }]))).toEqual([])
+    // Controle: a mesma onda no piso dela chega.
+    expect(ondasDe(vidasDaAna([{ mapa, avisos: ondaEm(mapa, { x: 600, y: 300 }, 0) }]))).toHaveLength(1)
+  })
+
+  it.each([
+    ['sala secreta fechada', false, { x: 1250, y: 400 }],
+    ['zona oculta', true, { x: 1000, y: 180 }],
+  ] as const)('onda que nasce em %s não chega à jogadora', (_caso, zona, origem) => {
+    const mapa = pracaDaAuditoria(zona)
+    expect(ondasDe(vidasDaAna([{ mapa, avisos: ondaEm(mapa, origem) }]))).toEqual([])
+  })
+
+  it('a onda vai sem o alcance e sem o custo absoluto: conta a partir da primeira casa que ela vê', () => {
+    // O tiro longe, à esquerda da praça: a casa mais perto que ela vê já está a vários passos da origem.
+    const mapa = pracaDaAuditoria(false, { x: 1000, y: 600 })
+    const [onda] = ondasDe(vidasDaAna([{ mapa, avisos: ondaEm(mapa, { x: 100, y: 100 }) }]))
+    expect(onda).toBeDefined()
+    const custos = (onda ?? []).slice(4).filter((c) => c >= 0)
+    expect(Math.min(...custos)).toBe(0)
+    expect(onda?.[3]).toBe(Math.max(...custos) + 1)
+    expect(onda?.[3]).not.toBe(ALCANCE_DO_TIRO)
+  })
+
+  it('relógio da vida parado: a Ana passa para trás da parede e deixa de ver a gente do outro lado', () => {
+    const parede: Wall = { id: 'w-meio', x1: 1000, y1: 0, x2: 1000, y2: 800, blocksLight: true, blocksMove: true, door: null }
+    const comAna = (x: number): MapData => pracaDaAuditoria(false, { x, y: 400 }, { walls: [parede], regions: [sala('r-oeste', { minX: 50, minY: 50, maxX: 950, maxY: 750 }), sala('r-leste', { minX: 1050, minY: 50, maxX: 1950, maxY: 750 })], tokens: [ficha('f-ana', x, 400)], gente: [{ id: 'g-oeste', sala: 'r-oeste', quantidade: 2 }] })
+    // A MESMA lista nos três broadcasts: o relógio da vida não andou.
+    const gente = [figurante(1, 'g-oeste', 300, 300), figurante(2, 'g-oeste', 400, 400)]
+    const vidas = vidasDaAna([
+      { mapa: comAna(500), gente },
+      { mapa: comAna(500), gente },
+      { mapa: comAna(1700), gente, ms: 1000 },
+    ])
+    expect(vidas.find((v) => (v?.gente.length ?? 0) > 0)?.gente).toHaveLength(2)
+    expect(vidas.at(-1)?.gente ?? []).toEqual([])
+  })
+
+  it('queda: a conexão nova não herda a vida nem as ondas que a velha já recebeu', () => {
+    const mapa = pracaDaAuditoria(false)
+    const avisos = ondaEm(mapa, { x: 600, y: 300 })
+    const vidas = vidasDaAna([{ mapa, avisos }, { mapa, avisos, queda: true }])
+    // A onda ainda no ar chega às duas páginas: a nova não tem a da velha.
+    expect(ondasDe(vidas)).toHaveLength(2)
   })
 })

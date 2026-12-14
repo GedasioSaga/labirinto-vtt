@@ -771,6 +771,12 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
     ...metodosDaLargada,
 
+    notifyVidaChanged() {
+      // O tique da vida (`stores/vidaStore.ts`): a vida sai colada no tique, e o próximo só arma depois dele.
+      cancelPendingBroadcast()
+      broadcastNow()
+    },
+
     notifyPeriodoChanged() {
       // Mesmo caminho da vez: o período e o raio da noite saem no snapshot de agora (uma mensagem por jogador).
       cancelPendingBroadcast()

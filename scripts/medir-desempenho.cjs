@@ -189,6 +189,7 @@ function relatorioDaRotina(linhas, nomeDoJson) {
   for (const r of linhas) {
     const ro = r.rotina
     saida.push(`## ${r.caso.id}: ${ro.passou ? 'PASSOU' : 'REPROVOU'}`, '')
+    if (r.modo_do_navegador) saida.push(`- Navegador ${r.modo_do_navegador} (\`LAB_DES_JANELA=1\` abre com janela).`)
     saida.push(`- Mesa: ${r.mapa.cenas} cena(s) de ${r.mapa.lado} casas, ${r.mapa.salas} salas, ${r.mapa.gente} figurantes e 30 fichas com vida por cena, névoa por ficha e ${r.mapa.luzes} luzes com ritmo; 5 jogadoras andando por robô (reação de ~250 ms, semente fixa).`)
     saida.push(`- ${ro.janelas.length} janelas de ${ro.janela_s} s; o tiro no pátio abre a 2ª, e os ${ro.pico_s} s do pico saem à parte.`)
     saida.push(`- Telas medidas: ${ro.telas.map((t) => `${t.nome} ${t.resolucao} (dpr ${t.dpr}), zoom ${t.zoom} (casa de ${t.casa_px} px), ${t.figurantes_na_tela} figurantes na tela ao começar`).join('; ')}. O zoom da jogadora é de prova, mais afastado que o jogo.`)
@@ -197,21 +198,23 @@ function relatorioDaRotina(linhas, nomeDoJson) {
     if (ro.pico) saida.push(`- Pico: ouviram o tiro ${ro.pico.tiros.map((t) => `${t.gente} figurantes e ${t.fichas} fichas (${t.cena})`).join('; ')}; a conta de quem ouviu levou ${ms(ro.pico.ouvir_ms.max)}.`)
     if (ro.reconectou.length > 0) saida.push(`- Reconectaram no meio (os envios delas depois disso não foram contados): ${ro.reconectou.join(', ')}.`)
     if (r.erros_de_pagina.length > 0) saida.push(`- Erros de página: ${r.erros_de_pagina.join(' | ')}`)
-    saida.push('', '| Trecho | Tela | fps | quadro p95 | maior tarefa | tarefas >= 50 ms | figurantes na tela (mín / média) | desenho da vida p95 / máx |', '|---|---|---|---|---|---|---|---|')
+    saida.push('', 'O p95 do quadro fica preso no vsync (16,7 ms); o p99 e as tarefas longas por minuto mostram os soluços. "Cones e avisos" é o pedaço do desenho da vida gasto nos cones, nas marcas e nas ondas; "marcas / ondas" é quantas chegaram e foram desenhadas desde a abertura da página.', '', '| Trecho | Tela | fps | quadro p50 / p95 / p99 | maior tarefa | tarefas >= 50 ms (por min) | figurantes na tela (mín / média) | desenho da vida p95 / máx | cones e avisos p95 / máx | marcas / ondas |', '|---|---|---|---|---|---|---|---|---|---|')
     const trechos = [...ro.janelas.map((j) => [`janela ${j.janela}`, j]), ...(ro.pico ? [[`pico ${ro.pico.segundos} s`, ro.pico]] : [])]
     for (const [rotulo, j] of trechos) {
       for (const t of j.telas) {
         const naTela = t.figurantes_na_tela && typeof t.figurantes_na_tela === 'object' ? `${t.figurantes_na_tela_min} / ${t.figurantes_na_tela.media}` : '-'
-        saida.push(`| ${rotulo} | ${t.nome} | ${t.fps} | ${ms(t.quadro_p95_ms)} | ${ms(t.longas_max_ms)} | ${t.longas_n} | ${naTela} | ${ms(t.desenho_da_vida_ms.p95)} / ${ms(t.desenho_da_vida_ms.max)} |`)
+        const avisos = t.desenho_dos_cones_e_avisos_ms
+        saida.push(`| ${rotulo} | ${t.nome} | ${t.fps} | ${ms(t.quadro_p50_ms)} / ${ms(t.quadro_p95_ms)} / ${ms(t.quadro_p99_ms)} | ${ms(t.longas_max_ms)} | ${t.longas_n} (${t.longas_por_min ?? '-'}) | ${naTela} | ${ms(t.desenho_da_vida_ms.p95)} / ${ms(t.desenho_da_vida_ms.max)} | ${avisos ? `${ms(avisos.p95)} / ${ms(avisos.max)}` : '-'} | ${t.marcas_desenhadas ?? '-'} / ${t.ondas_desenhadas ?? '-'} |`)
       }
     }
-    saida.push('', 'Envios: o "envio com vida" é a mensagem inteira que leva o campo `vida` (a meta de 1,5 KB é sobre ela); "só a vida" é o campo sozinho. Contados na chegada ao repasse da LAN de mentira (relógio do Node).', '')
-    saida.push('| Trecho | Jogadora | cena | envios com vida no pior segundo | segundos acima de 5 | envios (todos) no pior segundo | envio com vida, gzip médio / p95 / máx | só a vida, gzip p95 | maior envio (gzip) | figurantes novos por segundo |', '|---|---|---|---|---|---|---|---|---|---|')
+    saida.push('', 'Envios: o "envio com vida" é a mensagem inteira que leva o campo `vida` (a meta de 1,5 KB é sobre ela); "só a vida" é o campo sozinho. "Na chegada" conta no repasse da LAN de mentira (relógio do Node); "na saída" conta no carimbo do mestre (`Date.now()` quando a mensagem sai), que é a meta. "Partes nos maiores" são os campos que mais pesam nos 5% maiores envios com vida (JSON cru).', '')
+    saida.push('| Trecho | Jogadora | cena | envios com vida no pior segundo (chegada / saída) | segundos acima de 5 (saída) | envios (todos) no pior segundo | envio com vida, gzip médio / p95 / máx | só a vida, gzip p95 | maior envio (gzip) | partes nos maiores | figurantes novos por segundo |', '|---|---|---|---|---|---|---|---|---|---|---|')
     for (const [rotulo, j] of trechos) {
-      for (const e of j.envios) saida.push(`| ${rotulo} | ${e.jogadora} | ${e.cena} | ${e.vida_por_segundo_max} | ${e.segundos_acima_da_meta} | ${e.envios_por_segundo_max ?? '-'} | ${kb(e.vida_gzip_bytes.media)} / ${kb(e.vida_gzip_bytes.p95)} / ${kb(e.vida_gzip_bytes.max)} | ${kb(e.vida_campo_gzip_bytes ? e.vida_campo_gzip_bytes.p95 : null)} | ${kb(e.maior_envio_gzip_bytes)} | ${rotulo.startsWith('pico') ? e.novos_por_segundo.join(' ') : '-'} |`)
+      for (const e of j.envios) saida.push(`| ${rotulo} | ${e.jogadora} | ${e.cena} | ${e.vida_por_segundo_max} / ${e.vida_na_saida_por_segundo_max ?? '-'} | ${e.segundos_acima_da_meta_na_saida ?? '-'} | ${e.envios_por_segundo_max ?? '-'} | ${kb(e.vida_gzip_bytes.media)} / ${kb(e.vida_gzip_bytes.p95)} / ${kb(e.vida_gzip_bytes.max)} | ${kb(e.vida_campo_gzip_bytes ? e.vida_campo_gzip_bytes.p95 : null)} | ${kb(e.maior_envio_gzip_bytes)} | ${e.partes_nos_maiores_bytes ? Object.entries(e.partes_nos_maiores_bytes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${(v / 1024).toFixed(1)} KB`).join(', ') : '-'} | ${rotulo.startsWith('pico') ? e.novos_por_segundo.join(' ') : '-'} |`)
     }
     saida.push('', '| Trecho | tique p95 / máx | cones p95 / máx |', '|---|---|---|')
     for (const [rotulo, j] of trechos) saida.push(`| ${rotulo} | ${ms(j.tique_ms.p95)} / ${ms(j.tique_ms.max)} | ${ms(j.cones_ms.p95)} / ${ms(j.cones_ms.max)} |`)
+    if (Array.isArray(ro.repasse)) saida.push('', `Atraso do repasse (chegada no Node menos saída no mestre, envios com vida): ${ro.repasse.map((x) => `${x.jogadora} p50 ${ms(x.atraso_ms.p50)} / p95 ${ms(x.atraso_ms.p95)} / máx ${ms(x.atraso_ms.max)} (${x.saidas} saídas, ${x.chegadas} chegadas)`).join('; ')}.`)
     saida.push('', '**Metas**', '')
     for (const m of ro.metas) saida.push(`- ${m.passou ? 'PASSA' : '**REPROVA**'}: ${m.meta} (${m.valor})`)
     saida.push('', `Prints (depois de cada janela, do mestre e da 1ª jogadora medida): ${ro.janelas.flatMap((j) => Object.values(j.prints).map((p) => `[${p}](${p})`)).join(', ')}.`)

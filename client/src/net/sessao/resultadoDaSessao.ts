@@ -239,6 +239,12 @@ export interface HostResult {
    */
   waitsChanged?: true
   /**
+   * GENTE DE FUNDO (R0.3, auditoria de 14/12): uma tela saiu com a vida do tique de antes para uma vista que já mudou
+   * (`net/vidaNoHost.ts`). A ponte difunde de novo depois de `VIDA_FEITA_SERVE_MS`, para a vista nova chegar mesmo
+   * com o relógio da vida parado.
+   */
+  vidaPorAcertar?: true
+  /**
    * TELA RECUSADA (análise 18/11/2026, 2.2): a tela deste jogador descartou o
    * snapshot por um campo torto e ficou parada. O integrador avisa o mestre
    * (um aviso por jogador em `VIEW_REJECTED_MIN_INTERVAL_MS`).

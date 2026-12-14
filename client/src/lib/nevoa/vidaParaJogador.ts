@@ -10,12 +10,23 @@
  * Nada sai do que ela não vê: guarda em sala secreta fechada, em zona oculta, sob teto, fora da visão, em outra cena
  * ou em camada apagada não manda cone, marca nem onda, e a mesa com ele escondido manda as mesmas mensagens que a
  * mesa sem ele (`net/hostSession.vidaSecreta.test.ts`). Puro: quem chama é `net/vidaNoHost.ts`.
+ *
+ * A GEOMETRIA DELA (auditoria de 14/12): o cone e a onda que ela recebe são refeitos sobre o mapa do recorte dela (as
+ * paredes que ela conhece, sem o que mora na zona oculta e com a porta secreta como parede), e cortados só pela visão e
+ * pelo teto. A zona oculta é chão para ela (0.6.39): cortar na borda da zona, ou usar o cone e a onda do mestre (que
+ * param nas paredes da tenda), desenharia a forma da zona. A onda vai sem o alcance e sem o custo absoluto: o custo
+ * conta a partir da primeira casa que ela vê, e a onda de outro piso, ou nascida em sala secreta fechada ou em zona
+ * oculta, não vai.
  */
 import type { MapData, RegionPoint } from '../../types/map'
 import type { ConeDaFicha } from '../vida/cones'
 import type { AvisosDaCena } from '../vida/tiro'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
 import { pointInRing } from '../floorContour'
+import { watchConePolygon } from '../npcWatch'
+import { type Segment, visionSegments } from '../visibility'
+import { ABERTURA_DO_CONE_GRAUS, ALCANCE_DO_CONE_CASAS } from '../vida/cones'
+import { ondaDoBarulho } from '../vida/ouvir'
 import { POSICAO_POR_CASA } from './genteParaJogador'
 import { activeConcealZones } from './salaSecreta'
 import type { PlayerMapView } from './tiposDaVista'
@@ -40,6 +51,8 @@ export interface EntradaDaVidaParaJogador {
   ondaJaMandada: (id: number) => boolean
   /** O mapa do piso dela nesta cena (as zonas ocultas). */
   mapa: MapData
+  /** O piso dela: cone e onda de outro piso não vão. */
+  piso: number
   /** O recorte dela agora: o mapa recortado (as fichas que ela vê), a visão, os tetos e as salas secretas fechadas. */
   vista: Pick<PlayerMapView, 'map' | 'vision' | 'roofs' | 'closedSecretRooms'>
   zonaReveladaAEla: (zoneId: string) => boolean
@@ -64,6 +77,24 @@ export function pontoAVistaDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vist
     if (vista.closedSecretRooms.some((s) => pointInRing(p, s.points))) return false
     return !zonas.some((zona) => pointInRing(p, zona.points) && !zona.reveladas.has(cellKeyAt(p)))
   }
+}
+
+/**
+ * "Este ponto está no chão que ela vê": a visão dela menos o teto. Sem a zona oculta nem a sala secreta fechada: para
+ * ela as duas são chão (ou parede, a borda disfarçada), e cortar o cone ou a onda nelas desenharia a forma delas.
+ */
+function noChaoQueElaVe(vista: EntradaDaVidaParaJogador['vista']): (p: RegionPoint) => boolean {
+  return (p) => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
+    if (!vista.vision.some((anel) => anel.length >= 3 && pointInRing(p, anel))) return false
+    return !vista.roofs.some((teto) => pointInRing(p, teto))
+  }
+}
+
+/** A onda nascida aqui conta um segredo: sala secreta fechada ou zona oculta que não foi revelada a ela. */
+function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
+  const zonas = activeConcealZones(e.mapa).filter((zona) => !e.zonaReveladaAEla(zona.id))
+  return (p) => e.vista.closedSecretRooms.some((s) => pointInRing(p, s.points)) || zonas.some((zona) => pointInRing(p, zona.points))
 }
 
 const noFio = (px: number, grid: number): number => Math.round((px * POSICAO_POR_CASA) / grid)
@@ -104,15 +135,26 @@ function coneEnxuto(fio: readonly number[]): number[] {
   return sai
 }
 
-/** O cone cortado pela vista dela, no fio; `null` se não sobra cone. */
-function coneCortado(cone: ConeDaFicha, ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
-  const [ox = Number.NaN, oy = Number.NaN] = cone.pontos
-  if (!ve({ x: ox, y: oy })) return null
+/** Os segmentos que podem cortar um cone com o olho em `olho` (o `watchConePolygon` testa cada raio contra todos). */
+function segmentosPerto(segmentos: readonly Segment[], olho: RegionPoint, alcance: number): Segment[] {
+  return segmentos.filter((s) => Math.max(s.x1, s.x2) >= olho.x - alcance && Math.min(s.x1, s.x2) <= olho.x + alcance && Math.max(s.y1, s.y2) >= olho.y - alcance && Math.min(s.y1, s.y2) <= olho.y + alcance)
+}
+
+/**
+ * O cone dela, no fio; `null` se não sobra cone. O olho é a ficha como ela a recebe; o arco é refeito sobre as paredes
+ * que ela conhece (`segmentos`), e cada raio para no primeiro ponto (a cada meia casa) fora do chão que ela vê.
+ */
+function coneCortado(cone: ConeDaFicha, olho: RegionPoint, segmentos: readonly Segment[], ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
+  const ox = olho.x
+  const oy = olho.y
+  const alcance = ALCANCE_DO_CONE_CASAS * grid
+  const watch = { direcao: (cone.ang * 180) / Math.PI, abertura: ABERTURA_DO_CONE_GRAUS, alcance: ALCANCE_DO_CONE_CASAS }
+  const arco = watchConePolygon(olho, watch, grid, segmentosPerto(segmentos, olho, alcance))
   const fio = [noFio(ox, grid), noFio(oy, grid)]
   const passo = PASSO_DO_CORTE_CASAS * grid
-  for (let i = 2; i + 1 < cone.pontos.length; i += 2) {
-    const px = cone.pontos[i] ?? ox
-    const py = cone.pontos[i + 1] ?? oy
+  for (let i = 1; i < arco.length; i += 1) {
+    const px = arco[i]?.x ?? ox
+    const py = arco[i]?.y ?? oy
     const comprimento = Math.hypot(px - ox, py - oy)
     let ate = comprimento
     for (let d = passo; d < comprimento + passo; d += passo) {
@@ -127,9 +169,33 @@ function coneCortado(cone: ConeDaFicha, ve: (p: RegionPoint) => boolean, grid: n
   return fio.length >= 6 ? coneEnxuto(fio) : null
 }
 
-/** A onda só nas casas que ela vê, numa caixa cortada nelas; `null` se nenhuma casa à vista. */
-function ondaCortada(onda: AvisosDaCena['ondas'][number]['onda'], ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
+/** A caixa da onda (o alcance em volta da origem) toca algum anel da visão dela: sem isso, nem se refaz a onda. */
+function ondaPerto(origem: RegionPoint, alcanceCasas: number, vision: readonly (readonly RegionPoint[])[], grid: number): boolean {
+  const r = (Math.ceil(alcanceCasas) + 1) * grid
+  return vision.some((anel) => {
+    let x1 = Number.POSITIVE_INFINITY
+    let x2 = Number.NEGATIVE_INFINITY
+    let y1 = Number.POSITIVE_INFINITY
+    let y2 = Number.NEGATIVE_INFINITY
+    for (const p of anel) {
+      x1 = Math.min(x1, p.x)
+      x2 = Math.max(x2, p.x)
+      y1 = Math.min(y1, p.y)
+      y2 = Math.max(y2, p.y)
+    }
+    return x2 >= origem.x - r && x1 <= origem.x + r && y2 >= origem.y - r && y1 <= origem.y + r
+  })
+}
+
+/**
+ * A onda dela: refeita sobre o mapa do recorte dela (`mapaDela`), só nas casas que ela vê, numa caixa cortada nelas;
+ * `null` se nenhuma casa à vista. O custo conta da primeira casa que ela vê (a menor fica 0), e no lugar do alcance vai o
+ * maior custo mais 1: nada diz de onde veio o som nem até onde ele iria.
+ */
+function ondaCortada(o: AvisosDaCena['ondas'][number], mapaDela: MapData, ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
+  const onda = ondaDoBarulho(mapaDela, o.onda.origem, o.onda.alcance, o.piso)
   const vistas: number[] = []
+  let menor = Number.POSITIVE_INFINITY
   let c1 = Number.POSITIVE_INFINITY
   let c2 = Number.NEGATIVE_INFINITY
   let l1 = Number.POSITIVE_INFINITY
@@ -141,6 +207,7 @@ function ondaCortada(onda: AvisosDaCena['ondas'][number]['onda'], ve: (p: Region
     const l = onda.linha + Math.floor(i / onda.largura)
     if (!ve({ x: (c + 0.5) * grid, y: (l + 0.5) * grid })) continue
     vistas.push(i)
+    menor = Math.min(menor, custo)
     c1 = Math.min(c1, c)
     c2 = Math.max(c2, c)
     l1 = Math.min(l1, l)
@@ -149,12 +216,15 @@ function ondaCortada(onda: AvisosDaCena['ondas'][number]['onda'], ve: (p: Region
   if (vistas.length === 0) return null
   const largura = c2 - c1 + 1
   const custos = new Array<number>(largura * (l2 - l1 + 1)).fill(-1)
+  let maior = 0
   for (const i of vistas) {
     const c = onda.coluna + (i % onda.largura)
     const l = onda.linha + Math.floor(i / onda.largura)
-    custos[(l - l1) * largura + (c - c1)] = Math.round(onda.custo[i] ?? 0)
+    const relativo = Math.round((onda.custo[i] ?? menor) - menor)
+    maior = Math.max(maior, relativo)
+    custos[(l - l1) * largura + (c - c1)] = relativo
   }
-  return [c1, l1, largura, onda.alcance, ...custos]
+  return [c1, l1, largura, maior + 1, ...custos]
 }
 
 export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlemDaGente {
@@ -163,11 +233,16 @@ export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlem
   const ondasMandadas: number[] = []
   if (grid <= 0 || (e.cones.length === 0 && e.avisos.marcas.length === 0 && e.avisos.ondas.length === 0)) return { avisos, ondasMandadas }
   const ve = pontoAVistaDela(e)
+  const veOChao = noChaoQueElaVe(e.vista)
   const fichasQueEla = new Map(e.vista.map.tokens.map((t) => [t.id, t]))
+  // As paredes que ela conhece (o mapa do recorte dela), uma vez por tela.
+  let segmentos: Segment[] | null = null
   const cones: number[][] = []
   for (const cone of e.cones) {
-    if (!fichasQueEla.has(cone.tokenId)) continue
-    const fio = coneCortado(cone, ve, grid)
+    const olho = fichasQueEla.get(cone.tokenId)
+    if (olho === undefined || cone.piso !== e.piso || !ve(olho)) continue
+    segmentos ??= visionSegments(e.vista.map)
+    const fio = coneCortado(cone, olho, segmentos, veOChao, grid)
     if (fio !== null) cones.push(fio)
   }
   // A ordem do mestre não conta nada: os cones vão em ordem de posição.
@@ -181,9 +256,10 @@ export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlem
   marcas.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
   if (marcas.length > 0) avisos.marcas = marcas
   const ondas: number[][] = []
+  const escondido = lugarEscondidoDela(e)
   for (const o of e.avisos.ondas) {
-    if (e.ondaJaMandada(o.id)) continue
-    const fio = ondaCortada(o.onda, ve, grid)
+    if (e.ondaJaMandada(o.id) || o.piso !== e.piso || escondido(o.onda.origem) || !ondaPerto(o.onda.origem, o.onda.alcance, e.vista.vision, grid)) continue
+    const fio = ondaCortada(o, e.vista.map, veOChao, grid)
     if (fio === null) continue
     ondas.push(fio)
     ondasMandadas.push(o.id)

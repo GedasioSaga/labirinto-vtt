@@ -11,6 +11,7 @@ import { hazardEntryLine } from '../../lib/hazards'
 import type { ToastSink } from '../avisosDaPonte'
 import type { AreaTriggerEntryNotice, HazardEntryNotice, HostResult, HostSession, HostWorld, MapChangeCause, PartesDoBroadcast } from '../hostSession'
 import { BROADCAST_THROTTLE_MS, GUARD_SIGHTING_TOAST_MS, PLAYER_JOINED_TOAST_MS } from './limitesDaPonte'
+import { VIDA_FEITA_SERVE_MS } from '../vidaNoHost'
 import { frozenTravelLine } from './textosDaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
@@ -109,6 +110,7 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     const current = world()
     const result = session.broadcast(current, partes)
     void dispatch(result)
+    if (result.vidaPorAcertar === true) armarAcertoDaVida()
     for (const clientId of result.recortesAdiados ?? []) telasAdiadas.add(clientId)
     if (telasAdiadas.size > 0 && proximaTelaAdiada === null) proximaTelaAdiada = setTimeout(mandarTelaAdiada, 0)
     // SONS AO VIVO: o mestre pode ter levado uma ficha de cena pelo editor (ou trocado a cena da TV):
@@ -207,6 +209,20 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     scheduleBroadcast()
     notifyPlayersIfChanged()
     armWaitTimer()
+  }
+
+  /**
+   * VIDA POR ACERTAR (R0.3, auditoria de 14/12): uma tela levou a vida do tique de antes para uma vista que já mudou.
+   * Com o relógio da vida parado, nada mais a refaria: difunde de novo depois de `VIDA_FEITA_SERVE_MS`, quando a
+   * vista nova vence (`net/vidaNoHost.ts`). Com o relógio andando, o tique chega antes e este broadcast não manda nada.
+   */
+  let acertoDaVida: ReturnType<typeof setTimeout> | null = null
+  const armarAcertoDaVida = () => {
+    if (acertoDaVida !== null) return
+    acertoDaVida = setTimeout(() => {
+      acertoDaVida = null
+      scheduleBroadcast()
+    }, VIDA_FEITA_SERVE_MS)
   }
 
   const scheduleBroadcast = () => {

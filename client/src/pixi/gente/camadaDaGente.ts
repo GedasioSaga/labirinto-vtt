@@ -77,6 +77,11 @@ export interface CamadaDaGente {
   readonly quantas: number
   /** Quantos cones estão desenhados agora. */
   readonly quantosCones: number
+  /** Só com a sonda ligada: o pedaço de cada `mostrar` gasto nos cones, nas marcas e nas ondas (ms). */
+  readonly avisosMs: number[]
+  /** Quantas marcas e quantas ondas novas chegaram e foram desenhadas desde o começo (a medida do R0.3). */
+  readonly marcasDesenhadas: number
+  readonly ondasDesenhadas: number
 }
 
 export interface OpcoesDaCamadaDaGente {
@@ -151,6 +156,9 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   let ultimoMostrarMs = 0
   let conesDesenhados = 0
   const mostrarMs: number[] = []
+  const avisosMs: number[] = []
+  let marcasDesenhadas = 0
+  let ondasDesenhadas = 0
 
   const ligar = (): void => {
     if (ligado) return
@@ -254,6 +262,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
         sprite.position.set(m.x, m.y)
         marcasNo.addChild(sprite)
         marcas.set(m.id, { sprite, deX: m.x, deY: m.y, paraX: m.x, paraY: m.y, desde: t, nasceu: t })
+        marcasDesenhadas += 1
         continue
       }
       const k = Math.min(1, (t - antes.desde) / deslizeMs)
@@ -297,6 +306,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
       sprite.scale.set(casa)
       ondasNo.addChild(sprite)
       ondas.set(onda.id, { onda, nasceu: t, tela, pixels: q === null ? null : q.createImageData(onda.largura, onda.altura), fonte, sprite })
+      ondasDesenhadas += 1
     }
   }
 
@@ -312,6 +322,13 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     get quantosCones() {
       return conesDesenhados
     },
+    avisosMs,
+    get marcasDesenhadas() {
+      return marcasDesenhadas
+    },
+    get ondasDesenhadas() {
+      return ondasDesenhadas
+    },
     mostrar(vida, novaCasa) {
       const comeco = performance.now()
       const t = agora()
@@ -319,9 +336,11 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
       if (ultimoTique !== null) deslizeMs = Math.min(DESLIZE_MAX_MS, Math.max(DESLIZE_MIN_MS, t - ultimoTique))
       ultimoTique = vida.gente.length > 0 ? t : null
       mostrarGente(vida.gente, t)
+      const comecoDosAvisos = performance.now()
       mostrarMarcas(vida.marcas, t)
       mostrarCones(vida.cones)
       mostrarOndas(vida.ondas, t)
+      if (SONDA_LIGADA) avisosMs.push(performance.now() - comecoDosAvisos)
       if (pessoas.size > 0 || marcas.size > 0 || ondas.size > 0) ligar()
       ultimoMostrarMs = performance.now() - comeco
       if (SONDA_LIGADA) mostrarMs.push(ultimoMostrarMs)

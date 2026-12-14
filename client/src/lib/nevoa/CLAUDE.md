@@ -59,12 +59,21 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   `net/hostSession.vidaSecreta.test.ts` (no molde do `zonaOculta.test.ts`).
 - `vidaParaJogador.ts` (R0.3): o resto da `vida` que vai à jogadora, com o mesmo ponto à vista do
   `genteParaJogador` (`pontoAVistaDela`: visão, menos teto, sala secreta fechada e zona oculta não revelada).
-  - Cone: só da ficha que está no recorte dela e com o olho à vista; cada raio para no primeiro ponto (a cada meia
-    casa) que ela não vê. Em 1/16 de casa, em ordem de posição.
+  - **A geometria dela (auditoria de 14/12):** o cone e a onda são REFEITOS sobre o mapa do recorte dela
+    (`vista.map`: as paredes que ela conhece, sem o que mora na zona oculta, porta secreta como parede) e cortados só
+    pela visão e pelo teto (`noChaoQueElaVe`). Nunca use o cone ou a onda do mestre nem corte na borda da zona ou da
+    sala secreta: os dois desenhariam a forma delas (a zona oculta é chão, 0.6.39).
+  - Cone: só da ficha que está no recorte dela, no piso dela e com o olho à vista; o arco sai do `watchConePolygon`
+    com o ângulo do mestre (`ConeDaFicha.ang`), e cada raio para no primeiro ponto (a cada meia casa) que ela não vê.
+    Em 1/16 de casa, em ordem de posição.
   - Marca "?"/"!": só sobre a ficha que ela vê.
-  - Onda do barulho: só as casas que ela vê, numa caixa cortada nelas, e cada onda uma vez (`ondaJaMandada`; quem
-    lembra é `net/vidaNoHost.ts`). A página anima sozinha.
-  - Prova: os casos do cone e da marca em `net/hostSession.vidaSecreta.test.ts`.
+  - Onda do barulho: só do piso dela, nunca a que nasce em sala secreta fechada ou em zona oculta não revelada
+    (`lugarEscondidoDela`). Só as casas que ela vê, numa caixa cortada nelas, com o custo contado da primeira casa
+    que ela vê (a menor fica 0) e, no lugar do alcance, o maior custo mais 1. Cada onda vai uma vez
+    (`ondaJaMandada`; quem lembra é `net/vidaNoHost.ts`). A página anima sozinha.
+  - Prova: os casos do cone e da marca em `net/hostSession.vidaSecreta.test.ts` e o bloco "depois da auditoria do
+    R0.3" (a mesa com a tenda e a mesma sem ela dão a ela o mesmo cone e a mesma onda; piso; origem escondida;
+    custo relativo).
 
 ## As fases de `recorteDoGrupo`
 

@@ -54,6 +54,12 @@ const SAIDA = process.env.LAB_DES_SAIDA ?? ''
 /** Duração de cada janela (s). 60 na medida; menos para depurar (`LAB_ROTINA_JANELA_S=10`). */
 const JANELA_S = Math.max(4, Number(process.env.LAB_ROTINA_JANELA_S ?? '60'))
 const JANELAS = 3
+/**
+ * O tiro do pico, em casas: maior que o mapa, para os 80 figurantes e as 30 fichas com vida mudarem de destino juntos
+ * (com o alcance comum, de 24 casas, só uns 50 e 9 a 10 ouviam; pedido da auditoria de 14/12).
+ */
+const ALCANCE_QUE_TODOS_OUVEM = 400
+
 /** O pico do tiro: 10 s no começo da 2ª janela (metade dela, se a janela for curta, na depuração). */
 const PICO_S = Math.min(10, Math.floor(JANELA_S / 2))
 const PORTAS_POR_JANELA = 5
@@ -123,6 +129,9 @@ interface CamadaNaSonda {
   mostrarMs: number[]
   quantas: number
   quantosCones: number
+  avisosMs?: number[]
+  marcasDesenhadas?: number
+  ondasDesenhadas?: number
   container: { children: Array<{ children: SpriteNaSonda[] }> }
 }
 interface MundoNaSonda {
@@ -142,7 +151,7 @@ interface PortaNaSonda {
   kind: string
 }
 interface SondaDaRotina {
-  vidaStore?: { getState: () => { tiro: (origem: { x: number; y: number }, opcoes?: { sceneId?: string }) => { gente: number; fichas: number }; gente: Map<string, unknown[]>; cones: Map<string, unknown[]> } }
+  vidaStore?: { getState: () => { tiro: (origem: { x: number; y: number }, opcoes?: { sceneId?: string; alcance?: number }) => { gente: number; fichas: number }; gente: Map<string, unknown[]>; cones: Map<string, unknown[]> } }
   medidasDaVida?: { tiqueMs: number[]; conesMs: number[]; ouvirMs: number[] }
   vidaMestre?: CamadaNaSonda
   vidaJogador?: CamadaNaSonda
@@ -154,6 +163,44 @@ interface SondaDaRotina {
 interface JanelaDaRotina {
   __des: Des
   __labSonda?: SondaDaRotina
+  /** Mestre: a saída de cada envio com a vida (`carimbarASaida`). */
+  __saidasDaVida?: Array<[number, string]>
+}
+
+/**
+ * Embrulha o `net_send` do mestre (o `__apParaJogador` da LAN de mentira, lido a cada envio): anota a saída de cada
+ * envio com a `vida` no relógio do mestre, antes do vaivém do repasse. Só procura o texto: nada de `JSON.parse` no mestre.
+ */
+async function carimbarASaida(mestre: Page): Promise<void> {
+  const embrulhou = await mestre.evaluate(() => {
+    const original = window.__apParaJogador
+    if (original === undefined) return false
+    const saidas: Array<[number, string]> = []
+    ;(window as unknown as JanelaDaRotina).__saidasDaVida = saidas // as: o registro pendura no window
+    const embrulho = (clientId: string, texto: string): void => {
+      if (texto.includes('"vida":{')) saidas.push([Date.now(), clientId])
+      original(clientId, texto)
+    }
+    window.__apParaJogador = embrulho
+    return window.__apParaJogador === embrulho
+  })
+  if (!embrulhou) throw new Error('o net_send do mestre (__apParaJogador) não pôde ser embrulhado para o carimbo de saída')
+}
+
+async function lerSaidas(mestre: Page): Promise<SaidaDoMestre[]> {
+  return mestre.evaluate(() => (window as unknown as JanelaDaRotina).__saidasDaVida ?? []) // as: o registro pendura no window
+}
+
+/**
+ * O atraso do repasse (chegada no Node menos saída no mestre) de cada envio com a vida, por jogadora. A fila é em ordem
+ * por conexão; as listas se alinham pelo fim (o começo pode ter saídas de antes do fio escutar a jogadora).
+ */
+function atrasoDoRepasse(fio: Fio, saidas: readonly SaidaDoMestre[], clientId: string) {
+  const chegadas = fio.envios.filter((e) => e.vida && e.clientId === clientId).map((e) => e.t)
+  const daSaida = saidas.filter(([, c]) => c === clientId).map(([t]) => t)
+  const n = Math.min(chegadas.length, daSaida.length)
+  const atrasos = Array.from({ length: n }, (_, i) => chegadas[chegadas.length - n + i] - daSaida[daSaida.length - n + i])
+  return { saidas: daSaida.length, chegadas: chegadas.length, atraso_ms: resumo(atrasos) }
 }
 
 /** Roda antes de qualquer script da página: o tempo de cada quadro (rAF) e as tarefas longas. */
@@ -223,6 +270,10 @@ async function trecho(p: Pagina, de: Marca, ate: Marca) {
         intervalos,
         longas,
         mostrar: (sonda?.[k]?.mostrarMs ?? []).slice(a.mostrar, b.mostrar),
+        // Os cones, as marcas e as ondas: o mesmo `mostrar`, um número por chamada (pixi/gente/camadaDaGente.ts).
+        avisos: (sonda?.[k]?.avisosMs ?? []).slice(a.mostrar, b.mostrar),
+        marcasDesenhadas: sonda?.[k]?.marcasDesenhadas ?? -1,
+        ondasDesenhadas: sonda?.[k]?.ondasDesenhadas ?? -1,
         tique: (m?.tiqueMs ?? []).slice(a.tique, b.tique),
         cones: (m?.conesMs ?? []).slice(a.cones, b.cones),
         ouvir: (m?.ouvirMs ?? []).slice(a.ouvir, b.ouvir),
@@ -247,9 +298,15 @@ async function trecho(p: Pagina, de: Marca, ate: Marca) {
       longas_n: lido.longas.length,
       longas_max_ms: r1(Math.max(0, ...lido.longas)),
       longas_ms: lido.longas.map((d) => Math.round(d)),
+      // Tarefas longas (> 50 ms, a API do navegador) por minuto do trecho.
+      longas_por_min: r1((lido.longas.length * 60_000) / Math.max(1, dur)),
       cpu_ms_por_s: r1((delta('TaskDuration') * 1000) / Math.max(1, dur)),
       script_ms_por_s: r1((delta('ScriptDuration') * 1000) / Math.max(1, dur)),
       desenho_da_vida_ms: resumo(lido.mostrar),
+      desenho_dos_cones_e_avisos_ms: resumo(lido.avisos),
+      // Desde a abertura da página: as marcas e as ondas que chegaram e a camada desenhou.
+      marcas_desenhadas: lido.marcasDesenhadas,
+      ondas_desenhadas: lido.ondasDesenhadas,
     },
     tique: lido.tique,
     cones: lido.cones,
@@ -334,6 +391,30 @@ interface Envio {
   vidaGzip: number
   /** Figurantes com número novo neste envio (o número não estava na lista anterior dela). */
   novos: number
+  /** Só no envio com vida: os bytes (JSON, antes do gzip) de cada pedaço da mensagem (`map.tokens`, `vision`...). */
+  partes: Record<string, number> | null
+}
+
+/** Os pedaços de um envio com vida e o tamanho de cada um no JSON: diz o que pesa no envio além da vida. */
+function partesDoEnvio(lida: unknown): Record<string, number> {
+  const partes: Record<string, number> = {}
+  const somar = (nome: string, valor: unknown): void => {
+    partes[nome] = (partes[nome] ?? 0) + Buffer.byteLength(JSON.stringify(valor) ?? '')
+  }
+  if (typeof lida !== 'object' || lida === null) return partes
+  for (const [chave, valor] of Object.entries(lida)) {
+    if (chave === 'type' || chave === 'rev' || chave === 'base') continue
+    if (chave !== 'map' || typeof valor !== 'object' || valor === null) {
+      somar(chave, valor)
+      continue
+    }
+    for (const [sub, v] of Object.entries(valor)) {
+      if (sub === 'items' && typeof v === 'object' && v !== null) for (const [lista, mudanca] of Object.entries(v)) somar(`map.items.${lista}`, mudanca)
+      else if (sub === 'set' && typeof v === 'object' && v !== null) for (const [campoDoMapa, mudanca] of Object.entries(v)) somar(`map.set.${campoDoMapa}`, mudanca)
+      else somar(`map.${sub}`, v)
+    }
+  }
+  return partes
 }
 interface EsperaDaPorta {
   wallId: string
@@ -414,7 +495,7 @@ function criarFio() {
         resolver({ ok: tipo === 'token.move.accepted', x: Number(campo(ler(), 'x')), y: Number(campo(ler(), 'y')), motivo: String(campo(ler(), 'reason') ?? '') })
       }
     }
-    envios.push({ t, clientId, tipo, bytes: Buffer.byteLength(texto), gzip: gzipSync(texto).length, vida, vidaGzip, novos })
+    envios.push({ t, clientId, tipo, bytes: Buffer.byteLength(texto), gzip: gzipSync(texto).length, vida, vidaGzip, novos, partes: vida ? partesDoEnvio(ler()) : null })
   }
   const diagnostico = () => ({ amostra_da_vida: amostraDaVida, numeros_distintos: Object.fromEntries(Array.from(numerosVistos, ([c, s]) => [c, s.size])) })
   return { envios, portas, respostas, anotar, falhas, diagnostico }
@@ -435,11 +516,28 @@ function escutar(ws: WebSocketRoute, clientId: string, fio: Fio): void {
   }
 }
 
+/** A média de bytes (JSON) de cada pedaço nos envios dados, do maior para o menor. */
+function mediaDasPartes(envios: readonly Envio[]): Record<string, number> {
+  const soma = new Map<string, number>()
+  for (const e of envios) for (const [nome, b] of Object.entries(e.partes ?? {})) soma.set(nome, (soma.get(nome) ?? 0) + b)
+  const n = Math.max(1, envios.length)
+  return Object.fromEntries(Array.from(soma, ([nome, b]): [string, number] => [nome, Math.round(b / n)]).sort((a, b) => b[1] - a[1]))
+}
+
+/**
+ * Carimbo de SAÍDA no mestre: cada `net_send` com a `vida`, no relógio da página do mestre (`Date.now()`, o mesmo
+ * relógio do Node nesta máquina), antes de cruzar o repasse da LAN de mentira (`exposeFunction`, um vaivém do CDP).
+ */
+type SaidaDoMestre = [t: number, clientId: string]
+
 /** O que saiu para uma jogadora entre dois instantes do Node, por segundo. */
-function enviosDoTrecho(fio: Fio, clientId: string, de: number, ate: number) {
+function enviosDoTrecho(fio: Fio, clientId: string, de: number, ate: number, saidas: readonly SaidaDoMestre[]) {
   const segundos = Math.max(1, Math.round((ate - de) / 1000))
   const doTrecho = fio.envios.filter((e) => e.clientId === clientId && e.t >= de && e.t < ate)
   const comVida = doTrecho.filter((e) => e.vida)
+  const vidaNaSaidaPorSegundo = Array.from({ length: segundos }, () => 0)
+  for (const [t, c] of saidas) if (c === clientId && t >= de && t < ate) vidaNaSaidaPorSegundo[Math.min(segundos - 1, Math.floor((t - de) / 1000))] += 1
+  const ordenados = [...comVida].sort((a, b) => b.gzip - a.gzip)
   const vidaPorSegundo = Array.from({ length: segundos }, () => 0)
   const todosPorSegundo = Array.from({ length: segundos }, () => 0)
   const novosPorSegundo = Array.from({ length: segundos }, () => 0)
@@ -459,9 +557,18 @@ function enviosDoTrecho(fio: Fio, clientId: string, de: number, ate: number) {
   return {
     envios_n: doTrecho.length,
     vida_n: comVida.length,
+    /** Contados na CHEGADA ao repasse (relógio do Node): somam o atraso variável do vaivém do CDP. */
     vida_por_segundo_max: Math.max(0, ...vidaPorSegundo),
     segundos_acima_da_meta: vidaPorSegundo.filter((n) => n > META.vidaPorSegundo).length,
     vida_por_segundo: vidaPorSegundo,
+    /** Contados na SAÍDA do mestre (o `net_send`): é o que o mestre manda. A meta dos 5 por segundo lê este. */
+    vida_na_saida_por_segundo_max: Math.max(0, ...vidaNaSaidaPorSegundo),
+    segundos_acima_da_meta_na_saida: vidaNaSaidaPorSegundo.filter((n) => n > META.vidaPorSegundo).length,
+    vida_na_saida_por_segundo: vidaNaSaidaPorSegundo,
+    vida_na_saida_n: vidaNaSaidaPorSegundo.reduce((s, n) => s + n, 0),
+    /** O que pesa no envio com vida: bytes de cada pedaço (JSON), na média e nos 5% maiores (pelo gzip). */
+    partes_media_bytes: mediaDasPartes(comVida),
+    partes_nos_maiores_bytes: mediaDasPartes(ordenados.slice(0, Math.max(1, Math.ceil(ordenados.length * 0.05)))),
     /** O envio inteiro que leva a `vida` (a meta de 1,5 KB é sobre ele). */
     vida_gzip_bytes: resumo(comVida.map((e) => e.gzip)),
     vida_bruto_bytes: resumo(comVida.map((e) => e.bytes)),
@@ -741,6 +848,7 @@ for (const caso of CASOS) {
     const mestrePage = await ctxMestre.newPage()
     mestrePage.on('pageerror', (e) => erros.push(`mestre: ${e.message}`))
     const rede = await mestreAbreAMesa(mestrePage, { arquivos, aventura: AVENTURA_DA_ROTINA, codigo: CODIGO, guardaAsGravacoes: false })
+    await carimbarASaida(mestrePage)
     marco('mestre: mesa aberta')
     const temSonda = await mestrePage.evaluate(() => {
       const s = (window as unknown as JanelaDaRotina).__labSonda // as: a sonda pendura no window
@@ -844,14 +952,15 @@ for (const caso of CASOS) {
           picoInicio = await Promise.all(paginas.map(marcar))
           const cenas = caso.cenas === 2 ? [CENA_A, CENA_B] : [CENA_A]
           tiros = await mestrePage.evaluate(
-            ({ cenas, origem }) => cenas.map((cena) => ({ cena, ...((window as unknown as JanelaDaRotina).__labSonda?.vidaStore?.getState().tiro(origem, { sceneId: cena }) ?? { gente: -1, fichas: -1 }) })), // as: a sonda pendura no window
-            { cenas, origem: centroDoPatio() },
+            ({ cenas, origem, alcance }) => cenas.map((cena) => ({ cena, ...((window as unknown as JanelaDaRotina).__labSonda?.vidaStore?.getState().tiro(origem, { sceneId: cena, alcance }) ?? { gente: -1, fichas: -1 }) })), // as: a sonda pendura no window
+            { cenas, origem: centroDoPatio(), alcance: ALCANCE_QUE_TODOS_OUVEM },
           )
           marco(`tiro no pátio: ${JSON.stringify(tiros)}`)
         }
         if (comPico && s === PICO_S && picoInicio.length > 0) {
           const picoFim = await Promise.all(paginas.map(marcar))
           const telasDoPico = await Promise.all(paginas.map((p, i) => trecho(p, picoInicio[i], picoFim[i])))
+          const saidasDoPico = await lerSaidas(mestrePage)
           pico = {
             janela: n,
             segundos: PICO_S,
@@ -860,7 +969,7 @@ for (const caso of CASOS) {
             tique_ms: resumo(telasDoPico[0].tique),
             cones_ms: resumo(telasDoPico[0].cones),
             telas: telasDoPico.map((x) => x.tela),
-            envios: jogadoras.map((j) => ({ jogadora: j.nome, cena: j.sceneId, ...enviosDoTrecho(fio, j.clientId, picoInicio[0].node, picoFim[0].node) })),
+            envios: jogadoras.map((j) => ({ jogadora: j.nome, cena: j.sceneId, ...enviosDoTrecho(fio, j.clientId, picoInicio[0].node, picoFim[0].node, saidasDoPico) })),
           }
           for (const x of telasDoPico) cenarios.push({ cenario: `pico-${PICO_S}s ${x.tela.nome}`, ...x.tela })
         }
@@ -873,6 +982,7 @@ for (const caso of CASOS) {
       }
       const fim = await Promise.all(paginas.map(marcar))
       const trechos = await Promise.all(paginas.map((p, i) => trecho(p, inicio[i], fim[i])))
+      const saidasDaJanela = await lerSaidas(mestrePage)
       for (const x of trechos) cenarios.push({ cenario: `janela-${n} ${x.tela.nome}`, ...x.tela })
       // Os prints depois da janela: a cópia do canvas não entra na medida.
       const prints: Record<string, string> = {}
@@ -891,7 +1001,7 @@ for (const caso of CASOS) {
         telas: trechos.map((x) => ({ ...x.tela, figurantes_na_tela: resumo(contagens.get(x.tela.nome) ?? []), figurantes_na_tela_min: Math.min(...(contagens.get(x.tela.nome) ?? [0])) })),
         tique_ms: resumo(trechos[0].tique),
         cones_ms: resumo(trechos[0].cones),
-        envios: jogadoras.map((j) => ({ jogadora: j.nome, cena: j.sceneId, ...enviosDoTrecho(fio, j.clientId, inicio[0].node, fim[0].node) })),
+        envios: jogadoras.map((j) => ({ jogadora: j.nome, cena: j.sceneId, ...enviosDoTrecho(fio, j.clientId, inicio[0].node, fim[0].node, saidasDaJanela) })),
         porta: {
           alternada: portasDaJanela.length,
           latencia_ms: resumo(latencias),
@@ -903,6 +1013,8 @@ for (const caso of CASOS) {
       marco(`janela ${n}: ${JSON.stringify(trechos.map((x) => [x.tela.nome, x.tela.fps, x.tela.quadro_p95_ms, x.tela.longas_max_ms]))}`)
     }
     robosAtivos = false
+    const saidasDoCaso = await lerSaidas(mestrePage)
+    const repasse = jogadoras.map((j) => ({ jogadora: j.nome, ...atrasoDoRepasse(fio, saidasDoCaso, j.clientId) }))
     const relatoriosDosRobos = await Promise.all(robos)
     const reconectou = jogadoras.filter((j) => rede.sockets.get(j.clientId) !== sockets.get(j.clientId)).map((j) => j.nome)
 
@@ -930,7 +1042,8 @@ for (const caso of CASOS) {
         metas.push({ meta: `${rotulo} ${t.nome}: nenhuma tarefa >= ${META.longaMs} ms`, valor: t.longas_max_ms, passou: t.longas_max_ms < META.longaMs })
       }
       for (const e of envios) {
-        metas.push({ meta: `${rotulo} ${e.jogadora}: <= ${META.vidaPorSegundo} envios da vida em todo segundo`, valor: e.vida_por_segundo_max, passou: e.vida_por_segundo_max <= META.vidaPorSegundo })
+        // Contados na saída do mestre: a chegada ao repasse soma o atraso do vaivém do CDP (`repasse`, no registro).
+        metas.push({ meta: `${rotulo} ${e.jogadora}: <= ${META.vidaPorSegundo} envios da vida em todo segundo (saída do mestre)`, valor: e.vida_na_saida_por_segundo_max, passou: e.vida_na_saida_por_segundo_max <= META.vidaPorSegundo })
         metas.push({ meta: `${rotulo} ${e.jogadora}: envio da vida p95 <= ${META.gzipP95Bytes} B (gzip)`, valor: e.vida_gzip_bytes.p95, passou: e.vida_gzip_bytes.p95 <= META.gzipP95Bytes })
       }
     }
@@ -943,6 +1056,8 @@ for (const caso of CASOS) {
 
     const navegador = { executavel: process.env.LAB_NAVEGADOR || 'chromium do Playwright', versao: browser.version(), gpu: await gpuDaPagina(mestrePage), nota: NOTA }
     const registro = {
+      // Com janela (`LAB_DES_JANELA=1`) ou sem (headless): o headless pode esconder custo de GPU e de composição.
+      modo_do_navegador: test.info().project.use.headless === false ? 'com janela' : 'headless',
       caso,
       mapa: { nome: `${AVENTURA_DA_ROTINA} (sintético, desempenho/mapaDaRotina.ts)`, lado: `${mapaA.width}x${mapaA.height}`, grade: mapaA.grid, paredes: mapaA.walls.length, salas: mapaA.regions.length, fichas: mapaA.tokens.length, luzes: mapaA.lights.length, gente: (mapaA.gente ?? []).reduce((s, a) => s + a.quantidade, 0), cenas: caso.cenas },
       gpu: navegador.gpu,
@@ -964,6 +1079,8 @@ for (const caso of CASOS) {
         robos: relatoriosDosRobos,
         reconectou,
         falhas_do_fio: fio.falhas.slice(0, 5),
+        /** O atraso do repasse da LAN de mentira em cada envio com a vida: chegada no Node menos saída no mestre. */
+        repasse,
         diagnostico_do_fio: fio.diagnostico(),
         folha,
         metas,

@@ -775,6 +775,8 @@ export interface HostBridge extends RedeDosSons {
   anunciarBatalha(anuncio: { sceneKey: string; transicao?: string; texto?: string }): void
   /** O mestre trocou Dia/Tarde/Noite: snapshot na hora, com o período (e a visão da noite) novos. */
   notifyPeriodoChanged(): void
+  /** O tique da vida (R0.3): a gente, os cones e os avisos novos saem na hora, numa mensagem por jogador. */
+  notifyVidaChanged(): void
   /**
    * TELA DA MESA: a cena que a TV mostra (`tableSceneKey`), ou `null` para ela
    * esperar. Snapshot imediato. Sala fechada: nada.

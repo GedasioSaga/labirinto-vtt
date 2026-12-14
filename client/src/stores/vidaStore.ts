@@ -55,7 +55,13 @@ interface VidaState {
 /** O id da "cena" do mapa solto: fora de aventura só existe o mapa aberto. */
 const MAPA_SOLTO = ''
 
-let relogio: ReturnType<typeof setInterval> | null = null
+let relogio: ReturnType<typeof setTimeout> | null = null
+/**
+ * O TIRO ESPERA O TIQUE (escada do R0.3, degrau 1): com o relógio andando, o tiro conta quem ouviu na hora (a medida e
+ * o retorno) mas só muda a vida no próximo tique. Mudada na hora, a vida saía fora do tique, colada no anterior. A vida
+ * só muda nos tiques, então o tiro feito entre dois tiques parte do mesmo estado que o tique seguinte encontra.
+ */
+let tiroPendente: Pick<VidaState, 'gente' | 'fichas' | 'avisos'> | null = null
 /** Quando foi o último tique, no relógio dos NPCs; `null` = o próximo anda um passo comum. */
 let ultimoTique: number | null = null
 let proximoFigurante = 1
@@ -85,13 +91,34 @@ function acertarRelogio(): void {
   const correr = usePausaDosNpcsStore.getState().pausadaDesde === null && algumaCenaComVida(cenasDaVida())
   if (correr && relogio === null) {
     ultimoTique = null
-    relogio = setInterval(() => useVidaStore.getState().darPasso(), PASSO_DA_VIDA_MS)
+    armarOProximoTique()
   }
   if (!correr && relogio !== null) {
-    clearInterval(relogio)
+    clearTimeout(relogio)
     relogio = null
+    // O tiro que esperava o tique não espera um relógio parado.
+    if (tiroPendente !== null) {
+      const pendente = tiroPendente
+      tiroPendente = null
+      useVidaStore.setState(pendente)
+    }
   }
 }
+
+/**
+ * O próximo tique conta do FIM deste, e o tique difunde na hora (`notifyVidaChanged` da ponte): entre duas saídas da
+ * vida para a mesma jogadora passam sempre mais de `PASSO_DA_VIDA_MS`, e nenhum segundo leva 6 (escada do R0.3,
+ * degrau 1; com o `setInterval`, o tique atrasado por uma tarefa longa e o seguinte na hora caíam no mesmo segundo).
+ */
+function armarOProximoTique(): void {
+  const este = setTimeout(() => {
+    useVidaStore.getState().darPasso()
+    // O passo pode ter desligado o relógio (a vida sumiu da cena) ou outro já ter armado: então não arma de novo.
+    if (relogio === este) armarOProximoTique()
+  }, PASSO_DA_VIDA_MS)
+  relogio = este
+}
+
 
 /** Os pedidos de caminho de quem tem vida saem da agenda (a abertura de outro mapa, o reset). */
 function largarPedidos(gente: VidaState['gente'], fichas: VidaState['fichas']): void {
@@ -138,7 +165,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const agora = agoraDosNpcs()
     const dtMs = ultimoTique === null ? PASSO_DA_VIDA_MS : Math.min(Math.max(agora - ultimoTique, 0), MAIOR_PASSO_DA_VIDA_MS)
     ultimoTique = agora
-    const antes = get()
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    tiroPendente = null
     const paradas = paradasDaVida()
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
@@ -177,6 +205,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const { gente, fichas, cones, avisos } = get()
     largarPedidos(gente, fichas)
     ultimoTique = null
+    tiroPendente = null
     if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map() })
     acertarRelogio()
   },
@@ -184,7 +213,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const sceneId = opcoes.sceneId ?? cenaAbertaDaVida()
     const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
     if (cena === undefined) return { gente: 0, fichas: 0 }
-    const antes = get()
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const agora = agoraDosNpcs()
     const tiro = tiroNaCena({
       map: cena.map,
@@ -207,7 +236,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     if (tiro.figurantes.length > 0) gente.set(sceneId, tiro.figurantes)
     const avisos = new Map(antes.avisos)
     avisos.set(sceneId, tiro.avisos)
-    set({ gente, fichas: tiro.fichas, avisos })
+    if (relogio === null) set({ gente, fichas: tiro.fichas, avisos })
+    else tiroPendente = { gente, fichas: tiro.fichas, avisos }
     return { gente: tiro.figurantesQueFugiram.length, fichas: tiro.avisos.marcas.length }
   },
 }))
@@ -275,6 +305,6 @@ import.meta.hot?.dispose(() => {
   seguirOMapa()
   seguirAsCenas()
   seguirAPausa()
-  if (relogio !== null) clearInterval(relogio)
+  if (relogio !== null) clearTimeout(relogio)
   relogio = null
 })

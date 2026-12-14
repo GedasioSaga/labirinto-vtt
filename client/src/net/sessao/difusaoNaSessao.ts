@@ -82,6 +82,8 @@ export interface ContextoDaDifusao {
   lerWaitsEndedInViews: () => boolean
   zerarWaitsEndedInViews: () => void
   verAVoltaDaMesa: (world: HostWorld) => void
+  /** R0.3 (`net/vidaNoHost.ts`): alguma tela levou a vida de antes para uma vista que mudou; lê e zera. */
+  tirarVidaPorAcertar: () => boolean
 }
 
 export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
@@ -93,7 +95,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, avancarRev,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -242,6 +244,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
         ...(triggerEntries.length === 0 ? {} : { triggerEntries }),
         // ENCONTRO MARCADO: a espera de alguém acabou no recorte (voltou ao lugar).
         ...(lerWaitsEndedInViews() ? { waitsChanged: true as const } : {}),
+        ...(tirarVidaPorAcertar() ? { vidaPorAcertar: true as const } : {}),
       }
     },
     listPlayers(source) {

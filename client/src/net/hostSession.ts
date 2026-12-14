@@ -107,7 +107,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
     planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
-    patchMinSnapshotLength, numerosDaGente, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
+    patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
@@ -174,8 +174,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const floorMapOf = (playerId: string, map: MapData): MapData => mapaDoPiso(map, pisoOf(playerId, map))
 
   // GENTE DE FUNDO (R0.2a, net/vidaNoHost.ts): a `vida` de cada tela, só a quem a lê, com número sorteado.
-  const { genteQueSegue, vidaDoJogador, avisosQueSeguem } = criarVidaNoHost({
-    byClient, patchClients, numerosDaGente, secretReveals, floorMapOf, sorte: options.sorteDaGente ?? Math.random,
+  const { genteQueSegue, vidaDoJogador, avisosQueSeguem, tirarVidaPorAcertar } = criarVidaNoHost({
+    byClient, patchClients, numerosDaGente, ondasMandadas, vidaFeita, secretReveals, floorMapOf, pisoOf, agora: now,
+    sorte: options.sorteDaGente ?? Math.random,
   })
 
   // PLANTA LEMBRADA: a aba de outro andar mostra o que ele viu lá (sessao/plantaLembradaNaSessao.ts).
@@ -704,7 +705,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
-    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa,
+    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa, tirarVidaPorAcertar,
     avancarBroadcastsFeitos: () => {
       broadcastsFeitos += 1
     },

@@ -20,6 +20,10 @@ export interface ConeDaFicha {
   readonly tokenId: string
   /** `[ox, oy, x1, y1, ...]` em px de mundo: a ponta (o olho da ficha) primeiro, depois o arco. */
   readonly pontos: readonly number[]
+  /** Para onde olha, em radianos (0 = leste, sentido horário da tela): a jogadora refaz o cone na geometria dela. */
+  readonly ang: number
+  /** O piso da ficha (o cone dela só vai a quem está nele). */
+  readonly piso: number
 }
 
 interface SegmentosDoPiso {
@@ -65,7 +69,7 @@ export function conesDasFichasComVida(map: MapData, angulos: ReadonlyMap<string,
   for (const token of map.tokens) {
     const ang = token.vida === undefined ? undefined : angulos.get(token.id)
     if (ang === undefined || !Number.isFinite(ang)) continue
-    cones.push({ tokenId: token.id, pontos: coneDe(token, ang, map, alcance) })
+    cones.push({ tokenId: token.id, pontos: coneDe(token, ang, map, alcance), ang, piso: pisoDe(token) })
   }
   return cones
 }

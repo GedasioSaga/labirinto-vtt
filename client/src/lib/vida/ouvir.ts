@@ -129,10 +129,13 @@ export function ondaDoBarulho(map: MapData, origem: Ponto, alcance: number, piso
   const raio = Math.ceil(alcance)
   const c0 = Math.floor(origem.x / grid)
   const l0 = Math.floor(origem.y / grid)
-  const coluna = c0 - raio
-  const linha = l0 - raio
-  const largura = raio * 2 + 1
-  const altura = raio * 2 + 1
+  // A caixa é o alcance em volta da origem, cortada no mapa: fora dele o som não anda (o tiro que todos ouvem, com
+  // alcance maior que o mapa, custa o mapa e não o quadrado do alcance). Origem fora do mapa: a caixa inteira.
+  const dentro = c0 >= 0 && l0 >= 0 && c0 < map.width && l0 < map.height
+  const coluna = dentro ? Math.max(0, c0 - raio) : c0 - raio
+  const linha = dentro ? Math.max(0, l0 - raio) : l0 - raio
+  const largura = (dentro ? Math.min(map.width - 1, c0 + raio) : c0 + raio) - coluna + 1
+  const altura = (dentro ? Math.min(map.height - 1, l0 + raio) : l0 + raio) - linha + 1
   const custo = new Float32Array(largura * altura).fill(Number.POSITIVE_INFINITY)
   if (grid <= 0 || !(alcance > 0)) return { coluna, linha, largura, altura, custo, alcance, origem }
   const perto = paredesPorCasa(mapaDoPiso(map, piso).walls, coluna, linha, largura, altura, grid)
@@ -161,7 +164,7 @@ export function ondaDoBarulho(map: MapData, origem: Ponto, alcance: number, piso
     return m < 0 || listaPara === undefined ? m : cruzar(listaPara, diagonal, m)
   }
   const fila = new Fila()
-  const inicio = raio * largura + raio
+  const inicio = (l0 - linha) * largura + (c0 - coluna)
   custo[inicio] = 0
   fila.por(inicio, 0)
   while (!fila.vazia) {
