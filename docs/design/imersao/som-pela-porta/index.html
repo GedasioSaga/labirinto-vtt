@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: o som pela porta</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <h1>O som pela porta</h1>
+  <p class="recado" id="recado"><span role="status"></span></p>
+  <div class="topo__direita">
+    <button class="gr-bt gr-bt--ico" type="button" id="som"></button>
+    <input class="gr-faixa volume" id="volume" type="range" min="0" max="100" step="5" value="70" aria-label="Volume deste computador">
+    <button class="gr-bt" type="button" id="de-novo">Voltar ao começo</button>
+  </div>
+</header>
+<nav class="faixa-de-cenas" aria-label="Situações prontas">
+  <span class="faixa-de-cenas__rot">Experimente</span>
+  <div class="situacoes" id="situacoes"></div>
+  <p class="faixa-de-cenas__dica">Clique em qualquer coisa para parar o exemplo e mexer você mesmo.</p>
+</nav>
+<main class="palco">
+  <section class="tela tela--mestre" aria-label="Tela do mestre">
+    <div class="tela__cab"><h2>Tela do mestre</h2><small>clique numa sala para configurar, numa porta para abrir ou fechar</small></div>
+    <div class="mesa"><div id="livro"></div><div id="mestre"></div><div id="saida" class="saida"></div></div>
+  </section>
+  <section class="tela tela--jogador" id="jogador" aria-label="Tela do jogador"></section>
+</main>
+<p class="rodape">Protótipo. Fingido: a rede entre as telas e os sons, feitos por código. Aqui a caixa de som é uma só e toca o que está em "Você ouve"; na mesa, cada um ouve no seu computador. As contas são de verdade.</p>
+
+<script src="mapa.js"></script>
+<script src="sons.js"></script>
+<script src="ouvir.js"></script>
+<script src="comum.js"></script>
+<script src="som.js"></script>
+<script src="arte.js"></script>
+<script src="app.js"></script>
+<script src="painel.js"></script>
+<script src="telas.js"></script>
+<script src="inicio.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: a vista do jogador</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <h1>A vista do jogador<small>protótipo para mexer</small></h1>
+  <div class="abas" role="tablist" aria-label="Os três protótipos">
+    <button class="aba" type="button" role="tab" id="aba-retrato" aria-controls="painel-retrato" data-aba="retrato">Retrato do prédio</button>
+    <button class="aba" type="button" role="tab" id="aba-fora" aria-controls="painel-fora" data-aba="fora">Lado de fora</button>
+    <button class="aba" type="button" role="tab" id="aba-baixo" aria-controls="painel-baixo" data-aba="baixo">Olhar para baixo</button>
+  </div>
+  <div class="topo__direita">
+    <button class="gr-chip gr-chip--p" type="button" id="menos-movimento" aria-pressed="false">Menos movimento</button>
+    <button class="gr-bt" type="button" id="de-novo">Começar de novo</button>
+  </div>
+</header>
+<div class="faixa-de-cenas">
+  <span class="faixa-de-cenas__rot" id="rot-situacoes">Situações prontas</span>
+  <div class="situacoes" id="situacoes" role="group" aria-labelledby="rot-situacoes"></div>
+  <p class="recado" id="recado" role="status"><span></span></p>
+</div>
+<main class="palco" id="painel-retrato" role="tabpanel" aria-labelledby="aba-retrato"></main>
+<main class="palco" id="painel-fora" role="tabpanel" aria-labelledby="aba-fora" hidden></main>
+<main class="palco" id="painel-baixo" role="tabpanel" aria-labelledby="aba-baixo" hidden></main>
+<p class="rodape" id="fingido"></p>
+
+<script src="comum.js"></script>
+<script src="arte.js"></script>
+<script src="mesa.js"></script>
+<script src="retrato.js"></script>
+<script src="fora.js"></script>
+<script src="baixo.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { el, Movimento } = window.UI;
+  const nomes = ['retrato', 'fora', 'baixo'];
+  const montadas = new Set();
+  const escolhida = {};
+  const recados = {};
+  let aberta = null;
+  const por = (id) => document.getElementById(id);
+
+  function situacao(nome, i) {
+    escolhida[nome] = i;
+    window.Abas[nome].situacoes[i].aplicar();
+    [...por('situacoes').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  }
+
+  function abrir(nome) {
+    if (aberta === nome) return;
+    if (aberta) recados[aberta] = por('recado').textContent;
+    aberta = nome;
+    for (const n of nomes) {
+      por('painel-' + n).hidden = n !== nome;
+      por('aba-' + n).setAttribute('aria-selected', String(n === nome));
+      por('aba-' + n).tabIndex = n === nome ? 0 : -1;
+    }
+    const aba = window.Abas[nome];
+    por('fingido').textContent = aba.fingido;
+    por('situacoes').replaceChildren(...aba.situacoes.map((s, i) => el('button.gr-chip', { 'aria-pressed': String(i === escolhida[nome]), aoClicar: () => situacao(nome, i) }, s.nome)));
+    if (!montadas.has(nome)) {
+      montadas.add(nome);
+      aba.montar(por('painel-' + nome));
+      situacao(nome, aba.padrao || 0);
+    } else window.UI.recado(recados[nome] || '');
+    history.replaceState(null, '', '#' + nome);
+  }
+
+  for (const n of nomes) por('aba-' + n).addEventListener('click', () => abrir(n));
+  document.querySelector('.abas').addEventListener('keydown', (e) => {
+    const passo = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!passo) return;
+    const n = nomes[(nomes.indexOf(aberta) + passo + nomes.length) % nomes.length];
+    abrir(n);
+    por('aba-' + n).focus();
+  });
+  por('de-novo').addEventListener('click', () => {
+    const aba = window.Abas[aberta];
+    if (aba.limpar) aba.limpar();
+    const painel = por('painel-' + aberta);
+    painel.querySelectorAll('details').forEach((d) => { d.open = false; });
+    painel.querySelectorAll('div').forEach((d) => { if (d.scrollTop) d.scrollTop = 0; });
+    situacao(aberta, aba.padrao || 0);
+  });
+  const mov = por('menos-movimento');
+  const mostrarMov = () => mov.setAttribute('aria-pressed', String(Movimento.reduzido));
+  mov.addEventListener('click', () => { Movimento.definir(!Movimento.reduzido); document.dispatchEvent(new Event('movimento')); mostrarMov(); });
+  document.addEventListener('movimento', mostrarMov);
+  mostrarMov();
+  const pedida = location.hash.slice(1);
+  abrir(nomes.includes(pedida) ? pedida : 'retrato');
+})();
+</script>
+</body>
+</html>

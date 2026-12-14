@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiro de canhão, protótipo</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="topo">
+  <h1>Tiro de canhão <small>protótipo</small></h1>
+  <div class="topo__meio">
+    <div class="gr-seg" role="radiogroup" aria-label="Qual tela mostrar" id="vistas">
+      <button class="gr-seg__op" role="radio" data-v="jogadora" aria-checked="true">Jogadora</button>
+      <button class="gr-seg__op" role="radio" data-v="mestre" aria-checked="false">Mestre<span class="conta" id="conta-mestre" hidden></span></button>
+      <button class="gr-seg__op" role="radio" data-v="dois" aria-checked="false">Lado a lado</button>
+    </div>
+    <div class="gr-seg" role="radiogroup" aria-label="Fora ou dentro da batalha" id="modos">
+      <button class="gr-seg__op" role="radio" data-v="livre" aria-checked="true">Fora da batalha</button>
+      <button class="gr-seg__op" role="radio" data-v="batalha" aria-checked="false">Na batalha</button>
+    </div>
+  </div>
+  <div class="topo__direita">
+    <button class="liga-curta" id="calmo" role="switch" aria-checked="false"><span class="gr-liga__trilho" aria-hidden="true"></span>Menos movimento</button>
+    <div class="som">
+      <button class="liga-curta" id="som" role="switch" aria-checked="true"><span class="gr-liga__trilho" aria-hidden="true"></span>Som</button>
+      <input class="gr-faixa" id="volume" type="range" min="0" max="100" step="5" value="70" aria-label="Volume">
+    </div>
+    <button class="gr-bt gr-bt--latao" id="recomecar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Voltar ao começo</button>
+  </div>
+</header>
+
+<nav class="cenas" aria-label="Situações">
+  <div class="cenas__lista" id="situacoes"></div>
+  <details class="fingido" id="fingido"><summary>O que é de mentira aqui</summary>
+    <p>As telas são a mesma página, sem rede. Vida, fichas e forte são inventados. O morteiro e o canhão órgão são desenhos simples, só para o teste. Fora da batalha, quase todos os guardas ficam parados de propósito; na batalha, os outros jogam sozinhos. O muro do pátio é baixo: dá para ver por cima. Pôr, arrastar e girar o canhão no mapa fica para a construção.</p>
+  </details>
+</nav>
+
+<main class="palco" id="palco" data-vista="jogadora" data-painel="aberto">
+  <section class="tela tela--jogadora" aria-label="Tela da jogadora">
+    <div class="tela__cab"><h2>Tela da Lara</h2><p class="guia" id="guia-jogadora" aria-live="polite"></p></div>
+    <div class="vidro">
+      <canvas class="mapa" id="mapa-jogadora" tabindex="0" aria-label="Mapa da Lara. E pega o canhão, as setas miram, espaço atira, Esc larga."></canvas>
+      <button class="pegar" id="pegar-jogadora" hidden></button>
+      <div class="vez" id="vez-jogadora" hidden></div>
+      <p class="corra" id="corra" role="status" hidden></p>
+      <p class="contou" id="contou" role="status" hidden></p>
+      <div class="barra" id="barra-jogadora" hidden></div>
+    </div>
+  </section>
+
+  <section class="tela tela--mestre" aria-label="Tela do mestre">
+    <div class="tela__cab"><h2>Tela do mestre</h2><p class="guia" id="guia-mestre" aria-live="polite"></p><button class="gr-bt gr-bt--p" id="abre-painel" type="button" aria-controls="painel" aria-expanded="true">Fechar o painel</button></div>
+    <div class="vidro vidro--mestre">
+      <canvas class="mapa" id="mapa-mestre" tabindex="0" aria-label="Mapa do mestre. Clique num canhão para escolher, E pega, as setas miram, espaço atira, Esc larga."></canvas>
+      <button class="pegar" id="pegar-mestre" hidden></button>
+      <div class="vez" id="vez-mestre" hidden></div>
+      <div class="carta" id="carta" hidden></div>
+      <div class="barra" id="barra-mestre" hidden></div>
+    </div>
+    <div class="livro" id="painel"></div>
+  </section>
+</main>
+
+<script src="modelos.js"></script>
+<script src="contas.js"></script>
+<script src="regras.js"></script>
+<script src="sozinho.js"></script>
+<script src="som.js"></script>
+<script src="mira.js"></script>
+<script src="desenho.js"></script>
+<script src="efeitos.js"></script>
+<script src="painel.js"></script>
+<script src="tela.js"></script>
+</body>
+</html>

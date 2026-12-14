@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>O jogador muda o mundo · protótipo</title>
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <h1 class="topo__nome">O jogador muda o mundo</h1>
+      <div class="gr-seg topo__modo" role="radiogroup" aria-label="O que você está fazendo">
+        <button type="button" role="radio" class="gr-seg__op" data-acao="modo" data-valor="montar" data-chave="modo-montar">Montar</button>
+        <button type="button" role="radio" class="gr-seg__op" data-acao="modo" data-valor="jogar" data-chave="modo-jogar">Jogar</button>
+      </div>
+      <p class="topo__narrador" id="narrador" role="status"></p>
+      <button type="button" class="gr-liga topo__calmo" role="switch" aria-checked="false" id="calmo">
+        <span class="gr-liga__rot">Menos movimento</span><span class="gr-liga__trilho" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="gr-bt" id="zerar"></button>
+    </header>
+    <nav class="situacoes" aria-label="Situações prontas" id="situacoes"></nav>
+    <main class="palco" id="palco" data-modo="montar">
+      <section class="tela tela--mestre" aria-label="Tela do mestre">
+        <aside class="livro" id="livro"></aside>
+        <div class="mesa" id="mesa" data-vista="tres" data-aviso="nada">
+          <header class="tela__topo" id="topo-mestre"></header>
+          <div class="andares" id="andares-mestre"></div>
+          <p class="legenda" id="legenda"></p>
+          <div class="canto">
+            <section class="avisos" id="aviso" aria-label="Avisos" aria-live="polite"></section>
+            <nav class="cenas" id="cenas" aria-label="Cenas"></nav>
+          </div>
+          <section class="painel" id="painel" aria-label="O que muda no prédio"></section>
+        </div>
+      </section>
+      <section class="tela tela--jogadores" aria-label="Tela dos jogadores">
+        <header class="tela__topo">
+          <h2 class="tela__nome">Tela de cada jogador</h2>
+          <span class="tela__nota">só o que a ficha dele vê ou ouve</span>
+        </header>
+        <div class="andares" id="andares-jogadores"></div>
+        <div class="pes" id="pes"></div>
+      </section>
+    </main>
+    <footer class="rodape">
+      Protótipo. Os três andares juntos e as telas dos jogadores lado a lado só existem aqui. O puzzle se resolve com um clique, e o que se ouve aparece escrito, sem som.
+    </footer>
+    <script src="predio.js"></script>
+    <script src="mundo.js"></script>
+    <script src="montar.js"></script>
+    <script src="desenho.js"></script>
+    <script src="pecas.js"></script>
+    <script src="paineis.js"></script>
+    <script src="tela.js"></script>
+  </body>
+</html>

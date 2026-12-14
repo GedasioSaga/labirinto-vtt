@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: a rotina dos NPCs</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <h1>A rotina dos NPCs</h1>
+  <button class="recado" id="recado" type="button" aria-expanded="false" aria-controls="historia" title="Ver o que já aconteceu"><span role="status"></span></button>
+  <button class="gr-bt gr-bt--desfazer" id="desfazer" type="button" hidden><span>Desfazer</span></button>
+  <div class="topo__direita">
+    <div class="gr-seg" id="velocidade" role="radiogroup" aria-label="Velocidade do tempo, só neste protótipo">
+      <button class="gr-seg__op" type="button" role="radio" data-vel="1">1x</button>
+      <button class="gr-seg__op" type="button" role="radio" data-vel="2">2x</button>
+      <button class="gr-seg__op" type="button" role="radio" data-vel="4">4x</button>
+    </div>
+    <button class="gr-bt gr-bt--ico" type="button" id="som"></button>
+    <button class="gr-chip gr-chip--p" type="button" id="menos-movimento" aria-pressed="false">Menos movimento</button>
+    <button class="gr-bt" type="button" id="de-novo">Voltar ao começo</button>
+  </div>
+  <div class="historia" id="historia" hidden></div>
+</header>
+<nav class="faixa-de-cenas" aria-label="Situações prontas">
+  <span class="faixa-de-cenas__rot">Experimente</span>
+  <div class="situacoes" id="situacoes"></div>
+  <div class="casos">
+    <button class="gr-chip" type="button" id="casos-bt" aria-expanded="false" aria-controls="casos" aria-pressed="false"><span>Casos difíceis</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="casos__lista rola" id="casos" hidden></div>
+  </div>
+  <div class="convites" id="convites"></div>
+</nav>
+<main class="palco">
+  <section class="tela tela--mestre" aria-label="Tela do mestre">
+    <div class="tela__cab"><h2>Tela do mestre</h2><small id="dica-mestre">arraste bonecos, botão direito para mandar</small><button class="gr-bt gr-bt--p" id="cobrir" type="button" hidden></button><small class="tela__nao-ve" id="nao-ve"></small></div>
+    <div class="mesa"><div id="livro"></div><div id="mestre"></div><div class="tampa" id="tampa" hidden></div></div>
+  </section>
+  <section class="tela" id="jogador" aria-label="Tela do jogador"></section>
+</main>
+<p class="rodape">Protótipo. Fingido: a rede entre as telas, os desenhos e os sons, feitos por código. A cabeça dos NPCs é de verdade: ninguém segue filme pronto.</p>
+
+<script src="mapa.js"></script>
+<script src="contas.js"></script>
+<script src="vida.js"></script>
+<script src="gente.js"></script>
+<script src="cenario.js"></script>
+<script src="robo.js"></script>
+<script src="comum.js"></script>
+<script src="arte.js"></script>
+<script src="som.js"></script>
+<script src="app.js"></script>
+<script src="mestre.js"></script>
+<script src="livro.js"></script>
+<script src="jogador.js"></script>
+<script>window.App.iniciar();</script>
+</body>
+</html>

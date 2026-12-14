@@ -7,6 +7,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Chega de protótipo: construir no programa.** 14/12 15:34, do dono (literal): "Eu gostei de todos já, já não é necessário mais fazer prototipo só vamos gastar tokens a toa então já pode começar ir fazendo no programa se quiser."
+  - A 3ª volta dos protótipos foi parada antes de mudar qualquer página. Os cinco ficam como estão, guardados em `docs/design/imersao/`, como referência da construção.
+  - Os defeitos que o conselho achou na última volta de cada um (`vereditos` guardados no scratchpad da sessão, resumidos nos planos de construção) viram requisito da versão no programa. Exemplos: o "foi pega" só depois da decisão do mestre (rotina); a porta trancada que a jogadora vê aberta (mundo); o contorno de "olhar para baixo" e o segredo do andar (vista); a sala que trava (som pela porta).
+  - O item 6 do goal fica fechado pela aprovação do dono nos cinco; o conselho julga cada um quando ele entrar no programa (item 10: igual ou melhor que o protótipo).
+  - Ordem da construção: a 0.6.41 continua primeiro. A rotina de NPC (0.6.42) começa já pelo R0 (peso da multidão), que não depende da arte. Depois, um por vez.
+
 - **0.6.41, atmosfera: FEITO no código, 14/12 15:13.** Névoa e gás com cor (`276280766`, `1b2567880`), luz com ritmo e objeto que brilha e faz som (`162a55364`), os três aprovados pelo conselho (luz na 3ª volta, objeto na 2ª). Falta para a versão: as peças do mapa novo, a suíte e o teste da campanha. Publicar só com o ok do dono.
 
 - **Sim para mais quatro protótipos.** 14/12 14:46 (hora do `date` ao registrar; a mensagem chegou pouco antes), do dono, com fotos de cada um (literal): "sobre esse prototipo da Alavanca, coloque o pino, mas tambem coloque objetos podem fazer fazer isso, existem varios objetos que servem para isso. No  geral, eu gostei. [vista do jogador] eu gostei disso. [som pela porta] eu gostei disso, da para fazer um ótimo trabalho com isso. Eu simplismente amei isso [tiro de canhão], só queria ajeitar esse canhão aqui [o canhão visto de cima, redondo] ta muito estranho mas o resto ta ótimo. Pode aplicar ao programa."
