@@ -497,7 +497,9 @@ fn foto_da_lista(lista: &Lista, mut lidos: Lidos) -> Foto {
 }
 
 /// Cria um ponto da campanha, se ela mudou desde o último. O guardado de antes de voltar
-/// nasce sempre, mesmo sem mudança e mesmo acima do teto: sem ele não há volta.
+/// nasce mesmo acima do teto, porque sem ele não há volta, e só deixa de nascer quando o
+/// último ponto já é um guardado igual. Um ponto comum igual não serve: `volta.json` o
+/// prenderia até a volta terminar, e depois a limpeza o levaria, com o estado de antes.
 pub(super) fn criar(dados: &Path, motivo: Motivo, ambiente: &Ambiente) -> Result<Criacao, ErroPontos> {
     let armazem = Armazem::abrir(dados)?;
     let guardado = motivo == Motivo::AntesDeRestaurar;
@@ -520,8 +522,9 @@ pub(super) fn criar(dados: &Path, motivo: Motivo, ambiente: &Ambiente) -> Result
     let igual_ao_ultimo = antes
         .pontos
         .last()
+        .filter(|ultimo| !guardado || ultimo.motivo == Motivo::AntesDeRestaurar)
         .filter(|ultimo| plano::assinatura(ultimo.arquivos()) == plano::assinatura(novo.arquivos()));
-    if let (false, Some(ultimo)) = (guardado, igual_ao_ultimo) {
+    if let Some(ultimo) = igual_ao_ultimo {
         let ponto = resumo(ultimo, anterior_a(&antes.pontos, &ultimo.id));
         return Ok(Criacao { ponto, criado: false, avisos });
     }
@@ -621,7 +624,7 @@ mod testes {
     }
 
     #[test]
-    fn nada_mudou_nao_cria_e_o_guardado_cria_sempre() -> Resultado {
+    fn nada_mudou_nao_cria_mas_o_guardado_nasce_depois_de_um_ponto_comum() -> Resultado {
         let pasta = Pasta::com_campanha("nada-mudou")?;
         let primeiro = salvar(&pasta, AGORA)?.ponto;
         let de_novo = salvar(&pasta, AGORA + UM_MINUTO)?;
@@ -632,6 +635,22 @@ mod testes {
         assert!(guardado.criado);
         assert_eq!(guardado.ponto.mudaram, Some(0));
         assert_eq!(listar(pasta.dados())?.pontos.len(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn o_guardado_igual_ao_ultimo_guardado_e_o_proprio() -> Resultado {
+        let pasta = Pasta::com_campanha("guardado-repetido")?;
+        let guardar = |agora: u64| criar(pasta.dados(), Motivo::AntesDeRestaurar, &ambiente(agora));
+        let guardado = guardar(AGORA)?;
+        assert!(guardado.criado);
+        let de_novo = guardar(AGORA + UM_MINUTO)?;
+        assert!(!de_novo.criado);
+        assert_eq!(de_novo.ponto, guardado.ponto);
+        assert_eq!(listar(pasta.dados())?.pontos.len(), 1);
+
+        pasta.gravar("maps/map_a/map.json", "mapa a, segunda versão")?;
+        assert!(guardar(AGORA + 2 * UM_MINUTO)?.criado);
         Ok(())
     }
 
