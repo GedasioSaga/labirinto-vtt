@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 14:20.
+Atualizado em 14/12/2026 15:50.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -11,25 +11,23 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 
 | Item do goal | Situação |
 |---|---|
-| 1. 80 peças desenhadas | 34 prontas no pacote de encaixe. As 46 que faltam estão em três raias, cada uma com desenhista em Opus max e crítico cego |
-| 2. 16 cenas no programa | Teste 2 feito com 3 cenas: 12 defeitos anotados, roteiro do conserto pronto. Faltam as outras 13 |
-| 3. 0.6.41 | Atmosfera pronta e aprovada pelo conselho: névoa e gás com cor (`276280766`, `1b2567880`), luz com ritmo (3ª volta) e objeto que brilha e faz som (2ª volta), em `162a55364` (14/12 15:13). Faltam as peças do mapa, a suíte e o teste da campanha |
-| 4. Mapa testado na cópia | Não começou |
-| 5. Mesa simulada de 4 h | Não começou |
-| 6. Protótipos | Canhão aprovado (conferência final do conselho, 6 de 6). Rotina, vista, mundo e som pela porta: em ajuste no conselho. O dono disse sim aos cinco (os quatro em 14/12 14:46) |
-| 7 a 9. Gente e rotina (0.6.42) | Plano pronto em `docs/planos/imersao/ROTINA-NO-PROGRAMA.md`. O dono disse sim só para a rotina |
+| 1. 80 peças | 50 desenhadas (pasta do mapa, `ver-agora.html`). Três raias desenhando as 30 que faltam: casas, superfícies e canhões (workflows `wf_e5284cd4-78f`, `wf_ba3ea6c5-908`, `wf_37e3c9f2-68f`) |
+| 2. 16 cenas | Teste 2 com 3 cenas, 12 defeitos; um designer em Opus max consertando (`wf_690a4bdf-b6f`, roteiro `scratchpad/cenas-conserto.js`). Faltam as outras 13 |
+| 3. 0.6.41 | Atmosfera pronta e aprovada: névoa e gás (`276280766`, `1b2567880`), luz com ritmo e objeto que brilha e faz som (`162a55364`). Faltam as peças, a suíte e a campanha |
+| 4 e 5. Cópia e mesa de 4 h | Não começaram |
+| 6. Protótipos | Fechado pelo dono em 14/12: gostou dos cinco e mandou parar de prototipar. Guardados em `docs/design/imersao/` (`c8ad1ba1f`); os defeitos do conselho viraram requisito em `docs/planos/imersao/O-QUE-O-CONSELHO-PEDIU.md` |
+| 7 a 9. Rotina (0.6.42) | Plano em `docs/planos/imersao/ROTINA-ARQUITETURA.md`; o conselho negou 3 voltas, sempre só no texto. Falta a 4ª volta com: rev por conexão com todos os caminhos listados e fora da 0.6.41; mestre fora de foco por 6 min; o pico do tiro no pátio na medida |
+| 10. Outros protótipos | Depois da rotina, um por vez: canhão, som pela porta, mundo (pino e objetos), vista |
 
 - **Contrato da 0.6.41:** `docs/planos/imersao/C1-ATMOSFERA.md`.
-- **Não commitado na main:** as partes 2 e 3 desse contrato. As duas dividem arquivos; vão juntas.
-- **Memória e disco:** tsc, navegador e atualização do grafo juntos encheram a memória às 14h01, e o disco caiu de 11 para 1,3 GB até o tsc acabar. Uma coisa pesada por vez.
+- **Uma coisa pesada por vez:** tsc, navegador e a atualização do grafo juntos já encheram a memória e o disco.
+- **Agentes:** teto de 5 em voo; hoje 3 raias de arte e o conserto das cenas.
 
 ## Próximos passos
-1. Conselho da luz com ritmo (2ª volta) e do objeto que brilha e faz som; commit das duas.
-2. Consertar os 12 defeitos das 3 cenas, fotografar, conselho comparando com a imagem do dono (até 3 voltas por cena).
-3. Encaixar as 80 peças no catálogo, montar as 16 cenas com 0 peça de reserva.
-4. 0.6.41: tipos, guarda, testes, suíte, campanha inteira, jornada por cliques, conselho. Esperar o ok.
-5. Mapa na cópia da campanha e mesa de 4 h.
-6. Avisar o dono de cada protótipo que o conselho aprovar, com o caminho do `index.html`.
+1. Plano da rotina: 4ª volta do conselho; aprovado, o programador faz R0.1 (pode ir antes da 0.6.41, inerte), R0.2 só depois da 0.6.41 publicada.
+2. Quando as raias de arte terminarem: encaixar as 80 peças, montar as 16 cenas, fotos e conselho comparando com a imagem do dono.
+3. 0.6.41: tipos, guarda, suíte, campanha, jornada por cliques, conselho. Publicar só com o ok do dono.
+4. Mapa na cópia da campanha; mesa de 4 h.
 
 **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
