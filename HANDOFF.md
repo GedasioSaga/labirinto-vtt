@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 15:50.
+Atualizado em 14/12/2026 17:05.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -12,20 +12,21 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 | Item do goal | Situação |
 |---|---|
 | 1. 80 peças | 50 desenhadas (pasta do mapa, `ver-agora.html`). Três raias desenhando as 30 que faltam: casas, superfícies e canhões (workflows `wf_e5284cd4-78f`, `wf_ba3ea6c5-908`, `wf_37e3c9f2-68f`) |
-| 2. 16 cenas | Teste 2 com 3 cenas, 12 defeitos; um designer em Opus max consertando (`wf_690a4bdf-b6f`, roteiro `scratchpad/cenas-conserto.js`). Faltam as outras 13 |
+| 2. 16 cenas | 3 cenas consertadas (`wf_690a4bdf-b6f`: 6 consertados, 5 melhoraram; a câmera da chegada é do programa, `player/arrivalCamera.ts`). Faltam as outras 13; pausado pelo dono |
 | 3. 0.6.41 | Atmosfera pronta e aprovada: névoa e gás (`276280766`, `1b2567880`), luz com ritmo e objeto que brilha e faz som (`162a55364`). Faltam as peças, a suíte e a campanha |
 | 4 e 5. Cópia e mesa de 4 h | Não começaram |
 | 6. Protótipos | Fechado pelo dono em 14/12: gostou dos cinco e mandou parar de prototipar. Guardados em `docs/design/imersao/` (`c8ad1ba1f`); os defeitos do conselho viraram requisito em `docs/planos/imersao/O-QUE-O-CONSELHO-PEDIU.md` |
-| 7 a 9. Rotina (0.6.42) | Plano em `docs/planos/imersao/ROTINA-ARQUITETURA.md`; o conselho negou 3 voltas, sempre só no texto. Falta a 4ª volta com: rev por conexão com todos os caminhos listados e fora da 0.6.41; mestre fora de foco por 6 min; o pico do tiro no pátio na medida |
+| 7 a 9. Rotina (0.6.42) | Plano em `docs/planos/imersao/ROTINA-ARQUITETURA.md` (4 voltas do conselho; a 4ª liberou o R0.1). **R0.1 commitado em `aaddfbfdc`** (motor da gente, relógio de 200 ms, inerte); verificador conferindo. **R0.2a em construção** (programador-frontend: `genteParaJogador`, id opaco, campo `vida`, página antiga). R0.2b (rev por conexão) só depois da 0.6.41 publicada |
 | 10. Outros protótipos | Depois da rotina, um por vez: canhão, som pela porta, mundo (pino e objetos), vista |
 
 - **Contrato da 0.6.41:** `docs/planos/imersao/C1-ATMOSFERA.md`.
 - **Uma coisa pesada por vez:** tsc, navegador e a atualização do grafo juntos já encheram a memória e o disco.
-- **Agentes:** teto de 5 em voo; hoje 3 raias de arte e o conserto das cenas.
+- **Agentes:** teto de 5 em voo; às 17:05, 3 raias de arte, o verificador do R0.1 e o programador do R0.2a.
+- **Sobras do R0.1, para o R1:** o botão "Pausar NPCs" (`npcsAndando.ts`) não enxerga a vida; o apito e o "Pular para o posto" (`planejarRotina`) ainda movem ficha com vida; a versão do formato do mapa não subiu; ficha com vida fora de toda Sala fica parada, sem teste; o relógio anda todas as cenas carregadas, não só as com jogador.
 
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
-1. Plano da rotina: 4ª volta do conselho; aprovado, o programador faz R0.1 (pode ir antes da 0.6.41, inerte), R0.2 só depois da 0.6.41 publicada.
+1. Rotina: conferir o R0.1; terminar o R0.2a; depois R0.3 (boneco e peso) e R0.4 (WebView2, 5 jogadoras, fora de foco), números ao dono no formato "Cabem X...". O texto do R0.2b e do R0.3 ainda pede a 5ª volta do conselho, ou o limite de 2 voltas se o dono aceitar.
 2. Quando as raias de arte terminarem: encaixar as 80 peças, montar as 16 cenas, fotos e conselho comparando com a imagem do dono.
 3. 0.6.41: tipos, guarda, suíte, campanha, jornada por cliques, conselho. Publicar só com o ok do dono.
 4. Mapa na cópia da campanha; mesa de 4 h.
