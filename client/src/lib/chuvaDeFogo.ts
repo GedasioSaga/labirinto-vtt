@@ -25,7 +25,7 @@ export const AJUSTE_DA_CHUVA_DE_FOGO = {
   /** O ladrilho de mundo, em casas. */
   ladrilhoEmCasas: [14, 10],
   /** Vagas por ladrilho (na intensidade 100 todas têm pedra a cada ciclo). */
-  vagasPorLadrilho: 7,
+  vagasPorLadrilho: 12,
   /** O teto de vagas na tela: de longe, cada ladrilho fica com menos. */
   tetoDeVagas: 150,
   /** Quanto dura a queda, do menor ao maior sorteio (s). */

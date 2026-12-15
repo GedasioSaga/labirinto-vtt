@@ -1,0 +1,227 @@
+import { test, expect, type Page } from '@playwright/test'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { pedrasNoInstante, type PedraDeFogo } from '../src/lib/chuvaDeFogo'
+import { pointInPolygonInclusive } from '../src/lib/roomNesting'
+import type { RegionPoint } from '../src/types/map'
+import { AVENTURA_DA_ROTINA, discoDaRotina, jogadorasDaRotina } from '../desempenho/mapaDaRotina'
+import { esconderColunaDireita } from './helpers/colunaDireita'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+
+/**
+ * PROVA DA CHUVA DE FOGO (mecânica 7, 15/12/2026, `pixi/ambiente/chuvaDeFogo.ts`). Não é portão; só roda com
+ * PROVA_CHUVA_DE_FOGO=1. A mesa é a da rotina (`desempenho/mapaDaRotina.ts`: 8 salas e a gente de fundo andando), com
+ * a Ana na praça.
+ * - Jornada só por cliques: o mestre abre o Clima, liga "Chuva de fogo no mapa inteiro" e leva a intensidade ao fim pelo
+ *   teclado; a tela da Ana ganha as pedras (pixels de fogo contados no print dela, antes e depois).
+ * - p95 do quadro e tarefas longas, com a rotina andando: sem chuva, com a chuva forte (100%) e sem chuva de novo.
+ * - Gráfico do movimento (a mesma conta do desenho, a cada 0,1 s), folha de contato (14 quadros com o tempo) e o print
+ *   do mestre com o painel ao lado do print da Ana.
+ * Saída: `docs/design/mecanicas/chuva-de-fogo/`.
+ */
+test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
+
+const PASTA_DA_PROVA = '../docs/design/mecanicas/chuva-de-fogo'
+const CODIGO = 'FOGO01'
+const MEDIR_MS = 4_000
+const ANA = jogadorasDaRotina(1)[0]
+const QUADROS_DA_FOLHA = 14
+
+/** O que o `screenshot` devolve (o Buffer do Node, sem os tipos do Node no tsconfig das jornadas). */
+type Print = Awaited<ReturnType<Page['screenshot']>>
+type Medida = { p95: number; maior: number; quadros: number; longas: number[] }
+
+/** Os quadros (rAF) e as tarefas longas durante `ms`, sem mexer em nada. */
+async function medir(page: Page, ms: number): Promise<Medida> {
+  return page.evaluate(async (ms) => {
+    const longas: number[] = []
+    const obs = new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) longas.push(Math.round(e.duration))
+    })
+    obs.observe({ type: 'longtask' })
+    const quadro = (): Promise<number> => new Promise((r) => requestAnimationFrame(r))
+    const deltas: number[] = []
+    let antes = await quadro()
+    const fim = antes + ms
+    while (antes < fim) {
+      const agora = await quadro()
+      deltas.push(agora - antes)
+      antes = agora
+    }
+    await new Promise((r) => setTimeout(r, 50))
+    obs.disconnect()
+    deltas.sort((a, b) => a - b)
+    return { p95: Math.round(deltas[Math.floor(0.95 * (deltas.length - 1))] * 10) / 10, maior: Math.round(deltas[deltas.length - 1]), quadros: deltas.length, longas }
+  }, ms)
+}
+
+/** Quantos pixels do mapa (fora do painel) têm cor de fogo: laranja quente e saturado, que o chão e a luz da rotina não têm. */
+async function pixelsDeFogo(page: Page): Promise<number> {
+  const png = await page.screenshot()
+  return page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const tela = document.createElement('canvas')
+    tela.width = img.width
+    tela.height = img.height
+    const g = tela.getContext('2d')
+    if (g === null) throw new Error('sem canvas 2d')
+    g.drawImage(img, 0, 0)
+    const d = g.getImageData(0, 0, img.width, img.height).data
+    let n = 0
+    for (let i = 0; i < d.length; i += 4) {
+      if ((i / 4) % img.width < 60) continue
+      const r = d[i] ?? 0
+      const gr = d[i + 1] ?? 0
+      const b = d[i + 2] ?? 0
+      if (r > 200 && r - gr > 70 && r - b > 130) n += 1
+    }
+    return n
+  }, png.toString('base64'))
+}
+
+/** O gráfico do movimento: o caminho de 12 pedras por vento, amostrado a cada 0,1 s pela conta do desenho. */
+function graficoDoMovimento(): string {
+  const G = 50
+  const LARGURA = 40 * G
+  const ALTURA = 30 * G
+  const casa: RegionPoint[] = [{ x: 700, y: 500 }, { x: 1100, y: 500 }, { x: 1100, y: 800 }, { x: 700, y: 800 }]
+  const ventos: Record<string, readonly [number, number]> = { calmo: [0, 0], leste: [0.8, 0], oeste: [-0.8, 0] }
+  const amostras: Record<string, Array<Array<{ t: number; x: number; y: number }>>> = {}
+  const resumo: string[] = []
+  for (const [nome, vento] of Object.entries(ventos)) {
+    const porPedra = new Map<string, Array<{ t: number; x: number; y: number }>>()
+    let nascidasNaCasa = 0
+    for (let i = 0; i <= 60; i += 1) {
+      const t = 1000 + i / 10
+      const pedras: PedraDeFogo[] = pedrasNoInstante(t, { intensidade: 0.9, vento, grid: G, largura: LARGURA, altura: ALTURA }, { x: 0, y: 0, largura: LARGURA, altura: ALTURA }, (p) => pointInPolygonInclusive(p, casa, 0))
+      for (const p of pedras) {
+        if (pointInPolygonInclusive({ x: p.alvoX, y: p.alvoY }, casa, 0)) nascidasNaCasa += 1
+        if (p.fase !== 'caindo') continue
+        const chave = `${p.vaga}:${p.ciclo}`
+        const lista = porPedra.get(chave) ?? []
+        lista.push({ t: Math.round(i) / 10, x: Math.round(p.x), y: Math.round(p.y) })
+        porPedra.set(chave, lista)
+      }
+    }
+    amostras[nome] = [...porPedra.values()].filter((l) => l.length >= 6).slice(0, 12)
+    const dx = amostras[nome].map((l) => (l[l.length - 1]?.x ?? 0) - (l[0]?.x ?? 0))
+    resumo.push(`vento ${nome}: ${amostras[nome].length} pedras no gráfico, deslocamento de lado de ${Math.min(...dx)} a ${Math.max(...dx)} px; pedras com alvo dentro da casa: ${nascidasNaCasa}`)
+  }
+  writeFileSync(`${PASTA_DA_PROVA}/grafico-amostras.json`, JSON.stringify(amostras, null, 1))
+  const cores: Record<string, string> = { calmo: '#7d828a', leste: '#c0652e', oeste: '#4f6f94' }
+  const linhas = Object.entries(amostras).flatMap(([nome, lista], coluna) =>
+    lista.map((pontos) => {
+      const x0 = pontos[0]?.x ?? 0
+      const y0 = pontos[0]?.y ?? 0
+      const d = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'}${(110 + coluna * 230 + (p.x - x0) / 2.5).toFixed(1)},${(56 + (p.y - y0) / 2.5).toFixed(1)}`).join(' ')
+      const pontinhos = pontos.map((p) => `<circle cx="${(110 + coluna * 230 + (p.x - x0) / 2.5).toFixed(1)}" cy="${(56 + (p.y - y0) / 2.5).toFixed(1)}" r="1.6" fill="${cores[nome]}"/>`).join('')
+      return `<path d="${d}" fill="none" stroke="${cores[nome]}" stroke-width="1.2" stroke-opacity="0.55"/>${pontinhos}`
+    }),
+  )
+  const rotulos = Object.keys(amostras).map((nome, coluna) => `<text x="${110 + coluna * 230}" y="32" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#2b2b2b">vento ${nome}</text>`)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" viewBox="0 0 720 250"><rect width="720" height="250" fill="#faf8f4"/>${rotulos.join('')}${linhas.join('')}<text x="20" y="236" font-family="sans-serif" font-size="11" fill="#5c5c5c">12 pedras por vento, do nascer à batida: um ponto a cada 0,1 s, todas do mesmo começo (px de mundo / 2,5). Queda para baixo; o vento inclina.</text></svg>`
+  writeFileSync(`${PASTA_DA_PROVA}/grafico-do-movimento.svg`, svg)
+  return resumo.join('\n')
+}
+
+/** Junta imagens numa folha só, com a legenda embaixo de cada uma, e tira o print dela. */
+async function folha(page: Page, imagens: Array<{ png: Print; legenda: string }>, colunas: number, largura: number, caminho: string): Promise<void> {
+  const celulas = imagens.map(({ png, legenda }) => `<figure><img src="data:image/png;base64,${png.toString('base64')}" style="width:${largura}px"/><figcaption>${legenda}</figcaption></figure>`).join('')
+  await page.setContent(`<html><body style="margin:0;background:#1b1712;font:13px sans-serif;color:#e8dfcf"><div style="display:grid;grid-template-columns:repeat(${colunas},${largura}px);gap:8px;padding:8px;width:max-content">${celulas}</div><style>figure{margin:0}figcaption{padding:3px 0 0;text-align:center}img{display:block}</style></body></html>`)
+  await page.locator('div').first().screenshot({ path: caminho })
+}
+
+test.afterEach(async () => {
+  await fecharAsJogadoras()
+})
+
+test('prova da chuva de fogo: jornada por cliques, p95 com a rotina, gráfico, folha e prints', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.PROVA_CHUVA_DE_FOGO !== '1', 'só a prova da chuva de fogo (PROVA_CHUVA_DE_FOGO=1)')
+  test.setTimeout(400_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined || ANA === undefined) throw new Error('sem baseURL ou sem a Ana')
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  const relato: string[] = ['Chromium do Playwright, 1280 x 800, Vite de dev sem vigia de arquivo; mesa da rotina (8 salas, gente de fundo andando), a Ana na praça']
+  relato.push(graficoDoMovimento())
+
+  const { arquivos } = discoDaRotina(1)
+  const rede = await mestreAbreAMesa(mestre, { arquivos, aventura: AVENTURA_DA_ROTINA, codigo: CODIGO, guardaAsGravacoes: false })
+  const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: ANA.clientId, nome: ANA.nome, viewport: { width: 1280, height: 800 }, espera: 20_000 })
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 20_000 }).toContain(ANA.nome)
+  await mestreAtribui(mestre, ANA.nome, ANA.ficha)
+  await expect(ana.locator('canvas').first()).toBeVisible({ timeout: 30_000 })
+  await esconderColunaDireita(mestre)
+  // A Ana fecha o painel e aproxima duas vezes, pelos botões dela: as pedras ficam do tamanho do jogo.
+  const painel = ana.locator('.pp-bar > .pp-toggle')
+  if ((await painel.getAttribute('aria-expanded')) === 'true') await painel.click()
+  await expect(painel).toHaveAttribute('aria-expanded', 'false')
+  for (let i = 0; i < 2; i += 1) {
+    await ana.getByRole('button', { name: 'Aproximar' }).click()
+    await ana.waitForTimeout(300)
+  }
+  await mestre.waitForTimeout(3_000)
+
+  // A: sem chuva, a rotina andando.
+  const texto = (m: Medida): string => `p95 ${m.p95} ms, maior ${m.maior} ms, ${m.quadros} quadros, tarefas longas [${m.longas.join(', ')}]`
+  const fogoAntes = await pixelsDeFogo(ana)
+  const semMestre = await medir(mestre, MEDIR_MS)
+  const semAna = await medir(ana, MEDIR_MS)
+
+  // A jornada, só por cliques e teclado: Clima, a chave, a intensidade no fim.
+  await mestre.getByRole('button', { name: 'Clima', exact: true }).click()
+  const chave = mestre.getByText('Chuva de fogo no mapa inteiro')
+  await chave.scrollIntoViewIfNeeded()
+  await chave.click()
+  const intensidade = mestre.getByLabel('Intensidade da chuva de fogo', { exact: true })
+  await expect(intensidade).toBeEnabled()
+  await intensidade.focus()
+  await mestre.keyboard.press('End')
+  await expect(intensidade).toHaveValue('100')
+  await expect(mestre.getByText('Tempestade de fogo · 100%')).toBeVisible()
+  await ana.waitForTimeout(2_500)
+  const fogoDepois = await pixelsDeFogo(ana)
+  relato.push(`jornada: pixels de fogo na tela da Ana antes ${fogoAntes}, com a chuva ${fogoDepois}`)
+  expect(fogoDepois, 'a Ana deveria ver as pedras de fogo').toBeGreaterThan(fogoAntes + 40)
+
+  // Os prints: o mestre com o painel e a Ana, lado a lado.
+  const printMestre = await mestre.screenshot()
+  const printAna = await ana.screenshot()
+  writeFileSync(`${PASTA_DA_PROVA}/1-mestre-com-o-painel.png`, printMestre)
+  writeFileSync(`${PASTA_DA_PROVA}/2-tela-da-ana.png`, printAna)
+
+  // B: a chuva forte, a rotina andando.
+  const comMestre = await medir(mestre, MEDIR_MS)
+  const comAna = await medir(ana, MEDIR_MS)
+
+  // A folha de contato: 14 quadros da tela da Ana, com o tempo de cada um.
+  const quadros: Array<{ png: Print; legenda: string }> = []
+  const zero = Date.now()
+  for (let i = 0; i < QUADROS_DA_FOLHA; i += 1) {
+    const png = await ana.screenshot({ clip: { x: 340, y: 200, width: 600, height: 400 } })
+    quadros.push({ png, legenda: `t = ${((Date.now() - zero) / 1000).toFixed(2).replace('.', ',')} s` })
+    await ana.waitForTimeout(60)
+  }
+
+  // A2: desligada pelo mesmo clique, a rotina andando.
+  await chave.click()
+  await expect(intensidade).toBeDisabled()
+  await mestre.waitForTimeout(1_000)
+  const deNovoMestre = await medir(mestre, MEDIR_MS)
+  const deNovoAna = await medir(ana, MEDIR_MS)
+
+  relato.push(`A  sem chuva, mestre: ${texto(semMestre)}`)
+  relato.push(`A  sem chuva, Ana: ${texto(semAna)}`)
+  relato.push(`B  chuva 100%, mestre: ${texto(comMestre)}`)
+  relato.push(`B  chuva 100%, Ana: ${texto(comAna)}`)
+  relato.push(`A2 sem chuva de novo, mestre: ${texto(deNovoMestre)}`)
+  relato.push(`A2 sem chuva de novo, Ana: ${texto(deNovoAna)}`)
+  writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, `${relato.join('\n')}\n`)
+
+  await folha(mestre, quadros, 4, 300, `${PASTA_DA_PROVA}/3-folha-de-contato.png`)
+  await folha(mestre, [{ png: printMestre, legenda: 'mestre: Clima > Chuva de fogo, 100%' }, { png: printAna, legenda: 'Ana (jogadora): as mesmas pedras' }], 2, 760, `${PASTA_DA_PROVA}/4-mestre-e-ana-lado-a-lado.png`)
+
+  expect([semMestre, semAna, comMestre, comAna, deNovoMestre, deNovoAna].flatMap((m) => m.longas).every((ms) => ms < 200)).toBe(true)
+  expect(Math.max(comMestre.p95, comAna.p95)).toBeLessThanOrEqual(17)
+})
