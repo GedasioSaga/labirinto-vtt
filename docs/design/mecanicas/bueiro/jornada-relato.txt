@@ -1,0 +1,3 @@
+escala 1.504, folga 12.0 px de mundo, toque de fora em x = 268.5 (aro em 250)
+toque fora do aro: nenhum cartão, continua na Calçada
+toque dentro: cartão da Escada, Passar, chegou na Galeria

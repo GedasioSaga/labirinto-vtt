@@ -4,6 +4,7 @@ import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap, setStairStepWidth } from './mapFactory'
 import { findStairPinAt } from './selectionHitTest'
 import { stairLength } from './stairCurve'
+import { stairHandles } from './stairHandles'
 import { bocaDoBueiro, ehEscadaDeBueiro, mudarFeitioDaEscada } from './stairs'
 
 /**
@@ -119,5 +120,23 @@ describe('escada de bueiro: a boca é a Largura e o toque é o círculo', () => 
     expect(findStairPinAt(map, { x: 150, y: 100 })?.id).toBe(PINO_DO_BUEIRO.id)
     // A borda do círculo de lado (fora da linha do lance) também responde.
     expect(findStairPinAt(map, { x: 150, y: 100 + CASA / 2 })?.id).toBe(PINO_DO_BUEIRO.id)
+  })
+})
+
+/** Volta 2 do conselho (14/12/2026): voltar a Escada devolve o comprimento, e o bueiro só tem as alças da Largura. */
+describe('escada de bueiro: voltar a Escada e as alças', () => {
+  it('voltar de Bueiro para Escada devolve o Comprimento de antes, com o meio parado e o pino na boca', () => {
+    const ligado = mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro')
+    const deVolta = mudarFeitioDaEscada(ligado, ID_DA_ESCADA, null)
+    const escada = aEscada(deVolta)
+    expect(escada.segments).toEqual([{ x1: 100, y1: 100, x2: 200, y2: 100 }])
+    expect(Object.keys(escada).sort()).toEqual(['direction', 'id', 'segments', 'shape', 'stepWidth'])
+    expect(deVolta.pins.map((p) => [p.x, p.y])).toEqual([[100, 100]])
+  })
+
+  it('o bueiro selecionado só tem as alças da Largura, como a espiral só tem as dela', () => {
+    const bueiro = aEscada(mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro'))
+    expect(stairHandles(bueiro).map((h) => h.kind)).toEqual(['side-left', 'side-right'])
+    expect(stairHandles(aEscada(reta2x1())).map((h) => h.kind)).toEqual(['start', 'end', 'side-left', 'side-right', 'curve'])
   })
 })

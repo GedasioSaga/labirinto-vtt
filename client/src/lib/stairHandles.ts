@@ -1,7 +1,7 @@
 import type { GridShape, MapScale, Stair } from '../types/map'
 import type { Point } from '../pixi/world'
 import { dimensionLabel } from './dimensionText'
-import { ehEscadaDobrada } from './stairs'
+import { ehEscadaDeBueiro, ehEscadaDobrada } from './stairs'
 import {
   clampStairCurve,
   clampStairLength,
@@ -28,7 +28,8 @@ import {
  *  - MEIO ('curve'): curva a escada em arco. Só na reta de um lance.
  *
  * A espiral só tem as pontas: o lance é o diâmetro do círculo, e a largura
- * não aparece no desenho dela (`StairControls` também esconde o campo).
+ * não aparece no desenho dela (`StairControls` também esconde o campo). O
+ * bueiro só tem as laterais: a boca é a Largura (`lib/stairs.ts`).
  */
 
 export type StairHandleKind = 'start' | 'end' | 'side-left' | 'side-right' | 'curve'
@@ -72,6 +73,8 @@ export function stairHandles(stair: Stair): StairHandle[] {
   // Na U a boca e a ponta ficam lado a lado: puxar uma delas escalaria a escada de lado.
   // O comprimento dela muda pela ficha (`setStairLength`), que só estica os braços.
   if (ehEscadaDobrada(stair) && stair.shape === 'double') return sides
+  // Bueiro: o tamanho é a boca, que é a Largura; sem pontas (o lance segue a boca) nem curva (o bueiro não curva).
+  if (ehEscadaDeBueiro(stair)) return sides
   return stairCanCurve(stair) ? [...ends, ...sides, { kind: 'curve', point }] : [...ends, ...sides]
 }
 

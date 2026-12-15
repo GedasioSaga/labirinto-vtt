@@ -1,10 +1,10 @@
 Chromium do Playwright, 1280 x 800
 1-mestre-zoom-normal: zoom 81%
-mestre parado com os 5 bueiros + reta + secreto na tela: p95 16.8 ms, maior 17 ms, 180 quadros, tarefas longas []
+mestre parado com os 5 bueiros + reta + secreto na tela: p95 16.9 ms, maior 17 ms, 180 quadros, tarefas longas []
 jogadora parada com os 5 bueiros na tela: p95 16.8 ms, maior 17 ms, 180 quadros, tarefas longas []
-A  mestre, zoom pela roda a cada quadro (cada quadro repinta as escadas), com os bueiros: p95 16.8 ms, maior 17 ms, 180 quadros, tarefas longas []
+A  mestre, zoom pela roda a cada quadro (cada quadro repinta as escadas), com os bueiros: p95 16.8 ms, maior 18 ms, 180 quadros, tarefas longas []
 B  mestre, as mesmas escadas como retas (feitio desligado), mesmo zoom: p95 16.8 ms, maior 17 ms, 180 quadros, tarefas longas []
-A2 mestre, bueiros de novo, mesmo zoom: p95 16.8 ms, maior 17 ms, 180 quadros, tarefas longas []
+A2 mestre, bueiros de novo, mesmo zoom: p95 16.9 ms, maior 17 ms, 180 quadros, tarefas longas []
 Feitio: Bueiro ligado por clique na ficha da escada reta (aria-checked = true)
 2a-mestre-zoom-alto-desce: zoom 239%
 2b-mestre-zoom-alto-sobe: zoom 239%

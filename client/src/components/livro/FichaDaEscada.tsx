@@ -36,7 +36,7 @@ function CampoDoFeitio({ bueiro, onChange }: StairFeitioProps) {
       />
       {bueiro && (
         <p className="lb-field__hint">
-          Boca redonda com a escada de madeira: quem desce vê o poço escuro; quem sobe vê a escada em pé no chão. A Largura é o tamanho da boca.
+          Boca redonda com a escada de madeira: quem desce vê o poço escuro; quem sobe vê o fundo claro, com a sombra da escada. O Tamanho e a Largura mudam a boca.
         </p>
       )}
     </div>

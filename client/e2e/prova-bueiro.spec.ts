@@ -8,7 +8,7 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
 
 /**
  * PROVA DA ESCADA DE BUEIRO (mecânica 3a, 14/12/2026, `pixi/escadaDeBueiro.ts`). Não é jornada nem portão; só roda
- * com PROVA_BUEIRO=1. O mapa: cinco bueiros à vista (três descendo, dois subindo para a luz), uma escada reta comum e
+ * com PROVA_BUEIRO=1. O mapa: cinco bueiros à vista (três descendo, dois subindo, de fundo claro), uma escada reta comum e
  * um bueiro secreto. O mestre vê tudo (zoom normal e alto); a jogadora vê os cinco e não o secreto. O "Feitio:
  * Bueiro" é ligado por clique na ficha da escada reta. O p95 do quadro é medido com os cinco bueiros na tela e o zoom
  * mudando a cada quadro (cada quadro repinta as escadas).

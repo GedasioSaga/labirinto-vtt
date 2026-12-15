@@ -90,6 +90,13 @@ export interface Stair extends PlayerSecret, NoPiso, NaCamada {
    * esta versão não conhece também (`ehEscadaDeBueiro`, `lib/stairs.ts`).
    */
   feitio?: FeitioDaEscada
+  /**
+   * O comprimento da escada (px de mundo) quando o bueiro foi ligado: ligar
+   * encolhe o lance para a Largura, e voltar a Escada devolve este comprimento
+   * (`mudarFeitioDaEscada`, `lib/stairs.ts`). Ausente = a escada fica do
+   * tamanho em que está.
+   */
+  comprimentoAntesDoBueiro?: number
 }
 
 /** Os feitios da escada além do de sempre. */

@@ -31,6 +31,12 @@
   margin: 0;
 }
 
+/* No bueiro o Acabamento não vale: a frase dele ("cada degrau leva o
+   material") sai, e só o seletor cinza fica no lugar. */
+.lb-escada-so-na-escada .lb-escada-acabamento > .lb-field__hint {
+  display: none;
+}
+
 /* A amostra é uma escadinha vista de cima, do pé (esquerda) ao patamar
    (direita), desenhada a 240 x 48 para a tela de densidade 2: aqui ela ocupa
    a tira inteira em 120 x 24, sem repetir e sem cortar o patamar. */

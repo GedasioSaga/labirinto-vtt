@@ -18,8 +18,9 @@ import type { Point } from './world'
  * ganchos por cima do aro, os trilhos que se fecham para o meio e os degraus
  * que somem na fundura. Quem DESCE vê o poço escuro, e a escada some nele.
  * Quem SOBE (volta 1 do conselho: a luz no meio parecia lâmpada) está no piso
- * de baixo: pela boca se vê o chão dele, liso e sem brilho, e a escada inteira
- * em pé, sem sumir, com a sombra dela no chão.
+ * de baixo: pela boca se vê o fundo claro, liso e sem brilho, a escada sem
+ * sumir e a sombra dela no fundo. É isso que a frase do Feitio promete
+ * (`livro/FichaDaEscada.tsx`).
  *
  * A boca e o tamanho vêm de `bocaDoBueiro` (`lib/stairs.ts`): o diâmetro é a
  * Largura da ficha. Só desenho: a regra é a da escada de sempre.
