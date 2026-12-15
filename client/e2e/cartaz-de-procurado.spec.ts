@@ -263,6 +263,7 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
 
   // 8. A jogadora abre o cartaz pela tecla D com o selo "1": a lista fecha e o selo baixa com ele aberto.
   await expect(seloDosNovos(jogadora)).toHaveText('1', { timeout: ESPERA })
+  const larguraComSelo = (await jogadora.locator('.pp-docs-btn').boundingBox())?.width
   const leitura = await lerPelaTeclaD(jogadora, TITULO)
   await expect(seloDosNovos(jogadora), 'o selo baixa ao abrir o cartaz').toHaveCount(0, { timeout: ESPERA })
   const cartaz = leitura.locator('.cartaz')
@@ -276,6 +277,8 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
   await jogadora.keyboard.press('Escape')
   await expect(leitura).toHaveCount(0)
   await expect(seloDosNovos(jogadora), 'fechado, o "Documentos" fica sem selo').toHaveCount(0)
+  const larguraSemSelo = (await jogadora.locator('.pp-docs-btn').boundingBox())?.width
+  expect(larguraSemSelo, 'o "Documentos" tem a mesma largura com o selo "1" e com a tecla "D"').toBe(larguraComSelo)
   await jogadora.screenshot({ path: `${PROVAS}/4-jogadora-depois-de-fechar-sem-selo.png`, animations: 'disabled' })
 
   // 9. Um cartaz sem nome, na cor com que nasce (Areia), só com o valor: na lista dela, "Procurado: 250.000".
