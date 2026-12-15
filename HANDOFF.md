@@ -1,9 +1,9 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 10:12.
+Atualizado em 15/12/2026 13:06.
 
 ## Objetivo
-/goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas** (decisão de 15/12 04:19; depois vai como está, salvo bug grave). O dono liberou publicar sozinho nesta sessão (14/12 23:03), com suíte, campanha, jornada e conselho passando.
+/goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas** (15/12 04:19). O dono liberou publicar sozinho nesta sessão (14/12 23:03) e, em 15/12 09:53, mandou parar de testar tanto ('chega de tanto teste, publica logo, agora'): as versões saem com testes focados.
 
 O mapa novo, o nome dele e os segredos moram fora do repositório (público), em `~/jogos/`; o mapa está pausado depois das 80 peças.
 
@@ -11,22 +11,26 @@ O mapa novo, o nome dele e os segredos moram fora do repositório (público), em
 
 | Item do goal | Situação |
 |---|---|
-| 1. 80 peças | FECHADO pelo dono (15/12 04:19). Encaixadas na main: `5888e1082`, `1793dc3a3`. Pendente: 4 animações desligadas (sombra da parte que mexe reprova `pixi/pecasQueMexem.test.ts`) e 2 carimbos sem verificação no print; entram numa versão depois da 0.6.41 |
-| 2. Comporta | APROVADA pelo conselho (volta 5, `b108c22d4`) |
-| 3. 0.6.41 | **PUBLICADA** em 15/12 às 10:08, por ordem do dono (09:53: "chega de tanto teste, publica logo, agora"), do ramo `release/0.6.41` = `71d75a11b`. Testes antes do corte: campanha 2/2 e navegador com 6 de 8 lotes (660/0). Não rodaram: os lotes 6 e 7, o navegador de tempo, o desempenho, o passeio e o conselho da versão. Pacote de animações índice 19, com a cabine. Worktree de release removido |
-| 4. Parte 1 | Cartaz, bueiro, cronômetro e cabine aprovados pelo conselho e pelo dono |
-| 5. Parte 2 | Poças APROVADAS (volta 2, `25676cfab`; revisor de organização rodando; fila de provas no work state "mecanicas-novas"). Corpo na tela `7a3a96e20`: volta 1 negou só pelo veneno; o brief da volta 2 está em `scratchpad/corpo-volta2.txt` e será lançado quando a suíte da release terminar. Chuva de fogo depois da 0.6.41 |
+| 1. 80 peças | FECHADO. **Publicadas na 0.6.42** (15/12 11:55). 4 animações chegam paradas (sombra da parte que mexe) e 2 carimbos sem conferir no print |
+| 2. Comporta | APROVADA (volta 5) e publicada na 0.6.41 |
+| 3. 0.6.41 | **PUBLICADA** 15/12 10:08 (`71d75a11b`), por ordem do dono, sem a suíte inteira nem o conselho da versão |
+| 4. Parte 1 | Cartaz, bueiro, cronômetro e cabine aprovados e publicados na 0.6.41 |
+| 5. Parte 2 | **FECHADO.** Poças (volta 2 + arrumação `0cda65962`), corpo na tela (volta 2 `ff2d4573d` + arrumação `05e105548`) e chuva de fogo (volta 2 `46abc1c7e` + retoques `3b3a5e423`), todos aprovados. Vão na 0.6.43, em preparo pelo agente de release (worktree `../labirinto-release`, ramo `release/0.6.43` de `3b3a5e423`, brief `scratchpad/rel-0643.txt`) |
 | 6. Parte 3 | Não começou (rastros, plataformas e elevadores, sala que inunda) |
-| 7 a 9. Rotina | R0.1 a R0.3 na main; medida no navegador: cabem 80, p95 16,8 ms. Falta R0.4 no WebView2 (item 7), gente de fundo bonita (item 8) e a rotina completa (item 9). O envio do Caio (1672 B contra 1536 B) está na fila da rotina |
-| 10. Protótipos | Depois da rotina, um por vez |
+| 7. Peso no app | R0.2b feito (`cb4ae7259`, rev por jogadora). Falta o R0.4 (WebView2), depois da 0.6.43. A investigar: na medida do R1.3 houve 7 envios da vida num segundo (teto 5) |
+| 8. Gente de fundo | R1.3, arte final (`c0ff5f84d`): passo, roupa do lugar (7 lugares), luz e sombra; p95 de 8,4 ms. **No conselho, volta 1** (comparando com o protótipo). Faltam R1.1, R1.2 e R1.4 (áreas, susto, painel) |
+| 9. Rotina completa | R2.1 a R2.3 (Token.vida, 5 jeitos, palpite, dia) em construção (`scratchpad/r2.txt`). Depois: R2.4, R3, R4, R5 |
+| 10. Protótipos | Depois da rotina |
 
-- **Disco:** ~13 GB livres (10:12). Sem vigia ligado agora. O arquivo de troca do Windows cresce ~10 GB num pico de memória. Reiniciar o PC devolve ~35 GB (perguntar ao dono antes).
-- **Escritores na main agora (arquivos disjuntos):** corpo na tela volta 2 (`scratchpad/corpo-volta2.txt`) e arrumação das poças (`scratchpad/pocas-arrumacao.txt`, 13 achados leves do revisor de organização).
+- **Disco:** oscila entre 2 e 12 GB por causa de builds de outros projetos do dono (sistema-de-credito em Rust e um compilador de C#). O arquivo de troca do Windows cresce até ~20 GB e volta sozinho. Os agentes conferem o disco antes de comando pesado. As pastas datadas de `graphify-out` foram apagadas (só ficou 2026-12-15).
+- **Regras desta sessão:** 3 escritores no máximo, em arquivos disjuntos. Comandos pesados por `scripts/pesado.cjs`. Release sempre de commit fixo, num worktree; apague as 3 junções `node_modules` antes de `git worktree remove`.
 
 ## Próximos passos
-1. Corpo na tela volta 2 em construção; depois conselho (volta 2 de 3) e revisor de organização.
-2. Poças: arrumação em construção; depois as provas extras do conselho.
-3. Chuva de fogo; depois a parte 3 e a rotina (R0.4, item 8, item 9).
+1. Esperar a 0.6.43 publicada e conferir o latest.json.
+2. Veredito do conselho do R1.3; consertar se negar (no máximo 3 voltas).
+3. R1.1, R1.2 e R1.4 (áreas, susto, painel), quando o R1.3 fechar. Esperar o R2.1 a R2.3.
+4. R0.4 no app (item 7), com a causa dos 7 envios por segundo.
+5. R2.4, R3, R4 e R5 (item 9); parte 3 (item 6).
 
 **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
@@ -60,6 +64,9 @@ Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` 
 
 ## Critério de pronto
 Os 10 itens do /goal, cada um com a prova mostrada na conversa. As medidas de cada item estão no texto literal do `PEDIDOS.md`.
+
+## Evidência da 0.6.42
+- **Publicada, 15/12 11:37 a 11:55** (`tmp/rel-0.6.42/publicar-r1.log`, saída 0): "trava: passou (pasta limpa, campanha inteira volta igual).", "assinatura do setup confere com a chave pública do app", "[conferir-repo-publico] nada bloqueia.", "release v0.6.42 publicada com latest.json." Por fora: o `latest.json` do GitHub diz "version": "0.6.42". Antes: tsc 0, vitest dos 18 arquivos das peças com 1313 passando e 2 pulados, guarda OK.
 
 ## Evidência da 0.6.41
 - **Publicada, 15/12 09:55 a 10:08** (`tmp/rel-0.6.41/publicar-r1.log`, saída 0): "trava: passou (pasta limpa, campanha inteira volta igual).", "assinatura do setup confere com a chave pública do app", "[conferir-repo-publico] nada bloqueia.", "release v0.6.41 publicada com latest.json." Por fora: o `latest.json` do GitHub diz "version": "0.6.41".
