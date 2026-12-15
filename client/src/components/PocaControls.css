@@ -1,0 +1,12 @@
+/* POÇA (PocaControls, `EfeitoComNumero`): o número de um efeito desligado
+   ("Casas" do Escorrega, "Pontos de dano" do Dano) fica guardado e apagado,
+   como o que só vale na escada (`.lb-escada-so-na-escada`). O campo já está
+   desativado; aqui ele também se lê como desligado. Só a opacidade muda, e
+   rápido: é a resposta ao interruptor logo acima. */
+.lb-poca-numero {
+  transition: opacity var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-poca-numero--desligado {
+  opacity: 0.45;
+}

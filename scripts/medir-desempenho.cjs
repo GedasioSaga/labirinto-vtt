@@ -190,7 +190,11 @@ function relatorioDaRotina(linhas, nomeDoJson) {
     const ro = r.rotina
     saida.push(`## ${r.caso.id}: ${ro.passou ? 'PASSOU' : 'REPROVOU'}`, '')
     if (r.modo_do_navegador) saida.push(`- Navegador ${r.modo_do_navegador} (\`LAB_DES_JANELA=1\` abre com janela).`)
-    saida.push(`- Mesa: ${r.mapa.cenas} cena(s) de ${r.mapa.lado} casas, ${r.mapa.salas} salas, ${r.mapa.gente} figurantes e 30 fichas com vida por cena, névoa por ficha e ${r.mapa.luzes} luzes com ritmo; 5 jogadoras andando por robô (reação de ~250 ms, semente fixa).`)
+    saida.push(`- Mesa: ${r.mapa.cenas} cena(s) de ${r.mapa.lado} casas, ${r.mapa.salas} salas, ${r.mapa.gente} figurantes e 30 fichas com vida por cena, névoa por ficha${r.mapa.pocas ? `, ${r.mapa.luzes} luzes com ritmo e ${r.mapa.pocas} poças de líquido` : ` e ${r.mapa.luzes} luzes com ritmo`}; 5 jogadoras andando por robô (reação de ~250 ms, semente fixa).`)
+    if (ro.pocas && r.mapa.pocas) {
+      const desenhadas = (lista) => lista.map((t) => `${t.nome} ${t.desenhadas ?? '-'}`).join(', ')
+      saida.push(`- Poças desenhadas por tela (\`data-pocas\`; a jogadora só recebe as que conhece): ao começar ${desenhadas(ro.pocas.ao_comecar)}; ao fim ${desenhadas(ro.pocas.ao_fim)}.`)
+    }
     saida.push(`- ${ro.janelas.length} janelas de ${ro.janela_s} s; o tiro no pátio abre a 2ª, e os ${ro.pico_s} s do pico saem à parte.`)
     saida.push(`- Telas medidas: ${ro.telas.map((t) => `${t.nome} ${t.resolucao} (dpr ${t.dpr}), zoom ${t.zoom} (casa de ${t.casa_px} px), ${t.figurantes_na_tela} figurantes na tela ao começar`).join('; ')}. O zoom da jogadora é de prova, mais afastado que o jogo.`)
     saida.push(`- Tique da vida no mestre: p95 por janela ${ro.tique_p95_por_janela_ms.map(ms).join(', ')}; máximo ${ms(ro.tique_max_ms)} (p95 acima de 8 ms é o gatilho do Worker: ${ro.tique_acima_do_gatilho_do_worker ? 'PASSOU DO GATILHO' : 'abaixo'}).`)

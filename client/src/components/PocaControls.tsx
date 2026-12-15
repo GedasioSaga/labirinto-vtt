@@ -4,6 +4,7 @@ import { corDaPoca, DANO, ESCORREGA, LIQUIDOS_DA_POCA, limitarValor, ORDEM_DOS_L
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import { Toggle } from './Toggle'
+import './PocaControls.css'
 
 const DICA_DA_FERRAMENTA = 'Clique no chão para pôr uma poça; arraste para abrir o tamanho. Clique numa poça para escolher: arraste o meio para mover e a beira para o tamanho. Alt+clique apaga.'
 
@@ -41,7 +42,7 @@ function EfeitoComNumero({ rotulo, unidade, efeito, faixa, aoMudar }: EfeitoComN
   return (
     <div className="lb-field">
       <Toggle label={rotulo} checked={ligado} onChange={(liga) => aoMudar({ ligado: liga, valor })} />
-      <div className="lb-section__row">
+      <div className={ligado ? 'lb-section__row lb-poca-numero' : 'lb-section__row lb-poca-numero lb-poca-numero--desligado'}>
         <label className="lb-label" htmlFor={id}>
           {unidade}
         </label>
@@ -144,7 +145,7 @@ export function PocaControls() {
       <div className="lb-field">
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={raioId}>
-            Tamanho
+            Raio
           </label>
           <span className="lb-num">{textoDoRaio(raioMostrado)}</span>
         </div>

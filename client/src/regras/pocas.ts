@@ -24,8 +24,10 @@ export const LIQUIDOS_DA_POCA: Readonly<Record<LiquidoDaPoca, DadosDoLiquido>> =
   sangue: { nome: 'Sangue', cor: '#9a3a3c', brilho: true },
   oleo: { nome: 'Óleo', cor: '#45413b', brilho: true },
   lama: { nome: 'Lama', cor: '#8a6b4a', brilho: false },
-  acido: { nome: 'Ácido', cor: '#93b85a', brilho: true },
-  lava: { nome: 'Lava', cor: '#d27a3e', brilho: true },
+  // Ácido e lava baixados na volta 2 do conselho (regra 5: pastel, nunca neon): eram #93b85a (verde-limão) e
+  // #d27a3e, croma OKLCH 0,13; agora 0,08 e 0,095, perto da água (0,07).
+  acido: { nome: 'Ácido', cor: '#8aa26c', brilho: true },
+  lava: { nome: 'Lava', cor: '#ae6e4c', brilho: true },
 }
 
 /** A ordem dos botões no painel. */

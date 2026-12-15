@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js'
-import type { Poca } from '../types/mapa/pocas'
+import type { LiquidoDaPoca, Poca } from '../types/mapa/pocas'
 import { corDaPoca, LIQUIDOS_DA_POCA, raioEmPx } from '../regras/pocas'
 
 /**
@@ -20,6 +20,13 @@ const LADOS = 18
 const LUZ_DO_CONTORNO = 0.6
 /** O contorno mais claro do que isto vira o piso de luminância do estilo. */
 const LUMINANCIA_MINIMA = 0.06
+/** A largura do contorno em px do mundo: uma fração do raio, entre um piso e um teto. */
+const TRACO = { porRaio: 0.05, minimo: 1, maximo: 2.5 } as const
+/** Óleo e lama já são escuros e foscos: o contorno cheio pesava como um aro (volta 2 do conselho). */
+const TRACO_FINO = { porRaio: 0.03, minimo: 0.75, maximo: 1.5 } as const
+const CONTORNO_FINO: ReadonlySet<LiquidoDaPoca> = new Set<LiquidoDaPoca>(['oleo', 'lama'])
+/** O miolo da lava: a própria cor clareada, nunca o amarelo de brasa (regra 5 do Meio-Termo). */
+const MIOLO_DA_LAVA = 0.25
 
 interface Rgb {
   r: number
@@ -125,11 +132,13 @@ function desenharUma(g: Graphics, poca: Poca, opcoes: OpcoesDoDesenhoDasPocas): 
   // O corpo e o contorno no tom escuro da própria cor.
   tracarBorda(g, borda, centro, 1)
   g.fill({ color: numeroDe(base), alpha: corpo * opaco })
-  g.stroke({ width: Math.min(2.5, Math.max(1, r * 0.05)), color: numeroDe(escurecer(base, LUZ_DO_CONTORNO)), alpha: 0.9 * opaco })
-  // O fundo: mais escuro na água e no sangue; na lava, o miolo em brasa mais claro.
-  const fundo = poca.liquido === 'lava' ? clarear({ r: 240, g: 170, b: 80 }, 0.1) : escurecer(base, 0.8)
+  const traco = CONTORNO_FINO.has(poca.liquido) ? TRACO_FINO : TRACO
+  g.stroke({ width: Math.min(traco.maximo, Math.max(traco.minimo, r * traco.porRaio)), color: numeroDe(escurecer(base, LUZ_DO_CONTORNO)), alpha: 0.9 * opaco })
+  // O fundo: mais escuro na água e no sangue; na lava, o miolo um pouco mais claro, da própria cor (sem amarelo estourado).
+  const lava = poca.liquido === 'lava'
+  const fundo = lava ? clarear(base, MIOLO_DA_LAVA) : escurecer(base, 0.8)
   tracarBorda(g, borda, centro, 0.6, { x: r * 0.05, y: r * 0.07 })
-  g.fill({ color: numeroDe(fundo), alpha: (poca.liquido === 'lava' ? 0.8 : 0.32) * opaco })
+  g.fill({ color: numeroDe(fundo), alpha: (lava ? 0.6 : 0.32) * opaco })
 
   if (dados.brilho) {
     // O reflexo: uma risca clara no alto à esquerda e um ponto, pequenos (sem estourar no zoom 100%).

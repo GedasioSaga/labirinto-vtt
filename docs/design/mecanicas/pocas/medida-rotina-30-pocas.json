@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-15T08:20:22.732Z",
+ "gerado_em": "2026-12-15T09:05:58.016Z",
  "modo": "prod",
  "build": "vite build, VITE_LAB_SONDA=1, --minify false, --sourcemap",
  "casos": [
@@ -23,6 +23,7 @@
     "salas": 8,
     "fichas": 35,
     "luzes": 6,
+    "pocas": 30,
     "gente": 80,
     "cenas": 1
    },
@@ -33,28 +34,28 @@
      "cenario": "janela-1 mestre",
      "papel": "mestre",
      "nome": "mestre",
-     "duracao_ms": 10006,
-     "quadros": 598,
-     "fps": 59.9,
+     "duracao_ms": 10024,
+     "quadros": 600,
+     "fps": 60,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 33.3,
+     "quadro_max_ms": 17,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 453.8,
-     "script_ms_por_s": 352.6,
+     "cpu_ms_por_s": 456,
+     "script_ms_por_s": 349.2,
      "desenho_da_vida_ms": {
-      "n": 48,
+      "n": 49,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.1,
       "max": 0.2
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 48,
+      "n": 49,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -67,7 +68,7 @@
      "cenario": "janela-1 Ana",
      "papel": "jogador",
      "nome": "Ana",
-     "duracao_ms": 10012,
+     "duracao_ms": 10013,
      "quadros": 599,
      "fps": 60,
      "quadro_p50_ms": 16.7,
@@ -78,17 +79,17 @@
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 137.5,
-     "script_ms_por_s": 114.2,
+     "cpu_ms_por_s": 135.9,
+     "script_ms_por_s": 112.6,
      "desenho_da_vida_ms": {
-      "n": 143,
+      "n": 141,
       "media": 0.1,
-      "p50": 0,
+      "p50": 0.1,
       "p95": 0.1,
       "max": 0.2
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 143,
+      "n": 141,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -101,7 +102,7 @@
      "cenario": "janela-1 Bia",
      "papel": "jogador",
      "nome": "Bia",
-     "duracao_ms": 10012,
+     "duracao_ms": 10013,
      "quadros": 599,
      "fps": 60,
      "quadro_p50_ms": 16.7,
@@ -112,17 +113,17 @@
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 131.9,
-     "script_ms_por_s": 109.3,
+     "cpu_ms_por_s": 134.1,
+     "script_ms_por_s": 112.3,
      "desenho_da_vida_ms": {
-      "n": 142,
+      "n": 138,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.1,
       "max": 0.2
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 142,
+      "n": 138,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -135,34 +136,34 @@
      "cenario": "pico-5s mestre",
      "papel": "mestre",
      "nome": "mestre",
-     "duracao_ms": 4996,
-     "quadros": 294,
-     "fps": 59.2,
+     "duracao_ms": 5009,
+     "quadros": 290,
+     "fps": 58.2,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
-     "quadro_p99_ms": 16.8,
-     "quadro_max_ms": 83.4,
+     "quadro_p99_ms": 33.2,
+     "quadro_max_ms": 116.8,
      "longas_n": 1,
-     "longas_max_ms": 96,
+     "longas_max_ms": 83,
      "longas_ms": [
-      96
+      83
      ],
      "longas_por_min": 12,
-     "cpu_ms_por_s": 573.7,
-     "script_ms_por_s": 448.3,
+     "cpu_ms_por_s": 539,
+     "script_ms_por_s": 412.9,
      "desenho_da_vida_ms": {
       "n": 24,
-      "media": 0.1,
+      "media": 0.2,
       "p50": 0.1,
       "p95": 0.2,
-      "max": 0.7
+      "max": 0.8
      },
      "desenho_dos_cones_e_avisos_ms": {
       "n": 24,
       "media": 0.1,
       "p50": 0.1,
-      "p95": 0.2,
-      "max": 0.7
+      "p95": 0.1,
+      "max": 0.8
      },
      "marcas_desenhadas": 30,
      "ondas_desenhadas": 1
@@ -171,29 +172,29 @@
      "cenario": "pico-5s Ana",
      "papel": "jogador",
      "nome": "Ana",
-     "duracao_ms": 5009,
+     "duracao_ms": 5006,
      "quadros": 299,
      "fps": 60,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 17.1,
+     "quadro_max_ms": 16.9,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 159.5,
-     "script_ms_por_s": 131.5,
+     "cpu_ms_por_s": 141.9,
+     "script_ms_por_s": 119.3,
      "desenho_da_vida_ms": {
-      "n": 75,
+      "n": 70,
       "media": 0.1,
       "p50": 0.1,
-      "p95": 0.2,
-      "max": 0.6
+      "p95": 0.1,
+      "max": 0.5
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 75,
-      "media": 0,
+      "n": 70,
+      "media": 0.1,
       "p50": 0,
       "p95": 0.1,
       "max": 0.5
@@ -205,32 +206,32 @@
      "cenario": "pico-5s Bia",
      "papel": "jogador",
      "nome": "Bia",
-     "duracao_ms": 5009,
+     "duracao_ms": 5006,
      "quadros": 299,
      "fps": 60,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 17,
+     "quadro_max_ms": 16.9,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 152.5,
-     "script_ms_por_s": 125.2,
+     "cpu_ms_por_s": 148.2,
+     "script_ms_por_s": 122.3,
      "desenho_da_vida_ms": {
-      "n": 73,
+      "n": 68,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.2,
-      "max": 0.7
+      "max": 0.5
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 73,
+      "n": 68,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
-      "max": 0.6
+      "max": 0.5
      },
      "marcas_desenhadas": 9,
      "ondas_desenhadas": 1
@@ -239,34 +240,34 @@
      "cenario": "janela-2 mestre",
      "papel": "mestre",
      "nome": "mestre",
-     "duracao_ms": 10017,
-     "quadros": 595,
-     "fps": 59.5,
+     "duracao_ms": 10014,
+     "quadros": 591,
+     "fps": 59.1,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 83.4,
+     "quadro_max_ms": 116.8,
      "longas_n": 1,
-     "longas_max_ms": 96,
+     "longas_max_ms": 83,
      "longas_ms": [
-      96
+      83
      ],
      "longas_por_min": 6,
-     "cpu_ms_por_s": 543.3,
-     "script_ms_por_s": 422.9,
+     "cpu_ms_por_s": 514.6,
+     "script_ms_por_s": 394.5,
      "desenho_da_vida_ms": {
       "n": 48,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.2,
-      "max": 0.7
+      "max": 0.8
      },
      "desenho_dos_cones_e_avisos_ms": {
       "n": 48,
       "media": 0.1,
-      "p50": 0.1,
-      "p95": 0.2,
-      "max": 0.7
+      "p50": 0,
+      "p95": 0.1,
+      "max": 0.8
      },
      "marcas_desenhadas": 30,
      "ondas_desenhadas": 1
@@ -275,28 +276,28 @@
      "cenario": "janela-2 Ana",
      "papel": "jogador",
      "nome": "Ana",
-     "duracao_ms": 10018,
+     "duracao_ms": 10014,
      "quadros": 600,
      "fps": 60,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 17.1,
+     "quadro_max_ms": 16.9,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 147.2,
-     "script_ms_por_s": 121.6,
+     "cpu_ms_por_s": 137.9,
+     "script_ms_por_s": 115.3,
      "desenho_da_vida_ms": {
-      "n": 145,
+      "n": 142,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.2,
-      "max": 0.6
+      "max": 0.5
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 145,
+      "n": 142,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -309,32 +310,32 @@
      "cenario": "janela-2 Bia",
      "papel": "jogador",
      "nome": "Bia",
-     "duracao_ms": 10018,
+     "duracao_ms": 10014,
      "quadros": 600,
      "fps": 60,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
      "quadro_p99_ms": 16.9,
-     "quadro_max_ms": 17.1,
+     "quadro_max_ms": 17,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 141.3,
-     "script_ms_por_s": 116.5,
+     "cpu_ms_por_s": 141.2,
+     "script_ms_por_s": 117.2,
      "desenho_da_vida_ms": {
-      "n": 140,
+      "n": 143,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.2,
-      "max": 0.7
+      "max": 0.5
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 140,
+      "n": 143,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
-      "max": 0.6
+      "max": 0.5
      },
      "marcas_desenhadas": 9,
      "ondas_desenhadas": 1
@@ -343,28 +344,28 @@
      "cenario": "janela-3 mestre",
      "papel": "mestre",
      "nome": "mestre",
-     "duracao_ms": 10030,
-     "quadros": 601,
-     "fps": 60,
+     "duracao_ms": 10036,
+     "quadros": 600,
+     "fps": 59.9,
      "quadro_p50_ms": 16.7,
      "quadro_p95_ms": 16.8,
-     "quadro_p99_ms": 16.8,
-     "quadro_max_ms": 16.9,
+     "quadro_p99_ms": 16.9,
+     "quadro_max_ms": 33.3,
      "longas_n": 0,
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 505.3,
-     "script_ms_por_s": 395.6,
+     "cpu_ms_por_s": 541.6,
+     "script_ms_por_s": 417,
      "desenho_da_vida_ms": {
-      "n": 49,
+      "n": 48,
       "media": 0.1,
       "p50": 0.1,
       "p95": 0.2,
       "max": 0.2
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 49,
+      "n": 48,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -377,7 +378,7 @@
      "cenario": "janela-3 Ana",
      "papel": "jogador",
      "nome": "Ana",
-     "duracao_ms": 10036,
+     "duracao_ms": 10043,
      "quadros": 601,
      "fps": 60,
      "quadro_p50_ms": 16.7,
@@ -388,17 +389,17 @@
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 135.4,
-     "script_ms_por_s": 110.6,
+     "cpu_ms_por_s": 140,
+     "script_ms_por_s": 114,
      "desenho_da_vida_ms": {
-      "n": 151,
+      "n": 143,
       "media": 0.1,
       "p50": 0,
-      "p95": 0.2,
+      "p95": 0.1,
       "max": 0.2
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 151,
+      "n": 143,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
@@ -411,7 +412,7 @@
      "cenario": "janela-3 Bia",
      "papel": "jogador",
      "nome": "Bia",
-     "duracao_ms": 10036,
+     "duracao_ms": 10043,
      "quadros": 601,
      "fps": 60,
      "quadro_p50_ms": 16.7,
@@ -422,21 +423,21 @@
      "longas_max_ms": 0,
      "longas_ms": [],
      "longas_por_min": 0,
-     "cpu_ms_por_s": 135,
-     "script_ms_por_s": 110.9,
+     "cpu_ms_por_s": 146.1,
+     "script_ms_por_s": 121.2,
      "desenho_da_vida_ms": {
-      "n": 149,
-      "media": 0,
-      "p50": 0,
+      "n": 145,
+      "media": 0.1,
+      "p50": 0.1,
       "p95": 0.1,
-      "max": 0.2
+      "max": 0.3
      },
      "desenho_dos_cones_e_avisos_ms": {
-      "n": 149,
+      "n": 145,
       "media": 0,
       "p50": 0,
       "p95": 0.1,
-      "max": 0.1
+      "max": 0.3
      },
      "marcas_desenhadas": 9,
      "ondas_desenhadas": 1
@@ -522,6 +523,60 @@
       "cones": 9
      }
     ],
+    "pocas": {
+     "ao_comecar": [
+      {
+       "nome": "mestre",
+       "desenhadas": 30
+      },
+      {
+       "nome": "Ana",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Bia",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Caio",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Duda",
+       "desenhadas": 2
+      },
+      {
+       "nome": "Eva",
+       "desenhadas": 2
+      }
+     ],
+     "ao_fim": [
+      {
+       "nome": "mestre",
+       "desenhadas": 30
+      },
+      {
+       "nome": "Ana",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Bia",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Caio",
+       "desenhadas": 18
+      },
+      {
+       "nome": "Duda",
+       "desenhadas": 2
+      },
+      {
+       "nome": "Eva",
+       "desenhadas": 2
+      }
+     ]
+    },
     "janelas": [
      {
       "janela": 1,
@@ -531,28 +586,28 @@
        {
         "papel": "mestre",
         "nome": "mestre",
-        "duracao_ms": 10006,
-        "quadros": 598,
-        "fps": 59.9,
+        "duracao_ms": 10024,
+        "quadros": 600,
+        "fps": 60,
         "quadro_p50_ms": 16.7,
         "quadro_p95_ms": 16.8,
         "quadro_p99_ms": 16.9,
-        "quadro_max_ms": 33.3,
+        "quadro_max_ms": 17,
         "longas_n": 0,
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 453.8,
-        "script_ms_por_s": 352.6,
+        "cpu_ms_por_s": 456,
+        "script_ms_por_s": 349.2,
         "desenho_da_vida_ms": {
-         "n": 48,
+         "n": 49,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.1,
          "max": 0.2
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 48,
+         "n": 49,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -572,7 +627,7 @@
        {
         "papel": "jogador",
         "nome": "Ana",
-        "duracao_ms": 10012,
+        "duracao_ms": 10013,
         "quadros": 599,
         "fps": 60,
         "quadro_p50_ms": 16.7,
@@ -583,17 +638,17 @@
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 137.5,
-        "script_ms_por_s": 114.2,
+        "cpu_ms_por_s": 135.9,
+        "script_ms_por_s": 112.6,
         "desenho_da_vida_ms": {
-         "n": 143,
+         "n": 141,
          "media": 0.1,
-         "p50": 0,
+         "p50": 0.1,
          "p95": 0.1,
          "max": 0.2
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 143,
+         "n": 141,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -613,7 +668,7 @@
        {
         "papel": "jogador",
         "nome": "Bia",
-        "duracao_ms": 10012,
+        "duracao_ms": 10013,
         "quadros": 599,
         "fps": 60,
         "quadro_p50_ms": 16.7,
@@ -624,17 +679,17 @@
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 131.9,
-        "script_ms_por_s": 109.3,
+        "cpu_ms_por_s": 134.1,
+        "script_ms_por_s": 112.3,
         "desenho_da_vida_ms": {
-         "n": 142,
+         "n": 138,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.1,
          "max": 0.2
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 142,
+         "n": 138,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -653,34 +708,34 @@
        }
       ],
       "tique_ms": {
-       "n": 48,
-       "media": 2.7,
-       "p50": 2.6,
-       "p95": 4,
-       "max": 5
+       "n": 49,
+       "media": 2.5,
+       "p50": 2.3,
+       "p95": 3.9,
+       "max": 3.9
       },
       "cones_ms": {
-       "n": 48,
-       "media": 0.5,
+       "n": 49,
+       "media": 0.4,
        "p50": 0.4,
-       "p95": 0.8,
-       "max": 1.4
+       "p95": 0.6,
+       "max": 0.9
       },
       "envios": [
        {
         "jogadora": "Ana",
         "cena": "scene_rotina_a",
-        "envios_n": 182,
-        "vida_n": 48,
+        "envios_n": 180,
+        "vida_n": 49,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
-         4,
          5,
          5,
          5,
          4,
+         5,
          5,
          5,
          5,
@@ -690,61 +745,63 @@
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
          5,
-         4,
          5,
          5,
          5,
          4,
+         5,
          5,
          5,
          5,
          5
         ],
-        "vida_na_saida_n": 48,
+        "vida_na_saida_n": 49,
         "partes_media_bytes": {
-         "vida": 1566,
-         "map.tokens": 178,
-         "vision": 55,
-         "exploredEdits": 2,
-         "olhares": 1
+         "vida": 1635,
+         "map.tokens": 244,
+         "vision": 161,
+         "map.items.walls": 5,
+         "olhares": 2,
+         "exploredEdits": 2
         },
         "partes_nos_maiores_bytes": {
-         "vida": 1636,
-         "vision": 882,
-         "map.tokens": 295,
-         "exploredEdits": 29,
-         "olhares": 15
+         "vision": 2624,
+         "vida": 1613,
+         "map.tokens": 263,
+         "map.items.walls": 80,
+         "olhares": 30,
+         "exploredEdits": 29
         },
         "vida_gzip_bytes": {
-         "n": 48,
-         "media": 865.5,
-         "p50": 847,
-         "p95": 917,
-         "max": 1442
+         "n": 49,
+         "media": 939.5,
+         "p50": 901,
+         "p95": 970,
+         "max": 1582
         },
         "vida_bruto_bytes": {
-         "n": 48,
-         "media": 1874.4,
-         "p50": 1790,
-         "p95": 1985,
-         "max": 4703
+         "n": 49,
+         "media": 2122.7,
+         "p50": 1948,
+         "p95": 2171,
+         "max": 4874
         },
         "vida_campo_gzip_bytes": {
-         "n": 48,
-         "media": 705.7,
-         "p50": 705,
-         "p95": 735,
-         "max": 755
+         "n": 49,
+         "media": 742.8,
+         "p50": 739,
+         "p95": 782,
+         "max": 808
         },
-        "envios_por_segundo_max": 20,
+        "envios_por_segundo_max": 23,
         "todos_gzip_bytes": {
-         "n": 182,
-         "media": 423.4,
+         "n": 180,
+         "media": 445,
          "p50": 125,
-         "p95": 886,
-         "max": 1442
+         "p95": 942,
+         "max": 1582
         },
-        "maior_envio_gzip_bytes": 1442,
+        "maior_envio_gzip_bytes": 1582,
         "novos_por_segundo": [
          0,
          0,
@@ -758,33 +815,33 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         933,
-         1090,
-         934,
-         853,
-         872,
-         863,
-         847,
-         833,
-         838,
-         1442
+         902,
+         1114,
+         923,
+         1366,
+         901,
+         1582,
+         884,
+         922,
+         1445,
+         970
         ],
         "tipos": {
-         "token.move.accepted": 34,
-         "patch": 143,
+         "patch": 142,
+         "token.move.accepted": 33,
          "pong": 5
         }
        },
        {
         "jogadora": "Bia",
         "cena": "scene_rotina_a",
-        "envios_n": 177,
-        "vida_n": 48,
+        "envios_n": 175,
+        "vida_n": 49,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
-         4,
+         5,
          5,
          5,
          4,
@@ -798,59 +855,63 @@
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
          5,
-         4,
          5,
          5,
          5,
          4,
+         5,
          5,
          5,
          5,
          5
         ],
-        "vida_na_saida_n": 48,
+        "vida_na_saida_n": 49,
         "partes_media_bytes": {
-         "vida": 1581,
-         "map.tokens": 180,
-         "vision": 54,
+         "vida": 1653,
+         "map.tokens": 243,
+         "vision": 106,
+         "exploredEdits": 31,
+         "map.items.walls": 5,
          "olhares": 1
         },
         "partes_nos_maiores_bytes": {
-         "vida": 1671,
-         "vision": 856,
-         "map.tokens": 298,
+         "vision": 1738,
+         "vida": 1684,
+         "exploredEdits": 502,
+         "map.tokens": 231,
+         "map.items.walls": 80,
          "olhares": 15
         },
         "vida_gzip_bytes": {
-         "n": 48,
-         "media": 871.9,
-         "p50": 853,
-         "p95": 917,
-         "max": 1384
+         "n": 49,
+         "media": 944.1,
+         "p50": 917,
+         "p95": 975,
+         "max": 1669
         },
         "vida_bruto_bytes": {
-         "n": 48,
-         "media": 1888.2,
-         "p50": 1809,
-         "p95": 1980,
-         "max": 4615
+         "n": 49,
+         "media": 2113.4,
+         "p50": 1974,
+         "p95": 2133,
+         "max": 6153
         },
         "vida_campo_gzip_bytes": {
-         "n": 48,
-         "media": 714.6,
-         "p50": 711,
-         "p95": 749,
-         "max": 763
+         "n": 49,
+         "media": 753.8,
+         "p50": 750,
+         "p95": 789,
+         "max": 818
         },
-        "envios_por_segundo_max": 22,
+        "envios_por_segundo_max": 24,
         "todos_gzip_bytes": {
-         "n": 177,
-         "media": 425.9,
-         "p50": 125,
-         "p95": 899,
-         "max": 1384
+         "n": 175,
+         "media": 449.5,
+         "p50": 126,
+         "p95": 943,
+         "max": 1669
         },
-        "maior_envio_gzip_bytes": 1384,
+        "maior_envio_gzip_bytes": 1669,
         "novos_por_segundo": [
          0,
          0,
@@ -864,36 +925,36 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         1384,
-         967,
-         895,
-         832,
-         839,
-         919,
-         869,
-         847,
-         871,
-         901
+         938,
+         1045,
+         942,
+         893,
+         894,
+         1669,
+         1490,
+         934,
+         974,
+         998
         ],
         "tipos": {
-         "patch": 142,
-         "token.move.accepted": 30,
+         "patch": 139,
+         "token.move.accepted": 31,
          "pong": 5
         }
        },
        {
         "jogadora": "Caio",
         "cena": "scene_rotina_a",
-        "envios_n": 181,
-        "vida_n": 48,
+        "envios_n": 176,
+        "vida_n": 49,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
-         4,
          5,
          5,
          4,
+         5,
          5,
          5,
          5,
@@ -904,59 +965,65 @@
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
          5,
-         4,
          5,
          5,
          5,
          4,
+         5,
          5,
          5,
          5,
          5
         ],
-        "vida_na_saida_n": 48,
+        "vida_na_saida_n": 49,
         "partes_media_bytes": {
-         "vida": 1596,
-         "map.tokens": 179,
-         "vision": 54,
-         "olhares": 1
+         "vida": 1651,
+         "vision": 267,
+         "map.tokens": 247,
+         "exploredEdits": 69,
+         "map.items.walls": 31,
+         "olhares": 3,
+         "porAtravessar": 2
         },
         "partes_nos_maiores_bytes": {
-         "vida": 1647,
-         "vision": 867,
-         "map.tokens": 248,
+         "vision": 2602,
+         "vida": 1652,
+         "exploredEdits": 620,
+         "map.items.walls": 498,
+         "map.tokens": 261,
+         "porAtravessar": 39,
          "olhares": 15
         },
         "vida_gzip_bytes": {
-         "n": 48,
-         "media": 878.2,
-         "p50": 862,
-         "p95": 913,
-         "max": 1354
+         "n": 49,
+         "media": 1000,
+         "p50": 919,
+         "p95": 1672,
+         "max": 2080
         },
         "vida_bruto_bytes": {
-         "n": 48,
-         "media": 1903.8,
-         "p50": 1832,
-         "p95": 1984,
-         "max": 4551
+         "n": 49,
+         "media": 2347.1,
+         "p50": 1991,
+         "p95": 5275,
+         "max": 6284
         },
         "vida_campo_gzip_bytes": {
-         "n": 48,
-         "media": 719.8,
-         "p50": 719,
-         "p95": 746,
-         "max": 761
+         "n": 49,
+         "media": 752.9,
+         "p50": 750,
+         "p95": 778,
+         "max": 794
         },
-        "envios_por_segundo_max": 21,
+        "envios_por_segundo_max": 23,
         "todos_gzip_bytes": {
-         "n": 181,
-         "media": 432.4,
+         "n": 176,
+         "media": 459.7,
          "p50": 125,
-         "p95": 904,
-         "max": 1354
+         "p95": 943,
+         "max": 2080
         },
-        "maior_envio_gzip_bytes": 1354,
+        "maior_envio_gzip_bytes": 2080,
         "novos_por_segundo": [
          0,
          0,
@@ -970,99 +1037,99 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         924,
-         1008,
-         897,
-         880,
-         875,
-         1242,
-         878,
-         1354,
-         866,
-         874
+         908,
+         1821,
+         1672,
+         926,
+         905,
+         2080,
+         900,
+         1389,
+         962,
+         1719
         ],
         "tipos": {
-         "patch": 140,
-         "token.move.accepted": 36,
+         "patch": 136,
+         "token.move.accepted": 35,
          "pong": 5
         }
        },
        {
         "jogadora": "Duda",
         "cena": "scene_rotina_a",
-        "envios_n": 97,
-        "vida_n": 23,
+        "envios_n": 108,
+        "vida_n": 36,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
+         5,
          3,
+         5,
          4,
          5,
          5,
-         1,
+         3,
          0,
          1,
-         1,
-         0,
-         3
+         5
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
+         5,
          3,
+         5,
+         5,
          4,
          5,
-         5,
-         1,
+         3,
          0,
          1,
-         1,
-         0,
-         3
+         5
         ],
-        "vida_na_saida_n": 23,
+        "vida_na_saida_n": 36,
         "partes_media_bytes": {
-         "vision": 184,
-         "vida": 155,
-         "map.tokens": 55,
+         "vision": 236,
+         "vida": 203,
+         "map.tokens": 65,
          "olhares": 4
         },
         "partes_nos_maiores_bytes": {
          "vision": 2118,
-         "vida": 165,
-         "map.tokens": 89,
+         "vida": 233,
+         "map.tokens": 111,
          "olhares": 44
         },
         "vida_gzip_bytes": {
-         "n": 23,
-         "media": 232.5,
-         "p50": 215,
-         "p95": 228,
-         "max": 598
+         "n": 36,
+         "media": 270.9,
+         "p50": 245,
+         "p95": 560,
+         "max": 635
         },
         "vida_bruto_bytes": {
-         "n": 23,
-         "media": 466.5,
-         "p50": 298,
-         "p95": 342,
-         "max": 2530
+         "n": 36,
+         "media": 579.4,
+         "p50": 363,
+         "p95": 2482,
+         "max": 2632
         },
         "vida_campo_gzip_bytes": {
-         "n": 23,
-         "media": 121,
-         "p50": 122,
-         "p95": 132,
-         "max": 135
+         "n": 36,
+         "media": 141.4,
+         "p50": 142,
+         "p95": 158,
+         "max": 163
         },
-        "envios_por_segundo_max": 13,
+        "envios_por_segundo_max": 14,
         "todos_gzip_bytes": {
-         "n": 97,
-         "media": 263.4,
-         "p50": 215,
-         "p95": 491,
-         "max": 598
+         "n": 108,
+         "media": 266.3,
+         "p50": 238,
+         "p95": 494,
+         "max": 635
         },
-        "maior_envio_gzip_bytes": 598,
+        "maior_envio_gzip_bytes": 635,
         "novos_por_segundo": [
          0,
          0,
@@ -1076,99 +1143,99 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         481,
-         559,
-         489,
-         491,
+         482,
+         558,
+         635,
+         631,
          485,
-         491,
+         560,
          490,
-         492,
-         484,
-         598
+         494,
+         494,
+         492
         ],
         "tipos": {
-         "patch": 59,
-         "token.move.accepted": 33,
-         "pong": 5
+         "pong": 6,
+         "patch": 69,
+         "token.move.accepted": 33
         }
        },
        {
         "jogadora": "Eva",
         "cena": "scene_rotina_a",
-        "envios_n": 98,
-        "vida_n": 31,
+        "envios_n": 114,
+        "vida_n": 48,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
+         5,
+         5,
+         5,
          4,
          5,
          5,
          5,
-         2,
+         4,
          5,
-         1,
-         0,
-         0,
-         4
+         5
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
          5,
+         5,
+         5,
+         5,
          4,
          5,
          5,
-         3,
          4,
-         1,
-         0,
-         0,
-         4
+         5,
+         5
         ],
-        "vida_na_saida_n": 31,
+        "vida_na_saida_n": 48,
         "partes_media_bytes": {
-         "vida": 241,
-         "map.tokens": 89,
-         "vision": 75,
-         "olhares": 1
+         "vida": 245,
+         "vision": 192,
+         "map.tokens": 84,
+         "olhares": 3
         },
         "partes_nos_maiores_bytes": {
-         "vision": 1162,
-         "vida": 284,
-         "map.tokens": 113,
-         "olhares": 23
+         "vision": 2303,
+         "vida": 249,
+         "map.tokens": 121,
+         "olhares": 45
         },
         "vida_gzip_bytes": {
-         "n": 31,
-         "media": 270.4,
-         "p50": 261,
-         "p95": 290,
-         "max": 645
+         "n": 48,
+         "media": 289.6,
+         "p50": 262,
+         "p95": 575,
+         "max": 689
         },
         "vida_bruto_bytes": {
-         "n": 31,
-         "media": 480,
-         "p50": 401,
-         "p95": 486,
-         "max": 2825
+         "n": 48,
+         "media": 597.6,
+         "p50": 413,
+         "p95": 2645,
+         "max": 2956
         },
         "vida_campo_gzip_bytes": {
-         "n": 31,
-         "media": 156.1,
-         "p50": 159,
-         "p95": 177,
-         "max": 186
+         "n": 48,
+         "media": 157.8,
+         "p50": 149,
+         "p95": 190,
+         "max": 197
         },
         "envios_por_segundo_max": 14,
         "todos_gzip_bytes": {
-         "n": 98,
-         "media": 273,
-         "p50": 259,
-         "p95": 504,
-         "max": 645
+         "n": 114,
+         "media": 278,
+         "p50": 255,
+         "p95": 505,
+         "max": 689
         },
-        "maior_envio_gzip_bytes": 645,
+        "maior_envio_gzip_bytes": 689,
         "novos_por_segundo": [
          0,
          0,
@@ -1182,21 +1249,21 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         501,
-         505,
+         689,
+         503,
          513,
          498,
          499,
-         493,
-         645,
-         512,
-         499,
+         647,
+         494,
+         613,
+         500,
          505
         ],
         "tipos": {
-         "patch": 63,
-         "token.move.accepted": 30,
-         "pong": 5
+         "patch": 79,
+         "pong": 5,
+         "token.move.accepted": 30
         }
        }
       ],
@@ -1204,40 +1271,40 @@
        "alternada": 5,
        "latencia_ms": {
         "n": 15,
-        "media": 44.3,
-        "p50": 39,
-        "p95": 74,
-        "max": 78
+        "media": 40.4,
+        "p50": 34,
+        "p95": 68,
+        "max": 70
        },
        "por_jogadora": [
         {
          "jogadora": "Ana",
          "ms": [
-          39,
-          70,
-          32,
-          18,
-          33
+          34,
+          67,
+          33,
+          23,
+          23
          ]
         },
         {
          "jogadora": "Bia",
          "ms": [
-          57,
-          74,
-          37,
-          21,
-          51
+          49,
+          68,
+          35,
+          28,
+          26
          ]
         },
         {
          "jogadora": "Caio",
          "ms": [
-          50,
-          78,
-          26,
-          25,
-          53
+          63,
+          70,
+          36,
+          31,
+          20
          ]
         },
         {
@@ -1261,7 +1328,7 @@
          ]
         }
        ],
-       "amostra": "{\"type\":\"patch\",\"rev\":474,\"base\":472,\"map\":{\"set\":{},\"items\":{\"walls\":{\"change\":[{\"id\":\"fa62b3ba-0732-44b8-a7b4-e7bc1c7c8cb5\",\"x1\":1632,\"y1\":768,\"x2\":1696,\"y2\":768,\"blocksLight\":true,\"blocksMove\":true,\"door\":{\"open\":true,\"locked\":false,\"kind\":\"double\"},\"regionId\":\"sala-patio\",\"regionEdgeIndex\":0},{\"id\":\"sala-2-direita\",\"x1\":1472,\"y1\":128,\"x2\":1472,\"y2\":640,\"blocksLight\":true,\"blocksMove\":true,\"doo"
+       "amostra": "{\"type\":\"patch\",\"rev\":492,\"base\":487,\"map\":{\"set\":{},\"tokens\":{\"change\":[{\"id\":\"tok-caio\",\"set\":{\"x\":1376,\"y\":1376}}],\"remove\":[]},\"items\":{\"walls\":{\"change\":[{\"id\":\"b28f8616-5c79-44a3-b28f-50acaac2da5e\",\"x1\":1632,\"y1\":768,\"x2\":1696,\"y2\":768,\"blocksLight\":true,\"blocksMove\":true,\"door\":{\"open\":true,\"locked\":false,\"kind\":\"double\"},\"regionId\":\"sala-patio\",\"regionEdgeIndex\":0},{\"id\":\"sala-2-direita\",\""
       },
       "prints": {
        "mestre": "rotina-80-30-5-janela-1-mestre.png",
@@ -1276,34 +1343,34 @@
        {
         "papel": "mestre",
         "nome": "mestre",
-        "duracao_ms": 10017,
-        "quadros": 595,
-        "fps": 59.5,
+        "duracao_ms": 10014,
+        "quadros": 591,
+        "fps": 59.1,
         "quadro_p50_ms": 16.7,
         "quadro_p95_ms": 16.8,
         "quadro_p99_ms": 16.9,
-        "quadro_max_ms": 83.4,
+        "quadro_max_ms": 116.8,
         "longas_n": 1,
-        "longas_max_ms": 96,
+        "longas_max_ms": 83,
         "longas_ms": [
-         96
+         83
         ],
         "longas_por_min": 6,
-        "cpu_ms_por_s": 543.3,
-        "script_ms_por_s": 422.9,
+        "cpu_ms_por_s": 514.6,
+        "script_ms_por_s": 394.5,
         "desenho_da_vida_ms": {
          "n": 48,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.2,
-         "max": 0.7
+         "max": 0.8
         },
         "desenho_dos_cones_e_avisos_ms": {
          "n": 48,
          "media": 0.1,
-         "p50": 0.1,
-         "p95": 0.2,
-         "max": 0.7
+         "p50": 0,
+         "p95": 0.1,
+         "max": 0.8
         },
         "marcas_desenhadas": 30,
         "ondas_desenhadas": 1,
@@ -1319,28 +1386,28 @@
        {
         "papel": "jogador",
         "nome": "Ana",
-        "duracao_ms": 10018,
+        "duracao_ms": 10014,
         "quadros": 600,
         "fps": 60,
         "quadro_p50_ms": 16.7,
         "quadro_p95_ms": 16.8,
         "quadro_p99_ms": 16.9,
-        "quadro_max_ms": 17.1,
+        "quadro_max_ms": 16.9,
         "longas_n": 0,
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 147.2,
-        "script_ms_por_s": 121.6,
+        "cpu_ms_por_s": 137.9,
+        "script_ms_por_s": 115.3,
         "desenho_da_vida_ms": {
-         "n": 145,
+         "n": 142,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.2,
-         "max": 0.6
+         "max": 0.5
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 145,
+         "n": 142,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -1360,32 +1427,32 @@
        {
         "papel": "jogador",
         "nome": "Bia",
-        "duracao_ms": 10018,
+        "duracao_ms": 10014,
         "quadros": 600,
         "fps": 60,
         "quadro_p50_ms": 16.7,
         "quadro_p95_ms": 16.8,
         "quadro_p99_ms": 16.9,
-        "quadro_max_ms": 17.1,
+        "quadro_max_ms": 17,
         "longas_n": 0,
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 141.3,
-        "script_ms_por_s": 116.5,
+        "cpu_ms_por_s": 141.2,
+        "script_ms_por_s": 117.2,
         "desenho_da_vida_ms": {
-         "n": 140,
+         "n": 143,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.2,
-         "max": 0.7
+         "max": 0.5
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 140,
+         "n": 143,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
-         "max": 0.6
+         "max": 0.5
         },
         "marcas_desenhadas": 9,
         "ondas_desenhadas": 1,
@@ -1401,99 +1468,98 @@
       ],
       "tique_ms": {
        "n": 48,
-       "media": 3.7,
-       "p50": 3.1,
-       "p95": 6.4,
-       "max": 13.4
+       "media": 3.4,
+       "p50": 3,
+       "p95": 5,
+       "max": 23.5
       },
       "cones_ms": {
        "n": 48,
        "media": 0.6,
        "p50": 0.5,
        "p95": 0.8,
-       "max": 1.9
+       "max": 3
       },
       "envios": [
        {
         "jogadora": "Ana",
         "cena": "scene_rotina_a",
-        "envios_n": 185,
-        "vida_n": 44,
+        "envios_n": 181,
+        "vida_n": 46,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
+         3,
+         4,
+         5,
          5,
          5,
          5,
          4,
          5,
-         3,
-         3,
-         4,
          5
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
          5,
+         3,
+         4,
+         5,
          5,
          5,
          5,
          4,
          5,
-         3,
-         3,
-         4,
          5
         ],
-        "vida_na_saida_n": 44,
+        "vida_na_saida_n": 46,
         "partes_media_bytes": {
-         "vida": 1711,
-         "vision": 234,
-         "map.tokens": 177,
-         "map.items.walls": 6,
-         "olhares": 3,
+         "vida": 1651,
+         "vision": 283,
+         "map.tokens": 133,
+         "map.items.walls": 16,
+         "olhares": 2,
          "exploredEdits": 2
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2615,
-         "vida": 1659,
-         "map.tokens": 161,
-         "map.items.walls": 81,
-         "exploredEdits": 33,
-         "olhares": 30
+         "vision": 2613,
+         "vida": 1599,
+         "map.items.walls": 242,
+         "map.tokens": 121,
+         "exploredEdits": 33
         },
         "vida_gzip_bytes": {
-         "n": 44,
-         "media": 936.9,
-         "p50": 883,
-         "p95": 1308,
-         "max": 1507
+         "n": 46,
+         "media": 919.8,
+         "p50": 845,
+         "p95": 1350,
+         "max": 1591
         },
         "vida_bruto_bytes": {
-         "n": 44,
-         "media": 2206.4,
-         "p50": 1895,
-         "p95": 4299,
-         "max": 4882
+         "n": 46,
+         "media": 2160.1,
+         "p50": 1767,
+         "p95": 4527,
+         "max": 4867
         },
         "vida_campo_gzip_bytes": {
-         "n": 44,
-         "media": 754.2,
-         "p50": 750,
+         "n": 46,
+         "media": 734.3,
+         "p50": 727,
          "p95": 768,
-         "max": 959
+         "max": 989
         },
         "envios_por_segundo_max": 22,
         "todos_gzip_bytes": {
-         "n": 185,
-         "media": 403,
+         "n": 181,
+         "media": 407.2,
          "p50": 126,
-         "p95": 937,
-         "max": 1507
+         "p95": 940,
+         "max": 1591
         },
-        "maior_envio_gzip_bytes": 1507,
+        "maior_envio_gzip_bytes": 1591,
         "novos_por_segundo": [
          0,
          0,
@@ -1507,144 +1573,38 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         1142,
-         1507,
-         951,
-         961,
-         891,
-         867,
-         1308,
-         1469,
-         880,
-         1358
+         1098,
+         802,
+         1350,
+         1591,
+         916,
+         1487,
+         847,
+         845,
+         884,
+         1417
         ],
         "tipos": {
-         "patch": 146,
          "token.move.accepted": 34,
+         "patch": 142,
          "pong": 5
         }
        },
        {
         "jogadora": "Bia",
         "cena": "scene_rotina_a",
-        "envios_n": 180,
-        "vida_n": 43,
-        "vida_por_segundo_max": 5,
-        "segundos_acima_da_meta": 0,
-        "vida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
-         4,
-         5,
-         2,
-         3,
-         4,
-         5
-        ],
-        "vida_na_saida_por_segundo_max": 5,
-        "segundos_acima_da_meta_na_saida": 0,
-        "vida_na_saida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
-         4,
-         5,
-         2,
-         3,
-         4,
-         5
-        ],
-        "vida_na_saida_n": 43,
-        "partes_media_bytes": {
-         "vida": 1709,
-         "map.tokens": 184,
-         "vision": 58,
-         "map.items.walls": 6
-        },
-        "partes_nos_maiores_bytes": {
-         "vida": 2289,
-         "vision": 838,
-         "map.tokens": 383,
-         "map.items.walls": 81
-        },
-        "vida_gzip_bytes": {
-         "n": 43,
-         "media": 907.9,
-         "p50": 885,
-         "p95": 946,
-         "max": 1499
-        },
-        "vida_bruto_bytes": {
-         "n": 43,
-         "media": 2030.2,
-         "p50": 1883,
-         "p95": 2187,
-         "max": 4844
-        },
-        "vida_campo_gzip_bytes": {
-         "n": 43,
-         "media": 756,
-         "p50": 752,
-         "p95": 769,
-         "max": 952
-        },
-        "envios_por_segundo_max": 21,
-        "todos_gzip_bytes": {
-         "n": 180,
-         "media": 400.7,
-         "p50": 126,
-         "p95": 914,
-         "max": 1499
-        },
-        "maior_envio_gzip_bytes": 1499,
-        "novos_por_segundo": [
-         0,
-         0,
-         0,
-         0,
-         0,
-         0,
-         0,
-         0,
-         0,
-         0
-        ],
-        "maior_envio_por_segundo_gzip": [
-         1135,
-         1499,
-         951,
-         946,
-         894,
-         871,
-         861,
-         882,
-         889,
-         893
-        ],
-        "tipos": {
-         "patch": 141,
-         "token.move.accepted": 34,
-         "pong": 5
-        }
-       },
-       {
-        "jogadora": "Caio",
-        "cena": "scene_rotina_a",
-        "envios_n": 184,
+        "envios_n": 181,
         "vida_n": 47,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
+         4,
          4,
          5,
-         4,
+         5,
+         5,
+         5,
+         5,
          4,
          5,
          5
@@ -1652,62 +1612,64 @@
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
+         4,
          4,
          5,
-         4,
+         5,
+         5,
+         5,
+         5,
          4,
          5,
          5
         ],
         "vida_na_saida_n": 47,
         "partes_media_bytes": {
-         "vida": 1692,
-         "map.tokens": 170,
-         "vision": 112,
-         "map.items.walls": 10,
+         "vida": 1645,
+         "vision": 278,
+         "map.tokens": 131,
+         "map.items.walls": 15,
+         "olhares": 2,
          "exploredEdits": 2
         },
         "partes_nos_maiores_bytes": {
-         "vida": 2025,
-         "vision": 1747,
-         "map.tokens": 265,
+         "vision": 2583,
+         "vida": 1593,
          "map.items.walls": 161,
-         "exploredEdits": 33
+         "map.tokens": 135,
+         "exploredEdits": 33,
+         "olhares": 15
         },
         "vida_gzip_bytes": {
          "n": 47,
-         "media": 913.4,
-         "p50": 882,
-         "p95": 963,
-         "max": 1597
+         "media": 919.6,
+         "p50": 841,
+         "p95": 1439,
+         "max": 1491
         },
         "vida_bruto_bytes": {
          "n": 47,
-         "media": 2058.1,
-         "p50": 1860,
-         "p95": 2230,
-         "max": 4998
+         "media": 2146.8,
+         "p50": 1754,
+         "p95": 4547,
+         "max": 4737
         },
         "vida_campo_gzip_bytes": {
          "n": 47,
-         "media": 753.8,
-         "p50": 750,
-         "p95": 766,
-         "max": 908
+         "media": 735.2,
+         "p50": 726,
+         "p95": 769,
+         "max": 968
         },
-        "envios_por_segundo_max": 21,
+        "envios_por_segundo_max": 22,
         "todos_gzip_bytes": {
-         "n": 184,
-         "media": 428.7,
+         "n": 181,
+         "media": 412.2,
          "p50": 126,
-         "p95": 912,
-         "max": 1597
+         "p95": 946,
+         "max": 1491
         },
-        "maior_envio_gzip_bytes": 1597,
+        "maior_envio_gzip_bytes": 1491,
         "novos_por_segundo": [
          0,
          0,
@@ -1721,99 +1683,101 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         1091,
-         1475,
-         946,
-         956,
-         891,
-         886,
-         857,
-         1597,
-         880,
-         896
+         1076,
+         816,
+         1357,
+         1491,
+         930,
+         1452,
+         840,
+         848,
+         1441,
+         1439
         ],
         "tipos": {
-         "patch": 142,
-         "token.move.accepted": 37,
+         "patch": 143,
+         "token.move.accepted": 33,
          "pong": 5
         }
        },
        {
-        "jogadora": "Duda",
+        "jogadora": "Caio",
         "cena": "scene_rotina_a",
-        "envios_n": 108,
-        "vida_n": 32,
+        "envios_n": 182,
+        "vida_n": 47,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
+         5,
          3,
-         0,
-         0,
-         0,
+         5,
+         5,
+         5,
+         5,
+         5,
          4,
-         5,
-         5,
-         5,
          5,
          5
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
+         5,
          3,
-         0,
-         0,
-         0,
+         5,
+         5,
+         5,
+         5,
+         5,
          4,
-         5,
-         5,
-         5,
          5,
          5
         ],
-        "vida_na_saida_n": 32,
+        "vida_na_saida_n": 47,
         "partes_media_bytes": {
-         "vision": 332,
-         "vida": 181,
-         "map.tokens": 78,
-         "olhares": 6
+         "vida": 1630,
+         "map.tokens": 134,
+         "vision": 110,
+         "map.items.walls": 10,
+         "exploredEdits": 2
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2127,
-         "vida": 167,
-         "map.tokens": 94,
-         "olhares": 44
+         "vida": 2001,
+         "vision": 1719,
+         "map.items.walls": 161,
+         "map.tokens": 68,
+         "exploredEdits": 29
         },
         "vida_gzip_bytes": {
-         "n": 32,
-         "media": 277.8,
-         "p50": 231,
-         "p95": 570,
-         "max": 595
+         "n": 47,
+         "media": 890.3,
+         "p50": 854,
+         "p95": 969,
+         "max": 1563
         },
         "vida_bruto_bytes": {
-         "n": 32,
-         "media": 671.3,
-         "p50": 345,
-         "p95": 2507,
-         "max": 2541
+         "n": 47,
+         "media": 1958.9,
+         "p50": 1751,
+         "p95": 2235,
+         "max": 4808
         },
         "vida_campo_gzip_bytes": {
-         "n": 32,
-         "media": 131.3,
-         "p50": 120,
-         "p95": 200,
-         "max": 275
+         "n": 47,
+         "media": 735.7,
+         "p50": 723,
+         "p95": 771,
+         "max": 936
         },
-        "envios_por_segundo_max": 13,
+        "envios_por_segundo_max": 22,
         "todos_gzip_bytes": {
-         "n": 108,
-         "media": 268.3,
-         "p50": 213,
-         "p95": 494,
-         "max": 595
+         "n": 182,
+         "media": 420.7,
+         "p50": 126,
+         "p95": 889,
+         "max": 1563
         },
-        "maior_envio_gzip_bytes": 595,
+        "maior_envio_gzip_bytes": 1563,
         "novos_por_segundo": [
          0,
          0,
@@ -1827,19 +1791,125 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         491,
+         1044,
+         861,
+         889,
+         1563,
+         932,
+         863,
+         854,
+         857,
+         859,
+         1423
+        ],
+        "tipos": {
+         "patch": 141,
+         "token.move.accepted": 36,
+         "pong": 5
+        }
+       },
+       {
+        "jogadora": "Duda",
+        "cena": "scene_rotina_a",
+        "envios_n": 109,
+        "vida_n": 30,
+        "vida_por_segundo_max": 5,
+        "segundos_acima_da_meta": 0,
+        "vida_por_segundo": [
+         2,
+         0,
+         0,
+         0,
+         5,
+         5,
+         5,
+         4,
+         4,
+         5
+        ],
+        "vida_na_saida_por_segundo_max": 5,
+        "segundos_acima_da_meta_na_saida": 0,
+        "vida_na_saida_por_segundo": [
+         2,
+         0,
+         0,
+         0,
+         5,
+         5,
+         5,
+         4,
+         4,
+         5
+        ],
+        "vida_na_saida_n": 30,
+        "partes_media_bytes": {
+         "vida": 263,
+         "vision": 212,
+         "map.tokens": 87,
+         "olhares": 1
+        },
+        "partes_nos_maiores_bytes": {
+         "vision": 2114,
+         "vida": 379,
+         "map.tokens": 68,
+         "olhares": 22
+        },
+        "vida_gzip_bytes": {
+         "n": 30,
+         "media": 293.5,
+         "p50": 265,
+         "p95": 544,
+         "max": 680
+        },
+        "vida_bruto_bytes": {
+         "n": 30,
+         "media": 637.3,
+         "p50": 431,
+         "p95": 2448,
+         "max": 2780
+        },
+        "vida_campo_gzip_bytes": {
+         "n": 30,
+         "media": 161.7,
+         "p50": 162,
+         "p95": 199,
+         "max": 274
+        },
+        "envios_por_segundo_max": 14,
+        "todos_gzip_bytes": {
+         "n": 109,
+         "media": 277.9,
+         "p50": 264,
+         "p95": 491,
+         "max": 680
+        },
+        "maior_envio_gzip_bytes": 680,
+        "novos_por_segundo": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "maior_envio_por_segundo_gzip": [
+         680,
          491,
          489,
          494,
          487,
-         495,
-         595,
-         593,
-         568,
-         570
+         609,
+         484,
+         484,
+         492,
+         544
         ],
         "tipos": {
-         "patch": 67,
+         "patch": 68,
          "token.move.accepted": 36,
          "pong": 5
         }
@@ -1847,75 +1917,79 @@
        {
         "jogadora": "Eva",
         "cena": "scene_rotina_a",
-        "envios_n": 105,
-        "vida_n": 26,
+        "envios_n": 107,
+        "vida_n": 31,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
-         3,
+         2,
          0,
          0,
          0,
-         3,
+         5,
+         5,
          5,
          4,
-         3,
-         3,
+         5,
          5
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
-         3,
+         2,
          0,
          0,
          0,
-         3,
+         5,
+         5,
          5,
          4,
-         3,
-         3,
+         5,
          5
         ],
-        "vida_na_saida_n": 26,
+        "vida_na_saida_n": 31,
         "partes_media_bytes": {
-         "vida": 179,
-         "map.tokens": 80
+         "vision": 216,
+         "vida": 181,
+         "map.tokens": 85,
+         "olhares": 1
         },
         "partes_nos_maiores_bytes": {
-         "vida": 208,
-         "map.tokens": 137
+         "vision": 2253,
+         "vida": 200,
+         "map.tokens": 131,
+         "olhares": 23
         },
         "vida_gzip_bytes": {
-         "n": 26,
-         "media": 224.1,
-         "p50": 227,
-         "p95": 246,
-         "max": 274
+         "n": 31,
+         "media": 259.5,
+         "p50": 231,
+         "p95": 547,
+         "max": 639
         },
         "vida_bruto_bytes": {
-         "n": 26,
-         "media": 329.9,
-         "p50": 331,
-         "p95": 384,
-         "max": 461
+         "n": 31,
+         "media": 557,
+         "p50": 343,
+         "p95": 2511,
+         "max": 2752
         },
         "vida_campo_gzip_bytes": {
-         "n": 26,
-         "media": 130.9,
-         "p50": 128,
-         "p95": 139,
-         "max": 189
+         "n": 31,
+         "media": 131.2,
+         "p50": 132,
+         "p95": 148,
+         "max": 202
         },
-        "envios_por_segundo_max": 15,
+        "envios_por_segundo_max": 14,
         "todos_gzip_bytes": {
-         "n": 105,
-         "media": 265.7,
-         "p50": 227,
-         "p95": 498,
-         "max": 516
+         "n": 107,
+         "media": 267.9,
+         "p50": 228,
+         "p95": 504,
+         "max": 639
         },
-        "maior_envio_gzip_bytes": 516,
+        "maior_envio_gzip_bytes": 639,
         "novos_por_segundo": [
          0,
          0,
@@ -1929,21 +2003,21 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         515,
+         498,
          516,
          515,
-         490,
-         492,
-         497,
+         484,
+         639,
+         579,
          505,
-         485,
-         505,
-         485
+         504,
+         493,
+         547
         ],
         "tipos": {
-         "patch": 65,
-         "token.move.accepted": 35,
-         "pong": 5
+         "pong": 6,
+         "patch": 67,
+         "token.move.accepted": 34
         }
        }
       ],
@@ -1951,40 +2025,40 @@
        "alternada": 5,
        "latencia_ms": {
         "n": 15,
-        "media": 54.8,
-        "p50": 59,
-        "p95": 72,
-        "max": 78
+        "media": 38.9,
+        "p50": 40,
+        "p95": 54,
+        "max": 79
        },
        "por_jogadora": [
         {
          "jogadora": "Ana",
          "ms": [
-          58,
-          34,
-          38,
-          65,
-          69
+          24,
+          41,
+          40,
+          22,
+          46
          ]
         },
         {
          "jogadora": "Bia",
          "ms": [
-          60,
-          27,
-          42,
-          59,
-          66
+          79,
+          25,
+          54,
+          25,
+          50
          ]
         },
         {
          "jogadora": "Caio",
          "ms": [
-          65,
-          41,
-          48,
-          78,
-          72
+          30,
+          43,
+          23,
+          29,
+          52
          ]
         },
         {
@@ -2008,7 +2082,7 @@
          ]
         }
        ],
-       "amostra": "{\"type\":\"patch\",\"rev\":1366,\"base\":1361,\"map\":{\"set\":{},\"tokens\":{\"change\":[{\"id\":\"guarda-2\",\"set\":{\"x\":1943,\"y\":1277}},{\"id\":\"guarda-3\",\"set\":{\"x\":1180,\"y\":887}},{\"id\":\"guarda-4\",\"set\":{\"x\":1719,\"y\":1105}},{\"id\":\"guarda-5\",\"set\":{\"x\":1632,\"y\":1504}},{\"id\":\"guarda-6\",\"set\":{\"x\":1887,\"y\":1026}},{\"id\":\"guarda-8\",\"set\":{\"x\":1363,\"y\":1027}},{\"id\":\"guarda-9\",\"set\":{\"x\":1197,\"y\":1686}}],\"remove\":[]},\"ite"
+       "amostra": "{\"type\":\"patch\",\"rev\":1366,\"base\":1364,\"map\":{\"set\":{},\"tokens\":{\"change\":[{\"id\":\"tok-bia\",\"set\":{\"y\":1248}}],\"remove\":[]},\"items\":{\"walls\":{\"change\":[{\"id\":\"b28f8616-5c79-44a3-b28f-50acaac2da5e\",\"x1\":1632,\"y1\":768,\"x2\":1696,\"y2\":768,\"blocksLight\":true,\"blocksMove\":true,\"door\":{\"open\":false,\"locked\":false,\"kind\":\"double\"},\"regionId\":\"sala-patio\",\"regionEdgeIndex\":0}],\"remove\":[]}}},\"vision\":[[{\"x\""
       },
       "prints": {
        "mestre": "rotina-80-30-5-janela-2-mestre.png",
@@ -2023,28 +2097,28 @@
        {
         "papel": "mestre",
         "nome": "mestre",
-        "duracao_ms": 10030,
-        "quadros": 601,
-        "fps": 60,
+        "duracao_ms": 10036,
+        "quadros": 600,
+        "fps": 59.9,
         "quadro_p50_ms": 16.7,
         "quadro_p95_ms": 16.8,
-        "quadro_p99_ms": 16.8,
-        "quadro_max_ms": 16.9,
+        "quadro_p99_ms": 16.9,
+        "quadro_max_ms": 33.3,
         "longas_n": 0,
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 505.3,
-        "script_ms_por_s": 395.6,
+        "cpu_ms_por_s": 541.6,
+        "script_ms_por_s": 417,
         "desenho_da_vida_ms": {
-         "n": 49,
+         "n": 48,
          "media": 0.1,
          "p50": 0.1,
          "p95": 0.2,
          "max": 0.2
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 49,
+         "n": 48,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -2064,7 +2138,7 @@
        {
         "papel": "jogador",
         "nome": "Ana",
-        "duracao_ms": 10036,
+        "duracao_ms": 10043,
         "quadros": 601,
         "fps": 60,
         "quadro_p50_ms": 16.7,
@@ -2075,17 +2149,17 @@
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 135.4,
-        "script_ms_por_s": 110.6,
+        "cpu_ms_por_s": 140,
+        "script_ms_por_s": 114,
         "desenho_da_vida_ms": {
-         "n": 151,
+         "n": 143,
          "media": 0.1,
          "p50": 0,
-         "p95": 0.2,
+         "p95": 0.1,
          "max": 0.2
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 151,
+         "n": 143,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
@@ -2105,7 +2179,7 @@
        {
         "papel": "jogador",
         "nome": "Bia",
-        "duracao_ms": 10036,
+        "duracao_ms": 10043,
         "quadros": 601,
         "fps": 60,
         "quadro_p50_ms": 16.7,
@@ -2116,21 +2190,21 @@
         "longas_max_ms": 0,
         "longas_ms": [],
         "longas_por_min": 0,
-        "cpu_ms_por_s": 135,
-        "script_ms_por_s": 110.9,
+        "cpu_ms_por_s": 146.1,
+        "script_ms_por_s": 121.2,
         "desenho_da_vida_ms": {
-         "n": 149,
-         "media": 0,
-         "p50": 0,
+         "n": 145,
+         "media": 0.1,
+         "p50": 0.1,
          "p95": 0.1,
-         "max": 0.2
+         "max": 0.3
         },
         "desenho_dos_cones_e_avisos_ms": {
-         "n": 149,
+         "n": 145,
          "media": 0,
          "p50": 0,
          "p95": 0.1,
-         "max": 0.1
+         "max": 0.3
         },
         "marcas_desenhadas": 9,
         "ondas_desenhadas": 1,
@@ -2145,36 +2219,36 @@
        }
       ],
       "tique_ms": {
-       "n": 49,
-       "media": 2.8,
-       "p50": 2.7,
-       "p95": 4.3,
-       "max": 5.1
+       "n": 48,
+       "media": 3.1,
+       "p50": 2.5,
+       "p95": 6,
+       "max": 9.7
       },
       "cones_ms": {
-       "n": 49,
+       "n": 48,
        "media": 0.5,
        "p50": 0.5,
-       "p95": 0.7,
+       "p95": 1.1,
        "max": 1.3
       },
       "envios": [
        {
         "jogadora": "Ana",
         "cena": "scene_rotina_a",
-        "envios_n": 188,
-        "vida_n": 49,
+        "envios_n": 179,
+        "vida_n": 48,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
-         5,
-         5,
          5,
          5
         ],
@@ -2183,60 +2257,58 @@
         "vida_na_saida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
          5,
-         5,
-         5,
          5
         ],
-        "vida_na_saida_n": 49,
+        "vida_na_saida_n": 48,
         "partes_media_bytes": {
-         "vida": 1737,
-         "vision": 314,
-         "map.tokens": 230,
-         "map.items.walls": 10,
-         "olhares": 4
+         "vida": 1629,
+         "map.tokens": 215,
+         "vision": 55,
+         "olhares": 1
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2535,
-         "vida": 1772,
-         "map.tokens": 190,
-         "map.items.walls": 161,
+         "vida": 1758,
+         "vision": 875,
+         "map.tokens": 231,
          "olhares": 15
         },
         "vida_gzip_bytes": {
-         "n": 49,
-         "media": 1000.6,
-         "p50": 933,
-         "p95": 1457,
-         "max": 1539
+         "n": 48,
+         "media": 901.9,
+         "p50": 889,
+         "p95": 950,
+         "max": 1439
         },
         "vida_bruto_bytes": {
-         "n": 49,
-         "media": 2372.1,
-         "p50": 2026,
-         "p95": 4719,
-         "max": 4812
+         "n": 48,
+         "media": 1973.9,
+         "p50": 1915,
+         "p95": 2065,
+         "max": 4754
         },
         "vida_campo_gzip_bytes": {
-         "n": 49,
-         "media": 776.6,
-         "p50": 779,
-         "p95": 806,
-         "max": 817
+         "n": 48,
+         "media": 734.9,
+         "p50": 732,
+         "p95": 785,
+         "max": 791
         },
-        "envios_por_segundo_max": 22,
+        "envios_por_segundo_max": 21,
         "todos_gzip_bytes": {
-         "n": 188,
-         "media": 422.3,
-         "p50": 126,
-         "p95": 993,
-         "max": 1539
+         "n": 179,
+         "media": 421.5,
+         "p50": 127,
+         "p95": 931,
+         "max": 1439
         },
-        "maior_envio_gzip_bytes": 1539,
+        "maior_envio_gzip_bytes": 1439,
         "novos_por_segundo": [
          0,
          0,
@@ -2250,39 +2322,39 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         966,
-         1473,
-         995,
-         975,
-         1397,
-         919,
-         1457,
-         1539,
-         922,
-         1516
+         884,
+         890,
+         912,
+         888,
+         860,
+         911,
+         1439,
+         932,
+         934,
+         950
         ],
         "tipos": {
-         "patch": 151,
          "token.move.accepted": 32,
+         "patch": 142,
          "pong": 5
         }
        },
        {
         "jogadora": "Bia",
         "cena": "scene_rotina_a",
-        "envios_n": 189,
-        "vida_n": 49,
+        "envios_n": 185,
+        "vida_n": 48,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
-         5,
-         5,
          5,
          5
         ],
@@ -2291,61 +2363,54 @@
         "vida_na_saida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
          5,
-         5,
-         5,
          5
         ],
-        "vida_na_saida_n": 49,
+        "vida_na_saida_n": 48,
         "partes_media_bytes": {
-         "vida": 1732,
-         "map.tokens": 230,
-         "vision": 210,
-         "map.items.walls": 15,
-         "exploredEdits": 4,
-         "olhares": 1
+         "vida": 1641,
+         "map.tokens": 215
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2566,
-         "vida": 1762,
-         "map.items.walls": 241,
-         "map.tokens": 179,
-         "exploredEdits": 60
+         "vida": 1754,
+         "map.tokens": 278
         },
         "vida_gzip_bytes": {
-         "n": 49,
-         "media": 989.2,
-         "p50": 930,
-         "p95": 1479,
-         "max": 1670
+         "n": 48,
+         "media": 898.5,
+         "p50": 906,
+         "p95": 950,
+         "max": 971
         },
         "vida_bruto_bytes": {
-         "n": 49,
-         "media": 2268.2,
-         "p50": 2004,
-         "p95": 4857,
-         "max": 5031
+         "n": 48,
+         "media": 1930.8,
+         "p50": 1932,
+         "p95": 2083,
+         "max": 2143
         },
         "vida_campo_gzip_bytes": {
-         "n": 49,
-         "media": 778.6,
-         "p50": 779,
-         "p95": 816,
-         "max": 835
+         "n": 48,
+         "media": 741.9,
+         "p50": 746,
+         "p95": 780,
+         "max": 802
         },
         "envios_por_segundo_max": 22,
         "todos_gzip_bytes": {
-         "n": 189,
-         "media": 430.8,
-         "p50": 126,
-         "p95": 981,
-         "max": 1670
+         "n": 185,
+         "media": 415.8,
+         "p50": 127,
+         "p95": 930,
+         "max": 971
         },
-        "maior_envio_gzip_bytes": 1670,
+        "maior_envio_gzip_bytes": 971,
         "novos_por_segundo": [
          0,
          0,
@@ -2359,19 +2424,19 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         941,
-         1670,
-         1479,
-         984,
-         933,
-         919,
-         966,
-         1548,
-         920,
-         1629
+         854,
+         906,
+         939,
+         894,
+         859,
+         909,
+         971,
+         950,
+         934,
+         962
         ],
         "tipos": {
-         "patch": 148,
+         "patch": 144,
          "token.move.accepted": 36,
          "pong": 5
         }
@@ -2379,19 +2444,19 @@
        {
         "jogadora": "Caio",
         "cena": "scene_rotina_a",
-        "envios_n": 186,
-        "vida_n": 49,
+        "envios_n": 181,
+        "vida_n": 48,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
-         5,
-         5,
          5,
          5
         ],
@@ -2400,62 +2465,60 @@
         "vida_na_saida_por_segundo": [
          5,
          5,
+         4,
+         5,
          5,
          5,
          5,
          4,
          5,
-         5,
-         5,
          5
         ],
-        "vida_na_saida_n": 49,
+        "vida_na_saida_n": 48,
         "partes_media_bytes": {
-         "vida": 1689,
-         "map.tokens": 234,
-         "vision": 211,
-         "exploredEdits": 26,
-         "map.items.walls": 10,
-         "olhares": 2
+         "vida": 1601,
+         "map.tokens": 218,
+         "vision": 163,
+         "exploredEdits": 4,
+         "olhares": 3
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2603,
-         "vida": 1693,
-         "exploredEdits": 395,
-         "map.tokens": 276,
-         "map.items.walls": 161,
-         "olhares": 15
+         "vision": 2609,
+         "vida": 1658,
+         "map.tokens": 245,
+         "exploredEdits": 64,
+         "olhares": 45
         },
         "vida_gzip_bytes": {
-         "n": 49,
-         "media": 976.7,
-         "p50": 917,
-         "p95": 1535,
-         "max": 1752
+         "n": 48,
+         "media": 919.4,
+         "p50": 893,
+         "p95": 937,
+         "max": 1565
         },
         "vida_bruto_bytes": {
-         "n": 49,
-         "media": 2249,
-         "p50": 1978,
-         "p95": 4885,
-         "max": 5733
+         "n": 48,
+         "media": 2064,
+         "p50": 1902,
+         "p95": 2073,
+         "max": 4899
         },
         "vida_campo_gzip_bytes": {
-         "n": 49,
-         "media": 759.2,
-         "p50": 760,
-         "p95": 781,
-         "max": 797
+         "n": 48,
+         "media": 726.5,
+         "p50": 729,
+         "p95": 763,
+         "max": 778
         },
-        "envios_por_segundo_max": 21,
+        "envios_por_segundo_max": 23,
         "todos_gzip_bytes": {
-         "n": 186,
-         "media": 440.2,
-         "p50": 126,
-         "p95": 953,
-         "max": 1752
+         "n": 181,
+         "media": 434.2,
+         "p50": 127,
+         "p95": 920,
+         "max": 1565
         },
-        "maior_envio_gzip_bytes": 1752,
+        "maior_envio_gzip_bytes": 1565,
         "novos_por_segundo": [
          0,
          0,
@@ -2469,39 +2532,39 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         922,
-         1674,
-         982,
-         967,
-         922,
-         905,
-         929,
-         939,
-         900,
-         1752
+         850,
+         881,
+         925,
+         1344,
+         864,
+         897,
+         1565,
+         916,
+         906,
+         929
         ],
         "tipos": {
-         "patch": 143,
-         "token.move.accepted": 38,
+         "patch": 139,
+         "token.move.accepted": 37,
          "pong": 5
         }
        },
        {
         "jogadora": "Duda",
         "cena": "scene_rotina_a",
-        "envios_n": 107,
-        "vida_n": 33,
+        "envios_n": 115,
+        "vida_n": 39,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
          5,
          5,
-         2,
-         0,
-         0,
+         4,
+         3,
          1,
-         5,
-         5,
+         3,
+         4,
+         4,
          5,
          5
         ],
@@ -2510,58 +2573,58 @@
         "vida_na_saida_por_segundo": [
          5,
          5,
-         2,
-         0,
-         0,
+         4,
+         3,
          1,
-         5,
-         5,
+         3,
+         4,
+         4,
          5,
          5
         ],
-        "vida_na_saida_n": 33,
+        "vida_na_saida_n": 39,
         "partes_media_bytes": {
-         "vida": 227,
-         "vision": 194,
-         "map.tokens": 78,
-         "olhares": 1
+         "vida": 219,
+         "vision": 108,
+         "map.tokens": 107,
+         "olhares": 2
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2144,
-         "vida": 246,
-         "map.tokens": 107,
-         "olhares": 22
+         "vision": 2103,
+         "vida": 227,
+         "map.tokens": 177,
+         "olhares": 44
         },
         "vida_gzip_bytes": {
-         "n": 33,
-         "media": 278.8,
-         "p50": 258,
-         "p95": 597,
-         "max": 626
+         "n": 39,
+         "media": 264.7,
+         "p50": 246,
+         "p95": 329,
+         "max": 669
         },
         "vida_bruto_bytes": {
-         "n": 33,
-         "media": 574.7,
-         "p50": 391,
-         "p95": 2561,
-         "max": 2613
+         "n": 39,
+         "media": 508.2,
+         "p50": 393,
+         "p95": 590,
+         "max": 2780
         },
         "vida_campo_gzip_bytes": {
-         "n": 33,
-         "media": 150.8,
-         "p50": 161,
-         "p95": 179,
-         "max": 188
+         "n": 39,
+         "media": 145.2,
+         "p50": 129,
+         "p95": 212,
+         "max": 218
         },
-        "envios_por_segundo_max": 13,
+        "envios_por_segundo_max": 14,
         "todos_gzip_bytes": {
-         "n": 107,
-         "media": 273.5,
-         "p50": 256,
-         "p95": 493,
-         "max": 626
+         "n": 115,
+         "media": 270,
+         "p50": 244,
+         "p95": 491,
+         "max": 669
         },
-        "maior_envio_gzip_bytes": 626,
+        "maior_envio_gzip_bytes": 669,
         "novos_por_segundo": [
          0,
          0,
@@ -2575,99 +2638,95 @@
          0
         ],
         "maior_envio_por_segundo_gzip": [
-         495,
-         487,
-         490,
-         493,
-         493,
+         494,
+         486,
+         596,
+         494,
          492,
-         626,
-         610,
-         487,
-         597
+         490,
+         490,
+         495,
+         488,
+         669
         ],
         "tipos": {
-         "patch": 68,
          "token.move.accepted": 34,
+         "patch": 76,
          "pong": 5
         }
        },
        {
         "jogadora": "Eva",
         "cena": "scene_rotina_a",
-        "envios_n": 115,
-        "vida_n": 38,
+        "envios_n": 111,
+        "vida_n": 32,
         "vida_por_segundo_max": 5,
         "segundos_acima_da_meta": 0,
         "vida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
+         0,
          5,
          4,
          5,
-         2,
-         0,
-         2
+         1,
+         3,
+         5,
+         4,
+         5,
+         0
         ],
         "vida_na_saida_por_segundo_max": 5,
         "segundos_acima_da_meta_na_saida": 0,
         "vida_na_saida_por_segundo": [
-         5,
-         5,
-         5,
-         5,
+         0,
          5,
          4,
          5,
-         2,
-         0,
-         2
+         1,
+         3,
+         5,
+         4,
+         5,
+         0
         ],
-        "vida_na_saida_n": 38,
+        "vida_na_saida_n": 32,
         "partes_media_bytes": {
-         "vida": 205,
-         "vision": 176,
-         "map.tokens": 97,
-         "olhares": 1
+         "vida": 241,
+         "map.tokens": 87
         },
         "partes_nos_maiores_bytes": {
-         "vision": 2253,
-         "vida": 228,
-         "map.tokens": 86,
-         "olhares": 23
+         "vida": 296,
+         "map.tokens": 114
         },
         "vida_gzip_bytes": {
-         "n": 38,
-         "media": 272.1,
-         "p50": 244,
-         "p95": 558,
-         "max": 629
+         "n": 32,
+         "media": 258.8,
+         "p50": 255,
+         "p95": 289,
+         "max": 293
         },
         "vida_bruto_bytes": {
-         "n": 38,
-         "media": 553.5,
-         "p50": 376,
-         "p95": 2504,
-         "max": 2719
+         "n": 32,
+         "media": 401.2,
+         "p50": 387,
+         "p95": 480,
+         "max": 488
         },
         "vida_campo_gzip_bytes": {
-         "n": 38,
-         "media": 141.6,
-         "p50": 142,
-         "p95": 155,
-         "max": 162
+         "n": 32,
+         "media": 156.1,
+         "p50": 155,
+         "p95": 176,
+         "max": 180
         },
         "envios_por_segundo_max": 15,
         "todos_gzip_bytes": {
-         "n": 115,
-         "media": 275.3,
-         "p50": 243,
-         "p95": 516,
-         "max": 629
+         "n": 111,
+         "media": 273.3,
+         "p50": 255,
+         "p95": 501,
+         "max": 518
         },
-        "maior_envio_gzip_bytes": 629,
+        "maior_envio_gzip_bytes": 518,
         "novos_por_segundo": [
          0,
          0,
@@ -2682,20 +2741,20 @@
         ],
         "maior_envio_por_segundo_gzip": [
          518,
-         629,
-         508,
+         491,
+         509,
          516,
          497,
-         502,
+         501,
          480,
-         558,
-         505,
-         517
+         494,
+         506,
+         518
         ],
         "tipos": {
-         "patch": 75,
-         "token.move.accepted": 35,
-         "pong": 5
+         "pong": 6,
+         "token.move.accepted": 34,
+         "patch": 71
         }
        }
       ],
@@ -2703,40 +2762,40 @@
        "alternada": 5,
        "latencia_ms": {
         "n": 15,
-        "media": 54.7,
-        "p50": 59,
-        "p95": 72,
-        "max": 76
+        "media": 39.6,
+        "p50": 38,
+        "p95": 66,
+        "max": 72
        },
        "por_jogadora": [
         {
          "jogadora": "Ana",
          "ms": [
-          20,
-          55,
-          69,
-          33,
-          69
+          32,
+          40,
+          25,
+          53,
+          35
          ]
         },
         {
          "jogadora": "Bia",
          "ms": [
-          34,
-          57,
-          70,
-          36,
-          72
+          29,
+          72,
+          20,
+          61,
+          38
          ]
         },
         {
          "jogadora": "Caio",
          "ms": [
-          59,
-          60,
-          71,
-          40,
-          76
+          38,
+          44,
+          27,
+          66,
+          14
          ]
         },
         {
@@ -2760,7 +2819,7 @@
          ]
         }
        ],
-       "amostra": "{\"type\":\"patch\",\"rev\":2291,\"base\":2286,\"map\":{\"set\":{},\"items\":{\"walls\":{\"change\":[{\"id\":\"fa62b3ba-0732-44b8-a7b4-e7bc1c7c8cb5\",\"x1\":1632,\"y1\":768,\"x2\":1696,\"y2\":768,\"blocksLight\":true,\"blocksMove\":true,\"door\":{\"open\":true,\"locked\":false,\"kind\":\"double\"},\"regionId\":\"sala-patio\",\"regionEdgeIndex\":0}],\"remove\":[]}}},\"vision\":[[{\"x\":896,\"y\":1504},{\"x\":896,\"y\":1432},{\"x\":896,\"y\":1358},{\"x\":896,\"y\":131"
+       "amostra": "{\"type\":\"patch\",\"rev\":2307,\"base\":2305,\"map\":{\"set\":{},\"tokens\":{\"change\":[{\"id\":\"tok-bia\",\"set\":{\"x\":1760}}],\"remove\":[]},\"items\":{\"walls\":{\"change\":[{\"id\":\"b28f8616-5c79-44a3-b28f-50acaac2da5e\",\"x1\":1632,\"y1\":768,\"x2\":1696,\"y2\":768,\"blocksLight\":true,\"blocksMove\":true,\"door\":{\"open\":true,\"locked\":false,\"kind\":\"double\"},\"regionId\":\"sala-patio\",\"regionEdgeIndex\":0}],\"remove\":[]}}},\"vision\":[[{\"x\":"
       },
       "prints": {
        "mestre": "rotina-80-30-5-janela-3-mestre.png",
@@ -2780,57 +2839,57 @@
      ],
      "ouvir_ms": {
       "n": 1,
-      "media": 15.9,
-      "p50": 15.9,
-      "p95": 15.9,
-      "max": 15.9
+      "media": 23.2,
+      "p50": 23.2,
+      "p95": 23.2,
+      "max": 23.2
      },
      "tique_ms": {
       "n": 24,
-      "media": 4.5,
-      "p50": 3.5,
-      "p95": 6.4,
-      "max": 13.4
+      "media": 3.9,
+      "p50": 3.3,
+      "p95": 4.2,
+      "max": 23.5
      },
      "cones_ms": {
       "n": 24,
-      "media": 0.6,
+      "media": 0.7,
       "p50": 0.6,
-      "p95": 0.8,
-      "max": 1.9
+      "p95": 0.9,
+      "max": 3
      },
      "telas": [
       {
        "papel": "mestre",
        "nome": "mestre",
-       "duracao_ms": 4996,
-       "quadros": 294,
-       "fps": 59.2,
+       "duracao_ms": 5009,
+       "quadros": 290,
+       "fps": 58.2,
        "quadro_p50_ms": 16.7,
        "quadro_p95_ms": 16.8,
-       "quadro_p99_ms": 16.8,
-       "quadro_max_ms": 83.4,
+       "quadro_p99_ms": 33.2,
+       "quadro_max_ms": 116.8,
        "longas_n": 1,
-       "longas_max_ms": 96,
+       "longas_max_ms": 83,
        "longas_ms": [
-        96
+        83
        ],
        "longas_por_min": 12,
-       "cpu_ms_por_s": 573.7,
-       "script_ms_por_s": 448.3,
+       "cpu_ms_por_s": 539,
+       "script_ms_por_s": 412.9,
        "desenho_da_vida_ms": {
         "n": 24,
-        "media": 0.1,
+        "media": 0.2,
         "p50": 0.1,
         "p95": 0.2,
-        "max": 0.7
+        "max": 0.8
        },
        "desenho_dos_cones_e_avisos_ms": {
         "n": 24,
         "media": 0.1,
         "p50": 0.1,
-        "p95": 0.2,
-        "max": 0.7
+        "p95": 0.1,
+        "max": 0.8
        },
        "marcas_desenhadas": 30,
        "ondas_desenhadas": 1
@@ -2838,29 +2897,29 @@
       {
        "papel": "jogador",
        "nome": "Ana",
-       "duracao_ms": 5009,
+       "duracao_ms": 5006,
        "quadros": 299,
        "fps": 60,
        "quadro_p50_ms": 16.7,
        "quadro_p95_ms": 16.8,
        "quadro_p99_ms": 16.9,
-       "quadro_max_ms": 17.1,
+       "quadro_max_ms": 16.9,
        "longas_n": 0,
        "longas_max_ms": 0,
        "longas_ms": [],
        "longas_por_min": 0,
-       "cpu_ms_por_s": 159.5,
-       "script_ms_por_s": 131.5,
+       "cpu_ms_por_s": 141.9,
+       "script_ms_por_s": 119.3,
        "desenho_da_vida_ms": {
-        "n": 75,
+        "n": 70,
         "media": 0.1,
         "p50": 0.1,
-        "p95": 0.2,
-        "max": 0.6
+        "p95": 0.1,
+        "max": 0.5
        },
        "desenho_dos_cones_e_avisos_ms": {
-        "n": 75,
-        "media": 0,
+        "n": 70,
+        "media": 0.1,
         "p50": 0,
         "p95": 0.1,
         "max": 0.5
@@ -2871,32 +2930,32 @@
       {
        "papel": "jogador",
        "nome": "Bia",
-       "duracao_ms": 5009,
+       "duracao_ms": 5006,
        "quadros": 299,
        "fps": 60,
        "quadro_p50_ms": 16.7,
        "quadro_p95_ms": 16.8,
        "quadro_p99_ms": 16.9,
-       "quadro_max_ms": 17,
+       "quadro_max_ms": 16.9,
        "longas_n": 0,
        "longas_max_ms": 0,
        "longas_ms": [],
        "longas_por_min": 0,
-       "cpu_ms_por_s": 152.5,
-       "script_ms_por_s": 125.2,
+       "cpu_ms_por_s": 148.2,
+       "script_ms_por_s": 122.3,
        "desenho_da_vida_ms": {
-        "n": 73,
+        "n": 68,
         "media": 0.1,
         "p50": 0.1,
         "p95": 0.2,
-        "max": 0.7
+        "max": 0.5
        },
        "desenho_dos_cones_e_avisos_ms": {
-        "n": 73,
+        "n": 68,
         "media": 0,
         "p50": 0,
         "p95": 0.1,
-        "max": 0.6
+        "max": 0.5
        },
        "marcas_desenhadas": 9,
        "ondas_desenhadas": 1
@@ -2906,69 +2965,73 @@
       {
        "jogadora": "Ana",
        "cena": "scene_rotina_a",
-       "envios_n": 95,
-       "vida_n": 24,
+       "envios_n": 89,
+       "vida_n": 22,
        "vida_por_segundo_max": 5,
        "segundos_acima_da_meta": 0,
        "vida_por_segundo": [
+        5,
+        3,
         4,
-        5,
-        5,
         5,
         5
        ],
        "vida_na_saida_por_segundo_max": 5,
        "segundos_acima_da_meta_na_saida": 0,
        "vida_na_saida_por_segundo": [
+        5,
+        3,
         4,
-        5,
-        5,
         5,
         5
        ],
-       "vida_na_saida_n": 24,
+       "vida_na_saida_n": 22,
        "partes_media_bytes": {
-        "vida": 1758,
-        "map.tokens": 261,
-        "vision": 106,
-        "map.items.walls": 10
+        "vida": 1754,
+        "vision": 239,
+        "map.tokens": 167,
+        "map.items.walls": 11,
+        "exploredEdits": 5,
+        "olhares": 2
        },
        "partes_nos_maiores_bytes": {
-        "vida": 2574,
-        "vision": 1274,
-        "map.tokens": 369,
-        "map.items.walls": 121
+        "vision": 2628,
+        "vida": 1684,
+        "map.items.walls": 121,
+        "map.tokens": 85,
+        "exploredEdits": 50,
+        "olhares": 23
        },
        "vida_gzip_bytes": {
-        "n": 24,
-        "media": 941.3,
-        "p50": 906,
-        "p95": 961,
-        "max": 1507
+        "n": 22,
+        "media": 934.1,
+        "p50": 881,
+        "p95": 1098,
+        "max": 1591
        },
        "vida_bruto_bytes": {
-        "n": 24,
-        "media": 2210.2,
-        "p50": 2003,
-        "p95": 2233,
-        "max": 4882
+        "n": 22,
+        "media": 2245.3,
+        "p50": 1869,
+        "p95": 3679,
+        "max": 4867
        },
        "vida_campo_gzip_bytes": {
-        "n": 24,
-        "media": 761.1,
-        "p50": 750,
-        "p95": 778,
-        "max": 959
+        "n": 22,
+        "media": 762,
+        "p50": 756,
+        "p95": 768,
+        "max": 989
        },
-       "envios_por_segundo_max": 21,
+       "envios_por_segundo_max": 22,
        "todos_gzip_bytes": {
-        "n": 95,
-        "media": 416.3,
+        "n": 89,
+        "media": 410.6,
         "p50": 126,
-        "p95": 945,
-        "max": 1507
+        "p95": 944,
+        "max": 1591
        },
-       "maior_envio_gzip_bytes": 1507,
+       "maior_envio_gzip_bytes": 1591,
        "novos_por_segundo": [
         0,
         0,
@@ -2977,29 +3040,29 @@
         0
        ],
        "maior_envio_por_segundo_gzip": [
-        1142,
-        1507,
-        951,
-        961,
-        891
+        1098,
+        802,
+        1350,
+        1591,
+        916
        ],
        "tipos": {
-        "patch": 75,
         "token.move.accepted": 17,
-        "pong": 3
+        "patch": 70,
+        "pong": 2
        }
       },
       {
        "jogadora": "Bia",
        "cena": "scene_rotina_a",
-       "envios_n": 90,
-       "vida_n": 24,
+       "envios_n": 86,
+       "vida_n": 23,
        "vida_por_segundo_max": 5,
        "segundos_acima_da_meta": 0,
        "vida_por_segundo": [
         4,
         5,
-        5,
+        4,
         5,
         5
        ],
@@ -3008,53 +3071,55 @@
        "vida_na_saida_por_segundo": [
         4,
         5,
-        5,
+        4,
         5,
         5
        ],
-       "vida_na_saida_n": 24,
+       "vida_na_saida_n": 23,
        "partes_media_bytes": {
         "vida": 1754,
-        "map.tokens": 263,
-        "vision": 105,
-        "map.items.walls": 10
+        "vision": 228,
+        "map.tokens": 164,
+        "map.items.walls": 10,
+        "olhares": 2
        },
        "partes_nos_maiores_bytes": {
-        "vida": 2570,
-        "vision": 1257,
-        "map.tokens": 369,
-        "map.items.walls": 121
+        "vision": 2625,
+        "vida": 1686,
+        "map.items.walls": 121,
+        "map.tokens": 90,
+        "olhares": 23
        },
        "vida_gzip_bytes": {
-        "n": 24,
-        "media": 942.2,
-        "p50": 909,
-        "p95": 951,
-        "max": 1499
+        "n": 23,
+        "media": 930.2,
+        "p50": 884,
+        "p95": 1076,
+        "max": 1491
        },
        "vida_bruto_bytes": {
-        "n": 24,
-        "media": 2206.3,
-        "p50": 2011,
-        "p95": 2210,
-        "max": 4844
+        "n": 23,
+        "media": 2226.7,
+        "p50": 1872,
+        "p95": 3666,
+        "max": 4737
        },
        "vida_campo_gzip_bytes": {
-        "n": 24,
-        "media": 761.7,
-        "p50": 751,
-        "p95": 776,
-        "max": 952
+        "n": 23,
+        "media": 763.8,
+        "p50": 760,
+        "p95": 772,
+        "max": 968
        },
-       "envios_por_segundo_max": 20,
+       "envios_por_segundo_max": 22,
        "todos_gzip_bytes": {
-        "n": 90,
-        "media": 421,
+        "n": 86,
+        "media": 421.6,
         "p50": 126,
-        "p95": 942,
-        "max": 1499
+        "p95": 946,
+        "max": 1491
        },
-       "maior_envio_gzip_bytes": 1499,
+       "maior_envio_gzip_bytes": 1491,
        "novos_por_segundo": [
         0,
         0,
@@ -3063,14 +3128,14 @@
         0
        ],
        "maior_envio_por_segundo_gzip": [
-        1135,
-        1499,
-        951,
-        946,
-        894
+        1076,
+        869,
+        1357,
+        1491,
+        930
        ],
        "tipos": {
-        "patch": 72,
+        "patch": 68,
         "token.move.accepted": 16,
         "pong": 2
        }
@@ -3078,69 +3143,71 @@
       {
        "jogadora": "Caio",
        "cena": "scene_rotina_a",
-       "envios_n": 93,
-       "vida_n": 24,
+       "envios_n": 86,
+       "vida_n": 23,
        "vida_por_segundo_max": 5,
        "segundos_acima_da_meta": 0,
        "vida_por_segundo": [
+        5,
         4,
-        5,
-        5,
+        4,
         5,
         5
        ],
        "vida_na_saida_por_segundo_max": 5,
        "segundos_acima_da_meta_na_saida": 0,
        "vida_na_saida_por_segundo": [
+        5,
         4,
-        5,
-        5,
+        4,
         5,
         5
        ],
-       "vida_na_saida_n": 24,
+       "vida_na_saida_n": 23,
        "partes_media_bytes": {
-        "vida": 1728,
-        "map.tokens": 263,
-        "vision": 101,
-        "map.items.walls": 10
+        "vida": 1722,
+        "map.tokens": 169,
+        "vision": 113,
+        "map.items.walls": 10,
+        "exploredEdits": 4
        },
        "partes_nos_maiores_bytes": {
-        "vida": 2212,
-        "vision": 1207,
-        "map.tokens": 369,
-        "map.items.walls": 121
+        "vida": 2250,
+        "vision": 1303,
+        "map.items.walls": 121,
+        "map.tokens": 68,
+        "exploredEdits": 44
        },
        "vida_gzip_bytes": {
-        "n": 24,
-        "media": 938.8,
-        "p50": 908,
-        "p95": 963,
-        "max": 1475
+        "n": 23,
+        "media": 919.1,
+        "p50": 880,
+        "p95": 969,
+        "max": 1563
        },
        "vida_bruto_bytes": {
-        "n": 24,
-        "media": 2176.1,
-        "p50": 2000,
-        "p95": 2230,
-        "max": 4746
+        "n": 23,
+        "media": 2088.4,
+        "p50": 1862,
+        "p95": 2235,
+        "max": 4808
        },
        "vida_campo_gzip_bytes": {
-        "n": 24,
-        "media": 759.2,
-        "p50": 751,
-        "p95": 777,
-        "max": 908
+        "n": 23,
+        "media": 764.7,
+        "p50": 763,
+        "p95": 772,
+        "max": 936
        },
-       "envios_por_segundo_max": 21,
+       "envios_por_segundo_max": 22,
        "todos_gzip_bytes": {
-        "n": 93,
-        "media": 434.2,
-        "p50": 126,
-        "p95": 939,
-        "max": 1475
+        "n": 86,
+        "media": 435.7,
+        "p50": 127,
+        "p95": 949,
+        "max": 1563
        },
-       "maior_envio_gzip_bytes": 1475,
+       "maior_envio_gzip_bytes": 1563,
        "novos_por_segundo": [
         0,
         0,
@@ -3149,15 +3216,15 @@
         0
        ],
        "maior_envio_por_segundo_gzip": [
-        1091,
-        1475,
-        946,
-        956,
-        891
+        1044,
+        880,
+        889,
+        1563,
+        932
        ],
        "tipos": {
-        "patch": 73,
-        "token.move.accepted": 18,
+        "patch": 67,
+        "token.move.accepted": 17,
         "pong": 2
        }
       },
@@ -3186,42 +3253,47 @@
        ],
        "vida_na_saida_n": 7,
        "partes_media_bytes": {
-        "vida": 311,
-        "map.tokens": 59
+        "vida": 368,
+        "vision": 306,
+        "map.tokens": 44,
+        "olhares": 6
        },
        "partes_nos_maiores_bytes": {
-        "vida": 589
+        "vision": 2145,
+        "vida": 429,
+        "map.tokens": 67,
+        "olhares": 44
        },
        "vida_gzip_bytes": {
         "n": 7,
-        "media": 257.1,
-        "p50": 246,
-        "p95": 266,
-        "max": 313
+        "media": 327.4,
+        "p50": 265,
+        "p95": 313,
+        "max": 680
        },
        "vida_bruto_bytes": {
         "n": 7,
-        "media": 432.4,
-        "p50": 370,
-        "p95": 485,
-        "max": 636
+        "media": 793.7,
+        "p50": 431,
+        "p95": 627,
+        "max": 2780
        },
        "vida_campo_gzip_bytes": {
         "n": 7,
-        "media": 180.3,
-        "p50": 140,
-        "p95": 230,
-        "max": 275
+        "media": 198.9,
+        "p50": 176,
+        "p95": 229,
+        "max": 274
        },
        "envios_por_segundo_max": 13,
        "todos_gzip_bytes": {
         "n": 48,
-        "media": 275,
-        "p50": 245,
-        "p95": 490,
-        "max": 494
+        "media": 283.1,
+        "p50": 264,
+        "p95": 491,
+        "max": 680
        },
-       "maior_envio_gzip_bytes": 494,
+       "maior_envio_gzip_bytes": 680,
        "novos_por_segundo": [
         0,
         0,
@@ -3230,7 +3302,7 @@
         0
        ],
        "maior_envio_por_segundo_gzip": [
-        491,
+        680,
         491,
         489,
         494,
@@ -3245,65 +3317,69 @@
       {
        "jogadora": "Eva",
        "cena": "scene_rotina_a",
-       "envios_n": 44,
-       "vida_n": 6,
-       "vida_por_segundo_max": 4,
+       "envios_n": 45,
+       "vida_n": 7,
+       "vida_por_segundo_max": 5,
        "segundos_acima_da_meta": 0,
        "vida_por_segundo": [
         2,
         0,
         0,
         0,
-        4
+        5
        ],
-       "vida_na_saida_por_segundo_max": 4,
+       "vida_na_saida_por_segundo_max": 5,
        "segundos_acima_da_meta_na_saida": 0,
        "vida_na_saida_por_segundo": [
         2,
         0,
         0,
         0,
-        4
+        5
        ],
-       "vida_na_saida_n": 6,
+       "vida_na_saida_n": 7,
        "partes_media_bytes": {
-        "vida": 197,
-        "map.tokens": 50
+        "vision": 318,
+        "vida": 222,
+        "map.tokens": 83,
+        "olhares": 6
        },
        "partes_nos_maiores_bytes": {
-        "vida": 172,
-        "map.tokens": 114
+        "vision": 2223,
+        "vida": 196,
+        "map.tokens": 193,
+        "olhares": 45
        },
        "vida_gzip_bytes": {
-        "n": 6,
-        "media": 207.2,
-        "p50": 223,
-        "p95": 237,
-        "max": 238
+        "n": 7,
+        "media": 279.4,
+        "p50": 242,
+        "p95": 256,
+        "max": 639
        },
        "vida_bruto_bytes": {
-        "n": 6,
-        "media": 306.8,
-        "p50": 315,
-        "p95": 360,
-        "max": 389
+        "n": 7,
+        "media": 694.1,
+        "p50": 416,
+        "p95": 437,
+        "max": 2752
        },
        "vida_campo_gzip_bytes": {
-        "n": 6,
-        "media": 137.3,
-        "p50": 128,
-        "p95": 139,
-        "max": 189
+        "n": 7,
+        "media": 145.6,
+        "p50": 137,
+        "p95": 147,
+        "max": 202
        },
-       "envios_por_segundo_max": 10,
+       "envios_por_segundo_max": 13,
        "todos_gzip_bytes": {
-        "n": 44,
-        "media": 272.4,
-        "p50": 223,
+        "n": 45,
+        "media": 271.7,
+        "p50": 237,
         "p95": 498,
-        "max": 516
+        "max": 639
        },
-       "maior_envio_gzip_bytes": 516,
+       "maior_envio_gzip_bytes": 639,
        "novos_por_segundo": [
         0,
         0,
@@ -3312,42 +3388,42 @@
         0
        ],
        "maior_envio_por_segundo_gzip": [
-        515,
+        498,
         516,
         515,
-        490,
-        492
+        484,
+        639
        ],
        "tipos": {
-        "token.move.accepted": 17,
+        "pong": 3,
         "patch": 25,
-        "pong": 2
+        "token.move.accepted": 17
        }
       }
      ]
     },
     "porta": {
-     "wall": "fa62b3ba-0732-44b8-a7b4-e7bc1c7c8cb5",
+     "wall": "b28f8616-5c79-44a3-b28f-50acaac2da5e",
      "latencia_ms": {
       "n": 45,
-      "media": 51.3,
-      "p50": 55,
-      "p95": 74,
-      "max": 78
+      "media": 39.6,
+      "p50": 35,
+      "p95": 68,
+      "max": 79
      }
     },
     "tique_p95_por_janela_ms": [
-     4,
-     6.4,
-     4.3
+     3.9,
+     5,
+     6
     ],
-    "tique_max_ms": 13.4,
+    "tique_max_ms": 23.5,
     "tique_acima_do_gatilho_do_worker": false,
     "robos": [
      {
       "nome": "Ana",
-      "enviados": 133,
-      "aceitos": 133,
+      "enviados": 135,
+      "aceitos": 135,
       "recusados": {}
      },
      {
@@ -3358,8 +3434,8 @@
      },
      {
       "nome": "Caio",
-      "enviados": 145,
-      "aceitos": 145,
+      "enviados": 144,
+      "aceitos": 144,
       "recusados": {}
      },
      {
@@ -3370,8 +3446,8 @@
      },
      {
       "nome": "Eva",
-      "enviados": 136,
-      "aceitos": 136,
+      "enviados": 137,
+      "aceitos": 137,
       "recusados": {}
      }
     ],
@@ -3380,67 +3456,67 @@
     "repasse": [
      {
       "jogadora": "Ana",
-      "saidas": 240,
-      "chegadas": 240,
+      "saidas": 239,
+      "chegadas": 239,
       "atraso_ms": {
-       "n": 240,
-       "media": 1,
-       "p50": 1,
+       "n": 239,
+       "media": 0.6,
+       "p50": 0,
        "p95": 2,
-       "max": 28
+       "max": 24
       }
      },
      {
       "jogadora": "Bia",
-      "saidas": 228,
-      "chegadas": 228,
+      "saidas": 230,
+      "chegadas": 230,
       "atraso_ms": {
-       "n": 228,
-       "media": 2.7,
-       "p50": 3,
+       "n": 230,
+       "media": 2.1,
+       "p50": 2,
        "p95": 4,
-       "max": 29
+       "max": 26
       }
      },
      {
       "jogadora": "Caio",
-      "saidas": 221,
-      "chegadas": 221,
+      "saidas": 220,
+      "chegadas": 220,
       "atraso_ms": {
-       "n": 221,
-       "media": 4.2,
-       "p50": 5,
-       "p95": 7,
-       "max": 9
+       "n": 220,
+       "media": 3.5,
+       "p50": 3,
+       "p95": 6,
+       "max": 29
       }
      },
      {
       "jogadora": "Duda",
-      "saidas": 140,
-      "chegadas": 140,
+      "saidas": 165,
+      "chegadas": 165,
       "atraso_ms": {
-       "n": 140,
-       "media": 6.1,
-       "p50": 6,
-       "p95": 10,
-       "max": 11
+       "n": 165,
+       "media": 4.7,
+       "p50": 5,
+       "p95": 8,
+       "max": 12
       }
      },
      {
       "jogadora": "Eva",
-      "saidas": 149,
-      "chegadas": 149,
+      "saidas": 134,
+      "chegadas": 134,
       "atraso_ms": {
-       "n": 149,
-       "media": 7,
-       "p50": 7,
-       "p95": 11,
+       "n": 134,
+       "media": 5.5,
+       "p50": 6,
+       "p95": 9,
        "max": 13
       }
      }
     ],
     "diagnostico_do_fio": {
-     "amostra_da_vida": "{\"gente\":[[11,331,286,61,1],[37,278,421,39,1],[134,586,417,38,33],[166,545,398,5,18],[284,532,271,24,26],[564,474,230,15,6],[766,326,374,14,39],[916,409,290,10,1],[1128,408,250,31,2],[1218,367,295,3,17],[1243,423,217,55,15],[1373,329,357,3,33],[1389,365,327,29,1],[1416,481,332,1,8],[1452,536,443,21,",
+     "amostra_da_vida": "{\"gente\":[[143,310,404,27,35],[211,543,381,21,9],[252,469,200,31,31],[307,379,336,62,20],[434,409,368,51,8],[466,390,197,28,27],[517,360,359,8,0],[568,296,279,42,2],[573,368,404,42,3],[589,486,262,21,25],[593,525,279,27,11],[749,597,357,59,27],[906,284,278,10,23],[967,230,359,43,19],[1117,334,414,45",
      "numeros_distintos": {
       "c-ana": 50,
       "c-bia": 50,
@@ -3453,16 +3529,16 @@
      "casa_px": 130.6,
      "tempos_ms": [
       0,
-      82,
-      123,
-      182,
-      242,
+      61,
+      121,
+      183,
+      241,
       301,
-      362,
+      370,
       422,
-      482,
-      540,
-      601,
+      481,
+      541,
+      602,
       660
      ]
     },
@@ -3504,7 +3580,7 @@
      },
      {
       "meta": "janela 1 Ana: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 917,
+      "valor": 970,
       "passou": true
      },
      {
@@ -3514,7 +3590,7 @@
      },
      {
       "meta": "janela 1 Bia: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 917,
+      "valor": 975,
       "passou": true
      },
      {
@@ -3524,8 +3600,8 @@
      },
      {
       "meta": "janela 1 Caio: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 913,
-      "passou": true
+      "valor": 1672,
+      "passou": false
      },
      {
       "meta": "janela 1 Duda: <= 5 envios da vida em todo segundo (saída do mestre)",
@@ -3534,7 +3610,7 @@
      },
      {
       "meta": "janela 1 Duda: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 228,
+      "valor": 560,
       "passou": true
      },
      {
@@ -3544,7 +3620,7 @@
      },
      {
       "meta": "janela 1 Eva: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 290,
+      "valor": 575,
       "passou": true
      },
      {
@@ -3554,7 +3630,7 @@
      },
      {
       "meta": "janela 2 mestre: nenhuma tarefa >= 200 ms",
-      "valor": 96,
+      "valor": 83,
       "passou": true
      },
      {
@@ -3584,7 +3660,7 @@
      },
      {
       "meta": "janela 2 Ana: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 1308,
+      "valor": 1350,
       "passou": true
      },
      {
@@ -3594,7 +3670,7 @@
      },
      {
       "meta": "janela 2 Bia: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 946,
+      "valor": 1439,
       "passou": true
      },
      {
@@ -3604,7 +3680,7 @@
      },
      {
       "meta": "janela 2 Caio: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 963,
+      "valor": 969,
       "passou": true
      },
      {
@@ -3614,7 +3690,7 @@
      },
      {
       "meta": "janela 2 Duda: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 570,
+      "valor": 544,
       "passou": true
      },
      {
@@ -3624,7 +3700,7 @@
      },
      {
       "meta": "janela 2 Eva: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 246,
+      "valor": 547,
       "passou": true
      },
      {
@@ -3664,7 +3740,7 @@
      },
      {
       "meta": "janela 3 Ana: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 1457,
+      "valor": 950,
       "passou": true
      },
      {
@@ -3674,7 +3750,7 @@
      },
      {
       "meta": "janela 3 Bia: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 1479,
+      "valor": 950,
       "passou": true
      },
      {
@@ -3684,7 +3760,7 @@
      },
      {
       "meta": "janela 3 Caio: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 1535,
+      "valor": 937,
       "passou": true
      },
      {
@@ -3694,7 +3770,7 @@
      },
      {
       "meta": "janela 3 Duda: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 597,
+      "valor": 329,
       "passou": true
      },
      {
@@ -3704,7 +3780,7 @@
      },
      {
       "meta": "janela 3 Eva: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 558,
+      "valor": 289,
       "passou": true
      },
      {
@@ -3714,7 +3790,7 @@
      },
      {
       "meta": "pico mestre: nenhuma tarefa >= 200 ms",
-      "valor": 96,
+      "valor": 83,
       "passou": true
      },
      {
@@ -3744,7 +3820,7 @@
      },
      {
       "meta": "pico Ana: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 961,
+      "valor": 1098,
       "passou": true
      },
      {
@@ -3754,7 +3830,7 @@
      },
      {
       "meta": "pico Bia: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 951,
+      "valor": 1076,
       "passou": true
      },
      {
@@ -3764,7 +3840,7 @@
      },
      {
       "meta": "pico Caio: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 963,
+      "valor": 969,
       "passou": true
      },
      {
@@ -3774,22 +3850,22 @@
      },
      {
       "meta": "pico Duda: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 266,
+      "valor": 313,
       "passou": true
      },
      {
       "meta": "pico Eva: <= 5 envios da vida em todo segundo (saída do mestre)",
-      "valor": 4,
+      "valor": 5,
       "passou": true
      },
      {
       "meta": "pico Eva: envio da vida p95 <= 1536 B (gzip)",
-      "valor": 237,
+      "valor": 256,
       "passou": true
      },
      {
       "meta": "porta aberta pelo mestre chega à jogadora p95 <= 250 ms (45 chegadas)",
-      "valor": 74,
+      "valor": 68,
       "passou": true
      },
      {
@@ -3823,7 +3899,7 @@
       "passou": true
      }
     ],
-    "passou": true
+    "passou": false
    },
    "erros_de_pagina": []
   }

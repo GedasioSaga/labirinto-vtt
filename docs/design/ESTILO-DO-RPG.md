@@ -44,6 +44,7 @@ O meio entre o realista (Textura) e o cartoon (Estilo Mother).
 - A porta polida mudou pouco; pode ir mais longe.
 - O barranco ficou fino.
 - Sem resposta ainda: tamanho da chaminé (11 px a 100%), contorno de fora colorido ou cinza escuro, palha em espinha como terceiro modelo de telhado.
+- 15/12/2026, regra 5 aplicada às poças (`client/src/regras/pocas.ts`): o ácido (#93b85a, verde-limão) e a lava (#d27a3e, com miolo amarelo) estouravam a 100%. Viraram #8aa26c e #ae6e4c (croma OKLCH de 0,13 para 0,08 e 0,095), e o miolo da lava é a própria cor clareada. Prova: `docs/design/mecanicas/pocas/pocas-02-bia-ve-a-poca-1280.png`.
 
 ## Para aplicar no app (a combinar com o usuário)
 
