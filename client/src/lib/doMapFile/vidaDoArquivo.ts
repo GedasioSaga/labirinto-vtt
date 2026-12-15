@@ -1,5 +1,6 @@
 import type { AreaDeGente, MapData, Token, VidaDaFicha } from '../../types/map'
 import {
+  AOS_FLAGRAR,
   ATENCOES_DO_GUARDA,
   type BalancoDaGente,
   CUSTO_MAXIMO_DO_SOM,
@@ -56,6 +57,9 @@ function lerVida(valor: unknown): VidaDaFicha | null {
   // R3.2: a Atenção torta sai sozinha (volta ao Normal).
   const atencao = ATENCOES_DO_GUARDA.find((a) => a === valor.atencao)
   if (atencao !== undefined) vida.atencao = atencao
+  // R4.1: o "Ao flagrar" torto sai sozinho (volta ao Corre atrás).
+  const aoFlagrar = AOS_FLAGRAR.find((a) => a === valor.aoFlagrar)
+  if (aoFlagrar !== undefined) vida.aoFlagrar = aoFlagrar
   // R2.4: o jeito salvo, a cor e o cone; cada um torto sai sozinho.
   Object.assign(vida, lerMarcasDoJeito(valor))
   return vida

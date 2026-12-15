@@ -22,7 +22,16 @@ export interface VidaDaFicha extends MarcasDoJeito {
   dia?: DiaDaFicha
   /** R3.2: a Atenção do guarda (multiplica a suspeita: 0,6, 1 ou 1,5). Ausente: normal. */
   atencao?: AtencaoDoGuarda
+  /** R4.1: o que o guarda faz quando flagra (Corre atrás, Me pergunta, Vai ao alarme, Só me avisa). Ausente: Corre atrás. */
+  aoFlagrar?: AoFlagrar
 }
+
+/**
+ * "Ao flagrar" (R4.1, `DESENHO.md` §4). "Vai ao alarme" ainda age como "Só me avisa": o alarme chega no R4.3. A máquina
+ * mora em `lib/vida/guarda.ts`.
+ */
+export const AOS_FLAGRAR = ['corre', 'pergunta', 'alarme', 'avisa'] as const
+export type AoFlagrar = (typeof AOS_FLAGRAR)[number]
 
 /** A Atenção do guarda (R3.2, `DESENHO.md` §3): Distraído, Normal ou Esperto. Os números moram em `lib/vida/suspeita.ts`. */
 export const ATENCOES_DO_GUARDA = ['distraido', 'normal', 'esperto'] as const

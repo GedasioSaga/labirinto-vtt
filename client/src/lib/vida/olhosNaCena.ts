@@ -15,7 +15,7 @@ import type { Figurante } from './tipos'
 /**
  * OS OLHOS NUMA CENA (R3.2): a cada tique, cada guarda com vida olha para cada ficha de jogador da cena e a suspeita
  * dele sobre ela anda um passo (`suspeita.ts`). Quando ela passa de 30, ele ESTRANHA: marca "?" (com a ficha como
- * causa), para e vira para ela por 2,5 s. O resto da máquina (vai ver a 60, flagra a 100, corre atrás) é do R4.
+ * causa), para e vira para ela por 2,5 s. O resto da máquina (vai ver a 60, flagra a 100, corre atrás) é de `guarda.ts` (R4.1), que lê `vendo`.
  *
  * O que entra no relógio de hoje: o cone com a linha livre (parede, porta fechada e o que tapa a visão cortam), o
  * caminho andado nos últimos 3 s, a gente em volta, a área proibida e a Atenção. O escuro ainda não entra (fica
@@ -56,6 +56,8 @@ export interface OlhosNaCena {
   avisos: AvisosDaCena
   /** Os pares (guarda, ficha) que estranharam neste tique. */
   estranharam: Array<{ guarda: string; ficha: string }>
+  /** R4.1: a que distância (casas) cada guarda vê cada ficha neste tique (no cone e com a linha livre). */
+  vendo: Map<string, ReadonlyMap<string, number>>
 }
 
 const ehGuarda = (t: Token): boolean => t.vida?.jeito === 'guarda'
@@ -63,12 +65,14 @@ const ehGuarda = (t: Token): boolean => t.vida?.jeito === 'guarda'
 export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
   const { map } = e
   const grid = map.grid
-  const guardas = map.tokens.filter((t) => ehGuarda(t) && e.fichas.has(t.id) && !estaCongelada(t))
+  // R4.2: o guarda parado pelo mestre não olha (congela com todos os prazos).
+  const guardas = map.tokens.filter((t) => ehGuarda(t) && e.fichas.has(t.id) && e.fichas.get(t.id)?.parado === undefined && !estaCongelada(t))
   const jogadores = map.tokens.filter((t) => e.jogadores.has(t.id))
   const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
   const fichas = new Map(e.fichas)
   const estranharam: OlhosNaCena['estranharam'] = []
-  if (guardas.length === 0 || jogadores.length === 0 || grid <= 0) return { suspeitas, fichas, avisos: e.avisos, estranharam }
+  const vendo = new Map<string, ReadonlyMap<string, number>>()
+  if (guardas.length === 0 || jogadores.length === 0 || grid <= 0) return { suspeitas, fichas, avisos: e.avisos, estranharam, vendo }
   const cena = vidaDaCenaCompleta(map.vidaDaCena)
   const proibidas = new Set(cena.proibidas)
   const aMostra = new Set(fichasNaCamadaDoJogador(map, guardas).filter((t) => t.hidden !== true).map((t) => t.id))
@@ -83,11 +87,15 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
     const guardaNaSecreta = salaDoGuarda !== null && map.regions.some((r) => r.id === salaDoGuarda && r.secret === true)
     const antes = e.suspeitas.get(g.id)
     const dele = new Map<string, SuspeitaDeUm>()
+    const ve = new Map<string, number>()
     for (const j of jogadores) {
       if (pisoDe(j) !== piso) continue
+      // R4.1: a ficha solta ou deixada passar tem folga: por 30 s ele não a estranha.
+      if ((estado?.ignora?.[j.id] ?? 0) > e.agora) continue
       const andar = e.jogadores.get(j.id) ?? { andouCasas: 0, casasEm3s: 0 }
       const noCone = distanciaNoCone({ x: g.x / grid, y: g.y / grid }, ang, { x: j.x / grid, y: j.y / grid }, true)
       const dCasas = noCone !== null && linhaLivre(g, j) ? noCone : null
+      if (dCasas !== null) ve.set(j.id, dCasas)
       const salaDela = salaOnde(map, j, piso)
       const naGente = andar.casasEm3s <= GENTE_PERTO.ateCasasEm3s && e.figurantes.filter((f) => Math.abs(f.x - j.x) < GENTE_PERTO.casas * grid && Math.abs(f.y - j.y) < GENTE_PERTO.casas * grid).length >= GENTE_PERTO.quantos
       const veOGuarda = aMostra.has(g.id) && (!guardaNaSecreta || salaDela === salaDoGuarda) && linhaLivre(j, g)
@@ -103,7 +111,9 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
         dtMs: e.dtMs,
         agora: e.agora,
       })
-      if (acabouDeEstranhar(anterior, depois)) {
+      // R4.1: quem já está fora da rotina (corre, procura...) não para para estranhar; a cabeça dele é `guarda.ts`.
+      const naRotina = estado?.guarda === undefined || estado.guarda.fase === 'volta'
+      if (naRotina && acabouDeEstranhar(anterior, depois)) {
         depois = { ...depois, estranhou: true }
         estranharam.push({ guarda: g.id, ficha: j.id })
         novas.push({ tokenId: g.id, sinal: '?', ate: e.agora + MARCA_DURA_MS, causa: { tipo: 'ficha', tokenId: j.id } })
@@ -114,8 +124,9 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
       if (depois.valor > 0 || depois.estranhou) dele.set(j.id, depois)
     }
     if (dele.size > 0) suspeitas.set(g.id, dele)
+    if (ve.size > 0) vendo.set(g.id, ve)
   }
-  if (novas.length === 0) return { suspeitas, fichas, avisos: e.avisos, estranharam }
+  if (novas.length === 0) return { suspeitas, fichas, avisos: e.avisos, estranharam, vendo }
   const marcas = [...e.avisos.marcas.filter((m) => !novas.some((n) => n.tokenId === m.tokenId)), ...novas]
-  return { suspeitas, fichas, avisos: { marcas, ondas: e.avisos.ondas }, estranharam }
+  return { suspeitas, fichas, avisos: { marcas, ondas: e.avisos.ondas }, estranharam, vendo }
 }

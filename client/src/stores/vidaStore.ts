@@ -12,6 +12,8 @@ import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena
 import { type BarulhoNaCena, barulhoNaCena, type OuvidosDoGuarda } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { type AndarDoJogador, olhosNaCena } from '../lib/vida/olhosNaCena'
+import { ehGuarda, type EventoDoGuarda, GUARDA, guardasNaCena, vistaDoJuiz } from '../lib/vida/guarda'
+import { type JuizDaFicha, juizDepois, novoJuiz } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
 import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
@@ -58,6 +60,20 @@ interface VidaState {
   suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>>
   /** R3.1: o que cada guarda ouviu e até quando está arisco. Da sessão. */
   ouvidos: ReadonlyMap<string, OuvidosDoGuarda>
+  /**
+   * R4.2, O JUIZ DE CADA FICHA DE JOGADOR (`regras/vida/juiz.ts`, o mesmo da prova das 200 perseguições): o alcance que
+   * espera o mestre e a "pega" (presa ou na luta). Da sessão. Só a "pega" chega à jogadora (a ficha presa fica
+   * congelada), e só depois da decisão do mestre.
+   */
+  juizes: ReadonlyMap<string, JuizDaFicha>
+  /** R4.1, "Só me avisa": quem viu quem, até quando a linha fica no cartão do mestre. */
+  vistos: ReadonlyArray<{ readonly guarda: string; readonly ficha: string; readonly ate: number }>
+  /**
+   * R4.2, A MÃO DO MESTRE NOS GUARDAS: aplica uma ação pura de `lib/vida/guarda.ts` (prender, soltar, deixar passar,
+   * parar...) no estado de agora; `folga` zera a suspeita de todos os guardas sobre essa ficha (solto por um, solto por
+   * todos). O juiz e a ficha presa se acertam na hora.
+   */
+  mudarOsGuardas: (mudar: (fichas: ReadonlyMap<string, FichaComVida>, agora: number) => Map<string, FichaComVida>, folga?: readonly string[]) => void
   /** R3.2: as fichas dos jogadores da sala (quem a doApp diz que joga): só elas enchem a suspeita. */
   fichasDosJogadores: ReadonlySet<string>
   definirFichasDosJogadores: (ids: ReadonlySet<string>) => void
@@ -236,6 +252,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
   avisos: new Map(),
   suspeitas: new Map(),
   ouvidos: new Map(),
+  juizes: new Map(),
+  vistos: [],
   fichasDosJogadores: new Set(),
   definirFichasDosJogadores: (ids) => {
     const antes = get().fichasDosJogadores
@@ -257,6 +275,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const cones = new Map<string, readonly ConeDaFicha[]>()
     const avisos = new Map<string, AvisosDaCena>()
     const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
+    const eventos: EventoDoGuarda[] = []
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
       let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
@@ -274,11 +293,18 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         if (daCena.length > 0) cones.set(cena.sceneId, daCena)
         // R3.2: os olhos dos guardas sobre as fichas dos jogadores desta cena.
         const jogadores = andarDosJogadores(cena.sceneId, depois, antes.fichasDosJogadores, agora)
-        if (jogadores.size > 0) {
-          const olhos = olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso })
+        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso }) : null
+        if (olhos !== null) {
           for (const [tokenId, ficha] of olhos.fichas) fichas.set(tokenId, ficha)
           for (const [guarda, dele] of olhos.suspeitas) suspeitas.set(guarda, dele)
           aviso = olhos.avisos
+        }
+        // R4.1: a cabeça dos guardas (estranhou, vai ver, flagrou, corre, procura, alcançou, volta), depois dos olhos.
+        if (depois.tokens.some(ehGuarda)) {
+          const cabeca = guardasNaCena({ map: depois, fichas, suspeitas: olhos?.suspeitas ?? new Map(), vendo: olhos?.vendo ?? new Map(), estranharam: olhos?.estranharam ?? [], agora, avisos: aviso, sorte: Math.random })
+          for (const [tokenId, ficha] of cabeca.fichas) fichas.set(tokenId, ficha)
+          aviso = cabeca.avisos
+          eventos.push(...cabeca.eventos)
         }
       }
       if (aviso !== SEM_AVISOS && (aviso.marcas.length > 0 || aviso.ondas.length > 0)) avisos.set(cena.sceneId, aviso)
@@ -300,10 +326,24 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     for (const tokenId of antes.fichas.keys()) if (!fichas.has(tokenId)) motorDosNpcs.agenda.cancelar(chaveDaVida(tokenId))
     // O que um guarda ouviu fica enquanto ele tem vida numa cena carregada.
     const ouvidos = new Map([...antes.ouvidos].filter(([tokenId]) => fichas.has(tokenId)))
-    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos })
+    const juizes = juizesDepois(fichas, antes.juizes, agora)
+    const vistos = vistosDepois(antes.vistos, eventos, agora)
+    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos })
+    acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
     anotar(medidasDaVida.tiqueMs, performance.now() - comeco)
+  },
+  mudarOsGuardas: (mudar, folga = []) => {
+    const agora = agoraDosNpcs()
+    const estado = get()
+    const fichas = mudar(tiroPendente?.fichas ?? estado.fichas, agora)
+    if (tiroPendente !== null) tiroPendente = { ...tiroPendente, fichas }
+    const semFolga = new Set(folga)
+    const suspeitas = semFolga.size === 0 ? estado.suspeitas : new Map([...estado.suspeitas].map(([guarda, dele]): [string, ReadonlyMap<string, SuspeitaDeUm>] => [guarda, new Map([...dele].filter(([ficha]) => !semFolga.has(ficha)))]))
+    const juizes = juizesDepois(fichas, estado.juizes, agora)
+    set({ fichas, suspeitas, juizes })
+    acertarAsPresas(juizes)
   },
   porNaHora: () => {
     const periodo = periodoDaSessao(useAdventureStore.getState())
@@ -363,8 +403,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     mudarAGente(sceneId, lista.filter((f) => f.id !== id))
   },
   reset: () => {
-    const { gente, fichas, cones, avisos, suspeitas, ouvidos } = get()
+    const { gente, fichas, cones, avisos, suspeitas, ouvidos, juizes, vistos } = get()
     largarPedidos(gente, fichas)
+    congeladasPelaVida.clear()
+    if (juizes.size > 0 || vistos.length > 0) set({ juizes: new Map(), vistos: [] })
     ultimoTique = null
     ultimoPassoDaGente.clear()
     ultimaPosicao.clear()
@@ -462,6 +504,58 @@ function mudarAGente(sceneId: string, lista: readonly Figurante[]): void {
   else gente.delete(sceneId)
   if (relogio === null) useVidaStore.setState({ gente })
   else tiroPendente = { ...base, gente }
+}
+
+/**
+ * R4.2: o juiz de cada ficha que um guarda tem na mão, depois do tique ou do clique. A pega que o guarda largou (soltou,
+ * esqueceu, a luta acabou) recomeça: a ficha pode ser pega de novo. Sem alcance nem pega, o juiz sai.
+ */
+function juizesDepois(fichas: ReadonlyMap<string, FichaComVida>, antes: ReadonlyMap<string, JuizDaFicha>, agora: number): Map<string, JuizDaFicha> {
+  const quem = new Set(antes.keys())
+  for (const f of fichas.values()) if (f.guarda?.alvo !== undefined) quem.add(f.guarda.alvo)
+  const juizes = new Map<string, JuizDaFicha>()
+  for (const ficha of quem) {
+    const vista = vistaDoJuiz(fichas, ficha)
+    let q = antes.get(ficha) ?? novoJuiz(ficha)
+    if (q.fim === 'pega' && vista.presaPor === null && vista.emLutaCom === null) q = novoJuiz(ficha)
+    q = juizDepois(q, vista, agora)
+    if (q.fim !== null || q.alcance !== null) juizes.set(ficha, q)
+  }
+  return juizes
+}
+
+/** R4.1, "Só me avisa": a linha do cartão dura `GUARDA.avisoMs`. */
+function vistosDepois(antes: VidaState['vistos'], eventos: readonly EventoDoGuarda[], agora: number): VidaState['vistos'] {
+  const novos = eventos.flatMap((e) => (e.tipo === 'viu' && e.ficha !== undefined ? [{ guarda: e.guarda, ficha: e.ficha, ate: agora + GUARDA.avisoMs }] : []))
+  const valem = antes.filter((v) => v.ate > agora)
+  return novos.length === 0 && valem.length === antes.length ? antes : [...valem.filter((v) => !novos.some((n) => n.guarda === v.guarda)), ...novos]
+}
+
+/**
+ * R4.2, A FICHA PRESA NÃO ANDA: o juiz disse "pega" (presa), e só então, a ficha fica congelada (`Token.congelado`, a
+ * mesma trava do "Congelar" do mestre: o passo dela é recusado e a jogadora vê o floco). Solta, volta a andar. A ficha
+ * que já estava congelada antes fica como estava. Fora do Ctrl+Z, como o resto da vida.
+ */
+const congeladasPelaVida = new Set<string>()
+function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
+  const presas = new Set([...juizes].filter(([, q]) => q.fim === 'pega' && q.como === 'presa').map(([ficha]) => ficha))
+  if (presas.size === 0 && congeladasPelaVida.size === 0) return
+  for (const cena of cenasDaVida()) {
+    const prender = new Set(cena.map.tokens.filter((t) => presas.has(t.id) && !estaCongelada(t)).map((t) => t.id))
+    const soltar = new Set(cena.map.tokens.filter((t) => congeladasPelaVida.has(t.id) && !presas.has(t.id)).map((t) => t.id))
+    if (prender.size === 0 && soltar.size === 0) continue
+    for (const id of prender) congeladasPelaVida.add(id)
+    for (const id of soltar) congeladasPelaVida.delete(id)
+    mudarNaCena(cena.sceneId, (map) => ({
+      ...map,
+      tokens: map.tokens.map((t) => {
+        if (prender.has(t.id)) return { ...t, congelado: true }
+        if (!soltar.has(t.id)) return t
+        const { congelado: _presa, ...solta } = t
+        return solta
+      }),
+    }))
+  }
 }
 
 /** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */
