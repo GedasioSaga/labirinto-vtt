@@ -7,10 +7,11 @@
 //  4. no zero a Bia lê "A ponte desaba!", sente o abalo ("Tudo treme!") e a pílula diz "Cena parada" (nunca "o outro
 //     grupo"); no mestre a cena fica pausada (Grupo) e a Maré está baixa (Aventura);
 //  5. um 2º cronômetro, "Gás" (pelo "Novo cronômetro" recolhido), com frase e tremor mas SEGURADO: zera sem frase e sem abalo.
-//  O recado do abalo abre abaixo da placa, sem cobrir o "Ficha"; o pop do mestre não corta nem rola.
+//  O recado do abalo abre abaixo da placa, na área livre do mapa (8 px depois do painel aberto, sem cobrir o "Ficha");
+//  o pop do mestre não corta nem rola, nem com o formulário aberto por cima da lista.
 //
 // PROVAS (regra de teste de jogos), em docs/design/mecanicas/cronometro/: prints de layout a 1280x800 (mestre criando,
-// mestre vendo contar, jogadora vendo contar, o zero), a folha de contato de 12 quadros do número com o tempo embaixo,
+// mestre vendo contar, jogadora vendo contar, o zero, o formulário aberto com a lista), a folha de contato de 12 quadros do número com o tempo embaixo,
 // o desempenho na tela da Bia durante a contagem (p95 do quadro e a maior tarefa longa) e o som do tique: 10 tiques
 // renderizados offline com o mesmo `montarTique` da página, no volume padrão e no máximo (os .wav + medidas). Só cliques e digitação: sem setState.
 //
@@ -175,7 +176,8 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   await expect(bia.getByRole('timer', { name: /^Bomba: 00:\d\d/ }), 'a Bia deveria ver a Bomba contando').toBeVisible({ timeout: ESPERA })
   const placa = await caixaDe(bia.locator('.crono-pilha'), 'a placa da Bia')
   const centro = placa.x + placa.width / 2
-  const recorte = { x: centro - 240, y: 0, width: 480, height: 260 }
+  // Largo o bastante para o recado inteiro (ele abre depois do painel) e a borda direita do painel.
+  const recorte = { x: centro - 280, y: 0, width: 560, height: 260 }
   const quadros: { imagem: string; ms: number }[] = []
   // No meio de cada segundo: a vista da Bia conta a partir de quando a mensagem chega, uns décimos depois do clique.
   for (const momento of [600, 1_600, 2_600, 3_600, 4_600, 5_600, 6_600, 7_600, 8_600, 9_600, 10_800, 11_500]) {
@@ -206,6 +208,12 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   const caixaDoRecado = await caixaDe(recado, 'o recado do abalo')
   expect(caixaDoRecado.y, 'o recado abre abaixo da placa, com folga').toBeGreaterThanOrEqual(placaNoZero.y + placaNoZero.height + 8)
   expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByRole('button', { name: 'Ficha de personagem', exact: true }), 'o botão Ficha')), 'o recado não cobre o "Ficha"').toBe(false)
+  // Na área livre do mapa: depois do painel aberto (coluna, a 1280x800), sem encostar no canto de cima à direita nem no zoom.
+  const painelDaBia = await caixaDe(bia.locator('.pp-panel'), 'o painel da Bia')
+  expect(painelDaBia.width, 'o painel da Bia aberto, como coluna').toBeGreaterThan(200)
+  expect(caixaDoRecado.x, 'o recado começa 8 px depois do painel').toBeGreaterThanOrEqual(painelDaBia.x + painelDaBia.width + 8)
+  expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByText('Fora das salas', { exact: true }), '"Fora das salas"')), 'o recado não encosta em "Fora das salas"').toBe(false)
+  expect(seCruzam(caixaDoRecado, await caixaDe(bia.locator('.pp-zoom'), 'o zoom')), 'o recado não encosta no zoom').toBe(false)
   await bia.screenshot({ path: `${PROVAS}/03-o-zero.png` })
 
   // 4b. No mestre: zerou, a cena pausada (Grupo) e a Maré baixa (Aventura).
@@ -222,6 +230,12 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   const tremoresAntes = await bia.getByText(TREMOR).count()
   await mestre.getByRole('button', { name: 'Cronômetro', exact: true }).click()
   await painel.getByRole('button', { name: /Novo cronômetro/ }).click()
+  // O formulário abre no lugar dos cartões, com Cancelar e o foco no Tempo, sem nada cortado (print 05).
+  await expect(painel.getByRole('region', { name: 'Cronômetro Bomba' }), 'aberto, o formulário toma o lugar dos cartões').toHaveCount(0)
+  await expect(painel.getByLabel('Tempo (mm:ss)'), 'o foco vai ao Tempo').toBeFocused()
+  await expect(painel.getByRole('button', { name: 'Cancelar', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(painel.getByRole('region', { name: 'Novo cronômetro' }), 'o formulário inteiro à vista').toBeInViewport({ ratio: 1 })
+  await mestre.screenshot({ path: `${PROVAS}/05-mestre-novo-com-lista.png` })
   await escreverCronometro(painel, '00:03', 'Gás', FRASE_SEGURADA)
   await painel.getByRole('switch', { name: 'Tremer a tela' }).click()
   await expect(painel.getByRole('group', { name: /^Ao zerar/ }), 'aberto por cima dos cartões, o "Ao zerar" sem rolar').toBeInViewport({ ratio: 1 })
