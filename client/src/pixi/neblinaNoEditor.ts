@@ -4,6 +4,7 @@ import {
   EFEITOS_DO_AMBIENTE,
   chaoMolhaLigado,
   corDaFumaca,
+  intensidadeDaChuvaDeFogo,
   intensidadeNoMapaInteiro,
   relampagoDoMapa,
   somDaChuvaLigado,
@@ -175,7 +176,8 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     folhas: intensidadeNoMapaInteiro(map, 'folhas'),
     fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
-  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel')
+  const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
+  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -190,6 +192,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     relampago: relampagoDoMapa(map),
     somDaChuva: somDaChuvaLigado(map),
     chaoMolha: chaoMolhaLigado(map),
+    chuvaDeFogo,
   }
 }
 

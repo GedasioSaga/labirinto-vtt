@@ -545,6 +545,9 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
   // B7: com a opção `mapa`, a mesa sabe a casa de cada ficha (as casas iniciais da Arena).
   const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined, opcoes.mapa ? {} : undefined, opcoes.companions)
+  // Mecânica 7: a chuva de fogo da cena aberta; a arena não tem teto, então todos estão a céu aberto.
+  const doCeu = opcoes.chuvaDeFogo ? (opcoes.danoDoCeu ?? 0) : 0
+  if (doCeu > 0) mesa.danoDoCeu = () => doCeu
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)

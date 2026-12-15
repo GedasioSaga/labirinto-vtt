@@ -81,6 +81,23 @@ export interface VentoDaCena {
 export type FrequenciaDoRelampago = 'nao' | 'raro' | 'frequente'
 
 /**
+ * CHUVA DE FOGO (mecânica 7 do plano, 15/12/2026): pedras de fogo caindo no
+ * mapa inteiro, sem pincel. `intensidade` de 0 a 100. As duas chaves de jogo
+ * nascem desligadas e são do mestre: `lib/fogFilter.ts` tira as duas do
+ * recorte (`chuvaDeFogoParaJogador`), então nunca chegam ao jogador.
+ * - `acende`: de tempos em tempos (`aCadaS` segundos), propõe ao mestre, na
+ *   Caixa, um fogo de perigo numa Sala a céu aberto onde a pedra caiu.
+ * - `dano`: tira `porTurno` de vida, no começo da vez, de quem está a céu
+ *   aberto na batalha. Entra no balanceador.
+ */
+export interface ChuvaDeFogo {
+  ligada: boolean
+  intensidade: number
+  acende?: { ligado: boolean; aCadaS: number }
+  dano?: { ligado: boolean; porTurno: number }
+}
+
+/**
  * O ambiente da cena (`lib/ambiente.ts`). Efeito ausente = desligado; as
  * opções ausentes valem o padrão aprovado (relâmpago raro, som da chuva
  * ligado, chão que molha e junta neve).
@@ -98,6 +115,8 @@ export interface AmbienteDoMapa {
   somDaChuva?: boolean
   /** `false` = o chão não molha nem junta neve. */
   chaoMolha?: boolean
+  /** Ausente = desligada. Grava o formato 2 do mapa (`lib/versaoDoFormato.ts`). */
+  chuvaDeFogo?: ChuvaDeFogo
 }
 
 /** Um passo do pincel do Ambiente: o passo da neblina com o efeito dele. A `cor` só vale na fumaça. */

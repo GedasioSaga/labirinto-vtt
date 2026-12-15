@@ -36,7 +36,8 @@ describe('disco: nível, margem, parada, anel e alavanca ligada à água', () =>
     expect(de.aguas?.find((a) => a.id === 'rio')).toMatchObject({ nivel: 'alta', beira: 'pedra', anel: true })
     expect(de.aguas?.find((a) => a.id === 'lago')).toMatchObject({ nivel: 'alta', parada: true, barra: true })
     expect(de.pins.find((p) => p.id === 'alav')?.aguaLigada).toBe('lago')
-    expect(JSON.parse(serializeMap(lido)).versaoDoFormato).toBe(VERSAO_DO_FORMATO_DO_MAPA)
+    // Só campo do formato 1 (a água): grava o 1, mesmo com o app conhecendo o 2 (chuva de fogo).
+    expect(JSON.parse(serializeMap(lido)).versaoDoFormato).toBe(1)
     // Fora do tipo em que vale, o campo cai na leitura: margem no lago, parada no rio, anel no lago.
     const torto = JSON.parse(serializeMap(mapa()))
     torto.aguas[1] = { ...torto.aguas[1], beira: 'pedra', anel: true, nivel: 'cheia' }

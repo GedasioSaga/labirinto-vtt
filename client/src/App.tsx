@@ -111,6 +111,7 @@ import { useEstadoDaSalaNoEditor } from './doApp/useEstadoDaSalaNoEditor'
 import { useLeiturasDoMapa } from './doApp/useLeiturasDoMapa'
 import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
 import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
+import { useVigiaDaChuvaDeFogo } from './doApp/useVigiaDaChuvaDeFogo'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -273,6 +274,8 @@ function App() {
   const noiseRangeCells = useNoiseStore((state) => state.rangeCells)
   // A SALA ABERTA (Escape do ruído, fim do laser, bonecos separados, fechar ao sair e o Lobby): `doApp/useSalaAbertaNoEditor.ts`.
   useSalaAbertaNoEditor({ noiseArmed, hostBridgeRef, salaNoLobbyRef })
+  // Mecânica 7: o "Acende o chão" da chuva de fogo propõe o fogo na Caixa.
+  useVigiaDaChuvaDeFogo()
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem

@@ -1,5 +1,6 @@
 import type {
   AmbienteDoMapa,
+  ChuvaDeFogo,
   DirecaoDoVento,
   EfeitoDoAmbiente,
   EfeitoNoMapa,
@@ -154,6 +155,88 @@ export function chaoMolhaLigado(map: Pick<MapData, 'ambiente'>): boolean {
   return map.ambiente?.chaoMolha !== false
 }
 
+// ---------- a chuva de fogo (mecânica 7, 15/12/2026) ----------
+
+/** Com que intensidade a chuva de fogo liga da primeira vez. */
+export const INTENSIDADE_DA_CHUVA_DE_FOGO = 55
+/** "Acende o chão": de quantos em quantos segundos a Caixa propõe um fogo. */
+export const ACENDE_A_CADA_S = { minimo: 15, maximo: 300, padrao: 60 } as const
+/** "Dano a céu aberto": quanto de vida sai por turno. */
+export const DANO_DO_CEU = { minimo: 1, maximo: 20, padrao: 2 } as const
+
+/** A chuva de fogo já com os padrões: desligada, e as duas chaves de jogo desligadas de fábrica. */
+export function chuvaDeFogoDoMapa(map: Pick<MapData, 'ambiente'>): Required<ChuvaDeFogo> {
+  const atual = map.ambiente?.chuvaDeFogo
+  return {
+    ligada: atual?.ligada ?? false,
+    intensidade: atual?.intensidade ?? INTENSIDADE_DA_CHUVA_DE_FOGO,
+    acende: atual?.acende ?? { ligado: false, aCadaS: ACENDE_A_CADA_S.padrao },
+    dano: atual?.dano ?? { ligado: false, porTurno: DANO_DO_CEU.padrao },
+  }
+}
+
+/** Quanto da chuva de fogo cai no mapa inteiro, de 0 a 1 (0 = desligada). */
+export function intensidadeDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number {
+  const atual = map.ambiente?.chuvaDeFogo
+  if (atual === undefined || !atual.ligada) return 0
+  return limitar(atual.intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX) / INTENSIDADE_MAX
+}
+
+export function nomeDaChuvaDeFogo(valor: number): string {
+  return valor < 35 ? 'Esparsa' : valor < 75 ? 'Chuva de fogo' : 'Tempestade de fogo'
+}
+
+/** Quanto de vida a chuva tira por turno de quem está a céu aberto; 0 = não tira (chuva ou "Dano" desligados). */
+export function danoDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number {
+  const dano = map.ambiente?.chuvaDeFogo?.dano
+  if (intensidadeDaChuvaDeFogo(map) <= 0 || dano === undefined || !dano.ligado) return 0
+  return dano.porTurno
+}
+
+/** De quantos em quantos segundos a chuva propõe um fogo ao mestre; `null` = não propõe. */
+export function acendeDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number | null {
+  const acende = map.ambiente?.chuvaDeFogo?.acende
+  if (intensidadeDaChuvaDeFogo(map) <= 0 || acende === undefined || !acende.ligado) return null
+  return acende.aCadaS
+}
+
+/**
+ * O ambiente que vai ao jogador: a chuva de fogo só com a chave e a
+ * intensidade (o que ele vê cair). "Acende" e "Dano" são do mestre e nunca vão.
+ */
+export function chaveDoAmbienteParaJogador(ambiente: AmbienteDoMapa | undefined): AmbienteDoMapa | undefined {
+  const fogo = ambiente?.chuvaDeFogo
+  if (ambiente === undefined || fogo === undefined) return ambiente
+  return { ...ambiente, chuvaDeFogo: { ligada: fogo.ligada, intensidade: fogo.intensidade } }
+}
+
+function normalizarChuvaDeFogo(fogo: ChuvaDeFogo): ChuvaDeFogo {
+  const { acende, dano } = fogo
+  return {
+    ligada: fogo.ligada,
+    intensidade: Math.round(limitar(fogo.intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX)),
+    ...(acende === undefined ? {} : { acende: { ligado: acende.ligado, aCadaS: Math.round(limitar(acende.aCadaS, ACENDE_A_CADA_S.minimo, ACENDE_A_CADA_S.maximo)) } }),
+    ...(dano === undefined ? {} : { dano: { ligado: dano.ligado, porTurno: Math.round(limitar(dano.porTurno, DANO_DO_CEU.minimo, DANO_DO_CEU.maximo)) } }),
+  }
+}
+
+function lerChave<C extends string>(valor: unknown, campo: C): ({ ligado: boolean } & Record<C, number>) | undefined {
+  if (typeof valor !== 'object' || valor === null) return undefined
+  const bruto = valor as Record<string, unknown>
+  const numero = bruto[campo]
+  if (typeof bruto.ligado !== 'boolean' || !numeroFinito(numero)) return undefined
+  return { ligado: bruto.ligado, [campo]: numero } as { ligado: boolean } & Record<C, number> // o objeto acima tem as duas chaves; o TS não estreita a chave computada
+}
+
+function lerChuvaDeFogo(valor: unknown): ChuvaDeFogo | undefined {
+  const base = lerEfeito(valor)
+  if (base === undefined) return undefined
+  const bruto = valor as Record<string, unknown>
+  const acende = lerChave(bruto.acende, 'aCadaS')
+  const dano = lerChave(bruto.dano, 'porTurno')
+  return normalizarChuvaDeFogo({ ligada: base.ligada, intensidade: base.intensidade, ...(acende === undefined ? {} : { acende }), ...(dano === undefined ? {} : { dano }) })
+}
+
 /** O efeito tem alguma pincelada de pincel (a borracha sozinha não desenha nada)? */
 export function temPincelDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefined, efeito: EfeitoDoAmbiente): boolean {
   return (lista ?? []).some((p) => p.efeito === efeito && p.tipo === 'pincel')
@@ -161,7 +244,7 @@ export function temPincelDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefi
 
 /** A cena tem algum efeito de partícula do Ambiente para desenhar (chave ligada ou pincel)? A neblina é à parte. */
 export function temAmbiente(map: Pick<MapData, 'ambiente' | 'ambientePintado'>): boolean {
-  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e))
+  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e)) || intensidadeDaChuvaDeFogo(map) > 0
 }
 
 // ---------- fumaça e brasas: a quantidade de antes (`MapData.particulas`) ----------
@@ -192,7 +275,10 @@ export function particulasDoAmbiente(ambiente: AmbienteDoMapa | undefined): Part
 export type MudancaDoAmbiente = Partial<{
   [E in EfeitoDoAmbiente]: (E extends 'folhas' ? EfeitoNoMapa & { tipo?: TipoDeFolhas } : E extends 'fumaca' ? EfeitoNoMapa & { cor?: string | null } : EfeitoNoMapa) | null
 }> &
-  Partial<Pick<AmbienteDoMapa, 'vento' | 'relampago' | 'somDaChuva' | 'chaoMolha'>>
+  Partial<Pick<AmbienteDoMapa, 'vento' | 'relampago' | 'somDaChuva' | 'chaoMolha'>> & {
+    /** `null` tira a chuva de fogo (volta ao padrão). */
+    chuvaDeFogo?: ChuvaDeFogo | null
+  }
 
 function normalizarEfeito(efeito: EfeitoNoMapa): EfeitoNoMapa {
   return { ligada: efeito.ligada, intensidade: Math.round(limitar(efeito.intensidade, INTENSIDADE_MIN, INTENSIDADE_MAX)) }
@@ -249,6 +335,8 @@ export function comAmbiente(map: MapData, mudanca: MudancaDoAmbiente): MapData {
   if (mudanca.relampago !== undefined) atual.relampago = mudanca.relampago === 'raro' ? undefined : mudanca.relampago
   if (mudanca.somDaChuva !== undefined) atual.somDaChuva = mudanca.somDaChuva ? undefined : false
   if (mudanca.chaoMolha !== undefined) atual.chaoMolha = mudanca.chaoMolha ? undefined : false
+  if (mudanca.chuvaDeFogo === null) delete atual.chuvaDeFogo
+  else if (mudanca.chuvaDeFogo !== undefined) atual.chuvaDeFogo = normalizarChuvaDeFogo(mudanca.chuvaDeFogo)
   const novo = semVazios(atual)
   if (JSON.stringify(novo ?? null) === JSON.stringify(map.ambiente ?? null)) return map
   return comCampos(map, novo)
@@ -351,6 +439,8 @@ export function lerAmbiente(valor: unknown, particulas: ParticulasDaCena | undef
   if (relampago !== undefined && relampago !== 'raro') ambiente.relampago = relampago
   if (bruto.somDaChuva === false) ambiente.somDaChuva = false
   if (bruto.chaoMolha === false) ambiente.chaoMolha = false
+  const chuvaDeFogo = lerChuvaDeFogo(bruto.chuvaDeFogo)
+  if (chuvaDeFogo !== undefined) ambiente.chuvaDeFogo = chuvaDeFogo
   // A fumaça e as brasas de antes (Luz da cena) viram a chave do Ambiente.
   if (ambiente.fumaca === undefined && particulas?.fumaca !== undefined) ambiente.fumaca = { ligada: true, intensidade: INTENSIDADE_DA_QUANTIDADE[particulas.fumaca] }
   if (ambiente.brasas === undefined && particulas?.brasas !== undefined) ambiente.brasas = { ligada: true, intensidade: INTENSIDADE_DA_QUANTIDADE[particulas.brasas] }

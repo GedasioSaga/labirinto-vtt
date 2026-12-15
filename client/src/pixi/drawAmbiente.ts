@@ -18,6 +18,7 @@ import { aquecerPrograma } from './aquecerPrograma'
 import { fracoesDaCor } from '../lib/corDoAmbiente'
 import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, pintarMascaraDaCor, telaVazia, type CaixaDaMascara } from './drawNeblina'
 import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderDasParticulas'
+import { criarChuvaDeFogo } from './ambiente/chuvaDeFogo'
 
 /**
  * AMBIENTE no palco (`lib/ambiente.ts`, pedido de 12/11/2026): chuva, neve,
@@ -225,6 +226,8 @@ export interface EntradaDoAmbiente {
   somDaChuva: boolean
   /** "Chão molha e junta neve" (`chaoMolhaLigado`): o chão e o telhado molham e juntam neve (`pixi/chaoMolhado.ts`). */
   chaoMolha: boolean
+  /** A CHUVA DE FOGO do mapa inteiro, 0 a 1 (`intensidadeDaChuvaDeFogo`); ausente = desligada. Desenho em `ambiente/chuvaDeFogo.ts`. */
+  chuvaDeFogo?: number
 }
 
 /** De onde saem as poças (`passosDasPocas`): as Texturas e o terreno que ESTA tela desenha. */
@@ -312,6 +315,8 @@ export function createAmbienteRenderer(
   camada.interactiveChildren = false
   camada.visible = false
   camada.enableRenderGroup()
+  const fogo = criarChuvaDeFogo()
+  camada.addChild(fogo.camada)
 
   const malhas = new Map<TipoDeParticula, MalhaDoTipo>()
   const comum = new UniformGroup({
@@ -556,7 +561,7 @@ export function createAmbienteRenderer(
   }
 
   function avisar(): void {
-    const contagem = TIPOS_DE_PARTICULA.map((tipo) => `${tipo}:${malhas.get(tipo)?.geometria.instanceCount ?? 0}`).join(' ')
+    const contagem = `${TIPOS_DE_PARTICULA.map((tipo) => `${tipo}:${malhas.get(tipo)?.geometria.instanceCount ?? 0}`).join(' ')} fogo:${fogo.contagem()}`
     const estado: EstadoDoAmbiente = { ligado: camada.visible, movendo, instancias: contagem }
     const chave = `${estado.ligado}:${estado.movendo}:${contagem}`
     if (chave === avisado) return
@@ -702,6 +707,7 @@ export function createAmbienteRenderer(
     vento[0] = vx * rajada
     vento[1] = vy * rajada
     ladrilhosAVista(e)
+    fogo.quadro(t, vista)
     relampago(e, t)
     avisar()
   }
@@ -718,7 +724,8 @@ export function createAmbienteRenderer(
       const some = m.alvoInteira === 0 && m.alvoPincel === 0
       if (some && m.inteira === 0 && m.pincel === 0 && m.mesh.visible) m.mesh.visible = false
     }
-    if (![...malhas.values()].some((m) => m.mesh.visible)) camada.visible = false
+    if (fogo.passo(dt)) animando = true
+    if (![...malhas.values()].some((m) => m.mesh.visible) && !fogo.visivel()) camada.visible = false
     if (movendo && movimento.reducedMotion()) {
       tempoParado = tempoAgora()
       movendo = false
@@ -753,7 +760,8 @@ export function createAmbienteRenderer(
       movendo = false
       if (veu !== null) veu.mesh.visible = false
       opcoes.som?.atualizar(0, false)
-      if (malhas.size > 0) entrarNoRelogio()
+      fogo.definir(null)
+      if (malhas.size > 0 || fogo.visivel()) entrarNoRelogio()
       avisar()
       // O chão não espera o shader das partículas: a chuva do mapa inteiro já molha.
       aplicarChao()
@@ -782,6 +790,8 @@ export function createAmbienteRenderer(
         algum = true
       }
     }
+    fogo.definir({ intensidade: e.chuvaDeFogo ?? 0, vento: e.vento, grid: e.grid, largura: e.largura, altura: e.altura })
+    if (fogo.visivel()) algum = true
     if (algum) camada.visible = true
     const andar = e.animar && !movimento.reducedMotion()
     if (!andar && movendo) tempoParado = tempoAgora()
@@ -821,6 +831,7 @@ export function createAmbienteRenderer(
       const chave = `${largura}x${altura}@${grid}:${chaveDoAbrigo(abrigo)}`
       if (chave === chaveDoAbrigoAtual) return
       chaveDoAbrigoAtual = chave
+      fogo.setAbrigo(abrigo)
       const velhos = [seco, ar]
       temAbrigo = abrigo.secas.length > 0 || (abrigo.cobertas?.length ?? 0) > 0
       if (temAbrigo) {
@@ -892,6 +903,7 @@ export function createAmbienteRenderer(
         m.mascaraDaCor.destroy()
       }
       malhas.clear()
+      fogo.destruir()
       camada.destroy({ children: true })
       chao.destruir()
       seco.destroy()

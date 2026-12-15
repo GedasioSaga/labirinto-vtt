@@ -100,6 +100,13 @@ export interface OpcoesDoRobo {
    */
   readonly pisaNaArmadilha: boolean
   /**
+   * CHUVA DE FOGO (mecânica 7, 15/12/2026): a arena é toda a céu aberto. Ligada, quem começa a vez perde o "Dano a céu
+   * aberto" da cena aberta (`PedidoDeLuta.danoDoCeu`, o mesmo `condicoesDaVez` da mesa). Sem dano no pedido, nada muda.
+   */
+  readonly chuvaDeFogo: boolean
+  /** O valor da opção `chuvaDeFogo`: o "Dano a céu aberto" da cena aberta (`danoDaChuvaDeFogo`). Ausente ou 0 = sem chuva. */
+  readonly danoDoCeu?: number
+  /**
    * Bloco 18 ("Para o bloco 18: o robô parado no mapa", do balanceador): DÁ A VOLTA. Com o mapa, o robô anda para a casa
    * que fica mais perto do alvo na conta do xadrez; quando nenhuma fica (as do meio ocupadas, a ficha caída inclusive, que
    * segue na casa dela como na Arena), ele passava a vez parado, e a luta empatava no teto (o Bastião contra 6 Presas
@@ -146,10 +153,10 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
-export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia'>
+export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -181,6 +188,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   mapa: true,
   // B10i (bloco 17): a armadilha à vista deixa de ser parede contra o robô, só aqui.
   pisaNaArmadilha: true,
+  // Mecânica 7 (15/12): o dano da chuva de fogo da cena aberta conta na luta de teste, só aqui.
+  chuvaDeFogo: true,
   // Bloco 18: o robô que não acha casa mais perto dá a volta nas ocupadas (o robô parado no mapa), só aqui.
   contornar: true,
   // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
@@ -223,6 +232,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   // B10i (bloco 17): o "Ficou da B10-robô" (b).
   { chave: 'pisaNaArmadilha', rotulo: 'Pisa na armadilha à vista', frase: 'com o mapa, pisa na armadilha que vê quando nenhum golpe sai sem pisar e o disparo não o derruba' },
   // Bloco 18: o robô parado no mapa ("Para o bloco 18" do balanceador).
+  // Mecânica 7 (15/12): a chuva de fogo da cena aberta.
+  { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo', frase: 'com o "Dano a céu aberto" ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },

@@ -42,7 +42,7 @@ export type { MapLine, MapMarker, MarcaRumo, MarcaNoLugar, MapFrame } from './ma
 export type { GridShape, EncaixeNaGrade, GridSettings, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 export type { LugarDoDesafio, TipoDoLugarDoDesafio, OutroLugarDoDesafio, QuemChamaODesafio, Desafio } from './mapa/desafios'
 export type { ModoDoPenhasco, AlturaDoPenhasco, TracoDePenhasco, AlturaDoBarranco, MaterialDoBarranco, RiscoDeBarranco, QuadradoAlto, RampaDeBarranco, BrilhoDoAbismo, Abismo, QuadradoDoAbismo, AbismoPintado, BarrancoDoMapa } from './mapa/terreno'
-export type { Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, ParticulasDaCena, PinceladaDeNeblina, EfeitoDoAmbiente, EfeitoNoMapa, TipoDeFolhas, DirecaoDoVento, VentoDaCena, FrequenciaDoRelampago, AmbienteDoMapa, PinceladaDeAmbiente } from './mapa/ambiente'
+export type { Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, ParticulasDaCena, PinceladaDeNeblina, EfeitoDoAmbiente, EfeitoNoMapa, TipoDeFolhas, DirecaoDoVento, VentoDaCena, FrequenciaDoRelampago, AmbienteDoMapa, PinceladaDeAmbiente, ChuvaDeFogo } from './mapa/ambiente'
 export type { PinceladaDeTextura, AlvoDoBalde, AlvoDoBaldePorId, TexturaImportada, Carimbo, CarimboImportado } from './mapa/texturasECarimbos'
 export type { VidaDaFicha, AreaDeGente } from './mapa/vida'
 

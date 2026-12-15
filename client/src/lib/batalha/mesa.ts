@@ -101,6 +101,12 @@ export interface MesaDaBatalha {
    */
   naLuz?(sceneKey: string, tokenId: string): boolean | null
   /**
+   * CHUVA DE FOGO (mecânica 7, 15/12/2026): quanto de vida a ficha `tokenId` perde no começo da vez por estar a céu
+   * aberto (`danoDaChuvaDeFogo` de `lib/ambiente.ts`, fora de sala seca ou coberta). 0 = nada. Opcional: sem ele, nada
+   * cai (o site; o balanceador só com a opção `chuvaDeFogo` e o dano da cena no pedido).
+   */
+  danoDoCeu?(sceneKey: string, tokenId: string): number
+  /**
    * Fase C (prazo das condições, `lib/prazoDaCondicao.ts`): a ficha `tokenId`
    * da cena como está AGORA, para a vida por turno no começo da vez e o
    * desconto do prazo no fim. `null` = ficha ou cena fora de alcance.

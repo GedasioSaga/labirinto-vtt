@@ -9,6 +9,8 @@ import { comOsCompanionsDasFichas, comOsMoldesDoBestiario, fichaSemHpNaEscolha, 
 import { ESTRATEGIAS_NO_MENU, NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesligadas, type ChaveDoMenu, type EstrategiaDoRobo, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
 import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
+import { useMapStore } from '../../stores/mapStore'
+import { danoDaChuvaDeFogo } from '../../lib/ambiente'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { formatarNumero, gravarNoMundo, Retrato } from './comum'
@@ -99,6 +101,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   const { lados, meta, alvo, botoes, nLutas, semente, balanco, proposta, opcoes } = estado
   // B4: o catálogo do mestre vai no pedido; a opção "Condições do mestre" decide se a condição vale com as peças.
   const catalogo = useCondicoesPropriasStore((s) => s.catalogo)
+  // Mecânica 7: o "Dano a céu aberto" da chuva de fogo da cena aberta é o valor da opção "Chuva de fogo".
+  const danoDoCeu = useMapStore((s) => danoDaChuvaDeFogo(s.map))
+  const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => (danoDoCeu > 0 ? { ...opcoes, danoDoCeu } : opcoes), [opcoes, danoDoCeu])
   const [rodando, setRodando] = useState<Rodando | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erroDaMeta, setErroDaMeta] = useState<string | null>(null)
@@ -114,7 +119,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   // Ficha que sumiu da pasta (apagada em outra página) sai da mesa.
   const ladosVivos = useMemo(() => ({ a: lados.a.filter((ficha) => porId.has(ficha.id)), b: lados.b.filter((ficha) => porId.has(ficha.id)) }), [lados, porId])
   // As opções e o catálogo entram na chave: mudar uma opção deixa o resultado de antes marcado como velho.
-  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}`
+  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}|ceu:${danoDoCeu}`
   const chave = chaveDaMontagem(ladosVivos, semente, extraDaChave)
   const nA = vagasNoLado(ladosVivos.a)
   const nB = vagasNoLado(ladosVivos.b)
@@ -178,7 +183,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
     if (lutadores === null) return
     const chaveDoTeste = chaveDaMontagem(ladosVivos, sementeDoTeste, extraDaChave)
     setProgresso({ feitas: 0, total: nLutas, fase: 'Lutando' })
-    const tarefa = testarNoWorker({ tipo: 'balanco', serie: { sistema, lutadores, semente: sementeDoTeste }, n: nLutas, opcoes, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
+    const tarefa = testarNoWorker({ tipo: 'balanco', serie: { sistema, lutadores, semente: sementeDoTeste }, n: nLutas, opcoes: opcoesDaLuta, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
     setRodando({ tipo: 'testar', cancelar: tarefa.cancelar })
     void tarefa.saida.then((saida) => {
       if (saida.ok) useBalanceadorStore.getState().guardarBalanco({ valor: saida.valor, chave: chaveDoTeste, ms: saida.ms })
@@ -197,7 +202,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
     const turnos = turnosPedidos
     const vitoria = vitoriaPedida === null ? null : vitoriaPedida / 100
     setProgresso({ feitas: 0, total: 1, fase: 'Medindo a luta de agora' })
-    const tarefa = acharNoWorker({ tipo: 'achar', serie: { sistema, lutadores, semente }, alvos, meta: { turnos, vitoria }, botoes, opcoes, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
+    const tarefa = acharNoWorker({ tipo: 'achar', serie: { sistema, lutadores, semente }, alvos, meta: { turnos, vitoria }, botoes, opcoes: opcoesDaLuta, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
     setRodando({ tipo: 'achar', cancelar: tarefa.cancelar })
     void tarefa.saida.then((saida) => {
       if (saida.ok) useBalanceadorStore.getState().guardarProposta({ valor: { proposta: saida.valor, alvos, turnos, vitoria }, chave, ms: saida.ms })

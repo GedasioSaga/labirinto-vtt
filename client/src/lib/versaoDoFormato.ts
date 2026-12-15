@@ -15,7 +15,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  * número e grava por cima sem os campos novos.
  */
 
-/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. */
+/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -25,6 +25,17 @@ export const AVISO_DE_FORMATO_NOVO =
 function usaCampoDoFormato1(map: Pick<MapData, 'aguas' | 'pins'>): boolean {
   const aguaNova = (map.aguas ?? []).some((a) => a.nivel !== undefined || a.beira !== undefined || a.parada !== undefined || a.anel !== undefined)
   return aguaNova || map.pins.some((p) => p.aguaLigada !== undefined)
+}
+
+/** O mapa usa campo do formato 2 (a chuva de fogo do Ambiente, 15/12/2026, que a 0.6.41 perderia ao gravar)? */
+function usaCampoDoFormato2(map: Pick<MapData, 'ambiente'>): boolean {
+  return map.ambiente?.chuvaDeFogo !== undefined
+}
+
+/** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'ambiente'>): number | null {
+  if (usaCampoDoFormato2(map)) return 2
+  return usaCampoDoFormato1(map) ? 1 : null
 }
 
 /** Para onde vai o texto do mapa: o `map.json` (recusa o formato mais novo) ou a cópia de recuperação (guarda o número). */
@@ -39,7 +50,8 @@ export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arqui
     if (destino === 'copia') return map
     exigirFormatoConhecido('mapa', map.versaoDoFormato)
   }
-  if (usaCampoDoFormato1(map)) return map.versaoDoFormato === VERSAO_DO_FORMATO_DO_MAPA ? map : { ...map, versaoDoFormato: VERSAO_DO_FORMATO_DO_MAPA }
+  const pedido = formatoQueOMapaUsa(map)
+  if (pedido !== null) return map.versaoDoFormato === pedido ? map : { ...map, versaoDoFormato: pedido }
   if (map.versaoDoFormato === undefined) return map
   const { versaoDoFormato: _fora, ...resto } = map
   return resto

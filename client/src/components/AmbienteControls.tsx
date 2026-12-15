@@ -24,6 +24,7 @@ import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 import type { DirecaoDoVento, EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
+import { ChuvaDeFogoControls } from './ChuvaDeFogoControls'
 import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
 import { Toggle } from './Toggle'
 
@@ -158,6 +159,7 @@ export function AmbienteControls() {
       <PincelDoAmbiente efeito={efeito} temPintada={temPintada(efeito)} />
       <VentoDaCena />
       <OpcoesDaChuva />
+      <ChuvaDeFogoControls />
     </section>
   )
 }

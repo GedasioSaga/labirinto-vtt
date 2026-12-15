@@ -77,7 +77,10 @@ export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   // B9: a estratégia ausente vale a do balanceador (a Esperta); fora das duas = erro de forma.
   const estrategia = valor.estrategia === undefined ? OPCOES_DO_BALANCEADOR.estrategia : ESTRATEGIAS_NO_MENU.find((uma) => uma.estrategia === valor.estrategia)?.estrategia
   if (estrategia === undefined) return null
-  return { ...ligadas, estrategia }
+  // Mecânica 7: o dano da chuva de fogo da cena aberta (o valor da opção `chuvaDeFogo`); torto ou fora de 0 a 99 = sem chuva.
+  const doCeu = valor.danoDoCeu
+  const danoDoCeu = typeof doCeu === 'number' && Number.isInteger(doCeu) && doCeu > 0 && doCeu < 100 ? doCeu : undefined
+  return { ...ligadas, estrategia, ...(danoDoCeu === undefined ? {} : { danoDoCeu }) }
 }
 
 /** O catálogo do mestre relido (`lerCatalogoDeCondicoes`: a condição torta fica de fora); ausente = nenhum. */
