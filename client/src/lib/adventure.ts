@@ -2,6 +2,8 @@ import type { MapData, ModeloDeCamadas, Periodo } from '../types/map'
 import { lerModeloDeCamadas } from './camadas/arquivo'
 import { lerPeriodo, PERIODO_PADRAO } from './periodo'
 import { lerCorpoNaTela, type CorpoNaTela } from '../regras/corpoNaTela'
+import { lerMeusJeitos } from '../regras/vida/meusJeitos'
+import type { JeitoSalvo } from '../types/mapa/diaDaFicha'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
 import { estadosDoArquivo, type EstadoDoMundo } from './estadoDoMundo'
 import { cabinesDoArquivo, type CabineDeTransporte } from './cabine'
@@ -126,6 +128,12 @@ export interface Adventure {
    * um com chave e força. Ausente = todos desligados. Vai ao jogador só ligado (`corpoParaOFio`). Aditivo, como o período.
    */
   corpoNaTela?: CorpoNaTela
+  /**
+   * "MEUS JEITOS" (rotina de NPC, R2.4, `regras/vida/meusJeitos.ts`): os jeitos que o mestre ajustou e guardou com nome,
+   * para arrastar do Acervo em qualquer cena desta aventura. Só do mestre: a aventura nunca vai pela rede. Ausente ou
+   * vazio = nenhum (grava sem a chave). Aditivo, como o período.
+   */
+  jeitos?: JeitoSalvo[]
   /**
    * MOCHILA NA FICHA (`lib/mochila/marcador.ts`): a versão da migração que já
    * trouxe a mochila e a bolsa dos bonecos para as fichas DESTA aventura
@@ -321,6 +329,8 @@ export function parseAdventure(json: string): Adventure {
   const periodo = lerPeriodo(parsed.periodo)
   // O CORPO NA TELA: idem; torto abre sem o campo (tudo desligado).
   const corpoNaTela = lerCorpoNaTela(parsed.corpoNaTela) ?? undefined
+  // MEUS JEITOS: idem; o jeito torto sai sozinho, e lista vazia grava sem a chave.
+  const jeitos = lerMeusJeitos(parsed.jeitos)
   // MOCHILA NA FICHA: o marcador torto conta como ausente (aventura ainda não migrada).
   const mochilaMigrada = marcadorDaMochilaDoArquivo(parsed.mochilaMigrada)
   // HOJE NA SESSÃO: só ids de cenas que existem; lista vazia ou torta grava sem a chave.
@@ -343,6 +353,7 @@ export function parseAdventure(json: string): Adventure {
     ...(camadas === undefined ? {} : { camadas }),
     ...(periodo === undefined ? {} : { periodo }),
     ...(corpoNaTela === undefined ? {} : { corpoNaTela }),
+    ...(jeitos === undefined ? {} : { jeitos }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),

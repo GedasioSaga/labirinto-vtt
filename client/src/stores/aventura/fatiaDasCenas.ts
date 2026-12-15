@@ -303,6 +303,23 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       set({ adventure: { ...adventure, corpoNaTela: corpo }, structureDirty: true })
     },
 
+    guardarMeuJeito: (jeito) => {
+      if (get().adventure === null) get().virarAventura(null)
+      const { adventure } = get()
+      if (adventure === null) return
+      const antes = adventure.jeitos ?? []
+      const jeitos = antes.some((j) => j.id === jeito.id) ? antes.map((j) => (j.id === jeito.id ? jeito : j)) : [...antes, jeito]
+      set({ adventure: { ...adventure, jeitos }, structureDirty: true })
+    },
+
+    apagarMeuJeito: (id) => {
+      const { adventure } = get()
+      if (adventure === null || !(adventure.jeitos ?? []).some((j) => j.id === id)) return
+      const jeitos = (adventure.jeitos ?? []).filter((j) => j.id !== id)
+      const { jeitos: _fora, ...semJeitos } = adventure
+      set({ adventure: jeitos.length === 0 ? semJeitos : { ...adventure, jeitos }, structureDirty: true })
+    },
+
     definirCenaInicial: (sceneId) => {
       const { adventure } = get()
       if (adventure === null || adventure.startSceneId === sceneId || !adventure.scenes.some((entry) => entry.id === sceneId)) return false

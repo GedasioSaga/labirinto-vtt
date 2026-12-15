@@ -11,6 +11,7 @@ import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
 import type { AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import type { Personagem } from '../../lib/personagem'
 import type { PastaAberta, RpgDaPasta } from '../../lib/pastasDeMapas'
@@ -285,6 +286,13 @@ export interface AdventureState {
    * não era aventura vira uma antes (`virarAventura`).
    */
   setCorpoNaTela: (corpo: CorpoNaTela) => void
+  /**
+   * "MEUS JEITOS" (rotina de NPC, R2.4): guarda um jeito (o id novo entra no fim; o mesmo id troca o de antes) ou apaga.
+   * Grava em `adventure.jeitos` e pede Salvar, como o corpo na tela; o mapa sem aventura vira uma. Fora do desfazer
+   * da cena: apagar pede o segundo clique na tela (`components/vida/BotaoQuePergunta.tsx`).
+   */
+  guardarMeuJeito: (jeito: JeitoSalvo) => void
+  apagarMeuJeito: (id: string) => void
   /**
    * SISTEMA DE RPG da aventura (um só, para todas as cenas); `null` tira. Pede
    * Salvar como a agenda, fora do desfazer da cena aberta. `false` no mapa

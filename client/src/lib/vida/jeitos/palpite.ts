@@ -1,7 +1,8 @@
 import type { MapData, Periodo, Prop, Token } from '../../../types/map'
-import type { DiaDaFicha, FazerDoDia, JeitoDaFicha, LinhaDoDia, OndeDoDia, PontoDoDia } from '../../../types/mapa/diaDaFicha'
+import type { DiaDaFicha, FazerDoDia, JeitoDaFicha, JeitoSalvo, LinhaDoDia, OndeDoDia, PontoDoDia } from '../../../types/mapa/diaDaFicha'
+import { fazDoJeito, rondaDoJeitoSalvo } from '../../../regras/vida/meusJeitos'
 import type { VidaDaFicha } from '../../../types/mapa/vida'
-import { CAMINHO_DO_PALPITE, JEITOS, linhaDoPeriodo, MOVEIS_TESTADOS, PALPITE_CASAS, PERTO_DO_BICHO_CASAS, RONDA_DE_FABRICA } from '../../../regras/vida/jeitos'
+import { CAMINHO_DO_PALPITE, linhaDoPeriodo, MOVEIS_TESTADOS, PALPITE_CASAS, PERTO_DO_BICHO_CASAS, RONDA_DE_FABRICA } from '../../../regras/vida/jeitos'
 import { acharCaminhoNaMalha } from '../../caminhamento/busca'
 import { entradaDaFicha, raioDaFicha } from '../../caminhamento/daFicha'
 import { criarMalha, folgaDaParede } from '../../caminhamento/malha'
@@ -149,24 +150,41 @@ function ondeFaz(c: Contexto, jeito: JeitoDaFicha, faz: FazerDoDia, periodo: Per
   return movelPerto(c, faz, periodo, c.aqui)
 }
 
-/** O palpite do dia inteiro da ficha `token` com o jeito `jeito`. */
-export function palpiteDoDia(map: MapData, token: Token, jeito: JeitoDaFicha): PalpiteDoDia {
+/**
+ * O palpite do dia inteiro da ficha `token` com o jeito `jeito`. Com um jeito de "Meus jeitos" (R2.4), o que faz em
+ * cada hora é o dele, e a ronda desenhada anda o mesmo desenho a partir de onde a ficha está, se cada ponto tiver caminho;
+ * senão, a ronda do palpite.
+ */
+export function palpiteDoDia(map: MapData, token: Token, jeito: JeitoDaFicha, salvo?: JeitoSalvo): PalpiteDoDia {
   const c = contextoDe(map, token)
   const faltou: FazerDoDia[] = []
+  const fazes = fazDoJeito(jeito, salvo)
+  const rondaSalva = salvo === undefined ? null : rondaDoJeitoSalvo(salvo, c.aqui, map.grid)
+  const rondaDesenhada: OndeDoDia | null = rondaSalva !== null && rondaSalva.every((p) => c.caminho(p) !== null) ? { t: 'ronda', pontos: rondaSalva, desenhada: true } : null
   const linha = (periodo: Periodo): LinhaDoDia => {
-    const faz = JEITOS[jeito].dia[periodo]
-    const onde = ondeFaz(c, jeito, faz, periodo)
+    const faz = fazes[periodo]
+    const onde = faz === 'ronda' && rondaDesenhada !== null ? rondaDesenhada : ondeFaz(c, jeito, faz, periodo)
     if (onde === null && !faltou.includes(faz)) faltou.push(faz)
     return { faz, onde: onde ?? { t: 'ponto', ...c.aqui } }
   }
   const dia = linha('dia')
   const tarde = linha('tarde')
   const noite = linha('noite')
-  return { dia: { dia, tarde, noite }, faltou }
+  return { dia: salvo?.sempreIgual === true ? { dia, tarde, noite, sempreIgual: true } : { dia, tarde, noite }, faltou }
 }
 
-/** A vida da ficha com o jeito novo e o dia do palpite (a sala do R0, se havia, fica). */
-export function vidaComJeito(map: MapData, token: Token, jeito: JeitoDaFicha): { vida: VidaDaFicha; faltou: FazerDoDia[] } {
-  const { dia, faltou } = palpiteDoDia(map, token, jeito)
-  return { vida: { ...token.vida, jeito, dia }, faltou }
+/**
+ * A vida da ficha com o jeito novo e o dia do palpite. A sala do R0 e o "Cone de visão" da ficha ficam; a atenção, a cor
+ * e o jeito guardado de antes saem (R2.4): o jeito de fábrica volta ao normal, e o de "Meus jeitos" traz os dele.
+ */
+export function vidaComJeito(map: MapData, token: Token, jeito: JeitoDaFicha, salvo?: JeitoSalvo): { vida: VidaDaFicha; faltou: FazerDoDia[] } {
+  const { dia, faltou } = palpiteDoDia(map, token, jeito, salvo)
+  const antes = token.vida ?? {}
+  const vida: VidaDaFicha = { ...(antes.sala === undefined ? {} : { sala: antes.sala }), jeito, dia, ...(antes.cone === undefined ? {} : { cone: antes.cone }) }
+  if (salvo !== undefined) {
+    vida.meuJeito = salvo.id
+    if (salvo.atencao !== undefined) vida.atencao = salvo.atencao
+    if (salvo.cor !== undefined) vida.cor = salvo.cor
+  }
+  return { vida, faltou }
 }

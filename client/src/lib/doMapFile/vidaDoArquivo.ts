@@ -14,7 +14,7 @@ import {
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
 import { leitorTolerante } from '../fio/leitorTolerante'
-import { lerDia, lerJeito } from '../../regras/vida/diaNoArquivo'
+import { lerDia, lerJeito, lerMarcasDoJeito } from '../../regras/vida/diaNoArquivo'
 
 /**
  * VIDA NO ARQUIVO (rotina de NPC, R0.1): `Token.vida` e `MapData.gente` lidos pelo
@@ -48,6 +48,8 @@ function lerVida(valor: unknown): VidaDaFicha | null {
   // R3.2: a Atenção torta sai sozinha (volta ao Normal).
   const atencao = ATENCOES_DO_GUARDA.find((a) => a === valor.atencao)
   if (atencao !== undefined) vida.atencao = atencao
+  // R2.4: o jeito salvo, a cor e o cone; cada um torto sai sozinho.
+  Object.assign(vida, lerMarcasDoJeito(valor))
   return vida
 }
 

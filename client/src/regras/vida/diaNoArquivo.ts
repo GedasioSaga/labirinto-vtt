@@ -1,5 +1,5 @@
 import type { Periodo } from '../../types/map'
-import { type DiaDaFicha, FAZERES_DO_DIA, type FazerDoDia, JEITOS_DA_FICHA, type JeitoDaFicha, type LinhaDoDia, type OndeDoDia, type PontoDoDia } from '../../types/mapa/diaDaFicha'
+import { type DiaDaFicha, FAZERES_DO_DIA, type MarcasDoJeito, type FazerDoDia, JEITOS_DA_FICHA, type JeitoDaFicha, type LinhaDoDia, type OndeDoDia, type PontoDoDia } from '../../types/mapa/diaDaFicha'
 
 /**
  * O JEITO E O DIA LIDOS DO ARQUIVO (R2.1 da rotina de NPC): a leitura tolerante dos campos novos do `Token.vida`.
@@ -56,7 +56,9 @@ function lerOnde(valor: unknown): OndeDoDia | null {
     case 'ronda': {
       if (!Array.isArray(valor.pontos) || valor.pontos.length < 2 || valor.pontos.length > PONTOS_DA_RONDA_NO_ARQUIVO) return null
       const pontos = valor.pontos.map(lerPonto)
-      return pontos.every((p): p is PontoDoDia => p !== null) ? { t: 'ronda', pontos } : null
+      if (!pontos.every((p): p is PontoDoDia => p !== null)) return null
+      // R2.4: a ronda do lápis; ausente = a do palpite.
+      return valor.desenhada === true ? { t: 'ronda', pontos, desenhada: true } : { t: 'ronda', pontos }
     }
     default:
       return null
@@ -78,4 +80,19 @@ export function lerDia(valor: unknown): DiaDaFicha | undefined {
   const lido: DiaDaFicha = { dia, tarde, noite }
   if (valor.sempreIgual === true) lido.sempreIgual = true
   return lido
+}
+
+/** Uma cor `#rrggbb` (a da ficha e a do jeito salvo); `undefined` = ausente ou torta. */
+export function lerCor(valor: unknown): string | undefined {
+  return typeof valor === 'string' && /^#[0-9a-fA-F]{6}$/.test(valor) ? valor.toLowerCase() : undefined
+}
+
+/** As marcas do jeito (R2.4: o jeito salvo de onde veio, a cor e o cone); cada uma torta sai sozinha. */
+export function lerMarcasDoJeito(valor: Record<string, unknown>): MarcasDoJeito {
+  const marcas: MarcasDoJeito = {}
+  if (idBom(valor.meuJeito)) marcas.meuJeito = valor.meuJeito
+  const cor = lerCor(valor.cor)
+  if (cor !== undefined) marcas.cor = cor
+  if (typeof valor.cone === 'boolean') marcas.cone = valor.cone
+  return marcas
 }

@@ -1,0 +1,181 @@
+/* OS JEITOS (rotina de NPC, R2.4): o acervo arrastável, o lápis da ronda e "Meus jeitos". Arquivo próprio, fora do main.css e do vida.css. */
+.lb-jeitos {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-jeitos__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr));
+  gap: var(--lb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-jeitos__lista--meus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lb-jeitos__meu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--lb-space-2);
+  align-items: center;
+}
+
+.lb-jeitos__titulo {
+  margin: var(--lb-space-2) 0 0;
+}
+
+/* A peça que se arrasta: a bola da cor e o nome. O cursor diz que ela anda. */
+.lb-jeitos__peca {
+  display: flex;
+  gap: var(--lb-space-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--lb-space-2);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lb-jeitos__peca:active {
+  cursor: grabbing;
+}
+
+.lb-jeitos__peca:focus-visible {
+  outline: 2px solid var(--lb-color-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.lb-jeitos__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-jeitos__bola {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+/* O fantasma segue o ponteiro por transform (sem layout a cada quadro). */
+.lb-jeitos__fantasma {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  display: flex;
+  gap: var(--lb-space-2);
+  align-items: center;
+  padding: var(--lb-space-1) var(--lb-space-2);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-surface, #222);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+  pointer-events: none;
+}
+
+.lb-jeitos__pergunta {
+  color: var(--lb-color-danger, #e06c5a);
+}
+
+/* O jeito na ficha: quem ela é, o lápis, a atenção, guardar e os ajustes dobrados. */
+.lb-jeitos__na-ficha {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-jeitos__quem {
+  display: flex;
+  gap: var(--lb-space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.lb-jeitos__lapis {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+.lb-jeitos__lapis .lb-btn {
+  display: inline-flex;
+  gap: var(--lb-space-2);
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-jeitos__icone {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.lb-jeitos__guardar {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+.lb-jeitos__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lb-space-2);
+}
+
+.lb-jeitos__ajustes {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-jeitos__ajustes summary {
+  cursor: pointer;
+}
+
+.lb-jeitos__ajuste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+  align-items: center;
+  margin-top: var(--lb-space-2);
+}
+
+/* A ronda no mapa enquanto o lápis está aceso: a linha na cor do jeito, fechada (ele volta ao primeiro ponto). */
+.lb-jeitos__ronda {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lb-jeitos__linha {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-dasharray: 8 5;
+}
+
+.lb-jeitos__ponto {
+  fill: currentColor;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.lb-jeitos__numero {
+  fill: #fff;
+  font: 600 11px/1 system-ui, sans-serif;
+  text-anchor: middle;
+}

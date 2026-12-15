@@ -589,3 +589,39 @@ describe('hostSession: o jeito e o dia da ficha não chegam à jogadora (R2.1)',
     expect(JSON.stringify(comCor)).not.toBe(json)
   })
 })
+
+/**
+ * R2.4 (o acervo dos jeitos, o lápis e "Meus jeitos"): a ficha com um jeito guardado, a ronda desenhada à mão, a cor do
+ * mestre, a atenção e o cone ligado chega à jogadora igual à ficha sem vida. Nem o nome do jeito guardado, nem a cor.
+ */
+describe('hostSession: o jeito guardado, a ronda do lápis e a cor não chegam à jogadora (R2.4)', () => {
+  const COR_DO_MESTRE = '#3a7d44'
+  const vidaDoTome = (x: number, y: number): NonNullable<Token['vida']> => ({
+    jeito: 'guarda',
+    meuJeito: 'jeito_guarda_do_tome',
+    cor: COR_DO_MESTRE,
+    atencao: 'esperto',
+    cone: true,
+    dia: {
+      dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x, y }, { x: x + 150, y }, { x: x + 150, y: y + 100 }], desenhada: true } },
+      tarde: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x, y }, { x: x + 150, y }, { x: x + 150, y: y + 100 }], desenhada: true } },
+      noite: { faz: 'fica', onde: { t: 'ponto', x, y } },
+    },
+  })
+  const A_VISTA = ficha('vista-tome', 650, 300)
+  const NO_COFRE = ficha('cofre-tome', 1250, 400)
+  const semVida = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: [A_VISTA, NO_COFRE] })
+
+  it('à vista e na sala secreta: as mesmas mensagens, nos mesmos instantes, da mesa sem vida; nem a cor nem o jeito guardado saem', () => {
+    const comElas = mesa({
+      gente: (t) => ({ praca: aVista(t), outra: [] }),
+      difunde: SO_QUANDO_MUDA,
+      guardas: [{ ...A_VISTA, vida: vidaDoTome(A_VISTA.x, A_VISTA.y) }, { ...NO_COFRE, vida: vidaDoTome(NO_COFRE.x, NO_COFRE.y) }],
+    })
+    expect(comElas.map((e) => [e.tique, e.clientId, e.msg.type]), 'quem recebeu o quê, em que tique').toEqual(semVida.map((e) => [e.tique, e.clientId, e.msg.type]))
+    comElas.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semVida[i]))
+    const json = JSON.stringify(comElas)
+    expect(json).toContain('vista-tome')
+    for (const segredo of [COR_DO_MESTRE, 'jeito_guarda_do_tome', 'desenhada', 'esperto']) expect(json, segredo).not.toContain(segredo)
+  })
+})

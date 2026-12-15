@@ -1,4 +1,5 @@
 import type { MapData, Token } from '../../types/map'
+import type { VidaDaFicha } from '../../types/mapa/vida'
 import { watchConePolygon } from '../npcWatch'
 import { chaoQueLimita } from '../offFloor'
 import { mapaDoPiso, pisoDe } from '../pisos'
@@ -6,8 +7,8 @@ import { type Segment, visionSegments } from '../visibility'
 
 /**
  * OS CONES DOS GUARDAS (R0.3 da rotina de NPC): cada ficha com vida olha para onde anda, num cone de 80° e 9 casas
- * que para na parede (o mesmo `watchConePolygon` dos olhos do guarda do editor). No R0 toda ficha com vida tem cone,
- * para medir o pior caso; o R2 deixa o cone só para o jeito que vigia.
+ * que para na parede (o mesmo `watchConePolygon` dos olhos do guarda do editor). Desde o R2.4 só o Guarda tem cone
+ * (`temCone`), e a ficha liga ou desliga o dela; a vida sem jeito segue com cone, como no R0 (o pior caso).
  *
  * Puro: o mapa e o ângulo de cada ficha entram; sai a lista de cones em px de mundo. O mestre desenha todos; a
  * jogadora recebe só os que vê, cortados pela névoa dela (`lib/nevoa/vidaParaJogador.ts`).
@@ -68,11 +69,19 @@ export function conesDasFichasComVida(map: MapData, angulos: ReadonlyMap<string,
   const alcance = ALCANCE_DO_CONE_CASAS * map.grid
   const cones: ConeDaFicha[] = []
   for (const token of map.tokens) {
-    const ang = token.vida === undefined ? undefined : angulos.get(token.id)
+    const ang = token.vida === undefined || !temCone(token.vida) ? undefined : angulos.get(token.id)
     if (ang === undefined || !Number.isFinite(ang)) continue
     cones.push({ tokenId: token.id, pontos: coneDe(token, ang, map, alcance), ang, piso: pisoDe(token) })
   }
   return cones
+}
+
+/**
+ * R2.4: quem tem cone. O "Cone de visão" da ficha (`vida.cone`) manda; ausente, só o Guarda olha, e a vida sem jeito
+ * (a do R0, que mede o pior caso) também. Trabalhador, Vendedor, Morador e Bicho ficam sem cone.
+ */
+export function temCone(vida: VidaDaFicha): boolean {
+  return vida.cone ?? (vida.jeito === undefined || vida.jeito === 'guarda')
 }
 
 function coneDe(token: Token, ang: number, map: MapData, alcance: number): number[] {

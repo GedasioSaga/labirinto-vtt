@@ -87,6 +87,7 @@ import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
 import { TokenLibraryPanel } from './TokenLibraryPanel'
 import { AcervoDeItensPanel } from './AcervoDeItensPanel'
+import { AcervoDosJeitos } from './vida/AcervoDosJeitos'
 import { pinKindShowsIcon } from '../lib/pins'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
 import { panelHeadingTool } from '../lib/toolProperties'
@@ -861,6 +862,7 @@ export function PropertiesPanel({
         <PaginaAcervo
           tokens={<TokenLibraryPanel {...tokenLibrary} />}
           itens={acervoDeItens === undefined ? undefined : <AcervoDeItensPanel {...acervoDeItens} />}
+          jeitos={<AcervoDosJeitos />}
           comFichas={tokenLibrary.fichas !== undefined}
           pedidosDeMostrar={tokenLibrary.fichas?.pedidosDeMostrar}
         />

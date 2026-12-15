@@ -15,6 +15,7 @@ import {
   TIRAR_DO_DIA,
 } from './rotulosDaVida'
 import './vida.css'
+import { JeitoNaFicha } from './JeitoNaFicha'
 
 export interface DiaDaFichaControlsProps {
   token: Token
@@ -71,6 +72,8 @@ export function DiaDaFichaControls({ token }: DiaDaFichaControlsProps) {
           ))}
         </dl>
       )}
+      {/* R2.4: a cor do jeito, o lápis da ronda, a atenção, Meus jeitos e os ajustes. */}
+      <JeitoNaFicha token={token} vida={vida} />
       <button type="button" className="lb-btn lb-btn--ghost lb-btn--block" onClick={() => useMapStore.getState().tirarDoDiaDele(token.id)}>
         {TIRAR_DO_DIA}
       </button>

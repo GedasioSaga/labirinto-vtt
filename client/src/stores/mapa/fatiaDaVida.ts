@@ -1,7 +1,10 @@
 /** Fatia da store do mapa: a VIDA da ficha (rotina de NPC, R2), cada passo com desfazer. A posição de quem anda, não. */
-import type { JeitoDaFicha } from '../../types/mapa/diaDaFicha'
+import type { MapData, Token } from '../../types/map'
+import type { JeitoDaFicha, JeitoSalvo, PontoDoDia } from '../../types/mapa/diaDaFicha'
+import type { AtencaoDoGuarda, VidaDaFicha } from '../../types/mapa/vida'
 import { vidaComJeito } from '../../lib/vida/jeitos/palpite'
 import { comVidaNaFicha, semVidaNaFicha } from '../../lib/vida/naFicha'
+import { diaComRonda } from '../../regras/vida/ronda'
 import type { ContextoDaStore } from './contexto'
 
 export interface AcoesDaVida {
@@ -9,8 +12,27 @@ export interface AcoesDaVida {
   passarParaODiaDele: (tokenId: string) => void
   /** "Tirar do dia dele": a ficha volta a ser a de antes, com a rotina e a ronda que já tinha. */
   tirarDoDiaDele: (tokenId: string) => void
-  /** R2.2: dá (ou troca) o jeito: o dia de fábrica dele, com o lugar de cada coisa pelo palpite. */
-  darJeito: (tokenId: string, jeito: JeitoDaFicha) => void
+  /**
+   * R2.2: dá (ou troca) o jeito: o dia de fábrica dele, com o lugar de cada coisa pelo palpite. R2.4: com `salvo` (um
+   * de "Meus jeitos"), o dia, a ronda, a atenção e a cor são os dele. A ficha sem vida passa para o dia dela no mesmo passo.
+   */
+  darJeito: (tokenId: string, jeito: JeitoDaFicha, salvo?: JeitoSalvo) => void
+  /** R2.4, o lápis: a ronda nova em toda hora que faz ronda (menos de 2 pontos não muda nada). */
+  redesenharRonda: (tokenId: string, pontos: readonly PontoDoDia[]) => void
+  /** R2.4: a Atenção do guarda (Normal tira o campo). */
+  darAtencao: (tokenId: string, atencao: AtencaoDoGuarda) => void
+  /** R2.4: a cor dela na ficha do mestre; `null` volta à cor do jeito. */
+  darCorDaFicha: (tokenId: string, cor: string | null) => void
+  /** R2.4: liga ou desliga o cone de visão dela. */
+  ligarConeDaFicha: (tokenId: string, ligado: boolean) => void
+}
+
+/** A ficha com vida muda a vida por `mudar`; sem a ficha ou sem vida, o mapa fica (e o passo não conta). */
+function comAVida(map: MapData, tokenId: string, mudar: (vida: VidaDaFicha, token: Token) => VidaDaFicha | null): MapData {
+  const token = map.tokens.find((t) => t.id === tokenId)
+  if (token === undefined || token.vida === undefined) return map
+  const vida = mudar(token.vida, token)
+  return vida === null ? map : comVidaNaFicha(map, tokenId, vida)
 }
 
 export function criarFatiaDaVida(ctx: ContextoDaStore) {
@@ -21,12 +43,45 @@ export function criarFatiaDaVida(ctx: ContextoDaStore) {
     tirarDoDiaDele: (tokenId: string) => {
       ctx.passoSeMudou((map) => semVidaNaFicha(map, tokenId))
     },
-    darJeito: (tokenId: string, jeito: JeitoDaFicha) => {
+    darJeito: (tokenId: string, jeito: JeitoDaFicha, salvo?: JeitoSalvo) => {
       ctx.passoSeMudou((map) => {
         const token = map.tokens.find((t) => t.id === tokenId)
-        if (token === undefined || token.vida?.jeito === jeito) return map
-        return comVidaNaFicha(map, tokenId, vidaComJeito(map, token, jeito).vida)
+        if (token === undefined) return map
+        if (token.vida?.jeito === jeito && token.vida.meuJeito === salvo?.id) return map
+        return comVidaNaFicha(map, tokenId, vidaComJeito(map, token, jeito, salvo).vida)
       })
+    },
+    redesenharRonda: (tokenId: string, pontos: readonly PontoDoDia[]) => {
+      ctx.passoSeMudou((map) =>
+        comAVida(map, tokenId, (vida) => {
+          if (vida.dia === undefined) return null
+          const dia = diaComRonda(vida.dia, pontos)
+          return dia === vida.dia || JSON.stringify(dia) === JSON.stringify(vida.dia) ? null : { ...vida, dia }
+        }),
+      )
+    },
+    darAtencao: (tokenId: string, atencao: AtencaoDoGuarda) => {
+      ctx.passoSeMudou((map) =>
+        comAVida(map, tokenId, (vida) => {
+          if ((vida.atencao ?? 'normal') === atencao) return null
+          const { atencao: _antes, ...resto } = vida
+          return atencao === 'normal' ? resto : { ...resto, atencao }
+        }),
+      )
+    },
+    darCorDaFicha: (tokenId: string, cor: string | null) => {
+      ctx.passoSeMudou((map) =>
+        comAVida(map, tokenId, (vida) => {
+          if ((vida.cor ?? null) === cor) return null
+          const { cor: _antes, ...resto } = vida
+          return cor === null ? resto : { ...resto, cor }
+        }),
+        // O arrasto no seletor de cor é um passo só do Ctrl+Z.
+        `cor-da-ficha:${tokenId}`,
+      )
+    },
+    ligarConeDaFicha: (tokenId: string, ligado: boolean) => {
+      ctx.passoSeMudou((map) => comAVida(map, tokenId, (vida) => (vida.cone === ligado ? null : { ...vida, cone: ligado })))
     },
   } satisfies AcoesDaVida
 }

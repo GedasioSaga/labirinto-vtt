@@ -270,6 +270,17 @@ const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {
   },
 }
 
+/** ROTINA DE NPC (R2.4): "Meus jeitos" vão ao `adventure.json`, com a ronda em casas, a atenção e a cor. */
+const JEITO_DO_GOBLIN: NonNullable<Adventure['jeitos']>[number] = {
+  id: 'jeito_guarda_do_goblin',
+  nome: 'Guarda do Goblin',
+  base: 'guarda',
+  faz: { dia: 'ronda', tarde: 'ronda', noite: 'fica' },
+  ronda: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }],
+  atencao: 'esperto',
+  cor: '#3a7d44',
+}
+
 const AVENTURA: Adventure = {
   version: ADVENTURE_VERSION,
   id: 'adv_reino',
@@ -282,6 +293,7 @@ const AVENTURA: Adventure = {
   sistemaDeRpg: SISTEMA_ONE_PIECE.id,
   personagens: [ZORO],
   mochilaMigrada: 1,
+  jeitos: [JEITO_DO_GOBLIN],
 }
 
 const VIDEO_A = `${'a'.repeat(64)}.mp4`
@@ -617,6 +629,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect([luffy?.recursos.hp, luffy?.maximos.hp, luffy?.mochila?.map((item) => item.nome), luffy?.moedas, luffy?.dono]).toEqual([180, 300, ['Corda', 'Lanterna'], 75, 'conta_luffy'])
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
+    expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''

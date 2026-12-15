@@ -1,4 +1,4 @@
-import type { DiaDaFicha, JeitoDaFicha } from './diaDaFicha'
+import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
@@ -12,7 +12,7 @@ import type { DiaDaFicha, JeitoDaFicha } from './diaDaFicha'
  */
 
 /** A vida de uma ficha (`Token.vida`): ela é do relógio da vida, e a rotina e a patrulha antigas a pulam. */
-export interface VidaDaFicha {
+export interface VidaDaFicha extends MarcasDoJeito {
   /** A sala (id da `Region` com `room`) onde ela passeia. Ausente: a sala onde ela está quando o relógio a acha. */
   sala?: string
   /** R2.2: quem ela é (Guarda, Trabalhador, Vendedor, Morador, Bicho). Ausente: passeia na sala, como no R0. */
