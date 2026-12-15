@@ -27,6 +27,7 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 
 ## Módulos (R2, o jeito e o dia de cada um)
 - `naFicha.ts` (R2.1): "Passar para o dia dele" e "Tirar do dia dele", puros (`comVidaNaFicha`, `semVidaNaFicha`). A rotina e a ronda antigas ficam guardadas na ficha: enquanto ela tem `vida`, as duas a pulam; tirada a vida, voltam sem nada a refazer. Quem aplica com desfazer é `stores/mapa/fatiaDaVida.ts`; o botão é `components/vida/DiaDaFichaControls.tsx` (cartão "O dia dele" da ficha do NPC).
+- `jeitos/palpite.ts` (R2.2): o PALPITE. Ao receber um jeito, `palpiteDoDia` acha o lugar de cada hora: o móvel que serve mais perto (`jeitos/moveis.ts`, pelo tipo do catálogo: cama, balcão, bancada, banco), a até 20 casas em linha reta e com caminho de até 1,5 vez isso (`acharCaminhoNaMalha`), livre naquela hora; a ronda de até 5 pontos espalhados na sala dela, a até 9 casas; a sala dela para passear (o bicho: 6 casas em volta). Nunca escolhe sala secreta que não é a dela nem lugar atrás de porta trancada (o caminho não passa). Não achou: fica onde está, e `faltou` diz o quê. Sem sorteio. `vidaComJeito` monta a vida; quem aplica é `darJeito` (`stores/mapa/fatiaDaVida.ts`). Teste: `jeitos/palpite.test.ts` (robô de 24 lugares × 5 jeitos).
 - O jeito e o dia moram no `Token.vida` (`types/mapa/diaDaFicha.ts`) e são lidos do disco por `regras/vida/diaNoArquivo.ts`. Nunca vão ao jogador: a prova é o bloco R2.1 do `net/hostSession.vidaSecreta.test.ts`.
 
 ## O que vai ao arquivo e ao jogador

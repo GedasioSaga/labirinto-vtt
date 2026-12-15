@@ -1,0 +1,40 @@
+/* O DIA DELE na ficha do NPC (rotina de NPC, R2). Arquivo próprio da vida, fora do main.css. */
+.lb-dia-da-ficha {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+/* As três horas, como uma legenda: a hora à esquerda, o que faz à direita. */
+.lb-dia-da-ficha__horas {
+  display: grid;
+  gap: var(--lb-space-1);
+  margin: 0;
+}
+
+.lb-dia-da-ficha__hora {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: var(--lb-space-2);
+  align-items: baseline;
+}
+
+.lb-dia-da-ficha__hora dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A troca da hora com gente que muda de lugar: a pergunta fica embaixo dos três botões. */
+.lb-hora-da-vida {
+  display: grid;
+  gap: var(--lb-space-2);
+  margin-top: var(--lb-space-2);
+  padding: var(--lb-space-2);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+}
+
+.lb-hora-da-vida__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lb-space-2);
+}

@@ -58,6 +58,7 @@ O estado vivo do app do mestre, em stores zustand.
   - O tique da vida, como o da rotina, troca o `map`: a sessão fica por salvar, a cópia de recuperação grava no máximo a cada 10 s (`recoveryAutosave.ts`, o timer não recomeça a cada mudança) e a vigia da mesa (`doApp/vigiaDaMesa.ts`) só olha durante a volta no tempo.
 - `mapa/fatiaDasPocas.ts` (15/12/2026): `porPoca`, `mudarPoca`, `apagarPoca`; o campo `pocas` some do mapa quando fica vazio. `ferramentaDaPoca.ts`: o líquido, o tamanho e a poça escolhida da ferramenta Poça.
 - `mapa/fatiaDaVida.ts` (rotina de NPC, R2.1, 15/12/2026): `passarParaODiaDele` e `tirarDoDiaDele`, cada um um passo do Ctrl+Z (`passoSeMudou`). A regra é `lib/vida/naFicha.ts`. A posição de quem anda segue fora do desfazer (o tique da vida usa `applyPlayerChange`).
+  - R2.2: `darJeito(tokenId, jeito)` dá ou troca o jeito, com o dia de fábrica e o lugar de cada coisa pelo palpite (`lib/vida/jeitos/palpite.ts`), num passo do Ctrl+Z.
 - Dezenas de stores pequenas, uma por assunto: `toastStore`, `somStore`, `cutscenesStore`, `documentosStore`, `iaStore`, `nuvemStore`...
 - `*Subscription.ts`: assinaturas finas que o Pixi usa para redesenhar só o que mudou.
 

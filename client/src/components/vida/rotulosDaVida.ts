@@ -1,3 +1,6 @@
+import type { Periodo } from '../../types/map'
+import type { FazerDoDia, JeitoDaFicha, LinhaDoDia } from '../../types/mapa/diaDaFicha'
+
 /**
  * Os TEXTOS DA VIDA na tela do mestre (rotina de NPC, R2): os rótulos moram aqui, não em `labels.ts`, para a vida
  * crescer sem mexer no arquivo comum. As palavras são as do protótipo aprovado (`docs/design/imersao/rotina/`).
@@ -10,3 +13,28 @@ export const RESUMO_SEM_VIDA = 'Rotina de hoje'
 export const RESUMO_COM_VIDA = 'Vive o dia dele'
 export const DICA_SEM_VIDA = 'Hoje ela segue a rotina e a ronda que já tem. No dia dele, anda sozinha pelo que faz de Dia, de Tarde e de Noite.'
 export const DICA_COM_VIDA = 'Anda sozinha. Tirar volta à rotina e à ronda de antes; Ctrl+Z também desfaz.'
+
+/** R2.2: os jeitos, como o mestre os lê. */
+export const ROTULO_DO_JEITO = 'Jeito'
+export const NOME_DO_JEITO: Readonly<Record<JeitoDaFicha, string>> = { guarda: 'Guarda', trabalhador: 'Trabalhador', vendedor: 'Vendedor', morador: 'Morador', bicho: 'Bicho' }
+export const DICA_DO_JEITO = 'O jeito dá o dia de fábrica. O programa acha o lugar de cada coisa no mapa, a até 20 casas.'
+export const NOME_DA_HORA: Readonly<Record<Periodo, string>> = { dia: 'Dia', tarde: 'Tarde', noite: 'Noite' }
+const FAZENDO: Readonly<Record<FazerDoDia, string>> = { ronda: 'Ronda', fica: 'De vigia', trabalha: 'Trabalha', atende: 'Atende', conversa: 'Conversa', passeia: 'Passeia', dorme: 'Dorme' }
+const NAO_ACHOU: Readonly<Partial<Record<FazerDoDia, string>>> = {
+  trabalha: 'não achei bancada: fica aqui mesmo',
+  atende: 'não achei balcão livre: atende daqui',
+  conversa: 'não achei onde sentar: fica aqui mesmo',
+  dorme: 'não achei cama: dorme aqui mesmo',
+}
+
+/** "Ronda em 4 pontos", "Dorme junto do móvel", "Atende: não achei balcão livre: atende daqui". */
+export function textoDaLinha(linha: LinhaDoDia): string {
+  const { faz, onde } = linha
+  const nome = FAZENDO[faz]
+  if (onde.t === 'ronda') return `${nome} em ${onde.pontos.length} pontos`
+  if (onde.t === 'movel') return `${nome} junto do móvel`
+  if (onde.t === 'sala') return `${nome} na sala`
+  if (onde.t === 'perto') return `${nome} por perto, até ${onde.raio} casas`
+  const faltou = NAO_ACHOU[faz]
+  return faltou === undefined ? nome : `${nome}: ${faltou}`
+}
