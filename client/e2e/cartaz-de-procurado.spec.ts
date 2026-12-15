@@ -39,11 +39,11 @@ const TELA = { width: 1280, height: 800 }
 const ESPERA = 10_000
 const PROVAS = '../docs/design/mecanicas/cartaz'
 /**
- * O retrato: a arte de ficha que mora no repositório (o site do Lobby, 128 px, fundo escuro). Para os prints, o
- * `LAB_RETRATO` aponta uma arte de token maior (512 px ou mais) do acervo da máquina; sem ele, o teste roda igual.
+ * O retrato: a arte de ficha do Juiz que mora no próprio repositório (o site do Lobby, 128 px, fundo escuro). O
+ * repositório é público: nenhuma imagem do acervo pessoal do dono entra na jornada nem nos prints (volta 3 do conselho).
  */
-const RETRATO = process.env.LAB_RETRATO ?? 'public-lobby/judge-retrato.webp'
-const TIPO_DO_RETRATO = /\.png$/i.test(RETRATO) ? 'image/png' : /\.jpe?g$/i.test(RETRATO) ? 'image/jpeg' : 'image/webp'
+const RETRATO = 'public-lobby/judge-retrato.webp'
+const TIPO_DO_RETRATO = 'image/webp'
 /** A imagem colada primeiro (PNG: é o que a área de transferência do navegador aceita), trocada depois pelo retrato. */
 const COLADA = 'e2e/task-camadas-golden.spec.ts-snapshots/editor-casa-win32.png'
 /** A cor "Sálvia" das 6 prontas (`documentos/cartaz/regrasDoCartaz.ts`), como o navegador a devolve. */
