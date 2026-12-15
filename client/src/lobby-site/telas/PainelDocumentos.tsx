@@ -19,6 +19,8 @@ const PAPEIS: Record<PapelDoDocumento, { icone: NomeDoIcone; nome: string }> = {
   bilhete: { icone: 'papel-bilhete', nome: 'Bilhete rasgado' },
   pergaminho: { icone: 'papel-pergaminho', nome: 'Pergaminho' },
   imagem: { icone: 'papel-imagem', nome: 'Imagem' },
+  // O cartaz de procurado (14/12/2026) usa o ícone da imagem: o site não tem desenho próprio para ele.
+  cartaz: { icone: 'papel-imagem', nome: 'Cartaz de procurado' },
 }
 
 /** O título vazio é de documento que o mestre ainda não nomeou (`Documento.titulo`). */

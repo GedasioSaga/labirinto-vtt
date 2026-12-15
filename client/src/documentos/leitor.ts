@@ -15,6 +15,7 @@
  */
 import { ehIdDeItemDoAcervo } from '../lib/leituraDoItem'
 import { ehRefDeMidia } from '../lib/midia'
+import { lerCartaz } from './cartaz/lerCartaz'
 import {
   ARTES_DO_DOCUMENTO,
   ASSINATURA_MAX,
@@ -134,23 +135,28 @@ export function lerPapel(valor: unknown): PapelDoDocumento {
  * lista da ficha o acham pelo id); o resto torto vira o padrão, campo a campo.
  * Versão maior que a deste app fica como veio (não é rebaixada); a menor sobe
  * para a de agora, com a migração de cada passo. De 1 para 2 (a foto ao lado)
- * não há o que migrar: sem `extras.foto`, o documento lê sem foto.
+ * e de 2 para 3 (o cartaz) não há o que migrar: sem `extras.foto`, o documento
+ * lê sem foto; sem `cartaz`, sem cartaz (e a chave continua ausente).
  */
 export function lerDocumento(valor: unknown): Documento | null {
   if (!isRecord(valor) || !ehIdDeDocumento(valor.id)) return null
   const versaoLida = typeof valor.versao === 'number' && Number.isSafeInteger(valor.versao) ? valor.versao : VERSAO_DO_DOCUMENTO
   const criadoEm = instanteLido(valor.criadoEm, 0)
+  const papel = lerPapel(valor.papel)
+  // O papel cartaz sempre tem o cartaz; o de outro papel o guarda se já tinha (trocou de papel e pode voltar).
+  const cartaz = papel === 'cartaz' || isRecord(valor.cartaz) ? lerCartaz(valor.cartaz) : undefined
   return {
     id: valor.id,
     versao: Math.max(versaoLida, VERSAO_DO_DOCUMENTO),
     titulo: textoAparado(valor.titulo, TITULO_DO_DOCUMENTO_MAX),
-    papel: lerPapel(valor.papel),
+    papel,
     imagemDoPapel: imagemLida(valor.imagemDoPapel),
     paginas: lerPaginas(valor.paginas),
     // O id do modelo de puzzle tem a mesma forma (o `FORMA_DO_ID` de `puzzles/meusPuzzles.ts`).
     dicaDe: ehIdDeDocumento(valor.dicaDe) ? valor.dicaDe : null,
     extras: lerExtras(valor.extras),
     trechos: lerTrechos(valor.trechos),
+    ...(cartaz === undefined ? {} : { cartaz }),
     criadoEm,
     mudadoEm: instanteLido(valor.mudadoEm, criadoEm),
   }

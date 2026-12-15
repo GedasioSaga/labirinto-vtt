@@ -25,4 +25,11 @@ describe('serializarBiblioteca: a guarda do índice', () => {
     expect(versaoGravada([semFoto])).toBe(1)
     expect(versaoGravada([])).toBe(1)
   })
+
+  it('com algum cartaz de procurado o índice sai na versão 3: o app de antes leria o cartaz como alfinete e o perderia ao gravar', () => {
+    const semCartaz = documentoNovo(AGORA, 'doc_sem_cartaz')
+    const cartaz: Documento = { ...documentoNovo(AGORA, 'doc_cartaz'), papel: 'cartaz' }
+    expect(versaoGravada([semCartaz, cartaz])).toBe(3)
+    expect(versaoGravada([semCartaz])).toBe(1)
+  })
 })

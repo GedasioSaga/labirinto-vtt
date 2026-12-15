@@ -5,6 +5,7 @@ import type { PaginaExtraDoMestre } from './LivroDoMestre'
 import { FichaDoDocumento } from '../documentos/FichaDoDocumento'
 import { IconeDoPapel, IconeDosDocumentos } from '../documentos/IconeDoPapel'
 import { useDocumentosDoMestreStore } from '../documentos/documentosDoMestreStore'
+import { comoCartazNovo } from '../../documentos/cartaz/regrasDoCartaz'
 import { NOMES_DOS_PAPEIS } from '../../documentos/Papel'
 import { quantosTem } from '../../documentos/naFicha'
 import { papeisDoDocumento } from '../../documentos/noMapa'
@@ -52,11 +53,13 @@ function textoDeQuemTem(n: number): string {
 function ListaDosDocumentos({ documentos, podeGravar, aviso, personagens }: { documentos: readonly Documento[]; podeGravar: boolean; aviso: string | null; personagens: readonly Personagem[] }) {
   const noMapa = useMapStore((estado) => estado.map.documentos)
   const [criando, setCriando] = useState(false)
-  const criar = () => {
+  // "Novo cartaz" é o documento novo virado cartaz de procurado (`documentos/cartaz/`), gravado antes de abrir.
+  const criar = (cartaz: boolean) => {
     setCriando(true)
     useDocumentosStore
       .getState()
       .criar()
+      .then((documento) => (cartaz ? useDocumentosStore.getState().salvar(comoCartazNovo(documento)) : documento))
       .then((documento) => useDocumentosDoMestreStore.getState().abrir(documento.id))
       .catch((erro: unknown) => useToastStore.getState().push('error', erro instanceof Error ? erro.message : String(erro)))
       .finally(() => setCriando(false))
@@ -70,9 +73,12 @@ function ListaDosDocumentos({ documentos, podeGravar, aviso, personagens }: { do
             <p>{aviso}</p>
           </div>
         )}
-        <div className="mg-nota-pe">
-          <Botao variante="latao" largo onClick={criar} disabled={!podeGravar || criando}>
+        <div className="mg-nota-pe doc-novos">
+          <Botao variante="latao" largo onClick={() => criar(false)} disabled={!podeGravar || criando}>
             Novo documento
+          </Botao>
+          <Botao largo onClick={() => criar(true)} disabled={!podeGravar || criando}>
+            Novo cartaz
           </Botao>
         </div>
         <h3 className="mg-secao">

@@ -81,6 +81,7 @@ const SILHUETAS: Readonly<Record<PapelDoDocumento, readonly Ponto[]>> = {
   pergaminho: [[-16, -18], [16, -18], [16, 18], [-16, 18]],
   imagem: [[-15, -18], [15, -18], [15, 18], [-15, 18]],
   alfinete: [[-15, -17], [15, -17], [15, 19], [-15, 19]],
+  cartaz: [[-14, -18], [14, -18], [14, 18], [-14, 18]],
 }
 
 function sombra(p: Pincel, papel: PapelDoDocumento): void {
@@ -118,6 +119,15 @@ function desenharPapel(p: Pincel, papel: PapelDoDocumento): void {
       retangulo(p, -15, -18, 30, 36, 0xd8ccb0, 0x8b8270, 2)
       p.g.poly([[-11, 12], [-4, 3], [1, 9], [5, 5], [11, 12]].flatMap(([x, y]) => emMundo(p, [x, y]))).fill({ color: 0x8b8270, alpha: p.alfa })
       bola(p, 6, -8, 3.5, 0x8b8270, null, 0)
+      return
+    case 'cartaz':
+      // O cartaz de procurado (o mesmo desenho do IconeDoPapel): a faixa do título, o retrato, o valor e os pregos.
+      retangulo(p, -14, -18, 28, 36, 0xe6d6ab, 0x8a7448, 2)
+      traco(p, [-9, -12], [9, -12], 0x4f3e22, 2.6)
+      retangulo(p, -7, -7, 14, 13, 0xcdb98c, 0x4f3e22, 1.5)
+      traco(p, [-8, 11], [8, 11], 0x4f3e22, 2.2)
+      bola(p, -10.5, -15, 1.6, 0x4a3a26, null, 0)
+      bola(p, 10.5, -15, 1.6, 0x4a3a26, null, 0)
       return
     case 'alfinete':
       poligono(p, [[-15, -17], [15, -17], [15, 19], [-15, 19]], 0xf1e8d2, 0x9a8e74, 2, GIRO_DO_ALFINETE)

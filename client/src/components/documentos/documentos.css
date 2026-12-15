@@ -147,3 +147,28 @@
 .doc-foto-vazia .gr-nota { flex: 1; }
 .doc-foto-mini { display: flex; align-items: center; gap: 12px; padding: 4px 0 2px 4px; }
 .doc-foto-mini .gr-acoes { flex: 1; }
+
+/* O CARTAZ DE PROCURADO (SecaoDoCartaz.tsx): "Novo documento" e "Novo cartaz" lado a lado; a imagem que se escolhe, arrasta ou cola. */
+.doc-novos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.doc-cartaz__imagem {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px;
+  border-radius: var(--lb-radius-sm); border: 1px dashed var(--lb-gr-filete-forte); background: rgba(0, 0, 0, 0.12);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.doc-cartaz__imagem--arrastando { border-style: solid; border-color: var(--lb-color-brass); background: rgba(224, 164, 74, 0.12); }
+.doc-cartaz__dica { font: 400 var(--lb-font-size-sm)/1.3 var(--lb-font-utility); color: var(--lb-color-parchment-dim); }
+.doc-cartaz__valor { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.doc-cartaz__outra { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; cursor: pointer; font: 400 var(--lb-font-size-sm)/1 var(--lb-font-utility); color: var(--lb-color-parchment-dim); }
+.doc-cartaz__outra-cor {
+  appearance: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.doc-cartaz__outra-cor::-webkit-color-swatch-wrapper { padding: 0; }
+.doc-cartaz__outra-cor::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.doc-cartaz__outra-cor[data-marcada] { outline: 1.5px solid var(--lb-color-brass); outline-offset: 2.5px; }
+.doc-cartaz__outra-cor:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 3px; }
+.doc-cartaz__mais { border-top: 1px solid var(--lb-gr-filete-forte); padding-top: 8px; }
+.doc-cartaz__mais > summary { cursor: pointer; padding: 4px 0; font: 600 var(--lb-font-size-sm)/1.3 var(--lb-font-utility); color: var(--lb-color-parchment); }
+.doc-cartaz__mais > summary:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 2px; border-radius: 2px; }
+.doc-cartaz__opcoes { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.doc-cartaz__sub { margin: 8px 0 0; font: 600 var(--lb-font-size-sm)/1.3 var(--lb-font-utility); color: var(--lb-color-parchment-dim); }

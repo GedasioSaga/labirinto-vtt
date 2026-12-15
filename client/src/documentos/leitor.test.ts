@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lerDocumento } from './leitor'
+import { VERSAO_DO_DOCUMENTO } from './tipos'
 
 /** A foto ao lado (pedido do dono de 07/12/2026; protótipo docs/design/documentos-foto/prototipo.html). */
 const IMAGEM = `midia:${'a'.repeat(64)}.webp`
@@ -21,6 +22,6 @@ describe('lerDocumento: a foto ao lado', () => {
   it('documento da versão 1, sem foto: lê sem foto e sobe para a versão de agora', () => {
     const lido = lerDocumento({ id: 'doc_v1', versao: 1, titulo: 'Bilhete', extras: { letra: 'maquina', tinta: 'sepia' } })
     expect(lido?.extras.foto).toBeNull()
-    expect(lido?.versao).toBe(2)
+    expect(lido?.versao).toBe(VERSAO_DO_DOCUMENTO)
   })
 })

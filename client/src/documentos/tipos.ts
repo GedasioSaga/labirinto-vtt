@@ -18,14 +18,15 @@ import type { LugarDoDesafio, NoPiso } from '../types/map'
 
 /**
  * 1 (20/11/2026): a primeira. 2 (07/12/2026): a foto ao lado (`ExtrasDoDocumento.foto`).
- * O passo de 1 para 2 não migra nada: o documento sem `foto` lê sem foto (`lerDocumento`).
+ * 3 (14/12/2026): o cartaz de procurado (`papel: 'cartaz'` e `Documento.cartaz`).
+ * Nenhum passo migra nada: o documento sem `foto` lê sem foto, e o sem `cartaz` lê sem cartaz (`lerDocumento`).
  */
-export const VERSAO_DO_DOCUMENTO = 2
+export const VERSAO_DO_DOCUMENTO = 3
 
 // ------------------------------------------------------------------ as escolhas do mestre
 
-/** Os 5 papéis do protótipo v2 e a imagem própria. */
-export const PAPEIS_DO_DOCUMENTO = ['alfinete', 'carta', 'diario', 'bilhete', 'pergaminho', 'imagem'] as const
+/** Os 5 papéis do protótipo v2, a imagem própria e o cartaz de procurado (14/12/2026). O app de antes lê o papel que não conhece como `PAPEL_PADRAO`. */
+export const PAPEIS_DO_DOCUMENTO = ['alfinete', 'carta', 'diario', 'bilhete', 'pergaminho', 'imagem', 'cartaz'] as const
 export type PapelDoDocumento = (typeof PAPEIS_DO_DOCUMENTO)[number]
 /** O papel de um documento novo, e o de um papel torto lido do disco (o "Documento novo" do v2). */
 export const PAPEL_PADRAO: PapelDoDocumento = 'alfinete'
@@ -92,6 +93,14 @@ export function tamanhoDoPapelNaFaixa(tamanho: number): number {
   if (!Number.isFinite(tamanho)) return 1
   return Math.round(Math.min(TAMANHO_DO_PAPEL_MAX, Math.max(TAMANHO_DO_PAPEL_MIN, tamanho)) * 100) / 100
 }
+/** O cartaz de procurado: a recompensa vai até 16 dígitos (mostrada com ponto), o nome até 40. */
+export const DIGITOS_DO_VALOR_MAX = 16
+export const NOME_DO_CARTAZ_MAX = 40
+/** O título e o rodapé do cartaz ("PROCURADO", "VIVO OU MORTO"): cabem numa faixa. */
+export const TEXTO_DO_CARTAZ_MAX = 24
+/** A moeda depois do valor ("moedas de ouro"). */
+export const MOEDA_DO_CARTAZ_MAX = 20
+
 /** "Cofre do Capitão", "o mestre": de onde veio o documento da lista. */
 export const DE_ONDE_MAX = 60
 /** O nome de quem pegou o papel ("Lara"), como o nome do jogador no chat. */
@@ -120,8 +129,43 @@ export interface Documento {
   extras: ExtrasDoDocumento
   /** Os trechos protegidos, pelo id da marca no texto. Nasce vazio. Trecho sem marca no texto fica (o protótipo o oferece para apagar). */
   trechos: Record<string, TrechoProtegido>
+  /**
+   * O cartaz de procurado. Vale só com o papel 'cartaz', mas fica guardado ao
+   * trocar de papel e voltar (como `imagemDoPapel`, que é o retrato dele).
+   * Ausente = o documento de antes do cartaz: abre igual.
+   */
+  cartaz?: CartazDoDocumento
   criadoEm: number
   mudadoEm: number
+}
+
+/** Um texto do cartaz que o mestre liga e desliga. `texto` vazio = o texto padrão daquele lugar. */
+export interface TextoDoCartaz {
+  ligado: boolean
+  texto: string
+}
+
+/**
+ * O CARTAZ DE PROCURADO (pedido do dono de 14/12/2026, plano
+ * `docs/planos/mecanicas-novas/PLANO.md` §4): a imagem é o `imagemDoPapel`, e
+ * o resto mora aqui. A 1ª tela pede só a imagem, o valor e a cor; o resto liga
+ * e desliga em "Mais opções" (`documentos/cartaz/regrasDoCartaz.ts` tem os padrões).
+ */
+export interface CartazDoDocumento {
+  /** Só dígitos, sem zero à esquerda, até `DIGITOS_DO_VALOR_MAX`; '' = ainda sem valor. Texto: 16 dígitos passam do inteiro seguro do número. */
+  valor: string
+  /** A cor do papel, `#rrggbb`. */
+  cor: string
+  /** '' = sem nome. Até `NOME_DO_CARTAZ_MAX`. */
+  nome: string
+  /** A faixa de cima; o texto vazio é "PROCURADO". */
+  titulo: TextoDoCartaz
+  /** A linha embaixo do retrato; o texto vazio é "VIVO OU MORTO". */
+  rodape: TextoDoCartaz
+  /** Depois do valor; nasce desligada. Texto vazio = nenhuma moeda, mesmo ligada. */
+  moeda: TextoDoCartaz
+  /** `#rrggbb`; `null` = o tom escuro da cor do papel (o contorno do Meio-Termo, nunca preto puro). */
+  tinta: string | null
 }
 
 export interface PaginaDoDocumento {
@@ -306,8 +350,10 @@ export interface DocumentoNoFio {
   docId: string
   titulo: string
   papel: PapelDoDocumento
-  /** Só com o papel 'imagem'. */
+  /** Só com o papel 'imagem' (o fundo) e 'cartaz' (o retrato). */
   imagemDoPapel: string | null
   extras: ExtrasDoDocumento
   paginas: PaginaNoFio[]
+  /** Só com o papel 'cartaz', campo a campo (`documentos/resolver.ts`). */
+  cartaz?: CartazDoDocumento
 }

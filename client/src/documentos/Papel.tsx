@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ResolverDeImagem } from '../lib/midia'
+import { Cartaz } from './cartaz/Cartaz'
 import { ARTES, contornoDaCera, furosDoCarimbo, recorteDoPapel, tamanhoDoTextoDoCarimbo, tom, fundoDasManchas } from './desenhoDoPapel'
 import { FotoAoLado } from './FotoAoLado'
 import { sementeDoTexto } from './resolver'
@@ -29,6 +30,7 @@ export const NOMES_DOS_PAPEIS: Readonly<Record<PapelDoDocumento, string>> = {
   bilhete: 'Bilhete rasgado',
   pergaminho: 'Pergaminho',
   imagem: 'Imagem própria',
+  cartaz: 'Cartaz de procurado',
 }
 
 export interface PapelProps {
@@ -304,6 +306,8 @@ function idParaSvg(id: string): string {
 
 export function Papel({ documento, pagina, resolver, tamanho = 'cheio', idDoTitulo, nomeDoItem }: PapelProps) {
   const idBase = idParaSvg(useId())
+  // O cartaz de procurado tem desenho próprio (`documentos/cartaz/`): sem páginas de texto.
+  if (documento.papel === 'cartaz') return <Cartaz documento={documento} resolver={resolver} tamanho={tamanho} idDoTitulo={idDoTitulo} />
   const total = documento.paginas.length
   const indice = Math.min(Math.max(0, Math.floor(pagina)), Math.max(0, total - 1))
   const atual: PaginaNoFio = documento.paginas[indice] ?? { blocos: [], imagem: null }
@@ -417,6 +421,8 @@ const ETAPAS_DO_AQUECIMENTO: readonly (DocumentoNoFio | 'grao' | 'caixa')[] = [
   papelDeAquecer('bilhete', { letra: 'mao', tinta: 'preta', selo: { tipo: 'carimbo', cor: '#33508f', arte: 'torre', imagem: null, texto: 'Aa' } }),
   papelDeAquecer('alfinete', { letra: 'maquina', tinta: 'preta', foto: { imagem: FOTO_DE_AQUECER, cor: 'pb', lado: 'direita', legenda: 'Aa' } }),
   papelDeAquecer('carta', { letra: 'mao', tinta: 'sepia', foto: { imagem: FOTO_DE_AQUECER, cor: 'cores', lado: 'esquerda', legenda: '' } }),
+  // O cartaz de procurado: o grão, o fundo em gradiente e a tinta que espalha.
+  papelDeAquecer('cartaz', { letra: 'impressa', tinta: 'preta' }),
 ]
 /** Espera o app assentar (mapa, fichas) antes de ocupar a placa de vídeo. */
 const ESPERA_PARA_AQUECER_MS = 1500

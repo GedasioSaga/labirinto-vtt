@@ -19,6 +19,7 @@
  *
  * Este módulo não importa `protocol.ts`, que importa daqui.
  */
+import { lerCartaz } from '../documentos/cartaz/lerCartaz'
 import { ehIdDeDocumento, ehIdDeTrecho, lerDocumento } from '../documentos/leitor'
 import {
   extrasPadrao,
@@ -193,9 +194,12 @@ export function lerDocumentoNoFio(value: unknown): DocumentoNoFio | null {
     docId: value.docId,
     titulo: value.titulo,
     papel,
-    imagemDoPapel: papel === 'imagem' ? imagemDoFio(value.imagemDoPapel) : null,
+    // O fundo do papel 'imagem' e o retrato do cartaz de procurado.
+    imagemDoPapel: papel === 'imagem' || papel === 'cartaz' ? imagemDoFio(value.imagemDoPapel) : null,
     extras: lerExtrasDoFio(value.docId, value.extras),
     paginas,
+    // O cartaz pela mesma leitura da biblioteca: campo torto vira o padrão, nenhum campo a mais atravessa.
+    ...(papel === 'cartaz' ? { cartaz: lerCartaz(value.cartaz) } : {}),
   }
 }
 

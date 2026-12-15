@@ -46,6 +46,17 @@ function DesenhoDoPapel({ papel }: { papel: PapelDoDocumento }) {
           <circle cx="6" cy="-8" r="3.5" fill="#8b8270" />
         </>
       )
+    case 'cartaz':
+      return (
+        <>
+          <rect x="-14" y="-18" width="28" height="36" fill="#e6d6ab" stroke="#8a7448" strokeWidth="2" />
+          <path d="M-9-12h18" stroke="#4f3e22" strokeWidth="2.6" />
+          <rect x="-7" y="-7" width="14" height="13" fill="#cdb98c" stroke="#4f3e22" strokeWidth="1.5" />
+          <path d="M-8 11h16" stroke="#4f3e22" strokeWidth="2.2" />
+          <circle cx="-10.5" cy="-15" r="1.6" fill="#4a3a26" />
+          <circle cx="10.5" cy="-15" r="1.6" fill="#4a3a26" />
+        </>
+      )
     case 'alfinete':
       return (
         <>

@@ -35,7 +35,13 @@ const ARQUIVO_ANTERIOR = 'documentos.json.anterior'
  * Sem nenhuma foto o índice continua na 1: o app de antes edita como sempre,
  * porque não há nada que ele perca. Não há o que migrar de 1 para 2.
  */
-const VERSAO_DO_INDICE: IndiceDaBiblioteca['versao'] = 2
+const VERSAO_DO_INDICE: IndiceDaBiblioteca['versao'] = 3
+/**
+ * 3 (14/12/2026): algum documento é cartaz de procurado. O app de antes leria
+ * o papel 'cartaz' como alfinete e apagaria o cartaz ao gravar; com a 3 ele
+ * abre só para ler. Sem cartaz, o índice fica na 2 (com foto) ou na 1.
+ */
+const VERSAO_DO_INDICE_SEM_CARTAZ: IndiceDaBiblioteca['versao'] = 2
 const VERSAO_DO_INDICE_SEM_FOTO: IndiceDaBiblioteca['versao'] = 1
 
 export interface BibliotecaLida {
@@ -129,8 +135,10 @@ export function bibliotecaDoTexto(texto: string): { documentos: Documento[]; ver
 }
 
 export function serializarBiblioteca(documentos: readonly Documento[]): string {
+  const temCartaz = documentos.some((documento) => documento.papel === 'cartaz')
   const temFoto = documentos.some((documento) => documento.extras.foto !== null)
-  const indice: IndiceDaBiblioteca = { versao: temFoto ? VERSAO_DO_INDICE : VERSAO_DO_INDICE_SEM_FOTO, documentos: [...documentos] }
+  const versao = temCartaz ? VERSAO_DO_INDICE : temFoto ? VERSAO_DO_INDICE_SEM_CARTAZ : VERSAO_DO_INDICE_SEM_FOTO
+  const indice: IndiceDaBiblioteca = { versao, documentos: [...documentos] }
   return `${JSON.stringify(indice, null, 2)}\n`
 }
 

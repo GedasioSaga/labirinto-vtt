@@ -10,8 +10,9 @@
  * o documento ganhe depois atravessa sozinho.
  */
 import type { CarriedItem } from '../types/map'
+import { cartazPadrao } from './cartaz/regrasDoCartaz'
 import { ehIdDeTrecho } from './leitor'
-import type { BlocoNoFio, Documento, DocumentoNoFio, ExtrasDoDocumento, FotoDoDocumento, PaginaDoDocumento, PaginaNoFio, SeloDoDocumento, TrechoProtegido } from './tipos'
+import type { BlocoNoFio, CartazDoDocumento, Documento, DocumentoNoFio, ExtrasDoDocumento, FotoDoDocumento, PaginaDoDocumento, PaginaNoFio, SeloDoDocumento, TrechoProtegido } from './tipos'
 
 /** A marca de um trecho protegido no texto da página (`{{cifra:c1}}`, `{{borrado:b1}}`). Nova a cada uso: a global guarda posição. */
 function marcasDoTrecho(): RegExp {
@@ -78,13 +79,31 @@ export function itensDeQuemLe(...mochilas: readonly (readonly Pick<CarriedItem, 
  * ou língua) ou o embaralhado. Marca sem trecho, ou de outro tipo, some do texto.
  */
 export function documentoNoFio(documento: Documento, itens: ReadonlySet<string>): DocumentoNoFio {
+  const ehCartaz = documento.papel === 'cartaz'
   return {
     docId: documento.id,
     titulo: documento.titulo,
     papel: documento.papel,
-    imagemDoPapel: documento.papel === 'imagem' ? documento.imagemDoPapel : null,
+    // O fundo do papel 'imagem' e o retrato do cartaz; o guardado de outro papel não vai.
+    imagemDoPapel: documento.papel === 'imagem' || ehCartaz ? documento.imagemDoPapel : null,
     extras: extrasNoFio(documento.extras),
     paginas: documento.paginas.map((pagina) => paginaNoFio(documento, pagina, itens)),
+    // O cartaz guardado de um documento que trocou de papel fica no mestre.
+    ...(ehCartaz ? { cartaz: cartazNoFio(documento.cartaz ?? cartazPadrao()) } : {}),
+  }
+}
+
+/** O cartaz de procurado campo a campo: cópia nova, sem nenhuma chave que o objeto do mestre carregue a mais. */
+function cartazNoFio(cartaz: CartazDoDocumento): CartazDoDocumento {
+  const { titulo, rodape, moeda } = cartaz
+  return {
+    valor: cartaz.valor,
+    cor: cartaz.cor,
+    nome: cartaz.nome,
+    titulo: { ligado: titulo.ligado, texto: titulo.texto },
+    rodape: { ligado: rodape.ligado, texto: rodape.texto },
+    moeda: { ligado: moeda.ligado, texto: moeda.texto },
+    tinta: cartaz.tinta,
   }
 }
 

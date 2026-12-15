@@ -7,6 +7,7 @@ import { useImagemDaMesa } from '../ImagemDaMesa'
 import { NOMES_DOS_PAPEIS, Papel } from '../../documentos/Papel'
 import { quantosTem } from '../../documentos/naFicha'
 import { documentoNoFio } from '../../documentos/resolver'
+import { cartazPadrao, tituloDoCartaz } from '../../documentos/cartaz/regrasDoCartaz'
 import { PAGINAS_DO_DOCUMENTO_MAX, PAPEIS_DO_DOCUMENTO, TEXTO_DA_PAGINA_MAX, TITULO_DO_DOCUMENTO_MAX, type Documento, type PaginaDoDocumento, type PapelDoDocumento } from '../../documentos/tipos'
 import type { ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -18,6 +19,7 @@ import { comExemplo, EXEMPLOS_DE_DOCUMENTO, estaEmBranco, semTextoParaPerder, ty
 import { IconeDoPapel } from './IconeDoPapel'
 import { escolherImagemDoDocumento } from './imagemDoDocumento'
 import { SecaoDaFoto } from './SecaoDaFoto'
+import { SecaoDoCartaz } from './SecaoDoCartaz'
 import { SecaoDesgaste, SecaoLetraETinta, SecaoSeloAssinaturaBrasao } from './SecaoDosExtras'
 import { SecaoDosTrechos } from './SecaoDosTrechos'
 import { chavesDoDocumento, protegerTrecho, type TipoDoTrecho } from './trechosDoRascunho'
@@ -65,7 +67,8 @@ type Protegido = { texto: string; cursor: number } | null
 function EscolhaDoPapel({ papel, onChange, nome }: { papel: PapelDoDocumento; onChange: (papel: PapelDoDocumento) => void; nome: string }) {
   return (
     <div className="doc-papeis" role="radiogroup" aria-label="Papel">
-      {PAPEIS_DO_DOCUMENTO.map((opcao) => (
+      {/* O cartaz de procurado nasce pelo "Novo cartaz" e tem a ficha própria: não é uma troca de papel do texto. */}
+      {PAPEIS_DO_DOCUMENTO.filter((opcao) => opcao !== 'cartaz').map((opcao) => (
         <label key={opcao} className="doc-papel-op">
           <input type="radio" name={nome} value={opcao} checked={papel === opcao} onChange={() => onChange(opcao)} />
           <IconeDoPapel papel={opcao} />
@@ -353,6 +356,38 @@ export function FichaDoDocumento({ documento: original, podeGravar }: { document
   const tirarPagina = (indice: number) => {
     mudar((atual) => (atual.paginas.length <= 1 ? atual : { ...atual, paginas: atual.paginas.filter((_, i) => i !== indice) }))
     setPagina((atual) => Math.max(0, atual > indice ? atual - 1 : Math.min(atual, total - 2)))
+  }
+
+  if (rascunho.papel === 'cartaz') {
+    // O cartaz de procurado: a 1ª tela é só imagem, valor e cor (e o nome, opcional); depois o mapa e a entrega de sempre.
+    const mudarCartaz = (mudanca: (cartaz: NonNullable<Documento['cartaz']>) => NonNullable<Documento['cartaz']>) =>
+      mudar((atual) => {
+        const cartaz = mudanca(atual.cartaz ?? cartazPadrao())
+        // O título do documento (a lista, o "Ler …" do papel no mapa) segue o nome do cartaz.
+        return { ...atual, cartaz, titulo: tituloDoCartaz(cartaz) }
+      })
+    return (
+      <SubFicha
+        voltarPara="Documentos"
+        onVoltar={() => useDocumentosDoMestreStore.getState().abrir(null)}
+        icone={<IconeDoPapel papel="cartaz" />}
+        titulo={rascunho.titulo.trim() === '' ? 'Sem título' : rascunho.titulo}
+        tipo={`Documento · ${NOMES_DOS_PAPEIS.cartaz}`}
+      >
+        {!podeGravar && <Nota>As mudanças daqui não vão para o disco: a biblioteca não pôde ser lida ou é de uma versão mais nova do app.</Nota>}
+        <SecaoDoCartaz
+          documento={rascunho}
+          cartaz={rascunho.cartaz ?? cartazPadrao()}
+          mudarCartaz={mudarCartaz}
+          mudarImagem={(imagemDoPapel) => mudar((atual) => ({ ...atual, imagemDoPapel }))}
+          mudarDesgaste={(mudanca) => mudarExtras((extras) => ({ ...extras, desgaste: { ...extras.desgaste, ...mudanca } }))}
+          onErro={avisarErro}
+        />
+        <SecaoNoMapa docId={rascunho.id} antesDeSeparar={gravarJa} />
+        <SecaoEntregar documento={rascunho} antesDeEntregar={gravarJa} />
+        <BotaoDeApagar documento={rascunho} />
+      </SubFicha>
+    )
   }
 
   return (
