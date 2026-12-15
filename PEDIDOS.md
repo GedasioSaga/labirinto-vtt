@@ -7,6 +7,25 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **/goal NOVO (substitui o de 11:05).** 14/12 23:01, o dono colou (literal):
+
+  > Mecânicas novas e gente viva no programa. Limites: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Estourou, entregue o que fechou e liste o resto. Testes liberados, só em cópia da campanha. Mostre na conversa a prova de cada item.
+  > Regra do conselho: ao terminar cada coisa, ela passa pelo conselho. Gostou, passa. Não gostou, conserta os erros e manda de novo, quantas vezes precisar. Plano escrito passa no máximo 2 vezes; depois segue pelo recomendado.
+  > Regra do código: cada mecânica na própria pasta, nenhum arquivo acima de 1.000 linhas, a guarda passando antes de cada commit, um revisor de organização no fim de cada mecânica, no máximo 3 construindo ao mesmo tempo, sem mexer nos mesmos arquivos.
+  > 1) Arte do mapa novo: as 80 peças desenhadas. Pronto: 80 de 80 aprovadas pelo crítico cego e a página com todas aberta para mim. Depois disso o mapa fica em pausa até eu chamar.
+  > 2) Comporta. Pronto: o conselho aprova; fechou, o rio seca da comporta para baixo em uns 3 s e dá para andar; abriu, a água volta; só o mestre mexe.
+  > 3) 0.6.41: névoa e gás com cor, luz e objetos que pulsam e fazem som, a comporta e as mecânicas que já estiverem aprovadas. Pronto: suíte completa e teste da campanha inteira passando, 0 falhas novas, jornada por cliques no app, conselho aprovando. Publicar e instalar só com meu ok.
+  > 4) Mecânicas, parte 1: cartaz de procurado (imagem, valor e cor), cronômetro com contagem regressiva, escada de descer por bueiro e animação da cabine subindo e descendo. Pronto: cada uma aprovada pelo conselho, com foto da tela do mestre e do jogador, teste por cliques e nada de segredo chegando ao jogador.
+  > 5) Mecânicas, parte 2: o corpo na tela, poças de líquido e chuva de fogo. Pronto: igual ao 4, e a tela em até 17 ms com a rotina ligada; se passar disso, nasce desligada e você me avisa com o número.
+  > 6) Mecânicas, parte 3: rastros, plataformas e elevadores, sala que inunda. Pronto: igual ao 5.
+  > 7) Peso da multidão no app de verdade: 80 pessoas de fundo, 30 NPCs e 5 jogadores. Pronto: 95% dos quadros em até 17 ms e nenhuma travada de 200 ms, no mestre (no app) e no jogador. Se não passar, diminua a quantidade e me avise.
+  > 8) Gente de fundo no programa, com passo, roupa do lugar, luz e sombra. Pronto: o conselho compara com o protótipo e diz que está igual ou melhor.
+  > 9) Rotina de NPC completa (0.6.42): o dia de cada um, barulho, guarda que investiga, alarme e furtividade ligada por cena. Pronto: robô com cuidado passa 70% ou mais, andando direto de 35 a 60%, correndo até 15%; em 200 perseguições, 0 parede atravessada e 0 guarda preso; nada de sala secreta chega ao jogador; teste da campanha passando.
+  > 10) Protótipos que aprovei (canhão, som pela porta, mundo que muda com pino e objetos, vista) entram no programa depois da rotina, um por vez. Pronto: o conselho diz que está igual ou melhor que o protótipo, e o teste da campanha passa.
+  > Publicar e instalar no meu PC: só com meu ok, a cada versão.
+  > Fora: o resto do mapa novo (cenas, cópia, mesa de 4 h) até eu chamar; as ideias que neguei (falar com alcance, luz que acaba, o lugar lembra); armadilha, caixote, esconderijo, câmera e fogo que se espalha, até eu dizer sim.
+
+
 - **Pausa no mapa novo depois das 30 peças; foco nas mecânicas.** 14/12 15:55, do dono (literal): "depois dessas 30 terminarem, vamos parar um pouco esse mapa, eu já gostei bastnte do que você fez, vamos voltar uma outra hora vamos forcar nas novsa mecanicas e tal e inclusive, você teve mais ideias?"
   - As três raias terminam as 30 peças que faltam (as 80 ficam desenhadas). Depois, o mapa para: encaixe no catálogo, as 16 cenas, a cópia e a mesa de 4 h ficam para quando ele voltar. O estado fica no `ESTADO.md` da pasta do mapa.
   - Foco: a rotina de NPC (já em construção, R0.1) e depois as outras mecânicas aprovadas (canhão, som pela porta, mundo, vista) e as ideias de "construir" da lista de imersão (6, 9, 10, 13 a 17), mais as ideias novas que ele escolher.
