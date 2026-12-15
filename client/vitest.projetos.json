@@ -18,7 +18,8 @@
     { "glob": "src/texturas/telhadoPalha.test.ts", "porque": "teto de tempo; falha sob carga (chegou da MT6 em 24/10/2026)" },
     { "glob": "src/lib/treino/cemLutas.desempenho.test.ts", "porque": "tempo das 100 lutas do treino, alvo 5 s e teto 15 s (Lobby v2, T4, 06/11/2026)" },
     { "glob": "src/net/hostSession.periodo.desempenho.test.ts", "porque": "teto de tempo do recorte e da troca de período (Luz L1, 24/10/2026)" },
-    { "glob": "src/lib/agua/pincel.desempenho.test.ts", "porque": "teto de 200 ms do pincel Mais/Menos água no mar enorme (MAR MAIS FÁCIL, 13/11/2026)" }
+    { "glob": "src/lib/agua/pincel.desempenho.test.ts", "porque": "teto de 200 ms do pincel Mais/Menos água no mar enorme (MAR MAIS FÁCIL, 13/11/2026)" },
+    { "glob": "src/net/hostSession.herancaDaMemoria.desempenho.test.ts", "porque": "4 min de relógio falso da mesa do R0.4: a herança da memória das fichas por 10 s não cresce com o tempo de jogo (degrau 3, 15/12/2026)" }
   ],
   "_sempreNoN1": "Mapas salvos abrem idênticos: round-trip de maps/L1.json contra a digital anterior (roundtrip-924c2bdd) e o mapa de versão antiga. Rodam em todo N1, mude o que mudar.",
   "sempreNoN1": [

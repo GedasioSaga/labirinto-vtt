@@ -624,7 +624,9 @@ export function mergeExploration(into: Exploration, from: Exploration, concealed
   if (into.cell !== from.cell || into.cols !== from.cols || into.rows !== from.rows) return false
   const zones = zoneBoxes(concealed)
   forEachExploredRun(from, (row, colStart, colEnd) => setRunOutsideZones(into, row, colStart, colEnd, zones))
-  for (const ring of from.rings) {
+  const inicio = aneisJaSomados(into, from, concealed)
+  for (let i = inicio; i < from.rings.length; i += 1) {
+    const ring = from.rings[i]
     if (into.ringVertices + ring.points.length > MAX_MEMORY_VERTICES) continue
     const tocaZona = zones.some(
       (z) =>
@@ -637,7 +639,62 @@ export function mergeExploration(into: Exploration, from: Exploration, concealed
     into.rings.push({ ...ring, points: ring.points.map((p) => ({ x: p.x, y: p.y })) })
     into.ringVertices += ring.points.length
   }
+  anotarSoma(into, from, concealed)
   return true
+}
+
+/**
+ * SOMA INCREMENTAL DOS CONTORNOS (degrau 3 do R0.4, 15/12/2026). A memória do
+ * jogador herda a de cada ficha dele antes de CADA recorte (5 por segundo com a
+ * vida), e comparar todo anel da ficha com todo anel do jogador crescia com o
+ * quadrado do tempo de jogo: de 135 para 1.719 ms a cada 10 s em 4 min no app.
+ *
+ * Por que pular é igual a refazer: o anel de `from` já decidido numa soma
+ * anterior teve um de quatro destinos, e nenhum muda enquanto as duas listas
+ * forem as mesmas (os `forget*` trocam o array inteiro, nunca tiram no lugar)
+ * e a área proibida for a mesma: entrou (a cópia segue em `into`), já estava
+ * coberto (quem cobre segue em `into`), tocava a área proibida (a mesma) ou
+ * não cabia no teto (`into.ringVertices` só cresce com o array igual). Qualquer
+ * troca de array ou de área volta a conferir todos.
+ */
+interface SomaFeita {
+  intoRings: MemoryRing[]
+  fromRings: MemoryRing[]
+  decididos: number
+  concealed: RegionPoint[][]
+}
+
+const somasFeitas = new WeakMap<Exploration, WeakMap<Exploration, SomaFeita>>()
+
+function mesmaArea(a: readonly (readonly RegionPoint[])[], b: readonly (readonly RegionPoint[])[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i += 1) {
+    const p = a[i]
+    const q = b[i]
+    if (p.length !== q.length) return false
+    for (let j = 0; j < p.length; j += 1) if (p[j].x !== q[j].x || p[j].y !== q[j].y) return false
+  }
+  return true
+}
+
+/** Quantos anéis do começo de `from.rings` a última soma em `into` já decidiu (0 = conferir todos). */
+function aneisJaSomados(into: Exploration, from: Exploration, concealed: readonly RegionPoint[][]): number {
+  const feita = somasFeitas.get(into)?.get(from)
+  if (feita === undefined || feita.intoRings !== into.rings || feita.fromRings !== from.rings) return 0
+  if (feita.decididos > from.rings.length || !mesmaArea(feita.concealed, concealed)) return 0
+  return feita.decididos
+}
+
+function anotarSoma(into: Exploration, from: Exploration, concealed: readonly RegionPoint[][]): void {
+  let porFrom = somasFeitas.get(into)
+  if (porFrom === undefined) {
+    porFrom = new WeakMap()
+    somasFeitas.set(into, porFrom)
+  }
+  const antes = porFrom.get(from)
+  // A área é guardada por valor (cópia): quem a montou pode reaproveitar o array.
+  const area = antes !== undefined && mesmaArea(antes.concealed, concealed) ? antes.concealed : concealed.map((anel) => anel.map((p) => ({ x: p.x, y: p.y })))
+  porFrom.set(from, { intoRings: into.rings, fromRings: from.rings, decididos: from.rings.length, concealed: area })
 }
 
 /**

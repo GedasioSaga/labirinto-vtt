@@ -139,3 +139,10 @@ Robôs: Ana 587 passos aceitos de 587, Bia 596, Caio 606, Duda 624, Eva 617; nen
 
 - `RELATORIO.md` (este), uma pasta por medida com `medida-peso.json` (números, saídas cruas da vida e tiques crus), os prints das janelas (`janela-N-mestre.png`, `janela-N-ana.png`) e os da Ana; `fora/` com a medida fora de foco (`medida-fora-sem-freio.json`) e o gráfico.
 - Os scripts: `client/desempenho/rotina-no-app/semear.ts`, `medir.ts` e `janela.ts` (comando no cabeçalho de cada um).
+
+## Degrau 3: a herança da memória parou de crescer (15/12/2026, 18h39)
+
+- **Causa:** `mergeExploration` (`client/src/lib/exploration.ts`) comparava, a cada recorte, todo anel lembrado da ficha com todo anel do jogador (`into.rings.some(sameRing || ringCovers)`). Pelo vão da porta aberta cada passo dá um anel novo, as duas listas crescem juntas com o tempo de mesa e a conta cresce com o quadrado delas, 5 vezes por segundo por jogadora.
+- **Conserto:** a soma guarda, por par (memória do jogador, memória da ficha), quantos anéis da ficha já decidiu; a próxima só confere os novos. Volta a conferir todos quando um dos arrays de anéis é trocado (todo `forget*` troca o array) ou a área proibida muda. O resultado é o mesmo: a memória final tem os mesmos anéis e vértices.
+- **Prova sem o app** (`client/src/net/hostSession.herancaDaMemoria.desempenho.test.ts`, projeto `desempenho`; mesa do R0.4 por 4 min de relógio falso, porta norte abrindo e fechando): ms dentro de `mergeExploration` por 10 s, antes 21, 27, 61, 129, 211, 258 (aos 10, 20, 60, 120, 180 e 240 s; teste vermelho); depois 18, 16, 15, 15, 15, 15. A memória do jogador chega a 214 anéis / 1.999 vértices nos dois. A difusão inteira aos 240 s: 538 ms antes, 291 ms depois.
+- A medida no app com o conserto não foi feita nesta rodada.
