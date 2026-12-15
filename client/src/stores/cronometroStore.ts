@@ -21,8 +21,8 @@ import { gravarCronometrosDaMesa, lerCronometrosDaMesa } from './mesaDaSalaNoApp
  * (`guardarNaMesa`, de `doApp/arquivoDoEditor.tsx`). O relógio andando sozinho
  * não grava: a aventura não fica por salvar. Ao abrir a aventura, volta pausado.
  *
- * Quem escreve é a tela do mestre (`components/painelDaSala/Cronometro.tsx`,
- * pela fachada `servicos/cronometro.ts`) e o vigia do zero. Quem lê para a rede
+ * Quem escreve é a tela do mestre (`components/painelDaSala/Cronometro.tsx`)
+ * e o vigia do zero. Quem lê para a rede
  * é `net/ponte/cronometroNaPonte.ts`. A regra é `regras/cronometro.ts`.
  */
 

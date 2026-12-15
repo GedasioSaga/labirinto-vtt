@@ -16,7 +16,7 @@ import { Botao } from '../components/grimorio/Botao'
 import { Pop } from '../components/grimorio/Pop'
 import { IconeDoLivro } from '../components/livro/icones'
 import { PainelDoCronometro, useAgoraDoCronometro } from '../components/painelDaSala/Cronometro'
-import { acoesDevidas, estaRodando, formatarTempo, proximoZeroEm, restanteEm, zerouAgora, type Cronometro } from '../regras/cronometro'
+import { acoesDevidas, estaRodando, formatarTempo, proximoZeroEm, restanteEm, vistoPorTodas, zerouAgora, type Cronometro } from '../regras/cronometro'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
 import type { HostBridge } from '../net/hostBridge'
 import { useAdventureStore } from '../stores/adventureStore'
@@ -35,7 +35,7 @@ export interface VigiaDoCronometroProps {
 
 function tremer(bridge: HostBridge | null, cronometro: Cronometro): void {
   if (bridge === null) return
-  const todos = cronometro.quemVe === 'todas' || cronometro.cena === null
+  const todos = vistoPorTodas(cronometro)
   bridge.abalo({ sceneId: cronometro.cena }, { perto: TEXTO_DO_TREMOR, andar: todos ? TEXTO_DO_TREMOR : '', longe: todos ? TEXTO_DO_TREMOR : '' }, [])
 }
 

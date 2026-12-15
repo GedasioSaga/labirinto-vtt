@@ -13,12 +13,25 @@
  *
  * Aditiva: a página antiga cai no `default` do despacho e ignora.
  */
-import { ESTILOS_DO_CRONOMETRO, FRASE_DO_CRONOMETRO_MAX, ID_DO_CRONOMETRO_MAX, ROTULO_DO_CRONOMETRO_MAX, TEMPO_DO_CRONOMETRO_MAX_MS, type EstiloDoCronometro } from '../regras/cronometro'
+import {
+  CRONOMETROS_MAX,
+  ESTILOS_DO_CRONOMETRO,
+  FRASE_DO_CRONOMETRO_MAX,
+  ID_DO_CRONOMETRO_MAX,
+  ROTULO_DO_CRONOMETRO_MAX,
+  TEMPO_DO_CRONOMETRO_MAX_MS,
+  type EstiloDoCronometro,
+} from '../regras/cronometro'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 
-/** Teto da lista no fio: o mestre manda no máximo 3; mais que isso é lixo. */
-export const CRONOMETROS_NO_FIO_MAX = 3
+/** De quanto em quanto o mestre manda de novo a lista a quem tem algo na tela (`cronometroNoHost.ts`). */
+export const REENVIO_DO_CRONOMETRO_MS = 10_000
+/**
+ * Sem reenvio há mais que isso, o mestre parou de mandar (outra cena, sala fechada): a página
+ * esconde a lista (`player/pagina/Cronometro.tsx`). Dois reenvios perdidos e mais 5 s de folga.
+ */
+export const CRONOMETRO_SEM_NOTICIA_MS = 25_000
 
 export interface CronometroNoFio {
   id: string
@@ -81,7 +94,8 @@ function lerCronometroNoFio(bruto: unknown): CronometroNoFio | null {
 export function parseCronometroHostMessage(data: unknown): CronometroHostMessage | null {
   if (!isRecord(data) || data.type !== 'cronometro' || !Array.isArray(data.lista)) return null
   const lista: CronometroNoFio[] = []
-  for (const item of data.lista.slice(0, CRONOMETROS_NO_FIO_MAX)) {
+  // O mestre manda no máximo os da regra; mais que isso é lixo.
+  for (const item of data.lista.slice(0, CRONOMETROS_MAX)) {
     const lido = lerCronometroNoFio(item)
     if (lido === null) avisarCampoIgnorado(ROTA, 'lista[]')
     else lista.push(lido)

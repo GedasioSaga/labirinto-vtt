@@ -11,21 +11,18 @@
  * Um render por segundo; nada roda com tudo pausado.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { formatarTempo, TIQUE_DOS_ULTIMOS_MS } from '../../regras/cronometro'
+import { formatarTempo, restanteDesde, TIQUE_DOS_ULTIMOS_MS } from '../../regras/cronometro'
 import { montarTique } from './somDoTique'
-import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
+import { CRONOMETRO_SEM_NOTICIA_MS, type CronometroNoFio } from '../../net/protocoloDoCronometro'
 import './cronometro.css'
-
-/** Sem reenvio há mais que isso, o mestre parou de mandar (outra cena, sala fechada): some. */
-export const CRONOMETRO_SEM_NOTICIA_MS = 25_000
 
 export interface CronometrosDaMesaProps {
   cronometros: { lista: CronometroNoFio[]; recebidoEm: number } | undefined
 }
 
+/** O que falta na tela: quem conta anda desde a chegada da lista. */
 function restanteLocal(cronometro: CronometroNoFio, recebidoEm: number, agora: number): number {
-  if (!cronometro.rodando) return cronometro.restanteMs
-  return Math.max(0, cronometro.restanteMs - Math.max(0, agora - recebidoEm))
+  return restanteDesde(cronometro.restanteMs, cronometro.rodando ? recebidoEm : null, agora)
 }
 
 /** Quando a tela precisa mudar de novo: a próxima virada de segundo de quem conta, ou o fim da notícia. */
@@ -111,7 +108,6 @@ function UmCronometro({ cronometro, recebidoEm, agora }: { cronometro: Cronometr
   )
 }
 
-/** Os cronômetros que o mestre mostra a este jogador (até 3), empilhados no alto. */
 /** O pé da pilha (px do alto da janela): o recado do mestre abre abaixo dela (`cronometro.css`, conselho, volta 2). */
 export const FUNDO_DA_PILHA_VAR = '--pp-crono-fundo'
 /** O pulso vermelho do zero, preso no alto, passa do pé da placa em até 20% da altura (`crono-pulso`): 22,5% cobre com sobra. */
@@ -149,6 +145,7 @@ function PilhaDosCronometros({ children }: { children: ReactNode }) {
   )
 }
 
+/** Os cronômetros que o mestre mostra a este jogador (até 3), empilhados no alto. */
 export function CronometrosDaMesa({ cronometros }: CronometrosDaMesaProps) {
   const [agora, setAgora] = useState(() => performance.now())
 

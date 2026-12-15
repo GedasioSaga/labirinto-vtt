@@ -149,6 +149,14 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - O ciclo do convite ainda está copiado por jogo, agora em `net/sessao/minijogosNaSessao.ts` (o pedido, as jogadas e os `metodosDosConvites` do mestre). Os painéis do mestre ficam em `net/ponte/minijogosNaPonte.ts`.
 - Os jogos Godot vêm num pacote baixado do GitHub (Rust `net/minigames.rs`, `scripts/pacote-minigames.cjs`).
 
+### Cronômetro
+- **A regra** (pura, dos dois lados) mora em `regras/cronometro.ts`: o restante num instante (`restanteEm` no mestre; `restanteDesde` na página, que conta da chegada da lista), o zero, as ações devidas (o "Segurar" cancela), quem vê (`vistoPorTodas`, `jogadorVeOCronometro`), o mm:ss e a forma guardada na mesa (sempre pausada).
+- **O estado** é da sessão, fora do desfazer: `stores/cronometroStore.ts`, gravado no `adventure.json` (chave `mesa.cronometros`, por `stores/mesaDaSalaNoApp.ts`).
+- **O mestre**: o painel do topo da sala (`components/painelDaSala/Cronometro.tsx`, lido de `regras/` e `stores/`) e o atalho com as pastilhas (`doApp/cronometroDoMestre.tsx`); o vigia do zero (mesmo arquivo) marca o zero e dispara as ações do mestre (tremer, pausar a cena, trocar o estado do mundo).
+- **O fio**: `net/cronometroNoHost.ts` (lista branca: nunca a cena, as ações nem o "Segurar"; a frase só depois do zero) + `net/protocoloDoCronometro.ts` (a mensagem, o reenvio de 10 s e o prazo sem notícia da página). A ponte `net/ponte/cronometroNaPonte.ts` assina a store e manda a cada jogador em jogo a lista que ele vê.
+- **O jogador**: `player/conexao/despachoDoCronometro.ts` guarda a lista e o instante da chegada; `player/pagina/Cronometro.tsx` (montado em `recadosERespostas.tsx`, fora do mapa) conta sozinho, toca o tique dos últimos 10 s (`somDoTique.ts`) e some sem notícia.
+- Prova por cliques: `client/e2e/cronometro-jornada.spec.ts` (provas em `docs/design/mecanicas/cronometro/`).
+
 ### Publicação
 - Só por `node scripts/publicar-versao.cjs`.
 - O script builda o app e o site, roda a guarda do repo público e publica o Worker, o Pages e a release no GitHub com `latest.json` assinado. O app instalado lê esse arquivo para se atualizar.

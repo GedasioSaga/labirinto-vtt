@@ -3,13 +3,11 @@
  * (tempo, rótulo, quem vê, estilo, tique, pulso e o que acontece ao zerar) e,
  * durante a contagem, Começar/Pausar, −30 s, +30 s, Segurar e Parar.
  *
- * Lê só da fachada `servicos/cronometro.ts` (os valores) e de `lib/` (os tipos):
+ * Lê a regra de `regras/cronometro.ts` e a sessão de `stores/cronometroStore.ts`:
  * nunca de `net/` (muro `tela-sem-rede`). As ações ao zerar ficam aqui e na
  * store; o jogador recebe só a contagem e, no zero, a frase.
  */
 import { useEffect, useId, useState } from 'react'
-import type { AcaoAoZerar, Cronometro, EstiloDoCronometro, QuemVeOCronometro } from '../../regras/cronometro'
-import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import {
   AJUSTE_DO_CRONOMETRO_MS,
   CRONOMETROS_MAX,
@@ -19,8 +17,14 @@ import {
   lerTempoDigitado,
   restanteEm,
   ROTULO_DO_CRONOMETRO_MAX,
-  useCronometroStore,
-} from '../../servicos/cronometro'
+  vistoPorTodas,
+  type AcaoAoZerar,
+  type Cronometro,
+  type EstiloDoCronometro,
+  type QuemVeOCronometro,
+} from '../../regras/cronometro'
+import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
+import { useCronometroStore } from '../../stores/cronometroStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoLiga } from '../grimorio/CampoLiga'
 import { CampoTexto } from '../grimorio/CampoTexto'
@@ -61,7 +65,7 @@ function CartaoDoCronometro({ cronometro, agora }: { cronometro: Cronometro; ago
     <section className="crm-cartao" aria-label={`Cronômetro ${nome}`} data-zerado={cronometro.zerado || undefined}>
       <div className="crm-cartao__topo">
         <span className="crm-cartao__nome">{nome}</span>
-        <span className="crm-cartao__quem">{cronometro.quemVe === 'todas' || cronometro.cena === null ? 'Todos veem' : 'Esta cena vê'}</span>
+        <span className="crm-cartao__quem">{vistoPorTodas(cronometro) ? 'Todos veem' : 'Esta cena vê'}</span>
       </div>
       <div className="crm-cartao__tempo" role="timer" aria-label={`${nome}: ${formatarTempo(restanteEm(cronometro, agora))}`}>
         {formatarTempo(restanteEm(cronometro, agora))}

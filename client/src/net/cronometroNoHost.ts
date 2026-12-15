@@ -5,18 +5,17 @@
  *
  * Cada jogador recebe a lista do que ele vê quando ela muda (o mestre mexeu,
  * ele trocou de cena, entrou agora) e, com algo na tela, de novo a cada
- * `REENVIO_DO_CRONOMETRO_MS`: a página conta sozinha, e o reenvio corrige a
- * deriva e cobre quem perdeu uma mensagem.
+ * `REENVIO_DO_CRONOMETRO_MS` (`protocoloDoCronometro.ts`, junto do prazo em que a
+ * página esconde a lista sem notícia): a página conta sozinha, e o reenvio corrige
+ * a deriva e cobre quem perdeu uma mensagem.
  *
  * O que sai é LISTA BRANCA (`cronometroParaJogador`): id, rótulo, tempos,
  * estilo, tique, pulso, zerado e a frase depois do zero. Nunca a cena, as ações
  * ao zerar, o estado do mundo nem o "Segurar".
  */
 import { estaRodando, fraseAoZerar, jogadorVeOCronometro, restanteEm, type Cronometro } from '../regras/cronometro'
-import type { CronometroNoFio } from './protocoloDoCronometro'
+import { REENVIO_DO_CRONOMETRO_MS, type CronometroNoFio } from './protocoloDoCronometro'
 import type { Outbound } from './sessao/tiposDosPedidos'
-
-export const REENVIO_DO_CRONOMETRO_MS = 10_000
 
 export interface JogadorDoCronometro {
   clientId: string

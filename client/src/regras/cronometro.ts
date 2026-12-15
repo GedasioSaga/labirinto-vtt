@@ -110,10 +110,18 @@ export function novoCronometro(dados: DadosDoCronometroNovo): Cronometro {
   }
 }
 
+/**
+ * Quanto falta em `agora` de quem tinha `restanteMs` em `desde` (`null` = parado). Nunca negativo.
+ * A mesma conta nos dois lados: o mestre conta de `rodandoDesde`; a página, da chegada da lista.
+ */
+export function restanteDesde(restanteMs: number, desde: number | null, agora: number): number {
+  if (desde === null) return restanteMs
+  return Math.max(0, restanteMs - Math.max(0, agora - desde))
+}
+
 /** Quanto falta em `agora` (nunca negativo). */
 export function restanteEm(cronometro: Cronometro, agora: number): number {
-  if (cronometro.rodandoDesde === null) return cronometro.restanteMs
-  return Math.max(0, cronometro.restanteMs - Math.max(0, agora - cronometro.rodandoDesde))
+  return restanteDesde(cronometro.restanteMs, cronometro.rodandoDesde, agora)
 }
 
 export function estaRodando(cronometro: Cronometro): boolean {
@@ -182,9 +190,14 @@ export function proximoZeroEm(lista: readonly Cronometro[], agora: number): numb
   return menor
 }
 
+/** Todos os jogadores veem: o mestre escolheu "Todos", ou o cronômetro é do mapa solto (sem cena). */
+export function vistoPorTodas(cronometro: Cronometro): boolean {
+  return cronometro.quemVe === 'todas' || cronometro.cena === null
+}
+
 /** Quem vê: a cena do jogador é a do cronômetro, ou o cronômetro é para todas (ou do mapa solto). */
 export function jogadorVeOCronometro(cronometro: Cronometro, cenaDoJogador: string | null): boolean {
-  return cronometro.quemVe === 'todas' || cronometro.cena === null || cronometro.cena === cenaDoJogador
+  return vistoPorTodas(cronometro) || cronometro.cena === cenaDoJogador
 }
 
 /** O que vai à mesa (`adventure.json`, chave `mesa`): tudo pausado, com o restante de agora. */

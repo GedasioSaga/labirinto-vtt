@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { comecarCronometro, marcarZerado, novoCronometro, type Cronometro } from '../regras/cronometro'
-import { criarCronometroNoHost, REENVIO_DO_CRONOMETRO_MS } from './cronometroNoHost'
+import { criarCronometroNoHost } from './cronometroNoHost'
+import { REENVIO_DO_CRONOMETRO_MS } from './protocoloDoCronometro'
 
 const ANA = { clientId: 'c-ana', sceneId: 'cena_porao' }
 const BIA = { clientId: 'c-bia', sceneId: 'cena_jardim' }
