@@ -27,6 +27,8 @@ import { Cartao, Cartoes, SubFicha } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { ItemTransformControls, type ItemTransformControlsProps } from '../ItemTransformControls'
 import { PisoControls } from '../PisoControls'
+import { DiaDaFichaControls } from '../vida/DiaDaFichaControls'
+import { RESUMO_COM_VIDA, RESUMO_SEM_VIDA, ROTULO_DO_CARTAO } from '../vida/rotulosDaVida'
 import type { PisosWiring } from '../PropertiesPanel'
 import { TokenCarryControls, LEVAR_JUNTO_SEM_FICHA, type TokenCarryControlsProps } from '../TokenCarryControls'
 import { TokenColorControls, type TokenColorControlsProps } from '../TokenColorControls'
@@ -259,6 +261,15 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
           <EntregarItemDoNpc npcTokenId={token.id} npcNome={token.name.trim() || 'O NPC'} mochila={itens} moedas={moedas} />
         </div>
       ),
+    })
+    // O DIA DELE (rotina de NPC, R2): só no NPC, como a mochila.
+    cartoes.push({
+      id: 'dia',
+      rotulo: ROTULO_DO_CARTAO,
+      icone: 'pessoa',
+      resumo: token.vida === undefined ? RESUMO_SEM_VIDA : RESUMO_COM_VIDA,
+      ligado: token.vida !== undefined,
+      corpo: <DiaDaFichaControls token={token} />,
     })
   }
   const luzes = props.tokenLights.lights

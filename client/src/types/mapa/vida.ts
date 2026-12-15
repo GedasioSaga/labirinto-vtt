@@ -1,3 +1,5 @@
+import type { DiaDaFicha, JeitoDaFicha } from './diaDaFicha'
+
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
  * o mínimo que o mestre monta e que vai ao arquivo. Os dois campos são opcionais, e
@@ -13,6 +15,10 @@
 export interface VidaDaFicha {
   /** A sala (id da `Region` com `room`) onde ela passeia. Ausente: a sala onde ela está quando o relógio a acha. */
   sala?: string
+  /** R2.2: quem ela é (Guarda, Trabalhador, Vendedor, Morador, Bicho). Ausente: passeia na sala, como no R0. */
+  jeito?: JeitoDaFicha
+  /** R2.3: o que ela faz e onde, de Dia, de Tarde e de Noite. Ausente: passeia na sala, como no R0. */
+  dia?: DiaDaFicha
 }
 
 /** Uma ÁREA DE GENTE (`MapData.gente`): figurantes que passeiam numa sala. Os figurantes em si nunca vão ao mapa. */

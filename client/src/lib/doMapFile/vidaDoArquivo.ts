@@ -9,6 +9,7 @@ import {
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
 import { leitorTolerante } from '../fio/leitorTolerante'
+import { lerDia, lerJeito } from '../../regras/vida/diaNoArquivo'
 
 /**
  * VIDA NO ARQUIVO (rotina de NPC, R0.1): `Token.vida` e `MapData.gente` lidos pelo
@@ -30,11 +31,16 @@ function idBom(valor: unknown): valor is string {
   return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_MAXIMO
 }
 
-/** A vida da ficha; `null` = torta. */
+/** A vida da ficha; `null` = torta. O jeito e o dia (R2) tortos saem sozinhos, e a vida fica. */
 function lerVida(valor: unknown): VidaDaFicha | null {
   if (!ehRegistro(valor)) return null
-  if (valor.sala === undefined) return {}
-  return idBom(valor.sala) ? { sala: valor.sala } : null
+  if (valor.sala !== undefined && !idBom(valor.sala)) return null
+  const vida: VidaDaFicha = valor.sala === undefined ? {} : { sala: valor.sala }
+  const jeito = lerJeito(valor.jeito)
+  if (jeito !== undefined) vida.jeito = jeito
+  const dia = lerDia(valor.dia)
+  if (dia !== undefined) vida.dia = dia
+  return vida
 }
 
 /** Uma área de gente; `null` = torta. */

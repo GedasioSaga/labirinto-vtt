@@ -257,7 +257,17 @@ function cenaDaVila(): MapData {
 
 function cenaDaMasmorra(): MapData {
   const mapa = createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64)
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false } })] }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN })] }
+}
+
+/** ROTINA DE NPC (R2.1): o jeito e o dia vão ao arquivo da cena com a ficha; a posição de quem anda, não. */
+const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {
+  jeito: 'guarda',
+  dia: {
+    dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }, { x: 416, y: 352 }] } },
+    tarde: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }] } },
+    noite: { faz: 'fica', onde: { t: 'ponto', x: 160, y: 160 } },
+  },
 }
 
 const AVENTURA: Adventure = {

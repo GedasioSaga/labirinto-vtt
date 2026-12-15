@@ -8,6 +8,8 @@ import { type AvisosDaCena, SEM_AVISOS } from '../lib/vida/tiro'
 import type { MapData, Region, RegionPoint, Token } from '../types/map'
 // O bloco da auditoria do R0.3 (no fim) monta paredes; import à parte para as linhas de antes ficarem como estavam.
 import type { Wall } from '../types/mapa/paredes'
+// O bloco do R2.1 (no fim): o jeito e o dia da ficha.
+import { type DiaDaFicha, JEITOS_DA_FICHA, type JeitoDaFicha } from '../types/mapa/diaDaFicha'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 import type { VidaNoFio } from './protocoloDaVida'
@@ -555,5 +557,35 @@ describe('hostSession: o número de versão é de cada conexão (R0.2b)', () => 
     }
     // A TV também recebe a tela nova no tique 3 (a visão do grupo anda com a Ana).
     if (extra.tv === true) expect(telasDe(andando, 'c-tv').map((tela) => tela.tique)).toContain(3)
+  })
+})
+
+describe('hostSession: o jeito e o dia da ficha não chegam à jogadora (R2.1)', () => {
+  /** Um dia com as cinco formas de "onde" que passam pelo fio do mestre: ronda, móvel e ponto. */
+  const diaEm = (x: number, y: number): DiaDaFicha => ({
+    dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x, y }, { x: x + 100, y }] } },
+    tarde: { faz: 'trabalha', onde: { t: 'movel', id: 'p-banca', x, y } },
+    noite: { faz: 'dorme', onde: { t: 'ponto', x, y } },
+  })
+  const comVida = (token: Token, jeito: JeitoDaFicha): Token => ({ ...token, vida: { jeito, dia: diaEm(token.x, token.y) } })
+  /** Uma ficha de cada jeito na sala secreta (o cofre, ao lado da praça e sem parede no meio). */
+  const NO_COFRE = JEITOS_DA_FICHA.map((jeito, i) => [ficha(`cofre-${jeito}`, 1180 + 30 * i, 340 + 25 * i), jeito] as const)
+  /** E uma à vista da Ana, na praça. */
+  const A_VISTA = ficha('vista-guarda', 650, 300)
+  const semVida = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: [...NO_COFRE.map(([t]) => t), A_VISTA] })
+
+  it('uma ficha de cada jeito na sala secreta e uma à vista: as mesmas mensagens, nos mesmos instantes, da mesa sem vida', () => {
+    const comElas = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: [...NO_COFRE.map(([t, jeito]) => comVida(t, jeito)), comVida(A_VISTA, 'guarda')] })
+    expect(comElas.map((e) => [e.tique, e.clientId, e.msg.type]), 'quem recebeu o quê, em que tique').toEqual(semVida.map((e) => [e.tique, e.clientId, e.msg.type]))
+    comElas.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semVida[i]))
+  })
+
+  it('controle: a ficha à vista chega à Ana sem o campo, as do cofre não chegam, e o que a Ana vê da ficha muda as mensagens', () => {
+    const json = JSON.stringify(semVida)
+    expect(json).toContain('vista-guarda')
+    for (const [t] of NO_COFRE) expect(json).not.toContain(t.id)
+    // Sensível: a ficha à vista com outra cor (o que o protótipo fazia ao dar o jeito) muda o que a Ana recebe.
+    const comCor = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: [...NO_COFRE.map(([t]) => t), { ...A_VISTA, color: '#b5493f' }] })
+    expect(JSON.stringify(comCor)).not.toBe(json)
   })
 })

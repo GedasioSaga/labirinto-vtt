@@ -25,6 +25,10 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - `gente/lugar.ts`: a ROUPA DO LUGAR. O lugar de uma área (`LUGARES_DA_GENTE`: cidade, porto, oficina, templo, militar, castelo, campo), nesta ordem: a escolha do mestre (`AreaDeGente.roupaDoLugar`; desligada = cidade); os objetos da sala pelo grupo do catálogo (`LUGAR_DO_GRUPO`, pelo menos 2; empate com a cidade fica com o lugar de cara própria); palavras do nome da sala; cidade. `desenhoDasAreas(mapa)` dá lugar e força por área, em cache pelo array `gente`.
 - O balanço de cada área é opção liga/desliga com força (`AreaDeGente.balanco`, 0,5 a 1,5; `types/mapa/vida.ts`). O desenho e o passo moram em `pixi/gente/` (`desenhoDoBoneco.ts`, `passoDoBoneco.ts`). Ainda não há tela para as duas opções: entram no painel da gente (R1.4); hoje vêm do arquivo.
 
+## Módulos (R2, o jeito e o dia de cada um)
+- `naFicha.ts` (R2.1): "Passar para o dia dele" e "Tirar do dia dele", puros (`comVidaNaFicha`, `semVidaNaFicha`). A rotina e a ronda antigas ficam guardadas na ficha: enquanto ela tem `vida`, as duas a pulam; tirada a vida, voltam sem nada a refazer. Quem aplica com desfazer é `stores/mapa/fatiaDaVida.ts`; o botão é `components/vida/DiaDaFichaControls.tsx` (cartão "O dia dele" da ficha do NPC).
+- O jeito e o dia moram no `Token.vida` (`types/mapa/diaDaFicha.ts`) e são lidos do disco por `regras/vida/diaNoArquivo.ts`. Nunca vão ao jogador: a prova é o bloco R2.1 do `net/hostSession.vidaSecreta.test.ts`.
+
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
 - Jogador (R0.2a): `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. Os figurantes chegam só
