@@ -7,6 +7,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Publicar sozinho nesta sessão.** 14/12 23:03, o dono (literal): "você tem a minha permissão publicar versões por si só nessa sessão. Inclusive você fez ja o sistema da barragem para a agua?"
+  Vale só para esta sessão: publicar cada versão pronta (suíte, teste da campanha, jornada por cliques e conselho passando) sem pedir o ok, por scripts/publicar-versao.cjs. Na mesma hora ele escolheu, sobre a comporta: ao abrir, a água empurra a ficha para a margem (e o Ctrl+Z devolve).
 - **/goal NOVO (substitui o de 11:05).** 14/12 23:01, o dono colou (literal):
 
   > Mecânicas novas e gente viva no programa. Limites: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Estourou, entregue o que fechou e liste o resto. Testes liberados, só em cópia da campanha. Mostre na conversa a prova de cada item.
