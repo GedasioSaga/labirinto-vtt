@@ -87,13 +87,13 @@ export interface Stair extends PlayerSecret, NoPiso, NaCamada {
    * Só vale com `shape: 'straight'`: o app antigo, que não conhece o campo,
    * desenha a escada reta e não perde nada. A regra (passo, piso, segredo) é a
    * da escada de sempre. Ausente = a escada de sempre, sem migração; valor que
-   * esta versão não conhece também (`ehEscadaDeBueiro`, `lib/stairs.ts`).
+   * esta versão não conhece também (`ehEscadaDeBueiro`, `lib/escadaDeBueiro.ts`).
    */
   feitio?: FeitioDaEscada
   /**
    * O comprimento da escada (px de mundo) quando o bueiro foi ligado: ligar
    * encolhe o lance para a Largura, e voltar a Escada devolve este comprimento
-   * (`mudarFeitioDaEscada`, `lib/stairs.ts`). Ausente = a escada fica do
+   * (`mudarFeitioDaEscada`, `lib/fabricaDoMapa/escadas.ts`). Ausente = a escada fica do
    * tamanho em que está.
    */
   comprimentoAntesDoBueiro?: number

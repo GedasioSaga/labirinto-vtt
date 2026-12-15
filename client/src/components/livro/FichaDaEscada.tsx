@@ -22,8 +22,8 @@ const OPCOES_DO_FEITIO: readonly OpcaoDoSeg<Feitio>[] = [
  */
 function CampoDoFeitio({ bueiro, onChange }: StairFeitioProps) {
   return (
-    // O mesmo arranjo do Acabamento logo acima (campo e dica em coluna, `AcabamentoDaEscada.css`).
-    <div className="lb-escada-acabamento">
+    // Campo e dica em coluna, como o Acabamento logo acima (`fichaDoItem.css`).
+    <div className="lb-ficha-da-escada__feitio">
       <CampoSeg
         rotulo="Feitio"
         nomeAcessivel="Feitio da escada"

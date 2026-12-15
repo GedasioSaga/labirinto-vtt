@@ -1,5 +1,6 @@
 import type { ExitPassage, MapData, Pin, PinDestination, PinExit, PinExitLabel, PinPassage } from '../types/map'
 import { gatherSpots, seatChecker, seatIsTaken } from './gatherParty'
+import { bocaDoBueiro, chegadaLongeDaPedra, ehEscadaDeBueiro } from './escadaDeBueiro'
 import { PIN_HEAD_OFFSET, PIN_HEAD_RADIUS, PIN_HEIGHT, passageOf, pinSummary } from './pins'
 import { SCENE_TRAIL_SEPARATOR } from './adventure'
 import { seatTokenCenter } from './tokenSize'
@@ -752,12 +753,37 @@ export function withPlayerVisibleTokens(map: MapData): MapData {
  * baixo sumia e o dono não a arrastava). `arrivingTokenId` é a própria ficha,
  * que não conta como obstáculo para si. Sem casa livre em volta (pino cercado),
  * cai na casa do pino, como antes: chegar empilhado é melhor que não chegar.
+ * Pelo bueiro, a ficha fica ainda meia casa longe da pedra (`longeDaPedraDoBueiro`).
  */
 export function arrivalSpot(map: MapData, partner: Pin, tokenCells: number, arrivingTokenId?: string): { x: number; y: number } {
   const moving = new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId])
   const head = { x: partner.x, y: partner.y - PIN_HEAD_OFFSET, radius: PIN_HEAD_RADIUS }
   const [free] = gatherSpots(withPlayerVisibleTokens(map), partner, [tokenCells], moving, [head])
-  return free ?? pinSeat(map, partner, tokenCells)
+  return longeDaPedraDoBueiro(map, partner, free ?? pinSeat(map, partner, tokenCells), tokenCells, moving, head)
+}
+
+/**
+ * O pino par é o de um bueiro (`escadaId`): a chegada anda para fora até a
+ * borda da ficha ficar a meia casa da pedra (`chegadaLongeDaPedra`), se a ficha
+ * cabe lá (no chão, longe de parede, sem ficha em cima e sem cobrir a cabeça do
+ * pino). Não cabe, ou não é bueiro: a casa que a procura achou.
+ */
+function longeDaPedraDoBueiro(
+  map: MapData,
+  partner: Pin,
+  spot: { x: number; y: number },
+  tokenCells: number,
+  moving: ReadonlySet<string>,
+  head: { x: number; y: number; radius: number },
+): { x: number; y: number } {
+  const escada = partner.escadaId === undefined ? undefined : map.stairs.find((s) => s.id === partner.escadaId)
+  const boca = escada !== undefined && ehEscadaDeBueiro(escada) ? bocaDoBueiro(escada) : null
+  if (boca === null) return spot
+  const raio = (tokenCells * map.grid) / 2
+  const longe = chegadaLongeDaPedra(boca, spot, raio, map.grid)
+  if (longe === spot) return spot
+  const cobreACabeca = Math.hypot(head.x - longe.x, head.y - longe.y) < raio + head.radius
+  return !cobreACabeca && seatChecker(withPlayerVisibleTokens(map), moving)(longe, tokenCells) ? longe : spot
 }
 
 /** Até quantas casas do centro a chegada sem pino procura uma que sirva. */

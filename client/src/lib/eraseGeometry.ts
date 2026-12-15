@@ -1,5 +1,5 @@
 import type { Drawing, DrawingPoint, Prop, Region, Stair, Token, Wall } from '../types/map'
-import { circuloDaEscada } from './stairs'
+import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline } from './stairCurve'
 import { contornoDaCercaCurva } from './cercaCurva'
 

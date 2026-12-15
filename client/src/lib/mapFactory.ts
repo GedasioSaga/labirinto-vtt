@@ -50,7 +50,7 @@ export {
 } from './fabricaDoMapa/desenhos'
 export {
   addStair, removeStair, moveStair, updateStairPoint, setStairDirection, setStairShape, setStairStepWidth, setStairGeometry, setStairLength,
-  setStairCurve, rotateStair, updateStairTransicao,
+  setStairCurve, rotateStair, updateStairTransicao, mudarFeitioDaEscada,
 } from './fabricaDoMapa/escadas'
 export type { StairGeometry } from './fabricaDoMapa/escadas'
 export {

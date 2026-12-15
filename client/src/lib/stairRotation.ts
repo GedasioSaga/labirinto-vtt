@@ -1,7 +1,7 @@
 import type { Stair } from '../types/map'
 import type { Point } from '../pixi/world'
 import { isOnPropRotateHandle, normalizeRotation, propRotateHandle, rotatePointAround, rotationTrig, type PropParaGirar, type RoomRotateHandle } from './roomRotation'
-import { stairSpiralCircle } from './stairs'
+import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline, stairChord } from './stairCurve'
 
 /**
@@ -70,7 +70,7 @@ export function stairRotateFrame(stair: Stair): StairRotateFrame | null {
     minY = Math.min(minY, y1)
     maxY = Math.max(maxY, y2)
   }
-  const circle = stairSpiralCircle(stair)
+  const circle = circuloDaEscada(stair)
   if (circle !== null) {
     const c = noSistema(circle.center)
     incluir(c.x - circle.radius, c.y - circle.radius, c.x + circle.radius, c.y + circle.radius)

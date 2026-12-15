@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js'
 import type { Stair } from '../types/map'
-import { bocaDoBueiro, type BocaDoBueiro } from '../lib/stairs'
+import { bocaDoBueiro, type BocaDoBueiro } from '../lib/escadaDeBueiro'
 import { SELECTION_COLOR } from './constants'
 import { pixelGrid, strokeWidthInWorld } from './pixelAlign'
 import type { Point } from './world'
@@ -22,7 +22,7 @@ import type { Point } from './world'
  * sumir e a sombra dela no fundo. É isso que a frase do Feitio promete
  * (`livro/FichaDaEscada.tsx`).
  *
- * A boca e o tamanho vêm de `bocaDoBueiro` (`lib/stairs.ts`): o diâmetro é a
+ * A boca e o tamanho vêm de `bocaDoBueiro` (`lib/escadaDeBueiro.ts`): o diâmetro é a
  * Largura da ficha. Só desenho: a regra é a da escada de sempre.
  */
 

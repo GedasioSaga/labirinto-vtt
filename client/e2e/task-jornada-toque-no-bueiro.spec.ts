@@ -17,9 +17,13 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  *   0c. Fora da pedra e DENTRO da folga: o cartão abre; "Fechar".
  *   1. Mais longe, ainda fora: nada abre e ela continua na Calçada.
  *   2. No meio da boca: o cartão da Escada abre, ela toca "Passar" e chega à Galeria, junto do bueiro que sobe.
- *   6. Na Galeria, sem mover a ficha: o toque no aro do lado dela, dentro da folga e em cima do corpo dela, abre o
- *      cartão "Subir", e ela não cresce (agarrada) nem anda.
- *   7. "Passar" nesse cartão a leva de volta à Calçada, junto do bueiro que desce.
+ *   5. Ela chega meia casa longe da pedra (fila do conselho, 15/12: o nome dela não fica em cima da pedra) e, com um
+ *      passo (arrasta a ficha meia casa), encosta na boca.
+ *   6. Na Galeria, encostada: o toque no aro do lado dela, dentro da folga e em cima do corpo dela, abre o cartão
+ *      "Subir", e ela não cresce (agarrada) nem anda.
+ *   6b. Apertar no mesmo ponto, arrastar uma casa e soltar: a ficha anda e nenhum cartão abre.
+ *   6c. O toque no meio da boca que sobe abre o cartão "Escada / Subir".
+ *   7. O toque da folga e "Passar" a levam de volta à Calçada, também meia casa longe da pedra.
  * Com o cartão aberto, a foto espera ele parar e confere que nada da página fica por cima dele e que os selos do
  * canto não ficam pela metade atrás dele. Cada foto leva um anel no ponto do toque (marca do teste, não existe no app:
  * `pointer-events: none`, posto depois de a câmera parar). Saída: `docs/design/mecanicas/bueiro/jornada-*.png` e
@@ -59,8 +63,14 @@ const DENTRO_DO_ARO = 3
 const ALEM_DA_FOLGA = 1.5
 /** Volta 5: o toque fora da pedra e dentro da folga de dedo, em px de mundo além do aro (na rua e na Galeria). */
 const ALEM_DO_ARO_NA_FOLGA = 6
-/** Onde a Lara chega na Galeria: a casa logo acima do bueiro que sobe (a chegada da escada, `arrivalSpot`). */
-const LARA_NA_GALERIA = { x: BOCA.x, y: BOCA.y - GRADE }
+/** A Lara encostada no bueiro, na casa logo acima dele: a ficha encosta na pedra. */
+const LARA_ENCOSTADA = { x: BOCA.x, y: BOCA.y - GRADE }
+/** Onde a Lara chega (a chegada da escada, `arrivalSpot`): meia casa mais longe que encostada, o nome fora da pedra. */
+const LARA_NA_CHEGADA = { x: BOCA.x, y: BOCA.y - 1.5 * GRADE }
+/** O arrasto da faixa da folga: uma casa para cima. */
+const UMA_CASA_ACIMA = -GRADE
+/** O quanto o meio da mancha verde pode ficar do ponto esperado, em px de tela. */
+const ERRO_DO_MEIO_PX = 2
 /** O lado do recorte, em px de tela, em volta da Lara, para conferir que ela não cresce nem anda com o toque no aro. */
 const LADO_DA_MANCHA = 150
 
@@ -253,6 +263,29 @@ async function tocar(page: Page, p: { x: number; y: number }): Promise<void> {
   await page.mouse.up()
 }
 
+/** Aperta em `de`, leva o ponteiro em passos até `ate` e solta (px de tela): o gesto de arrastar a ficha. */
+async function arrastar(page: Page, de: { x: number; y: number }, ate: { x: number; y: number }): Promise<void> {
+  await page.mouse.move(de.x, de.y)
+  await page.mouse.down()
+  await page.mouse.move(ate.x, ate.y, { steps: 10 })
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+}
+
+/** Espera a Lara parar em `p` (px de mundo): o meio da mancha verde a menos de `ERRO_DO_MEIO_PX` do ponto na tela. */
+async function laraParadaEm(page: Page, camera: Camera, p: { x: number; y: number }, quando: string): Promise<void> {
+  const alvo = camera.paraTela(p)
+  await expect
+    .poll(
+      async () => {
+        const mancha = await manchaDaLara(page, alvo, LADO_DA_MANCHA)
+        return mancha.pixels > 1_000 ? Math.hypot(mancha.x - alvo.x, mancha.y - alvo.y) : Number.POSITIVE_INFINITY
+      },
+      { intervals: [300], timeout: ESPERA, message: `${quando}: a Lara não parou em x = ${p.x}, y = ${p.y}` },
+    )
+    .toBeLessThan(ERRO_DO_MEIO_PX)
+}
+
 /** Espera o véu e o cartão terminarem de entrar (o CSS os traz de opacidade 0 em 160 ms): a foto sai com o cartão parado. */
 async function cartaoParado(page: Page): Promise<void> {
   await page
@@ -413,18 +446,27 @@ test('bueiro de 1 casa: o toque logo fora do aro não troca de andar; o toque de
   await jogadora.evaluate(() => document.getElementById('marca-do-toque')?.remove())
   await cartao.getByRole('button', { name: 'Passar', exact: true }).click()
   await expect(ondeEstou(SALA_DO_ESGOTO), 'depois de passar, ela está na Galeria do esgoto').toBeVisible({ timeout: ESPERA })
-  const galeria = await cameraParada(jogadora)
+  let galeria = await cameraParada(jogadora)
+  // 5. Ela chega meia casa longe da pedra: a borda da ficha a meia casa do aro, e o nome dela fora da pedra.
+  await laraParadaEm(jogadora, galeria, LARA_NA_CHEGADA, 'na chegada à Galeria')
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-5-chegou-na-galeria.png` })
-  linhas.set(BOCA.x, `x = ${BOCA.x} (meio da boca): cartão da Escada, Passar, chegou na Galeria, junto do bueiro que sobe (jornada-3, 4 e 5)`)
+  linhas.set(BOCA.x, `x = ${BOCA.x} (meio da boca): cartão da Escada, Passar, chegou na Galeria em y = ${LARA_NA_CHEGADA.y}, meia casa longe da pedra do bueiro que sobe (jornada-3, 4 e 5)`)
   for (const [, linha] of [...linhas].sort(([a], [b]) => a - b)) relato.push(`${relato.length}. ${linha}`)
 
-  // 6. Na Galeria, sem mover a Lara: o toque no aro do bueiro que sobe, do lado dela, fora da pedra e dentro da folga.
-  // Ela chegou encostada na boca, então o ponto cai no corpo dela: o bueiro tem de ganhar (`resolveTokenRelease`).
+  // 5b. Um passo: ela arrasta a ficha meia casa, do meio dela até a casa encostada na boca.
+  await arrastar(jogadora, galeria.paraTela(LARA_NA_CHEGADA), galeria.paraTela(LARA_ENCOSTADA))
+  galeria = await cameraParada(jogadora)
+  await laraParadaEm(jogadora, galeria, LARA_ENCOSTADA, 'depois do passo até a boca')
+  await expect(cartao, 'o passo até a boca não abre o cartão').toHaveCount(0)
+  relato.push(`Galeria: um passo (arrastar a ficha meia casa) a leva de y = ${LARA_NA_CHEGADA.y} a y = ${LARA_ENCOSTADA.y}, encostada na boca, sem cartão`)
+
+  // 6. Na Galeria, encostada: o toque no aro do bueiro que sobe, do lado dela, fora da pedra e dentro da folga.
+  // Ela está encostada na boca, então o ponto cai no corpo dela: o bueiro tem de ganhar (`resolveTokenRelease`).
   const folgaNaGaleria = DOOR_TAP_TOLERANCE_PX / galeria.escala
   const yNaFolgaDaSubida = BOCA.y - RAIO - ALEM_DO_ARO_NA_FOLGA
   expect(BOCA.y - RAIO - yNaFolgaDaSubida, 'o toque da subida fica antes do fim da folga').toBeLessThan(folgaNaGaleria)
   const naFolgaDaSubida = galeria.paraTela({ x: BOCA.x, y: yNaFolgaDaSubida })
-  const meioDaLara = galeria.paraTela(LARA_NA_GALERIA)
+  const meioDaLara = galeria.paraTela(LARA_ENCOSTADA)
   const debaixoDoDedo = await manchaDaLara(jogadora, naFolgaDaSubida, 4)
   expect(debaixoDoDedo.pixels, 'o ponto do toque da subida fica em cima do corpo da Lara').toBe(debaixoDoDedo.total)
   await marcarOToque(jogadora, naFolgaDaSubida)
@@ -443,15 +485,43 @@ test('bueiro de 1 casa: o toque logo fora do aro não troca de andar; o toque de
     `Galeria (escala ${num(galeria.escala, 3)}, fim da folga ${num(folgaNaGaleria, 1)} px de mundo além do aro): y = ${num(yNaFolgaDaSubida, 1)}, x = ${BOCA.x} (${ALEM_DO_ARO_NA_FOLGA} além do aro do bueiro que sobe, dentro da folga, em cima do corpo da Lara): abre o cartão Escada / Subir; a Lara não cresce nem anda, com o cartão aberto e depois de fechar (jornada-6)`,
   )
 
-  // 7. O mesmo toque e "Passar": de volta à Calçada, junto do bueiro que desce.
-  await tocar(jogadora, naFolgaDaSubida)
+  // 6b. Apertar no mesmo ponto (a faixa da folga, em cima do corpo dela), arrastar uma casa e soltar: é arrasto, não
+  // toque. A ficha anda uma casa e nenhum cartão abre (`resolveTokenRelease`: o dedo andou além da folga).
+  const depoisDoArrasto = { x: LARA_ENCOSTADA.x, y: LARA_ENCOSTADA.y + UMA_CASA_ACIMA }
+  await marcarOToque(jogadora, naFolgaDaSubida)
+  await arrastar(jogadora, naFolgaDaSubida, galeria.paraTela({ x: BOCA.x, y: yNaFolgaDaSubida + UMA_CASA_ACIMA }))
+  await jogadora.waitForTimeout(1_500)
+  await expect(cartao, 'arrastar a ficha a partir da faixa da folga não pode abrir o cartão').toHaveCount(0)
+  await expect(ondeEstou(SALA_DO_ESGOTO), 'arrastar a ficha não troca de andar').toBeVisible()
+  galeria = await cameraParada(jogadora)
+  await laraParadaEm(jogadora, galeria, depoisDoArrasto, 'depois de arrastar a partir da folga')
+  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-6b-arrasto-a-partir-da-folga.png` })
+  relato.push(
+    `Galeria: apertar em y = ${num(yNaFolgaDaSubida, 1)} (a faixa da folga, em cima do corpo dela), arrastar uma casa e soltar: a ficha foi de y = ${LARA_ENCOSTADA.y} a y = ${depoisDoArrasto.y} e nenhum cartão abriu (jornada-6b)`,
+  )
+
+  // 6c. O toque no meio da boca que sobe: o cartão "Escada / Subir".
+  const meioDaBoca = galeria.paraTela(BOCA)
+  await marcarOToque(jogadora, meioDaBoca)
+  await tocar(jogadora, meioDaBoca)
+  await expect(cartao, 'o toque no meio da boca que sobe abre o cartão da escada').toBeVisible({ timeout: ESPERA })
+  await cartaoLimpo(jogadora)
+  for (const texto of ['Escada', 'Subir']) await expect(cartao.getByText(texto, { exact: true }).first()).toBeVisible()
+  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-6c-toque-no-meio-da-boca-que-sobe.png` })
+  await cartao.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await expect(cartao).toHaveCount(0)
+  relato.push(`Galeria: o toque no meio da boca que sobe (x = ${BOCA.x}, y = ${BOCA.y}) abre o cartão Escada / Subir (jornada-6c)`)
+
+  // 7. O toque da folga e "Passar": de volta à Calçada, também meia casa longe da pedra do bueiro que desce.
+  await tocar(jogadora, galeria.paraTela({ x: BOCA.x, y: yNaFolgaDaSubida }))
   await expect(cartao).toBeVisible({ timeout: ESPERA })
   await jogadora.evaluate(() => document.getElementById('marca-do-toque')?.remove())
   await cartao.getByRole('button', { name: 'Passar', exact: true }).click()
   await expect(ondeEstou(SALA_DA_RUA), 'depois de subir, ela está na Calçada').toBeVisible({ timeout: ESPERA })
   await expect(jogadora.getByText('Você chegou', { exact: true })).toBeVisible({ timeout: ESPERA })
-  await cameraParada(jogadora)
+  const calcada = await cameraParada(jogadora)
+  await laraParadaEm(jogadora, calcada, LARA_NA_CHEGADA, 'na chegada à Calçada')
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-7-voltou-para-a-calcada.png` })
-  relato.push('Passar no cartão da subida: chegou na Calçada, junto do bueiro que desce, com "Você chegou" (jornada-7)')
+  relato.push(`Passar no cartão da subida: chegou na Calçada em y = ${LARA_NA_CHEGADA.y}, meia casa longe da pedra do bueiro que desce, com "Você chegou" (jornada-7)`)
   writeFileSync(`${PASTA_DAS_FOTOS}/jornada-relato.txt`, `${relato.join('\n')}\n`)
 })

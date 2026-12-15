@@ -6,11 +6,13 @@
  * sem mudar uma linha das funções. Quem chama continua importando de `mapFactory`,
  * que reexporta daqui.
  */
-import type { MapData, Stair, StairDirection, StairShape } from '../../types/map'
+import type { MapData, Stair, StairDirection, StairSegment, StairShape } from '../../types/map'
+import type { FeitioDaEscada } from '../../types/mapa/escadas'
 import { sameTransicao, type TransicaoEscolhida } from '../../transicoes/catalogo'
 import { seatStairPins, withoutStairPins } from '../stairTravel'
 import { clampStairLength, withStairLength } from '../stairCurve'
-import { ehEscadaDeBueiro, lanceNaLarguraDaBoca, segmentosDaForma, trechosDaUAjustados } from '../stairs'
+import { segmentosDaForma, trechosDaUAjustados } from '../stairs'
+import { ehEscadaDeBueiro, lanceComComprimento, lanceNaLarguraDaBoca } from '../escadaDeBueiro'
 import { rotateStairBy } from '../stairRotation'
 
 // ─────────────────────────────────────────────────────────────
@@ -72,6 +74,54 @@ export function setStairShape(map: MapData, stairId: string, shape: StairShape):
     ...map,
     stairs: map.stairs.map((s) => (s.id === stairId ? { ...s, shape, segments: segmentosDaForma(s, shape) } : s)),
   }
+}
+
+/**
+ * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): liga (`'bueiro'`) ou desliga
+ * (`null`) o feitio de uma escada já colocada, um Ctrl+Z por chamada no
+ * `mapStore`. Ligar numa L, U ou espiral a devolve à reta (`segmentosDaForma`,
+ * a boca no lugar), porque o bueiro só vale na reta; a curva sai (o bueiro não
+ * curva), o comprimento fica guardado (`comprimentoAntesDoBueiro`) e o lance
+ * passa a ter a Largura, com o meio parado (`lanceNaLarguraDaBoca`), e o pino
+ * da escada vai para a boca nova. Desligar tira os campos e devolve o
+ * comprimento guardado, com o meio parado: a escada de sempre, do tamanho de
+ * antes. Escada que não existe, ou que já está assim: o MESMO mapa.
+ */
+export function mudarFeitioDaEscada(map: MapData, id: string, feitio: FeitioDaEscada | null): MapData {
+  const escada = map.stairs.find((s) => s.id === id)
+  if (escada === undefined) return map
+  if (feitio === null ? escada.feitio === undefined : ehEscadaDeBueiro(escada)) return map
+  const nova: Stair = feitio === null ? voltarAEscada(escada) : virarBueiro(escada, feitio)
+  return seatStairPins({ ...map, stairs: map.stairs.map((s) => (s.id === id ? nova : s)) }, [id])
+}
+
+function virarBueiro(escada: Stair, feitio: FeitioDaEscada): Stair {
+  const reta: Stair = { ...escadaSemCurva(escada), feitio, shape: 'straight', segments: segmentosDaForma(escada, 'straight') }
+  const comprimento = comprimentoDaRetaDeUmLance(reta.segments)
+  return lanceNaLarguraDaBoca(comprimento === null ? reta : { ...reta, comprimentoAntesDoBueiro: comprimento })
+}
+
+/** Sem o feitio e sem o comprimento guardado; na reta de um lance, o lance volta ao comprimento de antes, com o meio parado. */
+function voltarAEscada(escada: Stair): Stair {
+  const { feitio: _feitio, comprimentoAntesDoBueiro: antes, ...resto } = escada
+  const [lance] = resto.segments
+  if (resto.shape !== 'straight' || lance === undefined || comprimentoDaRetaDeUmLance(resto.segments) === null) return resto
+  if (antes === undefined || !(antes > 0) || !Number.isFinite(antes)) return resto
+  const deVolta = lanceComComprimento(lance, antes)
+  return deVolta === null ? resto : { ...resto, segments: [deVolta] }
+}
+
+/** O comprimento da reta de um lance só; `null` para outra forma ou lance de comprimento zero. */
+function comprimentoDaRetaDeUmLance(segments: readonly StairSegment[]): number | null {
+  const [lance] = segments
+  if (lance === undefined || segments.length !== 1) return null
+  const comprimento = Math.hypot(lance.x2 - lance.x1, lance.y2 - lance.y1)
+  return comprimento > 0 && Number.isFinite(comprimento) ? comprimento : null
+}
+
+function escadaSemCurva(escada: Stair): Stair {
+  const { curva: _curva, ...resto } = escada
+  return resto
 }
 
 /** Troca `stepWidth` (largura do lance) de uma escada JÁ CRIADA — mesmo

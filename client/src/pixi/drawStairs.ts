@@ -2,7 +2,8 @@ import type { Graphics } from 'pixi.js'
 import type { Stair } from '../types/map'
 import { SELECTION_COLOR, STAIR_COLOR, STAIR_PLATE_COLOR, STROKE_WEIGHT } from './constants'
 import { hairlinePhysicalWidth, pixelGrid, strokeWidthInWorld } from './pixelAlign'
-import { computeSpiralPlan, ehEscadaDeBueiro, planoDaEscadaDobrada, spiralPoint, type PlanoDaEscadaDobrada, type SpiralPlan } from '../lib/stairs'
+import { computeSpiralPlan, planoDaEscadaDobrada, spiralPoint, type PlanoDaEscadaDobrada, type SpiralPlan } from '../lib/stairs'
+import { ehEscadaDeBueiro } from '../lib/escadaDeBueiro'
 import { stairCurveOf } from '../lib/stairCurve'
 import {
   curvedFlightRing,

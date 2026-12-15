@@ -1,7 +1,8 @@
 import type { GridShape, MapScale, Stair } from '../types/map'
 import type { Point } from '../pixi/world'
 import { dimensionLabel } from './dimensionText'
-import { ehEscadaDeBueiro, ehEscadaDobrada } from './stairs'
+import { ehEscadaDobrada } from './stairs'
+import { ehEscadaDeBueiro } from './escadaDeBueiro'
 import {
   clampStairCurve,
   clampStairLength,

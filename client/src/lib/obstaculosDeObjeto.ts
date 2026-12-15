@@ -10,7 +10,7 @@ import { contornoDaFaixa, distanciaAoEixo, eixoDoMuro, simplificarEixo, TOLERANC
 import { pisoDe } from './pisos'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
-import { circuloDaEscada } from './stairs'
+import { circuloDaEscada } from './escadaDeBueiro'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
 
 /**

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { MapData, Pin, Region, Stair } from '../types/map'
+import type { MapData, Pin, Region, Stair, Wall } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
-import { createEmptyMap, setStairStepWidth } from './mapFactory'
+import { createEmptyMap, mudarFeitioDaEscada, setStairStepWidth } from './mapFactory'
+import { arrivalSpot } from './pinTravel'
 import { findStairPinAt } from './selectionHitTest'
 import { stairLength } from './stairCurve'
 import { stairHandles } from './stairHandles'
-import { bocaDoBueiro, ehEscadaDeBueiro, mudarFeitioDaEscada } from './stairs'
+import { bocaDoBueiro, ehEscadaDeBueiro } from './escadaDeBueiro'
 
 /**
  * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026) NO RECORTE: o bueiro segue a
@@ -138,5 +139,42 @@ describe('escada de bueiro: voltar a Escada e as alças', () => {
     const bueiro = aEscada(mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro'))
     expect(stairHandles(bueiro).map((h) => h.kind)).toEqual(['side-left', 'side-right'])
     expect(stairHandles(aEscada(reta2x1())).map((h) => h.kind)).toEqual(['start', 'end', 'side-left', 'side-right', 'curve'])
+  })
+})
+
+/**
+ * A CHEGADA LONGE DA PEDRA (fila do conselho, 15/12/2026): quem sobe ou desce
+ * pelo bueiro chegava encostado na boca, com o nome (embaixo da ficha) em cima
+ * da pedra. Agora chega meia casa mais longe: a borda da ficha fica a meia casa
+ * da pedra. Onde a ficha não cabe (parede ali), fica na casa encostada.
+ */
+const BOCA_DA_GALERIA = { x: 225, y: 325 }
+
+function galeria(extra: Partial<MapData> = {}): { map: MapData; pino: Pin } {
+  const bueiro: Stair = {
+    id: 'bueiro-da-galeria',
+    shape: 'straight',
+    direction: 'up',
+    feitio: 'bueiro',
+    segments: [{ x1: BOCA_DA_GALERIA.x - CASA / 2, y1: BOCA_DA_GALERIA.y, x2: BOCA_DA_GALERIA.x + CASA / 2, y2: BOCA_DA_GALERIA.y }],
+    stepWidth: CASA,
+  }
+  const pino: Pin = { ...PINO_DO_BUEIRO, id: 'pino-da-galeria', x: BOCA_DA_GALERIA.x - CASA / 2, y: BOCA_DA_GALERIA.y, escadaId: bueiro.id }
+  return { map: { ...createEmptyMap('m-galeria', 'Galeria', 16, 10, CASA), stairs: [bueiro], pins: [pino], ...extra }, pino }
+}
+
+describe('escada de bueiro: a chegada longe da pedra', () => {
+  it('a ficha de 1 casa chega meia casa mais longe da boca que a casa encostada: o nome fica fora da pedra', () => {
+    const { map, pino } = galeria()
+    const casa = arrivalSpot(map, pino, 1, 'tok-lara')
+    expect(casa).toEqual({ x: BOCA_DA_GALERIA.x, y: BOCA_DA_GALERIA.y - 1.5 * CASA })
+    // A borda da ficha a meia casa da pedra: raio da boca + raio da ficha + meia casa.
+    expect(Math.hypot(casa.x - BOCA_DA_GALERIA.x, casa.y - BOCA_DA_GALERIA.y)).toBeGreaterThanOrEqual(CASA / 2 + CASA / 2 + CASA / 2)
+  })
+
+  it('com parede meia casa acima, a ficha fica na casa encostada (chegar é melhor que não chegar)', () => {
+    const parede: Wall = { id: 'w-acima', x1: 150, y1: 240, x2: 300, y2: 240, blocksLight: true, blocksMove: true, door: null }
+    const { map, pino } = galeria({ walls: [parede] })
+    expect(arrivalSpot(map, pino, 1, 'tok-lara')).toEqual({ x: BOCA_DA_GALERIA.x, y: BOCA_DA_GALERIA.y - CASA })
   })
 })

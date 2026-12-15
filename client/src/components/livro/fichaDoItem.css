@@ -44,6 +44,20 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* O Feitio (Escada / Bueiro) com a dica logo embaixo, colada no seletor como a
+   do Acabamento (`AcabamentoDaEscada.css`), mas com regra própria: a do
+   Acabamento some no bueiro, e esta não. */
+.lb-ficha-da-escada__feitio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-1);
+  min-width: 0;
+}
+
+.lb-ficha-da-escada__feitio > .lb-field__hint {
+  margin: 0;
+}
+
 /* O Avançado no fim do essencial da região é o subgrupo do protótipo, como na
    Aparência da sala (`RoomControls.css`): fio tracejado em cima. Mesmo peso da
    regra acima e depois dela: o fio vence o `border-top: 0`. */

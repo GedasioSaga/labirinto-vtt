@@ -36,7 +36,7 @@ import { mapaDoPiso } from './pisos'
 import { subtreeIds } from './roomNesting'
 import { rotationTrig } from './roomRotation'
 import { pointBox } from './smartGuides'
-import { stairSpiralCircle } from './stairs'
+import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline } from './stairCurve'
 import { isDegenerateRegion } from '../pixi/shapes'
 
@@ -91,7 +91,7 @@ export function guideBoxOfProp(prop: Prop): AreaBounds {
 }
 
 /**
- * A escada como aparece. Espiral: o círculo desenhado (`stairSpiralCircle`).
+ * A escada como aparece. Espiral e bueiro: o círculo desenhado (`circuloDaEscada`).
  * Reta, em L ou dupla: a união das placas dos lances (`planStairFlight`,
  * `pixi/stairFlight.ts`), cada uma com o lance de linha do meio e `stepWidth`
  * de largura. Só a linha do meio punha a borda da sala no meio da escada. A
@@ -99,12 +99,13 @@ export function guideBoxOfProp(prop: Prop): AreaBounds {
  * conta. `null` = nada desenhado (lance de comprimento zero).
  */
 export function guideBoxOfStair(stair: Stair): AreaBounds | null {
-  if (stair.shape === 'spiral') {
-    const circle = stairSpiralCircle(stair)
-    if (circle === null) return null
+  const circle = circuloDaEscada(stair)
+  if (circle !== null) {
     const { center, radius } = circle
     return { minX: center.x - radius, minY: center.y - radius, maxX: center.x + radius, maxY: center.y + radius }
   }
+  // Espiral sem lance: nada desenhado.
+  if (stair.shape === 'spiral') return null
   // Mesma regra de `planStairFlight`: largura que não forma lance pinta só a moldura, na linha do meio.
   const halfWidth = (Number.isFinite(stair.stepWidth) ? Math.max(0, stair.stepWidth) : 0) / 2
   let box: AreaBounds | null = null

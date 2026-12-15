@@ -3,7 +3,7 @@ import { Graphics, Texture } from 'pixi.js'
 import { drawStairs } from './drawStairs'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
-import { ehEscadaDeBueiro } from '../lib/stairs'
+import { ehEscadaDeBueiro } from '../lib/escadaDeBueiro'
 import type { Stair } from '../types/map'
 
 /**

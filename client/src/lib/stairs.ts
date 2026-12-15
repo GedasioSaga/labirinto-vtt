@@ -1,7 +1,5 @@
-import type { MapData, Stair, StairDirection, StairSegment, StairShape } from '../types/map'
-import type { FeitioDaEscada } from '../types/mapa/escadas'
+import type { Stair, StairDirection, StairSegment, StairShape } from '../types/map'
 import type { Point } from '../pixi/world'
-import { seatStairPins } from './stairTravel'
 
 /** Mesmo critério de isValidWallDraft (drawingFactory.ts) — arrasto de
  *  comprimento zero (clique sem mover) não vira lance de escada. */
@@ -263,9 +261,10 @@ export function spiralCircle(segment: StairSegment): { center: Point; radius: nu
 
 /**
  * O círculo que a escada OCUPA quando é espiral; `null` para qualquer outra
- * forma (ou espiral sem lance). Fonte única para clique, borracha, hover e
- * seleção por área: todos tratam a espiral como o círculo desenhado, nunca
- * como o diâmetro arrastado.
+ * forma (ou espiral sem lance). O clique, a borracha, o realce e a seleção por
+ * área leem `circuloDaEscada` (`lib/escadaDeBueiro.ts`), que junta esta e a
+ * boca do bueiro: todos tratam a espiral como o círculo desenhado, nunca como
+ * o diâmetro arrastado.
  */
 export function stairSpiralCircle(stair: Stair): { center: Point; radius: number } | null {
   if (stair.shape !== 'spiral') return null
@@ -520,123 +519,4 @@ export function planoDaEscadaDobrada(stair: Pick<Stair, 'shape' | 'segments' | '
     patamar: (recuo) => [em(volta, -meia, recuo - meia), em(volta, meia - recuo, recuo - meia), em(outroLado, meia - recuo, meia - recuo), em(outroLado, -meia, meia - recuo)],
     divisa: [em(boca, 0, meia), em(volta, -meia, meia)],
   }
-}
-
-/**
- * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): o feitio `'bueiro'` só vale na
- * escada reta. A que trocou de forma depois (L, U, espiral) guarda o feitio e
- * se desenha na forma nova; voltar à reta traz o bueiro de volta. Feitio que
- * esta versão não conhece: a escada de sempre.
- */
-export function ehEscadaDeBueiro(stair: Pick<Stair, 'feitio' | 'shape'>): boolean {
-  return stair.feitio === 'bueiro' && stair.shape === 'straight'
-}
-
-/** A boca redonda do bueiro, em px de mundo: o meio, o raio e o eixo do lance (unitário, da boca da escada para a ponta). */
-export interface BocaDoBueiro {
-  centro: Point
-  raio: number
-  eixo: Point
-}
-
-/**
- * A boca do bueiro é a LARGURA da ficha (volta 1 do conselho, 14/12/2026): o
- * meio é o meio do primeiro lance, o diâmetro é `stepWidth` e o eixo é o do
- * lance (o lado da escada de madeira). Ligar o bueiro e mudar a Largura
- * encolhem ou esticam o lance para o tamanho da boca (`lanceNaLarguraDaBoca`),
- * então a névoa, que amostra o lance, fica dentro do círculo. O clique, a
- * borracha, a área e o alcance leem o círculo (`circuloDaEscada`). Lance de
- * comprimento zero ou largura inválida: `null` (nada a desenhar).
- */
-export function bocaDoBueiro(stair: Pick<Stair, 'segments' | 'stepWidth'>): BocaDoBueiro | null {
-  const lance = stair.segments[0]
-  if (lance === undefined) return null
-  const dx = lance.x2 - lance.x1
-  const dy = lance.y2 - lance.y1
-  const comprimento = Math.hypot(dx, dy)
-  if (!(comprimento > 0) || !(stair.stepWidth > 0) || !Number.isFinite(stair.stepWidth)) return null
-  return {
-    centro: { x: (lance.x1 + lance.x2) / 2, y: (lance.y1 + lance.y2) / 2 },
-    raio: stair.stepWidth / 2,
-    eixo: { x: dx / comprimento, y: dy / comprimento },
-  }
-}
-
-/**
- * A escada que se desenha como um círculo: a espiral (`stairSpiralCircle`) e o
- * bueiro (`bocaDoBueiro`). É o que o clique, a borracha, a área e o alcance
- * leem no lugar da faixa do lance. `null` = a escada de lance.
- */
-export function circuloDaEscada(stair: Stair): { center: Point; radius: number } | null {
-  if (!ehEscadaDeBueiro(stair)) return stairSpiralCircle(stair)
-  const boca = bocaDoBueiro(stair)
-  return boca === null ? null : { center: boca.centro, radius: boca.raio }
-}
-
-/**
- * O bueiro com o lance do tamanho da boca: o mesmo meio e o mesmo eixo, de
- * ponta a ponta a Largura. A escada que não é bueiro, ou que já cabe, volta a
- * MESMA referência. Quem chama reassenta o pino da escada (`seatStairPins`),
- * porque a ponta de começo, a boca do pino, anda.
- */
-export function lanceNaLarguraDaBoca(stair: Stair): Stair {
-  if (!ehEscadaDeBueiro(stair)) return stair
-  const boca = bocaDoBueiro(stair)
-  if (boca === null) return stair
-  const { centro, raio, eixo } = boca
-  const lance: StairSegment = { x1: centro.x - eixo.x * raio, y1: centro.y - eixo.y * raio, x2: centro.x + eixo.x * raio, y2: centro.y + eixo.y * raio }
-  const [agora] = stair.segments
-  const igual =
-    stair.segments.length === 1 && agora !== undefined && agora.x1 === lance.x1 && agora.y1 === lance.y1 && agora.x2 === lance.x2 && agora.y2 === lance.y2
-  return igual ? stair : { ...stair, segments: [lance] }
-}
-
-/**
- * Liga (`'bueiro'`) ou desliga (`null`) o feitio de uma escada já colocada,
- * um Ctrl+Z por chamada no `mapStore`. Ligar numa L, U ou espiral a devolve à
- * reta (`segmentosDaForma`, a boca no lugar), porque o bueiro só vale na reta;
- * a curva sai (o bueiro não curva), o comprimento fica guardado
- * (`comprimentoAntesDoBueiro`) e o lance passa a ter a Largura, com o meio
- * parado (`lanceNaLarguraDaBoca`), e o pino da escada vai para a boca nova.
- * Desligar tira os campos e devolve o comprimento guardado, com o meio parado:
- * a escada de sempre, do tamanho de antes. Escada que não existe, ou que já
- * está assim: o MESMO mapa.
- */
-export function mudarFeitioDaEscada(map: MapData, id: string, feitio: FeitioDaEscada | null): MapData {
-  const escada = map.stairs.find((s) => s.id === id)
-  if (escada === undefined) return map
-  if (feitio === null ? escada.feitio === undefined : ehEscadaDeBueiro(escada)) return map
-  const nova: Stair = feitio === null ? voltarAEscada(escada) : virarBueiro(escada, feitio)
-  return seatStairPins({ ...map, stairs: map.stairs.map((s) => (s.id === id ? nova : s)) }, [id])
-}
-
-function virarBueiro(escada: Stair, feitio: FeitioDaEscada): Stair {
-  const reta: Stair = { ...semCurva(escada), feitio, shape: 'straight', segments: segmentosDaForma(escada, 'straight') }
-  const comprimento = comprimentoDaRetaDeUmLance(reta.segments)
-  return lanceNaLarguraDaBoca(comprimento === null ? reta : { ...reta, comprimentoAntesDoBueiro: comprimento })
-}
-
-/** Sem o feitio e sem o comprimento guardado; na reta de um lance, o lance volta ao comprimento de antes, com o meio parado. */
-function voltarAEscada(escada: Stair): Stair {
-  const { feitio: _feitio, comprimentoAntesDoBueiro: antes, ...resto } = escada
-  const [lance] = resto.segments
-  const agora = comprimentoDaRetaDeUmLance(resto.segments)
-  if (resto.shape !== 'straight' || lance === undefined || agora === null || antes === undefined || !(antes > 0) || !Number.isFinite(antes)) return resto
-  const meio = { x: (lance.x1 + lance.x2) / 2, y: (lance.y1 + lance.y2) / 2 }
-  const eixo = { x: (lance.x2 - lance.x1) / agora, y: (lance.y2 - lance.y1) / agora }
-  const meia = antes / 2
-  return { ...resto, segments: [{ x1: meio.x - eixo.x * meia, y1: meio.y - eixo.y * meia, x2: meio.x + eixo.x * meia, y2: meio.y + eixo.y * meia }] }
-}
-
-/** O comprimento da reta de um lance só; `null` para outra forma ou lance de comprimento zero. */
-function comprimentoDaRetaDeUmLance(segments: readonly StairSegment[]): number | null {
-  const [lance] = segments
-  if (lance === undefined || segments.length !== 1) return null
-  const comprimento = Math.hypot(lance.x2 - lance.x1, lance.y2 - lance.y1)
-  return comprimento > 0 && Number.isFinite(comprimento) ? comprimento : null
-}
-
-function semCurva(escada: Stair): Stair {
-  const { curva: _curva, ...resto } = escada
-  return resto
 }
