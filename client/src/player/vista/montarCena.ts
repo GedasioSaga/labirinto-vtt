@@ -49,6 +49,7 @@ import { criarFiosDaBatalha } from '../../pixi/fiosDaBatalha'
 import { criarAlcanceDaBatalha } from '../../pixi/alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../../pixi/alcanceDoGolpe'
 import { criarCamadaDasOndas } from '../camadaDasOndas'
+import { criarFaixaDaGente } from './genteNaCena'
 import { criarCalculoDoAlcance } from '../../lib/batalha/alcanceNoCampo'
 import { criarAurasNoMapa } from '../../pixi/auras/vistaDaAura'
 import { createRoomNamesRenderer } from '../../pixi/drawRoomNames'
@@ -380,6 +381,8 @@ export function montarCena(
   // CEGUEIRA: a onda é do chão de quem é sentido — por baixo do contorno lembrado e das fichas, acima da névoa.
   const camadaDasOndas = criarCamadaDasOndas({ ticker: app.ticker, reducedMotion: prefersReducedMotion })
   lastSeen.addChild(camadaDasOndas.container)
+  // A VIDA (R0.3): a gente de fundo na faixa dela, fora do último avistamento (`genteNaCena.ts`).
+  const genteDaVida = criarFaixaDaGente()
   const tokens = new Container()
   prepareTokenLayer(tokens)
   // A ORDEM DO MUNDO sai de FAIXAS_JOGADOR (`lib/camadas/ordem.ts`), a MESMA
@@ -476,6 +479,7 @@ export function montarCena(
     // Luz vista de longe ACIMA da névoa: é o ponto aceso no escuro. O
     // recorte do mestre só manda o ponto (raio 0), nunca o que ele ilumina.
     farLights,
+    genteDaVida,
     // Telhado acima da névoa e abaixo dos tokens: o token do jogador está
     // do lado de fora (senão o teto teria aberto) e nunca fica sob o prédio.
     roofCut,
@@ -949,6 +953,6 @@ export function montarCena(
   }
 
   return {
-    world, camadaDasOndas, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+    world, camadaDasOndas, genteDaVida, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
   }
 }

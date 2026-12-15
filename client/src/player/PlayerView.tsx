@@ -376,7 +376,7 @@ function PlayerViewDoCanvas({
       const destruido = (): boolean => destroyed
       // As camadas do Pixi, na ordem do palco, e a cena (`vista/montarCena.ts`).
       const {
-        world, camadaDasOndas, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+        world, camadaDasOndas, genteDaVida, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
       } = montarCena(ctx, {
         redrawPropsLayer,
       }, {
@@ -389,8 +389,8 @@ function PlayerViewDoCanvas({
       sceneRef.current = scene
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
-      // A VIDA (R0.3): a gente de fundo e o que ela vê, no chão das ondas (acima da névoa, abaixo das fichas e da luz).
-      genteRef.current = criarGenteNaCena({ pai: camadaDasOndas.container.parent ?? world, ticker: app.ticker, reducedMotion: prefersReducedMotion })
+      // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (acima da névoa, abaixo dos telhados, das fichas e da luz).
+      genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)

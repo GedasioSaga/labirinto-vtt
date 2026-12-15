@@ -1,4 +1,4 @@
-import type { Container, Ticker } from 'pixi.js'
+import { Container, type Ticker } from 'pixi.js'
 import { type FiguranteNoFio, POSICAO_POR_CASA } from '../../lib/fogFilter'
 import { type CamadaDaGente, criarCamadaDaGente, type MarcaNoDesenho, type OndaNoDesenho, type VidaNoDesenho } from '../../pixi/gente/camadaDaGente'
 import { registrarNaSonda } from '../../lib/sondaDeDesempenho'
@@ -14,6 +14,19 @@ import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
  */
 
 export type { AvisosDaVidaNaTela }
+
+/**
+ * O container da faixa `genteDaVida` do jogador (`lib/camadas/ordem.ts`): acima da névoa e da luz de longe, embaixo
+ * dos telhados, das fichas e do mapa de luz, como no editor. A camada da vida mora nele, e não na do último
+ * avistamento: lá ela contava como contorno de colega e sumia na foto do telhado que fecha (`telhadosNaCena.ts`).
+ */
+export function criarFaixaDaGente(): Container {
+  const faixa = new Container()
+  faixa.label = 'genteDaVida'
+  faixa.eventMode = 'none'
+  faixa.interactiveChildren = false
+  return faixa
+}
 
 export interface GenteNaCena {
   mostrar(gente: readonly FiguranteNoFio[] | undefined, avisos: AvisosDaVidaNaTela | undefined, map: MapData): void

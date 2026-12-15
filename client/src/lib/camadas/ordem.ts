@@ -147,7 +147,7 @@ const SOBRE: ZonaDaNevoa = 'sobre-a-nevoa'
 /**
  * Jogador (`player/PlayerView.tsx` ~3055-3138): a planta sob a névoa (com os
  * objetos presos na parede por cima das paredes), as 6
- * faixas da névoa (a penumbra e as 5 de antes; fixas, sem zona) e, por cima, luz de longe, telhados,
+ * faixas da névoa (a penumbra e as 5 de antes; fixas, sem zona) e, por cima, luz de longe, a gente de fundo, telhados,
  * porta no telhado, pílulas, marcas, pinos e fichas. As máscaras andam com o
  * container que recortam. `walls` com paredes e portas por analogia com o
  * editor (não conferido no `drawWalls` do jogador).
@@ -228,6 +228,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // cobrindo o pilar de dentro dela). Só na tela do jogador; no editor ficam com os objetos. Fixa: fora das camadas.
   faixa('construcoes', [], FIXA, SOBRE),
   faixa('farLights', ['luz'], ['iluminacao'], SOBRE),
+  // A VIDA (R0.3 da rotina de NPC, `player/vista/genteNaCena.ts`): a gente de fundo, os cones, as marcas e as ondas do
+  // barulho que o mestre já recortou, acima da névoa e da luz de longe, embaixo dos telhados, das fichas e do mapa de
+  // luz, como a faixa `genteDaVida` do editor. Fixa: não segue a camada Tokens nem o último avistamento.
+  faixa('genteDaVida', [], FIXA, SOBRE),
   faixa('roofCut', ['telhado'], ['telhados'], SOBRE),
   faixa('roofs', ['telhado'], ['telhados'], SOBRE),
   faixa('peekedRoofs', ['telhado'], ['telhados'], SOBRE),
