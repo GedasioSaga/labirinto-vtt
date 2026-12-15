@@ -1,8 +1,10 @@
 // JORNADA DO CARTAZ DE PROCURADO (pedido do dono de 14/12/2026, PEDIDOS.md "Ideias novas aceitas", item 6: "fácil de
-// fazer, só colocar o valor, a imagem e mudar a cor"; plano docs/planos/mecanicas-novas/PLANO.md §4; volta 1 do conselho).
-// O mestre abre Documentos → "Novo cartaz", COLA uma imagem (Ctrl+V) e depois ARRASTA o retrato para a área, digita o
-// valor, troca a cor e põe o nome, sempre com a prévia (e o valor dela) à vista sem rolar; dá a todos. A jogadora abre o
-// cartaz pela lista: a lista fecha, e ela vê o retrato, o nome, o valor com ponto e a cor do papel, tudo dentro da moldura.
+// fazer, só colocar o valor, a imagem e mudar a cor"; plano docs/planos/mecanicas-novas/PLANO.md §4; voltas 1 e 2 do
+// conselho). Antes, uma carta comum: a jogadora a abre pela tecla D com o selo de novos e de novo sem ele. Depois o mestre
+// abre "Novo cartaz" (a 1ª tela inteira no topo, sem rolar: prévia, cores, imagem, valor), COLA uma imagem (Ctrl+V) e
+// ARRASTA o retrato para a área, digita o valor, troca a cor e põe o nome, e dá a todos. A jogadora abre o cartaz pela
+// lista: a lista fecha, o selo baixa, e ela vê o retrato, o nome e o valor dentro da moldura. Por fim, um cartaz sem
+// nome, na cor Areia, aparece na lista dela como "Procurado: 250.000".
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro com o disco de mentira, a jogadora é o
 // `player.html` inteiro noutro contexto. O Ctrl+V é a tecla de verdade, com a imagem posta antes na área de transferência
@@ -36,12 +38,20 @@ const TITULO = `Procurado: ${NOME}`
 const TELA = { width: 1280, height: 800 }
 const ESPERA = 10_000
 const PROVAS = '../docs/design/mecanicas/cartaz'
-/** O retrato de verdade: a arte de ficha que já mora no repositório (o site do Lobby), em fundo escuro. */
-const RETRATO = 'public-lobby/judge-retrato.webp'
+/**
+ * O retrato: a arte de ficha que mora no repositório (o site do Lobby, 128 px, fundo escuro). Para os prints, o
+ * `LAB_RETRATO` aponta uma arte de token maior (512 px ou mais) do acervo da máquina; sem ele, o teste roda igual.
+ */
+const RETRATO = process.env.LAB_RETRATO ?? 'public-lobby/judge-retrato.webp'
+const TIPO_DO_RETRATO = /\.png$/i.test(RETRATO) ? 'image/png' : /\.jpe?g$/i.test(RETRATO) ? 'image/jpeg' : 'image/webp'
 /** A imagem colada primeiro (PNG: é o que a área de transferência do navegador aceita), trocada depois pelo retrato. */
 const COLADA = 'e2e/task-camadas-golden.spec.ts-snapshots/editor-casa-win32.png'
 /** A cor "Sálvia" das 6 prontas (`documentos/cartaz/regrasDoCartaz.ts`), como o navegador a devolve. */
 const SALVIA = 'rgb(188, 195, 159)'
+/** A "Areia", a cor com que o cartaz nasce. */
+const AREIA = 'rgb(230, 214, 171)'
+/** A carta comum, que abre pela tecla D com e sem o selo de novos. */
+const CARTA = 'Carta do porto'
 
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, 50)
@@ -77,7 +87,7 @@ async function servirAMidia(page: Page): Promise<void> {
     const endereco = new URL(rota.request().url()).pathname
     if (!midiasVistas.includes(endereco)) midiasVistas.push(endereco)
     const segunda = midiasVistas.indexOf(endereco) >= 1
-    return rota.fulfill({ path: segunda ? RETRATO : COLADA, contentType: segunda ? 'image/webp' : 'image/png' })
+    return rota.fulfill({ path: segunda ? RETRATO : COLADA, contentType: segunda ? TIPO_DO_RETRATO : 'image/png' })
   })
 }
 
@@ -121,8 +131,25 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('o mestre cola e arrasta a imagem, põe valor, cor e nome com a prévia à vista e dá a todos; a jogadora vê o cartaz', async ({ page: mestre, browser, baseURL }) => {
-  test.setTimeout(300_000)
+/** O selo de novos do "Documentos" da jogadora (o número, ou nenhum). */
+function seloDosNovos(jogadora: Page): Locator {
+  return jogadora.locator('.pp-docs-btn__novo')
+}
+
+/** A jogadora abre a lista pela tecla D, abre o documento pela linha e o fecha pelo Esc. */
+async function lerPelaTeclaD(jogadora: Page, titulo: string): Promise<Locator> {
+  await jogadora.keyboard.press('d')
+  const gaveta = jogadora.locator('.pp-docs-gaveta')
+  await expect(gaveta, 'a tecla D abre a lista de documentos').toBeVisible({ timeout: ESPERA })
+  await gaveta.getByRole('button', { name: new RegExp(titulo) }).click()
+  const leitura = jogadora.getByRole('dialog', { name: titulo })
+  await expect(leitura, `a leitura de "${titulo}" deveria abrir`).toBeVisible({ timeout: ESPERA })
+  await expect(gaveta, 'a lista fecha ao abrir o documento').toHaveCount(0)
+  return leitura
+}
+
+test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos; a jogadora o lê; o cartaz sem nome entra na lista', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(420_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
@@ -135,18 +162,39 @@ test('o mestre cola e arrasta a imagem, põe valor, cor e nome com a prévia à 
   await servirAMidia(jogadora)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(JOGADORA)
   await mestreAtribui(mestre, JOGADORA, FICHA)
+  const voltar = mestre.getByRole('button', { name: 'Voltar para Documentos' })
 
-  // 1. Documentos → "Novo cartaz": a 1ª tela tem a prévia, a imagem, o valor, a cor e o nome; o resto está fechado.
+  // 1. Uma carta comum, dada a todos. A jogadora a abre pela tecla D com o selo "1"; ao abrir, o selo baixa; e a tecla D
+  //    abre a lista de novo sem selo.
   await livroDoMestre(mestre).getByRole('tab', { name: /DOCS/ }).click()
+  await mestre.getByRole('button', { name: 'Novo documento' }).click()
+  await mestre.getByRole('textbox', { name: 'Título' }).fill(CARTA)
+  await mestre.getByRole('button', { name: 'Dar a todos' }).click()
+  await expect(mestre.getByRole('region', { name: /^Quem tem/ })).toContainText('1 de 1', { timeout: ESPERA })
+  await voltar.click()
+  await expect(seloDosNovos(jogadora), 'a carta nova acende o selo').toHaveText('1', { timeout: ESPERA })
+  await lerPelaTeclaD(jogadora, CARTA)
+  await expect(seloDosNovos(jogadora), 'o selo baixa ao abrir o documento').toHaveCount(0, { timeout: ESPERA })
+  await jogadora.keyboard.press('Escape')
+  await expect(jogadora.getByRole('dialog', { name: CARTA })).toHaveCount(0)
+  await lerPelaTeclaD(jogadora, CARTA)
+  await jogadora.keyboard.press('Escape')
+
+  // 2. "Novo cartaz": a 1ª tela inteira no topo do painel, sem rolar. Prévia (papel velho: mancha, dobras e borda
+  //    gasta), as 6 cores e "Outra" logo abaixo dela, a imagem e o valor; "Mais opções" fechado.
   await mestre.getByRole('button', { name: 'Novo cartaz' }).click()
   const secao = mestre.getByRole('region', { name: /^Cartaz/ })
   await expect(secao, 'o "Novo cartaz" deveria abrir a ficha do cartaz').toBeVisible({ timeout: ESPERA })
   await expect(secao.getByRole('switch', { name: 'Rodapé' }), '"Mais opções" começa fechado').toBeHidden()
   const previa = secao.getByRole('group', { name: 'Prévia do cartaz' }).locator('.cartaz')
   await expect(previa.locator('.papel__manchas'), 'o papel do cartaz novo nasce manchado').toHaveCount(1)
-  await expect(previa.locator('.papel__dobras'), 'e com dobras').toHaveCount(1)
+  await expect(previa.locator('.papel__dobras'), 'com dobras').toHaveCount(1)
+  await expect(previa.locator('.papel__queima'), 'e com a borda gasta').toHaveCount(1)
+  await expect(previa).toHaveCSS('background-color', AREIA)
+  const cores = secao.getByRole('radiogroup', { name: 'Cor do papel' })
+  await expect(cores.getByRole('radio', { name: 'Areia' }), 'a cor com que nasce vem marcada').toHaveAttribute('aria-checked', 'true')
 
-  // 2. COLA uma imagem (Ctrl+V com o foco na área da imagem): ela vai para a prévia.
+  // 3. COLA uma imagem (Ctrl+V com o foco na área da imagem): ela vai para a prévia, e o mapa não cola itens.
   const zona = secao.locator('.doc-cartaz__imagem')
   const colada = readFileSync(COLADA).toString('base64')
   await mestre.evaluate(async (base64) => {
@@ -159,29 +207,44 @@ test('o mestre cola e arrasta a imagem, põe valor, cor e nome com a prévia à 
   const daColada = await retratoCarregado(previa)
   await expect(mestre.getByText(/Nada copiado ainda/), 'o Ctrl+V da imagem não cola itens do mapa').toHaveCount(0)
 
-  // 3. ARRASTA o retrato para a área: ele troca a imagem colada na prévia.
-  const retrato = await mestre.evaluateHandle((base64) => {
-    const bytes = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0))
-    const transferencia = new DataTransfer()
-    transferencia.items.add(new File([bytes], 'retrato.webp', { type: 'image/webp' }))
-    return transferencia
-  }, readFileSync(RETRATO).toString('base64'))
+  // 4. ARRASTA o retrato para a área: ele troca a imagem colada na prévia.
+  const retrato = await mestre.evaluateHandle(
+    ({ base64, tipo }) => {
+      const bytes = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0))
+      const transferencia = new DataTransfer()
+      transferencia.items.add(new File([bytes], 'retrato', { type: tipo }))
+      return transferencia
+    },
+    { base64: readFileSync(RETRATO).toString('base64'), tipo: TIPO_DO_RETRATO },
+  )
   await zona.dispatchEvent('dragover', { dataTransfer: retrato })
   await expect(zona, 'a área acende enquanto o arquivo passa por cima').toHaveClass(/doc-cartaz__imagem--arrastando/)
   await zona.dispatchEvent('drop', { dataTransfer: retrato })
   await expect.poll(() => retratoCarregado(previa), { timeout: ESPERA, message: 'o retrato arrastado deveria trocar a imagem colada' }).not.toBe(daColada)
 
-  // 4. O valor longo, a cor e o nome. O valor aparece na prévia, acima dos campos, sem rolar a ficha.
+  // 5. O valor longo. A 1ª tela continua inteira no topo do painel: o voltar, a prévia, as cores, a imagem e o valor.
   const valor = secao.getByRole('textbox', { name: 'Valor' })
   await valor.click()
   await valor.pressSequentially('1500000000', { delay: 15 })
   await expect(valor, 'o valor ganha o ponto de milhar enquanto ele digita').toHaveValue('1.500.000.000')
   const numero = previa.locator('.cartaz__numero')
   await expect(numero).toHaveText('1.500.000.000')
-  await expect(numero, 'o valor da prévia está à vista enquanto ele digita').toBeInViewport({ ratio: 1 })
-  await expect(valor).toBeInViewport({ ratio: 1 })
+  const primeiraTela: ReadonlyArray<[Locator, string]> = [
+    [voltar, 'o topo do painel'],
+    [secao.getByRole('group', { name: 'Prévia do cartaz' }), 'a prévia inteira'],
+    [cores, 'as 6 cores'],
+    [secao.locator('.doc-cartaz__outra'), 'a "Outra"'],
+    [zona, 'a área da imagem'],
+    [valor, 'o campo do valor'],
+  ]
+  for (const [parte, nome] of primeiraTela) {
+    await expect(parte, `${nome} na 1ª tela, sem rolar`).toBeInViewport({ ratio: 1 })
+  }
   expect(await cabeDentro(numero, previa.locator('.cartaz__moldura')), 'o valor de 13 letras cabe na moldura').toBe(true)
-  const salvia = secao.getByRole('radiogroup', { name: 'Cor do papel' }).getByRole('radio', { name: 'Sálvia' })
+  await mestre.screenshot({ path: `${PROVAS}/1-mestre-novo-cartaz.png`, animations: 'disabled' })
+
+  // 6. A cor e o nome; a prévia e o valor dela continuam à vista enquanto ele preenche.
+  const salvia = cores.getByRole('radio', { name: 'Sálvia' })
   await salvia.click()
   await expect(salvia).toHaveAttribute('aria-checked', 'true')
   await expect(previa).toHaveCSS('background-color', SALVIA)
@@ -189,29 +252,49 @@ test('o mestre cola e arrasta a imagem, põe valor, cor e nome com a prévia à 
   await nome.click()
   await nome.pressSequentially(NOME, { delay: 10 })
   await expect(previa).toContainText(NOME)
-  await expect(previa.locator('.cartaz__titulo'), 'depois do nome a prévia inteira continua à vista').toBeInViewport({ ratio: 1 })
-  await expect(numero).toBeInViewport({ ratio: 1 })
+  await expect(numero, 'o valor da prévia à vista enquanto ele digita o nome').toBeInViewport({ ratio: 1 })
   await expect(previa).toContainText('PROCURADO')
   await expect(previa).toContainText('VIVO OU MORTO')
-  await mestre.screenshot({ path: `${PROVAS}/1-mestre-novo-cartaz.png`, animations: 'disabled' })
 
-  // 5. Dá a todos (os botões de hoje): a lista "Quem tem" ganha a ficha dela.
+  // 7. Dá a todos: a lista "Quem tem" ganha a ficha dela.
   await mestre.getByRole('button', { name: 'Dar a todos' }).click()
   await expect(mestre.getByRole('region', { name: /^Quem tem/ }), 'a ficha dela passa a ter o cartaz').toContainText('1 de 1', { timeout: ESPERA })
   await mestre.screenshot({ path: `${PROVAS}/2-cartaz-pronto-e-entregue.png`, animations: 'disabled' })
 
-  // 6. A jogadora abre pela lista Documentos: a lista fecha, e o cartaz vem com o retrato, o nome, o valor e a cor.
-  const linha = jogadora.getByRole('button', { name: new RegExp(TITULO) })
-  if (!(await linha.isVisible())) await jogadora.getByRole('button', { name: /^Documentos/ }).click()
-  await linha.click()
-  const leitura = jogadora.getByRole('dialog', { name: TITULO })
-  await expect(leitura, 'a leitura do cartaz deveria abrir').toBeVisible({ timeout: ESPERA })
-  await expect(jogadora.locator('.pp-docs-gaveta'), 'a lista de documentos fecha ao abrir o cartaz').toHaveCount(0)
+  // 8. A jogadora abre o cartaz pela tecla D com o selo "1": a lista fecha e o selo baixa com ele aberto.
+  await expect(seloDosNovos(jogadora)).toHaveText('1', { timeout: ESPERA })
+  const leitura = await lerPelaTeclaD(jogadora, TITULO)
+  await expect(seloDosNovos(jogadora), 'o selo baixa ao abrir o cartaz').toHaveCount(0, { timeout: ESPERA })
   const cartaz = leitura.locator('.cartaz')
   await expect(cartaz).toHaveCSS('background-color', SALVIA)
+  await expect(cartaz.locator('.papel__queima'), 'o papel velho chega na jogadora').toHaveCount(1)
   await expect(cartaz).toContainText(NOME)
   await expect(cartaz.locator('.cartaz__numero')).toHaveText('1.500.000.000')
   expect(await cabeDentro(cartaz.locator('.cartaz__numero'), cartaz.locator('.cartaz__moldura')), 'na jogadora o valor também cabe na moldura').toBe(true)
   await retratoCarregado(cartaz)
   await jogadora.screenshot({ path: `${PROVAS}/3-jogadora-ve-o-cartaz.png`, animations: 'disabled' })
+  await jogadora.keyboard.press('Escape')
+  await expect(leitura).toHaveCount(0)
+  await expect(seloDosNovos(jogadora), 'fechado, o "Documentos" fica sem selo').toHaveCount(0)
+  await jogadora.screenshot({ path: `${PROVAS}/4-jogadora-depois-de-fechar-sem-selo.png`, animations: 'disabled' })
+
+  // 9. Um cartaz sem nome, na cor com que nasce (Areia), só com o valor: na lista dela, "Procurado: 250.000".
+  await voltar.click()
+  await mestre.getByRole('button', { name: 'Novo cartaz' }).click()
+  const valorDoSegundo = mestre.getByRole('region', { name: /^Cartaz/ }).getByRole('textbox', { name: 'Valor' })
+  await valorDoSegundo.click()
+  await valorDoSegundo.pressSequentially('250000', { delay: 15 })
+  await mestre.getByRole('button', { name: 'Dar a todos' }).click()
+  await expect(mestre.getByRole('region', { name: /^Quem tem/ })).toContainText('1 de 1', { timeout: ESPERA })
+  await expect(seloDosNovos(jogadora)).toHaveText('1', { timeout: ESPERA })
+  await jogadora.keyboard.press('d')
+  const gaveta = jogadora.locator('.pp-docs-gaveta')
+  const semNome = gaveta.getByRole('button', { name: /Procurado: 250\.000/ })
+  await expect(semNome, 'o cartaz sem nome entra na lista pelo valor').toBeVisible({ timeout: ESPERA })
+  await jogadora.screenshot({ path: `${PROVAS}/5-lista-com-cartaz-sem-nome.png`, animations: 'disabled' })
+  await semNome.click()
+  const areia = jogadora.getByRole('dialog', { name: 'Procurado: 250.000' }).locator('.cartaz')
+  await expect(areia).toHaveCSS('background-color', AREIA)
+  await expect(areia.locator('.cartaz__numero')).toHaveText('250.000')
+  await jogadora.screenshot({ path: `${PROVAS}/6-cartaz-areia-sem-nome.png`, animations: 'disabled' })
 })
