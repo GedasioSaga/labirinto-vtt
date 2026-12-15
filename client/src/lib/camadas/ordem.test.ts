@@ -32,6 +32,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['terrenoDoChao', ['chao']],
   ['chaoMolhado', []],
   ['aguaDoMapa', ['chao']],
+  ['pocasDoMapa', ['chao']],
   ['relevoContainer', ['terreno']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],
@@ -100,6 +101,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['aguaParadaContainer', ['chao']],
   ['aguaVivaMask', ['chao']],
   ['aguaContainer', ['chao']],
+  ['pocasMask', ['chao']],
+  ['pocasContainer', ['chao']],
   ['relevoMask', ['terreno']],
   ['relevoContainer', ['terreno']],
   // BARRANCO (28/10): logo acima do relevo, com a máscara do conhecido.
@@ -371,7 +374,7 @@ describe('ordemDeRender: a lista manda, mesmo com Salas dona de faixas lá no al
     }
     // O bloco do Chão cai entre a última faixa de Salas antes de Desenhos e a primeira de Desenhos. Desde 12/11/2026
     // o bloco leva junto o terreno do chão e a água (moram em Chão); o chão molhado é fixo e fica no lugar.
-    expect(ids(editor).slice(chao - 2, chao + 4)).toEqual(['conveyorsGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'drawingsGraphics'])
+    expect(ids(editor).slice(chao - 2, chao + 5)).toEqual(['conveyorsGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'drawingsGraphics'])
 
     const jogador = ordemDeRender(m, FAIXAS_JOGADOR)
     const chaoJ = onde(jogador, 'floor', 'chao')

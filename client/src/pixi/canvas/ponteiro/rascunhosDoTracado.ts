@@ -30,6 +30,7 @@ import type { createMeasurementIndicatorRenderer } from '../../drawMeasurementIn
 import type { SnapTargetKind } from '../../grid'
 import type { criarGestoDoMuroDeFogo } from '../../muroDeFogoNoEditor'
 import type { criarGestoDaNeblina } from '../../neblinaNoEditor'
+import type { PocasNoEditor } from '../../pocaNoEditor'
 import type { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from '../../pinceisNoEditor'
 import type { Camera, Point } from '../../world'
 import type { DraftEnd, GuideKeys, NameEditorState } from '../tiposDoGesto'
@@ -71,6 +72,7 @@ export interface ContextoDosRascunhos {
   readonly esconderPontaPuxada: () => void
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
+  readonly pocasNoEditor: PocasNoEditor
   readonly gestoDaTextura: ReturnType<typeof criarGestoDaTextura>
   readonly gestoDoAbismo: ReturnType<typeof criarGestoDoAbismo>
   readonly gestoDoBarranco: ReturnType<typeof criarGestoDoBarranco>
@@ -135,6 +137,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (ctx.gesto.mode === 'painting-textura') ctx.gesto.mode = 'idle'
     // Neblina: idem.
     ctx.gestoDaNeblina.cancelar()
+    ctx.pocasNoEditor.cancelar()
     if (ctx.gesto.mode === 'painting-neblina') ctx.gesto.mode = 'idle'
     // Carimbos: idem — o spray (ou a borracha) cancelado não vira passo no mapa.
     ctx.gestoDoCarimbo.descartar()

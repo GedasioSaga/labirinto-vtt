@@ -69,6 +69,8 @@ export type DrawingTool =
   | 'neblina'
   // ÁGUA (pedido de 12/11/2026, `lib/agua/`): rio, lago e mar animados.
   | 'agua'
+  // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): o clique põe, o arrasto abre o raio; ferramenta própria, fora da água.
+  | 'poca'
   /**
    * Carimbos: o mestre solta objetos da biblioteca (pinheiro, palmeira,
    * pedras, poça...) — o clique solta um, arrastar espalha vários, a

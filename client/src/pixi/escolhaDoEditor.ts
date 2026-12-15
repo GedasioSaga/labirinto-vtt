@@ -17,6 +17,8 @@ import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import type { GestoDoBarranco } from './barrancoNoEditor'
 import type { GestoDoAbismo } from './abismoNoEditor'
+import type { PocasNoEditor } from './pocaNoEditor'
+import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import type { GestoDaAgua } from './aguaNoEditor'
 
 /**
@@ -169,6 +171,7 @@ export function criarEscolhaNoCanvas(dep: {
   barranco: Pick<GestoDoBarranco, 'apagarEscolhido'>
   abismo: Pick<GestoDoAbismo, 'apagarEscolhido'>
   agua: Pick<GestoDaAgua, 'apagarEscolhida' | 'soltarEscolhida'>
+  poca: Pick<PocasNoEditor, 'apagarEscolhida'>
 }): EscolhaNoCanvas {
   return {
     soltarTerrenoNoEsc() {
@@ -176,6 +179,8 @@ export function criarEscolhaNoCanvas(dep: {
       useMapStore.getState().setBarrancoEscolhido(null)
       // Água: Esc solta a água escolhida.
       dep.agua.soltarEscolhida()
+      // Poça: Esc solta a escolhida.
+      useFerramentaDaPoca.getState().escolher(null)
     },
     soltarPainelNoEsc() {
       // O "de qualquer tamanho" é de 17/09/2026: até aqui só grupo (2+
@@ -206,6 +211,7 @@ export function criarEscolhaNoCanvas(dep: {
       if (activeTool === 'barranco' && dep.barranco.apagarEscolhido()) return
       if (activeTool === 'abismo' && dep.abismo.apagarEscolhido()) return
       if (activeTool === 'agua' && dep.agua.apagarEscolhida()) return
+      if (activeTool === 'poca' && dep.poca.apagarEscolhida()) return
       // Daqui em diante nada mudou: o retrato vale para o pino, a zona e o conjunto.
       const escolha = lerEscolhaDoEditor()
       const { map, pisoAtivo, removeConcealZone, removePapelNoMapa } = useMapStore.getState()

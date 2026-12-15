@@ -23,6 +23,7 @@ import { PaginaDaBatalha } from '../components/livro/PaginaDaBatalha'
 import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
+import { VigiaDasPocas } from './vigiaDasPocas'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
 import type { ChatUnread } from '../components/MasterChatPanel'
@@ -461,6 +462,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
       {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
       {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
+      <VigiaDasPocas />
       <VigiaDoCronometro
         hostBridgeRef={hostBridgeRef}
         pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}

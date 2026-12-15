@@ -1,4 +1,5 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
+import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
@@ -733,6 +734,8 @@ function deserializeMapFields(json: string): MapData {
     ...texturasDoArquivo(parsed.texturas, parsed.texturasImportadas),
     // CARIMBOS: campos NOVOS e OPCIONAIS. Objeto torto sai; lista vazia abre sem o campo (`lerCarimbos`).
     ...carimbosDoArquivo(parsed.carimbos, parsed.carimbosImportados),
+    // POÇAS DE LÍQUIDO (14/12/2026): campo opcional, mapa sem ele abre igual.
+    ...pocasDoArquivo(parsed.pocas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

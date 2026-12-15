@@ -66,6 +66,7 @@ import { prefersReducedMotion, NO_OWN_LASER } from './constantes'
 import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
+import { montarPocasNaCena } from './pocasNaCena'
 import type { Scene } from './cena'
 import { novoAnelDaVez } from './batalhaNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -329,6 +330,8 @@ export function montarCena(
     { app, el, desenho },
     { visionMask, barrancoContainer, abismo: abismo.camada },
   )
+  // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
+  const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
   // PENUMBRA POR DENTRO: a faixa existe sempre (a conta das faixas cobra); vazia no modo leve e sem WebGL2.
   const penumbraCamada = new Container()
   penumbraCamada.label = 'penumbra'
@@ -421,6 +424,8 @@ export function montarCena(
     aguaParadaContainer,
     aguaVivaMask,
     aguaContainer,
+    pocasMask,
+    pocasContainer,
     relevoMask,
     relevoContainer,
     barrancoMask,
@@ -818,6 +823,7 @@ export function montarCena(
     pulsoDaVez: null,
     proximaBatida: 0,
     carimbos,
+    pocas,
     nomesDosLugares,
     fogos,
     estrelas,

@@ -249,6 +249,7 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   texturasImportadas: 'vai',
   carimbos: 'vai',
   carimbosImportados: 'vai',
+  pocas: 'vai',
   textoChegada: 'fica',
   externa: 'fica',
   periodoFixo: 'fica',

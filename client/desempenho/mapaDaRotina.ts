@@ -7,7 +7,7 @@
 import { buildRoomFromDraft } from '../src/lib/drawingFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { addDoorOnWall, addRoom, addToken, createEmptyMap } from '../src/lib/mapFactory'
-import type { AreaDeGente, Light, MapData, RitmoDaLuz, Token } from '../src/types/map'
+import type { AreaDeGente, Light, LiquidoDaPoca, MapData, Poca, RitmoDaLuz, Token } from '../src/types/map'
 
 export const GRADE_DA_ROTINA = 64
 const LARGURA = 52
@@ -144,6 +144,22 @@ function pontosDasPortas(sala: SalaDaRotina): PortaDaSala[] {
   return [cima, direita, baixo, esquerda]
 }
 
+const LIQUIDOS_DA_ROTINA: readonly LiquidoDaPoca[] = ['agua', 'sangue', 'oleo', 'lama', 'acido', 'lava']
+
+/**
+ * POÇAS (15/12/2026): LAB_ROTINA_POCAS=N espalha N poças pelas salas (todas conhecidas da jogadora que está
+ * na sala), para medir a camada das poças com a rotina ligada. Sem a variável, o mapa fica como antes.
+ */
+function pocasDaRotina(): Poca[] | undefined {
+  const quantas = Number(process.env.LAB_ROTINA_POCAS ?? '0')
+  if (!Number.isFinite(quantas) || quantas <= 0) return undefined
+  const casas = SALAS.flatMap((sala) => casasDaSala(sala, 3))
+  return Array.from({ length: Math.min(quantas, casas.length) }, (_, i) => {
+    const [col, lin] = casas[(i * 7) % casas.length]
+    return { id: `poca-${i + 1}`, ...centroDaCasa(col, lin), raio: 0.6 + (i % 4) * 0.3, liquido: LIQUIDOS_DA_ROTINA[i % LIQUIDOS_DA_ROTINA.length] }
+  })
+}
+
 /** Uma cena cheia: as 8 salas, as portas, as luzes, a gente, as 30 fichas com vida e as fichas das jogadoras dela. */
 export function mapaDaRotina(sceneId: string, nome: string, jogadoras: readonly JogadoraDaRotina[]): MapData {
   const g = GRADE_DA_ROTINA
@@ -167,7 +183,8 @@ export function mapaDaRotina(sceneId: string, nome: string, jogadoras: readonly 
     const [col, lin] = casas[(i * 5) % casas.length]
     return { id: `luz-${i + 1}`, ...centroDaCasa(col, lin), radius: 4 * g, color: '#ffb347', intensity: 0.8, ritmo }
   })
-  map = { ...map, lights: luzes, gente: AREAS.map((a) => ({ ...a })) }
+  const pocas = pocasDaRotina()
+  map = { ...map, lights: luzes, gente: AREAS.map((a) => ({ ...a })), ...(pocas === undefined ? {} : { pocas }) }
   let guarda = 0
   for (const sala of SALAS) {
     const casas = casasDaSala(sala, 2)

@@ -81,6 +81,7 @@ import { AbismoControls } from './AbismoControls'
 import { TexturasControls } from './TexturasControls'
 import { AmbienteControls } from './AmbienteControls'
 import { AguaControls } from './AguaControls'
+import { PocaControls } from './PocaControls'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
@@ -508,6 +509,9 @@ export function PropertiesPanel({
         </ToolPropertiesSection>
         <ToolPropertiesSection group="agua" groups={groups}>
           <AguaControls />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="poca" groups={groups}>
+          <PocaControls />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="carimbos" groups={groups}>
           <CarimbosControls />

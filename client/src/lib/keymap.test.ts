@@ -66,14 +66,16 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // mesmo dia ganhou Shift+F, da família do Penhasco (teste próprio abaixo). Sem
     // letra nenhuma ficam oito (Sala livre, Caminho, Pincel de revelar, Objetos,
     // Barranco, Neblina, Construção e Água); com Shift+letra, quatro; mais o token.
-    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 13)
-    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(8)
+    // E o 14º, Poça (15/12/2026), no Terreno ao lado da Água, também sem letra: sem letra ficam nove.
+    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 14)
+    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(9)
     expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho.startsWith('Shift+'))).toHaveLength(4)
     expect(TOOL_SHORTCUTS.barranco).toBe('')
     expect(TOOL_SHORTCUTS.abismo).toBe('Shift+F')
     expect(TOOL_SHORTCUTS.neblina).toBe('')
     expect(TOOL_SHORTCUTS.construcao).toBe('')
     expect(TOOL_SHORTCUTS.agua).toBe('')
+    expect(TOOL_SHORTCUTS.poca).toBe('')
     expect(TOOL_SHORTCUTS.penhasco).toBe('Shift+C')
     expect(TOOL_SHORTCUTS.texturas).toBe('Shift+T')
     expect(TOOL_SHORTCUTS.carimbos).toBe('Shift+A')

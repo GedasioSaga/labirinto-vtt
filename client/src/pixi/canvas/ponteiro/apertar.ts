@@ -355,6 +355,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  // POÇA (`pocaNoEditor.ts`): sem snap; o clique põe ou escolhe, o arrasto abre o raio ou move, Alt+clique apaga.
+  if (activeTool === 'poca') {
+    ctx.pocasNoEditor.comecar(worldPoint, event.altKey)
+    ctx.gesto.mode = 'painting-poca'
+    return
+  }
+
   // NEBLINA: sem snap, como as Texturas; Alt troca pincel e borracha só nesta pincelada.
   if (activeTool === 'neblina') {
     ctx.gestoDaNeblina.comecar(worldPoint, event.altKey)

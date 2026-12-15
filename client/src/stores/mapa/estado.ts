@@ -1,10 +1,11 @@
 import type { EstadoDoEditor } from './estadoDoEditor'
 import type { AcoesDosObjetos } from './acoesDosObjetos'
 import type { AcoesDaCena } from './acoesDaCena'
+import type { AcoesDasPocas } from './fatiaDasPocas'
 
 /**
  * O estado inteiro da store do mapa (`useMapStore`, `stores/mapStore.ts`), em
  * três partes por assunto: o editor (mapa, desfazer, seleção, ferramentas), as
  * ações dos objetos e as ações da cena.
  */
-export interface MapStoreState extends EstadoDoEditor, AcoesDosObjetos, AcoesDaCena {}
+export interface MapStoreState extends EstadoDoEditor, AcoesDosObjetos, AcoesDaCena, AcoesDasPocas {}

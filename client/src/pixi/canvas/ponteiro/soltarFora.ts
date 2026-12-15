@@ -123,6 +123,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)
   if (ctx.gesto.mode === 'painting-textura') ctx.gestoDaTextura.soltar(null)
   if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
+  if (ctx.gesto.mode === 'painting-poca') ctx.pocasNoEditor.soltar(null)
   // Carimbos soltos fora do canvas: o que o spray já espalhou vale.
   if (ctx.gesto.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar(null)
   // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver

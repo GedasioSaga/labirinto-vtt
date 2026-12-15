@@ -78,6 +78,7 @@ export type PropertyGroupId =
   | 'carimbos'
   /** Água: o tipo, a cor e as medidas do PRÓXIMO traço, ou a água escolhida (`AguaControls`). */
   | 'agua'
+  | 'poca'
   /** PAREDES AO REDOR do desenho selecionado (`ParedesAoRedorControls`). */
   | 'paredesAoRedor'
   /** Parede presa a um desenho selecionada: o aviso (`AvisoParedePresa`) no lugar dos controles de parede. */
@@ -91,7 +92,7 @@ export const PROPERTY_GROUP_IDS: readonly PropertyGroupId[] = [
   'lightControls', 'lightPreset', 'stairControls', 'stairSize', 'room',
   'layers', 'selection',
   'floorPiece', 'floorStyle', 'playerVisibility', 'concealZone', 'pin', 'pathStyle',
-  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'paredesAoRedor', 'paredePresa',
+  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'poca', 'paredesAoRedor', 'paredePresa',
 ]
 
 /**
@@ -388,6 +389,7 @@ export function relevantPropertyGroups(
   if (activeTool === 'carimbos') groups.add('carimbos')
   // Água: idem — o próximo traço ou a água escolhida.
   if (activeTool === 'agua') groups.add('agua')
+  if (activeTool === 'poca') groups.add('poca')
 
   // Pino e zona oculta abertos contam: o painel é o cartão deles, e o mapa
   // inteiro embaixo seria o mesmo vazamento da Sala.

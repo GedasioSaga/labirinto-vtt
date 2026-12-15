@@ -33,6 +33,7 @@ import { criarGradeDaBatalha } from '../gradeDaBatalha'
 import { createJudgeDoMapa } from '../judgeDoMapa'
 import { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarGestoDaNeblina } from '../neblinaNoEditor'
+import { criarPocasNoEditor } from '../pocaNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
 import { criarPisoDeBaixoNoEditor } from '../pisoDeBaixoNoEditor'
 import { type ContextoDoPiso, criarCamadaDePiso } from '../pisoDesenhado'
@@ -380,6 +381,17 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
       if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
     },
   })
+  // POÇAS DE LÍQUIDO (`pocaNoEditor.ts`): a camada das poças do piso em edição e o gesto da ferramenta; o rascunho usa o draft.
+  const pocasNoEditor = criarPocasNoEditor({
+    rascunho: draftGraphics,
+    avisar: (texto) => {
+      const toasts = useToastStore.getState()
+      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
+    },
+    aoMudar: (quantas) => {
+      ctx.el.dataset.pocas = String(quantas)
+    },
+  })
   // ÁGUA (`aguaNoEditor.ts`): traçar rio, lago e mar e escolher a água; o rascunho e o contorno da escolhida usam o draft.
   const gestoDaAgua = criarGestoDaAgua({
     rascunho: draftGraphics,
@@ -389,7 +401,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   // AS SEIS ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
-  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua })
+  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, poca: pocasNoEditor })
   // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
   // (à mão ou ponto a ponto) em vez de pôr caixa; o rascunho usa o draft. `clearDrafts` é declarado mais abaixo:
   // a função só é chamada depois da montagem.
@@ -444,6 +456,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     mapLinesGraphics,
     regionsContainer,
     perigosGraphics,
+    pocasDoMapa: pocasNoEditor.camada,
     gridFloorMask,
     gridOutsideMask,
     gridOutsideGraphics,
@@ -618,7 +631,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
   }

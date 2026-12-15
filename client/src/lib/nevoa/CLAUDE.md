@@ -39,6 +39,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
 - `pecasParaJogador.ts`: porta, luz, desenho, região, parede, escada e objeto como o jogador os recebe (lista do que vai).
 - `pinosParaJogador.ts`: o pino como o jogador o recebe, quem pode ler, pista, carta, cabine e trancas da cena.
+- `pocasParaJogador.ts` (15/12/2026): a poça como o jogador a recebe. A oculta não vai; vai inteira (nunca cortada na borda), só o desenho (x, y, raio, líquido, cor, piso), com id opaco `poca-N` e sem os efeitos. Quem filtra: `faseDoPacote.ts` (centro conhecido, fora de lugar escondido, Chão visível), `zonaComoChao.ts` (zona oculta) e `lib/pisos.ts` (piso). Teste: `lib/fogFilter.pocas.test.ts`.
 - `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.

@@ -224,6 +224,8 @@ export function criarRedesenho(
     // CARIMBOS: só os objetos que o recorte trouxe. Ficam também no modo leve
     // (são o que o mestre pôs no mapa: a mata, o oásis, as pedras), só sem a
     // camada de sombras — a parte que pesa na memória do celular fraco.
+    // POÇAS: só o desenho do recorte; repinta só quando ele muda (`pocasNaCena.ts`).
+    naCamada('pocas', () => scene.pocas.atualizar(currentMap.pocas, currentMap.grid))
     naCamada('carimbos', () => scene.carimbos.atualizar(
       currentMap.carimbos !== undefined
         ? {

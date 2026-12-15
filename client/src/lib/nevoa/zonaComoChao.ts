@@ -354,6 +354,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
           ),
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
+    ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     ...(map.marcas === undefined ? {} : { marcas: ficam(map.marcas, foraDaZona) }),
     ...(map.documentos === undefined ? {} : { documentos: ficam(map.documentos, noLugarFica) }),
     // O selo do desafio é um pino no lugar dele (`pinosDosDesafios`); o posto num objeto some com o objeto.

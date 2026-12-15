@@ -33,6 +33,7 @@ import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
 import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosRenderer } from '../../pixi/drawCarimbos'
+import type { PocasNaCena } from './pocasNaCena'
 import type { NomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import type { LugarComNome } from '../../lib/nomesDosLugares'
 import type { NuvensRenderer } from '../../pixi/drawNuvens'
@@ -333,6 +334,8 @@ export interface Scene {
    * recortados pelo conhecido — a copa que passa da borda não aparece.
    */
   carimbos: CarimbosRenderer
+  /** POÇAS DE LÍQUIDO (`pocasNaCena.ts`): só as do recorte dele, paradas. */
+  pocas: PocasNaCena
   /**
    * NOMES DOS LUGARES (`pixi/drawNomesDosLugares.ts`): a pílula de cada região
    * com nome DESTE recorte, só se o ponto da haste já é conhecido. Acima da

@@ -107,6 +107,7 @@ export type GestureMode =
   | 'painting-abismo'
   // Água: o traço do rio ou o contorno do lago e do mar.
   | 'painting-agua'
+  | 'painting-poca'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto.
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.
@@ -249,6 +250,8 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'abismo',
   // Água: o arrasto traça, o clique escolhe.
   'agua',
+  // Poça: o clique põe, o arrasto abre o raio.
+  'poca',
   // Texturas: o clique pinta (pincel) ou enche (balde).
   'texturas',
   // Carimbos: o clique solta um objeto (ou apaga, com a borracha).
@@ -371,6 +374,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-barranco':
     case 'painting-abismo':
     case 'painting-agua':
+    case 'painting-poca':
     case 'painting-muro-de-fogo':
     case 'painting-textura':
     case 'painting-neblina':
